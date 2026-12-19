@@ -237,9 +237,9 @@ fn the_rules_a_main_project_may_be_saved_with_must_name_its_sub_projects() {
         .unwrap()
         .bridges
     };
-    assert!(links.check_main_rules(&main, &rules("web")).is_ok());
+    assert!(links.check_main_rules(main.id, &rules("web").rule).is_ok());
     let error = links
-        .check_main_rules(&main, &rules("elsewhere"))
+        .check_main_rules(main.id, &rules("elsewhere").rule)
         .unwrap_err();
     assert_eq!(error.code(), ErrorCode::BridgeProjectUnknown);
 }

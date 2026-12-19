@@ -4,18 +4,16 @@
 use std::sync::Arc;
 
 use codeskimr_application::access;
-use codeskimr_application::bridge_report::{bridge_report, rules_report};
-use codeskimr_application::bridges::BridgeLinks;
 use codeskimr_application::config::PROJECT_CONFIG_FILE;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{CodeIndex, ProjectRepository};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_domain::{Permission, Project, ProjectId};
 use serde::Deserialize;
 
 use super::consts::{BRIDGES_SHOW, BRIDGES_SHOW_DESCRIPTION, BRIDGES_SHOW_TITLE};
 use super::explorer::ExplorerPorts;
-pub use crate::bridges_main_out::{BridgesOut, BridgesShown, MainBridgesOut};
+pub(crate) use crate::bridges_main_out::bridges_answer;
+pub use crate::bridges_main_out::{BridgesOut, BridgesShown};
 use crate::project_file::{read_project_file, version_of};
 use crate::project_roots::ProjectRoots;
 
@@ -25,47 +23,6 @@ use crate::project_roots::ProjectRoots;
 pub struct ShowInput {
     /// Id of the project.
     pub project: u64,
-}
-
-/// The answer of `bridges.show` for one project, also what `codeskimr bridges` prints.
-///
-/// # Errors
-/// `PRJ-201` for an unknown project, `CFG-101` / `CFG-102` if the project file cannot be read or
-/// holds an invalid value, `CFG-114` for a rule of a main project that names no sub project of it,
-/// otherwise a coded failure of the `STO` group.
-pub(crate) fn bridges_answer(
-    ports: (&dyn ProjectRepository, &dyn CodeIndex, &dyn BridgeLinks),
-    project: ProjectId,
-) -> Result<BridgesShown, CodedError> {
-    let found = ports.0.project(project)?;
-    Ok(match ports.2.main_report(&found)? {
-        Some(report) => BridgesShown::Main(MainBridgesOut {
-            main: true,
-            file_version: String::new(),
-            report,
-        }),
-        None => BridgesShown::Own(own_answer(ports, &found)?),
-    })
-}
-
-fn own_answer(
-    (_, index, bridges): (&dyn ProjectRepository, &dyn CodeIndex, &dyn BridgeLinks),
-    found: &Project,
-) -> Result<BridgesOut, CodedError> {
-    let project = found.id;
-    let Some(snapshot) = index.latest_snapshot(project)? else {
-        return Ok(BridgesOut {
-            scanned: false,
-            file_version: String::new(),
-            report: rules_report(&bridges.rules(found)?),
-        });
-    };
-    let view = bridges.view(found, snapshot.id)?;
-    Ok(BridgesOut {
-        scanned: true,
-        file_version: String::new(),
-        report: bridge_report(&view, index, snapshot.id)?,
-    })
 }
 
 /// The version of the project file of a project.

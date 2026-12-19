@@ -58,16 +58,6 @@ fn wanted_text(input: &EditInput, old: &str) -> Result<String, CodedError> {
     with_bridges(old, input.max_links, &input.rules).map_err(CodedError::caused_by)
 }
 
-/// Refuses rules that a main project cannot hold: a side that names no sub project of it (ADR 0256).
-fn check_main(ports: &ExplorerPorts, input: &EditInput) -> Result<(), CodedError> {
-    let project = ports.projects.project(ProjectId::new(input.project))?;
-    let wanted = Bridges {
-        max_links: input.max_links.unwrap_or_default(),
-        rule: input.rules.clone(),
-    };
-    ports.bridges.check_main_rules(&project, &wanted)
-}
-
 /// Writes the bridge rules of a folder project into its `.codeskimr.toml`.
 pub struct BridgesSet {
     pub(super) ports: Arc<ExplorerPorts>,
@@ -96,7 +86,9 @@ impl Command for BridgesSet {
         access::require(request.principal, Permission::Manage)?;
         let input = &request.input;
         let path = project_file(&self.ports, input.project)?;
-        check_main(&self.ports, input)?;
+        self.ports
+            .bridges
+            .check_main_rules(ProjectId::new(input.project), &input.rules)?;
         let saved = BridgesSaved {
             rules: input.rules.len(),
         };
@@ -142,7 +134,9 @@ impl Command for BridgesPreview {
         let input = &request.input;
         let path = project_file(&self.ports, input.project)?;
         let (_, snapshot) = self.ports.project_and_newest(input.project)?;
-        check_main(&self.ports, input)?;
+        self.ports
+            .bridges
+            .check_main_rules(ProjectId::new(input.project), &input.rules)?;
         let wanted = wanted_bridges(input, &read_project_file(&path)?)?;
         let Some(snapshot) = snapshot else {
             return Ok(BridgesOut {

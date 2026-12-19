@@ -4,7 +4,7 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{Direction, Project, SnapshotId, SymbolId};
+use codeskimr_domain::{Direction, Project, ProjectId, SnapshotId, SymbolId};
 
 use crate::bridge_main_report::MainBridgeReport;
 use crate::config::{BridgeKind, BridgeRule, Bridges};
@@ -290,14 +290,14 @@ pub trait BridgeLinks: Send + Sync {
         Ok(None)
     }
 
-    /// Whether `bridges` may be saved as the rules of `project`: for a main project every side
+    /// Whether `rules` may be saved as the bridge rules of `project`: for a main project every side
     /// must name a sub project of it (ADR 0256); any other project accepts any rules.
     ///
     /// # Errors
     /// `CFG-114` for a side of a main project that names no sub project of it, otherwise a coded
     /// failure of the `STO` group.
-    fn check_main_rules(&self, project: &Project, bridges: &Bridges) -> Result<(), CodedError> {
-        let _ = (project, bridges);
+    fn check_main_rules(&self, project: ProjectId, rules: &[BridgeRule]) -> Result<(), CodedError> {
+        let _ = (project, rules);
         Ok(())
     }
 }
