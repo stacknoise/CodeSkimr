@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { openProject } from "../../shared/project/active";
-import { answer, fetchMock, serve } from "../../tests/commands";
+import { answer, callsOf, fetchMock, serve } from "../../tests/commands";
 import { AI_COMMAND, COMMAND as EXPLAIN_COMMAND, PART } from "../explain/consts";
 import { showPart } from "../explain/explain";
 import { CodeParts } from "../explain/ExplainView";
@@ -86,12 +86,6 @@ const RESULT: ReviewResult = {
   ],
 };
 
-function calls(command: string): Record<string, unknown>[] {
-  return fetchMock.mock.calls
-    .filter(([path]) => String(path).endsWith(command))
-    .map(([, init]) => JSON.parse(((init as RequestInit).body as string | undefined) ?? "{}"));
-}
-
 /** Shows the symbol with the server answering as `handlers` say, and selects the tab. */
 async function openWith(
   handlers: Record<string, () => Response>,
@@ -101,7 +95,7 @@ async function openWith(
   openProject(1);
   serve({ [AI_COMMAND.status]: () => answer(STATUS), ...handlers });
   render(() => <CodeParts symbol={4} kind="method" target={target} source={<p>the source</p>} />);
-  await waitFor(() => expect(calls(AI_COMMAND.status).length).toBeGreaterThan(0));
+  await waitFor(() => expect(callsOf(AI_COMMAND.status).length).toBeGreaterThan(0));
   select();
 }
 
@@ -124,7 +118,7 @@ describe("the tab AI code review", () => {
     await waitFor(() => expect(tab).toHaveAttribute("aria-disabled", "true"));
     expect(tab).toHaveAttribute("title", expect.stringContaining("No AI set up"));
     fireEvent.click(tab);
-    expect(calls(REVIEW_COMMAND.preview)).toHaveLength(0);
+    expect(callsOf(REVIEW_COMMAND.preview)).toHaveLength(0);
   });
 
   it("shows what is sent first and sends nothing", async () => {
@@ -135,7 +129,7 @@ describe("the tab AI code review", () => {
     expect(screen.getByText("The path is not sent")).toBeVisible();
     expect(screen.getByText("no keys found")).toBeVisible();
     expect(screen.getByText("return Math.Max(sum, 0m);")).toBeVisible();
-    expect(calls(REVIEW_COMMAND.start)).toHaveLength(0);
+    expect(callsOf(REVIEW_COMMAND.start)).toHaveLength(0);
   });
 
   it("starts with the digest of the preview and shows the result of the run", async () => {
@@ -147,7 +141,7 @@ describe("the tab AI code review", () => {
     fireEvent.click(await screen.findByRole("tab", { name: "AI code review" }));
     fireEvent.click(await screen.findByRole("button", { name: "Start review" }));
     expect(await screen.findByText("AI code review is running")).toBeVisible();
-    expect(calls(REVIEW_COMMAND.start)[0]).toMatchObject({
+    expect(callsOf(REVIEW_COMMAND.start)[0]).toMatchObject({
       project: 1,
       symbol: 4,
       focus: "general",
@@ -191,7 +185,7 @@ describe("the tab AI code review", () => {
     await waitFor(() => expect(cancel).toBeEnabled());
     fireEvent.click(cancel);
     await waitFor(() =>
-      expect(calls(REVIEW_COMMAND.cancel)[0]).toMatchObject({ project: 1, id: 1 }),
+      expect(callsOf(REVIEW_COMMAND.cancel)[0]).toMatchObject({ project: 1, id: 1 }),
     );
     expect(await screen.findByRole("button", { name: "Start review" })).toBeVisible();
   });
@@ -233,7 +227,7 @@ describe("the tab AI code review", () => {
       () => openReviewTab(1, 1),
     );
     expect(await screen.findByText("Clamped silently")).toBeVisible();
-    expect(calls(REVIEW_COMMAND.get)[0]).toMatchObject({ project: 1, id: 1 });
+    expect(callsOf(REVIEW_COMMAND.get)[0]).toMatchObject({ project: 1, id: 1 });
   });
 
   it("makes a task of a finding in the dialog of the annotations", async () => {

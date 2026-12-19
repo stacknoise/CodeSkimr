@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { openProject } from "../../shared/project/active";
-import { answer, fetchMock } from "../../tests/commands";
+import { answer, callsOf, fetchMock } from "../../tests/commands";
 import { AI_COMMAND } from "../explain/consts";
 import { showPart } from "../explain/explain";
 import { PART } from "../explain/consts";
@@ -81,12 +81,6 @@ function previewFor(files: number[], chars = 15000): ReviewPreview {
   };
 }
 
-function bodies(command: string): Record<string, unknown>[] {
-  return fetchMock.mock.calls
-    .filter(([path]) => String(path).endsWith(command))
-    .map(([, init]) => JSON.parse(((init as RequestInit).body as string | undefined) ?? "{}"));
-}
-
 /** Opens the tab of a namespace; the preview follows the files the call names. */
 async function openUnit(chars = 15000) {
   openProject(1);
@@ -111,7 +105,7 @@ async function openUnit(chars = 15000) {
     return Promise.resolve(answer({}, 500));
   });
   render(() => <TypeParts symbol={7} kind="namespace" overview={<p>the overview</p>} />);
-  await waitFor(() => expect(bodies(AI_COMMAND.status).length).toBeGreaterThan(0));
+  await waitFor(() => expect(callsOf(AI_COMMAND.status).length).toBeGreaterThan(0));
   showPart(PART.review);
   fireEvent.click(await screen.findByRole("tab", { name: "AI code review" }));
 }
@@ -125,7 +119,7 @@ describe("the review of a namespace", () => {
     expect(screen.getByText("generated")).toBeVisible();
     expect(screen.getByRole("checkbox", { name: "src/.env" })).toBeDisabled();
     expect(screen.getByText("left out: sensitive name")).toBeVisible();
-    expect(bodies(REVIEW_COMMAND.start)).toHaveLength(0);
+    expect(callsOf(REVIEW_COMMAND.start)).toHaveLength(0);
   });
 
   it("does not start before the confirmation and names the files when it does", async () => {
@@ -137,8 +131,8 @@ describe("the review of a namespace", () => {
     );
     await waitFor(() => expect(start).toBeEnabled());
     fireEvent.click(start);
-    await waitFor(() => expect(bodies(REVIEW_COMMAND.start)).toHaveLength(1));
-    expect(bodies(REVIEW_COMMAND.start)[0]).toMatchObject({
+    await waitFor(() => expect(callsOf(REVIEW_COMMAND.start)).toHaveLength(1));
+    expect(callsOf(REVIEW_COMMAND.start)[0]).toMatchObject({
       symbol: 7,
       files: [1, 2],
       confirm_files: 2,
@@ -152,7 +146,7 @@ describe("the review of a namespace", () => {
     fireEvent.click(confirm);
     fireEvent.click(screen.getByRole("checkbox", { name: "src/Customer.cs" }));
     await waitFor(() =>
-      expect(bodies(REVIEW_COMMAND.preview).some((body) => body.files?.toString() === "1")).toBe(
+      expect(callsOf(REVIEW_COMMAND.preview).some((body) => body.files?.toString() === "1")).toBe(
         true,
       ),
     );
@@ -160,7 +154,7 @@ describe("the review of a namespace", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: /I confirm/ }));
     fireEvent.click(screen.getByRole("button", { name: "Send all code and start review" }));
     await waitFor(() =>
-      expect(bodies(REVIEW_COMMAND.start)[0]).toMatchObject({ files: [1], digest: "digest-1" }),
+      expect(callsOf(REVIEW_COMMAND.start)[0]).toMatchObject({ files: [1], digest: "digest-1" }),
     );
   });
 
@@ -177,7 +171,7 @@ describe("the review of a namespace", () => {
       (await screen.findAllByRole("button", { name: "View text" }))[0] as HTMLElement,
     );
     expect(await screen.findByText("class Order {}")).toBeVisible();
-    expect(bodies(REVIEW_COMMAND.preview).some((body) => body.view_file !== undefined)).toBe(true);
+    expect(callsOf(REVIEW_COMMAND.preview).some((body) => body.view_file !== undefined)).toBe(true);
     expect(vi.isMockFunction(fetchMock)).toBe(true);
   });
 });
