@@ -57,3 +57,5 @@ table-columns-hidden = { $count ->
 }
 table-columns-saved = Gespeichert je Tabelle
 table-empty = Keine Daten verfügbar
+language-filter-label = Sprache
+language-filter-all = Alle Sprachen

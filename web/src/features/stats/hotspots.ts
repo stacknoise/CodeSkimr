@@ -64,10 +64,11 @@ export async function fetchHotspots(
   project: number,
   signal: AbortSignal,
   current: () => boolean,
+  language: string | null,
 ): Promise<void> {
   const loaded = await runCommand<HotspotsAnswer>(
     COMMAND.hotspots,
-    { project, window: span() },
+    { project, window: span(), language },
     signal,
   );
   if (!current()) {

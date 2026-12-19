@@ -94,7 +94,7 @@ mod tests {
                 .unwrap()
         };
         let while_locked = ask();
-        let summary = store.summary(SNAPSHOT, false, setup()).unwrap();
+        let summary = store.summary(SNAPSHOT, &query, setup()).unwrap();
         assert_eq!(counted_snapshots(&db), 0);
         assert_eq!(ask().rows.len(), while_locked.rows.len());
 
@@ -106,7 +106,7 @@ mod tests {
             rows.iter().map(|fact| fact.id.get()).collect()
         };
         assert_eq!(ids(&free.rows), ids(&while_locked.rows));
-        assert_eq!(store.summary(SNAPSHOT, false, setup()).unwrap(), summary);
+        assert_eq!(store.summary(SNAPSHOT, &query, setup()).unwrap(), summary);
     }
 
     #[test]
