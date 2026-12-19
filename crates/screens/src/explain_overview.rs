@@ -336,7 +336,9 @@ fn child_line(child: &Child, limits: &Limits) -> String {
         .map(|plain| cut(&plain, limits.signature_chars))
         .filter(|plain| plain.contains(&name));
     let subject = signature.unwrap_or(name);
-    let mut line = format!("{OVERVIEW_LINE_MARK}{} {subject}", child.kind);
+    let mut line = [OVERVIEW_LINE_MARK, child.kind].concat();
+    line.push(OVERVIEW_SPACE);
+    line.push_str(&subject);
     if let Some(doc) = child
         .doc
         .as_deref()
@@ -360,7 +362,7 @@ pub fn build(name: &str, children: &[Child], limits: &Limits) -> Overview {
         .collect();
     let left_out = children.len() - allowed.len();
     allowed.sort_by(|a, b| (&a.name, a.kind, &a.signature).cmp(&(&b.name, b.kind, &b.signature)));
-    let head = format!("{}{OVERVIEW_HEAD_END}", one_line(name));
+    let head = [one_line(name).as_str(), OVERVIEW_HEAD_END].concat();
     let lines: Vec<String> = allowed.iter().map(|c| child_line(c, limits)).collect();
     let whole = join(&head, &lines);
     let mut shown = 0;
