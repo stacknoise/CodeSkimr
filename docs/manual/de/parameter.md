@@ -251,6 +251,7 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 | --- | --- | --- | --- | --- |
 | `scans.recent_count` | Die Liste „Letzte Scans“ eines Projekts zeigt so viele der neuesten Scans, nie mehr (die behaltenen Snapshots sind davon unabhängig). Ein Projekt kann in der Karte „Behaltene Scans“ eine eigene Zahl wählen. | ganze Zahl | `5` | – |
 | `scans.recent_max` | Die größte Zahl letzter Scans, auf die ein Projekt eingestellt werden darf. Ein höherer Standard hebt die Grenze an. | ganze Zahl | `50` | – |
+| `projects.stale_hint` | Liegen die neuesten Scans der Unterprojekte, die eine Seite zusammen zeigt (etwa die Brücken eines Hauptprojekts), weiter als so viele Tage auseinander, weist die Seite darauf hin, dass einer älter ist. | ganze Zahl (Tage) | `1` | – |
 
 ## Snapshots
 

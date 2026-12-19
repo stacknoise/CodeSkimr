@@ -41,6 +41,7 @@ Owner: `codeskimr_application`
 | CFG-111 | `architecture_weakening_not_allowed` | error | no | 1.1.0 | The change would loosen the layers or rules, and the setting `architecture.agent_write` of the project allows only changes that strengthen them (ADR 0188). |
 | CFG-112 | `architecture_preview_mismatch` | error | no | 1.1.0 | The change was not applied: the digest does not belong to the preview of this change and the current file, so ask for a new preview first (ADR 0188). |
 | CFG-113 | `architecture_too_many_writes` | error | no | 1.1.0 | Too many changes of the layers and rules by agents in the last minute (ADR 0188). |
+| CFG-114 | `bridge_project_unknown` | error | no | 1.1.0 | A bridge rule of a main project names no sub project on one of its sides, or one that is no sub project of it (ADR 0256). |
 
 ## PRJ – Projects and snapshots
 

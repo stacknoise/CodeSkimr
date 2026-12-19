@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Direction, Project, SnapshotId, SymbolId};
 
+use crate::bridge_main_report::MainBridgeReport;
 use crate::config::{BridgeKind, BridgeRule, Bridges};
 use crate::consts::BRIDGE_CACHE_SNAPSHOTS;
 use crate::error::CodedError;
@@ -276,4 +277,16 @@ pub trait BridgeLinks: Send + Sync {
     /// # Errors
     /// A coded failure of the `STO` group.
     fn judged(&self, bridges: &Bridges, snapshot: SnapshotId) -> Result<BridgeView, CodedError>;
+
+    /// The bridges of `project` over its sub projects, if it is a main project (ADR 0256): the
+    /// newest snapshot of each sub project is read, nothing is stored. `None` for any other project.
+    ///
+    /// # Errors
+    /// `CFG-101` / `CFG-102` if the project file cannot be read or holds an invalid value, `CFG-114`
+    /// for a rule that names no sub project of the main project, otherwise a coded failure of the
+    /// `STO` group.
+    fn main_report(&self, project: &Project) -> Result<Option<MainBridgeReport>, CodedError> {
+        let _ = project;
+        Ok(None)
+    }
 }

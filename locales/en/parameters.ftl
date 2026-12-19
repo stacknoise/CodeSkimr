@@ -37,6 +37,7 @@ parameter-mcp-context-items-short = How many callers, dependencies, files and an
 parameter-mcp-context-items-medium = The same for the medium budget.
 parameter-mcp-context-items-long = The same for the long budget.
 parameter-scans-recent-count = The list "Last scans" of a project shows this many of the newest scans, never more (the kept snapshots are independent of it). A project can choose its own number in the card "Kept scans".
+parameter-projects-stale-hint = Where the newest scans of the sub projects that a page shows together (such as the bridges of a main project) are further apart than this many days, the page says that one of them is older.
 parameter-scans-recent-max = The largest number of last scans a project may be set to. A higher default raises the limit.
 parameter-watcher-debounce-ms = File events within this window, in milliseconds, are collapsed into one re-scan.
 parameter-watcher-max-wait-ms = A batch of file events is handed over at the latest this long after its first event, so a build that writes all the time cannot starve the re-scan.

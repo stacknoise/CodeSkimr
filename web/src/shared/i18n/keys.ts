@@ -2705,6 +2705,7 @@ export const I18N_KEYS = {
   PARAMETER_MCP_CONTEXT_ITEMS_MEDIUM: "parameter-mcp-context-items-medium",
   PARAMETER_MCP_CONTEXT_ITEMS_LONG: "parameter-mcp-context-items-long",
   PARAMETER_SCANS_RECENT_COUNT: "parameter-scans-recent-count",
+  PARAMETER_PROJECTS_STALE_HINT: "parameter-projects-stale-hint",
   PARAMETER_SCANS_RECENT_MAX: "parameter-scans-recent-max",
   PARAMETER_WATCHER_DEBOUNCE_MS: "parameter-watcher-debounce-ms",
   PARAMETER_WATCHER_MAX_WAIT_MS: "parameter-watcher-max-wait-ms",

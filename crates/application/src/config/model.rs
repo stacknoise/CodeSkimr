@@ -35,6 +35,8 @@ pub struct Config {
     pub snapshots: SnapshotRetention,
     /// The log of the scans of a project (ADR 0155).
     pub scans: ScanLog,
+    /// Main projects with sub projects (ADR 0256).
+    pub projects: Projects,
     /// File watcher behaviour.
     pub watcher: Watcher,
     /// Syntax fingerprints for similar-code search and duplicate detection.
@@ -347,6 +349,15 @@ pub struct ScanLog {
     pub recent_count: u32,
     /// The most scans one project may be set to keep in the log.
     pub recent_max: u32,
+}
+
+/// Main projects with sub projects (ADR 0256).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Projects {
+    /// Where the scans of sub projects that a page shows together differ by more than this many
+    /// days, the page warns that one of them is older.
+    pub stale_hint: u32,
 }
 
 /// File watcher behaviour.

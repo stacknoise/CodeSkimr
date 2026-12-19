@@ -6,6 +6,9 @@ pub const DEFAULT_CONFIG: &str = include_str!("../../../../config/default.toml")
 /// File name of the project configuration inside a repository.
 pub const PROJECT_CONFIG_FILE: &str = ".codeskimr.toml";
 
+/// In a bridge rule of a main project: the name that stands for all its sub projects.
+pub const BRIDGE_ALL_PROJECTS: &str = "*";
+
 /// Separator of dotted key paths such as `metrics.cyclomatic_good_max`.
 pub const KEY_SEPARATOR: char = '.';
 
@@ -140,6 +143,8 @@ pub mod keys {
     pub const RECENT_COUNT: &str = "scans.recent_count";
     /// `scans.recent_max`
     pub const RECENT_MAX: &str = "scans.recent_max";
+    /// `projects.stale_hint`
+    pub const STALE_HINT: &str = "projects.stale_hint";
     /// `annotations.dismissed_retention_days`
     pub const ANNOTATIONS_RETENTION_DAYS: &str = "annotations.dismissed_retention_days";
     /// `annotations.max_text_chars`

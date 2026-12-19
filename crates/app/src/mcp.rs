@@ -362,7 +362,7 @@ fn build_ports(
         unused: Arc::new(JudgedUnused::new(store.clone(), config, roots.clone())),
         test_reach: Arc::new(TestReach::new(store.clone(), config)),
         rules: Arc::new(StoredRules::new(store.clone(), roots.clone())),
-        bridges: Arc::new(StoredBridges::new(store.clone(), roots.clone())),
+        bridges: Arc::new(StoredBridges::over_projects(&store, roots.clone(), config)),
         compare: Arc::new(scan_compare::comparer(&store, config, roots.clone())),
         mentions: Arc::new(FolderMentions::new(config.scan.excluded_folders.clone())),
         text: Arc::new(FolderText),

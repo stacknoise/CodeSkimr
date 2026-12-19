@@ -4,13 +4,18 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use codeskimr_application::bridges::{BridgeLinks, RuleOutcome};
+use codeskimr_application::config::Config;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{BridgeSymbols, StoredSymbol};
+use codeskimr_application::ports::{ProjectGroups, SubProjectRequest};
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
     BranchName, FolderPath, GitUrl, Project, ProjectId, ProjectName, ProjectSource, SnapshotId,
     SymbolId,
 };
+
+use codeskimr_domain::RelativePath;
+use codeskimr_storage::SqliteStore;
 
 use crate::bridge_links::StoredBridges;
 use crate::consts::PROJECT_FILES_DIR;
@@ -150,4 +155,71 @@ fn a_project_file_that_cannot_be_read_is_a_coded_error() {
         error.code(),
         ErrorCode::ConfigParseFailed | ErrorCode::ConfigInvalidValue
     ));
+}
+
+const MAIN_RULES: &str = r#"
+[[bridges.rule]]
+name = "orders"
+kind = "route"
+contract = "GET /api/orders"
+[bridges.rule.provider]
+project = "backend"
+symbols = ["Api.Orders.Get"]
+[bridges.rule.consumer]
+project = "NAMES"
+symbols = ["web.getOrder"]
+"#;
+
+/// A main project in a folder with the rules `rules` and two sub projects that were not scanned.
+fn main_with(rules: &str) -> (tempfile::TempDir, StoredBridges, Project) {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(root.path().join(".codeskimr.toml"), rules).unwrap();
+    let main = root.path().to_str().unwrap();
+    let store = Arc::new(SqliteStore::open_in_memory(std::num::NonZeroU32::MIN).unwrap());
+    let request = |name: &str| SubProjectRequest {
+        name: ProjectName::new(name).unwrap(),
+        path: RelativePath::new(name).unwrap(),
+        source: ProjectSource::Folder(FolderPath::new(format!("{main}/{name}")).unwrap()),
+    };
+    let group = store
+        .add_group(
+            ProjectName::new("shop").unwrap(),
+            ProjectSource::Folder(FolderPath::new(main).unwrap()),
+            &[request("backend"), request("web")],
+        )
+        .unwrap();
+    let config = Config::defaults().unwrap();
+    let links =
+        StoredBridges::over_projects(&store, ProjectRoots::new(&locations(root.path())), &config);
+    (root, links, group.main)
+}
+
+#[test]
+fn the_bridges_of_a_main_project_name_its_sub_projects_and_wait_for_their_scans() {
+    let (_root, links, main) = main_with(&MAIN_RULES.replace("NAMES", "web"));
+    let report = links.main_report(&main).unwrap().unwrap();
+    let names: Vec<_> = report.subs.iter().map(|sub| sub.name.as_str()).collect();
+    assert_eq!(names, ["backend", "web"]);
+    assert!(report.subs.iter().all(|sub| sub.snapshot.is_none()));
+    assert!(!report.stale);
+    assert_eq!(report.rules[0].links, 0);
+    assert_eq!(report.rules[0].waiting, ["backend", "web"]);
+}
+
+#[test]
+fn a_rule_that_names_a_project_outside_the_main_project_is_refused() {
+    let (_root, links, main) = main_with(&MAIN_RULES.replace("NAMES", "elsewhere"));
+    let error = links.main_report(&main).unwrap_err();
+    assert_eq!(error.code(), ErrorCode::BridgeProjectUnknown);
+}
+
+#[test]
+fn a_sub_project_has_no_bridges_across_sub_projects() {
+    let (_root, links, main) = main_with(&MAIN_RULES.replace("NAMES", "web"));
+    let report = links.main_report(&main).unwrap().unwrap();
+    let backend = Project {
+        id: ProjectId::new(report.subs[0].project),
+        ..main
+    };
+    assert!(links.main_report(&backend).unwrap().is_none());
 }

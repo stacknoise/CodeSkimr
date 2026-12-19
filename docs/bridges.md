@@ -104,3 +104,37 @@ provider side and leaves the consumer side empty, because only the user knows wh
 Not read: a base path on a class, routes that name the method in an argument, TypeScript
 decorators and frameworks outside the list. The Python shape can also match a decorator that is no
 route (`@cache.get("k")`); a draft is only a proposal and links nothing until it is saved.
+
+## Across the sub projects of a main project (ADR 0256)
+
+A main project has no symbols of its own, so its rules live in its own project file and name the
+sub project of each side in `project` (the name of the sub project, or `*` for all of them):
+
+```toml
+[[bridges.rule]]
+name = "orders"
+kind = "route"
+contract = "GET /api/orders/{id}"
+
+[bridges.rule.provider]
+project = "backend"
+language = "csharp"
+symbols = ["Orders.Get*"]
+
+[bridges.rule.consumer]
+project = "web"
+language = "typescript"
+```
+
+- `project` is looked up only among the sub projects of this main project, never among all
+  projects of the program. A side without it, or one that names something else, is `CFG-114`.
+  The other conditions of a side work as inside one project; `project` alone does not make a side
+  valid.
+- The pass reads the newest snapshot of each sub project that a rule names, read-only, and stores
+  nothing in the sub projects. A rescan of one sub project is enough to refresh the links.
+- A link names the sub project and the snapshot of both ends. A sub project without a scan links
+  nothing and is listed in `waiting` of the rule. When the newest scans of the named sub projects
+  lie more than `projects.stale_hint` days apart (default 1), the answer is `stale` and names the
+  oldest one (`oldest`), which is the one to scan again.
+- `bridges.show`, `codeskimr bridges` and `get_bridges` answer for a main project this way. The
+  links are worked out when asked, nothing is kept in memory yet.

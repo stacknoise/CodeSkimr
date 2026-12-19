@@ -100,6 +100,7 @@ fn draft(shape: &RouteShape, path: &str, method: &str, route: &str, handler: &st
             language: Some(shape.language.to_owned()),
             paths: vec![path.to_owned()],
             symbols: vec![[SUGGEST_SYMBOL_PREFIX, handler].concat()],
+            ..BridgeSide::default()
         },
         consumer: BridgeSide::default(),
         reason: None,
