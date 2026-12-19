@@ -42,6 +42,8 @@ export interface BrowseSourceInput {
   source: string;
   branch: string;
   credential: string;
+  /** The main project that is extended: the server then uses its own source and login. */
+  project?: number;
   /** The sub paths of the sub projects that exist already (a main project that is extended). */
   taken: string[];
 }
@@ -54,6 +56,7 @@ export function browseSource(input: BrowseSourceInput, signal?: AbortSignal): Pr
     GROUP_COMMAND.browse,
     {
       source: input.source,
+      ...(input.project === undefined ? {} : { project: input.project }),
       ...(input.branch === "" ? {} : { branch: input.branch }),
       ...(input.credential === "" ? {} : { credential: input.credential }),
       taken: input.taken,

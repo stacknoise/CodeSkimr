@@ -64,3 +64,12 @@ export type Layout = (typeof LAYOUT)[keyof typeof LAYOUT];
 
 /** The two kinds of target of the dialog: a main project that is created, or one that exists. */
 export const GROUP_TARGET = { new: "new", existing: "existing" } as const;
+
+/** What happens to the sub projects when their main project is removed (`projects.remove`). */
+export const SUBS_CHOICE = {
+  keep: "keep",
+  remove: "remove",
+} as const;
+
+/** One of the [`SUBS_CHOICE`] values. */
+export type SubsChoice = (typeof SUBS_CHOICE)[keyof typeof SUBS_CHOICE];
