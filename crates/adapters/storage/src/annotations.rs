@@ -37,6 +37,7 @@ struct AnnotationRow {
     created: i64,
     updated: i64,
     without_target: bool,
+    origin: String,
 }
 
 impl AnnotationRow {
@@ -58,6 +59,7 @@ impl AnnotationRow {
             created: cols.take()?,
             updated: cols.take()?,
             without_target: cols.take()?,
+            origin: cols.take()?,
         })
     }
 
@@ -70,6 +72,7 @@ impl AnnotationRow {
             due: self.due.map(Timestamp),
             assignee: self.assignee.map(Assignee::new).transpose()?,
         };
+        let origin = label_from(&self.origin)?;
         let target = AnnotationTarget {
             kind: label_from(&self.target_kind)?,
             name: QualifiedName::new(self.target_name)?,
@@ -81,6 +84,7 @@ impl AnnotationRow {
             target,
             author: Author::new(self.author)?,
             content,
+            origin,
             created: Timestamp(self.created),
             updated: Timestamp(self.updated),
             without_target: self.without_target,
@@ -244,7 +248,8 @@ fn insert(conn: &Connection, creation: &AnnotationCreation) -> StorageResult<Ann
             content.assignee,
             new.author.as_str(),
             creation.now.0,
-            creation.now.0
+            creation.now.0,
+            new.origin.label()
         ],
     )?;
     Ok(Annotation {
@@ -253,6 +258,7 @@ fn insert(conn: &Connection, creation: &AnnotationCreation) -> StorageResult<Ann
         target: new.target.clone(),
         author: new.author.clone(),
         content: new.content.clone(),
+        origin: new.origin,
         created: creation.now,
         updated: creation.now,
         without_target: false,
@@ -315,6 +321,7 @@ fn update(conn: &Connection, update: &AnnotationUpdate) -> StorageResult<Annotat
         without_target,
         project: stored.project,
         author: stored.author,
+        origin: stored.origin,
         created: stored.created,
         updated: update.now,
         ..next.clone()

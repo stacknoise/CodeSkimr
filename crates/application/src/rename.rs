@@ -8,8 +8,8 @@
 use std::collections::{BTreeMap, HashSet};
 
 use codeskimr_domain::{
-    Confidence, Direction, FolderPath, LINE_OFFSET, Permission, Principal, ProjectSource,
-    RelativePath, SnapshotId, SymbolId, UsageQuery, Visibility,
+    Confidence, Direction, FolderPath, LINE_OFFSET, Permission, Principal, RelativePath,
+    SnapshotId, SymbolId, UsageQuery, Visibility,
 };
 
 use crate::access;
@@ -190,18 +190,11 @@ pub struct LayerCount {
     pub count: usize,
 }
 
-/// The folder whose text a rename preview may search: the folder of a folder project, if the caller
-/// may read source; `None` for a Git source or a caller without that right.
+/// The folder whose text a rename preview may search: `root`, the folder of the code of the
+/// project, if the caller may read source; `None` without a folder or without that right.
 #[must_use]
-pub fn searchable_root(principal: Principal, source: &ProjectSource) -> Option<FolderPath> {
-    match source {
-        ProjectSource::Folder(root)
-            if access::require(&principal, Permission::ReadSource).is_ok() =>
-        {
-            Some(root.clone())
-        }
-        _ => None,
-    }
+pub fn searchable_root(principal: Principal, root: Option<FolderPath>) -> Option<FolderPath> {
+    root.filter(|_| access::require(&principal, Permission::ReadSource).is_ok())
 }
 
 /// The answer of [`preview`].

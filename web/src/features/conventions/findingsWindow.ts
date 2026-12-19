@@ -67,6 +67,7 @@ function input(question: FindingsQuestion, offset: number): Record<string, unkno
     text: filter.text,
     rule: filter.rule === RULE_ALL ? undefined : filter.rule,
     severity: filter.severity === SEVERITY_ALL ? undefined : filter.severity,
+    language: filter.language ?? undefined,
     show_known: question.showKnown,
     sort: sort?.column,
     descending: sort === null ? undefined : sort.direction === SORT_DIRECTION.descending,
@@ -95,6 +96,18 @@ export function resetFindings(): void {
   setFailure(null);
 }
 
+/** Whether the window holds the very findings that the table lists already. The table then keeps
+ * its rows: new objects for the same findings would rebuild every row and fold open details. */
+function sameFindings(held: readonly Finding[], fresh: readonly Finding[]): boolean {
+  return JSON.stringify(held) === JSON.stringify(fresh);
+}
+
+/** The rows of the table after an answer: appended, kept as they are, or the new ones. */
+function rowsAfter(held: Finding[], fresh: Finding[], append: boolean): Finding[] {
+  if (append) return [...held, ...fresh];
+  return sameFindings(held, fresh) ? held : fresh;
+}
+
 async function ask(question: FindingsQuestion, offset: number, append: boolean): Promise<void> {
   latest += 1;
   const mine = latest;
@@ -102,8 +115,9 @@ async function ask(question: FindingsQuestion, offset: number, append: boolean):
   try {
     const window = await runCommand<FindingsWindow>(COMMAND.findings, input(question, offset));
     if (mine !== latest) return;
+    const held = loaded().rows;
     setLoaded({
-      rows: append ? [...loaded().rows, ...window.findings] : window.findings,
+      rows: rowsAfter(held, window.findings, append),
       shown: window.shown,
       listed: window.listed,
       rules: window.rules,

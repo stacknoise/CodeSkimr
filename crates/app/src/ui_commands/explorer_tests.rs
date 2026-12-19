@@ -23,6 +23,7 @@ fn node(
         members: 0,
         language: LanguageId::new("python").unwrap(),
         named_by_file: false,
+        member_scope: None,
     }
 }
 

@@ -6,7 +6,7 @@ The statistics rank the symbols of the open project: which are used most, for wh
 
 ## Overview
 
-Four numbers (symbols, usages, symbols without a usage, functions above the complexity limit) and four cards with the first five rows of a ranking. A click on a row opens the symbol in the explorer; "Show all" opens the full ranking.
+Four numbers (symbols, usages, symbols without a usage, functions above the complexity limit) and four cards with the first five rows of a ranking. A click on a row opens the symbol in the explorer; "Show all" opens the full ranking. The **Language** dropdown above the numbers cuts the numbers and the cards to one language of the project; the count of symbols in the first number then counts only that language.
 
 ## The rankings
 
@@ -124,7 +124,7 @@ Open **Statistics** and choose the tab "Hotspots".
 
 ### Controls
 
-- The time span (the last 10, 30 or 100 scans) and the view ("Map" or "Table") are dropdowns. If there are fewer scans than chosen, the text above names the real number ("all 8 scans so far").
+- The time span (the last 10, 30 or 100 scans) and the view ("Map" or "Table") are dropdowns. The **Language** dropdown shows only the files of one programming language of the project. If there are fewer scans than chosen, the text above names the real number ("all 8 scans so far").
 - "Table" shows the same files as a sortable list with the changes, the complexity now and at the start of the time span, the lines and the trend ("gets harder", "gets easier", "unchanged").
 - The panel at the right shows the numbers of the selected file, its rank, and the complexity over the scans as a chart with axes: one dot per scan (date in the tooltip, value at the dot), filled where the file changed in that scan.
 - The name of a file opens its first type in the explorer. A file without a type has its name greyed out, and the tooltip gives the reason.
@@ -160,7 +160,7 @@ Open **Statistics** and choose the tab "Change coupling".
 
 ### Controls
 
-- The time span is the last 30, 100 or 300 scans; the minimum of shared scans is 3, 5, 10 or 20.
+- The time span is the last 30, 100 or 300 scans; the minimum of shared scans is 3, 5, 10 or 20. The **Language** dropdown cuts the pairs to the files of one programming language of the project.
 - "Only without a dependency in the code" keeps the hidden pairs. Two more switches turn the skipping of large scans and of scans after an update on or off.
 - The columns can be sorted. The name of a file opens its first type in the explorer.
 - The panel at the right shows the numbers of the selected pair and its latest shared scans with the number of files that changed in them.

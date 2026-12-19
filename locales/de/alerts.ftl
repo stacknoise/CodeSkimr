@@ -48,6 +48,7 @@ alerts-action-failed = Die Meldung konnte nicht geändert werden.
 board-title = Anmerkungen
 board-chip-tasks = Aufgaben { $count } offen
 board-chip-notes = Notizen { $count }
+board-chip-critical = Kritisch { $count }
 board-notes-more = Mehr Notizen zeigen ({ $shown } von { $total })
 board-notes-more-failed = Weitere Notizen konnten nicht gelesen werden.
 board-filters-label = Filter der Aufgaben
@@ -59,9 +60,27 @@ board-column = { $name } ({ $count })
 board-empty-column = Keine Aufgaben
 board-empty = Noch keine Aufgaben. Im Explorer mit T anlegen.
 board-empty-notes = Noch keine Notizen. Im Explorer mit N anlegen.
+board-empty-critical = Noch nichts als kritisch markiert. Im Explorer mit K markieren.
 board-delete-failed = Der Eintrag konnte nicht gelöscht werden.
 board-view-label = Aufgaben oder Notizen anzeigen
 board-loading = Aufgaben werden gelesen ...
 board-failed = Die Aufgaben konnten nicht gelesen werden.
 board-open-symbol = Im Explorer zeigen: { $name }
 board-done-on = erledigt { $date }
+
+review-entry-section = KI Codereview
+review-entry-done = KI Codereview fertig
+review-entry-running = KI Codereview läuft
+review-entry-failed = KI Codereview fehlgeschlagen
+review-entry-cancelled = KI Codereview abgebrochen
+review-entry-done-line = { $symbol } · { $count ->
+    [one] 1 Befund
+   *[other] { $count } Befunde
+} · nicht gespeichert
+review-entry-running-line = { $symbol } · seit { $time }
+review-entry-ended-line = { $symbol }
+review-entry-view = Ansehen
+review-entry-cancel = Abbrechen
+review-entry-close = Schließen
+review-entry-close-label = Meldung zu { $symbol } schließen
+review-entry-copy = Details kopieren

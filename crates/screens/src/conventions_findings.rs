@@ -8,9 +8,13 @@ use std::sync::{Arc, Mutex, PoisonError};
 use codeskimr_application::{
     access,
     error::CodedError,
+    language_input::{language_of, language_paths},
+    ports::CodeIndex,
     registry::{Command, CommandDescriptor, CommandId, Request},
 };
-use codeskimr_domain::{Permission, Principal, SortKey, owner_of, short_of, sort_keyed, text_key};
+use codeskimr_domain::{
+    Permission, Principal, ProjectId, SortKey, owner_of, short_of, sort_keyed, text_key,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -50,6 +54,8 @@ pub struct FindingQuery {
     pub severity: Option<String>,
     /// Whether the findings of the baseline are listed too.
     pub show_known: bool,
+    /// Only findings in these files; `None` lets all pass.
+    pub paths: Option<BTreeSet<String>>,
     /// The column to sort by and whether the largest comes first; `None` keeps the order of the
     /// check.
     pub sort: Option<(FindingColumn, bool)>,
@@ -97,9 +103,13 @@ fn key_of(finding: &Value, column: FindingColumn) -> SortKey {
 
 fn passes(finding: &Value, query: &FindingQuery, text: &str) -> bool {
     query
-        .rule
-        .as_deref()
-        .is_none_or(|rule| text_of(finding, FINDING_CODE) == rule)
+        .paths
+        .as_ref()
+        .is_none_or(|paths| paths.contains(text_of(finding, FINDING_PATH)))
+        && query
+            .rule
+            .as_deref()
+            .is_none_or(|rule| text_of(finding, FINDING_CODE) == rule)
         && query
             .severity
             .as_deref()
@@ -260,6 +270,8 @@ pub struct FindingsInput {
     pub severity: Option<String>,
     /// Whether the findings of the baseline are listed too.
     pub show_known: Option<bool>,
+    /// Only findings in files of this language (id of the language pack); all if left out.
+    pub language: Option<String>,
     /// The column to sort by; without one the order of the check stays.
     pub sort: Option<FindingColumn>,
     /// Largest value (or last text) first.
@@ -274,6 +286,8 @@ pub struct FindingsInput {
 pub struct ConventionsFindings {
     /// Where the findings of the last check come from.
     pub source: Arc<dyn KeptFindings>,
+    /// The files of the newest scan, which tell the language of a file.
+    pub index: Arc<dyn CodeIndex>,
 }
 
 impl Command for ConventionsFindings {
@@ -297,7 +311,14 @@ impl Command for ConventionsFindings {
         access::require(request.principal, Permission::ReadSource)?;
         let input = request.input;
         let findings = self.source.findings(*request.principal, input.project)?;
+        let language = language_of(input.language.as_deref())?;
+        let paths = language_paths(
+            self.index.as_ref(),
+            ProjectId::new(input.project),
+            language.as_ref(),
+        )?;
         let query = FindingQuery {
+            paths,
             text: input.text.clone().unwrap_or_default(),
             rule: input.rule.clone(),
             severity: input.severity.clone(),
@@ -363,6 +384,21 @@ mod tests {
             ..FindingQuery::default()
         };
         assert_eq!(findings_window(&all, &query)["listed"], 3);
+    }
+
+    #[test]
+    fn only_the_findings_in_the_given_files_pass() {
+        let all = sample();
+        let query = FindingQuery {
+            paths: Some(BTreeSet::from(["src/b.cs".to_owned()])),
+            ..FindingQuery::default()
+        };
+        assert_eq!(names(&findings_window(&all, &query)), ["B.alpha"]);
+        let none = FindingQuery {
+            paths: Some(BTreeSet::new()),
+            ..FindingQuery::default()
+        };
+        assert_eq!(findings_window(&all, &none)["shown"], 0);
     }
 
     #[test]

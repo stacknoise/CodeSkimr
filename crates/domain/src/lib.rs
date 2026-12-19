@@ -36,6 +36,7 @@ mod pattern_find;
 mod pattern_rule;
 mod pattern_sort;
 mod pattern_table;
+mod placement;
 mod project;
 mod qualified_name;
 mod reference;
@@ -64,7 +65,8 @@ pub use alert::{
 };
 pub use annotation::{
     Annotation, AnnotationContent, AnnotationId, AnnotationKind, AnnotationLimits,
-    AnnotationTarget, AnnotationText, AnnotationTitle, Assignee, Author, NewAnnotation, TaskStatus,
+    AnnotationOrigin, AnnotationTarget, AnnotationText, AnnotationTitle, Assignee, Author,
+    NewAnnotation, TaskStatus,
 };
 pub use architecture_write::ArchitectureWrite;
 pub use compare::{
@@ -124,6 +126,7 @@ pub use pattern_find::{MemberFacts, PatternPlace, PatternsFound, TypeFacts, find
 pub use pattern_rule::{PatternCertainty, PatternDemand, PatternRole, PatternRule, PatternShape};
 pub use pattern_sort::{PlaceColumn, PlaceSort, find_patterns_sorted};
 pub use pattern_table::PATTERN_RULES;
+pub use placement::Placement;
 pub use project::{
     BranchName, CredentialId, FolderPath, GitUrl, Layer, LayerName, Project, ProjectId,
     ProjectName, ProjectSource, is_within, layer_position, layer_position_in,

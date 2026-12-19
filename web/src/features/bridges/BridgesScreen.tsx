@@ -15,10 +15,12 @@ import {
 } from "./bridges";
 import { TabBar } from "../../shared/ui/TabBar";
 import { PrimaryButton } from "../../shared/ui/Button";
-import { readBridgesTab, writeBridgesTab } from "./address";
+import { hasBridgesTab, readBridgesTab, writeBridgesTab } from "./address";
 import { TAB, TAB_ID_PREFIX } from "./consts";
 import { closeDialog, dialogTarget, openDialog } from "./dialog";
+import { Diagram } from "./Diagram";
 import { LinksTable } from "./LinksTable";
+import { StaleHint } from "./MainParts";
 import { RuleCard } from "./RuleCard";
 import { RuleDialog } from "./RuleDialog";
 import { Suggestions } from "./Suggestions";
@@ -26,15 +28,18 @@ import type { BridgesOut } from "./types";
 import styles from "./BridgesScreen.module.css";
 import { createEffect, For, on, onCleanup, Show } from "solid-js";
 
-/** The two tabs with how many rules and links they hold. */
+/** The tabs with how many rules and links they hold; the diagram only for a main project. */
 function Tabs(props: { data: BridgesOut }) {
   const links = () => props.data.rules.reduce((sum, rule) => sum + rule.links, 0);
+  const diagram = () =>
+    props.data.main === true ? [{ id: TAB.diagram, label: t(I18N_KEYS.BRIDGES_TAB_DIAGRAM) }] : [];
   return (
     <TabBar
       idPrefix={TAB_ID_PREFIX}
       current={shownTab()}
       onSelect={showTab}
       tabs={[
+        ...diagram(),
         { id: TAB.rules, label: t(I18N_KEYS.BRIDGES_TAB_RULES), count: props.data.rules.length },
         { id: TAB.links, label: t(I18N_KEYS.BRIDGES_TAB_LINKS), count: links() },
       ]}
@@ -65,15 +70,19 @@ function RulesTab(props: { data: BridgesOut; running: boolean }) {
 function Answer(props: { data: BridgesOut; running: boolean }) {
   return (
     <>
-      <Show when={!props.data.scanned}>
+      <Show when={props.data.scanned === false}>
         <p class={styles.note}>{t(I18N_KEYS.BRIDGES_NOT_SCANNED)}</p>
       </Show>
       <Tabs data={props.data} />
-      <Show
-        when={shownTab() === TAB.rules}
-        fallback={<LinksTable rules={props.data.rules} running={props.running} />}
-      >
+      <StaleHint data={props.data} />
+      <Show when={shownTab() === TAB.diagram && props.data.main === true}>
+        <Diagram data={props.data} running={props.running} />
+      </Show>
+      <Show when={shownTab() === TAB.rules}>
         <RulesTab data={props.data} running={props.running} />
+      </Show>
+      <Show when={shownTab() === TAB.links}>
+        <LinksTable rules={props.data.rules} running={props.running} />
       </Show>
     </>
   );
@@ -81,13 +90,15 @@ function Answer(props: { data: BridgesOut; running: boolean }) {
 
 /** The head: the title and the button that adds a rule. A Git project has no project file to
  * write the rule into, so the button is off there with that reason. */
-function Header(props: { loaded: boolean; file: boolean }) {
+function Header(props: { loaded: boolean; file: boolean; main: boolean }) {
   const reason = () => (props.loaded && !props.file ? t(I18N_KEYS.BRIDGES_GIT) : undefined);
   return (
     <header class={styles.header}>
       <div>
         <h1>{t(I18N_KEYS.BRIDGES_TITLE)}</h1>
-        <p class={styles.sub}>{t(I18N_KEYS.BRIDGES_SUBTITLE)}</p>
+        <p class={styles.sub}>
+          {t(props.main ? I18N_KEYS.BRIDGES_SUBTITLE_MAIN : I18N_KEYS.BRIDGES_SUBTITLE)}
+        </p>
       </div>
       <PrimaryButton
         disabled={!props.loaded || !props.file}
@@ -111,7 +122,11 @@ export function BridgesScreen() {
       // Only the first start takes the tab of the address; another project starts on the rules.
       if (before === undefined) showTab(started);
       if (id !== null) {
-        void loadBridges(id).then(() => loadSuggestions(id));
+        void loadBridges(id).then(() => {
+          // A main project starts on its diagram unless the address names a tab.
+          if (!hasBridgesTab() && bridgesData()?.main === true) showTab(TAB.diagram);
+          return loadSuggestions(id);
+        });
       }
     }),
   );
@@ -122,7 +137,11 @@ export function BridgesScreen() {
   const running = () => projects().find((row) => row.id === activeProject())?.running === true;
   return (
     <>
-      <Header loaded={bridgesData() !== null} file={bridgesData()?.file_version !== undefined} />
+      <Header
+        loaded={bridgesData() !== null}
+        file={bridgesData()?.file_version !== undefined}
+        main={bridgesData()?.main === true}
+      />
       <Show
         when={activeProject()}
         fallback={<p class={styles.note}>{t(I18N_KEYS.BRIDGES_NO_PROJECT)}</p>}

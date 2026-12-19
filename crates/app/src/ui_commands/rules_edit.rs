@@ -103,7 +103,7 @@ impl Command for RulesSet {
     };
 
     /// # Errors
-    /// - `PRJ-201` for an unknown project, `PRJ-101` for a Git project (it has no project file).
+    /// - `PRJ-201` for an unknown project.
     /// - `CFG-101` if a rule is not valid, `CFG-102` if the file cannot be read or is not TOML.
     /// - `CFG-104` if the file cannot be written.
     /// - `CFG-106` if the file changed since `rules.show` answered.
@@ -140,7 +140,7 @@ impl Command for RulesPreview {
     };
 
     /// # Errors
-    /// - `PRJ-201` for an unknown project, `PRJ-101` for a Git project.
+    /// - `PRJ-201` for an unknown project.
     /// - `CFG-101` if a rule is not valid, `CFG-102` if the file cannot be read or is not TOML.
     fn execute(&self, request: Request<'_, Self>) -> Result<RulesOut, CodedError> {
         access::require(request.principal, Permission::Read)?;
@@ -151,7 +151,7 @@ impl Command for RulesPreview {
         let layer =
             ConfigLayer::parse(LayerSource::Project, &text).map_err(CodedError::caused_by)?;
         let config = Config::resolve(&[layer]).map_err(CodedError::caused_by)?;
-        let (_, baseline) = files_of(&project.source)?;
+        let (_, baseline) = files_of(&self.ports.roots.file_dir(&project))?;
         judged(
             self.ports.references.as_ref(),
             &Candidate {
@@ -159,6 +159,7 @@ impl Command for RulesPreview {
                 layers: &config.project_layers(),
                 baseline: baseline.as_ref(),
                 holdable: true,
+                files: None,
             },
             snapshot.map(|snapshot| snapshot.id),
         )

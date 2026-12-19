@@ -158,6 +158,7 @@ impl CodeIndex for SqliteStore {
         fn search_files(&self, snapshot: SnapshotId, query: &str, limit: u32) -> Result<Vec<FileHit>, CodedError>;
         fn code_spans(&self, snapshot: SnapshotId, path: &RelativePath, lines: (u32, u32)) -> Result<Vec<CodeSpan>, CodedError>;
         fn file_in_snapshot(&self, snapshot: SnapshotId, path: &RelativePath) -> Result<bool, CodedError>;
+        fn language_files(&self, snapshot: SnapshotId, language: &LanguageId) -> Result<std::collections::BTreeSet<String>, CodedError>;
         fn file_hash(&self, snapshot: SnapshotId, path: &RelativePath) -> Result<Option<ContentHash>, CodedError>;
         fn layer_edges(&self, snapshot: SnapshotId) -> Result<Vec<LayerEdge>, CodedError>;
         fn crate_uses(&self, snapshot: SnapshotId) -> Result<Vec<CrateUses>, CodedError>;
@@ -241,7 +242,7 @@ impl CodeStatistics for SqliteStore {
         fn prepare(&self, snapshot: SnapshotId, setup: StatisticsSetup<'_>) -> Result<(), CodedError>;
         fn unused_facts(&self, snapshot: SnapshotId, query: &RankingQuery, setup: StatisticsSetup<'_>) -> Result<Vec<SymbolFacts>, CodedError>;
         fn unused_counts(&self, snapshot: SnapshotId, query: &RankingQuery, setup: StatisticsSetup<'_>) -> Result<UnusedCounts, CodedError>;
-        fn summary(&self, snapshot: SnapshotId, include_tests: bool, setup: StatisticsSetup<'_>) -> Result<StatisticsSummary, CodedError>;
+        fn summary(&self, snapshot: SnapshotId, query: &RankingQuery, setup: StatisticsSetup<'_>) -> Result<StatisticsSummary, CodedError>;
     }
 
     fn ranked(&self, request: &RankingRequest<'_>) -> Result<RankedRows, CodedError> {
@@ -355,9 +356,9 @@ impl CodeMapRead for SqliteStore {
 
 impl FileHistory for SqliteStore {
     forward! { FileHistory via of_project:
-        fn hotspots(&self, project: ProjectId, window: u32, limit: u32) -> Result<Hotspots, CodedError>;
+        fn hotspots(&self, project: ProjectId, window: u32, limit: u32, language: Option<&LanguageId>) -> Result<Hotspots, CodedError>;
         fn file_series(&self, project: ProjectId, path: &str, window: u32) -> Result<Vec<FilePoint>, CodedError>;
-        fn scan_changes(&self, project: ProjectId, window: u32) -> Result<Vec<ScanChange>, CodedError>;
+        fn scan_changes(&self, project: ProjectId, window: u32, language: Option<&LanguageId>) -> Result<Vec<ScanChange>, CodedError>;
         fn first_types(&self, project: ProjectId, paths: &[String]) -> Result<Vec<(String, u64)>, CodedError>;
     }
 }

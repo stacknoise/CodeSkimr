@@ -9,9 +9,9 @@ use std::thread;
 use std::time::Instant;
 
 use codeskimr_domain::{
-    CommitHash, ContentHash, FileId, FolderPath, LanguageId, Metric, Project, Reference,
-    RelativePath, ScanMode, Scope, Snapshot, SnapshotId, SnapshotStats, SourceFile, Symbol,
-    SymbolCounts, SymbolId, SymbolOrigin, Timestamp,
+    CommitHash, ContentHash, FileId, FolderPath, LanguageId, Metric, Project, ProjectId,
+    ProjectSource, Reference, RelativePath, ScanMode, Scope, Snapshot, SnapshotId, SnapshotStats,
+    SourceFile, Symbol, SymbolCounts, SymbolId, SymbolOrigin, Timestamp,
 };
 
 use codeskimr_codes::{Coded, ErrorCode};
@@ -20,6 +20,7 @@ use super::carry::Carried;
 use super::flow::{Interruption, Stage, StageContext};
 use super::naming_log;
 use super::workspace::Workspace;
+use crate::cancel::CancelToken;
 use crate::consts::{
     AMBIGUOUS_NAMES_LISTED, DONE_STEP, FILE_ID_BLOCK, FIRST_INDEX, INDEX_STEP, LEFT_OUT_STEP,
     LOG_FILE_SKIPPED, LOG_SCAN_WARNING, LOG_VERIFIED_DISCARDED, MIN_WORKERS, NAMING_MODULE_CONFIGS,
@@ -28,11 +29,11 @@ use crate::consts::{
 use crate::error::CodedError;
 use crate::ids::IdSequence;
 use crate::ports::{
-    AnalyzeRequest, Clock, Confirmation, CrateRoot, DiscoveredFile, FileAnalyzer, FileDiscovery,
-    FileFacts, LeftOut, MetricsCalculator, PathsReport, PendingReference, PreviousState,
-    ProjectRepository, Reach, ReferenceResolver, ScanWarning, SkippedFile, SnapshotData,
-    SnapshotStore, SourceProvider, StartingFolders, StoredNames, SymbolFingerprints, SymbolHash,
-    WarningDetail,
+    AnalyzeRequest, Clock, Confirmation, CrateRoot, DiscoveredFile, FetchedSource, FileAnalyzer,
+    FileDiscovery, FileFacts, LeftOut, MetricsCalculator, PathsReport, PendingReference,
+    PreviousState, ProjectGroups, ProjectRepository, Reach, ReferenceResolver, ScanWarning,
+    SkippedFile, SnapshotData, SnapshotStore, SourceProvider, StartingFolders, StoredNames,
+    SubPlacement, SymbolFingerprints, SymbolHash, WarningDetail,
 };
 use crate::selection::Selection;
 use crate::stage::StageKind;
@@ -198,8 +199,43 @@ fn count<T>(items: &[T]) -> u32 {
 pub struct FetchStage {
     /// The source adapter.
     pub source: Arc<dyn SourceProvider>,
+    /// Where the sub projects lie (ADR 0256); `None` where no project has a main project.
+    pub groups: Option<Arc<dyn ProjectGroups>>,
     /// Id allocation for the scan.
     pub ids: Arc<IdSequence>,
+}
+
+impl FetchStage {
+    /// Makes the source of the project available. A sub project of a Git repository scans its
+    /// folder inside the shared clone of the main project; every other project scans its source.
+    fn fetch(&self, project: &Project, cancel: &CancelToken) -> Result<FetchedSource, CodedError> {
+        let placed = match (&self.groups, &project.source) {
+            (Some(groups), ProjectSource::Git { .. }) => {
+                placement_of(groups.as_ref(), project.id, &project.source)?
+            }
+            _ => None,
+        };
+        match placed {
+            Some(placed) => self.source.fetch_placed(&project.source, &placed, cancel),
+            None => self.source.fetch(&project.source, cancel),
+        }
+    }
+}
+
+/// The folder of a sub project and the folders of all sub projects of its main project.
+fn placement_of(
+    groups: &dyn ProjectGroups,
+    project: ProjectId,
+    source: &ProjectSource,
+) -> Result<Option<SubPlacement>, CodedError> {
+    let Some(placement) = groups.placement(project)? else {
+        return Ok(None);
+    };
+    let set = groups.clone_paths(source)?;
+    Ok(Some(SubPlacement {
+        path: placement.path,
+        set,
+    }))
 }
 
 impl Stage for FetchStage {
@@ -211,9 +247,7 @@ impl Stage for FetchStage {
     }
 
     fn run(&self, input: ScanRequest, ctx: &StageContext<'_>) -> Result<ScanRun, Interruption> {
-        let fetched = self
-            .source
-            .fetch(&input.project.source, ctx.cancel_token())?;
+        let fetched = self.fetch(&input.project, ctx.cancel_token())?;
         Ok(ScanRun {
             project: input.project,
             mode: input.mode,

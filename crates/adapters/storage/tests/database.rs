@@ -43,7 +43,7 @@ fn file_database_uses_wal_and_the_current_schema_version() {
     let version: i64 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!((mode.as_str(), version), ("wal", 57));
+    assert_eq!((mode.as_str(), version), ("wal", 58));
 }
 
 #[test]
@@ -270,7 +270,7 @@ fn the_hotspots_count_the_changes_of_the_files_in_the_window() {
     )
     .unwrap();
     let project = codeskimr_domain::ProjectId::new(1);
-    let all = store.hotspots(project, 30, 10).unwrap();
+    let all = store.hotspots(project, 30, 10, None).unwrap();
     assert_eq!(all.scans, 2);
     assert_eq!(all.files.len(), 1);
     assert_eq!(all.total, 1);
@@ -280,7 +280,7 @@ fn the_hotspots_count_the_changes_of_the_files_in_the_window() {
         Some(2),
         "a file younger than the window is compared with its first record"
     );
-    let newest = store.hotspots(project, 1, 10).unwrap();
+    let newest = store.hotspots(project, 1, 10, None).unwrap();
     assert_eq!(newest.scans, 1);
     assert!(newest.files[0].complexity_before.is_some());
     let series = store.file_series(project, &all.files[0].path, 30).unwrap();
@@ -314,7 +314,7 @@ fn the_scan_changes_group_the_changed_files_by_scan_and_mark_vanished_ones() {
     )
     .unwrap();
     let project = codeskimr_domain::ProjectId::new(1);
-    let scans = store.scan_changes(project, 30).unwrap();
+    let scans = store.scan_changes(project, 30, None).unwrap();
     let changed = scans.iter().find(|scan| scan.snapshot == 20).unwrap();
     assert_eq!(changed.changed, 2, "the vanished file counts as changed");
     assert_eq!(
@@ -325,6 +325,63 @@ fn the_scan_changes_group_the_changed_files_by_scan_and_mark_vanished_ones() {
     assert!(!changed.after_update);
     let gone = store.first_types(project, &["gone.rs".to_owned()]).unwrap();
     assert_eq!(gone.len(), 0, "a vanished file has no first type");
+}
+
+#[test]
+fn the_hotspots_and_scan_changes_can_be_cut_to_one_language() {
+    use codeskimr_application::ports::FileHistory;
+    use codeskimr_domain::{LanguageId, ProjectId};
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(2)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    let conn = Connection::open(&db.0).unwrap();
+    let time: i64 = conn
+        .query_row("SELECT MAX(created) FROM trend_points", [], |row| {
+            row.get(0)
+        })
+        .unwrap();
+    conn.execute(
+        "INSERT INTO file_trend (project_id, path, snapshot_id, created, content_hash, loc, cc_max, baseline) \
+         SELECT project_id, path, 20, ?1, 'other', loc, 9, 0 FROM file_trend ORDER BY id LIMIT 1",
+        [time],
+    )
+    .unwrap();
+    let project = ProjectId::new(1);
+    let (own, other) = (
+        LanguageId::new("csharp").unwrap(),
+        LanguageId::new("python").unwrap(),
+    );
+    let found = store.hotspots(project, 30, 10, Some(&own)).unwrap();
+    assert_eq!((found.files.len(), found.total), (1, 1));
+    let none = store.hotspots(project, 30, 10, Some(&other)).unwrap();
+    assert_eq!((none.files.len(), none.total), (0, 0));
+    let scans = store.scan_changes(project, 30, Some(&other)).unwrap();
+    let cut = scans.iter().find(|scan| scan.snapshot == 20).unwrap();
+    assert_eq!(
+        cut.changed, 1,
+        "the language does not change what a scan counts"
+    );
+    assert_eq!(cut.paths.len(), 0);
+}
+
+#[test]
+fn the_files_of_one_language_are_listed_for_a_snapshot() {
+    use codeskimr_application::ports::CodeIndex;
+    use codeskimr_domain::{LanguageId, ProjectId};
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(2)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    let snapshot = store
+        .latest_snapshot(ProjectId::new(1))
+        .unwrap()
+        .unwrap()
+        .id;
+    let own = LanguageId::new("csharp").unwrap();
+    assert!(!store.language_files(snapshot, &own).unwrap().is_empty());
+    let other = LanguageId::new("python").unwrap();
+    assert_eq!(store.language_files(snapshot, &other).unwrap().len(), 0);
 }
 
 #[test]

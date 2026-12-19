@@ -6,6 +6,9 @@ pub const DEFAULT_CONFIG: &str = include_str!("../../../../config/default.toml")
 /// File name of the project configuration inside a repository.
 pub const PROJECT_CONFIG_FILE: &str = ".codeskimr.toml";
 
+/// In a bridge rule of a main project: the name that stands for all its sub projects.
+pub const BRIDGE_ALL_PROJECTS: &str = "*";
+
 /// Separator of dotted key paths such as `metrics.cyclomatic_good_max`.
 pub const KEY_SEPARATOR: char = '.';
 
@@ -140,6 +143,8 @@ pub mod keys {
     pub const RECENT_COUNT: &str = "scans.recent_count";
     /// `scans.recent_max`
     pub const RECENT_MAX: &str = "scans.recent_max";
+    /// `projects.stale_hint`
+    pub const STALE_HINT: &str = "projects.stale_hint";
     /// `annotations.dismissed_retention_days`
     pub const ANNOTATIONS_RETENTION_DAYS: &str = "annotations.dismissed_retention_days";
     /// `annotations.max_text_chars`
@@ -184,6 +189,12 @@ pub mod keys {
     pub const EXPLAIN_AI_MAX_OUTPUT_TOKENS: &str = "explain.ai.max_output_tokens";
     /// `explain.ai.timeout_seconds`
     pub const EXPLAIN_AI_TIMEOUT_SECONDS: &str = "explain.ai.timeout_seconds";
+    /// `explain.ai.review_max_chars`
+    pub const EXPLAIN_AI_REVIEW_MAX_CHARS: &str = "explain.ai.review_max_chars";
+    /// `explain.ai.review_max_output_tokens`
+    pub const EXPLAIN_AI_REVIEW_MAX_OUTPUT_TOKENS: &str = "explain.ai.review_max_output_tokens";
+    /// `explain.ai.review_timeout_seconds`
+    pub const EXPLAIN_AI_REVIEW_TIMEOUT_SECONDS: &str = "explain.ai.review_timeout_seconds";
     /// `compare.max_symbols`
     pub const COMPARE_MAX_SYMBOLS: &str = "compare.max_symbols";
     /// `compare.max_usages`

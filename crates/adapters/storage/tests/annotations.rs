@@ -93,6 +93,7 @@ fn content(kind: AnnotationKind) -> AnnotationContent {
 fn creation(target: AnnotationTarget, kind: AnnotationKind) -> AnnotationCreation {
     AnnotationCreation {
         annotation: NewAnnotation {
+            origin: codeskimr_domain::AnnotationOrigin::User,
             project: PROJECT,
             target,
             author: Author::new("anton").unwrap(),
@@ -709,4 +710,29 @@ fn deleting_an_annotation_deletes_its_baseline_and_alerts() {
     );
     // The symbol can be marked again.
     add(&store, order(), AnnotationKind::Critical);
+}
+
+#[test]
+fn the_origin_is_stored_read_back_and_never_changed_by_an_update() {
+    let store = seeded(3);
+    let mut review = creation(order(), AnnotationKind::Task);
+    review.annotation.origin = codeskimr_domain::AnnotationOrigin::AiReview;
+    let stored = store.create_annotation(&review).unwrap();
+    assert_eq!(stored.origin, codeskimr_domain::AnnotationOrigin::AiReview);
+    let plain = add(&store, order(), AnnotationKind::Note);
+    assert_eq!(plain.origin, codeskimr_domain::AnnotationOrigin::User);
+
+    let mut changed = stored.clone();
+    changed.origin = codeskimr_domain::AnnotationOrigin::User;
+    changed.content.status = Some(TaskStatus::Done);
+    let updated = store
+        .update_annotation(&AnnotationUpdate {
+            annotation: changed,
+            now: Timestamp(3_000),
+        })
+        .unwrap();
+    assert_eq!(updated.origin, codeskimr_domain::AnnotationOrigin::AiReview);
+    let read = all(&store);
+    assert_eq!(read[0].origin, codeskimr_domain::AnnotationOrigin::AiReview);
+    assert_eq!(read[1].origin, codeskimr_domain::AnnotationOrigin::User);
 }

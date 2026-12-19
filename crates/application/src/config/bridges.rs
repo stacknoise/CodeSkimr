@@ -4,6 +4,8 @@
 use codeskimr_domain::glob_matches;
 use serde::{Deserialize, Serialize};
 
+use super::consts::BRIDGE_ALL_PROJECTS;
+
 /// The table `bridges` of `.codeskimr.toml`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -33,6 +35,10 @@ pub enum BridgeKind {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct BridgeSide {
+    /// In the rules of a main project: the name of the sub project whose symbols this side means,
+    /// or `*` for all of them (ADR 0256). Without it the rule is a rule inside one project.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project: Option<String>,
     /// The language of the symbols, as the language pack names it (`csharp`, `typescript`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
@@ -55,6 +61,15 @@ impl BridgeSide {
             && lists
                 .iter()
                 .all(|list| list.iter().all(|pattern| !pattern.trim().is_empty()))
+    }
+
+    /// Whether the side means the symbols of the sub project `name`: it names that sub project or
+    /// all of them. A side that names none means no sub project.
+    #[must_use]
+    pub fn names_project(&self, name: &str) -> bool {
+        self.project
+            .as_deref()
+            .is_some_and(|wanted| wanted == name || wanted == BRIDGE_ALL_PROJECTS)
     }
 
     /// Whether a symbol of `language` in the file `path` with the qualified name `qualified_name`

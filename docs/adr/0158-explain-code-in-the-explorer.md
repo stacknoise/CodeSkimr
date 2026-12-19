@@ -42,6 +42,7 @@ All three are offered as *views* of one tab, the user chooses, and the choice is
 - The AI step is the first outgoing connection with user code. It is therefore its own work package with the label `security-sensitive`, reviewed by the security role, and it can be dropped without touching steps 1 to 5.
 - Work packages, each its own PR, in this order: (1) this ADR with the mock file and the row of mock 53 in `docs/mocks/README.md`; (2) domain: the flow graph and its tests, C# `flow.scm`, golden tests; (3) command, CLI and REST for `mode=flow`; (4) the tab with the flow diagram, the dialog "Choose view" and the settings; (5) TypeScript and further languages in order of the stage-2 languages; (6) the AI explanation (`security-sensitive`, with the errors `XPL`); (7) pseudocode as an output of the AI explanation (ADR 0187, point 12); (8) manual, screenshots and acceptance on a real project.
 - Open questions that the product owner may still change (the defaults above apply until he does): first language C# or TypeScript; API key only or also a local model in the first AI package (default: API key first, local model second).
+- Modules and namespaces (ADR 0259) are explained as an overview of their direct children, not as text of their own: the rule "only the text of the chosen symbol is sent" holds in that the overview never holds code or a path.
 
 ## Implementation notes (package 4, #1156)
 

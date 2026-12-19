@@ -48,6 +48,7 @@ alerts-action-failed = The alert could not be changed.
 board-title = Annotations
 board-chip-tasks = Tasks { $count } open
 board-chip-notes = Notes { $count }
+board-chip-critical = Critical { $count }
 board-notes-more = Show more notes ({ $shown } of { $total })
 board-notes-more-failed = More notes could not be read.
 board-filters-label = Filter of the tasks
@@ -59,9 +60,27 @@ board-column = { $name } ({ $count })
 board-empty-column = No tasks
 board-empty = No tasks yet. Add one in the explorer with T.
 board-empty-notes = No notes yet. Add one in the explorer with N.
+board-empty-critical = Nothing is marked as critical yet. Mark a symbol in the explorer with K.
 board-delete-failed = The entry could not be deleted.
 board-view-label = Show tasks or notes
 board-loading = Reading tasks ...
 board-failed = The tasks could not be read.
 board-open-symbol = Show in the explorer: { $name }
 board-done-on = done { $date }
+
+review-entry-section = AI code review
+review-entry-done = AI code review finished
+review-entry-running = AI code review running
+review-entry-failed = AI code review failed
+review-entry-cancelled = AI code review cancelled
+review-entry-done-line = { $symbol } · { $count ->
+    [one] 1 finding
+   *[other] { $count } findings
+} · not saved
+review-entry-running-line = { $symbol } · for { $time }
+review-entry-ended-line = { $symbol }
+review-entry-view = View
+review-entry-cancel = Cancel
+review-entry-close = Close
+review-entry-close-label = Close the message about { $symbol }
+review-entry-copy = Copy details

@@ -2,7 +2,8 @@
 //! a snapshot: a symbol is found again by its target key, never by a line or a snapshot id.
 
 use crate::consts::{
-    ANNOTATION_CRITICAL, ANNOTATION_NOTE, ANNOTATION_TASK, TASK_DONE, TASK_IN_PROGRESS, TASK_OPEN,
+    ANNOTATION_CRITICAL, ANNOTATION_NOTE, ANNOTATION_TASK, ORIGIN_AI_REVIEW, ORIGIN_USER,
+    TASK_DONE, TASK_IN_PROGRESS, TASK_OPEN,
 };
 use crate::error::ModelError;
 use crate::project::ProjectId;
@@ -53,6 +54,17 @@ labeled_enum!(
         InProgress => TASK_IN_PROGRESS,
         /// Finished.
         Done => TASK_DONE,
+    }
+);
+
+labeled_enum!(
+    /// Where the text of an annotation comes from. It is fixed when the annotation is made and never
+    /// changes (ADR 0257): text that a model wrote must be told from text a person wrote.
+    AnnotationOrigin {
+        /// A person wrote it.
+        User => ORIGIN_USER,
+        /// A person made it from a finding of the AI code review; the model wrote the words.
+        AiReview => ORIGIN_AI_REVIEW,
     }
 );
 
@@ -148,6 +160,8 @@ pub struct NewAnnotation {
     pub author: Author,
     /// What it says.
     pub content: AnnotationContent,
+    /// Where the words come from.
+    pub origin: AnnotationOrigin,
 }
 
 /// A stored annotation.
@@ -163,6 +177,8 @@ pub struct Annotation {
     pub author: Author,
     /// What it says.
     pub content: AnnotationContent,
+    /// Where the words come from; fixed for the life of the annotation.
+    pub origin: AnnotationOrigin,
     /// Creation time.
     pub created: Timestamp,
     /// Time of the last change.

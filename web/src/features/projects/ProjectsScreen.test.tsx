@@ -106,7 +106,7 @@ describe("ProjectsScreen", () => {
     expect(screen.getByRole("button", { name: "Open shop" })).toHaveTextContent(/^shopC# · /);
     expect(screen.getByText("433")).toBeInTheDocument();
     expect(screen.getByText("41,208")).toBeInTheDocument();
-    expect(screen.getByRole("cell", { name: "92.2 %" })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "92.22 %" })).toBeInTheDocument();
     expect(screen.getByText("current")).toBeInTheDocument();
     expect(screen.getByText(/^1 project · 433 types/)).toBeInTheDocument();
     expect(screen.getByText(/Enter opens/)).toBeInTheDocument();
@@ -148,6 +148,61 @@ describe("ProjectsScreen", () => {
     render(() => <ProjectsScreen />);
     expect(await screen.findByRole("img", { name: "scan running" })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "not scanned" })).toBeInTheDocument();
+  });
+
+  it("tells that a .codeskimr.toml in the repository of a Git project is ignored", async () => {
+    serve({
+      "projects.list": () => answer([{ ...ROW, kind: "git", ignored_repo_file: "adoptable" }]),
+    });
+    render(() => <ProjectsScreen />);
+    expect(
+      await screen.findByText("The .codeskimr.toml in the repository is ignored"),
+    ).toBeInTheDocument();
+  });
+
+  it("takes the repository file over and scans the project again", async () => {
+    serve({
+      "projects.list": () => answer([{ ...ROW, kind: "git", ignored_repo_file: "adoptable" }]),
+      "projects.adopt_repo_file": () => answer({ project: 1 }),
+      "projects.rescan": () => answer(rescanned(1)),
+    });
+    render(() => <ProjectsScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "Take over the repository file" }));
+    expect(await screen.findByText(/Taken over\./)).toBeInTheDocument();
+    await rescanAsked();
+    expect(bodyOf("projects.adopt_repo_file")).toEqual({ project: 1 });
+    expect(bodyOf("projects.rescan")).toMatchObject({ project: 1, level2: false });
+  });
+
+  it("says why the repository file was not taken over and does not scan", async () => {
+    serve({
+      "projects.list": () => answer([{ ...ROW, kind: "git", ignored_repo_file: "adoptable" }]),
+      "projects.adopt_repo_file": () => answer({ code: "PRJ-112" }, 400),
+    });
+    render(() => <ProjectsScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "Take over the repository file" }));
+    expect(await screen.findByText(/local project file already/)).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("projects.rescan"))).toBe(
+      false,
+    );
+  });
+
+  it("offers no take-over where the project has a local project file already", async () => {
+    serve({
+      "projects.list": () => answer([{ ...ROW, kind: "git", ignored_repo_file: "local_exists" }]),
+    });
+    render(() => <ProjectsScreen />);
+    await screen.findByText("The .codeskimr.toml in the repository is ignored");
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Take over the repository file" })).toBeNull(),
+    );
+  });
+
+  it("shows no note about the repository file when there is none", async () => {
+    serve({ "projects.list": () => answer([{ ...ROW, kind: "git" }]) });
+    render(() => <ProjectsScreen />);
+    await screen.findByRole("heading", { name: "shop" });
+    await waitFor(() => expect(screen.queryByText(/is ignored/)).toBeNull());
   });
 
   it("shows the database of the project where the server tells it", async () => {

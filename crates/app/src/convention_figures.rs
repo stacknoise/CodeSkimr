@@ -9,14 +9,15 @@ use codeskimr_application::conventions::{
     CheckRequest, ConventionChecker, ConventionFigures, ConventionSource,
 };
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{FileAnalyzer, FileDiscovery};
+use codeskimr_application::ports::{FileAnalyzer, FileDiscovery, SourceRoots};
 use codeskimr_cli::GlobalOptions;
-use codeskimr_domain::{Project, ProjectSource};
+use codeskimr_domain::Project;
 use codeskimr_source::FolderText;
 
 use crate::config_files;
 use crate::locations::Locations;
 use crate::principal;
+use crate::project_roots::ProjectRoots;
 
 /// Checks a project folder over the language packs of a scanner.
 pub(crate) struct ScanConventions {
@@ -42,13 +43,13 @@ impl ScanConventions {
 
 impl ConventionSource for ScanConventions {
     fn figures(&self, project: &Project) -> Result<Option<ConventionFigures>, CodedError> {
-        let ProjectSource::Folder(root) = &project.source else {
+        let Some(place) = ProjectRoots::new(&self.locations).root_of(project) else {
             return Ok(None);
         };
         let config = config_files::load(
             &self.locations,
             &GlobalOptions::default(),
-            Some(Path::new(root.as_str())),
+            Some(Path::new(place.files.as_str())),
         )?;
         let checker = ConventionChecker::new(
             Arc::clone(&self.discovery),
@@ -58,7 +59,8 @@ impl ConventionSource for ScanConventions {
         );
         let report = checker.check(&CheckRequest {
             principal: &principal::resolve(),
-            root,
+            root: &place.code,
+            baseline_root: Some(&place.files),
             paths: &[],
             stored: None,
         })?;

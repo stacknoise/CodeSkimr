@@ -38,7 +38,7 @@ import { buildMatrix, filledCells, summaryOf, type MatrixCell, type MatrixModel 
 import { DisplayMenu } from "./DisplayMenu";
 import { ConnectedLevelSwitch } from "./LevelSwitch";
 import { UnitSwitch, ViewSwitch } from "./ViewSwitch";
-import { DISPLAY_ID, SEPARATOR, VIEW } from "./consts";
+import { DISPLAY_ID, SEPARATOR_TRIMMED, VIEW } from "./consts";
 import { splitName } from "./matrixNames";
 import { ambiguousShorts, PathLine, QualifiedName, shortLabel } from "./QualifiedName";
 import styles from "./Bundled.module.css";
@@ -241,19 +241,40 @@ function Relations(props: {
   );
 }
 
-/** The names at one end of some relations, comma separated; "none" without any. */
-function Names(props: { cells: MatrixCell[]; pick: (cell: MatrixCell) => string }) {
+/** The names at one end of some relations as buttons that choose the module; the comma stands
+ * right behind its name, so a line never begins with one; "none" without any. */
+function Names(props: {
+  cells: MatrixCell[];
+  pick: (cell: MatrixCell) => string;
+  onChoose: (name: string) => void;
+}) {
   const unclear = () => ambiguousShorts(props.cells.map(props.pick));
+  const last = () => props.cells.length - 1;
   return (
     <Show when={props.cells.length > 0} fallback={t(I18N_KEYS.GRAPH_BUNDLED_NONE)}>
-      <For each={props.cells}>
-        {(cell, at) => (
-          <>
-            {at() > 0 ? SEPARATOR : ""}
-            <QualifiedName name={props.pick(cell)} withPath={unclear().has(props.pick(cell))} />
-          </>
-        )}
-      </For>
+      <span class={styles.names}>
+        <For each={props.cells}>
+          {(cell, at) => {
+            const name = () => props.pick(cell);
+            const path = () => (unclear().has(name()) ? splitName(name()).path : "");
+            return (
+              <BareButton
+                class={styles.name}
+                title={moduleLabel(name())}
+                onClick={() => props.onChoose(name())}
+              >
+                <span>
+                  {shortLabel(name())}
+                  {at() < last() ? SEPARATOR_TRIMMED : ""}
+                </span>
+                <Show when={path() !== ""}>
+                  <PathLine path={path()} />
+                </Show>
+              </BareButton>
+            );
+          }}
+        </For>
+      </span>
     </Show>
   );
 }
@@ -275,11 +296,11 @@ function Details(props: { cells: MatrixCell[]; chosen: string; onChoose: (name: 
         items={[
           {
             label: t(I18N_KEYS.GRAPH_BUNDLED_FACT_USES),
-            value: <Names cells={uses()} pick={(cell) => cell.to} />,
+            value: <Names cells={uses()} pick={(cell) => cell.to} onChoose={props.onChoose} />,
           },
           {
             label: t(I18N_KEYS.GRAPH_BUNDLED_FACT_USED_BY),
-            value: <Names cells={usedBy()} pick={(cell) => cell.from} />,
+            value: <Names cells={usedBy()} pick={(cell) => cell.from} onChoose={props.onChoose} />,
           },
           { label: t(I18N_KEYS.GRAPH_BUNDLED_FACT_VIOLATIONS), value: violations() },
           {

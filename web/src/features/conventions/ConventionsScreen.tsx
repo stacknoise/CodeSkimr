@@ -21,6 +21,7 @@ import { splitName } from "../change/names";
 import { showInExplorer } from "../rules/jump";
 import { SOURCE_KIND } from "../projects/consts";
 import { count } from "../projects/format";
+import { projectLanguages } from "../projects/languages";
 import { projects } from "../projects/projects";
 import {
   COLUMN,
@@ -84,11 +85,6 @@ const columns = createTableColumns(CONVENTIONS_TABLE_KEY, COLUMNS, true);
 
 /** The project that is shown, as the list of projects knows it. */
 const shownProject = () => projects().find((row) => row.id === activeProject());
-
-/** Why the check cannot be started, `null` if it can. */
-function blockedReason(): MessageKey | null {
-  return shownProject()?.kind === SOURCE_KIND.git ? I18N_KEYS.CONVENTIONS_GIT_HINT : null;
-}
 
 /** The head of a column of the table of findings. */
 function Head(props: { column: Column; label: MessageKey; tip?: MessageKey }) {
@@ -368,6 +364,7 @@ function keepFindingsLoaded(props: { project: number; answer: ConventionsOut }):
         () => props.answer,
         () => findingFilter().rule,
         () => findingFilter().severity,
+        () => findingFilter().language,
         sortOfFindings,
         showKnown,
       ],
@@ -416,6 +413,7 @@ function Findings(props: { project: number; answer: ConventionsOut }) {
       <FindingsFilter
         rules={findingRules()}
         severities={findingSeverities()}
+        languages={projectLanguages(props.project)}
         shown={findingsShown()}
         listed={findingsListed()}
       />
@@ -527,7 +525,7 @@ function Result(props: { project: number; answer: ConventionsOut }) {
           label={I18N_KEYS.CONVENTIONS_FIGURE_UNCHECKED}
         />
       </div>
-      <BaselineStrip project={props.project} answer={props.answer} blocked={blockedReason()} />
+      <BaselineStrip project={props.project} answer={props.answer} />
       <Show
         when={newTotal(props.answer) > 0 || (showKnown() && props.answer.known > 0)}
         fallback={
@@ -560,12 +558,11 @@ function CheckedAt() {
 
 /** The button that starts the check, the folder it reads and the button that copies the result. */
 function Toolbar(props: { project: number }) {
-  const reason = () => blockedReason();
   return (
     <div class={styles.toolbar}>
       <PrimaryButton
-        disabled={conventionsRunning() || reason() !== null}
-        title={t(reason() ?? I18N_KEYS.CONVENTIONS_RUN_HINT)}
+        disabled={conventionsRunning()}
+        title={t(I18N_KEYS.CONVENTIONS_RUN_HINT)}
         onClick={() => void runConventionsCheck(props.project)}
       >
         {t(conventionsRunning() ? I18N_KEYS.CONVENTIONS_RUNNING : I18N_KEYS.CONVENTIONS_RUN)}

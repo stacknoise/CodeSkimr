@@ -18,6 +18,7 @@ mod annotations_cli_tests;
 mod architecture_service;
 #[cfg(test)]
 mod architecture_ui_tests;
+mod bridge_hits;
 mod bridge_links;
 #[cfg(test)]
 mod bridge_links_tests;
@@ -33,6 +34,7 @@ mod bridge_suggest_tests;
 mod bridge_yaml;
 #[cfg(test)]
 mod bridge_yaml_tests;
+mod bridges_main_out;
 mod browser;
 mod check;
 mod clock;
@@ -110,6 +112,10 @@ mod principal;
 #[cfg(any(windows, test))]
 mod private_acl;
 mod project_file;
+mod project_removal;
+#[cfg(test)]
+mod project_removal_tests;
+mod project_roots;
 mod query_cli;
 #[cfg(test)]
 mod query_cli_compare_tests;
@@ -124,6 +130,8 @@ mod refresh;
 mod retention;
 #[cfg(test)]
 mod retention_tests;
+#[cfg(test)]
+mod review_ai_tests;
 mod rules_check;
 mod run;
 mod running;

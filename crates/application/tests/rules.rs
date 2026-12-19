@@ -4,7 +4,7 @@
 use codeskimr_application::config::{Config, ConfigLayer, LayerSource, Rules};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{ReferencePlace, ReferencePlaces};
-use codeskimr_application::rules::{Baseline, RuleKind, evaluate, evaluate_covered};
+use codeskimr_application::rules::{Baseline, RuleKind, evaluate, evaluate_covered, report};
 use codeskimr_domain::Position;
 use codeskimr_domain::{
     Layer, LayerName, NamespaceEdge, NamespaceGraph, NamespaceNode, QualifiedName, RelativePath,
@@ -122,6 +122,17 @@ fn a_forbidden_use_is_one_violation_with_every_place() {
         .map(|p| p.span.start().line)
         .collect();
     assert_eq!(lines, [3, 9]);
+}
+
+#[test]
+fn the_report_can_be_cut_to_the_violations_in_some_files() {
+    let mut cut = report(&rules(PROJECT), &[], None, &references(), SNAPSHOT).unwrap();
+    assert_eq!(cut.new_violations(), 2);
+    cut.retain_files(&std::collections::BTreeSet::from(["Api/C.cs".to_owned()]));
+    assert_eq!(cut.new_violations(), 1);
+    assert_eq!(cut.outcomes[0].violations.len(), 0);
+    cut.retain_files(&std::collections::BTreeSet::new());
+    assert_eq!(cut.new_violations(), 0);
 }
 
 const ABAP_RULE: &str = "[[rules.forbid]]\nfrom = \"zreports\"\nto = \"zorders.zdata\"\n";

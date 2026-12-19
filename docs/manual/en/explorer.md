@@ -22,6 +22,7 @@ Layer, namespace, type; below a type the groups "Fields etc." and "Methods" and 
 - A click on the caret only opens or closes. A click on a type that is not selected selects it; a click on the selected type opens or closes it. Groups open and close on their own. Selecting never changes what else is open.
 - The filter above the tree keeps the types whose name contains the text, with their layer and namespace opened.
 - Keys: `↑` `↓` move, `→` opens (or goes to the first child), `←` closes (or goes to the parent), `Home` and `End` jump, `Enter` and `Space` select or toggle, `Ctrl+←` closes everything, `Ctrl+.` shows the selection.
+- At the right edge the tree shows two columns with a head: **Languages** (the short names of the languages) and **Count**. Drag the handle left of a column head (or use the arrow keys) to make the column wider or narrower; a double click restores the default width. The widths are remembered. In a narrow tree the numbers keep their room and the language tags give way first.
 
 The tree is virtual: it stays fast with hundreds of thousands of entries.
 
@@ -38,7 +39,7 @@ Basic-tier languages ([overview](index.md)) have no maintainability index and no
 The right column shows file, position and code of the selected member (or of the type).
 
 - The code is read from the project folder **as it is now**, not from the scan. If you edited the file since, lines can be shifted until the next scan. A note above the code says so when the file changed since the last scan; scan the project again then.
-- Only a project that is a folder on your machine has source text. For a Git project the column says so.
+- The source text comes from the folder of the project; for a Git project from the copy that CodeSkimr keeps in its own data folder, as of the last fetch. If that copy is gone (for example deleted by hand), the column says so until the next scan.
 - A file that is gone gives `SRC-201`, a file over 16 MiB `SRC-501`. Paths outside the project folder are refused, also through links.
 - A declaration is always shown whole; only a safety cap of 100,000 lines cuts it, with a note.
 - When you jump here from a list that shows a line (usages, rules, conventions, syntax errors), the tree on the left opens down to the symbol and marks it. The code shows that line on a coloured band in the middle of the column.
@@ -71,7 +72,7 @@ The tab **Explanation** shows the code with line numbers next to a **flow diagra
 Select a function, method or constructor in the explorer; the switch for the explanation then appears above the source column.
 
 - For a selected function, method or constructor the source column has a switch **Source | Explanation**.
-- For a member that is not a function (field, property, constant, event, enum value, type alias, nested type) **Explanation** can be chosen, but only as the AI explanation; **Sequence** is greyed out. For namespaces and modules both are greyed out; the tooltip says why and the source stays.
+- For a member that is not a function (field, property, constant, event, enum value, type alias, nested type) **Explanation** can be chosen, but only as the AI explanation; **Sequence** is greyed out. For namespaces and modules **Explanation** can be chosen as the AI explanation of an overview of their children; **Sequence** is greyed out (the tooltip says why).
 - The chosen tab stays when you select another method.
 
 ### Layout
@@ -262,8 +263,8 @@ Once it is set up, the view "AI explanation" shows the code next to the explanat
 
 **Which symbols can be explained**
 
-- The AI explains functions, methods and constructors, and also types (classes, interfaces, records, structs, enums) and declarations without a body (fields, properties, constants, events, enum members, type aliases). There is no explanation for namespaces and modules, they have no text of their own.
-- If you choose a type in the tree, its page shows two tabs: **Overview** (documentation, metrics and the table of members) and **Explanation** (the AI explains the whole type). For namespaces and modules **Explanation** is greyed out.
+- The AI explains functions, methods and constructors, and also types (classes, interfaces, records, structs, enums) and declarations without a body (fields, properties, constants, events, enum members, type aliases). Namespaces and modules have no text of their own: the AI explains an overview of their direct children (kind, name, signature without values, first line of the documentation). No code and no file path goes out; children from files with sensitive names are left out, and the preview says how many children are in the overview.
+- If you choose a type in the tree, its page shows two tabs: **Overview** (documentation, metrics and the table of members) and **Explanation** (the AI explains the whole type). For namespaces and modules **Explanation** shows the overview of the children.
 - If a type is longer than the limit `explain.ai.max_chars`, only an outline goes out: the first line of the type and the first line of each member, without the bodies. The preview says so. A type just below the limit goes out whole, with all its bodies.
 - Types and declarations have no flow diagram, no sequence and no pseudocode; these entries are greyed out.
 

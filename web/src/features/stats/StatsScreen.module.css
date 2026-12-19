@@ -177,3 +177,7 @@
 .loading p {
     margin: 0;
 }
+
+.overviewFilter {
+    margin-bottom: var(--space-12);
+}

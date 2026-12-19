@@ -6,6 +6,8 @@ import { activeProject } from "../../shared/project/active";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { SlowLoad } from "../../shared/ui/SlowLoad";
 import { Button } from "../../shared/ui/Button";
+import { LanguageSelect } from "../../shared/ui/LanguageSelect";
+import { projectLanguages } from "../projects/languages";
 import { BaselineEntriesDialog } from "../conventions/BaselineEntriesDialog";
 import { ENTRIES_TAB } from "../conventions/consts";
 import { conventionsAnswer } from "../conventions/conventions";
@@ -22,6 +24,8 @@ import {
   resetRules,
   rulesData,
   rulesFailure,
+  rulesLanguage,
+  setRulesLanguage,
 } from "./rules";
 import { closeDialog, dialogTarget } from "./editor";
 import { AgentWriteSetting } from "./AgentWriteSetting";
@@ -283,6 +287,11 @@ function Header() {
       <Show when={activeProject()}>
         {(project) => (
           <div class={styles.actions}>
+            <LanguageSelect
+              languages={projectLanguages(project())}
+              value={rulesLanguage()}
+              onChange={(language) => void setRulesLanguage(project(), language)}
+            />
             <AddMenu project={project()} data={rulesData()} />
             <OpenButton project={project()} answer={rulesData()} />
             <EntriesButton project={project()} answer={rulesData()} />

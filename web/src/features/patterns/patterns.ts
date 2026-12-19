@@ -29,15 +29,19 @@ const [result, setResult] = createSignal<TryoutLine[] | null>(null);
 const [placesSort, setPlacesSort] = createSignal<SortState | null>(null);
 const [patternFilter, setPatternFilter] = createSignal<string>(ALL_PATTERNS);
 const [pickedGroup, setPickedGroup] = createSignal<number | null>(null);
+/** The language the places are cut to; `null` for all. */
+const [placesLanguage, setPlacesLanguage] = createSignal<string | null>(null);
 
 export {
   language,
   partsOn,
   patternFilter,
   pickedGroup,
+  placesLanguage,
   placesSort,
   result,
   setLanguage,
+  setPlacesLanguage,
   setPlacesSort,
   stepIndex,
 };

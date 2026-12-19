@@ -291,6 +291,14 @@ description = "Too many changes of the layers and rules by agents in the last mi
 since = "1.1.0"
 
 [[codes]]
+id = "CFG-114"
+name = "bridge_project_unknown"
+severity = "error"
+retryable = false
+description = "A bridge rule of a main project names no sub project on one of its sides, or one that is no sub project of it (ADR 0256)."
+since = "1.1.0"
+
+[[codes]]
 id = "PRJ-101"
 name = "project_source_invalid"
 severity = "error"
@@ -336,6 +344,62 @@ name = "project_name_ambiguous"
 severity = "error"
 retryable = false
 description = "The display name belongs to several registered projects; give the id of one from the project list (issue 1333)."
+since = "1.1.0"
+
+[[codes]]
+id = "PRJ-107"
+name = "sub_path_invalid"
+severity = "error"
+retryable = false
+description = "The sub path of a sub project is empty, absolute, names a drive, has a .. part or a control character, or is no folder inside the source of its main project (ADR 0256)."
+since = "1.1.0"
+
+[[codes]]
+id = "PRJ-108"
+name = "sub_path_overlaps"
+severity = "error"
+retryable = false
+description = "The sub path equals the sub path of another sub project of the same main project, or lies above or below it; sub paths never overlap (ADR 0256)."
+since = "1.1.0"
+
+[[codes]]
+id = "PRJ-109"
+name = "sub_project_nesting"
+severity = "error"
+retryable = false
+description = "A sub project cannot be a main project and a main project cannot be a sub project; only one level exists (ADR 0256)."
+since = "1.1.0"
+
+[[codes]]
+id = "PRJ-110"
+name = "sub_project_source_unsupported"
+severity = "error"
+retryable = false
+description = "The source of a sub project is not the source of its main project: a folder source needs a folder below the main folder, a Git source the same repository, branch and credential (ADR 0256)."
+since = "1.1.0"
+
+[[codes]]
+id = "PRJ-111"
+name = "sub_project_name_taken"
+severity = "error"
+retryable = false
+description = "The name of a new sub project is used by another project or twice in the same request; the name of a sub project is unique among all projects (ADR 0256)."
+since = "1.1.0"
+
+[[codes]]
+id = "PRJ-112"
+name = "repo_file_not_adoptable"
+severity = "error"
+retryable = false
+description = "The repository of a Git project has no `.codeskimr.toml` to take over, or the project has a local project file already (ADR 0255). Nothing is copied."
+since = "1.1.0"
+
+[[codes]]
+id = "PRJ-113"
+name = "sub_projects_choice_missing"
+severity = "error"
+retryable = false
+description = "A main project with sub projects cannot be removed without saying what happens to them: remove them too, or keep them as projects without a main project (ADR 0256)."
 since = "1.1.0"
 
 [[codes]]
@@ -1259,7 +1323,15 @@ id = "XPL-201"
 name = "symbol_has_no_body"
 severity = "error"
 retryable = false
-description = "The symbol has no code to explain: it is a type or a field, the project is a Git source and not a folder on this machine, or the lines do not exist any more (ADR 0158)."
+description = "The symbol has no code of a kind that this view explains: the flow diagram, the sequence and the pseudocode need a function, method or constructor (ADR 0158, ADR 0228)."
+since = "1.1.0"
+
+[[codes]]
+id = "XPL-203"
+name = "source_not_on_machine"
+severity = "error"
+retryable = false
+description = "The project is a Git source that has no clone on this machine yet, so its code cannot be read to explain it (ADR 0158, ADR 0255)."
 since = "1.1.0"
 
 [[codes]]
@@ -1276,6 +1348,14 @@ name = "file_too_long_to_explain"
 severity = "error"
 retryable = false
 description = "The file of the symbol has more lines than the explanation reads, so its flow diagram is not offered (ADR 0158)."
+since = "1.1.0"
+
+[[codes]]
+id = "XPL-204"
+name = "review_not_in_memory"
+severity = "error"
+retryable = false
+description = "The result of this AI code review is not in memory any more: the program was restarted since, or the result was dropped because newer ones took its place. Reviews are never stored on disk (ADR 0257)."
 since = "1.1.0"
 
 [[codes]]
@@ -1324,6 +1404,14 @@ name = "symbol_too_long_to_send"
 severity = "error"
 retryable = false
 description = "The source text of the symbol is longer than explain.ai.max_chars, so it is refused and not cut (ADR 0187)."
+since = "1.1.0"
+
+[[codes]]
+id = "XPL-503"
+name = "review_too_long_to_send"
+severity = "error"
+retryable = false
+description = "The text of the AI code review is longer than explain.ai.review_max_chars, so it is refused and not cut; deselect files to make it smaller (ADR 0257)."
 since = "1.1.0"
 
 [[codes]]

@@ -11,9 +11,10 @@ use codeskimr_application::ports::{ContentDigest, ReferencePlaces};
 use codeskimr_application::rules::{
     BASELINE_FILE, Baseline, RulesChecks, RulesReport, report_covered,
 };
-use codeskimr_domain::{Layer, Project, ProjectSource, SnapshotId};
+use codeskimr_domain::{Layer, Project, SnapshotId};
 
 use crate::project_file::{read_project_file, version_of};
+use crate::project_roots::ProjectRoots;
 
 /// The configuration that the text of a project file makes.
 pub(crate) fn config_of(text: &str) -> Result<Config, CodedError> {
@@ -21,38 +22,31 @@ pub(crate) fn config_of(text: &str) -> Result<Config, CodedError> {
     Config::resolve(&[layer]).map_err(CodedError::caused_by)
 }
 
-/// The rules of the project file and the held state; both empty for a Git project.
-pub(crate) fn files_of(source: &ProjectSource) -> Result<(Rules, Option<Baseline>), CodedError> {
-    let files = project_files(source)?;
+/// The rules of the project file and the held state in `dir`.
+pub(crate) fn files_of(dir: &Path) -> Result<(Rules, Option<Baseline>), CodedError> {
+    let files = project_files(dir)?;
     Ok((files.rules, files.baseline))
 }
 
-/// What the files of a folder project say, all taken from one read of the project file.
+/// What the files of a project say, all taken from one read of the project file.
 pub(crate) struct ProjectFiles {
     /// The rules of the project file.
     pub(crate) rules: Rules,
-    /// The layers of the project file; `None` for a Git project, which has none.
+    /// The layers of the project file.
     pub(crate) layers: Option<Vec<Layer>>,
     /// The held state, if there is one.
     pub(crate) baseline: Option<Baseline>,
-    /// The version of the project file (empty for a Git project).
+    /// The version of the project file (empty if there is none).
     pub(crate) version: String,
 }
 
-/// The rules, the layers and the version of the project file of `source`, without the held
-/// state (a state that is about to be replaced must not be read). The version and the layers come
-/// from the very text the rules were read from, so a client that sends the version back with a
-/// change has seen exactly the state the version stands for.
-pub(crate) fn project_file_state(source: &ProjectSource) -> Result<ProjectFiles, CodedError> {
-    let ProjectSource::Folder(folder) = source else {
-        return Ok(ProjectFiles {
-            rules: Rules::default(),
-            layers: None,
-            baseline: None,
-            version: String::new(),
-        });
-    };
-    let text = read_project_file(&Path::new(folder.as_str()).join(PROJECT_CONFIG_FILE))?;
+/// The rules, the layers and the version of the project file in `dir` (the project folder, or for
+/// a Git project its folder in the data folder), without the held state (a state that is about to
+/// be replaced must not be read). The version and the layers come from the very text the rules
+/// were read from, so a client that sends the version back with a change has seen exactly the
+/// state the version stands for.
+pub(crate) fn project_file_state(dir: &Path) -> Result<ProjectFiles, CodedError> {
+    let text = read_project_file(&dir.join(PROJECT_CONFIG_FILE))?;
     let config = config_of(&text)?;
     Ok(ProjectFiles {
         layers: Some(config.project_layers()),
@@ -62,13 +56,10 @@ pub(crate) fn project_file_state(source: &ProjectSource) -> Result<ProjectFiles,
     })
 }
 
-/// [`project_file_state`] and the held state; both empty for a Git project.
-pub(crate) fn project_files(source: &ProjectSource) -> Result<ProjectFiles, CodedError> {
-    let files = project_file_state(source)?;
-    let ProjectSource::Folder(folder) = source else {
-        return Ok(files);
-    };
-    let held = read_project_file(&Path::new(folder.as_str()).join(BASELINE_FILE))?;
+/// [`project_file_state`] and the held state.
+pub(crate) fn project_files(dir: &Path) -> Result<ProjectFiles, CodedError> {
+    let files = project_file_state(dir)?;
+    let held = read_project_file(&dir.join(BASELINE_FILE))?;
     let baseline = if held.trim().is_empty() {
         None
     } else {
@@ -81,18 +72,19 @@ pub(crate) fn project_files(source: &ProjectSource) -> Result<ProjectFiles, Code
 /// code.
 pub(crate) struct StoredRules {
     references: Arc<dyn ReferencePlaces>,
+    roots: ProjectRoots,
 }
 
 impl StoredRules {
-    /// Judges over `references`.
-    pub(crate) fn new(references: Arc<dyn ReferencePlaces>) -> Self {
-        Self { references }
+    /// Judges over `references`, with the project files found by `roots`.
+    pub(crate) fn new(references: Arc<dyn ReferencePlaces>, roots: ProjectRoots) -> Self {
+        Self { references, roots }
     }
 }
 
 impl RulesChecks for StoredRules {
     fn check(&self, project: &Project, snapshot: SnapshotId) -> Result<RulesReport, CodedError> {
-        let (rules, baseline) = files_of(&project.source)?;
+        let (rules, baseline) = files_of(&self.roots.file_dir(project))?;
         report_covered(
             &rules,
             &project.layers,
@@ -115,9 +107,10 @@ impl DriftRules {
     pub(crate) fn new(
         references: Arc<dyn ReferencePlaces>,
         digest: Arc<dyn ContentDigest>,
+        roots: ProjectRoots,
     ) -> Self {
         Self {
-            rules: StoredRules::new(references),
+            rules: StoredRules::new(references, roots),
             digest,
         }
     }
@@ -125,7 +118,7 @@ impl DriftRules {
 
 impl DriftSource for DriftRules {
     fn digest(&self, project: &Project) -> Result<String, CodedError> {
-        let (rules, baseline) = files_of(&project.source)?;
+        let (rules, baseline) = files_of(&self.rules.roots.file_dir(project))?;
         let (rules, layers, baseline) = (
             format!("{rules:?}"),
             format!("{:?}", project.layers),

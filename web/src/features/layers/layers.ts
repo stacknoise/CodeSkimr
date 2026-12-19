@@ -47,7 +47,7 @@ export function layersChanged(): boolean {
 
 /** Whether the draft can be saved now. */
 export function layersSavable(): boolean {
-  return layersChanged() && isValid(draft()) && data()?.editable === true && !saving();
+  return layersChanged() && isValid(draft()) && !saving();
 }
 
 /** Reads the layers and the namespaces of a project and starts the draft from the layers. */

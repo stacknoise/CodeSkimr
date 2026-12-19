@@ -75,6 +75,7 @@ mod files {
 
     use super::*;
     use crate::architecture_service::ProjectFiles;
+    use crate::project_roots::ProjectRoots;
 
     const FILE: &str = ".codeskimr.toml";
 
@@ -86,7 +87,10 @@ mod files {
         store
             .set_architecture_write(id, ArchitectureWrite::Full)
             .unwrap();
-        let files = std::sync::Arc::new(ProjectFiles::new(store.clone()));
+        let files = std::sync::Arc::new(ProjectFiles::new(
+            store.clone(),
+            ProjectRoots::new(&fixture.locations),
+        ));
         (ArchitectureEdits::new(store, files), id)
     }
 
@@ -159,14 +163,14 @@ mod files {
     }
 
     #[test]
-    fn a_git_project_has_no_file() {
+    fn an_unknown_project_has_no_file() {
         let fixture = Fixture::installed(None);
         let project = fixture.scanned();
         let (_, id) = edits(&fixture, project);
         let store = std::sync::Arc::new(
             SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap(),
         );
-        let files = ProjectFiles::new(store);
+        let files = ProjectFiles::new(store, ProjectRoots::new(&fixture.locations));
         assert!(files.read(ProjectId::new(4242)).is_err());
         assert_eq!(id, ProjectId::new(project));
     }

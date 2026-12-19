@@ -14,8 +14,8 @@ use codeskimr_application::ports::{
     StatisticsSummary, UnusedCounts,
 };
 use codeskimr_domain::{
-    Assessment, KindGroup, Ranking, RankingQuery, ReverseIndex, SnapshotId, SymbolFacts, SymbolId,
-    TestReach, UsageOrder, Visibility, complexity_bars, reach_from_tests,
+    Assessment, KindGroup, LanguageId, Ranking, RankingQuery, ReverseIndex, SnapshotId,
+    SymbolFacts, SymbolId, TestReach, UsageOrder, Visibility, complexity_bars, reach_from_tests,
 };
 use rusqlite::{Connection, params};
 
@@ -549,14 +549,14 @@ impl CodeStatistics for ProjectDb {
     fn summary(
         &self,
         snapshot: SnapshotId,
-        include_tests: bool,
+        query: &RankingQuery,
         setup: StatisticsSetup<'_>,
     ) -> Result<StatisticsSummary, CodedError> {
-        Ok(
+        let answer =
             self.answer_statistics(snapshot, setup.test_names, Reader::Shared, |conn| {
-                summary(conn, snapshot, include_tests)
-            })?,
-        )
+                summary(conn, snapshot, query)
+            })?;
+        Ok(answer)
     }
 }
 
@@ -683,13 +683,27 @@ fn unused_counts(
     Ok(counts)
 }
 
-fn summary(
+/// How many types and callables the filter holds.
+fn ranked_count(conn: &Connection, filter: &Filter) -> StorageResult<u32> {
+    Ok(u32::try_from(filter.count(conn, sql::COUNT_RANKED)?).unwrap_or(u32::MAX))
+}
+
+/// The certain and the probable references of one language.
+fn references_in(languages: &[LanguageReferences], only: &LanguageId) -> (u64, u64) {
+    languages
+        .iter()
+        .filter(|share| share.language == only.as_str())
+        .fold((0, 0), |(certain, probable), share| {
+            (certain + share.certain, probable + share.probable)
+        })
+}
+
+/// The certain and the probable references of the whole project.
+fn project_references(
     conn: &Connection,
-    snapshot: SnapshotId,
+    raw: i64,
     include_tests: bool,
-) -> StorageResult<StatisticsSummary> {
-    let raw = column_int(snapshot.get())?;
-    let filter = Filter::all(raw, include_tests);
+) -> StorageResult<(u64, u64)> {
     let mut state = conn.prepare_cached(sql::STATISTICS_STATE)?;
     let (mut certain, mut probable): (i64, i64) = state.query_row(params![raw], |row| {
         Ok((
@@ -707,12 +721,51 @@ fn summary(
         certain = certain.saturating_add(test_certain);
         probable = probable.saturating_add(test_probable);
     }
+    Ok((
+        u64::try_from(certain).unwrap_or_default(),
+        u64::try_from(probable).unwrap_or_default(),
+    ))
+}
+
+/// The files and the symbols of one language in a snapshot.
+fn size_in(
+    conn: &Connection,
+    snapshot: SnapshotId,
+    only: &LanguageId,
+) -> StorageResult<(u32, u32)> {
+    Ok(crate::catalog::languages(conn, snapshot)?
+        .iter()
+        .filter(|share| &share.language == only)
+        .fold((0, 0), |(files, symbols), share| {
+            (files + share.files, symbols + share.symbols)
+        }))
+}
+
+fn summary(
+    conn: &Connection,
+    snapshot: SnapshotId,
+    query: &RankingQuery,
+) -> StorageResult<StatisticsSummary> {
+    let raw = column_int(snapshot.get())?;
+    let include_tests = query.include_tests;
+    let filter = Filter::in_language(raw, include_tests, query.language.as_ref());
+    let languages = language_references(conn, raw, include_tests)?;
+    let size = match &query.language {
+        Some(only) => Some(size_in(conn, snapshot, only)?),
+        None => None,
+    };
+    let (certain, probable) = match &query.language {
+        Some(only) => references_in(&languages, only),
+        None => project_references(conn, raw, include_tests)?,
+    };
     Ok(StatisticsSummary {
-        ranked: u32::try_from(filter.count(conn, sql::COUNT_RANKED)?).unwrap_or(u32::MAX),
-        certain_references: u64::try_from(certain).unwrap_or_default(),
-        probable_references: u64::try_from(probable).unwrap_or_default(),
+        ranked: ranked_count(conn, &filter)?,
+        certain_references: certain,
+        probable_references: probable,
         histogram: complexity_bars(filter.complexity(conn)?),
-        languages: language_references(conn, raw, include_tests)?,
+        languages,
+        files: size.map(|(files, _)| files),
+        symbols: size.map(|(_, symbols)| symbols),
     })
 }
 

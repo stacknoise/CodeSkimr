@@ -7,6 +7,7 @@
 
 pub mod agent_setup;
 pub mod architecture;
+pub mod browse;
 pub mod change_coupling;
 pub mod code_map;
 pub mod consts;
@@ -14,21 +15,36 @@ pub mod conventions_findings;
 pub mod conventions_limits;
 pub mod conventions_runs;
 mod descriptor;
+pub mod explain_ai_out;
 pub mod explain_cache;
+pub mod explain_gate;
+pub mod explain_inflight;
 pub mod explain_outline;
+pub mod explain_overview;
 pub mod explain_pseudocode;
+pub mod explain_review;
+pub mod explain_review_text;
+pub mod review_ai;
+pub mod review_ai_files;
+pub mod review_ai_ports;
+pub mod review_ai_run;
+pub mod review_ai_store;
 
 pub mod drift;
 pub mod explain_search;
 pub mod export_explanations;
 pub mod export_page;
+pub mod groups;
 pub mod hotspots;
 pub mod mcp_usage;
+pub mod nullable;
 pub mod outline_names;
 pub mod place;
 pub mod ports;
 pub mod register;
+pub mod repo_file;
 pub mod search;
+pub mod sources;
 pub mod symbol_path;
 pub mod symbol_path_reach;
 pub mod symbol_refs;
@@ -36,7 +52,7 @@ pub mod test_reach;
 
 pub use descriptor::diff_descriptor;
 pub use register::{
-    register_agent_setup, register_architecture, register_change_coupling, register_drift,
-    register_hotspots, register_mcp_usage, register_pages, register_symbol_path,
-    register_test_reach,
+    register_agent_setup, register_architecture, register_browse, register_change_coupling,
+    register_drift, register_groups, register_hotspots, register_mcp_usage, register_pages,
+    register_repo_file, register_symbol_path, register_test_reach,
 };

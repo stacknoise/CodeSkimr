@@ -126,12 +126,16 @@ fn a_reader_may_preview_but_not_write() {
 }
 
 #[test]
-fn a_git_project_has_no_project_file_to_write() {
+fn a_git_project_writes_its_local_project_file() {
     let fixture = Fixture::installed(None);
     fixture.registered_git(7);
     let input = edit(7, &json!([good()]));
-    assert_eq!(fixture.call("bridges.set", input.clone()), Err("PRJ-101"));
-    assert_eq!(fixture.call("bridges.preview", input), Err("PRJ-101"));
+    fixture.call("bridges.set", input).unwrap();
+    let local = fixture
+        .locations
+        .data_dir
+        .join("project-files/7/.codeskimr.toml");
+    assert!(fs::read_to_string(local).unwrap().contains("bridges"));
 }
 
 #[test]

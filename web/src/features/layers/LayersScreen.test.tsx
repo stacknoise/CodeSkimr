@@ -33,7 +33,6 @@ beforeEach(() => {
 /** A server that keeps the layers it was given and shows them after the next read. */
 function server(first: Partial<LayersData> = {}) {
   let current: LayersData = {
-    editable: true,
     scanned: true,
     layers: [],
     namespaces: NAMESPACES,
@@ -158,11 +157,5 @@ describe("LayersScreen", () => {
     server({ scanned: false });
     render(() => <LayersScreen />);
     expect(await screen.findByText(/has not been scanned yet/)).toBeInTheDocument();
-  });
-
-  it("explains that a Git project cannot be edited", async () => {
-    server({ editable: false });
-    render(() => <LayersScreen />);
-    await waitFor(() => expect(screen.getByText(/no project folder/)).toBeInTheDocument());
   });
 });

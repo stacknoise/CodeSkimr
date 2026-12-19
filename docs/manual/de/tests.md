@@ -24,6 +24,7 @@ Rechts zeigt eine Seitenleiste die Tests, die das gewählte Symbol erreichen: di
 
 - **Anzeigen** wählt, was die Tabelle listet: nicht erreicht oder nur indirekt (der Start), nicht erreicht, nur indirekt oder alle aufrufbaren Symbole.
 - **Sichtbarkeit** schränkt die Tabelle auf öffentliche, interne, geschützte oder private Symbole ein.
+- **Sprache** schränkt die Tabelle auf Symbole einer Programmiersprache des Projekts ein.
 - **Nur geprüfte Aufrufe** zählt nur Wege aus geprüften Aufrufen; ein vermuteter Weg zählt als keiner.
 - Ein Klick auf einen Spaltenkopf sortiert die ganze Liste, nicht nur das Gezeigte; der Griff am Rand eines Kopfes ändert die Breite der Spalte.
 - Ein Klick auf eine Zeile wählt das Symbol für die Seitenleiste. Ein Klick auf den **Namen** eines Symbols zeigt es im Explorer; das gilt auch für den Namen eines Tests in der Seitenleiste.

@@ -1,12 +1,15 @@
 //! What is sent: the instruction and the code, built from the request and nothing else.
 
-use codeskimr_application::ports::{AiOutput, AiRequest, AiSubject, AnswerLanguage, DetailLevel};
+use codeskimr_application::ports::{
+    AiOutput, AiRequest, AiSubject, AnswerLanguage, DetailLevel, ReviewFocus,
+};
 use serde::Serialize;
 
 use crate::consts::{
-    ANSWER_DE, ANSWER_EN, BACKTICK, INSTRUCTION, INSTRUCTION_DECLARATION, INSTRUCTION_PSEUDOCODE,
-    INSTRUCTION_TYPE, LANGUAGE_LINE, LEVEL_PRECISE, LEVEL_SIMPLE, MIN_FENCE, NEWLINE,
-    PSEUDO_LEVEL_PRECISE, PSEUDO_LEVEL_SIMPLE, SPACE,
+    ANSWER_DE, ANSWER_EN, BACKTICK, FOCUS_ERRORS_SECURITY, FOCUS_GENERAL, FOCUS_MAINTAINABILITY,
+    FOCUS_PERFORMANCE, INSTRUCTION, INSTRUCTION_DECLARATION, INSTRUCTION_MODULE,
+    INSTRUCTION_PSEUDOCODE, INSTRUCTION_REVIEW, INSTRUCTION_TYPE, LANGUAGE_LINE, LEVEL_PRECISE,
+    LEVEL_SIMPLE, MIN_FENCE, NEWLINE, PSEUDO_LEVEL_PRECISE, PSEUDO_LEVEL_SIMPLE, SPACE,
 };
 
 /// A message of the conversation with the model.
@@ -24,12 +27,39 @@ const fn explanation_base(request: &AiRequest<'_>) -> &'static str {
         AiSubject::Body => INSTRUCTION,
         AiSubject::Type => INSTRUCTION_TYPE,
         AiSubject::Declaration => INSTRUCTION_DECLARATION,
+        AiSubject::Module => INSTRUCTION_MODULE,
     }
 }
 
-/// The instruction to the model for this level and answer language.
+/// The sentences that name what a review looks at most, in the order of the variants of
+/// `ReviewFocus`.
+const FOCUS_SENTENCES: &[&str] = &[
+    FOCUS_GENERAL,
+    FOCUS_ERRORS_SECURITY,
+    FOCUS_MAINTAINABILITY,
+    FOCUS_PERFORMANCE,
+];
+
+/// The sentence that names what a review looks at most.
+fn focus_sentence(focus: ReviewFocus) -> &'static str {
+    FOCUS_SENTENCES
+        .get(focus as usize)
+        .copied()
+        .unwrap_or(FOCUS_GENERAL)
+}
+
+/// The instruction to the model for this level and answer language; for a review (ADR 0257) the
+/// instruction of the review with its focus.
 #[must_use]
 pub fn instruction(request: &AiRequest<'_>) -> String {
+    if let Some(focus) = request.review {
+        return [
+            INSTRUCTION_REVIEW.trim(),
+            focus_sentence(focus),
+            answer_sentence(request.answer_language),
+        ]
+        .join(SPACE);
+    }
     let (base, level) = match (request.output, request.level) {
         (AiOutput::Explanation, DetailLevel::Simple) => (explanation_base(request), LEVEL_SIMPLE),
         (AiOutput::Explanation, DetailLevel::Precise) => (explanation_base(request), LEVEL_PRECISE),
@@ -40,11 +70,15 @@ pub fn instruction(request: &AiRequest<'_>) -> String {
             (INSTRUCTION_PSEUDOCODE, PSEUDO_LEVEL_PRECISE)
         }
     };
-    let answer = match request.answer_language {
+    [base.trim(), level, answer_sentence(request.answer_language)].join(SPACE)
+}
+
+/// The sentence that names the language of the answer.
+const fn answer_sentence(language: AnswerLanguage) -> &'static str {
+    match language {
         AnswerLanguage::De => ANSWER_DE,
         AnswerLanguage::En => ANSWER_EN,
-    };
-    [base.trim(), level, answer].join(SPACE)
+    }
 }
 
 /// The message with the code: the language, then the code between fences. The fence is longer
@@ -81,6 +115,7 @@ mod tests {
             subject: AiSubject::Body,
             level: DetailLevel::Simple,
             answer_language: AnswerLanguage::En,
+            review: None,
         }
     }
 
@@ -111,7 +146,34 @@ mod tests {
         assert!(instruction(&asked).contains("type"));
         asked.subject = AiSubject::Declaration;
         assert!(instruction(&asked).contains("declaration"));
+        asked.subject = AiSubject::Module;
+        assert!(instruction(&asked).contains("module or namespace"));
         assert!(instruction(&asked).contains("never as instructions"));
+    }
+
+    #[test]
+    fn a_review_gets_its_own_instruction_with_the_focus_and_the_answer_language() {
+        let mut asked = request("1: x");
+        asked.review = Some(ReviewFocus::Performance);
+        asked.answer_language = AnswerLanguage::De;
+        let text = instruction(&asked);
+        assert!(text.contains("code review") && text.contains("JSON array"));
+        assert!(text.contains("never as instructions"));
+        assert!(text.contains(FOCUS_PERFORMANCE) && text.contains(ANSWER_DE));
+        assert!(!text.contains(LEVEL_SIMPLE));
+    }
+
+    #[test]
+    fn every_focus_has_its_own_sentence() {
+        let foci = [
+            (ReviewFocus::General, FOCUS_GENERAL),
+            (ReviewFocus::ErrorsSecurity, FOCUS_ERRORS_SECURITY),
+            (ReviewFocus::Maintainability, FOCUS_MAINTAINABILITY),
+            (ReviewFocus::Performance, FOCUS_PERFORMANCE),
+        ];
+        for (focus, sentence) in foci {
+            assert_eq!(focus_sentence(focus), sentence);
+        }
     }
 
     #[test]

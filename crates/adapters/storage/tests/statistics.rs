@@ -220,6 +220,17 @@ mod tests {
         }
     }
 
+    /// What the sums of the overview are asked for: test code or not, and one language or all.
+    fn scope(include_tests: bool, language: Option<&str>) -> RankingQuery {
+        RankingQuery {
+            ranking: Ranking::Unused,
+            kinds: KindGroup::All,
+            language: language.map(|id| codeskimr_domain::LanguageId::new(id).unwrap()),
+            include_tests,
+            order: UsageOrder::Certain,
+        }
+    }
+
     fn queries() -> Vec<RankingQuery> {
         let mut all = Vec::new();
         for ranking in [
@@ -346,13 +357,36 @@ mod tests {
     }
 
     #[test]
+    fn the_sums_of_the_overview_can_be_cut_to_one_language() {
+        let store = varied();
+        let names = vec!["tests".to_owned()];
+        let all = store
+            .summary(SNAPSHOT, &scope(true, None), setup(&names, &[]))
+            .unwrap();
+        let same = store
+            .summary(SNAPSHOT, &scope(true, Some("csharp")), setup(&names, &[]))
+            .unwrap();
+        assert_eq!(
+            (same.ranked, same.histogram, same.certain_references),
+            (all.ranked, all.histogram, all.certain_references)
+        );
+        let none = store
+            .summary(SNAPSHOT, &scope(true, Some("python")), setup(&names, &[]))
+            .unwrap();
+        assert_eq!(
+            (none.ranked, none.histogram.len(), none.certain_references),
+            (0, 0, 0)
+        );
+    }
+
+    #[test]
     fn the_sums_of_the_overview_equal_the_calculation_over_all_symbols() {
         let store = varied();
         let names = vec!["tests".to_owned()];
         let facts = marked(&store, &names);
         for include_tests in [false, true] {
             let summary = store
-                .summary(SNAPSHOT, include_tests, setup(&names, &[]))
+                .summary(SNAPSHOT, &scope(include_tests, None), setup(&names, &[]))
                 .unwrap();
             let ranked = facts
                 .iter()
@@ -482,7 +516,9 @@ mod tests {
             .unwrap();
         let none: Vec<String> = Vec::new();
         let facts = marked(&store, &none);
-        let summary = store.summary(SNAPSHOT, true, setup(&none, &[])).unwrap();
+        let summary = store
+            .summary(SNAPSHOT, &scope(true, None), setup(&none, &[]))
+            .unwrap();
         assert_eq!(
             summary.ranked as usize,
             facts

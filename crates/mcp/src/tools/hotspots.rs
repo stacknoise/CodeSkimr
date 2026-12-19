@@ -81,7 +81,7 @@ impl Tools {
         let window = window_of(args.window);
         let found = self
             .history
-            .hotspots(scope.project.id, window, limit.value)?;
+            .hotspots(scope.project.id, window, limit.value, None)?;
         Ok(Answer {
             snapshot: scope.info.clone(),
             scans: found.scans,

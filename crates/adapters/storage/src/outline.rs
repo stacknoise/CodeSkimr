@@ -6,7 +6,7 @@ use codeskimr_domain::{LanguageId, MetricKind, QualifiedName, SnapshotId, Symbol
 use rusqlite::{Connection, Row, params};
 
 use crate::codec::{Cols, column_int, id_from, json_labels, label_from, small_from};
-use crate::consts::{CONTAINER_KINDS, TYPE_KINDS};
+use crate::consts::{CONTAINER_KINDS, NAME_UNDERSCORE, TYPE_KINDS};
 use crate::error::StorageResult;
 use crate::sql;
 use crate::store::ProjectDb;
@@ -21,6 +21,8 @@ struct NodeRow {
     members: i64,
     language: String,
     path: String,
+    inner_qualified: Option<String>,
+    inner_name: Option<String>,
 }
 
 impl NodeRow {
@@ -36,11 +38,14 @@ impl NodeRow {
             members: cols.take()?,
             language: cols.take()?,
             path: cols.take()?,
+            inner_qualified: cols.take()?,
+            inner_name: cols.take()?,
         })
     }
 
     fn node(self) -> StorageResult<OutlineNode> {
         let named_by_file = self.qualified == self.path;
+        let member_scope = self.member_scope();
         Ok(OutlineNode {
             id: SymbolId::new(id_from(self.id)?),
             name: SymbolName::new(self.name)?,
@@ -53,7 +58,19 @@ impl NodeRow {
             members: small_from(self.members)?,
             language: LanguageId::new(self.language)?,
             named_by_file,
+            member_scope,
         })
+    }
+
+    /// What the names inside a module start with, if it is not the name of the module itself: the
+    /// qualified name of a symbol inside it without that symbol's own name and the separator
+    /// before it.
+    fn member_scope(&self) -> Option<String> {
+        let inner = self.inner_qualified.as_deref()?;
+        let name = self.inner_name.as_deref()?;
+        let before = inner.strip_suffix(name)?;
+        let scope = before.trim_end_matches(|c: char| !c.is_alphanumeric() && c != NAME_UNDERSCORE);
+        (!scope.is_empty() && scope != self.qualified).then(|| scope.to_owned())
     }
 }
 

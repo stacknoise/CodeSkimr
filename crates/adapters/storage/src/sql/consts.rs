@@ -536,6 +536,8 @@ pub const SEARCH_QUALIFIED: &str = "SELECT i.symbol_id, i.name, i.qualified_name
     ORDER BY h.rank, length(h.name_lower), h.name_lower, i.symbol_id";
 /// The content hash of the file of a snapshot with a path: snapshot, path.
 pub const FILE_HASH: &str = "SELECT content_hash FROM files WHERE snapshot_id = ?1 AND path = ?2";
+/// The paths of the files of a language in a snapshot: snapshot, language.
+pub const LANGUAGE_FILES: &str = "SELECT path FROM files WHERE snapshot_id = ?1 AND language = ?2";
 /// Whether a snapshot holds a file with an exact path: snapshot, path.
 pub const FILE_EXISTS: &str = "SELECT 1 FROM files WHERE snapshot_id = ?1 AND path = ?2";
 /// Fuzzy search over file paths: snapshot, subsequence pattern, substring text, limit. Only files
@@ -666,11 +668,21 @@ pub const TYPE_COUNT: &str = "SELECT COUNT(*) FROM type_summary WHERE snapshot_i
 /// JSON list. The `+` keeps the index on the kind out of it: that index holds the symbols of
 /// every project, so a small project next to a large one would read all of the large one's
 /// symbols of those kinds. Without it the rows are read through the files of the snapshot, in
-/// one pass for all kinds.
+/// one pass for all kinds. The members are counted on the rows themselves through the index on
+/// the parent, plus the links of members written apart from their type (migration 0046): through
+/// the view `symbols` the count walks the files of the snapshot for every node, which took
+/// minutes for a project of thousands of types (the explorer opened slowly).
 pub const OUTLINE_OF_KINDS: &str = "SELECT s.kind, s.id, s.name, s.qualified_name, s.parent_id, \
-    (SELECT COUNT(*) FROM symbols m WHERE m.snapshot_id = s.snapshot_id AND m.parent_id = s.id), \
+    (SELECT COUNT(*) FROM symbol_rows m WHERE m.parent_id = s.id AND m.id NOT IN \
+        (SELECT l.symbol_id FROM member_links l WHERE l.snapshot_id = s.snapshot_id)) + \
+    (SELECT COUNT(*) FROM member_links l WHERE l.snapshot_id = s.snapshot_id \
+        AND l.parent_id = s.id), \
     (SELECT f.language FROM files f WHERE f.snapshot_id = s.snapshot_id AND f.id = s.file_id), \
-    (SELECT f.path FROM files f WHERE f.snapshot_id = s.snapshot_id AND f.id = s.file_id) \
+    (SELECT f.path FROM files f WHERE f.snapshot_id = s.snapshot_id AND f.id = s.file_id), \
+    (SELECT m.qualified_name FROM symbol_rows m WHERE s.kind = 'module' AND m.parent_id = s.id \
+        ORDER BY m.id LIMIT 1), \
+    (SELECT m.name FROM symbol_rows m WHERE s.kind = 'module' AND m.parent_id = s.id \
+        ORDER BY m.id LIMIT 1) \
     FROM symbols s WHERE s.snapshot_id = ?1 AND +s.kind IN (SELECT value FROM json_each(?2))";
 /// The facts of every symbol of a snapshot that a bridge rule matches on (ADR 0126): id, language,
 /// path, qualified name. The symbols of all projects share one table, so the file is read for each
@@ -905,13 +917,13 @@ pub const ANNOTATION_TARGET_EXISTS: &str = "SELECT COUNT(*) FROM symbols WHERE s
 pub const ANNOTATION_KIND_COUNT: &str = "SELECT COUNT(*) FROM annotation WHERE project_id = ?1 \
     AND target_kind = ?2 AND target_name = ?3 AND target_params = ?4 AND kind = ?5 AND id <> ?6";
 /// Adds an annotation: project, target kind, name, parameters, kind, title, text, status, due,
-/// assignee, author, created, updated.
+/// assignee, author, created, updated, origin.
 pub const ANNOTATION_INSERT: &str = "INSERT INTO annotation (project_id, target_kind, target_name, \
-    target_params, kind, title, text, status, due, assignee, author, created, updated) \
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)";
+    target_params, kind, title, text, status, due, assignee, author, created, updated, origin) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)";
 /// One annotation: id.
 pub const ANNOTATION_BY_ID: &str = "SELECT id, project_id, target_kind, target_name, target_params, kind, title, text, status, \
-    due, assignee, author, created, updated, without_target \
+    due, assignee, author, created, updated, without_target, origin \
     FROM annotation WHERE id = ?1";
 /// Replaces target and content of an annotation: id, target kind, name, parameters, title, text,
 /// status, due, assignee, updated, without target.
@@ -944,12 +956,12 @@ pub const ANNOTATION_ACCEPTED_LOSSES: &str = "SELECT id, accepted_loss, accepted
 pub const ANNOTATION_DELETE: &str = "DELETE FROM annotation WHERE id = ?1";
 /// The annotations of a project, optionally of one kind: project, kind or null.
 pub const ANNOTATIONS_OF_PROJECT: &str = "SELECT id, project_id, target_kind, target_name, target_params, kind, title, text, status, \
-    due, assignee, author, created, updated, without_target \
+    due, assignee, author, created, updated, without_target, origin \
     FROM annotation WHERE project_id = ?1 AND (?2 IS NULL OR kind = ?2) ORDER BY id";
 /// The annotations of one symbol, optionally of one kind: project, kind or null, target kind, name,
 /// parameters.
 pub const ANNOTATIONS_OF_TARGET: &str = "SELECT id, project_id, target_kind, target_name, target_params, kind, title, text, status, \
-    due, assignee, author, created, updated, without_target \
+    due, assignee, author, created, updated, without_target, origin \
     FROM annotation WHERE project_id = ?1 AND (?2 IS NULL OR kind = ?2) AND target_name = ?4 \
      AND target_kind = ?3 AND target_params = ?5 ORDER BY id";
 /// The kind of an annotation: id.
@@ -1255,6 +1267,11 @@ pub const UNUSED_GROUPS_WITH_TESTS: &str = "SELECT visibility, language, test, S
 /// The callables with a complexity and how many have each, test code only if `:tests` is 1.
 pub const COMPLEXITY_GROUPS: &str = "SELECT complexity, SUM(n) FROM statistics_complexity \
     WHERE snapshot_id = :snapshot AND (:tests = 1 OR test = 0) GROUP BY complexity";
+/// The same for the callables of one language, read from the rows of the symbols: the table of the
+/// groups holds no language.
+pub const COMPLEXITY_GROUPS_IN_LANGUAGE: &str = "SELECT complexity, COUNT(*) FROM symbol_statistics \
+    WHERE snapshot_id = :snapshot AND language = :language AND is_type = 0 \
+    AND complexity IS NOT NULL AND (:tests = 1 OR test = 0) GROUP BY complexity";
 /// The rows of the symbols in a JSON list of ids (`:ids`) of a snapshot: id, name, qualified
 /// name, parent, path, and the columns of `symbol_statistics` the facts need (kind, language,
 /// visibility, test, overrides, certain, total, complexity, loc, maintainability, efferent,
@@ -1431,14 +1448,16 @@ pub const FILE_TREND_INSERT: &str = "INSERT INTO file_trend (project_id, path, s
 pub const HOTSPOT_SCANS: &str = "SELECT COUNT(*) FROM (SELECT 1 FROM trend_points \
     WHERE project_id = ?1 AND created >= (SELECT COALESCE(MIN(created), 9223372036854775807) \
     FROM file_trend WHERE project_id = ?1) ORDER BY id DESC LIMIT ?2)";
-/// The number of files of the newest snapshot that changed in the window: project, window.
+/// The number of files of the newest snapshot that changed in the window: project, window, language
+/// (`NULL` for all).
 pub const HOTSPOT_TOTAL: &str = "WITH win AS (SELECT MIN(created) AS start FROM (SELECT created \
     FROM trend_points WHERE project_id = ?1 AND created >= (SELECT COALESCE(MIN(created), \
     9223372036854775807) FROM file_trend WHERE project_id = ?1) ORDER BY id DESC LIMIT ?2)) \
     SELECT COUNT(*) FROM files, win WHERE snapshot_id = \
     (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) AND path IN \
-    (SELECT path FROM file_trend WHERE project_id = ?1 AND baseline = 0 AND created >= win.start)";
-/// The files of the newest snapshot with their changes in the window, largest changes times complexity first: project, window, limit (ADR 0194). The window starts at the time of the oldest of
+    (SELECT path FROM file_trend WHERE project_id = ?1 AND baseline = 0 AND created >= win.start) \
+    AND (?3 IS NULL OR language = ?3)";
+/// The files of the newest snapshot with their changes in the window, largest changes times complexity first: project, window, limit, language (`NULL` for all) (ADR 0194). The window starts at the time of the oldest of
 /// the last scans that have a point; a file's complexity before is the one of its last row before
 /// it, or of its oldest row if it has none before the window.
 pub const HOTSPOT_FILES: &str = "WITH win AS (SELECT MIN(created) AS start FROM (SELECT created \
@@ -1460,7 +1479,7 @@ pub const HOTSPOT_FILES: &str = "WITH win AS (SELECT MIN(created) AS start FROM 
     FROM file_trend t, win \
     WHERE t.id IN (SELECT MAX(id) FROM file_trend WHERE project_id = ?1 GROUP BY path) \
     AND t.path IN (SELECT path FROM files WHERE snapshot_id = \
-        (SELECT MAX(id) FROM snapshots WHERE project_id = ?1)) \
+        (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) AND (?4 IS NULL OR language = ?4)) \
     AND changes > 0 \
     ORDER BY changes * t.cc_max DESC, changes DESC, t.path LIMIT ?3";
 /// The files that changed in each of the last scans, oldest scan first: project, window. The
@@ -1470,7 +1489,10 @@ pub const SCAN_CHANGES: &str = "WITH win AS (SELECT MIN(created) AS start FROM (
     FROM trend_points WHERE project_id = ?1 AND created >= (SELECT COALESCE(MIN(created), \
     9223372036854775807) FROM file_trend WHERE project_id = ?1) ORDER BY id DESC LIMIT ?2)) \
     SELECT t.snapshot_id, t.created, t.path, t.path IN (SELECT path FROM files WHERE \
-    snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1)) \
+    snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1)), \
+    t.path IN (SELECT path FROM files WHERE \
+    snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) \
+    AND (?3 IS NULL OR language = ?3)) \
     FROM file_trend t, win WHERE t.project_id = ?1 AND t.baseline = 0 AND t.created >= win.start \
     ORDER BY t.created, t.snapshot_id";
 /// The program version of the scan that wrote each snapshot of a project, oldest first: project

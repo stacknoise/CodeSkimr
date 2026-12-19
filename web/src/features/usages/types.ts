@@ -31,6 +31,8 @@ export interface BridgeHit {
   contract: string;
   path: string;
   other: Place;
+  /** The other sub project the symbol lies in; absent for a link inside the project. */
+  project?: { id: number; name: string };
 }
 
 /** The bridge links of one direction. */

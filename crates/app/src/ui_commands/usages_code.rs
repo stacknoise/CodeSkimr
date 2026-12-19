@@ -11,7 +11,7 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_application::root_lookup::Layering;
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{FolderPath, Permission, ProjectId, ProjectSource, RelativePath};
+use codeskimr_domain::{FolderPath, Permission, ProjectId, RelativePath};
 use serde::Serialize;
 
 use super::consts::{
@@ -94,7 +94,7 @@ impl UsagesPorts {
 
     fn code_of(&self, input: &UsagesInput) -> Result<CodeOut, CodedError> {
         let project = self.projects.project(ProjectId::new(input.project))?;
-        let ProjectSource::Folder(root) = &project.source else {
+        let Some(root) = self.roots.of_project(&project) else {
             return Ok(CodeOut {
                 available: false,
                 lines: Vec::new(),
@@ -109,7 +109,7 @@ impl UsagesPorts {
         }
         let runs: BTreeMap<&str, (u32, Vec<String>)> = spans
             .into_iter()
-            .map(|(path, span)| (path, (span.0, self.read_run(root, path, span))))
+            .map(|(path, span)| (path, (span.0, self.read_run(&root, path, span))))
             .collect();
         let lines = places
             .iter()

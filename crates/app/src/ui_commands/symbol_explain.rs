@@ -12,20 +12,23 @@ use codeskimr_application::ports::{FlowReader, SymbolDetail, SymbolKey};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    FlowEdgeKind, FlowGraph, FlowKind, FolderPath, Permission, Principal, ProjectId, ProjectSource,
-    QualifiedName, SymbolId, SymbolKind,
+    FlowEdgeKind, FlowGraph, FlowKind, FolderPath, Permission, Principal, ProjectId, QualifiedName,
+    SymbolId, SymbolKind,
 };
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
-    EDGE_BACK, EDGE_CASE, EDGE_HANDLER, EDGE_NEXT, EDGE_NO, EDGE_YES, EXPLAIN_FILE_MAX_LINES,
-    LINE_JOIN, LINE_OFFSET, MODE_CODE, MODE_FLOW, NODE_DECISION, NODE_END, NODE_GUARD, NODE_LOOP,
-    NODE_RETURN, NODE_START, NODE_STEP, NODE_THROW, SOURCE_MAX_BYTES, SOURCE_MAX_LINES,
-    SYMBOLS_EXPLAIN, SYMBOLS_EXPLAIN_DESCRIPTION, SYMBOLS_EXPLAIN_TITLE,
+    EDGE_BACK, EDGE_CASE, EDGE_HANDLER, EDGE_NEXT, EDGE_NO, EDGE_YES, LINE_JOIN, LINE_OFFSET,
+    MODE_CODE, MODE_FLOW, NODE_DECISION, NODE_END, NODE_GUARD, NODE_LOOP, NODE_RETURN, NODE_START,
+    NODE_STEP, NODE_THROW, SOURCE_MAX_BYTES, SOURCE_MAX_LINES, SYMBOLS_EXPLAIN,
+    SYMBOLS_EXPLAIN_DESCRIPTION, SYMBOLS_EXPLAIN_TITLE,
 };
 use super::explorer::ExplorerPorts;
 use super::freshness::changed_since_scan;
 use super::source::{TokenOut, token_outs};
+use codeskimr_domain::SnapshotId;
+use codeskimr_screens::consts::EXPLAIN_FILE_MAX_LINES;
+use codeskimr_screens::review_ai_ports::{DeclaredCode, ReviewReader, SymbolAsk};
 
 /// The views of the tab "Explanation" (ADR 0158).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -159,7 +162,24 @@ pub(super) struct SymbolCode {
     pub(super) stale: Option<bool>,
 }
 
+/// The first and the last line of the symbol.
+fn lines_of(detail: &SymbolDetail) -> (u32, u32) {
+    let span = &detail.symbol.span;
+    (span.start().line, span.end().line)
+}
+
 impl SymbolCode {
+    /// A module or a namespace: it has no text of its own and reads no file (ADR 0259).
+    fn of_container(snapshot: codeskimr_domain::SnapshotId, detail: SymbolDetail) -> Self {
+        Self {
+            snapshot,
+            detail,
+            span: (0, 0),
+            file: Vec::new(),
+            stale: None,
+        }
+    }
+
     /// The lines of the symbol alone.
     pub(super) fn lines(&self) -> &[String] {
         let from = usize::try_from(self.span.0).unwrap_or(usize::MAX);
@@ -203,14 +223,6 @@ impl Command for SymbolExplain {
 
     fn execute(&self, request: Request<'_, Self>) -> Result<ExplainOut, CodedError> {
         self.answer(*request.principal, &request.input)
-    }
-}
-
-/// The folder of the project; a Git source has none to read from.
-fn folder_of(source: &ProjectSource) -> Result<&FolderPath, CodedError> {
-    match source {
-        ProjectSource::Folder(root) => Ok(root),
-        ProjectSource::Git { .. } => Err(CodedError::new(ErrorCode::SymbolHasNoBody)),
     }
 }
 
@@ -288,17 +300,18 @@ impl SymbolExplain {
     ) -> Result<SymbolCode, CodedError> {
         access::require(&principal, Permission::ReadSource)?;
         let explorer = &self.ports.explorer;
-        let project = explorer.projects.project(ProjectId::new(input.project))?;
-        let root = folder_of(&project.source)?;
         let snapshot = explorer.newest(input.project)?.id;
         let detail = self.find(snapshot, input)?;
         if !accepts(detail.symbol.kind) {
             return Err(CodedError::new(ErrorCode::SymbolHasNoBody));
         }
-        let span = &detail.symbol.span;
-        let (first, last) = (span.start().line, span.end().line);
+        if detail.symbol.kind.is_container() {
+            return Ok(SymbolCode::of_container(snapshot, detail));
+        }
+        let project = explorer.projects.project(ProjectId::new(input.project))?;
+        let root = explorer.roots.of_explained(&project)?;
         let file = explorer.text.excerpt(
-            root,
+            &root,
             &detail.path,
             (LINE_OFFSET, EXPLAIN_FILE_MAX_LINES),
             (EXPLAIN_FILE_MAX_LINES, SOURCE_MAX_BYTES),
@@ -307,21 +320,21 @@ impl SymbolExplain {
             return Err(CodedError::new(ErrorCode::FileTooLongToExplain));
         }
         let stale = changed_since_scan(
-            root,
+            &root,
             &detail.path,
             explorer.index.file_hash(snapshot, &detail.path)?,
         );
         Ok(SymbolCode {
             snapshot,
+            span: lines_of(&detail),
             detail,
-            span: (first, last),
             file: file.lines,
             stale,
         })
     }
 
     /// The symbol that the input names.
-    fn find(
+    pub(super) fn find(
         &self,
         snapshot: codeskimr_domain::SnapshotId,
         input: &ExplainInput,
@@ -442,5 +455,51 @@ const fn edge_label(kind: FlowEdgeKind) -> &'static str {
         FlowEdgeKind::Case => EDGE_CASE,
         FlowEdgeKind::Handler => EDGE_HANDLER,
         FlowEdgeKind::Back => EDGE_BACK,
+    }
+}
+
+/// Lets the AI code review (ADR 0257) read symbols the way the explanation does.
+pub struct ExplainReader(pub(super) Arc<SymbolExplainPorts>);
+
+impl ExplainReader {
+    /// The reader of the explanation over the same ports.
+    fn reader(&self) -> SymbolExplain {
+        SymbolExplain {
+            ports: Arc::clone(&self.0),
+        }
+    }
+}
+
+/// The input of the reading of the symbol that `ask` names.
+fn input_of(ask: &SymbolAsk) -> ExplainInput {
+    ExplainInput {
+        project: ask.project,
+        symbol: ask.symbol,
+        name: ask.name.clone(),
+        mode: ExplainMode::Code,
+    }
+}
+
+impl ReviewReader for ExplainReader {
+    fn newest(&self, project: u64) -> Result<SnapshotId, CodedError> {
+        Ok(self.0.explorer.newest(project)?.id)
+    }
+
+    fn find(&self, snapshot: SnapshotId, ask: &SymbolAsk) -> Result<SymbolDetail, CodedError> {
+        self.reader().find(snapshot, &input_of(ask))
+    }
+
+    fn declared(&self, principal: Principal, ask: &SymbolAsk) -> Result<DeclaredCode, CodedError> {
+        let code = self.reader().read_declared(principal, &input_of(ask))?;
+        Ok(DeclaredCode {
+            first_line: code.span.0,
+            lines: code.lines().to_vec(),
+            detail: code.detail,
+        })
+    }
+
+    fn root(&self, project: u64) -> Result<FolderPath, CodedError> {
+        let found = self.0.explorer.projects.project(ProjectId::new(project))?;
+        self.0.explorer.roots.of_explained(&found)
     }
 }

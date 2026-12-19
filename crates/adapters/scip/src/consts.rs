@@ -310,3 +310,18 @@ pub(crate) const COUNTS_JOINER: &str = ", ";
 pub(crate) const COUNTS_OPEN: &str = " (";
 /// Closes the counts in the log text of `RES-302`.
 pub(crate) const COUNTS_CLOSE: &str = ")";
+
+/// Label of the documents of the index that matched no file in the log text of `RES-302`.
+pub(crate) const UNMATCHED_LABEL: &str = "documents without a file";
+/// How many paths of each side the log text of `RES-302` shows.
+pub(crate) const SAMPLE_PATHS: usize = 5;
+/// Between two paths in the sample of the log text of `RES-302`.
+pub(crate) const SAMPLE_JOINER: &str = ", ";
+/// Opens the paths of documents without a file in the log text of `RES-302`.
+pub(crate) const SAMPLE_INDEX_LABEL: &str = "; index paths without a file: ";
+/// Opens the paths of files of the snapshot in the log text of `RES-302`.
+pub(crate) const SAMPLE_FILES_LABEL: &str = "; scanned files: ";
+/// Starts the ending of a file name, for the sample of paths of the log text of `RES-302`.
+pub(crate) const ENDING_MARK: char = '.';
+/// The ending of a path that has none.
+pub(crate) const NO_ENDING: &str = "";

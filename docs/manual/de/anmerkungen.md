@@ -24,7 +24,7 @@ Wählen Sie im Explorer einen Typ oder ein Member. Das Seitenfeld hat die Reiter
 
 ### Aufbau
 
-- Kritische Symbole haben in der Member-Tabelle einen Streifen und die Beschriftung „Kritisch“, im Baum ein Schild (eine zugeklappte Gruppe zeigt, wie viele kritische Symbole darunter liegen) und in den Details Schild und Beschriftung. Kritisch wird nie nur über die Farbe gezeigt.
+- Kritische Symbole haben in der Member-Tabelle einen Streifen und die Beschriftung „Kritisch“, im Baum ein Schild (eine zugeklappte Schicht, ein zugeklappter Ordner, Typ oder eine Gruppe zeigt, wie viele kritische Symbole darunter liegen) und in den Details Schild und Beschriftung. Kritisch wird nie nur über die Farbe gezeigt.
 - Der Schalter „Anmerkungen einblenden“ setzt die Texte von Notizen und Aufgaben unter die Zeilen.
 - Die [Abhängigkeitskarte](abhaengigkeitskarte.md) hat die Schalter „Kritische hervorheben“ und „nur Kritische und ihre Nachbarn“.
 
@@ -38,11 +38,12 @@ Drei Tasten wirken auf die Auswahl und sind auch Einträge der Schnellsuche (`St
 
 ### Was Sie ablesen können
 
-| Frage                                                               | Antwort                                                                                                             |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Welche Symbole sind kritisch?                                       | Ein Streifen und die Beschriftung „Kritisch“ in der Member-Tabelle, ein Schild im Baum und in den Details.          |
-| Wie viele kritische Symbole liegen unter einer zugeklappten Gruppe? | Die Zahl an der Gruppe im Baum.                                                                                     |
-| Was steht zu einem Symbol?                                          | Die Reiter **Notizen** und **Aufgaben** des Seitenfelds; „Anmerkungen einblenden“ zeigt die Texte unter den Zeilen. |
+| Frage                                                              | Antwort                                                                                                             |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Welche Symbole sind kritisch?                                      | Ein Streifen und die Beschriftung „Kritisch“ in der Member-Tabelle, ein Schild im Baum und in den Details.          |
+| Wie viele kritische Symbole liegen unter einer zugeklappten Zeile? | Die Zahl an der Zeile im Baum.                                                                                      |
+| Was steht zu einem Symbol?                                         | Die Reiter **Notizen** und **Aufgaben** des Seitenfelds; „Anmerkungen einblenden“ zeigt die Texte unter den Zeilen. |
+| Welche Aufgaben hat eine KI geschrieben?                           | Der Hinweis „Aus KI Codereview“ an der Aufgabe; ihre Worte stehen als reiner Text da, niemand hat sie bestätigt.    |
 
 ### Beispiel
 
@@ -73,6 +74,7 @@ Die Schublade hat die Reiter Offen, Geändert, Entfernt (verwaiste Ziele stehen 
 - Der Titel einer Meldung ist der Symbolname, der Pfad steht grau darunter. Ein Klick auf den Symbolnamen springt zum Symbol im Explorer.
 - Das Kreuz entfernt eine Meldung, „Alle offenen Meldungen entfernen“ entfernt nach einer Rückfrage alle eines Reiters.
 - Bei einer verwaisten Meldung verschiebt „Neu zuordnen“ die Anmerkung zum nächstliegenden Symbol, „Markierung entfernen“ nimmt die Markierung weg.
+- Über den Reitern hat die Schublade einen Abschnitt **KI Codereview**, sobald ein KI-Codereview eines Symbols läuft, fertig ist, fehlschlug oder abgebrochen wurde. Ein laufender Review hat „Abbrechen“. Ein fertiger nennt die Zahl seiner Befunde und hat „Ansehen“: das springt zum Symbol und öffnet sein Ergebnis. Ein fehlgeschlagener zeigt seinen Code mit „Details kopieren“. Ein Kreuz schließt einen beendeten Eintrag. Die Glocke zählt diese Einträge mit. Sie sind weg, wenn Sie das Programm schließen, wie das Ergebnis selbst. Ein Review, der fertig wird, während Sie den Reiter seines Symbols ansehen, bekommt keinen Eintrag.
 - `Esc` schließt die Schublade.
 
 ### Was Sie ablesen können
@@ -100,7 +102,7 @@ Das Brett zeigt alle Aufgaben des Projekts, je Status eine Spalte.
 
 ### Aufbau
 
-- Je Status eine Spalte; eine zweite Ansicht listet die Notizen.
+- Je Status eine Spalte; eine zweite Ansicht listet die Notizen, eine dritte die kritisch markierten Symbole mit ihrer Begründung.
 - Die Filter sind „Meine“, „Nur kritische“ und „Fällig“.
 - „Meine“ zeigt die Aufgaben, die Ihrem Namen zugewiesen sind, dem Namen des Benutzers am Rechner, der auch als Autor bei dem steht, was Sie schreiben.
 
@@ -120,6 +122,7 @@ Das Brett zeigt alle Aufgaben des Projekts, je Status eine Spalte.
 | Was ist mir zugewiesen?                      | Der Filter „Meine“.         |
 | Was ist fällig?                              | Der Filter „Fällig“.        |
 | Welche Aufgaben betreffen kritische Symbole? | Der Filter „Nur kritische“. |
+| Welche Symbole sind kritisch markiert?       | Die Ansicht „Kritisch“.     |
 
 ### Beispiel
 

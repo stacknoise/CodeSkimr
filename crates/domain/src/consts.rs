@@ -15,6 +15,9 @@ pub const MESSAGE_TOO_LONG: &str = "text is longer than the limit";
 /// Message of `ModelError::Inconsistent`.
 pub const MESSAGE_INCONSISTENT: &str = "fields do not fit the kind of the annotation";
 
+/// Message of `ModelError::ControlCharacter`.
+pub const MESSAGE_CONTROL_CHARACTER: &str = "a Git address holds a control character";
+
 /// Separates the parts of a qualified name.
 pub const NAME_SEPARATOR: char = '.';
 /// Separator of qualified names in language packs that use paths of modules (Rust).
@@ -381,6 +384,10 @@ pub const TASK_OPEN: &str = "open";
 pub const TASK_IN_PROGRESS: &str = "in_progress";
 /// Label of `TaskStatus::Done`.
 pub const TASK_DONE: &str = "done";
+/// Origin label of an annotation a person wrote (ADR 0257).
+pub const ORIGIN_USER: &str = "user";
+/// Origin label of a task that was made from a finding of the AI code review (ADR 0257).
+pub const ORIGIN_AI_REVIEW: &str = "ai_review";
 
 /// Label of `AlertKind::Changed`.
 pub const ALERT_CHANGED: &str = "changed";
@@ -552,6 +559,8 @@ pub const JOB_KIND_COMPACT: &str = "compact";
 pub const JOB_KIND_SWEEP: &str = "sweep";
 /// Label of `JobKind::AiExplain`.
 pub const JOB_KIND_AI_EXPLAIN: &str = "ai_explain";
+/// Label of a request that reviews the code of a symbol or a module (ADR 0257).
+pub const JOB_KIND_AI_REVIEW: &str = "ai_review";
 /// The prefix of the id of a job of the job register (ADR 0123).
 pub const JOB_REF_REGISTER: char = 'r';
 /// The prefix of the id of a job of the server process (ADR 0123).

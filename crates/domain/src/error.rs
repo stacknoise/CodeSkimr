@@ -5,9 +5,9 @@ use std::fmt;
 use codeskimr_codes::{Coded, ErrorCode};
 
 use crate::consts::{
-    MESSAGE_EMPTY, MESSAGE_EMPTY_TEXT, MESSAGE_INCONSISTENT, MESSAGE_INVERTED_SPAN,
-    MESSAGE_NOT_FINITE, MESSAGE_NOT_POSITIVE, MESSAGE_TOO_LONG, MESSAGE_UNKNOWN_LABEL,
-    MESSAGE_UNKNOWN_NODE,
+    MESSAGE_CONTROL_CHARACTER, MESSAGE_EMPTY, MESSAGE_EMPTY_TEXT, MESSAGE_INCONSISTENT,
+    MESSAGE_INVERTED_SPAN, MESSAGE_NOT_FINITE, MESSAGE_NOT_POSITIVE, MESSAGE_TOO_LONG,
+    MESSAGE_UNKNOWN_LABEL, MESSAGE_UNKNOWN_NODE,
 };
 
 /// A value violates a rule of the domain model.
@@ -34,6 +34,9 @@ pub enum ModelError {
     TooLong,
     /// The fields of an annotation do not fit its kind, for example a due date on a note.
     Inconsistent,
+    /// A Git address holds a control character. The catalog keeps a sub path behind the address,
+    /// after such a character (ADR 0258), so an address must never hold one.
+    ControlCharacter,
 }
 
 impl Coded for ModelError {
@@ -58,6 +61,7 @@ impl fmt::Display for ModelError {
             Self::TooLong => MESSAGE_TOO_LONG,
             Self::EmptyText => MESSAGE_EMPTY_TEXT,
             Self::Inconsistent => MESSAGE_INCONSISTENT,
+            Self::ControlCharacter => MESSAGE_CONTROL_CHARACTER,
         })
     }
 }

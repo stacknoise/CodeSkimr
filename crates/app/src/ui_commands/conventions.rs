@@ -14,8 +14,8 @@ use codeskimr_application::{
     registry::{Command, CommandDescriptor, CommandId, Request},
 };
 use codeskimr_cli::GlobalOptions;
-use codeskimr_codes::{Coded, ErrorCode};
-use codeskimr_domain::{FolderPath, Permission, Principal, ProjectId, ProjectSource, SnapshotId};
+use codeskimr_codes::Coded;
+use codeskimr_domain::{FolderPath, Permission, Principal, ProjectId, SnapshotId};
 use codeskimr_mcp::conventions_answer;
 use codeskimr_screens::conventions_findings::{Found, KeptFindings, split_findings};
 use codeskimr_screens::conventions_runs::{RunGuard, Runs};
@@ -25,8 +25,9 @@ use serde_json::{Value, json};
 
 use super::consts::{CONVENTIONS_CHECK, CONVENTIONS_CHECK_DESCRIPTION, CONVENTIONS_CHECK_TITLE};
 use super::rules::SymbolRef;
-use crate::check::{FolderCheck, check_folder};
+use crate::check::{FolderCheck, check_folder_with};
 use crate::locations::Locations;
+use crate::project_roots::ProjectRoots;
 use codeskimr_application::locate::locate;
 
 /// The input of `conventions.check`.
@@ -43,6 +44,7 @@ pub struct ConventionsPorts {
     pub(super) projects: Arc<dyn ProjectRepository>,
     /// The index, which names the symbol of the newest scan that a finding stands in.
     pub(super) index: Arc<dyn CodeIndex>,
+    pub(super) roots: ProjectRoots,
     /// The options of the command line, which the configuration is resolved with.
     pub(super) global: GlobalOptions,
     /// Where the language packs and the settings are.
@@ -58,44 +60,44 @@ pub struct ConventionsPorts {
 pub(super) struct ProjectCheck {
     /// The project.
     pub(super) id: ProjectId,
-    /// The folder the project was registered with.
-    pub(super) root: FolderPath,
+    /// The folder of the project files (the folder of a folder project, a folder of the program
+    /// for a Git project).
+    pub(super) files: FolderPath,
     /// What the check of the folder found.
     pub(super) checked: FolderCheck,
     _run: RunGuard,
 }
 
 impl ConventionsPorts {
-    /// The folder of a folder project.
+    /// The folder of the project files of a project (ADR 0255), for the functions that read and
+    /// write the baseline.
     ///
     /// # Errors
-    /// `PRJ-201` for an unknown project, `PRJ-101` for a Git project.
-    pub(super) fn folder_of(&self, project: u64) -> Result<FolderPath, CodedError> {
-        match self.projects.project(ProjectId::new(project))?.source {
-            ProjectSource::Folder(root) => Ok(root),
-            ProjectSource::Git { .. } => Err(CodedError::new(ErrorCode::ProjectSourceInvalid)),
-        }
+    /// `PRJ-201` for an unknown project, `CFG-104` if the folder cannot be made.
+    pub(super) fn files_folder(&self, project: u64) -> Result<FolderPath, CodedError> {
+        let project = self.projects.project(ProjectId::new(project))?;
+        ProjectRoots::new(&self.locations).files_folder(&project)
     }
 
     /// Checks the whole folder of a project, with one run per project at a time.
     ///
     /// # Errors
-    /// `PRJ-201` for an unknown project, `PRJ-101` for a Git project, `PRJ-304` for a second run,
-    /// and the coded failures of the check.
+    /// `PRJ-201` for an unknown project, `PRJ-101` for a Git project with no clone, `PRJ-304` for a
+    /// second run, and the coded failures of the check.
     pub(super) fn check_project(
         &self,
         principal: Principal,
         project: u64,
     ) -> Result<ProjectCheck, CodedError> {
         let project = self.projects.project(ProjectId::new(project))?;
-        let ProjectSource::Folder(root) = &project.source else {
-            return Err(CodedError::new(ErrorCode::ProjectSourceInvalid));
-        };
+        let root = self.roots.of_checked(&project)?;
         let run = self.running.begin(project.id.get())?;
-        let checked = check_folder(root, &[], principal, (&self.global, &self.locations))?;
+        let files = ProjectRoots::new(&self.locations).files_folder(&project)?;
+        let context = (&self.global, &self.locations);
+        let checked = check_folder_with((&root, &files), &[], principal, context, |_| {})?;
         Ok(ProjectCheck {
             id: project.id,
-            root: root.clone(),
+            files,
             checked,
             _run: run,
         })
@@ -123,8 +125,7 @@ impl Command for ConventionsCheck {
     /// # Errors
     /// - `AUTH-401` without the right to read source.
     /// - `PRJ-304` if a check of the project is running already.
-    /// - `PRJ-201` for an unknown project, `PRJ-101` for a Git project (its files live in the
-    ///   cache of the scan, not in a folder of the person).
+    /// - `PRJ-201` for an unknown project, `PRJ-101` for a Git project that has no clone yet.
     /// - The coded failure of the configuration, the language packs or the file discovery.
     fn execute(&self, request: Request<'_, Self>) -> Result<Value, CodedError> {
         access::require(request.principal, Permission::ReadSource)?;

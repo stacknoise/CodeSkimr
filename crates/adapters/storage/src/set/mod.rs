@@ -7,6 +7,7 @@
 
 mod consts;
 mod files;
+mod groups;
 mod instruction_state;
 mod jobs;
 mod mcp_log;

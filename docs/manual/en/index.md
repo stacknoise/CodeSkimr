@@ -107,7 +107,7 @@ After saving, the table shows the list in one line with the source "Saved in the
 
 ![The table of the parameters with the saved list](../screenshots/settings-edit/ui-list-table-petrol.png)
 
-Three themes exist: Hell, Petrol (default) and Dunkel. Choose one in the settings on the tab **Appearance**; the card shows a live preview. On first start a dark operating system gets Dunkel.
+Three themes exist: Hell, Petrol (default) and Dunkel. Choose one in the settings on the tab **Appearance**; the card shows a live preview. On first start a dark operating system gets Dunkel. Below the language card you can choose a colour for each programming language; the chips of the languages in the explorer tree, in the symbol detail and in the language bar of the projects take it. "Reset" returns a language to the theme colour. The choice is kept in this browser.
 
 Theme and language are kept **by the server** (file `preferences.json` in the data folder, see [Installation](installation.md#where-data-lives)), so every browser that opens the same installation shows the same choice. The browser keeps a copy so that the first screen needs no request; if the server holds a choice it wins over that copy. The file holds no secret.
 

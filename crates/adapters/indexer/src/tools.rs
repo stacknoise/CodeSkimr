@@ -15,6 +15,7 @@ use crate::consts::{
     VERSION_EXCERPT_CHARS, WORD_SEPARATOR,
 };
 use crate::env::{Environment, safe_dirs};
+use crate::launcher_version::jar_version;
 use crate::process::{Launch, Limits, run_guarded};
 use crate::redact::{Redact, excerpt};
 
@@ -78,7 +79,7 @@ pub fn check_tool(tool: &ToolSpec, probe: &Probe<'_>) -> Result<ToolSeen, ToolPr
             });
         }
     };
-    match ToolVersion::find_in(&output) {
+    match reported_version(&output, &found, &tool.program) {
         Some(version) if version >= tool.min_version => Ok(ToolSeen {
             program: tool.program.clone(),
             version,
@@ -87,6 +88,17 @@ pub fn check_tool(tool: &ToolSpec, probe: &Probe<'_>) -> Result<ToolSeen, ToolPr
             found: excerpt(output.trim(), VERSION_EXCERPT_CHARS, probe.redact),
             required: tool.min_version,
         }),
+    }
+}
+
+/// The version a tool reports. A launcher built by `cs bootstrap --standalone` prints
+/// `0.0.0-SNAPSHOT`; its jars name the real version (see `launcher_version`).
+fn reported_version(output: &str, found: &Path, program: &str) -> Option<ToolVersion> {
+    let version = ToolVersion::find_in(output)?;
+    if version == ToolVersion::default() {
+        Some(jar_version(found, program).unwrap_or(version))
+    } else {
+        Some(version)
     }
 }
 
@@ -200,5 +212,40 @@ mod tests {
         assert_eq!(error_line(crash), "SyntaxError: Invalid regular expression");
         assert_eq!(error_line("\n first words \nsecond"), "first words");
         assert_eq!(error_line(""), "");
+    }
+
+    /// A launcher that prints `0.0.0-SNAPSHOT` is judged by the version in the names of its jars.
+    #[cfg(unix)]
+    #[test]
+    fn a_development_version_is_replaced_by_the_version_of_the_jars_in_the_launcher() {
+        use std::os::unix::fs::PermissionsExt;
+        let folder = tempfile::tempdir().unwrap();
+        let name = "snapshot-tool";
+        let mut bytes =
+            b"#!/bin/sh\necho 'snapshot-tool version 0.0.0-SNAPSHOT'\nexit 0\n".to_vec();
+        bytes.extend_from_slice(&crate::launcher_version::tests_support::zip_with(&[
+            "jars/snapshot-tool-0.14.2.jar",
+        ]));
+        let program = folder.path().join(name);
+        std::fs::write(&program, bytes).unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let env = vec![(OsString::from("PATH"), folder.path().as_os_str().to_owned())];
+        let neutral = std::env::temp_dir();
+        let probe = Probe {
+            env: &env,
+            redact: str::to_owned,
+            neutral_dir: &neutral,
+            project_root: &neutral.join("codeskimr-no-project"),
+            npm_home: &env,
+        };
+        let tool = ToolSpec {
+            program: name.to_owned(),
+            version_args: vec!["--version".to_owned()],
+            min_version: ToolVersion::parse("0.10.0").unwrap(),
+            tested_version: None,
+            npm_package: String::new(),
+        };
+        let seen = check_tool(&tool, &probe).unwrap();
+        assert_eq!(seen.version, ToolVersion::parse("0.14.2").unwrap());
     }
 }

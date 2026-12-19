@@ -26,6 +26,7 @@ use super::consts::{
     PROJECTS_CANCEL, PROJECTS_LIST, PROJECTS_RESCAN, PROJECTS_TOOLS, RESCAN_DESCRIPTION,
     RESCAN_TITLE, SHORTCUT_NEW, SHORTCUT_RESCAN, TOOLS_DESCRIPTION, TOOLS_TITLE,
 };
+use crate::project_roots::ProjectRoots;
 use crate::running::RunningScans;
 use crate::scan::{BrowserScan, Level2Start, open_on, reopen};
 use crate::source_arg::{SourceError, classify};
@@ -143,6 +144,8 @@ pub struct ProjectRow {
     /// Where that scan runs: `browser` (this program), or the channel of another process that
     /// the job register names, `terminal`, `watch` or `mcp` (ADR 0120). `None` if none runs.
     pub running_in: Option<&'static str>,
+    /// The project file of the repository of a Git project that is ignored (ADR 0255).
+    pub ignored_repo_file: Option<crate::project_roots::IgnoredRepoFile>,
     /// Whether the project is being removed; its data goes in many short steps.
     pub removing: bool,
     /// Whether that removal stopped before it was done (the app was closed meanwhile); it goes on
@@ -242,6 +245,8 @@ fn project_row(
         left_out_more: left_out_more(overview),
         running: running_in.is_some() && !marked && !overview.removing,
         running_in: running_in.filter(|_| !marked && !overview.removing),
+        ignored_repo_file: ProjectRoots::new(&context.locations)
+            .ignored_repo_file(&overview.project),
         removing: marked || overview.removing,
         interrupted: overview.removing && !marked,
         database: overview.database.as_ref().map(database_row),
