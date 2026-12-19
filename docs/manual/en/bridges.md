@@ -19,7 +19,7 @@ The screen lists the rules that describe links between languages, and the links 
 
 ### How to open
 
-The item **Bridges** in the left bar opens the screen for the active project. It needs a scanned project; before the first scan it says so. A Git project has no project folder and no project file, so rules cannot be written there (the button says why). While a scan runs, what the screen shows belongs to the scan before; "Accept" is off until it is done.
+The item **Bridges** in the left bar opens the screen for the active project. It needs a scanned project; before the first scan it says so. For a Git project the button writes into the local project file of CodeSkimr, not into the repository. While a scan runs, what the screen shows belongs to the scan before; "Accept" is off until it is done.
 
 ### Layout
 
@@ -87,7 +87,7 @@ Under the rules the screen lists **suggestions from the files of the project**, 
 
 ### How a suggestion comes about
 
-- **Only text is read.** CodeSkimr looks at the files in the project folder as they are now; no scan and no guessing about what the code does. A Git project has no folder, so it has no suggestions.
+- **Only text is read.** CodeSkimr looks at the files in the project folder as they are now; no scan and no guessing about what the code does. For a Git project CodeSkimr reads the copy it keeps in its own data folder.
 - **Which files.** `OpenAPI` files are those whose name starts with `openapi` or `swagger` and ends in `.json`, `.yaml` or `.yml`; every `.proto` file counts. Source files are searched for route attributes (up to 200 files; a file over 512 KB is skipped). The search goes up to 6 folders deep, takes up to 20 `OpenAPI` files and 20 `.proto` files, and skips `.git`, `.claude`, `node_modules`, `target`, `dist`, `build` and `vendor`; the search for route attributes also skips the folders of `scan.excluded_folders`.
 - **When a suggestion appears.** An `OpenAPI` operation gives one only if it has an `operationId`; operations without one are counted, not guessed. A `service` call in a `.proto` file gives one. A route attribute gives one if the next declaration has a name. The same `operationId` twice gives one suggestion.
 - **What it contains.** The kind is `route` (for `.proto` files `name`) and the contract is the method and path, such as `GET /orders/{id}`. The name is `openapi-` or `proto-` plus the id. For `OpenAPI` and `.proto` the two sides get the symbol names the id suggests (`getOrder`, `GetOrder`, as written, first letter up, first letter down); for a route attribute the provider side is the file, language and handler, and the consumer side is empty. No language is chosen, and no suggestion links anything.

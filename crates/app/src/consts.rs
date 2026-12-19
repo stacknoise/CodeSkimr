@@ -46,6 +46,9 @@ pub const SCAN_LOCK_DIR: &str = "scan-locks";
 pub const SCAN_LOCK_SUFFIX: &str = ".lock";
 /// The folder of the Git clones inside the data folder.
 pub const GIT_CACHE_DIR: &str = "git";
+/// The folder inside the data folder that holds the project files of Git projects (ADR 0255),
+/// one folder per project number.
+pub const PROJECT_FILES_DIR: &str = "project-files";
 /// The user configuration file inside the configuration folder.
 pub const USER_CONFIG_FILE: &str = "config.toml";
 /// The folder of the language packs next to the executable or the current folder.
@@ -1165,3 +1168,6 @@ pub(crate) const DEBUG_CLONES: &str = "clones";
 
 /// The field that tells whether sub projects are known, in the `Debug` output of `ProjectRoots`.
 pub(crate) const DEBUG_GROUPS: &str = "with_groups";
+
+/// The name of the field with the folder of the local project files in the `Debug` output.
+pub(crate) const DEBUG_FILES: &str = "files";

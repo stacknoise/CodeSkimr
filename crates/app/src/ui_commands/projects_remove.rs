@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 
 use super::Context;
 use super::consts::{PROJECTS_REMOVE, REMOVE_DESCRIPTION, REMOVE_TITLE};
+use crate::project_roots::ProjectRoots;
 use crate::project_roots::remove_unused_clone;
 
 /// The input of `projects.remove`.
@@ -67,6 +68,7 @@ impl Command for RemoveProject {
         let _locked = self.locks.try_lock(id)?;
         let _removing = self.context.running.mark_removing(id);
         self.removal.remove_project(id)?;
+        ProjectRoots::new(&self.context.locations).forget_files(&project);
         let left_behind =
             remove_unused_clone(&*self.removal, &self.context.locations, &project.source)?;
         Ok(Removed {

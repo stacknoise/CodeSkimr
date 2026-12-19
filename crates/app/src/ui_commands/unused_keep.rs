@@ -52,12 +52,16 @@ pub struct Listed {
     pub entries: usize,
 }
 
-/// The project file of a folder project.
+/// The project file of a project.
 pub(super) fn project_file(
     ports: &ExplorerPorts,
     project: u64,
 ) -> Result<std::path::PathBuf, CodedError> {
-    project_file_of(ports.projects.as_ref(), ProjectId::new(project))
+    project_file_of(
+        ports.projects.as_ref(),
+        &ports.roots,
+        ProjectId::new(project),
+    )
 }
 
 /// Reads the list of the project file, lets `change` edit it and writes it back.

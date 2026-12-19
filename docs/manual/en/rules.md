@@ -60,7 +60,7 @@ You do not have to write the file by hand. **Add rule** opens a menu:
 
 Every rule card has a pen (change) and a bin (delete; a dialog asks first). Only the `rules` tables (and the `may_use` of the layers) are rewritten; everything else in the file stays, and so do comments outside the rules tables. An invalid rule (a module inside the other, the same pair twice, an unknown layer) is refused with `CFG-101` and the file stays as it was.
 
-A Git project has no project folder, so **Add rule**, the pen and the bin are off there; add the rules to the file in the repository.
+For a Git project, **Add rule**, the pen and the bin write into the local project file of CodeSkimr; a `.codeskimr.toml` in the repository is ignored.
 
 ## Checking the code rules on the screen "Conventions"
 
@@ -82,7 +82,7 @@ For a finding of duplicated code (`CHK-102`) the column "Measured" names the fun
 
 **Copy as Markdown** puts the result into the clipboard, for an issue or a comment. Below the table the tab names the rules this check does not cover (a clean result says nothing about them) and the files it could not read.
 
-A project from a Git address has no folder on this machine, so the button is off there.
+For a project from a Git address the file lies next to the local project file in the data folder of CodeSkimr.
 
 ### Rules and limits
 
@@ -148,7 +148,7 @@ symbol = "Shop.Order.Total"
 
 - If new findings exist, a warning reminds you that they count as known afterwards. Look at them first with **Look at the new findings** if they are not part of your change.
 - **Write baseline** writes the file and checks again.
-- You need the right to manage. The button is off, with the reason as tooltip, for a project from a Git address (it has no folder for the file) and while a check runs.
+- You need the right to manage. The button is off, with the reason as tooltip, while a check runs.
 
 ![The dialog "Update baseline"](../../screenshots/conventions-baseline/ui-baseline-dialog-petrol.png)
 

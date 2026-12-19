@@ -696,23 +696,13 @@ pub fn open_on(
 ) -> Result<Session, CodedError> {
     access::require(&principal, Permission::RegisterProject)?;
     access::require(&principal, Permission::Scan)?;
-    let config = config_files::load(
-        locations,
-        global,
-        config_folder(&spec.source, locations).as_deref(),
-    )?;
-    let store = open_store(locations, &config)?;
-    let project = with_layers(&store, register(&store, spec)?, &config)?;
-    session(
-        principal,
-        project,
-        config,
-        Wiring {
-            store: &store,
-            locations,
-            events,
-            secrets,
-        },
+    let defaults = config_files::load(locations, global, spec_folder(&spec.source))?;
+    let store = open_store(locations, &defaults)?;
+    let project = register(&store, spec)?;
+    started(
+        (principal, project),
+        (&store, global, locations),
+        (events, secrets),
     )
 }
 
@@ -730,18 +720,28 @@ pub fn reopen(
     let defaults = config_files::load(locations, global, None)?;
     let store = open_store(locations, &defaults)?;
     let project = store.project(project)?;
-    let config = config_files::load(
-        locations,
-        global,
-        config_folder(&project.source, locations).as_deref(),
-    )?;
-    let project = with_layers(&store, project, &config)?;
+    started(
+        (principal, project),
+        (&store, global, locations),
+        (events, secrets),
+    )
+}
+
+/// The session of `project` over its own configuration (ADR 0255: for a Git project the local
+/// project file), with the layers of that configuration stored.
+fn started(
+    (principal, project): (Principal, Project),
+    (store, global, locations): (&Arc<SqliteStore>, &GlobalOptions, &Locations),
+    (events, secrets): (EventBus, &Arc<Secrets>),
+) -> Result<Session, CodedError> {
+    let config = project_config(&project, global, locations)?;
+    let project = with_layers(store, project, &config)?;
     session(
         principal,
         project,
         config,
         Wiring {
-            store: &store,
+            store,
             locations,
             events,
             secrets,
@@ -749,15 +749,25 @@ pub fn reopen(
     )
 }
 
-/// The folder whose `.codeskimr.toml` a scan of the source reads: the project folder, or for a
-/// Git source the clone of an earlier scan (blueprint section 14). The first scan of a Git source
-/// has no clone yet and runs without the file; the next one reads the file as the last fetch
-/// left it.
-pub(crate) fn config_folder(
-    source: &ProjectSource,
+/// The folder of a source that is not registered yet, whose `.codeskimr.toml` counts for the
+/// settings the store is opened with: a folder source has one, a Git source none (its project
+/// file is local and belongs to the project number it gets, ADR 0255).
+fn spec_folder(source: &ProjectSource) -> Option<&std::path::Path> {
+    match source {
+        ProjectSource::Folder(folder) => Some(std::path::Path::new(folder.as_str())),
+        ProjectSource::Git { .. } => None,
+    }
+}
+
+/// The configuration a scan of `project` reads: its own `.codeskimr.toml`, for a Git project the
+/// local file of the program in the data folder and never a file of the repository (ADR 0255).
+pub(crate) fn project_config(
+    project: &Project,
+    global: &GlobalOptions,
     locations: &Locations,
-) -> Option<std::path::PathBuf> {
-    ProjectRoots::new(locations).path_of(source)
+) -> Result<Config, CodedError> {
+    let dir = ProjectRoots::new(locations).file_dir(project);
+    config_files::load(locations, global, Some(&dir))
 }
 
 /// What a session is built on.
@@ -932,8 +942,8 @@ mod load_time_tests {
 mod statistics_tests;
 
 #[cfg(test)]
-#[path = "scan_config_folder_tests.rs"]
-mod config_folder_tests;
+#[path = "scan_project_config_tests.rs"]
+mod project_config_tests;
 
 #[cfg(test)]
 mod build_folder_tests {

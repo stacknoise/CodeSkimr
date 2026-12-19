@@ -10,9 +10,10 @@ use codeskimr_application::conventions::{
     BASELINE_FILE, Baseline, CheckReport, CheckRequest, ConventionChecker, Finding,
 };
 use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::{Excerpt, SourceText};
 use codeskimr_cli::{CheckArgs, GlobalOptions};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{FolderPath, Principal};
+use codeskimr_domain::{FolderPath, Principal, RelativePath};
 use codeskimr_source::FolderText;
 
 use crate::config_files;
@@ -101,6 +102,29 @@ pub(crate) fn store_baseline(root: &FolderPath, baseline: &Baseline) -> Result<(
         .map_err(|_| CodedError::new(ErrorCode::BaselineNotWritable))
 }
 
+/// Reads the baseline file from the folder of the project files and everything else from the
+/// folder of the code (they are one folder, except for a Git project, ADR 0255).
+struct ProjectText {
+    files: FolderPath,
+}
+
+impl SourceText for ProjectText {
+    fn excerpt(
+        &self,
+        root: &FolderPath,
+        path: &RelativePath,
+        range: (u32, u32),
+        limits: (u32, u64),
+    ) -> Result<Excerpt, CodedError> {
+        let from = if path.as_str() == BASELINE_FILE {
+            &self.files
+        } else {
+            root
+        };
+        FolderText.excerpt(from, path, range, limits)
+    }
+}
+
 /// The result of `check_folder`.
 #[derive(Debug)]
 pub struct FolderCheck {
@@ -120,22 +144,23 @@ pub fn check_folder(
     principal: Principal,
     context: (&GlobalOptions, &Locations),
 ) -> Result<FolderCheck, CodedError> {
-    check_folder_with(root, paths, principal, context, |_| {})
+    check_folder_with((root, root), paths, principal, context, |_| {})
 }
 
-/// Like [`check_folder`], with `tweak` applied to the limits first: the preview of a changed
+/// Like [`check_folder`], with the project files (the configuration and the baseline) in `files`
+/// and not in `root`, and with `tweak` applied to the limits first: the preview of a changed
 /// limit in the screen Conventions asks what the check would find with it (ADR 0134).
 ///
 /// # Errors
 /// Any coded failure of the configuration, the language packs or the file discovery.
 pub fn check_folder_with(
-    root: &FolderPath,
+    (root, files): (&FolderPath, &FolderPath),
     paths: &[String],
     principal: Principal,
     (global, locations): (&GlobalOptions, &Locations),
     tweak: impl FnOnce(&mut Conventions),
 ) -> Result<FolderCheck, CodedError> {
-    let mut config = config_files::load(locations, global, Some(Path::new(root.as_str())))?;
+    let mut config = config_files::load(locations, global, Some(Path::new(files.as_str())))?;
     tweak(&mut config.conventions);
     let Analysis {
         discovery,
@@ -145,7 +170,9 @@ pub fn check_folder_with(
     let checker = ConventionChecker::new(
         discovery,
         analyzer,
-        Arc::new(FolderText),
+        Arc::new(ProjectText {
+            files: files.clone(),
+        }),
         config.conventions,
     );
     let report = checker.check(&CheckRequest {

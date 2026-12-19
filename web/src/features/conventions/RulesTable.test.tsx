@@ -264,7 +264,7 @@ describe("the table of convention rules", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
 
-  it("sorts by the limit, and offers nothing for a Git project", async () => {
+  it("sorts by the limit", async () => {
     serveRules();
     const view = render(() => <RulesTable project={7} />);
     await screen.findByText("40 lines");
@@ -272,9 +272,5 @@ describe("the table of convention rules", () => {
     const first = screen.getAllByRole("row")[1] as HTMLElement;
     expect(first).toHaveTextContent("CHK-104");
     view.unmount();
-    rows.mockReturnValue([{ id: 7, name: "app", kind: "git", location: "https://x/y.git" }]);
-    resetRuleSettings();
-    render(() => <RulesTable project={7} />);
-    expect(screen.getByText(/has no folder/)).toBeInTheDocument();
   });
 });

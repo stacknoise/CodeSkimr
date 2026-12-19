@@ -68,16 +68,12 @@ function Dialogs(props: { project: number; answer: ConventionsOut; update: Flag;
 
 /** The strip above the findings (mock 65, variant A, ADR 0142): how many known findings the
  * baseline hides, the switch that lists them, and the button that writes the baseline. The button
- * is off, with the reason as tooltip, for a project without a folder and while a check runs. */
-export function BaselineStrip(props: {
-  project: number;
-  answer: ConventionsOut;
-  blocked: MessageKey | null;
-}) {
+ * is off, with the reason as tooltip, while a check runs. */
+export function BaselineStrip(props: { project: number; answer: ConventionsOut }) {
   const [open, setOpen] = createSignal(false);
   const [entries, setEntries] = createSignal(false);
   const reason = (): MessageKey | null =>
-    props.blocked ?? (conventionsRunning() ? I18N_KEYS.CONVENTIONS_RUNNING : null);
+    conventionsRunning() ? I18N_KEYS.CONVENTIONS_RUNNING : null;
   return (
     <div class={styles.strip}>
       <span class={styles.text}>

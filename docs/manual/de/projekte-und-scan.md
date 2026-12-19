@@ -256,7 +256,7 @@ Sie müssen die Datei nicht von Hand schreiben. Die Seite **Schichten** (linke L
 Was dabei geschieht und was Sie wissen sollten:
 
 - Nur die `[[layers]]`-Blöcke werden ersetzt. Alles andere in der Datei bleibt, ebenso `may_use` bei gleichnamigen Schichten. Kommentare innerhalb der alten Blöcke gehen verloren.
-- Ein Git-Projekt hat keinen Projektordner; dort tragen Sie die Schichten im Repository ein.
+- Bei einem Git-Projekt speichert CodeSkimr die Schichten in einer lokalen Projektdatei im eigenen Datenordner. Eine `.codeskimr.toml` im Repository wird ignoriert; die Projektseite weist darauf hin, wenn das Repository eine hat.
 - Was jede Schicht nutzen darf (`may_use`), stellen Sie auf der Seite **Regeln** ein, siehe [Regeln](regeln.md).
 - Verlassen Sie die Seite mit einem ungespeicherten Entwurf, bleibt er erhalten: Kommen Sie zum selben Projekt zurück und die Datei hat sich nicht geändert, ist er wieder da (mit einem Hinweis). Ein anderes Projekt, eine geänderte Datei oder das Neuladen der Seite verwirft ihn.
 - Stehen die Schichten in der Datei als Inline-Array (`layers = [ ... ]`), kann der Editor sie nicht ersetzen und meldet `CFG-109`. Schreiben Sie sie dann als `[[layers]]`-Blöcke.

@@ -10,8 +10,6 @@ import { Icon } from "../../shared/ui/Icon";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
-import { SOURCE_KIND } from "../projects/consts";
-import { projects } from "../projects/projects";
 import { BareButton } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
 import {
@@ -99,8 +97,7 @@ function Heads() {
 }
 
 /** Why a rule cannot be changed here, `null` if it can. */
-function lockedReason(rule: RuleSetting, git: boolean): MessageKey | null {
-  if (git) return I18N_KEYS.CONVENTIONS_RULES_GIT;
+function lockedReason(rule: RuleSetting): MessageKey | null {
   return rule.fixed ? I18N_KEYS.CONVENTIONS_RULES_FIXED : null;
 }
 
@@ -158,14 +155,11 @@ function SwitchCell(props: { project: number; rule: RuleSetting; locked: Message
 }
 
 /** The severity of a rule as a choice (mock 71, variant A); it writes at once, and the rows of one
- * code share it. The rule that follows the layers has one too (ADR 0161); only a project from Git
- * has none to change. */
-function SeverityCell(props: { project: number; rule: RuleSetting; git: boolean }) {
+ * code share it. The rule that follows the layers has one too (ADR 0161). */
+function SeverityCell(props: { project: number; rule: RuleSetting }) {
   const choices = () => sortedOptions([...SEVERITIES], (severity) => t(SEVERITY_LABEL[severity]));
   return (
     <Select
-      disabled={props.git}
-      title={props.git ? t(I18N_KEYS.CONVENTIONS_RULES_GIT) : undefined}
       aria-label={t(I18N_KEYS.CONVENTIONS_RULES_SEVERITY, { code: nameOf(props.rule) })}
       onChange={(event) =>
         void saveRuleChanges(props.project, [
@@ -215,10 +209,9 @@ function Row(props: {
   project: number;
   rule: RuleSetting;
   allowed: number;
-  git: boolean;
   onEdit: (rule: RuleSetting) => void;
 }) {
-  const locked = () => lockedReason(props.rule, props.git);
+  const locked = () => lockedReason(props.rule);
   return (
     <tr class={props.rule.enabled ? undefined : styles.off}>
       <td>
@@ -235,7 +228,7 @@ function Row(props: {
         <Limit rule={props.rule} allowed={props.rule.code === CODE.literals ? props.allowed : 0} />
       </td>
       <td>
-        <SeverityCell project={props.project} rule={props.rule} git={props.git} />
+        <SeverityCell project={props.project} rule={props.rule} />
       </td>
       <td>
         <EditButton rule={props.rule} locked={locked()} onEdit={() => props.onEdit(props.rule)} />
@@ -268,7 +261,6 @@ function Failures() {
 function Table(props: {
   project: number;
   settings: RuleSettingsOut;
-  git: boolean;
   onEdit: (rule: RuleSetting) => void;
 }) {
   return (
@@ -287,7 +279,6 @@ function Table(props: {
                 project={props.project}
                 rule={rule}
                 allowed={changedEntries(props.settings)}
-                git={props.git}
                 onEdit={props.onEdit}
               />
             )}
@@ -298,12 +289,12 @@ function Table(props: {
   );
 }
 
-/** Reads the rules of the project when it is shown or changes; a Git project has no file. */
-function useRulesOf(project: () => number, git: () => boolean): void {
+/** Reads the rules of the project when it is shown or changes. */
+function useRulesOf(project: () => number): void {
   createEffect(
     on(project, (id) => {
       clearRuleSaveFailure();
-      if (!git()) void loadRuleSettings(id);
+      void loadRuleSettings(id);
     }),
   );
 }
@@ -335,8 +326,7 @@ function EditDialog(props: { project: number; rule: RuleSetting; onClose: () => 
  * limit. What is saved goes into the `.codeskimr.toml` of the project. */
 export function RulesTable(props: { project: number }) {
   const [editing, setEditing] = createSignal<string | null>(null);
-  const git = () => projects().find((row) => row.id === props.project)?.kind === SOURCE_KIND.git;
-  useRulesOf(() => props.project, git);
+  useRulesOf(() => props.project);
   const editedRule = () =>
     ruleSettingsOf(props.project)?.rules.find((rule) => rule.id === editing());
   return (
@@ -346,15 +336,11 @@ export function RulesTable(props: { project: number }) {
         <span class={styles.note}>{t(I18N_KEYS.CONVENTIONS_RULES_SAVED_IN)}</span>
       </div>
       <Failures />
-      <Show when={git()}>
-        <p class={styles.note}>{t(I18N_KEYS.CONVENTIONS_RULES_GIT)}</p>
-      </Show>
       <Show when={ruleSettingsOf(props.project)}>
         {(settings) => (
           <Table
             project={props.project}
             settings={settings()}
-            git={git()}
             onEdit={(rule) => setEditing(rule.id)}
           />
         )}

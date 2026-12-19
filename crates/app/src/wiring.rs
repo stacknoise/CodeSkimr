@@ -46,6 +46,7 @@ use crate::consts::{
     PATH_VARIABLE, REQUIREMENT_MAX_BYTES, SUB_PROJECT_MARKERS, is_reserved_credential,
 };
 use crate::locations::Locations;
+use crate::project_roots::ProjectRoots;
 use crate::redact::redact;
 use crate::refresh::{Refresher, RefreshingSource};
 use crate::scan_lock::FileScanLocks;
@@ -187,14 +188,18 @@ fn new_scanner(
     (store, locations): (&Arc<SqliteStore>, &Locations),
 ) -> Scanner {
     Scanner::new(ports, ids, events.clone())
-        .with_drift(drift_step(store))
+        .with_drift(drift_step(store, locations))
         .with_conventions(convention_step(analysis, store, locations))
 }
 
 /// The drift step of ADR 0219 over the store: the rules judge over its references.
-fn drift_step(store: &Arc<SqliteStore>) -> DriftStep {
+fn drift_step(store: &Arc<SqliteStore>, locations: &Locations) -> DriftStep {
     DriftStep::new(
-        Arc::new(DriftRules::new(store.clone(), Arc::new(Blake3Digest))),
+        Arc::new(DriftRules::new(
+            store.clone(),
+            Arc::new(Blake3Digest),
+            ProjectRoots::new(locations),
+        )),
         store.clone(),
     )
 }

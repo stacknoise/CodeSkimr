@@ -2,10 +2,9 @@
 
 nav-layers = Layers
 layers-title = Layers
-layers-subtitle = Build layers from the detected namespaces. The choice is saved in .codeskimr.toml in the project folder.
+layers-subtitle = Build layers from the detected namespaces. The choice is saved in the .codeskimr.toml of the project, for a Git project in a local file of CodeSkimr.
 layers-no-project = Pick a project first, the one whose layers you want to set.
 layers-not-scanned = The project has not been scanned yet, so there are no namespaces to choose from. Scan it first.
-layers-not-editable = A Git project has no project folder the layers could be written to. Add them to the .codeskimr.toml of the repository.
 layers-load-failed = The layers of the project could not be read.
 layers-namespaces-title = Detected namespaces
 layers-namespaces-note = A tick selects the namespace together with everything below it.

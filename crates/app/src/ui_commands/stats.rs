@@ -32,6 +32,7 @@ use super::consts::{
 use super::rating;
 use super::stats_sort::{SortInput, cut_sorted};
 use super::tracked::Tracked;
+use crate::project_roots::ProjectRoots;
 use crate::unused_symbols::rules_of;
 use codeskimr_application::unused::{self as judging, Judged, Judgement};
 
@@ -368,6 +369,7 @@ pub struct StatsPorts {
     pub(super) test_names: Vec<String>,
     /// `ui.approximate_languages`: languages whose usages are an approximation.
     pub(super) approximate: Vec<String>,
+    pub(super) roots: ProjectRoots,
 }
 
 fn count(value: usize) -> u32 {
@@ -466,7 +468,7 @@ impl StatsPorts {
     /// The exception list of the project (ADR 0101); empty if it has none.
     fn rules(&self, project: u64) -> Result<Vec<UnusedIgnore>, CodedError> {
         let project = self.projects.project(ProjectId::new(project))?;
-        rules_of(&project)
+        rules_of(&project, &self.roots)
     }
 
     /// The symbols without usages of the snapshot, split by the exception list.

@@ -1,6 +1,6 @@
 # 0258 – Git sub projects: the probe clone and the sparse clone with the Git library
 
-Status: proposed. Label `blueprint-change`, `security-sensitive`. Follows ADR 0256 (points 3 and 7, B3), which names `git clone --filter=blob:none` and a cone-mode sparse checkout. CodeSkimr loads Git sources with the Git library `gix` in the program (ADR 0253 and the loader of blueprint section 7), not with a `git` program, so the two commands cannot be run as written. This ADR keeps the behaviour of ADR 0256 and says how the library does it.
+Status: accepted (Anton, 2026-12-19). Label `blueprint-change`, `security-sensitive`. Follows ADR 0256 (points 3 and 7, B3), which names `git clone --filter=blob:none` and a cone-mode sparse checkout. CodeSkimr loads Git sources with the Git library `gix` in the program (ADR 0253 and the loader of blueprint section 7), not with a `git` program, so the two commands cannot be run as written. This ADR keeps the behaviour of ADR 0256 and says how the library does it.
 
 ## Context
 

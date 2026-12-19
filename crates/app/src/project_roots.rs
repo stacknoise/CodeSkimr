@@ -5,13 +5,16 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use codeskimr_application::config::PROJECT_CONFIG_FILE;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{ProjectGroups, ProjectRemoval};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{FolderPath, Project, ProjectSource};
 use codeskimr_source::{GitCache, sub_folder};
 
-use crate::consts::{DEBUG_CLONES, DEBUG_GROUPS, DEBUG_NAME, PROJECT_PATH_SEPARATOR};
+use crate::consts::{
+    DEBUG_CLONES, DEBUG_FILES, DEBUG_GROUPS, DEBUG_NAME, PROJECT_FILES_DIR, PROJECT_PATH_SEPARATOR,
+};
 use crate::locations::Locations;
 
 /// Finds the folder in which the files of a project lie.
@@ -21,6 +24,7 @@ pub(crate) struct ProjectRoots {
     /// Tells where a sub project of a Git repository lies in the clone of its main project (ADR
     /// 0256); without it every Git project reads the root of the clone.
     groups: Option<Arc<dyn ProjectGroups>>,
+    files: PathBuf,
 }
 
 impl std::fmt::Debug for ProjectRoots {
@@ -28,6 +32,7 @@ impl std::fmt::Debug for ProjectRoots {
         f.debug_struct(DEBUG_NAME)
             .field(DEBUG_CLONES, &self.clones)
             .field(DEBUG_GROUPS, &self.groups.is_some())
+            .field(DEBUG_FILES, &self.files)
             .finish()
     }
 }
@@ -38,6 +43,7 @@ impl ProjectRoots {
         Self {
             clones: GitCache::new(locations.git_cache()),
             groups: None,
+            files: locations.data_dir.join(PROJECT_FILES_DIR),
         }
     }
 
@@ -45,6 +51,59 @@ impl ProjectRoots {
     pub(crate) fn with_groups(mut self, groups: Arc<dyn ProjectGroups>) -> Self {
         self.groups = Some(groups);
         self
+    }
+
+    /// The folder of the project file `.codeskimr.toml` and the baseline of `project`: its own
+    /// folder, or for a Git project a folder of the program in the data folder (never the clone, a
+    /// file of the repository is ignored; ADR 0255). The folder may not exist yet.
+    pub(crate) fn file_dir(&self, project: &Project) -> PathBuf {
+        match &project.source {
+            ProjectSource::Folder(folder) => PathBuf::from(folder.as_str()),
+            ProjectSource::Git { .. } => self.files.join(project.id.get().to_string()),
+        }
+    }
+
+    /// [`Self::file_dir`], made if it is missing for a Git project, for the functions that write.
+    /// The folder of a folder project is never made: if it is gone, writing fails.
+    ///
+    /// # Errors
+    /// `CFG-104` if the folder cannot be made.
+    pub(crate) fn writable_file_dir(&self, project: &Project) -> Result<PathBuf, CodedError> {
+        let dir = self.file_dir(project);
+        if matches!(project.source, ProjectSource::Git { .. }) {
+            std::fs::create_dir_all(&dir)
+                .map_err(|_| CodedError::new(ErrorCode::ProjectFileNotWritable))?;
+        }
+        Ok(dir)
+    }
+
+    /// Deletes the local project files of a Git project (only that one folder, a link is not
+    /// followed); a folder project has none of its own and its folder is never touched.
+    pub(crate) fn forget_files(&self, project: &Project) {
+        if matches!(project.source, ProjectSource::Git { .. }) {
+            let _ = std::fs::remove_dir_all(self.file_dir(project));
+        }
+    }
+
+    /// The name of the project file that the clone of a Git source holds, if it holds one. The
+    /// program ignores it and tells the user so (ADR 0255); a folder source never has one.
+    pub(crate) fn ignored_repo_file(&self, source: &ProjectSource) -> Option<&'static str> {
+        let clone = self
+            .path_of(source)
+            .filter(|_| !matches!(source, ProjectSource::Folder(_)))?;
+        std::fs::symlink_metadata(clone.join(PROJECT_CONFIG_FILE))
+            .is_ok_and(|meta| meta.is_file())
+            .then_some(PROJECT_CONFIG_FILE)
+    }
+
+    /// [`Self::writable_file_dir`] as the text type that readers and writers of source take.
+    ///
+    /// # Errors
+    /// `CFG-104` if the folder cannot be made or named.
+    pub(crate) fn files_folder(&self, project: &Project) -> Result<FolderPath, CodedError> {
+        let dir = self.writable_file_dir(project)?;
+        FolderPath::new(path_text(&dir))
+            .map_err(|_| CodedError::new(ErrorCode::ProjectFileNotWritable))
     }
 
     /// The folder of `source`, `None` for a Git source that was not fetched yet or whose clone
@@ -134,7 +193,7 @@ fn path_text(path: &Path) -> String {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use codeskimr_domain::{BranchName, GitUrl};
+    use codeskimr_domain::{BranchName, GitUrl, ProjectId, ProjectName};
 
     const REPOSITORY: &str = "https://example.org/shop.git";
     const BRANCH: &str = "main";
@@ -252,5 +311,52 @@ pub(crate) mod tests {
         let (store, subs) = group();
         let roots = ProjectRoots::new(&places).with_groups(store);
         assert!(roots.of_project(&subs[0]).is_none());
+    }
+
+    #[test]
+    fn a_toml_in_the_clone_is_noticed_as_ignored_and_never_a_project_file() {
+        let root = tempfile::tempdir().unwrap();
+        let (source, url, branch) = git();
+        let places = locations(root.path());
+        let roots = ProjectRoots::new(&places);
+        let clone = GitCache::new(places.git_cache()).checkout_dir(&url, &branch);
+        std::fs::create_dir_all(&clone).unwrap();
+        assert_eq!(roots.ignored_repo_file(&source), None);
+        std::fs::write(clone.join(PROJECT_CONFIG_FILE), "").unwrap();
+        assert_eq!(roots.ignored_repo_file(&source), Some(PROJECT_CONFIG_FILE));
+        let project = Project {
+            id: ProjectId::new(3),
+            name: ProjectName::new("shop").unwrap(),
+            source,
+            layers: Vec::new(),
+        };
+        let dir = roots.file_dir(&project);
+        assert_eq!(dir, places.data_dir.join(PROJECT_FILES_DIR).join("3"));
+        assert!(!dir.starts_with(&clone));
+    }
+
+    #[test]
+    fn forgetting_removes_the_local_files_of_a_git_project_only() {
+        let root = tempfile::tempdir().unwrap();
+        let (source, _, _) = git();
+        let places = locations(root.path());
+        let roots = ProjectRoots::new(&places);
+        let project = Project {
+            id: ProjectId::new(3),
+            name: ProjectName::new("shop").unwrap(),
+            source,
+            layers: Vec::new(),
+        };
+        let dir = roots.writable_file_dir(&project).unwrap();
+        std::fs::write(dir.join(PROJECT_CONFIG_FILE), "").unwrap();
+        roots.forget_files(&project);
+        assert!(!dir.exists());
+        let folder = FolderPath::new(root.path().to_str().unwrap()).unwrap();
+        let kept = Project {
+            source: ProjectSource::Folder(folder),
+            ..project
+        };
+        roots.forget_files(&kept);
+        assert!(root.path().exists());
     }
 }
