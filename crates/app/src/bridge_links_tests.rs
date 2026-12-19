@@ -223,3 +223,23 @@ fn a_sub_project_has_no_bridges_across_sub_projects() {
     };
     assert!(links.main_report(&backend).unwrap().is_none());
 }
+
+#[test]
+fn the_rules_a_main_project_may_be_saved_with_must_name_its_sub_projects() {
+    let (_root, links, main) = main_with(&MAIN_RULES.replace("NAMES", "web"));
+    let rules = |name: &str| {
+        let text = MAIN_RULES.replace("NAMES", name);
+        codeskimr_application::config::ConfigLayer::parse(
+            codeskimr_application::config::LayerSource::Project,
+            &text,
+        )
+        .and_then(|layer| Config::resolve(&[layer]))
+        .unwrap()
+        .bridges
+    };
+    assert!(links.check_main_rules(&main, &rules("web")).is_ok());
+    let error = links
+        .check_main_rules(&main, &rules("elsewhere"))
+        .unwrap_err();
+    assert_eq!(error.code(), ErrorCode::BridgeProjectUnknown);
+}

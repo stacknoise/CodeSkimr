@@ -9,6 +9,7 @@ import { splitName } from "../change/names";
 import { languageName } from "../projects/format";
 import { openInExplorer } from "../usages/usages";
 import { LinkButton } from "../../shared/ui/Button";
+import { Plaque } from "./MainParts";
 import { LINK_COLUMNS, LINKS_TABLE_KEY, SORT_KEY } from "./consts";
 import type { LinkedSymbol, RuleOut } from "./types";
 import styles from "./BridgesScreen.module.css";
@@ -58,7 +59,7 @@ function valueOf(row: Row, column: string): string {
 /** The name of a symbol as the one button that shows it in the explorer; it is off while a scan
  * runs, because the symbol belongs to the scan before. */
 function Jump(props: { symbol: LinkedSymbol; language: string | null; running: boolean }) {
-  const project = () => activeProject();
+  const project = () => props.symbol.project_id ?? activeProject();
   return (
     <>
       <LinkButton
@@ -80,6 +81,7 @@ function Jump(props: { symbol: LinkedSymbol; language: string | null; running: b
       >
         {splitName(props.symbol.qualified_name).short}
       </LinkButton>
+      <Show when={props.symbol.project}>{(name) => <Plaque name={name()} />}</Show>
       <Show when={props.language}>
         {(language) => <span class={styles.language}>{languageName(language())}</span>}
       </Show>

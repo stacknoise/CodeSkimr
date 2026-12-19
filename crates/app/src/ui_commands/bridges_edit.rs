@@ -11,7 +11,7 @@ use codeskimr_application::config::{
 };
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
-use codeskimr_domain::Permission;
+use codeskimr_domain::{Permission, ProjectId};
 use serde::{Deserialize, Serialize};
 
 use super::bridges::BridgesOut;
@@ -58,6 +58,16 @@ fn wanted_text(input: &EditInput, old: &str) -> Result<String, CodedError> {
     with_bridges(old, input.max_links, &input.rules).map_err(CodedError::caused_by)
 }
 
+/// Refuses rules that a main project cannot hold: a side that names no sub project of it (ADR 0256).
+fn check_main(ports: &ExplorerPorts, input: &EditInput) -> Result<(), CodedError> {
+    let project = ports.projects.project(ProjectId::new(input.project))?;
+    let wanted = Bridges {
+        max_links: input.max_links.unwrap_or_default(),
+        rule: input.rules.clone(),
+    };
+    ports.bridges.check_main_rules(&project, &wanted)
+}
+
 /// Writes the bridge rules of a folder project into its `.codeskimr.toml`.
 pub struct BridgesSet {
     pub(super) ports: Arc<ExplorerPorts>,
@@ -81,10 +91,12 @@ impl Command for BridgesSet {
     /// - `CFG-101` if a rule is not valid, `CFG-102` if the file cannot be read or is not TOML.
     /// - `CFG-104` if the file cannot be written.
     /// - `CFG-106` if the file changed since it was read.
+    /// - `CFG-114` if a side of a rule of a main project names no sub project of it.
     fn execute(&self, request: Request<'_, Self>) -> Result<BridgesSaved, CodedError> {
         access::require(request.principal, Permission::Manage)?;
         let input = &request.input;
         let path = project_file(&self.ports, input.project)?;
+        check_main(&self.ports, input)?;
         let saved = BridgesSaved {
             rules: input.rules.len(),
         };
@@ -130,6 +142,7 @@ impl Command for BridgesPreview {
         let input = &request.input;
         let path = project_file(&self.ports, input.project)?;
         let (_, snapshot) = self.ports.project_and_newest(input.project)?;
+        check_main(&self.ports, input)?;
         let wanted = wanted_bridges(input, &read_project_file(&path)?)?;
         let Some(snapshot) = snapshot else {
             return Ok(BridgesOut {
