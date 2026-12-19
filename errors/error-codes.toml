@@ -1299,7 +1299,15 @@ id = "XPL-201"
 name = "symbol_has_no_body"
 severity = "error"
 retryable = false
-description = "The symbol has no code to explain: it is a type or a field, the project is a Git source and not a folder on this machine, or the lines do not exist any more (ADR 0158)."
+description = "The symbol has no code of a kind that this view explains: the flow diagram, the sequence and the pseudocode need a function, method or constructor (ADR 0158, ADR 0228)."
+since = "1.1.0"
+
+[[codes]]
+id = "XPL-203"
+name = "source_not_on_machine"
+severity = "error"
+retryable = false
+description = "The project is a Git source, so its code is not a folder on this machine and cannot be read to explain it (ADR 0158)."
 since = "1.1.0"
 
 [[codes]]

@@ -74,8 +74,8 @@ export const NEIGHBOURS_KEY = "codeskimr.annotations.only-critical";
 /** What the board is doing. */
 export const BOARD = { loading: "loading", ready: "ready", failed: "failed" } as const;
 export type BoardState = (typeof BOARD)[keyof typeof BOARD];
-/** What the board shows: the tasks in columns, or the notes in a list. */
-export const VIEW = { tasks: "tasks", notes: "notes" } as const;
+/** What the board shows: the tasks in columns, the notes in a list, or the critical symbols. */
+export const VIEW = { tasks: "tasks", notes: "notes", critical: "critical" } as const;
 export type BoardView = (typeof VIEW)[keyof typeof VIEW];
 /** The filters of the board. */
 export const FILTER = { mine: "mine", critical: "critical", due: "due" } as const;

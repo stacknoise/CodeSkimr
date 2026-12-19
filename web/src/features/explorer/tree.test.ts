@@ -162,6 +162,31 @@ describe("the annotation targets of the rows", () => {
     expect(rows.find((row) => row.kind === "namespace")?.within).toEqual(["Order", "IOrder"]);
   });
 
+  it("count the critical symbols of a closed module by the shortened name its members carry", () => {
+    const module = {
+      id: 7,
+      name: "planner",
+      qualified_name: "rust::src::planning::planner",
+      kind: "module",
+      members: 2,
+      language: "rust",
+      member_scope: "rust::planning::planner",
+    };
+    const outline: Outline = {
+      ...OUTLINE,
+      layers: [{ name: "Domain", namespaces: [{ name: "rust::src::planning", types: [module] }] }],
+    };
+    const rows = buildRows(outline, new Set([layerKey("Domain")]), new Map(), "", LABELS);
+    expect(rows.find((row) => row.kind === "layer")?.within).toEqual([
+      "rust::src::planning::planner",
+      "rust::planning::planner",
+    ]);
+    expect(rows.find((row) => row.kind === "namespace")?.within).toEqual([
+      "rust::src::planning::planner",
+      "rust::planning::planner",
+    ]);
+  });
+
   it("give a group the qualified names of its members, and a layer no symbol", () => {
     const rows = buildRows(OUTLINE, expanded, new Map([[1, ORDER]]), "", LABELS);
     expect(rows.find((row) => row.kind === "group")?.names.length).toBeGreaterThan(0);

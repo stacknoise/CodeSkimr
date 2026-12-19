@@ -8,6 +8,9 @@ export interface TypeNode {
   members: number;
   /** Id of the language pack of the declaring file. */
   language: string;
+  /** What the qualified names of the symbols inside a module start with, if that is not its own
+   * qualified name (the module keeps the path of its file, ADR 0052). */
+  member_scope?: string;
 }
 
 /** A namespace with its types. */
