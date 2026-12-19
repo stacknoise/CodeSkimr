@@ -188,7 +188,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use codeskimr_application::annotations::AnnotationWrites;
-use codeskimr_application::config::{Config, Graph, MetricThresholds};
+use codeskimr_application::config::{Config, Graph};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
 use codeskimr_application::level2::ConfirmationDesk;
@@ -610,12 +610,7 @@ fn register_views(
     register_compare(registry, catalog, (config, locations))?;
     register_status(registry, (catalog, activity), config)?;
     register_mcp_log(registry, catalog)?;
-    register_explorer(
-        registry,
-        catalog,
-        (config.metrics.clone(), config.scan.excluded_folders.clone()),
-        (locations, activity),
-    )?;
+    register_explorer(registry, catalog, config, (locations, activity))?;
     register_symbol_tools(registry, (catalog, context), (config, locations), activity)?;
     register_preferences(registry, locations)?;
     register_ui_settings(registry, (locations, global))?;
@@ -1463,10 +1458,10 @@ fn register_graph(
 fn register_explorer(
     registry: &mut Registry,
     store: &Arc<SqliteStore>,
-    settings: (MetricThresholds, Vec<String>),
+    config: &Config,
     (locations, activity): (&Locations, &Activity),
 ) -> Result<(), CodedError> {
-    let ports = explorer_ports(store, settings, locations);
+    let ports = explorer_ports(store, config, locations);
     add_shared!(registry, ports: ports, [ExplorerOutline]);
     register_project_file(registry, &ports, activity)?;
     add_shared!(registry, ports: ports, [RulesSet, RulesPreview, RulesCoverage, RulesHold]);
@@ -1481,11 +1476,7 @@ fn symbol_compare_ports(
     locations: &Locations,
 ) -> Arc<SymbolComparePorts> {
     Arc::new(SymbolComparePorts {
-        explorer: explorer_ports(
-            store,
-            (config.metrics.clone(), config.scan.excluded_folders.clone()),
-            locations,
-        ),
+        explorer: explorer_ports(store, config, locations),
         similarity: store.clone(),
         max_lines: config.compare.max_lines,
     })
@@ -1529,11 +1520,7 @@ pub(crate) fn symbol_explain_ports(
     locations: &Locations,
 ) -> Arc<SymbolExplainPorts> {
     Arc::new(SymbolExplainPorts {
-        explorer: explorer_ports(
-            store,
-            (config.metrics.clone(), config.scan.excluded_folders.clone()),
-            locations,
-        ),
+        explorer: explorer_ports(store, config, locations),
         flow: Arc::new(TreeSitterFlowReader::new(&locations.languages_dir)),
         max_nodes: config.explain.flow.max_nodes,
     })
@@ -1725,7 +1712,7 @@ fn graph_ports(store: &Arc<SqliteStore>, look: Graph) -> Arc<GraphPorts> {
 
 fn explorer_ports(
     store: &Arc<SqliteStore>,
-    (thresholds, excluded_folders): (MetricThresholds, Vec<String>),
+    config: &Config,
     locations: &Locations,
 ) -> Arc<ExplorerPorts> {
     Arc::new(ExplorerPorts {
@@ -1734,14 +1721,15 @@ fn explorer_ports(
         outline: store.clone(),
         text: Arc::new(FolderText),
         highlighter: Arc::new(TreeSitterHighlighter::new(&locations.languages_dir)),
-        thresholds,
+        thresholds: config.metrics.clone(),
         references: store.clone(),
-        bridges: Arc::new(StoredBridges::new(
-            store.clone(),
+        bridges: Arc::new(StoredBridges::over_projects(
+            store,
             ProjectRoots::new(locations),
+            config,
         )),
         folder_languages: folder_languages(&locations.languages_dir),
-        excluded_folders,
+        excluded_folders: config.scan.excluded_folders.clone(),
         roots: ProjectRoots::new(locations).with_groups(store.clone()),
     })
 }
@@ -1767,11 +1755,7 @@ pub(crate) fn export_command(
     config: &Config,
     locations: &Locations,
 ) -> HtmlExport {
-    let explorer = explorer_ports(
-        store,
-        (config.metrics.clone(), config.scan.excluded_folders.clone()),
-        locations,
-    );
+    let explorer = explorer_ports(store, config, locations);
     HtmlExport::new(
         export::ExportParts {
             projects: store.clone(),

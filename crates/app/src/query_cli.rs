@@ -194,7 +194,11 @@ fn ask_scans(
         QueryAction::LayersSuggest(query) => layers_answer(session, project, query),
         QueryAction::Bridges(_) => {
             let store = session.store.as_ref();
-            let bridges = StoredBridges::new(session.store.clone(), session.roots.clone());
+            let bridges = StoredBridges::over_projects(
+                &session.store,
+                session.roots.clone(),
+                &session.config,
+            );
             as_json(&bridges_answer((store, store, &bridges), project)?)
         }
         QueryAction::Compare(query) => compare_answer(session, around, (project, query), false),

@@ -3,11 +3,14 @@
 
 use std::sync::Arc;
 
+use codeskimr_application::bridge_main_report::{MainBridgeReport, MainPorts, main_bridge_report};
 use codeskimr_application::bridges::{BridgeIndex, BridgeLinks, BridgeView};
-use codeskimr_application::config::{Bridges, PROJECT_CONFIG_FILE};
+use codeskimr_application::config::{Bridges, Config, PROJECT_CONFIG_FILE};
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::BridgeSymbols;
+use codeskimr_application::ports::{BridgeSymbols, CodeIndex, ProjectGroups, ProjectRepository};
 use codeskimr_domain::{Project, SnapshotId};
+
+use codeskimr_storage::SqliteStore;
 
 use crate::project_file::read_project_file;
 use crate::project_roots::ProjectRoots;
@@ -17,6 +20,16 @@ use crate::rules_check::config_of;
 pub(crate) struct StoredBridges {
     index: BridgeIndex,
     roots: ProjectRoots,
+    main: Option<MainContext>,
+}
+
+/// What the bridges of a main project read besides the symbols (ADR 0256).
+struct MainContext {
+    projects: Arc<dyn ProjectRepository>,
+    groups: Arc<dyn ProjectGroups>,
+    index: Arc<dyn CodeIndex>,
+    symbols: Arc<dyn BridgeSymbols>,
+    stale_days: u32,
 }
 
 impl StoredBridges {
@@ -25,7 +38,27 @@ impl StoredBridges {
         Self {
             index: BridgeIndex::new(symbols),
             roots,
+            main: None,
         }
+    }
+
+    /// Links over the store, which also knows the main projects and their sub projects: the
+    /// bridges of a main project reach over its sub projects (ADR 0256). Scans that lie more than
+    /// `projects.stale_hint` days apart are reported as stale.
+    pub(crate) fn over_projects(
+        store: &Arc<SqliteStore>,
+        roots: ProjectRoots,
+        config: &Config,
+    ) -> Self {
+        let mut links = Self::new(store.clone(), roots);
+        links.main = Some(MainContext {
+            projects: store.clone(),
+            groups: store.clone(),
+            index: store.clone(),
+            symbols: store.clone(),
+            stale_days: config.projects.stale_hint,
+        });
+        links
     }
 }
 
@@ -45,5 +78,21 @@ impl BridgeLinks for StoredBridges {
             bridges: bridges.clone(),
             outcomes,
         })
+    }
+
+    fn main_report(&self, project: &Project) -> Result<Option<MainBridgeReport>, CodedError> {
+        let Some(main) = &self.main else {
+            return Ok(None);
+        };
+        if main.groups.sub_projects(project.id)?.is_empty() {
+            return Ok(None);
+        }
+        let ports = MainPorts {
+            projects: main.projects.as_ref(),
+            groups: main.groups.as_ref(),
+            index: main.index.as_ref(),
+            symbols: main.symbols.as_ref(),
+        };
+        main_bridge_report(&ports, project, (&self.rules(project)?, main.stale_days))
     }
 }

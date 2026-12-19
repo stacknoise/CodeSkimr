@@ -20,7 +20,9 @@ mod validate;
 
 pub use bridges::{BridgeKind, BridgeRule, BridgeSide, Bridges};
 pub use bridges_file::with_bridges;
-pub use consts::{MAX_INDEXER_MEMORY_MB, PREFIX_MARK, PROJECT_CONFIG_FILE, SWITCHABLE_CHECKS};
+pub use consts::{
+    BRIDGE_ALL_PROJECTS, MAX_INDEXER_MEMORY_MB, PREFIX_MARK, PROJECT_CONFIG_FILE, SWITCHABLE_CHECKS,
+};
 pub use conventions_file::{ConventionChange, ConventionValue, with_conventions};
 pub use effective::EffectiveSetting;
 pub use error::{ConfigError, LayerSource, Violation};
@@ -29,8 +31,8 @@ pub use layer_file::{LayerLimit, with_exact_layers, with_layer_limits, with_laye
 pub use model::{
     AiProvider, Annotations, Budgets, Compare, Config, Conventions, CycleRule, Editor, Explain,
     ExplainAi, ExplainFlow, Export, ForbidRule, Graph, KeySources, LayerRule, Level2, McpLimits,
-    MetricThresholds, PublicApiRule, Rules, Runtime, Scan, ScanLog, Similarity, SnapshotRetention,
-    Ui, Unused, UnusedIgnore, Watcher,
+    MetricThresholds, Projects, PublicApiRule, Rules, Runtime, Scan, ScanLog, Similarity,
+    SnapshotRetention, Ui, Unused, UnusedIgnore, Watcher,
 };
 pub use rules_file::with_rules;
 pub use unused_file::{unused_ignore_in, with_unused_ignore};

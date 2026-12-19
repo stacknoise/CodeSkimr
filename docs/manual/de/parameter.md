@@ -227,6 +227,12 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 | `ui.level2_poll_max_seconds` | Wie lange der Bildschirm Projekte weiterfragt, in Sekunden. Danach hört er auf und bietet den Schalter wieder an. | ganze Zahl | `300` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `ui.level2_poll_seconds` | Wie oft der Bildschirm Projekte nach dem Zustand von Stufe 2 fragt, solange das Bestätigungsfenster offen ist, in Sekunden. | ganze Zahl | `2` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 
+## Projekte
+
+| Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in (nur Abweichungen) |
+| --- | --- | --- | --- | --- |
+| `projects.stale_hint` | Liegen die neuesten Scans der Unterprojekte, die eine Seite zusammen zeigt (etwa die Brücken eines Hauptprojekts), weiter als so viele Tage auseinander, weist die Seite darauf hin, dass einer älter ist. | ganze Zahl | `1` | nicht in der App: Konfigurationsdatei |
+
 ## Scan
 
 | Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in (nur Abweichungen) |

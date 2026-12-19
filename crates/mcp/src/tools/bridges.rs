@@ -18,6 +18,7 @@ use crate::consts::{
 };
 use crate::error::{CodeReport, McpError};
 use codeskimr_application::access;
+use codeskimr_application::bridge_main_report::MainBridgeReport;
 use codeskimr_application::bridge_report::{BridgeReport, bridge_report};
 use codeskimr_domain::Principal;
 use serde_json::Value;
@@ -127,19 +128,34 @@ struct BridgesAnswer {
     report: BridgeReport,
 }
 
+/// The answer of `get_bridges` for a main project (ADR 0256).
+#[derive(Serialize)]
+struct MainBridgesAnswer {
+    main: bool,
+    #[serde(flatten)]
+    report: MainBridgeReport,
+}
+
 impl Tools {
     /// The bridge rules of a project and what each links in its newest scan.
     ///
     /// # Errors
     /// `AUTH-401` if the principal may not read, `MCP-201` and `MCP-203` for the project,
-    /// `CFG-101` / `CFG-102` if the project file cannot be read or holds an invalid value, or the
-    /// code of a failing port.
+    /// `CFG-101` / `CFG-102` if the project file cannot be read or holds an invalid value, `CFG-114`
+    /// for a rule of a main project that names no sub project of it, or the code of a failing port.
     pub fn get_bridges(
         &self,
         principal: &Principal,
         args: &ProjectArgs,
     ) -> Result<Value, McpError> {
         access::require(principal, READ_TOOL_PERMISSION)?;
+        // A main project has no snapshot of its own: its bridges reach over its sub projects.
+        if let Some(report) = self
+            .bridge_links()
+            .main_report(&self.project(args.project)?)?
+        {
+            return to_json(&MainBridgesAnswer { main: true, report });
+        }
         let scope = self.scope(args.project)?;
         let view = self
             .bridge_links()

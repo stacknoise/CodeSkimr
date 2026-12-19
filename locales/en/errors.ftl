@@ -24,6 +24,7 @@ error-CFG-110 = An agent may not change the layers and rules of this project. Th
 error-CFG-111 = This change would loosen the layers or rules. The project only allows agents to strengthen them. A person can change the setting in the project settings.
 error-CFG-112 = The change was not written because it does not match the preview. Ask for a new preview and apply exactly that.
 error-CFG-113 = Agents changed the layers and rules too often in the last minute. Wait a moment and try again.
+error-CFG-114 = A bridge rule of this main project names no sub project on one of its sides, or one that does not belong to it. Set `project` to the name of a sub project or to `*`.
 error-PRJ-101 = The source is neither an existing folder nor a valid Git URL. A command for an existing project also takes its id or its name from the project list.
 error-PRJ-102 = The display name is empty, has control or invisible characters or is too long.
 error-PRJ-103 = The scope names a folder that is not inside the project, a language with an invalid name, or more entries than `scan.max_scope_entries` allows.

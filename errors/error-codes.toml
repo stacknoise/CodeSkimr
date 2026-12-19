@@ -291,6 +291,14 @@ description = "Too many changes of the layers and rules by agents in the last mi
 since = "1.1.0"
 
 [[codes]]
+id = "CFG-114"
+name = "bridge_project_unknown"
+severity = "error"
+retryable = false
+description = "A bridge rule of a main project names no sub project on one of its sides, or one that is no sub project of it (ADR 0256)."
+since = "1.1.0"
+
+[[codes]]
 id = "PRJ-101"
 name = "project_source_invalid"
 severity = "error"

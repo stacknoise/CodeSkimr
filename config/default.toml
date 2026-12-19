@@ -101,6 +101,12 @@ recent_count = 5
 # The most scans one project may be set to show in the list; a global recent_count above it raises the limit.
 recent_max = 50
 
+# Main projects with sub projects (ADR 0256).
+[projects]
+# Where the newest scans of the sub projects that a page shows together (the bridges of a main project) are further apart
+# than this many days, the page says that one of them is older.
+stale_hint = 1
+
 # File watcher (blueprint 7).
 [watcher]
 # File events within this window are collapsed into one re-scan.
