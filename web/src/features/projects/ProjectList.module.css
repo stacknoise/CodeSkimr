@@ -136,3 +136,37 @@
     padding-top: var(--space-8);
     border-top: 1px solid var(--line-soft);
 }
+
+.sub {
+    padding-left: var(--space-16);
+}
+
+.fold {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    float: left;
+    margin: var(--space-12) 0 0 0;
+}
+
+.fold::before {
+    content: "";
+    display: block;
+    width: 0;
+    height: 0;
+    margin: auto;
+    border: 4px solid transparent;
+    border-left: 6px solid currentColor;
+    border-right: 0;
+}
+
+.fold.foldOpen::before {
+    border: 4px solid transparent;
+    border-top: 6px solid currentColor;
+    border-bottom: 0;
+}

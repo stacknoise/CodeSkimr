@@ -1,0 +1,111 @@
+import { createSignal } from "solid-js";
+import { runCommand } from "../../shared/api/commands";
+import {
+  GROUP_COMMAND,
+  GROUP_TARGET,
+  type Browsed,
+  type CreatedGroup,
+  type GroupInfo,
+  type SubChoice,
+} from "./groupConsts";
+import { failed, refreshProjects, rescanProject, type Failure } from "./projects";
+
+const [groupList, setGroupList] = createSignal<readonly GroupInfo[]>([]);
+
+/** The main projects with their sub projects, as the server last said. */
+export const groups = groupList;
+
+/** Reads the main projects again; a failure keeps the old list, the list of projects shows it. */
+export async function refreshGroups(): Promise<void> {
+  try {
+    const found = await runCommand<GroupInfo[]>(GROUP_COMMAND.groups);
+    setGroupList(Array.isArray(found) ? found.filter((group) => Array.isArray(group.subs)) : []);
+  } catch {
+    // The projects stay as they are, without the nesting.
+  }
+}
+
+/** The main project of a sub project, or `null` for a project that is none. */
+export function mainOf(project: number): number | null {
+  return (
+    groupList().find((group) => group.subs.some((sub) => sub.project === project))?.main ?? null
+  );
+}
+
+/** The group of a main project, or `null` for a project that has no sub projects. */
+export function groupOf(main: number): GroupInfo | null {
+  return groupList().find((group) => group.main === main) ?? null;
+}
+
+/** What the dialog asks of the server to browse a source. */
+export interface BrowseSourceInput {
+  source: string;
+  branch: string;
+  credential: string;
+  /** The sub paths of the sub projects that exist already (a main project that is extended). */
+  taken: string[];
+}
+
+/** Looks into a folder or a repository for the tree of the dialog.
+ *
+ * @throws ApiError if the source cannot be browsed. */
+export function browseSource(input: BrowseSourceInput, signal?: AbortSignal): Promise<Browsed> {
+  return runCommand<Browsed>(
+    GROUP_COMMAND.browse,
+    {
+      source: input.source,
+      ...(input.branch === "" ? {} : { branch: input.branch }),
+      ...(input.credential === "" ? {} : { credential: input.credential }),
+      taken: input.taken,
+    },
+    signal,
+  );
+}
+
+/** What creates the projects: a new main project from a source, or sub projects of one that
+ * exists. */
+export type GroupTarget =
+  | {
+      kind: typeof GROUP_TARGET.new;
+      source: string;
+      branch: string;
+      credential: string;
+      name: string;
+    }
+  | { kind: typeof GROUP_TARGET.existing; main: number };
+
+/** The target "a new main project" for the source that the form holds. */
+export function newGroup(
+  values: { source: string; branch: string; credential: string },
+  name: string,
+): GroupTarget {
+  return { kind: GROUP_TARGET.new, ...values, name };
+}
+
+/** Creates the sub projects (and the main project) and queues a scan for each new sub project.
+ * Returns `null` on success, else the failure. */
+export async function createSubProjects(
+  target: GroupTarget,
+  subs: SubChoice[],
+): Promise<Failure | null> {
+  try {
+    const created =
+      target.kind === GROUP_TARGET.new
+        ? await runCommand<CreatedGroup>(GROUP_COMMAND.addGroup, {
+            source: target.source,
+            ...(target.branch === "" ? {} : { branch: target.branch }),
+            ...(target.credential === "" ? {} : { credential: target.credential }),
+            name: target.name,
+            subs,
+          })
+        : await runCommand<CreatedGroup>(GROUP_COMMAND.addSubs, { main: target.main, subs });
+    await Promise.all([refreshProjects(), refreshGroups()]);
+    for (const sub of created.subs) {
+      // The server queues the scans one behind the other.
+      void rescanProject(sub.project);
+    }
+    return null;
+  } catch (error) {
+    return failed(error);
+  }
+}
