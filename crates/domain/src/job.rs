@@ -4,10 +4,10 @@ use std::fmt;
 use std::str::FromStr;
 
 use crate::consts::{
-    JOB_CANCELLED, JOB_FAILED, JOB_FINISHED, JOB_KIND_AI_EXPLAIN, JOB_KIND_COMPACT,
-    JOB_KIND_EXPORT, JOB_KIND_LEVEL2, JOB_KIND_RULES, JOB_KIND_SCAN, JOB_KIND_STATS,
-    JOB_KIND_SWEEP, JOB_LOST, JOB_REF_REGISTER, JOB_REF_SERVER, JOB_REF_ZERO, JOB_REF_ZERO_DIGIT,
-    JOB_RUNNING, JOB_SKIPPED, JOB_WAITING,
+    JOB_CANCELLED, JOB_FAILED, JOB_FINISHED, JOB_KIND_AI_EXPLAIN, JOB_KIND_AI_REVIEW,
+    JOB_KIND_COMPACT, JOB_KIND_EXPORT, JOB_KIND_LEVEL2, JOB_KIND_RULES, JOB_KIND_SCAN,
+    JOB_KIND_STATS, JOB_KIND_SWEEP, JOB_LOST, JOB_REF_REGISTER, JOB_REF_SERVER, JOB_REF_ZERO,
+    JOB_REF_ZERO_DIGIT, JOB_RUNNING, JOB_SKIPPED, JOB_WAITING,
 };
 use crate::error::ModelError;
 use crate::vocabulary::{id_type, labeled_enum};
@@ -70,6 +70,8 @@ labeled_enum!(
         Sweep => JOB_KIND_SWEEP,
         /// A request to the AI provider that explains one symbol (ADR 0199).
         AiExplain => JOB_KIND_AI_EXPLAIN,
+        /// A request to the AI provider that reviews the code of a symbol or a module (ADR 0257).
+        AiReview => JOB_KIND_AI_REVIEW,
     }
 );
 
