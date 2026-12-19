@@ -214,3 +214,37 @@ pub const VERBATIM_PREFIX: &str = r"\\?\";
 pub const DRIVE_COLON: char = ':';
 /// The separator of a Windows path.
 pub const WINDOWS_SEPARATOR: char = '\\';
+
+/// Joins the name of a program and its version in the name of a jar (`scip-java-0.14.2.jar`).
+pub const JAR_NAME_JOINER: &str = "-";
+/// The ending of the name of a jar.
+pub const JAR_SUFFIX: &str = ".jar";
+/// The separator of the parts of an entry name in a zip file.
+pub const ZIP_PATH_SEPARATOR: char = '/';
+/// The start of the end record of a zip file (`PK\x05\x06`).
+pub const ZIP_END_SIGNATURE: [u8; 4] = [0x50, 0x4b, 0x05, 0x06];
+/// The start of an entry of the central directory of a zip file (`PK\x01\x02`).
+pub const ZIP_ENTRY_SIGNATURE: [u8; 4] = [0x50, 0x4b, 0x01, 0x02];
+/// Bytes of the signature of a zip record.
+pub const ZIP_SIGNATURE_LEN: usize = 4;
+/// Bytes of the end record of a zip file without its comment.
+pub const ZIP_END_RECORD_LEN: usize = 22;
+/// Where the size of the central directory stands in the end record.
+pub const ZIP_END_SIZE_AT: usize = 12;
+/// Bytes of the fixed part of an entry of the central directory.
+pub const ZIP_ENTRY_HEAD_LEN: usize = 46;
+/// Where the length of the name stands in an entry.
+pub const ZIP_NAME_LEN_AT: usize = 28;
+/// Where the length of the extra field stands in an entry.
+pub const ZIP_EXTRA_LEN_AT: usize = 30;
+/// Where the length of the comment stands in an entry.
+pub const ZIP_COMMENT_LEN_AT: usize = 32;
+/// How far from the end of a file the end record of a zip file is searched: the record, plus a
+/// comment of at most 65535 bytes.
+/// Fixed limit (ADR 0221): bounds what a version probe reads.
+pub const ZIP_END_SEARCH_BYTES: u64 = 66_000;
+/// The largest central directory that is read, in bytes.
+/// Fixed limit (ADR 0221): a hostile file must not use unbounded memory.
+pub const ZIP_MAX_DIRECTORY_BYTES: u64 = 4_194_304;
+/// The file extension that means no extension: the launcher next to `tool.bat` is called `tool`.
+pub const NO_EXTENSION: &str = "";
