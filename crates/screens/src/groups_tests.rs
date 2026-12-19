@@ -40,6 +40,10 @@ impl ProjectGroups for Told {
         Ok(Vec::new())
     }
 
+    fn clone_paths(&self, _: &ProjectSource) -> Result<Vec<RelativePath>, CodedError> {
+        Ok(Vec::new())
+    }
+
     fn groups(&self) -> Result<codeskimr_application::ports::GroupList, CodedError> {
         Ok(vec![(
             ProjectId::new(1),

@@ -23,15 +23,7 @@ use crate::consts::{
     PROJECTS_ADD_SUBS, PROJECTS_ADD_SUBS_DESCRIPTION, PROJECTS_ADD_SUBS_TITLE, PROJECTS_GROUPS,
     PROJECTS_GROUPS_DESCRIPTION, PROJECTS_GROUPS_TITLE,
 };
-
-/// Tells the source of a main project, which its sub projects are composed from.
-pub trait MainSources: Send + Sync {
-    /// The source of the project.
-    ///
-    /// # Errors
-    /// `PRJ-201` if the project does not exist.
-    fn source_of(&self, project: ProjectId) -> Result<ProjectSource, CodedError>;
-}
+pub use crate::sources::MainSources;
 
 /// One sub project of the answer.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

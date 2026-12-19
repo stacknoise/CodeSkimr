@@ -122,14 +122,17 @@ impl BrowseSource for TypedSource {
 pub(crate) fn register_browse(
     registry: &mut Registry,
     config: &Config,
-    (locations, secrets): (&Locations, &Arc<Secrets>),
+    (locations, secrets, catalog): (&Locations, &Arc<Secrets>, &Arc<SqliteStore>),
 ) -> Result<(), CodedError> {
     codeskimr_screens::register_browse(
         registry,
         (
             folder_browser(config, locations)?,
             git_browser(config, locations, secrets)?,
-            Arc::new(TypedSource),
+            (
+                Arc::new(TypedSource),
+                Arc::new(StoreSources(catalog.clone())),
+            ),
         ),
         config.scan.max_scope_entries,
     )

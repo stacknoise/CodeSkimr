@@ -60,6 +60,7 @@ Owner: `codeskimr_application`
 | PRJ-110 | `sub_project_source_unsupported` | error | no | 1.1.0 | The source of a sub project is not the source of its main project: a folder source needs a folder below the main folder, a Git source the same repository, branch and credential (ADR 0256). |
 | PRJ-111 | `sub_project_name_taken` | error | no | 1.1.0 | The name of a new sub project is used by another project or twice in the same request; the name of a sub project is unique among all projects (ADR 0256). |
 | PRJ-112 | `repo_file_not_adoptable` | error | no | 1.1.0 | The repository of a Git project has no `.codeskimr.toml` to take over, or the project has a local project file already (ADR 0255). Nothing is copied. |
+| PRJ-113 | `sub_projects_choice_missing` | error | no | 1.1.0 | A main project with sub projects cannot be removed without saying what happens to them: remove them too, or keep them as projects without a main project (ADR 0256). |
 | PRJ-201 | `project_not_found` | error | no | 0.1.0 | No project with this id exists. |
 | PRJ-301 | `project_already_registered` | error | no | 0.1.0 | A project with the same source is already registered. |
 | PRJ-302 | `snapshot_in_progress` | error | no | 0.1.0 | A scan for this project is already running, in this or in another program. |

@@ -25,6 +25,7 @@ import {
 import { ProjectList } from "./ProjectList";
 import { ProjectPage } from "./ProjectPage";
 import { MainProjectPage } from "./MainProjectPage";
+import type { SubsChoice } from "./groupConsts";
 import { groupOf, refreshGroups } from "./groups";
 import { closeRemoveQuestion } from "./RemoveAction";
 import { useDropSource } from "./useDropSource";
@@ -81,13 +82,15 @@ function useLevel2States(selected: () => number | null): void {
 
 /** Removes a project: it is closed and no longer selected before its data goes. */
 function removeSelected(selection: ReturnType<typeof useSelection>) {
-  return async (id: number) => {
+  return async (id: number, subs?: SubsChoice) => {
     closeProject(id);
     cancelRenameOf(id);
     if (selection.selected() === id) {
       selection.setSelected(null);
     }
-    return removeProject(id);
+    const removed = await removeProject(id, subs);
+    await refreshGroups();
+    return removed;
   };
 }
 
@@ -171,7 +174,12 @@ function Page(props: { row: ProjectRow; selection: ReturnType<typeof useSelectio
       fallback={<ProjectPage row={props.row} onRemove={removeSelected(props.selection)} />}
     >
       {(group) => (
-        <MainProjectPage row={props.row} group={group()} onSelect={props.selection.setSelected} />
+        <MainProjectPage
+          row={props.row}
+          group={group()}
+          onSelect={props.selection.setSelected}
+          onRemove={removeSelected(props.selection)}
+        />
       )}
     </Show>
   );

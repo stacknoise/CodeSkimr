@@ -387,6 +387,14 @@ description = "The repository of a Git project has no `.codeskimr.toml` to take 
 since = "1.1.0"
 
 [[codes]]
+id = "PRJ-113"
+name = "sub_projects_choice_missing"
+severity = "error"
+retryable = false
+description = "A main project with sub projects cannot be removed without saying what happens to them: remove them too, or keep them as projects without a main project (ADR 0256)."
+since = "1.1.0"
+
+[[codes]]
 id = "PRJ-201"
 name = "project_not_found"
 severity = "error"

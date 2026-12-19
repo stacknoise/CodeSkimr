@@ -13,6 +13,7 @@ import { byName } from "./order";
 import { showScan } from "./page";
 import { forgetLevel2 } from "./level2";
 import { keepRunningOnly, noteLevel2Start, resetLevel2Runs } from "./level2run";
+import type { SubsChoice } from "./groupConsts";
 import type { ProjectRow, Scanned, ToolsInfo } from "./types";
 
 /** Why the last action failed: a registered code, or `null` for a failure without one (the
@@ -335,10 +336,13 @@ function forget(project: number): void {
 
 /** Removes a project from the app: its scans and stored results go, its files do not. Returns
  * whether it worked; a failure is kept for the screen. */
-export async function removeProject(project: number): Promise<boolean> {
+export async function removeProject(project: number, subs?: SubsChoice): Promise<boolean> {
   resetAction();
   try {
-    const removed = await runCommand<{ left_behind?: string }>(COMMAND.remove, { project });
+    const removed = await runCommand<{ left_behind?: string }>(COMMAND.remove, {
+      project,
+      ...(subs === undefined ? {} : { subs }),
+    });
     setLeftBehind(removed.left_behind ?? null);
     forget(project);
     return true;

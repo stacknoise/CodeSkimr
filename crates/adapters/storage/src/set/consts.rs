@@ -321,6 +321,13 @@ pub const PROJECT_CHILDREN: &str =
 pub const PROJECT_ALL_CHILDREN: &str = "SELECT parent, number, sub_path FROM projects WHERE parent IS NOT NULL ORDER BY parent, number";
 /// The column of the sub path in the answer of [`PROJECT_ALL_CHILDREN`].
 pub const ALL_CHILDREN_PATH: usize = 2;
-/// Lets the sub projects of a main project stand alone: its number.
-pub const PROJECT_DETACH_CHILDREN: &str =
-    "UPDATE projects SET parent = NULL, sub_path = '' WHERE parent = ?1";
+/// Lets the sub projects of a main project stand alone: its number and the kind of a Git source. A
+/// Git sub project keeps its folder, because its source is the repository and the folder is where
+/// it lies in the clone.
+pub const PROJECT_DETACH_CHILDREN: &str = "UPDATE projects SET parent = NULL, \
+    sub_path = CASE WHEN kind = ?2 THEN sub_path ELSE '' END WHERE parent = ?1";
+/// The folders of all sub projects that use the clone of a Git source and are not being removed:
+/// the kind, the address and the branch, as [`PROJECT_COUNT_CLONE_USERS`].
+pub const PROJECT_CLONE_PATHS: &str = "SELECT sub_path FROM projects WHERE kind = ?1 \
+    AND branch = ?3 AND removing = 0 AND sub_path != '' \
+    AND (location = ?2 OR substr(location, 1, length(?2) + 1) = ?2 || char(31)) ORDER BY number";

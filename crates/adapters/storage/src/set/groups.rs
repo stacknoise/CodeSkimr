@@ -142,14 +142,16 @@ fn placement_in(
     let Some((parent, path)) = row else {
         return Err(StorageError::ProjectNotFound);
     };
-    parent
-        .map(|parent| {
-            Ok(Placement {
-                parent: ProjectId::new(id_from(parent)?),
-                path: RelativePath::new(path)?,
-            })
-        })
-        .transpose()
+    if parent.is_none() && path.is_empty() {
+        return Ok(None);
+    }
+    let parent = parent
+        .map(|parent| id_from(parent).map(ProjectId::new))
+        .transpose()?;
+    Ok(Some(Placement {
+        parent,
+        path: RelativePath::new(path)?,
+    }))
 }
 
 fn children_in(
@@ -369,6 +371,17 @@ impl ProjectGroups for SqliteStore {
             .map_err(CodedError::from)?
             .ok_or_else(|| CodedError::new(ErrorCode::ProjectNotFound))?;
         self.registry.children(main).map_err(CodedError::from)
+    }
+
+    fn clone_paths(&self, source: &ProjectSource) -> Result<Vec<RelativePath>, CodedError> {
+        self.registry
+            .clone_paths(source)
+            .map_err(CodedError::from)?
+            .into_iter()
+            .map(|path| {
+                RelativePath::new(path).map_err(|_| CodedError::new(ErrorCode::SubPathInvalid))
+            })
+            .collect()
     }
 
     fn groups(&self) -> Result<codeskimr_application::ports::GroupList, CodedError> {

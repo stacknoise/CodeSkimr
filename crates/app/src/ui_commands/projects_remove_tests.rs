@@ -105,13 +105,13 @@ fn demo(running: &RunningScans) -> (Arc<SqliteStore>, Project, RemoveProject, Re
     let project = demo_project(&store);
     let tools: Arc<dyn ProjectToolCheck> = Arc::new(BrokenFirst);
     let command = RemoveProject {
-        projects: store.clone(),
-        removal: store.clone(),
+        store: store.clone(),
         locks: Arc::new(crate::scan_lock::FreeLocks),
         context: context(tools, running.clone()),
     };
     let input = RemoveInput {
         project: project.id.get(),
+        subs: None,
     };
     (store, project, command, input)
 }

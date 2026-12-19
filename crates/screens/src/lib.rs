@@ -44,6 +44,7 @@ pub mod ports;
 pub mod register;
 pub mod repo_file;
 pub mod search;
+pub mod sources;
 pub mod symbol_path;
 pub mod symbol_path_reach;
 pub mod symbol_refs;

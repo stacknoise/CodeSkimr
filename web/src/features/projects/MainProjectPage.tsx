@@ -17,10 +17,11 @@ import {
   MAIN_COLUMNS,
   MAIN_TABLE_KEY,
 } from "./consts";
-import { GROUP_TARGET, type GroupInfo } from "./groupConsts";
+import { GROUP_TARGET, type GroupInfo, type SubsChoice } from "./groupConsts";
 import { GroupDialog } from "./GroupDialog";
 import { projects, projectsScanning, rescanProject } from "./projects";
 import { sourceLine } from "./ProjectPage";
+import { RemoveAction } from "./RemoveAction";
 import { stateOf } from "./state";
 import type { ProjectRow } from "./types";
 import styles from "./MainProjectPage.module.css";
@@ -153,12 +154,29 @@ function scanAll(group: GroupInfo): void {
   }
 }
 
+/** The buttons in the head of the page: scan all, add a sub project and remove. */
+function Actions(props: {
+  row: ProjectRow;
+  group: GroupInfo;
+  onAdd: () => void;
+  onRemove: (id: number, subs?: SubsChoice) => Promise<boolean>;
+}) {
+  return (
+    <>
+      <Button onClick={() => scanAll(props.group)}>{t(I18N_KEYS.PROJECTS_MAIN_SCAN_ALL)}</Button>
+      <PrimaryButton onClick={props.onAdd}>{t(I18N_KEYS.PROJECTS_MAIN_ADD_SUB)}</PrimaryButton>
+      <RemoveAction row={props.row} onRemove={(subs) => props.onRemove(props.row.id, subs)} />
+    </>
+  );
+}
+
 /** The page of a main project (mock 108 B): its sub projects with their state, "Scan all" and "Add
  * sub project", and the note that the main project has no symbols of its own. */
 export function MainProjectPage(props: {
   row: ProjectRow;
   group: GroupInfo;
   onSelect: (id: number) => void;
+  onRemove: (id: number, subs?: SubsChoice) => Promise<boolean>;
 }) {
   const [adding, setAdding] = createSignal(false);
   return (
@@ -170,10 +188,7 @@ export function MainProjectPage(props: {
           </h2>
           <p class={styles.source}>{sourceLine(props.row)}</p>
         </div>
-        <Button onClick={() => scanAll(props.group)}>{t(I18N_KEYS.PROJECTS_MAIN_SCAN_ALL)}</Button>
-        <PrimaryButton onClick={() => setAdding(true)}>
-          {t(I18N_KEYS.PROJECTS_MAIN_ADD_SUB)}
-        </PrimaryButton>
+        <Actions {...props} onAdd={() => setAdding(true)} />
       </div>
       <h3 class={styles.heading}>{t(I18N_KEYS.PROJECTS_MAIN_SUBS_TITLE)}</h3>
       <SubTable group={props.group} onSelect={props.onSelect} />
@@ -184,6 +199,7 @@ export function MainProjectPage(props: {
             source: props.row.location,
             branch: props.row.branch ?? DEFAULT_BRANCH,
             credential: "",
+            project: props.row.id,
             taken: props.group.subs.map((sub) => sub.path),
           }}
           target={{ kind: GROUP_TARGET.existing, main: props.row.id }}

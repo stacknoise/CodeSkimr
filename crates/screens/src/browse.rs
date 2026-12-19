@@ -11,13 +11,14 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{BrowsedFolder, FolderBrowser, GitBrowser};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_application::scope::checked_scope;
-use codeskimr_domain::{Permission, ProjectSource, RelativePath};
+use codeskimr_domain::{Permission, ProjectId, ProjectSource, RelativePath};
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
     BLOCK_CONTAINS, BLOCK_INSIDE, BLOCK_SAME, PROJECTS_BROWSE, PROJECTS_BROWSE_DESCRIPTION,
     PROJECTS_BROWSE_TITLE,
 };
+use crate::sources::MainSources;
 
 /// Turns the text of the dialog into the source to browse (the composition root knows how a source
 /// is classified and made canonical).
@@ -41,6 +42,11 @@ pub trait BrowseSource: Send + Sync {
 pub struct BrowseInput {
     /// The folder that the user typed or picked.
     pub source: String,
+    /// A main project to browse again, when sub projects are added to it: its own source and
+    /// login are used, and `source`, `branch` and `credential` are ignored. The page never sees
+    /// the login of a project.
+    #[serde(default)]
+    pub project: Option<u64>,
     /// The branch of a Git source.
     #[serde(default)]
     pub branch: Option<String>,
@@ -107,6 +113,7 @@ pub struct BrowseProject {
     pub(super) browser: Arc<dyn FolderBrowser>,
     pub(super) git: Arc<dyn GitBrowser>,
     pub(super) source: Arc<dyn BrowseSource>,
+    pub(super) mains: Arc<dyn MainSources>,
     pub(super) max_entries: u32,
 }
 
@@ -137,11 +144,14 @@ impl Command for BrowseProject {
 impl BrowseProject {
     /// The folders of the source of `input` with their counts and blocked marks.
     fn answer(&self, input: &BrowseInput) -> Result<Browsed, CodedError> {
-        let source = self.source.source(
-            input.source.trim(),
-            input.branch.as_deref(),
-            input.credential.as_deref(),
-        )?;
+        let source = match input.project {
+            Some(main) => self.mains.source_of(ProjectId::new(main))?,
+            None => self.source.source(
+                input.source.trim(),
+                input.branch.as_deref(),
+                input.credential.as_deref(),
+            )?,
+        };
         let taken: Vec<RelativePath> = checked_scope(&[], &input.taken, self.max_entries)?
             .folders()
             .iter()

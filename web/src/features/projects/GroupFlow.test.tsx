@@ -89,7 +89,36 @@ describe("main projects in the list", () => {
     await refreshGroups();
     fireEvent.click(await screen.findByRole("button", { name: "Add sub project" }));
     expect(await screen.findByRole("heading", { name: "Choose sub projects" })).toBeTruthy();
-    expect(bodyOf("projects.browse")).toMatchObject({ taken: ["src/backend"] });
+    expect(bodyOf("projects.browse")).toMatchObject({ project: 1, taken: ["src/backend"] });
+  });
+});
+
+describe("removing a main project", () => {
+  async function openDialog() {
+    serve({
+      "projects.list": () => answer(ROWS),
+      "projects.groups": () => answer(GROUPS),
+      "projects.remove": () => answer({ project: 1 }),
+    });
+    render(() => <ProjectsScreen />);
+    await refreshProjects();
+    await refreshGroups();
+    fireEvent.click(await screen.findByRole("button", { name: "Remove project shop" }));
+    return screen.findByRole("alertdialog");
+  }
+
+  it("keeps the sub projects unless the user says otherwise", async () => {
+    const dialog = await openDialog();
+    expect(within(dialog).getByText(/What happens to the 1 sub projects/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove for good" }));
+    await waitFor(() => expect(bodyOf("projects.remove")).toEqual({ project: 1, subs: "keep" }));
+  });
+
+  it("removes the sub projects too when the choice says so", async () => {
+    const dialog = await openDialog();
+    fireEvent.change(within(dialog).getByRole("combobox"), { target: { value: "remove" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove for good" }));
+    await waitFor(() => expect(bodyOf("projects.remove")).toEqual({ project: 1, subs: "remove" }));
   });
 });
 

@@ -22,11 +22,12 @@ use crate::change_coupling::{CouplingPorts, StatsChangeCoupling};
 use crate::code_map::StatsCodeMap;
 use crate::conventions_findings::{ConventionsFindings, KeptFindings};
 use crate::drift::StatsDrift;
-use crate::groups::{AddGroup, AddSubProjects, MainSources, ProjectsGroups};
+use crate::groups::{AddGroup, AddSubProjects, ProjectsGroups};
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
 use crate::mcp_usage::McpLogStats;
 use crate::ports::{DriftPorts, HotspotPorts, PathPorts, TestReachPorts};
 use crate::repo_file::AdoptRepoFile;
+use crate::sources::MainSources;
 use crate::symbol_path::SymbolPath;
 use crate::symbol_path_reach::SymbolPathReach;
 use crate::test_reach::{TestsForSymbol, TestsUntested};
@@ -272,6 +273,10 @@ pub fn register_agent_setup(registry: &mut Registry) -> Result<(), CodedError> {
     add(registry, AgentSetupGet)
 }
 
+/// How `projects.browse` turns a typed source into a real one, and how it finds the source of a
+/// main project that is browsed again.
+pub type BrowseSources = (Arc<dyn BrowseSource>, Arc<dyn MainSources>);
+
 /// Registers the command that looks into a folder for sub projects (ADR 0256). `max_entries` is
 /// the most sub paths of one call (`scan.max_scope_entries`).
 ///
@@ -280,18 +285,15 @@ pub fn register_agent_setup(registry: &mut Registry) -> Result<(), CodedError> {
 /// A coded error if the registry refuses the command (registered twice).
 pub fn register_browse(
     registry: &mut Registry,
-    (browser, git, source): (
-        Arc<dyn FolderBrowser>,
-        Arc<dyn GitBrowser>,
-        Arc<dyn BrowseSource>,
-    ),
+    (browser, git, sources): (Arc<dyn FolderBrowser>, Arc<dyn GitBrowser>, BrowseSources),
     max_entries: u32,
 ) -> Result<(), CodedError> {
     registry
         .register(BrowseProject {
             browser,
             git,
-            source,
+            source: sources.0,
+            mains: sources.1,
             max_entries,
         })
         .map_err(CodedError::caused_by)
