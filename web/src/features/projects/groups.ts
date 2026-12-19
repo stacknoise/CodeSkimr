@@ -18,7 +18,8 @@ export const groups = groupList;
 /** Reads the main projects again; a failure keeps the old list, the list of projects shows it. */
 export async function refreshGroups(): Promise<void> {
   try {
-    setGroupList(await runCommand<GroupInfo[]>(GROUP_COMMAND.groups));
+    const found = await runCommand<GroupInfo[]>(GROUP_COMMAND.groups);
+    setGroupList(Array.isArray(found) ? found.filter((group) => Array.isArray(group.subs)) : []);
   } catch {
     // The projects stay as they are, without the nesting.
   }

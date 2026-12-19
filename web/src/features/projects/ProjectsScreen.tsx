@@ -24,9 +24,12 @@ import {
 } from "./projects";
 import { ProjectList } from "./ProjectList";
 import { ProjectPage } from "./ProjectPage";
+import { MainProjectPage } from "./MainProjectPage";
+import { groupOf, refreshGroups } from "./groups";
 import { closeRemoveQuestion } from "./RemoveAction";
 import { useDropSource } from "./useDropSource";
 import { useSelection } from "./useSelection";
+import type { ProjectRow } from "./types";
 import styles from "./ProjectsScreen.module.css";
 
 function Empty() {
@@ -128,6 +131,7 @@ function useForm() {
 function useScreen(form: ReturnType<typeof useForm>) {
   const selection = useSelection(projects, activeProject());
   onMount(() => void refreshProjects());
+  onMount(() => void refreshGroups());
   onCleanup(closeRemoveQuestion);
   // An open name edit does not wait for the next visit.
   onCleanup(cancelRename);
@@ -155,6 +159,21 @@ function FormWindow(props: { form: ReturnType<typeof useForm>; closable: boolean
       notice={props.form.drop.notice()}
       onClose={props.closable ? props.form.close : undefined}
     />
+  );
+}
+
+/** The page of the selected project: the page of a main project holds its sub projects, any other
+ * project has its own tabs. */
+function Page(props: { row: ProjectRow; selection: ReturnType<typeof useSelection> }) {
+  return (
+    <Show
+      when={groupOf(props.row.id)}
+      fallback={<ProjectPage row={props.row} onRemove={removeSelected(props.selection)} />}
+    >
+      {(group) => (
+        <MainProjectPage row={props.row} group={group()} onSelect={props.selection.setSelected} />
+      )}
+    </Show>
   );
 }
 
@@ -187,9 +206,7 @@ export function ProjectsScreen() {
         <Show when={projects().length === 0}>
           <Empty />
         </Show>
-        <Show when={selectedRow()}>
-          {(row) => <ProjectPage row={row()} onRemove={removeSelected(selection)} />}
-        </Show>
+        <Show when={selectedRow()}>{(row) => <Page row={row()} selection={selection} />}</Show>
       </div>
     </section>
   );

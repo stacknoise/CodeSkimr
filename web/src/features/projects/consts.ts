@@ -517,3 +517,23 @@ export const CONTAINER_ENGINE_TEXT = {
 } as const;
 /** How many language labels a folder of the tree shows. */
 export const GROUP_LANGUAGE_CHIPS = 3;
+
+/** The key the widths of the columns of the table of sub projects are kept under, and its
+ * columns by id (the column of the buttons comes after them). */
+export const MAIN_TABLE_KEY = "projects-main-subs";
+export const MAIN_COLUMN = {
+  name: "name",
+  folder: "folder",
+  languages: "languages",
+  lines: "lines",
+  scan: "scan",
+  state: "state",
+} as const;
+export const MAIN_COLUMNS = [
+  { id: MAIN_COLUMN.name, label: I18N_KEYS.PROJECTS_MAIN_COLUMN_NAME, number: false },
+  { id: MAIN_COLUMN.folder, label: I18N_KEYS.PROJECTS_MAIN_COLUMN_FOLDER, number: false },
+  { id: MAIN_COLUMN.languages, label: I18N_KEYS.PROJECTS_MAIN_COLUMN_LANGUAGES, number: false },
+  { id: MAIN_COLUMN.lines, label: I18N_KEYS.PROJECTS_MAIN_COLUMN_LINES, number: true },
+  { id: MAIN_COLUMN.scan, label: I18N_KEYS.PROJECTS_MAIN_COLUMN_SCAN, number: true },
+  { id: MAIN_COLUMN.state, label: I18N_KEYS.PROJECTS_MAIN_COLUMN_STATE, number: false },
+] as const;
