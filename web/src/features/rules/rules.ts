@@ -14,6 +14,17 @@ const [failure, setFailure] = createSignal<Failure | null>(null);
 /** Counts the loads, so that an answer for a project that is no longer shown is dropped. */
 let latest = 0;
 
+const [language, setLanguage] = createSignal<string | null>(null);
+
+/** The language the violations are cut to; `null` for all languages. */
+export const rulesLanguage = language;
+
+/** Cuts the violations to one language and reads the rules again. */
+export async function setRulesLanguage(project: number, value: string | null): Promise<void> {
+  setLanguage(value);
+  await loadRules(project);
+}
+
 /** What the server said about the rules of the project. */
 export const rulesData = data;
 /** The failure of the last read; `null` if it worked. */
@@ -34,7 +45,10 @@ export async function loadRules(project: number): Promise<void> {
   setData(null);
   setFailure(null);
   try {
-    const read = await runCommand<RulesOut>(COMMAND.show, { project });
+    const read = await runCommand<RulesOut>(COMMAND.show, {
+      project,
+      language: language() ?? undefined,
+    });
     if (mine === latest) {
       setData(read);
       if (read.scanned) {
@@ -94,6 +108,7 @@ export async function openProjectFile(project: number): Promise<void> {
 export function resetRules(): void {
   latest += 1;
   resetCoverage();
+  setLanguage(null);
   setData(null);
   setFailure(null);
   setHeld(null);

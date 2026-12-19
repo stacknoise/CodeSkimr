@@ -14,7 +14,7 @@ import { Pill } from "../../shared/ui/Pill";
 import { Select } from "../../shared/ui/Select";
 import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 import { LanguageSelect } from "../../shared/ui/LanguageSelect";
-import { projectLanguages } from "./languages";
+import { projectLanguages } from "../projects/languages";
 import { setStatsLanguage, statsLanguage } from "./stats";
 import { count, stamp } from "../projects/format";
 import {

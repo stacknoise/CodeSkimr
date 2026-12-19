@@ -7,7 +7,7 @@ import { projects } from "../projects/projects";
 import type { ProjectRow } from "../projects/types";
 import { COMMAND_PATTERNS_FIND } from "./consts";
 import { LESSONS } from "./lessons.generated";
-import { placesSort } from "./patterns";
+import { placesLanguage, placesSort } from "./patterns";
 import { patternName } from "./PlacesTab";
 import type { PatternsAnswer } from "./types";
 
@@ -52,6 +52,7 @@ export function createPatternPlaces(
           snapshot: found.scan?.snapshot ?? null,
           running: found.running,
           sort: sortInput(),
+          language: placesLanguage(),
         }
       : false;
   });
@@ -59,6 +60,7 @@ export function createPatternPlaces(
     const read = await runCommand<PatternsAnswer>(COMMAND_PATTERNS_FIND, {
       project: input.project,
       ...input.sort,
+      language: input.language,
     });
     setCutAtLimit(read.left_out > 0);
     return read;

@@ -20,7 +20,7 @@ import { answer, fetchMock, useServerSession } from "../../tests/commands";
 import { ConventionsScreen } from "./ConventionsScreen";
 import { resetConventions } from "./conventions";
 import { ADDRESS, RULE_ALL, SEVERITY_ALL, TAB } from "./consts";
-import { setFindingFilter } from "./FindingsFilter";
+import { FindingsFilter, findingFilter, setFindingFilter } from "./FindingsFilter";
 import { resetRuleSettings } from "./ruleSettings";
 import { showTab } from "./tab";
 import { splitName } from "../change/names";
@@ -628,6 +628,22 @@ describe("the screen Conventions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));
   });
 
+  it("keeps the language of the filter, asks the server for it and resets it", () => {
+    render(() => (
+      <FindingsFilter
+        rules={[]}
+        severities={[]}
+        languages={["rust", "csharp"]}
+        shown={0}
+        listed={0}
+      />
+    ));
+    fireEvent.change(screen.getByLabelText("Language"), { target: { value: "rust" } });
+    expect(findingFilter().language).toBe("rust");
+    fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));
+    expect(findingFilter().language).toBeNull();
+  });
+
   it("filters the findings by severity, lists only the severities that occur, and keeps it in the address", async () => {
     serveCheck({
       ...ANSWER,
@@ -660,7 +676,7 @@ describe("the screen Conventions", () => {
     expect(new URLSearchParams(window.location.search).get(ADDRESS.text)).toBe("JUDGE");
     first.unmount();
     // A page that opens again knows only the address, not the signals of before.
-    setFindingFilter({ text: "", rule: RULE_ALL, severity: SEVERITY_ALL });
+    setFindingFilter({ text: "", rule: RULE_ALL, severity: SEVERITY_ALL, language: null });
     render(() => <ConventionsScreen />);
     expect(screen.getByRole("searchbox")).toHaveValue("JUDGE");
   });

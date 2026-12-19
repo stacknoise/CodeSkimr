@@ -12,7 +12,7 @@ import { cx } from "../../shared/ui/cx";
 import { Pill } from "../../shared/ui/Pill";
 import { ChoiceSelect } from "../../shared/ui/ChoiceSelect";
 import { LanguageSelect } from "../../shared/ui/LanguageSelect";
-import { projectLanguages } from "./languages";
+import { projectLanguages } from "../projects/languages";
 import { setStatsLanguage, statsLanguage } from "./stats";
 import { count } from "../projects/format";
 import {
