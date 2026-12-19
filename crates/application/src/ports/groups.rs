@@ -16,6 +16,12 @@ pub struct SubProjectRequest {
     pub source: ProjectSource,
 }
 
+/// The sub projects of a main project with their folders.
+pub type SubFolders = Vec<(ProjectId, RelativePath)>;
+
+/// The main projects with their sub projects.
+pub type GroupList = Vec<(ProjectId, SubFolders)>;
+
 /// A main project with the sub projects that were created for it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProjectGroup {
@@ -39,7 +45,14 @@ pub trait ProjectGroups: Send + Sync {
     ///
     /// # Errors
     /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
-    fn sub_projects(&self, main: ProjectId) -> Result<Vec<(ProjectId, RelativePath)>, CodedError>;
+    fn sub_projects(&self, main: ProjectId) -> Result<SubFolders, CodedError>;
+
+    /// Every main project with its sub projects and their folders, in the order of registration;
+    /// projects without sub projects are not listed.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn groups(&self) -> Result<GroupList, CodedError>;
 
     /// Creates a main project, or takes the registered project of this source, together with its
     /// sub projects in one step. A registered project of that source becomes the main project with
