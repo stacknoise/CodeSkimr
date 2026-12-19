@@ -11,22 +11,22 @@
 }
 
 .tone1 {
-    background: var(--layer-1);
+    background: var(--language-color, var(--layer-1));
 }
 .tone2 {
-    background: var(--layer-2);
+    background: var(--language-color, var(--layer-2));
 }
 .tone3 {
-    background: var(--layer-3);
+    background: var(--language-color, var(--layer-3));
 }
 .tone4 {
-    background: var(--layer-4);
+    background: var(--language-color, var(--layer-4));
 }
 .tone5 {
-    background: var(--layer-5);
+    background: var(--language-color, var(--layer-5));
 }
 .tone6 {
-    background: var(--layer-6);
+    background: var(--language-color, var(--layer-6));
 }
 
 .text {

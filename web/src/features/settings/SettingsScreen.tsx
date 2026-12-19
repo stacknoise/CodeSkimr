@@ -30,6 +30,7 @@ import { IndexersPanel } from "./IndexersPanel";
 import { AiPanel } from "./AiPanel";
 import { McpPanel } from "../mcplog/McpPanel";
 import { LogPanel } from "./LogPanel";
+import { LanguageColorsPanel } from "./LanguageColorsPanel";
 import { ThemeCard } from "./ThemeCard";
 import { LANGUAGES } from "../../shared/i18n/consts";
 import { CODES_ROUTE } from "../../app/consts";
@@ -177,6 +178,7 @@ function TabPage() {
       <Match when={settingsTab() === SETTINGS_TAB.appearance}>
         <ThemePanel />
         <LanguagePanel />
+        <LanguageColorsPanel />
       </Match>
       <Match when={settingsTab() === SETTINGS_TAB.analysis}>
         <IndexersPanel />

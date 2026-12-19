@@ -46,6 +46,8 @@ R, Ruby und Swift (Basis-Stufe) sowie C und C++ (volle Stufe, Ebene 2 folgt spä
 
 Der Indexer wird im `PATH` Ihres Benutzers gesucht. Ordner innerhalb des Projekts werden aus dem `PATH` entfernt, ein Repository kann sich also kein eigenes `dotnet` oder `node` unterschieben. Eine virtuelle Umgebung im Projekt (`.venv`) wird deshalb für `scip-python` **nicht** gefunden: Aktivieren Sie sie außerhalb des Projekts oder installieren Sie die Werkzeuge global.
 
+Ein mit `cs bootstrap --standalone` gebautes `scip-java` meldet bei `--version` immer `0.0.0-SNAPSHOT`. CodeSkimr liest die Version dann aus den Jar-Namen in der Startdatei (die Datei ohne Endung neben `scip-java.bat`, etwa `scip-java-0.14.2.jar`); die Datei wird dafür nur gelesen, nicht gestartet.
+
 ## Was CodeSkimr Ihnen zeigt: die Werkzeugprüfung
 
 ![Der Bericht des letzten Laufs der Stufe 2 und die Werkzeugprüfung](../../screenshots/level2-scan/scan-report-petrol.png)

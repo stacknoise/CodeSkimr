@@ -9,7 +9,9 @@ use codeskimr_application::mcp_usage::ToolOverview;
 use codeskimr_application::ports::{
     Clock, CodeIndex, CodeMapRead, FolderBrowser, GitBrowser, ReferencePlaces, UsageIndex,
 };
-use codeskimr_application::ports::{FileHistory, McpLog, ProjectRepository, RepoFileAdoption};
+use codeskimr_application::ports::{
+    FileHistory, McpLog, ProjectGroups, ProjectRepository, RepoFileAdoption,
+};
 use codeskimr_application::registry::{Command, Registry};
 use codeskimr_application::test_reach::TestReach;
 
@@ -20,6 +22,7 @@ use crate::change_coupling::{CouplingPorts, StatsChangeCoupling};
 use crate::code_map::StatsCodeMap;
 use crate::conventions_findings::{ConventionsFindings, KeptFindings};
 use crate::drift::StatsDrift;
+use crate::groups::{AddGroup, AddSubProjects, MainSources, ProjectsGroups};
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
 use crate::mcp_usage::McpLogStats;
 use crate::ports::{DriftPorts, HotspotPorts, PathPorts, TestReachPorts};
@@ -304,4 +307,37 @@ pub fn register_repo_file(
     adoption: Arc<dyn RepoFileAdoption>,
 ) -> Result<(), CodedError> {
     add(registry, AdoptRepoFile { adoption })
+}
+
+/// Registers the commands of main projects with sub projects (ADR 0256): the list, the creation
+/// with the tree of the dialog and the later addition.
+///
+/// # Errors
+///
+/// A coded error if the registry refuses a command (registered twice).
+pub fn register_groups(
+    registry: &mut Registry,
+    groups: &Arc<dyn ProjectGroups>,
+    (sources, source): (Arc<dyn MainSources>, Arc<dyn BrowseSource>),
+) -> Result<(), CodedError> {
+    add(
+        registry,
+        ProjectsGroups {
+            groups: Arc::clone(groups),
+        },
+    )?;
+    add(
+        registry,
+        AddGroup {
+            groups: Arc::clone(groups),
+            source,
+        },
+    )?;
+    add(
+        registry,
+        AddSubProjects {
+            groups: Arc::clone(groups),
+            sources,
+        },
+    )
 }

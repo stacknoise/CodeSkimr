@@ -1,0 +1,36 @@
+.panel {
+    max-width: 560px;
+}
+
+.note {
+    margin: 0 0 var(--space-8);
+    color: var(--muted);
+}
+
+.list {
+    margin: 0 0 var(--space-8);
+    padding: 0;
+    list-style: none;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    padding: var(--space-4) 0;
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.name {
+    flex: 1;
+}
+
+.field {
+    width: 40px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-badge);
+    background: transparent;
+    cursor: pointer;
+}

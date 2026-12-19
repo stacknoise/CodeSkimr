@@ -455,3 +455,8 @@ export const AI_PROVIDERS = [
     note: I18N_KEYS.SETTINGS_AI_LOCAL_NOTE,
   },
 ] as const;
+
+/** The type of the field that picks a colour. */
+export const COLOR_FIELD_TYPE = "color";
+/** What the colour field shows for a language that has no chosen colour yet. */
+export const DEFAULT_COLOR_SWATCH = "#6b7280";

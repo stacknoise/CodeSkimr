@@ -11,6 +11,7 @@ import { CounterChips, CriticalLabel } from "../annotations/Marks";
 import { countersFor } from "../annotations/store";
 import { CRUMB_SEPARATOR, HOTKEY, PILL_SEPARATOR } from "./consts";
 import { languageName } from "../projects/format";
+import { LanguageChip } from "../../shared/ui/LanguageChip";
 import { graphIsOffered, showInGraph } from "../graph/show";
 import { onExportPage } from "../../shared/ui/exportPage";
 import { showUsages } from "../../shared/navigation/navigation";
@@ -228,7 +229,7 @@ function Title(props: { info: SymbolInfo; member: MemberRow | null }) {
       </Show>
       <CounterChips counters={counters()} />
       <Pill tone={TONE.accent}>{kind()}</Pill>
-      <Pill>{languageName(props.info.language)}</Pill>
+      <LanguageChip id={props.info.language}>{languageName(props.info.language)}</LanguageChip>
       <Actions
         symbol={shown().id}
         name={shown().name}

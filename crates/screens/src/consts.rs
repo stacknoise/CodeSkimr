@@ -312,6 +312,24 @@ pub const PROJECTS_ADOPT_REPO_FILE_TITLE: &str = i18n::COMMAND_PROJECTS_ADOPT_RE
 /// Description key of `projects.adopt_repo_file`.
 pub const PROJECTS_ADOPT_REPO_FILE_DESCRIPTION: &str =
     i18n::COMMAND_PROJECTS_ADOPT_REPO_FILE_DESCRIPTION;
+/// Id of the command that lists the main projects with their sub projects.
+pub const PROJECTS_GROUPS: &str = "projects.groups";
+/// Title key of `projects.groups`.
+pub const PROJECTS_GROUPS_TITLE: &str = i18n::COMMAND_PROJECTS_GROUPS_TITLE;
+/// Description key of `projects.groups`.
+pub const PROJECTS_GROUPS_DESCRIPTION: &str = i18n::COMMAND_PROJECTS_GROUPS_DESCRIPTION;
+/// Id of the command that creates a main project with sub projects.
+pub const PROJECTS_ADD_GROUP: &str = "projects.add_group";
+/// Title key of `projects.add_group`.
+pub const PROJECTS_ADD_GROUP_TITLE: &str = i18n::COMMAND_PROJECTS_ADD_GROUP_TITLE;
+/// Description key of `projects.add_group`.
+pub const PROJECTS_ADD_GROUP_DESCRIPTION: &str = i18n::COMMAND_PROJECTS_ADD_GROUP_DESCRIPTION;
+/// Id of the command that adds sub projects to a main project.
+pub const PROJECTS_ADD_SUBS: &str = "projects.add_subs";
+/// Title key of `projects.add_subs`.
+pub const PROJECTS_ADD_SUBS_TITLE: &str = i18n::COMMAND_PROJECTS_ADD_SUBS_TITLE;
+/// Description key of `projects.add_subs`.
+pub const PROJECTS_ADD_SUBS_DESCRIPTION: &str = i18n::COMMAND_PROJECTS_ADD_SUBS_DESCRIPTION;
 /// Reason of a blocked folder that is the taken folder itself.
 pub const BLOCK_SAME: &str = "same";
 /// Reason of a blocked folder that lies below a taken folder.

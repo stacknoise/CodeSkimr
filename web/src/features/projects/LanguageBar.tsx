@@ -2,6 +2,7 @@ import { For } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
+import { useLanguageColor } from "../../shared/ui/LanguageChip";
 import { LANGUAGE_SEPARATOR } from "./consts";
 import { languageShares, sharePercent } from "./format";
 import type { LanguageInfo } from "./types";
@@ -17,7 +18,10 @@ export function LanguageBar(props: { languages: LanguageInfo[] }) {
           {(share) => (
             <div
               class={cx(styles.segment, styles[share.tone as keyof typeof styles])}
-              ref={(element) => element.style.setProperty("width", `${share.percent}%`)}
+              ref={(element) => {
+                element.style.setProperty("width", `${share.percent}%`);
+                useLanguageColor(element, () => share.language);
+              }}
             />
           )}
         </For>

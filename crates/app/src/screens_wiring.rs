@@ -12,12 +12,14 @@ use crate::source_arg::classify;
 use crate::wiring::{folder_browser, git_browser};
 use codeskimr_application::config::Config;
 use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::{ProjectGroups, ProjectRepository};
 use codeskimr_application::registry::Registry;
 use codeskimr_application::test_reach::TestReach;
-use codeskimr_domain::ProjectSource;
+use codeskimr_domain::{ProjectId, ProjectSource};
 use codeskimr_screens::agent_setup::AgentSetupGet;
 use codeskimr_screens::browse::{BrowseProject, BrowseSource};
 use codeskimr_screens::change_coupling::StatsChangeCoupling;
+use codeskimr_screens::groups::{AddGroup, AddSubProjects, MainSources, ProjectsGroups};
 use codeskimr_screens::mcp_usage::McpLogStats;
 use codeskimr_screens::repo_file::AdoptRepoFile;
 use codeskimr_screens::test_reach::{TestsForSymbol, TestsUntested};
@@ -46,6 +48,12 @@ pub(crate) fn register(
         ),
     )?;
     codeskimr_screens::register_agent_setup(registry)?;
+    let groups: Arc<dyn ProjectGroups> = store.clone();
+    codeskimr_screens::register_groups(
+        registry,
+        &groups,
+        (Arc::new(StoreSources(store.clone())), Arc::new(TypedSource)),
+    )?;
     codeskimr_screens::register_mcp_usage(
         registry,
         store.clone(),
@@ -63,6 +71,9 @@ pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     expose_tests(api)?;
     api.expose::<BrowseProject>()?;
     api.expose::<AdoptRepoFile>()?;
+    api.expose::<ProjectsGroups>()?;
+    api.expose::<AddGroup>()?;
+    api.expose::<AddSubProjects>()?;
     api.expose::<AgentSetupGet>()?;
     api.expose::<McpLogStats>()
 }
@@ -72,6 +83,15 @@ fn expose_tests(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatsChangeCoupling>()?;
     api.expose::<TestsUntested>()?;
     api.expose::<TestsForSymbol>()
+}
+
+/// Tells the source of a main project from the catalog.
+struct StoreSources(Arc<SqliteStore>);
+
+impl MainSources for StoreSources {
+    fn source_of(&self, project: ProjectId) -> Result<ProjectSource, CodedError> {
+        Ok(self.0.project(project)?.source)
+    }
 }
 
 /// Tells the folder of the text of the dialog "Add project" with the rules of `projects.add`.

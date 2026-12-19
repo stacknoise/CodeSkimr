@@ -327,3 +327,43 @@ fn a_registered_project_becomes_the_main_project_and_keeps_its_data() {
     assert_eq!(group.main.id, known.id);
     assert_eq!(group.main.name, name("old"));
 }
+
+#[test]
+fn the_groups_list_every_main_project_with_its_sub_projects_in_order() {
+    let store = store();
+    assert_eq!(store.groups().unwrap(), Vec::new());
+    let shop = store
+        .add_group(
+            name("shop"),
+            folder("/main"),
+            &[sub("backend", "src/backend"), sub("web", "src/web")],
+        )
+        .unwrap();
+    let alone = store
+        .add_group(
+            name("orbit"),
+            folder("/other"),
+            &[SubProjectRequest {
+                name: name("core"),
+                path: RelativePath::new("core").unwrap(),
+                source: folder("/other/core"),
+            }],
+        )
+        .unwrap();
+    store
+        .add_sub_projects(shop.main.id, &[sub("mobile", "src/mobile")])
+        .unwrap();
+    let groups = store.groups().unwrap();
+    assert_eq!(groups.len(), 2);
+    assert_eq!(groups[0].0, shop.main.id);
+    assert_eq!(
+        groups[0]
+            .1
+            .iter()
+            .map(|(_, path)| path.as_str())
+            .collect::<Vec<_>>(),
+        ["src/backend", "src/web", "src/mobile"]
+    );
+    assert_eq!(groups[1].0, alone.main.id);
+    assert_eq!(groups[1].1.len(), 1);
+}
