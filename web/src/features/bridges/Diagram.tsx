@@ -28,7 +28,7 @@ import {
   viewBoxOf,
   type Arrow,
   type Point,
-} from "./diagram";
+} from "./diagramGeometry";
 import { LinksTable } from "./LinksTable";
 import type { BridgesOut, RuleOut, SubScan } from "./types";
 import styles from "./BridgesScreen.module.css";

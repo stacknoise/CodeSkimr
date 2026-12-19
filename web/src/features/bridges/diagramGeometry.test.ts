@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrowsOf, centres, onBorder, route, strokeOf } from "./diagram";
+import { arrowsOf, centres, onBorder, route, strokeOf } from "./diagramGeometry";
 import { MAX_STROKE, MIN_STROKE, NODE_WIDTH } from "./consts";
 
 const flow = (consumer: number, provider: number, kind: string, count: number) => ({
