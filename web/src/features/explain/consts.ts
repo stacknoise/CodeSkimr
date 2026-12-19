@@ -27,6 +27,8 @@ export type AiLevel = (typeof AI_LEVEL)[keyof typeof AI_LEVEL];
 export const AI_OUTPUT = { explanation: "explanation", pseudocode: "pseudocode" } as const;
 /** The form of the text that is sent (ADR 0228): the whole symbol or an outline of a long type. */
 export const TEXT_FORM_OUTLINE = "outline";
+/** The form of the text for a module or a namespace (ADR 0259): an overview of its children. */
+export const TEXT_FORM_OVERVIEW = "overview";
 export type AiOutput = (typeof AI_OUTPUT)[keyof typeof AI_OUTPUT];
 /** The words that open a line of pseudocode and are drawn like keywords, in the languages of the
  * answer. */
@@ -57,8 +59,8 @@ export type AiProvider = (typeof AI_PROVIDER)[keyof typeof AI_PROVIDER];
 /** The kinds of symbol that have a body to explain (`SymbolKind::is_callable`). */
 export const CALLABLE_KINDS: readonly string[] = ["function", "method", "constructor"];
 
-/** The kinds of symbol that the AI explains (`SymbolKind::is_explainable`, ADR 0228): the callable
- * ones, the types and the declarations without a body. */
+/** The kinds of symbol that the AI explains (`SymbolKind::is_explainable`, ADR 0228, ADR 0259): the
+ * callable ones, the types, the declarations without a body, and a module or a namespace. */
 export const EXPLAINABLE_KINDS: readonly string[] = [
   ...CALLABLE_KINDS,
   "class",
@@ -74,6 +76,8 @@ export const EXPLAINABLE_KINDS: readonly string[] = [
   "event",
   "enum_member",
   "type_alias",
+  "module",
+  "namespace",
 ];
 
 /** The error code of a language without a flow diagram (XPL-202). */

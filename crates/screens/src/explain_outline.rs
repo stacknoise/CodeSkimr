@@ -9,7 +9,7 @@
 use codeskimr_application::ports::{AiSubject, CodeIndex, SymbolKey};
 use codeskimr_domain::{SnapshotId, SymbolId, SymbolKind};
 
-use crate::consts::{LINE_JOIN, SUBJECT_DECLARATION, SUBJECT_TYPE};
+use crate::consts::{LINE_JOIN, SUBJECT_DECLARATION, SUBJECT_MODULE, SUBJECT_TYPE};
 
 /// The first line (counted from 0) of every direct member of the type `id` in `snapshot`; a member
 /// that cannot be read is left out.
@@ -63,6 +63,7 @@ pub const fn subject_of(kind: SymbolKind) -> AiSubject {
     match (kind.is_type(), kind.is_callable()) {
         (true, _) => AiSubject::Type,
         (_, true) => AiSubject::Body,
+        _ if kind.is_container() => AiSubject::Module,
         _ => AiSubject::Declaration,
     }
 }
@@ -75,6 +76,7 @@ pub const fn subject_word(subject: AiSubject) -> Option<&'static str> {
         AiSubject::Body => None,
         AiSubject::Type => Some(SUBJECT_TYPE),
         AiSubject::Declaration => Some(SUBJECT_DECLARATION),
+        AiSubject::Module => Some(SUBJECT_MODULE),
     }
 }
 
@@ -100,6 +102,7 @@ mod tests {
         assert_eq!(subject_of(SymbolKind::Method), AiSubject::Body);
         assert_eq!(subject_of(SymbolKind::Enum), AiSubject::Type);
         assert_eq!(subject_of(SymbolKind::Field), AiSubject::Declaration);
+        assert_eq!(subject_of(SymbolKind::Namespace), AiSubject::Module);
         assert_eq!(subject_word(AiSubject::Body), None);
     }
 

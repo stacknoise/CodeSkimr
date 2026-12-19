@@ -66,6 +66,7 @@ const PREVIEW: AiAnswer = {
   sent: false,
   cached: false,
   text_form: "whole",
+  children: null,
   cut_off: false,
   running_since_ms: null,
   partial_text: null,
@@ -130,6 +131,28 @@ describe("the view AI explanation", () => {
     ).toBeVisible();
     const pseudocode = screen.getByRole("option", { name: "Pseudocode" });
     expect(pseudocode).toBeDisabled();
+  });
+
+  it("says that only an overview of the children of a module goes out, and what was left out", async () => {
+    openProject(1);
+    serve({
+      [COMMAND.explain]: () => answer({ ...FLOW, mode: "code", kind: "namespace", lines: [] }),
+      [AI_COMMAND.status]: () => answer(STATUS),
+      [COMMAND.explainAi]: () =>
+        answer({
+          ...PREVIEW,
+          text_form: "overview",
+          children: { shown: 2, total: 3, left_out: 1, capped: true },
+        }),
+    });
+    render(() => <CodeParts symbol={4} kind="namespace" source={<p>the source</p>} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Explanation" }));
+    chooseView(VIEW.ai);
+    expect(await screen.findByText(/only an overview of its direct children/)).toBeVisible();
+    expect(screen.getByText(/2 of 3 children/)).toBeVisible();
+    expect(screen.getByText(/1 children are left out/)).toBeVisible();
+    expect(screen.getByText(/can be too small/)).toBeVisible();
+    expect(screen.getByRole("option", { name: "Pseudocode" })).toBeDisabled();
   });
 
   it("warns when the file changed since the scan, and only then", async () => {
