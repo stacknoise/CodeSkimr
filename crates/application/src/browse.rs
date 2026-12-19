@@ -29,12 +29,14 @@ pub struct Blocked {
 /// it out of the list of choices.
 #[must_use]
 pub fn blocked_by(path: &RelativePath, taken: &[RelativePath]) -> Option<Blocked> {
+    let folded = fold(path);
     taken.iter().find_map(|other| {
-        let reason = if path == other {
+        let other_folded = fold(other);
+        let reason = if folded == other_folded {
             BlockReason::Same
-        } else if path.is_below(other) {
+        } else if folded.is_below(&other_folded) {
             BlockReason::Inside
-        } else if other.is_below(path) {
+        } else if other_folded.is_below(&folded) {
             BlockReason::Contains
         } else {
             return None;
@@ -44,6 +46,12 @@ pub fn blocked_by(path: &RelativePath, taken: &[RelativePath]) -> Option<Blocked
             by: other.clone(),
         })
     })
+}
+
+/// The path without regard to letter case: Windows and macOS see folders that differ only in case
+/// as one, so the rule does too.
+fn fold(path: &RelativePath) -> RelativePath {
+    RelativePath::new(path.as_str().to_lowercase()).unwrap_or_else(|_| path.clone())
 }
 
 /// The first pair of `paths` that overlap (equal, or one below the other); `None` if they are
@@ -76,6 +84,13 @@ mod tests {
         assert_eq!(reason("src"), Some(BlockReason::Contains));
         assert_eq!(reason("src/web"), None);
         assert_eq!(reason("docs"), None);
+    }
+
+    #[test]
+    fn folders_that_differ_only_in_case_block_each_other() {
+        let taken = [path("Src/Web")];
+        assert!(blocked_by(&path("src/web/api"), &taken).is_some());
+        assert!(blocked_by(&path("SRC"), &taken).is_some());
     }
 
     #[test]

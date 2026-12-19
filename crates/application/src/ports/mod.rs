@@ -23,6 +23,7 @@ mod digest;
 mod explain_answers;
 mod flow;
 mod freshness;
+mod groups;
 mod highlight;
 mod hotspots;
 mod indexer;
@@ -93,6 +94,7 @@ pub use explain_answers::{
 };
 pub use flow::FlowReader;
 pub use freshness::{Freshness, ProjectFreshness};
+pub use groups::{ProjectGroup, ProjectGroups, SubProjectRequest};
 pub use highlight::{Coloured, SyntaxHighlighter, TokenClass, TokenSpan};
 pub use hotspots::{FileHistory, FilePoint, HotspotFile, Hotspots, ScanChange};
 pub use indexer::{

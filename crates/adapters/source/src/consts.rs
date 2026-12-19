@@ -215,6 +215,11 @@ pub const BINARY_MARKER: u8 = 0;
 /// Longest line text of a mention, in characters.
 pub const MENTION_TEXT_CHARS: usize = 240;
 
+/// A path part that stays where it is.
+pub const CURRENT_PART: &str = ".";
+/// A path part that leaves the folder.
+pub const PARENT_PART: &str = "..";
+
 /// Read buffer size when counting the lines of a file, in bytes.
 /// Fixed limit (ADR 0221): internal buffer size, no user effect.
 pub const BROWSE_BUFFER_BYTES: usize = 64 * 1024;

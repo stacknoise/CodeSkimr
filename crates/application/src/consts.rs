@@ -773,3 +773,6 @@ pub const HOTSPOT_TREND_WORSE: &str = "worse";
 pub const HOTSPOT_TREND_BETTER: &str = "better";
 /// The complexity of a file is the same as at the start of the window.
 pub const HOTSPOT_TREND_SAME: &str = "same";
+
+/// Between the name of a main project and the name of its sub project; no project name has it.
+pub const SUB_PROJECT_NAME_SEPARATOR: char = '/';
