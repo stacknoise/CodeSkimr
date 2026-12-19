@@ -8,6 +8,7 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::hotspot_rank::{
     MIN_SCANS, Trend, change_limit, limit_of, rank, window_of,
 };
+use codeskimr_application::language_input::language_of;
 use codeskimr_application::registry::{Command, CommandDescriptor, Request};
 use serde::{Deserialize, Serialize};
 
@@ -19,7 +20,7 @@ use crate::diff_descriptor;
 use crate::ports::HotspotPorts;
 
 /// The input of `stats.hotspots`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct HotspotsInput {
     /// Id of the project.
     pub project: u64,
@@ -29,6 +30,9 @@ pub struct HotspotsInput {
     /// Most files of the answer; the default if left out, and never more than the maximum.
     #[serde(default)]
     pub limit: Option<u32>,
+    /// Only files of this language (id of the language pack); all if left out.
+    #[serde(default)]
+    pub language: Option<String>,
 }
 
 /// One file of the hotspot view.
@@ -94,10 +98,13 @@ impl Command for StatsHotspots {
         let input = request.input;
         let project = self.ports.readable(*request.principal, input.project)?;
         let limit = limit_of(input.limit);
-        let found = self
-            .ports
-            .history
-            .hotspots(project, window_of(input.window), limit)?;
+        let language = language_of(input.language.as_deref())?;
+        let found = self.ports.history.hotspots(
+            project,
+            window_of(input.window),
+            limit,
+            language.as_ref(),
+        )?;
         let change_limit = change_limit(found.scans);
         let complexity_limit = self.ports.thresholds.cyclomatic_medium_max;
         let files: Vec<HotspotOut> = rank(found.files)

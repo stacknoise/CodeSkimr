@@ -23,7 +23,10 @@ const PROJECT: ProjectRow = {
   scan: { ...SCAN, files: 3, symbols: 9, references: 4 },
   types: 4,
   loc: 120,
-  languages: [],
+  languages: [
+    { language: "csharp", loc: 90, files: 2, symbols: 5, parse_micros: null, tier: "full" },
+    { language: "python", loc: 30, files: 1, symbols: 2, parse_micros: null, tier: "full" },
+  ],
   running: false,
 };
 
@@ -146,6 +149,18 @@ describe("the screen tests and code", () => {
         .filter(([path]) => String(path).endsWith("tests.untested"))
         .map(([, init]) => JSON.parse(init.body).filter);
       expect(bodies).toEqual(["needs_test", "not_reached"]);
+    });
+  });
+
+  it("cuts the list to one language of the project", async () => {
+    render(() => <ReachScreen />);
+    await screen.findByText("Hidden");
+    fireEvent.change(screen.getByLabelText("Language"), { target: { value: "python" } });
+    await vi.waitFor(() => {
+      const languages = fetchMock.mock.calls
+        .filter(([path]) => String(path).endsWith("tests.untested"))
+        .map(([, init]) => JSON.parse(init.body).language);
+      expect(languages).toEqual([undefined, "python"]);
     });
   });
 

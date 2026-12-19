@@ -136,6 +136,43 @@ pub const PSEUDOCODE_MAX_ENTRIES: usize = 2000;
 /// Most characters one sentence of a pseudocode answer may have.
 /// Fixed limit (ADR 0221): protects against a runaway answer of the model.
 pub const PSEUDOCODE_MAX_TEXT_CHARS: usize = 1000;
+/// Most findings an answer of a code review may have; more is not an answer to take.
+/// Fixed limit (ADR 0221): protects against a runaway answer of the model.
+pub const REVIEW_MAX_FINDINGS: usize = 500;
+/// Most characters the title of a finding may have.
+/// Fixed limit (ADR 0221): protects against a runaway answer of the model.
+pub const REVIEW_MAX_TITLE_CHARS: usize = 300;
+/// Most characters the text of a finding may have.
+/// Fixed limit (ADR 0221): protects against a runaway answer of the model.
+pub const REVIEW_MAX_TEXT_CHARS: usize = 5000;
+/// The patterns of the file names that a review never sends (ADR 0257 point 3); built in.
+pub const REVIEW_SENSITIVE_NAMES: &str = include_str!("../../../config/review-sensitive-names.txt");
+/// Starts a comment line of that list.
+pub const COMMENT_MARK: char = '#';
+/// The wildcard of a file name pattern.
+pub const GLOB_ANY: char = '*';
+/// The separator of the parts of a relative path.
+pub const PATH_SEPARATOR: char = '/';
+/// The line that introduces a file in the text of a review; the path follows.
+pub const REVIEW_FILE_HEADER: &str = "File: ";
+/// How many lines at the start of a file are searched for a marker of generated code (ADR 0257).
+/// Fixed limit (ADR 0221): bounds the part of a file that is searched.
+pub const REVIEW_GENERATED_HEAD_LINES: usize = 20;
+/// Characters of text that count as one token for the estimate shown before a review.
+/// Fixed limit (ADR 0221): the rule of thumb of the estimate.
+pub const CHARS_PER_TOKEN: u32 = 4;
+/// What ends a line in the text that is sent.
+pub const TEXT_LINE_END: char = '\n';
+/// The tab, which stays in the text of a finding.
+pub const TEXT_TAB: char = '\t';
+/// The severity word for the most serious finding.
+pub const SEVERITY_HIGH: &str = "high";
+/// The severity word for a finding of middle weight.
+pub const SEVERITY_MEDIUM: &str = "medium";
+/// The severity word for a minor finding.
+pub const SEVERITY_LOW: &str = "low";
+/// The severity word for a remark that is no fault.
+pub const SEVERITY_NOTE: &str = "note";
 /// A line end.
 pub const LINE_JOIN: &str = "\n";
 
@@ -262,3 +299,91 @@ pub const AGENT_SETUP_ARG_PROJECT: &str = "--project";
 pub const AGENT_SETUP_ARG_TOOLS: &str = "--tools";
 /// The value of `--tools` for the short tool list.
 pub const AGENT_SETUP_TOOLS_CORE: &str = "core";
+
+/// Most lines of a file that the explanation reads; a longer file is not covered. Fixed limit (ADR 0221): bounds the file that an explanation reads.
+pub const EXPLAIN_FILE_MAX_LINES: u32 = 100_000;
+/// Id of the command that tells what an AI code review would send (ADR 0257).
+pub const SYMBOLS_REVIEW_AI_PREVIEW: &str = "symbols.review_ai_preview";
+/// Title key of `symbols.review_ai_preview`.
+pub const SYMBOLS_REVIEW_AI_PREVIEW_TITLE: &str = i18n::COMMAND_SYMBOLS_REVIEW_AI_PREVIEW_TITLE;
+/// Description key of `symbols.review_ai_preview`.
+pub const SYMBOLS_REVIEW_AI_PREVIEW_DESCRIPTION: &str =
+    i18n::COMMAND_SYMBOLS_REVIEW_AI_PREVIEW_DESCRIPTION;
+/// Id of the command that starts an AI code review (ADR 0257).
+pub const SYMBOLS_REVIEW_AI_START: &str = "symbols.review_ai_start";
+/// Title key of `symbols.review_ai_start`.
+pub const SYMBOLS_REVIEW_AI_START_TITLE: &str = i18n::COMMAND_SYMBOLS_REVIEW_AI_START_TITLE;
+/// Description key of `symbols.review_ai_start`.
+pub const SYMBOLS_REVIEW_AI_START_DESCRIPTION: &str =
+    i18n::COMMAND_SYMBOLS_REVIEW_AI_START_DESCRIPTION;
+/// Id of the command that reads the state and the result of an AI code review (ADR 0257).
+pub const SYMBOLS_REVIEW_AI_GET: &str = "symbols.review_ai_get";
+/// Title key of `symbols.review_ai_get`.
+pub const SYMBOLS_REVIEW_AI_GET_TITLE: &str = i18n::COMMAND_SYMBOLS_REVIEW_AI_GET_TITLE;
+/// Description key of `symbols.review_ai_get`.
+pub const SYMBOLS_REVIEW_AI_GET_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_REVIEW_AI_GET_DESCRIPTION;
+/// Id of the command that stops an AI code review (ADR 0257).
+pub const SYMBOLS_REVIEW_AI_CANCEL: &str = "symbols.review_ai_cancel";
+/// Title key of `symbols.review_ai_cancel`.
+pub const SYMBOLS_REVIEW_AI_CANCEL_TITLE: &str = i18n::COMMAND_SYMBOLS_REVIEW_AI_CANCEL_TITLE;
+/// Description key of `symbols.review_ai_cancel`.
+pub const SYMBOLS_REVIEW_AI_CANCEL_DESCRIPTION: &str =
+    i18n::COMMAND_SYMBOLS_REVIEW_AI_CANCEL_DESCRIPTION;
+/// Name of the log event that tells a text was sent to an AI provider for a review (ADR 0257).
+pub const LOG_AI_REVIEW_SENT: &str = "ai_review_sent";
+/// Most results of reviews that the memory of the program holds (ADR 0257 point 7). Fixed limit
+/// (ADR 0221): bounds what is held in memory.
+pub const REVIEW_STORE_MAX: usize = 20;
+/// Most previews of reviews whose digest can still be used to start one. Fixed limit (ADR 0221):
+/// bounds what is held in memory.
+pub const REVIEW_TICKETS_MAX: usize = 64;
+/// Most members of a module or namespace that are visited to find its files. Fixed limit (ADR
+/// 0221): bounds the work of the preview.
+pub const REVIEW_UNIT_MAX_MEMBERS: usize = 50_000;
+/// Most files of a module or namespace that a review offers. Fixed limit (ADR 0221): bounds the
+/// work of the preview.
+pub const REVIEW_UNIT_MAX_FILES: usize = 2_000;
+/// Most bytes of one file that a review reads; a larger file is left out. Fixed limit (ADR 0221):
+/// bounds the file that is read whole.
+pub const REVIEW_FILE_MAX_BYTES: u64 = 4_194_304;
+/// How long the worker of a review waits for the answer at a time before it looks whether the
+/// review was stopped, in milliseconds. Fixed limit (ADR 0221): the pace of the check for a stop.
+pub const REVIEW_POLL_MS: u64 = 200;
+/// What stands between two files in the text of a review: an empty line.
+pub const REVIEW_FILE_GAP: &str = "\n\n";
+/// Joins the number and the path of a file in the choice that the digest covers.
+pub const REVIEW_FILE_KEY_JOIN: &str = "=";
+/// The word of the answer that says the text holds nothing the masking of the log would change.
+pub const KEY_CHECK_CLEAN: &str = "clean";
+/// The word of a review that runs.
+pub const REVIEW_STATE_RUNNING: &str = "running";
+/// The word of a review that is done.
+pub const REVIEW_STATE_DONE: &str = "done";
+/// The word of a review that failed.
+pub const REVIEW_STATE_FAILED: &str = "failed";
+/// The word of a review that was stopped.
+pub const REVIEW_STATE_CANCELLED: &str = "cancelled";
+/// The word of a file that a review sends by default.
+pub const FILE_STATUS_INCLUDED: &str = "included";
+/// The word of a file that looks generated and is not sent unless it is ticked.
+pub const FILE_STATUS_GENERATED: &str = "generated";
+/// The word of a file that is never sent.
+pub const FILE_STATUS_LEFT_OUT: &str = "left_out";
+/// The reason of a file that is left out for its name.
+pub const REASON_NAME: &str = "name";
+/// The reason of a file that is left out for its content.
+pub const REASON_CONTENT: &str = "content";
+/// The reason of a file that is left out because it cannot be read.
+pub const REASON_UNREADABLE: &str = "unreadable";
+/// The word the answer names the provider Anthropic by.
+pub const PROVIDER_ANTHROPIC: &str = "anthropic";
+/// The word the answer names a local model by.
+pub const PROVIDER_LOCAL: &str = "local";
+/// The word the answer names a missing provider by.
+pub const PROVIDER_NONE: &str = "none";
+/// Most requests to the AI provider that run at the same time; a further one is refused (ADR 0199). Default, tunable (ADR 0221): how many requests to the provider run at once.
+pub const EXPLAIN_AI_MAX_PARALLEL: usize = 2;
+/// Most bytes of the text so far of a request that runs that are handed to the screen (ADR 0200). Fixed limit (ADR 0221): bounds what is handed to the screen.
+pub const EXPLAIN_AI_PARTIAL_MAX_BYTES: usize = 262_144;
+/// What stands between the names of the languages of the files of a unit.
+pub const LANGUAGE_JOIN: &str = ", ";

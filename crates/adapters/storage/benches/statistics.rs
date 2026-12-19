@@ -124,7 +124,7 @@ fn overview_reads(store: &ProjectDb) -> Option<()> {
     let setup = setup_of(&names);
     let all = query(Ranking::Unused, KindGroup::All);
     black_box(store.unused_counts(snapshot, &all, setup).ok()?);
-    black_box(store.summary(snapshot, false, setup).ok()?);
+    black_box(store.summary(snapshot, &all, setup).ok()?);
     for (ranking, kinds) in [
         (Ranking::MostUsed, KindGroup::Types),
         (Ranking::Unused, KindGroup::All),

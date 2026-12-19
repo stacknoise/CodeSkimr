@@ -11,6 +11,7 @@ import { cx } from "../../shared/ui/cx";
 import { SidePanel, SidePanelHead } from "../../shared/layout/SidePanel";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { Pill } from "../../shared/ui/Pill";
+import { LanguageSelect } from "../../shared/ui/LanguageSelect";
 import { Select } from "../../shared/ui/Select";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
@@ -312,40 +313,64 @@ function ChoiceField(props: {
   );
 }
 
-/** The dropdowns and the switch that narrow the list. */
-function Filters(props: {
-  filter: string;
-  visibility: string;
-  onlyChecked: boolean;
-  onFilter: (value: string) => void;
-  onVisibility: (value: string) => void;
-  onOnlyChecked: (on: boolean) => void;
-}) {
-  const filters = () => sortedOptions(REACH_FILTERS, (item) => t(item.label));
+/** The state of the filters of the list. */
+function createFilterState() {
+  const [filter, setFilter] = createSignal<string>(REACH_FILTER.needsTest);
+  const [visibility, setVisibility] = createSignal(VISIBILITY_ALL);
+  const [language, setLanguage] = createSignal<string | null>(null);
+  const [onlyChecked, setOnlyChecked] = createSignal(false);
+  return {
+    filter,
+    setFilter,
+    visibility,
+    setVisibility,
+    language,
+    setLanguage,
+    onlyChecked,
+    setOnlyChecked,
+  };
+}
+
+type FilterState = ReturnType<typeof createFilterState>;
+
+/** The dropdown of the visibility; "all" first, the others by their texts. */
+function VisibilityField(props: { value: string; onChange: (value: string) => void }) {
   const visibilities = () => sortedOptions(VISIBILITIES, (item) => t(item.label));
+  return (
+    <ChoiceField
+      label={t(I18N_KEYS.REACH_VISIBILITY_LABEL)}
+      value={props.value}
+      onChange={props.onChange}
+    >
+      <option value={VISIBILITY_ALL}>{t(I18N_KEYS.REACH_VISIBILITY_ALL)}</option>
+      <For each={visibilities()}>{(item) => <option value={item.id}>{t(item.label)}</option>}</For>
+    </ChoiceField>
+  );
+}
+
+/** The dropdowns and the switch that narrow the list. */
+function Filters(props: { state: FilterState; languages: readonly string[] }) {
+  const state = props.state;
+  const filters = () => sortedOptions(REACH_FILTERS, (item) => t(item.label));
   return (
     <div class={styles.filters}>
       <ChoiceField
         label={t(I18N_KEYS.REACH_FILTER_LABEL)}
-        value={props.filter}
-        onChange={props.onFilter}
+        value={state.filter()}
+        onChange={state.setFilter}
       >
         <For each={filters()}>{(item) => <option value={item.id}>{t(item.label)}</option>}</For>
       </ChoiceField>
-      <ChoiceField
-        label={t(I18N_KEYS.REACH_VISIBILITY_LABEL)}
-        value={props.visibility}
-        onChange={props.onVisibility}
-      >
-        <option value={VISIBILITY_ALL}>{t(I18N_KEYS.REACH_VISIBILITY_ALL)}</option>
-        <For each={visibilities()}>
-          {(item) => <option value={item.id}>{t(item.label)}</option>}
-        </For>
-      </ChoiceField>
+      <VisibilityField value={state.visibility()} onChange={state.setVisibility} />
+      <LanguageSelect
+        languages={props.languages}
+        value={state.language()}
+        onChange={state.setLanguage}
+      />
       <ToggleSwitch
-        checked={props.onlyChecked}
+        checked={state.onlyChecked()}
         title={t(I18N_KEYS.REACH_ONLY_CHECKED_HINT)}
-        onChange={props.onOnlyChecked}
+        onChange={state.setOnlyChecked}
       >
         {t(I18N_KEYS.REACH_ONLY_CHECKED)}
       </ToggleSwitch>
@@ -412,15 +437,15 @@ function Notices(props: { answer: Resource<UntestedAnswer> }) {
 }
 
 function List(props: { row: ProjectRow }) {
-  const [filter, setFilter] = createSignal<string>(REACH_FILTER.needsTest);
-  const [visibility, setVisibility] = createSignal(VISIBILITY_ALL);
-  const [onlyChecked, setOnlyChecked] = createSignal(false);
+  const state = createFilterState();
+  const { filter, visibility, language, onlyChecked } = state;
   const [sort, setSort] = createAddressSort(REACH_TABLE_KEY);
   const answer = createReachList(
     () => props.row,
     () => ({
       filter: filter(),
       visibility: visibility(),
+      language: language(),
       onlyChecked: onlyChecked(),
       sort: sort(),
     }),
@@ -428,14 +453,7 @@ function List(props: { row: ProjectRow }) {
   return (
     <>
       <Show when={answer.latest}>{(latest) => <Cards totals={latest().totals} />}</Show>
-      <Filters
-        filter={filter()}
-        visibility={visibility()}
-        onlyChecked={onlyChecked()}
-        onFilter={setFilter}
-        onVisibility={setVisibility}
-        onOnlyChecked={setOnlyChecked}
-      />
+      <Filters state={state} languages={props.row.languages.map((info) => info.language)} />
       <Notices answer={answer} />
       <Show when={answer.error ? undefined : answer.latest}>
         {(latest) => (

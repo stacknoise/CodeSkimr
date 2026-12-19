@@ -241,7 +241,7 @@ impl CodeStatistics for SqliteStore {
         fn prepare(&self, snapshot: SnapshotId, setup: StatisticsSetup<'_>) -> Result<(), CodedError>;
         fn unused_facts(&self, snapshot: SnapshotId, query: &RankingQuery, setup: StatisticsSetup<'_>) -> Result<Vec<SymbolFacts>, CodedError>;
         fn unused_counts(&self, snapshot: SnapshotId, query: &RankingQuery, setup: StatisticsSetup<'_>) -> Result<UnusedCounts, CodedError>;
-        fn summary(&self, snapshot: SnapshotId, include_tests: bool, setup: StatisticsSetup<'_>) -> Result<StatisticsSummary, CodedError>;
+        fn summary(&self, snapshot: SnapshotId, query: &RankingQuery, setup: StatisticsSetup<'_>) -> Result<StatisticsSummary, CodedError>;
     }
 
     fn ranked(&self, request: &RankingRequest<'_>) -> Result<RankedRows, CodedError> {
@@ -355,9 +355,9 @@ impl CodeMapRead for SqliteStore {
 
 impl FileHistory for SqliteStore {
     forward! { FileHistory via of_project:
-        fn hotspots(&self, project: ProjectId, window: u32, limit: u32) -> Result<Hotspots, CodedError>;
+        fn hotspots(&self, project: ProjectId, window: u32, limit: u32, language: Option<&LanguageId>) -> Result<Hotspots, CodedError>;
         fn file_series(&self, project: ProjectId, path: &str, window: u32) -> Result<Vec<FilePoint>, CodedError>;
-        fn scan_changes(&self, project: ProjectId, window: u32) -> Result<Vec<ScanChange>, CodedError>;
+        fn scan_changes(&self, project: ProjectId, window: u32, language: Option<&LanguageId>) -> Result<Vec<ScanChange>, CodedError>;
         fn first_types(&self, project: ProjectId, paths: &[String]) -> Result<Vec<(String, u64)>, CodedError>;
     }
 }

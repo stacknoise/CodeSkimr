@@ -124,6 +124,8 @@ mod refresh;
 mod retention;
 #[cfg(test)]
 mod retention_tests;
+#[cfg(test)]
+mod review_ai_tests;
 mod rules_check;
 mod run;
 mod running;

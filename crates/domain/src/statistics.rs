@@ -307,6 +307,20 @@ pub struct RankingQuery {
     pub order: UsageOrder,
 }
 
+impl RankingQuery {
+    /// The question for the whole overview: every kind of symbol, the certain references first.
+    #[must_use]
+    pub fn overview(include_tests: bool, language: Option<LanguageId>) -> Self {
+        Self {
+            ranking: Ranking::Unused,
+            kinds: KindGroup::All,
+            language,
+            include_tests,
+            order: UsageOrder::Certain,
+        }
+    }
+}
+
 /// The answer of a ranking: the first rows and how many rows there are in all.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Ranked<'a> {

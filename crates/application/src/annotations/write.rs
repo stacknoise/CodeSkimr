@@ -10,7 +10,8 @@ use std::sync::Arc;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     Alert, AlertId, AlertState, Annotation, AnnotationContent, AnnotationId, AnnotationKind,
-    AnnotationTarget, Assignee, Author, NewAnnotation, ProjectId, TaskStatus, Timestamp,
+    AnnotationOrigin, AnnotationTarget, Assignee, Author, NewAnnotation, ProjectId, TaskStatus,
+    Timestamp,
 };
 
 use super::read::{AlertQuery, matching_alerts};
@@ -128,6 +129,21 @@ impl AnnotationWrites {
         target: AnnotationTarget,
         input: ContentInput,
     ) -> Result<Annotation, CodedError> {
+        self.create_from(project, target, input, AnnotationOrigin::User)
+    }
+
+    /// Stores a new annotation whose words come from `origin`, which stays with it for good (ADR
+    /// 0257: a task made from a finding of the AI code review).
+    ///
+    /// # Errors
+    /// As [`AnnotationWrites::create`].
+    pub fn create_from(
+        &self,
+        project: ProjectId,
+        target: AnnotationTarget,
+        input: ContentInput,
+        origin: AnnotationOrigin,
+    ) -> Result<Annotation, CodedError> {
         self.check_target(&target)?;
         let content = self.content(input)?;
         let created = self.store.create_annotation(&AnnotationCreation {
@@ -136,6 +152,7 @@ impl AnnotationWrites {
                 target,
                 author: self.author.clone(),
                 content,
+                origin,
             },
             now: self.clock.now(),
         })?;

@@ -75,7 +75,19 @@ fn check_explain(explain: &Explain) -> Result<(), ConfigError> {
         keys::EXPLAIN_AI_MAX_OUTPUT_TOKENS,
         explain.ai.max_output_tokens,
     )?;
-    positive(keys::EXPLAIN_AI_TIMEOUT_SECONDS, explain.ai.timeout_seconds)
+    positive(keys::EXPLAIN_AI_TIMEOUT_SECONDS, explain.ai.timeout_seconds)?;
+    positive(
+        keys::EXPLAIN_AI_REVIEW_MAX_CHARS,
+        explain.ai.review_max_chars,
+    )?;
+    positive(
+        keys::EXPLAIN_AI_REVIEW_MAX_OUTPUT_TOKENS,
+        explain.ai.review_max_output_tokens,
+    )?;
+    positive(
+        keys::EXPLAIN_AI_REVIEW_TIMEOUT_SECONDS,
+        explain.ai.review_timeout_seconds,
+    )
 }
 
 /// `value` of the setting `key` must be positive and at most `limit`.
