@@ -45,6 +45,10 @@ fn version_of_jar(entry: &str, prefix: &str) -> Option<ToolVersion> {
 /// directory stands directly before the end record, so its place is found from the end record and
 /// does not depend on what comes before the archive.
 fn entry_names(path: &Path) -> Option<Vec<String>> {
+    // Only a regular file: opening a pipe or a device could block.
+    if !std::fs::metadata(path).ok()?.is_file() {
+        return None;
+    }
     let mut file = File::open(path).ok()?;
     let length = file.metadata().ok()?.len();
     let tail_start = length.saturating_sub(ZIP_END_SEARCH_BYTES);
