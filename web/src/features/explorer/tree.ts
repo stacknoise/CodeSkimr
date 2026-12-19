@@ -28,6 +28,9 @@ export interface TreeRow {
   meta: string;
   /** Language of a type row (id of the language pack), `null` for the other rows. */
   language: string | null;
+  /** The languages of everything below a layer or namespace row, sorted by id; empty for the
+   * other rows. */
+  languages: readonly string[];
   /** Kind of a type or member row, for its badge. */
   symbolKind: string | null;
   /** Position of a layer among the layers, for its colour dot; `null` for other rows. */
@@ -86,6 +89,7 @@ export function blankRow(key: string, kind: RowKind, depth: number, label: strin
     label,
     meta: "",
     language: null,
+    languages: [],
     symbolKind: null,
     layerIndex: null,
     expandable: false,
@@ -98,6 +102,21 @@ export function blankRow(key: string, kind: RowKind, depth: number, label: strin
     within: [],
     held: [],
   };
+}
+
+/** The distinct language ids of some symbols, sorted. */
+function languagesOf(nodes: readonly TypeNode[]): string[] {
+  return [...new Set(nodes.map((node) => node.language))].sort();
+}
+
+/** Every symbol of a namespace entry that has a language: its types, module and holders. */
+function spaceNodes(space: NamespaceNode): TypeNode[] {
+  return [...space.types, ...(space.module ? [space.module] : []), ...(space.holders ?? [])];
+}
+
+/** Every symbol of a segment and of the segments below it that has a language. */
+function segmentNodes(node: Segment): TypeNode[] {
+  return [node, ...descendants(node)].flatMap((part) => [...part.types, ...holdersOf(part)]);
 }
 
 function memberRow(owner: number, depth: number, member: MemberRow): TreeRow {
@@ -384,6 +403,7 @@ function segmentRows(layer: string, node: Segment, depth: number, ctx: Context):
   const row: TreeRow = {
     ...blankRow(key, ROW.namespace, depth, node.label || ctx.labels.noNamespace),
     ...moduleFields(node),
+    languages: languagesOf(segmentNodes(node)),
     meta: count > 0 || holdersOf(node).length === 0 ? String(count) : "",
     expandable:
       count > 0 || node.children.size > 0 || holdersOf(node).some((one) => one.members > 0),
@@ -436,6 +456,7 @@ function layerRows(layer: LayerNode, index: number, ctx: Context, flat: boolean)
   const row: TreeRow = {
     ...blankRow(key, ROW.layer, 0, layer.name || ctx.labels.noLayer),
     meta: String(types),
+    languages: languagesOf(layer.namespaces.flatMap(spaceNodes)),
     layerIndex: index,
     expandable: true,
     open,

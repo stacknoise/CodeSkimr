@@ -46,6 +46,17 @@ pub const INSTRUCTION_DECLARATION: &str =
     include_str!("../../../../config/prompts/explanation-declaration.txt");
 /// The instruction to the model for the pseudocode (ADR 0187 point 12).
 pub const INSTRUCTION_PSEUDOCODE: &str = include_str!("../../../../config/prompts/pseudocode.txt");
+/// The instruction to the model for a code review (ADR 0257 point 6).
+pub const INSTRUCTION_REVIEW: &str = include_str!("../../../../config/prompts/code-review.txt");
+/// Added to the instruction of a review with the focus "general".
+pub const FOCUS_GENERAL: &str = "Look at everything a careful reviewer would remark.";
+/// Added to the instruction of a review with the focus "errors and security".
+pub const FOCUS_ERRORS_SECURITY: &str = "Look first for errors, unhandled cases and security problems; mention other things only if they are serious.";
+/// Added to the instruction of a review with the focus "maintainability".
+pub const FOCUS_MAINTAINABILITY: &str = "Look first at readability, structure, duplication and names; mention other things only if they are serious.";
+/// Added to the instruction of a review with the focus "performance".
+pub const FOCUS_PERFORMANCE: &str =
+    "Look first for waste of time and memory; mention other things only if they are serious.";
 /// Added to the instruction for the pseudocode on the level "simple".
 pub const PSEUDO_LEVEL_SIMPLE: &str =
     "Write few, short lines that give the main steps; leave out details.";

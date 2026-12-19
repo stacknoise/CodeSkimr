@@ -1265,6 +1265,11 @@ pub const UNUSED_GROUPS_WITH_TESTS: &str = "SELECT visibility, language, test, S
 /// The callables with a complexity and how many have each, test code only if `:tests` is 1.
 pub const COMPLEXITY_GROUPS: &str = "SELECT complexity, SUM(n) FROM statistics_complexity \
     WHERE snapshot_id = :snapshot AND (:tests = 1 OR test = 0) GROUP BY complexity";
+/// The same for the callables of one language, read from the rows of the symbols: the table of the
+/// groups holds no language.
+pub const COMPLEXITY_GROUPS_IN_LANGUAGE: &str = "SELECT complexity, COUNT(*) FROM symbol_statistics \
+    WHERE snapshot_id = :snapshot AND language = :language AND is_type = 0 \
+    AND complexity IS NOT NULL AND (:tests = 1 OR test = 0) GROUP BY complexity";
 /// The rows of the symbols in a JSON list of ids (`:ids`) of a snapshot: id, name, qualified
 /// name, parent, path, and the columns of `symbol_statistics` the facts need (kind, language,
 /// visibility, test, overrides, certain, total, complexity, loc, maintainability, efferent,
@@ -1441,14 +1446,16 @@ pub const FILE_TREND_INSERT: &str = "INSERT INTO file_trend (project_id, path, s
 pub const HOTSPOT_SCANS: &str = "SELECT COUNT(*) FROM (SELECT 1 FROM trend_points \
     WHERE project_id = ?1 AND created >= (SELECT COALESCE(MIN(created), 9223372036854775807) \
     FROM file_trend WHERE project_id = ?1) ORDER BY id DESC LIMIT ?2)";
-/// The number of files of the newest snapshot that changed in the window: project, window.
+/// The number of files of the newest snapshot that changed in the window: project, window, language
+/// (`NULL` for all).
 pub const HOTSPOT_TOTAL: &str = "WITH win AS (SELECT MIN(created) AS start FROM (SELECT created \
     FROM trend_points WHERE project_id = ?1 AND created >= (SELECT COALESCE(MIN(created), \
     9223372036854775807) FROM file_trend WHERE project_id = ?1) ORDER BY id DESC LIMIT ?2)) \
     SELECT COUNT(*) FROM files, win WHERE snapshot_id = \
     (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) AND path IN \
-    (SELECT path FROM file_trend WHERE project_id = ?1 AND baseline = 0 AND created >= win.start)";
-/// The files of the newest snapshot with their changes in the window, largest changes times complexity first: project, window, limit (ADR 0194). The window starts at the time of the oldest of
+    (SELECT path FROM file_trend WHERE project_id = ?1 AND baseline = 0 AND created >= win.start) \
+    AND (?3 IS NULL OR language = ?3)";
+/// The files of the newest snapshot with their changes in the window, largest changes times complexity first: project, window, limit, language (`NULL` for all) (ADR 0194). The window starts at the time of the oldest of
 /// the last scans that have a point; a file's complexity before is the one of its last row before
 /// it, or of its oldest row if it has none before the window.
 pub const HOTSPOT_FILES: &str = "WITH win AS (SELECT MIN(created) AS start FROM (SELECT created \
@@ -1470,7 +1477,7 @@ pub const HOTSPOT_FILES: &str = "WITH win AS (SELECT MIN(created) AS start FROM 
     FROM file_trend t, win \
     WHERE t.id IN (SELECT MAX(id) FROM file_trend WHERE project_id = ?1 GROUP BY path) \
     AND t.path IN (SELECT path FROM files WHERE snapshot_id = \
-        (SELECT MAX(id) FROM snapshots WHERE project_id = ?1)) \
+        (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) AND (?4 IS NULL OR language = ?4)) \
     AND changes > 0 \
     ORDER BY changes * t.cc_max DESC, changes DESC, t.path LIMIT ?3";
 /// The files that changed in each of the last scans, oldest scan first: project, window. The
@@ -1480,7 +1487,10 @@ pub const SCAN_CHANGES: &str = "WITH win AS (SELECT MIN(created) AS start FROM (
     FROM trend_points WHERE project_id = ?1 AND created >= (SELECT COALESCE(MIN(created), \
     9223372036854775807) FROM file_trend WHERE project_id = ?1) ORDER BY id DESC LIMIT ?2)) \
     SELECT t.snapshot_id, t.created, t.path, t.path IN (SELECT path FROM files WHERE \
-    snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1)) \
+    snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1)), \
+    t.path IN (SELECT path FROM files WHERE \
+    snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) \
+    AND (?3 IS NULL OR language = ?3)) \
     FROM file_trend t, win WHERE t.project_id = ?1 AND t.baseline = 0 AND t.created >= win.start \
     ORDER BY t.created, t.snapshot_id";
 /// The program version of the scan that wrote each snapshot of a project, oldest first: project
