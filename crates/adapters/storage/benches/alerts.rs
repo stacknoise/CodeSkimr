@@ -59,6 +59,7 @@ fn annotate(store: &ProjectDb, id: u64) -> Option<()> {
     store
         .create_annotation(&AnnotationCreation {
             annotation: NewAnnotation {
+                origin: codeskimr_domain::AnnotationOrigin::User,
                 project: ProjectId::new(PROJECT),
                 target: AnnotationTarget {
                     kind: SymbolKind::Function,

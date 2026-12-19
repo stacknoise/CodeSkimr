@@ -14,7 +14,8 @@ use codeskimr_application::ports::{AlertFilter, AnnotationStore, ProjectReposito
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::i18n;
 use codeskimr_domain::{
-    AlertState, AnnotationId, AnnotationKind, Permission, ProjectId, TaskStatus, Timestamp,
+    AlertState, AnnotationId, AnnotationKind, AnnotationOrigin, Permission, ProjectId, TaskStatus,
+    Timestamp,
 };
 use serde::{Deserialize, Serialize};
 
@@ -188,6 +189,10 @@ pub struct CreateInput {
     /// Assignee of a task.
     #[serde(default)]
     pub assignee: Option<String>,
+    /// `user` (the default) or `ai_review`: the task was made from a finding of the AI code review
+    /// (ADR 0257). Only a task can have it.
+    #[serde(default)]
+    pub origin: Option<String>,
 }
 
 /// The variants of the add command: they differ in their descriptor and in the kind they fix.
@@ -315,6 +320,18 @@ fn kind_of(
     }
 }
 
+/// The origin of a new annotation: a person unless the caller says the task comes from a finding
+/// of the AI code review. No other kind has another origin.
+fn origin_of(kind: AnnotationKind, said: Option<&str>) -> Result<AnnotationOrigin, CodedError> {
+    let origin: Option<AnnotationOrigin> = optional_label(said)?;
+    match origin {
+        Some(origin) if origin != AnnotationOrigin::User && kind != AnnotationKind::Task => {
+            Err(invalid())
+        }
+        _ => Ok(origin.unwrap_or(AnnotationOrigin::User)),
+    }
+}
+
 impl<V: CreateVariant> Command for Create<V> {
     type Input = CreateInput;
     type Output = AnnotationOut;
@@ -334,9 +351,11 @@ impl<V: CreateVariant> Command for Create<V> {
             due: input.due.map(Timestamp),
             assignee: input.assignee,
         };
-        let created = ports
-            .writes
-            .create(ProjectId::new(input.project), target, content)?;
+        let origin = origin_of(kind, input.origin.as_deref())?;
+        let created =
+            ports
+                .writes
+                .create_from(ProjectId::new(input.project), target, content, origin)?;
         Ok(AnnotationOut::from(&created))
     }
 }

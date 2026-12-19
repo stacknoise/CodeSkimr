@@ -17,6 +17,11 @@ export const COMMAND = {
 export const KIND = { critical: "critical", note: "note", task: "task" } as const;
 export type AnnotationKind = (typeof KIND)[keyof typeof KIND];
 
+/** Where the words of an annotation come from (ADR 0257): `ai_review` is a task made from a finding
+ * of the AI code review, written by a model and not confirmed by anyone. */
+export const ORIGIN = { user: "user", aiReview: "ai_review" } as const;
+export type AnnotationOrigin = (typeof ORIGIN)[keyof typeof ORIGIN];
+
 /** The states of a task. */
 export const STATUS = { open: "open", inProgress: "in_progress", done: "done" } as const;
 export type TaskStatus = (typeof STATUS)[keyof typeof STATUS];
@@ -165,5 +170,11 @@ export const BOX_DONE = "\u2611";
 
 /** Rows of the text fields of the forms. */
 export const TEXT_ROWS = 3;
+/** The rows of the description in the dialog that makes a task from a finding of the review. */
+export const REVIEW_TASK_ROWS = 5;
+/** The id of the title of that dialog. */
+export const REVIEW_TASK_TITLE_ID = "review-task-title";
+/** Separates the text of a finding from the line that names its source. */
+export const REVIEW_TASK_PARAGRAPH = "\n";
 /** The tab stops of the tab list: only the selected tab is reached with Tab, the arrows do the rest. */
 export const TAB_STOP = { reachable: 0, skipped: -1 } as const;

@@ -64,7 +64,8 @@ pub use alert::{
 };
 pub use annotation::{
     Annotation, AnnotationContent, AnnotationId, AnnotationKind, AnnotationLimits,
-    AnnotationTarget, AnnotationText, AnnotationTitle, Assignee, Author, NewAnnotation, TaskStatus,
+    AnnotationOrigin, AnnotationTarget, AnnotationText, AnnotationTitle, Assignee, Author,
+    NewAnnotation, TaskStatus,
 };
 pub use architecture_write::ArchitectureWrite;
 pub use compare::{

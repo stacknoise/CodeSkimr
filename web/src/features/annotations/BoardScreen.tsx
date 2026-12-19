@@ -239,7 +239,7 @@ function Card(props: { project: number; task: Annotation }) {
       <Show when={props.task.text}>
         {(text) => (
           <p class={styles.text}>
-            <RichText text={text()} />
+            <RichText text={text()} origin={props.task.origin} />
           </p>
         )}
       </Show>
