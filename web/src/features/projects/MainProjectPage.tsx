@@ -100,24 +100,27 @@ function valueOf(sub: SubEntry, column: string): string | number | null {
   }
 }
 
+type HeadProps = { sort: SortState | null; onSort: (next: SortState | null) => void };
+
+/** One sortable column head with its width handle. */
+function MainHead(props: HeadProps & { column: (typeof MAIN_COLUMNS)[number] }) {
+  return (
+    <SortHead
+      {...{ columns, sort: props.sort, onSort: props.onSort }}
+      id={props.column.id}
+      label={t(props.column.label)}
+      numeric={props.column.number}
+    />
+  );
+}
+
 /** The head of the table: every column sorts and has a handle for its width, the last one holds
  * the buttons. */
-function Head(props: { sort: SortState | null; onSort: (next: SortState | null) => void }) {
+function Head(props: HeadProps) {
   return (
     <thead>
       <tr>
-        <For each={MAIN_COLUMNS}>
-          {(column) => (
-            <SortHead
-              columns={columns}
-              id={column.id}
-              label={t(column.label)}
-              sort={props.sort}
-              numeric={column.number}
-              onSort={props.onSort}
-            />
-          )}
-        </For>
+        <For each={MAIN_COLUMNS}>{(column) => <MainHead column={column} {...props} />}</For>
         <ActionHead />
       </tr>
     </thead>
