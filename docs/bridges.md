@@ -158,6 +158,6 @@ The thickness is the number of links, the label counts them by kind ("12 routes 
 heaviest arrow lies on top and no number is hidden. A click on an arrow, or Enter on it, fills the
 table of links below with the links of that pair. The arrows come from the field `flows` of the
 report (`bridges.show`, MCP `get_bridges`): per rule and pair of sub projects the number of links;
-links inside one sub project are not counted. The table shows the sample of each rule, the count in
-its head is the full number. The mock's switch "count tests" is not built: the report does not
+links inside one sub project are not counted. The report holds the first five links of each pair of sub projects per rule, so every
+arrow has links for the table; the count in its head is the full number. The mock's switch "count tests" is not built: the report does not
 know which symbols are tests.

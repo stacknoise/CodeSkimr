@@ -150,13 +150,30 @@ fn symbol_of(
     )
 }
 
+/// The first `limit` links of every pair of sub projects, in the order they come. The diagram fills
+/// its table from the sample of the arrow, so every pair gets its own few links, not only the
+/// first ones of the rule.
+fn limited_per_pair(links: &[MainLink], limit: usize) -> Vec<&MainLink> {
+    let mut per_pair: BTreeMap<(u64, u64), usize> = BTreeMap::new();
+    links
+        .iter()
+        .filter(|link| {
+            let taken = per_pair
+                .entry((link.from.project.get(), link.to.project.get()))
+                .or_default();
+            *taken += 1;
+            *taken <= limit
+        })
+        .collect()
+}
+
 fn sample(
     ports: &MainPorts<'_>,
     subs: &[SubSymbols],
     links: &[MainLink],
 ) -> Result<Vec<MainLinkReport>, CodedError> {
     let mut found = Vec::new();
-    for link in links.iter().take(BRIDGE_SAMPLE_LINKS) {
+    for link in limited_per_pair(links, BRIDGE_SAMPLE_LINKS) {
         if let (Some(from), Some(to)) = (
             symbol_of(ports, subs, link.from)?,
             symbol_of(ports, subs, link.to)?,
@@ -287,5 +304,40 @@ fn scan_report(sub: &SubSymbols, scanned_at: Option<i64>) -> SubScanReport {
         name: sub.name.clone(),
         snapshot: sub.snapshot.map(SnapshotId::get),
         scanned_at,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use codeskimr_domain::{ProjectId, SymbolId};
+
+    use super::*;
+
+    fn link(from: u64, to: u64, symbol: u64) -> MainLink {
+        let end = |project: u64| MainEnd {
+            project: ProjectId::new(project),
+            symbol: SymbolId::new(symbol),
+        };
+        MainLink {
+            from: end(from),
+            to: end(to),
+        }
+    }
+
+    #[test]
+    fn every_pair_of_sub_projects_keeps_its_own_first_links() {
+        let links = [link(2, 1, 1), link(2, 1, 2), link(2, 1, 3), link(3, 1, 1)];
+        let kept = limited_per_pair(&links, 2);
+        let pairs: Vec<(u64, u64, u64)> = kept
+            .iter()
+            .map(|one| {
+                (
+                    one.from.project.get(),
+                    one.to.project.get(),
+                    one.from.symbol.get(),
+                )
+            })
+            .collect();
+        assert_eq!(pairs, [(2, 1, 1), (2, 1, 2), (3, 1, 1)]);
     }
 }

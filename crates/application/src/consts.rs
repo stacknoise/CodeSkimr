@@ -481,7 +481,8 @@ pub const JOB_QUICK_MS: i64 = 2_000;
 pub const JOB_PROGRESS_INTERVAL_MS: i64 = 500;
 /// The bridge links of this many snapshots stay in memory, the newest ones (ADR 0126).
 pub const BRIDGE_CACHE_SNAPSHOTS: usize = 4;
-/// How many links of a rule the bridge report lists as a sample (ADR 0126).
+/// How many links of a rule the bridge report lists as a sample (ADR 0126); for a main project the
+/// same number for each pair of sub projects.
 pub const BRIDGE_SAMPLE_LINKS: usize = 5;
 
 /// Label of `McpTransport::Stdio` (ADR 0131).
