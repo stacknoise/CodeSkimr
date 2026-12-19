@@ -315,6 +315,10 @@ pub const PROJECT_PLACEMENT: &str = "SELECT parent, sub_path FROM projects WHERE
 /// number of the main project. A sub project whose removal has begun still holds its folder.
 pub const PROJECT_CHILDREN: &str =
     "SELECT number, sub_path FROM projects WHERE parent = ?1 ORDER BY number";
+/// The sub projects of all main projects with their sub paths, a main project after another in
+/// the order of registration: the number of the main project, the number of the sub project and
+/// its sub path.
+pub const PROJECT_ALL_CHILDREN: &str = "SELECT parent, number, sub_path FROM projects WHERE parent IS NOT NULL ORDER BY parent, number";
 /// Lets the sub projects of a main project stand alone: its number.
 pub const PROJECT_DETACH_CHILDREN: &str =
     "UPDATE projects SET parent = NULL, sub_path = '' WHERE parent = ?1";

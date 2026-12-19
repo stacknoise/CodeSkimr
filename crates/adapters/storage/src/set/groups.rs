@@ -14,7 +14,9 @@ use codeskimr_domain::{Placement, Project, ProjectId, ProjectName, ProjectSource
 use rusqlite::{OptionalExtension, Transaction, TransactionBehavior, params};
 
 use super::SqliteStore;
-use super::consts::{PROJECT_CHILDREN, PROJECT_INSERT_SUB, PROJECT_PLACEMENT};
+use super::consts::{
+    PROJECT_ALL_CHILDREN, PROJECT_CHILDREN, PROJECT_INSERT_SUB, PROJECT_PLACEMENT,
+};
 use super::registry::{Registry, source_in};
 use crate::codec::{column_int, id_from};
 use crate::error::{StorageError, StorageResult};
@@ -54,6 +56,30 @@ impl Registry {
     ) -> StorageResult<Vec<(ProjectId, RelativePath)>> {
         let conn = self.conn();
         children_in(&conn, main)
+    }
+
+    /// Every main project with its sub projects, in the order of registration.
+    pub(crate) fn all_children(&self) -> StorageResult<codeskimr_application::ports::GroupList> {
+        let conn = self.conn();
+        let mut statement = conn.prepare_cached(PROJECT_ALL_CHILDREN)?;
+        let rows = statement.query_map([], |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, i64>(1)?,
+                row.get::<_, String>(2)?,
+            ))
+        })?;
+        let mut groups = codeskimr_application::ports::GroupList::new();
+        for row in rows {
+            let (main, number, path) = row?;
+            let main = ProjectId::new(id_from(main)?);
+            let sub = (ProjectId::new(id_from(number)?), RelativePath::new(path)?);
+            match groups.last_mut() {
+                Some((last, subs)) if *last == main => subs.push(sub),
+                _ => groups.push((main, vec![sub])),
+            }
+        }
+        Ok(groups)
     }
 
     /// Registers the main project (if its source is new) and the sub projects in one transaction.
@@ -342,6 +368,10 @@ impl ProjectGroups for SqliteStore {
             .map_err(CodedError::from)?
             .ok_or_else(|| CodedError::new(ErrorCode::ProjectNotFound))?;
         self.registry.children(main).map_err(CodedError::from)
+    }
+
+    fn groups(&self) -> Result<codeskimr_application::ports::GroupList, CodedError> {
+        self.registry.all_children().map_err(CodedError::from)
     }
 
     fn add_group(
