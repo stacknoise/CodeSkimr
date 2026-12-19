@@ -240,6 +240,15 @@ function Window(props: {
   );
 }
 
+/** The width of the pane and, as custom properties, the widths of its two columns. */
+function paneStyle() {
+  return {
+    width: `${treeWidth.size()}px`,
+    [TREE_LANGUAGES_VAR]: `${languagesWidth.size()}px`,
+    [TREE_COUNT_VAR]: `${countWidth.size()}px`,
+  };
+}
+
 /** The left column: filter, the two buttons and the tree (mock 2). The tree draws only the rows
  * in view (blueprint 15.5) and is one tab stop; its cursor moves with the arrow keys. */
 export function TreePane(props: {
@@ -254,11 +263,7 @@ export function TreePane(props: {
   return (
     <section
       class={styles.pane}
-      style={{
-        width: `${treeWidth.size()}px`,
-        [TREE_LANGUAGES_VAR]: `${languagesWidth.size()}px`,
-        [TREE_COUNT_VAR]: `${countWidth.size()}px`,
-      }}
+      style={paneStyle()}
       aria-label={t(I18N_KEYS.EXPLORER_STRUCTURE_LABEL)}
     >
       <Tools onReveal={props.actions.onReveal} />
