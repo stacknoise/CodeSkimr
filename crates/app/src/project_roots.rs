@@ -188,6 +188,25 @@ pub(crate) mod tests {
         );
     }
 
+    fn setup() -> (
+        tempfile::TempDir,
+        Locations,
+        (ProjectSource, GitUrl, BranchName),
+    ) {
+        let root = tempfile::tempdir().unwrap();
+        let places = locations(root.path());
+        (root, places, git())
+    }
+
+    fn shop(source: ProjectSource) -> Project {
+        Project {
+            id: ProjectId::new(3),
+            name: ProjectName::new("shop").unwrap(),
+            source,
+            layers: Vec::new(),
+        }
+    }
+
     #[test]
     fn a_git_project_reads_its_clone() {
         let root = tempfile::tempdir().unwrap();
@@ -200,21 +219,14 @@ pub(crate) mod tests {
 
     #[test]
     fn a_toml_in_the_clone_is_noticed_as_ignored_and_never_a_project_file() {
-        let root = tempfile::tempdir().unwrap();
-        let (source, url, branch) = git();
-        let places = locations(root.path());
+        let (_root, places, (source, url, branch)) = setup();
         let roots = ProjectRoots::new(&places);
         let clone = GitCache::new(places.git_cache()).checkout_dir(&url, &branch);
         std::fs::create_dir_all(&clone).unwrap();
         assert_eq!(roots.ignored_repo_file(&source), None);
         std::fs::write(clone.join(PROJECT_CONFIG_FILE), "").unwrap();
         assert_eq!(roots.ignored_repo_file(&source), Some(PROJECT_CONFIG_FILE));
-        let project = Project {
-            id: ProjectId::new(3),
-            name: ProjectName::new("shop").unwrap(),
-            source,
-            layers: Vec::new(),
-        };
+        let project = shop(source);
         let dir = roots.file_dir(&project);
         assert_eq!(dir, places.data_dir.join(PROJECT_FILES_DIR).join("3"));
         assert!(!dir.starts_with(&clone));
@@ -226,12 +238,7 @@ pub(crate) mod tests {
         let (source, _, _) = git();
         let places = locations(root.path());
         let roots = ProjectRoots::new(&places);
-        let project = Project {
-            id: ProjectId::new(3),
-            name: ProjectName::new("shop").unwrap(),
-            source,
-            layers: Vec::new(),
-        };
+        let project = shop(source);
         let dir = roots.writable_file_dir(&project).unwrap();
         std::fs::write(dir.join(PROJECT_CONFIG_FILE), "").unwrap();
         roots.forget_files(&project);
@@ -247,16 +254,9 @@ pub(crate) mod tests {
 
     #[test]
     fn a_git_project_is_read_in_its_clone_and_keeps_its_files_apart() {
-        let root = tempfile::tempdir().unwrap();
-        let (source, url, branch) = git();
-        let places = locations(root.path());
+        let (_root, places, (source, url, branch)) = setup();
         let roots = ProjectRoots::new(&places);
-        let project = Project {
-            id: ProjectId::new(3),
-            name: ProjectName::new("shop").unwrap(),
-            source,
-            layers: Vec::new(),
-        };
+        let project = shop(source);
         assert!(roots.root_of(&project).is_none());
         let clone = GitCache::new(places.git_cache()).checkout_dir(&url, &branch);
         std::fs::create_dir_all(&clone).unwrap();
