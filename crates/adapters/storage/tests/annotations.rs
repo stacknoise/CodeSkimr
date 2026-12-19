@@ -58,6 +58,15 @@ fn seeded(retention: u32) -> ProjectDb {
     store
 }
 
+/// A project with one scan in a file, for tests that open the file a second time.
+fn seeded_file() -> (TempDb, ProjectDb) {
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, NonZeroU32::new(3).unwrap()).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    scan(&store, 10);
+    (db, store)
+}
+
 fn target(kind: SymbolKind, name: &str) -> AnnotationTarget {
     AnnotationTarget {
         kind,
@@ -264,10 +273,7 @@ fn annotations_and_baselines_survive_new_snapshots_and_retention() {
 
 #[test]
 fn deleting_a_project_deletes_its_annotations_baselines_and_alerts() {
-    let db = TempDb::new();
-    let store = ProjectDb::open(&db.0, NonZeroU32::new(3).unwrap()).unwrap();
-    store.save_project(&project(1, "/work/app", &[])).unwrap();
-    scan(&store, 10);
+    let (db, store) = seeded_file();
     watched_and_alerted(&store);
 
     let conn = Connection::open(&db.0).unwrap();
@@ -739,10 +745,7 @@ fn the_origin_is_stored_read_back_and_never_changed_by_an_update() {
 
 #[test]
 fn the_store_refuses_an_unknown_origin_on_insert_and_on_update() {
-    let db = TempDb::new();
-    let store = ProjectDb::open(&db.0, NonZeroU32::new(3).unwrap()).unwrap();
-    store.save_project(&project(1, "/work/app", &[])).unwrap();
-    scan(&store, 10);
+    let (db, store) = seeded_file();
     add(&store, order(), AnnotationKind::Note);
 
     let conn = Connection::open(&db.0).unwrap();
