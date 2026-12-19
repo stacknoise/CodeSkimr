@@ -17,12 +17,6 @@ const NOT_CALLED_BY_WEB: Record<string, string> = {
   "mcp_log.export": "the export of the MCP log is a command of the console",
   "scans.compare":
     "the screen of the changes asks `scans.impact`, which holds everything this one answers",
-  // The screens of the AI code review follow with the packages 2 to 4 of ADR 0257; each package
-  // takes the commands it calls out of this list.
-  "symbols.review_ai_preview": "the page of the AI code review follows with package 2 of ADR 0257",
-  "symbols.review_ai_start": "the page of the AI code review follows with package 2 of ADR 0257",
-  "symbols.review_ai_get": "the page of the AI code review follows with package 2 of ADR 0257",
-  "symbols.review_ai_cancel": "the page of the AI code review follows with package 2 of ADR 0257",
 };
 const QUOTED = /"([a-z0-9_.]+)"/g;
 /** A literal in a call of `runCommand`, with or without a type argument. */
