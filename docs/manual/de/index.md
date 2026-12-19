@@ -107,7 +107,7 @@ Nach dem Speichern zeigt die Tabelle die Liste in einer Zeile mit der Quelle „
 
 ![Die Tabelle der Parameter mit der gespeicherten Liste](../screenshots/settings-edit/ui-list-table-petrol.png)
 
-Es gibt drei Themes: Hell, Petrol (Standard) und Dunkel. Wählen Sie in den Einstellungen im Reiter **Darstellung**; die Karte zeigt eine Live-Vorschau. Beim ersten Start bekommt ein dunkles Betriebssystem das Theme Dunkel.
+Es gibt drei Themes: Hell, Petrol (Standard) und Dunkel. Wählen Sie in den Einstellungen im Reiter **Darstellung**; die Karte zeigt eine Live-Vorschau. Beim ersten Start bekommt ein dunkles Betriebssystem das Theme Dunkel. Unter der Sprachkarte legen Sie für jede Programmiersprache eine Farbe fest; die Chips der Sprachen im Explorer-Baum, in den Symboldetails und im Sprachbalken der Projekte übernehmen sie. „Zurücksetzen“ stellt die Themefarbe wieder her. Die Auswahl bleibt in diesem Browser gespeichert.
 
 Theme und Sprache merkt sich **der Server** (Datei `preferences.json` im Datenordner, siehe [Installation](installation.md#wo-die-daten-liegen)), jeder Browser, der dieselbe Installation öffnet, zeigt also dieselbe Wahl. Der Browser behält eine Kopie, damit der erste Bildschirm ohne Anfrage auskommt; hat der Server eine Wahl gespeichert, gilt sie vor der Kopie. Die Datei enthält kein Geheimnis.
 
