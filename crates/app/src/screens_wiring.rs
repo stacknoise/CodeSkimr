@@ -4,11 +4,16 @@
 use std::sync::Arc;
 
 use crate::clock::SystemClock;
+use crate::locations::Locations;
+use crate::source_arg::classify;
+use crate::wiring::folder_browser;
 use codeskimr_application::config::Config;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::Registry;
 use codeskimr_application::test_reach::TestReach;
+use codeskimr_domain::{FolderPath, ProjectSource};
 use codeskimr_screens::agent_setup::AgentSetupGet;
+use codeskimr_screens::browse::{BrowseProject, BrowseSource};
 use codeskimr_screens::change_coupling::StatsChangeCoupling;
 use codeskimr_screens::mcp_usage::McpLogStats;
 use codeskimr_screens::test_reach::{TestsForSymbol, TestsUntested};
@@ -42,15 +47,52 @@ pub(crate) fn register(
     )
 }
 
-/// Makes `tests.untested`, `tests.for_symbol`, `stats.change_coupling` and `mcp_log.stats` reachable over REST.
+/// Makes `tests.untested`, `tests.for_symbol`, `stats.change_coupling`, `mcp_log.stats`,
+/// `agent_setup.get` and `projects.browse` reachable over REST.
 ///
 /// # Errors
 ///
 /// A coded error if the API refuses a command.
 pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
-    api.expose::<StatsChangeCoupling>()?;
-    api.expose::<TestsUntested>()?;
-    api.expose::<TestsForSymbol>()?;
+    expose_tests(api)?;
+    api.expose::<BrowseProject>()?;
     api.expose::<AgentSetupGet>()?;
     api.expose::<McpLogStats>()
+}
+
+/// The commands of the views over the tests and the change coupling.
+fn expose_tests(api: &mut CommandApi) -> Result<(), CodedError> {
+    api.expose::<StatsChangeCoupling>()?;
+    api.expose::<TestsUntested>()?;
+    api.expose::<TestsForSymbol>()
+}
+
+/// Tells the folder of the text of the dialog "Add project" with the rules of `projects.add`.
+struct TypedSource;
+
+impl BrowseSource for TypedSource {
+    fn folder(&self, text: &str) -> Result<Option<FolderPath>, CodedError> {
+        Ok(match classify(text, None)?.source {
+            ProjectSource::Folder(folder) => Some(folder),
+            ProjectSource::Git { .. } => None,
+        })
+    }
+}
+
+/// Registers `projects.browse`, the look into a folder for sub projects (ADR 0256).
+///
+/// # Errors
+///
+/// `PRS` failures if the language packs cannot be loaded, or a coded error if the registry refuses
+/// the command.
+pub(crate) fn register_browse(
+    registry: &mut Registry,
+    config: &Config,
+    locations: &Locations,
+) -> Result<(), CodedError> {
+    codeskimr_screens::register_browse(
+        registry,
+        (folder_browser(config, locations)?, Arc::new(TypedSource)),
+        config.scan.max_scope_entries,
+    )
 }

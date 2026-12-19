@@ -6,13 +6,16 @@ use codeskimr_application::config::MetricThresholds;
 use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::mcp_usage::ToolOverview;
-use codeskimr_application::ports::{Clock, CodeIndex, CodeMapRead, ReferencePlaces, UsageIndex};
+use codeskimr_application::ports::{
+    Clock, CodeIndex, CodeMapRead, FolderBrowser, ReferencePlaces, UsageIndex,
+};
 use codeskimr_application::ports::{FileHistory, McpLog, ProjectRepository};
 use codeskimr_application::registry::{Command, Registry};
 use codeskimr_application::test_reach::TestReach;
 
 use crate::agent_setup::AgentSetupGet;
 use crate::architecture::{ArchitecturePorts, ArchitectureSettingsGet, ArchitectureSettingsSet};
+use crate::browse::{BrowseProject, BrowseSource};
 use crate::change_coupling::{CouplingPorts, StatsChangeCoupling};
 use crate::code_map::StatsCodeMap;
 use crate::conventions_findings::{ConventionsFindings, KeptFindings};
@@ -263,4 +266,24 @@ pub fn register_mcp_usage(
 /// A coded error if the registry refuses the command (registered twice).
 pub fn register_agent_setup(registry: &mut Registry) -> Result<(), CodedError> {
     add(registry, AgentSetupGet)
+}
+
+/// Registers the command that looks into a folder for sub projects (ADR 0256). `max_entries` is
+/// the most sub paths of one call (`scan.max_scope_entries`).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_browse(
+    registry: &mut Registry,
+    (browser, source): (Arc<dyn FolderBrowser>, Arc<dyn BrowseSource>),
+    max_entries: u32,
+) -> Result<(), CodedError> {
+    registry
+        .register(BrowseProject {
+            browser,
+            source,
+            max_entries,
+        })
+        .map_err(CodedError::caused_by)
 }
