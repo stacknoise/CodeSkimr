@@ -6,8 +6,8 @@ import { AI_COMMAND, COMMAND as EXPLAIN_COMMAND, PART } from "../explain/consts"
 import { showPart } from "../explain/explain";
 import { CodeParts } from "../explain/ExplainView";
 import { useExplainSession } from "../explain/explainSession";
+import { READY_AI_STATUS } from "../../tests/aiStatus";
 import type { AiStatus } from "../explain/aiSetup";
-import { STATUS } from "../../tests/aiStatus";
 import { REVIEW_COMMAND } from "./consts";
 import { openReviewTab } from "./open";
 import { resetReview } from "./review";
@@ -28,6 +28,8 @@ afterEach(() => {
   resetReview();
   cleanup();
 });
+
+const STATUS = READY_AI_STATUS;
 
 const CODE = [
   { line: 10, text: "decimal Total()" },
@@ -90,10 +92,22 @@ function calls(command: string): Record<string, unknown>[] {
     .map(([, init]) => JSON.parse(((init as RequestInit).body as string | undefined) ?? "{}"));
 }
 
-/** Opens the tab; `get` answers the look at the running review. */
-async function openReview(status: AiStatus = STATUS, get: () => Response = () => answer(RESULT)) {
+/** Shows the symbol with the server answering as `handlers` say, and selects the tab. */
+async function openWith(
+  handlers: Record<string, () => Response>,
+  select: () => void = () => showPart(PART.review),
+  target?: { kind: string; name: string },
+) {
   openProject(1);
-  serve({
+  serve({ [AI_COMMAND.status]: () => answer(STATUS), ...handlers });
+  render(() => <CodeParts symbol={4} kind="method" target={target} source={<p>the source</p>} />);
+  await waitFor(() => expect(calls(AI_COMMAND.status).length).toBeGreaterThan(0));
+  select();
+}
+
+/** Opens the tab; `get` answers the look at the running review. */
+function openReview(status: AiStatus = STATUS, get: () => Response = () => answer(RESULT)) {
+  return openWith({
     [AI_COMMAND.status]: () => answer(status),
     [REVIEW_COMMAND.preview]: () => answer(PREVIEW),
     [REVIEW_COMMAND.start]: () => answer({ id: 1 }),
@@ -101,9 +115,6 @@ async function openReview(status: AiStatus = STATUS, get: () => Response = () =>
     [REVIEW_COMMAND.cancel]: () => answer({}),
     [EXPLAIN_COMMAND.explain]: () => answer({}, 500),
   });
-  render(() => <CodeParts symbol={4} kind="method" source={<p>the source</p>} />);
-  await waitFor(() => expect(calls(AI_COMMAND.status).length).toBeGreaterThan(0));
-  showPart(PART.review);
 }
 
 describe("the tab AI code review", () => {
@@ -186,27 +197,17 @@ describe("the tab AI code review", () => {
   });
 
   it("takes up a review that runs from before", async () => {
-    openProject(1);
-    serve({
-      [AI_COMMAND.status]: () => answer(STATUS),
+    await openWith({
       [REVIEW_COMMAND.preview]: () => answer({ ...PREVIEW, running_id: 1 }),
       [REVIEW_COMMAND.get]: () => answer({ ...RESULT, state: "running" }),
     });
-    render(() => <CodeParts symbol={4} kind="method" source={<p>the source</p>} />);
-    await waitFor(() => expect(calls(AI_COMMAND.status).length).toBeGreaterThan(0));
-    showPart(PART.review);
     expect(await screen.findByText("AI code review is running")).toBeVisible();
   });
 
   it("names the failure of the preview by its code", async () => {
-    openProject(1);
-    serve({
-      [AI_COMMAND.status]: () => answer(STATUS),
+    await openWith({
       [REVIEW_COMMAND.preview]: () => answer({ code: "XPL-503" }, 400),
     });
-    render(() => <CodeParts symbol={4} kind="method" source={<p>the source</p>} />);
-    await waitFor(() => expect(calls(AI_COMMAND.status).length).toBeGreaterThan(0));
-    showPart(PART.review);
     expect(await screen.findByRole("alert")).toBeVisible();
   });
 
@@ -224,16 +225,32 @@ describe("the tab AI code review", () => {
   });
 
   it("opens the result of a review by its id for the jump of the message panel", async () => {
-    openProject(1);
-    serve({
-      [AI_COMMAND.status]: () => answer(STATUS),
-      [REVIEW_COMMAND.preview]: () => answer(PREVIEW),
-      [REVIEW_COMMAND.get]: () => answer(RESULT),
-    });
-    render(() => <CodeParts symbol={4} kind="method" source={<p>the source</p>} />);
-    await waitFor(() => expect(calls(AI_COMMAND.status).length).toBeGreaterThan(0));
-    openReviewTab(1, 1);
+    await openWith(
+      {
+        [REVIEW_COMMAND.preview]: () => answer(PREVIEW),
+        [REVIEW_COMMAND.get]: () => answer(RESULT),
+      },
+      () => openReviewTab(1, 1),
+    );
     expect(await screen.findByText("Clamped silently")).toBeVisible();
     expect(calls(REVIEW_COMMAND.get)[0]).toMatchObject({ project: 1, id: 1 });
+  });
+
+  it("makes a task of a finding in the dialog of the annotations", async () => {
+    await openWith(
+      {
+        [REVIEW_COMMAND.preview]: () => answer(PREVIEW),
+        [REVIEW_COMMAND.start]: () => answer({ id: 1 }),
+        [REVIEW_COMMAND.get]: () => answer(RESULT),
+      },
+      () => showPart(PART.review),
+      { kind: "method", name: "Shop.Order.Total" },
+    );
+    fireEvent.click(await screen.findByRole("tab", { name: "AI code review" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Start review" }));
+    const card = (await screen.findByText("Clamped silently")).closest("article") as HTMLElement;
+    fireEvent.click(within(card).getByRole("button", { name: "Create task" }));
+    expect(await screen.findByRole("heading", { name: "Add task" })).toBeVisible();
+    expect(screen.getByDisplayValue("Clamped silently")).toBeVisible();
   });
 });

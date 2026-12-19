@@ -1,7 +1,7 @@
 import type { AiStatus } from "../features/explain/aiSetup";
 
-/** An AI that is set up and ready, as `explain_ai.status` says it. */
-export const STATUS: AiStatus = {
+/** The status of an AI that is set up and ready, for the tests of the views that need one. */
+export const READY_AI_STATUS: AiStatus = {
   enabled: true,
   provider: "anthropic",
   anthropic_model: "claude-sonnet-5-5",

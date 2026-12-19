@@ -7,8 +7,10 @@ Prints one Markdown section to standard output (docs/release.md, step "Changelog
 import argparse
 import datetime
 import re
+import pathlib
 import subprocess
 import sys
+import tomllib
 
 REPO_URL = "https://github.com/stacknoise/CodeSkimr"
 SUBJECT = re.compile(r"^(?P<type>[a-z]+)(\((?P<scope>[^)]+)\))?(?P<breaking>!)?: (?P<text>.+)$")
@@ -25,6 +27,23 @@ GROUPS = [
 SEPARATOR = "\x1f"
 # CLAUDE.md: commit messages are English. German umlauts are the cheap sign of a German title.
 GERMAN_LETTERS = re.compile("[äöüÄÖÜß]")
+# English titles for squash commits that were merged with a German PR title, by PR number.
+TITLES_FILE = pathlib.Path(__file__).with_name("english-titles.toml")
+
+
+def load_titles(path=TITLES_FILE):
+    """The English titles by PR number (as text); an absent file means none."""
+    if not path.exists():
+        return {}
+    return tomllib.loads(path.read_text(encoding="utf-8")).get("titles", {})
+
+
+def english_subject(subject, titles):
+    """The subject with its title replaced by the English one of its PR number, if there is one."""
+    pr = re.search(r"\(#(?P<pr>\d+)\)$", subject)
+    if pr and pr.group("pr") in titles:
+        return f"{titles[pr.group('pr')]} (#{pr.group('pr')})"
+    return subject
 
 
 def parse_subject(subject):
@@ -51,13 +70,14 @@ def read_subjects(since, until):
     return [line.split(SEPARATOR) for line in out.splitlines() if line]
 
 
-def render(version, date, subjects):
+def render(version, date, subjects, titles=None):
     """Builds the Markdown section; raises ValueError for subjects that do not parse."""
     known = {kind for kind, _ in GROUPS}
     grouped = {kind: [] for kind in known}
     breaking = []
+    titles = load_titles() if titles is None else titles
     for subject, short in subjects:
-        kind, text, pr, is_breaking = parse_subject(subject)
+        kind, text, pr, is_breaking = parse_subject(english_subject(subject, titles))
         if kind not in known:
             raise ValueError(f"unknown type '{kind}': {subject}")
         ref = f" ([#{pr}]({REPO_URL}/pull/{pr}))" if pr else f" (`{short}`)"

@@ -80,6 +80,10 @@ export const EXPLAINABLE_KINDS: readonly string[] = [
   "namespace",
 ];
 
+/** The kinds that the AI code review takes: those with a text of their own. A module or a namespace
+ * has the code of its files instead, which the review of a unit sends (ADR 0257 point 3). */
+export const UNIT_KINDS: readonly string[] = ["module", "namespace"];
+
 /** The error code of a language without a flow diagram (XPL-202). */
 export const FLOW_OFF_CODE = "XPL-202";
 

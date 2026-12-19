@@ -6,19 +6,6 @@ export interface CodeLine {
   text: string;
 }
 
-/** One file of a module or a namespace in the preview (ADR 0257 point 3). */
-export interface ReviewFile {
-  id: number;
-  /** The path relative to the project root, as the header line of the file will say. */
-  path: string;
-  lines: number;
-  chars: number;
-  status: "included" | "generated" | "left_out";
-  /** Why a file is left out: its `name` or its `content`; never the finding itself. */
-  reason: "name" | "content" | null;
-  selected: boolean;
-}
-
 /** The answer of `symbols.review_ai_preview`: what would be sent (nothing is sent by it). */
 export interface ReviewPreview {
   symbol: number;
@@ -40,11 +27,6 @@ export interface ReviewPreview {
   digest: string;
   /** The id of a review of this symbol that runs now, or `null`. */
   running_id?: number | null;
-  /** `true` for a module or a namespace: the files below are what is sent. */
-  unit?: boolean;
-  files?: ReviewFile[];
-  /** How many files the confirmation has to name; `null` for a single symbol. */
-  confirm_needed_files?: number | null;
 }
 
 /** One finding of a review (ADR 0257 point 6). The lines and the file are what the AI named; a

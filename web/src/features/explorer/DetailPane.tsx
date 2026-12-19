@@ -278,6 +278,10 @@ export function DetailPane(props: {
           <CodeParts
             symbol={member()?.id ?? props.info.id}
             kind={member()?.kind ?? props.info.kind}
+            target={{
+              kind: member()?.kind ?? props.info.kind,
+              name: member()?.qualified_name ?? props.info.qualified_name,
+            }}
             source={props.source}
           />
         }
@@ -285,6 +289,7 @@ export function DetailPane(props: {
         <TypeParts
           symbol={props.info.id}
           kind={props.info.kind}
+          target={{ kind: props.info.kind, name: props.info.qualified_name }}
           overview={<TypeOverview {...props} />}
         />
       </Show>

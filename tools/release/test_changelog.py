@@ -40,5 +40,22 @@ class Render(unittest.TestCase):
         self.assertLess(text.index("### Breaking changes"), text.index("### Added"))
 
 
+class EnglishTitles(unittest.TestCase):
+    def test_a_listed_pr_number_gets_its_english_title(self):
+        text = changelog.render("1.0.0", "2027-01-01", [("fix: Fehler beheben (#7)", "a")], {"7": "fix: remove the fault"})
+        self.assertIn("- remove the fault ([#7]", text)
+
+    def test_an_unlisted_german_title_is_still_refused(self):
+        with self.assertRaises(ValueError):
+            changelog.render("1.0.0", "2027-01-01", [("fix: Oberfläche bauen (#8)", "a")], {"7": "fix: x"})
+
+    def test_the_file_lists_only_numbers_and_english_titles(self):
+        titles = changelog.load_titles()
+        self.assertNotEqual(titles, {})
+        for number, title in titles.items():
+            self.assertTrue(number.isdigit(), number)
+            changelog.parse_subject(f"{title} (#{number})")
+
+
 if __name__ == "__main__":
     unittest.main()
