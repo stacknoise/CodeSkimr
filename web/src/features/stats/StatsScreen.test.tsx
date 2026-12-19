@@ -153,6 +153,34 @@ describe("StatsScreen: overview", () => {
     expect(screen.getByText("very likely unused")).toBeInTheDocument();
   });
 
+  it("cuts the overview to one language of the project", async () => {
+    served(RANKING, OVERVIEW, {
+      "projects.list": () =>
+        answer([
+          {
+            ...PROJECT_ROW,
+            languages: [
+              {
+                language: "csharp",
+                files: 1,
+                loc: 10,
+                symbols: 3,
+                parse_micros: null,
+                tier: "full",
+              },
+            ],
+          },
+        ]),
+    });
+    render(() => <StatsScreen />);
+    await screen.findByText("100 certain, 900 probable");
+    expect(inputs("stats.overview").at(-1)).toMatchObject({ language: null });
+    fireEvent.change(screen.getByLabelText("Language"), { target: { value: "csharp" } });
+    await waitFor(() =>
+      expect(inputs("stats.overview").at(-1)).toMatchObject({ language: "csharp" }),
+    );
+  });
+
   it("counts the unused symbols on the tab", async () => {
     served();
     render(() => <StatsScreen />);
@@ -524,7 +552,7 @@ describe("StatsScreen: rankings", () => {
     await waitFor(() => expect(inputs("stats.ranking").length).toBeGreaterThan(1));
   });
 
-  it("disables the keep button with a hint for a project that is not a folder", async () => {
+  it("lets a Git project keep an exception in its local project file", async () => {
     const orphan = unusedRow(2, "orphan");
     const ranked = { ...RANKING, rows: [orphan], total: 1, unused: UNUSED };
     served(ranked, OVERVIEW, {
@@ -532,8 +560,7 @@ describe("StatsScreen: rankings", () => {
     });
     const table = await showRanking("No usage found");
     const button = within(table).getByRole("button", { name: "Keep orphan on purpose" });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAttribute("title", expect.stringContaining("no project file"));
+    expect(button).toBeEnabled();
   });
 
   it("says why an exception could not be written", async () => {

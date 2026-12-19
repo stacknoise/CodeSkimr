@@ -1,3 +1,4 @@
+import { EXPLAINABLE_KINDS, UNIT_KINDS } from "./consts";
 import { exportExplanationsOf, onExportPage } from "../../shared/ui/exportPage";
 
 /** Whether the tab "Explanation" is offered for a symbol: always in the app; in an export only when
@@ -16,4 +17,9 @@ export function sequenceOffered(): boolean {
  * neither of (ADR 0257). */
 export function reviewOffered(): boolean {
   return !onExportPage();
+}
+
+/** Whether the AI code review takes a symbol of this kind: it has a text of its own. */
+export function reviewableKind(kind: string): boolean {
+  return EXPLAINABLE_KINDS.includes(kind) && !UNIT_KINDS.includes(kind);
 }

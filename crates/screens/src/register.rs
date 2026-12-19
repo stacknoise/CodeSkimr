@@ -6,20 +6,28 @@ use codeskimr_application::config::MetricThresholds;
 use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::mcp_usage::ToolOverview;
-use codeskimr_application::ports::{Clock, CodeIndex, CodeMapRead, ReferencePlaces, UsageIndex};
-use codeskimr_application::ports::{FileHistory, McpLog, ProjectRepository};
+use codeskimr_application::ports::{
+    Clock, CodeIndex, CodeMapRead, FolderBrowser, GitBrowser, ReferencePlaces, UsageIndex,
+};
+use codeskimr_application::ports::{
+    FileHistory, McpLog, ProjectGroups, ProjectRepository, RepoFileAdoption,
+};
 use codeskimr_application::registry::{Command, Registry};
 use codeskimr_application::test_reach::TestReach;
 
 use crate::agent_setup::AgentSetupGet;
 use crate::architecture::{ArchitecturePorts, ArchitectureSettingsGet, ArchitectureSettingsSet};
+use crate::browse::{BrowseProject, BrowseSource};
 use crate::change_coupling::{CouplingPorts, StatsChangeCoupling};
 use crate::code_map::StatsCodeMap;
 use crate::conventions_findings::{ConventionsFindings, KeptFindings};
 use crate::drift::StatsDrift;
+use crate::groups::{AddGroup, AddSubProjects, ProjectsGroups};
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
 use crate::mcp_usage::McpLogStats;
 use crate::ports::{DriftPorts, HotspotPorts, PathPorts, TestReachPorts};
+use crate::repo_file::AdoptRepoFile;
+use crate::sources::MainSources;
 use crate::symbol_path::SymbolPath;
 use crate::symbol_path_reach::SymbolPathReach;
 use crate::test_reach::{TestsForSymbol, TestsUntested};
@@ -32,9 +40,10 @@ use crate::test_reach::{TestsForSymbol, TestsUntested};
 pub fn register_conventions_findings(
     registry: &mut Registry,
     source: Arc<dyn KeptFindings>,
+    index: Arc<dyn CodeIndex>,
 ) -> Result<(), CodedError> {
     registry
-        .register(ConventionsFindings { source })
+        .register(ConventionsFindings { source, index })
         .map_err(CodedError::caused_by)
 }
 
@@ -262,4 +271,75 @@ pub fn register_mcp_usage(
 /// A coded error if the registry refuses the command (registered twice).
 pub fn register_agent_setup(registry: &mut Registry) -> Result<(), CodedError> {
     add(registry, AgentSetupGet)
+}
+
+/// How `projects.browse` turns a typed source into a real one, and how it finds the source of a
+/// main project that is browsed again.
+pub type BrowseSources = (Arc<dyn BrowseSource>, Arc<dyn MainSources>);
+
+/// Registers the command that looks into a folder for sub projects (ADR 0256). `max_entries` is
+/// the most sub paths of one call (`scan.max_scope_entries`).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_browse(
+    registry: &mut Registry,
+    (browser, git, sources): (Arc<dyn FolderBrowser>, Arc<dyn GitBrowser>, BrowseSources),
+    max_entries: u32,
+) -> Result<(), CodedError> {
+    registry
+        .register(BrowseProject {
+            browser,
+            git,
+            source: sources.0,
+            mains: sources.1,
+            max_entries,
+        })
+        .map_err(CodedError::caused_by)
+}
+
+/// Registers the command that takes the project file of a repository over (ADR 0255).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_repo_file(
+    registry: &mut Registry,
+    adoption: Arc<dyn RepoFileAdoption>,
+) -> Result<(), CodedError> {
+    add(registry, AdoptRepoFile { adoption })
+}
+
+/// Registers the commands of main projects with sub projects (ADR 0256): the list, the creation
+/// with the tree of the dialog and the later addition.
+///
+/// # Errors
+///
+/// A coded error if the registry refuses a command (registered twice).
+pub fn register_groups(
+    registry: &mut Registry,
+    groups: &Arc<dyn ProjectGroups>,
+    (sources, source): (Arc<dyn MainSources>, Arc<dyn BrowseSource>),
+) -> Result<(), CodedError> {
+    add(
+        registry,
+        ProjectsGroups {
+            groups: Arc::clone(groups),
+        },
+    )?;
+    add(
+        registry,
+        AddGroup {
+            groups: Arc::clone(groups),
+            source,
+        },
+    )?;
+    add(
+        registry,
+        AddSubProjects {
+            groups: Arc::clone(groups),
+            sources,
+        },
+    )
 }

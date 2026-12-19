@@ -149,6 +149,11 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 | `explain.ai.max_chars` | Most characters of source text that are sent. A longer symbol is refused with XPL-502, never cut. | whole number | `8000` | not in the project file; locked in the app: security relevant |
 | `explain.ai.max_output_tokens` | Most tokens the explanation may have. Set it in the tab "AI explanation" of the settings; a value saved there counts over this one. | whole number | `4096` | not in the project file; locked in the app: security relevant |
 | `explain.ai.provider` | The provider that explains: none, anthropic (API with a key from the key store of the system) or local (a model behind a loopback address). | one of: `none`, `anthropic`, `local` | `none` | not in the project file; locked in the app: security relevant |
+| `explain.ai.review_generated_markers` | Texts that mark a file as generated when one of its first 20 lines holds one. The review leaves such a file out by default; it can be ticked again. | list of texts | `["auto-generated", "DO NOT EDIT", "@generated", "Code generated"]` | not in the project file; locked in the app: security relevant |
+| `explain.ai.review_generated_suffixes` | File name endings that mark a file as generated. The review leaves such a file out by default; it can be ticked again. | list of texts | `[".g.cs", ".designer.cs", ".pb.go", "_pb2.py"]` | not in the project file; locked in the app: security relevant |
+| `explain.ai.review_max_chars` | Most characters of source text that an AI code review sends (about four characters are one token). A longer text is refused with XPL-503, never cut. Only the settings file of the user changes it, never a project. | whole number | `400000` | not in the project file; locked in the app: security relevant |
+| `explain.ai.review_max_output_tokens` | Most tokens the answer of an AI code review may have. | whole number | `8192` | not in the project file; locked in the app: security relevant |
+| `explain.ai.review_timeout_seconds` | Seconds without any data from the provider after which a request of an AI code review is given up. | whole number | `180` | not in the project file; locked in the app: security relevant |
 | `explain.ai.timeout_seconds` | Seconds without any data from the provider after which a request is given up. Set it in the tab "AI explanation" of the settings; a value saved there counts over this one. | whole number | `60` | not in the project file; locked in the app: security relevant |
 | `explain.flow.max_nodes` | Most nodes that the flow diagram of a function shows unfolded. A function with more nodes is shown with its inner branches folded, and a click unfolds one. | whole number | `60` | – |
 
@@ -245,6 +250,12 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 | `budgets.search_keystroke_ms` | Target for the time between a key in the search field and the updated result list, in milliseconds. | whole number | `10` | – |
 | `budgets.statistics_overview_ms` | Target for the questions of one statistics overview on a project of 20,000 symbols, in milliseconds. | whole number | `20` | – |
 | `budgets.usages_query_ms` | Target for finding the usages of a symbol, in milliseconds. | whole number | `20` | – |
+
+## Projects
+
+| Key | Meaning | Possible values | Default | Set in (differences only) |
+| --- | --- | --- | --- | --- |
+| `projects.stale_hint` | Where the newest scans of the sub projects that a page shows together (such as the bridges of a main project) are further apart than this many days, the page says that one of them is older. | whole number | `1` | not in the app: configuration file |
 
 ## Scan
 

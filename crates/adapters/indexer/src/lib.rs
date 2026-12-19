@@ -12,6 +12,7 @@ mod consts;
 mod env;
 mod error;
 mod inputs;
+mod launcher_version;
 mod memory;
 mod orphans;
 mod package;

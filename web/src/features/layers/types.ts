@@ -19,7 +19,6 @@ export interface SuggestedLayer {
 /** The answer of `layers.suggest`. */
 export interface Suggestion {
   snapshot: number | null;
-  editable: boolean;
   layers: SuggestedLayer[];
   references: number;
   /** Namespaces that no dependency touches; they get no layer. */
@@ -39,7 +38,6 @@ export interface NamespaceEntry {
 
 /** The answer of `layers.get`. */
 export interface LayersData {
-  editable: boolean;
   scanned: boolean;
   layers: LayerEntry[];
   namespaces: NamespaceEntry[];

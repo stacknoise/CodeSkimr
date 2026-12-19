@@ -63,6 +63,7 @@ export async function fetchCoupling(
   project: number,
   signal: AbortSignal,
   current: () => boolean,
+  language: string | null,
 ): Promise<void> {
   const loaded = await runCommand<CouplingAnswer>(
     COMMAND.changeCoupling,
@@ -73,6 +74,7 @@ export async function fetchCoupling(
       only_hidden: onlyHidden(),
       max_files: skipLarge() ? CC_MAX_FILES : 0,
       skip_updates: skipUpdates(),
+      language,
     },
     signal,
   );

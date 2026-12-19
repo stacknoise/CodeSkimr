@@ -3,14 +3,25 @@
 
 use std::sync::Arc;
 
+use crate::architecture_service::ProjectFiles;
 use crate::clock::SystemClock;
+use crate::locations::Locations;
+use crate::project_roots::ProjectRoots;
+use crate::shared_keystore::Secrets;
+use crate::source_arg::classify;
+use crate::wiring::{folder_browser, git_browser};
 use codeskimr_application::config::Config;
 use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::{ProjectGroups, ProjectRepository};
 use codeskimr_application::registry::Registry;
 use codeskimr_application::test_reach::TestReach;
+use codeskimr_domain::{ProjectId, ProjectSource};
 use codeskimr_screens::agent_setup::AgentSetupGet;
+use codeskimr_screens::browse::{BrowseProject, BrowseSource};
 use codeskimr_screens::change_coupling::StatsChangeCoupling;
+use codeskimr_screens::groups::{AddGroup, AddSubProjects, MainSources, ProjectsGroups};
 use codeskimr_screens::mcp_usage::McpLogStats;
+use codeskimr_screens::repo_file::AdoptRepoFile;
 use codeskimr_screens::test_reach::{TestsForSymbol, TestsUntested};
 use codeskimr_server::CommandApi;
 use codeskimr_storage::SqliteStore;
@@ -23,8 +34,10 @@ use codeskimr_storage::SqliteStore;
 pub(crate) fn register(
     registry: &mut Registry,
     store: &Arc<SqliteStore>,
-    config: &Config,
+    (config, locations): (&Config, &Locations),
 ) -> Result<(), CodedError> {
+    let files = ProjectFiles::new(store.clone(), ProjectRoots::new(locations));
+    codeskimr_screens::register_repo_file(registry, Arc::new(files))?;
     codeskimr_screens::register_pages(
         registry,
         store,
@@ -35,6 +48,12 @@ pub(crate) fn register(
         ),
     )?;
     codeskimr_screens::register_agent_setup(registry)?;
+    let groups: Arc<dyn ProjectGroups> = store.clone();
+    codeskimr_screens::register_groups(
+        registry,
+        &groups,
+        (Arc::new(StoreSources(store.clone())), Arc::new(TypedSource)),
+    )?;
     codeskimr_screens::register_mcp_usage(
         registry,
         store.clone(),
@@ -42,15 +61,79 @@ pub(crate) fn register(
     )
 }
 
-/// Makes `tests.untested`, `tests.for_symbol`, `stats.change_coupling` and `mcp_log.stats` reachable over REST.
+/// Makes `tests.untested`, `tests.for_symbol`, `stats.change_coupling`, `mcp_log.stats`,
+/// `agent_setup.get` and `projects.browse` reachable over REST.
 ///
 /// # Errors
 ///
 /// A coded error if the API refuses a command.
 pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
-    api.expose::<StatsChangeCoupling>()?;
-    api.expose::<TestsUntested>()?;
-    api.expose::<TestsForSymbol>()?;
+    expose_tests(api)?;
+    api.expose::<BrowseProject>()?;
+    api.expose::<AdoptRepoFile>()?;
+    api.expose::<ProjectsGroups>()?;
+    api.expose::<AddGroup>()?;
+    api.expose::<AddSubProjects>()?;
     api.expose::<AgentSetupGet>()?;
     api.expose::<McpLogStats>()
+}
+
+/// The commands of the views over the tests and the change coupling.
+fn expose_tests(api: &mut CommandApi) -> Result<(), CodedError> {
+    api.expose::<StatsChangeCoupling>()?;
+    api.expose::<TestsUntested>()?;
+    api.expose::<TestsForSymbol>()
+}
+
+/// Tells the source of a main project from the catalog.
+struct StoreSources(Arc<SqliteStore>);
+
+impl MainSources for StoreSources {
+    fn source_of(&self, project: ProjectId) -> Result<ProjectSource, CodedError> {
+        Ok(self.0.project(project)?.source)
+    }
+}
+
+/// Tells the folder of the text of the dialog "Add project" with the rules of `projects.add`.
+struct TypedSource;
+
+impl BrowseSource for TypedSource {
+    fn source(
+        &self,
+        text: &str,
+        branch: Option<&str>,
+        credential: Option<&str>,
+    ) -> Result<ProjectSource, CodedError> {
+        let spec = classify(text, branch)?;
+        let spec = match credential {
+            Some(name) => spec.with_credential(name)?,
+            None => spec,
+        };
+        Ok(spec.source)
+    }
+}
+
+/// Registers `projects.browse`, the look into a folder for sub projects (ADR 0256).
+///
+/// # Errors
+///
+/// `PRS` failures if the language packs cannot be loaded, or a coded error if the registry refuses
+/// the command.
+pub(crate) fn register_browse(
+    registry: &mut Registry,
+    config: &Config,
+    (locations, secrets, catalog): (&Locations, &Arc<Secrets>, &Arc<SqliteStore>),
+) -> Result<(), CodedError> {
+    codeskimr_screens::register_browse(
+        registry,
+        (
+            folder_browser(config, locations)?,
+            git_browser(config, locations, secrets)?,
+            (
+                Arc::new(TypedSource),
+                Arc::new(StoreSources(catalog.clone())),
+            ),
+        ),
+        config.scan.max_scope_entries,
+    )
 }

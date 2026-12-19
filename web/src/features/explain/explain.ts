@@ -22,6 +22,7 @@ const [busy, setBusy] = createSignal(false);
 const [failure, setFailure] = createSignal<Failure | null>(null);
 const [node, setNode] = createSignal<number | null>(null);
 const [choosing, setChoosing] = createSignal(false);
+const [flowKind, setFlowKind] = createSignal(true);
 const [open, setOpen] = createSignal<ReadonlySet<number>>(new Set<number>());
 
 /** The view the user chose last, if it can be chosen now; the flow diagram if there is none. */
@@ -88,8 +89,12 @@ async function readAnswer(
 
 /** Whether the flow diagram exists for the shown symbol; it does not while no answer is there. */
 export function flowOff(): boolean {
-  return answer()?.mode === MODE_CODE;
+  return !flowKind() || answer()?.mode === MODE_CODE;
 }
+
+/** Whether the flow diagram is off because of the kind of the symbol (a type, a declaration), not
+ * because of its language. It holds before the answer is there, and when there is none. */
+export const flowOffForKind = () => !flowKind();
 
 /** Reads the explanation of a symbol; an earlier read that is still running is dropped. */
 export async function loadExplanation(
@@ -99,6 +104,7 @@ export async function loadExplanation(
 ): Promise<void> {
   sequence += 1;
   const mine = sequence;
+  setFlowKind(hasFlow);
   setBusy(true);
   setFailure(null);
   setNode(null);

@@ -140,6 +140,35 @@ fn the_complexity_ranking_holds_callables_with_their_rating_and_keeps_the_limit(
 }
 
 #[test]
+fn the_overview_can_be_cut_to_one_language() {
+    let fixture = Fixture::installed(None);
+    let id = project(&fixture);
+    let all = fixture
+        .call("stats.overview", json!({ "project": id }))
+        .unwrap();
+    let same = fixture
+        .call(
+            "stats.overview",
+            json!({ "project": id, "language": "csharp" }),
+        )
+        .unwrap();
+    assert_eq!(same["ranked"], all["ranked"]);
+    assert_eq!(same["files"], all["files"]);
+    assert_eq!(same["symbols"], all["symbols"]);
+    let other = fixture
+        .call(
+            "stats.overview",
+            json!({ "project": id, "language": "python" }),
+        )
+        .unwrap();
+    assert_eq!(other["ranked"], 0);
+    assert_eq!(other["files"], 0);
+    assert_eq!(other["symbols"], 0);
+    assert_eq!(other["references"]["certain"], 0);
+    assert_eq!(other["top"]["complexity"].as_array().unwrap().len(), 0);
+}
+
+#[test]
 fn the_overview_counts_usages_unused_symbols_and_complexity() {
     let fixture = Fixture::installed(None);
     let id = project(&fixture);

@@ -84,7 +84,7 @@ pub fn parse(text: &str, span: Span) -> Result<Vec<PseudoLine>, CodedError> {
 }
 
 /// The text without a code fence around it, which some models add although they are told not to.
-fn strip_fence(text: &str) -> &str {
+pub(crate) fn strip_fence(text: &str) -> &str {
     let trimmed = text.trim();
     let Some(inner) = trimmed.strip_prefix(FENCE_MARK) else {
         return trimmed;

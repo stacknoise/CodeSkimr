@@ -14,6 +14,7 @@ import { failed } from "../explorer/failure";
 import { count } from "../projects/format";
 import type { ProjectRow } from "../projects/types";
 import { BareButton } from "../../shared/ui/Button";
+import { LanguageSelect } from "../../shared/ui/LanguageSelect";
 import { Select } from "../../shared/ui/Select";
 import {
   ALL_PATTERNS,
@@ -32,7 +33,9 @@ import {
   patternFilter,
   pickedGroup,
   pickGroup,
+  placesLanguage,
   placesSort,
+  setPlacesLanguage,
   setPlacesSort,
 } from "./patterns";
 import { sortPlaces } from "./placesOrder";
@@ -179,6 +182,17 @@ function Filter(props: { places: readonly PatternPlace[] }) {
   );
 }
 
+/** The choice of the language the places are cut to. */
+function PlacesLanguage(props: { row: ProjectRow }) {
+  return (
+    <LanguageSelect
+      languages={props.row.languages.map((info) => info.language)}
+      value={placesLanguage()}
+      onChange={setPlacesLanguage}
+    />
+  );
+}
+
 /** What the search could not do: the languages it does not judge and the places it left out. */
 function Notes(props: { notJudged: readonly string[]; leftOut: number }) {
   return (
@@ -201,6 +215,43 @@ function Notes(props: { notJudged: readonly string[]; leftOut: number }) {
   );
 }
 
+/** The states of the answer: the failure, the loading note, the empty note and the list. */
+function Results(props: {
+  row: ProjectRow;
+  answer: Resource<PatternsAnswer | undefined>;
+  all: readonly PatternPlace[];
+  shown: readonly PatternPlace[];
+}) {
+  const answer = props.answer;
+  return (
+    <>
+      <Show when={answer.error}>
+        {(error) => (
+          <NoticeBox alert text={t(I18N_KEYS.PATTERNS_PLACES_FAILED)} code={failed(error()).code} />
+        )}
+      </Show>
+      <Show when={answer.loading && answer.latest === undefined}>
+        <p class={styles.note}>{t(I18N_KEYS.PATTERNS_PLACES_LOADING)}</p>
+      </Show>
+      <Show when={!answer.loading && !answer.error && props.all.length === 0}>
+        <p class={styles.note}>{t(I18N_KEYS.PATTERNS_PLACES_NONE)}</p>
+      </Show>
+      <div class={styles.filters}>
+        <Show when={props.all.length > 0}>
+          <Filter places={props.all} />
+        </Show>
+        <PlacesLanguage row={props.row} />
+      </div>
+      <Show when={props.all.length > 0}>
+        <p class={styles.note}>
+          {t(I18N_KEYS.PATTERNS_PLACES_COUNT, { count: props.shown.length })}
+        </p>
+        <Table project={props.row.id} places={props.shown} running={props.row.running} />
+      </Show>
+    </>
+  );
+}
+
 /** The tab "Patterns in the project" (ADR 0152, mock 69 D): the places that the newest scan
  * shows, a table that sorts by every column, and the roles of the picked place beside it. */
 export function PlacesTab(props: {
@@ -218,26 +269,7 @@ export function PlacesTab(props: {
       <div class={styles.placesMain}>
         {props.head}
         <p class={styles.note}>{t(I18N_KEYS.PATTERNS_PLACES_HINT)}</p>
-        <Show when={answer.error}>
-          {(error) => (
-            <NoticeBox
-              alert
-              text={t(I18N_KEYS.PATTERNS_PLACES_FAILED)}
-              code={failed(error()).code}
-            />
-          )}
-        </Show>
-        <Show when={answer.loading && answer.latest === undefined}>
-          <p class={styles.note}>{t(I18N_KEYS.PATTERNS_PLACES_LOADING)}</p>
-        </Show>
-        <Show when={!answer.loading && !answer.error && all().length === 0}>
-          <p class={styles.note}>{t(I18N_KEYS.PATTERNS_PLACES_NONE)}</p>
-        </Show>
-        <Show when={all().length > 0}>
-          <Filter places={all()} />
-          <p class={styles.note}>{t(I18N_KEYS.PATTERNS_PLACES_COUNT, { count: shown().length })}</p>
-          <Table project={props.row.id} places={shown()} running={props.row.running} />
-        </Show>
+        <Results row={props.row} answer={answer} all={all()} shown={shown()} />
         <Notes notJudged={answer.latest?.not_judged ?? []} leftOut={answer.latest?.left_out ?? 0} />
       </div>
       <Panel places={all()} />

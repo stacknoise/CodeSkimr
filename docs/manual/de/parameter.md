@@ -107,6 +107,11 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 | `explain.ai.max_chars` | Höchstzahl der Zeichen Quelltext, die gesendet werden. Ein längeres Symbol wird mit XPL-502 abgelehnt, nie gekürzt. | ganze Zahl | `8000` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `explain.ai.max_output_tokens` | Höchstzahl der Token, die die Erklärung haben darf. Einstellbar im Reiter „KI-Erklärung“ der Einstellungen; ein dort gespeicherter Wert gilt vor diesem. | ganze Zahl | `4096` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `explain.ai.provider` | Der Anbieter, der erklärt: none, anthropic (API mit einem Schlüssel aus dem Schlüsselbund des Systems) oder local (ein Modell hinter einer Loopback-Adresse). | eines von: `none`, `anthropic`, `local` | `none` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `explain.ai.review_generated_markers` | Texte, die eine Datei als erzeugt kennzeichnen, wenn eine ihrer ersten 20 Zeilen einen enthält. Der Review lässt solche Dateien standardmäßig weg; sie lassen sich wieder anhaken. | Liste von Texten | `["auto-generated", "DO NOT EDIT", "@generated", "Code generated"]` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `explain.ai.review_generated_suffixes` | Dateiendungen, die eine Datei als erzeugt kennzeichnen. Der Review lässt solche Dateien standardmäßig weg; sie lassen sich wieder anhaken. | Liste von Texten | `[".g.cs", ".designer.cs", ".pb.go", "_pb2.py"]` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `explain.ai.review_max_chars` | Höchstzahl der Zeichen Quelltext, die ein KI-Codereview sendet (etwa vier Zeichen sind ein Token). Ein längerer Text wird mit XPL-503 abgelehnt, nie gekürzt. Nur die Einstellungsdatei des Benutzers ändert den Wert, nie ein Projekt. | ganze Zahl | `400000` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `explain.ai.review_max_output_tokens` | Höchstzahl der Tokens, die die Antwort eines KI-Codereviews haben darf. | ganze Zahl | `8192` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `explain.ai.review_timeout_seconds` | Sekunden ohne Daten vom Anbieter, nach denen eine Anfrage eines KI-Codereviews aufgegeben wird. | ganze Zahl | `180` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `explain.ai.timeout_seconds` | Sekunden ohne Daten vom Anbieter, nach denen eine Anfrage aufgegeben wird. Einstellbar im Reiter „KI-Erklärung“ der Einstellungen; ein dort gespeicherter Wert gilt vor diesem. | ganze Zahl | `60` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `explain.flow.max_nodes` | Höchstzahl der Knoten, die das Ablaufdiagramm einer Funktion aufgeklappt zeigt. Eine Funktion mit mehr Knoten wird mit eingeklappten inneren Zweigen gezeigt, ein Klick klappt einen auf. | ganze Zahl | `60` | – |
 
@@ -221,6 +226,12 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 | `ui.launch_code_seconds` | Wie lange ein einmaliger Startcode gültig bleibt, in Sekunden. | ganze Zahl | `60` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `ui.level2_poll_max_seconds` | Wie lange der Bildschirm Projekte weiterfragt, in Sekunden. Danach hört er auf und bietet den Schalter wieder an. | ganze Zahl | `300` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `ui.level2_poll_seconds` | Wie oft der Bildschirm Projekte nach dem Zustand von Stufe 2 fragt, solange das Bestätigungsfenster offen ist, in Sekunden. | ganze Zahl | `2` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+
+## Projekte
+
+| Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in (nur Abweichungen) |
+| --- | --- | --- | --- | --- |
+| `projects.stale_hint` | Liegen die neuesten Scans der Unterprojekte, die eine Seite zusammen zeigt (etwa die Brücken eines Hauptprojekts), weiter als so viele Tage auseinander, weist die Seite darauf hin, dass einer älter ist. | ganze Zahl | `1` | nicht in der App: Konfigurationsdatei |
 
 ## Scan
 

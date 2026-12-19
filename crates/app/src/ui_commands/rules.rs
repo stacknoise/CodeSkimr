@@ -1,6 +1,7 @@
 //! The command behind the screen "Rules": the architecture rules of the project file with their
 //! violations, judged against the held state (ADR 0104).
 
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -8,14 +9,17 @@ use codeskimr_application::access;
 use codeskimr_application::activity::Activity;
 use codeskimr_application::config::{CycleRule, Rules};
 use codeskimr_application::error::CodedError;
+use codeskimr_application::language_input::{language_of, language_paths};
 use codeskimr_application::locate::Located;
 use codeskimr_application::ports::{Clock, ReferencePlaces};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
-use codeskimr_application::rules::{BASELINE_FILE, Baseline, Outcome, Ring, RuleKind, report};
+use codeskimr_application::rules::{
+    BASELINE_FILE, Baseline, Outcome, Ring, RuleKind, report, report_cut,
+};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    COLUMN_OFFSET, JobKind, LINE_OFFSET, Layer, Permission, Project, ProjectSource, QualifiedName,
-    RootLookup, SnapshotId, Timestamp, layer_position_in,
+    COLUMN_OFFSET, JobKind, LINE_OFFSET, Layer, Permission, Project, QualifiedName, RootLookup,
+    SnapshotId, Timestamp, layer_position_in,
 };
 use serde::{Deserialize, Serialize};
 
@@ -32,10 +36,13 @@ use crate::project_file::lock_project_files;
 use crate::rules_check::{project_file_state, project_files};
 
 /// The input of `rules.show`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct ShowInput {
     /// Id of the project.
     pub project: u64,
+    /// Only the violations in the files of this language; `None` for all languages.
+    #[serde(default)]
+    pub language: Option<String>,
 }
 
 /// One place of a violation, as the editor counts: lines and columns start at 1.
@@ -331,17 +338,19 @@ impl Command for RulesShow {
             JobKind::Rules,
             request.input.project,
         );
-        tracked.finish(self.show(request.input))
+        tracked.finish(self.show(&request.input))
     }
 }
 
 impl RulesShow {
     /// The rules of the project with their violations over its newest scan.
-    fn show(&self, input: ShowInput) -> Result<RulesOut, CodedError> {
+    fn show(&self, input: &ShowInput) -> Result<RulesOut, CodedError> {
         let (project, snapshot) = self.ports.project_and_newest(input.project)?;
         let snapshot_id = snapshot.map(|snapshot| snapshot.id);
-        let files = project_files(&project.source)?;
-        let holdable = matches!(project.source, ProjectSource::Folder(_));
+        let files = project_files(&self.ports.roots.file_dir(&project))?;
+        let holdable = true;
+        let language = language_of(input.language.as_deref())?;
+        let files_cut = language_paths(self.ports.index.as_ref(), project.id, language.as_ref())?;
         let shown = judged(
             self.ports.references.as_ref(),
             &Candidate {
@@ -349,6 +358,7 @@ impl RulesShow {
                 layers: files.layers.as_deref().unwrap_or(&project.layers),
                 baseline: files.baseline.as_ref(),
                 holdable,
+                files: files_cut.as_ref(),
             },
             snapshot_id,
         )?;
@@ -369,19 +379,8 @@ pub(super) struct Candidate<'a> {
     pub(super) layers: &'a [Layer],
     pub(super) baseline: Option<&'a Baseline>,
     pub(super) holdable: bool,
-}
-
-/// The lookup of the root symbols, read only if a layer lists `(root)` (ADR 0201).
-fn root_of(
-    layers: &[Layer],
-    references: &dyn ReferencePlaces,
-    snapshot: SnapshotId,
-) -> Result<RootLookup, CodedError> {
-    if layers.iter().any(Layer::lists_root) {
-        Ok(references.namespaces(snapshot)?.root_lookup())
-    } else {
-        Ok(RootLookup::default())
-    }
+    /// Only the violations in these files count; `None` for all of them.
+    pub(super) files: Option<&'a BTreeSet<String>>,
 }
 
 /// The answer of `rules.show` for `candidate` over the references of `snapshot`; without a scan
@@ -406,14 +405,12 @@ pub(super) fn judged(
             new: 0,
         });
     };
-    let answer = report(
-        candidate.rules,
-        candidate.layers,
-        candidate.baseline,
+    let (answer, root) = report_cut(
+        (candidate.rules, candidate.layers, candidate.baseline),
         references,
         snapshot,
+        candidate.files,
     )?;
-    let root = root_of(candidate.layers, references, snapshot)?;
     Ok(RulesOut {
         scanned: true,
         holdable,
@@ -440,28 +437,21 @@ pub struct Held {
 /// file, in place of the one that was there (ADR 0104, decision 4).
 ///
 /// # Errors
-/// - `PRJ-101` for a Git project: it has no folder the file could stand in.
 /// - `CFG-101` / `CFG-102` if the project file cannot be read (the old held state is replaced, so
 ///   it is not read), a coded failure of the `STO` group, `CFG-104` if the file cannot be written.
 pub(crate) fn hold(
     references: &dyn ReferencePlaces,
-    project: &Project,
+    (project, dir): (&Project, &Path),
     snapshot: SnapshotId,
     now: Timestamp,
 ) -> Result<Held, CodedError> {
-    let ProjectSource::Folder(folder) = &project.source else {
-        return Err(CodedError::new(ErrorCode::ProjectSourceInvalid));
-    };
-    let files = project_file_state(&project.source)?;
+    let files = project_file_state(dir)?;
     let layers = files.layers.as_deref().unwrap_or(&project.layers);
     let answer = report(&files.rules, layers, None, references, snapshot)?;
     let held_on = now.iso_date();
     let state = Baseline::holding(&held_on, &answer.outcomes);
     let _files = lock_project_files();
-    write_project_file(
-        &Path::new(folder.as_str()).join(BASELINE_FILE),
-        &state.to_text()?,
-    )?;
+    write_project_file(&dir.join(BASELINE_FILE), &state.to_text()?)?;
     Ok(Held {
         held_on,
         entries: state.entries.len(),
@@ -487,20 +477,17 @@ impl Command for RulesHold {
     };
 
     /// # Errors
-    /// - `PRJ-201` for an unknown project, `PRJ-101` for a Git project (it has no folder for the
-    ///   file), `MCP-203` before the first scan.
+    /// - `PRJ-201` for an unknown project, `MCP-203` before the first scan.
     /// - `CFG-101` / `CFG-102` if the project file cannot be read (the old held state is replaced,
     ///   so it is not read), `CFG-104` if the file cannot be written.
     fn execute(&self, request: Request<'_, Self>) -> Result<Held, CodedError> {
         access::require(request.principal, Permission::Manage)?;
         let (project, snapshot) = self.ports.project_and_newest(request.input.project)?;
-        if !matches!(project.source, ProjectSource::Folder(_)) {
-            return Err(CodedError::new(ErrorCode::ProjectSourceInvalid));
-        }
+        let dir = self.ports.roots.writable_file_dir(&project)?;
         let snapshot = snapshot.ok_or_else(|| CodedError::new(ErrorCode::ProjectNotScanned))?;
         hold(
             self.ports.references.as_ref(),
-            &project,
+            (&project, &dir),
             snapshot.id,
             SystemClock.now(),
         )

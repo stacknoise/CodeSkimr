@@ -104,3 +104,60 @@ provider side and leaves the consumer side empty, because only the user knows wh
 Not read: a base path on a class, routes that name the method in an argument, TypeScript
 decorators and frameworks outside the list. The Python shape can also match a decorator that is no
 route (`@cache.get("k")`); a draft is only a proposal and links nothing until it is saved.
+
+## Across the sub projects of a main project (ADR 0256)
+
+A main project has no symbols of its own, so its rules live in its own project file and name the
+sub project of each side in `project` (the name of the sub project, or `*` for all of them):
+
+```toml
+[[bridges.rule]]
+name = "orders"
+kind = "route"
+contract = "GET /api/orders/{id}"
+
+[bridges.rule.provider]
+project = "backend"
+language = "csharp"
+symbols = ["Orders.Get*"]
+
+[bridges.rule.consumer]
+project = "web"
+language = "typescript"
+```
+
+- `project` is looked up only among the sub projects of this main project, never among all
+  projects of the program. A side without it, or one that names something else, is `CFG-114`.
+  The other conditions of a side work as inside one project; `project` alone does not make a side
+  valid.
+- The pass reads the newest snapshot of each sub project that a rule names, read-only, and stores
+  nothing in the sub projects. A rescan of one sub project is enough to refresh the links.
+- A link names the sub project and the snapshot of both ends. A sub project without a scan links
+  nothing and is listed in `waiting` of the rule. When the newest scans of the named sub projects
+  lie more than `projects.stale_hint` days apart (default 1), the answer is `stale` and names the
+  oldest one (`oldest`), which is the one to scan again.
+- `bridges.show`, `codeskimr bridges` and `get_bridges` answer for a main project this way. The
+  links are worked out when asked, nothing is kept in memory yet.
+
+### In the usages of a sub project (mock 109 C)
+
+The usages of a symbol of a sub project also list the bridge links of the main project that reach
+into another sub project: the row carries the chip "Sub project web", and a click on the name opens
+the symbol in the explorer of that sub project. A switch "Bridges from other sub projects" in the
+head of the bridge section hides them. They count in `bridged` and in the bridge hits of
+`usages.query`; the field `project` of such a hit names the sub project, and its layer is empty
+because the layers belong to the sub project it lies in. The links come from the newest scan of each
+sub project (`MainViews`, kept in memory until one of them has a newer one or the rules change);
+a main project whose rules cannot be read adds no links, the usages of the scan do not fail with it.
+
+### The diagram of a main project (mock 109 B)
+
+The bridges page of a main project opens on a diagram: the sub projects are boxes (name and age of
+their newest scan), the links between them are bundled arrows from the consumer to the provider.
+The thickness is the number of links, the label counts them by kind ("12 routes · 5 names"); the
+heaviest arrow lies on top and no number is hidden. A click on an arrow, or Enter on it, fills the
+table of links below with the links of that pair. The arrows come from the field `flows` of the
+report (`bridges.show`, MCP `get_bridges`): per rule and pair of sub projects the number of links;
+links inside one sub project are not counted. The report holds the first five links of each pair of sub projects per rule, so every
+arrow has links for the table; the count in its head is the full number. The mock's switch "count tests" is not built: the report does not
+know which symbols are tests.

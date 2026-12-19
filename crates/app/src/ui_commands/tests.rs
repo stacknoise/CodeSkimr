@@ -41,7 +41,7 @@ pub(crate) struct Fixture {
 }
 
 impl Fixture {
-    pub(super) fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self::installed(None)
     }
 
@@ -186,7 +186,7 @@ impl Fixture {
 }
 
 /// Every command of the registry, in the order the API lists them.
-const COMMAND_IDS: [&str; 149] = [
+const COMMAND_IDS: [&str; 158] = [
     "agent_setup.get",
     "alerts.dismiss",
     "alerts.dismiss_all",
@@ -274,10 +274,15 @@ const COMMAND_IDS: [&str; 149] = [
     "preferences.set",
     "project_file.open",
     "projects.add",
+    "projects.add_group",
+    "projects.add_subs",
+    "projects.adopt_repo_file",
+    "projects.browse",
     "projects.cancel",
     "projects.compact",
     "projects.database_sizes",
     "projects.folder_dialog",
+    "projects.groups",
     "projects.list",
     "projects.pick_folder",
     "projects.remove",
@@ -325,6 +330,10 @@ const COMMAND_IDS: [&str; 149] = [
     "symbols.explain_ai",
     "symbols.path",
     "symbols.path_reach",
+    "symbols.review_ai_cancel",
+    "symbols.review_ai_get",
+    "symbols.review_ai_preview",
+    "symbols.review_ai_start",
     "symbols.sequence",
     "tests.for_symbol",
     "tests.untested",
@@ -512,7 +521,7 @@ fn an_unknown_project_cannot_be_scanned() {
     assert_eq!(result, Err("PRJ-201"));
 }
 
-pub(super) fn added(fixture: &Fixture) -> u64 {
+pub(crate) fn added(fixture: &Fixture) -> u64 {
     let scanned = fixture
         .call("projects.add", json!({ "source": fixture.folder() }))
         .unwrap();
@@ -1032,6 +1041,67 @@ fn the_source_of_a_type_and_of_a_member_comes_from_the_project_folder() {
     );
 }
 
+/// Turns the scanned folder project `id` into a Git project whose clone is a copy of the folder,
+/// or into one without a clone when `clone` is false.
+fn made_git_project(fixture: &Fixture, id: u64, clone: bool) {
+    let store = SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap();
+    let url = codeskimr_domain::GitUrl::new("https://example.org/demo.git").unwrap();
+    let branch = codeskimr_domain::BranchName::new("main").unwrap();
+    if clone {
+        let target = codeskimr_source::GitCache::new(fixture.locations.git_cache())
+            .checkout_dir(&url, &branch);
+        fs::create_dir_all(&target).unwrap();
+        for entry in fs::read_dir(fixture.folder()).unwrap() {
+            let entry = entry.unwrap();
+            fs::copy(entry.path(), target.join(entry.file_name())).unwrap();
+        }
+    }
+    let project = Project {
+        id: ProjectId::new(id),
+        name: ProjectName::new("app").unwrap(),
+        source: ProjectSource::Git {
+            url,
+            branch,
+            credential: None,
+        },
+        layers: Vec::new(),
+    };
+    store.save_project(&project).unwrap();
+}
+
+#[test]
+fn the_source_of_a_git_project_comes_from_its_clone() {
+    let fixture = Fixture::new();
+    let project = added(&fixture);
+    let id = type_id(&fixture, project);
+    made_git_project(&fixture, project, true);
+    let shown = fixture
+        .call(
+            "explorer.source",
+            json!({ "project": project, "symbol": id }),
+        )
+        .unwrap();
+    assert_eq!(shown["available"], true);
+    assert_eq!(shown["lines"][0], "public class Calculator");
+    assert_eq!(shown["stale"], false);
+}
+
+#[test]
+fn a_git_project_without_a_clone_has_no_source_to_show() {
+    let fixture = Fixture::new();
+    let project = added(&fixture);
+    let id = type_id(&fixture, project);
+    made_git_project(&fixture, project, false);
+    let shown = fixture
+        .call(
+            "explorer.source",
+            json!({ "project": project, "symbol": id }),
+        )
+        .unwrap();
+    assert_eq!(shown["available"], false);
+    assert_eq!(shown["lines"], json!([]));
+}
+
 #[test]
 fn short_pieces_of_code_are_coloured_by_the_language_of_their_file() {
     let fixture = Fixture::new();
@@ -1153,7 +1223,7 @@ fn the_source_of_a_project_without_a_scan_is_refused() {
 
 const CALLER: &str = "namespace Demo;\n\npublic class Checkout\n{\n    public int Total(Calculator calculator)\n    {\n        return calculator.Add(1, 2);\n    }\n}\n";
 
-pub(super) fn member_id(fixture: &Fixture, project: u64, name: &str) -> Value {
+pub(crate) fn member_id(fixture: &Fixture, project: u64, name: &str) -> Value {
     let id = type_id(fixture, project);
     fixture
         .call(

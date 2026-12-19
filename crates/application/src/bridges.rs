@@ -4,8 +4,10 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{Direction, Project, SnapshotId, SymbolId};
+use codeskimr_domain::{Direction, Project, ProjectId, SnapshotId, SymbolId};
 
+use crate::bridge_main_report::MainBridgeReport;
+use crate::bridge_main_view::CrossNeighbour;
 use crate::config::{BridgeKind, BridgeRule, Bridges};
 use crate::consts::BRIDGE_CACHE_SNAPSHOTS;
 use crate::error::CodedError;
@@ -276,4 +278,44 @@ pub trait BridgeLinks: Send + Sync {
     /// # Errors
     /// A coded failure of the `STO` group.
     fn judged(&self, bridges: &Bridges, snapshot: SnapshotId) -> Result<BridgeView, CodedError>;
+
+    /// The bridges of `project` over its sub projects, if it is a main project (ADR 0256): the
+    /// newest snapshot of each sub project is read, nothing is stored. `None` for any other project.
+    ///
+    /// # Errors
+    /// `CFG-101` / `CFG-102` if the project file cannot be read or holds an invalid value, `CFG-114`
+    /// for a rule that names no sub project of the main project, otherwise a coded failure of the
+    /// `STO` group.
+    fn main_report(&self, project: &Project) -> Result<Option<MainBridgeReport>, CodedError> {
+        let _ = project;
+        Ok(None)
+    }
+
+    /// The links that reach from the symbol `symbol` of the sub project `project` into other sub
+    /// projects, or from them into it, over the bridge rules of its main project (ADR 0256,
+    /// mock 109 C). Empty for a project that is no sub project, and for one whose main project has
+    /// rules that cannot be read or are not valid: the usages of the scan must not fail with it.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn sub_uses(
+        &self,
+        project: ProjectId,
+        symbol: SymbolId,
+        direction: Direction,
+    ) -> Result<Vec<CrossNeighbour>, CodedError> {
+        let _ = (project, symbol, direction);
+        Ok(Vec::new())
+    }
+
+    /// Whether `rules` may be saved as the bridge rules of `project`: for a main project every side
+    /// must name a sub project of it (ADR 0256); any other project accepts any rules.
+    ///
+    /// # Errors
+    /// `CFG-114` for a side of a main project that names no sub project of it, otherwise a coded
+    /// failure of the `STO` group.
+    fn check_main_rules(&self, project: ProjectId, rules: &[BridgeRule]) -> Result<(), CodedError> {
+        let _ = (project, rules);
+        Ok(())
+    }
 }

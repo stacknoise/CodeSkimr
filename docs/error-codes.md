@@ -41,6 +41,7 @@ Owner: `codeskimr_application`
 | CFG-111 | `architecture_weakening_not_allowed` | error | no | 1.1.0 | The change would loosen the layers or rules, and the setting `architecture.agent_write` of the project allows only changes that strengthen them (ADR 0188). |
 | CFG-112 | `architecture_preview_mismatch` | error | no | 1.1.0 | The change was not applied: the digest does not belong to the preview of this change and the current file, so ask for a new preview first (ADR 0188). |
 | CFG-113 | `architecture_too_many_writes` | error | no | 1.1.0 | Too many changes of the layers and rules by agents in the last minute (ADR 0188). |
+| CFG-114 | `bridge_project_unknown` | error | no | 1.1.0 | A bridge rule of a main project names no sub project on one of its sides, or one that is no sub project of it (ADR 0256). |
 
 ## PRJ – Projects and snapshots
 
@@ -54,6 +55,13 @@ Owner: `codeskimr_application`
 | PRJ-104 | `project_retention_invalid` | error | no | 1.1.0 | The number of snapshots a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count). |
 | PRJ-105 | `project_recent_scans_invalid` | error | no | 1.1.0 | The number of last scans a project lists is 0 or above the limit (the larger of scans.recent_max and scans.recent_count). |
 | PRJ-106 | `project_name_ambiguous` | error | no | 1.1.0 | The display name belongs to several registered projects; give the id of one from the project list (issue 1333). |
+| PRJ-107 | `sub_path_invalid` | error | no | 1.1.0 | The sub path of a sub project is empty, absolute, names a drive, has a .. part or a control character, or is no folder inside the source of its main project (ADR 0256). |
+| PRJ-108 | `sub_path_overlaps` | error | no | 1.1.0 | The sub path equals the sub path of another sub project of the same main project, or lies above or below it; sub paths never overlap (ADR 0256). |
+| PRJ-109 | `sub_project_nesting` | error | no | 1.1.0 | A sub project cannot be a main project and a main project cannot be a sub project; only one level exists (ADR 0256). |
+| PRJ-110 | `sub_project_source_unsupported` | error | no | 1.1.0 | The source of a sub project is not the source of its main project: a folder source needs a folder below the main folder, a Git source the same repository, branch and credential (ADR 0256). |
+| PRJ-111 | `sub_project_name_taken` | error | no | 1.1.0 | The name of a new sub project is used by another project or twice in the same request; the name of a sub project is unique among all projects (ADR 0256). |
+| PRJ-112 | `repo_file_not_adoptable` | error | no | 1.1.0 | The repository of a Git project has no `.codeskimr.toml` to take over, or the project has a local project file already (ADR 0255). Nothing is copied. |
+| PRJ-113 | `sub_projects_choice_missing` | error | no | 1.1.0 | A main project with sub projects cannot be removed without saying what happens to them: remove them too, or keep them as projects without a main project (ADR 0256). |
 | PRJ-201 | `project_not_found` | error | no | 0.1.0 | No project with this id exists. |
 | PRJ-301 | `project_already_registered` | error | no | 0.1.0 | A project with the same source is already registered. |
 | PRJ-302 | `snapshot_in_progress` | error | no | 0.1.0 | A scan for this project is already running, in this or in another program. |
@@ -308,15 +316,18 @@ Owner: `codeskimr`
 
 | Code | Name | Severity | Retryable | Since | Description |
 |---|---|---|---|---|---|
-| XPL-201 | `symbol_has_no_body` | error | no | 1.1.0 | The symbol has no code to explain: it is a type or a field, the project is a Git source and not a folder on this machine, or the lines do not exist any more (ADR 0158). |
+| XPL-201 | `symbol_has_no_body` | error | no | 1.1.0 | The symbol has no code of a kind that this view explains: the flow diagram, the sequence and the pseudocode need a function, method or constructor (ADR 0158, ADR 0228). |
+| XPL-203 | `source_not_on_machine` | error | no | 1.1.0 | The project is a Git source that has no clone on this machine yet, so its code cannot be read to explain it (ADR 0158, ADR 0255). |
 | XPL-202 | `language_not_covered` | error | no | 1.1.0 | The language pack of the symbol has no flow.scm, or the code cannot be read into a flow, so the flow diagram is not offered for it (ADR 0158). |
 | XPL-501 | `file_too_long_to_explain` | error | no | 1.1.0 | The file of the symbol has more lines than the explanation reads, so its flow diagram is not offered (ADR 0158). |
+| XPL-204 | `review_not_in_memory` | error | no | 1.1.0 | The result of this AI code review is not in memory any more: the program was restarted since, or the result was dropped because newer ones took its place. Reviews are never stored on disk (ADR 0257). |
 | XPL-301 | `file_changed_since_scan` | error | yes | 1.1.0 | The file of the symbol changed since the newest scan and its lines no longer fit the symbol, so no flow diagram can be drawn; a new scan makes the symbol match the file again (ADR 0158). |
 | XPL-401 | `ai_explanation_switched_off` | error | no | 1.1.0 | The AI explanation is switched off in the settings, so no source text is sent (ADR 0187). |
 | XPL-403 | `code_holds_a_secret` | error | no | 1.1.0 | The source text of the symbol looks like it holds a secret (a key, a token, a password), so it is never sent to an AI provider (ADR 0187). |
 | XPL-402 | `ai_provider_not_set_up` | error | no | 1.1.0 | The AI explanation is on, but no provider is chosen, or the provider needs an API key that is not stored yet (ADR 0187). |
 | XPL-404 | `ai_preview_not_confirmed` | error | no | 1.1.0 | The text was asked to be sent without the preview that names it, or the text changed since the preview, so nothing was sent (ADR 0187). |
 | XPL-502 | `symbol_too_long_to_send` | error | no | 1.1.0 | The source text of the symbol is longer than explain.ai.max_chars, so it is refused and not cut (ADR 0187). |
+| XPL-503 | `review_too_long_to_send` | error | no | 1.1.0 | The text of the AI code review is longer than explain.ai.review_max_chars, so it is refused and not cut; deselect files to make it smaller (ADR 0257). |
 | XPL-601 | `ai_provider_unreachable` | error | yes | 1.1.0 | The AI provider did not answer: the connection failed or timed out (ADR 0187). |
 | XPL-602 | `ai_provider_refused` | error | no | 1.1.0 | The AI provider refused the request or answered with something that is not an explanation, for example a wrong API key or an unknown model (ADR 0187). |
 | XPL-603 | `ai_answer_cut_off` | error | no | 1.1.0 | The model used up explain.ai.max_output_tokens before it wrote an answer, as a reasoning model does with its thoughts. Raise the limit (ADR 0187). |

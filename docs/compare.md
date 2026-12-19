@@ -66,7 +66,7 @@ The use case reads the history, the naming rules and the facts of the two snapsh
 
 The registered command `symbols.compare` (permission `read_source`) shows the code of two symbols, or of two places of a file, side by side. A side is a symbol of the newest scan (`{ "symbol": id }` or `{ "name": qualified name }`) or lines of a file (`{ "path", "first_line", "last_line" }`), because a finding of the convention check names a place. A place must lie in a file of the newest scan (otherwise `SRC-201`) and the lines must exist (otherwise `CMP-402`). The answer has per side the name, kind, language, path, lines, the colour runs and the measured values, then the rows of the difference (`equal`, `removed`, `added`, `changed`, each with the index of the line on the left and on the right), their counts and, for two symbols with stored fingerprints, the similarity in percent (the measure of `CHK-102`).
 
-- The lines come from the project folder as it is now; a Git source has none, so the command fails with `CMP-402`, like it does for lines that do not exist.
+- The lines come from the project folder as it is now; a Git source is read from its clone and fails with `CMP-402` only if it has none, like it does for lines that do not exist.
 - Both sides naming the same symbol or the same lines is `CMP-401`.
 - The line comparison is a longest common subsequence in `codeskimr_domain::diff_lines`; a run of removed lines followed by added lines is paired line by line as `changed`. `ignore_whitespace` makes lines that differ only in white space equal.
 - A side with more than `compare.max_lines` lines (default 2000, at most 10000: the line diff needs memory of lines times lines) is not compared line by line: `rows_skipped` is true and the code is shown without rows.

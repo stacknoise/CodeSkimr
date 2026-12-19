@@ -101,6 +101,12 @@ recent_count = 5
 # The most scans one project may be set to show in the list; a global recent_count above it raises the limit.
 recent_max = 50
 
+# Main projects with sub projects (ADR 0256).
+[projects]
+# Where the newest scans of the sub projects that a page shows together (the bridges of a main project) are further apart
+# than this many days, the page says that one of them is older.
+stale_hint = 1
+
 # File watcher (blueprint 7).
 [watcher]
 # File events within this window are collapsed into one re-scan.
@@ -364,6 +370,15 @@ local_model = "llama3.2"
 max_chars = 8000
 max_output_tokens = 4096
 timeout_seconds = 60
+# The AI code review (ADR 0257) sends the whole code of a symbol or of the files of a module. A text with more
+# characters is refused with XPL-503, never cut (400000 characters are about 100000 tokens).
+review_max_chars = 400000
+review_max_output_tokens = 8192
+review_timeout_seconds = 180
+# A file is taken as generated, and left out of a review by default, if one of its first 20 lines holds one of the
+# markers or its name ends with one of the suffixes.
+review_generated_markers = ["auto-generated", "DO NOT EDIT", "@generated", "Code generated"]
+review_generated_suffixes = [".g.cs", ".designer.cs", ".pb.go", "_pb2.py"]
 
 # The comparison of two scans and the change view (ADR 0097). The answers say when they are cut.
 [compare]

@@ -149,10 +149,7 @@ function Foot(props: { project: number; found: Suggestion | undefined }) {
         {t(I18N_KEYS.LAYERS_SUGGEST_TAKE)}
       </Button>
       <PrimaryButton
-        disabled={empty() || props.found?.editable !== true || layersSaving()}
-        title={
-          props.found?.editable === false ? t(I18N_KEYS.LAYERS_SUGGEST_WRITE_OFF_GIT) : undefined
-        }
+        disabled={empty() || !props.found || layersSaving()}
         onClick={() => void write()}
       >
         {layersSaving() ? t(I18N_KEYS.LAYERS_SUGGEST_WRITING) : t(I18N_KEYS.LAYERS_SUGGEST_WRITE)}

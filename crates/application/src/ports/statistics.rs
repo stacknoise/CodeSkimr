@@ -74,6 +74,10 @@ pub struct StatisticsSummary {
     pub histogram: Vec<(u32, u32)>,
     /// The references per language, by language; empty for a snapshot counted before ADR 0184.
     pub languages: Vec<LanguageReferences>,
+    /// Files of the language the sums are cut to; `None` for the whole project.
+    pub files: Option<u32>,
+    /// Symbols of the language the sums are cut to; `None` for the whole project.
+    pub symbols: Option<u32>,
 }
 
 /// Answers the questions of the statistics screen from stored numbers (ADR 0091). They are counted
@@ -137,14 +141,15 @@ pub trait CodeStatistics: Send + Sync {
     ) -> Result<UnusedCounts, CodedError>;
 
     /// The sums of the overview; test code counts in the histogram and in `ranked` only with
-    /// `include_tests`.
+    /// `query.include_tests`. With a `query.language` every sum but the shares of the languages
+    /// counts only the symbols of that language; the other fields of `query` are ignored.
     ///
     /// # Errors
     /// A coded failure of the `STO` group.
     fn summary(
         &self,
         snapshot: SnapshotId,
-        include_tests: bool,
+        query: &RankingQuery,
         setup: StatisticsSetup<'_>,
     ) -> Result<StatisticsSummary, CodedError>;
 }

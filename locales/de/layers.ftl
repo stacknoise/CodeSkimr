@@ -2,10 +2,9 @@
 
 nav-layers = Schichten
 layers-title = Schichten
-layers-subtitle = Stelle aus den erkannten Namensräumen Schichten zusammen. Die Auswahl wird in .codeskimr.toml im Projektordner gespeichert.
+layers-subtitle = Stelle aus den erkannten Namensräumen Schichten zusammen. Die Auswahl wird in der .codeskimr.toml des Projekts gespeichert, bei einem Git-Projekt in einer lokalen Datei von CodeSkimr.
 layers-no-project = Wähle zuerst ein Projekt, dessen Schichten du festlegen willst.
 layers-not-scanned = Das Projekt wurde noch nicht gescannt, es gibt noch keine Namensräume zur Auswahl. Scanne es zuerst.
-layers-not-editable = Ein Git-Projekt hat keinen Projektordner, in den die Schichten geschrieben werden könnten. Trage sie in der .codeskimr.toml des Repositorys ein.
 layers-load-failed = Die Schichten des Projekts konnten nicht gelesen werden.
 layers-namespaces-title = Erkannte Namensräume
 layers-namespaces-note = Ein Haken wählt den Namensraum samt allem darunter aus.
@@ -84,7 +83,6 @@ layers-suggest-cancel = Abbrechen
 layers-suggest-take = In den Editor übernehmen
 layers-suggest-take-title = Die Schichten erscheinen im Editor. Es wird noch nichts gespeichert.
 layers-suggest-write = In .codeskimr.toml schreiben
-layers-suggest-write-off-git = Ein Git-Projekt hat keine Projektdatei, in die geschrieben werden kann. Übernimm die Schichten in den Editor oder kopiere den Text.
 layers-suggest-writing = Speichern und neu scannen
 
 # Das Bild der Schichten als gestapelte Bänder (ADR 0196, Mock 83).

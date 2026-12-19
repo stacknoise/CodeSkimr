@@ -26,6 +26,11 @@ pub struct OutlineNode {
     /// Whether its qualified name is the path of the file that declares it: the module of a file
     /// that no package or namespace names (ADR 0036, ADR 0119).
     pub named_by_file: bool,
+    /// The start of the qualified names of the symbols inside a module, if that is not its own
+    /// qualified name: a module keeps the whole path of its file while what stands inside it
+    /// starts with the shortened path (ADR 0052). `None` for any other symbol, for a module
+    /// without a symbol inside it and where the two are the same.
+    pub member_scope: Option<String>,
 }
 
 /// One row of the member table of a symbol.

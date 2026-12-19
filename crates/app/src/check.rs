@@ -120,22 +120,23 @@ pub fn check_folder(
     principal: Principal,
     context: (&GlobalOptions, &Locations),
 ) -> Result<FolderCheck, CodedError> {
-    check_folder_with(root, paths, principal, context, |_| {})
+    check_folder_with((root, root), paths, principal, context, |_| {})
 }
 
-/// Like [`check_folder`], with `tweak` applied to the limits first: the preview of a changed
+/// Like [`check_folder`], with the project files (the configuration and the baseline) in `files`
+/// and not in `root`, and with `tweak` applied to the limits first: the preview of a changed
 /// limit in the screen Conventions asks what the check would find with it (ADR 0134).
 ///
 /// # Errors
 /// Any coded failure of the configuration, the language packs or the file discovery.
 pub fn check_folder_with(
-    root: &FolderPath,
+    (root, files): (&FolderPath, &FolderPath),
     paths: &[String],
     principal: Principal,
     (global, locations): (&GlobalOptions, &Locations),
     tweak: impl FnOnce(&mut Conventions),
 ) -> Result<FolderCheck, CodedError> {
-    let mut config = config_files::load(locations, global, Some(Path::new(root.as_str())))?;
+    let mut config = config_files::load(locations, global, Some(Path::new(files.as_str())))?;
     tweak(&mut config.conventions);
     let Analysis {
         discovery,
@@ -151,6 +152,7 @@ pub fn check_folder_with(
     let report = checker.check(&CheckRequest {
         principal: &principal,
         root,
+        baseline_root: Some(files),
         paths,
         stored: None,
     })?;

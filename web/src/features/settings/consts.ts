@@ -329,6 +329,7 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "mcp.context_items_long": I18N_KEYS.PARAMETER_MCP_CONTEXT_ITEMS_LONG,
   "scans.recent_count": I18N_KEYS.PARAMETER_SCANS_RECENT_COUNT,
   "scans.recent_max": I18N_KEYS.PARAMETER_SCANS_RECENT_MAX,
+  "projects.stale_hint": I18N_KEYS.PARAMETER_PROJECTS_STALE_HINT,
   "watcher.debounce_ms": I18N_KEYS.PARAMETER_WATCHER_DEBOUNCE_MS,
   "watcher.max_wait_ms": I18N_KEYS.PARAMETER_WATCHER_MAX_WAIT_MS,
   "annotations.max_text_chars": I18N_KEYS.PARAMETER_ANNOTATIONS_MAX_TEXT_CHARS,
@@ -455,3 +456,8 @@ export const AI_PROVIDERS = [
     note: I18N_KEYS.SETTINGS_AI_LOCAL_NOTE,
   },
 ] as const;
+
+/** The type of the field that picks a colour. */
+export const COLOR_FIELD_TYPE = "color";
+/** What the colour field shows for a language that has no chosen colour yet. */
+export const DEFAULT_COLOR_SWATCH = "#6b7280";

@@ -12,6 +12,9 @@ export const COMMAND = {
   tools: "projects.tools",
 } as const;
 
+/** Id of the command that takes the project file of a repository over (ADR 0255). */
+export const COMMAND_ADOPT_REPO_FILE = "projects.adopt_repo_file";
+
 /** Ids of the commands of the scope of a project (crates/app/src/ui_commands/consts.rs). */
 export const SCOPE_COMMAND = {
   get: "scope.get",
@@ -136,10 +139,10 @@ export const LANGUAGE_TONE_OTHER = "tone6";
 
 /** Percent of a whole. */
 export const PERCENT = 100;
-/** Decimals of a language share: the shares are rounded to tenths of a percent. */
-export const LANGUAGE_SHARE_DECIMALS = 1;
-/** Factor that turns a percent into whole tenths of a percent (10 to the power of the decimals). */
-export const LANGUAGE_SHARE_SCALE = 10;
+/** Decimals of a language share: the shares are rounded to hundredths of a percent. */
+export const LANGUAGE_SHARE_DECIMALS = 2;
+/** Factor that turns a percent into whole hundredths of a percent (10 to the power of the decimals). */
+export const LANGUAGE_SHARE_SCALE = 100;
 /** Time units in seconds, largest first, for "3 min ago". */
 export const TIME_UNITS: readonly [Intl.RelativeTimeFormatUnit, number][] = [
   ["day", 86_400],
@@ -388,6 +391,10 @@ export const REMOVE_MARKS = { goes: "−", stays: "✓", warning: "!" } as const
 /** The id of the title of the dialog "Remove project" and of the window "New project". */
 export const REMOVE_DIALOG_TITLE_ID = "remove-title";
 export const NEW_PROJECT_TITLE_ID = "new-project-title";
+/** The id of the title of the dialog "Choose sub projects" (ADR 0256). */
+export const GROUP_DIALOG_TITLE_ID = "group-dialog-title";
+/** The custom property that carries the depth of a folder in that dialog to its style sheet. */
+export const GROUP_DEPTH_VAR = "--group-depth";
 
 /** The drag events the screen listens to on the window. */
 export const DRAG_EVENT = {
@@ -439,6 +446,12 @@ export const COMPACT_PHASE = {
   done: "done",
   failed: "failed",
 } as const;
+
+/** What the page may offer for the ignored project file of a repository (crates/app/src/project_roots.rs). */
+export const IGNORED_REPO_FILE = { adoptable: "adoptable", localExists: "local_exists" } as const;
+
+/** The steps of taking over the project file of a repository. */
+export const ADOPT_PHASE = { idle: "idle", running: "running", done: "done" } as const;
 
 /** What a table of the database file is: its name and the text that explains it. */
 export const DB_ABOUT_TABLES: Readonly<Record<string, I18nKey>> = {
@@ -511,3 +524,25 @@ export const CONTAINER_ENGINE_TEXT = {
   docker: I18N_KEYS.PROJECTS_LEVEL2_CONTAINER_ENGINE_DOCKER,
   podman: I18N_KEYS.PROJECTS_LEVEL2_CONTAINER_ENGINE_PODMAN,
 } as const;
+/** How many language labels a folder of the tree shows. */
+export const GROUP_LANGUAGE_CHIPS = 3;
+
+/** The key the widths of the columns of the table of sub projects are kept under, and its
+ * columns by id (the column of the buttons comes after them). */
+export const MAIN_TABLE_KEY = "projects-main-subs";
+export const MAIN_COLUMN = {
+  name: "name",
+  folder: "folder",
+  languages: "languages",
+  lines: "lines",
+  scan: "scan",
+  state: "state",
+} as const;
+export const MAIN_COLUMNS = [
+  { id: MAIN_COLUMN.name, label: I18N_KEYS.PROJECTS_MAIN_COLUMN_NAME, number: false },
+  { id: MAIN_COLUMN.folder, label: I18N_KEYS.PROJECTS_MAIN_COLUMN_FOLDER, number: false },
+  { id: MAIN_COLUMN.languages, label: I18N_KEYS.PROJECTS_MAIN_COLUMN_LANGUAGES, number: false },
+  { id: MAIN_COLUMN.lines, label: I18N_KEYS.PROJECTS_MAIN_COLUMN_LINES, number: true },
+  { id: MAIN_COLUMN.scan, label: I18N_KEYS.PROJECTS_MAIN_COLUMN_SCAN, number: true },
+  { id: MAIN_COLUMN.state, label: I18N_KEYS.PROJECTS_MAIN_COLUMN_STATE, number: false },
+] as const;

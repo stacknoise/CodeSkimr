@@ -15,7 +15,7 @@ use codeskimr_application::conventions::RuleSeverities;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::{ErrorCode, Severity};
-use codeskimr_domain::{FolderPath, Permission, ProjectId, ProjectSource};
+use codeskimr_domain::{FolderPath, Permission, ProjectId};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
@@ -33,6 +33,7 @@ use super::layers::update_project_file;
 use crate::check::check_folder_with;
 use crate::config_files;
 use crate::project_file::{read_project_file, require_version, version_of};
+use crate::project_roots::ProjectRoots;
 
 fn spec(id: &str) -> Result<&'static Spec, CodedError> {
     SPECS
@@ -41,12 +42,9 @@ fn spec(id: &str) -> Result<&'static Spec, CodedError> {
         .ok_or_else(|| CodedError::new(ErrorCode::ConfigInvalidValue))
 }
 
-/// The folder and the project file of a folder project.
+/// The folder of the project files and the project file of a project (ADR 0255).
 fn folder_of(ports: &ConventionsPorts, project: u64) -> Result<(FolderPath, PathBuf), CodedError> {
-    let project = ports.projects.project(ProjectId::new(project))?;
-    let ProjectSource::Folder(folder) = project.source else {
-        return Err(CodedError::new(ErrorCode::ProjectSourceInvalid));
-    };
+    let folder = ports.files_folder(project)?;
     let file = PathBuf::from(folder.as_str()).join(PROJECT_CONFIG_FILE);
     Ok((folder, file))
 }
@@ -138,7 +136,7 @@ impl Command for ConventionsRules {
     };
 
     /// # Errors
-    /// - `PRJ-201` for an unknown project, `PRJ-101` for a Git project (it has no project file).
+    /// - `PRJ-201` for an unknown project.
     /// - The coded failure of the configuration or of reading the project file.
     fn execute(&self, request: Request<'_, Self>) -> Result<RulesOut, CodedError> {
         access::require(request.principal, Permission::Read)?;
@@ -362,7 +360,7 @@ impl Command for ConventionsSet {
 
     /// # Errors
     /// - `AUTH-401` without the right to manage.
-    /// - `PRJ-201` for an unknown project, `PRJ-101` for a Git project (it has no project file).
+    /// - `PRJ-201` for an unknown project.
     /// - `CFG-101` for an unknown rule, a rule without a limit that gets one, or a value out of
     ///   range; `CFG-102` if the file is not TOML; `CFG-104` if it cannot be written.
     /// - `CFG-106` if the file changed since `conventions.rules` answered.
@@ -427,16 +425,19 @@ impl ConventionsPreview {
         if input.value.is_some_and(|value| !in_range(value, limit)) {
             return Err(CodedError::new(ErrorCode::ConfigInvalidValue));
         }
-        let (folder, _) = folder_of(&self.ports, input.project)?;
+        let (files, _) = folder_of(&self.ports, input.project)?;
+        let project = self.ports.projects.project(ProjectId::new(input.project))?;
+        let code = ProjectRoots::new(&self.ports.locations)
+            .of_or(&project, ErrorCode::ProjectSourceInvalid)?;
         let context = (&self.ports.global, &self.ports.locations);
-        let dir = std::path::Path::new(folder.as_str());
+        let dir = std::path::Path::new(files.as_str());
         let now = (limit.get)(&config_files::load(context.1, context.0, Some(dir))?.conventions);
         let default = Config::resolve(&[]).map_err(CodedError::caused_by)?;
         let then = input
             .value
             .unwrap_or_else(|| (limit.get)(&default.conventions));
         let _run = self.ports.running.begin(input.project)?;
-        let checked = check_folder_with(&folder, &[], principal, context, |limits| {
+        let checked = check_folder_with((&code, &files), &[], principal, context, |limits| {
             (limit.isolate)(limits);
             (limit.set)(limits, now.min(then));
             limits.disabled_rules.retain(|id| id != spec.code.id());

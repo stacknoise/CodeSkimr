@@ -1,0 +1,59 @@
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    min-width: 0;
+}
+
+.head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-8);
+}
+
+.title {
+    flex: 1 1 320px;
+    min-width: 0;
+}
+
+.name {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.source {
+    margin: var(--space-4) 0 0;
+    font: 12px var(--font-mono);
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+.heading {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.table {
+    width: 100%;
+}
+
+.path {
+    font: 12px var(--font-mono);
+    color: var(--muted);
+}
+
+.note {
+    padding: var(--space-8) var(--space-12);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+    color: var(--ink-2);
+    font-size: 13px;
+}
+
+.note p {
+    margin: 0;
+}

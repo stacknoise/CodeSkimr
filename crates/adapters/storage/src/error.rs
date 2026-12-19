@@ -49,6 +49,8 @@ pub(crate) enum StorageError {
     InstructionConflict,
     /// The project holds the most instructions or proposals that are allowed (ADR 0153).
     InstructionLimit,
+    /// A rule of main projects and sub projects refused the request (ADR 0256); the code says which.
+    GroupRule(ErrorCode),
 }
 
 impl StorageError {
@@ -98,6 +100,7 @@ impl Coded for StorageError {
             Self::InstructionNotFound => ErrorCode::InstructionNotFound,
             Self::InstructionConflict => ErrorCode::InstructionConflict,
             Self::InstructionLimit => ErrorCode::InstructionTooMany,
+            Self::GroupRule(code) => *code,
         }
     }
 }
@@ -127,7 +130,8 @@ impl Error for StorageError {
             | Self::NotEnoughSpaceToCompact
             | Self::InstructionNotFound
             | Self::InstructionConflict
-            | Self::InstructionLimit => None,
+            | Self::InstructionLimit
+            | Self::GroupRule(_) => None,
         }
     }
 }

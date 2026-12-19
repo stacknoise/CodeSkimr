@@ -7,6 +7,7 @@ import { moveAlongTabs } from "../../shared/keys/tabs";
 import { activeProject } from "../../shared/project/active";
 import { cx } from "../../shared/ui/cx";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
+import { LanguageSelect } from "../../shared/ui/LanguageSelect";
 import { SlowLoad } from "../../shared/ui/SlowLoad";
 import { count } from "../projects/format";
 import { SOURCE_KIND } from "../projects/consts";
@@ -45,6 +46,7 @@ import {
   openRowUsages,
   selectedRow,
   selectRow,
+  setStatsLanguage,
   setStatsTests,
   showTab,
   statsAssessment,
@@ -267,12 +269,12 @@ function TableCard(props: {
   );
 }
 
-/** The languages of a project and whether it has a project file to write (a folder). */
+/** The languages of a project and whether it has a project file to write (every project has). */
 function useProjectInfo(project: () => number) {
   const row = () => projects().find((entry) => entry.id === project());
   return {
     languages: () => (row()?.languages ?? []).map((info) => info.language),
-    editable: () => row()?.kind === SOURCE_KIND.folder,
+    editable: () => row() !== undefined,
   };
 }
 
@@ -426,16 +428,26 @@ function RankingBody(props: { project: number; tab: RankingName; answer: Ranking
 
 /** The overview: the cards, once a scan exists. */
 function OverviewBody(props: { project: number; data: Overview }) {
+  const { languages } = useProjectInfo(() => props.project);
   return (
     <Show
       when={props.data.snapshot !== null}
       fallback={<p class={styles.empty}>{t(I18N_KEYS.STATS_NO_SCAN)}</p>}
     >
-      <OverviewView
-        data={props.data}
-        onShowAll={showTab}
-        onOpen={(row) => openRow(props.project, row)}
-      />
+      <>
+        <div class={styles.overviewFilter}>
+          <LanguageSelect
+            languages={languages()}
+            value={statsLanguage()}
+            onChange={setStatsLanguage}
+          />
+        </div>
+        <OverviewView
+          data={props.data}
+          onShowAll={showTab}
+          onOpen={(row) => openRow(props.project, row)}
+        />
+      </>
     </Show>
   );
 }
@@ -456,7 +468,7 @@ function Body(props: { project: number; tab: Tab }) {
         {(answer) => <HotspotsView project={props.project} answer={answer()} />}
       </Match>
       <Match when={props.tab === TAB.changeCoupling && coupling()}>
-        {(answer) => <CouplingView answer={answer()} />}
+        {(answer) => <CouplingView project={props.project} answer={answer()} />}
       </Match>
       <Match when={!OWN_TABS.includes(props.tab) && statsRanking()}>
         {(answer) => (

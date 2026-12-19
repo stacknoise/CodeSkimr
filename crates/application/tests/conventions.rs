@@ -408,6 +408,7 @@ mod tests {
         checker.check(&CheckRequest {
             principal: &principal,
             root: &root(),
+            baseline_root: None,
             paths: &paths,
             stored: None,
         })
@@ -1076,6 +1077,7 @@ mod tests {
         let request = CheckRequest {
             principal: &Principal::local_owner(),
             root: &root(),
+            baseline_root: None,
             paths: &[],
             stored: Some(StoredProject {
                 index: stored,
@@ -1139,6 +1141,7 @@ mod tests {
         let request = CheckRequest {
             principal: &Principal::local_owner(),
             root: &root(),
+            baseline_root: None,
             paths: &[],
             stored: Some(StoredProject {
                 index: &stored,
@@ -1226,6 +1229,7 @@ mod tests {
         let request = CheckRequest {
             principal: &Principal::local_owner(),
             root: &root(),
+            baseline_root: None,
             paths: &[],
             stored: Some(StoredProject {
                 index: &stored,
@@ -1399,6 +1403,7 @@ mod tests {
         let request = CheckRequest {
             principal: &Principal::local_owner(),
             root: &root(),
+            baseline_root: None,
             paths: &[],
             stored: Some(StoredProject {
                 index: &stored,

@@ -1,5 +1,5 @@
 import { ESCAPE_KEY } from "../../shared/keys/consts";
-import { Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import { Portal } from "solid-js/web";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -8,8 +8,11 @@ import { useLayer } from "../../shared/keys/layers";
 import { useDialogFocus } from "../../shared/ui/dialogFocus";
 
 import { Button, DangerFilledButton } from "../../shared/ui/Button";
+import { ChoiceSelect } from "../../shared/ui/ChoiceSelect";
 import { REMOVE_DIALOG_TITLE_ID, REMOVE_MARKS, SOURCE_KIND } from "./consts";
 import { size } from "./format";
+import { SUBS_CHOICE, type SubsChoice } from "./groupConsts";
+import { groupOf } from "./groups";
 import type { ProjectRow } from "./types";
 import styles from "./RemoveDialog.module.css";
 
@@ -63,26 +66,83 @@ function Effects(props: { row: ProjectRow }) {
   );
 }
 
-/** The dialog "Remove project" (mock 24, D1): it says what goes and what stays. Esc and "Cancel"
- * close it, the focus starts on "Cancel", so a stray Enter removes nothing. */
-export function RemoveDialog(props: { row: ProjectRow; onYes: () => void; onNo: () => void }) {
+/** For a main project: the dropdown that says what happens to its sub projects (ADR 0256). The
+ * safe choice, keeping them, is the one that stands first. */
+function SubsChoiceField(props: {
+  count: number;
+  value: SubsChoice;
+  onChange: (next: SubsChoice) => void;
+}) {
+  return (
+    <div class={styles.subs}>
+      <ChoiceSelect
+        label={t(I18N_KEYS.PROJECTS_REMOVE_SUBS_LABEL, { count: props.count })}
+        options={[
+          { id: SUBS_CHOICE.keep, text: t(I18N_KEYS.PROJECTS_REMOVE_SUBS_KEEP) },
+          { id: SUBS_CHOICE.remove, text: t(I18N_KEYS.PROJECTS_REMOVE_SUBS_REMOVE) },
+        ]}
+        value={props.value}
+        onChange={props.onChange}
+      />
+    </div>
+  );
+}
+
+/** The foot: the keys, "Cancel" (it takes the focus) and the red button. */
+function Foot(props: {
+  cancel: (el: HTMLButtonElement) => void;
+  onNo: () => void;
+  onYes: () => void;
+}) {
+  return (
+    <div class={styles.foot}>
+      <span class={styles.keys}>{t(I18N_KEYS.PROJECTS_REMOVE_KEYS)}</span>
+      <Button ref={props.cancel} onClick={props.onNo}>
+        {t(I18N_KEYS.PROJECTS_REMOVE_CANCEL)}
+      </Button>
+      <DangerFilledButton onClick={props.onYes}>
+        {t(I18N_KEYS.PROJECTS_REMOVE_CONFIRM)}
+      </DangerFilledButton>
+    </div>
+  );
+}
+
+/** What every dialog needs: it is the top layer, Esc closes it, and the focus starts on "Cancel". */
+function useDialogRefs(onNo: () => void) {
   let dialog: HTMLDivElement | undefined;
   let cancel: HTMLButtonElement | undefined;
   useLayer(() => true);
   useKeydown((event) => {
     if (event.key === ESCAPE_KEY) {
-      props.onNo();
+      onNo();
     }
   });
   useDialogFocus(
     () => dialog,
     () => cancel,
   );
+  return {
+    dialog: (el: HTMLDivElement) => (dialog = el),
+    cancel: (el: HTMLButtonElement) => (cancel = el),
+  };
+}
+
+/** The dialog "Remove project" (mock 24, D1): it says what goes and what stays. Esc and "Cancel"
+ * close it, the focus starts on "Cancel", so a stray Enter removes nothing. A main project also
+ * asks what happens to its sub projects. */
+export function RemoveDialog(props: {
+  row: ProjectRow;
+  onYes: (subs?: SubsChoice) => void;
+  onNo: () => void;
+}) {
+  const [subs, setSubs] = createSignal<SubsChoice>(SUBS_CHOICE.keep);
+  const group = () => groupOf(props.row.id);
+  const refs = useDialogRefs(props.onNo);
   return (
     <Portal>
       <div class={styles.scrim} onClick={props.onNo} />
       <div
-        ref={dialog}
+        ref={refs.dialog}
         class={styles.dialog}
         role="alertdialog"
         aria-modal="true"
@@ -90,15 +150,16 @@ export function RemoveDialog(props: { row: ProjectRow; onYes: () => void; onNo: 
       >
         <Head row={props.row} />
         <Effects row={props.row} />
-        <div class={styles.foot}>
-          <span class={styles.keys}>{t(I18N_KEYS.PROJECTS_REMOVE_KEYS)}</span>
-          <Button ref={(el) => (cancel = el)} onClick={props.onNo}>
-            {t(I18N_KEYS.PROJECTS_REMOVE_CANCEL)}
-          </Button>
-          <DangerFilledButton onClick={props.onYes}>
-            {t(I18N_KEYS.PROJECTS_REMOVE_CONFIRM)}
-          </DangerFilledButton>
-        </div>
+        <Show when={group()}>
+          {(held) => (
+            <SubsChoiceField count={held().subs.length} value={subs()} onChange={setSubs} />
+          )}
+        </Show>
+        <Foot
+          cancel={refs.cancel}
+          onNo={props.onNo}
+          onYes={() => props.onYes(group() === null ? undefined : subs())}
+        />
       </div>
     </Portal>
   );

@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("../projects/languages", () => ({ projectLanguages: () => ["csharp", "typescript"] }));
+
 import { graphLevel, wantedLayer } from "../graph/graph";
 import { setLanguage } from "../../shared/i18n/i18n";
 import { openProject } from "../../shared/project/active";
@@ -138,6 +140,19 @@ describe("RulesScreen", () => {
     expect(screen.getByText("Only through the public interface")).toBeInTheDocument();
     expect(screen.getAllByText("kept")).toHaveLength(2);
     expect(screen.getByText("Shop.Data.Internal.* only within Shop.Data")).toBeInTheDocument();
+  });
+
+  it("asks for the violations of one language", async () => {
+    serve();
+    render(() => <RulesScreen />);
+    await screen.findByText("Ban: Shop.Reports must not use Shop.Checkout");
+    fireEvent.change(screen.getByLabelText("Language"), { target: { value: "csharp" } });
+    await vi.waitFor(() => {
+      const languages = fetchMock.mock.calls
+        .filter(([path]) => String(path).endsWith("rules.show"))
+        .map(([, init]) => JSON.parse(init.body).language);
+      expect(languages.at(-1)).toBe("csharp");
+    });
   });
 
   it("shows how many references each rule judged and how many it left out as presumed", async () => {

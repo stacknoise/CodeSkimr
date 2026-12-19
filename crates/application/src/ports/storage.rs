@@ -4,9 +4,9 @@ use std::time::Instant;
 
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    CommitHash, FileId, LanguageId, Metric, Project, ProjectId, Reference, ReferenceId,
-    RelativePath, ScanMode, Scope, Snapshot, SnapshotId, SourceFile, Symbol, SymbolId, SymbolPair,
-    Timestamp,
+    CommitHash, FileId, LanguageId, Metric, Project, ProjectId, ProjectSource, Reference,
+    ReferenceId, RelativePath, ScanMode, Scope, Snapshot, SnapshotId, SourceFile, Symbol, SymbolId,
+    SymbolPair, Timestamp,
 };
 
 use super::{LeftOut, PendingReference, SkippedFile, SymbolFingerprints, SymbolHash};
@@ -432,4 +432,12 @@ pub trait ProjectRemoval: Send + Sync {
     /// # Errors
     /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
     fn remove_project(&self, id: ProjectId) -> Result<(), CodedError>;
+
+    /// How many projects that are not being removed use the clone of a Git source: the projects
+    /// of that address and branch, with or without a main project, and its sub projects (ADR
+    /// 0256). A clone is deleted when this reaches 0, never earlier. A folder source has none.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn clone_users(&self, source: &ProjectSource) -> Result<usize, CodedError>;
 }

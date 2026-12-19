@@ -657,6 +657,7 @@ fn scanner_with(world: &Arc<World>, bus: &EventBus, memory: Option<MemoryLimit>)
         store: world.clone(),
         clock: world.clone(),
         folders: world.clone(),
+        groups: None,
         max_workers: 0,
         max_left_out_listed: 2,
     };

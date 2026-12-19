@@ -116,7 +116,11 @@ impl ConventionChecker {
         )
         .map(|report| self.without_disabled(report))
         .and_then(|mut report| {
-            Baseline::load(self.text.as_ref(), request.root)?.apply(&mut report);
+            Baseline::load(
+                self.text.as_ref(),
+                request.baseline_root.unwrap_or(request.root),
+            )?
+            .apply(&mut report);
             Ok(report)
         })
     }

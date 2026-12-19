@@ -17,6 +17,8 @@ import { ScanTab, useCancelKey, useScanOf } from "../scan/ScanTab";
 import { BareButton, Button, PrimaryButton } from "../../shared/ui/Button";
 import { ARIA_ROLE } from "../../shared/ui/consts";
 import {
+  ADOPT_PHASE,
+  IGNORED_REPO_FILE,
   AT_SIGN,
   PANEL_ID,
   TAB_ID,
@@ -36,6 +38,7 @@ import { Level2Switch } from "./Level2Switch";
 import { Overview } from "./Overview";
 import { projectTab, showTab } from "./page";
 import { projectsScanning, renamingProject } from "./projects";
+import { createAdopt, type AdoptState } from "./repoFile";
 import { RemoveAction, removeQuestionOpen } from "./RemoveAction";
 import { interruptedNow, removingNow } from "./removing";
 import { RenameButton, RenameField } from "./RenameForm";
@@ -48,7 +51,7 @@ import type { ProjectRow } from "./types";
 import styles from "./ProjectPage.module.css";
 
 /** Path or address, and for a Git project the branch and the short commit. */
-function sourceLine(row: ProjectRow): string {
+export function sourceLine(row: ProjectRow): string {
   const kind = t(
     row.kind === SOURCE_KIND.git ? I18N_KEYS.PROJECTS_SOURCE_GIT : I18N_KEYS.PROJECTS_SOURCE_FOLDER,
   );
@@ -179,6 +182,40 @@ function Head(props: {
   );
 }
 
+/** The note that a `.codeskimr.toml` of the repository of a Git project is ignored: layers, rules
+ * and settings of the project come from its local project file (ADR 0255). */
+/** The registered code of a failed take-over; none for a server that could not be reached. */
+function failureOf(state: AdoptState): { code: ErrorCode } | undefined {
+  const code = typeof state === "object" ? state.failure.code : null;
+  return code === null ? undefined : { code };
+}
+
+function RepoFileNotice(props: { row: ProjectRow }) {
+  const adopt = createAdopt(() => props.row.id);
+  const busy = () => adopt.state() === ADOPT_PHASE.running || projectsScanning().has(props.row.id);
+  return (
+    <Show when={props.row.ignored_repo_file}>
+      <div class={styles.notice} role="status">
+        <p class={styles.noticeTitle}>{t(I18N_KEYS.PROJECTS_REPO_FILE_IGNORED_TITLE)}</p>
+        <p>{t(I18N_KEYS.PROJECTS_REPO_FILE_IGNORED_TEXT)}</p>
+        <Show when={adopt.state() === ADOPT_PHASE.done}>
+          <p>{t(I18N_KEYS.PROJECTS_REPO_FILE_ADOPTED)}</p>
+        </Show>
+        <Show when={failureOf(adopt.state())}>
+          {(failure) => <ErrorNote message={errorText(failure().code)} code={failure().code} />}
+        </Show>
+        <Show when={props.row.ignored_repo_file === IGNORED_REPO_FILE.adoptable}>
+          <div>
+            <Button disabled={busy()} onClick={() => void adopt.run()}>
+              {t(I18N_KEYS.PROJECTS_REPO_FILE_ADOPT)}
+            </Button>
+          </div>
+        </Show>
+      </div>
+    </Show>
+  );
+}
+
 /** The mark after the name of the tab "Scope" while a choice on it is not saved. */
 function UnsavedMark(props: { show: boolean }) {
   return (
@@ -282,6 +319,7 @@ export function ProjectPage(props: {
   return (
     <section class={styles.page} aria-label={props.row.name}>
       <Head row={props.row} running={running()} onRemove={props.onRemove} />
+      <RepoFileNotice row={props.row} />
       <div class={styles.card}>
         <Tabs project={props.row.id} />
         <div class={styles.body}>

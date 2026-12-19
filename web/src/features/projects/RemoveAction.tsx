@@ -8,6 +8,7 @@ import { markRemoving } from "./removing";
 import { Icon, type IconName } from "../../shared/ui/Icon";
 import { ICON_NAMES } from "../../shared/ui/consts";
 import { BareButton } from "../../shared/ui/Button";
+import type { SubsChoice } from "./groupConsts";
 import { RemoveDialog } from "./RemoveDialog";
 import type { ProjectRow } from "./types";
 import styles from "./RemoveAction.module.css";
@@ -72,9 +73,13 @@ async function removeProject(id: number, onRemove: () => Promise<boolean>): Prom
 
 /** "Remove" of a project: the button opens the dialog (mock 24, D1) that names the consequences;
  * its red button removes. Removing deletes what the app stored about the project, never its files. */
-export function RemoveAction(props: { row: ProjectRow; onRemove: () => Promise<boolean> }) {
+export function RemoveAction(props: {
+  row: ProjectRow;
+  onRemove: (subs?: SubsChoice) => Promise<boolean>;
+}) {
   const asking = () => askingFor() === props.row.id;
-  const remove = () => (elsewhere() ? undefined : removeProject(props.row.id, props.onRemove));
+  const remove = (subs?: SubsChoice) =>
+    elsewhere() ? undefined : removeProject(props.row.id, () => props.onRemove(subs));
   // The scan of this tab stops when its project is removed; one of another program would lose the
   // file it writes to, so the button waits for it.
   const elsewhere = () => runsElsewhere(props.row.running_in);
@@ -89,7 +94,11 @@ export function RemoveAction(props: { row: ProjectRow; onRemove: () => Promise<b
         onClick={() => setAskingFor(props.row.id)}
       />
       <Show when={asking()}>
-        <RemoveDialog row={props.row} onYes={() => void remove()} onNo={closeRemoveQuestion} />
+        <RemoveDialog
+          row={props.row}
+          onYes={(subs) => void remove(subs)}
+          onNo={closeRemoveQuestion}
+        />
       </Show>
     </>
   );

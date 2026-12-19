@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::patterns::{PatternsOut, PlaceSortInput, find_in_project_sorted};
+use codeskimr_application::patterns::{PatternsOut, PlaceSortInput, find_in_project_asked};
 use codeskimr_application::ports::{PatternLanguages, ProjectRepository};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_domain::Permission;
@@ -47,11 +47,10 @@ impl Command for PatternsFind {
     /// `AUTH-401` without the right to read, `PRJ-201` for an unknown project.
     fn execute(&self, request: Request<'_, Self>) -> Result<PatternsOut, CodedError> {
         access::require(request.principal, Permission::Read)?;
-        let sort = request.input.sort.place_sort()?;
-        find_in_project_sorted(
+        find_in_project_asked(
             (self.projects.as_ref(), self.languages.as_ref()),
             request.input.project,
-            sort.as_ref(),
+            &request.input.sort,
         )
     }
 }

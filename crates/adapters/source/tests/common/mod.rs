@@ -12,7 +12,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use codeskimr_application::ports::{AuthError, Credential, CredentialStore, LockedSecret};
-use codeskimr_domain::{CredentialId, FolderPath, LanguageId};
+use codeskimr_domain::{CredentialId, FolderPath, GitUrl, LanguageId};
 use codeskimr_source::LanguageMap;
 
 pub type TestResult<T = ()> = Result<T, Box<dyn Error>>;
@@ -118,4 +118,15 @@ pub fn bare_repo(root: &Path) -> TestResult {
         work.path(),
         &["clone", "-q", "--bare", ".", bare_text.as_str()],
     )
+}
+
+/// Creates a local origin repository with one commit holding `files` and returns its address.
+pub fn origin_with(dir: &Path, files: &[(&str, &str)]) -> TestResult<GitUrl> {
+    git(dir, &["init", "-q", "-b", "main"])?;
+    for (name, content) in files {
+        write(dir, name, content)?;
+    }
+    git(dir, &["add", "."])?;
+    git(dir, &["commit", "-q", "-m", "one"])?;
+    Ok(GitUrl::new(format!("file://{}", dir.display()))?)
 }

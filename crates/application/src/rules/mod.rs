@@ -14,4 +14,4 @@ pub use consts::BASELINE_FILE;
 pub use evaluate::{Coverage, Evaluated, RuleCoverage, evaluate, evaluate_covered};
 pub use model::{Outcome, Place, Ring, RuleKind, Violation};
 pub use port::RulesChecks;
-pub use report::{RulesReport, report, report_covered};
+pub use report::{RulesReport, report, report_covered, report_cut, root_of};

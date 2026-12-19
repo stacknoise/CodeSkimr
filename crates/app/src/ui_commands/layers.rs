@@ -2,7 +2,6 @@
 //! writing of the choice into the project file (ADR 0065).
 
 use std::collections::{BTreeMap, HashMap};
-use std::path::Path;
 use std::sync::Arc;
 
 use codeskimr_application::access;
@@ -12,10 +11,7 @@ use codeskimr_application::config::{
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::OutlineNode;
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
-use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{
-    LanguageId, Layer, Permission, Project, ProjectId, ProjectSource, SymbolId,
-};
+use codeskimr_domain::{LanguageId, Layer, Permission, Project, ProjectId, SymbolId};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
@@ -63,8 +59,6 @@ pub struct NamespaceEntry {
 /// The answer of `layers.get`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct LayersOut {
-    /// Whether the layers can be written: only a folder has a project file.
-    pub editable: bool,
     /// Whether the project has a scan; without one there are no namespaces to choose from.
     pub scanned: bool,
     /// The layers the project has now, outermost first.
@@ -140,9 +134,8 @@ impl Command for LayersGet {
             ),
             None => Vec::new(),
         };
-        let files = project_files(&project.source)?;
+        let files = project_files(&ports.roots.file_dir(&project))?;
         Ok(LayersOut {
-            editable: matches!(project.source, ProjectSource::Folder(_)),
             scanned: snapshot.is_some(),
             layers: layer_entries(files.layers.as_deref().unwrap_or(&project.layers)),
             namespaces,
@@ -206,7 +199,7 @@ impl Command for LayersSet {
     };
 
     /// # Errors
-    /// - `PRJ-201` for an unknown project, `PRJ-101` for a Git project (it has no project file).
+    /// - `PRJ-201` for an unknown project.
     /// - `CFG-101` if a layer is not valid, `CFG-102` if the file cannot be read or is not TOML.
     /// - `CFG-104` if the file cannot be written.
     /// - `CFG-106` if the file changed since `layers.get` answered.
@@ -216,10 +209,11 @@ impl Command for LayersSet {
             .ports
             .projects
             .project(ProjectId::new(request.input.project))?;
-        let ProjectSource::Folder(folder) = &project.source else {
-            return Err(CodedError::new(ErrorCode::ProjectSourceInvalid));
-        };
-        let path = Path::new(folder.as_str()).join(PROJECT_CONFIG_FILE);
+        let path = self
+            .ports
+            .roots
+            .writable_file_dir(&project)?
+            .join(PROJECT_CONFIG_FILE);
         let wanted: Vec<LayerRule> = request.input.layers.iter().map(rule_of).collect();
         let limits = limits_of(&request.input.layers);
         let saved = Saved {

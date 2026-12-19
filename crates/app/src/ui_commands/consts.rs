@@ -77,8 +77,6 @@ pub const SYMBOLS_EXPLAIN: &str = "symbols.explain";
 pub const SYMBOLS_EXPLAIN_TITLE: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_TITLE;
 /// Description key of `symbols.explain`.
 pub const SYMBOLS_EXPLAIN_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_DESCRIPTION;
-/// Most lines of a file that the explanation reads; a longer file is not covered. Fixed limit (ADR 0221): bounds the file that an explanation reads.
-pub const EXPLAIN_FILE_MAX_LINES: u32 = 100_000;
 /// Id of the command that explains the code of a symbol with an AI provider (ADR 0187).
 pub const SYMBOLS_EXPLAIN_AI: &str = "symbols.explain_ai";
 /// Title key of `symbols.explain_ai`.
@@ -87,14 +85,6 @@ pub const SYMBOLS_EXPLAIN_AI_TITLE: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_AI_TITL
 pub const SYMBOLS_EXPLAIN_AI_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_AI_DESCRIPTION;
 /// Name of the log event that tells a text was sent to an AI provider (ADR 0187).
 pub const LOG_AI_EXPLAIN_SENT: &str = "ai_explain_sent";
-/// The word the answer names the AI view by.
-pub const MODE_AI: &str = "ai";
-/// The word the answer names the provider Anthropic by.
-pub const PROVIDER_ANTHROPIC: &str = "anthropic";
-/// The word the answer names a local model by.
-pub const PROVIDER_LOCAL: &str = "local";
-/// The word the answer names a missing provider by.
-pub const PROVIDER_NONE: &str = "none";
 /// The word the answer names the flow view by.
 pub const MODE_FLOW: &str = "flow";
 /// The mode of `symbols.explain` that answers with the code alone (ADR 0158).
@@ -1110,6 +1100,9 @@ pub const INSTRUCTION_PATH_JOIN: &str = "/";
 
 /// Lines are stored from 0, the screen counts from 1 (one value for every crate, issue #784).
 pub use codeskimr_domain::LINE_OFFSET;
+pub use codeskimr_screens::consts::{
+    FORM_OUTLINE, FORM_OVERVIEW, FORM_WHOLE, OUTPUT_EXPLANATION, OUTPUT_PSEUDOCODE,
+};
 
 /// Id of the command that tells how the AI explanation is set up (ADR 0187).
 pub const EXPLAIN_AI_STATUS: &str = "explain_ai.status";
@@ -1147,10 +1140,6 @@ pub const EXPLAIN_AI_ENDPOINT_MAX_CHARS: usize = 200;
 pub const EXPLAIN_AI_TIMEOUT_MIN_SECONDS: u32 = 5;
 /// Longest wait for the answer of the AI provider that can be saved, in seconds (one hour). Fixed limit (ADR 0221): the upper bound that validates a setting.
 pub const EXPLAIN_AI_TIMEOUT_MAX_SECONDS: u32 = 3600;
-/// Most requests to the AI provider that run at the same time; a further one is refused (ADR 0199). Default, tunable (ADR 0221): how many requests to the provider run at once.
-pub const EXPLAIN_AI_MAX_PARALLEL: usize = 2;
-/// Most bytes of the text so far of a request that runs that are handed to the screen (ADR 0200). Fixed limit (ADR 0221): bounds what is handed to the screen.
-pub const EXPLAIN_AI_PARTIAL_MAX_BYTES: usize = 262_144;
 /// Fewest tokens an answer of the AI provider may be given, as saved. Fixed limit (ADR 0221): the lower bound that validates a setting.
 pub const EXPLAIN_AI_TOKENS_MIN: u32 = 256;
 /// Most tokens an answer of the AI provider may be given, as saved. Fixed limit (ADR 0221): the upper bound that validates a setting.
@@ -1178,13 +1167,3 @@ pub const SEQUENCE_DEFAULT_DEPTH: u32 = 3;
 pub const SEQUENCE_MAX_DEPTH: u32 = 6;
 /// The most calls one sequence lists; the rest is counted as cut. Default, tunable (ADR 0221): the size of the result list.
 pub const SEQUENCE_MAX_CALLS: usize = 200;
-
-/// The word the answer names the output "explanation" by.
-pub const OUTPUT_EXPLANATION: &str = "explanation";
-/// The word the answer names the output "pseudocode" by.
-pub const OUTPUT_PSEUDOCODE: &str = "pseudocode";
-
-/// The form of the text that is sent: the whole text of the symbol (ADR 0228).
-pub const FORM_WHOLE: &str = "whole";
-/// The form of the text that is sent: the outline of a long type (ADR 0228).
-pub const FORM_OUTLINE: &str = "outline";

@@ -39,13 +39,14 @@ function linkTitle(place: Place): string {
 export function ExplorerLink(props: {
   place: Place;
   class?: string | undefined;
+  project?: number | undefined; // another project than the open one, a sub project
   onJump?: () => void;
   onStart?: () => void; // runs before the explorer is asked: the old place is still there
   children: JSX.Element;
 }) {
   const [failure, setFailure] = createSignal<Failure | null>(null);
   const jump = () => {
-    const id = activeProject();
+    const id = props.project ?? activeProject();
     if (id === null) {
       return;
     }

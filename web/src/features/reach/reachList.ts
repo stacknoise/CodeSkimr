@@ -29,6 +29,7 @@ export function createReachList(
       project: input.project,
       filter: input.filter,
       visibility: input.visibility === VISIBILITY_ALL ? undefined : input.visibility,
+      language: input.language ?? undefined,
       only_checked: input.onlyChecked,
       sort:
         input.sort === null

@@ -1,0 +1,237 @@
+use codeskimr_application::cancel::CancelToken;
+use codeskimr_domain::{FolderPath, LanguageId};
+use serde_json::json;
+
+use super::*;
+use crate::sources::MainSources;
+use codeskimr_application::ports::BrowsedLanguage;
+
+/// Answers with the folders it was given and never touches the disk.
+struct Told(Vec<BrowsedFolder>);
+
+impl FolderBrowser for Told {
+    fn browse(&self, _: &FolderPath, _: &CancelToken) -> Result<Vec<BrowsedFolder>, CodedError> {
+        Ok(self.0.clone())
+    }
+}
+
+/// Answers for a Git address with the folders it was given and remembers what it was asked.
+struct ToldGit(Vec<BrowsedFolder>, std::sync::Mutex<Vec<ProjectSource>>);
+
+impl GitBrowser for ToldGit {
+    fn browse(
+        &self,
+        source: &ProjectSource,
+        _: &CancelToken,
+    ) -> Result<Vec<BrowsedFolder>, CodedError> {
+        self.1.lock().unwrap().push(source.clone());
+        Ok(self.0.clone())
+    }
+}
+
+/// Tells a Git source with a stored login for every main project.
+struct MainWithLogin;
+
+impl MainSources for MainWithLogin {
+    fn source_of(&self, _: codeskimr_domain::ProjectId) -> Result<ProjectSource, CodedError> {
+        Typed.source(
+            "https://example.com/team/shop.git",
+            Some("dev"),
+            Some("work"),
+        )
+    }
+}
+
+/// Takes a text starting with `http` for a Git address and every other text for a folder.
+struct Typed;
+
+impl BrowseSource for Typed {
+    fn source(
+        &self,
+        text: &str,
+        branch: Option<&str>,
+        credential: Option<&str>,
+    ) -> Result<ProjectSource, CodedError> {
+        if text.starts_with("http") {
+            return Ok(ProjectSource::Git {
+                url: codeskimr_domain::GitUrl::new(text).unwrap(),
+                branch: codeskimr_domain::BranchName::new(branch.unwrap_or("main")).unwrap(),
+                credential: credential
+                    .map(|name| codeskimr_domain::CredentialId::new(name).unwrap()),
+            });
+        }
+        Ok(ProjectSource::Folder(
+            codeskimr_domain::FolderPath::new(text.to_owned()).unwrap(),
+        ))
+    }
+}
+
+fn folder(path: &str, markers: &[&str]) -> BrowsedFolder {
+    BrowsedFolder {
+        path: path.to_owned(),
+        files: 2,
+        lines: 30,
+        languages: vec![BrowsedLanguage {
+            language: LanguageId::new("rust").unwrap(),
+            files: 2,
+        }],
+        markers: markers.iter().map(|name| (*name).to_owned()).collect(),
+    }
+}
+
+fn command() -> BrowseProject {
+    command_with(Arc::new(ToldGit(Vec::new(), std::sync::Mutex::default())))
+}
+
+fn command_with(git: Arc<dyn GitBrowser>) -> BrowseProject {
+    let found = vec![
+        folder("", &[]),
+        folder("src", &[]),
+        folder("src/backend", &["Shop.csproj"]),
+        folder("src/backend/api", &[]),
+        folder("src/web", &[]),
+    ];
+    BrowseProject {
+        browser: Arc::new(Told(found)),
+        git,
+        source: Arc::new(Typed),
+        mains: Arc::new(MainWithLogin),
+        max_entries: 64,
+    }
+}
+
+fn ask(input: serde_json::Value) -> Result<serde_json::Value, CodedError> {
+    let input: BrowseInput = serde_json::from_value(input).unwrap();
+    let out = command().answer(&input)?;
+    Ok(serde_json::to_value(out).unwrap())
+}
+
+fn blocked(answer: &serde_json::Value, path: &str) -> serde_json::Value {
+    let list = answer["folders"].as_array().unwrap();
+    list.iter().find(|f| f["path"] == path).unwrap()["blocked"].clone()
+}
+
+#[test]
+fn each_folder_carries_its_counts_and_a_suggestion_when_it_has_a_marker() {
+    let answer = ask(json!({ "source": "/work/shop" })).unwrap();
+    assert_eq!(answer["supported"], true);
+    assert_eq!(answer["root"], "/work/shop");
+    let list = answer["folders"].as_array().unwrap();
+    let backend = list.iter().find(|f| f["path"] == "src/backend").unwrap();
+    assert_eq!(backend["files"], 2);
+    assert_eq!(backend["lines"], 30);
+    assert_eq!(backend["languages"][0]["language"], "rust");
+    assert_eq!(backend["markers"], json!(["Shop.csproj"]));
+    assert_eq!(backend["suggested"], true);
+    assert_eq!(list[1]["suggested"], false);
+}
+
+#[test]
+fn nothing_is_blocked_for_a_new_main_project() {
+    let answer = ask(json!({ "source": "/work/shop" })).unwrap();
+    assert!(
+        answer["folders"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|f| f["blocked"].is_null())
+    );
+}
+
+#[test]
+fn a_taken_folder_blocks_the_folders_above_and_below_it() {
+    let answer = ask(json!({ "source": "/work/shop", "taken": ["src/backend"] })).unwrap();
+    assert_eq!(
+        blocked(&answer, "src/backend"),
+        json!({ "reason": "same", "by": "src/backend" })
+    );
+    assert_eq!(
+        blocked(&answer, "src/backend/api"),
+        json!({ "reason": "inside", "by": "src/backend" })
+    );
+    assert_eq!(
+        blocked(&answer, "src"),
+        json!({ "reason": "contains", "by": "src/backend" })
+    );
+    assert!(blocked(&answer, "src/web").is_null());
+    assert!(blocked(&answer, "").is_null());
+}
+
+#[test]
+fn a_taken_path_that_leaves_the_source_is_refused() {
+    assert!(ask(json!({ "source": "/work/shop", "taken": ["../elsewhere"] })).is_err());
+}
+
+#[test]
+fn a_git_address_is_browsed_through_the_probe_with_its_branch_and_credential() {
+    let git = Arc::new(ToldGit(
+        vec![folder("", &[]), folder("web", &["package.json"])],
+        std::sync::Mutex::default(),
+    ));
+    let input: BrowseInput = serde_json::from_value(json!({
+        "source": "https://example.com/team/shop.git",
+        "branch": "dev",
+        "credential": "work",
+        "taken": ["web"],
+    }))
+    .unwrap();
+    let answer = command_with(git.clone()).answer(&input).unwrap();
+    assert!(answer.supported);
+    assert_eq!(
+        answer.root.as_deref(),
+        Some("https://example.com/team/shop.git")
+    );
+    assert_eq!(answer.folders.len(), 2);
+    assert_eq!(
+        answer.folders[1].blocked.as_ref().map(|b| b.reason),
+        Some("same")
+    );
+    let asked = git.1.lock().unwrap();
+    let [
+        ProjectSource::Git {
+            branch, credential, ..
+        },
+    ] = asked.as_slice()
+    else {
+        panic!("one probe expected");
+    };
+    assert_eq!(branch.as_str(), "dev");
+    assert_eq!(
+        credential
+            .as_ref()
+            .map(codeskimr_domain::CredentialId::as_str),
+        Some("work")
+    );
+}
+
+#[test]
+fn the_browse_needs_the_right_to_register_projects_and_is_no_read_only_command() {
+    // It sends a stored login to the address that was typed, exactly like `projects.add`.
+    assert_eq!(
+        BrowseProject::DESCRIPTOR.permission,
+        codeskimr_domain::Permission::RegisterProject
+    );
+    const { assert!(!BrowseProject::DESCRIPTOR.read_only) };
+}
+
+#[test]
+fn a_main_project_is_browsed_again_with_its_own_source_and_login() {
+    let git = Arc::new(ToldGit(vec![folder("", &[])], std::sync::Mutex::default()));
+    let input: BrowseInput = serde_json::from_value(json!({
+        "source": "ignored",
+        "project": 4,
+        "credential": "other",
+    }))
+    .unwrap();
+    command_with(git.clone()).answer(&input).unwrap();
+    let asked = git.1.lock().unwrap();
+    let [ProjectSource::Git { credential, .. }] = asked.as_slice() else {
+        panic!("one probe expected");
+    };
+    assert_eq!(
+        credential
+            .as_ref()
+            .map(codeskimr_domain::CredentialId::as_str),
+        Some("work")
+    );
+}

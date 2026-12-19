@@ -33,7 +33,6 @@ fn the_namespaces_of_the_scan_are_offered_without_a_layer() {
     let shown = fixture
         .call("layers.get", json!({ "project": project }))
         .unwrap();
-    assert_eq!(shown["editable"], true);
     assert_eq!(shown["scanned"], true);
     assert_eq!(shown["layers"], json!([]));
     assert_eq!(
@@ -91,7 +90,7 @@ fn a_file_that_is_not_toml_is_not_touched() {
 }
 
 #[test]
-fn a_git_project_has_no_file_to_write() {
+fn a_git_project_writes_its_local_project_file() {
     let fixture = Fixture::installed(None);
     let store = SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap();
     let spec = classify("https://example.org/team/repo.git", None).unwrap();
@@ -103,10 +102,17 @@ fn a_git_project_has_no_file_to_write() {
     };
     store.save_project(&project).unwrap();
     let shown = fixture.call("layers.get", json!({ "project": 1 })).unwrap();
-    assert_eq!(shown["editable"], false);
     assert_eq!(shown["scanned"], false);
     let input = json!({ "project": 1, "layers": demo_layer() });
-    assert_eq!(fixture.call("layers.set", input), Err("PRJ-101"));
+    fixture.call("layers.set", input).unwrap();
+    let local = fixture
+        .locations
+        .data_dir
+        .join("project-files/1")
+        .join(PROJECT_FILE);
+    assert!(fs::read_to_string(local).unwrap().contains("[[layers]]"));
+    let again = fixture.call("layers.get", json!({ "project": 1 })).unwrap();
+    assert_eq!(again["layers"].as_array().unwrap().len(), 1);
 }
 
 #[test]
@@ -240,7 +246,6 @@ fn a_suggestion_puts_the_namespace_that_is_used_in_the_lower_layer() {
     let found = fixture
         .call("layers.suggest", json!({ "project": project }))
         .unwrap();
-    assert_eq!(found["editable"], true);
     assert_eq!(found["layers"][0]["name"], "layer-1");
     assert_eq!(found["layers"][0]["namespaces"], json!(["Shop.Base"]));
     assert_eq!(found["layers"][0]["may_use"], json!([]));

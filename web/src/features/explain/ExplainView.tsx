@@ -8,7 +8,7 @@ import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { TabBar, type TabItem } from "../../shared/ui/TabBar";
 import { onExportPage } from "../../shared/ui/exportPage";
 import { ExportExplanationView } from "./ExportExplanation";
-import { explainOffered, reviewOffered, sequenceOffered } from "./offered";
+import { explainOffered, reviewableKind, reviewOffered, sequenceOffered } from "./offered";
 import { projectBusy } from "../projects/busy";
 import { languageName } from "../projects/format";
 import { Button } from "../../shared/ui/Button";
@@ -300,7 +300,7 @@ function codePartOf(kind: string): Part {
   const fits =
     (chosen === PART.explain && explainable) ||
     (chosen === PART.sequence && CALLABLE_KINDS.includes(kind)) ||
-    (chosen === PART.review && explainable && reviewTabOff() === undefined);
+    (chosen === PART.review && reviewableKind(kind) && reviewTabOff() === undefined);
   return fits ? chosen : PART.source;
 }
 
@@ -331,7 +331,7 @@ export function CodeParts(props: {
     ...(sequenceOffered()
       ? [{ id: PART.sequence, label: t(I18N_KEYS.SEQUENCE_TAB), off: why() }]
       : []),
-    ...(reviewOffered() ? [reviewTab(explainable())] : []),
+    ...(reviewOffered() ? [reviewTab(reviewableKind(props.kind))] : []),
   ];
   return (
     <Parts
@@ -346,6 +346,16 @@ export function CodeParts(props: {
   );
 }
 
+/** The part of a type's pane that is shown: the explanation or the review if chosen and possible. */
+function typePartOf(kind: string): Part {
+  const chosen = shownPart();
+  if (chosen === PART.explain && EXPLAINABLE_KINDS.includes(kind)) {
+    return chosen;
+  }
+  const review = chosen === PART.review && reviewableKind(kind) && reviewTabOff() === undefined;
+  return review ? chosen : PART.source;
+}
+
 /** The switch "Overview | Explanation" of a type chosen in the tree: the overview (documentation,
  * metrics and member table, given as `overview`) or the explanation of the whole type (ADR 0228). */
 export function TypeParts(props: {
@@ -356,11 +366,7 @@ export function TypeParts(props: {
 }) {
   onMount(loadStatusForReview);
   const explainable = () => EXPLAINABLE_KINDS.includes(props.kind);
-  const part = (): Part => {
-    const chosen = shownPart();
-    const fits = (chosen === PART.explain || chosen === PART.review) && explainable();
-    return fits && (chosen === PART.explain || reviewTabOff() === undefined) ? chosen : PART.source;
-  };
+  const part = (): Part => typePartOf(props.kind);
   const tabs = (): TabItem<Part>[] => [
     { id: PART.source, label: t(I18N_KEYS.EXPLAIN_TAB_OVERVIEW) },
     ...(explainOffered(props.symbol)
@@ -372,7 +378,7 @@ export function TypeParts(props: {
           },
         ]
       : []),
-    ...(reviewOffered() ? [reviewTab(explainable())] : []),
+    ...(reviewOffered() ? [reviewTab(reviewableKind(props.kind))] : []),
   ];
   return (
     <Parts

@@ -46,6 +46,9 @@ pub const SCAN_LOCK_DIR: &str = "scan-locks";
 pub const SCAN_LOCK_SUFFIX: &str = ".lock";
 /// The folder of the Git clones inside the data folder.
 pub const GIT_CACHE_DIR: &str = "git";
+/// The folder inside the data folder that holds the project files of Git projects (ADR 0255),
+/// one folder per project number.
+pub const PROJECT_FILES_DIR: &str = "project-files";
 /// The user configuration file inside the configuration folder.
 pub const USER_CONFIG_FILE: &str = "config.toml";
 /// The folder of the language packs next to the executable or the current folder.
@@ -115,6 +118,27 @@ pub const MAX_PROJECT_NAME_CHARS: usize = 80;
 /// Folder names that tell little on their own; a project in such a folder is named after the
 /// folder above it as well (`webshop/src`).
 pub const GENERIC_FOLDER_NAMES: &[&str] = &["src", "source", "sources", "lib", "www"];
+/// File names that mark a folder as a suggestion for a sub project (ADR 0256): a name, or `*` and
+/// the ending of a name. A folder with one of them is shown as a suggestion and never chosen by
+/// itself.
+pub const SUB_PROJECT_MARKERS: &[&str] = &[
+    "*.sln",
+    "*.csproj",
+    "package.json",
+    "tsconfig.json",
+    "Cargo.toml",
+    "go.mod",
+    "pom.xml",
+    "build.gradle",
+    "build.gradle.kts",
+    "pyproject.toml",
+    "setup.py",
+    "composer.json",
+    "Gemfile",
+    "Package.swift",
+    "pubspec.yaml",
+    "CMakeLists.txt",
+];
 /// Joins the parent folder name and a generic folder name in the default project name.
 pub const NAME_PART_SEPARATOR: char = '/';
 /// A Git address or branch name that starts with this could be read as an option by `git` or `ssh`.
@@ -803,12 +827,15 @@ pub const UI_EDIT_LEVEL2_START_KEYS: [&str; 1] = ["level2.max_parallel_runs"];
 
 /// Values the UI never changes although they are numbers in an editable table: they delete kept
 /// data (old scans, dismissed alerts), so they stay with the configuration file (ADR 0118).
-pub const UI_EDIT_LOCKED_KEYS: [&str; 7] = [
+pub const UI_EDIT_LOCKED_KEYS: [&str; 10] = [
     // The AI explanation sends source text out; only its own command (ADR 0187) may change these.
     "explain.ai.enabled",
     "explain.ai.max_chars",
     "explain.ai.max_output_tokens",
     "explain.ai.timeout_seconds",
+    "explain.ai.review_max_chars",
+    "explain.ai.review_max_output_tokens",
+    "explain.ai.review_timeout_seconds",
     "snapshots.retention_count",
     "snapshots.retention_max",
     "annotations.dismissed_retention_days",
@@ -1126,3 +1153,21 @@ pub const TEMP_SEPARATOR: &str = ".";
 /// How long an answer about the freshness of a project folder may be handed out again, in
 /// seconds: a chain of tool calls reads the folder once, not once per call (ADR 0232).
 pub const FRESHNESS_REUSE_SECONDS: u64 = 2;
+
+/// Between the name of a main project and the name of its sub project (`main/sub`, ADR 0256).
+pub const SUB_PROJECT_NAME_SEPARATOR: char = '/';
+
+/// Between the parts of a path relative to a project folder (a sub path, ADR 0256).
+pub const PROJECT_PATH_SEPARATOR: char = '/';
+
+/// The name of `ProjectRoots` in its `Debug` output.
+pub(crate) const DEBUG_NAME: &str = "ProjectRoots";
+
+/// The field of the clones in the `Debug` output of `ProjectRoots`.
+pub(crate) const DEBUG_CLONES: &str = "clones";
+
+/// The field that tells whether sub projects are known, in the `Debug` output of `ProjectRoots`.
+pub(crate) const DEBUG_GROUPS: &str = "with_groups";
+
+/// The name of the field with the folder of the local project files in the `Debug` output.
+pub(crate) const DEBUG_FILES: &str = "files";

@@ -144,8 +144,8 @@ describe("the tab Explanation", () => {
     );
   });
 
-  it("is greyed out with the reason for a namespace, together with the sequence and the review", () => {
-    shown("namespace");
+  it("is greyed out with the reason for a parameter, together with the sequence and the review", () => {
+    shown("parameter");
     const tabs = screen.getAllByRole("tab");
     const off = tabs.filter((tab) => tab.getAttribute("aria-disabled") === "true");
     expect(off.length).toBe(3);
@@ -153,7 +153,7 @@ describe("the tab Explanation", () => {
     expect(screen.getByText("the source")).toBeTruthy();
   });
 
-  it.each(["class", "field", "enum"])(
+  it.each(["class", "field", "enum", "namespace", "module"])(
     "is offered for a %s, but the sequence and the review are greyed out",
     async (kind) => {
       shown(kind, { ...ANSWER, mode: "code", kind });

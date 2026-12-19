@@ -7,6 +7,8 @@ use codeskimr_domain::{
     SymbolKind, SymbolName, Timestamp,
 };
 
+use std::collections::BTreeSet;
+
 use crate::error::CodedError;
 use crate::ports::{LanguageShare, SymbolLabel};
 use crate::stage::PersistStep;
@@ -228,6 +230,19 @@ pub trait CodeIndex: Send + Sync {
     ) -> Result<bool, CodedError> {
         let _ = (snapshot, path);
         Ok(false)
+    }
+
+    /// The paths of the files of one language in the snapshot. The default knows no file.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn language_files(
+        &self,
+        snapshot: SnapshotId,
+        language: &LanguageId,
+    ) -> Result<BTreeSet<String>, CodedError> {
+        let _ = (snapshot, language);
+        Ok(BTreeSet::new())
     }
 
     /// The hash of the content that the snapshot holds for the file with exactly this path, `None`

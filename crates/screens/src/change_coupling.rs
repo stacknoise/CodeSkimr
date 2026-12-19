@@ -8,6 +8,7 @@ use codeskimr_application::change_coupling::{
     CoupledPair, CouplingAsk, CouplingReport, coupling_of,
 };
 use codeskimr_application::error::CodedError;
+use codeskimr_application::language_input::language_of;
 use codeskimr_application::ports::{CodeIndex, FileHistory, ProjectRepository, ReferencePlaces};
 use codeskimr_application::registry::{Command, CommandDescriptor, Request};
 use codeskimr_domain::{Permission, ProjectId};
@@ -31,7 +32,7 @@ pub struct CouplingPorts {
 }
 
 /// The input of `stats.change_coupling`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct CouplingInput {
     /// Id of the project.
     pub project: u64,
@@ -53,6 +54,9 @@ pub struct CouplingInput {
     /// Most pairs of the answer; the default if left out, never more than the maximum.
     #[serde(default)]
     pub limit: Option<u32>,
+    /// Only files of this language (id of the language pack); all if left out.
+    #[serde(default)]
+    pub language: Option<String>,
 }
 
 /// One pair of the answer, with the type the explorer opens for each file.
@@ -110,6 +114,7 @@ impl Command for StatsChangeCoupling {
             skip_updates: input.skip_updates,
             only_hidden: input.only_hidden,
             limit: input.limit,
+            language: language_of(input.language.as_deref())?,
         };
         let report = coupling_of(
             (

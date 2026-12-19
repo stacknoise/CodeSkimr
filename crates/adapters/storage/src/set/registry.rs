@@ -11,19 +11,23 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use codeskimr_application::ids::is_project_number;
 use codeskimr_domain::ProjectId;
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 
 use super::consts::APPLICATION_ID;
 use super::consts::{
     CHECK_OK, HIGHEST_NUMBER_EVER, INSTALLATION_ID, INSTALLATION_INSERT, INSTALLATION_SEPARATOR,
     JOB_ADD_CANCEL_COLUMN, JOB_CANCEL_COLUMN, JOB_HAS_CANCEL_COLUMN, MCP_ADD_PRELIMINARY,
     MCP_ADD_STALE, MCP_CALLS_TABLE, MCP_COLUMN_PRELIMINARY, MCP_COLUMN_STALE,
-    PRAGMA_APPLICATION_ID, PROJECT_BY_SOURCE, PROJECT_DELETE, PROJECT_INSERT, PROJECT_INSERT_AS,
+    PRAGMA_APPLICATION_ID, PROJECT_ADD_PARENT, PROJECT_ADD_SUB_PATH, PROJECT_BY_SOURCE,
+    PROJECT_CLONE_PATHS, PROJECT_COLUMN_PARENT, PROJECT_COLUMN_SUB_PATH, PROJECT_COUNT_CLONE_USERS,
+    PROJECT_DELETE, PROJECT_DETACH_CHILDREN, PROJECT_INSERT, PROJECT_INSERT_AS,
     PROJECT_MARK_REMOVING, PROJECT_NUMBERS, PROJECT_REMOVING, PROJECT_SET_SOURCE, PROJECT_SOURCE,
-    QUICK_CHECK, REGISTRY_SCHEMA, TABLE_HAS_COLUMN,
+    PROJECTS_TABLE, QUICK_CHECK, REGISTRY_SCHEMA, TABLE_HAS_COLUMN,
 };
 use crate::codec::{Cols, column_int, id_from};
-use crate::consts::{BUSY_TIMEOUT_MS, JOURNAL_MODE_WAL, NO_CREDENTIAL, PRAGMA_JOURNAL_MODE};
+use crate::consts::{
+    BUSY_TIMEOUT_MS, JOURNAL_MODE_WAL, NO_CREDENTIAL, PRAGMA_JOURNAL_MODE, SOURCE_GIT,
+};
 use crate::error::{StorageError, StorageResult};
 use crate::projects::SourceColumns;
 use codeskimr_domain::ProjectSource;
@@ -64,6 +68,7 @@ impl Registry {
         conn.pragma_update(None, PRAGMA_APPLICATION_ID, APPLICATION_ID)?;
         conn.execute_batch(REGISTRY_SCHEMA)?;
         add_missing_job_columns(&conn)?;
+        add_missing_placement_columns(&conn)?;
         let known: Option<String> = conn
             .query_row(INSTALLATION_ID, [], |row| row.get(0))
             .optional()?;
@@ -175,15 +180,7 @@ impl Registry {
     /// The source the catalog holds for `project`, without a credential (the catalog keeps none);
     /// it is the index copy, the project file holds the one that counts (ADR 0095).
     pub(crate) fn source_of(&self, project: ProjectId) -> StorageResult<ProjectSource> {
-        let (kind, location, branch): (String, String, String) = self
-            .conn()
-            .query_row(PROJECT_SOURCE, params![column_int(project.get())?], |row| {
-                let cols = Cols::new(row);
-                Ok((cols.take()?, cols.take()?, cols.take()?))
-            })
-            .optional()?
-            .ok_or(StorageError::ProjectNotFound)?;
-        SourceColumns::source(&kind, location, branch, NO_CREDENTIAL.to_owned())
+        source_in(&self.conn(), project)
     }
 
     /// Marks `project` as being removed.
@@ -214,10 +211,41 @@ impl Registry {
 
     /// Removes the row of `project`.
     pub(crate) fn delete(&self, project: ProjectId) -> StorageResult<()> {
-        self.conn()
-            .execute(PROJECT_DELETE, params![column_int(project.get())?])?;
+        let number = column_int(project.get())?;
+        let conn = self.conn();
+        // The sub projects of a main project stand alone when it goes (ADR 0256); removing them
+        // too is a call of its own. Both statements are one step.
+        let tx = rusqlite::Transaction::new_unchecked(&conn, TransactionBehavior::Immediate)?;
+        tx.execute(PROJECT_DETACH_CHILDREN, params![number, SOURCE_GIT])?;
+        tx.execute(PROJECT_DELETE, params![number])?;
+        tx.commit()?;
+        drop(conn);
         self.job_forget(project)?;
         self.instruction_forget(project)
+    }
+
+    /// The number of projects that use the clone of a Git source and are not being removed.
+    pub(crate) fn clone_users(&self, source: &ProjectSource) -> StorageResult<usize> {
+        let columns = SourceColumns::of(source);
+        let count: i64 = self.conn().query_row(
+            PROJECT_COUNT_CLONE_USERS,
+            params![columns.kind, columns.location, columns.branch],
+            |row| row.get(0),
+        )?;
+        Ok(usize::try_from(count).unwrap_or(usize::MAX))
+    }
+
+    /// The folders of the sub projects that use the clone of a Git source and are not being
+    /// removed, in the order of registration.
+    pub(crate) fn clone_paths(&self, source: &ProjectSource) -> StorageResult<Vec<String>> {
+        let columns = SourceColumns::of(source);
+        let conn = self.conn();
+        let mut statement = conn.prepare_cached(PROJECT_CLONE_PATHS)?;
+        let rows = statement.query_map(
+            params![columns.kind, columns.location, columns.branch],
+            |row| row.get::<_, String>(0),
+        )?;
+        Ok(rows.collect::<Result<_, _>>()?)
     }
 
     /// The highest project number ever handed out; the counter survives the removal of rows.
@@ -237,6 +265,18 @@ impl Registry {
     }
 }
 
+/// The source the catalog holds for `project`, read on `conn` (also inside a transaction).
+pub(super) fn source_in(conn: &Connection, project: ProjectId) -> StorageResult<ProjectSource> {
+    let (kind, location, branch): (String, String, String) = conn
+        .query_row(PROJECT_SOURCE, params![column_int(project.get())?], |row| {
+            let cols = Cols::new(row);
+            Ok((cols.take()?, cols.take()?, cols.take()?))
+        })
+        .optional()?
+        .ok_or(StorageError::ProjectNotFound)?;
+    SourceColumns::source(&kind, location, branch, NO_CREDENTIAL.to_owned())
+}
+
 fn entry(number: i64, removing: i64) -> StorageResult<Entry> {
     Ok(Entry {
         project: ProjectId::new(id_from(number)?),
@@ -251,6 +291,17 @@ fn new_installation_id() -> String {
         .duration_since(UNIX_EPOCH)
         .map_or(0, |elapsed| elapsed.as_nanos());
     format!("{nanos:x}{INSTALLATION_SEPARATOR}{:x}", std::process::id())
+}
+
+/// A catalog from before ADR 0256 has no columns for the main project and the sub path.
+fn add_missing_placement_columns(conn: &Connection) -> StorageResult<()> {
+    for (column, statement) in [
+        (PROJECT_COLUMN_PARENT, PROJECT_ADD_PARENT),
+        (PROJECT_COLUMN_SUB_PATH, PROJECT_ADD_SUB_PATH),
+    ] {
+        add_column_if_missing(conn, (PROJECTS_TABLE, column), statement)?;
+    }
+    Ok(())
 }
 
 /// A catalog of the first version of the register has no column `cancel_requested`, and one from

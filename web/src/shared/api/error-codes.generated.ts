@@ -26,12 +26,20 @@ export type ErrorCode =
   | "CFG-111"
   | "CFG-112"
   | "CFG-113"
+  | "CFG-114"
   | "PRJ-101"
   | "PRJ-102"
   | "PRJ-103"
   | "PRJ-104"
   | "PRJ-105"
   | "PRJ-106"
+  | "PRJ-107"
+  | "PRJ-108"
+  | "PRJ-109"
+  | "PRJ-110"
+  | "PRJ-111"
+  | "PRJ-112"
+  | "PRJ-113"
   | "PRJ-201"
   | "PRJ-301"
   | "PRJ-302"
@@ -147,14 +155,17 @@ export type ErrorCode =
   | "INS-501"
   | "INS-502"
   | "XPL-201"
+  | "XPL-203"
   | "XPL-202"
   | "XPL-501"
+  | "XPL-204"
   | "XPL-301"
   | "XPL-401"
   | "XPL-403"
   | "XPL-402"
   | "XPL-404"
   | "XPL-502"
+  | "XPL-503"
   | "XPL-601"
   | "XPL-602"
   | "XPL-603"
@@ -201,12 +212,20 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "CFG-111": { id: "CFG-111", name: "architecture_weakening_not_allowed", group: "CFG", class: "invalid_input", severity: "error", retryable: false, description: "The change would loosen the layers or rules, and the setting `architecture.agent_write` of the project allows only changes that strengthen them (ADR 0188).", since: "1.1.0", deprecated: false, messageKey: "error-CFG-111" },
   "CFG-112": { id: "CFG-112", name: "architecture_preview_mismatch", group: "CFG", class: "invalid_input", severity: "error", retryable: false, description: "The change was not applied: the digest does not belong to the preview of this change and the current file, so ask for a new preview first (ADR 0188).", since: "1.1.0", deprecated: false, messageKey: "error-CFG-112" },
   "CFG-113": { id: "CFG-113", name: "architecture_too_many_writes", group: "CFG", class: "invalid_input", severity: "error", retryable: false, description: "Too many changes of the layers and rules by agents in the last minute (ADR 0188).", since: "1.1.0", deprecated: false, messageKey: "error-CFG-113" },
+  "CFG-114": { id: "CFG-114", name: "bridge_project_unknown", group: "CFG", class: "invalid_input", severity: "error", retryable: false, description: "A bridge rule of a main project names no sub project on one of its sides, or one that is no sub project of it (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-CFG-114" },
   "PRJ-101": { id: "PRJ-101", name: "project_source_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The given source is neither an existing folder nor a valid Git URL. A command for an existing project also takes its id or its display name.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-101" },
   "PRJ-102": { id: "PRJ-102", name: "project_name_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The display name of a project is empty, has control or invisible characters or is too long.", since: "1.0.0", deprecated: false, messageKey: "error-PRJ-102" },
   "PRJ-103": { id: "PRJ-103", name: "project_scope_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The scope of a project names a folder that is not a folder inside the project (empty, absolute, with a drive, or leaving the project through ..), a language with an invalid name, or more entries than scan.max_scope_entries allows.", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-103" },
   "PRJ-104": { id: "PRJ-104", name: "project_retention_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The number of snapshots a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-104" },
   "PRJ-105": { id: "PRJ-105", name: "project_recent_scans_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The number of last scans a project lists is 0 or above the limit (the larger of scans.recent_max and scans.recent_count).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-105" },
   "PRJ-106": { id: "PRJ-106", name: "project_name_ambiguous", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The display name belongs to several registered projects; give the id of one from the project list (issue 1333).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-106" },
+  "PRJ-107": { id: "PRJ-107", name: "sub_path_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The sub path of a sub project is empty, absolute, names a drive, has a .. part or a control character, or is no folder inside the source of its main project (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-107" },
+  "PRJ-108": { id: "PRJ-108", name: "sub_path_overlaps", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The sub path equals the sub path of another sub project of the same main project, or lies above or below it; sub paths never overlap (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-108" },
+  "PRJ-109": { id: "PRJ-109", name: "sub_project_nesting", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "A sub project cannot be a main project and a main project cannot be a sub project; only one level exists (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-109" },
+  "PRJ-110": { id: "PRJ-110", name: "sub_project_source_unsupported", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The source of a sub project is not the source of its main project: a folder source needs a folder below the main folder, a Git source the same repository, branch and credential (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-110" },
+  "PRJ-111": { id: "PRJ-111", name: "sub_project_name_taken", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The name of a new sub project is used by another project or twice in the same request; the name of a sub project is unique among all projects (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-111" },
+  "PRJ-112": { id: "PRJ-112", name: "repo_file_not_adoptable", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The repository of a Git project has no `.codeskimr.toml` to take over, or the project has a local project file already (ADR 0255). Nothing is copied.", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-112" },
+  "PRJ-113": { id: "PRJ-113", name: "sub_projects_choice_missing", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "A main project with sub projects cannot be removed without saying what happens to them: remove them too, or keep them as projects without a main project (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-113" },
   "PRJ-201": { id: "PRJ-201", name: "project_not_found", group: "PRJ", class: "not_found", severity: "error", retryable: false, description: "No project with this id exists.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-201" },
   "PRJ-301": { id: "PRJ-301", name: "project_already_registered", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A project with the same source is already registered.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-301" },
   "PRJ-302": { id: "PRJ-302", name: "snapshot_in_progress", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A scan for this project is already running, in this or in another program.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-302" },
@@ -321,15 +340,18 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "INS-401": { id: "INS-401", name: "instruction_not_allowed", group: "INS", class: "permission", severity: "error", retryable: false, description: "Agents may not write instructions: the setting instructions.agent_write is off.", since: "1.1.0", deprecated: false, messageKey: "error-INS-401" },
   "INS-501": { id: "INS-501", name: "instruction_too_many", group: "INS", class: "limit", severity: "error", retryable: false, description: "The project holds the most instructions or open proposals that are allowed.", since: "1.1.0", deprecated: false, messageKey: "error-INS-501" },
   "INS-502": { id: "INS-502", name: "instruction_too_many_writes", group: "INS", class: "limit", severity: "error", retryable: true, description: "Too many instruction writes in the last minute; try again later.", since: "1.1.0", deprecated: false, messageKey: "error-INS-502" },
-  "XPL-201": { id: "XPL-201", name: "symbol_has_no_body", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The symbol has no code to explain: it is a type or a field, the project is a Git source and not a folder on this machine, or the lines do not exist any more (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-201" },
+  "XPL-201": { id: "XPL-201", name: "symbol_has_no_body", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The symbol has no code of a kind that this view explains: the flow diagram, the sequence and the pseudocode need a function, method or constructor (ADR 0158, ADR 0228).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-201" },
+  "XPL-203": { id: "XPL-203", name: "source_not_on_machine", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The project is a Git source that has no clone on this machine yet, so its code cannot be read to explain it (ADR 0158, ADR 0255).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-203" },
   "XPL-202": { id: "XPL-202", name: "language_not_covered", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The language pack of the symbol has no flow.scm, or the code cannot be read into a flow, so the flow diagram is not offered for it (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-202" },
   "XPL-501": { id: "XPL-501", name: "file_too_long_to_explain", group: "XPL", class: "limit", severity: "error", retryable: false, description: "The file of the symbol has more lines than the explanation reads, so its flow diagram is not offered (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-501" },
+  "XPL-204": { id: "XPL-204", name: "review_not_in_memory", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The result of this AI code review is not in memory any more: the program was restarted since, or the result was dropped because newer ones took its place. Reviews are never stored on disk (ADR 0257).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-204" },
   "XPL-301": { id: "XPL-301", name: "file_changed_since_scan", group: "XPL", class: "conflict", severity: "error", retryable: true, description: "The file of the symbol changed since the newest scan and its lines no longer fit the symbol, so no flow diagram can be drawn; a new scan makes the symbol match the file again (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-301" },
   "XPL-401": { id: "XPL-401", name: "ai_explanation_switched_off", group: "XPL", class: "permission", severity: "error", retryable: false, description: "The AI explanation is switched off in the settings, so no source text is sent (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-401" },
   "XPL-403": { id: "XPL-403", name: "code_holds_a_secret", group: "XPL", class: "permission", severity: "error", retryable: false, description: "The source text of the symbol looks like it holds a secret (a key, a token, a password), so it is never sent to an AI provider (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-403" },
   "XPL-402": { id: "XPL-402", name: "ai_provider_not_set_up", group: "XPL", class: "permission", severity: "error", retryable: false, description: "The AI explanation is on, but no provider is chosen, or the provider needs an API key that is not stored yet (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-402" },
   "XPL-404": { id: "XPL-404", name: "ai_preview_not_confirmed", group: "XPL", class: "permission", severity: "error", retryable: false, description: "The text was asked to be sent without the preview that names it, or the text changed since the preview, so nothing was sent (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-404" },
   "XPL-502": { id: "XPL-502", name: "symbol_too_long_to_send", group: "XPL", class: "limit", severity: "error", retryable: false, description: "The source text of the symbol is longer than explain.ai.max_chars, so it is refused and not cut (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-502" },
+  "XPL-503": { id: "XPL-503", name: "review_too_long_to_send", group: "XPL", class: "limit", severity: "error", retryable: false, description: "The text of the AI code review is longer than explain.ai.review_max_chars, so it is refused and not cut; deselect files to make it smaller (ADR 0257).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-503" },
   "XPL-601": { id: "XPL-601", name: "ai_provider_unreachable", group: "XPL", class: "external", severity: "error", retryable: true, description: "The AI provider did not answer: the connection failed or timed out (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-601" },
   "XPL-602": { id: "XPL-602", name: "ai_provider_refused", group: "XPL", class: "external", severity: "error", retryable: false, description: "The AI provider refused the request or answered with something that is not an explanation, for example a wrong API key or an unknown model (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-602" },
   "XPL-603": { id: "XPL-603", name: "ai_answer_cut_off", group: "XPL", class: "external", severity: "error", retryable: false, description: "The model used up explain.ai.max_output_tokens before it wrote an answer, as a reasoning model does with its thoughts. Raise the limit (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-603" },

@@ -8,9 +8,18 @@ import { BridgesScreen } from "./BridgesScreen";
 import { closeDialog } from "./dialog";
 import type { BridgesOut, SuggestOut } from "./types";
 
-const fakes = vi.hoisted(() => ({ rows: vi.fn() }));
+/** Opens the links tab, clicks the symbol "Get" and expects the explorer to be told to focus it. */
+async function jumpFromFirstLink(): Promise<void> {
+  render(() => <BridgesScreen />);
+  fireEvent.click(await screen.findByRole("tab", { name: /Links/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Get" }));
+  await Promise.resolve();
+  expect(pendingFocus()).toEqual({ type: 9, member: null, kind: null });
+}
 
-vi.mock("../projects/projects", () => ({ projects: fakes.rows }));
+const fakes = vi.hoisted(() => ({ rows: vi.fn(), rescan: vi.fn() }));
+
+vi.mock("../projects/projects", () => ({ projects: fakes.rows, rescanProject: fakes.rescan }));
 
 useServerSession();
 
@@ -106,11 +115,7 @@ describe("BridgesScreen", () => {
 
   it("lists the links in a table and jumps to the explorer by the symbol name", async () => {
     serveAll();
-    render(() => <BridgesScreen />);
-    fireEvent.click(await screen.findByRole("tab", { name: /Links/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "Get" }));
-    await Promise.resolve();
-    expect(pendingFocus()).toEqual({ type: 9, member: null, kind: null });
+    await jumpFromFirstLink();
   });
 
   it("opens a suggestion as a rule that cannot be saved before both sides name a language", async () => {
@@ -211,5 +216,97 @@ describe("BridgesScreen", () => {
       "title",
       expect.stringContaining("Git"),
     );
+  });
+
+  describe("of a main project", () => {
+    const side = (project: string) => ({ project, language: "csharp", symbols: ["Orders.Get*"] });
+    const MAIN: BridgesOut = {
+      main: true,
+      file_version: "7",
+      max_links: 500,
+      stale: true,
+      oldest: "backend",
+      flows: [{ rule: "orders", kind: "route", consumer: 12, provider: 11, count: 17 }],
+      subs: [
+        { project: 11, name: "backend", snapshot: 5, scanned_at: 1_000_000 },
+        { project: 12, name: "web", snapshot: 6, scanned_at: 2_000_000 },
+        { project: 13, name: "mobile", snapshot: null, scanned_at: null },
+      ],
+      rules: [
+        {
+          ...ORDERS,
+          provider: side("backend"),
+          consumer: side("*"),
+          waiting: ["mobile"],
+          sample: [
+            {
+              from: { ...ORDERS.sample[0]!.from, project: "web", project_id: 12 },
+              to: { ...ORDERS.sample[0]!.to, project: "backend", project_id: 11 },
+            },
+          ],
+        },
+      ],
+    };
+
+    function serveMain() {
+      serve({
+        "bridges.show": () => answer(MAIN),
+        "bridges.suggest": () => answer(SUGGESTED),
+        "bridges.preview": () => answer({ ...SHOWN, scanned: false }),
+        "bridges.set": () => answer({ rules: 1 }),
+      });
+    }
+
+    it("names the sub project of each side, the ones without a scan and the older scan", async () => {
+      serveMain();
+      render(() => <BridgesScreen />);
+      fireEvent.click(await screen.findByRole("tab", { name: /Rules/ }));
+      expect(await screen.findByText("GET /api/orders/{id}")).toBeInTheDocument();
+      expect(screen.getAllByText("backend").length).toBeGreaterThan(0);
+      expect(screen.getByText("all")).toBeInTheDocument();
+      expect(screen.getByText(/Not scanned yet: mobile/)).toBeInTheDocument();
+      expect(screen.queryByText(/has not been scanned yet/)).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Scan backend again" }));
+      expect(fakes.rescan).toHaveBeenCalledWith(11);
+    });
+
+    it("starts on the diagram and shows the links of an arrow in the table below", async () => {
+      serveMain();
+      render(() => <BridgesScreen />);
+      const arrow = await screen.findByRole("button", { name: "web → backend · 17 links" });
+      expect(arrow.getAttribute("aria-pressed")).toBe("true");
+      expect(screen.getByText("17 routes")).toBeInTheDocument();
+      expect(screen.getByText("Not scanned yet")).toBeInTheDocument();
+      expect(screen.getByText("orders")).toBeInTheDocument();
+    });
+
+    it("opens the symbol in the explorer of its own sub project", async () => {
+      serveMain();
+      await jumpFromFirstLink();
+    });
+
+    it("demands a sub project on both sides before a rule can be saved", async () => {
+      serveMain();
+      render(() => <BridgesScreen />);
+      fireEvent.click(await screen.findByRole("tab", { name: /Rules/ }));
+      await screen.findByText("GET /api/orders/{id}");
+      fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.input(within(dialog).getAllByRole("textbox")[0] as HTMLElement, {
+        target: { value: "fresh" },
+      });
+      fireEvent.input(within(dialog).getAllByRole("textbox")[1] as HTMLElement, {
+        target: { value: "GET /x" },
+      });
+      const [provider, consumer] = within(dialog).getAllByRole("combobox", { name: "Sub project" });
+      for (const symbols of within(dialog).getAllByRole("textbox", { name: /^Symbols/ })) {
+        fireEvent.input(symbols, { target: { value: "x" } });
+      }
+      expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
+      fireEvent.change(provider as HTMLElement, { target: { value: "backend" } });
+      expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
+      fireEvent.change(consumer as HTMLElement, { target: { value: "*" } });
+      expect(within(dialog).getByRole("button", { name: "Save" })).toBeEnabled();
+    });
   });
 });

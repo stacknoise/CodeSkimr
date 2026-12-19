@@ -10,6 +10,7 @@ mod analysis;
 mod annotations;
 mod architecture;
 mod bridges;
+mod browse;
 mod catalog;
 mod clock;
 mod code_map;
@@ -22,6 +23,7 @@ mod digest;
 mod explain_answers;
 mod flow;
 mod freshness;
+mod groups;
 mod highlight;
 mod hotspots;
 mod indexer;
@@ -53,7 +55,7 @@ mod version;
 
 pub use ai::{
     AiAnswer, AiExplainer, AiOutput, AiProvider, AiRequest, AiSubject, AnswerLanguage, DetailLevel,
-    ExplainAi,
+    ExplainAi, ReviewFocus,
 };
 pub use analysis::{
     AnalyzeRequest, FileAnalyzer, FileFacts, MetricsCalculator, PendingReference, Reach, Receiver,
@@ -64,8 +66,9 @@ pub use annotations::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnnotationCreation, AnnotationFilter,
     AnnotationStore, AnnotationUpdate,
 };
-pub use architecture::{ArchitectureSettings, FileText, ProjectFileText};
+pub use architecture::{ArchitectureSettings, FileText, ProjectFileText, RepoFileAdoption};
 pub use bridges::{BridgeSymbols, StoredSymbol};
+pub use browse::{BrowsedFolder, BrowsedLanguage, FolderBrowser, GitBrowser};
 pub use catalog::{
     Compaction, DatabaseInfo, DatabaseSizes, DatabaseState, FreeSpace, LanguageShare,
     ProjectCatalog, ProjectOverview, SpaceUse, SyntaxErrorFile, SyntaxErrorSymbol,
@@ -91,6 +94,7 @@ pub use explain_answers::{
 };
 pub use flow::FlowReader;
 pub use freshness::{Freshness, ProjectFreshness};
+pub use groups::{GroupList, ProjectGroup, ProjectGroups, SubFolders, SubProjectRequest};
 pub use highlight::{Coloured, SyntaxHighlighter, TokenClass, TokenSpan};
 pub use hotspots::{FileHistory, FilePoint, HotspotFile, Hotspots, ScanChange};
 pub use indexer::{
@@ -130,7 +134,8 @@ pub use scan_lock::{ScanLockGuard, ScanLocks};
 pub use scope::{FolderLister, ListedFile, ScopeStore};
 pub use similarity::{SimilarHit, SimilarQuery, SimilarityIndex};
 pub use source::{
-    DiscoveredFile, Excerpt, FetchedSource, FileDiscovery, SourceProvider, SourceText,
+    DiscoveredFile, Excerpt, FetchedSource, FileDiscovery, SourceProvider, SourceRoot, SourceRoots,
+    SourceText, SubPlacement,
 };
 pub use states::{SameName, SymbolState, SymbolStates};
 pub use statistics::{

@@ -37,7 +37,7 @@ export function languageName(id: string): string {
   return LANGUAGE_NAMES[id] ?? id;
 }
 
-/** Shares of the languages in percent, rounded to one decimal. The shares add up to 100: the rounding
+/** Shares of the languages in percent, rounded to two decimals. The shares add up to 100: the rounding
  * error goes to the largest language, so the bar never has a gap. */
 export function languageShares(languages: readonly LanguageInfo[]): LanguageShare[] {
   const total = languages.reduce((sum, item) => sum + item.loc, 0);
@@ -59,7 +59,7 @@ export function languageShares(languages: readonly LanguageInfo[]): LanguageShar
   return shares.filter((item) => item.percent > 0);
 }
 
-/** A language share in percent with one decimal, in the notation of the language ("63,4"). */
+/** A language share in percent with two decimals, in the notation of the language ("63,41"). */
 export function sharePercent(percent: number, language: string): string {
   return new Intl.NumberFormat(language, {
     minimumFractionDigits: LANGUAGE_SHARE_DECIMALS,

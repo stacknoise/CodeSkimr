@@ -481,7 +481,8 @@ pub const JOB_QUICK_MS: i64 = 2_000;
 pub const JOB_PROGRESS_INTERVAL_MS: i64 = 500;
 /// The bridge links of this many snapshots stay in memory, the newest ones (ADR 0126).
 pub const BRIDGE_CACHE_SNAPSHOTS: usize = 4;
-/// How many links of a rule the bridge report lists as a sample (ADR 0126).
+/// How many links of a rule the bridge report lists as a sample (ADR 0126); for a main project the
+/// same number for each pair of sub projects.
 pub const BRIDGE_SAMPLE_LINKS: usize = 5;
 
 /// Label of `McpTransport::Stdio` (ADR 0131).
@@ -773,3 +774,6 @@ pub const HOTSPOT_TREND_WORSE: &str = "worse";
 pub const HOTSPOT_TREND_BETTER: &str = "better";
 /// The complexity of a file is the same as at the start of the window.
 pub const HOTSPOT_TREND_SAME: &str = "same";
+
+/// Between the name of a main project and the name of its sub project; no project name has it.
+pub const SUB_PROJECT_NAME_SEPARATOR: char = '/';

@@ -50,6 +50,7 @@ pub const REGISTRY_SCHEMA: &str = "\
         number INTEGER PRIMARY KEY AUTOINCREMENT, \
         kind TEXT NOT NULL, location TEXT NOT NULL, branch TEXT NOT NULL, \
         removing INTEGER NOT NULL DEFAULT 0, \
+        parent INTEGER, sub_path TEXT NOT NULL DEFAULT '', \
         UNIQUE (kind, location, branch)) STRICT; \
     CREATE TABLE IF NOT EXISTS installation (id TEXT NOT NULL) STRICT; \
     CREATE TABLE IF NOT EXISTS jobs ( \
@@ -86,6 +87,11 @@ pub const PROJECT_INSERT_AS: &str =
 /// The project of a source: kind, location, branch; its number and whether it is being removed.
 pub const PROJECT_BY_SOURCE: &str =
     "SELECT number, removing FROM projects WHERE kind = ?1 AND location = ?2 AND branch = ?3";
+/// The number of projects that use a Git clone and are not being removed: kind, address, branch.
+/// A sub project stores its sub path behind the address, after a control character.
+pub const PROJECT_COUNT_CLONE_USERS: &str = "SELECT COUNT(*) FROM projects WHERE kind = ?1 \
+    AND branch = ?3 AND removing = 0 \
+    AND (location = ?2 OR substr(location, 1, length(?2) + 1) = ?2 || char(31))";
 /// Every registered project with its removal mark, in the order of registration.
 pub const PROJECT_NUMBERS: &str = "SELECT number, removing FROM projects ORDER BY number";
 /// The source of a project: its number.
@@ -288,3 +294,40 @@ pub const SWEEP_THREAD_NAME: &str = "codeskimr-sweep";
 pub const SWEEP_WATCH_NAME: &str = "SweepWatch";
 /// Log event of a sweep that failed; the next one finishes the work.
 pub const LOG_SWEEP_FAILED: &str = "sweep_failed";
+
+/// The column of the main project of a sub project (ADR 0256); a catalog from before it lacks it.
+pub const PROJECT_COLUMN_PARENT: &str = "parent";
+/// The column of the folder of a sub project below the source of its main project.
+pub const PROJECT_COLUMN_SUB_PATH: &str = "sub_path";
+/// The table of the projects.
+pub const PROJECTS_TABLE: &str = "projects";
+/// Adds the column `parent` to an older table `projects`.
+pub const PROJECT_ADD_PARENT: &str = "ALTER TABLE projects ADD COLUMN parent INTEGER";
+/// Adds the column `sub_path` to an older table `projects`.
+pub const PROJECT_ADD_SUB_PATH: &str =
+    "ALTER TABLE projects ADD COLUMN sub_path TEXT NOT NULL DEFAULT ''";
+/// Registers a sub project: kind, location, branch, number of the main project, sub path.
+pub const PROJECT_INSERT_SUB: &str =
+    "INSERT INTO projects (kind, location, branch, parent, sub_path) VALUES (?1, ?2, ?3, ?4, ?5)";
+/// The main project and the sub path of a project: its number; no row for an unknown project.
+pub const PROJECT_PLACEMENT: &str = "SELECT parent, sub_path FROM projects WHERE number = ?1";
+/// The sub projects of a main project with their sub paths, in the order of registration: the
+/// number of the main project. A sub project whose removal has begun still holds its folder.
+pub const PROJECT_CHILDREN: &str =
+    "SELECT number, sub_path FROM projects WHERE parent = ?1 ORDER BY number";
+/// The sub projects of all main projects with their sub paths, a main project after another in
+/// the order of registration: the number of the main project, the number of the sub project and
+/// its sub path.
+pub const PROJECT_ALL_CHILDREN: &str = "SELECT parent, number, sub_path FROM projects WHERE parent IS NOT NULL ORDER BY parent, number";
+/// The column of the sub path in the answer of [`PROJECT_ALL_CHILDREN`].
+pub const ALL_CHILDREN_PATH: usize = 2;
+/// Lets the sub projects of a main project stand alone: its number and the kind of a Git source. A
+/// Git sub project keeps its folder, because its source is the repository and the folder is where
+/// it lies in the clone.
+pub const PROJECT_DETACH_CHILDREN: &str = "UPDATE projects SET parent = NULL, \
+    sub_path = CASE WHEN kind = ?2 THEN sub_path ELSE '' END WHERE parent = ?1";
+/// The folders of all sub projects that use the clone of a Git source and are not being removed:
+/// the kind, the address and the branch, as [`PROJECT_COUNT_CLONE_USERS`].
+pub const PROJECT_CLONE_PATHS: &str = "SELECT sub_path FROM projects WHERE kind = ?1 \
+    AND branch = ?3 AND removing = 0 AND sub_path != '' \
+    AND (location = ?2 OR substr(location, 1, length(?2) + 1) = ?2 || char(31)) ORDER BY number";

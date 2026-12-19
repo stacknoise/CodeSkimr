@@ -12,6 +12,7 @@
 //! - [`watch`] reports debounced file changes; [`publish_changes`] turns them into `FilesChanged`
 //!   events on the event bus.
 
+mod browse;
 mod consts;
 mod discovery;
 mod error;
@@ -31,15 +32,17 @@ mod stale;
 mod text;
 mod watcher;
 
+pub use browse::WalkBrowser;
 pub use discovery::{DiscoveryConfig, WalkDiscovery};
 pub use error::SourceError;
 pub use fetcher::SourceFetcher;
-pub use git::{GitCache, Login};
+pub use git::{GitCache, GitProbe, Login, ProbeBrowser, SparseSet};
 pub use hash::hash_file;
 pub use keys::FolderKeys;
 pub use languages::LanguageMap;
 pub use mentions::FolderMentions;
 pub use overview::WalkLister;
+pub use paths::sub_folder;
 pub use redact::redact_credentials;
 pub use requirement::ProjectRequirements;
 pub use text::FolderText;
