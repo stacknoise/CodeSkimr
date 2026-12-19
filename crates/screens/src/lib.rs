@@ -15,8 +15,17 @@ pub mod conventions_limits;
 pub mod conventions_runs;
 mod descriptor;
 pub mod explain_cache;
+pub mod explain_gate;
+pub mod explain_inflight;
 pub mod explain_outline;
 pub mod explain_pseudocode;
+pub mod explain_review;
+pub mod explain_review_text;
+pub mod review_ai;
+pub mod review_ai_files;
+pub mod review_ai_ports;
+pub mod review_ai_run;
+pub mod review_ai_store;
 
 pub mod drift;
 pub mod explain_search;

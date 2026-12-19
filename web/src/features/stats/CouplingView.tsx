@@ -13,6 +13,9 @@ import { cx } from "../../shared/ui/cx";
 import { Pill } from "../../shared/ui/Pill";
 import { Select } from "../../shared/ui/Select";
 import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
+import { LanguageSelect } from "../../shared/ui/LanguageSelect";
+import { projectLanguages } from "./languages";
+import { setStatsLanguage, statsLanguage } from "./stats";
 import { count, stamp } from "../projects/format";
 import {
   CC_COLUMN,
@@ -104,7 +107,7 @@ function NumberField(props: {
   );
 }
 
-function Bar() {
+function Bar(props: { project: number }) {
   return (
     <div class={styles.bar}>
       <NumberField
@@ -120,6 +123,11 @@ function Bar() {
         current={ccMin()}
         option={I18N_KEYS.STATS_CC_MIN_OPTION}
         onChoose={setCcMin}
+      />
+      <LanguageSelect
+        languages={projectLanguages(props.project)}
+        value={statsLanguage()}
+        onChange={setStatsLanguage}
       />
       <ToggleSwitch class={styles.field} checked={ccHidden()} onChange={setCcHidden}>
         {t(I18N_KEYS.STATS_CC_ONLY_HIDDEN)}
@@ -317,12 +325,12 @@ function Panel() {
 
 /** The change coupling of a project (ADR 0220, mock 89): pairs of files that changed in the same
  * scans, with the share of the scans they have in common and whether the code connects them. */
-export function CouplingView(props: { answer: CouplingAnswer }) {
+export function CouplingView(props: { project: number; answer: CouplingAnswer }) {
   const many = createMemo(() => props.answer.pairs.length > 0);
   return (
     <>
       <p class={styles.subtitle}>{t(I18N_KEYS.STATS_CC_SUBTITLE)}</p>
-      <Bar />
+      <Bar project={props.project} />
       <Cards answer={props.answer} />
       <Show
         when={many()}

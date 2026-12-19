@@ -12,20 +12,23 @@ use codeskimr_application::ports::{FlowReader, SymbolDetail, SymbolKey};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    FlowEdgeKind, FlowGraph, FlowKind, Permission, Principal, ProjectId, QualifiedName, SymbolId,
-    SymbolKind,
+    FlowEdgeKind, FlowGraph, FlowKind, FolderPath, Permission, Principal, ProjectId, QualifiedName,
+    SymbolId, SymbolKind,
 };
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
-    EDGE_BACK, EDGE_CASE, EDGE_HANDLER, EDGE_NEXT, EDGE_NO, EDGE_YES, EXPLAIN_FILE_MAX_LINES,
-    LINE_JOIN, LINE_OFFSET, MODE_CODE, MODE_FLOW, NODE_DECISION, NODE_END, NODE_GUARD, NODE_LOOP,
-    NODE_RETURN, NODE_START, NODE_STEP, NODE_THROW, SOURCE_MAX_BYTES, SOURCE_MAX_LINES,
-    SYMBOLS_EXPLAIN, SYMBOLS_EXPLAIN_DESCRIPTION, SYMBOLS_EXPLAIN_TITLE,
+    EDGE_BACK, EDGE_CASE, EDGE_HANDLER, EDGE_NEXT, EDGE_NO, EDGE_YES, LINE_JOIN, LINE_OFFSET,
+    MODE_CODE, MODE_FLOW, NODE_DECISION, NODE_END, NODE_GUARD, NODE_LOOP, NODE_RETURN, NODE_START,
+    NODE_STEP, NODE_THROW, SOURCE_MAX_BYTES, SOURCE_MAX_LINES, SYMBOLS_EXPLAIN,
+    SYMBOLS_EXPLAIN_DESCRIPTION, SYMBOLS_EXPLAIN_TITLE,
 };
 use super::explorer::ExplorerPorts;
 use super::freshness::changed_since_scan;
 use super::source::{TokenOut, token_outs};
+use codeskimr_domain::SnapshotId;
+use codeskimr_screens::consts::EXPLAIN_FILE_MAX_LINES;
+use codeskimr_screens::review_ai_ports::{DeclaredCode, ReviewReader, SymbolAsk};
 
 /// The views of the tab "Explanation" (ADR 0158).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -313,7 +316,7 @@ impl SymbolExplain {
     }
 
     /// The symbol that the input names.
-    fn find(
+    pub(super) fn find(
         &self,
         snapshot: codeskimr_domain::SnapshotId,
         input: &ExplainInput,
@@ -434,5 +437,54 @@ const fn edge_label(kind: FlowEdgeKind) -> &'static str {
         FlowEdgeKind::Case => EDGE_CASE,
         FlowEdgeKind::Handler => EDGE_HANDLER,
         FlowEdgeKind::Back => EDGE_BACK,
+    }
+}
+
+/// Lets the AI code review (ADR 0257) read symbols the way the explanation does.
+pub struct ExplainReader(pub(super) Arc<SymbolExplainPorts>);
+
+impl ExplainReader {
+    /// The reader of the explanation over the same ports.
+    fn reader(&self) -> SymbolExplain {
+        SymbolExplain {
+            ports: Arc::clone(&self.0),
+        }
+    }
+}
+
+/// The input of the reading of the symbol that `ask` names.
+fn input_of(ask: &SymbolAsk) -> ExplainInput {
+    ExplainInput {
+        project: ask.project,
+        symbol: ask.symbol,
+        name: ask.name.clone(),
+        mode: ExplainMode::Code,
+    }
+}
+
+impl ReviewReader for ExplainReader {
+    fn newest(&self, project: u64) -> Result<SnapshotId, CodedError> {
+        Ok(self.0.explorer.newest(project)?.id)
+    }
+
+    fn find(&self, snapshot: SnapshotId, ask: &SymbolAsk) -> Result<SymbolDetail, CodedError> {
+        self.reader().find(snapshot, &input_of(ask))
+    }
+
+    fn declared(&self, principal: Principal, ask: &SymbolAsk) -> Result<DeclaredCode, CodedError> {
+        let code = self.reader().read_declared(principal, &input_of(ask))?;
+        Ok(DeclaredCode {
+            first_line: code.span.0,
+            lines: code.lines().to_vec(),
+            detail: code.detail,
+        })
+    }
+
+    fn root(&self, project: u64) -> Result<FolderPath, CodedError> {
+        let found = self.0.explorer.projects.project(ProjectId::new(project))?;
+        self.0
+            .explorer
+            .roots
+            .of_or(&found, ErrorCode::SymbolHasNoBody)
     }
 }

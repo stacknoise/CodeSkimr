@@ -62,6 +62,14 @@ pub struct JobWire {
     pub cancelable: bool,
     /// Why a stage 2 run did not start (`paused`, `busy`, `not_confirmed` …).
     pub skip: Option<&'static str>,
+    /// The qualified name of the symbol of an AI code review (ADR 0257).
+    pub symbol: Option<String>,
+    /// The label of the kind of that symbol (`class`, `method` …), for the jump to it.
+    pub symbol_kind: Option<String>,
+    /// The number that `symbols.review_ai_get` takes, for an AI code review.
+    pub review: Option<u64>,
+    /// How many findings a finished AI code review has.
+    pub findings: Option<u32>,
 }
 
 /// The answer of `jobs.list`.
@@ -101,6 +109,10 @@ fn wire(row: &JobRow) -> JobWire {
             && row.origin != ScanOrigin::Mcp
             && row.kind != JobKind::Compact,
         skip: None,
+        symbol: None,
+        symbol_kind: None,
+        review: None,
+        findings: None,
     }
 }
 
@@ -133,6 +145,10 @@ fn wire_activity(row: &ActivityRow, now: i64) -> JobWire {
         snapshot: row.snapshot.map(codeskimr_domain::SnapshotId::get),
         cancelable: row.cancelable && row.status.is_open(),
         skip: row.skip.map(codeskimr_domain::SkipReason::label),
+        symbol: row.review.as_ref().map(|tag| tag.symbol.clone()),
+        symbol_kind: row.review.as_ref().map(|tag| tag.symbol_kind.clone()),
+        review: row.review.as_ref().map(|tag| tag.review),
+        findings: row.review.as_ref().and_then(|tag| tag.findings),
     }
 }
 

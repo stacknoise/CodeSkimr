@@ -211,6 +211,7 @@ fn request() -> AiRequest<'static> {
         subject: AiSubject::Body,
         level: DetailLevel::Simple,
         answer_language: AnswerLanguage::En,
+        review: None,
     }
 }
 

@@ -8,7 +8,7 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use super::consts::{EXPLAIN_AI_MAX_PARALLEL, EXPLAIN_AI_PARTIAL_MAX_BYTES};
+use crate::consts::{EXPLAIN_AI_MAX_PARALLEL, EXPLAIN_AI_PARTIAL_MAX_BYTES};
 
 /// The requests that run, by the key of their answer.
 #[derive(Debug, Default)]

@@ -41,7 +41,7 @@ pub(crate) struct Fixture {
 }
 
 impl Fixture {
-    pub(super) fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self::installed(None)
     }
 
@@ -186,7 +186,7 @@ impl Fixture {
 }
 
 /// Every command of the registry, in the order the API lists them.
-const COMMAND_IDS: [&str; 149] = [
+const COMMAND_IDS: [&str; 153] = [
     "agent_setup.get",
     "alerts.dismiss",
     "alerts.dismiss_all",
@@ -325,6 +325,10 @@ const COMMAND_IDS: [&str; 149] = [
     "symbols.explain_ai",
     "symbols.path",
     "symbols.path_reach",
+    "symbols.review_ai_cancel",
+    "symbols.review_ai_get",
+    "symbols.review_ai_preview",
+    "symbols.review_ai_start",
     "symbols.sequence",
     "tests.for_symbol",
     "tests.untested",
@@ -512,7 +516,7 @@ fn an_unknown_project_cannot_be_scanned() {
     assert_eq!(result, Err("PRJ-201"));
 }
 
-pub(super) fn added(fixture: &Fixture) -> u64 {
+pub(crate) fn added(fixture: &Fixture) -> u64 {
     let scanned = fixture
         .call("projects.add", json!({ "source": fixture.folder() }))
         .unwrap();
@@ -1214,7 +1218,7 @@ fn the_source_of_a_project_without_a_scan_is_refused() {
 
 const CALLER: &str = "namespace Demo;\n\npublic class Checkout\n{\n    public int Total(Calculator calculator)\n    {\n        return calculator.Add(1, 2);\n    }\n}\n";
 
-pub(super) fn member_id(fixture: &Fixture, project: u64, name: &str) -> Value {
+pub(crate) fn member_id(fixture: &Fixture, project: u64, name: &str) -> Value {
     let id = type_id(fixture, project);
     fixture
         .call(

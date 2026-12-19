@@ -1,6 +1,6 @@
 //! The history of single files across the scans (ADR 0194; adapter: `codeskimr_storage`).
 
-use codeskimr_domain::ProjectId;
+use codeskimr_domain::{LanguageId, ProjectId};
 
 use crate::error::CodedError;
 
@@ -62,12 +62,18 @@ pub struct ScanChange {
 /// Reads the history of files that every scan keeps (adapter: `codeskimr_storage`).
 pub trait FileHistory: Send + Sync {
     /// The files of the newest snapshot with their changes over the last `window` scans, most
-    /// changed first (then the most complex), at most `limit` files.
+    /// changed first (then the most complex), at most `limit` files; with a `language` only the
+    /// files of that language.
     ///
     /// # Errors
     /// `PRJ-201` for an unknown project, otherwise a coded failure of the `STO` group.
-    fn hotspots(&self, project: ProjectId, window: u32, limit: u32)
-    -> Result<Hotspots, CodedError>;
+    fn hotspots(
+        &self,
+        project: ProjectId,
+        window: u32,
+        limit: u32,
+        language: Option<&LanguageId>,
+    ) -> Result<Hotspots, CodedError>;
 
     /// The series of one file over the last `window` scans, oldest first.
     ///
@@ -80,11 +86,17 @@ pub trait FileHistory: Send + Sync {
         window: u32,
     ) -> Result<Vec<FilePoint>, CodedError>;
 
-    /// The scans of the last `window` scans with their changed files, oldest first (ADR 0220).
+    /// The scans of the last `window` scans with their changed files, oldest first (ADR 0220); with
+    /// a `language` the paths of the scans are only those of files of that language.
     ///
     /// # Errors
     /// `PRJ-201` for an unknown project, otherwise a coded failure of the `STO` group.
-    fn scan_changes(&self, project: ProjectId, window: u32) -> Result<Vec<ScanChange>, CodedError>;
+    fn scan_changes(
+        &self,
+        project: ProjectId,
+        window: u32,
+        language: Option<&LanguageId>,
+    ) -> Result<Vec<ScanChange>, CodedError>;
 
     /// The first type of each given file in the newest snapshot, which the explorer opens; files
     /// without a type are left out.

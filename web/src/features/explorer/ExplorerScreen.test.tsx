@@ -42,7 +42,7 @@ describe("ExplorerScreen", () => {
     renderOrder();
     await openOrder();
     expect(await screen.findByRole("heading", { name: "Order" })).toBeTruthy();
-    expect(within(screen.getByRole("tree")).getByTitle("C#")).toBeTruthy();
+    expect(within(screen.getByRole("tree")).getAllByTitle("C#").length).toBeGreaterThan(1);
     expect(screen.getAllByText("C#").length).toBeGreaterThan(1);
   });
 

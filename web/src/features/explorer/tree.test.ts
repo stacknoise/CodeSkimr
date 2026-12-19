@@ -188,6 +188,64 @@ describe("the description of a package", () => {
   });
 });
 
+/** The first type of the sample outline, and the namespace that has it. */
+function sampleParts() {
+  const space = OUTLINE.layers[0]?.namespaces[0];
+  const type = space?.types[0];
+  if (!space || !type) {
+    throw new Error("the sample outline has no type");
+  }
+  return { space, type };
+}
+
+describe("the languages below a row", () => {
+  it("are listed, sorted and without repeats, on the layer and on every namespace above them", () => {
+    const { space, type } = sampleParts();
+    const mixed: Outline = {
+      ...OUTLINE,
+      layers: [
+        {
+          name: "Domain",
+          namespaces: [
+            { ...space, name: "App.Core", types: [type, { ...type, id: 90, language: "python" }] },
+            { ...space, name: "App.Web", types: [{ ...type, id: 91, language: "typescript" }] },
+          ],
+        },
+      ],
+    };
+    const open = new Set([layerKey("Domain")]);
+    const rows = buildRows(mixed, open, new Map(), "", LABELS);
+    const of = (label: string) => rows.find((row) => row.label === label)?.languages;
+    expect(of("Domain")).toEqual(["csharp", "python", "typescript"]);
+    expect(of("App")).toEqual(["csharp", "python", "typescript"]);
+    const deeper = buildRows(
+      mixed,
+      new Set([...open, namespaceKey("Domain", "App")]),
+      new Map(),
+      "",
+      LABELS,
+    );
+    expect(deeper.find((row) => row.label === "Core")?.languages).toEqual(["csharp", "python"]);
+    expect(deeper.find((row) => row.label === "Web")?.languages).toEqual(["typescript"]);
+  });
+
+  it("include the language of a namespace that is only a file module", () => {
+    const { space, type } = sampleParts();
+    const module = { ...type, id: 95, language: "python" };
+    const file: Outline = {
+      ...OUTLINE,
+      layers: [
+        {
+          name: "",
+          namespaces: [{ ...space, name: "pkg/mod.py", file: true, types: [], module }],
+        },
+      ],
+    };
+    const rows = buildRows(file, new Set(), new Map(), "", LABELS);
+    expect(rows.find((row) => row.label === "mod.py")?.languages).toEqual(["python"]);
+  });
+});
+
 describe("buildRows", () => {
   it("shows only the layers while everything is closed", () => {
     const rows = buildRows(OUTLINE, new Set(), new Map(), "", LABELS);
