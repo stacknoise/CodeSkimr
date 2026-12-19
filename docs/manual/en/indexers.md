@@ -44,6 +44,8 @@ R, Ruby and Swift (basic tier) and C and C++ (full tier, level 2 follows later) 
 
 The indexer is found on the `PATH` of your user. Folders inside the project are dropped from the `PATH`, so a repository cannot plant its own `dotnet` or `node`. A virtual environment inside the project (`.venv`) is therefore **not** found for `scip-python`: activate it outside the project or install the tools globally.
 
+A `scip-java` built with `cs bootstrap --standalone` always reports `0.0.0-SNAPSHOT` for `--version`. CodeSkimr then reads the version from the jar names inside the launcher (the file without an extension next to `scip-java.bat`, such as `scip-java-0.14.2.jar`); the file is only read, never started.
+
 ## What CodeSkimr shows you: the tool check
 
 ![The report of the last stage 2 run and the tool check](../../screenshots/level2-scan/scan-report-petrol.png)
