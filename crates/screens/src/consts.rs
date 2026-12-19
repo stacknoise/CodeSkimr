@@ -450,6 +450,8 @@ pub const OVERVIEW_BODY_OPEN: char = '{';
 pub const OVERVIEW_OPEN: [char; 4] = ['(', '[', '<', '{'];
 /// Closes a parameter list or a group of an attribute.
 pub const OVERVIEW_CLOSE: [char; 4] = [')', ']', '>', '}'];
+/// A lambda in a signature can hold a comma that is not a list separator; the signature is dropped.
+pub const OVERVIEW_LAMBDA: &str = "lambda";
 /// The angle brackets; inside a default value they may be comparisons.
 pub const OVERVIEW_ANGLES: [char; 2] = ['<', '>'];
 /// The angle bracket that closes a group; after `=` or `-` it is an arrow, not a bracket.

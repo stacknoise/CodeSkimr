@@ -17,9 +17,9 @@ use crate::consts::{
     LINE_JOIN, OVERVIEW_ANGLE_CLOSE, OVERVIEW_ANGLES, OVERVIEW_ARROW_START, OVERVIEW_ASSIGN,
     OVERVIEW_ATTRIBUTE_MARKS, OVERVIEW_BLANK, OVERVIEW_BODY_OPEN, OVERVIEW_CLOSE, OVERVIEW_COMMA,
     OVERVIEW_DOC_END, OVERVIEW_DOC_MARKS, OVERVIEW_DOC_MAX_CHARS, OVERVIEW_DOC_SEPARATOR,
-    OVERVIEW_HEAD_END, OVERVIEW_LINE_MARK, OVERVIEW_LIST_CLOSE, OVERVIEW_MAX_WALKED,
-    OVERVIEW_NOT_ASSIGN, OVERVIEW_OPEN, OVERVIEW_QUOTES, OVERVIEW_SIGNATURE_MAX_CHARS,
-    OVERVIEW_SPACE,
+    OVERVIEW_HEAD_END, OVERVIEW_LAMBDA, OVERVIEW_LINE_MARK, OVERVIEW_LIST_CLOSE,
+    OVERVIEW_MAX_WALKED, OVERVIEW_NOT_ASSIGN, OVERVIEW_OPEN, OVERVIEW_QUOTES,
+    OVERVIEW_SIGNATURE_MAX_CHARS, OVERVIEW_SPACE,
 };
 use crate::explain_review_text::{name_matches, sensitive_patterns};
 
@@ -201,7 +201,7 @@ fn is_assignment(chars: &[char], at: usize) -> bool {
 /// value that cannot be told from a name.
 #[must_use]
 pub fn plain_signature(signature: &str) -> Option<String> {
-    if signature.contains(OVERVIEW_QUOTES) {
+    if signature.contains(OVERVIEW_QUOTES) || signature.contains(OVERVIEW_LAMBDA) {
         return None;
     }
     let chars: Vec<char> = one_line(signature).chars().collect();
@@ -427,6 +427,7 @@ mod tests {
         assert_eq!(plain("void F(int a = 4711)"), "void F(int a)");
         assert_eq!(plain("f(a = g(x => 1, 4711), b)"), "f(a, b)");
         assert_eq!(plain("f(a = g(x -> 1, 4711), b)"), "f(a, b)");
+        assert_eq!(plain("def f(a=lambda x, y: 4711, b=2)"), "");
         assert_eq!(plain("void F(int a = g(x > 1, 4711), int b)"), "");
         assert_eq!(plain("void F(D a = new D<int, 4711>(), int b)"), "");
     }
