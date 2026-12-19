@@ -276,6 +276,24 @@ fn code_that_looks_like_it_holds_a_secret_is_never_sent() {
 }
 
 #[test]
+fn a_secret_in_the_name_of_a_child_stops_the_overview_of_its_namespace() {
+    let fixture = Fixture::new();
+    let text =
+        "namespace Demo;\n\npublic class ghp_0123456789abcdefghijklmnopqrstuvwxyz0123\n{\n}\n";
+    std::fs::write(fixture.root.path().join("app/Calculator.cs"), text).unwrap();
+    let project = added(&fixture);
+    let (command, recorder) = command(&fixture, switched_on);
+    let error = command
+        .answer(
+            principal::browser_client(),
+            &namespace_input(project, (false, None)),
+        )
+        .unwrap_err();
+    assert_eq!(error.code(), ErrorCode::CodeHoldsASecret);
+    nothing_was_sent(&recorder);
+}
+
+#[test]
 fn an_mcp_client_and_a_reader_do_not_hold_the_right() {
     let fixture = Fixture::new();
     let (project, add) = project_with_add(&fixture);
@@ -801,4 +819,65 @@ fn the_export_leaves_out_an_explanation_of_changed_code() {
     change_the_code(&fixture);
     let left = exported_explanations(&fixture, principal::browser_client(), project);
     assert!(left.as_object().unwrap().is_empty());
+}
+
+/// The input that names the namespace `Demo` of the fixture.
+fn namespace_input(project: u64, (send, confirm): (bool, Option<String>)) -> AiExplainInput {
+    AiExplainInput {
+        name: Some("Demo".to_owned()),
+        ..input(project, &serde_json::Value::Null, (send, confirm))
+    }
+}
+
+#[test]
+fn a_namespace_is_sent_as_an_overview_of_its_children_and_never_as_code() {
+    let (_fixture, (project, _), (command, recorder)) = switched_on_project();
+    let who = principal::browser_client();
+    let preview = command
+        .answer(who, &namespace_input(project, (false, None)))
+        .unwrap();
+    assert_eq!(preview.text_form, "overview");
+    let children = preview.children.unwrap();
+    assert_eq!(
+        (children.shown, children.total, children.left_out),
+        (1, 1, 0)
+    );
+    let sent = command
+        .answer(who, &namespace_input(project, (true, Some(preview.digest))))
+        .unwrap();
+    assert!(sent.sent);
+    let asked = asked(&recorder);
+    let (_, code) = asked.last().unwrap();
+    assert_eq!(code, "Demo:\n- class Calculator");
+    assert!(!code.contains("return"), "{code}");
+}
+
+#[test]
+fn a_namespace_has_no_pseudocode_and_an_overview_that_is_too_long_is_refused() {
+    let (fixture, (project, _), (command, recorder)) = switched_on_project();
+    let who = principal::browser_client();
+    let mut call = namespace_input(project, (false, None));
+    call.output = AiOutput::Pseudocode;
+    assert_eq!(
+        command.answer(who, &call).unwrap_err().code(),
+        ErrorCode::SymbolHasNoBody
+    );
+    let (short, _) = command_with_limit(&fixture, 5);
+    let error = short
+        .answer(who, &namespace_input(project, (false, None)))
+        .unwrap_err();
+    assert_eq!(error.code(), ErrorCode::SymbolTooLongToSend);
+    nothing_was_sent(&recorder);
+}
+
+#[test]
+fn the_digest_of_a_namespace_differs_from_that_of_a_type() {
+    let (fixture, (project, _), (command, _)) = switched_on_project();
+    let class = super::tests::type_id(&fixture, project);
+    let who = principal::browser_client();
+    let module = command
+        .answer(who, &namespace_input(project, (false, None)))
+        .unwrap();
+    let ty = ask(&command, (project, &class), false).unwrap();
+    assert_ne!(module.digest, ty.digest);
 }

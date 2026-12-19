@@ -162,7 +162,24 @@ pub(super) struct SymbolCode {
     pub(super) stale: Option<bool>,
 }
 
+/// The first and the last line of the symbol.
+fn lines_of(detail: &SymbolDetail) -> (u32, u32) {
+    let span = &detail.symbol.span;
+    (span.start().line, span.end().line)
+}
+
 impl SymbolCode {
+    /// A module or a namespace: it has no text of its own and reads no file (ADR 0259).
+    fn of_container(snapshot: codeskimr_domain::SnapshotId, detail: SymbolDetail) -> Self {
+        Self {
+            snapshot,
+            detail,
+            span: (0, 0),
+            file: Vec::new(),
+            stale: None,
+        }
+    }
+
     /// The lines of the symbol alone.
     pub(super) fn lines(&self) -> &[String] {
         let from = usize::try_from(self.span.0).unwrap_or(usize::MAX);
@@ -283,15 +300,16 @@ impl SymbolExplain {
     ) -> Result<SymbolCode, CodedError> {
         access::require(&principal, Permission::ReadSource)?;
         let explorer = &self.ports.explorer;
-        let project = explorer.projects.project(ProjectId::new(input.project))?;
-        let root = explorer.roots.of_explained(&project)?;
         let snapshot = explorer.newest(input.project)?.id;
         let detail = self.find(snapshot, input)?;
         if !accepts(detail.symbol.kind) {
             return Err(CodedError::new(ErrorCode::SymbolHasNoBody));
         }
-        let span = &detail.symbol.span;
-        let (first, last) = (span.start().line, span.end().line);
+        if detail.symbol.kind.is_container() {
+            return Ok(SymbolCode::of_container(snapshot, detail));
+        }
+        let project = explorer.projects.project(ProjectId::new(input.project))?;
+        let root = explorer.roots.of_explained(&project)?;
         let file = explorer.text.excerpt(
             &root,
             &detail.path,
@@ -308,8 +326,8 @@ impl SymbolExplain {
         );
         Ok(SymbolCode {
             snapshot,
+            span: lines_of(&detail),
             detail,
-            span: (first, last),
             file: file.lines,
             stale,
         })

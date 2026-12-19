@@ -22,7 +22,9 @@ export interface AiAnswer {
   /** The explanation was kept from an earlier request; nothing was sent now. */
   cached: boolean;
   /** The text is an outline of a long type: its first line and the first line of each member. */
-  text_form: "whole" | "outline";
+  text_form: "whole" | "outline" | "overview";
+  /** For the text form `overview` (ADR 0259): how many children go out; `null` otherwise. */
+  children: AiChildren | null;
   /** The text stops at the token limit of the model, not where the explanation ended. */
   cut_off: boolean;
   /** Since when a request for this very text runs (milliseconds since 1970), or `null`. */
@@ -33,6 +35,15 @@ export interface AiAnswer {
   /** The pseudocode with the lines of code each sentence names; `null` for an explanation. */
   pseudocode: PseudoLine[] | null;
   model: string | null;
+}
+
+/** The children of a module that the overview names. */
+export interface AiChildren {
+  shown: number;
+  total: number;
+  left_out: number;
+  /** The build stopped at its limit, so `total` can be too small. */
+  capped: boolean;
 }
 
 const [answer, setAnswer] = createSignal<AiAnswer | null>(null);

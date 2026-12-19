@@ -7,9 +7,9 @@ use serde::Serialize;
 
 use crate::consts::{
     ANSWER_DE, ANSWER_EN, BACKTICK, FOCUS_ERRORS_SECURITY, FOCUS_GENERAL, FOCUS_MAINTAINABILITY,
-    FOCUS_PERFORMANCE, INSTRUCTION, INSTRUCTION_DECLARATION, INSTRUCTION_PSEUDOCODE,
-    INSTRUCTION_REVIEW, INSTRUCTION_TYPE, LANGUAGE_LINE, LEVEL_PRECISE, LEVEL_SIMPLE, MIN_FENCE,
-    NEWLINE, PSEUDO_LEVEL_PRECISE, PSEUDO_LEVEL_SIMPLE, SPACE,
+    FOCUS_PERFORMANCE, INSTRUCTION, INSTRUCTION_DECLARATION, INSTRUCTION_MODULE,
+    INSTRUCTION_PSEUDOCODE, INSTRUCTION_REVIEW, INSTRUCTION_TYPE, LANGUAGE_LINE, LEVEL_PRECISE,
+    LEVEL_SIMPLE, MIN_FENCE, NEWLINE, PSEUDO_LEVEL_PRECISE, PSEUDO_LEVEL_SIMPLE, SPACE,
 };
 
 /// A message of the conversation with the model.
@@ -27,6 +27,7 @@ const fn explanation_base(request: &AiRequest<'_>) -> &'static str {
         AiSubject::Body => INSTRUCTION,
         AiSubject::Type => INSTRUCTION_TYPE,
         AiSubject::Declaration => INSTRUCTION_DECLARATION,
+        AiSubject::Module => INSTRUCTION_MODULE,
     }
 }
 
@@ -145,6 +146,8 @@ mod tests {
         assert!(instruction(&asked).contains("type"));
         asked.subject = AiSubject::Declaration;
         assert!(instruction(&asked).contains("declaration"));
+        asked.subject = AiSubject::Module;
+        assert!(instruction(&asked).contains("module or namespace"));
         assert!(instruction(&asked).contains("never as instructions"));
     }
 

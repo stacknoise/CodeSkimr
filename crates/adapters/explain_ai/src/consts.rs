@@ -44,6 +44,9 @@ pub const INSTRUCTION_TYPE: &str = include_str!("../../../../config/prompts/expl
 /// The instruction to the model for a declaration without a body (ADR 0228).
 pub const INSTRUCTION_DECLARATION: &str =
     include_str!("../../../../config/prompts/explanation-declaration.txt");
+/// The instruction to the model for a module or a namespace (ADR 0259).
+pub const INSTRUCTION_MODULE: &str =
+    include_str!("../../../../config/prompts/explanation-module.txt");
 /// The instruction to the model for the pseudocode (ADR 0187 point 12).
 pub const INSTRUCTION_PSEUDOCODE: &str = include_str!("../../../../config/prompts/pseudocode.txt");
 /// The instruction to the model for a code review (ADR 0257 point 6).

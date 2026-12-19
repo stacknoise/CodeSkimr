@@ -130,10 +130,17 @@ impl SymbolKind {
             )
     }
 
-    /// Whether the AI can explain the symbol (ADR 0228): the symbols with a text of their own.
+    /// Whether the AI can explain the symbol (ADR 0228): the symbols with a text of their own, and
+    /// a module or a namespace, which it explains from an overview of its children (ADR 0259).
     #[must_use]
     pub const fn is_explainable(self) -> bool {
-        self.has_content_hash()
+        self.has_content_hash() || self.is_container()
+    }
+
+    /// Whether the symbol is a module or a namespace: it has no text of its own (ADR 0259).
+    #[must_use]
+    pub const fn is_container(self) -> bool {
+        matches!(self, Self::Module | Self::Namespace)
     }
 
     /// Whether callables roll up into the symbol: a type, module or namespace (ADR 0015).
@@ -209,7 +216,7 @@ mod tests {
     use super::SymbolKind;
 
     #[test]
-    fn the_ai_explains_bodies_types_and_declarations_but_not_containers() {
+    fn the_ai_explains_bodies_types_declarations_and_containers_but_not_parameters() {
         for kind in [
             SymbolKind::Function,
             SymbolKind::Class,
@@ -218,15 +225,11 @@ mod tests {
             SymbolKind::Property,
             SymbolKind::EnumMember,
             SymbolKind::TypeAlias,
+            SymbolKind::Module,
+            SymbolKind::Namespace,
         ] {
             assert!(kind.is_explainable(), "{kind:?}");
         }
-        for kind in [
-            SymbolKind::Module,
-            SymbolKind::Namespace,
-            SymbolKind::Parameter,
-        ] {
-            assert!(!kind.is_explainable(), "{kind:?}");
-        }
+        assert!(!SymbolKind::Parameter.is_explainable());
     }
 }

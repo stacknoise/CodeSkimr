@@ -72,7 +72,7 @@ The tab **Explanation** shows the code with line numbers next to a **flow diagra
 Select a function, method or constructor in the explorer; the switch for the explanation then appears above the source column.
 
 - For a selected function, method or constructor the source column has a switch **Source | Explanation**.
-- For a member that is not a function (field, property, constant, event, enum value, type alias, nested type) **Explanation** can be chosen, but only as the AI explanation; **Sequence** is greyed out. For namespaces and modules both are greyed out; the tooltip says why and the source stays.
+- For a member that is not a function (field, property, constant, event, enum value, type alias, nested type) **Explanation** can be chosen, but only as the AI explanation; **Sequence** is greyed out. For namespaces and modules **Explanation** can be chosen as the AI explanation of an overview of their children; **Sequence** is greyed out (the tooltip says why).
 - The chosen tab stays when you select another method.
 
 ### Layout
@@ -263,8 +263,8 @@ Once it is set up, the view "AI explanation" shows the code next to the explanat
 
 **Which symbols can be explained**
 
-- The AI explains functions, methods and constructors, and also types (classes, interfaces, records, structs, enums) and declarations without a body (fields, properties, constants, events, enum members, type aliases). There is no explanation for namespaces and modules, they have no text of their own.
-- If you choose a type in the tree, its page shows two tabs: **Overview** (documentation, metrics and the table of members) and **Explanation** (the AI explains the whole type). For namespaces and modules **Explanation** is greyed out.
+- The AI explains functions, methods and constructors, and also types (classes, interfaces, records, structs, enums) and declarations without a body (fields, properties, constants, events, enum members, type aliases). Namespaces and modules have no text of their own: the AI explains an overview of their direct children (kind, name, signature without values, first line of the documentation). No code and no file path goes out; children from files with sensitive names are left out, and the preview says how many children are in the overview.
+- If you choose a type in the tree, its page shows two tabs: **Overview** (documentation, metrics and the table of members) and **Explanation** (the AI explains the whole type). For namespaces and modules **Explanation** shows the overview of the children.
 - If a type is longer than the limit `explain.ai.max_chars`, only an outline goes out: the first line of the type and the first line of each member, without the bodies. The preview says so. A type just below the limit goes out whole, with all its bodies.
 - Types and declarations have no flow diagram, no sequence and no pseudocode; these entries are greyed out.
 

@@ -95,6 +95,8 @@ pub enum AiSubject {
     Type,
     /// A declaration without a body: a field, property, constant, event, enum member or alias.
     Declaration,
+    /// A module or a namespace: an overview of its direct children, no code (ADR 0259).
+    Module,
 }
 
 /// What a code review looks at most (ADR 0257 point 6).

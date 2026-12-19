@@ -85,8 +85,6 @@ pub const SYMBOLS_EXPLAIN_AI_TITLE: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_AI_TITL
 pub const SYMBOLS_EXPLAIN_AI_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_AI_DESCRIPTION;
 /// Name of the log event that tells a text was sent to an AI provider (ADR 0187).
 pub const LOG_AI_EXPLAIN_SENT: &str = "ai_explain_sent";
-/// The word the answer names the AI view by.
-pub const MODE_AI: &str = "ai";
 /// The word the answer names the flow view by.
 pub const MODE_FLOW: &str = "flow";
 /// The mode of `symbols.explain` that answers with the code alone (ADR 0158).
@@ -1102,6 +1100,9 @@ pub const INSTRUCTION_PATH_JOIN: &str = "/";
 
 /// Lines are stored from 0, the screen counts from 1 (one value for every crate, issue #784).
 pub use codeskimr_domain::LINE_OFFSET;
+pub use codeskimr_screens::consts::{
+    FORM_OUTLINE, FORM_OVERVIEW, FORM_WHOLE, OUTPUT_EXPLANATION, OUTPUT_PSEUDOCODE,
+};
 
 /// Id of the command that tells how the AI explanation is set up (ADR 0187).
 pub const EXPLAIN_AI_STATUS: &str = "explain_ai.status";
@@ -1166,13 +1167,3 @@ pub const SEQUENCE_DEFAULT_DEPTH: u32 = 3;
 pub const SEQUENCE_MAX_DEPTH: u32 = 6;
 /// The most calls one sequence lists; the rest is counted as cut. Default, tunable (ADR 0221): the size of the result list.
 pub const SEQUENCE_MAX_CALLS: usize = 200;
-
-/// The word the answer names the output "explanation" by.
-pub const OUTPUT_EXPLANATION: &str = "explanation";
-/// The word the answer names the output "pseudocode" by.
-pub const OUTPUT_PSEUDOCODE: &str = "pseudocode";
-
-/// The form of the text that is sent: the whole text of the symbol (ADR 0228).
-pub const FORM_WHOLE: &str = "whole";
-/// The form of the text that is sent: the outline of a long type (ADR 0228).
-pub const FORM_OUTLINE: &str = "outline";

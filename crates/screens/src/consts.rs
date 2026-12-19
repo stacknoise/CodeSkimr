@@ -180,6 +180,8 @@ pub const LINE_JOIN: &str = "\n";
 pub const SUBJECT_TYPE: &str = "type";
 /// The word of the digest for a declaration without a body (ADR 0228).
 pub const SUBJECT_DECLARATION: &str = "declaration";
+/// The word of the digest for a module or a namespace (ADR 0259).
+pub const SUBJECT_MODULE: &str = "module";
 /// Member of the answer of `conventions.check` that holds the findings.
 pub const CONVENTIONS_FINDINGS: &str = "findings";
 /// Member of a finding or of a place that holds the qualified name of a function.
@@ -424,3 +426,68 @@ pub const EXPLAIN_AI_MAX_PARALLEL: usize = 2;
 pub const EXPLAIN_AI_PARTIAL_MAX_BYTES: usize = 262_144;
 /// What stands between the names of the languages of the files of a unit.
 pub const LANGUAGE_JOIN: &str = ", ";
+
+/// The most children the build of an overview walks before it cuts (a module can have a hundred thousand).
+/// Fixed limit (ADR 0259 point 3): protects the time of a preview.
+pub const OVERVIEW_MAX_WALKED: usize = 5_000;
+/// Most characters the first documentation line of a child may have in an overview (ADR 0259 point 2).
+/// Fixed limit: protects the size of the text that is sent.
+pub const OVERVIEW_DOC_MAX_CHARS: usize = 200;
+/// Most characters the signature of a child may have in an overview.
+/// Fixed limit: protects the size of the text that is sent.
+pub const OVERVIEW_SIGNATURE_MAX_CHARS: usize = 200;
+/// Starts the line of a child in an overview.
+pub const OVERVIEW_LINE_MARK: &str = "- ";
+/// Between the kind and the rest of the line of a child.
+pub const OVERVIEW_SPACE: char = ' ';
+/// Between the signature and the documentation line of a child.
+pub const OVERVIEW_DOC_SEPARATOR: &str = ": ";
+/// What replaces a line break or a control character inside a name, a signature or a doc line.
+pub const OVERVIEW_BLANK: char = ' ';
+/// The characters that mark a string, a character or a template in a signature; a signature that
+/// holds one is not sent (ADR 0259 point 2: no values).
+pub const OVERVIEW_QUOTES: [char; 3] = ['"', '\'', '`'];
+/// Starts a value (an initial value or a default value).
+pub const OVERVIEW_ASSIGN: char = '=';
+/// Characters that make an `=` something else than an assignment when they stand next to it.
+pub const OVERVIEW_NOT_ASSIGN: [char; 5] = ['=', '>', '<', '!', ':'];
+/// Opens the body or the initializer of a declaration; the signature ends before it.
+pub const OVERVIEW_BODY_OPEN: char = '{';
+/// Opens a parameter list or a group of an attribute.
+pub const OVERVIEW_OPEN: [char; 4] = ['(', '[', '<', '{'];
+/// Closes a parameter list or a group of an attribute.
+pub const OVERVIEW_CLOSE: [char; 4] = [')', ']', '>', '}'];
+/// A lambda in a signature can hold a comma that is not a list separator; the signature is dropped.
+pub const OVERVIEW_LAMBDA: &str = "lambda";
+/// The angle brackets; inside a default value they may be comparisons.
+pub const OVERVIEW_ANGLES: [char; 2] = ['<', '>'];
+/// The angle bracket that closes a group; after `=` or `-` it is an arrow, not a bracket.
+pub const OVERVIEW_ANGLE_CLOSE: char = '>';
+/// The characters that make a following `>` an arrow (`=>`, `->`).
+pub const OVERVIEW_ARROW_START: [char; 2] = ['=', '-'];
+/// Closes the list a default value stands in (an angle bracket may be a comparison, so it does not).
+pub const OVERVIEW_LIST_CLOSE: [char; 3] = [')', ']', '}'];
+/// Separates two parameters.
+pub const OVERVIEW_COMMA: char = ',';
+/// Starts an attribute or an annotation at the front of a signature.
+pub const OVERVIEW_ATTRIBUTE_MARKS: [char; 2] = ['[', '@'];
+/// What a doc line may start with: the marks of a comment, taken away.
+pub const OVERVIEW_DOC_MARKS: [&str; 8] = ["///", "//!", "//", "/**", "/*", "\"\"\"", "*", "#"];
+/// Closing mark of a block comment, removed from the end of a doc line.
+pub const OVERVIEW_DOC_END: &str = "*/";
+/// What the first line of an overview says before the children: the qualified name and a colon.
+pub const OVERVIEW_HEAD_END: &str = ":";
+
+/// The word the answer names the AI view by.
+pub const MODE_AI: &str = "ai";
+/// The form of the text that is sent: the whole text of the symbol (ADR 0228).
+pub const FORM_WHOLE: &str = "whole";
+/// The form of the text that is sent: the outline of a long type (ADR 0228).
+pub const FORM_OUTLINE: &str = "outline";
+/// The form of the text that is sent: the overview of the children of a module (ADR 0259).
+pub const FORM_OVERVIEW: &str = "overview";
+
+/// The colon of a keyword parameter or of a type annotation.
+pub const OVERVIEW_VALUE_COLON: char = ':';
+/// The signs that start a negative number.
+pub const OVERVIEW_SIGNS: [char; 2] = ['-', '+'];
