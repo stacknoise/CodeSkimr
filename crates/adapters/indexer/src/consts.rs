@@ -246,3 +246,5 @@ pub const ZIP_END_SEARCH_BYTES: u64 = 66_000;
 /// The largest central directory that is read, in bytes.
 /// Fixed limit (ADR 0221): a hostile file must not use unbounded memory.
 pub const ZIP_MAX_DIRECTORY_BYTES: u64 = 4_194_304;
+/// The file extension that means no extension: the launcher next to `tool.bat` is called `tool`.
+pub const NO_EXTENSION: &str = "";

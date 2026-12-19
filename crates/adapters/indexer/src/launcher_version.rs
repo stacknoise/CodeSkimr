@@ -12,9 +12,10 @@ use std::path::Path;
 use codeskimr_application::ports::ToolVersion;
 
 use crate::consts::{
-    JAR_NAME_JOINER, JAR_SUFFIX, ZIP_COMMENT_LEN_AT, ZIP_END_RECORD_LEN, ZIP_END_SEARCH_BYTES,
-    ZIP_END_SIGNATURE, ZIP_END_SIZE_AT, ZIP_ENTRY_HEAD_LEN, ZIP_ENTRY_SIGNATURE, ZIP_EXTRA_LEN_AT,
-    ZIP_MAX_DIRECTORY_BYTES, ZIP_NAME_LEN_AT, ZIP_PATH_SEPARATOR, ZIP_SIGNATURE_LEN,
+    JAR_NAME_JOINER, JAR_SUFFIX, NO_EXTENSION, ZIP_COMMENT_LEN_AT, ZIP_END_RECORD_LEN,
+    ZIP_END_SEARCH_BYTES, ZIP_END_SIGNATURE, ZIP_END_SIZE_AT, ZIP_ENTRY_HEAD_LEN,
+    ZIP_ENTRY_SIGNATURE, ZIP_EXTRA_LEN_AT, ZIP_MAX_DIRECTORY_BYTES, ZIP_NAME_LEN_AT,
+    ZIP_PATH_SEPARATOR, ZIP_SIGNATURE_LEN,
 };
 
 /// The version in the name of a jar `<program>-<version>.jar` inside the launcher that belongs to
@@ -23,7 +24,7 @@ use crate::consts::{
 #[must_use]
 pub fn jar_version(found: &Path, program: &str) -> Option<ToolVersion> {
     let prefix = [program, JAR_NAME_JOINER].concat();
-    let launcher = found.with_extension("");
+    let launcher = found.with_extension(NO_EXTENSION);
     entry_names(&launcher)
         .or_else(|| entry_names(found))?
         .iter()
@@ -76,7 +77,7 @@ fn entry_names(path: &Path) -> Option<Vec<String>> {
 
 fn names_in(directory: &[u8]) -> Option<Vec<String>> {
     let mut names = Vec::new();
-    let mut at = 0_usize;
+    let mut at = usize::default();
     while let Some(head) = directory.get(at..at.checked_add(ZIP_ENTRY_HEAD_LEN)?) {
         if head.get(..ZIP_SIGNATURE_LEN)? != ZIP_ENTRY_SIGNATURE {
             break;
