@@ -11,7 +11,8 @@ use codeskimr_application::config::{
 };
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
-use codeskimr_domain::{Permission, ProjectId};
+use codeskimr_domain::Permission;
+use codeskimr_domain::ProjectId;
 use serde::{Deserialize, Serialize};
 
 use super::bridges::BridgesOut;

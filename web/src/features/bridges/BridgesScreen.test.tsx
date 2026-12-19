@@ -8,6 +8,15 @@ import { BridgesScreen } from "./BridgesScreen";
 import { closeDialog } from "./dialog";
 import type { BridgesOut, SuggestOut } from "./types";
 
+/** Opens the links tab, clicks the symbol "Get" and expects the explorer to be told to focus it. */
+async function jumpFromFirstLink(): Promise<void> {
+  render(() => <BridgesScreen />);
+  fireEvent.click(await screen.findByRole("tab", { name: /Links/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Get" }));
+  await Promise.resolve();
+  expect(pendingFocus()).toEqual({ type: 9, member: null, kind: null });
+}
+
 const fakes = vi.hoisted(() => ({ rows: vi.fn(), rescan: vi.fn() }));
 
 vi.mock("../projects/projects", () => ({ projects: fakes.rows, rescanProject: fakes.rescan }));
@@ -106,11 +115,7 @@ describe("BridgesScreen", () => {
 
   it("lists the links in a table and jumps to the explorer by the symbol name", async () => {
     serveAll();
-    render(() => <BridgesScreen />);
-    fireEvent.click(await screen.findByRole("tab", { name: /Links/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "Get" }));
-    await Promise.resolve();
-    expect(pendingFocus()).toEqual({ type: 9, member: null, kind: null });
+    await jumpFromFirstLink();
   });
 
   it("opens a suggestion as a rule that cannot be saved before both sides name a language", async () => {
@@ -265,11 +270,7 @@ describe("BridgesScreen", () => {
 
     it("opens the symbol in the explorer of its own sub project", async () => {
       serveMain();
-      render(() => <BridgesScreen />);
-      fireEvent.click(await screen.findByRole("tab", { name: /Links/ }));
-      fireEvent.click(await screen.findByRole("button", { name: "Get" }));
-      await Promise.resolve();
-      expect(pendingFocus()).toEqual({ type: 9, member: null, kind: null });
+      await jumpFromFirstLink();
     });
 
     it("demands a sub project on both sides before a rule can be saved", async () => {

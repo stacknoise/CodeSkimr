@@ -3,10 +3,9 @@
 
 use std::sync::Arc;
 
-use codeskimr_application::access;
 use codeskimr_application::config::PROJECT_CONFIG_FILE;
-use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
+use codeskimr_application::{access, error::CodedError};
 use codeskimr_domain::{Permission, Project, ProjectId};
 use serde::Deserialize;
 
