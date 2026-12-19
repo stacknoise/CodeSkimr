@@ -1,6 +1,6 @@
 # 0261 – The editor extension for VS Code and Visual Studio
 
-Status: proposed (concept of Anton accepted 2026-12-19, mocks 117 to 121; start released by Anton on 2026-12-19). Labels `blueprint-change`, `security-sensitive`. It becomes part of CodeSkimr 2.0; versions 1.1 to 1.3 are skipped (decision of Anton, 2026-12-19). Needs the security review before it is accepted.
+Status: accepted (Anton, 2026-12-19, card; concept accepted the same day, mocks 117 to 121). Labels `blueprint-change`, `security-sensitive`. It becomes part of CodeSkimr 2.0; versions 1.1 to 1.3 are skipped (decision of Anton, 2026-12-19).
 
 ## Context
 
