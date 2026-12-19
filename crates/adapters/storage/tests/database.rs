@@ -366,6 +366,25 @@ fn the_hotspots_and_scan_changes_can_be_cut_to_one_language() {
 }
 
 #[test]
+fn the_files_of_one_language_are_listed_for_a_snapshot() {
+    use codeskimr_application::ports::CodeIndex;
+    use codeskimr_domain::{LanguageId, ProjectId};
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(2)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    let snapshot = store
+        .latest_snapshot(ProjectId::new(1))
+        .unwrap()
+        .unwrap()
+        .id;
+    let own = LanguageId::new("csharp").unwrap();
+    assert!(!store.language_files(snapshot, &own).unwrap().is_empty());
+    let other = LanguageId::new("python").unwrap();
+    assert_eq!(store.language_files(snapshot, &other).unwrap().len(), 0);
+}
+
+#[test]
 fn the_code_map_lists_the_files_of_the_newest_snapshot_largest_first() {
     use codeskimr_application::ports::CodeMapRead;
     let db = TempDb::new();

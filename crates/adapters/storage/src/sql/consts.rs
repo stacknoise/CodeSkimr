@@ -536,6 +536,8 @@ pub const SEARCH_QUALIFIED: &str = "SELECT i.symbol_id, i.name, i.qualified_name
     ORDER BY h.rank, length(h.name_lower), h.name_lower, i.symbol_id";
 /// The content hash of the file of a snapshot with a path: snapshot, path.
 pub const FILE_HASH: &str = "SELECT content_hash FROM files WHERE snapshot_id = ?1 AND path = ?2";
+/// The paths of the files of a language in a snapshot: snapshot, language.
+pub const LANGUAGE_FILES: &str = "SELECT path FROM files WHERE snapshot_id = ?1 AND language = ?2";
 /// Whether a snapshot holds a file with an exact path: snapshot, path.
 pub const FILE_EXISTS: &str = "SELECT 1 FROM files WHERE snapshot_id = ?1 AND path = ?2";
 /// Fuzzy search over file paths: snapshot, subsequence pattern, substring text, limit. Only files

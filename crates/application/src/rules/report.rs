@@ -1,7 +1,9 @@
 //! The answer that the screen, the command and the tool give: every rule with its violations,
 //! judged against the held state (ADR 0104).
 
-use codeskimr_domain::{Layer, SnapshotId};
+use std::collections::BTreeSet;
+
+use codeskimr_domain::{Layer, RootLookup, SnapshotId};
 
 use super::baseline::{Baseline, BaselineEntry};
 use super::evaluate::{Coverage, RuleCoverage, evaluate, evaluate_covered};
@@ -43,6 +45,53 @@ impl RulesReport {
     #[must_use]
     pub fn new_violations(&self) -> usize {
         self.outcomes.iter().map(Outcome::new_violations).sum()
+    }
+
+    /// Keeps only the violations that have a place in one of the `files`, so that the totals follow
+    /// the cut. The held violations that are gone (`resolved`) have no places and stay as they are.
+    pub fn retain_files(&mut self, files: &BTreeSet<String>) {
+        for outcome in &mut self.outcomes {
+            outcome.violations.retain(|violation| {
+                violation
+                    .places
+                    .iter()
+                    .any(|place| files.contains(place.path.as_str()))
+            });
+        }
+    }
+}
+
+/// The report of [`report`], cut to the violations in `files` if there are any, together with the
+/// lookup of the root symbols that the layers need.
+///
+/// # Errors
+/// A coded failure of the `STO` group.
+pub fn report_cut(
+    (rules, layers, baseline): (&Rules, &[Layer], Option<&Baseline>),
+    references: &dyn ReferencePlaces,
+    snapshot: SnapshotId,
+    files: Option<&BTreeSet<String>>,
+) -> Result<(RulesReport, RootLookup), CodedError> {
+    let mut answer = report(rules, layers, baseline, references, snapshot)?;
+    if let Some(files) = files {
+        answer.retain_files(files);
+    }
+    Ok((answer, root_of(layers, references, snapshot)?))
+}
+
+/// The lookup of the root symbols, read only if a layer lists `(root)` (ADR 0201).
+///
+/// # Errors
+/// A coded failure of the `STO` group.
+pub fn root_of(
+    layers: &[Layer],
+    references: &dyn ReferencePlaces,
+    snapshot: SnapshotId,
+) -> Result<RootLookup, CodedError> {
+    if layers.iter().any(Layer::lists_root) {
+        Ok(references.namespaces(snapshot)?.root_lookup())
+    } else {
+        Ok(RootLookup::default())
     }
 }
 

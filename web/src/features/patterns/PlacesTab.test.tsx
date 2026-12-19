@@ -36,7 +36,9 @@ function rowOf(scanned: boolean): ProjectRow {
     scan,
     types: 4,
     loc: 120,
-    languages: [],
+    languages: [
+      { language: "typescript", files: 2, loc: 50, symbols: 9, parse_micros: null, tier: "full" },
+    ],
     running: false,
   };
 }
@@ -120,6 +122,18 @@ describe("the page Patterns in the project", () => {
     const panel = screen.getByRole("complementary", { name: "Roles in this place" });
     expect(within(panel).getByText("OrderObserver")).toBeInTheDocument();
     expect(within(panel).getByText("EventBus")).toBeInTheDocument();
+  });
+
+  it("asks for the places of one language", async () => {
+    render(() => <PatternPlacesScreen />);
+    await screen.findByText("3 places");
+    fireEvent.change(screen.getByLabelText("Language"), { target: { value: "typescript" } });
+    await vi.waitFor(() => {
+      const languages = fetchMock.mock.calls
+        .filter(([path]) => String(path).endsWith("patterns.find"))
+        .map(([, init]) => JSON.parse(init.body).language);
+      expect(languages.at(-1)).toBe("typescript");
+    });
   });
 
   it("marks the places of a pattern that is not measured yet as experimental", async () => {

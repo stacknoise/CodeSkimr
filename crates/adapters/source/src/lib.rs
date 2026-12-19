@@ -12,6 +12,7 @@
 //! - [`watch`] reports debounced file changes; [`publish_changes`] turns them into `FilesChanged`
 //!   events on the event bus.
 
+mod browse;
 mod consts;
 mod discovery;
 mod error;
@@ -31,6 +32,7 @@ mod stale;
 mod text;
 mod watcher;
 
+pub use browse::WalkBrowser;
 pub use discovery::{DiscoveryConfig, WalkDiscovery};
 pub use error::SourceError;
 pub use fetcher::SourceFetcher;

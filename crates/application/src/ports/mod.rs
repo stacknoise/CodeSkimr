@@ -10,6 +10,7 @@ mod analysis;
 mod annotations;
 mod architecture;
 mod bridges;
+mod browse;
 mod catalog;
 mod clock;
 mod code_map;
@@ -67,6 +68,7 @@ pub use annotations::{
 };
 pub use architecture::{ArchitectureSettings, FileText, ProjectFileText};
 pub use bridges::{BridgeSymbols, StoredSymbol};
+pub use browse::{BrowsedFolder, BrowsedLanguage, FolderBrowser};
 pub use catalog::{
     Compaction, DatabaseInfo, DatabaseSizes, DatabaseState, FreeSpace, LanguageShare,
     ProjectCatalog, ProjectOverview, SpaceUse, SyntaxErrorFile, SyntaxErrorSymbol,

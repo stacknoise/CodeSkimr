@@ -3,8 +3,9 @@
 //! that skips these rules in its tree gets an error and nothing is created.
 
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{Placement, ProjectName, ProjectSource, RelativePath};
+use codeskimr_domain::{ProjectName, ProjectSource, RelativePath};
 
+use crate::browse::blocked_by;
 use crate::consts::{PATH_SEPARATOR, SUB_PROJECT_NAME_SEPARATOR};
 use crate::error::CodedError;
 use crate::ports::SubProjectRequest;
@@ -54,13 +55,6 @@ pub fn check_source(main: &ProjectSource, request: &SubProjectRequest) -> Result
     }
 }
 
-/// The first of `taken` that `path` overlaps: the same folder, or one above or below it. This is
-/// the folder that blocks `path`, and the reason the tree shows ("lies in backend").
-#[must_use]
-pub fn blocked_by<'a>(taken: &'a [RelativePath], path: &RelativePath) -> Option<&'a RelativePath> {
-    taken.iter().find(|other| Placement::overlaps(path, other))
-}
-
 /// Checks a request for new sub projects against what exists: the folders of the sub projects of
 /// the main project (`taken_paths`) and the names of all projects (`taken_names`).
 ///
@@ -81,7 +75,7 @@ pub fn check_requests(
         if request.name.as_str().contains(SUB_PROJECT_NAME_SEPARATOR) {
             return Err(CodedError::new(ErrorCode::ProjectNameInvalid));
         }
-        if blocked_by(&paths, &request.path).is_some() {
+        if blocked_by(&request.path, &paths).is_some() {
             return Err(CodedError::new(ErrorCode::SubPathOverlaps));
         }
         if names.contains(&&request.name) {
@@ -128,16 +122,6 @@ mod tests {
                 "{bad}"
             );
         }
-    }
-
-    #[test]
-    fn a_taken_folder_blocks_the_folders_above_and_below_it() {
-        let taken = [path("src/backend")];
-        assert!(blocked_by(&taken, &path("src/backend")).is_some());
-        assert!(blocked_by(&taken, &path("src")).is_some());
-        assert!(blocked_by(&taken, &path("src/backend/api")).is_some());
-        assert!(blocked_by(&taken, &path("src/backend2")).is_none());
-        assert!(blocked_by(&taken, &path("src/web")).is_none());
     }
 
     #[test]

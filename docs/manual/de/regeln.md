@@ -13,6 +13,7 @@ Die Seite **Regeln** (linke Leiste) prüft die Architekturregeln Ihrer Projektda
 
 Ein Verstoß ist ein Symbol, das ein Symbol erreicht, das es nicht erreichen darf, mit allen Stellen.
 
+- Das Auswahlfeld **Sprache** über den Knöpfen zeigt nur Verstöße, die mindestens eine Stelle in einer Datei der gewählten Sprache haben. Die Zahlen oben richten sich nach der Auswahl; die erledigten Baseline-Einträge bleiben unverändert.
 - Beide Namen sind Links, die das Symbol im Explorer zeigen; bei einem Zyklus ist jedes Modul des Rings ein solcher Link, dazu kommt der Link **Im Graphen zeigen**. Bei einem Namen, den der letzte Snapshot nicht kennt, ist der Link ausgegraut, mit dem Hinweis, neu zu scannen.
 - Der Pfeil links vor einem Verstoß klappt darunter eine Erklärung auf: warum es ein Verstoß ist (bei einer Schichtregel, in welcher Schicht jede Seite liegt und was die Schicht benutzen darf) und jede Stelle des Verweises. In der Konsole listet `codeskimr rules --explain` jede Stelle auf.
 - **Baseline aktualisieren** schreibt alle jetzigen Verstöße als bekannt in die Baseline (`.codeskimr-baseline.toml`). Die CI (`codeskimr rules`) schlägt dann nur bei neuen fehl. Die Karte oben zeigt, wie viele Verstöße die Baseline kennt, und jeder bekannte Verstoß trägt die Markierung „bekannt“.
@@ -76,7 +77,7 @@ Die Seite liest die Dateien so, wie sie jetzt sind, und sieht darum auch Änderu
 
 **Jetzt prüfen** startet die Prüfung für den ganzen Ordner des Projekts. Ein großes Projekt braucht etwa so lange wie die Analyse eines Scans. Der Streifen zeigt, wie viele Dateien geprüft wurden, wie viele Funde es gibt und wie viele Dateien sich nicht analysieren ließen.
 
-Über der Tabelle filtern Sie die Funde nach Text, nach Regel und nach Schwere (Fehler, Hinweis, Warnung; angeboten werden nur Schweren, die unter den Funden vorkommen). Der Filter steht in der Adresse der Seite und bleibt beim Zurückgehen erhalten. Die Funde stehen in einer Tabelle, die Sie nach jeder Spalte sortieren und deren Spalten Sie verbreitern können. Das Programm filtert und sortiert alle Funde, egal wie viele es sind, und zeigt sie zu je 100; „Mehr anzeigen“ unter der Tabelle lädt die nächsten. Pro Fund gibt es diese Knöpfe:
+Über der Tabelle filtern Sie die Funde nach Text, nach Regel, nach Schwere (Fehler, Hinweis, Warnung; angeboten werden nur Schweren, die unter den Funden vorkommen) und nach Sprache (nur Funde in Dateien einer Programmiersprache des Projekts). Der Filter steht in der Adresse der Seite und bleibt beim Zurückgehen erhalten. Die Funde stehen in einer Tabelle, die Sie nach jeder Spalte sortieren und deren Spalten Sie verbreitern können. Das Programm filtert und sortiert alle Funde, egal wie viele es sind, und zeigt sie zu je 100; „Mehr anzeigen“ unter der Tabelle lädt die nächsten. Pro Fund gibt es diese Knöpfe:
 
 | Knopf           | Wirkung                                                                                                                                                                                                                |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

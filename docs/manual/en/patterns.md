@@ -55,6 +55,7 @@ The table shows for each place the pattern, the symbol, its file, its role (for 
 
 ### Controls
 
+- The field **Language** shows only places in files of one programming language of the project.
 - The pattern filter narrows the list, and the count button beside a pattern in the catalogue opens the screen for that pattern.
 - A click on a row shows the roles of the whole place in the column at the right.
 - A click on the name of a symbol opens it in the explorer.
