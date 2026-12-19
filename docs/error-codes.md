@@ -57,7 +57,7 @@ Owner: `codeskimr_application`
 | PRJ-107 | `sub_path_invalid` | error | no | 1.1.0 | The sub path of a sub project is empty, absolute, names a drive, has a .. part or a control character, or is no folder inside the source of its main project (ADR 0256). |
 | PRJ-108 | `sub_path_overlaps` | error | no | 1.1.0 | The sub path equals the sub path of another sub project of the same main project, or lies above or below it; sub paths never overlap (ADR 0256). |
 | PRJ-109 | `sub_project_nesting` | error | no | 1.1.0 | A sub project cannot be a main project and a main project cannot be a sub project; only one level exists (ADR 0256). |
-| PRJ-110 | `sub_project_source_unsupported` | error | no | 1.1.0 | A main project with sub projects needs a folder as its source; sub projects of a Git source come with the shared clone (ADR 0256). |
+| PRJ-110 | `sub_project_source_unsupported` | error | no | 1.1.0 | The source of a sub project is not the source of its main project: a folder source needs a folder below the main folder, a Git source the same repository, branch and credential (ADR 0256). |
 | PRJ-111 | `sub_project_name_taken` | error | no | 1.1.0 | The name of a new sub project is used by another project or twice in the same request; the name of a sub project is unique among all projects (ADR 0256). |
 | PRJ-201 | `project_not_found` | error | no | 0.1.0 | No project with this id exists. |
 | PRJ-301 | `project_already_registered` | error | no | 0.1.0 | A project with the same source is already registered. |

@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::ProjectRemoval;
-use codeskimr_domain::ProjectId;
+use codeskimr_domain::{ProjectId, ProjectSource};
 
 use super::SqliteStore;
 use super::consts::{REMOVAL_PAUSE_MS, REMOVAL_STILL_USED, REMOVAL_WAIT_MS};
@@ -17,6 +17,10 @@ use crate::store::ProjectDb;
 impl ProjectRemoval for SqliteStore {
     fn remove_project(&self, id: ProjectId) -> Result<(), CodedError> {
         self.removed(id).map_err(CodedError::from)
+    }
+
+    fn clone_users(&self, source: &ProjectSource) -> Result<usize, CodedError> {
+        self.registry.clone_users(source).map_err(CodedError::from)
     }
 }
 

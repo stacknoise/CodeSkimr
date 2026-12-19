@@ -14,7 +14,7 @@ use codeskimr_application::{
     registry::{Command, CommandDescriptor, CommandId, Request},
 };
 use codeskimr_cli::GlobalOptions;
-use codeskimr_codes::{Coded, ErrorCode};
+use codeskimr_codes::Coded;
 use codeskimr_domain::{FolderPath, Permission, Principal, ProjectId, SnapshotId};
 use codeskimr_mcp::conventions_answer;
 use codeskimr_screens::conventions_findings::{Found, KeptFindings, split_findings};
@@ -44,6 +44,7 @@ pub struct ConventionsPorts {
     pub(super) projects: Arc<dyn ProjectRepository>,
     /// The index, which names the symbol of the newest scan that a finding stands in.
     pub(super) index: Arc<dyn CodeIndex>,
+    pub(super) roots: ProjectRoots,
     /// The options of the command line, which the configuration is resolved with.
     pub(super) global: GlobalOptions,
     /// Where the language packs and the settings are.
@@ -89,8 +90,7 @@ impl ConventionsPorts {
         project: u64,
     ) -> Result<ProjectCheck, CodedError> {
         let project = self.projects.project(ProjectId::new(project))?;
-        let root =
-            ProjectRoots::new(&self.locations).of_or(&project, ErrorCode::ProjectSourceInvalid)?;
+        let root = self.roots.of_checked(&project)?;
         let run = self.running.begin(project.id.get())?;
         let files = ProjectRoots::new(&self.locations).files_folder(&project)?;
         let context = (&self.global, &self.locations);

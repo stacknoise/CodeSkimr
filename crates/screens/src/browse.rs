@@ -8,10 +8,10 @@ use codeskimr_application::access;
 use codeskimr_application::browse::{BlockReason, blocked_by};
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{BrowsedFolder, FolderBrowser};
+use codeskimr_application::ports::{BrowsedFolder, FolderBrowser, GitBrowser};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_application::scope::checked_scope;
-use codeskimr_domain::{FolderPath, Permission, RelativePath};
+use codeskimr_domain::{Permission, ProjectSource, RelativePath};
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
@@ -19,14 +19,21 @@ use crate::consts::{
     PROJECTS_BROWSE_TITLE,
 };
 
-/// Turns the text of the dialog into the folder to browse (the composition root knows how a source
+/// Turns the text of the dialog into the source to browse (the composition root knows how a source
 /// is classified and made canonical).
 pub trait BrowseSource: Send + Sync {
-    /// The folder that `text` names; `None` if it is a Git address.
+    /// The source that `text` names: a folder, or a Git address with the branch and the stored
+    /// credential of the dialog.
     ///
     /// # Errors
-    /// `PRJ-101` if the text is neither an existing folder nor a Git address.
-    fn folder(&self, text: &str) -> Result<Option<FolderPath>, CodedError>;
+    /// `PRJ-101` if the text is neither an existing folder nor a Git address, `SRC-` codes for a
+    /// branch or a credential that cannot be used.
+    fn source(
+        &self,
+        text: &str,
+        branch: Option<&str>,
+        credential: Option<&str>,
+    ) -> Result<ProjectSource, CodedError>;
 }
 
 /// The input of `projects.browse`.
@@ -34,6 +41,12 @@ pub trait BrowseSource: Send + Sync {
 pub struct BrowseInput {
     /// The folder that the user typed or picked.
     pub source: String,
+    /// The branch of a Git source.
+    #[serde(default)]
+    pub branch: Option<String>,
+    /// Name of the stored credential a Git source logs in with.
+    #[serde(default)]
+    pub credential: Option<String>,
     /// The sub paths of the sub projects that exist already, when sub projects are added to an
     /// existing main project; empty for a new one.
     #[serde(default)]
@@ -80,10 +93,10 @@ pub struct FolderOut {
 /// What `projects.browse` reports back.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Browsed {
-    /// Whether the source could be browsed. A Git address cannot yet (the probe clone comes with
-    /// ADR 0256 package 3); the list is empty then.
+    /// Whether the source could be browsed; always `true` since the probe clone browses a Git
+    /// source too.
     pub supported: bool,
-    /// The folder that was browsed, as the source would be registered.
+    /// The folder or the address that was browsed, as the source would be registered.
     pub root: Option<String>,
     /// The folders in path order, the browsed folder first.
     pub folders: Vec<FolderOut>,
@@ -92,6 +105,7 @@ pub struct Browsed {
 /// Looks into a folder for the tree of sub projects.
 pub struct BrowseProject {
     pub(super) browser: Arc<dyn FolderBrowser>,
+    pub(super) git: Arc<dyn GitBrowser>,
     pub(super) source: Arc<dyn BrowseSource>,
     pub(super) max_entries: u32,
 }
@@ -123,23 +137,24 @@ impl Command for BrowseProject {
 impl BrowseProject {
     /// The folders of the source of `input` with their counts and blocked marks.
     fn answer(&self, input: &BrowseInput) -> Result<Browsed, CodedError> {
-        let folder = self.source.folder(input.source.trim())?;
+        let source = self.source.source(
+            input.source.trim(),
+            input.branch.as_deref(),
+            input.credential.as_deref(),
+        )?;
         let taken: Vec<RelativePath> = checked_scope(&[], &input.taken, self.max_entries)?
             .folders()
             .iter()
             .cloned()
             .collect();
-        let Some(root) = folder else {
-            return Ok(Browsed {
-                supported: false,
-                root: None,
-                folders: Vec::new(),
-            });
+        let cancel = CancelToken::new();
+        let (root, found) = match &source {
+            ProjectSource::Folder(root) => (root.to_string(), self.browser.browse(root, &cancel)?),
+            ProjectSource::Git { url, .. } => (url.to_string(), self.git.browse(&source, &cancel)?),
         };
-        let found = self.browser.browse(&root, &CancelToken::new())?;
         Ok(Browsed {
             supported: true,
-            root: Some(root.to_string()),
+            root: Some(root),
             folders: found
                 .into_iter()
                 .map(|folder| folder_out(folder, &taken))

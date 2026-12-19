@@ -7,7 +7,7 @@ use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::mcp_usage::ToolOverview;
 use codeskimr_application::ports::{
-    Clock, CodeIndex, CodeMapRead, FolderBrowser, ReferencePlaces, UsageIndex,
+    Clock, CodeIndex, CodeMapRead, FolderBrowser, GitBrowser, ReferencePlaces, UsageIndex,
 };
 use codeskimr_application::ports::{FileHistory, McpLog, ProjectRepository};
 use codeskimr_application::registry::{Command, Registry};
@@ -276,12 +276,17 @@ pub fn register_agent_setup(registry: &mut Registry) -> Result<(), CodedError> {
 /// A coded error if the registry refuses the command (registered twice).
 pub fn register_browse(
     registry: &mut Registry,
-    (browser, source): (Arc<dyn FolderBrowser>, Arc<dyn BrowseSource>),
+    (browser, git, source): (
+        Arc<dyn FolderBrowser>,
+        Arc<dyn GitBrowser>,
+        Arc<dyn BrowseSource>,
+    ),
     max_entries: u32,
 ) -> Result<(), CodedError> {
     registry
         .register(BrowseProject {
             browser,
+            git,
             source,
             max_entries,
         })

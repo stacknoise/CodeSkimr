@@ -8,7 +8,7 @@ use codeskimr_application::ports::{FetchedSource, SourceProvider};
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{BranchName, GitUrl, ProjectSource};
 use codeskimr_source::{GitCache, SourceFetcher};
-use common::{TestResult, TestStore, folder, git, write};
+use common::{TestResult, TestStore, folder, git, origin_with, write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -20,11 +20,7 @@ fn fetcher(cache: &Path) -> SourceFetcher<TestStore> {
 }
 
 fn origin(dir: &Path) -> TestResult<GitUrl> {
-    git(dir, &["init", "-q", "-b", "main"])?;
-    write(dir, "lib.rs", "fn one() {}")?;
-    git(dir, &["add", "."])?;
-    git(dir, &["commit", "-q", "-m", "one"])?;
-    Ok(GitUrl::new(format!("file://{}", dir.display()))?)
+    origin_with(dir, &[("lib.rs", "fn one() {}")])
 }
 
 fn git_source(url: &GitUrl, branch: &str) -> TestResult<ProjectSource> {

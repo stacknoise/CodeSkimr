@@ -32,26 +32,32 @@ fn is_tidy(path: &RelativePath) -> bool {
     checked_sub_path(path.as_str()).is_ok_and(|tidy| tidy == *path)
 }
 
-/// Whether the source of a sub project is the folder of its main project plus the sub path. The
-/// caller composed it; the core does not trust that.
+/// Whether the source of a sub project is the source of its main project plus the sub path: the
+/// folder below the main folder, or for Git the very same repository, branch and credential (the
+/// sub path then lies inside the shared clone). The caller composed it; the core does not trust
+/// that.
 ///
 /// # Errors
-/// `PRJ-107` if it is not.
+/// `PRJ-107` if a folder source is not the main folder plus the sub path, `PRJ-110` if the kinds
+/// of the two sources differ or a Git source is not the one of the main project.
 pub fn check_source(main: &ProjectSource, request: &SubProjectRequest) -> Result<(), CodedError> {
-    let (ProjectSource::Folder(main), ProjectSource::Folder(sub)) = (main, &request.source) else {
-        return Err(CodedError::new(ErrorCode::SubProjectSourceUnsupported));
-    };
-    let expected = std::path::Path::new(main.as_str()).join(
-        request
-            .path
-            .as_str()
-            .split(PATH_SEPARATOR)
-            .collect::<std::path::PathBuf>(),
-    );
-    if std::path::Path::new(sub.as_str()) == expected {
-        Ok(())
-    } else {
-        Err(CodedError::new(ErrorCode::SubPathInvalid))
+    match (main, &request.source) {
+        (ProjectSource::Folder(main), ProjectSource::Folder(sub)) => {
+            let expected = std::path::Path::new(main.as_str()).join(
+                request
+                    .path
+                    .as_str()
+                    .split(PATH_SEPARATOR)
+                    .collect::<std::path::PathBuf>(),
+            );
+            if std::path::Path::new(sub.as_str()) == expected {
+                Ok(())
+            } else {
+                Err(CodedError::new(ErrorCode::SubPathInvalid))
+            }
+        }
+        (ProjectSource::Git { .. }, ProjectSource::Git { .. }) if *main == request.source => Ok(()),
+        _ => Err(CodedError::new(ErrorCode::SubProjectSourceUnsupported)),
     }
 }
 
@@ -150,6 +156,33 @@ mod tests {
             )),
             Ok(())
         );
+    }
+
+    fn git(url: &str) -> ProjectSource {
+        ProjectSource::Git {
+            url: codeskimr_domain::GitUrl::new(url).unwrap(),
+            branch: codeskimr_domain::BranchName::new("main").unwrap(),
+            credential: None,
+        }
+    }
+
+    #[test]
+    fn a_git_sub_project_has_the_source_of_its_main_project() {
+        let mut same = request("web", "web");
+        same.source = git("https://example.org/a.git");
+        assert!(check_source(&git("https://example.org/a.git"), &same).is_ok());
+        let mut other = request("web", "web");
+        other.source = git("https://example.org/b.git");
+        for (main, sub) in [
+            (git("https://example.org/a.git"), other),
+            (git("https://example.org/a.git"), request("web", "web")),
+        ] {
+            let error = check_source(&main, &sub).unwrap_err();
+            assert_eq!(
+                codeskimr_codes::Coded::code(&error),
+                ErrorCode::SubProjectSourceUnsupported
+            );
+        }
     }
 
     #[test]
