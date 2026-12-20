@@ -769,3 +769,13 @@ pub(crate) const NUMBER_CLASS: u8 = 0x40;
 pub(crate) const UTF8_MAX_BYTES: usize = 4;
 /// The sign bit of the bits of an `f64`, turned over to make the bits compare like the figure.
 pub(crate) const FIGURE_SIGN_BIT: u64 = 1 << 63;
+
+/// The ending that many Git hosts add to the address of a repository; the normalised remote has
+/// none (ADR 0261).
+pub const REMOTE_GIT_SUFFIX: &str = ".git";
+/// Separator of the host and the path in the normalised remote.
+pub const REMOTE_PATH_SEPARATOR: char = '/';
+/// Separates the host from the port in the authority of a URL.
+pub const REMOTE_PORT_SEPARATOR: char = ':';
+/// The path of an address that names a host only.
+pub const REMOTE_NO_PATH: &str = "";

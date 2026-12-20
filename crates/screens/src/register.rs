@@ -22,6 +22,11 @@ use crate::change_coupling::{CouplingPorts, StatsChangeCoupling};
 use crate::code_map::StatsCodeMap;
 use crate::conventions_findings::{ConventionsFindings, KeptFindings};
 use crate::drift::StatsDrift;
+use crate::editor_queries::EditorQueryPorts;
+use crate::editor_queries::findings::EditorFileFindings;
+use crate::editor_queries::overview::EditorFileOverview;
+use crate::editor_queries::projects::EditorProjects;
+use crate::editor_queries::symbol_at::EditorSymbolAt;
 use crate::editors::{EditorPorts, EditorsList, EditorsPairingStart, EditorsRevoke};
 use crate::groups::{AddGroup, AddSubProjects, ProjectsGroups};
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
@@ -270,6 +275,38 @@ pub fn register_editors(registry: &mut Registry, ports: EditorPorts) -> Result<(
         },
     )?;
     add(registry, EditorsRevoke { ports })
+}
+
+/// Registers the four read commands of the editor extension (ADR 0261). None of them is an MCP
+/// tool or a CLI command.
+///
+/// # Errors
+///
+/// A coded error if the registry refuses a command (one registered twice).
+pub fn register_editor_queries(
+    registry: &mut Registry,
+    ports: EditorQueryPorts,
+) -> Result<(), CodedError> {
+    let ports = Arc::new(ports);
+    add(
+        registry,
+        EditorProjects {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(
+        registry,
+        EditorFileOverview {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(
+        registry,
+        EditorSymbolAt {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(registry, EditorFileFindings { ports })
 }
 
 /// Registers the command of the usage figures of the MCP log (ADR 0239).

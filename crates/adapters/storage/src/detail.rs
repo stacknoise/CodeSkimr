@@ -131,6 +131,24 @@ fn find_symbol(
     found.map(decode).transpose()
 }
 
+/// The symbols of one file of a snapshot, in the order of their start.
+fn file_symbols(
+    conn: &Connection,
+    snapshot: i64,
+    path: &RelativePath,
+) -> StorageResult<Vec<Symbol>> {
+    let statement = format!("{}{}", sql::SYMBOL_SELECT, sql::SYMBOL_IN_FILE);
+    let mut prepared = conn.prepare_cached(&statement)?;
+    let rows = prepared.query_map(params![snapshot, path.as_str()], |row| {
+        read_row(&Cols::new(row))
+    })?;
+    let mut found = Vec::new();
+    for row in rows {
+        found.push(decode(row?)?.0);
+    }
+    Ok(found)
+}
+
 fn read_member(cols: &Cols<'_>) -> rusqlite::Result<(i64, String, String)> {
     Ok((cols.take()?, cols.take()?, cols.take()?))
 }
@@ -299,6 +317,16 @@ fn file_hash(
 }
 
 impl CodeIndex for ProjectDb {
+    // codeskimr: allow CHK-102 forwards one port method to its read on the project file, as its neighbours do
+    fn file_symbols(
+        &self,
+        snapshot: SnapshotId,
+        path: &RelativePath,
+    ) -> Result<Vec<Symbol>, CodedError> {
+        self.read(|conn| file_symbols(conn, column_int(snapshot.get())?, path))
+            .map_err(CodedError::from)
+    }
+
     // codeskimr: allow CHK-102 forwards one port method to its read on the project file, as its neighbours do
     fn file_hash(
         &self,

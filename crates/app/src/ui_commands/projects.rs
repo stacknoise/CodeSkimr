@@ -20,12 +20,13 @@ use serde::{Deserialize, Serialize};
 
 use super::Context;
 use super::consts::{
-    ADD_DESCRIPTION, ADD_TITLE, CANCEL_DESCRIPTION, CANCEL_TITLE, KIND_FOLDER, KIND_GIT,
-    LEVEL2_NOT_REQUESTED, LEVEL2_NOT_STARTED, LEVEL2_STARTED, LIST_DESCRIPTION, LIST_TITLE,
-    PROJECTS_ADD, PROJECTS_CANCEL, PROJECTS_LIST, PROJECTS_RESCAN, PROJECTS_TOOLS,
-    RESCAN_DESCRIPTION, RESCAN_TITLE, SHORTCUT_NEW, SHORTCUT_RESCAN, TOOLS_DESCRIPTION,
-    TOOLS_TITLE,
+    ADD_DESCRIPTION, ADD_TITLE, CANCEL_DESCRIPTION, CANCEL_TITLE, LEVEL2_NOT_REQUESTED,
+    LEVEL2_NOT_STARTED, LEVEL2_STARTED, LIST_DESCRIPTION, LIST_TITLE, PROJECTS_ADD,
+    PROJECTS_CANCEL, PROJECTS_LIST, PROJECTS_RESCAN, PROJECTS_TOOLS, RESCAN_DESCRIPTION,
+    RESCAN_TITLE, SHORTCUT_NEW, SHORTCUT_RESCAN, TOOLS_DESCRIPTION, TOOLS_TITLE,
 };
+use codeskimr_screens::project_source::source_parts;
+
 use crate::project_roots::ProjectRoots;
 use crate::running::RunningScans;
 use crate::scan::{BrowserScan, Level2Start, open_on, reopen};
@@ -213,18 +214,13 @@ fn project_row(
     (tools, report): (Option<ToolsView>, Option<ReportView>),
     context: &Context,
 ) -> ProjectRow {
-    let (kind, location, branch) = match &overview.project.source {
-        ProjectSource::Folder(folder) => (KIND_FOLDER, folder.to_string(), None),
-        ProjectSource::Git { url, branch, .. } => {
-            (KIND_GIT, url.to_string(), Some(branch.to_string()))
-        }
-    };
+    let source = source_parts(&overview.project.source);
     ProjectRow {
         id: overview.project.id.get(),
         name: overview.project.name.to_string(),
-        kind,
-        location,
-        branch,
+        kind: source.kind,
+        location: source.location,
+        branch: source.branch,
         commit: overview
             .latest
             .as_ref()

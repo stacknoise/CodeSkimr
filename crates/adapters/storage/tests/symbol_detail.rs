@@ -128,3 +128,13 @@ fn the_mark_of_a_test_symbol_is_stored_and_read_back() {
     };
     assert_eq!((is_test(21), is_test(24)), (false, true));
 }
+
+#[test]
+fn the_symbols_of_a_file_come_in_the_order_of_their_start() {
+    let path = codeskimr_domain::RelativePath::new("src/order.cs").unwrap();
+    let found = store().file_symbols(SNAPSHOT, &path).unwrap();
+    let ids: Vec<u64> = found.iter().map(|symbol| symbol.id.get()).collect();
+    assert_eq!(ids, [21, 22, 23]);
+    let other = codeskimr_domain::RelativePath::new("src/none.cs").unwrap();
+    assert_eq!(store().file_symbols(SNAPSHOT, &other).unwrap().len(), 0);
+}

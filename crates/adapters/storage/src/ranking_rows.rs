@@ -3,8 +3,8 @@
 
 use codeskimr_application::ports::RankingRequest;
 use codeskimr_domain::{
-    Assessment, KindGroup, LanguageId, Measures, SnapshotId, SymbolFacts, SymbolId, UsageTally,
-    Visibility,
+    Assessment, KindGroup, LanguageId, Measures, RelativePath, SnapshotId, SymbolFacts, SymbolId,
+    UsageTally, Visibility,
 };
 use rusqlite::{Connection, Statement, ToSql};
 
@@ -263,6 +263,20 @@ pub(crate) fn facts_of(
                 .and_then(|id| found.remove(&SymbolId::new(id)))
         })
         .collect())
+}
+
+/// The facts of the symbols of one file of a snapshot.
+pub(crate) fn file_facts(
+    conn: &Connection,
+    snapshot: SnapshotId,
+    path: &RelativePath,
+) -> StorageResult<Vec<SymbolFacts>> {
+    let raw = column_int(snapshot.get())?;
+    let mut prepared = conn.prepare_cached(sql::SYMBOL_IDS_IN_FILE)?;
+    let ids = prepared
+        .query_map(rusqlite::params![raw, path.as_str()], |row| row.get(0))?
+        .collect::<Result<Vec<i64>, _>>()?;
+    facts_of(conn, snapshot, &ids)
 }
 
 impl Filter {

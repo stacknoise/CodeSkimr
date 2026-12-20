@@ -595,6 +595,12 @@ pub const SYMBOL_SAME_NAME_COUNT: &str = "SELECT COUNT(*) FROM symbols \
     WHERE snapshot_id = ?1 AND qualified_name = ?2 AND id <> ?3";
 /// Condition of `SYMBOL_SELECT`: qualified name; the lowest id wins.
 pub const SYMBOL_BY_NAME: &str = "s.qualified_name = ?2 ORDER BY s.id LIMIT 1";
+/// Condition of `SYMBOL_SELECT`: the symbols of the file with this path (`?2`), in the order of
+/// their start.
+pub const SYMBOL_IN_FILE: &str = "f.path = ?2 ORDER BY s.start_line, s.start_column, s.id";
+/// The ids of the symbols of the file with a path: snapshot, path.
+pub const SYMBOL_IDS_IN_FILE: &str = "SELECT s.id FROM symbol_rows s \
+    JOIN files f ON f.id = s.file_id WHERE f.snapshot_id = ?1 AND f.path = ?2 ORDER BY s.id";
 /// Condition of `SYMBOL_SELECT`: every symbol of the snapshot, in id order.
 pub const SYMBOL_ALL: &str = "1 = 1 ORDER BY s.id";
 /// The stored references that are not newer than a snapshot, in id order: snapshot. The caller

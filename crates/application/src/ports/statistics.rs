@@ -1,6 +1,6 @@
 //! The facts the statistics screen ranks (ADR 0081, ADR 0091; adapter: `codeskimr_storage`).
 
-use codeskimr_domain::{Assessment, RankingQuery, SnapshotId, SymbolFacts};
+use codeskimr_domain::{Assessment, RankingQuery, RelativePath, SnapshotId, SymbolFacts};
 
 use crate::error::CodedError;
 
@@ -113,6 +113,21 @@ pub trait CodeStatistics: Send + Sync {
         query: &RankingQuery,
         setup: StatisticsSetup<'_>,
     ) -> Result<Vec<SymbolFacts>, CodedError>;
+
+    /// The facts of the symbols that the snapshot holds for the file with exactly this path, with
+    /// the numbers of the other methods; empty if it holds no such file. The default knows none.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn file_facts(
+        &self,
+        snapshot: SnapshotId,
+        path: &RelativePath,
+        setup: StatisticsSetup<'_>,
+    ) -> Result<Vec<SymbolFacts>, CodedError> {
+        let _ = (snapshot, path, setup);
+        Ok(Vec::new())
+    }
 
     /// Counts the numbers of the snapshot now if they are not counted yet (or were counted for
     /// other test folders), so that the first question finds them. A second caller that comes

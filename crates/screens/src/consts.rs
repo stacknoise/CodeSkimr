@@ -512,3 +512,65 @@ pub const EDITORS_REVOKE_TITLE: &str = i18n::COMMAND_EDITORS_REVOKE_TITLE;
 pub const EDITORS_REVOKE_DESCRIPTION: &str = i18n::COMMAND_EDITORS_REVOKE_DESCRIPTION;
 /// The version of the answer of `editors.list` and `editors.pairing_start`.
 pub const EDITORS_SCHEMA: u32 = 1;
+
+/// Id of the command that lists the projects for an editor (ADR 0261).
+pub const EDITOR_PROJECTS: &str = "editor.projects";
+/// Title key of `editor.projects`.
+pub const EDITOR_PROJECTS_TITLE: &str = i18n::COMMAND_EDITORS_PROJECTS_TITLE;
+/// Description key of `editor.projects`.
+pub const EDITOR_PROJECTS_DESCRIPTION: &str = i18n::COMMAND_EDITORS_PROJECTS_DESCRIPTION;
+/// Id of the command that gives the symbols of one file to an editor (ADR 0261).
+pub const EDITOR_FILE_OVERVIEW: &str = "editor.file_overview";
+/// Title key of `editor.file_overview`.
+pub const EDITOR_FILE_OVERVIEW_TITLE: &str = i18n::COMMAND_EDITORS_FILE_OVERVIEW_TITLE;
+/// Description key of `editor.file_overview`.
+pub const EDITOR_FILE_OVERVIEW_DESCRIPTION: &str = i18n::COMMAND_EDITORS_FILE_OVERVIEW_DESCRIPTION;
+/// Id of the command that gives the symbol at a place of a file to an editor (ADR 0261).
+pub const EDITOR_SYMBOL_AT: &str = "editor.symbol_at";
+/// Title key of `editor.symbol_at`.
+pub const EDITOR_SYMBOL_AT_TITLE: &str = i18n::COMMAND_EDITORS_SYMBOL_AT_TITLE;
+/// Description key of `editor.symbol_at`.
+pub const EDITOR_SYMBOL_AT_DESCRIPTION: &str = i18n::COMMAND_EDITORS_SYMBOL_AT_DESCRIPTION;
+/// Id of the command that gives the findings of one file to an editor (ADR 0261).
+pub const EDITOR_FILE_FINDINGS: &str = "editor.file_findings";
+/// Title key of `editor.file_findings`.
+pub const EDITOR_FILE_FINDINGS_TITLE: &str = i18n::COMMAND_EDITORS_FILE_FINDINGS_TITLE;
+/// Description key of `editor.file_findings`.
+pub const EDITOR_FILE_FINDINGS_DESCRIPTION: &str = i18n::COMMAND_EDITORS_FILE_FINDINGS_DESCRIPTION;
+/// The version of the answers of the four read commands of the editor.
+pub const EDITOR_QUERY_SCHEMA: u32 = 1;
+/// The longest path of an editor call, in characters.
+pub const EDITOR_PATH_MAX_CHARS: usize = 1024;
+/// The part of a path that stays where it is.
+pub const EDITOR_PATH_HERE: &str = ".";
+/// The part of a path that goes up.
+pub const EDITOR_PATH_UP: &str = "..";
+/// The character that is no separator of a path (Windows) and the one of a drive.
+pub const EDITOR_PATH_FOREIGN: [char; 2] = ['\\', ':'];
+/// How many symbols of one file get the numbers that cost a walk of their own (the layers that
+/// use the symbol and the tests that reach it); the others show `null` there.
+pub const EDITOR_LENS_DEEP_MAX: usize = 200;
+/// How a project is named on the wire.
+pub const SOURCE_KIND_FOLDER: &str = "folder";
+/// How a Git project is named on the wire.
+pub const SOURCE_KIND_GIT: &str = "git";
+/// The severity of a violation of an architecture rule that the held state does not know.
+pub const RULE_SEVERITY_NEW: &str = "error";
+/// The severity of a violation of an architecture rule that the held state knows.
+pub const RULE_SEVERITY_KNOWN: &str = "info";
+/// The member of a finding of the check that tells the code of the rule.
+pub const FINDING_END_LINE: &str = "end_line";
+/// The member of a finding of the check that holds its description.
+pub const FINDING_DESCRIPTION: &str = "description";
+/// The member of a finding of the check that lists the lines of its single places.
+pub const FINDING_SITE_LINES: &str = "site_lines";
+/// `source` of a finding of the code rules.
+pub const SOURCE_CONVENTION: &str = "convention";
+/// `source` of a violation of an architecture rule.
+pub const SOURCE_RULE: &str = "rule";
+/// `state` of a finding the baseline does not hold.
+pub const STATE_NEW: &str = "new";
+/// `state` of a finding the baseline holds.
+pub const STATE_KNOWN: &str = "known";
+/// The separator of the parts of the path of an editor call.
+pub const EDITOR_PATH_SEPARATOR: char = '/';

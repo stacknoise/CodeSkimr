@@ -1,0 +1,29 @@
+{
+  "request": {
+    "path": "Magic.cs",
+    "project": 1
+  },
+  "response": {
+    "file_hash": "f5d45394165a7229ffe57d7c581fb6038a42ddb8af4c43dd353d8e33ab22c2bd",
+    "findings": [
+      {
+        "end_line": 7,
+        "line": 4,
+        "message": "A literal outside the allowed exceptions was found.",
+        "rule": "CHK-101",
+        "severity": "error",
+        "site_lines": [
+          6
+        ],
+        "source": "convention",
+        "state": "new",
+        "symbol": "Demo.Magic.Price"
+      }
+    ],
+    "path": "Magic.cs",
+    "preliminary": false,
+    "project": 1,
+    "schema": 1,
+    "stale": false
+  }
+}

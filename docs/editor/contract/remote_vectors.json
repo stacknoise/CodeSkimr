@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "about": "Test vectors for the normalised remote of a Git repository (ADR 0261, decision 5): no scheme, no credentials, no port, no .git, no trailing slash, lower case. The core and both shells must give the same result.",
+  "vectors": [
+    { "input": "https://github.com/Stacknoise/CodeSkimr.git", "normalised": "github.com/stacknoise/codeskimr" },
+    { "input": "https://user:secret@GitHub.com/stacknoise/codeskimr", "normalised": "github.com/stacknoise/codeskimr" },
+    { "input": "https://x-token@github.com/stacknoise/codeskimr/", "normalised": "github.com/stacknoise/codeskimr" },
+    { "input": "git@github.com:stacknoise/codeskimr.git", "normalised": "github.com/stacknoise/codeskimr" },
+    { "input": "ssh://git@github.com:22/stacknoise/codeskimr.git", "normalised": "github.com/stacknoise/codeskimr" },
+    { "input": "  http://github.com/stacknoise/codeskimr.GIT  ", "normalised": "github.com/stacknoise/codeskimr" },
+    { "input": "https://gitlab.example.org/group/sub/project.git", "normalised": "gitlab.example.org/group/sub/project" },
+    { "input": "https://Example.org", "normalised": "example.org" }
+  ]
+}

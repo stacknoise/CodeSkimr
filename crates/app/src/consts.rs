@@ -1172,3 +1172,5 @@ pub(crate) const DEBUG_GROUPS: &str = "with_groups";
 
 /// The name of the field with the folder of the local project files in the `Debug` output.
 pub(crate) const DEBUG_FILES: &str = "files";
+/// Between the two symbols of a violation of an architecture rule in the message of a finding.
+pub const RULE_ARROW: &str = " -> ";

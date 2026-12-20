@@ -1,0 +1,91 @@
+{
+  "request": {
+    "path": "Calculator.cs",
+    "project": 1
+  },
+  "response": {
+    "commit": null,
+    "file_hash": "f3f4217ab184df253c12cac8573839a543f1a857d2dd6332437647c3afaa59ea",
+    "path": "Calculator.cs",
+    "preliminary": false,
+    "project": 1,
+    "scanned_at": 1700000000,
+    "schema": 1,
+    "snapshot": 1,
+    "stale": false,
+    "symbols": [
+      {
+        "column": 0,
+        "critical": false,
+        "end_column": 0,
+        "end_line": 6,
+        "id": 2,
+        "kind": "module",
+        "layer": null,
+        "line": 0,
+        "name": "Calculator",
+        "parent": null,
+        "qualified_name": "Calculator.cs",
+        "tests": null,
+        "unused": null,
+        "used_in_layers": 0,
+        "uses_checked": 0,
+        "uses_presumed": 0
+      },
+      {
+        "column": 0,
+        "critical": false,
+        "end_column": 0,
+        "end_line": 6,
+        "id": 3,
+        "kind": "namespace",
+        "layer": "domain",
+        "line": 0,
+        "name": "Demo",
+        "parent": 2,
+        "qualified_name": "Demo",
+        "tests": null,
+        "unused": null,
+        "used_in_layers": 0,
+        "uses_checked": 0,
+        "uses_presumed": 0
+      },
+      {
+        "column": 0,
+        "critical": false,
+        "end_column": 1,
+        "end_line": 5,
+        "id": 4,
+        "kind": "class",
+        "layer": "domain",
+        "line": 2,
+        "name": "Calculator",
+        "parent": 3,
+        "qualified_name": "Demo.Calculator",
+        "tests": 0,
+        "unused": null,
+        "used_in_layers": 1,
+        "uses_checked": 1,
+        "uses_presumed": 0
+      },
+      {
+        "column": 4,
+        "critical": false,
+        "end_column": 50,
+        "end_line": 4,
+        "id": 5,
+        "kind": "method",
+        "layer": "domain",
+        "line": 4,
+        "name": "Add",
+        "parent": 4,
+        "qualified_name": "Demo.Calculator.Add",
+        "tests": 0,
+        "unused": null,
+        "used_in_layers": 1,
+        "uses_checked": 1,
+        "uses_presumed": 0
+      }
+    ]
+  }
+}
