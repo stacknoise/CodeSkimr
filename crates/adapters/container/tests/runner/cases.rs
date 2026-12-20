@@ -1047,3 +1047,17 @@ fn the_databases_of_the_project_are_not_in_the_copy_list_when_the_runner_injects
     );
     assert_eq!(engine.injected.lock().unwrap().len(), 1);
 }
+
+#[test]
+fn without_a_database_in_the_pack_the_copy_list_stays_as_it_is() {
+    let fixture = Fixture::new();
+    write_database(&fixture, "-DX=1");
+    let engine = Arc::new(FakeEngine::new());
+    let runner = fixture.runner(&engine);
+    fixture.run(&runner, &spec(), &CancelToken::new()).unwrap();
+    let copied = engine.copied.lock().unwrap().clone();
+    assert!(
+        copied.iter().any(|file| file == "compile_commands.json"),
+        "{copied:?}"
+    );
+}
