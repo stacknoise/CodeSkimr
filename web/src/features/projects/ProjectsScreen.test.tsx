@@ -187,15 +187,16 @@ describe("ProjectsScreen", () => {
     );
   });
 
-  it("offers no take-over where the project has a local project file already", async () => {
+  it("says on the overview, not on top, that the repository file was taken over locally", async () => {
     serve({
       "projects.list": () => answer([{ ...ROW, kind: "git", ignored_repo_file: "local_exists" }]),
     });
     render(() => <ProjectsScreen />);
-    await screen.findByText("The .codeskimr.toml in the repository is ignored");
-    await waitFor(() =>
-      expect(screen.queryByRole("button", { name: "Take over the repository file" })).toBeNull(),
-    );
+    expect(
+      await screen.findByText("The .codeskimr.toml was taken over locally."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("The .codeskimr.toml in the repository is ignored")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Take over the repository file" })).toBeNull();
   });
 
   it("shows no note about the repository file when there is none", async () => {

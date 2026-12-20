@@ -17,6 +17,7 @@ import {
   OVERVIEW_LANGUAGE_COLUMN,
   OVERVIEW_LANGUAGE_COLUMNS,
   OVERVIEW_LANGUAGE_TABLE_KEY,
+  IGNORED_REPO_FILE,
   PROJECT_TAB,
 } from "./consts";
 import { showTab } from "./page";
@@ -183,6 +184,21 @@ function FailureNote(props: { row: ProjectRow }) {
   );
 }
 
+/** The note that a Git project uses its local project file and the `.codeskimr.toml` of the
+ * repository is not read (ADR 0255); the take-over is offered on top of the page only. */
+function RepoFileNote(props: { row: ProjectRow }) {
+  return (
+    <Show when={props.row.ignored_repo_file === IGNORED_REPO_FILE.localExists}>
+      <div class={styles.note} role="status">
+        <div>
+          <strong>{t(I18N_KEYS.PROJECTS_REPO_FILE_LOCAL_TITLE)}</strong>
+        </div>
+        <div>{t(I18N_KEYS.PROJECTS_REPO_FILE_LOCAL_TEXT)}</div>
+      </div>
+    </Show>
+  );
+}
+
 /** The cards "Last scan" and "Tools". */
 function Cards(props: { row: ProjectRow }) {
   const problems = () => blockingCount(toolsOf(props.row));
@@ -228,6 +244,7 @@ export function Overview(props: { row: ProjectRow }) {
     <div class={styles.overview}>
       <Tiles row={props.row} />
       <FailureNote row={props.row} />
+      <RepoFileNote row={props.row} />
       <Languages row={props.row} />
       <Cards row={props.row} />
       <PlacesCard row={props.row} />

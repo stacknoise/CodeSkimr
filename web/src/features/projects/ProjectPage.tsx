@@ -190,11 +190,23 @@ function failureOf(state: AdoptState): { code: ErrorCode } | undefined {
   return code === null ? undefined : { code };
 }
 
+/** The note stays while the repository file can be taken over and while the take-over and the scan
+ * after it run; afterwards the overview tells that the file is local (it is not shown twice). */
+function noticeShown(row: ProjectRow, state: AdoptState): boolean {
+  const adopting = state === ADOPT_PHASE.running || state === ADOPT_PHASE.done;
+  return (
+    row.ignored_repo_file === IGNORED_REPO_FILE.adoptable ||
+    (row.ignored_repo_file === IGNORED_REPO_FILE.localExists &&
+      adopting &&
+      projectsScanning().has(row.id))
+  );
+}
+
 function RepoFileNotice(props: { row: ProjectRow }) {
   const adopt = createAdopt(() => props.row.id);
   const busy = () => adopt.state() === ADOPT_PHASE.running || projectsScanning().has(props.row.id);
   return (
-    <Show when={props.row.ignored_repo_file}>
+    <Show when={noticeShown(props.row, adopt.state())}>
       <div class={styles.notice} role="status">
         <p class={styles.noticeTitle}>{t(I18N_KEYS.PROJECTS_REPO_FILE_IGNORED_TITLE)}</p>
         <p>{t(I18N_KEYS.PROJECTS_REPO_FILE_IGNORED_TEXT)}</p>
