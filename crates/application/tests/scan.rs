@@ -2131,7 +2131,7 @@ fn assert_held_in_every_stage(world: &World) {
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .clone();
-    assert!(!seen.is_empty());
+    assert!(seen.first().is_some());
     assert!(seen.iter().all(|dropped| *dropped == 0), "{seen:?}");
 }
 
