@@ -17,6 +17,7 @@ use codeskimr_application::registry::Registry;
 use codeskimr_application::test_reach::TestReach;
 use codeskimr_domain::{ProjectId, ProjectSource};
 use codeskimr_screens::agent_setup::AgentSetupGet;
+use codeskimr_screens::ambiguous::ScansAmbiguousPlaces;
 use codeskimr_screens::browse::{BrowseProject, BrowseSource, CancelBrowse};
 use codeskimr_screens::change_coupling::StatsChangeCoupling;
 use codeskimr_screens::groups::{AddGroup, AddSubProjects, MainSources, ProjectsGroups};
@@ -83,6 +84,7 @@ pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
 fn expose_tests(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatsChangeCoupling>()?;
     api.expose::<TestsUntested>()?;
+    api.expose::<ScansAmbiguousPlaces>()?;
     api.expose::<TestsForSymbol>()
 }
 

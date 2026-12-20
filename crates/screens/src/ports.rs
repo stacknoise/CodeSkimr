@@ -8,8 +8,8 @@ use codeskimr_application::current::current_snapshot;
 use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    Clock, CodeIndex, CodeMapRead, FileHistory, ProjectRepository, SymbolKey, SymbolLabel,
-    UsageIndex, UsagePage,
+    Clock, CodeIndex, CodeMapRead, FileHistory, ProjectRepository, ReferencePlaces, SymbolKey,
+    SymbolLabel, UsageIndex, UsagePage,
 };
 use codeskimr_application::test_reach::TestReach;
 use codeskimr_codes::ErrorCode;
@@ -128,4 +128,14 @@ pub struct DriftPorts {
     pub history: Arc<dyn DriftHistory>,
     /// The time, to count the windows back from now.
     pub clock: Arc<dyn Clock>,
+}
+
+/// What the command of the ambiguous places (`RES-301`) reads.
+pub struct AmbiguousPorts {
+    /// The projects.
+    pub projects: Arc<dyn ProjectRepository>,
+    /// The snapshots of the projects.
+    pub index: Arc<dyn CodeIndex>,
+    /// The references of a snapshot.
+    pub places: Arc<dyn ReferencePlaces>,
 }

@@ -25,6 +25,7 @@ import { Snapshots } from "./Snapshots";
 import { refreshJobs, runsElsewhere } from "./jobs";
 import { originText } from "./jobsView";
 import { LeftOut } from "./LeftOut";
+import { AmbiguousNotice } from "./AmbiguousNotice";
 import { SyntaxNotice } from "./SyntaxNotice";
 import { PipelineSection } from "./Pipeline";
 import { Progress } from "./Progress";
@@ -248,6 +249,7 @@ export function ScanTab(props: { row: ProjectRow }) {
       <ExternalJobs project={props.row.id} />
       <LeftOut row={props.row} />
       <SyntaxNotice row={props.row} />
+      <AmbiguousNotice row={props.row} />
       <PendingNote state={retention} />
       <RecentScans row={props.row} />
       <Snapshots row={props.row} />

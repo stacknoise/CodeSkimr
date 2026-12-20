@@ -16,6 +16,7 @@ use codeskimr_application::registry::{Command, Registry};
 use codeskimr_application::test_reach::TestReach;
 
 use crate::agent_setup::AgentSetupGet;
+use crate::ambiguous::ScansAmbiguousPlaces;
 use crate::architecture::{ArchitecturePorts, ArchitectureSettingsGet, ArchitectureSettingsSet};
 use crate::browse::{BrowseJobs, BrowseProject, BrowseSource, CancelBrowse};
 use crate::change_coupling::{CouplingPorts, StatsChangeCoupling};
@@ -31,7 +32,7 @@ use crate::editors::{EditorPorts, EditorsList, EditorsPairingStart, EditorsRevok
 use crate::groups::{AddGroup, AddSubProjects, ProjectsGroups};
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
 use crate::mcp_usage::McpLogStats;
-use crate::ports::{DriftPorts, HotspotPorts, PathPorts, TestReachPorts};
+use crate::ports::{AmbiguousPorts, DriftPorts, HotspotPorts, PathPorts, TestReachPorts};
 use crate::repo_file::AdoptRepoFile;
 use crate::sources::MainSources;
 use crate::symbol_path::SymbolPath;
@@ -227,6 +228,16 @@ where
             projects: store.clone(),
             index: store.clone(),
             reach,
+        },
+    )?;
+    add(
+        registry,
+        ScansAmbiguousPlaces {
+            ports: Arc::new(AmbiguousPorts {
+                projects: store.clone(),
+                index: store.clone(),
+                places: store.clone(),
+            }),
         },
     )
 }

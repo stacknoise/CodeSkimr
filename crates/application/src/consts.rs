@@ -788,3 +788,6 @@ pub const EDITOR_KEY_DIGEST_LEN: usize = 32;
 pub const EDITOR_KIND_VSCODE: &str = "vscode";
 /// Label of the editor kind Visual Studio in the pairing request and in the catalog (ADR 0261).
 pub const EDITOR_KIND_VISUAL_STUDIO: &str = "visualstudio";
+
+/// How many targets make a place ambiguous.
+pub const SEVERAL_TARGETS: usize = 2;

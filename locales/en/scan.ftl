@@ -244,3 +244,19 @@ scan-retention-failed = The number could not be read or saved.
 scan-retention-invalid = Enter a number from 1 to { $max }.
 scan-retention-saved-already = This number is already saved.
 scan-retention-default-already = The project already uses the default.
+scan-ambiguous-notice = { $count ->
+    [one] At one place the name cannot be narrowed down to one target.
+   *[other] At { $count } places the name cannot be narrowed down to one target.
+}
+scan-ambiguous-link = Show the places
+scan-ambiguous-title = Ambiguous places
+scan-ambiguous-close = Close
+scan-ambiguous-hint = More than one symbol fits at these places. Level 1 stored them as probable (RES-301), level 2 did not check them.
+scan-ambiguous-loading = Reading the places.
+scan-ambiguous-failed = The places could not be read.
+scan-ambiguous-empty = The newest snapshot has no ambiguous places.
+scan-ambiguous-cut = Showing { $shown } of { $total } places, in the order of the files.
+scan-ambiguous-column-path = File
+scan-ambiguous-column-line = Line
+scan-ambiguous-column-symbol = Symbol
+scan-ambiguous-column-candidates = Possible targets

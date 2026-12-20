@@ -2,9 +2,13 @@
 
 #[cfg(test)]
 mod tests {
-    use codeskimr_application::resolve::{ambiguity_profile, ambiguous_occurrences};
+    use codeskimr_application::ports::ReferencePlace;
+    use codeskimr_application::resolve::{
+        AmbiguousCollector, ambiguity_profile, ambiguous_occurrences,
+    };
     use codeskimr_domain::{
-        Confidence, FileId, Position, Reference, ReferenceId, ReferenceKind, Span, SymbolId,
+        Confidence, FileId, Position, QualifiedName, Reference, ReferenceId, ReferenceKind,
+        RelativePath, Span, SymbolId,
     };
 
     /// A call in file 1 at `line` of the symbol `to`.
@@ -77,5 +81,47 @@ mod tests {
         assert_eq!(profile.places, ambiguous_occurrences(found.iter()));
         // "Get" is the first target of two places, "Name" of one: the more frequent comes first.
         assert_eq!(profile.names, ["Get"]);
+    }
+
+    /// A row of the store: the occurrence at `line` of `path`, inside `from`, meaning `to`.
+    fn row(path: &str, line: u32, to: &str) -> ReferencePlace {
+        let at = Position { line, column: 0 };
+        ReferencePlace {
+            path: RelativePath::new(path).expect("path"),
+            span: Span::new(at, at).expect("span"),
+            from: QualifiedName::new("app.run").expect("name"),
+            to: QualifiedName::new(to).expect("name"),
+        }
+    }
+
+    #[test]
+    fn rows_of_one_place_make_one_site_and_single_rows_make_none() {
+        let mut collector = AmbiguousCollector::new(10);
+        for place in [
+            row("a.rs", 1, "x.Get"),
+            row("a.rs", 1, "y.Get"),
+            row("a.rs", 4, "x.Name"),
+            row("b.rs", 1, "x.Get"),
+            row("b.rs", 1, "y.Get"),
+            row("b.rs", 1, "z.Get"),
+        ] {
+            collector.push(place);
+        }
+        let found = collector.finish();
+        assert_eq!(found.total, 2);
+        let counts: Vec<usize> = found.shown.iter().map(|site| site.targets.len()).collect();
+        assert_eq!(counts, [2, 3]);
+        assert_eq!(found.shown[1].path.as_str(), "b.rs");
+    }
+
+    #[test]
+    fn the_collector_counts_every_place_but_keeps_only_the_limit() {
+        let mut collector = AmbiguousCollector::new(1);
+        for line in [1, 2, 3] {
+            collector.push(row("a.rs", line, "x.Get"));
+            collector.push(row("a.rs", line, "y.Get"));
+        }
+        let found = collector.finish();
+        assert_eq!((found.total, found.shown.len()), (3, 1));
     }
 }

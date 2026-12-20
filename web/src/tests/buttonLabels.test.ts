@@ -40,6 +40,8 @@ const BUTTON_KEYS = [
   "rename-checking",
   "rules-saving",
   "scan-action-cancelling",
+  "scan-ambiguous-close",
+  "scan-ambiguous-link",
   "settings-ai-key-add",
   "settings-ai-key-change",
   "settings-editors-close",

@@ -348,3 +348,34 @@ export const MENU_ITEM_ROLE = "menuitem";
 export const MENU_POPUP = "menu";
 /** The id of the head of the settings dialog, which names the dialog. */
 export const SETTINGS_DIALOG_TITLE_ID = "scan-settings-title";
+
+/** Id of the command that lists the places that match several symbols (`RES-301`). */
+export const COMMAND_AMBIGUOUS_PLACES = "scans.ambiguous_places";
+/** The code of the warning that a scan found places that match several symbols. */
+export const AMBIGUOUS_WARNING = "RES-301";
+/** Id of the title of the dialog with the places, for `aria-labelledby`. */
+export const AMBIGUOUS_DIALOG_TITLE_ID = "ambiguous-places-title";
+/** Between the possible targets of a place. */
+export const CANDIDATES_SEPARATOR = ", ";
+/** The columns of the table of ambiguous places by id, with their head texts, and the key the
+ * widths are kept under. */
+export const AMBIGUOUS_TABLE_KEY = "scan-ambiguous-places";
+export const AMBIGUOUS_COLUMN = {
+  path: "path",
+  line: "line",
+  symbol: "symbol",
+  candidates: "candidates",
+} as const;
+export const AMBIGUOUS_COLUMNS = [
+  { id: AMBIGUOUS_COLUMN.path, label: I18N_KEYS.SCAN_AMBIGUOUS_COLUMN_PATH, number: false },
+  { id: AMBIGUOUS_COLUMN.line, label: I18N_KEYS.SCAN_AMBIGUOUS_COLUMN_LINE, number: true },
+  { id: AMBIGUOUS_COLUMN.symbol, label: I18N_KEYS.SCAN_AMBIGUOUS_COLUMN_SYMBOL, number: false },
+  {
+    id: AMBIGUOUS_COLUMN.candidates,
+    label: I18N_KEYS.SCAN_AMBIGUOUS_COLUMN_CANDIDATES,
+    number: false,
+  },
+] as const;
+
+/** Joins the parts of the tie key of two places, so that "a.rs" + 10 and "a.rs1" + 0 differ. */
+export const TIE_SEPARATOR = "\n";

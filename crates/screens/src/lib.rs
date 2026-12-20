@@ -6,6 +6,7 @@
 //! `server`, because they use it.
 
 pub mod agent_setup;
+pub mod ambiguous;
 pub mod architecture;
 pub mod browse;
 pub mod change_coupling;

@@ -244,3 +244,19 @@ scan-retention-failed = Die Zahl konnte nicht gelesen oder gespeichert werden.
 scan-retention-invalid = Eine Zahl von 1 bis { $max } eingeben.
 scan-retention-saved-already = Diese Zahl ist schon gespeichert.
 scan-retention-default-already = Das Projekt verwendet schon den Standard.
+scan-ambiguous-notice = { $count ->
+    [one] An einer Stelle lässt sich der Name nicht auf ein Ziel eingrenzen.
+   *[other] An { $count } Stellen lässt sich der Name nicht auf ein Ziel eingrenzen.
+}
+scan-ambiguous-link = Stellen anzeigen
+scan-ambiguous-title = Mehrdeutige Stellen
+scan-ambiguous-close = Schließen
+scan-ambiguous-hint = Hier gilt mehr als ein Symbol. Stufe 1 hat sie als vermutet gespeichert (RES-301), Stufe 2 hat sie nicht geprüft.
+scan-ambiguous-loading = Die Stellen werden gelesen.
+scan-ambiguous-failed = Die Stellen konnten nicht gelesen werden.
+scan-ambiguous-empty = Der neueste Snapshot hat keine mehrdeutigen Stellen.
+scan-ambiguous-cut = Es werden { $shown } von { $total } Stellen gezeigt, in der Reihenfolge der Dateien.
+scan-ambiguous-column-path = Datei
+scan-ambiguous-column-line = Zeile
+scan-ambiguous-column-symbol = Symbol
+scan-ambiguous-column-candidates = Mögliche Ziele

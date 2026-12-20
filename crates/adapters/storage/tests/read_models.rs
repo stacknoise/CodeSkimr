@@ -393,6 +393,32 @@ fn the_candidates_of_one_place_come_next_to_each_other() {
 }
 
 #[test]
+fn the_ambiguous_rows_are_the_probable_references_that_level_two_did_not_check() {
+    let symbols = vec![
+        symbol(44, 11, SymbolKind::Class, "App.Api.Controller", None),
+        symbol(41, 11, SymbolKind::Namespace, "App.Api", None),
+        symbol(45, 11, SymbolKind::Class, "App.Core.Service", None),
+        symbol(46, 11, SymbolKind::Class, "App.Data.Repo", None),
+    ];
+    let mut checked = probable(reference(63, 11, 44, 46));
+    checked.verified = true;
+    let references = vec![
+        probable(reference(62, 11, 44, 46)),
+        probable(reference(61, 11, 44, 45)),
+        // Checked by level 2: no longer in doubt.
+        checked,
+        // Certain: not in doubt.
+        reference(64, 11, 44, 45),
+    ];
+    let mut found = Vec::new();
+    scanned(&[], symbols, references, vec![])
+        .for_each_ambiguous_reference(SNAPSHOT, &mut |place| found.push(place))
+        .unwrap();
+    let targets: Vec<&str> = found.iter().map(|place| place.to.as_str()).collect();
+    assert_eq!(targets, ["App.Core.Service", "App.Data.Repo"]);
+}
+
+#[test]
 fn probable_references_between_layers_are_counted_per_place_and_apart_from_the_certain_ones() {
     let layers = demo_layers();
     let symbols = vec![
