@@ -12,7 +12,10 @@ use codeskimr_domain::{FolderPath, LanguageId, Scope};
 use codeskimr_fsguard::open_regular;
 use ignore::DirEntry;
 
-use crate::consts::{BROWSE_BUFFER_BYTES, LINE_BREAK, MARKER_SUFFIX_STAR, RELATIVE_PATH_SEPARATOR};
+use crate::consts::{
+    BROWSE_BUFFER_BYTES, BROWSE_MAX_ENTRIES, LINE_BREAK, MARKER_SUFFIX_STAR,
+    RELATIVE_PATH_SEPARATOR,
+};
 use crate::discovery::{DiscoveryConfig, builder};
 use crate::{
     error::SourceError, folder::open_folder, languages::LanguageMap, paths::relative_path,
@@ -28,6 +31,8 @@ pub struct WalkBrowser {
     config: DiscoveryConfig,
     languages: LanguageMap,
     markers: Vec<String>,
+    /// The most entries one browse may visit.
+    max_entries: usize,
 }
 
 impl WalkBrowser {
@@ -42,7 +47,15 @@ impl WalkBrowser {
             config,
             languages,
             markers,
+            max_entries: BROWSE_MAX_ENTRIES,
         }
+    }
+
+    /// The same browser with another limit for the entries (files and folders) of one browse.
+    #[must_use]
+    pub const fn with_entry_limit(mut self, max_entries: usize) -> Self {
+        self.max_entries = max_entries;
+        self
     }
 
     /// The limits and exclusions of the walk.
@@ -129,8 +142,16 @@ impl FolderBrowser for WalkBrowser {
         let walk = builder(base, &Scope::default(), &self.config.excluded_folders).build();
         let mut direct: BTreeMap<String, Direct> = BTreeMap::new();
         let mut bytes = u64::default();
+        let mut visited = usize::default();
         for entry in walk.take_while(|_| !cancel.is_cancelled()) {
             let entry = entry.map_err(|_| SourceError::PathNotFound { path: root.clone() })?;
+            visited += 1;
+            if visited > self.max_entries {
+                return Err(SourceError::TooManyEntries {
+                    limit: self.max_entries,
+                }
+                .into());
+            }
             if !entry.file_type().is_some_and(|kind| kind.is_file()) {
                 continue;
             }
