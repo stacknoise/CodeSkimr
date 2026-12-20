@@ -98,3 +98,17 @@ fn a_project_without_broken_files_and_an_unknown_project_are_answered_plainly() 
     let unknown = fixture.call("scans.syntax_errors", json!({ "project": 9999 }));
     assert_eq!(unknown, Err("PRJ-201"));
 }
+
+#[test]
+fn a_project_without_doubtful_places_lists_none_and_an_unknown_one_is_refused() {
+    // `scans.ambiguous_places` shares the scan tab with the syntax notice.
+    let fixture = Fixture::installed(None);
+    let id = project(&fixture);
+    let answer = fixture
+        .call("scans.ambiguous_places", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(answer["total"], 0, "{answer}");
+    assert_eq!(answer["places"].as_array().unwrap().len(), 0, "{answer}");
+    let refused = fixture.call("scans.ambiguous_places", json!({ "project": 9999 }));
+    assert!(refused.is_err());
+}

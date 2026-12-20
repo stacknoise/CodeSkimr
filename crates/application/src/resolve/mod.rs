@@ -23,7 +23,10 @@ use crate::cancel::CancelToken;
 use crate::error::CodedError;
 use crate::ids::IdSequence;
 use crate::ports::{PendingReference, Reach, ReferenceResolver, Resolution};
-pub use ambiguity::{AmbiguityProfile, ambiguity_profile, ambiguous_occurrences};
+pub use ambiguity::{
+    AmbiguityProfile, AmbiguousCollector, AmbiguousSite, AmbiguousSites, ambiguity_profile,
+    ambiguous_occurrences,
+};
 use context::Context;
 use lookup::Hit;
 use table::SymbolTable;

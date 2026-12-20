@@ -129,6 +129,8 @@ export interface ProjectRow {
   /** Where a Git project keeps its clone and its local project file on this machine (ADR 0255);
    * `null` for a folder project, absent in an export. */
   local_places?: ProjectPlaces | null;
+  /** The warnings of the newest scan, one per code; absent in an export. */
+  warnings?: { code: string; count: number }[];
   /** The files the newest scan left out, as far as it names them; absent in an export. */
   left_out?: LeftOutFile[];
   /** How many more files it left out than `left_out` names. */

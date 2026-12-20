@@ -477,6 +477,15 @@ pub const REFERENCE_PLACES: &str = "SELECT f.path, r.start_line, r.start_column,
     JOIN symbols b ON b.snapshot_id = r.snapshot_id AND b.id = r.to_symbol \
     WHERE r.snapshot_id = ?1 AND r.kind <> ?2 AND r.confidence = ?3 \
     ORDER BY f.path, r.start_line, r.start_column, r.end_line, r.end_column, r.from_symbol, r.id";
+/// The probable references that level 2 did not check, of every kind, in the order of their
+/// places: snapshot, confidence.
+pub const AMBIGUOUS_REFERENCES: &str = "SELECT f.path, r.start_line, r.start_column, \
+    r.end_line, r.end_column, a.qualified_name, b.qualified_name FROM snapshot_references r \
+    JOIN symbols a ON a.snapshot_id = r.snapshot_id AND a.id = r.from_symbol \
+    JOIN files f ON f.snapshot_id = r.snapshot_id AND f.id = r.file_id \
+    JOIN symbols b ON b.snapshot_id = r.snapshot_id AND b.id = r.to_symbol \
+    WHERE r.snapshot_id = ?1 AND r.confidence = ?2 AND r.verified = 0 \
+    ORDER BY f.path, r.start_line, r.start_column, r.end_line, r.end_column, b.qualified_name, r.id";
 /// The references between two different files, counted per pair: snapshot, test kind, confidence.
 pub const FILE_EDGES: &str = "SELECT fa.path, fb.path, COUNT(*) FROM snapshot_references r \
     JOIN files fa ON fa.snapshot_id = r.snapshot_id AND fa.id = r.file_id \

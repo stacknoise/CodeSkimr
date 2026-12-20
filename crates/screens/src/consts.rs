@@ -586,3 +586,13 @@ pub const STATE_NEW: &str = "new";
 pub const STATE_KNOWN: &str = "known";
 /// The separator of the parts of the path of an editor call.
 pub const EDITOR_PATH_SEPARATOR: char = '/';
+
+/// Id of the command that lists the places `RES-301` counts.
+pub const SCANS_AMBIGUOUS_PLACES: &str = "scans.ambiguous_places";
+/// Title key of `scans.ambiguous_places`.
+pub const SCANS_AMBIGUOUS_PLACES_TITLE: &str = i18n::COMMAND_SCANS_AMBIGUOUS_PLACES_TITLE;
+/// Description key of `scans.ambiguous_places`.
+pub const SCANS_AMBIGUOUS_PLACES_DESCRIPTION: &str =
+    i18n::COMMAND_SCANS_AMBIGUOUS_PLACES_DESCRIPTION;
+/// How many places `scans.ambiguous_places` lists at most; it counts the others.
+pub const AMBIGUOUS_PLACES_SHOWN: usize = 500;

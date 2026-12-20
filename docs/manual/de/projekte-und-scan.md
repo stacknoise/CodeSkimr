@@ -231,6 +231,8 @@ Der Reiter „Scan“ listet diese Dateien des neuesten Scans (Datei, Sprache, Z
 
 Passen Stellen auf mehrere Symbole (Warnung `RES-301`), ergänzt die Zusammenfassung eine zweite Zeile mit ihrem Anteil an allen Stellen mit Symbolbezug und den fünf Namen, die am häufigsten mehrdeutig sind; `--json` hat `share_per_mille` und `names` an der Warnung. Ein Scan, der die Zahl der unveränderten Dateien übernimmt (`--watch`, kleine Änderungen), liest diese Stellen nicht und zeigt dann nur die Zahl.
 
+Der Reiter „Scan“ nennt die Zahl dieser Stellen in einer Hinweiszeile unter dem Ergebnis. Die Schaltfläche „Stellen anzeigen“ öffnet eine Liste mit Datei, Zeile, dem Symbol, in dem die Stelle liegt, und den möglichen Zielen. Die Liste wird beim Öffnen aus den gespeicherten Verweisen erstellt, lässt sich nach jeder Spalte sortieren und zeigt höchstens 500 Stellen; sind es mehr, steht darunter, wie viele es insgesamt sind. Während eines Scans ist die Schaltfläche ausgegraut.
+
 ### Laufzeit in der Ausgabe
 
 `scan --json` nennt neben `seconds` auch `cpu_seconds` (CPU-Zeit aller Threads) und `pack_load_seconds` (Zeit für das Laden der Sprachpakete, die in `seconds` nicht enthalten ist).

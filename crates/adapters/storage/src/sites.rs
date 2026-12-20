@@ -76,31 +76,67 @@ impl ReferenceSites for ProjectDb {
     }
 }
 
-/// Hands every reference of the snapshot with the given confidence to `visit`, one row at a time.
+/// The place that a row of `REFERENCE_PLACES` or `AMBIGUOUS_REFERENCES` holds.
+fn place_of(row: &rusqlite::Row<'_>) -> StorageResult<ReferencePlace> {
+    let cols = Cols::new(row);
+    let path: String = cols.take()?;
+    let span = SpanColumns::read(&cols)?;
+    let (from, to): (String, String) = (cols.take()?, cols.take()?);
+    Ok(ReferencePlace {
+        path: RelativePath::new(path)?,
+        span: span.span()?,
+        from: QualifiedName::new(from)?,
+        to: QualifiedName::new(to)?,
+    })
+}
+
+/// Which references `walk` hands out.
+#[derive(Clone, Copy)]
+enum Rows {
+    /// The certain ones that are no test and match one symbol only.
+    Certain,
+    /// The probable ones that are no test.
+    Uncertain,
+    /// The probable ones that level 2 did not check, of every kind (`RES-301`).
+    Ambiguous,
+}
+
+impl Rows {
+    fn query(self) -> &'static str {
+        match self {
+            Self::Ambiguous => sql::AMBIGUOUS_REFERENCES,
+            Self::Certain | Self::Uncertain => sql::REFERENCE_PLACES,
+        }
+    }
+
+    /// The values the query of these rows takes after the snapshot.
+    fn bind(self) -> Vec<&'static str> {
+        match self {
+            Self::Certain => vec![ReferenceKind::Test.label(), Confidence::Certain.label()],
+            Self::Uncertain => vec![ReferenceKind::Test.label(), Confidence::Probable.label()],
+            Self::Ambiguous => vec![Confidence::Probable.label()],
+        }
+    }
+}
+
+/// Hands the rows of the snapshot to `visit` as places, one row at a time.
 fn places(
     conn: &Connection,
     snapshot: SnapshotId,
-    confidence: Confidence,
+    rows: Rows,
     visit: &mut dyn FnMut(ReferencePlace),
 ) -> StorageResult<()> {
-    let mut statement = conn.prepare_cached(sql::REFERENCE_PLACES)?;
-    let bind = params![
-        column_int(snapshot.get())?,
-        ReferenceKind::Test.label(),
-        confidence.label()
-    ];
-    let mut rows = statement.query(bind)?;
-    while let Some(row) = rows.next()? {
-        let cols = Cols::new(row);
-        let path: String = cols.take()?;
-        let span = SpanColumns::read(&cols)?;
-        let (from, to): (String, String) = (cols.take()?, cols.take()?);
-        visit(ReferencePlace {
-            path: RelativePath::new(path)?,
-            span: span.span()?,
-            from: QualifiedName::new(from)?,
-            to: QualifiedName::new(to)?,
-        });
+    let mut statement = conn.prepare_cached(rows.query())?;
+    let first = rusqlite::types::Value::Integer(column_int(snapshot.get())?);
+    let rest = rows
+        .bind()
+        .into_iter()
+        .map(|text| rusqlite::types::Value::Text(text.to_owned()));
+    let mut found = statement.query(rusqlite::params_from_iter(
+        std::iter::once(first).chain(rest),
+    ))?;
+    while let Some(row) = found.next()? {
+        visit(place_of(row)?);
     }
     Ok(())
 }
@@ -163,6 +199,18 @@ fn file_owners(conn: &Connection, snapshot: SnapshotId) -> StorageResult<Vec<Fil
     Ok(found)
 }
 
+impl ProjectDb {
+    fn walk(
+        &self,
+        snapshot: SnapshotId,
+        rows: Rows,
+        visit: &mut dyn FnMut(ReferencePlace),
+    ) -> Result<(), CodedError> {
+        self.read(|conn| places(conn, snapshot, rows, visit))
+            .map_err(CodedError::from)
+    }
+}
+
 impl ReferencePlaces for ProjectDb {
     fn file_links(&self, snapshot: SnapshotId) -> Result<Vec<FileEdge>, CodedError> {
         self.read(|conn| file_links(conn, snapshot))
@@ -184,8 +232,7 @@ impl ReferencePlaces for ProjectDb {
         snapshot: SnapshotId,
         visit: &mut dyn FnMut(ReferencePlace),
     ) -> Result<(), CodedError> {
-        self.read(|conn| places(conn, snapshot, Confidence::Certain, visit))
-            .map_err(CodedError::from)
+        self.walk(snapshot, Rows::Certain, visit)
     }
 
     fn for_each_uncertain_reference(
@@ -193,8 +240,15 @@ impl ReferencePlaces for ProjectDb {
         snapshot: SnapshotId,
         visit: &mut dyn FnMut(ReferencePlace),
     ) -> Result<(), CodedError> {
-        self.read(|conn| places(conn, snapshot, Confidence::Probable, visit))
-            .map_err(CodedError::from)
+        self.walk(snapshot, Rows::Uncertain, visit)
+    }
+
+    fn for_each_ambiguous_reference(
+        &self,
+        snapshot: SnapshotId,
+        visit: &mut dyn FnMut(ReferencePlace),
+    ) -> Result<(), CodedError> {
+        self.walk(snapshot, Rows::Ambiguous, visit)
     }
 
     fn namespaces(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {

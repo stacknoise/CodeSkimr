@@ -2,43 +2,26 @@ import { createSignal, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Button } from "../../shared/ui/Button";
-import { useDialog } from "../../shared/ui/dialogFocus";
-import { Modal } from "../../shared/ui/Modal";
 import { busyReason, scanOffReason } from "../projects/busy";
 import type { ProjectRow } from "../projects/types";
 import { SETTINGS_DIALOG_TITLE_ID } from "./consts";
+import { ScanDialog } from "./ScanDialog";
 import type { State } from "./Retention";
 import { Retention } from "./Retention";
 import styles from "./SettingsDialog.module.css";
 
-/** The dialog with the settings of the scan tab: the number of last scans and of kept snapshots.
- * Esc closes it through the layer, so a question or menu above it takes the key first. */
+/** The dialog with the settings of the scan tab: the number of last scans and of kept snapshots. */
 function SettingsDialog(props: { row: ProjectRow; state: State; onClose: () => void }) {
-  let dialog: HTMLDivElement | undefined;
-  let close: HTMLButtonElement | undefined;
-  useDialog(
-    props.onClose,
-    () => dialog,
-    () => close,
-  );
   return (
-    <Modal
-      labelledBy={SETTINGS_DIALOG_TITLE_ID}
+    <ScanDialog
+      titleId={SETTINGS_DIALOG_TITLE_ID}
+      title={t(I18N_KEYS.SCAN_SETTINGS_TITLE)}
+      closeLabel={t(I18N_KEYS.SCAN_SETTINGS_CLOSE)}
       onClose={props.onClose}
-      dialogRef={(el) => (dialog = el)}
-      boxClass={styles.dialog ?? ""}
-      scrimClass={styles.scrim ?? ""}
+      classes={styles}
     >
-      <div class={styles.head}>
-        <h2 id={SETTINGS_DIALOG_TITLE_ID} class={styles.title}>
-          {t(I18N_KEYS.SCAN_SETTINGS_TITLE)}
-        </h2>
-        <Button ref={(el) => (close = el)} onClick={props.onClose}>
-          {t(I18N_KEYS.SCAN_SETTINGS_CLOSE)}
-        </Button>
-      </div>
       <Retention row={props.row} state={props.state} />
-    </Modal>
+    </ScanDialog>
   );
 }
 

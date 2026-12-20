@@ -171,6 +171,25 @@ export interface SyntaxErrorsAnswer {
   files: SyntaxErrorFile[];
 }
 
+/** One place that matches several symbols (`scans.ambiguous_places`). */
+export interface AmbiguousPlace {
+  path: string;
+  /** One-based. */
+  line: number;
+  column: number;
+  /** The symbol that holds the place. */
+  from: string;
+  /** The symbols it could mean. */
+  candidates: string[];
+}
+
+/** The answer of `scans.ambiguous_places`. */
+export interface AmbiguousAnswer {
+  /** All places, also those the list leaves out. */
+  total: number;
+  places: AmbiguousPlace[];
+}
+
 /** The answer of `retention.get` and `retention.set` (ADR 0133). */
 export interface RetentionAnswer {
   project: number;

@@ -2,7 +2,14 @@
 
 use std::collections::HashMap;
 
-use codeskimr_domain::{Confidence, FileId, Reference, Span, SymbolId};
+use codeskimr_domain::{
+    Confidence, FileId, QualifiedName, Reference, RelativePath, Span, SymbolId,
+};
+
+use crate::ports::ReferencePlace;
+
+/// How many targets make a place ambiguous.
+const SEVERAL_TARGETS: usize = 2;
 
 /// The places of `references` that have several unchecked targets, with the targets of each, and
 /// the number of references that were looked at. One place is one `(file, span)`; this is the one
@@ -78,5 +85,87 @@ pub fn ambiguity_profile<'a>(
             .take(top)
             .map(|(_, name)| name.to_owned())
             .collect(),
+    }
+}
+
+/// One place with several unchecked targets (`RES-301`): where it is and what it could mean.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AmbiguousSite {
+    /// The file that holds the place.
+    pub path: RelativePath,
+    /// The range of the occurrence, zero-based.
+    pub span: Span,
+    /// The symbol that contains the occurrence.
+    pub from: QualifiedName,
+    /// The symbols it could mean, in name order.
+    pub targets: Vec<QualifiedName>,
+}
+
+/// The ambiguous places of a snapshot: how many there are, and the first of them.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct AmbiguousSites {
+    /// All places with several unchecked targets.
+    pub total: u64,
+    /// The first places in the order of file and range, at most the limit of the collector.
+    pub shown: Vec<AmbiguousSite>,
+}
+
+/// Makes places out of the rows of `ReferencePlaces::for_each_ambiguous_reference`: rows that
+/// share file and range are one place, and a place counts when it has several targets.
+#[derive(Debug)]
+pub struct AmbiguousCollector {
+    limit: usize,
+    open: Option<AmbiguousSite>,
+    found: AmbiguousSites,
+}
+
+impl AmbiguousCollector {
+    /// A collector that keeps at most `limit` places and counts the others.
+    #[must_use]
+    pub fn new(limit: usize) -> Self {
+        Self {
+            limit,
+            open: None,
+            found: AmbiguousSites::default(),
+        }
+    }
+
+    /// Takes the next row; rows of one place follow each other.
+    pub fn push(&mut self, row: ReferencePlace) {
+        if let Some(site) = self.open.as_mut()
+            && site.path == row.path
+            && site.span == row.span
+        {
+            site.targets.push(row.to);
+            return;
+        }
+        self.close();
+        self.open = Some(AmbiguousSite {
+            path: row.path,
+            span: row.span,
+            from: row.from,
+            targets: vec![row.to],
+        });
+    }
+
+    /// Settles the place that is still open.
+    fn close(&mut self) {
+        let Some(site) = self.open.take() else {
+            return;
+        };
+        if site.targets.len() < SEVERAL_TARGETS {
+            return;
+        }
+        self.found.total += 1;
+        if self.found.shown.len() < self.limit {
+            self.found.shown.push(site);
+        }
+    }
+
+    /// The places that were collected.
+    #[must_use]
+    pub fn finish(mut self) -> AmbiguousSites {
+        self.close();
+        self.found
     }
 }

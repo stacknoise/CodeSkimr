@@ -231,6 +231,8 @@ The tab "Scan" lists these files of the newest scan (path, language, lines and t
 
 If places match several symbols (warning `RES-301`), the summary adds a second line with their share of all places that refer to a symbol and the five names that are ambiguous most often; `--json` has `share_per_mille` and `names` at the warning. A scan that keeps the count of untouched files (`--watch`, small changes) does not read those places and then shows the count only.
 
+The tab "Scan" names the number of these places in a line below the result. The button "Show the places" opens a list with the file, the line, the symbol that holds the place and the possible targets. The list is made from the stored references when it opens, sorts by every column and shows at most 500 places; if there are more, a note below says how many there are in all. While a scan runs the button is greyed out.
+
 ### Run time in the output
 
 `scan --json` reports `cpu_seconds` (CPU time of all threads) and `pack_load_seconds` (time spent loading language packs, which `seconds` leaves out) next to `seconds`.
