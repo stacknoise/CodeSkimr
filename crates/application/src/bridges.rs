@@ -291,6 +291,18 @@ pub trait BridgeLinks: Send + Sync {
         Ok(None)
     }
 
+    /// Like `main_report`, but with the rules of the main project listed without links and without
+    /// the check of their sides: what the page shows when `main_report` fails with `CFG-114`, so
+    /// that the rules can be corrected. `None` for a project that is no main project.
+    ///
+    /// # Errors
+    /// `CFG-101` / `CFG-102` if the project file cannot be read or holds an invalid value,
+    /// otherwise a coded failure of the `STO` group.
+    fn main_rules_report(&self, project: &Project) -> Result<Option<MainBridgeReport>, CodedError> {
+        let _ = project;
+        Ok(None)
+    }
+
     /// The links that reach from the symbol `symbol` of the sub project `project` into other sub
     /// projects, or from them into it, over the bridge rules of its main project (ADR 0256,
     /// mock 109 C). Empty for a project that is no sub project, and for one whose main project has

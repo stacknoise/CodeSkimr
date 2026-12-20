@@ -19,6 +19,11 @@ pub struct MainBridgesOut {
     /// file that changed meanwhile; empty in the answer of the console.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub file_version: String,
+    /// The code of the failure that kept the links of a main project from being worked out
+    /// (`CFG-114`: a rule names no sub project of it). The rules are listed without links so that
+    /// the page can offer them for correction; left out when there is none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub invalid: Option<&'static str>,
     /// The links across the sub projects and the scans they come from.
     #[serde(flatten)]
     pub report: MainBridgeReport,
@@ -33,11 +38,6 @@ pub struct BridgesOut {
     /// file that changed meanwhile; empty for a Git project and in the answer of the console.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub file_version: String,
-    /// The code of the failure that kept the links of a main project from being worked out
-    /// (`CFG-114`: a rule names no sub project of it). The rules are listed without links so that
-    /// the page can offer them for correction; left out when there is none.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub invalid: Option<&'static str>,
     /// The rules with their links.
     #[serde(flatten)]
     pub report: BridgeReport,
@@ -49,7 +49,6 @@ impl BridgesOut {
         Self {
             scanned,
             file_version: String::new(),
-            invalid: None,
             report,
         }
     }
@@ -82,29 +81,34 @@ pub(crate) fn bridges_answer(
         Ok(Some(report)) => BridgesShown::Main(MainBridgesOut {
             main: true,
             file_version: String::new(),
+            invalid: None,
             report,
         }),
         Ok(None) => BridgesShown::Own(own_answer(ports, &found)?),
         Err(error) if error.code() == ErrorCode::BridgeProjectUnknown => {
-            BridgesShown::Own(unlinked_answer(ports.2, &found, error.code())?)
+            unlinked_answer(ports.2, &found, error.code())?
         }
         Err(error) => return Err(error),
     })
 }
 
-/// The answer for a main project whose rules name no sub project of it: the rules without links
-/// and the code of the failure, so that the page shows it and still lets the rules be corrected.
+/// The answer for a main project whose rules name no sub project of it: the sub projects and the
+/// rules without links and the code of the failure, so that the page shows it and still lets the
+/// rules be corrected. Fails with the original failure if the report cannot be made.
 fn unlinked_answer(
     bridges: &dyn BridgeLinks,
     found: &Project,
     invalid: ErrorCode,
-) -> Result<BridgesOut, CodedError> {
-    Ok(BridgesOut {
-        scanned: false,
+) -> Result<BridgesShown, CodedError> {
+    let report = bridges
+        .main_rules_report(found)?
+        .ok_or_else(|| CodedError::new(invalid))?;
+    Ok(BridgesShown::Main(MainBridgesOut {
+        main: true,
         file_version: String::new(),
         invalid: Some(invalid.id()),
-        report: rules_report(&bridges.rules(found)?),
-    })
+        report,
+    }))
 }
 
 fn own_answer(
@@ -116,7 +120,6 @@ fn own_answer(
         return Ok(BridgesOut {
             scanned: false,
             file_version: String::new(),
-            invalid: None,
             report: rules_report(&bridges.rules(found)?),
         });
     };
@@ -124,7 +127,6 @@ fn own_answer(
     Ok(BridgesOut {
         scanned: true,
         file_version: String::new(),
-        invalid: None,
         report: bridge_report(&view, index, snapshot.id)?,
     })
 }

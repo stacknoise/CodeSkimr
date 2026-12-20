@@ -129,7 +129,13 @@ export function BridgesScreen() {
       if (id !== null) {
         void loadBridges(id).then(() => {
           // A main project starts on its diagram unless the address names a tab.
-          if (!hasBridgesTab() && bridgesData()?.main === true) showTab(TAB.diagram);
+          if (
+            !hasBridgesTab() &&
+            bridgesData()?.main === true &&
+            bridgesData()?.invalid === undefined
+          ) {
+            showTab(TAB.diagram);
+          }
           return loadSuggestions(id);
         });
       }

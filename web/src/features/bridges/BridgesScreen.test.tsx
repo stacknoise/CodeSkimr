@@ -218,20 +218,6 @@ describe("BridgesScreen", () => {
     );
   });
 
-  it("names the code and still lists the rules when a main project has a rule that names no sub project", async () => {
-    serve({
-      "bridges.show": () => answer({ ...SHOWN, scanned: false, invalid: "CFG-114" }),
-      "bridges.suggest": () => answer(SUGGESTED),
-    });
-    render(() => <BridgesScreen />);
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("names no sub project");
-    expect(alert).toHaveTextContent(".codeskimr.toml");
-    expect(screen.queryByText(/has not been scanned yet/)).toBeNull();
-    expect(await screen.findByText("GET /api/orders/{id}")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add rule" })).toBeEnabled();
-  });
-
   describe("of a main project", () => {
     const side = (project: string) => ({ project, language: "csharp", symbols: ["Orders.Get*"] });
     const MAIN: BridgesOut = {
@@ -297,6 +283,22 @@ describe("BridgesScreen", () => {
     it("opens the symbol in the explorer of its own sub project", async () => {
       serveMain();
       await jumpFromFirstLink();
+    });
+
+    it("names the code, starts on the rules and lets the sub project of a side be chosen when a rule names none", async () => {
+      serve({
+        "bridges.show": () => answer({ ...MAIN, invalid: "CFG-114", flows: [], stale: false }),
+        "bridges.suggest": () => answer(SUGGESTED),
+        "bridges.preview": () => answer({ ...SHOWN, scanned: false }),
+      });
+      render(() => <BridgesScreen />);
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("names no sub project");
+      expect(alert).toHaveTextContent(".codeskimr.toml");
+      expect(await screen.findByText("GET /api/orders/{id}")).toBeInTheDocument();
+      fireEvent.click(screen.getAllByRole("button", { name: "Change" })[0] as HTMLElement);
+      const dialog = await screen.findByRole("dialog");
+      expect(within(dialog).getAllByRole("combobox", { name: "Sub project" })).toHaveLength(2);
     });
 
     it("demands a sub project on both sides before a rule can be saved", async () => {

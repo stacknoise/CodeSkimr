@@ -3,7 +3,9 @@
 
 use std::sync::Arc;
 
-use codeskimr_application::bridge_main_report::{MainBridgeReport, MainPorts, main_bridge_report};
+use codeskimr_application::bridge_main_report::{
+    MainBridgeReport, MainPorts, main_bridge_report, main_rules_report,
+};
 use codeskimr_application::bridge_main_view::{CrossNeighbour, MainViews};
 use codeskimr_application::bridges::{BridgeIndex, BridgeLinks, BridgeView};
 use codeskimr_application::bridges_main::check_sides;
@@ -129,6 +131,13 @@ impl BridgeLinks for StoredBridges {
             project,
             (&self.rules(project)?, main.stale_days),
         )
+    }
+
+    fn main_rules_report(&self, project: &Project) -> Result<Option<MainBridgeReport>, CodedError> {
+        let Some(main) = &self.main else {
+            return Ok(None);
+        };
+        main_rules_report(&main.ports(), project, &self.rules(project)?)
     }
 
     fn sub_uses(

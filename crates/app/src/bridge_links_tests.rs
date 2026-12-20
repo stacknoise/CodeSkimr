@@ -224,13 +224,20 @@ fn the_answer_for_a_main_project_with_a_wrong_rule_lists_the_rules_and_names_the
     let (_root, store, links, main) = main_in_store(&MAIN_RULES.replace("NAMES", "elsewhere"));
     let shown =
         crate::bridges_main_out::bridges_answer((&*store, &*store, &links), main.id).unwrap();
-    let crate::bridges_main_out::BridgesShown::Own(out) = shown else {
-        panic!("the answer for a wrong rule lists the rules of the project");
+    let crate::bridges_main_out::BridgesShown::Main(out) = shown else {
+        panic!("the answer for a wrong rule is the one of a main project");
     };
     assert_eq!(out.invalid, Some("CFG-114"));
-    assert!(!out.scanned);
+    let names: Vec<_> = out
+        .report
+        .subs
+        .iter()
+        .map(|sub| sub.name.as_str())
+        .collect();
+    assert_eq!(names, ["backend", "web"]);
     assert_eq!(out.report.rules.len(), 1);
     assert_eq!(out.report.rules[0].links, 0);
+    assert_eq!(out.report.flows.len(), 0);
 }
 
 #[test]
