@@ -222,6 +222,7 @@ describe("a change while editing", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Save my version" }));
     await waitFor(() => expect(writes).toBe(2));
     expect(await screen.findByText("Mine")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: CONFLICT })).toBeNull());
   });
 
   it("goes back to the editor with the draft when the person cancels", async () => {

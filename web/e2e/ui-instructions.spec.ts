@@ -156,10 +156,11 @@ for (const theme of THEMES) {
       await dialog.getByRole("button", { name: "Cancel" }).click();
       await expect(page.getByLabel("Text (Markdown)")).toHaveValue(/Partial deliveries too/);
       await page.getByRole("button", { name: "Save", exact: true }).click();
-      await page
-        .getByRole("dialog", { name: /changed while you edited/ })
-        .getByRole("button", { name: "Save my version" })
-        .click();
+      const conflict = page.getByRole("dialog", { name: /changed while you edited/ });
+      await conflict.getByRole("button", { name: "Save my version" }).click();
+      // The text is in the dialog of the conflict as well, until it has closed: wait for that, so
+      // that the text below names one place only.
+      await expect(conflict).toBeHidden();
       await expect(page.getByText("Partial deliveries too.")).toBeVisible();
     });
   });
