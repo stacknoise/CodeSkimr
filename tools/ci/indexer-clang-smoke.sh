@@ -5,9 +5,10 @@
 set -euo pipefail
 image="$1"
 work="$(mktemp -d)"
-# The container user (not root) owns the files it wrote, so the folder is emptied from inside.
+# The container user (not root) owns the files it wrote, so the folder is emptied from inside, by root with
+# only the one capability that removing files of another user needs, and without network.
 cleanup() {
-  docker run --rm --user 0 --volume "$work:/w" --entrypoint /bin/rm "$image" -rf /w/out /w/project || true
+  docker run --rm --network none --cap-drop=all --cap-add=DAC_OVERRIDE --user 0 --volume "$work:/w" --entrypoint /bin/rm "$image" -rf /w/out /w/project || true
   rm -rf "$work" || true
 }
 trap cleanup EXIT
