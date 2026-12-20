@@ -677,3 +677,5 @@ pub const FLOW_SCOPE_BODY_CAPTURE: &str = "scope_body";
 pub const IMPORT_FILTER_MAX_BYTES: u64 = 8 * 1024 * 1024;
 /// The digit zero, which ends the fraction of `1.0` (ADR 0246).
 pub const ZERO_DIGIT: char = '0';
+/// Why a pack is invalid when an entry of `[signature] stop_marks` is empty (ADR 0262).
+pub const EMPTY_STOP_MARK: &str = "[signature] stop_marks holds an empty text";

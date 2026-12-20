@@ -6,7 +6,7 @@ use std::path::Path;
 
 use serde::Deserialize;
 
-use crate::consts::{TIER_BASIC, TIER_FULL};
+use crate::consts::{EMPTY_STOP_MARK, TIER_BASIC, TIER_FULL};
 use crate::error::ParsingError;
 use crate::indexer::IndexerManifest;
 use crate::modules::ModulePaths;
@@ -600,9 +600,6 @@ impl PackManifest {
         Ok(manifest)
     }
 }
-
-/// Why a pack is invalid when an entry of `[signature] stop_marks` is empty.
-const EMPTY_STOP_MARK: &str = "[signature] stop_marks holds an empty text";
 
 /// The default of `bare_names_reach_members`: most languages see the members by their bare name.
 const fn bare_names_default() -> bool {
