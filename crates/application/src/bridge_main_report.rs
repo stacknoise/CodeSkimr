@@ -254,11 +254,7 @@ pub fn main_bridge_report(
     let oldest = oldest_when_stale(&subs, &times, (bridges, stale_days));
     Ok(Some(MainBridgeReport {
         max_links: bridges.max_links,
-        subs: subs
-            .iter()
-            .zip(&times)
-            .map(|(sub, time)| scan_report(sub, *time))
-            .collect(),
+        subs: scan_reports(&subs, &times),
         stale: oldest.is_some(),
         oldest,
         rules,
@@ -287,11 +283,7 @@ pub fn main_rules_report(
     let (subs, times) = read_subs(ports, main, &unread)?;
     Ok(Some(MainBridgeReport {
         max_links: bridges.max_links,
-        subs: subs
-            .iter()
-            .zip(&times)
-            .map(|(sub, time)| scan_report(sub, *time))
-            .collect(),
+        subs: scan_reports(&subs, &times),
         stale: false,
         oldest: None,
         rules: bridges
@@ -333,6 +325,14 @@ pub fn flows_of(bridges: &Bridges, outcomes: &[MainOutcome]) -> Vec<MainFlow> {
         );
     }
     found
+}
+
+/// The scans of all sub projects, with the time of each newest snapshot.
+fn scan_reports(subs: &[SubSymbols], times: &[Option<i64>]) -> Vec<SubScanReport> {
+    subs.iter()
+        .zip(times)
+        .map(|(sub, time)| scan_report(sub, *time))
+        .collect()
 }
 
 fn scan_report(sub: &SubSymbols, scanned_at: Option<i64>) -> SubScanReport {
