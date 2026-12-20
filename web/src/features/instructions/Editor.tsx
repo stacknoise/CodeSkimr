@@ -159,6 +159,7 @@ export function createSaving(project: () => number, initial: Draft) {
     const result = await saveInstruction(project(), draft(), base);
     setSaving(false);
     if (result.kind === SAVE.saved) {
+      setConflict(null);
       showSaved(result.instruction);
     } else if (result.kind === SAVE.conflict) {
       setConflict(result.conflict);
