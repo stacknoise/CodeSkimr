@@ -128,8 +128,10 @@
     gap: var(--space-6);
     --tree-row-height: 26px;
     --critical-stripe: 3px;
-    /* Space above the one line of the tail, so that its badges sit in the middle of the row. */
-    --tree-tail-inset: 4px;
+    /* Height of the language chips, and the space above the one line of the tail that puts the
+       chips in the middle of the row. */
+    --tree-chip-height: 16px;
+    --tree-tail-inset: calc((var(--tree-row-height) - var(--tree-chip-height)) / 2);
     height: var(--tree-row-height);
     padding-right: var(--space-10);
     cursor: pointer;
@@ -217,6 +219,8 @@
 
 .language {
     flex: none;
+    box-sizing: border-box;
+    height: var(--tree-chip-height);
 }
 
 .meta {
