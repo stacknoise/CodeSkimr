@@ -20,12 +20,13 @@ use codeskimr_application::ports::{
 
 use crate::args::{ContainerSpec, Network, create_args};
 use crate::consts::{
-    BAD_IMAGE_TEXT, BYTES_PER_MB, CONTAINER_CPUS, CONTAINER_INDEX_FILE, CONTAINER_PIDS,
-    CONTAINER_SEPARATOR, CONTAINER_SUFFIX, CONTAINER_USER, EGRESS_PORT, EGRESS_PROXY_IMAGE,
-    LEFTOVER_CODE, LOG_CODE, LOG_RUN, NAME_JOIN, NETWORK_NAME_PREFIX, NO_ENGINE_TEXT, NO_ROUTE_DNS,
-    OUTPUT_DIR_PREFIX, OWNER_HASH_PRIME, OWNER_HASH_START, PROJECT_DIR, PROXY_ENV_NAMES,
-    PROXY_URL_SCHEME, REMOTE_DAEMON_TEXT, ROOT_DAEMON_TEXT, RUN_ID_RANDOM_BYTES,
-    RUN_ID_RANDOM_MASK, RUN_LOCK_TEXT, SWEPT_CODE, TEMP_DIR, VOLUME_SUFFIX, WORK_DIR,
+    BAD_IMAGE_TEXT, BYTES_PER_MB, COMPILE_DB_PLACES, CONTAINER_CPUS, CONTAINER_INDEX_FILE,
+    CONTAINER_PIDS, CONTAINER_SEPARATOR, CONTAINER_SUFFIX, CONTAINER_USER, EGRESS_PORT,
+    EGRESS_PROXY_IMAGE, LEFTOVER_CODE, LOG_CODE, LOG_RUN, NAME_JOIN, NETWORK_NAME_PREFIX,
+    NO_ENGINE_TEXT, NO_ROUTE_DNS, OUTPUT_DIR_PREFIX, OWNER_HASH_PRIME, OWNER_HASH_START,
+    PROJECT_DIR, PROXY_ENV_NAMES, PROXY_URL_SCHEME, REMOTE_DAEMON_TEXT, ROOT_DAEMON_TEXT,
+    RUN_ID_RANDOM_BYTES, RUN_ID_RANDOM_MASK, RUN_LOCK_TEXT, SWEPT_CODE, TEMP_DIR, VOLUME_SUFFIX,
+    WORK_DIR,
 };
 use crate::database::prepare_database;
 use crate::egress::{self, Egress};
@@ -226,7 +227,14 @@ impl ContainerIndexRunner {
             .map_err(|failure| engine_failed(&failure))?;
         confirm(engine, spec, &id)?;
         let root = job.permit.project_root();
-        let files = project_files(root).map_err(|error| failed(Failure::Copy(error)))?;
+        let mut files = project_files(root).map_err(|error| failed(Failure::Copy(error)))?;
+        if let Some((target, _)) = database {
+            // The databases of the project stay out of the copy: only the checked bytes go in,
+            // and they must be the only file at their place.
+            files.retain(|file| {
+                file.as_str() != target.as_str() && !COMPILE_DB_PLACES.contains(&file.as_str())
+            });
+        }
         let copy = CopyIn {
             container: &id,
             root,
@@ -242,7 +250,10 @@ impl ContainerIndexRunner {
     }
 
     /// The checked compilation database and the place it goes to, if the language needs one. The
-    /// one of the project is not copied: only these bytes reach the container.
+    /// databases of the project are taken out of the copy list in `prepare`: only these bytes
+    /// reach the container. The database is looked for with `symlink_metadata` on the whole path,
+    /// so a folder `build` that is a link is followed here; that is harmless, because the
+    /// container gets the checked copy and nothing of the linked folder.
     fn database_of(
         job: &IndexJob<'_>,
         root: &Path,
