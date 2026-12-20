@@ -9,6 +9,8 @@
 
 A Git source cannot be watched (`CLI-102`).
 
+Where the clone and the local project file of a Git project lie is shown on the project page, tab “Overview”, in the card “Locations”. Each path can be taken over with “Copy path”. A place that does not exist yet (the clone before the first scan, for example) is marked “not there yet”. A folder project has no such card, its folder is the one you gave.
+
 ## Secrets never go into an address
 
 An address with a user name and password, a token, a query or a fragment (for example `https://user:token@host/repo` or `…?token=abc`) is **refused with `PRJ-101`**, with a second line that names the reason. The database would store it and the program would print it. A bare SSH user name (`git@host:org/repo`) is fine. Cache folders are named by a hash, so the address does not appear in a path or an error either.

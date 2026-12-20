@@ -20,11 +20,11 @@ use serde::{Deserialize, Serialize};
 
 use super::Context;
 use super::consts::{
-    ADD_DESCRIPTION, ADD_TITLE, CANCEL_DESCRIPTION, CANCEL_TITLE, DATABASE_MISSING, DATABASE_OK,
-    DATABASE_REMOVING, DATABASE_UNREADABLE, KIND_FOLDER, KIND_GIT, LEVEL2_NOT_REQUESTED,
-    LEVEL2_NOT_STARTED, LEVEL2_STARTED, LIST_DESCRIPTION, LIST_TITLE, PROJECTS_ADD,
-    PROJECTS_CANCEL, PROJECTS_LIST, PROJECTS_RESCAN, PROJECTS_TOOLS, RESCAN_DESCRIPTION,
-    RESCAN_TITLE, SHORTCUT_NEW, SHORTCUT_RESCAN, TOOLS_DESCRIPTION, TOOLS_TITLE,
+    ADD_DESCRIPTION, ADD_TITLE, CANCEL_DESCRIPTION, CANCEL_TITLE, KIND_FOLDER, KIND_GIT,
+    LEVEL2_NOT_REQUESTED, LEVEL2_NOT_STARTED, LEVEL2_STARTED, LIST_DESCRIPTION, LIST_TITLE,
+    PROJECTS_ADD, PROJECTS_CANCEL, PROJECTS_LIST, PROJECTS_RESCAN, PROJECTS_TOOLS,
+    RESCAN_DESCRIPTION, RESCAN_TITLE, SHORTCUT_NEW, SHORTCUT_RESCAN, TOOLS_DESCRIPTION,
+    TOOLS_TITLE,
 };
 use crate::project_roots::ProjectRoots;
 use crate::running::RunningScans;
@@ -94,19 +94,14 @@ pub struct DatabaseRow {
     /// Size of the file with its write-ahead log, in bytes; 0 if it is missing.
     pub size_bytes: u64,
     /// `ok`, `missing` or `removing`.
-    pub state: &'static str,
+    pub state: DatabaseState,
 }
 
 fn database_row(info: &DatabaseInfo) -> DatabaseRow {
     DatabaseRow {
         path: info.path.clone(),
         size_bytes: info.size_bytes,
-        state: match info.state {
-            DatabaseState::Ok => DATABASE_OK,
-            DatabaseState::Missing => DATABASE_MISSING,
-            DatabaseState::Removing => DATABASE_REMOVING,
-            DatabaseState::Unreadable => DATABASE_UNREADABLE,
-        },
+        state: info.state,
     }
 }
 
@@ -146,6 +141,9 @@ pub struct ProjectRow {
     pub running_in: Option<&'static str>,
     /// The project file of the repository of a Git project that is ignored (ADR 0255).
     pub ignored_repo_file: Option<crate::project_roots::IgnoredRepoFile>,
+    /// Where a Git project keeps its clone and its local project file on this machine; `None` for
+    /// a folder project.
+    pub local_places: Option<crate::project_roots::LocalPlaces>,
     /// Whether the project is being removed; its data goes in many short steps.
     pub removing: bool,
     /// Whether that removal stopped before it was done (the app was closed meanwhile); it goes on
@@ -247,6 +245,7 @@ fn project_row(
         running_in: running_in.filter(|_| !marked && !overview.removing),
         ignored_repo_file: ProjectRoots::new(&context.locations)
             .ignored_repo_file(&overview.project),
+        local_places: ProjectRoots::new(&context.locations).local_places(&overview.project),
         removing: marked || overview.removing,
         interrupted: overview.removing && !marked,
         database: overview.database.as_ref().map(database_row),
