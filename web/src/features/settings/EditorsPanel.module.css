@@ -1,0 +1,88 @@
+.panel {
+    composes: stack from "../../shared/ui/Blocks.module.css";
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    padding: var(--space-16);
+    min-width: 0;
+}
+
+.panel h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.panel h3 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-16);
+}
+
+.note {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-8);
+}
+
+.pairing {
+    composes: stack from "../../shared/ui/Blocks.module.css";
+    align-items: flex-start;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    padding: var(--space-12);
+}
+
+.code {
+    margin: 0;
+    padding: var(--space-8) var(--space-16);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-badge);
+    font: 600 24px var(--font-mono);
+    font-variant-ligatures: none;
+    letter-spacing: 0.12em;
+    user-select: all;
+}
+
+.expired,
+.error {
+    margin: 0;
+    color: var(--bad);
+}
+
+.joined {
+    margin: 0;
+    color: var(--good);
+}
+
+.table {
+    width: 100%;
+}
+
+.scroll {
+    overflow-x: auto;
+}
+
+.rights {
+    margin: 0;
+}
+
+.rights strong {
+    margin-right: var(--space-4);
+}
