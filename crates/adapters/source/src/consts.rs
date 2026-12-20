@@ -273,10 +273,49 @@ pub const PROBE_REMOVE_FAILED: &str = "a probe clone could not be removed";
 /// one is not read: it could lead out of the folder (blueprint S-07).
 pub const ALTERNATES_FILE: &str = "objects/info/alternates";
 
+/// Name of the file that makes a folder a linked worktree of another repository. A repository that
+/// has one is not read: its objects and refs lie elsewhere (blueprint S-07).
+pub const COMMONDIR_FILE: &str = "commondir";
+
+/// What must be a real file and not a link inside `.git` for the repository to be read.
+pub const GIT_PLAIN_FILES: [&str; 1] = ["HEAD"];
+
+/// What must be a real folder and not a link inside `.git` for the repository to be read.
+pub const GIT_PLAIN_FOLDERS: [&str; 2] = ["refs", "objects"];
+
 /// How many tags are looked at when the tag of a commit is searched (blueprint S-07).
 /// Fixed limit (ADR 0221): bounds the work on a repository with a hostile number of tags.
 pub const MAX_TAGS_READ: usize = 20_000;
 
-/// The longest branch or tag name that is kept, in characters; the rest is cut off (ADR 0263).
-/// Fixed limit (ADR 0221): names come from a foreign repository.
-pub const MAX_LABEL_CHARS: usize = 200;
+/// The largest tag object that is read, in bytes; a bigger one is skipped (blueprint S-07).
+/// Fixed limit (ADR 0221): bounds what a hostile repository makes the reader inflate.
+pub const MAX_TAG_OBJECT_BYTES: u64 = 64 * 1024;
+
+/// How many tag objects may point at each other before the chain is given up (blueprint S-07).
+/// Fixed limit (ADR 0221): bounds a chain of tags that point at tags.
+pub const MAX_PEEL_DEPTH: usize = 8;
+
+/// The deepest delta chain of a packed object that is read (blueprint S-07). Git itself writes
+/// chains of at most 50.
+/// Fixed limit (ADR 0221): bounds the work a hostile pack makes the reader do.
+pub const MAX_DELTA_CHAIN: u32 = 50;
+
+/// How long the search of the tag of a commit may take, in milliseconds (blueprint S-07). When the
+/// time is over the scan has no tag; it is never held up.
+/// Fixed time (ADR 0221): bounds the work on a repository that is slow or hostile.
+pub const MAX_TAG_SEARCH_MS: u64 = 2_000;
+
+/// The most characters of a branch or tag name the adapter keeps; the app masks secrets in it and
+/// cuts it to its own length afterwards, so that a secret is never cut in half (ADR 0263).
+/// Fixed limit (ADR 0221): bounds a name from a foreign repository.
+pub const MAX_LABEL_READ_CHARS: usize = 1_000;
+
+/// Characters that change how a text is drawn but are not control characters, so that a name
+/// could show something it does not hold: zero width and direction marks, embeddings, isolates
+/// and the byte order mark. They are removed from a name.
+pub const FORMAT_CHARACTERS: [std::ops::RangeInclusive<char>; 4] = [
+    '\u{200B}'..='\u{200F}',
+    '\u{202A}'..='\u{202E}',
+    '\u{2066}'..='\u{2069}',
+    '\u{FEFF}'..='\u{FEFF}',
+];

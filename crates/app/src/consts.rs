@@ -1174,3 +1174,8 @@ pub(crate) const DEBUG_GROUPS: &str = "with_groups";
 pub(crate) const DEBUG_FILES: &str = "files";
 /// Between the two symbols of a violation of an architecture rule in the message of a finding.
 pub const RULE_ARROW: &str = " -> ";
+
+/// The most characters of a branch or tag name of a scan that are kept; secrets are masked before
+/// the name is cut, so that none is cut in half (ADR 0263).
+/// Fixed limit (ADR 0221): bounds a name from a foreign repository.
+pub(crate) const MAX_REF_LABEL_CHARS: usize = 200;

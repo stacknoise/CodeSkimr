@@ -1448,7 +1448,7 @@ impl PersistStage {
             .store
             .persist_with_steps(data, &|step| ctx.step(step))?;
         self.store.save_crate_roots(stored.id, roots)?;
-        self.store.label_scan(stored.id, refs)?;
+        label_scan(&*self.store, stored.id, refs);
         Ok(stored)
     }
 
@@ -1468,7 +1468,7 @@ impl PersistStage {
             .store
             .confirm(&scan)?
             .ok_or_else(|| CodedError::new(ErrorCode::TransactionConflict))?;
-        self.store.label_scan(snapshot, &input.run.refs)?;
+        label_scan(&*self.store, snapshot, &input.run.refs);
         let mut paths = input.run.paths_report;
         paths.left_out_more =
             left_out_count(&confirmed.warnings).saturating_sub(count_u64(&confirmed.left_out));
@@ -1480,6 +1480,15 @@ impl PersistStage {
             paths,
             unchanged: true,
         })
+    }
+}
+
+/// Records the branch and tag of the scan that has just written or confirmed `snapshot`. They are
+/// a label, not a result: if they cannot be stored the scan still stands, so the failure is logged
+/// and nothing more (ADR 0263).
+fn label_scan(store: &dyn SnapshotStore, snapshot: SnapshotId, refs: &ScanRefs) {
+    if let Err(error) = store.label_scan(snapshot, refs) {
+        tracing::warn!(snapshot = snapshot.get(), code = error.code().id());
     }
 }
 
