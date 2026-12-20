@@ -2,21 +2,16 @@
 //! commands of the list need the proof of the UI, an editor key opens none of them, the pairing
 //! route hands out a key once, and the catalog holds its digest and never the key.
 
-use std::sync::Arc;
-use std::sync::atomic::AtomicUsize;
-use std::sync::mpsc::channel;
-
 use codeskimr_application::events::EventBus;
 use codeskimr_codes::{Coded, ErrorCode};
 use serde_json::{Value, json};
-use tokio::sync::oneshot;
+use std::sync::Arc;
 
 use crate::confirm_window_http_tests::{JSON, call, counting_window, switched_on};
 use crate::consts::URL_SCHEME;
-use crate::mcp::http_service;
-use crate::mcp_http_tests::{post, rpc, token_store};
+use crate::editor_http_support_tests::{serve_and_run, server_parts};
+use crate::mcp_http_tests::{post, rpc};
 use crate::running::RunningScans;
-use crate::serve::{Parts, editor_wiring, serve_for_test, test_ui};
 use crate::ui_commands::command_api_over;
 
 const START: (&str, &str) = ("POST", "/api/v1/commands/editors.pairing_start");
@@ -189,54 +184,18 @@ fn mcp_has_no_tool(url: &str, token: &str) {
     }
 }
 
-/// The parts of the real server over a catalog with project 1: UI, REST, MCP and the editor keys.
-fn server_parts(data: &std::path::Path) -> Parts {
-    let (locations, global, config, catalog) = switched_on(data);
-    let events = EventBus::new();
-    let secrets = crate::memory_keystore::secrets();
-    let (api, desk, pairing) = command_api_over(
-        &catalog,
-        &config,
-        (&global, &locations),
-        (events.clone(), Arc::clone(&secrets)),
-        (
-            (None, RunningScans::default()),
-            counting_window(&Arc::new(AtomicUsize::new(0))),
-        ),
-    )
-    .unwrap();
-    Parts {
-        ui: test_ui(),
-        api,
-        confirmation: Some(desk),
-        editors: Some(editor_wiring(&catalog, pairing)),
-        mcp: Some(http_service(&config, &locations, (events.clone(), &secrets)).unwrap()),
-        events,
-        token_lock: None,
-        purge: None,
-        jobs: None,
-    }
-}
-
 #[test]
 fn the_editor_keys_follow_the_rules_of_the_adr_in_the_running_app() {
     let data = tempfile::tempdir().unwrap();
-    let parts = server_parts(data.path());
-    let (store, token) = token_store();
-    let (found, url) = channel::<String>();
-    let (stop, stopped) = oneshot::channel::<()>();
-    let client = std::thread::spawn(move || {
-        let url = url.recv().unwrap();
-        the_commands_need_the_proof_of_the_ui(&url, &token);
-        let key = the_page_pairs_an_editor(&url, &token);
-        the_key_opens_nothing_of_the_registry(&url, &key);
-        mcp_has_no_tool(&url, &token);
-        the_page_disconnects_it(&url, &token, &key);
-        stop.send(()).unwrap();
-        (key, token)
+    let (parts, ()) = server_parts(data.path(), |_| ());
+    let (key, token) = serve_and_run(parts, |url, token| {
+        the_commands_need_the_proof_of_the_ui(url, token);
+        let key = the_page_pairs_an_editor(url, token);
+        the_key_opens_nothing_of_the_registry(url, &key);
+        mcp_has_no_tool(url, token);
+        the_page_disconnects_it(url, token, &key);
+        (key, token.to_owned())
     });
-    serve_for_test(&store, parts, &found, stopped).unwrap();
-    let (key, token) = client.join().unwrap();
     no_file_of_the_data_folder_holds_a_secret(data.path(), &[&key, &key[5..], &token]);
 }
 
