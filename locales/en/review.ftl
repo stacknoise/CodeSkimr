@@ -80,3 +80,4 @@ review-unit-confirm = I confirm that the code of these { $count } files is sent 
 review-unit-updating = The size is being calculated …
 review-unit-path-value = The path of each file, relative to the project root
 review-result-file = File
+review-unit-left-out-unreadable = left out: cannot be read

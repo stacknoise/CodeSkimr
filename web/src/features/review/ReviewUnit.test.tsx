@@ -48,6 +48,15 @@ const FILES: ReviewFile[] = [
     selected: false,
   },
   {
+    id: 5,
+    path: "src/Huge.cs",
+    lines: 9,
+    chars: 9,
+    status: "left_out",
+    reason: "unreadable",
+    selected: false,
+  },
+  {
     id: 4,
     path: "src/.env",
     lines: 3,
@@ -119,6 +128,7 @@ describe("the review of a namespace", () => {
     expect(screen.getByText("generated")).toBeVisible();
     expect(screen.getByRole("checkbox", { name: "src/.env" })).toBeDisabled();
     expect(screen.getByText("left out: sensitive name")).toBeVisible();
+    expect(screen.getByText("left out: cannot be read")).toBeVisible();
     expect(callsOf(REVIEW_COMMAND.start)).toHaveLength(0);
   });
 

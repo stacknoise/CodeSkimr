@@ -317,6 +317,8 @@ pub const INDEXER_BAD_VERSION: &str = "indexer version cannot be read: ";
 pub const INDEXER_UNKNOWN_PLACEHOLDER: &str = "indexer argument has an unknown placeholder: ";
 /// Reason: a `home_dirs` entry of an `[indexer]` is empty, absolute or leaves the home.
 pub const INDEXER_BAD_HOME_DIR: &str = "indexer home_dirs must name a folder below the home: ";
+/// Reason: the compilation database of an `[indexer.container]` is not a plain file name.
+pub const INDEXER_BAD_COMPILE_DB: &str = "indexer container compile_db must be a plain file name: ";
 /// Reason: the image of an `[indexer.container]` is not named by a sha256 digest.
 pub const INDEXER_BAD_IMAGE: &str = "indexer container image must be pinned by sha256 digest: ";
 /// Reason: `network` of an `[indexer]` is not `off`, or `off` is given together with allowed hosts.

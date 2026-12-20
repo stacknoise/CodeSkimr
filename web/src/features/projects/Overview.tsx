@@ -10,6 +10,7 @@ import { Pill, type PillTone } from "../../shared/ui/Pill";
 import { LinkButton } from "../../shared/ui/Button";
 import { ago, clock, count, languageName, languageShares, sharePercent } from "./format";
 import { DatabaseCard } from "./DatabaseCard";
+import { PlacesCard } from "./PlacesCard";
 import { LanguageBar } from "./LanguageBar";
 import {
   MS_PER_SECOND,
@@ -229,6 +230,7 @@ export function Overview(props: { row: ProjectRow }) {
       <FailureNote row={props.row} />
       <Languages row={props.row} />
       <Cards row={props.row} />
+      <PlacesCard row={props.row} />
       <DatabaseCard row={props.row} />
     </div>
   );

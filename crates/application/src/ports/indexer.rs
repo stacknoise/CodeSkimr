@@ -121,6 +121,10 @@ pub struct ContainerPlan {
     pub env: Vec<(String, String)>,
     /// Hosts the egress proxy lets through for the restore of dependencies (port 443 only).
     pub allowed_hosts: Vec<String>,
+    /// The name of the compilation database that the runner puts into the project folder of the
+    /// container (`compile_commands.json`), after it has read, rewritten and checked the one of
+    /// the project (ADR 0186). Empty: the indexer needs none.
+    pub compile_db: String,
 }
 
 /// Whether the file name `name` is the one `wanted` names; `*` at the start of `wanted` matches

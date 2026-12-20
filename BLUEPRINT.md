@@ -467,7 +467,7 @@ Every user-facing action is a `Command` with:
 - input and output types
 - a default keyboard shortcut (optional)
 - a flag saying whether it is read-only
-- the `Permission` a caller needs (`read`, `read_source`, `scan`, `annotate` (ADR 0068), `manage`, `register_project`, `admin`, and for level 2 `confirm_indexer`, `run_indexer`, `revoke_indexer` and `open_confirmation`, ADR 0033 and ADR 0071, and `explain_ai`, ADR 0187). Two client principals exist in single-user mode (ADR 0072): the commands of the HTTP layer run as `browser_client` (the rights of the MCP client plus `run_indexer`, `revoke_indexer`, `open_confirmation` and `explain_ai`), every MCP channel (`codeskimr mcp` and `/mcp`) runs as `remote_client` (none of the four level 2 rights and not `explain_ai`); neither holds `confirm_indexer`. `ScanOrigin` (`terminal`, `browser`, `watch`, `mcp`) follows from the channel that received the request, never from a field of it
+- the `Permission` a caller needs (`read`, `read_source`, `scan`, `annotate` (ADR 0068), `manage`, `register_project`, `admin`, and for level 2 `confirm_indexer`, `run_indexer`, `revoke_indexer` and `open_confirmation`, ADR 0033 and ADR 0071, and `explain_ai`, ADR 0187 and the AI code review, ADR 0257). Two client principals exist in single-user mode (ADR 0072): the commands of the HTTP layer run as `browser_client` (the rights of the MCP client plus `run_indexer`, `revoke_indexer`, `open_confirmation` and `explain_ai`), every MCP channel (`codeskimr mcp` and `/mcp`) runs as `remote_client` (none of the four level 2 rights and not `explain_ai`); neither holds `confirm_indexer`. `ScanOrigin` (`terminal`, `browser`, `watch`, `mcp`) follows from the channel that received the request, never from a field of it
 
 The registry generates:
 
@@ -1243,6 +1243,7 @@ This is the catalogue of `errors/error-codes.toml` as of 2026-11-21 (`docs/error
 | RES-503 | `indexer_output_too_large` | An indexer wrote more than level2.max_output_bytes and was stopped; level 1 references stay. |
 | RES-504 | `indexer_memory_limit` | An indexer used more memory than level2.max_memory_mb and was stopped; level 1 references stay. |
 | RES-601 | `indexer_failed` | An indexer could not be started or ended with an error; level 1 references stay. |
+| RES-602 | `indexer_compile_db_refused` | The compilation database of a C or C++ project is missing, too large, unreadable or refused by the check of its flags and paths, so no indexer is started; level 1 references stay. |
 | IDX-301 | `read_model_stale` | A read model is older than the current snapshot and is being rebuilt. (info) Retired (ADR 0078). |
 | STO-301 | `schema_migration_failed` | Applying a database migration failed. |
 | STO-302 | `transaction_conflict` | A concurrent write conflicted; the operation can be retried. |

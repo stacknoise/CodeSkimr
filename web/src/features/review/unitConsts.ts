@@ -9,8 +9,12 @@ export const FILE_STATUS = {
   leftOut: "left_out",
 } as const;
 
-/** Why a file is left out (`files[].reason`): its name or its content looks sensitive. */
-export const LEFT_OUT_REASON = { name: "name", content: "content" } as const;
+/** Why a file is left out (`files[].reason`): its name or its content looks sensitive, or it cannot be read. */
+export const LEFT_OUT_REASON = {
+  name: "name",
+  content: "content",
+  unreadable: "unreadable",
+} as const;
 
 /** The columns of the table of files. */
 export const UNIT_COLUMN = { file: "file", lines: "lines", status: "status" } as const;

@@ -695,6 +695,14 @@ description = "An indexer could not be started or ended with an error; level 1 r
 since = "0.1.0"
 
 [[codes]]
+id = "RES-602"
+name = "indexer_compile_db_refused"
+severity = "error"
+retryable = false
+description = "The compilation database of a C or C++ project is missing, too large, unreadable or refused by the check of its flags and paths, so no indexer is started; level 1 references stay."
+since = "1.1.0"
+
+[[codes]]
 id = "IDX-301"
 name = "read_model_stale"
 severity = "info"

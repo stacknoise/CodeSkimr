@@ -27,6 +27,25 @@ pub enum IgnoredRepoFile {
     LocalExists,
 }
 
+/// One place of the program on this machine: where it lies and whether it is there now.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct LocalPlace {
+    /// The path on the machine that runs the program.
+    pub path: String,
+    /// Whether the folder exists now (a clone may be gone before the first fetch or by hand).
+    pub present: bool,
+}
+
+/// Where a Git project keeps its data on this machine (ADR 0255): the clone that the program
+/// only reads, and the local project file folder that it writes.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct LocalPlaces {
+    /// The clone of the repository.
+    pub clone: LocalPlace,
+    /// The folder of the local project file and the baseline.
+    pub project_file: LocalPlace,
+}
+
 /// Finds the folder in which the files of a project lie.
 #[derive(Clone)]
 pub(crate) struct ProjectRoots {
@@ -110,6 +129,22 @@ impl ProjectRoots {
             IgnoredRepoFile::LocalExists
         } else {
             IgnoredRepoFile::Adoptable
+        })
+    }
+
+    /// The places of a Git project on this machine, nothing for a folder project (it lies where
+    /// its user put it). Nothing is made: a folder that is not there yet is named, not created.
+    pub(crate) fn local_places(&self, project: &Project) -> Option<LocalPlaces> {
+        let ProjectSource::Git { url, branch, .. } = &project.source else {
+            return None;
+        };
+        let place = |dir: PathBuf| LocalPlace {
+            present: dir.is_dir(),
+            path: path_text(&dir),
+        };
+        Some(LocalPlaces {
+            clone: place(self.clones.checkout_dir(url, branch)),
+            project_file: place(self.file_dir(project)),
         })
     }
 
@@ -356,6 +391,34 @@ pub(crate) mod tests {
         let (store, subs) = group();
         let roots = ProjectRoots::new(&places).with_groups(store);
         assert!(roots.of_project(&subs[0]).is_none());
+    }
+
+    #[test]
+    fn the_places_of_a_git_project_are_named_without_making_them() {
+        let (_root, places, (source, url, branch)) = setup();
+        let roots = ProjectRoots::new(&places);
+        let project = shop(source);
+        let clone = GitCache::new(places.git_cache()).checkout_dir(&url, &branch);
+        let before = roots.local_places(&project).unwrap();
+        assert_eq!(before.clone.path, path_text(&clone));
+        assert!(!before.clone.present);
+        assert_eq!(
+            before.project_file.path,
+            path_text(&places.data_dir.join(PROJECT_FILES_DIR).join("3"))
+        );
+        assert!(!before.project_file.present);
+        assert!(!clone.exists(), "naming a place does not make it");
+        std::fs::create_dir_all(&clone).unwrap();
+        assert!(roots.local_places(&project).unwrap().clone.present);
+    }
+
+    #[test]
+    fn a_folder_project_has_no_places_of_the_program() {
+        let (_root, places, _) = setup();
+        let folder = shop(ProjectSource::Folder(
+            FolderPath::new(path_text(places.data_dir.as_path())).unwrap(),
+        ));
+        assert_eq!(ProjectRoots::new(&places).local_places(&folder), None);
     }
 
     #[test]

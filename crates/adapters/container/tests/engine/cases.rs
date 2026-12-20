@@ -173,6 +173,18 @@ fn check_copy_out(engine: &CliEngine, run: &str, scratch: &Path) {
     assert!(!scratch.join("small").exists());
 }
 
+/// Copies the files of the test project into the container of the run `run`.
+fn copy_project(engine: &CliEngine, run: &str, root: &Path) {
+    let job = CopyIn {
+        container: &format!("codeskimr-{run}-indexer"),
+        root,
+        files: &files(),
+        work: "/work",
+        injected: &[],
+    };
+    engine.copy_in(&job, &CancelToken::new()).unwrap();
+}
+
 #[test]
 #[ignore = "needs a local container engine"]
 fn a_run_copies_in_runs_as_a_plain_user_copies_out_and_leaves_nothing() {
@@ -193,17 +205,7 @@ fn a_run_copies_in_runs_as_a_plain_user_copies_out_and_leaves_nothing() {
         .create(&create_args(run, &["sh", "-c", script]))
         .unwrap();
     let root = project();
-    engine
-        .copy_in(
-            &CopyIn {
-                container: &format!("codeskimr-{run}-indexer"),
-                root: root.path(),
-                files: &files(),
-                work: "/work",
-            },
-            &CancelToken::new(),
-        )
-        .unwrap();
+    copy_project(&engine, run, root.path());
     let exit = engine
         .start(
             &format!("codeskimr-{run}-indexer"),
