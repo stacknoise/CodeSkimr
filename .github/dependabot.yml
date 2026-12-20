@@ -29,6 +29,8 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
     groups:
       gix:
         patterns: ["gix*"]
@@ -41,6 +43,8 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
     groups:
       web-minor-and-patch:
         update-types: ["minor", "patch"]
