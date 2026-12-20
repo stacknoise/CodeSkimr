@@ -25,13 +25,13 @@ Oben stehen der Titel und der Knopf **Editor verbinden**. Darunter erscheint, so
 
 ### Was Sie ablesen können
 
-| Frage                                       | Antwort                                                                                                         |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Welche Editoren dürfen CodeSkimr lesen?     | Die Tabelle „Verbundene Editoren“, ein Eintrag je Schlüssel.                                                    |
-| Auf welchem Rechner läuft ein Editor?       | Die Spalte „Rechner“.                                                                                           |
-| Wird ein Editor noch benutzt?               | Die Spalte „Zuletzt genutzt“, auf die Minute genau; „nie“ heißt, der Editor hat den Schlüssel noch nie benutzt. |
-| Wie viel Zeit bleibt für die Eingabe?       | Der Zähler unter dem Code.                                                                                      |
-| Was darf ein verbundener Editor?            | Der Hinweis unter der Tabelle: lesen, aber nichts ändern, keinen Quelltext lesen und keinen Scan starten.      |
+| Frage                                   | Antwort                                                                                                         |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Welche Editoren dürfen CodeSkimr lesen? | Die Tabelle „Verbundene Editoren“, ein Eintrag je Schlüssel.                                                    |
+| Auf welchem Rechner läuft ein Editor?   | Die Spalte „Rechner“.                                                                                           |
+| Wird ein Editor noch benutzt?           | Die Spalte „Zuletzt genutzt“, auf die Minute genau; „nie“ heißt, der Editor hat den Schlüssel noch nie benutzt. |
+| Wie viel Zeit bleibt für die Eingabe?   | Der Zähler unter dem Code.                                                                                      |
+| Was darf ein verbundener Editor?        | Der Hinweis unter der Tabelle: lesen, aber nichts ändern, keinen Quelltext lesen und keinen Scan starten.       |
 
 ### Beispiel
 

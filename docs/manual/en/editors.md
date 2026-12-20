@@ -25,13 +25,13 @@ At the top are the title and the button **Connect editor**. Below it, while a pa
 
 ### What you can read
 
-| Question                                 | Answer                                                                                                      |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Which editors may read CodeSkimr?        | The table "Connected editors", one entry per key.                                                           |
-| On which computer does an editor run?    | The column "Computer".                                                                                      |
-| Is an editor still in use?               | The column "Last used", to the minute; "never" means the editor has not used its key yet.                   |
-| How much time is left to type the code?  | The counter under the code.                                                                                 |
-| What may a connected editor do?          | The note under the table: read, but change nothing, read no source code and start no scan.                  |
+| Question                                | Answer                                                                                     |
+| --------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Which editors may read CodeSkimr?       | The table "Connected editors", one entry per key.                                          |
+| On which computer does an editor run?   | The column "Computer".                                                                     |
+| Is an editor still in use?              | The column "Last used", to the minute; "never" means the editor has not used its key yet.  |
+| How much time is left to type the code? | The counter under the code.                                                                |
+| What may a connected editor do?         | The note under the table: read, but change nothing, read no source code and start no scan. |
 
 ### Example
 

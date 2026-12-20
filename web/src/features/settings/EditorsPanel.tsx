@@ -7,7 +7,7 @@ import { createTableColumns } from "../../shared/table/columns";
 import { createSorting } from "../../shared/table/createSorting";
 import { SortedHead } from "../../shared/table/SortedHead";
 import blocks from "../../shared/ui/Blocks.module.css";
-import { Button, DangerFilledButton, PrimaryButton } from "../../shared/ui/Button";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { ago, stamp } from "../projects/format";
 import {
