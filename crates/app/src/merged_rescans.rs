@@ -49,6 +49,21 @@ fn wanted_of(paths: &[String]) -> Wanted {
     (!paths.is_empty()).then(|| paths.iter().cloned().collect())
 }
 
+/// What a call gets of the result of its group: the paths that name no file are only those that
+/// this call named itself.
+///
+/// # Errors
+/// The failure of the scan, as it is.
+pub fn own_share(
+    result: Result<Rescanned, CodedError>,
+    paths: &[String],
+) -> Result<Rescanned, CodedError> {
+    result.map(|mut done| {
+        done.paths.unmatched.retain(|path| paths.contains(path));
+        done
+    })
+}
+
 impl Waiting {
     fn lock(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
@@ -102,9 +117,17 @@ impl Waiting {
                 .wait(state)
                 .unwrap_or_else(PoisonError::into_inner);
         };
-        let mut done = shared.map_err(CodedError::new)?;
-        done.paths.unmatched.retain(|path| paths.contains(path));
-        Ok(done)
+        own_share(shared.map_err(CodedError::new), paths)
+    }
+
+    /// Hands a failure to the calls that hang on the group, if the leader did not hand over a
+    /// result (it panicked): nobody waits for ever.
+    pub fn finish_if_open(&self) {
+        let mut state = self.lock();
+        if state.result.is_none() {
+            state.result = Some(Err(ErrorCode::ScanCancelled));
+            self.done.notify_all();
+        }
     }
 }
 
@@ -133,7 +156,88 @@ impl MergedRescans {
 
     /// Closes the group of `project` when its scan starts: a call that comes now may have made its
     /// change after the scan began, so it waits for a scan of its own.
-    pub fn close(&self, project: ProjectId) {
-        self.groups().remove(&project.get());
+    /// Only `group` is closed: a group that was opened after it stays.
+    pub fn close(&self, project: ProjectId, group: &Arc<Waiting>) {
+        let mut groups = self.groups();
+        if groups
+            .get(&project.get())
+            .is_some_and(|open| Arc::ptr_eq(open, group))
+        {
+            groups.remove(&project.get());
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use codeskimr_application::ports::PathsReport;
+    use codeskimr_domain::{ScanMode, Snapshot, SnapshotId, SnapshotStats, Timestamp};
+
+    use super::*;
+
+    fn rescanned(unmatched: &[&str]) -> Rescanned {
+        Rescanned {
+            snapshot: Snapshot {
+                id: SnapshotId::new(1),
+                project: ProjectId::new(7),
+                commit: None,
+                created: Timestamp(1),
+                mode: ScanMode::Incremental,
+                stats: SnapshotStats::default(),
+            },
+            paths: PathsReport {
+                unmatched: unmatched.iter().map(|path| (*path).to_owned()).collect(),
+                ..PathsReport::default()
+            },
+        }
+    }
+
+    fn paths(names: &[&str]) -> Vec<String> {
+        names.iter().map(|name| (*name).to_owned()).collect()
+    }
+
+    #[test]
+    fn every_call_gets_only_the_unmatched_paths_it_named_itself() {
+        let shared = rescanned(&["a", "b"]);
+        let own = own_share(Ok(shared.clone()), &paths(&["a"])).unwrap();
+        assert_eq!(own.paths.unmatched, ["a"]);
+        let group = Waiting {
+            state: Mutex::new(State {
+                wanted: None,
+                result: None,
+            }),
+            done: Condvar::new(),
+        };
+        group.finish(&Ok(shared));
+        let follower = group.result_for(&paths(&["b"])).unwrap();
+        assert_eq!(follower.paths.unmatched, ["b"]);
+    }
+
+    #[test]
+    fn closing_a_group_leaves_a_group_that_was_opened_later() {
+        let merged = MergedRescans::default();
+        let project = ProjectId::new(7);
+        let Role::Leader(first) = merged.join(project, &[]) else {
+            panic!("the first call leads");
+        };
+        merged.close(project, &first);
+        let Role::Leader(second) = merged.join(project, &[]) else {
+            panic!("a call after the close leads a new group");
+        };
+        merged.close(project, &first);
+        assert!(matches!(merged.join(project, &[]), Role::Follower(_)));
+        merged.close(project, &second);
+        assert!(matches!(merged.join(project, &[]), Role::Leader(_)));
+    }
+
+    #[test]
+    fn a_group_without_a_result_ends_with_a_failure_for_the_calls_that_wait() {
+        let merged = MergedRescans::default();
+        let Role::Leader(group) = merged.join(ProjectId::new(7), &[]) else {
+            panic!("the first call leads");
+        };
+        group.finish_if_open();
+        let code = group.result_for(&[]).unwrap_err().code();
+        assert_eq!(code, ErrorCode::ScanCancelled);
     }
 }

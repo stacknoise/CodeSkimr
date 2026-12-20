@@ -17,7 +17,7 @@ use crate::consts::{
     REGISTER_HANDLE_NAME,
 };
 use crate::job_mirror::{now_ms, process_owner};
-use crate::merged_rescans::{MergedRescans, Role, Waiting};
+use crate::merged_rescans::{MergedRescans, Role, Waiting, own_share};
 
 /// The projects with a running scan; a second scan of the same project is refused (`PRJ-302`).
 #[derive(Debug, Clone, Default)]
@@ -334,19 +334,24 @@ impl ExclusiveScans {
     /// result to the calls that hang on it.
     fn lead(
         &self,
-        group: &Waiting,
-        principal: Principal,
-        project: ProjectId,
+        group: &Arc<Waiting>,
+        (principal, project): (Principal, ProjectId),
+        own_paths: &[String],
     ) -> Result<Rescanned, CodedError> {
+        let _open = OpenGroup {
+            merged: &self.merged,
+            project,
+            group,
+        };
         let result = self.running.start_scan(project).and_then(|scanning| {
-            self.merged.close(project);
+            self.merged.close(project, group);
             let found = self.inner.rescan_paths(&principal, project, &group.paths());
             drop(scanning);
             found
         });
-        self.merged.close(project);
+        self.merged.close(project, group);
         group.finish(&result);
-        result
+        own_share(result, own_paths)
     }
 }
 
@@ -360,9 +365,23 @@ impl ProjectScanner for ExclusiveScans {
         paths: &[String],
     ) -> Result<Rescanned, CodedError> {
         match self.merged.join(project, paths) {
-            Role::Leader(group) => self.lead(&group, *principal, project),
+            Role::Leader(group) => self.lead(&group, (*principal, project), paths),
             Role::Follower(group) => group.result_for(paths),
         }
+    }
+}
+
+/// Makes sure that the calls of a group get an end, also if the scan of the leader panics.
+struct OpenGroup<'a> {
+    merged: &'a MergedRescans,
+    project: ProjectId,
+    group: &'a Arc<Waiting>,
+}
+
+impl Drop for OpenGroup<'_> {
+    fn drop(&mut self) {
+        self.merged.close(self.project, self.group);
+        self.group.finish_if_open();
     }
 }
 
