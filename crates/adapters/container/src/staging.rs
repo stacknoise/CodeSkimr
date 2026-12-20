@@ -112,6 +112,15 @@ fn same_file(file: &std::fs::File, _path: &Path) -> bool {
     file.metadata().is_ok_and(|open| open.is_file())
 }
 
+/// Makes the folders above `relative` below `project` and creates the file; it must not exist yet.
+fn create_new_file(project: &Path, relative: &str) -> Result<std::fs::File, EngineFailure> {
+    let target = project.join(relative);
+    if let Some(parent) = target.parent() {
+        std::fs::create_dir_all(parent).map_err(|_| failed(STAGING_FAILED_TEXT))?;
+    }
+    std::fs::File::create_new(&target).map_err(|_| failed(STAGING_FAILED_TEXT))
+}
+
 /// Writes the bytes of one injected file; the file must not exist yet, so nothing of the project
 /// is at that place.
 fn write_injected(project: &Path, file: &Injected<'_>) -> Result<(), EngineFailure> {
@@ -122,11 +131,7 @@ fn write_injected(project: &Path, file: &Injected<'_>) -> Result<(), EngineFailu
     {
         return Err(failed(BAD_FILE_TEXT));
     }
-    let target = project.join(relative);
-    if let Some(parent) = target.parent() {
-        std::fs::create_dir_all(parent).map_err(|_| failed(STAGING_FAILED_TEXT))?;
-    }
-    let mut output = std::fs::File::create_new(&target).map_err(|_| failed(BAD_FILE_TEXT))?;
+    let mut output = create_new_file(project, file.path.as_str())?;
     output
         .write_all(file.bytes)
         .map_err(|_| failed(STAGING_FAILED_TEXT))
@@ -138,11 +143,7 @@ fn copy_one(real_root: &Path, project: &Path, relative: &str) -> Result<(), Engi
     if !same_file(&input, &source) {
         return Err(failed(BAD_FILE_TEXT));
     }
-    let target = project.join(relative);
-    if let Some(parent) = target.parent() {
-        std::fs::create_dir_all(parent).map_err(|_| failed(STAGING_FAILED_TEXT))?;
-    }
-    let mut output = std::fs::File::create_new(&target).map_err(|_| failed(STAGING_FAILED_TEXT))?;
+    let mut output = create_new_file(project, relative)?;
     let permissions = input.metadata().map(|found| found.permissions());
     std::io::copy(&mut input, &mut output)
         .and_then(|_| permissions.and_then(|mode| output.set_permissions(mode)))
