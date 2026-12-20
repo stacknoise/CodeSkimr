@@ -146,6 +146,9 @@ pub struct ProjectRow {
     pub running_in: Option<&'static str>,
     /// The project file of the repository of a Git project that is ignored (ADR 0255).
     pub ignored_repo_file: Option<crate::project_roots::IgnoredRepoFile>,
+    /// Where a Git project keeps its clone and its local project file on this machine; `None` for
+    /// a folder project.
+    pub local_places: Option<crate::project_roots::LocalPlaces>,
     /// Whether the project is being removed; its data goes in many short steps.
     pub removing: bool,
     /// Whether that removal stopped before it was done (the app was closed meanwhile); it goes on
@@ -247,6 +250,7 @@ fn project_row(
         running_in: running_in.filter(|_| !marked && !overview.removing),
         ignored_repo_file: ProjectRoots::new(&context.locations)
             .ignored_repo_file(&overview.project),
+        local_places: ProjectRoots::new(&context.locations).local_places(&overview.project),
         removing: marked || overview.removing,
         interrupted: overview.removing && !marked,
         database: overview.database.as_ref().map(database_row),

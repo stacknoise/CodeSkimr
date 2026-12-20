@@ -9,6 +9,8 @@
 
 Eine Git-Quelle lässt sich nicht beobachten (`CLI-102`).
 
+Wo der Klon und die lokale Projektdatei eines Git-Projekts liegen, zeigt die Projektseite im Reiter „Übersicht“ in der Karte „Speicherorte“. Jeder Pfad lässt sich mit „Pfad kopieren“ übernehmen. Ein Ort, den es noch nicht gibt (zum Beispiel der Klon vor dem ersten Scan), steht mit dem Hinweis „noch nicht vorhanden“ da. Für Ordner-Projekte gibt es die Karte nicht, ihr Ordner ist der, den Sie angegeben haben.
+
 ## Geheimnisse gehören nie in eine Adresse
 
 Eine Adresse mit Benutzername und Passwort, einem Token, einer Query oder einem Fragment (zum Beispiel `https://user:token@host/repo` oder `…?token=abc`) wird **mit `PRJ-101` abgelehnt**, mit einer zweiten Zeile, die den Grund nennt. Die Datenbank würde sie speichern und das Programm ausgeben. Ein bloßer SSH-Benutzername (`git@host:org/repo`) ist in Ordnung. Cache-Ordner heißen nach einem Hash, die Adresse steht also auch in keinem Pfad und keinem Fehler.
