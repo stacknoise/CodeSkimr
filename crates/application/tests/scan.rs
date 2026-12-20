@@ -2131,7 +2131,7 @@ fn assert_held_in_every_stage(world: &World) {
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .clone();
-    assert!(seen.first().is_some());
+    assert_ne!(seen, Vec::<u64>::new());
     assert!(seen.iter().all(|dropped| *dropped == 0), "{seen:?}");
 }
 
