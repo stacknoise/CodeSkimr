@@ -42,6 +42,11 @@ const BUTTON_KEYS = [
   "scan-action-cancelling",
   "settings-ai-key-add",
   "settings-ai-key-change",
+  "settings-editors-close",
+  "settings-editors-connect",
+  "settings-editors-new-code",
+  "settings-editors-revoke",
+  "settings-editors-revoke-cancel",
   "settings-indexers-checking",
   "symbolcompare-action",
 ];

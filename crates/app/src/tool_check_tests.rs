@@ -149,9 +149,9 @@ fn the_ui_commands_show_the_missing_tools_when_a_project_is_added_listed_and_ope
 #[test]
 fn a_project_whose_languages_have_no_level_2_shows_no_tools() {
     let world = World::new();
-    let c = world.root.path().join("c-app");
+    let c = world.root.path().join("swift-app");
     fs::create_dir_all(&c).unwrap();
-    fs::write(c.join("main.c"), "int main(void) { return 0; }\n").unwrap();
+    fs::write(c.join("main.swift"), "print(\"hi\")\n").unwrap();
     let added = ask(
         &world.api(),
         "projects.add",

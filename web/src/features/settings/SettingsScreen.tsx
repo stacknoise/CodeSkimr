@@ -29,6 +29,7 @@ import { IndexerMemoryPanel } from "./IndexerMemoryPanel";
 import { IndexersPanel } from "./IndexersPanel";
 import { AiPanel } from "./AiPanel";
 import { McpPanel } from "../mcplog/McpPanel";
+import { EditorsPanel } from "./EditorsPanel";
 import { LogPanel } from "./LogPanel";
 import { LanguageColorsPanel } from "./LanguageColorsPanel";
 import { ThemeCard } from "./ThemeCard";
@@ -194,6 +195,9 @@ function TabPage() {
       <Match when={settingsTab() === SETTINGS_TAB.mcp}>
         <McpPanel />
       </Match>
+      <Match when={settingsTab() === SETTINGS_TAB.editors}>
+        <EditorsPanel />
+      </Match>
       <Match when={settingsTab() === SETTINGS_TAB.effective}>
         <EffectivePanel />
       </Match>
@@ -208,7 +212,7 @@ function TabPage() {
   );
 }
 
-/** Screen 13: the settings in seven tabs (ADR 0098, ADR 0115): appearance (theme with live preview,
+/** Screen 13: the settings in nine tabs (ADR 0098, ADR 0115): appearance (theme with live preview,
  * language), analysis (layers, tools for stage 2), access (Git logins, editor link), the effective
  * settings and information (configuration file, error codes; the version is in the header) (blueprint 15.3). */
 export function SettingsScreen() {

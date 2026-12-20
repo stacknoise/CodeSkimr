@@ -61,6 +61,9 @@ pub enum FailureReason {
     NoIndex,
     /// The folder of the run is not a folder inside the project (ADR 0100).
     Workspace,
+    /// The indexer reads a compilation database of the project, which only the container run
+    /// checks before the indexer reads it (ADR 0186); a native run never starts it.
+    NeedsContainer,
 }
 
 impl Coded for IndexerError {

@@ -17,10 +17,6 @@ const NOT_CALLED_BY_WEB: Record<string, string> = {
   "mcp_log.export": "the export of the MCP log is a command of the console",
   "scans.compare":
     "the screen of the changes asks `scans.impact`, which holds everything this one answers",
-  // The settings tab "Editoren" follows with package 1c of ADR 0261 and takes these out of the list.
-  "editors.list": "the settings tab of the editors follows with package 1c of ADR 0261",
-  "editors.pairing_start": "the settings tab of the editors follows with package 1c of ADR 0261",
-  "editors.revoke": "the settings tab of the editors follows with package 1c of ADR 0261",
   // The four read commands of the editor extension are called by the shells in VS Code and Visual Studio.
   "editor.projects": "a read command for the editor shells (ADR 0261), not for the web",
   "editor.file_overview": "a read command for the editor shells (ADR 0261), not for the web",

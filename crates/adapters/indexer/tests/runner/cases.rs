@@ -785,3 +785,17 @@ fn a_workspace_that_is_a_link_out_of_the_project_is_refused() {
         .unwrap_err();
     assert_eq!(failure_reason(&error), Some(FailureReason::Workspace));
 }
+
+#[test]
+fn an_indexer_that_reads_a_compilation_database_never_runs_natively() {
+    let fixture = Fixture::new();
+    let mut native = spec("ok");
+    native.container = Some(codeskimr_application::ports::ContainerPlan {
+        compile_db: "compile_commands.json".to_owned(),
+        ..Default::default()
+    });
+    let error = fixture
+        .run_in(&native, limits(), &CancelToken::new(), None)
+        .unwrap_err();
+    assert_eq!(failure_reason(&error), Some(FailureReason::NeedsContainer));
+}
