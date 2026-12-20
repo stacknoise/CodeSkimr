@@ -190,8 +190,10 @@ function RepoFileNote(props: { row: ProjectRow }) {
   return (
     <Show when={props.row.ignored_repo_file === IGNORED_REPO_FILE.localExists}>
       <div class={styles.note} role="status">
-        <strong>{t(I18N_KEYS.PROJECTS_REPO_FILE_LOCAL_TITLE)}</strong>{" "}
-        <span>{t(I18N_KEYS.PROJECTS_REPO_FILE_LOCAL_TEXT)}</span>
+        <div>
+          <strong>{t(I18N_KEYS.PROJECTS_REPO_FILE_LOCAL_TITLE)}</strong>
+        </div>
+        <div>{t(I18N_KEYS.PROJECTS_REPO_FILE_LOCAL_TEXT)}</div>
       </div>
     </Show>
   );
