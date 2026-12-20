@@ -260,11 +260,12 @@ fn before_stop<'a>(line: &'a str, rules: &SignatureRules) -> &'a str {
 /// value that cannot be told from a name.
 #[must_use]
 pub fn plain_signature(signature: &str, rules: &SignatureRules) -> Option<String> {
-    if signature.contains(OVERVIEW_QUOTES) || signature.contains(OVERVIEW_LAMBDA) {
+    let line = one_line(signature);
+    let kept = before_stop(&line, rules);
+    if kept.contains(OVERVIEW_QUOTES) || kept.contains(OVERVIEW_LAMBDA) {
         return None;
     }
-    let line = one_line(signature);
-    let chars: Vec<char> = before_stop(&line, rules).chars().collect();
+    let chars: Vec<char> = kept.chars().collect();
     let text = Text {
         chars: &chars,
         rules,
@@ -475,7 +476,19 @@ mod tests {
         );
         let go = with(false, &[":="]);
         assert_eq!(plain("x := 4711", &go), "x");
+        assert_eq!(plain("x := \"secret\"", &go), "x");
+        assert_eq!(plain("x = \"secret\"", &go), "");
         assert_eq!(plain("func f(a int)", &go), "func f(a int)");
+    }
+
+    #[test]
+    fn a_pack_without_a_signature_table_changes_nothing() {
+        let plain = |text| sig(text).unwrap_or_default();
+        assert_eq!(plain("def run(a, b: int = 5)"), "def run(a, b: int)");
+        assert_eq!(
+            plain("fn run(a: u8, b: Option<u8>)"),
+            "fn run(a: u8, b: Option<u8>)"
+        );
     }
 
     #[test]

@@ -47,6 +47,8 @@ mod lines;
 mod location;
 mod macro_line;
 mod manifest;
+#[cfg(test)]
+mod manifest_signature_tests;
 mod metrics;
 mod modules;
 #[cfg(test)]
