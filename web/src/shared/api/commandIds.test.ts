@@ -21,6 +21,11 @@ const NOT_CALLED_BY_WEB: Record<string, string> = {
   "editors.list": "the settings tab of the editors follows with package 1c of ADR 0261",
   "editors.pairing_start": "the settings tab of the editors follows with package 1c of ADR 0261",
   "editors.revoke": "the settings tab of the editors follows with package 1c of ADR 0261",
+  // The four read commands of the editor extension are called by the shells in VS Code and Visual Studio.
+  "editor.projects": "a read command for the editor shells (ADR 0261), not for the web",
+  "editor.file_overview": "a read command for the editor shells (ADR 0261), not for the web",
+  "editor.symbol_at": "a read command for the editor shells (ADR 0261), not for the web",
+  "editor.file_findings": "a read command for the editor shells (ADR 0261), not for the web",
   // The screens of the AI code review follow with the packages 2 to 4 of ADR 0257; each package
   // takes the commands it calls out of this list.
 };
