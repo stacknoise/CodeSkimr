@@ -18,7 +18,7 @@ use std::fs;
 use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, TryLockError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use codeskimr_application::cancel::CancelToken;
@@ -93,6 +93,21 @@ struct ScanHold(Arc<CloneLock>);
 impl CloneLock {
     fn readers(&self) -> std::sync::MutexGuard<'_, usize> {
         self.readers.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Waits for the turn to fetch; a cancel ends the wait, also behind a fetch that waits for the
+    /// scans itself.
+    fn take_turn(&self, cancel: &CancelToken) -> Result<MutexGuard<'_, ()>, SourceError> {
+        loop {
+            match self.fetching.try_lock() {
+                Ok(turn) => return Ok(turn),
+                Err(TryLockError::Poisoned(poisoned)) => return Ok(poisoned.into_inner()),
+                Err(TryLockError::WouldBlock) if cancel.is_cancelled() => return Err(cancelled()),
+                Err(TryLockError::WouldBlock) => {
+                    std::thread::sleep(Duration::from_millis(CANCEL_POLL_MS));
+                }
+            }
+        }
     }
 
     /// Waits until no scan reads the clone. Only a fetch adds a reader, and a fetch holds
@@ -218,7 +233,7 @@ impl GitCache {
         );
         let target = self.cache_root.join(folder_name(url, branch));
         let lock = self.lock_of(&target);
-        let _turn = lock.fetching.lock().unwrap_or_else(PoisonError::into_inner);
+        let _turn = lock.take_turn(cancel)?;
         let work = WorkFolder::new(&self.cache_root);
         let attempt = Attempt {
             url,

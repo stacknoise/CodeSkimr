@@ -238,27 +238,72 @@ fn the_folder_of_the_probe_clones_belongs_to_the_owner_alone() -> TestResult {
     Ok(())
 }
 
+/// How long a fetch that must wait is given before the test says that it waits.
+const STILL_WAITING: std::time::Duration = std::time::Duration::from_millis(500);
+
+/// The longest the test waits for a fetch that has to end.
+const MUST_END: std::time::Duration = std::time::Duration::from_secs(30);
+
 #[test]
-fn a_fetch_waits_for_the_scan_that_reads_the_clone_and_a_cancel_ends_the_wait() -> TestResult {
+fn a_fetch_waits_for_the_scan_that_reads_the_clone_and_a_cancel_ends_every_wait() -> TestResult {
     let (_remote, _cache, url, git_cache) = shared_clone()?;
     let branch = main_branch()?;
     let fetch =
         |cancel: &CancelToken| git_cache.fetch_sparse((&url, &branch), (None, cancel), None);
-    let mut first = fetch(&CancelToken::new())?;
-    let cancel = CancelToken::new();
-    let waiting = std::thread::scope(|scope| {
-        let handle = scope.spawn(|| fetch(&cancel));
-        std::thread::sleep(std::time::Duration::from_millis(600));
-        let still_waiting = !handle.is_finished();
-        cancel.cancel();
-        (still_waiting, handle.join().map(|result| result.is_err()))
-    });
-    assert!(
-        waiting.0,
-        "the fetch must wait while a scan reads the clone"
-    );
-    assert_eq!(waiting.1.ok(), Some(true));
-    first.hold = SourceHold::default();
+    let mut scan = fetch(&CancelToken::new())?;
+    let (second_cancel, third_cancel) = (CancelToken::new(), CancelToken::new());
+    let (ended, outcome) = std::sync::mpsc::channel();
+    std::thread::scope(|scope| -> TestResult {
+        let second = scope.spawn(|| {
+            let result = fetch(&second_cancel).is_err();
+            let _ = ended.send(());
+            result
+        });
+        // The second fetch waits for the scan; the third waits for the turn of the second.
+        assert!(outcome.recv_timeout(STILL_WAITING).is_err());
+        let third = scope.spawn(|| fetch(&third_cancel).is_err());
+        assert!(outcome.recv_timeout(STILL_WAITING).is_err());
+        third_cancel.cancel();
+        assert!(third.join().map_err(|_| "third fetch panicked")?);
+        second_cancel.cancel();
+        outcome.recv_timeout(MUST_END)?;
+        assert!(second.join().map_err(|_| "second fetch panicked")?);
+        Ok(())
+    })?;
+    scan.hold = SourceHold::default();
     assert!(fetch(&CancelToken::new()).is_ok());
     Ok(())
+}
+
+#[test]
+fn two_sub_projects_of_one_clone_are_scanned_one_after_the_other() -> TestResult {
+    let remote = tempfile::tempdir()?;
+    let cache = tempfile::tempdir()?;
+    let source = ProjectSource::Git {
+        url: origin(remote.path())?,
+        branch: main_branch()?,
+        credential: None,
+    };
+    let fetcher = SourceFetcher::new(
+        GitCache::new(cache.path().to_path_buf()),
+        Arc::new(TestStore::default()),
+    );
+    let both = ["src/backend", "src/web"];
+    let cancel = CancelToken::new();
+    let mut backend = fetcher.fetch_placed(&source, &placed("src/backend", &both)?, &cancel)?;
+    let wanted = placed("src/web", &both)?;
+    let (ended, outcome) = std::sync::mpsc::channel();
+    std::thread::scope(|scope| -> TestResult {
+        let web = scope.spawn(|| {
+            let result = fetcher.fetch_placed(&source, &wanted, &cancel);
+            let _ = ended.send(());
+            result
+        });
+        assert!(outcome.recv_timeout(STILL_WAITING).is_err());
+        backend.hold = SourceHold::default();
+        outcome.recv_timeout(MUST_END)?;
+        let web = web.join().map_err(|_| "web fetch panicked")??;
+        assert!(Path::new(web.root.as_str()).join("run.py").is_file());
+        Ok(())
+    })
 }
