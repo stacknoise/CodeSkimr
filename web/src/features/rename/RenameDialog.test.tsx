@@ -102,6 +102,28 @@ describe("RenameDialog", () => {
     expect(files()).toEqual(["Api/Orders.cs", "Orders/IOrders.cs"]);
   });
 
+  it("puts the text hits under a head for each kind with its whole count, until a head sorts", async () => {
+    const hits = [
+      { path: "b.cs", line: 7, text: "var x = PlaceOrder;", kind: "code", from: null },
+      { path: "c.json", line: 1, text: "PlaceOrder", kind: "configuration", from: null },
+      { path: "a.cs", line: 1, text: "// PlaceOrder", kind: "comment", from: null },
+    ];
+    const kinds = [
+      { kind: "code", count: 1 },
+      { kind: "configuration", count: 1 },
+      { kind: "comment", count: 40 },
+    ];
+    serve({ "rename.preview": () => answer({ ...PREVIEW, text_hits: hits, text_kinds: kinds }) });
+    renderDialog();
+    await check("SubmitOrder");
+    expect(await screen.findByText("comment · 40")).toBeTruthy();
+    expect(screen.getByText("configuration · 1")).toBeTruthy();
+    expect(screen.getByText("code · 1")).toBeTruthy();
+    const tables = screen.getAllByRole("table");
+    const heads = (tables[1]?.querySelectorAll("th[colspan]") ?? []).length;
+    expect(heads).toBe(3);
+  });
+
   it("names a conflicting symbol with its signature", async () => {
     serve({ "rename.preview": () => answer({ ...PREVIEW, conflicts: [CONFLICT] }) });
     renderDialog();

@@ -1758,6 +1758,8 @@ fn a_rename_preview_lists_places_and_text_hits_and_changes_nothing() {
     assert_eq!(preview["sites"][1]["code"], "return calculator.Add(1, 2);");
     assert_eq!(preview["text_hits"][0]["path"], "NOTES.md");
     assert_eq!(preview["text_hits"][0]["kind"], "documentation");
+    assert_eq!(preview["text_kinds"][0]["kind"], "documentation");
+    assert_eq!(preview["text_kinds"][0]["count"], 1);
     assert_eq!(
         fs::read_to_string(fixture.root.path().join("app/NOTES.md")).unwrap(),
         "Call Add first.\n"

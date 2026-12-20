@@ -12,7 +12,7 @@ use codeskimr_application::ports::{
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_application::rename::{self, RenameAsk, RenamePorts, RenamePreview};
 use codeskimr_application::rename_rows::{
-    ConflictRow, LayerRow, PlaceRow, PreviewRows, SiteRow, TextRow,
+    ConflictRow, KindRow, LayerRow, PlaceRow, PreviewRows, SiteRow, TextRow,
 };
 use codeskimr_application::root_lookup::Layering;
 use codeskimr_codes::ErrorCode;
@@ -68,8 +68,10 @@ pub struct PreviewOut {
     pub text_total: usize,
     /// Files the text search could not read.
     pub text_skipped: usize,
-    /// The first of those lines.
+    /// The first of those lines, kinds in the order of their weight.
     pub text_hits: Vec<TextRow>,
+    /// Lines per kind among the collected ones.
+    pub text_kinds: Vec<KindRow>,
 }
 
 /// What the preview reads.
@@ -110,6 +112,7 @@ fn answer(snapshot: u64, found: &RenamePreview) -> PreviewOut {
         text_total: found.text.total,
         text_skipped: found.text.skipped,
         text_hits: rows.texts,
+        text_kinds: rows.kinds,
     }
 }
 

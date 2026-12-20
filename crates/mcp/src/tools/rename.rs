@@ -2,7 +2,9 @@
 
 use codeskimr_application::access;
 use codeskimr_application::rename::{self, RenameAsk, RenamePorts, RenamePreview};
-use codeskimr_application::rename_rows::{ConflictRow, LayerRow, PreviewRows, SiteRow, TextRow};
+use codeskimr_application::rename_rows::{
+    ConflictRow, KindRow, LayerRow, PreviewRows, SiteRow, TextRow,
+};
 use codeskimr_domain::Principal;
 use serde::Serialize;
 use serde_json::Value;
@@ -33,6 +35,9 @@ struct Texts {
     total: usize,
     /// Files the search could not read.
     skipped: usize,
+    /// How many lines each kind has among the lines that were collected, the kinds in the order
+    /// the items come in: what the code may depend on first, strings and comments last.
+    kinds: Vec<KindRow>,
     items: Vec<TextRow>,
 }
 
@@ -77,6 +82,7 @@ fn answer(scope_info: SnapshotInfo, found: &RenamePreview, limit: &AppliedLimit)
             searched: found.text.searched,
             total: found.text.total,
             skipped: found.text.skipped,
+            kinds: rows.kinds,
             items: rows.texts,
         },
         notice: cut.then(|| truncation_notice(limit.value, None)),

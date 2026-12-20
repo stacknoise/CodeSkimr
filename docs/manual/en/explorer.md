@@ -283,6 +283,8 @@ The explorer can open a member in your editor through a link. The template is `e
 
 Both lists have a column **Symbol** with the name of the method, function or class that holds the place (for a declaration, the symbol itself) and next to it a column **Path** with the full name. A click on the symbol name opens it in the explorer and closes the dialog. For a text line both cells stay empty if no symbol holds the line.
 
+The text lines are ordered by kind: first code that no index explains, then `nameof`, configuration, documentation, strings and comments last. Above each kind a line names the kind and the total number of its lines, so the list stays readable when a common word has many comment hits. If you sort by a column, the lines with the kinds disappear.
+
 Good to know:
 
 - A public symbol is marked: callers outside the project are not seen.

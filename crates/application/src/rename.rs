@@ -18,8 +18,8 @@ use crate::consts::{
     RENAME_CONFLICT_SEARCH_LIMIT, RENAME_DOC_EXTENSIONS, RENAME_EXTENSION_SEPARATOR,
     RENAME_MAX_FILE_BYTES, RENAME_MAX_SITES, RENAME_NAMEOF, RENAME_NO_EXTENSION, RENAME_QUOTE_PAIR,
     RENAME_QUOTES, RENAME_SITE_DECLARATION, RENAME_SITE_USAGE, RENAME_TEXT_CODE,
-    RENAME_TEXT_COMMENT, RENAME_TEXT_CONFIGURATION, RENAME_TEXT_DOCUMENTATION, RENAME_TEXT_NAMEOF,
-    RENAME_TEXT_STRING, RENAME_UNDERSCORE,
+    RENAME_TEXT_COLLECT, RENAME_TEXT_COMMENT, RENAME_TEXT_CONFIGURATION, RENAME_TEXT_DOCUMENTATION,
+    RENAME_TEXT_NAMEOF, RENAME_TEXT_STRING, RENAME_UNDERSCORE,
 };
 use crate::error::CodedError;
 use crate::ports::{
@@ -119,6 +119,16 @@ pub struct Conflict {
     pub same_signature: bool,
 }
 
+/// The kinds of a text line from the one that matters most to the one that matters least.
+const TEXT_KIND_ORDER: &[TextKind] = &[
+    TextKind::Unresolved,
+    TextKind::Nameof,
+    TextKind::Configuration,
+    TextKind::Documentation,
+    TextKind::Text,
+    TextKind::Comment,
+];
+
 /// What a line that holds the old name as text is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TextKind {
@@ -138,6 +148,16 @@ pub enum TextKind {
 }
 
 impl TextKind {
+    /// How early lines of the kind come in a list: what the code may still depend on first, text
+    /// and comments, which are most of the noise, last (issue #1917).
+    #[must_use]
+    pub fn rank(self) -> usize {
+        TEXT_KIND_ORDER
+            .iter()
+            .position(|kind| *kind == self)
+            .unwrap_or(TEXT_KIND_ORDER.len())
+    }
+
     /// The word that answers of the tool, the command and the dialog use for the kind.
     #[must_use]
     pub const fn label(self) -> &'static str {
@@ -177,8 +197,12 @@ pub struct TextOutcome {
     pub total: usize,
     /// Files the search could not read.
     pub skipped: usize,
-    /// The first lines in the order of paths and lines.
+    /// The first lines, the kinds in the order of `TextKind::rank` and in each kind the order of
+    /// paths and lines.
     pub hits: Vec<TextHit>,
+    /// How many lines each kind has among the lines that were collected (at most
+    /// `RENAME_TEXT_COLLECT`), in the order of `TextKind::rank`; kinds without a line are left out.
+    pub kinds: Vec<(TextKind, usize)>,
 }
 
 /// How many places lie in one layer.
@@ -439,26 +463,44 @@ fn text_of(
         .collect();
     let name = ask.symbol.symbol.name.as_str();
     let limits = MentionLimits {
-        max_items: ask.limit,
+        max_items: ask.limit.max(RENAME_TEXT_COLLECT),
         max_file_bytes: RENAME_MAX_FILE_BYTES,
     };
     let found = ports.mentions.mentions(root, name, &limits, &known)?;
+    let hits = found.items.into_iter().map(|mention| TextHit {
+        kind: classify(mention.path.as_str(), &mention.text, name),
+        path: mention.path.as_str().to_owned(),
+        line: mention.line,
+        text: mention.text,
+        container: None,
+    });
+    let (hits, kinds) = ordered_by_kind(hits.collect(), ask.limit);
     Ok(TextOutcome {
         searched: true,
         total: found.total,
         skipped: found.skipped,
-        hits: found
-            .items
-            .into_iter()
-            .map(|mention| TextHit {
-                kind: classify(mention.path.as_str(), &mention.text, name),
-                path: mention.path.as_str().to_owned(),
-                line: mention.line,
-                text: mention.text,
-                container: None,
-            })
-            .collect(),
+        hits,
+        kinds,
     })
+}
+
+/// The first `limit` of `hits` with the kinds in the order of `TextKind::rank` (the order of paths
+/// and lines is kept within a kind), and how many hits each kind has before the cut.
+#[must_use]
+pub fn ordered_by_kind(
+    mut hits: Vec<TextHit>,
+    limit: usize,
+) -> (Vec<TextHit>, Vec<(TextKind, usize)>) {
+    hits.sort_by_key(|hit| hit.kind.rank());
+    let mut kinds: Vec<(TextKind, usize)> = Vec::new();
+    for hit in &hits {
+        match kinds.last_mut() {
+            Some((kind, count)) if *kind == hit.kind => *count += 1,
+            _ => kinds.push((hit.kind, 1)),
+        }
+    }
+    hits.truncate(limit);
+    (hits, kinds)
 }
 
 /// Names the symbol that holds each text hit; a failed lookup leaves the hits as they are.
