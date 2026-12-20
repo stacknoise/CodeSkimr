@@ -22,3 +22,13 @@ Status: accepted (concept `agenten-optimum-konzept.md`, idea 13, wave D; the pro
 
 - Two agents (or an agent and the UI) no longer fail each other; the second one answers from a snapshot that includes its own changes.
 - A call can take as long as the scans in front of it. The tool answers only when the scan is done; clients with a short timeout can retry, and the retry queues again.
+
+## Addendum (issue #1834, review of #1833)
+
+The wait has no upper bound and does not notice when the client gave up, so a client that repeats its call after a time limit stacked waiting threads and, one by one, later scans. The product owner chose to merge the waiting calls (2026-12-20), not to limit the wait by time:
+
+1. Per project one `rescan` waits in the queue and scans. A `rescan` that arrives while it still waits (or while the scan is not yet started) hangs on its result.
+2. The scan looks at the paths of all merged calls together (the whole project if one names none). Each call gets in `unmatched_paths` only the paths it named itself.
+3. A call that arrives after the scan started is not merged: its change may be newer than the scan, so it queues for a scan of its own.
+4. Cancelling the waiting job ends all merged calls with `PRJ-303`.
+5. Not changed: no time limit, no new code. A client that gives up and asks again leaves its blocked call until the scan of the group starts; such a call only waits on a condition and costs no scan, but the number of waiting calls is not bounded. The scans no longer pile up: per project at most one waiting and one running scan. A limit of the number of waiting calls would need a code of its own and is left to a later decision.
