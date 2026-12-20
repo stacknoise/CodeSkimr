@@ -923,6 +923,18 @@ impl Write for Sink {
     }
 }
 
+/// Keeps two dispatchers alive for the rest of the process. As long as only one dispatcher was
+/// ever made, `tracing` works out the interest of a callsite that is hit for the first time from
+/// the default of the calling thread alone. A parallel test that hits the callsite without a
+/// subscriber then caches "never" for all threads, after the test below has asked for the
+/// interests, and its log line is lost (#1953). With two dispatchers every first hit asks all.
+fn keep_two_dispatchers() {
+    static KEPT: std::sync::OnceLock<[tracing::Dispatch; 2]> = std::sync::OnceLock::new();
+    KEPT.get_or_init(|| {
+        [(), ()].map(|()| tracing::Dispatch::new(tracing::subscriber::NoSubscriber::default()))
+    });
+}
+
 #[test]
 fn a_start_writes_one_log_line_with_numbers_and_never_the_text_or_a_path() {
     let fixture = Fixture::new();
@@ -938,6 +950,7 @@ fn a_start_writes_one_log_line_with_numbers_and_never_the_text_or_a_path() {
         .with_ansi(false)
         .finish();
     let ask = ask_for(project, "Demo");
+    keep_two_dispatchers();
     let started = tracing::subscriber::with_default(subscriber, || {
         // Another test may have hit the callsite while no subscriber listened, which the global
         // cache of interests remembers as "never"; ask for the interests of this subscriber again.
