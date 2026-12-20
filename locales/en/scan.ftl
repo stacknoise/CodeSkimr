@@ -161,7 +161,9 @@ scan-snapshots-count = { $count ->
 }
 scan-snapshots-empty = No snapshot yet.
 scan-snapshots-failed = The stored snapshots could not be read.
+scan-snapshots-column-branch = Branch
 scan-snapshots-column-commit = Commit
+scan-snapshots-column-tag = Tag
 scan-snapshots-column-scans = Scans
 scan-snapshots-column-lines = Lines
 scan-snapshots-pick = Select snapshot { $snapshot } for the comparison

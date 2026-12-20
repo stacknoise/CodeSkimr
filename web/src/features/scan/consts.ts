@@ -263,7 +263,9 @@ export const RECENT_COLUMNS = [
 export const SNAPSHOT_TABLE_KEY = "scan-snapshots";
 export const SNAPSHOT_COLUMN_ID = {
   time: "time",
+  branch: "branch",
   commit: "commit",
+  tag: "tag",
   changed: "changed",
   files: "files",
   symbols: "symbols",
@@ -275,7 +277,9 @@ export const SNAPSHOT_ACTION_PX = 220;
 
 export const SNAPSHOT_COLUMNS = [
   { id: SNAPSHOT_COLUMN_ID.time, label: I18N_KEYS.SCAN_HISTORY_COLUMN_TIME, number: false },
+  { id: SNAPSHOT_COLUMN_ID.branch, label: I18N_KEYS.SCAN_SNAPSHOTS_COLUMN_BRANCH, number: false },
   { id: SNAPSHOT_COLUMN_ID.commit, label: I18N_KEYS.SCAN_SNAPSHOTS_COLUMN_COMMIT, number: false },
+  { id: SNAPSHOT_COLUMN_ID.tag, label: I18N_KEYS.SCAN_SNAPSHOTS_COLUMN_TAG, number: false },
   { id: SNAPSHOT_COLUMN_ID.changed, label: I18N_KEYS.SCAN_HISTORY_COLUMN_CHANGED, number: false },
   { id: SNAPSHOT_COLUMN_ID.files, label: I18N_KEYS.SCAN_HISTORY_COLUMN_FILES, number: false },
   { id: SNAPSHOT_COLUMN_ID.symbols, label: I18N_KEYS.SCAN_COLUMN_SYMBOLS, number: false },

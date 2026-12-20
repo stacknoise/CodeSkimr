@@ -9,8 +9,8 @@ use codeskimr_application::ports::{
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
-    CommitHash, ProjectId, RelativePath, ScanMode, Snapshot, SnapshotId, SnapshotStats, SourceFile,
-    SymbolId,
+    CommitHash, ProjectId, RelativePath, ScanMode, ScanRefs, Snapshot, SnapshotId, SnapshotStats,
+    SourceFile, SymbolId,
 };
 use std::cell::RefCell;
 use std::time::{Duration, Instant};
@@ -93,6 +93,11 @@ impl SnapshotStore for ProjectDb {
             Ok(stored)
         })
         .map_err(CodedError::from)
+    }
+
+    fn label_scan(&self, snapshot: SnapshotId, refs: &ScanRefs) -> Result<(), CodedError> {
+        self.write(|tx| crate::scan_log::label(tx, snapshot, refs))
+            .map_err(CodedError::from)
     }
 
     fn confirm(&self, scan: &Confirmation) -> Result<Option<Confirmed>, CodedError> {

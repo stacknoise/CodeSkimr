@@ -10,7 +10,9 @@ use std::collections::HashMap;
 
 use codeskimr_application::ports::{Confirmation, ScanEntry, SnapshotData, StepTime};
 use codeskimr_application::stage::PersistStep;
-use codeskimr_domain::{CommitHash, ProjectId, ScanMode, SnapshotId, Timestamp};
+use codeskimr_domain::{
+    CommitHash, ProjectId, RefLabel, ScanMode, ScanRefs, SnapshotId, Timestamp,
+};
 use rusqlite::{Connection, params};
 use std::time::Instant;
 
@@ -120,6 +122,16 @@ pub(crate) fn record_confirmed(conn: &Connection, scan: &Confirmation) -> Storag
     Ok(())
 }
 
+/// Stores the branch and the tag of the newest scan of `snapshot` (ADR 0263).
+pub(crate) fn label(conn: &Connection, snapshot: SnapshotId, refs: &ScanRefs) -> StorageResult<()> {
+    conn.prepare_cached(sql::SCAN_LOG_LABEL)?.execute(params![
+        refs.branch.as_ref().map(RefLabel::as_str),
+        refs.tag.as_ref().map(RefLabel::as_str),
+        column_int(snapshot.get())?,
+    ])?;
+    Ok(())
+}
+
 /// Drops the rows of the log of `project` that are not among its newest `keep` and are not the
 /// row of the scan that wrote a kept snapshot, so the detail of a snapshot stays complete.
 pub(crate) fn trim(conn: &Connection, project: ProjectId, keep: u32) -> StorageResult<()> {
@@ -142,6 +154,7 @@ pub(crate) fn history(conn: &Connection, project: ProjectId) -> StorageResult<Ve
             totals: (cols.take()?, cols.take()?, cols.take()?),
             timing: (cols.take()?, cols.take()?),
             version: cols.take()?,
+            labels: (cols.take()?, cols.take()?),
         })
     })?;
     let stored = rows.collect::<Result<Vec<_>, _>>()?;
@@ -226,6 +239,8 @@ struct Stored {
     timing: (Option<i64>, Option<i64>),
     /// The version of the program that made the scan; `None` for a scan stored before it was kept.
     version: Option<String>,
+    /// Branch and tag of the commit (ADR 0263); `None` for a scan stored before they were kept.
+    labels: (Option<String>, Option<String>),
 }
 
 fn entry(row: Stored, steps: Vec<StepTime>, wrote: bool) -> StorageResult<ScanEntry> {
@@ -234,6 +249,10 @@ fn entry(row: Stored, steps: Vec<StepTime>, wrote: bool) -> StorageResult<ScanEn
         snapshot: SnapshotId::new(id_from(row.snapshot)?),
         created: Timestamp(row.created),
         commit: row.commit.map(CommitHash::new).transpose()?,
+        refs: ScanRefs {
+            branch: row.labels.0.map(RefLabel::new).transpose()?,
+            tag: row.labels.1.map(RefLabel::new).transpose()?,
+        },
         mode: label_from(&row.mode)?,
         files: small_from(row.totals.0)?,
         symbols: small_from(row.totals.1)?,

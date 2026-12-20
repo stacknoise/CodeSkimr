@@ -249,7 +249,7 @@ impl<P: SourceProvider, S: CredentialStore> SourceProvider for RefreshingSource<
 mod tests {
     use std::sync::Mutex;
 
-    use codeskimr_domain::{BranchName, FolderPath, GitUrl};
+    use codeskimr_domain::{BranchName, FolderPath, GitUrl, ScanRefs};
 
     use super::*;
     use crate::memory_keystore::secrets;
@@ -285,6 +285,7 @@ mod tests {
                 None => Ok(FetchedSource {
                     root: FolderPath::new("/tmp").unwrap(),
                     commit: None,
+                    refs: ScanRefs::default(),
                     hold: SourceHold::default(),
                 }),
             }

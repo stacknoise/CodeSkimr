@@ -139,6 +139,7 @@ mod query_cli_symbols_tests;
 #[cfg(test)]
 mod query_cli_tests;
 mod redact;
+mod redacted_refs;
 mod refresh;
 mod retention;
 #[cfg(test)]

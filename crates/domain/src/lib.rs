@@ -142,7 +142,8 @@ pub use secret_url::{without_secrets, without_userinfo};
 pub use signature::signature_parameters;
 pub use similar::{SimilarPair, similar_pairs, similarity_percent};
 pub use snapshot::{
-    CommitHash, ScanMode, ScanOrigin, Snapshot, SnapshotId, SnapshotStats, Timestamp,
+    CommitHash, RefLabel, ScanMode, ScanOrigin, ScanRefs, Snapshot, SnapshotId, SnapshotStats,
+    Timestamp,
 };
 pub use span::{Position, Span};
 pub use standing_in::mark_standing_in;

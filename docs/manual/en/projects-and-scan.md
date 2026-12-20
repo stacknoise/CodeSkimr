@@ -343,7 +343,7 @@ In the app, `scan.header_language` is under **Parameters** in the settings: **Ch
 The tab **Scan** has two lists.
 
 - **Recent scans** shows the newest runs (how many is a setting of the project) with the time, the kind, the duration, the files changed and the result. A scan that changed something makes a new snapshot, a scan that found nothing changed confirms the newest one.
-- **Stored snapshots** shows what is kept. A row folds open to the languages, the scans that made and confirmed the snapshot and the time per step of saving. The version of the program that made the snapshot appears as a yellow tag when it is not the running one, because its results can differ from a new scan.
+- **Stored snapshots** shows what is kept. The columns Branch, Commit and Tag say where in the history of the repository each snapshot was taken; a project from a folder shows them too if the folder has a `.git` folder. They stay empty for a folder without Git, for a detached `HEAD` (no branch) and for a commit without a tag. CodeSkimr only reads these names and changes nothing in the repository. A row folds open to the languages, the scans that made and confirmed the snapshot and the time per step of saving. The version of the program that made the snapshot appears as a yellow tag when it is not the running one, because its results can differ from a new scan.
 
 Tick two snapshots and press "Compare the two selected" to compare them in the view "Change"; "Compare with current" does the same for one snapshot.
 
@@ -396,7 +396,7 @@ After every scan CodeSkimr also cuts the write log next to the file (the `-wal` 
 
 | Command                         | Shows                                                                                                                                                                                                                                                                                                                                     |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `codeskimr snapshots [project]` | the snapshots that are kept, newest first, with the id (the number `codeskimr change --base` and `--target` take), the time, the kind, the files and symbols, how many scans confirmed it and the commit, and below each the languages and the time of each step of saving. `--json` gives the same as the REST command `snapshots.list`. |
+| `codeskimr snapshots [project]` | the snapshots that are kept, newest first, with the id (the number `codeskimr change --base` and `--target` take), the time, the kind, the files and symbols, how many scans confirmed it, the commit, the branch and the tag, and below each the languages and the time of each step of saving. `--json` gives the same as the REST command `snapshots.list`. |
 | `codeskimr db-sizes [project]`  | what the dialog "Storage usage" shows: how much of the file is used and free, then every table and index with its size, its unused room and its cells, the largest first. It reads every page, so it takes minutes for a large file.                                                                                                      |
 
 ## Files with syntax errors

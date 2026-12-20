@@ -31,6 +31,8 @@ fn snapshot_line(speak: &Speaker<'_>, snapshot: &Value) -> Result<String, I18nEr
             ),
             (name::CONFIRMED, count(snapshot, field_name::CONFIRMED)),
             (name::COMMIT, text(field(snapshot, field_name::COMMIT))),
+            (name::BRANCH, text(field(snapshot, field_name::BRANCH))),
+            (name::TAG, text(field(snapshot, field_name::TAG))),
         ],
     )
 }

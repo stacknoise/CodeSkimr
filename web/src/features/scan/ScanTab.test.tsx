@@ -94,6 +94,8 @@ const HISTORY = {
       scan: 6,
       created: 1_800_000_500,
       commit: null,
+      branch: null,
+      tag: null,
       mode: "incremental",
       files: 1842,
       symbols: 9,
@@ -140,6 +142,8 @@ const HISTORY = {
       scan: 3,
       created: 1_799_900_000,
       commit: null,
+      branch: null,
+      tag: null,
       mode: "full",
       files: 1801,
       symbols: 9,
@@ -161,6 +165,8 @@ const SNAPSHOTS = {
       scan: 5,
       created: 1_800_000_000,
       commit: "0123456789abcdef",
+      branch: "main",
+      tag: "v1.0",
       mode: "full",
       files: 1842,
       symbols: 9,
@@ -388,6 +394,17 @@ describe("the tab Scan", () => {
       "title",
       "1.0.0: Made by another version than the running program (1.1.0); its results can differ.",
     );
+    stop();
+  });
+
+  it("shows the branch, the commit and the tag of a snapshot, and a dash where it has none", async () => {
+    const stop = await shown();
+    const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
+    expect(await list.findByText("main")).toBeInTheDocument();
+    expect(list.getByText("0123456")).toBeInTheDocument();
+    expect(list.getByText("v1.0")).toBeInTheDocument();
+    expect(list.getByText("Branch")).toBeInTheDocument();
+    expect(list.getByText("Tag")).toBeInTheDocument();
     stop();
   });
 

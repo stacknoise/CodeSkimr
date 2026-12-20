@@ -268,3 +268,15 @@ pub const PROBE_ROOT_PREFIX: &str = "";
 
 /// The log reason when a probe clone could not be removed.
 pub const PROBE_REMOVE_FAILED: &str = "a probe clone could not be removed";
+
+/// Name of the file that lists the object stores a repository borrows from. A repository that has
+/// one is not read: it could lead out of the folder (blueprint S-07).
+pub const ALTERNATES_FILE: &str = "objects/info/alternates";
+
+/// How many tags are looked at when the tag of a commit is searched (blueprint S-07).
+/// Fixed limit (ADR 0221): bounds the work on a repository with a hostile number of tags.
+pub const MAX_TAGS_READ: usize = 20_000;
+
+/// The longest branch or tag name that is kept, in characters; the rest is cut off (ADR 0263).
+/// Fixed limit (ADR 0221): names come from a foreign repository.
+pub const MAX_LABEL_CHARS: usize = 200;

@@ -48,6 +48,7 @@ use crate::consts::{
 use crate::locations::Locations;
 use crate::project_roots::ProjectRoots;
 use crate::redact::redact;
+use crate::redacted_refs::RedactedRefs;
 use crate::refresh::{Refresher, RefreshingSource};
 use crate::scan_lock::FileScanLocks;
 pub use crate::shared_keystore::{Secrets, SharedKeystore};
@@ -170,13 +171,13 @@ fn resolver_of(config: &Config) -> ScopedResolver {
 /// The source of a scan: the git cache, with the credentials of the remotes and the refresh of an
 /// expired token.
 fn scan_source(locations: &Locations, secrets: &Arc<Secrets>) -> impl SourceProvider + 'static {
-    RefreshingSource::new(
+    RedactedRefs::new(RefreshingSource::new(
         SourceFetcher::new(
             GitCache::new(locations.git_cache()),
             Arc::new(ForRemotes(Arc::clone(secrets))),
         ),
         Refresher::new(Arc::clone(secrets)),
-    )
+    ))
 }
 
 /// A scanner with the steps that write to the point of the scan in `trend_points`: the drift
