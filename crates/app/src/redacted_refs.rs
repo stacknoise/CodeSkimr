@@ -85,33 +85,35 @@ mod tests {
 
     const CANARY_TOKEN: &str = "ghp_CANARYaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
+    /// The refs a scan reports for a source that holds `refs`, after the masking.
+    fn reported(refs: ScanRefs) -> ScanRefs {
+        let source = ProjectSource::Folder(FolderPath::new("/tmp").unwrap());
+        RedactedRefs::new(Fixed(refs))
+            .fetch(&source, &CancelToken::new())
+            .unwrap()
+            .refs
+    }
+
     #[test]
     fn a_token_at_the_place_where_the_name_is_cut_is_masked_whole() {
-        let name = format!("{}{CANARY_TOKEN}", "a".repeat(MAX_REF_LABEL_CHARS - 8));
-        let refs = ScanRefs {
+        let name = format!("{}-{CANARY_TOKEN}", "a".repeat(MAX_REF_LABEL_CHARS - 8));
+        let kept = reported(ScanRefs {
             branch: RefLabel::new(name).ok(),
             tag: None,
-        };
-        let source = ProjectSource::Folder(FolderPath::new("/tmp").unwrap());
-        let fetched = RedactedRefs::new(Fixed(refs))
-            .fetch(&source, &CancelToken::new())
-            .unwrap();
-        let kept = fetched.refs.branch.unwrap();
+        })
+        .branch
+        .unwrap();
         assert!(!kept.as_str().contains("ghp_"), "{kept}");
         assert!(kept.as_str().chars().count() <= MAX_REF_LABEL_CHARS);
     }
 
     #[test]
     fn a_token_in_a_branch_or_tag_name_is_masked() {
-        let refs = ScanRefs {
+        let refs = reported(ScanRefs {
             branch: RefLabel::new(format!("fix-{CANARY_TOKEN}")).ok(),
             tag: RefLabel::new("v1.0").ok(),
-        };
-        let source = ProjectSource::Folder(FolderPath::new("/tmp").unwrap());
-        let fetched = RedactedRefs::new(Fixed(refs))
-            .fetch(&source, &CancelToken::new())
-            .unwrap();
-        assert!(!fetched.refs.branch.unwrap().as_str().contains("CANARY"));
-        assert_eq!(fetched.refs.tag.unwrap().as_str(), "v1.0");
+        });
+        assert!(!refs.branch.unwrap().as_str().contains("CANARY"));
+        assert_eq!(refs.tag.unwrap().as_str(), "v1.0");
     }
 }
