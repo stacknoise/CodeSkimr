@@ -6,6 +6,7 @@ use std::collections::HashSet;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{AnnotationFilter, StatisticsSetup};
 use codeskimr_application::root_lookup::Layering;
+use codeskimr_application::unused::assessment_if_unused;
 use codeskimr_domain::{
     Annotation, AnnotationKind, Assessment, Direction, Project, SnapshotId, Symbol, SymbolFacts,
     SymbolKind, UsageQuery,
@@ -96,14 +97,7 @@ impl EditorQueryPorts {
 /// How sure the finding "unused" is for a symbol, `None` if some code uses it or it is reached
 /// without a direct use.
 fn unused_label(fact: &SymbolFacts, approximate: &[String]) -> Option<&'static str> {
-    let idle = fact.usage.total == 0 && fact.test_usage.total == 0 && !fact.is_indirect();
-    if !idle || fact.test {
-        return None;
-    }
-    let approximate = approximate
-        .iter()
-        .any(|language| language == fact.language.as_str());
-    Some(Assessment::of(fact.visibility, approximate).label())
+    assessment_if_unused(fact, approximate).map(Assessment::label)
 }
 
 fn is_critical(annotation: &Annotation) -> (SymbolKind, String) {

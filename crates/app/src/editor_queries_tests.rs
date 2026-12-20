@@ -313,3 +313,28 @@ fn a_changed_folder_makes_the_answers_stale_but_keeps_the_hash_of_the_scan() {
     assert_eq!(after["stale"], true);
     assert_eq!(after["file_hash"], before["file_hash"]);
 }
+
+/// S-05: a file of the working copy that was replaced by a link out of the project folder is not
+/// read; the answer holds none of its content.
+#[cfg(unix)]
+#[test]
+fn a_link_out_of_the_project_folder_is_not_checked() {
+    let (fixture, project) = scanned();
+    let outside = tempfile::tempdir().unwrap();
+    let target = outside.path().join("Outside.cs");
+    fs::write(&target, MAGIC).unwrap();
+    let file = fixture.root.path().join("app").join("Magic.cs");
+    fs::remove_file(&file).unwrap();
+    std::os::unix::fs::symlink(&target, &file).unwrap();
+    let result = fixture.call(
+        "editor.file_findings",
+        json!({ "project": project, "path": "Magic.cs" }),
+    );
+    match result {
+        Err(code) => assert!(
+            code.starts_with("EDT-") || code.starts_with("SRC-"),
+            "{code}"
+        ),
+        Ok(answer) => assert_eq!(answer["findings"], json!([]), "{answer}"),
+    }
+}

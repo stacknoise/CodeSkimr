@@ -412,9 +412,7 @@ impl StatsPorts {
     }
 
     fn is_approximate(&self, fact: &SymbolFacts) -> bool {
-        self.approximate
-            .iter()
-            .any(|language| language == fact.language.as_str())
+        codeskimr_application::unused::is_approximate(fact, &self.approximate)
     }
 
     fn assess(&self, fact: &SymbolFacts) -> Assessment {
