@@ -840,7 +840,7 @@ mod tests {
             [ErrorCode::LayerViolation],
             "a language that reports all three is checked for all three"
         );
-        assert!(report.not_checked_languages.is_empty());
+        assert_eq!(report.not_checked_languages.len(), 0);
     }
 
     #[test]
