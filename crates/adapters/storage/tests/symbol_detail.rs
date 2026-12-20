@@ -136,5 +136,5 @@ fn the_symbols_of_a_file_come_in_the_order_of_their_start() {
     let ids: Vec<u64> = found.iter().map(|symbol| symbol.id.get()).collect();
     assert_eq!(ids, [21, 22, 23]);
     let other = codeskimr_domain::RelativePath::new("src/none.cs").unwrap();
-    assert!(store().file_symbols(SNAPSHOT, &other).unwrap().is_empty());
+    assert_eq!(store().file_symbols(SNAPSHOT, &other).unwrap().len(), 0);
 }

@@ -96,7 +96,7 @@ mod tests {
         let none = store()
             .file_facts(SNAPSHOT, &other, setup(&[], &[]))
             .unwrap();
-        assert!(none.is_empty());
+        assert_eq!(none.len(), 0);
     }
 
     #[test]
