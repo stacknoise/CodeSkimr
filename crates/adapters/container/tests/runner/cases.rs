@@ -1021,3 +1021,29 @@ fn a_language_without_a_database_injects_nothing() {
     fixture.run(&runner, &spec(), &CancelToken::new()).unwrap();
     assert!(engine.injected.lock().unwrap().is_empty());
 }
+
+#[test]
+fn the_databases_of_the_project_are_not_in_the_copy_list_when_the_runner_injects_its_own() {
+    let fixture = Fixture::new();
+    write_database(&fixture, "-DX=1");
+    std::fs::create_dir_all(fixture.project.path().join("build")).unwrap();
+    std::fs::write(
+        fixture.project.path().join("build/compile_commands.json"),
+        "[]",
+    )
+    .unwrap();
+    let engine = Arc::new(FakeEngine::new());
+    let runner = fixture.runner(&engine);
+    fixture
+        .run(&runner, &database_spec(), &CancelToken::new())
+        .unwrap();
+    let copied = engine.copied.lock().unwrap().clone();
+    assert!(copied.iter().any(|file| file == "pom.xml"), "{copied:?}");
+    assert!(
+        !copied
+            .iter()
+            .any(|file| file.ends_with("compile_commands.json")),
+        "{copied:?}"
+    );
+    assert_eq!(engine.injected.lock().unwrap().len(), 1);
+}
