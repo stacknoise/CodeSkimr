@@ -20,7 +20,7 @@ updates:
       interval: monthly
   # Updates of the Rust crates and the web libraries (list in docs/third-party.md). Monthly, so
   # that the full CI of a pull request runs rarely; minor and patch updates come as one pull request
-  # per ecosystem, a major update as a pull request of its own, at most three open at a time.
+  # per ecosystem, a major update as a pull request of its own, at most five open at a time.
   # Crates that must keep the same version together are one group of their own: the `gix` family
   # (`gix-transport` and `gix-fs` must match `gix`, see Cargo.toml) and the Tree-sitter grammars
   # (they must match the `tree-sitter` runtime). A group is matched in the order given below.
@@ -28,7 +28,7 @@ updates:
     directory: /
     schedule:
       interval: monthly
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 5
     commit-message:
       prefix: "chore(deps)"
     groups:
@@ -42,7 +42,7 @@ updates:
     directory: /web
     schedule:
       interval: monthly
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 5
     commit-message:
       prefix: "chore(deps)"
     groups:

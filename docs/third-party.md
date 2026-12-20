@@ -566,6 +566,8 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | @fontsource-variable/jetbrains-mono | 5.3.0 | OFL-1.1 | code font (served with the program) |
 | solid-js | 1.9.19 | MIT | UI framework (in the bundle) |
 
+Pulled in by these (shipped): csstype 3.2.3 (MIT), seroval 1.6.12 (MIT), seroval-plugins 1.6.12 (MIT).
+
 Build and test tools (not shipped): @playwright/test 1.65.0, @solidjs/testing-library 0.8.10, @testing-library/jest-dom 7.0.1, @types/node 22.20.5, eslint 9.39.5, eslint-plugin-i18next 6.1.5, jsdom 26.1.0, prettier 3.10.1, typescript 5.9.3, typescript-eslint 8.72.2, vite 7.3.8, vite-plugin-solid 2.11.16, vitest 5.1.0.
 
 The licence texts of the two fonts are in `web/public/licenses/` and served by the program at `/licenses/`.
@@ -617,7 +619,7 @@ Other pins: Rust toolchain `stable` (edition 2024, minimum version 1.88); Node.j
 
 ## Checking for updates
 
-- Rust and web: Dependabot (monthly, `.github/dependabot.yml`). Cargo: one pull request for the minor and patch updates, one for the `gix` family, one for the Tree-sitter crates (these two groups take every kind of update, because their members must keep the same version together), one per other major update. Web: one for minor and patch, one per major. By hand: `cargo update --dry-run`, `cd web && npm outdated`.
+- Rust and web: Dependabot (monthly, `.github/dependabot.yml`). Cargo: one pull request for the minor and patch updates, one for the `gix` family, one for the Tree-sitter crates (these two groups take every kind of update, because their members must keep the same version together), one per other major update (a step of a 0.x crate, for example 0.2 to 0.3, counts as minor and lands in the grouped pull request). At most five pull requests are open per ecosystem. Web: one for minor and patch, one per major. By hand: `cargo update --dry-run`, `cd web && npm outdated`.
 - Security and yanked versions: the daily job `deps-daily` runs `cargo audit` and `cargo deny check`.
 - GitHub Actions: Dependabot (monthly).
 - Not watched by any tool: the programs of section 3 and the C/C++ image; the monthly look at their releases is by hand. A new `scip-clang` needs a new image digest and an edit of both language packs.

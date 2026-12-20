@@ -55,6 +55,17 @@ def find(pattern, text, what):
     return m.group(1)
 
 
+def need(data, *path, source):
+    """A value of a nested dict or list; a missing key stops the run and names the source."""
+    cur = data
+    for key in path:
+        try:
+            cur = cur[key]
+        except (KeyError, IndexError, TypeError):
+            raise SystemExit(f"third_party: {source} has no {'.'.join(map(str, path))}") from None
+    return cur
+
+
 def run(*args):
     """Output of a command in the repository root."""
     return subprocess.run(args, cwd=ROOT, check=True, capture_output=True, text=True).stdout
@@ -64,8 +75,8 @@ def shipped_ids(meta):
     """Ids of the workspace crates that are shipped, and of every package they reach (not dev)."""
     pk = {p["id"]: p for p in meta["packages"]}
     nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
-    prod = [i for i in meta["workspace_members"]
-            if not Path(pk[i]["manifest_path"]).relative_to(ROOT).as_posix().startswith(TOOLS_PREFIX)]
+    tools = Path(meta["workspace_root"]) / TOOLS_PREFIX
+    prod = [i for i in meta["workspace_members"] if tools not in Path(pk[i]["manifest_path"]).parents]
     seen, stack = set(), list(prod)
     while stack:
         i = stack.pop()
@@ -96,23 +107,26 @@ def rust_section(rows, direct):
     d = [p for p in rows if p["id"] in direct]
     t = [p for p in rows if p["id"] not in direct]
     lines = [f"### Direct dependencies ({len(d)})", "", "| Crate | Version | Licence | Note |", "|---|---|---|---|"]
-    lines += [f"| [{p['name']}](https://crates.io/crates/{p['name']}) | {p['version']} | {cell(p['license'])} | {NOTES.get(p['name'], '')} |" for p in d]
+    lines += [f"| [{p['name']}](https://crates.io/crates/{p['name']}) | {p['version']} | {cell(p['license'] or 'see licence file')} | {NOTES.get(p['name'], '')} |" for p in d]
     lines += ["", f"### Transitive dependencies ({len(t)})", "", "| Crate | Version | Licence |", "|---|---|---|"]
-    lines += [f"| {p['name']} | {p['version']} | {cell(p['license'])} |" for p in t]
+    lines += [f"| {p['name']} | {p['version']} | {cell(p['license'] or 'see licence file')} |" for p in t]
     return lines
 
 
 def web_section():
-    """The web libraries that end up in the UI, and the tools that only build it."""
-    lock = json.loads(read("web/package-lock.json"))["packages"]
+    """The web libraries that end up in the UI, those they pull in, and the tools that only build it."""
+    lock = need(json.loads(read("web/package-lock.json")), "packages", source="web/package-lock.json")
     pkg = json.loads(read("web/package.json"))
+    deps = need(pkg, "dependencies", source="web/package.json")
     lines = ["| Package | Version | Licence | Used for |", "|---|---|---|---|"]
-    for name in sorted(pkg["dependencies"]):
+    for name in sorted(deps):
         if name not in WEB_USE:
             raise SystemExit(f"third_party: web package {name} has no entry in WEB_USE")
-        e = lock[f"node_modules/{name}"]
+        e = need(lock, f"node_modules/{name}", source="web/package-lock.json")
         lines.append(f"| {name} | {e['version']} | {e.get('license', '')} | {WEB_USE[name]} |")
-    dev = ", ".join(f"{n} {lock['node_modules/' + n]['version']}" for n in sorted(pkg["devDependencies"]))
+    pulled = sorted(k for k, v in lock.items() if k and not v.get("dev") and k.removeprefix("node_modules/") not in deps)
+    lines += ["", "Pulled in by these (shipped): " + ", ".join(f"{k.removeprefix('node_modules/')} {lock[k]['version']} ({lock[k].get('license', '?')})" for k in pulled) + "."]
+    dev = ", ".join(f"{n} {need(lock, 'node_modules/' + n, 'version', source='web/package-lock.json')}" for n in sorted(need(pkg, "devDependencies", source="web/package.json")))
     return lines + ["", f"Build and test tools (not shipped): {dev}."]
 
 
@@ -142,8 +156,8 @@ def collect_tools():
 
 def install_pins():
     """The versions that the install hints of the language packs name (scip-go, scip-php)."""
-    go = find(r"scip-go@v([0-9.]+)", read("languages/go/language.toml"), "the scip-go pin in languages/go")
-    php = find(r"scip-php v([0-9.]+)", read("languages/php/language.toml"), "the scip-php pin in languages/php")
+    go = find(r"scip-go@v([0-9]+(?:\.[0-9]+)*)", read("languages/go/language.toml"), "the scip-go pin in languages/go")
+    php = find(r"scip-php v([0-9]+(?:\.[0-9]+)*)", read("languages/php/language.toml"), "the scip-php pin in languages/php")
     return go, php
 
 
@@ -157,37 +171,50 @@ def indexer_section():
 
 
 def dockerfile_lines(path):
-    """The Dockerfile with line continuations joined."""
-    return re.sub(r"\\\s*\n", " ", path.read_text(encoding=ENC))
+    """The Dockerfile without comment lines and with line continuations joined."""
+    text = "\n".join(l for l in path.read_text(encoding=ENC).splitlines() if not l.lstrip().startswith("#"))
+    return re.sub(r"\\\s*\n", " ", text)
+
+
+def apt_packages(text):
+    """The packages of every `apt-get install` command, options left out."""
+    names = []
+    for cmd in re.findall(r"apt-get\s+(?:-\S+\s+)*install\s+([^&;\n]+)", text):
+        names += [w for w in cmd.split() if not w.startswith("-")]
+    return sorted(set(names))
 
 
 def image_section():
-    """What each published image is made of."""
+    """What each published image is made of; the published image is the last stage."""
     lines = []
     for df in sorted((ROOT / "containers").glob("*/Dockerfile")):
         text = dockerfile_lines(df)
-        base = find(r"^FROM\s+(?:--\S+\s+)?(\S+)", text, f"FROM in {df.parent.name}")
-        lines.append(f"- `{df.parent.name}`: base image `{base}`")
-        for arg in re.findall(r"^ARG\s+(\w+_VERSION)=(\S+)", text, re.M):
-            lines.append(f"  - {arg[0]} = {arg[1]} (sha256 pinned in the Dockerfile)")
-        apt = re.search(r"apt-get install\s+(?:--\S+\s+)*([^&]+?)\s*(?:&&|$)", text)
+        stages = re.findall(r"^FROM\s+(?:--\S+\s+)?(\S+)", text, re.M)
+        if not stages:
+            raise SystemExit(f"third_party: no FROM in {df.parent.name}")
+        lines.append(f"- `{df.parent.name}`: base image `{stages[-1]}`" + (f" (stage {len(stages)} of {len(stages)})" if len(stages) > 1 else ""))
+        lines += [f"  - {a} = {v} (sha256 pinned in the Dockerfile)" for a, v in re.findall(r"^ARG\s+(\w+_VERSION)=(\S+)", text, re.M)]
+        apt = apt_packages(text)
         if apt:
-            lines.append(f"  - Ubuntu packages (apt; the version is that of the day of the build): {apt.group(1).strip()}")
+            lines.append("  - Ubuntu packages (apt; the version is that of the day of the build): " + " ".join(apt))
     return lines
 
 
 def workflow_actions():
     """Every pinned GitHub Action as (name, version); an action that is not pinned stops the run."""
     uses = set()
-    for f in sorted((ROOT / ".github/workflows").glob("*.y*ml")):
+    files = sorted((ROOT / ".github").glob("workflows/*.y*ml")) + sorted((ROOT / ".github").glob("actions/*/action.y*ml"))
+    for f in files:
         for line in f.read_text(encoding=ENC).splitlines():
-            m = re.search(r"\buses:\s*(\S+)", line)
-            if not m or m.group(1).startswith("./") or m.group(1).startswith("docker://"):
+            if line.lstrip().startswith("#"):
                 continue
-            pinned = re.match(r"(\S+)@[0-9a-f]{40}\s*#\s*(\S+)", line.split("uses:", 1)[1].strip())
-            if not pinned:
+            m = re.search(r"\buses:\s*[\"']?([^\s\"']+)[\"']?(.*)", line)
+            if not m or m.group(1).startswith(("./", "docker://")):
+                continue
+            pinned = re.match(r"(\S+)@[0-9a-f]{40}$", m.group(1)), re.search(r"#\s*(\S+)", m.group(2))
+            if not all(pinned):
                 raise SystemExit(f"third_party: {f.name}: action {m.group(1)} is not pinned to a commit with a version comment")
-            uses.add((pinned.group(1), pinned.group(2)))
+            uses.add((pinned[0].group(1), pinned[1].group(1)))
     return sorted(uses)
 
 
@@ -195,9 +222,9 @@ def ci_section():
     """The GitHub Actions and the other pins of the build."""
     lines = ["| GitHub Action | Version |", "|---|---|"] + [f"| {a} | {v} |" for a, v in workflow_actions()]
     cargo = read("Cargo.toml")
-    toolchain = tomllib.loads(read("rust-toolchain.toml"))["toolchain"]["channel"]
-    ab = json.loads(read("tools/abaplint-scip/package.json"))["dependencies"]
-    node = json.loads(read("web/package.json"))["engines"]["node"]
+    toolchain = need(tomllib.loads(read("rust-toolchain.toml")), "toolchain", "channel", source="rust-toolchain.toml")
+    ab = need(json.loads(read("tools/abaplint-scip/package.json")), "dependencies", source="tools/abaplint-scip/package.json")
+    node = need(json.loads(read("web/package.json")), "engines", "node", source="web/package.json")
     pins = ", ".join(f"{k} {v}" for k, v in ab.items())
     edition = find(r'^edition = "(\d+)"', cargo, "edition in Cargo.toml")
     msrv = find(r'^rust-version = "([^"]+)"', cargo, "rust-version in Cargo.toml")
@@ -207,7 +234,7 @@ def ci_section():
 def update_section():
     """How to look for updates."""
     return ["## Checking for updates", "",
-            "- Rust and web: Dependabot (monthly, `.github/dependabot.yml`). Cargo: one pull request for the minor and patch updates, one for the `gix` family, one for the Tree-sitter crates (these two groups take every kind of update, because their members must keep the same version together), one per other major update. Web: one for minor and patch, one per major. By hand: `cargo update --dry-run`, `cd web && npm outdated`.",
+            "- Rust and web: Dependabot (monthly, `.github/dependabot.yml`). Cargo: one pull request for the minor and patch updates, one for the `gix` family, one for the Tree-sitter crates (these two groups take every kind of update, because their members must keep the same version together), one per other major update (a step of a 0.x crate, for example 0.2 to 0.3, counts as minor and lands in the grouped pull request). At most five pull requests are open per ecosystem. Web: one for minor and patch, one per major. By hand: `cargo update --dry-run`, `cd web && npm outdated`.",
             "- Security and yanked versions: the daily job `deps-daily` runs `cargo audit` and `cargo deny check`.",
             "- GitHub Actions: Dependabot (monthly).",
             "- Not watched by any tool: the programs of section 3 and the C/C++ image; the monthly look at their releases is by hand. A new `scip-clang` needs a new image digest and an edit of both language packs.",
@@ -242,11 +269,12 @@ def main():
     """Writes the file, or with `--check` tells whether it is current."""
     text = build()
     if "--check" in sys.argv:
-        if not OUT.exists() or OUT.read_text(encoding=ENC) != text:
+        if not OUT.exists() or OUT.read_bytes() != text.encode(ENC):
             print("docs/third-party.md is stale: run python3 tools/third_party/generate.py", file=sys.stderr)
             return 1
         return 0
-    OUT.write_text(text, encoding=ENC)
+    with OUT.open("w", encoding=ENC, newline="\n") as f:
+        f.write(text)
     return 0
 
 
