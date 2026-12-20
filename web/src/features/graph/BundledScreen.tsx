@@ -259,7 +259,7 @@ function Names(props: {
             const path = () => (unclear().has(name()) ? splitName(name()).path : "");
             return (
               <BareButton
-                class={styles.name}
+                class={styles.usedName}
                 title={moduleLabel(name())}
                 onClick={() => props.onChoose(name())}
               >
