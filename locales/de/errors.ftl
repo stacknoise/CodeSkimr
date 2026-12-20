@@ -76,6 +76,7 @@ error-RES-502 = Der Indexer lief länger als das eingestellte Zeitlimit und wurd
 error-RES-503 = Der Indexer hat mehr Ausgabe geschrieben als erlaubt und wurde gestoppt. Die Verweise der Stufe 1 bleiben.
 error-RES-504 = Der Indexer hat mehr Arbeitsspeicher belegt als erlaubt und wurde gestoppt. Die Verweise der Stufe 1 bleiben.
 error-RES-601 = Der Indexer ließ sich nicht starten oder endete mit einem Fehler. Die Verweise der Stufe 1 bleiben.
+error-RES-602 = Die Übersetzungsdatenbank des Projekts (compile_commands.json) fehlt, ist zu groß oder wurde abgelehnt, weil ein Flag oder ein Pfad darin nicht erlaubt ist. Es wurde kein Indexer gestartet. Die Verweise der Stufe 1 bleiben.
 error-IDX-301 = Ein Suchindex ist veraltet und wird neu aufgebaut.
 error-STO-301 = Das Anwenden einer Datenbankmigration ist fehlgeschlagen.
 error-STO-302 = Ein gleichzeitiger Schreibzugriff hat kollidiert. Der Vorgang kann wiederholt werden.

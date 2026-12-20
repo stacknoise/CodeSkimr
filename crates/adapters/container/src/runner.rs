@@ -5,6 +5,7 @@
 //! sees the host: no mount of the project, no network yet (the proxy comes with the next package),
 //! and everything of the run is removed by its label when the run ends, whatever way it ends.
 
+use codeskimr_domain::RelativePath;
 use codeskimr_shared::INDEX_FILE_NAME;
 use std::path::Path;
 use std::sync::Arc;
@@ -13,8 +14,8 @@ use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     ContainerEngine, ContainerPlan, CopyIn, CopyOut, EngineFailure, EngineKind, IndexArtifact,
-    IndexJob, IndexRunner, IndexerSpec, IndexerStatus, PLACEHOLDER_OUTPUT, PLACEHOLDER_PROJECT,
-    PLACEHOLDER_PROXY_HOST, PLACEHOLDER_PROXY_PORT, ToolIssue, ToolProblem,
+    IndexJob, IndexRunner, IndexerSpec, IndexerStatus, Injected, PLACEHOLDER_OUTPUT,
+    PLACEHOLDER_PROJECT, PLACEHOLDER_PROXY_HOST, PLACEHOLDER_PROXY_PORT, ToolIssue, ToolProblem,
 };
 
 use crate::args::{ContainerSpec, Network, create_args};
@@ -26,6 +27,7 @@ use crate::consts::{
     PROXY_URL_SCHEME, REMOTE_DAEMON_TEXT, ROOT_DAEMON_TEXT, RUN_ID_RANDOM_BYTES,
     RUN_ID_RANDOM_MASK, RUN_LOCK_TEXT, SWEPT_CODE, TEMP_DIR, VOLUME_SUFFIX, WORK_DIR,
 };
+use crate::database::prepare_database;
 use crate::egress::{self, Egress};
 use crate::engine::Engine;
 use crate::error::{ContainerRunError, Failure, failure_text};
@@ -210,6 +212,7 @@ impl ContainerIndexRunner {
         engine: &dyn ContainerEngine,
         job: &IndexJob<'_>,
         spec: &ContainerSpec,
+        database: Option<&(RelativePath, Vec<u8>)>,
         cancel: &CancelToken,
     ) -> Result<String, ContainerRunError> {
         let args = create_args(spec).map_err(|error| failed(Failure::Spec(error)))?;
@@ -229,9 +232,33 @@ impl ContainerIndexRunner {
             root,
             files: &files,
             work: WORK_DIR,
+            injected: &database
+                .map(|(path, bytes)| Injected { path, bytes })
+                .into_iter()
+                .collect::<Vec<_>>(),
         };
         engine.copy_in(&copy, cancel).map_err(started_failed)?;
         Ok(id)
+    }
+
+    /// The checked compilation database and the place it goes to, if the language needs one. The
+    /// one of the project is not copied: only these bytes reach the container.
+    fn database_of(
+        job: &IndexJob<'_>,
+        root: &Path,
+    ) -> Result<Option<(RelativePath, Vec<u8>)>, ContainerRunError> {
+        let Some(name) = job
+            .spec
+            .container
+            .as_ref()
+            .map(|plan| plan.compile_db.as_str())
+            .filter(|name| !name.is_empty())
+        else {
+            return Ok(None);
+        };
+        let path = RelativePath::new(name).map_err(|_| failed(Failure::Io(name.to_owned())))?;
+        let bytes = prepare_database(root).map_err(ContainerRunError::CompileDb)?;
+        Ok(Some((path, bytes)))
     }
 
     fn run_container(
@@ -244,7 +271,9 @@ impl ContainerIndexRunner {
         if cancel.is_cancelled() {
             return Err(ContainerRunError::Cancelled);
         }
-        let id = Self::prepare(engine, job, spec, cancel)?;
+        // The database is read and checked before anything is created: a refusal costs nothing.
+        let database = Self::database_of(job, job.permit.project_root())?;
+        let id = Self::prepare(engine, job, spec, database.as_ref(), cancel)?;
         if cancel.is_cancelled() {
             return Err(ContainerRunError::Cancelled);
         }

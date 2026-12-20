@@ -16,10 +16,11 @@ use std::path::{Component, Path};
 use serde::Deserialize;
 
 use crate::consts::{
-    DRIVE_MARK, IMAGE_DIGEST_HEX_CHARS, IMAGE_DIGEST_MARK, INDEXER_BAD_HOME_DIR, INDEXER_BAD_IMAGE,
-    INDEXER_BAD_NETWORK, INDEXER_BAD_PROGRAM, INDEXER_BAD_SCRATCH_FILE, INDEXER_BAD_SYMBOL_KIND,
-    INDEXER_BAD_VERSION, INDEXER_NO_OUTPUT, INDEXER_UNKNOWN_PLACEHOLDER, NETWORK_OFF, NOTHING,
-    PATH_SEPARATORS, PLACEHOLDER_CLOSE, PLACEHOLDER_OPEN,
+    DRIVE_MARK, IMAGE_DIGEST_HEX_CHARS, IMAGE_DIGEST_MARK, INDEXER_BAD_COMPILE_DB,
+    INDEXER_BAD_HOME_DIR, INDEXER_BAD_IMAGE, INDEXER_BAD_NETWORK, INDEXER_BAD_PROGRAM,
+    INDEXER_BAD_SCRATCH_FILE, INDEXER_BAD_SYMBOL_KIND, INDEXER_BAD_VERSION, INDEXER_NO_OUTPUT,
+    INDEXER_UNKNOWN_PLACEHOLDER, NETWORK_OFF, NOTHING, PATH_SEPARATORS, PLACEHOLDER_CLOSE,
+    PLACEHOLDER_OPEN,
 };
 
 /// The file in which a project names the version of a tool it needs, such as `global.json`.
@@ -211,6 +212,11 @@ pub struct ContainerManifest {
     /// Hosts the egress proxy lets through, port 443 only.
     #[serde(default)]
     pub allowed_hosts: Vec<String>,
+    /// The name of the compilation database in the project folder of the container: the runner
+    /// reads the one of the project, rewrites its paths, checks it and writes the result there.
+    /// A plain file name; empty: the indexer needs none.
+    #[serde(default)]
+    pub compile_db: String,
 }
 
 impl ContainerManifest {
@@ -222,10 +228,14 @@ impl ContainerManifest {
         if !pinned {
             return Err([INDEXER_BAD_IMAGE, self.image.as_str()].concat());
         }
+        if self.compile_db.contains(PATH_SEPARATORS) {
+            return Err([INDEXER_BAD_COMPILE_DB, self.compile_db.as_str()].concat());
+        }
         Ok(ContainerPlan {
             image: self.image.clone(),
             env: pairs(&self.env),
             allowed_hosts: self.allowed_hosts.clone(),
+            compile_db: self.compile_db.clone(),
         })
     }
 }

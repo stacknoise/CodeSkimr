@@ -76,6 +76,7 @@ export type ErrorCode =
   | "RES-503"
   | "RES-504"
   | "RES-601"
+  | "RES-602"
   | "IDX-301"
   | "STO-301"
   | "STO-302"
@@ -263,6 +264,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "RES-503": { id: "RES-503", name: "indexer_output_too_large", group: "RES", class: "limit", severity: "error", retryable: false, description: "An indexer wrote more than level2.max_output_bytes and was stopped; level 1 references stay.", since: "0.1.0", deprecated: false, messageKey: "error-RES-503" },
   "RES-504": { id: "RES-504", name: "indexer_memory_limit", group: "RES", class: "limit", severity: "error", retryable: false, description: "An indexer used more memory than level2.max_memory_mb and was stopped; level 1 references stay.", since: "0.1.0", deprecated: false, messageKey: "error-RES-504" },
   "RES-601": { id: "RES-601", name: "indexer_failed", group: "RES", class: "external", severity: "error", retryable: false, description: "An indexer could not be started or ended with an error; level 1 references stay.", since: "0.1.0", deprecated: false, messageKey: "error-RES-601" },
+  "RES-602": { id: "RES-602", name: "indexer_compile_db_refused", group: "RES", class: "external", severity: "error", retryable: false, description: "The compilation database of a C or C++ project is missing, too large, unreadable or refused by the check of its flags and paths, so no indexer is started; level 1 references stay.", since: "1.1.0", deprecated: false, messageKey: "error-RES-602" },
   "IDX-301": { id: "IDX-301", name: "read_model_stale", group: "IDX", class: "conflict", severity: "info", retryable: false, description: "A read model is older than the current snapshot and is being rebuilt.", since: "0.1.0", deprecated: true, messageKey: "error-IDX-301" },
   "STO-301": { id: "STO-301", name: "schema_migration_failed", group: "STO", class: "conflict", severity: "error", retryable: false, description: "Applying a database migration failed.", since: "0.1.0", deprecated: false, messageKey: "error-STO-301" },
   "STO-302": { id: "STO-302", name: "transaction_conflict", group: "STO", class: "conflict", severity: "error", retryable: true, description: "A concurrent write conflicted; the operation can be retried.", since: "0.1.0", deprecated: false, messageKey: "error-STO-302" },

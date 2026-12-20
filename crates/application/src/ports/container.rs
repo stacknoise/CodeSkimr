@@ -25,6 +25,18 @@ pub struct CopyIn<'a> {
     pub files: &'a [RelativePath],
     /// The work folder in the container.
     pub work: &'a str,
+    /// Files that the runner made itself: they are written into the project folder of the
+    /// container from these bytes, whatever the project holds under that path.
+    pub injected: &'a [Injected<'a>],
+}
+
+/// A file that the runner puts into the copy of the project from its own bytes.
+#[derive(Debug, Clone, Copy)]
+pub struct Injected<'a> {
+    /// Where it lies, relative to the project folder.
+    pub path: &'a RelativePath,
+    /// What it holds.
+    pub bytes: &'a [u8],
 }
 
 /// What `copy_out` takes out of a container.

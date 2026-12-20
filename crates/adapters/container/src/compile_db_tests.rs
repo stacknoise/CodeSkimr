@@ -253,3 +253,33 @@ fn the_output_field_must_lie_in_the_project() {
         Err(Rejection::Path { .. })
     ));
 }
+
+#[test]
+fn the_folder_of_the_host_becomes_the_folder_of_the_container_only_where_the_name_ends() {
+    let text = serde_json::json!([{
+        "directory": "/home/a/proj/build",
+        "file": "/home/a/proj/src/a.c",
+        "command": "gcc -I/home/a/proj/include -I/home/a/proj2/x -I'/home/a/proj' -c /home/a/proj/src/a.c",
+    }])
+    .to_string();
+    let out = rewrite_root(&text, "/home/a/proj/", ROOT).unwrap();
+    assert!(out.contains("\"/work/project/build\""), "{out}");
+    assert!(out.contains("-I/work/project/include"), "{out}");
+    assert!(out.contains("-I/home/a/proj2/x"), "{out}");
+    assert!(out.contains("-I'/work/project'"), "{out}");
+    assert_eq!(
+        check_compile_db(&out, ROOT),
+        Err(Rejection::Path {
+            entry: 0,
+            path: "/home/a/proj2/x".to_owned()
+        })
+    );
+}
+
+#[test]
+fn a_text_with_a_repeated_key_is_not_rewritten() {
+    assert_eq!(
+        rewrite_root(r#"[{"a": 1, "a": 2}]"#, "/x", ROOT),
+        Err(Rejection::NotJson)
+    );
+}

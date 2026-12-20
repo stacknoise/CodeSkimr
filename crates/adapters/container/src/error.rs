@@ -5,6 +5,7 @@ use codeskimr_application::ports::{EngineFailure, ToolProblem};
 use codeskimr_codes::{Coded, ErrorCode};
 
 use crate::args::ArgsError;
+use crate::compile_db::Rejection;
 use crate::files::FilesError;
 
 /// Why the container run did not deliver an index. The index of level 1 stays in every case.
@@ -25,6 +26,9 @@ pub enum ContainerRunError {
     /// The run could not be set up, ended with an error or wrote no index.
     #[error("{}", ErrorCode::IndexerFailed.description())]
     Failed(Failure),
+    /// The compilation database is missing, too large, unreadable or refused by its check.
+    #[error("{}", ErrorCode::IndexerCompileDbRefused.description())]
+    CompileDb(DbProblem),
     /// The consent was withdrawn after the permit was issued.
     #[error("{}", ErrorCode::IndexerNotConfirmed.description())]
     NotConfirmed(#[source] CodedError),
@@ -60,6 +64,7 @@ impl Coded for ContainerRunError {
             Self::OutputTooLarge => ErrorCode::IndexerOutputTooLarge,
             Self::Timeout => ErrorCode::IndexerTimeout,
             Self::Unavailable(_) => ErrorCode::IndexerUnavailable,
+            Self::CompileDb(_) => ErrorCode::IndexerCompileDbRefused,
         }
     }
 }
@@ -72,4 +77,17 @@ pub(crate) fn failure_text(failure: &EngineFailure) -> String {
             String::new()
         }
     }
+}
+
+/// Why the compilation database of the project cannot be given to the indexer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DbProblem {
+    /// None of the places where it is looked for holds one.
+    Missing,
+    /// It is larger than the limit.
+    TooLarge,
+    /// It cannot be read, or it is not a plain file.
+    Unreadable,
+    /// The check refused it.
+    Refused(Rejection),
 }

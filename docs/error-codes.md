@@ -119,6 +119,7 @@ Owner: `codeskimr_parsing, codeskimr_application, codeskimr_scip, codeskimr_inde
 | RES-503 | `indexer_output_too_large` | error | no | 0.1.0 | An indexer wrote more than level2.max_output_bytes and was stopped; level 1 references stay. |
 | RES-504 | `indexer_memory_limit` | error | no | 0.1.0 | An indexer used more memory than level2.max_memory_mb and was stopped; level 1 references stay. |
 | RES-601 | `indexer_failed` | error | no | 0.1.0 | An indexer could not be started or ended with an error; level 1 references stay. |
+| RES-602 | `indexer_compile_db_refused` | error | no | 1.1.0 | The compilation database of a C or C++ project is missing, too large, unreadable or refused by the check of its flags and paths, so no indexer is started; level 1 references stay. |
 
 ## IDX – Search and read models
 

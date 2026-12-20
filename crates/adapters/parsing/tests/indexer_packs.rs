@@ -268,4 +268,22 @@ mod tests {
             fs::remove_dir_all(root).ok();
         }
     }
+
+    #[test]
+    fn the_database_of_a_container_is_a_plain_file_name() {
+        let head = "[indexer]\nname = \"x\"\ninstall_hint = \"y\"\nargs = [\"{output}\"]\n";
+        let container = format!("[indexer.container]\nimage = \"{DIGEST}\"\n");
+        let cases = [
+            ("compile_db = \"compile_commands.json\"\n", true),
+            ("", true),
+            ("compile_db = \"build/compile_commands.json\"\n", false),
+            ("compile_db = \"..\\\\x\"\n", false),
+        ];
+        for (line, valid) in cases {
+            let text = format!("{head}{TOOL}{container}{line}");
+            let root = pack_with(&text);
+            assert_eq!(LanguagePacks::load(&root).is_ok(), valid, "{text}");
+            fs::remove_dir_all(root).ok();
+        }
+    }
 }
