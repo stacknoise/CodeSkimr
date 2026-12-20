@@ -376,3 +376,6 @@ export const AMBIGUOUS_COLUMNS = [
     number: false,
   },
 ] as const;
+
+/** Joins the parts of the tie key of two places, so that "a.rs" + 10 and "a.rs1" + 0 differ. */
+export const TIE_SEPARATOR = "\n";

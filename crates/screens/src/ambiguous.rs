@@ -2,6 +2,7 @@
 //! narrow down to one target (`RES-301`), so that the scan tab can show what the warning counts.
 //! They are made from the stored references when asked; nothing more is stored for them.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use codeskimr_application::access;
@@ -65,38 +66,46 @@ pub struct AmbiguousOut {
     pub places: Vec<AmbiguousPlaceOut>,
 }
 
-/// The symbol with its id and kind, looked up by name in the snapshot.
-fn symbol_out(
-    ports: &AmbiguousPorts,
+/// The symbols of the list with their id and kind, looked up by name in the snapshot once for each
+/// name: the same names come back in many places.
+struct Symbols<'a> {
+    ports: &'a AmbiguousPorts,
     snapshot: SnapshotId,
-    name: &QualifiedName,
-) -> Result<SymbolOut, CodedError> {
-    let found = ports
-        .index
-        .symbol(snapshot, &SymbolKey::Qualified(name.clone()))?;
-    Ok(SymbolOut {
-        id: found.as_ref().map_or(0, |detail| detail.symbol.id.get()),
-        qualified_name: name.as_str().to_owned(),
-        kind: found.map_or_else(String::new, |detail| detail.symbol.kind.label().to_owned()),
-    })
+    known: HashMap<String, SymbolOut>,
 }
 
-fn place_out(
-    ports: &AmbiguousPorts,
-    snapshot: SnapshotId,
-    site: &AmbiguousSite,
-) -> Result<AmbiguousPlaceOut, CodedError> {
-    Ok(AmbiguousPlaceOut {
-        path: site.path.as_str().to_owned(),
-        line: site.span.start().line.saturating_add(LINE_OFFSET),
-        column: site.span.start().column.saturating_add(COLUMN_OFFSET),
-        from: symbol_out(ports, snapshot, &site.from)?,
-        candidates: site
+impl Symbols<'_> {
+    fn get(&mut self, name: &QualifiedName) -> Result<SymbolOut, CodedError> {
+        if let Some(found) = self.known.get(name.as_str()) {
+            return Ok(found.clone());
+        }
+        let found = self
+            .ports
+            .index
+            .symbol(self.snapshot, &SymbolKey::Qualified(name.clone()))?;
+        let out = SymbolOut {
+            id: found.as_ref().map_or(0, |detail| detail.symbol.id.get()),
+            qualified_name: name.as_str().to_owned(),
+            kind: found.map_or_else(String::new, |detail| detail.symbol.kind.label().to_owned()),
+        };
+        self.known.insert(name.as_str().to_owned(), out.clone());
+        Ok(out)
+    }
+
+    fn place(&mut self, site: &AmbiguousSite) -> Result<AmbiguousPlaceOut, CodedError> {
+        let candidates = site
             .targets
             .iter()
-            .map(|target| symbol_out(ports, snapshot, target))
-            .collect::<Result<_, _>>()?,
-    })
+            .map(|target| self.get(target))
+            .collect::<Result<_, _>>()?;
+        Ok(AmbiguousPlaceOut {
+            path: site.path.as_str().to_owned(),
+            line: site.span.start().line.saturating_add(LINE_OFFSET),
+            column: site.span.start().column.saturating_add(COLUMN_OFFSET),
+            from: self.get(&site.from)?,
+            candidates,
+        })
+    }
 }
 
 /// Lists the places of the newest snapshot that level 1 left ambiguous.
@@ -130,12 +139,17 @@ impl Command for ScansAmbiguousPlaces {
             .places
             .for_each_ambiguous_reference(snapshot, &mut |row| collector.push(row))?;
         let found = collector.finish();
+        let mut symbols = Symbols {
+            ports,
+            snapshot,
+            known: HashMap::new(),
+        };
         Ok(AmbiguousOut {
             total: found.total,
             places: found
                 .shown
                 .iter()
-                .map(|site| place_out(ports, snapshot, site))
+                .map(|site| symbols.place(site))
                 .collect::<Result<_, _>>()?,
         })
     }

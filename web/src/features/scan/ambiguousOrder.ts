@@ -1,4 +1,4 @@
-import { AMBIGUOUS_COLUMN } from "./consts";
+import { AMBIGUOUS_COLUMN, TIE_SEPARATOR } from "./consts";
 import type { AmbiguousPlace } from "./types";
 
 /** The value of a place in a column. */
@@ -19,6 +19,6 @@ function valueOf(place: AmbiguousPlace, column: string): string | number {
  * server sends them in. */
 export const PLACE_ORDER = {
   valueOf,
-  tie: (place: AmbiguousPlace) => place.path + place.line,
+  tie: (place: AmbiguousPlace) => [place.path, place.line].join(TIE_SEPARATOR),
   keepOrder: true,
 };
