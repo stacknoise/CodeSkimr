@@ -116,6 +116,15 @@ function Header(props: { loaded: boolean; file: boolean; main: boolean }) {
   );
 }
 
+/** A main project starts on its diagram unless the address names a tab or its rules could not be
+ * linked (then the diagram is empty and the rules are what is to be read). */
+function startOnDiagram(): void {
+  const data = bridgesData();
+  if (!hasBridgesTab() && data?.main === true && data.invalid === undefined) {
+    showTab(TAB.diagram);
+  }
+}
+
 /** The screen "Bridges": the rules that link symbols over the borders of languages, with what they
  * link in the newest scan, and the drafts the files of the project suggest (ADR 0126). */
 export function BridgesScreen() {
@@ -128,14 +137,7 @@ export function BridgesScreen() {
       if (before === undefined) showTab(started);
       if (id !== null) {
         void loadBridges(id).then(() => {
-          // A main project starts on its diagram unless the address names a tab.
-          if (
-            !hasBridgesTab() &&
-            bridgesData()?.main === true &&
-            bridgesData()?.invalid === undefined
-          ) {
-            showTab(TAB.diagram);
-          }
+          startOnDiagram();
           return loadSuggestions(id);
         });
       }
