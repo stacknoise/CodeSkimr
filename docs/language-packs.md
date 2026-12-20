@@ -46,6 +46,10 @@ A capture outside this vocabulary, an invalid query or an unknown grammar fails 
 
 Optional. It tells the parser how a parameter list gives the number of arguments a call can pass: `variadic` (texts of a parameter that takes any number: `params `, `...`), `defaults` (texts of a parameter with a default: ` = `) and `receiver` (text the first parameter of an extension method contains: `this `, not counted; the range reaches one further; the symbol is marked `is_extension` for the resolver, migration 0045). The call patterns of `references.scm` mark the argument list with `@arguments` and a spread with `@spread`; a call without `@arguments` has an unknown count and drops no candidate. Migration 0044 stores the count in `pending_references` and the range in the symbol rows.
 
+## The `[signature]` table (ADR 0262)
+
+Optional. It tells how a signature writes the default value of a parameter, so that the overview of a module (ADR 0259) never sends a value. Two keys: `colon` (`"number"`, the default: a colon in a parameter list starts a value only before a number, as in `def f(b: 4711)`; `"value"`: it starts one before any value, as in Ruby `b: FOO`, while a bare `b:` stays) and `stop_marks` (texts at which the signature ends before anything else is read, the rest is dropped; Go uses `[":="]`). The marks that start a value come from `defaults` of the `[arguments]` table (trimmed), or `=` for a pack without that table. An empty `stop_marks` entry, an unknown key or an unknown `colon` text fails the load with `PRS-301`.
+
 ## The C# pack (WP-24)
 
 `languages/csharp/` is the first real pack (full tier). `language.toml` documents the mapping onto symbol kinds. Decisions worth knowing:

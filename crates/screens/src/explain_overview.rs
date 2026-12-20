@@ -8,7 +8,7 @@
 //! reading the index and the check for secrets are the business of the command.
 
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{CodeIndex, SymbolKey};
+use codeskimr_application::ports::{CodeIndex, SignatureLanguages, SignatureRules, SymbolKey};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{SnapshotId, SymbolId};
 use serde::Serialize;
@@ -34,6 +34,8 @@ pub struct Child {
     pub signature: Option<String>,
     /// The documentation comment, if any.
     pub doc: Option<String>,
+    /// The id of the language of the child, which tells how its signature writes default values.
+    pub language: String,
     /// The file that declares the child; it is only used to leave out a sensitive file and is
     /// never part of the text.
     pub path: String,
@@ -100,6 +102,8 @@ pub struct Place<'a> {
     pub snapshot: SnapshotId,
     /// The module.
     pub id: SymbolId,
+    /// What the packs say about default values in signatures (ADR 0262).
+    pub languages: &'a dyn SignatureLanguages,
 }
 
 /// The overview of the module `name` at `place`, built from the index and reading no file. A module
@@ -120,7 +124,7 @@ pub fn module_text(
         doc_chars: OVERVIEW_DOC_MAX_CHARS,
         signature_chars: OVERVIEW_SIGNATURE_MAX_CHARS,
     };
-    let overview = build(name, &children, &limits);
+    let overview = build(name, &children, &limits, place.languages);
     if overview.total == 0 {
         return Err(CodedError::new(ErrorCode::SymbolHasNoBody));
     }
@@ -165,6 +169,7 @@ pub fn children_of(
             name: detail.symbol.name.to_string(),
             signature: detail.symbol.signature,
             doc: detail.symbol.doc,
+            language: detail.language.to_string(),
             path: detail.path.to_string(),
         })
         .collect();
@@ -196,38 +201,79 @@ fn is_assignment(chars: &[char], at: usize) -> bool {
         && !after.is_some_and(|c| OVERVIEW_NOT_ASSIGN.contains(c))
 }
 
-/// Whether a default value starts at `at`: an `=` that is an assignment, or the colon of a keyword
-/// parameter that is followed by a number.
-fn starts_value(chars: &[char], at: usize, depth: usize) -> bool {
-    match chars.get(at) {
-        Some(&OVERVIEW_ASSIGN) => is_assignment(chars, at),
-        Some(&OVERVIEW_VALUE_COLON) => depth > 0 && number_follows(chars, at),
-        _ => false,
+/// The signature text and the rules of its language, read together by the walk.
+struct Text<'a> {
+    chars: &'a [char],
+    rules: &'a SignatureRules,
+}
+
+impl Text<'_> {
+    /// Whether the characters from `at` on are `mark`.
+    fn mark_at(&self, at: usize, mark: &str) -> bool {
+        mark.chars()
+            .enumerate()
+            .all(|(i, m)| self.chars.get(at + i) == Some(&m))
+    }
+
+    /// Whether a default value starts at `at`: a start mark of the pack (an `=` only where it is an
+    /// assignment), or the colon of a keyword parameter that is followed by a value.
+    fn starts_value(&self, at: usize, depth: usize) -> bool {
+        let assign = self.rules.start_marks.iter().any(|mark| {
+            self.mark_at(at, mark)
+                && (!mark.starts_with(OVERVIEW_ASSIGN) || is_assignment(self.chars, at))
+        });
+        assign
+            || (depth > 0
+                && self.chars.get(at) == Some(&OVERVIEW_VALUE_COLON)
+                && self.value_follows(at))
+    }
+
+    /// Whether a value follows the colon at `at`: a number, or with `colon = "value"` anything but
+    /// the end of the parameter. A double colon (`A::B`) is a path, never a value.
+    fn value_follows(&self, at: usize) -> bool {
+        let neighbour =
+            |i: Option<usize>| i.and_then(|i| self.chars.get(i)) == Some(&OVERVIEW_VALUE_COLON);
+        if neighbour(at.checked_sub(1)) || neighbour(Some(at + 1)) {
+            return false;
+        }
+        let next = self.chars.iter().skip(at + 1).find(|c| !c.is_whitespace());
+        if self.rules.colon_value {
+            return next.is_some_and(|c| *c != OVERVIEW_COMMA && !OVERVIEW_LIST_CLOSE.contains(c));
+        }
+        next.is_some_and(|c| c.is_ascii_digit() || OVERVIEW_SIGNS.contains(c))
     }
 }
 
-/// Whether a number follows the colon at `at`: a keyword default as in `def f(b: 4711)`.
-fn number_follows(chars: &[char], at: usize) -> bool {
-    chars
+/// The text before the first stop mark of the rules.
+fn before_stop<'a>(line: &'a str, rules: &SignatureRules) -> &'a str {
+    let end = rules
+        .stop_marks
         .iter()
-        .skip(at + 1)
-        .find(|c| !c.is_whitespace())
-        .is_some_and(|c| c.is_ascii_digit() || OVERVIEW_SIGNS.contains(c))
+        .filter_map(|mark| line.find(mark.as_str()))
+        .min()
+        .unwrap_or(line.len());
+    line.get(..end).unwrap_or(line)
 }
 
 /// The signature without values: attribute groups at the front, bodies, initial values and default
 /// values are taken away. A signature that holds a quote is dropped as a whole, since a string is a
 /// value that cannot be told from a name.
 #[must_use]
-pub fn plain_signature(signature: &str) -> Option<String> {
-    if signature.contains(OVERVIEW_QUOTES) || signature.contains(OVERVIEW_LAMBDA) {
+pub fn plain_signature(signature: &str, rules: &SignatureRules) -> Option<String> {
+    let line = one_line(signature);
+    let kept = before_stop(&line, rules);
+    if kept.contains(OVERVIEW_QUOTES) || kept.contains(OVERVIEW_LAMBDA) {
         return None;
     }
-    let chars: Vec<char> = one_line(signature).chars().collect();
+    let chars: Vec<char> = kept.chars().collect();
+    let text = Text {
+        chars: &chars,
+        rules,
+    };
     let mut out = String::new();
     let mut scan = Scan::default();
     for (at, &c) in chars.iter().enumerate() {
-        if !scan.step((&chars, at), c, &mut out) {
+        if !scan.step(&text, at, c, &mut out) {
             break;
         }
     }
@@ -247,11 +293,12 @@ struct Scan {
 
 impl Scan {
     /// Handles one character; `false` means the signature ends here.
-    fn step(&mut self, (chars, at): (&[char], usize), c: char, out: &mut String) -> bool {
+    fn step(&mut self, text: &Text<'_>, at: usize, c: char, out: &mut String) -> bool {
+        let chars = text.chars;
         if self.depth == 0 && (c == OVERVIEW_BODY_OPEN || c == OVERVIEW_ASSIGN) {
             return false;
         }
-        if !self.skipping && starts_value(chars, at, self.depth) {
+        if !self.skipping && text.starts_value(at, self.depth) {
             self.skipping = true;
             self.skip_depth = self.depth;
             out.truncate(out.trim_end().len());
@@ -327,12 +374,12 @@ fn doc_line(doc: &str, max: usize) -> Option<String> {
 }
 
 /// The line of a child: its kind, its signature (or its name) and its doc line.
-fn child_line(child: &Child, limits: &Limits) -> String {
+fn child_line(child: &Child, limits: &Limits, rules: &SignatureRules) -> String {
     let name = one_line(&child.name);
     let signature = child
         .signature
         .as_deref()
-        .and_then(plain_signature)
+        .and_then(|signature| plain_signature(signature, rules))
         .map(|plain| cut(&plain, limits.signature_chars))
         .filter(|plain| plain.contains(&name));
     let subject = signature.unwrap_or(name);
@@ -354,7 +401,12 @@ fn child_line(child: &Child, limits: &Limits) -> String {
 /// name are left out, the rest is sorted by name, kind and signature, and as many as fit into
 /// `limits.max_chars` are in the payload.
 #[must_use]
-pub fn build(name: &str, children: &[Child], limits: &Limits) -> Overview {
+pub fn build(
+    name: &str,
+    children: &[Child],
+    limits: &Limits,
+    languages: &dyn SignatureLanguages,
+) -> Overview {
     let patterns = sensitive_patterns();
     let mut allowed: Vec<&Child> = children
         .iter()
@@ -363,7 +415,10 @@ pub fn build(name: &str, children: &[Child], limits: &Limits) -> Overview {
     let left_out = children.len() - allowed.len();
     allowed.sort_by(|a, b| (&a.name, a.kind, &a.signature).cmp(&(&b.name, b.kind, &b.signature)));
     let head = [one_line(name).as_str(), OVERVIEW_HEAD_END].concat();
-    let lines: Vec<String> = allowed.iter().map(|c| child_line(c, limits)).collect();
+    let lines: Vec<String> = allowed
+        .iter()
+        .map(|c| child_line(c, limits, &languages.rules(&c.language)))
+        .collect();
     let whole = join(&head, &lines);
     let mut shown = 0;
     let mut used = head.chars().count();
@@ -395,6 +450,56 @@ fn join(head: &str, lines: &[String]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use codeskimr_application::ports::FixedSignatureLanguages;
+
+    fn sig(text: &str) -> Option<String> {
+        plain_signature(text, &SignatureRules::default())
+    }
+
+    fn with(colon_value: bool, stops: &[&str]) -> SignatureRules {
+        SignatureRules {
+            colon_value,
+            stop_marks: stops.iter().map(|m| (*m).to_owned()).collect(),
+            ..SignatureRules::default()
+        }
+    }
+
+    #[test]
+    fn the_pack_decides_what_a_colon_and_a_stop_mark_mean() {
+        let ruby = with(true, &[]);
+        let plain = |text, rules: &SignatureRules| plain_signature(text, rules).unwrap_or_default();
+        assert_eq!(plain("def f(a, b: FOO, c:)", &ruby), "def f(a, b, c:)");
+        assert_eq!(plain("def f(a, b: A::B, c: 2)", &ruby), "def f(a, b, c)");
+        assert_eq!(
+            plain("def f(a, b: FOO)", &SignatureRules::default()),
+            "def f(a, b: FOO)"
+        );
+        let go = with(false, &[":="]);
+        assert_eq!(plain("x := 4711", &go), "x");
+        assert_eq!(plain("x := \"secret\"", &go), "x");
+        assert_eq!(plain("x = \"secret\"", &go), "");
+        assert_eq!(plain("func f(a int)", &go), "func f(a int)");
+    }
+
+    #[test]
+    fn a_pack_without_a_signature_table_changes_nothing() {
+        let plain = |text| sig(text).unwrap_or_default();
+        assert_eq!(plain("def run(a, b: int = 5)"), "def run(a, b: int)");
+        assert_eq!(
+            plain("fn run(a: u8, b: Option<u8>)"),
+            "fn run(a: u8, b: Option<u8>)"
+        );
+    }
+
+    #[test]
+    fn the_start_marks_come_from_the_pack() {
+        let rules = SignatureRules {
+            start_marks: vec!["#=".to_owned()],
+            ..SignatureRules::default()
+        };
+        let plain = plain_signature("f(a #= 4711, b)", &rules).unwrap_or_default();
+        assert_eq!(plain, "f(a, b)");
+    }
 
     const LIMITS: Limits = Limits {
         max_chars: 10_000,
@@ -408,6 +513,7 @@ mod tests {
             name: name.to_owned(),
             signature: signature.map(str::to_owned),
             doc: doc.map(str::to_owned),
+            language: "csharp".to_owned(),
             path: "src/a.cs".to_owned(),
         }
     }
@@ -415,24 +521,24 @@ mod tests {
     #[test]
     fn a_value_never_stays_in_a_signature() {
         assert_eq!(
-            plain_signature("const int Limit = 5"),
+            sig("const int Limit = 5"),
             Some("const int Limit".to_owned())
         );
-        assert_eq!(plain_signature("string password = \"x\""), None);
+        assert_eq!(sig("string password = \"x\""), None);
         assert_eq!(
-            plain_signature("void Run(int a, int b = 3, string c)"),
+            sig("void Run(int a, int b = 3, string c)"),
             Some("void Run(int a, int b, string c)".to_owned())
         );
         assert_eq!(
-            plain_signature("[ApiKey(Key)] public string Name"),
+            sig("[ApiKey(Key)] public string Name"),
             Some("public string Name".to_owned())
         );
-        assert_eq!(plain_signature("int F() => 4"), Some("int F()".to_owned()));
+        assert_eq!(sig("int F() => 4"), Some("int F()".to_owned()));
     }
 
     #[test]
     fn a_default_value_with_its_own_brackets_never_leaks() {
-        let plain = |text| plain_signature(text).unwrap_or_default();
+        let plain = |text| sig(text).unwrap_or_default();
         assert_eq!(
             plain("void F(int a = G(1, 4711), int b)"),
             "void F(int a, int b)"
@@ -464,7 +570,7 @@ mod tests {
             Some("/// Runs it.\n/// More."),
         );
         assert_eq!(
-            child_line(&c, &LIMITS),
+            child_line(&c, &LIMITS, &SignatureRules::default()),
             "- function void Run(int a): Runs it."
         );
     }
@@ -472,7 +578,10 @@ mod tests {
     #[test]
     fn a_line_break_and_a_control_character_do_not_make_a_second_line() {
         let c = child("field", "a\nb", None, Some("one\u{7}two"));
-        assert_eq!(child_line(&c, &LIMITS), "- field a b: one two");
+        assert_eq!(
+            child_line(&c, &LIMITS, &SignatureRules::default()),
+            "- field a b: one two"
+        );
     }
 
     #[test]
@@ -484,7 +593,12 @@ mod tests {
             child("function", "Alpha", None, None),
             secret,
         ];
-        let overview = build("Co.Mod", &kids, &LIMITS);
+        let overview = build(
+            "Co.Mod",
+            &kids,
+            &LIMITS,
+            &FixedSignatureLanguages::default(),
+        );
         assert_eq!(
             overview.payload,
             "Co.Mod:\n- function Alpha\n- function Zeta"
@@ -506,7 +620,7 @@ mod tests {
             max_chars: 25,
             ..LIMITS
         };
-        let overview = build("M", &kids, &limits);
+        let overview = build("M", &kids, &limits, &FixedSignatureLanguages::default());
         assert_eq!(overview.payload, "M:\n- function Alpha");
         assert_eq!((overview.shown, overview.total), (1, 2));
         assert!(overview.whole.contains("Beta"));

@@ -47,6 +47,8 @@ mod lines;
 mod location;
 mod macro_line;
 mod manifest;
+#[cfg(test)]
+mod manifest_signature_tests;
 mod metrics;
 mod modules;
 #[cfg(test)]
@@ -58,6 +60,7 @@ mod packs;
 mod pattern_languages;
 mod references;
 mod scopes;
+mod signature_languages;
 mod symbols;
 mod syntax_problems;
 mod test_code;
@@ -75,4 +78,5 @@ pub use manifest::Tier;
 pub use pack::LanguagePack;
 pub use packs::{LanguagePacks, PackSummary, tiers};
 pub use pattern_languages::PackPatternLanguages;
+pub use signature_languages::PackSignatureLanguages;
 pub use tools::PackTools;

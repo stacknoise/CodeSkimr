@@ -44,6 +44,7 @@ mod rescan;
 mod retention;
 mod scan_lock;
 mod scope;
+mod signature_languages;
 mod similarity;
 mod source;
 mod states;
@@ -137,6 +138,7 @@ pub use rescan::{LeftOut, PathsReport, ProjectScanner, Rescanned, SkippedFile};
 pub use retention::RetentionStore;
 pub use scan_lock::{ScanLockGuard, ScanLocks};
 pub use scope::{FolderLister, ListedFile, ScopeStore};
+pub use signature_languages::{FixedSignatureLanguages, SignatureLanguages, SignatureRules};
 pub use similarity::{SimilarHit, SimilarQuery, SimilarityIndex};
 pub use source::{
     DiscoveredFile, Excerpt, FetchedSource, FileDiscovery, SourceHold, SourceProvider, SourceRoot,

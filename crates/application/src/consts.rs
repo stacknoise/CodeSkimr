@@ -791,3 +791,6 @@ pub const EDITOR_KIND_VISUAL_STUDIO: &str = "visualstudio";
 
 /// How many targets make a place ambiguous.
 pub const SEVERAL_TARGETS: usize = 2;
+
+/// The mark that starts a default value in a signature when a pack names none (ADR 0262).
+pub const SIGNATURE_ASSIGN_MARK: &str = "=";

@@ -6,7 +6,7 @@ use std::path::Path;
 
 use serde::Deserialize;
 
-use crate::consts::{TIER_BASIC, TIER_FULL};
+use crate::consts::{EMPTY_STOP_MARK, TIER_BASIC, TIER_FULL};
 use crate::error::ParsingError;
 use crate::indexer::IndexerManifest;
 use crate::modules::ModulePaths;
@@ -275,6 +275,29 @@ pub struct ArgumentRules {
     /// it in front of the dot, so it is not counted.
     #[serde(default)]
     pub receiver: Vec<String>,
+}
+
+/// How a pack writes the default value of a parameter in a signature (`[signature]`, ADR 0262).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SignatureTable {
+    /// Whether the colon of a keyword parameter starts a value (default: only before a number).
+    #[serde(default)]
+    pub colon: ColonRule,
+    /// Marks that end the signature before the start marks are read (`:=` of Go).
+    #[serde(default)]
+    pub stop_marks: Vec<String>,
+}
+
+/// What follows the colon of a keyword parameter for it to start a default value.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ColonRule {
+    /// Only a number (`b: 4711`).
+    #[default]
+    Number,
+    /// Any value (`b: FOO`); a bare `b:` stays.
+    Value,
 }
 
 /// The source preparations of a pack (`blank = { ... }` in `language.toml`): each one replaces a
@@ -548,6 +571,9 @@ pub struct PackManifest {
     /// it a pack counts nothing and no overload is ruled out.
     #[serde(default)]
     pub arguments: Option<ArgumentRules>,
+    /// How a default value is written in a signature (ADR 0262); without it the defaults hold.
+    #[serde(default)]
+    pub signature: Option<SignatureTable>,
 }
 
 impl PackManifest {
@@ -563,7 +589,15 @@ impl PackManifest {
         let invalid = |reason: String| ParsingError::invalid(folder.clone(), reason);
         let text =
             fs::read_to_string(dir.join(MANIFEST_FILE)).map_err(|e| invalid(e.to_string()))?;
-        toml::from_str(&text).map_err(|e| invalid(e.to_string()))
+        let manifest: Self = toml::from_str(&text).map_err(|e| invalid(e.to_string()))?;
+        if manifest
+            .signature
+            .as_ref()
+            .is_some_and(|table| table.stop_marks.iter().any(String::is_empty))
+        {
+            return Err(invalid(EMPTY_STOP_MARK.to_owned()));
+        }
+        Ok(manifest)
     }
 }
 

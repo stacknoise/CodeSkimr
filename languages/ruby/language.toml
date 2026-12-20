@@ -28,3 +28,7 @@ literal_nodes = ["integer", "float", "string", "symbol", "simple_symbol", "true"
 decoration_kinds = ["superclass"]
 words = ["Test", "TestCase"]
 type_suffixes = ["Test", "TestCase"]
+
+# The colon of a keyword parameter starts a default value before any value: `b: FOO` (ADR 0262).
+[signature]
+colon = "value"
