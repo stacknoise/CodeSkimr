@@ -17,6 +17,10 @@ const NOT_CALLED_BY_WEB: Record<string, string> = {
   "mcp_log.export": "the export of the MCP log is a command of the console",
   "scans.compare":
     "the screen of the changes asks `scans.impact`, which holds everything this one answers",
+  // The settings tab "Editoren" follows with package 1c of ADR 0261 and takes these out of the list.
+  "editors.list": "the settings tab of the editors follows with package 1c of ADR 0261",
+  "editors.pairing_start": "the settings tab of the editors follows with package 1c of ADR 0261",
+  "editors.revoke": "the settings tab of the editors follows with package 1c of ADR 0261",
   // The screens of the AI code review follow with the packages 2 to 4 of ADR 0257; each package
   // takes the commands it calls out of this list.
 };
