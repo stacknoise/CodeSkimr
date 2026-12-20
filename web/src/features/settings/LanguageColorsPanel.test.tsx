@@ -6,6 +6,12 @@ import { LanguageColorsPanel } from "./LanguageColorsPanel";
 beforeEach(() => resetLanguageColors());
 
 describe("LanguageColorsPanel", () => {
+  it("is a box that is folded by default", () => {
+    render(() => <LanguageColorsPanel />);
+    const box = screen.getByText(/language colou?rs/i).closest("details")!;
+    expect(box.open).toBe(false);
+  });
+
   it("sets the colour of a language and takes it back", () => {
     render(() => <LanguageColorsPanel />);
     const field = screen.getByLabelText(/Rust/);
