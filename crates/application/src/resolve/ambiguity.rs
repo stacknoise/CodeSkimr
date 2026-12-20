@@ -6,10 +6,8 @@ use codeskimr_domain::{
     Confidence, FileId, QualifiedName, Reference, RelativePath, Span, SymbolId,
 };
 
+use crate::consts::SEVERAL_TARGETS;
 use crate::ports::ReferencePlace;
-
-/// How many targets make a place ambiguous.
-const SEVERAL_TARGETS: usize = 2;
 
 /// The places of `references` that have several unchecked targets, with the targets of each, and
 /// the number of references that were looked at. One place is one `(file, span)`; this is the one
