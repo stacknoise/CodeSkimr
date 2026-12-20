@@ -10,7 +10,7 @@ use codeskimr_application::registry::{
     Command, CommandDescriptor, Registry, UiProof, UiProven, require_proof,
 };
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::Principal;
+use codeskimr_domain::{Permission, Principal};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -22,6 +22,7 @@ struct Route {
     descriptor: CommandDescriptor,
     ui_proof: UiProof,
     token_required: bool,
+    editor_key: bool,
     call: Arc<Call>,
 }
 
@@ -38,6 +39,16 @@ pub struct CommandInfo {
     pub shortcut: Option<&'static str>,
     /// Whether the command only reads. Only the others need the installation token.
     pub read_only: bool,
+}
+
+/// Whether command `C` is of the kind that an editor key may open (ADR 0261, decision 3): it only
+/// reads, needs the right `read` and nothing more: not the token for its own sake, not the proof
+/// of the UI. A command that is flagged and is not of this kind is a wiring bug.
+fn may_take_editor_key<C: Command>() -> bool {
+    C::DESCRIPTOR.read_only
+        && C::DESCRIPTOR.permission == Permission::Read
+        && !C::TOKEN_REQUIRED
+        && C::UI_PROOF == UiProof::Never
 }
 
 /// The commands that are reachable over REST. Commands are added by the composition root, which
@@ -71,6 +82,7 @@ impl CommandApi {
         let wiring_bug = || CodedError::new(ErrorCode::UnexpectedInternalError);
         if self.registry.descriptor(descriptor.id).is_none()
             || self.routes.contains_key(descriptor.id.as_str())
+            || (C::EDITOR_KEY && !may_take_editor_key::<C>())
         {
             return Err(wiring_bug());
         }
@@ -87,6 +99,7 @@ impl CommandApi {
                 descriptor,
                 ui_proof: C::UI_PROOF,
                 token_required: C::TOKEN_REQUIRED,
+                editor_key: C::EDITOR_KEY,
                 call: Arc::new(call),
             },
         );
@@ -122,6 +135,12 @@ impl CommandApi {
         self.routes
             .get(id)
             .is_some_and(|route| route.token_required)
+    }
+
+    /// Whether a paired editor may call the exposed command `id` with its key (ADR 0261).
+    #[must_use]
+    pub fn editor_key(&self, id: &str) -> bool {
+        self.routes.get(id).is_some_and(|route| route.editor_key)
     }
 
     /// Whether the exposed command `id` needs, or can use, the proof of the UI.

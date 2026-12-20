@@ -37,7 +37,12 @@ impl ConfirmationWindow for Counting {
     }
 }
 
-fn call(url: &str, request: (&str, &str), headers: &[&str], body: &str) -> (u16, String) {
+pub(crate) fn call(
+    url: &str,
+    request: (&str, &str),
+    headers: &[&str],
+    body: &str,
+) -> (u16, String) {
     let address = url.trim_start_matches(URL_SCHEME);
     let mut lines = vec![format!("{} {} HTTP/1.1", request.0, request.1)];
     if !headers.iter().any(|h| h.starts_with("Host:")) {
@@ -57,7 +62,7 @@ fn call(url: &str, request: (&str, &str), headers: &[&str], body: &str) -> (u16,
     )
 }
 
-const JSON: &str = "Content-Type: application/json";
+pub(crate) const JSON: &str = "Content-Type: application/json";
 const WINDOW: (&str, &str) = ("POST", "/api/v1/level2/confirm-window");
 
 /// Everything the guard refuses, before any window is asked for.
@@ -183,7 +188,9 @@ fn mcp_has_no_tool(url: &str, token: &str) {
 }
 
 /// A configuration with the switch on, and a catalog that holds project 1.
-fn switched_on(data: &std::path::Path) -> (Locations, GlobalOptions, Config, Arc<SqliteStore>) {
+pub(crate) fn switched_on(
+    data: &std::path::Path,
+) -> (Locations, GlobalOptions, Config, Arc<SqliteStore>) {
     let config_file = data.join("user.toml");
     std::fs::write(&config_file, "[level2]\nenabled = true\n").unwrap();
     let mut locations: Locations = crate::mcp_http_tests::locations(&data.join("state"));
@@ -209,7 +216,7 @@ fn switched_on(data: &std::path::Path) -> (Locations, GlobalOptions, Config, Arc
 }
 
 /// A window that only counts how often it was opened.
-fn counting_window(opened: &Arc<AtomicUsize>) -> Window {
+pub(crate) fn counting_window(opened: &Arc<AtomicUsize>) -> Window {
     Window {
         port: Arc::new(Counting(Arc::clone(opened))),
         launch: Launch::Window,
@@ -224,7 +231,7 @@ fn the_window_route_and_the_commands_of_the_switch_follow_the_guard_end_to_end()
     let events = EventBus::new();
     let secrets = crate::memory_keystore::secrets();
     let window = counting_window(&opened);
-    let (api, desk) = command_api_over(
+    let (api, desk, _pairing) = command_api_over(
         &catalog,
         &config,
         (&global, &locations),
@@ -236,6 +243,7 @@ fn the_window_route_and_the_commands_of_the_switch_follow_the_guard_end_to_end()
         ui: test_ui(),
         api,
         confirmation: Some(desk),
+        editors: None,
         mcp: Some(http_service(&config, &locations, (events.clone(), &secrets)).unwrap()),
         events,
         token_lock: None,

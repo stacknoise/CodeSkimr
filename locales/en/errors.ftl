@@ -170,3 +170,7 @@ error-XPL-603 = The model used up its token limit before it wrote an answer, as 
 error-XPL-604 = Too many requests to the AI run at the same time. Wait until one is done and try again.
 error-XPL-403 = This code looks like it contains a secret such as a key or a password, so it is not sent to an AI provider.
 error-XPL-404 = The code was not sent: the preview of what is sent was not confirmed, or the code changed since. Look at the preview and confirm it again.
+error-EDT-201 = Too many wrong pairing codes were sent, so connecting editors is paused for a short time. Wait about ten minutes, then request a new code in Settings under "Editors".
+error-EDT-202 = This editor is not connected (any more).
+error-EDT-401 = The pairing code is wrong or has expired. Request a new code in Settings under "Editors" and enter it in the editor within two minutes.
+error-EDT-501 = 16 editors are connected already, which is the most. Disconnect one in Settings under "Editors", then try again.

@@ -241,9 +241,10 @@ pub const PEM_PRIVATE: &str = "PRIVATE KEY";
 /// Beginning of the last line of a PEM block.
 pub const PEM_END: &str = "-----END ";
 /// Beginnings of well-known tokens: GitHub, GitLab, Slack, AWS, JWT, API keys, and the `csk_`
-/// tokens of `CodeSkimr` itself (ADR 0019, S-01).
-pub const TOKEN_PREFIXES: [&str; 23] = [
+/// tokens of `CodeSkimr` itself (ADR 0019, S-01) and the `cske_` keys of paired editors (ADR 0261).
+pub const TOKEN_PREFIXES: [&str; 24] = [
     "csk_",
+    "cske_",
     "ASIA",
     "sk_live_",
     "sk_test_",

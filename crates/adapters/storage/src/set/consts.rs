@@ -73,7 +73,21 @@ pub const REGISTRY_SCHEMA: &str = "\
     CREATE TABLE IF NOT EXISTS mcp_state (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT; \
     CREATE TABLE IF NOT EXISTS instruction_state ( \
         project INTEGER NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, \
-        PRIMARY KEY (project, key)) WITHOUT ROWID;";
+        PRIMARY KEY (project, key)) WITHOUT ROWID; \
+    CREATE TABLE IF NOT EXISTS editor_keys ( \
+        id INTEGER PRIMARY KEY AUTOINCREMENT, \
+        digest BLOB NOT NULL UNIQUE CHECK (length(digest) = 32), \
+        name TEXT NOT NULL, \
+        kind TEXT NOT NULL CHECK (kind IN ('vscode', 'visualstudio')), \
+        host TEXT NOT NULL, \
+        created INTEGER NOT NULL, \
+        last_used INTEGER, \
+        revoked INTEGER) STRICT; \
+    CREATE TABLE IF NOT EXISTS editor_pairing ( \
+        id INTEGER PRIMARY KEY CHECK (id = 1), \
+        wrong_tries INTEGER NOT NULL, \
+        window_start INTEGER NOT NULL, \
+        paused_until INTEGER NOT NULL) STRICT;";
 /// The installation id, if one was written.
 pub const INSTALLATION_ID: &str = "SELECT id FROM installation LIMIT 1";
 /// Writes the installation id.
@@ -331,3 +345,26 @@ pub const PROJECT_DETACH_CHILDREN: &str = "UPDATE projects SET parent = NULL, \
 pub const PROJECT_CLONE_PATHS: &str = "SELECT sub_path FROM projects WHERE kind = ?1 \
     AND branch = ?3 AND removing = 0 AND sub_path != '' \
     AND (location = ?2 OR substr(location, 1, length(?2) + 1) = ?2 || char(31)) ORDER BY number";
+
+/// Stores a key if fewer than the given number of keys are valid: digest, name, kind, host,
+/// created, most valid keys. The count and the insert are one statement.
+pub const EDITOR_KEY_INSERT: &str = "INSERT INTO editor_keys (digest, name, kind, host, created) \
+    SELECT ?1, ?2, ?3, ?4, ?5 WHERE (SELECT COUNT(*) FROM editor_keys WHERE revoked IS NULL) < ?6";
+/// The digests of the valid keys.
+pub const EDITOR_KEY_LIVE: &str =
+    "SELECT id, digest FROM editor_keys WHERE revoked IS NULL ORDER BY id";
+/// Notes a use of a key unless it was noted lately: now, number, earliest time of the last note.
+pub const EDITOR_KEY_TOUCH: &str = "UPDATE editor_keys SET last_used = ?1 \
+    WHERE id = ?2 AND revoked IS NULL AND (last_used IS NULL OR last_used <= ?3)";
+/// The valid keys for the list.
+pub const EDITOR_KEY_LIST: &str = "SELECT id, name, kind, host, created, last_used \
+    FROM editor_keys WHERE revoked IS NULL ORDER BY id";
+/// Revokes a valid key: time, number.
+pub const EDITOR_KEY_REVOKE: &str =
+    "UPDATE editor_keys SET revoked = ?1 WHERE id = ?2 AND revoked IS NULL";
+/// The state of the pairing.
+pub const EDITOR_PAIRING_GET: &str =
+    "SELECT wrong_tries, window_start, paused_until FROM editor_pairing WHERE id = 1";
+/// Writes the state of the pairing: wrong tries, start of the window, end of the pause.
+pub const EDITOR_PAIRING_SET: &str = "INSERT OR REPLACE INTO editor_pairing \
+    (id, wrong_tries, window_start, paused_until) VALUES (1, ?1, ?2, ?3)";

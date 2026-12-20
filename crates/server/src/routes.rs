@@ -21,6 +21,7 @@ use tokio::time::timeout;
 
 use crate::commands::CommandInfo;
 use crate::consts::{API_PREFIX, BODY_READ_TIMEOUT, MAX_BODY_BYTES, MEDIA_PARAMETER_SEPARATOR};
+use crate::editor_keys::editor_key_of;
 use crate::error::Failure;
 use crate::peer::PeerAddr;
 use crate::state::AppState;
@@ -67,6 +68,11 @@ pub async fn run(
     headers: HeaderMap,
     body: Body,
 ) -> Result<Json<Value>, Failure> {
+    // An editor key is checked before everything else, so that it never reaches the proof of the
+    // UI or the token (ADR 0261).
+    if let Some(key) = editor_key_of(&headers) {
+        return run_for_editor(&app, &id, key.to_owned(), body, &headers).await;
+    }
     // The proof of the UI comes before the right (ADR 0153): a command that requires it is
     // refused here, whatever the caller may do.
     let proof = ui_proof_of(&app, &id, &headers, peer.map(|Extension(peer)| peer))?;
@@ -74,13 +80,46 @@ pub async fn run(
         .api
         .descriptor(&id)
         .filter(|descriptor| access::require(&app.principal, descriptor.permission).is_ok());
-    if descriptor.is_none_or(needs_token) || app.api.token_required(&id) {
+    if descriptor.is_none_or(needs_token) || app.api.token_required(&id) || app.api.editor_key(&id)
+    {
         app.guard.check_token(&headers)?;
     }
     descriptor.ok_or_else(|| Failure::code(ErrorCode::CommandNotFound))?;
     let input = read_input(&headers, body, MAX_BODY_BYTES).await?;
     let output = app.api.run_with(app.principal, proof, &id, input).await?;
     Ok(Json(output))
+}
+
+/// The call of a command with an editor key (ADR 0261, decision 3). The key is checked first,
+/// against the digests in the catalog: a wrong or revoked one is `API-401`. A right key opens
+/// exactly the commands that carry the flag, and for any other command, existing or not, the
+/// answer is the one for an unknown command (`API-201`), so the key is no way to learn which
+/// commands there are.
+async fn run_for_editor(
+    app: &AppState,
+    id: &str,
+    key: String,
+    body: Body,
+    headers: &HeaderMap,
+) -> Result<Json<Value>, Failure> {
+    let keys = app
+        .editor_keys
+        .clone()
+        .ok_or_else(|| Failure::code(ErrorCode::TokenMissingOrInvalid))?;
+    tokio::task::spawn_blocking(move || keys.authenticate(&key))
+        .await
+        .map_err(|_| Failure::code(ErrorCode::UnexpectedInternalError))??;
+    let opens = app.api.editor_key(id)
+        && app.api.descriptor(id).is_some_and(|descriptor| {
+            access::require(&app.principal, descriptor.permission).is_ok()
+        });
+    if !opens {
+        return Err(Failure::code(ErrorCode::CommandNotFound));
+    }
+    let input = read_input(headers, body, MAX_BODY_BYTES).await?;
+    Ok(Json(
+        app.api.run_with(app.principal, None, id, input).await?,
+    ))
 }
 
 /// The JSON value of the body; no body is `null`, which is the input of a command without input.
@@ -106,7 +145,11 @@ pub async fn read_json<T: DeserializeOwned>(
 ///
 /// Anything but `application/json` is refused: a form or a plain-text request from another site
 /// needs no CORS preflight, a JSON one does, and CORS is closed (S-04).
-async fn read_body(headers: &HeaderMap, body: Body, limit: usize) -> Result<Bytes, Failure> {
+pub(crate) async fn read_body(
+    headers: &HeaderMap,
+    body: Body,
+    limit: usize,
+) -> Result<Bytes, Failure> {
     let bytes = timeout(BODY_READ_TIMEOUT, to_bytes(body, limit))
         .await
         .map_err(|_| Failure::code(ErrorCode::RequestTimedOut))?

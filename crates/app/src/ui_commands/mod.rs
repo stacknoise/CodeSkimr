@@ -203,13 +203,12 @@ use codeskimr_i18n::Messages;
 use codeskimr_parsing::{
     Blake3Digest, LanguagePacks, PackPatternLanguages, TreeSitterFlowReader, TreeSitterHighlighter,
 };
-use codeskimr_server::CommandApi;
+use codeskimr_server::{CommandApi, PairingDesk};
 use codeskimr_source::{FolderMentions, FolderText};
-
-pub(crate) use status::{mark_ready, mark_started};
 
 use crate::bridge_links::StoredBridges;
 use crate::clock::SystemClock;
+use crate::editor_wiring::{expose_editors, register_editors};
 use crate::file_opener::SystemOpener;
 use crate::folder_dialog::{FolderPicker, SystemPicker};
 use crate::job_mirror::now_ms;
@@ -220,6 +219,7 @@ use crate::project_roots::ProjectRoots;
 use crate::running::RunningScans;
 use crate::scan::BrowserRun;
 use crate::scan_compare;
+use crate::scan_lock::FileScanLocks;
 use crate::ui_settings::UiSettingsFile;
 use crate::wiring::{Secrets, index_runner, indexer_check, tool_checker};
 pub(crate) use alerts::{
@@ -240,12 +240,10 @@ use codeskimr_application::activity::Activity;
 use codeskimr_application::bridge_uses::ProjectBridges;
 use codeskimr_screens::architecture::{ArchitectureSettingsGet, ArchitectureSettingsSet};
 use codeskimr_screens::code_map::StatsCodeMap;
-use codeskimr_screens::explain_cache::AiCache;
-
-use crate::scan_lock::FileScanLocks;
 use codeskimr_screens::conventions_findings::{ConventionsFindings, Found};
 use codeskimr_screens::conventions_runs::Runs;
 use codeskimr_screens::drift::StatsDrift;
+use codeskimr_screens::explain_cache::AiCache;
 use codeskimr_screens::explain_inflight::AiInflight;
 use codeskimr_screens::explain_search::ExplanationSearch;
 use codeskimr_screens::hotspots::{StatsHotspotSeries, StatsHotspots};
@@ -334,6 +332,7 @@ use snapshots::{SnapshotListPorts, SnapshotsList};
 use source::ExplorerSource;
 use stats::{StatsOverview, StatsPorts, StatsRanking};
 use status::{BudgetTargets, StatusInfo};
+pub(crate) use status::{mark_ready, mark_started};
 use symbol::ExplorerSymbol;
 pub(crate) use symbol_compare::{CompareSymbolsInput, SideInput};
 use symbol_compare::{SymbolCompare, SymbolComparePorts};
@@ -483,7 +482,7 @@ pub fn command_api_with_catalog(
         (events, secrets),
         (run, window),
     )
-    .map(|(api, _desk)| (api, catalog))
+    .map(|(api, _desk, _pairing)| (api, catalog))
 }
 
 /// Like [`command_api_probing`], but over a `catalog` that the caller opened, so that the MCP
@@ -499,7 +498,7 @@ pub fn command_api_over(
     (global, locations): (&GlobalOptions, &Locations),
     (events, secrets): (EventBus, Arc<Secrets>),
     ((runner, running), window): ((Option<Arc<dyn IndexRunner>>, RunningScans), Window),
-) -> Result<(CommandApi, Arc<ConfirmationDesk>), CodedError> {
+) -> Result<(CommandApi, Arc<ConfirmationDesk>, Arc<PairingDesk>), CodedError> {
     let runner = runner.unwrap_or_else(|| index_runner(locations, &config.level2));
     let indexers = indexer_check(locations, runner.clone())?;
     let tools = tool_checker(catalog, (locations, runner))?;
@@ -534,9 +533,10 @@ pub fn command_api_over(
     )?;
     let desk = confirmation_desk(catalog, config, (global, locations), window);
     register_level2(&mut registry, catalog, &desk)?;
+    let pairing = register_editors(&mut registry, catalog)?;
     let mut api = CommandApi::new(Arc::new(registry));
-    expose_all(&mut api)?;
-    Ok((api, desk))
+    expose_all(&mut api).and_then(|()| expose_editors(&mut api))?;
+    Ok((api, desk, pairing))
 }
 
 /// The list of the retained scans and the commands of the number of scans a project keeps

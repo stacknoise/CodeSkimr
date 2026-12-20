@@ -9,8 +9,10 @@ use tokio::sync::{Semaphore, watch};
 
 use crate::assets::Assets;
 use crate::commands::CommandApi;
+use crate::editor_keys::EditorKeys;
 use crate::guard::Guard;
 use crate::launch::LaunchCodes;
+use crate::pairing::PairingDesk;
 use crate::settings::UiSettings;
 
 /// The shared state of the router. Cloning is cheap: everything is behind an `Arc` or `Copy`.
@@ -37,4 +39,8 @@ pub struct AppState {
     /// The desk behind the route that opens the confirmation window; without one the route does
     /// not exist (ADR 0071).
     pub confirmation: Option<Arc<ConfirmationDesk>>,
+    /// The check of editor keys; without it every editor key is refused (ADR 0261).
+    pub editor_keys: Option<Arc<EditorKeys>>,
+    /// The desk behind `POST /api/v1/editors/pair`; without it the route does not exist.
+    pub pairing: Option<Arc<PairingDesk>>,
 }

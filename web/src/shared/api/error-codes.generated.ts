@@ -172,6 +172,10 @@ export type ErrorCode =
   | "XPL-602"
   | "XPL-603"
   | "XPL-604"
+  | "EDT-201"
+  | "EDT-202"
+  | "EDT-401"
+  | "EDT-501"
 ;
 
 /** Static data of one error code. */
@@ -360,4 +364,8 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "XPL-602": { id: "XPL-602", name: "ai_provider_refused", group: "XPL", class: "external", severity: "error", retryable: false, description: "The AI provider refused the request or answered with something that is not an explanation, for example a wrong API key or an unknown model (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-602" },
   "XPL-603": { id: "XPL-603", name: "ai_answer_cut_off", group: "XPL", class: "external", severity: "error", retryable: false, description: "The model used up explain.ai.max_output_tokens before it wrote an answer, as a reasoning model does with its thoughts. Raise the limit (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-603" },
   "XPL-604": { id: "XPL-604", name: "ai_too_many_requests", group: "XPL", class: "external", severity: "error", retryable: true, description: "More requests to the AI provider run at the same time than the program allows; a new one is not started (ADR 0199).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-604" },
+  "EDT-201": { id: "EDT-201", name: "editor_pairing_paused", group: "EDT", class: "not_found", severity: "error", retryable: true, description: "Too many wrong pairing codes were sent, so pairing is paused for a while; the answer says in Retry-After how long. Start a new pairing in the app after the pause (ADR 0261).", since: "1.1.0", deprecated: false, messageKey: "error-EDT-201" },
+  "EDT-202": { id: "EDT-202", name: "editor_not_found", group: "EDT", class: "not_found", severity: "error", retryable: false, description: "No connected editor has this id, or its key was disconnected already (ADR 0261).", since: "1.1.0", deprecated: false, messageKey: "error-EDT-202" },
+  "EDT-401": { id: "EDT-401", name: "editor_pairing_code_invalid", group: "EDT", class: "permission", severity: "error", retryable: false, description: "The pairing code is wrong, used, expired or voided; the answer does not say which. Start a new pairing in the app (ADR 0261).", since: "1.1.0", deprecated: false, messageKey: "error-EDT-401" },
+  "EDT-501": { id: "EDT-501", name: "too_many_editor_keys", group: "EDT", class: "limit", severity: "error", retryable: false, description: "16 editors are connected already, which is the most. Disconnect one in the settings, then pair again (ADR 0261).", since: "1.1.0", deprecated: false, messageKey: "error-EDT-501" },
 };

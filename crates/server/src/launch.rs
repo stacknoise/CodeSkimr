@@ -11,9 +11,7 @@ use std::time::{Duration, Instant};
 use secrecy::{ExposeSecret, SecretString};
 use zeroize::Zeroizing;
 
-use crate::consts::{
-    HEX_DIGIT_BITS, HEX_LOW_MASK, HEX_RADIX, LAUNCH_CODE_BYTES, LAUNCH_CODE_HEX_LEN,
-};
+use crate::consts::LAUNCH_CODE_BYTES;
 
 struct Pending {
     digest: blake3::Hash,
@@ -49,14 +47,7 @@ impl LaunchCodes {
     pub fn issue(&self, token: &str) -> Option<SecretString> {
         let mut bytes = Zeroizing::new([u8::default(); LAUNCH_CODE_BYTES]);
         getrandom::fill(bytes.as_mut()).ok()?;
-        let mut code = Zeroizing::new(String::with_capacity(LAUNCH_CODE_HEX_LEN));
-        for byte in bytes.iter() {
-            code.extend(char::from_digit(
-                u32::from(byte >> HEX_DIGIT_BITS),
-                HEX_RADIX,
-            ));
-            code.extend(char::from_digit(u32::from(byte & HEX_LOW_MASK), HEX_RADIX));
-        }
+        let code = crate::hex::encode(bytes.as_ref());
         let pending = Pending {
             digest: blake3::hash(code.as_bytes()),
             token: SecretString::from(token),
@@ -132,7 +123,7 @@ mod tests {
         let codes = store();
         let first = codes.issue(TOKEN).unwrap();
         let second = codes.issue(TOKEN).unwrap();
-        assert_eq!(reveal(&first).len(), LAUNCH_CODE_HEX_LEN);
+        assert_eq!(reveal(&first).len(), LAUNCH_CODE_BYTES * 2);
         assert!(reveal(&first).chars().all(|c| c.is_ascii_hexdigit()));
         assert_ne!(reveal(&first), reveal(&second));
     }

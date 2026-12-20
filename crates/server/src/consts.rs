@@ -24,10 +24,10 @@ pub const INDEX_FILE: &str = "index.html";
 
 /// Random bytes of a launch code: 128 bits (ADR 0028).
 pub const LAUNCH_CODE_BYTES: usize = 16;
-/// Hexadecimal digits of a launch code.
-pub const LAUNCH_CODE_HEX_LEN: usize = 32;
 /// Bits in a hexadecimal digit.
 pub const HEX_DIGIT_BITS: u32 = 4;
+/// Hexadecimal digits that one byte takes.
+pub const HEX_DIGITS_PER_BYTE: usize = 2;
 /// Mask of the low hexadecimal digit of a byte.
 pub const HEX_LOW_MASK: u8 = 0x0F;
 /// Radix of hexadecimal digits.
@@ -53,7 +53,10 @@ pub const LOG_LAUNCH_CODE_REFUSED: &str = "launch_code_refused";
 pub const FETCH_SITE_HEADER: &str = "sec-fetch-site";
 /// Values of `Sec-Fetch-Site` that a request of this server's own page or of the address bar
 /// has. A request from another site (`cross-site`, `same-site`) never does.
-pub const FETCH_SITE_OWN: [&str; 2] = [FETCH_SITE_SAME_ORIGIN, "none"];
+pub const FETCH_SITE_OWN: [&str; 2] = [FETCH_SITE_SAME_ORIGIN, FETCH_SITE_NONE];
+/// The `Sec-Fetch-Site` value of a request that was typed or bookmarked. The pairing route accepts
+/// this one and no header at all, nothing else (ADR 0261).
+pub const FETCH_SITE_NONE: &str = "none";
 /// The only `Sec-Fetch-Site` value that proves a request comes from the page of this server: the
 /// proof of the UI (ADR 0153) does not accept a request without the header or typed into the bar.
 pub const FETCH_SITE_SAME_ORIGIN: &str = "same-origin";
@@ -190,3 +193,60 @@ pub const SEGMENT_SEPARATOR: char = '/';
 pub const EXTENSION_SEPARATOR: char = '.';
 /// Characters besides letters and digits that a path segment may hold.
 pub const SEGMENT_EXTRA: [char; 3] = ['.', '_', '-'];
+
+/// Route that pairs an editor with the app: the one place where a short code is exchanged for an
+/// editor key. It lies outside the command registry (ADR 0261, decision 4).
+pub const PAIR_PATH: &str = "/api/v1/editors/pair";
+/// Start of the path of a command call; an editor key is accepted nowhere else (ADR 0261).
+pub const COMMAND_RUN_PREFIX: &str = "/api/v1/commands/";
+/// Start of every editor key (ADR 0261); the log redaction of S-01 masks it.
+pub const EDITOR_KEY_PREFIX: &str = "cske_";
+/// Random bytes of an editor key: 256 bits (ADR 0261).
+pub const EDITOR_KEY_BYTES: usize = 32;
+/// Hexadecimal digits of an editor key after the prefix.
+pub const EDITOR_KEY_HEX_LEN: usize = 64;
+/// Most editor keys that are valid at once (`EDT-501`).
+/// Fixed limit (ADR 0221): bounds the keys a pairing can add.
+pub const EDITOR_KEYS_MAX_LIVE: u32 = 16;
+/// A key notes its last use at most this often, in seconds.
+/// Fixed time (ADR 0221): one write a minute, however busy the editor is.
+pub const EDITOR_TOUCH_GAP_SECONDS: i64 = 60;
+/// Largest body of the pairing request: a small JSON object with code, name and kind.
+/// Fixed limit (ADR 0221): a hostile body must stay small.
+pub const MAX_PAIR_BYTES: usize = 1024;
+/// Most characters of the name of an editor.
+/// Fixed limit (ADR 0221): bounds what the pairing route stores.
+pub const EDITOR_NAME_MAX_CHARS: usize = 64;
+/// The characters of a pairing code: digits and capital letters without look-alikes (no 0, 1, I
+/// or O), 32 of them, so that each character carries 5 bits.
+pub const PAIRING_ALPHABET: &[u8; 32] = b"23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+/// Characters of a pairing code: 8 of 5 bits are 40 bits.
+pub const PAIRING_CODE_LEN: usize = 8;
+/// Mask of the 5 bits of one character of a pairing code.
+pub const PAIRING_CHAR_MASK: u8 = 0x1F;
+/// How long a pairing code is valid, in seconds.
+/// Fixed time (ADR 0221): short, so that a code seen on the screen is of little use.
+pub const PAIRING_CODE_LIFETIME_SECONDS: i64 = 120;
+/// Wrong pairing codes within the window that start the pause.
+/// Fixed limit (ADR 0221): with 40 bits per code, five tries do not find one.
+pub const PAIRING_WRONG_LIMIT: u32 = 5;
+/// The window in which wrong pairing codes are counted, in seconds.
+/// Fixed time (ADR 0221): the window of the limit of wrong codes.
+pub const PAIRING_WINDOW_SECONDS: i64 = 600;
+/// How long the pairing is paused after too many wrong codes, in seconds.
+/// Fixed time (ADR 0221): the pause after too many wrong codes.
+pub const PAIRING_PAUSE_SECONDS: i64 = 600;
+/// The state of the pairing is written to the catalog at most this often, in seconds, besides
+/// when the pause starts.
+/// Fixed time (ADR 0221): a caller without a key cannot cause a write per request.
+pub const PAIRING_SAVE_GAP_SECONDS: i64 = 60;
+/// Event name in the log when an editor was paired. The key and the code are never logged.
+pub const LOG_EDITOR_PAIRED: &str = "editor_paired";
+/// Event name in the log when a pairing request was refused.
+pub const LOG_EDITOR_PAIRING_REFUSED: &str = "editor_pairing_refused";
+/// Event name in the log when the pause of the pairing started.
+pub const LOG_EDITOR_PAIRING_PAUSED: &str = "editor_pairing_paused";
+/// Event name in the log when the state of the pairing could not be written.
+pub const LOG_EDITOR_PAIRING_STATE_LOST: &str = "editor_pairing_state_not_saved";
+/// Event name in the log when a key was used; the log names the number of the key only.
+pub const LOG_EDITOR_KEY_USED: &str = "editor_key_used";
