@@ -214,6 +214,7 @@ export const SETTINGS_TAB = {
   access: "access",
   ai: "ai",
   mcp: "mcp",
+  editors: "editors",
   effective: "effective",
   info: "info",
   diagnosis: "diagnosis",
@@ -227,6 +228,7 @@ export const SETTINGS_TABS = [
   { id: SETTINGS_TAB.access, label: I18N_KEYS.SETTINGS_TAB_ACCESS },
   { id: SETTINGS_TAB.ai, label: I18N_KEYS.SETTINGS_TAB_AI },
   { id: SETTINGS_TAB.mcp, label: I18N_KEYS.SETTINGS_TAB_MCP },
+  { id: SETTINGS_TAB.editors, label: I18N_KEYS.SETTINGS_TAB_EDITORS },
   { id: SETTINGS_TAB.effective, label: I18N_KEYS.SETTINGS_TAB_EFFECTIVE },
   { id: SETTINGS_TAB.info, label: I18N_KEYS.SETTINGS_TAB_INFO },
   { id: SETTINGS_TAB.diagnosis, label: I18N_KEYS.SETTINGS_TAB_DIAGNOSIS },
@@ -423,7 +425,11 @@ export const MS_PER_SECOND = 1000;
 export const COUNTDOWN_PAD = 2;
 
 /** The parts of the address that hold the sort of the two tables, each its own (ADR 0157). */
-export const SORT_KEY = { parameters: "sort-parameters", indexers: "sort-indexers" } as const;
+export const SORT_KEY = {
+  parameters: "sort-parameters",
+  indexers: "sort-indexers",
+  editors: "sort-editors",
+} as const;
 
 /** The role of a tab in the tab bar of the settings. */
 export const TAB_ROLE = "tab";
@@ -461,3 +467,33 @@ export const AI_PROVIDERS = [
 export const COLOR_FIELD_TYPE = "color";
 /** What the colour field shows for a language that has no chosen colour yet. */
 export const DEFAULT_COLOR_SWATCH = "#6b7280";
+
+/** The commands of the connected editors (ADR 0261, decision 4). */
+export const EDITORS_LIST_COMMAND = "editors.list";
+export const EDITORS_PAIRING_COMMAND = "editors.pairing_start";
+export const EDITORS_REVOKE_COMMAND = "editors.revoke";
+/** How often the list is read again while a pairing code is shown, in milliseconds, so a newly
+ * paired editor appears without a reload. */
+export const EDITORS_POLL_MS = 3000;
+/** The code is shown in two groups of this many characters, joined by `CODE_JOINER`. */
+export const CODE_GROUP = 4;
+export const CODE_JOINER = "-";
+/** The countdown ticks once a second; the pad character of the seconds. */
+export const COUNTDOWN_TICK_MS = 1000;
+export const DIGIT_PAD = "0";
+/** The columns of the table of connected editors and the key their widths are kept under. */
+export const EDITORS_TABLE_KEY = "editors";
+export const EDITOR_COLUMN = {
+  name: "name",
+  host: "host",
+  created: "created",
+  lastUsed: "last-used",
+} as const;
+export const EDITOR_COLUMNS = [
+  { id: EDITOR_COLUMN.name, label: I18N_KEYS.SETTINGS_EDITORS_COLUMN_EDITOR },
+  { id: EDITOR_COLUMN.host, label: I18N_KEYS.SETTINGS_EDITORS_COLUMN_HOST },
+  { id: EDITOR_COLUMN.created, label: I18N_KEYS.SETTINGS_EDITORS_COLUMN_CREATED },
+  { id: EDITOR_COLUMN.lastUsed, label: I18N_KEYS.SETTINGS_EDITORS_COLUMN_LAST_USED },
+] as const;
+/** Id that ties the dialog of the question to its heading. */
+export const EDITOR_REVOKE_TITLE_ID = "editor-revoke-title";
