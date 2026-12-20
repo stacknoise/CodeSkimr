@@ -13,6 +13,10 @@ export const GROUP_COMMAND = {
 /** Starts the name that a browse takes, so that the server can stop it when the dialog closes. */
 export const BROWSE_REQUEST_PREFIX = "browse-";
 
+/** The event of an `AbortSignal`, listened to once. */
+export const ABORT_EVENT = "abort";
+export const LISTEN_ONCE: AddEventListenerOptions = { once: true };
+
 /** Why a folder is blocked, as `projects.browse` names it. */
 export const BLOCK_REASON = {
   same: "same",

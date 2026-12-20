@@ -1,9 +1,11 @@
 import { createSignal } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
 import {
+  ABORT_EVENT,
   BROWSE_REQUEST_PREFIX,
   GROUP_COMMAND,
   GROUP_TARGET,
+  LISTEN_ONCE,
   type Browsed,
   type CreatedGroup,
   type GroupInfo,
@@ -69,7 +71,7 @@ function stopBrowse(request: string): void {
 export function browseSource(input: BrowseSourceInput, signal?: AbortSignal): Promise<Browsed> {
   const request = nextBrowseRequest();
   const stop = () => stopBrowse(request);
-  signal?.addEventListener("abort", stop, { once: true });
+  signal?.addEventListener(ABORT_EVENT, stop, LISTEN_ONCE);
   return runCommand<Browsed>(
     GROUP_COMMAND.browse,
     {
@@ -81,7 +83,7 @@ export function browseSource(input: BrowseSourceInput, signal?: AbortSignal): Pr
       taken: input.taken,
     },
     signal,
-  ).finally(() => signal?.removeEventListener("abort", stop));
+  ).finally(() => signal?.removeEventListener(ABORT_EVENT, stop));
 }
 
 /** What creates the projects: a new main project from a source, or sub projects of one that
