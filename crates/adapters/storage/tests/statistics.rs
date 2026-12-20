@@ -136,6 +136,14 @@ mod tests {
     }
 
     fn filled(store: codeskimr_storage::ProjectDb) -> codeskimr_storage::ProjectDb {
+        filled_in(store, "csharp")
+    }
+
+    /// `filled`, with the file `src/cart.cs` (a third of the symbols) in `second_language`.
+    fn filled_in(
+        store: codeskimr_storage::ProjectDb,
+        second_language: &str,
+    ) -> codeskimr_storage::ProjectDb {
         use codeskimr_application::ports::SnapshotStore;
         use codeskimr_domain::ScanMode;
         store
@@ -147,6 +155,7 @@ mod tests {
             super::common::file(10, 12, "src/cart.cs", "b"),
             super::common::file(10, 13, "tests/order_tests.cs", "c"),
         ];
+        scan.files[1].language = codeskimr_domain::LanguageId::new(second_language).unwrap();
         scan.symbols = varied_symbols();
         scan.references = varied_references();
         scan.metrics = varied_metrics();
@@ -377,6 +386,38 @@ mod tests {
             (none.ranked, none.histogram.len(), none.certain_references),
             (0, 0, 0)
         );
+    }
+
+    #[test]
+    fn each_language_of_the_overview_counts_only_its_own_files_and_symbols() {
+        let store = filled_in(super::common::store(3), "python");
+        let names = vec!["tests".to_owned()];
+        let cut = |language: &str| {
+            store
+                .summary(SNAPSHOT, &scope(true, Some(language)), setup(&names, &[]))
+                .unwrap()
+        };
+        let (csharp, python) = (cut("csharp"), cut("python"));
+        let all = store
+            .summary(SNAPSHOT, &scope(true, None), setup(&names, &[]))
+            .unwrap();
+        // Two of the three files and twelve of the eighteen symbols are C#, one file and six are
+        // Python; nothing is counted twice or lost.
+        assert_eq!((csharp.files, csharp.symbols), (Some(2), Some(12)));
+        assert_eq!((python.files, python.symbols), (Some(1), Some(6)));
+        assert_eq!(csharp.ranked + python.ranked, all.ranked);
+        assert_eq!(
+            csharp.certain_references + python.certain_references,
+            all.certain_references
+        );
+        let total = |summary: &codeskimr_application::ports::StatisticsSummary| {
+            summary
+                .histogram
+                .iter()
+                .map(|(_, count)| count)
+                .sum::<u32>()
+        };
+        assert_eq!(total(&csharp) + total(&python), total(&all));
     }
 
     #[test]
