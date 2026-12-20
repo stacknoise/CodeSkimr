@@ -3,8 +3,10 @@ use codeskimr_domain::{FolderPath, LanguageId};
 use serde_json::json;
 
 use super::*;
+use crate::consts::{BROWSE_MAX_RUNNING, BROWSE_REQUEST_MAX_CHARS};
 use crate::sources::MainSources;
 use codeskimr_application::ports::BrowsedLanguage;
+use codeskimr_codes::Coded;
 
 /// Answers with the folders it was given and never touches the disk.
 struct Told(Vec<BrowsedFolder>);
@@ -97,6 +99,7 @@ fn command_with(git: Arc<dyn GitBrowser>) -> BrowseProject {
         source: Arc::new(Typed),
         mains: Arc::new(MainWithLogin),
         max_entries: 64,
+        jobs: Arc::new(BrowseJobs::default()),
     }
 }
 
@@ -233,5 +236,113 @@ fn a_main_project_is_browsed_again_with_its_own_source_and_login() {
             .as_ref()
             .map(codeskimr_domain::CredentialId::as_str),
         Some("work")
+    );
+}
+
+/// Stops the browse of its own list while it walks, as `projects.browse_cancel` does from outside,
+/// and answers with the folders it was given.
+struct StoppedWhileWalking(Arc<BrowseJobs>);
+
+impl FolderBrowser for StoppedWhileWalking {
+    fn browse(
+        &self,
+        _: &FolderPath,
+        cancel: &CancelToken,
+    ) -> Result<Vec<BrowsedFolder>, CodedError> {
+        assert!(self.0.cancel("dialog-1"));
+        assert!(cancel.is_cancelled());
+        Ok(vec![folder("", &[])])
+    }
+}
+
+fn browse_input(request: Option<&str>) -> BrowseInput {
+    serde_json::from_value(json!({ "source": "/work/shop", "request": request })).unwrap()
+}
+
+#[test]
+fn a_browse_that_is_stopped_from_outside_ends_with_the_cancel_code_and_leaves_the_list() {
+    let jobs = Arc::new(BrowseJobs::default());
+    let command = BrowseProject {
+        browser: Arc::new(StoppedWhileWalking(Arc::clone(&jobs))),
+        jobs: Arc::clone(&jobs),
+        ..command()
+    };
+    let error = command.answer(&browse_input(Some("dialog-1"))).unwrap_err();
+    assert_eq!(error.code(), ErrorCode::JobCancelled);
+    assert_eq!(jobs.state().running.len(), 0);
+}
+
+#[test]
+fn a_browse_without_a_usable_request_name_cannot_be_stopped() {
+    let jobs = BrowseJobs::default();
+    let long = "x".repeat(BROWSE_REQUEST_MAX_CHARS + 1);
+    for name in [None, Some(""), Some(long.as_str())] {
+        let (_token, running) = jobs.start(name);
+        assert_eq!(jobs.state().running.len(), 0);
+        drop(running);
+    }
+    let (_first, _running) = jobs.start(Some("a"));
+    let (second, _other) = jobs.start(Some("a"));
+    // A name that runs already is not taken over: the second call is not reached by the name.
+    assert!(jobs.cancel("a"));
+    assert!(!second.is_cancelled());
+    assert!(!jobs.cancel("unknown"));
+}
+
+#[test]
+fn a_stop_that_comes_before_its_browse_stops_the_browse_as_soon_as_it_arrives() {
+    let jobs = BrowseJobs::default();
+    // The dialog closed while the request was still on its way.
+    assert!(!jobs.cancel("early"));
+    let (token, running) = jobs.start(Some("early"));
+    assert!(token.is_cancelled());
+    drop(running);
+    // The stop is used up: the same name later starts a browse that runs.
+    let (again, _running) = jobs.start(Some("early"));
+    assert!(!again.is_cancelled());
+}
+
+#[test]
+fn the_stops_that_wait_for_a_browse_are_kept_only_up_to_the_limit() {
+    let jobs = BrowseJobs::default();
+    for number in 0..=BROWSE_MAX_RUNNING {
+        assert!(!jobs.cancel(&format!("early-{number}")));
+    }
+    // The oldest stop was dropped for the newest one.
+    let (oldest, _first) = jobs.start(Some("early-0"));
+    assert!(!oldest.is_cancelled());
+    let last = format!("early-{BROWSE_MAX_RUNNING}");
+    let (newest, _last) = jobs.start(Some(&last));
+    assert!(newest.is_cancelled());
+}
+
+#[test]
+fn a_browse_past_the_limit_of_running_ones_cannot_be_stopped_by_its_name() {
+    let jobs = BrowseJobs::default();
+    let names: Vec<String> = (0..BROWSE_MAX_RUNNING)
+        .map(|number| format!("run-{number}"))
+        .collect();
+    let held: Vec<_> = names.iter().map(|name| jobs.start(Some(name))).collect();
+    assert_eq!(jobs.state().running.len(), BROWSE_MAX_RUNNING);
+    let (extra, _running) = jobs.start(Some("one-too-many"));
+    assert_eq!(jobs.state().running.len(), BROWSE_MAX_RUNNING);
+    assert!(!jobs.cancel("one-too-many"));
+    assert!(!extra.is_cancelled());
+    drop(held);
+    assert_eq!(jobs.state().running.len(), 0);
+}
+
+#[test]
+fn a_browse_with_a_too_long_name_runs_to_its_end() {
+    let long = "x".repeat(BROWSE_REQUEST_MAX_CHARS + 1);
+    let answer = command().answer(&browse_input(Some(&long)));
+    assert!(answer.is_ok());
+}
+
+#[test]
+fn stopping_a_browse_needs_the_right_to_register_projects() {
+    assert_eq!(
+        CancelBrowse::DESCRIPTOR.permission,
+        codeskimr_domain::Permission::RegisterProject
     );
 }

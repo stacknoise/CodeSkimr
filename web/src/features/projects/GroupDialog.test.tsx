@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { describe, expect, it, vi } from "vitest";
-import { answer, bodyOf, serve, useServerSession } from "../../tests/commands";
+import { answer, bodyOf, callsOf, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { GroupDialog } from "./GroupDialog";
 import type { BrowseFolder } from "./groupConsts";
 import { newGroup } from "./groups";
@@ -83,6 +83,29 @@ describe("GroupDialog", () => {
       branch: "main",
       name: "shop",
       subs: [{ name: "api", path: "src/backend" }],
+    });
+  });
+
+  it("tells the server to stop looking into the folder when the dialog closes", async () => {
+    // The walk of the server does not end: only the cancel call is answered.
+    fetchMock.mockImplementation((path: string) =>
+      path.endsWith("projects.browse")
+        ? new Promise<Response>(() => undefined)
+        : Promise.resolve(answer({ cancelled: true })),
+    );
+    const { unmount } = render(() => (
+      <GroupDialog
+        source={{ ...VALUES, taken: [] }}
+        target={newGroup(VALUES, "shop")}
+        mainName="shop"
+        onClose={vi.fn()}
+      />
+    ));
+    await waitFor(() => expect(callsOf("projects.browse")).toHaveLength(1));
+    unmount();
+    await waitFor(() => expect(callsOf("projects.browse_cancel")).toHaveLength(1));
+    expect(callsOf("projects.browse_cancel")[0]).toEqual({
+      request: callsOf("projects.browse")[0]!.request,
     });
   });
 

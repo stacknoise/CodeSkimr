@@ -2,7 +2,8 @@
 //! (ADR 0256). One walk like a scan's counts files and lines per folder and finds the marker
 //! files. It parses nothing and writes nothing; the answer feeds the tree of the dialog.
 
-use std::sync::Arc;
+use std::collections::{HashMap, VecDeque};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use codeskimr_application::access;
 use codeskimr_application::browse::{BlockReason, blocked_by};
@@ -11,12 +12,14 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{BrowsedFolder, FolderBrowser, GitBrowser};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_application::scope::checked_scope;
+use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Permission, ProjectId, ProjectSource, RelativePath};
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
-    BLOCK_CONTAINS, BLOCK_INSIDE, BLOCK_SAME, PROJECTS_BROWSE, PROJECTS_BROWSE_DESCRIPTION,
-    PROJECTS_BROWSE_TITLE,
+    BLOCK_CONTAINS, BLOCK_INSIDE, BLOCK_SAME, BROWSE_MAX_RUNNING, BROWSE_REQUEST_MAX_CHARS,
+    PROJECTS_BROWSE, PROJECTS_BROWSE_CANCEL, PROJECTS_BROWSE_CANCEL_DESCRIPTION,
+    PROJECTS_BROWSE_CANCEL_TITLE, PROJECTS_BROWSE_DESCRIPTION, PROJECTS_BROWSE_TITLE,
 };
 use crate::sources::MainSources;
 
@@ -57,6 +60,135 @@ pub struct BrowseInput {
     /// existing main project; empty for a new one.
     #[serde(default)]
     pub taken: Vec<String>,
+    /// A name the dialog chose for this call, so that `projects.browse_cancel` can stop it when the
+    /// dialog closes. Left out, or longer than `BROWSE_REQUEST_MAX_CHARS`, the call cannot be
+    /// stopped from outside.
+    #[serde(default)]
+    pub request: Option<String>,
+}
+
+/// The browses that run and can be stopped, by the request name the dialog chose.
+#[derive(Debug, Default)]
+pub struct BrowseJobs(Mutex<BrowseState>);
+
+/// The browses that run, and the stops that came before their browse did.
+#[derive(Debug, Default)]
+struct BrowseState {
+    running: HashMap<String, CancelToken>,
+    /// Names that were stopped before a browse took them (the dialog closed while the request was
+    /// still on its way); the oldest leave first once `BROWSE_MAX_RUNNING` are held.
+    early: VecDeque<String>,
+}
+
+/// A browse that is entered in `BrowseJobs`; it leaves the list when it is dropped.
+struct Running<'a> {
+    jobs: &'a BrowseJobs,
+    request: Option<&'a str>,
+}
+
+/// Whether `name` can be used to stop a browse.
+fn usable(name: &str) -> bool {
+    !name.is_empty() && name.chars().count() <= BROWSE_REQUEST_MAX_CHARS
+}
+
+impl BrowseJobs {
+    fn state(&self) -> std::sync::MutexGuard<'_, BrowseState> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Enters a browse under `request` and gives the token that stops it; a browse without a
+    /// usable name, or one past `BROWSE_MAX_RUNNING`, gets a token nobody else holds. A name that
+    /// was stopped before gives a token that is stopped already.
+    fn start<'a>(&'a self, request: Option<&'a str>) -> (CancelToken, Running<'a>) {
+        let token = CancelToken::new();
+        let mut state = self.state();
+        let kept = request.filter(|name| {
+            usable(name)
+                && state.running.len() < BROWSE_MAX_RUNNING
+                && !state.running.contains_key(*name)
+        });
+        if let Some(name) = kept {
+            if let Some(at) = state.early.iter().position(|early| early == name) {
+                state.early.remove(at);
+                token.cancel();
+            }
+            state.running.insert(name.to_owned(), token.clone());
+        }
+        (
+            token,
+            Running {
+                jobs: self,
+                request: kept,
+            },
+        )
+    }
+
+    /// Stops the browse that runs under `request`; whether there was one. Without one the stop is
+    /// kept for the browse that may still arrive under that name.
+    fn cancel(&self, request: &str) -> bool {
+        let mut state = self.state();
+        if let Some(token) = state.running.get(request) {
+            token.cancel();
+            return true;
+        }
+        if usable(request) && !state.early.iter().any(|early| early == request) {
+            if state.early.len() >= BROWSE_MAX_RUNNING {
+                state.early.pop_front();
+            }
+            state.early.push_back(request.to_owned());
+        }
+        false
+    }
+}
+
+impl Drop for Running<'_> {
+    fn drop(&mut self) {
+        if let Some(name) = self.request {
+            self.jobs.state().running.remove(name);
+        }
+    }
+}
+
+/// The input of `projects.browse_cancel`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct BrowseCancelInput {
+    /// The `request` of the `projects.browse` call to stop.
+    pub request: String,
+}
+
+/// What `projects.browse_cancel` reports back.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct BrowseCancelled {
+    /// Whether a browse ran under that name and was asked to stop.
+    pub cancelled: bool,
+}
+
+/// Stops a look into a folder that is still running.
+pub struct CancelBrowse {
+    pub(super) jobs: Arc<BrowseJobs>,
+}
+
+impl Command for CancelBrowse {
+    type Input = BrowseCancelInput;
+    type Output = BrowseCancelled;
+
+    const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
+        id: CommandId::new(PROJECTS_BROWSE_CANCEL),
+        title_key: PROJECTS_BROWSE_CANCEL_TITLE,
+        description_key: PROJECTS_BROWSE_CANCEL_DESCRIPTION,
+        shortcut: None,
+        read_only: false,
+        permission: Permission::RegisterProject,
+    };
+
+    /// # Errors
+    /// `AUTH-401` without the right to register projects.
+    fn execute(&self, request: Request<'_, Self>) -> Result<BrowseCancelled, CodedError> {
+        access::require(request.principal, Permission::RegisterProject)?;
+        Ok(BrowseCancelled {
+            cancelled: self.jobs.cancel(&request.input.request),
+        })
+    }
 }
 
 /// Why a folder cannot be chosen.
@@ -115,6 +247,7 @@ pub struct BrowseProject {
     pub(super) source: Arc<dyn BrowseSource>,
     pub(super) mains: Arc<dyn MainSources>,
     pub(super) max_entries: u32,
+    pub(super) jobs: Arc<BrowseJobs>,
 }
 
 impl Command for BrowseProject {
@@ -134,7 +267,8 @@ impl Command for BrowseProject {
     /// # Errors
     /// `AUTH-401` without the right to register projects, `PRJ-101` if the text is no source,
     /// `PRJ-103` if a taken path is no folder inside the source, `SRC-201` if the folder cannot be
-    /// read, `SRC-501` if its files are larger than a scan allows.
+    /// read, `SRC-501` if its files are larger than a scan allows, `JOB-102` if
+    /// `projects.browse_cancel` stopped it.
     fn execute(&self, request: Request<'_, Self>) -> Result<Browsed, CodedError> {
         access::require(request.principal, Permission::RegisterProject)?;
         self.answer(&request.input)
@@ -157,11 +291,15 @@ impl BrowseProject {
             .iter()
             .cloned()
             .collect();
-        let cancel = CancelToken::new();
+        let (cancel, _running) = self.jobs.start(input.request.as_deref());
         let (root, found) = match &source {
             ProjectSource::Folder(root) => (root.to_string(), self.browser.browse(root, &cancel)?),
             ProjectSource::Git { url, .. } => (url.to_string(), self.git.browse(&source, &cancel)?),
         };
+        // A stopped walk hands back the folders it saw so far: that is no answer.
+        if cancel.is_cancelled() {
+            return Err(CodedError::new(ErrorCode::JobCancelled));
+        }
         Ok(Browsed {
             supported: true,
             root: Some(root),

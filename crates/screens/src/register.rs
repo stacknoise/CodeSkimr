@@ -17,7 +17,7 @@ use codeskimr_application::test_reach::TestReach;
 
 use crate::agent_setup::AgentSetupGet;
 use crate::architecture::{ArchitecturePorts, ArchitectureSettingsGet, ArchitectureSettingsSet};
-use crate::browse::{BrowseProject, BrowseSource};
+use crate::browse::{BrowseJobs, BrowseProject, BrowseSource, CancelBrowse};
 use crate::change_coupling::{CouplingPorts, StatsChangeCoupling};
 use crate::code_map::StatsCodeMap;
 use crate::conventions_findings::{ConventionsFindings, KeptFindings};
@@ -348,6 +348,7 @@ pub fn register_browse(
     (browser, git, sources): (Arc<dyn FolderBrowser>, Arc<dyn GitBrowser>, BrowseSources),
     max_entries: u32,
 ) -> Result<(), CodedError> {
+    let jobs = Arc::new(BrowseJobs::default());
     registry
         .register(BrowseProject {
             browser,
@@ -355,7 +356,11 @@ pub fn register_browse(
             source: sources.0,
             mains: sources.1,
             max_entries,
+            jobs: Arc::clone(&jobs),
         })
+        .map_err(CodedError::caused_by)?;
+    registry
+        .register(CancelBrowse { jobs })
         .map_err(CodedError::caused_by)
 }
 

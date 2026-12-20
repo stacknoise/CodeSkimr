@@ -1,8 +1,11 @@
 import { createSignal } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
 import {
+  ABORT_EVENT,
+  BROWSE_REQUEST_PREFIX,
   GROUP_COMMAND,
   GROUP_TARGET,
+  LISTEN_ONCE,
   type Browsed,
   type CreatedGroup,
   type GroupInfo,
@@ -48,13 +51,31 @@ export interface BrowseSourceInput {
   taken: string[];
 }
 
-/** Looks into a folder or a repository for the tree of the dialog.
+let browseCount = 0;
+
+/** A name for one browse that is not used by another one of this page. */
+function nextBrowseRequest(): string {
+  browseCount += 1;
+  return `${BROWSE_REQUEST_PREFIX}${Date.now()}-${browseCount}`;
+}
+
+/** Tells the server to stop the browse `request`; it does not matter if it was over already. */
+function stopBrowse(request: string): void {
+  void runCommand(GROUP_COMMAND.browseCancel, { request }).catch(() => undefined);
+}
+
+/** Looks into a folder or a repository for the tree of the dialog. When `signal` is aborted (the
+ * dialog was closed) the walk of the server stops as well.
  *
  * @throws ApiError if the source cannot be browsed. */
 export function browseSource(input: BrowseSourceInput, signal?: AbortSignal): Promise<Browsed> {
+  const request = nextBrowseRequest();
+  const stop = () => stopBrowse(request);
+  signal?.addEventListener(ABORT_EVENT, stop, LISTEN_ONCE);
   return runCommand<Browsed>(
     GROUP_COMMAND.browse,
     {
+      request,
       source: input.source,
       ...(input.project === undefined ? {} : { project: input.project }),
       ...(input.branch === "" ? {} : { branch: input.branch }),
@@ -62,7 +83,7 @@ export function browseSource(input: BrowseSourceInput, signal?: AbortSignal): Pr
       taken: input.taken,
     },
     signal,
-  );
+  ).finally(() => signal?.removeEventListener(ABORT_EVENT, stop));
 }
 
 /** What creates the projects: a new main project from a source, or sub projects of one that

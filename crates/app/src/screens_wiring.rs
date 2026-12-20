@@ -17,7 +17,7 @@ use codeskimr_application::registry::Registry;
 use codeskimr_application::test_reach::TestReach;
 use codeskimr_domain::{ProjectId, ProjectSource};
 use codeskimr_screens::agent_setup::AgentSetupGet;
-use codeskimr_screens::browse::{BrowseProject, BrowseSource};
+use codeskimr_screens::browse::{BrowseProject, BrowseSource, CancelBrowse};
 use codeskimr_screens::change_coupling::StatsChangeCoupling;
 use codeskimr_screens::groups::{AddGroup, AddSubProjects, MainSources, ProjectsGroups};
 use codeskimr_screens::mcp_usage::McpLogStats;
@@ -70,6 +70,7 @@ pub(crate) fn register(
 pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     expose_tests(api)?;
     api.expose::<BrowseProject>()?;
+    api.expose::<CancelBrowse>()?;
     api.expose::<AdoptRepoFile>()?;
     api.expose::<ProjectsGroups>()?;
     api.expose::<AddGroup>()?;

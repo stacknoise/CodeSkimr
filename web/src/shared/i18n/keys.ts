@@ -1336,6 +1336,8 @@ export const I18N_KEYS = {
   COMMAND_PROJECTS_ADOPT_REPO_FILE_TITLE: "command-projects-adopt-repo-file-title",
   COMMAND_PROJECTS_ADOPT_REPO_FILE_DESCRIPTION: "command-projects-adopt-repo-file-description",
   COMMAND_PROJECTS_BROWSE_TITLE: "command-projects-browse-title",
+  COMMAND_PROJECTS_BROWSE_CANCEL_TITLE: "command-projects-browse-cancel-title",
+  COMMAND_PROJECTS_BROWSE_CANCEL_DESCRIPTION: "command-projects-browse-cancel-description",
   COMMAND_PROJECTS_BROWSE_DESCRIPTION: "command-projects-browse-description",
   COMMAND_PROJECTS_GROUPS_TITLE: "command-projects-groups-title",
   COMMAND_PROJECTS_GROUPS_DESCRIPTION: "command-projects-groups-description",
