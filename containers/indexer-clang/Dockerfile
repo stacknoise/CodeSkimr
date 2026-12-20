@@ -2,6 +2,8 @@
 # build tools that make `compile_commands.json` (CMake, Ninja, Bear, make) and `scip-clang` at the
 # version and hash that the language packs pin. The base image is pinned by digest, the indexer is
 # taken from the release of Sourcegraph and its sha256 is checked before it is made executable.
+# `curl` is only needed for the download and is removed in the same layer. The image is fixed by its
+# digest, not by the state of the apt packages inside; a rebuild gives a new digest.
 # The runner (ADR 0138) sets the user, the read-only root, the network and the limits.
 FROM ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
 
@@ -16,7 +18,9 @@ RUN apt-get update \
       "https://github.com/sourcegraph/scip-clang/releases/download/v${SCIP_CLANG_VERSION}/scip-clang-x86_64-linux" \
  && echo "${SCIP_CLANG_SHA256}  /usr/local/bin/scip-clang" | sha256sum --check - \
  && chmod 0555 /usr/local/bin/scip-clang \
- && scip-clang --version
+ && scip-clang --version \
+ && apt-get purge --yes --auto-remove curl \
+ && rm -rf /var/lib/apt/lists/*
 
 # Not root. The runner also sets the user when it creates the container.
 USER 10003:10003
