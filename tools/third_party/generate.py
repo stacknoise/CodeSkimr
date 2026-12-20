@@ -104,27 +104,27 @@ def abap_commit():
     return m.group(1) if m else "see crates/adapters/grammar_abap/src/lib.rs"
 
 
-def indexer_section():
+def pack_programs(idx):
+    """The indexer and the toolchains of one language pack as (program, role, entry) triples."""
+    entries = [("indexer", idx.get("tool", {}))] + [("toolchain", t) for t in idx.get("toolchain", [])]
+    return [(e["program"], role, e) for role, e in entries if e.get("program")]
+
+
+def collect_tools():
     tools = {}
     for f in sorted((ROOT / "languages").glob("*/language.toml")):
-        data = tomllib.loads(f.read_text())
-        idx = data.get("indexer")
-        if not idx:
-            continue
-        lang = f.parent.name
-        entries = [idx.get("tool", {})] + idx.get("toolchain", [])
-        for i, e in enumerate(entries):
-            prog = e.get("program")
-            if not prog:
-                continue
-            row = tools.setdefault((prog, "indexer" if i == 0 else "toolchain"), {"min": set(), "tested": set(), "langs": []})
-            if e.get("min_version"):
-                row["min"].add(e["min_version"])
-            if e.get("tested_version"):
-                row["tested"].add(e["tested_version"])
-            row["langs"].append(lang)
+        idx = tomllib.loads(f.read_text()).get("indexer")
+        for prog, role, e in pack_programs(idx or {}):
+            row = tools.setdefault((prog, role), {"min": set(), "tested": set(), "langs": []})
+            row["min"].update(filter(None, [e.get("min_version")]))
+            row["tested"].update(filter(None, [e.get("tested_version")]))
+            row["langs"].append(f.parent.name)
+    return tools
+
+
+def indexer_section():
     lines = ["| Program | Role | Minimum version | Tested / pinned | Languages |", "|---|---|---|---|---|"]
-    for (prog, role), r in sorted(tools.items(), key=lambda kv: (kv[0][1] != "indexer", kv[0][0])):
+    for (prog, role), r in sorted(collect_tools().items(), key=lambda kv: (kv[0][1] != "indexer", kv[0][0])):
         lines.append(f"| {prog} | {role} | {', '.join(sorted(r['min']))} | {', '.join(sorted(r['tested']))} | {', '.join(r['langs'])} |")
     return lines
 
