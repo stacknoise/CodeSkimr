@@ -38,7 +38,7 @@ import { buildMatrix, filledCells, summaryOf, type MatrixCell, type MatrixModel 
 import { DisplayMenu } from "./DisplayMenu";
 import { ConnectedLevelSwitch } from "./LevelSwitch";
 import { UnitSwitch, ViewSwitch } from "./ViewSwitch";
-import { DISPLAY_ID, SEPARATOR_TRIMMED, VIEW } from "./consts";
+import { DISPLAY_ID, VIEW } from "./consts";
 import { splitName } from "./matrixNames";
 import { ambiguousShorts, PathLine, QualifiedName, shortLabel } from "./QualifiedName";
 import styles from "./Bundled.module.css";
@@ -249,12 +249,11 @@ function Names(props: {
   onChoose: (name: string) => void;
 }) {
   const unclear = () => ambiguousShorts(props.cells.map(props.pick));
-  const last = () => props.cells.length - 1;
   return (
     <Show when={props.cells.length > 0} fallback={t(I18N_KEYS.GRAPH_BUNDLED_NONE)}>
       <span class={styles.names}>
         <For each={props.cells}>
-          {(cell, at) => {
+          {(cell) => {
             const name = () => props.pick(cell);
             const path = () => (unclear().has(name()) ? splitName(name()).path : "");
             return (
@@ -263,10 +262,7 @@ function Names(props: {
                 title={moduleLabel(name())}
                 onClick={() => props.onChoose(name())}
               >
-                <span>
-                  {shortLabel(name())}
-                  {at() < last() ? SEPARATOR_TRIMMED : ""}
-                </span>
+                <span>{shortLabel(name())}</span>
                 <Show when={path() !== ""}>
                   <PathLine path={path()} />
                 </Show>
