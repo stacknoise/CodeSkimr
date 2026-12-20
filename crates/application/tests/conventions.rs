@@ -840,6 +840,7 @@ mod tests {
             [ErrorCode::LayerViolation],
             "a language that reports all three is checked for all three"
         );
+        assert!(report.not_checked_languages.is_empty());
     }
 
     #[test]
@@ -974,6 +975,24 @@ mod tests {
                 ErrorCode::ComplexityTooHigh,
                 ErrorCode::TooManyParameters,
                 ErrorCode::LiteralFound
+            ]
+        );
+    }
+
+    #[test]
+    fn the_report_names_the_languages_and_files_that_a_pack_leaves_unjudged() {
+        let report = run(&checker(sample()), Principal::local_owner(), &[]).expect("checked");
+        let rows: Vec<(&str, &str, u32)> = report
+            .not_checked_languages
+            .iter()
+            .map(|row| (row.code.id(), row.language.as_str(), row.files))
+            .collect();
+        assert_eq!(
+            rows,
+            [
+                ("CHK-101", "rust", 3),
+                ("CHK-105", "rust", 3),
+                ("CHK-106", "rust", 3)
             ]
         );
     }

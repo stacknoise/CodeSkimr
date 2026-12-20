@@ -14,7 +14,7 @@ ADR 0058 kept Rust out of the pack rollout because `#[cfg(test)]` modules inside
 2. **Rust** gets literals in its pack. Exceptions: 0 and 1 with a suffix, the empty string, a format string without a letter outside its placeholders (`"{a}{b}"`), the index of a tuple field, the value of a `const` or `static` item in a function, the arguments of `cfg!`, `env!` and `option_env!`, and what an attribute holds. A format string with fixed text counts, as it does for the Dylint lint.
 3. **Test code inside a file.** The check reports no literals (`CHK-101`) for functions that a pack marks as test code (`#[cfg(test)]`, `#[test]`, ADR 0141), in all languages. Before, only whole test files were skipped, so a Rust `mod tests` would be measured like production code. The other rules and the duplicate comparison still see these functions, as before.
 4. **Build scripts** (`build.rs`) are exempt from `CHK-101` like `tools/` (blueprint R-06 already allows them for the Dylint lint).
-5. **Display.** The rule stays in `not_checked` while a pack does not count it. Naming the languages behind a rule in `not_checked` is a separate package (issue #1852); the packs ABAP, Dart, R, Ruby and Swift (all three rules) and PHP (literals) still lack the counts.
+5. **Display.** The rule stays in `not_checked` while a pack does not count it. The languages behind a rule in `not_checked` are named by `not_checked_languages` (issue #1852); the packs ABAP, Dart, R, Ruby and Swift (all three rules) and PHP (literals) still lack the counts.
 6. **Own repository.** The two `#[cfg(test)]` modules that `main.rs` declares in other files (`e2e.rs`, `oauth_stub.rs`) are named in `conventions.test_patterns` of `.codeskimr.toml`, because the attribute stands in another file.
 
 ## Consequences

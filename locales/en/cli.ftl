@@ -84,6 +84,7 @@ cli-check-baseline-written = Baseline written: { $count ->
    *[other] { $count } findings
 } in .codeskimr-conventions-baseline.toml.
 cli-check-not-checked = Not checked yet: { $codes }.
+cli-check-not-checked-languages = In brackets: the languages whose pack does not report the rule, with the number of their unjudged files.
 cli-check-layers-hint = The layer rule { $code } is not judged by check; run `codeskimr rules` for it.
 cli-check-unmatched = No file matches { $path }. Check the path.
 cli-cmd-open = Open CodeSkimr in the browser (the local server must be running)

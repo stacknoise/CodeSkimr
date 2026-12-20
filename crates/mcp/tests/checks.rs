@@ -251,6 +251,7 @@ fn the_check_reports_a_long_function_with_its_numbers() {
     assert_eq!(finding["lines"], 50);
     assert_eq!(finding["max_lines"], 40);
     assert_eq!(answer["not_checked"], serde_json::json!([]));
+    assert_eq!(answer["not_checked_languages"], serde_json::json!([]));
 }
 
 #[test]
@@ -416,6 +417,7 @@ fn report_of_both_severities() -> codeskimr_application::conventions::CheckRepor
         unchecked: Vec::new(),
         unmatched: Vec::new(),
         not_checked: Vec::new(),
+        not_checked_languages: Vec::new(),
         severities: RuleSeverities::new(&["CHK-106".to_owned()], &[]),
     }
 }

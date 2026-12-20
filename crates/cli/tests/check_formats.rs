@@ -29,6 +29,7 @@ mod cases {
             unchecked: Vec::new(),
             unmatched: Vec::new(),
             not_checked: Vec::new(),
+            not_checked_languages: Vec::new(),
             severities: RuleSeverities::default(),
         }
     }

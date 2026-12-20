@@ -1,6 +1,6 @@
 //! The use case: discover, analyse, check.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 
 use codeskimr_codes::{Coded, ErrorCode};
@@ -14,7 +14,9 @@ use super::layering::{can_be_checked, layering};
 use super::length::{
     Callable, callables, too_complex, too_long, too_many_parameters, with_literals,
 };
-use super::model::{CheckReport, CheckRequest, Finding, RuleSeverities, StoredProject, Unchecked};
+use super::model::{
+    CheckReport, CheckRequest, Finding, RuleSeverities, StoredProject, Unchecked, UncheckedLanguage,
+};
 use super::stored::{Rules, against_stored};
 use crate::access;
 use crate::cancel::CancelToken;
@@ -209,6 +211,7 @@ impl ConventionChecker {
             baseline_entries: 0,
             unchecked,
             not_checked: not_checked(analysed, stored),
+            not_checked_languages: not_checked_languages(analysed),
             unmatched,
             severities: RuleSeverities::new(&self.limits.warning_rules, &self.limits.info_rules),
         })
@@ -304,6 +307,49 @@ fn not_checked(analysed: &[Analysed], stored: Option<&StoredProject<'_>>) -> Vec
         rules.push(ErrorCode::LiteralFound);
     }
     rules
+}
+
+/// Whether a function lacks the figure of a rule.
+type Lacks = fn(&Callable) -> bool;
+
+/// The languages whose pack leaves a rule unjudged, with the number of files that have a function
+/// without the figure of the rule (#1852), the rules in the order of their codes and the
+/// languages in alphabetical order.
+fn not_checked_languages(analysed: &[Analysed]) -> Vec<UncheckedLanguage> {
+    let rules: &[(ErrorCode, Lacks)] = &[
+        (ErrorCode::ComplexityTooHigh, |callable| {
+            callable.cognitive.is_none()
+        }),
+        (ErrorCode::TooManyParameters, |callable| {
+            callable.parameters.is_none()
+        }),
+        (ErrorCode::LiteralFound, |callable| {
+            callable.literals.is_none()
+        }),
+    ];
+    let mut rows = Vec::new();
+    for &(code, lacks) in rules {
+        let mut files: BTreeMap<&LanguageId, u32> = BTreeMap::new();
+        for done in analysed
+            .iter()
+            .filter(|done| done.callables.iter().any(lacks))
+        {
+            *files.entry(&done.language).or_default() += 1;
+        }
+        rows.extend(
+            files
+                .into_iter()
+                .map(|(language, files)| UncheckedLanguage {
+                    code,
+                    language: language.clone(),
+                    files,
+                }),
+        );
+    }
+    rows.sort_by(|a, b| {
+        (a.code.id(), a.language.as_str()).cmp(&(b.code.id(), b.language.as_str()))
+    });
+    rows
 }
 
 /// The globs of `conventions.test_patterns` as one set; a pattern that does not compile is left out.

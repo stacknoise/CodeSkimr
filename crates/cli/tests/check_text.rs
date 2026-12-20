@@ -2,9 +2,10 @@
 
 #[cfg(test)]
 mod cases {
-    use codeskimr_application::conventions::{CheckReport, RuleSeverities};
+    use codeskimr_application::conventions::{CheckReport, RuleSeverities, UncheckedLanguage};
     use codeskimr_cli::check_text;
     use codeskimr_codes::ErrorCode;
+    use codeskimr_domain::LanguageId;
     use codeskimr_i18n::Messages;
 
     fn report(not_checked: Vec<ErrorCode>) -> CheckReport {
@@ -16,6 +17,7 @@ mod cases {
             unchecked: Vec::new(),
             unmatched: Vec::new(),
             not_checked,
+            not_checked_languages: Vec::new(),
             severities: RuleSeverities::default(),
         }
     }
@@ -49,5 +51,26 @@ mod cases {
         )
         .unwrap();
         assert!(!text.contains("codeskimr rules"), "{text}");
+    }
+    #[test]
+    fn a_rule_that_a_pack_does_not_report_names_its_languages_and_files() {
+        let messages = Messages::load().unwrap();
+        let mut unjudged = report(vec![ErrorCode::LiteralFound, ErrorCode::ComplexityTooHigh]);
+        for (language, files) in [("dart", 12), ("r", 3)] {
+            unjudged.not_checked_languages.push(UncheckedLanguage {
+                code: ErrorCode::LiteralFound,
+                language: LanguageId::new(language).unwrap(),
+                files,
+            });
+        }
+        let text = check_text(&messages, "en", (&unjudged, false)).unwrap();
+        assert!(text.contains("CHK-101 (dart: 12, r: 3)"), "{text}");
+        assert!(text.contains("In brackets"), "{text}");
+        let plain = check_text(
+            &messages,
+            "en",
+            (&report(vec![ErrorCode::LiteralFound]), false),
+        );
+        assert!(!plain.unwrap().contains("In brackets"));
     }
 }

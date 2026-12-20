@@ -53,6 +53,10 @@ conventions-markdown-lines = Lines: { $lines }
 conventions-measure-duplicate = { $percent } % like { $name } ({ $place })
 conventions-measure-duplicate-of = { $percent } % like
 conventions-not-checked-title = Not checked by this check, so a clean result says nothing about them:
+conventions-not-checked-language = { $code }: { $language }, { $files ->
+    [one] one file without a verdict
+   *[other] { $files } files without a verdict
+    }
 conventions-unchecked-title = Files that could not be analysed:
 conventions-markdown-head = Convention check of { $project }: { $findings } findings in { $files } files
 conventions-markdown-severity = { $severity ->

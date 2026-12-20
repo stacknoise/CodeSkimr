@@ -96,6 +96,7 @@ const ANSWER: Served = {
   unchecked: [{ path: "docs/old.vb", code: "PRS-501" }],
   unmatched: [],
   not_checked: ["CHK-101"],
+  not_checked_languages: [{ code: "CHK-101", language: "dart", files: 3 }],
 };
 
 const RULES = {
@@ -281,6 +282,7 @@ describe("the screen Conventions", () => {
     expect(screen.getByText("91 % like")).toBeInTheDocument();
     expect(screen.getByText("Cognitive complexity 19, at most 15")).toBeInTheDocument();
     expect(screen.getByText(/Not checked by this check.*CHK-101/)).toBeInTheDocument();
+    expect(screen.getByText("CHK-101: dart, 3 files without a verdict")).toBeInTheDocument();
     expect(screen.getByText("docs/old.vb PRS-501")).toBeInTheDocument();
   });
 
