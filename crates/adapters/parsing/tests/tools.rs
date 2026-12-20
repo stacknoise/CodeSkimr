@@ -86,7 +86,12 @@ fn the_languages_of_the_adr_have_a_plan_and_the_basic_tier_has_none() {
         let plan = tools.plan_of(&language(name)).expect(name);
         assert_eq!(plan.indexer.toolchain.len(), 1, "{name}");
     }
-    for name in ["c", "cpp", "ruby", "unknown"] {
+    // The toolchain of scip-clang is part of its image (ADR 0186).
+    for name in ["c", "cpp"] {
+        let plan = tools.plan_of(&language(name)).expect(name);
+        assert!(plan.indexer.toolchain.is_empty(), "{name}");
+    }
+    for name in ["ruby", "unknown"] {
         assert!(tools.plan_of(&language(name)).is_none(), "{name}");
     }
 }

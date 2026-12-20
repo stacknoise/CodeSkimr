@@ -29,6 +29,8 @@ mod tests {
             with,
             [
                 "abap",
+                "c",
+                "cpp",
                 "csharp",
                 "go",
                 "java",
@@ -56,8 +58,13 @@ mod tests {
                 spec.args.iter().any(|a| a.contains(PLACEHOLDER_OUTPUT)),
                 "{id}"
             );
+            // The toolchain of scip-clang is part of its image (ADR 0186).
+            let in_image = spec
+                .container
+                .as_ref()
+                .is_some_and(|plan| !plan.compile_db.is_empty());
             assert!(
-                !spec.toolchain.is_empty(),
+                in_image || !spec.toolchain.is_empty(),
                 "{id}: the toolchain is checked too"
             );
             let all_args = spec.args.join(" ");
@@ -242,12 +249,12 @@ mod tests {
         "img@sha256:0000000000000000000000000000000000000000000000000000000000000000";
 
     #[test]
-    fn only_the_abap_pack_switches_the_network_off() {
+    fn only_the_abap_and_clang_packs_switch_the_network_off() {
         let packs = LanguagePacks::load(&languages()).expect("packs load");
         for pack in packs.iter().filter(|pack| pack.indexer().is_some()) {
             let id = pack.id().to_string();
             let off = pack.indexer().expect("indexer").network_off;
-            assert_eq!(off, id == "abap", "{id}");
+            assert_eq!(off, ["abap", "c", "cpp"].contains(&id.as_str()), "{id}");
         }
     }
 
