@@ -1,8 +1,12 @@
 //! Removing a main project with the choice what happens to its sub projects (ADR 0256).
 
 use std::num::NonZeroU32;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
-use codeskimr_application::ports::{ProjectGroups, ProjectRepository, SubProjectRequest};
+use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::{
+    ProjectGroups, ProjectRemoval, ProjectRepository, SubProjectRequest,
+};
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
     BranchName, FolderPath, GitUrl, ProjectId, ProjectName, ProjectSource, RelativePath,
@@ -126,4 +130,62 @@ fn a_project_without_sub_projects_needs_no_choice() {
     let store = SqliteStore::open_in_memory(NonZeroU32::new(3).unwrap()).unwrap();
     let (_, subs) = group(&store, &git());
     assert_eq!(remove_from(&store, subs[0], None), Ok(()));
+}
+
+/// Delegates to a store and fails from the `fail_at`-th deletion on (counted from 1).
+struct Failing<'a> {
+    store: &'a SqliteStore,
+    fail_at: usize,
+    seen: AtomicUsize,
+}
+
+impl ProjectRemoval for Failing<'_> {
+    fn remove_project(&self, id: ProjectId) -> Result<(), CodedError> {
+        let count = self.seen.fetch_add(1, Ordering::SeqCst) + 1;
+        if count >= self.fail_at {
+            return Err(CodedError::new(ErrorCode::DiskFull));
+        }
+        self.store.remove_project(id)
+    }
+
+    fn clone_users(&self, source: &ProjectSource) -> Result<usize, CodedError> {
+        self.store.clone_users(source)
+    }
+}
+
+fn remove_failing_at(fail_at: usize) -> (SqliteStore, ProjectId, Vec<ProjectId>, ErrorCode) {
+    let store = SqliteStore::open_in_memory(NonZeroU32::new(3).unwrap()).unwrap();
+    let (main, subs) = group(&store, &git());
+    let places = locations(tempfile::tempdir().unwrap().path());
+    let failing = Failing {
+        store: &store,
+        fail_at,
+        seen: AtomicUsize::new(0),
+    };
+    let error = Remover {
+        projects: &store,
+        removal: &failing,
+        groups: &store,
+        locks: &FreeLocks,
+        running: &RunningScans::default(),
+        locations: &places,
+    }
+    .remove(main, Some(SubProjects::Remove))
+    .unwrap_err();
+    (store, main, subs, error.code())
+}
+
+#[test]
+fn a_failure_after_the_first_deletion_is_projects_not_all_removed_and_the_main_project_stays() {
+    let (store, main, subs, code) = remove_failing_at(2);
+    assert_eq!(code, ErrorCode::ProjectsNotAllRemoved);
+    assert!(store.project_for_removal(subs[0]).is_err());
+    assert!(store.project_for_removal(subs[1]).is_ok());
+    assert!(store.project_for_removal(main).is_ok());
+}
+
+#[test]
+fn a_failure_of_the_first_deletion_keeps_its_own_code() {
+    let (_, _, _, code) = remove_failing_at(1);
+    assert_eq!(code, ErrorCode::DiskFull);
 }

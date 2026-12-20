@@ -47,7 +47,8 @@ impl Remover<'_> {
     /// `PRJ-201` for an unknown project, `PRJ-113` for a main project without a choice, `PRJ-302`
     /// while a scan of one of the projects runs; nothing is deleted for these. Otherwise the
     /// failure of the store, which can come in the middle of the deletion: what was deleted
-    /// before stays deleted (sub projects first), the rest stays.
+    /// before stays deleted (sub projects first), the rest stays, and the failure is `PRJ-305`
+    /// when at least one project was deleted before it.
     pub(crate) fn remove(
         &self,
         id: ProjectId,
@@ -72,9 +73,16 @@ impl Remover<'_> {
             let locked = self.locks.try_lock(*target)?;
             held.push((scanning, locked, self.running.mark_removing(*target)));
         }
+        self.delete_all(targets)
+    }
+
+    /// Deletes the held projects in order, the main project last. A failure after the first
+    /// project is gone is `PRJ-305`, so the caller knows that some projects remain; the person
+    /// sees which in the list of projects.
+    fn delete_all(&self, targets: Vec<ProjectId>) -> Result<Option<String>, CodedError> {
         let mut left_behind = None;
-        for target in targets {
-            left_behind = self.delete(target)?;
+        for (done, target) in targets.into_iter().enumerate() {
+            left_behind = self.delete(target).map_err(|error| partial(done, error))?;
         }
         Ok(left_behind)
     }
@@ -85,5 +93,15 @@ impl Remover<'_> {
         self.removal.remove_project(id)?;
         ProjectRoots::new(self.locations).forget_files(&project);
         remove_unused_clone(self.removal, self.locations, &project.source)
+    }
+}
+
+/// The failure of the deletion of a project after `done` others were deleted: the failure itself
+/// for the first one, `PRJ-305` after that.
+fn partial(done: usize, error: CodedError) -> CodedError {
+    if done == 0 {
+        error
+    } else {
+        CodedError::new(ErrorCode::ProjectsNotAllRemoved)
     }
 }
