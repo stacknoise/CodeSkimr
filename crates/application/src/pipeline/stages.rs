@@ -1236,6 +1236,9 @@ pub struct Persisted {
     pub snapshot: Snapshot,
     /// Local folder with the files, which level 2 runs its indexers in.
     pub root: FolderPath,
+    /// Keeps the shared clone in place for as long as level 2 reads it (issue #1985): whoever
+    /// runs level 2 keeps this until the run has ended.
+    pub hold: SourceHold,
     /// What the scan wants to tell besides its result: one entry per code, with a count.
     pub warnings: Vec<ScanWarning>,
     /// What became of the paths of the scan.
@@ -1243,6 +1246,24 @@ pub struct Persisted {
     /// Whether the scan found nothing changed and wrote no snapshot: `snapshot` is the newest one
     /// as it was, confirmed by this scan.
     pub unchanged: bool,
+}
+
+impl Persisted {
+    /// The end of a scan that wrote `snapshot`; `kept` is its folder and the hold of its source.
+    fn written(
+        snapshot: Snapshot,
+        (root, hold): (FolderPath, SourceHold),
+        (warnings, paths): (Vec<ScanWarning>, PathsReport),
+    ) -> Self {
+        Self {
+            snapshot,
+            root,
+            hold,
+            warnings,
+            paths,
+            unchanged: false,
+        }
+    }
 }
 
 /// Writes one log line per warning of the scan.
@@ -1399,7 +1420,7 @@ impl Stage for PersistStage {
                 .confirm(input, snapshot)
                 .inspect(|_| ctx.progress(1, 1));
         }
-        let root = input.run.root.clone();
+        let kept = (input.run.root.clone(), input.run.hold.clone());
         let snapshot = snapshot_of(&input, self.clock.now());
         let (ambiguous, warnings) = scan_warnings(&input);
         let paths = listed(input.run.paths_report, self.max_left_out_listed);
@@ -1426,13 +1447,7 @@ impl Stage for PersistStage {
         let stored = self.write(data, (&input.crate_roots, &input.run.refs), ctx)?;
         log_warnings(&warnings);
         ctx.progress(1, 1);
-        Ok(Persisted {
-            snapshot: stored,
-            root,
-            warnings,
-            paths,
-            unchanged: false,
-        })
+        Ok(Persisted::written(stored, kept, (warnings, paths)))
     }
 }
 
@@ -1476,6 +1491,7 @@ impl PersistStage {
         Ok(Persisted {
             snapshot: confirmed.snapshot,
             root: input.run.root,
+            hold: input.run.hold,
             warnings: confirmed.warnings,
             paths,
             unchanged: true,

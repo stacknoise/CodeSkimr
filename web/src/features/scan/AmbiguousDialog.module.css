@@ -1,31 +1,31 @@
 .scrim {
-    composes: scrim from "../projects/DatabaseSizesDialog.module.css";
+    composes: scrim from "../../shared/ui/InfoDialog.module.css";
 }
 
 .dialog {
-    composes: dialog from "../projects/DatabaseSizesDialog.module.css";
+    composes: dialog from "../../shared/ui/InfoDialog.module.css";
 }
 
 .head {
-    composes: head from "../projects/DatabaseSizesDialog.module.css";
+    composes: head from "../../shared/ui/InfoDialog.module.css";
 }
 
 .title {
-    composes: title from "../projects/DatabaseSizesDialog.module.css";
+    composes: title from "../../shared/ui/InfoDialog.module.css";
 }
 
 .note {
-    composes: note from "../projects/DatabaseSizesDialog.module.css";
+    composes: note from "../../shared/ui/InfoDialog.module.css";
 }
 
 .wrap {
-    composes: wrap from "../projects/DatabaseSizesDialog.module.css";
+    composes: wrap from "../../shared/ui/InfoDialog.module.css";
     max-height: 60vh;
     overflow-y: auto;
 }
 
 .table {
-    composes: table from "../projects/DatabaseSizesDialog.module.css";
+    composes: table from "../../shared/ui/InfoDialog.module.css";
 }
 
 .code {
