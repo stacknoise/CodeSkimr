@@ -135,3 +135,21 @@ fn fails_like_a_scan_when_the_files_are_too_large() -> TestResult {
     assert_eq!(failed.unwrap_err().code(), ErrorCode::SourceTooLarge);
     Ok(())
 }
+
+#[test]
+fn a_folder_with_more_entries_than_the_limit_fails_like_one_that_is_too_large() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    for name in ["a.rs", "b.rs", "c.rs"] {
+        write(dir.path(), name, "fn f() {}")?;
+    }
+    let error = browser(u64::MAX)?
+        .with_entry_limit(2)
+        .browse(&folder(dir.path())?, &CancelToken::new())
+        .unwrap_err();
+    assert_eq!(error.code(), ErrorCode::SourceTooLarge);
+    let enough = browser(u64::MAX)?
+        .with_entry_limit(4)
+        .browse(&folder(dir.path())?, &CancelToken::new())?;
+    assert_eq!(enough.len(), 1);
+    Ok(())
+}

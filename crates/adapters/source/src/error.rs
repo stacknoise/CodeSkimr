@@ -33,6 +33,12 @@ pub enum SourceError {
         /// The limit that was exceeded, in bytes.
         limit_bytes: u64,
     },
+    /// The folder holds more entries than the browse may visit.
+    #[error("{}", ErrorCode::SourceTooLarge.description())]
+    TooManyEntries {
+        /// The limit that was exceeded.
+        limit: usize,
+    },
     /// Cloning or fetching failed.
     #[error("{}", ErrorCode::GitFetchFailed.description())]
     GitFetchFailed {
@@ -83,7 +89,7 @@ impl Coded for SourceError {
             Self::PathNotFound { .. } => ErrorCode::SourcePathNotFound,
             Self::BranchNotFound { .. } => ErrorCode::GitBranchNotFound,
             Self::AuthRequired => ErrorCode::GitAuthRequired,
-            Self::TooLarge { .. } => ErrorCode::SourceTooLarge,
+            Self::TooLarge { .. } | Self::TooManyEntries { .. } => ErrorCode::SourceTooLarge,
             Self::GitFetchFailed { .. } => ErrorCode::GitFetchFailed,
             Self::Credential(error) => error.code(),
             Self::WatcherFailed { .. } => ErrorCode::WatcherFailed,

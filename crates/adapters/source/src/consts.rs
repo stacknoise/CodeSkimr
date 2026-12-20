@@ -245,6 +245,10 @@ pub const PROBE_TIME_LIMIT_SECS: u64 = 300;
 /// The number of tree entries a probe clone may list; `--filter=blob:none` still brings all trees.
 pub const PROBE_MAX_ENTRIES: usize = 2_000_000;
 
+/// The number of entries (files and folders) the browse of a folder may visit, so that the dialog
+/// of a huge or endless tree (a mount, a loop of mounts) fails instead of walking on.
+pub const BROWSE_MAX_ENTRIES: usize = 2_000_000;
+
 /// The deepest folder nesting a probe walks into.
 pub const PROBE_MAX_DEPTH: usize = 64;
 
