@@ -139,7 +139,17 @@ struct Answer {
     unmatched: Vec<String>,
     /// Rules this version does not check; a clean answer says nothing about them.
     not_checked: Vec<&'static str>,
+    /// For the rules of `not_checked` that a language pack does not report: the language and how
+    /// many checked files of it stay unjudged (#1852).
+    not_checked_languages: Vec<UncheckedLanguageRow>,
     notice: Option<CodeReport>,
+}
+
+#[derive(Serialize)]
+struct UncheckedLanguageRow {
+    code: &'static str,
+    language: String,
+    files: u32,
 }
 
 #[derive(Serialize)]
@@ -197,6 +207,15 @@ fn answer(report: CheckReport, window: PageWindow, include_known: bool) -> Answe
         unchecked: report.unchecked.iter().map(skipped).collect(),
         unmatched: report.unmatched,
         not_checked: report.not_checked.iter().map(|code| code.id()).collect(),
+        not_checked_languages: report
+            .not_checked_languages
+            .iter()
+            .map(|row| UncheckedLanguageRow {
+                code: row.code.id(),
+                language: row.language.as_str().to_owned(),
+                files: row.files,
+            })
+            .collect(),
         notice: (window.clamped || window.next_offset(total).is_some())
             .then(|| truncation_notice(limit, Some(total))),
     }

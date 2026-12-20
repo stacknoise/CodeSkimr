@@ -53,6 +53,10 @@ conventions-markdown-lines = Zeilen: { $lines }
 conventions-measure-duplicate = { $percent } % ähnlich zu { $name } ({ $place })
 conventions-measure-duplicate-of = { $percent } % ähnlich zu
 conventions-not-checked-title = Von dieser Prüfung nicht geprüft, ein sauberes Ergebnis sagt darüber also nichts:
+conventions-not-checked-language = { $code }: { $language }, { $files ->
+    [one] eine Datei ohne Bewertung
+   *[other] { $files } Dateien ohne Bewertung
+    }
 conventions-unchecked-title = Dateien, die nicht analysiert werden konnten:
 conventions-markdown-head = Konventionsprüfung von { $project }: { $findings } Funde in { $files } Dateien
 conventions-markdown-severity = { $severity ->

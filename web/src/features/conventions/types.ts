@@ -64,6 +64,16 @@ export interface ConventionsOut {
   unchecked: Skipped[];
   unmatched: string[];
   not_checked: string[];
+  /** For the rules of `not_checked` that a language pack does not report: the language and how
+   * many checked files of it stay unjudged (#1852). */
+  not_checked_languages: NotCheckedLanguage[];
+}
+
+/** One language whose pack does not report a rule, with the files it leaves unjudged. */
+export interface NotCheckedLanguage {
+  code: string;
+  language: string;
+  files: number;
 }
 
 /** What `conventions.findings` answers: one window of the findings, cut on the server after the

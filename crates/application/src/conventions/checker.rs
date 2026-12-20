@@ -1,6 +1,6 @@
 //! The use case: discover, analyse, check.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 
 use codeskimr_codes::{Coded, ErrorCode};
@@ -14,7 +14,9 @@ use super::layering::{can_be_checked, layering};
 use super::length::{
     Callable, callables, too_complex, too_long, too_many_parameters, with_literals,
 };
-use super::model::{CheckReport, CheckRequest, Finding, RuleSeverities, StoredProject, Unchecked};
+use super::model::{
+    CheckReport, CheckRequest, Finding, RuleSeverities, StoredProject, Unchecked, UncheckedLanguage,
+};
 use super::stored::{Rules, against_stored};
 use crate::access;
 use crate::cancel::CancelToken;
@@ -209,6 +211,7 @@ impl ConventionChecker {
             baseline_entries: 0,
             unchecked,
             not_checked: not_checked(analysed, stored),
+            not_checked_languages: not_checked_languages(analysed),
             unmatched,
             severities: RuleSeverities::new(&self.limits.warning_rules, &self.limits.info_rules),
         })
@@ -285,6 +288,23 @@ const SWITCHABLE_RULES: &[ErrorCode] = &[
     ErrorCode::TooManyParameters,
 ];
 
+/// Whether a function lacks the figure of a rule.
+type Lacks = fn(&Callable) -> bool;
+
+/// The rules whose figure a language pack may not report, with the test for a function without it.
+/// `not_checked` and `not_checked_languages` both read this one table, so they cannot disagree.
+const PACK_FIGURES: &[(ErrorCode, Lacks)] = &[
+    (ErrorCode::ComplexityTooHigh, |callable| {
+        callable.cognitive.is_none()
+    }),
+    (ErrorCode::TooManyParameters, |callable| {
+        callable.parameters.is_none()
+    }),
+    (ErrorCode::LiteralFound, |callable| {
+        callable.literals.is_none()
+    }),
+];
+
 /// The rules this check did not (fully) check: the layering without a stored project that sets
 /// limits between its layers (ADR 0082), and the cognitive complexity, the parameters and the
 /// literals when a function of a language whose pack does not report them was among the files.
@@ -294,16 +314,42 @@ fn not_checked(analysed: &[Analysed], stored: Option<&StoredProject<'_>>) -> Vec
         rules.push(ErrorCode::LayerViolation);
     }
     let all = || analysed.iter().flat_map(|done| &done.callables);
-    if all().any(|callable| callable.cognitive.is_none()) {
-        rules.push(ErrorCode::ComplexityTooHigh);
-    }
-    if all().any(|callable| callable.parameters.is_none()) {
-        rules.push(ErrorCode::TooManyParameters);
-    }
-    if all().any(|callable| callable.literals.is_none()) {
-        rules.push(ErrorCode::LiteralFound);
-    }
+    rules.extend(
+        PACK_FIGURES
+            .iter()
+            .filter(|(_, lacks)| all().any(lacks))
+            .map(|(code, _)| *code),
+    );
     rules
+}
+
+/// The languages whose pack leaves a rule unjudged, with the number of files that have a function
+/// without the figure of the rule (#1852), the rules in the order of their codes and the
+/// languages in alphabetical order.
+fn not_checked_languages(analysed: &[Analysed]) -> Vec<UncheckedLanguage> {
+    let mut rows = Vec::new();
+    for &(code, lacks) in PACK_FIGURES {
+        let mut files: BTreeMap<&LanguageId, u32> = BTreeMap::new();
+        for done in analysed
+            .iter()
+            .filter(|done| done.callables.iter().any(lacks))
+        {
+            *files.entry(&done.language).or_default() += 1;
+        }
+        rows.extend(
+            files
+                .into_iter()
+                .map(|(language, files)| UncheckedLanguage {
+                    code,
+                    language: language.clone(),
+                    files,
+                }),
+        );
+    }
+    rows.sort_by(|a, b| {
+        (a.code.id(), a.language.as_str()).cmp(&(b.code.id(), b.language.as_str()))
+    });
+    rows
 }
 
 /// The globs of `conventions.test_patterns` as one set; a pattern that does not compile is left out.

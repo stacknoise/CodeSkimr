@@ -62,12 +62,21 @@ mod tests {
                 .map(|path| {
                     Ok(DiscoveredFile {
                         path: model(RelativePath::new(path))?,
-                        language: model(LanguageId::new("rust"))?,
+                        language: model(LanguageId::new(language_of(path)))?,
                         content_hash: model(ContentHash::new("h"))?,
                         changed: true,
                     })
                 })
                 .collect()
+        }
+    }
+
+    /// The language of a fake file: by its ending, `rust` for every other.
+    fn language_of(path: &str) -> &'static str {
+        match path.rsplit('.').next() {
+            Some("dart") => "dart",
+            Some("r") => "r",
+            _ => "rust",
         }
     }
 
@@ -840,6 +849,7 @@ mod tests {
             [ErrorCode::LayerViolation],
             "a language that reports all three is checked for all three"
         );
+        assert_eq!(report.not_checked_languages.len(), 0);
     }
 
     #[test]
@@ -975,6 +985,65 @@ mod tests {
                 ErrorCode::TooManyParameters,
                 ErrorCode::LiteralFound
             ]
+        );
+    }
+
+    #[test]
+    fn the_report_names_the_languages_and_files_that_a_pack_leaves_unjudged() {
+        let report = run(&checker(sample()), Principal::local_owner(), &[]).expect("checked");
+        let rows: Vec<(&str, &str, u32)> = report
+            .not_checked_languages
+            .iter()
+            .map(|row| (row.code.id(), row.language.as_str(), row.files))
+            .collect();
+        assert_eq!(
+            rows,
+            [
+                ("CHK-101", "rust", 3),
+                ("CHK-105", "rust", 3),
+                ("CHK-106", "rust", 3)
+            ]
+        );
+    }
+
+    fn plain(inner: bool) -> Body {
+        Body {
+            loc: 12,
+            seed: 0,
+            inner,
+            constructor: None,
+            mapping: false,
+            counted: None,
+        }
+    }
+
+    #[test]
+    fn several_languages_are_named_in_order_and_a_file_counts_once() {
+        let disk = Disk {
+            files: vec![
+                ("src/z.r", plain(false)),
+                ("src/a.dart", plain(true)),
+                ("src/b.dart", plain(false)),
+            ],
+            broken: None,
+        };
+        let report = run(&checker(disk), Principal::local_owner(), &[]).expect("checked");
+        let rows: Vec<(&str, &str, u32)> = report
+            .not_checked_languages
+            .iter()
+            .map(|row| (row.code.id(), row.language.as_str(), row.files))
+            .collect();
+        assert_eq!(
+            rows,
+            [
+                ("CHK-101", "dart", 2),
+                ("CHK-101", "r", 1),
+                ("CHK-105", "dart", 2),
+                ("CHK-105", "r", 1),
+                ("CHK-106", "dart", 2),
+                ("CHK-106", "r", 1),
+            ],
+            "a.dart has two functions and still counts as one file"
         );
     }
 

@@ -5,14 +5,18 @@ use codeskimr_codes::ErrorCode;
 use codeskimr_codes::i18n::{
     CLI_CHECK_BASELINE_WRITTEN, CLI_CHECK_DUPLICATE, CLI_CHECK_FINDING, CLI_CHECK_KNOWN,
     CLI_CHECK_KNOWN_HEADING, CLI_CHECK_LAYER, CLI_CHECK_LAYERS_HINT, CLI_CHECK_LITERALS,
-    CLI_CHECK_NOT_CHECKED, CLI_CHECK_SITES, CLI_CHECK_SUMMARY, CLI_CHECK_TOO_COMPLEX,
-    CLI_CHECK_TOO_LONG, CLI_CHECK_TOO_MANY_PARAMETERS, CLI_CHECK_UNCHECKED, CLI_CHECK_UNMATCHED,
+    CLI_CHECK_NOT_CHECKED, CLI_CHECK_NOT_CHECKED_LANGUAGES, CLI_CHECK_SITES, CLI_CHECK_SUMMARY,
+    CLI_CHECK_TOO_COMPLEX, CLI_CHECK_TOO_LONG, CLI_CHECK_TOO_MANY_PARAMETERS, CLI_CHECK_UNCHECKED,
+    CLI_CHECK_UNMATCHED,
 };
 use codeskimr_domain::LINE_OFFSET;
 use codeskimr_i18n::{FluentArgs, FluentValue, I18nError, Messages};
 use serde::Serialize;
 
-use crate::consts::{CODE_LIST_SEPARATOR, LINE_BREAK, arg};
+use crate::consts::{
+    CODE_LIST_SEPARATOR, LANGUAGE_FILES_SEPARATOR, LANGUAGE_LIST_CLOSE, LANGUAGE_LIST_OPEN,
+    LINE_BREAK, arg,
+};
 
 /// The report as lines: every finding with its numbers, the files that were skipped, the rules
 /// that were not checked, and a summary.
@@ -44,16 +48,48 @@ pub fn check_text(
         known.set(arg::COUNT, FluentValue::from(report.known.len()));
         lines.push(messages.format(language, CLI_CHECK_KNOWN, Some(&known))?);
     }
-    let codes: Vec<&str> = report.not_checked.iter().map(|code| code.id()).collect();
+    let codes: Vec<String> = report
+        .not_checked
+        .iter()
+        .map(|code| not_checked_entry(*code, report))
+        .collect();
     let mut open = FluentArgs::new();
     open.set(arg::CODES, codes.join(CODE_LIST_SEPARATOR));
     lines.push(messages.format(language, CLI_CHECK_NOT_CHECKED, Some(&open))?);
+    if !report.not_checked_languages.is_empty() {
+        lines.push(messages.format(language, CLI_CHECK_NOT_CHECKED_LANGUAGES, None)?);
+    }
     if report.not_checked.contains(&ErrorCode::LayerViolation) {
         let mut hint = FluentArgs::new();
         hint.set(arg::CODE, ErrorCode::LayerViolation.id());
         lines.push(messages.format(language, CLI_CHECK_LAYERS_HINT, Some(&hint))?);
     }
     Ok(lines.join(LINE_BREAK))
+}
+
+/// A rule of `not_checked`, followed by the languages whose pack does not report it and the number
+/// of their files that stay unjudged, in brackets (#1852).
+fn not_checked_entry(code: ErrorCode, report: &CheckReport) -> String {
+    let languages: Vec<String> = report
+        .not_checked_languages
+        .iter()
+        .filter(|row| row.code == code)
+        .map(|row| {
+            format!(
+                "{}{LANGUAGE_FILES_SEPARATOR}{}",
+                row.language.as_str(),
+                row.files
+            )
+        })
+        .collect();
+    if languages.is_empty() {
+        return code.id().to_owned();
+    }
+    format!(
+        "{}{LANGUAGE_LIST_OPEN}{}{LANGUAGE_LIST_CLOSE}",
+        code.id(),
+        languages.join(CODE_LIST_SEPARATOR)
+    )
 }
 
 /// The lines for the files that were skipped and the paths that matched no file.
@@ -261,6 +297,14 @@ struct JsonReport<'a> {
     unchecked: Vec<JsonUnchecked>,
     unmatched: &'a [String],
     not_checked: Vec<&'static str>,
+    not_checked_languages: Vec<JsonUncheckedLanguage>,
+}
+
+#[derive(Serialize)]
+struct JsonUncheckedLanguage {
+    code: &'static str,
+    language: String,
+    files: u32,
 }
 
 fn place(location: &Location) -> JsonPlace {
@@ -322,5 +366,14 @@ pub fn check_json(report: &CheckReport, show_known: bool) -> Result<String, serd
             .collect(),
         unmatched: &report.unmatched,
         not_checked: report.not_checked.iter().map(|code| code.id()).collect(),
+        not_checked_languages: report
+            .not_checked_languages
+            .iter()
+            .map(|row| JsonUncheckedLanguage {
+                code: row.code.id(),
+                language: row.language.as_str().to_owned(),
+                files: row.files,
+            })
+            .collect(),
     })
 }

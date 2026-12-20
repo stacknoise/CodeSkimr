@@ -29,6 +29,7 @@ fn report(new: &[ErrorCode], held: usize) -> CheckReport {
         unchecked: Vec::new(),
         unmatched: Vec::new(),
         not_checked: Vec::new(),
+        not_checked_languages: Vec::new(),
         severities: RuleSeverities::new(&[ErrorCode::TooManyParameters.id().to_owned()], &[]),
     }
 }

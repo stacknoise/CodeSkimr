@@ -516,6 +516,12 @@ pub const NO_VERSION: &str = "?";
 
 /// Separates the codes in a list of codes.
 pub const CODE_LIST_SEPARATOR: &str = ", ";
+/// Opens the list of languages behind a code that a language pack does not report (#1852).
+pub const LANGUAGE_LIST_OPEN: &str = " (";
+/// Closes the list of languages behind a code.
+pub const LANGUAGE_LIST_CLOSE: &str = ")";
+/// Between the language and the number of its files.
+pub const LANGUAGE_FILES_SEPARATOR: &str = ": ";
 
 /// Sub-command that shows what agents do with the MCP tools (ADR 0239).
 pub const COMMAND_MCP_STATS: &str = "mcp-stats";

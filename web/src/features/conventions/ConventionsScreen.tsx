@@ -493,6 +493,11 @@ function Gaps(props: { answer: ConventionsOut }) {
         <p class={styles.note}>
           {t(I18N_KEYS.CONVENTIONS_NOT_CHECKED_TITLE)} {props.answer.not_checked.join(", ")}
         </p>
+        <For each={props.answer.not_checked_languages}>
+          {(row) => (
+            <p class={styles.note}>{t(I18N_KEYS.CONVENTIONS_NOT_CHECKED_LANGUAGE, { ...row })}</p>
+          )}
+        </For>
       </Show>
       <Show when={props.answer.unchecked.length > 0}>
         <details class={styles.note}>

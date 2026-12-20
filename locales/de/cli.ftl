@@ -84,6 +84,7 @@ cli-check-baseline-written = Baseline geschrieben: { $count ->
    *[other] { $count } Funde
 } in .codeskimr-conventions-baseline.toml.
 cli-check-not-checked = Noch nicht geprüft: { $codes }.
+cli-check-not-checked-languages = In Klammern stehen die Sprachen, deren Pack die Regel nicht meldet, mit der Zahl ihrer ungeprüften Dateien.
 cli-check-layers-hint = Die Schichtenregel { $code } prüft check nicht; dafür `codeskimr rules` ausführen.
 cli-check-unmatched = Keine Datei passt zu { $path }. Prüfe den Pfad.
 cli-cmd-open = CodeSkimr im Browser öffnen (der lokale Server muss laufen)
