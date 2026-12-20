@@ -41,4 +41,5 @@ export const PREVIEW: Preview = {
   text_hits: [
     { path: "docs/api.md", line: 3, text: "calls PlaceOrder", kind: "documentation", from: null },
   ],
+  text_kinds: [{ kind: "documentation", count: 1 }],
 };

@@ -225,3 +225,10 @@
     float: right;
     font-family: var(--font-sans);
 }
+
+.groupHead {
+    text-transform: capitalize;
+    font-size: var(--font-size-body);
+    font-weight: 600;
+    color: var(--ink2);
+}

@@ -292,6 +292,10 @@ pub const RENAME_MAX_SITES: u32 = 100_000;
 /// Largest file the text search of the rename preview reads, in bytes.
 /// Fixed limit (ADR 0221): a file that is searched as text must stay small.
 pub const RENAME_MAX_FILE_BYTES: u64 = 2_097_152;
+/// Most lines with the old name as text that the rename preview collects to order them by kind
+/// before it cuts the list; the search goes on counting after that.
+/// Fixed limit (ADR 0221, issue #1917): bounds the memory of one rename preview.
+pub const RENAME_TEXT_COLLECT: usize = 5_000;
 /// How many symbols of the name search are looked at for a name conflict.
 /// Default, tunable (ADR 0221): how many symbols the conflict search looks at.
 pub const RENAME_CONFLICT_SEARCH_LIMIT: u32 = 100;

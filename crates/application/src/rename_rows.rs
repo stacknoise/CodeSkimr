@@ -140,6 +140,15 @@ impl From<&LayerCount> for LayerRow {
     }
 }
 
+/// How many lines of one kind hold the old name as text.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct KindRow {
+    /// The kind, as the answers name it.
+    pub kind: &'static str,
+    /// The number of lines.
+    pub count: usize,
+}
+
 /// The lists of an answer, as rows.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct PreviewRows {
@@ -151,6 +160,8 @@ pub struct PreviewRows {
     pub texts: Vec<TextRow>,
     /// The places per layer.
     pub layers: Vec<LayerRow>,
+    /// The kinds of those lines with their numbers, in the order the lines come in.
+    pub kinds: Vec<KindRow>,
 }
 
 impl PreviewRows {
@@ -162,6 +173,15 @@ impl PreviewRows {
             conflicts: found.conflicts.iter().map(ConflictRow::from).collect(),
             texts: found.text.hits.iter().map(TextRow::from).collect(),
             layers: found.layers.iter().map(LayerRow::from).collect(),
+            kinds: found
+                .text
+                .kinds
+                .iter()
+                .map(|(kind, count)| KindRow {
+                    kind: kind.label(),
+                    count: *count,
+                })
+                .collect(),
         }
     }
 }

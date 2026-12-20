@@ -5,7 +5,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { SortHeads } from "../../shared/table/SortHeads";
-import { sortedBy } from "../../shared/table/sort";
+import { sortedBy, type SortState } from "../../shared/table/sort";
 import { cardNames } from "../usages/names";
 import { ExplorerLink } from "../explorer/ExplorerLink";
 import { RENAME_COLUMN, RENAME_TABLE_KEY } from "./consts";
@@ -75,12 +75,41 @@ function TableRow(props: { row: ShownRow }) {
   );
 }
 
+/** The number of lines of the kind of the row at `index` if the row opens a group: the list keeps
+ * the order of the answer and the row is the first of its kind. */
+function groupHead(
+  groups: Record<string, number> | undefined,
+  sort: SortState | null,
+  rows: readonly ShownRow[],
+  index: number,
+): number | undefined {
+  const kind = rows[index]?.kind;
+  if (groups === undefined || sort !== null || kind === undefined) {
+    return undefined;
+  }
+  return index === 0 || rows[index - 1]?.kind !== kind ? groups[kind] : undefined;
+}
+
+/** The head of a group: the kind and how many lines it has. */
+function GroupHead(props: { kind: string; count: number }) {
+  return (
+    <tr>
+      <th class={styles.groupHead} colSpan={HEADS.length} scope="colgroup">
+        {t(I18N_KEYS.RENAME_GROUP_HEAD, { kind: props.kind, count: props.count })}
+      </th>
+    </tr>
+  );
+}
+
 /** One of the two lists of the dialog as a table: sortable by every head, with a handle for the
  * width of every column, and the code of every row in the syntax colours of its file. */
 export function RenameTable(props: {
   side: keyof typeof RENAME_ORDER;
   label: string;
   rows: ShownRow[];
+  /** How many lines each kind has, by the text of the badge. With it, the rows come under a head
+   * for each kind, as long as the list keeps the order of the answer. */
+  groups?: Record<string, number>;
 }) {
   const [order, sortBy] = RENAME_ORDER[props.side];
   const grid = COLUMNS;
@@ -99,7 +128,16 @@ export function RenameTable(props: {
           />
         </thead>
         <tbody>
-          <For each={sorted()}>{(row) => <TableRow row={row} />}</For>
+          <For each={sorted()}>
+            {(row, index) => (
+              <>
+                <Show when={groupHead(props.groups, order(), sorted(), index())}>
+                  {(count) => <GroupHead kind={row.kind} count={count()} />}
+                </Show>
+                <TableRow row={row} />
+              </>
+            )}
+          </For>
         </tbody>
       </table>
     </div>

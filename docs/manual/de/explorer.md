@@ -283,6 +283,8 @@ Der Explorer kann ein Member über einen Link in Ihrem Editor öffnen. Die Vorla
 
 Beide Listen haben eine Spalte **Symbol** mit dem Namen der Methode, Funktion oder Klasse, in der die Stelle steht (bei einer Deklaration das Symbol selbst), und daneben die Spalte **Pfad** mit dem vollen Namen. Ein Klick auf den Symbolnamen öffnet es im Explorer und schließt den Dialog. Bei Textzeilen bleiben beide Zellen leer, wenn die Zeile in keinem Symbol liegt.
 
+Die Textzeilen stehen nach Art geordnet: zuerst Code, den kein Index erklärt, dann `nameof`, Konfiguration, Dokumentation, Zeichenketten und zuletzt Kommentare. Über jeder Art steht eine Zeile mit der Art und der Zahl ihrer Zeilen (gezählt werden bis zu 5 000 Zeilen), so bleibt die Liste lesbar, auch wenn ein häufiges Wort viele Kommentartreffer hat. Sortieren Sie nach einer Spalte, verschwinden die Zeilen mit den Arten.
+
 Gut zu wissen:
 
 - Ein öffentliches Symbol ist markiert: Aufrufer außerhalb des Projekts sieht CodeSkimr nicht.

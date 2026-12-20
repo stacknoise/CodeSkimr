@@ -3830,6 +3830,7 @@ export const I18N_KEYS = {
   RENAME_CONFLICT_EXPLORER: "rename-conflict-explorer",
   RENAME_COPY_OFF: "rename-copy-off",
   RENAME_CHECK_OFF: "rename-check-off",
+  RENAME_GROUP_HEAD: "rename-group-head",
   REVIEW_TAB: "review-tab",
   REVIEW_TAB_OFF: "review-tab-off",
   REVIEW_TAB_OFF_KIND: "review-tab-off-kind",
