@@ -227,10 +227,8 @@
 }
 
 .groupHead {
-    text-align: left;
     text-transform: capitalize;
-    font-size: 12px;
+    font-size: var(--font-size-body);
     font-weight: 600;
     color: var(--ink2);
-    border-bottom: 1px solid var(--line-soft);
 }

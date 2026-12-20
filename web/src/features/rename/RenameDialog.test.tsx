@@ -119,9 +119,12 @@ describe("RenameDialog", () => {
     expect(await screen.findByText("comment · 40")).toBeTruthy();
     expect(screen.getByText("configuration · 1")).toBeTruthy();
     expect(screen.getByText("code · 1")).toBeTruthy();
-    const tables = screen.getAllByRole("table");
-    const heads = (tables[1]?.querySelectorAll("th[colspan]") ?? []).length;
-    expect(heads).toBe(3);
+    const heads = () =>
+      document.querySelectorAll("table[aria-label='Text hits'] th[colspan]").length;
+    expect(heads()).toBe(3);
+    const sortHead = document.querySelector("table[aria-label='Text hits'] th:nth-child(1) button");
+    fireEvent.click(sortHead as Element);
+    expect(heads()).toBe(0);
   });
 
   it("names a conflicting symbol with its signature", async () => {
