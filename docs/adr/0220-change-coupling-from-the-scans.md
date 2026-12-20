@@ -23,3 +23,5 @@ Some files always change together without any reference between them: a template
 - Renamed or moved files start a new series (ADR 0194), so their old pairs do not carry over.
 - After an update of the program the first scan may mark many files as changed once; the version filter hides that scan.
 - Less exact than Git: the manual states this and recommends reading the result as a hint, not as proof.
+
+Note (ADR 0263, 2026-12-20): the decision that CodeSkimr reads no Git history is lifted for projects that switch Git information on; this ADR stays as the fallback for all other projects.
