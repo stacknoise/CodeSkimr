@@ -59,6 +59,8 @@ struct FakeEngine {
     /// Runs when the project is copied in; a test withdraws the consent here.
     on_copy_in: Option<Box<dyn Fn() + Send + Sync>>,
     copied: Mutex<Vec<String>>,
+    /// The files the runner wrote itself into the copy: path and bytes.
+    injected: Mutex<Vec<(String, Vec<u8>)>>,
     calls: Mutex<Vec<String>>,
     created: Mutex<Vec<String>>,
     all_created: Mutex<Vec<Vec<String>>>,
@@ -87,6 +89,7 @@ impl FakeEngine {
             volume_exists: false,
             on_copy_in: None,
             copied: Mutex::new(Vec::new()),
+            injected: Mutex::new(Vec::new()),
             calls: Mutex::new(Vec::new()),
             created: Mutex::new(Vec::new()),
             all_created: Mutex::new(Vec::new()),
@@ -234,6 +237,11 @@ impl ContainerEngine for FakeEngine {
     fn copy_in(&self, job: &CopyIn<'_>, _cancel: &CancelToken) -> Result<(), EngineFailure> {
         self.note(&format!("copy_in {}", job.work));
         *self.copied.lock().unwrap() = job.files.iter().map(|f| f.as_str().to_owned()).collect();
+        *self.injected.lock().unwrap() = job
+            .injected
+            .iter()
+            .map(|file| (file.path.as_str().to_owned(), file.bytes.to_vec()))
+            .collect();
         if let Some(hook) = &self.on_copy_in {
             hook();
         }
@@ -309,7 +317,7 @@ impl ConsentStore for Flags {
 struct Fixture {
     store: Arc<dyn ConsentStore>,
     permit: RunPermit,
-    _project: TempDir,
+    project: TempDir,
     data: TempDir,
     language: LanguageId,
 }
@@ -368,7 +376,7 @@ impl Fixture {
         Self {
             store,
             permit,
-            _project: project,
+            project,
             data: TempDir::new().unwrap(),
             language: LanguageId::new("java").unwrap(),
         }
@@ -776,6 +784,7 @@ fn filtered_spec() -> IndexerSpec {
             "repo.maven.apache.org".to_owned(),
             "plugins.gradle.org".to_owned(),
         ],
+        ..ContainerPlan::default()
     });
     filtered
 }
@@ -927,4 +936,128 @@ fn the_refused_targets_of_the_proxy_are_read_after_the_run() {
         .run(&runner, &filtered_spec(), &CancelToken::new())
         .unwrap();
     assert!(engine.calls().contains(&"logs".to_owned()));
+}
+
+/// A spec like [`spec`] for an indexer that needs the compilation database.
+fn database_spec() -> IndexerSpec {
+    let mut with = spec();
+    with.container = Some(ContainerPlan {
+        compile_db: "compile_commands.json".to_owned(),
+        ..with.container.unwrap_or_default()
+    });
+    with
+}
+
+/// Writes a database into the project of `fixture`; `{root}` stands for the folder of the project.
+fn write_database(fixture: &Fixture, flags: &str) {
+    let root = fixture.project.path().to_string_lossy().into_owned();
+    let text = serde_json::json!([{
+        "directory": root,
+        "file": format!("{root}/src/a.c"),
+        "command": format!("gcc {flags} -I{root}/include -c {root}/src/a.c"),
+    }])
+    .to_string();
+    std::fs::write(fixture.project.path().join("compile_commands.json"), text).unwrap();
+}
+
+#[test]
+fn the_runner_gives_the_container_the_checked_database_with_the_paths_of_the_container() {
+    let fixture = Fixture::new();
+    write_database(&fixture, "-DX=1");
+    let engine = Arc::new(FakeEngine::new());
+    let runner = fixture.runner(&engine);
+    fixture
+        .run(&runner, &database_spec(), &CancelToken::new())
+        .unwrap();
+    let injected = engine.injected.lock().unwrap().clone();
+    assert_eq!(injected.len(), 1);
+    assert_eq!(injected[0].0, "compile_commands.json");
+    let text = String::from_utf8(injected[0].1.clone()).unwrap();
+    assert!(text.contains("/work/project/src/a.c"), "{text}");
+    assert!(text.contains("-I/work/project/include"), "{text}");
+    assert!(
+        !text.contains(&*fixture.project.path().to_string_lossy()),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_database_with_a_forbidden_flag_starts_nothing() {
+    let fixture = Fixture::new();
+    write_database(&fixture, "-fplugin=/tmp/evil.so");
+    let engine = Arc::new(FakeEngine::new());
+    let runner = fixture.runner(&engine);
+    let result = fixture.run(&runner, &database_spec(), &CancelToken::new());
+    assert_eq!(code_of(result), ErrorCode::IndexerCompileDbRefused);
+    assert!(
+        !engine
+            .calls()
+            .iter()
+            .any(|call| call == "create" || call.starts_with("copy_in"))
+    );
+}
+
+#[test]
+fn a_missing_database_starts_nothing() {
+    let fixture = Fixture::new();
+    let engine = Arc::new(FakeEngine::new());
+    let runner = fixture.runner(&engine);
+    let result = fixture.run(&runner, &database_spec(), &CancelToken::new());
+    assert_eq!(code_of(result), ErrorCode::IndexerCompileDbRefused);
+    assert!(
+        !engine
+            .calls()
+            .iter()
+            .any(|call| call == "create" || call.starts_with("copy_in"))
+    );
+}
+
+#[test]
+fn a_language_without_a_database_injects_nothing() {
+    let fixture = Fixture::new();
+    write_database(&fixture, "-fplugin=/tmp/evil.so");
+    let engine = Arc::new(FakeEngine::new());
+    let runner = fixture.runner(&engine);
+    fixture.run(&runner, &spec(), &CancelToken::new()).unwrap();
+    assert!(engine.injected.lock().unwrap().is_empty());
+}
+
+#[test]
+fn the_databases_of_the_project_are_not_in_the_copy_list_when_the_runner_injects_its_own() {
+    let fixture = Fixture::new();
+    write_database(&fixture, "-DX=1");
+    std::fs::create_dir_all(fixture.project.path().join("build")).unwrap();
+    std::fs::write(
+        fixture.project.path().join("build/compile_commands.json"),
+        "[]",
+    )
+    .unwrap();
+    let engine = Arc::new(FakeEngine::new());
+    let runner = fixture.runner(&engine);
+    fixture
+        .run(&runner, &database_spec(), &CancelToken::new())
+        .unwrap();
+    let copied = engine.copied.lock().unwrap().clone();
+    assert!(copied.iter().any(|file| file == "pom.xml"), "{copied:?}");
+    assert!(
+        !copied
+            .iter()
+            .any(|file| file.ends_with("compile_commands.json")),
+        "{copied:?}"
+    );
+    assert_eq!(engine.injected.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn without_a_database_in_the_pack_the_copy_list_stays_as_it_is() {
+    let fixture = Fixture::new();
+    write_database(&fixture, "-DX=1");
+    let engine = Arc::new(FakeEngine::new());
+    let runner = fixture.runner(&engine);
+    fixture.run(&runner, &spec(), &CancelToken::new()).unwrap();
+    let copied = engine.copied.lock().unwrap().clone();
+    assert!(
+        copied.iter().any(|file| file == "compile_commands.json"),
+        "{copied:?}"
+    );
 }

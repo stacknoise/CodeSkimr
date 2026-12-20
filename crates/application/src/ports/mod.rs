@@ -81,8 +81,8 @@ pub use consent::{
     ConsentGrant, ConsentRecord, ConsentStore, ContainerChoice, ContainerGrant, RunPermit,
 };
 pub use container::{
-    ContainerEngine, CopyIn, CopyOut, EngineExit, EngineFailure, EngineKind, RUN_OUTPUT_FOLDER,
-    RUN_PROJECT_FOLDER,
+    ContainerEngine, CopyIn, CopyOut, EngineExit, EngineFailure, EngineKind, Injected,
+    RUN_OUTPUT_FOLDER, RUN_PROJECT_FOLDER,
 };
 pub use credentials::{AuthError, Credential, CredentialStore, FIELD_SEPARATOR, LockedSecret};
 pub use digest::ContentDigest;

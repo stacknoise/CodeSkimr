@@ -774,3 +774,8 @@ pub const DUPLICATE_KEY: &str = "duplicate key";
 pub const FIELD_OUTPUT: &str = "output";
 /// Characters besides ASCII letters and digits that a compiler name may hold.
 pub const COMPILER_NAME_PUNCTUATION: &str = "_.+-";
+/// Where the compilation database of a project is looked for, relative to the project folder; the
+/// first plain file wins.
+pub const COMPILE_DB_PLACES: &[&str] = &["compile_commands.json", "build/compile_commands.json"];
+/// The largest compilation database that is read, in bytes.
+pub const COMPILE_DB_LIMIT_BYTES: u64 = 64 * 1024 * 1024;

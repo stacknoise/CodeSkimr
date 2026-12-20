@@ -1,0 +1,53 @@
+//! The compilation database of a run: found in the project, rewritten for the container, checked
+//! and kept as bytes. These bytes, and no second copy, are what the container gets (ADR 0186).
+
+use std::io::Read;
+use std::path::Path;
+
+use crate::compile_db::{check_compile_db, rewrite_root};
+use crate::consts::{COMPILE_DB_LIMIT_BYTES, COMPILE_DB_PLACES, PROJECT_DIR};
+use crate::error::DbProblem;
+
+/// The checked database of the project at `root`, with its paths written for the container.
+///
+/// # Errors
+/// [`DbProblem`] if there is none, it is too large or not a plain file, or the check refuses it.
+pub fn prepare_database(root: &Path) -> Result<Vec<u8>, DbProblem> {
+    let text = read_first(root)?;
+    let mut hosts = vec![root.to_string_lossy().into_owned()];
+    hosts.extend(
+        root.canonicalize()
+            .ok()
+            .map(|real| real.to_string_lossy().into_owned()),
+    );
+    let mut rewritten = text;
+    for host in hosts {
+        rewritten = rewrite_root(&rewritten, &host, PROJECT_DIR).map_err(DbProblem::Refused)?;
+    }
+    check_compile_db(&rewritten, PROJECT_DIR).map_err(DbProblem::Refused)?;
+    Ok(rewritten.into_bytes())
+}
+
+/// The text of the first place that holds a plain file.
+fn read_first(root: &Path) -> Result<String, DbProblem> {
+    let found = COMPILE_DB_PLACES
+        .iter()
+        .map(|place| root.join(place))
+        .find(|path| std::fs::symlink_metadata(path).is_ok());
+    let path = found.ok_or(DbProblem::Missing)?;
+    let plain = std::fs::symlink_metadata(&path).is_ok_and(|found| found.is_file());
+    if !plain {
+        return Err(DbProblem::Unreadable);
+    }
+    let mut bytes = Vec::new();
+    std::fs::File::open(&path)
+        .and_then(|file| {
+            file.take(COMPILE_DB_LIMIT_BYTES + 1)
+                .read_to_end(&mut bytes)
+        })
+        .map_err(|_| DbProblem::Unreadable)?;
+    if u64::try_from(bytes.len()).unwrap_or(u64::MAX) > COMPILE_DB_LIMIT_BYTES {
+        return Err(DbProblem::TooLarge);
+    }
+    String::from_utf8(bytes).map_err(|_| DbProblem::Unreadable)
+}

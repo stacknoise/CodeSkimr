@@ -76,6 +76,7 @@ error-RES-502 = The indexer ran longer than the configured time limit and was st
 error-RES-503 = The indexer wrote more output than allowed and was stopped. The references of the first level stay.
 error-RES-504 = The indexer used more memory than allowed and was stopped. The references of the first level stay.
 error-RES-601 = The indexer could not be started or ended with an error. The references of the first level stay.
+error-RES-602 = The compilation database of the project (compile_commands.json) is missing, too large or refused because a flag or a path in it is not allowed. No indexer was started. The references of the first level stay.
 error-IDX-301 = A read model is out of date and is being rebuilt.
 error-STO-301 = Applying a database migration failed.
 error-STO-302 = A concurrent write conflicted. The operation can be retried.

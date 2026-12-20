@@ -5,8 +5,11 @@
 use std::path::{Component, Path, PathBuf};
 
 use codeskimr_application::cancel::CancelToken;
-use codeskimr_application::ports::{EngineFailure, RUN_OUTPUT_FOLDER, RUN_PROJECT_FOLDER};
+use codeskimr_application::ports::{
+    EngineFailure, Injected, RUN_OUTPUT_FOLDER, RUN_PROJECT_FOLDER,
+};
 use codeskimr_domain::RelativePath;
+use std::io::Write;
 use tempfile::TempDir;
 
 use crate::consts::{BAD_FILE_TEXT, STAGING_FAILED_TEXT, STAGING_PREFIX};
@@ -25,10 +28,27 @@ fn failed(text: &str) -> EngineFailure {
 /// # Errors
 /// [`EngineFailure::Failed`] if a file is not allowed or the copy fails,
 /// [`EngineFailure::Cancelled`] if `cancel` was raised.
+#[cfg(test)]
 pub fn stage(
     scratch: &Path,
     root: &Path,
     files: &[RelativePath],
+    cancel: &CancelToken,
+) -> Result<TempDir, EngineFailure> {
+    stage_with(scratch, root, files, &[], cancel)
+}
+
+/// Like [`stage`], and writes the `injected` files from their own bytes after the others. A path
+/// that is also in `files` or that climbs out of the project ends the call: the bytes must be the
+/// only ones at that place.
+///
+/// # Errors
+/// As [`stage`]; also [`EngineFailure::Failed`] for an injected file that is not allowed.
+pub fn stage_with(
+    scratch: &Path,
+    root: &Path,
+    files: &[RelativePath],
+    injected: &[Injected<'_>],
     cancel: &CancelToken,
 ) -> Result<TempDir, EngineFailure> {
     let staged = tempfile::Builder::new()
@@ -47,6 +67,9 @@ pub fn stage(
             return Err(EngineFailure::Cancelled);
         }
         copy_one(&real_root, &project, file.as_str())?;
+    }
+    for file in injected {
+        write_injected(&project, file)?;
     }
     for folder in [&project, &output] {
         open_for_every_user(folder).map_err(|_| failed(STAGING_FAILED_TEXT))?;
@@ -89,17 +112,38 @@ fn same_file(file: &std::fs::File, _path: &Path) -> bool {
     file.metadata().is_ok_and(|open| open.is_file())
 }
 
+/// Makes the folders above `relative` below `project` and creates the file; it must not exist yet.
+fn create_new_file(project: &Path, relative: &str) -> Result<std::fs::File, EngineFailure> {
+    let target = project.join(relative);
+    if let Some(parent) = target.parent() {
+        std::fs::create_dir_all(parent).map_err(|_| failed(STAGING_FAILED_TEXT))?;
+    }
+    std::fs::File::create_new(&target).map_err(|_| failed(STAGING_FAILED_TEXT))
+}
+
+/// Writes the bytes of one injected file; the file must not exist yet, so nothing of the project
+/// is at that place.
+fn write_injected(project: &Path, file: &Injected<'_>) -> Result<(), EngineFailure> {
+    let relative = Path::new(file.path.as_str());
+    if !relative
+        .components()
+        .all(|part| matches!(part, Component::Normal(_)))
+    {
+        return Err(failed(BAD_FILE_TEXT));
+    }
+    let mut output = create_new_file(project, file.path.as_str())?;
+    output
+        .write_all(file.bytes)
+        .map_err(|_| failed(STAGING_FAILED_TEXT))
+}
+
 fn copy_one(real_root: &Path, project: &Path, relative: &str) -> Result<(), EngineFailure> {
     let source = safe_source(real_root, relative)?;
     let mut input = std::fs::File::open(&source).map_err(|_| failed(BAD_FILE_TEXT))?;
     if !same_file(&input, &source) {
         return Err(failed(BAD_FILE_TEXT));
     }
-    let target = project.join(relative);
-    if let Some(parent) = target.parent() {
-        std::fs::create_dir_all(parent).map_err(|_| failed(STAGING_FAILED_TEXT))?;
-    }
-    let mut output = std::fs::File::create_new(&target).map_err(|_| failed(STAGING_FAILED_TEXT))?;
+    let mut output = create_new_file(project, relative)?;
     let permissions = input.metadata().map(|found| found.permissions());
     std::io::copy(&mut input, &mut output)
         .and_then(|_| permissions.and_then(|mode| output.set_permissions(mode)))
@@ -174,6 +218,42 @@ mod tests {
         assert!(project.join("src/A.java").is_file());
         assert!(!project.join(".env").exists());
         assert!(staged.path().join(RUN_OUTPUT_FOLDER).is_dir());
+    }
+
+    #[test]
+    fn an_injected_file_is_written_from_its_bytes_and_only_once() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::write(root.path().join("a.c"), "int a;").unwrap();
+        let scratch = tempfile::tempdir().unwrap();
+        let path = rel("compile_commands.json");
+        let injected = [Injected {
+            path: &path,
+            bytes: b"[]",
+        }];
+        let staged = stage_with(
+            scratch.path(),
+            root.path(),
+            &[rel("a.c")],
+            &injected,
+            &CancelToken::new(),
+        )
+        .unwrap();
+        let project = staged.path().join(RUN_PROJECT_FOLDER);
+        assert_eq!(
+            std::fs::read(project.join("compile_commands.json")).unwrap(),
+            b"[]"
+        );
+        // The project holds a file of the same name: the copy of the project and the bytes of the
+        // runner must not meet at one place.
+        std::fs::write(root.path().join("compile_commands.json"), "evil").unwrap();
+        let clash = stage_with(
+            scratch.path(),
+            root.path(),
+            &[rel("compile_commands.json")],
+            &injected,
+            &CancelToken::new(),
+        );
+        assert!(clash.is_err());
     }
 
     #[cfg(unix)]

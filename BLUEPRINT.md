@@ -1242,6 +1242,7 @@ This is the catalogue of `errors/error-codes.toml` as of 2026-11-21 (`docs/error
 | RES-503 | `indexer_output_too_large` | An indexer wrote more than level2.max_output_bytes and was stopped; level 1 references stay. |
 | RES-504 | `indexer_memory_limit` | An indexer used more memory than level2.max_memory_mb and was stopped; level 1 references stay. |
 | RES-601 | `indexer_failed` | An indexer could not be started or ended with an error; level 1 references stay. |
+| RES-602 | `indexer_compile_db_refused` | The compilation database of a C or C++ project is missing, too large, unreadable or refused by the check of its flags and paths, so no indexer is started; level 1 references stay. |
 | IDX-301 | `read_model_stale` | A read model is older than the current snapshot and is being rebuilt. (info) Retired (ADR 0078). |
 | STO-301 | `schema_migration_failed` | Applying a database migration failed. |
 | STO-302 | `transaction_conflict` | A concurrent write conflicted; the operation can be retried. |

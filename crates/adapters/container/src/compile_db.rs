@@ -18,6 +18,60 @@ use crate::consts::{
     SEPARATE_VALUE_FLAGS, SINGLE_QUOTE, SYSROOT_EQUALS, SYSTEM_ROOTS,
 };
 
+/// Writes the paths of a database made on the host the way the container sees them: every
+/// occurrence of the project folder `host` in a text becomes `project`. An occurrence counts only
+/// where the folder name ends (a separator, a blank, a quote or the end of the text), so
+/// `/home/a/proj2` is no part of `/home/a/proj`. The result is what the indexer will read, and
+/// it is what [`check_compile_db`] must be given.
+///
+/// # Errors
+/// [`Rejection::NotJson`] if the text is no JSON or names a key twice.
+pub fn rewrite_root(text: &str, host: &str, project: &str) -> Result<String, Rejection> {
+    let Strict(mut value) = serde_json::from_str(text).map_err(|_| Rejection::NotJson)?;
+    let plain = host.trim_end_matches(PATH_SEPARATOR).to_owned();
+    let slashed = plain.replace(BACKSLASH, &PATH_SEPARATOR.to_string());
+    let hosts = if slashed == plain {
+        vec![plain]
+    } else {
+        vec![plain, slashed]
+    };
+    replace_in(&mut value, &hosts, project);
+    serde_json::to_string(&value).map_err(|_| Rejection::NotJson)
+}
+
+fn replace_in(value: &mut Value, hosts: &[String], project: &str) {
+    match value {
+        Value::String(text) => {
+            for host in hosts.iter().filter(|host| !host.is_empty()) {
+                *text = replace_folder(text, host, project);
+            }
+        }
+        Value::Array(items) => items
+            .iter_mut()
+            .for_each(|item| replace_in(item, hosts, project)),
+        Value::Object(fields) => fields
+            .values_mut()
+            .for_each(|item| replace_in(item, hosts, project)),
+        _ => {}
+    }
+}
+
+fn replace_folder(text: &str, host: &str, project: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find(host) {
+        let after = &rest[at + host.len()..];
+        let ends = after.chars().next().is_none_or(|c| {
+            c == PATH_SEPARATOR || c.is_whitespace() || c == SINGLE_QUOTE || c == DOUBLE_QUOTE
+        });
+        out.push_str(&rest[..at]);
+        out.push_str(if ends { project } else { host });
+        rest = after;
+    }
+    out.push_str(rest);
+    out
+}
+
 /// Why a database is refused. `entry` is the position in the list, counted from 0.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Rejection {

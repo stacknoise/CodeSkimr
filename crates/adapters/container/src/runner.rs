@@ -5,6 +5,7 @@
 //! sees the host: no mount of the project, no network yet (the proxy comes with the next package),
 //! and everything of the run is removed by its label when the run ends, whatever way it ends.
 
+use codeskimr_domain::RelativePath;
 use codeskimr_shared::INDEX_FILE_NAME;
 use std::path::Path;
 use std::sync::Arc;
@@ -13,19 +14,21 @@ use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     ContainerEngine, ContainerPlan, CopyIn, CopyOut, EngineFailure, EngineKind, IndexArtifact,
-    IndexJob, IndexRunner, IndexerSpec, IndexerStatus, PLACEHOLDER_OUTPUT, PLACEHOLDER_PROJECT,
-    PLACEHOLDER_PROXY_HOST, PLACEHOLDER_PROXY_PORT, ToolIssue, ToolProblem,
+    IndexJob, IndexRunner, IndexerSpec, IndexerStatus, Injected, PLACEHOLDER_OUTPUT,
+    PLACEHOLDER_PROJECT, PLACEHOLDER_PROXY_HOST, PLACEHOLDER_PROXY_PORT, ToolIssue, ToolProblem,
 };
 
 use crate::args::{ContainerSpec, Network, create_args};
 use crate::consts::{
-    BAD_IMAGE_TEXT, BYTES_PER_MB, CONTAINER_CPUS, CONTAINER_INDEX_FILE, CONTAINER_PIDS,
-    CONTAINER_SEPARATOR, CONTAINER_SUFFIX, CONTAINER_USER, EGRESS_PORT, EGRESS_PROXY_IMAGE,
-    LEFTOVER_CODE, LOG_CODE, LOG_RUN, NAME_JOIN, NETWORK_NAME_PREFIX, NO_ENGINE_TEXT, NO_ROUTE_DNS,
-    OUTPUT_DIR_PREFIX, OWNER_HASH_PRIME, OWNER_HASH_START, PROJECT_DIR, PROXY_ENV_NAMES,
-    PROXY_URL_SCHEME, REMOTE_DAEMON_TEXT, ROOT_DAEMON_TEXT, RUN_ID_RANDOM_BYTES,
-    RUN_ID_RANDOM_MASK, RUN_LOCK_TEXT, SWEPT_CODE, TEMP_DIR, VOLUME_SUFFIX, WORK_DIR,
+    BAD_IMAGE_TEXT, BYTES_PER_MB, COMPILE_DB_PLACES, CONTAINER_CPUS, CONTAINER_INDEX_FILE,
+    CONTAINER_PIDS, CONTAINER_SEPARATOR, CONTAINER_SUFFIX, CONTAINER_USER, EGRESS_PORT,
+    EGRESS_PROXY_IMAGE, LEFTOVER_CODE, LOG_CODE, LOG_RUN, NAME_JOIN, NETWORK_NAME_PREFIX,
+    NO_ENGINE_TEXT, NO_ROUTE_DNS, OUTPUT_DIR_PREFIX, OWNER_HASH_PRIME, OWNER_HASH_START,
+    PROJECT_DIR, PROXY_ENV_NAMES, PROXY_URL_SCHEME, REMOTE_DAEMON_TEXT, ROOT_DAEMON_TEXT,
+    RUN_ID_RANDOM_BYTES, RUN_ID_RANDOM_MASK, RUN_LOCK_TEXT, SWEPT_CODE, TEMP_DIR, VOLUME_SUFFIX,
+    WORK_DIR,
 };
+use crate::database::prepare_database;
 use crate::egress::{self, Egress};
 use crate::engine::Engine;
 use crate::error::{ContainerRunError, Failure, failure_text};
@@ -210,6 +213,7 @@ impl ContainerIndexRunner {
         engine: &dyn ContainerEngine,
         job: &IndexJob<'_>,
         spec: &ContainerSpec,
+        database: Option<&(RelativePath, Vec<u8>)>,
         cancel: &CancelToken,
     ) -> Result<String, ContainerRunError> {
         let args = create_args(spec).map_err(|error| failed(Failure::Spec(error)))?;
@@ -223,15 +227,49 @@ impl ContainerIndexRunner {
             .map_err(|failure| engine_failed(&failure))?;
         confirm(engine, spec, &id)?;
         let root = job.permit.project_root();
-        let files = project_files(root).map_err(|error| failed(Failure::Copy(error)))?;
+        let mut files = project_files(root).map_err(|error| failed(Failure::Copy(error)))?;
+        if let Some((target, _)) = database {
+            // The databases of the project stay out of the copy: only the checked bytes go in,
+            // and they must be the only file at their place.
+            files.retain(|file| {
+                file.as_str() != target.as_str() && !COMPILE_DB_PLACES.contains(&file.as_str())
+            });
+        }
         let copy = CopyIn {
             container: &id,
             root,
             files: &files,
             work: WORK_DIR,
+            injected: &database
+                .map(|(path, bytes)| Injected { path, bytes })
+                .into_iter()
+                .collect::<Vec<_>>(),
         };
         engine.copy_in(&copy, cancel).map_err(started_failed)?;
         Ok(id)
+    }
+
+    /// The checked compilation database and the place it goes to, if the language needs one. The
+    /// databases of the project are taken out of the copy list in `prepare`: only these bytes
+    /// reach the container. The database is looked for with `symlink_metadata` on the whole path,
+    /// so a folder `build` that is a link is followed here; that is harmless, because the
+    /// container gets the checked copy and nothing of the linked folder.
+    fn database_of(
+        job: &IndexJob<'_>,
+        root: &Path,
+    ) -> Result<Option<(RelativePath, Vec<u8>)>, ContainerRunError> {
+        let Some(name) = job
+            .spec
+            .container
+            .as_ref()
+            .map(|plan| plan.compile_db.as_str())
+            .filter(|name| !name.is_empty())
+        else {
+            return Ok(None);
+        };
+        let path = RelativePath::new(name).map_err(|_| failed(Failure::Io(name.to_owned())))?;
+        let bytes = prepare_database(root).map_err(ContainerRunError::CompileDb)?;
+        Ok(Some((path, bytes)))
     }
 
     fn run_container(
@@ -244,7 +282,9 @@ impl ContainerIndexRunner {
         if cancel.is_cancelled() {
             return Err(ContainerRunError::Cancelled);
         }
-        let id = Self::prepare(engine, job, spec, cancel)?;
+        // The database is read and checked before anything is created: a refusal costs nothing.
+        let database = Self::database_of(job, job.permit.project_root())?;
+        let id = Self::prepare(engine, job, spec, database.as_ref(), cancel)?;
         if cancel.is_cancelled() {
             return Err(ContainerRunError::Cancelled);
         }
