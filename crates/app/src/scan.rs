@@ -17,7 +17,7 @@ use codeskimr_application::pipeline::Level2Run;
 use codeskimr_application::pipeline::{Job, JobResult, Queued, Scanner};
 use codeskimr_application::ports::{
     CodeStatistics, FileAnalyzer, JobRegister, LanguageOutcome, PathsReport, ProjectRepository,
-    ProjectToolCheck, ScanWarning, StatisticsSetup,
+    ProjectToolCheck, ScanWarning, SourceHold, StatisticsSetup,
 };
 use codeskimr_application::stage::StageKind;
 use codeskimr_application::tools::ToolsView;
@@ -312,6 +312,7 @@ impl Session {
                 Level2Handoff {
                     snapshot: ran.snapshot,
                     root: ran.root,
+                    _hold: ran.hold,
                     cancel,
                     only: run.language,
                 },
@@ -505,6 +506,7 @@ impl Session {
                     summary,
                     snapshot: snapshot.clone(),
                     root: job.root().clone(),
+                    hold: job.hold().clone(),
                 })
             }
             JobResult::Failed(job) => Err(CodedError::new(job.code())),
@@ -549,12 +551,15 @@ struct Ran {
     summary: ScanSummary,
     snapshot: Snapshot,
     root: FolderPath,
+    hold: SourceHold,
 }
 
 /// What the background task of level 2 works on.
 struct Level2Handoff {
     snapshot: Snapshot,
     root: FolderPath,
+    /// Keeps the shared clone in place until the task of level 2 has ended (issue #1985).
+    _hold: SourceHold,
     cancel: CancelToken,
     /// The one language to check, `None` for all.
     only: Option<LanguageId>,
