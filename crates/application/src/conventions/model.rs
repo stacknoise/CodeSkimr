@@ -258,8 +258,9 @@ pub struct CheckReport {
     /// about them.
     pub not_checked: Vec<ErrorCode>,
     /// For the rules of `not_checked` that a language pack does not report: the languages and the
-    /// number of files that stay unjudged (#1852). Rules that are off or need a stored project
-    /// have no row here.
+    /// number of files that stay unjudged (#1852). The rows only name the gaps of the packs: a
+    /// rule that is switched off keeps its rows, and the layer rule, which needs a stored project
+    /// and no pack, never has one.
     pub not_checked_languages: Vec<UncheckedLanguage>,
     /// The severity of each rule, as the configuration sets it (ADR 0161).
     pub severities: RuleSeverities,
