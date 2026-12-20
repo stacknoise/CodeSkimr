@@ -8,7 +8,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use codeskimr_application::cancel::CancelToken;
-use codeskimr_application::ports::{SourceProvider, SubPlacement};
+use codeskimr_application::ports::{SourceHold, SourceProvider, SubPlacement};
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{BranchName, GitUrl, ProjectSource, RelativePath};
 use codeskimr_source::{
@@ -27,6 +27,15 @@ fn origin(dir: &Path) -> TestResult<GitUrl> {
             ("docs/readme.md", "text\n"),
         ],
     )
+}
+
+/// An origin, the folder of a cache and the cache of it.
+fn shared_clone() -> TestResult<(tempfile::TempDir, tempfile::TempDir, GitUrl, GitCache)> {
+    let remote = tempfile::tempdir()?;
+    let cache = tempfile::tempdir()?;
+    let url = origin(remote.path())?;
+    let git_cache = GitCache::new(cache.path().to_path_buf());
+    Ok((remote, cache, url, git_cache))
 }
 
 fn probe(cache: &Path) -> TestResult<GitProbe> {
@@ -121,20 +130,19 @@ fn a_cancelled_probe_fails() -> TestResult {
 
 #[test]
 fn a_sparse_clone_writes_only_the_folders_of_the_set_and_grows_with_it() -> TestResult {
-    let remote = tempfile::tempdir()?;
-    let cache = tempfile::tempdir()?;
-    let url = origin(remote.path())?;
-    let git_cache = GitCache::new(cache.path().to_path_buf());
+    let (_remote, _cache, url, git_cache) = shared_clone()?;
     let set = |folders: &[&str]| -> TestResult<SparseSet> {
         let folders: Result<Vec<_>, _> = folders.iter().map(|f| RelativePath::new(*f)).collect();
         Ok(SparseSet::new(&folders?))
     };
     let cancel = CancelToken::new();
-    let first = git_cache.fetch_sparse(
+    let mut first = git_cache.fetch_sparse(
         (&url, &main_branch()?),
         (None, &cancel),
         Some(&set(&["src/backend"])?),
     )?;
+    // The scan of the first fetch is over: the clone may be swapped again.
+    first.hold = SourceHold::default();
     let root = Path::new(first.root.as_str());
     assert!(root.join("src/backend/a.rs").is_file());
     assert!(!root.join("src/web").exists());
@@ -179,11 +187,13 @@ fn a_sub_project_scans_its_folder_in_the_shared_clone_and_a_bad_path_is_refused(
     );
     let both = ["src/backend", "src/web"];
     let cancel = CancelToken::new();
-    let backend = fetcher.fetch_placed(&source, &placed("src/backend", &both)?, &cancel)?;
-    let web = fetcher.fetch_placed(&source, &placed("src/web", &both)?, &cancel)?;
+    let mut backend = fetcher.fetch_placed(&source, &placed("src/backend", &both)?, &cancel)?;
+    backend.hold = SourceHold::default();
+    let mut web = fetcher.fetch_placed(&source, &placed("src/web", &both)?, &cancel)?;
     assert!(Path::new(backend.root.as_str()).join("a.rs").is_file());
     assert!(Path::new(web.root.as_str()).join("run.py").is_file());
     assert_eq!(backend.commit, web.commit);
+    web.hold = SourceHold::default();
     let error = fetcher
         .fetch_placed(&source, &placed("docs", &both)?, &cancel)
         .unwrap_err();
@@ -225,5 +235,30 @@ fn the_folder_of_the_probe_clones_belongs_to_the_owner_alone() -> TestResult {
         .permissions()
         .mode();
     assert_eq!(mode & 0o777, 0o700);
+    Ok(())
+}
+
+#[test]
+fn a_fetch_waits_for_the_scan_that_reads_the_clone_and_a_cancel_ends_the_wait() -> TestResult {
+    let (_remote, _cache, url, git_cache) = shared_clone()?;
+    let branch = main_branch()?;
+    let fetch =
+        |cancel: &CancelToken| git_cache.fetch_sparse((&url, &branch), (None, cancel), None);
+    let mut first = fetch(&CancelToken::new())?;
+    let cancel = CancelToken::new();
+    let waiting = std::thread::scope(|scope| {
+        let handle = scope.spawn(|| fetch(&cancel));
+        std::thread::sleep(std::time::Duration::from_millis(600));
+        let still_waiting = !handle.is_finished();
+        cancel.cancel();
+        (still_waiting, handle.join().map(|result| result.is_err()))
+    });
+    assert!(
+        waiting.0,
+        "the fetch must wait while a scan reads the clone"
+    );
+    assert_eq!(waiting.1.ok(), Some(true));
+    first.hold = SourceHold::default();
+    assert!(fetch(&CancelToken::new()).is_ok());
     Ok(())
 }

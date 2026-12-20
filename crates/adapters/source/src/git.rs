@@ -18,11 +18,11 @@ use std::fs;
 use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use codeskimr_application::cancel::CancelToken;
-use codeskimr_application::ports::{AuthError, Credential, FetchedSource};
+use codeskimr_application::ports::{AuthError, Credential, FetchedSource, SourceHold};
 use codeskimr_codes::Coded;
 use codeskimr_domain::{BranchName, CommitHash, FolderPath, GitUrl, ProjectSource};
 use gix::credentials::helper::Action;
@@ -70,8 +70,61 @@ impl Login {
 pub struct GitCache {
     cache_root: PathBuf,
     /// One lock for each clone: a fetch of a shared clone waits for another fetch of it, so two
-    /// sub projects never swap the same folder at once (ADR 0256, H3).
-    locks: Arc<Mutex<HashMap<PathBuf, Arc<Mutex<()>>>>>,
+    /// sub projects never swap the same folder at once, and for the scans that read the clone
+    /// (ADR 0256, H3).
+    locks: Arc<Mutex<HashMap<PathBuf, Arc<CloneLock>>>>,
+}
+
+/// The lock of one clone: one fetch at a time, and a fetch waits until no scan reads the clone.
+#[derive(Debug, Default)]
+struct CloneLock {
+    /// Held by a fetch from its start until it has handed out the hold of its own scan.
+    fetching: Mutex<()>,
+    /// How many scans read the clone now.
+    readers: Mutex<usize>,
+    /// Signals that a scan has let go of the clone.
+    idle: Condvar,
+}
+
+/// A scan that reads the clone; the clone is not swapped while one exists. It is the token that
+/// the [`SourceHold`] of the fetched source holds.
+struct ScanHold(Arc<CloneLock>);
+
+impl CloneLock {
+    fn readers(&self) -> std::sync::MutexGuard<'_, usize> {
+        self.readers.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Waits until no scan reads the clone. Only a fetch adds a reader, and a fetch holds
+    /// `fetching` meanwhile, so nothing new comes in while this waits.
+    fn wait_for_scans(&self, cancel: &CancelToken) -> Result<(), SourceError> {
+        let mut readers = self.readers();
+        while *readers > 0 {
+            if cancel.is_cancelled() {
+                return Err(cancelled());
+            }
+            readers = self
+                .idle
+                .wait_timeout(readers, Duration::from_millis(CANCEL_POLL_MS))
+                .unwrap_or_else(PoisonError::into_inner)
+                .0;
+        }
+        Ok(())
+    }
+
+    /// Takes a place among the scans that read the clone.
+    fn hold(self: &Arc<Self>) -> SourceHold {
+        *self.readers() += 1;
+        SourceHold::new(ScanHold(Arc::clone(self)))
+    }
+}
+
+impl Drop for ScanHold {
+    fn drop(&mut self) {
+        let mut readers = self.0.readers();
+        *readers = readers.saturating_sub(1);
+        self.0.idle.notify_all();
+    }
 }
 
 impl GitCache {
@@ -121,7 +174,7 @@ impl GitCache {
     }
 
     /// The lock of the clone at `target`.
-    fn lock_of(&self, target: &Path) -> Arc<Mutex<()>> {
+    fn lock_of(&self, target: &Path) -> Arc<CloneLock> {
         let mut locks = self.locks.lock().unwrap_or_else(PoisonError::into_inner);
         Arc::clone(locks.entry(target.to_path_buf()).or_default())
     }
@@ -165,7 +218,7 @@ impl GitCache {
         );
         let target = self.cache_root.join(folder_name(url, branch));
         let lock = self.lock_of(&target);
-        let _turn = lock.lock().unwrap_or_else(PoisonError::into_inner);
+        let _turn = lock.fetching.lock().unwrap_or_else(PoisonError::into_inner);
         let work = WorkFolder::new(&self.cache_root);
         let attempt = Attempt {
             url,
@@ -176,12 +229,17 @@ impl GitCache {
         };
         prepare_polling(&attempt, &target, &work.fresh)?;
         let commit = head_commit(&work.fresh)?;
+        // The scans that read the clone end first; the new copy goes in when nobody reads it, and
+        // the scan of this fetch takes its place among the readers before any other fetch can.
+        lock.wait_for_scans(cancel)?;
         work.swap_into(&target)?;
+        let hold = lock.hold();
         let root = FolderPath::new(target.to_string_lossy().into_owned())
             .map_err(|error| SourceError::git_failed(&error))?;
         Ok(FetchedSource {
             root,
             commit: Some(commit),
+            hold,
         })
     }
 }
