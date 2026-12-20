@@ -44,6 +44,7 @@ mod credentials_tests;
 mod database_sizes;
 #[cfg(test)]
 mod database_sizes_tests;
+mod editors;
 mod explain_ai_settings;
 #[cfg(test)]
 mod explain_ai_settings_tests;
@@ -203,7 +204,7 @@ use codeskimr_i18n::Messages;
 use codeskimr_parsing::{
     Blake3Digest, LanguagePacks, PackPatternLanguages, TreeSitterFlowReader, TreeSitterHighlighter,
 };
-use codeskimr_server::CommandApi;
+use codeskimr_server::{CommandApi, PairingDesk};
 use codeskimr_source::{FolderMentions, FolderText};
 
 pub(crate) use status::{mark_ready, mark_started};
@@ -268,6 +269,7 @@ use credential_login::{CancelLogin, ListLogins, StartLogin};
 use credentials::{DeleteCredential, ListCredentials, SetCredential};
 use database_sizes::ProjectsDatabaseSizes;
 pub(crate) use database_sizes::database_sizes_answer;
+use editors::{EditorPorts, EditorsList, EditorsPairingStart, EditorsRevoke};
 use explain_ai_settings::{
     AiSettingsFile, AiSetup, ExplainAiCacheClear, ExplainAiKeyDelete, ExplainAiKeySet,
     ExplainAiSave, ExplainAiStatus,
@@ -483,7 +485,7 @@ pub fn command_api_with_catalog(
         (events, secrets),
         (run, window),
     )
-    .map(|(api, _desk)| (api, catalog))
+    .map(|(api, _desk, _pairing)| (api, catalog))
 }
 
 /// Like [`command_api_probing`], but over a `catalog` that the caller opened, so that the MCP
@@ -499,7 +501,7 @@ pub fn command_api_over(
     (global, locations): (&GlobalOptions, &Locations),
     (events, secrets): (EventBus, Arc<Secrets>),
     ((runner, running), window): ((Option<Arc<dyn IndexRunner>>, RunningScans), Window),
-) -> Result<(CommandApi, Arc<ConfirmationDesk>), CodedError> {
+) -> Result<(CommandApi, Arc<ConfirmationDesk>, Arc<PairingDesk>), CodedError> {
     let runner = runner.unwrap_or_else(|| index_runner(locations, &config.level2));
     let indexers = indexer_check(locations, runner.clone())?;
     let tools = tool_checker(catalog, (locations, runner))?;
@@ -534,9 +536,10 @@ pub fn command_api_over(
     )?;
     let desk = confirmation_desk(catalog, config, (global, locations), window);
     register_level2(&mut registry, catalog, &desk)?;
+    let pairing = register_editors(&mut registry, catalog)?;
     let mut api = CommandApi::new(Arc::new(registry));
     expose_all(&mut api)?;
-    Ok((api, desk))
+    Ok((api, desk, pairing))
 }
 
 /// The list of the retained scans and the commands of the number of scans a project keeps
@@ -792,6 +795,23 @@ fn register_level2(
     )
 }
 
+/// Registers the three commands of the editor keys (ADR 0261) and gives back the desk of the
+/// pairing, which the route of the server uses too. None of them is an MCP tool.
+fn register_editors(
+    registry: &mut Registry,
+    catalog: &Arc<SqliteStore>,
+) -> Result<Arc<PairingDesk>, CodedError> {
+    let clock = Arc::new(SystemClock);
+    let desk = Arc::new(PairingDesk::new(catalog.clone(), clock.clone()));
+    let ports = Arc::new(EditorPorts {
+        store: catalog.clone(),
+        clock,
+        desk: Arc::clone(&desk),
+    });
+    add_shared!(registry, ports: ports, [EditorsPairingStart, EditorsList, EditorsRevoke]);
+    Ok(desk)
+}
+
 /// What the commands of annotations and alerts work through: the store, the checks of the texts
 /// against `config`, and the bus on which `AlertsChanged` goes out.
 pub(crate) fn annotation_ports(
@@ -954,6 +974,13 @@ fn add<C: Command>(registry: &mut Registry, command: C) -> Result<(), CodedError
     registry.register(command).map_err(CodedError::caused_by)
 }
 
+/// The three commands of the editor keys (ADR 0261).
+fn expose_editors(api: &mut CommandApi) -> Result<(), CodedError> {
+    api.expose::<EditorsPairingStart>()?;
+    api.expose::<EditorsList>()?;
+    api.expose::<EditorsRevoke>()
+}
+
 /// The commands that read or write the project file: layers, rules and the exception list.
 fn expose_project_file(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<LayersGet>()?;
@@ -1053,6 +1080,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ListIndexers>()?;
     api.expose::<Level2StatusCommand>()?;
     api.expose::<Level2Revoke>()?;
+    expose_editors(api)?;
     api.expose::<CancelScan>()?;
     expose_credentials(api)?;
     expose_index_views(api)?;

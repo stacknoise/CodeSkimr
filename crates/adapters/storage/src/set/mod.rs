@@ -6,6 +6,7 @@
 //! project that its snapshot, annotation or alert id carries. Removing a project removes its file.
 
 mod consts;
+mod editor_keys;
 mod files;
 mod groups;
 mod instruction_state;

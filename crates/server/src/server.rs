@@ -24,16 +24,18 @@ use crate::assets::Assets;
 use crate::commands::CommandApi;
 use crate::consts::{
     COMMAND_PATH, COMMANDS_PATH, CONFIRM_WINDOW_PATH, EVENTS_PATH, EXCHANGE_PATH,
-    MAX_EVENT_STREAMS, MCP_PATH, UI_CONFIG_PATH,
+    MAX_EVENT_STREAMS, MCP_PATH, PAIR_PATH, UI_CONFIG_PATH,
 };
+use crate::editor_keys::EditorKeys;
 use crate::guard::{Guard, require_token, screen};
 use crate::launch::LaunchCodes;
 use crate::listen;
+use crate::pairing::PairingDesk;
 use crate::settings::UiOptions;
 use crate::state::AppState;
 use crate::token::InstallationToken;
 use crate::ui;
-use crate::{confirm_window, events, routes, session};
+use crate::{confirm_window, events, pair_route, routes, session};
 
 /// The local server before it listens.
 pub struct Server {
@@ -44,6 +46,7 @@ pub struct Server {
     ui: UiOptions,
     mcp: Option<MethodRouter<AppState>>,
     confirmation: Option<Arc<ConfirmationDesk>>,
+    editors: Option<(Arc<EditorKeys>, Arc<PairingDesk>)>,
 }
 
 /// A server that listens and has not started to answer yet.
@@ -80,6 +83,7 @@ fn build_router(state: AppState, guard: Arc<Guard>, mcp: Option<MethodRouter<App
         .route(LAUNCH_CODE_PATH, post(session::issue).get(session::state))
         .route(EXCHANGE_PATH, post(session::exchange))
         .route(CONFIRM_WINDOW_PATH, post(confirm_window::open))
+        .route(PAIR_PATH, post(pair_route::pair))
         .fallback(routes::not_found)
         .method_not_allowed_fallback(routes::wrong_method);
     if let Some(mcp) = mcp {
@@ -114,6 +118,7 @@ impl Server {
             ui,
             mcp: None,
             confirmation: None,
+            editors: None,
         }
     }
 
@@ -122,6 +127,15 @@ impl Server {
     #[must_use]
     pub fn with_confirmation(mut self, desk: Arc<ConfirmationDesk>) -> Self {
         self.confirmation = Some(desk);
+        self
+    }
+
+    /// Offers the keys of paired editors: `keys` checks the key of a call of a command, and `desk`
+    /// answers `POST /api/v1/editors/pair` (ADR 0261). Without this, an editor key is refused
+    /// everywhere and the route answers as an unknown one.
+    #[must_use]
+    pub fn with_editors(mut self, keys: Arc<EditorKeys>, desk: Arc<PairingDesk>) -> Self {
+        self.editors = Some((keys, desk));
         self
     }
 
@@ -157,6 +171,7 @@ impl Server {
         let bound = listener.local_addr().map_err(bind_failed)?;
         let guard = Arc::new(Guard::new(bound, self.token));
         let (stop, stopped) = watch::channel(());
+        let (editor_keys, pairing) = self.editors.unzip();
         let state = AppState {
             stop: stopped,
             api: Arc::new(self.api),
@@ -168,6 +183,8 @@ impl Server {
             ui: Arc::new(self.ui.settings),
             assets: assets_of(self.ui.dir, self.ui.embedded),
             confirmation: self.confirmation,
+            editor_keys,
+            pairing,
         };
         let router = build_router(state, guard, self.mcp);
         Ok(BoundServer {

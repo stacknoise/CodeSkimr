@@ -57,6 +57,8 @@ mod drift_tests;
 mod drift_ui_tests;
 #[cfg(test)]
 mod e2e;
+#[cfg(test)]
+mod editors_http_tests;
 mod embedded_packs;
 mod embedded_ui;
 mod explain_legacy;

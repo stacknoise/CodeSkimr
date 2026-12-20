@@ -20,6 +20,7 @@ mod consent;
 mod container;
 mod credentials;
 mod digest;
+mod editor_keys;
 mod explain_answers;
 mod flow;
 mod freshness;
@@ -86,6 +87,10 @@ pub use container::{
 };
 pub use credentials::{AuthError, Credential, CredentialStore, FIELD_SEPARATOR, LockedSecret};
 pub use digest::ContentDigest;
+pub use editor_keys::{
+    EditorKeyDigest, EditorKeyId, EditorKeyInfo, EditorKeyStore, EditorKind, LiveEditorKey,
+    NewEditorKey, PairingState,
+};
 pub use explain_answers::{
     AnswerHit, AnswerQuery, AnswerToKeep, EXPLAIN_ANSWER_MAX_CHARS,
     EXPLAIN_ANSWERS_MAX_PER_PROJECT, EXPLAIN_SEARCH_MAX_CHARS, EXPLAIN_SEARCH_MAX_HITS,

@@ -169,3 +169,7 @@ error-XPL-603 = Das Modell hat sein Tokenlimit verbraucht, bevor es eine Antwort
 error-XPL-604 = Zu viele Anfragen an die KI laufen gleichzeitig. Bitte warten, bis eine fertig ist, und es noch einmal versuchen.
 error-XPL-403 = Dieser Code sieht aus, als enthalte er ein Geheimnis wie einen Schlüssel oder ein Passwort, deshalb wird er nicht an einen KI-Anbieter gesendet.
 error-XPL-404 = Der Code wurde nicht gesendet: Die Vorschau, was gesendet wird, wurde nicht bestätigt, oder der Code hat sich seitdem geändert. Bitte die Vorschau ansehen und noch einmal bestätigen.
+error-EDT-201 = Es wurden zu viele falsche Kopplungscodes gesendet, deshalb ist das Verbinden von Editoren kurz gesperrt. Bitte etwa zehn Minuten warten und dann in den Einstellungen unter „Editoren“ einen neuen Code anfordern.
+error-EDT-202 = Dieser Editor ist nicht (mehr) verbunden.
+error-EDT-401 = Der Kopplungscode stimmt nicht oder ist abgelaufen. Bitte in den Einstellungen unter „Editoren“ einen neuen Code anfordern und innerhalb von zwei Minuten im Editor eingeben.
+error-EDT-501 = Es sind schon 16 Editoren verbunden, mehr gehen nicht. Bitte in den Einstellungen unter „Editoren“ einen trennen und es dann noch einmal versuchen.

@@ -333,3 +333,14 @@ Owner: `codeskimr`
 | XPL-602 | `ai_provider_refused` | error | no | 1.1.0 | The AI provider refused the request or answered with something that is not an explanation, for example a wrong API key or an unknown model (ADR 0187). |
 | XPL-603 | `ai_answer_cut_off` | error | no | 1.1.0 | The model used up explain.ai.max_output_tokens before it wrote an answer, as a reasoning model does with its thoughts. Raise the limit (ADR 0187). |
 | XPL-604 | `ai_too_many_requests` | error | yes | 1.1.0 | More requests to the AI provider run at the same time than the program allows; a new one is not started (ADR 0199). |
+
+## EDT – Editor extension: keys and pairing (ADR 0261)
+
+Owner: `codeskimr_server, codeskimr_storage`
+
+| Code | Name | Severity | Retryable | Since | Description |
+|---|---|---|---|---|---|
+| EDT-201 | `editor_pairing_paused` | error | yes | 1.1.0 | Too many wrong pairing codes were sent, so pairing is paused for a while; the answer says in Retry-After how long. Start a new pairing in the app after the pause (ADR 0261). |
+| EDT-202 | `editor_not_found` | error | no | 1.1.0 | No connected editor has this id, or its key was disconnected already (ADR 0261). |
+| EDT-401 | `editor_pairing_code_invalid` | error | no | 1.1.0 | The pairing code is wrong, used, expired or voided; the answer does not say which. Start a new pairing in the app (ADR 0261). |
+| EDT-501 | `too_many_editor_keys` | error | no | 1.1.0 | 16 editors are connected already, which is the most. Disconnect one in the settings, then pair again (ADR 0261). |

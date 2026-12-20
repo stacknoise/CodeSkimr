@@ -16,7 +16,7 @@ Every log line passes through `RedactingWriter` (`crates/app/src/log_writer.rs`)
 | `Authorization` and `Cookie` values, to the end of the line or the closing quote | `Authorization: Bearer abc` | `Authorization: [redacted]` |
 | Bearer tokens anywhere | `sent Bearer abc` | `sent Bearer [redacted]` |
 | Values of fields named `password`, `passwd`, `secret`, `token`, `api_key`, `api-key`, `apikey`, `private_key`, `credential`, `session_id` (also inside `access_token` and similar names) | `?access_token=abc&page=2` | `?access_token=[redacted]&page=2` |
-| Well-known token formats (GitHub, GitLab, Slack, AWS, Google API keys, JWT, `sk-` keys) with at least 16 characters after the prefix | `ghp_…` | `[redacted]` |
+| Well-known token formats (GitHub, GitLab, Slack, AWS, Google API keys, JWT, `sk-` keys, and the `csk_` token and the `cske_` editor keys of CodeSkimr itself) with at least 16 characters after the prefix | `ghp_…` | `[redacted]` |
 
 Masking errs on the safe side: a value that only looks like a secret is hidden as well, and text such as `token: expired` loses its value. Applying `redact` twice gives the same result.
 

@@ -2,6 +2,8 @@
 #![cfg(test)]
 #![allow(dead_code, missing_docs)]
 
+pub mod editors;
+
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

@@ -777,3 +777,8 @@ pub const HOTSPOT_TREND_SAME: &str = "same";
 
 /// Between the name of a main project and the name of its sub project; no project name has it.
 pub const SUB_PROJECT_NAME_SEPARATOR: char = '/';
+
+/// Label of the editor kind Visual Studio Code in the pairing request and in the catalog (ADR 0261).
+pub const EDITOR_KIND_VSCODE: &str = "vscode";
+/// Label of the editor kind Visual Studio in the pairing request and in the catalog (ADR 0261).
+pub const EDITOR_KIND_VISUAL_STUDIO: &str = "visualstudio";

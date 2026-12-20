@@ -97,6 +97,10 @@ crate = "codeskimr_application, codeskimr_storage, codeskimr_mcp"
 title = "Explanation of code (ADR 0158)"
 crate = "codeskimr"
 
+[groups.EDT]
+title = "Editor extension: keys and pairing (ADR 0261)"
+crate = "codeskimr_server, codeskimr_storage"
+
 [[codes]]
 id = "APP-201"
 name = "data_dir_unavailable"
@@ -1452,4 +1456,36 @@ name = "ai_too_many_requests"
 severity = "error"
 retryable = true
 description = "More requests to the AI provider run at the same time than the program allows; a new one is not started (ADR 0199)."
+since = "1.1.0"
+
+[[codes]]
+id = "EDT-201"
+name = "editor_pairing_paused"
+severity = "error"
+retryable = true
+description = "Too many wrong pairing codes were sent, so pairing is paused for a while; the answer says in Retry-After how long. Start a new pairing in the app after the pause (ADR 0261)."
+since = "1.1.0"
+
+[[codes]]
+id = "EDT-202"
+name = "editor_not_found"
+severity = "error"
+retryable = false
+description = "No connected editor has this id, or its key was disconnected already (ADR 0261)."
+since = "1.1.0"
+
+[[codes]]
+id = "EDT-401"
+name = "editor_pairing_code_invalid"
+severity = "error"
+retryable = false
+description = "The pairing code is wrong, used, expired or voided; the answer does not say which. Start a new pairing in the app (ADR 0261)."
+since = "1.1.0"
+
+[[codes]]
+id = "EDT-501"
+name = "too_many_editor_keys"
+severity = "error"
+retryable = false
+description = "16 editors are connected already, which is the most. Disconnect one in the settings, then pair again (ADR 0261)."
 since = "1.1.0"

@@ -20,6 +20,7 @@
 | `GET /api/v1/session/launch-code` | Bearer token; `pending` is true while a code waits to be used |
 | `POST /api/v1/session/exchange` | body `{ "code": … }`; returns the token once (`API-403` if wrong, used or expired) |
 | `POST /api/v1/level2/confirm-window` | body `{ "project_id": n }`; opens the console window of the level 2 confirmation, see below |
+| `POST /api/v1/editors/pair` | body `{ "code", "name", "kind" }`; no token; exchanges the pairing code of the app for an editor key once, see "Editor keys" |
 | `/mcp` | MCP over streamable HTTP (WP-48); every request needs the Bearer token, see below |
 | everything else | files of the UI folder; paths without extension give `index.html` |
 
@@ -28,7 +29,7 @@ Every error answer is `{ "code": "API-401", "description": "…" }` with the HTT
 ## Checks, in this order
 
 1. `Host` is the bound address or `localhost` with the same port; `Origin`, if present, is `http://` plus one of these. Otherwise `API-402` (403). This is the protection against DNS rebinding and cross-site requests.
-2. A command with `read_only = false`, a command with the permission `read_source` (it returns source text, ADR 0035) and an id that does not exist need `Authorization: Bearer <installation token>` (`API-401`).
+2. A request with an editor key (`cske_…`) is looked at first, and only on `POST /api/v1/commands/{id}`: elsewhere it is `API-401`. A wrong, malformed or revoked key is `API-401`; a right key opens the commands with `EDITOR_KEY = true` and for every other command, also an unknown one, the answer is `API-201`. See "Editor keys". Otherwise: a command with `read_only = false`, a command with the permission `read_source` (it returns source text, ADR 0035) and an id that does not exist need `Authorization: Bearer <installation token>` (`API-401`).
 3. The principal holds the permission of the command and the command exists. Both failures give the same answer, `API-201` (404), so the answer tells nothing about which commands exist (ADR 0044). This comes before the body is read.
 4. The body is at most 1 MiB (`API-501`, 413) and, if there is one, `application/json` (`API-101`).
 
@@ -57,6 +58,17 @@ The running app offers the MCP server of `docs/mcp.md` on the same listener, as 
 - **Shared instance:** the service uses the database file of the app and the event bus of the server. A `rescan` of an agent publishes the same events as a scan from the UI, so the UI shows its progress. The store is opened a second time next to that of the commands (one connection each, same file); sharing the connection waits until the commands take a store from the composition root.
 - **Projects:** the app has no default project. A call that names none is `MCP-101` with `params.detail = project`; the ids come from `projects.list` over REST. An MCP tool that lists the projects is not part of WP-48.
 - **Not yet:** the resources (`codeskimr://…`) belong to the MCP server itself, not to this transport.
+
+## Editor keys (ADR 0261)
+
+An editor (VS Code, Visual Studio) reads the structure of the code through its own key, never through the installation token. The key is `cske_` and 64 hex digits (256 random bits). The catalog (`catalog.db`, table `editor_keys`) holds only its BLAKE3 digest with a name, the editor kind (`vscode`, `visualstudio`), the host, the creation time, the last use (to the minute) and the revocation time. At most 16 keys are valid at once (`EDT-501`).
+
+- **What a key opens.** Exactly the commands with the flag `EDITOR_KEY = true` of the `Command` trait, and only as `Authorization: Bearer` on `POST /api/v1/commands/{id}`. `CommandApi::expose` refuses a flagged command that is not `read_only`, needs more than `read`, asks for the token for its own sake (`TOKEN_REQUIRED`) or needs the proof of the UI. A request with a key anywhere else (WebSocket, list of commands, `/mcp`, session routes, the confirmation route, every other path) is refused in the layer around all routes with `API-401`. With the flag, a command is answered for the installation token or an editor key; a request with neither is `API-401`. No flagged command exists before package 1b; the tests use doubles.
+- **The check** is made once, before the registry: the digest of the presented key is compared with the digest of every valid key in the catalog (read at each request, so a revoked key stops with the next one) with the constant-time comparison of `blake3::Hash`, without stopping at the first hit. A wrong or revoked key is `API-401`; a right key on a command without the flag, or on a command that does not exist, is `API-201` as for an unknown command (ADR 0044). The last use is written at most once a minute per key.
+- **Pairing.** `editors.pairing_start` (right `manage`, `ui_proof = required`, so not MCP, not the console) makes a code of 8 characters from `23456789ABCDEFGHJKLMNPQRSTUVWXYZ` (40 bits), valid 120 seconds, usable once; a new code voids the old one. `POST /api/v1/editors/pair` lies outside the registry and has its own order: `Host` and `Origin` (`API-402`; an editor sends no `Origin`), `Sec-Fetch-Site` absent or `none` (`API-402`), `application/json` (`API-101`), a body of at most 1 KiB (`API-501`), a peer on `127.0.0.1` (`SEC-403`; `::1` is refused), `name` of 1 to 64 printable characters and `kind` from the fixed list (`API-101`), then the code, redeemed atomically (`EDT-401` for a wrong, used, expired or voided code, one answer for all). The answer is `{ "id", "key" }`, the key once.
+- **Wrong codes** are counted for the whole installation in memory and written to the catalog (`editor_pairing`) at most once a minute and when the pause starts: five wrong codes within ten minutes pause the pairing for ten minutes (`EDT-201`, 429, `Retry-After`), void the valid code and survive a restart. A wrong code does not void the valid one. A local process can block the pairing for ten minutes; that costs availability only, never a key.
+- **The list.** `editors.list` and `editors.revoke` (`manage`, UI proof) show and disconnect the editors. They show no key. An editor key is no credential for `editors.*`.
+- **Never logged.** The log names the number of a key only; the redaction of S-01 masks the prefix `cske_`. The tests are `crates/server/tests/editor_keys.rs`, `pairing.rs`, `memory_dump.rs` (no copy of a dropped key in the memory of the process) and `log_canary.rs`, `crates/adapters/storage/tests/editor_keys.rs` and `crates/app/src/editors_http_tests.rs` (end to end, the catalog files hold no key).
 
 ## The installation token
 

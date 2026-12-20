@@ -174,6 +174,11 @@ pub trait Command: Sized + Send + Sync + 'static {
     /// Whether the REST route asks for the installation token even though the command only reads
     /// (ADR 0153: text of agents is not served to any program on this machine).
     const TOKEN_REQUIRED: bool = false;
+    /// Whether a paired editor may call the command with its own key (ADR 0261). The REST route
+    /// then accepts the key of an editor besides the installation token. Only a command that
+    /// reads, needs the right `read` and neither the proof of the UI nor the token for its own
+    /// sake can have it; `CommandApi::expose` refuses any other. It is never an MCP tool.
+    const EDITOR_KEY: bool = false;
 
     /// Runs the command. The registry has already checked `DESCRIPTOR.permission`; a command that
     /// needs more (a permission on one project) checks that itself with `request.principal`.
