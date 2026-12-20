@@ -189,10 +189,10 @@ def build():
             "", "## 4. Build, test and CI tooling (not shipped)", ""]
     out += ci_section()
     out += ["", "## Checking for updates", "",
-            "- Rust: `cargo update --dry-run`, `cargo audit`, `cargo deny check` (the daily job `deps-daily` runs the last two).",
-            "- Web: `cd web && npm outdated`.",
+            "- Rust and web: Dependabot (monthly, `.github/dependabot.yml`) opens one pull request for the minor and patch updates and one per major update. By hand: `cargo update --dry-run`, `cd web && npm outdated`.",
+            "- Security and yanked versions: the daily job `deps-daily` runs `cargo audit` and `cargo deny check`.",
             "- Level 2 indexers and the C/C++ image: compare section 2 and 3 with the releases of their projects; a new `scip-clang` needs a new image digest and an edit of both language packs.",
-            "- GitHub Actions: Dependabot (monthly).", ""]
+            "- GitHub Actions: Dependabot (monthly).", "- Not watched by any tool: the programs of section 3 and the C/C++ image; the monthly look at the releases is by hand.", ""]
     return "\n".join(out)
 
 

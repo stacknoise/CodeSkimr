@@ -18,7 +18,29 @@ updates:
     directory: /tools/accuracy/truth_csharp
     schedule:
       interval: monthly
-  # Add when the manifests exist:
-  #   cargo  -> directory /     (WP-10, Cargo workspace)
-  #   npm    -> directory /web  (WP-42, frontend)
-  # Group minor and patch updates, keep majors as separate PRs.
+  # Updates of the Rust crates and the web libraries (list in docs/third-party.md). Monthly, so
+  # that the full CI of a pull request runs rarely; minor and patch updates come as one pull request
+  # per ecosystem, a major update as a pull request of its own, at most three open at a time.
+  # Crates that must keep the same version together are one group of their own: the `gix` family
+  # (`gix-transport` and `gix-fs` must match `gix`, see Cargo.toml) and the Tree-sitter grammars
+  # (they must match the `tree-sitter` runtime). A group is matched in the order given below.
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      gix:
+        patterns: ["gix*"]
+      tree-sitter:
+        patterns: ["tree-sitter*"]
+      rust-minor-and-patch:
+        update-types: ["minor", "patch"]
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      web-minor-and-patch:
+        update-types: ["minor", "patch"]
