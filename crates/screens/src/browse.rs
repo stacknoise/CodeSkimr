@@ -2,7 +2,7 @@
 //! (ADR 0256). One walk like a scan's counts files and lines per folder and finds the marker
 //! files. It parses nothing and writes nothing; the answer feeds the tree of the dialog.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use codeskimr_application::access;
@@ -69,7 +69,16 @@ pub struct BrowseInput {
 
 /// The browses that run and can be stopped, by the request name the dialog chose.
 #[derive(Debug, Default)]
-pub struct BrowseJobs(Mutex<HashMap<String, CancelToken>>);
+pub struct BrowseJobs(Mutex<BrowseState>);
+
+/// The browses that run, and the stops that came before their browse did.
+#[derive(Debug, Default)]
+struct BrowseState {
+    running: HashMap<String, CancelToken>,
+    /// Names that were stopped before a browse took them (the dialog closed while the request was
+    /// still on its way); the oldest leave first once `BROWSE_MAX_RUNNING` are held.
+    early: VecDeque<String>,
+}
 
 /// A browse that is entered in `BrowseJobs`; it leaves the list when it is dropped.
 struct Running<'a> {
@@ -77,24 +86,33 @@ struct Running<'a> {
     request: Option<&'a str>,
 }
 
+/// Whether `name` can be used to stop a browse.
+fn usable(name: &str) -> bool {
+    !name.is_empty() && name.chars().count() <= BROWSE_REQUEST_MAX_CHARS
+}
+
 impl BrowseJobs {
-    fn running(&self) -> std::sync::MutexGuard<'_, HashMap<String, CancelToken>> {
+    fn state(&self) -> std::sync::MutexGuard<'_, BrowseState> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Enters a browse under `request` and gives the token that stops it; a browse without a
-    /// usable name, or one past `BROWSE_MAX_RUNNING`, gets a token nobody else holds.
+    /// usable name, or one past `BROWSE_MAX_RUNNING`, gets a token nobody else holds. A name that
+    /// was stopped before gives a token that is stopped already.
     fn start<'a>(&'a self, request: Option<&'a str>) -> (CancelToken, Running<'a>) {
         let token = CancelToken::new();
-        let mut running = self.running();
+        let mut state = self.state();
         let kept = request.filter(|name| {
-            !name.is_empty()
-                && name.chars().count() <= BROWSE_REQUEST_MAX_CHARS
-                && running.len() < BROWSE_MAX_RUNNING
-                && !running.contains_key(*name)
+            usable(name)
+                && state.running.len() < BROWSE_MAX_RUNNING
+                && !state.running.contains_key(*name)
         });
         if let Some(name) = kept {
-            running.insert(name.to_owned(), token.clone());
+            if let Some(at) = state.early.iter().position(|early| early == name) {
+                state.early.remove(at);
+                token.cancel();
+            }
+            state.running.insert(name.to_owned(), token.clone());
         }
         (
             token,
@@ -105,19 +123,28 @@ impl BrowseJobs {
         )
     }
 
-    /// Stops the browse that runs under `request`; whether there was one.
+    /// Stops the browse that runs under `request`; whether there was one. Without one the stop is
+    /// kept for the browse that may still arrive under that name.
     fn cancel(&self, request: &str) -> bool {
-        self.running().get(request).is_some_and(|token| {
+        let mut state = self.state();
+        if let Some(token) = state.running.get(request) {
             token.cancel();
-            true
-        })
+            return true;
+        }
+        if usable(request) && !state.early.iter().any(|early| early == request) {
+            if state.early.len() >= BROWSE_MAX_RUNNING {
+                state.early.pop_front();
+            }
+            state.early.push_back(request.to_owned());
+        }
+        false
     }
 }
 
 impl Drop for Running<'_> {
     fn drop(&mut self) {
         if let Some(name) = self.request {
-            self.jobs.running().remove(name);
+            self.jobs.state().running.remove(name);
         }
     }
 }
