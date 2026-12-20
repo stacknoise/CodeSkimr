@@ -71,6 +71,9 @@ export interface BridgesOut {
   stale?: boolean;
   /** The sub project to scan again, when `stale`. */
   oldest?: string | null;
+  /** The code of the failure that kept the links of a main project from being worked out
+   * (`CFG-114`); the rules are then listed without links and can be corrected. */
+  invalid?: string;
   /** The version of the project file as it was read; sent back with a change (CFG-106). */
   file_version?: string;
   max_links: number;

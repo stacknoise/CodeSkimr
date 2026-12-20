@@ -87,14 +87,17 @@ impl Command for BridgesSet {
         access::require(request.principal, Permission::Manage)?;
         let input = &request.input;
         let path = project_file(&self.ports, input.project)?;
-        self.ports
-            .bridges
-            .check_main_rules(ProjectId::new(input.project), &input.rules)?;
         let saved = BridgesSaved {
             rules: input.rules.len(),
         };
+        // The check of the sides sits inside the hold of the project file, so that no other write
+        // of the file comes between the check and the write (a change of the sub projects of the
+        // main project is a change of the catalog and is not held back by it).
         update_project_file(&path, |old| {
             require_version(old, input.file_version.as_deref())?;
+            self.ports
+                .bridges
+                .check_main_rules(ProjectId::new(input.project), &input.rules)?;
             Ok((wanted_text(input, old)?, saved))
         })
     }
@@ -140,17 +143,10 @@ impl Command for BridgesPreview {
             .check_main_rules(ProjectId::new(input.project), &input.rules)?;
         let wanted = wanted_bridges(input, &read_project_file(&path)?)?;
         let Some(snapshot) = snapshot else {
-            return Ok(BridgesOut {
-                scanned: false,
-                file_version: String::new(),
-                report: rules_report(&wanted),
-            });
+            return Ok(BridgesOut::new(false, rules_report(&wanted)));
         };
         let view = self.ports.bridges.judged(&wanted, snapshot.id)?;
-        Ok(BridgesOut {
-            scanned: true,
-            file_version: String::new(),
-            report: bridge_report(&view, self.ports.index.as_ref(), snapshot.id)?,
-        })
+        let report = bridge_report(&view, self.ports.index.as_ref(), snapshot.id)?;
+        Ok(BridgesOut::new(true, report))
     }
 }

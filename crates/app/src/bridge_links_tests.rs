@@ -172,6 +172,12 @@ symbols = ["web.getOrder"]
 
 /// A main project in a folder with the rules `rules` and two sub projects that were not scanned.
 fn main_with(rules: &str) -> (tempfile::TempDir, StoredBridges, Project) {
+    let (root, _store, links, main) = main_in_store(rules);
+    (root, links, main)
+}
+
+/// Like `main_with`, with the store the projects are in.
+fn main_in_store(rules: &str) -> (tempfile::TempDir, Arc<SqliteStore>, StoredBridges, Project) {
     let root = tempfile::tempdir().unwrap();
     std::fs::write(root.path().join(".codeskimr.toml"), rules).unwrap();
     let main = root.path().to_str().unwrap();
@@ -191,7 +197,7 @@ fn main_with(rules: &str) -> (tempfile::TempDir, StoredBridges, Project) {
     let config = Config::defaults().unwrap();
     let links =
         StoredBridges::over_projects(&store, ProjectRoots::new(&locations(root.path())), &config);
-    (root, links, group.main)
+    (root, store, links, group.main)
 }
 
 #[test]
@@ -211,6 +217,27 @@ fn a_rule_that_names_a_project_outside_the_main_project_is_refused() {
     let (_root, links, main) = main_with(&MAIN_RULES.replace("NAMES", "elsewhere"));
     let error = links.main_report(&main).unwrap_err();
     assert_eq!(error.code(), ErrorCode::BridgeProjectUnknown);
+}
+
+#[test]
+fn the_answer_for_a_main_project_with_a_wrong_rule_lists_the_rules_and_names_the_code() {
+    let (_root, store, links, main) = main_in_store(&MAIN_RULES.replace("NAMES", "elsewhere"));
+    let shown =
+        crate::bridges_main_out::bridges_answer((&*store, &*store, &links), main.id).unwrap();
+    let crate::bridges_main_out::BridgesShown::Main(out) = shown else {
+        panic!("the answer for a wrong rule is the one of a main project");
+    };
+    assert_eq!(out.invalid, Some("CFG-114"));
+    let names: Vec<_> = out
+        .report
+        .subs
+        .iter()
+        .map(|sub| sub.name.as_str())
+        .collect();
+    assert_eq!(names, ["backend", "web"]);
+    assert_eq!(out.report.rules.len(), 1);
+    assert_eq!(out.report.rules[0].links, 0);
+    assert_eq!(out.report.flows.len(), 0);
 }
 
 #[test]

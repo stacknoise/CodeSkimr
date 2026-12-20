@@ -4,6 +4,7 @@ nav-bridges = Bridges
 bridges-title = Bridges
 bridges-subtitle = Links across the borders of languages that you set in .codeskimr.toml. They count as "declared", never as checked.
 bridges-no-project = Choose a project first to see its bridges.
+bridges-invalid = The links across the sub projects cannot be worked out. Correct the rules below or the file `.codeskimr.toml` of the main project; until then the page lists the rules without links.
 bridges-not-scanned = The project has not been scanned yet, so there are no links yet.
 bridges-load-failed = The bridges of the project could not be read.
 bridges-none = The project file has no bridge rules yet. Add one or accept a suggestion.

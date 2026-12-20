@@ -254,15 +254,44 @@ pub fn main_bridge_report(
     let oldest = oldest_when_stale(&subs, &times, (bridges, stale_days));
     Ok(Some(MainBridgeReport {
         max_links: bridges.max_links,
-        subs: subs
-            .iter()
-            .zip(&times)
-            .map(|(sub, time)| scan_report(sub, *time))
-            .collect(),
+        subs: scan_reports(&subs, &times),
         stale: oldest.is_some(),
         oldest,
         rules,
         flows: flows_of(bridges, &outcomes),
+    }))
+}
+
+/// The report of `main` with its rules but no links, for a main project whose rules cannot be
+/// linked (`CFG-114`): the page lists the sub projects and the rules so that the rules can be
+/// corrected. `None` if `main` has no sub project. No symbol is read.
+///
+/// # Errors
+/// A coded failure of the `STO` group.
+pub fn main_rules_report(
+    ports: &MainPorts<'_>,
+    main: &Project,
+    bridges: &Bridges,
+) -> Result<Option<MainBridgeReport>, CodedError> {
+    if ports.groups.sub_projects(main.id)?.is_empty() {
+        return Ok(None);
+    }
+    let unread = Bridges {
+        max_links: bridges.max_links,
+        rule: Vec::new(),
+    };
+    let (subs, times) = read_subs(ports, main, &unread)?;
+    Ok(Some(MainBridgeReport {
+        max_links: bridges.max_links,
+        subs: scan_reports(&subs, &times),
+        stale: false,
+        oldest: None,
+        rules: bridges
+            .rule
+            .iter()
+            .map(|rule| rule_report(rule, (0, None), (waiting_for(rule, &subs), Vec::new())))
+            .collect(),
+        flows: Vec::new(),
     }))
 }
 
@@ -296,6 +325,14 @@ pub fn flows_of(bridges: &Bridges, outcomes: &[MainOutcome]) -> Vec<MainFlow> {
         );
     }
     found
+}
+
+/// The scans of all sub projects, with the time of each newest snapshot.
+fn scan_reports(subs: &[SubSymbols], times: &[Option<i64>]) -> Vec<SubScanReport> {
+    subs.iter()
+        .zip(times)
+        .map(|(sub, time)| scan_report(sub, *time))
+        .collect()
 }
 
 fn scan_report(sub: &SubSymbols, scanned_at: Option<i64>) -> SubScanReport {

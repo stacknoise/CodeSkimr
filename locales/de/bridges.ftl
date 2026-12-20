@@ -4,6 +4,7 @@ nav-bridges = Brücken
 bridges-title = Brücken
 bridges-subtitle = Verknüpfungen über Sprachgrenzen, die Sie in .codeskimr.toml festlegen. Sie gelten als „deklariert“, nie als geprüft.
 bridges-no-project = Wählen Sie zuerst ein Projekt, dessen Brücken Sie sehen möchten.
+bridges-invalid = Die Verknüpfungen über die Unterprojekte lassen sich nicht berechnen. Korrigieren Sie die Regeln unten oder die Datei `.codeskimr.toml` des Hauptprojekts; bis dahin zeigt die Seite die Regeln ohne Verknüpfungen.
 bridges-not-scanned = Das Projekt wurde noch nicht gescannt, deshalb gibt es noch keine Verknüpfungen.
 bridges-load-failed = Die Brücken des Projekts konnten nicht gelesen werden.
 bridges-none = Die Projektdatei enthält noch keine Brücken-Regeln. Legen Sie eine an oder übernehmen Sie einen Vorschlag.

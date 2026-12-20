@@ -205,6 +205,7 @@ export const I18N_KEYS = {
   BRIDGES_TITLE: "bridges-title",
   BRIDGES_SUBTITLE: "bridges-subtitle",
   BRIDGES_NO_PROJECT: "bridges-no-project",
+  BRIDGES_INVALID: "bridges-invalid",
   BRIDGES_NOT_SCANNED: "bridges-not-scanned",
   BRIDGES_LOAD_FAILED: "bridges-load-failed",
   BRIDGES_NONE: "bridges-none",

@@ -1,5 +1,5 @@
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
-import { errorText, t } from "../../shared/i18n/i18n";
+import { codeText, errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
@@ -70,7 +70,12 @@ function RulesTab(props: { data: BridgesOut; running: boolean }) {
 function Answer(props: { data: BridgesOut; running: boolean }) {
   return (
     <>
-      <Show when={props.data.scanned === false}>
+      <Show when={props.data.invalid !== undefined}>
+        <p class={styles.note} role="alert">
+          {codeText(props.data.invalid)} {t(I18N_KEYS.BRIDGES_INVALID)}
+        </p>
+      </Show>
+      <Show when={props.data.scanned === false && props.data.invalid === undefined}>
         <p class={styles.note}>{t(I18N_KEYS.BRIDGES_NOT_SCANNED)}</p>
       </Show>
       <Tabs data={props.data} />
@@ -111,6 +116,15 @@ function Header(props: { loaded: boolean; file: boolean; main: boolean }) {
   );
 }
 
+/** A main project starts on its diagram unless the address names a tab or its rules could not be
+ * linked (then the diagram is empty and the rules are what is to be read). */
+function startOnDiagram(): void {
+  const data = bridgesData();
+  if (!hasBridgesTab() && data?.main === true && data.invalid === undefined) {
+    showTab(TAB.diagram);
+  }
+}
+
 /** The screen "Bridges": the rules that link symbols over the borders of languages, with what they
  * link in the newest scan, and the drafts the files of the project suggest (ADR 0126). */
 export function BridgesScreen() {
@@ -123,8 +137,7 @@ export function BridgesScreen() {
       if (before === undefined) showTab(started);
       if (id !== null) {
         void loadBridges(id).then(() => {
-          // A main project starts on its diagram unless the address names a tab.
-          if (!hasBridgesTab() && bridgesData()?.main === true) showTab(TAB.diagram);
+          startOnDiagram();
           return loadSuggestions(id);
         });
       }
