@@ -161,6 +161,50 @@ Für eine gewählte Funktion, Methode oder einen Konstruktor bietet der Umschalt
 
 `OrderService.Submit` ruft `Validate` (gleiche Klasse), dann `PaymentGateway.Charge`, danach `Mailer.Send`. Sie sehen, dass `Charge` einen Rückgabepfeil hat und `Send` in einem Rahmen **wenn** steht: Eine Mail geht nur unter einer Bedingung hinaus. Tiefe 3 zeigt zusätzlich, dass `Charge` eine Bank-Schnittstelle aufruft.
 
+## KI Codereview
+
+Der KI Codereview schickt den Code eines Symbols, eines Moduls oder eines Namespace an Ihren KI-Anbieter und listet, was das Modell findet: Fehler, Risiken, schwer wartbare Stellen. Er ist ein Zusatz, standardmäßig aus, und nutzt die Einrichtung der KI-Erklärung. Nichts wird gespeichert: Das Ergebnis bleibt im Arbeitsspeicher des Programms, bis Sie es beenden.
+
+### So öffnen
+
+Der Reiter **KI Codereview** steht neben **Sequenz**. Er ist ausgegraut, bis Sie die KI in den Einstellungen (Reiter **KI-Erklärung**) eingerichtet haben; der Tooltip sagt das. Er gibt es für jedes Symbol mit Code und für Module und Namespaces.
+
+### Aufbau
+
+- **Startseite.** Das Öffnen des Reiters sendet nichts. Links steht, was gesendet wird (Symbol, Umfang, Anbieter, die Prüfung auf Schlüssel vor dem Senden) und was nicht. Rechts stehen die Anweisung an die KI und der genaue Code, so wie er gesendet wird. Das Dropdown **Schwerpunkt** (Allgemein, Fehler und Sicherheit, Wartbarkeit, Leistung) ändert die Anweisung.
+- **Modul oder Namespace.** Sie haben keinen eigenen Text, deshalb geht der ganze Code ihrer Dateien hinaus. Die Startseite listet dann die Dateien mit je einem Haken, mit Pfad unterhalb des Projektordners und Zeilenzahl. Dateien, die generiert aussehen, sind aus; Sie können sie anhaken. Dateien, die sensibel aussehen (nach Name, etwa `.env` oder `*.pem`, oder weil im Text ein Geheimnis gefunden wurde), werden mit Grund ausgelassen und lassen sich nicht anhaken. Auch eine Datei, die nicht lesbar oder zu groß ist oder außerhalb des Projektordners liegt, wird ausgelassen. **Text ansehen** zeigt den genauen Text einer Datei, wie er gesendet wird. Ein Balken zeigt den Umfang gegen die Grenze; über der Grenze startet der Review nicht, und es wird nichts abgeschnitten, nehmen Sie also Haken weg. Vor **Ganzen Code senden und Review starten** setzen Sie den Haken, dass der Code dieser Dateien gesendet wird. Jede Änderung der Haken holt eine neue Vorschau und nimmt die Bestätigung zurück.
+- **Läuft.** Der Review läuft im Hintergrund. Sie dürfen die Ansicht wechseln; er steht auch im Panel **Hintergrundprozesse**, wo Sie ihn abbrechen können. Der Anbieter rechnet bereits Gesendetes trotzdem ab.
+- **Ergebnis.** Links der Code mit den markierten Zeilen, rechts die Befunde mit Schwere, Titel, Zeilen und Text. Bei einem Modul oder Namespace wählt das Dropdown **Datei**, welche Datei Sie sehen, und ein Befund öffnet seine eigene Datei.
+
+### Bedienung
+
+- **Review starten** sendet den Code, den Sie auf der Startseite gesehen haben. Beim Start wird der Code erneut geprüft; weicht er von dem ab, was die Seite zeigte, wird nichts gesendet.
+- Ein Klick auf einen Befund oder **Zeilen zeigen** markiert seine Zeilen; ein Klick auf eine Zeile markiert den Befund, der sie abdeckt. Ein Befund, dessen Zeilen oder Datei nicht zum gesendeten Code gehörten, hat keinen Link.
+- **Aufgabe anlegen** macht aus einem Befund eine Aufgabe am Symbol, nachdem Sie den Text gelesen und ggf. geändert haben. Die Aufgabe trägt die Marke **Aus KI Codereview**; gespeichert wird nur die Aufgabe, nie der Code oder das Ergebnis.
+- **Als Text kopieren** legt die Befunde in die Zwischenablage. **Erneut ausführen** führt zurück zur Startseite; das alte Ergebnis bleibt sichtbar, bis das neue da ist.
+- Ist ein Review fertig, hat die Glocke in der Kopfzeile einen Eintrag **KI Codereview fertig** mit **Ansehen**, der zum Symbol und zum Reiter springt. Ein laufender Review hat dort **Abbrechen**. Solange Sie den Reiter dieses Symbols ansehen, gibt es keinen Eintrag.
+
+### Was Sie ablesen können
+
+| Frage                             | Antwort                                                                                                      |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Was verlässt meinen Rechner?      | Die Liste links auf der Startseite und der Code rechts, sonst nichts; bei Einheiten die angehakten Dateien.  |
+| Welche Dateien gingen nicht raus? | Die Dateien mit der Marke ausgelassen oder generiert und ohne Haken, mit Grund.                              |
+| Wie groß ist es?                  | Zeilen, Zeichen und eine Schätzung der Token; der Balken zeigt den Anteil an der Grenze.                     |
+| Wie schwer wiegt ein Befund?      | Die Marke **hoch**, **mittel**, **niedrig** oder **Hinweis**.                                                |
+| Kann ich einem Befund trauen?     | Jedes Ergebnis sagt, dass es von einer KI stammt und Fehler enthalten kann. Prüfen Sie jeden Befund am Code. |
+
+### Beispiel
+
+Sie öffnen den Namespace `Shop.Domain`. Von 48 Dateien sind 47 angehakt, `Orders.Generated.cs` ist aus. Sie öffnen **Text ansehen** für `Customer.cs`, sehen nichts Geheimes, setzen den Haken der Bestätigung und starten. Zehn Minuten später meldet die Glocke den fertigen Review. Im Ergebnis wählen Sie den Befund „Name wird nie gesetzt“, er öffnet `Customer.cs` und markiert Zeile 12, und **Aufgabe anlegen** legt ihn am Symbol ab.
+
+### Grenzen
+
+- Den Review gibt es nur in der Oberfläche, nicht auf der Konsole und nicht über MCP.
+- Ein Modul oder Namespace mit mehr als 2000 Dateien wird abgelehnt; es wird nichts abgeschnitten. Die Einheit ist für einen Review zu groß; prüfen Sie eine kleinere.
+- Die Größengrenze liegt standardmäßig bei 400.000 Zeichen (Einstellung `explain.ai.review_max_chars`); Sie ändern sie in der Konfigurationsdatei, nicht im Dialog und nicht in einem Projekt.
+- Der Anbieter darf den Text, den er erhält, nach seinen eigenen Regeln aufbewahren. Ein Review sendet mehr Quelltext als eine Erklärung.
+
 ## Zwei Symbole vergleichen
 
 Die Seite **Symbole vergleichen** zeigt zwei Symbole nebeneinander: ihre Kennzahlen, ihre Ähnlichkeit und ihren Code mit den Unterschieden.
