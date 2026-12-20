@@ -20,11 +20,11 @@ use serde::{Deserialize, Serialize};
 
 use super::Context;
 use super::consts::{
-    ADD_DESCRIPTION, ADD_TITLE, CANCEL_DESCRIPTION, CANCEL_TITLE, DATABASE_MISSING, DATABASE_OK,
-    DATABASE_REMOVING, DATABASE_UNREADABLE, KIND_FOLDER, KIND_GIT, LEVEL2_NOT_REQUESTED,
-    LEVEL2_NOT_STARTED, LEVEL2_STARTED, LIST_DESCRIPTION, LIST_TITLE, PROJECTS_ADD,
-    PROJECTS_CANCEL, PROJECTS_LIST, PROJECTS_RESCAN, PROJECTS_TOOLS, RESCAN_DESCRIPTION,
-    RESCAN_TITLE, SHORTCUT_NEW, SHORTCUT_RESCAN, TOOLS_DESCRIPTION, TOOLS_TITLE,
+    ADD_DESCRIPTION, ADD_TITLE, CANCEL_DESCRIPTION, CANCEL_TITLE, KIND_FOLDER, KIND_GIT,
+    LEVEL2_NOT_REQUESTED, LEVEL2_NOT_STARTED, LEVEL2_STARTED, LIST_DESCRIPTION, LIST_TITLE,
+    PROJECTS_ADD, PROJECTS_CANCEL, PROJECTS_LIST, PROJECTS_RESCAN, PROJECTS_TOOLS,
+    RESCAN_DESCRIPTION, RESCAN_TITLE, SHORTCUT_NEW, SHORTCUT_RESCAN, TOOLS_DESCRIPTION,
+    TOOLS_TITLE,
 };
 use crate::project_roots::ProjectRoots;
 use crate::running::RunningScans;
@@ -94,19 +94,14 @@ pub struct DatabaseRow {
     /// Size of the file with its write-ahead log, in bytes; 0 if it is missing.
     pub size_bytes: u64,
     /// `ok`, `missing` or `removing`.
-    pub state: &'static str,
+    pub state: DatabaseState,
 }
 
 fn database_row(info: &DatabaseInfo) -> DatabaseRow {
     DatabaseRow {
         path: info.path.clone(),
         size_bytes: info.size_bytes,
-        state: match info.state {
-            DatabaseState::Ok => DATABASE_OK,
-            DatabaseState::Missing => DATABASE_MISSING,
-            DatabaseState::Removing => DATABASE_REMOVING,
-            DatabaseState::Unreadable => DATABASE_UNREADABLE,
-        },
+        state: info.state,
     }
 }
 
