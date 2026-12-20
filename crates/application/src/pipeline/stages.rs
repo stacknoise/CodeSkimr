@@ -32,8 +32,8 @@ use crate::ports::{
     AnalyzeRequest, Clock, Confirmation, CrateRoot, DiscoveredFile, FetchedSource, FileAnalyzer,
     FileDiscovery, FileFacts, LeftOut, MetricsCalculator, PathsReport, PendingReference,
     PreviousState, ProjectGroups, ProjectRepository, Reach, ReferenceResolver, ScanWarning,
-    SkippedFile, SnapshotData, SnapshotStore, SourceProvider, StartingFolders, StoredNames,
-    SubPlacement, SymbolFingerprints, SymbolHash, WarningDetail,
+    SkippedFile, SnapshotData, SnapshotStore, SourceHold, SourceProvider, StartingFolders,
+    StoredNames, SubPlacement, SymbolFingerprints, SymbolHash, WarningDetail,
 };
 use crate::selection::Selection;
 use crate::stage::StageKind;
@@ -66,6 +66,8 @@ pub struct ScanRun {
     pub root: FolderPath,
     /// Checked out commit, if any.
     pub commit: Option<CommitHash>,
+    /// Keeps the shared clone in place until the scan has ended (ADR 0256, H3).
+    pub hold: SourceHold,
     /// The naming rules of the packs, set by the discover stage (ADR 0036). With a pack that names
     /// symbols after folders they end with the starting folder of the project (ADR 0119).
     pub naming_rules: String,
@@ -256,6 +258,7 @@ impl Stage for FetchStage {
             snapshot: self.ids.snapshot(),
             root: fetched.root,
             commit: fetched.commit,
+            hold: fetched.hold,
             naming_rules: String::new(),
             starting_folder: None,
             parse_micros: Vec::new(),

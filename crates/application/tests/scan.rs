@@ -28,7 +28,7 @@ use codeskimr_application::ports::{
     MetricsCalculator, PathsReport, PendingReference, PreviousIndex, PreviousState,
     ProjectRepository, ProjectScanner, Reach, Receiver, ReferenceImporter, ReferenceResolver,
     ReportWrite, Resolution, ScanReport, ScanReportStore, ScanWarning, SkippedFile, SnapshotData,
-    SnapshotStore, SourceProvider, StartingFolders, StoredNames, StoredReferences,
+    SnapshotStore, SourceHold, SourceProvider, StartingFolders, StoredNames, StoredReferences,
     SymbolFingerprints, ToolSpec, ToolVersion,
 };
 use codeskimr_application::stage::StageKind;
@@ -208,6 +208,7 @@ impl SourceProvider for World {
         Ok(FetchedSource {
             root: model(FolderPath::new("/work"))?,
             commit: Some(model(CommitHash::new("abc"))?),
+            hold: SourceHold::default(),
         })
     }
 }

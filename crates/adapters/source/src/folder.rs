@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use codeskimr_application::ports::FetchedSource;
+use codeskimr_application::ports::{FetchedSource, SourceHold};
 use codeskimr_domain::FolderPath;
 
 use crate::error::SourceError;
@@ -19,6 +19,7 @@ pub fn open_folder(root: &FolderPath) -> Result<FetchedSource, SourceError> {
         Ok(FetchedSource {
             root: root.clone(),
             commit: None,
+            hold: SourceHold::default(),
         })
     } else {
         Err(SourceError::PathNotFound { path: root.clone() })

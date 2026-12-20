@@ -255,6 +255,7 @@ mod tests {
     use crate::memory_keystore::secrets;
     use crate::oauth_stub;
     use crate::shared_keystore::Secrets;
+    use codeskimr_application::ports::SourceHold;
 
     const OLD_ACCESS: &str = "CANARY-access-old-31ac";
     const OLD_REFRESH: &str = "CANARY-refresh-old-9e07";
@@ -284,6 +285,7 @@ mod tests {
                 None => Ok(FetchedSource {
                     root: FolderPath::new("/tmp").unwrap(),
                     commit: None,
+                    hold: SourceHold::default(),
                 }),
             }
         }

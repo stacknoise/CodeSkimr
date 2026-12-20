@@ -8,7 +8,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use codeskimr_application::cancel::CancelToken;
-use codeskimr_application::ports::{SourceProvider, SubPlacement};
+use codeskimr_application::ports::{FetchedSource, SourceHold, SourceProvider, SubPlacement};
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{BranchName, GitUrl, ProjectSource, RelativePath};
 use codeskimr_source::{
@@ -27,6 +27,15 @@ fn origin(dir: &Path) -> TestResult<GitUrl> {
             ("docs/readme.md", "text\n"),
         ],
     )
+}
+
+/// An origin, the folder of a cache and the cache of it.
+fn shared_clone() -> TestResult<(tempfile::TempDir, tempfile::TempDir, GitUrl, GitCache)> {
+    let remote = tempfile::tempdir()?;
+    let cache = tempfile::tempdir()?;
+    let url = origin(remote.path())?;
+    let git_cache = GitCache::new(cache.path().to_path_buf());
+    Ok((remote, cache, url, git_cache))
 }
 
 fn probe(cache: &Path) -> TestResult<GitProbe> {
@@ -121,20 +130,19 @@ fn a_cancelled_probe_fails() -> TestResult {
 
 #[test]
 fn a_sparse_clone_writes_only_the_folders_of_the_set_and_grows_with_it() -> TestResult {
-    let remote = tempfile::tempdir()?;
-    let cache = tempfile::tempdir()?;
-    let url = origin(remote.path())?;
-    let git_cache = GitCache::new(cache.path().to_path_buf());
+    let (_remote, _cache, url, git_cache) = shared_clone()?;
     let set = |folders: &[&str]| -> TestResult<SparseSet> {
         let folders: Result<Vec<_>, _> = folders.iter().map(|f| RelativePath::new(*f)).collect();
         Ok(SparseSet::new(&folders?))
     };
     let cancel = CancelToken::new();
-    let first = git_cache.fetch_sparse(
+    let mut first = git_cache.fetch_sparse(
         (&url, &main_branch()?),
         (None, &cancel),
         Some(&set(&["src/backend"])?),
     )?;
+    // The scan of the first fetch is over: the clone may be swapped again.
+    first.hold = SourceHold::default();
     let root = Path::new(first.root.as_str());
     assert!(root.join("src/backend/a.rs").is_file());
     assert!(!root.join("src/web").exists());
@@ -163,13 +171,23 @@ fn placed(path: &str, set: &[&str]) -> TestResult<SubPlacement> {
     })
 }
 
-#[test]
-fn a_sub_project_scans_its_folder_in_the_shared_clone_and_a_bad_path_is_refused() -> TestResult {
+/// The folders of the origin and the cache (kept alive), the source and its fetcher.
+type SharedSource = (
+    Box<[tempfile::TempDir; 2]>,
+    ProjectSource,
+    SourceFetcher<TestStore>,
+);
+
+/// A Git source with the fetcher of a cache, the origin and the cache folder kept alive.
+fn shared_source() -> TestResult<(
+    Box<[tempfile::TempDir; 2]>,
+    ProjectSource,
+    SourceFetcher<TestStore>,
+)> {
     let remote = tempfile::tempdir()?;
     let cache = tempfile::tempdir()?;
-    let url = origin(remote.path())?;
     let source = ProjectSource::Git {
-        url,
+        url: origin(remote.path())?,
         branch: main_branch()?,
         credential: None,
     };
@@ -177,13 +195,34 @@ fn a_sub_project_scans_its_folder_in_the_shared_clone_and_a_bad_path_is_refused(
         GitCache::new(cache.path().to_path_buf()),
         Arc::new(TestStore::default()),
     );
-    let both = ["src/backend", "src/web"];
+    Ok((Box::new([remote, cache]), source, fetcher))
+}
+
+/// The two folders of the sub projects of the shared clone.
+const SUB_FOLDERS: [&str; 2] = ["src/backend", "src/web"];
+
+/// The source, its fetcher, and the fetch of the folder `src/backend`, whose scan is still going.
+fn with_backend_fetched() -> TestResult<(SharedSource, FetchedSource)> {
+    let (dirs, source, fetcher) = shared_source()?;
+    let backend = fetcher.fetch_placed(
+        &source,
+        &placed("src/backend", &SUB_FOLDERS)?,
+        &CancelToken::new(),
+    )?;
+    Ok(((dirs, source, fetcher), backend))
+}
+
+#[test]
+fn a_sub_project_scans_its_folder_in_the_shared_clone_and_a_bad_path_is_refused() -> TestResult {
+    let ((_dirs, source, fetcher), mut backend) = with_backend_fetched()?;
+    let both = SUB_FOLDERS;
     let cancel = CancelToken::new();
-    let backend = fetcher.fetch_placed(&source, &placed("src/backend", &both)?, &cancel)?;
-    let web = fetcher.fetch_placed(&source, &placed("src/web", &both)?, &cancel)?;
+    backend.hold = SourceHold::default();
+    let mut web = fetcher.fetch_placed(&source, &placed("src/web", &both)?, &cancel)?;
     assert!(Path::new(backend.root.as_str()).join("a.rs").is_file());
     assert!(Path::new(web.root.as_str()).join("run.py").is_file());
     assert_eq!(backend.commit, web.commit);
+    web.hold = SourceHold::default();
     let error = fetcher
         .fetch_placed(&source, &placed("docs", &both)?, &cancel)
         .unwrap_err();
@@ -226,4 +265,63 @@ fn the_folder_of_the_probe_clones_belongs_to_the_owner_alone() -> TestResult {
         .mode();
     assert_eq!(mode & 0o777, 0o700);
     Ok(())
+}
+
+/// How long a fetch that must wait is given before the test says that it waits.
+const STILL_WAITING: std::time::Duration = std::time::Duration::from_millis(500);
+
+/// The longest the test waits for a fetch that has to end.
+const MUST_END: std::time::Duration = std::time::Duration::from_secs(30);
+
+#[test]
+fn a_fetch_waits_for_the_scan_that_reads_the_clone_and_a_cancel_ends_every_wait() -> TestResult {
+    let (_remote, _cache, url, git_cache) = shared_clone()?;
+    let branch = main_branch()?;
+    let fetch =
+        |cancel: &CancelToken| git_cache.fetch_sparse((&url, &branch), (None, cancel), None);
+    let mut scan = fetch(&CancelToken::new())?;
+    let (second_cancel, third_cancel) = (CancelToken::new(), CancelToken::new());
+    let (ended, outcome) = std::sync::mpsc::channel();
+    std::thread::scope(|scope| -> TestResult {
+        let second = scope.spawn(|| {
+            let result = fetch(&second_cancel).is_err();
+            let _ = ended.send(());
+            result
+        });
+        // The second fetch waits for the scan; the third waits for the turn of the second.
+        assert!(outcome.recv_timeout(STILL_WAITING).is_err());
+        let third = scope.spawn(|| fetch(&third_cancel).is_err());
+        assert!(outcome.recv_timeout(STILL_WAITING).is_err());
+        third_cancel.cancel();
+        assert!(third.join().map_err(|_| "third fetch panicked")?);
+        second_cancel.cancel();
+        outcome.recv_timeout(MUST_END)?;
+        assert!(second.join().map_err(|_| "second fetch panicked")?);
+        Ok(())
+    })?;
+    scan.hold = SourceHold::default();
+    assert!(fetch(&CancelToken::new()).is_ok());
+    Ok(())
+}
+
+#[test]
+fn two_sub_projects_of_one_clone_are_scanned_one_after_the_other() -> TestResult {
+    let ((_dirs, source, fetcher), mut backend) = with_backend_fetched()?;
+    let both = SUB_FOLDERS;
+    let cancel = CancelToken::new();
+    let wanted = placed("src/web", &both)?;
+    let (ended, outcome) = std::sync::mpsc::channel();
+    std::thread::scope(|scope| -> TestResult {
+        let web = scope.spawn(|| {
+            let result = fetcher.fetch_placed(&source, &wanted, &cancel);
+            let _ = ended.send(());
+            result
+        });
+        assert!(outcome.recv_timeout(STILL_WAITING).is_err());
+        backend.hold = SourceHold::default();
+        outcome.recv_timeout(MUST_END)?;
+        let web = web.join().map_err(|_| "web fetch panicked")??;
+        assert!(Path::new(web.root.as_str()).join("run.py").is_file());
+        Ok(())
+    })
 }

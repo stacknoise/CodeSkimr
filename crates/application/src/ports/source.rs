@@ -7,8 +7,44 @@ use codeskimr_domain::{
 
 use codeskimr_codes::ErrorCode;
 
+use std::any::Any;
+use std::fmt;
+use std::sync::Arc;
+
 use crate::cancel::CancelToken;
 use crate::error::CodedError;
+
+/// Keeps a source in place while a scan reads it: the shared clone of a Git source is not swapped
+/// for a newer one as long as a hold of it exists (ADR 0256, H3; issue #1920). The adapter puts
+/// its own token inside; dropping the last copy releases it. Two holds are always equal, so a
+/// source compares by its folder and commit.
+#[derive(Clone, Default)]
+pub struct SourceHold(Option<Arc<dyn Any + Send + Sync>>);
+
+impl SourceHold {
+    /// A hold that lasts as long as `token` lives.
+    #[must_use]
+    pub fn new(token: impl Any + Send + Sync) -> Self {
+        Self(Some(Arc::new(token)))
+    }
+}
+
+impl fmt::Debug for SourceHold {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_tuple(stringify!(SourceHold))
+            .field(&self.0.is_some())
+            .finish()
+    }
+}
+
+impl PartialEq for SourceHold {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl Eq for SourceHold {}
 
 /// The source after it was made available on this machine.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,6 +53,9 @@ pub struct FetchedSource {
     pub root: FolderPath,
     /// Commit that was checked out, if the source is a Git repository.
     pub commit: Option<CommitHash>,
+    /// Keeps the folder as it is until the scan that reads it has ended; empty for a source that
+    /// nobody replaces.
+    pub hold: SourceHold,
 }
 
 /// A file found below the root.
