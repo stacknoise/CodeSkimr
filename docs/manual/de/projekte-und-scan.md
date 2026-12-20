@@ -401,6 +401,8 @@ Nach jedem Scan schneidet CodeSkimr außerdem das Schreibprotokoll neben der Dat
 
 Die Seite **Syntaxfehler** (Punkt in der linken Leiste) listet die Dateien, die der Parser des neuesten Snapshots mit Fehlern gelesen hat (`PRS-103`). Symbole und Verwendungen nach dem Fehler können fehlen; der Rest des Projekts wird vollständig gescannt.
 
+Eine bekannte Grenze der TypeScript- und TSX-Grammatik: Sie liest `import(...)` in den Typargumenten eines Aufrufs nicht (`f<typeof import("./c")>()`, `f<import("./c").T>()`) und meldet dort einen Syntaxfehler, obwohl der Code gültig ist. Die Datei bleibt im Ergebnis, nur Symbole nach der Stelle können fehlen. Abhilfe: einen Typ-Alias bilden (`type C = typeof import("./c");`) und ihn als Typargument verwenden.
+
 Jede Zeile zeigt:
 
 - Datei, Sprache, Zeilen und das erste Symbol,

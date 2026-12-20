@@ -401,6 +401,8 @@ After every scan CodeSkimr also cuts the write log next to the file (the `-wal` 
 
 The page **Syntax errors** (item in the left bar) lists the files that the parser of the newest snapshot read with errors (`PRS-103`). Symbols and usages after the error may be missing; the rest of the project is scanned completely.
 
+A known limit of the TypeScript and TSX grammar: it does not read `import(...)` in the type arguments of a call (`f<typeof import("./c")>()`, `f<import("./c").T>()`) and reports a syntax error there although the code is valid. The file stays in the result; only symbols after that place may be missing. Workaround: make a type alias (`type C = typeof import("./c");`) and use it as the type argument.
+
 Each row shows:
 
 - file, language, lines and the first symbol,
