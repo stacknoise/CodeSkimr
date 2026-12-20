@@ -1,5 +1,5 @@
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
-import { errorText, t } from "../../shared/i18n/i18n";
+import { codeText, errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
@@ -70,7 +70,12 @@ function RulesTab(props: { data: BridgesOut; running: boolean }) {
 function Answer(props: { data: BridgesOut; running: boolean }) {
   return (
     <>
-      <Show when={props.data.scanned === false}>
+      <Show when={props.data.invalid !== undefined}>
+        <p class={styles.note} role="alert">
+          {codeText(props.data.invalid)} {t(I18N_KEYS.BRIDGES_INVALID)}
+        </p>
+      </Show>
+      <Show when={props.data.scanned === false && props.data.invalid === undefined}>
         <p class={styles.note}>{t(I18N_KEYS.BRIDGES_NOT_SCANNED)}</p>
       </Show>
       <Tabs data={props.data} />
