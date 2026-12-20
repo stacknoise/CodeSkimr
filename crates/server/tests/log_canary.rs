@@ -16,15 +16,15 @@ use common::editors::{Editors, start};
 use tracing_subscriber::fmt::MakeWriter;
 
 #[derive(Clone, Default)]
-struct Sink(Arc<Mutex<Vec<u8>>>);
+struct LogBuffer(Arc<Mutex<Vec<u8>>>);
 
-impl Write for Sink {
-    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+impl Write for LogBuffer {
+    fn write(&mut self, chunk: &[u8]) -> std::io::Result<usize> {
         self.0
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .extend_from_slice(bytes);
-        Ok(bytes.len())
+            .extend_from_slice(chunk);
+        Ok(chunk.len())
     }
 
     fn flush(&mut self) -> std::io::Result<()> {
@@ -32,7 +32,7 @@ impl Write for Sink {
     }
 }
 
-impl<'a> MakeWriter<'a> for Sink {
+impl<'a> MakeWriter<'a> for LogBuffer {
     type Writer = Self;
 
     fn make_writer(&'a self) -> Self::Writer {
@@ -41,8 +41,8 @@ impl<'a> MakeWriter<'a> for Sink {
 }
 
 /// Installs the one global subscriber of this program and gives back what it writes.
-fn capture() -> Sink {
-    let sink = Sink::default();
+fn capture() -> LogBuffer {
+    let sink = LogBuffer::default();
     let subscriber = tracing_subscriber::fmt()
         .with_writer(sink.clone())
         .with_max_level(tracing::Level::TRACE)

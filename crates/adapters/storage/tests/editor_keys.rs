@@ -176,5 +176,5 @@ fn with_no_room_nothing_is_written() {
     };
     // With no room at all, nothing is written.
     assert_eq!(code_of(result), ErrorCode::TooManyEditorKeys);
-    assert!(store.live_keys().unwrap().is_empty());
+    assert_eq!(store.live_keys().unwrap(), []);
 }

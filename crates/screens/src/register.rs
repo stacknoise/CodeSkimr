@@ -22,6 +22,7 @@ use crate::change_coupling::{CouplingPorts, StatsChangeCoupling};
 use crate::code_map::StatsCodeMap;
 use crate::conventions_findings::{ConventionsFindings, KeptFindings};
 use crate::drift::StatsDrift;
+use crate::editors::{EditorPorts, EditorsList, EditorsPairingStart, EditorsRevoke};
 use crate::groups::{AddGroup, AddSubProjects, ProjectsGroups};
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
 use crate::mcp_usage::McpLogStats;
@@ -247,6 +248,28 @@ pub fn register_architecture(
 /// Registers one command; a command registered twice is a coded error.
 fn add<C: Command>(registry: &mut Registry, command: C) -> Result<(), CodedError> {
     registry.register(command).map_err(CodedError::caused_by)
+}
+
+/// Registers the three commands of the editor keys (ADR 0261). None of them is an MCP tool.
+///
+/// # Errors
+///
+/// A coded error if the registry refuses a command (one registered twice).
+pub fn register_editors(registry: &mut Registry, ports: EditorPorts) -> Result<(), CodedError> {
+    let ports = Arc::new(ports);
+    add(
+        registry,
+        EditorsPairingStart {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(
+        registry,
+        EditorsList {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(registry, EditorsRevoke { ports })
 }
 
 /// Registers the command of the usage figures of the MCP log (ADR 0239).

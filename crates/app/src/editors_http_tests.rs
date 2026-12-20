@@ -223,8 +223,8 @@ fn the_editor_keys_follow_the_rules_of_the_adr_in_the_running_app() {
     let data = tempfile::tempdir().unwrap();
     let parts = server_parts(data.path());
     let (store, token) = token_store();
-    let (stop, stopped) = oneshot::channel::<()>();
     let (found, url) = channel::<String>();
+    let (stop, stopped) = oneshot::channel::<()>();
     let client = std::thread::spawn(move || {
         let url = url.recv().unwrap();
         the_commands_need_the_proof_of_the_ui(&url, &token);

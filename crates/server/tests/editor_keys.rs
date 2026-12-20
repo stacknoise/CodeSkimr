@@ -9,7 +9,7 @@ use std::sync::atomic::Ordering;
 use codeskimr_application::ports::EditorKeyStore;
 use codeskimr_server::CommandApi;
 use common::editors::{
-    Editors, FlaggedProof, FlaggedSource, FlaggedToken, FlaggedWrite, paired_key, start,
+    Editors, FlaggedProof, FlaggedSource, FlaggedToken, FlaggedWrite, expect, paired_key, start,
 };
 use common::{Call, Reply, TOKEN};
 
@@ -21,11 +21,6 @@ async fn call(editors: &Editors, path: &str, credential: &str) -> Reply {
         .json("null")
         .send(&editors.server)
         .await
-}
-
-fn expect(reply: &Reply, status: u16, code: &str) {
-    assert_eq!(reply.status, status, "{}", reply.body);
-    assert_eq!(reply.code(), code, "{}", reply.body);
 }
 
 #[tokio::test]

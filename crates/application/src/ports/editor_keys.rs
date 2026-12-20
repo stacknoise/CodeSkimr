@@ -6,11 +6,11 @@
 
 use codeskimr_domain::Timestamp;
 
-use crate::consts::{EDITOR_KIND_VISUAL_STUDIO, EDITOR_KIND_VSCODE};
+use crate::consts::{EDITOR_KEY_DIGEST_LEN, EDITOR_KIND_VISUAL_STUDIO, EDITOR_KIND_VSCODE};
 use crate::error::CodedError;
 
 /// The BLAKE3 digest of an editor key.
-pub type EditorKeyDigest = [u8; 32];
+pub type EditorKeyDigest = [u8; EDITOR_KEY_DIGEST_LEN];
 
 /// The number of a paired editor, the same one the list shows and `editors.revoke` takes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -159,4 +159,23 @@ pub trait EditorKeyStore: Send + Sync {
     /// # Errors
     /// A failure of the storage.
     fn save_pairing_state(&self, state: &PairingState) -> Result<(), CodedError>;
+}
+
+/// A pairing code that was just made, and how long it is valid.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StartedPairing {
+    /// The code to type in the editor.
+    pub code: String,
+    /// Seconds the code is valid.
+    pub expires_in_seconds: i64,
+}
+
+/// The desk that makes pairing codes (adapter: `codeskimr_server`).
+pub trait PairingStarter: Send + Sync {
+    /// Makes a pairing code and voids the one before.
+    ///
+    /// # Errors
+    /// `EDT-201` during the pause, `EDT-501` if too many editors are connected, otherwise a
+    /// failure of the storage.
+    fn start(&self) -> Result<StartedPairing, CodedError>;
 }

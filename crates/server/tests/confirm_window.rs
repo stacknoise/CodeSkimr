@@ -22,7 +22,7 @@ use codeskimr_domain::{
     ProjectSource, SourceFile,
 };
 use codeskimr_server::{CommandApi, InstallationToken, Server};
-use common::{Call, Reply, Running, TOKEN, owner, reader, ui_options};
+use common::{Call, Reply, Running, TOKEN, owner, reader, run_as, ui_options};
 
 const PATH: &str = "/api/v1/level2/confirm-window";
 const KNOWN: u64 = 7;
@@ -155,19 +155,7 @@ async fn start_as_peer(
     if let Some((_, desk)) = desk {
         server = server.with_confirmation(desk);
     }
-    let bound = server.bind(([127, 0, 0, 1], 0).into()).await.unwrap();
-    let address = bound.address().unwrap();
-    tokio::spawn(async move {
-        match peer {
-            Some(peer) => bound.serve_as_peer(peer, std::future::pending()).await,
-            None => bound.serve(std::future::pending()).await,
-        }
-    });
-    let server = Running {
-        address,
-        wipes: Arc::default(),
-        events,
-    };
+    let server = run_as(server, (Arc::default(), peer), events).await;
     Setup { server, window }
 }
 

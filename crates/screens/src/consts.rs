@@ -491,3 +491,24 @@ pub const FORM_OVERVIEW: &str = "overview";
 pub const OVERVIEW_VALUE_COLON: char = ':';
 /// The signs that start a negative number.
 pub const OVERVIEW_SIGNS: [char; 2] = ['-', '+'];
+
+/// Id of the command that makes a pairing code for an editor (ADR 0261).
+pub const EDITORS_PAIRING_START: &str = "editors.pairing_start";
+/// Title key of `editors.pairing_start`.
+pub const EDITORS_PAIRING_START_TITLE: &str = i18n::COMMAND_EDITORS_PAIRING_START_TITLE;
+/// Description key of `editors.pairing_start`.
+pub const EDITORS_PAIRING_START_DESCRIPTION: &str = i18n::COMMAND_EDITORS_PAIRING_START_DESCRIPTION;
+/// Id of the command that lists the paired editors (ADR 0261).
+pub const EDITORS_LIST: &str = "editors.list";
+/// Title key of `editors.list`.
+pub const EDITORS_LIST_TITLE: &str = i18n::COMMAND_EDITORS_LIST_TITLE;
+/// Description key of `editors.list`.
+pub const EDITORS_LIST_DESCRIPTION: &str = i18n::COMMAND_EDITORS_LIST_DESCRIPTION;
+/// Id of the command that takes the key of an editor back (ADR 0261).
+pub const EDITORS_REVOKE: &str = "editors.revoke";
+/// Title key of `editors.revoke`.
+pub const EDITORS_REVOKE_TITLE: &str = i18n::COMMAND_EDITORS_REVOKE_TITLE;
+/// Description key of `editors.revoke`.
+pub const EDITORS_REVOKE_DESCRIPTION: &str = i18n::COMMAND_EDITORS_REVOKE_DESCRIPTION;
+/// The version of the answer of `editors.list` and `editors.pairing_start`.
+pub const EDITORS_SCHEMA: u32 = 1;

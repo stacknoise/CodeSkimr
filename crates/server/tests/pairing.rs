@@ -8,7 +8,7 @@ use std::sync::atomic::Ordering;
 
 use codeskimr_application::ports::{EditorKeyStore, PairingState};
 use common::editors::{
-    Editors, MemoryKeys, START, TestClock, paired_key, start, start_from, start_over,
+    Editors, MemoryKeys, START, TestClock, expect, paired_key, start, start_from, start_over,
 };
 use common::{Call, Reply};
 
@@ -20,11 +20,6 @@ fn body(code: &str) -> String {
 
 fn pair_call(code: &str) -> Call<'static> {
     Call::post(PATH).json(&body(code))
-}
-
-fn expect(reply: &Reply, status: u16, code: &str) {
-    assert_eq!(reply.status, status, "{}", reply.body);
-    assert_eq!(reply.code(), code, "{}", reply.body);
 }
 
 fn new_code(editors: &Editors) -> String {
@@ -303,9 +298,8 @@ async fn five_wrong_codes_pause_the_pairing_for_ten_minutes_and_void_the_valid_c
     assert_eq!(editors.store.list().unwrap().len(), 1);
 }
 
-#[tokio::test]
-async fn four_wrong_codes_do_not_pause_and_old_ones_fall_out_of_the_window() {
-    let editors = start().await;
+/// Four codes that are wrong; they do not pause the pairing yet.
+async fn four_wrong_codes(editors: &Editors) {
     for _ in 0..4 {
         expect(
             &pair_call("22222222").send(&editors.server).await,
@@ -313,17 +307,17 @@ async fn four_wrong_codes_do_not_pause_and_old_ones_fall_out_of_the_window() {
             "EDT-401",
         );
     }
+}
+
+#[tokio::test]
+async fn four_wrong_codes_do_not_pause_and_old_ones_fall_out_of_the_window() {
+    let editors = start().await;
+    four_wrong_codes(&editors).await;
     let code = new_code(&editors);
     assert_eq!(pair_call(&code).send(&editors.server).await.status, 200);
     // Four more after ten minutes: the first four are out of the window.
     editors.clock.advance(601);
-    for _ in 0..4 {
-        expect(
-            &pair_call("22222222").send(&editors.server).await,
-            401,
-            "EDT-401",
-        );
-    }
+    four_wrong_codes(&editors).await;
     let code = new_code(&editors);
     assert_eq!(pair_call(&code).send(&editors.server).await.status, 200);
 }

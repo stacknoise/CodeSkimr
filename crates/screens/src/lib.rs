@@ -31,6 +31,7 @@ pub mod review_ai_run;
 pub mod review_ai_store;
 
 pub mod drift;
+pub mod editors;
 pub mod explain_search;
 pub mod export_explanations;
 pub mod export_page;
@@ -53,6 +54,6 @@ pub mod test_reach;
 pub use descriptor::diff_descriptor;
 pub use register::{
     register_agent_setup, register_architecture, register_browse, register_change_coupling,
-    register_drift, register_groups, register_hotspots, register_mcp_usage, register_pages,
-    register_repo_file, register_symbol_path, register_test_reach,
+    register_drift, register_editors, register_groups, register_hotspots, register_mcp_usage,
+    register_pages, register_repo_file, register_symbol_path, register_test_reach,
 };

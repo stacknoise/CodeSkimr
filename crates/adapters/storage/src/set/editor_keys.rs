@@ -31,6 +31,16 @@ fn kind_of(label: &str) -> StorageResult<EditorKind> {
     EditorKind::from_label(label).ok_or(StorageError::OutOfRange)
 }
 
+/// One row of the list of keys, as the catalog holds it.
+struct KeyRow {
+    id: i64,
+    name: String,
+    kind: String,
+    host: String,
+    created: i64,
+    last_used: Option<i64>,
+}
+
 impl Registry {
     /// Stores a key if fewer than `max_live` keys are valid.
     pub(crate) fn editor_key_add(
@@ -94,18 +104,25 @@ impl Registry {
         let mut statement = conn.prepare_cached(EDITOR_KEY_LIST)?;
         let rows = statement.query_map([], |row| {
             let cols = Cols::new(row);
-            Ok((
-                cols.take::<i64>()?,
-                cols.take::<String>()?,
-                cols.take::<String>()?,
-                cols.take::<String>()?,
-                cols.take::<i64>()?,
-                cols.take::<Option<i64>>()?,
-            ))
+            Ok(KeyRow {
+                id: cols.take()?,
+                name: cols.take()?,
+                kind: cols.take()?,
+                host: cols.take()?,
+                created: cols.take()?,
+                last_used: cols.take()?,
+            })
         })?;
         let mut infos = Vec::new();
         for row in rows {
-            let (id, name, kind, host, created, last_used) = row?;
+            let KeyRow {
+                id,
+                name,
+                kind,
+                host,
+                created,
+                last_used,
+            } = row?;
             infos.push(EditorKeyInfo {
                 id: EditorKeyId(id_from(id)?),
                 name,

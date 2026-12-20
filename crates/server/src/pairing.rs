@@ -11,7 +11,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    Clock, EditorKeyId, EditorKeyStore, EditorKind, NewEditorKey, PairingState,
+    Clock, EditorKeyId, EditorKeyStore, EditorKind, NewEditorKey, PairingStarter, PairingState,
+    StartedPairing,
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::Timestamp;
@@ -271,5 +272,15 @@ impl std::fmt::Debug for PairingDesk {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct(stringify!(PairingDesk))
             .finish_non_exhaustive()
+    }
+}
+
+impl PairingStarter for PairingDesk {
+    fn start(&self) -> Result<StartedPairing, CodedError> {
+        let started = Self::start(self)?;
+        Ok(StartedPairing {
+            code: started.code.to_string(),
+            expires_in_seconds: started.expires_in_seconds,
+        })
     }
 }

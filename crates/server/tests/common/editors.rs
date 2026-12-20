@@ -16,7 +16,7 @@ use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Permission, Timestamp};
 use codeskimr_server::{CommandApi, EditorKeys, InstallationToken, PairingDesk, Server};
 
-use super::{Running, TOKEN, owner, ui_options};
+use super::{Reply, Running, TOKEN, owner, ui_options};
 
 /// The start of the clock: a day in 2026.
 pub const START: i64 = 1_800_000_000;
@@ -366,20 +366,8 @@ pub async fn start_over(
     )
     .with_mcp(super::Ping)
     .with_editors(keys, desk.clone());
-    let bound = server.bind(([127, 0, 0, 1], 0).into()).await.unwrap();
-    let address = bound.address().unwrap();
-    tokio::spawn(async move {
-        match peer {
-            Some(peer) => bound.serve_as_peer(peer, std::future::pending()).await,
-            None => bound.serve(std::future::pending()).await,
-        }
-    });
     Editors {
-        server: Running {
-            address,
-            wipes: Arc::default(),
-            events,
-        },
+        server: super::run_as(server, (Arc::default(), peer), events).await,
         store,
         clock,
         desk,
@@ -422,4 +410,10 @@ pub fn paired_key(editors: &Editors) -> String {
         .unwrap()
         .key
         .to_string()
+}
+
+/// The reply has this status and this error code.
+pub fn expect(reply: &Reply, status: u16, code: &str) {
+    assert_eq!(reply.status, status, "{}", reply.body);
+    assert_eq!(reply.code(), code, "{}", reply.body);
 }

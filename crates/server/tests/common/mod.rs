@@ -244,9 +244,23 @@ pub fn ui_options() -> UiOptions {
 }
 
 async fn run(server: Server, wipes: Arc<AtomicUsize>, events: EventBus) -> Running {
+    run_as(server, (wipes, None), events).await
+}
+
+/// Starts `server` on a free port; with a peer every request counts as coming from that address.
+pub async fn run_as(
+    server: Server,
+    (wipes, peer): (Arc<AtomicUsize>, Option<SocketAddr>),
+    events: EventBus,
+) -> Running {
     let bound = server.bind(([127, 0, 0, 1], 0).into()).await.unwrap();
     let address = bound.address().unwrap();
-    tokio::spawn(bound.serve(std::future::pending()));
+    tokio::spawn(async move {
+        match peer {
+            Some(peer) => bound.serve_as_peer(peer, std::future::pending()).await,
+            None => bound.serve(std::future::pending()).await,
+        }
+    });
     Running {
         address,
         wipes,

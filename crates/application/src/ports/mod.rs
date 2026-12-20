@@ -89,7 +89,7 @@ pub use credentials::{AuthError, Credential, CredentialStore, FIELD_SEPARATOR, L
 pub use digest::ContentDigest;
 pub use editor_keys::{
     EditorKeyDigest, EditorKeyId, EditorKeyInfo, EditorKeyStore, EditorKind, LiveEditorKey,
-    NewEditorKey, PairingState,
+    NewEditorKey, PairingStarter, PairingState, StartedPairing,
 };
 pub use explain_answers::{
     AnswerHit, AnswerQuery, AnswerToKeep, EXPLAIN_ANSWER_MAX_CHARS,

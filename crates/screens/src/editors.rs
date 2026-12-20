@@ -10,13 +10,14 @@
 use std::sync::Arc;
 
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{Clock, EditorKeyId, EditorKeyInfo, EditorKeyStore};
+use codeskimr_application::ports::{
+    Clock, EditorKeyId, EditorKeyInfo, EditorKeyStore, PairingStarter,
+};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request, UiProof};
 use codeskimr_domain::Permission;
-use codeskimr_server::PairingDesk;
 use serde::{Deserialize, Serialize};
 
-use super::consts::{
+use crate::consts::{
     EDITORS_LIST, EDITORS_LIST_DESCRIPTION, EDITORS_LIST_TITLE, EDITORS_PAIRING_START,
     EDITORS_PAIRING_START_DESCRIPTION, EDITORS_PAIRING_START_TITLE, EDITORS_REVOKE,
     EDITORS_REVOKE_DESCRIPTION, EDITORS_REVOKE_TITLE, EDITORS_SCHEMA,
@@ -25,23 +26,23 @@ use super::consts::{
 /// What the three commands work through: the keys of the catalog, the clock and the desk of the
 /// pairing that the route of the server shares.
 pub struct EditorPorts {
-    pub(super) store: Arc<dyn EditorKeyStore>,
-    pub(super) clock: Arc<dyn Clock>,
-    pub(super) desk: Arc<PairingDesk>,
+    /// The keys of the catalog.
+    pub store: Arc<dyn EditorKeyStore>,
+    /// The clock of the revoke.
+    pub clock: Arc<dyn Clock>,
+    /// The desk that makes the codes.
+    pub desk: Arc<dyn PairingStarter>,
 }
 
 /// The descriptor of a command of the editors: it asks for `manage`; the proof is set on the type.
-const fn descriptor(
-    id: &'static str,
-    (title_key, description_key): (&'static str, &'static str),
-) -> CommandDescriptor {
+const fn descriptor(id: &'static str, keys: (&'static str, &'static str)) -> CommandDescriptor {
     CommandDescriptor {
-        permission: Permission::Manage,
-        read_only: false,
-        shortcut: None,
-        description_key,
-        title_key,
         id: CommandId::new(id),
+        title_key: keys.0,
+        description_key: keys.1,
+        shortcut: None,
+        read_only: false,
+        permission: Permission::Manage,
     }
 }
 
@@ -58,7 +59,8 @@ pub struct PairingOut {
 
 /// Makes a pairing code and voids the one before.
 pub struct EditorsPairingStart {
-    pub(super) ports: Arc<EditorPorts>,
+    /// What the command works through.
+    pub ports: Arc<EditorPorts>,
 }
 
 impl Command for EditorsPairingStart {
@@ -81,7 +83,7 @@ impl Command for EditorsPairingStart {
         let started = self.ports.desk.start()?;
         Ok(PairingOut {
             schema: EDITORS_SCHEMA,
-            code: started.code.to_string(),
+            code: started.code,
             expires_in_seconds: started.expires_in_seconds,
         })
     }
@@ -128,7 +130,8 @@ pub struct EditorsOut {
 
 /// Lists the connected editors.
 pub struct EditorsList {
-    pub(super) ports: Arc<EditorPorts>,
+    /// What the command works through.
+    pub ports: Arc<EditorPorts>,
 }
 
 impl Command for EditorsList {
@@ -169,7 +172,8 @@ pub struct RevokeInput {
 
 /// Takes the key of an editor back.
 pub struct EditorsRevoke {
-    pub(super) ports: Arc<EditorPorts>,
+    /// What the command works through.
+    pub ports: Arc<EditorPorts>,
 }
 
 impl Command for EditorsRevoke {

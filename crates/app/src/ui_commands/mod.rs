@@ -44,7 +44,6 @@ mod credentials_tests;
 mod database_sizes;
 #[cfg(test)]
 mod database_sizes_tests;
-mod editors;
 mod explain_ai_settings;
 #[cfg(test)]
 mod explain_ai_settings_tests;
@@ -207,10 +206,9 @@ use codeskimr_parsing::{
 use codeskimr_server::{CommandApi, PairingDesk};
 use codeskimr_source::{FolderMentions, FolderText};
 
-pub(crate) use status::{mark_ready, mark_started};
-
 use crate::bridge_links::StoredBridges;
 use crate::clock::SystemClock;
+use crate::editor_wiring::{expose_editors, register_editors};
 use crate::file_opener::SystemOpener;
 use crate::folder_dialog::{FolderPicker, SystemPicker};
 use crate::job_mirror::now_ms;
@@ -221,6 +219,7 @@ use crate::project_roots::ProjectRoots;
 use crate::running::RunningScans;
 use crate::scan::BrowserRun;
 use crate::scan_compare;
+use crate::scan_lock::FileScanLocks;
 use crate::ui_settings::UiSettingsFile;
 use crate::wiring::{Secrets, index_runner, indexer_check, tool_checker};
 pub(crate) use alerts::{
@@ -241,12 +240,10 @@ use codeskimr_application::activity::Activity;
 use codeskimr_application::bridge_uses::ProjectBridges;
 use codeskimr_screens::architecture::{ArchitectureSettingsGet, ArchitectureSettingsSet};
 use codeskimr_screens::code_map::StatsCodeMap;
-use codeskimr_screens::explain_cache::AiCache;
-
-use crate::scan_lock::FileScanLocks;
 use codeskimr_screens::conventions_findings::{ConventionsFindings, Found};
 use codeskimr_screens::conventions_runs::Runs;
 use codeskimr_screens::drift::StatsDrift;
+use codeskimr_screens::explain_cache::AiCache;
 use codeskimr_screens::explain_inflight::AiInflight;
 use codeskimr_screens::explain_search::ExplanationSearch;
 use codeskimr_screens::hotspots::{StatsHotspotSeries, StatsHotspots};
@@ -269,7 +266,6 @@ use credential_login::{CancelLogin, ListLogins, StartLogin};
 use credentials::{DeleteCredential, ListCredentials, SetCredential};
 use database_sizes::ProjectsDatabaseSizes;
 pub(crate) use database_sizes::database_sizes_answer;
-use editors::{EditorPorts, EditorsList, EditorsPairingStart, EditorsRevoke};
 use explain_ai_settings::{
     AiSettingsFile, AiSetup, ExplainAiCacheClear, ExplainAiKeyDelete, ExplainAiKeySet,
     ExplainAiSave, ExplainAiStatus,
@@ -336,6 +332,7 @@ use snapshots::{SnapshotListPorts, SnapshotsList};
 use source::ExplorerSource;
 use stats::{StatsOverview, StatsPorts, StatsRanking};
 use status::{BudgetTargets, StatusInfo};
+pub(crate) use status::{mark_ready, mark_started};
 use symbol::ExplorerSymbol;
 pub(crate) use symbol_compare::{CompareSymbolsInput, SideInput};
 use symbol_compare::{SymbolCompare, SymbolComparePorts};
@@ -538,7 +535,7 @@ pub fn command_api_over(
     register_level2(&mut registry, catalog, &desk)?;
     let pairing = register_editors(&mut registry, catalog)?;
     let mut api = CommandApi::new(Arc::new(registry));
-    expose_all(&mut api)?;
+    expose_all(&mut api).and_then(|()| expose_editors(&mut api))?;
     Ok((api, desk, pairing))
 }
 
@@ -795,23 +792,6 @@ fn register_level2(
     )
 }
 
-/// Registers the three commands of the editor keys (ADR 0261) and gives back the desk of the
-/// pairing, which the route of the server uses too. None of them is an MCP tool.
-fn register_editors(
-    registry: &mut Registry,
-    catalog: &Arc<SqliteStore>,
-) -> Result<Arc<PairingDesk>, CodedError> {
-    let clock = Arc::new(SystemClock);
-    let desk = Arc::new(PairingDesk::new(catalog.clone(), clock.clone()));
-    let ports = Arc::new(EditorPorts {
-        store: catalog.clone(),
-        clock,
-        desk: Arc::clone(&desk),
-    });
-    add_shared!(registry, ports: ports, [EditorsPairingStart, EditorsList, EditorsRevoke]);
-    Ok(desk)
-}
-
 /// What the commands of annotations and alerts work through: the store, the checks of the texts
 /// against `config`, and the bus on which `AlertsChanged` goes out.
 pub(crate) fn annotation_ports(
@@ -974,13 +954,6 @@ fn add<C: Command>(registry: &mut Registry, command: C) -> Result<(), CodedError
     registry.register(command).map_err(CodedError::caused_by)
 }
 
-/// The three commands of the editor keys (ADR 0261).
-fn expose_editors(api: &mut CommandApi) -> Result<(), CodedError> {
-    api.expose::<EditorsPairingStart>()?;
-    api.expose::<EditorsList>()?;
-    api.expose::<EditorsRevoke>()
-}
-
 /// The commands that read or write the project file: layers, rules and the exception list.
 fn expose_project_file(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<LayersGet>()?;
@@ -1080,7 +1053,6 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ListIndexers>()?;
     api.expose::<Level2StatusCommand>()?;
     api.expose::<Level2Revoke>()?;
-    expose_editors(api)?;
     api.expose::<CancelScan>()?;
     expose_credentials(api)?;
     expose_index_views(api)?;

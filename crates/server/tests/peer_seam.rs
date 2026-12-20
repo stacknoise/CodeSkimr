@@ -9,10 +9,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// Where the seam is defined and where it is used, relative to the workspace root.
-const ALLOWED: [&str; 3] = [
+const ALLOWED: [&str; 2] = [
     "crates/server/src/server.rs",
-    "crates/server/tests/common/editors.rs",
-    "crates/server/tests/confirm_window.rs",
+    "crates/server/tests/common/mod.rs",
 ];
 /// Folders that hold no source of the repository.
 const SKIPPED: [&str; 4] = ["target", ".git", "node_modules", "web"];
