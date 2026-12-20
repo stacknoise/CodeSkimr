@@ -17,6 +17,7 @@ use crate::consts::{
     REGISTER_HANDLE_NAME,
 };
 use crate::job_mirror::{now_ms, process_owner};
+use crate::merged_rescans::{MergedRescans, Role, Waiting};
 
 /// The projects with a running scan; a second scan of the same project is refused (`PRJ-302`).
 #[derive(Debug, Clone, Default)]
@@ -316,6 +317,7 @@ impl RunningScans {
 pub struct ExclusiveScans {
     inner: Box<dyn ProjectScanner>,
     running: RunningScans,
+    merged: MergedRescans,
 }
 
 impl ExclusiveScans {
@@ -324,19 +326,43 @@ impl ExclusiveScans {
         Self {
             inner: Box::new(inner),
             running,
+            merged: MergedRescans::default(),
         }
+    }
+
+    /// Waits for the turn of `project`, scans what the whole group of calls asked for and hands the
+    /// result to the calls that hang on it.
+    fn lead(
+        &self,
+        group: &Waiting,
+        principal: Principal,
+        project: ProjectId,
+    ) -> Result<Rescanned, CodedError> {
+        let result = self.running.start_scan(project).and_then(|scanning| {
+            self.merged.close(project);
+            let found = self.inner.rescan_paths(&principal, project, &group.paths());
+            drop(scanning);
+            found
+        });
+        self.merged.close(project);
+        group.finish(&result);
+        result
     }
 }
 
 impl ProjectScanner for ExclusiveScans {
+    /// Calls that come while another call of the project waits for its turn are merged with it
+    /// (issue #1834): they scan once for all and every call gets the result.
     fn rescan_paths(
         &self,
         principal: &Principal,
         project: ProjectId,
         paths: &[String],
     ) -> Result<Rescanned, CodedError> {
-        let _scanning = self.running.start_scan(project)?;
-        self.inner.rescan_paths(principal, project, paths)
+        match self.merged.join(project, paths) {
+            Role::Leader(group) => self.lead(&group, *principal, project),
+            Role::Follower(group) => group.result_for(paths),
+        }
     }
 }
 
@@ -424,6 +450,92 @@ mod tests {
         // The scan itself runs (here: ends cancelled) and releases the project afterwards.
         assert_eq!(rescan.join().unwrap(), ErrorCode::ScanCancelled);
         assert!(!running.is_running(id));
+    }
+
+    /// The paths of the scans a `Recording` was asked for, in order.
+    type Seen = Arc<Mutex<Vec<Vec<String>>>>;
+
+    /// Records the paths of every scan it is asked for and ends cancelled.
+    struct Recording(Seen);
+
+    impl ProjectScanner for Recording {
+        fn rescan_paths(
+            &self,
+            _: &Principal,
+            _: ProjectId,
+            paths: &[String],
+        ) -> Result<Rescanned, CodedError> {
+            self.0
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(paths.to_vec());
+            Err(CodedError::new(ErrorCode::ScanCancelled))
+        }
+    }
+
+    /// The paths it was asked for, the lock it shares and the scanner that waits on it.
+    fn recording_scans() -> (Seen, RunningScans, Arc<ExclusiveScans>) {
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let running = RunningScans::default();
+        let exclusive = ExclusiveScans::new(Recording(seen.clone()), running.clone());
+        (seen, running, Arc::new(exclusive))
+    }
+
+    #[test]
+    fn rescans_that_wait_for_the_same_project_are_merged_into_one_scan() {
+        let (seen, running, exclusive) = recording_scans();
+        let id = ProjectId::new(7);
+        let scanning = running.start(id).unwrap();
+        let calls: Vec<_> = [vec!["a".to_owned()], vec!["b".to_owned()], Vec::new()]
+            .into_iter()
+            .map(|paths| {
+                let waiting = Arc::clone(&exclusive);
+                let call = std::thread::spawn(move || {
+                    waiting
+                        .rescan_paths(&crate::principal::remote_client(), id, &paths)
+                        .unwrap_err()
+                        .code()
+                });
+                std::thread::sleep(Duration::from_millis(100));
+                call
+            })
+            .collect();
+        assert!(calls.iter().all(|call| !call.is_finished()));
+        drop(scanning);
+        for call in calls {
+            assert_eq!(call.join().unwrap(), ErrorCode::ScanCancelled);
+        }
+        // One scan for all three, over the whole project because one of them asked for it.
+        let seen = seen.lock().unwrap_or_else(PoisonError::into_inner);
+        assert_eq!(*seen, [Vec::<String>::new()]);
+        assert!(!running.is_running(id));
+    }
+
+    #[test]
+    fn the_paths_of_merged_rescans_are_put_together_and_a_later_call_scans_again() {
+        let (seen, running, exclusive) = recording_scans();
+        let id = ProjectId::new(7);
+        let scanning = running.start(id).unwrap();
+        let calls: Vec<_> = ["b", "a"]
+            .into_iter()
+            .map(|path| {
+                let waiting = Arc::clone(&exclusive);
+                let call = std::thread::spawn(move || {
+                    let paths = [path.to_owned()];
+                    waiting.rescan_paths(&crate::principal::remote_client(), id, &paths)
+                });
+                std::thread::sleep(Duration::from_millis(100));
+                call
+            })
+            .collect();
+        drop(scanning);
+        for call in calls {
+            assert!(call.join().unwrap().is_err());
+        }
+        // A call after the scan started is not part of it: it scans once more.
+        let _ = exclusive.rescan_paths(&crate::principal::remote_client(), id, &["c".to_owned()]);
+        let seen = seen.lock().unwrap_or_else(PoisonError::into_inner);
+        assert_eq!(*seen, [vec!["a", "b"], vec!["c"]]);
     }
 
     #[test]

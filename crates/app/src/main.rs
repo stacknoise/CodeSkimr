@@ -117,6 +117,7 @@ mod mcp_stats_cli_tests;
 #[cfg(test)]
 mod memory_keystore;
 mod memory_limit;
+mod merged_rescans;
 #[cfg(test)]
 mod oauth_stub;
 mod open;
