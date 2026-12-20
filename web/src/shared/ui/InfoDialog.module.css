@@ -1,0 +1,65 @@
+/* The look shared by the dialogs that show a note and a table (docs/design.md, section 9): scrim,
+   box, head with title, note and the scrolling table frame. A feature composes these classes
+   with `composes: <name> from "../../shared/ui/InfoDialog.module.css"`. */
+
+.scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: var(--backdrop-dialog);
+}
+
+.dialog {
+    composes: sized from "./Dialog.module.css";
+    position: fixed;
+    z-index: 41;
+    --dialog-top: 10vh;
+    top: var(--dialog-top);
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(880px, calc(100vw - 2 * var(--space-16)));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    padding: var(--space-16);
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-dialog);
+    box-shadow: var(--shadow-dialog);
+}
+
+.head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+}
+
+.title {
+    flex: 1;
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.note {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.wrap {
+    overflow-x: auto;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-panel);
+}
+
+.table {
+    width: 100%;
+}
+
+.table td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
