@@ -178,9 +178,16 @@ export interface AmbiguousPlace {
   line: number;
   column: number;
   /** The symbol that holds the place. */
-  from: string;
+  from: AmbiguousSymbol;
   /** The symbols it could mean. */
-  candidates: string[];
+  candidates: AmbiguousSymbol[];
+}
+
+/** A symbol of the list, with what a jump to the explorer needs (`id` 0: not in the snapshot). */
+export interface AmbiguousSymbol {
+  id: number;
+  qualified_name: string;
+  kind: string;
 }
 
 /** The answer of `scans.ambiguous_places`. */

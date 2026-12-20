@@ -4,12 +4,14 @@ import { answer, serve, useServerSession } from "../../tests/commands";
 import type { ProjectRow } from "../projects/types";
 import { AmbiguousNotice } from "./AmbiguousNotice";
 
+const symbol = (name: string, id: number) => ({ id, qualified_name: name, kind: "method" });
+
 const place = (line: number, candidates: string[]) => ({
   path: "src/app.cs",
   line,
   column: 3,
-  from: "App.Run",
-  candidates,
+  from: symbol("App.Run", 1),
+  candidates: candidates.map((name, index) => symbol(name, index + 2)),
 });
 
 const row = (count: number | null) =>
@@ -39,8 +41,9 @@ describe("the notice about ambiguous places", () => {
     render(() => <AmbiguousNotice row={row(2)} />);
     expect(screen.getByRole("status")).toHaveTextContent("At 2 places");
     fireEvent.click(screen.getByRole("button", { name: "Show the places" }));
-    expect(await screen.findByText("A.Get, B.Get")).toBeTruthy();
-    expect(screen.getByText("A.Name, B.Name")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "A.Get" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "B.Name" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "App.Run" })).toHaveLength(2);
   });
 
   it("says that the list is cut when the server names fewer places than it counted", async () => {

@@ -7,6 +7,7 @@ import { createTableColumns } from "../../shared/table/columns";
 import { SortedTable } from "../../shared/table/SortedTable";
 import { sortedWithTies, type SortState } from "../../shared/table/sort";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
+import { ExplorerLink } from "../explorer/ExplorerLink";
 import { failed } from "../explorer/failure";
 import { PLACE_ORDER } from "./ambiguousOrder";
 import {
@@ -18,7 +19,7 @@ import {
   COMMAND_AMBIGUOUS_PLACES,
 } from "./consts";
 import { ScanDialog } from "./ScanDialog";
-import type { AmbiguousAnswer, AmbiguousPlace } from "./types";
+import type { AmbiguousAnswer, AmbiguousPlace, AmbiguousSymbol } from "./types";
 import styles from "./AmbiguousDialog.module.css";
 
 const columns = createTableColumns(
@@ -26,25 +27,47 @@ const columns = createTableColumns(
   AMBIGUOUS_COLUMNS.map((column) => column.id),
 );
 
-function Row(props: { place: AmbiguousPlace }) {
+/** A symbol as a jump to the explorer; a name the snapshot does not hold stays plain text. */
+function SymbolLink(props: { symbol: AmbiguousSymbol; project: number; onJump: () => void }) {
+  return (
+    <Show when={props.symbol.id > 0} fallback={props.symbol.qualified_name}>
+      <ExplorerLink
+        place={{ ...props.symbol, layer: null }}
+        project={props.project}
+        onJump={props.onJump}
+      >
+        {props.symbol.qualified_name}
+      </ExplorerLink>
+    </Show>
+  );
+}
+
+function Row(props: { place: AmbiguousPlace; project: number; onClose: () => void }) {
   return (
     <tr>
       <td class={styles.code} title={props.place.path}>
         {props.place.path}
       </td>
       <td class={styles.code}>{props.place.line}</td>
-      <td class={styles.code} title={props.place.from}>
-        {props.place.from}
+      <td class={styles.code} title={props.place.from.qualified_name}>
+        <SymbolLink symbol={props.place.from} project={props.project} onJump={props.onClose} />
       </td>
-      <td class={styles.code} title={props.place.candidates.join(CANDIDATES_SEPARATOR)}>
-        {props.place.candidates.join(CANDIDATES_SEPARATOR)}
+      <td class={styles.code}>
+        <For each={props.place.candidates}>
+          {(candidate, index) => (
+            <>
+              <Show when={index() > 0}>{CANDIDATES_SEPARATOR}</Show>
+              <SymbolLink symbol={candidate} project={props.project} onJump={props.onClose} />
+            </>
+          )}
+        </For>
       </td>
     </tr>
   );
 }
 
 /** The table of the places; it sorts by every column and has a handle for every width. */
-function Table(props: { answer: AmbiguousAnswer }) {
+function Table(props: { answer: AmbiguousAnswer; project: number; onClose: () => void }) {
   const [sort, setSort] = createSignal<SortState | null>(null);
   const sorted = createMemo(() =>
     sortedWithTies(props.answer.places, sort(), PLACE_ORDER, currentLanguage()),
@@ -58,20 +81,22 @@ function Table(props: { answer: AmbiguousAnswer }) {
         sort={sort()}
         onSort={setSort}
       >
-        <For each={sorted()}>{(place) => <Row place={place} />}</For>
+        <For each={sorted()}>
+          {(place) => <Row place={place} project={props.project} onClose={props.onClose} />}
+        </For>
       </SortedTable>
     </div>
   );
 }
 
 /** The list that was read: the table with a note if it was cut, or the word that there is none. */
-function Done(props: { answer: AmbiguousAnswer }) {
+function Done(props: { answer: AmbiguousAnswer; project: number; onClose: () => void }) {
   return (
     <Show
       when={props.answer.places.length > 0}
       fallback={<p class={styles.note}>{t(I18N_KEYS.SCAN_AMBIGUOUS_EMPTY)}</p>}
     >
-      <Table answer={props.answer} />
+      <Table answer={props.answer} project={props.project} onClose={props.onClose} />
       <Show when={props.answer.total > props.answer.places.length}>
         <p class={styles.note}>
           {t(I18N_KEYS.SCAN_AMBIGUOUS_CUT, {
@@ -97,7 +122,7 @@ function Failure(props: { error: unknown }) {
 }
 
 /** What the list is at: the word that it is read, the failure with its code, or the list. */
-function Body(props: { project: number }) {
+function Body(props: { project: number; onClose: () => void }) {
   const [answer] = createResource(props.project, (project) =>
     runCommand<AmbiguousAnswer>(COMMAND_AMBIGUOUS_PLACES, { project }),
   );
@@ -110,7 +135,7 @@ function Body(props: { project: number }) {
       </Show>
       <Show when={answer.error}>{(error) => <Failure error={error()} />}</Show>
       <Show when={answer.error || answer.loading ? undefined : answer.latest}>
-        {(done) => <Done answer={done()} />}
+        {(done) => <Done answer={done()} project={props.project} onClose={props.onClose} />}
       </Show>
     </>
   );
@@ -128,7 +153,7 @@ export function AmbiguousDialog(props: { project: number; onClose: () => void })
       classes={styles}
     >
       <p class={styles.note}>{t(I18N_KEYS.SCAN_AMBIGUOUS_HINT)}</p>
-      <Body project={props.project} />
+      <Body project={props.project} onClose={props.onClose} />
     </ScanDialog>
   );
 }

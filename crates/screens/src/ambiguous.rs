@@ -7,9 +7,12 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::current::current_snapshot;
 use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::SymbolKey;
 use codeskimr_application::registry::{Command, Request};
 use codeskimr_application::resolve::{AmbiguousCollector, AmbiguousSite};
-use codeskimr_domain::{COLUMN_OFFSET, LINE_OFFSET, Permission, ProjectId};
+use codeskimr_domain::{
+    COLUMN_OFFSET, LINE_OFFSET, Permission, ProjectId, QualifiedName, SnapshotId,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
@@ -37,9 +40,20 @@ pub struct AmbiguousPlaceOut {
     /// Column of the occurrence, one-based.
     pub column: u32,
     /// The symbol that contains the occurrence.
-    pub from: String,
+    pub from: SymbolOut,
     /// The symbols it could mean, in name order.
-    pub candidates: Vec<String>,
+    pub candidates: Vec<SymbolOut>,
+}
+
+/// A symbol of the list: the name, and the key and kind that a jump to the explorer needs.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SymbolOut {
+    /// Id within the snapshot; 0 for a name the snapshot does not hold (no jump then).
+    pub id: u64,
+    /// The qualified name.
+    pub qualified_name: String,
+    /// The kind of the symbol, empty if it is not known.
+    pub kind: String,
 }
 
 /// The answer of `scans.ambiguous_places`.
@@ -51,18 +65,38 @@ pub struct AmbiguousOut {
     pub places: Vec<AmbiguousPlaceOut>,
 }
 
-fn place_out(site: &AmbiguousSite) -> AmbiguousPlaceOut {
-    AmbiguousPlaceOut {
+/// The symbol with its id and kind, looked up by name in the snapshot.
+fn symbol_out(
+    ports: &AmbiguousPorts,
+    snapshot: SnapshotId,
+    name: &QualifiedName,
+) -> Result<SymbolOut, CodedError> {
+    let found = ports
+        .index
+        .symbol(snapshot, &SymbolKey::Qualified(name.clone()))?;
+    Ok(SymbolOut {
+        id: found.as_ref().map_or(0, |detail| detail.symbol.id.get()),
+        qualified_name: name.as_str().to_owned(),
+        kind: found.map_or_else(String::new, |detail| detail.symbol.kind.label().to_owned()),
+    })
+}
+
+fn place_out(
+    ports: &AmbiguousPorts,
+    snapshot: SnapshotId,
+    site: &AmbiguousSite,
+) -> Result<AmbiguousPlaceOut, CodedError> {
+    Ok(AmbiguousPlaceOut {
         path: site.path.as_str().to_owned(),
         line: site.span.start().line.saturating_add(LINE_OFFSET),
         column: site.span.start().column.saturating_add(COLUMN_OFFSET),
-        from: site.from.as_str().to_owned(),
+        from: symbol_out(ports, snapshot, &site.from)?,
         candidates: site
             .targets
             .iter()
-            .map(|target| target.as_str().to_owned())
-            .collect(),
-    }
+            .map(|target| symbol_out(ports, snapshot, target))
+            .collect::<Result<_, _>>()?,
+    })
 }
 
 /// Lists the places of the newest snapshot that level 1 left ambiguous.
@@ -98,7 +132,11 @@ impl Command for ScansAmbiguousPlaces {
         let found = collector.finish();
         Ok(AmbiguousOut {
             total: found.total,
-            places: found.shown.iter().map(place_out).collect(),
+            places: found
+                .shown
+                .iter()
+                .map(|site| place_out(ports, snapshot, site))
+                .collect::<Result<_, _>>()?,
         })
     }
 }

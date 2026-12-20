@@ -7,7 +7,7 @@ function valueOf(place: AmbiguousPlace, column: string): string | number {
     case AMBIGUOUS_COLUMN.line:
       return place.line;
     case AMBIGUOUS_COLUMN.symbol:
-      return place.from;
+      return place.from.qualified_name;
     case AMBIGUOUS_COLUMN.candidates:
       return place.candidates.length;
     default:
