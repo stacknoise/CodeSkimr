@@ -1522,6 +1522,7 @@ pub(crate) fn symbol_explain_ports(
     Arc::new(SymbolExplainPorts {
         explorer: explorer_ports(store, config, locations),
         flow: Arc::new(TreeSitterFlowReader::new(&locations.languages_dir)),
+        signatures: codeskimr_parsing::PackSignatureLanguages::shared(&locations.languages_dir),
         max_nodes: config.explain.flow.max_nodes,
     })
 }

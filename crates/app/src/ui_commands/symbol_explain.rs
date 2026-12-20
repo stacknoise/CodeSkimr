@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{FlowReader, SymbolDetail, SymbolKey};
+use codeskimr_application::ports::{FlowReader, SignatureLanguages, SymbolDetail, SymbolKey};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
@@ -199,6 +199,7 @@ impl SymbolCode {
 pub struct SymbolExplainPorts {
     pub(super) explorer: Arc<ExplorerPorts>,
     pub(super) flow: Arc<dyn FlowReader>,
+    pub(super) signatures: Arc<dyn SignatureLanguages>,
     /// `explain.flow.max_nodes`.
     pub(super) max_nodes: u32,
 }

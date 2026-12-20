@@ -456,6 +456,7 @@ fn module_overview(
         index: ports.explorer.index.as_ref(),
         snapshot: code.snapshot,
         id: code.detail.symbol.id,
+        languages: ports.signatures.as_ref(),
     };
     let name = code.detail.symbol.qualified_name.to_string();
     module_text(
