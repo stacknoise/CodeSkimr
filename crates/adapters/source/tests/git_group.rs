@@ -8,7 +8,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use codeskimr_application::cancel::CancelToken;
-use codeskimr_application::ports::{SourceHold, SourceProvider, SubPlacement};
+use codeskimr_application::ports::{FetchedSource, SourceHold, SourceProvider, SubPlacement};
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{BranchName, GitUrl, ProjectSource, RelativePath};
 use codeskimr_source::{
@@ -171,13 +171,23 @@ fn placed(path: &str, set: &[&str]) -> TestResult<SubPlacement> {
     })
 }
 
-#[test]
-fn a_sub_project_scans_its_folder_in_the_shared_clone_and_a_bad_path_is_refused() -> TestResult {
+/// The folders of the origin and the cache (kept alive), the source and its fetcher.
+type SharedSource = (
+    Box<[tempfile::TempDir; 2]>,
+    ProjectSource,
+    SourceFetcher<TestStore>,
+);
+
+/// A Git source with the fetcher of a cache, the origin and the cache folder kept alive.
+fn shared_source() -> TestResult<(
+    Box<[tempfile::TempDir; 2]>,
+    ProjectSource,
+    SourceFetcher<TestStore>,
+)> {
     let remote = tempfile::tempdir()?;
     let cache = tempfile::tempdir()?;
-    let url = origin(remote.path())?;
     let source = ProjectSource::Git {
-        url,
+        url: origin(remote.path())?,
         branch: main_branch()?,
         credential: None,
     };
@@ -185,9 +195,28 @@ fn a_sub_project_scans_its_folder_in_the_shared_clone_and_a_bad_path_is_refused(
         GitCache::new(cache.path().to_path_buf()),
         Arc::new(TestStore::default()),
     );
-    let both = ["src/backend", "src/web"];
+    Ok((Box::new([remote, cache]), source, fetcher))
+}
+
+/// The two folders of the sub projects of the shared clone.
+const SUB_FOLDERS: [&str; 2] = ["src/backend", "src/web"];
+
+/// The source, its fetcher, and the fetch of the folder `src/backend`, whose scan is still going.
+fn with_backend_fetched() -> TestResult<(SharedSource, FetchedSource)> {
+    let (dirs, source, fetcher) = shared_source()?;
+    let backend = fetcher.fetch_placed(
+        &source,
+        &placed("src/backend", &SUB_FOLDERS)?,
+        &CancelToken::new(),
+    )?;
+    Ok(((dirs, source, fetcher), backend))
+}
+
+#[test]
+fn a_sub_project_scans_its_folder_in_the_shared_clone_and_a_bad_path_is_refused() -> TestResult {
+    let ((_dirs, source, fetcher), mut backend) = with_backend_fetched()?;
+    let both = SUB_FOLDERS;
     let cancel = CancelToken::new();
-    let mut backend = fetcher.fetch_placed(&source, &placed("src/backend", &both)?, &cancel)?;
     backend.hold = SourceHold::default();
     let mut web = fetcher.fetch_placed(&source, &placed("src/web", &both)?, &cancel)?;
     assert!(Path::new(backend.root.as_str()).join("a.rs").is_file());
@@ -277,20 +306,9 @@ fn a_fetch_waits_for_the_scan_that_reads_the_clone_and_a_cancel_ends_every_wait(
 
 #[test]
 fn two_sub_projects_of_one_clone_are_scanned_one_after_the_other() -> TestResult {
-    let remote = tempfile::tempdir()?;
-    let cache = tempfile::tempdir()?;
-    let source = ProjectSource::Git {
-        url: origin(remote.path())?,
-        branch: main_branch()?,
-        credential: None,
-    };
-    let fetcher = SourceFetcher::new(
-        GitCache::new(cache.path().to_path_buf()),
-        Arc::new(TestStore::default()),
-    );
-    let both = ["src/backend", "src/web"];
+    let ((_dirs, source, fetcher), mut backend) = with_backend_fetched()?;
+    let both = SUB_FOLDERS;
     let cancel = CancelToken::new();
-    let mut backend = fetcher.fetch_placed(&source, &placed("src/backend", &both)?, &cancel)?;
     let wanted = placed("src/web", &both)?;
     let (ended, outcome) = std::sync::mpsc::channel();
     std::thread::scope(|scope| -> TestResult {
