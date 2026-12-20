@@ -5,28 +5,17 @@
 // `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/editors/ (`ui-*.png`).
 import path from "node:path";
 import type { Page } from "@playwright/test";
-import { addScannedProject, expect, shot, test, type Harness } from "./fixtures";
+import { expect, shot, test } from "./fixtures";
+import { openSettingsTab } from "./settings-page";
 
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/editors");
 const THEMES = ["hell", "petrol", "dunkel"];
-const SOURCE = "namespace Shop;\npublic class Item {}\n";
 const MS_PER_SECOND = 1000;
 const CODE_TEXT = /^[A-Z0-9]{4}-[A-Z0-9]{4}$/;
-let counter = 0;
 
 /** Opens the tab "Editors" in `theme`. */
 async function openEditors(page: Page, harness: unknown, theme: string): Promise<void> {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.addInitScript((value) => localStorage.setItem("codeskimr.theme", value), theme);
-  const added = await addScannedProject(
-    page,
-    harness as Harness,
-    `editors${theme}${(counter += 1)}`,
-    SOURCE,
-  );
-  await added.click({ position: { x: 4, y: 4 } });
-  await page.locator('a[aria-label="Settings"]').click();
-  await page.getByRole("tab", { name: "Editors" }).click();
+  await openSettingsTab(page, harness, { theme, prefix: "editors", tab: "Editors" });
 }
 
 /** The editors the scripted list holds; `pairFromEditor` adds one, `editors.revoke` removes one. The
