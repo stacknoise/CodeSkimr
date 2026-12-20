@@ -14,8 +14,9 @@ use codeskimr_application::ports::{
     StatisticsSummary, UnusedCounts,
 };
 use codeskimr_domain::{
-    Assessment, KindGroup, LanguageId, Ranking, RankingQuery, ReverseIndex, SnapshotId,
-    SymbolFacts, SymbolId, TestReach, UsageOrder, Visibility, complexity_bars, reach_from_tests,
+    Assessment, KindGroup, LanguageId, Ranking, RankingQuery, RelativePath, ReverseIndex,
+    SnapshotId, SymbolFacts, SymbolId, TestReach, UsageOrder, Visibility, complexity_bars,
+    reach_from_tests,
 };
 use rusqlite::{Connection, params};
 
@@ -28,7 +29,7 @@ use crate::consts::{
 };
 use crate::counted_statistics::Counted;
 use crate::error::StorageResult;
-use crate::ranking_rows::{Filter, facts_of, filter_of};
+use crate::ranking_rows::{Filter, facts_of, file_facts, filter_of};
 use crate::references::load_references;
 use crate::sql;
 use crate::statistics::load_facts;
@@ -497,6 +498,18 @@ impl CodeStatistics for ProjectDb {
         Ok(self
             .read_apart(|conn| count(conn, raw, setup.test_names))?
             .facts)
+    }
+
+    fn file_facts(
+        &self,
+        snapshot: SnapshotId,
+        path: &RelativePath,
+        setup: StatisticsSetup<'_>,
+    ) -> Result<Vec<SymbolFacts>, CodedError> {
+        let names = setup.test_names;
+        let read = |conn: &Connection| file_facts(conn, snapshot, path);
+        self.answer_statistics(snapshot, names, Reader::Shared, read)
+            .map_err(CodedError::from)
     }
 
     fn prepare(&self, snapshot: SnapshotId, setup: StatisticsSetup<'_>) -> Result<(), CodedError> {

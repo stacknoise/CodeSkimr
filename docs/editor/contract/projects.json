@@ -1,0 +1,22 @@
+{
+  "request": null,
+  "response": {
+    "preliminary": false,
+    "projects": [
+      {
+        "branch": null,
+        "commit": null,
+        "folder": "<folder>",
+        "id": 1,
+        "kind": "folder",
+        "name": "app",
+        "remote": null,
+        "scanned_at": 1700000000,
+        "stale": false,
+        "sub_path": null
+      }
+    ],
+    "schema": 1,
+    "stale": false
+  }
+}

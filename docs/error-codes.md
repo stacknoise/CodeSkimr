@@ -341,7 +341,9 @@ Owner: `codeskimr_server, codeskimr_storage`
 
 | Code | Name | Severity | Retryable | Since | Description |
 |---|---|---|---|---|---|
+| EDT-101 | `editor_path_invalid` | error | no | 1.1.0 | The path of an editor call is not a plain relative path: it is empty, absolute, names a drive, has a .. or empty part, a backslash or a control character, or is too long. Nothing was read (ADR 0261, S-05). |
 | EDT-201 | `editor_pairing_paused` | error | yes | 1.1.0 | Too many wrong pairing codes were sent, so pairing is paused for a while; the answer says in Retry-After how long. Start a new pairing in the app after the pause (ADR 0261). |
 | EDT-202 | `editor_not_found` | error | no | 1.1.0 | No connected editor has this id, or its key was disconnected already (ADR 0261). |
+| EDT-203 | `editor_file_not_found` | error | no | 1.1.0 | The newest scan of the project holds no file with this path: it was not scanned (left out, new since the scan) or lies outside the sub path of the sub project (ADR 0261). |
 | EDT-401 | `editor_pairing_code_invalid` | error | no | 1.1.0 | The pairing code is wrong, used, expired or voided; the answer does not say which. Start a new pairing in the app (ADR 0261). |
 | EDT-501 | `too_many_editor_keys` | error | no | 1.1.0 | 16 editors are connected already, which is the most. Disconnect one in the settings, then pair again (ADR 0261). |

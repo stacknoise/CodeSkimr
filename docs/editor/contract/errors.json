@@ -1,0 +1,7 @@
+{
+  "request": null,
+  "response": {
+    "file_not_found": "EDT-203",
+    "path_invalid": "EDT-101"
+  }
+}

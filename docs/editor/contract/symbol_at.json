@@ -1,0 +1,34 @@
+{
+  "request": {
+    "column": 30,
+    "line": 4,
+    "path": "Calculator.cs",
+    "project": 1
+  },
+  "response": {
+    "file_hash": "f3f4217ab184df253c12cac8573839a543f1a857d2dd6332437647c3afaa59ea",
+    "preliminary": false,
+    "project": 1,
+    "schema": 1,
+    "snapshot": 1,
+    "stale": false,
+    "symbol": {
+      "column": 4,
+      "critical": false,
+      "end_column": 50,
+      "end_line": 4,
+      "id": 5,
+      "kind": "method",
+      "layer": "domain",
+      "line": 4,
+      "name": "Add",
+      "parent": 4,
+      "qualified_name": "Demo.Calculator.Add",
+      "tests": 0,
+      "unused": null,
+      "used_in_layers": 1,
+      "uses_checked": 1,
+      "uses_presumed": 0
+    }
+  }
+}

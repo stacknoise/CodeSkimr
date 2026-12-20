@@ -259,6 +259,21 @@ pub trait CodeIndex: Send + Sync {
         Ok(None)
     }
 
+    /// The symbols the snapshot holds for the file with exactly this path, in the order of their
+    /// start (line, then column); empty if it holds no such file. The default knows none.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    // codeskimr: allow CHK-102 the default that knows nothing, as the methods around it
+    fn file_symbols(
+        &self,
+        snapshot: SnapshotId,
+        path: &RelativePath,
+    ) -> Result<Vec<Symbol>, CodedError> {
+        let _ = (snapshot, path);
+        Ok(Vec::new())
+    }
+
     /// The dependency map of a snapshot, aggregated per pair of layers.
     ///
     /// # Errors

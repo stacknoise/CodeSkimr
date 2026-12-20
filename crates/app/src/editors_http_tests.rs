@@ -25,12 +25,12 @@ const REVOKE: (&str, &str) = ("POST", "/api/v1/commands/editors.revoke");
 const PAIR: (&str, &str) = ("POST", "/api/v1/editors/pair");
 const PROJECTS: (&str, &str) = ("POST", "/api/v1/commands/projects.list");
 
-fn body_of(answer: &str) -> Value {
+pub(crate) fn body_of(answer: &str) -> Value {
     serde_json::from_str(answer.split_once("\r\n\r\n").unwrap().1).unwrap()
 }
 
 /// The headers of a request of the page: its own origin, same-origin, and the token.
-fn page(url: &str, token: &str) -> [String; 4] {
+pub(crate) fn page(url: &str, token: &str) -> [String; 4] {
     let address = url.trim_start_matches(URL_SCHEME);
     [
         JSON.to_owned(),
@@ -40,7 +40,7 @@ fn page(url: &str, token: &str) -> [String; 4] {
     ]
 }
 
-fn refs(headers: &[String]) -> Vec<&str> {
+pub(crate) fn refs(headers: &[String]) -> Vec<&str> {
     headers.iter().map(String::as_str).collect()
 }
 
@@ -71,7 +71,7 @@ fn the_commands_need_the_proof_of_the_ui(url: &str, token: &str) {
     assert_eq!(call(url, START, &evil, "null").0, 403);
 }
 
-fn the_page_pairs_an_editor(url: &str, token: &str) -> String {
+pub(crate) fn the_page_pairs_an_editor(url: &str, token: &str) -> String {
     let headers = page(url, token);
     let (status, answer) = call(url, START, &refs(&headers), "null");
     assert_eq!(status, 200, "{answer}");

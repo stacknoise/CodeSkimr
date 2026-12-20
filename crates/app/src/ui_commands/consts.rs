@@ -237,11 +237,6 @@ pub const CANCEL_TITLE: &str = i18n::COMMAND_PROJECTS_CANCEL_TITLE;
 /// Description key of `projects.cancel`.
 pub const CANCEL_DESCRIPTION: &str = i18n::COMMAND_PROJECTS_CANCEL_DESCRIPTION;
 
-/// How a project's source is named on the wire.
-pub const KIND_FOLDER: &str = "folder";
-/// How a Git source is named on the wire.
-pub const KIND_GIT: &str = "git";
-
 /// Title key of `explorer.outline`.
 pub const OUTLINE_TITLE: &str = i18n::COMMAND_EXPLORER_OUTLINE_TITLE;
 /// Description key of `explorer.outline`.

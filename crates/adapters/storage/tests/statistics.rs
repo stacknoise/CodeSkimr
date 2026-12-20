@@ -10,7 +10,7 @@ mod tests {
     };
     use codeskimr_domain::{
         Assessment, Confidence, KindGroup, MetricKind, Ranking, RankingQuery, ReferenceKind,
-        SnapshotId, SymbolFacts, SymbolId, SymbolKind, UsageOrder, UsageTally,
+        RelativePath, SnapshotId, SymbolFacts, SymbolId, SymbolKind, UsageOrder, UsageTally,
         complexity_histogram, rank,
     };
 
@@ -81,6 +81,22 @@ mod tests {
         assert_eq!(save.measures.loc, Some(12.0));
         assert_eq!(facts[0].measures.efferent, Some(3.0));
         assert_eq!(facts[0].measures.complexity, None);
+    }
+
+    #[test]
+    fn the_facts_of_one_file_are_those_of_its_symbols_only() {
+        let path = RelativePath::new("src/order.cs").unwrap();
+        let facts = store()
+            .file_facts(SNAPSHOT, &path, setup(&[], &[]))
+            .unwrap();
+        let ids: Vec<u64> = facts.iter().map(|fact| fact.id.get()).collect();
+        assert_eq!(ids, [20, 21, 23]);
+        assert_eq!(usage_of_save(&facts), (SAVE_USAGE, UsageTally::default()));
+        let other = RelativePath::new("src/none.cs").unwrap();
+        let none = store()
+            .file_facts(SNAPSHOT, &other, setup(&[], &[]))
+            .unwrap();
+        assert!(none.is_empty());
     }
 
     #[test]

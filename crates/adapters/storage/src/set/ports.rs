@@ -160,6 +160,7 @@ impl CodeIndex for SqliteStore {
         fn file_in_snapshot(&self, snapshot: SnapshotId, path: &RelativePath) -> Result<bool, CodedError>;
         fn language_files(&self, snapshot: SnapshotId, language: &LanguageId) -> Result<std::collections::BTreeSet<String>, CodedError>;
         fn file_hash(&self, snapshot: SnapshotId, path: &RelativePath) -> Result<Option<ContentHash>, CodedError>;
+        fn file_symbols(&self, snapshot: SnapshotId, path: &RelativePath) -> Result<Vec<Symbol>, CodedError>;
         fn layer_edges(&self, snapshot: SnapshotId) -> Result<Vec<LayerEdge>, CodedError>;
         fn crate_uses(&self, snapshot: SnapshotId) -> Result<Vec<CrateUses>, CodedError>;
         fn probable_layer_edges(&self, snapshot: SnapshotId, layers: &[Layer]) -> Result<Vec<ProbableEdge>, CodedError>;
@@ -239,6 +240,7 @@ impl ComparisonSource for SqliteStore {
 impl CodeStatistics for SqliteStore {
     forward! { CodeStatistics via of_snapshot:
         fn symbol_facts(&self, snapshot: SnapshotId, setup: StatisticsSetup<'_>) -> Result<Vec<SymbolFacts>, CodedError>;
+        fn file_facts(&self, snapshot: SnapshotId, path: &RelativePath, setup: StatisticsSetup<'_>) -> Result<Vec<SymbolFacts>, CodedError>;
         fn prepare(&self, snapshot: SnapshotId, setup: StatisticsSetup<'_>) -> Result<(), CodedError>;
         fn unused_facts(&self, snapshot: SnapshotId, query: &RankingQuery, setup: StatisticsSetup<'_>) -> Result<Vec<SymbolFacts>, CodedError>;
         fn unused_counts(&self, snapshot: SnapshotId, query: &RankingQuery, setup: StatisticsSetup<'_>) -> Result<UnusedCounts, CodedError>;

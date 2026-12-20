@@ -533,7 +533,7 @@ pub fn command_api_over(
     )?;
     let desk = confirmation_desk(catalog, config, (global, locations), window);
     register_level2(&mut registry, catalog, &desk)?;
-    let pairing = register_editors(&mut registry, catalog)?;
+    let pairing = register_editors(&mut registry, catalog, (config, global, locations))?;
     let mut api = CommandApi::new(Arc::new(registry));
     expose_all(&mut api).and_then(|()| expose_editors(&mut api))?;
     Ok((api, desk, pairing))

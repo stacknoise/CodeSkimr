@@ -1467,6 +1467,14 @@ description = "More requests to the AI provider run at the same time than the pr
 since = "1.1.0"
 
 [[codes]]
+id = "EDT-101"
+name = "editor_path_invalid"
+severity = "error"
+retryable = false
+description = "The path of an editor call is not a plain relative path: it is empty, absolute, names a drive, has a .. or empty part, a backslash or a control character, or is too long. Nothing was read (ADR 0261, S-05)."
+since = "1.1.0"
+
+[[codes]]
 id = "EDT-201"
 name = "editor_pairing_paused"
 severity = "error"
@@ -1480,6 +1488,14 @@ name = "editor_not_found"
 severity = "error"
 retryable = false
 description = "No connected editor has this id, or its key was disconnected already (ADR 0261)."
+since = "1.1.0"
+
+[[codes]]
+id = "EDT-203"
+name = "editor_file_not_found"
+severity = "error"
+retryable = false
+description = "The newest scan of the project holds no file with this path: it was not scanned (left out, new since the scan) or lies outside the sub path of the sub project (ADR 0261)."
 since = "1.1.0"
 
 [[codes]]
