@@ -124,8 +124,9 @@ def web_section():
             raise SystemExit(f"third_party: web package {name} has no entry in WEB_USE")
         e = need(lock, f"node_modules/{name}", source="web/package-lock.json")
         lines.append(f"| {name} | {e['version']} | {e.get('license', '')} | {WEB_USE[name]} |")
-    pulled = sorted(k for k, v in lock.items() if k and not v.get("dev") and k.removeprefix("node_modules/") not in deps)
-    lines += ["", "Pulled in by these (shipped): " + ", ".join(f"{k.removeprefix('node_modules/')} {lock[k]['version']} ({lock[k].get('license', '?')})" for k in pulled) + "."]
+    pulled = sorted(k for k, v in lock.items() if k.startswith("node_modules/") and not v.get("dev") and not v.get("devOptional") and k.removeprefix("node_modules/") not in deps)
+    if pulled:
+        lines += ["", "Pulled in by these (shipped): " + ", ".join(f"{k.removeprefix('node_modules/')} {lock[k].get('version', '?')} ({lock[k].get('license', '?')})" for k in pulled) + "."]
     dev = ", ".join(f"{n} {need(lock, 'node_modules/' + n, 'version', source='web/package-lock.json')}" for n in sorted(need(pkg, "devDependencies", source="web/package.json")))
     return lines + ["", f"Build and test tools (not shipped): {dev}."]
 
@@ -179,13 +180,14 @@ def dockerfile_lines(path):
 def apt_packages(text):
     """The packages of every `apt-get install` command, options left out."""
     names = []
-    for cmd in re.findall(r"apt-get\s+(?:-\S+\s+)*install\s+([^&;\n]+)", text):
+    for cmd in re.findall(r"apt-get\s+(?:-\S+\s+)*install\s+([^&;|>\n]+)", text):
         names += [w for w in cmd.split() if not w.startswith("-")]
     return sorted(set(names))
 
 
 def image_section():
-    """What each published image is made of; the published image is the last stage."""
+    """What each published image is made of. The base image is that of the last stage; the versions and
+    the packages are collected from the whole file (the Dockerfiles have one stage today)."""
     lines = []
     for df in sorted((ROOT / "containers").glob("*/Dockerfile")):
         text = dockerfile_lines(df)
@@ -269,7 +271,7 @@ def main():
     """Writes the file, or with `--check` tells whether it is current."""
     text = build()
     if "--check" in sys.argv:
-        if not OUT.exists() or OUT.read_bytes() != text.encode(ENC):
+        if not OUT.exists() or OUT.read_bytes().replace(b"\r\n", b"\n") != text.encode(ENC):
             print("docs/third-party.md is stale: run python3 tools/third_party/generate.py", file=sys.stderr)
             return 1
         return 0
