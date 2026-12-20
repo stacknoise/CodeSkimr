@@ -12,20 +12,21 @@ Blueprint section 7 and ADR 0253 and 0258 say that CodeSkimr loads Git with the 
 
 1. **Six functions, one switch.** (A) scan reference: branch, commit and tag per snapshot and "Änderung seit Tag, Commit oder Zweig"; (B) information at a symbol; (C) hotspots from commits; (D) change coupling from commits; (E) knowledge distribution; (F) tickets from commit messages. Only A is always on, because it holds no personal data. B to F need the switch **Git-Verlauf lesen** of the project (tab "Git-Verlauf" of the project settings), **default off**.
 2. **Read only.** CodeSkimr never writes to a repository, never creates a commit, never fetches in a folder project and starts no `git` program. The history is read with the library `gix` (no new dependency for A). The clone of a Git project is loaded as before; a deeper history is an own fetch of the same loader. A folder project is opened read-only with the hardening of the loader (no user configuration, no hooks, no filters, no helper programs, no `includeIf`), and a repository whose owner differs from the user is not read. A folder without `.git` shows the tab greyed out with a reason.
-3. **Order.** Package 1 (A) first. If `gix` cannot do a later step (blame, rename detection), the package says so, and a new dependency such as `gix-blame` needs the label `new-dependency` and one sentence in its PR; the product never depends on an installed Git.
+3. **Order.** Package 1 (A) first. If `gix` cannot do a later step (blame, rename detection), the package says so, and a new dependency (for blame, to be checked at that time) needs the label `new-dependency` and one sentence in its PR; the product never depends on an installed Git.
 4. **Source on every number.** Every figure carries the chip "Git" or "Scan". Where Git is read, it replaces the scan figure; ADR 0194 and ADR 0220 stay as the fallback for projects without Git history, also for folder projects without `.git` (Anton, 2026-12-20).
 5. **Depth.** The standard depth is 12 months (Anton, 2026-12-20), settable up to "everything" with a size estimate. Only the first parent counts; pure merge commits do not count. Commits over 30 files (settable, never above the fixed limit of the scan variant), the revisions of `.git-blame-ignore-revs` and bots do not count in C and D.
 6. **Symbols by lines, said openly.** A commit is mapped to a symbol by its changed line ranges and the symbol limits of the newest scan. A symbol that was moved or renamed starts a new series. The panel says "Zuordnung über Zeilen, Näherung". File level is exact.
 7. **No source text stored.** Only numbers, paths and commit metadata (hash, time, subject, author key, branch) are stored, in the project database, in tables of their own that a function "Verlauf löschen" empties and that go with the project.
 8. **Privacy of authors.**
-   - Stored is a salted hash of the author address (salt per project, local); the display name is stored only while the display is "Name".
+   - Stored is a salted hash of the author address (salt per project, local, random). The pseudonym ("Person A", "Person B") is derived from that hash and the salt, so it is **stable per project** and different in every project. The display name (and so a real name) is stored only while the display is "Name" and is deleted when the display is switched to another stage; it is part of the project database and of its backups, which the manual says. The data folder is the same trust area as the scanned source.
+   - The stored commit subjects pass the redaction of S-01 (token patterns) before storing; they are data, never an instruction, wherever an agent or the UI reads them.
    - Display in the user interface: Aus, Pseudonym ("Person A"), Kürzel, **Name (default, Anton, 2026-12-20)**. The setting changes the user interface only.
    - **REST, MCP, CLI output, HTML export, SARIF and Markdown reports and the editor extension carry pseudonyms and never names**, unless the project setting "Namen in Exporten und MCP erlauben" is on. A name never reaches an AI agent by default.
    - `.mailmap` is respected; bots are filtered out.
    - **No ranking of people** (Anton, 2026-12-20): knowledge distribution (E) shows the share of persons per module as pseudonyms, with the bus factor; there is no list sorted by person and no page for a person. Authors appear only in relation to a module, a file or a symbol.
 9. **Tickets never call a tracker.** F reads patterns (settable regular expressions) from commit subjects and builds an address from a template with `{id}`; CodeSkimr makes no network call for it.
 10. **Import in the background.** The reading is a job of the scan queue, cancelable and visible in the panel of background processes, incremental from the last read commit.
-11. **Packages.** 1 scan reference (A); 2 import and privacy (tables, reader, settings, author display); 3 information at a symbol and tickets (B, F); 4 hotspots and change coupling from Git (C, D); 5 knowledge distribution (E). Each package needs its own measurement on a large project (as ADR 0125) before it counts as done.
+11. **Packages.** 1 scan reference (A); 2 import and privacy (tables, reader, settings, author display); 3 information at a symbol and tickets (B, F); 4 hotspots and change coupling from Git (C, D); 5 knowledge distribution (E). Each package needs its own measurement on a large project (as the measurement of the saving of large scans, ADR 0179) before it counts as done.
 
 ## Package 1 (scan reference), in detail
 
@@ -36,6 +37,8 @@ Blueprint section 7 and ADR 0253 and 0258 say that CodeSkimr loads Git with the 
 
 ## Consequences
 
+- BLUEPRINT.md gets, in the same PR: the model row of `Snapshot` (branch, tag), the step "Fetch source" of section 7 (the history is read only with the switch, by `gix`), and S-07 (CodeSkimr reads Git objects of a folder project and writes nothing to it, with the limits above and the privacy rules of this ADR).
+- `security-sensitive`: the security agent reviews this ADR and every later package; the canary suite (S-02) also covers the author data.
 - The sentence "CodeSkimr reads no Git history" in ADR 0194 and 0220 holds only for projects with the switch off or without history; both ADRs get a note that points here.
 - Commit metadata are personal data even in an own repository, so security review is mandatory for packages 2 to 5; package 1 holds none.
 - The editor extension (ADR 0261) profits from branch and commit at once.
