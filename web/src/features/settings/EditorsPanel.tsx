@@ -50,18 +50,16 @@ const columns = createTableColumns(
   true,
 );
 
-/** What a column sorts by; a never used editor sorts as the oldest. */
+/** What each column sorts by; a never used editor sorts as the oldest. */
+const SORT_VALUE: Record<string, (row: EditorRow) => string | number | null> = {
+  [EDITOR_COLUMN.host]: (row) => row.host,
+  [EDITOR_COLUMN.created]: (row) => row.created,
+  [EDITOR_COLUMN.lastUsed]: (row) => row.last_used,
+};
+
+/** What a column sorts by; the name is the default. */
 function valueOf(row: EditorRow, column: string): string | number | null {
-  switch (column) {
-    case EDITOR_COLUMN.host:
-      return row.host;
-    case EDITOR_COLUMN.created:
-      return row.created;
-    case EDITOR_COLUMN.lastUsed:
-      return row.last_used;
-    default:
-      return row.name;
-  }
+  return (SORT_VALUE[column] ?? ((editor: EditorRow) => editor.name))(row);
 }
 
 /** The moment of the last use as "3 min ago", or "never". */
