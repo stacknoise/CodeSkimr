@@ -127,6 +127,15 @@ impl ProcessIndexRunner {
     ) -> Result<IndexArtifact, IndexerError> {
         // Once per start: what an application that was killed left running and in the data folder.
         self.swept.get_or_init(|| orphans::sweep(&self.data_dir));
+        // A compilation database is foreign input that only the container run checks (ADR 0186).
+        if job
+            .spec
+            .container
+            .as_ref()
+            .is_some_and(|plan| !plan.compile_db.is_empty())
+        {
+            return Err(failed(FailureReason::NeedsContainer, String::new()));
+        }
         let output = OutputDir::create(&self.data_dir)?;
         let environment = self.environment(
             job.spec,
