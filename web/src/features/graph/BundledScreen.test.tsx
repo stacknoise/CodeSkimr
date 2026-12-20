@@ -38,7 +38,7 @@ describe("the bundled edges view", () => {
     fireEvent.click(within(panel).getByRole("button", { name: "Db" }));
     const values = [...panel.querySelectorAll("dd")].map((value) => value.textContent);
     expect(values).toContain("Cart");
-    expect(values).toContain("Cart,Api");
+    expect(values).toContain("CartApi");
     expect(within(panel).getByText("Strongest relations")).toBeInTheDocument();
   });
 
@@ -46,7 +46,7 @@ describe("the bundled edges view", () => {
     start();
     const panel = await screen.findByRole("complementary", { name: "Module" });
     fireEvent.click(within(panel).getByRole("button", { name: "Db" }));
-    const usedBy = [...panel.querySelectorAll("dd")].find((v) => v.textContent === "Cart,Api");
+    const usedBy = [...panel.querySelectorAll("dd")].find((v) => v.textContent === "CartApi");
     fireEvent.click(within(usedBy as HTMLElement).getByRole("button", { name: "Api" }));
     expect(within(panel).getByRole("heading", { level: 2 }).textContent).toContain("Api");
   });
