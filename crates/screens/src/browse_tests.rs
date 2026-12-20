@@ -3,8 +3,10 @@ use codeskimr_domain::{FolderPath, LanguageId};
 use serde_json::json;
 
 use super::*;
+use crate::consts::BROWSE_REQUEST_MAX_CHARS;
 use crate::sources::MainSources;
 use codeskimr_application::ports::BrowsedLanguage;
+use codeskimr_codes::Coded;
 
 /// Answers with the folders it was given and never touches the disk.
 struct Told(Vec<BrowsedFolder>);
@@ -97,6 +99,7 @@ fn command_with(git: Arc<dyn GitBrowser>) -> BrowseProject {
         source: Arc::new(Typed),
         mains: Arc::new(MainWithLogin),
         max_entries: 64,
+        jobs: Arc::new(BrowseJobs::default()),
     }
 }
 
@@ -234,4 +237,54 @@ fn a_main_project_is_browsed_again_with_its_own_source_and_login() {
             .map(codeskimr_domain::CredentialId::as_str),
         Some("work")
     );
+}
+
+/// Stops the browse of its own list while it walks, as `projects.browse_cancel` does from outside,
+/// and answers with the folders it was given.
+struct StoppedWhileWalking(Arc<BrowseJobs>);
+
+impl FolderBrowser for StoppedWhileWalking {
+    fn browse(
+        &self,
+        _: &FolderPath,
+        cancel: &CancelToken,
+    ) -> Result<Vec<BrowsedFolder>, CodedError> {
+        assert!(self.0.cancel("dialog-1"));
+        assert!(cancel.is_cancelled());
+        Ok(vec![folder("", &[])])
+    }
+}
+
+fn browse_input(request: Option<&str>) -> BrowseInput {
+    serde_json::from_value(json!({ "source": "/work/shop", "request": request })).unwrap()
+}
+
+#[test]
+fn a_browse_that_is_stopped_from_outside_ends_with_the_cancel_code_and_leaves_the_list() {
+    let jobs = Arc::new(BrowseJobs::default());
+    let command = BrowseProject {
+        browser: Arc::new(StoppedWhileWalking(Arc::clone(&jobs))),
+        jobs: Arc::clone(&jobs),
+        ..command()
+    };
+    let error = command.answer(&browse_input(Some("dialog-1"))).unwrap_err();
+    assert_eq!(error.code(), ErrorCode::JobCancelled);
+    assert_eq!(jobs.running().len(), 0);
+}
+
+#[test]
+fn a_browse_without_a_usable_request_name_cannot_be_stopped() {
+    let jobs = BrowseJobs::default();
+    let long = "x".repeat(BROWSE_REQUEST_MAX_CHARS + 1);
+    for name in [None, Some(""), Some(long.as_str())] {
+        let (_token, running) = jobs.start(name);
+        assert_eq!(jobs.running().len(), 0);
+        drop(running);
+    }
+    let (_first, _running) = jobs.start(Some("a"));
+    let (second, _other) = jobs.start(Some("a"));
+    // A name that runs already is not taken over: the second call is not reached by the name.
+    assert!(jobs.cancel("a"));
+    assert!(!second.is_cancelled());
+    assert!(!jobs.cancel("unknown"));
 }

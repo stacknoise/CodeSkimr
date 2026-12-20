@@ -307,6 +307,18 @@ pub const PROJECTS_BROWSE: &str = "projects.browse";
 pub const PROJECTS_BROWSE_TITLE: &str = i18n::COMMAND_PROJECTS_BROWSE_TITLE;
 /// Description key of `projects.browse`.
 pub const PROJECTS_BROWSE_DESCRIPTION: &str = i18n::COMMAND_PROJECTS_BROWSE_DESCRIPTION;
+/// Id of the command that stops a running `projects.browse` (the dialog was closed).
+pub const PROJECTS_BROWSE_CANCEL: &str = "projects.browse_cancel";
+/// Title key of `projects.browse_cancel`.
+pub const PROJECTS_BROWSE_CANCEL_TITLE: &str = i18n::COMMAND_PROJECTS_BROWSE_CANCEL_TITLE;
+/// Description key of `projects.browse_cancel`.
+pub const PROJECTS_BROWSE_CANCEL_DESCRIPTION: &str =
+    i18n::COMMAND_PROJECTS_BROWSE_CANCEL_DESCRIPTION;
+/// The longest request id of `projects.browse` that is kept to be cancelled later, in characters.
+pub const BROWSE_REQUEST_MAX_CHARS: usize = 64;
+/// The most browses that can be cancelled at the same time; a request over it runs, but cannot be
+/// stopped from outside.
+pub const BROWSE_MAX_RUNNING: usize = 64;
 /// Id of the command that takes the project file of a repository over (ADR 0255).
 pub const PROJECTS_ADOPT_REPO_FILE: &str = "projects.adopt_repo_file";
 /// Title key of `projects.adopt_repo_file`.

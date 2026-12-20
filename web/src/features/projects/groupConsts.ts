@@ -4,10 +4,14 @@ export const PATH_SEPARATOR = "/";
 /** Ids of the commands of main projects (crates/screens/src/consts.rs). */
 export const GROUP_COMMAND = {
   browse: "projects.browse",
+  browseCancel: "projects.browse_cancel",
   groups: "projects.groups",
   addGroup: "projects.add_group",
   addSubs: "projects.add_subs",
 } as const;
+
+/** Starts the name that a browse takes, so that the server can stop it when the dialog closes. */
+export const BROWSE_REQUEST_PREFIX = "browse-";
 
 /** Why a folder is blocked, as `projects.browse` names it. */
 export const BLOCK_REASON = {

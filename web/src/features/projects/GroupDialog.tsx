@@ -1,4 +1,4 @@
-import { createResource, createSignal, Show } from "solid-js";
+import { createResource, createSignal, onCleanup, Show } from "solid-js";
 import { t, currentLanguage } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Button, PrimaryButton } from "../../shared/ui/Button";
@@ -100,11 +100,16 @@ function Halves(props: { props: GroupDialogProps; choice: Choice; folders: Brows
 /** Browses the source; a failure of the browse is kept as a failure of the dialog. */
 function useBrowsed(props: GroupDialogProps) {
   const [problem, setProblem] = createSignal<Failure | null>(null);
+  // Closing the dialog stops the walk of the server (an endless tree must not run on).
+  const closing = new AbortController();
+  onCleanup(() => closing.abort());
   const [browsed] = createResource(async () => {
     try {
-      return await browseSource(props.source);
+      return await browseSource(props.source, closing.signal);
     } catch (error) {
-      setProblem(failed(error));
+      if (!closing.signal.aborted) {
+        setProblem(failed(error));
+      }
       return undefined;
     }
   });

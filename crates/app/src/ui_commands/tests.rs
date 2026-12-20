@@ -186,7 +186,7 @@ impl Fixture {
 }
 
 /// Every command of the registry, in the order the API lists them.
-const COMMAND_IDS: [&str; 165] = [
+const COMMAND_IDS: [&str; 166] = [
     "agent_setup.get",
     "alerts.dismiss",
     "alerts.dismiss_all",
@@ -285,6 +285,7 @@ const COMMAND_IDS: [&str; 165] = [
     "projects.add_subs",
     "projects.adopt_repo_file",
     "projects.browse",
+    "projects.browse_cancel",
     "projects.cancel",
     "projects.compact",
     "projects.database_sizes",
