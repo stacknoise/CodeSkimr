@@ -393,6 +393,8 @@ jobs:
         run: python3 -m unittest discover -s tools/ci
       - name: Unit tests of the changelog generator
         run: python3 -m unittest discover -s tools/release
+      - name: Unit tests of the licence texts
+        run: python3 -m unittest discover -s tools/third_party
       - name: Crate dependency direction and module cycles
         run: python3 tools/ci/check_architecture.py
       # ADR 0213: the composition root holds no page logic and may not grow back.

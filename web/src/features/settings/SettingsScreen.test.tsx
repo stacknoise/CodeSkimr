@@ -65,7 +65,7 @@ describe("SettingsScreen", () => {
 describe("the tabs of the settings screen", () => {
   useServerSession();
 
-  it("shows nine tabs and the appearance first", () => {
+  it("shows ten tabs and the appearance first", () => {
     render(() => <SettingsScreen />);
     const names = screen.getAllByRole("tab").map((tab) => tab.textContent);
     expect(names).toEqual([
@@ -77,6 +77,7 @@ describe("the tabs of the settings screen", () => {
       "Editors",
       "Parameters",
       "Info",
+      "Third-party",
       "Diagnosis",
     ]);
     expect(screen.getByRole("tab", { name: "Appearance" })).toHaveAttribute(
