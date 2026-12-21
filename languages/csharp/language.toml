@@ -21,7 +21,7 @@ file_in_names = false
 blank = { null_conditional_assignment = true }
 # Frames that let the highlighter read a lone signature (docs/language-packs.md).
 fragment_frames = [{ before = "class _ {\n", after = "\n}" }]
-comment_nodes = ["comment"]
+comment_nodes = ["comment", "documentation_comment"]
 manifest_files = [
     "*.csproj",
     "*.sln",

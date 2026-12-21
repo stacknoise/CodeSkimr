@@ -14,14 +14,14 @@ skip_suffixes = [".g.cs"]
 [counts]
 files = 55
 module = 55
-namespace = 54        # Guard.cs has no namespace
+namespace = 55        # every file declares one; tree-sitter-c-sharp 0.25 parses ExtendingGuard.cs without an ERROR node
 class = 179
 interface = 1
 struct = 2
 enum = 6
 enum_member = 29
 constructor = 68
-method = 522
+method = 521          # ExtendingGuard.cs: the `#if`/`#else` signatures of Foo are one method since tree-sitter-c-sharp 0.25
 function = 1          # static local function IsNullableType
 property = 70
 field = 1

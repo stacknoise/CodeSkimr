@@ -10,8 +10,7 @@
   function: (member_access_expression name: (generic_name . (identifier) @name))
   arguments: (argument_list) @arguments) @reference.call
 (invocation_expression
-  function: (conditional_access_expression
-    (member_binding_expression name: (identifier) @name))
+  function: (member_binding_expression name: (identifier) @name)
   arguments: (argument_list) @arguments) @reference.call
 
 ; Inheritance
@@ -41,6 +40,7 @@
 ; Writes
 (assignment_expression left: (identifier) @name) @reference.write
 (assignment_expression left: (member_access_expression name: (identifier) @name)) @reference.write
+(assignment_expression left: (conditional_access_expression (member_access_expression name: (identifier) @name))) @reference.write
 (postfix_unary_expression (identifier) @name) @reference.write
 (prefix_unary_expression ["++" "--"] (identifier) @name) @reference.write
 (postfix_unary_expression (member_access_expression name: (identifier) @name) ["++" "--"]) @reference.write
@@ -137,6 +137,10 @@
 ; (`a?.B()` is a call: the extraction keeps the call only).
 (conditional_access_expression condition: (identifier) @name) @reference.read
 (conditional_access_expression (member_binding_expression name: (identifier) @name)) @reference.read
+; The grammar nests what follows the first `?.`: `a?.B.C` is the access `a` with the member access `.B.C`
+; inside, and `a?.B?.C` an access in an access. The member right after the `?.` is read, too.
+(conditional_access_expression
+  (member_access_expression expression: (member_binding_expression name: (identifier) @name))) @reference.read
 
 ; ---------------------------------------------------------------------------------------------
 ; Receivers: what the syntax says about the thing in front of the dot (blueprint 9.2, step 3).
@@ -153,10 +157,26 @@
               "base" @receiver.base
               (identifier) @receiver
               (_) @receiver.other]
-  (member_binding_expression name: [(identifier) @name (generic_name . (identifier) @name)]))
+  [(member_binding_expression name: [(identifier) @name (generic_name . (identifier) @name)])
+   (invocation_expression function: (member_binding_expression name: [(identifier) @name (generic_name . (identifier) @name)]))])
 
-; More receivers: `n!`, `(T)x`, `x as T`, `this.field`, `(x)` and `await x?.M()` (the grammar reads the
-; await as the condition of the conditional access). An object initializer names members of its type.
+(conditional_access_expression
+  condition: ["this" @receiver.own
+              "base" @receiver.base
+              (identifier) @receiver
+              (_) @receiver.other]
+  (member_access_expression
+    expression: (member_binding_expression name: [(identifier) @name (generic_name . (identifier) @name)])))
+(conditional_access_expression
+  condition: ["this" @receiver.own
+              "base" @receiver.base
+              (identifier) @receiver
+              (_) @receiver.other]
+  (conditional_access_expression
+    condition: (member_binding_expression name: [(identifier) @name (generic_name . (identifier) @name)])))
+
+; More receivers: `n!`, `(T)x`, `x as T`, `this.field`, `(x)` and `await x?.M()` (the await wraps the
+; whole conditional access, so the receiver is a plain condition). An object initializer names members of its type.
 (member_access_expression
   expression: (postfix_unary_expression . (identifier) @receiver .)
   name: [(identifier) @name (generic_name . (identifier) @name)])
@@ -174,13 +194,12 @@
   name: [(identifier) @name (generic_name . (identifier) @name)])
 (conditional_access_expression
   condition: (postfix_unary_expression . (identifier) @receiver .)
-  (member_binding_expression name: [(identifier) @name (generic_name . (identifier) @name)]))
+  [(member_binding_expression name: [(identifier) @name (generic_name . (identifier) @name)])
+   (invocation_expression function: (member_binding_expression name: [(identifier) @name (generic_name . (identifier) @name)]))])
 (conditional_access_expression
   condition: (member_access_expression expression: "this" name: (identifier) @receiver.member)
-  (member_binding_expression name: [(identifier) @name (generic_name . (identifier) @name)]))
-(conditional_access_expression
-  condition: (await_expression . (identifier) @receiver .)
-  (member_binding_expression name: [(identifier) @name (generic_name . (identifier) @name)]))
+  [(member_binding_expression name: [(identifier) @name (generic_name . (identifier) @name)])
+   (invocation_expression function: (member_binding_expression name: [(identifier) @name (generic_name . (identifier) @name)]))])
 (object_creation_expression
   type: [(identifier) @receiver.type (generic_name . (identifier) @receiver.type)]
   initializer: (initializer_expression (assignment_expression left: (identifier) @name)))
@@ -302,7 +321,7 @@
 (join_clause . (identifier) @local)
 (join_into_clause (identifier) @local)
 (query_expression (identifier) @local)
-(tuple_pattern name: (identifier) @local)
+(parenthesized_variable_designation name: (identifier) @local)
 (recursive_pattern name: (identifier) @local)
 (recursive_pattern
   type: [(identifier) @declared_type

@@ -199,8 +199,8 @@
       "decisions": 1,
       "loc": 1,
       "operands": [
-        2,
-        2
+        1,
+        1
       ],
       "operators": [
         5,
@@ -511,7 +511,7 @@
       "at": "28:59",
       "from": "Demo.Gatekeeper.SafeAwait",
       "kind": "call",
-      "receiver": "unknown",
+      "receiver": "typed IGate",
       "target": "Safe"
     },
     {
@@ -546,7 +546,7 @@
       "at": "30:49",
       "from": "Demo.Gatekeeper.NegatedMember",
       "kind": "read",
-      "receiver": "unknown",
+      "receiver": "typed IFlag",
       "target": "Ready"
     },
     {
