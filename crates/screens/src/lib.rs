@@ -37,6 +37,7 @@ pub mod editors;
 pub mod explain_search;
 pub mod export_explanations;
 pub mod export_page;
+pub mod git_history;
 pub mod groups;
 pub mod hotspots;
 pub mod mcp_usage;

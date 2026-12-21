@@ -1,0 +1,200 @@
+//! The settings and the stored data of the Git history (ADR 0263, package 2).
+
+#[cfg(test)]
+mod common;
+
+use std::fs;
+use std::num::NonZeroU32;
+
+use codeskimr_application::ports::GitHistoryStore;
+use codeskimr_codes::{Coded, ErrorCode};
+use codeskimr_domain::{AuthorDisplay, GitHistoryCounts, GitHistorySettings, ProjectId};
+use codeskimr_storage::ProjectDb;
+use common::{PROJECT, TempDb, project};
+use rusqlite::Connection;
+
+/// A name that must not stay anywhere in the file after it was erased.
+const REAL_NAME: &str = "Grace Hopper-Canary";
+const ADDRESS_KEY: &str = "k-4f2a";
+
+#[cfg(test)]
+/// A file database of project 1 with one author who has a name, and two commits.
+fn filled(db: &TempDb) -> ProjectDb {
+    let store = ProjectDb::open(&db.0, NonZeroU32::new(3).unwrap()).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    store
+        .store_git_settings(PROJECT, &GitHistorySettings::default())
+        .unwrap();
+    let conn = Connection::open(&db.0).unwrap();
+    conn.execute(
+        "INSERT INTO git_authors (key, pseudonym, display_name) VALUES (?1, 'Person A', ?2)",
+        [ADDRESS_KEY, REAL_NAME],
+    )
+    .unwrap();
+    for hash in ["c1", "c2"] {
+        conn.execute(
+            "INSERT INTO git_commits (hash, committed, author_key, subject, branch) VALUES (?1, 1, ?2, 'fix', 'main')",
+            [hash, ADDRESS_KEY],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO git_file_changes (commit_hash, path, added, removed) VALUES (?1, 'a.rs', 1, 0)",
+            [hash],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO git_tickets (commit_hash, ticket) VALUES (?1, '#1')",
+            [hash],
+        )
+        .unwrap();
+    }
+    store
+}
+
+#[cfg(test)]
+fn registered() -> ProjectDb {
+    let store = common::store(3);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    store
+}
+
+#[test]
+fn a_project_that_chose_nothing_reads_no_history_and_shows_names_in_the_interface_only() {
+    let settings = registered().git_settings(PROJECT).unwrap();
+    assert!(!settings.enabled, "the switch is off");
+    assert_eq!(settings.depth_months, Some(12));
+    assert_eq!(settings.display, AuthorDisplay::Name);
+    assert!(!settings.names_in_exports, "no name leaves by default");
+}
+
+#[test]
+fn the_settings_round_trip_including_all_of_the_history() {
+    let store = registered();
+    let chosen = GitHistorySettings {
+        enabled: true,
+        depth_months: None,
+        display: AuthorDisplay::Initials,
+        names_in_exports: true,
+    };
+    store.store_git_settings(PROJECT, &chosen).unwrap();
+    assert_eq!(store.git_settings(PROJECT).unwrap(), chosen);
+}
+
+#[test]
+fn an_unknown_project_is_refused() {
+    let store = registered();
+    let other = ProjectId::new(9);
+    assert_eq!(
+        store.git_settings(other).unwrap_err().code(),
+        ErrorCode::ProjectNotFound
+    );
+    assert_eq!(
+        store.clear_git_history(other).unwrap_err().code(),
+        ErrorCode::ProjectNotFound
+    );
+}
+
+#[test]
+fn a_display_without_names_erases_the_stored_names_for_good() {
+    let db = TempDb::new();
+    let store = filled(&db);
+    let pseudonym = GitHistorySettings {
+        display: AuthorDisplay::Pseudonym,
+        ..GitHistorySettings::default()
+    };
+    store.store_git_settings(PROJECT, &pseudonym).unwrap();
+    let conn = Connection::open(&db.0).unwrap();
+    let name: Option<String> = conn
+        .query_row("SELECT display_name FROM git_authors", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(name, None, "the name is gone");
+    let counts = store.git_counts(PROJECT).unwrap();
+    assert_eq!(
+        counts,
+        GitHistoryCounts {
+            commits: 2,
+            authors: 1
+        }
+    );
+    drop((conn, store));
+    let mut bytes = fs::read(&db.0).unwrap();
+    let wal = db.0.with_extension("db-wal");
+    bytes.extend(fs::read(wal).unwrap_or_default());
+    let held = String::from_utf8_lossy(&bytes).contains(REAL_NAME);
+    assert!(!held, "the name stays neither in the file nor in the log");
+}
+
+#[test]
+fn a_display_with_names_keeps_them() {
+    let db = TempDb::new();
+    let store = filled(&db);
+    let initials = GitHistorySettings {
+        display: AuthorDisplay::Initials,
+        ..GitHistorySettings::default()
+    };
+    store.store_git_settings(PROJECT, &initials).unwrap();
+    let conn = Connection::open(&db.0).unwrap();
+    let name: Option<String> = conn
+        .query_row("SELECT display_name FROM git_authors", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(name.as_deref(), Some(REAL_NAME));
+}
+
+#[test]
+fn deleting_the_history_empties_every_table_and_keeps_the_settings() {
+    let db = TempDb::new();
+    let store = filled(&db);
+    let chosen = GitHistorySettings {
+        enabled: true,
+        ..GitHistorySettings::default()
+    };
+    store.store_git_settings(PROJECT, &chosen).unwrap();
+    let removed = store.clear_git_history(PROJECT).unwrap();
+    assert_eq!(
+        removed,
+        GitHistoryCounts {
+            commits: 2,
+            authors: 1
+        }
+    );
+    assert_eq!(
+        store.git_counts(PROJECT).unwrap(),
+        GitHistoryCounts::default()
+    );
+    assert_eq!(store.git_settings(PROJECT).unwrap(), chosen);
+    let conn = Connection::open(&db.0).unwrap();
+    for table in [
+        "git_file_changes",
+        "git_tickets",
+        "git_commits",
+        "git_authors",
+    ] {
+        let rows: i64 = conn
+            .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(rows, 0, "{table}");
+    }
+    drop((conn, store));
+    let held = String::from_utf8_lossy(&fs::read(&db.0).unwrap()).contains(REAL_NAME);
+    assert!(!held, "the name does not stay in the file");
+}
+
+#[test]
+fn the_salt_is_made_once_and_stays_in_the_file() {
+    let db = TempDb::new();
+    let store = filled(&db);
+    let conn = Connection::open(&db.0).unwrap();
+    let salt = |conn: &Connection| -> Vec<u8> {
+        conn.query_row("SELECT salt FROM git_salt", [], |row| row.get(0))
+            .unwrap()
+    };
+    let first = salt(&conn);
+    assert_eq!(first.len(), 32);
+    store
+        .store_git_settings(PROJECT, &GitHistorySettings::default())
+        .unwrap();
+    store.clear_git_history(PROJECT).unwrap();
+    assert_eq!(salt(&conn), first, "a change or a deletion keeps the salt");
+}

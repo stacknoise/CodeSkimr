@@ -17,6 +17,7 @@ mod error;
 mod file;
 mod fingerprint;
 mod flow;
+mod git_history;
 mod glob;
 mod graph_layout;
 mod id_hasher;
@@ -93,6 +94,7 @@ pub use flow::{
     FlowCase, FlowEdge, FlowEdgeKind, FlowGraph, FlowItem, FlowKind, FlowNode, FlowNodeId,
     LineRange,
 };
+pub use git_history::{AuthorDisplay, GitHistoryCounts, GitHistorySettings};
 pub use glob::{glob_matches, has_wildcard};
 pub use graph_layout::{
     Layout, LayoutEdge, LayoutGraph, LayoutNode, LayoutParams, NodeIndex, NodePlacement, NodeSize,
