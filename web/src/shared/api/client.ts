@@ -9,6 +9,7 @@ import {
   RETRY_AFTER_MAX_SECONDS,
   SECONDS_ONLY,
   STATUS_UNAUTHORIZED,
+  TOKEN_REFUSED_CODE,
 } from "./consts";
 import { ERROR_CODES, type ErrorCode } from "./error-codes.generated";
 
@@ -58,6 +59,12 @@ async function codeOf(response: Response): Promise<ErrorCode | null> {
   }
 }
 
+/** Whether a 401 with this code says that the token itself is wrong: `API-401`, or an answer
+ * without a registered code. */
+function refusesToken(code: ErrorCode | null): boolean {
+  return code === null || code === TOKEN_REFUSED_CODE;
+}
+
 /** Calls the local server and returns the JSON answer. The token of the session goes into the
  * `Authorization` header and nowhere else. A refused token ends the session (the UI then asks to
  * open CodeSkimr again).
@@ -80,10 +87,13 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
     ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
   });
   if (!response.ok) {
-    if (response.status === STATUS_UNAUTHORIZED && token) {
+    const code = await codeOf(response);
+    // Other permission-class errors (e.g. `SRC-401` for a Git repository that wants credentials)
+    // also answer 401, but the token of the session is fine then.
+    if (response.status === STATUS_UNAUTHORIZED && token && refusesToken(code)) {
       invalidateToken();
     }
-    throw new ApiError(response.status, await codeOf(response), retryAfterOf(response));
+    throw new ApiError(response.status, code, retryAfterOf(response));
   }
   return (await response.json()) as T;
 }
