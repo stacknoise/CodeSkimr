@@ -310,6 +310,33 @@ pub const MAX_TAG_SEARCH_MS: u64 = 2_000;
 /// Fixed limit (ADR 0221): bounds a name from a foreign repository.
 pub const MAX_LABEL_READ_CHARS: usize = 1_000;
 
+/// The most commits of the history that are read at one time (ADR 0263, blueprint S-07).
+/// Fixed limit (ADR 0221): bounds a repository with a hostile number of commits.
+pub const MAX_HISTORY_COMMITS: usize = 100_000;
+
+/// How long the reading of the history may take, in milliseconds (blueprint S-07). When the time
+/// is over, what has been read so far is kept and the rest follows at the next run.
+/// Fixed time (ADR 0221): bounds the work on a repository that is slow or hostile.
+pub const MAX_HISTORY_MS: u64 = 60_000;
+
+/// The largest commit object that is read, in bytes; a bigger one ends the reading (blueprint S-07).
+/// Fixed limit (ADR 0221): bounds what a hostile repository makes the reader inflate.
+pub const MAX_COMMIT_OBJECT_BYTES: u64 = 256 * 1024;
+
+/// A commit that changed more files than this has no file list: it is a merge of a vendor folder,
+/// a mass rename or a reformat, and says nothing about what belongs together (ADR 0263).
+/// Fixed limit (ADR 0221): bounds the memory one commit takes.
+pub const MAX_COMMIT_PATHS: usize = 30;
+
+/// The most characters of a commit subject or a path the adapter keeps; the store masks secrets in
+/// it first and cuts it afterwards, so that a secret is never cut in half (ADR 0263).
+/// Fixed limit (ADR 0221): bounds a text from a foreign repository.
+pub const MAX_HISTORY_TEXT_READ_CHARS: usize = 1_000;
+
+/// The most characters of an author name or address the adapter keeps.
+/// Fixed limit (ADR 0221): bounds a text from a foreign repository.
+pub const MAX_AUTHOR_READ_CHARS: usize = 320;
+
 /// Characters that change how a text is drawn but are not control characters, so that a name
 /// could show something it does not hold: zero width and direction marks, embeddings, isolates
 /// and the byte order mark. They are removed from a name.

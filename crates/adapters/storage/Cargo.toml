@@ -19,6 +19,7 @@ bench = false
 codeskimr_application = { path = "../../application" }
 codeskimr_domain = { path = "../../domain" }
 codeskimr_codes = { path = "../../codes" }
+blake3 = { workspace = true }
 rusqlite = { version = "0.44.0", features = ["bundled"] }
 tracing.workspace = true
 

@@ -778,6 +778,22 @@ pub const GIT_HISTORY_DELETE: [&str; 4] = [
     "DELETE FROM git_commits",
     "DELETE FROM git_authors",
 ];
+/// The salt of the project (ADR 0263).
+pub const GIT_SALT_SELECT: &str = "SELECT salt FROM git_salt WHERE id = 1";
+/// Adds an author who is not stored yet: key, pseudonym, name (null if names are not kept).
+pub const GIT_AUTHOR_INSERT: &str =
+    "INSERT OR IGNORE INTO git_authors (key, pseudonym, display_name) VALUES (?1, ?2, ?3)";
+/// Gives a stored author the name, if there is none: key, name.
+pub const GIT_AUTHOR_NAME_FILL: &str =
+    "UPDATE git_authors SET display_name = ?2 WHERE key = ?1 AND display_name IS NULL";
+/// The key of the author who has a pseudonym: pseudonym.
+pub const GIT_AUTHOR_BY_PSEUDONYM: &str = "SELECT key FROM git_authors WHERE pseudonym = ?1";
+/// Adds a commit that is not stored yet: hash, time, author key, subject.
+pub const GIT_COMMIT_INSERT: &str = "INSERT OR IGNORE INTO git_commits (hash, committed, author_key, subject) VALUES (?1, ?2, ?3, ?4)";
+/// Adds a file a commit changed; the line counts are not read yet and stay 0: hash, path.
+pub const GIT_CHANGE_INSERT: &str = "INSERT OR IGNORE INTO git_file_changes (commit_hash, path, added, removed) VALUES (?1, ?2, 0, 0)";
+/// The time of the newest stored commit.
+pub const GIT_COMMIT_NEWEST: &str = "SELECT MAX(committed) FROM git_commits";
 /// The number a project chose for a setting: key.
 pub const PROJECT_SETTING_SELECT: &str = "SELECT value FROM project_settings WHERE key = ?1";
 /// Sets a setting of the project: key, value.

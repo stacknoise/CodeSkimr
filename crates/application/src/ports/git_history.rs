@@ -1,6 +1,6 @@
 //! The settings and the stored data of the Git history of a project (ADR 0263).
 
-use codeskimr_domain::{GitHistoryCounts, GitHistorySettings, ProjectId};
+use codeskimr_domain::{GitCommitRead, GitHistoryCounts, GitHistorySettings, ProjectId};
 
 use crate::error::CodedError;
 
@@ -38,4 +38,24 @@ pub trait GitHistoryStore: Send + Sync {
     /// # Errors
     /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
     fn clear_git_history(&self, project: ProjectId) -> Result<GitHistoryCounts, CodedError>;
+
+    /// Stores the commits that the reader found (ADR 0263), and returns how many were new. A
+    /// commit that is stored already stays as it is. The author is stored as a salted hash of the
+    /// address with a pseudonym of its own; the name only while the project shows names. The
+    /// caller has masked secrets in the subjects and paths already.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
+    fn import_git_commits(
+        &self,
+        project: ProjectId,
+        commits: &[GitCommitRead],
+    ) -> Result<u64, CodedError>;
+
+    /// When the newest stored commit was made, in seconds since the Unix epoch; `None` if there is
+    /// none. The next import reads from there.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
+    fn newest_git_commit(&self, project: ProjectId) -> Result<Option<i64>, CodedError>;
 }

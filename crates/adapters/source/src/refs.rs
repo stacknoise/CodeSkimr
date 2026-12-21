@@ -84,7 +84,7 @@ fn stands_alone(git_dir: &Path) -> bool {
 }
 
 /// Opens the repository of `folder` if it may be read.
-fn open(folder: &Path) -> Option<Repository> {
+pub(crate) fn open(folder: &Path) -> Option<Repository> {
     let git_dir = folder.join(GIT_DIR_NAME);
     // `symlink_metadata` does not follow a link, so a link or a file named `.git` is refused.
     if !is_plain(&git_dir, true) || !stands_alone(&git_dir) {
@@ -96,7 +96,7 @@ fn open(folder: &Path) -> Option<Repository> {
 
 /// The commit a ref points at, through at most `MAX_PEEL_DEPTH` tag objects; `None` if an object
 /// is missing, too big, too deep in a pack, or not a commit or a tag.
-fn commit_of(repository: &Repository, target: ObjectId) -> Option<ObjectId> {
+pub(crate) fn commit_of(repository: &Repository, target: ObjectId) -> Option<ObjectId> {
     let mut id = target;
     for _ in 0..MAX_PEEL_DEPTH {
         let header = repository.find_header(id).ok()?;
@@ -142,7 +142,7 @@ fn tag_at(repository: &Repository, commit: ObjectId, limit: usize) -> Option<Str
 
 /// Whether `character` may stay in a name: no control character and none that only changes how a
 /// text is drawn.
-fn kept(character: char) -> bool {
+pub(crate) fn kept(character: char) -> bool {
     !character.is_control()
         && !FORMAT_CHARACTERS
             .iter()

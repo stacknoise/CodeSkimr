@@ -1,0 +1,167 @@
+//! The import of commits into the Git history (ADR 0263, package 2b): who is stored how.
+
+#[cfg(test)]
+mod common;
+
+use std::fs;
+use std::num::NonZeroU32;
+
+use codeskimr_application::ports::GitHistoryStore;
+use codeskimr_domain::{AuthorDisplay, CommitHash, GitCommitRead, GitHistorySettings};
+use codeskimr_storage::ProjectDb;
+use common::{PROJECT, TempDb, project};
+use rusqlite::Connection;
+
+const ADDRESS: &str = "grace.canary@navy.example";
+const NAME: &str = "Grace Hopper-Canary";
+
+#[cfg(test)]
+fn commit(number: u8, address: &str, name: &str) -> GitCommitRead {
+    GitCommitRead {
+        hash: CommitHash::new(format!("{number:040x}")).unwrap(),
+        committed: 1_000 + i64::from(number),
+        author_email: address.to_owned(),
+        author_name: name.to_owned(),
+        subject: format!("subject {number}"),
+        paths: vec![format!("src/file{number}.rs")],
+    }
+}
+
+#[cfg(test)]
+fn open(db: &TempDb, display: AuthorDisplay) -> ProjectDb {
+    let store = ProjectDb::open(&db.0, NonZeroU32::new(3).unwrap()).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    let settings = GitHistorySettings {
+        display,
+        ..GitHistorySettings::default()
+    };
+    store.store_git_settings(PROJECT, &settings).unwrap();
+    store
+}
+
+#[cfg(test)]
+fn bytes_of_file_and_log(db: &TempDb) -> String {
+    let log = format!("{}-wal", db.0.display());
+    let both = [fs::read(&db.0), fs::read(log)];
+    both.into_iter()
+        .flatten()
+        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+        .collect()
+}
+
+#[cfg(test)]
+fn column(db: &TempDb, query: &str) -> Vec<Option<String>> {
+    let conn = Connection::open(&db.0).unwrap();
+    let mut statement = conn.prepare(query).unwrap();
+    let rows = statement.query_map([], |row| row.get(0)).unwrap();
+    rows.map(Result::unwrap).collect()
+}
+
+#[test]
+fn commits_are_stored_once_and_a_second_import_adds_nothing() {
+    let db = TempDb::new();
+    let store = open(&db, AuthorDisplay::Name);
+    let commits = [commit(1, ADDRESS, NAME), commit(2, ADDRESS, NAME)];
+    assert_eq!(store.import_git_commits(PROJECT, &commits).unwrap(), 2);
+    assert_eq!(store.import_git_commits(PROJECT, &commits).unwrap(), 0);
+    let counts = store.git_counts(PROJECT).unwrap();
+    assert_eq!((counts.commits, counts.authors), (2, 1));
+    assert_eq!(store.newest_git_commit(PROJECT).unwrap(), Some(1_002));
+}
+
+#[test]
+fn the_address_is_never_stored_and_the_name_only_when_names_are_kept() {
+    let db = TempDb::new();
+    let store = open(&db, AuthorDisplay::Name);
+    store
+        .import_git_commits(PROJECT, &[commit(1, ADDRESS, NAME)])
+        .unwrap();
+    let seen = bytes_of_file_and_log(&db);
+    assert!(!seen.contains(ADDRESS), "the address is stored as a hash");
+    assert!(seen.contains(NAME), "the name is kept for the display Name");
+    let quiet = TempDb::new();
+    let hidden = open(&quiet, AuthorDisplay::Pseudonym);
+    hidden
+        .import_git_commits(PROJECT, &[commit(1, ADDRESS, NAME)])
+        .unwrap();
+    let seen = bytes_of_file_and_log(&quiet);
+    assert!(!seen.contains(ADDRESS) && !seen.contains(NAME));
+}
+
+#[test]
+fn the_same_address_has_one_author_whatever_the_case_and_a_name_fills_in_later() {
+    let db = TempDb::new();
+    let store = open(&db, AuthorDisplay::Name);
+    let shouted = ADDRESS.to_uppercase();
+    store
+        .import_git_commits(
+            PROJECT,
+            &[commit(1, ADDRESS, ""), commit(2, &shouted, NAME)],
+        )
+        .unwrap();
+    assert_eq!(store.git_counts(PROJECT).unwrap().authors, 1);
+    let names = column(&db, "SELECT display_name FROM git_authors");
+    assert_eq!(names, [Some(NAME.to_owned())]);
+}
+
+#[test]
+fn a_pseudonym_belongs_to_the_project_and_differs_in_another() {
+    let (first, second) = (TempDb::new(), TempDb::new());
+    for db in [&first, &second] {
+        let store = open(db, AuthorDisplay::Pseudonym);
+        store
+            .import_git_commits(PROJECT, &[commit(1, ADDRESS, NAME)])
+            .unwrap();
+    }
+    let query = "SELECT pseudonym FROM git_authors";
+    assert_ne!(column(&first, query), column(&second, query));
+    assert!(
+        column(&first, query)[0]
+            .as_deref()
+            .unwrap()
+            .starts_with("P-")
+    );
+}
+
+#[test]
+fn a_taken_pseudonym_makes_the_next_one_longer() {
+    let db = TempDb::new();
+    let store = open(&db, AuthorDisplay::Pseudonym);
+    store
+        .import_git_commits(PROJECT, &[commit(1, ADDRESS, NAME)])
+        .unwrap();
+    let key = column(&db, "SELECT key FROM git_authors")[0]
+        .clone()
+        .unwrap();
+    let taken = format!("P-{}", &key[..8]);
+    let conn = Connection::open(&db.0).unwrap();
+    conn.execute("DELETE FROM git_commits", []).unwrap();
+    conn.execute("DELETE FROM git_authors", []).unwrap();
+    conn.execute(
+        "INSERT INTO git_authors (key, pseudonym) VALUES ('other', ?1)",
+        [&taken],
+    )
+    .unwrap();
+    store
+        .import_git_commits(PROJECT, &[commit(1, ADDRESS, NAME)])
+        .unwrap();
+    let found = column(
+        &db,
+        "SELECT pseudonym FROM git_authors WHERE key <> 'other'",
+    );
+    assert_eq!(
+        found[0].as_deref(),
+        Some(format!("P-{}", &key[..12]).as_str())
+    );
+}
+
+#[test]
+fn the_files_of_a_commit_are_stored_with_it() {
+    let db = TempDb::new();
+    let store = open(&db, AuthorDisplay::Pseudonym);
+    store
+        .import_git_commits(PROJECT, &[commit(7, ADDRESS, NAME)])
+        .unwrap();
+    let paths = column(&db, "SELECT path FROM git_file_changes");
+    assert_eq!(paths, [Some("src/file7.rs".to_owned())]);
+}

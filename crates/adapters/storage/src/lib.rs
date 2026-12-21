@@ -24,6 +24,7 @@ mod detail;
 mod error;
 mod explain_answers;
 mod git_history;
+mod git_import;
 mod headers;
 mod hotspots;
 mod instructions;
