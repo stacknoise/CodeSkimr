@@ -44,8 +44,12 @@ function Empty() {
   );
 }
 
-/** Makes the project the active one and shows its structure. */
+/** Makes the project the active one and shows its structure. A main project has no data of its
+ * own to show, so a double click on it only selects its page. */
 function openInExplorer(id: number): void {
+  if (groupOf(id) !== null) {
+    return;
+  }
   openProject(id);
   navigate(EXPLORER_ROUTE.path);
 }
