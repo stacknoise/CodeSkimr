@@ -34,10 +34,10 @@ const PART_TAB_PREFIX = "mcp-setup-part-";
 const NO_PROJECT = "";
 
 /** The projects to choose: a folder project is named by its folder, a Git project (it has no
- * folder to start an agent in) by its number, which `codeskimr mcp --project` accepts. */
+ * folder to start an agent in) by its name, which `codeskimr mcp --project` accepts. */
 const setupProjects = () =>
   projects().map((row) => ({
-    value: row.kind === SOURCE_KIND.folder ? row.location : String(row.id),
+    value: row.kind === SOURCE_KIND.folder ? row.location : row.name,
     text: row.name,
   }));
 

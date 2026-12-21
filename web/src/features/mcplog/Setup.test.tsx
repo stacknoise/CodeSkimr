@@ -93,13 +93,13 @@ describe("the tab Set up an agent of the MCP settings", () => {
     expect(bodyOf("agent_setup.get")).toEqual({ folder: "/work/shop", core_tools: false });
   });
 
-  it("names a Git project by its number", async () => {
+  it("names a Git project by its name", async () => {
     serveSetup();
     await openSetup();
-    fireEvent.change(await screen.findByLabelText("Project"), { target: { value: "8" } });
+    fireEvent.change(await screen.findByLabelText("Project"), { target: { value: "lib" } });
     expect(await screen.findByText("Put this into .mcp.json")).toBeInTheDocument();
-    expect(screen.getByLabelText("Project folder")).toHaveValue("8");
-    expect(bodyOf("agent_setup.get")).toEqual({ folder: "8", core_tools: false });
+    expect(screen.getByLabelText("Project folder")).toHaveValue("lib");
+    expect(bodyOf("agent_setup.get")).toEqual({ folder: "lib", core_tools: false });
   });
 
   it("asks again with the short tool list when the switch is on", async () => {
