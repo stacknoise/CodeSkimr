@@ -4332,6 +4332,7 @@ export const I18N_KEYS = {
   NAV_EXPLORER: "nav-explorer",
   NAV_SETTINGS: "nav-settings",
   NAV_NEEDS_PROJECT: "nav-needs-project",
+  NAV_NEEDS_SUB_PROJECT: "nav-needs-sub-project",
   SETTINGS_TITLE: "settings-title",
   SETTINGS_VERSION: "settings-version",
   SETTINGS_TABS_LABEL: "settings-tabs-label",

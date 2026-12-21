@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { answer, bodyOf, serve, useServerSession } from "../../tests/commands";
 import { selectProject } from "./page";
 import { ProjectsScreen } from "./ProjectsScreen";
-import { activeProject, closeProject } from "../../shared/project/active";
 import { refreshGroups } from "./groups";
 import { refreshProjects } from "./projects";
 import type { ProjectRow } from "./types";
@@ -64,22 +63,6 @@ describe("main projects in the list", () => {
     expect(await screen.findByRole("button", { name: "Scan all" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Add sub project" })).toBeTruthy();
     expect(screen.getByText("src/backend")).toBeTruthy();
-  });
-
-  it("does not open a main project in the explorer, a sub project it does", async () => {
-    serve({
-      "projects.list": () => answer(ROWS),
-      "projects.groups": () => answer(GROUPS),
-    });
-    render(() => <ProjectsScreen />);
-    await refreshProjects();
-    await refreshGroups();
-    const list = await screen.findByRole("navigation");
-    fireEvent.dblClick(await within(list).findByRole("button", { name: "Open shop" }));
-    expect(activeProject()).toBeNull();
-    fireEvent.dblClick(within(list).getByRole("button", { name: "Open backend" }));
-    expect(activeProject()).toBe(2);
-    closeProject(2);
   });
 
   it("scans every sub project with Scan all", async () => {

@@ -16,6 +16,9 @@ export interface Route {
   icon: IconName;
   /** The screen shows the data of a project, so it stays shut until one is open. */
   needsProject?: boolean;
+  /** The screen also works for a main project, which holds no data of its own (ADR 0256); every
+   * other screen that needs a project stays shut while a main project is open. */
+  worksForMain?: boolean;
   /** What a scan of the open project does to the button (see `railLock.ts`): `any` shuts it
    * while any scan of the project runs, `first` only while the project has no finished scan yet.
    * Without it the screen stays usable during a scan. */
@@ -50,6 +53,7 @@ export const ANNOTATIONS_ROUTE: Route = {
   label: I18N_KEYS.NAV_ANNOTATIONS,
   icon: "annotations",
   needsProject: true,
+  worksForMain: true,
 };
 /** The former scan screen; its content is the tab "Scan" of the projects screen now, and the old
  * address leads there (ADR 0096). */
@@ -107,6 +111,7 @@ export const BRIDGES_ROUTE: Route = {
   label: I18N_KEYS.NAV_BRIDGES,
   icon: "bridge",
   needsProject: true,
+  worksForMain: true,
   scanLock: "first",
 };
 /** The layers of the project: where they are set from its namespaces (ADR 0065, ADR 0112). */
@@ -154,6 +159,7 @@ export const INSTRUCTIONS_ROUTE: Route = {
   label: I18N_KEYS.NAV_INSTRUCTIONS,
   icon: "instructions",
   needsProject: true,
+  worksForMain: true,
 };
 /** The questions "does this exist already?" of the MCP tools, for a person (issue #892). */
 export const LOOKUP_ROUTE: Route = {

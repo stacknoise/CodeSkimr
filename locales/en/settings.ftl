@@ -5,6 +5,7 @@ nav-projects = Projects
 nav-explorer = Explorer
 nav-settings = Settings
 nav-needs-project = { $name }: open a project first
+nav-needs-sub-project = { $name }: a main project holds no data of its own, open a sub project
 settings-title = Settings
 settings-version = CodeSkimr version { $version }
 settings-tabs-label = Settings sections
