@@ -4,9 +4,18 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Button } from "../../shared/ui/Button";
 import { ago } from "../projects/format";
 import { projects, rescanProject } from "../projects/projects";
+import { bridgesData } from "./bridges";
 import { ALL_PROJECTS, GLOB_JOIN } from "./consts";
 import type { BridgesOut, RuleOut, SubScan } from "./types";
 import styles from "./BridgesScreen.module.css";
+
+/** The current name of the sub project in the folder `folder`, or the folder as it is written. */
+export function nameOfFolder(folder: string): string {
+  const sub = bridgesData()?.subs?.find(
+    (known) => known.path.toLowerCase() === folder.toLowerCase(),
+  );
+  return sub?.name ?? folder;
+}
 
 /** The sub project a side names, as a plaque; `*` reads "all". */
 export function Plaque(props: { name: string }) {

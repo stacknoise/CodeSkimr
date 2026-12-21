@@ -82,7 +82,7 @@ function ProjectSelect(props: { value: string; onChange: (value: string) => void
           {t(I18N_KEYS.BRIDGES_PROJECT_CHOOSE)}
         </option>
         <option value={ALL_PROJECTS}>{t(I18N_KEYS.BRIDGES_PROJECT_ALL)}</option>
-        <For each={names()}>{(sub) => <option value={sub.name}>{sub.name}</option>}</For>
+        <For each={names()}>{(sub) => <option value={sub.path}>{sub.name}</option>}</For>
       </Select>
     </label>
   );

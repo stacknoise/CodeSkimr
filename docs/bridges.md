@@ -108,7 +108,8 @@ route (`@cache.get("k")`); a draft is only a proposal and links nothing until it
 ## Across the sub projects of a main project (ADR 0256)
 
 A main project has no symbols of its own, so its rules live in its own project file and name the
-sub project of each side in `project` (the name of the sub project, or `*` for all of them):
+sub project of each side in `project` (the folder of the sub project, such as `backend`, or `*`
+for all of them; ADR 0268):
 
 ```toml
 [[bridges.rule]]
@@ -126,8 +127,10 @@ project = "web"
 language = "typescript"
 ```
 
-- `project` is looked up only among the sub projects of this main project, never among all
-  projects of the program. A side without it, or one that names something else, is `CFG-114`.
+- `project` is looked up only among the folders of the sub projects of this main project, never
+  among all projects of the program. The folder is used, not the name, so a rename of a sub project
+  breaks no rule. The case does not matter. A side without it, or one that names something else,
+  is `CFG-114`.
   The other conditions of a side work as inside one project; `project` alone does not make a side
   valid.
 - The pass reads the newest snapshot of each sub project that a rule names, read-only, and stores

@@ -23,6 +23,7 @@ mod tests {
         SubSymbols {
             project: ProjectId::new(id),
             name: name.to_owned(),
+            path: name.to_owned(),
             snapshot: Some(SnapshotId::new(id * 10)),
             symbols: symbols
                 .iter()
@@ -111,6 +112,20 @@ mod tests {
             let error = check_sides(&wrong, &names).unwrap_err();
             assert_eq!(error.code(), ErrorCode::BridgeProjectUnknown);
         }
+    }
+
+    #[test]
+    fn a_rule_names_the_folder_of_a_sub_project_not_its_name() {
+        let rules = bridges(10, "project = \"backend\"", "project = \"web\"");
+        let mut renamed = subs();
+        renamed[0].name = "Shop API".to_owned();
+        renamed[1].name = "Web".to_owned();
+        assert!(check_sides(&rules, &["backend", "web"]).is_ok());
+        assert_eq!(pairs_of(&link_main(&rules, &renamed)).len(), 2);
+        let by_name = bridges(10, "project = \"Shop API\"", "project = \"web\"");
+        assert!(check_sides(&by_name, &["backend", "web"]).is_err());
+        let capitals = bridges(10, "project = \"Backend\"", "project = \"web\"");
+        assert!(check_sides(&capitals, &["backend", "web"]).is_ok());
     }
 
     #[test]

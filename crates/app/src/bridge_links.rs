@@ -102,10 +102,12 @@ impl BridgeLinks for StoredBridges {
         let Some(main) = &self.main else {
             return Ok(());
         };
-        let mut names = Vec::new();
-        for (id, _) in main.groups.sub_projects(project)? {
-            names.push(main.projects.project(id)?.name.as_str().to_owned());
-        }
+        let names: Vec<String> = main
+            .groups
+            .sub_projects(project)?
+            .into_iter()
+            .map(|(_, folder)| folder.as_str().to_owned())
+            .collect();
         if names.is_empty() {
             return Ok(());
         }

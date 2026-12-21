@@ -48,6 +48,8 @@ pub struct SubScanReport {
     pub project: u64,
     /// Its name.
     pub name: String,
+    /// Its folder in the main project, which the sides of a rule name it by.
+    pub path: String,
     /// Its newest snapshot, `None` before its first scan.
     pub snapshot: Option<u64>,
     /// When that snapshot was taken, in seconds since the Unix epoch.
@@ -108,13 +110,14 @@ pub(crate) fn read_subs(
 ) -> Result<(Vec<SubSymbols>, Vec<Option<i64>>), CodedError> {
     let mut subs = Vec::new();
     let mut times = Vec::new();
-    for (id, _) in ports.groups.sub_projects(main.id)? {
+    for (id, folder) in ports.groups.sub_projects(main.id)? {
         let name = ports.projects.project(id)?.name.as_str().to_owned();
+        let path = folder.as_str().to_owned();
         let newest = ports.index.latest_snapshot(id)?;
         let named = bridges
             .rule
             .iter()
-            .any(|rule| rule.provider.names_project(&name) || rule.consumer.names_project(&name));
+            .any(|rule| rule.provider.names_project(&path) || rule.consumer.names_project(&path));
         let symbols = match (&newest, named) {
             (Some(snapshot), true) => ports.symbols.bridge_symbols(snapshot.id)?,
             _ => Vec::new(),
@@ -123,6 +126,7 @@ pub(crate) fn read_subs(
         subs.push(SubSymbols {
             project: id,
             name,
+            path,
             snapshot: newest.map(|snapshot| snapshot.id),
             symbols,
         });
@@ -189,8 +193,8 @@ fn waiting_for(rule: &BridgeRule, subs: &[SubSymbols]) -> Vec<String> {
     subs.iter()
         .filter(|sub| {
             sub.snapshot.is_none()
-                && (rule.provider.names_project(&sub.name)
-                    || rule.consumer.names_project(&sub.name))
+                && (rule.provider.names_project(&sub.path)
+                    || rule.consumer.names_project(&sub.path))
         })
         .map(|sub| sub.name.clone())
         .collect()
@@ -209,7 +213,7 @@ pub fn oldest_when_stale(
         .zip(times)
         .filter(|(sub, _)| {
             bridges.rule.iter().any(|rule| {
-                rule.provider.names_project(&sub.name) || rule.consumer.names_project(&sub.name)
+                rule.provider.names_project(&sub.path) || rule.consumer.names_project(&sub.path)
             })
         })
         .filter_map(|(sub, time)| time.map(|seen| (sub.name.as_str(), seen)))
@@ -235,8 +239,8 @@ pub fn main_bridge_report(
         return Ok(None);
     }
     let (subs, times) = read_subs(ports, main, bridges)?;
-    let names: Vec<&str> = subs.iter().map(|sub| sub.name.as_str()).collect();
-    check_sides(bridges, &names)?;
+    let paths: Vec<&str> = subs.iter().map(|sub| sub.path.as_str()).collect();
+    check_sides(bridges, &paths)?;
     let outcomes = link_main(bridges, &subs);
     let mut rules = Vec::new();
     for (rule, outcome) in bridges.rule.iter().zip(&outcomes) {
@@ -339,6 +343,7 @@ fn scan_report(sub: &SubSymbols, scanned_at: Option<i64>) -> SubScanReport {
     SubScanReport {
         project: sub.project.get(),
         name: sub.name.clone(),
+        path: sub.path.clone(),
         snapshot: sub.snapshot.map(SnapshotId::get),
         scanned_at,
     }

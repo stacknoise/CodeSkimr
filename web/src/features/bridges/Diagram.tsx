@@ -1,5 +1,5 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { currentLanguage, t, type MessageKey } from "../../shared/i18n/i18n";
+import { codeText, currentLanguage, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { ago } from "../projects/format";
 import {
@@ -244,6 +244,18 @@ function Picture(props: {
   );
 }
 
+/** What stands where the table of an arrow would be when there is no arrow: that no rule links two
+ * sub projects, or why the rules could not be linked. */
+function NoArrows(props: { data: BridgesOut }) {
+  return (
+    <p class={styles.note}>
+      {props.data.invalid === undefined
+        ? t(I18N_KEYS.BRIDGES_DIAGRAM_NONE)
+        : `${codeText(props.data.invalid)} ${t(I18N_KEYS.BRIDGES_INVALID)}`}
+    </p>
+  );
+}
+
 /** The diagram of a main project (mock 109 B): the sub projects as boxes, the links between them as
  * bundled arrows from the consumer to the provider. A click on an arrow fills the table below. */
 export function Diagram(props: { data: BridgesOut; running: boolean }) {
@@ -269,12 +281,9 @@ export function Diagram(props: { data: BridgesOut; running: boolean }) {
           selected={selected()}
           onSelect={(arrow) => setPicked(pairKey(arrow))}
         />
-        <p class={styles.note}>{t(I18N_KEYS.BRIDGES_DIAGRAM_LEGEND)}</p>
+        <p class={styles.legend}>{t(I18N_KEYS.BRIDGES_DIAGRAM_LEGEND)}</p>
       </div>
-      <Show
-        when={selected()}
-        fallback={<p class={styles.note}>{t(I18N_KEYS.BRIDGES_DIAGRAM_NONE)}</p>}
-      >
+      <Show when={selected()} fallback={<NoArrows data={props.data} />}>
         {(arrow) => (
           <Chosen data={props.data} arrow={arrow()} layout={layout()} running={props.running} />
         )}

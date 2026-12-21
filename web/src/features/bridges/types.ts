@@ -47,6 +47,8 @@ export interface RuleOut extends RuleInput {
 export interface SubScan {
   project: number;
   name: string;
+  /** The folder in the main project; the sides of a rule name a sub project by it. */
+  path: string;
   snapshot: number | null;
   scanned_at: number | null;
 }
