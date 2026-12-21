@@ -1346,6 +1346,8 @@ pub mod change {
         pub const CHANGED: &str = "changed";
         pub const DURATION: &str = "duration";
         pub const COMMIT: &str = "commit";
+        pub const BRANCH: &str = "branch";
+        pub const TAG: &str = "tag";
         pub const SYMBOLS: &str = "symbols";
         pub const CONFIRMED: &str = "confirmed";
         pub const LANGUAGES: &str = "languages";
@@ -1405,6 +1407,8 @@ pub mod change {
         pub const STEP: &str = "step";
         pub const STEPS: &str = "steps";
         pub const COMMIT: &str = "commit";
+        pub const BRANCH: &str = "branch";
+        pub const TAG: &str = "tag";
         pub const BASE: &str = "base";
         pub const TARGET: &str = "target";
         pub const ADDED: &str = "added";

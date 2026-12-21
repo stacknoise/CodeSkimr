@@ -207,8 +207,8 @@ test("a project keeps the number of scans it was set to, at once, and the next s
   // The scan found nothing changed, and it still deleted the first snapshot: what is left is the
   // newest one (1 file changed), confirmed by that scan.
   await expect(rows).toHaveCount(1, { timeout: SCAN_MS });
-  await expect(rows.first().locator("td").nth(2)).toHaveText("1");
-  await expect(rows.first().locator("td").nth(5)).toHaveText("2");
+  await expect(rows.first().locator("td").nth(4)).toHaveText("1");
+  await expect(rows.first().locator("td").nth(7)).toHaveText("2");
 });
 
 const MANY = 120;
@@ -413,7 +413,7 @@ test("the button column of the stored snapshots is a column of its own and every
   await expect(grey).toHaveAttribute("title", /current snapshot/);
 
   // A snapshot names how many files it holds.
-  await expect(region.locator("tbody tr").first().locator("td").nth(3)).not.toHaveText("—");
+  await expect(region.locator("tbody tr").first().locator("td").nth(5)).not.toHaveText("—");
 });
 
 test("Back from another screen finds the filter, the sort, the row and the scroll of Change (ADR 0157)", async ({

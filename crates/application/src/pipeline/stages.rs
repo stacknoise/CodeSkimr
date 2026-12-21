@@ -10,8 +10,8 @@ use std::time::Instant;
 
 use codeskimr_domain::{
     CommitHash, ContentHash, FileId, FolderPath, LanguageId, Metric, Project, ProjectId,
-    ProjectSource, Reference, RelativePath, ScanMode, Scope, Snapshot, SnapshotId, SnapshotStats,
-    SourceFile, Symbol, SymbolCounts, SymbolId, SymbolOrigin, Timestamp,
+    ProjectSource, Reference, RelativePath, ScanMode, ScanRefs, Scope, Snapshot, SnapshotId,
+    SnapshotStats, SourceFile, Symbol, SymbolCounts, SymbolId, SymbolOrigin, Timestamp,
 };
 
 use codeskimr_codes::{Coded, ErrorCode};
@@ -66,6 +66,8 @@ pub struct ScanRun {
     pub root: FolderPath,
     /// Checked out commit, if any.
     pub commit: Option<CommitHash>,
+    /// Branch and tag of the commit (ADR 0263).
+    pub refs: ScanRefs,
     /// Keeps the shared clone in place until the scan has ended (ADR 0256, H3).
     pub hold: SourceHold,
     /// The naming rules of the packs, set by the discover stage (ADR 0036). With a pack that names
@@ -258,6 +260,7 @@ impl Stage for FetchStage {
             snapshot: self.ids.snapshot(),
             root: fetched.root,
             commit: fetched.commit,
+            refs: fetched.refs,
             hold: fetched.hold,
             naming_rules: String::new(),
             starting_folder: None,
@@ -1233,6 +1236,9 @@ pub struct Persisted {
     pub snapshot: Snapshot,
     /// Local folder with the files, which level 2 runs its indexers in.
     pub root: FolderPath,
+    /// Keeps the shared clone in place for as long as level 2 reads it (issue #1985): whoever
+    /// runs level 2 keeps this until the run has ended.
+    pub hold: SourceHold,
     /// What the scan wants to tell besides its result: one entry per code, with a count.
     pub warnings: Vec<ScanWarning>,
     /// What became of the paths of the scan.
@@ -1240,6 +1246,24 @@ pub struct Persisted {
     /// Whether the scan found nothing changed and wrote no snapshot: `snapshot` is the newest one
     /// as it was, confirmed by this scan.
     pub unchanged: bool,
+}
+
+impl Persisted {
+    /// The end of a scan that wrote `snapshot`; `kept` is its folder and the hold of its source.
+    fn written(
+        snapshot: Snapshot,
+        (root, hold): (FolderPath, SourceHold),
+        (warnings, paths): (Vec<ScanWarning>, PathsReport),
+    ) -> Self {
+        Self {
+            snapshot,
+            root,
+            hold,
+            warnings,
+            paths,
+            unchanged: false,
+        }
+    }
 }
 
 /// Writes one log line per warning of the scan.
@@ -1396,7 +1420,7 @@ impl Stage for PersistStage {
                 .confirm(input, snapshot)
                 .inspect(|_| ctx.progress(1, 1));
         }
-        let root = input.run.root.clone();
+        let kept = (input.run.root.clone(), input.run.hold.clone());
         let snapshot = snapshot_of(&input, self.clock.now());
         let (ambiguous, warnings) = scan_warnings(&input);
         let paths = listed(input.run.paths_report, self.max_left_out_listed);
@@ -1420,16 +1444,10 @@ impl Stage for PersistStage {
             left_out: paths.left_out.clone(),
             skipped: input.run.skipped,
         };
-        let stored = self.write(data, &input.crate_roots, ctx)?;
+        let stored = self.write(data, (&input.crate_roots, &input.run.refs), ctx)?;
         log_warnings(&warnings);
         ctx.progress(1, 1);
-        Ok(Persisted {
-            snapshot: stored,
-            root,
-            warnings,
-            paths,
-            unchanged: false,
-        })
+        Ok(Persisted::written(stored, kept, (warnings, paths)))
     }
 }
 
@@ -1438,13 +1456,14 @@ impl PersistStage {
     fn write(
         &self,
         data: SnapshotData,
-        roots: &[CrateRoot],
+        (roots, refs): (&[CrateRoot], &ScanRefs),
         ctx: &StageContext<'_>,
     ) -> Result<Snapshot, Interruption> {
         let stored = self
             .store
             .persist_with_steps(data, &|step| ctx.step(step))?;
         self.store.save_crate_roots(stored.id, roots)?;
+        label_scan(&*self.store, stored.id, refs);
         Ok(stored)
     }
 
@@ -1464,6 +1483,7 @@ impl PersistStage {
             .store
             .confirm(&scan)?
             .ok_or_else(|| CodedError::new(ErrorCode::TransactionConflict))?;
+        label_scan(&*self.store, snapshot, &input.run.refs);
         let mut paths = input.run.paths_report;
         paths.left_out_more =
             left_out_count(&confirmed.warnings).saturating_sub(count_u64(&confirmed.left_out));
@@ -1471,10 +1491,20 @@ impl PersistStage {
         Ok(Persisted {
             snapshot: confirmed.snapshot,
             root: input.run.root,
+            hold: input.run.hold,
             warnings: confirmed.warnings,
             paths,
             unchanged: true,
         })
+    }
+}
+
+/// Records the branch and tag of the scan that has just written or confirmed `snapshot`. They are
+/// a label, not a result: if they cannot be stored the scan still stands, so the failure is logged
+/// and nothing more (ADR 0263).
+fn label_scan(store: &dyn SnapshotStore, snapshot: SnapshotId, refs: &ScanRefs) {
+    if let Err(error) = store.label_scan(snapshot, refs) {
+        tracing::warn!(snapshot = snapshot.get(), code = error.code().id());
     }
 }
 

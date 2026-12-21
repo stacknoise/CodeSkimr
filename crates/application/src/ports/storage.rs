@@ -5,8 +5,8 @@ use std::time::Instant;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     CommitHash, FileId, LanguageId, Metric, Project, ProjectId, ProjectSource, Reference,
-    ReferenceId, RelativePath, ScanMode, Scope, Snapshot, SnapshotId, SourceFile, Symbol, SymbolId,
-    SymbolPair, Timestamp,
+    ReferenceId, RelativePath, ScanMode, ScanRefs, Scope, Snapshot, SnapshotId, SourceFile, Symbol,
+    SymbolId, SymbolPair, Timestamp,
 };
 
 use super::{LeftOut, PendingReference, SkippedFile, SymbolFingerprints, SymbolHash};
@@ -374,6 +374,16 @@ pub trait SnapshotStore: Send + Sync {
         roots: &[CrateRoot],
     ) -> Result<(), CodedError> {
         let _ = (snapshot, roots);
+        Ok(())
+    }
+
+    /// Records the branch and tag of the scan that has just written or confirmed `snapshot`, with
+    /// the commit it already has (ADR 0263). The default records nothing.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn label_scan(&self, snapshot: SnapshotId, refs: &ScanRefs) -> Result<(), CodedError> {
+        let _ = (snapshot, refs);
         Ok(())
     }
 

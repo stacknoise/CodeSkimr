@@ -375,7 +375,7 @@ impl Scanner {
             snapshot,
             level2.unwrap_or_default(),
             warnings,
-            (persisted.paths, persisted.root),
+            (persisted.paths, persisted.root, persisted.hold),
         ))
     }
 

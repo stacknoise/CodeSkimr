@@ -12,8 +12,8 @@ use codeskimr_application::ports::{
 use codeskimr_application::stage::PersistStep;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    CommitHash, ContentHash, FileId, LanguageId, MetricKind, RelativePath, ScanMode, SnapshotId,
-    SymbolKind, Timestamp,
+    CommitHash, ContentHash, FileId, LanguageId, MetricKind, RefLabel, RelativePath, ScanMode,
+    ScanRefs, SnapshotId, SymbolKind, Timestamp,
 };
 use common::{
     PROJECT, code_of, data, file, header, metric, project, reference, registered_store, symbol,
@@ -78,6 +78,53 @@ fn the_history_lists_the_retained_scans_newest_first_with_duration_and_changed_f
         history[1].duration_ms, None,
         "an untimed scan shows no duration"
     );
+}
+
+fn refs(branch: &str, tag: Option<&str>) -> ScanRefs {
+    ScanRefs {
+        branch: RefLabel::new(branch).ok(),
+        tag: tag.and_then(|name| RefLabel::new(name).ok()),
+    }
+}
+
+#[test]
+fn the_history_keeps_branch_and_tag_of_a_scan_and_of_one_that_confirmed_it() {
+    let store = registered_store();
+    store.persist(first_scan(10)).unwrap();
+    store
+        .label_scan(SnapshotId::new(10), &refs("main", Some("v1.0")))
+        .unwrap();
+    let scan = Confirmation {
+        project: PROJECT,
+        snapshot: SnapshotId::new(10),
+        at: Timestamp(5_000),
+        commit: None,
+        began: None,
+        mode: ScanMode::Full,
+    };
+    store.confirm(&scan).unwrap().unwrap();
+    store
+        .label_scan(SnapshotId::new(10), &refs("release", None))
+        .unwrap();
+    let history = store.scan_history(PROJECT).unwrap();
+    assert_eq!(
+        history[0].refs,
+        refs("release", None),
+        "the confirming scan"
+    );
+    assert_eq!(
+        history[1].refs,
+        refs("main", Some("v1.0")),
+        "the writing scan"
+    );
+}
+
+#[test]
+fn a_scan_that_was_not_labelled_has_no_branch_and_no_tag() {
+    let store = registered_store();
+    store.persist(first_scan(10)).unwrap();
+    let history = store.scan_history(PROJECT).unwrap();
+    assert_eq!(history[0].refs, ScanRefs::default());
 }
 
 #[test]

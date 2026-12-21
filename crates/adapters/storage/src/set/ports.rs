@@ -30,8 +30,9 @@ use codeskimr_domain::{
     AcceptedLoss, Alert, AlertId, Annotation, AnnotationId, ContentHash, CrateUses, FileId,
     Fingerprints, Instruction, InstructionId, LanguageId, Layer, LayerEdge, MetricFact,
     NamespaceGraph, ProbableEdge, Project, ProjectId, Proposal, QualifiedName, RankingQuery,
-    Reference, RelativePath, Scope, Snapshot, SnapshotId, SourceFile, Symbol, SymbolBaseline,
-    SymbolFact, SymbolFacts, SymbolId, SymbolName, SymbolPair, ToolReport, UsageQuery,
+    Reference, RelativePath, ScanRefs, Scope, Snapshot, SnapshotId, SourceFile, Symbol,
+    SymbolBaseline, SymbolFact, SymbolFacts, SymbolId, SymbolName, SymbolPair, ToolReport,
+    UsageQuery,
 };
 
 use super::SqliteStore;
@@ -129,6 +130,10 @@ impl SnapshotStore for SqliteStore {
         let confirmed = SnapshotStore::confirm(&*db, scan)?;
         self.sweeps.start(db, scan.project);
         Ok(confirmed)
+    }
+
+    fn label_scan(&self, snapshot: SnapshotId, refs: &ScanRefs) -> Result<(), CodedError> {
+        SnapshotStore::label_scan(&*self.of_snapshot(snapshot)?, snapshot, refs)
     }
 
     fn next_free_ids(&self, project: ProjectId) -> Result<(u64, u64), CodedError> {

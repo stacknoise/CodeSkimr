@@ -18,6 +18,21 @@ text_type!(
     /// Git commit hash a snapshot was taken at.
     CommitHash
 );
+text_type!(
+    /// The name of a Git branch or tag of a scan (ADR 0263). It comes from a foreign repository,
+    /// so the adapter cleans it before it becomes one.
+    RefLabel
+);
+
+/// Where in the history of a Git repository a scan was taken, besides its commit (ADR 0263): the
+/// branch and the tag that points at the commit. It holds no author and no message.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ScanRefs {
+    /// The branch that was checked out; `None` for a detached `HEAD` and for a source without Git.
+    pub branch: Option<RefLabel>,
+    /// A tag that points at the commit, if there is one (the last of them by name).
+    pub tag: Option<RefLabel>,
+}
 
 /// Seconds since the Unix epoch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]

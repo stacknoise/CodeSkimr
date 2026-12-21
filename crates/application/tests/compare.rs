@@ -26,8 +26,8 @@ mod tests {
         ChangeColumn, ChangeFilter, ChangeSort, Confidence, ContentHash, FileId, LayerEdge,
         LayerName, MetricColumn, MetricFact, MetricLevel, MetricSort, MetricValues, NamespaceGraph,
         Position, ProjectId, QualifiedName, Reference, ReferenceId, ReferenceKind, RelativePath,
-        ScanMode, Snapshot, SnapshotId, Span, Symbol, SymbolFact, SymbolId, SymbolKind, SymbolName,
-        SymbolOrigin, Timestamp, UsageQuery, Visibility,
+        ScanMode, ScanRefs, Snapshot, SnapshotId, Span, Symbol, SymbolFact, SymbolId, SymbolKind,
+        SymbolName, SymbolOrigin, Timestamp, UsageQuery, Visibility,
     };
 
     use super::fakes::{MemoryAnnotations, PROJECT};
@@ -42,6 +42,7 @@ mod tests {
             snapshot: id,
             created: Timestamp(id.get().try_into().unwrap()),
             commit: None,
+            refs: ScanRefs::default(),
             mode: ScanMode::Full,
             files: 1,
             symbols: 1,

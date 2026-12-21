@@ -98,6 +98,7 @@ impl<S: CredentialStore + 'static> SourceProvider for SourceFetcher<S> {
         Ok(FetchedSource {
             root,
             commit: fetched.commit,
+            refs: fetched.refs,
             hold: fetched.hold,
         })
     }

@@ -3,8 +3,8 @@
 
 use codeskimr_domain::{
     CommitHash, CrateUses, LanguageId, Layer, LayerEdge, Metric, NamespaceGraph, ProbableEdge,
-    ProjectId, QualifiedName, RelativePath, ScanMode, Snapshot, SnapshotId, Span, Symbol, SymbolId,
-    SymbolKind, SymbolName, Timestamp,
+    ProjectId, QualifiedName, RelativePath, ScanMode, ScanRefs, Snapshot, SnapshotId, Span, Symbol,
+    SymbolId, SymbolKind, SymbolName, Timestamp,
 };
 
 use std::collections::BTreeSet;
@@ -101,6 +101,8 @@ pub struct ScanEntry {
     pub created: Timestamp,
     /// Commit, if the source is a Git repository.
     pub commit: Option<CommitHash>,
+    /// Branch and tag of the commit (ADR 0263).
+    pub refs: ScanRefs,
     /// Full or incremental.
     pub mode: ScanMode,
     /// Number of files of the snapshot.
