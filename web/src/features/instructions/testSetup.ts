@@ -1,4 +1,4 @@
-import { resetInherited } from "./inherited";
+import { resetInherited } from "./inheritedStore";
 import { resetInstructionsFilter } from "./InstructionsScreen";
 import { resetReviewChoice } from "./ReviewTab";
 import { resetReviewSort } from "./ReviewTable";

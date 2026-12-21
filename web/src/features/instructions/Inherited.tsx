@@ -1,7 +1,7 @@
 import { For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { inheritedAnswer } from "./inherited";
+import { inheritedAnswer } from "./inheritedStore";
 import { MarkdownView } from "./MarkdownView";
 import styles from "./Instructions.module.css";
 

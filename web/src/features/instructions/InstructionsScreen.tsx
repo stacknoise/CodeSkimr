@@ -14,7 +14,7 @@ import { Filters } from "./Filters";
 import { passes } from "./filter";
 import { AgentWrite } from "./AgentWrite";
 import { Inherited, MainNote } from "./Inherited";
-import { loadInherited } from "./inherited";
+import { loadInherited } from "./inheritedStore";
 import { ReviewTab } from "./ReviewTab";
 import { Problem } from "./Problem";
 import {
