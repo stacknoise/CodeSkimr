@@ -351,6 +351,22 @@ description = "The settings of the Git history are not valid: the depth is 0 or 
 since = "1.1.0"
 
 [[codes]]
+id = "PRJ-115"
+name = "git_history_off"
+severity = "error"
+retryable = false
+description = "The Git history of the project is off, so it is not read. The owner switches it on in the settings first (ADR 0263)."
+since = "1.1.0"
+
+[[codes]]
+id = "PRJ-116"
+name = "git_history_incomplete"
+severity = "warning"
+retryable = true
+description = "The Git history was read, but not to the end: a limit of time or number was hit, or an object of the repository may not be read. The older part is missing. What was read is stored (ADR 0263)."
+since = "1.1.0"
+
+[[codes]]
 id = "PRJ-106"
 name = "project_name_ambiguous"
 severity = "error"

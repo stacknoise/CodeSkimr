@@ -595,7 +595,7 @@ fn register_views(
     (global, locations): (&GlobalOptions, &Locations),
 ) -> Result<(), CodedError> {
     let activity = &job_list(context);
-    crate::sweep_jobs::show_sweeps(catalog, activity.clone());
+    crate::background_jobs::register(registry, (catalog, locations), activity)?;
     register_search(registry, catalog, (config, locations))?;
     register_usages(registry, catalog, config, locations)?;
     add(

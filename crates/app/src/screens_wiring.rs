@@ -21,6 +21,7 @@ use codeskimr_screens::ambiguous::ScansAmbiguousPlaces;
 use codeskimr_screens::browse::{BrowseProject, BrowseSource, CancelBrowse};
 use codeskimr_screens::change_coupling::StatsChangeCoupling;
 use codeskimr_screens::git_history::{GitHistoryClear, GitHistoryGet, GitHistorySet};
+use codeskimr_screens::git_history_import::GitHistoryImport;
 use codeskimr_screens::groups::{AddGroup, AddSubProjects, MainSources, ProjectsGroups};
 use codeskimr_screens::mcp_usage::McpLogStats;
 use codeskimr_screens::repo_file::AdoptRepoFile;
@@ -89,6 +90,7 @@ pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<GitHistoryGet>()?;
     api.expose::<GitHistorySet>()?;
     api.expose::<GitHistoryClear>()?;
+    api.expose::<GitHistoryImport>()?;
     api.expose::<ProjectsGroups>()?;
     api.expose::<AddGroup>()?;
     api.expose::<AddSubProjects>()?;

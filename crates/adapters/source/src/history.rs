@@ -39,6 +39,8 @@ pub enum HistoryEnd {
     Complete,
     /// A limit was hit or an object could not be read: older commits are missing.
     Truncated,
+    /// The receiver asked to stop (a cancel or a failure of its own).
+    Stopped,
 }
 
 /// The bounds of one reading; the production values are in `consts`.
@@ -49,13 +51,13 @@ struct Limits {
 }
 
 /// Reads the first-parent history of `folder`, newest first, down to commits not older than
-/// `since` (seconds since the Unix epoch), and hands it to `sink` in batches. `None` if `folder`
-/// has no repository that may be read.
+/// `since` (seconds since the Unix epoch), and hands it to `sink` in batches; a `Break` of the sink
+/// ends the walk. `None` if `folder` has no repository that may be read.
 #[must_use]
 pub fn read_history(
     folder: &Path,
     since: i64,
-    sink: &mut dyn FnMut(Vec<GitCommitRead>),
+    sink: &mut dyn FnMut(Vec<GitCommitRead>) -> ControlFlow<()>,
 ) -> Option<HistoryEnd> {
     let limits = Limits {
         commits: MAX_HISTORY_COMMITS,
@@ -68,7 +70,7 @@ fn read_bounded(
     folder: &Path,
     since: i64,
     limits: Limits,
-    sink: &mut dyn FnMut(Vec<GitCommitRead>),
+    sink: &mut dyn FnMut(Vec<GitCommitRead>) -> ControlFlow<()>,
 ) -> Option<HistoryEnd> {
     let repository = open(folder)?;
     let mut next = Some(repository.head_id().ok()?.detach());
@@ -95,12 +97,12 @@ fn read_bounded(
         next = step.parent;
         batch.push(step.commit);
         count += 1;
-        if batch.len() >= HISTORY_BATCH {
-            sink(std::mem::take(&mut batch));
+        if batch.len() >= HISTORY_BATCH && sink(std::mem::take(&mut batch)).is_break() {
+            return Some(HistoryEnd::Stopped);
         }
     }
-    if !batch.is_empty() {
-        sink(batch);
+    if !batch.is_empty() && sink(batch).is_break() {
+        return Some(HistoryEnd::Stopped);
     }
     Some(end)
 }
@@ -217,7 +219,10 @@ mod tests {
         limits: Limits,
     ) -> (Vec<GitCommitRead>, Option<HistoryEnd>) {
         let mut all = Vec::new();
-        let end = read_bounded(dir, since, limits, &mut |batch| all.extend(batch));
+        let end = read_bounded(dir, since, limits, &mut |batch| {
+            all.extend(batch);
+            ControlFlow::Continue(())
+        });
         (all, end)
     }
 
@@ -341,6 +346,16 @@ mod tests {
             "the big parent is not read for the diff"
         );
         assert_eq!(end, Some(HistoryEnd::Truncated));
+    }
+
+    #[test]
+    fn a_break_of_the_receiver_stops_the_walk() {
+        let dir = init();
+        for name in ["a", "b"] {
+            commit_file(dir.path(), name, name);
+        }
+        let end = read_bounded(dir.path(), 0, WIDE, &mut |_| ControlFlow::Break(()));
+        assert_eq!(end, Some(HistoryEnd::Stopped));
     }
 
     #[test]

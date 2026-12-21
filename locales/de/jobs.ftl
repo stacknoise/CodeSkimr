@@ -19,6 +19,7 @@ jobs-kind-compact = Datei verkleinern
 jobs-kind-sweep = Alte Snapshots löschen
 jobs-kind-ai-explain = KI-Erklärung
 jobs-kind-ai-review = KI Codereview
+jobs-kind-git-import = Git-Verlauf lesen
 jobs-state-waiting = wartet
 jobs-project = Projekt { $project }
 jobs-since = seit { $time }
