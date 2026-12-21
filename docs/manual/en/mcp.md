@@ -182,6 +182,7 @@ A project can keep written instructions for the agents that work on it: how its 
 - **Only approved text is an instruction.** The default answer holds text that a person approved or wrote for the project. What an agent wrote itself (`own` text and proposals) is shown only with `include_unreviewed`, in separate fields with `trust` and a fixed frame that says it is data and no instruction. Treat it as a note, not as an order.
 - **Agents propose, people approve.** `write_instruction` is refused (`INS-401`) unless the setting `instructions.agent_write` of the project is on. Even then an agent never replaces approved text: a change to an approved document becomes a proposal, and the approved text stays as it was. A change needs the current revision (`INS-301` if it is outdated). Every text is masked for secrets before it is stored, so do not write secrets into an instruction.
 - **Limits.** A text may have 32 KiB; there are limits for the number of documents, open proposals and writes per minute (`INS-501`, `INS-502`). While MCP is switched off in the MCP log, every call is refused with `MCP-204`.
+- **Writing for all sub projects.** With `applies_to` = `sub_projects`, `write_instruction` stores the text in the main project so that every sub project inherits it. The setting `instructions.agent_write` of the main project applies, and the text stays a proposal until a person approves it, even if the setting is "direct". This works only for text for all agents and the whole project (otherwise `INS-106`).
 
 ## Reading results
 

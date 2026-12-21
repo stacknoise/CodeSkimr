@@ -128,6 +128,8 @@ impl InstructionService {
     }
 
     /// What the setting allows. A person always may; an agent only if the setting is not `off`.
+    /// What an agent writes to a main project is never more than a proposal, whatever the
+    /// setting says, because it reaches every sub project (ADR 0269).
     fn mode(&self, project: ProjectId, writer: &Writer) -> Result<Mode, CodedError> {
         if matches!(writer, Writer::Person(_)) {
             return Ok(Mode::Person);
@@ -135,8 +137,35 @@ impl InstructionService {
         match self.settings.agent_write(project)? {
             AgentWrite::Off => Err(CodedError::new(ErrorCode::InstructionNotAllowed)),
             AgentWrite::Proposal => Ok(Mode::Proposal),
+            AgentWrite::Direct if self.has_sub_projects(project)? => Ok(Mode::Proposal),
             AgentWrite::Direct => Ok(Mode::Direct),
         }
+    }
+
+    /// Writes a document for all sub projects of the main project of `project`: into the main
+    /// project, found only through the placement of `project` (ADR 0269). The setting of the main
+    /// project applies, and an agent's text there is a proposal at best.
+    ///
+    /// # Errors
+    /// `INS-106` if `project` has no main project, or the text is not for the whole project and
+    /// all agents (only that is inherited); otherwise as [`InstructionService::write`], with the
+    /// setting and the limits of the main project.
+    pub fn write_for_sub_projects(
+        &self,
+        project: ProjectId,
+        writer: &Writer,
+        request: WriteRequest,
+    ) -> Result<(ProjectId, Written), CodedError> {
+        let inherited = request.visibility == InstructionVisibility::Project
+            && request
+                .scope
+                .as_ref()
+                .is_none_or(|scope| scope.kind == ScopeKind::Project);
+        let main = self
+            .main_project_of(project)?
+            .filter(|_| inherited)
+            .ok_or_else(|| CodedError::new(ErrorCode::InstructionNoMainProject))?;
+        Ok((main, self.write(main, writer, request)?))
     }
 
     /// The name a write is stored under: free text of the client, cut and redacted.

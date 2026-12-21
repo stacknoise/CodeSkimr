@@ -61,6 +61,7 @@ fn write_args(body: &str, visibility: &str) -> WriteInstructionArgs {
         base_revision: None,
         reason: None,
         project: None,
+        applies_to: None,
     }
 }
 
@@ -418,4 +419,30 @@ fn the_number_of_an_inherited_document_does_not_exist_in_the_sub_project() {
         .get_instruction(&owner(), &args, "agent-a")
         .unwrap_err();
     assert_eq!(error.code(), ErrorCode::InstructionNotFound);
+}
+
+#[test]
+fn an_agent_writes_for_all_sub_projects_into_the_main_project_as_a_proposal() {
+    let service = grouped_instruction_service(&Arc::new(MemoryInstructions::default()));
+    service
+        .set_agent_write(MAIN_PROJECT, AgentWrite::Direct)
+        .unwrap();
+    let tools = tools_over(FakeAnnotations::default(), service);
+    let mut args = write_args("Rule for all", "project");
+    args.applies_to = Some("sub_projects".to_owned());
+    let answer = tools.write_instruction(&owner(), &args, "agent-a").unwrap();
+    assert_eq!(answer["project"], MAIN_PROJECT.get());
+    assert_eq!(answer["status"], "proposed");
+    let handed = tools
+        .get_instructions(&owner(), &handout_args(false), "agent-b")
+        .unwrap();
+    assert!(handed["inherited"].is_null(), "{handed}");
+    args.applies_to = Some("everywhere".to_owned());
+    let error = tools
+        .write_instruction(&owner(), &args, "agent-a")
+        .unwrap_err();
+    assert!(matches!(
+        error,
+        codeskimr_mcp::McpError::ArgumentsInvalid(_)
+    ));
 }

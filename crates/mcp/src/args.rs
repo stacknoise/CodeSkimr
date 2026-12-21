@@ -643,6 +643,11 @@ pub struct WriteInstructionArgs {
     pub reason: Option<String>,
     /// Id of the project; the project of this server if left out.
     pub project: Option<u64>,
+    /// `project` (the default): the instruction belongs to this project. `sub_projects`: it is
+    /// for all sub projects of the main project of this project and is stored in the main
+    /// project, always as a proposal that a person approves. Only `visibility` `project` and a
+    /// `project` scope can be inherited.
+    pub applies_to: Option<String>,
 }
 
 /// A layer of `edit_architecture`.

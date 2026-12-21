@@ -256,6 +256,15 @@ pub const WITHOUT_LAYER_LIMIT: usize = 100;
 
 /// Argument name reported when its value is invalid: the visibility of an instruction.
 pub const ARG_VISIBILITY: &str = "visibility";
+
+/// The argument of `write_instruction` that says whom the text is for.
+pub const ARG_APPLIES_TO: &str = "applies_to";
+
+/// `applies_to`: the text belongs to the project that is written to (the default).
+pub const APPLIES_TO_PROJECT: &str = "project";
+
+/// `applies_to`: the text is for all sub projects of the main project (ADR 0269).
+pub const APPLIES_TO_SUB_PROJECTS: &str = "sub_projects";
 /// Argument name reported when its value is invalid: the origin filter of `list_instructions`.
 pub const ARG_ORIGIN: &str = "origin";
 /// The frame of a text that nobody approved (ADR 0153). It stands in every unreviewed document,

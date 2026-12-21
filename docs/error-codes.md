@@ -309,6 +309,7 @@ Owner: `codeskimr_application, codeskimr_storage, codeskimr_mcp`
 | INS-103 | `instruction_invalid` | error | no | 1.1.0 | The title or the text of an instruction is empty, or a field does not fit the document. |
 | INS-104 | `instruction_path_not_allowed` | error | no | 1.1.0 | A file of an import or an export is not allowed: it is outside the project folder, a link, not a regular text file, not one of the names that may be written, the project has no folder on this machine, or the file could not be read or written. |
 | INS-105 | `instruction_export_empty` | error | no | 1.1.0 | The export holds no approved instruction for all agents, so no file is written; an existing file is kept. |
+| INS-106 | `instruction_no_main_project` | error | no | 1.1.0 | An instruction for all sub projects was written from a project that has no main project, or in a form that cannot be inherited (not for all agents, or not for the whole project). |
 | INS-201 | `instruction_not_found` | error | no | 1.1.0 | No instruction with this id exists, or the caller may not see it. |
 | INS-301 | `instruction_conflict` | error | no | 1.1.0 | The revision does not match: the text was changed since it was read, or since the proposal was reviewed. Nothing was saved. |
 | INS-401 | `instruction_not_allowed` | error | no | 1.1.0 | Agents may not write instructions: the setting instructions.agent_write is off. |

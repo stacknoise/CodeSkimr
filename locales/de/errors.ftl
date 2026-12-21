@@ -152,6 +152,7 @@ error-INS-102 = Der Titel, der Text oder der Grund der Anweisung ist zu lang.
 error-INS-103 = Der Titel oder der Text der Anweisung ist leer oder passt nicht.
 error-INS-104 = Die Datei ist nicht erlaubt: Sie liegt außerhalb des Projektordners, ist ein Link oder keine Textdatei oder konnte nicht gelesen oder geschrieben werden.
 error-INS-105 = Nichts zu exportieren: Keine Anweisung für alle Agenten ist freigegeben. Es wurde keine Datei geschrieben.
+error-INS-106 = Dieses Projekt hat kein Hauptprojekt, oder der Text gilt nicht für das ganze Projekt und alle Agenten; er kann daher keine Anweisung für alle Unterprojekte sein.
 error-INS-201 = Diese Anweisung gibt es nicht.
 error-INS-301 = Der Text wurde inzwischen geändert. Es wurde nichts gespeichert.
 error-INS-401 = Agenten dürfen keine Anweisungen schreiben: Die Einstellung ist aus.

@@ -276,8 +276,19 @@ fn share_of(ask: &HandoutAsk) -> HandoutAsk {
 }
 
 impl InstructionService {
+    /// Whether `project` is a main project: it has at least one sub project.
+    pub(super) fn has_sub_projects(&self, project: ProjectId) -> Result<bool, CodedError> {
+        match &self.groups {
+            Some(groups) => Ok(!groups.sub_projects(project)?.is_empty()),
+            None => Ok(false),
+        }
+    }
+
     /// The main project of `project`, found only through its placement.
-    fn main_project_of(&self, project: ProjectId) -> Result<Option<ProjectId>, CodedError> {
+    pub(super) fn main_project_of(
+        &self,
+        project: ProjectId,
+    ) -> Result<Option<ProjectId>, CodedError> {
         match &self.groups {
             Some(groups) => Ok(groups.placement(project)?.and_then(|found| found.parent)),
             None => Ok(None),
