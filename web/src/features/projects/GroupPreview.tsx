@@ -60,7 +60,7 @@ export function Preview(props: {
   // Keyed by path (a string), so renaming one project keeps its input and thus the focus.
   const paths = createMemo(() => props.choice.chosen().map((sub) => sub.path));
   const subOf = (path: string) => () =>
-    props.choice.chosen().find((sub) => sub.path === path) as SubChoice;
+    props.choice.chosen().find((sub) => sub.path === path) ?? { path, name: "" };
   return (
     <div class={styles.preview}>
       <h3 class={styles.heading}>{t(I18N_KEYS.PROJECTS_GROUP_WILL_CREATE)}</h3>
