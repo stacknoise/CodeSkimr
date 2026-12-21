@@ -20,7 +20,7 @@ pub const GIT_HISTORY_SET: &str = "git_history.set";
 pub const GIT_HISTORY_SET_TITLE: &str = i18n::COMMAND_GIT_HISTORY_SET_TITLE;
 /// Description key of `git_history.set`.
 pub const GIT_HISTORY_SET_DESCRIPTION: &str = i18n::COMMAND_GIT_HISTORY_SET_DESCRIPTION;
-/// Id of the command that deletes the stored history.
+/// Id of the command that reads the Git history of a project.
 pub const GIT_HISTORY_IMPORT: &str = "git_history.import";
 /// Title of that command.
 pub const GIT_HISTORY_IMPORT_TITLE: &str = i18n::COMMAND_GIT_HISTORY_IMPORT_TITLE;

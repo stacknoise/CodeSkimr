@@ -3,8 +3,7 @@
 //! history of a project (ADR 0263). One place that sets them up keeps the composition root of
 //! the UI commands (ADR 0213) from growing.
 
-use std::collections::HashSet;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use codeskimr_application::activity::Activity;
 use codeskimr_application::error::CodedError;
@@ -38,7 +37,7 @@ pub(crate) fn register(
             reader: Arc::new(reader),
             activity: activity.clone(),
             clock: Arc::new(SystemClock),
-            running: Mutex::new(HashSet::new()),
+            running: Arc::default(),
         }),
     )
 }

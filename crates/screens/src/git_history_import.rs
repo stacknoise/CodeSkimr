@@ -41,7 +41,39 @@ pub struct GitImportPorts {
     /// The time, to count the depth back from now.
     pub clock: Arc<dyn Clock>,
     /// The projects whose history is read just now: at most one reading each.
-    pub running: Mutex<HashSet<ProjectId>>,
+    pub running: Arc<Running>,
+}
+
+/// The projects whose history is read just now.
+#[derive(Default)]
+pub struct Running(Mutex<HashSet<ProjectId>>);
+
+/// The place of a project in [`Running`]; it is given back when the value is dropped, so a reading
+/// that panics or never starts does not lock the project until the next start of the program.
+struct Slot {
+    running: Arc<Running>,
+    project: ProjectId,
+}
+
+impl Running {
+    /// Takes the place of the project, or `None` if it is taken.
+    fn take(self: &Arc<Self>, project: ProjectId) -> Option<Slot> {
+        let first = self.places().insert(project);
+        first.then(|| Slot {
+            running: Arc::clone(self),
+            project,
+        })
+    }
+
+    fn places(&self) -> std::sync::MutexGuard<'_, HashSet<ProjectId>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+impl Drop for Slot {
+    fn drop(&mut self) {
+        self.running.places().remove(&self.project);
+    }
 }
 
 /// The answer of `git_history.import`.
@@ -84,13 +116,19 @@ impl Command for GitHistoryImport {
         access::require(request.principal, Permission::Manage)?;
         let project = ProjectId::new(request.input.project);
         self.ports.projects.project(project)?;
-        let settings = self.ports.store.git_settings(project)?;
-        if !settings.enabled {
-            return Err(CodedError::new(ErrorCode::GitHistoryOff));
-        }
+        let settings = enabled(self.ports.store.git_settings(project)?)?;
         Ok(GitImportStarted {
             started: launch(&self.ports, project, &settings),
         })
+    }
+}
+
+/// The settings if the history is on, else `PRJ-115`.
+fn enabled(settings: GitHistorySettings) -> Result<GitHistorySettings, CodedError> {
+    if settings.enabled {
+        Ok(settings)
+    } else {
+        Err(CodedError::new(ErrorCode::GitHistoryOff))
     }
 }
 
@@ -104,45 +142,30 @@ fn cutoff(settings: &GitHistorySettings, now: i64) -> i64 {
         .max(0)
 }
 
-/// Takes the place of the project and starts the thread; `false` if the project has its place.
+/// Takes the place of the project and starts the thread; `false` if the project has its place
+/// or the thread did not start.
 fn launch(ports: &Arc<GitImportPorts>, project: ProjectId, settings: &GitHistorySettings) -> bool {
-    let first = ports
-        .running
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .insert(project);
-    if !first {
+    let Some(slot) = ports.running.take(project) else {
         return false;
-    }
+    };
     let since = cutoff(settings, ports.clock.now().0);
     let token = CancelToken::new();
     let handle = ports
         .activity
         .begin(JobKind::GitImport, project, Some(token.clone()));
     let worker = Arc::clone(ports);
-    let spawned = thread::Builder::new()
+    thread::Builder::new()
         .name(GIT_IMPORT_THREAD_NAME.to_owned())
         .spawn(move || {
+            let _slot = slot;
             run(
                 (worker.reader.as_ref(), worker.store.as_ref()),
                 (project, since),
                 &token,
                 handle,
             );
-            worker
-                .running
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .remove(&project);
-        });
-    if spawned.is_err() {
-        ports
-            .running
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .remove(&project);
-    }
-    true
+        })
+        .is_ok()
 }
 
 /// Reads the history and stores it batch by batch; closes the row of the job with the outcome.
@@ -299,6 +322,41 @@ mod tests {
         );
         assert_eq!(row.status, JobStatus::Failed);
         assert_eq!(row.code, Some(ErrorCode::ProjectSourceInvalid));
+    }
+
+    #[test]
+    fn a_project_has_one_place_and_gives_it_back_even_after_a_panic() {
+        let running = Arc::new(Running::default());
+        let slot = running.take(PROJECT).expect("free");
+        assert!(running.take(PROJECT).is_none(), "taken");
+        assert!(running.take(ProjectId::new(4)).is_some(), "another project");
+        drop(slot);
+        let again = Arc::clone(&running);
+        let panicked = std::panic::catch_unwind(move || {
+            let _slot = again.take(PROJECT).expect("free again");
+            panic!("the reading failed");
+        });
+        assert!(panicked.is_err());
+        assert!(running.take(PROJECT).is_some(), "given back by the unwind");
+    }
+
+    #[test]
+    fn the_command_needs_the_proof_of_the_screen_and_the_right_to_manage() {
+        assert!(matches!(GitHistoryImport::UI_PROOF, UiProof::Required));
+        assert_eq!(GitHistoryImport::DESCRIPTOR.permission, Permission::Manage);
+    }
+
+    #[test]
+    fn a_project_with_the_history_off_is_refused_with_prj_115() {
+        let off = GitHistorySettings::default();
+        assert!(!off.enabled);
+        let refused = enabled(off).err().map(|error| error.code());
+        assert_eq!(refused, Some(ErrorCode::GitHistoryOff));
+        let on = GitHistorySettings {
+            enabled: true,
+            ..GitHistorySettings::default()
+        };
+        assert!(enabled(on).is_ok());
     }
 
     #[test]
