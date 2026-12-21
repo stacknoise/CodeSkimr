@@ -1,4 +1,4 @@
-import { Show } from "solid-js";
+import { createEffect, Show } from "solid-js";
 import { currentLanguage, t } from "../shared/i18n/i18n";
 import { I18N_KEYS } from "../shared/i18n/keys";
 import { activeProject } from "../shared/project/active";
@@ -7,6 +7,7 @@ import { Icon } from "../shared/ui/Icon";
 import { ExportButton } from "../features/export/ExportButton";
 import { ago } from "../features/projects/format";
 import { SOURCE_KIND } from "../features/projects/consts";
+import { mainOf, refreshGroups } from "../features/projects/groups";
 import { projects } from "../features/projects/projects";
 import type { ProjectRow } from "../features/projects/types";
 import { CHIP_SEPARATOR, PROJECTS_ROUTE } from "./consts";
@@ -29,10 +30,21 @@ function chipText(project: ProjectRow): string {
  * (blueprint 15.2). Nothing is shown until a project is open. */
 export function ProjectCrumb() {
   const project = () => projects().find((row) => row.id === activeProject());
+  const main = () => {
+    const id = activeProject();
+    const mainId = id === null || id === undefined ? null : mainOf(id);
+    return projects().find((row) => row.id === mainId);
+  };
+  createEffect(() => {
+    if (activeProject() !== null) void refreshGroups();
+  });
   return (
     <Show when={project()}>
       {(row) => (
         <>
+          <Show when={main()}>
+            {(parent) => <Crumb name={parent().name} href={PROJECTS_ROUTE.path} muted={true} />}
+          </Show>
           <Crumb name={row().name} href={PROJECTS_ROUTE.path} />
           <span class={styles.chip}>
             <Icon name={ICON_BRANCH} size={ICON_SIZE_SMALL} />

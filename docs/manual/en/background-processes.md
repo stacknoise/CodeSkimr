@@ -27,7 +27,7 @@ Three tabs:
 
 ![The tab "Ended"](../../screenshots/background-jobs/ended-petrol.png)
 
-- "Skipped" appears for the check of stage 2 when it did not start, for example because of the pause after the last run; the row names the reason.
+- "Skipped" appears for the check of stage 2 when it did not start, for example because of the pause after the last run; the row names the reason. If stage 2 is not active for a project (off or not confirmed), no row appears at all.
 - The deletion of old snapshots runs in the background after a scan and keeps the file of the project busy; other writes to the project can be refused with the error `STO-302` meanwhile and can be repeated afterwards.
 - The history of the scans of a project (what was scanned, with which result) stays on the tab "Scan" of the project.
 
