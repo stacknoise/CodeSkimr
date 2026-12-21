@@ -95,6 +95,8 @@ install_hint = "install Coursier (cs), then: cs bootstrap --standalone --bat=tru
 args = ["index", "--output", "{output}"]
 env_allow = ["JAVA_HOME", "GRADLE_USER_HOME", "GRADLE_HOME", "MAVEN_HOME", "M2_HOME", "COURSIER_CACHE"]
 home_dirs = { GRADLE_USER_HOME = ".gradle", COURSIER_CACHE = ".cache/coursier" }
+# scip-java hooks into Maven or Gradle: without one of these files in the project folder (or above it) there is nothing to index, which is no failure.
+project_files = ["pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"]
 
 [indexer.tool]
 program = "scip-java"

@@ -129,7 +129,8 @@ function Body(props: { project: number; onClose: () => void }) {
   return (
     <>
       <Show when={answer.loading}>
-        <p class={styles.note} role="status">
+        <p class={`${styles.note} ${styles.loading}`} role="status">
+          <span class={styles.spinner} aria-hidden="true" />
           {t(I18N_KEYS.SCAN_AMBIGUOUS_LOADING)}
         </p>
       </Show>
