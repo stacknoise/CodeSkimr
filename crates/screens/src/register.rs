@@ -175,6 +175,22 @@ where
     }
 }
 
+/// Registers the command that resolves the base of "change since" (ADR 0263).
+fn register_snapshot_base<S>(registry: &mut Registry, store: &Arc<S>) -> Result<(), CodedError>
+where
+    S: ProjectRepository + CodeIndex + 'static,
+{
+    add(
+        registry,
+        SnapshotsResolveBase {
+            ports: Arc::new(BasePorts {
+                projects: store.clone(),
+                index: store.clone(),
+            }),
+        },
+    )
+}
+
 /// What one store has to give for all pages of this crate.
 pub trait PageStore:
     ProjectRepository
@@ -225,15 +241,7 @@ where
             clock,
         },
     )?;
-    add(
-        registry,
-        SnapshotsResolveBase {
-            ports: Arc::new(BasePorts {
-                projects: store.clone(),
-                index: store.clone(),
-            }),
-        },
-    )?;
+    register_snapshot_base(registry, store)?;
     register_test_reach(
         registry,
         TestReachPorts {
