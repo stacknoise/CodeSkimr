@@ -10,7 +10,7 @@ import type { ProjectRow } from "./types";
 import styles from "./Overview.module.css";
 
 /** The card with the login of a Git project and the button that opens the dialog to choose
- * another (ADR 0264). A folder project has no login, and a sub project uses the login of its
+ * another (ADR 0267). A folder project has no login, and a sub project uses the login of its
  * main project, so the card is not shown for them. A row of an export has no `credential`. */
 export function CredentialCard(props: { row: ProjectRow }) {
   const [open, setOpen] = createSignal(false);

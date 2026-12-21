@@ -1,4 +1,4 @@
-//! The login of a Git project that exists (ADR 0264; adapter: `codeskimr_storage`).
+//! The login of a Git project that exists (ADR 0267; adapter: `codeskimr_storage`).
 
 use codeskimr_domain::{CredentialId, Project, ProjectId};
 

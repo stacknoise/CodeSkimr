@@ -1,4 +1,4 @@
-# 0264 – The login of a project that exists can be chosen afterwards
+# 0267 – The login of a project that exists can be chosen afterwards
 
 Status: accepted (the product owner asked for it on 2026-12-21 with "Ja bitte" and "Das soll über einen Button und ein Popup möglich sein"). Label `security-sensitive`. Follows up ADR 0253 (a Git source without a credential has no login).
 

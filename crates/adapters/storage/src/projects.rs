@@ -141,7 +141,7 @@ impl ProjectDb {
         .map_err(CodedError::from)
     }
 
-    /// Names the credential that a Git project logs in with, or none (ADR 0264). Source address,
+    /// Names the credential that a Git project logs in with, or none (ADR 0267). Source address,
     /// branch, name, scans and layers stay as they are.
     ///
     /// # Errors
