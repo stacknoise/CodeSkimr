@@ -8,7 +8,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 
 ### Rust crates
 
-534 crates: the normal and build dependencies of the shipped crates for all platforms (the Windows and macOS crates are in it); test-only crates are not listed. The licences are those that `deny.toml` allows; the daily job checks it.
+536 crates: the normal and build dependencies of the shipped crates for all platforms (the Windows and macOS crates are in it); test-only crates are not listed. The licences are those that `deny.toml` allows; the daily job checks it.
 
 ### Direct dependencies (67)
 
@@ -38,7 +38,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | [notify](https://crates.io/crates/notify) | 9.0.1 | CC0-1.0 |  |
 | [process-wrap](https://crates.io/crates/process-wrap) | 10.0.1 | Apache-2.0 OR MIT |  |
 | [reqwest](https://crates.io/crates/reqwest) | 0.13.5 | MIT OR Apache-2.0 |  |
-| [rfd](https://crates.io/crates/rfd) | 0.17.2 | MIT |  |
+| [rfd](https://crates.io/crates/rfd) | 0.18.0 | MIT |  |
 | [rmcp](https://crates.io/crates/rmcp) | 3.10.0 | Apache-2.0 |  |
 | [rpassword](https://crates.io/crates/rpassword) | 7.5.5 | Apache-2.0 |  |
 | [rusqlite](https://crates.io/crates/rusqlite) | 0.42.0 | MIT | bundles the C library SQLite (public domain), compiled into the program |
@@ -54,7 +54,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | [tower-service](https://crates.io/crates/tower-service) | 0.3.3 | MIT |  |
 | [tracing](https://crates.io/crates/tracing) | 0.1.44 | MIT |  |
 | [tracing-subscriber](https://crates.io/crates/tracing-subscriber) | 0.3.23 | MIT |  |
-| [tray-icon](https://crates.io/crates/tray-icon) | 0.26.1 | MIT OR Apache-2.0 |  |
+| [tray-icon](https://crates.io/crates/tray-icon) | 0.28.0 | MIT OR Apache-2.0 |  |
 | [tree-sitter](https://crates.io/crates/tree-sitter) | 0.27.2 | MIT | C runtime of Tree-sitter, compiled into the program |
 | [tree-sitter-c](https://crates.io/crates/tree-sitter-c) | 0.24.2 | MIT |  |
 | [tree-sitter-c-sharp](https://crates.io/crates/tree-sitter-c-sharp) | 0.23.5 | MIT |  |
@@ -82,7 +82,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | [yaml-rust2](https://crates.io/crates/yaml-rust2) | 0.13.2 | MIT OR Apache-2.0 |  |
 | [zeroize](https://crates.io/crates/zeroize) | 1.9.1 | Apache-2.0 OR MIT |  |
 
-### Transitive dependencies (467)
+### Transitive dependencies (469)
 
 | Crate | Version | Licence |
 |---|---|---|
@@ -317,7 +317,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | miniz_oxide | 0.8.9 | MIT OR Zlib OR Apache-2.0 |
 | miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 |
 | mio | 1.2.4 | MIT |
-| muda | 0.21.2 | Apache-2.0 OR MIT |
+| muda | 0.22.3 | Apache-2.0 OR MIT |
 | native-tls | 0.2.18 | MIT OR Apache-2.0 |
 | ndk | 0.9.0 | MIT OR Apache-2.0 |
 | ndk-context | 0.1.1 | MIT OR Apache-2.0 |
@@ -357,7 +357,9 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | objc2-quartz-core | 0.2.2 | MIT |
 | objc2-symbols | 0.2.2 | MIT |
 | objc2-ui-kit | 0.2.2 | MIT |
+| objc2-ui-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-uniform-type-identifiers | 0.2.2 | MIT |
+| objc2-uniform-type-identifiers | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-user-notifications | 0.2.2 | MIT |
 | once_cell | 1.21.4 | MIT OR Apache-2.0 |
 | openssl | 0.10.82 | Apache-2.0 |
