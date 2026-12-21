@@ -114,6 +114,16 @@ mod tests {
     }
 
     #[test]
+    fn the_case_of_a_sub_project_name_does_not_matter() {
+        let rules = bridges(10, "project = \"backend\"", "project = \"web\"");
+        let mut capitals = subs();
+        capitals[0].name = "Backend".to_owned();
+        capitals[1].name = "Web".to_owned();
+        assert!(check_sides(&rules, &["Backend", "Web"]).is_ok());
+        assert_eq!(pairs_of(&link_main(&rules, &capitals)).len(), 2);
+    }
+
+    #[test]
     fn scans_further_apart_than_the_hint_name_the_oldest_sub_project() {
         let rules = bridges(10, "project = \"backend\"", "project = \"web\"");
         let day = 86_400;

@@ -64,12 +64,13 @@ impl BridgeSide {
     }
 
     /// Whether the side means the symbols of the sub project `name`: it names that sub project or
-    /// all of them. A side that names none means no sub project.
+    /// all of them. The case of the name does not matter. A side that names none means no sub
+    /// project.
     #[must_use]
     pub fn names_project(&self, name: &str) -> bool {
-        self.project
-            .as_deref()
-            .is_some_and(|wanted| wanted == name || wanted == BRIDGE_ALL_PROJECTS)
+        self.project.as_deref().is_some_and(|wanted| {
+            wanted.eq_ignore_ascii_case(name) || wanted == BRIDGE_ALL_PROJECTS
+        })
     }
 
     /// Whether a symbol of `language` in the file `path` with the qualified name `qualified_name`

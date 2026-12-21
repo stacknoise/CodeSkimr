@@ -127,7 +127,7 @@ language = "typescript"
 ```
 
 - `project` is looked up only among the sub projects of this main project, never among all
-  projects of the program. A side without it, or one that names something else, is `CFG-114`.
+  projects of the program. The case of the name does not matter. A side without it, or one that names something else, is `CFG-114`.
   The other conditions of a side work as inside one project; `project` alone does not make a side
   valid.
 - The pass reads the newest snapshot of each sub project that a rule names, read-only, and stores

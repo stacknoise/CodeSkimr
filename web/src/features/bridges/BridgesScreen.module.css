@@ -27,6 +27,13 @@
     flex-shrink: 0;
 }
 
+.legend {
+    margin: 0;
+    padding: var(--space-8) var(--space-16) var(--space-12);
+    font-size: 12px;
+    color: var(--muted);
+}
+
 .cardTitle {
     padding: var(--space-8) var(--space-16);
     border-bottom: 1px solid var(--line);
@@ -186,7 +193,7 @@
     font-family: var(--font-mono);
     font-size: 16px;
     font-weight: 600;
-    fill: var(--text);
+    fill: var(--ink);
 }
 
 .nodeInfo {
@@ -227,5 +234,5 @@
 .chip text {
     font-size: 12px;
     font-weight: 600;
-    fill: var(--text);
+    fill: var(--ink);
 }

@@ -74,10 +74,10 @@ pub fn check_sides(bridges: &Bridges, names: &[&str]) -> Result<(), CodedError> 
         .iter()
         .flat_map(|rule| [&rule.provider, &rule.consumer]);
     for side in sides {
-        let known = side
-            .project
-            .as_deref()
-            .is_some_and(|wanted| wanted == BRIDGE_ALL_PROJECTS || names.contains(&wanted));
+        let known = side.project.as_deref().is_some_and(|wanted| {
+            wanted == BRIDGE_ALL_PROJECTS
+                || names.iter().any(|name| name.eq_ignore_ascii_case(wanted))
+        });
         if !known {
             return Err(CodedError::new(ErrorCode::BridgeProjectUnknown));
         }

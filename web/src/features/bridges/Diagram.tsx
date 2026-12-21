@@ -269,7 +269,7 @@ export function Diagram(props: { data: BridgesOut; running: boolean }) {
           selected={selected()}
           onSelect={(arrow) => setPicked(pairKey(arrow))}
         />
-        <p class={styles.note}>{t(I18N_KEYS.BRIDGES_DIAGRAM_LEGEND)}</p>
+        <p class={styles.legend}>{t(I18N_KEYS.BRIDGES_DIAGRAM_LEGEND)}</p>
       </div>
       <Show
         when={selected()}
