@@ -11,7 +11,7 @@ use codeskimr_application::config::{
 use codeskimr_application::conventions::ConventionChecker;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::instructions::InstructionService;
-use codeskimr_application::instructions::memory::{MemoryInstructions, NoRedaction};
+use codeskimr_application::instructions::memory::{MemoryInstructions, NoRedaction, PlacedGroups};
 use codeskimr_application::ports::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnalyzeRequest, AnnotationCreation,
     AnnotationFilter, AnnotationStore, AnnotationUpdate, Clock, CodeIndex, CodeSpan, Compaction,
@@ -1907,54 +1907,10 @@ pub fn grouped_instruction_service(store: &Arc<MemoryInstructions>) -> Arc<Instr
         Arc::new(NoRedaction),
         Arc::new(FixedClock),
     );
-    Arc::new(service.with_groups(Arc::new(MainOfProject)))
-}
-
-/// `PROJECT` lies below `MAIN_PROJECT`; nothing else is placed.
-struct MainOfProject;
-
-impl codeskimr_application::ports::ProjectGroups for MainOfProject {
-    fn placement(&self, id: ProjectId) -> Result<Option<codeskimr_domain::Placement>, CodedError> {
-        Ok((id == PROJECT).then(|| codeskimr_domain::Placement {
-            parent: Some(MAIN_PROJECT),
-            path: codeskimr_domain::RelativePath::new("backend").unwrap(),
-        }))
-    }
-
-    fn sub_projects(
-        &self,
-        _: ProjectId,
-    ) -> Result<codeskimr_application::ports::SubFolders, CodedError> {
-        Ok(Vec::new())
-    }
-
-    fn clone_paths(
-        &self,
-        _: &ProjectSource,
-    ) -> Result<Vec<codeskimr_domain::RelativePath>, CodedError> {
-        Ok(Vec::new())
-    }
-
-    fn groups(&self) -> Result<codeskimr_application::ports::GroupList, CodedError> {
-        Ok(Vec::new())
-    }
-
-    fn add_group(
-        &self,
-        _: ProjectName,
-        _: ProjectSource,
-        _: &[codeskimr_application::ports::SubProjectRequest],
-    ) -> Result<codeskimr_application::ports::ProjectGroup, CodedError> {
-        Err(CodedError::new(ErrorCode::ProjectNotFound))
-    }
-
-    fn add_sub_projects(
-        &self,
-        _: ProjectId,
-        _: &[codeskimr_application::ports::SubProjectRequest],
-    ) -> Result<Vec<Project>, CodedError> {
-        Ok(Vec::new())
-    }
+    Arc::new(service.with_groups(Arc::new(PlacedGroups {
+        sub: PROJECT,
+        main: MAIN_PROJECT,
+    })))
 }
 
 /// Tools over the same fakes, with these annotations and this service of the instructions.

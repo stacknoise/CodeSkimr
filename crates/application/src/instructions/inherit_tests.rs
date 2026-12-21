@@ -3,16 +3,13 @@
 use std::sync::Arc;
 
 use codeskimr_domain::{
-    AgentWrite, InstructionContent, InstructionScope, InstructionVisibility, Place, Placement,
-    Project, ProjectId, ProjectName, ProjectSource, RelativePath, ScopeKind, Timestamp,
+    AgentWrite, InstructionContent, InstructionScope, InstructionVisibility, Place, ProjectId,
+    ScopeKind, Timestamp,
 };
 
-use super::memory::MemoryInstructions;
+use super::memory::{MemoryInstructions, PlacedGroups};
 use super::{HandoutAsk, InstructionService, WriteRequest, Writer};
-use crate::error::CodedError;
-use crate::ports::{
-    Clock, ProjectGroup, ProjectGroups, SubFolders, SubProjectRequest, TextRedactor,
-};
+use crate::ports::{Clock, TextRedactor};
 
 const MAIN: ProjectId = ProjectId::new(1);
 const SUB: ProjectId = ProjectId::new(2);
@@ -34,56 +31,14 @@ impl TextRedactor for Keep {
     }
 }
 
-/// `SUB` lies below `MAIN`; every other project has no main project.
-struct Placed;
-
-impl ProjectGroups for Placed {
-    fn placement(&self, id: ProjectId) -> Result<Option<Placement>, CodedError> {
-        Ok((id == SUB).then(|| Placement {
-            parent: Some(MAIN),
-            path: RelativePath::new("backend").unwrap(),
-        }))
-    }
-
-    fn sub_projects(&self, _: ProjectId) -> Result<SubFolders, CodedError> {
-        Ok(Vec::new())
-    }
-
-    fn clone_paths(&self, _: &ProjectSource) -> Result<Vec<RelativePath>, CodedError> {
-        Ok(Vec::new())
-    }
-
-    fn groups(&self) -> Result<crate::ports::GroupList, CodedError> {
-        Ok(Vec::new())
-    }
-
-    fn add_group(
-        &self,
-        _: ProjectName,
-        _: ProjectSource,
-        _: &[SubProjectRequest],
-    ) -> Result<ProjectGroup, CodedError> {
-        Ok(unused())
-    }
-
-    fn add_sub_projects(
-        &self,
-        _: ProjectId,
-        _: &[SubProjectRequest],
-    ) -> Result<Vec<Project>, CodedError> {
-        Ok(Vec::new())
-    }
-}
-
-fn unused() -> ProjectGroup {
-    unreachable!("the tests only read placements")
-}
-
 fn service(with_groups: bool) -> InstructionService {
     let store = Arc::new(MemoryInstructions::default());
     let service = InstructionService::new((store.clone(), store), Arc::new(Keep), Arc::new(Fixed));
     if with_groups {
-        service.with_groups(Arc::new(Placed))
+        service.with_groups(Arc::new(PlacedGroups {
+            sub: SUB,
+            main: MAIN,
+        }))
     } else {
         service
     }
@@ -179,8 +134,8 @@ fn nothing_unreviewed_is_inherited_not_even_for_the_asking_caller() {
     let handed = service
         .handout(SUB, "a", (&Place::default(), ask(usize::MAX, usize::MAX)))
         .unwrap();
-    assert!(handed.inherited.approved.is_empty());
-    assert!(handed.unreviewed.is_empty());
+    assert_eq!(handed.inherited.approved, Vec::new());
+    assert_eq!(handed.unreviewed, Vec::new());
 }
 
 #[test]
