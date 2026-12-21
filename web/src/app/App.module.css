@@ -51,6 +51,11 @@
     font-weight: 600;
 }
 
+.crumbMuted {
+    color: var(--muted);
+    font-weight: 600;
+}
+
 .chip {
     display: inline-flex;
     align-items: center;
