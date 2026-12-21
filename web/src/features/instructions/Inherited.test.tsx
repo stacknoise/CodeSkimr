@@ -21,12 +21,15 @@ const FROM = {
   ],
 };
 
-function serveWith(inherited: Record<string, unknown>) {
+function serveWith(inherited: Record<string, unknown> | null) {
   serve({
     "instructions.list": () => answer({ schema: 1, instructions: [] }),
     "instructions.settings_get": () =>
       answer({ schema: 1, agent_write: "proposal", values: ["off", "proposal", "direct"] }),
-    "instructions.inherited": () => answer({ schema: 1, ...inherited }),
+    "instructions.inherited": () =>
+      inherited === null
+        ? new Response("{}", { status: 500 })
+        : answer({ schema: 1, ...inherited }),
   });
 }
 
@@ -46,11 +49,7 @@ describe("inherited instructions", () => {
   });
 
   it("leaves the block out when the read fails", async () => {
-    serve({
-      "instructions.list": () => answer({ schema: 1, instructions: [] }),
-      "instructions.settings_get": () =>
-        answer({ schema: 1, agent_write: "proposal", values: ["off", "proposal", "direct"] }),
-    });
+    serveWith(null);
     render(() => <InstructionsScreen />);
     await waitFor(() => expect(screen.queryByText(/Inherited from/)).toBeNull());
   });
