@@ -236,6 +236,10 @@ export interface SnapshotEntry {
   /** Seconds since the Unix epoch, when that scan ended. */
   created: number;
   commit: string | null;
+  /** The branch of that scan; `null` for a source without Git, a detached `HEAD` and old scans. */
+  branch: string | null;
+  /** A tag that points at the commit; `null` if there is none. */
+  tag: string | null;
   mode: "full" | "incremental";
   files: number;
   symbols: number;

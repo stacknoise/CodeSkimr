@@ -1,8 +1,8 @@
 //! Getting the code to scan (adapter: `codeskimr_source`).
 
 use codeskimr_domain::{
-    CommitHash, ContentHash, FolderPath, LanguageId, Project, ProjectSource, RelativePath, Scope,
-    SourceFile,
+    CommitHash, ContentHash, FolderPath, LanguageId, Project, ProjectSource, RelativePath,
+    ScanRefs, Scope, SourceFile,
 };
 
 use codeskimr_codes::ErrorCode;
@@ -53,6 +53,8 @@ pub struct FetchedSource {
     pub root: FolderPath,
     /// Commit that was checked out, if the source is a Git repository.
     pub commit: Option<CommitHash>,
+    /// Branch and tag of that commit (ADR 0263).
+    pub refs: ScanRefs,
     /// Keeps the folder as it is until the scan that reads it has ended; empty for a source that
     /// nobody replaces.
     pub hold: SourceHold,

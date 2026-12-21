@@ -224,9 +224,11 @@ function Cells(props: {
   return (
     <tr class={props.newest ? styles.current : undefined}>
       <FirstCell {...props} />
+      <td class={styles.number}>{props.entry.branch ?? t(I18N_KEYS.SCAN_UNAVAILABLE)}</td>
       <td class={styles.number}>
         {props.entry.commit?.slice(0, SHORT_COMMIT_LENGTH) ?? t(I18N_KEYS.SCAN_UNAVAILABLE)}
       </td>
+      <td class={styles.number}>{props.entry.tag ?? t(I18N_KEYS.SCAN_UNAVAILABLE)}</td>
       <td class={styles.number}>
         {props.entry.files_changed === null
           ? t(I18N_KEYS.SCAN_UNAVAILABLE)

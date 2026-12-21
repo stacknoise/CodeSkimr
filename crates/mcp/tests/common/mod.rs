@@ -37,9 +37,9 @@ use codeskimr_domain::{
     LayerEdge, LayerName, Loc, Metric, MetricKind, MetricValue, NamespaceEdge, NamespaceGraph,
     NamespaceNode, Position, Principal, ProbableEdge, Project, ProjectId, ProjectName,
     ProjectSource, QualifiedName, Reference, ReferenceId, ReferenceKind, RelativePath, RiskLimits,
-    ScanLevel, ScanMode, ScanOrigin, SkipReason, Snapshot, SnapshotId, SnapshotStats, SourceFile,
-    Span, Symbol, SymbolBaseline, SymbolCounts, SymbolId, SymbolKind, SymbolLines, SymbolName,
-    Timestamp, ToolFinding, ToolReport, ToolRole, ToolState, UsageQuery, Visibility,
+    ScanLevel, ScanMode, ScanOrigin, ScanRefs, SkipReason, Snapshot, SnapshotId, SnapshotStats,
+    SourceFile, Span, Symbol, SymbolBaseline, SymbolCounts, SymbolId, SymbolKind, SymbolLines,
+    SymbolName, Timestamp, ToolFinding, ToolReport, ToolRole, ToolState, UsageQuery, Visibility,
 };
 use codeskimr_domain::{Assessment, RankingQuery, SyntaxProblem, SyntaxProblemKind, UnusedReason};
 use codeskimr_i18n::Messages;
@@ -144,6 +144,7 @@ fn logged(scan: u64, snapshot: u64, files_changed: Option<u32>) -> ScanEntry {
         snapshot: SnapshotId::new(snapshot),
         created: Timestamp(SCANNED_AT + i64::try_from(scan).unwrap_or_default()),
         commit: None,
+        refs: ScanRefs::default(),
         mode: ScanMode::Full,
         files: 3,
         symbols: 9,
@@ -2066,6 +2067,7 @@ fn scan_entry(id: u64) -> codeskimr_application::ports::ScanEntry {
         snapshot: SnapshotId::new(id),
         created: codeskimr_domain::Timestamp(1_700_000_000 + i64::try_from(id).unwrap()),
         commit: None,
+        refs: codeskimr_domain::ScanRefs::default(),
         mode: codeskimr_domain::ScanMode::Full,
         files: 4,
         symbols: 9,

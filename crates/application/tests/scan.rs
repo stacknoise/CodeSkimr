@@ -38,8 +38,8 @@ use codeskimr_domain::{
     Fingerprints, FolderPath, LanguageId, Loc, Metric, MetricKind, MetricValue, ModelError,
     Permission, PermissionSet, Position, Principal, Project, ProjectId, ProjectName, ProjectSource,
     QualifiedName, Reference, ReferenceId, ReferenceKind, RelativePath, ScanLevel, ScanMode,
-    ScanOrigin, Scope, Snapshot, SnapshotId, SnapshotStats, SourceFile, Span, Symbol, SymbolCounts,
-    SymbolId, SymbolKind, SymbolName, SymbolOrigin, SymbolPair, Timestamp,
+    ScanOrigin, ScanRefs, Scope, Snapshot, SnapshotId, SnapshotStats, SourceFile, Span, Symbol,
+    SymbolCounts, SymbolId, SymbolKind, SymbolName, SymbolOrigin, SymbolPair, Timestamp,
 };
 use common::InMemoryConsent;
 use fakes::{MemoryAnnotations, MemoryStates, step, symbol};
@@ -227,6 +227,7 @@ impl SourceProvider for World {
         Ok(FetchedSource {
             root: model(FolderPath::new("/work"))?,
             commit: Some(model(CommitHash::new("abc"))?),
+            refs: ScanRefs::default(),
             hold: self
                 .hold_drops
                 .as_ref()

@@ -63,6 +63,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0057_symbol_return_type.sql"),
     include_str!("../migrations/0058_annotation_origin.sql"),
     include_str!("../migrations/0059_annotation_origin_check.sql"),
+    include_str!("../migrations/0060_scan_refs.sql"),
 ];
 
 /// The key of the number of scans a project keeps in `project_settings` (ADR 0133).

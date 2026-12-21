@@ -27,6 +27,7 @@ mod mentions;
 mod overview;
 mod paths;
 mod redact;
+mod refs;
 mod requirement;
 mod stale;
 mod text;

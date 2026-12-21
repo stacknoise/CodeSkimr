@@ -6,7 +6,7 @@ mod common;
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::ports::{FetchedSource, SourceProvider};
 use codeskimr_codes::{Coded, ErrorCode};
-use codeskimr_domain::{BranchName, GitUrl, ProjectSource};
+use codeskimr_domain::{BranchName, GitUrl, ProjectSource, RefLabel};
 use codeskimr_source::{GitCache, SourceFetcher};
 use common::{TestResult, TestStore, folder, git, origin_with, write};
 use std::path::{Path, PathBuf};
@@ -82,6 +82,10 @@ fn clones_a_branch_and_follows_new_commits() -> TestResult {
     let first = fetcher(&cache_root).fetch(&source, &CancelToken::new())?;
     let checked_out = PathBuf::from(first.root.as_str()).join("lib.rs");
     assert_eq!(std::fs::read_to_string(&checked_out)?, "fn one() {}");
+    assert_eq!(
+        first.refs.branch.as_ref().map(RefLabel::as_str),
+        Some("main")
+    );
 
     write(remote.path(), "lib.rs", "fn two() {}")?;
     git(remote.path(), &["commit", "-q", "-a", "-m", "two"])?;

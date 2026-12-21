@@ -254,6 +254,7 @@ impl GitCache {
         Ok(FetchedSource {
             root,
             commit: Some(commit),
+            refs: crate::refs::of_clone(&target, branch.as_str()),
             hold,
         })
     }
