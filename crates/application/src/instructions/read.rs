@@ -263,6 +263,13 @@ impl InstructionService {
     }
 }
 
+/// Whether a document of a main project is handed to its sub projects: approved text for all
+/// agents and the whole project that a person wrote or approved. Text that an agent stored as
+/// approved under `direct` before the project had sub projects is not (ADR 0269).
+pub(super) fn inheritable(found: &Instruction) -> bool {
+    is_public(found) && found.scope.kind == ScopeKind::Project && found.approved_by_person()
+}
+
 /// The room of the inherited text: a third of the budget and of the documents, but at least one
 /// document if the limit allows two, and never all of them, so the own text keeps one.
 fn share_of(ask: &HandoutAsk) -> HandoutAsk {
@@ -315,7 +322,7 @@ impl InstructionService {
             .store
             .list_instructions(parent)?
             .into_iter()
-            .filter(|found| is_public(found) && found.scope.kind == ScopeKind::Project)
+            .filter(inheritable)
             .collect();
         let share = share_of(&ask);
         let mut handed = approved_part(&covering, &share);

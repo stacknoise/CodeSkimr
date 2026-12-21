@@ -142,6 +142,22 @@ impl InstructionService {
         }
     }
 
+    /// Whether the document a change names is stored for a folder, module or symbol: such a text
+    /// is not inherited, so a change of it is no text for all sub projects either.
+    fn is_stored_elsewhere_than_project_wide(
+        &self,
+        main: ProjectId,
+        id: Option<InstructionId>,
+    ) -> Result<bool, CodedError> {
+        let Some(id) = id else {
+            return Ok(false);
+        };
+        let stored = self.store.list_instructions(main)?;
+        Ok(stored
+            .iter()
+            .any(|found| found.id == id && found.scope.kind != ScopeKind::Project))
+    }
+
     /// Writes a document for all sub projects of the main project of `project`: into the main
     /// project, found only through the placement of `project` (ADR 0269). The setting of the main
     /// project applies, and an agent's text there is a proposal at best.
@@ -165,6 +181,9 @@ impl InstructionService {
             .main_project_of(project)?
             .filter(|_| inherited)
             .ok_or_else(|| CodedError::new(ErrorCode::InstructionNoMainProject))?;
+        if self.is_stored_elsewhere_than_project_wide(main, request.id)? {
+            return Err(CodedError::new(ErrorCode::InstructionNoMainProject));
+        }
         Ok((main, self.write(main, writer, request)?))
     }
 

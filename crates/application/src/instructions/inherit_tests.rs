@@ -33,7 +33,12 @@ impl TextRedactor for Keep {
 }
 
 fn service(with_groups: bool) -> InstructionService {
-    let store = Arc::new(MemoryInstructions::default());
+    service_over(&Arc::new(MemoryInstructions::default()), with_groups)
+}
+
+/// A service over `store`; two services over one store see the same documents.
+fn service_over(store: &Arc<MemoryInstructions>, with_groups: bool) -> InstructionService {
+    let store = store.clone();
     let service = InstructionService::new((store.clone(), store), Arc::new(Keep), Arc::new(Fixed));
     if with_groups {
         service.with_groups(Arc::new(PlacedGroups {
@@ -257,6 +262,40 @@ fn the_setting_of_the_main_project_decides_not_the_one_of_the_sub_project() {
         request("for all", InstructionVisibility::Project),
     );
     assert_eq!(code_of(result), ErrorCode::InstructionNotAllowed);
+    service.set_agent_write(SUB, AgentWrite::Off).unwrap();
+    service.set_agent_write(MAIN, AgentWrite::Proposal).unwrap();
+    let allowed = service.write_for_sub_projects(
+        SUB,
+        &agent(),
+        request("for all", InstructionVisibility::Project),
+    );
+    assert!(allowed.is_ok());
+}
+
+#[test]
+fn an_agent_never_replaces_approved_text_of_a_main_project_even_under_direct() {
+    let service = service(true);
+    let owner = Writer::Person("owner".to_owned());
+    let (_, first) = service
+        .write_for_sub_projects(SUB, &owner, request("rule", InstructionVisibility::Project))
+        .unwrap();
+    let Saved::Document(stored) = first.saved else {
+        unreachable!("a person stores a document")
+    };
+    service.set_agent_write(MAIN, AgentWrite::Direct).unwrap();
+    let change = WriteRequest {
+        id: Some(stored.id),
+        base_revision: Some(stored.revision),
+        ..request("changed by an agent", InstructionVisibility::Project)
+    };
+    let (_, written) = service
+        .write_for_sub_projects(SUB, &agent(), change)
+        .unwrap();
+    assert!(matches!(written.saved, Saved::Proposal { .. }));
+    assert_eq!(
+        bodies(&handed_for_sub(&service).inherited.approved),
+        ["rule"]
+    );
 }
 
 #[test]
@@ -293,4 +332,42 @@ fn a_person_writes_for_all_sub_projects_approved_text_that_they_inherit() {
         .unwrap();
     let handed = handed_for_sub(&service);
     assert_eq!(bodies(&handed.inherited.approved), ["for all"]);
+}
+
+#[test]
+fn text_that_an_agent_approved_under_direct_before_the_project_had_sub_projects_is_not_inherited() {
+    let store = Arc::new(MemoryInstructions::default());
+    let alone = service_over(&store, false);
+    alone.set_agent_write(MAIN, AgentWrite::Direct).unwrap();
+    alone
+        .write(
+            MAIN,
+            &agent(),
+            request("by an agent", InstructionVisibility::Project),
+        )
+        .unwrap();
+    let grouped = service_over(&store, true);
+    assert_eq!(handed_for_sub(&grouped).inherited.approved, Vec::new());
+    put(&grouped, MAIN, None, "by a person");
+    let inherited = handed_for_sub(&grouped).inherited;
+    assert_eq!(bodies(&inherited.approved), ["by a person"]);
+    assert_eq!(inherited.total, 1);
+}
+
+#[test]
+fn a_change_of_a_folder_text_of_the_main_project_is_not_a_text_for_all_sub_projects() {
+    let service = service(true);
+    let owner = Writer::Person("owner".to_owned());
+    put(&service, MAIN, Some((ScopeKind::Folder, "src")), "a folder");
+    let stored = service.list(MAIN, super::Viewer::Person, super::ListFilter::default());
+    let id = stored.unwrap()[0].id;
+    let change = WriteRequest {
+        id: Some(id),
+        base_revision: Some(1),
+        ..request("x", InstructionVisibility::Project)
+    };
+    for writer in [&agent(), &owner] {
+        let result = service.write_for_sub_projects(SUB, writer, change.clone());
+        assert_eq!(code_of(result), ErrorCode::InstructionNoMainProject);
+    }
 }
