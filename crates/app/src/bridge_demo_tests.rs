@@ -164,3 +164,31 @@ fn renaming_a_sub_project_keeps_the_links_of_its_folder() {
     );
     assert_eq!(after.flows.len(), before.flows.len());
 }
+
+#[test]
+fn the_usages_show_the_new_name_of_a_renamed_sub_project_without_a_new_scan() {
+    let (links, main, temp) = demo_main();
+    let report = links.main_report(&main).unwrap().unwrap();
+    let provider = &report.rules[0].sample[0].to;
+    let used = |links: &StoredBridges| -> Vec<String> {
+        let found = links
+            .sub_uses(
+                ProjectId::new(provider.project_id),
+                SymbolId::new(provider.symbol.id),
+                Direction::Incoming,
+            )
+            .unwrap();
+        found.into_iter().map(|one| one.project_name).collect()
+    };
+    assert!(used(&links).contains(&"web".to_owned()));
+    let web = report.subs.iter().find(|sub| sub.path == "web").unwrap();
+    let config = Config::defaults().unwrap();
+    let store = crate::wiring::open_store(&locations(temp.path()), &config).unwrap();
+    store
+        .rename_project(
+            ProjectId::new(web.project),
+            ProjectName::new("Web client").unwrap(),
+        )
+        .unwrap();
+    assert!(used(&links).contains(&"Web client".to_owned()));
+}
