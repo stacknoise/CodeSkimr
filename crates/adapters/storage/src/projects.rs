@@ -141,6 +141,33 @@ impl ProjectDb {
         .map_err(CodedError::from)
     }
 
+    /// Names the credential that a Git project logs in with, or none (ADR 0264). Source address,
+    /// branch, name, scans and layers stay as they are.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, `PRJ-101` for a folder project (it has no login),
+    /// otherwise a coded `STO` failure.
+    pub fn set_credential(
+        &self,
+        id: ProjectId,
+        credential: Option<CredentialId>,
+    ) -> Result<Project, CodedError> {
+        self.write(|tx| {
+            let mut project = load_project(tx, id)?;
+            match &mut project.source {
+                ProjectSource::Git {
+                    credential: held, ..
+                } => *held = credential,
+                ProjectSource::Folder(_) => {
+                    return Err(StorageError::GroupRule(ErrorCode::ProjectSourceInvalid));
+                }
+            }
+            save(tx, &project)?;
+            Ok(project)
+        })
+        .map_err(CodedError::from)
+    }
+
     /// The project registered for `source`, or a new one with the next free id, in one
     /// transaction: two processes that register at the same time never get the same id.
     ///

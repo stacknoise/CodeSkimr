@@ -56,6 +56,15 @@ pub(crate) fn register(
         &groups,
         (Arc::new(StoreSources(store.clone())), Arc::new(TypedSource)),
     )?;
+    codeskimr_screens::register_project_login(
+        registry,
+        codeskimr_screens::project_login::LoginPorts {
+            logins: store.clone(),
+            groups: store.clone(),
+            locks: Arc::new(crate::scan_lock::FileScanLocks::new(locations)),
+            reserved: crate::consts::is_reserved_credential,
+        },
+    )?;
     codeskimr_screens::register_mcp_usage(
         registry,
         store.clone(),
@@ -74,6 +83,7 @@ pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<BrowseProject>()?;
     api.expose::<CancelBrowse>()?;
     api.expose::<AdoptRepoFile>()?;
+    api.expose::<codeskimr_screens::project_login::SetProjectCredential>()?;
     api.expose::<SnapshotsResolveBase>()?;
     api.expose::<ProjectsGroups>()?;
     api.expose::<AddGroup>()?;

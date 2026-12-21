@@ -108,6 +108,9 @@ export interface ProjectRow {
   kind: (typeof SOURCE_KIND)[keyof typeof SOURCE_KIND];
   location: string;
   branch: string | null;
+  /** The name of the stored login that a Git project uses; `null` for none and for a folder
+   * project, absent in an export. */
+  credential?: string | null;
   commit: string | null;
   scan: ScanInfo | null;
   types: number;
