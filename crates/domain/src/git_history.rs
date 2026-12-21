@@ -96,7 +96,7 @@ pub struct GitCommitRead {
     /// The name of the author, as written in the commit.
     pub author_name: String,
     /// The first line of the message, cleaned of control characters and cut to a limit. Secrets
-    /// are masked by the store before it is kept.
+    /// are masked by the caller before it hands the commit to the store (S-01).
     pub subject: String,
     /// The files the commit changed; empty for a merge or for a commit that changed more files
     /// than the limit allows.

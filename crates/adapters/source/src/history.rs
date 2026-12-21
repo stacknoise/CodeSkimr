@@ -148,6 +148,9 @@ fn read_commit(repository: &Repository, id: ObjectId) -> Option<Step> {
 
 /// The tree of the commit `id`, if the commit and its tree may be read.
 fn tree_of(repository: &Repository, id: ObjectId) -> Option<gix::Tree<'_>> {
+    if !readable(repository, id, MAX_COMMIT_OBJECT_BYTES) {
+        return None;
+    }
     let tree_id = repository.find_commit(id).ok()?.tree_id().ok()?.detach();
     readable(repository, tree_id, MAX_TREE_OBJECT_BYTES)
         .then(|| repository.find_tree(tree_id).ok())?
@@ -274,7 +277,7 @@ mod tests {
         commit_file(dir.path(), "a.txt", "one");
         let (all, _) = read_all(dir.path(), 0, WIDE);
         let time = all[0].committed;
-        assert!(read_all(dir.path(), time + 1, WIDE).0.is_empty());
+        assert_eq!(read_all(dir.path(), time + 1, WIDE).0.len(), 0);
         assert_eq!(read_all(dir.path(), time, WIDE).0.len(), 1);
     }
 
@@ -293,7 +296,7 @@ mod tests {
         let (commits, _) = read_all(dir.path(), 0, WIDE);
         let subjects: Vec<&str> = commits.iter().map(|c| c.subject.as_str()).collect();
         assert_eq!(subjects, ["merged", "on main", "base"]);
-        assert!(commits[0].paths.is_empty());
+        assert_eq!(commits[0].paths.len(), 0);
     }
 
     #[test]
@@ -304,7 +307,7 @@ mod tests {
         }
         git(dir.path(), &["add", "."]);
         git(dir.path(), &["commit", "-q", "-m", "all"]);
-        assert!(read_all(dir.path(), 0, WIDE).0[0].paths.is_empty());
+        assert_eq!(read_all(dir.path(), 0, WIDE).0[0].paths.len(), 0);
     }
 
     #[test]
@@ -339,7 +342,26 @@ mod tests {
         git(dir.path(), &["add", "b"]);
         git(dir.path(), &["commit", "-q", "-F", "message.txt"]);
         let (commits, end) = read_all(dir.path(), 0, WIDE);
-        assert!(commits.is_empty(), "the newest commit is the big one");
+        assert_eq!(commits.len(), 0, "the newest commit is the big one");
+        assert_eq!(end, Some(HistoryEnd::Truncated));
+    }
+
+    #[test]
+    fn a_commit_object_over_the_limit_as_a_parent_is_not_decoded_for_its_tree() {
+        let dir = init();
+        let huge = "x".repeat(usize::try_from(MAX_COMMIT_OBJECT_BYTES).unwrap() + 1);
+        std::fs::write(dir.path().join("a"), "a").unwrap();
+        std::fs::write(dir.path().join("message.txt"), &huge).unwrap();
+        git(dir.path(), &["add", "a"]);
+        git(dir.path(), &["commit", "-q", "-F", "message.txt"]);
+        commit_file(dir.path(), "b", "small child");
+        let (commits, end) = read_all(dir.path(), 0, WIDE);
+        assert_eq!(commits.len(), 1);
+        assert_eq!(
+            commits[0].paths.len(),
+            0,
+            "the big parent is not read for the diff"
+        );
         assert_eq!(end, Some(HistoryEnd::Truncated));
     }
 

@@ -318,7 +318,8 @@ pub const MAX_LABEL_READ_CHARS: usize = 1_000;
 pub const MAX_HISTORY_COMMITS: usize = 100_000;
 
 /// How long the reading of the history may take, in milliseconds (blueprint S-07). When the time
-/// is over, what has been read so far is kept and the rest follows at the next run.
+/// is over, what has been read so far is kept, the older rest is missing and the result says so
+/// (`HistoryEnd::Truncated`); a later run stops at the same place.
 /// Fixed time (ADR 0221): bounds the work on a repository that is slow or hostile.
 pub const MAX_HISTORY_MS: u64 = 60_000;
 
