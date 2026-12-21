@@ -46,3 +46,8 @@ A canary test: a proposal or an own text in the main project appears in no answe
 - `InstructionService::write_for_sub_projects` resolves the main project through the placement of the addressed project and then writes like any other write, under the setting of the **main** project (the setting of the sub project is not looked at). Without a main project, or for text that cannot be inherited (not `project` visibility, or not the `project` scope), the answer is the new code `INS-106`.
 - Every agent write to a **main project** (a project with at least one sub project) is at most a proposal, also when `instructions.agent_write` is `direct` and also when the agent addresses the main project directly. A person writes approved text as always.
 - The answer of `write_instruction` names the project the text was stored in (`project`).
+
+## Addendum: package 3 (page)
+
+- New command `instructions.inherited` (read, in `crates/screens`): says whether the project is a main project and gives the approved, person-written texts of its main project, found through the placement. The page "Instructions" shows them read-only in the block "Inherited from <main>" and adds a note on a main project. `instructions.list` is unchanged.
+- Not built in this package, tracked in a GitHub issue: the chip in the explorer and import and export per level (`CLAUDE.md` at the root of a main project, `<sub path>/CLAUDE.md` for a sub project). Both only add views over what already works; the rule of this ADR holds without them.
