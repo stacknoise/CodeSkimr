@@ -28,19 +28,23 @@ import {
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/change");
 const HISTORY_SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/scan-history");
 const BEFORE = [
-  "namespace Shop.Pricing;",
+  "namespace Shop.Pricing {",
   "public class Price { public decimal Round(decimal value) { return value; } }",
   "public class Legacy { public decimal Calculate() { return 1; } }",
-  "namespace Shop.Checkout;",
+  "}",
+  "namespace Shop.Checkout {",
   "public class Flow { public decimal Total(Shop.Pricing.Price price) { return price.Round(1); } }",
+  "}",
   "",
 ].join("\n");
 const AFTER = [
-  "namespace Shop.Pricing;",
+  "namespace Shop.Pricing {",
   "public class Price { public double Round(decimal value) { return 1; } }",
   "public class Discount { public decimal Apply() { return 1; } }",
-  "namespace Shop.Checkout;",
+  "}",
+  "namespace Shop.Checkout {",
   "public class Flow { public decimal Total(Shop.Pricing.Price price) { return price.Round(1); } }",
+  "}",
   "",
 ].join("\n");
 
