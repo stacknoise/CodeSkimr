@@ -144,6 +144,24 @@ pub struct MainViews {
     cache: Mutex<Vec<(Key, Arc<MainView>)>>,
 }
 
+/// What a view of `main` is worked out for: the name and newest snapshot of each sub project and
+/// the rules.
+fn key_of(ports: &MainPorts<'_>, main: &Project, bridges: &Bridges) -> Result<Key, CodedError> {
+    let mut snapshots = Vec::new();
+    for (id, _) in ports.groups.sub_projects(main.id)? {
+        snapshots.push(KeySub {
+            project: id,
+            name: ports.projects.project(id)?.name.as_str().to_owned(),
+            snapshot: ports.index.latest_snapshot(id)?.map(|found| found.id),
+        });
+    }
+    Ok(Key {
+        main: main.id,
+        snapshots,
+        bridges: bridges.clone(),
+    })
+}
+
 impl MainViews {
     /// The view of `main` for the newest snapshots of its sub projects and the rules `bridges`.
     ///
@@ -156,19 +174,7 @@ impl MainViews {
         main: &Project,
         bridges: &Bridges,
     ) -> Result<Arc<MainView>, CodedError> {
-        let mut snapshots = Vec::new();
-        for (id, _) in ports.groups.sub_projects(main.id)? {
-            snapshots.push(KeySub {
-                project: id,
-                name: ports.projects.project(id)?.name.as_str().to_owned(),
-                snapshot: ports.index.latest_snapshot(id)?.map(|found| found.id),
-            });
-        }
-        let key = Key {
-            main: main.id,
-            snapshots,
-            bridges: bridges.clone(),
-        };
+        let key = key_of(ports, main, bridges)?;
         if let Some(found) = self.cached(&key) {
             return Ok(found);
         }
