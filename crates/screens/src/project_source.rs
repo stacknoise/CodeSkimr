@@ -6,7 +6,7 @@ use codeskimr_domain::{ProjectSource, normalised_remote};
 use crate::consts::{SOURCE_KIND_FOLDER, SOURCE_KIND_GIT};
 
 /// The source of a project as the answers name it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct SourceParts {
     /// `folder` or `git`.
     pub kind: &'static str,

@@ -9,6 +9,7 @@ Since ADR 0253 a Git project without a credential loads public repositories only
 ## Decision
 
 - A new command `projects.set_credential` (permission: register projects, like `projects.add`) takes a project id and the optional name of a stored credential. No name, `null` and an empty name mean "no login". Only the name is stored in the project file; the secret stays in the keystore and never passes through this command.
+- The command lives in `crates/screens` (ADR 0213) over the ports `ProjectLogins`, `ProjectGroups` and `ScanLocks`; the storage adapter implements `ProjectLogins`.
 - The same checks as for a new project: the installation token and the names that end in `.refresh` are refused (`API-101`), because a project must never send them to a Git server. A folder project is refused with `PRJ-101`, an unknown project with `PRJ-201`.
 - The credential is not part of the identity of a source (kind, address, branch), so nothing else changes: id, name, scans, layers and the clone stay as they are.
 - The sub projects of a main project share its source and its credential (ADR 0256). The command therefore works on the main project and writes the same credential into all its sub projects in the same call; for a sub project alone it answers `PRJ-110`.

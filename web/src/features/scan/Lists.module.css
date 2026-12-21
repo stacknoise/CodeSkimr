@@ -113,7 +113,7 @@
 }
 
 .action {
-    text-align: right;
+    text-align: left;
     white-space: nowrap;
 }
 
@@ -220,4 +220,11 @@ button.toggle:hover {
 .inner th {
     color: var(--muted);
     font-weight: 500;
+}
+
+.since {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    flex-wrap: wrap;
 }

@@ -24,6 +24,7 @@ import {
   SNAPSHOT_SPAN,
   SNAPSHOT_TABLE_KEY,
 } from "./consts";
+import { ChangeSince } from "./ChangeSince";
 import { ListSection, type ListTexts } from "./ListSection";
 import { createProjectList } from "./listSource";
 import { moment, snapshotNumber } from "./moment";
@@ -324,6 +325,7 @@ function Table(props: { row: ProjectRow; snapshots: readonly SnapshotEntry[] }) 
     <>
       <div class={styles.title}>
         <CompareTicked row={props.row} snapshots={props.snapshots} ticked={picks.ticked()} />
+        <ChangeSince row={props.row} snapshots={props.snapshots} />
       </div>
       <div class={styles.wrap}>
         <table class={styles.table} {...columns.attrs()}>

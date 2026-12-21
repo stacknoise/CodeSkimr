@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@solidjs/testing-library";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { currentPath } from "../../app/router";
+import { currentPath, navigate } from "../../app/router";
 import { enterChange, changePicked } from "../change/change";
 import { openProject } from "../../shared/project/active";
 import { sortRecentBy, sortSnapshotsBy } from "./order";
@@ -293,6 +293,23 @@ async function shownWithCancel() {
   return shown();
 }
 
+/** Serves the tab Scan with its lists and the given answer of `snapshots.resolve_base`. */
+function serveBase(resolve: () => Response) {
+  serve({
+    "projects.list": () => answer([ROW]),
+    "status.info": () => answer(STATUS),
+    "scans.list": () => answer(HISTORY),
+    "snapshots.list": () => answer(SNAPSHOTS),
+    "snapshots.resolve_base": resolve,
+  });
+}
+
+/** A found base: the snapshot of the scan that read the tag. */
+function foundBase(snapshot: number, tag: string) {
+  return () =>
+    answer({ schema: 1, snapshot, scan: snapshot, created: 1, commit: null, branch: null, tag });
+}
+
 describe("the tab Scan", () => {
   it("lists the last scans with the duration of each, a dash where it was not stored and what each did", async () => {
     setLanguage("en");
@@ -403,8 +420,8 @@ describe("the tab Scan", () => {
     expect(await list.findByText("main")).toBeInTheDocument();
     expect(list.getByText("0123456")).toBeInTheDocument();
     expect(list.getByText("v1.0")).toBeInTheDocument();
-    expect(list.getByText("Branch")).toBeInTheDocument();
-    expect(list.getByText("Tag")).toBeInTheDocument();
+    expect(list.getByRole("button", { name: "Branch" })).toBeInTheDocument();
+    expect(list.getByRole("button", { name: "Tag" })).toBeInTheDocument();
     stop();
   });
 
@@ -419,6 +436,41 @@ describe("the tab Scan", () => {
     fireEvent.click(buttons[1] as HTMLElement);
     expect(currentPath()).toBe("/change");
     expect(enterChange()).toEqual({ base: 4, target: null });
+    stop();
+  });
+
+  it("opens the change screen with the snapshot that a typed tag stands for as the base", async () => {
+    setLanguage("en");
+    navigate("/");
+    serveBase(foundBase(4, "v0.9"));
+    const stop = await shown();
+    const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
+    const show = await list.findByRole("button", { name: "Show change" });
+    expect(show).toBeDisabled();
+    fireEvent.input(list.getByRole("combobox", { name: "Name of the base" }), {
+      target: { value: "v0.9" },
+    });
+    fireEvent.click(show);
+    await vi.waitFor(() => expect(currentPath()).toBe("/change"));
+    expect(enterChange()).toEqual({ base: 4, target: null });
+    stop();
+  });
+
+  it("says so when a base was never scanned, and when it is the current snapshot", async () => {
+    setLanguage("en");
+    navigate("/");
+    serveBase(() => answer({ code: "CMP-403" }, 404));
+    const stop = await shown();
+    const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
+    fireEvent.input(await list.findByRole("combobox", { name: "Name of the base" }), {
+      target: { value: "v9" },
+    });
+    fireEvent.click(list.getByRole("button", { name: "Show change" }));
+    expect(await list.findByText(/Scan that state first/)).toBeInTheDocument();
+    expect(currentPath()).not.toBe("/change");
+    serveBase(foundBase(5, "v1.0"));
+    fireEvent.click(list.getByRole("button", { name: "Show change" }));
+    expect(await list.findByText(/nothing changed since/)).toBeInTheDocument();
     stop();
   });
 

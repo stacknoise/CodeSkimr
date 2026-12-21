@@ -4,7 +4,7 @@
 use std::fs;
 
 use codeskimr_cli::{
-    BridgesQuery, ChangeFilterArgs, CompactQuery, CompareQuery, DbSizesQuery, DriftQuery,
+    BaseArg, BridgesQuery, ChangeFilterArgs, CompactQuery, CompareQuery, DbSizesQuery, DriftQuery,
     MetricsOptions, MetricsSide, QueryAction, QueryTarget, RetentionChange, RetentionQuery,
     ScansQuery, SnapshotsQuery, SyntaxErrorsQuery,
 };
@@ -366,6 +366,21 @@ fn one_scan_has_nothing_to_compare() {
         target: target(false),
     }));
     assert!(scans.contains("1 kept"), "{scans}");
+}
+
+#[test]
+fn a_base_that_no_scan_read_is_not_found_and_not_guessed() {
+    let world = two_scans();
+    for base in [
+        BaseArg::Tag("v9.9".to_owned()),
+        BaseArg::Branch("gone".to_owned()),
+        BaseArg::Commit("0123456".to_owned()),
+    ] {
+        let mut asked = query(true, false);
+        asked.base = Some(base);
+        let failure = world.run(&QueryAction::Change(asked), "en").unwrap_err();
+        assert_eq!(failure.code(), ErrorCode::BaseNotFound);
+    }
 }
 
 fn metrics(json: bool, level: &str) -> QueryAction {

@@ -1,7 +1,7 @@
 //! The query commands: their arguments, and the JSON and text they print.
 
 use codeskimr_cli::{
-    Action, ChangeFilterArgs, CompareQuery, ContextQuery, CouplingQuery, ImpactQuery,
+    Action, BaseArg, ChangeFilterArgs, CompareQuery, ContextQuery, CouplingQuery, ImpactQuery,
     LayersSuggestQuery, MetricsSide, ModulesQuery, Parsed, PatternsQuery, QueryAction, QueryKind,
     QueryTarget, RenameQuery, ScansQuery, SnapshotsQuery, SymbolsQuery, TestsQuery, UnusedQuery,
     UsagesQuery, change_markdown, metrics_markdown, parse, query_code_report, query_error_json,
@@ -467,7 +467,7 @@ fn the_drift_text_has_the_table_the_markers_and_a_gap_sign() {
 fn compare_and_change_read_the_two_scans() {
     let expected = CompareQuery {
         filter: ChangeFilterArgs::default(),
-        base: Some(4),
+        base: Some(BaseArg::Snapshot(4)),
         newer: Some(9),
         markdown: false,
         metrics: None,
@@ -498,6 +498,25 @@ fn compare_and_change_read_the_two_scans() {
         ]),
         QueryAction::Change(expected)
     );
+}
+
+#[test]
+fn a_base_is_a_snapshot_a_tag_a_commit_or_a_branch() {
+    let base = |text: &str| match action(&["codeskimr", "change", "shop", "--base", text]) {
+        QueryAction::Change(query) => query.base,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(base("7"), Some(BaseArg::Snapshot(7)));
+    assert_eq!(base("tag:v1.0"), Some(BaseArg::Tag("v1.0".to_owned())));
+    assert_eq!(
+        base("commit:3fa9c21"),
+        Some(BaseArg::Commit("3fa9c21".to_owned()))
+    );
+    assert_eq!(
+        base("branch:main"),
+        Some(BaseArg::Branch("main".to_owned()))
+    );
+    assert!(BaseArg::parse("v1.0").is_err());
 }
 
 #[test]

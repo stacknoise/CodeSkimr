@@ -25,7 +25,7 @@ use super::consts::{
     PROJECTS_CANCEL, PROJECTS_LIST, PROJECTS_RESCAN, PROJECTS_TOOLS, RESCAN_DESCRIPTION,
     RESCAN_TITLE, SHORTCUT_NEW, SHORTCUT_RESCAN, TOOLS_DESCRIPTION, TOOLS_TITLE,
 };
-use codeskimr_screens::project_source::source_parts;
+use codeskimr_screens::project_source::{SourceParts, source_parts};
 
 use crate::project_roots::ProjectRoots;
 use crate::running::RunningScans;
@@ -113,14 +113,10 @@ pub struct ProjectRow {
     pub id: u64,
     /// Display name.
     pub name: String,
-    /// `folder` or `git`.
-    pub kind: &'static str,
-    /// Folder path or Git address, never with credentials.
-    pub location: String,
-    /// Branch of a Git source.
-    pub branch: Option<String>,
-    /// The stored login of a Git project, never a secret.
-    pub credential: Option<String>,
+    /// The source: `kind`, `location`, `branch`, `remote` and the stored login `credential`
+    /// (a name, never a secret).
+    #[serde(flatten)]
+    pub source: SourceParts,
     /// Commit of the newest snapshot, if it has one.
     pub commit: Option<String>,
     /// The newest scan, `None` before the first one.
@@ -216,14 +212,10 @@ fn project_row(
     (tools, report): (Option<ToolsView>, Option<ReportView>),
     context: &Context,
 ) -> ProjectRow {
-    let source = source_parts(&overview.project.source);
     ProjectRow {
         id: overview.project.id.get(),
         name: overview.project.name.to_string(),
-        kind: source.kind,
-        location: source.location,
-        branch: source.branch,
-        credential: source.credential,
+        source: source_parts(&overview.project.source),
         commit: overview
             .latest
             .as_ref()

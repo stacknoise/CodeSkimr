@@ -32,9 +32,12 @@ use crate::editors::{EditorPorts, EditorsList, EditorsPairingStart, EditorsRevok
 use crate::groups::{AddGroup, AddSubProjects, ProjectsGroups};
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
 use crate::mcp_usage::McpLogStats;
-use crate::ports::{AmbiguousPorts, DriftPorts, HotspotPorts, PathPorts, TestReachPorts};
+use crate::ports::{
+    AmbiguousPorts, BasePorts, DriftPorts, HotspotPorts, PathPorts, TestReachPorts,
+};
 use crate::project_login::{LoginPorts, SetProjectCredential};
 use crate::repo_file::AdoptRepoFile;
+use crate::snapshot_base::SnapshotsResolveBase;
 use crate::sources::MainSources;
 use crate::symbol_path::SymbolPath;
 use crate::symbol_path_reach::SymbolPathReach;
@@ -173,6 +176,22 @@ where
     }
 }
 
+/// Registers the command that resolves the base of "change since" (ADR 0263).
+fn register_snapshot_base<S>(registry: &mut Registry, store: &Arc<S>) -> Result<(), CodedError>
+where
+    S: ProjectRepository + CodeIndex + 'static,
+{
+    add(
+        registry,
+        SnapshotsResolveBase {
+            ports: Arc::new(BasePorts {
+                projects: store.clone(),
+                index: store.clone(),
+            }),
+        },
+    )
+}
+
 /// What one store has to give for all pages of this crate.
 pub trait PageStore:
     ProjectRepository
@@ -223,6 +242,7 @@ where
             clock,
         },
     )?;
+    register_snapshot_base(registry, store)?;
     register_test_reach(
         registry,
         TestReachPorts {

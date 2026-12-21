@@ -1219,6 +1219,14 @@ pub const COMMAND_CHANGE: &str = "change";
 pub const ARG_BASE: &str = "base";
 /// Option of `compare` and `change`: the newer scan.
 pub const ARG_SCAN_TARGET: &str = "target";
+/// Start of a base that names a tag (`--base tag:v1.0`, ADR 0263).
+pub const BASE_PREFIX_TAG: &str = "tag:";
+/// Start of a base that names a commit (`--base commit:3fa9c21`, ADR 0263).
+pub const BASE_PREFIX_COMMIT: &str = "commit:";
+/// Start of a base that names a branch (`--base branch:main`, ADR 0263).
+pub const BASE_PREFIX_BRANCH: &str = "branch:";
+/// Placeholder shown for the base of a comparison.
+pub const VALUE_BASE: &str = "SNAPSHOT|tag:NAME|commit:HASH|branch:NAME";
 /// Placeholder shown for the id of a scan.
 pub const VALUE_SNAPSHOT: &str = "SNAPSHOT";
 /// Option of `compare` and `change`: text the qualified name contains (#826).
