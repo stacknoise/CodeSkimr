@@ -319,7 +319,8 @@ pub const MAX_HISTORY_COMMITS: usize = 100_000;
 
 /// How long the reading of the history may take, in milliseconds (blueprint S-07). When the time
 /// is over, what has been read so far is kept, the older rest is missing and the result says so
-/// (`HistoryEnd::Truncated`); a later run stops at the same place.
+/// (`HistoryEnd::Truncated`). Where the history is cut depends on the load of the machine and on
+/// the commits that came since, so a later run may reach further or less far.
 /// Fixed time (ADR 0221): bounds the work on a repository that is slow or hostile.
 pub const MAX_HISTORY_MS: u64 = 60_000;
 

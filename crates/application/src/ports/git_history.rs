@@ -44,8 +44,8 @@ pub trait GitHistoryStore: Send + Sync {
     /// address with a pseudonym of its own; the name only while the project shows names. The
     /// caller masks secrets in the subjects and paths before it hands them over (S-01); the store
     /// keeps what it is given. The import is repeatable: the caller reads the whole depth every time
-    /// and what is stored stays, so new commits are added; a history that was cut at a limit is cut at
-    /// the same place again (the older part is missing, and the reader says so).
+    /// and what is stored stays, so new commits are added; a history that was cut at a limit stays
+    /// without its older part (the reader says so; where the cut lies can differ from run to run).
     ///
     /// # Errors
     /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.

@@ -277,7 +277,7 @@ mod tests {
         commit_file(dir.path(), "a.txt", "one");
         let (all, _) = read_all(dir.path(), 0, WIDE);
         let time = all[0].committed;
-        assert_eq!(read_all(dir.path(), time + 1, WIDE).0.len(), 0);
+        assert_eq!(read_all(dir.path(), time + 1, WIDE).0, Vec::new());
         assert_eq!(read_all(dir.path(), time, WIDE).0.len(), 1);
     }
 
@@ -296,7 +296,7 @@ mod tests {
         let (commits, _) = read_all(dir.path(), 0, WIDE);
         let subjects: Vec<&str> = commits.iter().map(|c| c.subject.as_str()).collect();
         assert_eq!(subjects, ["merged", "on main", "base"]);
-        assert_eq!(commits[0].paths.len(), 0);
+        assert_eq!(commits[0].paths, Vec::<String>::new());
     }
 
     #[test]
@@ -307,7 +307,10 @@ mod tests {
         }
         git(dir.path(), &["add", "."]);
         git(dir.path(), &["commit", "-q", "-m", "all"]);
-        assert_eq!(read_all(dir.path(), 0, WIDE).0[0].paths.len(), 0);
+        assert_eq!(
+            read_all(dir.path(), 0, WIDE).0[0].paths,
+            Vec::<String>::new()
+        );
     }
 
     #[test]
@@ -342,7 +345,7 @@ mod tests {
         git(dir.path(), &["add", "b"]);
         git(dir.path(), &["commit", "-q", "-F", "message.txt"]);
         let (commits, end) = read_all(dir.path(), 0, WIDE);
-        assert_eq!(commits.len(), 0, "the newest commit is the big one");
+        assert_eq!(commits, Vec::new(), "the newest commit is the big one");
         assert_eq!(end, Some(HistoryEnd::Truncated));
     }
 
@@ -358,8 +361,8 @@ mod tests {
         let (commits, end) = read_all(dir.path(), 0, WIDE);
         assert_eq!(commits.len(), 1);
         assert_eq!(
-            commits[0].paths.len(),
-            0,
+            commits[0].paths,
+            Vec::<String>::new(),
             "the big parent is not read for the diff"
         );
         assert_eq!(end, Some(HistoryEnd::Truncated));
