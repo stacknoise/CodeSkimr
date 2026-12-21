@@ -16,6 +16,12 @@ use rusqlite::Connection;
 /// A name that must not stay anywhere in the file after it was erased.
 const REAL_NAME: &str = "Grace Hopper-Canary";
 const ADDRESS_KEY: &str = "k-4f2a";
+/// Text of the other tables that "delete history" must not leave behind.
+const CANARIES: [&str; 3] = [
+    "Canary-Subject-7731",
+    "src/Canary-Path-7731.rs",
+    "#CANARY-7731",
+];
 
 #[cfg(test)]
 /// A file database of project 1 with one author who has a name, and two commits.
@@ -33,18 +39,18 @@ fn filled(db: &TempDb) -> ProjectDb {
     .unwrap();
     for hash in ["c1", "c2"] {
         conn.execute(
-            "INSERT INTO git_commits (hash, committed, author_key, subject, branch) VALUES (?1, 1, ?2, 'fix', 'main')",
-            [hash, ADDRESS_KEY],
+            "INSERT INTO git_commits (hash, committed, author_key, subject, branch) VALUES (?1, 1, ?2, ?3, 'main')",
+            [hash, ADDRESS_KEY, CANARIES[0]],
         )
         .unwrap();
         conn.execute(
-            "INSERT INTO git_file_changes (commit_hash, path, added, removed) VALUES (?1, 'a.rs', 1, 0)",
-            [hash],
+            "INSERT INTO git_file_changes (commit_hash, path, added, removed) VALUES (?1, ?2, 1, 0)",
+            [hash, CANARIES[1]],
         )
         .unwrap();
         conn.execute(
-            "INSERT INTO git_tickets (commit_hash, ticket) VALUES (?1, '#1')",
-            [hash],
+            "INSERT INTO git_tickets (commit_hash, ticket) VALUES (?1, ?2)",
+            [hash, CANARIES[2]],
         )
         .unwrap();
     }
@@ -55,12 +61,12 @@ fn filled(db: &TempDb) -> ProjectDb {
 /// Whether the name is anywhere in the file or in its write-ahead log, read while the store that
 /// wrote it is still open: closing the last connection would checkpoint the log and prove nothing.
 #[cfg(test)]
-fn held_anywhere(db: &TempDb) -> bool {
+fn held_anywhere(db: &TempDb, needle: &str) -> bool {
     let mut bytes = fs::read(&db.0).unwrap();
     let mut wal = db.0.clone().into_os_string();
     wal.push("-wal");
     bytes.extend(fs::read(wal).unwrap_or_default());
-    String::from_utf8_lossy(&bytes).contains(REAL_NAME)
+    String::from_utf8_lossy(&bytes).contains(needle)
 }
 
 #[cfg(test)]
@@ -129,8 +135,8 @@ fn a_display_without_names_erases_the_stored_names_for_good() {
         }
     );
     assert!(
-        !held_anywhere(&db),
-        "the name stays neither in the file nor in the log, while the store and a reader are open"
+        !held_anywhere(&db, REAL_NAME),
+        "the name stays neither in the file nor in the log, while the store is open"
     );
 }
 
@@ -186,9 +192,32 @@ fn deleting_the_history_empties_every_table_and_keeps_the_settings() {
             .unwrap();
         assert_eq!(rows, 0, "{table}");
     }
+    for canary in [REAL_NAME, CANARIES[0], CANARIES[1], CANARIES[2]] {
+        assert!(
+            !held_anywhere(&db, canary),
+            "{canary} is gone with the history"
+        );
+    }
+}
+
+#[test]
+fn a_reader_that_holds_the_log_delays_the_erasure_and_the_next_write_finishes_it() {
+    let db = TempDb::new();
+    let store = filled(&db);
+    let reader = Connection::open(&db.0).unwrap();
+    reader
+        .execute_batch("BEGIN; SELECT COUNT(*) FROM git_authors;")
+        .unwrap();
+    let pseudonym = GitHistorySettings {
+        display: AuthorDisplay::Pseudonym,
+        ..GitHistorySettings::default()
+    };
+    store.store_git_settings(PROJECT, &pseudonym).unwrap();
+    reader.execute_batch("COMMIT;").unwrap();
+    store.store_git_settings(PROJECT, &pseudonym).unwrap();
     assert!(
-        !held_anywhere(&db),
-        "the name stays neither in the file nor in the log, while the store is open"
+        !held_anywhere(&db, REAL_NAME),
+        "once the reader is gone the next write has cut the log"
     );
 }
 

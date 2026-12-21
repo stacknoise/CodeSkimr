@@ -14,7 +14,9 @@ pub trait GitHistoryStore: Send + Sync {
     fn git_settings(&self, project: ProjectId) -> Result<GitHistorySettings, CodedError>;
 
     /// Stores the settings. A display that needs no names ends the storing of names and erases
-    /// the names that are stored, for good (ADR 0263, point 12 c).
+    /// the names that are stored (ADR 0263, point 12 c): overwritten in the file and, after the
+    /// commit, cut out of the write-ahead log. A reader that still holds the log keeps part of it
+    /// until it is gone; the next write of the settings finishes the erasure.
     ///
     /// # Errors
     /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
@@ -30,8 +32,8 @@ pub trait GitHistoryStore: Send + Sync {
     /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
     fn git_counts(&self, project: ProjectId) -> Result<GitHistoryCounts, CodedError>;
 
-    /// Deletes every stored commit, change, ticket and author of the project, for good. The
-    /// settings stay. Returns what was there.
+    /// Deletes every stored commit, change, ticket and author of the project, erased like the
+    /// names (see [`Self::store_git_settings`]). The settings stay. Returns what was there.
     ///
     /// # Errors
     /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
