@@ -121,11 +121,19 @@ impl MainView {
     }
 }
 
-/// The newest snapshot of each sub project and the rules: what a view was worked out for.
+/// One sub project in the key of a view: its name too, so that a rename shows without a new scan.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct KeySub {
+    project: ProjectId,
+    name: String,
+    snapshot: Option<SnapshotId>,
+}
+
+/// The name and newest snapshot of each sub project and the rules: what a view was worked out for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Key {
     main: ProjectId,
-    snapshots: Vec<(ProjectId, Option<SnapshotId>)>,
+    snapshots: Vec<KeySub>,
     bridges: Bridges,
 }
 
@@ -134,6 +142,24 @@ struct Key {
 #[derive(Default)]
 pub struct MainViews {
     cache: Mutex<Vec<(Key, Arc<MainView>)>>,
+}
+
+/// What a view of `main` is worked out for: the name and newest snapshot of each sub project and
+/// the rules.
+fn key_of(ports: &MainPorts<'_>, main: &Project, bridges: &Bridges) -> Result<Key, CodedError> {
+    let mut snapshots = Vec::new();
+    for (id, _) in ports.groups.sub_projects(main.id)? {
+        snapshots.push(KeySub {
+            project: id,
+            name: ports.projects.project(id)?.name.as_str().to_owned(),
+            snapshot: ports.index.latest_snapshot(id)?.map(|found| found.id),
+        });
+    }
+    Ok(Key {
+        main: main.id,
+        snapshots,
+        bridges: bridges.clone(),
+    })
 }
 
 impl MainViews {
@@ -148,15 +174,7 @@ impl MainViews {
         main: &Project,
         bridges: &Bridges,
     ) -> Result<Arc<MainView>, CodedError> {
-        let mut snapshots = Vec::new();
-        for (id, _) in ports.groups.sub_projects(main.id)? {
-            snapshots.push((id, ports.index.latest_snapshot(id)?.map(|found| found.id)));
-        }
-        let key = Key {
-            main: main.id,
-            snapshots,
-            bridges: bridges.clone(),
-        };
+        let key = key_of(ports, main, bridges)?;
         if let Some(found) = self.cached(&key) {
             return Ok(found);
         }
