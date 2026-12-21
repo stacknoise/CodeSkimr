@@ -1167,8 +1167,22 @@ fn doc_text(pack: &LanguagePack, comment: &str) -> Option<String> {
     match &pack.doc_block {
         Some(block) if is_block(block, text) => Some(block_text(block, text)),
         Some(_) if pack.doc_prefixes.is_empty() => None,
-        _ => strip_prefix(&pack.doc_prefixes, text).map(str::to_owned),
+        _ => strip_line_prefixes(&pack.doc_prefixes, text),
     }
+}
+
+/// The text of a line comment after its doc prefix. A grammar can hand over a whole run of doc
+/// lines as one node (C#: `documentation_comment`): every line of it loses its prefix, and a
+/// line without the prefix is dropped.
+fn strip_line_prefixes(prefixes: &[String], text: &str) -> Option<String> {
+    if !text.trim_end().contains(LINE_SEPARATOR) {
+        return strip_prefix(prefixes, text).map(str::to_owned);
+    }
+    let lines: Vec<&str> = text
+        .lines()
+        .filter_map(|line| strip_prefix(prefixes, line))
+        .collect();
+    (!lines.is_empty()).then(|| lines.join(LINE_SEPARATOR))
 }
 
 /// Whether `text` is a complete block comment; `/**/` is an empty comment, not a block.
@@ -1232,6 +1246,18 @@ mod tests {
             open: "<s>".to_owned(),
             close: "</s>".to_owned(),
         }
+    }
+
+    #[test]
+    fn a_run_of_doc_lines_in_one_node_loses_the_prefix_on_every_line() {
+        let prefixes = vec!["///".to_owned()];
+        assert_eq!(
+            strip_line_prefixes(&prefixes, "/// <s>\n/// a\n/// </s>\n").as_deref(),
+            Some(" <s>\n a\n </s>")
+        );
+        // One line keeps its text as written, a line comment without the prefix is no doc.
+        assert_eq!(strip_line_prefixes(&prefixes, "/// a\n").as_deref(), Some(" a\n"));
+        assert_eq!(strip_line_prefixes(&prefixes, "// a\n"), None);
     }
 
     #[test]

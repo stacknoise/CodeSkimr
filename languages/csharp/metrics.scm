@@ -13,7 +13,7 @@
 ; A call counts as the operator `(` and an index expression as `[`, so that distinctness by text
 ; works. Identifiers count as operands only in value positions, never as type names.
 
-(comment) @comment
+[(comment) (documentation_comment)] @comment
 
 ; Decision points
 (if_statement "if" @decision)
@@ -73,6 +73,8 @@
 (interpolation (identifier) @operand)
 (parenthesized_expression (identifier) @operand)
 (await_expression (identifier) @operand)
+; `await x?.M()`: the grammar puts the await around the whole access, the receiver `x` is its operand.
+(await_expression (conditional_access_expression condition: (identifier) @operand))
 (throw_expression (identifier) @operand)
 (variable_declarator name: (_) . (identifier) @operand)
 (binary_expression [left: (identifier) @operand right: (identifier) @operand])

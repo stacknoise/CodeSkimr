@@ -1,6 +1,6 @@
 ; C# syntax highlighting for the UI (capture names follow the usual Tree-sitter convention).
 
-(comment) @comment
+[(comment) (documentation_comment)] @comment
 [(string_literal) (character_literal) (verbatim_string_literal) (raw_string_literal)
  (interpolated_string_expression)] @string
 [(integer_literal) (real_literal)] @number

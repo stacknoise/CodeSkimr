@@ -57,7 +57,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | [tray-icon](https://crates.io/crates/tray-icon) | 0.26.1 | MIT OR Apache-2.0 |  |
 | [tree-sitter](https://crates.io/crates/tree-sitter) | 0.27.2 | MIT | C runtime of Tree-sitter, compiled into the program |
 | [tree-sitter-c](https://crates.io/crates/tree-sitter-c) | 0.24.2 | MIT |  |
-| [tree-sitter-c-sharp](https://crates.io/crates/tree-sitter-c-sharp) | 0.23.5 | MIT |  |
+| [tree-sitter-c-sharp](https://crates.io/crates/tree-sitter-c-sharp) | 0.25.0 | MIT |  |
 | [tree-sitter-cpp](https://crates.io/crates/tree-sitter-cpp) | 0.23.4 | MIT |  |
 | [tree-sitter-dart](https://crates.io/crates/tree-sitter-dart) | 0.3.0 | MIT |  |
 | [tree-sitter-go](https://crates.io/crates/tree-sitter-go) | 0.25.0 | MIT |  |
