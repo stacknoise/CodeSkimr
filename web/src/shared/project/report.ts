@@ -121,6 +121,8 @@ export function failedWorkspaces(report: Level2Report): number {
 export const NO_PROJECT_FILE_TEXT: Record<string, MessageKey> = {
   rust: I18N_KEYS.PROJECTS_REPORT_REASON_NO_PROJECT_FILE_RUST,
   csharp: I18N_KEYS.PROJECTS_REPORT_REASON_NO_PROJECT_FILE_CSHARP,
+  java: I18N_KEYS.PROJECTS_REPORT_REASON_NO_PROJECT_FILE_JAVA,
+  kotlin: I18N_KEYS.PROJECTS_REPORT_REASON_NO_PROJECT_FILE_JAVA,
 };
 
 /** What to do about a skipped language, by the reason key of the report. */

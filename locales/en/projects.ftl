@@ -251,6 +251,7 @@ projects-report-reason-too-little-material = too few uses of project symbols for
 projects-report-reason-no-project-file = the project folder lacks a project file that the indexer needs
 projects-report-reason-no-project-file-rust = no Cargo.toml found in the project folder, above it or in a folder of the Rust files
 projects-report-reason-no-project-file-csharp = no .sln, .slnx or .csproj found in the project folder, above it or in a folder of the C# files
+projects-report-reason-no-project-file-java = not applicable: no Maven or Gradle project (pom.xml or build.gradle) found in the project folder or above it
 projects-report-reason-stale = every file changed since the run
 projects-report-reason-cancelled = cancelled
 projects-report-reason-busy = not started again because another stage 2 run was going on; earlier checked results stay

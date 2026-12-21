@@ -158,7 +158,7 @@ Der Indexer bekommt eine geleerte Umgebung mit Positivliste (kein Token und kein
 
 ## Projekte mit mehreren Workspaces
 
-Manche Indexer brauchen eine Projektdatei in ihrem Arbeitsordner (`Cargo.toml` für rust-analyzer, eine Solution oder `.csproj` für scip-dotnet).
+Manche Indexer brauchen eine Projektdatei in ihrem Arbeitsordner (`Cargo.toml` für rust-analyzer, eine Solution oder `.csproj` für scip-dotnet, `pom.xml` oder `build.gradle` für scip-java). Fehlt sie, erscheint die Sprache als übersprungen und nicht anwendbar, nicht als fehlgeschlagen: Java- oder Kotlin-Dateien, die nur als Testmaterial dienen und keinen Maven- oder Gradle-Build haben, sind kein Fehler.
 
 - Liegt eine im Projektordner oder darüber, läuft der Indexer einmal dort.
 - Sonst sucht CodeSkimr die äußersten Ordner unterhalb des Projektordners, die eine solche Datei enthalten und Quelldateien dieser Sprache haben (ein Cargo-Workspace in `cli/`, eine Solution in einem Unterordner), und startet den Indexer in jedem einmal. Der Lauf meldet die Summe.
