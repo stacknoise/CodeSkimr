@@ -27,11 +27,11 @@ use crate::config_files;
 use crate::fresh_layers::FreshLayers;
 use crate::freshness::FolderFreshness;
 use crate::instruction_service::instruction_service;
-use crate::export::resolve;
 use crate::job_mirror::RegisteredScans;
 use crate::locations::Locations;
 use crate::mcp_recorder::McpRecorder;
 use crate::principal;
+use crate::project_ref::resolve;
 use crate::project_roots::ProjectRoots;
 use crate::rules_check::StoredRules;
 use crate::running::{ExclusiveScans, RunningScans};
@@ -92,11 +92,7 @@ pub fn run(
 
 /// The number of the project `--project` names: a folder that was scanned, or, for a Git project
 /// that has no folder of its own, its number, its URL or its name (the notation of `export`).
-fn project_number(
-    given: &Path,
-    in_folder: bool,
-    store: &SqliteStore,
-) -> Result<u64, CodedError> {
+fn project_number(given: &Path, in_folder: bool, store: &SqliteStore) -> Result<u64, CodedError> {
     if !in_folder {
         return resolve(&given.to_string_lossy(), store);
     }
