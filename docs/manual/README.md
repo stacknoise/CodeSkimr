@@ -31,6 +31,7 @@ CodeSkimr scannt Code-Repositories und macht sie als Dokumentation navigierbar: 
 | Sources and credentials / Quellen und Zugangsdaten                       | [en/sources-and-credentials.md](en/sources-and-credentials.md) | [de/quellen-und-zugangsdaten.md](de/quellen-und-zugangsdaten.md) |
 | Connect GitHub / GitHub anbinden                                         | [en/github-connection.md](en/github-connection.md)             | [de/github-anbindung.md](de/github-anbindung.md)                 |
 | HTML export / HTML-Export                                                | [en/export.md](en/export.md)                                   | [de/export.md](de/export.md)                                     |
+| Third-party software / Drittanbieter-Software                            | [en/third-party.md](en/third-party.md)                         | [de/drittanbieter.md](de/drittanbieter.md)                       |
 | Error codes / Fehlercodes                                                | [en/errors.md](en/errors.md)                                   | [de/fehler.md](de/fehler.md)                                     |
 
 The manual describes what the program does today. Where a feature is planned but not built yet, the text says so. Technical background for developers lives in the other files of `docs/`.

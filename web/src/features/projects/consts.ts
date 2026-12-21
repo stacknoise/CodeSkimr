@@ -8,6 +8,7 @@ export const COMMAND = {
   rescan: "projects.rescan",
   remove: "projects.remove",
   rename: "projects.rename",
+  setCredential: "projects.set_credential",
   suggestName: "projects.suggest_name",
   tools: "projects.tools",
 } as const;
@@ -52,6 +53,8 @@ export const CREDENTIAL_COMMAND = {
   set: "credentials.set",
   remove: "credentials.delete",
 } as const;
+/** The id of the title of the dialog that chooses the login of a project. */
+export const CREDENTIAL_DIALOG_TITLE_ID = "credential-dialog-title";
 /** Where this browser keeps the names of the credentials it stored. */
 export const CREDENTIAL_NAMES_KEY = "codeskimr.credentials.names";
 

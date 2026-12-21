@@ -133,7 +133,7 @@ fn the_files_that_level_two_verified_are_named() {
 }
 
 #[test]
-fn a_snapshot_stores_its_ambiguous_places_until_level_two_changes_its_references() {
+fn a_snapshot_stores_its_ambiguous_places_and_level_two_counts_them_again() {
     let store = registered_store();
     let mut counted = scan();
     counted.ambiguous_places = Some(4);
@@ -141,7 +141,8 @@ fn a_snapshot_stores_its_ambiguous_places_until_level_two_changes_its_references
     let places = || store.latest_state(PROJECT).unwrap().ambiguous_places;
     assert_eq!(places(), Some(4));
     store.replace_level2(verified_in_two()).unwrap();
-    assert_eq!(places(), None, "verified references change the count");
+    // The references of the scan are certain, so no place is ambiguous after the replacement.
+    assert_eq!(places(), Some(0), "verified references change the count");
 }
 
 #[test]

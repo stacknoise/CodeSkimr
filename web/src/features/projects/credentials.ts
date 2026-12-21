@@ -1,8 +1,8 @@
 import { createSignal } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
 import { readSetting, writeSetting } from "../../shared/settings/storage";
-import { CREDENTIAL_COMMAND, CREDENTIAL_NAMES_KEY } from "./consts";
-import { failed, type Failure } from "./projects";
+import { COMMAND, CREDENTIAL_COMMAND, CREDENTIAL_NAMES_KEY } from "./consts";
+import { failed, refreshProjects, type Failure } from "./projects";
 
 /** One credential that a Git project names, as the server lists it. */
 export interface CredentialRow {
@@ -77,5 +77,21 @@ export async function removeCredential(id: string): Promise<Failure | null> {
     return null;
   } catch (error) {
     return failed(error);
+  }
+}
+
+/** Gives a Git project the stored login `credential`, or none (an empty name). The sub projects of
+ * a main project follow on the server. Returns `null` if it worked, else the failure. */
+export async function setProjectCredential(
+  project: number,
+  credential: string,
+): Promise<Failure | null> {
+  try {
+    await runCommand(COMMAND.setCredential, { project, credential });
+    return null;
+  } catch (error) {
+    return failed(error);
+  } finally {
+    await refreshProjects();
   }
 }

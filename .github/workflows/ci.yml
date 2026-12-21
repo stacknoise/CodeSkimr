@@ -118,7 +118,7 @@ jobs:
           '
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "22"
+          node-version: "26"
           cache: npm
           cache-dependency-path: web/package-lock.json
       # ADR 0180: the real abaplint of the version the ABAP pack names, run through the real script and
@@ -245,7 +245,7 @@ jobs:
       # the file from disk in a browser: the tree must show the project, with no request to a server.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "22"
+          node-version: "26"
           cache: npm
           cache-dependency-path: web/package-lock.json
       - name: Export page opens from disk
@@ -393,6 +393,8 @@ jobs:
         run: python3 -m unittest discover -s tools/ci
       - name: Unit tests of the changelog generator
         run: python3 -m unittest discover -s tools/release
+      - name: Unit tests of the licence texts
+        run: python3 -m unittest discover -s tools/third_party
       - name: Crate dependency direction and module cycles
         run: python3 tools/ci/check_architecture.py
       # ADR 0213: the composition root holds no page logic and may not grow back.
@@ -420,7 +422,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "22"
+          node-version: "26"
       # R-01: zero tolerance, 5 lines / 50 tokens. Settings live in .jscpd.json.
       - name: jscpd
         run: npx --yes jscpd@4.0.5 --config .jscpd.json
@@ -542,7 +544,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "22"
+          node-version: "26"
           cache: npm
           cache-dependency-path: web/package-lock.json
       # The tests start the real server over an in-memory keystore (crates/app/src/e2e.rs) and drive

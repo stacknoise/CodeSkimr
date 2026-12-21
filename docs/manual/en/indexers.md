@@ -156,7 +156,7 @@ The indexer gets a cleared environment with an allow list (no token or secret of
 
 ## Projects with several workspaces
 
-Some indexers need a project file in their working folder (`Cargo.toml` for rust-analyzer, a solution or `.csproj` for scip-dotnet).
+Some indexers need a project file in their working folder (`Cargo.toml` for rust-analyzer, a solution or `.csproj` for scip-dotnet, `pom.xml` or `build.gradle` for scip-java). If it is missing, the language is shown as skipped and not applicable, not as failed: Java or Kotlin files that only serve as test material, without a Maven or Gradle build, are no error.
 
 - If the project folder or a folder above it holds one, the indexer runs once there.
 - If not, CodeSkimr looks for the outermost folders below the project folder that hold one and have source files of that language (a Cargo workspace in `cli/`, a solution in a subfolder) and runs the indexer once in each. The run reports the sum.

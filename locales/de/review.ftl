@@ -76,7 +76,6 @@ review-unit-scope = Umfang
 review-unit-bar-note = { $percent } % der Grenze von { $max } Zeichen. Darüber startet der Review nicht, bitte Dateien abwählen.
 review-unit-over = Die gewählten Dateien haben { $chars } Zeichen, mehr als die Grenze von { $max }. Bitte Dateien abwählen; es wird nichts abgeschnitten.
 review-unit-none = Keine Datei gewählt.
-review-unit-confirm = Ich bestätige, dass der Code dieser { $count } Dateien an { $provider } gesendet wird.
 review-unit-updating = Die Größe wird berechnet …
 review-unit-path-value = Der Pfad jeder Datei, relativ zum Projektordner
 review-result-file = Datei

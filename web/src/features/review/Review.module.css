@@ -12,6 +12,13 @@
     align-items: start;
 }
 
+.column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    min-width: 0;
+}
+
 .card {
     background: var(--surface);
     border: 1px solid var(--line);
@@ -260,10 +267,4 @@
     margin: 0;
     color: var(--bad);
     font-size: 12px;
-}
-
-.confirm {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-8);
 }

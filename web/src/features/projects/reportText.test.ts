@@ -58,3 +58,13 @@ describe("the chip of a checked language", () => {
     expect(checkedChip({ ...none, files: 3 })).toBe("JavaScript · 3 files");
   });
 });
+
+describe("a Java or Kotlin project without Maven or Gradle", () => {
+  it("is not applicable, not a failure", () => {
+    for (const language of ["java", "kotlin"]) {
+      const row = reportRow({ language, outcome: "skipped", reason: "no_project_file" });
+      expect(row.code).toBeNull();
+      expect(row.text).toMatch(/not applicable.*Maven or Gradle/);
+    }
+  });
+});

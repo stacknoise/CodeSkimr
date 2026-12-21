@@ -84,10 +84,6 @@ pub struct ReviewStartInput {
     pub ask: ReviewAsk,
     /// The `digest` of the preview the user saw; valid for one start.
     pub digest: String,
-    /// For a module or a namespace: how many files the user confirmed. It is a number and a
-    /// second hurdle for the person; the proof of the UI is what protects against a client.
-    #[serde(default)]
-    pub confirm_files: Option<u32>,
 }
 
 /// The input of `symbols.review_ai_get` and `symbols.review_ai_cancel`.
@@ -162,8 +158,6 @@ pub struct ReviewPreviewOut {
     pub files: Vec<FileOut>,
     /// The exact text of the file asked for with `view_file`.
     pub file_text: Option<Vec<CodeLineOut>>,
-    /// For a unit: the number of files that the confirmation must name.
-    pub confirm_needed_files: Option<u32>,
     /// Always true: the provider may keep the text it receives under its own rules.
     pub notice_provider_keeps_text: bool,
     /// The number of the review of this symbol that runs now, if one does.
@@ -578,7 +572,6 @@ impl ReviewAi {
             code: code_out(&prepared.sent, false),
             files: files_out(&prepared),
             file_text,
-            confirm_needed_files: prepared.unit.then(|| count(prepared.selected.len())),
             notice_provider_keeps_text: true,
             running_id: self.ports.store.running_of(input.ask.project, symbol),
             digest,
