@@ -189,7 +189,8 @@ describe("ProjectsScreen", () => {
 
   it("marks the local project file with a chip, not a banner, when the repository file was taken over", async () => {
     serve({
-      "projects.list": () => answer([
+      "projects.list": () =>
+        answer([
           {
             ...ROW,
             kind: "git",
