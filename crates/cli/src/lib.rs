@@ -47,12 +47,12 @@ mod warning;
 
 pub use args::{
     Action, AddAnnotation, AgentSetupArgs, AlertsAction, AnnotationFields, AnnotationsAction,
-    BridgesQuery, ById, ChangeFilterArgs, CheckArgs, CheckFormat, Clears, CodesArgs, CompactQuery,
-    CompareQuery, CompareSymbolsQuery, ConstantsQuery, ContainerEngineArg, ContextQuery,
-    CouplingQuery, CredentialAction, DbSizesQuery, DismissAlerts, DriftQuery, ExplainQuery,
-    ExportArgs, GlobalOptions, ImpactQuery, InstructionsAction, Invocation, LayersSuggestQuery,
-    Level2Action, ListAlerts, ListAnnotations, ListInstructions, McpArgs, McpStatsArgs,
-    MetricsOptions, MetricsSide, ModulesQuery, OpenArgs, PageArgs, Parsed, PathQuery,
+    BaseArg, BridgesQuery, ById, ChangeFilterArgs, CheckArgs, CheckFormat, Clears, CodesArgs,
+    CompactQuery, CompareQuery, CompareSymbolsQuery, ConstantsQuery, ContainerEngineArg,
+    ContextQuery, CouplingQuery, CredentialAction, DbSizesQuery, DismissAlerts, DriftQuery,
+    ExplainQuery, ExportArgs, GlobalOptions, ImpactQuery, InstructionsAction, Invocation,
+    LayersSuggestQuery, Level2Action, ListAlerts, ListAnnotations, ListInstructions, McpArgs,
+    McpStatsArgs, MetricsOptions, MetricsSide, ModulesQuery, OpenArgs, PageArgs, Parsed, PathQuery,
     PatternsQuery, ProviderChoice, QueryAction, QueryTarget, RenameQuery, RetentionChange,
     RetentionQuery, RulesQuery, ScanArgs, ScansQuery, ScopeArgs, ServeArgs, SideArg, SimilarQuery,
     SnapshotsQuery, StartArgs, SymbolArg, SymbolsQuery, SyntaxErrorsQuery, TestsQuery, UnusedQuery,

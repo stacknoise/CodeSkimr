@@ -1170,6 +1170,22 @@ description = "A side of the comparison of two symbols has no code that can be s
 since = "1.1.0"
 
 [[codes]]
+id = "CMP-403"
+name = "base_not_found"
+severity = "error"
+retryable = false
+description = "No retained scan of the project has the tag, branch or commit that was chosen as the base of the change; scan that state first or choose a snapshot (ADR 0263)."
+since = "1.1.0"
+
+[[codes]]
+id = "CMP-404"
+name = "base_ambiguous"
+severity = "error"
+retryable = false
+description = "The start of a commit hash that was chosen as the base fits several commits of the scans; give more characters of the hash (ADR 0263)."
+since = "1.1.0"
+
+[[codes]]
 id = "UI-201"
 name = "api_unreachable"
 severity = "error"

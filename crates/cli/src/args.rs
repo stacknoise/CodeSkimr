@@ -4,7 +4,8 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 
 use crate::consts::{
-    ARG_CONFIG, ARG_DATA_DIR, ARG_LANGUAGES, ARG_SET, LONG_FLAG_PREFIX, OVERRIDE_SEPARATOR,
+    ARG_CONFIG, ARG_DATA_DIR, ARG_LANGUAGES, ARG_SET, BASE_PREFIX_BRANCH, BASE_PREFIX_COMMIT,
+    BASE_PREFIX_TAG, LONG_FLAG_PREFIX, OVERRIDE_SEPARATOR,
 };
 
 /// Options that every command accepts.
@@ -854,13 +855,48 @@ pub struct ChangeFilterArgs {
     pub only_open: bool,
 }
 
+/// The base of `compare` and `change`: a snapshot, or a state a scan read (ADR 0263).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BaseArg {
+    /// The id of a snapshot.
+    Snapshot(u64),
+    /// A tag, as in `tag:v1.0`.
+    Tag(String),
+    /// A commit, whole or the start of its hash, as in `commit:3fa9c21`.
+    Commit(String),
+    /// A branch, as in `branch:main`.
+    Branch(String),
+}
+
+impl BaseArg {
+    /// Reads `4`, `tag:v1.0`, `commit:3fa9c21` or `branch:main`.
+    ///
+    /// # Errors
+    /// The text of the failure to read a snapshot id, if it names no state.
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let named = |prefix: &str| text.strip_prefix(prefix).map(str::to_owned);
+        if let Some(tag) = named(BASE_PREFIX_TAG) {
+            Ok(Self::Tag(tag))
+        } else if let Some(commit) = named(BASE_PREFIX_COMMIT) {
+            Ok(Self::Commit(commit))
+        } else if let Some(branch) = named(BASE_PREFIX_BRANCH) {
+            Ok(Self::Branch(branch))
+        } else {
+            text.parse::<u64>()
+                .map(Self::Snapshot)
+                .map_err(|error| error.to_string())
+        }
+    }
+}
+
 /// Arguments of `codeskimr compare` and `codeskimr change`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CompareQuery {
     /// Which symbols to list.
     pub filter: ChangeFilterArgs,
-    /// Snapshot id of the older scan; the scan before the newer one if left out.
-    pub base: Option<u64>,
+    /// The older scan: a snapshot id or a tag, commit or branch a scan read (ADR 0263); the scan
+    /// before the newer one if left out.
+    pub base: Option<BaseArg>,
     /// Snapshot id of the newer scan; the newest scan if left out.
     pub newer: Option<u64>,
     /// Print Markdown for a comment on a pull request (`change` only); never with `--json`.

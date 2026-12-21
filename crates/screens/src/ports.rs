@@ -130,6 +130,14 @@ pub struct DriftPorts {
     pub clock: Arc<dyn Clock>,
 }
 
+/// What the command that resolves the base of "change since" reads (ADR 0263).
+pub struct BasePorts {
+    /// The projects, to check that the one asked for exists.
+    pub projects: Arc<dyn ProjectRepository>,
+    /// The scan log, which knows commit, branch and tag of every scan.
+    pub index: Arc<dyn CodeIndex>,
+}
+
 /// What the command of the ambiguous places (`RES-301`) reads.
 pub struct AmbiguousPorts {
     /// The projects.

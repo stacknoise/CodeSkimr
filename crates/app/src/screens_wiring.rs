@@ -23,6 +23,7 @@ use codeskimr_screens::change_coupling::StatsChangeCoupling;
 use codeskimr_screens::groups::{AddGroup, AddSubProjects, MainSources, ProjectsGroups};
 use codeskimr_screens::mcp_usage::McpLogStats;
 use codeskimr_screens::repo_file::AdoptRepoFile;
+use codeskimr_screens::snapshot_base::SnapshotsResolveBase;
 use codeskimr_screens::test_reach::{TestsForSymbol, TestsUntested};
 use codeskimr_server::CommandApi;
 use codeskimr_storage::SqliteStore;
@@ -73,6 +74,7 @@ pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<BrowseProject>()?;
     api.expose::<CancelBrowse>()?;
     api.expose::<AdoptRepoFile>()?;
+    api.expose::<SnapshotsResolveBase>()?;
     api.expose::<ProjectsGroups>()?;
     api.expose::<AddGroup>()?;
     api.expose::<AddSubProjects>()?;

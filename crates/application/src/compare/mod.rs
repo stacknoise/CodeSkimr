@@ -6,6 +6,7 @@
 //! checks once more that both scans are still retained, so a scan that retention removed in
 //! between is reported as `CMP-201` and never as a half answer.
 
+pub mod base;
 mod critical;
 mod impact;
 mod layers;
@@ -28,6 +29,7 @@ use crate::error::CodedError;
 use crate::ports::{
     AnnotationFilter, AnnotationStore, CodeIndex, ComparisonSource, ScanEntry, UsageIndex,
 };
+pub use base::{BaseAnswer, BaseKind, resolve_base};
 pub use metrics::{MetricComparison, MetricRules, MetricSorts, MetricsRequest};
 pub use metrics_wire::{
     MetricChangeOut, MetricsAnswer, MetricsInput, MetricsWanted, MoveOut, metrics_request,

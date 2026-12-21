@@ -258,6 +258,18 @@ export interface SnapshotEntry {
   languages: SnapshotLanguage[];
 }
 
+/** The output of `snapshots.resolve_base`: the snapshot of the scan that read a tag, commit or
+ * branch (ADR 0263). */
+export interface BaseAnswer {
+  schema: number;
+  snapshot: number;
+  scan: number;
+  created: number;
+  commit: string | null;
+  branch: string | null;
+  tag: string | null;
+}
+
 /** The output of `snapshots.list`: the kept snapshots, newest first. */
 export interface SnapshotListAnswer {
   schema: number;

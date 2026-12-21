@@ -347,6 +347,8 @@ Der Reiter **Scan** hat zwei Listen.
 
 Haken Sie zwei Snapshots an und drücken Sie „Die zwei gewählten vergleichen“, um sie in der Ansicht „Änderung“ zu vergleichen; „Mit aktuellem vergleichen“ tut das für einen Snapshot.
 
+Über der Liste benennt **„Änderung seit“** die Basis durch einen Tag, einen Commit (ganz oder den Anfang des Hashes, mindestens sieben Zeichen) oder einen Zweig. Die Auswahl bietet die Tags, Commits und Zweige der gespeicherten Snapshots an. „Änderung anzeigen“ öffnet die Ansicht „Änderung“ mit dem Snapshot des neuesten Scans, der diesen Stand gelesen hat, als Basis und dem aktuellen Snapshot als Ziel. Ein Stand, den kein Scan gelesen hat, wird nicht geraten: Die Meldung sagt, dass Sie diesen Stand zuerst scannen sollen. Passt ein Commit-Anfang auf mehrere Commits, werden mehr Zeichen verlangt. Auf der Kommandozeile tut `codeskimr change --base tag:v1.0` (auch `commit:` und `branch:`) das Gleiche.
+
 ## ABAP-Projekte (abapGit)
 
 CodeSkimr liest ABAP aus **abapGit**-Repositories: einem Ordner oder Git-Repository, das im Wurzelordner die Datei `.abapgit.xml` hat und die Objekte als Dateien unterhalb seines Startordners. Sie legen es an wie jedes andere Projekt; es muss nichts Zusätzliches eingestellt werden. ABAP gehört zur _Basisstufe_: Klassen, Schnittstellen, Methoden, Funktionen, Formulare und Module mit Position, Größe, Codezeilen und Komplexität sowie Aufrufe über den Namen. Es gibt keine Dokumentationskommentare und keine Sichtbarkeit, und die Verwendungen sind weniger genau als in der vollen Stufe (siehe [Übersicht](index.md)).

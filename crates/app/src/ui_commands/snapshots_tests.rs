@@ -63,3 +63,26 @@ fn a_project_without_a_scan_has_no_snapshot_and_an_unknown_one_is_refused() {
         Err("PRJ-201")
     );
 }
+
+#[test]
+fn a_base_no_scan_read_is_not_found_and_an_unknown_project_is_refused() {
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    for (kind, name) in [("tag", "v9.9"), ("branch", "gone"), ("commit", "0123456")] {
+        assert_eq!(
+            fixture.call(
+                "snapshots.resolve_base",
+                json!({ "project": id, "kind": kind, "name": name })
+            ),
+            Err("CMP-403"),
+            "{kind}"
+        );
+    }
+    assert_eq!(
+        fixture.call(
+            "snapshots.resolve_base",
+            json!({ "project": 999, "kind": "tag", "name": "v1" })
+        ),
+        Err("PRJ-201")
+    );
+}
