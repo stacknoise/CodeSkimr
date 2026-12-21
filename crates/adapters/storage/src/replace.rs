@@ -4,8 +4,10 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use codeskimr_application::ports::Level2Replacement;
+use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    FileId, ProjectId, Snapshot, SnapshotId, SnapshotStats, Symbol, SymbolOrigin, coupling,
+    Confidence, FileId, ProjectId, Snapshot, SnapshotId, SnapshotStats, Symbol, SymbolOrigin,
+    coupling,
 };
 use rusqlite::{Connection, params};
 
@@ -208,16 +210,34 @@ fn holders(conn: &Connection, change: &Level2Replacement) -> StorageResult<Holde
     Ok(found)
 }
 
-/// Builds the read models of `snapshot` again and writes its totals. The number of ambiguous
-/// places is forgotten, because verified references change it; the next scan counts again
-/// (ADR 0086).
+/// Counts the ambiguous places of `snapshot` again, because verified references change them, and
+/// stores the number as the count of the snapshot and as its warning `RES-301`. The warning
+/// of the scan counted level 1 alone, so without this the notice of the UI would still tell the
+/// number from before level 2 (ADR 0086).
+fn recount_ambiguous(conn: &Connection, snapshot: i64) -> StorageResult<()> {
+    let places: i64 = conn.query_row(
+        sql::AMBIGUOUS_PLACES_COUNT,
+        params![snapshot, Confidence::Probable.label()],
+        |row| row.get(0),
+    )?;
+    let code = ErrorCode::AmbiguousReference.id();
+    conn.execute(sql::SNAPSHOT_AMBIGUOUS_SET, params![places, snapshot])?;
+    conn.execute(sql::WARNING_DELETE, params![snapshot, code])?;
+    if places > 0 {
+        conn.execute(sql::WARNING_INSERT, params![snapshot, code, places])?;
+    }
+    Ok(())
+}
+
+/// Builds the read models of `snapshot` again and writes its totals, and counts its ambiguous
+/// places again.
 fn refresh(
     conn: &Connection,
     snapshot: SnapshotId,
     project: ProjectId,
 ) -> StorageResult<SnapshotStats> {
     let id = column_int(snapshot.get())?;
-    conn.execute(sql::SNAPSHOT_AMBIGUOUS_SET, params![None::<i64>, id])?;
+    recount_ambiguous(conn, id)?;
     for delete in sql::READ_MODELS_DELETE {
         conn.execute(delete, params![id])?;
     }
