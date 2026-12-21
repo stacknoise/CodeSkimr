@@ -68,7 +68,7 @@ pub fn risks() -> RiskLimits {
 pub const PROJECT: ProjectId = ProjectId::new(1);
 
 /// The main project of `PROJECT` in the tests that use `grouped_instruction_service`.
-pub const MAIN_PROJECT: ProjectId = ProjectId::new(9);
+pub const MAIN_PROJECT: ProjectId = ProjectId::new(42);
 pub const SNAPSHOT: SnapshotId = SnapshotId::new(10);
 pub const SCANNED_AT: i64 = 1_000;
 pub const NOW: i64 = 1_090;
