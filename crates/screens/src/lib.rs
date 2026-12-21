@@ -48,6 +48,7 @@ pub mod project_source;
 pub mod register;
 pub mod repo_file;
 pub mod search;
+pub mod snapshot_base;
 pub mod sources;
 pub mod symbol_path;
 pub mod symbol_path_reach;

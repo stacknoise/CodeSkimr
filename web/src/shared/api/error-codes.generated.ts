@@ -135,6 +135,8 @@ export type ErrorCode =
   | "CMP-301"
   | "CMP-401"
   | "CMP-402"
+  | "CMP-403"
+  | "CMP-404"
   | "UI-201"
   | "UI-901"
   | "CHK-101"
@@ -329,6 +331,8 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "CMP-301": { id: "CMP-301", name: "naming_rules_differ", group: "CMP", class: "conflict", severity: "error", retryable: true, description: "The two snapshots were scanned with different naming rules, so their symbols cannot be matched by name; a full scan of the project writes a snapshot with the current rules and the comparison can be repeated (ADR 0097).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-301" },
   "CMP-401": { id: "CMP-401", name: "symbol_compared_with_itself", group: "CMP", class: "permission", severity: "error", retryable: false, description: "Both sides of the comparison of two symbols name the same symbol or the same lines; choose a second one (ADR 0154).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-401" },
   "CMP-402": { id: "CMP-402", name: "no_code_to_compare", group: "CMP", class: "permission", severity: "error", retryable: false, description: "A side of the comparison of two symbols has no code that can be shown: the project is a Git source and not a folder on this machine, or the lines do not exist (ADR 0154).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-402" },
+  "CMP-403": { id: "CMP-403", name: "base_not_found", group: "CMP", class: "permission", severity: "error", retryable: false, description: "No retained scan of the project has the tag, branch or commit that was chosen as the base of the change; scan that state first or choose a snapshot (ADR 0263).", since: "2.0.0", deprecated: false, messageKey: "error-CMP-403" },
+  "CMP-404": { id: "CMP-404", name: "base_ambiguous", group: "CMP", class: "permission", severity: "error", retryable: false, description: "The start of a commit hash that was chosen as the base fits several commits of the scans; give more characters of the hash (ADR 0263).", since: "2.0.0", deprecated: false, messageKey: "error-CMP-404" },
   "UI-201": { id: "UI-201", name: "api_unreachable", group: "UI", class: "not_found", severity: "error", retryable: false, description: "The UI cannot reach the local server.", since: "0.1.0", deprecated: false, messageKey: "error-UI-201" },
   "UI-901": { id: "UI-901", name: "unexpected_ui_error", group: "UI", class: "internal", severity: "error", retryable: false, description: "An uncaught exception was converted at a feature boundary (bug).", since: "0.1.0", deprecated: false, messageKey: "error-UI-901" },
   "CHK-101": { id: "CHK-101", name: "literal_found", group: "CHK", class: "invalid_input", severity: "error", retryable: false, description: "A literal outside the allowed exceptions was found.", since: "0.1.0", deprecated: false, messageKey: "error-CHK-101" },

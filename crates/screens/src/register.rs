@@ -32,8 +32,11 @@ use crate::editors::{EditorPorts, EditorsList, EditorsPairingStart, EditorsRevok
 use crate::groups::{AddGroup, AddSubProjects, ProjectsGroups};
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
 use crate::mcp_usage::McpLogStats;
-use crate::ports::{AmbiguousPorts, DriftPorts, HotspotPorts, PathPorts, TestReachPorts};
+use crate::ports::{
+    AmbiguousPorts, BasePorts, DriftPorts, HotspotPorts, PathPorts, TestReachPorts,
+};
 use crate::repo_file::AdoptRepoFile;
+use crate::snapshot_base::SnapshotsResolveBase;
 use crate::sources::MainSources;
 use crate::symbol_path::SymbolPath;
 use crate::symbol_path_reach::SymbolPathReach;
@@ -220,6 +223,15 @@ where
             projects: store.clone(),
             history: store.clone(),
             clock,
+        },
+    )?;
+    add(
+        registry,
+        SnapshotsResolveBase {
+            ports: Arc::new(BasePorts {
+                projects: store.clone(),
+                index: store.clone(),
+            }),
         },
     )?;
     register_test_reach(

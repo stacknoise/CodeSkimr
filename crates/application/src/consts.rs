@@ -353,6 +353,9 @@ pub const RENAME_CODE_MAX_SPAN: u32 = 5_000;
 
 /// Version of the JSON of a comparison, of the list of scans and of the impact (`"schema"`).
 pub const COMPARE_SCHEMA: u32 = 1;
+
+/// The fewest characters of a commit hash that name a base (ADR 0263).
+pub const BASE_COMMIT_MIN_CHARS: usize = 7;
 /// Reason of a change: the signature text differs.
 pub const REASON_SIGNATURE: &str = "signature";
 /// Reason of a change: the visibility differs.

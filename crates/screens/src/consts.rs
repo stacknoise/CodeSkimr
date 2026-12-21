@@ -8,6 +8,13 @@ pub const STATS_HOTSPOTS: &str = "stats.hotspots";
 pub const STATS_HOTSPOTS_TITLE: &str = i18n::COMMAND_STATS_HOTSPOTS_TITLE;
 /// Description key of `stats.hotspots`.
 pub const STATS_HOTSPOTS_DESCRIPTION: &str = i18n::COMMAND_STATS_HOTSPOTS_DESCRIPTION;
+/// Id of the command that finds the snapshot a tag, commit or branch stands for (ADR 0263).
+pub const SNAPSHOTS_RESOLVE_BASE: &str = "snapshots.resolve_base";
+/// Title key of `snapshots.resolve_base`.
+pub const SNAPSHOTS_RESOLVE_BASE_TITLE: &str = i18n::COMMAND_SNAPSHOTS_RESOLVE_BASE_TITLE;
+/// Description key of `snapshots.resolve_base`.
+pub const SNAPSHOTS_RESOLVE_BASE_DESCRIPTION: &str =
+    i18n::COMMAND_SNAPSHOTS_RESOLVE_BASE_DESCRIPTION;
 /// Id of the command that gives the drift of the architecture over the scans (ADR 0219).
 pub const STATS_DRIFT: &str = "stats.drift";
 /// Title key of `stats.drift`.

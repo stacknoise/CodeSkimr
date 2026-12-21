@@ -347,6 +347,8 @@ The tab **Scan** has two lists.
 
 Tick two snapshots and press "Compare the two selected" to compare them in the view "Change"; "Compare with current" does the same for one snapshot.
 
+Above the list, **"Change since"** names the base by a tag, a commit (whole or the start of its hash, at least seven characters) or a branch. The dropdown offers the tags, commits and branches of the stored snapshots. "Show change" opens the view "Change" with the snapshot of the newest scan that read that state as the base and the current snapshot as the target. A state that no scan read is not guessed: the message says to scan that state first. A commit start that fits several commits asks for more characters. On the command line, `codeskimr change --base tag:v1.0` (also `commit:` and `branch:`) does the same.
+
 ## ABAP projects (abapGit)
 
 CodeSkimr reads ABAP from **abapGit** repositories: a folder or a Git repository that has the file `.abapgit.xml` in its root and the objects as files below its starting folder. Add it like any other project; nothing extra has to be set up. ABAP is a language of the _basic tier_: classes, interfaces, methods, functions, forms and modules with position, size, lines of code and complexity, and calls by name. It has no documentation comments and no visibility, and its usages are less exact than those of the full tier (see [Overview](index.md)).

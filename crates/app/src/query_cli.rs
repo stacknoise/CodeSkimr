@@ -10,17 +10,17 @@ use std::sync::Arc;
 
 use codeskimr_application::access;
 use codeskimr_application::compare::{
-    ComparisonAnswer, ComparisonRequest, FilterWanted, MetricsAnswer, MetricsWanted,
-    ScanListAnswer, change_filter, metrics_request, snapshot_list,
+    BaseKind, ComparisonAnswer, ComparisonRequest, FilterWanted, MetricsAnswer, MetricsWanted,
+    ScanListAnswer, change_filter, metrics_request, resolve_base, snapshot_list,
 };
 use codeskimr_application::drift::{DriftReport, DriftRequest, Grouping, drift_report};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{Clock, CodeIndex, FileDiscovery, ProjectRepository};
 use codeskimr_cli::{
-    CompareQuery, CompareSymbolsQuery, ConstantsQuery, ContextQuery, CouplingQuery, DriftQuery,
-    ExplainQuery, ImpactQuery, LayersSuggestQuery, MetricsOptions, ModulesQuery, PathQuery,
-    PatternsQuery, QueryAction, QueryKind, RenameQuery, RetentionQuery, RulesQuery, SideArg,
-    SimilarQuery, SymbolsQuery, TestsQuery, UnusedQuery, UsagesQuery, change_markdown,
+    BaseArg, CompareQuery, CompareSymbolsQuery, ConstantsQuery, ContextQuery, CouplingQuery,
+    DriftQuery, ExplainQuery, ImpactQuery, LayersSuggestQuery, MetricsOptions, ModulesQuery,
+    PathQuery, PatternsQuery, QueryAction, QueryKind, RenameQuery, RetentionQuery, RulesQuery,
+    SideArg, SimilarQuery, SymbolsQuery, TestsQuery, UnusedQuery, UsagesQuery, change_markdown,
     metrics_markdown, query_code_report, query_error_json, query_json, query_text,
 };
 use codeskimr_codes::i18n::COMPARE_DIRECT_ONLY_NOTE;
@@ -266,7 +266,7 @@ fn compare_answer(
     let comparison = scan_compare::comparer(&session.store, &session.config, session.roots.clone())
         .compare(&ComparisonRequest {
             project,
-            base: query.base.map(SnapshotId::new),
+            base: base_snapshot(session, project, query.base.as_ref())?,
             target: query.newer.map(SnapshotId::new),
             with_impact,
             filter: change_filter(FilterWanted {
@@ -286,6 +286,24 @@ fn compare_answer(
     as_json(&ComparisonAnswer::new(&comparison, Some(note)))
 }
 
+/// The snapshot a `--base` names: a snapshot id as it is, a tag, commit or branch through the scan
+/// log (ADR 0263).
+fn base_snapshot(
+    session: &Session,
+    project: ProjectId,
+    base: Option<&BaseArg>,
+) -> Result<Option<SnapshotId>, CodedError> {
+    let named = match base {
+        None => return Ok(None),
+        Some(BaseArg::Snapshot(id)) => return Ok(Some(SnapshotId::new(*id))),
+        Some(BaseArg::Tag(name)) => (BaseKind::Tag, name),
+        Some(BaseArg::Commit(name)) => (BaseKind::Commit, name),
+        Some(BaseArg::Branch(name)) => (BaseKind::Branch, name),
+    };
+    let found = resolve_base(&*session.store, project, (named.0, named.1))?;
+    Ok(Some(SnapshotId::new(found.snapshot)))
+}
+
 /// `compare --metrics`: the objects that got worse and those that got better (ADR 0114).
 fn metrics_answer(
     session: &Session,
@@ -294,7 +312,7 @@ fn metrics_answer(
     let request = metrics_request(
         project,
         (
-            query.base.map(SnapshotId::new),
+            base_snapshot(session, project, query.base.as_ref())?,
             query.newer.map(SnapshotId::new),
         ),
         MetricsWanted {

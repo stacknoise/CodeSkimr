@@ -12,8 +12,8 @@ mod tests {
     use codeskimr_application::bridge_uses::{BridgeSource, NoBridges};
     use codeskimr_application::bridges::{BridgeLink, BridgeView, RuleOutcome};
     use codeskimr_application::compare::{
-        CompareLimits, ComparePorts, ComparisonRequest, CriticalOutcome, ListWindow, MetricRules,
-        MetricSorts, MetricsRequest, ScanComparer, UsageStatus,
+        BaseKind, CompareLimits, ComparePorts, ComparisonRequest, CriticalOutcome, ListWindow,
+        MetricRules, MetricSorts, MetricsRequest, ScanComparer, UsageStatus, resolve_base,
     };
     use codeskimr_application::config::{BridgeKind, BridgeRule, BridgeSide, Bridges, Config};
     use codeskimr_application::error::CodedError;
@@ -23,11 +23,12 @@ mod tests {
     };
     use codeskimr_codes::{Coded, ErrorCode};
     use codeskimr_domain::{
-        ChangeColumn, ChangeFilter, ChangeSort, Confidence, ContentHash, FileId, LayerEdge,
-        LayerName, MetricColumn, MetricFact, MetricLevel, MetricSort, MetricValues, NamespaceGraph,
-        Position, ProjectId, QualifiedName, Reference, ReferenceId, ReferenceKind, RelativePath,
-        ScanMode, ScanRefs, Snapshot, SnapshotId, Span, Symbol, SymbolFact, SymbolId, SymbolKind,
-        SymbolName, SymbolOrigin, Timestamp, UsageQuery, Visibility,
+        ChangeColumn, ChangeFilter, ChangeSort, CommitHash, Confidence, ContentHash, FileId,
+        LayerEdge, LayerName, MetricColumn, MetricFact, MetricLevel, MetricSort, MetricValues,
+        NamespaceGraph, Position, ProjectId, QualifiedName, RefLabel, Reference, ReferenceId,
+        ReferenceKind, RelativePath, ScanMode, ScanRefs, Snapshot, SnapshotId, Span, Symbol,
+        SymbolFact, SymbolId, SymbolKind, SymbolName, SymbolOrigin, Timestamp, UsageQuery,
+        Visibility,
     };
 
     use super::fakes::{MemoryAnnotations, PROJECT};
@@ -1143,5 +1144,92 @@ mod tests {
             .compare_metrics(&request)
             .unwrap();
         assert!(answer.worse.items.is_empty() && answer.better.items.is_empty());
+    }
+
+    fn labelled(
+        id: SnapshotId,
+        commit: &str,
+        (branch, tag): (Option<&str>, Option<&str>),
+    ) -> ScanEntry {
+        ScanEntry {
+            commit: CommitHash::new(commit).ok(),
+            refs: ScanRefs {
+                branch: branch.and_then(|name| RefLabel::new(name).ok()),
+                tag: tag.and_then(|name| RefLabel::new(name).ok()),
+            },
+            ..entry(id)
+        }
+    }
+
+    fn base_index() -> Index {
+        let mut index = index();
+        index.history = vec![
+            labelled(NEW, "bbbbbbb2222222", (Some("main"), None)),
+            labelled(MID, "aaaaaaa1111111", (Some("main"), Some("v1.0"))),
+            labelled(OLD, "aaaaaaa9999999", (Some("topic"), Some("v0.9"))),
+        ];
+        index
+    }
+
+    fn base(
+        kind: BaseKind,
+        name: &str,
+    ) -> Result<codeskimr_application::compare::BaseAnswer, CodedError> {
+        resolve_base(&base_index(), PROJECT, (kind, name))
+    }
+
+    #[test]
+    fn a_tag_names_the_snapshot_of_the_scan_that_read_it() {
+        let found = base(BaseKind::Tag, "v1.0").unwrap();
+        assert_eq!(
+            (found.snapshot, found.tag.as_deref()),
+            (MID.get(), Some("v1.0"))
+        );
+    }
+
+    #[test]
+    fn a_branch_names_its_newest_scan() {
+        assert_eq!(base(BaseKind::Branch, "main").unwrap().snapshot, NEW.get());
+        assert_eq!(base(BaseKind::Branch, "topic").unwrap().snapshot, OLD.get());
+    }
+
+    #[test]
+    fn a_commit_is_found_by_the_start_of_its_hash() {
+        assert_eq!(
+            base(BaseKind::Commit, "bbbbbbb").unwrap().snapshot,
+            NEW.get()
+        );
+        assert_eq!(
+            base(BaseKind::Commit, "aaaaaaa1").unwrap().snapshot,
+            MID.get()
+        );
+    }
+
+    #[test]
+    fn a_start_of_a_hash_that_fits_two_commits_is_ambiguous() {
+        let error = base(BaseKind::Commit, "aaaaaaa").unwrap_err();
+        assert_eq!(error.code(), ErrorCode::BaseAmbiguous);
+    }
+
+    #[test]
+    fn what_no_scan_read_is_not_found_and_too_short_a_hash_is_never_guessed() {
+        for (kind, name) in [
+            (BaseKind::Tag, "v2.0"),
+            (BaseKind::Branch, "gone"),
+            (BaseKind::Commit, "ccccccc"),
+            (BaseKind::Commit, "aaa"),
+            (BaseKind::Tag, "  "),
+        ] {
+            let error = base(kind, name).unwrap_err();
+            assert_eq!(error.code(), ErrorCode::BaseNotFound, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_tag_is_matched_whole_and_not_by_its_start() {
+        assert_eq!(
+            base(BaseKind::Tag, "v1").unwrap_err().code(),
+            ErrorCode::BaseNotFound
+        );
     }
 }

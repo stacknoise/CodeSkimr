@@ -19,9 +19,9 @@ use codeskimr_codes::i18n::{
 };
 
 use crate::args::{
-    BridgesQuery, ChangeFilterArgs, CompactQuery, CompareQuery, ContextQuery, CouplingQuery,
-    DbSizesQuery, ImpactQuery, MetricsOptions, MetricsSide, ModulesQuery, PatternsQuery,
-    QueryAction, RenameQuery, RulesQuery, ScansQuery, SnapshotsQuery, SymbolsQuery,
+    BaseArg, BridgesQuery, ChangeFilterArgs, CompactQuery, CompareQuery, ContextQuery,
+    CouplingQuery, DbSizesQuery, ImpactQuery, MetricsOptions, MetricsSide, ModulesQuery,
+    PatternsQuery, QueryAction, RenameQuery, RulesQuery, ScansQuery, SnapshotsQuery, SymbolsQuery,
     SyntaxErrorsQuery, UnusedQuery, UsagesQuery,
 };
 use crate::consts::{
@@ -36,9 +36,10 @@ use crate::consts::{
     COMMAND_MODULES, COMMAND_PATH, COMMAND_PATTERNS, COMMAND_PREVIEW_RENAME, COMMAND_RETENTION,
     COMMAND_RULES, COMMAND_SCANS, COMMAND_SIMILAR, COMMAND_SNAPSHOTS, COMMAND_SYMBOLS,
     COMMAND_SYNTAX_ERRORS, COMMAND_TESTS, COMMAND_UNUSED, COMMAND_USAGES, DIRECTIONS,
-    METRIC_LIST_DELIMITER, REASONS, UNUSED_KINDS, VALUE_ASSESSMENT, VALUE_BUDGET, VALUE_CAUSE,
-    VALUE_DIRECTION, VALUE_KIND, VALUE_LANGUAGE, VALUE_LEVEL, VALUE_METRICS, VALUE_MIN_SHARED,
-    VALUE_MODULE, VALUE_QUERY_NEW_NAME, VALUE_QUERY_TEXT, VALUE_REASON, VALUE_ROWS, VALUE_SNAPSHOT,
+    METRIC_LIST_DELIMITER, REASONS, UNUSED_KINDS, VALUE_ASSESSMENT, VALUE_BASE, VALUE_BUDGET,
+    VALUE_CAUSE, VALUE_DIRECTION, VALUE_KIND, VALUE_LANGUAGE, VALUE_LEVEL, VALUE_METRICS,
+    VALUE_MIN_SHARED, VALUE_MODULE, VALUE_QUERY_NEW_NAME, VALUE_QUERY_TEXT, VALUE_REASON,
+    VALUE_ROWS, VALUE_SNAPSHOT,
 };
 use crate::error::CliError;
 use crate::patterns_query::{patterns_command, sort_of};
@@ -233,6 +234,14 @@ fn scan_id(name: &'static str, help: String) -> Arg {
         .help(help)
 }
 
+fn base_arg(help: String) -> Arg {
+    Arg::new(ARG_BASE)
+        .long(ARG_BASE)
+        .value_name(VALUE_BASE)
+        .value_parser(BaseArg::parse)
+        .help(help)
+}
+
 fn scans_command(say: Say<'_>) -> Result<Command, CliError> {
     let command = Command::new(COMMAND_SCANS).about(say(CLI_CMD_SCANS)?);
     project_and_output(command, say, false)
@@ -265,7 +274,7 @@ fn bridges_command(say: Say<'_>) -> Result<Command, CliError> {
 
 fn two_scans(command: Command, say: Say<'_>) -> Result<Command, CliError> {
     Ok(command
-        .arg(scan_id(ARG_BASE, say(CLI_ARG_COMPARE_BASE)?))
+        .arg(base_arg(say(CLI_ARG_COMPARE_BASE)?))
         .arg(scan_id(ARG_SCAN_TARGET, say(CLI_ARG_COMPARE_TARGET)?)))
 }
 
@@ -500,7 +509,7 @@ fn compare_query(matches: &ArgMatches) -> CompareQuery {
     CompareQuery {
         filter: filter_query(matches),
         metrics: metrics_query(matches),
-        base: matches.get_one::<u64>(ARG_BASE).copied(),
+        base: matches.get_one::<BaseArg>(ARG_BASE).cloned(),
         newer: matches.get_one::<u64>(ARG_SCAN_TARGET).copied(),
         markdown: matches
             .try_get_one::<bool>(ARG_MARKDOWN)
