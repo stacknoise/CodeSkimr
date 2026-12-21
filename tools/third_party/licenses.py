@@ -4,6 +4,8 @@
 The tab "Third-party software" of the settings shows this file (ADR 0264). It is built from the same
 sources as docs/third-party.md (the crates and web packages that are shipped), but holds the texts:
 
+  * The packages are the Rust crates, the shipped web packages (needs `npm ci` in web/) and the vendored
+    ABAP grammar.
   * One text per package, taken from the licence files in the package. For a licence that offers a
     choice ("MIT OR Apache-2.0") the text of the first option in PREFERENCE that the package has is
     used, so a package is covered by one text and the file stays small; a `NOTICE` file is added next
@@ -51,13 +53,13 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 """
 COMPOSED = "composed: the package carries no licence file; standard text, holder named by the package"
+COMPOSED_STANDARD = "composed: the package carries no licence file; standard text of its licence"
 
 
 def options(expression):
-    """The licence ids that an SPDX expression offers (OR choices and AND parts alike)."""
-    return re.findall(r"[A-Za-z0-9.\-]+(?:-or-later|-only)?", re.sub(r"\bWITH\s+\S+|[()]", " ", (expression or "").replace("/", " OR "))) and [
-        t for t in re.split(r"\s+(?:OR|AND)\s+|\s+", (expression or "").replace("/", " OR ").replace("(", " ").replace(")", " ")) if t and t not in ("OR", "AND", "WITH", "LLVM-exception")
-    ]
+    """The licence ids that an SPDX expression offers (OR choices and AND parts alike); WITH exceptions are dropped."""
+    cleaned = re.sub(r"\s+WITH\s+\S+", " ", (expression or "").replace("/", " OR ").replace("(", " ").replace(")", " "))
+    return [token for token in cleaned.split() if token not in ("OR", "AND")]
 
 
 def classify(text):
@@ -110,20 +112,61 @@ def entry_for(pkg):
     raise SystemExit(f"licenses: {pkg['name']} {pkg['version']} has no licence file and no MIT option; add its text by hand")
 
 
-def web_entries():
-    """The shipped web packages (and their shipped dependencies) with the texts of their node_modules."""
-    return []
+def standard_texts(entries):
+    """The first text of each licence id among the entries (the standard texts, for a package without a file)."""
+    found = {}
+    for _, text, spdx, note in entries:
+        if spdx and not note:
+            found.setdefault(spdx, text)
+    return found
+
+
+def web_entries(standard):
+    """(package, text, licence id, note) of the shipped web packages; needs `npm ci` in web/.
+    A package without a licence file (its licence lies in the repository above it) gets the standard text."""
+    lock = g.need(json.loads(g.read("web/package-lock.json")), "packages", source="web/package-lock.json")
+    rows = []
+    for key in sorted(k for k, v in lock.items() if k.startswith("node_modules/") and not v.get("dev") and not v.get("devOptional")):
+        name = key.removeprefix("node_modules/")
+        folder = g.ROOT / "web" / key
+        if not folder.is_dir():
+            raise SystemExit(f"licenses: {key} is not installed; run `npm ci` in web/ first")
+        lic, notice = package_texts(folder)
+        spdx, text = choose(lock[key].get("license"), lic, notice)
+        note = ""
+        if not text:
+            spdx = lock[key].get("license", "")
+            if spdx not in standard:
+                raise SystemExit(f"licenses: {name} has no licence file and no standard text of {spdx} is at hand")
+            text, note = standard[spdx], COMPOSED_STANDARD
+        rows.append(({"name": name, "version": lock[key]["version"], "kind": "web"}, text, spdx or lock[key].get("license", ""), note))
+    return rows
+
+
+def vendored_entries():
+    """The vendored ABAP grammar with the licence file that lies next to its source."""
+    text = g.read("crates/adapters/grammar_abap/vendor/LICENSE").replace("\r\n", "\n")
+    return [({"name": "tree-sitter-abap", "version": g.abap_commit()[:7], "kind": "vendored"}, text, "MIT", "")]
+
+
+def rust_entries():
+    """(package, text, licence id, note) of the shipped Rust crates."""
+    rows, _, _ = g.rust_packages()
+    out = []
+    for pkg in rows:
+        text, spdx, note = entry_for(pkg)
+        out.append(({"name": pkg["name"], "version": pkg["version"], "kind": "rust"}, text, spdx or pkg["license"], note))
+    return out
 
 
 def build():
-    """The JSON document, groups sorted by size."""
-    rows, _, _ = g.rust_packages()
+    """The JSON document: packages with the same text are one group, the largest groups first."""
     groups = {}
-    for pkg in rows:
-        text, spdx, note = entry_for(pkg)
-        key = hashlib.sha256(text.encode()).hexdigest()[:16]
-        grp = groups.setdefault(key, {"id": key, "license": spdx or pkg["license"], "composed": bool(note), "text": text, "packages": []})
-        grp["packages"].append({"name": pkg["name"], "version": pkg["version"], "kind": "rust"})
+    rust = rust_entries()
+    for pkg, text, spdx, note in rust + web_entries(standard_texts(rust)) + vendored_entries():
+        key = hashlib.sha256(text.strip().encode()).hexdigest()[:16]
+        grp = groups.setdefault(key, {"id": key, "license": spdx, "composed": bool(note), "text": text, "packages": []})
+        grp["packages"].append(pkg)
     out = sorted(groups.values(), key=lambda x: (-len(x["packages"]), x["license"], x["id"]))
     for grp in out:
         grp["packages"].sort(key=lambda p: (p["name"], p["version"]))

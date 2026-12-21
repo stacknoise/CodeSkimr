@@ -25,6 +25,7 @@ import { ConfigSourcesPanel, EffectivePanel } from "./EffectivePanel";
 import { SearchField } from "../../shared/ui/SearchField";
 import { effectiveSearch, setEffectiveSearch } from "./effective";
 import { settingsTab, showSettingsTab } from "./tab";
+import { ThirdPartyPanel } from "./ThirdPartyPanel";
 import { IndexerMemoryPanel } from "./IndexerMemoryPanel";
 import { IndexersPanel } from "./IndexersPanel";
 import { AiPanel } from "./AiPanel";
@@ -172,6 +173,16 @@ function TabBar() {
   );
 }
 
+/** The tab "Info": where the settings come from, and the error codes. */
+function InfoPage() {
+  return (
+    <>
+      <ConfigSourcesPanel />
+      <CodesPanel />
+    </>
+  );
+}
+
 /** The content of the tab that is shown. */
 function TabPage() {
   return (
@@ -202,8 +213,10 @@ function TabPage() {
         <EffectivePanel />
       </Match>
       <Match when={settingsTab() === SETTINGS_TAB.info}>
-        <ConfigSourcesPanel />
-        <CodesPanel />
+        <InfoPage />
+      </Match>
+      <Match when={settingsTab() === SETTINGS_TAB.thirdParty}>
+        <ThirdPartyPanel />
       </Match>
       <Match when={settingsTab() === SETTINGS_TAB.diagnosis}>
         <LogPanel />
@@ -212,7 +225,7 @@ function TabPage() {
   );
 }
 
-/** Screen 13: the settings in nine tabs (ADR 0098, ADR 0115): appearance (theme with live preview,
+/** Screen 13: the settings in ten tabs (ADR 0098, ADR 0115): appearance (theme with live preview,
  * language), analysis (layers, tools for stage 2), access (Git logins, editor link), the effective
  * settings and information (configuration file, error codes; the version is in the header) (blueprint 15.3). */
 export function SettingsScreen() {

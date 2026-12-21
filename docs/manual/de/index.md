@@ -49,6 +49,7 @@ Alles läuft auf Ihrem Rechner. Der Server hört nur auf `127.0.0.1`; Ihr Code w
 | Quellen und Zugangsdaten                  | private Git-Repositories scannen, ohne Geheimnisse irgendwo abzulegen                                                                                           | [Quellen und Zugangsdaten](quellen-und-zugangsdaten.md)        |
 | GitHub anbinden                           | ein privates GitHub-Repository mit einer OAuth-App anbinden, ohne Passwort                                                                                      | [GitHub anbinden](github-anbindung.md)                         |
 | HTML-Export                               | eine eigenständige Datei eines Projekts für Menschen ohne CodeSkimr                                                                                             | [HTML-Export](export.md)                                       |
+| Drittanbieter-Software                    | die Bibliotheken im Programm mit Versionen und Lizenztexten                                                                                                     | [Drittanbieter-Software](drittanbieter.md)                     |
 | Fehlercodes                               | was ein Code wie `SRC-401` bedeutet und was zu tun ist                                                                                                          | [Fehlercodes](fehler.md)                                       |
 
 ## Unterstützte Sprachen

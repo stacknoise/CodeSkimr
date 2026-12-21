@@ -217,6 +217,7 @@ export const SETTINGS_TAB = {
   editors: "editors",
   effective: "effective",
   info: "info",
+  thirdParty: "thirdParty",
   diagnosis: "diagnosis",
 } as const;
 /** One tab of the settings screen. */
@@ -231,6 +232,7 @@ export const SETTINGS_TABS = [
   { id: SETTINGS_TAB.editors, label: I18N_KEYS.SETTINGS_TAB_EDITORS },
   { id: SETTINGS_TAB.effective, label: I18N_KEYS.SETTINGS_TAB_EFFECTIVE },
   { id: SETTINGS_TAB.info, label: I18N_KEYS.SETTINGS_TAB_INFO },
+  { id: SETTINGS_TAB.thirdParty, label: I18N_KEYS.SETTINGS_TAB_THIRD_PARTY },
   { id: SETTINGS_TAB.diagnosis, label: I18N_KEYS.SETTINGS_TAB_DIAGNOSIS },
 ] as const;
 /** Id prefix of the tab buttons and the id of the tab panel. */
@@ -497,3 +499,21 @@ export const EDITOR_COLUMNS = [
 ] as const;
 /** Id that ties the dialog of the question to its heading. */
 export const EDITOR_REVOKE_TITLE_ID = "editor-revoke-title";
+
+/** The licence texts of the packages inside the program (ADR 0264): a file of the UI folder. */
+export const THIRD_PARTY_URL = "/third-party/licenses.json";
+/** The version of that file that this screen reads. */
+export const THIRD_PARTY_SCHEMA = 1;
+/** Name of the file that "Save as file" offers. */
+export const THIRD_PARTY_FILE_NAME = "THIRD-PARTY-NOTICES.txt";
+/** The id of the search field of that tab. */
+export const THIRD_PARTY_SEARCH_ID = "third-party-search";
+/** The media type of that file, the tag of the link that starts its download, and the width of the line between two texts. */
+export const NOTICE_MEDIA_TYPE = "text/plain;charset=utf-8";
+export const ANCHOR_TAG = "a";
+export const NOTICE_RULE = "=".repeat(72);
+/** Line break, blank line, the separator of names and the line that names a holder, for the notices file. */
+export const LINE_BREAK = "\n";
+export const PARAGRAPH_BREAK = "\n\n";
+export const NAME_SEPARATOR = ", ";
+export const COPYRIGHT_LINE = /copyright/i;
