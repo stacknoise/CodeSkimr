@@ -1323,6 +1323,14 @@ description = "The export holds no approved instruction for all agents, so no fi
 since = "1.1.0"
 
 [[codes]]
+id = "INS-106"
+name = "instruction_no_main_project"
+severity = "error"
+retryable = false
+description = "An instruction for all sub projects was written from a project that has no main project, or in a form that cannot be inherited (not for all agents, or not for the whole project)."
+since = "1.1.0"
+
+[[codes]]
 id = "INS-201"
 name = "instruction_not_found"
 severity = "error"
