@@ -414,3 +414,31 @@ fn a_sub_project_is_handed_the_approved_text_of_its_main_project_under_inherited
     assert_eq!(texts(&answer["inherited"]["approved"]), ["Rule for all"]);
     assert_eq!(answer["inherited"]["approved"][0]["trust"], "approved");
 }
+
+#[test]
+fn the_number_of_an_inherited_document_does_not_exist_in_the_sub_project() {
+    let service = grouped_instruction_service(&Arc::new(MemoryInstructions::default()));
+    let tools = tools_over(FakeAnnotations::default(), service.clone());
+    let request = WriteRequest {
+        id: None,
+        content: InstructionContent {
+            title: "Rule".to_owned(),
+            body: "Rule for all".to_owned(),
+            reason: None,
+        },
+        scope: None,
+        visibility: InstructionVisibility::Project,
+        base_revision: None,
+    };
+    let written = service
+        .write(MAIN_PROJECT, &Writer::Person("owner".to_owned()), request)
+        .unwrap();
+    let id = match written.saved {
+        codeskimr_application::instructions::Saved::Document(found) => found.id.get(),
+        codeskimr_application::instructions::Saved::Proposal { .. } => unreachable!(),
+    };
+    let error = tools
+        .get_instruction(&owner(), &InstructionArgs { id, project: None }, "agent-a")
+        .unwrap_err();
+    assert_eq!(error.code(), ErrorCode::InstructionNotFound);
+}

@@ -291,7 +291,9 @@ impl InstructionService {
             .collect();
         let share = HandoutAsk {
             budget: ask.budget / INHERITED_SHARE,
-            limit: ask.limit.div_ceil(INHERITED_SHARE),
+            limit: (ask.limit / INHERITED_SHARE)
+                .max(1)
+                .min(ask.limit.saturating_sub(1)),
             include_unreviewed: false,
         };
         let mut handed = approved_part(&covering, &share);

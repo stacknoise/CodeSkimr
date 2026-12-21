@@ -216,3 +216,20 @@ fn inherited_text_takes_at_most_a_third_of_the_room_and_the_own_text_gets_the_re
     assert!(handed.inherited.cut);
     assert_eq!(bodies(&handed.approved), ["own"]);
 }
+
+#[test]
+fn the_own_text_always_keeps_at_least_one_document_of_a_small_limit() {
+    let service = service(true);
+    put(&service, MAIN, None, "for all");
+    put(&service, SUB, None, "own");
+    for (limit, inherited, own) in [(1, 0, 1), (2, 1, 1)] {
+        let handed = service
+            .handout(SUB, "a", (&Place::default(), ask(usize::MAX, limit)))
+            .unwrap();
+        assert_eq!(
+            (handed.inherited.approved.len(), handed.approved.len()),
+            (inherited, own),
+            "limit {limit}"
+        );
+    }
+}
