@@ -8,11 +8,9 @@ const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/rules");
 const THEMES = ["hell", "petrol", "dunkel"];
 const SOURCE = [
   "namespace Shop.Reports {",
-  "public class Report { public int Run(Shop.Checkout.Cart cart) { return cart.Total() + cart.Total(); } }",
-  "}",
+  "public class Report { public int Run(Shop.Checkout.Cart cart) { return cart.Total() + cart.Total(); } } }",
   "namespace Shop.Checkout {",
-  "public class Cart { public int Total() { return 1; } }",
-  "}",
+  "public class Cart { public int Total() { return 1; } } }",
   "",
 ].join("\n");
 const RULES = [
