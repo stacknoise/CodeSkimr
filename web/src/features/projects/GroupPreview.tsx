@@ -1,4 +1,4 @@
-import { For, Show } from "solid-js";
+import { createMemo, For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { TONE } from "../../shared/ui/consts";
@@ -11,7 +11,7 @@ import styles from "./GroupDialog.module.css";
 
 /** The card of one project that will be created, with a name the user can change. */
 function SubCard(props: {
-  sub: SubChoice;
+  sub: () => SubChoice;
   number: number;
   folder: BrowseFolder | undefined;
   onRename: (name: string) => void;
@@ -25,12 +25,12 @@ function SubCard(props: {
         </Pill>
       </div>
       <TextInput
-        value={props.sub.name}
+        value={props.sub().name}
         aria-label={t(I18N_KEYS.PROJECTS_GROUP_NAME_OF, { number: props.number })}
         onInput={(event) => props.onRename(event.currentTarget.value)}
         spellcheck={false}
       />
-      <code class={styles.path}>{props.sub.path}</code>
+      <code class={styles.path}>{props.sub().path}</code>
       <Show when={props.folder}>{(found) => <Languages folder={found()} />}</Show>
     </div>
   );
@@ -57,6 +57,10 @@ export function Preview(props: {
   mainName: string;
   existing: boolean;
 }) {
+  // Keyed by path (a string), so renaming one project keeps its input and thus the focus.
+  const paths = createMemo(() => props.choice.chosen().map((sub) => sub.path));
+  const subOf = (path: string) => () =>
+    props.choice.chosen().find((sub) => sub.path === path) as SubChoice;
   return (
     <div class={styles.preview}>
       <h3 class={styles.heading}>{t(I18N_KEYS.PROJECTS_GROUP_WILL_CREATE)}</h3>
@@ -64,13 +68,13 @@ export function Preview(props: {
         when={props.choice.chosen().length > 0}
         fallback={<p class={styles.hint}>{t(I18N_KEYS.PROJECTS_GROUP_NONE_CHOSEN)}</p>}
       >
-        <For each={props.choice.chosen()}>
-          {(sub, index) => (
+        <For each={paths()}>
+          {(path, index) => (
             <SubCard
-              sub={sub}
+              sub={subOf(path)}
               number={index() + 1}
-              folder={props.folders.find((folder) => folder.path === sub.path)}
-              onRename={(name) => props.choice.rename(sub.path, name)}
+              folder={props.folders.find((folder) => folder.path === path)}
+              onRename={(name) => props.choice.rename(path, name)}
             />
           )}
         </For>

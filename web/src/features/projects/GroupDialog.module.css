@@ -43,8 +43,11 @@
 .body {
     display: grid;
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    /* Fixed height: the dialog never grows with the number of projects; the preview scrolls. */
+    grid-template-rows: minmax(0, 1fr);
+    height: 640px;
     min-height: 0;
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     border-top: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
 }
@@ -148,6 +151,7 @@
     flex-direction: column;
     gap: var(--space-8);
     padding: var(--space-8) var(--space-12);
+    min-height: 0;
     overflow: auto;
 }
 
