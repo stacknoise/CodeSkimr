@@ -828,6 +828,14 @@ pub const PARSE_TIMES: &str = "SELECT language, micros FROM parse_times WHERE sn
 /// Records one warning of a snapshot: snapshot, code, count.
 pub const WARNING_INSERT: &str =
     "INSERT INTO snapshot_warnings (snapshot_id, code, count) VALUES (?1, ?2, ?3)";
+/// Removes the warning of one code of a snapshot: snapshot, code.
+pub const WARNING_DELETE: &str =
+    "DELETE FROM snapshot_warnings WHERE snapshot_id = ?1 AND code = ?2";
+/// How many places of a snapshot have several probable references that level 2 did not check
+/// (`RES-301`): snapshot, confidence. One place is one file and range.
+pub const AMBIGUOUS_PLACES_COUNT: &str = "SELECT COUNT(*) FROM (SELECT 1 FROM snapshot_references \
+    WHERE snapshot_id = ?1 AND confidence = ?2 AND verified = 0 \
+    GROUP BY file_id, start_line, start_column, end_line, end_column HAVING COUNT(*) > 1)";
 /// The warnings of a snapshot: snapshot.
 pub const WARNINGS: &str =
     "SELECT code, count FROM snapshot_warnings WHERE snapshot_id = ?1 ORDER BY code";
