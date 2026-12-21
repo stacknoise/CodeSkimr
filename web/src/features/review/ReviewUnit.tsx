@@ -243,7 +243,8 @@ function Files(props: {
 }
 
 /** The choice of files of a module or a namespace on the start page (ADR 0257 point 3, mock 116 A):
- * the files with ticks, the size against the limit and the exact text per file. The ticks go to the server as ids of its own list. */
+ * the files with ticks, the size against the limit and the exact text per file. The ticks go to the
+ * server as ids of its own list. */
 export function ReviewUnit(props: { project: number; symbol: number }) {
   bindSortToAddress(UNIT_TABLE_KEY, sort, setSort, UNIT_SORT);
   const [viewed, setViewed] = createSignal<{ path: string; lines: CodeLine[] } | null>(null);
