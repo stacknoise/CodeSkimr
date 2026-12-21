@@ -140,23 +140,21 @@ fn the_usages_of_the_provider_name_the_sub_projects_that_use_it() {
     assert_eq!(seen, ["mobile", "web"]);
 }
 
+/// Gives the sub project in `folder` the display name `name`, as the page "Projects" does.
+fn rename_sub(temp: &Path, report: &MainBridgeReport, folder: &str, name: &str) {
+    let sub = report.subs.iter().find(|sub| sub.path == folder).unwrap();
+    let config = Config::defaults().unwrap();
+    let store = crate::wiring::open_store(&locations(temp), &config).unwrap();
+    store
+        .rename_project(ProjectId::new(sub.project), ProjectName::new(name).unwrap())
+        .unwrap();
+}
+
 #[test]
 fn renaming_a_sub_project_keeps_the_links_of_its_folder() {
     let (links, main, temp) = demo_main();
     let before = links.main_report(&main).unwrap().unwrap();
-    let backend = before
-        .subs
-        .iter()
-        .find(|sub| sub.path == "backend")
-        .unwrap();
-    let config = Config::defaults().unwrap();
-    let store = crate::wiring::open_store(&locations(temp.path()), &config).unwrap();
-    store
-        .rename_project(
-            ProjectId::new(backend.project),
-            ProjectName::new("Shop API").unwrap(),
-        )
-        .unwrap();
+    rename_sub(temp.path(), &before, "backend", "Shop API");
     let after = links.main_report(&main).unwrap().unwrap();
     assert_eq!(
         after.rules[0].links, 2,
@@ -181,14 +179,6 @@ fn the_usages_show_the_new_name_of_a_renamed_sub_project_without_a_new_scan() {
         found.into_iter().map(|one| one.project_name).collect()
     };
     assert!(used(&links).contains(&"web".to_owned()));
-    let web = report.subs.iter().find(|sub| sub.path == "web").unwrap();
-    let config = Config::defaults().unwrap();
-    let store = crate::wiring::open_store(&locations(temp.path()), &config).unwrap();
-    store
-        .rename_project(
-            ProjectId::new(web.project),
-            ProjectName::new("Web client").unwrap(),
-        )
-        .unwrap();
+    rename_sub(temp.path(), &report, "web", "Web client");
     assert!(used(&links).contains(&"Web client".to_owned()));
 }
