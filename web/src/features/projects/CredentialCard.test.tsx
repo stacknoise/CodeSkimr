@@ -25,6 +25,17 @@ function serveLogins(): void {
   });
 }
 
+/** Opens the dialog of a row, picks `name` (empty: none) and saves. */
+async function chooseAndSave(row: ProjectRow, name: string): Promise<void> {
+  render(() => <CredentialCard row={row} />);
+  fireEvent.click(screen.getByRole("button", { name: "Choose login" }));
+  const select = await screen.findByRole("combobox", { name: "Login" });
+  await waitFor(() => expect(screen.getByRole("option", { name: "work-github" })).toBeVisible());
+  fireEvent.change(select, { target: { value: name } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+}
+
 describe("the card with the login of a Git project", () => {
   it("says that no login is set and offers the button", () => {
     serveLogins();
@@ -48,24 +59,13 @@ describe("the card with the login of a Git project", () => {
 
   it("sends the chosen stored login from the dialog and closes it", async () => {
     serveLogins();
-    render(() => <CredentialCard row={gitRow(null)} />);
-    fireEvent.click(screen.getByRole("button", { name: "Choose login" }));
-    const select = await screen.findByRole("combobox", { name: "Login" });
-    await waitFor(() => expect(screen.getByRole("option", { name: "work-github" })).toBeVisible());
-    fireEvent.change(select, { target: { value: "work-github" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await chooseAndSave(gitRow(null), "work-github");
     expect(bodyOf("projects.set_credential")).toEqual({ project: 4, credential: "work-github" });
   });
 
   it("sends an empty name to take the login away", async () => {
     serveLogins();
-    render(() => <CredentialCard row={gitRow("work-github")} />);
-    fireEvent.click(screen.getByRole("button", { name: "Choose login" }));
-    const select = await screen.findByRole("combobox", { name: "Login" });
-    fireEvent.change(select, { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await chooseAndSave(gitRow("work-github"), "");
     expect(bodyOf("projects.set_credential")).toEqual({ project: 4, credential: "" });
   });
 
