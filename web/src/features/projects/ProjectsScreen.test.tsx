@@ -187,14 +187,24 @@ describe("ProjectsScreen", () => {
     );
   });
 
-  it("says on the overview, not on top, that the repository file was taken over locally", async () => {
+  it("marks the local project file with a chip, not a banner, when the repository file was taken over", async () => {
     serve({
-      "projects.list": () => answer([{ ...ROW, kind: "git", ignored_repo_file: "local_exists" }]),
+      "projects.list": () =>
+        answer([
+          {
+            ...ROW,
+            kind: "git",
+            ignored_repo_file: "local_exists",
+            local_places: {
+              clone: { path: "C:\\demo\\git\\abc", present: true },
+              project_file: { path: "C:\\demo\\project-files\\1", present: true },
+            },
+          },
+        ]),
     });
     render(() => <ProjectsScreen />);
-    expect(
-      await screen.findByText("The .codeskimr.toml was taken over locally."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Taken over from Git once")).toBeInTheDocument();
+    expect(screen.queryByText("The .codeskimr.toml was taken over locally.")).toBeNull();
     expect(screen.queryByText("The .codeskimr.toml in the repository is ignored")).toBeNull();
     expect(screen.queryByRole("button", { name: "Take over the repository file" })).toBeNull();
   });

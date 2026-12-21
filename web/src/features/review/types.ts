@@ -43,8 +43,6 @@ export interface ReviewPreview {
   /** `true` for a module or a namespace: the files below are what is sent. */
   unit?: boolean;
   files?: ReviewFile[];
-  /** How many files the confirmation has to name; `null` for a single symbol. */
-  confirm_needed_files?: number | null;
 }
 
 /** One finding of a review (ADR 0257 point 6). The lines and the file are what the AI named; a

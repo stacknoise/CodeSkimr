@@ -36,8 +36,7 @@ impl ReviewAi {
     ///
     /// # Errors
     /// The errors of `preview`, `XPL-404` if the digest is not the one of a preview that is still
-    /// valid or the confirmation of the files does not match, and `XPL-604` if too many requests
-    /// run.
+    /// valid, and `XPL-604` if too many requests run.
     pub fn start(
         &self,
         principal: Principal,
@@ -47,14 +46,13 @@ impl ReviewAi {
         if prepared.selected.is_empty() && prepared.unit {
             return Err(CodedError::new(ErrorCode::ToolArgumentsInvalid));
         }
-        let confirmed = !prepared.unit || input.confirm_files == Some(count_of(&prepared));
         let instruction = self.instruction_of(&prepared, &input.ask);
         let number = self.ports.store.redeem(&input.digest);
         let current = match &number {
             Some(number) => Some(self.digest_of(&prepared, (&input.ask, &instruction), number)?),
             None => None,
         };
-        if !confirmed || current.as_deref() != Some(input.digest.as_str()) {
+        if current.as_deref() != Some(input.digest.as_str()) {
             return Err(CodedError::new(ErrorCode::AiPreviewNotConfirmed));
         }
         self.launch(prepared, &input.ask, &input.digest)
@@ -155,11 +153,6 @@ impl ReviewAi {
         let cancelled = self.ports.store.cancel(input.project, input.id, now_ms())?;
         Ok(ReviewCancelOut { cancelled })
     }
-}
-
-/// The number of files that a start confirms.
-fn count_of(prepared: &Prepared) -> u32 {
-    u32::try_from(prepared.selected.len()).unwrap_or(u32::MAX)
 }
 
 /// The entry of a review that starts now.

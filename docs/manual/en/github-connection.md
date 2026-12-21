@@ -35,7 +35,7 @@ The sign-in stores a token under a name of your choice, for example `work-github
 - **Client ID of the OAuth app**: paste it from step 8 above.
 - "Sign in" shows a code and a page. "Open page" takes you to GitHub, "Copy code" puts the code on the clipboard. Enter the code at GitHub and approve.
 - A counter shows how long the code is still valid. "Continue in the background" closes the window; the sign-in still finishes and stays in the list "Sign-ins", where "Open window" shows it again. "Cancel" stores nothing.
-- Afterwards, choose the name in the field **Login** of the window "New project", or scan on the console with `codeskimr scan https://github.com/org/private --credential work-github`.
+- Afterwards, choose the name in the field **Login** of the window "New project", or scan on the console with `codeskimr scan https://github.com/org/private --credential work-github`. For a project that exists already, choose the name on the project page in the card **Login** with "Choose login".
 
 ### What you can read
 

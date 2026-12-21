@@ -41,7 +41,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | [rfd](https://crates.io/crates/rfd) | 0.17.2 | MIT |  |
 | [rmcp](https://crates.io/crates/rmcp) | 3.10.0 | Apache-2.0 |  |
 | [rpassword](https://crates.io/crates/rpassword) | 7.5.5 | Apache-2.0 |  |
-| [rusqlite](https://crates.io/crates/rusqlite) | 0.42.0 | MIT | bundles the C library SQLite (public domain), compiled into the program |
+| [rusqlite](https://crates.io/crates/rusqlite) | 0.44.0 | MIT | bundles the C library SQLite (public domain), compiled into the program |
 | [same-file](https://crates.io/crates/same-file) | 1.0.6 | Unlicense/MIT |  |
 | [secrecy](https://crates.io/crates/secrecy) | 0.10.3 | Apache-2.0 OR MIT |  |
 | [serde](https://crates.io/crates/serde) | 1.0.230 | MIT OR Apache-2.0 |  |
@@ -303,7 +303,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | libdbus-sys | 0.2.7 | Apache-2.0/MIT |
 | libloading | 0.8.9 | ISC |
 | libredox | 0.1.25 | MIT |
-| libsqlite3-sys | 0.40.0 | MIT |
+| libsqlite3-sys | 0.41.0 | MIT |
 | linux-raw-sys | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | linux-raw-sys | 0.4.15 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | litemap | 0.8.3 | Unicode-3.0 |
@@ -441,7 +441,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | smallvec | 1.16.5 | MIT OR Apache-2.0 |
 | smol_str | 0.2.2 | MIT OR Apache-2.0 |
 | socket2 | 0.6.5 | MIT OR Apache-2.0 |
-| sqlite-wasm-rs | 0.6.3 | MIT |
+| sqlite-wasm-rs | 0.7.1 | MIT |
 | sse-stream | 0.2.6 | MIT OR Apache-2.0 |
 | stable_deref_trait | 1.2.1 | MIT OR Apache-2.0 |
 | streaming-iterator | 0.1.9 | MIT OR Apache-2.0 |
@@ -568,7 +568,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 
 Pulled in by these (shipped): csstype 3.2.3 (MIT), seroval 1.6.12 (MIT), seroval-plugins 1.6.12 (MIT).
 
-Build and test tools (not shipped): @playwright/test 1.65.0, @solidjs/testing-library 0.8.10, @testing-library/jest-dom 7.0.1, @types/node 22.20.5, eslint 9.39.5, eslint-plugin-i18next 6.1.5, jsdom 26.1.0, prettier 3.10.1, typescript 5.9.3, typescript-eslint 8.72.2, vite 7.3.8, vite-plugin-solid 2.11.16, vitest 5.1.0.
+Build and test tools (not shipped): @playwright/test 1.65.0, @solidjs/testing-library 0.8.10, @testing-library/jest-dom 7.0.1, @types/node 26.6.12, eslint 9.39.5, eslint-plugin-i18next 6.1.5, jsdom 26.1.0, prettier 3.10.1, typescript 5.9.3, typescript-eslint 8.72.2, vite 7.3.8, vite-plugin-solid 2.11.16, vitest 5.1.0.
 
 The licence texts of the two fonts are in `web/public/licenses/` and served by the program at `/licenses/`.
 
@@ -615,7 +615,7 @@ Install pins named in the install hints: scip-go v0.2.10, scip-php v0.0.2; see `
 | amannn/action-semantic-pull-request | v6.1.4 |
 | taiki-e/install-action | v2.90.11 |
 
-Other pins: Rust toolchain `stable` (edition 2024, minimum version 1.88); Node.js >=22 <23; @abaplint/core 2.120.132 (ABAP indexer tests).
+Other pins: Rust toolchain `stable` (edition 2024, minimum version 1.88); Node.js >=26 <27; @abaplint/core 2.120.132 (ABAP indexer tests).
 
 ## Checking for updates
 

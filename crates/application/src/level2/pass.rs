@@ -400,6 +400,7 @@ impl Level2Pass {
             .inspect_err(|cause| {
                 tracing::warn!(
                     event = LOG_LEVEL2_IMPORT_FAILED,
+                    indexer = %spec.name,
                     code = cause.code().id(),
                     detail = %cause.source().map_or_else(|| cause.to_string(), ToString::to_string)
                 );
