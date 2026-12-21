@@ -42,6 +42,17 @@ describe("inherited instructions", () => {
     expect(await screen.findByText("Inherited from Shop")).toBeTruthy();
     expect(screen.getByText("Tests first")).toBeTruthy();
     expect(screen.getByText("approved by Anton")).toBeTruthy();
+    expect(screen.getByText("test").tagName).toBe("STRONG");
+  });
+
+  it("leaves the block out when the read fails", async () => {
+    serve({
+      "instructions.list": () => answer({ schema: 1, instructions: [] }),
+      "instructions.settings_get": () =>
+        answer({ schema: 1, agent_write: "proposal", values: ["off", "proposal", "direct"] }),
+    });
+    render(() => <InstructionsScreen />);
+    await waitFor(() => expect(screen.queryByText(/Inherited from/)).toBeNull());
   });
 
   it("tells a main project that its texts reach all sub projects", async () => {

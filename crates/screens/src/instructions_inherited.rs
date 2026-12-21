@@ -35,7 +35,7 @@ pub struct InheritedText {
     pub title: String,
     /// The text.
     pub text: String,
-    /// The person who wrote or approved it.
+    /// The person who approved it.
     pub approved_by: Option<String>,
     /// When it was last changed, in milliseconds since the Unix epoch.
     pub updated: i64,

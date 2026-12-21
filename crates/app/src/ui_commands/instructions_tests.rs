@@ -65,6 +65,11 @@ fn set_agent_write(fixture: &Fixture, project: u64, value: AgentWrite) {
 
 /// An approved text of a person, which the commands without proof cannot make.
 fn approved_by_person(fixture: &Fixture, project: u64, body: &str) {
+    stored(fixture, project, body, |_| {});
+}
+
+/// Stores an approved text of a person and lets `change` turn it into another kind of text.
+fn stored(fixture: &Fixture, project: u64, body: &str, change: impl FnOnce(&mut NewInstruction)) {
     let store = SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap();
     let new = NewInstruction {
         project: ProjectId::new(project),
@@ -82,6 +87,8 @@ fn approved_by_person(fixture: &Fixture, project: u64, body: &str) {
         source_hash: None,
         approved_by: Some("local".to_owned()),
     };
+    let mut new = new;
+    change(&mut new);
     let limits = StoreLimits {
         documents: 10,
         agent_documents: 10,
@@ -255,19 +262,8 @@ fn shop_with_api(fixture: &Fixture, root: &std::path::Path) -> (u64, u64) {
 
 #[test]
 fn the_list_of_a_sub_project_shows_what_it_inherits_and_a_main_project_says_so() {
-    let fixture = Fixture::installed(None);
-    let root = tempfile::tempdir().unwrap();
-    let (main, sub) = shop_with_api(&fixture, root.path());
-    approved_by_person(&fixture, main, "for all");
-    let inherited = |project| {
-        fixture
-            .call_as(
-                principal::resolve(),
-                "instructions.inherited",
-                json!({ "project": project }),
-            )
-            .unwrap()
-    };
+    let (fixture, main, sub, _root) = shop_with_rule();
+    let inherited = |project| inherited_of(&fixture, project);
     let of_sub = inherited(sub);
     assert_eq!(of_sub["main"], false);
     assert_eq!(of_sub["inherited"]["name"], "shop");
@@ -276,4 +272,45 @@ fn the_list_of_a_sub_project_shows_what_it_inherits_and_a_main_project_says_so()
     let of_main = inherited(main);
     assert_eq!(of_main["main"], true);
     assert!(of_main.get("inherited").is_none());
+}
+
+#[test]
+fn only_text_that_agents_inherit_reaches_the_block_and_nothing_of_other_projects() {
+    let (fixture, main, sub, _root) = shop_with_rule();
+    stored(&fixture, main, "proposal", |new| {
+        new.status = InstructionStatus::Proposed;
+    });
+    stored(&fixture, main, "own", |new| {
+        new.visibility = InstructionVisibility::Own;
+    });
+    stored(&fixture, main, "agent", |new| new.approved_by = None);
+    stored(&fixture, main, "folder", |new| {
+        new.scope = InstructionScope::new(codeskimr_domain::ScopeKind::Folder, "backend/").unwrap();
+    });
+    stored(&fixture, sub, "of the sub project", |_| {});
+    let inherited = |project| inherited_of(&fixture, project);
+    let texts = inherited(sub)["inherited"]["texts"].clone();
+    assert_eq!(texts.as_array().unwrap().len(), 1);
+    assert_eq!(texts[0]["text"], "for all");
+    let of_main = inherited(main);
+    assert!(of_main.get("inherited").is_none());
+    assert_eq!(inherited(sub)["main"], false);
+}
+
+/// The answer of `instructions.inherited` for `project`.
+fn inherited_of(fixture: &Fixture, project: u64) -> Value {
+    let input = json!({ "project": project });
+    fixture
+        .call_as(principal::resolve(), "instructions.inherited", input)
+        .unwrap()
+}
+
+/// A fixture with the shop and its sub project `api`, and one approved text for all in the shop;
+/// the folder must stay alive as long as the test.
+fn shop_with_rule() -> (Fixture, u64, u64, tempfile::TempDir) {
+    let fixture = Fixture::installed(None);
+    let root = tempfile::tempdir().unwrap();
+    let (main, sub) = shop_with_api(&fixture, root.path());
+    approved_by_person(&fixture, main, "for all");
+    (fixture, main, sub, root)
 }

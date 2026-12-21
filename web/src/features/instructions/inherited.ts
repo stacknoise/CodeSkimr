@@ -9,13 +9,20 @@ const [answer, setAnswer] = createSignal<InheritedOut | null>(null);
  * until the server answered. */
 export const inheritedAnswer = answer;
 
-/** Reads what a project inherits. A failed read only leaves the block out of the page: the list
- * of the project itself is the thing the page is for. */
+/** The project of the newest read: an answer of an older read is not shown. */
+let newest = 0;
+
+/** Reads what a project inherits. The old answer goes first, so the block of another project is
+ * never shown; a failed read only leaves the block out of the page: the list of the project itself
+ * is the thing the page is for. */
 export async function loadInherited(project: number): Promise<void> {
+  newest = project;
+  setAnswer(null);
   try {
-    setAnswer(await runCommand<InheritedOut>(COMMAND.inherited, { project }));
+    const read = await runCommand<InheritedOut>(COMMAND.inherited, { project });
+    if (newest === project) setAnswer(read);
   } catch {
-    setAnswer(null);
+    if (newest === project) setAnswer(null);
   }
 }
 
