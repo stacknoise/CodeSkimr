@@ -49,6 +49,7 @@ Everything runs on your machine. The server only listens on `127.0.0.1`; your co
 | Sources and credentials      | scan private Git repositories without putting secrets anywhere                                                                                              | [Sources and credentials](sources-and-credentials.md) |
 | Connect GitHub               | connect a private GitHub repository with an OAuth app, no password                                                                                          | [Connect GitHub](github-connection.md)                |
 | HTML export                  | one self-contained file of a project for people without CodeSkimr                                                                                           | [HTML export](export.md)                              |
+| Third-party software         | the libraries inside the program with their versions and licence texts                                                                                      | [Third-party software](third-party.md)                |
 | Error codes                  | what a code such as `SRC-401` means and what to do                                                                                                          | [Error codes](errors.md)                              |
 
 ## Supported languages
