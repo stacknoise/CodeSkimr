@@ -41,7 +41,7 @@
     "eslint-plugin-i18next": "^6.1.5",
     "jsdom": "^26.1.0",
     "prettier": "^3.10.1",
-    "typescript": "^5.9.3",
+    "typescript": "^7.1.2",
     "typescript-eslint": "^8.72.2",
     "vite": "^7.3.8",
     "vite-plugin-solid": "^2.11.16",
