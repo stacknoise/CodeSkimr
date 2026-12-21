@@ -30,7 +30,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "22"
+          node-version: "26"
       # ADR 0166: the manual is brought up to date before every RC and release. The screens are checked
       # here; a stale screen stops the release before anything is built. (The texts are the duty of the
       # refresh pull request, docs/release.md step 1.)
