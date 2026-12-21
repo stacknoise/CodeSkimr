@@ -9,7 +9,7 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::GitHistoryStore;
-use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request, UiProof};
+use codeskimr_application::registry::{Command, CommandDescriptor, Request, UiProof};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     AuthorDisplay, GitHistoryCounts, GitHistorySettings, Permission, ProjectId,
@@ -128,12 +128,9 @@ const fn manage_descriptor(
     description_key: &'static str,
 ) -> CommandDescriptor {
     CommandDescriptor {
-        id: CommandId::new(id),
-        title_key,
-        description_key,
-        shortcut: None,
         read_only: false,
         permission: Permission::Manage,
+        ..diff_descriptor(id, title_key, description_key)
     }
 }
 

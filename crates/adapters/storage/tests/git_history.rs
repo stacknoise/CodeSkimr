@@ -112,6 +112,15 @@ fn an_unknown_project_is_refused() {
     );
 }
 
+/// The name that the file holds for the only author.
+#[cfg(test)]
+fn stored_name(db: &TempDb) -> Option<String> {
+    Connection::open(&db.0)
+        .unwrap()
+        .query_row("SELECT display_name FROM git_authors", [], |row| row.get(0))
+        .unwrap()
+}
+
 #[test]
 fn a_display_without_names_erases_the_stored_names_for_good() {
     let db = TempDb::new();
@@ -121,10 +130,7 @@ fn a_display_without_names_erases_the_stored_names_for_good() {
         ..GitHistorySettings::default()
     };
     store.store_git_settings(PROJECT, &pseudonym).unwrap();
-    let conn = Connection::open(&db.0).unwrap();
-    let name: Option<String> = conn
-        .query_row("SELECT display_name FROM git_authors", [], |row| row.get(0))
-        .unwrap();
+    let name = stored_name(&db);
     assert_eq!(name, None, "the name is gone");
     let counts = store.git_counts(PROJECT).unwrap();
     assert_eq!(
@@ -149,10 +155,7 @@ fn a_display_with_names_keeps_them() {
         ..GitHistorySettings::default()
     };
     store.store_git_settings(PROJECT, &initials).unwrap();
-    let conn = Connection::open(&db.0).unwrap();
-    let name: Option<String> = conn
-        .query_row("SELECT display_name FROM git_authors", [], |row| row.get(0))
-        .unwrap();
+    let name = stored_name(&db);
     assert_eq!(name.as_deref(), Some(REAL_NAME));
 }
 
