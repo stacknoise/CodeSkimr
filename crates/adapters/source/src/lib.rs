@@ -31,6 +31,8 @@ mod redact;
 mod refs;
 mod requirement;
 mod stale;
+#[cfg(test)]
+mod testing_git;
 mod text;
 mod watcher;
 

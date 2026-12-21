@@ -30,7 +30,7 @@ use crate::consts::{
     MAX_DELTA_CHAIN, MAX_HISTORY_COMMITS, MAX_HISTORY_MS, MAX_HISTORY_PATH_CHARS,
     MAX_HISTORY_SUBJECT_READ_CHARS, MAX_TREE_OBJECT_BYTES,
 };
-use crate::refs::{kept, open};
+use crate::refs::{clean_text as clean, open};
 
 /// How a reading of the history ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -193,36 +193,10 @@ fn changed_paths(repository: &Repository, commit: &gix::Commit<'_>) -> Option<Ve
     Some(if over { Vec::new() } else { paths })
 }
 
-/// `raw` without control and format characters, trimmed and cut at `limit` characters.
-fn clean(raw: &str, limit: usize) -> String {
-    let cleaned: String = raw
-        .chars()
-        .filter(|character| kept(*character))
-        .take(limit)
-        .collect();
-    cleaned.trim().to_owned()
-}
-
 #[cfg(test)]
 mod tests {
-    use std::process::Command;
-
     use super::*;
-
-    fn git(dir: &Path, args: &[&str]) {
-        let status = Command::new("git")
-            .current_dir(dir)
-            .args([
-                "-c",
-                "user.name=Ada Lovelace",
-                "-c",
-                "user.email=ada@example.com",
-            ])
-            .args(args)
-            .status()
-            .unwrap();
-        assert!(status.success(), "git {args:?}");
-    }
+    use crate::testing_git::git;
 
     fn init() -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();

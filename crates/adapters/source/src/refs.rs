@@ -148,7 +148,7 @@ fn tag_at(repository: &Repository, commit: ObjectId, limit: usize) -> Option<Str
 
 /// Whether `character` may stay in a name: no control character and none that only changes how a
 /// text is drawn.
-pub(crate) fn kept(character: char) -> bool {
+fn kept(character: char) -> bool {
     !character.is_control()
         && !FORMAT_CHARACTERS
             .iter()
@@ -158,29 +158,23 @@ pub(crate) fn kept(character: char) -> bool {
 /// The name without control and format characters, cut at `MAX_LABEL_READ_CHARS`; `None` if
 /// nothing is left of it. The app masks secrets in it and shortens it (ADR 0263).
 fn label(raw: &str) -> Option<RefLabel> {
+    RefLabel::new(clean_text(raw, MAX_LABEL_READ_CHARS)).ok()
+}
+
+/// `raw` without control and format characters, trimmed and cut at `limit` characters.
+pub(crate) fn clean_text(raw: &str, limit: usize) -> String {
     let cleaned: String = raw
         .chars()
         .filter(|character| kept(*character))
-        .take(MAX_LABEL_READ_CHARS)
+        .take(limit)
         .collect();
-    RefLabel::new(cleaned.trim()).ok()
+    cleaned.trim().to_owned()
 }
 
 #[cfg(test)]
 mod tests {
-    use std::process::Command;
-
     use super::*;
-
-    fn git(dir: &Path, args: &[&str]) {
-        let status = Command::new("git")
-            .current_dir(dir)
-            .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
-            .args(args)
-            .status()
-            .unwrap();
-        assert!(status.success(), "git {args:?}");
-    }
+    use crate::testing_git::git;
 
     #[test]
     fn only_the_first_tags_by_name_are_looked_at() {

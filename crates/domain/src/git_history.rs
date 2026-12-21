@@ -7,7 +7,8 @@
 
 use crate::consts::{
     AUTHOR_DISPLAY_INITIALS, AUTHOR_DISPLAY_NAME, AUTHOR_DISPLAY_OFF, AUTHOR_DISPLAY_PSEUDONYM,
-    GIT_DEPTH_MAX_MONTHS, GIT_DEPTH_STANDARD_MONTHS,
+    GIT_COMMIT_DEBUG_HASH, GIT_COMMIT_DEBUG_NAME, GIT_COMMIT_DEBUG_TIME, GIT_DEPTH_MAX_MONTHS,
+    GIT_DEPTH_STANDARD_MONTHS,
 };
 use crate::snapshot::CommitHash;
 use crate::vocabulary::labeled_enum;
@@ -106,9 +107,9 @@ pub struct GitCommitRead {
 impl std::fmt::Debug for GitCommitRead {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter
-            .debug_struct("GitCommitRead")
-            .field("hash", &self.hash)
-            .field("committed", &self.committed)
+            .debug_struct(GIT_COMMIT_DEBUG_NAME)
+            .field(GIT_COMMIT_DEBUG_HASH, &self.hash)
+            .field(GIT_COMMIT_DEBUG_TIME, &self.committed)
             .finish_non_exhaustive()
     }
 }
