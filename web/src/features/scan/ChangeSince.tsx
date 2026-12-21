@@ -6,6 +6,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Button } from "../../shared/ui/Button";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { Select } from "../../shared/ui/Select";
+import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { TextInput } from "../../shared/ui/TextInput";
 import { compareWithCurrent } from "../change/change";
 import { failed } from "../explorer/failure";
@@ -104,7 +105,7 @@ function KindSelect(props: { kind: Accessor<BaseKind>; onChange: (kind: BaseKind
       value={props.kind()}
       onChange={(event) => props.onChange(event.currentTarget.value as BaseKind)}
     >
-      <For each={Object.values(BASE_KIND)}>
+      <For each={sortedOptions(Object.values(BASE_KIND), (id) => t(KIND_TEXTS[id]))}>
         {(id) => <option value={id}>{t(KIND_TEXTS[id])}</option>}
       </For>
     </Select>
