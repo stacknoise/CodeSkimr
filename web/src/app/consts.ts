@@ -53,7 +53,6 @@ export const ANNOTATIONS_ROUTE: Route = {
   label: I18N_KEYS.NAV_ANNOTATIONS,
   icon: "annotations",
   needsProject: true,
-  worksForMain: true,
 };
 /** The former scan screen; its content is the tab "Scan" of the projects screen now, and the old
  * address leads there (ADR 0096). */
