@@ -40,14 +40,20 @@
     flex-direction: column;
 }
 
+.items > li {
+    display: flex;
+    align-items: flex-start;
+    border-bottom: 1px solid var(--line-soft);
+}
+
 .item {
     display: flex;
     gap: var(--space-10);
     align-items: flex-start;
-    width: 100%;
+    flex: 1;
+    min-width: 0;
     padding: var(--space-10) var(--space-8);
     border: 0;
-    border-bottom: 1px solid var(--line-soft);
     background: none;
     color: var(--ink);
     text-align: left;
@@ -150,7 +156,7 @@
     background: transparent;
     color: var(--muted);
     cursor: pointer;
-    float: left;
+    flex: none;
     margin: var(--space-12) 0 0 0;
 }
 
