@@ -63,13 +63,14 @@ impl BridgeSide {
                 .all(|list| list.iter().all(|pattern| !pattern.trim().is_empty()))
     }
 
-    /// Whether the side means the symbols of the sub project `name`: it names that sub project or
-    /// all of them. The case of the name does not matter. A side that names none means no sub
-    /// project.
+    /// Whether the side means the symbols of the sub project in the folder `path`: it names that
+    /// folder or all sub projects. The folder, not the name, because a sub project can be renamed
+    /// and its folder cannot (ADR 0268). The case does not matter. A side that names none means no
+    /// sub project.
     #[must_use]
-    pub fn names_project(&self, name: &str) -> bool {
+    pub fn names_project(&self, path: &str) -> bool {
         self.project.as_deref().is_some_and(|wanted| {
-            wanted.eq_ignore_ascii_case(name) || wanted == BRIDGE_ALL_PROJECTS
+            wanted.eq_ignore_ascii_case(path) || wanted == BRIDGE_ALL_PROJECTS
         })
     }
 

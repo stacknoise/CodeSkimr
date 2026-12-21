@@ -133,3 +133,33 @@ fn the_usages_of_the_provider_name_the_sub_projects_that_use_it() {
     seen.sort_unstable();
     assert_eq!(seen, ["mobile", "web"]);
 }
+
+#[test]
+fn renaming_a_sub_project_keeps_the_links_of_its_folder() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().join("shop");
+    write_demo(&root);
+    let data = locations(temp.path());
+    let main = registered_and_scanned(&root, &data);
+    let config = Config::defaults().unwrap();
+    let store = crate::wiring::open_store(&data, &config).unwrap();
+    let links = StoredBridges::over_projects(&store, ProjectRoots::new(&data), &config);
+    let before = links.main_report(&main).unwrap().unwrap();
+    let backend = before
+        .subs
+        .iter()
+        .find(|sub| sub.path == "backend")
+        .unwrap();
+    store
+        .rename_project(
+            ProjectId::new(backend.project),
+            ProjectName::new("Shop API").unwrap(),
+        )
+        .unwrap();
+    let after = links.main_report(&main).unwrap().unwrap();
+    assert_eq!(
+        after.rules[0].links, 2,
+        "the rule names the folder, not the name"
+    );
+    assert_eq!(after.flows.len(), before.flows.len());
+}

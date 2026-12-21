@@ -161,8 +161,8 @@ impl MainViews {
             return Ok(found);
         }
         let (subs, _) = read_subs(ports, main, bridges)?;
-        let names: Vec<&str> = subs.iter().map(|sub| sub.name.as_str()).collect();
-        check_sides(bridges, &names)?;
+        let paths: Vec<&str> = subs.iter().map(|sub| sub.path.as_str()).collect();
+        check_sides(bridges, &paths)?;
         let view = Arc::new(MainView {
             outcomes: link_main(bridges, &subs),
             rules: bridges

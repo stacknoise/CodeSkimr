@@ -15,8 +15,10 @@ use crate::ports::StoredSymbol;
 pub struct SubSymbols {
     /// The sub project.
     pub project: ProjectId,
-    /// Its name, which the sides of a rule name it by.
+    /// Its name, as it is shown.
     pub name: String,
+    /// Its folder in the main project, which the sides of a rule name it by (ADR 0268).
+    pub path: String,
     /// Its newest snapshot, `None` before its first scan.
     pub snapshot: Option<SnapshotId>,
     /// The symbols of that snapshot.
@@ -63,12 +65,12 @@ impl MainOutcome {
 }
 
 /// Refuses a rule that has a side without a `project`, or one that names something other than `*`
-/// or a sub project of the main project. The name is looked up only among `names`, the sub
+/// or a sub project of the main project. The folder is looked up only among `paths`, the sub
 /// projects of this main project, never among the projects of the program (ADR 0256, B1).
 ///
 /// # Errors
 /// `CFG-114` for the first side that does not hold.
-pub fn check_sides(bridges: &Bridges, names: &[&str]) -> Result<(), CodedError> {
+pub fn check_sides(bridges: &Bridges, paths: &[&str]) -> Result<(), CodedError> {
     let sides = bridges
         .rule
         .iter()
@@ -76,7 +78,7 @@ pub fn check_sides(bridges: &Bridges, names: &[&str]) -> Result<(), CodedError> 
     for side in sides {
         let known = side.project.as_deref().is_some_and(|wanted| {
             wanted == BRIDGE_ALL_PROJECTS
-                || names.iter().any(|name| name.eq_ignore_ascii_case(wanted))
+                || paths.iter().any(|path| path.eq_ignore_ascii_case(wanted))
         });
         if !known {
             return Err(CodedError::new(ErrorCode::BridgeProjectUnknown));
@@ -88,7 +90,7 @@ pub fn check_sides(bridges: &Bridges, names: &[&str]) -> Result<(), CodedError> 
 /// The ends that `side` covers, over all sub projects it names.
 fn ends_of(side: &BridgeSide, subs: &[SubSymbols]) -> Vec<MainEnd> {
     subs.iter()
-        .filter(|sub| side.names_project(&sub.name))
+        .filter(|sub| side.names_project(&sub.path))
         .flat_map(|sub| {
             sub.symbols
                 .iter()

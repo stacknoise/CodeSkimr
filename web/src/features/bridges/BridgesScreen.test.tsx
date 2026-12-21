@@ -228,9 +228,9 @@ describe("BridgesScreen", () => {
       oldest: "backend",
       flows: [{ rule: "orders", kind: "route", consumer: 12, provider: 11, count: 17 }],
       subs: [
-        { project: 11, name: "backend", snapshot: 5, scanned_at: 1_000_000 },
-        { project: 12, name: "web", snapshot: 6, scanned_at: 2_000_000 },
-        { project: 13, name: "mobile", snapshot: null, scanned_at: null },
+        { project: 11, name: "backend", path: "backend", snapshot: 5, scanned_at: 1_000_000 },
+        { project: 12, name: "web", path: "web", snapshot: 6, scanned_at: 2_000_000 },
+        { project: 13, name: "mobile", path: "mobile", snapshot: null, scanned_at: null },
       ],
       rules: [
         {
@@ -278,6 +278,24 @@ describe("BridgesScreen", () => {
       expect(screen.getByText("17 routes")).toBeInTheDocument();
       expect(screen.getByText("Not scanned yet")).toBeInTheDocument();
       expect(screen.getByText("orders")).toBeInTheDocument();
+    });
+
+    it("shows a renamed sub project by its name and lets a rule name it by its folder", async () => {
+      const [first, ...others] = MAIN.subs ?? [];
+      serve({
+        "bridges.show": () =>
+          answer({ ...MAIN, subs: [{ ...first!, name: "Shop API" }, ...others] }),
+        "bridges.suggest": () => answer(SUGGESTED),
+        "bridges.preview": () => answer({ ...SHOWN, scanned: false }),
+      });
+      render(() => <BridgesScreen />);
+      fireEvent.click(await screen.findByRole("tab", { name: /Rules/ }));
+      await screen.findByText("GET /api/orders/{id}");
+      expect(screen.getAllByText("Shop API").length).toBeGreaterThan(0);
+      fireEvent.click(screen.getAllByRole("button", { name: "Change" })[0] as HTMLElement);
+      const dialog = await screen.findByRole("dialog");
+      const [provider] = within(dialog).getAllByRole("combobox", { name: "Sub project" });
+      expect((provider as HTMLSelectElement).value).toBe("backend");
     });
 
     it("opens the symbol in the explorer of its own sub project", async () => {

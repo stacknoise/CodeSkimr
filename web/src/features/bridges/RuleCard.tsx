@@ -5,7 +5,7 @@ import { languageName } from "../projects/format";
 import { Button, DangerButton } from "../../shared/ui/Button";
 import { GLOB_JOIN, KINDS, SIDE_JOIN, TOO_WIDE_CODE } from "./consts";
 import { openDialog } from "./dialog";
-import { Plaque, Waiting } from "./MainParts";
+import { nameOfFolder, Plaque, Waiting } from "./MainParts";
 import type { RuleOut, SideOut } from "./types";
 import styles from "./BridgesScreen.module.css";
 
@@ -22,7 +22,7 @@ function Side(props: { label: string; side: SideOut }) {
     <div class={styles.side}>
       <span class={styles.sideLabel}>{props.label}</span>
       <br />
-      <Show when={props.side.project}>{(name) => <Plaque name={name()} />}</Show>
+      <Show when={props.side.project}>{(folder) => <Plaque name={nameOfFolder(folder())} />}</Show>
       <span class={styles.mono}>{sideText(props.side)}</span>
     </div>
   );
