@@ -84,7 +84,6 @@ function previewFor(files: number[], chars = 15000): ReviewPreview {
     instruction: "Review these files.",
     code: [],
     files: FILES.map((file) => ({ ...file, selected: files.includes(file.id) })),
-    confirm_needed_files: files.length,
     digest: `digest-${files.join("-")}`,
     running_id: null,
   };
@@ -132,37 +131,31 @@ describe("the review of a namespace", () => {
     expect(callsOf(REVIEW_COMMAND.start)).toHaveLength(0);
   });
 
-  it("does not start before the confirmation and names the files when it does", async () => {
+  it("starts with the button alone and sends the ticked files", async () => {
     await openUnit();
     const start = await screen.findByRole("button", { name: "Send all code and start review" });
-    await waitFor(() => expect(start).toBeDisabled());
-    fireEvent.click(
-      screen.getByRole("checkbox", { name: /I confirm that the code of these 2 files/ }),
-    );
+    expect(screen.queryByRole("checkbox", { name: /I confirm/ })).toBeNull();
     await waitFor(() => expect(start).toBeEnabled());
     fireEvent.click(start);
     await waitFor(() => expect(callsOf(REVIEW_COMMAND.start)).toHaveLength(1));
     expect(callsOf(REVIEW_COMMAND.start)[0]).toMatchObject({
       symbol: 7,
       files: [1, 2],
-      confirm_files: 2,
       digest: "digest-1-2",
     });
   });
 
-  it("asks for a new preview and takes back the confirmation when a file is unticked", async () => {
+  it("asks for a new preview when a file is unticked", async () => {
     await openUnit();
-    const confirm = await screen.findByRole("checkbox", { name: /I confirm/ });
-    fireEvent.click(confirm);
-    fireEvent.click(screen.getByRole("checkbox", { name: "src/Customer.cs" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "src/Customer.cs" }));
     await waitFor(() =>
       expect(callsOf(REVIEW_COMMAND.preview).some((body) => body.files?.toString() === "1")).toBe(
         true,
       ),
     );
-    expect(await screen.findByRole("checkbox", { name: /these 1 files/ })).not.toBeChecked();
-    fireEvent.click(screen.getByRole("checkbox", { name: /I confirm/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Send all code and start review" }));
+    const start = screen.getByRole("button", { name: "Send all code and start review" });
+    await waitFor(() => expect(start).toBeEnabled());
+    fireEvent.click(start);
     await waitFor(() =>
       expect(callsOf(REVIEW_COMMAND.start)[0]).toMatchObject({ files: [1], digest: "digest-1" }),
     );
@@ -171,8 +164,9 @@ describe("the review of a namespace", () => {
   it("refuses to start above the limit and says nothing is cut", async () => {
     await openUnit(500000);
     expect(await screen.findByText(/more than the limit of 400,000/)).toBeVisible();
-    fireEvent.click(await screen.findByRole("checkbox", { name: /I confirm/ }));
-    expect(screen.getByRole("button", { name: "Send all code and start review" })).toBeDisabled();
+    expect(
+      await screen.findByRole("button", { name: "Send all code and start review" }),
+    ).toBeDisabled();
   });
 
   it("shows the exact text of one file", async () => {

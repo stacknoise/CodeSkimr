@@ -542,3 +542,17 @@ projects-main-column-scan = Letzter Scan
 projects-main-column-state = Zustand
 projects-main-column-actions = Aktionen
 projects-main-note = Das Hauptprojekt hat keine eigenen Symbole. Suche, Explorer und Statistik arbeiten je Unterprojekt; über Unterprojekte hinweg gibt es nur die Brücken.
+
+projects-card-credential = Zugangsdaten
+projects-credential-card-none = Keine Zugangsdaten: Es lässt sich nur ein öffentliches Repository laden.
+projects-credential-card-named = Meldet sich mit { $name } an.
+projects-credential-card-hint = Ein privates Repository braucht gespeicherte Zugangsdaten, sonst scheitert der Scan.
+projects-credential-change = Zugangsdaten wählen
+projects-credential-dialog-title = Zugangsdaten von { $name }
+projects-credential-dialog-note = Wählen Sie gespeicherte Zugangsdaten aus den Einstellungen. Im Projekt wird nur der Name gespeichert, das Geheimnis bleibt im Schlüsselspeicher dieses Rechners.
+projects-credential-dialog-subs = Die Unterprojekte dieses Projekts nutzen dieselben Zugangsdaten.
+projects-credential-dialog-settings = Gespeicherte Zugangsdaten öffnen
+projects-credential-dialog-save = Speichern
+projects-credential-dialog-saving = Speichert
+projects-credential-dialog-cancel = Abbrechen
+projects-credential-dialog-running = Für dieses Projekt läuft gerade ein Scan. Die Zugangsdaten lassen sich danach ändern.

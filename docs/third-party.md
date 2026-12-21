@@ -41,7 +41,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | [rfd](https://crates.io/crates/rfd) | 0.17.2 | MIT |  |
 | [rmcp](https://crates.io/crates/rmcp) | 3.16.0 | Apache-2.0 |  |
 | [rpassword](https://crates.io/crates/rpassword) | 7.5.5 | Apache-2.0 |  |
-| [rusqlite](https://crates.io/crates/rusqlite) | 0.42.0 | MIT | bundles the C library SQLite (public domain), compiled into the program |
+| [rusqlite](https://crates.io/crates/rusqlite) | 0.44.0 | MIT | bundles the C library SQLite (public domain), compiled into the program |
 | [same-file](https://crates.io/crates/same-file) | 1.0.6 | Unlicense/MIT |  |
 | [secrecy](https://crates.io/crates/secrecy) | 0.10.3 | Apache-2.0 OR MIT |  |
 | [serde](https://crates.io/crates/serde) | 1.0.230 | MIT OR Apache-2.0 |  |
@@ -294,7 +294,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | libdbus-sys | 0.2.7 | Apache-2.0/MIT |
 | libloading | 0.8.9 | ISC |
 | libredox | 0.1.25 | MIT |
-| libsqlite3-sys | 0.40.0 | MIT |
+| libsqlite3-sys | 0.41.0 | MIT |
 | linux-raw-sys | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | linux-raw-sys | 0.4.15 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | litemap | 0.8.3 | Unicode-3.0 |
@@ -431,7 +431,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | smallvec | 1.16.7 | MIT OR Apache-2.0 |
 | smol_str | 0.2.2 | MIT OR Apache-2.0 |
 | socket2 | 0.6.7 | MIT OR Apache-2.0 |
-| sqlite-wasm-rs | 0.6.3 | MIT |
+| sqlite-wasm-rs | 0.7.1 | MIT |
 | sse-stream | 0.2.6 | MIT OR Apache-2.0 |
 | stable_deref_trait | 1.2.1 | MIT OR Apache-2.0 |
 | streaming-iterator | 0.1.9 | MIT OR Apache-2.0 |
