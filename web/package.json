@@ -35,7 +35,7 @@
   "devDependencies": {
     "@playwright/test": "^1.65.0",
     "@solidjs/testing-library": "^0.8.10",
-    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/jest-dom": "^8.0.0",
     "@types/node": "^26.6.12",
     "eslint": "^9.39.5",
     "eslint-plugin-i18next": "^6.1.5",
