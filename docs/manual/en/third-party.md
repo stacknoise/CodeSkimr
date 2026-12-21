@@ -14,6 +14,10 @@ Open **Settings** and choose the tab **Third-party** between "Info" and "Diagnos
 
 At the top are the title, the number of libraries and licence texts, and the button **Save as file**. Below it a short note and the search field. Then one card per licence text: the licence and the line with the holder, the number of libraries, the button **Show text** and the names of the libraries with their versions.
 
+![The tab “Third-party” with one card per licence text](../../screenshots/third-party/ui-list-petrol.png)
+
+![A card with the licence text opened](../../screenshots/third-party/ui-text-petrol.png)
+
 ### Controls
 
 - **Show text** opens the full licence text of the card; **Hide text** folds it again.
