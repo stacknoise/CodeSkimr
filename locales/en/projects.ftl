@@ -541,3 +541,17 @@ projects-main-column-scan = Last scan
 projects-main-column-state = State
 projects-main-column-actions = Actions
 projects-main-note = The main project has no symbols of its own. Search, explorer and statistics work on one sub project at a time; only the bridges reach across sub projects.
+
+projects-card-credential = Login
+projects-credential-card-none = No login: only a public repository can be loaded.
+projects-credential-card-named = Logs in with { $name }.
+projects-credential-card-hint = A private repository needs a stored login, otherwise a scan fails.
+projects-credential-change = Choose login
+projects-credential-dialog-title = Login of { $name }
+projects-credential-dialog-note = Choose one of the logins stored in the settings. Only its name is saved with the project, the secret stays in the keystore of this machine.
+projects-credential-dialog-subs = The sub projects of this project use the same login.
+projects-credential-dialog-settings = Open the stored logins
+projects-credential-dialog-save = Save
+projects-credential-dialog-saving = Saving
+projects-credential-dialog-cancel = Cancel
+projects-credential-dialog-running = A scan of this project is running. The login can be changed when it is done.

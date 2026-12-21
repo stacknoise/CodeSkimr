@@ -17,6 +17,12 @@ pub const PROJECTS_RENAME: &str = "projects.rename";
 pub const RENAME_TITLE: &str = i18n::COMMAND_PROJECTS_RENAME_TITLE;
 /// Description key of `projects.rename`.
 pub const RENAME_DESCRIPTION: &str = i18n::COMMAND_PROJECTS_RENAME_DESCRIPTION;
+/// Id of the command that gives a Git project another login.
+pub const PROJECTS_SET_CREDENTIAL: &str = "projects.set_credential";
+/// Title key of `projects.set_credential`.
+pub const SET_CREDENTIAL_TITLE: &str = i18n::COMMAND_PROJECTS_SET_CREDENTIAL_TITLE;
+/// Description key of `projects.set_credential`.
+pub const SET_CREDENTIAL_DESCRIPTION: &str = i18n::COMMAND_PROJECTS_SET_CREDENTIAL_DESCRIPTION;
 /// Id of the command that tells the name a source would get.
 pub const PROJECTS_SUGGEST_NAME: &str = "projects.suggest_name";
 /// Title key of `projects.suggest_name`.

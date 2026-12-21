@@ -35,7 +35,7 @@ Die Anmeldung speichert ein Token unter einem Namen Ihrer Wahl, zum Beispiel `wo
 - **Client-ID der OAuth-App** fügen Sie aus Schritt 8 oben ein.
 - „Anmelden“ zeigt einen Code und eine Seite. „Seite öffnen“ bringt Sie zu GitHub, „Code kopieren“ legt den Code in die Zwischenablage. Geben Sie den Code bei GitHub ein und bestätigen Sie.
 - Ein Zähler zeigt, wie lange der Code noch gilt. „Im Hintergrund weiter“ schließt das Fenster; die Anmeldung wird trotzdem fertig und steht in der Liste „Anmeldungen“, wo „Fenster öffnen“ sie wieder zeigt. „Abbrechen“ speichert nichts.
-- Danach wählen Sie im Fenster „Neues Projekt“ im Feld **Zugangsdaten** den Namen, oder Sie scannen auf der Konsole mit `codeskimr scan https://github.com/org/privat --credential work-github`.
+- Danach wählen Sie im Fenster „Neues Projekt“ im Feld **Zugangsdaten** den Namen, oder Sie scannen auf der Konsole mit `codeskimr scan https://github.com/org/privat --credential work-github`. Bei einem Projekt, das es schon gibt, wählen Sie den Namen auf der Projektseite in der Karte **Zugangsdaten** mit „Zugangsdaten wählen“.
 
 ### Was Sie ablesen können
 

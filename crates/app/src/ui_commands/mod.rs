@@ -104,6 +104,9 @@ mod project_file_open;
 mod project_file_open_tests;
 mod projects;
 mod projects_compact;
+mod projects_credential;
+#[cfg(test)]
+mod projects_credential_tests;
 mod projects_pick;
 #[cfg(test)]
 mod projects_pick_tests;
@@ -307,6 +310,7 @@ use project_file_open::ProjectFileOpen;
 use projects::{AddProject, CancelScan, CheckTools, ListProjects, RescanProject};
 use projects_compact::ProjectsCompact;
 pub(crate) use projects_compact::{CompactOut, compact_answer};
+use projects_credential::SetProjectCredential;
 use projects_pick::{FolderDialogInfo, PickFolder};
 use projects_remove::RemoveProject;
 use projects_rename::{RenameProject, SuggestName};
@@ -1042,6 +1046,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<RescanProject>()?;
     api.expose::<RemoveProject>()?;
     api.expose::<RenameProject>()?;
+    api.expose::<SetProjectCredential>()?;
     api.expose::<SuggestName>()?;
     api.expose::<ScopeGet>()?;
     api.expose::<SettingsListPreview>()?;
@@ -1203,6 +1208,26 @@ fn register_database(
     )
 }
 
+/// The commands that change what a project is called or how it logs in.
+fn register_project_edits(
+    registry: &mut Registry,
+    catalog: &Arc<SqliteStore>,
+) -> Result<(), CodedError> {
+    add(
+        registry,
+        RenameProject {
+            store: catalog.clone(),
+        },
+    )?;
+    add(
+        registry,
+        SetProjectCredential {
+            store: catalog.clone(),
+        },
+    )?;
+    add(registry, SuggestName)
+}
+
 // codeskimr: allow CHK-102 lists the commands of one area, one entry per command
 fn register_projects(
     registry: &mut Registry,
@@ -1234,13 +1259,7 @@ fn register_projects(
             context: Arc::clone(context),
         },
     )?;
-    add(
-        registry,
-        RenameProject {
-            store: catalog.clone(),
-        },
-    )?;
-    add(registry, SuggestName)?;
+    register_project_edits(registry, catalog)?;
     register_scope(
         registry,
         catalog,
