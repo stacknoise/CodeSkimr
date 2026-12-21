@@ -81,7 +81,8 @@ pub use compare_sort::{
     short_of, sort_keyed, sorted_subjects,
 };
 pub use consts::{
-    COLUMN_OFFSET, LINE_OFFSET, MODULE_NAME_SEPARATOR, NAME_SEPARATOR, TESTS_DIRECT_MAX_DEPTH,
+    COLUMN_OFFSET, GIT_DEPTH_MAX_MONTHS, LINE_OFFSET, MODULE_NAME_SEPARATOR, NAME_SEPARATOR,
+    TESTS_DIRECT_MAX_DEPTH,
 };
 pub use coupling::{SymbolPair, coupling, coupling_with};
 pub use error::ModelError;

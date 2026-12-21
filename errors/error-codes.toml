@@ -347,7 +347,7 @@ id = "PRJ-114"
 name = "git_history_settings_invalid"
 severity = "error"
 retryable = false
-description = "The settings of the Git history are not valid: the depth is 0 or above the limit, or names in exports were switched on without the confirmation of the owner (ADR 0263)."
+description = "The settings of the Git history are not valid: the depth is 0 or above the limit, the display of authors is unknown, or names in exports were switched on without the confirmation of the owner (ADR 0263)."
 since = "1.1.0"
 
 [[codes]]

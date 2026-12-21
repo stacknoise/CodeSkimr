@@ -5,7 +5,9 @@
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::GitHistoryStore;
-use codeskimr_domain::{AuthorDisplay, GitHistoryCounts, GitHistorySettings, ProjectId};
+use codeskimr_domain::{
+    AuthorDisplay, GIT_DEPTH_MAX_MONTHS, GitHistoryCounts, GitHistorySettings, ProjectId,
+};
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
 use crate::codec::column_int;
@@ -29,13 +31,23 @@ fn put(conn: &Connection, key: &str, value: i64) -> StorageResult<()> {
     Ok(())
 }
 
+/// The stored depth: 0 is all of the history (`None`), a number in range is that many months, and
+/// a value that is neither falls back to `standard`, never to "all".
+fn depth_of(stored: i64, standard: Option<u32>) -> Option<u32> {
+    match u32::try_from(stored) {
+        Ok(0) => None,
+        Ok(months) if months <= GIT_DEPTH_MAX_MONTHS => Some(months),
+        _ => standard,
+    }
+}
+
 fn load_settings(conn: &Connection) -> StorageResult<GitHistorySettings> {
     let mut settings = GitHistorySettings::default();
     if let Some(enabled) = number(conn, SETTING_GIT_ENABLED)? {
         settings.enabled = enabled != 0;
     }
     if let Some(months) = number(conn, SETTING_GIT_DEPTH)? {
-        settings.depth_months = u32::try_from(months).ok().filter(|months| *months > 0);
+        settings.depth_months = depth_of(months, settings.depth_months);
     }
     if let Some(shown) = number(conn, SETTING_GIT_DISPLAY)? {
         let found = usize::try_from(shown)

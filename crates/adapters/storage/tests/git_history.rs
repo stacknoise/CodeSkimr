@@ -52,6 +52,18 @@ fn filled(db: &TempDb) -> ProjectDb {
 }
 
 #[cfg(test)]
+/// Whether the name is anywhere in the file or in its write-ahead log, read while the store that
+/// wrote it is still open: closing the last connection would checkpoint the log and prove nothing.
+#[cfg(test)]
+fn held_anywhere(db: &TempDb) -> bool {
+    let mut bytes = fs::read(&db.0).unwrap();
+    let mut wal = db.0.clone().into_os_string();
+    wal.push("-wal");
+    bytes.extend(fs::read(wal).unwrap_or_default());
+    String::from_utf8_lossy(&bytes).contains(REAL_NAME)
+}
+
+#[cfg(test)]
 fn registered() -> ProjectDb {
     let store = common::store(3);
     store.save_project(&project(1, "/work/app", &[])).unwrap();
@@ -116,12 +128,10 @@ fn a_display_without_names_erases_the_stored_names_for_good() {
             authors: 1
         }
     );
-    drop((conn, store));
-    let mut bytes = fs::read(&db.0).unwrap();
-    let wal = db.0.with_extension("db-wal");
-    bytes.extend(fs::read(wal).unwrap_or_default());
-    let held = String::from_utf8_lossy(&bytes).contains(REAL_NAME);
-    assert!(!held, "the name stays neither in the file nor in the log");
+    assert!(
+        !held_anywhere(&db),
+        "the name stays neither in the file nor in the log, while the store and a reader are open"
+    );
 }
 
 #[test]
@@ -176,9 +186,10 @@ fn deleting_the_history_empties_every_table_and_keeps_the_settings() {
             .unwrap();
         assert_eq!(rows, 0, "{table}");
     }
-    drop((conn, store));
-    let held = String::from_utf8_lossy(&fs::read(&db.0).unwrap()).contains(REAL_NAME);
-    assert!(!held, "the name does not stay in the file");
+    assert!(
+        !held_anywhere(&db),
+        "the name stays neither in the file nor in the log, while the store is open"
+    );
 }
 
 #[test]
@@ -197,4 +208,33 @@ fn the_salt_is_made_once_and_stays_in_the_file() {
         .unwrap();
     store.clear_git_history(PROJECT).unwrap();
     assert_eq!(salt(&conn), first, "a change or a deletion keeps the salt");
+}
+
+#[test]
+fn a_stored_depth_that_is_no_depth_falls_back_to_the_standard_and_never_to_all() {
+    let db = TempDb::new();
+    let store = filled(&db);
+    let conn = Connection::open(&db.0).unwrap();
+    for stored in [-5_i64, 100_000, i64::MAX] {
+        conn.execute(
+            "UPDATE project_settings SET value = ?1 WHERE key = 'git_history_depth_months'",
+            [stored],
+        )
+        .unwrap();
+        assert_eq!(
+            store.git_settings(PROJECT).unwrap().depth_months,
+            Some(12),
+            "{stored}"
+        );
+    }
+    conn.execute(
+        "UPDATE project_settings SET value = 0 WHERE key = 'git_history_depth_months'",
+        [],
+    )
+    .unwrap();
+    assert_eq!(
+        store.git_settings(PROJECT).unwrap().depth_months,
+        None,
+        "0 is all of it"
+    );
 }

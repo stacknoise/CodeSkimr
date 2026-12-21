@@ -9,7 +9,7 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::GitHistoryStore;
-use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
+use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request, UiProof};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     AuthorDisplay, GitHistoryCounts, GitHistorySettings, Permission, ProjectId,
@@ -170,6 +170,9 @@ impl Command for GitHistorySet {
     type Input = GitHistoryInput;
     type Output = GitHistoryAnswer;
 
+    /// The history holds personal data: only the screen changes who sees it (ADR 0263, 12 d).
+    const UI_PROOF: UiProof = UiProof::Required;
+
     const DESCRIPTOR: CommandDescriptor = manage_descriptor(
         GIT_HISTORY_SET,
         GIT_HISTORY_SET_TITLE,
@@ -199,6 +202,9 @@ impl Command for GitHistoryClear {
     type Input = GitHistoryProject;
     type Output = GitHistoryCleared;
 
+    /// Deleting is for the screen, like the settings.
+    const UI_PROOF: UiProof = UiProof::Required;
+
     const DESCRIPTOR: CommandDescriptor = manage_descriptor(
         GIT_HISTORY_CLEAR,
         GIT_HISTORY_CLEAR_TITLE,
@@ -216,5 +222,66 @@ impl Command for GitHistoryClear {
             commits: removed.commits,
             authors: removed.authors,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn input(changes: impl FnOnce(&mut GitHistoryInput)) -> GitHistoryInput {
+        let mut input = GitHistoryInput {
+            project: 1,
+            enabled: true,
+            depth_months: Some(12),
+            display: "name".to_owned(),
+            names_in_exports: false,
+            confirm_names: false,
+        };
+        changes(&mut input);
+        input
+    }
+
+    fn refused(input: &GitHistoryInput, before: &GitHistorySettings) -> bool {
+        checked(before, input).is_err_and(|error| {
+            codeskimr_codes::Coded::code(&error) == ErrorCode::GitHistorySettingsInvalid
+        })
+    }
+
+    #[test]
+    fn a_depth_out_of_range_and_an_unknown_display_are_refused() {
+        let before = GitHistorySettings::default();
+        assert!(refused(&input(|i| i.depth_months = Some(0)), &before));
+        assert!(refused(&input(|i| i.depth_months = Some(100_000)), &before));
+        assert!(refused(
+            &input(|i| i.display = "everything".to_owned()),
+            &before
+        ));
+        assert!(checked(&before, &input(|i| i.depth_months = None)).is_ok());
+    }
+
+    #[test]
+    fn names_in_exports_need_the_confirmation_only_when_they_are_newly_on() {
+        let off = GitHistorySettings::default();
+        let on = GitHistorySettings {
+            names_in_exports: true,
+            ..off
+        };
+        assert!(refused(&input(|i| i.names_in_exports = true), &off));
+        assert!(
+            checked(
+                &off,
+                &input(|i| {
+                    i.names_in_exports = true;
+                    i.confirm_names = true;
+                })
+            )
+            .is_ok()
+        );
+        assert!(checked(&on, &input(|i| i.names_in_exports = true)).is_ok());
+        assert!(
+            checked(&on, &input(|_| ())).is_ok(),
+            "switching off needs none"
+        );
     }
 }

@@ -87,18 +87,6 @@ fn a_base_no_scan_read_is_not_found_and_an_unknown_project_is_refused() {
     );
 }
 
-fn git_settings(fixture: &Fixture, project: u64, changes: &Value) -> Result<Value, &'static str> {
-    let mut input = json!({
-        "project": project, "enabled": true, "depth_months": 12,
-        "display": "name", "names_in_exports": false,
-    });
-    input
-        .as_object_mut()
-        .unwrap()
-        .extend(changes.as_object().unwrap().clone());
-    fixture.call("git_history.set", input)
-}
-
 #[test]
 fn the_git_history_is_off_until_the_owner_switches_it_on_and_nothing_stored_shows_names() {
     let fixture = Fixture::installed(None);
@@ -114,77 +102,27 @@ fn the_git_history_is_off_until_the_owner_switches_it_on_and_nothing_stored_show
         (shown["commits"].as_u64(), shown["authors"].as_u64()),
         (Some(0), Some(0))
     );
-    let changed = git_settings(
-        &fixture,
-        id,
-        &json!({ "display": "pseudonym", "depth_months": null }),
-    );
-    let changed = changed.unwrap();
-    assert_eq!(
-        (changed["enabled"].as_bool(), changed["display"].as_str()),
-        (Some(true), Some("pseudonym"))
-    );
-    assert_eq!(changed["depth_months"], Value::Null, "all of the history");
-}
-
-#[test]
-fn settings_that_are_not_valid_change_nothing() {
-    let fixture = Fixture::installed(None);
-    let id = fixture.scanned();
-    for changes in [
-        json!({ "depth_months": 0 }),
-        json!({ "depth_months": 100_000 }),
-        json!({ "display": "everything" }),
-        json!({ "names_in_exports": true }),
-    ] {
-        assert_eq!(
-            git_settings(&fixture, id, &changes),
-            Err("PRJ-114"),
-            "{changes}"
-        );
-    }
-    let shown = fixture
-        .call("git_history.get", json!({ "project": id }))
-        .unwrap();
-    assert_eq!(
-        shown["enabled"], false,
-        "the refused settings were not stored"
-    );
-}
-
-#[test]
-fn names_in_exports_need_the_confirmation_once_and_not_again() {
-    let fixture = Fixture::installed(None);
-    let id = fixture.scanned();
-    let confirmed = json!({ "names_in_exports": true, "confirm_names": true });
-    assert_eq!(
-        git_settings(&fixture, id, &confirmed).unwrap()["names_in_exports"],
-        true
-    );
-    let again = json!({ "names_in_exports": true, "display": "initials" });
-    assert!(
-        git_settings(&fixture, id, &again).is_ok(),
-        "already allowed"
-    );
-}
-
-#[test]
-fn deleting_the_git_history_reports_what_was_there_and_unknown_projects_are_refused() {
-    let fixture = Fixture::installed(None);
-    let id = fixture.scanned();
-    let removed = fixture
-        .call("git_history.clear", json!({ "project": id }))
-        .unwrap();
-    assert_eq!(
-        (removed["commits"].as_u64(), removed["authors"].as_u64()),
-        (Some(0), Some(0))
-    );
-    assert_eq!(
-        fixture.call("git_history.clear", json!({ "project": 999 })),
-        Err("PRJ-201")
-    );
     assert_eq!(
         fixture.call("git_history.get", json!({ "project": 999 })),
         Err("PRJ-201")
     );
+}
+
+#[test]
+fn changing_or_deleting_the_git_history_is_for_the_screen_only() {
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    let set = json!({
+        "project": id, "enabled": true, "depth_months": 12,
+        "display": "name", "names_in_exports": true, "confirm_names": true,
+    });
+    assert_eq!(fixture.call("git_history.set", set), Err("API-402"));
+    assert_eq!(
+        fixture.call("git_history.clear", json!({ "project": id })),
+        Err("API-402")
+    );
+    let shown = fixture
+        .call("git_history.get", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(shown["names_in_exports"], false, "nothing was changed");
 }
