@@ -52,7 +52,7 @@ ignore_case = true
 [indexer]
 # abaplint (ADR 0180) resolves the files; the adapter script of the program turns its result into an index. Node.js runs it with the permission model: it may read the project folder, its own copy of the script, the list of files and the folder of the package, and write the index file only; it may start no process and no worker.
 name = "abaplint"
-install_hint = "npm install --global --ignore-scripts @abaplint/core@2.120.132 (needs Node.js 22.13 or newer)"
+install_hint = "npm install --global --ignore-scripts @abaplint/core@2.120.149 (needs Node.js 22.13 or newer)"
 script = "abaplint-scip"
 # The script and abaplint need no network. Only a container run enforces this; a native run cannot switch the network off (ADR 0180, ADR 0057 is not built).
 network = "off"
@@ -68,7 +68,7 @@ min_version = "22.13.0"
 [[indexer.toolchain]]
 program = "abaplint"
 version_args = ["--version"]
-min_version = "2.120.132"
+min_version = "2.120.149"
 # The version that passed the corpus check and the security check (ADR 0180, decision 3): any other version is shown as "version not checked" and still used.
-tested_version = "2.120.132"
+tested_version = "2.120.149"
 npm_package = "@abaplint/core"

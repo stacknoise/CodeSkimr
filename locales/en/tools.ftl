@@ -12,7 +12,7 @@ tool-node-purpose = Node.js runs the indexer and the project's own tooling, in t
 tool-node-install = Install Node.js, on Windows with "winget install OpenJS.NodeJS.LTS" (otherwise from nodejs.org or with a version manager), in the version .nvmrc names.
 
 tool-abaplint-purpose = abaplint resolves ABAP code exactly: which class, method or form a name belongs to (level 2). Without it, usages are shown as unchecked.
-tool-abaplint-install = Install it with "npm install --global --ignore-scripts @abaplint/core@2.120.132" (needs Node.js 22.13 or newer). Other versions are untested; the version found is shown in the tool list.
+tool-abaplint-install = Install it with "npm install --global --ignore-scripts @abaplint/core@2.120.149" (needs Node.js 22.13 or newer). Other versions are untested; the version found is shown in the tool list.
 
 tool-scip-python-purpose = scip-python reads the exact usages of Python code from the type checker (level 2). Without it, usages are shown as unchecked.
 tool-scip-python-install = Install it with "npm install -g @sourcegraph/scip-python".

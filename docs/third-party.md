@@ -604,7 +604,7 @@ CodeSkimr starts these programs if the user has installed them (ADR 0033). They 
 | scip-java | indexer | 0.10.0 |  | java, kotlin |
 | scip-python | indexer | 0.6.0 |  | python |
 | scip-typescript | indexer | 0.3.11 |  | javascript, tsx, typescript |
-| abaplint | toolchain | 2.120.132 | 2.120.132 | abap |
+| abaplint | toolchain | 2.120.149 | 2.120.149 | abap |
 | cargo | toolchain | 1.78.0 |  | rust |
 | composer | toolchain | 2.0.0 |  | php |
 | dotnet | toolchain | 8.0.0 |  | csharp |
@@ -625,7 +625,7 @@ Install pins named in the install hints: scip-go v0.2.10, scip-php v0.0.2; see `
 | amannn/action-semantic-pull-request | v6.1.4 |
 | taiki-e/install-action | v2.91.5 |
 
-Other pins: Rust toolchain `stable` (edition 2024, minimum version 1.88); Node.js >=26 <27; @abaplint/core 2.120.132 (ABAP indexer tests).
+Other pins: Rust toolchain `stable` (edition 2024, minimum version 1.88); Node.js >=26 <27; @abaplint/core 2.120.149 (ABAP indexer tests).
 
 ## Checking for updates
 
