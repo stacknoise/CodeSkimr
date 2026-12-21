@@ -568,7 +568,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 
 Pulled in by these (shipped): csstype 3.2.3 (MIT), seroval 1.6.12 (MIT), seroval-plugins 1.6.12 (MIT).
 
-Build and test tools (not shipped): @playwright/test 1.65.0, @solidjs/testing-library 0.8.10, @testing-library/jest-dom 7.0.1, @types/node 22.20.5, eslint 9.39.5, eslint-plugin-i18next 6.1.5, jsdom 26.1.0, prettier 3.10.1, typescript 5.9.3, typescript-eslint 8.72.2, vite 7.3.8, vite-plugin-solid 2.11.16, vitest 5.1.0.
+Build and test tools (not shipped): @playwright/test 1.65.0, @solidjs/testing-library 0.8.10, @testing-library/jest-dom 7.0.1, @types/node 26.6.12, eslint 9.39.5, eslint-plugin-i18next 6.1.5, jsdom 26.1.0, prettier 3.10.1, typescript 5.9.3, typescript-eslint 8.72.2, vite 7.3.8, vite-plugin-solid 2.11.16, vitest 5.1.0.
 
 The licence texts of the two fonts are in `web/public/licenses/` and served by the program at `/licenses/`.
 
@@ -615,7 +615,7 @@ Install pins named in the install hints: scip-go v0.2.10, scip-php v0.0.2; see `
 | amannn/action-semantic-pull-request | v6.1.4 |
 | taiki-e/install-action | v2.90.11 |
 
-Other pins: Rust toolchain `stable` (edition 2024, minimum version 1.88); Node.js >=22 <23; @abaplint/core 2.120.132 (ABAP indexer tests).
+Other pins: Rust toolchain `stable` (edition 2024, minimum version 1.88); Node.js >=26 <27; @abaplint/core 2.120.132 (ABAP indexer tests).
 
 ## Checking for updates
 
