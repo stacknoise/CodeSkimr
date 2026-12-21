@@ -13,6 +13,8 @@ import { ImportDialog } from "./ImportDialog";
 import { Filters } from "./Filters";
 import { passes } from "./filter";
 import { AgentWrite } from "./AgentWrite";
+import { Inherited, MainNote } from "./Inherited";
+import { loadInherited } from "./inherited";
 import { ReviewTab } from "./ReviewTab";
 import { Problem } from "./Problem";
 import {
@@ -175,6 +177,8 @@ function ReadingPage(props: { project: number }) {
       </header>
       <Dialogs project={props.project} />
       <AgentWrite project={props.project} />
+      <MainNote />
+      <Inherited />
       <Show when={instructionsFailure()}>{(failed) => <Problem failure={failed()} />}</Show>
       <Pages project={props.project} />
       <Show when={currentPage() === PAGE.review}>
@@ -206,6 +210,7 @@ export function InstructionsScreen() {
         void loadReviews(project);
         void loadAgentWrite(project);
         void loadLimits();
+        void loadInherited(project);
         void applyRequest(project);
       }
     }),

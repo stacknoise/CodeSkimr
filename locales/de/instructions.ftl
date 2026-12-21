@@ -217,3 +217,10 @@ instr-place-mark-hint = Der Punkt im Baum zeigt, wo etwas festgehalten ist. Die 
 instr-place-mark = Für diese Stelle sind Anweisungen festgehalten
 instr-place-mark-above = Eine Anweisung für ein Modul darüber gilt für diese Stelle
 instr-place-own = nur für dich
+
+instr-inherit-title = Geerbt vom Hauptprojekt
+instr-inherit-head = Geerbt von { $main }
+instr-inherit-hint = Diese freigegebenen Texte gelten für alle Unterprojekte von { $main } und werden Agenten zusammen mit den eigenen Anweisungen übergeben. Geändert werden sie im Hauptprojekt.
+instr-inherit-none = Das Hauptprojekt hat noch keine freigegebenen Anweisungen für alle Unterprojekte.
+instr-inherit-by = freigegeben von { $name }
+instr-inherit-main = Freigegebene Anweisungen dieses Hauptprojekts (für das ganze Projekt sichtbar) gelten für alle seine Unterprojekte. Agenten schlagen Änderungen hier nur vor.

@@ -1,3 +1,4 @@
+import { resetInherited } from "./inherited";
 import { resetInstructionsFilter } from "./InstructionsScreen";
 import { resetReviewChoice } from "./ReviewTab";
 import { resetReviewSort } from "./ReviewTable";
@@ -8,6 +9,7 @@ import { resetInstructionsSort } from "./Table";
 /** Forgets everything the screen of the instructions keeps while the app runs (the tests). */
 export function resetScreen(): void {
   resetInstructions();
+  resetInherited();
   resetInstructionsView();
   resetInstructionsFilter();
   resetInstructionsSort();
