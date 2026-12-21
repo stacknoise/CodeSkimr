@@ -657,8 +657,8 @@ mod cases {
         let first = &outcome.replaced[0];
         assert_eq!(first.symbols.len(), 1);
         let further = &outcome.extended[0];
-        assert!(further.symbols.is_empty());
-        assert!(further.references.is_empty());
+        assert_eq!(further.symbols.len(), 0);
+        assert_eq!(further.references.len(), 0);
         assert_eq!(further.files, first.files);
         assert_eq!(skipped(&outcome), Vec::<&Skipped>::new());
     }

@@ -293,7 +293,7 @@ mod tests {
         let root = pack_with(&text);
         let packs = LanguagePacks::load(&root).expect("packs load");
         let pack = packs.iter().next().expect("a pack");
-        assert!(pack.second_runs().is_empty());
+        assert_eq!(pack.second_runs().len(), 0);
         fs::remove_dir_all(root).ok();
     }
 
