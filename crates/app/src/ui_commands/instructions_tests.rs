@@ -232,3 +232,48 @@ fn the_limits_of_the_instructions_can_be_read() {
     assert_eq!(limits["writes_per_minute"], 10);
     assert_eq!(limits["documents"], 500);
 }
+
+/// A main project "shop" with one sub project "api" below `root`; the ids of both.
+fn shop_with_api(fixture: &Fixture, root: &std::path::Path) -> (u64, u64) {
+    let store = SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap();
+    let folder = |path: &std::path::Path| {
+        codeskimr_domain::ProjectSource::Folder(
+            codeskimr_domain::FolderPath::new(path.to_string_lossy().into_owned()).unwrap(),
+        )
+    };
+    let api = codeskimr_application::ports::SubProjectRequest {
+        name: codeskimr_domain::ProjectName::new("api").unwrap(),
+        path: codeskimr_domain::RelativePath::new("api").unwrap(),
+        source: folder(&root.join("api")),
+    };
+    let name = codeskimr_domain::ProjectName::new("shop").unwrap();
+    let group =
+        codeskimr_application::ports::ProjectGroups::add_group(&store, name, folder(root), &[api])
+            .unwrap();
+    (group.main.id.get(), group.subs[0].id.get())
+}
+
+#[test]
+fn the_list_of_a_sub_project_shows_what_it_inherits_and_a_main_project_says_so() {
+    let fixture = Fixture::installed(None);
+    let root = tempfile::tempdir().unwrap();
+    let (main, sub) = shop_with_api(&fixture, root.path());
+    approved_by_person(&fixture, main, "for all");
+    let inherited = |project| {
+        fixture
+            .call_as(
+                principal::resolve(),
+                "instructions.inherited",
+                json!({ "project": project }),
+            )
+            .unwrap()
+    };
+    let of_sub = inherited(sub);
+    assert_eq!(of_sub["main"], false);
+    assert_eq!(of_sub["inherited"]["name"], "shop");
+    assert_eq!(of_sub["inherited"]["project"], main);
+    assert_eq!(of_sub["inherited"]["texts"][0]["title"], "Rule");
+    let of_main = inherited(main);
+    assert_eq!(of_main["main"], true);
+    assert!(of_main.get("inherited").is_none());
+}

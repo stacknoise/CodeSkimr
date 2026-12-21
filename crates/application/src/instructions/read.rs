@@ -284,7 +284,10 @@ fn share_of(ask: &HandoutAsk) -> HandoutAsk {
 
 impl InstructionService {
     /// Whether `project` is a main project: it has at least one sub project.
-    pub(super) fn has_sub_projects(&self, project: ProjectId) -> Result<bool, CodedError> {
+    ///
+    /// # Errors
+    /// A coded failure of the groups.
+    pub fn has_sub_projects(&self, project: ProjectId) -> Result<bool, CodedError> {
         match &self.groups {
             Some(groups) => Ok(!groups.sub_projects(project)?.is_empty()),
             None => Ok(false),
@@ -300,6 +303,27 @@ impl InstructionService {
             Some(groups) => Ok(groups.placement(project)?.and_then(|found| found.parent)),
             None => Ok(None),
         }
+    }
+
+    /// What a sub project inherits, as a person sees it: the main project and all its texts for
+    /// all sub projects (see [`inheritable`]), the oldest first; `None` without a main project.
+    ///
+    /// # Errors
+    /// A coded failure of the groups or the store.
+    pub fn inherited_for_person(
+        &self,
+        project: ProjectId,
+    ) -> Result<Option<(ProjectId, Vec<Instruction>)>, CodedError> {
+        let Some(main) = self.main_project_of(project)? else {
+            return Ok(None);
+        };
+        let texts = self
+            .store
+            .list_instructions(main)?
+            .into_iter()
+            .filter(inheritable)
+            .collect();
+        Ok(Some((main, texts)))
     }
 
     /// The approved text of the main project of `project` for all its sub projects, within a

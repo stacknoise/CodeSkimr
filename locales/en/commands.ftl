@@ -344,3 +344,5 @@ command-editors-file-findings-title = Findings of a file for an editor
 command-editors-file-findings-description = Lists the rule and convention findings of one file with line, severity, rule and whether the baseline knows them. It shows no source. An editor key may call it.
 command-editors-revoke-title = Disconnect an editor
 command-editors-revoke-description = Takes the key of a connected editor back; the key stops working with the next request. Only the UI can do this.
+command-instructions-inherited-title = Show inherited instructions
+command-instructions-inherited-description = Shows the instructions of the main project that a sub project inherits (only text that a person wrote or approved, for all agents and the whole project), and says whether the project is a main project.

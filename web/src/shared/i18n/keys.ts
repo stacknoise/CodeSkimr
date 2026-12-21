@@ -1371,6 +1371,8 @@ export const I18N_KEYS = {
   COMMAND_EDITORS_FILE_FINDINGS_DESCRIPTION: "command-editors-file-findings-description",
   COMMAND_EDITORS_REVOKE_TITLE: "command-editors-revoke-title",
   COMMAND_EDITORS_REVOKE_DESCRIPTION: "command-editors-revoke-description",
+  COMMAND_INSTRUCTIONS_INHERITED_TITLE: "command-instructions-inherited-title",
+  COMMAND_INSTRUCTIONS_INHERITED_DESCRIPTION: "command-instructions-inherited-description",
   COMPARE_DIRECT_ONLY_NOTE: "compare-direct-only-note",
   COMPARE_SCANS_HEAD: "compare-scans-head",
   COMPARE_SCANS_NONE: "compare-scans-none",
