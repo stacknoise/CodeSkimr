@@ -172,7 +172,7 @@ impl SqliteStore {
             .rename_project(id, name)
     }
 
-    /// Names the credential that a Git project logs in with, or none (ADR 0264). The sub projects
+    /// Names the credential that a Git project logs in with, or none (ADR 0267). The sub projects
     /// of a main project share its source and its credential, so they get the same one in the
     /// same call; a sub project alone cannot be changed.
     ///

@@ -1,4 +1,4 @@
-//! Changing the credential of a project that exists (ADR 0264).
+//! Changing the credential of a project that exists (ADR 0267).
 #![cfg(test)]
 
 mod common;

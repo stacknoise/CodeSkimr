@@ -119,7 +119,7 @@ function Notes(props: { row: ProjectRow; busy: boolean; failure: Failure | null 
   );
 }
 
-/** The dialog that chooses the stored login of a Git project that exists (ADR 0264): a dropdown
+/** The dialog that chooses the stored login of a Git project that exists (ADR 0267): a dropdown
  * with the stored logins and "none", the way to the settings where a login is made, and "Save".
  * Only the name is sent; the secret never reaches this dialog. */
 export function CredentialDialog(props: { row: ProjectRow; onClose: () => void }) {
