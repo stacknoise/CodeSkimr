@@ -168,7 +168,7 @@ impl PackSummary {
     }
 
     /// The further runs of the indexer for the code of other operating systems that apply on this
-    /// system (ADR 0265); empty if the pack names none.
+    /// system (ADR 0266); empty if the pack names none.
     #[must_use]
     pub fn second_runs(&self) -> &[IndexerSpec] {
         &self.second_runs
@@ -269,7 +269,7 @@ struct Slot {
 }
 
 /// The indexer of a pack and its further runs for the other operating systems that apply on
-/// this system (ADR 0265).
+/// this system (ADR 0266).
 fn indexers_of(manifest: &PackManifest) -> Result<(Option<IndexerSpec>, Vec<IndexerSpec>), String> {
     let Some(indexer) = &manifest.indexer else {
         return Ok((None, Vec::new()));

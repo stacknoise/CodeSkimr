@@ -412,7 +412,7 @@ pub trait SnapshotStore: Send + Sync {
     /// nothing is changed then.
     fn replace_level2(&self, replacement: Level2Replacement) -> Result<Snapshot, CodedError>;
 
-    /// Adds the references of a further run of an indexer (ADR 0265) to the files of
+    /// Adds the references of a further run of an indexer (ADR 0266) to the files of
     /// `replacement` without taking away what an earlier run verified there: the verified
     /// references and the symbols of origin `index` of the files stay, and a new reference at a
     /// place that already holds a verified one is dropped. The level 1 references that a new

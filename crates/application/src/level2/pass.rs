@@ -69,7 +69,7 @@ pub struct Level2Pass {
     /// How to run the indexer of each language that has one. Languages that name the same
     /// indexer (TypeScript, JavaScript and TSX; Java and Kotlin) share one run.
     pub indexers: Vec<(LanguageId, IndexerSpec)>,
-    /// Further runs of the indexer of a language for the code of other operating systems (ADR 0265):
+    /// Further runs of the indexer of a language for the code of other operating systems (ADR 0266):
     /// each is run after the first one in the same workspace and adds what it shows.
     pub second_runs: Vec<(LanguageId, IndexerSpec)>,
     /// Where the run tells which language it works on (ADR 0072).
@@ -333,7 +333,7 @@ impl Level2Pass {
     }
 
     /// The further runs of the indexer of the group for the code of other operating systems
-    /// (ADR 0265), in the workspace of the first run. They add to the first run and never change
+    /// (ADR 0266), in the workspace of the first run. They add to the first run and never change
     /// its outcome: a run that fails or finds nothing is logged and the rest goes on.
     fn run_further(
         &self,
@@ -568,7 +568,7 @@ impl Level2Pass {
     }
 }
 
-/// What a further run adds (ADR 0265): no created symbols, and no reference from or to one, so
+/// What a further run adds (ADR 0266): no created symbols, and no reference from or to one, so
 /// that the symbols of the first run are the only ones of the snapshot.
 fn without_created(mut imported: Imported) -> Imported {
     let created: HashSet<SymbolId> = imported.symbols.iter().map(|symbol| symbol.id).collect();

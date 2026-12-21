@@ -191,7 +191,7 @@ pub struct IndexerManifest {
     #[serde(default)]
     pub library_root: String,
     /// Further runs of the same indexer for the code that the first run does not see because it
-    /// belongs to another operating system (`[[indexer.second_run]]`, ADR 0265).
+    /// belongs to another operating system (`[[indexer.second_run]]`, ADR 0266).
     #[serde(default)]
     pub second_run: Vec<SecondRunManifest>,
     /// How the indexer runs in a container (`[indexer.container]`, ADR 0138). Without it the
@@ -205,7 +205,7 @@ pub struct IndexerManifest {
 }
 
 /// `[[indexer.second_run]]` of `language.toml`: one more run of the indexer that shows the code
-/// of another operating system (ADR 0265). Everything else comes from `[indexer]`.
+/// of another operating system (ADR 0266). Everything else comes from `[indexer]`.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SecondRunManifest {
@@ -420,7 +420,7 @@ impl IndexerManifest {
     }
 
     /// The further runs of the indexer for the code of other operating systems, left out where
-    /// `host` (the name of the system the program runs on) is in their `skip_on` (ADR 0265).
+    /// `host` (the name of the system the program runs on) is in their `skip_on` (ADR 0266).
     ///
     /// # Errors
     /// The reason, if the table or the arguments of a run are not valid.

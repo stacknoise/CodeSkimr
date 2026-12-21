@@ -175,7 +175,7 @@ pub const LOG_NAMING_RULES_DIFFER: &str = "naming_rules_differ";
 /// Log event: the import of a level 2 index failed; the line has the code and the counts behind it.
 pub const LOG_LEVEL2_IMPORT_FAILED: &str = "level2_import_failed";
 /// Log event: a further run of an indexer for the code of another operating system did not end
-/// with an import (ADR 0265); the first run stands as it is.
+/// with an import (ADR 0266); the first run stands as it is.
 pub const LOG_LEVEL2_SECOND_RUN_FAILED: &str = "level2_second_run_failed";
 /// Log event: the workspaces of one indexer were found; the line has their number (info).
 pub const LOG_LEVEL2_WORKSPACES: &str = "level2_workspaces";

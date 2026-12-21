@@ -312,7 +312,7 @@ pub struct Analysis {
     pub snippets: Arc<dyn SnippetFingerprinter>,
     /// How level 2 runs the indexer of each language whose pack names one.
     pub indexers: Vec<(LanguageId, IndexerSpec)>,
-    /// Further runs of those indexers for the code of other operating systems (ADR 0265).
+    /// Further runs of those indexers for the code of other operating systems (ADR 0266).
     pub second_runs: Vec<(LanguageId, IndexerSpec)>,
 }
 

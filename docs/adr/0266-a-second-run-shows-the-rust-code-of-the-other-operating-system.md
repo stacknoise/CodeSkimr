@@ -1,4 +1,4 @@
-# 0265 – A second run shows the Rust code of the other operating system
+# 0266 – A second run shows the Rust code of the other operating system
 
 Status: accepted (decision of Anton of 2026-12-21, card "Soll ich den Zweitlauf für das andere Betriebssystem bauen?"). Follow-up of ADR 0033 and ADR 0182.
 
@@ -10,7 +10,7 @@ On the own code of CodeSkimr, level 2 left places of Rust ambiguous that no erro
 
 ## Decision
 
-1. **A pack can name further runs.** `[[indexer.second_run]]` in `language.toml` has `args`, `script` and `skip_on` (ADR 0265, `docs/language-packs.md`). The Rust pack names two: target Linux, left out on Linux and macOS, and target Windows, left out on Windows. So Windows runs the Linux target, Linux and macOS the Windows target. The config files are embedded scripts (`tools/rust-target`), written by the runner like every script (ADR 0180).
+1. **A pack can name further runs.** `[[indexer.second_run]]` in `language.toml` has `args`, `script` and `skip_on` (ADR 0266, `docs/language-packs.md`). The Rust pack names two: target Linux, left out on Linux and macOS, and target Windows, left out on Windows. So Windows runs the Linux target, Linux and macOS the Windows target. The config files are embedded scripts (`tools/rust-target`), written by the runner like every script (ADR 0180).
 2. **The further run follows the first in the same workspace** and has the same consent, limits and tool check; it is a second run of the same indexer.
 3. **Its import only adds.** `SnapshotStore::extend_level2` clears nothing: the verified references and the symbols of origin `index` of the files stay, a new reference whose range holds a verified one is dropped, and the level 1 references that a new reference answers or the index contradicts go as before. The pass drops every symbol the import would create and every reference from or to one, so the symbols of the first run are the only ones.
 4. **It never changes an outcome.** A further run that fails or finds nothing is logged (`level2_second_run_failed`); the report of the language stays that of the first run.

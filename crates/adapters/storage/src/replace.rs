@@ -140,7 +140,7 @@ pub(crate) fn replace_level2(
 }
 
 /// Adds the references of a further run of an indexer to the files, keeping what an earlier run
-/// verified there (ADR 0265): nothing is cleared, and a new reference whose range holds a
+/// verified there (ADR 0266): nothing is cleared, and a new reference whose range holds a
 /// verified one already is dropped. The new symbols of the change must be none.
 pub(crate) fn extend_level2(
     conn: &Connection,

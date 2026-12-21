@@ -394,7 +394,7 @@ mod cases {
         files: Vec<SourceFile>,
         changed: Vec<&'static str>,
         indexers: Vec<(&'static str, &'static str)>,
-        /// Further runs of an indexer for the code of other systems (ADR 0265).
+        /// Further runs of an indexer for the code of other systems (ADR 0266).
         second: Vec<(&'static str, &'static str)>,
         /// The user withdraws the confirmation while the first run is on.
         withdraw_in_first_run: bool,

@@ -128,7 +128,7 @@ TypeAlias = "type_alias"
 
 # A second run shows the code that the first one does not see, because it belongs to another operating
 # system (`#[cfg(unix)]` on Windows, `#[cfg(windows)]` elsewhere): rust-analyzer reads one target per
-# run, and the config file of the run names the other one (ADR 0265). A run is left out on the systems
+# run, and the config file of the run names the other one (ADR 0266). A run is left out on the systems
 # of `skip_on`; the first run already shows the code of the system the program runs on.
 [[indexer.second_run]]
 args = ["scip", "{project}", "--config-path", "{script}", "--output", "{output}"]
