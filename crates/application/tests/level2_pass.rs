@@ -16,7 +16,7 @@ mod cases {
         LanguageReport, Level2Outcome, Level2Pass, Level2Result, Skipped, confirm,
     };
     use codeskimr_application::ports::{
-        ConsentStore, DiscoveredFile, FileDiscovery, ImportRequest, Imported, IndexArtifact,
+        ConsentRecord, DiscoveredFile, FileDiscovery, ImportRequest, Imported, IndexArtifact,
         IndexJob, IndexRunner, IndexerSpec, IndexerStatus, Level2Replacement, PendingReference,
         PreviousIndex, ProjectRepository, ReferenceImporter, SnapshotData, SnapshotStore,
         StoredNames, ToolSpec, ToolVersion,
@@ -210,6 +210,8 @@ mod cases {
         has_project_file: bool,
         /// The workspaces the runner names; empty: the project root alone, if it has the file.
         workspaces: Vec<&'static str>,
+        /// The consent store whose confirmation the user withdraws while the first run is on.
+        withdraw: Option<Arc<InMemoryConsent>>,
     }
 
     impl IndexRunner for Runner {
@@ -242,6 +244,13 @@ mod cases {
         }
 
         fn run(&self, job: &IndexJob<'_>, _: &CancelToken) -> Result<IndexArtifact, CodedError> {
+            job.permit.recheck()?;
+            if let Some(store) = &self.withdraw {
+                store.set(ConsentRecord {
+                    enabled: true,
+                    confirmed: false,
+                });
+            }
             self.memory
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
@@ -387,6 +396,8 @@ mod cases {
         indexers: Vec<(&'static str, &'static str)>,
         /// Further runs of an indexer for the code of other systems (ADR 0265).
         second: Vec<(&'static str, &'static str)>,
+        /// The user withdraws the confirmation while the first run is on.
+        withdraw_in_first_run: bool,
         status: IndexerStatus,
         run_fails: Option<ErrorCode>,
         project_file: ProjectFile,
@@ -408,6 +419,7 @@ mod cases {
                 changed: Vec::new(),
                 indexers: vec![("csharp", "scip-dotnet")],
                 second: Vec::new(),
+                withdraw_in_first_run: false,
                 status: IndexerStatus::ready(),
                 run_fails: None,
                 project_file: ProjectFile::Present,
@@ -440,15 +452,19 @@ mod cases {
         importer: Arc<Importer>,
     }
 
-    fn consent(confirmed: bool) -> Arc<dyn ConsentStore> {
-        let consent: Arc<dyn ConsentStore> = Arc::new(InMemoryConsent::default());
+    fn consent(confirmed: bool) -> Arc<InMemoryConsent> {
+        let consent = Arc::new(InMemoryConsent::default());
         if confirmed {
             confirm(&Principal::local_owner(), consent.as_ref(), PROJECT).unwrap();
         }
         consent
     }
 
-    fn fakes_for(setup: &mut Setup, cancel: &CancelToken) -> Fakes {
+    fn fakes_for(
+        setup: &mut Setup,
+        cancel: &CancelToken,
+        withdraw: Option<Arc<InMemoryConsent>>,
+    ) -> Fakes {
         Fakes {
             world: Arc::new(World {
                 files: std::mem::take(&mut setup.files),
@@ -467,6 +483,7 @@ mod cases {
                 fails: setup.run_fails,
                 has_project_file: setup.project_file == ProjectFile::Present,
                 workspaces: setup.workspaces.clone(),
+                withdraw,
             }),
             importer: Arc::new(Importer {
                 seen: Mutex::default(),
@@ -488,9 +505,10 @@ mod cases {
     }
 
     fn pass_for(mut setup: Setup, cancel: &CancelToken) -> (Level2Pass, Fakes) {
-        let fakes = fakes_for(&mut setup, cancel);
-        let (world, runner, importer) = (&fakes.world, &fakes.runner, &fakes.importer);
         let consent = consent(setup.confirmed);
+        let withdraw = setup.withdraw_in_first_run.then(|| consent.clone());
+        let fakes = fakes_for(&mut setup, cancel, withdraw);
+        let (world, runner, importer) = (&fakes.world, &fakes.runner, &fakes.importer);
         let indexers = setup
             .indexers
             .iter()
@@ -643,6 +661,16 @@ mod cases {
         assert!(further.references.is_empty());
         assert_eq!(further.files, first.files);
         assert_eq!(skipped(&outcome), Vec::<&Skipped>::new());
+    }
+
+    #[test]
+    fn a_further_run_does_not_start_once_the_confirmation_is_withdrawn() {
+        let outcome = run(Setup {
+            second: vec![("csharp", "scip-dotnet")],
+            withdraw_in_first_run: true,
+            ..Setup::default()
+        });
+        assert_eq!((outcome.runs, outcome.extended.len()), (1, 0));
     }
 
     #[test]

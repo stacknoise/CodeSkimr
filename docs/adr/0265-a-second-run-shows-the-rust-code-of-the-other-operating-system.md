@@ -20,5 +20,6 @@ On the own code of CodeSkimr, level 2 left places of Rust ambiguous that no erro
 
 - The Rust check takes about twice as long where a further run applies. Measured on the own code: 90 s for one run.
 - On Linux, the second run (target Windows) resolves 69 of 679 places of the own code, because little code is Windows-only; on Windows the share of `#[cfg(unix)]` code decides.
+- The second run has the trust level of the first: rust-analyzer runs build scripts and procedural macros again for the other target and may load dependencies, because the Rust pack does not cut the network. It uses the same run permit, which is checked again before each process starts, so a confirmation withdrawn after the first run stops it.
 - No new setting and no new error code. A pack without `second_run` runs as before.
 - Code that depends on a feature or another cfg than the system stays ambiguous.
