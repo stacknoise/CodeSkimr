@@ -247,7 +247,7 @@ fn ai_traffic(url: &str, token: &str) -> Vec<String> {
         ),
         (
             "symbols.review_ai_start",
-            json!({ "project": 1, "symbol": 1, "digest": AI_KEY_CANARY, "confirm_files": 1 }),
+            json!({ "project": 1, "symbol": 1, "digest": AI_KEY_CANARY }),
         ),
         (
             "symbols.review_ai_preview",

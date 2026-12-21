@@ -3913,7 +3913,6 @@ export const I18N_KEYS = {
   REVIEW_UNIT_BAR_NOTE: "review-unit-bar-note",
   REVIEW_UNIT_OVER: "review-unit-over",
   REVIEW_UNIT_NONE: "review-unit-none",
-  REVIEW_UNIT_CONFIRM: "review-unit-confirm",
   REVIEW_UNIT_UPDATING: "review-unit-updating",
   REVIEW_UNIT_PATH_VALUE: "review-unit-path-value",
   REVIEW_RESULT_FILE: "review-result-file",

@@ -206,11 +206,10 @@ impl Review {
         self.command.preview(who(), &input).map_err(|e| e.code())
     }
 
-    fn start(&self, ask: &ReviewAsk, digest: &str, confirm: Option<u32>) -> Result<u64, ErrorCode> {
+    fn start(&self, ask: &ReviewAsk, digest: &str) -> Result<u64, ErrorCode> {
         let input = ReviewStartInput {
             ask: ask.clone(),
             digest: digest.to_owned(),
-            confirm_files: confirm,
         };
         self.command
             .start(who(), &input)
@@ -221,7 +220,7 @@ impl Review {
     /// Previews and starts with what the preview says, as the page does.
     fn run(&self, ask: &ReviewAsk) -> Result<u64, ErrorCode> {
         let shown = self.preview(ask)?;
-        self.start(ask, &shown.digest, shown.confirm_needed_files)
+        self.start(ask, &shown.digest)
     }
 
     fn get(&self, project: u64, id: u64) -> Result<ReviewGetOut, ErrorCode> {
@@ -282,7 +281,7 @@ fn a_symbol_is_sent_whole_with_line_numbers_and_without_a_path() {
     assert!(!shown.unit && shown.files.is_empty() && shown.key_check == "clean");
     assert_eq!(shown.code[0].line, 5);
     assert!(shown.code[0].text.contains("public int Add"));
-    let id = review.start(&ask, &shown.digest, None).unwrap();
+    let id = review.start(&ask, &shown.digest).unwrap();
     let done = review.finished(project, id).unwrap();
     assert_eq!(done.state, "done");
     let asked = review.provider.asked();
@@ -350,8 +349,7 @@ fn a_unit_sends_its_ticked_files_each_with_a_relative_header() {
     assert_eq!(status("Thing.g.cs"), ("generated", None, false));
     assert_eq!(status("Credentials.cs"), ("left_out", Some("name"), false));
     assert_eq!(status("Leak.cs"), ("left_out", Some("content"), false));
-    assert_eq!(shown.confirm_needed_files, Some(2));
-    let id = review.start(&ask, &shown.digest, Some(2)).unwrap();
+    let id = review.start(&ask, &shown.digest).unwrap();
     assert_eq!(review.finished(project, id).unwrap().state, "done");
     let sent = review.provider.asked()[0].code.clone();
     assert!(sent.starts_with("File: Calculator.cs\n1: namespace Demo;"));
@@ -376,8 +374,7 @@ fn a_file_that_looks_generated_can_be_ticked_and_then_it_is_sent() {
         .id;
     ask.files = Some(vec![generated]);
     let again = review.preview(&ask).unwrap();
-    assert_eq!(again.confirm_needed_files, Some(1));
-    review.start(&ask, &again.digest, Some(1)).unwrap();
+    review.start(&ask, &again.digest).unwrap();
     let id = review.finished(project, 1).unwrap().id;
     assert!(review.get(project, id).is_ok());
     assert!(
@@ -451,11 +448,7 @@ fn a_link_that_leads_out_of_the_root_never_becomes_a_member_that_is_sent() {
         ("left_out", Some("unreadable"))
     );
     let id = review
-        .start(
-            &ask_for(project, "Demo"),
-            &shown.digest,
-            Some(shown.confirm_needed_files.unwrap()),
-        )
+        .start(&ask_for(project, "Demo"), &shown.digest)
         .unwrap();
     review.finished(project, id).unwrap();
     assert!(
@@ -531,15 +524,15 @@ fn a_start_needs_the_digest_of_a_preview_and_uses_it_up() {
     let ask = by_symbol(project, add);
     for digest in ["", "not-a-digest"] {
         assert_eq!(
-            review.start(&ask, digest, None).unwrap_err(),
+            review.start(&ask, digest).unwrap_err(),
             ErrorCode::AiPreviewNotConfirmed
         );
     }
     let shown = review.preview(&ask).unwrap();
-    let id = review.start(&ask, &shown.digest, None).unwrap();
+    let id = review.start(&ask, &shown.digest).unwrap();
     review.finished(project, id).unwrap();
     assert_eq!(
-        review.start(&ask, &shown.digest, None).unwrap_err(),
+        review.start(&ask, &shown.digest).unwrap_err(),
         ErrorCode::AiPreviewNotConfirmed,
         "the digest is used up by one start"
     );
@@ -561,7 +554,7 @@ fn the_digest_is_bound_to_the_focus_the_choice_of_files_and_the_text() {
     let mut other_files = ask.clone();
     other_files.files = Some(vec![0]);
     for changed in [&other_focus, &other_files] {
-        let error = review.start(changed, &shown.digest, Some(2)).unwrap_err();
+        let error = review.start(changed, &shown.digest).unwrap_err();
         assert_eq!(error, ErrorCode::AiPreviewNotConfirmed);
     }
     fs::write(
@@ -575,7 +568,7 @@ fn the_digest_is_bound_to_the_focus_the_choice_of_files_and_the_text() {
         "namespace Demo;\n\npublic class Extra { int x; }\n",
     )
     .unwrap();
-    let error = review.start(&ask, &fresh.digest, Some(2)).unwrap_err();
+    let error = review.start(&ask, &fresh.digest).unwrap_err();
     assert_eq!(
         error,
         ErrorCode::AiPreviewNotConfirmed,
@@ -585,19 +578,13 @@ fn the_digest_is_bound_to_the_focus_the_choice_of_files_and_the_text() {
 }
 
 #[test]
-fn a_unit_needs_the_confirmation_of_its_number_of_files() {
+fn a_unit_without_a_file_does_not_start() {
     let (review, project) = unit();
-    let ask = ask_for(project, "Demo");
-    for confirm in [None, Some(1), Some(3)] {
-        let shown = review.preview(&ask).unwrap();
-        let error = review.start(&ask, &shown.digest, confirm).unwrap_err();
-        assert_eq!(error, ErrorCode::AiPreviewNotConfirmed, "{confirm:?}");
-    }
     let mut nothing = ask_for(project, "Demo");
     nothing.files = Some(Vec::new());
     let shown = review.preview(&nothing).unwrap();
     assert_eq!(
-        review.start(&nothing, &shown.digest, Some(0)).unwrap_err(),
+        review.start(&nothing, &shown.digest).unwrap_err(),
         ErrorCode::ToolArgumentsInvalid
     );
     assert!(review.provider.asked().is_empty());
@@ -610,7 +597,7 @@ fn a_digest_is_bound_to_the_model_that_the_preview_named() {
     let shown = review.preview(&ask).unwrap();
     review.settings.lock().unwrap().anthropic_model = "another-model".to_owned();
     assert_eq!(
-        review.start(&ask, &shown.digest, None).unwrap_err(),
+        review.start(&ask, &shown.digest).unwrap_err(),
         ErrorCode::AiPreviewNotConfirmed
     );
     assert!(review.provider.asked().is_empty());
@@ -632,7 +619,6 @@ fn only_the_browser_holds_the_right_to_the_four_commands() {
         let start = ReviewStartInput {
             ask: ask.clone(),
             digest: String::new(),
-            confirm_files: None,
         };
         let reference = ReviewRef { project, id: 1 };
         assert_eq!(

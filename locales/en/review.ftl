@@ -76,7 +76,6 @@ review-unit-scope = Scope
 review-unit-bar-note = { $percent } % of the limit of { $max } characters. Above it the review does not start, so deselect files.
 review-unit-over = The chosen files hold { $chars } characters, more than the limit of { $max }. Deselect files; nothing is cut.
 review-unit-none = No file is chosen.
-review-unit-confirm = I confirm that the code of these { $count } files is sent to { $provider }.
 review-unit-updating = The size is being calculated …
 review-unit-path-value = The path of each file, relative to the project root
 review-result-file = File
