@@ -31,6 +31,7 @@ use crate::job_mirror::RegisteredScans;
 use crate::locations::Locations;
 use crate::mcp_recorder::McpRecorder;
 use crate::principal;
+use crate::project_ref::resolve;
 use crate::project_roots::ProjectRoots;
 use crate::rules_check::StoredRules;
 use crate::running::{ExclusiveScans, RunningScans};
@@ -45,8 +46,8 @@ use codeskimr_application::test_reach::TestReach;
 
 /// Serves MCP until the client disconnects.
 ///
-/// The project is the folder given with `--project`, or the current folder. It must have been
-/// scanned with `codeskimr scan` before. Nothing but the protocol is written to standard output.
+/// The project is the folder given with `--project`, or the current folder; a Git project is
+/// named by its number, URL or name instead. It must have been scanned before. Nothing but the protocol is written to standard output.
 ///
 /// # Errors
 /// - `PRJ-201` if the folder is not a registered project, `MCP-203` if it has no snapshot yet.
@@ -62,22 +63,20 @@ pub fn run(
         .project
         .clone()
         .unwrap_or_else(|| current_dir.to_path_buf());
-    let spec = folder_spec(&folder)?;
-    let config = config_files::load(locations, global, Some(&folder))?;
+    let in_folder = folder.is_dir();
+    let config = config_files::load(locations, global, in_folder.then_some(folder.as_path()))?;
     // Nothing was ever scanned if there is no database; opening the store would create it.
     if !locations.database().exists() {
         return Err(CodedError::new(ErrorCode::ProjectNotFound));
     }
     let store = open_store(locations, &config)?;
-    let project = store
-        .project_by_source(&spec.source)?
-        .ok_or_else(|| CodedError::new(ErrorCode::ProjectNotFound))?;
-    if store.latest_snapshot(project.id)?.is_none() {
+    let project = ProjectId::new(project_number(&folder, in_folder, &store)?);
+    if store.latest_snapshot(project)?.is_none() {
         return Err(CodedError::new(ErrorCode::ProjectNotScanned));
     }
     let messages = Arc::new(Messages::load().map_err(CodedError::caused_by)?);
     let recorder = McpRecorder::start(store.clone());
-    let tools = project_tools(store, &config, (locations, &messages), project.id)?;
+    let tools = project_tools(store, &config, (locations, &messages), project)?;
     let server = McpServer::new(tools, &messages, principal::remote_client())?
         .with_profile(profile_of(args))
         .with_observer(recorder.clone(), McpTransport::Stdio);
@@ -89,6 +88,19 @@ pub fn run(
     // The process ends now: the last calls must reach the log first (ADR 0131).
     recorder.close();
     outcome
+}
+
+/// The number of the project `--project` names: a folder that was scanned, or, for a Git project
+/// that has no folder of its own, its number, its URL or its name (the notation of `export`).
+fn project_number(given: &Path, in_folder: bool, store: &SqliteStore) -> Result<u64, CodedError> {
+    if !in_folder {
+        return resolve(&given.to_string_lossy(), store);
+    }
+    let spec = folder_spec(given)?;
+    store
+        .project_by_source(&spec.source)?
+        .map(|project| project.id.get())
+        .ok_or_else(|| CodedError::new(ErrorCode::ProjectNotFound))
 }
 
 /// The tool profile the arguments ask for (ADR 0241).

@@ -125,6 +125,7 @@ mod principal;
 #[cfg(any(windows, test))]
 mod private_acl;
 mod project_file;
+mod project_ref;
 mod project_removal;
 #[cfg(test)]
 mod project_removal_tests;

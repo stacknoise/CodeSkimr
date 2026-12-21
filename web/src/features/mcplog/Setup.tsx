@@ -11,7 +11,9 @@ import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 import { createCopier } from "../../shared/ui/copier";
 import { COPY } from "../../shared/ui/consts";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
+import { groupOf, mainOf, refreshGroups } from "../projects/groups";
 import { projects } from "../projects/projects";
+import type { ProjectRow } from "../projects/types";
 import { SOURCE_KIND } from "../projects/consts";
 import {
   loadSetup,
@@ -33,11 +35,37 @@ const PART_TAB_PREFIX = "mcp-setup-part-";
 /** The value of the choice that names no project. */
 const NO_PROJECT = "";
 
-/** The projects that lie in a folder: a Git source has no folder to start an agent in. */
-const folderProjects = () =>
-  projects()
-    .filter((row) => row.kind === SOURCE_KIND.folder)
-    .map((row) => ({ value: row.location, text: row.name }));
+/** The indent of a sub project in the dropdown (no-break spaces, a dropdown trims plain ones). */
+const SUB_INDENT = "\u00a0\u00a0\u00a0";
+
+/** The projects to choose: a folder project is named by its folder, a Git project (it has no
+ * folder to start an agent in) by its number, which `codeskimr mcp --project` accepts. */
+const keyOf = (row: ProjectRow) =>
+  row.kind === SOURCE_KIND.folder ? row.location : String(row.id);
+
+/** The choices in the order of the dropdown: each main project, its sub projects indented below. */
+const setupProjects = () => {
+  const rows = projects();
+  const subIds = new Set(rows.filter((row) => mainOf(row.id) !== null).map((row) => row.id));
+  const choice = (row: ProjectRow, indent: string) => ({
+    value: keyOf(row),
+    text: `${indent}${row.name}`,
+  });
+  return sortedOptions(
+    rows.filter((row) => !subIds.has(row.id)),
+    (row) => row.name,
+  ).flatMap((row) => [
+    choice(row, ""),
+    ...sortedOptions(
+      (groupOf(row.id)?.subs ?? []).flatMap((sub) => rows.filter((r) => r.id === sub.project)),
+      (sub) => sub.name,
+    ).map((sub) => choice(sub, SUB_INDENT)),
+  ]);
+};
+
+/** The project whose key stands in the folder field, so the dropdown shows its name. */
+const chosenProject = () =>
+  setupProjects().find((option) => option.value === setupFolder())?.value ?? NO_PROJECT;
 
 /** The dropdown of the projects and the field of the folder it fills. */
 function FolderChoice() {
@@ -46,13 +74,13 @@ function FolderChoice() {
       <label class={setup.choice}>
         <span>{t(I18N_KEYS.MCP_SETUP_PROJECT)}</span>
         <Select
-          value={NO_PROJECT}
+          value={chosenProject()}
           onChange={(event) => {
             if (event.currentTarget.value !== NO_PROJECT) setSetupFolder(event.currentTarget.value);
           }}
         >
           <option value={NO_PROJECT}>{t(I18N_KEYS.MCP_SETUP_PROJECT_PICK)}</option>
-          <For each={sortedOptions(folderProjects(), (option) => option.text)}>
+          <For each={setupProjects()}>
             {(option) => <option value={option.value}>{option.text}</option>}
           </For>
         </Select>
@@ -101,7 +129,10 @@ function Part(props: { part: SetupPart }) {
 /** Reads the texts when the tab opens and again when the folder or the tool list changes. */
 function useSetupReading() {
   createEffect(on([setupFolder, setupCoreTools], () => void loadSetup(), { defer: true }));
-  onMount(() => void loadSetup());
+  onMount(() => {
+    void loadSetup();
+    void refreshGroups();
+  });
 }
 
 /** The texts as tabs, one file each, and the text of the chosen tab. */

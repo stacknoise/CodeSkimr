@@ -55,6 +55,17 @@ describe("GroupDialog", () => {
     expect(screen.getByRole("button", { name: "Create and scan (2)" })).toBeTruthy();
   });
 
+  it("keeps the focus in the name field while the user renames a project", async () => {
+    serve({ "projects.browse": () => answer(BROWSED) });
+    show();
+    fireEvent.click(await screen.findByRole("checkbox", { name: "backend" }));
+    const input = screen.getByDisplayValue("backend") as HTMLInputElement;
+    input.focus();
+    fireEvent.input(input, { target: { value: "api" } });
+    expect(screen.getByDisplayValue("api")).toBe(input);
+    expect(document.activeElement).toBe(input);
+  });
+
   it("blocks the folders above and below a chosen folder", async () => {
     serve({ "projects.browse": () => answer(BROWSED) });
     show();
