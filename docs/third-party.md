@@ -76,7 +76,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | [unic-langid](https://crates.io/crates/unic-langid) | 0.9.6 | MIT OR Apache-2.0 |  |
 | [windows-native-keyring-store](https://crates.io/crates/windows-native-keyring-store) | 1.1.0 | MIT OR Apache-2.0 |  |
 | [windows-permissions](https://crates.io/crates/windows-permissions) | 0.2.4 | MIT |  |
-| [windows-sys](https://crates.io/crates/windows-sys) | 0.61.2 | MIT OR Apache-2.0 |  |
+| [windows-sys](https://crates.io/crates/windows-sys) | 0.101.0 | MIT OR Apache-2.0 |  |
 | [winit](https://crates.io/crates/winit) | 0.30.13 | Apache-2.0 |  |
 | [winresource](https://crates.io/crates/winresource) | 0.1.34 | MIT |  |
 | [yaml-rust2](https://crates.io/crates/yaml-rust2) | 0.13.2 | MIT OR Apache-2.0 |  |
@@ -525,9 +525,9 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | windows-result | 0.4.1 | MIT OR Apache-2.0 |
 | windows-strings | 0.101.0 | MIT OR Apache-2.0 |
 | windows-strings | 0.5.1 | MIT OR Apache-2.0 |
-| windows-sys | 0.101.0 | MIT OR Apache-2.0 |
 | windows-sys | 0.45.0 | MIT OR Apache-2.0 |
 | windows-sys | 0.52.0 | MIT OR Apache-2.0 |
+| windows-sys | 0.61.2 | MIT OR Apache-2.0 |
 | windows-targets | 0.42.2 | MIT OR Apache-2.0 |
 | windows-targets | 0.52.6 | MIT OR Apache-2.0 |
 | windows-threading | 0.101.0 | MIT OR Apache-2.0 |

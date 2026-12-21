@@ -61,7 +61,7 @@ http = { version = "1", default-features = false }
 # Names the length-limit error of a request body, to tell "too large" from "client left".
 http-body-util = { version = "0.1", default-features = false }
 libc = "0.2"
-windows-sys = { version = "0.61", default-features = false }
+windows-sys = { version = "0.101", default-features = false }
 keyring-core = "1"
 # Reads a secret from the terminal without echo.
 rpassword = "7"

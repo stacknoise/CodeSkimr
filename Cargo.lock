@@ -600,7 +600,7 @@ version = "1.0.0"
 dependencies = [
  "libc",
  "tempfile",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -735,7 +735,7 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.21",
  "windows-native-keyring-store",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
  "zeroize",
 ]
 
