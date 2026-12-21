@@ -8,8 +8,8 @@ use codeskimr_application::current::current_snapshot;
 use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    Clock, CodeIndex, CodeMapRead, FileHistory, ProjectRepository, ReferencePlaces, SymbolKey,
-    SymbolLabel, UsageIndex, UsagePage,
+    Clock, CodeIndex, CodeMapRead, FileHistory, GitHistoryStore, ProjectRepository,
+    ReferencePlaces, SymbolKey, SymbolLabel, UsageIndex, UsagePage,
 };
 use codeskimr_application::test_reach::TestReach;
 use codeskimr_codes::ErrorCode;
@@ -128,6 +128,14 @@ pub struct DriftPorts {
     pub history: Arc<dyn DriftHistory>,
     /// The time, to count the windows back from now.
     pub clock: Arc<dyn Clock>,
+}
+
+/// What the commands of the Git history settings read and write (ADR 0263).
+pub struct GitHistoryPorts {
+    /// The projects, to check that the one asked for exists.
+    pub projects: Arc<dyn ProjectRepository>,
+    /// The settings and the stored history.
+    pub store: Arc<dyn GitHistoryStore>,
 }
 
 /// What the command that resolves the base of "change since" reads (ADR 0263).

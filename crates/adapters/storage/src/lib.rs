@@ -23,6 +23,7 @@ mod cycles;
 mod detail;
 mod error;
 mod explain_answers;
+mod git_history;
 mod headers;
 mod hotspots;
 mod instructions;
