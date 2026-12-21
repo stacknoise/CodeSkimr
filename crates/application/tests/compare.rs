@@ -1232,4 +1232,23 @@ mod tests {
             ErrorCode::BaseNotFound
         );
     }
+
+    #[test]
+    fn the_failures_never_repeat_what_was_typed() {
+        for (kind, name) in [
+            (BaseKind::Tag, "secret-name"),
+            (BaseKind::Commit, "deadbeefcafe"),
+        ] {
+            let error = base(kind, name).unwrap_err();
+            assert!(!format!("{error:?}{error}").contains(name));
+        }
+    }
+
+    #[test]
+    fn an_upper_case_hash_finds_the_commit() {
+        assert_eq!(
+            base(BaseKind::Commit, "BBBBBBB").unwrap().snapshot,
+            NEW.get()
+        );
+    }
 }

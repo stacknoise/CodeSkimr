@@ -262,8 +262,8 @@ Owner: `codeskimr_application, codeskimr_storage`
 | CMP-301 | `naming_rules_differ` | error | yes | 1.1.0 | The two snapshots were scanned with different naming rules, so their symbols cannot be matched by name; a full scan of the project writes a snapshot with the current rules and the comparison can be repeated (ADR 0097). |
 | CMP-401 | `symbol_compared_with_itself` | error | no | 1.1.0 | Both sides of the comparison of two symbols name the same symbol or the same lines; choose a second one (ADR 0154). |
 | CMP-402 | `no_code_to_compare` | error | no | 1.1.0 | A side of the comparison of two symbols has no code that can be shown: the project is a Git source and not a folder on this machine, or the lines do not exist (ADR 0154). |
-| CMP-403 | `base_not_found` | error | no | 2.0.0 | No retained scan of the project has the tag, branch or commit that was chosen as the base of the change; scan that state first or choose a snapshot (ADR 0263). |
-| CMP-404 | `base_ambiguous` | error | no | 2.0.0 | The start of a commit hash that was chosen as the base fits several commits of the scans; give more characters of the hash (ADR 0263). |
+| CMP-403 | `base_not_found` | error | no | 1.1.0 | No retained scan of the project has the tag, branch or commit that was chosen as the base of the change; scan that state first or choose a snapshot (ADR 0263). |
+| CMP-404 | `base_ambiguous` | error | no | 1.1.0 | The start of a commit hash that was chosen as the base fits several commits of the scans; give more characters of the hash (ADR 0263). |
 
 ## UI – Frontend
 

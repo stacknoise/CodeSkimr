@@ -11,7 +11,13 @@ import { compareWithCurrent } from "../change/change";
 import { failed } from "../explorer/failure";
 import type { ProjectRow } from "../projects/types";
 import { busyReason } from "../projects/busy";
-import { BASE_KIND, COMMAND_RESOLVE_BASE, type BaseKind } from "./consts";
+import {
+  BASE_KIND,
+  COMMAND_RESOLVE_BASE,
+  SINCE_NAMES_ID,
+  SINCE_NOTE,
+  type BaseKind,
+} from "./consts";
 import type { BaseAnswer, SnapshotEntry } from "./types";
 import styles from "./Lists.module.css";
 
@@ -45,7 +51,9 @@ export function baseScan(
 export function ChangeSince(props: { row: ProjectRow; snapshots: readonly SnapshotEntry[] }) {
   const [kind, setKind] = createSignal<BaseKind>(BASE_KIND.tag);
   const [name, setName] = createSignal("");
-  const [failure, setFailure] = createSignal<ErrorCode | "other" | "current" | null>(null);
+  const [failure, setFailure] = createSignal<
+    ErrorCode | (typeof SINCE_NOTE)[keyof typeof SINCE_NOTE] | null
+  >(null);
   const reason = () =>
     busyReason(props.row.id) ?? (name().trim() === "" ? t(I18N_KEYS.SCAN_SINCE_VALUE) : undefined);
   const show = async () => {
@@ -57,11 +65,11 @@ export function ChangeSince(props: { row: ProjectRow; snapshots: readonly Snapsh
         name: name().trim(),
       });
       const scan = baseScan(found, props.snapshots);
-      if (scan === null) setFailure("current");
-      else if (scan === undefined) setFailure("other");
+      if (scan === null) setFailure(SINCE_NOTE.current);
+      else if (scan === undefined) setFailure(SINCE_NOTE.other);
       else compareWithCurrent(props.row.id, scan);
     } catch (error) {
-      setFailure(failed(error).code ?? "other");
+      setFailure(failed(error).code ?? SINCE_NOTE.other);
     }
   };
   return (
@@ -79,11 +87,11 @@ export function ChangeSince(props: { row: ProjectRow; snapshots: readonly Snapsh
       </Select>
       <TextInput
         aria-label={t(I18N_KEYS.SCAN_SINCE_VALUE)}
-        list="scan-since-names"
+        list={SINCE_NAMES_ID}
         value={name()}
         onInput={(event) => setName(event.currentTarget.value)}
       />
-      <datalist id="scan-since-names">
+      <datalist id={SINCE_NAMES_ID}>
         <For each={knownNames(kind(), props.snapshots)}>{(known) => <option value={known} />}</For>
       </datalist>
       <Button
@@ -97,15 +105,19 @@ export function ChangeSince(props: { row: ProjectRow; snapshots: readonly Snapsh
       <Show when={failure()}>
         {(code) => (
           <NoticeBox
-            alert={code() !== "current"}
+            alert={code() !== SINCE_NOTE.current}
             text={
-              code() === "current"
+              code() === SINCE_NOTE.current
                 ? t(I18N_KEYS.SCAN_SINCE_CURRENT)
-                : code() === "other"
+                : code() === SINCE_NOTE.other
                   ? t(I18N_KEYS.SCAN_SINCE_FAILED)
                   : errorText(code() as ErrorCode)
             }
-            code={code() === "current" || code() === "other" ? null : (code() as ErrorCode)}
+            code={
+              code() === SINCE_NOTE.current || code() === SINCE_NOTE.other
+                ? null
+                : (code() as ErrorCode)
+            }
           />
         )}
       </Show>

@@ -243,6 +243,12 @@ export const COMMAND_SNAPSHOTS_LIST = "snapshots.list";
 /** Id of the command that finds the snapshot of a tag, commit or branch (ADR 0263). */
 export const COMMAND_RESOLVE_BASE = "snapshots.resolve_base";
 
+/** The id of the list of names the field "Change since" suggests. */
+export const SINCE_NAMES_ID = "scan-since-names";
+
+/** The two failures of "Change since" that have no error code. */
+export const SINCE_NOTE = { current: "current", other: "other" } as const;
+
 /** What the base of "change since" can name; the values are those of `BaseKind`. */
 export const BASE_KIND = { tag: "tag", commit: "commit", branch: "branch" } as const;
 export type BaseKind = (typeof BASE_KIND)[keyof typeof BASE_KIND];

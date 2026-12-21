@@ -51,7 +51,7 @@ fn matches(row: &ScanEntry, kind: BaseKind, name: &str) -> bool {
         BaseKind::Commit => row
             .commit
             .as_ref()
-            .is_some_and(|commit| commit.to_string().starts_with(name)),
+            .is_some_and(|commit| commit.to_string().starts_with(&name.to_lowercase())),
     }
 }
 
