@@ -268,8 +268,7 @@ where
             clock,
         },
     )?;
-    register_snapshot_base(registry, store)?;
-    register_git_history(registry, store)?;
+    register_history_pages(registry, store)?;
     register_test_reach(
         registry,
         TestReachPorts {
@@ -288,6 +287,15 @@ where
             }),
         },
     )
+}
+
+/// Registers the commands about snapshot bases and the Git history settings.
+fn register_history_pages<S>(registry: &mut Registry, store: &Arc<S>) -> Result<(), CodedError>
+where
+    S: PageStore,
+{
+    register_snapshot_base(registry, store)?;
+    register_git_history(registry, store)
 }
 
 /// Registers the two commands of the setting that lets agents write layers and rules (ADR 0188).
