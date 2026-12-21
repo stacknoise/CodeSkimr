@@ -208,15 +208,20 @@ mod tests {
         assert_eq!(writes("rust"), Vec::<String>::new());
     }
 
+    /// Loading a pack with this manifest text fails with `LanguagePackInvalid`.
+    fn assert_pack_invalid(text: &str) {
+        let root = pack_with(text);
+        let error = LanguagePacks::load(&root).err().expect("invalid");
+        assert_eq!(error.code(), ErrorCode::LanguagePackInvalid);
+        fs::remove_dir_all(root).ok();
+    }
+
     #[test]
     fn an_unknown_kind_to_create_makes_the_pack_invalid() {
         let text = format!(
             "[indexer]\nname = \"x\"\ninstall_hint = \"y\"\nargs = [\"{{output}}\"]\n[indexer.symbol_kinds]\nStruct = \"nonsense\"\n{TOOL}"
         );
-        let root = pack_with(&text);
-        let error = LanguagePacks::load(&root).err().expect("invalid");
-        assert_eq!(error.code(), ErrorCode::LanguagePackInvalid);
-        fs::remove_dir_all(root).ok();
+        assert_pack_invalid(&text);
     }
 
     #[test]
@@ -275,10 +280,7 @@ mod tests {
             "[indexer]\nname = \"x\"\ninstall_hint = \"y\"\nargs = [\"{{output}}\"]\n\
              [[indexer.second_run]]\nargs = [\"index\"]\nscript = \"s\"\nskip_on = []\n{TOOL}"
         );
-        let root = pack_with(&text);
-        let error = LanguagePacks::load(&root).err().expect("invalid");
-        assert_eq!(error.code(), ErrorCode::LanguagePackInvalid);
-        fs::remove_dir_all(root).ok();
+        assert_pack_invalid(&text);
     }
 
     #[test]
