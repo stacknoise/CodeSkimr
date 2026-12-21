@@ -3437,6 +3437,7 @@ export const I18N_KEYS = {
   PROJECTS_REPORT_REASON_NO_PROJECT_FILE: "projects-report-reason-no-project-file",
   PROJECTS_REPORT_REASON_NO_PROJECT_FILE_RUST: "projects-report-reason-no-project-file-rust",
   PROJECTS_REPORT_REASON_NO_PROJECT_FILE_CSHARP: "projects-report-reason-no-project-file-csharp",
+  PROJECTS_REPORT_REASON_NO_PROJECT_FILE_JAVA: "projects-report-reason-no-project-file-java",
   PROJECTS_REPORT_REASON_STALE: "projects-report-reason-stale",
   PROJECTS_REPORT_REASON_CANCELLED: "projects-report-reason-cancelled",
   PROJECTS_REPORT_REASON_BUSY: "projects-report-reason-busy",
