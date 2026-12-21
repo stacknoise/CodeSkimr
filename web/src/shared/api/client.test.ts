@@ -71,4 +71,11 @@ describe("api", () => {
     await expect(api("/x", { method: "POST" })).rejects.toBeInstanceOf(ApiError);
     expect(getToken()).toBeNull();
   });
+
+  it("keeps the token when a 401 carries another code than API-401", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ code: "SRC-401" }), { status: 401 }));
+    storeToken("csk_good");
+    await expect(api("/x", { method: "POST" })).rejects.toMatchObject({ code: "SRC-401" });
+    expect(getToken()).toBe("csk_good");
+  });
 });
