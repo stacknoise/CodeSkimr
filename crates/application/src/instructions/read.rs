@@ -263,7 +263,27 @@ impl InstructionService {
     }
 }
 
+/// The room of the inherited text: a third of the budget and of the documents, but at least one
+/// document if the limit allows two, and never all of them, so the own text keeps one.
+fn share_of(ask: &HandoutAsk) -> HandoutAsk {
+    HandoutAsk {
+        budget: ask.budget / INHERITED_SHARE,
+        limit: (ask.limit / INHERITED_SHARE)
+            .max(1)
+            .min(ask.limit.saturating_sub(1)),
+        include_unreviewed: false,
+    }
+}
+
 impl InstructionService {
+    /// The main project of `project`, found only through its placement.
+    fn main_project_of(&self, project: ProjectId) -> Result<Option<ProjectId>, CodedError> {
+        match &self.groups {
+            Some(groups) => Ok(groups.placement(project)?.and_then(|found| found.parent)),
+            None => Ok(None),
+        }
+    }
+
     /// The approved text of the main project of `project` for all its sub projects, within a
     /// share of `ask`, and the ask that is left for the text of the project itself.
     ///
@@ -276,10 +296,7 @@ impl InstructionService {
         project: ProjectId,
         ask: HandoutAsk,
     ) -> Result<(Inherited, HandoutAsk), CodedError> {
-        let parent = match &self.groups {
-            Some(groups) => groups.placement(project)?.and_then(|found| found.parent),
-            None => None,
-        };
+        let parent = self.main_project_of(project)?;
         let Some(parent) = parent else {
             return Ok((Inherited::default(), ask));
         };
@@ -289,13 +306,7 @@ impl InstructionService {
             .into_iter()
             .filter(|found| is_public(found) && found.scope.kind == ScopeKind::Project)
             .collect();
-        let share = HandoutAsk {
-            budget: ask.budget / INHERITED_SHARE,
-            limit: (ask.limit / INHERITED_SHARE)
-                .max(1)
-                .min(ask.limit.saturating_sub(1)),
-            include_unreviewed: false,
-        };
+        let share = share_of(&ask);
         let mut handed = approved_part(&covering, &share);
         let used: usize = handed
             .approved

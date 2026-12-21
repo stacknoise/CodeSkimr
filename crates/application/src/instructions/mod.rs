@@ -12,6 +12,8 @@
 //!   proposals answer `INS-201`, before any revision is compared.
 
 mod decide;
+#[cfg(test)]
+mod inherit_tests;
 mod limits;
 #[cfg(any(test, feature = "test-doubles"))]
 pub mod memory;
@@ -19,8 +21,6 @@ mod rate;
 mod read;
 #[cfg(test)]
 mod tests;
-#[cfg(test)]
-mod tests_inherit;
 mod transfer;
 mod write;
 
