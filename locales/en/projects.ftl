@@ -498,8 +498,8 @@ projects-repo-file-ignored-title = The .codeskimr.toml in the repository is igno
 projects-repo-file-ignored-text = The repository of this project holds a .codeskimr.toml. CodeSkimr does not read it: layers, rules, bridges and settings of a Git project live in a local project file of CodeSkimr. Create them on the pages Layers, Rules and Conventions, or let an agent write them through MCP. Or take the file of the repository over into the local project file once.
 projects-repo-file-adopt = Take over the repository file
 projects-repo-file-adopted = Taken over. The project is scanned again so that layers and rules apply.
-projects-repo-file-local-title = The .codeskimr.toml was taken over locally.
-projects-repo-file-local-text = Layers, rules, bridges and settings of this project live in the local project file of CodeSkimr. The file in the repository is not read.
+projects-place-file-adopted = Taken over from Git once
+projects-place-file-adopted-title = The .codeskimr.toml of the repository was taken over into the local project file once. The file in the repository is not read any more.
 
 projects-layout-label = What is in this folder?
 projects-layout-single-title = One project

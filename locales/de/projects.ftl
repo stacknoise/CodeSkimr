@@ -498,8 +498,8 @@ projects-repo-file-ignored-title = Die .codeskimr.toml im Repository wird ignori
 projects-repo-file-ignored-text = Im Repository dieses Projekts liegt eine .codeskimr.toml. CodeSkimr liest sie nicht: Schichten, Regeln, Brücken und Einstellungen eines Git-Projekts stehen in einer lokalen Projektdatei von CodeSkimr. Lege sie auf den Seiten Schichten, Regeln und Konventionen an, oder lass einen Agenten sie über MCP schreiben. Oder übernimm die Datei aus dem Repository einmalig in die lokale Projektdatei.
 projects-repo-file-adopt = Repo-Datei übernehmen
 projects-repo-file-adopted = Übernommen. Das Projekt wird neu gescannt, damit Schichten und Regeln gelten.
-projects-repo-file-local-title = Die .codeskimr.toml wurde lokal übernommen.
-projects-repo-file-local-text = Schichten, Regeln, Brücken und Einstellungen dieses Projekts stehen in der lokalen Projektdatei von CodeSkimr. Die Datei im Repository wird nicht gelesen.
+projects-place-file-adopted = Aus Git einmalig übernommen
+projects-place-file-adopted-title = Die .codeskimr.toml aus dem Repository wurde einmalig in die lokale Projektdatei übernommen. Die Datei im Repository wird nicht mehr gelesen.
 
 projects-layout-label = Was liegt in diesem Ordner?
 projects-layout-single-title = Ein Projekt
