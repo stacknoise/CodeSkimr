@@ -30,6 +30,15 @@ use codeskimr_screens::test_reach::{TestsForSymbol, TestsUntested};
 use codeskimr_server::CommandApi;
 use codeskimr_storage::SqliteStore;
 
+/// Registers the command that shows what a sub project inherits (ADR 0269).
+fn register_inherited(registry: &mut Registry, store: &Arc<SqliteStore>) -> Result<(), CodedError> {
+    codeskimr_screens::register_instructions_inherited(
+        registry,
+        crate::instruction_service::instruction_service(store),
+        store.clone(),
+    )
+}
+
 /// Registers the commands of all pages of `codeskimr_screens` over the store.
 ///
 /// # Errors
@@ -52,11 +61,7 @@ pub(crate) fn register(
         ),
     )?;
     codeskimr_screens::register_agent_setup(registry)?;
-    codeskimr_screens::register_instructions_inherited(
-        registry,
-        crate::instruction_service::instruction_service(store),
-        store.clone(),
-    )?;
+    register_inherited(registry, store)?;
     let groups: Arc<dyn ProjectGroups> = store.clone();
     codeskimr_screens::register_groups(
         registry,

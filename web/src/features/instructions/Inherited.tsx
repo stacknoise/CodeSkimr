@@ -36,8 +36,7 @@ export function Inherited() {
                     {text.title}
                     <Show when={text.approved_by}>
                       {(who) => (
-                        <span class={styles.note}>
-                          {" "}
+                        <span class={styles.inheritedBy}>
                           {t(I18N_KEYS.INSTR_INHERIT_BY, { name: who() })}
                         </span>
                       )}

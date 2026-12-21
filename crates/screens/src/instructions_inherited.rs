@@ -81,7 +81,7 @@ fn text_of(found: &Instruction) -> InheritedText {
 }
 
 impl InstructionsInherited {
-    fn from_main(&self, project: ProjectId) -> Result<Option<InheritedFrom>, CodedError> {
+    fn main_texts(&self, project: ProjectId) -> Result<Option<InheritedFrom>, CodedError> {
         let Some((main, texts)) = self.service.inherited_for_person(project)? else {
             return Ok(None);
         };
@@ -115,7 +115,7 @@ impl Command for InstructionsInherited {
         Ok(InheritedOut {
             schema: INSTRUCTIONS_INHERITED_SCHEMA,
             main: self.service.has_sub_projects(project)?,
-            inherited: self.from_main(project)?,
+            inherited: self.main_texts(project)?,
         })
     }
 }
