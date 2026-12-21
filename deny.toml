@@ -31,6 +31,8 @@ allow = [
     "Unicode-3.0",
     "Zlib",
     "CC0-1.0",
+    # Boost licence, permissive like MIT; needed by xxhash-rust (notify 9). Approved by Anton on 2026-12-21.
+    "BSL-1.0",
 ]
 
 [bans]
