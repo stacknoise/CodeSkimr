@@ -7,7 +7,6 @@ import { bindSortToAddress } from "../../shared/table/addressSort";
 import { SortedTable } from "../../shared/table/SortedTable";
 import { sortedBy, type SortState } from "../../shared/table/sort";
 import { Button } from "../../shared/ui/Button";
-import { CheckboxLabel } from "../../shared/ui/CheckboxLabel";
 import { TONE } from "../../shared/ui/consts";
 import { Pill } from "../../shared/ui/Pill";
 import { failed, type Failure } from "../explorer/failure";
@@ -17,13 +16,11 @@ import { PERCENT, PROVIDER_KEY, REVIEW_COMMAND } from "./consts";
 import { loadReviewPreview, reviewFocus, reviewPreview, reviewPreviewing } from "./review";
 import type { CodeLine, ReviewFile, ReviewPreview } from "./types";
 import {
-  confirmUnit,
   resetReviewUnit,
   reviewUnitSelection,
   selectUnitFiles,
   setReviewUnitBlocked,
   setReviewUnitChoice,
-  unitState,
 } from "./unit";
 import {
   FILE_STATUS,
@@ -170,8 +167,6 @@ function useUnit(props: { project: number; symbol: number }) {
     const read = preview();
     return read !== null && read.chars > read.max_chars;
   };
-  const count = () => preview()?.confirm_needed_files ?? chosen().length;
-  const confirmed = () => unitState(props.symbol).confirmed;
   const provider = () => {
     const key = PROVIDER_KEY[preview()?.provider ?? ""];
     return key === undefined ? (preview()?.provider ?? "") : t(key);
@@ -182,11 +177,11 @@ function useUnit(props: { project: number; symbol: number }) {
       setReviewUnitBlocked(false);
       return;
     }
-    setReviewUnitChoice({ files: [...chosen()], confirm_files: confirmed() ? count() : 0 });
-    setReviewUnitBlocked(!confirmed() || chosen().length === 0 || over());
+    setReviewUnitChoice({ files: [...chosen()] });
+    setReviewUnitBlocked(chosen().length === 0 || over());
   });
   onCleanup(resetReviewUnit);
-  return { preview, files, chosen, over, count, confirmed, provider };
+  return { preview, files, chosen, over, provider };
 }
 
 /** Ticks or unticks a file; the server then says the size and the digest of the new choice. */
@@ -248,8 +243,7 @@ function Files(props: {
 }
 
 /** The choice of files of a module or a namespace on the start page (ADR 0257 point 3, mock 116 A):
- * the files with ticks, the size against the limit, the exact text per file and the confirmation
- * that the code of these files is sent. The ticks go to the server as ids of its own list. */
+ * the files with ticks, the size against the limit and the exact text per file. The ticks go to the server as ids of its own list. */
 export function ReviewUnit(props: { project: number; symbol: number }) {
   bindSortToAddress(UNIT_TABLE_KEY, sort, setSort, UNIT_SORT);
   const [viewed, setViewed] = createSignal<{ path: string; lines: CodeLine[] } | null>(null);
@@ -283,7 +277,7 @@ export function ReviewUnit(props: { project: number; symbol: number }) {
               <Viewed path={text().path} lines={text().lines} onClose={() => setViewed(null)} />
             )}
           </Show>
-          <Scope preview={read()} unit={unit} onConfirm={(on) => confirmUnit(props.symbol, on)} />
+          <Scope preview={read()} unit={unit} />
         </div>
       )}
     </Show>
@@ -303,12 +297,8 @@ function UnitHead(props: { provider: string; count: number }) {
   );
 }
 
-/** The size, the notes about it and the confirmation. */
-function Scope(props: {
-  preview: ReviewPreview;
-  unit: ReturnType<typeof useUnit>;
-  onConfirm: (on: boolean) => void;
-}) {
+/** The size and the notes about it. */
+function Scope(props: { preview: ReviewPreview; unit: ReturnType<typeof useUnit> }) {
   return (
     <>
       <h4 class={styles.heading}>{t(I18N_KEYS.REVIEW_UNIT_SCOPE)}</h4>
@@ -316,18 +306,6 @@ function Scope(props: {
       <Show when={props.unit.chosen().length === 0}>
         <p class={styles.warnText}>{t(I18N_KEYS.REVIEW_UNIT_NONE)}</p>
       </Show>
-      <CheckboxLabel
-        class={styles.confirm}
-        checked={props.unit.confirmed()}
-        onChange={props.onConfirm}
-      >
-        <span>
-          {t(I18N_KEYS.REVIEW_UNIT_CONFIRM, {
-            count: props.unit.count(),
-            provider: props.unit.provider(),
-          })}
-        </span>
-      </CheckboxLabel>
       <Show when={reviewPreviewing()}>
         <p class={styles.dim}>{t(I18N_KEYS.REVIEW_UNIT_UPDATING)}</p>
       </Show>

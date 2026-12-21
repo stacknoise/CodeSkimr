@@ -137,7 +137,7 @@ function Send(props: {
 }
 
 /** The start page of the tab (mock 111 A): on the left the facts of what is sent, on the right the
- * instruction and the exact code, below the button that sends. Opening the tab sends nothing.
+ * instruction and the exact code, the button that sends directly under the facts on the left. Opening the tab sends nothing.
  * `unit` is the choice of files of a module or a namespace; it stands under the facts (ADR 0257
  * point 3). */
 export function ReviewStart(props: {
@@ -157,24 +157,26 @@ export function ReviewStart(props: {
         {(preview) => (
           <>
             <div class={styles.grid}>
-              <section class={styles.card}>
-                <Sent preview={preview()} />
-                {props.unit}
-              </section>
+              <div class={styles.column}>
+                <section class={styles.card}>
+                  <Sent preview={preview()} />
+                  {props.unit}
+                </section>
+                <Send
+                  provider={preview().provider}
+                  unit={preview().unit === true}
+                  disabled={
+                    props.starting ||
+                    reviewPreviewing() ||
+                    (preview().unit === true && reviewUnitBlocked())
+                  }
+                  hasResult={props.hasResult}
+                  onStart={props.onStart}
+                  onBack={props.onBack}
+                />
+              </div>
               <Instruction project={props.project} symbol={props.symbol} preview={preview()} />
             </div>
-            <Send
-              provider={preview().provider}
-              unit={preview().unit === true}
-              disabled={
-                props.starting ||
-                reviewPreviewing() ||
-                (preview().unit === true && reviewUnitBlocked())
-              }
-              hasResult={props.hasResult}
-              onStart={props.onStart}
-              onBack={props.onBack}
-            />
           </>
         )}
       </Show>
