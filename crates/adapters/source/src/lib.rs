@@ -40,7 +40,7 @@ pub use error::SourceError;
 pub use fetcher::SourceFetcher;
 pub use git::{GitCache, GitProbe, Login, ProbeBrowser, SparseSet};
 pub use hash::hash_file;
-pub use history::read_history;
+pub use history::{HistoryEnd, read_history};
 pub use keys::FolderKeys;
 pub use languages::LanguageMap;
 pub use mentions::FolderMentions;

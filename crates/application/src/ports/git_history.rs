@@ -42,7 +42,9 @@ pub trait GitHistoryStore: Send + Sync {
     /// Stores the commits that the reader found (ADR 0263), and returns how many were new. A
     /// commit that is stored already stays as it is. The author is stored as a salted hash of the
     /// address with a pseudonym of its own; the name only while the project shows names. The
-    /// caller has masked secrets in the subjects and paths already.
+    /// caller masks secrets in the subjects and paths before it hands them over (S-01); the store
+    /// keeps what it is given. The import is repeatable: the caller reads the whole depth every time
+    /// and what is stored stays, so an import that stopped early is finished by the next one.
     ///
     /// # Errors
     /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
@@ -51,11 +53,4 @@ pub trait GitHistoryStore: Send + Sync {
         project: ProjectId,
         commits: &[GitCommitRead],
     ) -> Result<u64, CodedError>;
-
-    /// When the newest stored commit was made, in seconds since the Unix epoch; `None` if there is
-    /// none. The next import reads from there.
-    ///
-    /// # Errors
-    /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
-    fn newest_git_commit(&self, project: ProjectId) -> Result<Option<i64>, CodedError>;
 }

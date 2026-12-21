@@ -66,7 +66,6 @@ fn commits_are_stored_once_and_a_second_import_adds_nothing() {
     assert_eq!(store.import_git_commits(PROJECT, &commits).unwrap(), 0);
     let counts = store.git_counts(PROJECT).unwrap();
     assert_eq!((counts.commits, counts.authors), (2, 1));
-    assert_eq!(store.newest_git_commit(PROJECT).unwrap(), Some(1_002));
 }
 
 #[test]

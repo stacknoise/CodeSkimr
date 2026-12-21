@@ -383,7 +383,6 @@ impl GitHistoryStore for SqliteStore {
         fn git_counts(&self, project: ProjectId) -> Result<GitHistoryCounts, CodedError>;
         fn clear_git_history(&self, project: ProjectId) -> Result<GitHistoryCounts, CodedError>;
         fn import_git_commits(&self, project: ProjectId, commits: &[GitCommitRead]) -> Result<u64, CodedError>;
-        fn newest_git_commit(&self, project: ProjectId) -> Result<Option<i64>, CodedError>;
     }
 }
 

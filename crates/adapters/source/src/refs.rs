@@ -8,8 +8,9 @@
 //! Names come from a foreign repository, so they are cleaned before use.
 //!
 //! Residual risk: a link that appears between the checks and the opening of the repository is not
-//! caught (a race of the kind S-07 names for the paths of the instructions); what it could reach
-//! is read as refs only, and no content of it is stored beyond the cleaned names.
+//! caught (a race of the kind S-07 names for the paths of the instructions). What it could reach
+//! is read as refs, and for the history (`history.rs`) as commit metadata and file names, which
+//! are stored for the project; no file content is ever stored.
 
 use std::fs;
 use std::path::Path;
@@ -20,9 +21,9 @@ use gix::object::Kind;
 use gix::{ObjectId, Repository};
 
 use crate::consts::{
-    ALTERNATES_FILE, COMMONDIR_FILE, FORMAT_CHARACTERS, GIT_DIR_NAME, GIT_PLAIN_FILES,
-    GIT_PLAIN_FOLDERS, MAX_DELTA_CHAIN, MAX_LABEL_READ_CHARS, MAX_PEEL_DEPTH, MAX_TAG_OBJECT_BYTES,
-    MAX_TAG_SEARCH_MS, MAX_TAGS_READ,
+    ALTERNATES_FILE, COMMONDIR_FILE, FORMAT_CHARACTERS, GIT_DIR_NAME, GIT_OPTIONAL_PLAIN_FILES,
+    GIT_PLAIN_FILES, GIT_PLAIN_FOLDERS, MAX_DELTA_CHAIN, MAX_LABEL_READ_CHARS, MAX_PEEL_DEPTH,
+    MAX_TAG_OBJECT_BYTES, MAX_TAG_SEARCH_MS, MAX_TAGS_READ,
 };
 
 /// The commit and the refs of the repository in `folder`; `None` if `folder` has no repository
@@ -74,7 +75,12 @@ fn stands_alone(git_dir: &Path) -> bool {
     let nothing_else = [COMMONDIR_FILE, ALTERNATES_FILE]
         .iter()
         .all(|name| fs::symlink_metadata(git_dir.join(name)).is_err());
+    let optional_plain = GIT_OPTIONAL_PLAIN_FILES.iter().all(|name| {
+        let path = git_dir.join(name);
+        fs::symlink_metadata(&path).is_err() || is_plain(&path, false)
+    });
     nothing_else
+        && optional_plain
         && GIT_PLAIN_FILES
             .iter()
             .all(|name| is_plain(&git_dir.join(name), false))

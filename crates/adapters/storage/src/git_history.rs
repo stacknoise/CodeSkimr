@@ -153,12 +153,4 @@ impl GitHistoryStore for ProjectDb {
         })
         .map_err(CodedError::from)
     }
-
-    fn newest_git_commit(&self, project: ProjectId) -> Result<Option<i64>, CodedError> {
-        self.read(|conn| {
-            load_project(conn, project)?;
-            Ok(conn.query_row(sql::GIT_COMMIT_NEWEST, [], |row| row.get(0))?)
-        })
-        .map_err(CodedError::from)
-    }
 }

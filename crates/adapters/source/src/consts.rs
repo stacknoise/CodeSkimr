@@ -280,8 +280,11 @@ pub const COMMONDIR_FILE: &str = "commondir";
 /// What must be a real file and not a link inside `.git` for the repository to be read.
 pub const GIT_PLAIN_FILES: [&str; 1] = ["HEAD"];
 
+/// What may be there, but then must be a real file and not a link inside `.git`.
+pub const GIT_OPTIONAL_PLAIN_FILES: [&str; 1] = ["packed-refs"];
+
 /// What must be a real folder and not a link inside `.git` for the repository to be read.
-pub const GIT_PLAIN_FOLDERS: [&str; 2] = ["refs", "objects"];
+pub const GIT_PLAIN_FOLDERS: [&str; 4] = ["refs", "objects", "objects/pack", "objects/info"];
 
 /// How many tags are looked at when the tag of a commit is searched (blueprint S-07).
 /// Fixed limit (ADR 0221): bounds the work on a repository with a hostile number of tags.
@@ -323,15 +326,31 @@ pub const MAX_HISTORY_MS: u64 = 60_000;
 /// Fixed limit (ADR 0221): bounds what a hostile repository makes the reader inflate.
 pub const MAX_COMMIT_OBJECT_BYTES: u64 = 256 * 1024;
 
+/// The largest tree object that is read for the files of a commit, in bytes; a commit whose tree
+/// is bigger lists no files (blueprint S-07). The trees inside a tree are read by `gix` and not
+/// checked one by one; the comparison stops after `MAX_COMMIT_PATHS` changes (residual risk).
+/// Fixed limit (ADR 0221): bounds what a hostile repository makes the reader inflate.
+pub const MAX_TREE_OBJECT_BYTES: u64 = 4 * 1024 * 1024;
+
 /// A commit that changed more files than this has no file list: it is a merge of a vendor folder,
-/// a mass rename or a reformat, and says nothing about what belongs together (ADR 0263).
-/// Fixed limit (ADR 0221): bounds the memory one commit takes.
+/// a mass rename or a reformat, and says nothing about what belongs together (ADR 0263). The
+/// comparison of the trees stops at the first change over the limit.
+/// Fixed limit (ADR 0221): bounds the work and the memory one commit takes.
 pub const MAX_COMMIT_PATHS: usize = 30;
 
-/// The most characters of a commit subject or a path the adapter keeps; the store masks secrets in
-/// it first and cuts it afterwards, so that a secret is never cut in half (ADR 0263).
+/// How many commits are handed over at a time, so that the memory does not grow with the history.
+/// Fixed limit (ADR 0221).
+pub const HISTORY_BATCH: usize = 500;
+
+/// The most characters of a commit subject the adapter keeps. The caller masks secrets in it
+/// first and cuts it to its own length afterwards, so that a secret is never cut in half; the
+/// bound here is far above the length of any token (ADR 0263).
 /// Fixed limit (ADR 0221): bounds a text from a foreign repository.
-pub const MAX_HISTORY_TEXT_READ_CHARS: usize = 1_000;
+pub const MAX_HISTORY_SUBJECT_READ_CHARS: usize = 2_000;
+
+/// The most characters of a path the adapter keeps (see `MAX_HISTORY_SUBJECT_READ_CHARS`).
+/// Fixed limit (ADR 0221): bounds a text from a foreign repository.
+pub const MAX_HISTORY_PATH_CHARS: usize = 1_000;
 
 /// The most characters of an author name or address the adapter keeps.
 /// Fixed limit (ADR 0221): bounds a text from a foreign repository.
@@ -340,9 +359,15 @@ pub const MAX_AUTHOR_READ_CHARS: usize = 320;
 /// Characters that change how a text is drawn but are not control characters, so that a name
 /// could show something it does not hold: zero width and direction marks, embeddings, isolates
 /// and the byte order mark. They are removed from a name.
-pub const FORMAT_CHARACTERS: [std::ops::RangeInclusive<char>; 4] = [
+pub const FORMAT_CHARACTERS: [std::ops::RangeInclusive<char>; 10] = [
+    '\u{00AD}'..='\u{00AD}',
+    '\u{180E}'..='\u{180E}',
     '\u{200B}'..='\u{200F}',
+    '\u{2028}'..='\u{2029}',
+    '\u{2060}'..='\u{2064}',
+    '\u{E0000}'..='\u{E007F}',
     '\u{202A}'..='\u{202E}',
     '\u{2066}'..='\u{2069}',
     '\u{FEFF}'..='\u{FEFF}',
+    '\u{FFF9}'..='\u{FFFB}',
 ];

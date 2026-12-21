@@ -792,8 +792,6 @@ pub const GIT_AUTHOR_BY_PSEUDONYM: &str = "SELECT key FROM git_authors WHERE pse
 pub const GIT_COMMIT_INSERT: &str = "INSERT OR IGNORE INTO git_commits (hash, committed, author_key, subject) VALUES (?1, ?2, ?3, ?4)";
 /// Adds a file a commit changed; the line counts are not read yet and stay 0: hash, path.
 pub const GIT_CHANGE_INSERT: &str = "INSERT OR IGNORE INTO git_file_changes (commit_hash, path, added, removed) VALUES (?1, ?2, 0, 0)";
-/// The time of the newest stored commit.
-pub const GIT_COMMIT_NEWEST: &str = "SELECT MAX(committed) FROM git_commits";
 /// The number a project chose for a setting: key.
 pub const PROJECT_SETTING_SELECT: &str = "SELECT value FROM project_settings WHERE key = ?1";
 /// Sets a setting of the project: key, value.
