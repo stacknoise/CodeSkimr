@@ -18,7 +18,6 @@ import {
 } from "./thirdParty";
 import styles from "./ThirdPartyPanel.module.css";
 
-// code-plain: a licence text is prose, not source code; the one block of this file is the text.
 /** One licence text with the libraries it covers; the text is folded until the user asks for it. */
 function GroupCard(props: { group: ThirdPartyGroup }) {
   const [open, setOpen] = createSignal(false);
@@ -47,9 +46,32 @@ function GroupCard(props: { group: ThirdPartyGroup }) {
         <Show when={props.group.composed}>
           <p class={styles.composed}>{t(I18N_KEYS.SETTINGS_THIRD_PARTY_COMPOSED)}</p>
         </Show>
+        {/* code-plain: a licence text is prose, not source code */}
         <pre class={styles.text}>{props.group.text.trim()}</pre>
       </Show>
     </section>
+  );
+}
+
+/** Title, counts and the save button of the tab. */
+function PanelHeader(props: { file: ThirdPartyFile | null }) {
+  return (
+    <div class={styles.top}>
+      <h2>{t(I18N_KEYS.SETTINGS_THIRD_PARTY_TITLE)}</h2>
+      <Show when={props.file}>
+        {(loaded) => (
+          <span class={styles.summary}>
+            {t(I18N_KEYS.SETTINGS_THIRD_PARTY_COUNT, {
+              packages: packageCount(loaded().groups),
+              texts: loaded().groups.length,
+            })}
+          </span>
+        )}
+      </Show>
+      <Button disabled={props.file === null} onClick={() => saveNotices(props.file?.groups ?? [])}>
+        {t(I18N_KEYS.SETTINGS_THIRD_PARTY_SAVE)}
+      </Button>
+    </div>
   );
 }
 
@@ -64,22 +86,7 @@ export function ThirdPartyPanel() {
   const shown = createMemo(() => filterGroups(file()?.groups ?? [], query()));
   return (
     <div class={styles.panel}>
-      <div class={styles.top}>
-        <h2>{t(I18N_KEYS.SETTINGS_THIRD_PARTY_TITLE)}</h2>
-        <Show when={file()}>
-          {(loaded) => (
-            <span class={styles.summary}>
-              {t(I18N_KEYS.SETTINGS_THIRD_PARTY_COUNT, {
-                packages: packageCount(loaded().groups),
-                texts: loaded().groups.length,
-              })}
-            </span>
-          )}
-        </Show>
-        <Button disabled={file() === null} onClick={() => saveNotices(file()?.groups ?? [])}>
-          {t(I18N_KEYS.SETTINGS_THIRD_PARTY_SAVE)}
-        </Button>
-      </div>
+      <PanelHeader file={file()} />
       <p class={styles.note}>{t(I18N_KEYS.SETTINGS_THIRD_PARTY_NOTE)}</p>
       <SearchField
         id={THIRD_PARTY_SEARCH_ID}
@@ -89,6 +96,9 @@ export function ThirdPartyPanel() {
       />
       <Show when={failed()}>
         <NoticeBox text={t(I18N_KEYS.SETTINGS_THIRD_PARTY_FAILED)} alert />
+      </Show>
+      <Show when={file() !== null && shown().length === 0}>
+        <p class={styles.note}>{t(I18N_KEYS.TABLE_EMPTY)}</p>
       </Show>
       <For each={shown()}>{(group) => <GroupCard group={group} />}</For>
     </div>

@@ -17,6 +17,7 @@ sources as docs/third-party.md (the crates and web packages that are shipped), b
 Usage: python3 tools/third_party/licenses.py          write the file
        python3 tools/third_party/licenses.py --check  exit 1 if the file is stale
 """
+import collections
 import hashlib
 import json
 import re
@@ -31,16 +32,18 @@ SCHEMA = 1
 FILE_NAME = re.compile(r"^(licen[cs]e|copying|unlicense|copyright)", re.I)
 NOTICE_NAME = re.compile(r"^notice", re.I)
 PREFERENCE = ["MIT", "MIT-0", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Zlib", "Unicode-3.0", "Unlicense", "CC0-1.0", "0BSD", "Apache-2.0"]
+# The order matters: a text that quotes the sentence of a simpler licence (the Unicode text contains
+# the MIT sentence) must be tried before it.
 MARKERS = {
-    "Apache-2.0": "Apache License",
-    "MIT": "Permission is hereby granted, free of charge",
-    "ISC": "Permission to use, copy, modify, and/or distribute this software for any purpose",
-    "Zlib": "This software is provided 'as-is'",
     "Unicode-3.0": "UNICODE LICENSE V3",
-    "Unlicense": "This is free and unencumbered software",
+    "Apache-2.0": "Apache License",
     "CC0-1.0": "CC0 1.0 Universal",
+    "Unlicense": "This is free and unencumbered software",
+    "Zlib": "This software is provided 'as-is'",
     "BSD-3-Clause": "Neither the name of",
     "BSD-2-Clause": "Redistributions in binary form must reproduce",
+    "MIT": "Permission is hereby granted, free of charge",
+    "ISC": "Permission to use, copy, modify, and/or distribute this software for any purpose",
 }
 MIT_TEXT = """MIT License
 
@@ -56,10 +59,58 @@ COMPOSED = "composed: the package carries no licence file; standard text, holder
 COMPOSED_STANDARD = "composed: the package carries no licence file; standard text of its licence"
 
 
-def options(expression):
-    """The licence ids that an SPDX expression offers (OR choices and AND parts alike); WITH exceptions are dropped."""
-    cleaned = re.sub(r"\s+WITH\s+\S+", " ", (expression or "").replace("/", " OR ").replace("(", " ").replace(")", " "))
-    return [token for token in cleaned.split() if token not in ("OR", "AND")]
+def parse(tokens):
+    """SPDX expression as a tree: ("or", [..]), ("and", [..]) or an id; `tokens` is consumed."""
+    node = parse_and(tokens)
+    parts = [node]
+    while tokens and tokens[0] == "OR":
+        tokens.pop(0)
+        parts.append(parse_and(tokens))
+    return parts[0] if len(parts) == 1 else ("or", parts)
+
+
+def parse_and(tokens):
+    """The AND level of the expression."""
+    parts = [parse_atom(tokens)]
+    while tokens and tokens[0] == "AND":
+        tokens.pop(0)
+        parts.append(parse_atom(tokens))
+    return parts[0] if len(parts) == 1 else ("and", parts)
+
+
+def parse_atom(tokens):
+    """An id (a WITH exception is dropped) or a parenthesised expression."""
+    token = tokens.pop(0)
+    if token == "(":
+        node = parse(tokens)
+        tokens.pop(0)
+        return node
+    if tokens and tokens[0] == "WITH":
+        del tokens[:2]
+    return token
+
+
+def expression_tree(expression):
+    """The tree of an SPDX expression ('/' counts as OR, as in old Cargo manifests)."""
+    spaced = (expression or "").replace("/", " OR ").replace("(", " ( ").replace(")", " ) ")
+    return parse(spaced.split())
+
+
+def choose_ids(node, available):
+    """The ids that cover the package: all parts of an AND, the preferred one of an OR; None if a text is missing."""
+    if isinstance(node, str):
+        return [node] if node in available else None
+    kind, parts = node
+    found = [choose_ids(part, available) for part in parts]
+    if kind == "and":
+        return None if None in found else [i for ids in found for i in ids]
+    options = [ids for ids in found if ids is not None]
+    return min(options, key=lambda ids: sorted(rank(i) for i in ids)) if options else None
+
+
+def rank(spdx):
+    """Position of a licence id in PREFERENCE; unknown ids come last."""
+    return PREFERENCE.index(spdx) if spdx in PREFERENCE else len(PREFERENCE)
 
 
 def classify(text):
@@ -79,20 +130,18 @@ def package_texts(folder):
 
 
 def choose(expression, lic, notice):
-    """The text that covers the package, and the id of the option used."""
-    offered = options(expression)
+    """The text that covers the package, and the ids used (joined by ' AND ' if there are several).
+    With no usable file the texts of all files are given, never fewer than the licence demands."""
     by_id = {}
     for _, text in lic:
         by_id.setdefault(classify(text), text)
-    for spdx in PREFERENCE:
-        if spdx in offered and spdx in by_id:
-            text = by_id[spdx]
-            if spdx == "Apache-2.0" and notice:
-                text += "\n\n" + "\n\n".join(t for _, t in notice)
-            return spdx, text
-    if lic:
+    ids = choose_ids(expression_tree(expression), set(by_id))
+    if not ids:
         return "", "\n\n".join(t for _, t in lic)
-    return "", ""
+    texts = [by_id[i] for i in dict.fromkeys(ids)]
+    if "Apache-2.0" in ids and notice:
+        texts += [t for _, t in notice]
+    return " AND ".join(dict.fromkeys(ids)), "\n\n".join(texts)
 
 
 def holder(pkg):
@@ -107,18 +156,19 @@ def entry_for(pkg):
     spdx, text = choose(pkg.get("license"), lic, notice)
     if text:
         return text, spdx, ""
-    if "MIT" in options(pkg.get("license")):
+    if choose_ids(expression_tree(pkg.get("license")), {"MIT"}) == ["MIT"]:
         return MIT_TEXT.format(holder=holder(pkg)), "MIT", COMPOSED
-    raise SystemExit(f"licenses: {pkg['name']} {pkg['version']} has no licence file and no MIT option; add its text by hand")
+    raise SystemExit(f"licenses: {pkg['name']} {pkg['version']} has no licence file and no way to cover it with the MIT text; add its text by hand")
 
 
 def standard_texts(entries):
-    """The first text of each licence id among the entries (the standard texts, for a package without a file)."""
-    found = {}
+    """The most common text of each licence id among the entries: the standard text, which has no holder
+    of one package in it (for the licences with a holder line the template is used instead)."""
+    counts = {}
     for _, text, spdx, note in entries:
-        if spdx and not note:
-            found.setdefault(spdx, text)
-    return found
+        if spdx and not note and " AND " not in spdx:
+            counts.setdefault(spdx, collections.Counter())[text] += 1
+    return {spdx: c.most_common(1)[0][0] for spdx, c in counts.items()}
 
 
 def web_entries(standard):
@@ -127,7 +177,7 @@ def web_entries(standard):
     lock = g.need(json.loads(g.read("web/package-lock.json")), "packages", source="web/package-lock.json")
     rows = []
     for key in sorted(k for k, v in lock.items() if k.startswith("node_modules/") and not v.get("dev") and not v.get("devOptional")):
-        name = key.removeprefix("node_modules/")
+        name = key.rsplit("node_modules/", 1)[1]
         folder = g.ROOT / "web" / key
         if not folder.is_dir():
             raise SystemExit(f"licenses: {key} is not installed; run `npm ci` in web/ first")
@@ -136,9 +186,12 @@ def web_entries(standard):
         note = ""
         if not text:
             spdx = lock[key].get("license", "")
-            if spdx not in standard:
+            if spdx == "MIT":
+                text, note = MIT_TEXT.format(holder=f"the authors of {name}"), COMPOSED
+            elif spdx in standard and spdx != "MIT":
+                text, note = standard[spdx], COMPOSED_STANDARD
+            else:
                 raise SystemExit(f"licenses: {name} has no licence file and no standard text of {spdx} is at hand")
-            text, note = standard[spdx], COMPOSED_STANDARD
         rows.append(({"name": name, "version": lock[key]["version"], "kind": "web"}, text, spdx or lock[key].get("license", ""), note))
     return rows
 

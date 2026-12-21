@@ -517,3 +517,5 @@ export const LINE_BREAK = "\n";
 export const PARAGRAPH_BREAK = "\n\n";
 export const NAME_SEPARATOR = ", ";
 export const COPYRIGHT_LINE = /copyright/i;
+/** How long the address of the download stays valid, so that the browser can start it. */
+export const REVOKE_DELAY_MS = 1000;

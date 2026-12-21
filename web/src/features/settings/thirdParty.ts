@@ -4,6 +4,7 @@ import {
   LINE_BREAK,
   NAME_SEPARATOR,
   PARAGRAPH_BREAK,
+  REVOKE_DELAY_MS,
   NOTICE_RULE,
   NOTICE_MEDIA_TYPE,
   THIRD_PARTY_FILE_NAME,
@@ -87,8 +88,9 @@ export function noticesText(groups: ThirdPartyGroup[]): string {
 export function saveNotices(groups: ThirdPartyGroup[]): void {
   const blob = new Blob([noticesText(groups)], { type: NOTICE_MEDIA_TYPE });
   const link = document.createElement(ANCHOR_TAG);
-  link.href = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(blob);
+  link.href = url;
   link.download = THIRD_PARTY_FILE_NAME;
   link.click();
-  URL.revokeObjectURL(link.href);
+  setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS);
 }

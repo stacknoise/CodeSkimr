@@ -41,6 +41,41 @@ describe("ThirdPartyPanel", () => {
     );
   });
 
+  it("starts folded and tells when the search finds nothing", async () => {
+    vi.stubGlobal("fetch", async () => ({ ok: true, json: async () => FILE }));
+    render(() => <ThirdPartyPanel />);
+    await screen.findByText("axum 0.8.9");
+    expect(screen.getAllByRole("button", { name: "Show text" })[0]).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    fireEvent.input(screen.getByRole("searchbox"), { target: { value: "nothing like it" } });
+    expect(screen.getByText("No data available")).toBeInTheDocument();
+  });
+
+  it("saves the notices as a file", async () => {
+    vi.stubGlobal("fetch", async () => ({ ok: true, json: async () => FILE }));
+    const create = vi.fn(() => "blob:notices");
+    const revoke = vi.fn();
+    vi.stubGlobal("URL", { createObjectURL: create, revokeObjectURL: revoke });
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => undefined);
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    render(() => <ThirdPartyPanel />);
+    await vi.waitFor(() =>
+      expect(screen.getByRole("button", { name: "Save as file" })).toBeEnabled(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save as file" }));
+    expect(create).toHaveBeenCalledOnce();
+    expect(click).toHaveBeenCalledOnce();
+    expect(revoke).not.toHaveBeenCalled();
+    vi.runAllTimers();
+    expect(revoke).toHaveBeenCalledWith("blob:notices");
+    vi.useRealTimers();
+    click.mockRestore();
+  });
+
   it("says that a composed text is the standard text", async () => {
     vi.stubGlobal("fetch", async () => ({ ok: true, json: async () => FILE }));
     render(() => <ThirdPartyPanel />);

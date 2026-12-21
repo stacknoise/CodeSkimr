@@ -65,6 +65,10 @@
     font-size: 12px;
 }
 
+.name {
+    white-space: nowrap;
+}
+
 .composed {
     margin: 0;
     font-size: 12px;
