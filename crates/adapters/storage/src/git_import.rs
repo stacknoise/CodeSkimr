@@ -82,7 +82,7 @@ pub(crate) fn import(
 ) -> StorageResult<u64> {
     let salt = salt(tx)?;
     let mut known = HashSet::new();
-    let mut added = 0_u64;
+    let mut added: u64 = 0;
     for commit in commits {
         let key = ensure_author(tx, &salt, commit, keep_names, &mut known)?;
         let hash = commit.hash.as_str();

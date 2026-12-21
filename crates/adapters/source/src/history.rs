@@ -73,7 +73,8 @@ fn read_bounded(
     let repository = open(folder)?;
     let mut next = Some(repository.head_id().ok()?.detach());
     let deadline = Instant::now() + Duration::from_millis(limits.millis);
-    let (mut batch, mut count) = (Vec::new(), 0_usize);
+    let mut batch = Vec::new();
+    let mut count: usize = 0;
     let mut end = HistoryEnd::Complete;
     while let Some(id) = next {
         if count >= limits.commits || Instant::now() > deadline {
