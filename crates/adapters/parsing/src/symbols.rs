@@ -1178,6 +1178,9 @@ fn strip_line_prefixes(prefixes: &[String], text: &str) -> Option<String> {
     if !text.trim_end().contains(LINE_SEPARATOR) {
         return strip_prefix(prefixes, text).map(str::to_owned);
     }
+    // A comment whose first line has no prefix is no run of doc lines (a block comment that is not
+    // a doc block may carry the prefix inside).
+    strip_prefix(prefixes, text)?;
     let lines: Vec<&str> = text
         .lines()
         .filter_map(|line| strip_prefix(prefixes, line))
@@ -1258,6 +1261,7 @@ mod tests {
         // One line keeps its text as written, a line comment without the prefix is no doc.
         assert_eq!(strip_line_prefixes(&prefixes, "/// a\n").as_deref(), Some(" a\n"));
         assert_eq!(strip_line_prefixes(&prefixes, "// a\n"), None);
+        assert_eq!(strip_line_prefixes(&prefixes, "/* a\n/// b\n*/"), None);
     }
 
     #[test]
