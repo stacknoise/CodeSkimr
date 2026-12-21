@@ -74,6 +74,8 @@ codeskimr scan https://github.com/org/private-repo --credential work-github
 
 On the project screen, the window "New project" has a field **Login**. "Store a new login" opens three fields (name, user name, token or password); the secret is a password field, goes to the keystore of the computer that runs the server and is emptied from the page at once. The new name is selected for the project you add next. Only names that a project already uses, or that you stored in this tab, are offered; the browser never reads a stored secret back. The OAuth sign-in is also in the interface: Settings, tab "Access", button "Sign in with GitHub or GitLab". The chapter [Connect GitHub](github-connection.md) describes it step by step.
 
+For a project that exists already you choose the login afterwards: on the project page, tab "Overview", the card **Login** shows the current name. "Choose login" opens a window with the stored names and the entry "None (public repository only)"; "Save" takes the choice for the next scan. Only the name is saved, the secret stays in the keystore. The sub projects of a main project always use the login of the main project, so the card appears for the main project only. While a scan runs, the choice cannot be changed. A folder project has no login and no card.
+
 ### What CodeSkimr does with the secret
 
 - It is read from the keystore at the moment a request needs it, handed to the Git login and wiped from memory afterwards. Nothing is cached, logged or written to the database or the cache folder.

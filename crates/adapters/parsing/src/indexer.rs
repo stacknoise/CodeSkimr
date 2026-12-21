@@ -190,6 +190,10 @@ pub struct IndexerManifest {
     /// `crate/`), a use that the folders do not place belongs to the file of this name (ADR 0061).
     #[serde(default)]
     pub library_root: String,
+    /// Further runs of the same indexer for the code that the first run does not see because it
+    /// belongs to another operating system (`[[indexer.second_run]]`, ADR 0266).
+    #[serde(default)]
+    pub second_run: Vec<SecondRunManifest>,
     /// How the indexer runs in a container (`[indexer.container]`, ADR 0138). Without it the
     /// language has no container run.
     #[serde(default)]
@@ -198,6 +202,20 @@ pub struct IndexerManifest {
     /// run switches the network off (ADR 0180); a pack with `off` names no allowed hosts.
     #[serde(default)]
     pub network: String,
+}
+
+/// `[[indexer.second_run]]` of `language.toml`: one more run of the indexer that shows the code
+/// of another operating system (ADR 0266). Everything else comes from `[indexer]`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SecondRunManifest {
+    /// Arguments of this run, with the same placeholders as `[indexer] args`.
+    pub args: Vec<String>,
+    /// The embedded script that `{script}` stands for in these arguments.
+    pub script: String,
+    /// The operating systems (names as Rust gives them: `windows`, `linux`, `macos`) on which
+    /// this run is left out, because the first run already shows the code of that system.
+    pub skip_on: Vec<String>,
 }
 
 /// `[indexer.container]` of `language.toml`.
@@ -337,8 +355,13 @@ impl IndexerManifest {
 
     /// Checks that every placeholder of the arguments exists and that one names the output.
     fn check_args(&self) -> Result<(), String> {
+        Self::check_args_of(&self.args)
+    }
+
+    /// Checks the arguments `args` like [`IndexerManifest::check_args`].
+    fn check_args_of(args: &[String]) -> Result<(), String> {
         let mut writes_output = false;
-        for arg in &self.args {
+        for arg in args {
             writes_output |= arg.contains(PLACEHOLDER_OUTPUT);
             let rest = KNOWN_PLACEHOLDERS
                 .iter()
@@ -394,6 +417,27 @@ impl IndexerManifest {
                 .transpose()?,
             network_off,
         })
+    }
+
+    /// The further runs of the indexer for the code of other operating systems, left out where
+    /// `host` (the name of the system the program runs on) is in their `skip_on` (ADR 0266).
+    ///
+    /// # Errors
+    /// The reason, if the table or the arguments of a run are not valid.
+    pub fn second_runs(&self, separator: &str, host: &str) -> Result<Vec<IndexerSpec>, String> {
+        let mut runs = Vec::new();
+        for run in self
+            .second_run
+            .iter()
+            .filter(|run| !run.skip_on.iter().any(|system| system == host))
+        {
+            Self::check_args_of(&run.args)?;
+            let mut spec = self.spec(separator)?;
+            spec.args.clone_from(&run.args);
+            spec.script.clone_from(&run.script);
+            runs.push(spec);
+        }
+        Ok(runs)
     }
 
     /// Whether the pack switches the network off; only `off` is known, and it excludes hosts.

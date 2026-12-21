@@ -86,3 +86,43 @@ fn a_base_no_scan_read_is_not_found_and_an_unknown_project_is_refused() {
         Err("PRJ-201")
     );
 }
+
+#[test]
+fn the_git_history_is_off_until_the_owner_switches_it_on_and_nothing_stored_shows_names() {
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    let shown = fixture
+        .call("git_history.get", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(shown["enabled"], false);
+    assert_eq!(shown["depth_months"], 12);
+    assert_eq!(shown["display"], "name");
+    assert_eq!(shown["names_in_exports"], false);
+    assert_eq!(
+        (shown["commits"].as_u64(), shown["authors"].as_u64()),
+        (Some(0), Some(0))
+    );
+    assert_eq!(
+        fixture.call("git_history.get", json!({ "project": 999 })),
+        Err("PRJ-201")
+    );
+}
+
+#[test]
+fn changing_or_deleting_the_git_history_is_for_the_screen_only() {
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    let set = json!({
+        "project": id, "enabled": true, "depth_months": 12,
+        "display": "name", "names_in_exports": true, "confirm_names": true,
+    });
+    assert_eq!(fixture.call("git_history.set", set), Err("API-402"));
+    assert_eq!(
+        fixture.call("git_history.clear", json!({ "project": id })),
+        Err("API-402")
+    );
+    let shown = fixture
+        .call("git_history.get", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(shown["names_in_exports"], false, "nothing was changed");
+}

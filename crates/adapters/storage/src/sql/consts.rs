@@ -762,6 +762,22 @@ pub const SCOPE_FOLDERS: &str =
     "SELECT folder FROM scope_folders WHERE project_id = ?1 ORDER BY folder";
 /// Forgets the languages a project leaves out: project id.
 pub const SCOPE_LANGUAGES_DELETE: &str = "DELETE FROM scope_languages WHERE project_id = ?1";
+/// Makes sure the project has its salt for author keys (ADR 0263).
+pub const GIT_SALT_ENSURE: &str =
+    "INSERT OR IGNORE INTO git_salt (id, salt) VALUES (1, randomblob(32))";
+/// Erases the stored names of the authors (ADR 0263).
+pub const GIT_NAMES_ERASE: &str = "UPDATE git_authors SET display_name = NULL";
+/// The number of stored commits.
+pub const GIT_COMMIT_COUNT: &str = "SELECT COUNT(*) FROM git_commits";
+/// The number of stored authors.
+pub const GIT_AUTHOR_COUNT: &str = "SELECT COUNT(*) FROM git_authors";
+/// Deletes everything the Git history stored; the order keeps the foreign keys satisfied.
+pub const GIT_HISTORY_DELETE: [&str; 4] = [
+    "DELETE FROM git_tickets",
+    "DELETE FROM git_file_changes",
+    "DELETE FROM git_commits",
+    "DELETE FROM git_authors",
+];
 /// The number a project chose for a setting: key.
 pub const PROJECT_SETTING_SELECT: &str = "SELECT value FROM project_settings WHERE key = ?1";
 /// Sets a setting of the project: key, value.

@@ -14,9 +14,9 @@ use codeskimr_application::ports::{
     CodeStatistics, Compaction, ComparisonSource, Confirmation, Confirmed, ConsentGrant,
     ConsentRecord, ConsentStore, ContainerChoice, ContainerGrant, CrateRoot, DatabaseSizes,
     Decision, DependencyPage, DependencyQuery, ExplainAnswerStore, FileEdge, FileHistory, FileHit,
-    FileOwner, FilePoint, FreeSpace, Hotspots, ImpactPage, InstructionCreation, InstructionStore,
-    KeptAnswers, KeptExplanation, LanguageShare, Level2Replacement, MemberRow, OutlineNode,
-    PendingReference, PreviousIndex, PreviousState, ProjectCatalog, ProjectOverview,
+    FileOwner, FilePoint, FreeSpace, GitHistoryStore, Hotspots, ImpactPage, InstructionCreation,
+    InstructionStore, KeptAnswers, KeptExplanation, LanguageShare, Level2Replacement, MemberRow,
+    OutlineNode, PendingReference, PreviousIndex, PreviousState, ProjectCatalog, ProjectOverview,
     ProjectRepository, ProposalPut, RankedRows, RankingRequest, ReferencePlace, ReferencePlaces,
     ReferenceSite, ReferenceSites, Replacement, ReportWrite, RetentionStore, SameName, ScanChange,
     ScanEntry, ScanReport, ScanReportStore, ScopeStore, SearchHit, SimilarHit, SimilarQuery,
@@ -28,11 +28,11 @@ use codeskimr_application::ports::{
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
     AcceptedLoss, Alert, AlertId, Annotation, AnnotationId, ContentHash, CrateUses, FileId,
-    Fingerprints, Instruction, InstructionId, LanguageId, Layer, LayerEdge, MetricFact,
-    NamespaceGraph, ProbableEdge, Project, ProjectId, Proposal, QualifiedName, RankingQuery,
-    Reference, RelativePath, ScanRefs, Scope, Snapshot, SnapshotId, SourceFile, Symbol,
-    SymbolBaseline, SymbolFact, SymbolFacts, SymbolId, SymbolName, SymbolPair, ToolReport,
-    UsageQuery,
+    Fingerprints, GitHistoryCounts, GitHistorySettings, Instruction, InstructionId, LanguageId,
+    Layer, LayerEdge, MetricFact, NamespaceGraph, ProbableEdge, Project, ProjectId, Proposal,
+    QualifiedName, RankingQuery, Reference, RelativePath, ScanRefs, Scope, Snapshot, SnapshotId,
+    SourceFile, Symbol, SymbolBaseline, SymbolFact, SymbolFacts, SymbolId, SymbolName, SymbolPair,
+    ToolReport, UsageQuery,
 };
 
 use super::SqliteStore;
@@ -123,6 +123,11 @@ impl SnapshotStore for SqliteStore {
     fn replace_level2(&self, replacement: Level2Replacement) -> Result<Snapshot, CodedError> {
         let db = self.of_snapshot(replacement.snapshot)?;
         SnapshotStore::replace_level2(&*db, replacement)
+    }
+
+    fn extend_level2(&self, replacement: Level2Replacement) -> Result<Snapshot, CodedError> {
+        let db = self.of_snapshot(replacement.snapshot)?;
+        SnapshotStore::extend_level2(&*db, replacement)
     }
 
     fn confirm(&self, scan: &Confirmation) -> Result<Option<Confirmed>, CodedError> {
@@ -371,6 +376,15 @@ impl FileHistory for SqliteStore {
     }
 }
 
+impl GitHistoryStore for SqliteStore {
+    forward! { GitHistoryStore via of_project:
+        fn git_settings(&self, project: ProjectId) -> Result<GitHistorySettings, CodedError>;
+        fn store_git_settings(&self, project: ProjectId, settings: &GitHistorySettings) -> Result<(), CodedError>;
+        fn git_counts(&self, project: ProjectId) -> Result<GitHistoryCounts, CodedError>;
+        fn clear_git_history(&self, project: ProjectId) -> Result<GitHistoryCounts, CodedError>;
+    }
+}
+
 impl RetentionStore for SqliteStore {
     forward! { RetentionStore via of_project:
         fn project_retention(&self, project: ProjectId) -> Result<Option<u32>, CodedError>;
@@ -554,5 +568,15 @@ impl InstructionStore for SqliteStore {
 
     fn list_proposals(&self, project: ProjectId) -> Result<Vec<Proposal>, CodedError> {
         InstructionStore::list_proposals(&*self.of_project(project)?, project)
+    }
+}
+
+impl codeskimr_application::ports::ProjectLogins for SqliteStore {
+    fn set_credential(
+        &self,
+        id: ProjectId,
+        credential: Option<&codeskimr_domain::CredentialId>,
+    ) -> Result<Project, CodedError> {
+        Self::set_credential(self, id, credential)
     }
 }

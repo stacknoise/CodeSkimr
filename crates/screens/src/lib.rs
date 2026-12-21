@@ -37,6 +37,7 @@ pub mod editors;
 pub mod explain_search;
 pub mod export_explanations;
 pub mod export_page;
+pub mod git_history;
 pub mod groups;
 pub mod hotspots;
 pub mod mcp_usage;
@@ -44,6 +45,7 @@ pub mod nullable;
 pub mod outline_names;
 pub mod place;
 pub mod ports;
+pub mod project_login;
 pub mod project_source;
 pub mod register;
 pub mod repo_file;
@@ -59,6 +61,6 @@ pub use descriptor::diff_descriptor;
 pub use register::{
     register_agent_setup, register_architecture, register_browse, register_change_coupling,
     register_drift, register_editor_queries, register_editors, register_groups, register_hotspots,
-    register_mcp_usage, register_pages, register_repo_file, register_symbol_path,
-    register_test_reach,
+    register_mcp_usage, register_pages, register_project_login, register_repo_file,
+    register_symbol_path, register_test_reach,
 };

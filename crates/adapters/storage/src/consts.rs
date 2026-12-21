@@ -64,7 +64,17 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0058_annotation_origin.sql"),
     include_str!("../migrations/0059_annotation_origin_check.sql"),
     include_str!("../migrations/0060_scan_refs.sql"),
+    include_str!("../migrations/0061_git_history.sql"),
 ];
+
+/// The keys of the Git history settings in `project_settings` (ADR 0263).
+pub const SETTING_GIT_ENABLED: &str = "git_history_enabled";
+/// The depth in months; 0 reads all of the history.
+pub const SETTING_GIT_DEPTH: &str = "git_history_depth_months";
+/// The position of the author display in `AuthorDisplay::ALL`.
+pub const SETTING_GIT_DISPLAY: &str = "git_history_author_display";
+/// Whether names may leave in REST, MCP and exports.
+pub const SETTING_GIT_NAMES_OUT: &str = "git_history_names_in_exports";
 
 /// The key of the number of scans a project keeps in `project_settings` (ADR 0133).
 pub const SETTING_RETENTION_COUNT: &str = "retention_count";

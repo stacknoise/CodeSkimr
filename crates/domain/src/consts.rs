@@ -200,6 +200,19 @@ pub const SKIP_BUSY: &str = "busy";
 /// Label of `SkipReason::Paused`.
 pub const SKIP_PAUSED: &str = "paused";
 
+/// Label of `AuthorDisplay::Off` (ADR 0263).
+pub const AUTHOR_DISPLAY_OFF: &str = "off";
+/// Label of `AuthorDisplay::Pseudonym`.
+pub const AUTHOR_DISPLAY_PSEUDONYM: &str = "pseudonym";
+/// Label of `AuthorDisplay::Initials`.
+pub const AUTHOR_DISPLAY_INITIALS: &str = "initials";
+/// Label of `AuthorDisplay::Name`.
+pub const AUTHOR_DISPLAY_NAME: &str = "name";
+/// The standard depth of the Git history in months (Anton, 2026-12-20).
+pub const GIT_DEPTH_STANDARD_MONTHS: u32 = 12;
+/// The largest depth that can be chosen in months; "everything" is chosen on its own.
+pub const GIT_DEPTH_MAX_MONTHS: u32 = 600;
+
 /// Label of `ScanOrigin::Terminal`.
 pub const ORIGIN_TERMINAL: &str = "terminal";
 /// Label of `ScanOrigin::Browser`.

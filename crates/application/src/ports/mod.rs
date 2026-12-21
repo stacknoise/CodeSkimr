@@ -24,6 +24,7 @@ mod editor_keys;
 mod explain_answers;
 mod flow;
 mod freshness;
+mod git_history;
 mod groups;
 mod highlight;
 mod hotspots;
@@ -37,6 +38,7 @@ mod memory;
 mod mentions;
 mod outline;
 mod pattern_languages;
+mod project_login;
 mod query;
 mod references;
 mod report;
@@ -100,6 +102,7 @@ pub use explain_answers::{
 };
 pub use flow::FlowReader;
 pub use freshness::{Freshness, ProjectFreshness};
+pub use git_history::GitHistoryStore;
 pub use groups::{GroupList, ProjectGroup, ProjectGroups, SubFolders, SubProjectRequest};
 pub use highlight::{Coloured, SyntaxHighlighter, TokenClass, TokenSpan};
 pub use hotspots::{FileHistory, FilePoint, HotspotFile, Hotspots, ScanChange};
@@ -124,6 +127,7 @@ pub use memory::{MemoryGauge, MemoryLimit, MemoryWatch};
 pub use mentions::{Mention, MentionLimits, Mentions, NameMentions};
 pub use outline::{CodeOutline, MemberRow, OutlineNode};
 pub use pattern_languages::{FixedPatternLanguages, PatternLanguages};
+pub use project_login::ProjectLogins;
 pub use query::{
     CodeIndex, CodeSpan, FileHit, MemberRef, ScanEntry, SearchHit, StepTime, SymbolDetail,
     SymbolKey, TypeFocus, TypeNeighbour,

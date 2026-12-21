@@ -593,6 +593,10 @@ impl SnapshotStore for World {
         Err(CodedError::new(ErrorCode::UnexpectedInternalError))
     }
 
+    fn extend_level2(&self, _: Level2Replacement) -> Result<Snapshot, CodedError> {
+        Err(CodedError::new(ErrorCode::UnexpectedInternalError))
+    }
+
     fn confirm(&self, scan: &Confirmation) -> Result<Option<Confirmed>, CodedError> {
         self.gate(StageKind::Persist)?;
         if self.written_meanwhile > 0 {
@@ -2503,6 +2507,7 @@ fn level2_scanner_on(
         .level2,
         limits: None,
         indexers: vec![(model(LanguageId::new("rust"))?, rust_indexer())],
+        second_runs: Vec::new(),
         events: bus.clone(),
     };
     Ok((scanner(world, bus).with_level2(pass), runner))

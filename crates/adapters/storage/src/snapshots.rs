@@ -38,6 +38,23 @@ use crate::sql;
 use crate::store::ProjectDb;
 use crate::syntax_problems;
 
+impl ProjectDb {
+    /// Stores a level 2 replacement or extension with `apply` in one transaction and forgets the
+    /// builds that read the old references.
+    fn write_replacement(
+        &self,
+        replacement: &Level2Replacement,
+        apply: fn(&Connection, &Level2Replacement) -> StorageResult<Snapshot>,
+    ) -> Result<Snapshot, CodedError> {
+        self.write(|tx| {
+            let stored = apply(tx, replacement)?;
+            self.forget_builds();
+            Ok(stored)
+        })
+        .map_err(CodedError::from)
+    }
+}
+
 impl SnapshotStore for ProjectDb {
     fn persist(&self, data: SnapshotData) -> Result<Snapshot, CodedError> {
         self.persist_with_steps(data, &|_| {})
@@ -87,12 +104,11 @@ impl SnapshotStore for ProjectDb {
     }
 
     fn replace_level2(&self, replacement: Level2Replacement) -> Result<Snapshot, CodedError> {
-        self.write(|tx| {
-            let stored = crate::replace::replace_level2(tx, &replacement)?;
-            self.forget_builds();
-            Ok(stored)
-        })
-        .map_err(CodedError::from)
+        self.write_replacement(&replacement, crate::replace::replace_level2)
+    }
+
+    fn extend_level2(&self, replacement: Level2Replacement) -> Result<Snapshot, CodedError> {
+        self.write_replacement(&replacement, crate::replace::extend_level2)
     }
 
     fn label_scan(&self, snapshot: SnapshotId, refs: &ScanRefs) -> Result<(), CodedError> {

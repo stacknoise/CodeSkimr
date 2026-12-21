@@ -156,6 +156,14 @@ Bei Node.js (`scip-typescript`) bestimmt die Grenze auch den Heap des Prozesses 
 
 Der Indexer bekommt eine geleerte Umgebung mit Positivliste (kein Token und kein Geheimnis von CodeSkimr erreicht ihn), läuft in einer eigenen Prozessgruppe, und seine Ausgabe wird geschwärzt, bevor sie protokolliert wird. **Das Netzwerk ist nicht gesperrt**, weil die Paketwiederherstellung es braucht; das ist das wichtigste Restrisiko und der Grund für die Bestätigung.
 
+## Rust: Code für das andere Betriebssystem
+
+Rust-Code kann nur für ein System gelten, etwa `#[cfg(unix)]` oder `#[cfg(windows)]` vor einer Funktion, einem Modul oder einem Test. rust-analyzer liest in einem Lauf immer ein System und lässt den Code der anderen aus. Damit diese Stellen nicht mehrdeutig bleiben, startet CodeSkimr nach dem ersten Lauf einen zweiten für das jeweils andere System: unter Windows für Linux, unter Linux und macOS für Windows. Der zweite Lauf ergänzt nur: Was der erste geprüft hat, bleibt, und er legt keine Symbole an.
+
+- Er braucht keine Einrichtung, aber Zeit: Die Laufzeit der Rust-Prüfung verdoppelt sich ungefähr.
+- Scheitert er, steht das im Log (`level2_second_run_failed`). Das Ergebnis des ersten Laufs bleibt, und der Scan gilt als geprüft.
+- Das Zielsystem ist eine Rust-Einstellung für die Analyse (die Zielarchitektur des Rechners wird nicht installiert). Gebaut wird dafür nichts.
+
 ## Projekte mit mehreren Workspaces
 
 Manche Indexer brauchen eine Projektdatei in ihrem Arbeitsordner (`Cargo.toml` für rust-analyzer, eine Solution oder `.csproj` für scip-dotnet, `pom.xml` oder `build.gradle` für scip-java). Fehlt sie, erscheint die Sprache als übersprungen und nicht anwendbar, nicht als fehlgeschlagen: Java- oder Kotlin-Dateien, die nur als Testmaterial dienen und keinen Maven- oder Gradle-Build haben, sind kein Fehler.

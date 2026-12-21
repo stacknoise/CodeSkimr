@@ -8,6 +8,24 @@ pub const STATS_HOTSPOTS: &str = "stats.hotspots";
 pub const STATS_HOTSPOTS_TITLE: &str = i18n::COMMAND_STATS_HOTSPOTS_TITLE;
 /// Description key of `stats.hotspots`.
 pub const STATS_HOTSPOTS_DESCRIPTION: &str = i18n::COMMAND_STATS_HOTSPOTS_DESCRIPTION;
+/// Id of the command that shows the Git history settings of a project (ADR 0263).
+pub const GIT_HISTORY_GET: &str = "git_history.get";
+/// Title key of `git_history.get`.
+pub const GIT_HISTORY_GET_TITLE: &str = i18n::COMMAND_GIT_HISTORY_GET_TITLE;
+/// Description key of `git_history.get`.
+pub const GIT_HISTORY_GET_DESCRIPTION: &str = i18n::COMMAND_GIT_HISTORY_GET_DESCRIPTION;
+/// Id of the command that changes them.
+pub const GIT_HISTORY_SET: &str = "git_history.set";
+/// Title key of `git_history.set`.
+pub const GIT_HISTORY_SET_TITLE: &str = i18n::COMMAND_GIT_HISTORY_SET_TITLE;
+/// Description key of `git_history.set`.
+pub const GIT_HISTORY_SET_DESCRIPTION: &str = i18n::COMMAND_GIT_HISTORY_SET_DESCRIPTION;
+/// Id of the command that deletes the stored history.
+pub const GIT_HISTORY_CLEAR: &str = "git_history.clear";
+/// Title key of `git_history.clear`.
+pub const GIT_HISTORY_CLEAR_TITLE: &str = i18n::COMMAND_GIT_HISTORY_CLEAR_TITLE;
+/// Description key of `git_history.clear`.
+pub const GIT_HISTORY_CLEAR_DESCRIPTION: &str = i18n::COMMAND_GIT_HISTORY_CLEAR_DESCRIPTION;
 /// Id of the command that finds the snapshot a tag, commit or branch stands for (ADR 0263).
 pub const SNAPSHOTS_RESOLVE_BASE: &str = "snapshots.resolve_base";
 /// Title key of `snapshots.resolve_base`.
@@ -333,6 +351,13 @@ pub const PROJECTS_ADOPT_REPO_FILE_TITLE: &str = i18n::COMMAND_PROJECTS_ADOPT_RE
 /// Description key of `projects.adopt_repo_file`.
 pub const PROJECTS_ADOPT_REPO_FILE_DESCRIPTION: &str =
     i18n::COMMAND_PROJECTS_ADOPT_REPO_FILE_DESCRIPTION;
+/// Id of the command that gives a Git project another login.
+pub const PROJECTS_SET_CREDENTIAL: &str = "projects.set_credential";
+/// Title key of `projects.set_credential`.
+pub const PROJECTS_SET_CREDENTIAL_TITLE: &str = i18n::COMMAND_PROJECTS_SET_CREDENTIAL_TITLE;
+/// Description key of `projects.set_credential`.
+pub const PROJECTS_SET_CREDENTIAL_DESCRIPTION: &str =
+    i18n::COMMAND_PROJECTS_SET_CREDENTIAL_DESCRIPTION;
 /// Id of the command that lists the main projects with their sub projects.
 pub const PROJECTS_GROUPS: &str = "projects.groups";
 /// Title key of `projects.groups`.

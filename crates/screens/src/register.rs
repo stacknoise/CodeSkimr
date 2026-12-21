@@ -10,7 +10,7 @@ use codeskimr_application::ports::{
     Clock, CodeIndex, CodeMapRead, FolderBrowser, GitBrowser, ReferencePlaces, UsageIndex,
 };
 use codeskimr_application::ports::{
-    FileHistory, McpLog, ProjectGroups, ProjectRepository, RepoFileAdoption,
+    FileHistory, GitHistoryStore, McpLog, ProjectGroups, ProjectRepository, RepoFileAdoption,
 };
 use codeskimr_application::registry::{Command, Registry};
 use codeskimr_application::test_reach::TestReach;
@@ -29,12 +29,14 @@ use crate::editor_queries::overview::EditorFileOverview;
 use crate::editor_queries::projects::EditorProjects;
 use crate::editor_queries::symbol_at::EditorSymbolAt;
 use crate::editors::{EditorPorts, EditorsList, EditorsPairingStart, EditorsRevoke};
+use crate::git_history::{GitHistoryClear, GitHistoryGet, GitHistorySet};
 use crate::groups::{AddGroup, AddSubProjects, ProjectsGroups};
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
 use crate::mcp_usage::McpLogStats;
 use crate::ports::{
-    AmbiguousPorts, BasePorts, DriftPorts, HotspotPorts, PathPorts, TestReachPorts,
+    AmbiguousPorts, BasePorts, DriftPorts, GitHistoryPorts, HotspotPorts, PathPorts, TestReachPorts,
 };
+use crate::project_login::{LoginPorts, SetProjectCredential};
 use crate::repo_file::AdoptRepoFile;
 use crate::snapshot_base::SnapshotsResolveBase;
 use crate::sources::MainSources;
@@ -191,6 +193,30 @@ where
     )
 }
 
+/// Registers the commands of the Git history settings (ADR 0263).
+fn register_git_history<S>(registry: &mut Registry, store: &Arc<S>) -> Result<(), CodedError>
+where
+    S: ProjectRepository + GitHistoryStore + 'static,
+{
+    let ports = Arc::new(GitHistoryPorts {
+        projects: store.clone(),
+        store: store.clone(),
+    });
+    add(
+        registry,
+        GitHistoryGet {
+            ports: ports.clone(),
+        },
+    )?;
+    add(
+        registry,
+        GitHistorySet {
+            ports: ports.clone(),
+        },
+    )?;
+    add(registry, GitHistoryClear { ports })
+}
+
 /// What one store has to give for all pages of this crate.
 pub trait PageStore:
     ProjectRepository
@@ -198,6 +224,7 @@ pub trait PageStore:
     + CodeMapRead
     + DriftHistory
     + CodeIndex
+    + GitHistoryStore
     + ReferencePlaces
     + UsageIndex
     + 'static
@@ -210,6 +237,7 @@ impl<S> PageStore for S where
         + CodeMapRead
         + DriftHistory
         + CodeIndex
+        + GitHistoryStore
         + ReferencePlaces
         + UsageIndex
         + 'static
@@ -241,7 +269,7 @@ where
             clock,
         },
     )?;
-    register_snapshot_base(registry, store)?;
+    register_history_pages(registry, store)?;
     register_test_reach(
         registry,
         TestReachPorts {
@@ -260,6 +288,15 @@ where
             }),
         },
     )
+}
+
+/// Registers the commands about snapshot bases and the Git history settings.
+fn register_history_pages<S>(registry: &mut Registry, store: &Arc<S>) -> Result<(), CodedError>
+where
+    S: PageStore,
+{
+    register_snapshot_base(registry, store)?;
+    register_git_history(registry, store)
 }
 
 /// Registers the two commands of the setting that lets agents write layers and rules (ADR 0188).
@@ -438,4 +475,16 @@ pub fn register_groups(
             sources,
         },
     )
+}
+
+/// Registers the command that gives a Git project another login (ADR 0267).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_project_login(
+    registry: &mut Registry,
+    ports: LoginPorts,
+) -> Result<(), CodedError> {
+    add(registry, SetProjectCredential::new(ports))
 }
