@@ -80,3 +80,17 @@ fn a_caller_without_the_right_to_register_projects_is_refused() {
     assert_eq!(refused, Err("AUTH-401"));
     assert_eq!(row(&fixture, GIT_PROJECT)["credential"], Value::Null);
 }
+
+#[test]
+fn a_project_whose_scan_runs_keeps_its_login() {
+    use codeskimr_application::ports::ScanLocks;
+    let fixture = Fixture::installed(None);
+    fixture.registered_git(GIT_PROJECT);
+    let held = crate::scan_lock::FileScanLocks::new(&fixture.locations)
+        .try_lock(ProjectId::new(GIT_PROJECT))
+        .unwrap();
+    assert_eq!(set(&fixture, GIT_PROJECT, &json!("work")), Err("PRJ-302"));
+    assert_eq!(row(&fixture, GIT_PROJECT)["credential"], Value::Null);
+    drop(held);
+    assert!(set(&fixture, GIT_PROJECT, &json!("work")).is_ok());
+}

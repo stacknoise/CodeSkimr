@@ -1212,6 +1212,7 @@ fn register_database(
 fn register_project_edits(
     registry: &mut Registry,
     catalog: &Arc<SqliteStore>,
+    context: &Context,
 ) -> Result<(), CodedError> {
     add(
         registry,
@@ -1223,6 +1224,7 @@ fn register_project_edits(
         registry,
         SetProjectCredential {
             store: catalog.clone(),
+            locks: Arc::new(FileScanLocks::new(&context.locations)),
         },
     )?;
     add(registry, SuggestName)
@@ -1259,7 +1261,7 @@ fn register_projects(
             context: Arc::clone(context),
         },
     )?;
-    register_project_edits(registry, catalog)?;
+    register_project_edits(registry, catalog, context)?;
     register_scope(
         registry,
         catalog,

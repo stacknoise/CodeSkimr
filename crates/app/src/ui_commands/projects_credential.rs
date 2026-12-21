@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::{ProjectGroups, ScanLocks};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_domain::{CredentialId, Permission, ProjectId};
 use codeskimr_storage::SqliteStore;
@@ -35,6 +36,7 @@ pub struct CredentialSet {
 /// Gives a Git project another login, or none.
 pub struct SetProjectCredential {
     pub(super) store: Arc<SqliteStore>,
+    pub(super) locks: Arc<dyn ScanLocks>,
 }
 
 impl Command for SetProjectCredential {
@@ -54,7 +56,8 @@ impl Command for SetProjectCredential {
     /// `AUTH-401` without the right to register projects, `API-101` for the name of the
     /// installation token or an invalid name, `PRJ-201` for an unknown project, `PRJ-101` for a
     /// folder project, `PRJ-110` for a sub project (it uses the login of its main project),
-    /// otherwise the failure of the store.
+    /// `PRJ-302` while a scan of the project or of one of its sub projects runs (the scan writes the
+    /// project row back and would undo the change), otherwise the failure of the store.
     fn execute(&self, request: Request<'_, Self>) -> Result<CredentialSet, CodedError> {
         access::require(request.principal, Permission::RegisterProject)?;
         let named = request
@@ -65,7 +68,13 @@ impl Command for SetProjectCredential {
             .filter(|name| !name.is_empty());
         let credential: Option<CredentialId> = named.map(usable).transpose()?;
         let id = ProjectId::new(request.input.project);
+        // The scan loads the project and writes it back: no scan may run meanwhile (ADR 0264).
+        let mut guards = vec![self.locks.try_lock(id)?];
+        for (sub, _) in self.store.sub_projects(id)? {
+            guards.push(self.locks.try_lock(sub)?);
+        }
         self.store.set_credential(id, credential.as_ref())?;
+        drop(guards);
         Ok(CredentialSet {
             project: id.get(),
             credential: credential.map(|id| id.to_string()),
