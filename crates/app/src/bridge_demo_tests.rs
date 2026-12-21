@@ -75,8 +75,8 @@ fn registered_and_scanned(root: &Path, data: &crate::locations::Locations) -> Pr
     group.main
 }
 
-/// The report of the main project over the scanned demo repository.
-fn demo_report() -> (StoredBridges, MainBridgeReport, tempfile::TempDir) {
+/// The main project over the scanned demo repository, with the bridges read from it.
+fn demo_main() -> (StoredBridges, Project, tempfile::TempDir) {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().join("shop");
     write_demo(&root);
@@ -85,6 +85,12 @@ fn demo_report() -> (StoredBridges, MainBridgeReport, tempfile::TempDir) {
     let config = Config::defaults().unwrap();
     let store = crate::wiring::open_store(&data, &config).unwrap();
     let links = StoredBridges::over_projects(&store, ProjectRoots::new(&data), &config);
+    (links, main, temp)
+}
+
+/// The report of the main project over the scanned demo repository.
+fn demo_report() -> (StoredBridges, MainBridgeReport, tempfile::TempDir) {
+    let (links, main, temp) = demo_main();
     let report = links.main_report(&main).unwrap().unwrap();
     (links, report, temp)
 }
@@ -136,20 +142,15 @@ fn the_usages_of_the_provider_name_the_sub_projects_that_use_it() {
 
 #[test]
 fn renaming_a_sub_project_keeps_the_links_of_its_folder() {
-    let temp = tempfile::tempdir().unwrap();
-    let root = temp.path().join("shop");
-    write_demo(&root);
-    let data = locations(temp.path());
-    let main = registered_and_scanned(&root, &data);
-    let config = Config::defaults().unwrap();
-    let store = crate::wiring::open_store(&data, &config).unwrap();
-    let links = StoredBridges::over_projects(&store, ProjectRoots::new(&data), &config);
+    let (links, main, temp) = demo_main();
     let before = links.main_report(&main).unwrap().unwrap();
     let backend = before
         .subs
         .iter()
         .find(|sub| sub.path == "backend")
         .unwrap();
+    let config = Config::defaults().unwrap();
+    let store = crate::wiring::open_store(&locations(temp.path()), &config).unwrap();
     store
         .rename_project(
             ProjectId::new(backend.project),

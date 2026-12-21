@@ -283,10 +283,7 @@ export function Diagram(props: { data: BridgesOut; running: boolean }) {
         />
         <p class={styles.legend}>{t(I18N_KEYS.BRIDGES_DIAGRAM_LEGEND)}</p>
       </div>
-      <Show
-        when={selected()}
-        fallback={<NoArrows data={props.data} />}
-      >
+      <Show when={selected()} fallback={<NoArrows data={props.data} />}>
         {(arrow) => (
           <Chosen data={props.data} arrow={arrow()} layout={layout()} running={props.running} />
         )}
