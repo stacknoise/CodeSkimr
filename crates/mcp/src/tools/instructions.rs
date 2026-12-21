@@ -8,8 +8,8 @@
 
 use codeskimr_application::access;
 use codeskimr_application::instructions::{
-    Budget, HandoutAsk, ListFilter, Saved, Source, Unreviewed, Viewer, WriteRequest, Writer,
-    scope_of,
+    Budget, HandoutAsk, Inherited, ListFilter, Saved, Source, Unreviewed, Viewer, WriteRequest,
+    Writer, scope_of,
 };
 use codeskimr_domain::{
     Instruction, InstructionId, InstructionScope, InstructionVisibility, Place, Proposal, Trust,
@@ -145,6 +145,23 @@ pub(super) struct HandoutAnswer {
     unreviewed: Vec<Framed>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     unreviewed_cut: bool,
+    /// The approved text of the main project, for a sub project that has one (ADR 0269).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    inherited: Option<InheritedOut>,
+}
+
+/// The approved text that a sub project inherits from its main project.
+#[derive(Serialize)]
+struct InheritedOut {
+    /// The name of the main project.
+    from: String,
+    /// Its id.
+    from_id: u64,
+    /// How many approved documents the main project has for all its sub projects.
+    total: usize,
+    approved: Vec<Doc>,
+    /// Whether approved text was left out for the room.
+    cut: bool,
 }
 
 impl HandoutAnswer {
@@ -291,13 +308,30 @@ impl Tools {
         let handed = self
             .instructions()
             .handout(project, &agent, (&place.as_place(), ask))?;
+        let inherited = self.inherited_out(&handed.inherited)?;
         Ok(HandoutAnswer {
             total: handed.approved_total,
             approved: handed.approved.iter().map(Doc::whole).collect(),
             approved_cut: handed.approved_cut,
             unreviewed: handed.unreviewed.iter().map(Framed::of).collect(),
             unreviewed_cut: handed.unreviewed_omitted > 0,
+            inherited,
         })
+    }
+
+    /// The inherited text with the name of the main project it comes from; `None` if the project
+    /// has no main project or the main project has nothing for all its sub projects.
+    fn inherited_out(&self, inherited: &Inherited) -> Result<Option<InheritedOut>, McpError> {
+        let Some(from) = inherited.from.filter(|_| inherited.total > 0) else {
+            return Ok(None);
+        };
+        Ok(Some(InheritedOut {
+            from: self.projects.project(from)?.name.as_str().to_owned(),
+            from_id: from.get(),
+            total: inherited.total,
+            approved: inherited.approved.iter().map(Doc::whole).collect(),
+            cut: inherited.cut,
+        }))
     }
 
     /// The instructions for a symbol that a call of `get_context` found: its own place, the

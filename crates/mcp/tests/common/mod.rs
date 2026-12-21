@@ -11,7 +11,7 @@ use codeskimr_application::config::{
 use codeskimr_application::conventions::ConventionChecker;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::instructions::InstructionService;
-use codeskimr_application::instructions::memory::{MemoryInstructions, NoRedaction};
+use codeskimr_application::instructions::memory::{MemoryInstructions, NoRedaction, PlacedGroups};
 use codeskimr_application::ports::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnalyzeRequest, AnnotationCreation,
     AnnotationFilter, AnnotationStore, AnnotationUpdate, Clock, CodeIndex, CodeSpan, Compaction,
@@ -66,6 +66,9 @@ pub fn risks() -> RiskLimits {
 }
 
 pub const PROJECT: ProjectId = ProjectId::new(1);
+
+/// The main project of `PROJECT` in the tests that use `grouped_instruction_service`.
+pub const MAIN_PROJECT: ProjectId = ProjectId::new(42);
 pub const SNAPSHOT: SnapshotId = SnapshotId::new(10);
 pub const SCANNED_AT: i64 = 1_000;
 pub const NOW: i64 = 1_090;
@@ -478,12 +481,12 @@ pub struct FakeProjects;
 
 impl ProjectRepository for FakeProjects {
     fn project(&self, id: ProjectId) -> Result<Project, CodedError> {
-        if id != PROJECT {
+        if id != PROJECT && id != MAIN_PROJECT {
             return Err(CodedError::new(ErrorCode::ProjectNotFound));
         }
         Ok(Project {
             id,
-            name: ProjectName::new("Shop").unwrap(),
+            name: ProjectName::new(if id == MAIN_PROJECT { "Main" } else { "Shop" }).unwrap(),
             source: ProjectSource::Folder(FolderPath::new("/work/shop").unwrap()),
             layers: vec![
                 Layer {
@@ -1894,6 +1897,20 @@ pub fn instruction_service(store: &Arc<MemoryInstructions>) -> Arc<InstructionSe
         Arc::new(NoRedaction),
         Arc::new(FixedClock),
     ))
+}
+
+/// The service of the instructions over `store`, where `PROJECT` is a sub project of
+/// `MAIN_PROJECT` (ADR 0269).
+pub fn grouped_instruction_service(store: &Arc<MemoryInstructions>) -> Arc<InstructionService> {
+    let service = InstructionService::new(
+        (store.clone(), store.clone()),
+        Arc::new(NoRedaction),
+        Arc::new(FixedClock),
+    );
+    Arc::new(service.with_groups(Arc::new(PlacedGroups {
+        sub: PROJECT,
+        main: MAIN_PROJECT,
+    })))
 }
 
 /// Tools over the same fakes, with these annotations and this service of the instructions.

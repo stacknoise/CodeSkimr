@@ -1,6 +1,7 @@
 //! A store of instructions in memory, for the tests of this crate and of the crates that use it
 //! (`test-doubles`). It keeps the rules of the real store: the revision check, the limits, the
-//! replacement of a proposal of the same author and the outdated proposals. It holds one project.
+//! replacement of a proposal of the same author and the outdated proposals. It keeps the
+//! documents of every project apart.
 
 use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -8,7 +9,8 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     AgentWrite, Instruction, InstructionContent, InstructionId, InstructionOrigin,
-    InstructionStatus, InstructionVisibility, NewInstruction, ProjectId, Proposal, ProposalId,
+    InstructionStatus, InstructionVisibility, NewInstruction, Placement, Project, ProjectId,
+    ProjectName, ProjectSource, Proposal, ProposalId, RelativePath,
 };
 
 use crate::error::CodedError;
@@ -16,6 +18,7 @@ use crate::ports::{
     Changed, Decision, InstructionCreation, InstructionSettings, InstructionStore, ProposalPut,
     Replacement, StoreLimits, TextRedactor,
 };
+use crate::ports::{GroupList, ProjectGroup, ProjectGroups, SubFolders, SubProjectRequest};
 
 #[derive(Default)]
 struct State {
@@ -282,12 +285,24 @@ impl InstructionStore for MemoryInstructions {
         Ok(())
     }
 
-    fn list_instructions(&self, _project: ProjectId) -> Result<Vec<Instruction>, CodedError> {
-        Ok(self.state().documents.clone())
+    fn list_instructions(&self, project: ProjectId) -> Result<Vec<Instruction>, CodedError> {
+        let state = self.state();
+        let of_project = state
+            .documents
+            .iter()
+            .filter(|found| found.project == project);
+        Ok(of_project.cloned().collect())
     }
 
-    fn list_proposals(&self, _project: ProjectId) -> Result<Vec<Proposal>, CodedError> {
-        Ok(self.state().proposals.clone())
+    fn list_proposals(&self, project: ProjectId) -> Result<Vec<Proposal>, CodedError> {
+        let state = self.state();
+        let in_project = |found: &&Proposal| {
+            state
+                .documents
+                .iter()
+                .any(|document| document.id == found.instruction && document.project == project)
+        };
+        Ok(state.proposals.iter().filter(in_project).cloned().collect())
     }
 }
 
@@ -339,3 +354,72 @@ impl TextRedactor for NoRedaction {
         text.to_owned()
     }
 }
+
+/// The placements of one sub project below one main project, for the tests of the inheritance
+/// (ADR 0269); every other project has no main project, and nothing can be created.
+pub struct PlacedGroups {
+    /// The sub project.
+    pub sub: ProjectId,
+    /// Its main project.
+    pub main: ProjectId,
+}
+
+impl PlacedGroups {
+    /// The folder of the sub project, if it can be built.
+    fn folder() -> Option<RelativePath> {
+        RelativePath::new(PLACED_FOLDER).ok()
+    }
+
+    /// The one sub project with its folder.
+    fn placed(&self) -> SubFolders {
+        Self::folder()
+            .map(|path| vec![(self.sub, path)])
+            .unwrap_or_default()
+    }
+}
+
+impl ProjectGroups for PlacedGroups {
+    fn placement(&self, id: ProjectId) -> Result<Option<Placement>, CodedError> {
+        let placed = Self::folder().filter(|_| id == self.sub);
+        Ok(placed.map(|path| Placement {
+            parent: Some(self.main),
+            path,
+        }))
+    }
+
+    fn sub_projects(&self, main: ProjectId) -> Result<SubFolders, CodedError> {
+        Ok(if main == self.main {
+            self.placed()
+        } else {
+            Vec::new()
+        })
+    }
+
+    fn clone_paths(&self, _: &ProjectSource) -> Result<Vec<RelativePath>, CodedError> {
+        Ok(self.placed().into_iter().map(|(_, path)| path).collect())
+    }
+
+    fn groups(&self) -> Result<GroupList, CodedError> {
+        Ok(vec![(self.main, self.placed())])
+    }
+
+    fn add_group(
+        &self,
+        _: ProjectName,
+        _: ProjectSource,
+        _: &[SubProjectRequest],
+    ) -> Result<ProjectGroup, CodedError> {
+        Err(failure(ErrorCode::ProjectNotFound))
+    }
+
+    fn add_sub_projects(
+        &self,
+        _: ProjectId,
+        _: &[SubProjectRequest],
+    ) -> Result<Vec<Project>, CodedError> {
+        Err(failure(ErrorCode::ProjectNotFound))
+    }
+}
+
+/// The folder of the placed sub project below its main project.
+const PLACED_FOLDER: &str = "backend";
