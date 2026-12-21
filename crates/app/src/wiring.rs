@@ -123,6 +123,7 @@ pub fn scanner_over(
     let discovery = Arc::clone(&analysis.discovery);
     let analyzer = Arc::clone(&analysis.analyzer);
     let indexers = analysis.indexers.clone();
+    let second_runs = analysis.second_runs.clone();
     // One registry per scanner: the scan lock lets one scan of a project run at a time, and each
     // scan moves the sequence up to the project file when it starts, so nothing is shared.
     let ids = Arc::new(ProjectIds::default());
@@ -138,6 +139,7 @@ pub fn scanner_over(
         settings: config.level2.clone(),
         limits,
         indexers,
+        second_runs,
         events: events.clone(),
     };
     let ports = ScannerPorts {
@@ -310,6 +312,8 @@ pub struct Analysis {
     pub snippets: Arc<dyn SnippetFingerprinter>,
     /// How level 2 runs the indexer of each language whose pack names one.
     pub indexers: Vec<(LanguageId, IndexerSpec)>,
+    /// Further runs of those indexers for the code of other operating systems (ADR 0265).
+    pub second_runs: Vec<(LanguageId, IndexerSpec)>,
 }
 
 /// The extensions of the installed language packs; the ones a pack shares with the owner of the
@@ -426,6 +430,15 @@ pub fn build_analysis(config: &Config, locations: &Locations) -> Result<Analysis
         .iter()
         .filter_map(|summary| Some((summary.id().clone(), summary.indexer()?.clone())))
         .collect();
+    let second_runs = packs
+        .iter()
+        .flat_map(|summary| {
+            summary
+                .second_runs()
+                .iter()
+                .map(|spec| (summary.id().clone(), spec.clone()))
+        })
+        .collect();
     let timeout = Duration::from_millis(u64::from(config.scan.parse_timeout_ms));
     let analyzer = TreeSitterAnalyzer::new(packs, timeout)
         .with_fingerprints(&config.similarity)
@@ -445,6 +458,7 @@ pub fn build_analysis(config: &Config, locations: &Locations) -> Result<Analysis
         snippets: analyzer.clone(),
         analyzer,
         indexers,
+        second_runs,
     })
 }
 

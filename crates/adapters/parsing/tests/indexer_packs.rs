@@ -245,6 +245,56 @@ mod tests {
         assert_eq!(writes, ["--allow-fs-write={output}"]);
     }
 
+    #[test]
+    fn the_rust_indexer_has_one_further_run_for_the_other_system() {
+        let packs = LanguagePacks::load(&languages()).expect("packs load");
+        let pack = packs
+            .iter()
+            .find(|pack| pack.id().to_string() == "rust")
+            .expect("rust");
+        let runs = pack.second_runs();
+        assert_eq!(runs.len(), 1);
+        let expected = if std::env::consts::OS == "windows" {
+            "rust-target-linux"
+        } else {
+            "rust-target-windows"
+        };
+        assert_eq!(runs[0].script, expected);
+        assert!(runs[0].args.iter().any(|arg| arg == "{script}"));
+        // It is the same indexer: same program and name, only the arguments and the script differ.
+        let first = pack.indexer().expect("an indexer");
+        assert_eq!(
+            (&runs[0].name, &runs[0].indexer),
+            (&first.name, &first.indexer)
+        );
+    }
+
+    #[test]
+    fn a_further_run_without_an_output_makes_the_pack_invalid() {
+        let text = format!(
+            "[indexer]\nname = \"x\"\ninstall_hint = \"y\"\nargs = [\"{{output}}\"]\n\
+             [[indexer.second_run]]\nargs = [\"index\"]\nscript = \"s\"\nskip_on = []\n{TOOL}"
+        );
+        let root = pack_with(&text);
+        let error = LanguagePacks::load(&root).err().expect("invalid");
+        assert_eq!(error.code(), ErrorCode::LanguagePackInvalid);
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn a_further_run_is_left_out_on_the_systems_it_names() {
+        let text = format!(
+            "[indexer]\nname = \"x\"\ninstall_hint = \"y\"\nargs = [\"{{output}}\"]\n\
+             [[indexer.second_run]]\nargs = [\"{{output}}\"]\nscript = \"s\"\nskip_on = [\"{}\"]\n{TOOL}",
+            std::env::consts::OS
+        );
+        let root = pack_with(&text);
+        let packs = LanguagePacks::load(&root).expect("packs load");
+        let pack = packs.iter().next().expect("a pack");
+        assert!(pack.second_runs().is_empty());
+        fs::remove_dir_all(root).ok();
+    }
+
     const DIGEST: &str =
         "img@sha256:0000000000000000000000000000000000000000000000000000000000000000";
 

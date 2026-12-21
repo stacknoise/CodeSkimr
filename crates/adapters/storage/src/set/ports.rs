@@ -125,6 +125,11 @@ impl SnapshotStore for SqliteStore {
         SnapshotStore::replace_level2(&*db, replacement)
     }
 
+    fn extend_level2(&self, replacement: Level2Replacement) -> Result<Snapshot, CodedError> {
+        let db = self.of_snapshot(replacement.snapshot)?;
+        SnapshotStore::extend_level2(&*db, replacement)
+    }
+
     fn confirm(&self, scan: &Confirmation) -> Result<Option<Confirmed>, CodedError> {
         let db = self.of_project(scan.project)?;
         let confirmed = SnapshotStore::confirm(&*db, scan)?;

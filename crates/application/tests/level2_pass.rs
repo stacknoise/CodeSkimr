@@ -83,6 +83,7 @@ mod cases {
         files: Vec<SourceFile>,
         changed: Vec<&'static str>,
         replaced: Mutex<Vec<Level2Replacement>>,
+        extended: Mutex<Vec<Level2Replacement>>,
         /// The paths the pass asked to read again, one list per question.
         asked: Mutex<Vec<Vec<String>>>,
         files_fail: bool,
@@ -174,6 +175,14 @@ mod cases {
             _: &codeskimr_application::ports::Confirmation,
         ) -> Result<Option<codeskimr_application::ports::Confirmed>, CodedError> {
             Ok(None)
+        }
+
+        fn extend_level2(&self, replacement: Level2Replacement) -> Result<Snapshot, CodedError> {
+            self.extended
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(replacement);
+            Ok(snapshot())
         }
 
         fn replace_level2(&self, replacement: Level2Replacement) -> Result<Snapshot, CodedError> {
@@ -376,6 +385,8 @@ mod cases {
         files: Vec<SourceFile>,
         changed: Vec<&'static str>,
         indexers: Vec<(&'static str, &'static str)>,
+        /// Further runs of an indexer for the code of other systems (ADR 0265).
+        second: Vec<(&'static str, &'static str)>,
         status: IndexerStatus,
         run_fails: Option<ErrorCode>,
         project_file: ProjectFile,
@@ -396,6 +407,7 @@ mod cases {
                 files: vec![file(1, "a.cs", "csharp")],
                 changed: Vec::new(),
                 indexers: vec![("csharp", "scip-dotnet")],
+                second: Vec::new(),
                 status: IndexerStatus::ready(),
                 run_fails: None,
                 project_file: ProjectFile::Present,
@@ -416,6 +428,7 @@ mod cases {
         runs: u32,
         imports: Vec<Vec<String>>,
         replaced: Vec<Level2Replacement>,
+        extended: Vec<Level2Replacement>,
         asked: Vec<Vec<String>>,
         sites: Vec<(FileId, Span)>,
     }
@@ -441,6 +454,7 @@ mod cases {
                 files: std::mem::take(&mut setup.files),
                 changed: std::mem::take(&mut setup.changed),
                 replaced: Mutex::default(),
+                extended: Mutex::default(),
                 asked: Mutex::default(),
                 files_fail: setup.files_fail,
                 import_names: std::mem::take(&mut setup.import_names),
@@ -494,6 +508,11 @@ mod cases {
             settings: switched_on(),
             limits: None,
             indexers,
+            second_runs: setup
+                .second
+                .iter()
+                .map(|(lang, name)| (language(lang), spec(name)))
+                .collect(),
             events: codeskimr_application::events::EventBus::new(),
         };
         (pass, fakes)
@@ -512,6 +531,7 @@ mod cases {
         let runs = *fakes.runner.runs.lock().unwrap();
         let imports = fakes.importer.seen.lock().unwrap().clone();
         let replaced = fakes.world.replaced.lock().unwrap().clone();
+        let extended = fakes.world.extended.lock().unwrap().clone();
         let asked = fakes.world.asked.lock().unwrap().clone();
         let sites = fakes.importer.sites.lock().unwrap().clone();
         Outcome {
@@ -519,6 +539,7 @@ mod cases {
             runs,
             imports,
             replaced,
+            extended,
             asked,
             sites,
         }
@@ -603,6 +624,44 @@ mod cases {
             (reference.id.get(), reference.from.get(), reference.to.get()),
             (1000, 1, 1002)
         );
+    }
+
+    #[test]
+    fn a_further_run_adds_to_the_first_without_symbols_and_leaves_its_outcome() {
+        let outcome = run(Setup {
+            creates: vec![5],
+            second: vec![("csharp", "scip-dotnet")],
+            ..Setup::default()
+        });
+        assert_eq!(outcome.runs, 2);
+        assert_eq!(outcome.replaced.len(), 1);
+        assert_eq!(outcome.extended.len(), 1);
+        let first = &outcome.replaced[0];
+        assert_eq!(first.symbols.len(), 1);
+        let further = &outcome.extended[0];
+        assert!(further.symbols.is_empty());
+        assert!(further.references.is_empty());
+        assert_eq!(further.files, first.files);
+        assert_eq!(skipped(&outcome), Vec::<&Skipped>::new());
+    }
+
+    #[test]
+    fn a_further_run_for_another_language_is_not_started() {
+        let outcome = run(Setup {
+            second: vec![("rust", "rust-analyzer")],
+            ..Setup::default()
+        });
+        assert_eq!((outcome.runs, outcome.extended.len()), (1, 0));
+    }
+
+    #[test]
+    fn no_further_run_follows_a_first_run_that_failed() {
+        let outcome = run(Setup {
+            run_fails: Some(ErrorCode::IndexerFailed),
+            second: vec![("csharp", "scip-dotnet")],
+            ..Setup::default()
+        });
+        assert_eq!((outcome.runs, outcome.extended.len()), (1, 0));
     }
 
     #[test]

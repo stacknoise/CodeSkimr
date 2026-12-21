@@ -6,8 +6,8 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use codeskimr_application::ports::Level2Replacement;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    Confidence, FileId, ProjectId, Snapshot, SnapshotId, SnapshotStats, Symbol, SymbolOrigin,
-    coupling,
+    Confidence, FileId, ProjectId, Reference, Snapshot, SnapshotId, SnapshotStats, Symbol,
+    SymbolOrigin, coupling,
 };
 use rusqlite::{Connection, params};
 
@@ -21,7 +21,7 @@ use crate::previous::load_latest_index;
 use crate::projects::load_layers;
 use crate::read_models;
 use crate::references::id_set;
-use crate::shadowed::drop_shadowed;
+use crate::shadowed::{Range, drop_shadowed, range_of};
 use crate::sql;
 use crate::symbol_statistics::forget as forget_statistics;
 
@@ -136,21 +136,63 @@ pub(crate) fn replace_level2(
     conn: &Connection,
     change: &Level2Replacement,
 ) -> StorageResult<Snapshot> {
-    let snapshot = column_int(change.snapshot.get())?;
-    let project = project_of(conn, snapshot)?;
-    let latest = latest_snapshot(conn, project)?.ok_or(StorageError::DanglingReference)?;
-    if latest.id != change.snapshot {
+    apply(conn, change, false)
+}
+
+/// Adds the references of a further run of an indexer to the files, keeping what an earlier run
+/// verified there (ADR 0265): nothing is cleared, and a new reference whose range holds a
+/// verified one already is dropped. The new symbols of the change must be none.
+pub(crate) fn extend_level2(
+    conn: &Connection,
+    change: &Level2Replacement,
+) -> StorageResult<Snapshot> {
+    if !change.symbols.is_empty() {
         return Err(StorageError::DanglingReference);
     }
-    check_files(conn, snapshot, change)?;
-    clear(conn, &change.files)?;
-    insert_symbols(conn, &change.symbols)?;
-    let held = id_set(conn, sql::SYMBOL_IDS, snapshot)?;
-    check_symbols(&held, change)?;
-    check_references(&held, change)?;
-    let holders = holders(conn, change)?;
+    apply(conn, change, true)
+}
+
+/// A file and a range in it.
+type At = (u64, Range);
+
+/// The ranges of the references that level 2 verified in `files`, as file and range.
+fn verified_places(conn: &Connection, files: &[FileId]) -> StorageResult<HashSet<At>> {
+    let mut found = HashSet::new();
+    let mut statement = conn.prepare_cached(sql::VERIFIED_RANGES_OF_FILE)?;
+    for file in files {
+        let rows = statement.query_map(params![column_int(file.get())?], |row| range_of(row, 0))?;
+        for row in rows {
+            found.insert((file.get(), row?));
+        }
+    }
+    Ok(found)
+}
+
+/// The file and the range of a reference, as `verified_places` names them.
+fn place_of(reference: &Reference) -> At {
+    let (start, end) = (reference.span.start(), reference.span.end());
+    (
+        reference.file.get(),
+        Range {
+            start: (i64::from(start.line), i64::from(start.column)),
+            end: (i64::from(end.line), i64::from(end.column)),
+        },
+    )
+}
+
+/// Inserts the references of `change` except those at a place of `kept`.
+fn insert_new(
+    conn: &Connection,
+    change: &Level2Replacement,
+    (holders, kept): (&Holders, &HashSet<At>),
+) -> StorageResult<()> {
+    let snapshot = column_int(change.snapshot.get())?;
     let mut insert = conn.prepare_cached(sql::REFERENCE_INSERT)?;
-    for reference in &change.references {
+    for reference in change
+        .references
+        .iter()
+        .filter(|reference| !kept.contains(&place_of(reference)))
+    {
         // A reference is visible from the oldest snapshot that holds its file, so every snapshot
         // that shares the file shows the same references.
         let first = holders
@@ -160,6 +202,29 @@ pub(crate) fn replace_level2(
             .unwrap_or(snapshot);
         insert_reference(&mut insert, first, reference)?;
     }
+    Ok(())
+}
+
+fn apply(conn: &Connection, change: &Level2Replacement, additive: bool) -> StorageResult<Snapshot> {
+    let snapshot = column_int(change.snapshot.get())?;
+    let project = project_of(conn, snapshot)?;
+    let latest = latest_snapshot(conn, project)?.ok_or(StorageError::DanglingReference)?;
+    if latest.id != change.snapshot {
+        return Err(StorageError::DanglingReference);
+    }
+    check_files(conn, snapshot, change)?;
+    let kept = if additive {
+        verified_places(conn, &change.files)?
+    } else {
+        clear(conn, &change.files)?;
+        HashSet::new()
+    };
+    insert_symbols(conn, &change.symbols)?;
+    let held = id_set(conn, sql::SYMBOL_IDS, snapshot)?;
+    check_symbols(&held, change)?;
+    check_references(&held, change)?;
+    let holders = holders(conn, change)?;
+    insert_new(conn, change, (&holders, &kept))?;
     drop_contradicted(conn, change)?;
     let mut stats = None;
     for affected in &holders.all {

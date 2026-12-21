@@ -13,7 +13,7 @@ use std::time::Instant;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
     FileId, FolderPath, LanguageId, Level2Stage, Principal, Project, ProjectId, Reference,
-    RelativePath, Snapshot, SourceFile, Span, Symbol,
+    RelativePath, Snapshot, SourceFile, Span, Symbol, SymbolId,
 };
 
 use super::authorize_run;
@@ -22,7 +22,10 @@ use super::report::{LanguageReport, Level2Outcome, Level2Result, Skipped};
 use super::tally::{LanguageCount, Split, Tally};
 use crate::cancel::CancelToken;
 use crate::config::Level2;
-use crate::consts::{LOG_LEVEL2_IMPORT_FAILED, LOG_LEVEL2_WORKSPACE_DONE, LOG_LEVEL2_WORKSPACES};
+use crate::consts::{
+    LOG_LEVEL2_IMPORT_FAILED, LOG_LEVEL2_SECOND_RUN_FAILED, LOG_LEVEL2_WORKSPACE_DONE,
+    LOG_LEVEL2_WORKSPACES,
+};
 use crate::error::CodedError;
 use crate::events::{Event, EventBus, Level2Progressed};
 use crate::ids::{IdSequence, ProjectIds, project_of_snapshot};
@@ -66,6 +69,9 @@ pub struct Level2Pass {
     /// How to run the indexer of each language that has one. Languages that name the same
     /// indexer (TypeScript, JavaScript and TSX; Java and Kotlin) share one run.
     pub indexers: Vec<(LanguageId, IndexerSpec)>,
+    /// Further runs of the indexer of a language for the code of other operating systems (ADR 0265):
+    /// each is run after the first one in the same workspace and adds what it shows.
+    pub second_runs: Vec<(LanguageId, IndexerSpec)>,
     /// Where the run tells which language it works on (ADR 0072).
     pub events: EventBus,
 }
@@ -297,16 +303,68 @@ impl Level2Pass {
         let mut tally = Tally::default();
         for (position, workspace) in workspaces.iter().enumerate() {
             let mine = in_workspace(&files, workspace.as_ref());
-            match self.run_workspace(scan, group, (&permit, workspace.as_ref()), &mine) {
-                Ok((outcome, fresh, split)) => tally.checked(&outcome, fresh, split),
-                Err(Skipped::Cancelled) => {
-                    tally.cancel(workspaces.len() - position);
-                    break;
-                }
-                Err(reason) => tally.failed(reason),
+            let place = (&permit, workspace.as_ref());
+            if !self.try_workspace(scan, group, (place, &mine), &mut tally) {
+                tally.cancel(workspaces.len() - position);
+                break;
             }
         }
         tally.outcome()
+    }
+
+    /// The run of one workspace and the further runs that follow it, entered in `tally`. `false`
+    /// if the scan was cancelled.
+    fn try_workspace(
+        &self,
+        scan: &Scan<'_>,
+        group: &Group<'_>,
+        (place, files): ((&RunPermit, Option<&RelativePath>), &[SourceFile]),
+        tally: &mut Tally,
+    ) -> bool {
+        match self.run_workspace(scan, group, place, (files, false)) {
+            Ok((outcome, fresh, split)) => {
+                tally.checked(&outcome, fresh, split);
+                self.run_further(scan, group, place, files);
+            }
+            Err(Skipped::Cancelled) => return false,
+            Err(reason) => tally.failed(reason),
+        }
+        true
+    }
+
+    /// The further runs of the indexer of the group for the code of other operating systems
+    /// (ADR 0265), in the workspace of the first run. They add to the first run and never change
+    /// its outcome: a run that fails or finds nothing is logged and the rest goes on.
+    fn run_further(
+        &self,
+        scan: &Scan<'_>,
+        group: &Group<'_>,
+        place: (&RunPermit, Option<&RelativePath>),
+        files: &[SourceFile],
+    ) {
+        let Some(first) = group.languages.first() else {
+            return;
+        };
+        for (_, spec) in self
+            .second_runs
+            .iter()
+            .filter(|(language, _)| language == *first)
+        {
+            let again = Group {
+                spec,
+                languages: group.languages.clone(),
+            };
+            if let Err(reason) = self.run_workspace(scan, &again, place, (files, true)) {
+                tracing::warn!(
+                    event = LOG_LEVEL2_SECOND_RUN_FAILED,
+                    indexer = %spec.name,
+                    reason = ?reason
+                );
+                if reason == Skipped::Cancelled {
+                    return;
+                }
+            }
+        }
     }
 
     /// The limits of one run of `indexer`: read again if a source says so, else those of the start.
@@ -332,7 +390,7 @@ impl Level2Pass {
         scan: &Scan<'_>,
         group: &Group<'_>,
         (permit, workspace): (&RunPermit, Option<&RelativePath>),
-        files: &[SourceFile],
+        (files, further): (&[SourceFile], bool),
     ) -> Result<(Level2Outcome, Snapshot, Split), Skipped> {
         if scan.cancel.is_cancelled() {
             return Err(Skipped::Cancelled);
@@ -351,10 +409,30 @@ impl Level2Pass {
         let started = Instant::now();
         let artifact = self.runner.run(&job, scan.cancel).map_err(Skipped::from)?;
         let run_ms = elapsed_ms(started);
+        self.import_and_store(
+            (scan, group),
+            (workspace, files, further),
+            (artifact.path(), run_ms),
+        )
+    }
+
+    /// The import of the index at `index` and the storing of what it gives, after a run that took
+    /// `run_ms`.
+    fn import_and_store(
+        &self,
+        (scan, group): (&Scan<'_>, &Group<'_>),
+        (workspace, files, further): (Option<&RelativePath>, &[SourceFile], bool),
+        (index, run_ms): (&Path, u64),
+    ) -> Result<(Level2Outcome, Snapshot, Split), Skipped> {
         let (current, stale) = self.unchanged(scan, files)?;
         self.announce(scan.snapshot, group, Level2Stage::Importing);
         let started = Instant::now();
-        let imported = self.import(scan, (group.spec, workspace), artifact.path(), &current)?;
+        let imported = self.import(scan, (group.spec, workspace), index, &current)?;
+        let imported = if further {
+            without_created(imported)
+        } else {
+            imported
+        };
         let import_ms = elapsed_ms(started);
         if scan.cancel.is_cancelled() {
             return Err(Skipped::Cancelled);
@@ -362,7 +440,7 @@ impl Level2Pass {
         let started = Instant::now();
         let split = split_by_language(files, &current, &imported.files);
         let stored = self
-            .replace(scan.snapshot, &imported, stale)
+            .replace(scan.snapshot, &imported, (stale, further))
             .map(|(outcome, fresh)| (outcome, fresh, split));
         log_workspace_done(group, workspace, (files.len(), run_ms, import_ms), started);
         stored
@@ -457,7 +535,7 @@ impl Level2Pass {
         &self,
         snapshot: &Snapshot,
         imported: &Imported,
-        stale: u64,
+        (stale, further): (u64, bool),
     ) -> Result<(Level2Outcome, Snapshot), Skipped> {
         let project = project_of_snapshot(snapshot.id);
         let first_free = self
@@ -465,16 +543,19 @@ impl Level2Pass {
             .next_free_ids(project)
             .map_err(|cause| Skipped::Failed(cause.code()))?;
         let (symbols, references) = renumber(imported, &self.ids.of(project, first_free));
-        let fresh = self
-            .store
-            .replace_level2(Level2Replacement {
-                snapshot: snapshot.id,
-                files: imported.files.clone(),
-                symbols,
-                references,
-                disowned: imported.disowned.clone(),
-            })
-            .map_err(Skipped::from)?;
+        let replacement = Level2Replacement {
+            snapshot: snapshot.id,
+            files: imported.files.clone(),
+            symbols,
+            references,
+            disowned: imported.disowned.clone(),
+        };
+        let stored = if further {
+            self.store.extend_level2(replacement)
+        } else {
+            self.store.replace_level2(replacement)
+        };
+        let fresh = stored.map_err(Skipped::from)?;
         let checked = Level2Outcome::Checked {
             files: u64::try_from(imported.files.len()).unwrap_or(u64::MAX),
             stale,
@@ -485,6 +566,17 @@ impl Level2Pass {
         };
         Ok((checked, fresh))
     }
+}
+
+/// What a further run adds (ADR 0265): no created symbols, and no reference from or to one, so
+/// that the symbols of the first run are the only ones of the snapshot.
+fn without_created(mut imported: Imported) -> Imported {
+    let created: HashSet<SymbolId> = imported.symbols.iter().map(|symbol| symbol.id).collect();
+    imported.symbols.clear();
+    imported
+        .references
+        .retain(|reference| !created.contains(&reference.from) && !created.contains(&reference.to));
+    imported
 }
 
 /// The outcome of one language of a run that several languages share: the totals of the run, but

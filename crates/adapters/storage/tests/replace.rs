@@ -680,3 +680,40 @@ fn the_ambiguity_warning_goes_when_level_two_answers_every_place() {
         .unwrap();
     assert_eq!(ambiguous_warnings(&store), []);
 }
+
+#[test]
+fn a_further_run_adds_references_and_keeps_what_the_first_run_verified() {
+    let store = registered();
+    store
+        .replace_level2(replacement(&[71], vec![verified(900, 71, 82, 84)]))
+        .unwrap();
+    let elsewhere = Reference {
+        span: span(7),
+        ..verified(902, 71, 82, 84)
+    };
+    store
+        .extend_level2(replacement(
+            &[71],
+            vec![verified(901, 71, 82, 83), elsewhere],
+        ))
+        .unwrap();
+    // 901 stands where 900 stands already and is dropped; 902 is a new place.
+    assert_eq!(stored(&store), [(92, false), (900, true), (902, true)]);
+}
+
+#[test]
+fn a_further_run_answers_the_level_one_references_at_its_places() {
+    let store = registered();
+    store
+        .extend_level2(replacement(&[71], vec![verified(900, 71, 82, 84)]))
+        .unwrap();
+    assert_eq!(stored(&store), [(92, false), (900, true)]);
+}
+
+#[test]
+fn a_further_run_creates_no_symbols() {
+    let store = registered();
+    let mut change = with_created();
+    change.snapshot = SnapshotId::new(SNAPSHOT);
+    assert!(store.extend_level2(change).is_err());
+}

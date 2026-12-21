@@ -141,6 +141,7 @@ pub struct PackSummary {
     global_names: bool,
     test_patterns: Vec<String>,
     indexer: Option<IndexerSpec>,
+    second_runs: Vec<IndexerSpec>,
     workspace: Option<WorkspaceRules>,
     test_code: Option<TestCodeRules>,
     module_paths: Option<ModulePaths>,
@@ -164,6 +165,13 @@ impl PackSummary {
     #[must_use]
     pub const fn indexer(&self) -> Option<&IndexerSpec> {
         self.indexer.as_ref()
+    }
+
+    /// The further runs of the indexer for the code of other operating systems that apply on this
+    /// system (ADR 0265); empty if the pack names none.
+    #[must_use]
+    pub fn second_runs(&self) -> &[IndexerSpec] {
+        &self.second_runs
     }
 
     /// Whether the names of the top-level declarations are visible from every file (ADR 0178).
@@ -260,6 +268,16 @@ struct Slot {
     loaded: OnceLock<Result<LanguagePack, (String, String)>>,
 }
 
+/// The indexer of a pack and its further runs for the other operating systems that apply on
+/// this system (ADR 0265).
+fn indexers_of(manifest: &PackManifest) -> Result<(Option<IndexerSpec>, Vec<IndexerSpec>), String> {
+    let Some(indexer) = &manifest.indexer else {
+        return Ok((None, Vec::new()));
+    };
+    let runs = indexer.second_runs(&manifest.separator, std::env::consts::OS)?;
+    Ok((Some(indexer.spec(&manifest.separator)?), runs))
+}
+
 impl Slot {
     fn read(dir: PathBuf) -> Result<Self, ParsingError> {
         let manifest = PackManifest::read(&dir)?;
@@ -267,12 +285,8 @@ impl Slot {
             let reason = [ID_MISMATCH, manifest.id.as_str()].concat();
             return Err(ParsingError::invalid(folder(&dir), reason));
         }
-        let indexer = manifest
-            .indexer
-            .as_ref()
-            .map(|indexer| indexer.spec(&manifest.separator))
-            .transpose()
-            .map_err(|reason| ParsingError::invalid(folder(&dir), reason))?;
+        let (indexer, second_runs) =
+            indexers_of(&manifest).map_err(|reason| ParsingError::invalid(folder(&dir), reason))?;
         let summary = PackSummary {
             id: LanguageId::new(manifest.id)
                 .map_err(|e| ParsingError::invalid(folder(&dir), e.to_string()))?,
@@ -286,6 +300,7 @@ impl Slot {
             global_names: manifest.global_names,
             test_patterns: manifest.test_patterns,
             indexer,
+            second_runs,
             workspace: manifest.workspace,
             test_code: manifest.test_code,
             module_paths: manifest.module_paths,
