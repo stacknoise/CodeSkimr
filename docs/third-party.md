@@ -8,7 +8,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 
 ### Rust crates
 
-531 crates: the normal and build dependencies of the shipped crates for all platforms (the Windows and macOS crates are in it); test-only crates are not listed. The licences are those that `deny.toml` allows; the daily job checks it.
+548 crates: the normal and build dependencies of the shipped crates for all platforms (the Windows and macOS crates are in it); test-only crates are not listed. The licences are those that `deny.toml` allows; the daily job checks it.
 
 ### Direct dependencies (67)
 
@@ -35,10 +35,10 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | [libc](https://crates.io/crates/libc) | 0.2.191 | MIT OR Apache-2.0 |  |
 | [memory-stats](https://crates.io/crates/memory-stats) | 1.2.0 | MIT OR Apache-2.0 |  |
 | [memsec](https://crates.io/crates/memsec) | 0.7.0 | MIT |  |
-| [notify](https://crates.io/crates/notify) | 8.2.2 | CC0-1.0 |  |
-| [process-wrap](https://crates.io/crates/process-wrap) | 10.0.1 | Apache-2.0 OR MIT |  |
+| [notify](https://crates.io/crates/notify) | 9.0.1 | CC0-1.0 |  |
+| [process-wrap](https://crates.io/crates/process-wrap) | 11.1.0 | Apache-2.0 OR MIT |  |
 | [reqwest](https://crates.io/crates/reqwest) | 0.13.5 | MIT OR Apache-2.0 |  |
-| [rfd](https://crates.io/crates/rfd) | 0.17.2 | MIT |  |
+| [rfd](https://crates.io/crates/rfd) | 0.18.0 | MIT |  |
 | [rmcp](https://crates.io/crates/rmcp) | 3.10.0 | Apache-2.0 |  |
 | [rpassword](https://crates.io/crates/rpassword) | 7.5.5 | Apache-2.0 |  |
 | [rusqlite](https://crates.io/crates/rusqlite) | 0.44.0 | MIT | bundles the C library SQLite (public domain), compiled into the program |
@@ -54,7 +54,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | [tower-service](https://crates.io/crates/tower-service) | 0.3.3 | MIT |  |
 | [tracing](https://crates.io/crates/tracing) | 0.1.44 | MIT |  |
 | [tracing-subscriber](https://crates.io/crates/tracing-subscriber) | 0.3.23 | MIT |  |
-| [tray-icon](https://crates.io/crates/tray-icon) | 0.26.1 | MIT OR Apache-2.0 |  |
+| [tray-icon](https://crates.io/crates/tray-icon) | 0.28.0 | MIT OR Apache-2.0 |  |
 | [tree-sitter](https://crates.io/crates/tree-sitter) | 0.27.2 | MIT | C runtime of Tree-sitter, compiled into the program |
 | [tree-sitter-c](https://crates.io/crates/tree-sitter-c) | 0.24.2 | MIT |  |
 | [tree-sitter-c-sharp](https://crates.io/crates/tree-sitter-c-sharp) | 0.23.5 | MIT |  |
@@ -76,13 +76,13 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | [unic-langid](https://crates.io/crates/unic-langid) | 0.9.6 | MIT OR Apache-2.0 |  |
 | [windows-native-keyring-store](https://crates.io/crates/windows-native-keyring-store) | 1.1.0 | MIT OR Apache-2.0 |  |
 | [windows-permissions](https://crates.io/crates/windows-permissions) | 0.2.4 | MIT |  |
-| [windows-sys](https://crates.io/crates/windows-sys) | 0.61.2 | MIT OR Apache-2.0 |  |
+| [windows-sys](https://crates.io/crates/windows-sys) | 0.101.0 | MIT OR Apache-2.0 |  |
 | [winit](https://crates.io/crates/winit) | 0.30.13 | Apache-2.0 |  |
 | [winresource](https://crates.io/crates/winresource) | 0.1.34 | MIT |  |
 | [yaml-rust2](https://crates.io/crates/yaml-rust2) | 0.13.2 | MIT OR Apache-2.0 |  |
 | [zeroize](https://crates.io/crates/zeroize) | 1.9.1 | Apache-2.0 OR MIT |  |
 
-### Transitive dependencies (464)
+### Transitive dependencies (481)
 
 | Crate | Version | Licence |
 |---|---|---|
@@ -317,14 +317,14 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | miniz_oxide | 0.8.9 | MIT OR Zlib OR Apache-2.0 |
 | miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 |
 | mio | 1.2.4 | MIT |
-| muda | 0.21.2 | Apache-2.0 OR MIT |
+| muda | 0.22.3 | Apache-2.0 OR MIT |
 | native-tls | 0.2.18 | MIT OR Apache-2.0 |
 | ndk | 0.9.0 | MIT OR Apache-2.0 |
 | ndk-context | 0.1.1 | MIT OR Apache-2.0 |
 | ndk-sys | 0.6.0+11769913 | MIT OR Apache-2.0 |
-| nix | 0.31.3 | MIT |
+| nix | 0.32.0 | MIT |
 | nonempty | 0.12.0 | MIT |
-| notify-types | 2.2.0 | MIT OR Apache-2.0 |
+| notify-types | 2.3.1 | MIT OR Apache-2.0 |
 | ntapi | 0.4.3 | Apache-2.0 OR MIT |
 | num | 0.4.3 | MIT OR Apache-2.0 |
 | num-bigint | 0.4.8 | MIT OR Apache-2.0 |
@@ -357,7 +357,9 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | objc2-quartz-core | 0.2.2 | MIT |
 | objc2-symbols | 0.2.2 | MIT |
 | objc2-ui-kit | 0.2.2 | MIT |
+| objc2-ui-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-uniform-type-identifiers | 0.2.2 | MIT |
+| objc2-uniform-type-identifiers | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-user-notifications | 0.2.2 | MIT |
 | once_cell | 1.21.4 | MIT OR Apache-2.0 |
 | openssl | 0.10.82 | Apache-2.0 |
@@ -502,21 +504,35 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | winapi-i686-pc-windows-gnu | 0.4.0 | MIT/Apache-2.0 |
 | winapi-util | 0.1.11 | Unlicense OR MIT |
 | winapi-x86_64-pc-windows-gnu | 0.4.0 | MIT/Apache-2.0 |
+| windows | 0.101.0 | MIT OR Apache-2.0 |
 | windows | 0.62.2 | MIT OR Apache-2.0 |
+| windows-collections | 0.101.0 | MIT OR Apache-2.0 |
 | windows-collections | 0.3.2 | MIT OR Apache-2.0 |
+| windows-core | 0.101.0 | MIT OR Apache-2.0 |
 | windows-core | 0.62.2 | MIT OR Apache-2.0 |
+| windows-future | 0.101.0 | MIT OR Apache-2.0 |
 | windows-future | 0.3.2 | MIT OR Apache-2.0 |
+| windows-implement | 0.101.0 | MIT OR Apache-2.0 |
 | windows-implement | 0.60.2 | MIT OR Apache-2.0 |
+| windows-interface | 0.101.0 | MIT OR Apache-2.0 |
 | windows-interface | 0.59.3 | MIT OR Apache-2.0 |
+| windows-link | 0.101.0 | MIT OR Apache-2.0 |
 | windows-link | 0.2.1 | MIT OR Apache-2.0 |
+| windows-numerics | 0.101.0 | MIT OR Apache-2.0 |
 | windows-numerics | 0.3.1 | MIT OR Apache-2.0 |
+| windows-reference | 0.101.0 | MIT OR Apache-2.0 |
+| windows-result | 0.101.0 | MIT OR Apache-2.0 |
 | windows-result | 0.4.1 | MIT OR Apache-2.0 |
+| windows-strings | 0.101.0 | MIT OR Apache-2.0 |
 | windows-strings | 0.5.1 | MIT OR Apache-2.0 |
 | windows-sys | 0.45.0 | MIT OR Apache-2.0 |
 | windows-sys | 0.52.0 | MIT OR Apache-2.0 |
+| windows-sys | 0.61.2 | MIT OR Apache-2.0 |
 | windows-targets | 0.42.2 | MIT OR Apache-2.0 |
 | windows-targets | 0.52.6 | MIT OR Apache-2.0 |
+| windows-threading | 0.101.0 | MIT OR Apache-2.0 |
 | windows-threading | 0.2.1 | MIT OR Apache-2.0 |
+| windows-time | 0.101.0 | MIT OR Apache-2.0 |
 | windows_aarch64_gnullvm | 0.42.2 | MIT OR Apache-2.0 |
 | windows_aarch64_gnullvm | 0.52.6 | MIT OR Apache-2.0 |
 | windows_aarch64_msvc | 0.42.2 | MIT OR Apache-2.0 |
@@ -538,6 +554,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | writeable | 0.6.4 | Unicode-3.0 |
 | xkbcommon-dl | 0.4.2 | MIT |
 | xkeysym | 0.2.1 | MIT OR Apache-2.0 OR Zlib |
+| xxhash-rust | 0.8.21 | BSL-1.0 |
 | yoke | 0.8.4 | Unicode-3.0 |
 | yoke-derive | 0.8.4 | Unicode-3.0 |
 | zerocopy | 0.8.63 | BSD-2-Clause OR Apache-2.0 OR MIT |

@@ -41,7 +41,7 @@ blake3 = "1"
 gix = { version = "0.91", default-features = false, features = ["sha1", "blocking-network-client", "blocking-http-transport-reqwest-native-tls", "worktree-mutation"] }
 ignore = "0.4"
 globset = "0.4"
-notify = "8"
+notify = "9"
 memory-stats = "1"
 tempfile = "3"
 proptest = { version = "1", default-features = false, features = ["std"] }
@@ -61,7 +61,7 @@ http = { version = "1", default-features = false }
 # Names the length-limit error of a request body, to tell "too large" from "client left".
 http-body-util = { version = "0.1", default-features = false }
 libc = "0.2"
-windows-sys = { version = "0.61", default-features = false }
+windows-sys = { version = "0.101", default-features = false }
 keyring-core = "1"
 # Reads a secret from the terminal without echo.
 rpassword = "7"
@@ -90,7 +90,7 @@ tree-sitter-swift = "0.7"
 tree-sitter-xml = "0.7"
 # Level 2 indexers (ADR 0033): a process group on Unix and a job object on Windows, so that a
 # timeout or cancel kills the indexer with every child it started. Safe API, no unsafe in our code.
-process-wrap = { version = "10", default-features = false, features = ["std", "process-group", "job-object", "creation-flags"] }
+process-wrap = { version = "11", default-features = false, features = ["std", "process-group", "job-object", "creation-flags"] }
 # Level 2 indexers: reads the memory of the process tree to enforce level2.max_memory_mb.
 sysinfo = { version = "0.40", default-features = false, features = ["system"] }
 serde_json = "1"
@@ -106,9 +106,9 @@ getrandom = "0.4"
 tracing = { version = "0.1", default-features = false, features = ["std"] }
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
 # The tray icon with its menu (ADR 0067) and the event loop it needs (no window backends: Linux has no tray), on Windows and macOS only.
-tray-icon = { version = "0.26", default-features = false }
+tray-icon = { version = "0.28", default-features = false }
 # The folder dialog of the operating system for "Browse" in the new-project form (ADR 0075), on Windows and macOS only.
-rfd = { version = "0.17", default-features = false }
+rfd = { version = "0.18", default-features = false }
 winresource = { version = "0.1", default-features = false }
 winit = { version = "0.30", default-features = false, features = ["rwh_06"] }
 clap = { version = "4", default-features = false, features = ["std", "help", "usage", "error-context"] }
