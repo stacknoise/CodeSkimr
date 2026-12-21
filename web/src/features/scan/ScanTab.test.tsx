@@ -293,6 +293,23 @@ async function shownWithCancel() {
   return shown();
 }
 
+/** Serves the tab Scan with its lists and the given answer of `snapshots.resolve_base`. */
+function serveBase(resolve: () => Response) {
+  serve({
+    "projects.list": () => answer([ROW]),
+    "status.info": () => answer(STATUS),
+    "scans.list": () => answer(HISTORY),
+    "snapshots.list": () => answer(SNAPSHOTS),
+    "snapshots.resolve_base": resolve,
+  });
+}
+
+/** A found base: the snapshot of the scan that read the tag. */
+function foundBase(snapshot: number, tag: string) {
+  return () =>
+    answer({ schema: 1, snapshot, scan: snapshot, created: 1, commit: null, branch: null, tag });
+}
+
 describe("the tab Scan", () => {
   it("lists the last scans with the duration of each, a dash where it was not stored and what each did", async () => {
     setLanguage("en");
@@ -425,23 +442,7 @@ describe("the tab Scan", () => {
   it("opens the change screen with the snapshot that a typed tag stands for as the base", async () => {
     setLanguage("en");
     navigate("/");
-    const resolved = (snapshot: number) => () =>
-      answer({
-        schema: 1,
-        snapshot,
-        scan: snapshot,
-        created: 1,
-        commit: null,
-        branch: null,
-        tag: "v0.9",
-      });
-    serve({
-      "projects.list": () => answer([ROW]),
-      "status.info": () => answer(STATUS),
-      "scans.list": () => answer(HISTORY),
-      "snapshots.list": () => answer(SNAPSHOTS),
-      "snapshots.resolve_base": resolved(4),
-    });
+    serveBase(foundBase(4, "v0.9"));
     const stop = await shown();
     const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
     const show = await list.findByRole("button", { name: "Show change" });
@@ -458,13 +459,7 @@ describe("the tab Scan", () => {
   it("says so when a base was never scanned, and when it is the current snapshot", async () => {
     setLanguage("en");
     navigate("/");
-    serve({
-      "projects.list": () => answer([ROW]),
-      "status.info": () => answer(STATUS),
-      "scans.list": () => answer(HISTORY),
-      "snapshots.list": () => answer(SNAPSHOTS),
-      "snapshots.resolve_base": () => answer({ code: "CMP-403" }, 404),
-    });
+    serveBase(() => answer({ code: "CMP-403" }, 404));
     const stop = await shown();
     const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
     fireEvent.input(await list.findByRole("combobox", { name: "Name of the base" }), {
@@ -473,22 +468,7 @@ describe("the tab Scan", () => {
     fireEvent.click(list.getByRole("button", { name: "Show change" }));
     expect(await list.findByText(/Scan that state first/)).toBeInTheDocument();
     expect(currentPath()).not.toBe("/change");
-    serve({
-      "projects.list": () => answer([ROW]),
-      "status.info": () => answer(STATUS),
-      "scans.list": () => answer(HISTORY),
-      "snapshots.list": () => answer(SNAPSHOTS),
-      "snapshots.resolve_base": () =>
-        answer({
-          schema: 1,
-          snapshot: 5,
-          scan: 5,
-          created: 1,
-          commit: null,
-          branch: null,
-          tag: "v1.0",
-        }),
-    });
+    serveBase(foundBase(5, "v1.0"));
     fireEvent.click(list.getByRole("button", { name: "Show change" }));
     expect(await list.findByText(/nothing changed since/)).toBeInTheDocument();
     stop();

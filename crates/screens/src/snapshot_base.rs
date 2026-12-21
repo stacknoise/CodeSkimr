@@ -3,10 +3,12 @@
 
 use std::sync::Arc;
 
-use codeskimr_application::access;
 use codeskimr_application::compare::{BaseAnswer, BaseKind, resolve_base};
-use codeskimr_application::error::CodedError;
-use codeskimr_application::registry::{Command, CommandDescriptor, Request};
+use codeskimr_application::{
+    access,
+    error::CodedError,
+    registry::{Command, CommandDescriptor, Request},
+};
 use codeskimr_domain::{Permission, ProjectId};
 use serde::Deserialize;
 

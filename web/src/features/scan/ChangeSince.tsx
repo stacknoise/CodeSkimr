@@ -1,4 +1,4 @@
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For, Show, type Accessor } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t, type MessageKey } from "../../shared/i18n/i18n";
@@ -45,46 +45,89 @@ export function baseScan(
   return snapshots.find((entry) => entry.snapshot === answer.snapshot)?.scan;
 }
 
+type Failure = ErrorCode | (typeof SINCE_NOTE)[keyof typeof SINCE_NOTE];
+
+/** The error code of a failure, `null` for the two notes that have none. */
+function codeOf(failure: Failure): ErrorCode | null {
+  return failure === SINCE_NOTE.current || failure === SINCE_NOTE.other ? null : failure;
+}
+
+const NOTE_TEXTS = {
+  [SINCE_NOTE.current]: I18N_KEYS.SCAN_SINCE_CURRENT,
+  [SINCE_NOTE.other]: I18N_KEYS.SCAN_SINCE_FAILED,
+} as const;
+
+/** What a lookup found, as text: a note, or the text of the error code. */
+function failureText(failure: Failure): string {
+  const code = codeOf(failure);
+  return code === null ? t(NOTE_TEXTS[failure as keyof typeof NOTE_TEXTS]) : errorText(code);
+}
+
+/** Looks the base up and opens the view Change with it; the failure, if any, is the result. */
+async function lookUp(
+  row: ProjectRow,
+  wanted: { kind: BaseKind; name: string },
+  snapshots: readonly SnapshotEntry[],
+): Promise<Failure | null> {
+  try {
+    const found = await runCommand<BaseAnswer>(COMMAND_RESOLVE_BASE, {
+      project: row.id,
+      ...wanted,
+    });
+    const scan = baseScan(found, snapshots);
+    if (scan === null) return SINCE_NOTE.current;
+    if (scan === undefined) return SINCE_NOTE.other;
+    compareWithCurrent(row.id, scan);
+    return null;
+  } catch (error) {
+    return failed(error).code ?? SINCE_NOTE.other;
+  }
+}
+
+/** The result of a failed lookup as a notice. */
+function Result(props: { failure: Failure }) {
+  return (
+    <NoticeBox
+      alert={props.failure !== SINCE_NOTE.current}
+      text={failureText(props.failure)}
+      code={codeOf(props.failure)}
+    />
+  );
+}
+
+/** The dropdown of the kind of the base. */
+function KindSelect(props: { kind: Accessor<BaseKind>; onChange: (kind: BaseKind) => void }) {
+  return (
+    <Select
+      small
+      aria-label={t(I18N_KEYS.SCAN_SINCE_KIND)}
+      value={props.kind()}
+      onChange={(event) => props.onChange(event.currentTarget.value as BaseKind)}
+    >
+      <For each={Object.values(BASE_KIND)}>
+        {(id) => <option value={id}>{t(KIND_TEXTS[id])}</option>}
+      </For>
+    </Select>
+  );
+}
+
 /** "Change since" (mock 126, ADR 0263): the base is named by a tag, a commit or a branch that a
  * scan read; the view Change then compares it with the current snapshot. A state no scan read is
  * not guessed, the failure says to scan it first. */
 export function ChangeSince(props: { row: ProjectRow; snapshots: readonly SnapshotEntry[] }) {
   const [kind, setKind] = createSignal<BaseKind>(BASE_KIND.tag);
   const [name, setName] = createSignal("");
-  const [failure, setFailure] = createSignal<
-    ErrorCode | (typeof SINCE_NOTE)[keyof typeof SINCE_NOTE] | null
-  >(null);
+  const [failure, setFailure] = createSignal<Failure | null>(null);
   const reason = () =>
     busyReason(props.row.id) ?? (name().trim() === "" ? t(I18N_KEYS.SCAN_SINCE_VALUE) : undefined);
   const show = async () => {
     setFailure(null);
-    try {
-      const found = await runCommand<BaseAnswer>(COMMAND_RESOLVE_BASE, {
-        project: props.row.id,
-        kind: kind(),
-        name: name().trim(),
-      });
-      const scan = baseScan(found, props.snapshots);
-      if (scan === null) setFailure(SINCE_NOTE.current);
-      else if (scan === undefined) setFailure(SINCE_NOTE.other);
-      else compareWithCurrent(props.row.id, scan);
-    } catch (error) {
-      setFailure(failed(error).code ?? SINCE_NOTE.other);
-    }
+    setFailure(await lookUp(props.row, { kind: kind(), name: name().trim() }, props.snapshots));
   };
   return (
     <div class={styles.since}>
       <span>{t(I18N_KEYS.SCAN_SINCE_LABEL)}</span>
-      <Select
-        small
-        aria-label={t(I18N_KEYS.SCAN_SINCE_KIND)}
-        value={kind()}
-        onChange={(event) => setKind(event.currentTarget.value as BaseKind)}
-      >
-        <For each={Object.values(BASE_KIND)}>
-          {(id) => <option value={id}>{t(KIND_TEXTS[id])}</option>}
-        </For>
-      </Select>
+      <KindSelect kind={kind} onChange={setKind} />
       <TextInput
         aria-label={t(I18N_KEYS.SCAN_SINCE_VALUE)}
         list={SINCE_NAMES_ID}
@@ -102,25 +145,7 @@ export function ChangeSince(props: { row: ProjectRow; snapshots: readonly Snapsh
       >
         {t(I18N_KEYS.SCAN_SINCE_SHOW)}
       </Button>
-      <Show when={failure()}>
-        {(code) => (
-          <NoticeBox
-            alert={code() !== SINCE_NOTE.current}
-            text={
-              code() === SINCE_NOTE.current
-                ? t(I18N_KEYS.SCAN_SINCE_CURRENT)
-                : code() === SINCE_NOTE.other
-                  ? t(I18N_KEYS.SCAN_SINCE_FAILED)
-                  : errorText(code() as ErrorCode)
-            }
-            code={
-              code() === SINCE_NOTE.current || code() === SINCE_NOTE.other
-                ? null
-                : (code() as ErrorCode)
-            }
-          />
-        )}
-      </Show>
+      <Show when={failure()}>{(found) => <Result failure={found()} />}</Show>
     </div>
   );
 }
