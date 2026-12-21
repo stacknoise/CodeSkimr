@@ -326,6 +326,13 @@ pub const PROJECTS_ADOPT_REPO_FILE_TITLE: &str = i18n::COMMAND_PROJECTS_ADOPT_RE
 /// Description key of `projects.adopt_repo_file`.
 pub const PROJECTS_ADOPT_REPO_FILE_DESCRIPTION: &str =
     i18n::COMMAND_PROJECTS_ADOPT_REPO_FILE_DESCRIPTION;
+/// Id of the command that gives a Git project another login.
+pub const PROJECTS_SET_CREDENTIAL: &str = "projects.set_credential";
+/// Title key of `projects.set_credential`.
+pub const PROJECTS_SET_CREDENTIAL_TITLE: &str = i18n::COMMAND_PROJECTS_SET_CREDENTIAL_TITLE;
+/// Description key of `projects.set_credential`.
+pub const PROJECTS_SET_CREDENTIAL_DESCRIPTION: &str =
+    i18n::COMMAND_PROJECTS_SET_CREDENTIAL_DESCRIPTION;
 /// Id of the command that lists the main projects with their sub projects.
 pub const PROJECTS_GROUPS: &str = "projects.groups";
 /// Title key of `projects.groups`.

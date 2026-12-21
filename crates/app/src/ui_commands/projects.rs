@@ -119,8 +119,7 @@ pub struct ProjectRow {
     pub location: String,
     /// Branch of a Git source.
     pub branch: Option<String>,
-    /// Name of the stored credential that a Git project logs in with (never the secret); `None`
-    /// for no login and for a folder project.
+    /// The stored login of a Git project, never a secret.
     pub credential: Option<String>,
     /// Commit of the newest snapshot, if it has one.
     pub commit: Option<String>,
@@ -211,14 +210,6 @@ fn left_out_more(overview: &ProjectOverview) -> u64 {
     all.saturating_sub(u64::try_from(overview.left_out.len()).unwrap_or(u64::MAX))
 }
 
-/// The name of the credential that a Git source logs in with.
-fn credential_of(source: &ProjectSource) -> Option<String> {
-    match source {
-        ProjectSource::Git { credential, .. } => credential.as_ref().map(ToString::to_string),
-        ProjectSource::Folder(_) => None,
-    }
-}
-
 fn project_row(
     overview: &ProjectOverview,
     (running_in, marked): (Option<&'static str>, bool),
@@ -232,7 +223,7 @@ fn project_row(
         kind: source.kind,
         location: source.location,
         branch: source.branch,
-        credential: credential_of(&overview.project.source),
+        credential: source.credential,
         commit: overview
             .latest
             .as_ref()

@@ -33,6 +33,7 @@ use crate::groups::{AddGroup, AddSubProjects, ProjectsGroups};
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
 use crate::mcp_usage::McpLogStats;
 use crate::ports::{AmbiguousPorts, DriftPorts, HotspotPorts, PathPorts, TestReachPorts};
+use crate::project_login::{LoginPorts, SetProjectCredential};
 use crate::repo_file::AdoptRepoFile;
 use crate::sources::MainSources;
 use crate::symbol_path::SymbolPath;
@@ -418,4 +419,16 @@ pub fn register_groups(
             sources,
         },
     )
+}
+
+/// Registers the command that gives a Git project another login (ADR 0264).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_project_login(
+    registry: &mut Registry,
+    ports: LoginPorts,
+) -> Result<(), CodedError> {
+    add(registry, SetProjectCredential::new(ports))
 }

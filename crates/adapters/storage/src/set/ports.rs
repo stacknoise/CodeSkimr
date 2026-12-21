@@ -556,3 +556,13 @@ impl InstructionStore for SqliteStore {
         InstructionStore::list_proposals(&*self.of_project(project)?, project)
     }
 }
+
+impl codeskimr_application::ports::ProjectLogins for SqliteStore {
+    fn set_credential(
+        &self,
+        id: ProjectId,
+        credential: Option<&codeskimr_domain::CredentialId>,
+    ) -> Result<Project, CodedError> {
+        Self::set_credential(self, id, credential)
+    }
+}
