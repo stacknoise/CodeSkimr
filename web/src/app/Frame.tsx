@@ -80,17 +80,21 @@ export function TopBar(props: { children?: JSX.Element }) {
 }
 
 /** The project in the top bar: a slash and the name, a link to the projects when `href` is
- * given. */
-export function Crumb(props: { name: string; href?: string }) {
+ * given. With `muted` the name has the colour of an inactive element (the main project in front of
+ * its sub project). */
+export function Crumb(props: { name: string; href?: string; muted?: boolean }) {
   return (
     <>
       <span class={styles.slash} aria-hidden={true}>
         {BREADCRUMB_SLASH}
       </span>
-      <Show when={props.href} fallback={<b class={styles.crumb}>{props.name}</b>}>
+      <Show
+        when={props.href}
+        fallback={<b class={props.muted ? styles.crumbMuted : styles.crumb}>{props.name}</b>}
+      >
         {(href) => (
           <a
-            class={styles.crumb}
+            class={props.muted ? styles.crumbMuted : styles.crumb}
             href={hrefOf(href())}
             onClick={(event) => {
               event.preventDefault();
