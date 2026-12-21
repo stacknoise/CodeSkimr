@@ -426,7 +426,17 @@ impl Activity {
 
     /// Closes the row of a run that ended. A run that was refused as a whole has no row yet: it
     /// gets one that is closed at once, so the panel says that stage 2 did not run, and why.
+    /// A project whose stage 2 is not active (not confirmed or not permitted) gets no row: there
+    /// is nothing to report about a run that nobody wanted.
     fn level2_finished(&self, done: &crate::events::Level2Finished) {
+        if self.open_of(JobKind::Level2, done.project).is_none()
+            && matches!(
+                done.reason,
+                Some(SkipReason::NotConfirmed | SkipReason::NotPermitted)
+            )
+        {
+            return;
+        }
         let status = if done.failed > 0 && done.checked == 0 {
             JobStatus::Failed
         } else if done.checked == 0 {
@@ -836,6 +846,15 @@ mod tests {
         assert_eq!(rows[0].skip, Some(SkipReason::Paused));
         assert!(rows[0].ended_ms.is_some());
         assert!(!rows[0].cancelable);
+    }
+
+    #[test]
+    fn a_run_refused_because_stage_2_is_not_active_leaves_no_row() {
+        for reason in [SkipReason::NotConfirmed, SkipReason::NotPermitted] {
+            let (activity, bus) = list();
+            bus.publish(&finished(0, 2, Some(reason)));
+            assert_eq!(activity.list().len(), 0);
+        }
     }
 
     #[test]
