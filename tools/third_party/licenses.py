@@ -93,7 +93,8 @@ def parse_atom(tokens):
 def expression_tree(expression):
     """The tree of an SPDX expression ('/' counts as OR, as in old Cargo manifests)."""
     spaced = (expression or "").replace("/", " OR ").replace("(", " ( ").replace(")", " ) ")
-    return parse(spaced.split())
+    tokens = spaced.split()
+    return parse(tokens) if tokens else ("and", [])
 
 
 def choose_ids(node, available):
