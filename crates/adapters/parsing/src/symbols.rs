@@ -1259,7 +1259,10 @@ mod tests {
             Some(" <s>\n a\n </s>")
         );
         // One line keeps its text as written, a line comment without the prefix is no doc.
-        assert_eq!(strip_line_prefixes(&prefixes, "/// a\n").as_deref(), Some(" a\n"));
+        assert_eq!(
+            strip_line_prefixes(&prefixes, "/// a\n").as_deref(),
+            Some(" a\n")
+        );
         assert_eq!(strip_line_prefixes(&prefixes, "// a\n"), None);
         assert_eq!(strip_line_prefixes(&prefixes, "/* a\n/// b\n*/"), None);
     }
