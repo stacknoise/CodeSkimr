@@ -25,6 +25,13 @@ function JumpFailed(props: { failure: Failure }) {
   );
 }
 
+/** The explorer shows the open project, so a symbol of another project opens that one first. */
+function showProject(id: number): void {
+  if (id !== activeProject()) {
+    openProject(id);
+  }
+}
+
 /** The tooltip of a link: where it leads, or why it is off. */
 function linkTitle(place: Place, project: number | undefined): string {
   return activeProject() === null && project === undefined
@@ -52,10 +59,7 @@ export function ExplorerLink(props: {
     }
     setFailure(null);
     props.onStart?.();
-    // The explorer shows the open project, so a symbol of another project opens that one first.
-    if (id !== activeProject()) {
-      openProject(id);
-    }
+    showProject(id);
     openInExplorer(id, props.place).then(
       () => props.onJump?.(),
       (error: unknown) => setFailure(failed(error)),
