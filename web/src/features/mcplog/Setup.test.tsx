@@ -79,18 +79,27 @@ describe("the tab Set up an agent of the MCP settings", () => {
     );
   });
 
-  it("offers only the projects that lie in a folder and fills the folder from one", async () => {
+  it("offers folder and Git projects and fills the folder from one", async () => {
     serveSetup();
     await openSetup();
     const choice = await screen.findByLabelText("Project");
     expect(screen.getByRole("option", { name: "shop" })).toBeInTheDocument();
-    expect(screen.queryByRole("option", { name: "lib" })).toBeNull();
+    expect(screen.getByRole("option", { name: "lib" })).toBeInTheDocument();
     fireEvent.change(choice, { target: { value: "/work/shop" } });
     expect(await screen.findByText("Put this into .mcp.json")).toBeInTheDocument();
     expect(screen.getByLabelText("Project folder")).toHaveValue("/work/shop");
     fireEvent.click(screen.getByRole("tab", { name: "CLAUDE.md" }));
     expect(screen.getByText("Put this into CLAUDE.md")).toBeInTheDocument();
     expect(bodyOf("agent_setup.get")).toEqual({ folder: "/work/shop", core_tools: false });
+  });
+
+  it("names a Git project by its number", async () => {
+    serveSetup();
+    await openSetup();
+    fireEvent.change(await screen.findByLabelText("Project"), { target: { value: "8" } });
+    expect(await screen.findByText("Put this into .mcp.json")).toBeInTheDocument();
+    expect(screen.getByLabelText("Project folder")).toHaveValue("8");
+    expect(bodyOf("agent_setup.get")).toEqual({ folder: "8", core_tools: false });
   });
 
   it("asks again with the short tool list when the switch is on", async () => {

@@ -33,11 +33,13 @@ const PART_TAB_PREFIX = "mcp-setup-part-";
 /** The value of the choice that names no project. */
 const NO_PROJECT = "";
 
-/** The projects that lie in a folder: a Git source has no folder to start an agent in. */
-const folderProjects = () =>
-  projects()
-    .filter((row) => row.kind === SOURCE_KIND.folder)
-    .map((row) => ({ value: row.location, text: row.name }));
+/** The projects to choose: a folder project is named by its folder, a Git project (it has no
+ * folder to start an agent in) by its number, which `codeskimr mcp --project` accepts. */
+const setupProjects = () =>
+  projects().map((row) => ({
+    value: row.kind === SOURCE_KIND.folder ? row.location : String(row.id),
+    text: row.name,
+  }));
 
 /** The dropdown of the projects and the field of the folder it fills. */
 function FolderChoice() {
@@ -52,7 +54,7 @@ function FolderChoice() {
           }}
         >
           <option value={NO_PROJECT}>{t(I18N_KEYS.MCP_SETUP_PROJECT_PICK)}</option>
-          <For each={sortedOptions(folderProjects(), (option) => option.text)}>
+          <For each={sortedOptions(setupProjects(), (option) => option.text)}>
             {(option) => <option value={option.value}>{option.text}</option>}
           </For>
         </Select>
