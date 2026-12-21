@@ -1,6 +1,6 @@
 //! A store of instructions in memory, for the tests of this crate and of the crates that use it
 //! (`test-doubles`). It keeps the rules of the real store: the revision check, the limits, the
-//! replacement of a proposal of the same author and the outdated proposals. It holds one project.
+//! replacement of a proposal of the same author and the outdated proposals. It keeps the documents of every project apart.
 
 use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -282,12 +282,24 @@ impl InstructionStore for MemoryInstructions {
         Ok(())
     }
 
-    fn list_instructions(&self, _project: ProjectId) -> Result<Vec<Instruction>, CodedError> {
-        Ok(self.state().documents.clone())
+    fn list_instructions(&self, project: ProjectId) -> Result<Vec<Instruction>, CodedError> {
+        let state = self.state();
+        let of_project = state
+            .documents
+            .iter()
+            .filter(|found| found.project == project);
+        Ok(of_project.cloned().collect())
     }
 
-    fn list_proposals(&self, _project: ProjectId) -> Result<Vec<Proposal>, CodedError> {
-        Ok(self.state().proposals.clone())
+    fn list_proposals(&self, project: ProjectId) -> Result<Vec<Proposal>, CodedError> {
+        let state = self.state();
+        let in_project = |found: &&Proposal| {
+            state
+                .documents
+                .iter()
+                .any(|document| document.id == found.instruction && document.project == project)
+        };
+        Ok(state.proposals.iter().filter(in_project).cloned().collect())
     }
 }
 

@@ -563,6 +563,10 @@ pub const BASELINE_LINE_BREAK: &str = "\n";
 /// one document from filling the context of an agent.
 /// Fixed limit (ADR 0221): bounds untrusted text that is stored.
 pub const INSTRUCTION_BODY_MAX: usize = 32_768;
+
+/// The part of the budget and of the number of documents that the text inherited from a main
+/// project may take at most (one third, ADR 0269); the project's own text gets the rest.
+pub const INHERITED_SHARE: usize = 3;
 /// Most characters of the title of an instruction.
 /// Fixed limit (ADR 0221): bounds untrusted text that is stored.
 pub const INSTRUCTION_TITLE_MAX: usize = 200;

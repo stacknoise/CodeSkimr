@@ -10,8 +10,8 @@ use codeskimr_domain::{
     InstructionVisibility, Place, ProjectId, Proposal, ScopeKind, Trust,
 };
 
-use super::{InstructionService, Viewer};
-use crate::consts::{SCOPE_RANK_FOLDER, SCOPE_RANK_PROJECT};
+use super::{InstructionService, Viewer, is_public};
+use crate::consts::{INHERITED_SHARE, SCOPE_RANK_FOLDER, SCOPE_RANK_PROJECT};
 use crate::error::CodedError;
 
 /// What the list narrows to; a field that is `None` does not narrow.
@@ -82,6 +82,24 @@ pub struct Handed {
     pub unreviewed: Vec<Unreviewed>,
     /// How many unreviewed texts did not fit the room.
     pub unreviewed_omitted: usize,
+    /// What the project inherits from its main project, if it has one (ADR 0269).
+    pub inherited: Inherited,
+}
+
+/// Approved text of a main project that a sub project is handed along with its own.
+///
+/// Only the documents for the whole project (scope `project`) are inherited: a main project has
+/// no symbols, modules or scan of its own, and its folders are not those of a sub project.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Inherited {
+    /// The main project the text comes from; `None` if the project has no main project.
+    pub from: Option<ProjectId>,
+    /// The approved documents, as far as the room reaches.
+    pub approved: Vec<Instruction>,
+    /// How many approved documents the main project has for all its sub projects.
+    pub total: usize,
+    /// Whether approved text was left out for the room.
+    pub cut: bool,
 }
 
 /// What a person sees for a place of the project (the explorer panel, ADR 0153 package 5).
@@ -225,6 +243,7 @@ impl InstructionService {
         (place, ask): (&Place<'_>, HandoutAsk),
     ) -> Result<Handed, CodedError> {
         let viewer = Viewer::Agent(agent);
+        let (inherited, ask) = self.inherit(project, ask)?;
         let mut covering: Vec<Instruction> = self
             .store
             .list_instructions(project)?
@@ -233,6 +252,7 @@ impl InstructionService {
             .collect();
         covering.sort_by_key(|found| (rank(found.scope.kind), found.id));
         let mut handed = approved_part(&covering, &ask);
+        handed.inherited = inherited;
         if ask.include_unreviewed {
             let proposals = self.store.list_proposals(project)?;
             let found = unreviewed_part(&covering, &proposals, viewer);
@@ -240,6 +260,58 @@ impl InstructionService {
                 fit_room(found, self.limits.unreviewed);
         }
         Ok(handed)
+    }
+}
+
+impl InstructionService {
+    /// The approved text of the main project of `project` for all its sub projects, within a
+    /// share of `ask`, and the ask that is left for the text of the project itself.
+    ///
+    /// The main project is found only through the placement of the project, never by a name
+    /// (ADR 0256 point 7); a project without a main project, or a service without the groups,
+    /// inherits nothing. Only approved text for all agents is inherited, never an own text or a
+    /// proposal of the main project (ADR 0269).
+    fn inherit(
+        &self,
+        project: ProjectId,
+        ask: HandoutAsk,
+    ) -> Result<(Inherited, HandoutAsk), CodedError> {
+        let parent = match &self.groups {
+            Some(groups) => groups.placement(project)?.and_then(|found| found.parent),
+            None => None,
+        };
+        let Some(parent) = parent else {
+            return Ok((Inherited::default(), ask));
+        };
+        let covering: Vec<Instruction> = self
+            .store
+            .list_instructions(parent)?
+            .into_iter()
+            .filter(|found| is_public(found) && found.scope.kind == ScopeKind::Project)
+            .collect();
+        let share = HandoutAsk {
+            budget: ask.budget / INHERITED_SHARE,
+            limit: ask.limit.div_ceil(INHERITED_SHARE),
+            include_unreviewed: false,
+        };
+        let mut handed = approved_part(&covering, &share);
+        let used: usize = handed
+            .approved
+            .iter()
+            .map(|found| found.content.body.len())
+            .sum();
+        let left = HandoutAsk {
+            budget: ask.budget.saturating_sub(used),
+            limit: ask.limit.saturating_sub(handed.approved.len()),
+            ..ask
+        };
+        let inherited = Inherited {
+            from: Some(parent),
+            total: handed.approved_total,
+            cut: handed.approved_cut,
+            approved: std::mem::take(&mut handed.approved),
+        };
+        Ok((inherited, left))
     }
 }
 

@@ -66,6 +66,9 @@ pub fn risks() -> RiskLimits {
 }
 
 pub const PROJECT: ProjectId = ProjectId::new(1);
+
+/// The main project of `PROJECT` in the tests that use `grouped_instruction_service`.
+pub const MAIN_PROJECT: ProjectId = ProjectId::new(9);
 pub const SNAPSHOT: SnapshotId = SnapshotId::new(10);
 pub const SCANNED_AT: i64 = 1_000;
 pub const NOW: i64 = 1_090;
@@ -478,12 +481,12 @@ pub struct FakeProjects;
 
 impl ProjectRepository for FakeProjects {
     fn project(&self, id: ProjectId) -> Result<Project, CodedError> {
-        if id != PROJECT {
+        if id != PROJECT && id != MAIN_PROJECT {
             return Err(CodedError::new(ErrorCode::ProjectNotFound));
         }
         Ok(Project {
             id,
-            name: ProjectName::new("Shop").unwrap(),
+            name: ProjectName::new(if id == MAIN_PROJECT { "Main" } else { "Shop" }).unwrap(),
             source: ProjectSource::Folder(FolderPath::new("/work/shop").unwrap()),
             layers: vec![
                 Layer {
@@ -1894,6 +1897,64 @@ pub fn instruction_service(store: &Arc<MemoryInstructions>) -> Arc<InstructionSe
         Arc::new(NoRedaction),
         Arc::new(FixedClock),
     ))
+}
+
+/// The service of the instructions over `store`, where `PROJECT` is a sub project of
+/// `MAIN_PROJECT` (ADR 0269).
+pub fn grouped_instruction_service(store: &Arc<MemoryInstructions>) -> Arc<InstructionService> {
+    let service = InstructionService::new(
+        (store.clone(), store.clone()),
+        Arc::new(NoRedaction),
+        Arc::new(FixedClock),
+    );
+    Arc::new(service.with_groups(Arc::new(MainOfProject)))
+}
+
+/// `PROJECT` lies below `MAIN_PROJECT`; nothing else is placed.
+struct MainOfProject;
+
+impl codeskimr_application::ports::ProjectGroups for MainOfProject {
+    fn placement(&self, id: ProjectId) -> Result<Option<codeskimr_domain::Placement>, CodedError> {
+        Ok((id == PROJECT).then(|| codeskimr_domain::Placement {
+            parent: Some(MAIN_PROJECT),
+            path: codeskimr_domain::RelativePath::new("backend").unwrap(),
+        }))
+    }
+
+    fn sub_projects(
+        &self,
+        _: ProjectId,
+    ) -> Result<codeskimr_application::ports::SubFolders, CodedError> {
+        Ok(Vec::new())
+    }
+
+    fn clone_paths(
+        &self,
+        _: &ProjectSource,
+    ) -> Result<Vec<codeskimr_domain::RelativePath>, CodedError> {
+        Ok(Vec::new())
+    }
+
+    fn groups(&self) -> Result<codeskimr_application::ports::GroupList, CodedError> {
+        Ok(Vec::new())
+    }
+
+    fn add_group(
+        &self,
+        _: ProjectName,
+        _: ProjectSource,
+        _: &[codeskimr_application::ports::SubProjectRequest],
+    ) -> Result<codeskimr_application::ports::ProjectGroup, CodedError> {
+        Err(CodedError::new(ErrorCode::ProjectNotFound))
+    }
+
+    fn add_sub_projects(
+        &self,
+        _: ProjectId,
+        _: &[codeskimr_application::ports::SubProjectRequest],
+    ) -> Result<Vec<Project>, CodedError> {
+        Ok(Vec::new())
+    }
 }
 
 /// Tools over the same fakes, with these annotations and this service of the instructions.
