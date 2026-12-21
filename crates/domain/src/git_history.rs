@@ -7,8 +7,10 @@
 
 use crate::consts::{
     AUTHOR_DISPLAY_INITIALS, AUTHOR_DISPLAY_NAME, AUTHOR_DISPLAY_OFF, AUTHOR_DISPLAY_PSEUDONYM,
-    GIT_DEPTH_MAX_MONTHS, GIT_DEPTH_STANDARD_MONTHS,
+    GIT_COMMIT_DEBUG_HASH, GIT_COMMIT_DEBUG_NAME, GIT_COMMIT_DEBUG_TIME, GIT_DEPTH_MAX_MONTHS,
+    GIT_DEPTH_STANDARD_MONTHS,
 };
+use crate::snapshot::CommitHash;
 use crate::vocabulary::labeled_enum;
 
 labeled_enum!(
@@ -76,4 +78,38 @@ pub struct GitHistoryCounts {
     pub commits: u64,
     /// Number of different authors among them.
     pub authors: u64,
+}
+
+/// One commit as the reader finds it in a repository, before anything is stored.
+///
+/// It carries the address and the name of the author, which are personal data: the type lives only
+/// in memory between the reader and the store, and its `Debug` text shows neither (ADR 0263,
+/// point 12). The store turns the address into a salted hash and keeps the name only while the
+/// project shows names.
+#[derive(Clone, PartialEq, Eq)]
+pub struct GitCommitRead {
+    /// The commit.
+    pub hash: CommitHash,
+    /// When it was committed, in seconds since the Unix epoch.
+    pub committed: i64,
+    /// The address of the author, as written in the commit.
+    pub author_email: String,
+    /// The name of the author, as written in the commit.
+    pub author_name: String,
+    /// The first line of the message, cleaned of control characters and cut to a limit. Secrets
+    /// are masked by the caller before it hands the commit to the store (S-01).
+    pub subject: String,
+    /// The files the commit changed; empty for a merge or for a commit that changed more files
+    /// than the limit allows.
+    pub paths: Vec<String>,
+}
+
+impl std::fmt::Debug for GitCommitRead {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct(GIT_COMMIT_DEBUG_NAME)
+            .field(GIT_COMMIT_DEBUG_HASH, &self.hash)
+            .field(GIT_COMMIT_DEBUG_TIME, &self.committed)
+            .finish_non_exhaustive()
+    }
 }

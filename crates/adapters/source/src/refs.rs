@@ -8,8 +8,9 @@
 //! Names come from a foreign repository, so they are cleaned before use.
 //!
 //! Residual risk: a link that appears between the checks and the opening of the repository is not
-//! caught (a race of the kind S-07 names for the paths of the instructions); what it could reach
-//! is read as refs only, and no content of it is stored beyond the cleaned names.
+//! caught (a race of the kind S-07 names for the paths of the instructions). What it could reach
+//! is read as refs, and for the history (`history.rs`) as commit metadata and file names, which
+//! are stored for the project; no file content is ever stored.
 
 use std::fs;
 use std::path::Path;
@@ -20,9 +21,9 @@ use gix::object::Kind;
 use gix::{ObjectId, Repository};
 
 use crate::consts::{
-    ALTERNATES_FILE, COMMONDIR_FILE, FORMAT_CHARACTERS, GIT_DIR_NAME, GIT_PLAIN_FILES,
-    GIT_PLAIN_FOLDERS, MAX_DELTA_CHAIN, MAX_LABEL_READ_CHARS, MAX_PEEL_DEPTH, MAX_TAG_OBJECT_BYTES,
-    MAX_TAG_SEARCH_MS, MAX_TAGS_READ,
+    ALTERNATES_FILE, COMMONDIR_FILE, FORMAT_CHARACTERS, GIT_DIR_NAME, GIT_OPTIONAL_PLAIN_FILES,
+    GIT_PLAIN_FILES, GIT_PLAIN_FOLDERS, MAX_DELTA_CHAIN, MAX_LABEL_READ_CHARS, MAX_PEEL_DEPTH,
+    MAX_TAG_OBJECT_BYTES, MAX_TAG_SEARCH_MS, MAX_TAGS_READ,
 };
 
 /// The commit and the refs of the repository in `folder`; `None` if `folder` has no repository
@@ -74,7 +75,12 @@ fn stands_alone(git_dir: &Path) -> bool {
     let nothing_else = [COMMONDIR_FILE, ALTERNATES_FILE]
         .iter()
         .all(|name| fs::symlink_metadata(git_dir.join(name)).is_err());
+    let optional_plain = GIT_OPTIONAL_PLAIN_FILES.iter().all(|name| {
+        let path = git_dir.join(name);
+        fs::symlink_metadata(&path).is_err() || is_plain(&path, false)
+    });
     nothing_else
+        && optional_plain
         && GIT_PLAIN_FILES
             .iter()
             .all(|name| is_plain(&git_dir.join(name), false))
@@ -84,7 +90,7 @@ fn stands_alone(git_dir: &Path) -> bool {
 }
 
 /// Opens the repository of `folder` if it may be read.
-fn open(folder: &Path) -> Option<Repository> {
+pub(crate) fn open(folder: &Path) -> Option<Repository> {
     let git_dir = folder.join(GIT_DIR_NAME);
     // `symlink_metadata` does not follow a link, so a link or a file named `.git` is refused.
     if !is_plain(&git_dir, true) || !stands_alone(&git_dir) {
@@ -96,7 +102,7 @@ fn open(folder: &Path) -> Option<Repository> {
 
 /// The commit a ref points at, through at most `MAX_PEEL_DEPTH` tag objects; `None` if an object
 /// is missing, too big, too deep in a pack, or not a commit or a tag.
-fn commit_of(repository: &Repository, target: ObjectId) -> Option<ObjectId> {
+pub(crate) fn commit_of(repository: &Repository, target: ObjectId) -> Option<ObjectId> {
     let mut id = target;
     for _ in 0..MAX_PEEL_DEPTH {
         let header = repository.find_header(id).ok()?;
@@ -152,29 +158,23 @@ fn kept(character: char) -> bool {
 /// The name without control and format characters, cut at `MAX_LABEL_READ_CHARS`; `None` if
 /// nothing is left of it. The app masks secrets in it and shortens it (ADR 0263).
 fn label(raw: &str) -> Option<RefLabel> {
+    RefLabel::new(clean_text(raw, MAX_LABEL_READ_CHARS)).ok()
+}
+
+/// `raw` without control and format characters, trimmed and cut at `limit` characters.
+pub(crate) fn clean_text(raw: &str, limit: usize) -> String {
     let cleaned: String = raw
         .chars()
         .filter(|character| kept(*character))
-        .take(MAX_LABEL_READ_CHARS)
+        .take(limit)
         .collect();
-    RefLabel::new(cleaned.trim()).ok()
+    cleaned.trim().to_owned()
 }
 
 #[cfg(test)]
 mod tests {
-    use std::process::Command;
-
     use super::*;
-
-    fn git(dir: &Path, args: &[&str]) {
-        let status = Command::new("git")
-            .current_dir(dir)
-            .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
-            .args(args)
-            .status()
-            .unwrap();
-        assert!(status.success(), "git {args:?}");
-    }
+    use crate::testing_git::git;
 
     #[test]
     fn only_the_first_tags_by_name_are_looked_at() {

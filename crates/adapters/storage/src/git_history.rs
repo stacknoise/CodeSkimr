@@ -6,7 +6,8 @@
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::GitHistoryStore;
 use codeskimr_domain::{
-    AuthorDisplay, GIT_DEPTH_MAX_MONTHS, GitHistoryCounts, GitHistorySettings, ProjectId,
+    AuthorDisplay, GIT_DEPTH_MAX_MONTHS, GitCommitRead, GitHistoryCounts, GitHistorySettings,
+    ProjectId,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
@@ -15,6 +16,7 @@ use crate::consts::{
     SETTING_GIT_DEPTH, SETTING_GIT_DISPLAY, SETTING_GIT_ENABLED, SETTING_GIT_NAMES_OUT,
 };
 use crate::error::StorageResult;
+use crate::git_import::import;
 use crate::projects::load_project;
 use crate::sql;
 use crate::store::ProjectDb;
@@ -135,6 +137,19 @@ impl GitHistoryStore for ProjectDb {
                 tx.execute(statement, [])?;
             }
             Ok(found)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn import_git_commits(
+        &self,
+        project: ProjectId,
+        commits: &[GitCommitRead],
+    ) -> Result<u64, CodedError> {
+        self.write(|tx| {
+            load_project(tx, project)?;
+            let keep_names = load_settings(tx)?.display.keeps_names();
+            import(tx, commits, keep_names)
         })
         .map_err(CodedError::from)
     }

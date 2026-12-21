@@ -75,6 +75,14 @@ pub const SETTING_GIT_DEPTH: &str = "git_history_depth_months";
 pub const SETTING_GIT_DISPLAY: &str = "git_history_author_display";
 /// Whether names may leave in REST, MCP and exports.
 pub const SETTING_GIT_NAMES_OUT: &str = "git_history_names_in_exports";
+/// What a pseudonym of an author starts with.
+pub const GIT_PSEUDONYM_PREFIX: &str = "P-";
+/// How many hexadecimal characters of the author key a pseudonym starts with.
+pub const GIT_PSEUDONYM_MIN_HEX: usize = 8;
+/// How many more characters a pseudonym takes when another author has the same one.
+pub const GIT_PSEUDONYM_STEP_HEX: usize = 4;
+/// The most characters of the author key a pseudonym takes (the key itself has 64).
+pub const GIT_PSEUDONYM_MAX_HEX: usize = 64;
 
 /// The key of the number of scans a project keeps in `project_settings` (ADR 0133).
 pub const SETTING_RETENTION_COUNT: &str = "retention_count";

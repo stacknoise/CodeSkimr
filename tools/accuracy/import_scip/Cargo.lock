@@ -210,6 +210,7 @@ dependencies = [
 name = "codeskimr_storage"
 version = "1.0.0"
 dependencies = [
+ "blake3",
  "codeskimr_application",
  "codeskimr_codes",
  "codeskimr_domain",

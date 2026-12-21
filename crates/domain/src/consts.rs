@@ -212,6 +212,12 @@ pub const AUTHOR_DISPLAY_NAME: &str = "name";
 pub const GIT_DEPTH_STANDARD_MONTHS: u32 = 12;
 /// The largest depth that can be chosen in months; "everything" is chosen on its own.
 pub const GIT_DEPTH_MAX_MONTHS: u32 = 600;
+/// The name of a read commit in its `Debug` text, which shows no person (ADR 0263).
+pub const GIT_COMMIT_DEBUG_NAME: &str = "GitCommitRead";
+/// The field of the commit hash in that text.
+pub const GIT_COMMIT_DEBUG_HASH: &str = "hash";
+/// The field of the commit time in that text.
+pub const GIT_COMMIT_DEBUG_TIME: &str = "committed";
 
 /// Label of `ScanOrigin::Terminal`.
 pub const ORIGIN_TERMINAL: &str = "terminal";
