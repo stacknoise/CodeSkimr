@@ -136,10 +136,39 @@ function Send(props: {
   );
 }
 
-/** The start page of the tab (mock 111 A): on the left the facts of what is sent, on the right the
- * instruction and the exact code, the button that sends directly under the facts on the left. Opening the tab sends nothing.
- * `unit` is the choice of files of a module or a namespace; it stands under the facts (ADR 0257
- * point 3). */
+/** The left column: the box of what is sent, the choice of files of a unit and, directly under
+ * them, the button that sends with its notes. */
+function Left(props: {
+  preview: ReviewPreview;
+  starting: boolean;
+  hasResult: boolean;
+  unit?: JSX.Element;
+  onStart: () => void;
+  onBack: () => void;
+}) {
+  const isUnit = () => props.preview.unit === true;
+  return (
+    <div class={styles.column}>
+      <section class={styles.card}>
+        <Sent preview={props.preview} />
+        {props.unit}
+      </section>
+      <Send
+        provider={props.preview.provider}
+        unit={isUnit()}
+        disabled={props.starting || reviewPreviewing() || (isUnit() && reviewUnitBlocked())}
+        hasResult={props.hasResult}
+        onStart={props.onStart}
+        onBack={props.onBack}
+      />
+    </div>
+  );
+}
+
+/** The start page of the tab (mock 111 A): on the left the facts of what is sent with the button
+ * that sends directly under them, on the right the instruction and the exact code. Opening the tab
+ * sends nothing. `unit` is the choice of files of a module or a namespace; it stands under the
+ * facts (ADR 0257 point 3). */
 export function ReviewStart(props: {
   project: number;
   symbol: number;
@@ -155,29 +184,17 @@ export function ReviewStart(props: {
       <LoadFailure failure={reviewPreviewFailure()} fallback={I18N_KEYS.REVIEW_FAILED} />
       <Show when={reviewPreview()?.symbol === props.symbol ? reviewPreview() : null}>
         {(preview) => (
-          <>
-            <div class={styles.grid}>
-              <div class={styles.column}>
-                <section class={styles.card}>
-                  <Sent preview={preview()} />
-                  {props.unit}
-                </section>
-                <Send
-                  provider={preview().provider}
-                  unit={preview().unit === true}
-                  disabled={
-                    props.starting ||
-                    reviewPreviewing() ||
-                    (preview().unit === true && reviewUnitBlocked())
-                  }
-                  hasResult={props.hasResult}
-                  onStart={props.onStart}
-                  onBack={props.onBack}
-                />
-              </div>
-              <Instruction project={props.project} symbol={props.symbol} preview={preview()} />
-            </div>
-          </>
+          <div class={styles.grid}>
+            <Left
+              preview={preview()}
+              starting={props.starting}
+              hasResult={props.hasResult}
+              unit={props.unit}
+              onStart={props.onStart}
+              onBack={props.onBack}
+            />
+            <Instruction project={props.project} symbol={props.symbol} preview={preview()} />
+          </div>
         )}
       </Show>
     </>
