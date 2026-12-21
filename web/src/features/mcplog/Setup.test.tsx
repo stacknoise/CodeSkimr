@@ -34,8 +34,13 @@ function serveSetup() {
     "mcp_log.list": () => answer(LOG),
     "mcp_log.settings": () => answer(SETTINGS),
     "agent_setup.get": () => answer(PARTS),
+    "projects.groups": () => answer(groupsOf.value),
   });
 }
+
+const groupsOf: { value: { main: number; subs: { project: number; path: string }[] }[] } = {
+  value: [],
+};
 
 function lastBody(): Record<string, unknown> {
   const calls = fetchMock.mock.calls.filter(([path]) => String(path).endsWith("agent_setup.get"));
@@ -79,18 +84,45 @@ describe("the tab Set up an agent of the MCP settings", () => {
     );
   });
 
-  it("offers only the projects that lie in a folder and fills the folder from one", async () => {
+  it("offers folder and Git projects and fills the folder from one", async () => {
     serveSetup();
     await openSetup();
     const choice = await screen.findByLabelText("Project");
     expect(screen.getByRole("option", { name: "shop" })).toBeInTheDocument();
-    expect(screen.queryByRole("option", { name: "lib" })).toBeNull();
+    expect(screen.getByRole("option", { name: "lib" })).toBeInTheDocument();
     fireEvent.change(choice, { target: { value: "/work/shop" } });
     expect(await screen.findByText("Put this into .mcp.json")).toBeInTheDocument();
     expect(screen.getByLabelText("Project folder")).toHaveValue("/work/shop");
     fireEvent.click(screen.getByRole("tab", { name: "CLAUDE.md" }));
     expect(screen.getByText("Put this into CLAUDE.md")).toBeInTheDocument();
     expect(bodyOf("agent_setup.get")).toEqual({ folder: "/work/shop", core_tools: false });
+  });
+
+  it("names a Git project by its number and shows its name", async () => {
+    serveSetup();
+    await openSetup();
+    fireEvent.change(await screen.findByLabelText("Project"), { target: { value: "8" } });
+    expect(await screen.findByText("Put this into .mcp.json")).toBeInTheDocument();
+    expect(screen.getByLabelText("Project folder")).toHaveValue("8");
+    expect(screen.getByRole("option", { name: "lib", selected: true })).toBeInTheDocument();
+    expect(bodyOf("agent_setup.get")).toEqual({ folder: "8", core_tools: false });
+  });
+
+  it("lists sub projects indented below their main project", async () => {
+    groupsOf.value = [{ main: 7, subs: [{ project: 9, path: "web" }] }];
+    listed.rows = [
+      { id: 9, name: "Web", kind: "folder", location: "/work/shop/web" },
+      { id: 8, name: "lib", kind: "git", location: "https://example.org/lib.git" },
+      { id: 7, name: "shop", kind: "folder", location: "/work/shop" },
+    ];
+    serveSetup();
+    await openSetup();
+    await screen.findByLabelText("Project");
+    await waitFor(() => {
+      const names = screen.getAllByRole("option").map((option) => option.textContent);
+      expect(names).toEqual(["Choose a project", "lib", "shop", "\u00a0\u00a0\u00a0Web"]);
+    });
+    groupsOf.value = [];
   });
 
   it("asks again with the short tool list when the switch is on", async () => {

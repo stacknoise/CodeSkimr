@@ -26,10 +26,10 @@ codeskimr scan <path|git-url> [--branch <name>] [--json] [--watch] [--credential
 ## `codeskimr mcp`
 
 ```
-codeskimr mcp [--project <folder>] [--tools core|all]
+codeskimr mcp [--project <folder|ID>] [--tools core|all]
 ```
 
-Serves the three tools of WP-26 over stdin and stdout for the project in `--project` (default: the current folder). The folder must have been scanned before; otherwise the command stops with `PRJ-201` (not registered) or `MCP-203` (registered, but no snapshot). Nothing but the protocol is written to standard output; errors go to standard error. `--tools core` offers only the twelve tools that most conversations use, so the agent reads a much shorter tool list; the other tools are neither listed nor callable. `--tools all` (the default) offers every tool (ADR 0241).
+Serves the three tools of WP-26 over stdin and stdout for the project in `--project` (default: the current folder). A Git project has no folder of its own: name it by its id, its URL or its name. The project must have been scanned before; otherwise the command stops with `PRJ-201` (not registered) or `MCP-203` (registered, but no snapshot). Nothing but the protocol is written to standard output; errors go to standard error. `--tools core` offers only the twelve tools that most conversations use, so the agent reads a much shorter tool list; the other tools are neither listed nor callable. `--tools all` (the default) offers every tool (ADR 0241).
 
 ## `codeskimr credential`
 
