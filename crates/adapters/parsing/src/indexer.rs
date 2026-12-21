@@ -117,7 +117,7 @@ pub struct ToolManifest {
     pub version_args: Vec<String>,
     /// Oldest version that works, such as `0.2.0`.
     pub min_version: String,
-    /// The version the pack was checked with, such as `2.120.132`; a newer or older tool that
+    /// The version the pack was checked with, such as `2.120.149`; a newer or older tool that
     /// still passes `min_version` is shown as not tested.
     #[serde(default)]
     pub tested_version: Option<String>,
