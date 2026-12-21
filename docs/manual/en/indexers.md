@@ -154,6 +154,14 @@ For Node.js (`scip-typescript`) the limit also sets the heap of the process (thr
 
 The indexer gets a cleared environment with an allow list (no token or secret of CodeSkimr reaches it), runs in its own process group, and its output is redacted before it is logged. **The network is not blocked**, because restoring packages needs it; this is the main residual risk and the reason for the confirmation.
 
+## Rust: code for the other operating system
+
+Rust code can apply to one system only, such as `#[cfg(unix)]` or `#[cfg(windows)]` in front of a function, a module or a test. rust-analyzer reads one system per run and leaves out the code of the other. So that these places do not stay ambiguous, CodeSkimr starts a second run for the other system after the first one: for Linux on Windows, for Windows on Linux and macOS. The second run only adds: what the first run checked stays, and it creates no symbols.
+
+- It needs no setup, but time: the run time of the Rust check roughly doubles.
+- If it fails, the log says so (`level2_second_run_failed`). The result of the first run stays, and the scan counts as checked.
+- The other system is a Rust analysis setting (the target of the other system is not installed). Nothing is built for it.
+
 ## Projects with several workspaces
 
 Some indexers need a project file in their working folder (`Cargo.toml` for rust-analyzer, a solution or `.csproj` for scip-dotnet, `pom.xml` or `build.gradle` for scip-java). If it is missing, the language is shown as skipped and not applicable, not as failed: Java or Kotlin files that only serve as test material, without a Maven or Gradle build, are no error.

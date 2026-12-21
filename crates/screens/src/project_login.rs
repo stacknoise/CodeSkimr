@@ -1,5 +1,5 @@
 //! The command behind the login of a Git project that exists: choosing another stored credential
-//! or none (ADR 0264). Only the name of the credential travels; the secret stays in the keystore.
+//! or none (ADR 0267). Only the name of the credential travels; the secret stays in the keystore.
 
 use std::sync::Arc;
 
@@ -95,7 +95,7 @@ impl Command for SetProjectCredential {
         access::require(request.principal, Permission::RegisterProject)?;
         let credential = self.named(request.input.credential.as_deref())?;
         let id = ProjectId::new(request.input.project);
-        // The scan loads the project and writes it back: no scan may run meanwhile (ADR 0264).
+        // The scan loads the project and writes it back: no scan may run meanwhile (ADR 0267).
         let mut guards = vec![self.ports.locks.try_lock(id)?];
         for (sub, _) in self.ports.groups.sub_projects(id)? {
             guards.push(self.ports.locks.try_lock(sub)?);

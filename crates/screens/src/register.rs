@@ -441,7 +441,7 @@ pub fn register_groups(
     )
 }
 
-/// Registers the command that gives a Git project another login (ADR 0264).
+/// Registers the command that gives a Git project another login (ADR 0267).
 ///
 /// # Errors
 ///

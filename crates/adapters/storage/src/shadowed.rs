@@ -11,13 +11,13 @@ use crate::error::StorageResult;
 use crate::sql;
 
 /// A position in a file: line and column, compared in this order.
-type Place = (i64, i64);
+pub(crate) type Place = (i64, i64);
 
 /// The range of a reference.
-#[derive(Debug, Clone, Copy)]
-struct Range {
-    start: Place,
-    end: Place,
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) struct Range {
+    pub(crate) start: Place,
+    pub(crate) end: Place,
 }
 
 /// The verified ranges of a file, ready to tell whether another range touches one of them.
@@ -53,7 +53,7 @@ impl Verified {
 }
 
 /// Reads a range from four consecutive columns, beginning at `first`.
-fn range_of(row: &rusqlite::Row<'_>, first: usize) -> rusqlite::Result<Range> {
+pub(crate) fn range_of(row: &rusqlite::Row<'_>, first: usize) -> rusqlite::Result<Range> {
     let mut next = first;
     let mut column = || {
         next += 1;

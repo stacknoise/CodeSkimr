@@ -192,6 +192,14 @@ pub const SCRIPTS: &[(&str, &str)] = &[
         "scip-php-run",
         include_str!("../../../../tools/scip-php-run/run.php"),
     ),
+    (
+        "rust-target-windows",
+        include_str!("../../../../tools/rust-target/windows.json"),
+    ),
+    (
+        "rust-target-linux",
+        include_str!("../../../../tools/rust-target/linux.json"),
+    ),
 ];
 
 /// The separator of a project-relative path, which is `/` on every system.
