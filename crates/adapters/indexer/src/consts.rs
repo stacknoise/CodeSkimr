@@ -97,6 +97,22 @@ pub const READ_CHUNK: usize = 8 * 1024;
 /// Most bytes of each console stream that are kept (the end of it).
 /// Fixed limit (ADR 0221): keeps the end of the console only.
 pub const CAPTURE_BYTES: usize = 32 * 1024;
+/// How far from a cut at the start of a captured stream the first line end is looked for, and how
+/// far a word is skipped that the cut fell into: no one-line secret is longer than this.
+/// Fixed limit (ADR 0221): keeps no fragment of a secret at the cut.
+pub const PARTIAL_MARGIN: usize = 1024;
+/// How far into a cut stream the end of a private key is looked for: a key whose first lines were
+/// cut off is dropped to its end line (an RSA key of 4096 bits has about 3.3 KiB).
+/// Fixed limit (ADR 0221): keeps no fragment of a secret at the cut.
+pub const KEY_MARGIN: usize = 8 * 1024;
+/// The line end as one byte.
+pub const LINE_END_BYTE: u8 = b'\n';
+/// The bytes besides letters and digits that a token (a key, a password, a hash) is made of.
+pub const TOKEN_PUNCT: &[u8] = b"+/=-_";
+/// The line that opens a block of a private key in text.
+pub const PEM_BEGIN: &[u8] = b"-----BEGIN ";
+/// The line that closes a block of a private key in text.
+pub const PEM_END: &[u8] = b"-----END ";
 /// Most bytes of the console that go into a log line or an error (its beginning and its end).
 /// Fixed limit (ADR 0221): keeps log lines and errors short.
 pub const EXCERPT_BYTES: usize = 2 * 1024;
