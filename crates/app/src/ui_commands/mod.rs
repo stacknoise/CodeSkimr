@@ -1029,8 +1029,7 @@ fn expose_database(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<RetentionGet>()?;
     api.expose::<RetentionSet>()?;
     api.expose::<RetentionSetRecent>()?;
-    api.expose::<SnapshotsDelete>()?;
-    Ok(())
+    api.expose::<SnapshotsDelete>()
 }
 
 /// Makes every registered command of the UI reachable over REST.

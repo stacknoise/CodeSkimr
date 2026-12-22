@@ -344,19 +344,15 @@ function deleteOffReason(
     : undefined;
 }
 
+/** The text of a failed delete: the registered code, else a general one. */
+function deleteFailureText(code: ErrorCode | null): string {
+  if (code === null) return t(I18N_KEYS.SCAN_SNAPSHOTS_DELETE_FAILED);
+  return errorText(code);
+}
+
 /** What went wrong with deleting, with its code. */
 function DeleteFailure(props: { failure: Failure }) {
-  return (
-    <NoticeBox
-      alert
-      text={
-        props.failure.code === null
-          ? t(I18N_KEYS.SCAN_SNAPSHOTS_DELETE_FAILED)
-          : errorText(props.failure.code as ErrorCode)
-      }
-      code={props.failure.code}
-    />
-  );
+  return <NoticeBox alert text={deleteFailureText(props.failure.code)} code={props.failure.code} />;
 }
 
 /** The button that deletes the ticked snapshots after a question (ADR 0272). It is off while none
