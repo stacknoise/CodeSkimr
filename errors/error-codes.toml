@@ -375,6 +375,14 @@ description = "The path asked for in the Git history is empty, too long or holds
 since = "1.1.0"
 
 [[codes]]
+id = "PRJ-118"
+name = "git_history_ticket_invalid"
+severity = "error"
+retryable = false
+description = "The ticket asked for in the Git history is empty, too long, or holds a blank or a control character, so it cannot be a ticket number of a commit subject (ADR 0263)."
+since = "1.1.0"
+
+[[codes]]
 id = "PRJ-106"
 name = "project_name_ambiguous"
 severity = "error"

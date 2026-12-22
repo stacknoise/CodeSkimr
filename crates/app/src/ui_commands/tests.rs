@@ -186,7 +186,7 @@ impl Fixture {
 }
 
 /// Every command of the registry, in the order the API lists them.
-const COMMAND_IDS: [&str; 175] = [
+const COMMAND_IDS: [&str; 177] = [
     "agent_setup.get",
     "alerts.dismiss",
     "alerts.dismiss_all",
@@ -245,6 +245,8 @@ const COMMAND_IDS: [&str; 175] = [
     "git_history.get",
     "git_history.import",
     "git_history.set",
+    "git_history.ticket",
+    "git_history.tickets",
     "graph.files",
     "graph.layers",
     "graph.module_places",

@@ -130,6 +130,16 @@ impl<'a> Cols<'a> {
     }
 }
 
+/// The next three columns of a row as a text and two numbers, which is what several lists of the
+/// stores are made of (a name or path with two counts or lines).
+///
+/// # Errors
+/// A `rusqlite` error if a column is missing or of another type.
+pub fn text_and_two_numbers(row: &Row<'_>) -> rusqlite::Result<(String, i64, i64)> {
+    let cols = Cols::new(row);
+    Ok((cols.take()?, cols.take()?, cols.take()?))
+}
+
 /// Positions 0, 1, 2, ... for ordered child rows.
 pub fn ordinals() -> impl Iterator<Item = i64> {
     FIRST_POSITION..

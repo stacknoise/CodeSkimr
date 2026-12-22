@@ -33,6 +33,7 @@ use crate::editors::{EditorPorts, EditorsList, EditorsPairingStart, EditorsRevok
 use crate::git_history::{GitHistoryClear, GitHistoryGet, GitHistorySet};
 use crate::git_history_file::GitHistoryFile;
 use crate::git_history_import::{GitHistoryImport, GitImportPorts};
+use crate::git_history_tickets::{GitHistoryTicket, GitHistoryTickets};
 use crate::groups::{AddGroup, AddSubProjects, ProjectsGroups};
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
 use crate::instructions_inherited::InstructionsInherited;
@@ -221,6 +222,18 @@ where
     add(
         registry,
         GitHistoryFile {
+            ports: ports.clone(),
+        },
+    )?;
+    add(
+        registry,
+        GitHistoryTickets {
+            ports: ports.clone(),
+        },
+    )?;
+    add(
+        registry,
+        GitHistoryTicket {
             ports: ports.clone(),
         },
     )?;

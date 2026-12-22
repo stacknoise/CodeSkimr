@@ -31,6 +31,13 @@ pub struct GitFileInput {
     /// The most commits to answer; left out, it is the standard, and it is cut to the maximum.
     #[serde(default)]
     pub limit: Option<u32>,
+    /// With `last_line`: only the commits that changed these lines of the file, which is how the
+    /// history of one symbol is found (its first line in the newest scan).
+    #[serde(default)]
+    pub first_line: Option<u32>,
+    /// With `first_line`: the last line of the symbol in the newest scan.
+    #[serde(default)]
+    pub last_line: Option<u32>,
 }
 
 /// A run of changed lines of the file, counted from one, both ends included.
@@ -70,6 +77,11 @@ pub struct GitFileAnswer {
     /// Whether the project reads its Git history; `false` means that `commits` is empty because
     /// nothing is read, not because the file never changed.
     pub enabled: bool,
+    /// Whether the commits were chosen by the lines of a symbol. The lines of a commit are those
+    /// of the file after it, the lines asked for are those of the newest scan, so lines that moved
+    /// in between are matched wrongly: an approximation, and a commit whose lines are not known
+    /// (a binary or a big file) is left out.
+    pub approximate: bool,
     /// The commits, newest first.
     pub commits: Vec<GitFileCommit>,
 }
@@ -135,24 +147,63 @@ impl Command for GitHistoryFile {
         if !settings.enabled {
             return Ok(GitFileAnswer {
                 enabled: false,
+                approximate: false,
                 commits: Vec::new(),
             });
         }
-        let limit = request
-            .input
-            .limit
-            .unwrap_or(GIT_FILE_LIMIT_STANDARD)
-            .clamp(1, GIT_FILE_LIMIT_MAX);
-        let found = store.git_file_commits(project, &request.input.path, limit)?;
+        let limit = limit_of(request.input.limit);
+        let asked = lines_asked(&request.input);
+        // With lines asked for, commits are taken before the choice by lines, so the limit counts
+        // the commits that are chosen, not the ones of the whole file.
+        let fetch = if asked.is_some() {
+            GIT_FILE_LIMIT_MAX
+        } else {
+            limit
+        };
+        let found = store.git_file_commits(project, &request.input.path, fetch)?;
         let in_ui = request.ui_proven;
         Ok(GitFileAnswer {
             enabled: true,
-            commits: found
+            approximate: asked.is_some(),
+            commits: choose(found, asked, limit)
                 .into_iter()
                 .map(|commit| commit_of(commit, &settings, in_ui))
                 .collect(),
         })
     }
+}
+
+/// The limit of an answer: the standard if none is asked for, and never below one or above the
+/// maximum.
+pub(crate) fn limit_of(asked: Option<u32>) -> u32 {
+    asked
+        .unwrap_or(GIT_FILE_LIMIT_STANDARD)
+        .clamp(1, GIT_FILE_LIMIT_MAX)
+}
+
+/// The lines asked for, if both ends are given and the first is not after the last.
+fn lines_asked(input: &GitFileInput) -> Option<(u32, u32)> {
+    let (first, last) = input.first_line.zip(input.last_line)?;
+    (first >= 1 && last >= first).then_some((first, last))
+}
+
+/// The commits that changed the lines asked for (all of them if none are asked for), at most
+/// `limit`. A commit whose lines are not known cannot be matched and is left out.
+fn choose(
+    found: Vec<StoredFileCommit>,
+    asked: Option<(u32, u32)>,
+    limit: u32,
+) -> Vec<StoredFileCommit> {
+    let wanted = usize::try_from(limit).unwrap_or(usize::MAX);
+    found
+        .into_iter()
+        .filter(|commit| {
+            asked.is_none_or(|(first, last)| {
+                commit.ranges.iter().any(|range| range.touches(first, last))
+            })
+        })
+        .take(wanted)
+        .collect()
 }
 
 #[cfg(test)]
@@ -188,6 +239,50 @@ mod tests {
         assert_eq!(agent.author.as_deref(), Some("P-00000001"));
         assert_eq!(agent.lines, [GitFileLines { first: 3, last: 4 }]);
         assert!(!format!("{agent:?}").contains("Grace"));
+    }
+
+    fn changing(first: u32, last: u32) -> StoredFileCommit {
+        StoredFileCommit {
+            ranges: vec![ChangedLines::new(first, last).unwrap()],
+            ..stored()
+        }
+    }
+
+    #[test]
+    fn the_lines_of_a_symbol_choose_the_commits_that_touched_them() {
+        let all = vec![
+            changing(1, 5),
+            changing(10, 12),
+            changing(5, 10),
+            StoredFileCommit {
+                ranges: Vec::new(),
+                ..stored()
+            },
+        ];
+        let kept = choose(all.clone(), Some((6, 9)), 10);
+        let spans: Vec<_> = kept.iter().map(|c| c.ranges[0].start).collect();
+        assert_eq!(spans, [5], "a commit without known lines is left out");
+        assert_eq!(choose(all.clone(), None, 10).len(), 4);
+        assert_eq!(
+            choose(all, Some((1, 100)), 2).len(),
+            2,
+            "the limit counts the chosen"
+        );
+    }
+
+    #[test]
+    fn lines_are_asked_for_only_with_both_ends_in_order() {
+        let input = |first, last| GitFileInput {
+            project: 1,
+            path: "a".to_owned(),
+            limit: None,
+            first_line: first,
+            last_line: last,
+        };
+        assert_eq!(lines_asked(&input(Some(3), Some(9))), Some((3, 9)));
+        assert_eq!(lines_asked(&input(Some(3), None)), None);
+        assert_eq!(lines_asked(&input(Some(9), Some(3))), None);
+        assert_eq!(lines_asked(&input(Some(0), Some(3))), None);
     }
 
     #[test]

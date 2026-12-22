@@ -8,7 +8,7 @@ use codeskimr_domain::{
 };
 use rusqlite::{Connection, OptionalExtension, params};
 
-use crate::codec::{Cols, column_int, id_from, label_from, small_from};
+use crate::codec::{Cols, column_int, id_from, label_from, small_from, text_and_two_numbers};
 use crate::consts::{LIKE_ANY, LIKE_ESCAPE, LIKE_ONE, QUALIFIED_SEPARATORS};
 use crate::error::StorageResult;
 use crate::sql;
@@ -144,14 +144,10 @@ fn search_files(
     }
     let (fuzzy, _) = patterns(&query);
     let mut statement = conn.prepare_cached(sql::SEARCH_FILES)?;
-    let rows = statement.query_map(params![snapshot, fuzzy, query, i64::from(limit)], |row| {
-        let cols = Cols::new(row);
-        Ok((
-            cols.take::<String>()?,
-            cols.take::<i64>()?,
-            cols.take::<i64>()?,
-        ))
-    })?;
+    let rows = statement.query_map(
+        params![snapshot, fuzzy, query, i64::from(limit)],
+        text_and_two_numbers,
+    )?;
     let mut hits = Vec::new();
     for row in rows {
         let (path, loc, first) = row?;

@@ -23,6 +23,7 @@ use codeskimr_screens::change_coupling::StatsChangeCoupling;
 use codeskimr_screens::git_history::{GitHistoryClear, GitHistoryGet, GitHistorySet};
 use codeskimr_screens::git_history_file::GitHistoryFile;
 use codeskimr_screens::git_history_import::GitHistoryImport;
+use codeskimr_screens::git_history_tickets::{GitHistoryTicket, GitHistoryTickets};
 use codeskimr_screens::groups::{AddGroup, AddSubProjects, MainSources, ProjectsGroups};
 use codeskimr_screens::instructions_inherited::InstructionsInherited;
 use codeskimr_screens::mcp_usage::McpLogStats;
@@ -104,6 +105,8 @@ pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<GitHistorySet>()?;
     api.expose::<GitHistoryClear>()?;
     api.expose::<GitHistoryFile>()?;
+    api.expose::<GitHistoryTickets>()?;
+    api.expose::<GitHistoryTicket>()?;
     api.expose::<GitHistoryImport>()?;
     api.expose::<ProjectsGroups>()?;
     api.expose::<AddGroup>()?;

@@ -1683,3 +1683,10 @@ pub const EXPLAIN_ANSWER_SEARCH: &str = "SELECT a.qualified_name, a.path, a.outp
 /// The commits that changed a file, newest first, with author, lines and tickets: path, limit.
 /// The tickets are joined with a blank, which no ticket number holds.
 pub const GIT_FILE_COMMITS: &str = "SELECT c.hash, c.committed, c.subject, a.pseudonym, a.display_name, f.added, f.removed, f.ranges, (SELECT group_concat(t.ticket, ' ') FROM git_tickets t WHERE t.commit_hash = c.hash) FROM git_file_changes f JOIN git_commits c ON c.hash = f.commit_hash JOIN git_authors a ON a.key = c.author_key WHERE f.path = ?1 ORDER BY c.committed DESC, c.hash LIMIT ?2";
+/// The tickets named by stored commits, the newest first, with the number of commits: limit.
+pub const GIT_TICKETS: &str = "SELECT t.ticket, COUNT(*), MAX(c.committed) FROM git_tickets t JOIN git_commits c ON c.hash = t.commit_hash GROUP BY t.ticket ORDER BY MAX(c.committed) DESC, t.ticket LIMIT ?1";
+/// The commits that name a ticket, newest first, with author and all their tickets: ticket, limit.
+pub const GIT_TICKET_COMMITS: &str = "SELECT c.hash, c.committed, c.subject, a.pseudonym, a.display_name, (SELECT group_concat(u.ticket, ' ') FROM git_tickets u WHERE u.commit_hash = c.hash) FROM git_tickets t JOIN git_commits c ON c.hash = t.commit_hash JOIN git_authors a ON a.key = c.author_key WHERE t.ticket = ?1 ORDER BY c.committed DESC, c.hash LIMIT ?2";
+/// The files a commit changed: commit hash.
+pub const GIT_COMMIT_CHANGES: &str =
+    "SELECT path, added, removed FROM git_file_changes WHERE commit_hash = ?1 ORDER BY path";

@@ -1,7 +1,8 @@
 //! The settings and the stored data of the Git history of a project (ADR 0263).
 
 use codeskimr_domain::{
-    GitCommitRead, GitHistoryCounts, GitHistorySettings, ProjectId, StoredFileCommit,
+    GitCommitRead, GitHistoryCounts, GitHistorySettings, ProjectId, StoredCommit, StoredFileCommit,
+    StoredTicket,
 };
 
 use crate::error::CodedError;
@@ -69,6 +70,25 @@ pub trait GitHistoryStore: Send + Sync {
         path: &str,
         limit: u32,
     ) -> Result<Vec<StoredFileCommit>, CodedError>;
+
+    /// The tickets that stored commits name, the one named last first, at most `limit` of them,
+    /// each with the number of commits and the time of the newest.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
+    fn git_tickets(&self, project: ProjectId, limit: u32) -> Result<Vec<StoredTicket>, CodedError>;
+
+    /// The stored commits that name `ticket`, newest first, at most `limit`, each with the files
+    /// it changed.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
+    fn git_ticket_commits(
+        &self,
+        project: ProjectId,
+        ticket: &str,
+        limit: u32,
+    ) -> Result<Vec<StoredCommit>, CodedError>;
 }
 
 /// How a reading of the history ended.
