@@ -84,3 +84,7 @@ review-entry-cancel = Abbrechen
 review-entry-close = Schließen
 review-entry-close-label = Meldung zu { $symbol } schließen
 review-entry-copy = Details kopieren
+
+waiting-instructions-section = Anweisungen zur Freigabe
+waiting-instructions-line = Anweisung wartet auf Freigabe
+waiting-instructions-open = Prüfen
