@@ -67,25 +67,28 @@ fn text(messages: &Messages, language: &str, key: &str) -> Result<String, CliErr
     Ok(messages.format(language, key, None)?)
 }
 
+/// The two flags of the bare start: stay in the console, or start as the system does at login.
+fn start_flags(say: &dyn Fn(&str) -> Result<String, CliError>) -> Result<Vec<Arg>, CliError> {
+    Ok(vec![
+        Arg::new(ARG_CONSOLE)
+            .long(ARG_CONSOLE)
+            .action(ArgAction::SetTrue)
+            .help(say(CLI_ARG_CONSOLE)?),
+        Arg::new(ARG_AUTOSTART)
+            .long(ARG_AUTOSTART)
+            .action(ArgAction::SetTrue)
+            .conflicts_with(ARG_CONSOLE)
+            .help(say(CLI_ARG_AUTOSTART)?),
+    ])
+}
+
 fn definition(messages: &Messages, language: &str) -> Result<Command, CliError> {
     let say = |key: &str| text(messages, language, key);
     Ok(Command::new(BINARY_NAME)
         .version(VERSION)
         .about(say(CLI_ABOUT)?)
         .args(global_args(messages, language)?)
-        .arg(
-            Arg::new(ARG_CONSOLE)
-                .long(ARG_CONSOLE)
-                .action(ArgAction::SetTrue)
-                .help(say(CLI_ARG_CONSOLE)?),
-        )
-        .arg(
-            Arg::new(ARG_AUTOSTART)
-                .long(ARG_AUTOSTART)
-                .action(ArgAction::SetTrue)
-                .conflicts_with(ARG_CONSOLE)
-                .help(say(CLI_ARG_AUTOSTART)?),
-        )
+        .args(start_flags(&say)?)
         .subcommand(scan_command(messages, language)?)
         .subcommand(check_command(messages, language)?)
         .subcommand(codes::command(&say)?)

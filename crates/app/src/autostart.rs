@@ -154,10 +154,38 @@ impl SystemAutostart {
         Ok(command)
     }
 
+    /// `reg query` for the entry.
+    fn query() -> Result<std::process::Command, CodedError> {
+        use crate::consts::{AUTOSTART_NAME, AUTOSTART_REG_VALUE, AUTOSTART_RUN_KEY};
+        let mut command = Self::reg()?;
+        command.args([
+            crate::consts::AUTOSTART_REG_QUERY,
+            AUTOSTART_RUN_KEY,
+            AUTOSTART_REG_VALUE,
+            AUTOSTART_NAME,
+        ]);
+        Ok(command)
+    }
+
+    /// The type and the data of `reg add`: the data in the form of the command prompt,
+    /// `"\"program\" flag"`, so that a path with blanks stays one argument.
+    fn add_data(command: &mut std::process::Command) -> Result<(), CodedError> {
+        use std::os::windows::process::CommandExt;
+        let [kind, kind_name, data] = crate::consts::AUTOSTART_REG_TYPE;
+        let [quote, escaped] = crate::consts::AUTOSTART_QUOTE;
+        let value = run_value(&current_program()?).replace(quote, escaped);
+        command.args([kind, kind_name, data]);
+        command.raw_arg(format!("{quote}{value}{quote}"));
+        Ok(())
+    }
+
     fn succeeded(mut command: std::process::Command) -> bool {
         command.output().is_ok_and(|output| output.status.success())
     }
 }
+
+#[cfg(windows)]
+use crate::consts::{AUTOSTART_REG_ADD, AUTOSTART_REG_DELETE, AUTOSTART_REG_VALUE};
 
 #[cfg(windows)]
 impl Autostart for SystemAutostart {
@@ -166,28 +194,30 @@ impl Autostart for SystemAutostart {
     }
 
     fn enabled(&self) -> Result<bool, CodedError> {
-        let mut command = Self::reg()?;
-        command.args(["query", crate::consts::AUTOSTART_RUN_KEY, "/v"]);
-        command.arg(crate::consts::AUTOSTART_NAME);
-        Ok(Self::succeeded(command))
+        Ok(Self::succeeded(Self::query()?))
     }
 
     fn set(&self, on: bool) -> Result<(), CodedError> {
-        use std::os::windows::process::CommandExt;
-        let mut command = Self::reg()?;
-        if on {
-            let program = current_program()?;
-            command.args(["add", crate::consts::AUTOSTART_RUN_KEY, "/v"]);
-            command.args([crate::consts::AUTOSTART_NAME, "/t", "REG_SZ", "/d"]);
-            // The form of the command prompt, `"\"program\" flag"`, so that a path with blanks stays one.
-            let value = run_value(&program).replace('"', "\\\"");
-            command.raw_arg(format!("\"{value}\"")).arg("/f");
-        } else if !self.enabled()? {
+        use crate::consts::{AUTOSTART_NAME, AUTOSTART_REG_FORCE, AUTOSTART_RUN_KEY};
+        if !on && !self.enabled()? {
             return Ok(());
-        } else {
-            command.args(["delete", crate::consts::AUTOSTART_RUN_KEY, "/v"]);
-            command.args([crate::consts::AUTOSTART_NAME, "/f"]);
         }
+        let mut command = Self::reg()?;
+        let action = if on {
+            AUTOSTART_REG_ADD
+        } else {
+            AUTOSTART_REG_DELETE
+        };
+        command.args([
+            action,
+            AUTOSTART_RUN_KEY,
+            AUTOSTART_REG_VALUE,
+            AUTOSTART_NAME,
+        ]);
+        if on {
+            Self::add_data(&mut command)?;
+        }
+        command.arg(AUTOSTART_REG_FORCE);
         if Self::succeeded(command) {
             Ok(())
         } else {
@@ -199,10 +229,7 @@ impl Autostart for SystemAutostart {
         if !self.enabled()? {
             return Ok(());
         }
-        let mut command = Self::reg()?;
-        command.args(["query", crate::consts::AUTOSTART_RUN_KEY, "/v"]);
-        command.arg(crate::consts::AUTOSTART_NAME);
-        let output = command.output().map_err(|_| failed())?;
+        let output = Self::query()?.output().map_err(|_| failed())?;
         let value = run_value(&current_program()?);
         if query_names(&String::from_utf8_lossy(&output.stdout), &value) {
             Ok(())

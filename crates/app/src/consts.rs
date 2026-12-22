@@ -1205,6 +1205,29 @@ pub const AUTOSTART_WINDOWS_ENV: &str = "SystemRoot";
 /// The folder and the name of the registry tool, below the Windows folder.
 #[cfg(any(windows, test))]
 pub const AUTOSTART_REG_PROGRAM: [&str; 2] = ["System32", "reg.exe"];
+/// The words of `reg.exe` that the entry uses: the three actions, the option that names the value,
+/// the options of its type and data, and the one that overwrites without asking.
+#[cfg(windows)]
+pub const AUTOSTART_REG_QUERY: &str = "query";
+/// See [`AUTOSTART_REG_QUERY`].
+#[cfg(windows)]
+pub const AUTOSTART_REG_ADD: &str = "add";
+/// See [`AUTOSTART_REG_QUERY`].
+#[cfg(windows)]
+pub const AUTOSTART_REG_DELETE: &str = "delete";
+/// See [`AUTOSTART_REG_QUERY`].
+#[cfg(windows)]
+pub const AUTOSTART_REG_VALUE: &str = "/v";
+/// See [`AUTOSTART_REG_QUERY`]: type and data options of `reg add`.
+#[cfg(windows)]
+pub const AUTOSTART_REG_TYPE: [&str; 3] = ["/t", "REG_SZ", "/d"];
+/// See [`AUTOSTART_REG_QUERY`].
+#[cfg(windows)]
+pub const AUTOSTART_REG_FORCE: &str = "/f";
+/// The quotation mark of the command prompt form of a `reg add` value, and how one inside the value
+/// is written.
+#[cfg(windows)]
+pub const AUTOSTART_QUOTE: [&str; 2] = ["\"", "\\\""];
 /// The label of the macOS launch agent and the name of its file without the extension.
 #[cfg(any(target_os = "macos", test))]
 pub const AUTOSTART_LABEL: &str = "app.codeskimr.start";

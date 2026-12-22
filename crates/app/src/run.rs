@@ -449,12 +449,6 @@ fn run_tray_start(
     (messages, language): (&Messages, &str),
 ) -> Result<Outcome, Failure> {
     let labels = tray_labels(messages, language).map_err(CliError::from)?;
-    // An entry of the start with the login that names a moved or replaced program is mended (ADR 0271).
-    if let Err(error) =
-        codeskimr_application::ports::Autostart::refresh(&crate::autostart::SystemAutostart)
-    {
-        tracing::warn!(code = error.code().id());
-    }
     let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
     let server_ended = std::sync::atomic::AtomicBool::new(false);
     let serve = |address: std::sync::mpsc::Sender<String>| {

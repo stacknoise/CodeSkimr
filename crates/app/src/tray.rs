@@ -140,6 +140,7 @@ pub(crate) fn show(
     labels: &TrayLabels,
     (open_at_start, server_ended): (bool, &AtomicBool),
 ) -> Result<(), CodedError> {
+    mend_autostart();
     std::thread::scope(|threads| {
         let open = || {
             threads.spawn(|| open_browser(global, locations));
@@ -152,6 +153,17 @@ pub(crate) fn show(
         };
         crate::tray_ui::run(labels, open, log, || server_ended.load(Ordering::Acquire))
     })
+}
+
+/// An entry of the start with the login that names a moved or replaced program is written again
+/// for this one (ADR 0271); a failure is only logged.
+#[cfg(any(windows, target_os = "macos"))]
+fn mend_autostart() {
+    if let Err(error) =
+        codeskimr_application::ports::Autostart::refresh(&crate::autostart::SystemAutostart)
+    {
+        tracing::warn!(code = error.code().id());
+    }
 }
 
 /// Without a tray on this system the tray copy is never started; this only keeps the call valid.
