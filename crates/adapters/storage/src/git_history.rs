@@ -7,7 +7,7 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::GitHistoryStore;
 use codeskimr_domain::{
     AuthorDisplay, GIT_DEPTH_MAX_MONTHS, GitCommitRead, GitHistoryCounts, GitHistorySettings,
-    ProjectId,
+    ProjectId, StoredFileCommit,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
@@ -17,6 +17,7 @@ use crate::consts::{
 };
 use crate::error::StorageResult;
 use crate::git_import::import;
+use crate::git_query::file_commits;
 use crate::projects::load_project;
 use crate::sql;
 use crate::store::ProjectDb;
@@ -150,6 +151,19 @@ impl GitHistoryStore for ProjectDb {
             load_project(tx, project)?;
             let keep_names = load_settings(tx)?.display.keeps_names();
             import(tx, commits, keep_names)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn git_file_commits(
+        &self,
+        project: ProjectId,
+        path: &str,
+        limit: u32,
+    ) -> Result<Vec<StoredFileCommit>, CodedError> {
+        self.read(|conn| {
+            load_project(conn, project)?;
+            file_commits(conn, path, limit)
         })
         .map_err(CodedError::from)
     }

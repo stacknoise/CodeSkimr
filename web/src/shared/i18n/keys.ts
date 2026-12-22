@@ -1156,6 +1156,8 @@ export const I18N_KEYS = {
   COMMAND_SNAPSHOTS_RESOLVE_BASE_DESCRIPTION: "command-snapshots-resolve-base-description",
   COMMAND_GIT_HISTORY_GET_TITLE: "command-git-history-get-title",
   COMMAND_GIT_HISTORY_GET_DESCRIPTION: "command-git-history-get-description",
+  COMMAND_GIT_HISTORY_FILE_TITLE: "command-git-history-file-title",
+  COMMAND_GIT_HISTORY_FILE_DESCRIPTION: "command-git-history-file-description",
   COMMAND_GIT_HISTORY_SET_TITLE: "command-git-history-set-title",
   COMMAND_GIT_HISTORY_SET_DESCRIPTION: "command-git-history-set-description",
   COMMAND_GIT_HISTORY_IMPORT_TITLE: "command-git-history-import-title",

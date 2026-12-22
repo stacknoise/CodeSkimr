@@ -126,3 +126,79 @@ fn changing_or_deleting_the_git_history_is_for_the_screen_only() {
         .unwrap();
     assert_eq!(shown["names_in_exports"], false, "nothing was changed");
 }
+
+#[test]
+fn the_commits_of_a_file_are_empty_while_the_history_is_off_and_a_bad_path_is_refused() {
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    let found = fixture
+        .call(
+            "git_history.file",
+            json!({ "project": id, "path": "src/a.rs" }),
+        )
+        .unwrap();
+    assert_eq!(found["enabled"], false);
+    assert_eq!(found["commits"].as_array().map(Vec::len), Some(0));
+    for path in ["", "a\nb"] {
+        assert_eq!(
+            fixture.call("git_history.file", json!({ "project": id, "path": path })),
+            Err("PRJ-117"),
+            "{path:?}"
+        );
+    }
+    assert_eq!(
+        fixture.call("git_history.file", json!({ "project": 999, "path": "a" })),
+        Err("PRJ-201")
+    );
+}
+
+/// Switches the Git history of project `id` on and stores one commit of `src/a.rs` by a named
+/// author.
+fn with_one_commit(fixture: &Fixture, id: u64) {
+    use codeskimr_application::ports::GitHistoryStore;
+    use codeskimr_domain::{
+        CommitHash, GitCommitRead, GitFileChange, GitHistorySettings, ProjectId,
+    };
+
+    let store = codeskimr_storage::SqliteStore::open(
+        &fixture.locations.database(),
+        std::num::NonZeroU32::MIN,
+    )
+    .unwrap();
+    let project = ProjectId::new(id);
+    let settings = GitHistorySettings {
+        enabled: true,
+        ..GitHistorySettings::default()
+    };
+    store.store_git_settings(project, &settings).unwrap();
+    let commit = GitCommitRead {
+        hash: CommitHash::new("c".repeat(40)).unwrap(),
+        committed: 7,
+        author_email: "canary@example.org".to_owned(),
+        author_name: "Canary Person".to_owned(),
+        subject: "fix #5".to_owned(),
+        files: vec![GitFileChange::path_only("src/a.rs".to_owned())],
+    };
+    store.import_git_commits(project, &[commit]).unwrap();
+}
+
+#[test]
+fn an_agent_gets_the_pseudonym_of_the_author_and_never_the_name() {
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    with_one_commit(&fixture, id);
+    let input = json!({ "project": id, "path": "src/a.rs" });
+    let found = fixture.call("git_history.file", input).unwrap();
+    let text = found.to_string();
+    assert!(
+        !text.contains("Canary") && !text.contains("canary@"),
+        "{text}"
+    );
+    assert!(
+        found["commits"][0]["author"]
+            .as_str()
+            .unwrap()
+            .starts_with("P-")
+    );
+    assert_eq!(found["commits"][0]["tickets"][0], "#5");
+}

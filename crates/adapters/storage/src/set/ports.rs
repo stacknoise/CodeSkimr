@@ -31,8 +31,8 @@ use codeskimr_domain::{
     Fingerprints, GitCommitRead, GitHistoryCounts, GitHistorySettings, Instruction, InstructionId,
     LanguageId, Layer, LayerEdge, MetricFact, NamespaceGraph, ProbableEdge, Project, ProjectId,
     Proposal, QualifiedName, RankingQuery, Reference, RelativePath, ScanRefs, Scope, Snapshot,
-    SnapshotId, SourceFile, Symbol, SymbolBaseline, SymbolFact, SymbolFacts, SymbolId, SymbolName,
-    SymbolPair, ToolReport, UsageQuery,
+    SnapshotId, SourceFile, StoredFileCommit, Symbol, SymbolBaseline, SymbolFact, SymbolFacts,
+    SymbolId, SymbolName, SymbolPair, ToolReport, UsageQuery,
 };
 
 use super::SqliteStore;
@@ -383,6 +383,7 @@ impl GitHistoryStore for SqliteStore {
         fn git_counts(&self, project: ProjectId) -> Result<GitHistoryCounts, CodedError>;
         fn clear_git_history(&self, project: ProjectId) -> Result<GitHistoryCounts, CodedError>;
         fn import_git_commits(&self, project: ProjectId, commits: &[GitCommitRead]) -> Result<u64, CodedError>;
+        fn git_file_commits(&self, project: ProjectId, path: &str, limit: u32) -> Result<Vec<StoredFileCommit>, CodedError>;
     }
 }
 

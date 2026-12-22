@@ -1680,3 +1680,6 @@ pub const EXPLAIN_ANSWER_SEARCH: &str = "SELECT a.qualified_name, a.path, a.outp
     FROM explain_answers_fts f JOIN explain_answers a ON a.id = f.rowid \
     WHERE explain_answers_fts MATCH ?1 AND a.project_id = ?2 AND a.lang = ?3 \
     ORDER BY rank LIMIT ?7";
+/// The commits that changed a file, newest first, with author, lines and tickets: path, limit.
+/// The tickets are joined with a blank, which no ticket number holds.
+pub const GIT_FILE_COMMITS: &str = "SELECT c.hash, c.committed, c.subject, a.pseudonym, a.display_name, f.added, f.removed, f.ranges, (SELECT group_concat(t.ticket, ' ') FROM git_tickets t WHERE t.commit_hash = c.hash) FROM git_file_changes f JOIN git_commits c ON c.hash = f.commit_hash JOIN git_authors a ON a.key = c.author_key WHERE f.path = ?1 ORDER BY c.committed DESC, c.hash LIMIT ?2";

@@ -39,6 +39,7 @@ error-PRJ-111 = The name of a new sub project is used by another project or twic
 error-PRJ-115 = The Git history is off for this project, so it is not read. Switch it on in the settings first.
 error-PRJ-116 = The Git history was not read to the end: a limit of time or number was reached, or an object of the repository may not be read. The older part is missing; what was read has been stored.
 error-PRJ-114 = The settings of the Git history are not valid: the depth is outside the allowed range, the display of authors is unknown, or "allow names in exports" was switched on without confirmation. Nothing was changed.
+error-PRJ-117 = The path asked for in the Git history is not valid: it is empty, too long or holds a control character.
 error-PRJ-112 = The repository has no `.codeskimr.toml` to take over, or the project has a local project file already. Nothing was copied.
 error-PRJ-113 = This project has sub projects. Say whether they are removed with it or kept as projects of their own.
 error-PRJ-201 = The project is not registered. Scan its folder first with `codeskimr scan`.

@@ -207,3 +207,57 @@ fn a_file_without_known_lines_stores_no_ranges() {
         [None::<String>]
     );
 }
+
+/// A commit that changed `src/shared.rs` and one more file of its own.
+fn touching(number: u8, subject: &str, lines: Vec<ChangedLines>) -> GitCommitRead {
+    let mut read = commit(number, ADDRESS, NAME);
+    subject.clone_into(&mut read.subject);
+    read.files = vec![
+        GitFileChange {
+            path: "src/shared.rs".to_owned(),
+            added: 4,
+            removed: 1,
+            ranges: lines,
+        },
+        GitFileChange::path_only(format!("src/other{number}.rs")),
+    ];
+    read
+}
+
+#[test]
+fn the_commits_of_a_file_come_newest_first_with_lines_tickets_and_author() {
+    let db = TempDb::new();
+    let store = open(&db, AuthorDisplay::Name);
+    let lines = vec![ChangedLines::new(3, 8).unwrap()];
+    let older = touching(1, "fix #12 and ABC-7", lines.clone());
+    let newer = touching(2, "plain subject", Vec::new());
+    store.import_git_commits(PROJECT, &[older, newer]).unwrap();
+
+    let found = store
+        .git_file_commits(PROJECT, "src/shared.rs", 10)
+        .unwrap();
+    assert_eq!(found.len(), 2);
+    assert_eq!(found[0].subject, "plain subject");
+    assert_eq!(found[1].subject, "fix #12 and ABC-7");
+    assert_eq!(found[1].ranges, lines);
+    assert_eq!((found[1].added, found[1].removed), (4, 1));
+    assert_eq!(found[1].tickets, ["#12", "ABC-7"]);
+    assert_eq!(found[0].tickets.len(), 0);
+    assert_eq!(found[0].author.name.as_deref(), Some(NAME));
+    assert!(found[0].author.pseudonym.starts_with("P-"));
+}
+
+#[test]
+fn the_commits_of_a_file_are_limited_and_an_unknown_file_has_none() {
+    let db = TempDb::new();
+    let store = open(&db, AuthorDisplay::Name);
+    let all = [
+        touching(1, "one", Vec::new()),
+        touching(2, "two", Vec::new()),
+    ];
+    store.import_git_commits(PROJECT, &all).unwrap();
+    let limited = store.git_file_commits(PROJECT, "src/shared.rs", 1).unwrap();
+    assert_eq!(limited.len(), 1);
+    let none = store.git_file_commits(PROJECT, "src/none.rs", 10).unwrap();
+    assert_eq!(none.len(), 0);
+}
