@@ -179,4 +179,22 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn nodes_without_edges_stay_next_to_their_row_neighbours() {
+        // Row 0 holds four lonely nodes and one that a chain of single nodes pulls to the right.
+        let mut nodes: Vec<LayoutNode> = (0..4).map(|_| node(Some(0))).collect();
+        nodes.push(node(Some(0)));
+        nodes.extend((1..4).map(|row| node(Some(row))));
+        let edges = vec![edge(4, 5), edge(5, 6), edge(6, 7)];
+        let layout = LayoutGraph::new(nodes, edges).unwrap().layout(&PARAMS);
+        let mut row: Vec<(u32, u32)> = layout.placements[..5]
+            .iter()
+            .map(|p| (p.x, p.order))
+            .collect();
+        row.sort_by_key(|&(_, order)| order);
+        for pair in row.windows(2) {
+            assert!(pair[1].0 - pair[0].0 <= 100 + 20, "gap in row: {row:?}");
+        }
+    }
 }

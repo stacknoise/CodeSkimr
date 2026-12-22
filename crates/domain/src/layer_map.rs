@@ -8,7 +8,7 @@ use crate::error::ModelError;
 use crate::graph_layout::{
     Layout, LayoutEdge, LayoutGraph, LayoutNode, LayoutParams, NodeIndex, NodeSize,
 };
-use crate::layer::LayerEdge;
+use crate::layer::{LayerEdge, ProbableEdge};
 use crate::project::{Layer, LayerName};
 
 /// The placed layers of one dependency map.
@@ -22,13 +22,16 @@ pub struct LayerMap {
 }
 
 /// Places the layers and the dependencies between them. Every declared layer sits in its own row
-/// in its declared position; a layer that only the edges name is placed by its edges.
+/// in its declared position; a layer that only the edges name is placed by its edges. The probable
+/// dependencies are not drawn as edges of the graph, but they pull their layers together like the
+/// certain ones, so a layer that only they connect does not sit alone in a far corner.
 ///
 /// # Errors
 /// [`ModelError`] if the graph cannot be built, which would be a bug of this function.
 pub fn layer_map(
     layers: &[Layer],
     edges: &[LayerEdge],
+    probable: &[ProbableEdge],
     node: NodeSize,
     params: &LayoutParams,
 ) -> Result<LayerMap, ModelError> {
@@ -44,12 +47,15 @@ pub fn layer_map(
         .enumerate()
         .map(|(position, name)| (name.as_str(), position))
         .collect();
-    let links = edges
+    let pairs = edges
         .iter()
-        .filter_map(|edge| {
+        .map(|edge| (&edge.from, &edge.to))
+        .chain(probable.iter().map(|edge| (&edge.from, &edge.to)));
+    let links = pairs
+        .filter_map(|(from, to)| {
             Some(LayoutEdge {
-                from: NodeIndex::new(*positions.get(edge.from.as_str())?),
-                to: NodeIndex::new(*positions.get(edge.to.as_str())?),
+                from: NodeIndex::new(*positions.get(from.as_str())?),
+                to: NodeIndex::new(*positions.get(to.as_str())?),
             })
         })
         .collect();
