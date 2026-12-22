@@ -158,7 +158,7 @@ a main project whose rules cannot be read adds no links, the usages of the scan 
 The bridges page of a main project opens on a diagram: the sub projects are boxes (name and age of
 their newest scan), the links between them are bundled arrows from the consumer to the provider.
 All arrows are equally slim; the number of links shows in the opacity against the arrow with the
-most links (never below 40 %, so the weakest stays readable in all three themes). The label counts
+most links (never below 50 %, so the weakest stays readable in all three themes). The label counts
 the links by kind ("12 routes · 5 names"); the heaviest arrow lies on top and no number is hidden.
 A click on an arrow, or Enter on it, fills the table of links below with the links of that pair; a
 second click on it, or a click on the empty drawing, lets go of the choice. The arrows come from the field `flows` of the

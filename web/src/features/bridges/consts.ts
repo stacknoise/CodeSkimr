@@ -87,7 +87,7 @@ export const BEND = 36;
  * opacity keeps the weakest arrow readable in all three themes. */
 export const ARROW_STROKE = 2;
 export const CHOSEN_STROKE = 3;
-export const MIN_OPACITY = 0.4;
+export const MIN_OPACITY = 0.5;
 /** The width of a character of a label and the padding and height of the chip behind it. */
 export const CHAR_WIDTH = 7;
 export const CHIP_PADDING = 10;
