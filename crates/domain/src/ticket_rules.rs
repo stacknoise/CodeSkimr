@@ -49,7 +49,7 @@ impl TicketRules {
         for pattern in &self.patterns {
             for captures in pattern.captures_iter(subject) {
                 let text = captures.get(1).or_else(|| captures.get(0));
-                let ticket = text.map_or("", |matched| matched.as_str());
+                let ticket = text.map(|matched| matched.as_str()).unwrap_or_default();
                 let fits = !ticket.is_empty()
                     && ticket.chars().count() <= MAX_TICKET_CHARS
                     && !ticket.chars().any(|c| c.is_whitespace() || c.is_control());
