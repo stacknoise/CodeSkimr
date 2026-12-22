@@ -5,25 +5,64 @@
 //! external diff program is looked at, so a repository cannot make the reader start one
 //! (blueprint S-07). What cannot be compared counts as changed with no line known.
 
+use std::time::{Duration, Instant};
+
 use codeskimr_domain::{ChangedLines, GitFileChange};
 use gix::ObjectId;
 use gix::Repository;
 use gix::bstr::ByteSlice;
 use gix::diff::blob::{Algorithm, Diff, InternedInput};
-use gix::object::tree::diff::Change;
+use gix::object::tree::diff::ChangeDetached as Change;
 
-use crate::consts::{BINARY_PROBE_BYTES, LINE_BREAK, MAX_DIFF_BLOB_BYTES, MAX_HISTORY_PATH_CHARS};
-use crate::refs::{clean_text, readable};
+use crate::consts::{
+    BINARY_PROBE_BYTES, LINE_BREAK, MAX_DELTA_CHAIN, MAX_DIFF_BLOB_BYTES, MAX_DIFF_COMMIT_BYTES,
+    MAX_DIFF_COMMIT_MS, MAX_HISTORY_PATH_CHARS,
+};
+use crate::refs::clean_text;
+
+/// What the comparison of the lines of one commit may still use: bytes of blobs and time. A
+/// commit of many big files of a hostile repository would otherwise take far longer than the
+/// reading as a whole may (the time limit of the walk is checked between commits). Once the
+/// budget is used up, the files that follow count as changed with no line known.
+pub(crate) struct DiffBudget {
+    bytes_left: u64,
+    started: Instant,
+}
+
+impl DiffBudget {
+    /// The budget of one commit, starting now.
+    pub(crate) fn new() -> Self {
+        Self {
+            bytes_left: MAX_DIFF_COMMIT_BYTES,
+            started: Instant::now(),
+        }
+    }
+
+    /// Takes `bytes` from the budget; `false` (and nothing taken) if they are not there or the time
+    /// is over.
+    fn take(&mut self, bytes: u64) -> bool {
+        let in_time = self.started.elapsed() < Duration::from_millis(MAX_DIFF_COMMIT_MS);
+        let fits = in_time && bytes <= self.bytes_left;
+        if fits {
+            self.bytes_left -= bytes;
+        }
+        fits
+    }
+}
 
 /// The change of one entry of a tree comparison, with the lines as far as they can be known.
-pub(crate) fn file_change(repository: &Repository, change: &Change<'_, '_, '_>) -> GitFileChange {
-    let path = clean_text(&path_text(change), MAX_HISTORY_PATH_CHARS);
-    let lines = match *change {
+pub(crate) fn file_change(
+    repository: &Repository,
+    change: &Change,
+    budget: &mut DiffBudget,
+) -> GitFileChange {
+    let path = clean_text(&change.location().to_str_lossy(), MAX_HISTORY_PATH_CHARS);
+    let lines = match change {
         Change::Addition { entry_mode, id, .. } if entry_mode.is_blob() => {
-            text_of(repository, id.detach()).map(|after| added_file(&after))
+            text_of(repository, *id, budget).map(|after| added_file(&after))
         }
         Change::Deletion { entry_mode, id, .. } if entry_mode.is_blob() => {
-            text_of(repository, id.detach()).map(|before| (0, line_count(&before), Vec::new()))
+            text_of(repository, *id, budget).map(|before| (0, line_count(&before), Vec::new()))
         }
         Change::Modification {
             previous_entry_mode,
@@ -32,8 +71,8 @@ pub(crate) fn file_change(repository: &Repository, change: &Change<'_, '_, '_>) 
             id,
             ..
         } if entry_mode.is_blob() && previous_entry_mode.is_blob() => {
-            let before = text_of(repository, previous_id.detach());
-            let after = text_of(repository, id.detach());
+            let before = text_of(repository, *previous_id, budget);
+            let after = text_of(repository, *id, budget);
             before
                 .zip(after)
                 .map(|(before, after)| modified(&before, &after))
@@ -49,16 +88,16 @@ pub(crate) fn file_change(repository: &Repository, change: &Change<'_, '_, '_>) 
     }
 }
 
-fn path_text(change: &Change<'_, '_, '_>) -> String {
-    change.location().to_str_lossy().into_owned()
-}
-
-/// The contents of the blob `id` if it is a text of a size that may be compared.
-fn text_of(repository: &Repository, id: ObjectId) -> Option<Vec<u8>> {
-    if !readable(repository, id, MAX_DIFF_BLOB_BYTES) {
+/// The contents of the blob `id` if it is a text of a size that may be compared and the budget
+/// of the commit has room for it. The size and the delta chain are checked before it is decoded.
+fn text_of(repository: &Repository, id: ObjectId, budget: &mut DiffBudget) -> Option<Vec<u8>> {
+    let header = repository.find_header(id).ok()?;
+    let chain = header.num_deltas().unwrap_or_default();
+    let fits = header.size() <= MAX_DIFF_BLOB_BYTES && chain <= MAX_DELTA_CHAIN;
+    if !fits || !budget.take(header.size()) {
         return None;
     }
-    let data = repository.find_blob(id).ok()?.data.clone();
+    let data = repository.find_blob(id).ok()?.detach().data;
     let binary = data.iter().take(BINARY_PROBE_BYTES).any(|byte| *byte == 0);
     (!binary).then_some(data)
 }

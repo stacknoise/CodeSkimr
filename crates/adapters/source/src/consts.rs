@@ -377,6 +377,14 @@ pub const FORMAT_CHARACTERS: [std::ops::RangeInclusive<char>; 10] = [
 /// The largest file, before or after a commit, whose lines are compared for the lines the commit
 /// changed, in bytes; a bigger one counts as changed with no line known (blueprint S-07).
 /// Fixed limit (ADR 0221): bounds the memory and the time that one file of a commit takes.
-pub const MAX_DIFF_BLOB_BYTES: u64 = 512 * 1024;
+pub const MAX_DIFF_BLOB_BYTES: u64 = 256 * 1024;
+/// The most bytes of blobs, before and after together, that are compared for the lines of one
+/// commit; the files that follow count as changed with no line known (blueprint S-07).
+/// Fixed limit (ADR 0221): the comparison grows faster than the size of a file, and one commit
+/// must not use up the time limit of the whole reading.
+pub const MAX_DIFF_COMMIT_BYTES: u64 = 1024 * 1024;
+/// The most milliseconds the comparison of the lines of one commit may start new work.
+/// Fixed limit (ADR 0221): see `MAX_DIFF_COMMIT_BYTES`.
+pub const MAX_DIFF_COMMIT_MS: u64 = 2_000;
 /// How many bytes at the start of a file are searched for a zero byte, which marks it as binary.
 pub const BINARY_PROBE_BYTES: usize = 8000;

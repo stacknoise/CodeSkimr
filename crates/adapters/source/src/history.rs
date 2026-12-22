@@ -29,7 +29,7 @@ use crate::consts::{
     HISTORY_BATCH, MAX_AUTHOR_READ_CHARS, MAX_COMMIT_OBJECT_BYTES, MAX_COMMIT_PATHS,
     MAX_HISTORY_COMMITS, MAX_HISTORY_MS, MAX_HISTORY_SUBJECT_READ_CHARS, MAX_TREE_OBJECT_BYTES,
 };
-use crate::history_diff::file_change;
+use crate::history_diff::{DiffBudget, file_change};
 use crate::refs::{clean_text as clean, open, readable};
 
 /// How a reading of the history ended.
@@ -166,7 +166,7 @@ fn changed_files(repository: &Repository, commit: &gix::Commit<'_>) -> Option<Ve
         Some(parent) => tree_of(repository, parent.detach())?,
         None => repository.empty_tree(),
     };
-    let mut files: Vec<GitFileChange> = Vec::new();
+    let mut changes = Vec::new();
     let mut over = false;
     let mut platform = before.changes().ok()?;
     platform.options(|options| {
@@ -174,22 +174,31 @@ fn changed_files(repository: &Repository, commit: &gix::Commit<'_>) -> Option<Ve
     });
     platform
         .for_each_to_obtain_tree(&after, |change| {
-            if files.len() >= MAX_COMMIT_PATHS {
+            if changes.len() >= MAX_COMMIT_PATHS {
                 over = true;
                 return Ok(ControlFlow::Break(()));
             }
-            files.push(file_change(repository, &change));
+            changes.push(change.detach());
             Ok(ControlFlow::Continue(()))
         })
         .ok()?;
+    if over {
+        return Some(Vec::new());
+    }
+    // The lines are compared only for a commit that is listed at all.
+    let mut budget = DiffBudget::new();
+    let mut files: Vec<GitFileChange> = changes
+        .iter()
+        .map(|change| file_change(repository, change, &mut budget))
+        .collect();
     files.retain(|file| !file.path.is_empty());
-    Some(if over { Vec::new() } else { files })
+    Some(files)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::consts::MAX_DIFF_BLOB_BYTES;
+    use crate::consts::{MAX_DIFF_BLOB_BYTES, MAX_DIFF_COMMIT_BYTES};
     use crate::testing_git::git;
 
     fn init() -> tempfile::TempDir {
@@ -318,6 +327,37 @@ mod tests {
         git(dir.path(), &["commit", "-q", "-m", "big"]);
         let file = &read_all(dir.path(), 0, WIDE).0[0].files[0];
         assert_eq!((file.added, file.ranges.len()), (0, 0));
+    }
+
+    #[test]
+    fn the_lines_of_a_commit_have_a_budget_of_bytes_and_the_rest_has_no_line_known() {
+        let dir = init();
+        let size = usize::try_from(MAX_DIFF_BLOB_BYTES).unwrap() - 1024;
+        let text = "line\n".repeat(size / 5);
+        let files = usize::try_from(MAX_DIFF_COMMIT_BYTES).unwrap() / size + 3;
+        for index in 0..files {
+            std::fs::write(dir.path().join(format!("f{index:02}.txt")), &text).unwrap();
+        }
+        git(dir.path(), &["add", "."]);
+        git(dir.path(), &["commit", "-q", "-m", "many big files"]);
+        let changed = &read_all(dir.path(), 0, WIDE).0[0].files;
+        assert_eq!(changed.len(), files);
+        let known = changed.iter().filter(|file| file.added > 0).count();
+        assert!(known >= 1 && known < files, "{known} of {files} compared");
+        assert!(changed.iter().all(|file| !file.path.is_empty()));
+    }
+
+    #[test]
+    fn a_file_cut_down_to_nothing_points_to_no_line() {
+        let dir = init();
+        commit_file(dir.path(), "a.txt", "first");
+        std::fs::write(dir.path().join("a.txt"), "").unwrap();
+        git(dir.path(), &["add", "a.txt"]);
+        git(dir.path(), &["commit", "-q", "-m", "empty"]);
+        let file = &read_all(dir.path(), 0, WIDE).0[0].files[0];
+        assert_eq!((file.added, file.removed), (0, 1));
+        let lines: Vec<(u32, u32)> = file.ranges.iter().map(|r| (r.start, r.end)).collect();
+        assert_eq!(lines, [(1, 1)], "the removal stands at line one");
     }
 
     #[test]
