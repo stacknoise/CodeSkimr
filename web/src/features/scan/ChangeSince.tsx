@@ -7,18 +7,11 @@ import { Button } from "../../shared/ui/Button";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { Select } from "../../shared/ui/Select";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
-import { TextInput } from "../../shared/ui/TextInput";
 import { compareWithCurrent } from "../change/change";
 import { failed } from "../explorer/failure";
 import type { ProjectRow } from "../projects/types";
 import { busyReason } from "../projects/busy";
-import {
-  BASE_KIND,
-  COMMAND_RESOLVE_BASE,
-  SINCE_NAMES_ID,
-  SINCE_NOTE,
-  type BaseKind,
-} from "./consts";
+import { BASE_KIND, COMMAND_RESOLVE_BASE, SINCE_NOTE, type BaseKind } from "./consts";
 import type { BaseAnswer, SnapshotEntry } from "./types";
 import styles from "./Lists.module.css";
 
@@ -128,16 +121,24 @@ export function ChangeSince(props: { row: ProjectRow; snapshots: readonly Snapsh
   return (
     <div class={styles.since}>
       <span>{t(I18N_KEYS.SCAN_SINCE_LABEL)}</span>
-      <KindSelect kind={kind} onChange={setKind} />
-      <TextInput
-        aria-label={t(I18N_KEYS.SCAN_SINCE_VALUE)}
-        list={SINCE_NAMES_ID}
-        value={name()}
-        onInput={(event) => setName(event.currentTarget.value)}
+      <KindSelect
+        kind={kind}
+        onChange={(next) => {
+          setKind(next);
+          setName("");
+        }}
       />
-      <datalist id={SINCE_NAMES_ID}>
-        <For each={knownNames(kind(), props.snapshots)}>{(known) => <option value={known} />}</For>
-      </datalist>
+      <Select
+        small
+        aria-label={t(I18N_KEYS.SCAN_SINCE_VALUE)}
+        value={name()}
+        onChange={(event) => setName(event.currentTarget.value)}
+      >
+        <option value="">{t(I18N_KEYS.SCAN_SINCE_VALUE)}</option>
+        <For each={knownNames(kind(), props.snapshots)}>
+          {(known) => <option value={known}>{known}</option>}
+        </For>
+      </Select>
       <Button
         small
         disabled={reason() !== undefined}
