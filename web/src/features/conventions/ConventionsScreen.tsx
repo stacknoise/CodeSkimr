@@ -40,6 +40,7 @@ import {
   type Column,
 } from "./consts";
 import {
+  checkedBeforeLastScan,
   conventionsAnswer,
   conventionsCheckedAt,
   conventionsFailure,
@@ -552,9 +553,12 @@ function CheckedAt() {
     <Show when={conventionsCheckedAt()}>
       {(at) => (
         <span class={styles.checkedAt}>
-          {t(I18N_KEYS.CONVENTIONS_CHECKED_AT, {
-            time: at().toLocaleTimeString(currentLanguage()),
-          })}
+          {t(
+            checkedBeforeLastScan()
+              ? I18N_KEYS.CONVENTIONS_CHECKED_AT_OLDER
+              : I18N_KEYS.CONVENTIONS_CHECKED_AT,
+            { time: at().toLocaleTimeString(currentLanguage()) },
+          )}
         </span>
       )}
     </Show>

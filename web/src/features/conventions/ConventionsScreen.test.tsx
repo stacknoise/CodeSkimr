@@ -599,6 +599,19 @@ describe("the screen Conventions", () => {
     click.mockRestore();
   });
 
+  it("says that the check is older than the last scan, and does not run it again", async () => {
+    const scan = { snapshot: 9, created: Date.now() / 1000 + 60, mode: "full" };
+    rows.mockReturnValue([{ id: 7, name: "app", kind: "folder", location: "/work/app", scan }]);
+    serveCheck();
+    render(() => <ConventionsScreen />);
+    await check();
+    expect(screen.getByText(/before the last scan/)).toBeInTheDocument();
+    const checks = fetchMock.mock.calls.filter(([path]) =>
+      String(path).endsWith("conventions.check"),
+    );
+    expect(checks).toHaveLength(1);
+  });
+
   it("keeps the result of a project while the screen is left, and keeps projects apart", async () => {
     serveCheck();
     const first = render(() => <ConventionsScreen />);

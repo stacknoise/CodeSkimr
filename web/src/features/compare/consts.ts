@@ -2,7 +2,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import type { MessageKey } from "../../shared/i18n/i18n";
 
 /** The command of the screen (crates/app/src/ui_commands/consts.rs). */
-export const COMMAND = { compare: "symbols.compare" } as const;
+export const COMMAND = { compare: "symbols.compare", locate: "explorer.locate" } as const;
 
 /** What a row of the answer says about its lines. */
 export const ROW = {

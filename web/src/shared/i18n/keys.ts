@@ -1469,6 +1469,7 @@ export const I18N_KEYS = {
   CONVENTIONS_RUN_HINT: "conventions-run-hint",
   CONVENTIONS_FOLDER: "conventions-folder",
   CONVENTIONS_CHECKED_AT: "conventions-checked-at",
+  CONVENTIONS_CHECKED_AT_OLDER: "conventions-checked-at-older",
   CONVENTIONS_BEFORE_FIRST: "conventions-before-first",
   CONVENTIONS_FAILED: "conventions-failed",
   CONVENTIONS_COPY: "conventions-copy",

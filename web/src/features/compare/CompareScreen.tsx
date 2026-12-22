@@ -1,4 +1,6 @@
-import { createEffect, createSignal, Match, onMount, Show, Switch } from "solid-js";
+import { createEffect, createSignal, Match, onCleanup, onMount, Show, Switch } from "solid-js";
+import { useLiveRefresh } from "../../shared/live/refresh";
+import { activeProject } from "../../shared/project/active";
 import { refreshProjects } from "../projects/projects";
 import { EXPLORER_ROUTE } from "../../app/consts";
 import { navigate } from "../../app/router";
@@ -17,7 +19,9 @@ import {
   comparisonFailure,
   ignoreWhiteSpace,
   marksShown,
+  liveMarks,
   newestSnapshot,
+  refreshComparison,
   sidesSnapshotId,
   setMarksShown,
   swapSides,
@@ -155,6 +159,10 @@ function keepAddress(): void {
 export function CompareScreen() {
   onMount(() => void refreshProjects());
   keepAddress();
+  // A scan that ends while the screen is open: symbols are followed by name, what differs is
+  // marked, and leaving forgets the marks (ADR 0275).
+  useLiveRefresh(activeProject, refreshComparison);
+  onCleanup(liveMarks.clear);
   return (
     <div class={styles.screen}>
       <header class={styles.header}>

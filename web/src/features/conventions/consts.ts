@@ -210,3 +210,6 @@ export const HELD_COLUMNS: readonly HeldColumn[] = [
 export const FINDINGS_SEARCH_PAUSE_MS = 250;
 /** How many findings one window holds. */
 export const FINDINGS_WINDOW_SIZE = 100;
+
+/** Milliseconds in a second: the scan time comes in seconds. */
+export const MS_PER_SECOND = 1000;

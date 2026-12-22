@@ -15,6 +15,8 @@ import {
   setIgnoreWhiteSpace,
   showComparison,
 } from "./compare";
+import { notifyDataChanged, resetDataVersions } from "../../shared/live/dataVersion";
+import { MERGE_MS } from "../../shared/live/consts";
 import { COMMAND } from "./consts";
 import { CompareScreen } from "./CompareScreen";
 import type { CompareAnswer } from "./types";
@@ -254,5 +256,30 @@ describe("symbols in the address", () => {
     const before = comparedSides();
     expect(applyAddress(symbols, 10)).toBe(true);
     expect(comparedSides()).toBe(before);
+  });
+});
+
+describe("a scan that ends while the comparison is open", () => {
+  it("follows the symbol by name to its new id, marks what changed and keeps the answer meanwhile", async () => {
+    resetDataVersions();
+    const edited: CompareAnswer = {
+      ...ANSWER,
+      left: { ...ANSWER.left, symbol: 40, lines: ["decimal Total()", "{", "return sum + tax;"] },
+    };
+    let reads = 0;
+    openProject(1);
+    serve({
+      [COMMAND.compare]: () => answer(reads++ === 0 ? ANSWER : edited),
+      [COMMAND.locate]: () => answer({ symbol: { id: 40, kind: "method" }, line: 24 }),
+    });
+    render(() => <CompareScreen />);
+    showComparison({ symbol: 4 }, { symbol: 7 });
+    await screen.findByText("return sum;");
+    notifyDataChanged(1);
+    await new Promise((resolve) => setTimeout(resolve, MERGE_MS * 2));
+    await screen.findByText("return sum + tax;");
+    expect(bodyOf(COMMAND.compare).left).toEqual({ symbol: 40 });
+    expect(document.querySelectorAll("[data-mark=changed]").length).toBeGreaterThan(0);
+    expect(comparedSides()?.left).toEqual({ symbol: 40 });
   });
 });

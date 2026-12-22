@@ -8,9 +8,14 @@ import { activeProject } from "../../shared/project/active";
 import { projects } from "../projects/projects";
 import { failed, type Failure } from "../explorer/failure";
 import { openSearchToPick } from "../search/search";
+import { tooMany } from "../../shared/live/changes";
+import { TOO_MANY } from "../../shared/live/consts";
+import { createMarks } from "../../shared/live/marks";
+import { highlightChanges } from "../../shared/live/preference";
+import { compareMarks as changesBetween, lineTotal } from "./liveCompare";
 import { isSymbol, type CompareAddress } from "./address";
 import { COMMAND } from "./consts";
-import type { CompareAnswer, SideRef } from "./types";
+import type { CompareAnswer, CompareSide, SideRef } from "./types";
 
 interface Sides {
   left: SideRef;
@@ -54,8 +59,21 @@ export function newestSnapshot(): number | null {
   return projects().find((row) => row.id === activeProject())?.scan?.snapshot ?? null;
 }
 
-/** Reads the comparison of the two sides again. */
-async function load(): Promise<void> {
+/** What the last scan did to the comparison that is shown; it goes with the screen (ADR 0275). */
+export const liveMarks = createMarks();
+
+/** The marks of the new answer against the one shown; none when there are too many. */
+function showChanges(before: CompareAnswer | null, after: CompareAnswer): void {
+  if (before === null || !highlightChanges()) {
+    return;
+  }
+  const marks = changesBetween(before, after);
+  liveMarks.replace(tooMany(marks, lineTotal(after), TOO_MANY) ? new Map() : marks);
+}
+
+/** Reads the comparison of the two sides again. A `quiet` read keeps the answer on the screen
+ * until the new one is there and marks what differs; a failed quiet read changes nothing. */
+async function load(quiet = false): Promise<void> {
   const project = activeProject();
   const wanted = sides();
   sequence += 1;
@@ -63,7 +81,8 @@ async function load(): Promise<void> {
   if (project === null || wanted === null) {
     return;
   }
-  setBusy(true);
+  const before = result();
+  setBusy(!quiet);
   setFailure(null);
   try {
     const answer = await runCommand<CompareAnswer>(COMMAND.compare, {
@@ -74,9 +93,12 @@ async function load(): Promise<void> {
     });
     if (mine === sequence) {
       setResult(answer);
+      if (quiet) {
+        showChanges(before, answer);
+      }
     }
   } catch (error) {
-    if (mine === sequence) {
+    if (mine === sequence && !quiet) {
       setResult(null);
       setFailure(failed(error));
     }
@@ -87,8 +109,51 @@ async function load(): Promise<void> {
   }
 }
 
+/** What `explorer.locate` answers: the symbol of the newest scan with this qualified name. */
+interface Located {
+  symbol: { id: number } | null;
+}
+
+/** The side as the newest scan has it. A place stays as it is; a symbol has a new id when its file
+ * was edited (ADR 0086), so it is looked up by the name it was shown under. `null` when the newest
+ * scan does not have it. */
+async function resolved(
+  project: number,
+  side: SideRef,
+  shown: CompareSide,
+): Promise<SideRef | null> {
+  if (!isSymbol(side) || shown.name === null) {
+    return side;
+  }
+  const found = await runCommand<Located>(COMMAND.locate, { project, name: shown.name });
+  return found.symbol === null ? null : { symbol: found.symbol.id };
+}
+
+/** Reads the shown comparison again because a scan ended while the screen is open. Symbols that
+ * the scan gave new ids are followed by name; a comparison with a symbol that the scan removed
+ * stays as it was shown (ADR 0275). */
+export async function refreshComparison(project: number): Promise<void> {
+  const current = sides();
+  const shown = result();
+  if (current === null || shown === null) {
+    return;
+  }
+  try {
+    const left = await resolved(project, current.left, shown.left);
+    const right = await resolved(project, current.right, shown.right);
+    if (left !== null && right !== null && sides() === current) {
+      setSides({ left, right });
+      setSidesSnapshot(newestSnapshot());
+      await load(true);
+    }
+  } catch {
+    // What is shown is still right for the user; the next scan tries again.
+  }
+}
+
 /** Shows the comparison of two sides: two symbols, or a symbol and a place of a finding. */
 export function showComparison(left: SideRef, right: SideRef): void {
+  liveMarks.clear();
   setSides({ left, right });
   setSidesSnapshot(newestSnapshot());
   setResult(null);

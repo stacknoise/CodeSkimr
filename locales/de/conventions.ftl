@@ -9,6 +9,7 @@ conventions-running = Prüfe
 conventions-run-hint = Liest jede Datei des Projektordners und prüft sie gegen die Regeln für Länge, Komplexität, Parameter, Literale und Doppelungen. Ein großes Projekt braucht etwa so lange wie die Analyse eines Scans.
 conventions-folder = Ordner: { $folder }
 conventions-checked-at = Geprüft um { $time }
+conventions-checked-at-older = Geprüft um { $time }, vor dem letzten Scan
 conventions-before-first = Noch kein Ergebnis. „Jetzt prüfen“ liest die Dateien, wie sie jetzt sind.
 conventions-failed = Die Prüfung konnte nicht gemacht werden.
 conventions-copy = Als Markdown kopieren
