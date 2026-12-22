@@ -213,3 +213,5 @@ export const LANGUAGE_FILTER_ALL = "";
 export const SUGGEST_ROLE = { list: "listbox", option: "option", input: "combobox" } as const;
 /** The key that opens the suggestions of a `SuggestInput` from the keyboard. */
 export const SUGGEST_OPEN_KEY = "ArrowDown";
+/** The properties of a `SuggestInput` that are not those of its text input. */
+export const SUGGEST_OWN_PROPS = ["suggestions", "onPick"] as const;

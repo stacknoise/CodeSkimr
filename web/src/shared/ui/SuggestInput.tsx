@@ -1,5 +1,5 @@
 import { createSignal, For, Show, splitProps } from "solid-js";
-import { SUGGEST_OPEN_KEY, SUGGEST_ROLE } from "./consts";
+import { SUGGEST_OPEN_KEY, SUGGEST_OWN_PROPS, SUGGEST_ROLE } from "./consts";
 import { useClosing } from "./SwitchMenu";
 import { TextInput, type TextInputProps } from "./TextInput";
 import styles from "./SuggestInput.module.css";
@@ -16,7 +16,7 @@ export type SuggestInputProps = Omit<TextInputProps, "list"> & {
  * value), the list always shows ALL suggestions, whatever the field holds. A press on the field
  * or the arrow key opens it; a pick, Esc and a press outside close it. */
 export function SuggestInput(props: SuggestInputProps) {
-  const [own, rest] = splitProps(props, ["suggestions", "onPick"]);
+  const [own, rest] = splitProps(props, SUGGEST_OWN_PROPS);
   const [open, setOpen] = createSignal(false);
   let root: HTMLDivElement | undefined;
   useClosing(
