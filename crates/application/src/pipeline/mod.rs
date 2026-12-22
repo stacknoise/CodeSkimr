@@ -3,6 +3,7 @@
 //! `flow` holds the generic engine, `stages` the six concrete stages built from the ports,
 //! `job` the job lifecycle and `scanner` the entry point that ties them together.
 
+mod analyze_watch;
 mod carry;
 mod flow;
 mod job;

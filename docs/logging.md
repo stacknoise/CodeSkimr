@@ -22,6 +22,18 @@ Masking errs on the safe side: a value that only looks like a secret is hidden a
 
 Also masked: `Debug` shapes (`Some("x")`, `Token("x")`, `"key" => "x"`, JSON with escaped quotes), longer key names (`AWS_SECRET_ACCESS_KEY`, `secret_key`, `passphrase`), PEM private key blocks and more token formats (`ASIA`, `sk_live_`, `npm_`, `xapp-`). An unquoted value runs to the next blank or `&`, so commas and brackets inside a password do not end it.
 
+## Scan analysis (stage Analyze)
+
+The workers that parse the files report about themselves, so that a slow or stopped scan leaves a trace (`crates/application/src/pipeline/analyze_watch.rs`):
+
+| Event | Level | Meaning |
+|---|---|---|
+| `analyze_slow_file` | warn | one file took at least 2 s (`file`, `took_ms`) |
+| `analyze_stalled` | warn | every 5 s while a file has been in work for 2 s or more, or the count of finished files stands still: the files in work (`file`, `in_work_ms`), `done` of `total` |
+| `analyze_summary` | info; warn if the scan was stopped or the workers waited 1 s or more for the progress lock | `done`, `total`, `cancelled`, `wall_ms`, `busy_ms` (the sum of the time in files) and `waited_ms` (the sum of the waits for the progress lock) |
+
+The file names are those of the scanned project, so look at the log before you hand it on.
+
 ## Error output
 
 Text that the program prints to standard error (error lines and the parser's text for wrong arguments, which can echo an argument with a secret) passes through the same writer. Standard output (command results, MCP) is not filtered; it never carries log lines.
