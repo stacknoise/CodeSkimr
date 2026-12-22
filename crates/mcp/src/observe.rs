@@ -225,10 +225,12 @@ fn answer_text(result: &CallToolResult) -> Option<McpAnswer> {
     (!texts.is_empty()).then(|| fit_answer(texts.join(ANSWER_BLOCK_SEPARATOR)))
 }
 
-/// `text` cut at `LOG_ANSWER_TEXT_MAX` bytes. A cut text ends at the last line break before the
-/// limit, so that no fragment of a secret that the cut split stays at its end; the redaction of the
-/// log only finds a secret that is whole. A text without a line break in its second half (compact JSON) loses the run
-/// of characters that a token is made of at its end instead, so a half token is never kept.
+/// `text` cut at `LOG_ANSWER_TEXT_MAX` bytes (ADR 0273).
+///
+/// A cut text ends at the last line break before the limit, so that no fragment of a secret that
+/// the cut split stays at its end; the redaction of the log only finds a secret that is whole.
+/// A text without a line break in its second half (compact JSON) loses the run of characters that
+/// a token is made of at its end instead, so a half token is never kept.
 #[must_use]
 pub fn fit_answer(text: String) -> McpAnswer {
     if text.len() <= LOG_ANSWER_TEXT_MAX {
