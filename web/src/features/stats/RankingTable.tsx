@@ -24,6 +24,9 @@ import {
 import { sortStats, statsSort } from "./stats";
 import { mostUsages } from "./geometry";
 import type { RankingName, Row } from "./types";
+import live from "../../shared/live/live.module.css";
+import type { Mark } from "../../shared/live/changes";
+import { statsMarks } from "./stats";
 import { KeepButton } from "./KeepButton";
 import { UsageBar } from "./UsageBar";
 import styles from "./RankingTable.module.css";
@@ -140,12 +143,17 @@ function TableRow(props: {
   onOpen: (row: Row) => void;
 }) {
   const line = useInView(() => props.selected);
+  const mark = () => statsMarks.of(props.row.qualified_name);
   return (
     <tr
       ref={line}
-      class={cx(props.selected && styles.selected)}
+      class={cx(props.selected && styles.selected, mark() && live[mark() as Mark])}
+      data-mark={mark()}
       aria-current={props.selected}
-      onClick={() => props.onSelect(props.row)}
+      onClick={() => {
+        statsMarks.seen(props.row.qualified_name);
+        props.onSelect(props.row);
+      }}
     >
       <td class={styles.rank}>{props.rank}</td>
       <NameCell row={props.row} onOpen={props.onOpen} />
