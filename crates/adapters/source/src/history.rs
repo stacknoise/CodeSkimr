@@ -281,7 +281,7 @@ mod tests {
         let (commits, _) = read_all(dir.path(), 0, WIDE);
         let subjects: Vec<&str> = commits.iter().map(|c| c.subject.as_str()).collect();
         assert_eq!(subjects, ["merged", "on main", "base"]);
-        assert!(commits[0].files.is_empty());
+        assert_eq!(commits[0].files.len(), 0);
     }
 
     #[test]
@@ -368,7 +368,7 @@ mod tests {
         }
         git(dir.path(), &["add", "."]);
         git(dir.path(), &["commit", "-q", "-m", "all"]);
-        assert!(read_all(dir.path(), 0, WIDE).0[0].files.is_empty());
+        assert_eq!(read_all(dir.path(), 0, WIDE).0[0].files.len(), 0);
     }
 
     #[test]

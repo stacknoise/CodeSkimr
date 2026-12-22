@@ -121,7 +121,7 @@ fn modified(before: &[u8], after: &[u8]) -> (u32, u32, Vec<ChangedLines>) {
     let input = InternedInput::new(before, after);
     let diff = Diff::compute(Algorithm::Histogram, &input);
     let last = line_count(after).max(1);
-    let (mut added, mut removed) = (0_u32, 0_u32);
+    let (mut added, mut removed) = (u32::default(), u32::default());
     let mut ranges = Vec::new();
     for hunk in diff.hunks() {
         added = added.saturating_add(hunk.after.end - hunk.after.start);
