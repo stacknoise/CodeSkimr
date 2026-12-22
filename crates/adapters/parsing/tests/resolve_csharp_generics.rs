@@ -102,7 +102,8 @@ mod tests {
 
     #[test]
     fn a_generic_attribute_never_reaches_the_type_without_type_parameters() {
-        // `[Marker<int>]` is written on line 38 (0-based 37), `Marker` starts in column 1.
+        // The pack reports no reference for an attribute name at all (level 1), so nothing can be
+        // wrongly matched; the test guards that this stays true. `[Marker<int>]` is written on line 38 (0-based 37), `Marker` starts in column 1.
         let (facts, found) = resolved();
         let counts: Vec<Option<u16>> = found
             .iter()
