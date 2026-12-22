@@ -9,6 +9,7 @@ use std::num::NonZeroU32;
 use codeskimr_application::ports::GitHistoryStore;
 use codeskimr_domain::{
     AuthorDisplay, ChangedLines, CommitHash, GitCommitRead, GitFileChange, GitHistorySettings,
+    GitTicketSettings,
 };
 use codeskimr_storage::ProjectDb;
 use common::{PROJECT, TempDb, project};
@@ -288,4 +289,76 @@ fn the_tickets_are_counted_and_the_commits_of_a_ticket_come_with_their_files() {
         store.git_ticket_commits(PROJECT, "#99", 10).unwrap().len(),
         0
     );
+}
+
+#[test]
+fn own_ticket_patterns_apply_to_new_commits_and_read_the_old_ones_anew() {
+    let db = TempDb::new();
+    let store = open(&db, AuthorDisplay::Pseudonym);
+    let old = touching(1, "BUG42 fixed, see #7", vec![]);
+    store.import_git_commits(PROJECT, &[old]).unwrap();
+    let before: Vec<_> = store.git_tickets(PROJECT, 10).unwrap();
+    assert_eq!(before.len(), 1, "the built-in rule finds #7 only");
+
+    let own = GitTicketSettings {
+        patterns: vec![r"BUG(\d+)".to_owned()],
+        link: "https://tracker.example/{id}".to_owned(),
+    };
+    store.store_git_ticket_settings(PROJECT, &own).unwrap();
+    assert_eq!(store.git_ticket_settings(PROJECT).unwrap(), own);
+    let after: Vec<_> = store.git_tickets(PROJECT, 10).unwrap();
+    assert_eq!(after.len(), 1);
+    assert_eq!(after[0].ticket, "42", "the old commit is read anew");
+
+    let new = touching(2, "BUG43 and BUG42", vec![]);
+    store.import_git_commits(PROJECT, &[new]).unwrap();
+    assert_eq!(store.git_tickets(PROJECT, 10).unwrap().len(), 2);
+
+    store
+        .store_git_ticket_settings(PROJECT, &GitTicketSettings::default())
+        .unwrap();
+    let tickets: Vec<_> = store.git_tickets(PROJECT, 10).unwrap();
+    assert_eq!(tickets.len(), 1, "back to the built-in rule: #7 only");
+}
+
+#[test]
+fn ticket_settings_that_are_not_valid_are_refused_and_change_nothing() {
+    let db = TempDb::new();
+    let store = open(&db, AuthorDisplay::Pseudonym);
+    let bad = [
+        GitTicketSettings {
+            patterns: vec!["(".to_owned()],
+            link: String::new(),
+        },
+        GitTicketSettings {
+            patterns: Vec::new(),
+            link: "javascript://{id}".to_owned(),
+        },
+    ];
+    for settings in bad {
+        let error = store
+            .store_git_ticket_settings(PROJECT, &settings)
+            .unwrap_err();
+        assert_eq!(
+            codeskimr_codes::Coded::code(&error),
+            codeskimr_codes::ErrorCode::GitTicketSettingsInvalid
+        );
+    }
+    assert_eq!(
+        store.git_ticket_settings(PROJECT).unwrap(),
+        GitTicketSettings::default()
+    );
+}
+
+#[test]
+fn deleting_the_history_keeps_the_ticket_settings() {
+    let db = TempDb::new();
+    let store = open(&db, AuthorDisplay::Pseudonym);
+    let own = GitTicketSettings {
+        patterns: vec!["T-[0-9]+".to_owned()],
+        link: String::new(),
+    };
+    store.store_git_ticket_settings(PROJECT, &own).unwrap();
+    store.clear_git_history(PROJECT).unwrap();
+    assert_eq!(store.git_ticket_settings(PROJECT).unwrap(), own);
 }

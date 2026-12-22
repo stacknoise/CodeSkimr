@@ -5,9 +5,10 @@
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::GitHistoryStore;
+use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     AuthorDisplay, GIT_DEPTH_MAX_MONTHS, GitCommitRead, GitHistoryCounts, GitHistorySettings,
-    ProjectId, StoredCommit, StoredFileCommit, StoredTicket,
+    GitTicketSettings, ProjectId, StoredCommit, StoredFileCommit, StoredTicket,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
@@ -18,6 +19,7 @@ use crate::consts::{
 use crate::error::StorageResult;
 use crate::git_import::import;
 use crate::git_query::{file_commits, ticket_commits, tickets};
+use crate::git_ticket_settings;
 use crate::projects::load_project;
 use crate::sql;
 use crate::store::ProjectDb;
@@ -122,6 +124,32 @@ impl GitHistoryStore for ProjectDb {
         .map_err(CodedError::from)
     }
 
+    fn git_ticket_settings(&self, project: ProjectId) -> Result<GitTicketSettings, CodedError> {
+        self.read(|conn| {
+            load_project(conn, project)?;
+            git_ticket_settings::load(conn)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn store_git_ticket_settings(
+        &self,
+        project: ProjectId,
+        settings: &GitTicketSettings,
+    ) -> Result<(), CodedError> {
+        let rules = settings
+            .rules()
+            .ok_or_else(|| CodedError::new(ErrorCode::GitTicketSettingsInvalid))?;
+        self.write(|tx| {
+            load_project(tx, project)?;
+            if git_ticket_settings::load(tx)? == *settings {
+                return Ok(());
+            }
+            git_ticket_settings::save(tx, settings, &rules)
+        })
+        .map_err(CodedError::from)
+    }
+
     fn git_counts(&self, project: ProjectId) -> Result<GitHistoryCounts, CodedError> {
         self.read(|conn| {
             load_project(conn, project)?;
@@ -150,7 +178,8 @@ impl GitHistoryStore for ProjectDb {
         self.write(|tx| {
             load_project(tx, project)?;
             let keep_names = load_settings(tx)?.display.keeps_names();
-            import(tx, commits, keep_names)
+            let rules = git_ticket_settings::rules(tx)?;
+            import(tx, commits, keep_names, &rules)
         })
         .map_err(CodedError::from)
     }

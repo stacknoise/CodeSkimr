@@ -383,6 +383,14 @@ description = "The ticket asked for in the Git history is empty, too long, or ho
 since = "1.1.0"
 
 [[codes]]
+id = "PRJ-119"
+name = "git_ticket_settings_invalid"
+severity = "error"
+retryable = false
+description = "The ticket patterns or the link template of the Git history are not valid: too many patterns, a pattern that is blank, too long, too big or does not compile, or a link template without a safe scheme or without the place for the ticket (ADR 0263)."
+since = "1.1.0"
+
+[[codes]]
 id = "PRJ-106"
 name = "project_name_ambiguous"
 severity = "error"
