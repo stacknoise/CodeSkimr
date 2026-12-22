@@ -232,8 +232,8 @@ impl<'t> Facts<'t> {
             });
             return;
         };
-        for name in names {
-            self.occurrences.push(Occurrence {
+        self.occurrences
+            .extend(names.into_iter().map(|name| Occurrence {
                 kind,
                 name: node,
                 bound: false,
@@ -241,8 +241,7 @@ impl<'t> Facts<'t> {
                 module: None,
                 arguments: None,
                 type_arguments: None,
-            });
-        }
+            }));
     }
 
     /// Keeps the most specific thing the syntax says about the receiver of a name.
