@@ -239,6 +239,8 @@ export const COMMAND_SCANS_LIST = "scans.list";
 
 /** Id of the command that lists the kept snapshots of a project (ADR 0155). */
 export const COMMAND_SNAPSHOTS_LIST = "snapshots.list";
+/** The command that deletes chosen snapshots of a project (ADR 0272). */
+export const COMMAND_SNAPSHOTS_DELETE = "snapshots.delete";
 
 /** Id of the command that finds the snapshot of a tag, commit or branch (ADR 0263). */
 export const COMMAND_RESOLVE_BASE = "snapshots.resolve_base";

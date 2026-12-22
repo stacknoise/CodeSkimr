@@ -6,7 +6,7 @@ import { openProject } from "../../shared/project/active";
 import { sortRecentBy, sortSnapshotsBy } from "./order";
 import { setLanguage } from "../../shared/i18n/i18n";
 import { recordTime, resetTimings } from "../../shared/api/timings";
-import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
+import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
 import type { ProjectRow } from "../projects/types";
 import { noteLevel2Progress, resetLevel2Runs } from "../projects/level2run";
 import { refreshProjects } from "../projects/projects";
@@ -480,17 +480,48 @@ describe("the tab Scan", () => {
     const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
     const compare = await list.findByRole("button", { name: "Compare the two selected" });
     expect(compare).toBeDisabled();
-    expect(compare).toHaveAttribute("title", "Tick two snapshots to compare them.");
-    fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 5 for the comparison" }));
-    fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 3 for the comparison" }));
-    // A third tick is off, with the reason.
-    expect(
-      list.getByRole("checkbox", { name: "Select snapshot 4 for the comparison" }),
-    ).toBeDisabled();
+    expect(compare).toHaveAttribute("title", "Tick exactly two snapshots to compare them.");
+    fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 5" }));
+    fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 3" }));
+    // A third tick is allowed (any number can be deleted); the comparison needs exactly two.
+    fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 4" }));
+    expect(compare).toBeDisabled();
+    fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 4" }));
+    expect(compare).toBeEnabled();
     fireEvent.click(compare);
     expect(currentPath()).toBe("/change");
     expect(enterChange()).toEqual({ base: 3, target: 5 });
     expect(changePicked()).toEqual({ base: 3, target: 5 });
+    stop();
+  });
+
+  it("deletes the ticked snapshots after a question and never the newest one", async () => {
+    setLanguage("en");
+    serve({
+      "projects.list": () => answer([ROW]),
+      "status.info": () => answer(STATUS),
+      "scans.list": () => answer(HISTORY),
+      "snapshots.list": () => answer(SNAPSHOTS),
+      "snapshots.delete": () => answer({ deleted: 1 }),
+    });
+    const stop = await shown();
+    const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
+    const remove = await list.findByRole("button", { name: "Delete selected" });
+    expect(remove).toBeDisabled();
+    fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 5" }));
+    expect(remove).toBeDisabled();
+    expect(remove).toHaveAttribute(
+      "title",
+      "The newest snapshot cannot be deleted. Remove its tick.",
+    );
+    fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 5" }));
+    fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 3" }));
+    fireEvent.click(remove);
+    expect(await list.findByText(/One snapshot is deleted for good/)).toBeInTheDocument();
+    fireEvent.click(list.getByRole("button", { name: "Delete for good" }));
+    await vi.waitFor(() =>
+      expect(bodyOf("snapshots.delete")).toEqual({ project: ROW.id, snapshots: [3] }),
+    );
     stop();
   });
 

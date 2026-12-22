@@ -166,7 +166,7 @@ scan-snapshots-column-commit = Commit
 scan-snapshots-column-tag = Tag
 scan-snapshots-column-scans = Scans
 scan-snapshots-column-lines = Zeilen
-scan-snapshots-pick = Snapshot { $snapshot } für den Vergleich auswählen
+scan-snapshots-pick = Snapshot { $snapshot } auswählen
 scan-since-label = Änderung seit
 scan-since-kind = Was die Basis benennt
 scan-since-kind-tag = Tag
@@ -179,7 +179,19 @@ scan-since-current = Dieser Stand ist der aktuelle Snapshot, seitdem hat sich ni
 scan-since-failed = Die Basis konnte nicht gesucht werden.
 scan-snapshots-compare-selected = Die zwei gewählten vergleichen
 scan-snapshots-compare-selected-hint = Die beiden gewählten Snapshots in der Ansicht Änderung vergleichen.
-scan-snapshots-compare-pick-two = Hake zwei Snapshots an, um sie zu vergleichen.
+scan-snapshots-compare-pick-two = Hake genau zwei Snapshots an, um sie zu vergleichen.
+scan-snapshots-delete = Ausgewählte löschen
+scan-snapshots-delete-hint = Löscht die ausgewählten Snapshots endgültig. Der neueste Snapshot bleibt.
+scan-snapshots-delete-pick = Hake die Snapshots an, die gelöscht werden sollen.
+scan-snapshots-delete-newest = Der neueste Snapshot kann nicht gelöscht werden. Nimm seinen Haken weg.
+scan-snapshots-delete-ask-title = Snapshots löschen
+scan-snapshots-delete-ask = { $count ->
+    [one] Ein Snapshot wird endgültig gelöscht.
+   *[other] { $count } Snapshots werden endgültig gelöscht.
+  } Die Datei wird erst durch „Datei verkleinern“ kleiner.
+scan-snapshots-delete-confirm = Endgültig löschen
+scan-snapshots-delete-cancel = Abbrechen
+scan-snapshots-delete-failed = Die Snapshots konnten nicht gelöscht werden.
 scan-snapshots-created-by = Erzeugt vom Scan von { $when }
 scan-snapshots-confirmed = { $count ->
     [one] Von { NUMBER($count) } Scan bestätigt, zuletzt am { $when }

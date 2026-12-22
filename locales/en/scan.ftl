@@ -166,7 +166,7 @@ scan-snapshots-column-commit = Commit
 scan-snapshots-column-tag = Tag
 scan-snapshots-column-scans = Scans
 scan-snapshots-column-lines = Lines
-scan-snapshots-pick = Select snapshot { $snapshot } for the comparison
+scan-snapshots-pick = Select snapshot { $snapshot }
 scan-since-label = Change since
 scan-since-kind = What the base names
 scan-since-kind-tag = Tag
@@ -179,7 +179,19 @@ scan-since-current = This state is the current snapshot, so nothing changed sinc
 scan-since-failed = The base could not be looked up.
 scan-snapshots-compare-selected = Compare the two selected
 scan-snapshots-compare-selected-hint = Compare the two selected snapshots in the view Change.
-scan-snapshots-compare-pick-two = Tick two snapshots to compare them.
+scan-snapshots-compare-pick-two = Tick exactly two snapshots to compare them.
+scan-snapshots-delete = Delete selected
+scan-snapshots-delete-hint = Delete the selected snapshots for good. The newest snapshot stays.
+scan-snapshots-delete-pick = Tick the snapshots to delete.
+scan-snapshots-delete-newest = The newest snapshot cannot be deleted. Remove its tick.
+scan-snapshots-delete-ask-title = Delete snapshots
+scan-snapshots-delete-ask = { $count ->
+    [one] One snapshot is deleted for good.
+   *[other] { $count } snapshots are deleted for good.
+  } The file gets smaller only through "Shrink file".
+scan-snapshots-delete-confirm = Delete for good
+scan-snapshots-delete-cancel = Cancel
+scan-snapshots-delete-failed = The snapshots could not be deleted.
 scan-snapshots-created-by = Created by the scan of { $when }
 scan-snapshots-confirmed = { $count ->
     [one] Confirmed by { NUMBER($count) } scan, the last one on { $when }

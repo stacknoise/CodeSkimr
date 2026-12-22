@@ -176,9 +176,7 @@ function KeptPart(props: {
   return (
     <>
       <p class={styles.note}>
-        {props.answer.own
-          ? t(I18N_KEYS.SCAN_RETENTION_SOURCE_OWN)
-          : defaultSource(props.answer)}
+        {props.answer.own ? t(I18N_KEYS.SCAN_RETENTION_SOURCE_OWN) : defaultSource(props.answer)}
         {" · "}
         {t(I18N_KEYS.SCAN_RETENTION_HELD, { kept: props.answer.kept, max: props.answer.max })}
       </p>
