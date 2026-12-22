@@ -72,16 +72,30 @@ impl Pending {
         context: &RequestContext<RoleServer>,
         (tool, arguments): (&str, Option<&JsonObject>),
     ) -> Option<Self> {
-        let level = state.level;
-        (level != McpLogLevel::Off).then(|| Self {
+        (state.level != McpLogLevel::Off).then(|| {
+            Self::started_now(
+                (observed, state, context),
+                tool.to_owned(),
+                shape(state.level, arguments),
+            )
+        })
+    }
+
+    /// A call that starts now: the facts the log notes before it runs.
+    fn started_now(
+        (observed, state, context): (&Observed, McpState, &RequestContext<RoleServer>),
+        tool: String,
+        shaped: Shaped,
+    ) -> Self {
+        Self {
             keep_answer: state.answers.is_kept(),
             started: Instant::now(),
             at_ms: now_ms(),
             client: client_name(context),
             transport: observed.transport,
-            tool: tool.to_owned(),
-            shaped: shape(level, arguments),
-        })
+            tool,
+            shaped,
+        }
     }
 
     /// Notes the start of a read of a resource, logged like a tool call named `resource:<kind>`
@@ -94,21 +108,16 @@ impl Pending {
         uri: &str,
     ) -> Option<Self> {
         let parsed = resources::parse(uri);
-        (state.level != McpLogLevel::Off).then(|| Self {
-            keep_answer: state.answers.is_kept(),
-            started: Instant::now(),
-            at_ms: now_ms(),
-            client: client_name(context),
-            transport: observed.transport,
-            tool: parsed.map_or_else(
-                || RESOURCE_LOG_UNKNOWN.to_owned(),
-                |(_, kind)| [RESOURCE_LOG_PREFIX, kind.name()].concat(),
-            ),
-            shaped: Shaped {
-                project: parsed.map(|(project, _)| project),
-                ..Shaped::default()
-            },
-        })
+        let tool = parsed.map_or_else(
+            || RESOURCE_LOG_UNKNOWN.to_owned(),
+            |(_, kind)| [RESOURCE_LOG_PREFIX, kind.name()].concat(),
+        );
+        let shaped = Shaped {
+            project: parsed.map(|(project, _)| project),
+            ..Shaped::default()
+        };
+        (state.level != McpLogLevel::Off)
+            .then(|| Self::started_now((observed, state, context), tool, shaped))
     }
 
     /// The row of the log for the finished call.
