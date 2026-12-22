@@ -41,6 +41,7 @@ pub mod git_history;
 pub mod git_history_import;
 pub mod groups;
 pub mod hotspots;
+pub mod instructions_inherited;
 pub mod mcp_usage;
 pub mod nullable;
 pub mod outline_names;
@@ -62,6 +63,7 @@ pub use descriptor::diff_descriptor;
 pub use register::{
     register_agent_setup, register_architecture, register_browse, register_change_coupling,
     register_drift, register_editor_queries, register_editors, register_git_import,
-    register_groups, register_hotspots, register_mcp_usage, register_pages, register_project_login,
-    register_repo_file, register_symbol_path, register_test_reach,
+    register_groups, register_hotspots, register_instructions_inherited, register_mcp_usage,
+    register_pages, register_project_login, register_repo_file, register_symbol_path,
+    register_test_reach,
 };

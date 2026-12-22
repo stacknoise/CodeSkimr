@@ -642,3 +642,13 @@ pub const SCANS_AMBIGUOUS_PLACES_DESCRIPTION: &str =
     i18n::COMMAND_SCANS_AMBIGUOUS_PLACES_DESCRIPTION;
 /// How many places `scans.ambiguous_places` lists at most; it counts the others.
 pub const AMBIGUOUS_PLACES_SHOWN: usize = 500;
+
+/// Id of the command that shows what a project inherits from its main project (ADR 0269).
+pub const INSTRUCTIONS_INHERITED: &str = "instructions.inherited";
+/// Title key of `instructions.inherited`.
+pub const INSTRUCTIONS_INHERITED_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_INHERITED_TITLE;
+/// Description key of `instructions.inherited`.
+pub const INSTRUCTIONS_INHERITED_DESCRIPTION: &str =
+    i18n::COMMAND_INSTRUCTIONS_INHERITED_DESCRIPTION;
+/// The version of the answer of `instructions.inherited`.
+pub const INSTRUCTIONS_INHERITED_SCHEMA: u32 = 1;

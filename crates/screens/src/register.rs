@@ -5,6 +5,7 @@ use std::sync::Arc;
 use codeskimr_application::config::MetricThresholds;
 use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
+use codeskimr_application::instructions::InstructionService;
 use codeskimr_application::mcp_usage::ToolOverview;
 use codeskimr_application::ports::{
     Clock, CodeIndex, CodeMapRead, FolderBrowser, GitBrowser, ReferencePlaces, UsageIndex,
@@ -33,6 +34,7 @@ use crate::git_history::{GitHistoryClear, GitHistoryGet, GitHistorySet};
 use crate::git_history_import::{GitHistoryImport, GitImportPorts};
 use crate::groups::{AddGroup, AddSubProjects, ProjectsGroups};
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
+use crate::instructions_inherited::InstructionsInherited;
 use crate::mcp_usage::McpLogStats;
 use crate::ports::{
     AmbiguousPorts, BasePorts, DriftPorts, GitHistoryPorts, HotspotPorts, PathPorts, TestReachPorts,
@@ -488,6 +490,19 @@ pub fn register_groups(
             sources,
         },
     )
+}
+
+/// Registers the command that lists what a sub project inherits from its main project (ADR 0269).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_instructions_inherited(
+    registry: &mut Registry,
+    service: Arc<InstructionService>,
+    projects: Arc<dyn ProjectRepository>,
+) -> Result<(), CodedError> {
+    add(registry, InstructionsInherited { service, projects })
 }
 
 /// Registers the command that gives a Git project another login (ADR 0267).

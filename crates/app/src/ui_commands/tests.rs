@@ -255,6 +255,7 @@ const COMMAND_IDS: [&str; 173] = [
     "instructions.for_place",
     "instructions.get",
     "instructions.import",
+    "instructions.inherited",
     "instructions.limits",
     "instructions.list",
     "instructions.reject",

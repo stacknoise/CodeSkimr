@@ -14,6 +14,10 @@ Der Reiter listet jeden Lizenztext einmal, zusammen mit den Bibliotheken und ihr
 
 Oben stehen der Titel, die Zahl der Bibliotheken und Lizenztexte und der Knopf **Als Datei speichern**. Darunter folgen ein kurzer Hinweis und das Suchfeld. Dann kommt eine Karte je Lizenztext: die Lizenz und die Zeile mit dem Rechteinhaber, die Zahl der Bibliotheken, der Knopf **Text zeigen** und die Namen der Bibliotheken mit ihren Versionen.
 
+![Der Reiter „Drittanbieter“ mit einer Karte je Lizenztext](../../screenshots/third-party/ui-list-petrol.png)
+
+![Eine Karte mit aufgeklapptem Lizenztext](../../screenshots/third-party/ui-text-petrol.png)
+
 ### Bedienung
 
 - **Text zeigen** öffnet den vollständigen Lizenztext der Karte; **Text zuklappen** faltet ihn wieder zu.

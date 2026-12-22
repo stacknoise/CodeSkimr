@@ -16,6 +16,7 @@ export const COMMAND = {
   settingsSet: "instructions.settings_set",
   forPlace: "instructions.for_place",
   limits: "instructions.limits",
+  inherited: "instructions.inherited",
 } as const;
 
 /** The key under which the column widths of the table are kept. */
