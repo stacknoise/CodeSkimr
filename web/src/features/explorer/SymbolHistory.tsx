@@ -5,7 +5,7 @@ import { Facts } from "../../shared/ui/Facts";
 import { Pill } from "../../shared/ui/Pill";
 import { ago, count } from "../projects/format";
 import { GIT_AUTHOR_SEPARATOR, GIT_HASH_SHOWN } from "./consts";
-import { createSymbolHistory, type SymbolCommit, type SymbolPlace } from "./symbolHistory";
+import { createSymbolHistory, type SymbolCommit, type SymbolPlace } from "./symbolCommits";
 import styles from "./SymbolHistory.module.css";
 
 /** One of the newest commits: hash, subject (text of a foreign repository, shown as text only),
