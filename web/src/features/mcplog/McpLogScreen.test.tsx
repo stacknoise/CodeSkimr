@@ -8,7 +8,7 @@ import { setLanguage } from "../../shared/i18n/i18n";
 import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { McpLogScreen, resetMcpScreen } from "./McpLogScreen";
 import { McpPanel } from "./McpPanel";
-import { resetMcpLog, setMcpLive } from "./store";
+import { loadMcpLog, resetMcpLog, setMcpLive } from "./store";
 import type { McpCall, McpSettings } from "./types";
 
 useServerSession();
@@ -146,6 +146,18 @@ describe("the screen MCP log", () => {
     expect(answerButton).toHaveAttribute("title", expect.stringMatching(/never stored/));
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("keeps the dialog of a call open when a live reading no longer lists the call", async () => {
+    serveLog();
+    render(() => <McpLogScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "find_usages" }));
+    serve({
+      "mcp_log.list": () => answer({ ...LOG, calls: [], matching: 0 }),
+      "mcp_log.settings": () => answer(SETTINGS),
+    });
+    await loadMcpLog();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("greys out the symbol of a call without a project and says why", async () => {

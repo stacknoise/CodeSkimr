@@ -53,7 +53,9 @@ import styles from "./McpLogScreen.module.css";
 import { bindSortToAddress } from "../../shared/table/addressSort";
 
 const columns = createTableColumns(MCP_LOG_TABLE_KEY, COLUMNS);
-const [selected, setSelected] = createSignal<number | null>(null);
+/** The call whose dialog is open. The call itself is kept, not looked up in the list again, so the
+ * dialog stays while the live reading pushes the call out of the list. */
+const [selected, setSelected] = createSignal<McpCall | null>(null);
 
 /** Forgets the filter, the sort and the choice of a call (the tests of the screen). */
 export function resetMcpScreen(): void {
@@ -116,7 +118,7 @@ function Status(props: { call: McpCall }) {
 
 /** The tool of a call as the one link that opens the dialog of the call. */
 function ToolCell(props: { call: McpCall }) {
-  return <LinkButton onClick={() => setSelected(props.call.id)}>{props.call.tool}</LinkButton>;
+  return <LinkButton onClick={() => setSelected(props.call)}>{props.call.tool}</LinkButton>;
 }
 
 /** One row of the table; the tool in it opens the dialog of the call. */
@@ -237,7 +239,7 @@ function OffNotice() {
 function CallsView() {
   const empty = () => mcpLoaded() && mcpChoices().clients.length === 0 && mcpFailure() === null;
   const shown = () => mcpCalls();
-  const chosen = () => mcpCalls().find((call) => call.id === selected());
+  const chosen = selected;
   return (
     <Show when={!empty()} fallback={<p class={styles.note}>{t(I18N_KEYS.MCP_LOG_EMPTY)}</p>}>
       <Filters
