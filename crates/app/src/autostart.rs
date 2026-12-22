@@ -8,6 +8,7 @@
 //! `~/Library/LaunchAgents`. Other systems have no tray (ADR 0067) and no such entry.
 
 use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::Autostart;
 use codeskimr_codes::ErrorCode;
 
 #[cfg(any(windows, target_os = "macos", test))]
@@ -17,33 +18,6 @@ use std::path::{Path, PathBuf};
 use crate::consts::{
     AUTOSTART_AGENT_FOLDER, AUTOSTART_FLAG, AUTOSTART_LABEL, AUTOSTART_PLIST_EXTENSION,
 };
-
-/// The entry of the start with the login.
-pub trait Autostart: Send + Sync {
-    /// Whether this system can start the program at login at all.
-    fn supported(&self) -> bool;
-
-    /// Whether the entry exists now.
-    ///
-    /// # Errors
-    /// `APP-608` if the system cannot be asked.
-    fn enabled(&self) -> Result<bool, CodedError>;
-
-    /// Creates the entry (it then points at this program) or removes it.
-    ///
-    /// # Errors
-    /// `APP-608` if the entry cannot be written or removed.
-    fn set(&self, on: bool) -> Result<(), CodedError>;
-
-    /// Points an entry that exists, but names another program than this one (the program was
-    /// moved or replaced), at this program again. No entry stays no entry.
-    ///
-    /// # Errors
-    /// `APP-608` if the entry cannot be read or written.
-    fn refresh(&self) -> Result<(), CodedError> {
-        Ok(())
-    }
-}
 
 /// The path of the running program, as text: a path that is not valid text would be changed
 /// silently in the entry, so it is refused.

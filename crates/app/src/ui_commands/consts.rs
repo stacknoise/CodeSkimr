@@ -733,19 +733,6 @@ pub const RENAME_PREVIEW_LIMIT: usize = 500;
 #[cfg(unix)]
 pub(super) const EXECUTE_BITS: u32 = 0o111;
 
-/// Id of the command `autostart.status`.
-pub const AUTOSTART_STATUS: &str = "autostart.status";
-/// Title key of `autostart.status`.
-pub const AUTOSTART_STATUS_TITLE: &str = i18n::COMMAND_AUTOSTART_STATUS_TITLE;
-/// Description key of `autostart.status`.
-pub const AUTOSTART_STATUS_DESCRIPTION: &str = i18n::COMMAND_AUTOSTART_STATUS_DESCRIPTION;
-/// Id of the command `autostart.set`.
-pub const AUTOSTART_SET: &str = "autostart.set";
-/// Title key of `autostart.set`.
-pub const AUTOSTART_SET_TITLE: &str = i18n::COMMAND_AUTOSTART_SET_TITLE;
-/// Description key of `autostart.set`.
-pub const AUTOSTART_SET_DESCRIPTION: &str = i18n::COMMAND_AUTOSTART_SET_DESCRIPTION;
-
 /// Id of the command `log.status`.
 pub const LOG_STATUS: &str = "log.status";
 /// Title key of `log.status`.

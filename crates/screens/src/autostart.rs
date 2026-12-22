@@ -11,16 +11,16 @@ use std::sync::Arc;
 use codeskimr_application::{
     access,
     error::CodedError,
+    ports::Autostart,
     registry::{Command, CommandDescriptor, CommandId, Request},
 };
 use codeskimr_domain::Permission;
 use serde::{Deserialize, Serialize};
 
-use super::consts::{
+use crate::consts::{
     AUTOSTART_SET, AUTOSTART_SET_DESCRIPTION, AUTOSTART_SET_TITLE, AUTOSTART_STATUS,
     AUTOSTART_STATUS_DESCRIPTION, AUTOSTART_STATUS_TITLE,
 };
-use crate::autostart::Autostart;
 
 /// What the switch shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -43,12 +43,13 @@ fn status(entry: &dyn Autostart) -> Result<AutostartStatus, CodedError> {
 /// What the commands share.
 pub struct AutostartPorts {
     /// The start list of the system.
-    pub(super) entry: Arc<dyn Autostart>,
+    pub entry: Arc<dyn Autostart>,
 }
 
 /// Tells whether the program starts with the login.
 pub struct AutostartStatusCommand {
-    pub(super) ports: Arc<AutostartPorts>,
+    /// What the command reads.
+    pub ports: Arc<AutostartPorts>,
 }
 
 impl Command for AutostartStatusCommand {
@@ -82,7 +83,8 @@ pub struct AutostartInput {
 
 /// Switches the start with the login on or off.
 pub struct AutostartSet {
-    pub(super) ports: Arc<AutostartPorts>,
+    /// What the command reads.
+    pub ports: Arc<AutostartPorts>,
 }
 
 impl Command for AutostartSet {
