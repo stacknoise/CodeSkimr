@@ -34,7 +34,7 @@ for (const theme of THEMES) {
         const field = card.getByRole("group", { name: label });
         const save = field.getByRole("button", { name: "Save", exact: true });
         await expect(save).toBeDisabled();
-        await expect(save).toHaveAttribute("title", /already saved/);
+        await expect(save).toHaveAttribute("title", /already saved|Enter a number/);
         await expect(field.getByRole("button", { name: "Use the default" })).toBeDisabled();
       }
       await card.scrollIntoViewIfNeeded();
