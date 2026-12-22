@@ -342,3 +342,7 @@ settings-third-party-hide = Text zuklappen
 settings-third-party-libraries = { $count } Bibliotheken
 settings-third-party-composed = Standardtext der Lizenz; die Bibliothek bringt keine eigene Lizenzdatei mit.
 settings-third-party-failed = Die Liste der Lizenzen konnte nicht gelesen werden.
+
+settings-live-changes-title = Änderungen nach einem Scan
+settings-live-changes-note = Endet ein Scan, während eine Ansicht offen ist, liest sie ihre Daten neu und markiert, was sich geändert hat: Neues grün, Geändertes gelb, Entferntes rot. Die Markierungen verschwinden, wenn du das Element anklickst oder die Ansicht verlässt. Die Wahl wird in diesem Browser gespeichert.
+settings-live-changes-switch = Änderungen eines Scans markieren

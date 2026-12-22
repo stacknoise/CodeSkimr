@@ -1,5 +1,6 @@
 import { createSignal } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
+import { highlightChanges } from "../../shared/live/preference";
 import { diffLines, type LineChanges } from "../../shared/live/lineDiff";
 import { COMMAND } from "./consts";
 import { failed, type Failure } from "./failure";
@@ -76,7 +77,7 @@ export async function refreshSource(project: number, symbol: number): Promise<vo
       return;
     }
     const same = read.path === shown.path && read.available && shown.available;
-    setChanges(same ? diffLines(shown.lines, read.lines) : null);
+    setChanges(same && highlightChanges() ? diffLines(shown.lines, read.lines) : null);
     setInfo(read);
   } catch {
     // What is shown is still right for the user; the next scan or choice tries again.

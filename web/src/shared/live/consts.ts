@@ -13,3 +13,9 @@ export const MODAL_SELECTOR = '[aria-modal="true"]';
 
 /** The most cells of the table that a line diff may fill; a larger pair of texts is not compared. */
 export const MAX_DIFF_CELLS = 250_000;
+
+/** The key in `localStorage` under which the user's choice to mark changes is kept. */
+export const HIGHLIGHT_STORAGE_KEY = "codeskimr.highlight-changes";
+
+/** The stored value of "off"; no stored value means "on" (ADR 0275). */
+export const HIGHLIGHT_OFF = "off";

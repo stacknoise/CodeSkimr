@@ -3,6 +3,7 @@ import { runCommand } from "../../shared/api/commands";
 import { tooMany } from "../../shared/live/changes";
 import { TOO_MANY } from "../../shared/live/consts";
 import { createMarks } from "../../shared/live/marks";
+import { highlightChanges } from "../../shared/live/preference";
 import {
   pendingFocus,
   requestFocus,
@@ -184,7 +185,7 @@ async function refreshOutline(project: number, live = false): Promise<void> {
  * removed stay in their place. A scan that changed too many types marks none singly. */
 function markedOutline(read: Outline): Outline {
   const before = outline();
-  if (before === null || before.snapshot === read.snapshot) {
+  if (before === null || before.snapshot === read.snapshot || !highlightChanges()) {
     return read;
   }
   const old = withoutRemoved(before);

@@ -33,6 +33,7 @@ import { McpPanel } from "../mcplog/McpPanel";
 import { EditorsPanel } from "./EditorsPanel";
 import { LogPanel } from "./LogPanel";
 import { LanguageColorsPanel } from "./LanguageColorsPanel";
+import { LiveChangesPanel } from "./LiveChangesPanel";
 import { ThemeCard } from "./ThemeCard";
 import { LANGUAGES } from "../../shared/i18n/consts";
 import { CODES_ROUTE } from "../../app/consts";
@@ -183,14 +184,24 @@ function InfoPage() {
   );
 }
 
+/** The panels of the tab "Appearance". */
+function AppearancePanels() {
+  return (
+    <>
+      <ThemePanel />
+      <LanguagePanel />
+      <LanguageColorsPanel />
+      <LiveChangesPanel />
+    </>
+  );
+}
+
 /** The content of the tab that is shown. */
 function TabPage() {
   return (
     <Switch>
       <Match when={settingsTab() === SETTINGS_TAB.appearance}>
-        <ThemePanel />
-        <LanguagePanel />
-        <LanguageColorsPanel />
+        <AppearancePanels />
       </Match>
       <Match when={settingsTab() === SETTINGS_TAB.analysis}>
         <IndexersPanel />
