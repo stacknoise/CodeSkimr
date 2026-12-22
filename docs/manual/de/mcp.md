@@ -235,7 +235,7 @@ Die Seite „Gibt es das schon?“ in der Navigation stellt dieselben Fragen wie
 
 ## Das MCP-Log in der App
 
-Die Seite „MCP-Log“ in der Navigation zeigt jeden Aufruf, den ein Agent oder Werkzeug über MCP gemacht hat: wann, welcher Client, welches Werkzeug, für welches Projekt und Symbol, wie lange es dauerte, wie groß die Antwort war und ob er fehlschlug.
+Die Seite „MCP-Log“ in der Navigation zeigt jeden Aufruf, den ein Agent oder Werkzeug über MCP gemacht hat: wann, welcher Client (Name und Version in eigenen Spalten; die Version steht nach dem letzten Leerzeichen, wenn sie mit einer Ziffer beginnt, sonst bleibt sie leer), welches Werkzeug, für welches Projekt und Symbol, wie lange es dauerte, wie groß die Antwort war und ob er fehlschlug.
 
 Ein Klick auf eine Zeile öffnet seine Parameter an der Seite; ein Klick auf den Symbolnamen zeigt es im Explorer. Die Antworten selbst werden nie gespeichert, darum bleibt „Antwort anzeigen“ grau.
 

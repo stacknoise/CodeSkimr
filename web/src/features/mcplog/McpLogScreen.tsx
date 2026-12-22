@@ -13,7 +13,7 @@ import { Pill } from "../../shared/ui/Pill";
 import { TabBar } from "../../shared/ui/TabBar";
 import { clearJump, jumpMissing, showInExplorer } from "../change/jump";
 import { count, size, stamp } from "../projects/format";
-import { projectName } from "./names";
+import { projectName, splitClient } from "./names";
 import { SETTINGS_TAB } from "../settings/consts";
 import { showSettingsTab } from "../settings/tab";
 import { Button, LinkButton, PrimaryButton } from "../../shared/ui/Button";
@@ -124,7 +124,8 @@ function Row(props: { call: McpCall }) {
       onClick={() => setSelected(props.call.id)}
     >
       <td class={styles.mono}>{stamp(props.call.at_ms, language())}</td>
-      <td title={props.call.client}>{props.call.client}</td>
+      <td title={props.call.client}>{splitClient(props.call.client).name}</td>
+      <td>{splitClient(props.call.client).version}</td>
       <td class={styles.mono}>{props.call.tool}</td>
       <td>{props.call.project === null ? "" : projectName(props.call.project)}</td>
       <td class={styles.mono} title={props.call.symbol ?? undefined}>

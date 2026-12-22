@@ -71,6 +71,20 @@ async function open() {
   await screen.findByRole("table");
 }
 
+/** Serves the lists and answers a write with the first row saved as "New text". */
+function serveSaved() {
+  serveAll({
+    "instructions.write": () =>
+      answer({
+        schema: 1,
+        result: "saved",
+        instruction: { ...ROWS[0], text: "New text", revision: 6 },
+        redacted: false,
+        outdated: 0,
+      }),
+  });
+}
+
 /** Opens the screen, reads the first instruction, opens the editor and types a new text. */
 async function editWith(text: string) {
   await open();
@@ -119,16 +133,7 @@ describe("reading and editing", () => {
   });
 
   it("saves a change against the revision it read and shows the saved text", async () => {
-    serveAll({
-      "instructions.write": () =>
-        answer({
-          schema: 1,
-          result: "saved",
-          instruction: { ...ROWS[0], text: "New text", revision: 6 },
-          redacted: false,
-          outdated: 0,
-        }),
-    });
+    serveSaved();
     await editWith("New text");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("New text")).toBeInTheDocument();
@@ -390,6 +395,22 @@ describe("the popup", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.click(await screen.findByRole("button", { name: "Discard changes" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("closes without the question after a save, and asks again after a later change", async () => {
+    serveSaved();
+    await editWith("New text");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("New text");
+    fireEvent.click(screen.getByRole("tab", { name: "Edit" }));
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    fireEvent.input(screen.getByLabelText("Text (Markdown)"), { target: { value: "Later" } });
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(await screen.findByRole("alert")).toHaveTextContent("unsaved changes");
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    fireEvent.input(screen.getByLabelText("Text (Markdown)"), { target: { value: "New text" } });
+    fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
