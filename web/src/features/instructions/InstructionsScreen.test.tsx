@@ -71,7 +71,6 @@ async function open() {
   await screen.findByRole("table");
 }
 
-/** Opens the screen, reads the first instruction, opens the editor and types a new text. */
 /** Serves the lists and answers a write with the first row saved as "New text". */
 function serveSaved() {
   serveAll({
@@ -86,6 +85,7 @@ function serveSaved() {
   });
 }
 
+/** Opens the screen, reads the first instruction, opens the editor and types a new text. */
 async function editWith(text: string) {
   await open();
   fireEvent.click(screen.getByText("Order: reserve first"));

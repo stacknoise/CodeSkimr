@@ -157,13 +157,16 @@ export function createSaving(project: () => number, initial: Draft) {
   const save = async (base: Instruction | null) => {
     setSaving(true);
     setFailure(null);
-    const result = await saveInstruction(project(), draft(), base);
+    const sent = draft();
+    const result = await saveInstruction(project(), sent, base);
     setSaving(false);
     if (result.kind === SAVE.saved) {
       setConflict(null);
       const saved = startDraft(result.instruction);
       setBaseline(saved);
-      setDraft(saved);
+      if (draft() === sent) {
+        setDraft(saved);
+      }
       showSaved(result.instruction);
     } else if (result.kind === SAVE.conflict) {
       setConflict(result.conflict);
