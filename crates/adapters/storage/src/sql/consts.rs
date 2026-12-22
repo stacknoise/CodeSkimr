@@ -210,7 +210,7 @@ pub const SNAPSHOT_PRUNE: &str = "DELETE FROM snapshots WHERE id = ?1";
 pub const SNAPSHOTS_EXPIRE: &str = "UPDATE snapshots SET expired = 1 WHERE project_id = ?1 \
     AND expired = 0 AND id NOT IN \
     (SELECT id FROM snapshots WHERE project_id = ?1 AND expired = 0 ORDER BY id DESC LIMIT ?2)";
-/// Hides the chosen snapshots of a project, never its newest one (ADR 0271): project id, snapshot
+/// Hides the chosen snapshots of a project, never its newest one (ADR 0272): project id, snapshot
 /// ids as one JSON list. The sweep deletes their rows afterwards.
 pub const SNAPSHOTS_EXPIRE_CHOSEN: &str = "UPDATE snapshots SET expired = 1 WHERE project_id = ?1 \
     AND expired = 0 AND id IN (SELECT value FROM json_each(?2)) AND id <> \

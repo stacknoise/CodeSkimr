@@ -31,7 +31,7 @@ impl ProjectDb {
     }
 
     /// Hides the chosen snapshots of `project`, never its newest one, and returns how many it hid.
-    /// `sweep_expired` deletes their rows afterwards (ADR 0271).
+    /// `sweep_expired` deletes their rows afterwards (ADR 0272).
     ///
     /// # Errors
     /// A coded failure of the `STO` group.

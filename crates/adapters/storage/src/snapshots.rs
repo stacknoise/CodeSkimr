@@ -359,7 +359,7 @@ fn expire(conn: &Connection, project: i64, keep: u32) -> StorageResult<()> {
 }
 
 /// Hides the chosen snapshots of the project, but never the newest one; returns how many it hid.
-/// `sweep_expired` deletes their rows afterwards (ADR 0271).
+/// `sweep_expired` deletes their rows afterwards (ADR 0272).
 pub(crate) fn expire_chosen(conn: &Connection, project: i64, ids: &[i64]) -> StorageResult<usize> {
     let list = crate::codec::json_list(ids.iter().copied());
     let hidden = conn.execute(sql::SNAPSHOTS_EXPIRE_CHOSEN, params![project, list])?;
