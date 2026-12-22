@@ -230,6 +230,7 @@ function FindingSymbol(props: { project: number; finding: Finding }) {
 function CopiedFunction(props: { project: number; of: CopiedPlace }) {
   return (
     <div class={styles.copied}>
+      {CHIP_GAP}
       <SymbolLink
         project={props.project}
         name={props.of.symbol}
