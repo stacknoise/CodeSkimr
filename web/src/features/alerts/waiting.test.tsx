@@ -118,13 +118,26 @@ describe("instructions that wait for approval", () => {
     expect(openReviews()).toBe(before);
   });
 
-  it("takes control and direction characters out of a title and shows markup as text", () => {
+  it("takes control and direction characters out of a title and shows markup as text", async () => {
     expect(plainTitle("a\u202Eb\u0007c\u200Bd")).toBe("abcd");
+    const markup = "<img src=x onerror=alert(1)>";
+    run.mockImplementation((command: string) =>
+      Promise.resolve(
+        command === "instructions.list"
+          ? { instructions: [instruction(3, markup, "proposed", 0)] }
+          : {
+              instruction: { ...instruction(3, markup, "proposed", 0), revision: 1 },
+              proposals: [],
+            },
+      ),
+    );
+    await refreshWaiting(1);
     const view = render(() => (
       <ul>
         <WaitingInstructions />
       </ul>
     ));
     expect(view.container.querySelector("img")).toBeNull();
+    expect(screen.getByText(markup)).toBeTruthy();
   });
 });
