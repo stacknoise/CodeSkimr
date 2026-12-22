@@ -89,6 +89,45 @@ pub struct StoredFileCommit {
     pub tickets: Vec<String>,
 }
 
+/// A ticket number that stands in the subject of stored commits.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredTicket {
+    /// The ticket as written in the subject, for example `#412` or `ABC-7`.
+    pub ticket: String,
+    /// How many stored commits name it.
+    pub commits: u64,
+    /// When the newest of them was committed, in seconds since the Unix epoch.
+    pub last: i64,
+}
+
+/// One file a commit changed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredChange {
+    /// The path of the file.
+    pub path: String,
+    /// Lines added.
+    pub added: u32,
+    /// Lines removed.
+    pub removed: u32,
+}
+
+/// A stored commit with the files it changed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredCommit {
+    /// The commit.
+    pub hash: CommitHash,
+    /// When it was committed, in seconds since the Unix epoch.
+    pub committed: i64,
+    /// The first line of its message, masked when it was read.
+    pub subject: String,
+    /// Who wrote it.
+    pub author: StoredAuthor,
+    /// The ticket numbers in the subject.
+    pub tickets: Vec<String>,
+    /// The files it changed; empty for a merge or a commit over the file limit.
+    pub changes: Vec<StoredChange>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

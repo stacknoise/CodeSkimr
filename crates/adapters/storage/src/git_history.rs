@@ -7,7 +7,7 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::GitHistoryStore;
 use codeskimr_domain::{
     AuthorDisplay, GIT_DEPTH_MAX_MONTHS, GitCommitRead, GitHistoryCounts, GitHistorySettings,
-    ProjectId, StoredFileCommit,
+    ProjectId, StoredCommit, StoredFileCommit, StoredTicket,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
@@ -17,7 +17,7 @@ use crate::consts::{
 };
 use crate::error::StorageResult;
 use crate::git_import::import;
-use crate::git_query::file_commits;
+use crate::git_query::{file_commits, ticket_commits, tickets};
 use crate::projects::load_project;
 use crate::sql;
 use crate::store::ProjectDb;
@@ -164,6 +164,27 @@ impl GitHistoryStore for ProjectDb {
         self.read(|conn| {
             load_project(conn, project)?;
             file_commits(conn, path, limit)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn git_tickets(&self, project: ProjectId, limit: u32) -> Result<Vec<StoredTicket>, CodedError> {
+        self.read(|conn| {
+            load_project(conn, project)?;
+            tickets(conn, limit)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn git_ticket_commits(
+        &self,
+        project: ProjectId,
+        ticket: &str,
+        limit: u32,
+    ) -> Result<Vec<StoredCommit>, CodedError> {
+        self.read(|conn| {
+            load_project(conn, project)?;
+            ticket_commits(conn, ticket, limit)
         })
         .map_err(CodedError::from)
     }

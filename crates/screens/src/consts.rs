@@ -20,6 +20,20 @@ pub const GIT_HISTORY_FILE: &str = "git_history.file";
 pub const GIT_HISTORY_FILE_TITLE: &str = i18n::COMMAND_GIT_HISTORY_FILE_TITLE;
 /// Description key of `git_history.file`.
 pub const GIT_HISTORY_FILE_DESCRIPTION: &str = i18n::COMMAND_GIT_HISTORY_FILE_DESCRIPTION;
+/// Id of the command that lists the tickets that commit subjects name (ADR 0263).
+pub const GIT_HISTORY_TICKETS: &str = "git_history.tickets";
+/// Title key of `git_history.tickets`.
+pub const GIT_HISTORY_TICKETS_TITLE: &str = i18n::COMMAND_GIT_HISTORY_TICKETS_TITLE;
+/// Description key of `git_history.tickets`.
+pub const GIT_HISTORY_TICKETS_DESCRIPTION: &str = i18n::COMMAND_GIT_HISTORY_TICKETS_DESCRIPTION;
+/// Id of the command that shows the commits of one ticket.
+pub const GIT_HISTORY_TICKET: &str = "git_history.ticket";
+/// Title key of `git_history.ticket`.
+pub const GIT_HISTORY_TICKET_TITLE: &str = i18n::COMMAND_GIT_HISTORY_TICKET_TITLE;
+/// Description key of `git_history.ticket`.
+pub const GIT_HISTORY_TICKET_DESCRIPTION: &str = i18n::COMMAND_GIT_HISTORY_TICKET_DESCRIPTION;
+/// The longest ticket `git_history.ticket` accepts, in characters.
+pub const GIT_TICKET_MAX_CHARS: usize = 64;
 /// How many commits `git_history.file` answers when the caller names no limit.
 pub const GIT_FILE_LIMIT_STANDARD: u32 = 100;
 /// The most commits `git_history.file` answers.

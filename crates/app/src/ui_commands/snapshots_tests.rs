@@ -202,3 +202,36 @@ fn an_agent_gets_the_pseudonym_of_the_author_and_never_the_name() {
     );
     assert_eq!(found["commits"][0]["tickets"][0], "#5");
 }
+
+#[test]
+fn the_tickets_of_commits_reach_an_agent_without_the_name() {
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    with_one_commit(&fixture, id);
+    let listed = fixture
+        .call("git_history.tickets", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(listed["tickets"][0]["ticket"], "#5");
+    assert_eq!(listed["tickets"][0]["commits"], 1);
+    let input = json!({ "project": id, "ticket": "#5" });
+    let shown = fixture.call("git_history.ticket", input).unwrap();
+    let text = shown.to_string();
+    assert!(
+        !text.contains("Canary") && !text.contains("canary@"),
+        "{text}"
+    );
+    assert_eq!(shown["commits"][0]["files"][0]["path"], "src/a.rs");
+    let bad = json!({ "project": id, "ticket": "a b" });
+    assert_eq!(fixture.call("git_history.ticket", bad), Err("PRJ-118"));
+}
+
+#[test]
+fn the_lines_of_a_symbol_leave_out_a_commit_without_known_lines() {
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    with_one_commit(&fixture, id);
+    let input = json!({ "project": id, "path": "src/a.rs", "first_line": 1, "last_line": 9 });
+    let found = fixture.call("git_history.file", input).unwrap();
+    assert_eq!(found["approximate"], true);
+    assert_eq!(found["commits"].as_array().map(Vec::len), Some(0));
+}

@@ -236,6 +236,35 @@ mod tests {
         }
     }
 
+    /// The three queries of a store that holds nothing, for the fakes of this module.
+    macro_rules! no_queries {
+        () => {
+            fn git_file_commits(
+                &self,
+                _: ProjectId,
+                _: &str,
+                _: u32,
+            ) -> Result<Vec<codeskimr_domain::StoredFileCommit>, CodedError> {
+                Ok(Vec::new())
+            }
+            fn git_tickets(
+                &self,
+                _: ProjectId,
+                _: u32,
+            ) -> Result<Vec<codeskimr_domain::StoredTicket>, CodedError> {
+                Ok(Vec::new())
+            }
+            fn git_ticket_commits(
+                &self,
+                _: ProjectId,
+                _: &str,
+                _: u32,
+            ) -> Result<Vec<codeskimr_domain::StoredCommit>, CodedError> {
+                Ok(Vec::new())
+            }
+        };
+    }
+
     /// A store that counts the commits it is given.
     #[derive(Default)]
     struct Counting(AtomicU64);
@@ -266,14 +295,7 @@ mod tests {
             self.0.fetch_add(added, Ordering::SeqCst);
             Ok(added)
         }
-        fn git_file_commits(
-            &self,
-            _: ProjectId,
-            _: &str,
-            _: u32,
-        ) -> Result<Vec<codeskimr_domain::StoredFileCommit>, CodedError> {
-            Ok(Vec::new())
-        }
+        no_queries!();
     }
 
     /// A clock that goes on by ten seconds at every look, so that no job is quick enough to be

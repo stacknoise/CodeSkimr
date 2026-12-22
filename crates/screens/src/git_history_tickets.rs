@@ -1,0 +1,282 @@
+//! The commands `git_history.tickets` and `git_history.ticket`: the tickets that commit subjects
+//! name, and the commits and files of one ticket (ADR 0263, package 3).
+//!
+//! The author is decided like in `git_history.file`: [`StoredAuthor::shown`].
+
+use std::sync::Arc;
+
+use codeskimr_application::{
+    access,
+    error::CodedError,
+    registry::{Command, CommandDescriptor, Request, UiProof},
+};
+use codeskimr_codes::ErrorCode;
+use codeskimr_domain::{GitHistorySettings, Permission, ProjectId, StoredCommit, StoredTicket};
+use serde::{Deserialize, Serialize};
+
+use crate::consts::{
+    GIT_FILE_LIMIT_MAX, GIT_FILE_LIMIT_STANDARD, GIT_HISTORY_TICKET,
+    GIT_HISTORY_TICKET_DESCRIPTION, GIT_HISTORY_TICKET_TITLE, GIT_HISTORY_TICKETS,
+    GIT_HISTORY_TICKETS_DESCRIPTION, GIT_HISTORY_TICKETS_TITLE, GIT_TICKET_MAX_CHARS,
+};
+use crate::diff_descriptor;
+use crate::ports::GitHistoryPorts;
+
+/// The input of `git_history.tickets`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GitTicketsInput {
+    /// Id of the project.
+    pub project: u64,
+    /// The most tickets to answer; left out, it is the standard, and it is cut to the maximum.
+    #[serde(default)]
+    pub limit: Option<u32>,
+}
+
+/// One ticket.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct GitTicketRow {
+    /// The ticket as written in the subjects.
+    pub ticket: String,
+    /// How many commits name it.
+    pub commits: u64,
+    /// When the newest of them was committed, in seconds since the Unix epoch.
+    pub last: i64,
+}
+
+/// The answer of `git_history.tickets`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct GitTicketsAnswer {
+    /// Whether the project reads its Git history; `false` means that the list is empty because
+    /// nothing is read.
+    pub enabled: bool,
+    /// The tickets, the one named last first.
+    pub tickets: Vec<GitTicketRow>,
+}
+
+/// The input of `git_history.ticket`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GitTicketInput {
+    /// Id of the project.
+    pub project: u64,
+    /// The ticket as `git_history.tickets` lists it.
+    pub ticket: String,
+    /// The most commits to answer; left out, it is the standard, and it is cut to the maximum.
+    #[serde(default)]
+    pub limit: Option<u32>,
+}
+
+/// One file a commit changed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct GitTicketChange {
+    /// The path of the file.
+    pub path: String,
+    /// Lines added.
+    pub added: u32,
+    /// Lines removed.
+    pub removed: u32,
+}
+
+/// One commit that names the ticket.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct GitTicketCommit {
+    /// The hash of the commit.
+    pub commit: String,
+    /// When it was committed, in seconds since the Unix epoch.
+    pub committed: i64,
+    /// The first line of its message.
+    pub subject: String,
+    /// Who wrote it, as far as the caller may see it; `null` if the project shows no author.
+    pub author: Option<String>,
+    /// All the tickets in the subject.
+    pub tickets: Vec<String>,
+    /// The files it changed.
+    pub files: Vec<GitTicketChange>,
+}
+
+/// The answer of `git_history.ticket`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct GitTicketAnswer {
+    /// Whether the project reads its Git history.
+    pub enabled: bool,
+    /// The commits, newest first.
+    pub commits: Vec<GitTicketCommit>,
+}
+
+fn limit_of(asked: Option<u32>) -> u32 {
+    asked
+        .unwrap_or(GIT_FILE_LIMIT_STANDARD)
+        .clamp(1, GIT_FILE_LIMIT_MAX)
+}
+
+fn row_of(found: StoredTicket) -> GitTicketRow {
+    GitTicketRow {
+        ticket: found.ticket,
+        commits: found.commits,
+        last: found.last,
+    }
+}
+
+fn commit_of(found: StoredCommit, settings: &GitHistorySettings, in_ui: bool) -> GitTicketCommit {
+    GitTicketCommit {
+        author: found.author.shown(settings, in_ui),
+        commit: found.hash.as_str().to_owned(),
+        committed: found.committed,
+        subject: found.subject,
+        tickets: found.tickets,
+        files: found
+            .changes
+            .into_iter()
+            .map(|change| GitTicketChange {
+                path: change.path,
+                added: change.added,
+                removed: change.removed,
+            })
+            .collect(),
+    }
+}
+
+/// Whether `ticket` can be one: not empty, not too long, no control character and no blank.
+fn is_valid_ticket(ticket: &str) -> bool {
+    !ticket.is_empty()
+        && ticket.chars().count() <= GIT_TICKET_MAX_CHARS
+        && !ticket.chars().any(|c| c.is_control() || c.is_whitespace())
+}
+
+/// Lists the tickets that commit subjects name.
+pub struct GitHistoryTickets {
+    pub(super) ports: Arc<GitHistoryPorts>,
+}
+
+impl Command for GitHistoryTickets {
+    type Input = GitTicketsInput;
+    type Output = GitTicketsAnswer;
+
+    const DESCRIPTOR: CommandDescriptor = diff_descriptor(
+        GIT_HISTORY_TICKETS,
+        GIT_HISTORY_TICKETS_TITLE,
+        GIT_HISTORY_TICKETS_DESCRIPTION,
+    );
+
+    /// # Errors
+    /// `AUTH-401` without the right to read, `PRJ-201` for an unknown project.
+    fn execute(&self, request: Request<'_, Self>) -> Result<GitTicketsAnswer, CodedError> {
+        access::require(request.principal, Permission::Read)?;
+        let project = ProjectId::new(request.input.project);
+        self.ports.projects.project(project)?;
+        let store = self.ports.store.as_ref();
+        if !store.git_settings(project)?.enabled {
+            return Ok(GitTicketsAnswer {
+                enabled: false,
+                tickets: Vec::new(),
+            });
+        }
+        let found = store.git_tickets(project, limit_of(request.input.limit))?;
+        Ok(GitTicketsAnswer {
+            enabled: true,
+            tickets: found.into_iter().map(row_of).collect(),
+        })
+    }
+}
+
+/// Shows the commits and the files of one ticket.
+pub struct GitHistoryTicket {
+    pub(super) ports: Arc<GitHistoryPorts>,
+}
+
+impl Command for GitHistoryTicket {
+    type Input = GitTicketInput;
+    type Output = GitTicketAnswer;
+
+    /// Without the proof of the UI the caller is an agent and gets no name unless the project
+    /// allowed names in exports.
+    const UI_PROOF: UiProof = UiProof::Optional;
+
+    const DESCRIPTOR: CommandDescriptor = diff_descriptor(
+        GIT_HISTORY_TICKET,
+        GIT_HISTORY_TICKET_TITLE,
+        GIT_HISTORY_TICKET_DESCRIPTION,
+    );
+
+    /// # Errors
+    /// `AUTH-401` without the right to read, `PRJ-201` for an unknown project, `PRJ-118` for a
+    /// ticket that cannot be one.
+    fn execute(&self, request: Request<'_, Self>) -> Result<GitTicketAnswer, CodedError> {
+        access::require(request.principal, Permission::Read)?;
+        let project = ProjectId::new(request.input.project);
+        self.ports.projects.project(project)?;
+        if !is_valid_ticket(&request.input.ticket) {
+            return Err(CodedError::new(ErrorCode::GitHistoryTicketInvalid));
+        }
+        let store = self.ports.store.as_ref();
+        let settings = store.git_settings(project)?;
+        if !settings.enabled {
+            return Ok(GitTicketAnswer {
+                enabled: false,
+                commits: Vec::new(),
+            });
+        }
+        let limit = limit_of(request.input.limit);
+        let found = store.git_ticket_commits(project, &request.input.ticket, limit)?;
+        let in_ui = request.ui_proven;
+        Ok(GitTicketAnswer {
+            enabled: true,
+            commits: found
+                .into_iter()
+                .map(|commit| commit_of(commit, &settings, in_ui))
+                .collect(),
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use codeskimr_domain::{AuthorDisplay, CommitHash, StoredAuthor, StoredChange};
+
+    #[test]
+    fn a_ticket_is_one_word_of_a_sensible_length() {
+        assert!(is_valid_ticket("#412"));
+        assert!(is_valid_ticket("ABC-7"));
+        assert!(!is_valid_ticket(""));
+        assert!(!is_valid_ticket("ABC 7"));
+        assert!(!is_valid_ticket("a\u{0}b"));
+        assert!(!is_valid_ticket(&"A".repeat(GIT_TICKET_MAX_CHARS + 1)));
+    }
+
+    #[test]
+    fn the_screen_gets_the_name_and_an_agent_the_pseudonym() {
+        let stored = || StoredCommit {
+            hash: CommitHash::new("b".repeat(40)).unwrap(),
+            committed: 9,
+            subject: "fix #1".to_owned(),
+            author: StoredAuthor {
+                pseudonym: "P-00000002".to_owned(),
+                name: Some("Grace Canary".to_owned()),
+            },
+            tickets: vec!["#1".to_owned()],
+            changes: vec![StoredChange {
+                path: "src/a.rs".to_owned(),
+                added: 1,
+                removed: 2,
+            }],
+        };
+        let settings = GitHistorySettings {
+            display: AuthorDisplay::Name,
+            ..GitHistorySettings::default()
+        };
+        let seen = |in_ui| commit_of(stored(), &settings, in_ui);
+        assert_eq!(seen(true).author.as_deref(), Some("Grace Canary"));
+        assert_eq!(seen(false).author.as_deref(), Some("P-00000002"));
+        assert_eq!(seen(false).files.len(), 1);
+        assert!(!format!("{:?}", seen(false)).contains("Grace"));
+    }
+
+    #[test]
+    fn the_limit_has_a_standard_and_a_maximum() {
+        assert_eq!(limit_of(None), GIT_FILE_LIMIT_STANDARD);
+        assert_eq!(limit_of(Some(0)), 1);
+        assert_eq!(limit_of(Some(u32::MAX)), GIT_FILE_LIMIT_MAX);
+    }
+}

@@ -25,6 +25,8 @@ const NOT_CALLED_BY_WEB: Record<string, string> = {
   // The explorer panel and the columns of the history follow with package 3c of ADR 0263 and take
   // this out of the list.
   "git_history.file": "the history of a file is shown by package 3c of ADR 0263, not yet",
+  "git_history.tickets": "the ticket screen follows with package 3c of ADR 0263",
+  "git_history.ticket": "the ticket screen follows with package 3c of ADR 0263",
   // The screens of the AI code review follow with the packages 2 to 4 of ADR 0257; each package
   // takes the commands it calls out of this list.
 };

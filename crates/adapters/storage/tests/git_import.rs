@@ -261,3 +261,31 @@ fn the_commits_of_a_file_are_limited_and_an_unknown_file_has_none() {
     let none = store.git_file_commits(PROJECT, "src/none.rs", 10).unwrap();
     assert_eq!(none.len(), 0);
 }
+
+#[test]
+fn the_tickets_are_counted_and_the_commits_of_a_ticket_come_with_their_files() {
+    let db = TempDb::new();
+    let store = open(&db, AuthorDisplay::Name);
+    let first = touching(1, "fix #12", Vec::new());
+    let second = touching(2, "again #12 and ABC-7", Vec::new());
+    store.import_git_commits(PROJECT, &[first, second]).unwrap();
+
+    let tickets = store.git_tickets(PROJECT, 10).unwrap();
+    let names: Vec<_> = tickets
+        .iter()
+        .map(|t| (t.ticket.as_str(), t.commits))
+        .collect();
+    assert_eq!(names, [("#12", 2), ("ABC-7", 1)]);
+    assert_eq!(store.git_tickets(PROJECT, 1).unwrap().len(), 1);
+
+    let commits = store.git_ticket_commits(PROJECT, "#12", 10).unwrap();
+    assert_eq!(commits.len(), 2);
+    assert_eq!(commits[0].subject, "again #12 and ABC-7");
+    assert_eq!(commits[0].tickets, ["#12", "ABC-7"]);
+    let paths: Vec<_> = commits[0].changes.iter().map(|c| c.path.as_str()).collect();
+    assert_eq!(paths, ["src/other2.rs", "src/shared.rs"]);
+    assert_eq!(
+        store.git_ticket_commits(PROJECT, "#99", 10).unwrap().len(),
+        0
+    );
+}
