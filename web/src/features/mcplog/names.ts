@@ -1,4 +1,3 @@
-
 /** A client as the log stores it: the name and, after the last space, a version that starts with a digit. */
 const CLIENT_SEPARATOR = " ";
 const VERSION_START = /^\d/;
