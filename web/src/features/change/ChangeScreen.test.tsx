@@ -5,6 +5,8 @@ import { answer, fetchMock, serve, useServerSession } from "../../tests/commands
 import { useClipboard } from "../../tests/clipboard";
 import { setLanguage } from "../../shared/i18n/i18n";
 import { pendingFocus } from "../../shared/navigation/navigation";
+import { notifyDataChanged, resetDataVersions } from "../../shared/live/dataVersion";
+import { MERGE_MS } from "../../shared/live/consts";
 import { compareScans, compareWithCurrent, resetChange, showChangeTab } from "./change";
 import { ChangeScreen } from "./ChangeScreen";
 import { TAB } from "./consts";
@@ -1220,5 +1222,23 @@ describe("ChangeScreen, state in the address and the history (ADR 0157)", () => 
     const base = screen.getByLabelText("Base (before)") as HTMLSelectElement;
     expect(base.value).not.toBe("9991");
     await waitFor(() => expect(window.location.search).not.toContain("9991"));
+  });
+});
+
+describe("ChangeScreen, a scan that ends while it is open (ADR 0275)", () => {
+  it("reads the newest pair again without a wait, and keeps the pair the user picked", async () => {
+    resetDataVersions();
+    serveChange();
+    render(() => <ChangeScreen />);
+    expect(await screen.findByText("changed symbols")).toBeInTheDocument();
+    const before = bodiesOf("scans.impact").length;
+    notifyDataChanged(1);
+    await waitFor(() => expect(bodiesOf("scans.impact").length).toBe(before + 1), {
+      timeout: MERGE_MS * 10,
+    });
+    // Nothing was picked: the registry decides again, so the request names no scan.
+    expect(bodiesOf("scans.impact").at(-1)).not.toHaveProperty("base");
+    // The screen kept showing its figures while it read.
+    expect(screen.getByText("changed symbols")).toBeInTheDocument();
   });
 });

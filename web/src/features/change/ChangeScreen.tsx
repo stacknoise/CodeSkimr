@@ -14,6 +14,7 @@ import {
   writeView,
 } from "../../shared/navigation/screenState";
 import { activeProject } from "../../shared/project/active";
+import { useLiveRefresh } from "../../shared/live/refresh";
 import { cx } from "../../shared/ui/cx";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { BareButton } from "../../shared/ui/Button";
@@ -30,6 +31,7 @@ import {
   changeTab,
   enterChange,
   loadChange,
+  refreshChange,
   reloadForFilter,
   reloadMetricsForSort,
   resetChange,
@@ -350,6 +352,7 @@ export function ChangeScreen() {
       }
     }),
   );
+  useLiveRefresh(activeProject, refreshChange);
   onCleanup(() => {
     resetChange();
     clearJump();
