@@ -419,7 +419,7 @@ describe("the tab Scan", () => {
     const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
     expect(await list.findByText("main")).toBeInTheDocument();
     expect(list.getByText("0123456")).toBeInTheDocument();
-    expect(list.getByText("v1.0")).toBeInTheDocument();
+    expect(list.getByRole("cell", { name: "v1.0" })).toBeInTheDocument();
     expect(list.getByRole("button", { name: "Branch" })).toBeInTheDocument();
     expect(list.getByRole("button", { name: "Tag" })).toBeInTheDocument();
     stop();
@@ -439,20 +439,35 @@ describe("the tab Scan", () => {
     stop();
   });
 
-  it("opens the change screen with the snapshot that a typed tag stands for as the base", async () => {
+  it("opens the change screen with the snapshot that a chosen tag stands for as the base", async () => {
     setLanguage("en");
     navigate("/");
-    serveBase(foundBase(4, "v0.9"));
+    serveBase(foundBase(4, "v1.0"));
     const stop = await shown();
     const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
     const show = await list.findByRole("button", { name: "Show change" });
     expect(show).toBeDisabled();
-    fireEvent.input(list.getByRole("combobox", { name: "Name of the base" }), {
-      target: { value: "v0.9" },
+    expect(list.getByRole("combobox", { name: "Name of the base" })).toHaveValue("");
+    fireEvent.change(list.getByRole("combobox", { name: "Name of the base" }), {
+      target: { value: "v1.0" },
     });
     fireEvent.click(show);
     await vi.waitFor(() => expect(currentPath()).toBe("/change"));
     expect(enterChange()).toEqual({ base: 4, target: null });
+    stop();
+  });
+
+  it("offers every known name of the kind in the list of the base, also after one was chosen", async () => {
+    setLanguage("en");
+    navigate("/");
+    const stop = await shown();
+    const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
+    const pick = await list.findByRole("combobox", { name: "Name of the base" });
+    expect(pick.tagName).toBe("SELECT");
+    fireEvent.change(pick, { target: { value: "v1.0" } });
+    const texts = Array.from(pick.querySelectorAll("option")).map((entry) => entry.textContent);
+    expect(texts).toContain("v1.0");
+    expect(texts.length).toBeGreaterThan(1);
     stop();
   });
 
@@ -462,8 +477,8 @@ describe("the tab Scan", () => {
     serveBase(() => answer({ code: "CMP-403" }, 404));
     const stop = await shown();
     const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
-    fireEvent.input(await list.findByRole("combobox", { name: "Name of the base" }), {
-      target: { value: "v9" },
+    fireEvent.change(await list.findByRole("combobox", { name: "Name of the base" }), {
+      target: { value: "v1.0" },
     });
     fireEvent.click(list.getByRole("button", { name: "Show change" }));
     expect(await list.findByText(/Scan that state first/)).toBeInTheDocument();

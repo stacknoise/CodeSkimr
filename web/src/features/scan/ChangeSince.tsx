@@ -1,4 +1,4 @@
-import { createSignal, For, Show, type Accessor } from "solid-js";
+import { createEffect, createSignal, For, Show, type Accessor } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t, type MessageKey } from "../../shared/i18n/i18n";
@@ -7,18 +7,11 @@ import { Button } from "../../shared/ui/Button";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { Select } from "../../shared/ui/Select";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
-import { TextInput } from "../../shared/ui/TextInput";
 import { compareWithCurrent } from "../change/change";
 import { failed } from "../explorer/failure";
 import type { ProjectRow } from "../projects/types";
 import { busyReason } from "../projects/busy";
-import {
-  BASE_KIND,
-  COMMAND_RESOLVE_BASE,
-  SINCE_NAMES_ID,
-  SINCE_NOTE,
-  type BaseKind,
-} from "./consts";
+import { BASE_KIND, COMMAND_RESOLVE_BASE, SINCE_NOTE, type BaseKind } from "./consts";
 import type { BaseAnswer, SnapshotEntry } from "./types";
 import styles from "./Lists.module.css";
 
@@ -112,6 +105,27 @@ function KindSelect(props: { kind: Accessor<BaseKind>; onChange: (kind: BaseKind
   );
 }
 
+/** The dropdown of the known names of the kind, all of them whatever is chosen; no free text. */
+function NameSelect(props: {
+  names: readonly string[];
+  name: Accessor<string>;
+  onChange: (name: string) => void;
+}) {
+  return (
+    <Select
+      small
+      aria-label={t(I18N_KEYS.SCAN_SINCE_VALUE)}
+      value={props.name()}
+      onChange={(event) => props.onChange(event.currentTarget.value)}
+    >
+      <option value="">{t(I18N_KEYS.SCAN_SINCE_VALUE)}</option>
+      <For each={sortedOptions(props.names, (known) => known)}>
+        {(known) => <option value={known}>{known}</option>}
+      </For>
+    </Select>
+  );
+}
+
 /** "Change since" (mock 126, ADR 0263): the base is named by a tag, a commit or a branch that a
  * scan read; the view Change then compares it with the current snapshot. A state no scan read is
  * not guessed, the failure says to scan it first. */
@@ -119,6 +133,10 @@ export function ChangeSince(props: { row: ProjectRow; snapshots: readonly Snapsh
   const [kind, setKind] = createSignal<BaseKind>(BASE_KIND.tag);
   const [name, setName] = createSignal("");
   const [failure, setFailure] = createSignal<Failure | null>(null);
+  // A name that the snapshots no longer know (they changed under the dropdown) is dropped.
+  createEffect(() => {
+    if (name() !== "" && !knownNames(kind(), props.snapshots).includes(name())) setName("");
+  });
   const reason = () =>
     busyReason(props.row.id) ?? (name().trim() === "" ? t(I18N_KEYS.SCAN_SINCE_VALUE) : undefined);
   const show = async () => {
@@ -128,16 +146,14 @@ export function ChangeSince(props: { row: ProjectRow; snapshots: readonly Snapsh
   return (
     <div class={styles.since}>
       <span>{t(I18N_KEYS.SCAN_SINCE_LABEL)}</span>
-      <KindSelect kind={kind} onChange={setKind} />
-      <TextInput
-        aria-label={t(I18N_KEYS.SCAN_SINCE_VALUE)}
-        list={SINCE_NAMES_ID}
-        value={name()}
-        onInput={(event) => setName(event.currentTarget.value)}
+      <KindSelect
+        kind={kind}
+        onChange={(next) => {
+          setKind(next);
+          setName("");
+        }}
       />
-      <datalist id={SINCE_NAMES_ID}>
-        <For each={knownNames(kind(), props.snapshots)}>{(known) => <option value={known} />}</For>
-      </datalist>
+      <NameSelect names={knownNames(kind(), props.snapshots)} name={name} onChange={setName} />
       <Button
         small
         disabled={reason() !== undefined}
