@@ -34,7 +34,6 @@ import {
   NUMBER_COLUMNS,
   OPEN_ICON,
   CHIP_GAP,
-  PLACE_SEPARATOR,
   TAB,
   TAB_ID_PREFIX,
   type Column,
@@ -54,7 +53,7 @@ import { shownTab, showTab } from "./tab";
 import { createCopier } from "../../shared/ui/copier";
 import { COPY } from "../../shared/ui/consts";
 import { Button, LinkButton, PrimaryButton } from "../../shared/ui/Button";
-import { measureText, placeText, siteLines } from "./measure";
+import { measureText, siteLines } from "./measure";
 import { FindingsFilter, findingFilter, setFindingFilter } from "./FindingsFilter";
 import {
   findingRows,
@@ -121,6 +120,9 @@ function Heads() {
           label={I18N_KEYS.CONVENTIONS_COL_MEASURE}
           tip={I18N_KEYS.CONVENTIONS_COL_MEASURE_HINT}
         />
+        <Head column={COLUMN.targetOwner} label={I18N_KEYS.CONVENTIONS_COL_TARGET_OWNER} />
+        <Head column={COLUMN.targetPath} label={I18N_KEYS.CONVENTIONS_COL_TARGET_PATH} />
+        <Head column={COLUMN.targetLine} label={I18N_KEYS.CONVENTIONS_COL_TARGET_LINE} />
         <ActionHead />
       </tr>
     </thead>
@@ -223,10 +225,9 @@ function FindingSymbol(props: { project: number; finding: Finding }) {
   );
 }
 
-/** What a copy copies: the function as a link into the explorer, under it its path (grey, apart
- * from the name) and only then the file with the line. */
+/** What a copy copies: the function as a link into the explorer, in one line. Its path, file and
+ * line have their own columns. */
 function CopiedFunction(props: { project: number; of: CopiedPlace }) {
-  const owner = () => splitName(props.of.symbol).owner;
   return (
     <div class={styles.copied}>
       <SymbolLink
@@ -235,15 +236,24 @@ function CopiedFunction(props: { project: number; of: CopiedPlace }) {
         symbolRef={props.of.symbol_ref}
         line={props.of.line}
       />
-      <Show when={owner() !== ""}>
-        <div class={styles.owner} title={props.of.symbol}>
-          {owner()}
-        </div>
-      </Show>
-      <div class={styles.copiedPath} title={placeText(props.of, PLACE_SEPARATOR)}>
-        {placeText(props.of, PLACE_SEPARATOR)}
-      </div>
     </div>
+  );
+}
+
+/** The three cells of the function a finding copies: its path, its file and its line. They stay
+ * empty for a finding that copies nothing. */
+function TargetCells(props: { of: CopiedPlace | null }) {
+  const owner = () => (props.of === null ? "" : splitName(props.of.symbol).owner);
+  return (
+    <>
+      <td class={styles.owner} title={props.of?.symbol}>
+        {owner()}
+      </td>
+      <td class={styles.path} title={props.of?.path}>
+        {props.of?.path}
+      </td>
+      <td class={styles.mono}>{props.of?.line}</td>
+    </>
   );
 }
 
@@ -339,6 +349,7 @@ function Row(props: { project: number; finding: Finding }) {
         </Show>
         <Sites project={props.project} finding={props.finding} />
       </td>
+      <TargetCells of={props.finding.duplicate_of} />
       <RowActions project={props.project} finding={props.finding} />
     </tr>
   );
