@@ -14,6 +14,7 @@ fn symbol(id: u64, kind: SymbolKind, name: &str) -> Result<Symbol, ModelError> {
         max_arguments: None,
         form: codeskimr_domain::CallForm::Member,
         return_type: None,
+        type_parameters: None,
         span: Span::new(at, at)?,
         qualified_name: QualifiedName::new(name)?,
         name: SymbolName::new(name)?,

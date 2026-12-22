@@ -66,6 +66,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0060_scan_refs.sql"),
     include_str!("../migrations/0061_git_history.sql"),
     include_str!("../migrations/0062_git_ticket_settings.sql"),
+    include_str!("../migrations/0063_generic_arity.sql"),
 ];
 
 /// The keys of the Git history settings in `project_settings` (ADR 0263).
