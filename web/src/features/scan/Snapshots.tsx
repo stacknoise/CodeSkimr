@@ -327,7 +327,7 @@ function Table(props: { row: ProjectRow; snapshots: readonly SnapshotEntry[] }) 
         <CompareTicked row={props.row} snapshots={props.snapshots} ticked={picks.ticked()} />
         <ChangeSince row={props.row} snapshots={props.snapshots} />
       </div>
-      <div class={styles.wrap}>
+      <div class={`${styles.wrap} ${styles.scroll}`}>
         <table class={styles.table} {...columns.attrs()}>
           <ColumnWidths columns={columns} />
           <Head />

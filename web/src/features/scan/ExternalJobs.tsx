@@ -57,7 +57,7 @@ function Row(props: { job: JobInfo; now: number }) {
 function Table(props: { jobs: readonly JobInfo[]; now: number }) {
   bindSortToAddress(JOBS_TABLE_KEY, sort, setSort, JOBS_DEFAULT_SORT);
   return (
-    <div class={styles.wrap}>
+    <div class={`${styles.wrap} ${styles.scroll}`}>
       <table
         class={styles.table}
         {...columns.attrs()}

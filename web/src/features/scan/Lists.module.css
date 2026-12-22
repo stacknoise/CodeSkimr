@@ -74,6 +74,23 @@
     overflow-x: auto;
 }
 
+/* A list shows at most this many rows; more scroll inside the table and the head stays (UI principle
+ * "tables scroll themselves"). The height is the head plus the rows, so a short list is not stretched. */
+.scroll {
+    --list-visible-rows: 5;
+    --list-head-height: 34px;
+    --list-row-height: 38px;
+    max-height: calc(var(--list-head-height) + var(--list-visible-rows) * var(--list-row-height));
+    overflow-y: auto;
+}
+
+.scroll thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--surface);
+}
+
 .table {
     width: 100%;
 }
