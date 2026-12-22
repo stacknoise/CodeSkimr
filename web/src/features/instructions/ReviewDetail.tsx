@@ -3,8 +3,7 @@ import { CHIP_SEPARATOR } from "../../app/consts";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
-import { SidePanel, SidePanelHead } from "../../shared/layout/SidePanel";
-import { REVIEW_CHANGED_CODE, HINT_LABELS, SIGN } from "./consts";
+import { POPUP_TITLE_ID, REVIEW_CHANGED_CODE, HINT_LABELS, SIGN } from "./consts";
 import type { Failure } from "../explorer/failure";
 import { Button, DangerButton, PrimaryButton } from "../../shared/ui/Button";
 import { droppedLines, hintKinds, markedLines } from "./hints";
@@ -12,12 +11,13 @@ import { whenLong } from "./format";
 import { AuthorMark } from "./Marks";
 import { Problem } from "./Problem";
 import { ScopeLink } from "./Scope";
+import { Frame } from "./Popup";
 import { startEditingProposal } from "./state";
 import { BodyLimit } from "./Limits";
 import { approveReview, rejectReview } from "./store";
-import { reviewPanelWidth } from "./layout";
 import type { MarkedLine, Review } from "./types";
 import styles from "./Instructions.module.css";
+import popup from "./Popup.module.css";
 
 /** One line of the raw text: its number, the sign of the comparison, the text with invisible
  * characters spelled out, and the marks on it. The text is a text node, never markup. */
@@ -112,7 +112,8 @@ function Meta(props: { review: Review }) {
 }
 
 /** Opens the editor on the text of a proposal. */
-function editProposal(review: Review): void {
+function editProposal(review: Review, onClose: () => void): void {
+  onClose();
   startEditingProposal({ ...review.instruction, title: review.title, text: review.text });
 }
 
@@ -122,6 +123,7 @@ function DecisionButtons(props: {
   review: Review;
   confirmed: boolean;
   busy: boolean;
+  onClose: () => void;
   onDecide: (run: typeof approveReview) => void;
 }) {
   return (
@@ -133,7 +135,7 @@ function DecisionButtons(props: {
       >
         {t(I18N_KEYS.INSTR_REVIEW_APPROVE)}
       </PrimaryButton>
-      <Button disabled={props.busy} onClick={() => editProposal(props.review)}>
+      <Button disabled={props.busy} onClick={() => editProposal(props.review, props.onClose)}>
         {t(I18N_KEYS.INSTR_REVIEW_EDIT)}
       </Button>
       <DangerButton disabled={props.busy} onClick={() => props.onDecide(rejectReview)}>
@@ -148,6 +150,7 @@ function DecisionButtons(props: {
 function Decision(props: {
   project: number;
   review: Review;
+  onClose: () => void;
   onFailed: (f: Failure | null) => void;
 }) {
   const [confirmed, setConfirmed] = createSignal(false);
@@ -171,51 +174,70 @@ function Decision(props: {
         review={props.review}
         confirmed={confirmed()}
         busy={busy()}
+        onClose={props.onClose}
         onDecide={(run) => void decide(run)}
       />
     </div>
   );
 }
 
-/** The panel for reviewing one proposal (mock 57 c): who, when and why, the raw text with the
- * marks, what the marks cannot do, and the decision. */
+/** The popup for reviewing one proposal (mock 57 c in the frame of mock 72): who, when and why, the
+ * raw text with the marks, what the marks cannot do, and the decision. Esc, the cross and a click
+ * on the scrim close it without a decision. */
 export function ReviewDetail(props: {
   project: number;
   review: Review;
   failure: Failure | null;
   onFailed: (failure: Failure | null) => void;
+  onClose: () => void;
 }) {
   return (
-    <SidePanel pane={reviewPanelWidth} label={props.review.title}>
-      <SidePanelHead title={props.review.title} />
-      <p class={styles.meta}>
-        {t(I18N_KEYS.INSTR_APPLIES_TO)} <ScopeLink scope={props.review.instruction.scope} />
-      </p>
-      <Meta review={props.review} />
-      <Show when={props.review.outdated}>
-        <p class={styles.warning} role="status">
-          {t(I18N_KEYS.INSTR_REVIEW_OUTDATED_HINT)}
+    <Frame
+      onClose={props.onClose}
+      onEscape={props.onClose}
+      head={
+        <div class={popup.title}>
+          <h2 id={POPUP_TITLE_ID}>{props.review.title}</h2>
+          <p class={styles.meta}>
+            {t(I18N_KEYS.INSTR_APPLIES_TO)} <ScopeLink scope={props.review.instruction.scope} />
+          </p>
+        </div>
+      }
+    >
+      <div class={popup.body}>
+        <Meta review={props.review} />
+        <Show when={props.review.outdated}>
+          <p class={styles.warning} role="status">
+            {t(I18N_KEYS.INSTR_REVIEW_OUTDATED_HINT)}
+          </p>
+        </Show>
+        <RawText review={props.review} />
+        <p class={styles.note}>
+          {t(I18N_KEYS.INSTR_REVIEW_BYTES, { bytes: new Blob([props.review.text]).size })}
+          <BodyLimit />
         </p>
-      </Show>
-      <RawText review={props.review} />
-      <p class={styles.note}>
-        {t(I18N_KEYS.INSTR_REVIEW_BYTES, { bytes: new Blob([props.review.text]).size })}
-        <BodyLimit />
-      </p>
-      <HintSummary review={props.review} />
-      <Show when={props.failure}>
-        {(failed) => (
-          <>
-            <Problem failure={failed()} />
-            <Show when={failed().code === REVIEW_CHANGED_CODE}>
-              <p class={styles.warning} role="status">
-                {t(I18N_KEYS.INSTR_REVIEW_CHANGED)}
-              </p>
-            </Show>
-          </>
-        )}
-      </Show>
-      <Decision project={props.project} review={props.review} onFailed={props.onFailed} />
-    </SidePanel>
+        <HintSummary review={props.review} />
+        <Show when={props.failure}>
+          {(failed) => (
+            <>
+              <Problem failure={failed()} />
+              <Show when={failed().code === REVIEW_CHANGED_CODE}>
+                <p class={styles.warning} role="status">
+                  {t(I18N_KEYS.INSTR_REVIEW_CHANGED)}
+                </p>
+              </Show>
+            </>
+          )}
+        </Show>
+      </div>
+      <div class={popup.foot}>
+        <Decision
+          project={props.project}
+          review={props.review}
+          onClose={props.onClose}
+          onFailed={props.onFailed}
+        />
+      </div>
+    </Frame>
   );
 }

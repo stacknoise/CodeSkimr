@@ -162,7 +162,7 @@ Open the page "Instructions" and choose the tab **Proposals**. The number on the
 
 ### Controls
 
-- Select a proposal to read it.
+- Select a proposal (a click on its row) to read it: it opens in a popup over the list. Esc, the cross or a click beside the popup closes it without a decision.
 - "Approve" stays grey until you confirm that you read the whole text; it then becomes an instruction for all agents.
 - "Edit and approve" lets you change the text first.
 - "Reject" throws the proposal away and keeps the approved text.

@@ -220,4 +220,16 @@ describe("the proposals that wait", () => {
     expect(await screen.findByLabelText("Text (Markdown)")).toHaveValue(HOSTILE);
     expect(fetchMock).toHaveBeenCalled();
   });
+
+  it("opens a proposal in a popup over the list and closes it with Esc without a decision", async () => {
+    serveReviews();
+    const table = await openReview();
+    fireEvent.click(within(table).getByText("Discounts are doubled on purpose"));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Discounts are doubled on purpose")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Approve" })).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(within(table).getByText("Discounts are doubled on purpose")).toBeInTheDocument();
+  });
 });
