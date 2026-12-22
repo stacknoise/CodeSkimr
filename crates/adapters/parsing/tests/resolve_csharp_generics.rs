@@ -99,4 +99,18 @@ mod tests {
         let all = resolved();
         assert_eq!(kinds_at(&all, "Only", (29, 27)), [SymbolKind::Class]);
     }
+
+    #[test]
+    fn a_generic_attribute_never_reaches_the_type_without_type_parameters() {
+        // `[Marker<int>]` is written on line 38 (0-based 37), `Marker` starts in column 1.
+        let (facts, found) = resolved();
+        let counts: Vec<Option<u16>> = found
+            .iter()
+            .filter(|r| r.span.start().line == 37 && r.span.start().column == 1)
+            .filter_map(|reference| facts.symbols.iter().find(|s| s.id == reference.to))
+            .filter(|target| target.name.as_str() == "Marker")
+            .map(|target| target.type_parameters)
+            .collect();
+        assert_eq!(counts.iter().filter(|count| **count == Some(0)).count(), 0);
+    }
 }

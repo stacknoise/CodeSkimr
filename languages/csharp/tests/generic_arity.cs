@@ -30,3 +30,10 @@ public static class Use
         var alone = nameof(Only);
     }
 }
+
+public sealed class Marker { }
+
+public sealed class Marker<T> : System.Attribute { }
+
+[Marker<int>]
+public sealed class Tagged { }

@@ -2,14 +2,14 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 27,
+      "loc": 31,
       "operands": null,
       "operators": null,
       "symbol": "generic_arity.cs"
     },
     {
       "decisions": null,
-      "loc": 27,
+      "loc": 31,
       "operands": null,
       "operators": null,
       "symbol": "Demo.Arity"
@@ -113,9 +113,30 @@
         7
       ],
       "symbol": "Demo.Arity.Use.Run"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Arity.Marker"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Arity.Marker"
+    },
+    {
+      "decisions": null,
+      "loc": 2,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Arity.Tagged"
     }
   ],
-  "loc": 27,
+  "loc": 31,
   "references": [
     {
       "at": "4:18",
@@ -340,6 +361,13 @@
       "kind": "read",
       "receiver": null,
       "target": "Only"
+    },
+    {
+      "at": "35:39",
+      "from": "Demo.Arity.Marker",
+      "kind": "inherit",
+      "receiver": null,
+      "target": "Attribute"
     }
   ],
   "symbols": [
@@ -349,7 +377,7 @@
       "name": "generic_arity.cs",
       "parent": null,
       "signature": null,
-      "span": "0:0-32:0",
+      "span": "0:0-39:0",
       "static": false,
       "visibility": null
     },
@@ -359,7 +387,7 @@
       "name": "Demo.Arity",
       "parent": "generic_arity.cs",
       "signature": null,
-      "span": "0:0-32:0",
+      "span": "0:0-39:0",
       "static": false,
       "visibility": null
     },
@@ -491,6 +519,36 @@
       "signature": "public static void Run()",
       "span": "20:4-30:5",
       "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Arity.Marker",
+      "parent": "Demo.Arity",
+      "signature": null,
+      "span": "33:0-33:30",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Arity.Marker",
+      "parent": "Demo.Arity",
+      "signature": null,
+      "span": "35:0-35:52",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Arity.Tagged",
+      "parent": "Demo.Arity",
+      "signature": null,
+      "span": "37:0-38:30",
+      "static": false,
       "visibility": "public"
     }
   ]
