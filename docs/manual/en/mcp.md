@@ -31,6 +31,8 @@ Notes on the entry:
 
 ## Other agents
 
+![The tab Set up an agent in the MCP settings](../../screenshots/mcp-log/ui-mcp-agent-setup-petrol.png)
+
 - **Texts to copy:** The tab "Set up an agent" in the settings under "MCP" shows the same texts. On the left, choose a project or enter a folder and switch on "Short tool list" if you want it; on the right, copy each text with its button, one tab for each file. `codeskimr agent-setup --project /path/to/your/project` prints the entry for `.mcp.json`, a section for `CLAUDE.md` and example hooks. Nothing is written; you copy the texts into your own files. With `--tools core` the entry already asks for the short tool list.
 - **Shorter tool list:** add `--tools core` to the start command (`codeskimr mcp --project /path --tools core`). The agent then sees only the twelve tools that most conversations use, which saves context; the other tools (for example writing the architecture rules) are neither listed nor callable. Without the option the agent sees all tools.
 - **Claude Code:** `claude mcp add codeskimr -- codeskimr mcp --project /path/to/your/project`. With `--scope project` the entry is written to the file `.mcp.json` of the project folder and applies to everyone who works in it; the default is only for you in this folder. `claude mcp list` shows whether the entry is there and starts.
