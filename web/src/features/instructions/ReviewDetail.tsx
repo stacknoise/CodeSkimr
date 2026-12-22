@@ -181,6 +181,39 @@ function Decision(props: {
   );
 }
 
+/** The scrolling part of the popup: who, when and why, the raw text with the marks, what the marks
+ * cannot do, and what went wrong with the last decision. */
+function ReviewBody(props: { review: Review; failure: Failure | null }) {
+  return (
+    <div class={popup.body}>
+      <Meta review={props.review} />
+      <Show when={props.review.outdated}>
+        <p class={styles.warning} role="status">
+          {t(I18N_KEYS.INSTR_REVIEW_OUTDATED_HINT)}
+        </p>
+      </Show>
+      <RawText review={props.review} />
+      <p class={styles.note}>
+        {t(I18N_KEYS.INSTR_REVIEW_BYTES, { bytes: new Blob([props.review.text]).size })}
+        <BodyLimit />
+      </p>
+      <HintSummary review={props.review} />
+      <Show when={props.failure}>
+        {(failed) => (
+          <>
+            <Problem failure={failed()} />
+            <Show when={failed().code === REVIEW_CHANGED_CODE}>
+              <p class={styles.warning} role="status">
+                {t(I18N_KEYS.INSTR_REVIEW_CHANGED)}
+              </p>
+            </Show>
+          </>
+        )}
+      </Show>
+    </div>
+  );
+}
+
 /** The popup for reviewing one proposal (mock 57 c in the frame of mock 72): who, when and why, the
  * raw text with the marks, what the marks cannot do, and the decision. Esc, the cross and a click
  * on the scrim close it without a decision. */
@@ -204,32 +237,7 @@ export function ReviewDetail(props: {
         </div>
       }
     >
-      <div class={popup.body}>
-        <Meta review={props.review} />
-        <Show when={props.review.outdated}>
-          <p class={styles.warning} role="status">
-            {t(I18N_KEYS.INSTR_REVIEW_OUTDATED_HINT)}
-          </p>
-        </Show>
-        <RawText review={props.review} />
-        <p class={styles.note}>
-          {t(I18N_KEYS.INSTR_REVIEW_BYTES, { bytes: new Blob([props.review.text]).size })}
-          <BodyLimit />
-        </p>
-        <HintSummary review={props.review} />
-        <Show when={props.failure}>
-          {(failed) => (
-            <>
-              <Problem failure={failed()} />
-              <Show when={failed().code === REVIEW_CHANGED_CODE}>
-                <p class={styles.warning} role="status">
-                  {t(I18N_KEYS.INSTR_REVIEW_CHANGED)}
-                </p>
-              </Show>
-            </>
-          )}
-        </Show>
-      </div>
+      <ReviewBody review={props.review} failure={props.failure} />
       <div class={popup.foot}>
         <Decision
           project={props.project}
