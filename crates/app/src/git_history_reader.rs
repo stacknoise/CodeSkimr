@@ -42,11 +42,9 @@ fn masked(text: &str, limit: usize) -> String {
 /// The commit with no recognised secret in its subject and its paths.
 fn clean(mut commit: GitCommitRead) -> GitCommitRead {
     commit.subject = masked(&commit.subject, MAX_GIT_SUBJECT_CHARS);
-    commit.paths = commit
-        .paths
-        .iter()
-        .map(|path| masked(path, MAX_GIT_PATH_CHARS))
-        .collect();
+    for file in &mut commit.files {
+        file.path = masked(&file.path, MAX_GIT_PATH_CHARS);
+    }
     commit
 }
 
@@ -136,7 +134,12 @@ mod tests {
             "{}",
             commits[0].subject
         );
-        assert!(commits[0].paths.iter().all(|path| !path.contains("CANARY")));
+        assert!(
+            commits[0]
+                .files
+                .iter()
+                .all(|file| !file.path.contains("CANARY"))
+        );
     }
 
     #[test]

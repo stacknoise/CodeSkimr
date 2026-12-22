@@ -800,3 +800,20 @@ pub const REMOTE_PATH_SEPARATOR: char = '/';
 pub const REMOTE_PORT_SEPARATOR: char = ':';
 /// The path of an address that names a host only.
 pub const REMOTE_NO_PATH: &str = "";
+
+/// The mark that starts a ticket number such as `#412`.
+pub const TICKET_HASH: char = '#';
+/// The dash between the key and the number of a ticket such as `SHOP-377`.
+pub const TICKET_DASH: char = '-';
+/// The most tickets taken from one commit message.
+pub const MAX_TICKETS_PER_COMMIT: usize = 10;
+/// The most digits of a ticket number; a longer run of digits is no ticket.
+pub const MAX_TICKET_DIGITS: usize = 9;
+/// The fewest characters of the key of a ticket such as `SHOP`.
+pub const MIN_TICKET_KEY_CHARS: usize = 2;
+/// Separates the ranges in their stored text.
+pub const RANGE_SEPARATOR: char = ',';
+/// Separates the first and the last line of a range in its stored text.
+pub const RANGE_DASH: char = '-';
+/// The most ranges of lines stored for one file of one commit; more are joined into one.
+pub const MAX_RANGES_PER_FILE: usize = 64;

@@ -7,7 +7,9 @@ use std::fs;
 use std::num::NonZeroU32;
 
 use codeskimr_application::ports::GitHistoryStore;
-use codeskimr_domain::{AuthorDisplay, CommitHash, GitCommitRead, GitHistorySettings};
+use codeskimr_domain::{
+    AuthorDisplay, ChangedLines, CommitHash, GitCommitRead, GitFileChange, GitHistorySettings,
+};
 use codeskimr_storage::ProjectDb;
 use common::{PROJECT, TempDb, project};
 use rusqlite::Connection;
@@ -23,7 +25,7 @@ fn commit(number: u8, address: &str, name: &str) -> GitCommitRead {
         author_email: address.to_owned(),
         author_name: name.to_owned(),
         subject: format!("subject {number}"),
-        paths: vec![format!("src/file{number}.rs")],
+        files: vec![GitFileChange::path_only(format!("src/file{number}.rs"))],
     }
 }
 
@@ -163,4 +165,45 @@ fn the_files_of_a_commit_are_stored_with_it() {
         .unwrap();
     let paths = column(&db, "SELECT path FROM git_file_changes");
     assert_eq!(paths, [Some("src/file7.rs".to_owned())]);
+}
+
+#[test]
+fn the_lines_of_a_file_and_the_tickets_of_the_subject_are_stored() {
+    let db = TempDb::new();
+    let store = open(&db, AuthorDisplay::Pseudonym);
+    let mut read = commit(8, ADDRESS, NAME);
+    read.subject = "Fix #412 and SHOP-377".to_owned();
+    read.files = vec![GitFileChange {
+        path: "src/a.rs".to_owned(),
+        added: 3,
+        removed: 1,
+        ranges: vec![
+            ChangedLines::new(2, 4).unwrap(),
+            ChangedLines::new(9, 9).unwrap(),
+        ],
+    }];
+    store.import_git_commits(PROJECT, &[read]).unwrap();
+    let rows = column(
+        &db,
+        "SELECT added || '/' || removed || '/' || ranges FROM git_file_changes",
+    );
+    assert_eq!(rows, [Some("3/1/2-4,9-9".to_owned())]);
+    let tickets = column(&db, "SELECT ticket FROM git_tickets ORDER BY ticket");
+    assert_eq!(
+        tickets,
+        [Some("#412".to_owned()), Some("SHOP-377".to_owned())]
+    );
+}
+
+#[test]
+fn a_file_without_known_lines_stores_no_ranges() {
+    let db = TempDb::new();
+    let store = open(&db, AuthorDisplay::Pseudonym);
+    store
+        .import_git_commits(PROJECT, &[commit(9, ADDRESS, NAME)])
+        .unwrap();
+    assert_eq!(
+        column(&db, "SELECT ranges FROM git_file_changes"),
+        [None::<String>]
+    );
 }

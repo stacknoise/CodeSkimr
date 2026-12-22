@@ -791,7 +791,10 @@ pub const GIT_AUTHOR_BY_PSEUDONYM: &str = "SELECT key FROM git_authors WHERE pse
 /// Adds a commit that is not stored yet: hash, time, author key, subject.
 pub const GIT_COMMIT_INSERT: &str = "INSERT OR IGNORE INTO git_commits (hash, committed, author_key, subject) VALUES (?1, ?2, ?3, ?4)";
 /// Adds a file a commit changed; the line counts are not read yet and stay 0: hash, path.
-pub const GIT_CHANGE_INSERT: &str = "INSERT OR IGNORE INTO git_file_changes (commit_hash, path, added, removed) VALUES (?1, ?2, 0, 0)";
+pub const GIT_CHANGE_INSERT: &str = "INSERT OR IGNORE INTO git_file_changes (commit_hash, path, added, removed, ranges) VALUES (?1, ?2, ?3, ?4, ?5)";
+/// Stores a ticket number of a commit; a number stands once for a commit.
+pub const GIT_TICKET_INSERT: &str =
+    "INSERT OR IGNORE INTO git_tickets (commit_hash, ticket) VALUES (?1, ?2)";
 /// The number a project chose for a setting: key.
 pub const PROJECT_SETTING_SELECT: &str = "SELECT value FROM project_settings WHERE key = ?1";
 /// Sets a setting of the project: key, value.

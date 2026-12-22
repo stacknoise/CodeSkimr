@@ -373,3 +373,10 @@ pub const FORMAT_CHARACTERS: [std::ops::RangeInclusive<char>; 10] = [
     '\u{FEFF}'..='\u{FEFF}',
     '\u{FFF9}'..='\u{FFFB}',
 ];
+
+/// The largest file, before or after a commit, whose lines are compared for the lines the commit
+/// changed, in bytes; a bigger one counts as changed with no line known (blueprint S-07).
+/// Fixed limit (ADR 0221): bounds the memory and the time that one file of a commit takes.
+pub const MAX_DIFF_BLOB_BYTES: u64 = 512 * 1024;
+/// How many bytes at the start of a file are searched for a zero byte, which marks it as binary.
+pub const BINARY_PROBE_BYTES: usize = 8000;

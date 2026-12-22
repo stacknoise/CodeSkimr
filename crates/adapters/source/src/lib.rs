@@ -21,6 +21,7 @@ mod folder;
 mod git;
 mod hash;
 mod history;
+mod history_diff;
 mod key_text;
 mod keys;
 mod languages;
