@@ -340,6 +340,11 @@ impl Tools {
         self.limits.max_limit
     }
 
+    /// The id of the project that answers calls naming none, if the server has one.
+    pub(crate) fn default_project_id(&self) -> Option<u64> {
+        self.default_project.map(ProjectId::get)
+    }
+
     /// Finds the registered project, without looking at its snapshots.
     pub(crate) fn project(&self, requested: Option<u64>) -> Result<Project, McpError> {
         let id = match (requested, self.default_project) {
