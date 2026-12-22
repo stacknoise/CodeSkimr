@@ -165,7 +165,9 @@ for (const theme of THEMES) {
       await page.getByRole("link", { name: "Settings", exact: true }).click();
       await page.getByRole("tab", { name: "MCP", exact: true }).click();
       await page.getByRole("tab", { name: "Set up an agent", exact: true }).click();
-      await expect(page.getByText(/must be added to CodeSkimr and scanned once first/)).toBeVisible();
+      await expect(
+        page.getByText(/must be added to CodeSkimr and scanned once first/),
+      ).toBeVisible();
       await shot(page, SHOTS, `ui-mcp-agent-setup-${theme}`, info);
     });
 
