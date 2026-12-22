@@ -232,4 +232,13 @@ describe("the proposals that wait", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(within(table).getByText("Discounts are doubled on purpose")).toBeInTheDocument();
   });
+
+  it("closes the popup when it opens the editor with Edit and approve", async () => {
+    serveReviews();
+    const table = await openReview();
+    fireEvent.click(within(table).getByText("Discounts are doubled on purpose"));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit and approve" }));
+    expect(await screen.findByLabelText("Text (Markdown)")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Raw text of the proposal")).toBeNull();
+  });
 });
