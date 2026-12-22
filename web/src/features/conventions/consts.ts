@@ -32,6 +32,9 @@ export const COLUMN = {
   symbol: "symbol",
   owner: "owner",
   measure: "measure",
+  targetOwner: "target_owner",
+  targetPath: "target_path",
+  targetLine: "target_line",
 } as const;
 export type Column = (typeof COLUMN)[keyof typeof COLUMN];
 /** The columns in their order. */
@@ -42,6 +45,9 @@ export const COLUMNS: readonly Column[] = [
   COLUMN.path,
   COLUMN.line,
   COLUMN.measure,
+  COLUMN.targetOwner,
+  COLUMN.targetPath,
+  COLUMN.targetLine,
 ];
 /** The columns whose values are numbers: they start with the largest. The line is a number too, but
  * not a measure: its first press starts with the smallest line, the order of the file. */
@@ -74,8 +80,6 @@ export const CODE = {
 
 /** What stands between two chips in a row. */
 export const CHIP_GAP = " ";
-/** Separates the file from the line in a place. */
-export const PLACE_SEPARATOR = ":";
 /** The text of the copy: its line break, the bullet of a finding and what joins its parts. */
 
 /** The icon of the button that opens the file of a finding in the editor. */
