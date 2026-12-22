@@ -250,7 +250,7 @@ function TargetCells(props: { of: CopiedPlace | null }) {
       <td class={styles.owner} title={props.of?.symbol}>
         {owner()}
       </td>
-      <td class={styles.path} title={props.of?.path}>
+      <td class={`${styles.path} ${styles.targetPath}`} title={props.of?.path}>
         {props.of?.path}
       </td>
       <td class={styles.mono}>{props.of?.line}</td>
