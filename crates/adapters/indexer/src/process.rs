@@ -170,12 +170,22 @@ impl Capture {
 struct Group(Box<dyn ChildWrapper>);
 
 impl Group {
+    /// The exit status of the leader, if it has ended; descendants are not asked.
+    ///
+    /// `try_wait` of the wrapper of a Windows job object (`process-wrap` 11) answers only when
+    /// every process of the job has ended. Build servers and helpers that an indexer leaves
+    /// behind (`MSBuild` nodes, a compiler server, the proc-macro server of rust-analyzer) keep the
+    /// job alive, so a run whose leader finished long ago would be waited for until the timeout.
+    /// The run ends with its leader; what is left of the group is killed afterwards.
+    fn leader_status(&mut self) -> io::Result<Option<ExitStatus>> {
+        self.0.inner_mut().try_wait()
+    }
+
     /// Kills the whole group and waits for the leader, but never without a bound.
     ///
     /// `ChildWrapper::wait` of a Windows job object ends with a blocking read of the completion
-    /// port of the job, and `try_wait` (called in the watch loop) takes one message of that port
-    /// per call. If the loop has taken the last message before it saw the exit of the leader,
-    /// `wait` would wait for a message that never comes, so the end of the run polls instead.
+    /// port of the job, which can wait for a message that never comes, so the end of the run
+    /// polls the leader instead.
     ///
     /// Returns whether the leader is confirmed gone. `false` means it was still running when the
     /// bound passed, or its state could not be read, so the end is not confirmed: the caller
@@ -183,7 +193,7 @@ impl Group {
     fn kill(&mut self) -> bool {
         // The group may be gone already; that is the goal, not an error.
         drop(self.0.start_kill());
-        wait_until(KILL_WAIT, || match self.0.try_wait() {
+        wait_until(KILL_WAIT, || match self.leader_status() {
             Ok(Some(_)) => ControlFlow::Break(true),
             // The state cannot be read: the end is not confirmed, so it counts as not ended.
             Err(_) => ControlFlow::Break(false),
@@ -351,7 +361,7 @@ pub fn run_guarded(launch: &Launch, cancel: &CancelToken) -> Result<Finished, Ru
 
 fn wait_for(group: &mut Group, watch: &mut Watch<'_>) -> Result<ExitStatus, RunError> {
     loop {
-        match group.0.try_wait() {
+        match group.leader_status() {
             Ok(Some(status)) => return Ok(status),
             Ok(None) => {}
             Err(cause) => {

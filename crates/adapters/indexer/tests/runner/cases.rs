@@ -457,6 +457,22 @@ fn a_timeout_kills_the_indexer_and_the_child_it_started() {
     assert_eq!(data_dir_entries(&fixture), 0, "the output folder stayed");
 }
 
+/// A run ends with its leader: a helper that stays behind (a build server) must not make the run
+/// wait for the timeout (RES-502), and it is killed with the group afterwards.
+#[test]
+fn a_run_ends_with_its_leader_although_a_child_keeps_running() {
+    let fixture = Fixture::new();
+    let short = IndexLimits {
+        timeout: Duration::from_secs(60),
+        ..limits()
+    };
+    let started = Instant::now();
+    let result = fixture.run_with(&spec("ok-leaving-child"), short, &CancelToken::new());
+    assert!(result.is_ok(), "the run failed: {:?}", result.err());
+    assert!(started.elapsed() < Duration::from_secs(30));
+    assert!(wait_until_gone(child_pid(&fixture)), "the child survived");
+}
+
 #[test]
 fn cancelling_kills_the_indexer_and_the_child_it_started() {
     let fixture = Fixture::new();
