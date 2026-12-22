@@ -1,5 +1,5 @@
 // The screen "MCP log" and the tab "MCP" of the settings (ADR 0131, mock 54): the table of the
-// calls of agents with its detail panel, the switch and the question before it goes off. The server
+// calls of agents with the dialog of a call, the switch and the question before it goes off. The server
 // is the real one; the log and the settings are answered by the test, because no agent calls the
 // test server. `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/mcp-log/.
 import path from "node:path";
@@ -130,8 +130,8 @@ for (const theme of THEMES) {
       await page.getByRole("switch", { name: "Errors only" }).check();
       await expect(page.getByText("1 of 1 calls")).toBeVisible();
       await page.getByRole("switch", { name: "Errors only" }).uncheck();
-      await table.getByText("find_usages").click();
-      const detail = page.getByRole("complementary");
+      await table.getByRole("button", { name: "find_usages" }).click();
+      const detail = page.getByRole("dialog");
       await expect(detail.getByText(/"depth"/)).toBeVisible();
       await expect(detail.getByRole("button", { name: "Show answer" })).toBeDisabled();
       await shot(page, SHOTS, `ui-mcp-log-${theme}`, info);

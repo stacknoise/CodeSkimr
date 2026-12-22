@@ -237,7 +237,7 @@ Die Seite „Gibt es das schon?“ in der Navigation stellt dieselben Fragen wie
 
 Die Seite „MCP-Log“ in der Navigation zeigt jeden Aufruf, den ein Agent oder Werkzeug über MCP gemacht hat: wann, welcher Client (Name und Version in eigenen Spalten; die Version steht nach dem letzten Leerzeichen, wenn sie mit einer Ziffer beginnt, sonst bleibt sie leer), welches Werkzeug, für welches Projekt und Symbol, wie lange es dauerte, wie groß die Antwort war und ob er fehlschlug. Nennt der Agent kein Projekt, steht das Projekt, das der MCP-Server tatsächlich verwendet hat, also sein Standardprojekt (zum Beispiel das aus `--project` oder dem Arbeitsordner), auch bei Werkzeugen, die kein Projekt brauchen; Einträge von früher bleiben leer.
 
-Ein Klick auf eine Zeile öffnet seine Parameter an der Seite; ein Klick auf den Symbolnamen zeigt es im Explorer. Die Antworten selbst werden nie gespeichert, darum bleibt „Antwort anzeigen“ grau.
+Ein Klick auf den Werkzeugnamen einer Zeile öffnet die Einzelheiten des Aufrufs mit seinen Parametern in einem Fenster (Esc oder „Schließen“ schließt es); ein Klick auf den Symbolnamen zeigt es im Explorer. Die Antworten selbst werden nie gespeichert, darum bleibt „Antwort anzeigen“ grau.
 
 Der Filter grenzt nach Client, Werkzeug und Projekt ein, zeigt nur Fehler oder sucht in Symbolen und Parametern; „Live“ liest das Log alle zwei Sekunden neu, „Als JSON exportieren“ speichert, was gezeigt wird. „Log leeren“ fragt vorher nach.
 
