@@ -8,6 +8,7 @@ import { busyReason } from "../projects/busy";
 import { size } from "../projects/format";
 import type { ProjectRow } from "../projects/types";
 import { Button } from "../../shared/ui/Button";
+import { BYTES_PER_MB } from "./consts";
 import { createRetention, deletedBy, UNLIMITED, validCount } from "./keptScans";
 import type { RetentionAnswer } from "./types";
 import styles from "./Retention.module.css";
@@ -34,6 +35,20 @@ export function Pending(props: { answer: RetentionAnswer }) {
   return (
     <p class={styles.pending} role="status">
       {t(I18N_KEYS.SCAN_RETENTION_CONFIRM, { count: deletedBy(props.answer, props.answer.count) })}
+    </p>
+  );
+}
+
+/** Warns that the file of the project is larger than `snapshots.warn_size_mb` and says what helps
+ * (ADR 0272). */
+export function SizeWarning(props: { bytes: number; answer: RetentionAnswer }) {
+  const language = () => currentLanguage();
+  return (
+    <p class={styles.pending} role="status">
+      {t(I18N_KEYS.SCAN_SIZE_WARNING, {
+        size: size(props.bytes, language()),
+        limit: size(props.answer.warn_size_mb * BYTES_PER_MB, language()),
+      })}
     </p>
   );
 }

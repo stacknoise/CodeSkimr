@@ -761,6 +761,33 @@ describe("the tab Scan", () => {
     stop();
   });
 
+  it("warns when the file of the project is larger than the warning limit", async () => {
+    setLanguage("en");
+    const MB = 1024 * 1024;
+    serve({
+      "projects.list": () =>
+        answer([{ ...ROW, database: { path: "/data/1.db", size_bytes: 3 * MB, state: "ok" } }]),
+      "status.info": () => answer(STATUS),
+      "retention.get": () =>
+        answer({
+          project: 1,
+          count: 0,
+          own: false,
+          default: 0,
+          max: 20,
+          kept: 5,
+          recent: 5,
+          recent_own: false,
+          recent_default: 5,
+          recent_max: 50,
+          warn_size_mb: 2,
+        }),
+    });
+    const stop = await shown();
+    expect(await screen.findByText(/larger than the warning limit of 2/)).toBeInTheDocument();
+    stop();
+  });
+
   it("moves the kept snapshots into the dialog of the button Settings and keeps the warning on the page", async () => {
     setLanguage("en");
     serve({
@@ -778,6 +805,7 @@ describe("the tab Scan", () => {
           recent_own: false,
           recent_default: 5,
           recent_max: 50,
+          warn_size_mb: 2048,
         }),
     });
     const stop = await shown();

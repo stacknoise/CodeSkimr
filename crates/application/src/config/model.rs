@@ -339,6 +339,8 @@ pub struct SnapshotRetention {
     pub retention_count: u32,
     /// The most scans one project may be set to keep (ADR 0133).
     pub retention_max: u32,
+    /// The size of the file of a project in megabytes above which the tab "Scan" warns (ADR 0272).
+    pub warn_size_mb: u32,
 }
 
 /// The log of the scans of a project (ADR 0155).

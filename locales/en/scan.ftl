@@ -260,6 +260,7 @@ scan-retention-confirm = { $count ->
     [one] { NUMBER($count) } older snapshot is deleted by the next scan.
    *[other] { NUMBER($count) } older snapshots are deleted by the next scan.
 }
+scan-size-warning = The file of this project is { $size } and larger than the warning limit of { $limit }. Delete snapshots you no longer need in the list below, then use "Shrink file" in the storage usage of the database.
 scan-retention-shrink-hint = Deleting snapshots does not make the file smaller by itself: the room is used again by the next scans. "Shrink file" in the storage usage of the database gives it back.
 scan-recent-label = Keep this many last scans in the list
 scan-recent-source-own = Last scans: number of this project

@@ -260,6 +260,7 @@ scan-retention-confirm = { $count ->
     [one] { NUMBER($count) } älterer Snapshot wird beim nächsten Scan gelöscht.
    *[other] { NUMBER($count) } ältere Snapshots werden beim nächsten Scan gelöscht.
 }
+scan-size-warning = Die Datei dieses Projekts ist { $size } groß und liegt über der Warngrenze von { $limit }. Löschen Sie nicht mehr gebrauchte Snapshots in der Liste unten und nutzen Sie dann „Datei verkleinern“ in der Speicherbelegung der Datenbank.
 scan-retention-shrink-hint = Gelöschte Snapshots machen die Datei nicht von selbst kleiner: der Platz wird von den nächsten Scans wieder belegt. „Datei verkleinern“ in der Speicherbelegung der Datenbank gibt ihn zurück.
 scan-recent-label = So viele letzte Scans in der Liste behalten
 scan-recent-source-own = Letzte Scans: Zahl dieses Projekts

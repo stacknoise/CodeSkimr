@@ -3,7 +3,7 @@ import { createSignal } from "solid-js";
 import { describe, expect, it } from "vitest";
 import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
 import type { ProjectRow } from "../projects/types";
-import { createRetention } from "./keptScans";
+import { createRetention, overLimit } from "./keptScans";
 import { Retention } from "./Retention";
 import type { RetentionAnswer } from "./types";
 
@@ -23,6 +23,7 @@ const STATE: RetentionAnswer = {
   recent_own: false,
   recent_default: 5,
   recent_max: 50,
+  warn_size_mb: 2048,
 };
 
 /** The field of the number of kept snapshots and its buttons. */
@@ -150,5 +151,17 @@ describe("a project that keeps every snapshot by default (ADR 0272)", () => {
     expect(field.value).toBe("");
     expect(screen.getByText(/every snapshot is kept until you delete it/)).toBeTruthy();
     expect(screen.queryByText(/older snapshots? (is|are) deleted/)).toBeNull();
+  });
+});
+
+describe("the warning about the size of the file", () => {
+  const ROW_OF = (bytes: number) =>
+    ({ ...ROW, database: { path: "/data/1.db", size_bytes: bytes, state: "ok" } }) as ProjectRow;
+  const MB = 1024 * 1024;
+
+  it("is off below the limit and on above it, and takes the limit from the answer", () => {
+    expect(overLimit(ROW_OF(2048 * MB), STATE)).toBeNull();
+    expect(overLimit(ROW_OF(2048 * MB + 1), STATE)).toBe(2048 * MB + 1);
+    expect(overLimit(ROW_OF(10 * MB), { ...STATE, warn_size_mb: 5 })).toBe(10 * MB);
   });
 });

@@ -36,6 +36,8 @@ pub struct RetentionLimits {
     pub recent_default: u32,
     /// `scans.recent_max`: the most a project may be set to list.
     pub recent_max: u32,
+    /// `snapshots.warn_size_mb`: the size of the file above which the tab warns (ADR 0272).
+    pub warn_size_mb: u32,
 }
 
 impl RetentionLimits {
@@ -47,6 +49,7 @@ impl RetentionLimits {
             max: config.snapshots.retention_max,
             recent_default: config.scans.recent_count,
             recent_max: config.scans.recent_max,
+            warn_size_mb: config.snapshots.warn_size_mb,
         }
     }
 
@@ -132,6 +135,8 @@ pub struct RetentionOut {
     pub recent_default: u32,
     /// The most a project may be set to list as last scans.
     pub recent_max: u32,
+    /// The size of the file in megabytes above which the tab warns (`snapshots.warn_size_mb`).
+    pub warn_size_mb: u32,
 }
 
 impl RetentionPorts {
@@ -151,6 +156,7 @@ impl RetentionPorts {
             recent_own: recent.is_some(),
             recent_default: self.limits.recent_default,
             recent_max: self.limits.recent_ceiling(),
+            warn_size_mb: self.limits.warn_size_mb,
         })
     }
 

@@ -4,6 +4,7 @@ import { failed, type Failure } from "../explorer/failure";
 import { projectsReadCount, refreshProjects } from "../projects/projects";
 import type { ProjectRow } from "../projects/types";
 import {
+  BYTES_PER_MB,
   COMMAND_RETENTION_GET,
   COMMAND_RETENTION_SET,
   COMMAND_RETENTION_SET_RECENT,
@@ -12,6 +13,12 @@ import type { RetentionAnswer } from "./types";
 
 /** The number of kept snapshots that means "all of them until the user deletes them" (ADR 0272). */
 export const UNLIMITED = 0;
+
+/** The size of the file of the project in bytes if it is above the warning limit, else `null`. */
+export function overLimit(row: ProjectRow, answer: RetentionAnswer): number | null {
+  const bytes = row.database?.size_bytes ?? 0;
+  return bytes > answer.warn_size_mb * BYTES_PER_MB ? bytes : null;
+}
 
 /** The number in the field as a whole number from 1 to `max`, or `undefined`. */
 export function validCount(draft: string, max: number): number | undefined {

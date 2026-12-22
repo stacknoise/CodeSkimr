@@ -22,6 +22,11 @@ fn a_project_keeps_the_default_until_it_chooses_a_number_and_goes_back_to_it() {
     let first = got(&fixture, id);
     assert_eq!(first["own"], json!(false), "{first}");
     assert_eq!(first["count"], first["default"], "{first}");
+    assert_eq!(
+        first["warn_size_mb"],
+        json!(2048),
+        "the warning limit of the file: {first}"
+    );
     assert!(first["kept"].as_u64().unwrap() >= 1, "{first}");
     let chosen = fixture
         .call("retention.set", json!({ "project": id, "count": 2 }))

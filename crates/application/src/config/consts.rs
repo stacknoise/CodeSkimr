@@ -137,6 +137,8 @@ pub mod keys {
     pub const MCP_CONTEXT_ITEMS_LONG: &str = "mcp.context_items_long";
     /// `snapshots.retention_max`
     pub const RETENTION_MAX: &str = "snapshots.retention_max";
+    /// `snapshots.warn_size_mb`
+    pub const WARN_SIZE_MB: &str = "snapshots.warn_size_mb";
     /// `scans.recent_count`
     pub const RECENT_COUNT: &str = "scans.recent_count";
     /// `scans.recent_max`
