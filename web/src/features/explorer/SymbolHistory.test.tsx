@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from "@solidjs/testing-library";
+import { createSignal } from "solid-js";
 import { describe, expect, it } from "vitest";
 import { answer, bodyOf, serve, useServerSession } from "../../tests/commands";
 import { SymbolHistory } from "./SymbolHistory";
@@ -37,7 +38,8 @@ describe("history of a symbol in the side panel", () => {
     });
     await screen.findByText("Cancel keeps the reason");
     expect(screen.getByText("Rename the handler")).toBeTruthy();
-    expect(screen.getByText(/Commits in the history read: 2/)).toBeTruthy();
+    expect(screen.getByText("Commits")).toBeTruthy();
+    expect(screen.getByText("2")).toBeTruthy();
     expect(screen.getByText(/an approximation/)).toBeTruthy();
     expect(bodyOf("git_history.file")).toEqual({
       project: 1,
@@ -63,7 +65,7 @@ describe("history of a symbol in the side panel", () => {
       commit(at + 1, `c${at + 1}`),
     );
     served({ enabled: true, approximate: true, commits: many });
-    await screen.findByText(/more than 500/);
+    await screen.findByText("more than 500");
     expect(screen.getAllByRole("listitem")).toHaveLength(GIT_HISTORY_LATEST);
   });
 
@@ -72,10 +74,40 @@ describe("history of a symbol in the side panel", () => {
     await screen.findByText(/No commit in the history read changed these lines/);
   });
 
-  it("shows nothing while the project does not read its history", async () => {
+  it("says that the history is off, and shows no list", async () => {
     served({ enabled: false, approximate: false, commits: [] });
-    await waitFor(() => expect(bodyOf("git_history.file")).toBeTruthy());
-    expect(screen.queryByText("Git history")).toBeNull();
+    await screen.findByText(/Git history is off/);
+    expect(screen.queryByRole("listitem")).toBeNull();
+  });
+
+  it("shows the author as the project gives it, and none for a project without authors", async () => {
+    const without = { ...commit(2, "Without author"), author: null };
+    served({
+      enabled: true,
+      approximate: true,
+      commits: [commit(1, "With author"), without],
+    });
+    await screen.findByText("With author");
+    const rows = screen.getAllByRole("listitem");
+    expect(rows[0]?.textContent).toContain("P-1a2b3c4d");
+    expect(rows[1]?.textContent).not.toContain("P-");
+  });
+
+  it("never shows the history of the symbol before under the symbol now shown", async () => {
+    const [place, setPlace] = createSignal(PLACE);
+    serve({
+      "git_history.file": () =>
+        answer({ enabled: true, approximate: true, commits: [commit(1, "Old symbol")] }),
+    });
+    render(() => <SymbolHistory place={place()} />);
+    await screen.findByText("Old symbol");
+    serve({
+      "git_history.file": () =>
+        answer({ enabled: true, approximate: true, commits: [commit(2, "New symbol")] }),
+    });
+    setPlace({ ...PLACE, firstLine: 30, lastLine: 40 });
+    expect(screen.queryByText("Old symbol")).toBeNull();
+    await screen.findByText("New symbol");
   });
 
   it("shows nothing if the read fails", async () => {

@@ -400,5 +400,7 @@ export const GIT_FILE_COMMAND = "git_history.file";
 export const GIT_HISTORY_READ_LIMIT = 500;
 /** How many of the newest commits the panel lists. */
 export const GIT_HISTORY_LATEST = 5;
+/** Between the author and the time of a commit. */
+export const GIT_AUTHOR_SEPARATOR = " · ";
 /** The first characters of a commit hash that are shown. */
 export const GIT_HASH_SHOWN = 7;

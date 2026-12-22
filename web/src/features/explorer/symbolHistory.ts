@@ -50,10 +50,21 @@ export interface SymbolPlace {
   lastLine: number;
 }
 
+/** What was read for one place, with the place so that the history of another symbol is never
+ * shown under this one. */
+interface Read {
+  key: string;
+  /** What was read; `null` if the read failed. */
+  history: SymbolHistory | null;
+}
+
+const keyOf = (place: SymbolPlace): string => JSON.stringify(place);
+
 /** Reads the commits that changed the lines of a symbol, again for another symbol. `undefined`
- * while it is read, `null` if the read failed. */
+ * while the history of this symbol is read, `null` if the read failed. */
 export function createSymbolHistory(place: () => SymbolPlace) {
-  const [read] = createResource(place, async (asked): Promise<SymbolHistory | null> => {
+  const [read] = createResource(place, async (asked): Promise<Read> => {
+    const key = keyOf(asked);
     try {
       const answer = await runCommand<FileAnswer>(GIT_FILE_COMMAND, {
         project: asked.project,
@@ -62,10 +73,13 @@ export function createSymbolHistory(place: () => SymbolPlace) {
         last_line: asked.lastLine,
         limit: GIT_HISTORY_READ_LIMIT,
       });
-      return historyOf(answer);
+      return { key, history: historyOf(answer) };
     } catch {
-      return null;
+      return { key, history: null };
     }
   });
-  return () => read.latest;
+  return (): SymbolHistory | null | undefined => {
+    const found = read.latest;
+    return found !== undefined && found.key === keyOf(place()) ? found.history : undefined;
+  };
 }

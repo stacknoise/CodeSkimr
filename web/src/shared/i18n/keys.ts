@@ -1870,6 +1870,7 @@ export const I18N_KEYS = {
   EXPLORER_GIT_CHANGES_MORE: "explorer-git-changes-more",
   EXPLORER_GIT_NONE: "explorer-git-none",
   EXPLORER_GIT_APPROXIMATE: "explorer-git-approximate",
+  EXPLORER_GIT_OFF: "explorer-git-off",
   EXPORT_BANNER: "export-banner",
   EXPORT_BANNER_COMMIT: "export-banner-commit",
   EXPORT_USAGES_STATE: "export-usages-state",

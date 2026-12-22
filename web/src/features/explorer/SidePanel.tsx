@@ -51,7 +51,7 @@ function factsOf(info: SymbolInfo, member: MemberRow): Fact[] {
 }
 
 /** The first tab of a selected member (its source has the middle column). */
-function MemberFacts(props: { info: SymbolInfo; member: MemberRow }) {
+function MemberFacts(props: { info: SymbolInfo; member: MemberRow; history?: boolean }) {
   const items = () =>
     factsOf(props.info, props.member).map((fact) => ({
       label: fact.label,
@@ -60,7 +60,7 @@ function MemberFacts(props: { info: SymbolInfo; member: MemberRow }) {
   return (
     <>
       <Facts items={items()} />
-      <Show when={activeProject()}>
+      <Show when={props.history !== false && activeProject()}>
         {(project) => (
           <SymbolHistory
             place={{
@@ -82,7 +82,9 @@ export function ExportMemberFacts() {
   return (
     <Show when={shownType()}>
       {(info) => (
-        <Show when={shownMember()}>{(row) => <MemberFacts info={info()} member={row()} />}</Show>
+        <Show when={shownMember()}>
+          {(row) => <MemberFacts info={info()} member={row()} history={false} />}
+        </Show>
       )}
     </Show>
   );

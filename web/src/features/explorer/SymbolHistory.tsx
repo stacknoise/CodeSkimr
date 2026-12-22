@@ -4,14 +4,15 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Facts } from "../../shared/ui/Facts";
 import { Pill } from "../../shared/ui/Pill";
 import { ago, count } from "../projects/format";
-import { GIT_HASH_SHOWN } from "./consts";
+import { GIT_AUTHOR_SEPARATOR, GIT_HASH_SHOWN } from "./consts";
 import { createSymbolHistory, type SymbolCommit, type SymbolPlace } from "./symbolHistory";
 import styles from "./SymbolHistory.module.css";
 
 /** One of the newest commits: hash, subject (text of a foreign repository, shown as text only),
  * author as far as the project shows one, and how long ago. */
 function CommitRow(props: { commit: SymbolCommit }) {
-  const who = () => (props.commit.author === null ? "" : `${props.commit.author} · `);
+  const who = () =>
+    props.commit.author === null ? "" : `${props.commit.author}${GIT_AUTHOR_SEPARATOR}`;
   return (
     <li class={styles.commit} title={props.commit.subject}>
       <span class={styles.hash}>{props.commit.commit.slice(0, GIT_HASH_SHOWN)}</span>
@@ -44,14 +45,17 @@ function Summary(props: { latest: SymbolCommit; total: number; more: boolean }) 
 
 /** What the Git history says about the selected symbol (mock 122): the source as a chip, when and
  * how often the lines of the symbol changed, and the newest commits. The match is made over the
- * lines of the commits, which the note says. It shows nothing while the project does not read its
- * Git history, and nothing while the answer is on its way. */
+ * lines of the commits, which the note says. While the project does not read its Git history the
+ * panel says so, and while the answer is on its way (or failed) it shows nothing. */
 export function SymbolHistory(props: { place: SymbolPlace }) {
   const history = createSymbolHistory(() => props.place);
   return (
     <Show when={history()}>
       {(found) => (
-        <Show when={found().enabled}>
+        <Show
+          when={found().enabled}
+          fallback={<p class={styles.off}>{t(I18N_KEYS.EXPLORER_GIT_OFF)}</p>}
+        >
           <section class={styles.history} aria-label={t(I18N_KEYS.EXPLORER_GIT_TITLE)}>
             <h3 class={styles.head}>
               {t(I18N_KEYS.EXPLORER_GIT_TITLE)}
