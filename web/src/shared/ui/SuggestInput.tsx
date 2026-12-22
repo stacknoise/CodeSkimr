@@ -14,8 +14,9 @@ export type SuggestInputProps = Omit<TextInputProps, "list"> & {
 
 /** A text input that offers values. Unlike a native `<datalist>`, which narrows the list to the
  * entries that match what is already typed (so a field with a chosen value offers only that
- * value), the list always shows ALL suggestions, sorted alphabetically (dropdown rule), whatever the field holds. A press on the field
- * or the arrow key opens it; a pick, Esc and a press outside close it. */
+ * value), the list always shows ALL suggestions, sorted alphabetically (dropdown rule), whatever
+ * the field holds. A press on the field or the arrow key opens it; a pick, Esc and a press outside
+ * close it. */
 export function SuggestInput(props: SuggestInputProps) {
   const [own, rest] = splitProps(props, SUGGEST_OWN_PROPS);
   const [open, setOpen] = createSignal(false);
