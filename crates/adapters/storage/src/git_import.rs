@@ -8,7 +8,7 @@
 
 use std::collections::HashSet;
 
-use codeskimr_domain::{ChangedLines, GitCommitRead, tickets_in};
+use codeskimr_domain::{ChangedLines, GitCommitRead, TicketRules};
 use rusqlite::{OptionalExtension, Transaction, params};
 
 use crate::consts::{
@@ -75,7 +75,12 @@ fn ensure_author(
 }
 
 /// Stores the files a new commit changed, with their lines, and the tickets of its subject.
-fn store_changes(tx: &Transaction<'_>, hash: &str, commit: &GitCommitRead) -> StorageResult<()> {
+fn store_changes(
+    tx: &Transaction<'_>,
+    hash: &str,
+    commit: &GitCommitRead,
+    rules: &TicketRules,
+) -> StorageResult<()> {
     for file in &commit.files {
         let ranges = (!file.ranges.is_empty()).then(|| ChangedLines::list_text(&file.ranges));
         tx.execute(
@@ -83,7 +88,7 @@ fn store_changes(tx: &Transaction<'_>, hash: &str, commit: &GitCommitRead) -> St
             params![hash, file.path, file.added, file.removed, ranges],
         )?;
     }
-    for ticket in tickets_in(&commit.subject) {
+    for ticket in rules.tickets(&commit.subject) {
         tx.execute(sql::GIT_TICKET_INSERT, params![hash, ticket])?;
     }
     Ok(())
@@ -94,6 +99,7 @@ pub(crate) fn import(
     tx: &Transaction<'_>,
     commits: &[GitCommitRead],
     keep_names: bool,
+    rules: &TicketRules,
 ) -> StorageResult<u64> {
     let salt = salt(tx)?;
     let mut known = HashSet::new();
@@ -107,7 +113,7 @@ pub(crate) fn import(
         )?;
         if new > 0 {
             added += 1;
-            store_changes(tx, hash, commit)?;
+            store_changes(tx, hash, commit, rules)?;
         }
     }
     Ok(added)

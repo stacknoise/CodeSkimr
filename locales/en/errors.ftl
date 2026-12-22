@@ -41,6 +41,7 @@ error-PRJ-116 = The Git history was not read to the end: a limit of time or numb
 error-PRJ-114 = The settings of the Git history are not valid: the depth is outside the allowed range, the display of authors is unknown, or "allow names in exports" was switched on without confirmation. Nothing was changed.
 error-PRJ-117 = The path asked for in the Git history is not valid: it is empty, too long or holds a control character.
 error-PRJ-118 = The ticket asked for in the Git history is not valid: it is empty, too long or holds a blank or a control character.
+error-PRJ-119 = The ticket patterns or the link template of the Git history are not valid: too many patterns, a pattern that is blank, too long, too big or broken, or a template without a safe scheme or without the place {"{id}"} for the ticket.
 error-PRJ-112 = The repository has no `.codeskimr.toml` to take over, or the project has a local project file already. Nothing was copied.
 error-PRJ-113 = This project has sub projects. Say whether they are removed with it or kept as projects of their own.
 error-PRJ-201 = The project is not registered. Scan its folder first with `codeskimr scan`.

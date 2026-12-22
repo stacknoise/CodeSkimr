@@ -816,6 +816,21 @@ pub const MAX_TICKETS_PER_COMMIT: usize = 10;
 pub const MAX_TICKET_DIGITS: usize = 9;
 /// The fewest characters of the key of a ticket such as `SHOP`.
 pub const MIN_TICKET_KEY_CHARS: usize = 2;
+/// The most ticket patterns a project may set.
+pub const MAX_TICKET_PATTERNS: usize = 5;
+/// The most characters of one ticket pattern.
+pub const MAX_TICKET_PATTERN_CHARS: usize = 200;
+/// The size a compiled ticket pattern may take, in bytes; a pattern that needs more is refused
+/// (ADR 0263, 12 h).
+pub const TICKET_PATTERN_SIZE_LIMIT: usize = 64 * 1024;
+/// The most characters of a ticket taken from a commit subject.
+pub const MAX_TICKET_CHARS: usize = 64;
+/// The place in a link template where the ticket goes.
+pub const TICKET_LINK_PLACEHOLDER: &str = "{id}";
+/// The most characters of a link template.
+pub const MAX_TICKET_LINK_CHARS: usize = 500;
+/// The schemes a link template may start with; nothing else is ever opened from a ticket.
+pub const TICKET_LINK_SCHEMES: &[&str] = &["https://", "http://"];
 /// Separates the ranges in their stored text.
 pub const RANGE_SEPARATOR: char = ',';
 /// Separates the first and the last line of a range in its stored text.

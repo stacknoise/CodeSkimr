@@ -795,6 +795,15 @@ pub const GIT_CHANGE_INSERT: &str = "INSERT OR IGNORE INTO git_file_changes (com
 /// Stores a ticket number of a commit; a number stands once for a commit.
 pub const GIT_TICKET_INSERT: &str =
     "INSERT OR IGNORE INTO git_tickets (commit_hash, ticket) VALUES (?1, ?2)";
+/// The ticket patterns and the link template of the project.
+pub const GIT_TICKET_SETTINGS_SELECT: &str =
+    "SELECT patterns, link FROM git_ticket_settings WHERE id = 1";
+/// Stores the ticket patterns and the link template: patterns, link.
+pub const GIT_TICKET_SETTINGS_UPSERT: &str = "INSERT INTO git_ticket_settings (id, patterns, link) VALUES (1, ?1, ?2) ON CONFLICT (id) DO UPDATE SET patterns = excluded.patterns, link = excluded.link";
+/// Every stored commit with its subject, for the new reading of the tickets.
+pub const GIT_COMMIT_SUBJECTS: &str = "SELECT hash, subject FROM git_commits";
+/// Forgets the tickets of all commits before they are read anew.
+pub const GIT_TICKETS_DELETE: &str = "DELETE FROM git_tickets";
 /// The number a project chose for a setting: key.
 pub const PROJECT_SETTING_SELECT: &str = "SELECT value FROM project_settings WHERE key = ?1";
 /// Sets a setting of the project: key, value.

@@ -3677,6 +3677,7 @@ export const I18N_KEYS = {
   PROJECTS_DB_ABOUT_PROJECT_SETTINGS: "projects-db-about-project-settings",
   PROJECTS_DB_ABOUT_PROJECTS: "projects-db-about-projects",
   PROJECTS_DB_ABOUT_GIT_SALT: "projects-db-about-git-salt",
+  PROJECTS_DB_ABOUT_GIT_TICKET_SETTINGS: "projects-db-about-git-ticket-settings",
   PROJECTS_DB_ABOUT_GIT_AUTHORS: "projects-db-about-git-authors",
   PROJECTS_DB_ABOUT_GIT_COMMITS: "projects-db-about-git-commits",
   PROJECTS_DB_ABOUT_GIT_FILE_CHANGES: "projects-db-about-git-file-changes",

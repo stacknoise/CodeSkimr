@@ -239,6 +239,19 @@ mod tests {
     /// The three queries of a store that holds nothing, for the fakes of this module.
     macro_rules! no_queries {
         () => {
+            fn git_ticket_settings(
+                &self,
+                _: ProjectId,
+            ) -> Result<codeskimr_domain::GitTicketSettings, CodedError> {
+                Ok(codeskimr_domain::GitTicketSettings::default())
+            }
+            fn store_git_ticket_settings(
+                &self,
+                _: ProjectId,
+                _: &codeskimr_domain::GitTicketSettings,
+            ) -> Result<(), CodedError> {
+                Ok(())
+            }
             fn git_file_commits(
                 &self,
                 _: ProjectId,

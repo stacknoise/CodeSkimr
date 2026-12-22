@@ -65,6 +65,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0059_annotation_origin_check.sql"),
     include_str!("../migrations/0060_scan_refs.sql"),
     include_str!("../migrations/0061_git_history.sql"),
+    include_str!("../migrations/0062_git_ticket_settings.sql"),
 ];
 
 /// The keys of the Git history settings in `project_settings` (ADR 0263).
@@ -526,3 +527,6 @@ pub const NAME_UNDERSCORE: char = '_';
 
 /// What joins the ticket numbers of one commit in the query of a file (no ticket holds a blank).
 pub const TICKET_LIST_SEPARATOR: char = ' ';
+
+/// Separates the ticket patterns in the stored text.
+pub const TICKET_PATTERN_SEPARATOR: char = '\n';

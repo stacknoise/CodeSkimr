@@ -12,7 +12,7 @@ use codeskimr_application::ports::GitHistoryStore;
 use codeskimr_application::registry::{Command, CommandDescriptor, Request, UiProof};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    AuthorDisplay, GitHistoryCounts, GitHistorySettings, Permission, ProjectId,
+    AuthorDisplay, GitHistoryCounts, GitHistorySettings, GitTicketSettings, Permission, ProjectId,
 };
 use serde::{Deserialize, Serialize};
 
@@ -50,6 +50,14 @@ pub struct GitHistoryInput {
     /// The owner confirms that names may leave; needed when `names_in_exports` is switched on.
     #[serde(default)]
     pub confirm_names: bool,
+    /// The ticket patterns, one regular expression each; left out keeps the stored ones, an empty
+    /// list returns to the built-in rule (`#123` and `KEY-123`).
+    #[serde(default)]
+    pub ticket_patterns: Option<Vec<String>>,
+    /// The template of the link of a ticket, with `{id}`; left out keeps the stored one, an empty
+    /// text means no link. Only the screen builds a link from it, the program calls no tracker.
+    #[serde(default)]
+    pub ticket_link: Option<String>,
 }
 
 /// The settings of a project and what it stores; no name and no author is part of it.
@@ -63,6 +71,10 @@ pub struct GitHistoryAnswer {
     pub display: &'static str,
     /// Whether names may leave in REST, MCP and exports.
     pub names_in_exports: bool,
+    /// The ticket patterns; none means the built-in rule.
+    pub ticket_patterns: Vec<String>,
+    /// The template of the link of a ticket; empty means no link.
+    pub ticket_link: String,
     /// Number of stored commits.
     pub commits: u64,
     /// Number of stored authors.
@@ -70,12 +82,18 @@ pub struct GitHistoryAnswer {
 }
 
 impl GitHistoryAnswer {
-    fn new(settings: &GitHistorySettings, held: GitHistoryCounts) -> Self {
+    fn new(
+        settings: &GitHistorySettings,
+        tickets: GitTicketSettings,
+        held: GitHistoryCounts,
+    ) -> Self {
         Self {
             enabled: settings.enabled,
             depth_months: settings.depth_months,
             display: settings.display.label(),
             names_in_exports: settings.names_in_exports,
+            ticket_patterns: tickets.patterns,
+            ticket_link: tickets.link,
             commits: held.commits,
             authors: held.authors,
         }
@@ -93,7 +111,12 @@ pub struct GitHistoryCleared {
 
 fn answer(store: &dyn GitHistoryStore, project: ProjectId) -> Result<GitHistoryAnswer, CodedError> {
     let settings = store.git_settings(project)?;
-    Ok(GitHistoryAnswer::new(&settings, store.git_counts(project)?))
+    let tickets = store.git_ticket_settings(project)?;
+    Ok(GitHistoryAnswer::new(
+        &settings,
+        tickets,
+        store.git_counts(project)?,
+    ))
 }
 
 /// Shows the settings of a project.
@@ -158,6 +181,22 @@ fn checked(
     Ok(settings)
 }
 
+/// The ticket settings that the input asks for on top of the stored ones; a part that the input
+/// leaves out stays as it is.
+fn checked_tickets(
+    stored: GitTicketSettings,
+    input: &GitHistoryInput,
+) -> Result<GitTicketSettings, CodedError> {
+    let settings = GitTicketSettings {
+        patterns: input.ticket_patterns.clone().unwrap_or(stored.patterns),
+        link: input.ticket_link.clone().unwrap_or(stored.link),
+    };
+    if settings.rules().is_none() {
+        return Err(CodedError::new(ErrorCode::GitTicketSettingsInvalid));
+    }
+    Ok(settings)
+}
+
 /// Changes the settings of a project.
 pub struct GitHistorySet {
     pub(super) ports: Arc<GitHistoryPorts>,
@@ -185,7 +224,9 @@ impl Command for GitHistorySet {
         self.ports.projects.project(project)?;
         let store = self.ports.store.as_ref();
         let settings = checked(&store.git_settings(project)?, &request.input)?;
+        let tickets = checked_tickets(store.git_ticket_settings(project)?, &request.input)?;
         store.store_git_settings(project, &settings)?;
+        store.store_git_ticket_settings(project, &tickets)?;
         answer(store, project)
     }
 }
@@ -234,6 +275,8 @@ mod tests {
             display: "name".to_owned(),
             names_in_exports: false,
             confirm_names: false,
+            ticket_patterns: None,
+            ticket_link: None,
         };
         changes(&mut input);
         input
@@ -280,5 +323,28 @@ mod tests {
             checked(&on, &input(|_| ())).is_ok(),
             "switching off needs none"
         );
+    }
+
+    #[test]
+    fn ticket_settings_that_are_left_out_stay_and_bad_ones_are_refused() {
+        let stored = GitTicketSettings {
+            patterns: vec!["BUG(\\d+)".to_owned()],
+            link: "https://t.example/{id}".to_owned(),
+        };
+        let kept = checked_tickets(stored.clone(), &input(|_| ())).expect("kept");
+        assert_eq!(kept, stored);
+        let reset = checked_tickets(
+            stored.clone(),
+            &input(|i| i.ticket_patterns = Some(Vec::new())),
+        )
+        .expect("reset");
+        assert!(reset.patterns.is_empty());
+        let bad = |change: fn(&mut GitHistoryInput)| {
+            checked_tickets(stored.clone(), &input(change)).is_err_and(|error| {
+                codeskimr_codes::Coded::code(&error) == ErrorCode::GitTicketSettingsInvalid
+            })
+        };
+        assert!(bad(|i| i.ticket_patterns = Some(vec!["(".to_owned()])));
+        assert!(bad(|i| i.ticket_link = Some("javascript://{id}".to_owned())));
     }
 }
