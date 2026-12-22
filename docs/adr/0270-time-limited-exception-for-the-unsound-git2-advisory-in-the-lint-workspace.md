@@ -1,6 +1,6 @@
 # 0270 – Time-limited exception for the unsound `git2` advisory in the lint workspace
 
-Status: accepted
+Status: proposed
 
 ## Context
 
