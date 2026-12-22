@@ -1,3 +1,9 @@
 /** Milliseconds in which several reports of new data of one project are merged into one: stage 1
  * and its follow-up events of one scan must refresh a screen once (ADR 0275). */
 export const MERGE_MS = 400;
+
+/** Above this many marks, or this share of the items, single items do not glow (ADR 0275). */
+export const TOO_MANY: { rows: number; share: number } = { rows: 200, share: 1 / 3 };
+
+/** What a scan did to an item (ADR 0275). */
+export const MARK = { new: "new", changed: "changed", removed: "removed" } as const;
