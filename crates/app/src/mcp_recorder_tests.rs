@@ -82,6 +82,20 @@ fn a_secret_in_an_answer_never_reaches_the_catalog_and_a_cut_answer_stays_cut() 
 }
 
 #[test]
+fn an_answer_that_grows_past_the_limit_by_redaction_is_cut_a_second_time() {
+    let secret = "ghp_abcdefghijklmnopqrstuvwxyz0123456789";
+    let line = format!("{secret}\n");
+    let text = line.repeat(codeskimr_mcp::LOG_ANSWER_TEXT_MAX / line.len());
+    let kept = redacted(McpCall {
+        answer: Some(McpAnswer { text, cut: false }),
+        ..call("a::b")
+    });
+    let answer = kept.answer.unwrap();
+    assert!(!answer.text.contains("ghp_"));
+    assert!(answer.text.len() <= codeskimr_mcp::LOG_ANSWER_TEXT_MAX);
+}
+
+#[test]
 fn the_text_fields_of_a_row_are_bounded() {
     let store = store();
     let recorder = McpRecorder::start(store.clone());

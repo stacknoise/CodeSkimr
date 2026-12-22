@@ -142,5 +142,5 @@ mcp-log-detail-answer-cut = The stored answer is cut at 16 KB; the full size is 
 mcp-log-detail-answer-failed = The answer could not be read.
 mcp-settings-answers = Keep answers
 mcp-settings-answers-hint = The log also keeps the text of the answers of new calls (secrets removed, cut at 16 KB). That can contain source code and makes the log larger.
-mcp-settings-confirm-answers = Keep answers? The log then keeps the text of the answers of new calls (secrets removed, cut at 16 KB). Answers can contain source code, and the log grows. Calls that are already in the log do not get an answer afterwards.
+mcp-settings-confirm-answers = Keep answers? The log then keeps the text of the answers of new calls (secrets removed, cut at 16 KB). Answers can contain source code, and the log grows. Everyone who may read source text (everyone who has the token) can read them. Calls that are already in the log do not get an answer afterwards.
 mcp-settings-confirm-answers-yes = Keep answers

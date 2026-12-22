@@ -17,9 +17,9 @@ use serde_json::{Map, Value};
 
 use crate::consts::{
     ANSWER_BLOCK_SEPARATOR, ANSWER_CODE, ANSWER_PRELIMINARY, ANSWER_SNAPSHOT, ANSWER_SNAPSHOT_ID,
-    ANSWER_STALE, ANSWER_TOTAL, ARG_SNIPPET, CLIENT_SEPARATOR, CLIENT_UNKNOWN, LOG_ANSWER_TEXT_MAX,
-    LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX, LOG_TEXT_MAX, PARAM_PROJECT, PARAM_SYMBOL,
-    RESOURCE_LOG_PREFIX, RESOURCE_LOG_UNKNOWN,
+    ANSWER_STALE, ANSWER_TOKEN_CHARS, ANSWER_TOTAL, ARG_SNIPPET, CLIENT_SEPARATOR, CLIENT_UNKNOWN,
+    LOG_ANSWER_TEXT_MAX, LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX, LOG_TEXT_MAX, PARAM_PROJECT,
+    PARAM_SYMBOL, RESOURCE_LOG_PREFIX, RESOURCE_LOG_UNKNOWN,
 };
 use crate::resources;
 
@@ -227,16 +227,20 @@ fn answer_text(result: &CallToolResult) -> Option<McpAnswer> {
 
 /// `text` cut at `LOG_ANSWER_TEXT_MAX` bytes. A cut text ends at the last line break before the
 /// limit, so that no fragment of a secret that the cut split stays at its end; the redaction of the
-/// log only finds a secret that is whole.
+/// log only finds a secret that is whole. A text without a line break (compact JSON) loses the run
+/// of characters that a token is made of at its end instead, so a half token is never kept.
 #[must_use]
 pub fn fit_answer(text: String) -> McpAnswer {
     if text.len() <= LOG_ANSWER_TEXT_MAX {
         return McpAnswer { text, cut: false };
     }
     let kept = cut(&text, LOG_ANSWER_TEXT_MAX);
-    let whole_lines = kept.rfind('\n').map_or(kept, |end| &kept[..end]);
+    let whole = kept.rfind('\n').map_or_else(
+        || kept.trim_end_matches(|c: char| c.is_alphanumeric() || ANSWER_TOKEN_CHARS.contains(c)),
+        |end| &kept[..end],
+    );
     McpAnswer {
-        text: whole_lines.to_owned(),
+        text: whole.to_owned(),
         cut: true,
     }
 }

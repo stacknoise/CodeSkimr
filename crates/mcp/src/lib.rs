@@ -28,7 +28,7 @@ pub use args::{
     RescanArgs, RulesArgs, RulesEditArg, ScopeArgs, SearchArgs, SimilarArgs, SymbolArgs,
     SyntaxErrorsArgs, TestsArgs, UnusedArgs, UsagesArgs, VerifyArgs, WriteInstructionArgs,
 };
-pub use consts::{LEVEL_MODULE, LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX};
+pub use consts::{LEVEL_MODULE, LOG_ANSWER_TEXT_MAX, LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX};
 pub use error::{CodeReport, McpError};
 pub use observe::fit_answer;
 pub use profile::ToolProfile;

@@ -113,3 +113,28 @@ fn a_long_answer_is_cut_at_a_line_break_so_that_no_half_secret_stays() {
     let short = fit_answer(String::from("ok"));
     assert_eq!((short.text.as_str(), short.cut), ("ok", false));
 }
+
+#[test]
+fn a_cut_answer_without_a_line_break_loses_the_half_token_at_its_end() {
+    let secret = "ghp_abcdefghijklmnopqrstuvwxyz0123456789";
+    let head = "{\"a\":\"".to_owned() + &"x ".repeat(LOG_ANSWER_TEXT_MAX / 2);
+    let text = head[..LOG_ANSWER_TEXT_MAX - 10].to_owned() + secret;
+    let answer = fit_answer(text);
+    assert!(answer.cut);
+    assert!(!answer.text.contains("ghp_"), "a half token stays");
+    assert!(answer.text.len() <= LOG_ANSWER_TEXT_MAX);
+    let one_token = fit_answer("a".repeat(LOG_ANSWER_TEXT_MAX + 1));
+    assert_eq!((one_token.text.as_str(), one_token.cut), ("", true));
+}
+
+#[test]
+fn an_answer_of_exactly_the_limit_is_kept_whole_and_one_byte_more_is_cut() {
+    let at_limit = fit_answer("y".repeat(LOG_ANSWER_TEXT_MAX));
+    assert_eq!(
+        (at_limit.text.len(), at_limit.cut),
+        (LOG_ANSWER_TEXT_MAX, false)
+    );
+    let over = fit_answer(format!("{}\nzz", "y".repeat(LOG_ANSWER_TEXT_MAX - 1)));
+    assert!(over.cut);
+    assert_eq!(over.text.len(), LOG_ANSWER_TEXT_MAX - 1);
+}

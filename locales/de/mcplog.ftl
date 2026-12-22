@@ -142,5 +142,5 @@ mcp-log-detail-answer-cut = Die gespeicherte Antwort ist bei 16 KB abgeschnitten
 mcp-log-detail-answer-failed = Die Antwort konnte nicht gelesen werden.
 mcp-settings-answers = Antworten speichern
 mcp-settings-answers-hint = Das Log behält auch den Text der Antworten neuer Aufrufe (Geheimnisse entfernt, bei 16 KB abgeschnitten). Das kann Quelltext enthalten und macht das Log größer.
-mcp-settings-confirm-answers = Antworten speichern? Das Log behält dann den Text der Antworten neuer Aufrufe (Geheimnisse entfernt, bei 16 KB abgeschnitten). Antworten können Quelltext enthalten, und das Log wird größer. Aufrufe, die schon im Log stehen, bekommen nachträglich keine Antwort.
+mcp-settings-confirm-answers = Antworten speichern? Das Log behält dann den Text der Antworten neuer Aufrufe (Geheimnisse entfernt, bei 16 KB abgeschnitten). Antworten können Quelltext enthalten, und das Log wird größer. Jeder mit Zugriff auf den Quelltext (jeder, der das Token hat) kann sie lesen. Aufrufe, die schon im Log stehen, bekommen nachträglich keine Antwort.
 mcp-settings-confirm-answers-yes = Antworten speichern
