@@ -28,11 +28,12 @@ use codeskimr_application::ports::{
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
     AcceptedLoss, Alert, AlertId, Annotation, AnnotationId, ContentHash, CrateUses, FileId,
-    Fingerprints, GitCommitRead, GitHistoryCounts, GitHistorySettings, Instruction, InstructionId,
-    LanguageId, Layer, LayerEdge, MetricFact, NamespaceGraph, ProbableEdge, Project, ProjectId,
-    Proposal, QualifiedName, RankingQuery, Reference, RelativePath, ScanRefs, Scope, Snapshot,
-    SnapshotId, SourceFile, StoredCommit, StoredFileCommit, StoredTicket, Symbol, SymbolBaseline,
-    SymbolFact, SymbolFacts, SymbolId, SymbolName, SymbolPair, ToolReport, UsageQuery,
+    Fingerprints, GitCommitRead, GitHistoryCounts, GitHistorySettings, GitTicketSettings,
+    Instruction, InstructionId, LanguageId, Layer, LayerEdge, MetricFact, NamespaceGraph,
+    ProbableEdge, Project, ProjectId, Proposal, QualifiedName, RankingQuery, Reference,
+    RelativePath, ScanRefs, Scope, Snapshot, SnapshotId, SourceFile, StoredCommit,
+    StoredFileCommit, StoredTicket, Symbol, SymbolBaseline, SymbolFact, SymbolFacts, SymbolId,
+    SymbolName, SymbolPair, ToolReport, UsageQuery,
 };
 
 use super::SqliteStore;
@@ -380,6 +381,8 @@ impl GitHistoryStore for SqliteStore {
     forward! { GitHistoryStore via of_project:
         fn git_settings(&self, project: ProjectId) -> Result<GitHistorySettings, CodedError>;
         fn store_git_settings(&self, project: ProjectId, settings: &GitHistorySettings) -> Result<(), CodedError>;
+        fn git_ticket_settings(&self, project: ProjectId) -> Result<GitTicketSettings, CodedError>;
+        fn store_git_ticket_settings(&self, project: ProjectId, settings: &GitTicketSettings) -> Result<(), CodedError>;
         fn git_counts(&self, project: ProjectId) -> Result<GitHistoryCounts, CodedError>;
         fn clear_git_history(&self, project: ProjectId) -> Result<GitHistoryCounts, CodedError>;
         fn import_git_commits(&self, project: ProjectId, commits: &[GitCommitRead]) -> Result<u64, CodedError>;

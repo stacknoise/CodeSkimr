@@ -472,6 +472,7 @@ projects-db-about-parse-times = Zeiten, die der Scan beim Lesen der Dateien geme
 projects-db-about-project-settings = Einstellungen dieses Projekts, etwa die Zahl behaltener Snapshots.
 projects-db-about-projects = Die eine Zeile dieses Projekts.
 projects-db-about-git-salt = Das Salz der Autorenschlüssel des Git-Verlaufs; es verlässt diese Datei nie.
+projects-db-about-git-ticket-settings = Die Ticketmuster und die Link-Vorlage des Git-Verlaufs dieses Projekts.
 projects-db-about-git-authors = Die Autoren der gespeicherten Commits: ein gesalzener Hash, ein Pseudonym und, solange Namen angezeigt werden, der Name.
 projects-db-about-git-commits = Die Commits des Git-Verlaufs: Hash, Zeit, Autorenschlüssel, Betreff und Zweig.
 projects-db-about-git-file-changes = Die Dateien, die jeder Commit geändert hat, mit der Zahl der hinzugefügten und entfernten Zeilen.

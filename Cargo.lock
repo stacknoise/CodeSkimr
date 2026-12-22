@@ -550,6 +550,7 @@ name = "codeskimr_domain"
 version = "1.0.0"
 dependencies = [
  "codeskimr_codes",
+ "regex",
 ]
 
 [[package]]

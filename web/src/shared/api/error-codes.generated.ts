@@ -37,6 +37,7 @@ export type ErrorCode =
   | "PRJ-116"
   | "PRJ-117"
   | "PRJ-118"
+  | "PRJ-119"
   | "PRJ-106"
   | "PRJ-107"
   | "PRJ-108"
@@ -239,6 +240,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "PRJ-116": { id: "PRJ-116", name: "git_history_incomplete", group: "PRJ", class: "invalid_input", severity: "warning", retryable: true, description: "The Git history was read, but not to the end: a limit of time or number was hit, or an object of the repository may not be read. The older part is missing. What was read is stored (ADR 0263).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-116" },
   "PRJ-117": { id: "PRJ-117", name: "git_history_path_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The path asked for in the Git history is empty, too long or holds a control character, so it cannot be a path of the repository (ADR 0263).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-117" },
   "PRJ-118": { id: "PRJ-118", name: "git_history_ticket_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The ticket asked for in the Git history is empty, too long, or holds a blank or a control character, so it cannot be a ticket number of a commit subject (ADR 0263).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-118" },
+  "PRJ-119": { id: "PRJ-119", name: "git_ticket_settings_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The ticket patterns or the link template of the Git history are not valid: too many patterns, a pattern that is blank, too long, too big or does not compile, or a link template without a safe scheme or without the place for the ticket (ADR 0263).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-119" },
   "PRJ-106": { id: "PRJ-106", name: "project_name_ambiguous", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The display name belongs to several registered projects; give the id of one from the project list (issue 1333).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-106" },
   "PRJ-107": { id: "PRJ-107", name: "sub_path_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The sub path of a sub project is empty, absolute, names a drive, has a .. part or a control character, or is no folder inside the source of its main project (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-107" },
   "PRJ-108": { id: "PRJ-108", name: "sub_path_overlaps", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The sub path equals the sub path of another sub project of the same main project, or lies above or below it; sub paths never overlap (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-108" },

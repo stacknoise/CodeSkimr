@@ -20,3 +20,4 @@ issue-principals = []
 
 [dependencies]
 codeskimr_codes = { path = "../codes" }
+regex = { version = "1", default-features = false, features = ["std", "unicode", "perf"] }

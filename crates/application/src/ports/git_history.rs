@@ -1,8 +1,8 @@
 //! The settings and the stored data of the Git history of a project (ADR 0263).
 
 use codeskimr_domain::{
-    GitCommitRead, GitHistoryCounts, GitHistorySettings, ProjectId, StoredCommit, StoredFileCommit,
-    StoredTicket,
+    GitCommitRead, GitHistoryCounts, GitHistorySettings, GitTicketSettings, ProjectId,
+    StoredCommit, StoredFileCommit, StoredTicket,
 };
 
 use crate::error::CodedError;
@@ -27,6 +27,25 @@ pub trait GitHistoryStore: Send + Sync {
         &self,
         project: ProjectId,
         settings: &GitHistorySettings,
+    ) -> Result<(), CodedError>;
+
+    /// The ticket patterns and the link template of the project; the built-in rule and no link
+    /// until the owner chooses.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
+    fn git_ticket_settings(&self, project: ProjectId) -> Result<GitTicketSettings, CodedError>;
+
+    /// Stores the ticket patterns and the link template, and reads the tickets of every stored
+    /// commit anew from its subject, so the list of tickets matches the patterns.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, `PRJ-119` if the settings are not valid,
+    /// otherwise a coded failure of the `STO` group.
+    fn store_git_ticket_settings(
+        &self,
+        project: ProjectId,
+        settings: &GitTicketSettings,
     ) -> Result<(), CodedError>;
 
     /// How many commits and authors the project holds.

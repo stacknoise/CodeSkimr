@@ -41,6 +41,7 @@ error-PRJ-116 = Der Git-Verlauf wurde nicht bis zum Ende gelesen: Eine Grenze f�
 error-PRJ-114 = Die Einstellungen des Git-Verlaufs sind ungültig: Die Tiefe liegt außerhalb des erlaubten Bereichs, die Anzeige der Autoren ist unbekannt, oder „Namen in Exporten erlauben“ wurde ohne Bestätigung eingeschaltet. Es wurde nichts geändert.
 error-PRJ-117 = Der Pfad für den Git-Verlauf ist ungültig: Er ist leer, zu lang oder enthält ein Steuerzeichen.
 error-PRJ-118 = Das Ticket für den Git-Verlauf ist ungültig: Es ist leer, zu lang oder enthält ein Leerzeichen oder Steuerzeichen.
+error-PRJ-119 = Die Ticketmuster oder die Link-Vorlage des Git-Verlaufs sind ungültig: zu viele Muster, ein Muster ist leer, zu lang, zu groß oder fehlerhaft, oder die Vorlage hat kein erlaubtes Schema oder keine Stelle {"{id}"} für das Ticket.
 error-PRJ-112 = Im Repository liegt keine `.codeskimr.toml` zum Übernehmen, oder das Projekt hat schon eine lokale Projektdatei. Es wurde nichts kopiert.
 error-PRJ-113 = Dieses Projekt hat Unterprojekte. Gib an, ob sie mit entfernt oder als eigene Projekte behalten werden.
 error-PRJ-201 = Das Projekt ist nicht registriert. Scanne den Ordner zuerst mit `codeskimr scan`.
