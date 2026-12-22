@@ -53,11 +53,34 @@
 
 .numbers {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--font-size-label);
 }
 
 .actions {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-8);
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    font-size: var(--font-size-label);
+}
+
+.lines {
+    width: 100%;
+    box-sizing: border-box;
+    resize: vertical;
+    padding: var(--space-8);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+    background: var(--surface);
+    color: var(--ink);
+    font: var(--font-size-label) var(--font-mono);
+}
+
+.lines:focus {
+    outline: 2px solid var(--accent-bg);
 }

@@ -155,6 +155,22 @@ for (const theme of THEMES) {
       await expect(page.getByRole("table", { name: "Calls through MCP" })).toBeVisible();
     });
 
+    test(`shows the tab Set up an agent with the note on the project, ${theme}`, async ({
+      page,
+      harness,
+    }, info) => {
+      await setTheme(page, theme);
+      await fakeLog(page);
+      await signIn(page, harness, `mcpagent${theme}`);
+      await page.getByRole("link", { name: "Settings", exact: true }).click();
+      await page.getByRole("tab", { name: "MCP", exact: true }).click();
+      await page.getByRole("tab", { name: "Set up an agent", exact: true }).click();
+      await expect(
+        page.getByText(/must be added to CodeSkimr and scanned once first/),
+      ).toBeVisible();
+      await shot(page, SHOTS, `ui-mcp-agent-setup-${theme}`, info);
+    });
+
     test(`asks before MCP goes off, ${theme}`, async ({ page, harness }, info) => {
       await setTheme(page, theme);
       await fakeLog(page);

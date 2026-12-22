@@ -58,3 +58,13 @@
     color: var(--muted);
     font-size: var(--font-size-small);
 }
+
+.tickets {
+    margin-top: var(--space-8);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font-size: var(--font-size-small);
+    cursor: pointer;
+}

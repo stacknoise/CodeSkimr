@@ -331,6 +331,10 @@ export const GIT_COMMAND = {
   clear: "git_history.clear",
   import: "git_history.import",
 } as const;
+/** The rows of the field of the ticket patterns. */
+export const GIT_TICKET_ROWS = 4;
+/** Separates the ticket patterns in their field. */
+export const NEW_LINE = "\n";
 /** How the user interface shows the authors (`display` of `git_history.get`). */
 export const GIT_DISPLAY = {
   off: "off",
