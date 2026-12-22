@@ -12,11 +12,18 @@ export interface GitHistory {
   names_in_exports: boolean;
   commits: number;
   authors: number;
+  /** The own ticket patterns, one expression each; none means the built-in rule. */
+  ticket_patterns: string[];
+  /** The template of the link of a ticket with `{id}`; empty means no link. */
+  ticket_link: string;
 }
 
 /** The settings a change sends; `git_history.set` takes all of them each time. */
 export type GitSettingsChange = Partial<
-  Pick<GitHistory, "enabled" | "depth_months" | "display" | "names_in_exports">
+  Pick<
+    GitHistory,
+    "enabled" | "depth_months" | "display" | "names_in_exports" | "ticket_patterns" | "ticket_link"
+  >
 >;
 
 /** The id of a depth in the dropdown: the months, or "all". */
@@ -30,7 +37,10 @@ export function depthMonths(id: string): number | null {
 }
 
 /** The settings of the state: what `git_history.set` takes, without the numbers. */
-function settingsOf(now: GitHistory): GitSettingsChange {
+function settingsOf(now: GitHistory | null): GitSettingsChange {
+  if (now === null) {
+    return {};
+  }
   return {
     enabled: now.enabled,
     depth_months: now.depth_months,
