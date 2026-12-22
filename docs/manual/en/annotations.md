@@ -74,6 +74,7 @@ The drawer has the tabs Open, Changed, Removed (orphaned targets are listed here
 - The title of an alert is the symbol name, the path stands greyed below it. A click on the symbol name jumps to the symbol in the explorer.
 - The cross dismisses one alert, "Dismiss all open alerts" dismisses all of a tab after one question.
 - For an orphaned alert, "Reassign" moves the annotation to the closest symbol, "Remove mark" drops the mark.
+- Above the tabs, the drawer has a section **Instructions for approval** as soon as agents have written proposals for instructions that still wait for your decision. It names the number only, never the text, and has "Review": that opens the page "Instructions", where you approve or reject. The bell counts these proposals, too; the number updates by itself every few seconds and disappears when nothing waits.
 - Above the tabs, the drawer has a section **AI code review** as soon as an AI code review of a symbol runs, finished, failed or was cancelled. A running review has "Cancel". A finished one says how many findings it has and has "View": it jumps to the symbol and opens its result. A failed one shows its code with "Copy details". A cross closes an ended entry. The bell counts these entries, too. These entries are gone when you close the program, like the result itself. A review that finishes while you look at the tab of its symbol has no entry.
 - `Esc` closes the drawer.
 

@@ -12,6 +12,7 @@ import { ConnectionScreen } from "../features/session/ConnectionScreen";
 import { GraphScreen } from "../features/graph/GraphScreen";
 import { PathScreen } from "../features/path/PathScreen";
 import { ExplorerScreen } from "../features/explorer/ExplorerScreen";
+import { refreshWaiting, watchWaiting } from "../features/alerts/waiting";
 import { listenToScans } from "../features/scan/events";
 import { refreshJobs } from "../features/scan/jobs";
 import { DriftScreen } from "../features/drift/DriftScreen";
@@ -142,6 +143,7 @@ function followProjectOnBell() {
     hideDrawer();
     if (sessionState().kind === KIND.connected) {
       void refreshCount(project);
+      void refreshWaiting(project);
     }
   });
 }
@@ -151,6 +153,7 @@ function listenWhileConnected() {
   createEffect(() => {
     if (sessionState().kind === KIND.connected) {
       onCleanup(listenToScans());
+      onCleanup(watchWaiting());
       void refreshJobs();
     }
   });

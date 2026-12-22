@@ -108,3 +108,7 @@ export const LOADING = {
 export type Loading = (typeof LOADING)[keyof typeof LOADING];
 /** How a relative time is written: "yesterday" and "now" instead of "1 day ago" and "0 seconds ago". */
 export const RELATIVE_STYLE = { numeric: "auto" } as const;
+
+/** How often the bell asks for instructions that wait for a decision, in milliseconds. Agents write
+ * proposals from another channel (MCP), so nothing pushes them to the page. */
+export const WAITING_POLL_MS = 15000;

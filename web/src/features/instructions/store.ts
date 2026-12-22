@@ -1,6 +1,7 @@
 import { createSignal } from "solid-js";
 import { ApiError } from "../../shared/api/client";
 import { runCommand } from "../../shared/api/commands";
+import { refreshWaiting } from "../alerts/waiting";
 import { failed, type Failure } from "../explorer/failure";
 import {
   ALL,
@@ -282,7 +283,7 @@ async function decide(command: string, project: number, review: Review): Promise
   } catch (error) {
     return failed(error);
   } finally {
-    await Promise.all([loadReviews(project), loadInstructions(project)]);
+    await Promise.all([loadReviews(project), loadInstructions(project), refreshWaiting(project)]);
   }
 }
 

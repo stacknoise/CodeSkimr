@@ -22,6 +22,7 @@ import { whileScanning } from "../projects/busy";
 import { BareButton, Button } from "../../shared/ui/Button";
 import { AlertItem } from "./AlertItem";
 import { ReviewEntries } from "./ReviewEntries";
+import { WaitingInstructions } from "./WaitingInstructions";
 import {
   BELL_ID,
   CLOSE_MARK,
@@ -200,6 +201,7 @@ function Panel(props: { project: number }) {
           <ErrorNote message={t(I18N_KEYS.ALERTS_ACTION_FAILED)} code={actionFailureCode()} />
         </div>
       </Show>
+      <WaitingInstructions />
       <ReviewEntries project={props.project} />
       <Tabs />
       <div
