@@ -14,6 +14,7 @@ import { lineRange } from "./format";
 import { shownMember } from "./explorer";
 import { panelWidth, sourceWidth } from "./layout";
 import { SourcePane } from "./SourcePane";
+import { SymbolHistory } from "./SymbolHistory";
 import type { Target } from "../annotations/types";
 import type { MemberRow, SymbolInfo } from "./types";
 import { Code } from "../../shared/code/Code";
@@ -50,13 +51,29 @@ function factsOf(info: SymbolInfo, member: MemberRow): Fact[] {
 }
 
 /** The first tab of a selected member (its source has the middle column). */
-function MemberFacts(props: { info: SymbolInfo; member: MemberRow }) {
+function MemberFacts(props: { info: SymbolInfo; member: MemberRow; history?: boolean }) {
   const items = () =>
     factsOf(props.info, props.member).map((fact) => ({
       label: fact.label,
       value: fact.codeOf === undefined ? fact.value : <Code path={fact.codeOf} text={fact.value} />,
     }));
-  return <Facts items={items()} />;
+  return (
+    <>
+      <Facts items={items()} />
+      <Show when={props.history !== false && activeProject()}>
+        {(project) => (
+          <SymbolHistory
+            place={{
+              project: project(),
+              path: props.info.path,
+              firstLine: props.member.first_line,
+              lastLine: props.member.last_line,
+            }}
+          />
+        )}
+      </Show>
+    </>
+  );
 }
 
 /** The facts of the selected member in the middle column, where an export page has no source to
@@ -65,7 +82,9 @@ export function ExportMemberFacts() {
   return (
     <Show when={shownType()}>
       {(info) => (
-        <Show when={shownMember()}>{(row) => <MemberFacts info={info()} member={row()} />}</Show>
+        <Show when={shownMember()}>
+          {(row) => <MemberFacts info={info()} member={row()} history={false} />}
+        </Show>
       )}
     </Show>
   );
