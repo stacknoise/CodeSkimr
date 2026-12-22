@@ -499,6 +499,10 @@ pub const BRIDGE_SAMPLE_LINKS: usize = 5;
 pub const MCP_TRANSPORT_STDIO: &str = "stdio";
 /// Label of `McpTransport::Http`.
 pub const MCP_TRANSPORT_HTTP: &str = "http";
+/// Label of `McpAnswers::Discard` (ADR 0273).
+pub const MCP_ANSWERS_DISCARD: &str = "discard";
+/// Label of `McpAnswers::Keep`.
+pub const MCP_ANSWERS_KEEP: &str = "keep";
 /// Label of `McpLogLevel::Off`.
 pub const MCP_LEVEL_OFF: &str = "off";
 /// Label of `McpLogLevel::Metadata`.

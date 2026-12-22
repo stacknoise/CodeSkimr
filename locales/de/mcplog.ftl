@@ -2,7 +2,7 @@
 
 nav-mcp-log = MCP-Log
 mcp-log-title = MCP-Log
-mcp-log-subtitle = Jeder Aufruf eines Agenten oder Werkzeugs über MCP: wer gefragt hat, was, wie lange es dauerte und wie viel zurückkam. Die Antworten selbst werden nie gespeichert.
+mcp-log-subtitle = Jeder Aufruf eines Agenten oder Werkzeugs über MCP: wer gefragt hat, was, wie lange es dauerte und wie viel zurückkam. Die Antworten selbst stehen nur im Log, wenn „Antworten speichern“ in den MCP-Einstellungen an war.
 mcp-log-off = MCP ist ausgeschaltet. Agenten sehen keine Werkzeuge und Aufrufe werden mit MCP-204 abgewiesen; das Log zeigt, was vorher aufgezeichnet wurde.
 mcp-log-off-action = MCP-Einstellungen öffnen
 mcp-log-empty = Noch nichts aufgezeichnet. Die Aufrufe von Agenten erscheinen hier, sobald sie passieren.
@@ -45,7 +45,7 @@ mcp-log-detail-snapshot = Scan
 mcp-log-detail-params = Parameter
 mcp-log-detail-params-none = Es wurden keine Parameter aufgezeichnet; die Stufe des Logs behält nur Projekt und Symbol.
 mcp-log-detail-answer = Antwort anzeigen
-mcp-log-detail-answer-hint = Antworten werden nie gespeichert, es gibt also nichts zu zeigen. Größe und Trefferzahl stehen in der Tabelle.
+mcp-log-detail-answer-hint = Zu diesem Aufruf ist keine Antwort gespeichert. Das Log speichert Antworten nur für Aufrufe, die nach dem Einschalten von „Antworten speichern“ in den MCP-Einstellungen beginnen. Größe und Trefferzahl stehen in der Tabelle.
 mcp-log-ms = { $value } ms
 mcp-log-transport-stdio = Standard-Ein- und -Ausgabe
 mcp-log-transport-http = HTTP
@@ -136,3 +136,11 @@ mcp-settings-tab-mcp = MCP einrichten
 mcp-settings-tab-agent = Agent einrichten
 mcp-setup-target = Für welches Projekt
 mcp-setup-files-label = Dateien für den Agenten
+
+mcp-log-detail-answer-title = Antwort
+mcp-log-detail-answer-cut = Die gespeicherte Antwort ist bei 16 KB abgeschnitten; die volle Größe steht in der Tabelle.
+mcp-log-detail-answer-failed = Die Antwort konnte nicht gelesen werden.
+mcp-settings-answers = Antworten speichern
+mcp-settings-answers-hint = Das Log behält auch den Text der Antworten neuer Aufrufe (Geheimnisse entfernt, bei 16 KB abgeschnitten). Das kann Quelltext enthalten und macht das Log größer.
+mcp-settings-confirm-answers = Antworten speichern? Das Log behält dann den Text der Antworten neuer Aufrufe (Geheimnisse entfernt, bei 16 KB abgeschnitten). Antworten können Quelltext enthalten, und das Log wird größer. Aufrufe, die schon im Log stehen, bekommen nachträglich keine Antwort.
+mcp-settings-confirm-answers-yes = Antworten speichern

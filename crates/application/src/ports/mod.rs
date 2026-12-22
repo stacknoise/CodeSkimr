@@ -120,8 +120,8 @@ pub use jobs::{JobEnd, JobLimits, JobProgress, JobRegister, JobRow, JobStart};
 pub use keys::{KeyEntry, KeyKind, KeySearch, ProjectKeys};
 pub use level2::{ImportRequest, Imported, ReferenceImporter};
 pub use mcp_log::{
-    McpCall, McpCallRow, McpLog, McpLogChoices, McpLogColumn, McpLogFilter, McpLogLevel,
-    McpLogLimits, McpLogSort, McpLogStats, McpObserver, McpState, McpTransport,
+    McpAnswer, McpAnswers, McpCall, McpCallRow, McpLog, McpLogChoices, McpLogColumn, McpLogFilter,
+    McpLogLevel, McpLogLimits, McpLogSort, McpLogStats, McpObserver, McpState, McpTransport,
 };
 pub use memory::{MemoryGauge, MemoryLimit, MemoryWatch};
 pub use mentions::{Mention, MentionLimits, Mentions, NameMentions};

@@ -1,22 +1,25 @@
 //! What the server tells the call log about a call, and the switch (ADR 0131).
 //!
 //! The shaping of the parameters is a pure function of the level, so it is tested without any
-//! protocol. The answer of a call is never looked at beyond its size, its count and its code.
+//! protocol. The answer of a call is looked at beyond its size, its count and its code only while
+//! the switch `log_answers` is on (ADR 0273); then its text is kept, cut at a limit.
 
 use std::sync::Arc;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-use codeskimr_application::ports::{McpCall, McpLogLevel, McpObserver, McpState, McpTransport};
+use codeskimr_application::ports::{
+    McpAnswer, McpCall, McpLogLevel, McpObserver, McpState, McpTransport,
+};
 use codeskimr_codes::ErrorCode;
 use rmcp::model::{CallToolResult, ContentBlock, JsonObject};
 use rmcp::service::{RequestContext, RoleServer};
 use serde_json::{Map, Value};
 
 use crate::consts::{
-    ANSWER_CODE, ANSWER_PRELIMINARY, ANSWER_SNAPSHOT, ANSWER_SNAPSHOT_ID, ANSWER_STALE,
-    ANSWER_TOTAL, ARG_SNIPPET, CLIENT_SEPARATOR, CLIENT_UNKNOWN, LOG_CHARS_KEY,
-    LOG_PARAMS_TEXT_MAX, LOG_TEXT_MAX, PARAM_PROJECT, PARAM_SYMBOL, RESOURCE_LOG_PREFIX,
-    RESOURCE_LOG_UNKNOWN,
+    ANSWER_BLOCK_SEPARATOR, ANSWER_CODE, ANSWER_PRELIMINARY, ANSWER_SNAPSHOT, ANSWER_SNAPSHOT_ID,
+    ANSWER_STALE, ANSWER_TOTAL, ARG_SNIPPET, CLIENT_SEPARATOR, CLIENT_UNKNOWN, LOG_ANSWER_TEXT_MAX,
+    LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX, LOG_TEXT_MAX, PARAM_PROJECT, PARAM_SYMBOL,
+    RESOURCE_LOG_PREFIX, RESOURCE_LOG_UNKNOWN,
 };
 use crate::resources;
 
@@ -42,6 +45,7 @@ pub(crate) struct Pending {
     transport: McpTransport,
     tool: String,
     shaped: Shaped,
+    keep_answer: bool,
 }
 
 /// The parts of the arguments the log keeps.
@@ -59,14 +63,17 @@ pub(crate) struct Outcome {
 }
 
 impl Pending {
-    /// Notes the start of a call; `None` if the level keeps nothing.
+    /// Notes the start of a call; `None` if the level keeps nothing. The answer is kept only if
+    /// `state` says so now: a call that starts while the switch is off never gets one.
     pub(crate) fn begin(
         observed: &Observed,
-        level: McpLogLevel,
+        state: McpState,
         context: &RequestContext<RoleServer>,
         (tool, arguments): (&str, Option<&JsonObject>),
     ) -> Option<Self> {
+        let level = state.level;
         (level != McpLogLevel::Off).then(|| Self {
+            keep_answer: state.answers.is_kept(),
             started: Instant::now(),
             at_ms: now_ms(),
             client: client_name(context),
@@ -81,12 +88,13 @@ impl Pending {
     /// keeps nothing.
     pub(crate) fn begin_read(
         observed: &Observed,
-        level: McpLogLevel,
+        state: McpState,
         context: &RequestContext<RoleServer>,
         uri: &str,
     ) -> Option<Self> {
         let parsed = resources::parse(uri);
-        (level != McpLogLevel::Off).then(|| Self {
+        (state.level != McpLogLevel::Off).then(|| Self {
+            keep_answer: state.answers.is_kept(),
             started: Instant::now(),
             at_ms: now_ms(),
             client: client_name(context),
@@ -116,16 +124,29 @@ impl Pending {
             preliminary: flag_at(structured, &[ANSWER_PRELIMINARY]),
             stale: flag_at(structured, &[ANSWER_SNAPSHOT, ANSWER_STALE]),
         };
+        let answer = self
+            .keep_answer
+            .then(|| answer_text(&outcome.result))
+            .flatten();
         self.row(
             (answer_bytes(&outcome.result), result_count, snapshot),
             flags,
-            outcome.code,
+            (outcome.code, answer),
         )
     }
 
-    /// The row of the log for a finished read: its size in bytes and its code, if it failed.
-    pub(crate) fn finish_read(self, bytes: u64, code: Option<ErrorCode>) -> McpCall {
-        self.row((bytes, None, None), Flags::default(), code)
+    /// The row of the log for a finished read: its size in bytes, its code if it failed and the
+    /// text that was read.
+    pub(crate) fn finish_read(
+        self,
+        bytes: u64,
+        code: Option<ErrorCode>,
+        text: Option<&str>,
+    ) -> McpCall {
+        let answer = text
+            .filter(|_| self.keep_answer)
+            .map(|text| fit_answer(text.to_owned()));
+        self.row((bytes, None, None), Flags::default(), (code, answer))
     }
 
     /// The row from what the call noted at its start and how it ended: the size of the answer, the
@@ -134,7 +155,7 @@ impl Pending {
         self,
         (bytes, result_count, snapshot): (u64, Option<u64>, Option<u64>),
         flags: Flags,
-        code: Option<ErrorCode>,
+        (code, answer): (Option<ErrorCode>, Option<McpAnswer>),
     ) -> McpCall {
         McpCall {
             at_ms: self.at_ms,
@@ -151,6 +172,7 @@ impl Pending {
             preliminary: flags.preliminary,
             stale: flags.stale,
             code,
+            answer,
         }
     }
 }
@@ -188,6 +210,35 @@ fn answer_bytes(result: &CallToolResult) -> u64 {
             _ => 0,
         })
         .sum()
+}
+
+/// The text of the answer, cut for the log; `None` if the answer has no text.
+fn answer_text(result: &CallToolResult) -> Option<McpAnswer> {
+    let texts = result
+        .content
+        .iter()
+        .filter_map(|block| match block {
+            ContentBlock::Text(text) => Some(text.text.as_str()),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    (!texts.is_empty()).then(|| fit_answer(texts.join(ANSWER_BLOCK_SEPARATOR)))
+}
+
+/// `text` cut at `LOG_ANSWER_TEXT_MAX` bytes. A cut text ends at the last line break before the
+/// limit, so that no fragment of a secret that the cut split stays at its end; the redaction of the
+/// log only finds a secret that is whole.
+#[must_use]
+pub fn fit_answer(text: String) -> McpAnswer {
+    if text.len() <= LOG_ANSWER_TEXT_MAX {
+        return McpAnswer { text, cut: false };
+    }
+    let kept = cut(&text, LOG_ANSWER_TEXT_MAX);
+    let whole_lines = kept.rfind('\n').map_or(kept, |end| &kept[..end]);
+    McpAnswer {
+        text: whole_lines.to_owned(),
+        cut: true,
+    }
 }
 
 /// The code an error answer carries.

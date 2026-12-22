@@ -1,6 +1,7 @@
 //! The commands of the MCP log and the MCP switch (ADR 0131): the calls that agents made, the
 //! switch for all of MCP and for each transport, and what the log keeps of the parameters. The
-//! answers of the tools are never stored, so none of these commands can show them.
+//! answers of the tools are kept only while the switch `log_answers` is on (ADR 0273); the lists
+//! carry no answer text, `mcp_log.answer` returns the one of a call.
 
 use std::sync::Arc;
 
@@ -8,7 +9,8 @@ use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::mcp_log_input::McpLogListInput;
 use codeskimr_application::ports::{
-    McpCallRow, McpLog, McpLogChoices, McpLogFilter, McpLogLevel, McpLogLimits, McpState,
+    McpAnswers, McpCallRow, McpLog, McpLogChoices, McpLogFilter, McpLogLevel, McpLogLimits,
+    McpState,
 };
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::ErrorCode;
@@ -17,11 +19,12 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::consts::{
-    MCP_LOG_CLEAR, MCP_LOG_CLEAR_DESCRIPTION, MCP_LOG_CLEAR_TITLE, MCP_LOG_EXPORT,
-    MCP_LOG_EXPORT_DESCRIPTION, MCP_LOG_EXPORT_TITLE, MCP_LOG_LEVELS, MCP_LOG_LIST,
-    MCP_LOG_LIST_DESCRIPTION, MCP_LOG_LIST_TITLE, MCP_LOG_SCHEMA, MCP_LOG_SETTINGS,
-    MCP_LOG_SETTINGS_DESCRIPTION, MCP_LOG_SETTINGS_SET, MCP_LOG_SETTINGS_SET_DESCRIPTION,
-    MCP_LOG_SETTINGS_SET_TITLE, MCP_LOG_SETTINGS_TITLE,
+    MCP_LOG_ANSWER, MCP_LOG_ANSWER_DESCRIPTION, MCP_LOG_ANSWER_TITLE, MCP_LOG_CLEAR,
+    MCP_LOG_CLEAR_DESCRIPTION, MCP_LOG_CLEAR_TITLE, MCP_LOG_EXPORT, MCP_LOG_EXPORT_DESCRIPTION,
+    MCP_LOG_EXPORT_TITLE, MCP_LOG_LEVELS, MCP_LOG_LIST, MCP_LOG_LIST_DESCRIPTION,
+    MCP_LOG_LIST_TITLE, MCP_LOG_SCHEMA, MCP_LOG_SETTINGS, MCP_LOG_SETTINGS_DESCRIPTION,
+    MCP_LOG_SETTINGS_SET, MCP_LOG_SETTINGS_SET_DESCRIPTION, MCP_LOG_SETTINGS_SET_TITLE,
+    MCP_LOG_SETTINGS_TITLE,
 };
 
 /// One call as the screens see it.
@@ -53,10 +56,12 @@ pub struct McpCallWire {
     pub snapshot: Option<u64>,
     /// The code of a failure.
     pub code: Option<&'static str>,
+    /// Whether an answer is stored, to be read with `mcp_log.answer` (ADR 0273).
+    pub has_answer: bool,
 }
 
 fn wire(row: McpCallRow) -> McpCallWire {
-    let call = row.call;
+    let (call, has_answer) = (row.call, row.has_answer);
     McpCallWire {
         id: row.id,
         at_ms: call.at_ms,
@@ -74,6 +79,7 @@ fn wire(row: McpCallRow) -> McpCallWire {
         result_count: call.result_count,
         snapshot: call.snapshot,
         code: call.code.map(ErrorCode::id),
+        has_answer,
     }
 }
 
@@ -186,6 +192,55 @@ impl Command for McpLogExport {
     }
 }
 
+/// The input of `mcp_log.answer`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub struct McpAnswerInput {
+    /// The row number of the call.
+    pub id: u64,
+}
+
+/// The answer of `mcp_log.answer`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct McpAnswerOut {
+    /// The version of this answer.
+    pub schema: u32,
+    /// The row number of the call.
+    pub id: u64,
+    /// The stored text of the answer; none if the call has no stored answer.
+    pub text: Option<String>,
+    /// The stored text was cut at the limit.
+    pub cut: bool,
+}
+
+/// Returns the stored answer of one call. The text can hold source code, so the caller needs the
+/// right to read source text.
+pub struct McpLogAnswer {
+    pub(super) log: Arc<dyn McpLog>,
+}
+
+impl Command for McpLogAnswer {
+    type Input = McpAnswerInput;
+    type Output = McpAnswerOut;
+
+    const DESCRIPTOR: CommandDescriptor = reading(
+        MCP_LOG_ANSWER,
+        (MCP_LOG_ANSWER_TITLE, MCP_LOG_ANSWER_DESCRIPTION),
+        Permission::ReadSource,
+    );
+
+    fn execute(&self, request: Request<'_, Self>) -> Result<McpAnswerOut, CodedError> {
+        access::require(request.principal, Permission::ReadSource)?;
+        let id = request.input.id;
+        let answer = self.log.answer(id)?;
+        Ok(McpAnswerOut {
+            schema: MCP_LOG_SCHEMA,
+            id,
+            cut: answer.as_ref().is_some_and(|answer| answer.cut),
+            text: answer.map(|answer| answer.text),
+        })
+    }
+}
+
 /// The answer of `mcp_log.clear`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct McpLogClearOut {
@@ -232,6 +287,8 @@ pub struct McpSettingsOut {
     pub http: bool,
     /// The level now: `off`, `metadata`, `params_short` or `params_full`.
     pub level: &'static str,
+    /// `keep` if the answers of new calls are kept, else `discard` (ADR 0273).
+    pub answers: &'static str,
     /// The levels that can be chosen, from nothing to everything.
     pub levels: Vec<&'static str>,
     /// The number of calls in the log.
@@ -256,6 +313,7 @@ fn settings_out(log: &dyn McpLog) -> Result<McpSettingsOut, CodedError> {
         stdio: state.stdio,
         http: state.http,
         level: state.level.label(),
+        answers: state.answers.label(),
         levels: MCP_LOG_LEVELS.iter().map(|level| level.label()).collect(),
         rows: held.rows,
         bytes: held.bytes,
@@ -301,6 +359,9 @@ pub struct McpSettingsInput {
     /// The level of the log.
     #[serde(default)]
     pub level: Option<String>,
+    /// `keep` or `discard`: whether the answers of new calls are kept.
+    #[serde(default)]
+    pub answers: Option<String>,
 }
 
 /// Changes the switch or the log level.
@@ -316,11 +377,17 @@ impl McpLogSettingsSet {
                 .ok_or_else(|| CodedError::new(ErrorCode::RequestInvalid))?,
             None => state.level,
         };
+        let answers = match input.answers {
+            Some(label) => McpAnswers::from_label(&label)
+                .ok_or_else(|| CodedError::new(ErrorCode::RequestInvalid))?,
+            None => state.answers,
+        };
         Ok(McpState {
             enabled: input.enabled.unwrap_or(state.enabled),
             stdio: input.stdio.unwrap_or(state.stdio),
             http: input.http.unwrap_or(state.http),
             level,
+            answers,
         })
     }
 }

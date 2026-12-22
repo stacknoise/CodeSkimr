@@ -2,7 +2,7 @@
 
 nav-mcp-log = MCP log
 mcp-log-title = MCP log
-mcp-log-subtitle = Every call of an agent or tool through MCP: who asked, what, how long it took and how much came back. The answers themselves are never stored.
+mcp-log-subtitle = Every call of an agent or tool through MCP: who asked, what, how long it took and how much came back. The answers themselves are in the log only if "Keep answers" was on in the MCP settings.
 mcp-log-off = MCP is switched off. Agents get no tools and calls are refused with MCP-204; the log below shows what was recorded before.
 mcp-log-off-action = Open the MCP settings
 mcp-log-empty = Nothing was recorded yet. The calls of agents show up here as they happen.
@@ -45,7 +45,7 @@ mcp-log-detail-snapshot = Scan
 mcp-log-detail-params = Parameters
 mcp-log-detail-params-none = No parameters were recorded; the level of the log keeps only the project and the symbol.
 mcp-log-detail-answer = Show answer
-mcp-log-detail-answer-hint = Answers are never stored, so there is nothing to show. The size and the number of hits are in the table.
+mcp-log-detail-answer-hint = No answer is stored for this call. The log keeps answers only for calls that start after "Keep answers" was switched on in the MCP settings. The size and the number of hits are in the table.
 mcp-log-ms = { $value } ms
 mcp-log-transport-stdio = standard input and output
 mcp-log-transport-http = HTTP
@@ -136,3 +136,11 @@ mcp-settings-tab-mcp = Set up MCP
 mcp-settings-tab-agent = Set up an agent
 mcp-setup-target = For which project
 mcp-setup-files-label = Files for the agent
+
+mcp-log-detail-answer-title = Answer
+mcp-log-detail-answer-cut = The stored answer is cut at 16 KB; the full size is in the table.
+mcp-log-detail-answer-failed = The answer could not be read.
+mcp-settings-answers = Keep answers
+mcp-settings-answers-hint = The log also keeps the text of the answers of new calls (secrets removed, cut at 16 KB). That can contain source code and makes the log larger.
+mcp-settings-confirm-answers = Keep answers? The log then keeps the text of the answers of new calls (secrets removed, cut at 16 KB). Answers can contain source code, and the log grows. Calls that are already in the log do not get an answer afterwards.
+mcp-settings-confirm-answers-yes = Keep answers

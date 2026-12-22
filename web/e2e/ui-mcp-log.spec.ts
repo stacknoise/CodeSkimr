@@ -29,6 +29,7 @@ const CALLS = [
     result_count: 37,
     snapshot: 12,
     code: null,
+    has_answer: false,
   },
   {
     id: 2,
@@ -44,6 +45,7 @@ const CALLS = [
     result_count: 8,
     snapshot: 12,
     code: null,
+    has_answer: false,
   },
   {
     id: 1,
@@ -59,6 +61,7 @@ const CALLS = [
     result_count: null,
     snapshot: null,
     code: "MCP-202",
+    has_answer: false,
   },
 ];
 
@@ -68,6 +71,7 @@ const SETTINGS = {
   stdio: true,
   http: true,
   level: "params_short",
+  answers: "discard",
   levels: ["off", "metadata", "params_short", "params_full"],
   rows: 3,
   bytes: 4_096,

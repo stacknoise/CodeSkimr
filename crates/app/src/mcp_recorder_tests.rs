@@ -4,7 +4,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    McpCallRow, McpLogChoices, McpLogFilter, McpLogLevel, McpLogLimits, McpLogStats, McpTransport,
+    McpAnswer, McpCallRow, McpLogChoices, McpLogFilter, McpLogLevel, McpLogLimits, McpLogStats,
+    McpTransport,
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_mcp::{LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX};
@@ -30,6 +31,7 @@ fn call(symbol: &str) -> McpCall {
         preliminary: false,
         stale: false,
         code: None,
+        answer: None,
     }
 }
 
@@ -54,6 +56,29 @@ fn recorded_calls_reach_the_catalog_after_close_and_a_secret_in_a_parameter_does
     let params = rows[0].call.params.as_deref().unwrap();
     assert!(!params.contains("ghp_"), "a secret is in the parameters");
     assert!(params.contains("redacted"), "no mark of the redaction");
+}
+
+#[test]
+fn a_secret_in_an_answer_never_reaches_the_catalog_and_a_cut_answer_stays_cut() {
+    let store = store();
+    let recorder = McpRecorder::start(store.clone());
+    let secret = "ghp_abcdefghijklmnopqrstuvwxyz0123456789";
+    let mut kept = call("a::b");
+    kept.answer = Some(McpAnswer {
+        text: format!("line one\ntoken {secret}\nline three"),
+        cut: true,
+    });
+    recorder.record(kept);
+    recorder.close();
+    let filter = McpLogFilter {
+        limit: 10,
+        ..McpLogFilter::default()
+    };
+    let rows = store.list(&filter).unwrap();
+    assert!(rows[0].has_answer);
+    let answer = store.answer(rows[0].id).unwrap().unwrap();
+    assert!(!answer.text.contains("ghp_"), "a secret is in the answer");
+    assert!(answer.text.contains("line one") && answer.cut);
 }
 
 #[test]
@@ -247,6 +272,10 @@ impl Default for Locked {
 }
 
 impl McpLog for Locked {
+    fn answer(&self, _: u64) -> Result<Option<McpAnswer>, CodedError> {
+        Ok(None)
+    }
+
     fn insert(&self, rows: &[McpCall], _: u64) -> Result<(), CodedError> {
         let attempt = self.attempts.fetch_add(1, Ordering::SeqCst) + 1;
         if self.held.load(Ordering::SeqCst)
@@ -271,6 +300,10 @@ struct SlowState {
 }
 
 impl McpLog for SlowState {
+    fn answer(&self, _: u64) -> Result<Option<McpAnswer>, CodedError> {
+        Ok(None)
+    }
+
     fn insert(&self, _: &[McpCall], _: u64) -> Result<(), CodedError> {
         Ok(())
     }

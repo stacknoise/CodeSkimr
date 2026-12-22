@@ -228,6 +228,11 @@ pub const NOTICE_KEY: &str = "notice";
 /// A text longer than this many characters is logged as its length (ADR 0131).
 /// Fixed limit (ADR 0221): keeps a log line short.
 pub const LOG_TEXT_MAX: usize = 80;
+/// The text of an answer that the log keeps is cut at this many bytes (ADR 0273). Fixed limit:
+/// the queue and the backlog of the writer hold rows in memory.
+pub const LOG_ANSWER_TEXT_MAX: usize = 16_384;
+/// What joins the text blocks of one answer in the log.
+pub const ANSWER_BLOCK_SEPARATOR: &str = "\n";
 /// A text of the level `params_full` is cut at this many bytes (ADR 0131).
 /// Fixed limit (ADR 0221): keeps the log of the parameters short.
 pub const LOG_PARAMS_TEXT_MAX: usize = 4_096;

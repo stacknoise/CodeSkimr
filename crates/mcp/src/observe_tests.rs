@@ -99,3 +99,17 @@ fn the_flags_of_an_answer_are_read_from_its_structure() {
     assert!(!flag_at(Some(&wrong), &[ANSWER_PRELIMINARY]));
     assert!(!flag_at(None, &[ANSWER_PRELIMINARY]));
 }
+
+#[test]
+fn a_long_answer_is_cut_at_a_line_break_so_that_no_half_secret_stays() {
+    let line = "x".repeat(99);
+    let text = std::iter::repeat_n(line.as_str(), 300)
+        .collect::<Vec<_>>()
+        .join("\n");
+    let answer = fit_answer(text);
+    assert!(answer.cut);
+    assert!(answer.text.len() <= LOG_ANSWER_TEXT_MAX);
+    assert!(answer.text.ends_with(&line), "the cut is inside a line");
+    let short = fit_answer(String::from("ok"));
+    assert_eq!((short.text.as_str(), short.cut), ("ok", false));
+}

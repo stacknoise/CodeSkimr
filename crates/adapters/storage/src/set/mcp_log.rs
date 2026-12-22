@@ -4,21 +4,21 @@ use std::time::Duration;
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    McpCall, McpCallRow, McpLog, McpLogChoices, McpLogColumn, McpLogFilter, McpLogLevel,
-    McpLogLimits, McpLogSort, McpLogStats, McpState, McpTransport,
+    McpAnswer, McpAnswers, McpCall, McpCallRow, McpLog, McpLogChoices, McpLogColumn, McpLogFilter,
+    McpLogLevel, McpLogLimits, McpLogSort, McpLogStats, McpState, McpTransport,
 };
 use codeskimr_codes::ErrorCode;
 use rusqlite::{Connection, Row, params};
 
 use super::SqliteStore;
 use super::consts::{
-    MCP_ASCENDING, MCP_CLEAR, MCP_CLIENTS, MCP_COUNT_HEAD, MCP_DESCENDING, MCP_FILTER, MCP_INSERT,
-    MCP_KEY_ENABLED, MCP_KEY_HTTP, MCP_KEY_LEVEL, MCP_KEY_STDIO, MCP_LIST_HEAD, MCP_ORDER_HEAD,
-    MCP_ORDER_NEWEST, MCP_ORDER_NULL_LAST, MCP_ORDER_TAIL, MCP_PROJECTS, MCP_PRUNE_AGE,
-    MCP_PRUNE_BYTES, MCP_PRUNE_COUNT, MCP_SORT_CLIENT, MCP_SORT_DURATION, MCP_SORT_PROJECT,
-    MCP_SORT_RESULTS, MCP_SORT_SIZE, MCP_SORT_STATUS, MCP_SORT_SYMBOL, MCP_SORT_TIME,
-    MCP_SORT_TOOL, MCP_STATE_LIST, MCP_STATE_SET, MCP_STATS, MCP_TOOLS, MCP_VALUE_OFF,
-    MCP_VALUE_ON,
+    MCP_ANSWER, MCP_ASCENDING, MCP_CLEAR, MCP_CLIENTS, MCP_COUNT_HEAD, MCP_DESCENDING, MCP_FILTER,
+    MCP_INSERT, MCP_KEY_ENABLED, MCP_KEY_HTTP, MCP_KEY_LEVEL, MCP_KEY_LOG_ANSWERS, MCP_KEY_STDIO,
+    MCP_LIST_HEAD, MCP_ORDER_HEAD, MCP_ORDER_NEWEST, MCP_ORDER_NULL_LAST, MCP_ORDER_TAIL,
+    MCP_PROJECTS, MCP_PRUNE_AGE, MCP_PRUNE_BYTES, MCP_PRUNE_COUNT, MCP_SORT_CLIENT,
+    MCP_SORT_DURATION, MCP_SORT_PROJECT, MCP_SORT_RESULTS, MCP_SORT_SIZE, MCP_SORT_STATUS,
+    MCP_SORT_SYMBOL, MCP_SORT_TIME, MCP_SORT_TOOL, MCP_STATE_LIST, MCP_STATE_SET, MCP_STATS,
+    MCP_TOOLS, MCP_VALUE_OFF, MCP_VALUE_ON,
 };
 use super::registry::Registry;
 use crate::codec::{Cols, column_int, id_from};
@@ -28,7 +28,8 @@ use crate::error::{StorageError, StorageResult};
 /// The size of a call's text, which the byte limit of the log counts.
 fn text_bytes(call: &McpCall) -> u64 {
     let text = |value: &Option<String>| value.as_ref().map_or(0, String::len);
-    (call.client.len() + call.tool.len() + text(&call.symbol) + text(&call.params)) as u64
+    let answer = call.answer.as_ref().map_or(0, |answer| answer.text.len());
+    (call.client.len() + call.tool.len() + text(&call.symbol) + text(&call.params) + answer) as u64
 }
 
 impl Registry {
@@ -147,6 +148,19 @@ impl Registry {
         })
     }
 
+    /// The stored answer of one call; `None` if the call is gone or has none.
+    pub(crate) fn mcp_answer(&self, id: u64) -> StorageResult<Option<McpAnswer>> {
+        let conn = self.conn();
+        let mut statement = conn.prepare_cached(MCP_ANSWER)?;
+        let mut rows = statement.query_map(params![column_int(id)?], |row| {
+            Ok(McpAnswer {
+                text: row.get(0)?,
+                cut: row.get(1)?,
+            })
+        })?;
+        Ok(rows.next().transpose()?)
+    }
+
     /// The switch and the level; a value that was never written is the default.
     pub(crate) fn mcp_state(&self) -> StorageResult<McpState> {
         let conn = self.conn();
@@ -171,6 +185,7 @@ impl Registry {
             (MCP_KEY_STDIO, switch(state.stdio)),
             (MCP_KEY_HTTP, switch(state.http)),
             (MCP_KEY_LEVEL, state.level.label()),
+            (MCP_KEY_LOG_ANSWERS, switch(state.answers.is_kept())),
         ] {
             conn.execute(MCP_STATE_SET, params![key, value])?;
         }
@@ -198,7 +213,9 @@ fn write_calls(conn: &Connection, calls: &[McpCall]) -> StorageResult<()> {
                 call.code.map(ErrorCode::id),
                 column_int(text_bytes(call))?,
                 call.preliminary,
-                call.stale
+                call.stale,
+                call.answer.as_ref().map(|answer| answer.text.as_str()),
+                call.answer.as_ref().is_some_and(|answer| answer.cut)
             ])?;
         }
     }
@@ -213,6 +230,7 @@ fn apply_value(state: &mut McpState, key: &str, value: &str) {
         MCP_KEY_ENABLED => state.enabled = on,
         MCP_KEY_STDIO => state.stdio = on,
         MCP_KEY_HTTP => state.http = on,
+        MCP_KEY_LOG_ANSWERS => state.answers = McpAnswers::from_switch(on),
         MCP_KEY_LEVEL => {
             if let Some(level) = McpLogLevel::from_label(value) {
                 state.level = level;
@@ -237,9 +255,11 @@ fn call_row(row: &Row<'_>) -> StorageResult<McpCallRow> {
     let snapshot: Option<i64> = cols.take()?;
     let code: Option<String> = cols.take()?;
     let (preliminary, stale): (bool, bool) = (cols.take()?, cols.take()?);
+    let has_answer: bool = cols.take()?;
     let optional = |value: Option<i64>| value.map(id_from).transpose();
     Ok(McpCallRow {
         id,
+        has_answer,
         call: McpCall {
             at_ms,
             client,
@@ -257,6 +277,7 @@ fn call_row(row: &Row<'_>) -> StorageResult<McpCallRow> {
             code: code
                 .as_deref()
                 .and_then(|id| ErrorCode::ALL.iter().copied().find(|code| code.id() == id)),
+            answer: None,
         },
     })
 }
@@ -318,6 +339,10 @@ impl McpLog for SqliteStore {
 
     fn stats(&self) -> Result<McpLogStats, CodedError> {
         self.registry.mcp_stats().map_err(CodedError::from)
+    }
+
+    fn answer(&self, id: u64) -> Result<Option<McpAnswer>, CodedError> {
+        self.registry.mcp_answer(id).map_err(CodedError::from)
     }
 
     fn state(&self) -> Result<McpState, CodedError> {

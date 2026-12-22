@@ -877,6 +877,12 @@ pub const MCP_LOG_EXPORT: &str = "mcp_log.export";
 pub const MCP_LOG_EXPORT_TITLE: &str = i18n::COMMAND_MCP_LOG_EXPORT_TITLE;
 /// Description key of `mcp_log.export`.
 pub const MCP_LOG_EXPORT_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_EXPORT_DESCRIPTION;
+/// Id of the command that returns the stored answer of one call of the MCP log (ADR 0273).
+pub const MCP_LOG_ANSWER: &str = "mcp_log.answer";
+/// Title key of `mcp_log.answer`.
+pub const MCP_LOG_ANSWER_TITLE: &str = i18n::COMMAND_MCP_LOG_ANSWER_TITLE;
+/// Description key of `mcp_log.answer`.
+pub const MCP_LOG_ANSWER_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_ANSWER_DESCRIPTION;
 /// Id of the command that changes the MCP switch or the log level.
 pub const MCP_LOG_SETTINGS_SET: &str = "mcp_log.settings_set";
 /// Title key of `mcp_log.settings_set`.

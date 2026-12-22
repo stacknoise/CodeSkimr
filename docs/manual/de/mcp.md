@@ -237,7 +237,7 @@ Die Seite „Gibt es das schon?“ in der Navigation stellt dieselben Fragen wie
 
 Die Seite „MCP-Log“ in der Navigation zeigt jeden Aufruf, den ein Agent oder Werkzeug über MCP gemacht hat: wann, welcher Client, welches Werkzeug, für welches Projekt und Symbol, wie lange es dauerte, wie groß die Antwort war und ob er fehlschlug.
 
-Ein Klick auf den Werkzeugnamen einer Zeile öffnet die Einzelheiten des Aufrufs mit seinen Parametern in einem Fenster (Esc oder „Schließen“ schließt es); ein Klick auf den Symbolnamen zeigt es im Explorer. Die Antworten selbst werden nie gespeichert, darum bleibt „Antwort anzeigen“ grau.
+Ein Klick auf den Werkzeugnamen einer Zeile öffnet die Einzelheiten des Aufrufs mit seinen Parametern in einem Fenster (Esc oder „Schließen“ schließt es); ein Klick auf den Symbolnamen zeigt es im Explorer. Die Antworten selbst stehen nur im Log, wenn der Schalter „Antworten speichern“ in den MCP-Einstellungen beim Start des Aufrufs an war. Dann zeigt „Antwort anzeigen“ im Fenster den Text; sonst bleibt der Knopf grau und nennt den Grund.
 
 Der Filter grenzt nach Client, Werkzeug und Projekt ein, zeigt nur Fehler oder sucht in Symbolen und Parametern; „Live“ liest das Log alle zwei Sekunden neu, „Als JSON exportieren“ speichert, was gezeigt wird. „Log leeren“ fragt vorher nach.
 
@@ -250,7 +250,7 @@ Der Reiter „Nutzung“ auf derselben Seite zählt die Aufrufe zusammen. Er zei
 | Was kostet die Werkzeugliste je Sitzung? | „Werkzeugliste“                                                      |
 | Werden manche Antworten zu groß?         | „Antwort (Median)“ und „Antwort (95 %)“                              |
 
-Der Reiter „MCP“ in den Einstellungen hat zwei Reiter: „MCP einrichten“ und „Agent einrichten“ (siehe oben). „MCP einrichten“ schaltet MCP an und aus (ganz, oder Standard-Ein-/Ausgabe und HTTP getrennt) und legt fest, was das Log behält: nichts, nur Metadaten, kurze Parameter (Standard) oder volle Parameter. Eine Änderung erreicht einen laufenden Agenten innerhalb einer Sekunde; solange MCP aus ist, sehen Agenten keine Werkzeuge und jeder Aufruf antwortet mit `MCP-204`. Das Log behält höchstens 7 Tage, 10 000 Aufrufe und 64 MB. Geheimnisse in Parametern werden entfernt, bevor etwas gespeichert wird.
+Der Reiter „MCP“ in den Einstellungen hat zwei Reiter: „MCP einrichten“ und „Agent einrichten“ (siehe oben). „MCP einrichten“ schaltet MCP an und aus (ganz, oder Standard-Ein-/Ausgabe und HTTP getrennt) und legt fest, was das Log behält: nichts, nur Metadaten, kurze Parameter (Standard) oder volle Parameter. Eine Änderung erreicht einen laufenden Agenten innerhalb einer Sekunde; solange MCP aus ist, sehen Agenten keine Werkzeuge und jeder Aufruf antwortet mit `MCP-204`. Das Log behält höchstens 7 Tage, 10 000 Aufrufe und 64 MB. Geheimnisse in Parametern werden entfernt, bevor etwas gespeichert wird. Der Schalter „Antworten speichern“ (Standard aus) lässt das Log zusätzlich den Text der Antworten neuer Aufrufe behalten, bei 16 KB abgeschnitten und ohne Geheimnisse. Antworten können Quelltext enthalten und machen das Log größer; darum fragt CodeSkimr vor dem Einschalten nach. Aufrufe, die schon im Log stehen, bekommen keine Antwort nachträglich.
 
 Die Statuszeile zeigt immer einen Chip „MCP an“ oder „MCP aus“. Solange MCP aus ist, ist der Chip rot, damit niemand rätselt, warum ein Agent keine Werkzeuge bekommt; ein Klick öffnet das MCP-Log.
 

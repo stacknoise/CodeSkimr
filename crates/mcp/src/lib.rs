@@ -30,6 +30,7 @@ pub use args::{
 };
 pub use consts::{LEVEL_MODULE, LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX};
 pub use error::{CodeReport, McpError};
+pub use observe::fit_answer;
 pub use profile::ToolProfile;
 pub use resources::ResourceKind;
 pub use server::{McpServer, tool_overview, tool_overview_standard};
