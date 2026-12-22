@@ -28,6 +28,7 @@ mcp-log-clear-yes = Delete
 mcp-log-clear-no = Keep
 mcp-log-col-time = Time
 mcp-log-col-client = Client
+mcp-log-col-version = Version
 mcp-log-col-tool = Tool
 mcp-log-col-project = Project
 mcp-log-col-symbol = Symbol

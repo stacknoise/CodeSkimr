@@ -2583,6 +2583,7 @@ export const I18N_KEYS = {
   MCP_LOG_CLEAR_NO: "mcp-log-clear-no",
   MCP_LOG_COL_TIME: "mcp-log-col-time",
   MCP_LOG_COL_CLIENT: "mcp-log-col-client",
+  MCP_LOG_COL_VERSION: "mcp-log-col-version",
   MCP_LOG_COL_TOOL: "mcp-log-col-tool",
   MCP_LOG_COL_PROJECT: "mcp-log-col-project",
   MCP_LOG_COL_SYMBOL: "mcp-log-col-symbol",
