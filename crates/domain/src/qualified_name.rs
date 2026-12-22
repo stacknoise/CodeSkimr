@@ -1,6 +1,6 @@
 //! Fully qualified names, shared by symbols and layers.
 
-use crate::consts::{MODULE_NAME_SEPARATOR, NAME_SEPARATOR};
+use crate::consts::{MODULE_NAME_SEPARATOR, NAME_SEPARATOR, SEGMENT_SEPARATORS};
 use crate::vocabulary::text_type;
 
 text_type!(
@@ -16,6 +16,19 @@ impl QualifiedName {
         self.as_str()
             .rsplit_once(NAME_SEPARATOR)
             .map(|(enclosing, _)| enclosing)
+    }
+
+    /// The name cut at its last separator, whichever separator the language of the symbol uses
+    /// (`.`, `::`, `\`, `=>`): the part in front, the separator and the last segment. `None` for a
+    /// name that has only one segment.
+    #[must_use]
+    pub fn split_last(&self) -> Option<(&str, &str, &str)> {
+        let name = self.as_str();
+        SEGMENT_SEPARATORS
+            .iter()
+            .filter_map(|separator| name.rfind(separator).map(|at| (at, *separator)))
+            .max_by_key(|(at, _)| *at)
+            .map(|(at, separator)| (&name[..at], separator, &name[at + separator.len()..]))
     }
 
     /// Whether this name is `outer` or lies inside it: `outer` is the first segments of the name,

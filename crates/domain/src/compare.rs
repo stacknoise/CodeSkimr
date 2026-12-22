@@ -12,7 +12,6 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::compare_value::differs_in_value_only;
-use crate::consts::NAME_SEPARATOR;
 use crate::file::{ContentHash, RelativePath};
 use crate::qualified_name::QualifiedName;
 use crate::signature::signature_parameters;
@@ -406,9 +405,7 @@ struct ShapeKey<'a> {
 
 /// The last segment of a qualified name.
 fn simple_name(name: &QualifiedName) -> &str {
-    name.as_str()
-        .rsplit_once(NAME_SEPARATOR)
-        .map_or(name.as_str(), |(_, last)| last)
+    name.split_last().map_or(name.as_str(), |(_, _, last)| last)
 }
 
 /// Whether a symbol of this kind is paired on its own; a member is paired through its holder.
@@ -481,11 +478,9 @@ fn follow_holder<'a>(
     homes: &HashMap<&'a str, &'a str>,
     added: &Group<'a>,
 ) -> Option<&'a SymbolFact> {
-    let home = homes.get(base.qualified_name.enclosing()?)?;
-    let name = format!(
-        "{home}{NAME_SEPARATOR}{}",
-        simple_name(&base.qualified_name)
-    );
+    let (holder, separator, last) = base.qualified_name.split_last()?;
+    let home = homes.get(holder)?;
+    let name = format!("{home}{separator}{last}");
     let parameters = base.pairing_key().parameters;
     added.iter().copied().find(|target| {
         target.kind == base.kind
