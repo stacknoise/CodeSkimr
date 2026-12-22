@@ -344,8 +344,8 @@ fn layers_out(
             places: used.places,
         })
         .collect();
-    let probable = only_probable(&edges, ports.index.probable_layer_edges(snapshot, layers)?)
-        .into_iter()
+    let hinted = only_probable(&edges, ports.index.probable_layer_edges(snapshot, layers)?);
+    let probable = (hinted.iter())
         .map(|edge| ProbableOut {
             from: edge.from.as_str().to_owned(),
             to: edge.to.as_str().to_owned(),
@@ -353,8 +353,8 @@ fn layers_out(
         })
         .collect();
     let look = &ports.look;
-    let map = layer_map(layers, &edges, look.node_size(), &look.layout_params())
-        .map_err(CodedError::caused_by)?;
+    let (size, params) = (look.node_size(), look.layout_params());
+    let map = layer_map(layers, &edges, &hinted, size, &params).map_err(CodedError::caused_by)?;
     Ok(GraphOut {
         width: map.layout.width,
         height: map.layout.height,

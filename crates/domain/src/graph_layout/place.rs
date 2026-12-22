@@ -90,6 +90,32 @@ fn refine(layered: &Layered, width: &[i64], x: &mut [i64], gap: i64, downward: b
     let anchors = layered.anchors(downward);
     for index in layered.sweep_rows(downward) {
         align(layered.row(index), anchors, width, x, gap);
+        close_up(layered, layered.row(index), width, x, gap);
+    }
+}
+
+/// Moves the nodes without any edge next to their neighbour in the row, so that no gap opens
+/// between them just because the connected nodes were pulled away; the order stays.
+fn close_up(layered: &Layered, layer: &[usize], width: &[i64], x: &mut [i64], gap: i64) {
+    let lonely =
+        |node: usize| list(&layered.up, node).is_empty() && list(&layered.down, node).is_empty();
+    let mut edge: Option<i64> = None;
+    for &node in layer {
+        if let (true, Some(free)) = (lonely(node), edge) {
+            set(x, node, free);
+        }
+        edge = Some(value(x, node) + value(width, node) + gap);
+    }
+    let mut next: Option<i64> = None;
+    for &node in layer.iter().rev() {
+        if let (true, Some(start)) = (lonely(node), next) {
+            set(
+                x,
+                node,
+                value(x, node).max(start - gap - value(width, node)),
+            );
+        }
+        next = Some(value(x, node));
     }
 }
 
