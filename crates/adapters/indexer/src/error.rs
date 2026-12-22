@@ -11,7 +11,10 @@ pub enum IndexerError {
     Unavailable(Vec<ToolProblem>),
     /// The run took longer than `level2.timeout_seconds`.
     #[error("{}", ErrorCode::IndexerTimeout.description())]
-    Timeout,
+    Timeout {
+        /// The end of the console output, after redaction, for the log.
+        excerpt: String,
+    },
     /// The run wrote more than `level2.max_output_bytes`.
     #[error("{}", ErrorCode::IndexerOutputTooLarge.description())]
     OutputTooLarge,
@@ -70,7 +73,7 @@ impl Coded for IndexerError {
     fn code(&self) -> ErrorCode {
         match self {
             Self::Unavailable(_) => ErrorCode::IndexerUnavailable,
-            Self::Timeout => ErrorCode::IndexerTimeout,
+            Self::Timeout { .. } => ErrorCode::IndexerTimeout,
             Self::OutputTooLarge => ErrorCode::IndexerOutputTooLarge,
             Self::MemoryLimit { .. } => ErrorCode::IndexerMemoryLimit,
             Self::Failed { .. } => ErrorCode::IndexerFailed,

@@ -38,6 +38,13 @@ fn run(mode: &str, output: &Path, pid_file: &Path) -> io::Result<ExitCode> {
             fs::write(pid_file, b"scratch")?;
             return fail();
         }
+        "hang-with-output" => {
+            let _ = writeln!(
+                io::stderr(),
+                "restore stuck: Authorization: Bearer CANARY-SECRET-VALUE"
+            );
+            thread::sleep(HANG);
+        }
         "hang" | "child" => thread::sleep(HANG),
         "hang-with-child" => hang_with_child(pid_file)?,
         "ok-leaving-child" => ok_leaving_child(output, pid_file)?,

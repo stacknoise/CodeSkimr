@@ -109,6 +109,8 @@ pub const EXCERPT_GAP: &str = " [...] ";
 pub const EXCERPT_PARTS: usize = 2;
 /// Name of the log field that carries the redacted excerpt.
 pub const LOG_EXCERPT: &str = "excerpt";
+/// Name of the log field that carries the id of the project.
+pub const LOG_PROJECT: &str = "project";
 /// Name of the log field that carries the indexer name.
 pub const LOG_INDEXER: &str = "indexer";
 /// Name of the log field that carries the error code.
