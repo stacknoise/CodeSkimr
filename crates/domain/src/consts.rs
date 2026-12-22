@@ -26,6 +26,11 @@ pub const MODULE_NAME_SEPARATOR: &str = "::";
 /// Separator of a member from its owner in the qualified names of some languages (`=>`).
 pub const MEMBER_ARROW_SEPARATOR: &str = "=>";
 
+/// All separators that qualified names of the language packs use between two segments: the dot,
+/// the path of modules (Rust, C++, R, Ruby), the backslash of PHP and the arrow of ABAP.
+pub const SEGMENT_SEPARATORS: [&str; 4] =
+    [".", MODULE_NAME_SEPARATOR, "\\", MEMBER_ARROW_SEPARATOR];
+
 /// The dot as text, one of the separators of a qualified name.
 pub const NAME_SEPARATOR_TEXT: &str = ".";
 /// The rank of a change of the visibility among the reasons of a change, in the sort.

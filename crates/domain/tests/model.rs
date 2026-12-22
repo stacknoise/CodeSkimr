@@ -117,6 +117,27 @@ fn a_name_is_inside_its_own_first_segments_only() -> Result<(), ModelError> {
 }
 
 #[test]
+fn a_name_is_cut_at_its_last_separator_of_any_kind() -> Result<(), ModelError> {
+    let cut = |text| {
+        QualifiedName::new(text).map(|name| {
+            name.split_last().map(|(front, separator, last)| {
+                (front.to_owned(), separator.to_owned(), last.to_owned())
+            })
+        })
+    };
+    let owned = |a: &str, b: &str, c: &str| Some((a.to_owned(), b.to_owned(), c.to_owned()));
+    assert_eq!(cut("Shop.Ui.Cart")?, owned("Shop.Ui", ".", "Cart"));
+    assert_eq!(
+        cut("app::export::resolve")?,
+        owned("app::export", "::", "resolve")
+    );
+    assert_eq!(cut("App\\Shop\\Cart")?, owned("App\\Shop", "\\", "Cart"));
+    assert_eq!(cut("ZCL_A=>run")?, owned("ZCL_A", "=>", "run"));
+    assert_eq!(cut("single")?, None);
+    Ok(())
+}
+
+#[test]
 fn a_timestamp_names_its_day_in_utc() {
     use codeskimr_domain::Timestamp;
     assert_eq!(Timestamp(0).iso_date(), "1970-01-01");
