@@ -26,6 +26,7 @@ export const POLL_MS = 2000;
 export const COLUMN = {
   time: "time",
   client: "client",
+  version: "version",
   tool: "tool",
   project: "project",
   symbol: "symbol",
@@ -39,6 +40,7 @@ export type Column = (typeof COLUMN)[keyof typeof COLUMN];
 export const COLUMNS: readonly Column[] = [
   COLUMN.time,
   COLUMN.client,
+  COLUMN.version,
   COLUMN.tool,
   COLUMN.project,
   COLUMN.symbol,
@@ -51,6 +53,7 @@ export const COLUMNS: readonly Column[] = [
 export const COLUMN_HEADS = [
   { id: COLUMN.time, label: I18N_KEYS.MCP_LOG_COL_TIME, number: true },
   { id: COLUMN.client, label: I18N_KEYS.MCP_LOG_COL_CLIENT, number: false },
+  { id: COLUMN.version, label: I18N_KEYS.MCP_LOG_COL_VERSION, number: false },
   { id: COLUMN.tool, label: I18N_KEYS.MCP_LOG_COL_TOOL, number: false },
   { id: COLUMN.project, label: I18N_KEYS.MCP_LOG_COL_PROJECT, number: false },
   { id: COLUMN.symbol, label: I18N_KEYS.MCP_LOG_COL_SYMBOL, number: false },

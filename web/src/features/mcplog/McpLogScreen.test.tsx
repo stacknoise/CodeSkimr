@@ -7,6 +7,7 @@ vi.mock("../projects/projects", () => ({ projects: projectRows }));
 import { setLanguage } from "../../shared/i18n/i18n";
 import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { McpLogScreen, resetMcpScreen } from "./McpLogScreen";
+import { splitClient } from "./names";
 import { McpPanel } from "./McpPanel";
 import { resetMcpLog, setMcpLive } from "./store";
 import type { McpCall, McpSettings } from "./types";
@@ -216,5 +217,14 @@ describe("the tab MCP", () => {
       target: { value: "metadata" },
     });
     await waitFor(() => expect(bodyOf("mcp_log.settings_set")).toEqual({ level: "metadata" }));
+  });
+});
+
+describe("splitClient", () => {
+  it("separates the name from a version and leaves a text without a version whole", () => {
+    expect(splitClient("claude-code 2.1")).toEqual({ name: "claude-code", version: "2.1" });
+    expect(splitClient("My Agent 0.1.0")).toEqual({ name: "My Agent", version: "0.1.0" });
+    expect(splitClient("curl")).toEqual({ name: "curl", version: "" });
+    expect(splitClient("Mozilla compatible")).toEqual({ name: "Mozilla compatible", version: "" });
   });
 });
