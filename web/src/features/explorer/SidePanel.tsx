@@ -14,6 +14,7 @@ import { lineRange } from "./format";
 import { shownMember } from "./explorer";
 import { panelWidth, sourceWidth } from "./layout";
 import { SourcePane } from "./SourcePane";
+import { SymbolHistory } from "./SymbolHistory";
 import type { Target } from "../annotations/types";
 import type { MemberRow, SymbolInfo } from "./types";
 import { Code } from "../../shared/code/Code";
@@ -56,7 +57,23 @@ function MemberFacts(props: { info: SymbolInfo; member: MemberRow }) {
       label: fact.label,
       value: fact.codeOf === undefined ? fact.value : <Code path={fact.codeOf} text={fact.value} />,
     }));
-  return <Facts items={items()} />;
+  return (
+    <>
+      <Facts items={items()} />
+      <Show when={activeProject()}>
+        {(project) => (
+          <SymbolHistory
+            place={{
+              project: project(),
+              path: props.info.path,
+              firstLine: props.member.first_line,
+              lastLine: props.member.last_line,
+            }}
+          />
+        )}
+      </Show>
+    </>
+  );
 }
 
 /** The facts of the selected member in the middle column, where an export page has no source to
