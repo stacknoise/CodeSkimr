@@ -46,7 +46,7 @@ function Empty() {
 
 /** Makes the project the active one and shows its structure; a main project has no structure of
  * its own, so it opens in the bridges, where its data is. */
-function openInExplorer(id: number): void {
+function openProjectView(id: number): void {
   openProject(id);
   navigate(groupOf(id) === null ? EXPLORER_ROUTE.path : BRIDGES_ROUTE.path);
 }
@@ -146,7 +146,7 @@ function useScreen(form: ReturnType<typeof useForm>) {
   useProjectKeys({
     newProject: form.show,
     showScan: selection.act((id) => selectProject(id, PROJECT_TAB.scan)),
-    open: selection.act(openInExplorer),
+    open: selection.act(openProjectView),
     move: selection.move,
   });
   return selection;
@@ -200,7 +200,7 @@ export function ProjectsScreen() {
           rows={projects()}
           selected={selection.selected()}
           onSelect={selection.setSelected}
-          onOpen={openInExplorer}
+          onOpen={openProjectView}
           onNew={form.show}
         />
         <p class={styles.hint}>{t(I18N_KEYS.PROJECTS_HINT_KEYS)}</p>
