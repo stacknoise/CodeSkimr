@@ -18,6 +18,7 @@ mod annotations_cli_tests;
 mod architecture_service;
 #[cfg(test)]
 mod architecture_ui_tests;
+mod background_jobs;
 #[cfg(test)]
 mod bridge_demo_tests;
 mod bridge_hits;
@@ -78,6 +79,7 @@ mod fresh_limits;
 mod freshness;
 #[cfg(test)]
 mod freshness_tests;
+mod git_history_reader;
 #[cfg(test)]
 mod incremental_tests;
 mod installation_token;

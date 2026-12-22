@@ -20,7 +20,21 @@ pub const GIT_HISTORY_SET: &str = "git_history.set";
 pub const GIT_HISTORY_SET_TITLE: &str = i18n::COMMAND_GIT_HISTORY_SET_TITLE;
 /// Description key of `git_history.set`.
 pub const GIT_HISTORY_SET_DESCRIPTION: &str = i18n::COMMAND_GIT_HISTORY_SET_DESCRIPTION;
-/// Id of the command that deletes the stored history.
+/// Id of the command that reads the Git history of a project.
+pub const GIT_HISTORY_IMPORT: &str = "git_history.import";
+/// Title of that command.
+pub const GIT_HISTORY_IMPORT_TITLE: &str = i18n::COMMAND_GIT_HISTORY_IMPORT_TITLE;
+/// Description of that command.
+pub const GIT_HISTORY_IMPORT_DESCRIPTION: &str = i18n::COMMAND_GIT_HISTORY_IMPORT_DESCRIPTION;
+/// Name of the thread that reads the Git history of a project.
+pub const GIT_IMPORT_THREAD_NAME: &str = "git-history-import";
+/// How many seconds a month of the depth has (30 days; the depth is a rough window).
+pub const GIT_IMPORT_MONTH_SECONDS: i64 = 2_592_000;
+/// Log event: the reading of a history ended (numbers and a label, never a name).
+pub const LOG_GIT_IMPORT_ENDED: &str = "git_history_import_ended";
+/// What the log says when the reading of a history ended without a failure.
+pub const LOG_GIT_IMPORT_DONE: &str = "done";
+/// The id of the command that clears the history.
 pub const GIT_HISTORY_CLEAR: &str = "git_history.clear";
 /// Title key of `git_history.clear`.
 pub const GIT_HISTORY_CLEAR_TITLE: &str = i18n::COMMAND_GIT_HISTORY_CLEAR_TITLE;

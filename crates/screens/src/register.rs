@@ -31,6 +31,7 @@ use crate::editor_queries::projects::EditorProjects;
 use crate::editor_queries::symbol_at::EditorSymbolAt;
 use crate::editors::{EditorPorts, EditorsList, EditorsPairingStart, EditorsRevoke};
 use crate::git_history::{GitHistoryClear, GitHistoryGet, GitHistorySet};
+use crate::git_history_import::{GitHistoryImport, GitImportPorts};
 use crate::groups::{AddGroup, AddSubProjects, ProjectsGroups};
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
 use crate::instructions_inherited::InstructionsInherited;
@@ -299,6 +300,18 @@ where
 {
     register_snapshot_base(registry, store)?;
     register_git_history(registry, store)
+}
+
+/// Registers the command that reads the Git history of a project (ADR 0263).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (one registered twice).
+pub fn register_git_import(
+    registry: &mut Registry,
+    ports: Arc<GitImportPorts>,
+) -> Result<(), CodedError> {
+    add(registry, GitHistoryImport { ports })
 }
 
 /// Registers the two commands of the setting that lets agents write layers and rules (ADR 0188).

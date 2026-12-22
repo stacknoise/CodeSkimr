@@ -1,0 +1,43 @@
+//! The jobs that run in the background of the app and appear in the list of background processes
+//! (ADR 0123): the deletion of old snapshots after a scan (ADR 0179) and the reading of the Git
+//! history of a project (ADR 0263). One place that sets them up keeps the composition root of
+//! the UI commands (ADR 0213) from growing.
+
+use std::sync::Arc;
+
+use codeskimr_application::activity::Activity;
+use codeskimr_application::error::CodedError;
+use codeskimr_application::registry::Registry;
+use codeskimr_screens::git_history_import::GitImportPorts;
+use codeskimr_storage::SqliteStore;
+
+use crate::clock::SystemClock;
+use crate::git_history_reader::FolderHistory;
+use crate::locations::Locations;
+use crate::project_roots::ProjectRoots;
+
+/// Lets the store show its sweeps in `activity` and registers the command that reads the Git
+/// history.
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (one registered twice).
+pub(crate) fn register(
+    registry: &mut Registry,
+    (store, locations): (&Arc<SqliteStore>, &Locations),
+    activity: &Activity,
+) -> Result<(), CodedError> {
+    crate::sweep_jobs::show_sweeps(store, activity.clone());
+    let reader = FolderHistory::new(store.clone(), ProjectRoots::new(locations));
+    codeskimr_screens::register_git_import(
+        registry,
+        Arc::new(GitImportPorts {
+            projects: store.clone(),
+            store: store.clone(),
+            reader: Arc::new(reader),
+            activity: activity.clone(),
+            clock: Arc::new(SystemClock),
+            running: Arc::default(),
+        }),
+    )
+}

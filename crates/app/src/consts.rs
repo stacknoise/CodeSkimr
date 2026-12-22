@@ -1179,3 +1179,12 @@ pub const RULE_ARROW: &str = " -> ";
 /// the name is cut, so that none is cut in half (ADR 0263).
 /// Fixed limit (ADR 0221): bounds a name from a foreign repository.
 pub(crate) const MAX_REF_LABEL_CHARS: usize = 200;
+
+/// The most characters of a commit subject of the Git history that are kept; secrets are masked
+/// before the subject is cut, so that none is cut in half (ADR 0263).
+/// Fixed limit (ADR 0221): bounds a text from a foreign repository.
+pub(crate) const MAX_GIT_SUBJECT_CHARS: usize = 200;
+
+/// The most characters of a file path of the Git history that are kept (masked first, as above).
+/// Fixed limit (ADR 0221): bounds a text from a foreign repository.
+pub(crate) const MAX_GIT_PATH_CHARS: usize = 500;

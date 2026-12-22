@@ -33,6 +33,8 @@ export type ErrorCode =
   | "PRJ-104"
   | "PRJ-105"
   | "PRJ-114"
+  | "PRJ-115"
+  | "PRJ-116"
   | "PRJ-106"
   | "PRJ-107"
   | "PRJ-108"
@@ -231,6 +233,8 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "PRJ-104": { id: "PRJ-104", name: "project_retention_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The number of snapshots a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-104" },
   "PRJ-105": { id: "PRJ-105", name: "project_recent_scans_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The number of last scans a project lists is 0 or above the limit (the larger of scans.recent_max and scans.recent_count).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-105" },
   "PRJ-114": { id: "PRJ-114", name: "git_history_settings_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The settings of the Git history are not valid: the depth is 0 or above the limit, the display of authors is unknown, or names in exports were switched on without the confirmation of the owner (ADR 0263).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-114" },
+  "PRJ-115": { id: "PRJ-115", name: "git_history_off", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The Git history of the project is off, so it is not read. The owner switches it on in the settings first (ADR 0263).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-115" },
+  "PRJ-116": { id: "PRJ-116", name: "git_history_incomplete", group: "PRJ", class: "invalid_input", severity: "warning", retryable: true, description: "The Git history was read, but not to the end: a limit of time or number was hit, or an object of the repository may not be read. The older part is missing. What was read is stored (ADR 0263).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-116" },
   "PRJ-106": { id: "PRJ-106", name: "project_name_ambiguous", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The display name belongs to several registered projects; give the id of one from the project list (issue 1333).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-106" },
   "PRJ-107": { id: "PRJ-107", name: "sub_path_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The sub path of a sub project is empty, absolute, names a drive, has a .. part or a control character, or is no folder inside the source of its main project (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-107" },
   "PRJ-108": { id: "PRJ-108", name: "sub_path_overlaps", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The sub path equals the sub path of another sub project of the same main project, or lies above or below it; sub paths never overlap (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-108" },

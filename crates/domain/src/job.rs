@@ -5,9 +5,9 @@ use std::str::FromStr;
 
 use crate::consts::{
     JOB_CANCELLED, JOB_FAILED, JOB_FINISHED, JOB_KIND_AI_EXPLAIN, JOB_KIND_AI_REVIEW,
-    JOB_KIND_COMPACT, JOB_KIND_EXPORT, JOB_KIND_LEVEL2, JOB_KIND_RULES, JOB_KIND_SCAN,
-    JOB_KIND_STATS, JOB_KIND_SWEEP, JOB_LOST, JOB_REF_REGISTER, JOB_REF_SERVER, JOB_REF_ZERO,
-    JOB_REF_ZERO_DIGIT, JOB_RUNNING, JOB_SKIPPED, JOB_WAITING,
+    JOB_KIND_COMPACT, JOB_KIND_EXPORT, JOB_KIND_GIT_IMPORT, JOB_KIND_LEVEL2, JOB_KIND_RULES,
+    JOB_KIND_SCAN, JOB_KIND_STATS, JOB_KIND_SWEEP, JOB_LOST, JOB_REF_REGISTER, JOB_REF_SERVER,
+    JOB_REF_ZERO, JOB_REF_ZERO_DIGIT, JOB_RUNNING, JOB_SKIPPED, JOB_WAITING,
 };
 use crate::error::ModelError;
 use crate::vocabulary::{id_type, labeled_enum};
@@ -72,6 +72,8 @@ labeled_enum!(
         AiExplain => JOB_KIND_AI_EXPLAIN,
         /// A request to the AI provider that reviews the code of a symbol or a module (ADR 0257).
         AiReview => JOB_KIND_AI_REVIEW,
+        /// The reading of the Git history of a project into its database (ADR 0263).
+        GitImport => JOB_KIND_GIT_IMPORT,
     }
 );
 

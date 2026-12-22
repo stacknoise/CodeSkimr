@@ -576,6 +576,8 @@ pub const JOB_KIND_RULES: &str = "rules";
 pub const JOB_KIND_COMPACT: &str = "compact";
 /// Label of `JobKind::Sweep`.
 pub const JOB_KIND_SWEEP: &str = "sweep";
+/// Label of `JobKind::GitImport`.
+pub const JOB_KIND_GIT_IMPORT: &str = "git_import";
 /// Label of `JobKind::AiExplain`.
 pub const JOB_KIND_AI_EXPLAIN: &str = "ai_explain";
 /// Label of a request that reviews the code of a symbol or a module (ADR 0257).

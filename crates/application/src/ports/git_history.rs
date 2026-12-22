@@ -55,3 +55,30 @@ pub trait GitHistoryStore: Send + Sync {
         commits: &[GitCommitRead],
     ) -> Result<u64, CodedError>;
 }
+
+/// How a reading of the history ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HistoryRead {
+    /// The walk reached the cutoff or the first commit.
+    Complete,
+    /// A limit was hit or an object may not be read: the older part is missing.
+    Truncated,
+}
+
+/// Reads the recent history of the repository of a project (adapter: `codeskimr_app`, which
+/// reads it with `gix` and masks secrets, ADR 0263).
+pub trait GitHistoryReader: Send + Sync {
+    /// Hands the commits of the project that are not older than `since` (seconds since the Unix
+    /// epoch) to `sink` in batches, newest first. A subject or a path has no recognised secret in
+    /// it. An `Err` of the sink ends the reading and is the answer.
+    ///
+    /// # Errors
+    /// `PRJ-101` if the project has no folder that can be read, `PRJ-201` if it does not exist,
+    /// the error of the sink.
+    fn read(
+        &self,
+        project: ProjectId,
+        since: i64,
+        sink: &mut dyn FnMut(Vec<GitCommitRead>) -> Result<(), CodedError>,
+    ) -> Result<HistoryRead, CodedError>;
+}
