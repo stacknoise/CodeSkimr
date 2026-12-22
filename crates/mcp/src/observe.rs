@@ -16,10 +16,11 @@ use rmcp::service::{RequestContext, RoleServer};
 use serde_json::{Map, Value};
 
 use crate::consts::{
-    ANSWER_BLOCK_SEPARATOR, ANSWER_CODE, ANSWER_PRELIMINARY, ANSWER_SNAPSHOT, ANSWER_SNAPSHOT_ID,
-    ANSWER_STALE, ANSWER_TOKEN_CHARS, ANSWER_TOTAL, ARG_SNIPPET, CLIENT_SEPARATOR, CLIENT_UNKNOWN,
-    LOG_ANSWER_TEXT_MAX, LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX, LOG_TEXT_MAX, PARAM_PROJECT,
-    PARAM_SYMBOL, RESOURCE_LOG_PREFIX, RESOURCE_LOG_UNKNOWN,
+    ANSWER_BLOCK_SEPARATOR, ANSWER_CODE, ANSWER_LINE_BREAK, ANSWER_LINE_MIN, ANSWER_PRELIMINARY,
+    ANSWER_SNAPSHOT, ANSWER_SNAPSHOT_ID, ANSWER_STALE, ANSWER_TOKEN_CHARS, ANSWER_TOTAL,
+    ARG_SNIPPET, CLIENT_SEPARATOR, CLIENT_UNKNOWN, LOG_ANSWER_TEXT_MAX, LOG_CHARS_KEY,
+    LOG_PARAMS_TEXT_MAX, LOG_TEXT_MAX, PARAM_PROJECT, PARAM_SYMBOL, RESOURCE_LOG_PREFIX,
+    RESOURCE_LOG_UNKNOWN,
 };
 use crate::resources;
 
@@ -238,8 +239,8 @@ pub fn fit_answer(text: String) -> McpAnswer {
     }
     let kept = cut(&text, LOG_ANSWER_TEXT_MAX);
     let by_line = kept
-        .rfind('\n')
-        .filter(|end| *end >= LOG_ANSWER_TEXT_MAX / 2);
+        .rfind(ANSWER_LINE_BREAK)
+        .filter(|end| *end >= ANSWER_LINE_MIN);
     let whole = by_line.map_or_else(
         || kept.trim_end_matches(|c: char| c.is_alphanumeric() || ANSWER_TOKEN_CHARS.contains(c)),
         |end| &kept[..end],
