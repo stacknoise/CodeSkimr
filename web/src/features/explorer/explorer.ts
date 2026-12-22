@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { batch, createSignal } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
 import { tooMany } from "../../shared/live/changes";
 import { TOO_MANY } from "../../shared/live/consts";
@@ -13,6 +13,7 @@ import {
 import { CHIP, COMMAND, GROUP, NOT_FOUND, READ_PARALLEL, TYPE_KINDS, type ChipId } from "./consts";
 import { failed, type Failure } from "./failure";
 import { clearSourceChanges } from "./source";
+import { renamedKey, renamedMember, renamedTypes } from "./remapIds";
 import { outlineMarks, typeCount, withoutRemoved, withRemoved } from "./liveOutline";
 import { expandOutline, type WireOutline } from "./outlineWire";
 import { INITIAL_SORT, tableRows, type MemberSort } from "./memberSort";
@@ -142,8 +143,8 @@ async function rereadSymbol(project: number, id: number): Promise<SymbolInfo | n
 }
 
 /** The held symbols after a new read: those read again replace the old ones (a symbol that cannot
- * be read any more is dropped), and a symbol that was read meanwhile, by a navigation from another
- * screen, stays. */
+ * be read any more is dropped; one that has a new id after a scan is held under it), and a symbol
+ * that was read meanwhile, by a navigation from another screen, stays. */
 function keepRead(
   now: ReadonlyMap<number, SymbolInfo>,
   known: readonly number[],
@@ -155,13 +156,46 @@ function keepRead(
       next.set(id, info);
     }
   }
-  known.forEach((id, index) => {
-    const info = symbols[index];
+  for (const info of symbols) {
     if (info) {
-      next.set(id, info);
+      next.set(info.id, info);
     }
-  });
+  }
   return next;
+}
+
+const [remapped, setRemapped] = createSignal<number | null>(null);
+/** The id that the shown symbol got in the scan that just ended, while the screen reads its code
+ * quietly; `null` otherwise. The code is not cleared for a symbol that only has a new id. */
+export const remappedSymbol = remapped;
+/** The screen has read the code of the remapped symbol. */
+export function clearRemapped(): void {
+  setRemapped(null);
+}
+
+/** After a scan an edited file has new symbol ids: what the user holds by id (the selection, the
+ * open rows, the cursor) is moved to the new ids of the same qualified names. */
+function followRenames(
+  renamed: ReadonlyMap<number, number>,
+  before: ReadonlyMap<number, SymbolInfo>,
+  after: ReadonlyMap<number, SymbolInfo>,
+): void {
+  if (renamed.size === 0) {
+    return;
+  }
+  const type = selectedType();
+  const now = type === null ? undefined : renamed.get(type);
+  if (type !== null && now !== undefined) {
+    const member = renamedMember(selectedMember(), before.get(type), after.get(now));
+    // The id that the code is shown for is named first, so the screen does not clear the code.
+    setRemapped(member ?? now);
+    batch(() => {
+      setSelectedType(now);
+      setSelectedMember(member);
+    });
+  }
+  setExpanded((previous) => new Set([...previous].map((key) => renamedKey(key, renamed))));
+  setCursor((key) => (key === null ? null : renamedKey(key, renamed)));
 }
 
 /** Reads the tree and the symbols read so far again, and keeps what the user did with them. A
@@ -170,11 +204,18 @@ async function refreshOutline(project: number, live = false): Promise<void> {
   const mine = generation;
   try {
     const read = expandOutline(await runCommand<WireOutline>(COMMAND.outline, { project }));
+    const held = outline();
+    const renamed =
+      held === null ? new Map<number, number>() : renamedTypes(withoutRemoved(held), read);
     const known = [...details().keys()];
-    const symbols = await Promise.all(known.map((id) => rereadSymbol(project, id)));
+    const symbols = await Promise.all(
+      known.map((id) => rereadSymbol(project, renamed.get(id) ?? id)),
+    );
     if (mine === generation) {
+      const before = details();
       setOutline(live ? markedOutline(read) : read);
       setDetails((now) => keepRead(now, known, symbols));
+      followRenames(renamed, before, details());
     }
   } catch {
     // The old tree is still right for what the user sees; the next scan or visit tries again.

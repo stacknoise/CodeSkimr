@@ -1,5 +1,5 @@
 import { useLiveRefresh } from "../../shared/live/refresh";
-import { createEffect, Match, on, onCleanup, Show, Switch } from "solid-js";
+import { createEffect, Match, on, onCleanup, Show, Switch, untrack } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -19,9 +19,11 @@ import {
   currentMember,
   currentType,
   explorerPlace,
+  clearRemapped,
   endMarks,
   loadOutline,
   refreshLive,
+  remappedSymbol,
   shownHasLayer,
   stepMember,
   outlineError,
@@ -149,7 +151,8 @@ function useReadingOfTheSource(): void {
     const symbol = shownSymbol();
     if (project === null || symbol === null) {
       clearSource();
-    } else {
+    } else if (symbol !== untrack(remappedSymbol)) {
+      // A symbol that only got a new id in a scan is read quietly by `refreshScreen`.
       void loadSource(project, symbol);
     }
   });
@@ -236,6 +239,7 @@ async function refreshScreen(project: number): Promise<void> {
   if (symbol !== null) {
     await refreshSource(project, symbol);
   }
+  clearRemapped();
 }
 
 /** Screen 2, the explorer: tree, details and source (blueprint B.2, mock `Explorer.dc.html`). */

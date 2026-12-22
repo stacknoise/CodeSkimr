@@ -3,7 +3,19 @@
 // the marks switched off by a style. The server is the real one; the tree that the scan "found" is
 // the real one with one type changed, one added and one removed.
 import type { Page, WebSocketRoute } from "@playwright/test";
-import { addScannedProject, expect, openInExplorer, test, watchEventStream } from "./fixtures";
+import type { Harness } from "./fixtures";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import {
+  expect,
+  keepLaunchFile,
+  listedProject,
+  openInExplorer,
+  submitFolder,
+  test,
+  watchEventStream,
+} from "./fixtures";
 
 const STEADY = 12;
 // Enough types that three marks are not "too many" (a third of the tree), so that single ones show.
@@ -59,6 +71,21 @@ async function boxes(page: Page): Promise<string[]> {
   );
 }
 
+/** Adds a folder project and returns its row and the folder, so that a test can edit the files. */
+async function addProject(page: Page, harness: Harness, name: string, source: string) {
+  const folder = path.join(mkdtempSync(path.join(tmpdir(), "codeskimr-e2e-")), name);
+  mkdirSync(folder);
+  writeFileSync(path.join(folder, `${name}.cs`), source);
+  const { copy } = keepLaunchFile(await harness.launchFile());
+  await page.goto(`file://${copy}`);
+  await submitFolder(page, folder);
+  const row = await listedProject(page, name);
+  folders.set(name, path.join(folder, `${name}.cs`));
+  return row;
+}
+
+const folders = new Map<string, string>();
+
 test.describe("a scan while the explorer is open", () => {
   test("marks what changed and moves nothing", async ({ page, harness }) => {
     let stream: WebSocketRoute | null = null;
@@ -76,7 +103,7 @@ test.describe("a scan while the explorer is open", () => {
       const tree = (await response.json()) as Tree;
       await route.fulfill({ response, json: after ? scanned(tree) : tree });
     });
-    const row = await addScannedProject(page, harness, "livedemo", SOURCE);
+    const row = await addProject(page, harness, "livedemo", SOURCE);
     await row.click({ position: { x: 4, y: 4 } });
     await openInExplorer(page);
     await page.getByText("Demo", { exact: true }).click();
@@ -109,5 +136,49 @@ test.describe("a scan while the explorer is open", () => {
     await page.getByText("Alpha", { exact: true }).click();
     await expect(page.locator("[data-mark=changed]")).toHaveCount(0);
     await expect(page.locator("[data-mark=new]")).toHaveCount(1);
+  });
+
+  test("a real scan of an edited file marks it, keeps the selection and moves nothing", async ({
+    page,
+    harness,
+  }) => {
+    let project = 0;
+    await page.route("**/api/v1/commands/projects.list", async (route) => {
+      const response = await route.fetch();
+      const rows = (await response.json()) as { id: number; name: string }[];
+      project = rows.find((row) => row.name === "liverescan")?.id ?? project;
+      await route.fulfill({ response, json: rows });
+    });
+    const row = await addProject(page, harness, "liverescan", SOURCE);
+    await row.click({ position: { x: 4, y: 4 } });
+    await openInExplorer(page);
+    await page.getByText("Demo", { exact: true }).click();
+    await page.getByText("Alpha", { exact: true }).click();
+    const source = page.getByRole("region", { name: "Source" });
+    await expect(source).toContainText("class Alpha");
+
+    // The file of Alpha is edited; the scan gives its symbols new ids (ADR 0086).
+    writeFileSync(
+      folders.get("liverescan") ?? "",
+      SOURCE.replace("public int A() { return 1; }", "public int A() { return 42; }").replace(
+        "public class Gamma { public int C() { return 3; } }",
+        "public class Omega { public int O() { return 9; } }",
+      ),
+    );
+    await page.evaluate(async (id) => {
+      const token = sessionStorage.getItem("codeskimr.token") ?? "";
+      await fetch("/api/v1/commands/projects.rescan", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ project: id, level2: false }),
+      });
+    }, project);
+
+    await expect(page.locator("[data-mark=new]")).toContainText("Omega");
+    await expect(page.locator("[data-mark=removed]")).toContainText("Gamma");
+    // Alpha is still the selected type and its code shows the new text without a flash of "loading".
+    await expect(source).toContainText("return 42");
+    await expect(page.getByRole("heading", { name: "Alpha" })).toBeVisible();
+    await expect(page.locator("[data-mark=changed]").first()).toBeVisible();
   });
 });
