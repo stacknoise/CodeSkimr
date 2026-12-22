@@ -79,6 +79,36 @@ Für das Modul `billing` steht eine Anweisung „Beträge nie runden, bevor die 
 - Ein Text darf 32 KiB haben; für die Zahl der Dokumente, der offenen Vorschläge und der Schreibvorgänge je Minute gibt es Grenzen (`INS-501`, `INS-502`).
 - Jeder Text wird vor dem Speichern auf Geheimnisse maskiert; schreiben Sie dennoch keine Geheimnisse in eine Anweisung.
 
+## Hauptprojekte und Unterprojekte
+
+Ein Hauptprojekt hält die Anweisungen, die für alle seine Unterprojekte gelten; jedes Unterprojekt ergänzt eigene.
+
+### So öffnen
+
+Öffnen Sie die Seite „Anweisungen“ des Hauptprojekts oder eines seiner Unterprojekte.
+
+### Aufbau
+
+- Im Unterprojekt steht über der Liste ein Block „Geerbt von <Hauptprojekt>“. Er zeigt die freigegebenen Texte des Hauptprojekts, jeder lässt sich zum Lesen aufklappen. Der Block ist nur lesbar.
+- Im Hauptprojekt weist ein Hinweis darauf hin, dass seine freigegebenen Texte alle Unterprojekte erreichen.
+
+### Bedienung
+
+- Texte für alle Unterprojekte schreiben und geben Sie auf der Seite des Hauptprojekts frei, mit dem Geltungsbereich „ganzes Projekt“ und der Sichtbarkeit „alle Agenten“.
+- Agenten, die für das Hauptprojekt schreiben (`applies_to: sub_projects`), machen immer nur Vorschläge, die Sie wie gewohnt prüfen.
+
+### Was Sie ablesen können
+
+| Frage                                           | Antwort                                                                                       |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Was bekommt ein Unterprojekt außer dem Eigenen? | Den Block „Geerbt von“: freigegebene Texte, die eine Person geschrieben oder freigegeben hat. |
+| Erreicht es ein Vorschlag des Hauptprojekts?    | Nein. Nur freigegebener Text für alle Agenten, nie Vorschläge oder eigene Entwürfe.           |
+| Wie viel Platz nimmt der geerbte Text ein?      | Höchstens ein Drittel dessen, was ein Agent bekommt; der eigene Text behält den Rest.         |
+
+### Beispiel
+
+Das Hauptprojekt „Shop“ sagt „Vor jedem Commit `check_conventions` aufrufen“. Das Unterprojekt `api` zeigt diesen Text im Block „Geerbt von Shop“, und ein Agent, der die Anweisungen von `api` abfragt, bekommt ihn nach den eigenen Texten von `api`.
+
 ## Anweisungen im Explorer
 
 Im Explorer zeigt ein Reiter, was Agenten gesagt wird, wenn sie das gewählte Symbol ändern.

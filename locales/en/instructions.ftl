@@ -217,3 +217,10 @@ instr-place-mark-hint = The dot in the tree shows where something is written dow
 instr-place-mark = Instructions are written down for this place
 instr-place-mark-above = An instruction for a module above applies to this place
 instr-place-own = only for you
+
+instr-inherit-title = Inherited from the main project
+instr-inherit-head = Inherited from { $main }
+instr-inherit-hint = These approved texts apply to all sub projects of { $main } and are handed to agents together with the project's own instructions. They are changed in the main project.
+instr-inherit-none = The main project has no approved instructions for all sub projects yet.
+instr-inherit-by = approved by { $name }
+instr-inherit-main = Approved instructions of this main project (visible to the whole project) apply to all of its sub projects. Agents only propose changes here.

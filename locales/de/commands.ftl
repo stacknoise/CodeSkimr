@@ -344,3 +344,5 @@ command-editors-file-findings-title = Befunde einer Datei für einen Editor
 command-editors-file-findings-description = Listet die Regel- und Konventionsbefunde einer Datei mit Zeile, Schweregrad, Regel und dem Hinweis, ob die Baseline sie kennt. Quelltext wird nicht gezeigt. Ein Editor-Schlüssel darf das aufrufen.
 command-editors-revoke-title = Editor trennen
 command-editors-revoke-description = Nimmt den Schlüssel eines verbundenen Editors zurück; er funktioniert schon bei der nächsten Anfrage nicht mehr. Das kann nur die Oberfläche.
+command-instructions-inherited-title = Geerbte Anweisungen anzeigen
+command-instructions-inherited-description = Zeigt die Anweisungen des Hauptprojekts, die ein Unterprojekt erbt (nur Text, den ein Mensch geschrieben oder freigegeben hat, für alle Agenten und das ganze Projekt), und sagt, ob das Projekt ein Hauptprojekt ist.
