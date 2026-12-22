@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { answer, bodyOf, serve, useServerSession } from "../../tests/commands";
 import { selectProject } from "./page";
 import { ProjectsScreen } from "./ProjectsScreen";
+import { BRIDGES_ROUTE, EXPLORER_ROUTE } from "../../app/consts";
 import { refreshGroups } from "./groups";
 import { refreshProjects } from "./projects";
 import type { ProjectRow } from "./types";
@@ -48,21 +49,34 @@ const BROWSED = {
 useServerSession();
 beforeEach(() => selectProject(1));
 
+/** Shows the screen with the main project and its one sub project; returns the list on the left. */
+async function showList(): Promise<HTMLElement> {
+  serve({
+    "projects.list": () => answer(ROWS),
+    "projects.groups": () => answer(GROUPS),
+  });
+  render(() => <ProjectsScreen />);
+  await refreshProjects();
+  await refreshGroups();
+  return screen.findByRole("navigation");
+}
+
 describe("main projects in the list", () => {
   it("shows a main project with its sub projects one level in and its own page", async () => {
-    serve({
-      "projects.list": () => answer(ROWS),
-      "projects.groups": () => answer(GROUPS),
-    });
-    render(() => <ProjectsScreen />);
-    await refreshProjects();
-    await refreshGroups();
-    const list = await screen.findByRole("navigation");
+    const list = await showList();
     expect(await within(list).findByText("Main project")).toBeTruthy();
     expect(within(list).getByText("backend")).toBeTruthy();
     expect(await screen.findByRole("button", { name: "Scan all" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Add sub project" })).toBeTruthy();
     expect(screen.getByText("src/backend")).toBeTruthy();
+  });
+
+  it("opens a main project in the bridges and a sub project in the explorer on a double click", async () => {
+    const list = await showList();
+    fireEvent.dblClick(await within(list).findByRole("button", { name: /^Open shop/ }));
+    expect(window.location.pathname).toBe(BRIDGES_ROUTE.path);
+    fireEvent.dblClick(within(list).getByRole("button", { name: /^Open backend/ }));
+    expect(window.location.pathname).toBe(EXPLORER_ROUTE.path);
   });
 
   it("scans every sub project with Scan all", async () => {

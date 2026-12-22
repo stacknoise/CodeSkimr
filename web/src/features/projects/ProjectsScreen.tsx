@@ -5,7 +5,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { useKeydown } from "../../shared/keys/keydown";
 import { useLayer } from "../../shared/keys/layers";
 
-import { EXPLORER_ROUTE } from "../../app/consts";
+import { BRIDGES_ROUTE, EXPLORER_ROUTE } from "../../app/consts";
 import { navigate } from "../../app/router";
 import { activeProject, closeProject, openProject } from "../../shared/project/active";
 import { PROJECT_TAB } from "./consts";
@@ -44,10 +44,11 @@ function Empty() {
   );
 }
 
-/** Makes the project the active one and shows its structure. */
-function openInExplorer(id: number): void {
+/** Makes the project the active one and shows its structure; a main project has no structure of
+ * its own, so it opens in the bridges, where its data is. */
+function openProjectView(id: number): void {
   openProject(id);
-  navigate(EXPLORER_ROUTE.path);
+  navigate(groupOf(id) === null ? EXPLORER_ROUTE.path : BRIDGES_ROUTE.path);
 }
 
 /** Whoever looks at a project sees what the machine has now, not what it had at the last scan. */
@@ -145,7 +146,7 @@ function useScreen(form: ReturnType<typeof useForm>) {
   useProjectKeys({
     newProject: form.show,
     showScan: selection.act((id) => selectProject(id, PROJECT_TAB.scan)),
-    open: selection.act(openInExplorer),
+    open: selection.act(openProjectView),
     move: selection.move,
   });
   return selection;
@@ -199,7 +200,7 @@ export function ProjectsScreen() {
           rows={projects()}
           selected={selection.selected()}
           onSelect={selection.setSelected}
-          onOpen={openInExplorer}
+          onOpen={openProjectView}
           onNew={form.show}
         />
         <p class={styles.hint}>{t(I18N_KEYS.PROJECTS_HINT_KEYS)}</p>
