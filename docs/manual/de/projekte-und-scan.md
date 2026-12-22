@@ -137,6 +137,30 @@ Die Größen der Tabellen im Dialog der Projektdatenbank sagen „Während ein S
 
 ![Die Statistik, solange ein Scan läuft](../../screenshots/scan-progress/scan-locked-petrol.png)
 
+## Ordner oder Git: welche Projektart wofür
+
+Ein Projekt kommt aus einem Ordner oder aus einer Git-Adresse. Beide lassen sich scannen und durchsehen. Für einen Agenten, der Code ändert, ist der Ordner die richtige Wahl.
+
+| Frage                                                          | Ordner-Projekt                                   | Git-Projekt                                                             |
+| -------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------- |
+| Was liest CodeSkimr?                                           | den Ordner, wie er jetzt ist, auch Ungespeichertes und nicht Gepushtes | den eigenen Klon des Remote-Stands im Datenordner von CodeSkimr         |
+| Sieht der Agent seine eigenen, noch nicht gepushten Änderungen? | ja, nach `rescan` oder mit `refresh: "if_stale"` | nein, erst nach Commit und Push und einem neuen Scan                    |
+| `snapshot.stale`                                               | `true` oder `false`                              | immer `null`                                                            |
+| Wo liegen Schichten, Regeln und Baseline?                      | in der `.codeskimr.toml` des Ordners             | in einer lokalen Projektdatei im Datenordner; eine Datei im Repository wird ignoriert |
+| Anweisungen als `CLAUDE.md` oder `AGENTS.md` exportieren       | ja, in den Hauptordner des Projekts              | nein, es gibt keinen Arbeitsordner, in den geschrieben werden könnte    |
+| Wofür eignet es sich?                                          | Code, an dem Sie oder ein Agent gerade arbeiten  | ein Repository ansehen, das Sie nicht lokal haben; ein fester Branch; Dokumentation fremden Codes |
+
+Der Git-Verlauf und die Spalten Zweig und Commit der Snapshots gibt es bei beiden, sofern der Ordner einen `.git`-Ordner hat.
+
+**Ein Git-Projekt in ein Ordner-Projekt überführen.** CodeSkimr kann die Quelle eines Projekts nicht ändern. Sie legen den Ordner als neues Projekt an. Das Git-Projekt können Sie daneben bestehen lassen, solange Sie noch Dinge übernehmen. Was dabei am Projekt hängt und nicht von selbst mitkommt:
+
+- **Scan-Verlauf und Trends** (Drift, Hotspots, Änderungen im Zeitverlauf) fangen mit dem ersten Scan des neuen Projekts neu an.
+- **Schichten, Regeln, Baseline und Konventionen** liegen bei einem Git-Projekt in der lokalen Projektdatei unter `project-files/<Projektnummer>` im Datenordner. Kopieren Sie `.codeskimr.toml` und `.codeskimr-baseline.toml` von dort in den Ordner, bevor Sie das Git-Projekt entfernen; beim Entfernen werden sie gelöscht.
+- **Notizen, Aufgaben und Markierungen** gehören zum Projekt. Sichern Sie sie vorher mit `codeskimr annotations list <Projekt> --json` und legen Sie sie im neuen Projekt mit `codeskimr annotations add` an.
+- **Anweisungen für Agenten** gehören ebenfalls zum Projekt und werden mit ihm gelöscht. Legen Sie sie im neuen Projekt neu an oder importieren Sie sie aus einer `CLAUDE.md`.
+- **Die Freigabe für Stufe 2 und die Werkzeugprüfung** müssen Sie für das neue Projekt noch einmal geben.
+- **Zugangsdaten** bleiben erhalten und werden nicht gebraucht.
+
 ## Der Reiter „Scan“ und die Leistungsziele
 
 ![Ein laufender Scan mit seinen Stufen](../../screenshots/scan-progress/scan-progress-parse-petrol.png)

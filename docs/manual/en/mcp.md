@@ -37,6 +37,18 @@ Notes on the entry:
 - **Code sessions of the Claude desktop app:** use the user file instead of `claude mcp add` or a project file `.mcp.json`: put the entry from above under `mcpServers` in the file `.claude.json` in the user folder (Windows: `%USERPROFILE%\.claude.json`).
 - **Cursor and other agents:** use the same `mcpServers` entry in the configuration file of the agent.
 
+## A new project from the start
+
+The repository exists, but there is no code yet, and the agent should use CodeSkimr from the first line. That works if you set the project up in this order:
+
+1. **Clone the repository** into the folder the agent works in. Give a repository without any commit a README first, or CodeSkimr reports `SRC-202`.
+2. **Add that folder as a project** and scan it ([Projects and scanning](projects-and-scan.md)). An empty folder or one with only a README is fine: the scan reports 0 files and stores the first snapshot.
+3. **Open "Set up an agent"** (Settings, MCP), choose the project and copy the three texts into `.mcp.json`, `CLAUDE.md` and `.claude/settings.json`.
+4. **Fix the architecture early**, for example layers and rules in the `.codeskimr.toml` of the folder ([Layers and rules](rules.md)). While there is no code, CodeSkimr cannot suggest layers yet.
+5. **Start the agent.** As soon as it creates files, `snapshot.stale` is `true`; `rescan` or `refresh: "if_stale"` takes them in. New languages need nothing special.
+
+For the agent's work, add the **folder**, not the Git address ([Folder or Git](projects-and-scan.md#folder-or-git-which-kind-of-project-for-what)). A Git project works on CodeSkimr's own clone and sees only what is on the remote. Changes the agent has not pushed from its working folder stay invisible, and `snapshot.stale` is always `null`.
+
 ## If the tools do not show up
 
 - An agent reads its MCP entries when a session starts. Start a new session; for Claude Desktop quit the app completely.
