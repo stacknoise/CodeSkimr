@@ -97,6 +97,10 @@ pub const READ_CHUNK: usize = 8 * 1024;
 /// Most bytes of each console stream that are kept (the end of it).
 /// Fixed limit (ADR 0221): keeps the end of the console only.
 pub const CAPTURE_BYTES: usize = 32 * 1024;
+/// How far from a cut at the start of a captured stream the first line end is looked for: what
+/// stands before it may be the end of a secret, and no secret is longer than this.
+/// Fixed limit (ADR 0221): keeps no fragment of a secret at the cut.
+pub const PARTIAL_MARGIN: usize = 1024;
 /// Most bytes of the console that go into a log line or an error (its beginning and its end).
 /// Fixed limit (ADR 0221): keeps log lines and errors short.
 pub const EXCERPT_BYTES: usize = 2 * 1024;

@@ -18,7 +18,7 @@ use process_wrap::std::{ChildWrapper, CommandWrap};
 
 use crate::consts::{
     CAPTURE_BYTES, DRAIN_GRACE, KILL_POLL, KILL_WAIT, MAX_SCAN_DEPTH, MEASURE_INTERVAL,
-    POLL_INTERVAL, READ_CHUNK,
+    PARTIAL_MARGIN, POLL_INTERVAL, READ_CHUNK,
 };
 use crate::memory::TreeMemory;
 use crate::orphans;
@@ -119,13 +119,34 @@ impl Finished {
 
 /// The end of a stream, kept while it is read.
 #[derive(Default)]
-struct Tail(Vec<u8>);
+struct Tail {
+    bytes: Vec<u8>,
+    /// Whether the beginning of the stream was cut off.
+    cut: bool,
+}
 
 impl Tail {
     fn push(&mut self, chunk: &[u8]) {
-        self.0.extend_from_slice(chunk);
-        let excess = self.0.len().saturating_sub(CAPTURE_BYTES);
-        self.0.drain(..excess);
+        self.bytes.extend_from_slice(chunk);
+        let excess = self.bytes.len().saturating_sub(CAPTURE_BYTES);
+        self.bytes.drain(..excess);
+        self.cut |= excess > 0;
+    }
+
+    /// What was kept. If the beginning was cut off, the first line is dropped with it (or, without
+    /// a line end near the cut, the first [`PARTIAL_MARGIN`] bytes): the cut can fall inside a
+    /// secret, and a fragment of one is no longer found by the redaction.
+    fn take(&mut self) -> Vec<u8> {
+        let mut bytes = std::mem::take(&mut self.bytes);
+        if self.cut {
+            let margin = bytes.len().min(PARTIAL_MARGIN);
+            let first_line = bytes
+                .get(..margin)
+                .and_then(|head| head.iter().position(|byte| *byte == b'\n'))
+                .map_or(margin, |end| end.saturating_add(1));
+            bytes.drain(..first_line);
+        }
+        bytes
     }
 }
 
@@ -164,7 +185,10 @@ impl Capture {
     /// Waits a short while for the end of the stream, then takes what was read.
     fn take(&self) -> Vec<u8> {
         self.done.recv_timeout(DRAIN_GRACE).ok();
-        std::mem::take(&mut self.tail.lock().unwrap_or_else(PoisonError::into_inner).0)
+        self.tail
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take()
     }
 }
 
@@ -408,7 +432,29 @@ mod tests {
     use std::ops::ControlFlow;
     use std::time::Duration;
 
-    use super::wait_until;
+    use super::{Tail, wait_until};
+    use crate::consts::CAPTURE_BYTES;
+
+    /// A secret that stands across the start of the kept window must not stay as a fragment.
+    #[test]
+    fn a_cut_inside_a_secret_leaves_no_fragment_of_it() {
+        let token = "TOKENVALUE";
+        // The window starts five bytes into the token.
+        let filler = CAPTURE_BYTES - token.len() - 1 + 5;
+        let text = format!("{}{token}\n{}", "p".repeat(100), "z".repeat(filler));
+        let mut tail = Tail::default();
+        tail.push(text.as_bytes());
+        let kept = String::from_utf8(tail.take()).unwrap();
+        assert!(!kept.contains("VALUE"), "{kept}");
+        assert!(kept.starts_with('z'));
+    }
+
+    #[test]
+    fn a_stream_that_was_not_cut_is_kept_whole() {
+        let mut tail = Tail::default();
+        tail.push(b"first line\nsecond line\n");
+        assert_eq!(tail.take(), b"first line\nsecond line\n");
+    }
 
     #[test]
     fn a_leader_that_is_gone_in_time_is_reported_gone() {
