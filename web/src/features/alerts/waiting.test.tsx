@@ -1,11 +1,17 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { openProject } from "../../shared/project/active";
-import { resetReviews } from "../instructions/store";
+import { openReviews, resetReviews } from "../instructions/store";
 import { applyRequest, takeRequestedReview } from "../instructions/state";
 import { WAITING_POLL_MS } from "./consts";
 import { WaitingInstructions } from "./WaitingInstructions";
-import { clearWaiting, refreshWaiting, waitingInstructionCount, watchWaiting } from "./waiting";
+import {
+  clearWaiting,
+  plainTitle,
+  refreshWaiting,
+  waitingInstructionCount,
+  watchWaiting,
+} from "./waiting";
 
 const run = vi.hoisted(() => vi.fn());
 const go = vi.hoisted(() => vi.fn());
@@ -102,5 +108,23 @@ describe("instructions that wait for approval", () => {
     expect(go).toHaveBeenCalledWith("/instructions");
     await applyRequest(1);
     expect(takeRequestedReview()).toBe("1-8");
+  });
+
+  it("keeps the same objects when the list is read again, so that a shown proposal keeps its state", async () => {
+    serve();
+    await refreshWaiting(1);
+    const before = openReviews();
+    await refreshWaiting(1);
+    expect(openReviews()).toBe(before);
+  });
+
+  it("takes control and direction characters out of a title and shows markup as text", () => {
+    expect(plainTitle("a\u202Eb\u0007c\u200Bd")).toBe("abcd");
+    const view = render(() => (
+      <ul>
+        <WaitingInstructions />
+      </ul>
+    ));
+    expect(view.container.querySelector("img")).toBeNull();
   });
 });

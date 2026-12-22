@@ -13,7 +13,16 @@ export interface WaitingEntry {
 
 /** The decisions of the open project that wait, one entry each. */
 export const waitingInstructions = (): WaitingEntry[] =>
-  openReviews().map((review) => ({ key: review.key, title: review.title }));
+  openReviews().map((review) => ({ key: review.key, title: plainTitle(review.title) }));
+
+/** Control and direction characters that an agent may put into a title to hide or turn text. */
+const HIDDEN_CHARACTERS = /[\p{Cc}\p{Cf}\u2028\u2029]/gu;
+
+/** The title as the drawer shows it: without characters that are not shown or that turn the text
+ * around. The title stays an agent's text; the drawer sets it as text, never as markup. */
+export function plainTitle(title: string): string {
+  return title.replace(HIDDEN_CHARACTERS, "").trim();
+}
 
 /** How many decisions wait. */
 export const waitingInstructionCount = (): number => openReviews().length;
