@@ -84,3 +84,7 @@ review-entry-cancel = Cancel
 review-entry-close = Close
 review-entry-close-label = Close the message about { $symbol }
 review-entry-copy = Copy details
+
+waiting-instructions-section = Instructions for approval
+waiting-instructions-line = Instruction waits for approval
+waiting-instructions-open = Review

@@ -22,6 +22,8 @@ import { whileScanning } from "../projects/busy";
 import { BareButton, Button } from "../../shared/ui/Button";
 import { AlertItem } from "./AlertItem";
 import { ReviewEntries } from "./ReviewEntries";
+import { WaitingInstructions } from "./WaitingInstructions";
+import { waitingInstructionCount } from "./waiting";
 import {
   BELL_ID,
   CLOSE_MARK,
@@ -56,6 +58,9 @@ import styles from "./Drawer.module.css";
 /** The alerts of a tab. */
 const tabAlerts = (id: TabId) => alertsOfTab(id, openAlerts(), doneAlerts());
 
+/** Whether the tab "Open" shows the line of the instructions that wait for approval. */
+const showsWaiting = () => activeTab() === TAB.open && waitingInstructionCount() > 0;
+
 /** One tab of the drawer, with the number of its alerts. */
 function TabButton(props: { id: TabId }) {
   return (
@@ -63,7 +68,7 @@ function TabButton(props: { id: TabId }) {
       id={`${TAB_ID_PREFIX}${props.id}`}
       panel={PANEL_ID}
       name={t(TAB_NAME[props.id])}
-      count={tabAlerts(props.id).length}
+      count={tabAlerts(props.id).length + (props.id === TAB.open ? waitingInstructionCount() : 0)}
       on={activeTab() === props.id}
       classes={styles}
       onSelect={() => selectTab(props.id)}
@@ -135,11 +140,14 @@ function List(props: { project: number }) {
       <Match when={alertsLoading() === LOADING.loading}>
         <p class={styles.note}>{t(I18N_KEYS.ALERTS_LOADING)}</p>
       </Match>
-      <Match when={items().length === 0}>
+      <Match when={items().length === 0 && !showsWaiting()}>
         <p class={styles.note}>{t(I18N_KEYS.ALERTS_EMPTY)}</p>
       </Match>
       <Match when={true}>
         <ul class={styles.list}>
+          <Show when={showsWaiting()}>
+            <WaitingInstructions />
+          </Show>
           <For each={items()}>{(alert) => <AlertItem project={props.project} alert={alert} />}</For>
         </ul>
       </Match>
@@ -153,7 +161,9 @@ function Head(props: { project: number }) {
     <header class={styles.head}>
       <b class={styles.title}>{t(I18N_KEYS.ALERTS_TITLE)}</b>
       <span class={styles.chip}>
-        {t(I18N_KEYS.ALERTS_OPEN_CHIP, { count: openAlertCount() ?? 0 })}
+        {t(I18N_KEYS.ALERTS_OPEN_CHIP, {
+          count: (openAlertCount() ?? 0) + waitingInstructionCount(),
+        })}
       </span>
       <span class={styles.fill} />
       <DismissAll project={props.project} />

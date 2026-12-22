@@ -9,6 +9,7 @@ import { BareButton } from "../../shared/ui/Button";
 import { BELL_ID, BELL_MAX, BELL_OVER, DRAWER_ID } from "./consts";
 import { reviewEntryCount } from "./review";
 import { drawerShown, hideDrawer, openAlertCount, showDrawer } from "./store";
+import { waitingInstructionCount } from "./waiting";
 import styles from "./Bell.module.css";
 
 /** Opens the drawer of the project, or closes it. */
@@ -24,7 +25,7 @@ function toggle(): void {
 /** The bell of the top bar (mock 15): the number of open alerts, and the button that opens the
  * drawer. Without the commands on the server, or without a project, it is not drawn. */
 export function Bell() {
-  const count = () => (openAlertCount() ?? 0) + reviewEntryCount();
+  const count = () => (openAlertCount() ?? 0) + reviewEntryCount() + waitingInstructionCount();
   return (
     <Show when={openAlertCount() !== null}>
       <BareButton
