@@ -87,6 +87,18 @@ impl GitHistoryReader for FolderHistory {
     }
 }
 
+/// Every commit of `dir`, masked, as the reader of the app hands it on (for tests).
+#[cfg(test)]
+pub(crate) fn read_all(dir: &Path) -> Vec<GitCommitRead> {
+    let mut all = Vec::new();
+    read_folder(dir, 0, &mut |batch| {
+        all.extend(batch);
+        Ok(())
+    })
+    .unwrap();
+    all
+}
+
 #[cfg(test)]
 mod tests {
     use std::process::Command;
@@ -106,16 +118,6 @@ mod tests {
         assert!(status.success());
     }
 
-    fn collected(dir: &Path) -> Vec<GitCommitRead> {
-        let mut all = Vec::new();
-        read_folder(dir, 0, &mut |batch| {
-            all.extend(batch);
-            Ok(())
-        })
-        .unwrap();
-        all
-    }
-
     #[test]
     fn a_token_in_a_subject_or_a_path_is_masked_before_it_goes_on() {
         let dir = tempfile::tempdir().unwrap();
@@ -127,7 +129,7 @@ mod tests {
             dir.path(),
             &["commit", "-q", "-m", &format!("use {CANARY_TOKEN} here")],
         );
-        let commits = collected(dir.path());
+        let commits = read_all(dir.path());
         assert_eq!(commits.len(), 1);
         assert!(
             !commits[0].subject.contains("CANARY"),
@@ -146,7 +148,7 @@ mod tests {
             dir.path(),
             &["commit", "-q", "--allow-empty", "-m", &subject],
         );
-        let kept = &collected(dir.path())[0].subject;
+        let kept = &read_all(dir.path())[0].subject;
         assert!(!kept.contains("ghp_"), "{kept}");
         assert!(kept.chars().count() <= MAX_GIT_SUBJECT_CHARS);
     }
