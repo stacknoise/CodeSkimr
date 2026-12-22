@@ -117,6 +117,7 @@ mcp-usage-col-started = Beginn
 mcp-usage-col-size = Antworten
 mcp-usage-col-tools = Werkzeuge
 mcp-setup-intro = Die Texte, mit denen ein Agent CodeSkimr nutzt: der Eintrag des MCP-Servers, Anweisungen für den Agenten und Beispiel-Hooks. Kopieren Sie sie in Ihre eigenen Dateien. CodeSkimr schreibt keine davon.
+mcp-setup-prepare = Das Projekt muss vorher in CodeSkimr angelegt und einmal gescannt sein, sonst startet der MCP-Server nicht. Das geht auch für ein neues, noch leeres Projekt. Binden Sie dafür den Ordner ein, in dem der Agent arbeitet, nicht die Git-Adresse: Nur ein Ordner zeigt dem Agenten seine eigenen, noch nicht gepushten Änderungen.
 mcp-setup-project = Projekt
 mcp-setup-project-pick = Projekt wählen
 mcp-setup-folder = Projektordner

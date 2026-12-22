@@ -37,6 +37,18 @@ Hinweise zum Eintrag:
 - **Code-Sitzungen der Claude-Desktop-App:** Nehmen Sie statt `claude mcp add` oder einer Projektdatei `.mcp.json` die Benutzerdatei: Tragen Sie den Eintrag von oben unter `mcpServers` in die Datei `.claude.json` im Benutzerordner ein (Windows: `%USERPROFILE%\.claude.json`).
 - **Cursor und andere Agenten:** Nehmen Sie denselben Eintrag `mcpServers` in der Konfigurationsdatei des Agenten.
 
+## Ein neues Projekt von Anfang an
+
+Das Repository existiert, aber es gibt noch keinen Code, und der Agent soll CodeSkimr von der ersten Zeile an nutzen. Das geht, wenn Sie das Projekt in dieser Reihenfolge einrichten:
+
+1. **Klonen Sie das Repository** in den Ordner, in dem der Agent arbeitet. Ein Repository ohne jeden Commit legen Sie zuerst mit einer README an, sonst meldet CodeSkimr `SRC-202`.
+2. **Binden Sie diesen Ordner als Projekt ein** und scannen Sie ihn ([Projekte und Scan](projekte-und-scan.md)). Ein leerer Ordner oder einer mit nur einer README ist erlaubt: Der Scan meldet 0 Dateien und legt den ersten Snapshot an.
+3. **Öffnen Sie „Agent einrichten“** (Einstellungen, MCP), wählen Sie das Projekt und kopieren Sie die drei Texte in `.mcp.json`, `CLAUDE.md` und `.claude/settings.json`.
+4. **Legen Sie die Architektur früh fest**, zum Beispiel Schichten und Regeln in der `.codeskimr.toml` des Ordners ([Schichten und Regeln](regeln.md)). Solange kein Code da ist, kann CodeSkimr noch keine Schichten vorschlagen.
+5. **Starten Sie den Agenten.** Sobald er Dateien anlegt, steht `snapshot.stale` auf `true`; `rescan` oder `refresh: "if_stale"` nimmt sie auf. Neue Sprachen brauchen dafür nichts Besonderes.
+
+Binden Sie für die Arbeit des Agenten den **Ordner** ein, nicht die Git-Adresse ([Ordner oder Git](projekte-und-scan.md#ordner-oder-git-welche-projektart-wofür)). Ein Git-Projekt arbeitet auf dem eigenen Klon von CodeSkimr und sieht nur, was auf dem Remote liegt. Änderungen, die der Agent im Arbeitsordner noch nicht gepusht hat, bleiben unsichtbar, und `snapshot.stale` ist immer `null`.
+
 ## Wenn die Werkzeuge fehlen
 
 - Ein Agent liest seine MCP-Einträge beim Start einer Sitzung. Starten Sie eine neue Sitzung; bei Claude Desktop beenden Sie die App ganz.

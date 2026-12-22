@@ -2669,6 +2669,7 @@ export const I18N_KEYS = {
   MCP_USAGE_COL_SIZE: "mcp-usage-col-size",
   MCP_USAGE_COL_TOOLS: "mcp-usage-col-tools",
   MCP_SETUP_INTRO: "mcp-setup-intro",
+  MCP_SETUP_PREPARE: "mcp-setup-prepare",
   MCP_SETUP_PROJECT: "mcp-setup-project",
   MCP_SETUP_PROJECT_PICK: "mcp-setup-project-pick",
   MCP_SETUP_FOLDER: "mcp-setup-folder",

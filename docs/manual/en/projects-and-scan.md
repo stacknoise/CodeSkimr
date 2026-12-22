@@ -137,6 +137,30 @@ The statistics screen shows the hint "Not possible while a scan is running. The 
 
 ![The statistics screen while a scan runs](../../screenshots/scan-progress/scan-locked-petrol.png)
 
+## Folder or Git: which kind of project for what
+
+A project comes from a folder or from a Git address. Both can be scanned and browsed. For an agent that changes code, the folder is the right choice.
+
+| Question                                                         | Folder project                                   | Git project                                                             |
+| ---------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------- |
+| What does CodeSkimr read?                                        | the folder as it is now, unsaved and unpushed changes included | its own clone of the remote state, in the data folder of CodeSkimr      |
+| Does the agent see its own changes that are not pushed yet?      | yes, after `rescan` or with `refresh: "if_stale"` | no, only after commit, push and a new scan                              |
+| `snapshot.stale`                                                 | `true` or `false`                                | always `null`                                                           |
+| Where do layers, rules and baseline live?                        | in the `.codeskimr.toml` of the folder           | in a local project file in the data folder; a file in the repository is ignored |
+| Export instructions as `CLAUDE.md` or `AGENTS.md`                | yes, into the main folder of the project         | no, there is no working folder to write into                            |
+| What is it good for?                                             | code you or an agent is working on right now     | looking at a repository you do not have locally; a fixed branch; documenting someone else's code |
+
+The Git history and the columns branch and commit of the snapshots exist for both, as long as the folder has a `.git` folder.
+
+**Turning a Git project into a folder project.** CodeSkimr cannot change the source of a project. You add the folder as a new project. You can leave the Git project beside it while you carry things over. What hangs on the project and does not come along by itself:
+
+- **Scan history and trends** (drift, hotspots, changes over time) start over with the first scan of the new project.
+- **Layers, rules, baseline and conventions** of a Git project live in the local project file under `project-files/<project number>` in the data folder. Copy `.codeskimr.toml` and `.codeskimr-baseline.toml` from there into the folder before you remove the Git project; removing it deletes them.
+- **Notes, tasks and marks** belong to the project. Save them first with `codeskimr annotations list <project> --json` and create them in the new project with `codeskimr annotations add`.
+- **Instructions for agents** belong to the project too and are deleted with it. Create them again in the new project or import them from a `CLAUDE.md`.
+- **The approval for level 2 and the tool check** have to be given again for the new project.
+- **Credentials** are kept and are not needed.
+
 ## The tab "Scan" and the performance targets
 
 ![A scan that is running, with its stages](../../screenshots/scan-progress/scan-progress-parse-petrol.png)

@@ -160,6 +160,7 @@ function Target() {
     <section class={setup.box}>
       <h2>{t(I18N_KEYS.MCP_SETUP_TARGET)}</h2>
       <p class={setup.note}>{t(I18N_KEYS.MCP_SETUP_INTRO)}</p>
+      <p class={setup.note}>{t(I18N_KEYS.MCP_SETUP_PREPARE)}</p>
       <FolderChoice />
       <ToggleSwitch
         checked={setupCoreTools()}
