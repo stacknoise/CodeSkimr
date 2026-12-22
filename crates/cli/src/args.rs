@@ -188,6 +188,8 @@ pub struct OpenArgs {
 pub struct StartArgs {
     /// Stay in this console window instead of running in the system tray (ADR 0067).
     pub console: bool,
+    /// The start that the system makes at login (ADR 0271): the tray icon without a browser.
+    pub autostart: bool,
 }
 
 /// Arguments of `codeskimr export`.

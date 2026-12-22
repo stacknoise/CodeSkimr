@@ -207,7 +207,10 @@ fn the_console_flag_keeps_the_app_out_of_the_tray() {
         Parsed::Run(invocation) => {
             assert_eq!(
                 invocation.action,
-                Action::Start(StartArgs { console: true })
+                Action::Start(StartArgs {
+                    console: true,
+                    autostart: false
+                })
             );
         }
         Parsed::Display(_) => panic!("the flag runs the app"),

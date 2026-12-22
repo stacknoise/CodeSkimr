@@ -1188,3 +1188,32 @@ pub(crate) const MAX_GIT_SUBJECT_CHARS: usize = 200;
 /// The most characters of a file path of the Git history that are kept (masked first, as above).
 /// Fixed limit (ADR 0221): bounds a text from a foreign repository.
 pub(crate) const MAX_GIT_PATH_CHARS: usize = 500;
+
+/// The name of the entry in the start list of the system: the value in the Windows `Run` key (ADR 0271).
+#[cfg(windows)]
+pub const AUTOSTART_NAME: &str = "CodeSkimr";
+/// The flag the system passes at login: tray icon, no browser (ADR 0271).
+#[cfg(any(windows, target_os = "macos", test))]
+pub const AUTOSTART_FLAG: &str = "--autostart";
+/// The registry key of the programs that start with the login of the user (Windows).
+#[cfg(windows)]
+pub const AUTOSTART_RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+/// Environment variable with the Windows folder, from which the path of `reg.exe` is built so that
+/// no program of the same name in another folder is started.
+#[cfg(windows)]
+pub const AUTOSTART_WINDOWS_ENV: &str = "SystemRoot";
+/// The folder and the name of the registry tool, below the Windows folder.
+#[cfg(windows)]
+pub const AUTOSTART_REG_PROGRAM: [&str; 2] = ["System32", "reg.exe"];
+/// The label of the macOS launch agent and the name of its file without the extension.
+#[cfg(any(target_os = "macos", test))]
+pub const AUTOSTART_LABEL: &str = "app.codeskimr.start";
+/// The extension of a launch agent file.
+#[cfg(any(target_os = "macos", test))]
+pub const AUTOSTART_PLIST_EXTENSION: &str = "plist";
+/// The folder of the launch agents of a user, below the home folder.
+#[cfg(any(target_os = "macos", test))]
+pub const AUTOSTART_AGENT_FOLDER: [&str; 2] = ["Library", "LaunchAgents"];
+/// The environment variable with the home folder (macOS).
+#[cfg(target_os = "macos")]
+pub const AUTOSTART_HOME_ENV: &str = "HOME";

@@ -15,6 +15,7 @@ mod annotation_wire;
 mod annotations;
 #[cfg(test)]
 mod annotations_tests;
+mod autostart;
 mod bridges;
 mod bridges_edit;
 #[cfg(test)]
@@ -206,6 +207,7 @@ use codeskimr_parsing::{
 use codeskimr_server::{CommandApi, PairingDesk};
 use codeskimr_source::{FolderMentions, FolderText};
 
+use crate::autostart::SystemAutostart;
 use crate::bridge_links::StoredBridges;
 use crate::clock::SystemClock;
 use crate::editor_wiring::{expose_editors, register_editors};
@@ -232,6 +234,7 @@ pub(crate) use annotations::{
     CreateInput, DeleteInput, ListInput, UpdateInput,
 };
 use annotations::{AnnotationsSummary, CriticalMark, NoteKind, TaskKind};
+use autostart::{AutostartPorts, AutostartSet, AutostartStatusCommand};
 use bridges::BridgesShow;
 pub(crate) use bridges::bridges_answer;
 use bridges_edit::{BridgesPreview, BridgesSet};
@@ -615,6 +618,7 @@ fn register_views(
     register_preferences(registry, locations)?;
     register_ui_settings(registry, (locations, global))?;
     register_log(registry, locations)?;
+    register_autostart(registry)?;
     register_conventions(registry, catalog, (global, locations))?;
     add(registry, effective_settings(locations, global)?)?;
     add(
@@ -949,6 +953,20 @@ fn register_log(registry: &mut Registry, locations: &Locations) -> Result<(), Co
     add(registry, LogOpenFolder { ports })
 }
 
+/// The commands of the switch "Start with the login" (ADR 0271).
+fn register_autostart(registry: &mut Registry) -> Result<(), CodedError> {
+    let ports = Arc::new(AutostartPorts {
+        entry: Arc::new(SystemAutostart),
+    });
+    add(
+        registry,
+        AutostartStatusCommand {
+            ports: ports.clone(),
+        },
+    )?;
+    add(registry, AutostartSet { ports })
+}
+
 /// Registers one command, with the registry's refusal as a coded failure.
 fn add<C: Command>(registry: &mut Registry, command: C) -> Result<(), CodedError> {
     registry.register(command).map_err(CodedError::caused_by)
@@ -979,6 +997,13 @@ fn expose_project_file(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ProjectFileOpen>()?;
     api.expose::<UnusedKeep>()?;
     api.expose::<UnusedLift>()?;
+    Ok(())
+}
+
+/// The commands of the start with the login.
+fn expose_autostart(api: &mut CommandApi) -> Result<(), CodedError> {
+    api.expose::<AutostartStatusCommand>()?;
+    api.expose::<AutostartSet>()?;
     Ok(())
 }
 
@@ -1065,6 +1090,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     expose_scans(api)?;
     expose_settings(api)?;
     expose_log(api)?;
+    expose_autostart(api)?;
     api.expose::<HtmlExport>()?;
     expose_instructions(api)?;
     expose_annotations(api)

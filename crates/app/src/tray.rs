@@ -128,7 +128,8 @@ pub(crate) fn detach(
 }
 
 /// Shows the tray icon and keeps the program in it until the user picks "Quit". The browser opens
-/// once at the start and again for every "Open" in the menu.
+/// once at the start (unless `open_at_start` is false, as after the start at login, ADR 0271) and
+/// again for every "Open" in the menu.
 ///
 /// # Errors
 /// `APP-603` if the icon cannot be shown.
@@ -137,13 +138,15 @@ pub(crate) fn show(
     global: &GlobalOptions,
     locations: &Locations,
     labels: &TrayLabels,
-    server_ended: &AtomicBool,
+    (open_at_start, server_ended): (bool, &AtomicBool),
 ) -> Result<(), CodedError> {
     std::thread::scope(|threads| {
         let open = || {
             threads.spawn(|| open_browser(global, locations));
         };
-        open();
+        if open_at_start {
+            open();
+        }
         let log = || {
             let _ = browser::open(&log_path(locations));
         };
@@ -160,7 +163,7 @@ pub(crate) fn show(
     _global: &GlobalOptions,
     _locations: &Locations,
     _labels: &TrayLabels,
-    _server_ended: &AtomicBool,
+    _start: (bool, &AtomicBool),
 ) -> Result<(), CodedError> {
     Err(CodedError::new(ErrorCode::TrayStartFailed))
 }
@@ -195,7 +198,10 @@ mod tests {
 
     #[test]
     fn the_console_flag_keeps_the_window_where_a_tray_exists() {
-        let console = StartArgs { console: true };
+        let console = StartArgs {
+            console: true,
+            autostart: false,
+        };
         assert_eq!(mode(console, &no_env), Start::Console);
     }
 

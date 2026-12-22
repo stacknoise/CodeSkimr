@@ -55,6 +55,8 @@ starts the server and opens the browser; the UI is part of the program (build `w
 
 **Windows and macOS.** CodeSkimr moves into the system tray: the console window closes at once, and the tray icon has the menu "Open CodeSkimr", "Show log" and "Quit CodeSkimr" (the log is `codeskimr.log` in the data folder).
 
+**Start with the login.** In "Settings", tab "Appearance", the switch "Start CodeSkimr automatically when I log in" turns on the start with the system. CodeSkimr then runs in the tray after every login without opening the browser; you open it from the icon. The switch is off by default. It creates an entry in the start list of your user account (Windows: "Startup" in the Task Manager; macOS: "Login Items" in the system settings) and reads it from there again: if you remove the entry there, the switch shows "off" again. If you move the program, switch it off and on once so that the entry points to the new place.
+
 **`codeskimr --console` and Linux.** **Keep the console window open as long as you use CodeSkimr:** the program runs in that window, and closing it ends the server.
 
 - The status bar of the UI then shows "Not connected" and "Is CodeSkimr still running? Do not close the console window."
