@@ -804,3 +804,22 @@ pub const SEVERAL_TARGETS: usize = 2;
 
 /// The mark that starts a default value in a signature when a pack names none (ADR 0262).
 pub const SIGNATURE_ASSIGN_MARK: &str = "=";
+
+/// Log event: one file took long to analyse.
+pub const LOG_ANALYZE_SLOW_FILE: &str = "analyze_slow_file";
+/// Log event: the analysis made no progress for a while; names the files still in work.
+pub const LOG_ANALYZE_STALLED: &str = "analyze_stalled";
+/// Log event: how the analysis of a scan went, also for a scan that was stopped.
+pub const LOG_ANALYZE_SUMMARY: &str = "analyze_summary";
+/// A file whose analysis takes at least this long is logged, in milliseconds.
+pub const SLOW_FILE_MS: u64 = 2_000;
+/// How often the analysis is looked at while it runs, in milliseconds.
+pub const STALL_CHECK_MS: u64 = 5_000;
+/// Waiting for the progress lock that adds up to this much is logged, in milliseconds.
+pub const WAIT_WARN_MS: u64 = 1_000;
+/// Microseconds in a millisecond.
+pub const MICROS_PER_MS: u64 = 1_000;
+/// Marks a worker that analyses no file.
+pub const IDLE_SLOT: usize = 0;
+/// A slot holds the index of its file plus this, so that `IDLE_SLOT` stays free.
+pub const SLOT_OFFSET: usize = 1;

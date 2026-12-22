@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::num::NonZeroUsize;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError, mpsc};
 use std::thread;
 use std::time::Instant;
 
@@ -16,6 +16,7 @@ use codeskimr_domain::{
 
 use codeskimr_codes::{Coded, ErrorCode};
 
+use super::analyze_watch::{Watch, log_slow};
 use super::carry::Carried;
 use super::flow::{Interruption, Stage, StageContext};
 use super::naming_log;
@@ -770,6 +771,13 @@ struct Shared {
     first_id: u64,
 }
 
+/// The path of the file at `index`, for the log; empty if there is none.
+fn path_at(due: &[&DiscoveredFile], index: usize) -> String {
+    due.get(index)
+        .map(|file| file.path.as_str().to_owned())
+        .unwrap_or_default()
+}
+
 /// The result of one file, with the index of the file in the list of due files.
 type Slot = (usize, Result<Outcome, Interruption>);
 
@@ -914,10 +922,18 @@ impl AnalyzeStage {
             first_id: self.ids.reserve(count_u64(due) * FILE_ID_BLOCK),
             stopped: AtomicBool::new(false),
         };
-        let workers = analyze_workers(self.max_workers);
+        let workers = analyze_workers(self.max_workers).min(due.len().max(MIN_WORKERS));
+        let watch = Watch::new(workers);
+        let (shared_ref, watch_ref) = (&shared, &watch);
+        let (finished, watching) = mpsc::channel();
         let mut slots: Vec<Slot> = thread::scope(|scope| {
-            let handles: Vec<_> = (0..workers.min(due.len().max(MIN_WORKERS)))
-                .map(|_| scope.spawn(|| self.work(run, due, &shared, ctx)))
+            scope.spawn(move || {
+                watch_ref.watch(due.len(), &watching, |index| path_at(due, index));
+            });
+            let handles: Vec<_> = (0..workers)
+                .map(|worker| {
+                    scope.spawn(move || self.work(worker, (run, due), (shared_ref, watch_ref), ctx))
+                })
                 .collect();
             let mut all = Vec::new();
             for handle in handles {
@@ -926,8 +942,10 @@ impl AnalyzeStage {
                     Err(_) => all.push((usize::MAX, Err(internal_failure()))),
                 }
             }
+            drop(finished);
             all
         });
+        watch.summary(due.len(), ctx.is_cancelled());
         slots.sort_by_key(|(index, _)| *index);
         slots.into_iter().map(|(_, result)| result).collect()
     }
@@ -935,9 +953,9 @@ impl AnalyzeStage {
     /// One worker: takes files until none is left or another worker failed.
     fn work(
         &self,
-        run: &ScanRun,
-        due: &[&DiscoveredFile],
-        shared: &Shared,
+        worker: usize,
+        (run, due): (&ScanRun, &[&DiscoveredFile]),
+        (shared, watch): (&Shared, &Watch),
         ctx: &StageContext<'_>,
     ) -> Vec<Slot> {
         let total = count(due);
@@ -945,12 +963,20 @@ impl AnalyzeStage {
         while !shared.stopped.load(Ordering::Relaxed) {
             let index = shared.next.fetch_add(INDEX_STEP, Ordering::Relaxed);
             let Some(file) = due.get(index) else { break };
+            watch.begin(worker, index);
+            let started = Instant::now();
             let result = self.analyze_one(run, file, shared.block(index), ctx);
+            if watch.end(worker, started.elapsed()) {
+                log_slow(file.path.as_str(), started.elapsed());
+            }
             shared.stopped.fetch_or(result.is_err(), Ordering::Relaxed);
+            let waiting = Instant::now();
             let mut done = shared.done.lock().unwrap_or_else(PoisonError::into_inner);
             *done += DONE_STEP;
             ctx.progress(*done, total);
+            let counted = *done;
             drop(done);
+            watch.waited(waiting.elapsed(), counted);
             mine.push((index, result));
         }
         mine
