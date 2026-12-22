@@ -146,3 +146,37 @@ fn a_line_break_at_the_very_start_does_not_cut_the_answer_to_its_first_line() {
     assert!(answer.cut);
     assert!(answer.text.len() > LOG_ANSWER_TEXT_MAX / 2);
 }
+
+fn pending(project: Option<u64>) -> Pending {
+    Pending {
+        started: Instant::now(),
+        at_ms: 0,
+        client: String::new(),
+        keep_answer: false,
+        transport: McpTransport::Stdio,
+        tool: String::new(),
+        shaped: Shaped {
+            project,
+            ..Shaped::default()
+        },
+    }
+}
+
+#[test]
+fn a_call_without_a_project_argument_is_logged_with_the_default_project() {
+    assert_eq!(
+        pending(None).with_default_project(Some(9)).shaped.project,
+        Some(9)
+    );
+    assert_eq!(
+        pending(Some(3))
+            .with_default_project(Some(9))
+            .shaped
+            .project,
+        Some(3)
+    );
+    assert_eq!(
+        pending(None).with_default_project(None).shaped.project,
+        None
+    );
+}

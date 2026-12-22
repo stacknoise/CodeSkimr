@@ -386,6 +386,7 @@ fn a_gone_symbol_is_removed_with_the_names_that_still_point_at_it() {
         .into_iter()
         .map(|target| PendingReference {
             arguments: None,
+            type_arguments: None,
             from: SymbolId::new(202),
             file: FileId::new(21),
             span: span(3),

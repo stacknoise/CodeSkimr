@@ -57,6 +57,8 @@ struct Occurrence<'t> {
     module: Option<String>,
     /// For a call: the byte range of its argument list and the number of arguments in it (ADR 0191).
     arguments: Option<(Range<usize>, u16)>,
+    /// The number of type arguments written at the name, if the pack counts them (ADR 0274).
+    type_arguments: Option<u16>,
 }
 
 /// Everything the query reports about a file, in the order it was found.
@@ -226,19 +228,20 @@ impl<'t> Facts<'t> {
                     .flatten(),
                 module,
                 arguments: argument_count(roles.arguments),
+                type_arguments: type_arguments_of(ctx, node),
             });
             return;
         };
-        for name in names {
-            self.occurrences.push(Occurrence {
+        self.occurrences
+            .extend(names.into_iter().map(|name| Occurrence {
                 kind,
                 name: node,
                 bound: false,
                 text: Some(name),
                 module: None,
                 arguments: None,
-            });
-        }
+                type_arguments: None,
+            }));
     }
 
     /// Keeps the most specific thing the syntax says about the receiver of a name.
@@ -392,6 +395,7 @@ fn named<'t>(occurrence: &Occurrence<'t>, name: &str) -> Occurrence<'t> {
         text: Some(name.to_owned()),
         module: occurrence.module.clone(),
         arguments: occurrence.arguments.clone(),
+        type_arguments: occurrence.type_arguments,
     }
 }
 
@@ -480,6 +484,11 @@ fn argument_count(list: Option<Node<'_>>) -> Option<(Range<usize>, u16)> {
     Some((list.byte_range(), u16::try_from(count).ok()?))
 }
 
+/// The number of type arguments written at an occurrence, if the pack counts them (ADR 0274).
+fn type_arguments_of(ctx: &SymbolContext<'_>, name: Node<'_>) -> Option<u16> {
+    ctx.pack.generics.as_ref()?.written(name)
+}
+
 /// The name an occurrence stands for: the text given with it, else the name as the code writes it.
 fn written_name<'a>(ctx: &'a SymbolContext<'_>, occurrence: &'a Occurrence<'_>) -> Cow<'a, str> {
     occurrence.text.as_deref().map_or_else(
@@ -528,6 +537,7 @@ fn pending_reference(
             None => free_receiver(ctx, from.kind, occurrence.kind),
         },
         arguments: occurrence.arguments.as_ref().map(|(_, count)| *count),
+        type_arguments: occurrence.type_arguments,
     }))
 }
 

@@ -95,6 +95,7 @@ fn next_snapshot(
     let names = (1..=pending).filter_map(|n| {
         Some(PendingReference {
             arguments: None,
+            type_arguments: None,
             from: SymbolId::new(SYMBOLS + 1),
             file: FileId::new(first),
             span: span(1)?,

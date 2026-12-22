@@ -235,7 +235,7 @@ Die Seite „Gibt es das schon?“ in der Navigation stellt dieselben Fragen wie
 
 ## Das MCP-Log in der App
 
-Die Seite „MCP-Log“ in der Navigation zeigt jeden Aufruf, den ein Agent oder Werkzeug über MCP gemacht hat: wann, welcher Client (Name und Version in eigenen Spalten; die Version steht nach dem letzten Leerzeichen, wenn sie mit einer Ziffer beginnt, sonst bleibt sie leer), welches Werkzeug, für welches Projekt und Symbol, wie lange es dauerte, wie groß die Antwort war und ob er fehlschlug.
+Die Seite „MCP-Log“ in der Navigation zeigt jeden Aufruf, den ein Agent oder Werkzeug über MCP gemacht hat: wann, welcher Client (Name und Version in eigenen Spalten; die Version steht nach dem letzten Leerzeichen, wenn sie mit einer Ziffer beginnt, sonst bleibt sie leer), welches Werkzeug, für welches Projekt und Symbol, wie lange es dauerte, wie groß die Antwort war und ob er fehlschlug. Nennt der Agent kein Projekt, steht das Projekt, das der MCP-Server tatsächlich verwendet hat, also sein Standardprojekt (zum Beispiel das aus `--project` oder dem Arbeitsordner), auch bei Werkzeugen, die kein Projekt brauchen; Einträge von früher bleiben leer.
 
 Ein Klick auf den Werkzeugnamen einer Zeile öffnet die Einzelheiten des Aufrufs mit seinen Parametern in einem Fenster (Esc oder „Schließen“ schließt es); ein Klick auf den Symbolnamen zeigt es im Explorer. Die Antworten selbst stehen nur im Log, wenn der Schalter „Antworten speichern“ in den MCP-Einstellungen beim Start des Aufrufs an war. Dann zeigt „Antwort anzeigen“ im Fenster den Text; sonst bleibt der Knopf grau und nennt den Grund.
 

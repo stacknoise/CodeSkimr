@@ -235,7 +235,7 @@ The page "Exists already?" in the navigation asks the same questions as `find_co
 
 ## The MCP log in the app
 
-The page "MCP log" in the navigation shows every call that an agent or tool made through MCP: when, which client (name and version in their own columns; the version is what follows the last space if it starts with a digit, otherwise it stays empty), which tool, for which project and symbol, how long it took, how big the answer was and whether it failed.
+The page "MCP log" in the navigation shows every call that an agent or tool made through MCP: when, which client (name and version in their own columns; the version is what follows the last space if it starts with a digit, otherwise it stays empty), which tool, for which project and symbol, how long it took, how big the answer was and whether it failed. If the agent names no project, the log shows the project the MCP server really used, that is its default project (for example the one from `--project` or the working folder), also for tools that need no project; older entries stay empty.
 
 A click on the tool name of a row opens the details of the call and its parameters in a window (Esc or "Close" closes it); a click on the symbol name shows it in the explorer. The answers themselves are in the log only if the switch "Keep answers" of the MCP settings was on when the call started. Then "Show answer" shows the text in the window; otherwise the button stays grey and says why.
 

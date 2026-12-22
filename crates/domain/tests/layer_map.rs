@@ -3,7 +3,7 @@
 #[cfg(test)]
 mod tests {
     use codeskimr_domain::{
-        Layer, LayerEdge, LayerName, LayoutParams, NodeSize, QualifiedName, layer_map,
+        Layer, LayerEdge, LayerName, LayoutParams, NodeSize, ProbableEdge, QualifiedName, layer_map,
     };
 
     const SIZE: NodeSize = NodeSize {
@@ -42,7 +42,7 @@ mod tests {
     #[test]
     fn declared_layers_sit_in_their_declared_order_from_top_to_bottom() {
         let layers = [layer("ui"), layer("app"), layer("domain")];
-        let map = layer_map(&layers, &[edge("domain", "ui")], SIZE, &PARAMS).unwrap();
+        let map = layer_map(&layers, &[edge("domain", "ui")], &[], SIZE, &PARAMS).unwrap();
         let rows: Vec<u32> = map.layout.placements.iter().map(|p| p.rank).collect();
         assert_eq!(rows, [0, 1, 2]);
         let tops: Vec<u32> = map.layout.placements.iter().map(|p| p.y).collect();
@@ -52,7 +52,7 @@ mod tests {
     #[test]
     fn a_layer_without_edges_still_gets_a_box() {
         let layers = [layer("ui"), layer("app")];
-        let map = layer_map(&layers, &[], SIZE, &PARAMS).unwrap();
+        let map = layer_map(&layers, &[], &[], SIZE, &PARAMS).unwrap();
         assert_eq!(map.names.len(), 2);
         assert_eq!(map.layout.placements.len(), 2);
     }
@@ -60,7 +60,7 @@ mod tests {
     #[test]
     fn a_layer_only_the_edges_name_is_added_after_the_declared_ones() {
         let layers = [layer("ui")];
-        let map = layer_map(&layers, &[edge("ui", "gone")], SIZE, &PARAMS).unwrap();
+        let map = layer_map(&layers, &[edge("ui", "gone")], &[], SIZE, &PARAMS).unwrap();
         let names: Vec<&str> = map.names.iter().map(LayerName::as_str).collect();
         assert_eq!(names, ["ui", "gone"]);
         assert!(map.layout.placements[1].rank > map.layout.placements[0].rank);
@@ -69,13 +69,13 @@ mod tests {
     #[test]
     fn a_name_that_is_declared_twice_is_one_box() {
         let layers = [layer("ui"), layer("ui")];
-        let map = layer_map(&layers, &[], SIZE, &PARAMS).unwrap();
+        let map = layer_map(&layers, &[], &[], SIZE, &PARAMS).unwrap();
         assert_eq!(map.names.len(), 1);
     }
 
     #[test]
     fn no_layers_and_no_edges_give_an_empty_picture() {
-        let map = layer_map(&[], &[], SIZE, &PARAMS).unwrap();
+        let map = layer_map(&[], &[], &[], SIZE, &PARAMS).unwrap();
         assert_eq!(map.names.len(), 0);
         assert_eq!(map.layout.width, 0);
     }
@@ -88,7 +88,25 @@ mod tests {
             edge("app", "domain"),
             edge("ui", "domain"),
         ];
-        let first = layer_map(&layers, &edges, SIZE, &PARAMS).unwrap();
-        assert_eq!(first, layer_map(&layers, &edges, SIZE, &PARAMS).unwrap());
+        let first = layer_map(&layers, &edges, &[], SIZE, &PARAMS).unwrap();
+        assert_eq!(
+            first,
+            layer_map(&layers, &edges, &[], SIZE, &PARAMS).unwrap()
+        );
+    }
+
+    #[test]
+    fn a_probable_dependency_keeps_the_declared_rows_and_ignores_unknown_layers() {
+        let layers = [layer("a"), layer("b"), layer("c")];
+        let probable = |from: &str, to: &str| ProbableEdge {
+            from: name(from),
+            to: name(to),
+            places: 1,
+        };
+        let hints = [probable("a", "c"), probable("a", "gone")];
+        let map = layer_map(&layers, &[edge("b", "c")], &hints, SIZE, &PARAMS).unwrap();
+        let rows: Vec<u32> = map.layout.placements.iter().map(|p| p.rank).collect();
+        assert_eq!(rows, [0, 1, 2]);
+        assert_eq!(map.names.len(), 3);
     }
 }

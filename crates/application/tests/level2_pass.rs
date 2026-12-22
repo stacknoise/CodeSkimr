@@ -287,6 +287,7 @@ mod cases {
             max_arguments: None,
             form: codeskimr_domain::CallForm::Member,
             return_type: None,
+            type_parameters: None,
             id: SymbolId::new(id),
             file,
             kind: codeskimr_domain::SymbolKind::Enum,
@@ -1208,6 +1209,7 @@ mod cases {
         .unwrap();
         PendingReference {
             arguments: None,
+            type_arguments: None,
             from: SymbolId::new(1),
             file: FileId::new(file),
             span,

@@ -824,6 +824,7 @@ impl ServerHandler for McpServer {
                 &context,
                 (&request.name, arguments),
             )
+            .map(|pending| pending.with_default_project(self.tools.default_project_id()))
         });
         let outcome = if self.switched_on() {
             self.run_blocking(request, client_name(&context)).await?

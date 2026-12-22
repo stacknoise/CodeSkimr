@@ -87,6 +87,8 @@ pub fn symbol(
         form: codeskimr_domain::CallForm::Member,
         // A function reports its return type, so that every round trip of a symbol checks it.
         return_type: (kind == SymbolKind::Function).then(|| "Money".to_owned()),
+        // A class counts its type parameters, so that every round trip of a symbol checks them.
+        type_parameters: (kind == SymbolKind::Class).then_some(2),
         id: SymbolId::new(id),
         file: FileId::new(file),
         kind,
