@@ -1,4 +1,4 @@
-# 0271 – Snapshots are kept until the user deletes them
+# 0272 – Snapshots are kept until the user deletes them
 
 Status: proposed
 
