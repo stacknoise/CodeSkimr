@@ -5,7 +5,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { useKeydown } from "../../shared/keys/keydown";
 import { useLayer } from "../../shared/keys/layers";
 
-import { EXPLORER_ROUTE } from "../../app/consts";
+import { BRIDGES_ROUTE, EXPLORER_ROUTE } from "../../app/consts";
 import { navigate } from "../../app/router";
 import { activeProject, closeProject, openProject } from "../../shared/project/active";
 import { PROJECT_TAB } from "./consts";
@@ -44,10 +44,11 @@ function Empty() {
   );
 }
 
-/** Makes the project the active one and shows its structure. */
+/** Makes the project the active one and shows its structure; a main project has no structure of
+ * its own, so it opens in the bridges, where its data is. */
 function openInExplorer(id: number): void {
   openProject(id);
-  navigate(EXPLORER_ROUTE.path);
+  navigate(groupOf(id) === null ? EXPLORER_ROUTE.path : BRIDGES_ROUTE.path);
 }
 
 /** Whoever looks at a project sees what the machine has now, not what it had at the last scan. */
