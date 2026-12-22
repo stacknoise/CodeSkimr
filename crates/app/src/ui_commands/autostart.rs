@@ -2,8 +2,9 @@
 //! operating system says now, and switching the entry on or off.
 //!
 //! No command takes a path or a program: the entry always points at the program that is running.
-//! Changing it is a change to the start list of the user's account, so it needs the right to manage,
-//! and it is refused in a remote or screenless session, where a start at login makes no sense.
+//! Changing it is a change to the start list of the user's account, so it needs the right to manage
+//! and the token. Whoever holds both, also over REST, can switch it (ADR 0271); the server listens
+//! on the loopback address only.
 
 use std::sync::Arc;
 

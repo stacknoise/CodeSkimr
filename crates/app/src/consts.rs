@@ -1203,7 +1203,7 @@ pub const AUTOSTART_RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVer
 #[cfg(windows)]
 pub const AUTOSTART_WINDOWS_ENV: &str = "SystemRoot";
 /// The folder and the name of the registry tool, below the Windows folder.
-#[cfg(windows)]
+#[cfg(any(windows, test))]
 pub const AUTOSTART_REG_PROGRAM: [&str; 2] = ["System32", "reg.exe"];
 /// The label of the macOS launch agent and the name of its file without the extension.
 #[cfg(any(target_os = "macos", test))]
