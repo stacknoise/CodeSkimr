@@ -84,6 +84,10 @@ pub struct PendingReference {
     pub receiver: Option<Receiver>,
     /// The number of arguments of a call, if the pack reports it (ADR 0191); `None` is "not known".
     pub arguments: Option<u16>,
+    /// The number of type arguments written behind the name (`2` for `Pair<A, B>`, `0` for
+    /// `Pair`), if the pack counts them (ADR 0274); `None` is "not known". A type of the project
+    /// with another number of type parameters is not meant by the name.
+    pub type_arguments: Option<u16>,
 }
 
 /// The syntax fingerprints of one function-like symbol (blueprint 10.4).

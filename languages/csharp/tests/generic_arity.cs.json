@@ -1,0 +1,497 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 27,
+      "operands": null,
+      "operators": null,
+      "symbol": "generic_arity.cs"
+    },
+    {
+      "decisions": null,
+      "loc": 27,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Arity"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Arity.Box"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Demo.Arity.Box.Wrap"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        3,
+        3
+      ],
+      "symbol": "Demo.Arity.Box.Empty"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Arity.Box"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Demo.Arity.Box.Copy"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        4,
+        4
+      ],
+      "symbol": "Demo.Arity.Box.Make"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Arity.Pair"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Arity.Only"
+    },
+    {
+      "decisions": null,
+      "loc": 14,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Arity.Use"
+    },
+    {
+      "decisions": 0,
+      "loc": 11,
+      "operands": [
+        15,
+        19
+      ],
+      "operators": [
+        3,
+        7
+      ],
+      "symbol": "Demo.Arity.Use.Run"
+    }
+  ],
+  "loc": 27,
+  "references": [
+    {
+      "at": "4:18",
+      "from": "Demo.Arity.Box.Wrap",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Box"
+    },
+    {
+      "at": "4:22",
+      "from": "Demo.Arity.Box.Wrap",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "4:33",
+      "from": "Demo.Arity.Box.Wrap",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "5:18",
+      "from": "Demo.Arity.Box.Empty",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Box"
+    },
+    {
+      "at": "5:22",
+      "from": "Demo.Arity.Box.Empty",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "5:39",
+      "from": "Demo.Arity.Box.Empty",
+      "kind": "call",
+      "receiver": null,
+      "target": "Wrap"
+    },
+    {
+      "at": "5:52",
+      "from": "Demo.Arity.Box.Empty",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "8:28",
+      "from": "Demo.Arity.Box.Value",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "10:18",
+      "from": "Demo.Arity.Box.Copy",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Box"
+    },
+    {
+      "at": "10:22",
+      "from": "Demo.Arity.Box.Copy",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "10:30",
+      "from": "Demo.Arity.Box.Copy",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Box"
+    },
+    {
+      "at": "10:34",
+      "from": "Demo.Arity.Box.Copy",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "11:18",
+      "from": "Demo.Arity.Box.Make",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Box"
+    },
+    {
+      "at": "11:22",
+      "from": "Demo.Arity.Box.Make",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "11:35",
+      "from": "Demo.Arity.Box.Make",
+      "kind": "read",
+      "receiver": null,
+      "target": "Box"
+    },
+    {
+      "at": "11:39",
+      "from": "Demo.Arity.Box.Make",
+      "kind": "call",
+      "receiver": "named Box",
+      "target": "Wrap"
+    },
+    {
+      "at": "11:52",
+      "from": "Demo.Arity.Box.Make",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "14:32",
+      "from": "Demo.Arity.Pair.First",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "A"
+    },
+    {
+      "at": "14:41",
+      "from": "Demo.Arity.Pair.Second",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "B"
+    },
+    {
+      "at": "22:18",
+      "from": "Demo.Arity.Use.Run",
+      "kind": "read",
+      "receiver": null,
+      "target": "Box"
+    },
+    {
+      "at": "22:22",
+      "from": "Demo.Arity.Use.Run",
+      "kind": "call",
+      "receiver": "named Box",
+      "target": "Wrap"
+    },
+    {
+      "at": "23:19",
+      "from": "Demo.Arity.Use.Run",
+      "kind": "call",
+      "receiver": null,
+      "target": "nameof"
+    },
+    {
+      "at": "23:26",
+      "from": "Demo.Arity.Use.Run",
+      "kind": "read",
+      "receiver": null,
+      "target": "Box"
+    },
+    {
+      "at": "24:26",
+      "from": "Demo.Arity.Use.Run",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Box"
+    },
+    {
+      "at": "25:28",
+      "from": "Demo.Arity.Use.Run",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Box"
+    },
+    {
+      "at": "26:26",
+      "from": "Demo.Arity.Use.Run",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Pair"
+    },
+    {
+      "at": "27:8",
+      "from": "Demo.Arity.Use.Run",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Box"
+    },
+    {
+      "at": "27:27",
+      "from": "Demo.Arity.Use.Run",
+      "kind": "read",
+      "receiver": null,
+      "target": "Box"
+    },
+    {
+      "at": "27:31",
+      "from": "Demo.Arity.Use.Run",
+      "kind": "call",
+      "receiver": "named Box",
+      "target": "Wrap"
+    },
+    {
+      "at": "28:23",
+      "from": "Demo.Arity.Use.Run",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Box"
+    },
+    {
+      "at": "29:20",
+      "from": "Demo.Arity.Use.Run",
+      "kind": "call",
+      "receiver": null,
+      "target": "nameof"
+    },
+    {
+      "at": "29:27",
+      "from": "Demo.Arity.Use.Run",
+      "kind": "read",
+      "receiver": null,
+      "target": "Only"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "generic_arity.cs",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-32:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "Demo.Arity",
+      "parent": "generic_arity.cs",
+      "signature": null,
+      "span": "0:0-32:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Arity.Box",
+      "parent": "Demo.Arity",
+      "signature": null,
+      "span": "2:0-6:1",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Arity.Box.Wrap",
+      "parent": "Demo.Arity.Box",
+      "signature": "public static Box<T> Wrap<T>(T value)",
+      "span": "4:4-4:56",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Arity.Box.Empty",
+      "parent": "Demo.Arity.Box",
+      "signature": "public static Box<T> Empty<T>()",
+      "span": "5:4-5:57",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "record",
+      "name": "Demo.Arity.Box",
+      "parent": "Demo.Arity",
+      "signature": null,
+      "span": "8:0-12:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Demo.Arity.Box.Value",
+      "parent": "Demo.Arity.Box",
+      "signature": null,
+      "span": "8:28-8:35",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Arity.Box.Copy",
+      "parent": "Demo.Arity.Box",
+      "signature": "public static Box<T> Copy(Box<T> other)",
+      "span": "10:4-10:53",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Arity.Box.Make",
+      "parent": "Demo.Arity.Box",
+      "signature": "public static Box<T> Make()",
+      "span": "11:4-11:57",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "record",
+      "name": "Demo.Arity.Pair",
+      "parent": "Demo.Arity",
+      "signature": null,
+      "span": "14:0-14:51",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Demo.Arity.Pair.First",
+      "parent": "Demo.Arity.Pair",
+      "signature": null,
+      "span": "14:32-14:39",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Demo.Arity.Pair.Second",
+      "parent": "Demo.Arity.Pair",
+      "signature": null,
+      "span": "14:41-14:49",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Arity.Only",
+      "parent": "Demo.Arity",
+      "signature": null,
+      "span": "16:0-16:28",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Arity.Use",
+      "parent": "Demo.Arity",
+      "signature": null,
+      "span": "18:0-31:1",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Arity.Use.Run",
+      "parent": "Demo.Arity.Use",
+      "signature": "public static void Run()",
+      "span": "20:4-30:5",
+      "static": true,
+      "visibility": "public"
+    }
+  ]
+}

@@ -24,6 +24,8 @@ fn name(
 ) -> PendingReference {
     PendingReference {
         arguments: None,
+        // The count of the type arguments is kept as written, so every round trip checks it.
+        type_arguments: Some(3),
         from: SymbolId::new(from),
         file: FileId::new(file),
         span: span(line),

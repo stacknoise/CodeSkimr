@@ -129,6 +129,15 @@ ignore_arguments = true
 [patterns]
 judged = true
 
+# `Result` and `Result<T>` are two types: the number of type parameters of a declaration and of type
+# arguments of a name tells them apart (ADR 0274).
+[generics]
+declaration_list = "type_parameter_list"
+declaration_item = "type_parameter"
+use_node = "generic_name"
+use_list = "type_argument_list"
+use_separator = ","
+
 # Number of arguments of a call against the parameters of a callable (ADR 0191).
 [arguments]
 variadic = ["params "]

@@ -209,6 +209,10 @@ pub struct Symbol {
     /// from the declaration (ADR 0231); `None` if the pack reports none or the result has no single
     /// type name.
     pub return_type: Option<String>,
+    /// The number of type parameters a type declares (`2` for `Pair<A, B>`, `0` for `Pair`), as
+    /// its pack counts them (ADR 0274); `None` if the pack does not count them or the symbol is no
+    /// type. Types of one name that differ in this number are different types.
+    pub type_parameters: Option<u16>,
 }
 
 #[cfg(test)]

@@ -505,6 +505,8 @@ struct NewSymbol {
     signature: Option<String>,
     /// The simple name of the result type of a callable (ADR 0231).
     return_type: Option<String>,
+    /// The number of type parameters of a type, if the pack counts them (ADR 0274).
+    type_parameters: Option<u16>,
     doc: Option<String>,
     has_body: bool,
     /// What is written at the declaration: test code, entry point.
@@ -602,6 +604,7 @@ impl Builder<'_, '_> {
                 is_static: false,
                 signature: None,
                 return_type: None,
+                type_parameters: None,
                 doc: None,
                 has_body: false,
                 written: Written::default(),
@@ -631,6 +634,7 @@ impl Builder<'_, '_> {
                 is_static: false,
                 signature: None,
                 return_type: None,
+                type_parameters: None,
                 doc: None,
                 has_body: false,
                 // A file that is a symbol (a report) is started, not called: an entry point.
@@ -846,6 +850,7 @@ impl Builder<'_, '_> {
             span: new.span,
             signature: new.signature,
             return_type: new.return_type,
+            type_parameters: new.type_parameters,
             doc: new.doc,
             origin: SymbolOrigin::Syntax,
         });
@@ -937,10 +942,22 @@ fn new_symbol(
                 .any(|word| pack.static_keywords.contains(*word)),
         signature: signature_of(kind, declaration, ctx),
         return_type: return_type_of(kind, declaration, ctx),
+        type_parameters: type_parameters_of(kind, declaration, ctx),
         doc: doc(ctx, &declaration.docs),
         has_body: has_body(pack, declaration.node),
         written,
     })
+}
+
+/// The number of type parameters a type declares, if the pack lists the nodes that hold them
+/// (ADR 0274); any other symbol has none counted.
+fn type_parameters_of(
+    kind: SymbolKind,
+    declaration: &Declaration<'_>,
+    ctx: &SymbolContext<'_>,
+) -> Option<u16> {
+    let rules = ctx.pack.generics.as_ref()?;
+    kind.is_type().then(|| rules.declared(declaration.node))?
 }
 
 /// The path of a file as the names inside it start: the folders that the pack leaves out are gone

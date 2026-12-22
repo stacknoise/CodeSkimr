@@ -39,6 +39,7 @@ mod fingerprints;
 mod flow;
 mod function_export_macro;
 mod function_type_annotation;
+mod generics;
 mod grammar;
 mod highlight;
 mod import_filter;
