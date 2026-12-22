@@ -63,6 +63,15 @@ function markClass(row: TreeRow): string | undefined {
   return mark === undefined ? undefined : live[mark];
 }
 
+/** The name of the mark of a row, for the tests and for anything that reads the marks from outside. */
+function markName(row: TreeRow): string | undefined {
+  return row.removed === true
+    ? MARK.removed
+    : row.target === null
+      ? undefined
+      : explorerMarks.of(row.target.name);
+}
+
 /** Whether a folded row hides something the last scan changed: a mark on a name at or below the
  * names it holds. Then a dot shows it; nothing opens by itself. */
 function hidesChange(row: TreeRow): boolean {
@@ -182,6 +191,7 @@ function Item(props: {
         top: `${props.index * ROW_HEIGHT_PX}px`,
         "padding-left": `${indent(row().depth)}px`,
       }}
+      data-mark={markName(row())}
       aria-level={row().depth + 1}
       aria-setsize={props.place?.size}
       aria-posinset={props.place?.position}
@@ -193,7 +203,7 @@ function Item(props: {
       }}
     >
       <Show when={hidesChange(row())}>
-        <span class={styles.changeDot} aria-hidden={true} />
+        <span class={styles.changeDot} data-change-dot aria-hidden={true} />
       </Show>
       <Caret row={row()} onToggle={props.actions.onToggle} />
       <RowContent row={row()} />

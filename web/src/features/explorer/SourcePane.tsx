@@ -13,7 +13,9 @@ import { sourceWidth } from "./layout";
 import { lineRange } from "./format";
 import { type Segment, segments } from "./segments";
 import { currentMember, currentType, explorerPlace, focusedLine } from "./explorer";
-import { sourceError, sourceInfo, sourceLoading } from "./source";
+import { sourceChanges, sourceError, sourceInfo, sourceLoading } from "./source";
+import live from "../../shared/live/live.module.css";
+import { MARK } from "../../shared/live/consts";
 import type { SourceInfo } from "./types";
 import { ErrorDetails } from "../../shared/ui/ErrorDetails";
 import syntax from "../../shared/code/Syntax.module.css";
@@ -147,6 +149,26 @@ function Code(props: { info: SourceInfo }) {
           aria-hidden="true"
         />
       </Show>
+      <For each={[...(sourceChanges()?.lines ?? [])]}>
+        {([index, mark]) => (
+          <div
+            class={cx(styles.band, live[mark])}
+            style={{ "--mark-index": index }}
+            data-mark={mark}
+            aria-hidden="true"
+          />
+        )}
+      </For>
+      <For each={sourceChanges()?.removedBefore ?? []}>
+        {(index) => (
+          <div
+            class={styles.removedLine}
+            style={{ "--mark-index": index }}
+            data-mark={MARK.removed}
+            aria-hidden="true"
+          />
+        )}
+      </For>
       <pre class={styles.gutter} aria-hidden="true">
         {numbers()}
       </pre>

@@ -1,0 +1,102 @@
+// A scan that ends while the explorer is open shows what it changed, and the marks change no
+// layout (ADR 0275): every box of the screen has the same place and size with the marks and with
+// the marks switched off by a style. The server is the real one; the tree that the scan "found" is
+// the real one with one type changed, one added and one removed.
+import type { Page, WebSocketRoute } from "@playwright/test";
+import { addScannedProject, expect, openInExplorer, test, watchEventStream } from "./fixtures";
+
+const SOURCE = [
+  "namespace Demo;",
+  "",
+  "public class Alpha { public int A() { return 1; } }",
+  "public class Beta { public int B() { return 2; } }",
+  "public class Gamma { public int C() { return 3; } }",
+  "",
+].join("\n");
+const NEWER_SNAPSHOT = 99_999;
+const GHOST_OFFSET = 1000;
+
+interface Tree {
+  snapshot: number;
+  layers: { namespaces: { types?: { id: number; name: string; members: number }[] }[] }[];
+}
+
+/** The real tree with Alpha changed, a type added and Gamma removed. */
+function scanned(tree: Tree): Tree {
+  const space = tree.layers.flatMap((layer) => layer.namespaces).find((s) => s.types?.length);
+  const types = space?.types ?? [];
+  const alpha = types.find((type) => type.name === "Alpha");
+  if (alpha) {
+    alpha.members += 1;
+  }
+  types.push({
+    id: GHOST_OFFSET,
+    name: "Fresh",
+    members: 1,
+    ...{ kind: "class", language: "csharp" },
+  });
+  space && (space.types = types.filter((type) => type.name !== "Gamma"));
+  tree.snapshot = NEWER_SNAPSHOT;
+  return tree;
+}
+
+/** Every box of the explorer: tag, place and size. */
+async function boxes(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    Array.from(document.querySelectorAll("main *, [role=tree] *")).map((element) => {
+      const box = element.getBoundingClientRect();
+      return [element.tagName, box.x, box.y, box.width, box.height].join(" ");
+    }),
+  );
+}
+
+test.describe("a scan while the explorer is open", () => {
+  test("marks what changed and moves nothing", async ({ page, harness }) => {
+    let stream: WebSocketRoute | null = null;
+    let project = 0;
+    let after = false;
+    await watchEventStream(page, (socket) => (stream = socket));
+    await page.route("**/api/v1/commands/projects.list", async (route) => {
+      const response = await route.fetch();
+      const rows = (await response.json()) as { id: number; name: string }[];
+      project = rows.find((row) => row.name === "livedemo")?.id ?? project;
+      await route.fulfill({ response, json: rows });
+    });
+    await page.route("**/api/v1/commands/explorer.outline", async (route) => {
+      const response = await route.fetch();
+      const tree = (await response.json()) as Tree;
+      await route.fulfill({ response, json: after ? scanned(tree) : tree });
+    });
+    const row = await addScannedProject(page, harness, "livedemo", SOURCE);
+    await row.click({ position: { x: 4, y: 4 } });
+    await openInExplorer(page);
+    await page.getByText("Demo", { exact: true }).click();
+    await expect(page.getByText("Gamma", { exact: true })).toBeVisible();
+
+    after = true;
+    (stream as WebSocketRoute | null)?.send(
+      JSON.stringify({
+        type: "snapshot_created",
+        project,
+        snapshot: NEWER_SNAPSHOT,
+        unchanged: false,
+      }),
+    );
+    await expect(page.locator("[data-mark=changed]")).toHaveCount(1);
+    await expect(page.locator("[data-mark=new]")).toHaveCount(1);
+    await expect(page.locator("[data-mark=removed]")).toHaveCount(1);
+    await expect(page.locator("[data-mark=removed]")).toContainText("Gamma");
+
+    const marked = await boxes(page);
+    await page.addStyleTag({
+      content:
+        "[data-mark]{opacity:1!important}[data-mark]::after{display:none!important}[data-change-dot]{display:none!important}",
+    });
+    expect(await boxes(page)).toEqual(marked);
+
+    // Clicking a row has seen it: its mark goes, the others stay.
+    await page.getByText("Alpha", { exact: true }).click();
+    await expect(page.locator("[data-mark=changed]")).toHaveCount(0);
+    await expect(page.locator("[data-mark=new]")).toHaveCount(1);
+  });
+});

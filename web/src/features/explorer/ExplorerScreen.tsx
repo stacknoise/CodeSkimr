@@ -38,7 +38,7 @@ import { panelWidth, sourceWidth, treeWidth } from "./layout";
 import { closeRename, renameTarget } from "../rename/rename";
 import { RenameDialog } from "../rename/RenameDialog";
 import { Overview } from "./Overview";
-import { clearSource, loadSource } from "./source";
+import { clearSource, loadSource, refreshSource } from "./source";
 import { ExportMemberFacts, SidePanel } from "./SidePanel";
 import { SourcePane } from "./SourcePane";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
@@ -229,12 +229,21 @@ function Columns(props: { explorer: ReturnType<typeof useExplorer> }) {
   );
 }
 
+/** Reads the tree and the shown code again after a scan, and marks what changed in both. */
+async function refreshScreen(project: number): Promise<void> {
+  await refreshLive(project);
+  const symbol = shownSymbol();
+  if (symbol !== null) {
+    await refreshSource(project, symbol);
+  }
+}
+
 /** Screen 2, the explorer: tree, details and source (blueprint B.2, mock `Explorer.dc.html`). */
 export function ExplorerScreen() {
   const explorer = useExplorer();
   useReadingOfTheProject();
   // A scan that ends while the screen is open shows what it changed; leaving forgets the marks.
-  useLiveRefresh(activeProject, refreshLive);
+  useLiveRefresh(activeProject, refreshScreen);
   onCleanup(endMarks);
   useReadingOfTheSource();
   useShortcuts(explorer);

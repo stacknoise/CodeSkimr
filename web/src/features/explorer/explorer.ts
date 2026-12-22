@@ -11,6 +11,7 @@ import {
 } from "../../shared/navigation/navigation";
 import { CHIP, COMMAND, GROUP, NOT_FOUND, READ_PARALLEL, TYPE_KINDS, type ChipId } from "./consts";
 import { failed, type Failure } from "./failure";
+import { clearSourceChanges } from "./source";
 import { outlineMarks, typeCount, withoutRemoved, withRemoved } from "./liveOutline";
 import { expandOutline, type WireOutline } from "./outlineWire";
 import { INITIAL_SORT, tableRows, type MemberSort } from "./memberSort";
@@ -203,6 +204,7 @@ export function refreshLive(project: number): Promise<void> {
 /** The screen is left: no mark is kept for later, and the removed types go (ADR 0275). */
 export function endMarks(): void {
   explorerMarks.clear();
+  clearSourceChanges();
   setBulk(false);
   const held = outline();
   if (held !== null) {
