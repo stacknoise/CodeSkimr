@@ -593,5 +593,5 @@ projects-git-not-started = Nothing was started: a reading of this project runs a
 projects-git-off-keeps = Switching the reading off deletes nothing. Use "Delete history" for that.
 projects-git-hashes = Authors are stored as salted hashes of the e-mail address. Deleting the history removes the stored authors; reading again gives the same pseudonyms.
 projects-git-erase-ask-title = Erase the stored names
-projects-git-erase-ask = This display keeps no names. The names that are stored now are erased for good and do not come back when you show names again, because a reading stores only new commits.
+projects-git-erase-ask = This display keeps no names. The names that are stored now are erased for good. If you show names again and read the history again, the names are taken from the repository once more.
 projects-git-erase-confirm = Erase the names

@@ -76,6 +76,20 @@ fn show(store: &ProjectDb, display: AuthorDisplay) {
 /// A repository with the canaries, a database in a folder of its own and the commits of the
 /// repository read and stored under `display`.
 fn imported(display: AuthorDisplay) -> (tempfile::TempDir, std::path::PathBuf, ProjectDb) {
+    let (repo, data, db, store) = imported_with_repo(display);
+    drop(repo);
+    (data, db, store)
+}
+
+/// The same, with the repository kept for a second reading.
+fn imported_with_repo(
+    display: AuthorDisplay,
+) -> (
+    tempfile::TempDir,
+    tempfile::TempDir,
+    std::path::PathBuf,
+    ProjectDb,
+) {
     let repo = repository();
     let data = tempfile::tempdir().unwrap();
     let db = data.path().join("project.db");
@@ -84,9 +98,7 @@ fn imported(display: AuthorDisplay) -> (tempfile::TempDir, std::path::PathBuf, P
     store
         .import_git_commits(PROJECT, &read_all(repo.path()))
         .unwrap();
-    // The folders stay alive as long as the caller holds the first value.
-    drop(repo);
-    (data, db, store)
+    (repo, data, db, store)
 }
 
 /// The bytes of the database file and of its log, as text.
@@ -122,4 +134,17 @@ fn a_name_is_kept_only_while_the_display_keeps_names_and_is_erased_when_it_chang
         !stored_bytes(&db).contains(NAME),
         "the name outlives the change of the display"
     );
+}
+
+#[test]
+fn a_new_reading_under_the_display_name_takes_the_erased_name_from_the_repository_again() {
+    let (repo, data, db, store) = imported_with_repo(AuthorDisplay::Name);
+    show(&store, AuthorDisplay::Pseudonym);
+    assert!(!stored_bytes(&db).contains(NAME));
+    show(&store, AuthorDisplay::Name);
+    store
+        .import_git_commits(PROJECT, &read_all(repo.path()))
+        .unwrap();
+    assert!(stored_bytes(&db).contains(NAME));
+    drop(data);
 }

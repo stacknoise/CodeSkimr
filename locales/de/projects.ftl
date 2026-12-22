@@ -593,5 +593,5 @@ projects-git-not-started = Es wurde nichts gestartet: Für dieses Projekt läuft
 projects-git-off-keeps = Das Ausschalten löscht nichts. Dafür gibt es „Verlauf löschen“.
 projects-git-hashes = Autoren werden als gesalzene Hashes der E-Mail-Adresse gespeichert. Wer den Verlauf löscht, entfernt die gespeicherten Autoren; ein neues Lesen ergibt dieselben Pseudonyme.
 projects-git-erase-ask-title = Gespeicherte Namen löschen
-projects-git-erase-ask = Diese Anzeige behält keine Namen. Die jetzt gespeicherten Namen werden endgültig gelöscht und kommen auch nicht zurück, wenn Sie wieder Namen anzeigen, weil ein Lesen nur neue Commits speichert.
+projects-git-erase-ask = Diese Anzeige behält keine Namen. Die jetzt gespeicherten Namen werden endgültig gelöscht. Zeigen Sie später wieder Namen an und lesen den Verlauf erneut, werden die Namen noch einmal aus dem Repository übernommen.
 projects-git-erase-confirm = Namen löschen
