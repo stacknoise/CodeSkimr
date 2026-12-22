@@ -219,7 +219,7 @@ mod tests {
             author_email: String::new(),
             author_name: String::new(),
             subject: String::new(),
-            paths: Vec::new(),
+            files: Vec::new(),
         }
     }
 

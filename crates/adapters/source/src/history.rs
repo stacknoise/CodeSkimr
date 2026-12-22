@@ -20,17 +20,17 @@ use std::ops::ControlFlow;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use codeskimr_domain::{CommitHash, GitCommitRead};
+use codeskimr_domain::{CommitHash, GitCommitRead, GitFileChange};
 use gix::ObjectId;
 use gix::Repository;
 use gix::bstr::ByteSlice;
 
 use crate::consts::{
     HISTORY_BATCH, MAX_AUTHOR_READ_CHARS, MAX_COMMIT_OBJECT_BYTES, MAX_COMMIT_PATHS,
-    MAX_DELTA_CHAIN, MAX_HISTORY_COMMITS, MAX_HISTORY_MS, MAX_HISTORY_PATH_CHARS,
-    MAX_HISTORY_SUBJECT_READ_CHARS, MAX_TREE_OBJECT_BYTES,
+    MAX_HISTORY_COMMITS, MAX_HISTORY_MS, MAX_HISTORY_SUBJECT_READ_CHARS, MAX_TREE_OBJECT_BYTES,
 };
-use crate::refs::{clean_text as clean, open};
+use crate::history_diff::{DiffBudget, file_change};
+use crate::refs::{clean_text as clean, open, readable};
 
 /// How a reading of the history ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -113,14 +113,6 @@ struct Step {
     parent: Option<ObjectId>,
 }
 
-/// Whether the object `id` may be read: it is there, no bigger than `max` and not deep in a pack.
-fn readable(repository: &Repository, id: ObjectId, max: u64) -> bool {
-    repository.find_header(id).is_ok_and(|header| {
-        let chain = header.num_deltas().unwrap_or_default();
-        header.size() <= max && chain <= MAX_DELTA_CHAIN
-    })
-}
-
 /// The commit `id` and its first parent; `None` if it cannot be read within the limits.
 fn read_commit(repository: &Repository, id: ObjectId) -> Option<Step> {
     if !readable(repository, id, MAX_COMMIT_OBJECT_BYTES) {
@@ -141,7 +133,7 @@ fn read_commit(repository: &Repository, id: ObjectId) -> Option<Step> {
         author_email: clean(&author.email.to_str_lossy(), MAX_AUTHOR_READ_CHARS),
         author_name: clean(&author.name.to_str_lossy(), MAX_AUTHOR_READ_CHARS),
         subject: clean(&subject.to_str_lossy(), MAX_HISTORY_SUBJECT_READ_CHARS),
-        paths: changed_paths(repository, &commit).unwrap_or_default(),
+        files: changed_files(repository, &commit).unwrap_or_default(),
     };
     Some(Step {
         commit: read,
@@ -159,10 +151,11 @@ fn tree_of(repository: &Repository, id: ObjectId) -> Option<gix::Tree<'_>> {
         .then(|| repository.find_tree(tree_id).ok())?
 }
 
-/// The files `commit` changed against its first parent. Empty for a merge (more than one parent),
-/// for a commit that touches more than `MAX_COMMIT_PATHS` files (the comparison stops there, so a
-/// huge change costs no more than a small one) and for a commit whose trees may not be read.
-fn changed_paths(repository: &Repository, commit: &gix::Commit<'_>) -> Option<Vec<String>> {
+/// The files `commit` changed against its first parent, with the lines as far as they can be
+/// known (`history_diff`). Empty for a merge (more than one parent), for a commit that touches more
+/// than `MAX_COMMIT_PATHS` files (the comparison stops there, so a huge change costs no more than a
+/// small one) and for a commit whose trees may not be read.
+fn changed_files(repository: &Repository, commit: &gix::Commit<'_>) -> Option<Vec<GitFileChange>> {
     let mut parents = commit.parent_ids();
     let first = parents.next();
     if parents.next().is_some() {
@@ -173,7 +166,7 @@ fn changed_paths(repository: &Repository, commit: &gix::Commit<'_>) -> Option<Ve
         Some(parent) => tree_of(repository, parent.detach())?,
         None => repository.empty_tree(),
     };
-    let mut paths: Vec<String> = Vec::new();
+    let mut changes = Vec::new();
     let mut over = false;
     let mut platform = before.changes().ok()?;
     platform.options(|options| {
@@ -181,24 +174,31 @@ fn changed_paths(repository: &Repository, commit: &gix::Commit<'_>) -> Option<Ve
     });
     platform
         .for_each_to_obtain_tree(&after, |change| {
-            if paths.len() >= MAX_COMMIT_PATHS {
+            if changes.len() >= MAX_COMMIT_PATHS {
                 over = true;
                 return Ok(ControlFlow::Break(()));
             }
-            paths.push(clean(
-                &change.location().to_str_lossy(),
-                MAX_HISTORY_PATH_CHARS,
-            ));
+            changes.push(change.detach());
             Ok(ControlFlow::Continue(()))
         })
         .ok()?;
-    paths.retain(|path| !path.is_empty());
-    Some(if over { Vec::new() } else { paths })
+    if over {
+        return Some(Vec::new());
+    }
+    // The lines are compared only for a commit that is listed at all.
+    let mut budget = DiffBudget::new();
+    let mut files: Vec<GitFileChange> = changes
+        .iter()
+        .map(|change| file_change(repository, change, &mut budget))
+        .collect();
+    files.retain(|file| !file.path.is_empty());
+    Some(files)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::consts::{MAX_DIFF_BLOB_BYTES, MAX_DIFF_COMMIT_BYTES};
     use crate::testing_git::git;
 
     fn init() -> tempfile::TempDir {
@@ -211,6 +211,11 @@ mod tests {
         std::fs::write(dir.join(name), name).unwrap();
         git(dir, &["add", name]);
         git(dir, &["commit", "-q", "-m", message]);
+    }
+
+    /// The paths of the files a commit changed.
+    fn paths_of(commit: &GitCommitRead) -> Vec<&str> {
+        commit.files.iter().map(|file| file.path.as_str()).collect()
     }
 
     fn read_all(
@@ -240,10 +245,10 @@ mod tests {
         assert_eq!(end, Some(HistoryEnd::Complete));
         assert_eq!(commits.len(), 2);
         assert_eq!(commits[0].subject, "second");
-        assert_eq!(commits[0].paths, ["b.txt"]);
+        assert_eq!(paths_of(&commits[0]), ["b.txt"]);
         assert_eq!(commits[1].subject, "first");
         assert_eq!(
-            commits[1].paths,
+            paths_of(&commits[1]),
             ["a.txt"],
             "the first commit lists its files"
         );
@@ -276,7 +281,83 @@ mod tests {
         let (commits, _) = read_all(dir.path(), 0, WIDE);
         let subjects: Vec<&str> = commits.iter().map(|c| c.subject.as_str()).collect();
         assert_eq!(subjects, ["merged", "on main", "base"]);
-        assert_eq!(commits[0].paths, Vec::<String>::new());
+        assert_eq!(commits[0].files.len(), 0);
+    }
+
+    #[test]
+    fn a_commit_lists_the_lines_it_changed_in_the_new_file() {
+        let dir = init();
+        std::fs::write(dir.path().join("a.txt"), "one\ntwo\nthree\nfour\n").unwrap();
+        git(dir.path(), &["add", "a.txt"]);
+        git(dir.path(), &["commit", "-q", "-m", "first"]);
+        std::fs::write(dir.path().join("a.txt"), "one\nTWO\nthree\nfour\nfive\n").unwrap();
+        git(dir.path(), &["add", "a.txt"]);
+        git(dir.path(), &["commit", "-q", "-m", "second"]);
+        let (commits, _) = read_all(dir.path(), 0, WIDE);
+        let file = &commits[0].files[0];
+        assert_eq!((file.added, file.removed), (2, 1));
+        let lines: Vec<(u32, u32)> = file.ranges.iter().map(|r| (r.start, r.end)).collect();
+        assert_eq!(lines, [(2, 2), (5, 5)]);
+        let first = &commits[1].files[0];
+        assert_eq!(
+            (first.added, first.removed),
+            (4, 0),
+            "a new file adds all lines"
+        );
+        assert_eq!(first.ranges.len(), 1);
+    }
+
+    #[test]
+    fn a_binary_file_counts_as_changed_with_no_line_known() {
+        let dir = init();
+        std::fs::write(dir.path().join("b.bin"), [0_u8, 1, 2, 3]).unwrap();
+        git(dir.path(), &["add", "b.bin"]);
+        git(dir.path(), &["commit", "-q", "-m", "binary"]);
+        let file = &read_all(dir.path(), 0, WIDE).0[0].files[0];
+        assert_eq!((file.added, file.removed, file.ranges.len()), (0, 0, 0));
+        assert_eq!(file.path, "b.bin");
+    }
+
+    #[test]
+    fn a_file_over_the_size_limit_is_not_compared() {
+        let dir = init();
+        let big = "x\n".repeat(usize::try_from(MAX_DIFF_BLOB_BYTES).unwrap());
+        std::fs::write(dir.path().join("big.txt"), &big).unwrap();
+        git(dir.path(), &["add", "big.txt"]);
+        git(dir.path(), &["commit", "-q", "-m", "big"]);
+        let file = &read_all(dir.path(), 0, WIDE).0[0].files[0];
+        assert_eq!((file.added, file.ranges.len()), (0, 0));
+    }
+
+    #[test]
+    fn the_lines_of_a_commit_have_a_budget_of_bytes_and_the_rest_has_no_line_known() {
+        let dir = init();
+        let size = usize::try_from(MAX_DIFF_BLOB_BYTES).unwrap() - 1024;
+        let text = "line\n".repeat(size / 5);
+        let files = usize::try_from(MAX_DIFF_COMMIT_BYTES).unwrap() / size + 3;
+        for index in 0..files {
+            std::fs::write(dir.path().join(format!("f{index:02}.txt")), &text).unwrap();
+        }
+        git(dir.path(), &["add", "."]);
+        git(dir.path(), &["commit", "-q", "-m", "many big files"]);
+        let changed = &read_all(dir.path(), 0, WIDE).0[0].files;
+        assert_eq!(changed.len(), files);
+        let known = changed.iter().filter(|file| file.added > 0).count();
+        assert!(known >= 1 && known < files, "{known} of {files} compared");
+        assert!(changed.iter().all(|file| !file.path.is_empty()));
+    }
+
+    #[test]
+    fn a_file_cut_down_to_nothing_points_to_no_line() {
+        let dir = init();
+        commit_file(dir.path(), "a.txt", "first");
+        std::fs::write(dir.path().join("a.txt"), "").unwrap();
+        git(dir.path(), &["add", "a.txt"]);
+        git(dir.path(), &["commit", "-q", "-m", "empty"]);
+        let file = &read_all(dir.path(), 0, WIDE).0[0].files[0];
+        assert_eq!((file.added, file.removed), (0, 1));
+        let lines: Vec<(u32, u32)> = file.ranges.iter().map(|r| (r.start, r.end)).collect();
+        assert_eq!(lines, [(1, 1)], "the removal stands at line one");
     }
 
     #[test]
@@ -287,10 +368,7 @@ mod tests {
         }
         git(dir.path(), &["add", "."]);
         git(dir.path(), &["commit", "-q", "-m", "all"]);
-        assert_eq!(
-            read_all(dir.path(), 0, WIDE).0[0].paths,
-            Vec::<String>::new()
-        );
+        assert_eq!(read_all(dir.path(), 0, WIDE).0[0].files.len(), 0);
     }
 
     #[test]
@@ -340,9 +418,8 @@ mod tests {
         commit_file(dir.path(), "b", "small child");
         let (commits, end) = read_all(dir.path(), 0, WIDE);
         assert_eq!(commits.len(), 1);
-        assert_eq!(
-            commits[0].paths,
-            Vec::<String>::new(),
+        assert!(
+            commits[0].files.is_empty(),
             "the big parent is not read for the diff"
         );
         assert_eq!(end, Some(HistoryEnd::Truncated));

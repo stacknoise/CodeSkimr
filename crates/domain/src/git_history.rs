@@ -10,6 +10,7 @@ use crate::consts::{
     GIT_COMMIT_DEBUG_HASH, GIT_COMMIT_DEBUG_NAME, GIT_COMMIT_DEBUG_TIME, GIT_DEPTH_MAX_MONTHS,
     GIT_DEPTH_STANDARD_MONTHS,
 };
+use crate::git_changes::GitFileChange;
 use crate::snapshot::CommitHash;
 use crate::vocabulary::labeled_enum;
 
@@ -101,7 +102,7 @@ pub struct GitCommitRead {
     pub subject: String,
     /// The files the commit changed; empty for a merge or for a commit that changed more files
     /// than the limit allows.
-    pub paths: Vec<String>,
+    pub files: Vec<GitFileChange>,
 }
 
 impl std::fmt::Debug for GitCommitRead {

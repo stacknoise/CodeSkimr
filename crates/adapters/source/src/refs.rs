@@ -171,6 +171,14 @@ pub(crate) fn clean_text(raw: &str, limit: usize) -> String {
     cleaned.trim().to_owned()
 }
 
+/// Whether the object `id` may be read: it is there, no bigger than `max` and not deep in a pack.
+pub(crate) fn readable(repository: &gix::Repository, id: ObjectId, max: u64) -> bool {
+    repository.find_header(id).is_ok_and(|header| {
+        let chain = header.num_deltas().unwrap_or_default();
+        header.size() <= max && chain <= MAX_DELTA_CHAIN
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

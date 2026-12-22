@@ -38,7 +38,7 @@ thiserror = "2"
 serde = { version = "1", features = ["derive"] }
 toml = "1"
 blake3 = "1"
-gix = { version = "0.91", default-features = false, features = ["sha1", "blocking-network-client", "blocking-http-transport-reqwest-native-tls", "worktree-mutation"] }
+gix = { version = "0.91", default-features = false, features = ["sha1", "blocking-network-client", "blocking-http-transport-reqwest-native-tls", "worktree-mutation", "blob-diff"] }
 ignore = "0.4"
 globset = "0.4"
 notify = "9"
