@@ -38,6 +38,14 @@ impl RawRow {
     }
 
     fn commit(self) -> StorageResult<StoredFileCommit> {
+        let mut tickets: Vec<String> = self
+            .tickets
+            .iter()
+            .flat_map(|list| list.split(TICKET_LIST_SEPARATOR))
+            .map(str::to_owned)
+            .collect();
+        // The joined list has no order of its own; sorted, the answer does not depend on one.
+        tickets.sort();
         Ok(StoredFileCommit {
             hash: CommitHash::new(self.hash)?,
             committed: self.committed,
@@ -53,12 +61,7 @@ impl RawRow {
                 .as_deref()
                 .map(ChangedLines::parse_list)
                 .unwrap_or_default(),
-            tickets: self
-                .tickets
-                .iter()
-                .flat_map(|list| list.split(TICKET_LIST_SEPARATOR))
-                .map(str::to_owned)
-                .collect(),
+            tickets,
         })
     }
 }
@@ -72,4 +75,15 @@ pub(crate) fn file_commits(
     let mut statement = conn.prepare_cached(sql::GIT_FILE_COMMITS)?;
     let rows = statement.query_map(params![path, i64::from(limit)], RawRow::read)?;
     rows.map(|row| row?.commit()).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_separator_of_the_query_is_the_one_the_rows_are_split_at() {
+        let quoted = format!("'{TICKET_LIST_SEPARATOR}'");
+        assert!(sql::GIT_FILE_COMMITS.contains(&quoted));
+    }
 }

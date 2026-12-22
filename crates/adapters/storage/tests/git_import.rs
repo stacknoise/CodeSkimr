@@ -209,10 +209,9 @@ fn a_file_without_known_lines_stores_no_ranges() {
 }
 
 /// A commit that changed `src/shared.rs` and one more file of its own.
-#[cfg(test)]
 fn touching(number: u8, subject: &str, lines: Vec<ChangedLines>) -> GitCommitRead {
     let mut read = commit(number, ADDRESS, NAME);
-    read.subject = subject.to_owned();
+    subject.clone_into(&mut read.subject);
     read.files = vec![
         GitFileChange {
             path: "src/shared.rs".to_owned(),
