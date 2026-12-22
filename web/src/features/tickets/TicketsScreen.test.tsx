@@ -1,0 +1,73 @@
+import { fireEvent, render, screen } from "@solidjs/testing-library";
+import { beforeEach, describe, expect, it } from "vitest";
+import { answer, bodyOf, serve, useServerSession } from "../../tests/commands";
+import { closeProject, openProject } from "../../shared/project/active";
+import { chooseTicket } from "./tickets";
+import { TicketsScreen } from "./TicketsScreen";
+
+const PROJECT = 3;
+const NOW_SECONDS = Math.floor(Date.now() / 1000);
+
+useServerSession();
+
+beforeEach(() => {
+  chooseTicket(null);
+  closeProject(PROJECT);
+  openProject(PROJECT);
+});
+
+function serveTickets(link: string, enabled = true) {
+  serve({
+    "git_history.get": () => answer({ ticket_link: link }),
+    "git_history.tickets": () =>
+      answer({
+        enabled,
+        tickets: [
+          { ticket: "SHOP-1", commits: 3, last: NOW_SECONDS },
+          { ticket: "#2", commits: 1, last: NOW_SECONDS },
+        ],
+      }),
+    "git_history.ticket": () =>
+      answer({
+        enabled: true,
+        commits: [
+          {
+            commit: "a".repeat(40),
+            committed: NOW_SECONDS,
+            subject: "<b>SHOP-1</b> fix it",
+            author: null,
+            tickets: ["SHOP-1"],
+            files: [{ path: "a.rs", added: 1, removed: 0 }],
+          },
+        ],
+      }),
+  });
+}
+
+describe("the ticket screen", () => {
+  it("lists the tickets and opens the commits of one with a safe link", async () => {
+    serveTickets("https://tracker.example/{id}");
+    render(() => <TicketsScreen />);
+    fireEvent.click(await screen.findByText("SHOP-1"));
+    const subject = await screen.findByText(/fix it/);
+    expect(subject.querySelector("b")).toBeNull();
+    const link = screen.getByRole("link") as HTMLAnchorElement;
+    expect(link.href).toBe("https://tracker.example/SHOP-1");
+    expect(link.rel).toContain("noopener");
+    expect(bodyOf("git_history.ticket")).toMatchObject({ project: PROJECT, ticket: "SHOP-1" });
+  });
+
+  it("shows no link without a template and says history is off when it is", async () => {
+    serveTickets("");
+    render(() => <TicketsScreen />);
+    fireEvent.click(await screen.findByText("#2"));
+    await screen.findByText(/fix it/);
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("says the history is off", async () => {
+    serveTickets("", false);
+    render(() => <TicketsScreen />);
+    await screen.findByText(/Git history is off/);
+  });
+});

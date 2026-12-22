@@ -1,0 +1,80 @@
+.screen {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    min-height: 0;
+}
+
+.sub {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--font-size-body);
+}
+
+.wrap {
+    align-self: stretch;
+    overflow: auto;
+}
+
+.table th,
+.table td {
+    white-space: nowrap;
+}
+
+.pick {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font: 500 var(--font-size-body) var(--font-mono);
+    cursor: pointer;
+}
+
+.detail {
+    border-top: 1px solid var(--line);
+    padding-top: var(--space-12);
+}
+
+.detailHead {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    margin: 0 0 var(--space-8);
+    font-size: var(--font-size-body);
+}
+
+.commit {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    gap: var(--space-8);
+    padding: var(--space-4) 0;
+    border-bottom: 1px solid var(--line);
+    font-size: var(--font-size-body);
+}
+
+.list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hash {
+    font-family: var(--font-mono);
+    color: var(--muted);
+}
+
+.subject {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.when {
+    color: var(--muted);
+}
+
+.note {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--font-size-small);
+}

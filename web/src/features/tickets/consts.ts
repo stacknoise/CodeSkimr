@@ -1,0 +1,36 @@
+import { I18N_KEYS } from "../../shared/i18n/keys";
+
+/** The commands of the Git history that the ticket screen calls. */
+export const TICKET_COMMAND = {
+  settings: "git_history.get",
+  tickets: "git_history.tickets",
+  ticket: "git_history.ticket",
+} as const;
+
+/** How many tickets and how many commits of a ticket are asked for (the most the commands give). */
+export const TICKET_READ_LIMIT = 500;
+
+/** Where the widths and the order of the columns of the table are kept. */
+export const TICKETS_TABLE_KEY = "tickets";
+/** The part of the address that holds the sort of the table. */
+export const TICKETS_SORT_KEY = "tickets-sort";
+
+/** The columns of the table of tickets. */
+export const TICKET_COLUMNS = [
+  { id: "ticket", label: I18N_KEYS.TICKETS_COL_TICKET },
+  { id: "commits", label: I18N_KEYS.TICKETS_COL_COMMITS, number: true },
+  { id: "last", label: I18N_KEYS.TICKETS_COL_LAST, number: true },
+] as const;
+
+/** The mark in front of a ticket number such as `#412`, which a link does not carry. */
+export const TICKET_HASH = "#";
+/** The place of the ticket in a link template. */
+export const TICKET_LINK_PLACEHOLDER = "{id}";
+/** The schemes a link may have; nothing else is ever opened from a ticket. */
+export const TICKET_LINK_SCHEMES: readonly string[] = ["https:", "http:"];
+/** A ticket of dots only would climb the path of the address (`..`): no link is made of it. */
+export const TICKET_DOTS_ONLY = /^\.+$/;
+/** The first characters of a commit hash that are shown. */
+export const TICKET_HASH_SHOWN = 7;
+/** Between the author and the time of a commit. */
+export const TICKET_AUTHOR_SEPARATOR = " · ";

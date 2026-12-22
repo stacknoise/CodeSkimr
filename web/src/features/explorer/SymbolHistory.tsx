@@ -1,6 +1,9 @@
 import { For, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { TICKETS_ROUTE } from "../../app/consts";
+import { navigate } from "../../app/router";
+import { BareButton } from "../../shared/ui/Button";
 import { Facts } from "../../shared/ui/Facts";
 import { Pill } from "../../shared/ui/Pill";
 import { ago, count } from "../projects/format";
@@ -72,6 +75,9 @@ export function SymbolHistory(props: { place: SymbolPlace }) {
                     <For each={found().latest}>{(commit) => <CommitRow commit={commit} />}</For>
                   </ul>
                   <p class={styles.note}>{t(I18N_KEYS.EXPLORER_GIT_APPROXIMATE)}</p>
+                  <BareButton class={styles.tickets} onClick={() => navigate(TICKETS_ROUTE.path)}>
+                    {t(I18N_KEYS.TICKETS_OPEN_TICKETS)}
+                  </BareButton>
                 </>
               )}
             </Show>
