@@ -149,6 +149,7 @@ export function Fields(props: { draft: Draft; change: (part: Partial<Draft>) => 
 
 /** The state of saving: the draft, whether a save runs, its failure and the open conflict. */
 export function createSaving(project: () => number, initial: Draft) {
+  const [baseline, setBaseline] = createSignal<Draft>(initial);
   const [draft, setDraft] = createSignal<Draft>(initial);
   const [saving, setSaving] = createSignal(false);
   const [failure, setFailure] = createSignal<Failure | null>(null);
@@ -160,6 +161,9 @@ export function createSaving(project: () => number, initial: Draft) {
     setSaving(false);
     if (result.kind === SAVE.saved) {
       setConflict(null);
+      const saved = startDraft(result.instruction);
+      setBaseline(saved);
+      setDraft(saved);
       showSaved(result.instruction);
     } else if (result.kind === SAVE.conflict) {
       setConflict(result.conflict);
@@ -170,9 +174,9 @@ export function createSaving(project: () => number, initial: Draft) {
   };
   const change = (part: Partial<Draft>) => setDraft((now) => ({ ...now, ...part }));
   const dirty = () =>
-    (Object.keys(initial) as (keyof Draft)[]).some((key) => draft()[key] !== initial[key]);
+    (Object.keys(baseline()) as (keyof Draft)[]).some((key) => draft()[key] !== baseline()[key]);
   const reset = () => {
-    setDraft(initial);
+    setDraft(baseline());
     setFailure(null);
   };
   return { draft, change, saving, failure, conflict, setConflict, save, dirty, reset };

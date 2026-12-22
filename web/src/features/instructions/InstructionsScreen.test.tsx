@@ -393,6 +393,31 @@ describe("the popup", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("closes without the question after a save, and asks again after a later change", async () => {
+    serveAll({
+      "instructions.write": () =>
+        answer({
+          schema: 1,
+          result: "saved",
+          instruction: { ...ROWS[0], text: "New text", revision: 6 },
+          redacted: false,
+          outdated: 0,
+        }),
+    });
+    await editWith("New text");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("New text");
+    fireEvent.click(screen.getByRole("tab", { name: "Edit" }));
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    fireEvent.input(screen.getByLabelText("Text (Markdown)"), { target: { value: "Later" } });
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(await screen.findByRole("alert")).toHaveTextContent("unsaved changes");
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    fireEvent.input(screen.getByLabelText("Text (Markdown)"), { target: { value: "New text" } });
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
   it("keeps Save off until something changed and says why", async () => {
     serveAll();
     await open();
