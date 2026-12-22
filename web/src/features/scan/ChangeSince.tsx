@@ -135,7 +135,7 @@ export function ChangeSince(props: { row: ProjectRow; snapshots: readonly Snapsh
         onChange={(event) => setName(event.currentTarget.value)}
       >
         <option value="">{t(I18N_KEYS.SCAN_SINCE_VALUE)}</option>
-        <For each={knownNames(kind(), props.snapshots)}>
+        <For each={sortedOptions(knownNames(kind(), props.snapshots), (known) => known)}>
           {(known) => <option value={known}>{known}</option>}
         </For>
       </Select>
