@@ -263,13 +263,6 @@ pub const AUTH_ME_DESCRIPTION: &str = i18n::COMMAND_AUTH_ME_DESCRIPTION;
 /// Longest chain of enclosing symbols in the breadcrumb. Fixed limit (ADR 0221): bounds one answer.
 pub const BREADCRUMB_DEPTH: usize = 8;
 
-/// Rating label of a value within the good range.
-pub const RATING_GOOD: &str = "good";
-/// Rating label of a value within the medium range.
-pub const RATING_MEDIUM: &str = "medium";
-/// Rating label of a value beyond the medium range.
-pub const RATING_POOR: &str = "poor";
-
 /// Id of the command that exports a project as one HTML page.
 pub const EXPORT_HTML: &str = "export.html";
 /// Title key of `export.html`.
@@ -592,12 +585,6 @@ pub const RETENTION_SET: &str = "retention.set";
 pub const RETENTION_SET_TITLE: &str = i18n::COMMAND_RETENTION_SET_TITLE;
 /// Description key of `retention.set`.
 pub const RETENTION_SET_DESCRIPTION: &str = i18n::COMMAND_RETENTION_SET_DESCRIPTION;
-/// Id of the command that deletes chosen snapshots of a project (ADR 0272).
-pub const SNAPSHOTS_DELETE: &str = "snapshots.delete";
-/// Title key of `snapshots.delete`.
-pub const SNAPSHOTS_DELETE_TITLE: &str = i18n::COMMAND_SNAPSHOTS_DELETE_TITLE;
-/// Description key of `snapshots.delete`.
-pub const SNAPSHOTS_DELETE_DESCRIPTION: &str = i18n::COMMAND_SNAPSHOTS_DELETE_DESCRIPTION;
 /// Id of the command that sets how many last scans a project lists (ADR 0155).
 pub const RETENTION_SET_RECENT: &str = "retention.set_recent";
 /// Title key of `retention.set_recent`.

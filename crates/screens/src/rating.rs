@@ -3,7 +3,7 @@
 use codeskimr_application::config::MetricThresholds;
 use codeskimr_domain::MetricKind;
 
-use super::consts::{RATING_GOOD, RATING_MEDIUM, RATING_POOR};
+use crate::consts::{RATING_GOOD, RATING_MEDIUM, RATING_POOR};
 
 /// Rating of a value where less is better.
 fn at_most(value: f64, good: f64, medium: f64) -> &'static str {
@@ -28,6 +28,7 @@ fn at_least(value: f64, good: f64, medium: f64) -> &'static str {
 }
 
 /// Rates the complexity of a callable.
+#[must_use]
 pub fn complexity(value: f64, thresholds: &MetricThresholds) -> &'static str {
     at_most(
         value,
@@ -37,6 +38,7 @@ pub fn complexity(value: f64, thresholds: &MetricThresholds) -> &'static str {
 }
 
 /// Rates a metric of a symbol; `None` for metrics that have no thresholds (sizes, coupling).
+#[must_use]
 pub fn metric(kind: MetricKind, value: f64, thresholds: &MetricThresholds) -> Option<&'static str> {
     match kind {
         MetricKind::CyclomaticComplexity | MetricKind::CyclomaticComplexityMax => {
