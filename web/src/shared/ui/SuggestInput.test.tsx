@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { SuggestInput } from "./SuggestInput";
 
 const NAMES = ["feature/scaffold", "main", "release"];
+const UNSORTED = ["release", "Main", "feature/scaffold"];
 
 describe("SuggestInput", () => {
   it("offers all suggestions although the field already holds one of them", () => {
@@ -11,6 +12,18 @@ describe("SuggestInput", () => {
     ));
     fireEvent.click(getByRole("combobox"));
     expect(getAllByRole("option").map((entry) => entry.textContent)).toEqual(NAMES);
+  });
+
+  it("lists the suggestions alphabetically", () => {
+    const { getByRole, getAllByRole } = render(() => (
+      <SuggestInput suggestions={UNSORTED} onPick={() => undefined} />
+    ));
+    fireEvent.click(getByRole("combobox"));
+    expect(getAllByRole("option").map((entry) => entry.textContent)).toEqual([
+      "feature/scaffold",
+      "Main",
+      "release",
+    ]);
   });
 
   it("hands a pick on and closes the list", () => {

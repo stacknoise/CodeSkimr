@@ -1,4 +1,4 @@
-import { createSignal, For, Show, type Accessor } from "solid-js";
+import { createEffect, createSignal, For, Show, type Accessor } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t, type MessageKey } from "../../shared/i18n/i18n";
@@ -133,6 +133,10 @@ export function ChangeSince(props: { row: ProjectRow; snapshots: readonly Snapsh
   const [kind, setKind] = createSignal<BaseKind>(BASE_KIND.tag);
   const [name, setName] = createSignal("");
   const [failure, setFailure] = createSignal<Failure | null>(null);
+  // A name that the snapshots no longer know (they changed under the dropdown) is dropped.
+  createEffect(() => {
+    if (name() !== "" && !knownNames(kind(), props.snapshots).includes(name())) setName("");
+  });
   const reason = () =>
     busyReason(props.row.id) ?? (name().trim() === "" ? t(I18N_KEYS.SCAN_SINCE_VALUE) : undefined);
   const show = async () => {
