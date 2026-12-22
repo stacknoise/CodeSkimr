@@ -80,6 +80,8 @@ pub(crate) fn register(
             reserved: crate::consts::is_reserved_credential,
         },
     )?;
+    codeskimr_screens::register_mcp_answer(registry, store.clone())?;
+    codeskimr_screens::register_mcp_settings(registry, store.clone())?;
     codeskimr_screens::register_mcp_usage(
         registry,
         store.clone(),
@@ -112,6 +114,9 @@ pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<AddGroup>()?;
     api.expose::<AddSubProjects>()?;
     api.expose::<AgentSetupGet>()?;
+    api.expose::<codeskimr_screens::mcp_answer::McpLogAnswer>()?;
+    api.expose::<codeskimr_screens::mcp_settings::McpLogSettings>()?;
+    api.expose::<codeskimr_screens::mcp_settings::McpLogSettingsSet>()?;
     api.expose::<McpLogStats>()
 }
 

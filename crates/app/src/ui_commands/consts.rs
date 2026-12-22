@@ -1,6 +1,5 @@
 //! Fixed values of the commands the browser UI uses.
 
-use codeskimr_application::ports::McpLogLevel;
 use codeskimr_codes::i18n;
 
 /// Id of the command that lists the projects.
@@ -865,40 +864,15 @@ pub const MCP_LOG_CLEAR: &str = "mcp_log.clear";
 pub const MCP_LOG_CLEAR_TITLE: &str = i18n::COMMAND_MCP_LOG_CLEAR_TITLE;
 /// Description key of `mcp_log.clear`.
 pub const MCP_LOG_CLEAR_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_CLEAR_DESCRIPTION;
-/// Id of the command that shows the MCP switch and the log settings.
-pub const MCP_LOG_SETTINGS: &str = "mcp_log.settings";
-/// Title key of `mcp_log.settings`.
-pub const MCP_LOG_SETTINGS_TITLE: &str = i18n::COMMAND_MCP_LOG_SETTINGS_TITLE;
-/// Description key of `mcp_log.settings`.
-pub const MCP_LOG_SETTINGS_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_SETTINGS_DESCRIPTION;
 /// Id of the command that returns the whole MCP log for saving.
 pub const MCP_LOG_EXPORT: &str = "mcp_log.export";
 /// Title key of `mcp_log.export`.
 pub const MCP_LOG_EXPORT_TITLE: &str = i18n::COMMAND_MCP_LOG_EXPORT_TITLE;
 /// Description key of `mcp_log.export`.
 pub const MCP_LOG_EXPORT_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_EXPORT_DESCRIPTION;
-/// Id of the command that returns the stored answer of one call of the MCP log (ADR 0273).
-pub const MCP_LOG_ANSWER: &str = "mcp_log.answer";
-/// Title key of `mcp_log.answer`.
-pub const MCP_LOG_ANSWER_TITLE: &str = i18n::COMMAND_MCP_LOG_ANSWER_TITLE;
-/// Description key of `mcp_log.answer`.
-pub const MCP_LOG_ANSWER_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_ANSWER_DESCRIPTION;
-/// Id of the command that changes the MCP switch or the log level.
-pub const MCP_LOG_SETTINGS_SET: &str = "mcp_log.settings_set";
-/// Title key of `mcp_log.settings_set`.
-pub const MCP_LOG_SETTINGS_SET_TITLE: &str = i18n::COMMAND_MCP_LOG_SETTINGS_SET_TITLE;
-/// Description key of `mcp_log.settings_set`.
-pub const MCP_LOG_SETTINGS_SET_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_SETTINGS_SET_DESCRIPTION;
 /// The version of the answers of the MCP log commands.
 pub const MCP_LOG_SCHEMA: u32 = 1;
 
-/// The levels of the MCP log, in the order of the settings (ADR 0131).
-pub const MCP_LOG_LEVELS: [McpLogLevel; 4] = [
-    McpLogLevel::Off,
-    McpLogLevel::Metadata,
-    McpLogLevel::ParamsShort,
-    McpLogLevel::ParamsFull,
-];
 /// Id of the command that shows the convention rules with their limits and switches (ADR 0134).
 pub const CONVENTIONS_RULES: &str = "conventions.rules";
 /// Title key of `conventions.rules`.

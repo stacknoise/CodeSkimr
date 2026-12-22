@@ -1,9 +1,11 @@
 use std::num::NonZeroU32;
 
-use codeskimr_application::ports::{McpCall, McpTransport};
+use codeskimr_application::ports::{McpCall, McpLogLevel, McpTransport};
 use codeskimr_application::registry::CommandExt;
 use codeskimr_codes::Coded;
 use codeskimr_storage::SqliteStore;
+
+use codeskimr_screens::mcp_settings::{McpLogSettings, McpLogSettingsSet, McpSettingsInput};
 
 use super::*;
 use crate::principal;

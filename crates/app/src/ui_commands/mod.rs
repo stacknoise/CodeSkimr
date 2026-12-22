@@ -300,9 +300,7 @@ use level2_revoke::Level2Revoke;
 use locate::ExplorerLocate;
 use log::{LogClear, LogOpenFolder, LogPorts, LogSetLevel, LogStatusCommand, LogTail};
 use lookup::{LookupTools, SearchConstants, SearchSimilar};
-use mcp_log::{
-    McpLogAnswer, McpLogClear, McpLogExport, McpLogList, McpLogSettings, McpLogSettingsSet,
-};
+use mcp_log::{McpLogClear, McpLogExport, McpLogList};
 use patterns::PatternsFind;
 use preferences::{GetPreferences, PreferencesFile, SetPreferences};
 use project_file_open::ProjectFileOpen;
@@ -704,25 +702,7 @@ fn register_mcp_log(registry: &mut Registry, catalog: &Arc<SqliteStore>) -> Resu
     )?;
     add(
         registry,
-        McpLogAnswer {
-            log: catalog.clone(),
-        },
-    )?;
-    add(
-        registry,
         McpLogClear {
-            log: catalog.clone(),
-        },
-    )?;
-    add(
-        registry,
-        McpLogSettings {
-            log: catalog.clone(),
-        },
-    )?;
-    add(
-        registry,
-        McpLogSettingsSet {
             log: catalog.clone(),
         },
     )
@@ -1108,10 +1088,7 @@ fn expose_scans(api: &mut CommandApi) -> Result<(), CodedError> {
 fn expose_mcp_log(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<McpLogList>()?;
     api.expose::<McpLogExport>()?;
-    api.expose::<McpLogAnswer>()?;
-    api.expose::<McpLogClear>()?;
-    api.expose::<McpLogSettings>()?;
-    api.expose::<McpLogSettingsSet>()
+    api.expose::<McpLogClear>()
 }
 
 /// Makes the commands of the list of jobs reachable over REST.
