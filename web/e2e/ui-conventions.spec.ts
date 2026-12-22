@@ -84,14 +84,15 @@ for (const theme of THEMES) {
 }
 
 /** What of the first row of the table does not fit its cell, by column: the text of a cell that
- * reaches beyond its box, and the head of the table that is wider than its frame. */
+ * reaches beyond its box, and whether the table is wider than its frame and then cannot be scrolled
+ * sideways (a table that is wider than its frame scrolls, its columns are not squeezed). */
 async function overflowOf(page: Page, name: string): Promise<{ cells: number[]; frame: boolean }> {
   return page.getByRole("table", { name }).evaluate((table) => {
     const row = table.querySelector("tbody tr") as HTMLElement;
     const frame = table.parentElement as HTMLElement;
     return {
       cells: Array.from(row.children).map((cell) => cell.scrollWidth - cell.clientWidth),
-      frame: frame.scrollWidth > frame.clientWidth,
+      frame: frame.scrollWidth > frame.clientWidth && getComputedStyle(frame).overflowX !== "auto",
     };
   });
 }

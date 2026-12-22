@@ -149,7 +149,6 @@
 }
 
 .detail {
-    max-width: 34ch;
     margin-top: var(--space-4);
     color: var(--muted);
     font-size: 12px;
@@ -274,12 +273,6 @@
 /* A long symbol name wraps inside its link button. */
 .nameLink {
     overflow-wrap: anywhere;
-}
-
-/* The file of the copied function: as the path of the file, but only as wide as its head, so that
- * the three target columns do not push the table beyond its frame. The whole path is its tooltip. */
-.targetPath {
-    min-width: 0;
 }
 
 /* The function a copy copies, in the cell of the measure: its name as a link in the line of the
