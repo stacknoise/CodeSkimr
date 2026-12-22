@@ -11,8 +11,8 @@ use codeskimr_application::ports::{CodeIndex, ProjectRepository, ReferencePlaces
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_application::root_lookup::Layering;
 use codeskimr_domain::{
-    Layer, LayerEdge, LayerMap, NodePlacement, NodeSize, Permission, ProbableEdge, Project,
-    ProjectId, Snapshot, SnapshotId, layer_map, only_probable,
+    Layer, LayerEdge, LayerMap, NodePlacement, NodeSize, Permission, Project, ProjectId, Snapshot,
+    SnapshotId, layer_map, only_probable,
 };
 use serde::{Deserialize, Serialize};
 
@@ -222,14 +222,6 @@ fn link_out(edge: &LayerEdge) -> LinkOut {
     }
 }
 
-fn probable_out(edge: &ProbableEdge) -> ProbableOut {
-    ProbableOut {
-        from: edge.from.as_str().to_owned(),
-        to: edge.to.as_str().to_owned(),
-        places: edge.places,
-    }
-}
-
 fn boxes_out(map: &LayerMap, look: &Graph) -> Vec<BoxOut> {
     let size = look.node_size();
     map.names
@@ -353,16 +345,16 @@ fn layers_out(
         })
         .collect();
     let hinted = only_probable(&edges, ports.index.probable_layer_edges(snapshot, layers)?);
-    let probable = hinted.iter().map(probable_out).collect();
+    let probable = (hinted.iter())
+        .map(|edge| ProbableOut {
+            from: edge.from.as_str().to_owned(),
+            to: edge.to.as_str().to_owned(),
+            places: edge.places,
+        })
+        .collect();
     let look = &ports.look;
-    let map = layer_map(
-        layers,
-        &edges,
-        &hinted,
-        look.node_size(),
-        &look.layout_params(),
-    )
-    .map_err(CodedError::caused_by)?;
+    let (size, params) = (look.node_size(), look.layout_params());
+    let map = layer_map(layers, &edges, &hinted, size, &params).map_err(CodedError::caused_by)?;
     Ok(GraphOut {
         width: map.layout.width,
         height: map.layout.height,
