@@ -827,6 +827,10 @@ pub const TICKET_PATTERN_SIZE_LIMIT: usize = 64 * 1024;
 pub const MAX_TICKET_CHARS: usize = 64;
 /// The place in a link template where the ticket goes.
 pub const TICKET_LINK_PLACEHOLDER: &str = "{id}";
+/// The characters that end the host of a link template.
+pub const TICKET_LINK_HOST_END: &[char] = &['/', '?', '#'];
+/// The mark of credentials before the host of an address.
+pub const TICKET_LINK_USERINFO: char = '@';
 /// The most characters of a link template.
 pub const MAX_TICKET_LINK_CHARS: usize = 500;
 /// The schemes a link template may start with; nothing else is ever opened from a ticket.

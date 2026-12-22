@@ -9,8 +9,8 @@ use regex::{Regex, RegexBuilder};
 
 use crate::consts::{
     MAX_TICKET_CHARS, MAX_TICKET_LINK_CHARS, MAX_TICKET_PATTERN_CHARS, MAX_TICKET_PATTERNS,
-    MAX_TICKETS_PER_COMMIT, TICKET_LINK_PLACEHOLDER, TICKET_LINK_SCHEMES,
-    TICKET_PATTERN_SIZE_LIMIT,
+    MAX_TICKETS_PER_COMMIT, TICKET_LINK_HOST_END, TICKET_LINK_PLACEHOLDER, TICKET_LINK_SCHEMES,
+    TICKET_LINK_USERINFO, TICKET_PATTERN_SIZE_LIMIT,
 };
 use crate::git_changes::tickets_in;
 
@@ -50,7 +50,9 @@ impl TicketRules {
             for captures in pattern.captures_iter(subject) {
                 let text = captures.get(1).or_else(|| captures.get(0));
                 let ticket = text.map_or("", |matched| matched.as_str());
-                let fits = !ticket.is_empty() && ticket.chars().count() <= MAX_TICKET_CHARS;
+                let fits = !ticket.is_empty()
+                    && ticket.chars().count() <= MAX_TICKET_CHARS
+                    && !ticket.chars().any(|c| c.is_whitespace() || c.is_control());
                 if fits && !found.iter().any(|known| known == ticket) {
                     found.push(ticket.to_owned());
                 }
@@ -103,16 +105,26 @@ pub fn link_template_is_valid(template: &str) -> bool {
         return true;
     }
     let lowered = template.to_lowercase();
-    let scheme = TICKET_LINK_SCHEMES
+    let after_scheme = TICKET_LINK_SCHEMES
         .iter()
-        .any(|scheme| lowered.starts_with(scheme));
+        .find_map(|scheme| lowered.strip_prefix(scheme));
     let clean = !template
         .chars()
         .any(|c| c.is_whitespace() || c.is_control());
-    scheme
-        && clean
-        && template.contains(TICKET_LINK_PLACEHOLDER)
+    after_scheme.is_some_and(|rest| clean && has_place_after_host(rest))
         && template.chars().count() <= MAX_TICKET_LINK_CHARS
+}
+
+/// Whether the text after the scheme names a host without credentials and holds the place of the
+/// ticket only after it: a ticket comes from a foreign repository and must not pick the host, and
+/// a template is shown to every agent that may read the settings, so it holds no password.
+fn has_place_after_host(rest: &str) -> bool {
+    let end = rest.find(TICKET_LINK_HOST_END).unwrap_or(rest.len());
+    let (host, path) = rest.split_at(end);
+    !host.is_empty()
+        && !host.contains(TICKET_LINK_USERINFO)
+        && !host.contains(TICKET_LINK_PLACEHOLDER)
+        && path.contains(TICKET_LINK_PLACEHOLDER)
 }
 
 #[cfg(test)]
@@ -138,6 +150,12 @@ mod tests {
             vec!["12", "T-5"],
             "only the patterns count, no repeat"
         );
+    }
+
+    #[test]
+    fn a_ticket_with_a_blank_or_a_control_character_is_left_out() {
+        let custom = rules(&["SHOP [0-9]+", "T[0-9]+"]).expect("compile");
+        assert_eq!(custom.tickets("SHOP 12 and T7"), vec!["T7"]);
     }
 
     #[test]
@@ -185,5 +203,17 @@ mod tests {
         assert!(!link_template_is_valid("file:///etc/{id}"));
         assert!(!link_template_is_valid("https://tracker.example/browse/"));
         assert!(!link_template_is_valid("https://tracker.example/a b/{id}"));
+        assert!(!link_template_is_valid(
+            "https://user:token@tracker.example/{id}"
+        ));
+        assert!(!link_template_is_valid("https://{id}.example/"));
+        assert!(link_template_is_valid("https://tracker.example?x={id}/@y"));
+        assert!(!link_template_is_valid("https://"));
+        assert!(link_template_is_valid(
+            "https://tracker.example/browse?id={id}"
+        ));
+        assert!(!link_template_is_valid(
+            "https://tracker.example@evil.example/{id}"
+        ));
     }
 }
