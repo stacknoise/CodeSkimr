@@ -17,8 +17,8 @@ use codeskimr_application::cancel::CancelToken;
 use process_wrap::std::{ChildWrapper, CommandWrap};
 
 use crate::consts::{
-    CAPTURE_BYTES, DRAIN_GRACE, KILL_POLL, KILL_WAIT, MAX_SCAN_DEPTH, MEASURE_INTERVAL,
-    PARTIAL_MARGIN, POLL_INTERVAL, READ_CHUNK,
+    CAPTURE_BYTES, DRAIN_GRACE, KEY_MARGIN, KILL_POLL, KILL_WAIT, LINE_END_BYTE, MAX_SCAN_DEPTH,
+    MEASURE_INTERVAL, PARTIAL_MARGIN, PEM_BEGIN, PEM_END, POLL_INTERVAL, READ_CHUNK, TOKEN_PUNCT,
 };
 use crate::memory::TreeMemory;
 use crate::orphans;
@@ -133,21 +133,62 @@ impl Tail {
         self.cut |= excess > 0;
     }
 
-    /// What was kept. If the beginning was cut off, the first line is dropped with it (or, without
-    /// a line end near the cut, the first [`PARTIAL_MARGIN`] bytes): the cut can fall inside a
-    /// secret, and a fragment of one is no longer found by the redaction.
+    /// What was kept. If the beginning was cut off, what the cut may have split is dropped with it
+    /// (see [`partial_end`]): a fragment of a secret is no longer found by the redaction.
     fn take(&mut self) -> Vec<u8> {
         let mut bytes = std::mem::take(&mut self.bytes);
         if self.cut {
-            let margin = bytes.len().min(PARTIAL_MARGIN);
-            let first_line = bytes
-                .get(..margin)
-                .and_then(|head| head.iter().position(|byte| *byte == b'\n'))
-                .map_or(margin, |end| end.saturating_add(1));
-            bytes.drain(..first_line);
+            let end = partial_end(&bytes);
+            bytes.drain(..end);
         }
         bytes
     }
+}
+
+/// Where the text starts that the cut at the beginning of `bytes` did not touch: after the first
+/// line, or, if the first [`PARTIAL_MARGIN`] bytes hold no line end, after the word the cut fell
+/// into; and after the end line of a private key whose first lines were cut off.
+fn partial_end(bytes: &[u8]) -> usize {
+    let head = bytes
+        .get(..bytes.len().min(PARTIAL_MARGIN))
+        .unwrap_or_default();
+    let line = head
+        .iter()
+        .position(|byte| *byte == LINE_END_BYTE)
+        .map_or_else(
+            || skip_token(bytes, head.len()),
+            |end| end.saturating_add(1),
+        );
+    line.max(key_end(bytes))
+}
+
+/// `from` moved on over the letters, digits and token marks that follow, at most
+/// [`PARTIAL_MARGIN`] bytes.
+fn skip_token(bytes: &[u8], from: usize) -> usize {
+    let token = bytes.get(from..).unwrap_or_default().iter();
+    let length = token
+        .take(PARTIAL_MARGIN)
+        .take_while(|byte| byte.is_ascii_alphanumeric() || TOKEN_PUNCT.contains(byte))
+        .count();
+    from.saturating_add(length)
+}
+
+/// The end of the line that closes a private key, if the first [`KEY_MARGIN`] bytes hold such a
+/// line without the line that opens a key before it, otherwise 0.
+fn key_end(bytes: &[u8]) -> usize {
+    let head = bytes.get(..bytes.len().min(KEY_MARGIN)).unwrap_or_default();
+    let find = |mark: &[u8], from: usize| {
+        head.get(from..)
+            .and_then(|rest| rest.windows(mark.len()).position(|window| window == mark))
+            .map(|at| at.saturating_add(from))
+    };
+    let Some(end) = find(PEM_END, 0) else {
+        return 0;
+    };
+    if find(PEM_BEGIN, 0).is_some_and(|begin| begin < end) {
+        return 0;
+    }
+    find(&[LINE_END_BYTE], end).map_or(head.len(), |at| at.saturating_add(1))
 }
 
 /// Reads one stream in a thread of its own so that a full pipe never blocks the child.
@@ -446,6 +487,54 @@ mod tests {
         tail.push(text.as_bytes());
         let kept = String::from_utf8(tail.take()).unwrap();
         assert!(!kept.contains("VALUE"), "{kept}");
+        assert!(kept.starts_with('z'));
+    }
+
+    fn kept(text: &str, chunk: usize) -> String {
+        let mut tail = Tail::default();
+        for part in text.as_bytes().chunks(chunk) {
+            tail.push(part);
+        }
+        String::from_utf8(tail.take()).unwrap()
+    }
+
+    /// The same text in small chunks, as the reader thread delivers it, gives the same result.
+    #[test]
+    fn a_cut_gives_the_same_result_whatever_the_size_of_the_chunks() {
+        let text = format!(
+            "{}TOKENVALUE\n{}",
+            "p".repeat(100),
+            "z".repeat(CAPTURE_BYTES - 6)
+        );
+        assert_eq!(kept(&text, 8 * 1024), kept(&text, text.len()));
+        assert!(!kept(&text, 8 * 1024).contains("VALUE"));
+    }
+
+    /// No line end near the cut: the first bytes go, and the word that the end of them falls into
+    /// goes as well, what follows it stays.
+    #[test]
+    fn a_cut_without_a_line_end_drops_the_word_it_fell_into() {
+        let words = "y ".repeat(510);
+        let filler = CAPTURE_BYTES - words.len() - "SECRETVALUE,rest".len();
+        let text = format!("ppppp{words}SECRETVALUE,rest{}", "z".repeat(filler));
+        let kept = kept(&text, 4096);
+        assert!(!kept.contains("VALUE"), "{}", &kept[..20]);
+        assert!(kept.starts_with(",rest"), "{}", &kept[..20]);
+    }
+
+    /// A private key whose first lines were cut off does not stay as plain base64 lines.
+    #[test]
+    fn a_cut_inside_a_private_key_drops_the_rest_of_the_key() {
+        let body = "QUJD".repeat(16);
+        let key = format!(
+            "-----BEGIN PRIVATE KEY-----\n{body}\n{body}\n{body}\n-----END PRIVATE KEY-----\n"
+        );
+        // The window starts ten bytes into the second line of the body.
+        let start = "-----BEGIN PRIVATE KEY-----\n".len() + body.len() + 1 + 10;
+        let after = "z".repeat(CAPTURE_BYTES - (key.len() - start));
+        let kept = kept(&format!("{key}{after}"), 8 * 1024);
+        assert!(!kept.contains("QUJD"), "{}", &kept[..40]);
+        assert!(!kept.contains("END PRIVATE"), "{}", &kept[..40]);
         assert!(kept.starts_with('z'));
     }
 
