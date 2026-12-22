@@ -367,6 +367,14 @@ description = "The Git history was read, but not to the end: a limit of time or 
 since = "1.1.0"
 
 [[codes]]
+id = "PRJ-117"
+name = "git_history_path_invalid"
+severity = "error"
+retryable = false
+description = "The path asked for in the Git history is empty, too long or holds a control character, so it cannot be a path of the repository (ADR 0263)."
+since = "1.1.0"
+
+[[codes]]
 id = "PRJ-106"
 name = "project_name_ambiguous"
 severity = "error"

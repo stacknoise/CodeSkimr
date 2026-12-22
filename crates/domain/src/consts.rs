@@ -817,3 +817,12 @@ pub const RANGE_SEPARATOR: char = ',';
 pub const RANGE_DASH: char = '-';
 /// The most ranges of lines stored for one file of one commit; more are joined into one.
 pub const MAX_RANGES_PER_FILE: usize = 64;
+
+/// The most letters of the initials that the user interface shows for an author.
+pub const INITIALS_MAX_CHARS: usize = 3;
+/// What stands for the initials of a name without a letter.
+pub const AUTHOR_NO_INITIALS: &str = "?";
+/// Name of `StoredAuthor` in its `Debug` text, which shows no name.
+pub const STORED_AUTHOR_DEBUG_NAME: &str = "StoredAuthor";
+/// Field of the pseudonym in the `Debug` text of `StoredAuthor`.
+pub const STORED_AUTHOR_DEBUG_PSEUDONYM: &str = "pseudonym";

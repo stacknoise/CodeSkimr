@@ -39,6 +39,7 @@ error-PRJ-111 = Der Name eines neuen Unterprojekts wird schon von einem anderen 
 error-PRJ-115 = Der Git-Verlauf ist für dieses Projekt ausgeschaltet und wird deshalb nicht gelesen. Schalten Sie ihn zuerst in den Einstellungen ein.
 error-PRJ-116 = Der Git-Verlauf wurde nicht bis zum Ende gelesen: Eine Grenze für Zeit oder Anzahl wurde erreicht, oder ein Objekt des Repositorys darf nicht gelesen werden. Der ältere Teil fehlt; das Gelesene wurde gespeichert.
 error-PRJ-114 = Die Einstellungen des Git-Verlaufs sind ungültig: Die Tiefe liegt außerhalb des erlaubten Bereichs, die Anzeige der Autoren ist unbekannt, oder „Namen in Exporten erlauben“ wurde ohne Bestätigung eingeschaltet. Es wurde nichts geändert.
+error-PRJ-117 = Der Pfad für den Git-Verlauf ist ungültig: Er ist leer, zu lang oder enthält ein Steuerzeichen.
 error-PRJ-112 = Im Repository liegt keine `.codeskimr.toml` zum Übernehmen, oder das Projekt hat schon eine lokale Projektdatei. Es wurde nichts kopiert.
 error-PRJ-113 = Dieses Projekt hat Unterprojekte. Gib an, ob sie mit entfernt oder als eigene Projekte behalten werden.
 error-PRJ-201 = Das Projekt ist nicht registriert. Scanne den Ordner zuerst mit `codeskimr scan`.

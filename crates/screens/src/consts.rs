@@ -14,6 +14,18 @@ pub const GIT_HISTORY_GET: &str = "git_history.get";
 pub const GIT_HISTORY_GET_TITLE: &str = i18n::COMMAND_GIT_HISTORY_GET_TITLE;
 /// Description key of `git_history.get`.
 pub const GIT_HISTORY_GET_DESCRIPTION: &str = i18n::COMMAND_GIT_HISTORY_GET_DESCRIPTION;
+/// Id of the command that lists the commits of a file (ADR 0263).
+pub const GIT_HISTORY_FILE: &str = "git_history.file";
+/// Title key of `git_history.file`.
+pub const GIT_HISTORY_FILE_TITLE: &str = i18n::COMMAND_GIT_HISTORY_FILE_TITLE;
+/// Description key of `git_history.file`.
+pub const GIT_HISTORY_FILE_DESCRIPTION: &str = i18n::COMMAND_GIT_HISTORY_FILE_DESCRIPTION;
+/// How many commits `git_history.file` answers when the caller names no limit.
+pub const GIT_FILE_LIMIT_STANDARD: u32 = 100;
+/// The most commits `git_history.file` answers.
+pub const GIT_FILE_LIMIT_MAX: u32 = 500;
+/// The longest path `git_history.file` accepts, in characters.
+pub const GIT_PATH_MAX_CHARS: usize = 1000;
 /// Id of the command that changes them.
 pub const GIT_HISTORY_SET: &str = "git_history.set";
 /// Title key of `git_history.set`.

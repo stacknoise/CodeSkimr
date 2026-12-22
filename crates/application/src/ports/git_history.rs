@@ -1,6 +1,8 @@
 //! The settings and the stored data of the Git history of a project (ADR 0263).
 
-use codeskimr_domain::{GitCommitRead, GitHistoryCounts, GitHistorySettings, ProjectId};
+use codeskimr_domain::{
+    GitCommitRead, GitHistoryCounts, GitHistorySettings, ProjectId, StoredFileCommit,
+};
 
 use crate::error::CodedError;
 
@@ -54,6 +56,19 @@ pub trait GitHistoryStore: Send + Sync {
         project: ProjectId,
         commits: &[GitCommitRead],
     ) -> Result<u64, CodedError>;
+
+    /// The stored commits that changed the file `path` (a path as the repository has it, with
+    /// `/`), newest first, at most `limit` of them. The author comes as pseudonym and, where
+    /// stored, name; what a caller may see of them is decided by the caller.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
+    fn git_file_commits(
+        &self,
+        project: ProjectId,
+        path: &str,
+        limit: u32,
+    ) -> Result<Vec<StoredFileCommit>, CodedError>;
 }
 
 /// How a reading of the history ended.

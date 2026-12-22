@@ -38,6 +38,7 @@ pub mod explain_search;
 pub mod export_explanations;
 pub mod export_page;
 pub mod git_history;
+pub mod git_history_file;
 pub mod git_history_import;
 pub mod groups;
 pub mod hotspots;

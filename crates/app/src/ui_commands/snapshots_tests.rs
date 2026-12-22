@@ -126,3 +126,28 @@ fn changing_or_deleting_the_git_history_is_for_the_screen_only() {
         .unwrap();
     assert_eq!(shown["names_in_exports"], false, "nothing was changed");
 }
+
+#[test]
+fn the_commits_of_a_file_are_empty_while_the_history_is_off_and_a_bad_path_is_refused() {
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    let found = fixture
+        .call(
+            "git_history.file",
+            json!({ "project": id, "path": "src/a.rs" }),
+        )
+        .unwrap();
+    assert_eq!(found["enabled"], false);
+    assert_eq!(found["commits"].as_array().map(Vec::len), Some(0));
+    for path in ["", "a\nb"] {
+        assert_eq!(
+            fixture.call("git_history.file", json!({ "project": id, "path": path })),
+            Err("PRJ-117"),
+            "{path:?}"
+        );
+    }
+    assert_eq!(
+        fixture.call("git_history.file", json!({ "project": 999, "path": "a" })),
+        Err("PRJ-201")
+    );
+}

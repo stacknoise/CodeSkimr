@@ -22,7 +22,9 @@ const NOT_CALLED_BY_WEB: Record<string, string> = {
   "editor.file_overview": "a read command for the editor shells (ADR 0261), not for the web",
   "editor.symbol_at": "a read command for the editor shells (ADR 0261), not for the web",
   "editor.file_findings": "a read command for the editor shells (ADR 0261), not for the web",
-  // The tab "Git-Verlauf" follows with package 2c of ADR 0263 and takes these out of this list.
+  // The explorer panel and the columns of the history follow with package 3c of ADR 0263 and take
+  // this out of the list.
+  "git_history.file": "the history of a file is shown by package 3c of ADR 0263, not yet",
   // The screens of the AI code review follow with the packages 2 to 4 of ADR 0257; each package
   // takes the commands it calls out of this list.
 };

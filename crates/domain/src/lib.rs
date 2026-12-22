@@ -19,6 +19,7 @@ mod fingerprint;
 mod flow;
 mod git_changes;
 mod git_history;
+mod git_view;
 mod glob;
 mod graph_layout;
 mod id_hasher;
@@ -98,6 +99,7 @@ pub use flow::{
 };
 pub use git_changes::{ChangedLines, GitFileChange, tickets_in};
 pub use git_history::{AuthorDisplay, GitCommitRead, GitHistoryCounts, GitHistorySettings};
+pub use git_view::{StoredAuthor, StoredFileCommit};
 pub use glob::{glob_matches, has_wildcard};
 pub use graph_layout::{
     Layout, LayoutEdge, LayoutGraph, LayoutNode, LayoutParams, NodeIndex, NodePlacement, NodeSize,

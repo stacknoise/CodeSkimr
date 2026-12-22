@@ -266,6 +266,14 @@ mod tests {
             self.0.fetch_add(added, Ordering::SeqCst);
             Ok(added)
         }
+        fn git_file_commits(
+            &self,
+            _: ProjectId,
+            _: &str,
+            _: u32,
+        ) -> Result<Vec<codeskimr_domain::StoredFileCommit>, CodedError> {
+            Ok(Vec::new())
+        }
     }
 
     /// A clock that goes on by ten seconds at every look, so that no job is quick enough to be
