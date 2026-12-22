@@ -133,17 +133,19 @@ describe("the screen MCP log", () => {
     ]);
   });
 
-  it("opens the detail of a call and shows its parameters as text; the answer button is off", async () => {
+  it("opens the dialog of a call from its tool and shows its parameters as text; the answer button is off", async () => {
     serveLog();
     render(() => <McpLogScreen />);
     const table = await screen.findByRole("table");
-    const row = within(table).getByText("search_symbols").closest("tr") as HTMLElement;
-    fireEvent.click(row);
-    const panel = screen.getByRole("complementary");
+    expect(screen.queryByRole("complementary")).toBeNull();
+    fireEvent.click(within(table).getByRole("button", { name: "search_symbols" }));
+    const panel = screen.getByRole("dialog");
     expect(within(panel).getByText(/No parameters were recorded/)).toBeInTheDocument();
     const answerButton = within(panel).getByRole("button", { name: "Show answer" });
     expect(answerButton).toBeDisabled();
     expect(answerButton).toHaveAttribute("title", expect.stringMatching(/never stored/));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("greys out the symbol of a call without a project and says why", async () => {

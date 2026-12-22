@@ -237,7 +237,7 @@ The page "Exists already?" in the navigation asks the same questions as `find_co
 
 The page "MCP log" in the navigation shows every call that an agent or tool made through MCP: when, which client, which tool, for which project and symbol, how long it took, how big the answer was and whether it failed.
 
-A click on a row opens its parameters at the side; a click on the symbol name shows it in the explorer. The answers themselves are never stored, so "Show answer" stays grey.
+A click on the tool name of a row opens the details of the call and its parameters in a window (Esc or "Close" closes it); a click on the symbol name shows it in the explorer. The answers themselves are never stored, so "Show answer" stays grey.
 
 The filter narrows by client, tool and project, shows errors only, or searches symbols and parameters; "Live" reads the log again every two seconds, and "Export as JSON" saves what is shown. "Clear log" asks first.
 

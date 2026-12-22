@@ -2,11 +2,14 @@ import { Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Code } from "../../shared/code/Code";
-import { SidePanel, SidePanelHead } from "../../shared/layout/SidePanel";
+import { ESCAPE_KEY } from "../../shared/keys/consts";
+import { useKeydown } from "../../shared/keys/keydown";
+import { useLayer } from "../../shared/keys/layers";
+import { useDialogFocus } from "../../shared/ui/dialogFocus";
+import { Modal } from "../../shared/ui/Modal";
 import { count, size, stamp } from "../projects/format";
 import { Button } from "../../shared/ui/Button";
-import { JSON_INDENT, JSON_PATH, TRANSPORT_LABELS } from "./consts";
-import { panelWidth } from "./layout";
+import { DETAIL_TITLE_ID, JSON_INDENT, JSON_PATH, TRANSPORT_LABELS } from "./consts";
 import type { McpCall } from "./types";
 import styles from "./McpLogScreen.module.css";
 
@@ -69,15 +72,36 @@ function Facts(props: { call: McpCall }) {
   );
 }
 
-/** The panel of one call: its facts and its parameters. The answer cannot be shown, because
- * answers are never stored; the button says so (UI principle: unavailable means greyed out with a
- * tooltip). */
+/** The dialog of one call: its facts and its parameters. Escape and a click beside it close it,
+ * Tab stays inside, and the focus goes to the close button and back to the tool that opened it.
+ * The answer cannot be shown, because answers are never stored; the button says so (UI
+ * principle: unavailable means greyed out with a tooltip). */
 export function Detail(props: { call: McpCall; onClose: () => void }) {
+  let dialog: HTMLDivElement | undefined;
+  let close: HTMLButtonElement | undefined;
+  useLayer(() => true);
+  useKeydown((event) => {
+    if (event.key === ESCAPE_KEY) {
+      props.onClose();
+    }
+  });
+  useDialogFocus(
+    () => dialog,
+    () => close,
+  );
   return (
-    <SidePanel pane={panelWidth} label={t(I18N_KEYS.MCP_LOG_DETAIL_TITLE, { id: props.call.id })}>
+    <Modal
+      labelledBy={DETAIL_TITLE_ID}
+      onClose={props.onClose}
+      dialogRef={(el) => (dialog = el)}
+      boxClass={styles.detailDialog ?? ""}
+      scrimClass={styles.detailScrim ?? ""}
+    >
       <div class={styles.detailHead}>
-        <SidePanelHead title={t(I18N_KEYS.MCP_LOG_DETAIL_TITLE, { id: props.call.id })} />
-        <Button small onClick={props.onClose}>
+        <h2 id={DETAIL_TITLE_ID} class={styles.detailTitle}>
+          {t(I18N_KEYS.MCP_LOG_DETAIL_TITLE, { id: props.call.id })}
+        </h2>
+        <Button small ref={(el) => (close = el)} onClick={props.onClose}>
           {t(I18N_KEYS.MCP_LOG_DETAIL_CLOSE)}
         </Button>
       </div>
@@ -87,6 +111,6 @@ export function Detail(props: { call: McpCall; onClose: () => void }) {
       <Button disabled title={t(I18N_KEYS.MCP_LOG_DETAIL_ANSWER_HINT)}>
         {t(I18N_KEYS.MCP_LOG_DETAIL_ANSWER)}
       </Button>
-    </SidePanel>
+    </Modal>
   );
 }
