@@ -457,36 +457,25 @@ fn a_timeout_kills_the_indexer_and_the_child_it_started() {
     assert_eq!(data_dir_entries(&fixture), 0, "the output folder stayed");
 }
 
-/// The log of the whole test process. A scoped subscriber would miss events: another test may
-/// have registered the places of the events before, when no subscriber was set.
-fn process_log() -> &'static Mutex<Vec<u8>> {
-    #[derive(Clone)]
-    struct Shared(&'static Mutex<Vec<u8>>);
-    impl std::io::Write for Shared {
-        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-            self.0.lock().unwrap().extend_from_slice(bytes);
-            Ok(bytes.len())
-        }
-        fn flush(&mut self) -> std::io::Result<()> {
-            Ok(())
-        }
-    }
-    impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Shared {
-        type Writer = Self;
-        fn make_writer(&'a self) -> Self {
-            self.clone()
-        }
-    }
-    static LOG: Mutex<Vec<u8>> = Mutex::new(Vec::new());
-    static INSTALLED: std::sync::Once = std::sync::Once::new();
-    INSTALLED.call_once(|| {
+/// The file that holds the log of the whole test process. A scoped subscriber would miss events:
+/// another test may have registered the places of the events before, when no subscriber was set.
+fn process_log() -> &'static Path {
+    static LOG: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    LOG.get_or_init(|| {
+        let path =
+            std::env::temp_dir().join(format!("codeskimr-runner-{}.log", std::process::id()));
+        let file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path)
+            .unwrap();
         let subscriber = tracing_subscriber::fmt()
-            .with_writer(Shared(&LOG))
+            .with_writer(Mutex::new(file))
             .with_ansi(false)
             .finish();
         tracing::subscriber::set_global_default(subscriber).unwrap();
-    });
-    &LOG
+        path
+    })
 }
 
 /// What the log of a timeout names: the project by its id, the indexer, the code and the end of
@@ -501,7 +490,7 @@ fn a_timeout_is_logged_with_the_project_and_the_redacted_console() {
     };
     let result = fixture.run_with(&spec("hang-with-output"), short, &CancelToken::new());
     assert_eq!(code_of(result), ErrorCode::IndexerTimeout);
-    let text = String::from_utf8(log.lock().unwrap().clone()).unwrap();
+    let text = std::fs::read_to_string(log).unwrap();
     let line = text
         .lines()
         .find(|line| line.contains("restore stuck"))
