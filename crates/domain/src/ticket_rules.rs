@@ -173,10 +173,11 @@ mod tests {
     #[test]
     fn a_pattern_that_looks_for_a_lot_stays_fast() {
         let custom = rules(&["(a+)+b"]).expect("linear time, so it compiles");
-        assert!(
+        assert_eq!(
             custom
                 .tickets(&"a".repeat(MAX_TICKET_PATTERN_CHARS * 50))
-                .is_empty()
+                .len(),
+            0
         );
     }
 

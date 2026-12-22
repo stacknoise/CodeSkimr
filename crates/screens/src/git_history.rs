@@ -338,7 +338,7 @@ mod tests {
             &input(|i| i.ticket_patterns = Some(Vec::new())),
         )
         .expect("reset");
-        assert!(reset.patterns.is_empty());
+        assert_eq!(reset.patterns.len(), 0);
         let bad = |change: fn(&mut GitHistoryInput)| {
             checked_tickets(stored.clone(), &input(change)).is_err_and(|error| {
                 codeskimr_codes::Coded::code(&error) == ErrorCode::GitTicketSettingsInvalid
