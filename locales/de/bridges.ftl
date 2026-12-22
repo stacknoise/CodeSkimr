@@ -100,5 +100,6 @@ bridges-flow-route =
 bridges-diagram-pair = { $consumer } → { $provider } · { $count } Verknüpfungen
 bridges-diagram-scan = Scan { $when }
 bridges-diagram-not-scanned = Noch nicht gescannt
-bridges-diagram-legend = Ein Pfeil heißt „nutzt“, seine Dicke ist die Anzahl der Verknüpfungen. Wo kein Pfeil läuft, verbindet keine Regel die beiden Unterprojekte. Verknüpfungen innerhalb eines Unterprojekts sind nicht gezeichnet. Ein Klick auf einen Pfeil füllt die Tabelle darunter.
+bridges-diagram-legend = Ein Pfeil heißt „nutzt“. Je deckender er ist, desto mehr Verknüpfungen hat er im Vergleich zum stärksten Pfeil. Wo kein Pfeil läuft, verbindet keine Regel die beiden Unterprojekte. Verknüpfungen innerhalb eines Unterprojekts sind nicht gezeichnet. Ein Klick auf einen Pfeil füllt die Tabelle darunter, ein zweiter Klick hebt die Wahl wieder auf.
+bridges-diagram-pick = Wählen Sie einen Pfeil, um seine Verknüpfungen zu sehen.
 bridges-diagram-none = Noch keine Regel verbindet zwei Unterprojekte.

@@ -298,6 +298,20 @@ describe("BridgesScreen", () => {
       expect((provider as HTMLSelectElement).value).toBe("backend");
     });
 
+    it("lets go of the chosen arrow with a second click or a click on the empty drawing", async () => {
+      serveMain();
+      render(() => <BridgesScreen />);
+      const arrow = await screen.findByRole("button", { name: "web → backend · 17 links" });
+      expect(screen.getByText("17 routes")).toBeInTheDocument();
+      fireEvent.click(arrow);
+      expect(arrow.getAttribute("aria-pressed")).toBe("false");
+      expect(screen.getByText("Choose an arrow to see its links.")).toBeInTheDocument();
+      fireEvent.click(arrow);
+      expect(arrow.getAttribute("aria-pressed")).toBe("true");
+      fireEvent.click(screen.getByRole("group", { name: /Diagram/ }));
+      expect(arrow.getAttribute("aria-pressed")).toBe("false");
+    });
+
     it("opens the symbol in the explorer of its own sub project", async () => {
       serveMain();
       await jumpFromFirstLink();

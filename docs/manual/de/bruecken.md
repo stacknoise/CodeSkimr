@@ -85,7 +85,7 @@ Die Reiter heißen **Diagramm**, **Regeln** und **Verknüpfungen**. Gelesen wird
 
 ### Bedienung
 
-- Im **Diagramm** sind die Unterprojekte Kästen mit Namen und Alter ihres Scans. Die Verknüpfungen sind Pfeile vom Nutzer zum Anbieter; die Dicke ist die Zahl der Verknüpfungen, das Etikett zählt sie nach Art („12 Routen · 5 Namen“). Wo kein Pfeil läuft, verbindet keine Regel die beiden Unterprojekte. Ein Klick auf einen Pfeil (oder `Enter`) füllt die Tabelle darunter mit seinen Verknüpfungen; zu Beginn ist der dickste Pfeil gewählt.
+- Im **Diagramm** sind die Unterprojekte Kästen mit Namen und Alter ihres Scans. Die Verknüpfungen sind Pfeile vom Nutzer zum Anbieter; alle Pfeile sind gleich schlank, die Zahl der Verknüpfungen zeigt sich an der Deckkraft (der Pfeil mit den meisten Verknüpfungen ist voll deckend, die anderen verhältnismäßig blasser), das Etikett zählt sie nach Art („12 Routen · 5 Namen“). Wo kein Pfeil läuft, verbindet keine Regel die beiden Unterprojekte. Ein Klick auf einen Pfeil (oder `Enter`) füllt die Tabelle darunter mit seinen Verknüpfungen; zu Beginn ist der Pfeil mit den meisten Verknüpfungen gewählt. Ein zweiter Klick auf den gewählten Pfeil oder ein Klick auf die leere Fläche hebt die Wahl wieder auf.
 - Der Dialog einer Regel hat je Seite ein Auswahlfeld „Unterprojekt“ (alle Namen alphabetisch, davor „alle“). Eine Regel lässt sich erst speichern, wenn beide Seiten eines nennen. In der Datei steht der Unterordner des Unterprojekts (`project = "backend"`), nicht sein Name; eine Umbenennung des Unterprojekts bricht deshalb keine Regel. Schreiben Sie von Hand ein falsches Unterprojekt in die Datei, meldet die Seite `CFG-114`, zeigt die Regeln ohne Verknüpfungen und lässt Sie sie im Dialog korrigieren.
 - Liegen die letzten Scans der genannten Unterprojekte weiter auseinander als die Einstellung `projects.stale_hint` (Vorgabe: ein Tag), warnt ein Hinweis über den Regeln und nennt das älteste Unterprojekt; sein Knopf scannt es neu.
 - Ein Klick auf den Namen eines Symbols in einer Tabelle öffnet es im Explorer seines Unterprojekts.
@@ -95,7 +95,7 @@ Die Reiter heißen **Diagramm**, **Regeln** und **Verknüpfungen**. Gelesen wird
 
 | Frage                                            | Antwort                                                                                         |
 | ------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| Welche Unterprojekte hängen voneinander ab?      | Das Diagramm: ein Pfeil vom Nutzer zum Anbieter, dicker bei mehr Verknüpfungen.                 |
+| Welche Unterprojekte hängen voneinander ab?      | Das Diagramm: ein Pfeil vom Nutzer zum Anbieter, deckender bei mehr Verknüpfungen.                 |
 | Was verbindet web mit backend?                   | Die Tabelle unter dem Diagramm nach einem Klick auf den Pfeil: Regel, Anbieter, Nutzer, Art.    |
 | Warum fehlt eine Verknüpfung?                    | Die Regel nennt die Unterprojekte, die noch keinen Scan haben; ein Hinweis zeigt zu alte Scans. |
 | Wo wirkt die Brücke eines anderen Unterprojekts? | In den Verwendungen: Zeilen mit dem Zusatz „Unterprojekt …“, abschaltbar.                       |
@@ -104,7 +104,7 @@ Die Reiter heißen **Diagramm**, **Regeln** und **Verknüpfungen**. Gelesen wird
 
 Das Hauptprojekt `shop` hat die Unterprojekte `backend`, `web` und `mobile`. Eine Regel „orders“ sagt: Anbieter `backend` (Symbole `Orders.Get*`), Nutzer `*`.
 
-1. Auf dem Diagramm laufen Pfeile von `web` und von `mobile` zu `backend`; der von `web` ist dicker, weil `web` mehr Routen aufruft.
+1. Auf dem Diagramm laufen Pfeile von `web` und von `mobile` zu `backend`; der von `web` ist deckender, weil `web` mehr Routen aufruft.
 2. Ein Klick auf den Pfeil von `web` füllt die Tabelle mit den Paaren, etwa `OrdersController.List` und `src/api/orders.ts`.
 3. In den Verwendungen von `OrdersController.List` im Unterprojekt `backend` steht eine Zeile „Unterprojekt web“; ein Klick auf den Namen öffnet die Aufrufstelle im Explorer von `web`.
 

@@ -85,7 +85,7 @@ The tabs are **Diagram**, **Rules** and **Links**. The newest scan of each sub p
 
 ### Controls
 
-- In the **diagram** the sub projects are boxes with their name and the age of their scan. The links are arrows from the consumer to the provider; the thickness is the number of links, the label counts them by kind ("12 routes · 5 names"). Where no arrow runs, no rule connects the two sub projects. A click on an arrow (or `Enter`) fills the table below with its links; at first the thickest arrow is chosen.
+- In the **diagram** the sub projects are boxes with their name and the age of their scan. The links are arrows from the consumer to the provider; all arrows are equally slim and the number of links shows in the opacity (the arrow with the most links is fully opaque, the others are fainter in proportion), the label counts them by kind ("12 routes · 5 names"). Where no arrow runs, no rule connects the two sub projects. A click on an arrow (or `Enter`) fills the table below with its links; at first the arrow with the most links is chosen. A second click on the chosen arrow, or a click on the empty area, lets go of the choice.
 - The dialog of a rule has a field "Sub project" for each side (all names alphabetical, "all" in front). A rule cannot be saved before both sides name one. The file holds the folder of the sub project (`project = "backend"`), not its name, so renaming a sub project breaks no rule. If you write a wrong sub project into the file by hand, the page reports `CFG-114`, lists the rules without links and lets you correct them in the dialog.
 - If the last scans of the named sub projects lie further apart than the setting `projects.stale_hint` (default: one day), a notice above the rules warns and names the oldest sub project; its button scans it again.
 - A click on the name of a symbol in a table opens it in the explorer of its sub project.
@@ -95,7 +95,7 @@ The tabs are **Diagram**, **Rules** and **Links**. The newest scan of each sub p
 
 | Question                                          | Answer                                                                                        |
 | ------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Which sub projects depend on each other?          | The diagram: an arrow from the consumer to the provider, thicker for more links.              |
+| Which sub projects depend on each other?          | The diagram: an arrow from the consumer to the provider, more opaque for more links.              |
 | What connects web with backend?                   | The table under the diagram after a click on the arrow: rule, provider, consumer, kind.       |
 | Why is a link missing?                            | The rule names the sub projects that have no scan yet; a notice shows scans that are too old. |
 | Where does the bridge of another sub project act? | In the usages: rows with the addition "Sub project …", which can be switched off.             |
@@ -104,7 +104,7 @@ The tabs are **Diagram**, **Rules** and **Links**. The newest scan of each sub p
 
 The main project `shop` has the sub projects `backend`, `web` and `mobile`. A rule "orders" says: provider `backend` (symbols `Orders.Get*`), consumer `*`.
 
-1. On the diagram, arrows run from `web` and from `mobile` to `backend`; the one from `web` is thicker because `web` calls more routes.
+1. On the diagram, arrows run from `web` and from `mobile` to `backend`; the one from `web` is more opaque because `web` calls more routes.
 2. A click on the arrow from `web` fills the table with the pairs, for example `OrdersController.List` and `src/api/orders.ts`.
 3. In the usages of `OrdersController.List` in the sub project `backend` there is a row "Sub project web"; a click on the name opens the call site in the explorer of `web`.
 
