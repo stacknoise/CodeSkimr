@@ -13,9 +13,12 @@ yanked = "warn"
 # `chrono` is unmaintained (RUSTSEC-2026-0543, no vulnerability). It is a fixed dependency of `rmcp` (every
 # version, no feature turns it off) and `rmcp` switches on `schemars/chrono04`. Time-limited exception until
 # 2027-02-28 (ADR 0069). Remove this entry when `rmcp` drops `chrono` or the MCP library is replaced.
+# `git2` 0.21 is unsound (RUSTSEC-2026-0706, fixed in 0.22). It only reaches the lint workspace through
+# `dylint_internal`, which still requires `^0.21` in 6.7.0. Time-limited exception until 2027-02-28 (ADR 0270).
 ignore = [
     { id = "RUSTSEC-2026-0543", reason = "chrono only reaches the product through rmcp, which cannot drop it (ADR 0069)" },
     { id = "RUSTSEC-2024-0436", reason = "paste only reaches the lint workspace through dylint_linting" },
+    { id = "RUSTSEC-2026-0706", reason = "git2 only reaches the lint workspace through dylint_internal (ADR 0270)" },
 ]
 
 [licenses]
