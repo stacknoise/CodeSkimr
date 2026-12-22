@@ -191,6 +191,14 @@ description = "The log file does not exist, cannot be read or cannot be emptied.
 since = "1.1.0"
 
 [[codes]]
+id = "APP-608"
+name = "autostart_failed"
+severity = "error"
+retryable = true
+description = "The start with the login of the user could not be switched on, switched off or read."
+since = "2.0.0"
+
+[[codes]]
 id = "CFG-101"
 name = "config_invalid_value"
 severity = "error"

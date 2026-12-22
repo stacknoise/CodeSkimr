@@ -82,6 +82,7 @@ impl<'a> Context<'a> {
                 .symbols
                 .retain(|symbol| !Self::is_declared_at(occurrence, symbol));
             Self::keep_fitting_overloads(occurrence, &mut found.symbols);
+            Self::keep_fitting_generics(occurrence, &mut found.symbols);
             if before > 0 && found.symbols.is_empty() {
                 // The occurrence is the declaration itself: no use, and no other symbol of the name.
                 return Lookup::default();
@@ -118,6 +119,20 @@ impl<'a> Context<'a> {
             return;
         }
         symbols.retain(|symbol| accepts(symbol, given));
+    }
+
+    /// Drops the types that a name cannot mean because of its number of type arguments
+    /// (ADR 0274): `Result<T>` is not the type `Result`, and `Result` is not `Result<T>`. Only a
+    /// name whose pack counted its type arguments, and only a type that has a known number of type
+    /// parameters, is judged; if that would drop every candidate, none is dropped.
+    fn keep_fitting_generics(occurrence: &PendingReference, symbols: &mut Vec<&'a Symbol>) {
+        let Some(given) = occurrence.type_arguments else {
+            return;
+        };
+        if symbols.iter().all(|symbol| !takes(symbol, given)) {
+            return;
+        }
+        symbols.retain(|symbol| takes(symbol, given));
     }
 
     /// The candidates of one group of kinds: members of the receiver types, the last resort for a
@@ -668,6 +683,15 @@ fn accepts(symbol: &Symbol, given: u16) -> bool {
     !symbol.kind.is_callable()
         || (symbol.min_arguments.is_none_or(|fewest| fewest <= given)
             && symbol.max_arguments.is_none_or(|most| given <= most))
+}
+
+/// Whether a name written with `given` type arguments can mean the symbol: a symbol that is no
+/// type, or whose number of type parameters is not known, is never ruled out (ADR 0274).
+fn takes(symbol: &Symbol, given: u16) -> bool {
+    !symbol.kind.is_type()
+        || symbol
+            .type_parameters
+            .is_none_or(|declared| declared == given)
 }
 
 fn fits(reference: ReferenceKind, kind: SymbolKind) -> bool {

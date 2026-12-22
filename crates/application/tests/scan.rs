@@ -207,6 +207,7 @@ fn span() -> Result<Span, CodedError> {
 fn call_of(symbol: &Symbol, file: &SourceFile) -> Result<PendingReference, CodedError> {
     Ok(PendingReference {
         arguments: None,
+        type_arguments: None,
         from: symbol.id,
         file: file.id,
         span: span()?,
@@ -1181,6 +1182,7 @@ fn stem_symbol(request: &AnalyzeRequest<'_>, file: &SourceFile) -> Result<Symbol
         max_arguments: None,
         form: codeskimr_domain::CallForm::Member,
         return_type: None,
+        type_parameters: None,
         id: request.ids.symbol(),
         file: file.id,
         kind: SymbolKind::Function,
@@ -1204,6 +1206,7 @@ fn old_symbol(id: u64, file: u64, name: &str) -> Result<Symbol, CodedError> {
         max_arguments: None,
         form: codeskimr_domain::CallForm::Member,
         return_type: None,
+        type_parameters: None,
         id: SymbolId::new(id),
         file: FileId::new(file),
         kind: SymbolKind::Function,
@@ -1238,6 +1241,7 @@ fn old_call(id: u64, to: u64) -> Result<Reference, CodedError> {
 fn old_name(target: &str, id: u32) -> Result<PendingReference, CodedError> {
     Ok(PendingReference {
         arguments: None,
+        type_arguments: None,
         from: SymbolId::new(200),
         file: FileId::new(100),
         span: span_at(id)?,

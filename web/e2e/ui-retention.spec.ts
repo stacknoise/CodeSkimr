@@ -23,7 +23,11 @@ for (const theme of THEMES) {
       await selectScannedProject(page, harness, `kept${theme}`, SOURCE);
       await page.getByRole("button", { name: "Settings", exact: true }).click();
       const card = page.getByRole("dialog").getByRole("region", { name: "Kept snapshots" });
-      await expect(card.getByText(/Default of the configuration \(5\)/)).toBeVisible({
+      await expect(
+        card.getByText(
+          /Default of the configuration \(every snapshot is kept until you delete it\)/,
+        ),
+      ).toBeVisible({
         timeout: SCAN_MS,
       });
       for (const label of ["Keep this many snapshots", "Keep this many last scans in the list"]) {

@@ -628,6 +628,7 @@ mod tests {
                 max_arguments: None,
                 form: codeskimr_domain::CallForm::Member,
                 return_type: None,
+                type_parameters: None,
                 id: SymbolId::new(id),
                 file: FileId::new(1),
                 kind: SymbolKind::Function,

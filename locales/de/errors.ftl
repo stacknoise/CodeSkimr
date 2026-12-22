@@ -8,6 +8,7 @@ error-APP-604 = Das Konsolenfenster für die Bestätigung konnte nicht gestartet
 error-APP-605 = Die Projektdatei konnte nicht geöffnet werden: Das System hat kein Programm dafür gestartet. Öffne die Datei .codeskimr.toml im Projektordner von Hand.
 error-APP-606 = Der Ordner der Protokolldateien konnte nicht geöffnet werden: Das System hat kein Programm dafür gestartet. Öffne den Ordner logs im Datenordner von Hand.
 error-APP-607 = Die Protokolldatei konnte nicht verwendet werden: Sie existiert noch nicht, lässt sich nicht lesen oder nicht leeren. Prüfe, ob der Datenordner beschreibbar ist.
+error-APP-608 = Der Start mit der Anmeldung konnte nicht ein- oder ausgeschaltet oder nicht gelesen werden. Die Einstellung des Betriebssystems bleibt, wie sie war.
 error-APP-301 = Eine andere CodeSkimr-Instanz nutzt diesen Arbeitsbereich und die Verbindung zu ihr ist fehlgeschlagen.
 error-APP-901 = Es ist ein unerwarteter interner Fehler aufgetreten.
 error-APP-601 = Der Browser konnte nicht gestartet werden.

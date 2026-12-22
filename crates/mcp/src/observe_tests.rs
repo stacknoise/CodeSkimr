@@ -99,3 +99,36 @@ fn the_flags_of_an_answer_are_read_from_its_structure() {
     assert!(!flag_at(Some(&wrong), &[ANSWER_PRELIMINARY]));
     assert!(!flag_at(None, &[ANSWER_PRELIMINARY]));
 }
+
+fn pending(project: Option<u64>) -> Pending {
+    Pending {
+        started: Instant::now(),
+        at_ms: 0,
+        client: String::new(),
+        transport: McpTransport::Stdio,
+        tool: String::new(),
+        shaped: Shaped {
+            project,
+            ..Shaped::default()
+        },
+    }
+}
+
+#[test]
+fn a_call_without_a_project_argument_is_logged_with_the_default_project() {
+    assert_eq!(
+        pending(None).with_default_project(Some(9)).shaped.project,
+        Some(9)
+    );
+    assert_eq!(
+        pending(Some(3))
+            .with_default_project(Some(9))
+            .shaped
+            .project,
+        Some(3)
+    );
+    assert_eq!(
+        pending(None).with_default_project(None).shaped.project,
+        None
+    );
+}

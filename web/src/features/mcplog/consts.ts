@@ -122,8 +122,8 @@ export const LINK_TAG = "a";
 /** The level that keeps the parameters as they came; choosing it asks first. */
 export const LEVEL_FULL = "params_full";
 
-/** The key under which the width of the side panel is remembered. */
-export const PANEL_PANE_KEY = "mcplog.panel";
+/** The id of the title of the dialog of one call (the dialog points to it). */
+export const DETAIL_TITLE_ID = "mcp-log-detail-title";
 
 /** The views of the screen. */
 export const VIEW = { calls: "calls", usage: "usage" } as const;

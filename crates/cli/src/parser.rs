@@ -7,12 +7,12 @@ use std::path::PathBuf;
 use clap::error::ErrorKind;
 use clap::{Arg, ArgAction, ArgMatches, Command};
 use codeskimr_codes::i18n::{
-    CLI_ABOUT, CLI_ARG_BRANCH, CLI_ARG_CHECK_FORMAT, CLI_ARG_CHECK_MARKDOWN, CLI_ARG_CONFIG,
-    CLI_ARG_CONSOLE, CLI_ARG_DATA_DIR, CLI_ARG_EXPORT_PROJECT, CLI_ARG_HTML, CLI_ARG_INCLUDE_KNOWN,
-    CLI_ARG_JSON, CLI_ARG_LANGUAGES, CLI_ARG_NO_BROWSER, CLI_ARG_PATHS, CLI_ARG_PRINT_URL,
-    CLI_ARG_PROJECT, CLI_ARG_SCAN_CREDENTIAL, CLI_ARG_SCAN_NAME, CLI_ARG_SET, CLI_ARG_SOURCE,
-    CLI_ARG_STRICT, CLI_ARG_TOOLS, CLI_ARG_UPDATE_BASELINE, CLI_ARG_WATCH, CLI_CMD_CHECK,
-    CLI_CMD_EXPORT, CLI_CMD_MCP, CLI_CMD_OPEN, CLI_CMD_SCAN, CLI_CMD_SERVE,
+    CLI_ABOUT, CLI_ARG_AUTOSTART, CLI_ARG_BRANCH, CLI_ARG_CHECK_FORMAT, CLI_ARG_CHECK_MARKDOWN,
+    CLI_ARG_CONFIG, CLI_ARG_CONSOLE, CLI_ARG_DATA_DIR, CLI_ARG_EXPORT_PROJECT, CLI_ARG_HTML,
+    CLI_ARG_INCLUDE_KNOWN, CLI_ARG_JSON, CLI_ARG_LANGUAGES, CLI_ARG_NO_BROWSER, CLI_ARG_PATHS,
+    CLI_ARG_PRINT_URL, CLI_ARG_PROJECT, CLI_ARG_SCAN_CREDENTIAL, CLI_ARG_SCAN_NAME, CLI_ARG_SET,
+    CLI_ARG_SOURCE, CLI_ARG_STRICT, CLI_ARG_TOOLS, CLI_ARG_UPDATE_BASELINE, CLI_ARG_WATCH,
+    CLI_CMD_CHECK, CLI_CMD_EXPORT, CLI_CMD_MCP, CLI_CMD_OPEN, CLI_CMD_SCAN, CLI_CMD_SERVE,
 };
 use codeskimr_i18n::Messages;
 
@@ -24,16 +24,16 @@ use crate::args::{
 use crate::codes;
 use crate::consent;
 use crate::consts::{
-    ARG_BRANCH, ARG_CONFIG, ARG_CONSOLE, ARG_CREDENTIAL, ARG_DATA_DIR, ARG_EXPORT_PROJECT,
-    ARG_FORMAT, ARG_HTML, ARG_INCLUDE_KNOWN, ARG_JSON, ARG_LANGUAGES, ARG_MARKDOWN, ARG_NAME,
-    ARG_NO_BROWSER, ARG_PATHS, ARG_PRINT_URL, ARG_PROJECT, ARG_SET, ARG_SOURCE, ARG_STRICT,
-    ARG_TOOLS, ARG_UPDATE_BASELINE, ARG_WATCH, BINARY_NAME, CHECK_FORMATS, COMMAND_AGENT_SETUP,
-    COMMAND_ALERTS, COMMAND_ANNOTATIONS, COMMAND_CHECK, COMMAND_CODES, COMMAND_CREDENTIAL,
-    COMMAND_EXPORT, COMMAND_INSTRUCTIONS, COMMAND_LEVEL2, COMMAND_MCP, COMMAND_MCP_STATS,
-    COMMAND_OPEN, COMMAND_SCAN, COMMAND_SCOPE, COMMAND_SERVE, FORMAT_JSON, FORMAT_MARKDOWN,
-    FORMAT_SARIF, OVERRIDE_SEPARATOR, TOOLS_CORE, VALUE_BRANCH, VALUE_DIR, VALUE_EXPORT_PROJECT,
-    VALUE_FILE, VALUE_FORMAT, VALUE_ID, VALUE_NAME, VALUE_OVERRIDE, VALUE_PATH, VALUE_SOURCE,
-    VERSION,
+    ARG_AUTOSTART, ARG_BRANCH, ARG_CONFIG, ARG_CONSOLE, ARG_CREDENTIAL, ARG_DATA_DIR,
+    ARG_EXPORT_PROJECT, ARG_FORMAT, ARG_HTML, ARG_INCLUDE_KNOWN, ARG_JSON, ARG_LANGUAGES,
+    ARG_MARKDOWN, ARG_NAME, ARG_NO_BROWSER, ARG_PATHS, ARG_PRINT_URL, ARG_PROJECT, ARG_SET,
+    ARG_SOURCE, ARG_STRICT, ARG_TOOLS, ARG_UPDATE_BASELINE, ARG_WATCH, BINARY_NAME, CHECK_FORMATS,
+    COMMAND_AGENT_SETUP, COMMAND_ALERTS, COMMAND_ANNOTATIONS, COMMAND_CHECK, COMMAND_CODES,
+    COMMAND_CREDENTIAL, COMMAND_EXPORT, COMMAND_INSTRUCTIONS, COMMAND_LEVEL2, COMMAND_MCP,
+    COMMAND_MCP_STATS, COMMAND_OPEN, COMMAND_SCAN, COMMAND_SCOPE, COMMAND_SERVE, FORMAT_JSON,
+    FORMAT_MARKDOWN, FORMAT_SARIF, OVERRIDE_SEPARATOR, TOOLS_CORE, VALUE_BRANCH, VALUE_DIR,
+    VALUE_EXPORT_PROJECT, VALUE_FILE, VALUE_FORMAT, VALUE_ID, VALUE_NAME, VALUE_OVERRIDE,
+    VALUE_PATH, VALUE_SOURCE, VERSION,
 };
 use crate::credential;
 use crate::error::CliError;
@@ -67,18 +67,28 @@ fn text(messages: &Messages, language: &str, key: &str) -> Result<String, CliErr
     Ok(messages.format(language, key, None)?)
 }
 
+/// The two flags of the bare start: stay in the console, or start as the system does at login.
+fn start_flags(say: &dyn Fn(&str) -> Result<String, CliError>) -> Result<Vec<Arg>, CliError> {
+    Ok(vec![
+        Arg::new(ARG_CONSOLE)
+            .long(ARG_CONSOLE)
+            .action(ArgAction::SetTrue)
+            .help(say(CLI_ARG_CONSOLE)?),
+        Arg::new(ARG_AUTOSTART)
+            .long(ARG_AUTOSTART)
+            .action(ArgAction::SetTrue)
+            .conflicts_with(ARG_CONSOLE)
+            .help(say(CLI_ARG_AUTOSTART)?),
+    ])
+}
+
 fn definition(messages: &Messages, language: &str) -> Result<Command, CliError> {
     let say = |key: &str| text(messages, language, key);
     Ok(Command::new(BINARY_NAME)
         .version(VERSION)
         .about(say(CLI_ABOUT)?)
         .args(global_args(messages, language)?)
-        .arg(
-            Arg::new(ARG_CONSOLE)
-                .long(ARG_CONSOLE)
-                .action(ArgAction::SetTrue)
-                .help(say(CLI_ARG_CONSOLE)?),
-        )
+        .args(start_flags(&say)?)
         .subcommand(scan_command(messages, language)?)
         .subcommand(check_command(messages, language)?)
         .subcommand(codes::command(&say)?)
@@ -302,6 +312,7 @@ fn invocation(matches: &ArgMatches) -> Result<Invocation, CliError> {
         }
         None => Action::Start(StartArgs {
             console: matches.get_flag(ARG_CONSOLE),
+            autostart: matches.get_flag(ARG_AUTOSTART),
         }),
         _ => return Err(CliError::Arguments(String::new())),
     };

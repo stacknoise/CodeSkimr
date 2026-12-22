@@ -816,6 +816,7 @@ impl ServerHandler for McpServer {
             let level = observed.state().level;
             let arguments = request.arguments.as_ref();
             Pending::begin(observed, level, &context, (&request.name, arguments))
+                .map(|pending| pending.with_default_project(self.tools.default_project_id()))
         });
         let outcome = if self.switched_on() {
             self.run_blocking(request, client_name(&context)).await?

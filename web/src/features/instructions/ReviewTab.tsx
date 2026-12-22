@@ -34,7 +34,7 @@ export function ReviewTab(props: { project: number }) {
         when={openReviews().length > 0}
         fallback={reviewsAreLoaded() ? <p>{t(I18N_KEYS.INSTR_REVIEW_NONE)}</p> : null}
       >
-        <div class={styles.split}>
+        <>
           <ReviewTable
             rows={openReviews()}
             chosen={chosen()}
@@ -50,10 +50,11 @@ export function ReviewTab(props: { project: number }) {
                 review={review}
                 failure={failure()}
                 onFailed={setFailure}
+                onClose={() => setChosen(null)}
               />
             )}
           </Show>
-        </div>
+        </>
       </Show>
     </>
   );

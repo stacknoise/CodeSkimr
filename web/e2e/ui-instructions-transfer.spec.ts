@@ -62,6 +62,8 @@ for (const theme of THEMES) {
         "javascript:alert(1)",
       );
       await expect(page.locator("aside a")).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toBeHidden();
       await page.getByRole("button", { name: "Export as Markdown" }).click();
       const exporting = page.getByRole("dialog");
       const submit = exporting.getByRole("button", { name: "Export", exact: true });

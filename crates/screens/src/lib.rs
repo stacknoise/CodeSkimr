@@ -8,6 +8,7 @@
 pub mod agent_setup;
 pub mod ambiguous;
 pub mod architecture;
+pub mod autostart;
 pub mod browse;
 pub mod change_coupling;
 pub mod code_map;

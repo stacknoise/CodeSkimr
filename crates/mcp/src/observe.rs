@@ -102,6 +102,14 @@ impl Pending {
         })
     }
 
+    /// Names the project the server falls back to for a call that named none, so the log shows
+    /// the project the call really used (ADR 0131).
+    #[must_use]
+    pub(crate) fn with_default_project(mut self, default: Option<u64>) -> Self {
+        self.shaped.project = self.shaped.project.or(default);
+        self
+    }
+
     /// The row of the log for the finished call.
     pub(crate) fn finish(self, outcome: &Outcome) -> McpCall {
         let structured = outcome.result.structured_content.as_ref();

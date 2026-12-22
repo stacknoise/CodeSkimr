@@ -22,8 +22,8 @@ use crate::consts::{
 use crate::error::ParsingError;
 use crate::grammar;
 use crate::manifest::{
-    ArgumentRules, Blanking, DocBlock, DocSummary, EntryPointRules, NameCase, NamespaceSource,
-    PackManifest, QueriesFrom, TestCodeRules, Tier, ValueNames,
+    ArgumentRules, Blanking, DocBlock, DocSummary, EntryPointRules, GenericRules, NameCase,
+    NamespaceSource, PackManifest, QueriesFrom, TestCodeRules, Tier, ValueNames,
 };
 use crate::modules::ModulePaths;
 use crate::visibility::Visibilities;
@@ -65,6 +65,8 @@ pub struct LanguagePack {
     pub(crate) entry_points: Option<EntryPointRules>,
     /// How the parameters of a callable give the number of arguments of a call (ADR 0191).
     pub(crate) arguments: Option<ArgumentRules>,
+    /// Which nodes hold type parameters and type arguments (ADR 0274).
+    pub(crate) generics: Option<GenericRules>,
     /// Joins group and member names, and the parts of a qualified name in the code (ADR 0129).
     pub(crate) group_separator: Option<String>,
     /// Kinds whose bare names in the same file are reads (ADR 0129).
@@ -142,6 +144,13 @@ struct Built<'a> {
     folder: &'a str,
 }
 
+impl Built<'_> {
+    /// Turns the reason a part of the manifest is invalid into the error of this pack.
+    fn invalid(&self) -> impl Fn(String) -> ParsingError + '_ {
+        |reason| ParsingError::invalid(self.folder, reason)
+    }
+}
+
 impl LanguagePack {
     /// The name as the pack compares it: folded to lower case if the language does not tell the
     /// cases apart (ADR 0113).
@@ -216,18 +225,17 @@ impl LanguagePack {
     }
 
     fn assemble(manifest: PackManifest, built: Built<'_>) -> Result<Self, ParsingError> {
-        let invalid = |reason: String| ParsingError::invalid(built.folder, reason);
         Ok(Self {
             path_names: PathNames::of(&manifest),
-            kind_rules: KindRules::read(&manifest).map_err(invalid)?,
-            visibility: Visibilities::resolve(manifest.visibility).map_err(invalid)?,
-            kinds_by_parent: parent_kinds(manifest.kinds_by_parent).map_err(invalid)?,
+            kind_rules: KindRules::read(&manifest).map_err(built.invalid())?,
+            visibility: Visibilities::resolve(manifest.visibility).map_err(built.invalid())?,
+            kinds_by_parent: parent_kinds(manifest.kinds_by_parent).map_err(built.invalid())?,
             family: manifest.family.unwrap_or_else(|| manifest.id.clone()),
             id: pack_id(&manifest.id, built.folder)?,
             tier: manifest.tier,
             extensions: manifest.extensions,
             project_files: manifest.manifest_files,
-            test_files: test_files(&manifest.test_patterns).map_err(invalid)?,
+            test_files: test_files(&manifest.test_patterns).map_err(built.invalid())?,
             test_patterns: manifest.test_patterns,
             language: built.language,
             separator: manifest.separator,
@@ -242,6 +250,7 @@ impl LanguagePack {
             module_paths: manifest.module_paths,
             entry_points: manifest.entry_points,
             arguments: manifest.arguments,
+            generics: manifest.generics,
             group_separator: manifest.group_separator,
             comment_nodes: manifest.comment_nodes.into_iter().collect(),
             block_nodes: manifest.block_nodes.into_iter().collect(),
