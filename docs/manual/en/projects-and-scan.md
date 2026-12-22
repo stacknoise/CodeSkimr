@@ -21,7 +21,7 @@ The following sections explain every part in detail.
 The first screen has two parts:
 
 - **On the left** the list of your projects: state dot, name, main language and last scan, a thin bar while a scan runs, and a filter field.
-- **On the right** the page of the selected project with five tabs.
+- **On the right** the page of the selected project with six tabs.
 
 | Tab                       | Shows                                                                                                                                                    |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -30,6 +30,7 @@ The first screen has two parts:
 | **Scope**                 | which languages and folders are covered                                                                                                                  |
 | **Exact check (stage 2)** | the check with the tools of the languages                                                                                                                |
 | **Tools**                 | which indexer tools are missing or too old                                                                                                               |
+| **Git history**           | whether the Git history is read, how deep, how authors are shown, and what is stored                                                                     |
 
 The tab "Exact check (stage 2)" shows per language how many files were checked. If languages share one indexer run (for example TypeScript, JavaScript and TSX), each language counts only its own files. If the result of a language comes from a run that is older than the last scan, the chip adds "result from <time>, older than the last scan".
 
@@ -102,6 +103,18 @@ The bin icon on the page of the project removes it, but not while a scan of the 
 - **Report:** the tab "Scan" lists what the last stage 2 run did, grouped as failed, skipped and checked. The button "Check again" in a row checks that language only.
 - If stage 2 is off or not confirmed for the project, one hint names the languages it would check, without a button each.
 - Languages that no indexer covers (for example C, C++ and Ruby) stand in the group "No stage 2 available". Their references stay approximations from stage 1.
+
+### Git history
+
+The tab "Git history" is off by default and set for each project. Switching it on lets CodeSkimr read the commits of the project folder (author, time, message and changed files). CodeSkimr only reads and never writes to the repository; the source text is not copied.
+
+- **History:** how far back it reads (3, 6, 12, 24 or 60 months, or all of it). The default is 12 months.
+- **Show authors as:** Off, Pseudonym, Initials or Name. The setting applies to the user interface only. Exports, REST, MCP and reports never carry names. A display without names (Off or Pseudonym) erases the stored names for good.
+- **Allow names in exports and MCP:** off by default. Switching it on asks once, because names of people then leave the program.
+- **Read now:** starts the reading as a background process that you can cancel in the list of background processes ([Background processes](background-processes.md)). Every reading goes over the whole depth and stores only the new commits. If it stops at a limit (time, number of commits or a commit that is too large), it ends with the code `PRJ-116`: what was read stays stored, and the older part is missing.
+- **Delete history:** deletes every stored commit, change and author, and with them the link between a pseudonym and a person. The settings stay. Switching the reading off deletes nothing.
+
+Secrets that stand in a commit message or a path are masked before anything is stored. Authors are stored as salted hashes of the e-mail address, so the stored data gives no address. Commits without an e-mail address count as one person. The reading works for a folder with a `.git` folder; for a Git project it reads the clone that CodeSkimr keeps, which holds only what the clone fetched.
 
 ### What is locked during a scan
 
@@ -396,10 +409,10 @@ After every scan CodeSkimr also cuts the write log next to the file (the `-wal` 
 
 ### Looking at it on the console
 
-| Command                         | Shows                                                                                                                                                                                                                                                                                                                                     |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Command                         | Shows                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `codeskimr snapshots [project]` | the snapshots that are kept, newest first, with the id (the number `codeskimr change --base` and `--target` take), the time, the kind, the files and symbols, how many scans confirmed it, the commit, the branch and the tag, and below each the languages and the time of each step of saving. `--json` gives the same as the REST command `snapshots.list`. |
-| `codeskimr db-sizes [project]`  | what the dialog "Storage usage" shows: how much of the file is used and free, then every table and index with its size, its unused room and its cells, the largest first. It reads every page, so it takes minutes for a large file.                                                                                                      |
+| `codeskimr db-sizes [project]`  | what the dialog "Storage usage" shows: how much of the file is used and free, then every table and index with its size, its unused room and its cells, the largest first. It reads every page, so it takes minutes for a large file.                                                                                                                           |
 
 ## Files with syntax errors
 

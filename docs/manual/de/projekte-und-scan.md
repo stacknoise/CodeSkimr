@@ -21,7 +21,7 @@ Die folgenden Abschnitte erklären jeden Teil im Einzelnen.
 Der erste Bildschirm hat zwei Teile:
 
 - **Links** die Liste Ihrer Projekte: Zustandspunkt, Name, Hauptsprache und letzter Scan, ein dünner Balken, solange ein Scan läuft, und ein Filterfeld.
-- **Rechts** die Seite des gewählten Projekts mit fünf Reitern.
+- **Rechts** die Seite des gewählten Projekts mit sechs Reitern.
 
 | Reiter                       | Zeigt                                                                                                                                              |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -30,6 +30,7 @@ Der erste Bildschirm hat zwei Teile:
 | **Umfang**                   | welche Sprachen und Ordner erfasst werden                                                                                                          |
 | **Genaue Prüfung (Stufe 2)** | die Prüfung mit den Werkzeugen der Sprachen                                                                                                        |
 | **Werkzeuge**                | welche Indexer-Werkzeuge fehlen oder zu alt sind                                                                                                   |
+| **Git-Verlauf**              | ob der Git-Verlauf gelesen wird, wie tief, wie Autoren angezeigt werden und was gespeichert ist                                                    |
 
 Im Reiter „Genaue Prüfung (Stufe 2)“ steht je Sprache, wie viele Dateien geprüft wurden. Teilen sich Sprachen einen Indexer-Lauf (etwa TypeScript, JavaScript und TSX), zählt jede Sprache nur ihre eigenen Dateien. Stammt das Ergebnis einer Sprache aus einem Lauf, der älter ist als der letzte Scan, zeigt der Chip zusätzlich „Ergebnis von <Zeit>, älter als der letzte Scan“.
 
@@ -102,6 +103,18 @@ Das Papierkorb-Symbol auf der Seite des Projekts entfernt es, nicht aber, solang
 - **Bericht:** Der Reiter „Scan“ zeigt, was der letzte Lauf von Stufe 2 getan hat, gruppiert nach fehlgeschlagen, übersprungen und geprüft. Der Knopf „Erneut prüfen“ in einer Zeile prüft nur diese Sprache.
 - Ist Stufe 2 für das Projekt aus oder nicht bestätigt, nennt ein Hinweis die Sprachen, die geprüft würden, ohne Knopf je Sprache.
 - Sprachen, für die es keinen Indexer gibt (zum Beispiel C, C++ und Ruby), stehen in der Gruppe „Keine Stufe 2 verfügbar“. Ihre Verweise bleiben Näherungen aus Stufe 1.
+
+### Git-Verlauf
+
+Der Reiter „Git-Verlauf“ ist standardmäßig aus und wird je Projekt eingestellt. Schalten Sie ihn ein, liest CodeSkimr die Commits des Projektordners (Autor, Zeit, Nachricht und geänderte Dateien). CodeSkimr liest nur und schreibt nie ins Repository; Quelltext wird nicht kopiert.
+
+- **Verlauf:** wie weit zurück gelesen wird (3, 6, 12, 24 oder 60 Monate, oder alles). Standard sind 12 Monate.
+- **Autoren anzeigen als:** Aus, Pseudonym, Kürzel oder Name. Die Einstellung gilt nur in der Oberfläche. Exporte, REST, MCP und Berichte tragen nie Namen. Eine Anzeige ohne Namen (Aus oder Pseudonym) löscht die gespeicherten Namen endgültig.
+- **Namen in Exporten und MCP erlauben:** standardmäßig aus. Das Einschalten fragt einmal nach, weil Namen von Personen dann das Programm verlassen.
+- **Jetzt lesen:** startet das Lesen als Hintergrundprozess, den Sie in der Liste der Hintergrundprozesse abbrechen können ([Hintergrundprozesse](hintergrundprozesse.md)). Jedes Lesen geht über die ganze Tiefe und speichert nur neue Commits. Stoppt es an einer Grenze (Zeit, Zahl der Commits oder ein zu großer Commit), endet es mit dem Code `PRJ-116`: Was gelesen wurde, bleibt gespeichert, der ältere Teil fehlt.
+- **Verlauf löschen:** löscht alle gespeicherten Commits, Änderungen und Autoren und damit auch die Zuordnung zwischen Pseudonym und Person. Die Einstellungen bleiben. Das Ausschalten des Lesens löscht nichts.
+
+Geheimnisse in einer Commit-Nachricht oder einem Pfad werden geschwärzt, bevor etwas gespeichert wird. Autoren werden als gesalzene Hashes der E-Mail-Adresse gespeichert, die gespeicherten Daten enthalten also keine Adresse. Commits ohne E-Mail-Adresse zählen als eine Person. Das Lesen funktioniert für einen Ordner mit `.git`-Ordner; bei einem Git-Projekt liest es den Klon, den CodeSkimr aufbewahrt, und der enthält nur, was der Klon geladen hat.
 
 ### Was während eines Scans gesperrt ist
 
@@ -396,10 +409,10 @@ Nach jedem Scan schneidet CodeSkimr außerdem das Schreibprotokoll neben der Dat
 
 ### Auf der Konsole ansehen
 
-| Befehl                          | Zeigt                                                                                                                                                                                                                                                                                                                                         |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Befehl                          | Zeigt                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `codeskimr snapshots [Projekt]` | die behaltenen Snapshots, neueste zuerst, mit der Nummer (die `codeskimr change --base` und `--target` nehmen), der Zeit, der Art, den Dateien und Symbolen, der Zahl der bestätigenden Scans, dem Commit, dem Zweig und dem Tag, darunter je Snapshot die Sprachen und die Zeit je Speicherschritt. `--json` gibt dasselbe wie der REST-Befehl `snapshots.list`. |
-| `codeskimr db-sizes [Projekt]`  | was der Dialog „Speicherbelegung“ zeigt: wie viel der Datei belegt und frei ist, dann jede Tabelle und jeden Index mit Größe, ungenutztem Platz und Zellen, die größten zuerst. Der Befehl liest jede Seite und braucht bei einer großen Datei Minuten.                                                                                       |
+| `codeskimr db-sizes [Projekt]`  | was der Dialog „Speicherbelegung“ zeigt: wie viel der Datei belegt und frei ist, dann jede Tabelle und jeden Index mit Größe, ungenutztem Platz und Zellen, die größten zuerst. Der Befehl liest jede Seite und braucht bei einer großen Datei Minuten.                                                                                                           |
 
 ## Dateien mit Syntaxfehlern
 

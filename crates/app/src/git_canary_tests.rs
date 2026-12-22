@@ -1,0 +1,125 @@
+//! The canary suite S-02 for the Git history (ADR 0263, point 12 j): a real repository whose
+//! commit holds a canary address, a canary name and a canary token, read by the reader of the
+//! app and stored in a real database. The bytes of the database file and its log are searched.
+//!
+//! The channels REST, MCP, the console and the exports carry no stored Git data yet; the canary
+//! case for each follows with the package that first lets one of them show Git data.
+
+use std::fs;
+use std::num::NonZeroU32;
+use std::path::Path;
+use std::process::Command;
+
+use codeskimr_application::ports::GitHistoryStore;
+use codeskimr_domain::{
+    AuthorDisplay, FolderPath, GitHistorySettings, Project, ProjectId, ProjectName, ProjectSource,
+};
+use codeskimr_storage::ProjectDb;
+
+use crate::git_history_reader::read_all;
+
+const ADDRESS: &str = "gwen.canary@mail.example";
+const NAME: &str = "Gwen Canary-Person";
+const TOKEN: &str = "ghp_CANARYbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+/// What stays of the subject: the control that the commit was stored at all.
+const KEPT: &str = "fix the parser";
+const PROJECT: ProjectId = ProjectId::new(1);
+
+fn git(dir: &Path, args: &[&str]) {
+    let status = Command::new("git")
+        .current_dir(dir)
+        .env("GIT_AUTHOR_NAME", NAME)
+        .env("GIT_AUTHOR_EMAIL", ADDRESS)
+        .env("GIT_COMMITTER_NAME", NAME)
+        .env("GIT_COMMITTER_EMAIL", ADDRESS)
+        .args(args)
+        .status()
+        .unwrap();
+    assert!(status.success());
+}
+
+/// A repository with one commit that carries the canaries.
+fn repository() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    git(dir.path(), &["init", "-q", "-b", "main"]);
+    let file = format!("{TOKEN}.txt");
+    fs::write(dir.path().join(&file), "x").unwrap();
+    git(dir.path(), &["add", &file]);
+    git(
+        dir.path(),
+        &["commit", "-q", "-m", &format!("{KEPT} with {TOKEN}")],
+    );
+    dir
+}
+
+fn store(db: &Path, folder: &Path) -> ProjectDb {
+    let store = ProjectDb::open(db, NonZeroU32::new(3).unwrap()).unwrap();
+    let project = Project {
+        id: PROJECT,
+        name: ProjectName::new("canary").unwrap(),
+        source: ProjectSource::Folder(FolderPath::new(folder.to_str().unwrap()).unwrap()),
+        layers: Vec::new(),
+    };
+    store.save_project(&project).unwrap();
+    store
+}
+
+fn show(store: &ProjectDb, display: AuthorDisplay) {
+    let settings = GitHistorySettings {
+        enabled: true,
+        display,
+        ..GitHistorySettings::default()
+    };
+    store.store_git_settings(PROJECT, &settings).unwrap();
+}
+
+/// A repository with the canaries, a database in a folder of its own and the commits of the
+/// repository read and stored under `display`.
+fn imported(display: AuthorDisplay) -> (tempfile::TempDir, std::path::PathBuf, ProjectDb) {
+    let repo = repository();
+    let data = tempfile::tempdir().unwrap();
+    let db = data.path().join("project.db");
+    let store = store(&db, repo.path());
+    show(&store, display);
+    store
+        .import_git_commits(PROJECT, &read_all(repo.path()))
+        .unwrap();
+    // The folders stay alive as long as the caller holds the first value.
+    drop(repo);
+    (data, db, store)
+}
+
+/// The bytes of the database file and of its log, as text.
+fn stored_bytes(db: &Path) -> String {
+    let log = format!("{}-wal", db.display());
+    [fs::read(db), fs::read(log)]
+        .into_iter()
+        .flatten()
+        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+        .collect()
+}
+
+#[test]
+fn the_address_the_token_and_without_the_setting_the_name_are_in_no_byte_of_the_database() {
+    let (_data, db, _store) = imported(AuthorDisplay::Pseudonym);
+    let bytes = stored_bytes(&db);
+    assert!(bytes.contains(KEPT), "the commit is stored");
+    for canary in [ADDRESS, NAME, "ghp_CANARY"] {
+        assert!(!bytes.contains(canary), "{canary} is in the database");
+    }
+}
+
+#[test]
+fn a_name_is_kept_only_while_the_display_keeps_names_and_is_erased_when_it_changes() {
+    let (_data, db, store) = imported(AuthorDisplay::Name);
+    let kept = stored_bytes(&db);
+    assert!(kept.contains(NAME), "the name is kept for the display Name");
+    for canary in [ADDRESS, "ghp_CANARY"] {
+        assert!(!kept.contains(canary), "{canary} is in the database");
+    }
+    show(&store, AuthorDisplay::Pseudonym);
+    assert!(
+        !stored_bytes(&db).contains(NAME),
+        "the name outlives the change of the display"
+    );
+}

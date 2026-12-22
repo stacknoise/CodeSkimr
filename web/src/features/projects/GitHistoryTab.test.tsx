@@ -1,0 +1,91 @@
+import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
+import { describe, expect, it } from "vitest";
+import { answer, callsOf, serve, useServerSession } from "../../tests/commands";
+import { chooseProject, chooseTab } from "../../tests/pageTabs";
+import { projectRow } from "../../tests/projectRow";
+import { refreshProjects } from "./projects";
+import { ProjectsScreen } from "./ProjectsScreen";
+
+const TAB_GIT = /^(Git history|Git-Verlauf)$/;
+const OFF = {
+  enabled: false,
+  depth_months: 12,
+  display: "name",
+  names_in_exports: false,
+  commits: 3412,
+  authors: 21,
+};
+const ROW = projectRow({});
+
+useServerSession();
+
+async function opened(state: Record<string, unknown> = OFF) {
+  serve({
+    "projects.list": () => answer([ROW]),
+    "git_history.get": () => answer(state),
+    "git_history.set": () => answer({}),
+    "git_history.clear": () => answer({ commits: 3412, authors: 21 }),
+    "git_history.import": () => answer({ started: true }),
+  });
+  await refreshProjects();
+  render(() => <ProjectsScreen />);
+  await chooseProject();
+  await chooseTab(TAB_GIT);
+  await screen.findByText(/3.?412 commits by 21 authors/);
+}
+
+describe("tab Git history", () => {
+  it("shows the numbers and says that switching off deletes nothing", async () => {
+    await opened();
+    expect(screen.getByText(/Switching the reading off deletes nothing/)).toBeTruthy();
+    expect(
+      screen.getByRole("switch", { name: /Read Git history/ }).getAttribute("aria-checked"),
+    ).toBe("false");
+  });
+
+  it("sends every setting when one changes", async () => {
+    await opened();
+    fireEvent.click(screen.getByRole("switch", { name: /Read Git history/ }));
+    await waitFor(() => expect(callsOf("git_history.set")).toHaveLength(1));
+    expect(callsOf("git_history.set")[0]).toEqual({
+      project: ROW.id,
+      enabled: true,
+      depth_months: 12,
+      display: "name",
+      names_in_exports: false,
+      confirm_names: false,
+    });
+  });
+
+  it("asks before names may leave the program and sends the confirmation", async () => {
+    await opened();
+    fireEvent.click(screen.getByRole("switch", { name: /Allow names in exports/ }));
+    expect(callsOf("git_history.set")).toHaveLength(0);
+    fireEvent.click(await screen.findByRole("button", { name: "Allow names" }));
+    await waitFor(() => expect(callsOf("git_history.set")).toHaveLength(1));
+    expect(callsOf("git_history.set")[0]).toMatchObject({
+      names_in_exports: true,
+      confirm_names: true,
+    });
+  });
+
+  it("deletes the history only after the question", async () => {
+    await opened();
+    fireEvent.click(screen.getByRole("button", { name: "Delete history" }));
+    expect(callsOf("git_history.clear")).toHaveLength(0);
+    fireEvent.click(await screen.findByRole("button", { name: "Delete for good" }));
+    await waitFor(() => expect(callsOf("git_history.clear")).toHaveLength(1));
+  });
+
+  it("starts the reading only while it is on, and says that it runs", async () => {
+    await opened({ ...OFF, enabled: true });
+    fireEvent.click(screen.getByRole("button", { name: "Read now" }));
+    await screen.findByText(/runs in the background/);
+    expect(callsOf("git_history.import")).toEqual([{ project: ROW.id }]);
+  });
+
+  it("does not offer the reading while it is off", async () => {
+    await opened();
+    expect(screen.getByRole("button", { name: "Read now" }).hasAttribute("disabled")).toBe(true);
+  });
+});

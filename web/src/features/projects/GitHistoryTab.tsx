@@ -1,0 +1,226 @@
+import { createSignal, Show } from "solid-js";
+import { t, type MessageKey } from "../../shared/i18n/i18n";
+import { I18N_KEYS } from "../../shared/i18n/keys";
+import { Button, DangerButton } from "../../shared/ui/Button";
+import { ChoiceSelect } from "../../shared/ui/ChoiceSelect";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
+import {
+  GIT_DEPTH_ALL,
+  GIT_DEPTH_MONTHS,
+  GIT_DISPLAYS,
+  GIT_DISPLAYS_WITHOUT_NAMES,
+  type GitDisplay,
+} from "./consts";
+import { FailureDetails } from "./FailureDetails";
+import { failureText } from "./failure";
+import { createGitHistory, depthId, depthMonths, type GitHistory } from "./gitHistory";
+import type { ProjectRow } from "./types";
+import styles from "./GitHistoryTab.module.css";
+
+/** The depths of the dropdown, in the language that is shown now. */
+const depths = () => [
+  ...GIT_DEPTH_MONTHS.map((months) => ({
+    id: String(months),
+    text: t(I18N_KEYS.PROJECTS_GIT_DEPTH_MONTHS, { months }),
+  })),
+  { id: GIT_DEPTH_ALL, text: t(I18N_KEYS.PROJECTS_GIT_DEPTH_ALL) },
+];
+
+type Git = ReturnType<typeof createGitHistory>;
+
+/** A question in the page before something that cannot be taken back: what it means, the button
+ * that does it and the button that drops it. */
+function Question(props: {
+  title: MessageKey;
+  text: MessageKey;
+  confirm: MessageKey;
+  busy: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div class={styles.confirm} role="group" aria-label={t(props.title)}>
+      <p class={styles.muted}>{t(props.text)}</p>
+      <div class={styles.actions}>
+        <DangerButton small disabled={props.busy} onClick={props.onConfirm}>
+          {t(props.confirm)}
+        </DangerButton>
+        <Button small onClick={props.onCancel}>
+          {t(I18N_KEYS.PROJECTS_GIT_CANCEL)}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** The question before names may leave the program: it is asked once and in words. */
+function NamesQuestion(props: { git: Git; done: () => void }) {
+  return (
+    <Question
+      title={I18N_KEYS.PROJECTS_GIT_NAMES_ASK_TITLE}
+      text={I18N_KEYS.PROJECTS_GIT_NAMES_ASK}
+      confirm={I18N_KEYS.PROJECTS_GIT_NAMES_ALLOW}
+      busy={props.git.busy()}
+      onConfirm={() => void props.git.save({ names_in_exports: true }, true).then(props.done)}
+      onCancel={props.done}
+    />
+  );
+}
+
+/** The dropdowns of the depth and of the display of the authors, with the hint of the display. */
+function Choices(props: { git: Git; data: GitHistory }) {
+  const display = () => props.data.display;
+  return (
+    <>
+      <div class={styles.choices}>
+        <ChoiceSelect
+          label={t(I18N_KEYS.PROJECTS_GIT_DEPTH)}
+          options={depths()}
+          ordered
+          value={depthId(props.data.depth_months)}
+          onChange={(id) => void props.git.save({ depth_months: depthMonths(id) })}
+        />
+        <ChoiceSelect
+          label={t(I18N_KEYS.PROJECTS_GIT_DISPLAY)}
+          options={GIT_DISPLAYS.map((option) => ({ id: option.id, text: t(option.text) }))}
+          ordered
+          value={display()}
+          onChange={(next: GitDisplay) => void props.git.save({ display: next })}
+        />
+      </div>
+      <p class={styles.muted}>
+        {GIT_DISPLAYS_WITHOUT_NAMES.includes(display())
+          ? t(I18N_KEYS.PROJECTS_GIT_DISPLAY_ERASES)
+          : t(I18N_KEYS.PROJECTS_GIT_DISPLAY_HINT)}
+      </p>
+    </>
+  );
+}
+
+/** The switch for names in exports; switching it on asks first. */
+function NamesSwitch(props: { git: Git; data: GitHistory }) {
+  const [asking, setAsking] = createSignal(false);
+  return (
+    <>
+      <ToggleSwitch
+        checked={props.data.names_in_exports}
+        disabled={props.git.busy()}
+        onChange={(on) => (on ? setAsking(true) : void props.git.save({ names_in_exports: false }))}
+      >
+        {t(I18N_KEYS.PROJECTS_GIT_NAMES_IN_EXPORTS)}
+      </ToggleSwitch>
+      <Show when={asking() && !props.data.names_in_exports}>
+        <NamesQuestion git={props.git} done={() => setAsking(false)} />
+      </Show>
+    </>
+  );
+}
+
+/** The card with the settings: on or off, depth, display of the authors, names in exports. */
+function SettingsCard(props: { git: Git; data: GitHistory }) {
+  return (
+    <section class={styles.card} aria-label={t(I18N_KEYS.PROJECTS_GIT_READ)}>
+      <ToggleSwitch
+        checked={props.data.enabled}
+        disabled={props.git.busy()}
+        onChange={(enabled) => void props.git.save({ enabled })}
+      >
+        <strong>{t(I18N_KEYS.PROJECTS_GIT_READ)}</strong>
+      </ToggleSwitch>
+      <p class={styles.muted}>{t(I18N_KEYS.PROJECTS_GIT_READ_HINT)}</p>
+      <Choices git={props.git} data={props.data} />
+      <NamesSwitch git={props.git} data={props.data} />
+    </section>
+  );
+}
+
+/** The question before the history is deleted. */
+function ClearQuestion(props: { git: Git; done: () => void }) {
+  return (
+    <Question
+      title={I18N_KEYS.PROJECTS_GIT_CLEAR_ASK_TITLE}
+      text={I18N_KEYS.PROJECTS_GIT_CLEAR_ASK}
+      confirm={I18N_KEYS.PROJECTS_GIT_CLEAR_CONFIRM}
+      busy={props.git.busy()}
+      onConfirm={() => void props.git.clear().then(props.done)}
+      onCancel={props.done}
+    />
+  );
+}
+
+/** The buttons of the stored history: read it now, delete it after a question. */
+function Actions(props: { git: Git; enabled: boolean }) {
+  const [asking, setAsking] = createSignal(false);
+  return (
+    <>
+      <div class={styles.actions}>
+        <Button
+          small
+          disabled={!props.enabled || props.git.busy()}
+          title={props.enabled ? undefined : t(I18N_KEYS.PROJECTS_GIT_UPDATE_OFF)}
+          onClick={() => void props.git.update()}
+        >
+          {t(I18N_KEYS.PROJECTS_GIT_UPDATE)}
+        </Button>
+        <DangerButton small disabled={props.git.busy()} onClick={() => setAsking(true)}>
+          {t(I18N_KEYS.PROJECTS_GIT_CLEAR)}
+        </DangerButton>
+      </div>
+      <Show when={asking()}>
+        <ClearQuestion git={props.git} done={() => setAsking(false)} />
+      </Show>
+    </>
+  );
+}
+
+/** The card with what is stored and where it comes from. Switching the reading off deletes
+ * nothing, and the card says so. */
+function StoredCard(props: { git: Git; data: GitHistory }) {
+  return (
+    <section class={styles.card} aria-label={t(I18N_KEYS.PROJECTS_GIT_STORED)}>
+      <h3 class={styles.label}>{t(I18N_KEYS.PROJECTS_GIT_STORED)}</h3>
+      <p class={styles.numbers}>
+        {t(I18N_KEYS.PROJECTS_GIT_COUNTS, {
+          commits: props.data.commits,
+          authors: props.data.authors,
+        })}
+      </p>
+      <Actions git={props.git} enabled={props.data.enabled} />
+      <Show when={props.git.started() !== null}>
+        <p role="status" class={styles.muted}>
+          {props.git.started() === true
+            ? t(I18N_KEYS.PROJECTS_GIT_STARTED)
+            : t(I18N_KEYS.PROJECTS_GIT_NOT_STARTED)}
+        </p>
+      </Show>
+      <p class={styles.muted}>{t(I18N_KEYS.PROJECTS_GIT_OFF_KEEPS)}</p>
+      <p class={styles.muted}>{t(I18N_KEYS.PROJECTS_GIT_HASHES)}</p>
+    </section>
+  );
+}
+
+/** The tab "Git history" of the project page (mock 128, ADR 0263): the reading is off by default
+ * and per project; what is stored stays when it is switched off. */
+export function GitHistoryTab(props: { row: ProjectRow }) {
+  const git = createGitHistory(() => props.row.id);
+  return (
+    <div class={styles.tab}>
+      <Show when={git.data()}>
+        {(data) => (
+          <>
+            <SettingsCard git={git} data={data()} />
+            <StoredCard git={git} data={data()} />
+          </>
+        )}
+      </Show>
+      <Show when={git.failure()}>
+        {(failure) => (
+          <div role="alert" class={styles.card}>
+            <p>{failureText(failure())}</p>
+            <FailureDetails failure={failure()} />
+          </div>
+        )}
+      </Show>
+    </div>
+  );
+}

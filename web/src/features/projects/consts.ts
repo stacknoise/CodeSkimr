@@ -310,6 +310,7 @@ export const PROJECT_TAB = {
   scope: "scope",
   level2: "level2",
   tools: "tools",
+  git: "git",
 } as const;
 /** One tab of the project page. */
 export type ProjectTab = (typeof PROJECT_TAB)[keyof typeof PROJECT_TAB];
@@ -320,7 +321,41 @@ export const PROJECT_TABS = [
   { id: PROJECT_TAB.scope, label: I18N_KEYS.PROJECTS_TAB_SCOPE },
   { id: PROJECT_TAB.level2, label: I18N_KEYS.PROJECTS_TAB_LEVEL2 },
   { id: PROJECT_TAB.tools, label: I18N_KEYS.PROJECTS_TAB_TOOLS },
+  { id: PROJECT_TAB.git, label: I18N_KEYS.PROJECTS_TAB_GIT },
 ] as const;
+
+/** Ids of the commands of the Git history of a project (ADR 0263). */
+export const GIT_COMMAND = {
+  get: "git_history.get",
+  set: "git_history.set",
+  clear: "git_history.clear",
+  import: "git_history.import",
+} as const;
+/** How the user interface shows the authors (`display` of `git_history.get`). */
+export const GIT_DISPLAY = {
+  off: "off",
+  pseudonym: "pseudonym",
+  initials: "initials",
+  name: "name",
+} as const;
+/** One way to show the authors. */
+export type GitDisplay = (typeof GIT_DISPLAY)[keyof typeof GIT_DISPLAY];
+/** The ways to show the authors, with their texts. */
+export const GIT_DISPLAYS = [
+  { id: GIT_DISPLAY.off, text: I18N_KEYS.PROJECTS_GIT_DISPLAY_OFF },
+  { id: GIT_DISPLAY.pseudonym, text: I18N_KEYS.PROJECTS_GIT_DISPLAY_PSEUDONYM },
+  { id: GIT_DISPLAY.initials, text: I18N_KEYS.PROJECTS_GIT_DISPLAY_INITIALS },
+  { id: GIT_DISPLAY.name, text: I18N_KEYS.PROJECTS_GIT_DISPLAY_NAME },
+] as const;
+/** The displays that keep no name: choosing one of them erases the stored names. */
+export const GIT_DISPLAYS_WITHOUT_NAMES: readonly GitDisplay[] = [
+  GIT_DISPLAY.off,
+  GIT_DISPLAY.pseudonym,
+];
+/** The id of the depth "all of the history". */
+export const GIT_DEPTH_ALL = "all";
+/** The depths in months that the dropdown offers. */
+export const GIT_DEPTH_MONTHS = [3, 6, 12, 24, 60] as const;
 /** Follows the name of the tab "Scope" while a choice on it is not saved. */
 export const UNSAVED_MARK = " •";
 /** Separates the parts of the source line of a project and of the list line. */
