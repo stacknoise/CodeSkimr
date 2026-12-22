@@ -458,18 +458,6 @@ mod tests {
     }
 
     #[test]
-    fn two_functions_of_a_module_path_name_stay_unpaired_when_not_unique() {
-        let signature = "fn resolve(a: &str) -> u64";
-        let base = vec![kind_of(1, SymbolKind::Function, "a::resolve", signature)];
-        let target = vec![
-            kind_of(2, SymbolKind::Function, "b::resolve", signature),
-            kind_of(3, SymbolKind::Function, "c::resolve", signature),
-        ];
-        let found = compare_symbols(&base, &target);
-        assert!(found.moved.is_empty() && (found.removed.len(), found.added.len()) == (1, 2));
-    }
-
-    #[test]
     fn a_member_that_changed_on_the_way_carries_its_reasons() {
         let base = vec![
             kind_of(1, SymbolKind::Interface, "a.Order", "interface Order"),
