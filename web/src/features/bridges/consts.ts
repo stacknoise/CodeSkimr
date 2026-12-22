@@ -82,9 +82,12 @@ export const FEW_NODES = 2;
 /** How far an arrow bends away from the straight line, so that two arrows that run in opposite
  * directions between the same two boxes do not lie on each other. */
 export const BEND = 36;
-/** The thinnest and the thickest arrow: the thickness grows with the number of links. */
-export const MIN_STROKE = 2;
-export const MAX_STROKE = 14;
+/** Every arrow is equally slim, the chosen one a little stronger; the number of links shows in the
+ * opacity, from `MIN_OPACITY` (almost no links) to full (the arrow with the most links). The least
+ * opacity keeps the weakest arrow readable in all three themes. */
+export const ARROW_STROKE = 2;
+export const CHOSEN_STROKE = 3;
+export const MIN_OPACITY = 0.4;
 /** The width of a character of a label and the padding and height of the chip behind it. */
 export const CHAR_WIDTH = 7;
 export const CHIP_PADDING = 10;

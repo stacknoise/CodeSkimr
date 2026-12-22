@@ -100,5 +100,6 @@ bridges-flow-route =
 bridges-diagram-pair = { $consumer } → { $provider } · { $count } links
 bridges-diagram-scan = Scan { $when }
 bridges-diagram-not-scanned = Not scanned yet
-bridges-diagram-legend = An arrow means "uses", its thickness the number of links. Where no arrow runs, no rule connects the two sub projects. Links inside one sub project are not drawn. A click on an arrow fills the table below.
+bridges-diagram-legend = An arrow means "uses". The more opaque it is, the more links it has compared with the strongest arrow. Where no arrow runs, no rule connects the two sub projects. Links inside one sub project are not drawn. A click on an arrow fills the table below, a second click lets go of it.
+bridges-diagram-pick = Choose an arrow to see its links.
 bridges-diagram-none = No rule links two sub projects yet.

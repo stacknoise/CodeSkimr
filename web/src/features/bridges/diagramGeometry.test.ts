@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { arrowsOf, centres, onBorder, route, strokeOf } from "./diagramGeometry";
-import { MAX_STROKE, MIN_STROKE, NODE_WIDTH } from "./consts";
+import { arrowsOf, centres, onBorder, route, opacityOf } from "./diagramGeometry";
+import { MIN_OPACITY, NODE_WIDTH } from "./consts";
 
 const flow = (consumer: number, provider: number, kind: string, count: number) => ({
   rule: "r",
@@ -41,8 +41,10 @@ describe("the arrows of the diagram", () => {
     expect(edge).toEqual({ x: 100 + NODE_WIDTH / 2, y: 100 });
   });
 
-  it("makes the heaviest arrow the thickest", () => {
-    expect(strokeOf(0, 10)).toBe(MIN_STROKE);
-    expect(strokeOf(10, 10)).toBe(MAX_STROKE);
+  it("makes the arrow with the most links the most opaque and keeps the weakest readable", () => {
+    expect(opacityOf(10, 10)).toBe(1);
+    expect(opacityOf(0, 10)).toBe(MIN_OPACITY);
+    expect(opacityOf(5, 10)).toBeGreaterThan(MIN_OPACITY);
+    expect(opacityOf(5, 10)).toBeLessThan(1);
   });
 });

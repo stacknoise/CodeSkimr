@@ -213,13 +213,15 @@
     stroke-linecap: round;
 }
 
+/* The opacity shows the number of links against the arrow with the most (set per arrow). */
 .arrow path:first-child {
-    opacity: 0.55;
+    opacity: var(--arrow-opacity);
 }
 
 .arrow:hover path:first-child,
-.arrow:focus-visible path:first-child {
-    opacity: 0.85;
+.arrow:focus-visible path:first-child,
+.arrowOn path:first-child {
+    opacity: 1;
 }
 
 .head {

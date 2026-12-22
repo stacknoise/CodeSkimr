@@ -4,8 +4,7 @@ import {
   FULL_TURN,
   HALF,
   MARGIN,
-  MAX_STROKE,
-  MIN_STROKE,
+  MIN_OPACITY,
   NODE_HEIGHT,
   NODE_WIDTH,
   PAIR_JOIN,
@@ -109,9 +108,9 @@ export function route(from: Point, to: Point): { d: string; middle: Point } {
   return { d: pathOf(start, control, end), middle };
 }
 
-/** The thickness of an arrow of `count` links when the heaviest arrow has `max`. */
-export function strokeOf(count: number, max: number): number {
-  return MIN_STROKE + ((MAX_STROKE - MIN_STROKE) * count) / Math.max(max, 1);
+/** The opacity of an arrow of `count` links when the arrow with the most links has `max`. */
+export function opacityOf(count: number, max: number): number {
+  return MIN_OPACITY + ((1 - MIN_OPACITY) * count) / Math.max(max, 1);
 }
 
 /** The path of a curve from `start` over `control` to `end`. */

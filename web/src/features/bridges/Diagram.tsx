@@ -8,6 +8,8 @@ import {
   ARROW_MARKER_ID,
   ARROW_MARKER_REF,
   ARROW_ROLE,
+  ARROW_STROKE,
+  CHOSEN_STROKE,
   CHIP_HEIGHT,
   GROUP_ROLE,
   HALF,
@@ -24,7 +26,7 @@ import {
   chipWidth,
   pairKey,
   route,
-  strokeOf,
+  opacityOf,
   viewBoxOf,
   type Arrow,
   type Point,
@@ -133,6 +135,24 @@ function selectOnKey(select: () => void): (event: KeyboardEvent) => void {
   };
 }
 
+/** The names and the number of links of an arrow, for its text. */
+function pairOf(layout: Layout, arrow: Arrow) {
+  return {
+    consumer: layout.name(arrow.consumer),
+    provider: layout.name(arrow.provider),
+    count: arrow.count,
+  };
+}
+
+/** The handler of a click on an arrow: it selects, and the drawing below does not take it for a
+ * click on the empty area, which lets go of the choice. */
+function selectOnClick(select: () => void): (event: MouseEvent) => void {
+  return (event) => {
+    event.stopPropagation();
+    select();
+  };
+}
+
 /** One arrow with its label; a click or Enter selects it. */
 function ArrowShape(props: {
   arrow: Arrow;
@@ -145,11 +165,6 @@ function ArrowShape(props: {
     const to = props.layout.at(props.arrow.provider);
     return from && to ? route(from, to) : null;
   });
-  const pair = () => ({
-    consumer: props.layout.name(props.arrow.consumer),
-    provider: props.layout.name(props.arrow.provider),
-    count: props.arrow.count,
-  });
   return (
     <Show when={shape()}>
       {(found) => (
@@ -158,14 +173,15 @@ function ArrowShape(props: {
           role={ARROW_ROLE}
           tabindex={TAB_STOP}
           aria-pressed={props.selected}
-          aria-label={t(I18N_KEYS.BRIDGES_DIAGRAM_PAIR, pair())}
-          onClick={props.onSelect}
+          aria-label={t(I18N_KEYS.BRIDGES_DIAGRAM_PAIR, pairOf(props.layout, props.arrow))}
+          onClick={selectOnClick(props.onSelect)}
           onKeyDown={selectOnKey(props.onSelect)}
         >
           <path
             d={found().d}
             fill="none"
-            stroke-width={strokeOf(props.arrow.count, props.layout.max)}
+            style={{ "--arrow-opacity": opacityOf(props.arrow.count, props.layout.max) }}
+            stroke-width={props.selected ? CHOSEN_STROKE : ARROW_STROKE}
             marker-end={ARROW_MARKER_REF}
           />
           <Chip label={labelOf(props.arrow)} at={found().middle} />
@@ -199,11 +215,7 @@ function Chosen(props: { data: BridgesOut; arrow: Arrow; layout: Layout; running
   return (
     <>
       <p class={styles.note}>
-        {t(I18N_KEYS.BRIDGES_DIAGRAM_PAIR, {
-          consumer: props.layout.name(props.arrow.consumer),
-          provider: props.layout.name(props.arrow.provider),
-          count: props.arrow.count,
-        })}
+        {t(I18N_KEYS.BRIDGES_DIAGRAM_PAIR, pairOf(props.layout, props.arrow))}
       </p>
       <LinksTable rules={rulesOfArrow(props.data, props.arrow)} running={props.running} />
     </>
@@ -217,6 +229,7 @@ function Picture(props: {
   layout: Layout;
   selected: Arrow | undefined;
   onSelect: (arrow: Arrow) => void;
+  onClear: () => void;
 }) {
   const places = createMemo(() => centres(props.subs.length));
   return (
@@ -225,6 +238,7 @@ function Picture(props: {
       viewBox={viewBoxOf(props.subs.length)}
       role={GROUP_ROLE}
       aria-label={t(I18N_KEYS.BRIDGES_TAB_DIAGRAM)}
+      onClick={props.onClear}
     >
       <Head />
       <For each={props.arrows}>
@@ -232,7 +246,7 @@ function Picture(props: {
           <ArrowShape
             arrow={arrow}
             layout={props.layout}
-            selected={pairKey(props.selected ?? arrow) === pairKey(arrow)}
+            selected={props.selected !== undefined && pairKey(props.selected) === pairKey(arrow)}
             onSelect={() => props.onSelect(arrow)}
           />
         )}
@@ -244,20 +258,36 @@ function Picture(props: {
   );
 }
 
-/** What stands where the table of an arrow would be when there is no arrow: that no rule links two
- * sub projects, or why the rules could not be linked. */
-function NoArrows(props: { data: BridgesOut }) {
-  return (
-    <p class={styles.note}>
-      {props.data.invalid === undefined
-        ? t(I18N_KEYS.BRIDGES_DIAGRAM_NONE)
-        : `${codeText(props.data.invalid)} ${t(I18N_KEYS.BRIDGES_INVALID)}`}
-    </p>
-  );
+/** What stands where the table of an arrow would be when no arrow is chosen: that no rule links two
+ * sub projects, why the rules could not be linked, or that an arrow can be chosen. */
+function NoArrows(props: { data: BridgesOut; any: boolean }) {
+  const text = () => {
+    if (props.data.invalid !== undefined) {
+      return `${codeText(props.data.invalid)} ${t(I18N_KEYS.BRIDGES_INVALID)}`;
+    }
+    return t(props.any ? I18N_KEYS.BRIDGES_DIAGRAM_PICK : I18N_KEYS.BRIDGES_DIAGRAM_NONE);
+  };
+  return <p class={styles.note}>{text()}</p>;
+}
+
+/** The arrow that is chosen. The one with the most links is chosen at first; a click on the chosen
+ * arrow, or on the empty drawing, chooses none (`null`), a click on another arrow chooses that. */
+function useChoice(arrows: () => Arrow[]) {
+  const [picked, setPicked] = createSignal<string | null | undefined>(undefined);
+  const selected = (): Arrow | undefined =>
+    picked() === null
+      ? undefined
+      : (arrows().find((arrow) => pairKey(arrow) === picked()) ?? arrows()[arrows().length - 1]);
+  const toggle = (arrow: Arrow) => {
+    const chosen = selected();
+    setPicked(chosen !== undefined && pairKey(chosen) === pairKey(arrow) ? null : pairKey(arrow));
+  };
+  return { selected, toggle, clear: () => setPicked(null) };
 }
 
 /** The diagram of a main project (mock 109 B): the sub projects as boxes, the links between them as
- * bundled arrows from the consumer to the provider. A click on an arrow fills the table below. */
+ * arrows from the consumer to the provider. A click on an arrow fills the table below, a second
+ * click on it lets go. */
 export function Diagram(props: { data: BridgesOut; running: boolean }) {
   const subs = () => props.data.subs ?? [];
   const arrows = createMemo(() => arrowsOf(props.data.flows ?? []));
@@ -267,10 +297,7 @@ export function Diagram(props: { data: BridgesOut; running: boolean }) {
     name: (project) => subs().find((sub) => sub.project === project)?.name ?? "",
     max: Math.max(0, ...arrows().map((arrow) => arrow.count)),
   });
-  const [picked, setPicked] = createSignal<string | null>(null);
-  // The heaviest arrow is chosen until the user chooses another.
-  const selected = () =>
-    arrows().find((arrow) => pairKey(arrow) === picked()) ?? arrows()[arrows().length - 1];
+  const choice = useChoice(arrows);
   return (
     <>
       <div class={styles.card}>
@@ -278,12 +305,16 @@ export function Diagram(props: { data: BridgesOut; running: boolean }) {
           subs={subs()}
           arrows={arrows()}
           layout={layout()}
-          selected={selected()}
-          onSelect={(arrow) => setPicked(pairKey(arrow))}
+          selected={choice.selected()}
+          onSelect={choice.toggle}
+          onClear={choice.clear}
         />
         <p class={styles.legend}>{t(I18N_KEYS.BRIDGES_DIAGRAM_LEGEND)}</p>
       </div>
-      <Show when={selected()} fallback={<NoArrows data={props.data} />}>
+      <Show
+        when={choice.selected()}
+        fallback={<NoArrows data={props.data} any={arrows().length > 0} />}
+      >
         {(arrow) => (
           <Chosen data={props.data} arrow={arrow()} layout={layout()} running={props.running} />
         )}

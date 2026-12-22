@@ -282,6 +282,7 @@ export const I18N_KEYS = {
   BRIDGES_DIAGRAM_SCAN: "bridges-diagram-scan",
   BRIDGES_DIAGRAM_NOT_SCANNED: "bridges-diagram-not-scanned",
   BRIDGES_DIAGRAM_LEGEND: "bridges-diagram-legend",
+  BRIDGES_DIAGRAM_PICK: "bridges-diagram-pick",
   BRIDGES_DIAGRAM_NONE: "bridges-diagram-none",
   NAV_PATH: "nav-path",
   CALLPATH_ARIA: "callpath-aria",
