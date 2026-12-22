@@ -86,8 +86,5 @@ review-entry-close-label = Close the message about { $symbol }
 review-entry-copy = Copy details
 
 waiting-instructions-section = Instructions for approval
-waiting-instructions-line = { $count ->
-    [one] 1 proposal waits for your decision
-   *[other] { $count } proposals wait for your decision
-}
+waiting-instructions-line = Instruction waits for approval
 waiting-instructions-open = Review

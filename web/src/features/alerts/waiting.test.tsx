@@ -1,58 +1,73 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { openProject } from "../../shared/project/active";
-import type { Instruction } from "../instructions/types";
+import { resetReviews } from "../instructions/store";
+import { applyRequest, takeRequestedReview } from "../instructions/state";
 import { WAITING_POLL_MS } from "./consts";
 import { WaitingInstructions } from "./WaitingInstructions";
-import {
-  clearWaiting,
-  countWaiting,
-  refreshWaiting,
-  waitingInstructionCount,
-  watchWaiting,
-} from "./waiting";
+import { clearWaiting, refreshWaiting, waitingInstructionCount, watchWaiting } from "./waiting";
 
 const run = vi.hoisted(() => vi.fn());
 const go = vi.hoisted(() => vi.fn());
 vi.mock("../../shared/api/commands", () => ({ runCommand: run }));
 vi.mock("../../app/router", () => ({ navigate: go }));
 
-function row(status: string, proposals: number): Instruction {
-  return { id: 1, status, proposals } as Instruction;
+function instruction(id: number, title: string, status: string, proposals: number) {
+  return { id, title, status, proposals, text_bytes: 1, scope: { kind: "project", name: "" } };
+}
+const PROPOSAL = (id: number) => ({
+  id,
+  title: `Proposal ${id}`,
+  text: "t",
+  revision: 1,
+  base_revision: 1,
+  author_name: "agent",
+  created: 1,
+});
+
+/** The server of the tests: one approved document with two proposals and one proposed document. */
+function serve(): void {
+  run.mockImplementation((command: string, input: { id?: number }) => {
+    if (command === "instructions.list") {
+      return Promise.resolve({
+        instructions: [
+          instruction(1, "Style", "approved", 2),
+          instruction(2, "New rule", "proposed", 0),
+        ],
+      });
+    }
+    const one =
+      input.id === 1
+        ? instruction(1, "Style", "approved", 2)
+        : instruction(2, "New rule", "proposed", 0);
+    return Promise.resolve({
+      instruction: { ...one, revision: 1 },
+      proposals: input.id === 1 ? [PROPOSAL(7), PROPOSAL(8)] : [],
+    });
+  });
 }
 
 describe("instructions that wait for approval", () => {
   beforeEach(() => {
     run.mockReset();
     go.mockReset();
+    resetReviews();
     openProject(1);
   });
 
-  it("counts a proposed document once and the proposals of an approved one", () => {
-    expect(countWaiting([row("proposed", 0), row("approved", 2), row("approved", 0)])).toBe(3);
+  it("has one entry for each proposal and each new document", async () => {
+    serve();
+    await refreshWaiting(1);
+    expect(waitingInstructionCount()).toBe(3);
   });
 
-  it("keeps the number of the open project and clears it without a project", async () => {
-    run.mockResolvedValue({ instructions: [row("approved", 2)] });
+  it("keeps the entries when a read fails and clears them for another project", async () => {
+    serve();
     await refreshWaiting(1);
-    expect(waitingInstructionCount()).toBe(2);
-    await refreshWaiting(null);
-    expect(waitingInstructionCount()).toBe(0);
-  });
-
-  it("keeps the last number when a read fails", async () => {
-    run.mockResolvedValueOnce({ instructions: [row("proposed", 0)] });
+    run.mockRejectedValue(new Error("down"));
     await refreshWaiting(1);
-    run.mockRejectedValueOnce(new Error("down"));
-    await refreshWaiting(1);
-    expect(waitingInstructionCount()).toBe(1);
-  });
-
-  it("forgets the number of the project before when it is cleared", async () => {
-    run.mockResolvedValueOnce({ instructions: [row("approved", 2)] });
-    await refreshWaiting(1);
+    expect(waitingInstructionCount()).toBe(3);
     clearWaiting();
-    run.mockRejectedValueOnce(new Error("down"));
     await refreshWaiting(2);
     expect(waitingInstructionCount()).toBe(0);
   });
@@ -62,23 +77,30 @@ describe("instructions that wait for approval", () => {
     run.mockResolvedValue({ instructions: [] });
     const stop = watchWaiting();
     await vi.advanceTimersByTimeAsync(WAITING_POLL_MS);
-    expect(run).toHaveBeenCalledTimes(1);
+    const asked = run.mock.calls.length;
+    expect(asked).toBeGreaterThan(0);
     const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
     await vi.advanceTimersByTimeAsync(WAITING_POLL_MS);
-    expect(run).toHaveBeenCalledTimes(1);
+    expect(run).toHaveBeenCalledTimes(asked);
     hidden.mockRestore();
     stop();
     vi.useRealTimers();
   });
 
-  it("draws nothing without proposals and a button to the page with them", async () => {
-    run.mockResolvedValue({ instructions: [] });
+  it("shows a line with the title for each, and a click leads to exactly that proposal", async () => {
+    serve();
     await refreshWaiting(1);
-    const view = render(() => <WaitingInstructions />);
-    expect(view.container.querySelector("[data-waiting-instructions]")).toBeNull();
-    run.mockResolvedValue({ instructions: [row("approved", 2)] });
-    await refreshWaiting(1);
-    fireEvent.click(await screen.findByRole("button"));
+    render(() => (
+      <ul>
+        <WaitingInstructions />
+      </ul>
+    ));
+    expect(screen.getByText("Proposal 7")).toBeTruthy();
+    expect(screen.getByText("Proposal 8")).toBeTruthy();
+    expect(screen.getByText("New rule")).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button")[1] as HTMLElement);
     expect(go).toHaveBeenCalledWith("/instructions");
+    await applyRequest(1);
+    expect(takeRequestedReview()).toBe("1-8");
   });
 });

@@ -112,3 +112,7 @@ export const RELATIVE_STYLE = { numeric: "auto" } as const;
 /** How often the bell asks for instructions that wait for a decision, in milliseconds. Agents write
  * proposals from another channel (MCP), so nothing pushes them to the page. */
 export const WAITING_POLL_MS = 15000;
+
+/** Characters of the title of a waiting instruction in the drawer, and the mark of a cut. */
+export const TITLE_MAX = 60;
+export const CLIP_MARK = "…";

@@ -86,8 +86,5 @@ review-entry-close-label = Meldung zu { $symbol } schließen
 review-entry-copy = Details kopieren
 
 waiting-instructions-section = Anweisungen zur Freigabe
-waiting-instructions-line = { $count ->
-    [one] 1 Vorschlag wartet auf Ihre Entscheidung
-   *[other] { $count } Vorschläge warten auf Ihre Entscheidung
-}
+waiting-instructions-line = Anweisung wartet auf Freigabe
 waiting-instructions-open = Prüfen
