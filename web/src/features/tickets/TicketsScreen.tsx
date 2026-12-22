@@ -9,6 +9,7 @@ import { ListFailure } from "../explorer/ListFailure";
 import { ago, count } from "../projects/format";
 import {
   TICKET_AUTHOR_SEPARATOR,
+  TICKET_COLUMN,
   TICKET_COLUMNS,
   TICKET_HASH_SHOWN,
   TICKETS_SORT_KEY,
@@ -33,15 +34,23 @@ const columns = createTableColumns(
 
 /** The value a ticket has in a column, for the sort. */
 function valueOf(row: TicketRow, column: string): string | number {
-  return column === "commits" ? row.commits : column === "last" ? row.last : row.ticket;
+  return column === TICKET_COLUMN.commits
+    ? row.commits
+    : column === TICKET_COLUMN.last
+      ? row.last
+      : row.ticket;
 }
 
 /** One row: the number as the button that opens its commits, how many commits name it, and when. */
 function TicketLine(props: { row: TicketRow }) {
   return (
-    <tr>
+    <tr class={chosenTicket() === props.row.ticket ? styles.chosen : undefined}>
       <td>
-        <BareButton class={styles.pick} onClick={() => chooseTicket(props.row.ticket)}>
+        <BareButton
+          class={styles.pick}
+          aria-pressed={chosenTicket() === props.row.ticket}
+          onClick={() => chooseTicket(props.row.ticket)}
+        >
           {props.row.ticket}
         </BareButton>
       </td>

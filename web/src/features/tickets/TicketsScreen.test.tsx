@@ -49,6 +49,11 @@ describe("the ticket screen", () => {
     serveTickets("https://tracker.example/{id}");
     render(() => <TicketsScreen />);
     fireEvent.click(await screen.findByText("SHOP-1"));
+    expect(screen.getByRole("button", { name: "SHOP-1" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "#2" }).getAttribute("aria-pressed")).toBe("false");
+    expect(await screen.findByText(/1 file(?!s)/)).toBeTruthy();
     const subject = await screen.findByText(/fix it/);
     expect(subject.querySelector("b")).toBeNull();
     const link = screen.getByRole("link") as HTMLAnchorElement;

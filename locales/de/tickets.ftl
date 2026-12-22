@@ -9,7 +9,10 @@ tickets-col-last = Letzter Commit
 tickets-open-link = { $ticket } im Tracker öffnen
 tickets-commits-title = Commits mit { $ticket }
 tickets-commits-none = Kein Commit nennt dieses Ticket.
-tickets-files = { $count } Dateien
+tickets-files = { $count ->
+    [one] 1 Datei
+   *[other] { $count } Dateien
+}
 tickets-note-title = Nur die Nummer, kein Abruf
 tickets-note-link = Das Programm nimmt die Nummer aus der Nachricht und baut mit der Link-Vorlage des Projekts eine Adresse, zum Beispiel https://tracker.example/{"{id}"}. Es fragt den Tracker nie ab, der Titel stammt aus der Commit-Nachricht.
 tickets-note-no-link = Das Programm nimmt die Nummer aus der Nachricht. Ohne Link-Vorlage in den Einstellungen des Projekts gibt es keinen Link.

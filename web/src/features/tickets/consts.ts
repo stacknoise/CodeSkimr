@@ -15,11 +15,14 @@ export const TICKETS_TABLE_KEY = "tickets";
 /** The part of the address that holds the sort of the table. */
 export const TICKETS_SORT_KEY = "tickets-sort";
 
+/** The ids of the columns of the table of tickets. */
+export const TICKET_COLUMN = { ticket: "ticket", commits: "commits", last: "last" } as const;
+
 /** The columns of the table of tickets. */
 export const TICKET_COLUMNS = [
-  { id: "ticket", label: I18N_KEYS.TICKETS_COL_TICKET },
-  { id: "commits", label: I18N_KEYS.TICKETS_COL_COMMITS, number: true },
-  { id: "last", label: I18N_KEYS.TICKETS_COL_LAST, number: true },
+  { id: TICKET_COLUMN.ticket, label: I18N_KEYS.TICKETS_COL_TICKET },
+  { id: TICKET_COLUMN.commits, label: I18N_KEYS.TICKETS_COL_COMMITS, number: true },
+  { id: TICKET_COLUMN.last, label: I18N_KEYS.TICKETS_COL_LAST, number: true },
 ] as const;
 
 /** The mark in front of a ticket number such as `#412`, which a link does not carry. */
