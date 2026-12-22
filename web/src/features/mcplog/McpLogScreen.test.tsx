@@ -111,6 +111,16 @@ describe("the screen MCP log", () => {
     );
   });
 
+  it("sorts the column Version by the stored client text, which the server knows", async () => {
+    serveLog();
+    render(() => <McpLogScreen />);
+    await screen.findByRole("table");
+    fireEvent.click(screen.getByRole("button", { name: /^Version/ }));
+    await waitFor(() =>
+      expect(lastListBody().sort).toEqual({ column: "client", descending: false }),
+    );
+  });
+
   it("says how many calls match the filter, not how many were read", async () => {
     serve({
       "mcp_log.list": () => answer({ ...LOG, matching: 4_200 }),

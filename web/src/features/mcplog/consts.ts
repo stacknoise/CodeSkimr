@@ -65,6 +65,13 @@ export const COLUMN_HEADS = [
 /** The newest call first. */
 export const DEFAULT_SORT: SortState | null = null;
 
+/** The text of a client holds name and version in one field, so both columns sort by it. */
+export const SORT_COLUMN_OF: Readonly<Record<string, string>> = { [COLUMN.version]: COLUMN.client };
+/** What separates the name of a client from its version in the stored text. */
+export const CLIENT_SEPARATOR = " ";
+/** A version starts with a digit. */
+export const VERSION_START = /^\d/;
+
 /** The value of the choice "all" of a filter. */
 export const ALL = "";
 
