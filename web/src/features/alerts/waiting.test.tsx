@@ -2,8 +2,15 @@ import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { openProject } from "../../shared/project/active";
 import type { Instruction } from "../instructions/types";
+import { WAITING_POLL_MS } from "./consts";
 import { WaitingInstructions } from "./WaitingInstructions";
-import { countWaiting, refreshWaiting, waitingInstructionCount } from "./waiting";
+import {
+  clearWaiting,
+  countWaiting,
+  refreshWaiting,
+  waitingInstructionCount,
+  watchWaiting,
+} from "./waiting";
 
 const run = vi.hoisted(() => vi.fn());
 const go = vi.hoisted(() => vi.fn());
@@ -39,6 +46,29 @@ describe("instructions that wait for approval", () => {
     run.mockRejectedValueOnce(new Error("down"));
     await refreshWaiting(1);
     expect(waitingInstructionCount()).toBe(1);
+  });
+
+  it("forgets the number of the project before when it is cleared", async () => {
+    run.mockResolvedValueOnce({ instructions: [row("approved", 2)] });
+    await refreshWaiting(1);
+    clearWaiting();
+    run.mockRejectedValueOnce(new Error("down"));
+    await refreshWaiting(2);
+    expect(waitingInstructionCount()).toBe(0);
+  });
+
+  it("asks again and again while the page is shown, and not while it is hidden", async () => {
+    vi.useFakeTimers();
+    run.mockResolvedValue({ instructions: [] });
+    const stop = watchWaiting();
+    await vi.advanceTimersByTimeAsync(WAITING_POLL_MS);
+    expect(run).toHaveBeenCalledTimes(1);
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    await vi.advanceTimersByTimeAsync(WAITING_POLL_MS);
+    expect(run).toHaveBeenCalledTimes(1);
+    hidden.mockRestore();
+    stop();
+    vi.useRealTimers();
   });
 
   it("draws nothing without proposals and a button to the page with them", async () => {

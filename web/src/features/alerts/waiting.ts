@@ -36,7 +36,17 @@ export async function refreshWaiting(project: number | null): Promise<void> {
   }
 }
 
-/** Asks for the number of the open project over and over; returns the function that stops it. */
+/** Forgets the number, for a project that was just opened: the number of the one before must not
+ * stay on the bell if the first read of the new one fails. */
+export function clearWaiting(): void {
+  setWaiting(0);
+}
+
+/** Asks for the number of the open project over and over, but not while the page is hidden;
+ * returns the function that stops it. */
 export function watchWaiting(): () => void {
-  return pollUnanswered(() => refreshWaiting(activeProject()), WAITING_POLL_MS);
+  return pollUnanswered(
+    () => (document.hidden ? Promise.resolve() : refreshWaiting(activeProject())),
+    WAITING_POLL_MS,
+  );
 }
