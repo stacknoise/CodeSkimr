@@ -151,11 +151,7 @@ impl Command for GitHistoryFile {
                 commits: Vec::new(),
             });
         }
-        let limit = request
-            .input
-            .limit
-            .unwrap_or(GIT_FILE_LIMIT_STANDARD)
-            .clamp(1, GIT_FILE_LIMIT_MAX);
+        let limit = limit_of(request.input.limit);
         let asked = lines_asked(&request.input);
         // With lines asked for, commits are taken before the choice by lines, so the limit counts
         // the commits that are chosen, not the ones of the whole file.
@@ -175,6 +171,14 @@ impl Command for GitHistoryFile {
                 .collect(),
         })
     }
+}
+
+/// The limit of an answer: the standard if none is asked for, and never below one or above the
+/// maximum.
+pub(crate) fn limit_of(asked: Option<u32>) -> u32 {
+    asked
+        .unwrap_or(GIT_FILE_LIMIT_STANDARD)
+        .clamp(1, GIT_FILE_LIMIT_MAX)
 }
 
 /// The lines asked for, if both ends are given and the first is not after the last.

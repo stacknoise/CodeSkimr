@@ -15,11 +15,12 @@ use codeskimr_domain::{GitHistorySettings, Permission, ProjectId, StoredCommit, 
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
-    GIT_FILE_LIMIT_MAX, GIT_FILE_LIMIT_STANDARD, GIT_HISTORY_TICKET,
-    GIT_HISTORY_TICKET_DESCRIPTION, GIT_HISTORY_TICKET_TITLE, GIT_HISTORY_TICKETS,
-    GIT_HISTORY_TICKETS_DESCRIPTION, GIT_HISTORY_TICKETS_TITLE, GIT_TICKET_MAX_CHARS,
+    GIT_HISTORY_TICKET, GIT_HISTORY_TICKET_DESCRIPTION, GIT_HISTORY_TICKET_TITLE,
+    GIT_HISTORY_TICKETS, GIT_HISTORY_TICKETS_DESCRIPTION, GIT_HISTORY_TICKETS_TITLE,
+    GIT_TICKET_MAX_CHARS,
 };
 use crate::diff_descriptor;
+use crate::git_history_file::limit_of;
 use crate::ports::GitHistoryPorts;
 
 /// The input of `git_history.tickets`.
@@ -102,12 +103,6 @@ pub struct GitTicketAnswer {
     pub enabled: bool,
     /// The commits, newest first.
     pub commits: Vec<GitTicketCommit>,
-}
-
-fn limit_of(asked: Option<u32>) -> u32 {
-    asked
-        .unwrap_or(GIT_FILE_LIMIT_STANDARD)
-        .clamp(1, GIT_FILE_LIMIT_MAX)
 }
 
 fn row_of(found: StoredTicket) -> GitTicketRow {
@@ -233,6 +228,7 @@ impl Command for GitHistoryTicket {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::consts::{GIT_FILE_LIMIT_MAX, GIT_FILE_LIMIT_STANDARD};
     use codeskimr_domain::{AuthorDisplay, CommitHash, StoredAuthor, StoredChange};
 
     #[test]
