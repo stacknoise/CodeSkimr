@@ -251,11 +251,10 @@ fn call_row(row: &Row<'_>) -> StorageResult<McpCallRow> {
     let symbol = cols.take()?;
     let params = cols.take()?;
     let (duration_ms, response_bytes): (i64, i64) = (cols.take()?, cols.take()?);
-    let result_count: Option<i64> = cols.take()?;
-    let snapshot: Option<i64> = cols.take()?;
+    let (result_count, snapshot): (Option<i64>, Option<i64>) = (cols.take()?, cols.take()?);
     let code: Option<String> = cols.take()?;
-    let (preliminary, stale): (bool, bool) = (cols.take()?, cols.take()?);
-    let has_answer: bool = cols.take()?;
+    let (preliminary, stale, has_answer): (bool, bool, bool) =
+        (cols.take()?, cols.take()?, cols.take()?);
     let optional = |value: Option<i64>| value.map(id_from).transpose();
     Ok(McpCallRow {
         id,
