@@ -6,6 +6,8 @@ import type { Mark } from "./changes";
 export interface Marks {
   /** The mark of an item, `undefined` if it has none. Reactive. */
   of: (key: string) => Mark | undefined;
+  /** The keys of all marked items. Reactive. */
+  keys: () => string[];
   /** Whether any item has a mark. Reactive. */
   any: () => boolean;
   /** Replaces all marks: a new scan replaces the marks of the old one, never adds to them. */
@@ -21,6 +23,7 @@ export function createMarks(): Marks {
   const [marks, setMarks] = createSignal<ReadonlyMap<string, Mark>>(new Map());
   return {
     of: (key) => marks().get(key),
+    keys: () => [...marks().keys()],
     any: () => marks().size > 0,
     replace: (next) => setMarks(new Map(next)),
     seen: (key) =>

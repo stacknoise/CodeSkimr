@@ -7,3 +7,6 @@ export const TOO_MANY: { rows: number; share: number } = { rows: 200, share: 1 /
 
 /** What a scan did to an item (ADR 0275). */
 export const MARK = { new: "new", changed: "changed", removed: "removed" } as const;
+
+/** The selector of a dialog that keeps the screen behind it as it is (ADR 0275). */
+export const MODAL_SELECTOR = '[aria-modal="true"]';

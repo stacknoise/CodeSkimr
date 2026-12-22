@@ -1,5 +1,8 @@
 import { createSignal } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
+import { tooMany } from "../../shared/live/changes";
+import { TOO_MANY } from "../../shared/live/consts";
+import { createMarks } from "../../shared/live/marks";
 import {
   pendingFocus,
   requestFocus,
@@ -8,6 +11,7 @@ import {
 } from "../../shared/navigation/navigation";
 import { CHIP, COMMAND, GROUP, NOT_FOUND, READ_PARALLEL, TYPE_KINDS, type ChipId } from "./consts";
 import { failed, type Failure } from "./failure";
+import { outlineMarks, typeCount, withoutRemoved, withRemoved } from "./liveOutline";
 import { expandOutline, type WireOutline } from "./outlineWire";
 import { INITIAL_SORT, tableRows, type MemberSort } from "./memberSort";
 import {
@@ -37,6 +41,13 @@ const [cursor, setCursor] = createSignal<string | null>(null);
 const [markedLine, setMarkedLine] = createSignal<{ symbol: number; line: number } | null>(null);
 const [sort, setSort] = createSignal<MemberSort | null>(INITIAL_SORT);
 const [chip, setChip] = createSignal<ChipId>(CHIP.all);
+
+/** What the last scan did to the types of the tree (ADR 0275). Cleared when the screen closes. */
+export const explorerMarks = createMarks();
+const [bulk, setBulk] = createSignal(false);
+/** Whether the last scan changed so many types that none is marked singly: the screen shows one
+ * mark for all of it instead. */
+export const explorerBulkChange = bulk;
 
 /** Counts the projects read so far; an answer for an earlier one is dropped. */
 let generation = 0;
@@ -153,18 +164,49 @@ function keepRead(
 
 /** Reads the tree and the symbols read so far again, and keeps what the user did with them. A
  * symbol that cannot be read any more is dropped from the held ones; the tree is still replaced. */
-async function refreshOutline(project: number): Promise<void> {
+async function refreshOutline(project: number, live = false): Promise<void> {
   const mine = generation;
   try {
     const read = expandOutline(await runCommand<WireOutline>(COMMAND.outline, { project }));
     const known = [...details().keys()];
     const symbols = await Promise.all(known.map((id) => rereadSymbol(project, id)));
     if (mine === generation) {
-      setOutline(read);
+      setOutline(live ? markedOutline(read) : read);
       setDetails((now) => keepRead(now, known, symbols));
     }
   } catch {
     // The old tree is still right for what the user sees; the next scan or visit tries again.
+  }
+}
+
+/** The tree that a live refresh shows: the marks of what the scan did are kept, the types it
+ * removed stay in their place. A scan that changed too many types marks none singly. */
+function markedOutline(read: Outline): Outline {
+  const before = outline();
+  if (before === null || before.snapshot === read.snapshot) {
+    return read;
+  }
+  const old = withoutRemoved(before);
+  const marks = outlineMarks(old, read);
+  const many = tooMany(marks, typeCount(old), TOO_MANY);
+  setBulk(many);
+  explorerMarks.replace(many ? new Map() : marks);
+  return many ? read : withRemoved(old, read, marks);
+}
+
+/** Reads the tree again because a scan ended while the screen is open, and shows what changed.
+ * Selection, open rows and scroll position stay (ADR 0275). */
+export function refreshLive(project: number): Promise<void> {
+  return heldProject === project ? refreshOutline(project, true) : Promise.resolve();
+}
+
+/** The screen is left: no mark is kept for later, and the removed types go (ADR 0275). */
+export function endMarks(): void {
+  explorerMarks.clear();
+  setBulk(false);
+  const held = outline();
+  if (held !== null) {
+    setOutline(withoutRemoved(held));
   }
 }
 

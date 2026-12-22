@@ -11,6 +11,9 @@ export interface TypeNode {
   /** What the qualified names of the symbols inside a module start with, if that is not its own
    * qualified name (the module keeps the path of its file, ADR 0052). */
   member_scope?: string;
+  /** A type that the last scan removed: it stays in its place, dimmed, until the user's next
+   * action (ADR 0275). Never sent by the server. */
+  removed?: boolean;
 }
 
 /** A namespace with its types. */

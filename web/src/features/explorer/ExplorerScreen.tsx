@@ -1,3 +1,4 @@
+import { useLiveRefresh } from "../../shared/live/refresh";
 import { createEffect, Match, on, onCleanup, Show, Switch } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t } from "../../shared/i18n/i18n";
@@ -18,7 +19,9 @@ import {
   currentMember,
   currentType,
   explorerPlace,
+  endMarks,
   loadOutline,
+  refreshLive,
   shownHasLayer,
   stepMember,
   outlineError,
@@ -230,6 +233,9 @@ function Columns(props: { explorer: ReturnType<typeof useExplorer> }) {
 export function ExplorerScreen() {
   const explorer = useExplorer();
   useReadingOfTheProject();
+  // A scan that ends while the screen is open shows what it changed; leaving forgets the marks.
+  useLiveRefresh(activeProject, refreshLive);
+  onCleanup(endMarks);
   useReadingOfTheSource();
   useShortcuts(explorer);
   // The check of a rename belongs to the screen: it goes when the screen does.
