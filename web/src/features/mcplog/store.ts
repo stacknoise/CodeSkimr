@@ -12,6 +12,7 @@ import {
   EXPORT_TYPE,
   JSON_INDENT,
   READ_LIMIT,
+  SORT_COLUMN_OF,
 } from "./consts";
 import type { McpCall, McpChoices, McpFilter, McpLogOut, McpSettings } from "./types";
 
@@ -77,7 +78,7 @@ function listInput(): Record<string, unknown> {
       ? {}
       : {
           sort: {
-            column: order.column,
+            column: SORT_COLUMN_OF[order.column] ?? order.column,
             descending: order.direction === SORT_DIRECTION.descending,
           },
         }),
