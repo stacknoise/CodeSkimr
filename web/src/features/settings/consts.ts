@@ -255,6 +255,10 @@ export const INDEXER_MEMORY_MAX = 1_048_576;
 /** Ids that tie the input of an indexer to its note. */
 export const INDEXER_MEMORY_ID_PREFIX = "indexer-memory-";
 
+/** The commands of the start with the login (ADR 0271). */
+export const AUTOSTART_STATUS_COMMAND = "autostart.status";
+export const AUTOSTART_SET_COMMAND = "autostart.set";
+
 /** The commands of the log (ADR 0115). */
 export const LOG_STATUS_COMMAND = "log.status";
 export const LOG_SET_LEVEL_COMMAND = "log.set_level";

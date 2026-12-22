@@ -21,6 +21,7 @@ Owner: `codeskimr`
 | APP-605 | `project_file_open_failed` | error | yes | 1.1.0 | The system did not start a program for the project file. |
 | APP-606 | `log_folder_open_failed` | error | yes | 1.1.0 | The system did not open the folder of the log files. |
 | APP-607 | `log_file_unavailable` | error | yes | 1.1.0 | The log file does not exist, cannot be read or cannot be emptied. |
+| APP-608 | `autostart_failed` | error | yes | 2.0.0 | The start with the login of the user could not be switched on, switched off or read. |
 
 ## CFG – Configuration
 
