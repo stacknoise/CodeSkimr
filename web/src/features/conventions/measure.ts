@@ -1,12 +1,7 @@
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { CODE } from "./consts";
-import type { Finding, Place } from "./types";
-
-/** A place as `file:line`. */
-export function placeText(place: Pick<Place, "path" | "line">, separator: string): string {
-  return `${place.path}${separator}${place.line}`;
-}
+import type { Finding } from "./types";
 
 /** The distinct lines of the single literals or references behind a finding, in ascending order. */
 export function siteLines(finding: Pick<Finding, "site_lines">): number[] {

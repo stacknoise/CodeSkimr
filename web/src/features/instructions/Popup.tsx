@@ -50,7 +50,7 @@ function Cross(props: { onClick: () => void; ref: (el: HTMLButtonElement) => voi
 /** The frame of the popup: a dialog over a scrim. Esc and a click on the scrim ask `onEscape` and
  * `onClose`, Tab stays inside, and the focus goes to the cross first and back to the row when the
  * popup closes. */
-function Frame(props: {
+export function Frame(props: {
   onClose: () => void;
   onEscape: () => void;
   head: JSX.Element;

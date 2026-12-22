@@ -55,6 +55,8 @@ startet den Server und öffnet den Browser; die Oberfläche ist Teil des Program
 
 **Windows und macOS.** CodeSkimr zieht in den Infobereich (Tray) um: Das Konsolenfenster schließt sich sofort, und das Symbol hat das Menü „CodeSkimr öffnen“, „Log anzeigen“ und „CodeSkimr beenden“ (das Log ist `codeskimr.log` im Datenordner).
 
+**Mit der Anmeldung starten.** Unter „Einstellungen“, Reiter „Darstellung“, schaltet der Schalter „CodeSkimr beim Anmelden automatisch starten“ den Start mit dem System ein. CodeSkimr läuft dann nach jeder Anmeldung im Infobereich, ohne den Browser zu öffnen; über das Symbol öffnen Sie ihn. Standardmäßig ist der Schalter aus. Der Schalter legt einen Eintrag in der Autostart-Liste Ihres Benutzerkontos an (Windows: „Autostart“ im Task-Manager; macOS: „Anmeldeobjekte“ in den Systemeinstellungen) und liest ihn auch von dort wieder ein: Wenn Sie den Eintrag dort entfernen, steht der Schalter wieder auf „aus“. Verschieben oder ersetzen Sie das Programm, zeigt der Eintrag zunächst ins Leere; beim nächsten Start von CodeSkimr (auch von Hand) wird er auf den neuen Ort umgeschrieben. Starten Sie CodeSkimr nicht direkt aus einem entpackten ZIP im Download-Ordner, wenn Sie den Schalter nutzen: legen Sie das Programm vorher an seinen festen Platz.
+
 **`codeskimr --console` und Linux.** **Lassen Sie das Konsolenfenster offen, solange Sie CodeSkimr benutzen:** Das Programm läuft in diesem Fenster, und mit dem Fenster endet der Server.
 
 - Die Oberfläche im Browser zeigt dann in der Statusleiste „Nicht verbunden“ und „Läuft CodeSkimr noch? Das Konsolenfenster nicht schließen.“

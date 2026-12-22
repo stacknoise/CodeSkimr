@@ -9,6 +9,7 @@ mod ai;
 mod analysis;
 mod annotations;
 mod architecture;
+mod autostart;
 mod bridges;
 mod browse;
 mod catalog;
@@ -71,6 +72,7 @@ pub use annotations::{
     AnnotationStore, AnnotationUpdate,
 };
 pub use architecture::{ArchitectureSettings, FileText, ProjectFileText, RepoFileAdoption};
+pub use autostart::Autostart;
 pub use bridges::{BridgeSymbols, StoredSymbol};
 pub use browse::{BrowsedFolder, BrowsedLanguage, FolderBrowser, GitBrowser};
 pub use catalog::{

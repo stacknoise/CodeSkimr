@@ -23,6 +23,7 @@ cli-cmd-serve = Start the local server without opening a browser
 cli-serve-listening = Listening on { $url }. Stop with Ctrl+C.
 cli-start-keep-open = Keep this window open as long as you use CodeSkimr.
 cli-start-tray = CodeSkimr runs in the system tray now. The browser opens in a moment; the first start can take longer. Open the menu of the tray icon to show the browser or the log, or to quit. Log: { $log }
+cli-arg-autostart = As at the start with the login: run in the tray without opening the browser
 cli-arg-console = Stay in this console window instead of running in the system tray
 cli-tray-open = Open CodeSkimr
 cli-tray-log = Show log

@@ -149,6 +149,7 @@
 }
 
 .detail {
+    max-width: 34ch;
     margin-top: var(--space-4);
     color: var(--muted);
     font-size: 12px;
@@ -275,15 +276,15 @@
     overflow-wrap: anywhere;
 }
 
-/* The function a copy copies, in the cell of the measure: name as a link, under it its path and the
- * file with the line, both grey; a long one wraps. */
-.copied {
-    max-width: 36ch;
-    white-space: normal;
-    overflow-wrap: anywhere;
+/* The file of the copied function: as the path of the file, but only as wide as its head, so that
+ * the three target columns do not push the table beyond its frame. The whole path is its tooltip. */
+.targetPath {
+    min-width: 0;
 }
 
-.copiedPath {
-    color: var(--muted);
-    font: 500 12.5px var(--font-mono);
+/* The function a copy copies, in the cell of the measure: its name as a link in the line of the
+ * measure ("88 % like name"), never wrapped. Its path, file and line have columns of their own. */
+.copied {
+    display: inline;
+    white-space: nowrap;
 }

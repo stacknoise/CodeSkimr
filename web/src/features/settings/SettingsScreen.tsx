@@ -28,6 +28,7 @@ import { settingsTab, showSettingsTab } from "./tab";
 import { ThirdPartyPanel } from "./ThirdPartyPanel";
 import { IndexerMemoryPanel } from "./IndexerMemoryPanel";
 import { IndexersPanel } from "./IndexersPanel";
+import { AutostartPanel } from "./AutostartPanel";
 import { AiPanel } from "./AiPanel";
 import { McpPanel } from "../mcplog/McpPanel";
 import { EditorsPanel } from "./EditorsPanel";
@@ -183,14 +184,24 @@ function InfoPage() {
   );
 }
 
+/** The tab "Appearance": theme, language, the start with the login and the language colours. */
+function AppearancePage() {
+  return (
+    <>
+      <ThemePanel />
+      <LanguagePanel />
+      <AutostartPanel />
+      <LanguageColorsPanel />
+    </>
+  );
+}
+
 /** The content of the tab that is shown. */
 function TabPage() {
   return (
     <Switch>
       <Match when={settingsTab() === SETTINGS_TAB.appearance}>
-        <ThemePanel />
-        <LanguagePanel />
-        <LanguageColorsPanel />
+        <AppearancePage />
       </Match>
       <Match when={settingsTab() === SETTINGS_TAB.analysis}>
         <IndexersPanel />

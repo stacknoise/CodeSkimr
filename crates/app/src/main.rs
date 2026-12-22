@@ -18,6 +18,7 @@ mod annotations_cli_tests;
 mod architecture_service;
 #[cfg(test)]
 mod architecture_ui_tests;
+mod autostart;
 mod background_jobs;
 #[cfg(test)]
 mod bridge_demo_tests;

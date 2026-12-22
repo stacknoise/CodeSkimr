@@ -337,6 +337,8 @@ pub const FINDING_SEVERITY: &str = "severity";
 pub const FINDING_PATH: &str = "path";
 /// Member of a finding that holds its first line.
 pub const FINDING_LINE: &str = "line";
+/// Member of a finding that holds the function it copies (its symbol, path and line).
+pub const FINDING_TARGET: &str = "duplicate_of";
 /// Member of a finding that is `true` for a finding of the baseline.
 pub const FINDING_KNOWN: &str = "known";
 /// The members of a finding that hold what the rule measures, in the order the first one set wins.
@@ -708,3 +710,16 @@ pub const INSTRUCTIONS_INHERITED_DESCRIPTION: &str =
     i18n::COMMAND_INSTRUCTIONS_INHERITED_DESCRIPTION;
 /// The version of the answer of `instructions.inherited`.
 pub const INSTRUCTIONS_INHERITED_SCHEMA: u32 = 1;
+
+/// Id of the command `autostart.status`.
+pub const AUTOSTART_STATUS: &str = "autostart.status";
+/// Title key of `autostart.status`.
+pub const AUTOSTART_STATUS_TITLE: &str = i18n::COMMAND_AUTOSTART_STATUS_TITLE;
+/// Description key of `autostart.status`.
+pub const AUTOSTART_STATUS_DESCRIPTION: &str = i18n::COMMAND_AUTOSTART_STATUS_DESCRIPTION;
+/// Id of the command `autostart.set`.
+pub const AUTOSTART_SET: &str = "autostart.set";
+/// Title key of `autostart.set`.
+pub const AUTOSTART_SET_TITLE: &str = i18n::COMMAND_AUTOSTART_SET_TITLE;
+/// Description key of `autostart.set`.
+pub const AUTOSTART_SET_DESCRIPTION: &str = i18n::COMMAND_AUTOSTART_SET_DESCRIPTION;

@@ -20,6 +20,8 @@ pub const ARG_PRINT_URL: &str = "print-url";
 
 /// Flag of the bare start that keeps the program in the console window.
 pub const ARG_CONSOLE: &str = "console";
+/// Flag of the bare start that the system makes at login: no browser opens (ADR 0271).
+pub const ARG_AUTOSTART: &str = "autostart";
 
 /// Sub-command that exports a project.
 pub const COMMAND_EXPORT: &str = "export";

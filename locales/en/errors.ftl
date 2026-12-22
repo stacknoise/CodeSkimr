@@ -8,6 +8,7 @@ error-APP-604 = The console window for the confirmation could not be started. Co
 error-APP-605 = The project file could not be opened: the system did not start a program for it. Open the file .codeskimr.toml in the project folder by hand.
 error-APP-606 = The folder of the log files could not be opened: the system did not start a program for it. Open the folder logs in the data folder by hand.
 error-APP-607 = The log file could not be used: it does not exist yet, cannot be read or cannot be emptied. Check that the data folder can be written.
+error-APP-608 = The start with the login could not be switched on or off, or could not be read. The setting of the operating system stays as it was.
 error-APP-301 = Another CodeSkimr instance is using this workspace and connecting to it failed.
 error-APP-901 = An unexpected internal error occurred.
 error-APP-601 = The browser could not be started.
