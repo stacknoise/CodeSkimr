@@ -2,6 +2,8 @@
 
 Status: proposed
 
+The list also lets a person tick any number of snapshots (not only two): exactly two enable the comparison, any number can be deleted.
+
 ## Context
 
 Blueprint 6 keeps the newest N snapshots of a project (`snapshots.retention_count`, default 5, a project may choose up to `snapshots.retention_max` = 20, ADR 0133). An agent that rescans after each edit produces many snapshots. Comparing the start of a feature with its end (ADR 0097) then fails, because the start was deleted once more than N newer snapshots existed. A scan without a change writes no snapshot (ADR 0093), so the count grows only with real changes.
@@ -20,12 +22,12 @@ Option 3 (Anton, 2026-12-22).
 
 - The default of `snapshots.retention_count` is **unlimited**. A project can still choose a number from 1 to `retention_max`; the number is then kept as today. Existing projects keep the number they chose or, without a choice, move to unlimited.
 - The user marks snapshots in the list "Stored snapshots" and deletes them. Deleting asks first, never offers the newest snapshot and uses the existing two steps: the snapshots are hidden (`expired`), the sweep deletes their rows in slices (ADR 0179). The shared rows stay as long as another snapshot contains the file; a test deletes a snapshot from the middle and checks both neighbours.
-- **Deleting is for people only.** There is no MCP tool and no REST write for agents, so an agent cannot remove the starting point of a feature. The console command `codeskimr snapshots --delete` stays out of the MCP tool set.
+- **Deleting is for people only.** There is no MCP tool and no REST write for agents, so an agent cannot remove the starting point of a feature. The command is `snapshots.delete` (REST and UI, permission manage). A console command is not part of this decision.
 - The list shows the size of the project file and an estimate per snapshot. A warning appears when the file passes `snapshots.warn_size_mb` (setting, default 2048, a project may set its own). The warning names the list and offers "Shrink file" (ADR 0133) after deleting.
 - The three lists of the tab "Scan" show at most five rows and scroll themselves with a fixed head.
 
 ## Consequences
 
-- Blueprint 6 (Retention), the configuration list and the manual change; a new error code for "the newest snapshot cannot be deleted" and one for an unknown snapshot are registered in `errors/error-codes.toml`.
+- Blueprint 6 (Retention), the configuration list and the manual change; the new error code PRJ-120 (the newest snapshot cannot be deleted) is registered in `errors/error-codes.toml`; a snapshot that is not kept is CMP-201.
 - Work packages: (1) storage and application: unlimited setting, delete by choice, tests; (2) UI: marking and deleting in the list; (3) size display and warning.
 - The file of a project can grow without bound until the user acts; the warning is the only guard.
