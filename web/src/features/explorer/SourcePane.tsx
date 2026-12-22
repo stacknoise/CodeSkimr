@@ -129,26 +129,11 @@ function Piece(props: { piece: Segment }) {
   );
 }
 
-/** The line numbers and the code side by side. The line numbers are plain text; the code is
- * coloured by its syntax, and the names of symbols are small elements of their own. */
-function Code(props: { info: SourceInfo }) {
-  const { marked, boxRef, bandRef } = useMark(() => props.info);
-  const numbers = createMemo(() =>
-    props.info.lines.map((_, index) => props.info.first_line + index).join("\n"),
-  );
-  const pieces = createMemo(() =>
-    segments(props.info.lines, props.info.spans ?? [], props.info.tokens ?? []),
-  );
+/** What the last scan did to the lines: a band over each new or changed line and a thin line where
+ * lines were removed. They lie over the code and take no room (ADR 0275). */
+function ChangeBands() {
   return (
-    <div class={styles.code} ref={boxRef}>
-      <Show when={marked() !== null}>
-        <div
-          ref={bandRef}
-          class={styles.mark}
-          style={{ "--mark-index": marked() ?? 0 }}
-          aria-hidden="true"
-        />
-      </Show>
+    <>
       <For each={[...(sourceChanges()?.lines ?? [])]}>
         {([index, mark]) => (
           <div
@@ -169,6 +154,31 @@ function Code(props: { info: SourceInfo }) {
           />
         )}
       </For>
+    </>
+  );
+}
+
+/** The line numbers and the code side by side. The line numbers are plain text; the code is
+ * coloured by its syntax, and the names of symbols are small elements of their own. */
+function Code(props: { info: SourceInfo }) {
+  const { marked, boxRef, bandRef } = useMark(() => props.info);
+  const numbers = createMemo(() =>
+    props.info.lines.map((_, index) => props.info.first_line + index).join("\n"),
+  );
+  const pieces = createMemo(() =>
+    segments(props.info.lines, props.info.spans ?? [], props.info.tokens ?? []),
+  );
+  return (
+    <div class={styles.code} ref={boxRef}>
+      <Show when={marked() !== null}>
+        <div
+          ref={bandRef}
+          class={styles.mark}
+          style={{ "--mark-index": marked() ?? 0 }}
+          aria-hidden="true"
+        />
+      </Show>
+      <ChangeBands />
       <pre class={styles.gutter} aria-hidden="true">
         {numbers()}
       </pre>

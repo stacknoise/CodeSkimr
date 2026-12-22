@@ -166,6 +166,21 @@ function RowContent(props: { row: TreeRow }) {
   );
 }
 
+/** The dot of a folded row that hides a change of the last scan. */
+function ChangeDot(props: { row: TreeRow }) {
+  return (
+    <Show when={hidesChange(props.row)}>
+      <span class={styles.changeDot} data-change-dot aria-hidden={true} />
+    </Show>
+  );
+}
+
+/** A click on a row: the user has seen what the scan changed there, so its mark goes. */
+function activate(row: TreeRow, actions: TreeActions): void {
+  explorerMarks.seen(row.target?.name ?? "");
+  actions.onActivate(row);
+}
+
 function Item(props: {
   row: TreeRow;
   place: Place | undefined;
@@ -197,14 +212,9 @@ function Item(props: {
       aria-posinset={props.place?.position}
       aria-selected={selected(row()) ? TRUE : undefined}
       aria-expanded={row().expandable ? row().open : undefined}
-      onClick={() => {
-        explorerMarks.seen(row().target?.name ?? "");
-        props.actions.onActivate(row());
-      }}
+      onClick={() => activate(row(), props.actions)}
     >
-      <Show when={hidesChange(row())}>
-        <span class={styles.changeDot} data-change-dot aria-hidden={true} />
-      </Show>
+      <ChangeDot row={row()} />
       <Caret row={row()} onToggle={props.actions.onToggle} />
       <RowContent row={row()} />
     </div>

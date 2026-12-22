@@ -1,8 +1,5 @@
-import { MARK } from "./consts";
+import { MARK, MAX_DIFF_CELLS } from "./consts";
 import type { Mark } from "./changes";
-
-/** The most cells of the table that a line diff may fill; a larger pair of texts is not compared. */
-const MAX_CELLS = 250_000;
 
 /** What a scan did to the lines of a piece of code (ADR 0275). */
 export interface LineChanges {
@@ -12,17 +9,35 @@ export interface LineChanges {
   removedBefore: number[];
 }
 
-/** The table of the longest common run of lines, filled from the end. */
-function commonLengths(before: readonly string[], after: readonly string[]): number[][] {
-  const table = Array.from({ length: before.length + 1 }, () =>
-    new Array<number>(after.length + 1).fill(0),
-  );
+/** The table of the longest common run of lines, filled from the end: one flat list, `width`
+ * cells to a row, so that no cell can be missing. */
+class Table {
+  private readonly cells: number[];
+  constructor(
+    readonly rows: number,
+    readonly width: number,
+  ) {
+    this.cells = new Array<number>(rows * width).fill(0);
+  }
+  get(i: number, j: number): number {
+    return this.cells[i * this.width + j] ?? 0;
+  }
+  set(i: number, j: number, value: number): void {
+    this.cells[i * this.width + j] = value;
+  }
+}
+
+function commonLengths(before: readonly string[], after: readonly string[]): Table {
+  const table = new Table(before.length + 1, after.length + 1);
   for (let i = before.length - 1; i >= 0; i -= 1) {
     for (let j = after.length - 1; j >= 0; j -= 1) {
-      table[i]![j] =
+      table.set(
+        i,
+        j,
         before[i] === after[j]
-          ? table[i + 1]![j + 1]! + 1
-          : Math.max(table[i + 1]![j]!, table[i]![j + 1]!);
+          ? table.get(i + 1, j + 1) + 1
+          : Math.max(table.get(i + 1, j), table.get(i, j + 1)),
+      );
     }
   }
   return table;
@@ -43,7 +58,7 @@ function closeRun(changes: LineChanges, start: number, removed: number, added: n
 /** Compares two readings of the same code line by line. `null` if the texts are too large for the
  * table, so that the caller marks nothing rather than something wrong. */
 export function diffLines(before: readonly string[], after: readonly string[]): LineChanges | null {
-  if ((before.length + 1) * (after.length + 1) > MAX_CELLS) {
+  if ((before.length + 1) * (after.length + 1) > MAX_DIFF_CELLS) {
     return null;
   }
   const table = commonLengths(before, after);
@@ -66,7 +81,7 @@ export function diffLines(before: readonly string[], after: readonly string[]): 
       runStart = j;
     } else if (
       j < after.length &&
-      (i === before.length || table[i]![j + 1]! >= table[i + 1]![j]!)
+      (i === before.length || table.get(i, j + 1) >= table.get(i + 1, j))
     ) {
       added += 1;
       j += 1;

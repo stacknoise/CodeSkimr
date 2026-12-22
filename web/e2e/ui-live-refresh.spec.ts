@@ -5,14 +5,23 @@
 import type { Page, WebSocketRoute } from "@playwright/test";
 import { addScannedProject, expect, openInExplorer, test, watchEventStream } from "./fixtures";
 
+const STEADY = 12;
+// Enough types that three marks are not "too many" (a third of the tree), so that single ones show.
 const SOURCE = [
   "namespace Demo;",
   "",
   "public class Alpha { public int A() { return 1; } }",
   "public class Beta { public int B() { return 2; } }",
   "public class Gamma { public int C() { return 3; } }",
+  ...Array.from(
+    { length: STEADY },
+    (_, i) => `public class Steady${i} { public int S() { return 1; } }`,
+  ),
   "",
 ].join("\n");
+/** Switches the marks off by style: no overlay, no dimming, no dot. */
+const MARKS_OFF =
+  "[data-mark]{opacity:1!important}[data-mark]::after{display:none!important}[data-change-dot]{display:none!important}";
 const NEWER_SNAPSHOT = 99_999;
 const GHOST_OFFSET = 1000;
 
@@ -88,10 +97,12 @@ test.describe("a scan while the explorer is open", () => {
     await expect(page.locator("[data-mark=removed]")).toContainText("Gamma");
 
     const marked = await boxes(page);
-    await page.addStyleTag({
-      content:
-        "[data-mark]{opacity:1!important}[data-mark]::after{display:none!important}[data-change-dot]{display:none!important}",
-    });
+    // A constructed sheet is no inline style, so the content security policy of the page allows it.
+    await page.evaluate((css) => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(css);
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    }, MARKS_OFF);
     expect(await boxes(page)).toEqual(marked);
 
     // Clicking a row has seen it: its mark goes, the others stay.

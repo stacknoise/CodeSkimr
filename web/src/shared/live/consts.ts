@@ -10,3 +10,6 @@ export const MARK = { new: "new", changed: "changed", removed: "removed" } as co
 
 /** The selector of a dialog that keeps the screen behind it as it is (ADR 0275). */
 export const MODAL_SELECTOR = '[aria-modal="true"]';
+
+/** The most cells of the table that a line diff may fill; a larger pair of texts is not compared. */
+export const MAX_DIFF_CELLS = 250_000;
