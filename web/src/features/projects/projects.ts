@@ -7,6 +7,7 @@ import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { navigate } from "../../app/router";
 import { PROJECTS_ROUTE } from "../../app/consts";
 import { closeProject } from "../../shared/project/active";
+import { notifyDataChanged } from "../../shared/live/dataVersion";
 import { pollUnanswered } from "../../shared/api/poll";
 import { COMMAND, POLL_MS, ROW_KEY, SUGGEST_RETRIES, SUGGEST_RETRY_MS } from "./consts";
 import { byName } from "./order";
@@ -167,11 +168,24 @@ export function failed(error: unknown): Failure {
     : { code: null };
 }
 
+/** A project whose newest snapshot is not the one this page knew has new data, whoever scanned:
+ * a scan of the console or of MCP over stdio reaches the page only through the list (ADR 0275).
+ * The first reading of a project is not a change. */
+function noteNewSnapshots(list: readonly ProjectRow[]): void {
+  for (const row of list) {
+    const known = rows.find((old) => old.id === row.id);
+    if (known !== undefined && (known.scan?.snapshot ?? null) !== (row.scan?.snapshot ?? null)) {
+      notifyDataChanged(row.id);
+    }
+  }
+}
+
 /** Reads the list again. A failure is kept for the screen; the old rows stay. A `signal` lets
  * the caller give up waiting. */
 export async function refreshProjects(signal?: AbortSignal): Promise<void> {
   try {
     const list = await runCommand<ProjectRow[]>(COMMAND.list, undefined, signal);
+    noteNewSnapshots(list);
     setRows(reconcile(list, { key: ROW_KEY }));
     setReads((count) => count + 1);
     keepRunningOnly(new Set(list.filter((row) => row.running).map((row) => row.id)));

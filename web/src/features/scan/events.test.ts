@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listenToScans, parseEvent, resetRuns, scanRuns, settleRuns } from "./events";
+import { dataVersion, resetDataVersions } from "../../shared/live/dataVersion";
+import { MERGE_MS } from "../../shared/live/consts";
 
 class FakeSocket {
   static all: FakeSocket[] = [];
@@ -169,5 +171,34 @@ describe("settleRuns", () => {
     await vi.advanceTimersByTimeAsync(30_000);
     expect(scanRuns()).toHaveLength(1);
     stop();
+  });
+});
+
+describe("the signal of new data (ADR 0275)", () => {
+  function send(text: string): void {
+    const stop = listenToScans();
+    FakeSocket.all[0]?.onmessage?.({ data: text });
+    stop();
+  }
+
+  it("is given by a snapshot that changed something, and merged", () => {
+    resetDataVersions();
+    send('{"type":"snapshot_created","project":4,"snapshot":9,"unchanged":false}');
+    vi.advanceTimersByTime(MERGE_MS);
+    expect(dataVersion(4)).toBe(1);
+  });
+
+  it("is not given by a scan that found nothing changed", () => {
+    resetDataVersions();
+    send('{"type":"snapshot_created","project":4,"snapshot":9,"unchanged":true}');
+    vi.advanceTimersByTime(MERGE_MS);
+    expect(dataVersion(4)).toBe(0);
+  });
+
+  it("is given when level 2 finished", () => {
+    resetDataVersions();
+    send('{"type":"level2_finished","project":4,"checked":1,"skipped":0,"failed":0}');
+    vi.advanceTimersByTime(MERGE_MS);
+    expect(dataVersion(4)).toBe(1);
   });
 });
