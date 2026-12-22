@@ -33,6 +33,15 @@ pub struct GitFileInput {
     pub limit: Option<u32>,
 }
 
+/// A run of changed lines of the file, counted from one, both ends included.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct GitFileLines {
+    /// The first line.
+    pub first: u32,
+    /// The last line.
+    pub last: u32,
+}
+
 /// One commit that changed the file.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct GitFileCommit {
@@ -48,9 +57,9 @@ pub struct GitFileCommit {
     pub added: u32,
     /// Lines removed from this file.
     pub removed: u32,
-    /// The changed lines of the file after the commit, as `[first, last]` pairs; empty where they
-    /// are not known (a binary or a big file).
-    pub lines: Vec<[u32; 2]>,
+    /// The changed lines of the file after the commit; empty where they are not known (a binary
+    /// or a big file).
+    pub lines: Vec<GitFileLines>,
     /// The ticket numbers in the subject.
     pub tickets: Vec<String>,
 }
@@ -73,7 +82,14 @@ fn commit_of(found: StoredFileCommit, settings: &GitHistorySettings, in_ui: bool
         subject: found.subject,
         added: found.added,
         removed: found.removed,
-        lines: found.ranges.iter().map(|r| [r.start, r.end]).collect(),
+        lines: found
+            .ranges
+            .iter()
+            .map(|range| GitFileLines {
+                first: range.start,
+                last: range.end,
+            })
+            .collect(),
         tickets: found.tickets,
     }
 }
@@ -170,7 +186,7 @@ mod tests {
         let agent = commit_of(stored(), &settings, false);
         assert_eq!(in_ui.author.as_deref(), Some("Grace Canary"));
         assert_eq!(agent.author.as_deref(), Some("P-00000001"));
-        assert_eq!(agent.lines, [[3, 4]]);
+        assert_eq!(agent.lines, [GitFileLines { first: 3, last: 4 }]);
         assert!(!format!("{agent:?}").contains("Grace"));
     }
 
