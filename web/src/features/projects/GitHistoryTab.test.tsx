@@ -88,4 +88,23 @@ describe("tab Git history", () => {
     await opened();
     expect(screen.getByRole("button", { name: "Read now" }).hasAttribute("disabled")).toBe(true);
   });
+
+  it("asks before a display without names erases the stored names", async () => {
+    await opened();
+    fireEvent.change(screen.getByRole("combobox", { name: "Show authors as" }), {
+      target: { value: "pseudonym" },
+    });
+    expect(callsOf("git_history.set")).toHaveLength(0);
+    fireEvent.click(await screen.findByRole("button", { name: "Erase the names" }));
+    await waitFor(() => expect(callsOf("git_history.set")).toHaveLength(1));
+    expect(callsOf("git_history.set")[0]).toMatchObject({ display: "pseudonym" });
+  });
+
+  it("changes to a display with names without a question", async () => {
+    await opened({ ...OFF, display: "pseudonym" });
+    fireEvent.change(screen.getByRole("combobox", { name: "Show authors as" }), {
+      target: { value: "initials" },
+    });
+    await waitFor(() => expect(callsOf("git_history.set")).toHaveLength(1));
+  });
 });

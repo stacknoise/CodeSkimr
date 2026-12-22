@@ -109,12 +109,12 @@ The bin icon on the page of the project removes it, but not while a scan of the 
 The tab "Git history" is off by default and set for each project. Switching it on lets CodeSkimr read the commits of the project folder (author, time, message and changed files). CodeSkimr only reads and never writes to the repository; the source text is not copied.
 
 - **History:** how far back it reads (3, 6, 12, 24 or 60 months, or all of it). The default is 12 months.
-- **Show authors as:** Off, Pseudonym, Initials or Name. The setting applies to the user interface only. Exports, REST, MCP and reports never carry names. A display without names (Off or Pseudonym) erases the stored names for good.
+- **Show authors as:** Off, Pseudonym, Initials or Name. The setting applies to the user interface only. Exports, REST, MCP and reports carry names only if you allow it with the next setting. A display without names (Off or Pseudonym) erases the stored names for good, after a question; the names do not come back when you show names again, because a reading stores only new commits.
 - **Allow names in exports and MCP:** off by default. Switching it on asks once, because names of people then leave the program.
 - **Read now:** starts the reading as a background process that you can cancel in the list of background processes ([Background processes](background-processes.md)). Every reading goes over the whole depth and stores only the new commits. If it stops at a limit (time, number of commits or a commit that is too large), it ends with the code `PRJ-116`: what was read stays stored, and the older part is missing.
-- **Delete history:** deletes every stored commit, change and author, and with them the link between a pseudonym and a person. The settings stay. Switching the reading off deletes nothing.
+- **Delete history:** deletes every stored commit, change and author. The settings stay, so reading again gives the same pseudonyms. Switching the reading off deletes nothing.
 
-Secrets that stand in a commit message or a path are masked before anything is stored. Authors are stored as salted hashes of the e-mail address, so the stored data gives no address. Commits without an e-mail address count as one person. The reading works for a folder with a `.git` folder; for a Git project it reads the clone that CodeSkimr keeps, which holds only what the clone fetched.
+Secrets that stand in a commit message or a path are masked before anything is stored. Authors are stored as salted hashes of the e-mail address, so the e-mail address of an author is never stored. An address that someone writes into a commit message or a file name is stored as written. Commits without an e-mail address count as one person. The reading works for a folder with a `.git` folder; for a Git project it reads the clone that CodeSkimr keeps, which holds only what the clone fetched.
 
 ### What is locked during a scan
 

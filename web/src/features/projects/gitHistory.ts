@@ -62,6 +62,16 @@ function read(project: number): Promise<GitHistory> {
   return runCommand<GitHistory>(GIT_COMMAND.get, { project });
 }
 
+/** Reads the state of the project that is shown and sets it; the answer of a project that was left
+ * meanwhile is not shown for the new one. */
+async function showAnswer(project: () => number, set: (data: GitHistory) => void): Promise<void> {
+  const asked = project();
+  const answer = await read(asked);
+  if (project() === asked) {
+    set(answer);
+  }
+}
+
 /** Starts the reading of the history; `false` if one runs already or it could not start. */
 async function startReading(project: number): Promise<boolean> {
   const answer = await runCommand<{ started: boolean }>(GIT_COMMAND.import, { project });
@@ -73,9 +83,7 @@ export function createGitHistory(project: () => number) {
   const [data, setData] = createSignal<GitHistory | null>(null);
   const [started, setStarted] = createSignal<boolean | null>(null);
   const { failure, busy, attempt } = createAttempt();
-  const reload = async (): Promise<void> => {
-    setData(await read(project()));
-  };
+  const reload = () => showAnswer(project, setData);
   const load = () => attempt(reload);
   const save = (change: GitSettingsChange, confirmNames = false) =>
     attempt(async () => {

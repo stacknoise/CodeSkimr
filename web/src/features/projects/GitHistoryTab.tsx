@@ -67,9 +67,36 @@ function NamesQuestion(props: { git: Git; done: () => void }) {
   );
 }
 
-/** The dropdowns of the depth and of the display of the authors, with the hint of the display. */
+/** The question before a display without names erases the stored names. */
+function ErasesQuestion(props: { git: Git; next: GitDisplay; done: () => void }) {
+  return (
+    <Question
+      title={I18N_KEYS.PROJECTS_GIT_ERASE_ASK_TITLE}
+      text={I18N_KEYS.PROJECTS_GIT_ERASE_ASK}
+      confirm={I18N_KEYS.PROJECTS_GIT_ERASE_CONFIRM}
+      busy={props.git.busy()}
+      onConfirm={() => void props.git.save({ display: props.next }).then(props.done)}
+      onCancel={props.done}
+    />
+  );
+}
+
+/** Whether choosing `next` erases names that are stored now. */
+function erasesNames(data: GitHistory, next: GitDisplay): boolean {
+  return (
+    data.authors > 0 &&
+    !GIT_DISPLAYS_WITHOUT_NAMES.includes(data.display) &&
+    GIT_DISPLAYS_WITHOUT_NAMES.includes(next)
+  );
+}
+
+/** The dropdowns of the depth and of the display of the authors, with the hint of the display. A
+ * display without names asks first when names are stored. */
 function Choices(props: { git: Git; data: GitHistory }) {
+  const [erasing, setErasing] = createSignal<GitDisplay | null>(null);
   const display = () => props.data.display;
+  const choose = (next: GitDisplay) =>
+    erasesNames(props.data, next) ? setErasing(next) : void props.git.save({ display: next });
   return (
     <>
       <div class={styles.choices}>
@@ -85,7 +112,7 @@ function Choices(props: { git: Git; data: GitHistory }) {
           options={GIT_DISPLAYS.map((option) => ({ id: option.id, text: t(option.text) }))}
           ordered
           value={display()}
-          onChange={(next: GitDisplay) => void props.git.save({ display: next })}
+          onChange={choose}
         />
       </div>
       <p class={styles.muted}>
@@ -93,6 +120,9 @@ function Choices(props: { git: Git; data: GitHistory }) {
           ? t(I18N_KEYS.PROJECTS_GIT_DISPLAY_ERASES)
           : t(I18N_KEYS.PROJECTS_GIT_DISPLAY_HINT)}
       </p>
+      <Show when={erasing()}>
+        {(next) => <ErasesQuestion git={props.git} next={next()} done={() => setErasing(null)} />}
+      </Show>
     </>
   );
 }
