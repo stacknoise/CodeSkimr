@@ -105,6 +105,27 @@ function KindSelect(props: { kind: Accessor<BaseKind>; onChange: (kind: BaseKind
   );
 }
 
+/** The dropdown of the known names of the kind, all of them whatever is chosen; no free text. */
+function NameSelect(props: {
+  names: readonly string[];
+  name: Accessor<string>;
+  onChange: (name: string) => void;
+}) {
+  return (
+    <Select
+      small
+      aria-label={t(I18N_KEYS.SCAN_SINCE_VALUE)}
+      value={props.name()}
+      onChange={(event) => props.onChange(event.currentTarget.value)}
+    >
+      <option value="">{t(I18N_KEYS.SCAN_SINCE_VALUE)}</option>
+      <For each={sortedOptions(props.names, (known) => known)}>
+        {(known) => <option value={known}>{known}</option>}
+      </For>
+    </Select>
+  );
+}
+
 /** "Change since" (mock 126, ADR 0263): the base is named by a tag, a commit or a branch that a
  * scan read; the view Change then compares it with the current snapshot. A state no scan read is
  * not guessed, the failure says to scan it first. */
@@ -128,17 +149,7 @@ export function ChangeSince(props: { row: ProjectRow; snapshots: readonly Snapsh
           setName("");
         }}
       />
-      <Select
-        small
-        aria-label={t(I18N_KEYS.SCAN_SINCE_VALUE)}
-        value={name()}
-        onChange={(event) => setName(event.currentTarget.value)}
-      >
-        <option value="">{t(I18N_KEYS.SCAN_SINCE_VALUE)}</option>
-        <For each={sortedOptions(knownNames(kind(), props.snapshots), (known) => known)}>
-          {(known) => <option value={known}>{known}</option>}
-        </For>
-      </Select>
+      <NameSelect names={knownNames(kind(), props.snapshots)} name={name} onChange={setName} />
       <Button
         small
         disabled={reason() !== undefined}
