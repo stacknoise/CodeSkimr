@@ -2,15 +2,7 @@ import { createSignal, For, type JSX } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Code } from "../../shared/code/Code";
-import {
-  INSIDE_ROWS,
-  KIND,
-  LINE_BREAK,
-  NAMESPACES_LIST_ID,
-  RULE_TOML_PATH,
-  SELF,
-  TICK,
-} from "./consts";
+import { INSIDE_ROWS, KIND, LINE_BREAK, RULE_TOML_PATH, SELF, TICK } from "./consts";
 import {
   drop,
   forbidEntry,
@@ -26,6 +18,7 @@ import {
 import { editorNames } from "./editor";
 import type { RuleOut, RulesInput, RulesOut } from "./types";
 import styles from "./RuleDialog.module.css";
+import { SuggestInput } from "../../shared/ui/SuggestInput";
 import { TextInput } from "../../shared/ui/TextInput";
 
 /** A form of the dialog: what it shows, the input it would write (`null` while it is not a valid
@@ -34,15 +27,6 @@ export interface Draft {
   body: JSX.Element;
   build: () => RulesInput | null;
   match?: (rule: RuleOut) => boolean;
-}
-
-/** The list the fields of a prefix offer: the namespaces of the scan. */
-function Namespaces() {
-  return (
-    <datalist id={NAMESPACES_LIST_ID}>
-      <For each={editorNames().namespaces}>{(space) => <option value={space.name} />}</For>
-    </datalist>
-  );
 }
 
 /** A labelled text field that offers the namespaces of the scan. */
@@ -55,13 +39,14 @@ function PrefixField(props: {
   return (
     <label class={styles.fld}>
       <span class={styles.label}>{props.label}</span>
-      <TextInput
+      <SuggestInput
         mono
         type="text"
-        list={NAMESPACES_LIST_ID}
+        suggestions={editorNames().namespaces.map((space) => space.name)}
         value={props.value}
         spellcheck={false}
         onInput={(event) => props.onInput(event.currentTarget.value)}
+        onPick={props.onInput}
       />
       {props.hint === true && (
         <span class={styles.hint}>
@@ -116,7 +101,6 @@ export function ForbidForm(project: number, data: RulesOut, index: number | null
       rule.kind === KIND.forbid && rule.from === from().trim() && rule.to === to().trim(),
     body: (
       <>
-        <Namespaces />
         <div class={styles.two}>
           <PrefixField
             label={t(I18N_KEYS.RULES_FIELD_FROM)}
@@ -148,7 +132,6 @@ export function PublicApiForm(project: number, data: RulesOut, index: number | n
     match: (rule) => rule.kind === KIND.publicApi && rule.from === module().trim(),
     body: (
       <>
-        <Namespaces />
         <PrefixField
           label={t(I18N_KEYS.RULES_FIELD_MODULE)}
           value={module()}
