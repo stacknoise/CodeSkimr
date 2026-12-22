@@ -829,3 +829,49 @@ fn a_scan_without_changes_prunes_to_the_number_the_project_chose() {
         "snapshot 10 is gone"
     );
 }
+
+/// Three snapshots of one project: `a.cs` and `b.cs` are shared by 10 and 20, `b.cs` is written
+/// again by 20 (unique to it) and again by 30, which carries `a.cs`.
+#[cfg(test)]
+fn three_with_a_rewritten_middle() -> codeskimr_storage::ProjectDb {
+    let store = common::store(10);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    store.persist(first_scan(10)).unwrap();
+    store.persist(b_rewritten("App.B2", Vec::new())).unwrap();
+    let mut third = data(header(50, ScanMode::Incremental));
+    third.files = vec![file(50, 51, "b.cs", "hb3")];
+    third.symbols = vec![symbol(52, 51, SymbolKind::Class, "App.B3", None)];
+    store.persist(third).unwrap();
+    store
+}
+
+#[test]
+fn a_snapshot_from_the_middle_can_be_deleted_without_touching_its_neighbours() {
+    let store = three_with_a_rewritten_middle();
+    let hidden = store.expire_snapshots(PROJECT, &[40]).unwrap();
+    assert_eq!(hidden, 1);
+    assert!(
+        store
+            .sweep_expired(PROJECT, &AtomicBool::new(false))
+            .unwrap()
+    );
+    let ids: Vec<_> = store
+        .scan_history(PROJECT)
+        .unwrap()
+        .iter()
+        .map(|entry| entry.snapshot.get())
+        .collect();
+    assert_eq!(ids, vec![50, 10], "only the chosen snapshot is gone");
+    let newest = store.latest_files(PROJECT).unwrap();
+    let paths: Vec<_> = newest.iter().map(|f| f.path.as_str()).collect();
+    assert_eq!(paths, vec!["a.cs", "b.cs"], "the newest snapshot is complete");
+    let symbols = store.latest_index(PROJECT).unwrap();
+    assert_eq!(symbols.symbols.len(), 3, "App.A, App.A.Run and App.B3 remain");
+}
+
+#[test]
+fn the_newest_snapshot_is_never_deleted_by_choice() {
+    let store = three_with_a_rewritten_middle();
+    assert_eq!(store.expire_snapshots(PROJECT, &[50]).unwrap(), 0);
+    assert_eq!(store.scan_history(PROJECT).unwrap().len(), 3);
+}

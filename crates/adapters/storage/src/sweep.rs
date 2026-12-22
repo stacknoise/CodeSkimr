@@ -15,7 +15,7 @@ use rusqlite::params;
 use crate::codec::column_int;
 use crate::consts::{LOG_SNAPSHOT_SWEPT, SWEEP_SLICE_FILES};
 use crate::error::StorageResult;
-use crate::snapshots::delete_shared_rows;
+use crate::snapshots::{delete_shared_rows, expire_chosen};
 use crate::sql;
 use crate::store::ProjectDb;
 
@@ -27,6 +27,21 @@ impl ProjectDb {
     /// A coded failure of the `STO` group; what was deleted stays deleted.
     pub fn sweep_expired(&self, project: ProjectId, stop: &AtomicBool) -> Result<bool, CodedError> {
         self.sweep(column_int(project.get())?, stop)
+            .map_err(CodedError::from)
+    }
+
+    /// Hides the chosen snapshots of `project`, never its newest one, and returns how many it hid.
+    /// `sweep_expired` deletes their rows afterwards (ADR 0271).
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    pub fn expire_snapshots(&self, project: ProjectId, ids: &[u64]) -> Result<usize, CodedError> {
+        let rows = ids
+            .iter()
+            .map(|id| column_int(*id))
+            .collect::<StorageResult<Vec<_>>>()?;
+        let project = column_int(project.get())?;
+        self.write(|tx| expire_chosen(tx, project, &rows))
             .map_err(CodedError::from)
     }
 
