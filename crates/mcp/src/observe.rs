@@ -227,7 +227,7 @@ fn answer_text(result: &CallToolResult) -> Option<McpAnswer> {
 
 /// `text` cut at `LOG_ANSWER_TEXT_MAX` bytes. A cut text ends at the last line break before the
 /// limit, so that no fragment of a secret that the cut split stays at its end; the redaction of the
-/// log only finds a secret that is whole. A text without a line break (compact JSON) loses the run
+/// log only finds a secret that is whole. A text without a line break in its second half (compact JSON) loses the run
 /// of characters that a token is made of at its end instead, so a half token is never kept.
 #[must_use]
 pub fn fit_answer(text: String) -> McpAnswer {
@@ -235,7 +235,10 @@ pub fn fit_answer(text: String) -> McpAnswer {
         return McpAnswer { text, cut: false };
     }
     let kept = cut(&text, LOG_ANSWER_TEXT_MAX);
-    let whole = kept.rfind('\n').map_or_else(
+    let by_line = kept
+        .rfind('\n')
+        .filter(|end| *end >= LOG_ANSWER_TEXT_MAX / 2);
+    let whole = by_line.map_or_else(
         || kept.trim_end_matches(|c: char| c.is_alphanumeric() || ANSWER_TOKEN_CHARS.contains(c)),
         |end| &kept[..end],
     );

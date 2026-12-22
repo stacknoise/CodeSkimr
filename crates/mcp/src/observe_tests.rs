@@ -138,3 +138,11 @@ fn an_answer_of_exactly_the_limit_is_kept_whole_and_one_byte_more_is_cut() {
     assert!(over.cut);
     assert_eq!(over.text.len(), LOG_ANSWER_TEXT_MAX - 1);
 }
+
+#[test]
+fn a_line_break_at_the_very_start_does_not_cut_the_answer_to_its_first_line() {
+    let text = format!("head\n{}", "{\"a\":1,".repeat(LOG_ANSWER_TEXT_MAX / 7 + 10));
+    let answer = fit_answer(text);
+    assert!(answer.cut);
+    assert!(answer.text.len() > LOG_ANSWER_TEXT_MAX / 2);
+}
