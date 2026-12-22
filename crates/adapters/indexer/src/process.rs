@@ -87,6 +87,8 @@ pub enum RunError {
         stop: Stop,
         /// Whether the leader outlived the kill.
         survived: bool,
+        /// The end of standard output and standard error as text, not yet redacted.
+        console: String,
     },
 }
 
@@ -347,16 +349,36 @@ pub fn run_guarded(launch: &Launch, cancel: &CancelToken) -> Result<Finished, Ru
         memory,
         last_measure: Instant::now(),
     };
-    let status = wait_for(&mut group, &mut watch)?;
+    let waited = wait_for(&mut group, &mut watch);
     // Daemons that the build tools left behind die with the group.
     group.kill();
+    settle(waited, stdout, stderr)
+}
+
+/// Turns the end of the wait and the two captured streams into the result of the run.
+fn settle(
+    waited: Result<ExitStatus, RunError>,
+    stdout: Option<Capture>,
+    stderr: Option<Capture>,
+) -> Result<Finished, RunError> {
     let take = |capture: Option<Capture>| capture.map(|c| c.take()).unwrap_or_default();
-    Ok(Finished {
-        success: status.success(),
-        code: status.code(),
-        stdout: take(stdout),
-        stderr: take(stderr),
-    })
+    match waited {
+        Ok(status) => Ok(Finished {
+            success: status.success(),
+            code: status.code(),
+            stdout: take(stdout),
+            stderr: take(stderr),
+        }),
+        Err(RunError::Stopped { stop, survived, .. }) => Err(RunError::Stopped {
+            stop,
+            survived,
+            console: [take(stdout), take(stderr)]
+                .iter()
+                .map(|bytes| String::from_utf8_lossy(bytes).into_owned())
+                .collect(),
+        }),
+        Err(other) => Err(other),
+    }
 }
 
 fn wait_for(group: &mut Group, watch: &mut Watch<'_>) -> Result<ExitStatus, RunError> {
@@ -371,7 +393,11 @@ fn wait_for(group: &mut Group, watch: &mut Watch<'_>) -> Result<ExitStatus, RunE
         }
         if let Some(stop) = watch.verdict(group.0.id()) {
             let survived = !group.kill();
-            return Err(RunError::Stopped { stop, survived });
+            return Err(RunError::Stopped {
+                stop,
+                survived,
+                console: String::new(),
+            });
         }
         thread::sleep(POLL_INTERVAL);
     }
