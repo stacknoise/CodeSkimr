@@ -239,6 +239,7 @@ scan-retention-title = Kept snapshots
 scan-retention-label = Keep this many snapshots
 scan-retention-source-own = Number of this project
 scan-retention-source-default = Default of the configuration ({ $count })
+scan-retention-source-unlimited = Default of the configuration (every snapshot is kept until you delete it)
 scan-retention-held = The project holds { $kept } snapshots now; up to { $max } can be set.
 scan-retention-copy = One snapshot takes about { $size } in the file (an estimate from the size of the file).
 scan-retention-save = Save

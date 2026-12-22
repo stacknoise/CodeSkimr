@@ -864,9 +864,17 @@ fn a_snapshot_from_the_middle_can_be_deleted_without_touching_its_neighbours() {
     assert_eq!(ids, vec![50, 10], "only the chosen snapshot is gone");
     let newest = store.latest_files(PROJECT).unwrap();
     let paths: Vec<_> = newest.iter().map(|f| f.path.as_str()).collect();
-    assert_eq!(paths, vec!["a.cs", "b.cs"], "the newest snapshot is complete");
+    assert_eq!(
+        paths,
+        vec!["a.cs", "b.cs"],
+        "the newest snapshot is complete"
+    );
     let symbols = store.latest_index(PROJECT).unwrap();
-    assert_eq!(symbols.symbols.len(), 3, "App.A, App.A.Run and App.B3 remain");
+    assert_eq!(
+        symbols.symbols.len(),
+        3,
+        "App.A, App.A.Run and App.B3 remain"
+    );
 }
 
 #[test]

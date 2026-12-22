@@ -44,6 +44,7 @@ error-PRJ-118 = The ticket asked for in the Git history is not valid: it is empt
 error-PRJ-119 = The ticket patterns or the link template of the Git history are not valid: too many patterns, a pattern that is blank, too long, too big or broken, or a template without a safe scheme or without the place {"{id}"} for the ticket.
 error-PRJ-112 = The repository has no `.codeskimr.toml` to take over, or the project has a local project file already. Nothing was copied.
 error-PRJ-113 = This project has sub projects. Say whether they are removed with it or kept as projects of their own.
+error-PRJ-120 = The newest snapshot cannot be deleted. Choose older snapshots.
 error-PRJ-201 = The project is not registered. Scan its folder first with `codeskimr scan`.
 error-PRJ-301 = A project with the same source is already registered.
 error-PRJ-302 = A scan for this project is already running, in this or in another program.

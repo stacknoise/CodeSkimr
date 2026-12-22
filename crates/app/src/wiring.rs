@@ -95,11 +95,11 @@ pub fn os_secrets() -> Arc<Secrets> {
 /// Opens (and creates, if needed) the database of the data folder.
 ///
 /// # Errors
-/// `STO` failures of the database, `APP-901` if the retention is zero (the configuration
-/// forbids it).
+/// `STO` failures of the database, `APP-901` if the number of last scans is zero (the
+/// configuration forbids it).
 pub fn open_store(locations: &Locations, config: &Config) -> Result<Arc<SqliteStore>, CodedError> {
-    let retention = NonZeroU32::new(config.snapshots.retention_count)
-        .ok_or_else(|| CodedError::new(ErrorCode::UnexpectedInternalError))?;
+    // 0 keeps every snapshot until the user deletes it (ADR 0272).
+    let retention = NonZeroU32::new(config.snapshots.retention_count).unwrap_or(NonZeroU32::MAX);
     let recent = NonZeroU32::new(config.scans.recent_count)
         .ok_or_else(|| CodedError::new(ErrorCode::UnexpectedInternalError))?;
     let options = StoreOptions {

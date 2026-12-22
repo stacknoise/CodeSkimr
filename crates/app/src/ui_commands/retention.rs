@@ -4,6 +4,7 @@
 
 use std::sync::Arc;
 
+use codeskimr_application::compare::snapshot_list;
 use codeskimr_application::config::Config;
 use codeskimr_application::{
     access,
@@ -19,13 +20,15 @@ use serde::{Deserialize, Serialize};
 use super::consts::{
     RETENTION_GET, RETENTION_GET_DESCRIPTION, RETENTION_GET_TITLE, RETENTION_SET,
     RETENTION_SET_DESCRIPTION, RETENTION_SET_RECENT, RETENTION_SET_RECENT_DESCRIPTION,
-    RETENTION_SET_RECENT_TITLE, RETENTION_SET_TITLE,
+    RETENTION_SET_RECENT_TITLE, RETENTION_SET_TITLE, RETENTION_UNLIMITED, SNAPSHOTS_DELETE,
+    SNAPSHOTS_DELETE_DESCRIPTION, SNAPSHOTS_DELETE_TITLE,
 };
 
 /// The numbers of the configuration that bound the retention of a project.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RetentionLimits {
-    /// `snapshots.retention_count`: what a project without its own number keeps.
+    /// `snapshots.retention_count`: what a project without its own number keeps; 0 keeps every
+    /// snapshot until the user deletes it (ADR 0272).
     pub default: u32,
     /// `snapshots.retention_max`: the most a project may be set to keep.
     pub max: u32,
@@ -241,10 +244,9 @@ pub(crate) fn console_retention(
         ports.check_recent(Some(count))?;
     }
     let wanted = query.change.map(wanted_count);
-    let deleted_scans = wanted.map_or(0, |count| {
-        state
-            .kept
-            .saturating_sub(count.unwrap_or(ports.limits.default))
+    let deleted_scans = wanted.map_or(0, |count| match count.unwrap_or(ports.limits.default) {
+        RETENTION_UNLIMITED => 0,
+        number => state.kept.saturating_sub(number),
     });
     if deleted_scans > 0 && !query.confirmed {
         return Ok(RetentionChanged {
@@ -298,6 +300,75 @@ impl Command for RetentionGet {
     fn execute(&self, request: Request<'_, Self>) -> Result<RetentionOut, CodedError> {
         access::require(request.principal, Permission::Read)?;
         self.ports.answer(ProjectId::new(request.input.project))
+    }
+}
+
+/// The input of `snapshots.delete`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DeleteInput {
+    /// Id of the project.
+    pub project: u64,
+    /// The snapshots to delete.
+    pub snapshots: Vec<u64>,
+}
+
+/// What `snapshots.delete` did.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct DeleteOut {
+    /// How many snapshots were deleted.
+    pub deleted: u32,
+}
+
+impl RetentionPorts {
+    /// Deletes the chosen snapshots; the newest one is refused with `PRJ-120`, a snapshot that is
+    /// not kept with `CMP-201`. Nothing is deleted if one of them is refused.
+    fn delete(&self, project: ProjectId, chosen: &[u64]) -> Result<DeleteOut, CodedError> {
+        self.projects.project(project)?;
+        let kept = snapshot_list(self.index.as_ref(), project)?.snapshots;
+        let newest = kept.first().map(|snapshot| snapshot.snapshot);
+        if chosen.iter().any(|id| Some(*id) == newest) {
+            return Err(CodedError::new(ErrorCode::ProjectNewestSnapshotKept));
+        }
+        if chosen
+            .iter()
+            .any(|id| kept.iter().all(|snapshot| snapshot.snapshot != *id))
+        {
+            return Err(CodedError::new(ErrorCode::SnapshotNotFound));
+        }
+        let deleted = self.store.delete_snapshots(project, chosen)?;
+        Ok(DeleteOut { deleted })
+    }
+}
+
+/// Deletes chosen snapshots of a project. Only people use it: it is not an MCP tool, so an agent
+/// cannot remove the starting point of a feature (ADR 0272).
+pub struct SnapshotsDelete {
+    pub(super) ports: Arc<RetentionPorts>,
+}
+
+impl Command for SnapshotsDelete {
+    type Input = DeleteInput;
+    type Output = DeleteOut;
+
+    const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
+        id: CommandId::new(SNAPSHOTS_DELETE),
+        title_key: SNAPSHOTS_DELETE_TITLE,
+        description_key: SNAPSHOTS_DELETE_DESCRIPTION,
+        shortcut: None,
+        read_only: false,
+        permission: Permission::Manage,
+    };
+
+    /// # Errors
+    /// `AUTH-401` without the right to manage, `PRJ-201` for an unknown project, `PRJ-120` for the
+    /// newest snapshot, `CMP-201` for a snapshot that is not kept.
+    fn execute(&self, request: Request<'_, Self>) -> Result<DeleteOut, CodedError> {
+        access::require(request.principal, Permission::Manage)?;
+        self.ports.delete(
+            ProjectId::new(request.input.project),
+            &request.input.snapshots,
+        )
     }
 }
 

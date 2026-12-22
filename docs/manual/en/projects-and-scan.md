@@ -1,6 +1,6 @@
 # Projects and scan
 
-A **project** is a source that CodeSkimr knows: a folder on your machine or a Git repository. A **scan** reads the source and stores the result as a **snapshot**. Browsing, search, usages and MCP always answer from the newest snapshot. CodeSkimr keeps the last five snapshots per project.
+A **project** is a source that CodeSkimr knows: a folder on your machine or a Git repository. A **scan** reads the source and stores the result as a **snapshot**. Browsing, search, usages and MCP always answer from the newest snapshot. CodeSkimr keeps all snapshots until you delete them; to limit it, set a number (CodeSkimr then keeps the last N snapshots per project).
 
 ## An example from start to end
 

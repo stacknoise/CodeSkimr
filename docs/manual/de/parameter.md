@@ -262,7 +262,7 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 
 | Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in (nur Abweichungen) |
 | --- | --- | --- | --- | --- |
-| `snapshots.retention_count` | Wie viele Snapshots eines Projekts behalten werden. Der nächste Scan löscht die älteren. Ein Projekt kann auf dem Reiter Scan eine eigene Zahl wählen. | ganze Zahl | `5` | in der App gesperrt: löscht Daten |
+| `snapshots.retention_count` | Wie viele Snapshots eines Projekts behalten werden; 0 behält alle, bis Sie sie löschen. Bei einer Zahl löscht der nächste Scan die älteren. Ein Projekt kann auf dem Reiter Scan eine eigene Zahl wählen. | ganze Zahl | `0` | in der App gesperrt: löscht Daten |
 | `snapshots.retention_max` | Höchstzahl der Snapshots, auf die ein Projekt eingestellt werden darf. Eine höhere Aufbewahrungszahl hebt diese Grenze an. | ganze Zahl | `20` | in der App gesperrt: löscht Daten |
 
 ## Stufe 2

@@ -3,6 +3,7 @@
 
 use serde_json::json;
 
+use super::scans_tests::rescan_with_new_file;
 use super::stats_tests::project;
 use super::tests::Fixture;
 use crate::principal;
@@ -128,6 +129,66 @@ fn only_a_caller_who_may_manage_sets_the_number_of_last_scans() {
         principal::reader(),
         "retention.set_recent",
         json!({ "project": id, "count": 2 }),
+    );
+    assert_eq!(refused, Err("AUTH-401"));
+}
+
+/// The ids of the snapshots `snapshots.list` shows, newest first.
+fn snapshot_ids(fixture: &Fixture, id: u64) -> Vec<u64> {
+    fixture
+        .call("snapshots.list", json!({ "project": id }))
+        .unwrap()["snapshots"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|snapshot| snapshot["snapshot"].as_u64().unwrap())
+        .collect()
+}
+
+#[test]
+fn a_project_keeps_every_snapshot_by_default_and_the_oldest_can_be_deleted() {
+    let fixture = Fixture::installed(None);
+    let id = project(&fixture);
+    rescan_with_new_file(&fixture, id);
+    let before = snapshot_ids(&fixture, id);
+    assert_eq!(before.len(), 2, "nothing is deleted by a scan: {before:?}");
+    let deleted = fixture
+        .call(
+            "snapshots.delete",
+            json!({ "project": id, "snapshots": [before[1]] }),
+        )
+        .unwrap();
+    assert_eq!(deleted["deleted"], json!(1), "{deleted}");
+    assert_eq!(snapshot_ids(&fixture, id), vec![before[0]]);
+}
+
+#[test]
+fn the_newest_snapshot_and_a_snapshot_that_is_not_kept_are_refused_and_nothing_is_deleted() {
+    let fixture = Fixture::installed(None);
+    let id = project(&fixture);
+    rescan_with_new_file(&fixture, id);
+    let before = snapshot_ids(&fixture, id);
+    for (chosen, code) in [
+        (vec![before[1], before[0]], "PRJ-120"),
+        (vec![before[1], 987_654], "CMP-201"),
+    ] {
+        let refused = fixture.call(
+            "snapshots.delete",
+            json!({ "project": id, "snapshots": chosen }),
+        );
+        assert_eq!(refused, Err(code));
+    }
+    assert_eq!(snapshot_ids(&fixture, id), before);
+}
+
+#[test]
+fn only_a_caller_who_may_manage_deletes_snapshots() {
+    let fixture = Fixture::installed(None);
+    let id = project(&fixture);
+    let refused = fixture.call_as(
+        principal::reader(),
+        "snapshots.delete",
+        json!({ "project": id, "snapshots": [] }),
     );
     assert_eq!(refused, Err("AUTH-401"));
 }

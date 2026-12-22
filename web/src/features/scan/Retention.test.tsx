@@ -141,3 +141,14 @@ describe("the kept scans of a project", () => {
     expect(kept().getByRole("button", { name: "Save" })).toBeDisabled();
   });
 });
+
+describe("a project that keeps every snapshot by default (ADR 0272)", () => {
+  const UNLIMITED_STATE: RetentionAnswer = { ...STATE, count: 0, default: 0, kept: 12 };
+
+  it("says so, leaves the field empty and announces no deletion", async () => {
+    const field = await shown(UNLIMITED_STATE);
+    expect(field.value).toBe("");
+    expect(screen.getByText(/every snapshot is kept until you delete it/)).toBeTruthy();
+    expect(screen.queryByText(/older snapshots? (is|are) deleted/)).toBeNull();
+  });
+});

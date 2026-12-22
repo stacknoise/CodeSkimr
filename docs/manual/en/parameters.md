@@ -294,7 +294,7 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 
 | Key | Meaning | Possible values | Default | Set in (differences only) |
 | --- | --- | --- | --- | --- |
-| `snapshots.retention_count` | How many snapshots of a project are kept. The next scan deletes the older ones. A project can choose its own number on the tab Scan. | whole number | `5` | locked in the app: deletes kept data |
+| `snapshots.retention_count` | How many snapshots of a project are kept; 0 keeps all of them until you delete them. With a number, the next scan deletes the older ones. A project can choose its own number on the tab Scan. | whole number | `0` | locked in the app: deletes kept data |
 | `snapshots.retention_max` | The most snapshots a project may be set to keep. A higher retention count raises this limit. | whole number | `20` | locked in the app: deletes kept data |
 
 ## Unused code

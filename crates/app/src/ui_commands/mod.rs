@@ -311,7 +311,7 @@ use projects_pick::{FolderDialogInfo, PickFolder};
 use projects_remove::RemoveProject;
 use projects_rename::{RenameProject, SuggestName};
 use rename_preview::{RenamePreviewCommand, RenamePreviewPorts};
-use retention::{RetentionGet, RetentionSet, RetentionSetRecent};
+use retention::{RetentionGet, RetentionSet, RetentionSetRecent, SnapshotsDelete};
 pub(crate) use retention::{RetentionLimits, RetentionPorts, console_retention};
 pub(crate) use rules::hold;
 use rules::{RulesHold, RulesShow};
@@ -571,6 +571,14 @@ fn register_retention(
             }),
         },
     )?;
+    register_retention_commands(registry, &retention)
+}
+
+/// The commands of the number of kept scans and of deleting snapshots (ADR 0133, ADR 0272).
+fn register_retention_commands(
+    registry: &mut Registry,
+    retention: &Arc<RetentionPorts>,
+) -> Result<(), CodedError> {
     add(
         registry,
         RetentionGet {
@@ -583,7 +591,18 @@ fn register_retention(
             ports: retention.clone(),
         },
     )?;
-    add(registry, RetentionSetRecent { ports: retention })
+    add(
+        registry,
+        RetentionSetRecent {
+            ports: retention.clone(),
+        },
+    )?;
+    add(
+        registry,
+        SnapshotsDelete {
+            ports: retention.clone(),
+        },
+    )
 }
 
 /// Registers the commands that read the index and the settings: search, usages, graph, status,
@@ -1027,6 +1046,7 @@ fn expose_database(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<RetentionGet>()?;
     api.expose::<RetentionSet>()?;
     api.expose::<RetentionSetRecent>()?;
+    api.expose::<SnapshotsDelete>()?;
     Ok(())
 }
 

@@ -44,6 +44,7 @@ error-PRJ-118 = Das Ticket für den Git-Verlauf ist ungültig: Es ist leer, zu l
 error-PRJ-119 = Die Ticketmuster oder die Link-Vorlage des Git-Verlaufs sind ungültig: zu viele Muster, ein Muster ist leer, zu lang, zu groß oder fehlerhaft, oder die Vorlage hat kein erlaubtes Schema oder keine Stelle {"{id}"} für das Ticket.
 error-PRJ-112 = Im Repository liegt keine `.codeskimr.toml` zum Übernehmen, oder das Projekt hat schon eine lokale Projektdatei. Es wurde nichts kopiert.
 error-PRJ-113 = Dieses Projekt hat Unterprojekte. Gib an, ob sie mit entfernt oder als eigene Projekte behalten werden.
+error-PRJ-120 = Der neueste Snapshot kann nicht gelöscht werden. Wählen Sie ältere Snapshots.
 error-PRJ-201 = Das Projekt ist nicht registriert. Scanne den Ordner zuerst mit `codeskimr scan`.
 error-PRJ-301 = Ein Projekt mit derselben Quelle ist bereits angelegt.
 error-PRJ-302 = Für dieses Projekt läuft bereits ein Scan, in diesem oder in einem anderen Programm.

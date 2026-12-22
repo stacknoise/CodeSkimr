@@ -8,7 +8,7 @@ import { busyReason } from "../projects/busy";
 import { size } from "../projects/format";
 import type { ProjectRow } from "../projects/types";
 import { Button } from "../../shared/ui/Button";
-import { createRetention, deletedBy, validCount } from "./keptScans";
+import { createRetention, deletedBy, UNLIMITED, validCount } from "./keptScans";
 import type { RetentionAnswer } from "./types";
 import styles from "./Retention.module.css";
 import { TextInput } from "../../shared/ui/TextInput";
@@ -158,6 +158,14 @@ function RecentPart(props: { answer: RetentionAnswer; state: State; off?: string
   );
 }
 
+/** Where the number of a project without its own comes from: the configured number, or the
+ * default that keeps every snapshot until the user deletes it (ADR 0272). */
+function defaultSource(answer: RetentionAnswer): string {
+  return answer.default === UNLIMITED
+    ? t(I18N_KEYS.SCAN_RETENTION_SOURCE_UNLIMITED)
+    : t(I18N_KEYS.SCAN_RETENTION_SOURCE_DEFAULT, { count: answer.default });
+}
+
 /** The number of kept snapshots: where it comes from, the field, and what the next scan deletes. */
 function KeptPart(props: {
   row: ProjectRow;
@@ -170,7 +178,7 @@ function KeptPart(props: {
       <p class={styles.note}>
         {props.answer.own
           ? t(I18N_KEYS.SCAN_RETENTION_SOURCE_OWN)
-          : t(I18N_KEYS.SCAN_RETENTION_SOURCE_DEFAULT, { count: props.answer.default })}
+          : defaultSource(props.answer)}
         {" · "}
         {t(I18N_KEYS.SCAN_RETENTION_HELD, { kept: props.answer.kept, max: props.answer.max })}
       </p>
