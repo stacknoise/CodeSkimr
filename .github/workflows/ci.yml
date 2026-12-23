@@ -285,8 +285,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: macOS paused
-        run: echo "macOS is paused; this check only keeps the required status name satisfied."
+      - name: PLACEHOLDER - macOS is paused, NOT checked on macOS
+        run: |
+          echo "::warning::macOS is paused. This green check did NOT build or test anything on macOS."
+          echo "It only keeps the required status name satisfied (issue: re-enable macOS)."
 
   # ADR 0033: the level 2 runner kills a process group on Unix and a job object on Windows. The test job
   # runs on Linux only, so the tests of the runner (timeout, cancel, child processes, limits) run on
