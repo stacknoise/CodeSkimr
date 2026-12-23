@@ -123,3 +123,6 @@ export const DECIDED_STORAGE_KEY = "codeskimr.decided-instructions";
 export const DECIDED_KEEP = 50;
 export const DECISION = { approved: "approved", rejected: "rejected" } as const;
 export type Decision = (typeof DECISION)[keyof typeof DECISION];
+
+/** What the browser holds when nothing was kept: an empty object as text. */
+export const EMPTY_STORE = "{}";

@@ -1,5 +1,6 @@
 import { createSignal } from "solid-js";
 import { readSetting, writeSetting } from "../../shared/settings/storage";
+import { EMPTY_STORE } from "./consts";
 import { shownTitle } from "./title";
 import {
   DECISION,
@@ -37,17 +38,19 @@ function isDecided(value: unknown): value is Decided {
   );
 }
 
+/** The entries of a stored value that are decisions, as many as are kept for one project. */
+function validEntries(list: unknown): Decided[] {
+  return (Array.isArray(list) ? list : []).filter(isDecided).slice(0, DECIDED_KEEP);
+}
+
 function read(): Store {
   try {
-    const value: unknown = JSON.parse(readSetting(DECIDED_STORAGE_KEY) ?? "{}");
+    const value: unknown = JSON.parse(readSetting(DECIDED_STORAGE_KEY) ?? EMPTY_STORE);
     if (typeof value !== "object" || value === null || Array.isArray(value)) {
       return {};
     }
     return Object.fromEntries(
-      Object.entries(value).map(([project, list]) => [
-        project,
-        (Array.isArray(list) ? list : []).filter(isDecided).slice(0, DECIDED_KEEP),
-      ]),
+      Object.entries(value).map(([project, list]) => [project, validEntries(list)]),
     );
   } catch {
     return {};
