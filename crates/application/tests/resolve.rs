@@ -1367,7 +1367,7 @@ mod tests {
         table.add(SymbolKind::Struct, "tools.Self", None, 1);
         let mut own = occurrence(helper, 1, ReferenceKind::TypeUse, "Self");
         own.receiver = Some(Receiver::Own);
-        assert!(resolve(&table, &[own]).is_empty());
+        assert_eq!(resolve(&table, &[own]).len(), 0);
     }
 
     #[test]
