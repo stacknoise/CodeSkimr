@@ -21,10 +21,6 @@ const [all, setAll] = createSignal<readonly OtherProject[]>([]);
 export const otherProjectsWaiting = (): readonly OtherProject[] =>
   all().filter((entry) => entry.project !== activeProject());
 
-/** How many decisions wait in the other projects together. */
-export const otherWaitingCount = (): number =>
-  otherProjectsWaiting().reduce((sum, entry) => sum + entry.waiting, 0);
-
 /** Reads the numbers of all projects with one call. A failed read keeps the last numbers. */
 export async function refreshOthers(): Promise<void> {
   try {

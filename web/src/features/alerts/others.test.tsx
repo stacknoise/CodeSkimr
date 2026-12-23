@@ -4,7 +4,7 @@ import { activeProject, openProject } from "../../shared/project/active";
 import { PAGE } from "../instructions/consts";
 import { applyRequest, currentPage } from "../instructions/state";
 import { OtherProjects } from "./OtherProjects";
-import { otherProjectsWaiting, otherWaitingCount, refreshOthers, resetOthers } from "./others";
+import { otherProjectsWaiting, refreshOthers, resetOthers } from "./others";
 
 const run = vi.hoisted(() => vi.fn());
 const go = vi.hoisted(() => vi.fn());
@@ -31,7 +31,7 @@ describe("instructions that wait in other projects", () => {
     run.mockResolvedValue(ANSWER);
     await refreshOthers();
     expect(otherProjectsWaiting().map((entry) => entry.project)).toEqual([2, 3]);
-    expect(otherWaitingCount()).toBe(3);
+    expect(otherProjectsWaiting().map((entry) => entry.waiting)).toEqual([2, 1]);
   });
 
   it("keeps the last numbers when a read fails", async () => {
@@ -39,7 +39,7 @@ describe("instructions that wait in other projects", () => {
     await refreshOthers();
     run.mockRejectedValueOnce(new Error("down"));
     await refreshOthers();
-    expect(otherWaitingCount()).toBe(3);
+    expect(otherProjectsWaiting().map((entry) => entry.waiting)).toEqual([2, 1]);
   });
 
   it("shows the name as text with the number and opens that project on its proposals", async () => {
