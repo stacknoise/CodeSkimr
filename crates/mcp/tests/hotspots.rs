@@ -12,7 +12,8 @@ fn args() -> HotspotsArgs {
     HotspotsArgs {
         project: None,
         window: None,
-        limit: None,
+        limit: Some(3),
+        offset: None,
     }
 }
 
@@ -49,4 +50,20 @@ fn the_answer_says_how_many_scans_it_rests_on() {
     assert_eq!(answer["enough"], true);
     assert_eq!(answer["change_limit"], 2);
     assert_eq!(answer["total"], 3);
+}
+
+#[test]
+fn the_files_are_read_in_pages_and_keep_their_rank() {
+    let page = HotspotsArgs {
+        limit: Some(1),
+        offset: Some(1),
+        ..args()
+    };
+    let answer = tools()
+        .get_hotspots(&Principal::local_owner(), &page)
+        .unwrap();
+    let files = answer["files"].as_array().unwrap();
+    assert_eq!(files.len(), 1);
+    assert_eq!(files[0]["rank"], 2);
+    assert_eq!(answer["next_offset"], 2);
 }

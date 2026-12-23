@@ -40,9 +40,11 @@ export function offReason(answer: RulesOut | null, git: MessageKey): string | un
 }
 
 /** Reads the rules of a project and their violations. */
-export async function loadRules(project: number): Promise<void> {
+export async function loadRules(project: number, quiet = false): Promise<void> {
   const mine = ++latest;
-  setData(null);
+  if (!quiet) {
+    setData(null);
+  }
   setFailure(null);
   try {
     const read = await runCommand<RulesOut>(COMMAND.show, {
@@ -52,11 +54,11 @@ export async function loadRules(project: number): Promise<void> {
     if (mine === latest) {
       setData(read);
       if (read.scanned) {
-        void loadCoverage(project);
+        void loadCoverage(project, quiet);
       }
     }
   } catch (error) {
-    if (mine === latest) {
+    if (mine === latest && !quiet) {
       setFailure(failed(error));
     }
   }

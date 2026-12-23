@@ -425,10 +425,17 @@ pub const SCHEMA_ENUM: &str = "enum";
 pub const SCHEMA_DESCRIPTION: &str = "description";
 /// JSON schema key `properties`.
 pub const SCHEMA_PROPERTIES: &str = "properties";
+/// Keys of the schemas that the tool list leaves out: the dialect (it is the same in every tool),
+/// the number format and the lower bound (the type `integer` says the rest). The list is read in
+/// every session, so every character counts (ADR 0241, addendum).
+pub const SCHEMA_DROPPED_KEYS: [&str; 3] = ["$schema", "format", "minimum"];
 
 /// How many changed symbols `verify_change` asks the tests for at most (ADR 0235). Fixed limit
 /// (ADR 0221): every symbol is one walk backwards over the references.
 pub const VERIFY_MAX_TEST_SYMBOLS: usize = 25;
+
+/// Most pages `verify_change` reads of the rule and convention checks before it gives up the rest.
+pub const VERIFY_MAX_PAGES: usize = 100;
 /// How many tests of one symbol `verify_change` reads at most.
 pub const VERIFY_TESTS_PER_SYMBOL: usize = 5;
 /// `checklist[].status`: the point is settled.

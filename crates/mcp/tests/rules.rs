@@ -13,6 +13,7 @@ fn args(limit: Option<u32>) -> RulesArgs {
     RulesArgs {
         project: None,
         limit,
+        offset: None,
     }
 }
 
