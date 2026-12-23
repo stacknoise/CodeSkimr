@@ -136,6 +136,7 @@ test.describe("a scan while the explorer is open", () => {
     await page.getByText("Alpha", { exact: true }).click();
     await expect(page.locator("[data-mark=changed]")).toHaveCount(0);
     await expect(page.locator("[data-mark=new]")).toHaveCount(1);
+    await page.unrouteAll({ behavior: "ignoreErrors" });
   });
 
   test("a real scan of an edited file marks it, keeps the selection and moves nothing", async ({
@@ -180,5 +181,6 @@ test.describe("a scan while the explorer is open", () => {
     await expect(source).toContainText("return 42");
     await expect(page.getByRole("heading", { name: "Alpha" })).toBeVisible();
     await expect(page.locator("[data-mark=changed]").first()).toBeVisible();
+    await page.unrouteAll({ behavior: "ignoreErrors" });
   });
 });
