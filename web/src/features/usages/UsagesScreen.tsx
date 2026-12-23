@@ -76,6 +76,8 @@ function useReading(): void {
   createEffect(on(activeProject, () => clearUsages(), { defer: true }));
   useLiveRefresh(activeProject, refreshUsages);
   // The certainty choice is a way to look at one answer (ADR 0171): a new symbol starts at "all".
+  // The effects run in the order they are written: this one reads `followingScan`, the reading
+  // effect below ends it. Do not swap them.
   createEffect(
     on(
       focusSymbol,
