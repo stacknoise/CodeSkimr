@@ -149,7 +149,7 @@ describe("the annotation targets of the rows", () => {
   it("name the symbol of a namespace, a type and a member by kind and qualified name", () => {
     const rows = buildRows(OUTLINE, expanded, new Map([[1, ORDER]]), "", LABELS);
     const namespace = rows.find((row) => row.label === "Domain" && row.kind === "namespace");
-    const type = rows.find((row) => row.kind === "type");
+    const type = rows.find((row) => row.kind === "type" && row.label === "Order");
     const member = rows.find((row) => row.kind === "member" && row.label === "Total");
     expect(namespace?.target).toEqual({ kind: "namespace", name: "App.Domain" });
     expect(type?.target).toEqual({ kind: "class", name: "Order" });
@@ -158,7 +158,7 @@ describe("the annotation targets of the rows", () => {
 
   it("give a folded namespace and type the name whose critical symbols below are counted", () => {
     const rows = buildRows(OUTLINE, expanded, new Map([[1, ORDER]]), "", LABELS);
-    expect(rows.find((row) => row.kind === "type")?.scope).toBe("Order");
+    expect(rows.find((row) => row.label === "Order")?.scope).toBe("Order");
     expect(rows.find((row) => row.kind === "namespace")?.within).toEqual(["Order", "IOrder"]);
   });
 
@@ -281,9 +281,9 @@ describe("buildRows", () => {
   it("opens a layer into its namespaces and a namespace into its types", () => {
     const expanded = new Set([layerKey("Domain"), ...APP]);
     const rows = buildRows(OUTLINE, expanded, new Map(), "", LABELS);
-    expect(labels(rows)).toEqual(["Domain", "App", "Domain", "Order", "IOrder", "none"]);
-    expect(rows[3]?.symbolKind).toBe("class");
-    expect(rows[4]?.expandable).toBe(false);
+    expect(labels(rows)).toEqual(["Domain", "App", "Domain", "IOrder", "Order", "none"]);
+    expect(rows[3]?.expandable).toBe(false);
+    expect(rows[4]?.symbolKind).toBe("class");
   });
 
   it("opens a type into groups with their members once they are read", () => {
@@ -293,17 +293,17 @@ describe("buildRows", () => {
       "Domain",
       "App",
       "Domain",
+      "IOrder",
       "Order",
       "Fields",
       "Methods",
-      "IOrder",
       "none",
     ]);
   });
 
   it("a filter shows the matching types with their parents opened", () => {
     const rows = buildRows(OUTLINE, new Set(), new Map(), "ord", LABELS);
-    expect(labels(rows)).toEqual(["Domain", "App", "Domain", "Order", "IOrder"]);
+    expect(labels(rows)).toEqual(["Domain", "App", "Domain", "IOrder", "Order"]);
     expect(buildRows(OUTLINE, new Set(), new Map(), "zzz", LABELS)).toEqual([]);
   });
 
@@ -829,5 +829,27 @@ describe("files without a namespace", () => {
       namespaceKey("", "app/Plain.cs"),
       typeKey(1),
     ]);
+  });
+});
+
+describe("the order of the rows", () => {
+  it("is alphabetical on every level, without regard to case", () => {
+    const { space, type } = sampleParts();
+    const named = (id: number, name: string) => ({ ...type, id, name });
+    const unsorted: Outline = {
+      ...OUTLINE,
+      layers: [
+        {
+          name: "",
+          namespaces: [
+            { ...space, name: "zeta", types: [named(80, "beta"), named(81, "Alpha")] },
+            { ...space, name: "Alpha", types: [named(82, "x")] },
+          ],
+        },
+      ],
+    };
+    const open = new Set([namespaceKey("", "zeta")]);
+    const labels = buildRows(unsorted, open, new Map(), "", LABELS).map((row) => row.label);
+    expect(labels).toEqual(["Alpha", "zeta", "Alpha", "beta"]);
   });
 });

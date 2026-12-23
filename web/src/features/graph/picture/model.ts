@@ -1,4 +1,5 @@
 import { ARROW_ID_SEPARATOR, CHIP, LINK, NAME_SEPARATORS, RULE_KIND } from "./consts";
+import { sortedOptions } from "../../../shared/ui/sortedOptions";
 import type { ModuleRow } from "../types";
 import type { RuleOut } from "../../rules/types";
 import type {
@@ -226,7 +227,7 @@ export function buildModel(input: PictureInput): PictureModel {
   }));
   return {
     bands,
-    loose: rows.filter((row) => row.layer === null).map(cellOf),
+    loose: sortedOptions(rows.filter((row) => row.layer === null).map(cellOf), (cell) => cell.name),
     looseLinks: looseLinksOf(input, layerOf),
     arrows: arrowsOf(input, groups, layerOf),
     groups,
