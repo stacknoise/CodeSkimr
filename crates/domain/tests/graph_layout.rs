@@ -35,6 +35,11 @@ mod tests {
         LayoutGraph::new(nodes, edges.iter().map(|&(a, b)| edge(a, b)).collect()).unwrap()
     }
 
+    fn laid_out(nodes: Vec<LayoutNode>, edges: &[(usize, usize)]) -> Layout {
+        let edges = edges.iter().map(|&(a, b)| edge(a, b)).collect();
+        LayoutGraph::new(nodes, edges).unwrap().layout(&PARAMS)
+    }
+
     fn no_overlap(layout: &Layout) {
         assert_no_overlap(
             layout,
@@ -211,9 +216,7 @@ mod tests {
                 }
             }
         }
-        let graph =
-            LayoutGraph::new(nodes, edges.iter().map(|&(a, b)| edge(a, b)).collect()).unwrap();
-        let layout = graph.layout(&PARAMS);
+        let layout = laid_out(nodes, &edges);
         let xs: Vec<u32> = layout.placements.iter().map(|p| p.x).collect();
         let (lowest, highest) = (xs.iter().min().unwrap(), xs.iter().max().unwrap());
         // Boxes are 100 wide: the whole picture stays within about four boxes, not a staircase.
@@ -232,9 +235,7 @@ mod tests {
                 edges.push((at, 6 + at % 3));
             }
         }
-        let graph =
-            LayoutGraph::new(nodes, edges.iter().map(|&(a, b)| edge(a, b)).collect()).unwrap();
-        let layout = graph.layout(&PARAMS);
+        let layout = laid_out(nodes, &edges);
         no_overlap(&layout);
         for row in 0..3 {
             let mut boxes: Vec<_> = layout.placements.iter().filter(|p| p.rank == row).collect();
