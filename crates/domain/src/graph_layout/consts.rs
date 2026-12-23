@@ -10,3 +10,7 @@ pub const SWEEP_CYCLE: u32 = 2;
 pub const PASS_CYCLE: u32 = 2;
 /// Divisor that finds the middle of a list.
 pub const MIDDLE_DIVISOR: usize = 2;
+/// The size of a block that holds a single wish (averaging of overlapping boxes).
+pub const SINGLE: i64 = 1;
+/// The two blocks that are merged when they are out of order.
+pub const MERGED_BLOCKS: usize = 2;

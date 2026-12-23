@@ -4,7 +4,7 @@
 //! towards the middle of its neighbours in the adjacent row and push apart whatever overlaps,
 //! never changing the order found by the crossing minimisation.
 
-use super::consts::{HALF, PASS_CYCLE};
+use super::consts::{HALF, MERGED_BLOCKS, PASS_CYCLE, SINGLE};
 use super::layers::Layered;
 use super::slots::{list, set, value};
 use super::{LayoutParams, NodeSize};
@@ -144,12 +144,12 @@ fn align(layer: &[usize], anchors: &[Vec<usize>], width: &[i64], x: &mut [i64], 
 fn non_decreasing(wishes: &[i64]) -> Vec<i64> {
     let mut blocks: Vec<(i64, i64)> = Vec::with_capacity(wishes.len());
     for &wish in wishes {
-        blocks.push((wish, 1));
+        blocks.push((wish, SINGLE));
         while let [.., (sum_before, count_before), (sum, count)] = blocks[..] {
             if sum_before * count <= sum * count_before {
                 break;
             }
-            blocks.truncate(blocks.len() - 2);
+            blocks.truncate(blocks.len() - MERGED_BLOCKS);
             blocks.push((sum_before + sum, count_before + count));
         }
     }
