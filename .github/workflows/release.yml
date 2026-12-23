@@ -152,7 +152,7 @@ jobs:
           - os: windows-latest
             platform: windows-x86_64
             suffix: .exe
-          # macOS is paused for now (product owner, 2026-12-23). To bring it back, add the entry
+          # macOS is paused for now (product owner, 2026-12-23; see issue #2148). To bring it back, add the entry
           # `- os: macos-latest` / `platform: macos-aarch64` / `suffix: ""` here and in `package`.
     defaults:
       run:

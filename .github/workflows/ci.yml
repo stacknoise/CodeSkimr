@@ -276,7 +276,7 @@ jobs:
           cargo build --release --locked -p codeskimr
           tools/ci/check_binary_size.sh
 
-  # macOS is paused for now (product owner, 2026-12-23): the required check `build (macos-latest)` of the
+  # macOS is paused for now (product owner, 2026-12-23; how to bring it back: issue #2148): the required check `build (macos-latest)` of the
   # ruleset is answered by this placeholder, which builds nothing and finishes at once, so the ruleset stays
   # untouched. To bring macOS back: delete this job, add `macos-latest` to the matrix of `build` above and
   # to the two matrices in release.yml (the step "Connection and stream limits" is kept for it).
