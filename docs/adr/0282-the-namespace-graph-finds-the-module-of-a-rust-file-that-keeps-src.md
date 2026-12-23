@@ -1,6 +1,6 @@
 # 0282 – The namespace graph finds the module of a Rust file that keeps `src`
 
-Status: proposed on 2026-12-23. Label `blueprint-change`: it refines ADR 0052 and ADR 0201 and the namespace level of blueprint 15.
+Status: accepted (Anton, 23 December 2026, decision card, option "Annehmen"; proposed on 2026-12-23). Label `blueprint-change`: it refines ADR 0052 and ADR 0201 and the namespace level of blueprint 15.
 
 ## Context
 
