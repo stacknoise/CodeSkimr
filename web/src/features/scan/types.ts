@@ -218,6 +218,8 @@ export interface RetentionAnswer {
   recent_default: number;
   /** The most a project may be set to list as last scans. */
   recent_max: number;
+  /** `snapshots.warn_size_mb`: the size of the file in megabytes above which the tab warns. */
+  warn_size_mb: number;
 }
 
 /** The share of one language in a snapshot (`snapshots.list`). */

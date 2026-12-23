@@ -79,6 +79,7 @@ pub fn insert_all(conn: &Connection, names: &[PendingReference]) -> StorageResul
             receiver,
             receiver_name,
             name.arguments.map(i64::from),
+            name.type_arguments.map(i64::from),
         ])?;
     }
     Ok(())
@@ -207,6 +208,7 @@ type Raw = (
     Option<String>,
     Option<String>,
     Option<i64>,
+    Option<i64>,
 );
 
 fn read_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Raw> {
@@ -220,11 +222,20 @@ fn read_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Raw> {
         cols.take()?,
         cols.take()?,
         cols.take()?,
+        cols.take()?,
     ))
 }
 
+/// A stored count as the number it is.
+fn count_of(value: Option<i64>) -> StorageResult<Option<u16>> {
+    value
+        .map(u16::try_from)
+        .transpose()
+        .map_err(|_| StorageError::OutOfRange)
+}
+
 fn decode(raw: Raw) -> StorageResult<PendingReference> {
-    let (file, from, span, kind, target, receiver, receiver_name, arguments) = raw;
+    let (file, from, span, kind, target, receiver, receiver_name, arguments, type_arguments) = raw;
     Ok(PendingReference {
         from: SymbolId::new(id_from(from)?),
         file: FileId::new(id_from(file)?),
@@ -232,9 +243,7 @@ fn decode(raw: Raw) -> StorageResult<PendingReference> {
         kind: label_from::<ReferenceKind>(&kind)?,
         target: QualifiedName::new(target)?,
         receiver: receiver_of(receiver.as_deref(), receiver_name)?,
-        arguments: arguments
-            .map(u16::try_from)
-            .transpose()
-            .map_err(|_| StorageError::OutOfRange)?,
+        arguments: count_of(arguments)?,
+        type_arguments: count_of(type_arguments)?,
     })
 }

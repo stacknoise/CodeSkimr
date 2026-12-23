@@ -424,7 +424,7 @@ fn run_start(
     match tray::mode(args, env) {
         tray::Start::Console => run_console_start(invocation, locations, env, texts),
         tray::Start::Detach => run_detach(locations, texts),
-        tray::Start::Tray => run_tray_start(invocation, locations, texts),
+        tray::Start::Tray => run_tray_start(args.autostart, invocation, locations, texts),
     }
 }
 
@@ -441,8 +441,9 @@ fn run_detach(
 }
 
 /// The tray copy: the server runs on its own thread, the tray icon on this one. "Quit" in its menu
-/// ends the server and the program.
+/// ends the server and the program. After the start at login (`autostart`) the browser stays closed.
 fn run_tray_start(
+    autostart: bool,
     invocation: &Invocation,
     locations: &Locations,
     (messages, language): (&Messages, &str),
@@ -463,7 +464,13 @@ fn run_tray_start(
         result
     };
     let listening = |_: &str| {
-        let shown = tray::show(&invocation.global, locations, &labels, &server_ended);
+        let shown = tray::show(
+            &invocation.global,
+            locations,
+            &labels,
+            // The start at login shows the icon only; the browser opens with "Open" (ADR 0271).
+            (!autostart, &server_ended),
+        );
         // However the icon ended, the server ends with it.
         let _ = stop.send(());
         shown

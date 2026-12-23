@@ -1,4 +1,4 @@
-import { createSignal, Show } from "solid-js";
+import { createEffect, createSignal, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import type { Failure } from "../explorer/failure";
@@ -7,6 +7,7 @@ import styles from "./Instructions.module.css";
 import { ReviewDetail } from "./ReviewDetail";
 import { ReviewTable } from "./ReviewTable";
 import { ProposalLimits } from "./Limits";
+import { reviewAsked, takeRequestedReview } from "./state";
 import { openReviews, reviewsAreLoaded, reviewsError } from "./store";
 
 const [chosen, setChosen] = createSignal<string | null>(null);
@@ -19,9 +20,19 @@ export function resetReviewChoice(): void {
   setFailure(null);
 }
 
+/** Chooses the proposal that another screen asked to see (the bell of the top bar). */
+function chooseWhenAsked(): void {
+  createEffect(() => {
+    if (reviewAsked()) {
+      setChosen(takeRequestedReview());
+    }
+  });
+}
+
 /** The page "Proposals": what agents proposed and a person has not decided on yet (mock 57 c), with
  * the note that until then other agents are handed it only as unchecked data. */
 export function ReviewTab(props: { project: number }) {
+  chooseWhenAsked();
   const current = () => openReviews().find((review) => review.key === chosen());
   return (
     <>
@@ -34,7 +45,7 @@ export function ReviewTab(props: { project: number }) {
         when={openReviews().length > 0}
         fallback={reviewsAreLoaded() ? <p>{t(I18N_KEYS.INSTR_REVIEW_NONE)}</p> : null}
       >
-        <div class={styles.split}>
+        <>
           <ReviewTable
             rows={openReviews()}
             chosen={chosen()}
@@ -50,10 +61,11 @@ export function ReviewTab(props: { project: number }) {
                 review={review}
                 failure={failure()}
                 onFailed={setFailure}
+                onClose={() => setChosen(null)}
               />
             )}
           </Show>
-        </div>
+        </>
       </Show>
     </>
   );

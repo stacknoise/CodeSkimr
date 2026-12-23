@@ -13,6 +13,7 @@ export type ErrorCode =
   | "APP-605"
   | "APP-606"
   | "APP-607"
+  | "APP-608"
   | "CFG-101"
   | "CFG-102"
   | "CFG-103"
@@ -46,6 +47,7 @@ export type ErrorCode =
   | "PRJ-111"
   | "PRJ-112"
   | "PRJ-113"
+  | "PRJ-120"
   | "PRJ-201"
   | "PRJ-301"
   | "PRJ-302"
@@ -216,6 +218,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "APP-605": { id: "APP-605", name: "project_file_open_failed", group: "APP", class: "external", severity: "error", retryable: true, description: "The system did not start a program for the project file.", since: "1.1.0", deprecated: false, messageKey: "error-APP-605" },
   "APP-606": { id: "APP-606", name: "log_folder_open_failed", group: "APP", class: "external", severity: "error", retryable: true, description: "The system did not open the folder of the log files.", since: "1.1.0", deprecated: false, messageKey: "error-APP-606" },
   "APP-607": { id: "APP-607", name: "log_file_unavailable", group: "APP", class: "external", severity: "error", retryable: true, description: "The log file does not exist, cannot be read or cannot be emptied.", since: "1.1.0", deprecated: false, messageKey: "error-APP-607" },
+  "APP-608": { id: "APP-608", name: "autostart_failed", group: "APP", class: "external", severity: "error", retryable: true, description: "The start with the login of the user could not be switched on, switched off or read.", since: "2.0.0", deprecated: false, messageKey: "error-APP-608" },
   "CFG-101": { id: "CFG-101", name: "config_invalid_value", group: "CFG", class: "invalid_input", severity: "error", retryable: false, description: "A configuration value is outside its allowed range or has the wrong type.", since: "0.1.0", deprecated: false, messageKey: "error-CFG-101" },
   "CFG-102": { id: "CFG-102", name: "config_parse_failed", group: "CFG", class: "invalid_input", severity: "error", retryable: false, description: "A configuration file is not valid TOML.", since: "0.1.0", deprecated: false, messageKey: "error-CFG-102" },
   "CFG-103": { id: "CFG-103", name: "config_unknown_key", group: "CFG", class: "invalid_input", severity: "error", retryable: false, description: "A configuration file or flag sets a key that does not exist.", since: "0.1.0", deprecated: false, messageKey: "error-CFG-103" },
@@ -249,6 +252,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "PRJ-111": { id: "PRJ-111", name: "sub_project_name_taken", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The name of a new sub project is used by another project or twice in the same request; the name of a sub project is unique among all projects (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-111" },
   "PRJ-112": { id: "PRJ-112", name: "repo_file_not_adoptable", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The repository of a Git project has no `.codeskimr.toml` to take over, or the project has a local project file already (ADR 0255). Nothing is copied.", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-112" },
   "PRJ-113": { id: "PRJ-113", name: "sub_projects_choice_missing", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "A main project with sub projects cannot be removed without saying what happens to them: remove them too, or keep them as projects without a main project (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-113" },
+  "PRJ-120": { id: "PRJ-120", name: "project_newest_snapshot_kept", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The newest snapshot of a project cannot be deleted: the views and the next scan build on it (ADR 0272). Nothing is deleted.", since: "2.0.0", deprecated: false, messageKey: "error-PRJ-120" },
   "PRJ-201": { id: "PRJ-201", name: "project_not_found", group: "PRJ", class: "not_found", severity: "error", retryable: false, description: "No project with this id exists.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-201" },
   "PRJ-301": { id: "PRJ-301", name: "project_already_registered", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A project with the same source is already registered.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-301" },
   "PRJ-302": { id: "PRJ-302", name: "snapshot_in_progress", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A scan for this project is already running, in this or in another program.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-302" },

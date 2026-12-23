@@ -74,6 +74,7 @@ Die Schublade hat die Reiter Offen, Geändert, Entfernt (verwaiste Ziele stehen 
 - Der Titel einer Meldung ist der Symbolname, der Pfad steht grau darunter. Ein Klick auf den Symbolnamen springt zum Symbol im Explorer.
 - Das Kreuz entfernt eine Meldung, „Alle offenen Meldungen entfernen“ entfernt nach einer Rückfrage alle eines Reiters.
 - Bei einer verwaisten Meldung verschiebt „Neu zuordnen“ die Anmerkung zum nächstliegenden Symbol, „Markierung entfernen“ nimmt die Markierung weg.
+- Unter „Offen“ steht für jeden Vorschlag eines Agenten für eine Anweisung, der noch auf Ihre Entscheidung wartet, eine eigene Zeile mit dem Titel (als reiner Text, gekürzt), nie mit dem Text des Vorschlags. „Prüfen“ öffnet die Seite „Anweisungen“ mit genau diesem Vorschlag. Die Glocke zählt diese Zeilen mit; sie aktualisieren sich alle paar Sekunden von selbst und verschwinden nach Freigabe oder Ablehnung.
 - Über den Reitern hat die Schublade einen Abschnitt **KI Codereview**, sobald ein KI-Codereview eines Symbols läuft, fertig ist, fehlschlug oder abgebrochen wurde. Ein laufender Review hat „Abbrechen“. Ein fertiger nennt die Zahl seiner Befunde und hat „Ansehen“: das springt zum Symbol und öffnet sein Ergebnis. Ein fehlgeschlagener zeigt seinen Code mit „Details kopieren“. Ein Kreuz schließt einen beendeten Eintrag. Die Glocke zählt diese Einträge mit. Sie sind weg, wenn Sie das Programm schließen, wie das Ergebnis selbst. Ein Review, der fertig wird, während Sie den Reiter seines Symbols ansehen, bekommt keinen Eintrag.
 - `Esc` schließt die Schublade.
 

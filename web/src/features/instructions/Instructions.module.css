@@ -275,7 +275,7 @@
 .raw {
     margin: var(--space-8) 0;
     padding: 0;
-    max-height: 200px;
+    max-height: 40vh;
     overflow: auto;
     border: 1px solid var(--line);
     border-radius: var(--radius-button);
@@ -350,14 +350,11 @@
 }
 
 .decision {
-    position: sticky;
-    bottom: 0;
-    padding: var(--space-8) 0;
-    background: var(--surface);
+    flex: 1;
+    padding: 0;
     display: flex;
     flex-direction: column;
     gap: var(--space-8);
-    margin-top: var(--space-12);
 }
 
 .confirm {
@@ -369,12 +366,6 @@
 .lineText {
     flex: 1 1 0;
     min-width: 0;
-}
-
-/* The table of proposals and the side panel for the one that is chosen. */
-.split {
-    display: flex;
-    align-items: flex-start;
 }
 
 .inherited {

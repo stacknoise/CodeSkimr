@@ -191,6 +191,14 @@ description = "The log file does not exist, cannot be read or cannot be emptied.
 since = "1.1.0"
 
 [[codes]]
+id = "APP-608"
+name = "autostart_failed"
+severity = "error"
+retryable = true
+description = "The start with the login of the user could not be switched on, switched off or read."
+since = "2.0.0"
+
+[[codes]]
 id = "CFG-101"
 name = "config_invalid_value"
 severity = "error"
@@ -453,6 +461,14 @@ severity = "error"
 retryable = false
 description = "A main project with sub projects cannot be removed without saying what happens to them: remove them too, or keep them as projects without a main project (ADR 0256)."
 since = "1.1.0"
+
+[[codes]]
+id = "PRJ-120"
+name = "project_newest_snapshot_kept"
+severity = "error"
+retryable = false
+description = "The newest snapshot of a project cannot be deleted: the views and the next scan build on it (ADR 0272). Nothing is deleted."
+since = "2.0.0"
 
 [[codes]]
 id = "PRJ-201"

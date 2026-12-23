@@ -255,6 +255,10 @@ export const INDEXER_MEMORY_MAX = 1_048_576;
 /** Ids that tie the input of an indexer to its note. */
 export const INDEXER_MEMORY_ID_PREFIX = "indexer-memory-";
 
+/** The commands of the start with the login (ADR 0271). */
+export const AUTOSTART_STATUS_COMMAND = "autostart.status";
+export const AUTOSTART_SET_COMMAND = "autostart.set";
+
 /** The commands of the log (ADR 0115). */
 export const LOG_STATUS_COMMAND = "log.status";
 export const LOG_SET_LEVEL_COMMAND = "log.set_level";
@@ -333,6 +337,7 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "mcp.context_items_long": I18N_KEYS.PARAMETER_MCP_CONTEXT_ITEMS_LONG,
   "scans.recent_count": I18N_KEYS.PARAMETER_SCANS_RECENT_COUNT,
   "scans.recent_max": I18N_KEYS.PARAMETER_SCANS_RECENT_MAX,
+  "snapshots.warn_size_mb": I18N_KEYS.PARAMETER_SNAPSHOTS_WARN_SIZE_MB,
   "projects.stale_hint": I18N_KEYS.PARAMETER_PROJECTS_STALE_HINT,
   "watcher.debounce_ms": I18N_KEYS.PARAMETER_WATCHER_DEBOUNCE_MS,
   "watcher.max_wait_ms": I18N_KEYS.PARAMETER_WATCHER_MAX_WAIT_MS,

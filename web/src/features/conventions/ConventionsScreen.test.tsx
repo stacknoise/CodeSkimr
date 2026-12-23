@@ -251,6 +251,12 @@ const places = () =>
     .slice(1)
     .map((row) => within(row).getAllByRole("cell")[3]?.textContent);
 
+/** The sort of each call that asked for a window of findings, in order. */
+const sortsAsked = () =>
+  fetchMock.mock.calls
+    .filter(([path]) => String(path).endsWith("conventions.findings"))
+    .map(([, init]) => JSON.parse((init as { body?: string }).body ?? "{}").sort);
+
 /** The calls of the check itself, not of the table of rules. */
 const checkCalls = () =>
   fetchMock.mock.calls.filter(([path]) => String(path).endsWith("conventions.check"));
@@ -468,14 +474,38 @@ describe("the screen Conventions", () => {
     expect(body["right"]).toEqual({ path: "src/shared/size.ts", first_line: 12, last_line: 30 });
   });
 
-  it("shows the copied function as a link into the explorer, its path and the file apart", async () => {
+  it("shows the copied function as a link and its path, file and line in columns of their own", async () => {
     serveCheck();
     render(() => <ConventionsScreen />);
     await check();
     expect(screen.getByText("91 % like")).toBeTruthy();
     expect(screen.getByRole("button", { name: "humanSize" })).toBeTruthy();
-    expect(screen.getByText("shared.size")).toBeTruthy();
-    expect(screen.getByText("src/shared/size.ts:12")).toBeTruthy();
+    const cells = () =>
+      within(findingsTable().getAllByRole("rowgroup")[1] as HTMLElement)
+        .getAllByRole("row")
+        .map((row) =>
+          within(row)
+            .getAllByRole("cell")
+            .map((cell) => cell.textContent),
+        );
+    const targets = cells().map((row) => row.slice(-4, -1));
+    expect(targets).toContainEqual(["shared.size", "src/shared/size.ts", "12"]);
+    // A finding that copies nothing leaves the three cells empty.
+    expect(targets.filter((row) => row.join("") === "")).toHaveLength(2);
+  });
+
+  it("sorts the findings by the target columns on the server", async () => {
+    serveCheck();
+    render(() => <ConventionsScreen />);
+    await check();
+    for (const [name, column] of [
+      ["Target path", "target_owner"],
+      ["Target file", "target_path"],
+      ["Target line", "target_line"],
+    ] as const) {
+      fireEvent.click(screen.getByRole("button", { name }));
+      await waitFor(() => expect(sortsAsked().at(-1)).toBe(column));
+    }
   });
 
   it("lists the lines of the single literals and opens the file at one of them", async () => {
@@ -503,7 +533,7 @@ describe("the screen Conventions", () => {
     serveCheck();
     render(() => <ConventionsScreen />);
     await check();
-    expect(findingsTable().queryByText(/ lines?$/)).toBeNull();
+    expect(findingsTable().queryByText(/^\d+ lines?$/)).toBeNull();
   });
 
   it("shows the function of a finding in the explorer and switches the button off without a symbol", async () => {

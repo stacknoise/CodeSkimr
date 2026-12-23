@@ -1,0 +1,19 @@
+tickets-title = Tickets
+tickets-subtitle = Ticketnummern aus den Commit-Nachrichten. Das Programm liest nur die Nummer und fragt nie einen Tracker ab.
+tickets-off = Der Git-Verlauf ist aus, deshalb gibt es keine Tickets. Im Reiter Git-Verlauf der Projekteinstellungen einschalten.
+tickets-none = In den gelesenen Commits wurde keine Ticketnummer gefunden.
+tickets-failed = Die Tickets konnten nicht gelesen werden.
+tickets-col-ticket = Ticket
+tickets-col-commits = Commits
+tickets-col-last = Letzter Commit
+tickets-open-link = { $ticket } im Tracker öffnen
+tickets-commits-title = Commits mit { $ticket }
+tickets-commits-none = Kein Commit nennt dieses Ticket.
+tickets-files = { $count ->
+    [one] 1 Datei
+   *[other] { $count } Dateien
+}
+tickets-note-title = Nur die Nummer, kein Abruf
+tickets-note-link = Das Programm nimmt die Nummer aus der Nachricht und baut mit der Link-Vorlage des Projekts eine Adresse, zum Beispiel https://tracker.example/{"{id}"}. Es fragt den Tracker nie ab, der Titel stammt aus der Commit-Nachricht.
+tickets-note-no-link = Das Programm nimmt die Nummer aus der Nachricht. Ohne Link-Vorlage in den Einstellungen des Projekts gibt es keinen Link.
+tickets-open-tickets = Tickets

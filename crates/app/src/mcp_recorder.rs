@@ -15,9 +15,11 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{McpCall, McpLog, McpLogLimits, McpObserver, McpState};
+use codeskimr_application::ports::{
+    McpAnswer, McpCall, McpLog, McpLogLimits, McpObserver, McpState,
+};
 use codeskimr_codes::{Coded, ErrorCode};
-use codeskimr_mcp::{LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX};
+use codeskimr_mcp::{LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX, fit_answer};
 use serde_json::{Map, Value};
 
 use crate::consts::{
@@ -172,7 +174,18 @@ fn redacted(mut call: McpCall) -> McpCall {
     call.tool = shorten(redact(&shorten(call.tool)));
     call.symbol = call.symbol.map(|text| shorten(redact(&shorten(text))));
     call.params = call.params.as_deref().map(redacted_params);
+    call.answer = call.answer.as_ref().map(redacted_answer);
     call
+}
+
+/// The text of an answer after the redaction of the log. A replaced secret can make the text longer
+/// than the limit, so it is cut again, at a line break like the first cut.
+fn redacted_answer(answer: &McpAnswer) -> McpAnswer {
+    let fitted = fit_answer(redact(&answer.text));
+    McpAnswer {
+        cut: answer.cut || fitted.cut,
+        text: fitted.text,
+    }
 }
 
 /// The parameters with every text and every name redacted; text that is no JSON is not kept. A

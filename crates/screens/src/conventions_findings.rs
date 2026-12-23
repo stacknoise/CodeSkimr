@@ -21,7 +21,7 @@ use serde_json::{Value, json};
 use crate::consts::{
     CONVENTIONS_FINDINGS, CONVENTIONS_FINDINGS_COMMAND, CONVENTIONS_FINDINGS_DESCRIPTION,
     CONVENTIONS_FINDINGS_TITLE, CONVENTIONS_SYMBOL, CONVENTIONS_SYMBOL_REF, FINDING_CODE,
-    FINDING_KNOWN, FINDING_LINE, FINDING_MEASURES, FINDING_PATH, FINDING_SEVERITY,
+    FINDING_KNOWN, FINDING_LINE, FINDING_MEASURES, FINDING_PATH, FINDING_SEVERITY, FINDING_TARGET,
     FINDINGS_WINDOW_DEFAULT, FINDINGS_WINDOW_MAX,
 };
 
@@ -41,6 +41,12 @@ pub enum FindingColumn {
     Line,
     /// What the rule measures.
     Measure,
+    /// Where the function that a copy copies lives; findings without a copy come last.
+    TargetOwner,
+    /// The file of the function that a copy copies.
+    TargetPath,
+    /// The first line of the function that a copy copies.
+    TargetLine,
 }
 
 /// What a window of findings asks for.
@@ -84,7 +90,36 @@ fn measure_of(finding: &Value) -> usize {
         .map_or(0, |number| usize::try_from(number).unwrap_or(usize::MAX))
 }
 
-fn key_of(finding: &Value, column: FindingColumn) -> SortKey {
+/// A member of the function that a finding copies, `None` if it copies none.
+fn target_of<'a>(finding: &'a Value, member: &str) -> Option<&'a Value> {
+    finding.get(FINDING_TARGET)?.get(member)
+}
+
+/// The key of a column of the copied function; a finding without a copy has none and comes last.
+fn target_key(finding: &Value, column: FindingColumn) -> Option<SortKey> {
+    match column {
+        FindingColumn::TargetOwner => target_of(finding, CONVENTIONS_SYMBOL)
+            .and_then(Value::as_str)
+            .map(|symbol| SortKey::Text(text_key(owner_of(symbol)))),
+        FindingColumn::TargetPath => target_of(finding, FINDING_PATH)
+            .and_then(Value::as_str)
+            .map(|path| SortKey::Text(text_key(path))),
+        _ => target_of(finding, FINDING_LINE)
+            .and_then(Value::as_u64)
+            .map(|line| SortKey::Number(usize::try_from(line).unwrap_or(usize::MAX))),
+    }
+}
+
+fn key_of(finding: &Value, column: FindingColumn) -> Option<SortKey> {
+    match column {
+        FindingColumn::TargetOwner | FindingColumn::TargetPath | FindingColumn::TargetLine => {
+            target_key(finding, column)
+        }
+        _ => Some(own_key(finding, column)),
+    }
+}
+
+fn own_key(finding: &Value, column: FindingColumn) -> SortKey {
     let symbol = text_of(finding, CONVENTIONS_SYMBOL);
     match column {
         FindingColumn::Rule => SortKey::Text(text_key(text_of(finding, FINDING_CODE))),
@@ -97,7 +132,10 @@ fn key_of(finding: &Value, column: FindingColumn) -> SortKey {
                 .and_then(Value::as_u64)
                 .map_or(0, |line| usize::try_from(line).unwrap_or(usize::MAX)),
         ),
-        FindingColumn::Measure => SortKey::Number(measure_of(finding)),
+        FindingColumn::Measure
+        | FindingColumn::TargetOwner
+        | FindingColumn::TargetPath
+        | FindingColumn::TargetLine => SortKey::Number(measure_of(finding)),
     }
 }
 
@@ -149,7 +187,7 @@ pub fn findings_window(findings: &[Value], query: &FindingQuery) -> Value {
         .collect();
     let ordered = match query.sort {
         Some((column, descending)) => {
-            sort_keyed(passing, descending, |finding| Some(key_of(finding, column)))
+            sort_keyed(passing, descending, |finding| key_of(finding, column))
         }
         None => passing,
     };
@@ -444,6 +482,24 @@ mod tests {
         let last = findings_window(&all, &query);
         assert_eq!(names(&last), ["A.Zed.run"]);
         assert!(last["next_offset"].is_null());
+    }
+
+    #[test]
+    fn the_target_columns_sort_by_the_copied_function_and_leave_findings_without_one_last() {
+        let mut all = sample();
+        all[0]["duplicate_of"] = json!({ "symbol": "X.Zed.go", "path": "src/z.cs", "line": 3 });
+        all[1]["duplicate_of"] = json!({ "symbol": "A.Beta.go", "path": "src/y.cs", "line": 9 });
+        let by = |column, descending| FindingQuery {
+            show_known: true,
+            sort: Some((column, descending)),
+            ..FindingQuery::default()
+        };
+        let owner = findings_window(&all, &by(FindingColumn::TargetOwner, false));
+        assert_eq!(names(&owner), ["B.alpha", "A.Zed.run", "C.Beta.go"]);
+        let path = findings_window(&all, &by(FindingColumn::TargetPath, true));
+        assert_eq!(names(&path), ["A.Zed.run", "B.alpha", "C.Beta.go"]);
+        let line = findings_window(&all, &by(FindingColumn::TargetLine, false));
+        assert_eq!(names(&line), ["A.Zed.run", "B.alpha", "C.Beta.go"]);
     }
 
     #[test]

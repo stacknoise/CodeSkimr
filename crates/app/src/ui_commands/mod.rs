@@ -115,7 +115,6 @@ mod projects_rename;
 mod projects_rename_tests;
 #[cfg(test)]
 pub(crate) mod projects_tests;
-mod rating;
 mod rename_preview;
 mod retention;
 #[cfg(test)]
@@ -247,6 +246,7 @@ use codeskimr_screens::explain_cache::AiCache;
 use codeskimr_screens::explain_inflight::AiInflight;
 use codeskimr_screens::explain_search::ExplanationSearch;
 use codeskimr_screens::hotspots::{StatsHotspotSeries, StatsHotspots};
+use codeskimr_screens::rating;
 use codeskimr_screens::register::register_conventions_findings;
 use codeskimr_screens::review_ai::{
     SymbolReviewAiCancel, SymbolReviewAiGet, SymbolReviewAiPreview, SymbolReviewAiStart,
@@ -254,6 +254,7 @@ use codeskimr_screens::review_ai::{
 use codeskimr_screens::review_ai_ports::{ReviewAiPorts, SettingsFn};
 use codeskimr_screens::review_ai_store::ReviewStore;
 use codeskimr_screens::search::{SearchPorts, SearchQuery};
+use codeskimr_screens::snapshots_delete::{SnapshotsDelete, register_snapshots_delete};
 use codeskimr_storage::SqliteStore;
 #[cfg(test)]
 pub(crate) use consts::PREFERENCES_FILE;
@@ -300,7 +301,7 @@ use level2_revoke::Level2Revoke;
 use locate::ExplorerLocate;
 use log::{LogClear, LogOpenFolder, LogPorts, LogSetLevel, LogStatusCommand, LogTail};
 use lookup::{LookupTools, SearchConstants, SearchSimilar};
-use mcp_log::{McpLogClear, McpLogExport, McpLogList, McpLogSettings, McpLogSettingsSet};
+use mcp_log::{McpLogClear, McpLogExport, McpLogList};
 use patterns::PatternsFind;
 use preferences::{GetPreferences, PreferencesFile, SetPreferences};
 use project_file_open::ProjectFileOpen;
@@ -583,6 +584,7 @@ fn register_retention(
             ports: retention.clone(),
         },
     )?;
+    register_snapshots_delete(registry, catalog.clone())?;
     add(registry, RetentionSetRecent { ports: retention })
 }
 
@@ -703,18 +705,6 @@ fn register_mcp_log(registry: &mut Registry, catalog: &Arc<SqliteStore>) -> Resu
     add(
         registry,
         McpLogClear {
-            log: catalog.clone(),
-        },
-    )?;
-    add(
-        registry,
-        McpLogSettings {
-            log: catalog.clone(),
-        },
-    )?;
-    add(
-        registry,
-        McpLogSettingsSet {
             log: catalog.clone(),
         },
     )
@@ -1027,7 +1017,7 @@ fn expose_database(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<RetentionGet>()?;
     api.expose::<RetentionSet>()?;
     api.expose::<RetentionSetRecent>()?;
-    Ok(())
+    api.expose::<SnapshotsDelete>()
 }
 
 /// Makes every registered command of the UI reachable over REST.
@@ -1100,9 +1090,7 @@ fn expose_scans(api: &mut CommandApi) -> Result<(), CodedError> {
 fn expose_mcp_log(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<McpLogList>()?;
     api.expose::<McpLogExport>()?;
-    api.expose::<McpLogClear>()?;
-    api.expose::<McpLogSettings>()?;
-    api.expose::<McpLogSettingsSet>()
+    api.expose::<McpLogClear>()
 }
 
 /// Makes the commands of the list of jobs reachable over REST.

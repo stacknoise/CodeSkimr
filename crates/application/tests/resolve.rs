@@ -58,6 +58,7 @@ mod tests {
                 max_arguments: None,
                 form: codeskimr_domain::CallForm::Member,
                 return_type: None,
+                type_parameters: None,
                 id,
                 file: FileId::new(file),
                 kind,
@@ -84,6 +85,7 @@ mod tests {
         let position = Position { line: 1, column: 1 };
         PendingReference {
             arguments: None,
+            type_arguments: None,
             from,
             file: FileId::new(file),
             span: Span::new(position, position).expect("span"),
@@ -300,6 +302,53 @@ mod tests {
         );
         assert_eq!(targets(&found), [first, second]);
         assert!(found.iter().all(|r| r.confidence == Confidence::Probable));
+    }
+
+    /// `Tool` and `Tool<T>` side by side, the use in `Shop.Order.Save`; the number of type
+    /// parameters of each is `parameters` (ADR 0274).
+    fn generic_tools(parameters: [Option<u16>; 2]) -> (Shop, [SymbolId; 2]) {
+        let mut shop = shop();
+        let (_, plain) = shop.table.add_tool("One", 3);
+        let (_, generic) = shop.table.add_tool("Two", 4);
+        for (id, count) in [plain, generic].into_iter().zip(parameters) {
+            let symbol = shop
+                .table
+                .symbols
+                .iter_mut()
+                .find(|symbol| symbol.id == id)
+                .expect("tool");
+            symbol.type_parameters = count;
+        }
+        (shop, [plain, generic])
+    }
+
+    fn type_use_with(shop: &Shop, type_arguments: Option<u16>) -> Vec<SymbolId> {
+        let mut pending = occurrence(shop.save, 2, ReferenceKind::TypeUse, "Tool");
+        pending.type_arguments = type_arguments;
+        targets(&resolve(&shop.table, &[pending]))
+    }
+
+    #[test]
+    fn type_arguments_tell_a_generic_type_from_one_of_the_same_name() {
+        let (shop, [plain, generic]) = generic_tools([Some(0), Some(1)]);
+        assert_eq!(type_use_with(&shop, Some(1)), [generic]);
+        assert_eq!(type_use_with(&shop, Some(0)), [plain]);
+    }
+
+    #[test]
+    fn a_name_without_a_count_or_a_type_without_one_is_not_ruled_out() {
+        let (shop, [plain, generic]) = generic_tools([Some(0), Some(1)]);
+        assert_eq!(type_use_with(&shop, None), [plain, generic]);
+        // A type of unknown arity stays a candidate; one that is known to differ goes.
+        let (unknown, [plain, generic]) = generic_tools([Some(0), None]);
+        assert_eq!(type_use_with(&unknown, Some(0)), [plain, generic]);
+        assert_eq!(type_use_with(&unknown, Some(1)), [generic]);
+    }
+
+    #[test]
+    fn no_candidate_is_dropped_when_none_would_be_left() {
+        let (shop, [plain, generic]) = generic_tools([Some(2), Some(1)]);
+        assert_eq!(type_use_with(&shop, Some(0)), [plain, generic]);
     }
 
     #[test]

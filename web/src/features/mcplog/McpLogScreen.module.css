@@ -54,11 +54,6 @@
     flex: 1;
 }
 
-.split {
-    display: flex;
-    align-items: flex-start;
-}
-
 .wrap {
     flex: 1;
     min-width: 0;
@@ -76,14 +71,6 @@
     white-space: nowrap;
 }
 
-.table tbody tr {
-    cursor: pointer;
-}
-
-.selected {
-    background: var(--surface);
-}
-
 .mono {
     font: 12px var(--font-mono);
 }
@@ -91,6 +78,21 @@
 .num {
     text-align: left;
     font-variant-numeric: tabular-nums;
+}
+
+.detailScrim {
+    composes: scrim from "../../shared/ui/InfoDialog.module.css";
+}
+
+.detailDialog {
+    composes: dialog from "../../shared/ui/InfoDialog.module.css";
+    width: min(640px, calc(100vw - 2 * var(--space-16)));
+}
+
+.detailTitle {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
 }
 
 .detailHead {

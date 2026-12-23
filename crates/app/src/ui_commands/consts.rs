@@ -1,6 +1,5 @@
 //! Fixed values of the commands the browser UI uses.
 
-use codeskimr_application::ports::McpLogLevel;
 use codeskimr_codes::i18n;
 
 /// Id of the command that lists the projects.
@@ -262,13 +261,6 @@ pub const AUTH_ME_DESCRIPTION: &str = i18n::COMMAND_AUTH_ME_DESCRIPTION;
 
 /// Longest chain of enclosing symbols in the breadcrumb. Fixed limit (ADR 0221): bounds one answer.
 pub const BREADCRUMB_DEPTH: usize = 8;
-
-/// Rating label of a value within the good range.
-pub const RATING_GOOD: &str = "good";
-/// Rating label of a value within the medium range.
-pub const RATING_MEDIUM: &str = "medium";
-/// Rating label of a value beyond the medium range.
-pub const RATING_POOR: &str = "poor";
 
 /// Id of the command that exports a project as one HTML page.
 pub const EXPORT_HTML: &str = "export.html";
@@ -580,6 +572,8 @@ pub const DATABASE_SIZES_TITLE: &str = i18n::COMMAND_PROJECTS_DATABASE_SIZES_TIT
 pub const DATABASE_SIZES_DESCRIPTION: &str = i18n::COMMAND_PROJECTS_DATABASE_SIZES_DESCRIPTION;
 /// Id of the command that reads how many scans a project keeps (ADR 0133).
 pub const RETENTION_GET: &str = "retention.get";
+/// The number of kept snapshots that means "all of them until the user deletes them" (ADR 0272).
+pub const RETENTION_UNLIMITED: u32 = 0;
 /// Title key of `retention.get`.
 pub const RETENTION_GET_TITLE: &str = i18n::COMMAND_RETENTION_GET_TITLE;
 /// Description key of `retention.get`.
@@ -865,34 +859,15 @@ pub const MCP_LOG_CLEAR: &str = "mcp_log.clear";
 pub const MCP_LOG_CLEAR_TITLE: &str = i18n::COMMAND_MCP_LOG_CLEAR_TITLE;
 /// Description key of `mcp_log.clear`.
 pub const MCP_LOG_CLEAR_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_CLEAR_DESCRIPTION;
-/// Id of the command that shows the MCP switch and the log settings.
-pub const MCP_LOG_SETTINGS: &str = "mcp_log.settings";
-/// Title key of `mcp_log.settings`.
-pub const MCP_LOG_SETTINGS_TITLE: &str = i18n::COMMAND_MCP_LOG_SETTINGS_TITLE;
-/// Description key of `mcp_log.settings`.
-pub const MCP_LOG_SETTINGS_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_SETTINGS_DESCRIPTION;
 /// Id of the command that returns the whole MCP log for saving.
 pub const MCP_LOG_EXPORT: &str = "mcp_log.export";
 /// Title key of `mcp_log.export`.
 pub const MCP_LOG_EXPORT_TITLE: &str = i18n::COMMAND_MCP_LOG_EXPORT_TITLE;
 /// Description key of `mcp_log.export`.
 pub const MCP_LOG_EXPORT_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_EXPORT_DESCRIPTION;
-/// Id of the command that changes the MCP switch or the log level.
-pub const MCP_LOG_SETTINGS_SET: &str = "mcp_log.settings_set";
-/// Title key of `mcp_log.settings_set`.
-pub const MCP_LOG_SETTINGS_SET_TITLE: &str = i18n::COMMAND_MCP_LOG_SETTINGS_SET_TITLE;
-/// Description key of `mcp_log.settings_set`.
-pub const MCP_LOG_SETTINGS_SET_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_SETTINGS_SET_DESCRIPTION;
 /// The version of the answers of the MCP log commands.
 pub const MCP_LOG_SCHEMA: u32 = 1;
 
-/// The levels of the MCP log, in the order of the settings (ADR 0131).
-pub const MCP_LOG_LEVELS: [McpLogLevel; 4] = [
-    McpLogLevel::Off,
-    McpLogLevel::Metadata,
-    McpLogLevel::ParamsShort,
-    McpLogLevel::ParamsFull,
-];
 /// Id of the command that shows the convention rules with their limits and switches (ADR 0134).
 pub const CONVENTIONS_RULES: &str = "conventions.rules";
 /// Title key of `conventions.rules`.

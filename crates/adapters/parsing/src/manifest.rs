@@ -277,6 +277,26 @@ pub struct ArgumentRules {
     pub receiver: Vec<String>,
 }
 
+/// How a pack writes the type parameters of a declaration and the type arguments of a name
+/// (`[generics]`, ADR 0274): the node kinds that hold them. A language in which types of one name
+/// differ in their number of type parameters (C#: `Result` and `Result<T>`) lists them; without the
+/// section a pack counts nothing and no type is ruled out.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GenericRules {
+    /// The node of a declaration that lists its type parameters (`type_parameter_list`).
+    pub declaration_list: String,
+    /// The node of one type parameter inside that list (`type_parameter`).
+    pub declaration_item: String,
+    /// The node of a name written with type arguments (`generic_name`).
+    pub use_node: String,
+    /// The node inside it that lists the type arguments (`type_argument_list`).
+    pub use_list: String,
+    /// The token that separates two type arguments (`,`). The arguments are counted by it, so that
+    /// an unbound name (`typeof(Pair<,>)`), which lists none, still has two.
+    pub use_separator: String,
+}
+
 /// How a pack writes the default value of a parameter in a signature (`[signature]`, ADR 0262).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -571,6 +591,10 @@ pub struct PackManifest {
     /// it a pack counts nothing and no overload is ruled out.
     #[serde(default)]
     pub arguments: Option<ArgumentRules>,
+    /// Which nodes hold type parameters and type arguments (ADR 0274); without it a pack counts
+    /// nothing and no type is ruled out for its number of type parameters.
+    #[serde(default)]
+    pub generics: Option<GenericRules>,
     /// How a default value is written in a signature (ADR 0262); without it the defaults hold.
     #[serde(default)]
     pub signature: Option<SignatureTable>,

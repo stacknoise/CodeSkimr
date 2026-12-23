@@ -37,6 +37,8 @@ use crate::git_history_tickets::{GitHistoryTicket, GitHistoryTickets};
 use crate::groups::{AddGroup, AddSubProjects, ProjectsGroups};
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
 use crate::instructions_inherited::InstructionsInherited;
+use crate::mcp_answer::McpLogAnswer;
+use crate::mcp_settings::{McpLogSettings, McpLogSettingsSet};
 use crate::mcp_usage::McpLogStats;
 use crate::ports::{
     AmbiguousPorts, BasePorts, DriftPorts, GitHistoryPorts, HotspotPorts, PathPorts, TestReachPorts,
@@ -424,6 +426,37 @@ pub fn register_mcp_usage(
 ) -> Result<(), CodedError> {
     registry
         .register(McpLogStats { log, overview })
+        .map_err(CodedError::caused_by)
+}
+
+/// Registers the commands of the MCP switch and the log settings (ADR 0131, ADR 0273).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses a command (registered twice).
+pub fn register_mcp_settings(
+    registry: &mut Registry,
+    log: Arc<dyn McpLog>,
+) -> Result<(), CodedError> {
+    registry
+        .register(McpLogSettings { log: log.clone() })
+        .map_err(CodedError::caused_by)?;
+    registry
+        .register(McpLogSettingsSet { log })
+        .map_err(CodedError::caused_by)
+}
+
+/// Registers the command of the stored answer of a call of the MCP log (ADR 0273).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_mcp_answer(
+    registry: &mut Registry,
+    log: Arc<dyn McpLog>,
+) -> Result<(), CodedError> {
+    registry
+        .register(McpLogAnswer { log })
         .map_err(CodedError::caused_by)
 }
 

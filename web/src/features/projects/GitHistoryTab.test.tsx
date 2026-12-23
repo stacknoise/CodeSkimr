@@ -14,6 +14,8 @@ const OFF = {
   names_in_exports: false,
   commits: 3412,
   authors: 21,
+  ticket_patterns: [],
+  ticket_link: "",
 };
 const ROW = projectRow({});
 
@@ -106,5 +108,24 @@ describe("tab Git history", () => {
       target: { value: "initials" },
     });
     await waitFor(() => expect(callsOf("git_history.set")).toHaveLength(1));
+  });
+
+  it("saves the ticket patterns and the link template apart from the other settings", async () => {
+    await opened();
+    const save = screen.getByRole("button", { name: "Save tickets" });
+    expect((save as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.input(screen.getByLabelText("Own ticket patterns"), {
+      target: { value: "  ABC-(\\d+)\n\n" },
+    });
+    fireEvent.input(screen.getByLabelText("Link template"), {
+      target: { value: "https://tracker.example/{id}" },
+    });
+    fireEvent.click(save);
+    await waitFor(() => expect(callsOf("git_history.set")).toHaveLength(1));
+    expect(callsOf("git_history.set")[0]).toMatchObject({
+      project: ROW.id,
+      ticket_patterns: ["ABC-(\\d+)"],
+      ticket_link: "https://tracker.example/{id}",
+    });
   });
 });

@@ -13,6 +13,17 @@ export interface McpCall {
   result_count: number | null;
   snapshot: number | null;
   code: string | null;
+  /** Whether an answer is stored for the call (ADR 0273). */
+  has_answer: boolean;
+}
+
+/** The answer of `mcp_log.answer`: the stored text of one call, `null` if it has none. */
+export interface McpAnswerOut {
+  schema: number;
+  id: number;
+  text: string | null;
+  /** The stored text was cut at the limit. */
+  cut: boolean;
 }
 
 /** The answer of `mcp_log.list`. */
@@ -42,6 +53,8 @@ export interface McpSettings {
   stdio: boolean;
   http: boolean;
   level: string;
+  /** `keep` if the answers of new calls are stored, else `discard` (ADR 0273). */
+  answers: string;
   levels: string[];
   rows: number;
   bytes: number;

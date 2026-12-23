@@ -162,7 +162,7 @@ Der Reiter „Vorschläge“ listet, was Agenten vorgeschlagen haben und worübe
 
 ### Bedienung
 
-- Wählen Sie einen Vorschlag, um ihn zu lesen.
+- Wählen Sie einen Vorschlag (Klick auf die Zeile), um ihn zu lesen: Er öffnet sich in einem Popup über der Liste. Esc, das Kreuz oder ein Klick daneben schließt das Popup ohne Entscheidung.
 - „Freigeben“ bleibt grau, bis Sie bestätigen, dass Sie den ganzen Text gelesen haben; er wird dann eine Anweisung für alle Agenten.
 - Mit „Bearbeiten und freigeben“ ändern Sie den Text vorher.
 - „Ablehnen“ wirft den Vorschlag weg und behält den freigegebenen Text.

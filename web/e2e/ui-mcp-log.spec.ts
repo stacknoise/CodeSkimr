@@ -1,5 +1,5 @@
 // The screen "MCP log" and the tab "MCP" of the settings (ADR 0131, mock 54): the table of the
-// calls of agents with its detail panel, the switch and the question before it goes off. The server
+// calls of agents with the dialog of a call, the switch and the question before it goes off. The server
 // is the real one; the log and the settings are answered by the test, because no agent calls the
 // test server. `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/mcp-log/.
 import path from "node:path";
@@ -29,6 +29,7 @@ const CALLS = [
     result_count: 37,
     snapshot: 12,
     code: null,
+    has_answer: false,
   },
   {
     id: 2,
@@ -44,6 +45,7 @@ const CALLS = [
     result_count: 8,
     snapshot: 12,
     code: null,
+    has_answer: false,
   },
   {
     id: 1,
@@ -59,6 +61,7 @@ const CALLS = [
     result_count: null,
     snapshot: null,
     code: "MCP-202",
+    has_answer: false,
   },
 ];
 
@@ -68,6 +71,7 @@ const SETTINGS = {
   stdio: true,
   http: true,
   level: "params_short",
+  answers: "discard",
   levels: ["off", "metadata", "params_short", "params_full"],
   rows: 3,
   bytes: 4_096,
@@ -130,8 +134,8 @@ for (const theme of THEMES) {
       await page.getByRole("switch", { name: "Errors only" }).check();
       await expect(page.getByText("1 of 1 calls")).toBeVisible();
       await page.getByRole("switch", { name: "Errors only" }).uncheck();
-      await table.getByText("find_usages").click();
-      const detail = page.getByRole("complementary");
+      await table.getByRole("button", { name: "find_usages" }).click();
+      const detail = page.getByRole("dialog");
       await expect(detail.getByText(/"depth"/)).toBeVisible();
       await expect(detail.getByRole("button", { name: "Show answer" })).toBeDisabled();
       await shot(page, SHOTS, `ui-mcp-log-${theme}`, info);
@@ -153,6 +157,22 @@ for (const theme of THEMES) {
       await shot(page, SHOTS, `ui-mcp-chip-off-${theme}`, info, STATUS_BAR);
       await off.click();
       await expect(page.getByRole("table", { name: "Calls through MCP" })).toBeVisible();
+    });
+
+    test(`shows the tab Set up an agent with the note on the project, ${theme}`, async ({
+      page,
+      harness,
+    }, info) => {
+      await setTheme(page, theme);
+      await fakeLog(page);
+      await signIn(page, harness, `mcpagent${theme}`);
+      await page.getByRole("link", { name: "Settings", exact: true }).click();
+      await page.getByRole("tab", { name: "MCP", exact: true }).click();
+      await page.getByRole("tab", { name: "Set up an agent", exact: true }).click();
+      await expect(
+        page.getByText(/must be added to CodeSkimr and scanned once first/),
+      ).toBeVisible();
+      await shot(page, SHOTS, `ui-mcp-agent-setup-${theme}`, info);
     });
 
     test(`asks before MCP goes off, ${theme}`, async ({ page, harness }, info) => {

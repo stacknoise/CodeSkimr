@@ -5,11 +5,15 @@ import type { SortState } from "../../shared/table/sort";
 /** Ids of the commands of the screen and the tab (crates/app/src/ui_commands/consts.rs). */
 export const COMMAND = {
   list: "mcp_log.list",
+  answer: "mcp_log.answer",
   clear: "mcp_log.clear",
   settings: "mcp_log.settings",
   settingsSet: "mcp_log.settings_set",
   stats: "mcp_log.stats",
 } as const;
+
+/** The values of `answers` of the settings (crates/application/src/consts.rs). */
+export const ANSWERS = { keep: "keep", discard: "discard" } as const;
 
 /** Id of the command of the tab "Set up an agent" of the MCP settings (ADR 0248). */
 export const AGENT_SETUP_COMMAND = "agent_setup.get";
@@ -122,8 +126,8 @@ export const LINK_TAG = "a";
 /** The level that keeps the parameters as they came; choosing it asks first. */
 export const LEVEL_FULL = "params_full";
 
-/** The key under which the width of the side panel is remembered. */
-export const PANEL_PANE_KEY = "mcplog.panel";
+/** The id of the title of the dialog of one call (the dialog points to it). */
+export const DETAIL_TITLE_ID = "mcp-log-detail-title";
 
 /** The views of the screen. */
 export const VIEW = { calls: "calls", usage: "usage" } as const;

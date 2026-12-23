@@ -21,6 +21,7 @@ Owner: `codeskimr`
 | APP-605 | `project_file_open_failed` | error | yes | 1.1.0 | The system did not start a program for the project file. |
 | APP-606 | `log_folder_open_failed` | error | yes | 1.1.0 | The system did not open the folder of the log files. |
 | APP-607 | `log_file_unavailable` | error | yes | 1.1.0 | The log file does not exist, cannot be read or cannot be emptied. |
+| APP-608 | `autostart_failed` | error | yes | 2.0.0 | The start with the login of the user could not be switched on, switched off or read. |
 
 ## CFG – Configuration
 
@@ -68,6 +69,7 @@ Owner: `codeskimr_application`
 | PRJ-111 | `sub_project_name_taken` | error | no | 1.1.0 | The name of a new sub project is used by another project or twice in the same request; the name of a sub project is unique among all projects (ADR 0256). |
 | PRJ-112 | `repo_file_not_adoptable` | error | no | 1.1.0 | The repository of a Git project has no `.codeskimr.toml` to take over, or the project has a local project file already (ADR 0255). Nothing is copied. |
 | PRJ-113 | `sub_projects_choice_missing` | error | no | 1.1.0 | A main project with sub projects cannot be removed without saying what happens to them: remove them too, or keep them as projects without a main project (ADR 0256). |
+| PRJ-120 | `project_newest_snapshot_kept` | error | no | 2.0.0 | The newest snapshot of a project cannot be deleted: the views and the next scan build on it (ADR 0272). Nothing is deleted. |
 | PRJ-201 | `project_not_found` | error | no | 0.1.0 | No project with this id exists. |
 | PRJ-301 | `project_already_registered` | error | no | 0.1.0 | A project with the same source is already registered. |
 | PRJ-302 | `snapshot_in_progress` | error | no | 0.1.0 | A scan for this project is already running, in this or in another program. |

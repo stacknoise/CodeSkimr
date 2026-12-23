@@ -31,6 +31,8 @@ Notes on the entry:
 
 ## Other agents
 
+![The tab Set up an agent in the MCP settings](../../screenshots/mcp-log/ui-mcp-agent-setup-petrol.png)
+
 - **Texts to copy:** The tab "Set up an agent" in the settings under "MCP" shows the same texts. On the left, choose a project or enter a folder and switch on "Short tool list" if you want it; on the right, copy each text with its button, one tab for each file. `codeskimr agent-setup --project /path/to/your/project` prints the entry for `.mcp.json`, a section for `CLAUDE.md` and example hooks. Nothing is written; you copy the texts into your own files. With `--tools core` the entry already asks for the short tool list.
 - **Shorter tool list:** add `--tools core` to the start command (`codeskimr mcp --project /path --tools core`). The agent then sees only the twelve tools that most conversations use, which saves context; the other tools (for example writing the architecture rules) are neither listed nor callable. Without the option the agent sees all tools.
 - **Claude Code:** `claude mcp add codeskimr -- codeskimr mcp --project /path/to/your/project`. With `--scope project` the entry is written to the file `.mcp.json` of the project folder and applies to everyone who works in it; the default is only for you in this folder. `claude mcp list` shows whether the entry is there and starts.
@@ -235,9 +237,9 @@ The page "Exists already?" in the navigation asks the same questions as `find_co
 
 ## The MCP log in the app
 
-The page "MCP log" in the navigation shows every call that an agent or tool made through MCP: when, which client (name and version in their own columns; the version is what follows the last space if it starts with a digit, otherwise it stays empty), which tool, for which project and symbol, how long it took, how big the answer was and whether it failed.
+The page "MCP log" in the navigation shows every call that an agent or tool made through MCP: when, which client (name and version in their own columns; the version is what follows the last space if it starts with a digit, otherwise it stays empty), which tool, for which project and symbol, how long it took, how big the answer was and whether it failed. If the agent names no project, the log shows the project the MCP server really used, that is its default project (for example the one from `--project` or the working folder), also for tools that need no project; older entries stay empty.
 
-A click on a row opens its parameters at the side; a click on the symbol name shows it in the explorer. The answers themselves are never stored, so "Show answer" stays grey.
+A click on the tool name of a row opens the details of the call and its parameters in a window (Esc or "Close" closes it); a click on the symbol name shows it in the explorer. The answers themselves are in the log only if the switch "Keep answers" of the MCP settings was on when the call started. Then "Show answer" shows the text in the window; otherwise the button stays grey and says why.
 
 The filter narrows by client, tool and project, shows errors only, or searches symbols and parameters; "Live" reads the log again every two seconds, and "Export as JSON" saves what is shown. "Clear log" asks first.
 
@@ -250,7 +252,7 @@ The tab "Usage" on the same page adds the calls up. It shows how many calls and 
 | How much does the tool list cost per session? | "Tool list"                                           |
 | Do some answers get too big?                  | "Answer (median)" and "Answer (95 %)"                 |
 
-The tab "MCP" in the settings has two tabs, "Set up MCP" and "Set up an agent" (see above). "Set up MCP" switches MCP off and on (all of it, or standard input and output and HTTP apart) and chooses what the log keeps: nothing, metadata only, short parameters (the default) or full parameters. A change reaches a running agent within a second; while MCP is off, agents see no tools and every call answers `MCP-204`. The log keeps 7 days, 10,000 calls and 64 MB at most. Secrets in parameters are removed before anything is stored.
+The tab "MCP" in the settings has two tabs, "Set up MCP" and "Set up an agent" (see above). "Set up MCP" switches MCP off and on (all of it, or standard input and output and HTTP apart) and chooses what the log keeps: nothing, metadata only, short parameters (the default) or full parameters. A change reaches a running agent within a second; while MCP is off, agents see no tools and every call answers `MCP-204`. The log keeps 7 days, 10,000 calls and 64 MB at most. Secrets in parameters are removed before anything is stored. The switch "Keep answers" (off by default) makes the log also keep the text of the answers of new calls, cut at 16 KB and without secrets. Answers can contain source code and make the log larger, so CodeSkimr asks before it is switched on. Calls that are already in the log do not get an answer afterwards. Everyone who may read source text (everyone who has the token) can read the stored answers. "Clear log" deletes the answers with the calls; switching off does not delete them, they go with their calls after 7 days, at 10,000 calls or at 64 MB. The answers count in those 64 MB.
 
 The status bar shows a chip "MCP on" or "MCP off" at all times. While MCP is off the chip is red, so that nobody wonders why an agent gets no tools; a click opens the MCP log.
 

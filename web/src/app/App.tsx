@@ -12,6 +12,7 @@ import { ConnectionScreen } from "../features/session/ConnectionScreen";
 import { GraphScreen } from "../features/graph/GraphScreen";
 import { PathScreen } from "../features/path/PathScreen";
 import { ExplorerScreen } from "../features/explorer/ExplorerScreen";
+import { clearWaiting, refreshWaiting, watchWaiting } from "../features/alerts/waiting";
 import { listenToScans } from "../features/scan/events";
 import { refreshJobs } from "../features/scan/jobs";
 import { DriftScreen } from "../features/drift/DriftScreen";
@@ -33,6 +34,7 @@ import { useSearchShortcut } from "../features/search/keys";
 import { focusSearch, openAdvancedSearch } from "../features/search/search";
 import { UsagesScreen } from "../features/usages/UsagesScreen";
 import { CompareScreen } from "../features/compare/CompareScreen";
+import { TicketsScreen } from "../features/tickets/TicketsScreen";
 import { StatusBar } from "../features/status/StatusBar";
 import { SettingsScreen } from "../features/settings/SettingsScreen";
 import { t } from "../shared/i18n/i18n";
@@ -47,6 +49,7 @@ import {
   ANNOTATIONS_ROUTE,
   CODES_ROUTE,
   COMPARE_ROUTE,
+  TICKETS_ROUTE,
   EXPLORER_ROUTE,
   FLUSH_PATHS,
   FOOTER_ROUTES,
@@ -106,6 +109,7 @@ const SCREENS: ScreenTable = [
   [PATTERN_PLACES_ROUTE.path, PatternPlacesScreen],
   [USAGES_ROUTE.path, UsagesScreen],
   [COMPARE_ROUTE.path, CompareScreen],
+  [TICKETS_ROUTE.path, TicketsScreen],
 ];
 
 /** The screen of the current path. */
@@ -142,6 +146,8 @@ function followProjectOnBell() {
     hideDrawer();
     if (sessionState().kind === KIND.connected) {
       void refreshCount(project);
+      clearWaiting();
+      void refreshWaiting(project);
     }
   });
 }
@@ -151,6 +157,7 @@ function listenWhileConnected() {
   createEffect(() => {
     if (sessionState().kind === KIND.connected) {
       onCleanup(listenToScans());
+      onCleanup(watchWaiting());
       void refreshJobs();
     }
   });

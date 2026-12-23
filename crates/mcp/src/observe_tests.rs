@@ -99,3 +99,84 @@ fn the_flags_of_an_answer_are_read_from_its_structure() {
     assert!(!flag_at(Some(&wrong), &[ANSWER_PRELIMINARY]));
     assert!(!flag_at(None, &[ANSWER_PRELIMINARY]));
 }
+
+#[test]
+fn a_long_answer_is_cut_at_a_line_break_so_that_no_half_secret_stays() {
+    let line = "x".repeat(99);
+    let text = std::iter::repeat_n(line.as_str(), 300)
+        .collect::<Vec<_>>()
+        .join("\n");
+    let answer = fit_answer(text);
+    assert!(answer.cut);
+    assert!(answer.text.len() <= LOG_ANSWER_TEXT_MAX);
+    assert!(answer.text.ends_with(&line), "the cut is inside a line");
+    let short = fit_answer(String::from("ok"));
+    assert_eq!((short.text.as_str(), short.cut), ("ok", false));
+}
+
+#[test]
+fn a_cut_answer_without_a_line_break_loses_the_half_token_at_its_end() {
+    let secret = "ghp_abcdefghijklmnopqrstuvwxyz0123456789";
+    let head = "{\"a\":\"".to_owned() + &"x ".repeat(LOG_ANSWER_TEXT_MAX / 2);
+    let text = head[..LOG_ANSWER_TEXT_MAX - 10].to_owned() + secret;
+    let answer = fit_answer(text);
+    assert!(answer.cut);
+    assert!(!answer.text.contains("ghp_"), "a half token stays");
+    assert!(answer.text.len() <= LOG_ANSWER_TEXT_MAX);
+    let one_token = fit_answer("a".repeat(LOG_ANSWER_TEXT_MAX + 1));
+    assert_eq!((one_token.text.as_str(), one_token.cut), ("", true));
+}
+
+#[test]
+fn an_answer_of_exactly_the_limit_is_kept_whole_and_one_byte_more_is_cut() {
+    let at_limit = fit_answer("y".repeat(LOG_ANSWER_TEXT_MAX));
+    assert_eq!(
+        (at_limit.text.len(), at_limit.cut),
+        (LOG_ANSWER_TEXT_MAX, false)
+    );
+    let over = fit_answer(format!("{}\nzz", "y".repeat(LOG_ANSWER_TEXT_MAX - 1)));
+    assert!(over.cut);
+    assert_eq!(over.text.len(), LOG_ANSWER_TEXT_MAX - 1);
+}
+
+#[test]
+fn a_line_break_at_the_very_start_does_not_cut_the_answer_to_its_first_line() {
+    let text = format!("head\n{}", "{\"a\":1,".repeat(LOG_ANSWER_TEXT_MAX / 7 + 10));
+    let answer = fit_answer(text);
+    assert!(answer.cut);
+    assert!(answer.text.len() > LOG_ANSWER_TEXT_MAX / 2);
+}
+
+fn pending(project: Option<u64>) -> Pending {
+    Pending {
+        started: Instant::now(),
+        at_ms: 0,
+        client: String::new(),
+        keep_answer: false,
+        transport: McpTransport::Stdio,
+        tool: String::new(),
+        shaped: Shaped {
+            project,
+            ..Shaped::default()
+        },
+    }
+}
+
+#[test]
+fn a_call_without_a_project_argument_is_logged_with_the_default_project() {
+    assert_eq!(
+        pending(None).with_default_project(Some(9)).shaped.project,
+        Some(9)
+    );
+    assert_eq!(
+        pending(Some(3))
+            .with_default_project(Some(9))
+            .shaped
+            .project,
+        Some(3)
+    );
+    assert_eq!(
+        pending(None).with_default_project(None).shaped.project,
+        None
+    );
+}

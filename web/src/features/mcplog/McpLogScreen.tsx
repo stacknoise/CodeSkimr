@@ -53,7 +53,9 @@ import styles from "./McpLogScreen.module.css";
 import { bindSortToAddress } from "../../shared/table/addressSort";
 
 const columns = createTableColumns(MCP_LOG_TABLE_KEY, COLUMNS);
-const [selected, setSelected] = createSignal<number | null>(null);
+/** The call whose dialog is open. The call itself is kept, not looked up in the list again, so the
+ * dialog stays while the live reading pushes the call out of the list. */
+const [selected, setSelected] = createSignal<McpCall | null>(null);
 
 /** Forgets the filter, the sort and the choice of a call (the tests of the screen). */
 export function resetMcpScreen(): void {
@@ -114,19 +116,22 @@ function Status(props: { call: McpCall }) {
   );
 }
 
-/** One row of the table; pressing it opens the detail panel. */
+/** The tool of a call as the one link that opens the dialog of the call. */
+function ToolCell(props: { call: McpCall }) {
+  return <LinkButton onClick={() => setSelected(props.call)}>{props.call.tool}</LinkButton>;
+}
+
+/** One row of the table; the tool in it opens the dialog of the call. */
 function Row(props: { call: McpCall }) {
   const language = () => currentLanguage();
   return (
-    <tr
-      class={selected() === props.call.id ? styles.selected : undefined}
-      aria-selected={selected() === props.call.id}
-      onClick={() => setSelected(props.call.id)}
-    >
+    <tr>
       <td class={styles.mono}>{stamp(props.call.at_ms, language())}</td>
       <td title={props.call.client}>{splitClient(props.call.client).name}</td>
       <td>{splitClient(props.call.client).version}</td>
-      <td class={styles.mono}>{props.call.tool}</td>
+      <td class={styles.mono}>
+        <ToolCell call={props.call} />
+      </td>
       <td>{props.call.project === null ? "" : projectName(props.call.project)}</td>
       <td class={styles.mono} title={props.call.symbol ?? undefined}>
         <SymbolCell call={props.call} />
@@ -231,11 +236,11 @@ function OffNotice() {
   );
 }
 
-/** The table, the count of what is shown and the detail panel of the selected call. */
+/** The table, the count of what is shown and the dialog of the chosen call. */
 function CallsView() {
   const empty = () => mcpLoaded() && mcpChoices().clients.length === 0 && mcpFailure() === null;
   const shown = () => mcpCalls();
-  const chosen = () => mcpCalls().find((call) => call.id === selected());
+  const chosen = selected;
   return (
     <Show when={!empty()} fallback={<p class={styles.note}>{t(I18N_KEYS.MCP_LOG_EMPTY)}</p>}>
       <Filters
@@ -253,17 +258,15 @@ function CallsView() {
           {t(I18N_KEYS.MCP_LOG_SYMBOL_GONE)}
         </p>
       </Show>
-      <div class={styles.split}>
-        <Show
-          when={shown().length > 0}
-          fallback={<p class={styles.note}>{t(I18N_KEYS.MCP_LOG_NONE_MATCH)}</p>}
-        >
-          <Table shown={shown()} />
-        </Show>
-        <Show when={chosen()}>
-          {(call) => <Detail call={call()} onClose={() => setSelected(null)} />}
-        </Show>
-      </div>
+      <Show
+        when={shown().length > 0}
+        fallback={<p class={styles.note}>{t(I18N_KEYS.MCP_LOG_NONE_MATCH)}</p>}
+      >
+        <Table shown={shown()} />
+      </Show>
+      <Show when={chosen()}>
+        {(call) => <Detail call={call()} onClose={() => setSelected(null)} />}
+      </Show>
     </Show>
   );
 }
@@ -312,7 +315,7 @@ function useLogReading() {
   });
 }
 
-/** The screen "MCP log": every call of an agent through MCP, as a table with a detail panel
+/** The screen "MCP log": every call of an agent through MCP, as a table whose tools open the dialog of a call
  * (ADR 0131). */
 export function McpLogScreen() {
   useLogReading();

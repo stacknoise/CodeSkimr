@@ -8,7 +8,8 @@ import { busyReason } from "../projects/busy";
 import { size } from "../projects/format";
 import type { ProjectRow } from "../projects/types";
 import { Button } from "../../shared/ui/Button";
-import { createRetention, deletedBy, validCount } from "./keptScans";
+import { BYTES_PER_MB } from "./consts";
+import { createRetention, deletedBy, UNLIMITED, validCount } from "./keptScans";
 import type { RetentionAnswer } from "./types";
 import styles from "./Retention.module.css";
 import { TextInput } from "../../shared/ui/TextInput";
@@ -34,6 +35,20 @@ export function Pending(props: { answer: RetentionAnswer }) {
   return (
     <p class={styles.pending} role="status">
       {t(I18N_KEYS.SCAN_RETENTION_CONFIRM, { count: deletedBy(props.answer, props.answer.count) })}
+    </p>
+  );
+}
+
+/** Warns that the file of the project is larger than `snapshots.warn_size_mb` and says what helps
+ * (ADR 0272). */
+export function SizeWarning(props: { bytes: number; answer: RetentionAnswer }) {
+  const language = () => currentLanguage();
+  return (
+    <p class={styles.pending} role="status">
+      {t(I18N_KEYS.SCAN_SIZE_WARNING, {
+        size: size(props.bytes, language()),
+        limit: size(props.answer.warn_size_mb * BYTES_PER_MB, language()),
+      })}
     </p>
   );
 }
@@ -158,6 +173,14 @@ function RecentPart(props: { answer: RetentionAnswer; state: State; off?: string
   );
 }
 
+/** Where the number of a project without its own comes from: the configured number, or the
+ * default that keeps every snapshot until the user deletes it (ADR 0272). */
+function defaultSource(answer: RetentionAnswer): string {
+  return answer.default === UNLIMITED
+    ? t(I18N_KEYS.SCAN_RETENTION_SOURCE_UNLIMITED)
+    : t(I18N_KEYS.SCAN_RETENTION_SOURCE_DEFAULT, { count: answer.default });
+}
+
 /** The number of kept snapshots: where it comes from, the field, and what the next scan deletes. */
 function KeptPart(props: {
   row: ProjectRow;
@@ -168,9 +191,7 @@ function KeptPart(props: {
   return (
     <>
       <p class={styles.note}>
-        {props.answer.own
-          ? t(I18N_KEYS.SCAN_RETENTION_SOURCE_OWN)
-          : t(I18N_KEYS.SCAN_RETENTION_SOURCE_DEFAULT, { count: props.answer.default })}
+        {props.answer.own ? t(I18N_KEYS.SCAN_RETENTION_SOURCE_OWN) : defaultSource(props.answer)}
         {" · "}
         {t(I18N_KEYS.SCAN_RETENTION_HELD, { kept: props.answer.kept, max: props.answer.max })}
       </p>

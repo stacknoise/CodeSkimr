@@ -330,7 +330,7 @@ codeskimr/
   - `type_summary` – the metric strip
 - **Statistics (ADR 0091, ADR 0121):** `symbol_statistics` (one row per type and callable with usage counts, measured values, test flag and the place in the order of path and name), `statistics_facets` and `statistics_complexity` (counts per group) and `snapshot_statistics` (which test folders the rows were counted for); a usage is counted for production or for test code by the symbol it comes from (ADR 0121). Unlike the read models above they are **not** written in the transaction of the snapshot but right after it, in a thread of their own, so that the scan keeps its budget; a snapshot without these rows is valid and gets them at the first question of the statistics screen. A level 2 import deletes the rows of the snapshots it changed.
 - **Scope (ADR 0102):** the tables `scope_languages` and `scope_folders` in the file of the project hold the languages and folders the project leaves out; they are not tied to a snapshot and not touched by retention. An empty scope covers everything.
-- **Retention:** keep the last N snapshots per project (configurable, default from `config/default.toml`; a project can choose its own N, which the table `project_settings` of its file holds under the key `retention_count`, ADR 0133). The log of the scans (`scan_log`) keeps the newest M scans of the project (`scans.recent_count`, key `recent_count` per project) plus the row of the scan that wrote each kept snapshot (ADR 0155). Each snapshot also stores how long its scan took and how many files it changed (`duration_ms`, `files_changed`, ADR 0097). Two retained snapshots can be compared (symbols added, removed, changed, moved) and the usages that a change hits are listed (ADR 0097).
+- **Retention:** by default every snapshot is kept until a person deletes it (ADR 0272; `snapshots.retention_count = 0`); with a number N the last N snapshots per project are kept (configurable, default from `config/default.toml`; a project can choose its own N, which the table `project_settings` of its file holds under the key `retention_count`, ADR 0133). The log of the scans (`scan_log`) keeps the newest M scans of the project (`scans.recent_count`, key `recent_count` per project) plus the row of the scan that wrote each kept snapshot (ADR 0155). Each snapshot also stores how long its scan took and how many files it changed (`duration_ms`, `files_changed`, ADR 0097). Two retained snapshots can be compared (symbols added, removed, changed, moved) and the usages that a change hits are listed (ADR 0097).
 - **Annotations (ADR 0068):** the tables `annotation`, `annotation_baseline` and `alert` are not tied to a snapshot and are not touched by retention. A symbol is found again by kind, qualified name and parameter types; moving a file to another package of a folder language is a rename (ADR 0119). Dismissed alerts are kept for `annotations.dismissed_retention_days`.
 - **Instructions (ADR 0153):** the tables `instruction` and `instruction_proposal` in the file of the project hold the texts that agents and people write about the project, with scope, visibility, status, origin and a revision that counts every change (no history). They are not tied to a snapshot and not touched by retention. The setting `instructions.agent_write` of a project lives in the catalog table `instruction_state`, so a project file cannot set it. The column `instruction.approved_by` names the person who approved a text; only the server sets it, from the proof of the UI, and `NULL` means that no person did or that it is not known (a text stored before the column existed).
 - Schema migrations are versioned SQL files in `crates/adapters/storage/migrations/` (one set for the catalog, one for the project files), applied when a file is opened.
@@ -489,7 +489,7 @@ The registry generates:
 ### 10.2 CLI
 
 ```
-codeskimr                         start the app, open the browser (Windows, macOS: in the system tray, ADR 0067; --console stays in the window)
+codeskimr                         start the app, open the browser (Windows, macOS: in the system tray, ADR 0067; --console stays in the window; --autostart is the start at login without the browser, ADR 0271)
 codeskimr scan <path|git-url>     scan and print a summary (--json for machines, --watch to keep scanning on changes)
 codeskimr serve                   start the server without opening a browser
 codeskimr mcp                     MCP over stdio
@@ -523,7 +523,7 @@ The local commands run as the local owner without login. After 1.0 the team edit
 - **Transports:**
   - stdio: `codeskimr mcp`, for Claude Code, Cursor and similar tools.
   - Streamable HTTP at `/mcp`, when the app is running. The agent then shares the in-memory index; nothing is scanned twice.
-- **Call log and switch (ADR 0131):** every authenticated tool call is written to the catalog by a writer thread through a bounded queue, so a call never waits for the database: client, tool, project, symbol, parameters in the form of the log level (default: free text only as its length), duration, size and error code of the answer, never the answer. Rows are kept for 7 days, at most 10 000 rows and 64 MB. A master switch and a flag for each transport, stored in the catalog and read by every process once per second, refuse every call with `MCP-204` while off. The UI shows the log and sets the switch (`mcp_log.*`).
+- **Call log and switch (ADR 0131):** every authenticated tool call is written to the catalog by a writer thread through a bounded queue, so a call never waits for the database: client, tool, project, symbol, parameters in the form of the log level (default: free text only as its length), duration, size and error code of the answer, and the text of the answer only while the switch `answers` is on (default off, ADR 0273). Rows are kept for 7 days, at most 10 000 rows and 64 MB. A master switch and a flag for each transport, stored in the catalog and read by every process once per second, refuse every call with `MCP-204` while off. The UI shows the log and sets the switch (`mcp_log.*`).
 - **Purpose:** to be a code agent's reference during development, so that it **reuses instead of duplicating** and **follows the architecture instead of guessing**.
 
 | Tool | Input | Output (compact) |
@@ -804,7 +804,7 @@ fn login_with_retry(store: &impl CredentialStore, client: &impl LoginClient, id:
   - metric thresholds (CC ≤ 5 good, ≤ 10 medium; MI ≥ 55 good, ≥ 35 medium; instability ≤ 0.5 stable, ≤ 0.8 medium)
   - performance budgets (section 16)
   - MCP limits
-  - snapshot retention (`snapshots.retention_count` (5), `snapshots.retention_max` (20, the most a project may be set to keep, ADR 0133); a project can set its own number, kept in its file)
+  - snapshot retention (`snapshots.retention_count` (0: keep all until the user deletes them, ADR 0272), `snapshots.retention_max` (20, the most a project may be set to keep, ADR 0133); a project can set its own number, kept in its file)
   - the log of the scans (`scans.recent_count` (5), `scans.recent_max` (50, the most a project may be set to list, ADR 0155); a project can set its own number, kept in its file)
   - sub projects (`projects.stale_hint` (1, in days): where the newest scans of the sub projects named by bridge rules lie further apart, the page and the answers say that one is older, ADR 0256)
   - watcher debounce
@@ -1202,6 +1202,7 @@ This is the catalogue of `errors/error-codes.toml` as of 2026-11-21 (`docs/error
 | APP-602 | `language_packs_unavailable` | The language packs built into the program could not be written to the data directory. |
 | APP-603 | `tray_start_failed` | The program could not start itself in the background or show its tray icon. |
 | APP-604 | `confirm_window_failed` | The console window for the level 2 confirmation could not be started; the screen shows the command instead. |
+| APP-608 | `autostart_failed` | The start with the login of the user could not be switched on, switched off or read. |
 | CFG-101 | `config_invalid_value` | A configuration value is outside its allowed range or has the wrong type. |
 | CFG-102 | `config_parse_failed` | A configuration file is not valid TOML. |
 | CFG-103 | `config_unknown_key` | A configuration file or flag sets a key that does not exist. |
@@ -1211,6 +1212,7 @@ This is the catalogue of `errors/error-codes.toml` as of 2026-11-21 (`docs/error
 | PRJ-103 | `project_scope_invalid` | The scope of a project names a folder that is not a folder inside the project (empty, absolute, with a drive, or leaving the project through ..), a language with an invalid name, or more entries than scan.max_scope_entries allows. |
 | PRJ-104 | `project_retention_invalid` | The number of snapshots a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count). |
 | PRJ-105 | `project_recent_scans_invalid` | The number of last scans a project lists is 0 or above the limit (the larger of scans.recent_max and scans.recent_count). |
+| PRJ-120 | `project_newest_snapshot_kept` | The newest snapshot of a project cannot be deleted (ADR 0272). |
 | PRJ-201 | `project_not_found` | No project with this id exists. |
 | PRJ-301 | `project_already_registered` | A project with the same source is already registered. |
 | PRJ-302 | `snapshot_in_progress` | A scan for this project is already running, in this or in another program. |

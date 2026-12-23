@@ -28,6 +28,7 @@ import { settingsTab, showSettingsTab } from "./tab";
 import { ThirdPartyPanel } from "./ThirdPartyPanel";
 import { IndexerMemoryPanel } from "./IndexerMemoryPanel";
 import { IndexersPanel } from "./IndexersPanel";
+import { AutostartPanel } from "./AutostartPanel";
 import { AiPanel } from "./AiPanel";
 import { McpPanel } from "../mcplog/McpPanel";
 import { EditorsPanel } from "./EditorsPanel";
@@ -184,12 +185,14 @@ function InfoPage() {
   );
 }
 
-/** The panels of the tab "Appearance". */
-function AppearancePanels() {
+/** The tab "Appearance": theme, language, the start with the login, the language colours and the
+ * marks of what a scan changed. */
+function AppearancePage() {
   return (
     <>
       <ThemePanel />
       <LanguagePanel />
+      <AutostartPanel />
       <LanguageColorsPanel />
       <LiveChangesPanel />
     </>
@@ -201,7 +204,7 @@ function TabPage() {
   return (
     <Switch>
       <Match when={settingsTab() === SETTINGS_TAB.appearance}>
-        <AppearancePanels />
+        <AppearancePage />
       </Match>
       <Match when={settingsTab() === SETTINGS_TAB.analysis}>
         <IndexersPanel />

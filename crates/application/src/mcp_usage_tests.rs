@@ -20,6 +20,7 @@ fn call(client: &str, at_ms: i64, tool: &str, bytes: u64) -> McpCall {
         preliminary: false,
         stale: false,
         code: None,
+        answer: None,
     }
 }
 

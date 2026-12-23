@@ -4,11 +4,21 @@ import { failed, type Failure } from "../explorer/failure";
 import { projectsReadCount, refreshProjects } from "../projects/projects";
 import type { ProjectRow } from "../projects/types";
 import {
+  BYTES_PER_MB,
   COMMAND_RETENTION_GET,
   COMMAND_RETENTION_SET,
   COMMAND_RETENTION_SET_RECENT,
 } from "./consts";
 import type { RetentionAnswer } from "./types";
+
+/** The number of kept snapshots that means "all of them until the user deletes them" (ADR 0272). */
+export const UNLIMITED = 0;
+
+/** The size of the file of the project in bytes if it is above the warning limit, else `null`. */
+export function overLimit(row: ProjectRow, answer: RetentionAnswer): number | null {
+  const bytes = row.database?.size_bytes ?? 0;
+  return bytes > answer.warn_size_mb * BYTES_PER_MB ? bytes : null;
+}
 
 /** The number in the field as a whole number from 1 to `max`, or `undefined`. */
 export function validCount(draft: string, max: number): number | undefined {
@@ -20,7 +30,8 @@ export function validCount(draft: string, max: number): number | undefined {
 
 /** How many scans the next scan would delete after `count` (`null`: the default). */
 export function deletedBy(answer: RetentionAnswer, count: number | null): number {
-  return Math.max(0, answer.kept - (count ?? answer.default));
+  const keep = count ?? answer.default;
+  return keep === UNLIMITED ? 0 : Math.max(0, answer.kept - keep);
 }
 
 /** The text of a field that follows `shown` (the saved number) as long as the user has not typed
@@ -55,7 +66,10 @@ export function createRetention(row: () => ProjectRow) {
   );
   // `latest` throws while the read failed, so a failed read counts as no answer.
   const current = () => (answer.error ? undefined : answer.latest);
-  const [draft, setDraft] = createDraft(() => current()?.count);
+  const [draft, setDraft] = createDraft(() => {
+    const count = current()?.count;
+    return count === UNLIMITED ? undefined : count;
+  });
   const [recentDraft, setRecentDraft] = createDraft(() => current()?.recent);
   const [failure, setFailure] = createSignal<Failure | undefined>(undefined);
   const send = (command: string) => async (count: number | null) => {

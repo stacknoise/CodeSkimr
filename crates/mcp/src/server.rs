@@ -575,9 +575,10 @@ impl McpServer {
         uri: String,
         context: &RequestContext<RoleServer>,
     ) -> Result<ReadResourceResult, ErrorData> {
-        let pending = self.observed.as_ref().and_then(|observed| {
-            Pending::begin_read(observed, observed.state().level, context, &uri)
-        });
+        let pending = self
+            .observed
+            .as_ref()
+            .and_then(|observed| Pending::begin_read(observed, observed.state(), context, &uri));
         let read = if self.switched_on() {
             self.read_text(uri.clone()).await?
         } else {
@@ -588,7 +589,10 @@ impl McpServer {
                 Ok(text) => (text.len() as u64, None),
                 Err(error) => (0, Some(error.code())),
             };
-            observed.observer.record(pending.finish_read(bytes, code));
+            let text = read.as_ref().ok().map(String::as_str);
+            observed
+                .observer
+                .record(pending.finish_read(bytes, code, text));
         }
         let text = read.map_err(|error| resource_failure(&error))?;
         Ok(ReadResourceResult::new(vec![
@@ -813,9 +817,14 @@ impl ServerHandler for McpServer {
         context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
         let pending = self.observed.as_ref().and_then(|observed| {
-            let level = observed.state().level;
             let arguments = request.arguments.as_ref();
-            Pending::begin(observed, level, &context, (&request.name, arguments))
+            Pending::begin(
+                observed,
+                observed.state(),
+                &context,
+                (&request.name, arguments),
+            )
+            .map(|pending| pending.with_default_project(self.tools.default_project_id()))
         });
         let outcome = if self.switched_on() {
             self.run_blocking(request, client_name(&context)).await?
