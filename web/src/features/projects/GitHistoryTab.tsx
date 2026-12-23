@@ -7,15 +7,14 @@ import { TextInput } from "../../shared/ui/TextInput";
 import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 import {
   GIT_DEPTH_ALL,
-  GIT_TICKET_ROWS,
   GIT_DEPTH_MONTHS,
   GIT_DISPLAYS,
   GIT_DISPLAYS_WITHOUT_NAMES,
-  NEW_LINE,
   type GitDisplay,
 } from "./consts";
 import { FailureDetails } from "./FailureDetails";
 import { failureText } from "./failure";
+import { TicketPatterns } from "./TicketPatterns";
 import { createGitHistory, depthId, depthMonths, type GitHistory } from "./gitHistory";
 import type { ProjectRow } from "./types";
 import styles from "./GitHistoryTab.module.css";
@@ -232,51 +231,28 @@ function StoredCard(props: { git: Git; data: GitHistory }) {
   );
 }
 
-/** The lines of a text as the list it holds: trimmed, without empty lines. */
-function linesOf(text: string): string[] {
-  return text
-    .split(NEW_LINE)
-    .map((line) => line.trim())
-    .filter((line) => line !== "");
-}
-
-/** The card with the own ticket patterns (one expression per line, none means the built-in rule)
- * and the link template with `{id}`. Nothing is asked of a tracker. */
+/** The card with the own ticket patterns as chips (none means the built-in rule) and the link
+ * template with `{id}`. Nothing is asked of a tracker. */
 function TicketsCard(props: { git: Git; data: GitHistory }) {
-  const [patterns, setPatterns] = createSignal(props.data.ticket_patterns.join(NEW_LINE));
   const [link, setLink] = createSignal(props.data.ticket_link);
-  const unchanged = () =>
-    linesOf(patterns()).join(NEW_LINE) === props.data.ticket_patterns.join(NEW_LINE) &&
-    link().trim() === props.data.ticket_link;
   return (
     <section class={styles.card} aria-label={t(I18N_KEYS.PROJECTS_GIT_TICKETS)}>
       <h3 class={styles.label}>{t(I18N_KEYS.PROJECTS_GIT_TICKETS)}</h3>
-      <label class={styles.field}>
-        <span>{t(I18N_KEYS.PROJECTS_GIT_TICKET_PATTERNS)}</span>
-        <textarea
-          class={styles.lines}
-          rows={GIT_TICKET_ROWS}
-          spellcheck={false}
-          value={patterns()}
-          onInput={(event) => setPatterns(event.currentTarget.value)}
-        />
-      </label>
-      <p class={styles.muted}>{t(I18N_KEYS.PROJECTS_GIT_TICKET_PATTERNS_HINT)}</p>
+      <TicketPatterns
+        patterns={props.data.ticket_patterns}
+        busy={props.git.busy()}
+        onChange={(patterns) => void props.git.save({ ticket_patterns: patterns })}
+      />
       <label class={styles.field}>
         <span>{t(I18N_KEYS.PROJECTS_GIT_TICKET_LINK)}</span>
         <TextInput mono value={link()} onInput={(event) => setLink(event.currentTarget.value)} />
       </label>
       <p class={styles.muted}>{t(I18N_KEYS.PROJECTS_GIT_TICKET_LINK_HINT)}</p>
       <Button
-        disabled={props.git.busy() || unchanged()}
-        onClick={() =>
-          void props.git.save({
-            ticket_patterns: linesOf(patterns()),
-            ticket_link: link().trim(),
-          })
-        }
+        disabled={props.git.busy() || link().trim() === props.data.ticket_link}
+        onClick={() => void props.git.save({ ticket_link: link().trim() })}
       >
-        {t(I18N_KEYS.PROJECTS_GIT_TICKETS_SAVE)}
+        {t(I18N_KEYS.PROJECTS_GIT_TICKET_LINK_SAVE)}
       </Button>
     </section>
   );

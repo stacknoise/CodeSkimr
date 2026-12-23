@@ -110,13 +110,41 @@ describe("tab Git history", () => {
     await waitFor(() => expect(callsOf("git_history.set")).toHaveLength(1));
   });
 
-  it("saves the ticket patterns and the link template apart from the other settings", async () => {
-    await opened();
-    const save = screen.getByRole("button", { name: "Save tickets" });
-    expect((save as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.input(screen.getByLabelText("Own ticket patterns"), {
-      target: { value: "  ABC-(\\d+)\n\n" },
+  it("saves a new ticket pattern at once and ignores an empty or a repeated one", async () => {
+    await opened({ ...OFF, ticket_patterns: ["SHOP-(\\d+)"] });
+    const add = screen.getByRole("button", { name: "Add pattern" });
+    const field = screen.getByLabelText("New ticket pattern");
+    expect((add as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.input(field, { target: { value: "SHOP-(\\d+)" } });
+    expect((add as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.input(field, { target: { value: "  ABC-(\\d+) " } });
+    fireEvent.click(add);
+    await waitFor(() => expect(callsOf("git_history.set")).toHaveLength(1));
+    expect(callsOf("git_history.set")[0]).toMatchObject({
+      project: ROW.id,
+      ticket_patterns: ["SHOP-(\\d+)", "ABC-(\\d+)"],
     });
+  });
+
+  it("takes a ticket pattern away with its button", async () => {
+    await opened({ ...OFF, ticket_patterns: ["A-(\\d+)", "B-(\\d+)"] });
+    fireEvent.click(screen.getByRole("button", { name: "Remove pattern A-(\\d+)" }));
+    await waitFor(() => expect(callsOf("git_history.set")).toHaveLength(1));
+    expect(callsOf("git_history.set")[0]).toMatchObject({ ticket_patterns: ["B-(\\d+)"] });
+  });
+
+  it("allows no more than five ticket patterns", async () => {
+    await opened({ ...OFF, ticket_patterns: ["1", "2", "3", "4", "5"] });
+    fireEvent.input(screen.getByLabelText("New ticket pattern"), { target: { value: "6" } });
+    expect(
+      (screen.getByRole("button", { name: "Add pattern" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
+
+  it("saves the link template apart from the patterns", async () => {
+    await opened();
+    const save = screen.getByRole("button", { name: "Save link template" });
+    expect((save as HTMLButtonElement).disabled).toBe(true);
     fireEvent.input(screen.getByLabelText("Link template"), {
       target: { value: "https://tracker.example/{id}" },
     });
@@ -124,7 +152,6 @@ describe("tab Git history", () => {
     await waitFor(() => expect(callsOf("git_history.set")).toHaveLength(1));
     expect(callsOf("git_history.set")[0]).toMatchObject({
       project: ROW.id,
-      ticket_patterns: ["ABC-(\\d+)"],
       ticket_link: "https://tracker.example/{id}",
     });
   });
