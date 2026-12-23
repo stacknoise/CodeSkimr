@@ -210,6 +210,6 @@ mod tests {
 
     #[test]
     fn an_empty_sequence_stays_empty() {
-        assert!(non_decreasing(&[]).is_empty());
+        assert_eq!(non_decreasing(&[]), Vec::<i64>::new());
     }
 }
