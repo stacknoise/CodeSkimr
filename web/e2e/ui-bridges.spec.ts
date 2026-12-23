@@ -73,8 +73,8 @@ inEachTheme(
     await page.getByRole("link", { name: "Bridges", exact: true }).click();
     await page.getByRole("tab", { name: /Links/ }).click();
     await page.getByRole("button", { name: "Get", exact: true }).first().click();
-    // The signature is the description of the row, no longer part of its name.
-    await page.getByRole("treeitem", { name: "Get", exact: true }).click();
+    // The name of the row is the badge letter and the name; the signature is its description.
+    await page.getByRole("treeitem", { name: /^\w Get$/ }).click();
     await page.keyboard.press("u");
     await expect(page.getByText(/^Via bridge \d+/)).toBeVisible({ timeout: SCAN_MS });
     const hits = page.getByRole("region", { name: "Hits" });
