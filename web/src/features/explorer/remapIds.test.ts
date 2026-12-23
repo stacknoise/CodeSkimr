@@ -1,19 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { renamedKey, renamedMember, renamedTypes } from "./remapIds";
 import { groupKey, typeKey } from "./tree";
-import type { MemberRow, Outline, SymbolInfo, TypeNode } from "./types";
+import { outline, typeNode } from "../../tests/outline";
+import type { MemberRow, Outline, SymbolInfo } from "./types";
 
-function node(id: number, name: string): TypeNode {
-  return { id, name, qualified_name: `app.${name}`, kind: "class", members: 1, language: "rust" };
-}
-
-function outline(...types: TypeNode[]): Outline {
-  return {
-    snapshot: 1,
-    layers: [{ name: "core", namespaces: [{ name: "app", types }] }],
-    thresholds: {} as Outline["thresholds"],
-  };
-}
+const node = typeNode;
 
 function member(id: number, name: string): MemberRow {
   return {

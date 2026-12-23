@@ -1,18 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { outlineMarks, withoutRemoved, withRemoved } from "./liveOutline";
+import { outline, typeNode } from "../../tests/outline";
 import type { Outline, TypeNode } from "./types";
 
-function type(name: string, members = 1): TypeNode {
-  return { id: 1, name, qualified_name: `app.${name}`, kind: "class", members, language: "rust" };
-}
-
-function outline(...types: TypeNode[]): Outline {
-  return {
-    snapshot: 1,
-    layers: [{ name: "core", namespaces: [{ name: "app", types }] }],
-    thresholds: {} as Outline["thresholds"],
-  };
-}
+const type = (name: string, members = 1): TypeNode => typeNode(1, name, members);
 
 describe("outlineMarks", () => {
   it("marks new, changed and removed types by qualified name", () => {
