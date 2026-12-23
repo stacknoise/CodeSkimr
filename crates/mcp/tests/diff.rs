@@ -14,6 +14,7 @@ fn args(base: Option<u64>, target: Option<u64>) -> DiffArgs {
         project: None,
         base,
         target,
+        more_targets: Vec::new(),
         metrics: None,
         metrics_level: None,
         include_tests: None,

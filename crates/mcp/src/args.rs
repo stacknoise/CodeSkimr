@@ -267,6 +267,11 @@ pub struct DiffArgs {
     pub base: Option<u64>,
     /// Snapshot id of the newer scan; the newest scan if left out.
     pub target: Option<u64>,
+    /// More snapshot ids that form one target together with `target` (ADR 0278): every symbol
+    /// that is in any of them counts, `in_between` names those only an older one has. The
+    /// impact (usages) is not read for several targets.
+    #[serde(default)]
+    pub more_targets: Vec<u64>,
     /// Whether to add the metric changes (ADR 0114) under `metrics`: the objects that got worse
     /// and those that got better by complexity, maintainability, lines and coupling; `false` if
     /// left out.
