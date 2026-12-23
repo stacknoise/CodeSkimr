@@ -132,4 +132,19 @@ describe("place with rows and a side lane (ADR 0280)", () => {
     expect(within!.toX).toBe(billing!.x);
     expect(lane!.x).toBe(tools!.x);
   });
+
+  it("fits three layers of one row into the width of the picture, their modules inside each", () => {
+    const three: PictureModel = {
+      ...model,
+      bands: [band("A", 0), band("B", 0), band("C", 0)],
+      arrows: [],
+    };
+    const bands = place(three, TEXT).bands;
+    const right = GEOMETRY.bandX + GEOMETRY.bandWidth;
+    expect(bands.at(-1)!.x + bands.at(-1)!.width).toBeLessThanOrEqual(right);
+    for (const one of bands) {
+      const cell = one.cells[0]!;
+      expect(cell.x + cell.width).toBeLessThanOrEqual(one.x + one.width);
+    }
+  });
 });

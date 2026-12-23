@@ -242,6 +242,26 @@ function sharedRange(from: PlacedBand, to: PlacedBand): [number, number] | null 
   return low <= high ? [low, high] : null;
 }
 
+/** An arrow between two bands in different rows: upright at `lane` where the bands overlap, else
+ * slanted from the middle of one to the middle of the other. */
+function between(arrow: Arrow, [from, to]: [PlacedBand, PlacedBand], lane: number, down: boolean) {
+  const range = sharedRange(from, to);
+  const x = range ? Math.min(Math.max(lane, range[0]), range[1]) : from.x + from.width / TWICE;
+  const fromY = down ? from.y + from.height : from.y;
+  const placed: PlacedArrow = {
+    arrow,
+    x,
+    fromY,
+    toY: down ? to.y : to.y + to.height,
+    pillY: fromY + (G.gapHeight / TWICE) * (down ? SIGN.right : SIGN.left),
+  };
+  if (range) {
+    return placed;
+  }
+  const toX = to.x + to.width / TWICE;
+  return { ...placed, toX, pillX: (x + toX) / TWICE };
+}
+
 /** The arrows between bands, each in a lane of its own wherever their spans meet, so that no line
  * runs over another and no number sits on a line. */
 function arrowsOf(model: PictureModel, bands: PlacedBand[]): PlacedArrow[] {
@@ -257,26 +277,10 @@ function arrowsOf(model: PictureModel, bands: PlacedBand[]): PlacedArrow[] {
     if (rowFrom === rowTo || rowFrom === NO_ROW || rowTo === NO_ROW) {
       return [sideways(arrow, from, to)];
     }
-    const down = rowTo > rowFrom;
     const span = gapsOf(rowFrom, rowTo);
     const lane = freeLane(span[1] > span[0] ? skipLanes() : neighbourLanes(), taken, span);
     taken.set(lane, [...(taken.get(lane) ?? []), span]);
-    const range = sharedRange(from, to);
-    const x = range ? Math.min(Math.max(lane, range[0]), range[1]) : from.x + from.width / TWICE;
-    const toX = range ? undefined : to.x + to.width / TWICE;
-    const fromY = down ? from.y + from.height : from.y;
-    const toY = down ? to.y : to.y + to.height;
-    const pillY = fromY + (G.gapHeight / TWICE) * (down ? SIGN.right : SIGN.left);
-    return [
-      {
-        arrow,
-        x,
-        fromY,
-        toY,
-        pillY,
-        ...(toX === undefined ? {} : { toX, pillX: (x + toX) / TWICE }),
-      },
-    ];
+    return [between(arrow, [from, to], lane, rowTo > rowFrom)];
   });
 }
 
