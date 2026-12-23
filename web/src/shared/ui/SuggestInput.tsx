@@ -1,10 +1,19 @@
-import { createMemo, createSignal, createUniqueId, For, Show, splitProps } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  createUniqueId,
+  For,
+  Show,
+  splitProps,
+} from "solid-js";
 import { sortedOptions } from "./sortedOptions";
 import {
   SUGGEST_KEY,
   SUGGEST_NONE,
   SUGGEST_OWN_PROPS,
   SUGGEST_POPUP,
+  SUGGEST_SCROLL,
   SUGGEST_ROLE,
   SUGGEST_STEP,
 } from "./consts";
@@ -30,8 +39,10 @@ export function movedTo(marked: number, key: string, count: number): number {
  * entry, and what the keys and a pick do. */
 function useSuggest(suggestions: () => readonly string[], onPick: (value: string) => void) {
   const [open, setOpen] = createSignal(false);
-  const [marked, setMarked] = createSignal(SUGGEST_NONE);
+  const [position, setMarked] = createSignal(SUGGEST_NONE);
   const entries = createMemo(() => sortedOptions(suggestions(), (entry) => entry));
+  // The marked position never points past the end when the list gets shorter.
+  const marked = () => (position() < entries().length ? position() : SUGGEST_NONE);
   const close = () => {
     setOpen(false);
     setMarked(SUGGEST_NONE);
@@ -51,7 +62,8 @@ function useSuggest(suggestions: () => readonly string[], onPick: (value: string
       pick(chosen);
     }
   };
-  return { open, setOpen, marked, entries, close, pick, onKeyDown };
+  const unmark = () => setMarked(SUGGEST_NONE);
+  return { open, setOpen, marked, entries, close, pick, onKeyDown, unmark };
 }
 
 /** The list under the field: all entries, the marked one highlighted. */
@@ -61,12 +73,16 @@ function Entries(props: {
   marked: number;
   onPick: (entry: string) => void;
 }) {
+  const buttons: HTMLElement[] = [];
+  // The marked entry scrolls into view when the list is longer than its box.
+  createEffect(() => buttons[props.marked]?.scrollIntoView?.(SUGGEST_SCROLL));
   return (
     <div id={props.id} class={styles.list} role={SUGGEST_ROLE.list}>
       <For each={props.entries}>
         {(entry, index) => (
           <button
             type="button"
+            ref={(element) => (buttons[index()] = element)}
             id={`${props.id}-${index()}`}
             tabIndex={-1}
             class={cx(styles.option, index() === props.marked && styles.marked)}
@@ -108,6 +124,10 @@ export function SuggestInput(props: SuggestInputProps) {
         aria-activedescendant={
           shown() && suggest.marked() >= 0 ? `${listId}-${suggest.marked()}` : undefined
         }
+        onInput={(event) => {
+          suggest.unmark();
+          if (typeof rest.onInput === "function") rest.onInput(event);
+        }}
         onClick={() => suggest.setOpen(true)}
         onKeyDown={suggest.onKeyDown}
       />

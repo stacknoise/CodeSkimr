@@ -220,3 +220,5 @@ export const SUGGEST_NONE = -1;
 export const SUGGEST_POPUP = "listbox";
 /** The properties of a `SuggestInput` that are not those of its text input. */
 export const SUGGEST_OWN_PROPS = ["suggestions", "onPick"] as const;
+/** Where the marked entry of a `SuggestInput` stays: scrolled only as far as needed. */
+export const SUGGEST_SCROLL = { block: "nearest" } as const;

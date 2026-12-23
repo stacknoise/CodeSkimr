@@ -1,3 +1,4 @@
+import { createSignal } from "solid-js";
 import { fireEvent, render } from "@solidjs/testing-library";
 import { describe, expect, it } from "vitest";
 import { movedTo, SuggestInput } from "./SuggestInput";
@@ -81,5 +82,28 @@ describe("SuggestInput", () => {
     expect(movedTo(-1, "ArrowDown", 3)).toBe(0);
     expect(movedTo(2, "ArrowDown", 3)).toBe(2);
     expect(movedTo(0, "ArrowUp", 3)).toBe(0);
+  });
+
+  it("forgets the marked entry when the user types on, so Enter keeps the typed text", () => {
+    let picked = "";
+    const { getByRole } = render(() => (
+      <SuggestInput suggestions={NAMES} onPick={(value) => (picked = value)} />
+    ));
+    const field = getByRole("combobox");
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+    fireEvent.input(field, { target: { value: "ma" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(picked).toBe("");
+  });
+
+  it("marks nothing when the list gets shorter than the marked position", () => {
+    const [names, setNames] = createSignal(NAMES);
+    const { getByRole, getAllByRole } = render(() => (
+      <SuggestInput suggestions={names()} onPick={() => undefined} />
+    ));
+    const field = getByRole("combobox");
+    for (let step = 0; step < NAMES.length; step++) fireEvent.keyDown(field, { key: "ArrowDown" });
+    setNames(["main"]);
+    expect(getAllByRole("option").every((entry) => entry.ariaSelected === "false")).toBe(true);
   });
 });
