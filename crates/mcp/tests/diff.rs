@@ -222,3 +222,11 @@ fn since_needs_a_kind_and_does_not_go_with_base() {
         assert_eq!(failure.code(), ErrorCode::ToolArgumentsInvalid);
     }
 }
+
+#[test]
+fn since_a_commit_start_that_is_too_short_is_not_found() {
+    let failure = tools()
+        .impact_of_diff(&Principal::local_owner(), &since("commit:3f", None))
+        .unwrap_err();
+    assert_eq!(failure.code(), ErrorCode::BaseNotFound);
+}
