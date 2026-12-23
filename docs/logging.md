@@ -16,11 +16,23 @@ Every log line passes through `RedactingWriter` (`crates/app/src/log_writer.rs`)
 | `Authorization` and `Cookie` values, to the end of the line or the closing quote | `Authorization: Bearer abc` | `Authorization: [redacted]` |
 | Bearer tokens anywhere | `sent Bearer abc` | `sent Bearer [redacted]` |
 | Values of fields named `password`, `passwd`, `secret`, `token`, `api_key`, `api-key`, `apikey`, `private_key`, `credential`, `session_id` (also inside `access_token` and similar names) | `?access_token=abc&page=2` | `?access_token=[redacted]&page=2` |
-| Well-known token formats (GitHub, GitLab, Slack, AWS, Google API keys, JWT, `sk-` keys) with at least 16 characters after the prefix | `ghp_…` | `[redacted]` |
+| Well-known token formats (GitHub, GitLab, Slack, AWS, Google API keys, JWT, `sk-` keys, and the `csk_` token and the `cske_` editor keys of CodeSkimr itself) with at least 16 characters after the prefix | `ghp_…` | `[redacted]` |
 
 Masking errs on the safe side: a value that only looks like a secret is hidden as well, and text such as `token: expired` loses its value. Applying `redact` twice gives the same result.
 
 Also masked: `Debug` shapes (`Some("x")`, `Token("x")`, `"key" => "x"`, JSON with escaped quotes), longer key names (`AWS_SECRET_ACCESS_KEY`, `secret_key`, `passphrase`), PEM private key blocks and more token formats (`ASIA`, `sk_live_`, `npm_`, `xapp-`). An unquoted value runs to the next blank or `&`, so commas and brackets inside a password do not end it.
+
+## Scan analysis (stage Analyze)
+
+The workers that parse the files report about themselves, so that a slow or stopped scan leaves a trace (`crates/application/src/pipeline/analyze_watch.rs`):
+
+| Event | Level | Meaning |
+|---|---|---|
+| `analyze_slow_file` | warn | one file took at least 2 s (`file`, `took_ms`) |
+| `analyze_stalled` | warn | every 5 s while a file has been in work for 2 s or more, or the count of finished files stands still: the files in work (`file`, `in_work_ms`), `done` of `total` |
+| `analyze_summary` | info; warn if the scan was stopped or the workers waited 1 s or more for the progress lock | `done`, `total`, `cancelled`, `wall_ms`, `busy_ms` (the sum of the time in files) and `waited_ms` (the sum of the waits for the progress lock) |
+
+The file names are those of the scanned project, so look at the log before you hand it on.
 
 ## Error output
 

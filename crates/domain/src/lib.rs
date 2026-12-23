@@ -17,6 +17,9 @@ mod error;
 mod file;
 mod fingerprint;
 mod flow;
+mod git_changes;
+mod git_history;
+mod git_view;
 mod glob;
 mod graph_layout;
 mod id_hasher;
@@ -36,9 +39,11 @@ mod pattern_find;
 mod pattern_rule;
 mod pattern_sort;
 mod pattern_table;
+mod placement;
 mod project;
 mod qualified_name;
 mod reference;
+mod remote;
 mod report;
 mod reverse_index;
 mod scope;
@@ -52,6 +57,8 @@ mod statistics;
 mod symbol;
 mod test_reach;
 mod text;
+mod text_order;
+mod ticket_rules;
 mod tool;
 mod type_neighbours;
 mod vocabulary;
@@ -63,7 +70,8 @@ pub use alert::{
 };
 pub use annotation::{
     Annotation, AnnotationContent, AnnotationId, AnnotationKind, AnnotationLimits,
-    AnnotationTarget, AnnotationText, AnnotationTitle, Assignee, Author, NewAnnotation, TaskStatus,
+    AnnotationOrigin, AnnotationTarget, AnnotationText, AnnotationTitle, Assignee, Author,
+    NewAnnotation, TaskStatus,
 };
 pub use architecture_write::ArchitectureWrite;
 pub use compare::{
@@ -72,11 +80,12 @@ pub use compare::{
 };
 pub use compare_filter::{ChangeCause, ChangeFilter};
 pub use compare_sort::{
-    ChangeColumn, ChangeSort, MetricColumn, MetricSort, SortKey, compare_metric_changes,
-    sort_keyed, sorted_subjects,
+    ChangeColumn, ChangeSort, MetricColumn, MetricSort, SortKey, compare_metric_changes, owner_of,
+    short_of, sort_keyed, sorted_subjects,
 };
 pub use consts::{
-    COLUMN_OFFSET, LINE_OFFSET, MODULE_NAME_SEPARATOR, NAME_SEPARATOR, TESTS_DIRECT_MAX_DEPTH,
+    COLUMN_OFFSET, GIT_DEPTH_MAX_MONTHS, LINE_OFFSET, MODULE_NAME_SEPARATOR, NAME_SEPARATOR,
+    TESTS_DIRECT_MAX_DEPTH,
 };
 pub use coupling::{SymbolPair, coupling, coupling_with};
 pub use error::ModelError;
@@ -89,6 +98,9 @@ pub use flow::{
     FlowCase, FlowEdge, FlowEdgeKind, FlowGraph, FlowItem, FlowKind, FlowNode, FlowNodeId,
     LineRange,
 };
+pub use git_changes::{ChangedLines, GitFileChange, tickets_in};
+pub use git_history::{AuthorDisplay, GitCommitRead, GitHistoryCounts, GitHistorySettings};
+pub use git_view::{StoredAuthor, StoredChange, StoredCommit, StoredFileCommit, StoredTicket};
 pub use glob::{glob_matches, has_wildcard};
 pub use graph_layout::{
     Layout, LayoutEdge, LayoutGraph, LayoutNode, LayoutParams, NodeIndex, NodePlacement, NodeSize,
@@ -123,12 +135,14 @@ pub use pattern_find::{MemberFacts, PatternPlace, PatternsFound, TypeFacts, find
 pub use pattern_rule::{PatternCertainty, PatternDemand, PatternRole, PatternRule, PatternShape};
 pub use pattern_sort::{PlaceColumn, PlaceSort, find_patterns_sorted};
 pub use pattern_table::PATTERN_RULES;
+pub use placement::Placement;
 pub use project::{
     BranchName, CredentialId, FolderPath, GitUrl, Layer, LayerName, Project, ProjectId,
     ProjectName, ProjectSource, is_within, layer_position, layer_position_in,
 };
 pub use qualified_name::QualifiedName;
 pub use reference::{Confidence, Reference, ReferenceId, ReferenceKind};
+pub use remote::normalised_remote;
 pub use report::{Level2Stage, OutcomeKind, ScanLevel, SkipReason};
 pub use reverse_index::{Direction, Reached, ReverseIndex, Usage, UsageQuery};
 pub use scope::{Scope, lies_below};
@@ -136,7 +150,8 @@ pub use secret_url::{without_secrets, without_userinfo};
 pub use signature::signature_parameters;
 pub use similar::{SimilarPair, similar_pairs, similarity_percent};
 pub use snapshot::{
-    CommitHash, ScanMode, ScanOrigin, Snapshot, SnapshotId, SnapshotStats, Timestamp,
+    CommitHash, RefLabel, ScanMode, ScanOrigin, ScanRefs, Snapshot, SnapshotId, SnapshotStats,
+    Timestamp,
 };
 pub use span::{Position, Span};
 pub use standing_in::mark_standing_in;
@@ -148,6 +163,8 @@ pub use statistics::{
 pub use symbol::{CallForm, Symbol, SymbolId, SymbolKind, SymbolName, SymbolOrigin, Visibility};
 pub use test_reach::{ReachState, TestReach, reach_from_tests};
 pub use text::{DecodedText, TextEncoding, decode_source};
+pub use text_order::{TextKey, text_key};
+pub use ticket_rules::{GitTicketSettings, TicketRules, link_template_is_valid};
 pub use tool::{
     Ceiling, PrereleaseSpec, RequirementFormat, RequirementSpec, RollForwardSpec, ToolEntry,
     ToolFinding, ToolReport, ToolRole, ToolState,

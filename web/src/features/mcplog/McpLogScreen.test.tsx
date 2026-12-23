@@ -7,9 +7,12 @@ vi.mock("../projects/projects", () => ({ projects: projectRows }));
 import { setLanguage } from "../../shared/i18n/i18n";
 import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { McpLogScreen, resetMcpScreen } from "./McpLogScreen";
+import { splitClient } from "./names";
 import { McpPanel } from "./McpPanel";
-import { resetMcpLog, setMcpLive } from "./store";
+import { loadMcpLog, resetMcpLog, setMcpLive } from "./store";
 import type { McpCall, McpSettings } from "./types";
+
+const ANSWER_TEXT = "pub fn run() {}";
 
 useServerSession();
 
@@ -28,6 +31,7 @@ function call(over: Partial<McpCall>): McpCall {
     result_count: 14,
     snapshot: 212,
     code: null,
+    has_answer: false,
     ...over,
   };
 }
@@ -44,6 +48,7 @@ const SETTINGS: McpSettings = {
   stdio: true,
   http: true,
   level: "params_short",
+  answers: "discard",
   levels: ["off", "metadata", "params_short", "params_full"],
   rows: 3,
   bytes: 2_048,
@@ -72,6 +77,7 @@ function serveLog(settings: McpSettings = SETTINGS) {
     "mcp_log.settings": () => answer(settings),
     "mcp_log.settings_set": () => answer({ ...settings, enabled: false }),
     "mcp_log.clear": () => answer({ cleared: 3 }),
+    "mcp_log.answer": () => answer({ schema: 1, id: 2, text: ANSWER_TEXT, cut: false }),
   });
 }
 
@@ -110,6 +116,30 @@ describe("the screen MCP log", () => {
     );
   });
 
+  it("filters the client by its name only and offers the version as a filter of its own", async () => {
+    serveLog();
+    render(() => <McpLogScreen />);
+    await screen.findByRole("table");
+    const names = Array.from(screen.getByLabelText("Client").querySelectorAll("option")).map(
+      (option) => option.textContent,
+    );
+    expect(names).toEqual(["All", "claude-code", "cursor"]);
+    fireEvent.change(screen.getByLabelText("Client"), { target: { value: "cursor" } });
+    await waitFor(() => expect(lastListBody().client).toBe("cursor"));
+    fireEvent.change(screen.getByLabelText("Version"), { target: { value: "0.4" } });
+    await waitFor(() => expect(lastListBody().client_version).toBe("0.4"));
+  });
+
+  it("sorts the column Version by the stored client text, which the server knows", async () => {
+    serveLog();
+    render(() => <McpLogScreen />);
+    await screen.findByRole("table");
+    fireEvent.click(screen.getByRole("button", { name: /^Version/ }));
+    await waitFor(() =>
+      expect(lastListBody().sort).toEqual({ column: "client", descending: false }),
+    );
+  });
+
   it("says how many calls match the filter, not how many were read", async () => {
     serve({
       "mcp_log.list": () => answer({ ...LOG, matching: 4_200 }),
@@ -133,17 +163,59 @@ describe("the screen MCP log", () => {
     ]);
   });
 
-  it("opens the detail of a call and shows its parameters as text; the answer button is off", async () => {
+  it("opens the dialog of a call from its tool and shows its parameters as text; the answer button is off", async () => {
     serveLog();
     render(() => <McpLogScreen />);
     const table = await screen.findByRole("table");
-    const row = within(table).getByText("search_symbols").closest("tr") as HTMLElement;
-    fireEvent.click(row);
-    const panel = screen.getByRole("complementary");
+    expect(screen.queryByRole("complementary")).toBeNull();
+    fireEvent.click(within(table).getByRole("button", { name: "search_symbols" }));
+    const panel = screen.getByRole("dialog");
     expect(within(panel).getByText(/No parameters were recorded/)).toBeInTheDocument();
     const answerButton = within(panel).getByRole("button", { name: "Show answer" });
     expect(answerButton).toBeDisabled();
-    expect(answerButton).toHaveAttribute("title", expect.stringMatching(/never stored/));
+    expect(answerButton).toHaveAttribute("title", expect.stringMatching(/No answer is stored/));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("keeps the dialog of a call open when a live reading no longer lists the call", async () => {
+    serveLog();
+    render(() => <McpLogScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "find_usages" }));
+    serve({
+      "mcp_log.list": () => answer({ ...LOG, calls: [], matching: 0 }),
+      "mcp_log.settings": () => answer(SETTINGS),
+    });
+    await loadMcpLog();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("reads the stored answer of a call when its button is pressed", async () => {
+    serve({
+      "mcp_log.list": () =>
+        answer({ ...LOG, calls: [call({ id: 2, tool: "get_context", has_answer: true })] }),
+      "mcp_log.settings": () => answer(SETTINGS),
+      "mcp_log.answer": () => answer({ schema: 1, id: 2, text: ANSWER_TEXT, cut: true }),
+    });
+    render(() => <McpLogScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "get_context" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Show answer" }));
+    expect(await within(dialog).findByText(ANSWER_TEXT)).toBeInTheDocument();
+    expect(bodyOf("mcp_log.answer")).toEqual({ id: 2 });
+    expect(within(dialog).getByText(/cut at 16 KB/)).toBeInTheDocument();
+  });
+
+  it("asks before it keeps answers and sends the choice", async () => {
+    serveLog();
+    render(() => <McpPanel />);
+    fireEvent.click(await screen.findByRole("switch", { name: "Keep answers" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Keep answers?");
+    expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("settings_set"))).toBe(
+      false,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Keep answers" }));
+    await waitFor(() => expect(bodyOf("mcp_log.settings_set")).toEqual({ answers: "keep" }));
   });
 
   it("greys out the symbol of a call without a project and says why", async () => {
@@ -216,5 +288,14 @@ describe("the tab MCP", () => {
       target: { value: "metadata" },
     });
     await waitFor(() => expect(bodyOf("mcp_log.settings_set")).toEqual({ level: "metadata" }));
+  });
+});
+
+describe("splitClient", () => {
+  it("separates the name from a version and leaves a text without a version whole", () => {
+    expect(splitClient("claude-code 2.1")).toEqual({ name: "claude-code", version: "2.1" });
+    expect(splitClient("My Agent 0.1.0")).toEqual({ name: "My Agent", version: "0.1.0" });
+    expect(splitClient("curl")).toEqual({ name: "curl", version: "" });
+    expect(splitClient("Mozilla compatible")).toEqual({ name: "Mozilla compatible", version: "" });
   });
 });

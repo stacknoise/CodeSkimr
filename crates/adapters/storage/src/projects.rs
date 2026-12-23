@@ -17,7 +17,8 @@ use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::codec::{Cols, column_int, id_from, ordinals, rows_of_snapshot, small_from};
 use crate::consts::{
-    FIRST_PROJECT_ID, ID_STEP, NO_BRANCH, NO_CREDENTIAL, PROGRAM_VERSION, SOURCE_FOLDER, SOURCE_GIT,
+    FIRST_PROJECT_ID, ID_STEP, NO_BRANCH, NO_CREDENTIAL, PROGRAM_VERSION, SOURCE_FOLDER,
+    SOURCE_GIT, SUB_LOCATION_SEPARATOR,
 };
 use crate::error::{StorageError, StorageResult};
 use crate::pending;
@@ -60,6 +61,17 @@ impl SourceColumns {
         }
     }
 
+    /// The columns of the catalog row of a sub project. A Git sub project has the source of its
+    /// main project, and the catalog holds one row for each source, so the sub path is part of
+    /// the stored location (ADR 0256). A folder source is the sub folder already.
+    pub(crate) fn of_sub(source: &ProjectSource, path: &RelativePath) -> Self {
+        let mut columns = Self::of(source);
+        if columns.kind == SOURCE_GIT {
+            columns.location = format!("{}{SUB_LOCATION_SEPARATOR}{path}", columns.location);
+        }
+        columns
+    }
+
     pub(crate) fn source(
         kind: &str,
         location: String,
@@ -67,8 +79,11 @@ impl SourceColumns {
         credential: String,
     ) -> StorageResult<ProjectSource> {
         if kind == SOURCE_GIT {
+            let url = location
+                .split_once(SUB_LOCATION_SEPARATOR)
+                .map_or(location.as_str(), |(url, _)| url);
             Ok(ProjectSource::Git {
-                url: GitUrl::new(location)?,
+                url: GitUrl::new(url)?,
                 branch: BranchName::new(branch)?,
                 credential: (credential != NO_CREDENTIAL)
                     .then(|| CredentialId::new(credential))
@@ -120,6 +135,33 @@ impl ProjectDb {
         self.write(|tx| {
             let mut project = load_project(tx, id)?;
             project.name = name;
+            save(tx, &project)?;
+            Ok(project)
+        })
+        .map_err(CodedError::from)
+    }
+
+    /// Names the credential that a Git project logs in with, or none (ADR 0267). Source address,
+    /// branch, name, scans and layers stay as they are.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, `PRJ-101` for a folder project (it has no login),
+    /// otherwise a coded `STO` failure.
+    pub fn set_credential(
+        &self,
+        id: ProjectId,
+        credential: Option<CredentialId>,
+    ) -> Result<Project, CodedError> {
+        self.write(|tx| {
+            let mut project = load_project(tx, id)?;
+            match &mut project.source {
+                ProjectSource::Git {
+                    credential: held, ..
+                } => *held = credential,
+                ProjectSource::Folder(_) => {
+                    return Err(StorageError::GroupRule(ErrorCode::ProjectSourceInvalid));
+                }
+            }
             save(tx, &project)?;
             Ok(project)
         })

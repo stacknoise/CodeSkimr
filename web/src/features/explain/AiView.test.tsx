@@ -10,10 +10,15 @@ import { AI_COMMAND, AI_OUTPUT, COMMAND, PART, VIEW } from "./consts";
 import { chooseView, setChoosingView, showPart } from "./explain";
 import { CodeParts } from "./ExplainView";
 import { useExplainSession } from "./explainSession";
+import { READY_AI_STATUS } from "../../tests/aiStatus";
 import type { ExplainAnswer } from "./types";
 
+// The type goes through an alias: the TSX grammar (tree-sitter-typescript 0.23) cannot parse
+// `import(...)` inside the type arguments of a call and would report a syntax error.
+type Consts = typeof import("./consts");
+
 vi.mock("./consts", async (original) => ({
-  ...(await original<typeof import("./consts")>()),
+  ...(await original<Consts>()),
   AI_POLL_MS: 30,
 }));
 
@@ -35,19 +40,7 @@ const FLOW: ExplainAnswer = {
   flow: { nodes: [], edges: [], max_nodes: 60 },
 };
 
-const STATUS: AiStatus = {
-  enabled: true,
-  provider: "anthropic",
-  anthropic_model: "claude-sonnet-5-5",
-  local_endpoint: "http://127.0.0.1:11434",
-  local_model: "llama3.2",
-  key_stored: true,
-  ready: true,
-  max_chars: 20000,
-  cached_answers: 0,
-  timeout_seconds: 60,
-  max_output_tokens: 4096,
-};
+const STATUS = READY_AI_STATUS;
 
 const PREVIEW: AiAnswer = {
   output: "explanation",
@@ -62,6 +55,7 @@ const PREVIEW: AiAnswer = {
   sent: false,
   cached: false,
   text_form: "whole",
+  children: null,
   cut_off: false,
   running_since_ms: null,
   partial_text: null,
@@ -126,6 +120,28 @@ describe("the view AI explanation", () => {
     ).toBeVisible();
     const pseudocode = screen.getByRole("option", { name: "Pseudocode" });
     expect(pseudocode).toBeDisabled();
+  });
+
+  it("says that only an overview of the children of a module goes out, and what was left out", async () => {
+    openProject(1);
+    serve({
+      [COMMAND.explain]: () => answer({ ...FLOW, mode: "code", kind: "namespace", lines: [] }),
+      [AI_COMMAND.status]: () => answer(STATUS),
+      [COMMAND.explainAi]: () =>
+        answer({
+          ...PREVIEW,
+          text_form: "overview",
+          children: { shown: 2, total: 3, left_out: 1, capped: true },
+        }),
+    });
+    render(() => <CodeParts symbol={4} kind="namespace" source={<p>the source</p>} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Explanation" }));
+    chooseView(VIEW.ai);
+    expect(await screen.findByText(/only an overview of its direct children/)).toBeVisible();
+    expect(screen.getByText(/2 of 3 children/)).toBeVisible();
+    expect(screen.getByText(/1 child is left out/)).toBeVisible();
+    expect(screen.getByText(/can be too small/)).toBeVisible();
+    expect(screen.getByRole("option", { name: "Pseudocode" })).toBeDisabled();
   });
 
   it("warns when the file changed since the scan, and only then", async () => {

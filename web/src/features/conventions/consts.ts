@@ -3,6 +3,7 @@ import type { SortState } from "../../shared/table/sort";
 /** Id of the command of the tab (crates/app/src/ui_commands/consts.rs). */
 export const COMMAND = {
   check: "conventions.check",
+  findings: "conventions.findings",
   rules: "conventions.rules",
   set: "conventions.set",
   preview: "conventions.preview",
@@ -31,6 +32,9 @@ export const COLUMN = {
   symbol: "symbol",
   owner: "owner",
   measure: "measure",
+  targetOwner: "target_owner",
+  targetPath: "target_path",
+  targetLine: "target_line",
 } as const;
 export type Column = (typeof COLUMN)[keyof typeof COLUMN];
 /** The columns in their order. */
@@ -41,6 +45,9 @@ export const COLUMNS: readonly Column[] = [
   COLUMN.path,
   COLUMN.line,
   COLUMN.measure,
+  COLUMN.targetOwner,
+  COLUMN.targetPath,
+  COLUMN.targetLine,
 ];
 /** The columns whose values are numbers: they start with the largest. The line is a number too, but
  * not a measure: its first press starts with the smallest line, the order of the file. */
@@ -73,8 +80,6 @@ export const CODE = {
 
 /** What stands between two chips in a row. */
 export const CHIP_GAP = " ";
-/** Separates the file from the line in a place. */
-export const PLACE_SEPARATOR = ":";
 /** The text of the copy: its line break, the bullet of a finding and what joins its parts. */
 
 /** The icon of the button that opens the file of a finding in the editor. */
@@ -120,6 +125,18 @@ export const LIMIT_MIN = 1;
 export const LIMIT_STEP = 1;
 /** The id of the title of the dialog, which names it for screen readers. */
 export const LIMIT_DIALOG_TITLE_ID = "conventions-limit-title";
+/** Id of the title of the dialog of the allowed numbers and texts (ADR 0246). */
+export const LITERALS_DIALOG_TITLE_ID = "conventions-literals-title";
+/** An entry of the list of allowed numbers: digits with an optional point, and an optional minus. */
+export const NUMBER_ENTRY = /^-?\d+(\.\d+)?$/;
+/** How the empty text is written in the field of the texts, since an empty line is no entry. */
+export const EMPTY_TEXT_MARK = '""';
+/** The separator of the entries in the fields of that dialog. */
+export const ENTRY_SEPARATOR = "\n";
+/** Joins the wrong entries in the message about them. */
+export const LIST_JOIN = ", ";
+/** Rows of the fields of that dialog. */
+export const LITERAL_FIELD_ROWS = 6;
 /** Id of the title of the dialog "Update baseline", which names it for screen readers. */
 export const BASELINE_DIALOG_TITLE_ID = "conventions-baseline-title";
 /** The pattern of a whole number in the field of the limit. */
@@ -134,6 +151,7 @@ export const ADDRESS = {
   text: "q",
   rule: "rule",
   severity: "severity",
+  language: "language",
   sort: "sort",
   rulesSort: "rsort",
 } as const;
@@ -190,3 +208,12 @@ export const HELD_COLUMNS: readonly HeldColumn[] = [
   HELD_COLUMN.to,
   HELD_COLUMN.state,
 ];
+
+/** How long the search text rests before the screen asks the server for another window, in
+ * milliseconds: a search is not sent for every letter (ADR 0244). */
+export const FINDINGS_SEARCH_PAUSE_MS = 250;
+/** How many findings one window holds. */
+export const FINDINGS_WINDOW_SIZE = 100;
+
+/** Milliseconds in a second: the scan time comes in seconds. */
+export const MS_PER_SECOND = 1000;

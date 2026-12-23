@@ -1,5 +1,7 @@
 /** One side of a rule as the project file holds it; a list that is empty may be left out. */
 export interface SideOut {
+  /** In the rules of a main project: the sub project, or `*` for all of them (ADR 0256). */
+  project?: string | null;
   language?: string | null;
   paths?: string[];
   symbols?: string[];
@@ -17,6 +19,9 @@ export interface RuleInput {
 
 /** A symbol at one end of a link. */
 export interface LinkedSymbol {
+  /** In the answer for a main project: the sub project the symbol lies in. */
+  project?: string;
+  project_id?: number;
   id: number;
   qualified_name: string;
   kind: string;
@@ -34,15 +39,49 @@ export interface RuleOut extends RuleInput {
   links: number;
   code: string | null;
   sample: LinkOut[];
+  /** Sub projects the rule names that have no scan yet (main project only). */
+  waiting?: string[];
+}
+
+/** A sub project with the snapshot the links of a main project come from. */
+export interface SubScan {
+  project: number;
+  name: string;
+  /** The folder in the main project; the sides of a rule name a sub project by it. */
+  path: string;
+  snapshot: number | null;
+  scanned_at: number | null;
+}
+
+/** The links of one rule from one sub project into another: an arrow of the diagram. */
+export interface Flow {
+  rule: string;
+  kind: string;
+  consumer: number;
+  provider: number;
+  count: number;
 }
 
 /** The answer of `bridges.show` and `bridges.preview`. */
 export interface BridgesOut {
-  scanned: boolean;
+  /** Whether the project has a scan; left out in the answer for a main project. */
+  scanned?: boolean;
+  /** `true` in the answer for a main project: the links reach across its sub projects. */
+  main?: boolean;
+  subs?: SubScan[];
+  /** The newest scans of the named sub projects lie further apart than `projects.stale_hint`. */
+  stale?: boolean;
+  /** The sub project to scan again, when `stale`. */
+  oldest?: string | null;
+  /** The code of the failure that kept the links of a main project from being worked out
+   * (`CFG-114`); the rules are then listed without links and can be corrected. */
+  invalid?: string;
   /** The version of the project file as it was read; sent back with a change (CFG-106). */
   file_version?: string;
   max_links: number;
   rules: RuleOut[];
+  /** The arrows of the diagram of a main project. */
+  flows?: Flow[];
 }
 
 /** The input of `bridges.set` and `bridges.preview`. */

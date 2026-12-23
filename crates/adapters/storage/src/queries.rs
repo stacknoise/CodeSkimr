@@ -8,8 +8,8 @@ use codeskimr_domain::{
 };
 use rusqlite::{Connection, OptionalExtension, params};
 
-use crate::codec::{Cols, column_int, id_from, label_from, small_from};
-use crate::consts::{LIKE_ANY, LIKE_ESCAPE, LIKE_ONE, QUALIFIED_SEPARATOR};
+use crate::codec::{Cols, column_int, id_from, label_from, small_from, text_and_two_numbers};
+use crate::consts::{LIKE_ANY, LIKE_ESCAPE, LIKE_ONE, QUALIFIED_SEPARATORS};
 use crate::error::StorageResult;
 use crate::sql;
 use crate::store::ProjectDb;
@@ -47,6 +47,19 @@ fn patterns(query: &str) -> (String, String) {
         fuzzy.push(LIKE_ANY);
     }
     (fuzzy, format!("{}{LIKE_ANY}", escape_like(query)))
+}
+
+/// The part of a search text after its last qualified-name separator (`.` or `::`), if it has one.
+fn last_name_part(query: &str) -> Option<&str> {
+    QUALIFIED_SEPARATORS
+        .iter()
+        .filter_map(|separator| {
+            query
+                .rfind(separator)
+                .map(|at| (at, &query[at + separator.len()..]))
+        })
+        .max_by_key(|(at, _)| *at)
+        .map(|(_, name)| name)
 }
 
 /// The columns of one row of the symbol search, in the order of `sql::SEARCH`.
@@ -90,7 +103,7 @@ fn search(
     if query.is_empty() {
         return Ok(Vec::new());
     }
-    if let Some((_, name)) = query.rsplit_once(QUALIFIED_SEPARATOR) {
+    if let Some(name) = last_name_part(&query) {
         return search_qualified(conn, snapshot, (&query, name), limit);
     }
     let (fuzzy, prefix) = patterns(&query);
@@ -131,14 +144,10 @@ fn search_files(
     }
     let (fuzzy, _) = patterns(&query);
     let mut statement = conn.prepare_cached(sql::SEARCH_FILES)?;
-    let rows = statement.query_map(params![snapshot, fuzzy, query, i64::from(limit)], |row| {
-        let cols = Cols::new(row);
-        Ok((
-            cols.take::<String>()?,
-            cols.take::<i64>()?,
-            cols.take::<i64>()?,
-        ))
-    })?;
+    let rows = statement.query_map(
+        params![snapshot, fuzzy, query, i64::from(limit)],
+        text_and_two_numbers,
+    )?;
     let mut hits = Vec::new();
     for row in rows {
         let (path, loc, first) = row?;

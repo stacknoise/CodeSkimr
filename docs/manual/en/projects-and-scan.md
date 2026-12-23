@@ -1,6 +1,6 @@
 # Projects and scan
 
-A **project** is a source that CodeSkimr knows: a folder on your machine or a Git repository. A **scan** reads the source and stores the result as a **snapshot**. Browsing, search, usages and MCP always answer from the newest snapshot. CodeSkimr keeps the last five snapshots per project.
+A **project** is a source that CodeSkimr knows: a folder on your machine or a Git repository. A **scan** reads the source and stores the result as a **snapshot**. Browsing, search, usages and MCP always answer from the newest snapshot. CodeSkimr keeps all snapshots until you delete them; to limit it, set a number (CodeSkimr then keeps the last N snapshots per project).
 
 ## An example from start to end
 
@@ -21,7 +21,7 @@ The following sections explain every part in detail.
 The first screen has two parts:
 
 - **On the left** the list of your projects: state dot, name, main language and last scan, a thin bar while a scan runs, and a filter field.
-- **On the right** the page of the selected project with five tabs.
+- **On the right** the page of the selected project with six tabs.
 
 | Tab                       | Shows                                                                                                                                                    |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -30,6 +30,7 @@ The first screen has two parts:
 | **Scope**                 | which languages and folders are covered                                                                                                                  |
 | **Exact check (stage 2)** | the check with the tools of the languages                                                                                                                |
 | **Tools**                 | which indexer tools are missing or too old                                                                                                               |
+| **Git history**           | whether the Git history is read, how deep, how authors are shown, and what is stored                                                                     |
 
 The tab "Exact check (stage 2)" shows per language how many files were checked. If languages share one indexer run (for example TypeScript, JavaScript and TSX), each language counts only its own files. If the result of a language comes from a run that is older than the last scan, the chip adds "result from <time>, older than the last scan".
 
@@ -41,6 +42,19 @@ The tab "Exact check (stage 2)" shows per language how many files were checked. 
 4. Confirm with "Add and scan".
 
 The same source is registered only once. A relative folder is refused (`PRJ-101`), so the folder the server happens to run in never decides what is scanned.
+
+### A folder with several sub projects
+
+If a folder holds several parts that should be read on their own (for example `backend`, `web` and `mobile`), create a **main project** with **sub projects**.
+
+1. Below the source field the window "New project" asks "What is in this folder?". "One project" scans the whole folder as before, "Several sub projects" creates a main project. "Next: choose folders" goes to the next step.
+2. CodeSkimr looks through the folder without scanning anything and shows a tree on the left. Folders that hold a project file such as `package.json`, `Cargo.toml`, `go.mod` or a `.csproj` are listed as suggestions at the top; "All suggestions" chooses them at once, "Filter folders" narrows the tree. For a Git address CodeSkimr reads the tree from a copy that it keeps afterwards.
+3. On the right "Will be created" lists the projects that come out of it. Every name can be changed. A chosen folder blocks every folder above and below it: they are grey and say "chosen", "lies in …" or "contains …".
+4. "Create and scan (n)" creates the main project and all sub projects and scans each of them. "Back" goes one step back without creating anything.
+
+The main project is only the bracket. It has no symbols and no layers of its own, and the other files of the folder are not scanned. Search, explorer, statistics, layers and rules work per sub project. Across sub projects there are only the [bridges](bridges.md#bridges-of-a-main-project). While a main project is open, every item in the left bar that needs data (explorer, dependencies, statistics and so on) is greyed out; bridges and instructions stay usable. Open a sub project for the rest.
+
+In the project list the main project unfolds and shows its sub projects, each a project of its own. The page of the main project has a table of the sub projects (folder, languages, lines, last scan, state) with the buttons "Scan" per row, "Scan all" and "Add sub project". When you remove a main project the window asks "What happens to the sub projects?": "Keep them as projects of their own" (the default, nothing is lost) or "Remove them too".
 
 ### Name a project
 
@@ -77,6 +91,7 @@ The bin icon on the page of the project removes it, but not while a scan of the 
 
 - **Deleted** are the project, all its scans and results, the level 2 confirmation, the tool check and your notes and marks.
 - **Your files stay untouched.** For a folder project nothing in the folder is deleted, for a Git project only the copy that CodeSkimr made in its own data folder.
+- If the copy of a Git project cannot be deleted because another program holds a file in it open, the project is removed anyway. A warning then names the folder (below `%LOCALAPPDATA%\codeskimr\git`). Close that program and delete the folder by hand.
 - Stored credentials stay, because other projects may use them ([Sources and credentials](sources-and-credentials.md)).
 - If it was the active project, none is active afterwards.
 - You can add the same source again later; it is then scanned in full.
@@ -88,6 +103,18 @@ The bin icon on the page of the project removes it, but not while a scan of the 
 - **Report:** the tab "Scan" lists what the last stage 2 run did, grouped as failed, skipped and checked. The button "Check again" in a row checks that language only.
 - If stage 2 is off or not confirmed for the project, one hint names the languages it would check, without a button each.
 - Languages that no indexer covers (for example C, C++ and Ruby) stand in the group "No stage 2 available". Their references stay approximations from stage 1.
+
+### Git history
+
+The tab "Git history" is off by default and set for each project. Switching it on lets CodeSkimr read the commits of the project folder (author, time, message and changed files). CodeSkimr only reads and never writes to the repository; the source text is not copied.
+
+- **History:** how far back it reads (3, 6, 12, 24 or 60 months, or all of it). The default is 12 months.
+- **Show authors as:** Off, Pseudonym, Initials or Name. The setting applies to the user interface only. Exports, REST, MCP and reports carry names only if you allow it with the next setting. A display without names (Off or Pseudonym) erases the stored names for good, after a question. If you show names again and read the history again, the names are taken from the repository once more.
+- **Allow names in exports and MCP:** off by default. Switching it on asks once, because names of people then leave the program.
+- **Read now:** starts the reading as a background process that you can cancel in the list of background processes ([Background processes](background-processes.md)). Every reading goes over the whole depth and stores only the new commits. If it stops at a limit (time, number of commits or a commit that is too large), it ends with the code `PRJ-116`: what was read stays stored, and the older part is missing.
+- **Delete history:** deletes every stored commit, change and author. The settings stay, so reading again gives the same pseudonyms. Switching the reading off deletes nothing.
+
+Secrets that stand in a commit message or a path are masked before anything is stored. Authors are stored as salted hashes of the e-mail address, so the e-mail address of an author is never stored. An address that someone writes into a commit message or a file name is stored as written. Commits without an e-mail address count as one person. The reading works for a folder with a `.git` folder; for a Git project it reads the clone that CodeSkimr keeps, which holds only what the clone fetched.
 
 ### What is locked during a scan
 
@@ -109,6 +136,30 @@ In the navigation bar at the left:
 The statistics screen shows the hint "Not possible while a scan is running. The statistics load when it has ended." and loads by itself when the scan is over. The sizes of the tables in the dialog of the project database say "Not possible while a scan runs: the file is being written.", and so does shrinking the file; both work again after the scan.
 
 ![The statistics screen while a scan runs](../../screenshots/scan-progress/scan-locked-petrol.png)
+
+## Folder or Git: which kind of project for what
+
+A project comes from a folder or from a Git address. Both can be scanned and browsed. For an agent that changes code, the folder is the right choice.
+
+| Question                                                    | Folder project                                                 | Git project                                                                                      |
+| ----------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| What does CodeSkimr read?                                   | the folder as it is now, unsaved and unpushed changes included | its own clone of the remote state, in the data folder of CodeSkimr                               |
+| Does the agent see its own changes that are not pushed yet? | yes, after `rescan` or with `refresh: "if_stale"`              | no, only after commit, push and a new scan                                                       |
+| `snapshot.stale`                                            | `true` or `false`                                              | always `null`                                                                                    |
+| Where do layers, rules and baseline live?                   | in the `.codeskimr.toml` of the folder                         | in a local project file in the data folder; a file in the repository is ignored                  |
+| Export instructions as `CLAUDE.md` or `AGENTS.md`           | yes, into the main folder of the project                       | no, there is no working folder to write into                                                     |
+| What is it good for?                                        | code you or an agent is working on right now                   | looking at a repository you do not have locally; a fixed branch; documenting someone else's code |
+
+The Git history and the columns branch and commit of the snapshots exist for both, as long as the folder has a `.git` folder.
+
+**Turning a Git project into a folder project.** CodeSkimr cannot change the source of a project. You add the folder as a new project. You can leave the Git project beside it while you carry things over. What hangs on the project and does not come along by itself:
+
+- **Scan history and trends** (drift, hotspots, changes over time) start over with the first scan of the new project.
+- **Layers, rules, baseline and conventions** of a Git project live in the local project file under `project-files/<project number>` in the data folder. Copy `.codeskimr.toml` and `.codeskimr-baseline.toml` from there into the folder before you remove the Git project; removing it deletes them.
+- **Notes, tasks and marks** belong to the project. Save them first with `codeskimr annotations list <project> --json` and create them in the new project with `codeskimr annotations add`.
+- **Instructions for agents** belong to the project too and are deleted with it. Create them again in the new project or import them from a `CLAUDE.md`.
+- **The approval for level 2 and the tool check** have to be given again for the new project.
+- **Credentials** are kept and are not needed.
 
 ## The tab "Scan" and the performance targets
 
@@ -217,6 +268,8 @@ The tab "Scan" lists these files of the newest scan (path, language, lines and t
 
 If places match several symbols (warning `RES-301`), the summary adds a second line with their share of all places that refer to a symbol and the five names that are ambiguous most often; `--json` has `share_per_mille` and `names` at the warning. A scan that keeps the count of untouched files (`--watch`, small changes) does not read those places and then shows the count only.
 
+The tab "Scan" names the number of these places in a line below the result. The button "Show the places" opens a list with the file, the line, the symbol that holds the place and the possible targets. The list is made from the stored references when it opens, sorts by every column and shows at most 500 places; if there are more, a note below says how many there are in all. While a scan runs the button is greyed out.
+
 ### Run time in the output
 
 `scan --json` reports `cpu_seconds` (CPU time of all threads) and `pack_load_seconds` (time spent loading language packs, which `seconds` leaves out) next to `seconds`.
@@ -255,7 +308,7 @@ You do not have to write the file by hand. The screen **Layers** (left bar; also
 What happens, and what you should know:
 
 - Only the `[[layers]]` blocks are replaced. Everything else in the file stays, and so does `may_use` for layers of the same name. Comments inside the old blocks are lost.
-- A Git project has no project folder; add the layers in the repository there.
+- For a Git project, CodeSkimr saves the layers in a local project file in its own data folder. A `.codeskimr.toml` in the repository is ignored; the project page points this out when the repository has one and offers the button "Take over the repository file". The button copies the file once into the local project file and scans the project again; if the project has a local file already, it takes over nothing.
 - What each layer may use (`may_use`) is set on the screen **Rules**, see [Rules](rules.md).
 - If you leave the screen with an unsaved draft, it is kept: when you come back to the same project and the file has not changed, the draft is back (with a note). Another project, a changed file or reloading the page drops it.
 - If the file holds the layers as an inline array (`layers = [ ... ]`), the editor cannot replace them and reports `CFG-109`. Write them as `[[layers]]` blocks then.
@@ -327,9 +380,11 @@ In the app, `scan.header_language` is under **Parameters** in the settings: **Ch
 The tab **Scan** has two lists.
 
 - **Recent scans** shows the newest runs (how many is a setting of the project) with the time, the kind, the duration, the files changed and the result. A scan that changed something makes a new snapshot, a scan that found nothing changed confirms the newest one.
-- **Stored snapshots** shows what is kept. A row folds open to the languages, the scans that made and confirmed the snapshot and the time per step of saving. The version of the program that made the snapshot appears as a yellow tag when it is not the running one, because its results can differ from a new scan.
+- **Stored snapshots** shows what is kept. Like "Last scans" and "Scans of other programs" the list shows at most five rows at once; you reach the others with the scrollbar of the table, and the head stays in place. The ticks in front of the rows select snapshots: exactly two can be compared with "Compare the two selected", any number can be deleted with "Delete selected" after a question. The newest snapshot cannot be deleted, and an agent cannot delete snapshots. The file gets smaller only through "Shrink file". If the file of a project is larger than the warning limit (parameter `snapshots.warn_size_mb`, 2048 MB by default), the tab "Scan" warns with the size and the limit. The columns Branch, Commit and Tag say where in the history of the repository each snapshot was taken; a project from a folder shows them too if the folder has a `.git` folder. They stay empty for a folder without Git, for a detached `HEAD` (no branch) and for a commit without a tag. CodeSkimr only reads these names and changes nothing in the repository. A row folds open to the languages, the scans that made and confirmed the snapshot and the time per step of saving. The version of the program that made the snapshot appears as a yellow tag when it is not the running one, because its results can differ from a new scan.
 
 Tick two snapshots and press "Compare the two selected" to compare them in the view "Change"; "Compare with current" does the same for one snapshot.
+
+Above the list, **"Change since"** names the base by a tag, a commit (whole or the start of its hash, at least seven characters) or a branch. The dropdown offers the tags, commits and branches of the stored snapshots. "Show change" opens the view "Change" with the snapshot of the newest scan that read that state as the base and the current snapshot as the target. A state that no scan read is not guessed: the message says to scan that state first. A commit start that fits several commits asks for more characters. On the command line, `codeskimr change --base tag:v1.0` (also `commit:` and `branch:`) does the same.
 
 ## ABAP projects (abapGit)
 
@@ -356,17 +411,17 @@ In the explorer the first level of the tree are the **packages** (the folders of
 
 If a folder has ABAP files but no `.abapgit.xml` (and no objects below `src/`), the tab **Scope** says that no abapGit layout was recognised. The files are read as usual and the explorer shows the folder of each file as its package, but the starting folder and the folder logic are not applied.
 
-## Kept snapshots and the size of the file
+## Snapshots and the size of the file
 
-Every full scan writes a whole copy of the facts into the file of the project. The file grows with the number of snapshots it keeps (a large project takes several gigabytes per copy).
+Every full scan writes a whole copy of the facts into the file of the project. The file grows with the number of snapshots it holds (a large project takes several gigabytes per copy).
 
-### How many snapshots are kept
+### Who deletes snapshots
 
-A project keeps `snapshots.retention_count` snapshots (5 by default) unless it has a number of its own.
+No number limits the snapshots: CodeSkimr never deletes a snapshot by itself. Every snapshot stays until you delete it in the list **Stored snapshots** of the tab **Scan** (tick the rows, then **Delete selected**). The newest snapshot cannot be deleted. A number of snapshots that an older version stored (`snapshots.retention_count`, `snapshots.retention_max` or a number of one project) is ignored and deletes nothing.
 
-- In the tab **Scan** the button **Settings** (next to **New scan**) opens a window with the section **Kept snapshots**. On the console use `codeskimr retention`.
-- A number that is lower than the snapshots the project holds is saved at once. The window and the tab say how many snapshots the next scan deletes. Nothing is deleted when it is saved; the next scan deletes the older ones. The note stays on the tab after the window is closed.
-- The list of **Last scans** keeps the newest scans of the project, `scans.recent_count` of them (5 by default), and never more, also when a scan changed something. The kept snapshots do not depend on it. You set the number in the same window (**Keep this many last scans in the list**) or with `codeskimr retention --recent N`. It saves at once and the next scan shortens the list.
+- If the file of a project is larger than `snapshots.warn_size_mb` (2048 MB by default), the tab **Scan** warns with the size and the limit.
+- In the tab **Scan** the button **Settings** (next to **New scan**) opens a window with the section **Last scans and snapshots**. On the console use `codeskimr retention`.
+- The list of **Last scans** keeps the newest scans of the project, `scans.recent_count` of them (5 by default), and never more, also when a scan changed something. The snapshots do not depend on it. You set the number in the same window (**Keep this many last scans in the list**) or with `codeskimr retention --recent N`. It saves at once and the next scan shortens the list.
 
 ### Shrinking the file
 
@@ -378,14 +433,16 @@ After every scan CodeSkimr also cuts the write log next to the file (the `-wal` 
 
 ### Looking at it on the console
 
-| Command                         | Shows                                                                                                                                                                                                                                                                                                                                     |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `codeskimr snapshots [project]` | the snapshots that are kept, newest first, with the id (the number `codeskimr change --base` and `--target` take), the time, the kind, the files and symbols, how many scans confirmed it and the commit, and below each the languages and the time of each step of saving. `--json` gives the same as the REST command `snapshots.list`. |
-| `codeskimr db-sizes [project]`  | what the dialog "Storage usage" shows: how much of the file is used and free, then every table and index with its size, its unused room and its cells, the largest first. It reads every page, so it takes minutes for a large file.                                                                                                      |
+| Command                         | Shows                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `codeskimr snapshots [project]` | the snapshots that are kept, newest first, with the id (the number `codeskimr change --base` and `--target` take), the time, the kind, the files and symbols, how many scans confirmed it, the commit, the branch and the tag, and below each the languages and the time of each step of saving. `--json` gives the same as the REST command `snapshots.list`. |
+| `codeskimr db-sizes [project]`  | what the dialog "Storage usage" shows: how much of the file is used and free, then every table and index with its size, its unused room and its cells, the largest first. It reads every page, so it takes minutes for a large file.                                                                                                                           |
 
 ## Files with syntax errors
 
 The page **Syntax errors** (item in the left bar) lists the files that the parser of the newest snapshot read with errors (`PRS-103`). Symbols and usages after the error may be missing; the rest of the project is scanned completely.
+
+A known limit of the TypeScript and TSX grammar: it does not read `import(...)` in the type arguments of a call (`f<typeof import("./c")>()`, `f<import("./c").T>()`) and reports a syntax error there although the code is valid. The file stays in the result; only symbols after that place may be missing. Workaround: make a type alias (`type C = typeof import("./c");`) and use it as the type argument.
 
 Each row shows:
 
@@ -402,3 +459,32 @@ More about the page:
 ## While a scan runs
 
 A scan of a project, whether it runs in the browser, in a console, in watch mode or through an agent, holds the project's database for a while. Meanwhile the buttons that write there are greyed out, and the tooltip says "Not possible while a scan is running.": adding, changing, deleting and ticking notes and tasks, marking a symbol as critical, dismissing alerts and renaming the project. Removing a project is off while a scan of another program runs. The statistics do not load meanwhile; the screen says so and loads by itself when the scan has ended. Everything that only reads, such as the explorer, the search and the usages, keeps working.
+
+## When a scan ends while a view is open
+
+The views you have open follow a scan by themselves, whether it ran in the browser, on the console or through an agent. What changed lights up briefly, so you see at a glance what the scan did, and nothing moves: no spacing, no alignment and no column width changes.
+
+### How to open
+
+There is nothing to open. It works in the explorer, the change view, the comparison of symbols, the statistics, the dependency map, the bridges, the drift, the rules and the usages. The switch is in "Settings", tab "Appearance", in the panel "Changes after a scan".
+
+### Controls
+
+- **Switch "Mark what a scan changed"**: on by default. Off, the views still read again, they only draw no marks. The choice is kept in this browser, like the theme.
+- **A click on a marked item** takes its mark away.
+- **Leaving the view** takes all its marks away, so that no other view seems to have missed the scan.
+- **Open windows**: while a window is open, for example to edit a rule, the view waits and reads again when you close it.
+
+### What you can read
+
+| Question                                                | Answer                                                                                                      |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| What does a green mark mean?                            | The item is new: a type, a code line, a box, a link or a row of a ranking.                                  |
+| What does a yellow mark mean?                           | The item changed: other figures, other text.                                                                |
+| What does a red, faded mark mean?                       | The item is gone. The explorer keeps removed types in their place until you leave the view.                 |
+| Why does a whole view glow nowhere in particular?       | A scan that changed very many things marks none of them singly, so that marks stay meaningful.              |
+| Why does the conventions page not read again by itself? | Its check is expensive. It says "Checked at …, before the last scan" when the files may have changed since. |
+
+### Example
+
+You work in the explorer while an agent scans the project through MCP. When the scan ends, the tree and the open code read again without a flash. A new class and the changed lines of the open method glow for a moment, a bar at the edge stays until you click the class or leave the view.

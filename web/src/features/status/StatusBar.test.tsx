@@ -96,6 +96,8 @@ describe("StatusBar", () => {
   it("shows that the server is gone and says it is back once it answers", async () => {
     await served({ startup_ms: 180, memory_mb: 41 });
     await screen.findByText(/Connected/);
+    // The first answer of the poll must have arrived, or it could land after the failure below.
+    await screen.findByText("Start 180 ms");
     fetchMock.mockImplementation(() => Promise.reject(new TypeError("Failed to fetch")));
     await refreshStatus();
     expect(await screen.findByText(/Not connected/)).toBeInTheDocument();

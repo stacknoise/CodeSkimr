@@ -13,17 +13,18 @@
 //! `.git/config`), and a credential from the secret store is lent to the login
 //! callback of the connection for exactly one attempt (blueprint 12.2, 12.3).
 
+use std::collections::HashMap;
 use std::fs;
 use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, TryLockError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use codeskimr_application::cancel::CancelToken;
-use codeskimr_application::ports::{AuthError, Credential, FetchedSource};
+use codeskimr_application::ports::{AuthError, Credential, FetchedSource, SourceHold};
 use codeskimr_codes::Coded;
-use codeskimr_domain::{BranchName, CommitHash, FolderPath, GitUrl};
+use codeskimr_domain::{BranchName, CommitHash, FolderPath, GitUrl, ProjectSource};
 use gix::credentials::helper::Action;
 use gix::credentials::protocol::Outcome;
 use gix::sec::identity::Credentials;
@@ -36,7 +37,12 @@ use crate::consts::{
 };
 use crate::error::{SourceError, error_chain_text};
 
+mod probe;
+mod sparse;
 mod update;
+
+pub use probe::{GitProbe, ProbeBrowser};
+pub use sparse::SparseSet;
 
 /// Lends the credential of a login to a closure, once per call. It reads from the secret store
 /// every time and nothing is kept between calls.
@@ -63,13 +69,87 @@ impl Login {
 #[derive(Debug, Clone)]
 pub struct GitCache {
     cache_root: PathBuf,
+    /// One lock for each clone: a fetch of a shared clone waits for another fetch of it, so two
+    /// sub projects never swap the same folder at once, and for the scans that read the clone
+    /// (ADR 0256, H3).
+    locks: Arc<Mutex<HashMap<PathBuf, Arc<CloneLock>>>>,
+}
+
+/// The lock of one clone: one fetch at a time, and a fetch waits until no scan reads the clone.
+#[derive(Debug, Default)]
+struct CloneLock {
+    /// Held by a fetch from its start until it has handed out the hold of its own scan.
+    fetching: Mutex<()>,
+    /// How many scans read the clone now.
+    readers: Mutex<usize>,
+    /// Signals that a scan has let go of the clone.
+    idle: Condvar,
+}
+
+/// A scan that reads the clone; the clone is not swapped while one exists. It is the token that
+/// the [`SourceHold`] of the fetched source holds.
+struct ScanHold(Arc<CloneLock>);
+
+impl CloneLock {
+    fn readers(&self) -> std::sync::MutexGuard<'_, usize> {
+        self.readers.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Waits for the turn to fetch; a cancel ends the wait, also behind a fetch that waits for the
+    /// scans itself.
+    fn take_turn(&self, cancel: &CancelToken) -> Result<MutexGuard<'_, ()>, SourceError> {
+        loop {
+            match self.fetching.try_lock() {
+                Ok(turn) => return Ok(turn),
+                Err(TryLockError::Poisoned(poisoned)) => return Ok(poisoned.into_inner()),
+                Err(TryLockError::WouldBlock) if cancel.is_cancelled() => return Err(cancelled()),
+                Err(TryLockError::WouldBlock) => {
+                    std::thread::sleep(Duration::from_millis(CANCEL_POLL_MS));
+                }
+            }
+        }
+    }
+
+    /// Waits until no scan reads the clone. Only a fetch adds a reader, and a fetch holds
+    /// `fetching` meanwhile, so nothing new comes in while this waits.
+    fn wait_for_scans(&self, cancel: &CancelToken) -> Result<(), SourceError> {
+        let mut readers = self.readers();
+        while *readers > 0 {
+            if cancel.is_cancelled() {
+                return Err(cancelled());
+            }
+            readers = self
+                .idle
+                .wait_timeout(readers, Duration::from_millis(CANCEL_POLL_MS))
+                .unwrap_or_else(PoisonError::into_inner)
+                .0;
+        }
+        Ok(())
+    }
+
+    /// Takes a place among the scans that read the clone.
+    fn hold(self: &Arc<Self>) -> SourceHold {
+        *self.readers() += 1;
+        SourceHold::new(ScanHold(Arc::clone(self)))
+    }
+}
+
+impl Drop for ScanHold {
+    fn drop(&mut self) {
+        let mut readers = self.0.readers();
+        *readers = readers.saturating_sub(1);
+        self.0.idle.notify_all();
+    }
 }
 
 impl GitCache {
     /// Creates the cache; the folder is created on first use.
     #[must_use]
     pub fn new(cache_root: PathBuf) -> Self {
-        Self { cache_root }
+        Self {
+            cache_root,
+            locks: Arc::default(),
+        }
     }
 
     /// Where the clone of `branch` of `url` lies, whether or not it was fetched yet. Nothing is
@@ -95,9 +175,28 @@ impl GitCache {
         }
     }
 
+    /// Deletes the clone of a project and carries on when it stays: the folder that is still
+    /// there (the failure is logged), or `None` when the clone is gone or `source` has none.
+    #[must_use]
+    pub fn remove_or_report(&self, source: &ProjectSource) -> Option<String> {
+        let ProjectSource::Git { url, branch, .. } = source else {
+            return None;
+        };
+        let error = self.remove_checkout(url, branch).err()?;
+        let folder = self.checkout_dir(url, branch);
+        tracing::warn!(kind = ?error.kind(), clone = ?folder.file_name());
+        Some(folder.to_string_lossy().into_owned())
+    }
+
+    /// The lock of the clone at `target`.
+    fn lock_of(&self, target: &Path) -> Arc<CloneLock> {
+        let mut locks = self.locks.lock().unwrap_or_else(PoisonError::into_inner);
+        Arc::clone(locks.entry(target.to_path_buf()).or_default())
+    }
+
     /// Makes the newest commit of `branch` available and returns where it lies.
     ///
-    /// Without `login` the system's Git credential helper decides how to log in.
+    /// Without `login` there is no login; the system's Git credential helper is never asked (ADR 0253).
     ///
     /// # Errors
     /// [`SourceError::BranchNotFound`], [`SourceError::AuthRequired`],
@@ -110,6 +209,20 @@ impl GitCache {
         login: Option<&Login>,
         cancel: &CancelToken,
     ) -> Result<FetchedSource, SourceError> {
+        self.fetch_sparse((url, branch), (login, cancel), None)
+    }
+
+    /// Like [`GitCache::fetch`]; with a sparse set only the files below its folders are written
+    /// to the working tree (ADR 0256). One fetch serves every sub project that uses the clone.
+    ///
+    /// # Errors
+    /// As [`GitCache::fetch`].
+    pub fn fetch_sparse(
+        &self,
+        (url, branch): (&GitUrl, &BranchName),
+        (login, cancel): (Option<&Login>, &CancelToken),
+        sparse: Option<&SparseSet>,
+    ) -> Result<FetchedSource, SourceError> {
         if cancel.is_cancelled() {
             return Err(cancelled());
         }
@@ -119,21 +232,30 @@ impl GitCache {
             Duration::from_secs(WORK_FOLDER_MAX_AGE_SECS),
         );
         let target = self.cache_root.join(folder_name(url, branch));
+        let lock = self.lock_of(&target);
+        let _turn = lock.take_turn(cancel)?;
         let work = WorkFolder::new(&self.cache_root);
         let attempt = Attempt {
             url,
             branch,
             login,
             cancel,
+            sparse,
         };
         prepare_polling(&attempt, &target, &work.fresh)?;
         let commit = head_commit(&work.fresh)?;
+        // The scans that read the clone end first; the new copy goes in when nobody reads it, and
+        // the scan of this fetch takes its place among the readers before any other fetch can.
+        lock.wait_for_scans(cancel)?;
         work.swap_into(&target)?;
+        let hold = lock.hold();
         let root = FolderPath::new(target.to_string_lossy().into_owned())
             .map_err(|error| SourceError::git_failed(&error))?;
         Ok(FetchedSource {
             root,
             commit: Some(commit),
+            refs: crate::refs::of_clone(&target, branch.as_str()),
+            hold,
         })
     }
 }
@@ -209,6 +331,7 @@ struct Attempt<'a> {
     branch: &'a BranchName,
     login: Option<&'a Login>,
     cancel: &'a CancelToken,
+    sparse: Option<&'a SparseSet>,
 }
 
 /// Prepares the new copy in `fresh`: an update of the copy in `target` if there is one, otherwise
@@ -275,33 +398,22 @@ fn log_reason(error: &SourceError, failed: bool) {
     }
 }
 
-/// Shallow clone of one branch with its working tree.
+/// Shallow clone of one branch with its working tree. With a sparse set only the files below its
+/// folders are written (ADR 0256).
 fn clone_branch(
     attempt: &Attempt<'_>,
     path: &Path,
     interrupt: &AtomicBool,
 ) -> Result<(), SourceError> {
-    let branch = attempt.branch;
-    let depth = NonZeroU32::new(SHALLOW_CLONE_DEPTH).unwrap_or(NonZeroU32::MIN);
     let used_login = attempt.login.is_some();
-    let classify = |error: &gix::Error| classify_failure(error, branch, used_login);
-    let mut prepare = gix::prepare_clone(attempt.url.as_str(), path)
-        .map_err(|error| classify(&error))?
-        .with_in_memory_config_overrides(CLONE_CONFIG_OVERRIDES)
-        .with_shallow(gix::remote::fetch::Shallow::DepthAtRemote(depth))
-        .with_ref_name(Some(&format!("{BRANCH_REF_PREFIX}{branch}")))
-        .map_err(|error| SourceError::git_failed(&error))?;
-    let refusal = LoginRefusal::default();
-    if let Some(login) = attempt.login {
-        let (login, refusal) = (login.clone(), refusal.clone());
-        let origin = attempt.url.origin().to_owned();
-        // Every request of the connection asks the secret store again; nothing is kept in between.
-        prepare = prepare.configure_connection(move |connection| {
-            let (login, refusal, origin) = (login.clone(), refusal.clone(), origin.clone());
-            connection.set_credentials(move |action| answer(&login, &refusal, &origin, action));
-            Ok(())
-        });
+    let classify = |error: &gix::Error| classify_failure(error, attempt.branch, used_login);
+    let (prepare, refusal) = configured_clone(attempt, path)?;
+    if let Some(sparse) = attempt.sparse {
+        let (repo, _) = fetch_only(prepare, &refusal, interrupt, &classify)?;
+        let tip = repo.head_id().map_err(|error| classify(&error))?;
+        return update::write_tree(&repo, tip.detach(), Some(sparse), interrupt);
     }
+    let mut prepare = prepare;
     let outcome = prepare.fetch_then_checkout(gix::progress::Discard, interrupt);
     let (mut checkout, _) = match outcome {
         Ok(done) => done,
@@ -317,6 +429,48 @@ fn clone_branch(
     Ok(())
 }
 
+/// The shallow clone of the branch of `attempt` into `path`, ready to fetch, with the login of
+/// the attempt. The refusal tells why the secret store did not give a credential.
+fn configured_clone(
+    attempt: &Attempt<'_>,
+    path: &Path,
+) -> Result<(gix::clone::PrepareFetch, LoginRefusal), SourceError> {
+    let branch = attempt.branch;
+    let depth = NonZeroU32::new(SHALLOW_CLONE_DEPTH).unwrap_or(NonZeroU32::MIN);
+    let used_login = attempt.login.is_some();
+    let mut prepare = gix::prepare_clone(attempt.url.as_str(), path)
+        .map_err(|error| classify_failure(&error, branch, used_login))?
+        .with_in_memory_config_overrides(CLONE_CONFIG_OVERRIDES)
+        .with_shallow(gix::remote::fetch::Shallow::DepthAtRemote(depth))
+        .with_ref_name(Some(&format!("{BRANCH_REF_PREFIX}{branch}")))
+        .map_err(|error| SourceError::git_failed(&error))?;
+    let refusal = LoginRefusal::default();
+    let (login, origin) = (attempt.login.cloned(), attempt.url.origin().to_owned());
+    let shared = refusal.clone();
+    // Every request of the connection asks the secret store again; nothing is kept in between.
+    prepare = prepare.configure_connection(move |connection| {
+        connection.set_credentials(responder(login.clone(), shared.clone(), origin.clone()));
+        Ok(())
+    });
+    Ok((prepare, refusal))
+}
+
+/// Fetches without writing a working tree.
+fn fetch_only(
+    mut prepare: gix::clone::PrepareFetch,
+    refusal: &LoginRefusal,
+    interrupt: &AtomicBool,
+    classify: &dyn Fn(&gix::Error) -> SourceError,
+) -> Result<(gix::Repository, gix::remote::fetch::Outcome), SourceError> {
+    prepare
+        .fetch_only(gix::progress::Discard, interrupt)
+        .map_err(|error| {
+            refusal
+                .take()
+                .map_or_else(|| classify(&error), SourceError::from)
+        })
+}
+
 /// Why the secret store could not provide the credential, if that was the reason a login failed.
 #[derive(Clone, Default)]
 struct LoginRefusal(Arc<Mutex<Option<AuthError>>>);
@@ -330,6 +484,20 @@ impl LoginRefusal {
 
     fn take(&self) -> Option<AuthError> {
         self.0.lock().ok().and_then(|mut slot| slot.take())
+    }
+}
+
+/// The answer of a connection to every request for a login. Without a login nobody answers: the
+/// system's credential helper is never asked (ADR 0253), so a source without a credential gets
+/// in only if the remote lets everybody in.
+fn responder(
+    login: Option<Login>,
+    refusal: LoginRefusal,
+    origin: String,
+) -> impl FnMut(Action) -> gix::Result<Option<Outcome>> + Send + 'static {
+    move |action| match &login {
+        Some(login) => answer(login, &refusal, &origin, action),
+        None => Ok(None),
     }
 }
 

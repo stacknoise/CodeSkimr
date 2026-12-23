@@ -178,6 +178,7 @@ pub(crate) fn insert_symbol(
         symbol.max_arguments.map(i64::from),
         symbol.form == CallForm::Extension,
         symbol.return_type,
+        symbol.type_parameters.map(i64::from),
     ])?;
     Ok(())
 }

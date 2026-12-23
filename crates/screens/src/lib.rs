@@ -5,26 +5,63 @@
 //! may depend on `application`, `domain`, `codes` and `i18n` only, never on `cli`, `mcp` or
 //! `server`, because they use it.
 
+pub mod agent_setup;
+pub mod ambiguous;
 pub mod architecture;
+pub mod autostart;
+pub mod browse;
 pub mod change_coupling;
 pub mod code_map;
 pub mod consts;
+pub mod conventions_findings;
+pub mod conventions_limits;
+pub mod conventions_runs;
 mod descriptor;
+pub mod explain_ai_out;
 pub mod explain_cache;
+pub mod explain_gate;
+pub mod explain_inflight;
 pub mod explain_outline;
+pub mod explain_overview;
 pub mod explain_pseudocode;
+pub mod explain_review;
+pub mod explain_review_text;
+pub mod review_ai;
+pub mod review_ai_files;
+pub mod review_ai_ports;
+pub mod review_ai_run;
+pub mod review_ai_store;
 
 pub mod drift;
+pub mod editor_queries;
+pub mod editors;
 pub mod explain_search;
 pub mod export_explanations;
 pub mod export_page;
+pub mod git_history;
+pub mod git_history_file;
+pub mod git_history_import;
+pub mod git_history_symbols;
+pub mod git_history_tickets;
+pub mod groups;
 pub mod hotspots;
+pub mod instructions_inherited;
+pub mod mcp_answer;
+pub mod mcp_settings;
 pub mod mcp_usage;
+pub mod nullable;
 pub mod outline_names;
 pub mod place;
 pub mod ports;
+pub mod project_login;
+pub mod project_source;
+pub mod rating;
 pub mod register;
+pub mod repo_file;
 pub mod search;
+pub mod snapshot_base;
+pub mod snapshots_delete;
+pub mod sources;
 pub mod symbol_path;
 pub mod symbol_path_reach;
 pub mod symbol_refs;
@@ -32,6 +69,9 @@ pub mod test_reach;
 
 pub use descriptor::diff_descriptor;
 pub use register::{
-    register_architecture, register_change_coupling, register_drift, register_hotspots,
-    register_mcp_usage, register_pages, register_symbol_path, register_test_reach,
+    register_agent_setup, register_architecture, register_browse, register_change_coupling,
+    register_drift, register_editor_queries, register_editors, register_git_import,
+    register_groups, register_hotspots, register_instructions_inherited, register_mcp_answer,
+    register_mcp_settings, register_mcp_usage, register_pages, register_project_login,
+    register_repo_file, register_symbol_path, register_test_reach,
 };

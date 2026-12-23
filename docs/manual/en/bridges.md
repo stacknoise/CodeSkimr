@@ -19,7 +19,7 @@ The screen lists the rules that describe links between languages, and the links 
 
 ### How to open
 
-The item **Bridges** in the left bar opens the screen for the active project. It needs a scanned project; before the first scan it says so. A Git project has no project folder and no project file, so rules cannot be written there (the button says why). While a scan runs, what the screen shows belongs to the scan before; "Accept" is off until it is done.
+The item **Bridges** in the left bar opens the screen for the active project. It needs a scanned project; before the first scan it says so. For a Git project the button writes into the local project file of CodeSkimr, not into the repository. While a scan runs, what the screen shows belongs to the scan before; "Accept" is off until it is done.
 
 ### Layout
 
@@ -71,6 +71,50 @@ Your C# service offers the route `/orders`, and a TypeScript client calls it. No
 2. You choose the consumer side: language TypeScript, files `web/src/api/*`. Only you know who calls the route.
 3. After saving, the tab "Links" shows the pairs, and the screen "Usages" of `OrdersController.List` has a section "Places over bridge rules" with the callers from the client. They are marked "declared" because they rest on your rule and not on a find in the code.
 
+## Bridges of a main project
+
+For a main project, bridges connect the sub projects with each other: the back end offers a route, the web project calls it. It is the only function that works across sub projects. The rules live in the project file of the main project, and each side of a rule names the sub project it looks in, or `*` for all of them.
+
+### How to open
+
+**Bridges** in the left bar, with the main project as the active project. The page opens on the tab **Diagram**.
+
+### Layout
+
+The tabs are **Diagram**, **Rules** and **Links**. The newest scan of each sub project is always read; a sub project without a scan waits, and the rule says which one.
+
+### Controls
+
+- In the **diagram** the sub projects are boxes with their name and the age of their scan. The links are arrows from the consumer to the provider; all arrows are equally slim and the number of links shows in the opacity (the arrow with the most links is fully opaque, the others are fainter in proportion), the label counts them by kind ("12 routes · 5 names"). Where no arrow runs, no rule connects the two sub projects. A click on an arrow (or `Enter`) fills the table below with its links; at first the arrow with the most links is chosen. A second click on the chosen arrow, or a click on the empty area, lets go of the choice.
+- The dialog of a rule has a field "Sub project" for each side (all names alphabetical, "all" in front). A rule cannot be saved before both sides name one. The file holds the folder of the sub project (`project = "backend"`), not its name, so renaming a sub project breaks no rule. If you write a wrong sub project into the file by hand, the page reports `CFG-114`, lists the rules without links and lets you correct them in the dialog.
+- If the last scans of the named sub projects lie further apart than the setting `projects.stale_hint` (default: one day), a notice above the rules warns and names the oldest sub project; its button scans it again.
+- A click on the name of a symbol in a table opens it in the explorer of its sub project.
+- On the **Usages** page of a symbol of a sub project, the links into other sub projects stand in the section "Places via bridge rules" with the addition "Sub project web". The switch "Bridges from other sub projects" hides them; a click on the name opens the symbol in the other sub project.
+
+### What you can read
+
+| Question                                          | Answer                                                                                        |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Which sub projects depend on each other?          | The diagram: an arrow from the consumer to the provider, more opaque for more links.              |
+| What connects web with backend?                   | The table under the diagram after a click on the arrow: rule, provider, consumer, kind.       |
+| Why is a link missing?                            | The rule names the sub projects that have no scan yet; a notice shows scans that are too old. |
+| Where does the bridge of another sub project act? | In the usages: rows with the addition "Sub project …", which can be switched off.             |
+
+### Example
+
+The main project `shop` has the sub projects `backend`, `web` and `mobile`. A rule "orders" says: provider `backend` (symbols `Orders.Get*`), consumer `*`.
+
+1. On the diagram, arrows run from `web` and from `mobile` to `backend`; the one from `web` is more opaque because `web` calls more routes.
+2. A click on the arrow from `web` fills the table with the pairs, for example `OrdersController.List` and `src/api/orders.ts`.
+3. In the usages of `OrdersController.List` in the sub project `backend` there is a row "Sub project web"; a click on the name opens the call site in the explorer of `web`.
+
+### Limits
+
+- The main project has no layers and no symbols of its own; the rules of other pages (layers, conventions) apply per sub project.
+- The diagram does not draw links inside one sub project; they stand on the page of that sub project.
+- The table shows a sample per rule; the number in its head is the full count.
+- The diagram counts all links, including those of test code.
+
 ## Suggestions
 
 Under the rules the screen lists **suggestions from the files of the project**, found before any scan:
@@ -87,7 +131,7 @@ Under the rules the screen lists **suggestions from the files of the project**, 
 
 ### How a suggestion comes about
 
-- **Only text is read.** CodeSkimr looks at the files in the project folder as they are now; no scan and no guessing about what the code does. A Git project has no folder, so it has no suggestions.
+- **Only text is read.** CodeSkimr looks at the files in the project folder as they are now; no scan and no guessing about what the code does. For a Git project CodeSkimr reads the copy it keeps in its own data folder.
 - **Which files.** `OpenAPI` files are those whose name starts with `openapi` or `swagger` and ends in `.json`, `.yaml` or `.yml`; every `.proto` file counts. Source files are searched for route attributes (up to 200 files; a file over 512 KB is skipped). The search goes up to 6 folders deep, takes up to 20 `OpenAPI` files and 20 `.proto` files, and skips `.git`, `.claude`, `node_modules`, `target`, `dist`, `build` and `vendor`; the search for route attributes also skips the folders of `scan.excluded_folders`.
 - **When a suggestion appears.** An `OpenAPI` operation gives one only if it has an `operationId`; operations without one are counted, not guessed. A `service` call in a `.proto` file gives one. A route attribute gives one if the next declaration has a name. The same `operationId` twice gives one suggestion.
 - **What it contains.** The kind is `route` (for `.proto` files `name`) and the contract is the method and path, such as `GET /orders/{id}`. The name is `openapi-` or `proto-` plus the id. For `OpenAPI` and `.proto` the two sides get the symbol names the id suggests (`getOrder`, `GetOrder`, as written, first letter up, first letter down); for a route attribute the provider side is the file, language and handler, and the consumer side is empty. No language is chosen, and no suggestion links anything.

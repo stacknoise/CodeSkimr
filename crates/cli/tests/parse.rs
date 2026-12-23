@@ -3,9 +3,9 @@
 use std::path::PathBuf;
 
 use codeskimr_cli::{
-    Action, CliError, CredentialAction, Level2Action, McpStatsArgs, OpenArgs, Parsed,
-    ProviderChoice, ScanArgs, ScopeArgs, ServeArgs, StartArgs, language_from, parse, serve_started,
-    start_keep_open,
+    Action, AgentSetupArgs, CliError, CredentialAction, Level2Action, McpStatsArgs, OpenArgs,
+    Parsed, ProviderChoice, ScanArgs, ScopeArgs, ServeArgs, StartArgs, language_from, parse,
+    serve_started, start_keep_open,
 };
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_i18n::Messages;
@@ -103,6 +103,29 @@ fn mcp_offers_all_tools_unless_the_core_profile_is_asked_for() {
 }
 
 #[test]
+fn agent_setup_takes_a_project_a_tool_profile_and_json() {
+    let plain = invocation(&["codeskimr", "agent-setup"]);
+    let full = invocation(&[
+        "codeskimr",
+        "agent-setup",
+        "--project",
+        "p",
+        "--tools",
+        "core",
+        "--json",
+    ]);
+    assert_eq!(plain.action, Action::AgentSetup(AgentSetupArgs::default()));
+    assert_eq!(
+        full.action,
+        Action::AgentSetup(AgentSetupArgs {
+            project: Some(PathBuf::from("p")),
+            core_tools: true,
+            json: true,
+        })
+    );
+}
+
+#[test]
 fn serve_takes_no_argument_of_its_own() {
     let parsed = invocation(&["codeskimr", "serve", "--set", "server.port=9000"]);
     assert_eq!(parsed.action, Action::Serve(ServeArgs));
@@ -184,7 +207,10 @@ fn the_console_flag_keeps_the_app_out_of_the_tray() {
         Parsed::Run(invocation) => {
             assert_eq!(
                 invocation.action,
-                Action::Start(StartArgs { console: true })
+                Action::Start(StartArgs {
+                    console: true,
+                    autostart: false
+                })
             );
         }
         Parsed::Display(_) => panic!("the flag runs the app"),

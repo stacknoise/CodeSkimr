@@ -12,6 +12,7 @@ fn symbol(id: u64, kind: SymbolKind, parent: Option<u64>) -> Result<Symbol, Mode
     Ok(Symbol {
         form: codeskimr_domain::CallForm::Member,
         return_type: None,
+        type_parameters: None,
         is_test: false,
         is_entry: false,
         min_arguments: None,

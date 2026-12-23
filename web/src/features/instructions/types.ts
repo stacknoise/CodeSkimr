@@ -197,3 +197,27 @@ export interface PlaceOut {
   instructions: Instruction[];
   proposals: number;
 }
+
+/** A text of the main project that the sub projects inherit (`instructions.inherited`). */
+export interface InheritedText {
+  readonly id: number;
+  readonly title: string;
+  readonly text: string;
+  readonly approved_by: string | null;
+  readonly updated: number;
+}
+
+/** The main project a sub project inherits from. */
+export interface InheritedFrom {
+  readonly project: number;
+  readonly name: string;
+  readonly texts: readonly InheritedText[];
+}
+
+/** The answer of `instructions.inherited`: whether the project is a main project and what it
+ * inherits (left out for a project without a main project). */
+export interface InheritedOut {
+  readonly schema: number;
+  readonly main: boolean;
+  readonly inherited?: InheritedFrom;
+}

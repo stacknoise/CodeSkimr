@@ -9,8 +9,8 @@ use codeskimr_application::ports::{
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
-    CommitHash, ProjectId, RelativePath, ScanMode, Snapshot, SnapshotId, SnapshotStats, SourceFile,
-    SymbolId,
+    CommitHash, ProjectId, RelativePath, ScanMode, ScanRefs, Snapshot, SnapshotId, SnapshotStats,
+    SourceFile, SymbolId,
 };
 use std::cell::RefCell;
 use std::time::{Duration, Instant};
@@ -38,6 +38,23 @@ use crate::sql;
 use crate::store::ProjectDb;
 use crate::syntax_problems;
 
+impl ProjectDb {
+    /// Stores a level 2 replacement or extension with `apply` in one transaction and forgets the
+    /// builds that read the old references.
+    fn write_replacement(
+        &self,
+        replacement: &Level2Replacement,
+        apply: fn(&Connection, &Level2Replacement) -> StorageResult<Snapshot>,
+    ) -> Result<Snapshot, CodedError> {
+        self.write(|tx| {
+            let stored = apply(tx, replacement)?;
+            self.forget_builds();
+            Ok(stored)
+        })
+        .map_err(CodedError::from)
+    }
+}
+
 impl SnapshotStore for ProjectDb {
     fn persist(&self, data: SnapshotData) -> Result<Snapshot, CodedError> {
         self.persist_with_steps(data, &|_| {})
@@ -53,8 +70,7 @@ impl SnapshotStore for ProjectDb {
         let clock = StepClock::new(step);
         let stored = self
             .write(|tx| {
-                let keep = crate::retention::kept(tx, self.retention().get())?;
-                let stored = write_snapshot(tx, &data, keep, &clock)?;
+                let stored = write_snapshot(tx, &data, self.retention().get(), &clock)?;
                 let recent = crate::retention::recent(tx, self.recent_scans().get())?;
                 crate::scan_log::trim(tx, data.snapshot.project, recent)?;
                 self.forget_builds();
@@ -87,19 +103,22 @@ impl SnapshotStore for ProjectDb {
     }
 
     fn replace_level2(&self, replacement: Level2Replacement) -> Result<Snapshot, CodedError> {
-        self.write(|tx| {
-            let stored = crate::replace::replace_level2(tx, &replacement)?;
-            self.forget_builds();
-            Ok(stored)
-        })
-        .map_err(CodedError::from)
+        self.write_replacement(&replacement, crate::replace::replace_level2)
+    }
+
+    fn extend_level2(&self, replacement: Level2Replacement) -> Result<Snapshot, CodedError> {
+        self.write_replacement(&replacement, crate::replace::extend_level2)
+    }
+
+    fn label_scan(&self, snapshot: SnapshotId, refs: &ScanRefs) -> Result<(), CodedError> {
+        self.write(|tx| crate::scan_log::label(tx, snapshot, refs))
+            .map_err(CodedError::from)
     }
 
     fn confirm(&self, scan: &Confirmation) -> Result<Option<Confirmed>, CodedError> {
         self.write(|tx| {
-            let keep = crate::retention::kept(tx, self.retention().get())?;
             let recent = crate::retention::recent(tx, self.recent_scans().get())?;
-            confirm(tx, scan, (keep, recent))
+            confirm(tx, scan, (self.retention().get(), recent))
         })
         .map_err(CodedError::from)
     }
@@ -335,6 +354,15 @@ fn expire(conn: &Connection, project: i64, keep: u32) -> StorageResult<()> {
     conn.execute(sql::SNAPSHOTS_EXPIRE, params![project, keep])?;
     conn.execute(sql::SCAN_LOG_OF_EXPIRED_DELETE, params![project])?;
     Ok(())
+}
+
+/// Hides the chosen snapshots of the project, but never the newest one; returns how many it hid.
+/// `sweep_expired` deletes their rows afterwards (ADR 0272).
+pub(crate) fn expire_chosen(conn: &Connection, project: i64, ids: &[i64]) -> StorageResult<usize> {
+    let list = crate::codec::json_list(ids.iter().copied());
+    let hidden = conn.execute(sql::SNAPSHOTS_EXPIRE_CHOSEN, params![project, list])?;
+    conn.execute(sql::SCAN_LOG_OF_EXPIRED_DELETE, params![project])?;
+    Ok(hidden)
 }
 
 /// Deletes the shared rows of the files of a snapshot whose ids lie from `lowest` to `highest`.

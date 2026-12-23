@@ -20,6 +20,7 @@ use crate::consts::{
     UI_EDIT_LIST_KEYS, UI_EDIT_LOCKED_KEYS, UI_EDIT_SCAN_TABLES, UI_EDIT_START_TABLES,
     UI_KEY_SEPARATOR, UI_LAYER_ASSIGN, UI_LAYER_HEADER, UI_LAYER_NEWLINE, UI_LAYER_TABLE,
     UI_LIST_MAX_ENTRIES, UI_LIST_MAX_ENTRY_CHARS, UI_SETTINGS_FILE, UI_SETTINGS_MAX_BYTES,
+    UI_TEXT_LIST_KEY,
 };
 
 /// A value the UI saves for a setting: a switch, a number, a list of texts or one word of a choice.
@@ -45,6 +46,9 @@ enum Kind {
     Int,
     Float,
     List,
+    /// A list of texts of which the empty text is a valid entry (`conventions.allowed_strings`,
+    /// ADR 0246).
+    TextList,
     /// One of these words.
     Choice(&'static [&'static str]),
 }
@@ -82,7 +86,8 @@ impl Kind {
             (Self::Float, value @ UiValue::Float(number)) => number.is_finite().then_some(value),
             #[allow(clippy::cast_precision_loss)]
             (Self::Float, UiValue::Int(number)) => Some(UiValue::Float(number as f64)),
-            (Self::List, UiValue::List(entries)) => fit_list(entries),
+            (Self::List, UiValue::List(entries)) => fit_list(entries, false),
+            (Self::TextList, UiValue::List(entries)) => fit_list(entries, true),
             (Self::Choice(words), UiValue::Text(word)) => words
                 .contains(&word.as_str())
                 .then_some(UiValue::Text(word)),
@@ -91,15 +96,16 @@ impl Kind {
     }
 }
 
-/// The list without empty entries and repeats, `None` if it is too long or an entry is.
-fn fit_list(entries: Vec<String>) -> Option<UiValue> {
+/// The list without repeats and, unless `keep_empty`, without empty entries; `None` if it is too
+/// long or an entry is.
+fn fit_list(entries: Vec<String>, keep_empty: bool) -> Option<UiValue> {
     let mut kept: Vec<String> = Vec::new();
     for entry in entries {
         let text = entry.trim().to_owned();
         if text.chars().count() > UI_LIST_MAX_ENTRY_CHARS {
             return None;
         }
-        if !text.is_empty() && !kept.contains(&text) {
+        if (keep_empty || !text.is_empty()) && !kept.contains(&text) {
             kept.push(text);
         }
     }
@@ -158,6 +164,8 @@ pub fn editable(key: &str) -> Option<Editable> {
         .find(|setting| setting.key == key)?;
     let kind = if let Some(words) = choices_of(key) {
         Kind::Choice(words)
+    } else if key == UI_TEXT_LIST_KEY {
+        Kind::TextList
     } else if UI_EDIT_LIST_KEYS.contains(&key) {
         Kind::List
     } else {
@@ -299,6 +307,17 @@ impl UiSettingsFile {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The empty text is a valid entry of the allowed texts only (ADR 0246).
+    #[test]
+    fn only_the_list_of_allowed_texts_keeps_the_empty_entry() {
+        let list = || UiValue::List(vec![String::new(), "/".to_owned(), "/".to_owned()]);
+        let fit = |key: &str| editable(key).unwrap().fit(list());
+        let kept = UiValue::List(vec![String::new(), "/".to_owned()]);
+        assert_eq!(fit("conventions.allowed_strings"), Some(kept));
+        let dropped = UiValue::List(vec!["/".to_owned()]);
+        assert_eq!(fit("conventions.test_folders"), Some(dropped));
+    }
 
     /// The settings of the AI explanation decide whether source text leaves the machine, so none of
     /// them can be saved through the dialog or `ui_settings.set_value` (ADR 0187).

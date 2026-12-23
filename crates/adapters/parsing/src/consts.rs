@@ -78,12 +78,31 @@ pub const VALUE_FIELD: &str = "value";
 /// declaration (`DATA(lo)`), which the grammar reads as one token.
 pub const OPEN_BRACKET: char = '(';
 
+/// Part of the node kind of a name (`identifier`, `type_identifier`).
+pub const IDENTIFIER_KIND_PART: &str = "identifier";
 /// Part of the node kind of a string literal in the grammars (`string`, `backtick_string`).
 pub const STRING_KIND_PART: &str = "string";
 
 /// The marks that enclose a string literal: a name written in one (`CALL FUNCTION 'NAME'`) is the
 /// text between them.
 pub const QUOTE_MARKS: [char; 3] = ['\'', '"', '`'];
+
+/// Part of the node kind of a field access (`field_expression`): a field number such as `.0` is no
+/// magic number (ADR 0246).
+pub const FIELD_KIND_PART: &str = "field";
+/// The numbers that the language packs take out of `CHK-101` by default (ADR 0246); a project
+/// can leave them out of its list.
+pub const PACK_DEFAULT_NUMBERS: [&str; 2] = ["0", "1"];
+/// The minus sign of a negative number (ADR 0246).
+pub const NEGATIVE_MARK: char = '-';
+/// The minus sign as a byte of the source.
+pub const NEGATIVE_BYTE: u8 = b'-';
+/// The separator inside a number (`100_000`) that the lists of allowed numbers leave out.
+pub const NUMBER_SEPARATOR: char = '_';
+/// The point of a decimal number.
+pub const DECIMAL_POINT: char = '.';
+/// How many quotes a triple-quoted string has besides the pair that every string has.
+pub const EXTRA_QUOTES: usize = 2;
 
 /// See [`OPEN_BRACKET`].
 pub const CLOSE_BRACKET: char = ')';
@@ -168,6 +187,10 @@ pub const DECLARED_TYPE_CAPTURE: &str = "declared_type";
 /// Capture of the name of the function or method whose call result initialises a local
 /// (ADR 0231).
 pub const DECLARED_CALL_CAPTURE: &str = "declared_call";
+/// Capture of the name of a type parameter that a constraint limits (ADR 0243).
+pub const TYPE_PARAM_CAPTURE: &str = "type_param";
+/// Capture of the type name that bounds the type parameter of the same match (ADR 0243).
+pub const TYPE_BOUND_CAPTURE: &str = "type_bound";
 /// Capture of a node that opens a scope for the names declared in it.
 pub const SCOPE_CAPTURE: &str = "scope";
 /// Separator between visibility keywords that together name one visibility.
@@ -294,6 +317,8 @@ pub const INDEXER_BAD_VERSION: &str = "indexer version cannot be read: ";
 pub const INDEXER_UNKNOWN_PLACEHOLDER: &str = "indexer argument has an unknown placeholder: ";
 /// Reason: a `home_dirs` entry of an `[indexer]` is empty, absolute or leaves the home.
 pub const INDEXER_BAD_HOME_DIR: &str = "indexer home_dirs must name a folder below the home: ";
+/// Reason: the compilation database of an `[indexer.container]` is not a plain file name.
+pub const INDEXER_BAD_COMPILE_DB: &str = "indexer container compile_db must be a plain file name: ";
 /// Reason: the image of an `[indexer.container]` is not named by a sha256 digest.
 pub const INDEXER_BAD_IMAGE: &str = "indexer container image must be pinned by sha256 digest: ";
 /// Reason: `network` of an `[indexer]` is not `off`, or `off` is given together with allowed hosts.
@@ -501,6 +526,8 @@ pub const PAREN_CLOSE: char = ')';
 pub const FUNCTION_ARROW: &str = "->";
 /// The character that may be part of a member name besides letters and digits.
 pub const NAME_JOINER: char = '_';
+/// The character that ends the last word when a value is read name by name.
+pub const WORD_BREAK: char = ' ';
 /// The end of a statement, where the search for the closing bracket of `?[` stops.
 pub const STATEMENT_END: char = ';';
 
@@ -650,3 +677,7 @@ pub const FLOW_SCOPE_BODY_CAPTURE: &str = "scope_body";
 /// (`scan.max_source_mb`), so reading it would only cost time.
 /// Fixed limit (ADR 0221): a larger file is not read for the import filter.
 pub const IMPORT_FILTER_MAX_BYTES: u64 = 8 * 1024 * 1024;
+/// The digit zero, which ends the fraction of `1.0` (ADR 0246).
+pub const ZERO_DIGIT: char = '0';
+/// Why a pack is invalid when an entry of `[signature] stop_marks` is empty (ADR 0262).
+pub const EMPTY_STOP_MARK: &str = "[signature] stop_marks holds an empty text";

@@ -281,7 +281,7 @@
       "parent": "cognitive.Maker",
       "signature": "def make(cls, a):",
       "span": "60:4-61:16",
-      "static": false,
+      "static": true,
       "visibility": "public"
     }
   ]

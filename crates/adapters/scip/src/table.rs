@@ -7,7 +7,7 @@ use codeskimr_domain::{FileId, Position, Span, Symbol, SymbolId, SymbolKind};
 
 use crate::consts::{
     ACCESSOR_PREFIXES, CONSTRUCTOR_NAMES, FILE_START, MAX_BEHIND_CANDIDATES, MAX_LINE_CANDIDATES,
-    NAME_DOLLAR, NAME_SEGMENT_SEPARATOR, NEXT_LINE,
+    NAME_CONNECTOR, NAME_DOLLAR, NAME_SEGMENT_SEPARATOR, NEXT_LINE, ROOT_NAMESPACES,
 };
 use crate::interval::IntervalIndex;
 use crate::symbol::{Descriptor, DescriptorKind};
@@ -60,6 +60,35 @@ pub(crate) fn name_matches(symbol: &Symbol, scip_name: &str) -> bool {
         || scip_name.rsplit(NAME_SEGMENT_SEPARATOR).next() == Some(name)
         || scip_name.strip_prefix(NAME_DOLLAR) == Some(name)
         || (symbol.kind == SymbolKind::Constructor && CONSTRUCTOR_NAMES.contains(&scip_name))
+}
+
+/// Whether a library's namespaces (`process/` of `std process/id().`) fit a project symbol: one
+/// of them is a segment of the path that holds the symbol (cut at any separator, case ignored), or
+/// there is none to compare. Namespaces that only name the root of a crate or module
+/// (`crate`, `self`, `super`) say nothing. A symbol that no namespace of the library holds is
+/// no stand-in for it (ADR 0277).
+pub(crate) fn in_namespaces(symbol: &Symbol, namespaces: &[String]) -> bool {
+    let mut named = namespaces
+        .iter()
+        .flat_map(|namespace| path_segments(namespace))
+        .filter(|segment| !ROOT_NAMESPACES.contains(&segment.as_str()))
+        .peekable();
+    if named.peek().is_none() {
+        return true;
+    }
+    let holders: Vec<String> = symbol
+        .qualified_name
+        .split_last()
+        .map(|(holders, _, _)| path_segments(holders).collect())
+        .unwrap_or_default();
+    named.any(|segment| holders.contains(&segment))
+}
+
+/// The segments of a path in lower case, cut at everything that is no part of a name.
+fn path_segments(path: &str) -> impl Iterator<Item = String> + '_ {
+    path.split(|c: char| !c.is_alphanumeric() && c != NAME_CONNECTOR)
+        .filter(|segment| !segment.is_empty())
+        .map(str::to_lowercase)
 }
 
 /// Whether the kind of a project symbol fits the suffix of the descriptor. Only a tie-break:

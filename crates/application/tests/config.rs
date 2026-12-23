@@ -107,6 +107,7 @@ fn level2_defaults_are_256_mib_and_half() {
     assert_eq!(config.level2.max_index_bytes, 256 * 1024 * 1024);
     assert!((config.level2.min_mapped - 0.5).abs() < f64::EPSILON);
     assert_eq!(config.level2.max_created_symbols, 100_000);
+    assert!((config.level2.min_language_share - 0.05).abs() < f64::EPSILON);
 }
 
 /// Indexers run as programs of the user unless the owner chooses the container runtime, and a
@@ -326,11 +327,6 @@ fn counts_and_percentages_are_checked() {
             Violation::MustBePositive,
         ),
         (
-            "[snapshots]\nretention_count = 0\n",
-            "snapshots.retention_count",
-            Violation::MustBePositive,
-        ),
-        (
             "[budgets]\nidle_cpu_percent = 101\n",
             "budgets.idle_cpu_percent",
             Violation::MustBePercent,
@@ -470,6 +466,11 @@ fn level2_limits_are_checked() {
         (
             "[level2]\nmin_mapped = 1.5\n",
             "level2.min_mapped",
+            Violation::MustBeShare,
+        ),
+        (
+            "[level2]\nmin_language_share = 1.5\n",
+            "level2.min_language_share",
             Violation::MustBeShare,
         ),
     ]);
@@ -715,6 +716,26 @@ fn the_calls_with_a_describing_argument_are_names_with_an_optional_prefix_mark()
             .exempt_calls
             .contains(&"t".to_owned())
     );
+}
+
+#[test]
+fn the_allowed_numbers_are_numbers_as_the_code_writes_them() {
+    for entry in ["", "-", "two", "1e3", "1.", ".5", "--1", "1,5", "0x10"] {
+        assert_rejected(&[(
+            &format!("[conventions]\nallowed_numbers = [{entry:?}]\n"),
+            "conventions.allowed_numbers",
+            Violation::MustBeNumber,
+        )]);
+    }
+    let config = Config::resolve(&[user(
+        "[conventions]\nallowed_numbers = [\"2\", \"-1\", \"0.5\"]\nallowed_strings = [\"/\", \"\"]\n",
+    )])
+    .expect("valid");
+    assert_eq!(config.conventions.allowed_numbers, ["2", "-1", "0.5"]);
+    assert_eq!(config.conventions.allowed_strings, ["/", ""]);
+    let defaults = Config::defaults().expect("defaults").conventions;
+    assert_eq!(defaults.allowed_numbers, ["0", "1"]);
+    assert_eq!(defaults.allowed_strings, [""]);
 }
 
 #[test]
@@ -1076,4 +1097,15 @@ fn a_bridge_rule_needs_a_name_a_contract_and_two_sides_with_a_condition() {
         .is_err()
     );
     assert!(Config::resolve(&[project("[bridges]\nmax_links = 0\n")]).is_err());
+}
+
+#[test]
+fn the_retired_snapshot_numbers_of_an_old_file_are_ignored() {
+    // `snapshots.retention_count` and `snapshots.retention_max` went with ADR 0272: only the user
+    // deletes snapshots. A file that still sets them must load, and nothing limits the snapshots.
+    let old = "[snapshots]\nretention_count = 7\nretention_max = 30\nwarn_size_mb = 100\n";
+    let config = Config::resolve(&[user(old)]).expect("an old file still loads");
+    assert_eq!(config.snapshots.warn_size_mb, 100);
+    let flag = ConfigLayer::from_overrides([("snapshots.retention_count", "7")]).expect("flag");
+    assert!(Config::resolve(&[flag]).is_ok());
 }

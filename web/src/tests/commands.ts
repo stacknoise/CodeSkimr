@@ -18,6 +18,13 @@ export function bodyOf(command: string): Record<string, unknown> {
   return JSON.parse(call?.[1].body);
 }
 
+/** The JSON bodies of all calls of the command `command`, in order. */
+export function callsOf(command: string): Record<string, unknown>[] {
+  return fetchMock.mock.calls
+    .filter(([path]) => String(path).endsWith(command))
+    .map(([, init]) => JSON.parse(((init as RequestInit).body as string | undefined) ?? "{}"));
+}
+
 /** Answers the command calls of a screen by command id; an unknown command is a 404. */
 export function serve(handlers: Record<string, () => Response>) {
   fetchMock.mockImplementation((path: string) => {

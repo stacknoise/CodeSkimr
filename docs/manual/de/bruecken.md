@@ -19,7 +19,7 @@ Die Seite listet die Regeln, die Verknüpfungen zwischen Sprachen beschreiben, u
 
 ### So öffnen
 
-Der Punkt **Brücken** in der linken Leiste öffnet die Seite für das aktive Projekt. Das Projekt muss gescannt sein; davor sagt die Seite das. Ein Git-Projekt hat keinen Projektordner und keine Projektdatei, deshalb lassen sich dort keine Regeln schreiben (der Knopf sagt warum). Solange ein Scan läuft, gehört die Anzeige zum Scan davor; „Übernehmen“ ist dann aus.
+Der Punkt **Brücken** in der linken Leiste öffnet die Seite für das aktive Projekt. Das Projekt muss gescannt sein; davor sagt die Seite das. Bei einem Git-Projekt schreibt der Knopf in die lokale Projektdatei von CodeSkimr, nicht in das Repository. Solange ein Scan läuft, gehört die Anzeige zum Scan davor; „Übernehmen“ ist dann aus.
 
 ### Aufbau
 
@@ -50,7 +50,7 @@ Eine gespeicherte Regel wirkt an diesen Stellen:
 - Kurz nach der letzten Taste zeigt der Dialog eine Vorschau: wie viele Verknüpfungen die Regel ergäbe und die Grenze, oder dass sie zu breit wäre.
 - **Speichern** ist aus, mit Grund, solange Name, Vertrag oder eine Bedingung fehlt oder der Name vergeben ist.
 
-Beim Speichern wird die Regel als `[[bridges.rule]]` in die `.codeskimr.toml` des Projekts geschrieben, damit alle, die das Projekt aus Git holen, sie haben; Kommentare und übrige Tabellen bleiben. Löschen fragt vorher und entfernt die Regel aus der Datei.
+Beim Speichern wird die Regel als `[[bridges.rule]]` in die `.codeskimr.toml` des Projekts geschrieben (bei einem Git-Projekt in die lokale Datei von CodeSkimr); Kommentare und übrige Tabellen bleiben. Löschen fragt vorher und entfernt die Regel aus der Datei.
 
 Unter den Regeln bietet die Seite Vorschläge an, die Sie mit **Übernehmen** als neue Regel öffnen: siehe [Vorschläge](#vorschläge).
 
@@ -71,6 +71,50 @@ Ihr C#-Dienst bietet die Route `/orders` an, und ein TypeScript-Client ruft sie 
 2. Sie wählen die Seite des Nutzers: Sprache TypeScript, Dateien `web/src/api/*`. Nur Sie wissen, wer die Route aufruft.
 3. Nach dem Speichern zeigt der Reiter „Verknüpfungen“ die Paare, und auf der Seite „Verwendungen“ von `OrdersController.List` steht ein Abschnitt „Stellen über Brücken-Regeln“ mit den Aufrufern aus dem Client. Sie sind als „deklariert“ gekennzeichnet, weil sie auf Ihrer Regel beruhen und nicht auf einem Fund im Code.
 
+## Brücken eines Hauptprojekts
+
+Bei einem Hauptprojekt verbinden Brücken die Unterprojekte miteinander: Das Back-End bietet eine Route an, das Web-Projekt ruft sie auf. Es ist die einzige Funktion, die über Unterprojekte hinweg arbeitet. Die Regeln stehen in der Projektdatei des Hauptprojekts, und jede Seite einer Regel nennt das Unterprojekt, in dem sie sucht, oder `*` für alle.
+
+### So öffnen
+
+**Brücken** in der linken Leiste, mit dem Hauptprojekt als aktivem Projekt. Die Seite öffnet auf dem Reiter **Diagramm**.
+
+### Aufbau
+
+Die Reiter heißen **Diagramm**, **Regeln** und **Verknüpfungen**. Gelesen wird immer der neueste Scan jedes Unterprojekts; ein Unterprojekt ohne Scan wartet, und die Regel sagt, auf welches.
+
+### Bedienung
+
+- Im **Diagramm** sind die Unterprojekte Kästen mit Namen und Alter ihres Scans. Die Verknüpfungen sind Pfeile vom Nutzer zum Anbieter; alle Pfeile sind gleich schlank, die Zahl der Verknüpfungen zeigt sich an der Deckkraft (der Pfeil mit den meisten Verknüpfungen ist voll deckend, die anderen verhältnismäßig blasser), das Etikett zählt sie nach Art („12 Routen · 5 Namen“). Wo kein Pfeil läuft, verbindet keine Regel die beiden Unterprojekte. Ein Klick auf einen Pfeil (oder `Enter`) füllt die Tabelle darunter mit seinen Verknüpfungen; zu Beginn ist der Pfeil mit den meisten Verknüpfungen gewählt. Ein zweiter Klick auf den gewählten Pfeil oder ein Klick auf die leere Fläche hebt die Wahl wieder auf.
+- Der Dialog einer Regel hat je Seite ein Auswahlfeld „Unterprojekt“ (alle Namen alphabetisch, davor „alle“). Eine Regel lässt sich erst speichern, wenn beide Seiten eines nennen. In der Datei steht der Unterordner des Unterprojekts (`project = "backend"`), nicht sein Name; eine Umbenennung des Unterprojekts bricht deshalb keine Regel. Schreiben Sie von Hand ein falsches Unterprojekt in die Datei, meldet die Seite `CFG-114`, zeigt die Regeln ohne Verknüpfungen und lässt Sie sie im Dialog korrigieren.
+- Liegen die letzten Scans der genannten Unterprojekte weiter auseinander als die Einstellung `projects.stale_hint` (Vorgabe: ein Tag), warnt ein Hinweis über den Regeln und nennt das älteste Unterprojekt; sein Knopf scannt es neu.
+- Ein Klick auf den Namen eines Symbols in einer Tabelle öffnet es im Explorer seines Unterprojekts.
+- In der Seite **Verwendungen** eines Symbols aus einem Unterprojekt stehen die Verknüpfungen in andere Unterprojekte im Abschnitt „Stellen über Brücken-Regeln“ mit dem Zusatz „Unterprojekt web“. Der Schalter „Brücken aus anderen Unterprojekten“ blendet sie aus; ein Klick auf den Namen öffnet das Symbol im anderen Unterprojekt.
+
+### Was Sie ablesen können
+
+| Frage                                            | Antwort                                                                                         |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Welche Unterprojekte hängen voneinander ab?      | Das Diagramm: ein Pfeil vom Nutzer zum Anbieter, deckender bei mehr Verknüpfungen.                 |
+| Was verbindet web mit backend?                   | Die Tabelle unter dem Diagramm nach einem Klick auf den Pfeil: Regel, Anbieter, Nutzer, Art.    |
+| Warum fehlt eine Verknüpfung?                    | Die Regel nennt die Unterprojekte, die noch keinen Scan haben; ein Hinweis zeigt zu alte Scans. |
+| Wo wirkt die Brücke eines anderen Unterprojekts? | In den Verwendungen: Zeilen mit dem Zusatz „Unterprojekt …“, abschaltbar.                       |
+
+### Beispiel
+
+Das Hauptprojekt `shop` hat die Unterprojekte `backend`, `web` und `mobile`. Eine Regel „orders“ sagt: Anbieter `backend` (Symbole `Orders.Get*`), Nutzer `*`.
+
+1. Auf dem Diagramm laufen Pfeile von `web` und von `mobile` zu `backend`; der von `web` ist deckender, weil `web` mehr Routen aufruft.
+2. Ein Klick auf den Pfeil von `web` füllt die Tabelle mit den Paaren, etwa `OrdersController.List` und `src/api/orders.ts`.
+3. In den Verwendungen von `OrdersController.List` im Unterprojekt `backend` steht eine Zeile „Unterprojekt web“; ein Klick auf den Namen öffnet die Aufrufstelle im Explorer von `web`.
+
+### Grenzen
+
+- Das Hauptprojekt hat keine eigenen Schichten und keine eigenen Symbole; die Regeln anderer Seiten (Schichten, Konventionen) gelten je Unterprojekt.
+- Verknüpfungen innerhalb eines Unterprojekts zeichnet das Diagramm nicht; sie stehen auf der Seite des Unterprojekts.
+- Die Tabelle zeigt je Regel eine Stichprobe; die Zahl im Kopf ist die volle Anzahl.
+- Das Diagramm zählt alle Verknüpfungen, auch die von Testcode.
+
 ## Vorschläge
 
 Unter den Regeln listet die Seite **Vorschläge aus den Dateien des Projekts**, schon vor dem ersten Scan gefunden:
@@ -87,7 +131,7 @@ Unter den Regeln listet die Seite **Vorschläge aus den Dateien des Projekts**, 
 
 ### Wie ein Vorschlag zustande kommt
 
-- **Nur Text wird gelesen.** CodeSkimr schaut die Dateien im Projektordner so an, wie sie jetzt sind; kein Scan nötig und kein Raten, was der Code tut. Ein Git-Projekt hat keinen Ordner, darum dort keine Vorschläge.
+- **Nur Text wird gelesen.** CodeSkimr schaut die Dateien im Projektordner so an, wie sie jetzt sind; kein Scan nötig und kein Raten, was der Code tut. Bei einem Git-Projekt liest CodeSkimr die Kopie, die es im eigenen Datenordner hält.
 - **Welche Dateien.** `OpenAPI`-Dateien sind die, deren Name mit `openapi` oder `swagger` beginnt und auf `.json`, `.yaml` oder `.yml` endet; jede `.proto`-Datei zählt. In Quelldateien wird nach Routen-Attributen gesucht (bis 200 Dateien; eine Datei über 512 KB wird übersprungen). Die Suche geht höchstens 6 Ordner tief, nimmt höchstens 20 `OpenAPI`- und 20 `.proto`-Dateien und überspringt `.git`, `.claude`, `node_modules`, `target`, `dist`, `build` und `vendor`; die Suche nach Routen-Attributen überspringt außerdem die Ordner aus `scan.excluded_folders`.
 - **Wann ein Vorschlag erscheint.** Eine `OpenAPI`-Operation ergibt nur einen, wenn sie eine `operationId` hat; Operationen ohne werden gezählt, nicht erraten. Ein Aufruf eines `service` in einer `.proto`-Datei ergibt einen. Ein Routen-Attribut ergibt einen, wenn die nächste Deklaration einen Namen hat. Dieselbe `operationId` zweimal ergibt einen Vorschlag.
 - **Was er enthält.** Die Art ist `route` (bei `.proto` `name`), der Vertrag Methode und Pfad, etwa `GET /orders/{id}`. Der Name ist `openapi-` oder `proto-` plus die Id. Bei `OpenAPI` und `.proto` bekommen beide Seiten die Symbolnamen, die die Id nahelegt (`getOrder`, `GetOrder`: wie geschrieben, erster Buchstabe groß, erster Buchstabe klein); bei einem Routen-Attribut ist die Seite des Anbieters Datei, Sprache und Handler, die Seite des Nutzers bleibt leer. Eine Sprache ist nicht gewählt, und kein Vorschlag verknüpft etwas.

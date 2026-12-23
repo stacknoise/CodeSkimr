@@ -5,7 +5,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { useKeydown } from "../../shared/keys/keydown";
 import { useLayer } from "../../shared/keys/layers";
 
-import { EXPLORER_ROUTE } from "../../app/consts";
+import { BRIDGES_ROUTE, EXPLORER_ROUTE } from "../../app/consts";
 import { navigate } from "../../app/router";
 import { activeProject, closeProject, openProject } from "../../shared/project/active";
 import { PROJECT_TAB } from "./consts";
@@ -24,9 +24,13 @@ import {
 } from "./projects";
 import { ProjectList } from "./ProjectList";
 import { ProjectPage } from "./ProjectPage";
+import { MainProjectPage } from "./MainProjectPage";
+import type { SubsChoice } from "./groupConsts";
+import { groupOf, refreshGroups } from "./groups";
 import { closeRemoveQuestion } from "./RemoveAction";
 import { useDropSource } from "./useDropSource";
 import { useSelection } from "./useSelection";
+import type { ProjectRow } from "./types";
 import styles from "./ProjectsScreen.module.css";
 
 function Empty() {
@@ -40,10 +44,11 @@ function Empty() {
   );
 }
 
-/** Makes the project the active one and shows its structure. */
-function openInExplorer(id: number): void {
+/** Makes the project the active one and shows its structure; a main project has no structure of
+ * its own, so it opens in the bridges, where its data is. */
+function openProjectView(id: number): void {
   openProject(id);
-  navigate(EXPLORER_ROUTE.path);
+  navigate(groupOf(id) === null ? EXPLORER_ROUTE.path : BRIDGES_ROUTE.path);
 }
 
 /** Whoever looks at a project sees what the machine has now, not what it had at the last scan. */
@@ -78,13 +83,15 @@ function useLevel2States(selected: () => number | null): void {
 
 /** Removes a project: it is closed and no longer selected before its data goes. */
 function removeSelected(selection: ReturnType<typeof useSelection>) {
-  return async (id: number) => {
+  return async (id: number, subs?: SubsChoice) => {
     closeProject(id);
     cancelRenameOf(id);
     if (selection.selected() === id) {
       selection.setSelected(null);
     }
-    return removeProject(id);
+    const removed = await removeProject(id, subs);
+    await refreshGroups();
+    return removed;
   };
 }
 
@@ -128,6 +135,7 @@ function useForm() {
 function useScreen(form: ReturnType<typeof useForm>) {
   const selection = useSelection(projects, activeProject());
   onMount(() => void refreshProjects());
+  onMount(() => void refreshGroups());
   onCleanup(closeRemoveQuestion);
   // An open name edit does not wait for the next visit.
   onCleanup(cancelRename);
@@ -138,7 +146,7 @@ function useScreen(form: ReturnType<typeof useForm>) {
   useProjectKeys({
     newProject: form.show,
     showScan: selection.act((id) => selectProject(id, PROJECT_TAB.scan)),
-    open: selection.act(openInExplorer),
+    open: selection.act(openProjectView),
     move: selection.move,
   });
   return selection;
@@ -158,6 +166,26 @@ function FormWindow(props: { form: ReturnType<typeof useForm>; closable: boolean
   );
 }
 
+/** The page of the selected project: the page of a main project holds its sub projects, any other
+ * project has its own tabs. */
+function Page(props: { row: ProjectRow; selection: ReturnType<typeof useSelection> }) {
+  return (
+    <Show
+      when={groupOf(props.row.id)}
+      fallback={<ProjectPage row={props.row} onRemove={removeSelected(props.selection)} />}
+    >
+      {(group) => (
+        <MainProjectPage
+          row={props.row}
+          group={group()}
+          onSelect={props.selection.setSelected}
+          onRemove={removeSelected(props.selection)}
+        />
+      )}
+    </Show>
+  );
+}
+
 /** Screen 1, the projects (blueprint B.1, mock 23, ADR 0096): the list on the left with the small
  * window "New project" at its button (mock 24), and the page of the selected project on the right. */
 export function ProjectsScreen() {
@@ -172,7 +200,7 @@ export function ProjectsScreen() {
           rows={projects()}
           selected={selection.selected()}
           onSelect={selection.setSelected}
-          onOpen={openInExplorer}
+          onOpen={openProjectView}
           onNew={form.show}
         />
         <p class={styles.hint}>{t(I18N_KEYS.PROJECTS_HINT_KEYS)}</p>
@@ -187,9 +215,7 @@ export function ProjectsScreen() {
         <Show when={projects().length === 0}>
           <Empty />
         </Show>
-        <Show when={selectedRow()}>
-          {(row) => <ProjectPage row={row()} onRemove={removeSelected(selection)} />}
-        </Show>
+        <Show when={selectedRow()}>{(row) => <Page row={row()} selection={selection} />}</Show>
       </div>
     </section>
   );

@@ -88,6 +88,19 @@ export interface LeftOutFile {
   kept: boolean;
 }
 
+/** One place of the program on the machine that runs it. */
+export interface ProjectPlace {
+  path: string;
+  /** Whether the folder is there now. */
+  present: boolean;
+}
+
+/** The clone and the local project file of a Git project. */
+export interface ProjectPlaces {
+  clone: ProjectPlace;
+  project_file: ProjectPlace;
+}
+
 /** One row of `projects.list`. */
 export interface ProjectRow {
   id: number;
@@ -95,6 +108,9 @@ export interface ProjectRow {
   kind: (typeof SOURCE_KIND)[keyof typeof SOURCE_KIND];
   location: string;
   branch: string | null;
+  /** The name of the stored login that a Git project uses; `null` for none and for a folder
+   * project, absent in an export. */
+  credential?: string | null;
   commit: string | null;
   scan: ScanInfo | null;
   types: number;
@@ -110,6 +126,14 @@ export interface ProjectRow {
   removing?: boolean;
   /** The removal stopped before it was done; asking for it again goes on. */
   interrupted?: boolean;
+  /** The name of the project file that the repository of a Git project holds and CodeSkimr ignores
+   * (ADR 0255), `null` if there is none; absent in an export. */
+  ignored_repo_file?: "adoptable" | "local_exists" | null;
+  /** Where a Git project keeps its clone and its local project file on this machine (ADR 0255);
+   * `null` for a folder project, absent in an export. */
+  local_places?: ProjectPlaces | null;
+  /** The warnings of the newest scan, one per code; absent in an export. */
+  warnings?: { code: string; count: number }[];
   /** The files the newest scan left out, as far as it names them; absent in an export. */
   left_out?: LeftOutFile[];
   /** How many more files it left out than `left_out` names. */

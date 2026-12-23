@@ -21,7 +21,7 @@ pub use baseline::{Baseline, Identity, Known};
 pub use checker::ConventionChecker;
 pub use model::{
     CheckReport, CheckRequest, Detail, Finding, Location, Measure, RuleSeverities, StoredProject,
-    Unchecked,
+    Unchecked, UncheckedLanguage,
 };
 pub use preview::{EntryMatches, PreviewKind, preview};
 pub use trend::{ConventionFigures, ConventionSource, ConventionStep, ConventionStore};

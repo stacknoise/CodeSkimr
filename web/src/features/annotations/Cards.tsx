@@ -6,7 +6,7 @@ import { cx } from "../../shared/ui/cx";
 import { Icon } from "../../shared/ui/Icon";
 import { BareButton, Button, DangerButton } from "../../shared/ui/Button";
 import { deleteAnnotation, updateAnnotation } from "./api";
-import { MS_PER_SECOND, STATUS } from "./consts";
+import { MS_PER_SECOND, ORIGIN, STATUS } from "./consts";
 import { dueDate, isLate, shortDate } from "./format";
 import { NoteForm, TaskForm } from "./Forms";
 import { RichText } from "./RichText";
@@ -177,6 +177,11 @@ export function TaskMeta(props: { task: Annotation }) {
           </span>
         )}
       </Show>
+      <Show when={props.task.origin === ORIGIN.aiReview}>
+        <span class={styles.origin} title={t(I18N_KEYS.ANNOTATIONS_ORIGIN_AI_REVIEW_HINT)}>
+          {t(I18N_KEYS.ANNOTATIONS_ORIGIN_AI_REVIEW)}
+        </span>
+      </Show>
     </span>
   );
 }
@@ -212,7 +217,7 @@ function TaskBody(props: {
       <Show when={props.task.text}>
         {(text) => (
           <span class={styles.description}>
-            <RichText text={text()} />
+            <RichText text={text()} origin={props.task.origin} />
           </span>
         )}
       </Show>

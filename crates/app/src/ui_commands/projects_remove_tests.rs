@@ -26,6 +26,7 @@ fn a_removed_project_is_gone_from_the_list_and_its_files_stay() {
         .call("projects.remove", json!({ "project": project }))
         .unwrap();
     assert_eq!(removed["project"], project);
+    assert!(removed.get("left_behind").is_none());
     let list = fixture.call("projects.list", Value::Null).unwrap();
     assert_eq!(list.as_array().unwrap().len(), 0);
     assert!(fs::metadata(fixture.root.path().join("app/Calculator.cs")).is_ok());
@@ -48,10 +49,9 @@ fn a_project_can_be_added_again_after_its_removal() {
     assert_eq!(list[0]["id"], second);
 }
 
-#[test]
-fn removing_a_git_project_deletes_its_clone_in_the_data_folder() {
-    let fixture = Fixture::installed(None);
-    let url = GitUrl::new("https://example.org/demo.git").unwrap();
+/// Saves a Git project 1 in the store of `fixture`; returns where its clone lies.
+fn saved_git_project(fixture: &Fixture, address: &str) -> std::path::PathBuf {
+    let url = GitUrl::new(address).unwrap();
     let branch = BranchName::new("main").unwrap();
     let store = SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap();
     let project = Project {
@@ -65,14 +65,36 @@ fn removing_a_git_project_deletes_its_clone_in_the_data_folder() {
         layers: Vec::new(),
     };
     store.save_project(&project).unwrap();
-    let cache = GitCache::new(fixture.locations.git_cache());
-    let clone = cache.checkout_dir(&url, &branch);
+    GitCache::new(fixture.locations.git_cache()).checkout_dir(&url, &branch)
+}
+
+#[test]
+fn removing_a_git_project_deletes_its_clone_in_the_data_folder() {
+    let fixture = Fixture::installed(None);
+    let clone = saved_git_project(&fixture, "https://example.org/demo.git");
     fs::create_dir_all(&clone).unwrap();
     fs::write(clone.join("lib.rs"), "fn one() {}").unwrap();
     fixture
         .call("projects.remove", json!({ "project": 1 }))
         .unwrap();
     assert!(!clone.exists());
+}
+
+#[test]
+fn a_clone_that_cannot_be_deleted_is_named_in_the_answer_and_the_removal_stands() {
+    let fixture = Fixture::installed(None);
+    let expected = saved_git_project(&fixture, "https://example.org/held.git");
+    // A file where the cache folder should be: the clone can be neither found nor deleted.
+    let cache_root = fixture.locations.git_cache();
+    fs::create_dir_all(cache_root.parent().unwrap()).unwrap();
+    fs::write(&cache_root, "in the way").unwrap();
+    let removed = fixture
+        .call("projects.remove", json!({ "project": 1 }))
+        .unwrap();
+    assert_eq!(removed["project"], 1);
+    assert_eq!(removed["left_behind"], expected.to_string_lossy().as_ref());
+    let list = fixture.call("projects.list", Value::Null).unwrap();
+    assert_eq!(list.as_array().unwrap().len(), 0);
 }
 
 /// A store with one folder project and the command that removes it; `running` reads the
@@ -83,13 +105,13 @@ fn demo(running: &RunningScans) -> (Arc<SqliteStore>, Project, RemoveProject, Re
     let project = demo_project(&store);
     let tools: Arc<dyn ProjectToolCheck> = Arc::new(BrokenFirst);
     let command = RemoveProject {
-        projects: store.clone(),
-        removal: store.clone(),
+        store: store.clone(),
         locks: Arc::new(crate::scan_lock::FreeLocks),
         context: context(tools, running.clone()),
     };
     let input = RemoveInput {
         project: project.id.get(),
+        subs: None,
     };
     (store, project, command, input)
 }

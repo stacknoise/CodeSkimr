@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use serde::Serialize;
 
-use codeskimr_domain::ProjectId;
+use codeskimr_domain::{LanguageId, ProjectId};
 
 use crate::error::CodedError;
 use crate::ports::{CodeIndex, FileEdge, FileHistory, ReferencePlaces, ScanChange};
@@ -17,7 +17,7 @@ pub use consts::{HARD_MAX_FILES, LIMIT, LIMIT_MAX, MAX_FILES, MIN_SHARED, WINDOW
 use consts::{PERCENT, RECENT_SCANS};
 
 /// What a caller asks for; every value left out takes its default.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CouplingAsk {
     /// The number of last scans to read.
     pub window: Option<u32>,
@@ -31,6 +31,8 @@ pub struct CouplingAsk {
     pub only_hidden: bool,
     /// Most pairs of the answer.
     pub limit: Option<u32>,
+    /// Only files of this language; all if left out.
+    pub language: Option<LanguageId>,
 }
 
 impl CouplingAsk {
@@ -86,7 +88,7 @@ pub struct CoupledPair {
     pub changes_b: u32,
     /// Share of the scans of the less changed file in which the other changed too, in percent.
     pub coupling: u32,
-    /// No certain reference between the two files in either direction.
+    /// No certain or probable reference between the two files in either direction.
     pub hidden: bool,
     /// The time of the last shared scan, seconds since the epoch.
     pub last: i64,
@@ -244,9 +246,9 @@ pub fn coupling_of(
     ask: &CouplingAsk,
 ) -> Result<CouplingReport, CodedError> {
     let window = ask.window.unwrap_or(WINDOW).clamp(1, WINDOW_MAX);
-    let scans = history.scan_changes(project, window)?;
+    let scans = history.scan_changes(project, window, ask.language.as_ref())?;
     let edges = match index.latest_snapshot(project)? {
-        Some(snapshot) => places.file_edges(snapshot.id)?,
+        Some(snapshot) => places.file_links(snapshot.id)?,
         None => Vec::new(),
     };
     Ok(change_coupling(&scans, &edges, &ask.scope()))

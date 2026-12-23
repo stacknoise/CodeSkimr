@@ -53,6 +53,10 @@ pub enum Receiver {
     /// that holds it (`a.Make().Run()`, `x := Make(); x.Run()`): the return type of the callable
     /// tells its type if every callable of the name agrees (ADR 0231).
     Call(QualifiedName),
+    /// The receiver is the result of a chain of calls (`a.Make().Next().Run()`): the names of
+    /// the callables, the innermost first, at least two. The result type of each call is looked up
+    /// among the members of the type of the call before it (ADR 0242).
+    Chain(Vec<QualifiedName>),
     /// The name of an import is written behind this first segment of its path (`codeskimr_codes`
     /// in `use codeskimr_codes::ErrorCode`): which package of the workspace it comes from. Name
     /// resolution does not look at it (ADR 0136).
@@ -80,6 +84,10 @@ pub struct PendingReference {
     pub receiver: Option<Receiver>,
     /// The number of arguments of a call, if the pack reports it (ADR 0191); `None` is "not known".
     pub arguments: Option<u16>,
+    /// The number of type arguments written behind the name (`2` for `Pair<A, B>`, `0` for
+    /// `Pair`), if the pack counts them (ADR 0274); `None` is "not known". A type of the project
+    /// with another number of type parameters is not meant by the name.
+    pub type_arguments: Option<u16>,
 }
 
 /// The syntax fingerprints of one function-like symbol (blueprint 10.4).
@@ -250,6 +258,10 @@ pub struct Reach {
     /// For each package the packages whose symbols its files may use: itself, its dependencies and
     /// theirs. A file of no package reaches everything.
     pub units: Vec<HashSet<usize>>,
+    /// The names of the packages of the project, as the first segment of an import writes them
+    /// (`codeskimr_domain` in `use codeskimr_domain::Span`): every other first segment names a
+    /// library.
+    pub package_names: HashSet<String>,
 }
 
 /// Fingerprints a piece of code that is not part of a scanned file, for `find_similar_code`

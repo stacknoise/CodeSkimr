@@ -1,6 +1,6 @@
 # Projekte und Scan
 
-Ein **Projekt** ist eine Quelle, die CodeSkimr kennt: ein Ordner auf Ihrem Rechner oder ein Git-Repository. Ein **Scan** liest die Quelle und speichert das Ergebnis als **Snapshot**. Durchsehen, Suche, Verwendungen und MCP antworten immer aus dem neuesten Snapshot. CodeSkimr behält die letzten fünf Snapshots je Projekt.
+Ein **Projekt** ist eine Quelle, die CodeSkimr kennt: ein Ordner auf Ihrem Rechner oder ein Git-Repository. Ein **Scan** liest die Quelle und speichert das Ergebnis als **Snapshot**. Durchsehen, Suche, Verwendungen und MCP antworten immer aus dem neuesten Snapshot. CodeSkimr behält alle Snapshots, bis Sie sie löschen; wer es begrenzen will, stellt eine Zahl ein (dann behält CodeSkimr die letzten N Snapshots je Projekt).
 
 ## Ein Beispiel von Anfang bis Ende
 
@@ -21,7 +21,7 @@ Die folgenden Abschnitte erklären jeden Teil im Einzelnen.
 Der erste Bildschirm hat zwei Teile:
 
 - **Links** die Liste Ihrer Projekte: Zustandspunkt, Name, Hauptsprache und letzter Scan, ein dünner Balken, solange ein Scan läuft, und ein Filterfeld.
-- **Rechts** die Seite des gewählten Projekts mit fünf Reitern.
+- **Rechts** die Seite des gewählten Projekts mit sechs Reitern.
 
 | Reiter                       | Zeigt                                                                                                                                              |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -30,6 +30,7 @@ Der erste Bildschirm hat zwei Teile:
 | **Umfang**                   | welche Sprachen und Ordner erfasst werden                                                                                                          |
 | **Genaue Prüfung (Stufe 2)** | die Prüfung mit den Werkzeugen der Sprachen                                                                                                        |
 | **Werkzeuge**                | welche Indexer-Werkzeuge fehlen oder zu alt sind                                                                                                   |
+| **Git-Verlauf**              | ob der Git-Verlauf gelesen wird, wie tief, wie Autoren angezeigt werden und was gespeichert ist                                                    |
 
 Im Reiter „Genaue Prüfung (Stufe 2)“ steht je Sprache, wie viele Dateien geprüft wurden. Teilen sich Sprachen einen Indexer-Lauf (etwa TypeScript, JavaScript und TSX), zählt jede Sprache nur ihre eigenen Dateien. Stammt das Ergebnis einer Sprache aus einem Lauf, der älter ist als der letzte Scan, zeigt der Chip zusätzlich „Ergebnis von <Zeit>, älter als der letzte Scan“.
 
@@ -41,6 +42,19 @@ Im Reiter „Genaue Prüfung (Stufe 2)“ steht je Sprache, wie viele Dateien ge
 4. Bestätigen Sie mit „Hinzufügen & scannen“.
 
 Dieselbe Quelle wird nur einmal eingetragen. Ein relativer Ordner wird abgelehnt (`PRJ-101`); der Ordner, in dem der Server zufällig läuft, entscheidet also nie, was gescannt wird.
+
+### Ein Ordner mit mehreren Unterprojekten
+
+Liegen in einem Ordner mehrere Teile, die für sich gelesen werden sollen (zum Beispiel `backend`, `web` und `mobile`), legen Sie ein **Hauptprojekt** mit **Unterprojekten** an.
+
+1. Das Fenster „Neues Projekt“ fragt nach dem Quellfeld „Was liegt in diesem Ordner?“. „Ein Projekt“ scannt den ganzen Ordner wie bisher, „Mehrere Unterprojekte“ legt ein Hauptprojekt an. „Weiter: Ordner wählen“ geht zum nächsten Schritt.
+2. CodeSkimr durchsucht den Ordner, ohne etwas zu scannen, und zeigt links einen Baum. Ordner, in denen eine Projektdatei wie `package.json`, `Cargo.toml`, `go.mod` oder eine `.csproj` liegt, stehen als Vorschläge oben; „Alle Vorschläge“ wählt sie auf einmal, „Ordner filtern“ engt den Baum ein. Bei einer Git-Adresse liest CodeSkimr den Baum aus einer Kopie, die es danach behält.
+3. Rechts steht unter „Wird angelegt“, welche Projekte entstehen. Jeder Name lässt sich ändern. Ein gewählter Ordner sperrt alle Ordner darüber und darunter: sie sind grau und sagen „gewählt“, „liegt in …“ oder „enthält …“.
+4. „Anlegen und scannen (n)“ legt das Hauptprojekt und alle Unterprojekte an und scannt jedes. „Zurück“ geht einen Schritt zurück, ohne etwas anzulegen.
+
+Das Hauptprojekt ist nur die Klammer. Es hat keine eigenen Symbole und keine eigenen Schichten; die übrigen Dateien des Ordners werden nicht gescannt. Suche, Explorer, Statistik, Schichten und Regeln arbeiten je Unterprojekt. Über Unterprojekte hinweg gibt es nur die [Brücken](bruecken.md#brücken-eines-hauptprojekts). Ist ein Hauptprojekt geöffnet, sind in der linken Leiste alle Einträge ausgegraut, die Daten brauchen (Explorer, Abhängigkeiten, Statistiken und so weiter); nutzbar bleiben Brücken und Anweisungen. Öffnen Sie dafür ein Unterprojekt.
+
+In der Projektliste klappt das Hauptprojekt auf und zeigt seine Unterprojekte, jedes ein Projekt für sich. Die Seite des Hauptprojekts hat eine Tabelle der Unterprojekte (Ordner, Sprachen, Zeilen, letzter Scan, Zustand) mit den Knöpfen „Scannen“ je Zeile, „Alle scannen“ und „Unterprojekt hinzufügen“. Beim Entfernen eines Hauptprojekts fragt das Fenster „Was geschieht mit den Unterprojekten?“: „Als eigene Projekte behalten“ (die Vorgabe, nichts geht verloren) oder „Mit entfernen“.
 
 ### Projekt benennen
 
@@ -77,6 +91,7 @@ Das Papierkorb-Symbol auf der Seite des Projekts entfernt es, nicht aber, solang
 
 - **Gelöscht** werden das Projekt, alle seine Scans und Ergebnisse, die Ebene-2-Freigabe, die Werkzeugprüfung und Ihre Notizen und Markierungen.
 - **Ihre Dateien bleiben unberührt.** Bei einem Ordner-Projekt wird nichts im Ordner gelöscht, bei einem Git-Projekt nur die Kopie, die CodeSkimr in seinem eigenen Datenordner angelegt hat.
+- Lässt sich die Kopie eines Git-Projekts nicht löschen, weil ein anderes Programm eine Datei darin offen hält, ist das Projekt trotzdem entfernt. Eine Warnung nennt dann den Ordner (unter `%LOCALAPPDATA%\codeskimr\git`). Schließen Sie das Programm und löschen Sie den Ordner von Hand.
 - Gespeicherte Zugangsdaten bleiben erhalten, weil andere Projekte sie nutzen können ([Quellen und Zugangsdaten](quellen-und-zugangsdaten.md)).
 - War es das aktive Projekt, ist danach keines aktiv.
 - Dieselbe Quelle können Sie später wieder hinzufügen; sie wird dann vollständig neu gescannt.
@@ -88,6 +103,18 @@ Das Papierkorb-Symbol auf der Seite des Projekts entfernt es, nicht aber, solang
 - **Bericht:** Der Reiter „Scan“ zeigt, was der letzte Lauf von Stufe 2 getan hat, gruppiert nach fehlgeschlagen, übersprungen und geprüft. Der Knopf „Erneut prüfen“ in einer Zeile prüft nur diese Sprache.
 - Ist Stufe 2 für das Projekt aus oder nicht bestätigt, nennt ein Hinweis die Sprachen, die geprüft würden, ohne Knopf je Sprache.
 - Sprachen, für die es keinen Indexer gibt (zum Beispiel C, C++ und Ruby), stehen in der Gruppe „Keine Stufe 2 verfügbar“. Ihre Verweise bleiben Näherungen aus Stufe 1.
+
+### Git-Verlauf
+
+Der Reiter „Git-Verlauf“ ist standardmäßig aus und wird je Projekt eingestellt. Schalten Sie ihn ein, liest CodeSkimr die Commits des Projektordners (Autor, Zeit, Nachricht und geänderte Dateien). CodeSkimr liest nur und schreibt nie ins Repository; Quelltext wird nicht kopiert.
+
+- **Verlauf:** wie weit zurück gelesen wird (3, 6, 12, 24 oder 60 Monate, oder alles). Standard sind 12 Monate.
+- **Autoren anzeigen als:** Aus, Pseudonym, Kürzel oder Name. Die Einstellung gilt nur in der Oberfläche. Exporte, REST, MCP und Berichte tragen Namen nur, wenn Sie es mit der nächsten Einstellung erlauben. Eine Anzeige ohne Namen (Aus oder Pseudonym) löscht die gespeicherten Namen nach einer Rückfrage endgültig. Zeigen Sie später wieder Namen an und lesen den Verlauf erneut, werden die Namen noch einmal aus dem Repository übernommen.
+- **Namen in Exporten und MCP erlauben:** standardmäßig aus. Das Einschalten fragt einmal nach, weil Namen von Personen dann das Programm verlassen.
+- **Jetzt lesen:** startet das Lesen als Hintergrundprozess, den Sie in der Liste der Hintergrundprozesse abbrechen können ([Hintergrundprozesse](hintergrundprozesse.md)). Jedes Lesen geht über die ganze Tiefe und speichert nur neue Commits. Stoppt es an einer Grenze (Zeit, Zahl der Commits oder ein zu großer Commit), endet es mit dem Code `PRJ-116`: Was gelesen wurde, bleibt gespeichert, der ältere Teil fehlt.
+- **Verlauf löschen:** löscht alle gespeicherten Commits, Änderungen und Autoren. Die Einstellungen bleiben, ein neues Lesen ergibt also dieselben Pseudonyme. Das Ausschalten des Lesens löscht nichts.
+
+Geheimnisse in einer Commit-Nachricht oder einem Pfad werden geschwärzt, bevor etwas gespeichert wird. Autoren werden als gesalzene Hashes der E-Mail-Adresse gespeichert, die E-Mail-Adresse eines Autors wird also nie gespeichert. Eine Adresse, die jemand in eine Commit-Nachricht oder einen Dateinamen schreibt, wird so gespeichert, wie sie dasteht. Commits ohne E-Mail-Adresse zählen als eine Person. Das Lesen funktioniert für einen Ordner mit `.git`-Ordner; bei einem Git-Projekt liest es den Klon, den CodeSkimr aufbewahrt, und der enthält nur, was der Klon geladen hat.
 
 ### Was während eines Scans gesperrt ist
 
@@ -109,6 +136,30 @@ In der Navigationsleiste links gilt:
 Die Größen der Tabellen im Dialog der Projektdatenbank sagen „Während ein Scan läuft nicht möglich: Die Datei wird gerade geschrieben.“, ebenso das Verkleinern der Datei. Beides geht nach dem Scan wieder.
 
 ![Die Statistik, solange ein Scan läuft](../../screenshots/scan-progress/scan-locked-petrol.png)
+
+## Ordner oder Git: welche Projektart wofür
+
+Ein Projekt kommt aus einem Ordner oder aus einer Git-Adresse. Beide lassen sich scannen und durchsehen. Für einen Agenten, der Code ändert, ist der Ordner die richtige Wahl.
+
+| Frage                                                           | Ordner-Projekt                                                         | Git-Projekt                                                                                       |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Was liest CodeSkimr?                                            | den Ordner, wie er jetzt ist, auch Ungespeichertes und nicht Gepushtes | den eigenen Klon des Remote-Stands im Datenordner von CodeSkimr                                   |
+| Sieht der Agent seine eigenen, noch nicht gepushten Änderungen? | ja, nach `rescan` oder mit `refresh: "if_stale"`                       | nein, erst nach Commit und Push und einem neuen Scan                                              |
+| `snapshot.stale`                                                | `true` oder `false`                                                    | immer `null`                                                                                      |
+| Wo liegen Schichten, Regeln und Baseline?                       | in der `.codeskimr.toml` des Ordners                                   | in einer lokalen Projektdatei im Datenordner; eine Datei im Repository wird ignoriert             |
+| Anweisungen als `CLAUDE.md` oder `AGENTS.md` exportieren        | ja, in den Hauptordner des Projekts                                    | nein, es gibt keinen Arbeitsordner, in den geschrieben werden könnte                              |
+| Wofür eignet es sich?                                           | Code, an dem Sie oder ein Agent gerade arbeiten                        | ein Repository ansehen, das Sie nicht lokal haben; ein fester Branch; Dokumentation fremden Codes |
+
+Der Git-Verlauf und die Spalten Zweig und Commit der Snapshots gibt es bei beiden, sofern der Ordner einen `.git`-Ordner hat.
+
+**Ein Git-Projekt in ein Ordner-Projekt überführen.** CodeSkimr kann die Quelle eines Projekts nicht ändern. Sie legen den Ordner als neues Projekt an. Das Git-Projekt können Sie daneben bestehen lassen, solange Sie noch Dinge übernehmen. Was dabei am Projekt hängt und nicht von selbst mitkommt:
+
+- **Scan-Verlauf und Trends** (Drift, Hotspots, Änderungen im Zeitverlauf) fangen mit dem ersten Scan des neuen Projekts neu an.
+- **Schichten, Regeln, Baseline und Konventionen** liegen bei einem Git-Projekt in der lokalen Projektdatei unter `project-files/<Projektnummer>` im Datenordner. Kopieren Sie `.codeskimr.toml` und `.codeskimr-baseline.toml` von dort in den Ordner, bevor Sie das Git-Projekt entfernen; beim Entfernen werden sie gelöscht.
+- **Notizen, Aufgaben und Markierungen** gehören zum Projekt. Sichern Sie sie vorher mit `codeskimr annotations list <Projekt> --json` und legen Sie sie im neuen Projekt mit `codeskimr annotations add` an.
+- **Anweisungen für Agenten** gehören ebenfalls zum Projekt und werden mit ihm gelöscht. Legen Sie sie im neuen Projekt neu an oder importieren Sie sie aus einer `CLAUDE.md`.
+- **Die Freigabe für Stufe 2 und die Werkzeugprüfung** müssen Sie für das neue Projekt noch einmal geben.
+- **Zugangsdaten** bleiben erhalten und werden nicht gebraucht.
 
 ## Der Reiter „Scan“ und die Leistungsziele
 
@@ -217,6 +268,8 @@ Der Reiter „Scan“ listet diese Dateien des neuesten Scans (Datei, Sprache, Z
 
 Passen Stellen auf mehrere Symbole (Warnung `RES-301`), ergänzt die Zusammenfassung eine zweite Zeile mit ihrem Anteil an allen Stellen mit Symbolbezug und den fünf Namen, die am häufigsten mehrdeutig sind; `--json` hat `share_per_mille` und `names` an der Warnung. Ein Scan, der die Zahl der unveränderten Dateien übernimmt (`--watch`, kleine Änderungen), liest diese Stellen nicht und zeigt dann nur die Zahl.
 
+Der Reiter „Scan“ nennt die Zahl dieser Stellen in einer Hinweiszeile unter dem Ergebnis. Die Schaltfläche „Stellen anzeigen“ öffnet eine Liste mit Datei, Zeile, dem Symbol, in dem die Stelle liegt, und den möglichen Zielen. Die Liste wird beim Öffnen aus den gespeicherten Verweisen erstellt, lässt sich nach jeder Spalte sortieren und zeigt höchstens 500 Stellen; sind es mehr, steht darunter, wie viele es insgesamt sind. Während eines Scans ist die Schaltfläche ausgegraut.
+
 ### Laufzeit in der Ausgabe
 
 `scan --json` nennt neben `seconds` auch `cpu_seconds` (CPU-Zeit aller Threads) und `pack_load_seconds` (Zeit für das Laden der Sprachpakete, die in `seconds` nicht enthalten ist).
@@ -255,7 +308,7 @@ Sie müssen die Datei nicht von Hand schreiben. Die Seite **Schichten** (linke L
 Was dabei geschieht und was Sie wissen sollten:
 
 - Nur die `[[layers]]`-Blöcke werden ersetzt. Alles andere in der Datei bleibt, ebenso `may_use` bei gleichnamigen Schichten. Kommentare innerhalb der alten Blöcke gehen verloren.
-- Ein Git-Projekt hat keinen Projektordner; dort tragen Sie die Schichten im Repository ein.
+- Bei einem Git-Projekt speichert CodeSkimr die Schichten in einer lokalen Projektdatei im eigenen Datenordner. Eine `.codeskimr.toml` im Repository wird ignoriert; die Projektseite weist darauf hin, wenn das Repository eine hat, und bietet den Knopf „Repo-Datei übernehmen“ an. Er kopiert die Datei einmalig in die lokale Projektdatei und scannt das Projekt neu; hat das Projekt schon eine lokale Datei, übernimmt er nichts.
 - Was jede Schicht nutzen darf (`may_use`), stellen Sie auf der Seite **Regeln** ein, siehe [Regeln](regeln.md).
 - Verlassen Sie die Seite mit einem ungespeicherten Entwurf, bleibt er erhalten: Kommen Sie zum selben Projekt zurück und die Datei hat sich nicht geändert, ist er wieder da (mit einem Hinweis). Ein anderes Projekt, eine geänderte Datei oder das Neuladen der Seite verwirft ihn.
 - Stehen die Schichten in der Datei als Inline-Array (`layers = [ ... ]`), kann der Editor sie nicht ersetzen und meldet `CFG-109`. Schreiben Sie sie dann als `[[layers]]`-Blöcke.
@@ -327,9 +380,11 @@ In der App steht `scan.header_language` in den Einstellungen unter **Parameter**
 Der Reiter **Scan** hat zwei Listen.
 
 - **Letzte Scans** zeigt die neuesten Läufe (wie viele, ist eine Einstellung des Projekts) mit Zeitpunkt, Art, Dauer, geänderten Dateien und Ergebnis. Ein Scan, der etwas geändert hat, erzeugt einen neuen Snapshot, ein Scan ohne Änderung bestätigt den neuesten.
-- **Gespeicherte Snapshots** zeigt, was aufbewahrt wird. Eine Zeile klappt auf zu den Sprachen, den Scans, die den Snapshot erzeugt und bestätigt haben, und der Zeit je Teilschritt des Speicherns. Die Version des Programms, das den Snapshot gemacht hat, steht dort als gelbes Etikett, wenn es nicht das laufende ist, weil seine Ergebnisse von einem neuen Scan abweichen können.
+- **Gespeicherte Snapshots** zeigt, was aufbewahrt wird. Wie „Letzte Scans“ und „Scans anderer Programme“ zeigt die Liste höchstens fünf Zeilen auf einmal; weitere erreichen Sie mit dem Scrollbalken der Tabelle, die Kopfzeile bleibt stehen. Mit den Haken vor den Zeilen wählen Sie Snapshots aus: Genau zwei lassen sich mit „Die zwei gewählten vergleichen“ vergleichen, beliebig viele löschen Sie mit „Ausgewählte löschen“ nach einer Rückfrage. Der neueste Snapshot lässt sich nicht löschen, und ein Agent kann Snapshots nicht löschen. Die Datei wird erst durch „Datei verkleinern“ kleiner. Ist die Datei eines Projekts größer als die Warngrenze (Parameter `snapshots.warn_size_mb`, standardmäßig 2048 MB), warnt der Reiter „Scan“ mit der Größe und der Grenze. Die Spalten Zweig, Commit und Tag sagen, an welcher Stelle im Verlauf des Repositorys der Snapshot entstanden ist; ein Projekt aus einem Ordner zeigt sie auch, wenn der Ordner einen `.git`-Ordner hat. Sie bleiben leer bei einem Ordner ohne Git, bei losgelöstem `HEAD` (kein Zweig) und bei einem Commit ohne Tag. CodeSkimr liest diese Namen nur und ändert nichts im Repository. Eine Zeile klappt auf zu den Sprachen, den Scans, die den Snapshot erzeugt und bestätigt haben, und der Zeit je Teilschritt des Speicherns. Die Version des Programms, das den Snapshot gemacht hat, steht dort als gelbes Etikett, wenn es nicht das laufende ist, weil seine Ergebnisse von einem neuen Scan abweichen können.
 
 Haken Sie zwei Snapshots an und drücken Sie „Die zwei gewählten vergleichen“, um sie in der Ansicht „Änderung“ zu vergleichen; „Mit aktuellem vergleichen“ tut das für einen Snapshot.
+
+Über der Liste benennt **„Änderung seit“** die Basis durch einen Tag, einen Commit (ganz oder den Anfang des Hashes, mindestens sieben Zeichen) oder einen Zweig. Die Auswahl bietet die Tags, Commits und Zweige der gespeicherten Snapshots an. „Änderung anzeigen“ öffnet die Ansicht „Änderung“ mit dem Snapshot des neuesten Scans, der diesen Stand gelesen hat, als Basis und dem aktuellen Snapshot als Ziel. Ein Stand, den kein Scan gelesen hat, wird nicht geraten: Die Meldung sagt, dass Sie diesen Stand zuerst scannen sollen. Passt ein Commit-Anfang auf mehrere Commits, werden mehr Zeichen verlangt. Auf der Kommandozeile tut `codeskimr change --base tag:v1.0` (auch `commit:` und `branch:`) das Gleiche.
 
 ## ABAP-Projekte (abapGit)
 
@@ -356,17 +411,17 @@ Im Explorer sind die erste Ebene des Baums die **Pakete** (die Ordner der Dateie
 
 Hat ein Ordner ABAP-Dateien, aber keine `.abapgit.xml` (und keine Objekte unter `src/`), sagt der Reiter **Umfang**, dass kein abapGit-Aufbau erkannt wurde. Die Dateien werden wie gewohnt gelesen und der Explorer zeigt den Ordner jeder Datei als ihr Paket, aber Startordner und Ordnerlogik werden nicht angewendet.
 
-## Behaltene Snapshots und die Größe der Datei
+## Snapshots und die Größe der Datei
 
-Jeder volle Scan schreibt eine ganze Kopie der Fakten in die Datei des Projekts. Die Datei wächst also mit der Zahl der behaltenen Snapshots (bei einem großen Projekt mehrere Gigabyte je Kopie).
+Jeder volle Scan schreibt eine ganze Kopie der Fakten in die Datei des Projekts. Die Datei wächst also mit der Zahl der Snapshots (bei einem großen Projekt mehrere Gigabyte je Kopie).
 
-### Wie viele Snapshots bleiben
+### Wer Snapshots löscht
 
-Ein Projekt behält `snapshots.retention_count` Snapshots (standardmäßig 5), wenn es keine eigene Zahl hat.
+Keine Zahl begrenzt die Snapshots: CodeSkimr löscht nie von selbst einen Snapshot. Jeder Snapshot bleibt, bis Sie ihn in der Liste **Gespeicherte Snapshots** im Reiter **Scan** löschen (Zeilen anhaken, dann **Ausgewählte löschen**). Der neueste Snapshot lässt sich nicht löschen. Eine Zahl, die eine ältere Version gespeichert hat (`snapshots.retention_count`, `snapshots.retention_max` oder die Zahl eines Projekts), wird ignoriert und löscht nichts.
 
-- Im Reiter **Scan** öffnet der Knopf **Einstellungen** (neben **Neuer Scan**) ein Fenster mit dem Abschnitt **Behaltene Snapshots**. Auf der Konsole geht es mit `codeskimr retention`.
-- Eine Zahl unter der Zahl der gehaltenen Snapshots wird sofort gespeichert. Das Fenster und der Reiter nennen, wie viele ältere Snapshots der nächste Scan löscht. Beim Speichern wird nichts gelöscht; der nächste Scan löscht die älteren. Der Hinweis bleibt im Reiter stehen, auch wenn das Fenster zu ist.
-- Die Liste **Letzte Scans** behält die neuesten Scans des Projekts, `scans.recent_count` davon (standardmäßig 5), und nie mehr, auch wenn ein Scan etwas geändert hat. Die behaltenen Snapshots sind davon unabhängig. Die Zahl stellen Sie im selben Fenster ein (**So viele letzte Scans in der Liste behalten**) oder mit `codeskimr retention --recent N`. Sie wird sofort gespeichert, und der nächste Scan kürzt die Liste.
+- Ist die Datei eines Projekts größer als `snapshots.warn_size_mb` (standardmäßig 2048 MB), warnt der Reiter **Scan** mit der Größe und der Grenze.
+- Im Reiter **Scan** öffnet der Knopf **Einstellungen** (neben **Neuer Scan**) ein Fenster mit dem Abschnitt **Letzte Scans und Snapshots**. Auf der Konsole geht es mit `codeskimr retention`.
+- Die Liste **Letzte Scans** behält die neuesten Scans des Projekts, `scans.recent_count` davon (standardmäßig 5), und nie mehr, auch wenn ein Scan etwas geändert hat. Die Snapshots sind davon unabhängig. Die Zahl stellen Sie im selben Fenster ein (**So viele letzte Scans in der Liste behalten**) oder mit `codeskimr retention --recent N`. Sie wird sofort gespeichert, und der nächste Scan kürzt die Liste.
 
 ### Die Datei verkleinern
 
@@ -378,14 +433,16 @@ Nach jedem Scan schneidet CodeSkimr außerdem das Schreibprotokoll neben der Dat
 
 ### Auf der Konsole ansehen
 
-| Befehl                          | Zeigt                                                                                                                                                                                                                                                                                                                                         |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `codeskimr snapshots [Projekt]` | die behaltenen Snapshots, neueste zuerst, mit der Nummer (die `codeskimr change --base` und `--target` nehmen), der Zeit, der Art, den Dateien und Symbolen, der Zahl der bestätigenden Scans und dem Commit, darunter je Snapshot die Sprachen und die Zeit je Speicherschritt. `--json` gibt dasselbe wie der REST-Befehl `snapshots.list`. |
-| `codeskimr db-sizes [Projekt]`  | was der Dialog „Speicherbelegung“ zeigt: wie viel der Datei belegt und frei ist, dann jede Tabelle und jeden Index mit Größe, ungenutztem Platz und Zellen, die größten zuerst. Der Befehl liest jede Seite und braucht bei einer großen Datei Minuten.                                                                                       |
+| Befehl                          | Zeigt                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `codeskimr snapshots [Projekt]` | die behaltenen Snapshots, neueste zuerst, mit der Nummer (die `codeskimr change --base` und `--target` nehmen), der Zeit, der Art, den Dateien und Symbolen, der Zahl der bestätigenden Scans, dem Commit, dem Zweig und dem Tag, darunter je Snapshot die Sprachen und die Zeit je Speicherschritt. `--json` gibt dasselbe wie der REST-Befehl `snapshots.list`. |
+| `codeskimr db-sizes [Projekt]`  | was der Dialog „Speicherbelegung“ zeigt: wie viel der Datei belegt und frei ist, dann jede Tabelle und jeden Index mit Größe, ungenutztem Platz und Zellen, die größten zuerst. Der Befehl liest jede Seite und braucht bei einer großen Datei Minuten.                                                                                                           |
 
 ## Dateien mit Syntaxfehlern
 
 Die Seite **Syntaxfehler** (Punkt in der linken Leiste) listet die Dateien, die der Parser des neuesten Snapshots mit Fehlern gelesen hat (`PRS-103`). Symbole und Verwendungen nach dem Fehler können fehlen; der Rest des Projekts wird vollständig gescannt.
+
+Eine bekannte Grenze der TypeScript- und TSX-Grammatik: Sie liest `import(...)` in den Typargumenten eines Aufrufs nicht (`f<typeof import("./c")>()`, `f<import("./c").T>()`) und meldet dort einen Syntaxfehler, obwohl der Code gültig ist. Die Datei bleibt im Ergebnis, nur Symbole nach der Stelle können fehlen. Abhilfe: einen Typ-Alias bilden (`type C = typeof import("./c");`) und ihn als Typargument verwenden.
 
 Jede Zeile zeigt:
 
@@ -402,3 +459,32 @@ Weitere Hinweise zur Seite:
 ## Während ein Scan läuft
 
 Ein Scan eines Projekts, ob im Browser, in einer Konsole, im Watch-Modus oder durch einen Agenten, hält die Datenbank des Projekts eine Weile besetzt. Solange sind die Knöpfe, die dort schreiben, ausgegraut, und der Tooltip sagt „Während des Scans nicht möglich.“: Notizen und Aufgaben anlegen, ändern, löschen und abhaken, ein Symbol als kritisch markieren, Hinweise verwerfen und das Projekt umbenennen. Ein Projekt entfernen geht nicht, solange ein Scan eines anderen Programms läuft. Die Statistik lädt in dieser Zeit nicht; der Bildschirm sagt das und lädt von selbst, sobald der Scan endet. Alles, was nur liest, etwa Explorer, Suche und Verwendungen, funktioniert weiter.
+
+## Wenn ein Scan endet, während eine Ansicht offen ist
+
+Die Ansichten, die Sie offen haben, folgen einem Scan von selbst, egal ob er im Browser, auf der Konsole oder über einen Agenten lief. Was sich geändert hat, leuchtet kurz auf, damit Sie auf einen Blick sehen, was der Scan getan hat. Dabei bewegt sich nichts: Kein Abstand, keine Ausrichtung und keine Spaltenbreite ändert sich.
+
+### So öffnen
+
+Es gibt nichts zu öffnen. Es wirkt im Explorer, in der Änderungsansicht, im Symbolvergleich, in der Statistik, in der Abhängigkeitskarte, bei den Brücken, im Drift, bei den Regeln und bei den Verwendungen. Der Schalter steht unter „Einstellungen“, Reiter „Aussehen“, im Feld „Änderungen nach einem Scan“.
+
+### Bedienung
+
+- **Schalter „Änderungen eines Scans markieren“**: standardmäßig an. Aus lesen die Ansichten trotzdem neu, sie malen nur keine Markierungen. Die Wahl bleibt in diesem Browser gespeichert, wie das Farbschema.
+- **Ein Klick auf einen markierten Eintrag** nimmt seine Markierung weg.
+- **Die Ansicht verlassen** nimmt alle Markierungen dieser Ansicht weg, damit keine andere Ansicht den Scan verpasst zu haben scheint.
+- **Offene Fenster**: Solange ein Fenster offen ist, zum Beispiel zum Bearbeiten einer Regel, wartet die Ansicht und liest erst nach dem Schließen neu.
+
+### Was Sie ablesen können
+
+| Frage                                                    | Antwort                                                                                                                               |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Was bedeutet eine grüne Markierung?                      | Der Eintrag ist neu: ein Typ, eine Codezeile, ein Kasten, eine Verbindung oder eine Zeile einer Rangliste.                            |
+| Was bedeutet eine gelbe Markierung?                      | Der Eintrag hat sich geändert: andere Kennzahlen, anderer Text.                                                                       |
+| Was bedeutet eine rote, blasse Markierung?               | Der Eintrag ist weg. Der Explorer lässt entfernte Typen an ihrem Platz, bis Sie die Ansicht verlassen.                                |
+| Warum leuchtet nichts einzeln, obwohl viel geändert ist? | Ein Scan, der sehr viel geändert hat, markiert nichts einzeln, damit Markierungen aussagekräftig bleiben.                             |
+| Warum liest die Seite Konventionen nicht von selbst neu? | Ihre Prüfung ist aufwendig. Die Seite sagt „Geprüft um …, vor dem letzten Scan“, wenn sich die Dateien seither geändert haben können. |
+
+### Beispiel
+
+Sie arbeiten im Explorer, während ein Agent das Projekt über MCP scannt. Wenn der Scan endet, lesen der Baum und der offene Code ohne Aufblitzen neu. Eine neue Klasse und die geänderten Zeilen der offenen Methode leuchten kurz, ein Balken am Rand bleibt, bis Sie die Klasse anklicken oder die Ansicht verlassen.

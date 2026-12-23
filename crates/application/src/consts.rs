@@ -56,6 +56,8 @@ pub const CURRENT_DIR: &str = ".";
 pub const CURRENT_DIR_PREFIX: &str = "./";
 /// Top-level folder of developer tooling; R-06 does not apply to its literals (blueprint 3, R-06).
 pub const TOOLS_FOLDER: &str = "tools";
+/// File name of a Rust build script; R-06 does not apply to its literals (blueprint 3, R-06).
+pub const BUILD_SCRIPT: &str = "build.rs";
 /// First id handed out for the throw-away ids of a check; nothing is stored.
 pub const CHECK_FIRST_ID: u64 = 1;
 /// How many stored functions a check asks for per function it compares against the project; a
@@ -172,6 +174,9 @@ pub const LOG_NAMING_RULES_CHANGED: &str = "naming_rules_changed";
 pub const LOG_NAMING_RULES_DIFFER: &str = "naming_rules_differ";
 /// Log event: the import of a level 2 index failed; the line has the code and the counts behind it.
 pub const LOG_LEVEL2_IMPORT_FAILED: &str = "level2_import_failed";
+/// Log event: a further run of an indexer for the code of another operating system did not end
+/// with an import (ADR 0266); the first run stands as it is.
+pub const LOG_LEVEL2_SECOND_RUN_FAILED: &str = "level2_second_run_failed";
 /// Log event: the workspaces of one indexer were found; the line has their number (info).
 pub const LOG_LEVEL2_WORKSPACES: &str = "level2_workspaces";
 /// Log event: one workspace was run, imported and stored; the line has the time of each part (info).
@@ -290,6 +295,10 @@ pub const RENAME_MAX_SITES: u32 = 100_000;
 /// Largest file the text search of the rename preview reads, in bytes.
 /// Fixed limit (ADR 0221): a file that is searched as text must stay small.
 pub const RENAME_MAX_FILE_BYTES: u64 = 2_097_152;
+/// Most lines with the old name as text that the rename preview collects to order them by kind
+/// before it cuts the list; the search goes on counting after that.
+/// Fixed limit (ADR 0221, issue #1917): bounds the memory of one rename preview.
+pub const RENAME_TEXT_COLLECT: usize = 5_000;
 /// How many symbols of the name search are looked at for a name conflict.
 /// Default, tunable (ADR 0221): how many symbols the conflict search looks at.
 pub const RENAME_CONFLICT_SEARCH_LIMIT: u32 = 100;
@@ -347,6 +356,9 @@ pub const RENAME_CODE_MAX_SPAN: u32 = 5_000;
 
 /// Version of the JSON of a comparison, of the list of scans and of the impact (`"schema"`).
 pub const COMPARE_SCHEMA: u32 = 1;
+
+/// The fewest characters of a commit hash that name a base (ADR 0263).
+pub const BASE_COMMIT_MIN_CHARS: usize = 7;
 /// Reason of a change: the signature text differs.
 pub const REASON_SIGNATURE: &str = "signature";
 /// Reason of a change: the visibility differs.
@@ -479,13 +491,18 @@ pub const JOB_QUICK_MS: i64 = 2_000;
 pub const JOB_PROGRESS_INTERVAL_MS: i64 = 500;
 /// The bridge links of this many snapshots stay in memory, the newest ones (ADR 0126).
 pub const BRIDGE_CACHE_SNAPSHOTS: usize = 4;
-/// How many links of a rule the bridge report lists as a sample (ADR 0126).
+/// How many links of a rule the bridge report lists as a sample (ADR 0126); for a main project the
+/// same number for each pair of sub projects.
 pub const BRIDGE_SAMPLE_LINKS: usize = 5;
 
 /// Label of `McpTransport::Stdio` (ADR 0131).
 pub const MCP_TRANSPORT_STDIO: &str = "stdio";
 /// Label of `McpTransport::Http`.
 pub const MCP_TRANSPORT_HTTP: &str = "http";
+/// Label of `McpAnswers::Discard` (ADR 0273).
+pub const MCP_ANSWERS_DISCARD: &str = "discard";
+/// Label of `McpAnswers::Keep`.
+pub const MCP_ANSWERS_KEEP: &str = "keep";
 /// Label of `McpLogLevel::Off`.
 pub const MCP_LEVEL_OFF: &str = "off";
 /// Label of `McpLogLevel::Metadata`.
@@ -550,6 +567,10 @@ pub const BASELINE_LINE_BREAK: &str = "\n";
 /// one document from filling the context of an agent.
 /// Fixed limit (ADR 0221): bounds untrusted text that is stored.
 pub const INSTRUCTION_BODY_MAX: usize = 32_768;
+
+/// The part of the budget and of the number of documents that the text inherited from a main
+/// project may take at most (one third, ADR 0269); the project's own text gets the rest.
+pub const INHERITED_SHARE: usize = 3;
 /// Most characters of the title of an instruction.
 /// Fixed limit (ADR 0221): bounds untrusted text that is stored.
 pub const INSTRUCTION_TITLE_MAX: usize = 200;
@@ -771,3 +792,38 @@ pub const HOTSPOT_TREND_WORSE: &str = "worse";
 pub const HOTSPOT_TREND_BETTER: &str = "better";
 /// The complexity of a file is the same as at the start of the window.
 pub const HOTSPOT_TREND_SAME: &str = "same";
+
+/// Between the name of a main project and the name of its sub project; no project name has it.
+pub const SUB_PROJECT_NAME_SEPARATOR: char = '/';
+
+/// The length of the digest of an editor key in bytes (BLAKE3).
+pub const EDITOR_KEY_DIGEST_LEN: usize = 32;
+/// Label of the editor kind Visual Studio Code in the pairing request and in the catalog (ADR 0261).
+pub const EDITOR_KIND_VSCODE: &str = "vscode";
+/// Label of the editor kind Visual Studio in the pairing request and in the catalog (ADR 0261).
+pub const EDITOR_KIND_VISUAL_STUDIO: &str = "visualstudio";
+
+/// How many targets make a place ambiguous.
+pub const SEVERAL_TARGETS: usize = 2;
+
+/// The mark that starts a default value in a signature when a pack names none (ADR 0262).
+pub const SIGNATURE_ASSIGN_MARK: &str = "=";
+
+/// Log event: one file took long to analyse.
+pub const LOG_ANALYZE_SLOW_FILE: &str = "analyze_slow_file";
+/// Log event: the analysis made no progress for a while; names the files still in work.
+pub const LOG_ANALYZE_STALLED: &str = "analyze_stalled";
+/// Log event: how the analysis of a scan went, also for a scan that was stopped.
+pub const LOG_ANALYZE_SUMMARY: &str = "analyze_summary";
+/// A file whose analysis takes at least this long is logged, in milliseconds.
+pub const SLOW_FILE_MS: u64 = 2_000;
+/// How often the analysis is looked at while it runs, in milliseconds.
+pub const STALL_CHECK_MS: u64 = 5_000;
+/// Waiting for the progress lock that adds up to this much is logged, in milliseconds.
+pub const WAIT_WARN_MS: u64 = 1_000;
+/// Microseconds in a millisecond.
+pub const MICROS_PER_MS: u64 = 1_000;
+/// Marks a worker that analyses no file.
+pub const IDLE_SLOT: usize = 0;
+/// A slot holds the index of its file plus this, so that `IDLE_SLOT` stays free.
+pub const SLOT_OFFSET: usize = 1;

@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use codeskimr_domain::{Direction, ProjectId, RelativePath, SnapshotId, SymbolId};
 
+use crate::bridge_main_view::CrossNeighbour;
 use crate::bridges::{BridgeLinks, BridgeView};
 use crate::config::{BridgeKind, Bridges};
 use crate::error::CodedError;
@@ -21,6 +22,19 @@ pub trait BridgeSource: Send + Sync {
     /// # Errors
     /// `PRJ-201` for an unknown project.
     fn view_of(&self, project: ProjectId, snapshot: SnapshotId) -> Result<BridgeView, CodedError>;
+
+    /// The links that reach from `symbol` of a sub project into other sub projects of its main
+    /// project (ADR 0256); empty for any other project, and for a main project whose rules cannot
+    /// be read, because the usages of the scan must not fail with them.
+    fn cross_of(
+        &self,
+        project: ProjectId,
+        symbol: SymbolId,
+        direction: Direction,
+    ) -> Vec<CrossNeighbour> {
+        let _ = (project, symbol, direction);
+        Vec::new()
+    }
 }
 
 /// A view that holds no rule: what a project without bridges has.
@@ -56,6 +70,17 @@ impl BridgeSource for ProjectBridges {
             .links
             .view(&found, snapshot)
             .unwrap_or_else(|_| empty_view()))
+    }
+
+    fn cross_of(
+        &self,
+        project: ProjectId,
+        symbol: SymbolId,
+        direction: Direction,
+    ) -> Vec<CrossNeighbour> {
+        self.links
+            .sub_uses(project, symbol, direction)
+            .unwrap_or_default()
     }
 }
 

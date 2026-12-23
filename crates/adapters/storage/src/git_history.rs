@@ -1,0 +1,220 @@
+//! The settings and the stored data of the Git history: the `GitHistoryStore` port (ADR 0263).
+//!
+//! Everything that deletes a name or an author is written with [`ProjectDb::write_erasing`], so
+//! the text does not stay in the file or in the write-ahead log.
+
+use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::GitHistoryStore;
+use codeskimr_codes::ErrorCode;
+use codeskimr_domain::{
+    AuthorDisplay, GIT_DEPTH_MAX_MONTHS, GitCommitRead, GitHistoryCounts, GitHistorySettings,
+    GitTicketSettings, ProjectId, StoredCommit, StoredFileCommit, StoredTicket,
+};
+use rusqlite::{Connection, OptionalExtension, Transaction, params};
+
+use crate::codec::column_int;
+use crate::consts::{
+    SETTING_GIT_DEPTH, SETTING_GIT_DISPLAY, SETTING_GIT_ENABLED, SETTING_GIT_NAMES_OUT,
+};
+use crate::error::StorageResult;
+use crate::git_import::import;
+use crate::git_query::{file_commits, ticket_commits, tickets};
+use crate::git_ticket_settings;
+use crate::projects::load_project;
+use crate::sql;
+use crate::store::ProjectDb;
+
+/// The number stored under `key`, if there is one.
+fn number(conn: &Connection, key: &str) -> StorageResult<Option<i64>> {
+    Ok(conn
+        .query_row(sql::PROJECT_SETTING_SELECT, params![key], |row| row.get(0))
+        .optional()?)
+}
+
+fn put(conn: &Connection, key: &str, value: i64) -> StorageResult<()> {
+    conn.execute(sql::PROJECT_SETTING_UPSERT, params![key, value])?;
+    Ok(())
+}
+
+/// The stored depth: 0 is all of the history (`None`), a number in range is that many months, and
+/// a value that is neither falls back to `standard`, never to "all".
+fn depth_of(stored: i64, standard: Option<u32>) -> Option<u32> {
+    match u32::try_from(stored) {
+        Ok(0) => None,
+        Ok(months) if months <= GIT_DEPTH_MAX_MONTHS => Some(months),
+        _ => standard,
+    }
+}
+
+fn load_settings(conn: &Connection) -> StorageResult<GitHistorySettings> {
+    let mut settings = GitHistorySettings::default();
+    if let Some(enabled) = number(conn, SETTING_GIT_ENABLED)? {
+        settings.enabled = enabled != 0;
+    }
+    if let Some(months) = number(conn, SETTING_GIT_DEPTH)? {
+        settings.depth_months = depth_of(months, settings.depth_months);
+    }
+    if let Some(shown) = number(conn, SETTING_GIT_DISPLAY)? {
+        let found = usize::try_from(shown)
+            .ok()
+            .and_then(|at| AuthorDisplay::ALL.get(at));
+        settings.display = found.copied().unwrap_or(AuthorDisplay::Pseudonym);
+    }
+    if let Some(names) = number(conn, SETTING_GIT_NAMES_OUT)? {
+        settings.names_in_exports = names != 0;
+    }
+    Ok(settings)
+}
+
+fn save_settings(tx: &Transaction<'_>, settings: &GitHistorySettings) -> StorageResult<()> {
+    let position = AuthorDisplay::ALL
+        .iter()
+        .position(|display| *display == settings.display)
+        .and_then(|at| u64::try_from(at).ok())
+        .unwrap_or_default();
+    put(tx, SETTING_GIT_ENABLED, i64::from(settings.enabled))?;
+    put(
+        tx,
+        SETTING_GIT_DEPTH,
+        i64::from(settings.depth_months.unwrap_or(0)),
+    )?;
+    put(tx, SETTING_GIT_DISPLAY, column_int(position)?)?;
+    put(
+        tx,
+        SETTING_GIT_NAMES_OUT,
+        i64::from(settings.names_in_exports),
+    )?;
+    tx.execute(sql::GIT_SALT_ENSURE, [])?;
+    if !settings.display.keeps_names() {
+        tx.execute(sql::GIT_NAMES_ERASE, [])?;
+    }
+    Ok(())
+}
+
+fn count(conn: &Connection, query: &str) -> StorageResult<u64> {
+    let found: i64 = conn.query_row(query, [], |row| row.get(0))?;
+    Ok(u64::try_from(found).unwrap_or_default())
+}
+
+fn counts(conn: &Connection) -> StorageResult<GitHistoryCounts> {
+    Ok(GitHistoryCounts {
+        commits: count(conn, sql::GIT_COMMIT_COUNT)?,
+        authors: count(conn, sql::GIT_AUTHOR_COUNT)?,
+    })
+}
+
+impl GitHistoryStore for ProjectDb {
+    fn git_settings(&self, project: ProjectId) -> Result<GitHistorySettings, CodedError> {
+        self.read(|conn| {
+            load_project(conn, project)?;
+            load_settings(conn)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn store_git_settings(
+        &self,
+        project: ProjectId,
+        settings: &GitHistorySettings,
+    ) -> Result<(), CodedError> {
+        self.write_erasing(|tx| {
+            load_project(tx, project)?;
+            save_settings(tx, settings)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn git_ticket_settings(&self, project: ProjectId) -> Result<GitTicketSettings, CodedError> {
+        self.read(|conn| {
+            load_project(conn, project)?;
+            git_ticket_settings::load(conn)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn store_git_ticket_settings(
+        &self,
+        project: ProjectId,
+        settings: &GitTicketSettings,
+    ) -> Result<(), CodedError> {
+        let rules = settings
+            .rules()
+            .ok_or_else(|| CodedError::new(ErrorCode::GitTicketSettingsInvalid))?;
+        self.write(|tx| {
+            load_project(tx, project)?;
+            if git_ticket_settings::load(tx)? == *settings {
+                return Ok(());
+            }
+            git_ticket_settings::save(tx, settings, &rules)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn git_counts(&self, project: ProjectId) -> Result<GitHistoryCounts, CodedError> {
+        self.read(|conn| {
+            load_project(conn, project)?;
+            counts(conn)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn clear_git_history(&self, project: ProjectId) -> Result<GitHistoryCounts, CodedError> {
+        self.write_erasing(|tx| {
+            load_project(tx, project)?;
+            let found = counts(tx)?;
+            for statement in sql::GIT_HISTORY_DELETE {
+                tx.execute(statement, [])?;
+            }
+            Ok(found)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn import_git_commits(
+        &self,
+        project: ProjectId,
+        commits: &[GitCommitRead],
+    ) -> Result<u64, CodedError> {
+        self.write(|tx| {
+            load_project(tx, project)?;
+            let keep_names = load_settings(tx)?.display.keeps_names();
+            let rules = git_ticket_settings::rules(tx)?;
+            import(tx, commits, keep_names, &rules)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn git_file_commits(
+        &self,
+        project: ProjectId,
+        path: &str,
+        limit: u32,
+    ) -> Result<Vec<StoredFileCommit>, CodedError> {
+        self.read(|conn| {
+            load_project(conn, project)?;
+            file_commits(conn, path, limit)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn git_tickets(&self, project: ProjectId, limit: u32) -> Result<Vec<StoredTicket>, CodedError> {
+        self.read(|conn| {
+            load_project(conn, project)?;
+            tickets(conn, limit)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn git_ticket_commits(
+        &self,
+        project: ProjectId,
+        ticket: &str,
+        limit: u32,
+    ) -> Result<Vec<StoredCommit>, CodedError> {
+        self.read(|conn| {
+            load_project(conn, project)?;
+            ticket_commits(conn, ticket, limit)
+        })
+        .map_err(CodedError::from)
+    }
+}

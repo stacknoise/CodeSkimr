@@ -1,4 +1,5 @@
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { COLUMN_MIN_PX } from "../../shared/table/consts";
 
 /** Id of the command of the screen (crates/app/src/ui_commands/consts.rs). */
 export const USAGES_COMMAND = "usages.query";
@@ -165,7 +166,7 @@ export const HIT_COLUMNS = [
   {
     id: HIT_COLUMN_ID.kind,
     label: I18N_KEYS.USAGES_COL_KIND,
-    bounds: { initial: 84, min: 50, max: 240 },
+    bounds: { initial: 84, min: COLUMN_MIN_PX, max: 240 },
   },
   {
     id: HIT_COLUMN_ID.code,
@@ -180,7 +181,7 @@ export const HIT_COLUMNS = [
   {
     id: HIT_COLUMN_ID.state,
     label: I18N_KEYS.USAGES_COL_STATE,
-    bounds: { initial: 84, min: 50, max: 240 },
+    bounds: { initial: 84, min: COLUMN_MIN_PX, max: 240 },
   },
 ] as const;
 /** The name of the hit list among the tables whose columns the user arranges. */
@@ -201,3 +202,6 @@ export const HIT_LIST_ATTRIBUTE = "data-hit-list";
 export const HIT_ROW_ATTRIBUTE = "data-hit-row";
 /** Room that a fitted column keeps beside its longest content, in pixels. */
 export const FIT_SLACK_PX = 2;
+
+/** Command that finds the symbol of the newest scan with a qualified name. */
+export const LOCATE_COMMAND = "explorer.locate";

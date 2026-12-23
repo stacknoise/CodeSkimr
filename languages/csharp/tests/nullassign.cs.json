@@ -79,8 +79,8 @@
       "decisions": 1,
       "loc": 1,
       "operands": [
-        3,
-        3
+        2,
+        2
       ],
       "operators": [
         4,
@@ -260,7 +260,7 @@
       "at": "20:62",
       "from": "Demo.Shell.Compare",
       "kind": "read",
-      "receiver": "unknown",
+      "receiver": "typed Step",
       "target": "IsSelected"
     },
     {

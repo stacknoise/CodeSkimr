@@ -40,7 +40,7 @@ test_patterns = [
 identifier_nodes = ["identifier"]
 literal_nodes = ["integer", "float", "string", "concatenated_string", "true", "false", "none"]
 # A docstring is not a comment with a prefix: the query captures its text.
-static_keywords = ["staticmethod"]
+static_keywords = ["staticmethod", "classmethod"]
 
 # Decorators that change the kind (the query captures every decorator name as a modifier), and
 # the constructor by its name.

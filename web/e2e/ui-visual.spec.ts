@@ -280,7 +280,7 @@ for (const theme of THEMES) {
       await openUi(page, harness, theme);
       await expect(page.getByText("● Connected")).toBeVisible();
       await page.getByRole("link", { name: "Settings" }).click();
-      await expect(page.getByRole("heading", { name: "Language" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Language", exact: true })).toBeVisible();
       const mock = await openMock(page, "Themes");
       await compare(page, mock, [
         ...SHELL,

@@ -7,6 +7,9 @@
 
 #[cfg(test)]
 mod abap_package_tests;
+mod agent_setup_cli;
+#[cfg(test)]
+mod agent_setup_cli_tests;
 #[cfg(test)]
 mod alert_tests;
 mod annotations_cli;
@@ -15,6 +18,11 @@ mod annotations_cli_tests;
 mod architecture_service;
 #[cfg(test)]
 mod architecture_ui_tests;
+mod autostart;
+mod background_jobs;
+#[cfg(test)]
+mod bridge_demo_tests;
+mod bridge_hits;
 mod bridge_links;
 #[cfg(test)]
 mod bridge_links_tests;
@@ -30,6 +38,7 @@ mod bridge_suggest_tests;
 mod bridge_yaml;
 #[cfg(test)]
 mod bridge_yaml_tests;
+mod bridges_main_out;
 mod browser;
 mod check;
 mod clock;
@@ -50,6 +59,16 @@ mod drift_tests;
 mod drift_ui_tests;
 #[cfg(test)]
 mod e2e;
+mod editor_checks;
+#[cfg(test)]
+mod editor_http_support_tests;
+#[cfg(test)]
+mod editor_queries_http_tests;
+#[cfg(test)]
+mod editor_queries_tests;
+mod editor_wiring;
+#[cfg(test)]
+mod editors_http_tests;
 mod embedded_packs;
 mod embedded_ui;
 mod explain_legacy;
@@ -61,6 +80,9 @@ mod fresh_limits;
 mod freshness;
 #[cfg(test)]
 mod freshness_tests;
+#[cfg(test)]
+mod git_canary_tests;
+mod git_history_reader;
 #[cfg(test)]
 mod incremental_tests;
 mod installation_token;
@@ -100,6 +122,7 @@ mod mcp_stats_cli_tests;
 #[cfg(test)]
 mod memory_keystore;
 mod memory_limit;
+mod merged_rescans;
 #[cfg(test)]
 mod oauth_stub;
 mod open;
@@ -107,6 +130,11 @@ mod principal;
 #[cfg(any(windows, test))]
 mod private_acl;
 mod project_file;
+mod project_ref;
+mod project_removal;
+#[cfg(test)]
+mod project_removal_tests;
+mod project_roots;
 mod query_cli;
 #[cfg(test)]
 mod query_cli_compare_tests;
@@ -117,10 +145,13 @@ mod query_cli_symbols_tests;
 #[cfg(test)]
 mod query_cli_tests;
 mod redact;
+mod redacted_refs;
 mod refresh;
 mod retention;
 #[cfg(test)]
 mod retention_tests;
+#[cfg(test)]
+mod review_ai_tests;
 mod rules_check;
 mod run;
 mod running;
@@ -129,6 +160,8 @@ mod scan_compare;
 mod scan_lock;
 mod scope_cli;
 mod screens_wiring;
+#[cfg(test)]
+mod security_git_tests;
 #[cfg(test)]
 mod security_http_tests;
 #[cfg(test)]

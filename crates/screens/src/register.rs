@@ -5,22 +5,67 @@ use std::sync::Arc;
 use codeskimr_application::config::MetricThresholds;
 use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
+use codeskimr_application::instructions::InstructionService;
 use codeskimr_application::mcp_usage::ToolOverview;
-use codeskimr_application::ports::{Clock, CodeIndex, CodeMapRead, ReferencePlaces, UsageIndex};
-use codeskimr_application::ports::{FileHistory, McpLog, ProjectRepository};
+use codeskimr_application::ports::{
+    Clock, CodeIndex, CodeMapRead, FolderBrowser, GitBrowser, ReferencePlaces, UsageIndex,
+};
+use codeskimr_application::ports::{
+    FileHistory, GitHistoryStore, McpLog, ProjectGroups, ProjectRepository, RepoFileAdoption,
+};
 use codeskimr_application::registry::{Command, Registry};
 use codeskimr_application::test_reach::TestReach;
 
+use crate::agent_setup::AgentSetupGet;
+use crate::ambiguous::ScansAmbiguousPlaces;
 use crate::architecture::{ArchitecturePorts, ArchitectureSettingsGet, ArchitectureSettingsSet};
+use crate::browse::{BrowseJobs, BrowseProject, BrowseSource, CancelBrowse};
 use crate::change_coupling::{CouplingPorts, StatsChangeCoupling};
 use crate::code_map::StatsCodeMap;
+use crate::conventions_findings::{ConventionsFindings, KeptFindings};
 use crate::drift::StatsDrift;
+use crate::editor_queries::EditorQueryPorts;
+use crate::editor_queries::findings::EditorFileFindings;
+use crate::editor_queries::overview::EditorFileOverview;
+use crate::editor_queries::projects::EditorProjects;
+use crate::editor_queries::symbol_at::EditorSymbolAt;
+use crate::editors::{EditorPorts, EditorsList, EditorsPairingStart, EditorsRevoke};
+use crate::git_history::{GitHistoryClear, GitHistoryGet, GitHistorySet};
+use crate::git_history_file::GitHistoryFile;
+use crate::git_history_import::{GitHistoryImport, GitImportPorts};
+use crate::git_history_symbols::GitHistorySymbols;
+use crate::git_history_tickets::{GitHistoryTicket, GitHistoryTickets};
+use crate::groups::{AddGroup, AddSubProjects, ProjectsGroups};
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
+use crate::instructions_inherited::InstructionsInherited;
+use crate::mcp_answer::McpLogAnswer;
+use crate::mcp_settings::{McpLogSettings, McpLogSettingsSet};
 use crate::mcp_usage::McpLogStats;
-use crate::ports::{DriftPorts, HotspotPorts, PathPorts, TestReachPorts};
+use crate::ports::{
+    AmbiguousPorts, BasePorts, DriftPorts, GitHistoryPorts, HotspotPorts, PathPorts, TestReachPorts,
+};
+use crate::project_login::{LoginPorts, SetProjectCredential};
+use crate::repo_file::AdoptRepoFile;
+use crate::snapshot_base::SnapshotsResolveBase;
+use crate::sources::MainSources;
 use crate::symbol_path::SymbolPath;
 use crate::symbol_path_reach::SymbolPathReach;
 use crate::test_reach::{TestsForSymbol, TestsUntested};
+
+/// Registers the command that lists a window of the convention findings (ADR 0244).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_conventions_findings(
+    registry: &mut Registry,
+    source: Arc<dyn KeptFindings>,
+    index: Arc<dyn CodeIndex>,
+) -> Result<(), CodedError> {
+    registry
+        .register(ConventionsFindings { source, index })
+        .map_err(CodedError::caused_by)
+}
 
 /// Registers the commands of the hotspots, the series of a file and the code map.
 ///
@@ -140,6 +185,57 @@ where
     }
 }
 
+/// Registers the command that resolves the base of "change since" (ADR 0263).
+fn register_snapshot_base<S>(registry: &mut Registry, store: &Arc<S>) -> Result<(), CodedError>
+where
+    S: ProjectRepository + CodeIndex + 'static,
+{
+    add(
+        registry,
+        SnapshotsResolveBase {
+            ports: Arc::new(BasePorts {
+                projects: store.clone(),
+                index: store.clone(),
+            }),
+        },
+    )
+}
+
+/// Registers the commands of the Git history, each over the same ports.
+macro_rules! add_git_commands {
+    ($registry:expr, $ports:expr, $($command:ident),+) => {
+        $( add($registry, $command { ports: $ports.clone() })?; )+
+    };
+}
+
+/// Registers the commands of the Git history settings (ADR 0263).
+fn register_git_history<S>(
+    registry: &mut Registry,
+    store: &Arc<S>,
+    clock: Arc<dyn Clock>,
+) -> Result<(), CodedError>
+where
+    S: ProjectRepository + GitHistoryStore + 'static,
+{
+    let ports = Arc::new(GitHistoryPorts {
+        projects: store.clone(),
+        store: store.clone(),
+        clock,
+    });
+    add_git_commands!(
+        registry,
+        ports,
+        GitHistoryGet,
+        GitHistorySet,
+        GitHistoryFile,
+        GitHistorySymbols,
+        GitHistoryTickets,
+        GitHistoryTicket,
+        GitHistoryClear
+    );
+    Ok(())
+}
+
 /// What one store has to give for all pages of this crate.
 pub trait PageStore:
     ProjectRepository
@@ -147,6 +243,7 @@ pub trait PageStore:
     + CodeMapRead
     + DriftHistory
     + CodeIndex
+    + GitHistoryStore
     + ReferencePlaces
     + UsageIndex
     + 'static
@@ -159,6 +256,7 @@ impl<S> PageStore for S where
         + CodeMapRead
         + DriftHistory
         + CodeIndex
+        + GitHistoryStore
         + ReferencePlaces
         + UsageIndex
         + 'static
@@ -187,9 +285,10 @@ where
         DriftPorts {
             projects: store.clone(),
             history: store.clone(),
-            clock,
+            clock: clock.clone(),
         },
     )?;
+    register_history_pages(registry, store, clock)?;
     register_test_reach(
         registry,
         TestReachPorts {
@@ -197,7 +296,42 @@ where
             index: store.clone(),
             reach,
         },
+    )?;
+    add(
+        registry,
+        ScansAmbiguousPlaces {
+            ports: Arc::new(AmbiguousPorts {
+                projects: store.clone(),
+                index: store.clone(),
+                places: store.clone(),
+            }),
+        },
     )
+}
+
+/// Registers the commands about snapshot bases and the Git history settings.
+fn register_history_pages<S>(
+    registry: &mut Registry,
+    store: &Arc<S>,
+    clock: Arc<dyn Clock>,
+) -> Result<(), CodedError>
+where
+    S: PageStore,
+{
+    register_snapshot_base(registry, store)?;
+    register_git_history(registry, store, clock)
+}
+
+/// Registers the command that reads the Git history of a project (ADR 0263).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (one registered twice).
+pub fn register_git_import(
+    registry: &mut Registry,
+    ports: Arc<GitImportPorts>,
+) -> Result<(), CodedError> {
+    add(registry, GitHistoryImport { ports })
 }
 
 /// Registers the two commands of the setting that lets agents write layers and rules (ADR 0188).
@@ -224,6 +358,60 @@ fn add<C: Command>(registry: &mut Registry, command: C) -> Result<(), CodedError
     registry.register(command).map_err(CodedError::caused_by)
 }
 
+/// Registers the three commands of the editor keys (ADR 0261). None of them is an MCP tool.
+///
+/// # Errors
+///
+/// A coded error if the registry refuses a command (one registered twice).
+pub fn register_editors(registry: &mut Registry, ports: EditorPorts) -> Result<(), CodedError> {
+    let ports = Arc::new(ports);
+    add(
+        registry,
+        EditorsPairingStart {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(
+        registry,
+        EditorsList {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(registry, EditorsRevoke { ports })
+}
+
+/// Registers the four read commands of the editor extension (ADR 0261). None of them is an MCP
+/// tool or a CLI command.
+///
+/// # Errors
+///
+/// A coded error if the registry refuses a command (one registered twice).
+pub fn register_editor_queries(
+    registry: &mut Registry,
+    ports: EditorQueryPorts,
+) -> Result<(), CodedError> {
+    let ports = Arc::new(ports);
+    add(
+        registry,
+        EditorProjects {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(
+        registry,
+        EditorFileOverview {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(
+        registry,
+        EditorSymbolAt {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(registry, EditorFileFindings { ports })
+}
+
 /// Registers the command of the usage figures of the MCP log (ADR 0239).
 ///
 /// # Errors
@@ -237,4 +425,145 @@ pub fn register_mcp_usage(
     registry
         .register(McpLogStats { log, overview })
         .map_err(CodedError::caused_by)
+}
+
+/// Registers the commands of the MCP switch and the log settings (ADR 0131, ADR 0273).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses a command (registered twice).
+pub fn register_mcp_settings(
+    registry: &mut Registry,
+    log: Arc<dyn McpLog>,
+) -> Result<(), CodedError> {
+    registry
+        .register(McpLogSettings { log: log.clone() })
+        .map_err(CodedError::caused_by)?;
+    registry
+        .register(McpLogSettingsSet { log })
+        .map_err(CodedError::caused_by)
+}
+
+/// Registers the command of the stored answer of a call of the MCP log (ADR 0273).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_mcp_answer(
+    registry: &mut Registry,
+    log: Arc<dyn McpLog>,
+) -> Result<(), CodedError> {
+    registry
+        .register(McpLogAnswer { log })
+        .map_err(CodedError::caused_by)
+}
+
+/// Registers the command of the setup help for agents (ADR 0248).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_agent_setup(registry: &mut Registry) -> Result<(), CodedError> {
+    add(registry, AgentSetupGet)
+}
+
+/// How `projects.browse` turns a typed source into a real one, and how it finds the source of a
+/// main project that is browsed again.
+pub type BrowseSources = (Arc<dyn BrowseSource>, Arc<dyn MainSources>);
+
+/// Registers the command that looks into a folder for sub projects (ADR 0256). `max_entries` is
+/// the most sub paths of one call (`scan.max_scope_entries`).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_browse(
+    registry: &mut Registry,
+    (browser, git, sources): (Arc<dyn FolderBrowser>, Arc<dyn GitBrowser>, BrowseSources),
+    max_entries: u32,
+) -> Result<(), CodedError> {
+    let jobs = Arc::new(BrowseJobs::default());
+    registry
+        .register(BrowseProject {
+            browser,
+            git,
+            source: sources.0,
+            mains: sources.1,
+            max_entries,
+            jobs: Arc::clone(&jobs),
+        })
+        .map_err(CodedError::caused_by)?;
+    registry
+        .register(CancelBrowse { jobs })
+        .map_err(CodedError::caused_by)
+}
+
+/// Registers the command that takes the project file of a repository over (ADR 0255).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_repo_file(
+    registry: &mut Registry,
+    adoption: Arc<dyn RepoFileAdoption>,
+) -> Result<(), CodedError> {
+    add(registry, AdoptRepoFile { adoption })
+}
+
+/// Registers the commands of main projects with sub projects (ADR 0256): the list, the creation
+/// with the tree of the dialog and the later addition.
+///
+/// # Errors
+///
+/// A coded error if the registry refuses a command (registered twice).
+pub fn register_groups(
+    registry: &mut Registry,
+    groups: &Arc<dyn ProjectGroups>,
+    (sources, source): (Arc<dyn MainSources>, Arc<dyn BrowseSource>),
+) -> Result<(), CodedError> {
+    add(
+        registry,
+        ProjectsGroups {
+            groups: Arc::clone(groups),
+        },
+    )?;
+    add(
+        registry,
+        AddGroup {
+            groups: Arc::clone(groups),
+            source,
+        },
+    )?;
+    add(
+        registry,
+        AddSubProjects {
+            groups: Arc::clone(groups),
+            sources,
+        },
+    )
+}
+
+/// Registers the command that lists what a sub project inherits from its main project (ADR 0269).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_instructions_inherited(
+    registry: &mut Registry,
+    service: Arc<InstructionService>,
+    projects: Arc<dyn ProjectRepository>,
+) -> Result<(), CodedError> {
+    add(registry, InstructionsInherited { service, projects })
+}
+
+/// Registers the command that gives a Git project another login (ADR 0267).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_project_login(
+    registry: &mut Registry,
+    ports: LoginPorts,
+) -> Result<(), CodedError> {
+    add(registry, SetProjectCredential::new(ports))
 }

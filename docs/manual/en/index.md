@@ -44,9 +44,12 @@ Everything runs on your machine. The server only listens on `127.0.0.1`; your co
 | Design patterns              | learn the common patterns step by step, with diagram, code and a try-out                                                                                    | [Design patterns](patterns.md)                        |
 | Language indexers (level 2)  | make usages exact by letting the language's own tool check them; off by default                                                                             | [Language indexers](indexers.md)                      |
 | MCP server                   | give code agents the same knowledge                                                                                                                         | [MCP setup](mcp.md)                                   |
+| Editors                      | connect VS Code and Visual Studio with a short code and manage their keys                                                                                   | [Connecting editors](editors.md)                      |
 | Pull request comment         | the impact of a change in every pull request                                                                                                                | [PR comment](pr-comment.md)                           |
 | Sources and credentials      | scan private Git repositories without putting secrets anywhere                                                                                              | [Sources and credentials](sources-and-credentials.md) |
+| Connect GitHub               | connect a private GitHub repository with an OAuth app, no password                                                                                          | [Connect GitHub](github-connection.md)                |
 | HTML export                  | one self-contained file of a project for people without CodeSkimr                                                                                           | [HTML export](export.md)                              |
+| Third-party software         | the libraries inside the program with their versions and licence texts                                                                                      | [Third-party software](third-party.md)                |
 | Error codes                  | what a code such as `SRC-401` means and what to do                                                                                                          | [Error codes](errors.md)                              |
 
 ## Supported languages
@@ -54,7 +57,7 @@ Everything runs on your machine. The server only listens on `127.0.0.1`; your co
 Two tiers exist.
 
 - **Full tier:** C#, Java, Kotlin, Python, Rust, TypeScript, TSX, JavaScript, C, C++, PHP and Go (for C and C++ the code in inactive `#if` branches counts too and macros that generate declarations are not seen; for PHP, calls on a variable such as `$order->total()` are matched by name and shown as probable, and dynamic features such as `new $class` are not followed; for Go, a name that starts with a capital letter is public and every other name is visible inside its package only, and calls on a variable such as `cmd.Run()` are matched by name and shown as probable). Types, members, signatures, documentation comments, visibility, metrics and references.
-- **Basic tier:** ABAP (from abapGit folders), Dart, R, Ruby and Swift. XAML files have no symbols: the handlers and bindings they name count as usages of the C# code (shown as probable), and they are read in every project. Types, namespaces and functions with position and size, lines of code, complexity by decision points, and calls by name. No documentation comments and no visibility.
+- **Basic tier:** ABAP (from abapGit folders), Dart, R, Ruby and Swift. XAML files have no symbols: the handlers, bindings, set properties, `x:Static` constants and own markup extensions they name count as usages of the C# code (shown as probable), and they are read in every project. Types, namespaces and functions with position and size, lines of code, complexity by decision points, and calls by name. No documentation comments and no visibility.
 
 The tab "Scan" of a project shows the tier of every language it found in a project.
 
@@ -64,7 +67,7 @@ Many screens keep their state in the address, so the browser's back button bring
 
 **Tables.** A table starts with every column as wide as its longest content (long cells are capped), and the narrow columns for icons only as wide as their button. A press on the handle of a column head drags the width; a double-click fits the column to its content again. Columns with buttons carry the head "Actions" in every table.
 
-**Showing, hiding and ordering columns.** The gear at the top right above a table (in the head line of the list on the usages page) opens a menu with one switch per column. What you switch off disappears from the head and the rows; a band above the table says how many columns are missing and brings them back with "Show all". Drag the grip in front of a column to move it (or press the arrow keys up and down while the grip has the focus). The first column, usually the name, always stays first and visible. The browser remembers what is shown and in which order, for each table on its own.
+**Showing, hiding and ordering columns.** The gear stands at the right end of the head of the last shown column (if a column is moved or hidden, the gear moves to the new last column) and opens a menu with one switch per column. What you switch off disappears from the head and the rows; a band above the table says how many columns are missing and brings them back with "Show all". Drag the grip in front of a column to move it (or press the arrow keys up and down while the grip has the focus). The first column, usually the name, always stays first and visible; the column "Actions" can be moved and hidden like any other. The browser remembers what is shown and in which order, for each table on its own.
 
 ## Language of the program
 
@@ -106,7 +109,7 @@ After saving, the table shows the list in one line with the source "Saved in the
 
 ![The table of the parameters with the saved list](../screenshots/settings-edit/ui-list-table-petrol.png)
 
-Three themes exist: Hell, Petrol (default) and Dunkel. Choose one in the settings on the tab **Appearance**; the card shows a live preview. On first start a dark operating system gets Dunkel.
+Three themes exist: Hell, Petrol (default) and Dunkel. Choose one in the settings on the tab **Appearance**; the card shows a live preview. On first start a dark operating system gets Dunkel. Below the language card you can choose a colour for each programming language; the chips of the languages in the explorer tree, in the symbol detail and in the language bar of the projects take it. "Reset" returns a language to the theme colour. The choice is kept in this browser.
 
 Theme and language are kept **by the server** (file `preferences.json` in the data folder, see [Installation](installation.md#where-data-lives)), so every browser that opens the same installation shows the same choice. The browser keeps a copy so that the first screen needs no request; if the server holds a choice it wins over that copy. The file holds no secret.
 

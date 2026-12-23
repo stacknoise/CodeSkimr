@@ -4,6 +4,7 @@ nav-bridges = Bridges
 bridges-title = Bridges
 bridges-subtitle = Links across the borders of languages that you set in .codeskimr.toml. They count as "declared", never as checked.
 bridges-no-project = Choose a project first to see its bridges.
+bridges-invalid = The links across the sub projects cannot be worked out. Correct the rules below or the file `.codeskimr.toml` of the main project; until then the page lists the rules without links.
 bridges-not-scanned = The project has not been scanned yet, so there are no links yet.
 bridges-load-failed = The bridges of the project could not be read.
 bridges-none = The project file has no bridge rules yet. Add one or accept a suggestion.
@@ -66,3 +67,39 @@ bridges-save = Save
 bridges-save-off = Name, contract and one condition per side are needed; the name must be unique.
 bridges-delete-confirm = Delete
 bridges-save-failed = The rules could not be saved.
+bridges-subtitle-main = Links across the borders of languages and projects. They count as "declared", never as checked. The rules are in the .codeskimr.toml of the main project.
+bridges-project-all = all
+bridges-stale-label = State
+bridges-stale = { $oldest } was last scanned {$oldest_ago}, {$newest} {$newest_ago}. Links read the newest snapshot of each sub project.
+bridges-rescan = Scan { $name } again
+bridges-waiting = Not scanned yet: { $names }. There are no links until they are.
+bridges-field-project = Sub project
+bridges-project-choose = Choose a sub project
+bridges-tab-diagram = Diagram
+bridges-flow-join = {" · "}
+bridges-flow-command =
+    { $count ->
+        [one] { $count } command
+       *[other] { $count } commands
+    }
+bridges-flow-key =
+    { $count ->
+        [one] { $count } key
+       *[other] { $count } keys
+    }
+bridges-flow-name =
+    { $count ->
+        [one] { $count } name
+       *[other] { $count } names
+    }
+bridges-flow-route =
+    { $count ->
+        [one] { $count } route
+       *[other] { $count } routes
+    }
+bridges-diagram-pair = { $consumer } → { $provider } · { $count } links
+bridges-diagram-scan = Scan { $when }
+bridges-diagram-not-scanned = Not scanned yet
+bridges-diagram-legend = An arrow means "uses". The more opaque it is, the more links it has compared with the strongest arrow. Where no arrow runs, no rule connects the two sub projects. Links inside one sub project are not drawn. A click on an arrow fills the table below, a second click lets go of it.
+bridges-diagram-pick = Choose an arrow to see its links.
+bridges-diagram-none = No rule links two sub projects yet.

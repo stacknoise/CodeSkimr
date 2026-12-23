@@ -12,13 +12,14 @@ const [creating, setCreating] = createSignal(false);
 const [page, setPage] = createSignal<Page>(PAGE.all);
 const [editing, setEditing] = createSignal<Instruction | null>(null);
 const [newScope, setNewScope] = createSignal<Scope | null>(null);
+const [requestedReview, setRequestedReview] = createSignal<string | null>(null);
 const [asked, setAsked] = createSignal<OpenRequest | null>(null);
 
 /** What another screen asks the screen of the instructions to do when it opens. */
 export type OpenRequest =
   | { kind: typeof REQUEST.open | typeof REQUEST.edit; id: number }
   | { kind: typeof REQUEST.create; scope: Scope }
-  | { kind: typeof REQUEST.review };
+  | { kind: typeof REQUEST.review; key?: string };
 
 /** What a new section applies to when the editor was opened for a place; `null` for the whole
  * project. */
@@ -159,6 +160,7 @@ export async function applyRequest(project: number): Promise<void> {
     startCreatingAt(request.scope);
   } else if (request.kind === REQUEST.review) {
     setPage(PAGE.review);
+    setRequestedReview(request.key ?? null);
   } else {
     await chooseInstruction(project, request.id);
     if (request.kind === REQUEST.edit && selected() === request.id) {
@@ -166,3 +168,14 @@ export async function applyRequest(project: number): Promise<void> {
     }
   }
 }
+
+/** The key of the proposal that another screen asked to see; the page of the proposals takes it
+ * once and chooses it. */
+export function takeRequestedReview(): string | null {
+  const key = requestedReview();
+  setRequestedReview(null);
+  return key;
+}
+
+/** Whether a proposal was asked for and not chosen yet (the page of the proposals reacts to it). */
+export const reviewAsked = () => requestedReview() !== null;

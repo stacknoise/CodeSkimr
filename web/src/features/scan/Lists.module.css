@@ -74,6 +74,23 @@
     overflow-x: auto;
 }
 
+/* A list shows at most this many rows; more scroll inside the table and the head stays (UI principle
+ * "tables scroll themselves"). The height is the head plus the rows, so a short list is not stretched. */
+.scroll {
+    --list-visible-rows: 5;
+    --list-head-height: 34px;
+    --list-row-height: 38px;
+    max-height: calc(var(--list-head-height) + var(--list-visible-rows) * var(--list-row-height));
+    overflow-y: auto;
+}
+
+.scroll thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--surface);
+}
+
 .table {
     width: 100%;
 }
@@ -113,7 +130,7 @@
 }
 
 .action {
-    text-align: right;
+    text-align: left;
     white-space: nowrap;
 }
 
@@ -220,4 +237,22 @@ button.toggle:hover {
 .inner th {
     color: var(--muted);
     font-weight: 500;
+}
+
+.ask {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    flex-wrap: wrap;
+    padding: var(--space-4) var(--space-12);
+    background: var(--accent-bg);
+    border-radius: var(--radius-panel);
+    font-size: 12.5px;
+}
+
+.since {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    flex-wrap: wrap;
 }

@@ -5,7 +5,12 @@ use std::time::Duration;
 /// Environment variables every indexer gets (compared without regard to case, because Windows
 /// does not distinguish). Everything else of the application's environment is dropped; the
 /// language pack adds what its indexer needs (`env_allow`).
+///
+/// `OS` (always `Windows_NT` there) is on the list because the batch launchers of Coursier (such as
+/// `scip-java.bat`) test it: without it they take the Windows 9x branch, whose `shift` loop also
+/// shifts `%0`, so the jar path is built from the first argument instead of the script.
 pub const BASE_ENV_ALLOW: &[&str] = &[
+    "OS",
     "PATH",
     "PATHEXT",
     "SYSTEMROOT",
@@ -92,6 +97,22 @@ pub const READ_CHUNK: usize = 8 * 1024;
 /// Most bytes of each console stream that are kept (the end of it).
 /// Fixed limit (ADR 0221): keeps the end of the console only.
 pub const CAPTURE_BYTES: usize = 32 * 1024;
+/// How far from a cut at the start of a captured stream the first line end is looked for, and how
+/// far a word is skipped that the cut fell into: no one-line secret is longer than this.
+/// Fixed limit (ADR 0221): keeps no fragment of a secret at the cut.
+pub const PARTIAL_MARGIN: usize = 1024;
+/// How far into a cut stream the end of a private key is looked for: a key whose first lines were
+/// cut off is dropped to its end line (an RSA key of 4096 bits has about 3.3 KiB).
+/// Fixed limit (ADR 0221): keeps no fragment of a secret at the cut.
+pub const KEY_MARGIN: usize = 8 * 1024;
+/// The line end as one byte.
+pub const LINE_END_BYTE: u8 = b'\n';
+/// The bytes besides letters and digits that a token (a key, a password, a hash) is made of.
+pub const TOKEN_PUNCT: &[u8] = b"+/=-_";
+/// The line that opens a block of a private key in text.
+pub const PEM_BEGIN: &[u8] = b"-----BEGIN ";
+/// The line that closes a block of a private key in text.
+pub const PEM_END: &[u8] = b"-----END ";
 /// Most bytes of the console that go into a log line or an error (its beginning and its end).
 /// Fixed limit (ADR 0221): keeps log lines and errors short.
 pub const EXCERPT_BYTES: usize = 2 * 1024;
@@ -104,6 +125,8 @@ pub const EXCERPT_GAP: &str = " [...] ";
 pub const EXCERPT_PARTS: usize = 2;
 /// Name of the log field that carries the redacted excerpt.
 pub const LOG_EXCERPT: &str = "excerpt";
+/// Name of the log field that carries the id of the project.
+pub const LOG_PROJECT: &str = "project";
 /// Name of the log field that carries the indexer name.
 pub const LOG_INDEXER: &str = "indexer";
 /// Name of the log field that carries the error code.
@@ -187,6 +210,14 @@ pub const SCRIPTS: &[(&str, &str)] = &[
         "scip-php-run",
         include_str!("../../../../tools/scip-php-run/run.php"),
     ),
+    (
+        "rust-target-windows",
+        include_str!("../../../../tools/rust-target/windows.json"),
+    ),
+    (
+        "rust-target-linux",
+        include_str!("../../../../tools/rust-target/linux.json"),
+    ),
 ];
 
 /// The separator of a project-relative path, which is `/` on every system.
@@ -209,3 +240,37 @@ pub const VERBATIM_PREFIX: &str = r"\\?\";
 pub const DRIVE_COLON: char = ':';
 /// The separator of a Windows path.
 pub const WINDOWS_SEPARATOR: char = '\\';
+
+/// Joins the name of a program and its version in the name of a jar (`scip-java-0.14.2.jar`).
+pub const JAR_NAME_JOINER: &str = "-";
+/// The ending of the name of a jar.
+pub const JAR_SUFFIX: &str = ".jar";
+/// The separator of the parts of an entry name in a zip file.
+pub const ZIP_PATH_SEPARATOR: char = '/';
+/// The start of the end record of a zip file (`PK\x05\x06`).
+pub const ZIP_END_SIGNATURE: [u8; 4] = [0x50, 0x4b, 0x05, 0x06];
+/// The start of an entry of the central directory of a zip file (`PK\x01\x02`).
+pub const ZIP_ENTRY_SIGNATURE: [u8; 4] = [0x50, 0x4b, 0x01, 0x02];
+/// Bytes of the signature of a zip record.
+pub const ZIP_SIGNATURE_LEN: usize = 4;
+/// Bytes of the end record of a zip file without its comment.
+pub const ZIP_END_RECORD_LEN: usize = 22;
+/// Where the size of the central directory stands in the end record.
+pub const ZIP_END_SIZE_AT: usize = 12;
+/// Bytes of the fixed part of an entry of the central directory.
+pub const ZIP_ENTRY_HEAD_LEN: usize = 46;
+/// Where the length of the name stands in an entry.
+pub const ZIP_NAME_LEN_AT: usize = 28;
+/// Where the length of the extra field stands in an entry.
+pub const ZIP_EXTRA_LEN_AT: usize = 30;
+/// Where the length of the comment stands in an entry.
+pub const ZIP_COMMENT_LEN_AT: usize = 32;
+/// How far from the end of a file the end record of a zip file is searched: the record, plus a
+/// comment of at most 65535 bytes.
+/// Fixed limit (ADR 0221): bounds what a version probe reads.
+pub const ZIP_END_SEARCH_BYTES: u64 = 66_000;
+/// The largest central directory that is read, in bytes.
+/// Fixed limit (ADR 0221): a hostile file must not use unbounded memory.
+pub const ZIP_MAX_DIRECTORY_BYTES: u64 = 4_194_304;
+/// The file extension that means no extension: the launcher next to `tool.bat` is called `tool`.
+pub const NO_EXTENSION: &str = "";

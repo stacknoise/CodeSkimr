@@ -1,16 +1,17 @@
 //! The MCP call log and the MCP switch (ADR 0131; adapter: `codeskimr_storage`, the catalog).
 //!
 //! A row holds the tool, the client, ids, numbers and the parameters in the form the level of the
-//! log allows. The answer of a call is never stored, only its size and its main count.
+//! log allows. The answer of a call is kept only while the switch `log_answers` is on (ADR 0273);
+//! otherwise only its size and its main count are stored.
 
 use codeskimr_codes::ErrorCode;
 
 use crate::consts::{
-    MCP_LEVEL_METADATA, MCP_LEVEL_OFF, MCP_LEVEL_PARAMS_FULL, MCP_LEVEL_PARAMS_SHORT,
-    MCP_LOG_COLUMN_CLIENT, MCP_LOG_COLUMN_DURATION, MCP_LOG_COLUMN_PROJECT, MCP_LOG_COLUMN_RESULTS,
-    MCP_LOG_COLUMN_SIZE, MCP_LOG_COLUMN_STATUS, MCP_LOG_COLUMN_SYMBOL, MCP_LOG_COLUMN_TIME,
-    MCP_LOG_COLUMN_TOOL, MCP_LOG_KEEP_BYTES, MCP_LOG_KEEP_COUNT, MCP_LOG_KEEP_MS,
-    MCP_TRANSPORT_HTTP, MCP_TRANSPORT_STDIO,
+    MCP_ANSWERS_DISCARD, MCP_ANSWERS_KEEP, MCP_LEVEL_METADATA, MCP_LEVEL_OFF,
+    MCP_LEVEL_PARAMS_FULL, MCP_LEVEL_PARAMS_SHORT, MCP_LOG_COLUMN_CLIENT, MCP_LOG_COLUMN_DURATION,
+    MCP_LOG_COLUMN_PROJECT, MCP_LOG_COLUMN_RESULTS, MCP_LOG_COLUMN_SIZE, MCP_LOG_COLUMN_STATUS,
+    MCP_LOG_COLUMN_SYMBOL, MCP_LOG_COLUMN_TIME, MCP_LOG_COLUMN_TOOL, MCP_LOG_KEEP_BYTES,
+    MCP_LOG_KEEP_COUNT, MCP_LOG_KEEP_MS, MCP_TRANSPORT_HTTP, MCP_TRANSPORT_STDIO,
 };
 use crate::error::CodedError;
 
@@ -82,6 +83,47 @@ impl McpLogLevel {
     }
 }
 
+/// Whether the answers of new calls are kept (ADR 0273).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum McpAnswers {
+    /// Only the size and the main count of an answer are kept.
+    #[default]
+    Discard,
+    /// The text of the answer is kept, redacted and cut.
+    Keep,
+}
+
+impl McpAnswers {
+    /// The mode of a switch: on keeps the answers.
+    #[must_use]
+    pub const fn from_switch(on: bool) -> Self {
+        if on { Self::Keep } else { Self::Discard }
+    }
+
+    /// The label sent to the screens.
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Discard => MCP_ANSWERS_DISCARD,
+            Self::Keep => MCP_ANSWERS_KEEP,
+        }
+    }
+
+    /// The mode of a label.
+    #[must_use]
+    pub fn from_label(label: &str) -> Option<Self> {
+        [Self::Discard, Self::Keep]
+            .into_iter()
+            .find(|mode| mode.label() == label)
+    }
+
+    /// Whether the answers are kept.
+    #[must_use]
+    pub const fn is_kept(self) -> bool {
+        matches!(self, Self::Keep)
+    }
+}
+
 /// The switch and the level, as every process reads them (ADR 0131).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct McpState {
@@ -93,6 +135,8 @@ pub struct McpState {
     pub http: bool,
     /// What the log keeps.
     pub level: McpLogLevel,
+    /// What the log keeps of the answers of new calls (ADR 0273).
+    pub answers: McpAnswers,
 }
 
 impl Default for McpState {
@@ -102,6 +146,7 @@ impl Default for McpState {
             stdio: true,
             http: true,
             level: McpLogLevel::default(),
+            answers: McpAnswers::default(),
         }
     }
 }
@@ -117,6 +162,15 @@ impl McpState {
                 McpTransport::Http => self.http,
             }
     }
+}
+
+/// The text of an answer as the log keeps it (ADR 0273): redacted and cut at a limit.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct McpAnswer {
+    /// The text the client received, after the redaction of the log.
+    pub text: String,
+    /// The text was cut at the limit of a stored answer.
+    pub cut: bool,
 }
 
 /// One call of a tool, as the server writes it to the log.
@@ -152,6 +206,8 @@ pub struct McpCall {
     pub stale: bool,
     /// The code of a failure.
     pub code: Option<ErrorCode>,
+    /// The answer, only if the switch `log_answers` was on when the call started.
+    pub answer: Option<McpAnswer>,
 }
 
 /// A stored call.
@@ -159,8 +215,10 @@ pub struct McpCall {
 pub struct McpCallRow {
     /// The row number; newer calls have higher numbers.
     pub id: u64,
-    /// The call.
+    /// The call; its `answer` is never filled by a list, see [`McpLog::answer`].
     pub call: McpCall,
+    /// Whether an answer is stored for the call.
+    pub has_answer: bool,
 }
 
 /// The columns of the log that the list can be sorted by (ADR 0205).
@@ -238,8 +296,10 @@ pub struct McpLogSort {
 /// What the page asks for; an empty filter lists the newest calls.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct McpLogFilter {
-    /// Only this client.
+    /// Only this client, by its name: a client with any version matches.
     pub client: Option<String>,
+    /// Only clients with this version.
+    pub client_version: Option<String>,
     /// Only this tool.
     pub tool: Option<String>,
     /// Only this project.
@@ -339,6 +399,12 @@ pub trait McpLog: Send + Sync {
     /// # Errors
     /// `STO-601` and the other `STO` codes of the catalog.
     fn stats(&self) -> Result<McpLogStats, CodedError>;
+
+    /// The stored answer of one call; `None` if the call is not there or has none (ADR 0273).
+    ///
+    /// # Errors
+    /// `STO-601` and the other `STO` codes of the catalog.
+    fn answer(&self, id: u64) -> Result<Option<McpAnswer>, CodedError>;
 
     /// The switch and the level; the defaults while nothing was written.
     ///

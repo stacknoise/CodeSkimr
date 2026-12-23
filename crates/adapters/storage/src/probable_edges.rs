@@ -14,7 +14,7 @@ use crate::sql;
 use crate::store::ProjectDb;
 
 /// Where a place is and who refers there: the key of the candidates that belong together.
-type Place = (i64, [i64; SPAN_COLUMN_COUNT], i64);
+pub(crate) type Place = (i64, [i64; SPAN_COLUMN_COUNT], i64);
 
 /// Collects the layers the candidates of one place lie in, and counts the places per pair.
 struct Places {
@@ -54,12 +54,13 @@ impl Places {
     }
 }
 
-fn edges(conn: &Connection, snapshot: i64, layers: &[Layer]) -> StorageResult<Vec<ProbableEdge>> {
-    let mut places = Places {
-        owners: layer_of_symbols(conn, snapshot, layers)?,
-        open: None,
-        counts: BTreeMap::new(),
-    };
+/// Hands every probable end of the snapshot (not of kind `test`) to `visit`, with its place; the
+/// candidates of one place are adjacent.
+pub(crate) fn for_each_probable_end(
+    conn: &Connection,
+    snapshot: i64,
+    mut visit: impl FnMut(Place, i64, i64) -> StorageResult<()>,
+) -> StorageResult<()> {
     let mut statement = conn.prepare_cached(sql::PROBABLE_ENDS)?;
     let bind = params![
         snapshot,
@@ -72,8 +73,21 @@ fn edges(conn: &Connection, snapshot: i64, layers: &[Layer]) -> StorageResult<Ve
         let file: i64 = cols.take()?;
         let span = [cols.take()?, cols.take()?, cols.take()?, cols.take()?];
         let (from, to): (i64, i64) = (cols.take()?, cols.take()?);
-        places.push((file, span, from), id_from(from)?, id_from(to)?);
+        visit((file, span, from), from, to)?;
     }
+    Ok(())
+}
+
+fn edges(conn: &Connection, snapshot: i64, layers: &[Layer]) -> StorageResult<Vec<ProbableEdge>> {
+    let mut places = Places {
+        owners: layer_of_symbols(conn, snapshot, layers)?,
+        open: None,
+        counts: BTreeMap::new(),
+    };
+    for_each_probable_end(conn, snapshot, |place, from, to| {
+        places.push(place, id_from(from)?, id_from(to)?);
+        Ok(())
+    })?;
     places.settle();
     let mut found = Vec::new();
     for ((from, to), count) in places.counts {

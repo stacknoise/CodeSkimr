@@ -31,10 +31,12 @@ pub struct Config {
     pub budgets: Budgets,
     /// Limits for MCP responses.
     pub mcp: McpLimits,
-    /// Snapshot retention.
+    /// The size warning of the snapshots (ADR 0272).
     pub snapshots: SnapshotRetention,
     /// The log of the scans of a project (ADR 0155).
     pub scans: ScanLog,
+    /// Main projects with sub projects (ADR 0256).
+    pub projects: Projects,
     /// File watcher behaviour.
     pub watcher: Watcher,
     /// Syntax fingerprints for similar-code search and duplicate detection.
@@ -329,14 +331,12 @@ pub struct McpLimits {
     pub context_items_long: u32,
 }
 
-/// Snapshot retention.
+/// Snapshot size warning (ADR 0272).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SnapshotRetention {
-    /// Number of snapshots kept per project.
-    pub retention_count: u32,
-    /// The most scans one project may be set to keep (ADR 0133).
-    pub retention_max: u32,
+    /// The size of the file of a project in megabytes above which the tab "Scan" warns (ADR 0272).
+    pub warn_size_mb: u32,
 }
 
 /// The log of the scans of a project (ADR 0155).
@@ -347,6 +347,15 @@ pub struct ScanLog {
     pub recent_count: u32,
     /// The most scans one project may be set to keep in the log.
     pub recent_max: u32,
+}
+
+/// Main projects with sub projects (ADR 0256).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Projects {
+    /// Where the scans of sub projects that a page shows together differ by more than this many
+    /// days, the page warns that one of them is older.
+    pub stale_hint: u32,
 }
 
 /// File watcher behaviour.
@@ -392,6 +401,13 @@ pub struct Conventions {
     /// (ADR 0149): the last name of the call (`t` for `t(...)` and `i18n.t(...)`), or a prefix
     /// that ends in `*` (`ensure*`). Keyword and further arguments still count.
     pub exempt_calls: Vec<String>,
+    /// Numbers that are no literals of `CHK-101` besides the exceptions of the language packs
+    /// (ADR 0246), written as in the code without separators and type suffix (`2`, `-1`, `0.5`).
+    /// A negative entry matches the number with a minus sign directly before it.
+    pub allowed_numbers: Vec<String>,
+    /// Texts that are no literals of `CHK-101` besides the exceptions of the language packs
+    /// (ADR 0246): the text between the quotes, such as `/` or `utf-8`.
+    pub allowed_strings: Vec<String>,
     /// Codes of the convention rules that are switched off (ADR 0134); their findings are left out.
     pub disabled_rules: Vec<String>,
     /// Codes of the convention rules whose findings are warnings (ADR 0161); they do not fail a
@@ -477,6 +493,10 @@ pub struct Level2 {
     /// Fewest uses of project symbols an index must hold for a verdict; fewer gives the hint
     /// `RES-305` instead of an error (ADR 0170). 0 turns this off.
     pub min_project_uses: u32,
+    /// Smallest share of the lines of code of the project that a language must hold for a failed
+    /// import (`RES-302`) to count; below it the hint `RES-305` is given instead (ADR 0254). From
+    /// 0 to 1; 0 turns this off.
+    pub min_language_share: f64,
     /// Pause in seconds after the console window of the confirmation was opened, during which no
     /// other window is opened for any project (ADR 0071, decision 4a).
     pub confirm_window_cooldown_seconds: u32,
@@ -729,6 +749,7 @@ impl Level2 {
             max_index_bytes: self.max_index_bytes,
             min_mapped: self.min_mapped,
             min_project_uses: self.min_project_uses,
+            min_language_share: self.min_language_share,
             max_created_symbols: self.max_created_symbols,
         }
     }

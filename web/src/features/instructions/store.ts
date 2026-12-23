@@ -1,6 +1,9 @@
 import { createSignal } from "solid-js";
 import { ApiError } from "../../shared/api/client";
 import { runCommand } from "../../shared/api/commands";
+import { DECISION } from "../alerts/consts";
+import { recordDecision } from "../alerts/decided";
+import { refreshWaiting } from "../alerts/waiting";
 import { failed, type Failure } from "../explorer/failure";
 import {
   ALL,
@@ -244,6 +247,29 @@ function reviewsOf(one: Instruction, proposals: GetOut["proposals"]): Review[] {
   }));
 }
 
+/** Whether a proposal is the same as it was read before: nothing the person sees has changed. */
+function sameReview(left: Review, right: Review): boolean {
+  return (
+    left.key === right.key &&
+    left.revision === right.revision &&
+    left.title === right.title &&
+    left.text === right.text &&
+    left.reason === right.reason &&
+    left.approved === right.approved &&
+    left.outdated === right.outdated
+  );
+}
+
+/** The new list, but with the old object for each proposal that did not change, and the old list
+ * itself when nothing changed: the screens that show a proposal keep their state (the tick "text
+ * read", the scroll position, the focus) when the bell reads the list again. */
+function keepUnchanged(before: readonly Review[], next: Review[]): readonly Review[] {
+  const kept = next.map((review) => before.find((old) => sameReview(old, review)) ?? review);
+  const same =
+    kept.length === before.length && kept.every((review, index) => review === before[index]);
+  return same ? before : kept;
+}
+
 /** Reads every proposal that waits: each document that has one is read with its text. A failed
  * read keeps what was shown. */
 export async function loadReviews(project: number): Promise<void> {
@@ -255,7 +281,8 @@ export async function loadReviews(project: number): Promise<void> {
     const read = await Promise.all(
       waiting.map((one) => runCommand<GetOut>(COMMAND.get, { project, id: one.id })),
     );
-    setReviews(read.flatMap((answer) => reviewsOf(answer.instruction, answer.proposals)));
+    const next = read.flatMap((answer) => reviewsOf(answer.instruction, answer.proposals));
+    setReviews((before) => keepUnchanged(before, next));
     setReviewsFailure(null);
   } catch (error) {
     setReviewsFailure(failed(error));
@@ -278,11 +305,16 @@ function decisionInput(project: number, review: Review): Record<string, unknown>
 async function decide(command: string, project: number, review: Review): Promise<Failure | null> {
   try {
     await runCommand(command, decisionInput(project, review));
+    recordDecision(
+      project,
+      review.title,
+      command === REVIEW_COMMAND.approve ? DECISION.approved : DECISION.rejected,
+    );
     return null;
   } catch (error) {
     return failed(error);
   } finally {
-    await Promise.all([loadReviews(project), loadInstructions(project)]);
+    await Promise.all([loadReviews(project), loadInstructions(project), refreshWaiting(project)]);
   }
 }
 

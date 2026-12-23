@@ -24,6 +24,7 @@ On the right a side panel shows the tests that reach the symbol you picked: the 
 
 - **Show** chooses what the table lists: not reached or only indirectly (the start), not reached, only indirectly, or all callables.
 - **Visibility** narrows the table to public, internal, protected or private callables.
+- **Language** narrows the table to the symbols of one programming language of the project.
 - **Only checked calls** counts only ways that are made of checked calls; an assumed way counts as none.
 - A click on a column head sorts the whole list, not only what is shown; the handle on the edge of a head changes the width of the column.
 - A click on a row picks the symbol for the side panel. A click on the **name** of a symbol shows it in the explorer; the same holds for the name of a test in the panel.

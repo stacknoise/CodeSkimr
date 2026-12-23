@@ -6,7 +6,9 @@
 //! project that its snapshot, annotation or alert id carries. Removing a project removes its file.
 
 mod consts;
+mod editor_keys;
 mod files;
+mod groups;
 mod instruction_state;
 mod jobs;
 mod mcp_log;
@@ -23,7 +25,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{DatabaseInfo, DatabaseState, ProjectOverview};
-use codeskimr_domain::{Project, ProjectId, ProjectName, ProjectSource};
+use codeskimr_codes::ErrorCode;
+use codeskimr_domain::{CredentialId, Project, ProjectId, ProjectName, ProjectSource};
 
 use self::consts::{LOG_PROJECT_UNREADABLE, OPEN_FILES_MAX};
 use self::registry::{Entry, Registry};
@@ -167,6 +170,36 @@ impl SqliteStore {
         self.db(id)
             .map_err(CodedError::from)?
             .rename_project(id, name)
+    }
+
+    /// Names the credential that a Git project logs in with, or none (ADR 0267). The sub projects
+    /// of a main project share its source and its credential, so they get the same one in the
+    /// same call; a sub project alone cannot be changed.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, `PRJ-101` for a folder project, `PRJ-110` for a
+    /// sub project, otherwise a coded `STO` failure.
+    pub fn set_credential(
+        &self,
+        id: ProjectId,
+        credential: Option<&CredentialId>,
+    ) -> Result<Project, CodedError> {
+        let main = self.db(id).map_err(CodedError::from)?;
+        if self
+            .registry
+            .placement(id)
+            .map_err(CodedError::from)?
+            .is_some()
+        {
+            return Err(CodedError::new(ErrorCode::SubProjectSourceUnsupported));
+        }
+        let changed = main.set_credential(id, credential.cloned())?;
+        for (sub, _) in self.registry.children(id).map_err(CodedError::from)? {
+            self.db(sub)
+                .map_err(CodedError::from)?
+                .set_credential(sub, credential.cloned())?;
+        }
+        Ok(changed)
     }
 
     /// The project registered for `source`, or a new one with a file of its own.

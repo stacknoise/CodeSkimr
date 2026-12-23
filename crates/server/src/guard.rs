@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use axum::extract::{Request, State};
 use axum::http::header::{AUTHORIZATION, CACHE_CONTROL, HOST, ORIGIN};
-use axum::http::{HeaderMap, HeaderName, HeaderValue};
+use axum::http::{HeaderMap, HeaderName, HeaderValue, Method};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use codeskimr_application::error::CodedError;
@@ -15,11 +15,13 @@ use codeskimr_application::registry::UiProven;
 use codeskimr_codes::ErrorCode;
 
 use crate::consts::{
-    BEARER_SCHEME, CACHE_CONTROL_VALUE, CSP_CONNECT, CSP_FIXED, CSP_HEADER, CSP_SEPARATOR,
-    FETCH_SITE_HEADER, FETCH_SITE_OWN, FETCH_SITE_SAME_ORIGIN, HOST_PORT_SEPARATOR,
-    NO_SNIFF_HEADER, NO_SNIFF_VALUE, OPENER_HEADER, OPENER_VALUE, ORIGIN_SCHEME,
-    PERMISSIONS_HEADER, PERMISSIONS_VALUE, REFERRER_HEADER, REFERRER_VALUE, WEBSOCKET_SCHEME,
+    BEARER_SCHEME, CACHE_CONTROL_VALUE, COMMAND_RUN_PREFIX, CSP_CONNECT, CSP_FIXED, CSP_HEADER,
+    CSP_SEPARATOR, FETCH_SITE_HEADER, FETCH_SITE_NONE, FETCH_SITE_OWN, FETCH_SITE_SAME_ORIGIN,
+    HOST_PORT_SEPARATOR, NO_SNIFF_HEADER, NO_SNIFF_VALUE, OPENER_HEADER, OPENER_VALUE,
+    ORIGIN_SCHEME, PERMISSIONS_HEADER, PERMISSIONS_VALUE, REFERRER_HEADER, REFERRER_VALUE,
+    SEGMENT_SEPARATOR, WEBSOCKET_SCHEME,
 };
+use crate::editor_keys::editor_key_of;
 use crate::error::Failure;
 use crate::peer::PeerAddr;
 use crate::token::InstallationToken;
@@ -101,6 +103,23 @@ impl Guard {
         }
     }
 
+    /// Lets a request pass that has no `Sec-Fetch-Site` or says `none`. An editor sends no such
+    /// header; a page of any site, also of this server, sends one with another value. The pairing
+    /// route checks this (ADR 0261).
+    ///
+    /// # Errors
+    /// `API-402` if the header is present with any other value.
+    pub fn check_fetch_site_absent_or_none(headers: &HeaderMap) -> Result<(), CodedError> {
+        let fine = headers
+            .get(HeaderName::from_static(FETCH_SITE_HEADER))
+            .is_none_or(|value| value.to_str().is_ok_and(|site| site == FETCH_SITE_NONE));
+        if fine {
+            Ok(())
+        } else {
+            Err(CodedError::new(ErrorCode::HostOrOriginRejected))
+        }
+    }
+
     /// The proof that a request comes from the UI of the app (ADR 0153): `Host` is ours, `Origin`
     /// is present and ours, `Sec-Fetch-Site` is `same-origin`, the token is right and the peer is
     /// on this machine, checked in this order, like the route of `level2/confirm-window` but
@@ -175,12 +194,37 @@ fn text<'a>(headers: &'a HeaderMap, name: &HeaderName) -> Option<&'a str> {
 /// The layer around every route: refuses a foreign `Host` or `Origin`, and marks every answer as
 /// not to be cached or sniffed, with the content security policy.
 pub async fn screen(State(guard): State<Arc<Guard>>, request: Request, next: Next) -> Response {
-    let mut response = match guard.check_origin(request.headers()) {
+    let checked = guard
+        .check_origin(request.headers())
+        .and_then(|()| check_editor_key_place(&request));
+    let mut response = match checked {
         Ok(()) => next.run(request).await,
         Err(error) => Failure(error).into_response(),
     };
     harden(response.headers_mut(), &guard.policy);
     response
+}
+
+/// Refuses a request that carries an editor key anywhere but on the call of a command (ADR 0261,
+/// decision 3): the key is no credential for the WebSocket, the list of commands, `/mcp`, the
+/// session routes or any other route, so none of them even looks at it. The route of a command
+/// then decides whether the key is right and whether the command takes it.
+fn check_editor_key_place(request: &Request) -> Result<(), CodedError> {
+    if editor_key_of(request.headers()).is_none() || is_command_call(request) {
+        Ok(())
+    } else {
+        Err(CodedError::new(ErrorCode::TokenMissingOrInvalid))
+    }
+}
+
+/// Whether the request is `POST /api/v1/commands/{id}` with one segment as the id.
+fn is_command_call(request: &Request) -> bool {
+    request.method() == Method::POST
+        && request
+            .uri()
+            .path()
+            .strip_prefix(COMMAND_RUN_PREFIX)
+            .is_some_and(|id| !id.is_empty() && !id.contains(SEGMENT_SEPARATOR))
 }
 
 /// The layer of a route that is never open: refuses a request without the installation token

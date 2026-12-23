@@ -6,32 +6,27 @@ import { openProject } from "../../shared/project/active";
 import { answer, fetchMock, useServerSession } from "../../tests/commands";
 import { BaselineEntriesDialog } from "./BaselineEntriesDialog";
 import { resetConventions } from "./conventions";
-import type { BaselineEntries, ConventionsOut, Finding } from "./types";
+import type { BaselineEntries, ConventionsOut } from "./types";
 
 useServerSession();
 
-const STILL = { rule: "CHK-104", path: "src/a.rs", symbol: "a::run", note: "split later" };
-const GONE = { rule: "CHK-102", path: "src/b.rs", symbol: "b::old", note: "" };
-const ENTRIES: BaselineEntries = { entries: [STILL, GONE] };
-
-const FOUND: Finding = {
-  code: "CHK-104",
-  description: "",
+const STILL = {
+  rule: "CHK-104",
   path: "src/a.rs",
   symbol: "a::run",
-  line: 1,
-  end_line: 60,
-  lines: 60,
-  max_lines: 40,
-  value: null,
-  max_value: null,
-  literals: null,
-  duplicate_of: null,
-  similarity_percent: null,
+  note: "split later",
+  done: false,
   symbol_ref: null,
-  severity: "error",
-  known: true,
 };
+const GONE = {
+  rule: "CHK-102",
+  path: "src/b.rs",
+  symbol: "b::old",
+  note: "",
+  done: true,
+  symbol_ref: null,
+};
+const ENTRIES: BaselineEntries = { entries: [STILL, GONE] };
 
 const ANSWER: ConventionsOut = {
   files_checked: 2,
@@ -39,10 +34,10 @@ const ANSWER: ConventionsOut = {
   known: 1,
   baseline_entries: 2,
   by_severity: {},
-  findings: [FOUND],
   unchecked: [],
   unmatched: [],
   not_checked: [],
+  not_checked_languages: [],
 };
 
 const edits = () =>

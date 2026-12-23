@@ -5,11 +5,18 @@ import type { SortState } from "../../shared/table/sort";
 /** Ids of the commands of the screen and the tab (crates/app/src/ui_commands/consts.rs). */
 export const COMMAND = {
   list: "mcp_log.list",
+  answer: "mcp_log.answer",
   clear: "mcp_log.clear",
   settings: "mcp_log.settings",
   settingsSet: "mcp_log.settings_set",
   stats: "mcp_log.stats",
 } as const;
+
+/** The values of `answers` of the settings (crates/application/src/consts.rs). */
+export const ANSWERS = { keep: "keep", discard: "discard" } as const;
+
+/** Id of the command of the tab "Set up an agent" of the MCP settings (ADR 0248). */
+export const AGENT_SETUP_COMMAND = "agent_setup.get";
 
 /** The key under which the column widths of the table of calls are kept. */
 export const MCP_LOG_TABLE_KEY = "mcp-log";
@@ -23,6 +30,7 @@ export const POLL_MS = 2000;
 export const COLUMN = {
   time: "time",
   client: "client",
+  version: "version",
   tool: "tool",
   project: "project",
   symbol: "symbol",
@@ -36,6 +44,7 @@ export type Column = (typeof COLUMN)[keyof typeof COLUMN];
 export const COLUMNS: readonly Column[] = [
   COLUMN.time,
   COLUMN.client,
+  COLUMN.version,
   COLUMN.tool,
   COLUMN.project,
   COLUMN.symbol,
@@ -48,6 +57,7 @@ export const COLUMNS: readonly Column[] = [
 export const COLUMN_HEADS = [
   { id: COLUMN.time, label: I18N_KEYS.MCP_LOG_COL_TIME, number: true },
   { id: COLUMN.client, label: I18N_KEYS.MCP_LOG_COL_CLIENT, number: false },
+  { id: COLUMN.version, label: I18N_KEYS.MCP_LOG_COL_VERSION, number: false },
   { id: COLUMN.tool, label: I18N_KEYS.MCP_LOG_COL_TOOL, number: false },
   { id: COLUMN.project, label: I18N_KEYS.MCP_LOG_COL_PROJECT, number: false },
   { id: COLUMN.symbol, label: I18N_KEYS.MCP_LOG_COL_SYMBOL, number: false },
@@ -58,6 +68,13 @@ export const COLUMN_HEADS = [
 ] as const;
 /** The newest call first. */
 export const DEFAULT_SORT: SortState | null = null;
+
+/** The text of a client holds name and version in one field, so both columns sort by it. */
+export const SORT_COLUMN_OF: Readonly<Record<string, string>> = { [COLUMN.version]: COLUMN.client };
+/** What separates the name of a client from its version in the stored text. */
+export const CLIENT_SEPARATOR = " ";
+/** A version starts with a digit. */
+export const VERSION_START = /^\d/;
 
 /** The value of the choice "all" of a filter. */
 export const ALL = "";
@@ -109,12 +126,17 @@ export const LINK_TAG = "a";
 /** The level that keeps the parameters as they came; choosing it asks first. */
 export const LEVEL_FULL = "params_full";
 
-/** The key under which the width of the side panel is remembered. */
-export const PANEL_PANE_KEY = "mcplog.panel";
+/** The id of the title of the dialog of one call (the dialog points to it). */
+export const DETAIL_TITLE_ID = "mcp-log-detail-title";
 
 /** The views of the screen. */
 export const VIEW = { calls: "calls", usage: "usage" } as const;
 export type View = (typeof VIEW)[keyof typeof VIEW];
+/** The two tabs of the MCP settings: setting MCP up and setting an agent up. */
+export const MCP_TAB = { mcp: "mcp", agent: "agent" } as const;
+export type McpTab = (typeof MCP_TAB)[keyof typeof MCP_TAB];
+/** The prefix of the ids of the buttons of the tabs of the MCP settings. */
+export const MCP_TAB_PREFIX = "mcp-settings-tab-";
 /** The prefix of the ids of the buttons of the tabs. */
 export const VIEW_TAB_PREFIX = "mcp-log-view-";
 

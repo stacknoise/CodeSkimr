@@ -147,6 +147,7 @@ fn mark(store: &ProjectDb, kind: AnnotationKind, target: AnnotationTarget) -> An
     store
         .create_annotation(&AnnotationCreation {
             annotation: NewAnnotation {
+                origin: codeskimr_domain::AnnotationOrigin::User,
                 project: PROJECT,
                 target,
                 author: Author::new("anton").unwrap(),
@@ -385,6 +386,7 @@ fn a_gone_symbol_is_removed_with_the_names_that_still_point_at_it() {
         .into_iter()
         .map(|target| PendingReference {
             arguments: None,
+            type_arguments: None,
             from: SymbolId::new(202),
             file: FileId::new(21),
             span: span(3),

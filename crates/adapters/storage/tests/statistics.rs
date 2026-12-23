@@ -10,7 +10,7 @@ mod tests {
     };
     use codeskimr_domain::{
         Assessment, Confidence, KindGroup, MetricKind, Ranking, RankingQuery, ReferenceKind,
-        SnapshotId, SymbolFacts, SymbolId, SymbolKind, UsageOrder, UsageTally,
+        RelativePath, SnapshotId, SymbolFacts, SymbolId, SymbolKind, UsageOrder, UsageTally,
         complexity_histogram, rank,
     };
 
@@ -84,6 +84,22 @@ mod tests {
     }
 
     #[test]
+    fn the_facts_of_one_file_are_those_of_its_symbols_only() {
+        let path = RelativePath::new("src/order.cs").unwrap();
+        let facts = store()
+            .file_facts(SNAPSHOT, &path, setup(&[], &[]))
+            .unwrap();
+        let ids: Vec<u64> = facts.iter().map(|fact| fact.id.get()).collect();
+        assert_eq!(ids, [20, 21, 23]);
+        assert_eq!(usage_of_save(&facts), (SAVE_USAGE, UsageTally::default()));
+        let other = RelativePath::new("src/none.cs").unwrap();
+        let none = store()
+            .file_facts(SNAPSHOT, &other, setup(&[], &[]))
+            .unwrap();
+        assert_eq!(none.len(), 0);
+    }
+
+    #[test]
     fn the_source_of_an_override_reference_is_marked_as_overriding() {
         let facts = store().symbol_facts(SNAPSHOT, setup(&[], &[])).unwrap();
         let marked: Vec<bool> = facts.iter().map(|fact| fact.overrides).collect();
@@ -136,6 +152,14 @@ mod tests {
     }
 
     fn filled(store: codeskimr_storage::ProjectDb) -> codeskimr_storage::ProjectDb {
+        filled_in(store, "csharp")
+    }
+
+    /// `filled`, with the file `src/cart.cs` (a third of the symbols) in `second_language`.
+    fn filled_in(
+        store: codeskimr_storage::ProjectDb,
+        second_language: &str,
+    ) -> codeskimr_storage::ProjectDb {
         use codeskimr_application::ports::SnapshotStore;
         use codeskimr_domain::ScanMode;
         store
@@ -147,6 +171,7 @@ mod tests {
             super::common::file(10, 12, "src/cart.cs", "b"),
             super::common::file(10, 13, "tests/order_tests.cs", "c"),
         ];
+        scan.files[1].language = codeskimr_domain::LanguageId::new(second_language).unwrap();
         scan.symbols = varied_symbols();
         scan.references = varied_references();
         scan.metrics = varied_metrics();
@@ -217,6 +242,17 @@ mod tests {
         StatisticsSetup {
             test_names: names,
             approximate,
+        }
+    }
+
+    /// What the sums of the overview are asked for: test code or not, and one language or all.
+    fn scope(include_tests: bool, language: Option<&str>) -> RankingQuery {
+        RankingQuery {
+            ranking: Ranking::Unused,
+            kinds: KindGroup::All,
+            language: language.map(|id| codeskimr_domain::LanguageId::new(id).unwrap()),
+            include_tests,
+            order: UsageOrder::Certain,
         }
     }
 
@@ -346,13 +382,68 @@ mod tests {
     }
 
     #[test]
+    fn the_sums_of_the_overview_can_be_cut_to_one_language() {
+        let store = varied();
+        let names = vec!["tests".to_owned()];
+        let all = store
+            .summary(SNAPSHOT, &scope(true, None), setup(&names, &[]))
+            .unwrap();
+        let same = store
+            .summary(SNAPSHOT, &scope(true, Some("csharp")), setup(&names, &[]))
+            .unwrap();
+        assert_eq!(
+            (same.ranked, same.histogram, same.certain_references),
+            (all.ranked, all.histogram, all.certain_references)
+        );
+        let none = store
+            .summary(SNAPSHOT, &scope(true, Some("python")), setup(&names, &[]))
+            .unwrap();
+        assert_eq!(
+            (none.ranked, none.histogram.len(), none.certain_references),
+            (0, 0, 0)
+        );
+    }
+
+    #[test]
+    fn each_language_of_the_overview_counts_only_its_own_files_and_symbols() {
+        let store = filled_in(super::common::store(3), "python");
+        let names = vec!["tests".to_owned()];
+        let cut = |language: &str| {
+            store
+                .summary(SNAPSHOT, &scope(true, Some(language)), setup(&names, &[]))
+                .unwrap()
+        };
+        let (csharp, python) = (cut("csharp"), cut("python"));
+        let all = store
+            .summary(SNAPSHOT, &scope(true, None), setup(&names, &[]))
+            .unwrap();
+        // Two of the three files and twelve of the eighteen symbols are C#, one file and six are
+        // Python; nothing is counted twice or lost.
+        assert_eq!((csharp.files, csharp.symbols), (Some(2), Some(12)));
+        assert_eq!((python.files, python.symbols), (Some(1), Some(6)));
+        assert_eq!(csharp.ranked + python.ranked, all.ranked);
+        assert_eq!(
+            csharp.certain_references + python.certain_references,
+            all.certain_references
+        );
+        let total = |summary: &codeskimr_application::ports::StatisticsSummary| {
+            summary
+                .histogram
+                .iter()
+                .map(|(_, count)| count)
+                .sum::<u32>()
+        };
+        assert_eq!(total(&csharp) + total(&python), total(&all));
+    }
+
+    #[test]
     fn the_sums_of_the_overview_equal_the_calculation_over_all_symbols() {
         let store = varied();
         let names = vec!["tests".to_owned()];
         let facts = marked(&store, &names);
         for include_tests in [false, true] {
             let summary = store
-                .summary(SNAPSHOT, include_tests, setup(&names, &[]))
+                .summary(SNAPSHOT, &scope(include_tests, None), setup(&names, &[]))
                 .unwrap();
             let ranked = facts
                 .iter()
@@ -482,7 +573,9 @@ mod tests {
             .unwrap();
         let none: Vec<String> = Vec::new();
         let facts = marked(&store, &none);
-        let summary = store.summary(SNAPSHOT, true, setup(&none, &[])).unwrap();
+        let summary = store
+            .summary(SNAPSHOT, &scope(true, None), setup(&none, &[]))
+            .unwrap();
         assert_eq!(
             summary.ranked as usize,
             facts

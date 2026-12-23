@@ -5,7 +5,7 @@
 
 use codeskimr_application::module_places::{Between, PlaceOut, places_between};
 use codeskimr_application::module_report::{
-    CycleOut, ModuleReport, ModuleRow, RiskOut, ViolationOut,
+    CycleOut, ModuleReport, ModuleRow, PossibleCycleOut, RiskOut, ViolationOut, possible_cycles,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -26,6 +26,9 @@ struct ModulesAnswer {
     modules: Vec<ModuleRow>,
     /// The rings among all modules, each with the dependencies that end it.
     cycles: Vec<CycleOut>,
+    /// The rings that only probable references close (the resolver is not sure about the
+    /// dependencies in `unsure`); no ring of `cycles` is repeated.
+    possible_cycles: Vec<PossibleCycleOut>,
     /// The dependencies against the layering among all modules.
     violations: Vec<ViolationOut>,
     /// The modules that stand out, the most used first.
@@ -83,6 +86,10 @@ impl Tools {
             .namespace_graph(scope.snapshot.id)?
             .collapsed(depth);
         let report = ModuleReport::of(&graph, &scope.project.layers);
+        let possible = self
+            .index()
+            .possible_namespace_graph(scope.snapshot.id)?
+            .collapsed(depth);
         let shown = report.kept(usize::try_from(limit.value).unwrap_or(usize::MAX));
         to_json(&ModulesAnswer {
             snapshot: scope.info.clone(),
@@ -90,6 +97,7 @@ impl Tools {
             total: graph.namespaces.len(),
             modules: report.rows(&shown),
             cycles: report.cycles(),
+            possible_cycles: possible_cycles(&graph, &possible),
             violations: report.violation_rows(),
             risks: report.risks(self.risks()),
             notice: cut_notice(

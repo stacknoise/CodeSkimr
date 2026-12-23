@@ -168,6 +168,7 @@ export const BOX_COLOR_PROPERTY = "border-left-color";
 export const TRANSLATE = "translate(";
 export const SCALE = ") scale(";
 export const SEPARATOR = ", ";
+
 export const END = ")";
 /** The start of the SVG transform that turns something. */
 export const ROTATE = "rotate(";
@@ -203,12 +204,15 @@ export const MODULES_PANE_BOUNDS = { initial: 540, min: 360, max: 900 } as const
 
 /** What the stability column shows for a module without any dependency. */
 export const NO_STABILITY = "–";
+/** Shown in the layer column of a module that belongs to no layer. */
+export const NO_LAYER = "–";
 /** The ARIA role of a hint in the panel of the modules. */
 export const NOTE_ROLE = "note";
 
 /** The columns of the table of modules, by the id that the sort and the width handles use. */
 export const MODULE_COLUMN = {
   name: "name",
+  layer: "layer",
   incoming: "in",
   outgoing: "out",
   stability: "stability",
@@ -309,6 +313,8 @@ export const BUNDLE_DOT = 3.5;
 export const BUNDLE_WIDTH = { base: 1, perStep: 0.4 } as const;
 /** How much of a strand stays visible when another module is chosen. */
 export const BUNDLE_FADED_OPACITY = 0.12;
+/** How much of a violation stays visible while "all connections weak" is on and it is not the chosen module's. */
+export const BUNDLE_VIOLATION_FADED_OPACITY = 0.55;
 /** The text anchors of a name on the right and on the left half of the circle. */
 export const BUNDLE_ANCHOR = { start: "start", end: "end" } as const;
 /** The look of the strands; the colours are variables of the theme. */
@@ -470,6 +476,7 @@ export const VIEW_ADDRESS = {
   mapViolations: "violations",
   strength: "strength",
   bundledViolations: "bundle_violations",
+  bundledWeak: "bundle_weak",
   show: "show",
 } as const;
 /** The names under which these views keep their state in the entry of the history. */
@@ -485,3 +492,8 @@ export const VIEW_SAVE_MS = 250;
  * the text that joins the two modules of a dependency into the key of its list (ADR 0157). */
 export const PLACES_VIEW_NAME = "graph.places";
 export const PLACES_KEY_JOIN = " → ";
+
+/** The parts of the key of a mark on the map: the kind, then the names, joined by `KEY_JOIN`. */
+export const BOX_PART = "box";
+export const LINK_PART = "link";
+export const KEY_JOIN = "\u0001";

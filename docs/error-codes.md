@@ -21,6 +21,7 @@ Owner: `codeskimr`
 | APP-605 | `project_file_open_failed` | error | yes | 1.1.0 | The system did not start a program for the project file. |
 | APP-606 | `log_folder_open_failed` | error | yes | 1.1.0 | The system did not open the folder of the log files. |
 | APP-607 | `log_file_unavailable` | error | yes | 1.1.0 | The log file does not exist, cannot be read or cannot be emptied. |
+| APP-608 | `autostart_failed` | error | yes | 2.0.0 | The start with the login of the user could not be switched on, switched off or read. |
 
 ## CFG – Configuration
 
@@ -41,6 +42,7 @@ Owner: `codeskimr_application`
 | CFG-111 | `architecture_weakening_not_allowed` | error | no | 1.1.0 | The change would loosen the layers or rules, and the setting `architecture.agent_write` of the project allows only changes that strengthen them (ADR 0188). |
 | CFG-112 | `architecture_preview_mismatch` | error | no | 1.1.0 | The change was not applied: the digest does not belong to the preview of this change and the current file, so ask for a new preview first (ADR 0188). |
 | CFG-113 | `architecture_too_many_writes` | error | no | 1.1.0 | Too many changes of the layers and rules by agents in the last minute (ADR 0188). |
+| CFG-114 | `bridge_project_unknown` | error | no | 1.1.0 | A bridge rule of a main project names no sub project on one of its sides, or one that is no sub project of it (ADR 0256). |
 
 ## PRJ – Projects and snapshots
 
@@ -51,14 +53,28 @@ Owner: `codeskimr_application`
 | PRJ-101 | `project_source_invalid` | error | no | 0.1.0 | The given source is neither an existing folder nor a valid Git URL. A command for an existing project also takes its id or its display name. |
 | PRJ-102 | `project_name_invalid` | error | no | 1.0.0 | The display name of a project is empty, has control or invisible characters or is too long. |
 | PRJ-103 | `project_scope_invalid` | error | no | 1.1.0 | The scope of a project names a folder that is not a folder inside the project (empty, absolute, with a drive, or leaving the project through ..), a language with an invalid name, or more entries than scan.max_scope_entries allows. |
-| PRJ-104 | `project_retention_invalid` | error | no | 1.1.0 | The number of snapshots a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count). |
 | PRJ-105 | `project_recent_scans_invalid` | error | no | 1.1.0 | The number of last scans a project lists is 0 or above the limit (the larger of scans.recent_max and scans.recent_count). |
+| PRJ-114 | `git_history_settings_invalid` | error | no | 1.1.0 | The settings of the Git history are not valid: the depth is 0 or above the limit, the display of authors is unknown, or names in exports were switched on without the confirmation of the owner (ADR 0263). |
+| PRJ-115 | `git_history_off` | error | no | 1.1.0 | The Git history of the project is off, so it is not read. The owner switches it on in the settings first (ADR 0263). |
+| PRJ-116 | `git_history_incomplete` | warning | yes | 1.1.0 | The Git history was read, but not to the end: a limit of time or number was hit, or an object of the repository may not be read. The older part is missing. What was read is stored (ADR 0263). |
+| PRJ-117 | `git_history_path_invalid` | error | no | 1.1.0 | The path asked for in the Git history is empty, too long or holds a control character, so it cannot be a path of the repository (ADR 0263). |
+| PRJ-118 | `git_history_ticket_invalid` | error | no | 1.1.0 | The ticket asked for in the Git history is empty, too long, or holds a blank or a control character, so it cannot be a ticket number of a commit subject (ADR 0263). |
+| PRJ-119 | `git_ticket_settings_invalid` | error | no | 1.1.0 | The ticket patterns or the link template of the Git history are not valid: too many patterns, a pattern that is blank, too long, too big or does not compile, or a link template without a safe scheme or without the place for the ticket (ADR 0263). |
 | PRJ-106 | `project_name_ambiguous` | error | no | 1.1.0 | The display name belongs to several registered projects; give the id of one from the project list (issue 1333). |
+| PRJ-107 | `sub_path_invalid` | error | no | 1.1.0 | The sub path of a sub project is empty, absolute, names a drive, has a .. part or a control character, or is no folder inside the source of its main project (ADR 0256). |
+| PRJ-108 | `sub_path_overlaps` | error | no | 1.1.0 | The sub path equals the sub path of another sub project of the same main project, or lies above or below it; sub paths never overlap (ADR 0256). |
+| PRJ-109 | `sub_project_nesting` | error | no | 1.1.0 | A sub project cannot be a main project and a main project cannot be a sub project; only one level exists (ADR 0256). |
+| PRJ-110 | `sub_project_source_unsupported` | error | no | 1.1.0 | The source of a sub project is not the source of its main project: a folder source needs a folder below the main folder, a Git source the same repository, branch and credential (ADR 0256). |
+| PRJ-111 | `sub_project_name_taken` | error | no | 1.1.0 | The name of a new sub project is used by another project or twice in the same request; the name of a sub project is unique among all projects (ADR 0256). |
+| PRJ-112 | `repo_file_not_adoptable` | error | no | 1.1.0 | The repository of a Git project has no `.codeskimr.toml` to take over, or the project has a local project file already (ADR 0255). Nothing is copied. |
+| PRJ-113 | `sub_projects_choice_missing` | error | no | 1.1.0 | A main project with sub projects cannot be removed without saying what happens to them: remove them too, or keep them as projects without a main project (ADR 0256). |
+| PRJ-120 | `project_newest_snapshot_kept` | error | no | 2.0.0 | The newest snapshot of a project cannot be deleted: the views and the next scan build on it (ADR 0272). Nothing is deleted. |
 | PRJ-201 | `project_not_found` | error | no | 0.1.0 | No project with this id exists. |
 | PRJ-301 | `project_already_registered` | error | no | 0.1.0 | A project with the same source is already registered. |
 | PRJ-302 | `snapshot_in_progress` | error | no | 0.1.0 | A scan for this project is already running, in this or in another program. |
 | PRJ-303 | `scan_cancelled` | info | yes | 0.1.0 | The scan was cancelled by the user; no snapshot was written. |
 | PRJ-304 | `check_in_progress` | error | yes | 1.1.0 | A convention check for this project is already running. |
+| PRJ-305 | `projects_not_all_removed` | error | no | 1.1.0 | Removing a main project together with its sub projects stopped in the middle: the projects deleted before stay deleted, the others stay, and the main project is deleted last. The list of projects shows which remain (ADR 0256). |
 | PRJ-501 | `too_many_scans` | error | yes | 0.1.0 | As many scans run at the same time as the server allows; try again when one has ended. |
 | PRJ-502 | `scan_report_not_stored` | warning | no | 0.9.0 | The report of the scan (its level and what level 2 did per language) could not be stored; the scan and its snapshot are stored. |
 | PRJ-503 | `scan_memory_limit` | error | no | 1.0.0 | The scan added more memory than scan.max_memory_mb allows, or the program passed 70 % of the installed memory, and the scan was stopped before the machine ran out of memory; no snapshot was written (ADR 0087). |
@@ -110,6 +126,7 @@ Owner: `codeskimr_parsing, codeskimr_application, codeskimr_scip, codeskimr_inde
 | RES-503 | `indexer_output_too_large` | error | no | 0.1.0 | An indexer wrote more than level2.max_output_bytes and was stopped; level 1 references stay. |
 | RES-504 | `indexer_memory_limit` | error | no | 0.1.0 | An indexer used more memory than level2.max_memory_mb and was stopped; level 1 references stay. |
 | RES-601 | `indexer_failed` | error | no | 0.1.0 | An indexer could not be started or ended with an error; level 1 references stay. |
+| RES-602 | `indexer_compile_db_refused` | error | no | 1.1.0 | The compilation database of a C or C++ project is missing, too large, unreadable or refused by the check of its flags and paths, so no indexer is started; level 1 references stay. |
 
 ## IDX – Search and read models
 
@@ -252,6 +269,8 @@ Owner: `codeskimr_application, codeskimr_storage`
 | CMP-301 | `naming_rules_differ` | error | yes | 1.1.0 | The two snapshots were scanned with different naming rules, so their symbols cannot be matched by name; a full scan of the project writes a snapshot with the current rules and the comparison can be repeated (ADR 0097). |
 | CMP-401 | `symbol_compared_with_itself` | error | no | 1.1.0 | Both sides of the comparison of two symbols name the same symbol or the same lines; choose a second one (ADR 0154). |
 | CMP-402 | `no_code_to_compare` | error | no | 1.1.0 | A side of the comparison of two symbols has no code that can be shown: the project is a Git source and not a folder on this machine, or the lines do not exist (ADR 0154). |
+| CMP-403 | `base_not_found` | error | no | 1.1.0 | No retained scan of the project has the tag, branch or commit that was chosen as the base of the change; scan that state first or choose a snapshot (ADR 0263). |
+| CMP-404 | `base_ambiguous` | error | no | 1.1.0 | The start of a commit hash that was chosen as the base fits several commits of the scans; give more characters of the hash (ADR 0263). |
 
 ## UI – Frontend
 
@@ -283,7 +302,7 @@ Owner: `codeskimr_application, codeskimr_storage`
 | Code | Name | Severity | Retryable | Since | Description |
 |---|---|---|---|---|---|
 | JOB-101 | `job_not_cancellable` | error | no | 1.1.0 | There is no such job, it has ended already or its program cannot be stopped from here. |
-| JOB-102 | `job_cancelled` | info | yes | 1.1.0 | A statistics query or an export was cancelled from the list of background jobs; nothing was returned (ADR 0123). |
+| JOB-102 | `job_cancelled` | info | yes | 1.1.0 | A statistics query, an export or a look into a folder for sub projects was cancelled; nothing was returned (ADR 0123). |
 
 ## INS – Instructions for agents (ADR 0153)
 
@@ -296,6 +315,7 @@ Owner: `codeskimr_application, codeskimr_storage, codeskimr_mcp`
 | INS-103 | `instruction_invalid` | error | no | 1.1.0 | The title or the text of an instruction is empty, or a field does not fit the document. |
 | INS-104 | `instruction_path_not_allowed` | error | no | 1.1.0 | A file of an import or an export is not allowed: it is outside the project folder, a link, not a regular text file, not one of the names that may be written, the project has no folder on this machine, or the file could not be read or written. |
 | INS-105 | `instruction_export_empty` | error | no | 1.1.0 | The export holds no approved instruction for all agents, so no file is written; an existing file is kept. |
+| INS-106 | `instruction_no_main_project` | error | no | 1.1.0 | An instruction for all sub projects was written from a project that has no main project, or in a form that cannot be inherited (not for all agents, or not for the whole project). |
 | INS-201 | `instruction_not_found` | error | no | 1.1.0 | No instruction with this id exists, or the caller may not see it. |
 | INS-301 | `instruction_conflict` | error | no | 1.1.0 | The revision does not match: the text was changed since it was read, or since the proposal was reviewed. Nothing was saved. |
 | INS-401 | `instruction_not_allowed` | error | no | 1.1.0 | Agents may not write instructions: the setting instructions.agent_write is off. |
@@ -308,16 +328,32 @@ Owner: `codeskimr`
 
 | Code | Name | Severity | Retryable | Since | Description |
 |---|---|---|---|---|---|
-| XPL-201 | `symbol_has_no_body` | error | no | 1.1.0 | The symbol has no code to explain: it is a type or a field, the project is a Git source and not a folder on this machine, or the lines do not exist any more (ADR 0158). |
+| XPL-201 | `symbol_has_no_body` | error | no | 1.1.0 | The symbol has no code of a kind that this view explains: the flow diagram, the sequence and the pseudocode need a function, method or constructor (ADR 0158, ADR 0228). |
+| XPL-203 | `source_not_on_machine` | error | no | 1.1.0 | The project is a Git source that has no clone on this machine yet, so its code cannot be read to explain it (ADR 0158, ADR 0255). |
 | XPL-202 | `language_not_covered` | error | no | 1.1.0 | The language pack of the symbol has no flow.scm, or the code cannot be read into a flow, so the flow diagram is not offered for it (ADR 0158). |
 | XPL-501 | `file_too_long_to_explain` | error | no | 1.1.0 | The file of the symbol has more lines than the explanation reads, so its flow diagram is not offered (ADR 0158). |
+| XPL-204 | `review_not_in_memory` | error | no | 1.1.0 | The result of this AI code review is not in memory any more: the program was restarted since, or the result was dropped because newer ones took its place. Reviews are never stored on disk (ADR 0257). |
 | XPL-301 | `file_changed_since_scan` | error | yes | 1.1.0 | The file of the symbol changed since the newest scan and its lines no longer fit the symbol, so no flow diagram can be drawn; a new scan makes the symbol match the file again (ADR 0158). |
 | XPL-401 | `ai_explanation_switched_off` | error | no | 1.1.0 | The AI explanation is switched off in the settings, so no source text is sent (ADR 0187). |
 | XPL-403 | `code_holds_a_secret` | error | no | 1.1.0 | The source text of the symbol looks like it holds a secret (a key, a token, a password), so it is never sent to an AI provider (ADR 0187). |
 | XPL-402 | `ai_provider_not_set_up` | error | no | 1.1.0 | The AI explanation is on, but no provider is chosen, or the provider needs an API key that is not stored yet (ADR 0187). |
 | XPL-404 | `ai_preview_not_confirmed` | error | no | 1.1.0 | The text was asked to be sent without the preview that names it, or the text changed since the preview, so nothing was sent (ADR 0187). |
 | XPL-502 | `symbol_too_long_to_send` | error | no | 1.1.0 | The source text of the symbol is longer than explain.ai.max_chars, so it is refused and not cut (ADR 0187). |
+| XPL-503 | `review_too_long_to_send` | error | no | 1.1.0 | The text of the AI code review is longer than explain.ai.review_max_chars, so it is refused and not cut; deselect files to make it smaller (ADR 0257). |
 | XPL-601 | `ai_provider_unreachable` | error | yes | 1.1.0 | The AI provider did not answer: the connection failed or timed out (ADR 0187). |
 | XPL-602 | `ai_provider_refused` | error | no | 1.1.0 | The AI provider refused the request or answered with something that is not an explanation, for example a wrong API key or an unknown model (ADR 0187). |
 | XPL-603 | `ai_answer_cut_off` | error | no | 1.1.0 | The model used up explain.ai.max_output_tokens before it wrote an answer, as a reasoning model does with its thoughts. Raise the limit (ADR 0187). |
 | XPL-604 | `ai_too_many_requests` | error | yes | 1.1.0 | More requests to the AI provider run at the same time than the program allows; a new one is not started (ADR 0199). |
+
+## EDT – Editor extension: keys and pairing (ADR 0261)
+
+Owner: `codeskimr_server, codeskimr_storage`
+
+| Code | Name | Severity | Retryable | Since | Description |
+|---|---|---|---|---|---|
+| EDT-101 | `editor_path_invalid` | error | no | 1.1.0 | The path of an editor call is not a plain relative path: it is empty, absolute, names a drive, has a .. or empty part, a backslash or a control character, or is too long. Nothing was read (ADR 0261, S-05). |
+| EDT-201 | `editor_pairing_paused` | error | yes | 1.1.0 | Too many wrong pairing codes were sent, so pairing is paused for a while; the answer says in Retry-After how long. Start a new pairing in the app after the pause (ADR 0261). |
+| EDT-202 | `editor_not_found` | error | no | 1.1.0 | No connected editor has this id, or its key was disconnected already (ADR 0261). |
+| EDT-203 | `editor_file_not_found` | error | no | 1.1.0 | The newest scan of the project holds no file with this path: it was not scanned (left out, new since the scan) or lies outside the sub path of the sub project (ADR 0261). |
+| EDT-401 | `editor_pairing_code_invalid` | error | no | 1.1.0 | The pairing code is wrong, used, expired or voided; the answer does not say which. Start a new pairing in the app (ADR 0261). |
+| EDT-501 | `too_many_editor_keys` | error | no | 1.1.0 | 16 editors are connected already, which is the most. Disconnect one in the settings, then pair again (ADR 0261). |

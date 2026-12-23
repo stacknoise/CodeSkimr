@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "about": "Test vectors for the content hash of ADR 0261, decision 6: the BLAKE3 hash of the bytes of a file, 64 lower case hex digits. Each shell has its own small implementation and must give these results for the UTF-8 bytes of the input.",
+  "vectors": [
+    { "input": "", "blake3": "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262" },
+    { "input": "abc", "blake3": "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85" }
+  ]
+}

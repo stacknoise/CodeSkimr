@@ -54,7 +54,7 @@ use codeskimr_application::ports::{
     AnnotationStore, Clock, CodeIndex, FileHistory, NameMentions, PatternLanguages, ProjectCatalog,
     ProjectFreshness, ProjectKeys, ProjectRepository, ProjectScanner, ProjectToolCheck,
     ReferencePlaces, ReferenceSites, ScanReportStore, SimilarityIndex, SnippetFingerprinter,
-    SourceText, SymbolDetail, SymbolKey, UsageIndex,
+    SourceRoots, SourceText, SymbolDetail, SymbolKey, UsageIndex,
 };
 use codeskimr_application::root_lookup::Layering;
 use codeskimr_application::rules::RulesChecks;
@@ -62,13 +62,17 @@ use codeskimr_application::test_reach::TestReach;
 use codeskimr_application::unused::UnusedSymbols;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
-    Principal, Project, ProjectId, QualifiedName, RiskLimits, Snapshot, SymbolId,
+    AgentWrite, ArchitectureWrite, Principal, Project, ProjectId, QualifiedName, RiskLimits,
+    Snapshot, SymbolId,
 };
 use codeskimr_i18n::Messages;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::consts::{ARG_DEPTH, ARG_SYMBOL, MIN_LIMIT, PARAM_PROJECT, READ_TOOL_PERMISSION};
+use crate::consts::{
+    ARG_DEPTH, ARG_SYMBOL, MIN_LIMIT, PARAM_PROJECT, READ_TOOL_PERMISSION, TOOL_EDIT_ARCHITECTURE,
+    TOOL_WRITE_INSTRUCTION,
+};
 use crate::error::{CodeReport, McpError};
 pub use conventions::conventions_answer;
 pub(crate) use refresh::{RefreshMode, RefreshReport};
@@ -172,6 +176,8 @@ pub struct Ports {
     pub mentions: Arc<dyn NameMentions>,
     /// The lines of code of the places of a rename, read from the project folder.
     pub text: Arc<dyn SourceText>,
+    /// Where the files of a project lie: its folder, or for a Git project its clone (ADR 0255).
+    pub roots: Arc<dyn SourceRoots>,
     /// The languages whose packs the design pattern rules judge, for `find_patterns` (ADR 0185).
     pub pattern_languages: Arc<dyn PatternLanguages>,
     /// The points of the drift of the architecture, for `get_drift` (ADR 0219).
@@ -209,6 +215,7 @@ pub struct Tools {
     compare: Arc<dyn ScanDiffs>,
     mentions: Arc<dyn NameMentions>,
     text: Arc<dyn SourceText>,
+    roots: Arc<dyn SourceRoots>,
     pattern_languages: Arc<dyn PatternLanguages>,
     drift: Arc<dyn DriftHistory>,
     freshness: Arc<dyn ProjectFreshness>,
@@ -266,6 +273,7 @@ impl Tools {
             compare: ports.compare,
             mentions: ports.mentions,
             text: ports.text,
+            roots: ports.roots,
             pattern_languages: ports.pattern_languages,
             drift: ports.drift,
             freshness: ports.freshness,
@@ -334,6 +342,11 @@ impl Tools {
     /// The largest number of results a caller may ask for.
     pub(crate) const fn max_limit(&self) -> u32 {
         self.limits.max_limit
+    }
+
+    /// The id of the project that answers calls naming none, if the server has one.
+    pub(crate) fn default_project_id(&self) -> Option<u64> {
+        self.default_project.map(ProjectId::get)
     }
 
     /// Finds the registered project, without looking at its snapshots.
@@ -474,6 +487,10 @@ impl Tools {
         self.text.as_ref()
     }
 
+    pub(crate) fn roots(&self) -> &dyn SourceRoots {
+        self.roots.as_ref()
+    }
+
     pub(crate) fn bridge_links(&self) -> &dyn BridgeLinks {
         self.bridges.as_ref()
     }
@@ -500,6 +517,31 @@ impl Tools {
 
     pub(crate) fn architecture_edits(&self) -> &ArchitectureEdits {
         self.architecture.as_ref()
+    }
+
+    /// The writing tools that the settings of the server's own project switch off: agents may not
+    /// write layers and rules (`architecture.agent_write` is `off`) or instructions (the setting
+    /// of the instructions is `off`), so the tool list does not offer the tool (ADR 0241,
+    /// addendum). A server without an own project, or a setting that cannot be read, hides
+    /// nothing; a call of a tool that is listed still answers with the code of the setting.
+    pub(crate) fn tools_switched_off(&self) -> Vec<&'static str> {
+        let Some(project) = self.default_project else {
+            return Vec::new();
+        };
+        let mut off = Vec::new();
+        if matches!(
+            self.architecture_edits().mode(project),
+            Ok(ArchitectureWrite::Off)
+        ) {
+            off.push(TOOL_EDIT_ARCHITECTURE);
+        }
+        if matches!(
+            self.instructions().agent_write(project),
+            Ok(AgentWrite::Off)
+        ) {
+            off.push(TOOL_WRITE_INSTRUCTION);
+        }
+        off
     }
 
     pub(crate) fn instructions(&self) -> &InstructionService {

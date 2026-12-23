@@ -5,7 +5,7 @@
 //! the rows of the retained history into one entry per snapshot: the facts of the scan that wrote
 //! it, the scans that confirmed it since and the languages of its files.
 
-use codeskimr_domain::{CommitHash, ProjectId, SnapshotId};
+use codeskimr_domain::{CommitHash, ProjectId, RefLabel, SnapshotId};
 use serde::Serialize;
 
 use super::wire::StepOut;
@@ -49,6 +49,10 @@ pub struct SnapshotOut {
     pub created: i64,
     /// Commit of that scan, if the source is a Git repository.
     pub commit: Option<String>,
+    /// Branch of that scan, if the source is a Git repository on a branch (ADR 0263).
+    pub branch: Option<String>,
+    /// Tag that points at the commit of that scan, if there is one (ADR 0263).
+    pub tag: Option<String>,
     /// `full` or `incremental`: the kind of the scan that wrote the snapshot.
     pub mode: &'static str,
     /// Number of files of the snapshot.
@@ -125,6 +129,8 @@ fn snapshot_out(rows: &Rows<'_>, writer: &ScanEntry, languages: &[LanguageShare]
         scan: writer.scan,
         created: writer.created.0,
         commit: writer.commit.as_ref().map(CommitHash::to_string),
+        branch: writer.refs.branch.as_ref().map(RefLabel::to_string),
+        tag: writer.refs.tag.as_ref().map(RefLabel::to_string),
         mode: writer.mode.label(),
         files: writer.files,
         symbols: writer.symbols,

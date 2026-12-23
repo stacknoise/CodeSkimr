@@ -11,8 +11,8 @@ use codeskimr_application::ports::{SimilarityIndex, SymbolDetail, SymbolKey};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    DiffRow, FolderPath, Permission, Principal, Project, ProjectId, ProjectSource, QualifiedName,
-    RelativePath, RowKind, SymbolId, diff_lines, similarity_percent,
+    DiffRow, FolderPath, Permission, Principal, ProjectId, QualifiedName, RelativePath, RowKind,
+    SymbolId, diff_lines, similarity_percent,
 };
 use serde::{Deserialize, Serialize};
 
@@ -191,7 +191,10 @@ impl SymbolCompare {
             .explorer
             .projects
             .project(ProjectId::new(input.project))?;
-        let root = folder_of(&project)?;
+        let root = ports
+            .explorer
+            .roots
+            .of_or(&project, ErrorCode::NoCodeToCompare)?;
         let snapshot = ports.explorer.newest(input.project)?.id;
         let left = self.locate(snapshot, &input.left)?;
         let right = self.locate(snapshot, &input.right)?;
@@ -200,8 +203,8 @@ impl SymbolCompare {
         }
         let similarity = self.similarity_of(snapshot, &left, &right)?;
         let (left, right) = (
-            self.read(root, snapshot, left)?,
-            self.read(root, snapshot, right)?,
+            self.read(&root, snapshot, left)?,
+            self.read(&root, snapshot, right)?,
         );
         Ok(assemble(
             left,
@@ -244,14 +247,6 @@ fn located_symbol(detail: &SymbolDetail) -> Located {
 /// Whether both sides name the same symbol or the same lines.
 fn same_side(left: &Located, right: &Located) -> bool {
     left.path == right.path && left.range == right.range
-}
-
-/// The folder of the project; a Git source has none to read from.
-fn folder_of(project: &Project) -> Result<&FolderPath, CodedError> {
-    match &project.source {
-        ProjectSource::Folder(root) => Ok(root),
-        ProjectSource::Git { .. } => Err(CodedError::new(ErrorCode::NoCodeToCompare)),
-    }
 }
 
 impl SymbolCompare {

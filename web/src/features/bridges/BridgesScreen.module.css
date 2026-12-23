@@ -27,6 +27,13 @@
     flex-shrink: 0;
 }
 
+.legend {
+    margin: 0;
+    padding: var(--space-8) var(--space-16) var(--space-12);
+    font-size: 12px;
+    color: var(--muted);
+}
+
 .cardTitle {
     padding: var(--space-8) var(--space-16);
     border-bottom: 1px solid var(--line);
@@ -87,6 +94,10 @@
 
 .mono {
     font-family: var(--font-mono);
+}
+
+.badge + .mono {
+    margin-left: var(--space-8);
 }
 
 .arrow {
@@ -151,4 +162,79 @@
 /* Long qualified names wrap inside the link button. */
 .link {
     overflow-wrap: anywhere;
+}
+
+.stale {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8) var(--space-12);
+    align-items: center;
+    margin-bottom: var(--space-12);
+    padding: var(--space-8) var(--space-16);
+    color: var(--warn);
+    background: var(--warn-bg);
+    border: 1px solid var(--warn);
+    border-radius: var(--radius-panel);
+}
+
+.diagram {
+    display: block;
+    width: 100%;
+    max-height: 520px;
+}
+
+.node {
+    fill: var(--surface);
+    stroke: var(--line);
+    stroke-width: 1.5;
+}
+
+.nodeName {
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 600;
+    fill: var(--ink);
+}
+
+.nodeInfo {
+    font-size: 12px;
+    fill: var(--muted);
+}
+
+.arrow,
+.arrowOn {
+    cursor: pointer;
+    outline: none;
+}
+
+.arrow path:first-child,
+.arrowOn path:first-child {
+    stroke: var(--accent);
+    stroke-linecap: round;
+}
+
+/* The opacity shows the number of links against the arrow with the most (set per arrow). */
+.arrow path:first-child {
+    opacity: var(--arrow-opacity);
+}
+
+.arrow:hover path:first-child,
+.arrow:focus-visible path:first-child,
+.arrowOn path:first-child {
+    opacity: 1;
+}
+
+.head {
+    fill: var(--accent);
+}
+
+.chip rect {
+    fill: var(--accent-bg);
+    stroke: var(--line);
+}
+
+.chip text {
+    font-size: 12px;
+    font-weight: 600;
+    fill: var(--ink);
 }

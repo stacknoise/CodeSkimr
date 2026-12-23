@@ -1,0 +1,20 @@
+# English titles for squash commits whose PR title was German (approved by the product owner, 2026-12-19).
+# `changelog.py` takes the title from here when the PR number is listed; every other title still has to be
+# English. An entry is only for a title that is already on `main`: a new PR gets an English title instead
+# (CLAUDE.md). The subject comes without the `(#number)` suffix.
+[titles]
+"1946" = "feat: diagram of the bridges of a main project (ADR 0256, package 6b)"
+"1945" = "feat: list bridge links into other sub projects in the usages (ADR 0256, package 6a)"
+"1940" = "feat: AI explanation for modules and namespaces (ADR 0259)"
+"1937" = "feat: adopt the repository project file of a Git project once into the local file"
+"1935" = "fix: top-level variables do not count against the stage 2 share"
+"1934" = "fix(indexer): read the scip-java version from the jar names of the launcher"
+"1933" = "fix(explorer): members list for module nodes with one holder"
+"1932" = "fix(web): make the used-by list clickable and wrap it cleanly"
+"1931" = "feat: show language shares with two decimals"
+"1930" = "feat: the symbols of the statistics figure follow the language filter"
+"1928" = "feat(web): make the colours of the language chips selectable in the settings"
+"1927" = "feat: numbers and languages in the explorer tree as columns with a drag handle"
+"1926" = "docs: ADR 0259 AI explanation for modules and namespaces"
+"1925" = "feat: MCP tools and convention counts read the clone of Git projects"
+"1922" = "feat: Git projects use a local project file, the .codeskimr.toml in the repository is ignored"

@@ -412,6 +412,52 @@ mod tests {
     }
 
     #[test]
+    fn a_function_of_a_module_path_name_is_paired_by_shape() {
+        let signature = "pub(crate) fn resolve(argument: &str) -> u64";
+        let base = vec![kind_of(
+            1,
+            SymbolKind::Function,
+            "app::export::resolve",
+            signature,
+        )];
+        let target = vec![kind_of(
+            2,
+            SymbolKind::Function,
+            "app::refs::resolve",
+            signature,
+        )];
+        let found = compare_symbols(&base, &target);
+        assert!(found.removed.is_empty() && found.added.is_empty());
+        assert_eq!(found.moved.len(), 1);
+        assert!(found.moved[0].by_shape);
+    }
+
+    #[test]
+    fn a_member_of_a_module_path_type_follows_its_holder() {
+        let base = vec![
+            kind_of(1, SymbolKind::Struct, "a::Order", "struct Order"),
+            kind_of(
+                2,
+                SymbolKind::Method,
+                "a::Order::total",
+                "fn total(&self) -> u64",
+            ),
+        ];
+        let target = vec![
+            kind_of(11, SymbolKind::Struct, "b::Order", "struct Order"),
+            kind_of(
+                12,
+                SymbolKind::Method,
+                "b::Order::total",
+                "fn total(&self) -> u64",
+            ),
+        ];
+        let found = compare_symbols(&base, &target);
+        assert!(found.removed.is_empty() && found.added.is_empty());
+        assert_eq!(found.moved.len(), 2);
+    }
+
+    #[test]
     fn a_member_that_changed_on_the_way_carries_its_reasons() {
         let base = vec![
             kind_of(1, SymbolKind::Interface, "a.Order", "interface Order"),
@@ -567,5 +613,43 @@ mod tests {
         assert_eq!(subjects.len(), 1);
         assert_eq!(subjects[0].cause, ImpactCause::Moved);
         assert_eq!(subjects[0].moved_to.as_ref().map(|t| t.id.get()), Some(2));
+    }
+
+    #[test]
+    fn one_removed_and_one_added_of_the_same_name_is_a_changed_signature() {
+        let base = vec![method(1, "A.build", "Report build(int a, int b, int c)")];
+        let target = vec![method(2, "A.build", "Report build(Options options)")];
+        let found = compare_symbols(&base, &target);
+        assert!(found.removed.is_empty() && found.added.is_empty());
+        assert_eq!(found.changed.len(), 1);
+        assert_eq!(found.changed[0].reasons, vec![ChangeReason::Signature]);
+        assert!(!found.changed[0].by_shape);
+        let subjects = found.impact_subjects();
+        assert_eq!(subjects.len(), 1);
+        assert!(matches!(subjects[0].cause, ImpactCause::Changed(_)));
+    }
+
+    #[test]
+    fn two_candidates_on_one_side_are_not_paired_by_name() {
+        let base = vec![
+            method(1, "A.build", "void build(int a)"),
+            method(2, "A.build", "void build(string a)"),
+        ];
+        let target = vec![method(3, "A.build", "void build(Options options)")];
+        let found = compare_symbols(&base, &target);
+        assert_eq!((found.removed.len(), found.added.len()), (2, 1));
+        assert_eq!(found.changed, Vec::new());
+    }
+
+    #[test]
+    fn a_pair_by_name_in_another_file_is_a_move_with_the_reason() {
+        let base = vec![method(1, "A.build", "void build(int a)")];
+        let target = vec![in_file(
+            method(2, "A.build", "void build(Options o)"),
+            "b.cs",
+        )];
+        let found = compare_symbols(&base, &target);
+        assert_eq!(found.moved.len(), 1);
+        assert_eq!(found.moved[0].reasons, vec![ChangeReason::Signature]);
     }
 }

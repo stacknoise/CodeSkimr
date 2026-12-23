@@ -15,9 +15,12 @@ use codeskimr_cli::GlobalOptions;
 use codeskimr_codes::ErrorCode;
 use codeskimr_mcp::HttpService;
 use codeskimr_secrets::{OsCredentialStore, OsKeystore};
-use codeskimr_server::{CommandApi, EditorSettings, Server, UiOptions, UiSettings};
+use codeskimr_server::{
+    CommandApi, EditorKeys, EditorSettings, PairingDesk, Server, UiOptions, UiSettings,
+};
 use codeskimr_storage::SqliteStore;
 
+use crate::clock::SystemClock;
 use crate::consts::{SHUTDOWN_GRACE, URL_SCHEME};
 use crate::fresh_limits::FreshLimits;
 use crate::job_watch::JobWatch;
@@ -152,7 +155,7 @@ pub(crate) fn serving_parts(
 ) -> Result<Parts, CodedError> {
     running.read_register_on_start(catalog.clone());
     let watch = JobWatch::polling(catalog.clone(), events.clone(), running.clone());
-    let (api, confirmation) = ui_commands::command_api_over(
+    let (api, confirmation, pairing) = ui_commands::command_api_over(
         catalog,
         config,
         (global, locations),
@@ -166,6 +169,7 @@ pub(crate) fn serving_parts(
         ui: ui_options(config, locations),
         api,
         confirmation: Some(confirmation),
+        editors: Some(editor_wiring(catalog, pairing)),
         mcp: Some(mcp::http_service_sharing(
             Arc::clone(catalog),
             config,
@@ -190,6 +194,14 @@ pub(crate) fn serving_parts(
     })
 }
 
+/// The check of editor keys and the desk of the pairing, over the catalog (ADR 0261).
+pub(crate) fn editor_wiring(catalog: &Arc<SqliteStore>, pairing: Arc<PairingDesk>) -> EditorWiring {
+    (
+        Arc::new(EditorKeys::new(catalog.clone(), Arc::new(SystemClock))),
+        pairing,
+    )
+}
+
 /// What the server offers: the UI, the commands over REST and the events over the WebSocket. The
 /// commands publish on the same bus the WebSocket streams.
 pub(crate) struct Parts {
@@ -197,6 +209,8 @@ pub(crate) struct Parts {
     pub api: CommandApi,
     /// The desk of the level 2 confirmation window; `None` where no route for it is wanted.
     pub confirmation: Option<Arc<ConfirmationDesk>>,
+    /// The desk of the pairing of editors (ADR 0261); `None` where no editor key is wanted.
+    pub editors: Option<EditorWiring>,
     pub mcp: Option<HttpService>,
     pub events: EventBus,
     /// File that serialises the first start of several programs (`None`: no lock, for tests).
@@ -206,6 +220,33 @@ pub(crate) struct Parts {
     /// The thread that reads the scans of other processes from the job register; it ends with the
     /// server (ADR 0120).
     pub jobs: Option<JobWatch>,
+}
+
+/// The keys of the editors and the desk of their pairing (ADR 0261).
+pub(crate) type EditorWiring = (Arc<EditorKeys>, Arc<PairingDesk>);
+
+/// What the server offers besides the commands: MCP, the window of the confirmation and the keys
+/// of the editors; a part that is `None` is not offered.
+fn offering(
+    server: Server,
+    (mcp, confirmation, editors): (
+        Option<HttpService>,
+        Option<Arc<ConfirmationDesk>>,
+        Option<EditorWiring>,
+    ),
+) -> Server {
+    let server = match mcp {
+        Some(service) => server.with_mcp(service),
+        None => server,
+    };
+    let server = match confirmation {
+        Some(desk) => server.with_confirmation(desk),
+        None => server,
+    };
+    match editors {
+        Some((keys, desk)) => server.with_editors(keys, desk),
+        None => server,
+    }
 }
 
 /// Wires the server and runs it until `shutdown` completes.
@@ -230,14 +271,7 @@ pub(crate) async fn serve(
         token,
         parts.ui,
     );
-    let server = match parts.mcp {
-        Some(service) => server.with_mcp(service),
-        None => server,
-    };
-    let server = match parts.confirmation {
-        Some(desk) => server.with_confirmation(desk),
-        None => server,
-    };
+    let server = offering(server, (parts.mcp, parts.confirmation, parts.editors));
     let bound = server
         .bind(SocketAddr::from((Ipv4Addr::LOCALHOST, port)))
         .await?;
@@ -255,6 +289,7 @@ pub(crate) fn bare_parts(ui: UiOptions) -> Parts {
         ui,
         mcp: None,
         confirmation: None,
+        editors: None,
         api: CommandApi::new(std::sync::Arc::new(
             codeskimr_application::registry::Registry::new(),
         )),

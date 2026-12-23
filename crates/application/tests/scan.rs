@@ -19,7 +19,7 @@ use codeskimr_application::events::{Event, EventBus, StopReason};
 use codeskimr_application::ids::{IdSequence, ProjectIds};
 use codeskimr_application::level2::{Level2Pass, confirm};
 use codeskimr_application::pipeline::{
-    Job, JobResult, Level2Run, ReportStep, Scanner, ScannerPorts,
+    Job, JobResult, Level2Run, Queued, ReportStep, Scanner, ScannerPorts,
 };
 use codeskimr_application::ports::{
     AnalyzeRequest, Clock, Confirmation, Confirmed, ConsentStore, DiscoveredFile, FetchedSource,
@@ -28,7 +28,7 @@ use codeskimr_application::ports::{
     MetricsCalculator, PathsReport, PendingReference, PreviousIndex, PreviousState,
     ProjectRepository, ProjectScanner, Reach, Receiver, ReferenceImporter, ReferenceResolver,
     ReportWrite, Resolution, ScanReport, ScanReportStore, ScanWarning, SkippedFile, SnapshotData,
-    SnapshotStore, SourceProvider, StartingFolders, StoredNames, StoredReferences,
+    SnapshotStore, SourceHold, SourceProvider, StartingFolders, StoredNames, StoredReferences,
     SymbolFingerprints, ToolSpec, ToolVersion,
 };
 use codeskimr_application::stage::StageKind;
@@ -38,8 +38,8 @@ use codeskimr_domain::{
     Fingerprints, FolderPath, LanguageId, Loc, Metric, MetricKind, MetricValue, ModelError,
     Permission, PermissionSet, Position, Principal, Project, ProjectId, ProjectName, ProjectSource,
     QualifiedName, Reference, ReferenceId, ReferenceKind, RelativePath, ScanLevel, ScanMode,
-    ScanOrigin, Scope, Snapshot, SnapshotId, SnapshotStats, SourceFile, Span, Symbol, SymbolCounts,
-    SymbolId, SymbolKind, SymbolName, SymbolOrigin, SymbolPair, Timestamp,
+    ScanOrigin, ScanRefs, Scope, Snapshot, SnapshotId, SnapshotStats, SourceFile, Span, Symbol,
+    SymbolCounts, SymbolId, SymbolKind, SymbolName, SymbolOrigin, SymbolPair, Timestamp,
 };
 use common::InMemoryConsent;
 use fakes::{MemoryAnnotations, MemoryStates, step, symbol};
@@ -110,10 +110,29 @@ struct World {
     /// How many steps of ten milliseconds the resolution waits for the token to be raised, as a
     /// long one would, before it stops; zero for no waiting.
     resolve_wait_steps: u32,
+    /// Counts the drops of the source hold each fetch hands out; without it the hold is empty.
+    hold_drops: Option<Arc<AtomicU64>>,
+    /// How many holds were dropped when each stage began, in the order the stages ran.
+    drops_seen: Mutex<Vec<u64>>,
+}
+
+/// The token of a source hold that counts its drop.
+struct CountedHold(Arc<AtomicU64>);
+
+impl Drop for CountedHold {
+    fn drop(&mut self) {
+        self.0.fetch_add(1, Ordering::SeqCst);
+    }
 }
 
 impl World {
     fn gate(&self, stage: StageKind) -> Result<(), CodedError> {
+        if let Some(drops) = &self.hold_drops {
+            self.drops_seen
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(drops.load(Ordering::SeqCst));
+        }
         if let Some((at, token)) = &self.cancel_at
             && *at == stage
         {
@@ -188,6 +207,7 @@ fn span() -> Result<Span, CodedError> {
 fn call_of(symbol: &Symbol, file: &SourceFile) -> Result<PendingReference, CodedError> {
     Ok(PendingReference {
         arguments: None,
+        type_arguments: None,
         from: symbol.id,
         file: file.id,
         span: span()?,
@@ -208,6 +228,13 @@ impl SourceProvider for World {
         Ok(FetchedSource {
             root: model(FolderPath::new("/work"))?,
             commit: Some(model(CommitHash::new("abc"))?),
+            refs: ScanRefs::default(),
+            hold: self
+                .hold_drops
+                .as_ref()
+                .map_or_else(SourceHold::default, |drops| {
+                    SourceHold::new(CountedHold(Arc::clone(drops)))
+                }),
         })
     }
 }
@@ -567,6 +594,10 @@ impl SnapshotStore for World {
         Err(CodedError::new(ErrorCode::UnexpectedInternalError))
     }
 
+    fn extend_level2(&self, _: Level2Replacement) -> Result<Snapshot, CodedError> {
+        Err(CodedError::new(ErrorCode::UnexpectedInternalError))
+    }
+
     fn confirm(&self, scan: &Confirmation) -> Result<Option<Confirmed>, CodedError> {
         self.gate(StageKind::Persist)?;
         if self.written_meanwhile > 0 {
@@ -657,6 +688,7 @@ fn scanner_with(world: &Arc<World>, bus: &EventBus, memory: Option<MemoryLimit>)
         store: world.clone(),
         clock: world.clone(),
         folders: world.clone(),
+        groups: None,
         max_workers: 0,
         max_left_out_listed: 2,
     };
@@ -1150,6 +1182,7 @@ fn stem_symbol(request: &AnalyzeRequest<'_>, file: &SourceFile) -> Result<Symbol
         max_arguments: None,
         form: codeskimr_domain::CallForm::Member,
         return_type: None,
+        type_parameters: None,
         id: request.ids.symbol(),
         file: file.id,
         kind: SymbolKind::Function,
@@ -1173,6 +1206,7 @@ fn old_symbol(id: u64, file: u64, name: &str) -> Result<Symbol, CodedError> {
         max_arguments: None,
         form: codeskimr_domain::CallForm::Member,
         return_type: None,
+        type_parameters: None,
         id: SymbolId::new(id),
         file: FileId::new(file),
         kind: SymbolKind::Function,
@@ -1207,6 +1241,7 @@ fn old_call(id: u64, to: u64) -> Result<Reference, CodedError> {
 fn old_name(target: &str, id: u32) -> Result<PendingReference, CodedError> {
     Ok(PendingReference {
         arguments: None,
+        type_arguments: None,
         from: SymbolId::new(200),
         file: FileId::new(100),
         span: span_at(id)?,
@@ -2080,6 +2115,59 @@ fn cancelled_run(cancel_at: StageKind, fail: bool) -> (JobResult, Vec<Event>, Ar
     (result, events.try_iter().collect(), world)
 }
 
+/// Runs a scan whose source hold counts its drops and gives the world, the result and the counter.
+/// `tweak` sets what stops the scan.
+fn held_run(
+    tweak: impl FnOnce(&mut World, &Job<Queued>),
+) -> (Arc<World>, JobResult, Arc<AtomicU64>) {
+    let bus = EventBus::new();
+    let job = Job::new(ProjectId::new(7), ScanMode::Full);
+    let drops = Arc::new(AtomicU64::new(0));
+    let mut world = World {
+        hold_drops: Some(Arc::clone(&drops)),
+        ..World::default()
+    };
+    tweak(&mut world, &job);
+    let world = Arc::new(world);
+    let result = scanner(&world, &bus).run(&Principal::local_owner(), job);
+    (world, result, drops)
+}
+
+/// Asserts that the hold was there when every stage began.
+fn assert_held_in_every_stage(world: &World) {
+    let seen = world
+        .drops_seen
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clone();
+    assert_ne!(seen, Vec::<u64>::new());
+    assert!(seen.iter().all(|dropped| *dropped == 0), "{seen:?}");
+}
+
+#[test]
+fn the_source_hold_lives_with_the_finished_job_until_it_is_dropped() {
+    let (world, result, drops) = held_run(|_, _| {});
+    assert_held_in_every_stage(&world);
+    // The finished job keeps the hold for whoever runs level 2 on its folder (issue #1985).
+    assert_eq!(drops.load(Ordering::SeqCst), 0);
+    drop(result);
+    assert_eq!(drops.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn the_source_hold_is_free_after_a_failure_and_after_a_cancel() {
+    let (world, result, drops) = held_run(|world, _| world.fail_at = Some(StageKind::Persist));
+    assert!(matches!(result, JobResult::Failed(_)));
+    assert_held_in_every_stage(&world);
+    assert_eq!(drops.load(Ordering::SeqCst), 1);
+    let (world, result, drops) = held_run(|world, job| {
+        world.cancel_at = Some((StageKind::Measure, job.cancel_token()));
+    });
+    assert!(matches!(result, JobResult::Cancelled(_)));
+    assert_held_in_every_stage(&world);
+    assert_eq!(drops.load(Ordering::SeqCst), 1);
+}
+
 #[test]
 fn cancelling_at_any_stage_writes_nothing() {
     // Measure is the last stage before Persist: the boundary where a partial write could happen.
@@ -2423,6 +2511,7 @@ fn level2_scanner_on(
         .level2,
         limits: None,
         indexers: vec![(model(LanguageId::new("rust"))?, rust_indexer())],
+        second_runs: Vec::new(),
         events: bus.clone(),
     };
     Ok((scanner(world, bus).with_level2(pass), runner))
@@ -2690,7 +2779,7 @@ fn alerting(
     (scanner, annotations, states)
 }
 
-fn scan_once(scanner: &Scanner, job: Job<codeskimr_application::pipeline::Queued>) -> JobResult {
+fn scan_once(scanner: &Scanner, job: Job<Queued>) -> JobResult {
     scanner.run(&Principal::local_owner(), job)
 }
 
@@ -2785,10 +2874,7 @@ impl ScanReportStore for MemoryReports {
     }
 }
 
-fn run_with_reports(
-    reports: &Arc<MemoryReports>,
-    job: Job<codeskimr_application::pipeline::Queued>,
-) -> JobResult {
+fn run_with_reports(reports: &Arc<MemoryReports>, job: Job<Queued>) -> JobResult {
     let world = Arc::new(World::default());
     scanner(&world, &EventBus::new())
         .with_reports(ReportStep::new(reports.clone(), world.clone()))

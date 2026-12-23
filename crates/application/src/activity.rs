@@ -50,6 +50,24 @@ pub struct ActivityRow {
     pub cancelable: bool,
     /// Why a stage 2 run that was refused as a whole did not start.
     pub skip: Option<SkipReason>,
+    /// What an AI code review is about (ADR 0257); none for the other jobs.
+    pub review: Option<ReviewTag>,
+}
+
+/// What a row of an AI code review says about its review: the qualified name of the symbol, the
+/// number that `symbols.review_ai_get` takes and, once the review is done, the number of its
+/// findings. It holds no code and no text of the answer (ADR 0257 point 7).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReviewTag {
+    /// Qualified name of the symbol that is reviewed.
+    pub symbol: String,
+    /// The label of the kind of the symbol (`class`, `method`, `namespace` …), which the jump to
+    /// the symbol needs.
+    pub symbol_kind: String,
+    /// The number of the review.
+    pub review: u64,
+    /// How many findings the finished review has.
+    pub findings: Option<u32>,
 }
 
 #[derive(Debug, Clone)]
@@ -408,7 +426,17 @@ impl Activity {
 
     /// Closes the row of a run that ended. A run that was refused as a whole has no row yet: it
     /// gets one that is closed at once, so the panel says that stage 2 did not run, and why.
+    /// A project whose stage 2 is not active (not confirmed or not permitted) gets no row: there
+    /// is nothing to report about a run that nobody wanted.
     fn level2_finished(&self, done: &crate::events::Level2Finished) {
+        if self.open_of(JobKind::Level2, done.project).is_none()
+            && matches!(
+                done.reason,
+                Some(SkipReason::NotConfirmed | SkipReason::NotPermitted)
+            )
+        {
+            return;
+        }
         let status = if done.failed > 0 && done.checked == 0 {
             JobStatus::Failed
         } else if done.checked == 0 {
@@ -461,6 +489,7 @@ fn running_row(
         snapshot: None,
         cancelable,
         skip: None,
+        review: None,
     }
 }
 
@@ -502,6 +531,27 @@ impl JobHandle {
     /// The waiting row starts to work (see [`Activity::promote`]).
     pub fn promote(&self, keep_token: bool) {
         self.activity.promote(self.id, keep_token);
+    }
+
+    /// Names the review that an AI review job is about.
+    pub fn tag_review(&self, (symbol, kind): (&str, &str), review: u64) {
+        self.activity.update(self.id, |row| {
+            row.review = Some(ReviewTag {
+                symbol: symbol.to_owned(),
+                symbol_kind: kind.to_owned(),
+                review,
+                findings: None,
+            });
+        });
+    }
+
+    /// Reports how many findings the review has; call it before closing the job.
+    pub fn set_findings(&self, findings: u32) {
+        self.activity.update(self.id, |row| {
+            if let Some(tag) = row.review.as_mut() {
+                tag.findings = Some(findings);
+            }
+        });
     }
 
     /// Reports how far the job is; `total` 0 says that the amount is not known.
@@ -796,6 +846,15 @@ mod tests {
         assert_eq!(rows[0].skip, Some(SkipReason::Paused));
         assert!(rows[0].ended_ms.is_some());
         assert!(!rows[0].cancelable);
+    }
+
+    #[test]
+    fn a_run_refused_because_stage_2_is_not_active_leaves_no_row() {
+        for reason in [SkipReason::NotConfirmed, SkipReason::NotPermitted] {
+            let (activity, bus) = list();
+            bus.publish(&finished(0, 2, Some(reason)));
+            assert_eq!(activity.list().len(), 0);
+        }
     }
 
     #[test]

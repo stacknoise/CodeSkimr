@@ -18,12 +18,12 @@ use codeskimr_application::events::EventBus;
 use codeskimr_application::ids::ProjectIds;
 use codeskimr_application::level2::{Level2Pass, LimitSource};
 use codeskimr_application::metrics::StandardMetrics;
-use codeskimr_application::pipeline::ReportStep;
+use codeskimr_application::pipeline::{ReportStep, analyze_workers};
 use codeskimr_application::pipeline::{Scanner, ScannerPorts};
 use codeskimr_application::ports::{AuthError, Credential, CredentialStore};
 use codeskimr_application::ports::{
-    FileAnalyzer, FileDiscovery, FolderLister, IndexRunner, IndexerSpec, SnippetFingerprinter,
-    SourceProvider,
+    FileAnalyzer, FileDiscovery, FolderBrowser, FolderLister, GitBrowser, IndexRunner, IndexerSpec,
+    SnippetFingerprinter, SourceProvider,
 };
 use codeskimr_application::resolve::ScopedResolver;
 use codeskimr_application::tools::{IndexerCheck, IndexerOverview, ToolCheckPorts, ToolChecker};
@@ -35,18 +35,20 @@ use codeskimr_parsing::{Blake3Digest, LanguagePacks, PackTools, TreeSitterAnalyz
 use codeskimr_scip::ScipImporter;
 use codeskimr_secrets::{KeystoreCredentials, OsKeystore};
 use codeskimr_source::{
-    DiscoveryConfig, FolderText, GitCache, LanguageMap, ProjectRequirements, SourceFetcher,
-    WalkDiscovery, WalkLister,
+    DiscoveryConfig, FolderText, GitCache, GitProbe, LanguageMap, ProbeBrowser,
+    ProjectRequirements, SourceFetcher, WalkBrowser, WalkDiscovery, WalkLister,
 };
 use codeskimr_storage::{SqliteStore, StoreOptions};
 
 use crate::clock::SystemClock;
 use crate::consts::{
     BYTES_PER_MB, HEADER_EXTENSION, HEADER_LANGUAGE_AUTO, LOG_HEADER_LANGUAGE_IGNORED,
-    PATH_VARIABLE, REQUIREMENT_MAX_BYTES, is_reserved_credential,
+    PATH_VARIABLE, REQUIREMENT_MAX_BYTES, SUB_PROJECT_MARKERS, is_reserved_credential,
 };
 use crate::locations::Locations;
+use crate::project_roots::ProjectRoots;
 use crate::redact::redact;
+use crate::redacted_refs::RedactedRefs;
 use crate::refresh::{Refresher, RefreshingSource};
 use crate::scan_lock::FileScanLocks;
 pub use crate::shared_keystore::{Secrets, SharedKeystore};
@@ -93,11 +95,11 @@ pub fn os_secrets() -> Arc<Secrets> {
 /// Opens (and creates, if needed) the database of the data folder.
 ///
 /// # Errors
-/// `STO` failures of the database, `APP-901` if the retention is zero (the configuration
-/// forbids it).
+/// `STO` failures of the database, `APP-901` if the number of last scans is zero (the
+/// configuration forbids it).
 pub fn open_store(locations: &Locations, config: &Config) -> Result<Arc<SqliteStore>, CodedError> {
-    let retention = NonZeroU32::new(config.snapshots.retention_count)
-        .ok_or_else(|| CodedError::new(ErrorCode::UnexpectedInternalError))?;
+    // No number limits the snapshots: only the user deletes them (ADR 0272).
+    let retention = NonZeroU32::MAX;
     let recent = NonZeroU32::new(config.scans.recent_count)
         .ok_or_else(|| CodedError::new(ErrorCode::UnexpectedInternalError))?;
     let options = StoreOptions {
@@ -121,6 +123,7 @@ pub fn scanner_over(
     let discovery = Arc::clone(&analysis.discovery);
     let analyzer = Arc::clone(&analysis.analyzer);
     let indexers = analysis.indexers.clone();
+    let second_runs = analysis.second_runs.clone();
     // One registry per scanner: the scan lock lets one scan of a project run at a time, and each
     // scan moves the sequence up to the project file when it starts, so nothing is shared.
     let ids = Arc::new(ProjectIds::default());
@@ -136,20 +139,20 @@ pub fn scanner_over(
         settings: config.level2.clone(),
         limits,
         indexers,
+        second_runs,
         events: events.clone(),
     };
     let ports = ScannerPorts {
         source: Arc::new(scan_source(locations, secrets)),
         discovery,
         analyzer,
-        resolver: Arc::new(ScopedResolver::new(
-            usize::try_from(config.scan.max_candidates).unwrap_or(usize::MAX),
-        )),
+        resolver: Arc::new(resolver_of(config)),
         metrics: Arc::new(StandardMetrics),
         projects: store.clone(),
         store: store.clone(),
         clock: Arc::new(SystemClock),
         folders: Arc::new(AbapGitStartingFolders),
+        groups: Some(store.clone()),
         max_workers: config.scan.max_workers,
         max_left_out_listed: config.scan.max_left_out_listed,
     };
@@ -161,16 +164,22 @@ pub fn scanner_over(
         .with_reports(ReportStep::new(store.clone(), Arc::new(SystemClock)))
 }
 
+/// The resolver of references with the limits of the settings.
+fn resolver_of(config: &Config) -> ScopedResolver {
+    ScopedResolver::new(usize::try_from(config.scan.max_candidates).unwrap_or(usize::MAX))
+        .with_workers(analyze_workers(config.scan.max_workers))
+}
+
 /// The source of a scan: the git cache, with the credentials of the remotes and the refresh of an
 /// expired token.
 fn scan_source(locations: &Locations, secrets: &Arc<Secrets>) -> impl SourceProvider + 'static {
-    RefreshingSource::new(
+    RedactedRefs::new(RefreshingSource::new(
         SourceFetcher::new(
             GitCache::new(locations.git_cache()),
             Arc::new(ForRemotes(Arc::clone(secrets))),
         ),
         Refresher::new(Arc::clone(secrets)),
-    )
+    ))
 }
 
 /// A scanner with the steps that write to the point of the scan in `trend_points`: the drift
@@ -182,14 +191,18 @@ fn new_scanner(
     (store, locations): (&Arc<SqliteStore>, &Locations),
 ) -> Scanner {
     Scanner::new(ports, ids, events.clone())
-        .with_drift(drift_step(store))
+        .with_drift(drift_step(store, locations))
         .with_conventions(convention_step(analysis, store, locations))
 }
 
 /// The drift step of ADR 0219 over the store: the rules judge over its references.
-fn drift_step(store: &Arc<SqliteStore>) -> DriftStep {
+fn drift_step(store: &Arc<SqliteStore>, locations: &Locations) -> DriftStep {
     DriftStep::new(
-        Arc::new(DriftRules::new(store.clone(), Arc::new(Blake3Digest))),
+        Arc::new(DriftRules::new(
+            store.clone(),
+            Arc::new(Blake3Digest),
+            ProjectRoots::new(locations),
+        )),
         store.clone(),
     )
 }
@@ -299,6 +312,8 @@ pub struct Analysis {
     pub snippets: Arc<dyn SnippetFingerprinter>,
     /// How level 2 runs the indexer of each language whose pack names one.
     pub indexers: Vec<(LanguageId, IndexerSpec)>,
+    /// Further runs of those indexers for the code of other operating systems (ADR 0266).
+    pub second_runs: Vec<(LanguageId, IndexerSpec)>,
 }
 
 /// The extensions of the installed language packs; the ones a pack shares with the owner of the
@@ -356,6 +371,46 @@ pub fn scope_tools(config: &Config, locations: &Locations) -> Result<ScopeTools,
     })
 }
 
+/// Reads the language packs and builds the browse of a folder for the choice of sub projects
+/// (ADR 0256). It parses no source code.
+///
+/// # Errors
+/// `PRS` failures if the language packs cannot be loaded.
+pub fn folder_browser(
+    config: &Config,
+    locations: &Locations,
+) -> Result<Arc<dyn FolderBrowser>, CodedError> {
+    Ok(Arc::new(walk_browser(config, locations)?))
+}
+
+/// The browse of the tree of a Git source through a probe clone (ADR 0256). Probe clones that an
+/// earlier run left behind are removed here.
+///
+/// # Errors
+/// `PRS` failures if the language packs cannot be loaded.
+pub fn git_browser(
+    config: &Config,
+    locations: &Locations,
+    secrets: &Arc<Secrets>,
+) -> Result<Arc<dyn GitBrowser>, CodedError> {
+    let probe = GitProbe::new(&locations.git_cache(), walk_browser(config, locations)?);
+    probe.clean_up();
+    Ok(Arc::new(ProbeBrowser::new(
+        probe,
+        Arc::new(ForRemotes(Arc::clone(secrets))),
+    )))
+}
+
+fn walk_browser(config: &Config, locations: &Locations) -> Result<WalkBrowser, CodedError> {
+    let packs = LanguagePacks::load(&locations.languages_dir).map_err(CodedError::caused_by)?;
+    let markers = SUB_PROJECT_MARKERS.iter().map(|name| (*name).to_owned());
+    Ok(WalkBrowser::new(
+        discovery_config(config),
+        language_map(&packs, config),
+        markers.collect(),
+    ))
+}
+
 /// The settings of a walk through a project folder.
 fn discovery_config(config: &Config) -> DiscoveryConfig {
     DiscoveryConfig {
@@ -375,6 +430,15 @@ pub fn build_analysis(config: &Config, locations: &Locations) -> Result<Analysis
         .iter()
         .filter_map(|summary| Some((summary.id().clone(), summary.indexer()?.clone())))
         .collect();
+    let second_runs = packs
+        .iter()
+        .flat_map(|summary| {
+            summary
+                .second_runs()
+                .iter()
+                .map(|spec| (summary.id().clone(), spec.clone()))
+        })
+        .collect();
     let timeout = Duration::from_millis(u64::from(config.scan.parse_timeout_ms));
     let analyzer = TreeSitterAnalyzer::new(packs, timeout)
         .with_fingerprints(&config.similarity)
@@ -382,6 +446,10 @@ pub fn build_analysis(config: &Config, locations: &Locations) -> Result<Analysis
         .with_signature_limit(config.scan.max_signature_chars)
         .with_extends_depth(config.scan.max_tsconfig_depth)
         .with_exempt_calls(&config.conventions.exempt_calls)
+        .with_allowed_literals(
+            &config.conventions.allowed_numbers,
+            &config.conventions.allowed_strings,
+        )
         .with_excluded_folders(&config.scan.excluded_folders);
     let discovery = WalkDiscovery::new(discovery_config(config), languages);
     let analyzer = Arc::new(analyzer);
@@ -390,6 +458,7 @@ pub fn build_analysis(config: &Config, locations: &Locations) -> Result<Analysis
         snippets: analyzer.clone(),
         analyzer,
         indexers,
+        second_runs,
     })
 }
 

@@ -35,8 +35,9 @@ use crate::source_arg::SourceError;
 use crate::watch::{self, Report};
 use crate::wiring::os_secrets;
 use crate::{
-    annotations_cli, check, credential, export, instructions_cli, level2_consent, level2_console,
-    mcp, mcp_stats_cli, open, query_cli, scan, scope_cli, serve, start, tray, ui_commands,
+    agent_setup_cli, annotations_cli, check, credential, export, instructions_cli, level2_consent,
+    level2_console, mcp, mcp_stats_cli, open, query_cli, scan, scope_cli, serve, start, tray,
+    ui_commands,
 };
 
 /// Why a command did not finish: a registered code, plus the parser's text for usage errors.
@@ -153,7 +154,11 @@ fn resolve_locations(
 fn needs_packs(action: &Action) -> bool {
     !matches!(
         action,
-        Action::Credential(_) | Action::Open(_) | Action::Codes(_) | Action::McpStats(_)
+        Action::Credential(_)
+            | Action::Open(_)
+            | Action::Codes(_)
+            | Action::McpStats(_)
+            | Action::AgentSetup(_)
     )
 }
 
@@ -214,15 +219,28 @@ fn run_invocation(
         Action::Serve(_) => run_serve(invocation, &locations, (messages, language)),
         Action::Export(args) => run_export(args, invocation, &locations, messages, language),
         Action::Scope(args) => run_scope(args, invocation, &locations, (messages, language)),
-        Action::McpStats(args) => {
+        Action::McpStats(_) | Action::AgentSetup(_) => {
             let around = surroundings(invocation, &locations, (messages, language));
-            print_text(mcp_stats_cli::run_mcp_stats(args, &around))
+            print_text(run_help_text(&invocation.action, &around, &current_dir))
         }
         Action::Codes(args) => print_codes(args, messages, language),
         Action::Check(args) => {
             let checked = check::run(args, &invocation.global, &locations, &current_dir)?;
             print_check(args, &checked, (messages, language), &current_dir)
         }
+    }
+}
+
+/// `codeskimr mcp-stats` and `codeskimr agent-setup`: texts built by a command of the registry.
+fn run_help_text(
+    action: &Action,
+    around: &annotations_cli::Surroundings<'_>,
+    current_dir: &Path,
+) -> Result<String, CodedError> {
+    match action {
+        Action::McpStats(args) => mcp_stats_cli::run_mcp_stats(args, around),
+        Action::AgentSetup(args) => agent_setup_cli::run_agent_setup(args, around, current_dir),
+        _ => Ok(String::new()),
     }
 }
 
@@ -406,7 +424,7 @@ fn run_start(
     match tray::mode(args, env) {
         tray::Start::Console => run_console_start(invocation, locations, env, texts),
         tray::Start::Detach => run_detach(locations, texts),
-        tray::Start::Tray => run_tray_start(invocation, locations, texts),
+        tray::Start::Tray => run_tray_start(args.autostart, invocation, locations, texts),
     }
 }
 
@@ -423,8 +441,9 @@ fn run_detach(
 }
 
 /// The tray copy: the server runs on its own thread, the tray icon on this one. "Quit" in its menu
-/// ends the server and the program.
+/// ends the server and the program. After the start at login (`autostart`) the browser stays closed.
 fn run_tray_start(
+    autostart: bool,
     invocation: &Invocation,
     locations: &Locations,
     (messages, language): (&Messages, &str),
@@ -445,7 +464,13 @@ fn run_tray_start(
         result
     };
     let listening = |_: &str| {
-        let shown = tray::show(&invocation.global, locations, &labels, &server_ended);
+        let shown = tray::show(
+            &invocation.global,
+            locations,
+            &labels,
+            // The start at login shows the icon only; the browser opens with "Open" (ADR 0271).
+            (!autostart, &server_ended),
+        );
         // However the icon ended, the server ends with it.
         let _ = stop.send(());
         shown

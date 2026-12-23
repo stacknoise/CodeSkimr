@@ -76,6 +76,8 @@ pub struct ProjectDb {
     recent_scans: NonZeroU32,
     /// The namespace graphs of the snapshots that were asked about last (small).
     pub(crate) graphs: Kept<codeskimr_domain::NamespaceGraph>,
+    /// The same with the dependencies that only probable references show (issue #1844).
+    pub(crate) possible_graphs: Kept<codeskimr_domain::NamespaceGraph>,
     /// The owning type of every symbol of the snapshots that were asked about last, for the type
     /// focus: built from all symbols once, so a click only reads the references of one type.
     pub(crate) owners: Kept<Arc<codeskimr_domain::TypeOwners>>,
@@ -138,6 +140,8 @@ pub(crate) type BuildGate = Arc<Mutex<()>>;
 pub(crate) enum Build {
     /// The namespace graph.
     Graph,
+    /// The namespace graph with the dependencies that only probable references show.
+    PossibleGraph,
     /// The owning types of the symbols.
     Owners,
     /// The numbers of the statistics.
@@ -202,7 +206,8 @@ impl<T: Clone> Kept<T> {
 
 impl ProjectDb {
     /// Opens the database file, creating it and its folder if needed, and applies the migrations.
-    /// `retention` is the number of snapshots kept per project (`snapshots.retention_count`).
+    /// `retention` is the number of snapshots kept per project; the application passes the largest
+    /// number, because only the user deletes snapshots (ADR 0272).
     ///
     /// # Errors
     /// `STO-301` if a migration fails, `STO-501` if the disk is full, otherwise `STO-601`.
@@ -274,6 +279,7 @@ impl ProjectDb {
             retention,
             recent_scans: options.recent_scans,
             graphs: Kept::new(),
+            possible_graphs: Kept::new(),
             owners: Kept::new(),
             counted: Kept::new(),
             builds: Mutex::new(HashMap::new()),
@@ -311,6 +317,7 @@ impl ProjectDb {
     pub(crate) fn forget_builds(&self) {
         self.writes.fetch_add(1, Ordering::SeqCst);
         self.graphs.clear();
+        self.possible_graphs.clear();
         self.counted.clear();
         self.owners.clear();
         self.walks
@@ -740,6 +747,29 @@ mod tests {
                 "{statement}\n{plan}"
             );
         }
+    }
+
+    /// The member count of every node of the outline goes through the index on the parent. Through
+    /// the view `symbols` it walked the files of the snapshot for each node: 86 seconds for the
+    /// 7,651 nodes of a large project, against 0.03 seconds through the index.
+    #[test]
+    fn the_members_of_the_outline_are_counted_through_the_index_on_the_parent() {
+        let store = ProjectDb::open_in_memory(NonZeroU32::new(3).unwrap()).unwrap();
+        let plan = plan(&store, sql::OUTLINE_OF_KINDS);
+        assert!(plan.contains("symbols_by_parent"), "{plan}");
+    }
+
+    /// The first symbol inside each module (the start of the names inside it) is read through the
+    /// index on the parent as well, in the rows of the whole table: a module holds no member that
+    /// `member_links` moved to a type. Through the view `symbols` it walked the files of the
+    /// snapshot for each module, which are as many as the files of a Rust or TypeScript project.
+    #[test]
+    fn the_names_inside_a_module_are_read_through_the_index_on_the_parent() {
+        let store = ProjectDb::open_in_memory(NonZeroU32::new(3).unwrap()).unwrap();
+        let plan = plan(&store, sql::OUTLINE_OF_KINDS);
+        // The one pass through the files is the outer query that lists the symbols of the snapshot.
+        let by_file = plan.matches("symbols_by_file").count();
+        assert_eq!(by_file, 1, "{plan}");
     }
 
     fn probe_count(conn: &rusqlite::Connection) -> crate::error::StorageResult<i64> {

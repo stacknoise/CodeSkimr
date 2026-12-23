@@ -35,6 +35,11 @@ mod tests {
         LayoutGraph::new(nodes, edges.iter().map(|&(a, b)| edge(a, b)).collect()).unwrap()
     }
 
+    fn laid_out(nodes: Vec<LayoutNode>, edges: &[(usize, usize)]) -> Layout {
+        let edges = edges.iter().map(|&(a, b)| edge(a, b)).collect();
+        LayoutGraph::new(nodes, edges).unwrap().layout(&PARAMS)
+    }
+
     fn no_overlap(layout: &Layout) {
         assert_no_overlap(
             layout,
@@ -178,5 +183,73 @@ mod tests {
                 assert!(p.x + 100 <= layout.width && p.y + 30 <= layout.height);
             }
         }
+    }
+
+    #[test]
+    fn nodes_without_edges_stay_next_to_their_row_neighbours() {
+        // Row 0 holds four lonely nodes and one that a chain of single nodes pulls to the right.
+        let mut nodes: Vec<LayoutNode> = (0..4).map(|_| node(Some(0))).collect();
+        nodes.push(node(Some(0)));
+        nodes.extend((1..4).map(|row| node(Some(row))));
+        let edges = vec![edge(4, 5), edge(5, 6), edge(6, 7)];
+        let layout = LayoutGraph::new(nodes, edges).unwrap().layout(&PARAMS);
+        let mut row: Vec<(u32, u32)> = layout.placements[..5]
+            .iter()
+            .map(|p| (p.x, p.order))
+            .collect();
+        row.sort_by_key(|&(_, order)| order);
+        for pair in row.windows(2) {
+            assert!(pair[1].0 - pair[0].0 <= 100 + 20, "gap in row: {row:?}");
+        }
+    }
+
+    #[test]
+    fn many_edges_in_both_directions_do_not_make_the_rows_drift_sideways() {
+        // Nine layers, one box each: every layer uses all below it, and some edges go back up.
+        let nodes: Vec<LayoutNode> = (0..9).map(|row| node(Some(row))).collect();
+        let mut edges: Vec<(usize, usize)> = Vec::new();
+        for upper in 0..9 {
+            for lower in upper + 1..9 {
+                edges.push((upper, lower));
+                if (upper + lower) % 3 == 0 {
+                    edges.push((lower, upper));
+                }
+            }
+        }
+        let layout = laid_out(nodes, &edges);
+        let xs: Vec<u32> = layout.placements.iter().map(|p| p.x).collect();
+        let (lowest, highest) = (xs.iter().min().unwrap(), xs.iter().max().unwrap());
+        // Boxes are 100 wide: the whole picture stays within about four boxes, not a staircase.
+        assert!(highest - lowest <= 3 * 100, "rows drift: {xs:?}");
+    }
+
+    #[test]
+    fn several_boxes_per_row_keep_their_order_and_gap_without_drifting() {
+        // Three rows of three boxes; every box uses the one at the same place and the next row's first.
+        let nodes: Vec<LayoutNode> = (0..9_u32).map(|at| node(Some(at / 3))).collect();
+        let mut edges: Vec<(usize, usize)> = Vec::new();
+        for at in 0..6 {
+            edges.push((at, at + 3));
+            if at % 3 == 0 {
+                edges.push((at + 3, at));
+                edges.push((at, 6 + at % 3));
+            }
+        }
+        let layout = laid_out(nodes, &edges);
+        no_overlap(&layout);
+        for row in 0..3 {
+            let mut boxes: Vec<_> = layout.placements.iter().filter(|p| p.rank == row).collect();
+            boxes.sort_by_key(|p| p.order);
+            assert!(
+                boxes
+                    .windows(2)
+                    .all(|pair| pair[1].x >= pair[0].x + 100 + 20)
+            );
+        }
+        assert!(
+            layout.width <= 3 * (100 + 20) + 100,
+            "too wide: {}",
+            layout.width
+        );
     }
 }

@@ -14,10 +14,12 @@ use tree_sitter::{Node, QueryCursor, QueryMatch, StreamingIterator};
 
 use crate::captures::{Capture, ReceiverRole, Vocabulary};
 use crate::consts::PATH_SEPARATOR_TEXT;
-use crate::consts::{CLOSE_BRACKET, OPEN_BRACKET, QUOTE_MARKS, STRING_KIND_PART, VALUE_FIELD};
+use crate::consts::{
+    CLOSE_BRACKET, IDENTIFIER_KIND_PART, OPEN_BRACKET, QUOTE_MARKS, STRING_KIND_PART, VALUE_FIELD,
+};
 use crate::error::ParsingError;
 use crate::location::{span_of, text_of};
-use crate::scopes::{Declared, RawDeclaration, Scopes};
+use crate::scopes::{Bounded, Declared, RawBound, RawDeclaration, Scopes};
 use crate::symbols::{SymbolContext, SymbolTable};
 use crate::value_names::names_of;
 
@@ -37,7 +39,7 @@ enum Seen {
     /// The first segment of the path of an import.
     Root(String),
     /// The result of a call of the callable of this name (ADR 0231).
-    Call(String),
+    Call(String, Range<usize>),
     /// Anything else.
     Other,
 }
@@ -55,6 +57,8 @@ struct Occurrence<'t> {
     module: Option<String>,
     /// For a call: the byte range of its argument list and the number of arguments in it (ADR 0191).
     arguments: Option<(Range<usize>, u16)>,
+    /// The number of type arguments written at the name, if the pack counts them (ADR 0274).
+    type_arguments: Option<u16>,
 }
 
 /// Everything the query reports about a file, in the order it was found.
@@ -64,6 +68,8 @@ struct Facts<'t> {
     /// Receivers by the byte range of the member name behind them.
     receivers: HashMap<Range<usize>, Seen>,
     declarations: Vec<RawDeclaration>,
+    /// The constraints of type parameters (ADR 0243).
+    bounds: Vec<RawBound>,
     scopes: Vec<Range<usize>>,
     /// Byte ranges of names that are no occurrence (`@not_reference`).
     vetoed: HashSet<Range<usize>>,
@@ -83,6 +89,8 @@ struct Roles<'t> {
     declared_type: Option<Node<'t>>,
     declared_call: Option<Node<'t>>,
     scope: Option<Node<'t>>,
+    type_param: Option<Node<'t>>,
+    type_bound: Option<Node<'t>>,
     file_bound: bool,
     implied: bool,
     not_reference: Option<Node<'t>>,
@@ -109,6 +117,8 @@ impl<'t> Roles<'t> {
                 Some(Capture::Field) => roles.field = Some(node),
                 Some(Capture::DeclaredType) => roles.declared_type = Some(node),
                 Some(Capture::DeclaredCall) => roles.declared_call = Some(node),
+                Some(Capture::TypeParam) => roles.type_param = Some(node),
+                Some(Capture::TypeBound) => roles.type_bound = Some(node),
                 Some(Capture::Scope) => roles.scope = Some(node),
                 Some(Capture::FileBound) => roles.file_bound = true,
                 Some(Capture::Implied) => roles.implied = true,
@@ -144,6 +154,7 @@ impl<'t> Facts<'t> {
         if let Some(scope) = roles.scope {
             self.scopes.push(scope.byte_range());
         }
+        self.take_bound(ctx, roles);
         if let (Some(kind), Some(node)) = (roles.kind, roles.name.or(roles.occurrence)) {
             self.add_occurrences(ctx, roles, (kind, node));
         }
@@ -170,6 +181,24 @@ impl<'t> Facts<'t> {
                 local,
             });
         }
+    }
+
+    /// Keeps the constraint of a type parameter (ADR 0243). A union or an intersection names no
+    /// one type: its constraint is no name.
+    fn take_bound(&mut self, ctx: &SymbolContext<'_>, roles: &Roles<'t>) {
+        let (Some(param), Some(bound)) = (roles.type_param, roles.type_bound) else {
+            return;
+        };
+        let named = bound.kind().contains(IDENTIFIER_KIND_PART);
+        self.bounds.push(RawBound {
+            name: declared_name(ctx, text_of(param, ctx.source)),
+            bound: if named {
+                declared_name(ctx, text_of(bound, ctx.source))
+            } else {
+                String::new()
+            },
+            at: param.start_byte(),
+        });
     }
 
     /// Adds the occurrence of a match; in a markup pack the value token holds the names itself
@@ -199,19 +228,20 @@ impl<'t> Facts<'t> {
                     .flatten(),
                 module,
                 arguments: argument_count(roles.arguments),
+                type_arguments: type_arguments_of(ctx, node),
             });
             return;
         };
-        for name in names {
-            self.occurrences.push(Occurrence {
+        self.occurrences
+            .extend(names.into_iter().map(|name| Occurrence {
                 kind,
                 name: node,
                 bound: false,
                 text: Some(name),
                 module: None,
                 arguments: None,
-            });
-        }
+                type_arguments: None,
+            }));
     }
 
     /// Keeps the most specific thing the syntax says about the receiver of a name.
@@ -230,7 +260,7 @@ impl<'t> Facts<'t> {
             ReceiverRole::Own => Seen::Own,
             ReceiverRole::Base => Seen::Base,
             ReceiverRole::Root => Seen::Root(text),
-            ReceiverRole::Call => Seen::Call(text),
+            ReceiverRole::Call => Seen::Call(text, node.byte_range()),
             ReceiverRole::Other => Seen::Other,
         };
         let entry = self.receivers.entry(name).or_insert(Seen::Other);
@@ -300,7 +330,11 @@ pub fn extract(
     let mut facts = Facts::collect(ctx, vocabulary, root);
     drop_vetoed(&mut facts);
     facts.occurrences = expand(ctx, table, std::mem::take(&mut facts.occurrences));
-    let scopes = Scopes::new(&facts.scopes, facts.declarations.clone());
+    let scopes = Scopes::new(
+        &facts.scopes,
+        facts.declarations.clone(),
+        facts.bounds.clone(),
+    );
     let called = names_of_kind(&facts.occurrences, ReferenceKind::Call);
     let written = names_of_kind(&facts.occurrences, ReferenceKind::Write);
     let mut seen = HashSet::new();
@@ -361,6 +395,7 @@ fn named<'t>(occurrence: &Occurrence<'t>, name: &str) -> Occurrence<'t> {
         text: Some(name.to_owned()),
         module: occurrence.module.clone(),
         arguments: occurrence.arguments.clone(),
+        type_arguments: occurrence.type_arguments,
     }
 }
 
@@ -449,6 +484,11 @@ fn argument_count(list: Option<Node<'_>>) -> Option<(Range<usize>, u16)> {
     Some((list.byte_range(), u16::try_from(count).ok()?))
 }
 
+/// The number of type arguments written at an occurrence, if the pack counts them (ADR 0274).
+fn type_arguments_of(ctx: &SymbolContext<'_>, name: Node<'_>) -> Option<u16> {
+    ctx.pack.generics.as_ref()?.written(name)
+}
+
 /// The name an occurrence stands for: the text given with it, else the name as the code writes it.
 fn written_name<'a>(ctx: &'a SymbolContext<'_>, occurrence: &'a Occurrence<'_>) -> Cow<'a, str> {
     occurrence.text.as_deref().map_or_else(
@@ -493,10 +533,11 @@ fn pending_reference(
         kind: occurrence.kind,
         target,
         receiver: match seen {
-            Some(seen) => receiver_of(seen, scopes),
+            Some(seen) => receiver_of(seen, scopes, &facts.receivers),
             None => free_receiver(ctx, from.kind, occurrence.kind),
         },
         arguments: occurrence.arguments.as_ref().map(|(_, count)| *count),
+        type_arguments: occurrence.type_arguments,
     }))
 }
 
@@ -543,36 +584,68 @@ fn free_receiver(
 }
 
 /// A receiver name that is declared counts through its declared type, or through the callable
-/// whose result it holds (ADR 0231); an undeclared one by its name.
-fn declared_receiver(name: &str, declared: Option<Declared<'_>>) -> Option<Receiver> {
-    match declared {
-        Some(declared) => Some(
+/// whose result it holds (ADR 0231); an undeclared one by its name. A declared type that is a
+/// type parameter counts through its constraint (ADR 0243): one constraint gives that type,
+/// several give no type.
+fn declared_receiver(
+    name: &str,
+    declared: Option<Declared<'_>>,
+    scopes: &Scopes,
+) -> Option<Receiver> {
+    let Some(declared) = declared else {
+        return QualifiedName::new(name).ok().map(Receiver::Named);
+    };
+    let typed = declared
+        .type_name
+        .map(|text| match scopes.bound_of(text, declared.at) {
+            Bounded::No => text,
+            Bounded::By(bound) => bound,
+            Bounded::Several => <&str>::default(),
+        });
+    let receiver = typed
+        .and_then(|text| QualifiedName::new(text).ok())
+        .map(Receiver::Typed)
+        .or_else(|| {
             declared
-                .type_name
+                .call
+                .filter(|_| typed.is_none())
                 .and_then(|text| QualifiedName::new(text).ok())
-                .map(Receiver::Typed)
-                .or_else(|| {
-                    declared
-                        .call
-                        .and_then(|text| QualifiedName::new(text).ok())
-                        .map(Receiver::Call)
-                })
-                .unwrap_or(Receiver::Unknown),
-        ),
-        None => QualifiedName::new(name).ok().map(Receiver::Named),
-    }
+                .map(Receiver::Call)
+        });
+    Some(receiver.unwrap_or(Receiver::Unknown))
 }
 
 /// The receiver as the resolver gets it: a variable counts through its declared type.
-fn receiver_of(seen: &Seen, scopes: &Scopes) -> Option<Receiver> {
+fn receiver_of(
+    seen: &Seen,
+    scopes: &Scopes,
+    receivers: &HashMap<Range<usize>, Seen>,
+) -> Option<Receiver> {
     match seen {
         Seen::Own => Some(Receiver::Own),
         Seen::Base => Some(Receiver::Base),
         Seen::Root(name) => QualifiedName::new(name).ok().map(Receiver::Root),
-        Seen::Call(name) => QualifiedName::new(name).ok().map(Receiver::Call),
+        Seen::Call(..) => call_receiver(seen, receivers),
         Seen::Other => Some(Receiver::Unknown),
         Seen::Type(name) => QualifiedName::new(name).ok().map(Receiver::Typed),
-        Seen::Member(name, at) => declared_receiver(name, scopes.find_member(name, *at)),
-        Seen::Name(name, at) => declared_receiver(name, scopes.find(name, *at)),
+        Seen::Member(name, at) => declared_receiver(name, scopes.find_member(name, *at), scopes),
+        Seen::Name(name, at) => declared_receiver(name, scopes.find(name, *at), scopes),
+    }
+}
+
+/// The receiver that a call result is: one call, or a chain of them (ADR 0242). The call in front
+/// of a call is the receiver that the query saw for the name of the inner call.
+fn call_receiver(seen: &Seen, receivers: &HashMap<Range<usize>, Seen>) -> Option<Receiver> {
+    let mut names = Vec::new();
+    let mut current = Some(seen);
+    while let Some(Seen::Call(name, range)) = current {
+        names.push(QualifiedName::new(name).ok()?);
+        current = receivers.get(range);
+    }
+    names.reverse();
+    match names.len() {
+        0 => None,
+        1 => names.pop().map(Receiver::Call),
+        _ => Some(Receiver::Chain(names)),
     }
 }

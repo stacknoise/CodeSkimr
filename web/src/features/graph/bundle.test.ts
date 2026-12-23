@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { cutName, layoutCircle, splinePath, strandPath } from "./bundle";
-import { BUNDLE_RADIUS } from "./consts";
+import { strandOpacity } from "./BundledScreen";
+import { byWeightViolationsLast } from "./weight";
+import { BUNDLE_FADED_OPACITY, BUNDLE_RADIUS, BUNDLE_VIOLATION_FADED_OPACITY } from "./consts";
 import { buildMatrix } from "./matrix";
 import { BANDS, modelLink as link, modelRow as row } from "../../tests/modules-model";
 
@@ -89,5 +91,33 @@ describe("many modules", () => {
     expect(
       Math.hypot((one?.dot.x ?? 0) - (two?.dot.x ?? 0), (one?.dot.y ?? 0) - (two?.dot.y ?? 0)),
     ).toBeGreaterThanOrEqual(15);
+  });
+});
+
+describe("strands with all connections weak", () => {
+  const cell = (from: string, to: string, violation: boolean) => ({
+    from,
+    to,
+    count: 1,
+    violation,
+    cycle: false,
+    step: 1,
+  });
+
+  it("keeps a violation visible but steps it back, the others only once a module is chosen", () => {
+    const broken = cell("core", "ui", true);
+    expect(strandOpacity(broken, null, true)).toBe(BUNDLE_VIOLATION_FADED_OPACITY);
+    expect(strandOpacity(broken, "db", true)).toBe(BUNDLE_VIOLATION_FADED_OPACITY);
+    expect(strandOpacity(broken, "ui", true)).toBe(1);
+    expect(strandOpacity(broken, null, false)).toBe(1);
+    const plain = cell("ui", "core", false);
+    expect(strandOpacity(plain, null, true)).toBe(1);
+    expect(strandOpacity(plain, "db", true)).toBe(BUNDLE_FADED_OPACITY);
+  });
+
+  it("draws the violations last, over heavier strands", () => {
+    const heavy = { ...cell("a", "b", false), count: 9 };
+    const broken = { ...cell("c", "d", true), count: 1 };
+    expect(byWeightViolationsLast([broken, heavy])).toEqual([heavy, broken]);
   });
 });

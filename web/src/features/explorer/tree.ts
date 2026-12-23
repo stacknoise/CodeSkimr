@@ -14,6 +14,7 @@ import {
 } from "./consts";
 import { NAMESPACE_KIND } from "../annotations/consts";
 import type { Target } from "../annotations/types";
+import { sortedOptions } from "../../shared/ui/sortedOptions";
 import type { LayerNode, MemberRow, NamespaceNode, Outline, SymbolInfo, TypeNode } from "./types";
 
 /** One visible row of the explorer tree. */
@@ -28,6 +29,9 @@ export interface TreeRow {
   meta: string;
   /** Language of a type row (id of the language pack), `null` for the other rows. */
   language: string | null;
+  /** The languages of everything below a layer or namespace row, sorted by id; empty for the
+   * other rows. */
+  languages: readonly string[];
   /** Kind of a type or member row, for its badge. */
   symbolKind: string | null;
   /** Position of a layer among the layers, for its colour dot; `null` for other rows. */
@@ -52,6 +56,9 @@ export interface TreeRow {
   held: readonly number[];
   /** The description of a package, shown after its name; absent for the other rows. */
   description?: string;
+  /** The type of this row was removed by the last scan and stays only until the user's next
+   * action (ADR 0275). */
+  removed?: boolean;
 }
 
 /** The texts the tree needs that depend on the language. */
@@ -86,6 +93,7 @@ export function blankRow(key: string, kind: RowKind, depth: number, label: strin
     label,
     meta: "",
     language: null,
+    languages: [],
     symbolKind: null,
     layerIndex: null,
     expandable: false,
@@ -98,6 +106,21 @@ export function blankRow(key: string, kind: RowKind, depth: number, label: strin
     within: [],
     held: [],
   };
+}
+
+/** The distinct language ids of some symbols, sorted. */
+function languagesOf(nodes: readonly TypeNode[]): string[] {
+  return [...new Set(nodes.map((node) => node.language))].sort();
+}
+
+/** Every symbol of a namespace entry that has a language: its types, module and holders. */
+function spaceNodes(space: NamespaceNode): TypeNode[] {
+  return [...space.types, ...(space.module ? [space.module] : []), ...(space.holders ?? [])];
+}
+
+/** Every symbol of a segment and of the segments below it that has a language. */
+function segmentNodes(node: Segment): TypeNode[] {
+  return [node, ...descendants(node)].flatMap((part) => [...part.types, ...holdersOf(part)]);
 }
 
 function memberRow(owner: number, depth: number, member: MemberRow): TreeRow {
@@ -187,10 +210,13 @@ function groupRows(
     ...(withTypes ? [{ id: GROUP.nested, label: ctx.labels.nested, kinds: TYPE_KINDS }] : []),
   ];
   return groups.flatMap(({ id, label, kinds }) => {
-    const owned = infos.flatMap((info) =>
-      info.members
-        .filter((member) => kinds.includes(member.kind))
-        .map((member) => ({ info, member })),
+    const owned = sortedOptions(
+      infos.flatMap((info) =>
+        info.members
+          .filter((member) => kinds.includes(member.kind))
+          .map((member) => ({ info, member })),
+      ),
+      ({ member }) => member.name,
     );
     const members = owned.map(({ member }) => member);
     if (members.length === 0) {
@@ -208,6 +234,14 @@ function groupRows(
   });
 }
 
+/** The names that the symbols inside a type or module start with: its own, and for a module the
+ * shortened one its members carry. */
+function namesInside(node: TypeNode): string[] {
+  return node.member_scope === undefined
+    ? [node.qualified_name]
+    : [node.qualified_name, node.member_scope];
+}
+
 function typeRows(node: TypeNode, depth: number, ctx: Context, nested = false): TreeRow[] {
   const key = typeKey(node.id);
   const open = ctx.expanded.has(key);
@@ -220,7 +254,8 @@ function typeRows(node: TypeNode, depth: number, ctx: Context, nested = false): 
     open,
     type: node.id,
     target: { kind: node.kind, name: node.qualified_name },
-    scope: node.qualified_name,
+    scope: node.member_scope ?? node.qualified_name,
+    removed: node.removed === true,
   };
   const info = ctx.details.get(node.id);
   return open && info ? [row, ...groupRows([info], depth + 1, ctx)] : [row];
@@ -352,16 +387,21 @@ function descendants(node: Segment): Segment[] {
   return [...node.children.values()].flatMap((child) => [child, ...descendants(child)]);
 }
 
-/** What the row of a segment says about the module that it stands for. */
+/** What the row of a segment says about the symbol that it stands for: its module, else its only
+ * holder of members (a Rust `mod tests` has no module symbol), so a click shows the member table. */
 function moduleFields(node: Segment): Partial<TreeRow> {
-  return node.module
-    ? { symbolKind: node.module.kind, language: node.module.language, type: node.module.id }
-    : {};
+  const shown = node.module ?? (node.holders.length === 1 ? node.holders[0] : undefined);
+  return shown ? { symbolKind: shown.kind, language: shown.language, type: shown.id } : {};
 }
 
 /** The groups of a segment: no nested types (they are rows below it), named after its first holder. */
 function segmentGroups(node: Segment, ctx: Context): GroupOptions {
   return { withTypes: false, forceOpen: ctx.filtering, owner: holdersOf(node)[0]?.id };
+}
+
+/** The name a segment row shows, which is also what it is sorted by. */
+function shownLabel(node: Segment, ctx: Context): string {
+  return node.label || ctx.labels.noNamespace;
 }
 
 /** The rows of a segment: its row, and if it is open the segments below, then its own types.
@@ -374,8 +414,9 @@ function segmentRows(layer: string, node: Segment, depth: number, ctx: Context):
   const key = namespaceKey(layer, node.path);
   const open = ctx.filtering || ctx.expanded.has(key);
   const row: TreeRow = {
-    ...blankRow(key, ROW.namespace, depth, node.label || ctx.labels.noNamespace),
+    ...blankRow(key, ROW.namespace, depth, shownLabel(node, ctx)),
     ...moduleFields(node),
+    languages: languagesOf(segmentNodes(node)),
     meta: count > 0 || holdersOf(node).length === 0 ? String(count) : "",
     expandable:
       count > 0 || node.children.size > 0 || holdersOf(node).some((one) => one.members > 0),
@@ -384,8 +425,8 @@ function segmentRows(layer: string, node: Segment, depth: number, ctx: Context):
     open,
     target: node.path === "" ? null : { kind: NAMESPACE_KIND, name: node.path },
     within: [node, ...descendants(node)].flatMap((part) => [
-      ...holdersOf(part).map((one) => one.qualified_name),
-      ...part.types.map((type) => type.qualified_name),
+      ...holdersOf(part).flatMap(namesInside),
+      ...part.types.flatMap(namesInside),
     ]),
   };
   if (!open) {
@@ -398,13 +439,20 @@ function segmentRows(layer: string, node: Segment, depth: number, ctx: Context):
         ctx.expanded.has(key) ? (ctx.details.get(one.id) ?? []) : [],
       );
   const held = groupRows(infos, depth + 1, ctx, segmentGroups(node, ctx));
-  const below = [...node.children.values()].flatMap((child) =>
-    segmentRows(layer, child, depth + 1, ctx),
+  return [row, ...held, ...childRows(layer, node, depth + 1, ctx)];
+}
+
+/** The rows below an open segment, each level in alphabetical order: the segments, then its types. */
+function childRows(layer: string, node: Segment, depth: number, ctx: Context): TreeRow[] {
+  const below = sortedOptions([...node.children.values()], (child) => shownLabel(child, ctx));
+  const own = sortedOptions(
+    node.types.filter((type) => ctx.matches(type.name)),
+    (type) => type.name,
   );
-  const own = node.types
-    .filter((type) => ctx.matches(type.name))
-    .flatMap((type) => typeRows(type, depth + 1, ctx));
-  return [row, ...held, ...below, ...own];
+  return [
+    ...below.flatMap((child) => segmentRows(layer, child, depth, ctx)),
+    ...own.flatMap((type) => typeRows(type, depth, ctx)),
+  ];
 }
 
 /** The read holders of a segment, cut down to the members that the filter finds. */
@@ -416,9 +464,8 @@ function heldFound(node: Segment, ctx: Context): SymbolInfo[] {
 }
 
 function layerRows(layer: LayerNode, index: number, ctx: Context, flat: boolean): TreeRow[] {
-  const children = segmentsOf(layer.namespaces).flatMap((root) =>
-    segmentRows(layer.name, root, flat ? 0 : 1, ctx),
-  );
+  const roots = sortedOptions(segmentsOf(layer.namespaces), (root) => shownLabel(root, ctx));
+  const children = roots.flatMap((root) => segmentRows(layer.name, root, flat ? 0 : 1, ctx));
   if (flat || children.length === 0) {
     return children;
   }
@@ -428,9 +475,15 @@ function layerRows(layer: LayerNode, index: number, ctx: Context, flat: boolean)
   const row: TreeRow = {
     ...blankRow(key, ROW.layer, 0, layer.name || ctx.labels.noLayer),
     meta: String(types),
+    languages: languagesOf(layer.namespaces.flatMap(spaceNodes)),
     layerIndex: index,
     expandable: true,
     open,
+    within: layer.namespaces.flatMap((space) =>
+      [...(space.module ? [space.module] : []), ...(space.holders ?? []), ...space.types].flatMap(
+        namesInside,
+      ),
+    ),
   };
   return open ? [row, ...children] : [row];
 }

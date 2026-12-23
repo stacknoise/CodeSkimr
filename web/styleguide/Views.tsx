@@ -20,6 +20,7 @@ import {
   ROWS,
   SECTIONS,
   TABLE_KEY,
+  EMPTY_TABLE_KEY,
   type Row,
 } from "./consts";
 import { Section } from "./Section";
@@ -57,6 +58,7 @@ function SampleRow(props: { row: Row }) {
 /** A table as every list is built: sorted by the head, widths by handles, an action column. */
 export function Tables() {
   const columns = createTableColumns(TABLE_KEY, HEAD_IDS, true);
+  const emptyColumns = createTableColumns(EMPTY_TABLE_KEY, HEAD_IDS, true);
   const order = createSorting(
     () => ROWS,
     (row, column) => String(row[column as keyof Row]),
@@ -69,6 +71,16 @@ export function Tables() {
           <tbody>
             <For each={order.sorted()}>{(row) => <SampleRow row={row} />}</For>
           </tbody>
+        </table>
+      </div>
+      <div class={styles.box}>
+        <table {...emptyColumns.attrs()}>
+          <thead>
+            <tr>
+              <For each={HEAD_IDS}>{(id) => <th>{id}</th>}</For>
+            </tr>
+          </thead>
+          <tbody />
         </table>
       </div>
     </Section>

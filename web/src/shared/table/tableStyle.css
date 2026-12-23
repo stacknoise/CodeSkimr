@@ -26,3 +26,18 @@
 :where(table:not([data-plain])) :where(tbody td, tbody th) {
     border-bottom: 1px solid var(--line-soft);
 }
+
+/* The placeholder of a table without rows (UI principle: every table or list without data says so).
+ * A table with a `tbody` but no row in any body shows the text under its head; a table that has its own
+ * text in a row (for example "no hit for this filter") has a row and so shows nothing more. The text is
+ * `--table-empty-text`, set from the language of the UI (`useEmptyText`). A table without any `tbody`
+ * (a layout, a matrix) or marked `data-no-empty` shows none. */
+:where(table:not([data-plain], [data-no-empty])):has(> tbody):not(:has(> tbody > tr))::after {
+    content: var(--table-empty-text, "");
+    display: table-caption;
+    caption-side: bottom;
+    padding: var(--space-10);
+    color: var(--muted);
+    font-size: 13px;
+    text-align: left;
+}

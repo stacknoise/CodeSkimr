@@ -11,7 +11,10 @@ pub enum IndexerError {
     Unavailable(Vec<ToolProblem>),
     /// The run took longer than `level2.timeout_seconds`.
     #[error("{}", ErrorCode::IndexerTimeout.description())]
-    Timeout,
+    Timeout {
+        /// The end of the console output, after redaction, for the log.
+        excerpt: String,
+    },
     /// The run wrote more than `level2.max_output_bytes`.
     #[error("{}", ErrorCode::IndexerOutputTooLarge.description())]
     OutputTooLarge,
@@ -61,13 +64,16 @@ pub enum FailureReason {
     NoIndex,
     /// The folder of the run is not a folder inside the project (ADR 0100).
     Workspace,
+    /// The indexer reads a compilation database of the project, which only the container run
+    /// checks before the indexer reads it (ADR 0186); a native run never starts it.
+    NeedsContainer,
 }
 
 impl Coded for IndexerError {
     fn code(&self) -> ErrorCode {
         match self {
             Self::Unavailable(_) => ErrorCode::IndexerUnavailable,
-            Self::Timeout => ErrorCode::IndexerTimeout,
+            Self::Timeout { .. } => ErrorCode::IndexerTimeout,
             Self::OutputTooLarge => ErrorCode::IndexerOutputTooLarge,
             Self::MemoryLimit { .. } => ErrorCode::IndexerMemoryLimit,
             Self::Failed { .. } => ErrorCode::IndexerFailed,

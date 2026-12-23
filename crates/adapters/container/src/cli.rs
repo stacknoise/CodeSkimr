@@ -36,7 +36,7 @@ use crate::consts::{
 use crate::engine::Engine;
 use crate::info::{docker_endpoint_is_local, podman_service_is_local};
 use crate::provider::EngineProvider;
-use crate::staging::stage;
+use crate::staging::stage_with;
 use crate::tar::read_single_file;
 
 /// The result of one call of the program.
@@ -489,7 +489,7 @@ impl ContainerEngine for CliEngine {
     }
 
     fn copy_in(&self, job: &CopyIn<'_>, cancel: &CancelToken) -> Result<(), EngineFailure> {
-        let staged = stage(&self.scratch, job.root, job.files, cancel)?;
+        let staged = stage_with(&self.scratch, job.root, job.files, job.injected, cancel)?;
         let source = format!("{}{COPY_CONTENTS_SUFFIX}", staged.path().display());
         let target = format!("{}{COPY_PATH_SEPARATOR}{}", job.container, job.work);
         let limit = Duration::from_secs(COPY_SECONDS);

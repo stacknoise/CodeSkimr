@@ -9,6 +9,8 @@
 
 Eine Git-Quelle lässt sich nicht beobachten (`CLI-102`).
 
+Wo der Klon und die lokale Projektdatei eines Git-Projekts liegen, zeigt die Projektseite im Reiter „Übersicht“ in der Karte „Speicherorte“. Jeder Pfad lässt sich mit „Pfad kopieren“ übernehmen. Ein Ort, den es noch nicht gibt (zum Beispiel der Klon vor dem ersten Scan), steht mit dem Hinweis „noch nicht vorhanden“ da. Für Ordner-Projekte gibt es die Karte nicht, ihr Ordner ist der, den Sie angegeben haben.
+
 ## Geheimnisse gehören nie in eine Adresse
 
 Eine Adresse mit Benutzername und Passwort, einem Token, einer Query oder einem Fragment (zum Beispiel `https://user:token@host/repo` oder `…?token=abc`) wird **mit `PRJ-101` abgelehnt**, mit einer zweiten Zeile, die den Grund nennt. Die Datenbank würde sie speichern und das Programm ausgeben. Ein bloßer SSH-Benutzername (`git@host:org/repo`) ist in Ordnung. Cache-Ordner heißen nach einem Hash, die Adresse steht also auch in keinem Pfad und keinem Fehler.
@@ -39,6 +41,8 @@ Es gibt absichtlich **keine Option für das Geheimnis**, damit es nie in Ihrem S
 
 ### Mit GitHub oder GitLab anmelden (ohne Passwort)
 
+Für GitHub steht die ganze Anleitung, auch das Anlegen der OAuth-App, im Kapitel [GitHub anbinden](github-anbindung.md).
+
 ```
 codeskimr credential login work-github --provider github --client-id <id>
 codeskimr credential login work-gitlab --provider gitlab --client-id <id> --host https://gitlab.example.com
@@ -62,13 +66,15 @@ Ein Name, den es nicht gibt, ist kein Fehler. Der Name `installation-token` geh�
 codeskimr scan https://github.com/org/private-repo --credential work-github
 ```
 
-`--credential` gilt nur für Git-Quellen; für einen Ordner ergibt es `PRJ-101`. Ohne `--credential` entscheidet der Credential-Helper Ihres Systems, wie bei `git` selbst. **Es gibt nie eine Eingabeaufforderung im Terminal**, ein Server oder eine MCP-Sitzung kann also nicht an einer Anmeldefrage hängen bleiben; ist keine Anmeldung verfügbar, scheitert der Scan mit `SRC-401`.
+`--credential` gilt nur für Git-Quellen; für einen Ordner ergibt es `PRJ-101`. Ohne `--credential` gibt es keine Anmeldung: der Credential-Helper Ihres Systems wird nicht gefragt, es funktionieren also nur öffentliche Repositories. **Es gibt nie eine Eingabeaufforderung im Terminal**, ein Server oder eine MCP-Sitzung kann also nicht an einer Anmeldefrage hängen bleiben; ist keine Anmeldung verfügbar, scheitert der Scan mit `SRC-401`.
 
 ### Im Browser
 
 ![Anmelden mit GitHub oder GitLab](../../screenshots/credential-login/ui-form-petrol.png)
 
-Auf der Projektseite hat das Fenster „Neues Projekt“ ein Feld **Zugangsdaten**. „Neue Zugangsdaten speichern“ öffnet drei Felder (Name, Benutzername, Token oder Passwort); das Geheimnis ist ein Passwortfeld, geht in den Schlüsselspeicher des Rechners, auf dem der Server läuft, und wird sofort aus der Seite entfernt. Der neue Name ist für das nächste Projekt vorgewählt. Angeboten werden nur Namen, die ein Projekt schon benutzt oder die Sie in diesem Tab gespeichert haben; der Browser liest nie ein gespeichertes Geheimnis zurück. Anmeldungen mit `credential login` (OAuth) machen Sie auf der Kommandozeile.
+Auf der Projektseite hat das Fenster „Neues Projekt“ ein Feld **Zugangsdaten**. „Neue Zugangsdaten speichern“ öffnet drei Felder (Name, Benutzername, Token oder Passwort); das Geheimnis ist ein Passwortfeld, geht in den Schlüsselspeicher des Rechners, auf dem der Server läuft, und wird sofort aus der Seite entfernt. Der neue Name ist für das nächste Projekt vorgewählt. Angeboten werden nur Namen, die ein Projekt schon benutzt oder die Sie in diesem Tab gespeichert haben; der Browser liest nie ein gespeichertes Geheimnis zurück. Die Anmeldung per OAuth gibt es ebenfalls in der Oberfläche: Einstellungen, Reiter „Zugänge“, Knopf „Mit GitHub oder GitLab anmelden“. Schritt für Schritt steht sie im Kapitel [GitHub anbinden](github-anbindung.md).
+
+Bei einem Projekt, das es schon gibt, wählen Sie die Zugangsdaten nachträglich: Auf der Projektseite, Reiter „Übersicht“, zeigt die Karte **Zugangsdaten** den aktuellen Namen. „Zugangsdaten wählen“ öffnet ein Fenster mit den gespeicherten Namen und dem Eintrag „Keine (nur öffentliches Repository)“; „Speichern“ übernimmt die Wahl für den nächsten Scan. Gespeichert wird nur der Name, das Geheimnis bleibt im Schlüsselspeicher. Die Unterprojekte eines Hauptprojekts nutzen immer dieselben Zugangsdaten wie das Hauptprojekt; die Karte erscheint deshalb nur beim Hauptprojekt. Während ein Scan läuft, lässt sich die Wahl nicht ändern. Ein Ordnerprojekt hat keine Zugangsdaten und keine Karte.
 
 ### Was CodeSkimr mit dem Geheimnis tut
 
@@ -84,7 +90,7 @@ Ein zweites Geheimnis gibt es: das **Installations-Token** (`csk_` und 64 Hexzif
 
 | Code      | Was geschah                                                                                                                    | Was tun                                                                                                                                                                                           |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SRC-401` | die Gegenstelle verlangt eine Anmeldung, und keine ist verfügbar                                                               | Zugangsangabe anlegen ([siehe oben](#zugangsdaten)) und mit `--credential` angeben, oder den Credential-Helper des Systems prüfen                                                                 |
+| `SRC-401` | die Gegenstelle verlangt eine Anmeldung, und keine ist verfügbar                                                               | Zugangsangabe anlegen ([siehe oben](#zugangsdaten)) und mit `--credential` angeben, oder prüfen, ob das Repository öffentlich ist                                                                 |
 | `SEC-201` | die genannte Zugangsangabe ist nicht im Schlüsselspeicher                                                                      | mit `credential set` oder `credential login` anlegen                                                                                                                                              |
 | `SEC-202` | der Schlüsselspeicher-Eintrag ist beschädigt                                                                                   | mit `credential delete` löschen und neu anlegen                                                                                                                                                   |
 | `NET-601` | die Anmeldung im Browser wurde nicht abgeschlossen                                                                             | `credential login` wiederholen und rechtzeitig bestätigen                                                                                                                                         |

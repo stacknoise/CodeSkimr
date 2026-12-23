@@ -9,7 +9,9 @@ mod ai;
 mod analysis;
 mod annotations;
 mod architecture;
+mod autostart;
 mod bridges;
+mod browse;
 mod catalog;
 mod clock;
 mod code_map;
@@ -19,9 +21,12 @@ mod consent;
 mod container;
 mod credentials;
 mod digest;
+mod editor_keys;
 mod explain_answers;
 mod flow;
 mod freshness;
+mod git_history;
+mod groups;
 mod highlight;
 mod hotspots;
 mod indexer;
@@ -34,6 +39,7 @@ mod memory;
 mod mentions;
 mod outline;
 mod pattern_languages;
+mod project_login;
 mod query;
 mod references;
 mod report;
@@ -41,6 +47,7 @@ mod rescan;
 mod retention;
 mod scan_lock;
 mod scope;
+mod signature_languages;
 mod similarity;
 mod source;
 mod states;
@@ -53,7 +60,7 @@ mod version;
 
 pub use ai::{
     AiAnswer, AiExplainer, AiOutput, AiProvider, AiRequest, AiSubject, AnswerLanguage, DetailLevel,
-    ExplainAi,
+    ExplainAi, ReviewFocus,
 };
 pub use analysis::{
     AnalyzeRequest, FileAnalyzer, FileFacts, MetricsCalculator, PendingReference, Reach, Receiver,
@@ -64,8 +71,10 @@ pub use annotations::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnnotationCreation, AnnotationFilter,
     AnnotationStore, AnnotationUpdate,
 };
-pub use architecture::{ArchitectureSettings, FileText, ProjectFileText};
+pub use architecture::{ArchitectureSettings, FileText, ProjectFileText, RepoFileAdoption};
+pub use autostart::Autostart;
 pub use bridges::{BridgeSymbols, StoredSymbol};
+pub use browse::{BrowsedFolder, BrowsedLanguage, FolderBrowser, GitBrowser};
 pub use catalog::{
     Compaction, DatabaseInfo, DatabaseSizes, DatabaseState, FreeSpace, LanguageShare,
     ProjectCatalog, ProjectOverview, SpaceUse, SyntaxErrorFile, SyntaxErrorSymbol,
@@ -78,11 +87,15 @@ pub use consent::{
     ConsentGrant, ConsentRecord, ConsentStore, ContainerChoice, ContainerGrant, RunPermit,
 };
 pub use container::{
-    ContainerEngine, CopyIn, CopyOut, EngineExit, EngineFailure, EngineKind, RUN_OUTPUT_FOLDER,
-    RUN_PROJECT_FOLDER,
+    ContainerEngine, CopyIn, CopyOut, EngineExit, EngineFailure, EngineKind, Injected,
+    RUN_OUTPUT_FOLDER, RUN_PROJECT_FOLDER,
 };
 pub use credentials::{AuthError, Credential, CredentialStore, FIELD_SEPARATOR, LockedSecret};
 pub use digest::ContentDigest;
+pub use editor_keys::{
+    EditorKeyDigest, EditorKeyId, EditorKeyInfo, EditorKeyStore, EditorKind, LiveEditorKey,
+    NewEditorKey, PairingStarter, PairingState, StartedPairing,
+};
 pub use explain_answers::{
     AnswerHit, AnswerQuery, AnswerToKeep, EXPLAIN_ANSWER_MAX_CHARS,
     EXPLAIN_ANSWERS_MAX_PER_PROJECT, EXPLAIN_SEARCH_MAX_CHARS, EXPLAIN_SEARCH_MAX_HITS,
@@ -91,6 +104,8 @@ pub use explain_answers::{
 };
 pub use flow::FlowReader;
 pub use freshness::{Freshness, ProjectFreshness};
+pub use git_history::{GitHistoryReader, GitHistoryStore, HistoryRead};
+pub use groups::{GroupList, ProjectGroup, ProjectGroups, SubFolders, SubProjectRequest};
 pub use highlight::{Coloured, SyntaxHighlighter, TokenClass, TokenSpan};
 pub use hotspots::{FileHistory, FilePoint, HotspotFile, Hotspots, ScanChange};
 pub use indexer::{
@@ -107,13 +122,14 @@ pub use jobs::{JobEnd, JobLimits, JobProgress, JobRegister, JobRow, JobStart};
 pub use keys::{KeyEntry, KeyKind, KeySearch, ProjectKeys};
 pub use level2::{ImportRequest, Imported, ReferenceImporter};
 pub use mcp_log::{
-    McpCall, McpCallRow, McpLog, McpLogChoices, McpLogColumn, McpLogFilter, McpLogLevel,
-    McpLogLimits, McpLogSort, McpLogStats, McpObserver, McpState, McpTransport,
+    McpAnswer, McpAnswers, McpCall, McpCallRow, McpLog, McpLogChoices, McpLogColumn, McpLogFilter,
+    McpLogLevel, McpLogLimits, McpLogSort, McpLogStats, McpObserver, McpState, McpTransport,
 };
 pub use memory::{MemoryGauge, MemoryLimit, MemoryWatch};
 pub use mentions::{Mention, MentionLimits, Mentions, NameMentions};
 pub use outline::{CodeOutline, MemberRow, OutlineNode};
 pub use pattern_languages::{FixedPatternLanguages, PatternLanguages};
+pub use project_login::ProjectLogins;
 pub use query::{
     CodeIndex, CodeSpan, FileHit, MemberRef, ScanEntry, SearchHit, StepTime, SymbolDetail,
     SymbolKey, TypeFocus, TypeNeighbour,
@@ -128,9 +144,11 @@ pub use rescan::{LeftOut, PathsReport, ProjectScanner, Rescanned, SkippedFile};
 pub use retention::RetentionStore;
 pub use scan_lock::{ScanLockGuard, ScanLocks};
 pub use scope::{FolderLister, ListedFile, ScopeStore};
+pub use signature_languages::{FixedSignatureLanguages, SignatureLanguages, SignatureRules};
 pub use similarity::{SimilarHit, SimilarQuery, SimilarityIndex};
 pub use source::{
-    DiscoveredFile, Excerpt, FetchedSource, FileDiscovery, SourceProvider, SourceText,
+    DiscoveredFile, Excerpt, FetchedSource, FileDiscovery, SourceHold, SourceProvider, SourceRoot,
+    SourceRoots, SourceText, SubPlacement,
 };
 pub use states::{SameName, SymbolState, SymbolStates};
 pub use statistics::{

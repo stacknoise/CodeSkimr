@@ -46,6 +46,8 @@ pub struct TypeFacts {
     pub kind: SymbolKind,
     /// The path of its file.
     pub path: String,
+    /// Whether it is static: a Kotlin `object` or a static class.
+    pub is_static: bool,
     /// The types it extends or implements directly.
     pub bases: Vec<SymbolId>,
     /// The types that its members use (fields, parameters, return types).
@@ -278,24 +280,49 @@ fn wrapper(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<Pa
     places
 }
 
-/// A type with a hidden constructor and a static member that hands out the instance.
+/// Whether the member is a hidden constructor.
+fn hides_constructor(member: &MemberFacts) -> bool {
+    member.kind == SymbolKind::Constructor
+        && matches!(
+            member.visibility,
+            Some(Visibility::Private | Visibility::Protected)
+        )
+}
+
+/// Whether the member is a static accessor that the rule's member hints name.
+fn hands_out(rule: &PatternRule, member: &MemberFacts) -> bool {
+    member.is_static
+        && member.kind != SymbolKind::Constructor
+        && (rule.member_hints.is_empty() || hinted(&member.name, rule.member_hints))
+}
+
+/// Whether the member is a field or a constant that the rule's member hints name: the place where
+/// the instance is kept.
+fn keeps_instance(rule: &PatternRule, member: &MemberFacts) -> bool {
+    matches!(member.kind, SymbolKind::Field | SymbolKind::Constant)
+        && !rule.member_hints.is_empty()
+        && hinted(&member.name, rule.member_hints)
+}
+
+/// Whether a type is one instance by its structure (ADR 0227, amendment 2026-12-16): a hidden constructor and an
+/// accessor; an accessor next to the field that keeps the instance (Python has no hidden
+/// constructor); or a static type of the kind of a Kotlin `object` whose name says so.
+fn is_single(rule: &PatternRule, found: &TypeFacts) -> bool {
+    let accessor = found.members.iter().any(|member| hands_out(rule, member));
+    let hidden = found.members.iter().any(hides_constructor);
+    let kept = found
+        .members
+        .iter()
+        .any(|member| keeps_instance(rule, member));
+    (accessor && (hidden || kept)) || (found.is_static && hinted(&found.name, rule.type_hints))
+}
+
+/// A type that is one instance of its own, with an accessor that hands it out.
 fn single_instance(rule: &PatternRule, types: &[TypeFacts]) -> Vec<PatternPlace> {
-    let hidden = |member: &MemberFacts| {
-        member.kind == SymbolKind::Constructor
-            && matches!(
-                member.visibility,
-                Some(Visibility::Private | Visibility::Protected)
-            )
-    };
-    let hands_out = |member: &MemberFacts| {
-        member.is_static
-            && member.kind != SymbolKind::Constructor
-            && (rule.member_hints.is_empty() || hinted(&member.name, rule.member_hints))
-    };
     types
         .iter()
         .filter(|found| rule.base_kinds.contains(&found.kind))
-        .filter(|found| found.members.iter().any(hidden) && found.members.iter().any(hands_out))
+        .filter(|found| is_single(rule, found))
         .map(|found| {
             place(
                 rule,

@@ -34,6 +34,9 @@ const [answer, setAnswer] = createSignal<ChangeAnswer | null>(null);
 const [failure, setFailure] = createSignal<Failure | null>(null);
 const [reading, setReading] = createSignal(false);
 const [picked, setPicked] = createSignal<Selection>(NO_SELECTION);
+/** The pair the registry chose when nothing was picked: while the user keeps it, a scan that ends
+ * moves it on to the newest pair (ADR 0275). */
+let defaultPair: Selection | null = null;
 const [rowKey, setRowKey] = createSignal<string | null>(null);
 const [onlyOpen, setOnlyOpen] = createSignal(true);
 const [kinds, setKinds] = createSignal<string[]>([]);
@@ -259,13 +262,38 @@ function shown(list: SnapshotListAnswer, wanted: Selection, read: ChangeAnswer):
   };
 }
 
+/** Shows a comparison that was read: the answer, the pair the selectors name and the row. */
+function showRead(
+  project: number,
+  list: SnapshotListAnswer,
+  wanted: Selection,
+  read: ChangeAnswer | null,
+): void {
+  forgetMetrics();
+  setAnswer(read);
+  rememberKinds(read);
+  const pair = read === null ? NO_SELECTION : shown(list, wanted, read);
+  defaultPair = wanted.base === null && wanted.target === null ? pair : defaultPair;
+  setPicked(pair);
+  keepRow(read);
+  if (tab() === TAB.metrics) {
+    void loadMetrics(project);
+  }
+}
+
 /** Reads the snapshots of the project and, if there are two, their comparison with the usages the
  * difference hits (`scans.impact` also holds everything `scans.compare` has, so one call serves
  * both views). Without `wanted` the registry compares the newest scan with the one before it. */
-export async function loadChange(project: number, wanted: Selection = picked()): Promise<void> {
+export async function loadChange(
+  project: number,
+  wanted: Selection = picked(),
+  quiet = false,
+): Promise<void> {
   const mine = ++latest;
   loadedFilter = JSON.stringify(requestFilter());
-  setReading(true);
+  // A reading that a scan caused shows no wait: the screen keeps what it shows until the new
+  // answer is there (ADR 0275).
+  setReading(!quiet);
   setFailure(null);
   try {
     const list = await runCommand<SnapshotListAnswer>(COMMAND.list, { project });
@@ -278,14 +306,7 @@ export async function loadChange(project: number, wanted: Selection = picked()):
         ? null
         : await runCommand<ChangeAnswer>(COMMAND.impact, inputOf(project, list, wanted));
     if (mine === latest) {
-      forgetMetrics();
-      setAnswer(read);
-      rememberKinds(read);
-      setPicked(read === null ? NO_SELECTION : shown(list, wanted, read));
-      keepRow(read);
-      if (tab() === TAB.metrics) {
-        void loadMetrics(project);
-      }
+      showRead(project, list, wanted, read);
     }
   } catch (error) {
     if (mine === latest) {
@@ -297,6 +318,16 @@ export async function loadChange(project: number, wanted: Selection = picked()):
       setReading(false);
     }
   }
+}
+
+/** Reads the comparison again because a scan ended while the screen is open, without a wait on the
+ * screen. A user who kept the pair the registry chose is moved on to the newest pair; one who picked
+ * scans keeps them. The selected row and the scrolls stay (ADR 0275). */
+export function refreshChange(project: number): Promise<void> {
+  const now = picked();
+  const keeps =
+    defaultPair === null || now.base !== defaultPair.base || now.target !== defaultPair.target;
+  return loadChange(project, keeps ? now : NO_SELECTION, true);
 }
 
 /** Reads the comparison again if the filter or the sort holds back other symbols than the answer
@@ -357,6 +388,7 @@ export function enterChange(restored: ChangeAddress | null = null): Selection {
 /** Forgets what was read, when the screen is left. */
 export function resetChange(): void {
   latest += 1;
+  defaultPair = null;
   forgetMetrics();
   setScans(null);
   setAnswer(null);

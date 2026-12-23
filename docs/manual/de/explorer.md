@@ -20,8 +20,10 @@ Die Abschnitte unten beschreiben jeden dieser Schritte.
 Schicht, Namensraum, Typ; unter einem Typ die Gruppen „Felder usw.“ und „Methoden“ sowie verschachtelte Typen mit ihren Membern. Typen, die zu keiner Schicht gehören, stehen zuletzt. Am Anfang ist alles zugeklappt und die Übersicht des Projekts zu sehen.
 
 - Ein Klick auf das Dreieck klappt nur auf oder zu. Ein Klick auf einen nicht gewählten Typ wählt ihn aus; ein Klick auf den gewählten Typ klappt ihn auf oder zu. Gruppen klappen von selbst auf und zu. Eine Auswahl ändert nie, was sonst offen ist.
+- Auf jeder Ebene des Baums stehen die Einträge alphabetisch (ohne Unterschied bei Groß- und Kleinschreibung): Namensräume, Typen und die Member in ihren Gruppen. Die Schichten behalten die Reihenfolge der Konfiguration.
 - Der Filter über dem Baum behält die Typen, deren Name den Text enthält, mit aufgeklappter Schicht und aufgeklapptem Namensraum.
 - Tasten: `↑` `↓` bewegen, `→` klappt auf (oder geht zum ersten Kind), `←` klappt zu (oder geht zum Elternknoten), `Pos1` und `Ende` springen, `Enter` und `Leertaste` wählen oder klappen, `Strg+←` klappt alles zu, `Strg+.` zeigt die Auswahl.
+- Am rechten Rand zeigt der Baum zwei Spalten mit Kopf: **Sprachen** (Kürzel der Sprachen) und **Anzahl**. Ziehen Sie den Griff links neben einem Spaltenkopf (oder nutzen Sie die Pfeiltasten), um die Spalte zu verbreitern oder zu verschmälern; ein Doppelklick stellt die Standardbreite wieder her. Die Breiten bleiben gespeichert. Bei schmalem Baum behalten die Zahlen ihren Platz, die Sprachkürzel weichen zuerst.
 
 Der Baum ist virtualisiert: Er bleibt auch bei Hunderttausenden Einträgen schnell.
 
@@ -38,7 +40,7 @@ Sprachen der Basis-Stufe ([Übersicht](index.md)) haben keinen Wartbarkeitsindex
 Die rechte Spalte zeigt Datei, Position und Code des gewählten Members (oder des Typs).
 
 - Der Code wird **so, wie er jetzt ist**, aus dem Projektordner gelesen, nicht aus dem Scan. Haben Sie die Datei seitdem bearbeitet, können Zeilen bis zum nächsten Scan verschoben sein. Ein Hinweis über dem Code sagt es, wenn sich die Datei seit dem letzten Scan geändert hat; scannen Sie das Projekt dann neu.
-- Nur ein Projekt, das ein Ordner auf Ihrem Rechner ist, hat Quelltext. Bei einem Git-Projekt sagt die Spalte das.
+- Der Quelltext kommt aus dem Ordner des Projekts; bei einem Git-Projekt aus der Kopie, die CodeSkimr im eigenen Datenordner hält, im Stand des letzten Abrufs. Fehlt diese Kopie (zum Beispiel von Hand gelöscht), sagt die Spalte das bis zum nächsten Scan.
 - Eine fehlende Datei ergibt `SRC-201`, eine Datei über 16 MiB `SRC-501`. Pfade außerhalb des Projektordners werden abgelehnt, auch über Verknüpfungen.
 - Eine Deklaration wird immer ganz gezeigt; nur eine Sicherheitsgrenze von 100 000 Zeilen kürzt, mit Hinweis.
 - Springen Sie aus einer Liste hierher, die eine Zeile zeigt (Verwendungen, Regeln, Konventionen, Syntaxfehler), öffnet der Baum links bis zum Symbol und markiert es. Der Code zeigt diese Zeile auf einem farbigen Band in der Mitte der Spalte.
@@ -71,7 +73,7 @@ Der Reiter **Erklärung** zeigt den Code mit Zeilennummern neben einem **Ablaufd
 Wählen Sie im Explorer eine Funktion, Methode oder einen Konstruktor, dann erscheint über der Quelltext-Spalte der Schalter für die Erklärung.
 
 - Bei einer gewählten Funktion, Methode oder einem Konstruktor hat die Quelltext-Spalte einen Schalter **Quelltext | Erklärung**.
-- Bei einem Member, das keine Funktion ist (Feld, Eigenschaft, Konstante, Ereignis, Enum-Wert, Typalias, verschachtelter Typ), ist **Erklärung** wählbar, aber nur als KI-Erklärung; **Sequenz** ist ausgegraut. Bei Namespaces und Modulen sind beide ausgegraut; der Tooltip nennt den Grund, der Quelltext bleibt.
+- Bei einem Member, das keine Funktion ist (Feld, Eigenschaft, Konstante, Ereignis, Enum-Wert, Typalias, verschachtelter Typ), ist **Erklärung** wählbar, aber nur als KI-Erklärung; **Sequenz** ist ausgegraut. Bei Namespaces und Modulen ist **Erklärung** als KI-Erklärung einer Übersicht ihrer Kinder wählbar; **Sequenz** ist ausgegraut (der Tooltip nennt den Grund).
 - Der gewählte Reiter bleibt, wenn Sie eine andere Methode wählen.
 
 ### Aufbau
@@ -91,6 +93,7 @@ Wie es gezeichnet wird:
 - Die Linien laufen gerade und rechtwinklig: senkrecht aus dem Kasten, Sprünge zur Seite nur in der Lücke zwischen zwei Zeilen, die Rückwege von Schleifen außen um die rechte Seite.
 - Hinweise über dem Diagramm erscheinen, wenn sie zutreffen: Die Datei hat sich seit dem letzten Scan geändert, die Zeilen passen also womöglich nicht zum Diagramm (neu scannen). Die Funktion hat mehr Knoten, als die Einstellung `explain.flow.max_nodes` erlaubt: Dann sind die inneren Zweige zu gestrichelten Kästen eingeklappt („3 Schritte eingeklappt“), die sich per Klick öffnen. Oder der Code ist länger als die gezeigten Zeilen.
 - Eine Sprache ohne Ablaufbeschreibung hat kein Ablaufdiagramm: der Eintrag ist im Dialog „Darstellung wählen“ ausgegraut. Ist die KI-Erklärung eingerichtet, öffnet sie sich sofort und arbeitet mit dem Quelltext der Methode; sonst stehen ein Hinweis und der Quelltext da.
+- In Kotlin zeigt eine `for`- oder `while`-Schleife, deren Körper keine Klammern hat und in der nächsten Zeile beginnt, im Diagramm keinen Körper (die Kotlin-Grammatik liest ihn als nächste Anweisung); mit Klammern wird die Schleife vollständig gezeichnet. `forEach`, `repeat` und andere Aufrufe mit Lambda sind ein Schritt.
 
 ### Bedienung
 
@@ -158,6 +161,50 @@ Für eine gewählte Funktion, Methode oder einen Konstruktor bietet der Umschalt
 ### Beispiel
 
 `OrderService.Submit` ruft `Validate` (gleiche Klasse), dann `PaymentGateway.Charge`, danach `Mailer.Send`. Sie sehen, dass `Charge` einen Rückgabepfeil hat und `Send` in einem Rahmen **wenn** steht: Eine Mail geht nur unter einer Bedingung hinaus. Tiefe 3 zeigt zusätzlich, dass `Charge` eine Bank-Schnittstelle aufruft.
+
+## KI Codereview
+
+Der KI Codereview schickt den Code eines Symbols, eines Moduls oder eines Namespace an Ihren KI-Anbieter und listet, was das Modell findet: Fehler, Risiken, schwer wartbare Stellen. Er ist ein Zusatz, standardmäßig aus, und nutzt die Einrichtung der KI-Erklärung. Nichts wird gespeichert: Das Ergebnis bleibt im Arbeitsspeicher des Programms, bis Sie es beenden.
+
+### So öffnen
+
+Der Reiter **KI Codereview** steht neben **Sequenz**. Er ist ausgegraut, bis Sie die KI in den Einstellungen (Reiter **KI-Erklärung**) eingerichtet haben; der Tooltip sagt das. Er gibt es für jedes Symbol mit Code und für Module und Namespaces.
+
+### Aufbau
+
+- **Startseite.** Das Öffnen des Reiters sendet nichts. Links steht, was gesendet wird (Symbol, Umfang, Anbieter, die Prüfung auf Schlüssel vor dem Senden) und was nicht. Rechts stehen die Anweisung an die KI und der genaue Code, so wie er gesendet wird. Das Dropdown **Schwerpunkt** (Allgemein, Fehler und Sicherheit, Wartbarkeit, Leistung) ändert die Anweisung.
+- **Modul oder Namespace.** Sie haben keinen eigenen Text, deshalb geht der ganze Code ihrer Dateien hinaus. Die Startseite listet dann die Dateien mit je einem Haken, mit Pfad unterhalb des Projektordners und Zeilenzahl. Dateien, die generiert aussehen, sind aus; Sie können sie anhaken. Dateien, die sensibel aussehen (nach Name, etwa `.env` oder `*.pem`, oder weil im Text ein Geheimnis gefunden wurde), werden mit Grund ausgelassen und lassen sich nicht anhaken. Auch eine Datei, die nicht lesbar oder zu groß ist oder außerhalb des Projektordners liegt, wird ausgelassen. **Text ansehen** zeigt den genauen Text einer Datei, wie er gesendet wird. Ein Balken zeigt den Umfang gegen die Grenze; über der Grenze startet der Review nicht, und es wird nichts abgeschnitten, nehmen Sie also Haken weg. **Ganzen Code senden und Review starten** startet den Review sofort; unter dem Knopf steht, an wen der Code geht. Jede Änderung der Haken holt eine neue Vorschau.
+- **Läuft.** Der Review läuft im Hintergrund. Sie dürfen die Ansicht wechseln; er steht auch im Panel **Hintergrundprozesse**, wo Sie ihn abbrechen können. Der Anbieter rechnet bereits Gesendetes trotzdem ab.
+- **Ergebnis.** Links der Code mit den markierten Zeilen, rechts die Befunde mit Schwere, Titel, Zeilen und Text. Bei einem Modul oder Namespace wählt das Dropdown **Datei**, welche Datei Sie sehen, und ein Befund öffnet seine eigene Datei.
+
+### Bedienung
+
+- **Review starten** sendet den Code, den Sie auf der Startseite gesehen haben. Beim Start wird der Code erneut geprüft; weicht er von dem ab, was die Seite zeigte, wird nichts gesendet.
+- Ein Klick auf einen Befund oder **Zeilen zeigen** markiert seine Zeilen; ein Klick auf eine Zeile markiert den Befund, der sie abdeckt. Ein Befund, dessen Zeilen oder Datei nicht zum gesendeten Code gehörten, hat keinen Link.
+- **Aufgabe anlegen** macht aus einem Befund eine Aufgabe am Symbol, nachdem Sie den Text gelesen und ggf. geändert haben. Die Aufgabe trägt die Marke **Aus KI Codereview**; gespeichert wird nur die Aufgabe, nie der Code oder das Ergebnis.
+- **Als Text kopieren** legt die Befunde in die Zwischenablage. **Erneut ausführen** führt zurück zur Startseite; das alte Ergebnis bleibt sichtbar, bis das neue da ist.
+- Ist ein Review fertig, hat die Glocke in der Kopfzeile einen Eintrag **KI Codereview fertig** mit **Ansehen**, der zum Symbol und zum Reiter springt. Ein laufender Review hat dort **Abbrechen**. Solange Sie den Reiter dieses Symbols ansehen, gibt es keinen Eintrag.
+
+### Was Sie ablesen können
+
+| Frage                             | Antwort                                                                                                      |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Was verlässt meinen Rechner?      | Die Liste links auf der Startseite und der Code rechts, sonst nichts; bei Einheiten die angehakten Dateien.  |
+| Welche Dateien gingen nicht raus? | Die Dateien mit der Marke ausgelassen oder generiert und ohne Haken, mit Grund.                              |
+| Wie groß ist es?                  | Zeilen, Zeichen und eine Schätzung der Token; der Balken zeigt den Anteil an der Grenze.                     |
+| Wie schwer wiegt ein Befund?      | Die Marke **hoch**, **mittel**, **niedrig** oder **Hinweis**.                                                |
+| Kann ich einem Befund trauen?     | Jedes Ergebnis sagt, dass es von einer KI stammt und Fehler enthalten kann. Prüfen Sie jeden Befund am Code. |
+
+### Beispiel
+
+Sie öffnen den Namespace `Shop.Domain`. Von 48 Dateien sind 47 angehakt, `Orders.Generated.cs` ist aus. Sie öffnen **Text ansehen** für `Customer.cs`, sehen nichts Geheimes und starten. Zehn Minuten später meldet die Glocke den fertigen Review. Im Ergebnis wählen Sie den Befund „Name wird nie gesetzt“, er öffnet `Customer.cs` und markiert Zeile 12, und **Aufgabe anlegen** legt ihn am Symbol ab.
+
+### Grenzen
+
+- Den Review gibt es nur in der Oberfläche, nicht auf der Konsole und nicht über MCP.
+- Ein Modul oder Namespace mit mehr als 2000 Dateien wird abgelehnt; es wird nichts abgeschnitten. Die Einheit ist für einen Review zu groß; prüfen Sie eine kleinere.
+- Die Größengrenze liegt standardmäßig bei 400.000 Zeichen (Einstellung `explain.ai.review_max_chars`); Sie ändern sie in der Konfigurationsdatei, nicht im Dialog und nicht in einem Projekt.
+- Der Anbieter darf den Text, den er erhält, nach seinen eigenen Regeln aufbewahren. Ein Review sendet mehr Quelltext als eine Erklärung.
 
 ## Zwei Symbole vergleichen
 
@@ -237,6 +284,8 @@ Der Explorer kann ein Member über einen Link in Ihrem Editor öffnen. Die Vorla
 
 Beide Listen haben eine Spalte **Symbol** mit dem Namen der Methode, Funktion oder Klasse, in der die Stelle steht (bei einer Deklaration das Symbol selbst), und daneben die Spalte **Pfad** mit dem vollen Namen. Ein Klick auf den Symbolnamen öffnet es im Explorer und schließt den Dialog. Bei Textzeilen bleiben beide Zellen leer, wenn die Zeile in keinem Symbol liegt.
 
+Die Textzeilen stehen nach Art geordnet: zuerst Code, den kein Index erklärt, dann `nameof`, Konfiguration, Dokumentation, Zeichenketten und zuletzt Kommentare. Über jeder Art steht eine Zeile mit der Art und der Zahl ihrer Zeilen (gezählt werden bis zu 5 000 Zeilen), so bleibt die Liste lesbar, auch wenn ein häufiges Wort viele Kommentartreffer hat. Sortieren Sie nach einer Spalte, verschwinden die Zeilen mit den Arten.
+
 Gut zu wissen:
 
 - Ein öffentliches Symbol ist markiert: Aufrufer außerhalb des Projekts sieht CodeSkimr nicht.
@@ -261,8 +310,8 @@ Ist sie eingerichtet, zeigt die Darstellung „KI-Erklärung“ den Code neben d
 
 **Welche Symbole sich erklären lassen**
 
-- Die KI erklärt Funktionen, Methoden und Konstruktoren, außerdem Typen (Klassen, Schnittstellen, Records, Structs, Enums) und Deklarationen ohne Rumpf (Felder, Eigenschaften, Konstanten, Ereignisse, Enum-Werte, Typaliase). Für Namespaces und Module gibt es keine Erklärung, sie haben keinen eigenen Text.
-- Wählen Sie einen Typ im Baum, zeigt die Typseite zwei Reiter: **Überblick** (Dokumentation, Kennzahlen und Tabelle der Member) und **Erklärung** (die KI erklärt den ganzen Typ). Bei Namespaces und Modulen ist **Erklärung** ausgegraut.
+- Die KI erklärt Funktionen, Methoden und Konstruktoren, außerdem Typen (Klassen, Schnittstellen, Records, Structs, Enums) und Deklarationen ohne Rumpf (Felder, Eigenschaften, Konstanten, Ereignisse, Enum-Werte, Typaliase). Namespaces und Module haben keinen eigenen Text: die KI erklärt eine Übersicht ihrer direkten Kinder (Art, Name, Signatur ohne Werte, erste Dokuzeile). Es gehen weder Code noch Dateipfade hinaus; Kinder aus Dateien mit sensiblen Namen bleiben draußen, die Vorschau nennt die Zahl der Kinder in der Übersicht.
+- Wählen Sie einen Typ im Baum, zeigt die Typseite zwei Reiter: **Überblick** (Dokumentation, Kennzahlen und Tabelle der Member) und **Erklärung** (die KI erklärt den ganzen Typ). Bei Namespaces und Modulen zeigt **Erklärung** die Übersicht der Kinder.
 - Ist ein Typ länger als die Grenze `explain.ai.max_chars`, geht nur ein Überblick hinaus: die erste Zeile des Typs und die erste Zeile jedes Members, ohne Rümpfe. Die Vorschau sagt es. Ein Typ knapp unter der Grenze geht dagegen ganz hinaus, mit allen Rümpfen.
 - Für Typen und Deklarationen gibt es weder Ablaufdiagramm noch Sequenz noch Pseudocode; diese Einträge sind ausgegraut.
 

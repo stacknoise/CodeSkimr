@@ -41,7 +41,7 @@ pub(crate) struct Fixture {
 }
 
 impl Fixture {
-    pub(super) fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self::installed(None)
     }
 
@@ -186,7 +186,8 @@ impl Fixture {
 }
 
 /// Every command of the registry, in the order the API lists them.
-const COMMAND_IDS: [&str; 147] = [
+const COMMAND_IDS: [&str; 181] = [
+    "agent_setup.get",
     "alerts.dismiss",
     "alerts.dismiss_all",
     "alerts.list",
@@ -201,6 +202,8 @@ const COMMAND_IDS: [&str; 147] = [
     "architecture.settings_get",
     "architecture.settings_set",
     "auth.me",
+    "autostart.set",
+    "autostart.status",
     "bridges.preview",
     "bridges.set",
     "bridges.show",
@@ -210,6 +213,7 @@ const COMMAND_IDS: [&str; 147] = [
     "conventions.baseline_edit",
     "conventions.baseline_entries",
     "conventions.check",
+    "conventions.findings",
     "conventions.markdown",
     "conventions.preview",
     "conventions.rules",
@@ -221,6 +225,13 @@ const COMMAND_IDS: [&str; 147] = [
     "credentials.login_list",
     "credentials.login_start",
     "credentials.set",
+    "editor.file_findings",
+    "editor.file_overview",
+    "editor.projects",
+    "editor.symbol_at",
+    "editors.list",
+    "editors.pairing_start",
+    "editors.revoke",
     "explain_ai.cache_clear",
     "explain_ai.key_delete",
     "explain_ai.key_set",
@@ -231,6 +242,14 @@ const COMMAND_IDS: [&str; 147] = [
     "explorer.source",
     "explorer.symbol",
     "export.html",
+    "git_history.clear",
+    "git_history.file",
+    "git_history.get",
+    "git_history.import",
+    "git_history.set",
+    "git_history.symbols",
+    "git_history.ticket",
+    "git_history.tickets",
     "graph.files",
     "graph.layers",
     "graph.module_places",
@@ -242,6 +261,7 @@ const COMMAND_IDS: [&str; 147] = [
     "instructions.for_place",
     "instructions.get",
     "instructions.import",
+    "instructions.inherited",
     "instructions.limits",
     "instructions.list",
     "instructions.reject",
@@ -261,6 +281,7 @@ const COMMAND_IDS: [&str; 147] = [
     "log.set_level",
     "log.status",
     "log.tail",
+    "mcp_log.answer",
     "mcp_log.clear",
     "mcp_log.export",
     "mcp_log.list",
@@ -272,20 +293,26 @@ const COMMAND_IDS: [&str; 147] = [
     "preferences.set",
     "project_file.open",
     "projects.add",
+    "projects.add_group",
+    "projects.add_subs",
+    "projects.adopt_repo_file",
+    "projects.browse",
+    "projects.browse_cancel",
     "projects.cancel",
     "projects.compact",
     "projects.database_sizes",
     "projects.folder_dialog",
+    "projects.groups",
     "projects.list",
     "projects.pick_folder",
     "projects.remove",
     "projects.rename",
     "projects.rescan",
+    "projects.set_credential",
     "projects.suggest_name",
     "projects.tools",
     "rename.preview",
     "retention.get",
-    "retention.set",
     "retention.set_recent",
     "rules.baseline_edit",
     "rules.baseline_entries",
@@ -294,6 +321,7 @@ const COMMAND_IDS: [&str; 147] = [
     "rules.preview",
     "rules.set",
     "rules.show",
+    "scans.ambiguous_places",
     "scans.compare",
     "scans.impact",
     "scans.impact_markdown",
@@ -309,7 +337,9 @@ const COMMAND_IDS: [&str; 147] = [
     "search.similar",
     "settings.effective",
     "settings.list_preview",
+    "snapshots.delete",
     "snapshots.list",
+    "snapshots.resolve_base",
     "stats.change_coupling",
     "stats.code_map",
     "stats.drift",
@@ -323,6 +353,10 @@ const COMMAND_IDS: [&str; 147] = [
     "symbols.explain_ai",
     "symbols.path",
     "symbols.path_reach",
+    "symbols.review_ai_cancel",
+    "symbols.review_ai_get",
+    "symbols.review_ai_preview",
+    "symbols.review_ai_start",
     "symbols.sequence",
     "tests.for_symbol",
     "tests.untested",
@@ -510,7 +544,7 @@ fn an_unknown_project_cannot_be_scanned() {
     assert_eq!(result, Err("PRJ-201"));
 }
 
-pub(super) fn added(fixture: &Fixture) -> u64 {
+pub(crate) fn added(fixture: &Fixture) -> u64 {
     let scanned = fixture
         .call("projects.add", json!({ "source": fixture.folder() }))
         .unwrap();
@@ -1030,6 +1064,67 @@ fn the_source_of_a_type_and_of_a_member_comes_from_the_project_folder() {
     );
 }
 
+/// Turns the scanned folder project `id` into a Git project whose clone is a copy of the folder,
+/// or into one without a clone when `clone` is false.
+fn made_git_project(fixture: &Fixture, id: u64, clone: bool) {
+    let store = SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap();
+    let url = codeskimr_domain::GitUrl::new("https://example.org/demo.git").unwrap();
+    let branch = codeskimr_domain::BranchName::new("main").unwrap();
+    if clone {
+        let target = codeskimr_source::GitCache::new(fixture.locations.git_cache())
+            .checkout_dir(&url, &branch);
+        fs::create_dir_all(&target).unwrap();
+        for entry in fs::read_dir(fixture.folder()).unwrap() {
+            let entry = entry.unwrap();
+            fs::copy(entry.path(), target.join(entry.file_name())).unwrap();
+        }
+    }
+    let project = Project {
+        id: ProjectId::new(id),
+        name: ProjectName::new("app").unwrap(),
+        source: ProjectSource::Git {
+            url,
+            branch,
+            credential: None,
+        },
+        layers: Vec::new(),
+    };
+    store.save_project(&project).unwrap();
+}
+
+#[test]
+fn the_source_of_a_git_project_comes_from_its_clone() {
+    let fixture = Fixture::new();
+    let project = added(&fixture);
+    let id = type_id(&fixture, project);
+    made_git_project(&fixture, project, true);
+    let shown = fixture
+        .call(
+            "explorer.source",
+            json!({ "project": project, "symbol": id }),
+        )
+        .unwrap();
+    assert_eq!(shown["available"], true);
+    assert_eq!(shown["lines"][0], "public class Calculator");
+    assert_eq!(shown["stale"], false);
+}
+
+#[test]
+fn a_git_project_without_a_clone_has_no_source_to_show() {
+    let fixture = Fixture::new();
+    let project = added(&fixture);
+    let id = type_id(&fixture, project);
+    made_git_project(&fixture, project, false);
+    let shown = fixture
+        .call(
+            "explorer.source",
+            json!({ "project": project, "symbol": id }),
+        )
+        .unwrap();
+    assert_eq!(shown["available"], false);
+    assert_eq!(shown["lines"], json!([]));
+}
+
 #[test]
 fn short_pieces_of_code_are_coloured_by_the_language_of_their_file() {
     let fixture = Fixture::new();
@@ -1151,7 +1246,7 @@ fn the_source_of_a_project_without_a_scan_is_refused() {
 
 const CALLER: &str = "namespace Demo;\n\npublic class Checkout\n{\n    public int Total(Calculator calculator)\n    {\n        return calculator.Add(1, 2);\n    }\n}\n";
 
-pub(super) fn member_id(fixture: &Fixture, project: u64, name: &str) -> Value {
+pub(crate) fn member_id(fixture: &Fixture, project: u64, name: &str) -> Value {
     let id = type_id(fixture, project);
     fixture
         .call(
@@ -1678,6 +1773,8 @@ fn a_rename_preview_lists_places_and_text_hits_and_changes_nothing() {
     assert_eq!(preview["sites"][1]["code"], "return calculator.Add(1, 2);");
     assert_eq!(preview["text_hits"][0]["path"], "NOTES.md");
     assert_eq!(preview["text_hits"][0]["kind"], "documentation");
+    assert_eq!(preview["text_kinds"][0]["kind"], "documentation");
+    assert_eq!(preview["text_kinds"][0]["count"], 1);
     assert_eq!(
         fs::read_to_string(fixture.root.path().join("app/NOTES.md")).unwrap(),
         "Call Add first.\n"

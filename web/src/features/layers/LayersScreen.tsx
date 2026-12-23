@@ -187,9 +187,6 @@ function SaveRow(props: { project: number }) {
 
 /** The text that says why there is nothing to edit, `null` if the editor can be shown. */
 function blocked(data: LayersData): string | null {
-  if (!data.editable) {
-    return t(I18N_KEYS.LAYERS_NOT_EDITABLE);
-  }
   return data.scanned ? null : t(I18N_KEYS.LAYERS_NOT_SCANNED);
 }
 

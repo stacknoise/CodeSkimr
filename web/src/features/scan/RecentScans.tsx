@@ -57,7 +57,7 @@ function Table(props: { scans: readonly ScanEntry[] }) {
     sortedBy(props.scans, recentOrder(), recentValue, currentLanguage()),
   );
   return (
-    <div class={styles.wrap}>
+    <div class={`${styles.wrap} ${styles.scroll}`}>
       <table class={styles.table} {...columns.attrs()}>
         <ColumnWidths columns={columns} />
         <thead>

@@ -79,6 +79,36 @@ For the module `billing` there is an instruction "Never round amounts before the
 - A text may have 32 KiB; there are limits for the number of documents, open proposals and writes per minute (`INS-501`, `INS-502`).
 - Every text is masked for secrets before it is stored; still, do not write secrets into an instruction.
 
+## Main projects and sub projects
+
+A main project holds the instructions that apply to all of its sub projects; each sub project adds its own.
+
+### How to open
+
+Open the page "Instructions" of the main project or of one of its sub projects.
+
+### Layout
+
+- In a sub project a block "Inherited from <main project>" sits above the list. It shows the approved texts of the main project, each one can be opened to read it. It is read-only.
+- In a main project a note says that its approved texts reach all sub projects.
+
+### Controls
+
+- Write and approve the texts for all sub projects on the page of the main project, in the scope "whole project" and with the visibility "all agents".
+- Agents that write for the main project (`applies_to: sub_projects`) only ever make proposals, which you review as usual.
+
+### What you can read
+
+| Question                                      | Answer                                                                      |
+| --------------------------------------------- | --------------------------------------------------------------------------- |
+| What does a sub project get besides its own?  | The block "Inherited from": approved texts that a person wrote or approved. |
+| Does a proposal of the main project reach it? | No. Only approved text for all agents; never proposals or your own drafts.  |
+| How much room does the inherited text take?   | At most a third of what an agent is handed; the own text keeps the rest.    |
+
+### Example
+
+The main project "Shop" says "Call `check_conventions` before every commit". The sub project `api` shows this text in the block "Inherited from Shop", and an agent that asks for the instructions of `api` gets it after the own texts of `api`.
+
 ## Instructions in the explorer
 
 In the explorer a tab shows what agents are told when they change the selected symbol.
@@ -132,7 +162,7 @@ Open the page "Instructions" and choose the tab **Proposals**. The number on the
 
 ### Controls
 
-- Select a proposal to read it.
+- Select a proposal (a click on its row) to read it: it opens in a popup over the list. Esc, the cross or a click beside the popup closes it without a decision.
 - "Approve" stays grey until you confirm that you read the whole text; it then becomes an instruction for all agents.
 - "Edit and approve" lets you change the text first.
 - "Reject" throws the proposal away and keeps the approved text.

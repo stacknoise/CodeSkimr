@@ -149,7 +149,7 @@ describe("the annotation targets of the rows", () => {
   it("name the symbol of a namespace, a type and a member by kind and qualified name", () => {
     const rows = buildRows(OUTLINE, expanded, new Map([[1, ORDER]]), "", LABELS);
     const namespace = rows.find((row) => row.label === "Domain" && row.kind === "namespace");
-    const type = rows.find((row) => row.kind === "type");
+    const type = rows.find((row) => row.kind === "type" && row.label === "Order");
     const member = rows.find((row) => row.kind === "member" && row.label === "Total");
     expect(namespace?.target).toEqual({ kind: "namespace", name: "App.Domain" });
     expect(type?.target).toEqual({ kind: "class", name: "Order" });
@@ -158,8 +158,33 @@ describe("the annotation targets of the rows", () => {
 
   it("give a folded namespace and type the name whose critical symbols below are counted", () => {
     const rows = buildRows(OUTLINE, expanded, new Map([[1, ORDER]]), "", LABELS);
-    expect(rows.find((row) => row.kind === "type")?.scope).toBe("Order");
+    expect(rows.find((row) => row.label === "Order")?.scope).toBe("Order");
     expect(rows.find((row) => row.kind === "namespace")?.within).toEqual(["Order", "IOrder"]);
+  });
+
+  it("count the critical symbols of a closed module by the shortened name its members carry", () => {
+    const module = {
+      id: 7,
+      name: "planner",
+      qualified_name: "rust::src::planning::planner",
+      kind: "module",
+      members: 2,
+      language: "rust",
+      member_scope: "rust::planning::planner",
+    };
+    const outline: Outline = {
+      ...OUTLINE,
+      layers: [{ name: "Domain", namespaces: [{ name: "rust::src::planning", types: [module] }] }],
+    };
+    const rows = buildRows(outline, new Set([layerKey("Domain")]), new Map(), "", LABELS);
+    expect(rows.find((row) => row.kind === "layer")?.within).toEqual([
+      "rust::src::planning::planner",
+      "rust::planning::planner",
+    ]);
+    expect(rows.find((row) => row.kind === "namespace")?.within).toEqual([
+      "rust::src::planning::planner",
+      "rust::planning::planner",
+    ]);
   });
 
   it("give a group the qualified names of its members, and a layer no symbol", () => {
@@ -188,6 +213,64 @@ describe("the description of a package", () => {
   });
 });
 
+/** The first type of the sample outline, and the namespace that has it. */
+function sampleParts() {
+  const space = OUTLINE.layers[0]?.namespaces[0];
+  const type = space?.types[0];
+  if (!space || !type) {
+    throw new Error("the sample outline has no type");
+  }
+  return { space, type };
+}
+
+describe("the languages below a row", () => {
+  it("are listed, sorted and without repeats, on the layer and on every namespace above them", () => {
+    const { space, type } = sampleParts();
+    const mixed: Outline = {
+      ...OUTLINE,
+      layers: [
+        {
+          name: "Domain",
+          namespaces: [
+            { ...space, name: "App.Core", types: [type, { ...type, id: 90, language: "python" }] },
+            { ...space, name: "App.Web", types: [{ ...type, id: 91, language: "typescript" }] },
+          ],
+        },
+      ],
+    };
+    const open = new Set([layerKey("Domain")]);
+    const rows = buildRows(mixed, open, new Map(), "", LABELS);
+    const of = (label: string) => rows.find((row) => row.label === label)?.languages;
+    expect(of("Domain")).toEqual(["csharp", "python", "typescript"]);
+    expect(of("App")).toEqual(["csharp", "python", "typescript"]);
+    const deeper = buildRows(
+      mixed,
+      new Set([...open, namespaceKey("Domain", "App")]),
+      new Map(),
+      "",
+      LABELS,
+    );
+    expect(deeper.find((row) => row.label === "Core")?.languages).toEqual(["csharp", "python"]);
+    expect(deeper.find((row) => row.label === "Web")?.languages).toEqual(["typescript"]);
+  });
+
+  it("include the language of a namespace that is only a file module", () => {
+    const { space, type } = sampleParts();
+    const module = { ...type, id: 95, language: "python" };
+    const file: Outline = {
+      ...OUTLINE,
+      layers: [
+        {
+          name: "",
+          namespaces: [{ ...space, name: "pkg/mod.py", file: true, types: [], module }],
+        },
+      ],
+    };
+    const rows = buildRows(file, new Set(), new Map(), "", LABELS);
+    expect(rows.find((row) => row.label === "mod.py")?.languages).toEqual(["python"]);
+  });
+});
+
 describe("buildRows", () => {
   it("shows only the layers while everything is closed", () => {
     const rows = buildRows(OUTLINE, new Set(), new Map(), "", LABELS);
@@ -198,9 +281,9 @@ describe("buildRows", () => {
   it("opens a layer into its namespaces and a namespace into its types", () => {
     const expanded = new Set([layerKey("Domain"), ...APP]);
     const rows = buildRows(OUTLINE, expanded, new Map(), "", LABELS);
-    expect(labels(rows)).toEqual(["Domain", "App", "Domain", "Order", "IOrder", "none"]);
-    expect(rows[3]?.symbolKind).toBe("class");
-    expect(rows[4]?.expandable).toBe(false);
+    expect(labels(rows)).toEqual(["Domain", "App", "Domain", "IOrder", "Order", "none"]);
+    expect(rows[3]?.expandable).toBe(false);
+    expect(rows[4]?.symbolKind).toBe("class");
   });
 
   it("opens a type into groups with their members once they are read", () => {
@@ -210,17 +293,17 @@ describe("buildRows", () => {
       "Domain",
       "App",
       "Domain",
+      "IOrder",
       "Order",
       "Fields",
       "Methods",
-      "IOrder",
       "none",
     ]);
   });
 
   it("a filter shows the matching types with their parents opened", () => {
     const rows = buildRows(OUTLINE, new Set(), new Map(), "ord", LABELS);
-    expect(labels(rows)).toEqual(["Domain", "App", "Domain", "Order", "IOrder"]);
+    expect(labels(rows)).toEqual(["Domain", "App", "Domain", "IOrder", "Order"]);
     expect(buildRows(OUTLINE, new Set(), new Map(), "zzz", LABELS)).toEqual([]);
   });
 
@@ -638,6 +721,22 @@ describe("holders of a namespace", () => {
     expect(row?.type).toBeNull();
   });
 
+  it("lets the row of a namespace with one holder and no module show that holder", () => {
+    const single: Outline = {
+      ...OUTLINE,
+      layers: [
+        {
+          name: "",
+          namespaces: [{ name: "app.util", types: [], module: null, holders: [holder(5, 1)] }],
+        },
+      ],
+    };
+    const rows = buildRows(single, new Set([namespaceKey("", "app")]), new Map(), "", LABELS);
+    const row = rows.find((one) => one.label === "util");
+    expect(row?.type).toBe(5);
+    expect(row?.symbolKind).toBe("namespace");
+  });
+
   it("joins the functions of every holder into one group", () => {
     const details = new Map([
       [5, info(5, fn(30, "a"))],
@@ -730,5 +829,27 @@ describe("files without a namespace", () => {
       namespaceKey("", "app/Plain.cs"),
       typeKey(1),
     ]);
+  });
+});
+
+describe("the order of the rows", () => {
+  it("is alphabetical on every level, without regard to case", () => {
+    const { space, type } = sampleParts();
+    const named = (id: number, name: string) => ({ ...type, id, name });
+    const unsorted: Outline = {
+      ...OUTLINE,
+      layers: [
+        {
+          name: "",
+          namespaces: [
+            { ...space, name: "zeta", types: [named(80, "beta"), named(81, "Alpha")] },
+            { ...space, name: "Alpha", types: [named(82, "x")] },
+          ],
+        },
+      ],
+    };
+    const open = new Set([namespaceKey("", "zeta")]);
+    const labels = buildRows(unsorted, open, new Map(), "", LABELS).map((row) => row.label);
+    expect(labels).toEqual(["Alpha", "zeta", "Alpha", "beta"]);
   });
 });

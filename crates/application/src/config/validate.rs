@@ -3,12 +3,13 @@
 use std::collections::HashSet;
 
 use super::consts::{
-    CALL_NAME_EXTRA, FORBIDDEN_EDITOR_SCHEMES, LANGUAGE_ID_EXTRA_CHARS, MAX_COMPARE_LINES_LIMIT,
-    MAX_CREATED_SYMBOLS_LIMIT, MAX_INDEX_BYTES_LIMIT, MAX_INDEXER_MEMORY_MB,
-    MAX_OUTPUT_BYTES_LIMIT, MAX_PARALLEL_RUNS_LIMIT, MAX_TIMEOUT_SECONDS_LIMIT,
-    MAX_TSCONFIG_DEPTH_LIMIT, PATH_SEPARATORS, PERCENT_MAX, PLACEHOLDER_PATH, PREFIX_MARK,
-    SCHEME_EXTRA_CHARS, SEVERITY_CHECKS, SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX,
-    UNIT_MIN, URL_SCHEME_SEPARATOR, keys,
+    CALL_NAME_EXTRA, DECIMAL_POINT, FORBIDDEN_EDITOR_SCHEMES, LANGUAGE_ID_EXTRA_CHARS,
+    MAX_COMPARE_LINES_LIMIT, MAX_CREATED_SYMBOLS_LIMIT, MAX_INDEX_BYTES_LIMIT,
+    MAX_INDEXER_MEMORY_MB, MAX_OUTPUT_BYTES_LIMIT, MAX_PARALLEL_RUNS_LIMIT,
+    MAX_TIMEOUT_SECONDS_LIMIT, MAX_TSCONFIG_DEPTH_LIMIT, NEGATIVE_MARK, NO_FRACTION,
+    PATH_SEPARATORS, PERCENT_MAX, PLACEHOLDER_PATH, PREFIX_MARK, SCHEME_EXTRA_CHARS,
+    SEVERITY_CHECKS, SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX, UNIT_MIN,
+    URL_SCHEME_SEPARATOR, keys,
 };
 use super::error::{ConfigError, Violation};
 use super::model::{
@@ -30,10 +31,10 @@ pub(super) fn validate(config: &Config) -> Result<(), ConfigError> {
     check_metrics(&config.metrics)?;
     check_budgets(&config.budgets)?;
     check_mcp(&config.mcp)?;
-    positive(keys::RETENTION_COUNT, config.snapshots.retention_count)?;
-    positive(keys::RETENTION_MAX, config.snapshots.retention_max)?;
+    positive(keys::WARN_SIZE_MB, config.snapshots.warn_size_mb)?;
     positive(keys::RECENT_COUNT, config.scans.recent_count)?;
     positive(keys::RECENT_MAX, config.scans.recent_max)?;
+    positive(keys::STALE_HINT, config.projects.stale_hint)?;
     positive(keys::DEBOUNCE_MS, config.watcher.debounce_ms)?;
     positive(keys::MAX_WAIT_MS, config.watcher.max_wait_ms)?;
     if config.watcher.max_wait_ms < config.watcher.debounce_ms {
@@ -74,7 +75,19 @@ fn check_explain(explain: &Explain) -> Result<(), ConfigError> {
         keys::EXPLAIN_AI_MAX_OUTPUT_TOKENS,
         explain.ai.max_output_tokens,
     )?;
-    positive(keys::EXPLAIN_AI_TIMEOUT_SECONDS, explain.ai.timeout_seconds)
+    positive(keys::EXPLAIN_AI_TIMEOUT_SECONDS, explain.ai.timeout_seconds)?;
+    positive(
+        keys::EXPLAIN_AI_REVIEW_MAX_CHARS,
+        explain.ai.review_max_chars,
+    )?;
+    positive(
+        keys::EXPLAIN_AI_REVIEW_MAX_OUTPUT_TOKENS,
+        explain.ai.review_max_output_tokens,
+    )?;
+    positive(
+        keys::EXPLAIN_AI_REVIEW_TIMEOUT_SECONDS,
+        explain.ai.review_timeout_seconds,
+    )
 }
 
 /// `value` of the setting `key` must be positive and at most `limit`.
@@ -140,6 +153,7 @@ fn check_conventions(conventions: &Conventions) -> Result<(), ConfigError> {
     )?;
     check_test_patterns(&conventions.test_patterns)?;
     check_exempt_calls(&conventions.exempt_calls)?;
+    check_allowed_numbers(&conventions.allowed_numbers)?;
     check_disabled_rules(&conventions.disabled_rules)?;
     check_severity_rules(conventions)
 }
@@ -158,6 +172,23 @@ fn check_exempt_calls(entries: &[String]) -> Result<(), ConfigError> {
         return Ok(());
     }
     fail(keys::EXEMPT_CALLS, Violation::MustBeCallName)
+}
+
+/// Every entry of `conventions.allowed_numbers` is a number as the code writes it: digits with
+/// one point at most, and a minus sign in front (ADR 0246).
+fn check_allowed_numbers(entries: &[String]) -> Result<(), ConfigError> {
+    let number = |entry: &String| {
+        let bare = entry.strip_prefix(NEGATIVE_MARK).unwrap_or(entry);
+        let (whole, fraction) = bare
+            .split_once(DECIMAL_POINT)
+            .unwrap_or((bare, NO_FRACTION));
+        let digits = |part: &str| !part.is_empty() && part.chars().all(|ch| ch.is_ascii_digit());
+        digits(whole) && digits(fraction)
+    };
+    if entries.iter().all(number) {
+        return Ok(());
+    }
+    fail(keys::ALLOWED_NUMBERS, Violation::MustBeNumber)
 }
 
 /// Every entry of `conventions.test_patterns` must compile as a glob.
@@ -533,7 +564,8 @@ fn check_level2(level2: &Level2) -> Result<(), ConfigError> {
             Violation::MustReach(UI_COOLDOWN_MIN_SECONDS),
         );
     }
-    share(keys::LEVEL2_MIN_MAPPED, level2.min_mapped)
+    share(keys::LEVEL2_MIN_MAPPED, level2.min_mapped)?;
+    share(keys::LEVEL2_MIN_LANGUAGE_SHARE, level2.min_language_share)
 }
 
 fn check_scan(scan: &Scan) -> Result<(), ConfigError> {

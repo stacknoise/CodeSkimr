@@ -29,6 +29,8 @@ mod tests {
             with,
             [
                 "abap",
+                "c",
+                "cpp",
                 "csharp",
                 "go",
                 "java",
@@ -56,8 +58,13 @@ mod tests {
                 spec.args.iter().any(|a| a.contains(PLACEHOLDER_OUTPUT)),
                 "{id}"
             );
+            // The toolchain of scip-clang is part of its image (ADR 0186).
+            let in_image = spec
+                .container
+                .as_ref()
+                .is_some_and(|plan| !plan.compile_db.is_empty());
             assert!(
-                !spec.toolchain.is_empty(),
+                in_image || !spec.toolchain.is_empty(),
                 "{id}: the toolchain is checked too"
             );
             let all_args = spec.args.join(" ");
@@ -201,15 +208,20 @@ mod tests {
         assert_eq!(writes("rust"), Vec::<String>::new());
     }
 
+    /// Loading a pack with this manifest text fails with `LanguagePackInvalid`.
+    fn assert_pack_invalid(text: &str) {
+        let root = pack_with(text);
+        let error = LanguagePacks::load(&root).err().expect("invalid");
+        assert_eq!(error.code(), ErrorCode::LanguagePackInvalid);
+        fs::remove_dir_all(root).ok();
+    }
+
     #[test]
     fn an_unknown_kind_to_create_makes_the_pack_invalid() {
         let text = format!(
             "[indexer]\nname = \"x\"\ninstall_hint = \"y\"\nargs = [\"{{output}}\"]\n[indexer.symbol_kinds]\nStruct = \"nonsense\"\n{TOOL}"
         );
-        let root = pack_with(&text);
-        let error = LanguagePacks::load(&root).err().expect("invalid");
-        assert_eq!(error.code(), ErrorCode::LanguagePackInvalid);
-        fs::remove_dir_all(root).ok();
+        assert_pack_invalid(&text);
     }
 
     #[test]
@@ -238,16 +250,63 @@ mod tests {
         assert_eq!(writes, ["--allow-fs-write={output}"]);
     }
 
+    #[test]
+    fn the_rust_indexer_has_one_further_run_for_the_other_system() {
+        let packs = LanguagePacks::load(&languages()).expect("packs load");
+        let pack = packs
+            .iter()
+            .find(|pack| pack.id().to_string() == "rust")
+            .expect("rust");
+        let runs = pack.second_runs();
+        assert_eq!(runs.len(), 1);
+        let expected = if std::env::consts::OS == "windows" {
+            "rust-target-linux"
+        } else {
+            "rust-target-windows"
+        };
+        assert_eq!(runs[0].script, expected);
+        assert!(runs[0].args.iter().any(|arg| arg == "{script}"));
+        // It is the same indexer: same program and name, only the arguments and the script differ.
+        let first = pack.indexer().expect("an indexer");
+        assert_eq!(
+            (&runs[0].name, &runs[0].indexer),
+            (&first.name, &first.indexer)
+        );
+    }
+
+    #[test]
+    fn a_further_run_without_an_output_makes_the_pack_invalid() {
+        let text = format!(
+            "[indexer]\nname = \"x\"\ninstall_hint = \"y\"\nargs = [\"{{output}}\"]\n\
+             [[indexer.second_run]]\nargs = [\"index\"]\nscript = \"s\"\nskip_on = []\n{TOOL}"
+        );
+        assert_pack_invalid(&text);
+    }
+
+    #[test]
+    fn a_further_run_is_left_out_on_the_systems_it_names() {
+        let text = format!(
+            "[indexer]\nname = \"x\"\ninstall_hint = \"y\"\nargs = [\"{{output}}\"]\n\
+             [[indexer.second_run]]\nargs = [\"{{output}}\"]\nscript = \"s\"\nskip_on = [\"{}\"]\n{TOOL}",
+            std::env::consts::OS
+        );
+        let root = pack_with(&text);
+        let packs = LanguagePacks::load(&root).expect("packs load");
+        let pack = packs.iter().next().expect("a pack");
+        assert_eq!(pack.second_runs().len(), 0);
+        fs::remove_dir_all(root).ok();
+    }
+
     const DIGEST: &str =
         "img@sha256:0000000000000000000000000000000000000000000000000000000000000000";
 
     #[test]
-    fn only_the_abap_pack_switches_the_network_off() {
+    fn only_the_abap_and_clang_packs_switch_the_network_off() {
         let packs = LanguagePacks::load(&languages()).expect("packs load");
         for pack in packs.iter().filter(|pack| pack.indexer().is_some()) {
             let id = pack.id().to_string();
             let off = pack.indexer().expect("indexer").network_off;
-            assert_eq!(off, id == "abap", "{id}");
+            assert_eq!(off, ["abap", "c", "cpp"].contains(&id.as_str()), "{id}");
         }
     }
 
@@ -263,6 +322,24 @@ mod tests {
             (format!("{head}network = \"off\"\n{TOOL}{hosts}"), false),
         ];
         for (text, valid) in cases {
+            let root = pack_with(&text);
+            assert_eq!(LanguagePacks::load(&root).is_ok(), valid, "{text}");
+            fs::remove_dir_all(root).ok();
+        }
+    }
+
+    #[test]
+    fn the_database_of_a_container_is_a_plain_file_name() {
+        let head = "[indexer]\nname = \"x\"\ninstall_hint = \"y\"\nargs = [\"{output}\"]\n";
+        let container = format!("[indexer.container]\nimage = \"{DIGEST}\"\n");
+        let cases = [
+            ("compile_db = \"compile_commands.json\"\n", true),
+            ("", true),
+            ("compile_db = \"build/compile_commands.json\"\n", false),
+            ("compile_db = \"..\\\\x\"\n", false),
+        ];
+        for (line, valid) in cases {
+            let text = format!("{head}{TOOL}{container}{line}");
             let root = pack_with(&text);
             assert_eq!(LanguagePacks::load(&root).is_ok(), valid, "{text}");
             fs::remove_dir_all(root).ok();

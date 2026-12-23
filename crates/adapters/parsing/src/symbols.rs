@@ -225,6 +225,8 @@ impl<'t> Parts<'t> {
             | Capture::Field
             | Capture::DeclaredType
             | Capture::DeclaredCall
+            | Capture::TypeParam
+            | Capture::TypeBound
             | Capture::Scope
             | Capture::FileBound
             | Capture::NotReference
@@ -503,6 +505,8 @@ struct NewSymbol {
     signature: Option<String>,
     /// The simple name of the result type of a callable (ADR 0231).
     return_type: Option<String>,
+    /// The number of type parameters of a type, if the pack counts them (ADR 0274).
+    type_parameters: Option<u16>,
     doc: Option<String>,
     has_body: bool,
     /// What is written at the declaration: test code, entry point.
@@ -600,6 +604,7 @@ impl Builder<'_, '_> {
                 is_static: false,
                 signature: None,
                 return_type: None,
+                type_parameters: None,
                 doc: None,
                 has_body: false,
                 written: Written::default(),
@@ -629,6 +634,7 @@ impl Builder<'_, '_> {
                 is_static: false,
                 signature: None,
                 return_type: None,
+                type_parameters: None,
                 doc: None,
                 has_body: false,
                 // A file that is a symbol (a report) is started, not called: an entry point.
@@ -844,6 +850,7 @@ impl Builder<'_, '_> {
             span: new.span,
             signature: new.signature,
             return_type: new.return_type,
+            type_parameters: new.type_parameters,
             doc: new.doc,
             origin: SymbolOrigin::Syntax,
         });
@@ -935,10 +942,22 @@ fn new_symbol(
                 .any(|word| pack.static_keywords.contains(*word)),
         signature: signature_of(kind, declaration, ctx),
         return_type: return_type_of(kind, declaration, ctx),
+        type_parameters: type_parameters_of(kind, declaration, ctx),
         doc: doc(ctx, &declaration.docs),
         has_body: has_body(pack, declaration.node),
         written,
     })
+}
+
+/// The number of type parameters a type declares, if the pack lists the nodes that hold them
+/// (ADR 0274); any other symbol has none counted.
+fn type_parameters_of(
+    kind: SymbolKind,
+    declaration: &Declaration<'_>,
+    ctx: &SymbolContext<'_>,
+) -> Option<u16> {
+    let rules = ctx.pack.generics.as_ref()?;
+    kind.is_type().then(|| rules.declared(declaration.node))?
 }
 
 /// The path of a file as the names inside it start: the folders that the pack leaves out are gone
@@ -1165,8 +1184,25 @@ fn doc_text(pack: &LanguagePack, comment: &str) -> Option<String> {
     match &pack.doc_block {
         Some(block) if is_block(block, text) => Some(block_text(block, text)),
         Some(_) if pack.doc_prefixes.is_empty() => None,
-        _ => strip_prefix(&pack.doc_prefixes, text).map(str::to_owned),
+        _ => strip_line_prefixes(&pack.doc_prefixes, text),
     }
+}
+
+/// The text of a line comment after its doc prefix. A grammar can hand over a whole run of doc
+/// lines as one node (C#: `documentation_comment`): every line of it loses its prefix, and a
+/// line without the prefix is dropped.
+fn strip_line_prefixes(prefixes: &[String], text: &str) -> Option<String> {
+    if !text.trim_end().contains(LINE_SEPARATOR) {
+        return strip_prefix(prefixes, text).map(str::to_owned);
+    }
+    // A comment whose first line has no prefix is no run of doc lines (a block comment that is not
+    // a doc block may carry the prefix inside).
+    strip_prefix(prefixes, text)?;
+    let lines: Vec<&str> = text
+        .lines()
+        .filter_map(|line| strip_prefix(prefixes, line))
+        .collect();
+    (!lines.is_empty()).then(|| lines.join(LINE_SEPARATOR))
 }
 
 /// Whether `text` is a complete block comment; `/**/` is an empty comment, not a block.
@@ -1230,6 +1266,22 @@ mod tests {
             open: "<s>".to_owned(),
             close: "</s>".to_owned(),
         }
+    }
+
+    #[test]
+    fn a_run_of_doc_lines_in_one_node_loses_the_prefix_on_every_line() {
+        let prefixes = vec!["///".to_owned()];
+        assert_eq!(
+            strip_line_prefixes(&prefixes, "/// <s>\n/// a\n/// </s>\n").as_deref(),
+            Some(" <s>\n a\n </s>")
+        );
+        // One line keeps its text as written, a line comment without the prefix is no doc.
+        assert_eq!(
+            strip_line_prefixes(&prefixes, "/// a\n").as_deref(),
+            Some(" a\n")
+        );
+        assert_eq!(strip_line_prefixes(&prefixes, "// a\n"), None);
+        assert_eq!(strip_line_prefixes(&prefixes, "/* a\n/// b\n*/"), None);
     }
 
     #[test]

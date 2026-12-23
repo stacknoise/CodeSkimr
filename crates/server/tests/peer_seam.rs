@@ -1,5 +1,6 @@
 //! The peer seam of `BoundServer` (the method that serves with a fixed peer) is for tests (issue
-//! #531): it sets the peer address that the loopback check of the confirmation route looks at.
+//! #531): it sets the peer address that the loopback check of the confirmation route and of the pairing
+//! route (ADR 0261) look at.
 //! Nothing else in the repository may call it (program code, build scripts, tools), or a caller
 //! could claim to be somebody else.
 #![cfg(test)]
@@ -10,7 +11,7 @@ use std::path::{Path, PathBuf};
 /// Where the seam is defined and where it is used, relative to the workspace root.
 const ALLOWED: [&str; 2] = [
     "crates/server/src/server.rs",
-    "crates/server/tests/confirm_window.rs",
+    "crates/server/tests/common/mod.rs",
 ];
 /// Folders that hold no source of the repository.
 const SKIPPED: [&str; 4] = ["target", ".git", "node_modules", "web"];

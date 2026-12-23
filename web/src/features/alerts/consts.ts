@@ -8,6 +8,9 @@ export const COMMAND = {
   dismissAll: "alerts.dismiss_all",
 } as const;
 
+/** The kind of the jobs of an AI code review in the job register (ADR 0257). */
+export const REVIEW_JOB_KIND = "ai_review";
+
 /** The type of the event that tells the number of open alerts changed. */
 export const ALERTS_EVENT = "alerts_changed";
 
@@ -105,3 +108,21 @@ export const LOADING = {
 export type Loading = (typeof LOADING)[keyof typeof LOADING];
 /** How a relative time is written: "yesterday" and "now" instead of "1 day ago" and "0 seconds ago". */
 export const RELATIVE_STYLE = { numeric: "auto" } as const;
+
+/** How often the bell asks for instructions that wait for a decision, in milliseconds. Agents write
+ * proposals from another channel (MCP), so nothing pushes them to the page. */
+export const WAITING_POLL_MS = 15000;
+
+/** Characters of the title of a waiting instruction in the drawer, and the mark of a cut. */
+export const TITLE_MAX = 60;
+export const CLIP_MARK = "…";
+
+/** Where the decisions on instructions are kept in this browser, how many are kept for each
+ * project, and the two results. */
+export const DECIDED_STORAGE_KEY = "codeskimr.decided-instructions";
+export const DECIDED_KEEP = 50;
+export const DECISION = { approved: "approved", rejected: "rejected" } as const;
+export type Decision = (typeof DECISION)[keyof typeof DECISION];
+
+/** What the browser holds when nothing was kept: an empty object as text. */
+export const EMPTY_STORE = "{}";

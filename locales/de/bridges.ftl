@@ -4,6 +4,7 @@ nav-bridges = Brücken
 bridges-title = Brücken
 bridges-subtitle = Verknüpfungen über Sprachgrenzen, die Sie in .codeskimr.toml festlegen. Sie gelten als „deklariert“, nie als geprüft.
 bridges-no-project = Wählen Sie zuerst ein Projekt, dessen Brücken Sie sehen möchten.
+bridges-invalid = Die Verknüpfungen über die Unterprojekte lassen sich nicht berechnen. Korrigieren Sie die Regeln unten oder die Datei `.codeskimr.toml` des Hauptprojekts; bis dahin zeigt die Seite die Regeln ohne Verknüpfungen.
 bridges-not-scanned = Das Projekt wurde noch nicht gescannt, deshalb gibt es noch keine Verknüpfungen.
 bridges-load-failed = Die Brücken des Projekts konnten nicht gelesen werden.
 bridges-none = Die Projektdatei enthält noch keine Brücken-Regeln. Legen Sie eine an oder übernehmen Sie einen Vorschlag.
@@ -66,3 +67,39 @@ bridges-save = Speichern
 bridges-save-off = Name, Vertrag und je eine Bedingung pro Seite sind nötig; der Name darf nicht doppelt sein.
 bridges-delete-confirm = Löschen
 bridges-save-failed = Die Regeln konnten nicht gespeichert werden.
+bridges-subtitle-main = Verknüpfungen über Sprach- und Projektgrenzen. Sie gelten als „deklariert“, nie als geprüft. Die Regeln stehen in der .codeskimr.toml des Hauptprojekts.
+bridges-project-all = alle
+bridges-stale-label = Stand
+bridges-stale = { $oldest } wurde zuletzt {$oldest_ago} gescannt, {$newest} {$newest_ago}. Verknüpfungen lesen den jeweils letzten Snapshot jedes Unterprojekts.
+bridges-rescan = { $name } neu scannen
+bridges-waiting = Noch kein Scan: { $names }. Bis dahin gibt es keine Verknüpfungen.
+bridges-field-project = Unterprojekt
+bridges-project-choose = Unterprojekt wählen
+bridges-tab-diagram = Diagramm
+bridges-flow-join = {" · "}
+bridges-flow-command =
+    { $count ->
+        [one] { $count } Kommando
+       *[other] { $count } Kommandos
+    }
+bridges-flow-key =
+    { $count ->
+        [one] { $count } Schlüssel
+       *[other] { $count } Schlüssel
+    }
+bridges-flow-name =
+    { $count ->
+        [one] { $count } Name
+       *[other] { $count } Namen
+    }
+bridges-flow-route =
+    { $count ->
+        [one] { $count } Route
+       *[other] { $count } Routen
+    }
+bridges-diagram-pair = { $consumer } → { $provider } · { $count } Verknüpfungen
+bridges-diagram-scan = Scan { $when }
+bridges-diagram-not-scanned = Noch nicht gescannt
+bridges-diagram-legend = Ein Pfeil heißt „nutzt“. Je deckender er ist, desto mehr Verknüpfungen hat er im Vergleich zum stärksten Pfeil. Wo kein Pfeil läuft, verbindet keine Regel die beiden Unterprojekte. Verknüpfungen innerhalb eines Unterprojekts sind nicht gezeichnet. Ein Klick auf einen Pfeil füllt die Tabelle darunter, ein zweiter Klick hebt die Wahl wieder auf.
+bridges-diagram-pick = Wählen Sie einen Pfeil, um seine Verknüpfungen zu sehen.
+bridges-diagram-none = Noch keine Regel verbindet zwei Unterprojekte.

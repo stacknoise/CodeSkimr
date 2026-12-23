@@ -14,9 +14,9 @@ use codeskimr_application::ports::{
     CodeStatistics, Compaction, ComparisonSource, Confirmation, Confirmed, ConsentGrant,
     ConsentRecord, ConsentStore, ContainerChoice, ContainerGrant, CrateRoot, DatabaseSizes,
     Decision, DependencyPage, DependencyQuery, ExplainAnswerStore, FileEdge, FileHistory, FileHit,
-    FileOwner, FilePoint, FreeSpace, Hotspots, ImpactPage, InstructionCreation, InstructionStore,
-    KeptAnswers, KeptExplanation, LanguageShare, Level2Replacement, MemberRow, OutlineNode,
-    PendingReference, PreviousIndex, PreviousState, ProjectCatalog, ProjectOverview,
+    FileOwner, FilePoint, FreeSpace, GitHistoryStore, Hotspots, ImpactPage, InstructionCreation,
+    InstructionStore, KeptAnswers, KeptExplanation, LanguageShare, Level2Replacement, MemberRow,
+    OutlineNode, PendingReference, PreviousIndex, PreviousState, ProjectCatalog, ProjectOverview,
     ProjectRepository, ProposalPut, RankedRows, RankingRequest, ReferencePlace, ReferencePlaces,
     ReferenceSite, ReferenceSites, Replacement, ReportWrite, RetentionStore, SameName, ScanChange,
     ScanEntry, ScanReport, ScanReportStore, ScopeStore, SearchHit, SimilarHit, SimilarQuery,
@@ -28,10 +28,12 @@ use codeskimr_application::ports::{
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
     AcceptedLoss, Alert, AlertId, Annotation, AnnotationId, ContentHash, CrateUses, FileId,
-    Fingerprints, Instruction, InstructionId, LanguageId, Layer, LayerEdge, MetricFact,
-    NamespaceGraph, ProbableEdge, Project, ProjectId, Proposal, QualifiedName, RankingQuery,
-    Reference, RelativePath, Scope, Snapshot, SnapshotId, SourceFile, Symbol, SymbolBaseline,
-    SymbolFact, SymbolFacts, SymbolId, SymbolName, SymbolPair, ToolReport, UsageQuery,
+    Fingerprints, GitCommitRead, GitHistoryCounts, GitHistorySettings, GitTicketSettings,
+    Instruction, InstructionId, LanguageId, Layer, LayerEdge, MetricFact, NamespaceGraph,
+    ProbableEdge, Project, ProjectId, Proposal, QualifiedName, RankingQuery, Reference,
+    RelativePath, ScanRefs, Scope, Snapshot, SnapshotId, SourceFile, StoredCommit,
+    StoredFileCommit, StoredTicket, Symbol, SymbolBaseline, SymbolFact, SymbolFacts, SymbolId,
+    SymbolName, SymbolPair, ToolReport, UsageQuery,
 };
 
 use super::SqliteStore;
@@ -124,11 +126,20 @@ impl SnapshotStore for SqliteStore {
         SnapshotStore::replace_level2(&*db, replacement)
     }
 
+    fn extend_level2(&self, replacement: Level2Replacement) -> Result<Snapshot, CodedError> {
+        let db = self.of_snapshot(replacement.snapshot)?;
+        SnapshotStore::extend_level2(&*db, replacement)
+    }
+
     fn confirm(&self, scan: &Confirmation) -> Result<Option<Confirmed>, CodedError> {
         let db = self.of_project(scan.project)?;
         let confirmed = SnapshotStore::confirm(&*db, scan)?;
         self.sweeps.start(db, scan.project);
         Ok(confirmed)
+    }
+
+    fn label_scan(&self, snapshot: SnapshotId, refs: &ScanRefs) -> Result<(), CodedError> {
+        SnapshotStore::label_scan(&*self.of_snapshot(snapshot)?, snapshot, refs)
     }
 
     fn next_free_ids(&self, project: ProjectId) -> Result<(u64, u64), CodedError> {
@@ -158,12 +169,15 @@ impl CodeIndex for SqliteStore {
         fn search_files(&self, snapshot: SnapshotId, query: &str, limit: u32) -> Result<Vec<FileHit>, CodedError>;
         fn code_spans(&self, snapshot: SnapshotId, path: &RelativePath, lines: (u32, u32)) -> Result<Vec<CodeSpan>, CodedError>;
         fn file_in_snapshot(&self, snapshot: SnapshotId, path: &RelativePath) -> Result<bool, CodedError>;
+        fn language_files(&self, snapshot: SnapshotId, language: &LanguageId) -> Result<std::collections::BTreeSet<String>, CodedError>;
         fn file_hash(&self, snapshot: SnapshotId, path: &RelativePath) -> Result<Option<ContentHash>, CodedError>;
+        fn file_symbols(&self, snapshot: SnapshotId, path: &RelativePath) -> Result<Vec<Symbol>, CodedError>;
         fn layer_edges(&self, snapshot: SnapshotId) -> Result<Vec<LayerEdge>, CodedError>;
         fn crate_uses(&self, snapshot: SnapshotId) -> Result<Vec<CrateUses>, CodedError>;
         fn probable_layer_edges(&self, snapshot: SnapshotId, layers: &[Layer]) -> Result<Vec<ProbableEdge>, CodedError>;
         fn snapshot_languages(&self, snapshot: SnapshotId) -> Result<Vec<LanguageShare>, CodedError>;
         fn namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError>;
+        fn possible_namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError>;
         fn type_focus(&self, snapshot: SnapshotId, symbol: SymbolId) -> Result<Option<TypeFocus>, CodedError>;
     }
 }
@@ -210,8 +224,10 @@ impl ReferencePlaces for SqliteStore {
     forward! { ReferencePlaces via of_snapshot:
         fn for_each_reference(&self, snapshot: SnapshotId, visit: &mut dyn FnMut(ReferencePlace)) -> Result<(), CodedError>;
         fn for_each_uncertain_reference(&self, snapshot: SnapshotId, visit: &mut dyn FnMut(ReferencePlace)) -> Result<(), CodedError>;
+        fn for_each_ambiguous_reference(&self, snapshot: SnapshotId, visit: &mut dyn FnMut(ReferencePlace)) -> Result<(), CodedError>;
         fn namespaces(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError>;
         fn file_edges(&self, snapshot: SnapshotId) -> Result<Vec<FileEdge>, CodedError>;
+        fn file_links(&self, snapshot: SnapshotId) -> Result<Vec<FileEdge>, CodedError>;
         fn file_owners(&self, snapshot: SnapshotId) -> Result<Vec<FileOwner>, CodedError>;
     }
 }
@@ -236,10 +252,11 @@ impl ComparisonSource for SqliteStore {
 impl CodeStatistics for SqliteStore {
     forward! { CodeStatistics via of_snapshot:
         fn symbol_facts(&self, snapshot: SnapshotId, setup: StatisticsSetup<'_>) -> Result<Vec<SymbolFacts>, CodedError>;
+        fn file_facts(&self, snapshot: SnapshotId, path: &RelativePath, setup: StatisticsSetup<'_>) -> Result<Vec<SymbolFacts>, CodedError>;
         fn prepare(&self, snapshot: SnapshotId, setup: StatisticsSetup<'_>) -> Result<(), CodedError>;
         fn unused_facts(&self, snapshot: SnapshotId, query: &RankingQuery, setup: StatisticsSetup<'_>) -> Result<Vec<SymbolFacts>, CodedError>;
         fn unused_counts(&self, snapshot: SnapshotId, query: &RankingQuery, setup: StatisticsSetup<'_>) -> Result<UnusedCounts, CodedError>;
-        fn summary(&self, snapshot: SnapshotId, include_tests: bool, setup: StatisticsSetup<'_>) -> Result<StatisticsSummary, CodedError>;
+        fn summary(&self, snapshot: SnapshotId, query: &RankingQuery, setup: StatisticsSetup<'_>) -> Result<StatisticsSummary, CodedError>;
     }
 
     fn ranked(&self, request: &RankingRequest<'_>) -> Result<RankedRows, CodedError> {
@@ -353,19 +370,39 @@ impl CodeMapRead for SqliteStore {
 
 impl FileHistory for SqliteStore {
     forward! { FileHistory via of_project:
-        fn hotspots(&self, project: ProjectId, window: u32, limit: u32) -> Result<Hotspots, CodedError>;
+        fn hotspots(&self, project: ProjectId, window: u32, limit: u32, language: Option<&LanguageId>) -> Result<Hotspots, CodedError>;
         fn file_series(&self, project: ProjectId, path: &str, window: u32) -> Result<Vec<FilePoint>, CodedError>;
-        fn scan_changes(&self, project: ProjectId, window: u32) -> Result<Vec<ScanChange>, CodedError>;
+        fn scan_changes(&self, project: ProjectId, window: u32, language: Option<&LanguageId>) -> Result<Vec<ScanChange>, CodedError>;
         fn first_types(&self, project: ProjectId, paths: &[String]) -> Result<Vec<(String, u64)>, CodedError>;
+    }
+}
+
+impl GitHistoryStore for SqliteStore {
+    forward! { GitHistoryStore via of_project:
+        fn git_settings(&self, project: ProjectId) -> Result<GitHistorySettings, CodedError>;
+        fn store_git_settings(&self, project: ProjectId, settings: &GitHistorySettings) -> Result<(), CodedError>;
+        fn git_ticket_settings(&self, project: ProjectId) -> Result<GitTicketSettings, CodedError>;
+        fn store_git_ticket_settings(&self, project: ProjectId, settings: &GitTicketSettings) -> Result<(), CodedError>;
+        fn git_counts(&self, project: ProjectId) -> Result<GitHistoryCounts, CodedError>;
+        fn clear_git_history(&self, project: ProjectId) -> Result<GitHistoryCounts, CodedError>;
+        fn import_git_commits(&self, project: ProjectId, commits: &[GitCommitRead]) -> Result<u64, CodedError>;
+        fn git_file_commits(&self, project: ProjectId, path: &str, limit: u32) -> Result<Vec<StoredFileCommit>, CodedError>;
+        fn git_tickets(&self, project: ProjectId, limit: u32) -> Result<Vec<StoredTicket>, CodedError>;
+        fn git_ticket_commits(&self, project: ProjectId, ticket: &str, limit: u32) -> Result<Vec<StoredCommit>, CodedError>;
     }
 }
 
 impl RetentionStore for SqliteStore {
     forward! { RetentionStore via of_project:
-        fn project_retention(&self, project: ProjectId) -> Result<Option<u32>, CodedError>;
-        fn store_retention(&self, project: ProjectId, count: Option<u32>) -> Result<(), CodedError>;
         fn project_recent_scans(&self, project: ProjectId) -> Result<Option<u32>, CodedError>;
         fn store_recent_scans(&self, project: ProjectId, count: Option<u32>) -> Result<(), CodedError>;
+    }
+
+    fn delete_snapshots(&self, project: ProjectId, snapshots: &[u64]) -> Result<u32, CodedError> {
+        let db = self.of_project(project)?;
+        let hidden = RetentionStore::delete_snapshots(&*db, project, snapshots)?;
+        self.sweeps.start(db, project);
+        Ok(hidden)
     }
 }
 
@@ -543,5 +580,15 @@ impl InstructionStore for SqliteStore {
 
     fn list_proposals(&self, project: ProjectId) -> Result<Vec<Proposal>, CodedError> {
         InstructionStore::list_proposals(&*self.of_project(project)?, project)
+    }
+}
+
+impl codeskimr_application::ports::ProjectLogins for SqliteStore {
+    fn set_credential(
+        &self,
+        id: ProjectId,
+        credential: Option<&codeskimr_domain::CredentialId>,
+    ) -> Result<Project, CodedError> {
+        Self::set_credential(self, id, credential)
     }
 }

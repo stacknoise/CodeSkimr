@@ -3,7 +3,6 @@
 //! removes single ones. Neither takes a path from the caller, and the second never adds an entry.
 
 use std::collections::BTreeSet;
-use std::path::Path;
 use std::sync::Arc;
 
 use codeskimr_application::access;
@@ -11,7 +10,7 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_application::rules::{BASELINE_FILE, Baseline, BaselineEntry, report};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{Permission, ProjectSource, Snapshot};
+use codeskimr_domain::{Permission, Snapshot};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
@@ -54,24 +53,6 @@ pub struct HeldEntries {
     pub entries: Vec<HeldEntry>,
 }
 
-/// The project and its newest scan; only a folder project has a held state.
-fn folder_files(
-    ports: &ExplorerPorts,
-    project: u64,
-) -> Result<
-    (
-        codeskimr_domain::Project,
-        Option<codeskimr_domain::Snapshot>,
-    ),
-    CodedError,
-> {
-    let (project, snapshot) = ports.project_and_newest(project)?;
-    if !matches!(project.source, ProjectSource::Folder(_)) {
-        return Err(CodedError::new(ErrorCode::ProjectSourceInvalid));
-    }
-    Ok((project, snapshot))
-}
-
 /// Lists the held violations of a folder project.
 pub struct RulesBaselineEntries {
     pub(super) ports: Arc<ExplorerPorts>,
@@ -91,12 +72,12 @@ impl Command for RulesBaselineEntries {
     };
 
     /// # Errors
-    /// - `PRJ-201` for an unknown project, `PRJ-101` for a Git project.
+    /// - `PRJ-201` for an unknown project.
     /// - `CFG-101` / `CFG-102` if the project file or the held state cannot be read.
     fn execute(&self, request: Request<'_, Self>) -> Result<HeldEntries, CodedError> {
         access::require(request.principal, Permission::Read)?;
-        let (project, snapshot) = folder_files(&self.ports, request.input.project)?;
-        let files = project_files(&project.source)?;
+        let (project, snapshot) = self.ports.project_and_newest(request.input.project)?;
+        let files = project_files(&self.ports.roots.file_dir(&project))?;
         let Some(held) = files.baseline.as_ref() else {
             return Ok(HeldEntries {
                 held_on: None,
@@ -205,7 +186,7 @@ impl Command for RulesBaselineEdit {
     /// # Errors
     /// - `AUTH-401` without the right to manage.
     /// - `CFG-101` for too many entries.
-    /// - `PRJ-201` for an unknown project, `PRJ-101` for a Git project or a project without a held
+    /// - `PRJ-201` for an unknown project or a project without a held
     ///   state.
     /// - `CFG-102` if the held state is not valid, `CFG-104` if the file cannot be written.
     fn execute(&self, request: Request<'_, Self>) -> Result<HeldEdited, CodedError> {
@@ -213,13 +194,11 @@ impl Command for RulesBaselineEdit {
         if request.input.remove.len() > MAX_BASELINE_EDITS {
             return Err(CodedError::new(ErrorCode::ConfigInvalidValue));
         }
-        let (project, _) = folder_files(&self.ports, request.input.project)?;
-        let ProjectSource::Folder(folder) = &project.source else {
-            return Err(CodedError::new(ErrorCode::ProjectSourceInvalid));
-        };
+        let (project, _) = self.ports.project_and_newest(request.input.project)?;
+        let dir = self.ports.roots.writable_file_dir(&project)?;
         let _files = lock_project_files();
-        project_file_state(&project.source)?;
-        let held = project_files(&project.source)?
+        project_file_state(&dir)?;
+        let held = project_files(&dir)?
             .baseline
             .ok_or_else(|| CodedError::new(ErrorCode::ProjectSourceInvalid))?;
         let remove: Vec<BaselineEntry> = request
@@ -233,10 +212,7 @@ impl Command for RulesBaselineEdit {
             })
             .collect();
         let kept = held.without(&remove);
-        write_project_file(
-            &Path::new(folder.as_str()).join(BASELINE_FILE),
-            &kept.to_text()?,
-        )?;
+        write_project_file(&dir.join(BASELINE_FILE), &kept.to_text()?)?;
         Ok(HeldEdited {
             entries: kept.entries.len(),
             removed: held.entries.len() - kept.entries.len(),

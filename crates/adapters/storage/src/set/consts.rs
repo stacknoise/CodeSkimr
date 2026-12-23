@@ -50,6 +50,7 @@ pub const REGISTRY_SCHEMA: &str = "\
         number INTEGER PRIMARY KEY AUTOINCREMENT, \
         kind TEXT NOT NULL, location TEXT NOT NULL, branch TEXT NOT NULL, \
         removing INTEGER NOT NULL DEFAULT 0, \
+        parent INTEGER, sub_path TEXT NOT NULL DEFAULT '', \
         UNIQUE (kind, location, branch)) STRICT; \
     CREATE TABLE IF NOT EXISTS installation (id TEXT NOT NULL) STRICT; \
     CREATE TABLE IF NOT EXISTS jobs ( \
@@ -68,11 +69,26 @@ pub const REGISTRY_SCHEMA: &str = "\
         duration_ms INTEGER NOT NULL, response_bytes INTEGER NOT NULL, \
         result_count INTEGER, snapshot INTEGER, code TEXT, \
         bytes INTEGER NOT NULL, \
-        preliminary INTEGER NOT NULL DEFAULT 0, stale INTEGER NOT NULL DEFAULT 0) STRICT; \
+        preliminary INTEGER NOT NULL DEFAULT 0, stale INTEGER NOT NULL DEFAULT 0, \
+        response TEXT, response_cut INTEGER NOT NULL DEFAULT 0) STRICT; \
     CREATE TABLE IF NOT EXISTS mcp_state (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT; \
     CREATE TABLE IF NOT EXISTS instruction_state ( \
         project INTEGER NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, \
-        PRIMARY KEY (project, key)) WITHOUT ROWID;";
+        PRIMARY KEY (project, key)) WITHOUT ROWID; \
+    CREATE TABLE IF NOT EXISTS editor_keys ( \
+        id INTEGER PRIMARY KEY AUTOINCREMENT, \
+        digest BLOB NOT NULL UNIQUE CHECK (length(digest) = 32), \
+        name TEXT NOT NULL, \
+        kind TEXT NOT NULL CHECK (kind IN ('vscode', 'visualstudio')), \
+        host TEXT NOT NULL, \
+        created INTEGER NOT NULL, \
+        last_used INTEGER, \
+        revoked INTEGER) STRICT; \
+    CREATE TABLE IF NOT EXISTS editor_pairing ( \
+        id INTEGER PRIMARY KEY CHECK (id = 1), \
+        wrong_tries INTEGER NOT NULL, \
+        window_start INTEGER NOT NULL, \
+        paused_until INTEGER NOT NULL) STRICT;";
 /// The installation id, if one was written.
 pub const INSTALLATION_ID: &str = "SELECT id FROM installation LIMIT 1";
 /// Writes the installation id.
@@ -86,6 +102,11 @@ pub const PROJECT_INSERT_AS: &str =
 /// The project of a source: kind, location, branch; its number and whether it is being removed.
 pub const PROJECT_BY_SOURCE: &str =
     "SELECT number, removing FROM projects WHERE kind = ?1 AND location = ?2 AND branch = ?3";
+/// The number of projects that use a Git clone and are not being removed: kind, address, branch.
+/// A sub project stores its sub path behind the address, after a control character.
+pub const PROJECT_COUNT_CLONE_USERS: &str = "SELECT COUNT(*) FROM projects WHERE kind = ?1 \
+    AND branch = ?3 AND removing = 0 \
+    AND (location = ?2 OR substr(location, 1, length(?2) + 1) = ?2 || char(31))";
 /// Every registered project with its removal mark, in the order of registration.
 pub const PROJECT_NUMBERS: &str = "SELECT number, removing FROM projects ORDER BY number";
 /// The source of a project: its number.
@@ -146,6 +167,18 @@ pub const MCP_ADD_PRELIMINARY: &str =
     "ALTER TABLE mcp_calls ADD COLUMN preliminary INTEGER NOT NULL DEFAULT 0";
 /// Adds the flag `stale` to an older table `mcp_calls`; earlier calls count as not flagged.
 pub const MCP_ADD_STALE: &str = "ALTER TABLE mcp_calls ADD COLUMN stale INTEGER NOT NULL DEFAULT 0";
+/// The column of the stored answer of a call (ADR 0273).
+pub const MCP_COLUMN_RESPONSE: &str = "response";
+/// The column of the flag that the stored answer was cut (ADR 0273).
+pub const MCP_COLUMN_RESPONSE_CUT: &str = "response_cut";
+/// Adds the answer to an older table `mcp_calls`; earlier calls have none.
+pub const MCP_ADD_RESPONSE: &str = "ALTER TABLE mcp_calls ADD COLUMN response TEXT";
+/// Adds the flag of a cut answer to an older table `mcp_calls`.
+pub const MCP_ADD_RESPONSE_CUT: &str =
+    "ALTER TABLE mcp_calls ADD COLUMN response_cut INTEGER NOT NULL DEFAULT 0";
+/// The stored answer of one call: id.
+pub const MCP_ANSWER: &str =
+    "SELECT response, response_cut FROM mcp_calls WHERE id = ?1 AND response IS NOT NULL";
 /// Asks an open row of a program to stop: id, status running, origins that cannot be stopped,
 /// status waiting.
 pub const JOB_REQUEST_CANCEL: &str = "UPDATE jobs SET cancel_requested = 1 \
@@ -189,8 +222,9 @@ pub const JOB_DELETE_PROJECT: &str = "DELETE FROM jobs WHERE project = ?1";
 
 /// Writes one call of the MCP log; the last column is the size of its text.
 pub const MCP_INSERT: &str = "INSERT INTO mcp_calls (at, client, transport, tool, project, symbol, params, \
-    duration_ms, response_bytes, result_count, snapshot, code, bytes, preliminary, stale) \
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)";
+    duration_ms, response_bytes, result_count, snapshot, code, bytes, preliminary, stale, \
+    response, response_cut) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)";
 /// Deletes the calls older than the limit: now, age.
 pub const MCP_PRUNE_AGE: &str = "DELETE FROM mcp_calls WHERE at < ?1 - ?2";
 /// Keeps the newest calls only: how many.
@@ -201,20 +235,23 @@ pub const MCP_PRUNE_BYTES: &str = "DELETE FROM mcp_calls WHERE id <= (SELECT COA
     (SELECT id, SUM(bytes) OVER (ORDER BY id DESC) AS running FROM mcp_calls) WHERE running > ?1)";
 /// The start of the list of calls; the filter and the order follow.
 pub const MCP_LIST_HEAD: &str = "SELECT id, at, client, transport, tool, project, symbol, params, duration_ms, \
-    response_bytes, result_count, snapshot, code, preliminary, stale FROM mcp_calls WHERE ";
+    response_bytes, result_count, snapshot, code, preliminary, stale, response IS NOT NULL \
+    FROM mcp_calls WHERE ";
 /// The start of the count of the calls that match the filter.
 pub const MCP_COUNT_HEAD: &str = "SELECT COUNT(*) FROM mcp_calls WHERE ";
-/// The filter of the calls: client, tool, project, errors only, since, search.
-pub const MCP_FILTER: &str = "(?1 IS NULL OR client = ?1) AND (?2 IS NULL OR tool = ?2) \
+/// The filter of the calls: client name, client version (?7), tool, project, errors only, since, search.
+pub const MCP_FILTER: &str = "(?1 IS NULL OR client = ?1 OR (substr(client, 1, length(?1) + 1) = ?1 || ' ' \
+    AND substr(client, length(?1) + 2) GLOB '[0-9]*' AND instr(substr(client, length(?1) + 2), ' ') = 0)) \
+    AND (?7 IS NULL OR substr(client, -(length(?7) + 1)) = ' ' || ?7) AND (?2 IS NULL OR tool = ?2) \
     AND (?3 IS NULL OR project = ?3) AND (?4 = 0 OR code IS NOT NULL) \
     AND (?5 IS NULL OR at >= ?5) \
     AND (?6 IS NULL OR instr(lower(tool || ' ' || coalesce(symbol, '') || ' ' || coalesce(params, '')), lower(?6)) > 0)";
 /// The order and the cut of the list when no sort is asked for: the newest first.
-pub const MCP_ORDER_NEWEST: &str = " ORDER BY id DESC LIMIT ?7";
+pub const MCP_ORDER_NEWEST: &str = " ORDER BY id DESC LIMIT ?8";
 /// The start of the order of a sort.
 pub const MCP_ORDER_HEAD: &str = " ORDER BY ";
 /// The end of the order of a sort: equal rows keep the newest first; then the cut.
-pub const MCP_ORDER_TAIL: &str = ", id DESC LIMIT ?7";
+pub const MCP_ORDER_TAIL: &str = ", id DESC LIMIT ?8";
 /// A value that is missing comes last in either direction.
 pub const MCP_ORDER_NULL_LAST: &str = " IS NULL, ";
 /// The words of the direction.
@@ -263,6 +300,8 @@ pub const MCP_KEY_STDIO: &str = "stdio";
 pub const MCP_KEY_HTTP: &str = "http";
 /// The key of the level of the log.
 pub const MCP_KEY_LEVEL: &str = "level";
+/// The key of the switch that keeps the answers of new calls (ADR 0273).
+pub const MCP_KEY_LOG_ANSWERS: &str = "log_answers";
 /// The stored value of a switch that is on.
 pub const MCP_VALUE_ON: &str = "on";
 /// The stored value of a switch that is off.
@@ -288,3 +327,63 @@ pub const SWEEP_THREAD_NAME: &str = "codeskimr-sweep";
 pub const SWEEP_WATCH_NAME: &str = "SweepWatch";
 /// Log event of a sweep that failed; the next one finishes the work.
 pub const LOG_SWEEP_FAILED: &str = "sweep_failed";
+
+/// The column of the main project of a sub project (ADR 0256); a catalog from before it lacks it.
+pub const PROJECT_COLUMN_PARENT: &str = "parent";
+/// The column of the folder of a sub project below the source of its main project.
+pub const PROJECT_COLUMN_SUB_PATH: &str = "sub_path";
+/// The table of the projects.
+pub const PROJECTS_TABLE: &str = "projects";
+/// Adds the column `parent` to an older table `projects`.
+pub const PROJECT_ADD_PARENT: &str = "ALTER TABLE projects ADD COLUMN parent INTEGER";
+/// Adds the column `sub_path` to an older table `projects`.
+pub const PROJECT_ADD_SUB_PATH: &str =
+    "ALTER TABLE projects ADD COLUMN sub_path TEXT NOT NULL DEFAULT ''";
+/// Registers a sub project: kind, location, branch, number of the main project, sub path.
+pub const PROJECT_INSERT_SUB: &str =
+    "INSERT INTO projects (kind, location, branch, parent, sub_path) VALUES (?1, ?2, ?3, ?4, ?5)";
+/// The main project and the sub path of a project: its number; no row for an unknown project.
+pub const PROJECT_PLACEMENT: &str = "SELECT parent, sub_path FROM projects WHERE number = ?1";
+/// The sub projects of a main project with their sub paths, in the order of registration: the
+/// number of the main project. A sub project whose removal has begun still holds its folder.
+pub const PROJECT_CHILDREN: &str =
+    "SELECT number, sub_path FROM projects WHERE parent = ?1 ORDER BY number";
+/// The sub projects of all main projects with their sub paths, a main project after another in
+/// the order of registration: the number of the main project, the number of the sub project and
+/// its sub path.
+pub const PROJECT_ALL_CHILDREN: &str = "SELECT parent, number, sub_path FROM projects WHERE parent IS NOT NULL ORDER BY parent, number";
+/// The column of the sub path in the answer of [`PROJECT_ALL_CHILDREN`].
+pub const ALL_CHILDREN_PATH: usize = 2;
+/// Lets the sub projects of a main project stand alone: its number and the kind of a Git source. A
+/// Git sub project keeps its folder, because its source is the repository and the folder is where
+/// it lies in the clone.
+pub const PROJECT_DETACH_CHILDREN: &str = "UPDATE projects SET parent = NULL, \
+    sub_path = CASE WHEN kind = ?2 THEN sub_path ELSE '' END WHERE parent = ?1";
+/// The folders of all sub projects that use the clone of a Git source and are not being removed:
+/// the kind, the address and the branch, as [`PROJECT_COUNT_CLONE_USERS`].
+pub const PROJECT_CLONE_PATHS: &str = "SELECT sub_path FROM projects WHERE kind = ?1 \
+    AND branch = ?3 AND removing = 0 AND sub_path != '' \
+    AND (location = ?2 OR substr(location, 1, length(?2) + 1) = ?2 || char(31)) ORDER BY number";
+
+/// Stores a key if fewer than the given number of keys are valid: digest, name, kind, host,
+/// created, most valid keys. The count and the insert are one statement.
+pub const EDITOR_KEY_INSERT: &str = "INSERT INTO editor_keys (digest, name, kind, host, created) \
+    SELECT ?1, ?2, ?3, ?4, ?5 WHERE (SELECT COUNT(*) FROM editor_keys WHERE revoked IS NULL) < ?6";
+/// The digests of the valid keys.
+pub const EDITOR_KEY_LIVE: &str =
+    "SELECT id, digest FROM editor_keys WHERE revoked IS NULL ORDER BY id";
+/// Notes a use of a key unless it was noted lately: now, number, earliest time of the last note.
+pub const EDITOR_KEY_TOUCH: &str = "UPDATE editor_keys SET last_used = ?1 \
+    WHERE id = ?2 AND revoked IS NULL AND (last_used IS NULL OR last_used <= ?3)";
+/// The valid keys for the list.
+pub const EDITOR_KEY_LIST: &str = "SELECT id, name, kind, host, created, last_used \
+    FROM editor_keys WHERE revoked IS NULL ORDER BY id";
+/// Revokes a valid key: time, number.
+pub const EDITOR_KEY_REVOKE: &str =
+    "UPDATE editor_keys SET revoked = ?1 WHERE id = ?2 AND revoked IS NULL";
+/// The state of the pairing.
+pub const EDITOR_PAIRING_GET: &str =
+    "SELECT wrong_tries, window_start, paused_until FROM editor_pairing WHERE id = 1";
+/// Writes the state of the pairing: wrong tries, start of the window, end of the pause.
+pub const EDITOR_PAIRING_SET: &str = "INSERT OR REPLACE INTO editor_pairing \
+    (id, wrong_tries, window_start, paused_until) VALUES (1, ?1, ?2, ?3)";

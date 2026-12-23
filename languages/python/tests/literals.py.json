@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 87,
+      "loc": 89,
       "operands": null,
       "operators": null,
       "symbol": "literals"
@@ -426,16 +426,43 @@
         8
       ],
       "symbol": "literals.translated"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        3,
+        4
+      ],
+      "operators": [
+        3,
+        5
+      ],
+      "symbol": "literals.negative"
     }
   ],
-  "loc": 87,
+  "loc": 89,
   "references": [
+    {
+      "at": "20:22",
+      "from": "literals.annotated",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Order"
+    },
     {
       "at": "20:38",
       "from": "literals.annotated",
       "kind": "type_use",
       "receiver": null,
       "target": "int"
+    },
+    {
+      "at": "20:51",
+      "from": "literals.annotated",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Order"
     },
     {
       "at": "49:4",
@@ -683,7 +710,7 @@
       "name": "literals",
       "parent": null,
       "signature": null,
-      "span": "0:0-143:0",
+      "span": "0:0-147:0",
       "static": false,
       "visibility": null
     },
@@ -1054,6 +1081,16 @@
       "parent": "literals",
       "signature": "def translated(self):",
       "span": "141:0-142:91",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.negative",
+      "parent": "literals",
+      "signature": "def negative(value):",
+      "span": "145:0-146:29",
       "static": false,
       "visibility": "public"
     }

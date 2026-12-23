@@ -100,6 +100,27 @@ pub(crate) fn namespaces(symbol: &str) -> Vec<String> {
     found
 }
 
+/// Whether a global symbol has a meta descriptor (`typeLiteral3:` in `Legend().(props)typeLiteral3:lines.`):
+/// the indexer names a member of something that has no name of its own, such as the type written
+/// in a parameter or an object literal.
+pub(crate) fn has_meta(symbol: &str) -> bool {
+    if is_local(symbol) {
+        return false;
+    }
+    let mut chars = symbol.chars().peekable();
+    for _ in 0..SYMBOL_HEADER_FIELDS {
+        skip_header_field(&mut chars);
+    }
+    while chars.peek().is_some() {
+        match descriptor(&mut chars) {
+            Some(next) if next.kind == DescriptorKind::Meta => return true,
+            Some(_) => {}
+            None => return false,
+        }
+    }
+    false
+}
+
 /// The last descriptor of a global symbol and the one before it, if there is one.
 pub(crate) fn last_two(symbol: &str) -> Option<(Option<Descriptor>, Descriptor)> {
     if is_local(symbol) {

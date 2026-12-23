@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { pendingFocus, requestFocus } from "../../shared/navigation/navigation";
-import { closeProject, openProject } from "../../shared/project/active";
+import { activeProject, closeProject, openProject } from "../../shared/project/active";
 import { answer, serve, useServerSession } from "../../tests/commands";
 import { ExplorerLink } from "./ExplorerLink";
 
@@ -50,5 +50,20 @@ describe("ExplorerLink", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(done).not.toHaveBeenCalled();
+  });
+});
+
+describe("ExplorerLink of another project", () => {
+  it("opens that project so that the explorer looks for the symbol there", async () => {
+    serve({ "explorer.symbol": () => answer({ breadcrumb: [] }) });
+    const done = vi.fn();
+    render(() => (
+      <ExplorerLink place={{ ...PLACE, kind: "class" }} project={5} onJump={done}>
+        Add
+      </ExplorerLink>
+    ));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(done).toHaveBeenCalled());
+    expect(activeProject()).toBe(5);
   });
 });

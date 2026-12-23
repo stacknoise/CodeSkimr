@@ -97,6 +97,10 @@ crate = "codeskimr_application, codeskimr_storage, codeskimr_mcp"
 title = "Explanation of code (ADR 0158)"
 crate = "codeskimr"
 
+[groups.EDT]
+title = "Editor extension: keys and pairing (ADR 0261)"
+crate = "codeskimr_server, codeskimr_storage"
+
 [[codes]]
 id = "APP-201"
 name = "data_dir_unavailable"
@@ -185,6 +189,14 @@ severity = "error"
 retryable = true
 description = "The log file does not exist, cannot be read or cannot be emptied."
 since = "1.1.0"
+
+[[codes]]
+id = "APP-608"
+name = "autostart_failed"
+severity = "error"
+retryable = true
+description = "The start with the login of the user could not be switched on, switched off or read."
+since = "2.0.0"
 
 [[codes]]
 id = "CFG-101"
@@ -291,6 +303,14 @@ description = "Too many changes of the layers and rules by agents in the last mi
 since = "1.1.0"
 
 [[codes]]
+id = "CFG-114"
+name = "bridge_project_unknown"
+severity = "error"
+retryable = false
+description = "A bridge rule of a main project names no sub project on one of its sides, or one that is no sub project of it (ADR 0256)."
+since = "1.1.0"
+
+[[codes]]
 id = "PRJ-101"
 name = "project_source_invalid"
 severity = "error"
@@ -315,19 +335,59 @@ description = "The scope of a project names a folder that is not a folder inside
 since = "1.1.0"
 
 [[codes]]
-id = "PRJ-104"
-name = "project_retention_invalid"
-severity = "error"
-retryable = false
-description = "The number of snapshots a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count)."
-since = "1.1.0"
-
-[[codes]]
 id = "PRJ-105"
 name = "project_recent_scans_invalid"
 severity = "error"
 retryable = false
 description = "The number of last scans a project lists is 0 or above the limit (the larger of scans.recent_max and scans.recent_count)."
+since = "1.1.0"
+
+[[codes]]
+id = "PRJ-114"
+name = "git_history_settings_invalid"
+severity = "error"
+retryable = false
+description = "The settings of the Git history are not valid: the depth is 0 or above the limit, the display of authors is unknown, or names in exports were switched on without the confirmation of the owner (ADR 0263)."
+since = "1.1.0"
+
+[[codes]]
+id = "PRJ-115"
+name = "git_history_off"
+severity = "error"
+retryable = false
+description = "The Git history of the project is off, so it is not read. The owner switches it on in the settings first (ADR 0263)."
+since = "1.1.0"
+
+[[codes]]
+id = "PRJ-116"
+name = "git_history_incomplete"
+severity = "warning"
+retryable = true
+description = "The Git history was read, but not to the end: a limit of time or number was hit, or an object of the repository may not be read. The older part is missing. What was read is stored (ADR 0263)."
+since = "1.1.0"
+
+[[codes]]
+id = "PRJ-117"
+name = "git_history_path_invalid"
+severity = "error"
+retryable = false
+description = "The path asked for in the Git history is empty, too long or holds a control character, so it cannot be a path of the repository (ADR 0263)."
+since = "1.1.0"
+
+[[codes]]
+id = "PRJ-118"
+name = "git_history_ticket_invalid"
+severity = "error"
+retryable = false
+description = "The ticket asked for in the Git history is empty, too long, or holds a blank or a control character, so it cannot be a ticket number of a commit subject (ADR 0263)."
+since = "1.1.0"
+
+[[codes]]
+id = "PRJ-119"
+name = "git_ticket_settings_invalid"
+severity = "error"
+retryable = false
+description = "The ticket patterns or the link template of the Git history are not valid: too many patterns, a pattern that is blank, too long, too big or does not compile, or a link template without a safe scheme or without the place for the ticket (ADR 0263)."
 since = "1.1.0"
 
 [[codes]]
@@ -337,6 +397,70 @@ severity = "error"
 retryable = false
 description = "The display name belongs to several registered projects; give the id of one from the project list (issue 1333)."
 since = "1.1.0"
+
+[[codes]]
+id = "PRJ-107"
+name = "sub_path_invalid"
+severity = "error"
+retryable = false
+description = "The sub path of a sub project is empty, absolute, names a drive, has a .. part or a control character, or is no folder inside the source of its main project (ADR 0256)."
+since = "1.1.0"
+
+[[codes]]
+id = "PRJ-108"
+name = "sub_path_overlaps"
+severity = "error"
+retryable = false
+description = "The sub path equals the sub path of another sub project of the same main project, or lies above or below it; sub paths never overlap (ADR 0256)."
+since = "1.1.0"
+
+[[codes]]
+id = "PRJ-109"
+name = "sub_project_nesting"
+severity = "error"
+retryable = false
+description = "A sub project cannot be a main project and a main project cannot be a sub project; only one level exists (ADR 0256)."
+since = "1.1.0"
+
+[[codes]]
+id = "PRJ-110"
+name = "sub_project_source_unsupported"
+severity = "error"
+retryable = false
+description = "The source of a sub project is not the source of its main project: a folder source needs a folder below the main folder, a Git source the same repository, branch and credential (ADR 0256)."
+since = "1.1.0"
+
+[[codes]]
+id = "PRJ-111"
+name = "sub_project_name_taken"
+severity = "error"
+retryable = false
+description = "The name of a new sub project is used by another project or twice in the same request; the name of a sub project is unique among all projects (ADR 0256)."
+since = "1.1.0"
+
+[[codes]]
+id = "PRJ-112"
+name = "repo_file_not_adoptable"
+severity = "error"
+retryable = false
+description = "The repository of a Git project has no `.codeskimr.toml` to take over, or the project has a local project file already (ADR 0255). Nothing is copied."
+since = "1.1.0"
+
+[[codes]]
+id = "PRJ-113"
+name = "sub_projects_choice_missing"
+severity = "error"
+retryable = false
+description = "A main project with sub projects cannot be removed without saying what happens to them: remove them too, or keep them as projects without a main project (ADR 0256)."
+since = "1.1.0"
+
+[[codes]]
+id = "PRJ-120"
+name = "project_newest_snapshot_kept"
+severity = "error"
+retryable = false
+description = "The newest snapshot of a project cannot be deleted: the views and the next scan build on it (ADR 0272). Nothing is deleted."
+since = "2.0.0"
 
 [[codes]]
 id = "PRJ-201"
@@ -376,6 +500,14 @@ name = "check_in_progress"
 severity = "error"
 retryable = true
 description = "A convention check for this project is already running."
+since = "1.1.0"
+
+[[codes]]
+id = "PRJ-305"
+name = "projects_not_all_removed"
+severity = "error"
+retryable = false
+description = "Removing a main project together with its sub projects stopped in the middle: the projects deleted before stay deleted, the others stay, and the main project is deleted last. The list of projects shows which remain (ADR 0256)."
 since = "1.1.0"
 
 [[codes]]
@@ -617,6 +749,14 @@ severity = "error"
 retryable = false
 description = "An indexer could not be started or ended with an error; level 1 references stay."
 since = "0.1.0"
+
+[[codes]]
+id = "RES-602"
+name = "indexer_compile_db_refused"
+severity = "error"
+retryable = false
+description = "The compilation database of a C or C++ project is missing, too large, unreadable or refused by the check of its flags and paths, so no indexer is started; level 1 references stay."
+since = "1.1.0"
 
 [[codes]]
 id = "IDX-301"
@@ -1086,6 +1226,22 @@ description = "A side of the comparison of two symbols has no code that can be s
 since = "1.1.0"
 
 [[codes]]
+id = "CMP-403"
+name = "base_not_found"
+severity = "error"
+retryable = false
+description = "No retained scan of the project has the tag, branch or commit that was chosen as the base of the change; scan that state first or choose a snapshot (ADR 0263)."
+since = "1.1.0"
+
+[[codes]]
+id = "CMP-404"
+name = "base_ambiguous"
+severity = "error"
+retryable = false
+description = "The start of a commit hash that was chosen as the base fits several commits of the scans; give more characters of the hash (ADR 0263)."
+since = "1.1.0"
+
+[[codes]]
 id = "UI-201"
 name = "api_unreachable"
 severity = "error"
@@ -1170,7 +1326,7 @@ id = "JOB-102"
 name = "job_cancelled"
 severity = "info"
 retryable = true
-description = "A statistics query or an export was cancelled from the list of background jobs; nothing was returned (ADR 0123)."
+description = "A statistics query, an export or a look into a folder for sub projects was cancelled; nothing was returned (ADR 0123)."
 since = "1.1.0"
 
 [[codes]]
@@ -1212,6 +1368,14 @@ name = "instruction_export_empty"
 severity = "error"
 retryable = false
 description = "The export holds no approved instruction for all agents, so no file is written; an existing file is kept."
+since = "1.1.0"
+
+[[codes]]
+id = "INS-106"
+name = "instruction_no_main_project"
+severity = "error"
+retryable = false
+description = "An instruction for all sub projects was written from a project that has no main project, or in a form that cannot be inherited (not for all agents, or not for the whole project)."
 since = "1.1.0"
 
 [[codes]]
@@ -1259,7 +1423,15 @@ id = "XPL-201"
 name = "symbol_has_no_body"
 severity = "error"
 retryable = false
-description = "The symbol has no code to explain: it is a type or a field, the project is a Git source and not a folder on this machine, or the lines do not exist any more (ADR 0158)."
+description = "The symbol has no code of a kind that this view explains: the flow diagram, the sequence and the pseudocode need a function, method or constructor (ADR 0158, ADR 0228)."
+since = "1.1.0"
+
+[[codes]]
+id = "XPL-203"
+name = "source_not_on_machine"
+severity = "error"
+retryable = false
+description = "The project is a Git source that has no clone on this machine yet, so its code cannot be read to explain it (ADR 0158, ADR 0255)."
 since = "1.1.0"
 
 [[codes]]
@@ -1276,6 +1448,14 @@ name = "file_too_long_to_explain"
 severity = "error"
 retryable = false
 description = "The file of the symbol has more lines than the explanation reads, so its flow diagram is not offered (ADR 0158)."
+since = "1.1.0"
+
+[[codes]]
+id = "XPL-204"
+name = "review_not_in_memory"
+severity = "error"
+retryable = false
+description = "The result of this AI code review is not in memory any more: the program was restarted since, or the result was dropped because newer ones took its place. Reviews are never stored on disk (ADR 0257)."
 since = "1.1.0"
 
 [[codes]]
@@ -1327,6 +1507,14 @@ description = "The source text of the symbol is longer than explain.ai.max_chars
 since = "1.1.0"
 
 [[codes]]
+id = "XPL-503"
+name = "review_too_long_to_send"
+severity = "error"
+retryable = false
+description = "The text of the AI code review is longer than explain.ai.review_max_chars, so it is refused and not cut; deselect files to make it smaller (ADR 0257)."
+since = "1.1.0"
+
+[[codes]]
 id = "XPL-601"
 name = "ai_provider_unreachable"
 severity = "error"
@@ -1356,4 +1544,52 @@ name = "ai_too_many_requests"
 severity = "error"
 retryable = true
 description = "More requests to the AI provider run at the same time than the program allows; a new one is not started (ADR 0199)."
+since = "1.1.0"
+
+[[codes]]
+id = "EDT-101"
+name = "editor_path_invalid"
+severity = "error"
+retryable = false
+description = "The path of an editor call is not a plain relative path: it is empty, absolute, names a drive, has a .. or empty part, a backslash or a control character, or is too long. Nothing was read (ADR 0261, S-05)."
+since = "1.1.0"
+
+[[codes]]
+id = "EDT-201"
+name = "editor_pairing_paused"
+severity = "error"
+retryable = true
+description = "Too many wrong pairing codes were sent, so pairing is paused for a while; the answer says in Retry-After how long. Start a new pairing in the app after the pause (ADR 0261)."
+since = "1.1.0"
+
+[[codes]]
+id = "EDT-202"
+name = "editor_not_found"
+severity = "error"
+retryable = false
+description = "No connected editor has this id, or its key was disconnected already (ADR 0261)."
+since = "1.1.0"
+
+[[codes]]
+id = "EDT-203"
+name = "editor_file_not_found"
+severity = "error"
+retryable = false
+description = "The newest scan of the project holds no file with this path: it was not scanned (left out, new since the scan) or lies outside the sub path of the sub project (ADR 0261)."
+since = "1.1.0"
+
+[[codes]]
+id = "EDT-401"
+name = "editor_pairing_code_invalid"
+severity = "error"
+retryable = false
+description = "The pairing code is wrong, used, expired or voided; the answer does not say which. Start a new pairing in the app (ADR 0261)."
+since = "1.1.0"
+
+[[codes]]
+id = "EDT-501"
+name = "too_many_editor_keys"
+severity = "error"
+retryable = false
+description = "16 editors are connected already, which is the most. Disconnect one in the settings, then pair again (ADR 0261)."
 since = "1.1.0"

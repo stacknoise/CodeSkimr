@@ -6,11 +6,20 @@ pub const DEFAULT_CONFIG: &str = include_str!("../../../../config/default.toml")
 /// File name of the project configuration inside a repository.
 pub const PROJECT_CONFIG_FILE: &str = ".codeskimr.toml";
 
+/// In a bridge rule of a main project: the name that stands for all its sub projects.
+pub const BRIDGE_ALL_PROJECTS: &str = "*";
+
 /// Separator of dotted key paths such as `metrics.cyclomatic_good_max`.
 pub const KEY_SEPARATOR: char = '.';
 
 /// The mark at the end of an entry of `conventions.exempt_calls` that makes it a prefix.
 pub const PREFIX_MARK: char = '*';
+/// The minus sign in front of an entry of `conventions.allowed_numbers`.
+pub const NEGATIVE_MARK: char = '-';
+/// The point inside a decimal entry of `conventions.allowed_numbers`.
+pub const DECIMAL_POINT: char = '.';
+/// The fraction of a whole number, which has no point.
+pub const NO_FRACTION: &str = "0";
 /// The characters besides letters and digits that a call name may hold.
 pub const CALL_NAME_EXTRA: char = '_';
 
@@ -126,14 +135,14 @@ pub mod keys {
     pub const MCP_CONTEXT_ITEMS_MEDIUM: &str = "mcp.context_items_medium";
     /// `mcp.context_items_long`
     pub const MCP_CONTEXT_ITEMS_LONG: &str = "mcp.context_items_long";
-    /// `snapshots.retention_count`
-    pub const RETENTION_COUNT: &str = "snapshots.retention_count";
-    /// `snapshots.retention_max`
-    pub const RETENTION_MAX: &str = "snapshots.retention_max";
+    /// `snapshots.warn_size_mb`
+    pub const WARN_SIZE_MB: &str = "snapshots.warn_size_mb";
     /// `scans.recent_count`
     pub const RECENT_COUNT: &str = "scans.recent_count";
     /// `scans.recent_max`
     pub const RECENT_MAX: &str = "scans.recent_max";
+    /// `projects.stale_hint`
+    pub const STALE_HINT: &str = "projects.stale_hint";
     /// `annotations.dismissed_retention_days`
     pub const ANNOTATIONS_RETENTION_DAYS: &str = "annotations.dismissed_retention_days";
     /// `annotations.max_text_chars`
@@ -178,6 +187,12 @@ pub mod keys {
     pub const EXPLAIN_AI_MAX_OUTPUT_TOKENS: &str = "explain.ai.max_output_tokens";
     /// `explain.ai.timeout_seconds`
     pub const EXPLAIN_AI_TIMEOUT_SECONDS: &str = "explain.ai.timeout_seconds";
+    /// `explain.ai.review_max_chars`
+    pub const EXPLAIN_AI_REVIEW_MAX_CHARS: &str = "explain.ai.review_max_chars";
+    /// `explain.ai.review_max_output_tokens`
+    pub const EXPLAIN_AI_REVIEW_MAX_OUTPUT_TOKENS: &str = "explain.ai.review_max_output_tokens";
+    /// `explain.ai.review_timeout_seconds`
+    pub const EXPLAIN_AI_REVIEW_TIMEOUT_SECONDS: &str = "explain.ai.review_timeout_seconds";
     /// `compare.max_symbols`
     pub const COMPARE_MAX_SYMBOLS: &str = "compare.max_symbols";
     /// `compare.max_usages`
@@ -232,6 +247,8 @@ pub mod keys {
     pub const CONVENTIONS: &str = "conventions";
     /// `conventions.exempt_calls`
     pub const EXEMPT_CALLS: &str = "conventions.exempt_calls";
+    /// `conventions.allowed_numbers`
+    pub const ALLOWED_NUMBERS: &str = "conventions.allowed_numbers";
     /// `conventions.test_patterns`
     pub const TEST_PATTERNS: &str = "conventions.test_patterns";
     /// `conventions.disabled_rules`
@@ -284,6 +301,8 @@ pub mod keys {
     pub const LEVEL2_MAX_OUTPUT_BYTES: &str = "level2.max_output_bytes";
     /// `level2.min_mapped`
     pub const LEVEL2_MIN_MAPPED: &str = "level2.min_mapped";
+    /// `level2.min_language_share`
+    pub const LEVEL2_MIN_LANGUAGE_SHARE: &str = "level2.min_language_share";
     /// `level2.max_created_symbols`
     pub const LEVEL2_MAX_CREATED_SYMBOLS: &str = "level2.max_created_symbols";
     /// `level2.confirm_window_cooldown_seconds`
@@ -333,8 +352,13 @@ pub const UNTRUSTED_PROJECT_TABLES: [&str; 4] = ["level2", "editor", "ui", "expo
 
 /// Settings that no longer exist and are ignored when a file or flag still sets them, so that an old
 /// user file does not stop the program from starting: `(table, key)`. `budgets.binary_size_mb` was
-/// only a target for CI and was removed with ADR 0222.
-pub const RETIRED_KEYS: [(&str, &str); 1] = [("budgets", "binary_size_mb")];
+/// only a target for CI and was removed with ADR 0222. `snapshots.retention_count` and
+/// `snapshots.retention_max` went with ADR 0272: only the user deletes snapshots.
+pub const RETIRED_KEYS: [(&str, &str); 3] = [
+    ("budgets", "binary_size_mb"),
+    ("snapshots", "retention_count"),
+    ("snapshots", "retention_max"),
+];
 
 /// Tables inside a table that the project file may not set although the rest of the table is
 /// allowed: `explain.ai` decides whether source text is sent to an AI provider, so a scanned

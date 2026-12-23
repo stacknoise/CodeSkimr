@@ -10,10 +10,10 @@ tool-dotnet-install = Das .NET SDK von dotnet.microsoft.com/download installiere
 tool-scip-typescript-purpose = scip-typescript liest die genauen Verwendungen von TypeScript- und JavaScript-Code aus dem Compiler (Stufe 2). Ohne es werden Verwendungen als ungeprüft angezeigt.
 tool-scip-typescript-install = Installation mit "npm install -g @sourcegraph/scip-typescript".
 tool-node-purpose = Node.js führt den Indexer und die eigenen Werkzeuge des Projekts aus, in der Version, die das Projekt verlangt (.nvmrc).
-tool-node-install = Node.js von nodejs.org oder mit einem Versionsmanager installieren, in der Version, die .nvmrc nennt.
+tool-node-install = Node.js installieren, unter Windows mit "winget install OpenJS.NodeJS.LTS" (sonst von nodejs.org oder mit einem Versionsmanager), in der Version, die .nvmrc nennt.
 
 tool-abaplint-purpose = abaplint löst ABAP-Code genau auf: zu welcher Klasse, Methode oder FORM ein Name gehört (Stufe 2). Ohne es werden Verwendungen als ungeprüft angezeigt.
-tool-abaplint-install = Installation mit "npm install --global --ignore-scripts @abaplint/core@2.120.132" (braucht Node.js 22.13 oder neuer). Andere Versionen sind ungetestet; die gefundene Version steht in der Werkzeugliste.
+tool-abaplint-install = Installation mit "npm install --global --ignore-scripts @abaplint/core@2.120.149" (braucht Node.js 22.13 oder neuer). Andere Versionen sind ungetestet; die gefundene Version steht in der Werkzeugliste.
 
 tool-scip-python-purpose = scip-python liest die genauen Verwendungen von Python-Code aus dem Typprüfer (Stufe 2). Ohne es werden Verwendungen als ungeprüft angezeigt.
 tool-scip-python-install = Installation mit "npm install -g @sourcegraph/scip-python".
@@ -21,17 +21,17 @@ tool-scip-python-install = Installation mit "npm install -g @sourcegraph/scip-py
 tool-rust-analyzer-purpose = rust-analyzer liest die genauen Verwendungen von Rust-Code (Stufe 2). Ohne es werden Verwendungen als ungeprüft angezeigt.
 tool-rust-analyzer-install = Installation mit "rustup component add rust-analyzer".
 tool-cargo-purpose = Cargo und die Rust-Toolchain laden die Abhängigkeiten des Projekts, in der Version, die das Projekt verlangt (rust-toolchain.toml).
-tool-cargo-install = Die Rust-Toolchain mit rustup (rustup.rs) installieren, in der Version, die rust-toolchain.toml nennt.
+tool-cargo-install = Die Rust-Toolchain mit rustup installieren, unter Windows mit "winget install Rustlang.Rustup" (sonst von rustup.rs), in der Version, die rust-toolchain.toml nennt.
 
 tool-scip-java-purpose = scip-java liest die genauen Verwendungen von Java- und Kotlin-Code aus dem Compiler (Stufe 2). Ohne es werden Verwendungen als ungeprüft angezeigt.
-tool-scip-java-install = Installation mit Coursier: "cs install scip-java" (Coursier selbst: "winget install Coursier.Coursier" oder get-coursier.io). Der Ordner von Coursier muss im Suchpfad liegen, unter Windows meist %LOCALAPPDATA%\Coursier\data\bin.
+tool-scip-java-install = Zuerst Coursier installieren (dafür gibt es kein winget-Paket; unter Windows cs-x86_64-pc-win32.zip von github.com/coursier/launchers laden, entpacken, die Datei in cs.exe umbenennen und "cs setup" ausführen; andere Systeme: get-coursier.io). Danach scip-java mit "cs bootstrap --standalone --bat=true -o scip-java org.scip-code:scip-java:0.14.2 --main org.scip_code.scip_java.ScipJava" installieren (braucht ein JDK ab Version 17). Der Ordner, den -o nennt, muss im Suchpfad liegen; "cs setup" trägt unter Windows %LOCALAPPDATA%\Coursier\data\bin ein.
 tool-java-purpose = Ein JDK baut das Java- oder Kotlin-Projekt, was der Indexer braucht.
-tool-java-install = Ein JDK installieren, zum Beispiel von adoptium.net, und dafür sorgen, dass "java" im Suchpfad liegt.
+tool-java-install = Ein JDK ab Version 17 installieren, unter Windows mit "winget install EclipseAdoptium.Temurin.21.JDK" (sonst von adoptium.net), und dafür sorgen, dass "java" im Suchpfad liegt.
 
 tool-scip-go-purpose = scip-go liest die genauen Verwendungen von Go-Code aus dem Compiler (Stufe 2). Ohne es werden Verwendungen als ungeprüft angezeigt.
-tool-scip-go-install = Installation mit "go install github.com/scip-code/scip-go/cmd/scip-go@v0.2.10"; der Ordner go/bin muss im Suchpfad stehen. Zuerst im Projekt "go mod download" ausführen, denn der Indexer lädt keine Module.
+tool-scip-go-install = Braucht ein installiertes Go (siehe „go“). Installation mit "go install github.com/scip-code/scip-go/cmd/scip-go@v0.2.10"; der Ordner go/bin muss im Suchpfad stehen. Zuerst im Projekt "go mod download" ausführen, denn der Indexer lädt keine Module.
 tool-go-purpose = Die Go-Werkzeuge übersetzen die Pakete des Projekts, was der Indexer braucht, ab Version 1.24.
-tool-go-install = Go von go.dev/dl installieren; "go" muss im Suchpfad stehen.
+tool-go-install = Go installieren, unter Windows mit "winget install GoLang.Go" (sonst von go.dev/dl); "go" muss im Suchpfad stehen.
 
 # Ein Werkzeug, das gefunden wird, aber beim Start abstürzt: was man statt einer Neuinstallation tut.
 tool-not-runnable-install = Es stürzt beim Start ab, meist weil seine Version und die Laufzeit nicht zusammenpassen (scip-python und scip-typescript brauchen eine Node.js-Version, die sie unterstützen; bei rust-analyzer hilft rustup component add rust-analyzer). Eine andere Version der Laufzeit verwenden oder das Werkzeug aktualisieren; die gefundene Fehlzeile nennt die Ursache.

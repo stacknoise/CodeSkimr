@@ -26,9 +26,12 @@ CodeSkimr scannt Code-Repositories und macht sie als Dokumentation navigierbar: 
 | Parameters / Parameter                                                   | [en/parameters.md](en/parameters.md)                           | [de/parameter.md](de/parameter.md)                               |
 | Language indexers / Sprach-Indexer                                       | [en/indexers.md](en/indexers.md)                               | [de/indexer.md](de/indexer.md)                                   |
 | MCP setup / MCP einrichten                                               | [en/mcp.md](en/mcp.md)                                         | [de/mcp.md](de/mcp.md)                                           |
+| Connecting editors / Editoren verbinden                                  | [en/editors.md](en/editors.md)                                 | [de/editoren.md](de/editoren.md)                                 |
 | PR comment / PR-Kommentar                                                | [en/pr-comment.md](en/pr-comment.md)                           | [de/pr-comment.md](de/pr-comment.md)                             |
 | Sources and credentials / Quellen und Zugangsdaten                       | [en/sources-and-credentials.md](en/sources-and-credentials.md) | [de/quellen-und-zugangsdaten.md](de/quellen-und-zugangsdaten.md) |
+| Connect GitHub / GitHub anbinden                                         | [en/github-connection.md](en/github-connection.md)             | [de/github-anbindung.md](de/github-anbindung.md)                 |
 | HTML export / HTML-Export                                                | [en/export.md](en/export.md)                                   | [de/export.md](de/export.md)                                     |
+| Third-party software / Drittanbieter-Software                            | [en/third-party.md](en/third-party.md)                         | [de/drittanbieter.md](de/drittanbieter.md)                       |
 | Error codes / Fehlercodes                                                | [en/errors.md](en/errors.md)                                   | [de/fehler.md](de/fehler.md)                                     |
 
 The manual describes what the program does today. Where a feature is planned but not built yet, the text says so. Technical background for developers lives in the other files of `docs/`.

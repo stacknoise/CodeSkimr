@@ -15,6 +15,10 @@ import {
   SPLIT,
   SPLIT_VARIABLE,
 } from "./consts";
+import live from "../../shared/live/live.module.css";
+import type { Mark } from "../../shared/live/changes";
+import { liveMarks } from "./compare";
+import { lineKey, SIDE, type Side } from "./liveCompare";
 import { groupsOf, lineNumber, linePieces, viewRows } from "./rows";
 import type { CompareAnswer, CompareRow, CompareSide } from "./types";
 import { Heads } from "./Heads";
@@ -42,11 +46,16 @@ function Cell(props: {
   pieces: Segment[][];
   index: number | null;
   tone: string | undefined;
+  mark: Mark | undefined;
 }) {
   const number = () => lineNumber(props.side, props.index);
   const line = () => (props.index === null ? undefined : props.side.lines[props.index]);
   return (
-    <div class={cx(styles.cell, props.tone)} title={line()}>
+    <div
+      class={cx(styles.cell, props.tone, props.mark && live[props.mark])}
+      title={line()}
+      data-mark={props.mark}
+    >
       <span class={styles.number}>{number()}</span>
       <span class={styles.text}>
         <For each={props.index === null ? [] : (props.pieces[props.index] ?? [])}>
@@ -56,6 +65,10 @@ function Cell(props: {
     </div>
   );
 }
+
+/** The mark of a line of a side, `undefined` for a cell without a line. */
+const markOf = (side: Side, index: number | null): Mark | undefined =>
+  index === null ? undefined : liveMarks.of(lineKey(side, index));
 
 /** The rows as the browser lays them out: both sides in one row, so they stay aligned. */
 function Rows(props: { answer: CompareAnswer; marks: boolean }) {
@@ -71,12 +84,14 @@ function Rows(props: { answer: CompareAnswer; marks: boolean }) {
             pieces={left()}
             index={row.left}
             tone={toneOf(row, props.marks, true)}
+            mark={markOf(SIDE.left, row.left)}
           />
           <Cell
             side={props.answer.right}
             pieces={right()}
             index={row.right}
             tone={toneOf(row, props.marks, false)}
+            mark={markOf(SIDE.right, row.right)}
           />
         </div>
       )}

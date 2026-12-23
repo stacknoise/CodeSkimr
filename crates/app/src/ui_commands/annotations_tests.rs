@@ -619,3 +619,46 @@ fn a_denied_call_changes_nothing_and_publishes_no_event() {
     assert_eq!(both_lists(&fixture, project), before);
     assert_eq!(alerts_seen(&events).len(), 0);
 }
+
+#[test]
+fn a_task_can_come_from_the_ai_review_and_nothing_else_can() {
+    let fixture = Fixture::installed(None);
+    let project = fixture.scanned();
+    let base = |kind: &str, origin: &str| {
+        json!({ "project": project, "target": class(), "kind": kind, "title": "t",
+            "text": "x", "origin": origin })
+    };
+    let made = fixture
+        .call("annotations.add_task", base("task", "ai_review"))
+        .unwrap();
+    assert_eq!(made["origin"], "ai_review");
+    let plain = fixture
+        .call(
+            "annotations.add_task",
+            json!({ "project": project, "target": class(), "title": "t" }),
+        )
+        .unwrap();
+    assert_eq!(plain["origin"], "user");
+    assert_eq!(
+        fixture.call("annotations.add_note", base("note", "ai_review")),
+        Err("API-101")
+    );
+    assert_eq!(
+        fixture.call("annotations.add_task", base("task", "robot")),
+        Err("API-101")
+    );
+    let listed = fixture
+        .call(
+            "annotations.list",
+            json!({ "project": project, "kind": "task" }),
+        )
+        .unwrap();
+    assert_eq!(listed["items"][0]["origin"], "ai_review");
+    let update = fixture
+        .call(
+            "annotations.update",
+            json!({ "project": project, "id": made["id"], "status": "done" }),
+        )
+        .unwrap();
+    assert_eq!(update["origin"], "ai_review");
+}

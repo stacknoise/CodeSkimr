@@ -1,0 +1,29 @@
+# File names that an AI code review never sends (ADR 0257 point 3), whatever their content. One pattern per line;
+# "*" stands for any run of characters. The pattern is matched against the file name (the last part of the path),
+# without regard to upper or lower case. This list is built into the program: neither a project nor a settings
+# file changes it.
+.env*
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_dsa*
+id_ecdsa*
+id_ed25519*
+*.ppk
+*.jks
+*.keystore
+*.p8
+.netrc
+.git-credentials
+.htpasswd
+*.kdbx
+.npmrc
+.pypirc
+*.tfvars
+*.tfstate
+kubeconfig
+credentials*
+secrets.*
+appsettings.*.json

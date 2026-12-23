@@ -25,11 +25,16 @@ import { ConfigSourcesPanel, EffectivePanel } from "./EffectivePanel";
 import { SearchField } from "../../shared/ui/SearchField";
 import { effectiveSearch, setEffectiveSearch } from "./effective";
 import { settingsTab, showSettingsTab } from "./tab";
+import { ThirdPartyPanel } from "./ThirdPartyPanel";
 import { IndexerMemoryPanel } from "./IndexerMemoryPanel";
 import { IndexersPanel } from "./IndexersPanel";
+import { AutostartPanel } from "./AutostartPanel";
 import { AiPanel } from "./AiPanel";
 import { McpPanel } from "../mcplog/McpPanel";
+import { EditorsPanel } from "./EditorsPanel";
 import { LogPanel } from "./LogPanel";
+import { LanguageColorsPanel } from "./LanguageColorsPanel";
+import { LiveChangesPanel } from "./LiveChangesPanel";
 import { ThemeCard } from "./ThemeCard";
 import { LANGUAGES } from "../../shared/i18n/consts";
 import { CODES_ROUTE } from "../../app/consts";
@@ -170,13 +175,36 @@ function TabBar() {
   );
 }
 
+/** The tab "Info": where the settings come from, and the error codes. */
+function InfoPage() {
+  return (
+    <>
+      <ConfigSourcesPanel />
+      <CodesPanel />
+    </>
+  );
+}
+
+/** The tab "Appearance": theme, language, the start with the login, the language colours and the
+ * marks of what a scan changed. */
+function AppearancePage() {
+  return (
+    <>
+      <ThemePanel />
+      <LanguagePanel />
+      <AutostartPanel />
+      <LanguageColorsPanel />
+      <LiveChangesPanel />
+    </>
+  );
+}
+
 /** The content of the tab that is shown. */
 function TabPage() {
   return (
     <Switch>
       <Match when={settingsTab() === SETTINGS_TAB.appearance}>
-        <ThemePanel />
-        <LanguagePanel />
+        <AppearancePage />
       </Match>
       <Match when={settingsTab() === SETTINGS_TAB.analysis}>
         <IndexersPanel />
@@ -192,12 +220,17 @@ function TabPage() {
       <Match when={settingsTab() === SETTINGS_TAB.mcp}>
         <McpPanel />
       </Match>
+      <Match when={settingsTab() === SETTINGS_TAB.editors}>
+        <EditorsPanel />
+      </Match>
       <Match when={settingsTab() === SETTINGS_TAB.effective}>
         <EffectivePanel />
       </Match>
       <Match when={settingsTab() === SETTINGS_TAB.info}>
-        <ConfigSourcesPanel />
-        <CodesPanel />
+        <InfoPage />
+      </Match>
+      <Match when={settingsTab() === SETTINGS_TAB.thirdParty}>
+        <ThirdPartyPanel />
       </Match>
       <Match when={settingsTab() === SETTINGS_TAB.diagnosis}>
         <LogPanel />
@@ -206,7 +239,7 @@ function TabPage() {
   );
 }
 
-/** Screen 13: the settings in seven tabs (ADR 0098, ADR 0115): appearance (theme with live preview,
+/** Screen 13: the settings in ten tabs (ADR 0098, ADR 0115): appearance (theme with live preview,
  * language), analysis (layers, tools for stage 2), access (Git logins, editor link), the effective
  * settings and information (configuration file, error codes; the version is in the header) (blueprint 15.3). */
 export function SettingsScreen() {

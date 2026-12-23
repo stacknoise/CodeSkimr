@@ -20,8 +20,10 @@ The sections below describe each of these steps.
 Layer, namespace, type; below a type the groups "Fields etc." and "Methods" and nested types with their members. Types that belong to no layer come last. At the start everything is closed and the overview of the project is shown.
 
 - A click on the caret only opens or closes. A click on a type that is not selected selects it; a click on the selected type opens or closes it. Groups open and close on their own. Selecting never changes what else is open.
+- Every level of the tree is in alphabetical order (case does not matter): namespaces, types and the members in their groups. The layers keep the order of the configuration.
 - The filter above the tree keeps the types whose name contains the text, with their layer and namespace opened.
 - Keys: `↑` `↓` move, `→` opens (or goes to the first child), `←` closes (or goes to the parent), `Home` and `End` jump, `Enter` and `Space` select or toggle, `Ctrl+←` closes everything, `Ctrl+.` shows the selection.
+- At the right edge the tree shows two columns with a head: **Languages** (the short names of the languages) and **Count**. Drag the handle left of a column head (or use the arrow keys) to make the column wider or narrower; a double click restores the default width. The widths are remembered. In a narrow tree the numbers keep their room and the language tags give way first.
 
 The tree is virtual: it stays fast with hundreds of thousands of entries.
 
@@ -38,7 +40,7 @@ Basic-tier languages ([overview](index.md)) have no maintainability index and no
 The right column shows file, position and code of the selected member (or of the type).
 
 - The code is read from the project folder **as it is now**, not from the scan. If you edited the file since, lines can be shifted until the next scan. A note above the code says so when the file changed since the last scan; scan the project again then.
-- Only a project that is a folder on your machine has source text. For a Git project the column says so.
+- The source text comes from the folder of the project; for a Git project from the copy that CodeSkimr keeps in its own data folder, as of the last fetch. If that copy is gone (for example deleted by hand), the column says so until the next scan.
 - A file that is gone gives `SRC-201`, a file over 16 MiB `SRC-501`. Paths outside the project folder are refused, also through links.
 - A declaration is always shown whole; only a safety cap of 100,000 lines cuts it, with a note.
 - When you jump here from a list that shows a line (usages, rules, conventions, syntax errors), the tree on the left opens down to the symbol and marks it. The code shows that line on a coloured band in the middle of the column.
@@ -71,7 +73,7 @@ The tab **Explanation** shows the code with line numbers next to a **flow diagra
 Select a function, method or constructor in the explorer; the switch for the explanation then appears above the source column.
 
 - For a selected function, method or constructor the source column has a switch **Source | Explanation**.
-- For a member that is not a function (field, property, constant, event, enum value, type alias, nested type) **Explanation** can be chosen, but only as the AI explanation; **Sequence** is greyed out. For namespaces and modules both are greyed out; the tooltip says why and the source stays.
+- For a member that is not a function (field, property, constant, event, enum value, type alias, nested type) **Explanation** can be chosen, but only as the AI explanation; **Sequence** is greyed out. For namespaces and modules **Explanation** can be chosen as the AI explanation of an overview of their children; **Sequence** is greyed out (the tooltip says why).
 - The chosen tab stays when you select another method.
 
 ### Layout
@@ -91,6 +93,7 @@ How it is drawn:
 - The lines run straight and at right angles: vertically out of the box, sideways only in the gap between two rows, and the way back of a loop around the right side.
 - Notes appear above the diagram when they apply: the file changed since the last scan, so the lines may not fit the diagram (scan again). The function has more nodes than the setting `explain.flow.max_nodes` allows: then the inner branches are folded into dashed boxes ("3 steps folded") that open on a click. Or the code is longer than the lines shown.
 - A language without a flow description has no flow diagram: the entry is greyed out in the dialog "Choose view". If the AI explanation is set up, it opens at once and works from the source of the method; otherwise a note and the source stand there.
+- In Kotlin a `for` or `while` whose body has no braces and starts on the next line shows no body in the diagram (the Kotlin grammar reads the body as the next statement); with braces the loop is drawn in full. `forEach`, `repeat` and other calls with a lambda are one step.
 
 ### Controls
 
@@ -158,6 +161,50 @@ For a selected function, method or constructor, the switch next to **Source | Ex
 ### Example
 
 `OrderService.Submit` calls `Validate` (same class), then `PaymentGateway.Charge`, then `Mailer.Send`. You see that `Charge` has a return arrow and `Send` sits in an **if** frame: a mail goes out only under a condition. Depth 3 additionally shows that `Charge` calls a bank interface.
+
+## AI code review
+
+The AI code review sends the code of a symbol, a module or a namespace to your AI provider and lists what the model finds: errors, risks, hard-to-maintain places. It is an extra, off by default, and shares the setup of the AI explanation. Nothing is stored: the result stays in the memory of the program until you close it.
+
+### How to open
+
+The tab **AI code review** stands next to **Sequence**. It is greyed out until you have set up the AI in the settings (tab **AI explanation**); the tooltip says so. It is offered for every symbol that has code, and for modules and namespaces.
+
+### Layout
+
+- **Start page.** Opening the tab sends nothing. On the left the page lists what is sent (symbol, size, provider, the check for keys before sending) and what is not sent. On the right it shows the instruction to the AI and the exact code, as it will be sent. The dropdown **Focus** (General, Errors and security, Maintainability, Performance) changes the instruction.
+- **Module or namespace.** These have no text of their own, so the whole code of their files is sent. The start page then lists the files with a tick each, with their path below the project folder and their lines. Files that look generated are off, and you can tick them. Files that look sensitive (by name, for example `.env` or `*.pem`, or because a secret was found in the text) are left out, with the reason, and cannot be ticked. A file that cannot be read, is too big or lies outside the project folder is left out too. **View text** shows the exact text of one file as it will be sent. A bar shows the size against the limit; above the limit the review does not start, and nothing is cut, so untick files. **Send all code and start review** starts the review at once; under the button a note says to whom the code goes. Every change of the ticks asks for a new preview.
+- **Running.** The review runs in the background. You may switch the view; the review also shows in the panel **Background processes**, where you can cancel it. The provider still bills what was already sent.
+- **Result.** On the left the code with the marked lines, on the right the findings with severity, title, lines and text. For a module or a namespace a dropdown **File** chooses which file you see, and a finding opens its own file.
+
+### Controls
+
+- **Start review** sends the code you saw on the start page. The code is checked again when you start; if it differs from what the page showed, nothing is sent.
+- A click on a finding, or **Show lines**, marks its lines; a click on a line marks the finding that covers it. A finding whose lines or file were not part of the sent code has no link.
+- **Create task** makes a task of a finding for the symbol, after you read and may change its text. The task is marked **From AI code review**; only the task is stored, never the code or the result.
+- **Copy as text** puts the findings on the clipboard. **Run again** leads back to the start page; the old result stays visible until the new one is there.
+- When a review is done, the bell in the top bar has an entry **AI code review finished** with **View**, which jumps to the symbol and the tab. A running review has **Cancel** there. There is no entry while you are looking at the tab of that symbol.
+
+### What you can read
+
+| Question                   | Answer                                                                                                      |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| What leaves my computer?   | The list on the left of the start page and the code on the right, nothing else; for units the ticked files. |
+| Which files were not sent? | The files marked left out or generated and not ticked, with the reason.                                     |
+| How large is it?           | Lines, characters and an estimate of tokens; the bar shows the share of the limit.                          |
+| How serious is a finding?  | The chip **high**, **medium**, **low** or **note**.                                                         |
+| Can I trust a finding?     | Every result says that it comes from an AI and may contain mistakes. Check each finding against the code.   |
+
+### Example
+
+You open the namespace `Shop.Domain`. Of 48 files, 47 are ticked and `Orders.Generated.cs` is off. You open **View text** for `Customer.cs`, see nothing secret, and start. Ten minutes later the bell says the review is finished. In the result you choose the finding "Name is never set", it opens `Customer.cs` and marks line 12, and **Create task** puts it on the symbol.
+
+### Limits
+
+- The review is available in the interface only, not on the console and not through MCP.
+- A module or namespace with more than 2000 files is refused; nothing is cut. The unit is too large for one review; review a smaller one.
+- The size limit is 400,000 characters by default (setting `explain.ai.review_max_chars`); you change it in the configuration file, not in the dialog or in a project.
+- The provider may keep the text it receives under its own rules. A review sends more source text than an explanation.
 
 ## Compare two symbols
 
@@ -237,6 +284,8 @@ The explorer can open a member in your editor through a link. The template is `e
 
 Both lists have a column **Symbol** with the name of the method, function or class that holds the place (for a declaration, the symbol itself) and next to it a column **Path** with the full name. A click on the symbol name opens it in the explorer and closes the dialog. For a text line both cells stay empty if no symbol holds the line.
 
+The text lines are ordered by kind: first code that no index explains, then `nameof`, configuration, documentation, strings and comments last. Above each kind a line names the kind and the number of its lines (up to 5,000 lines are counted), so the list stays readable when a common word has many comment hits. If you sort by a column, the lines with the kinds disappear.
+
 Good to know:
 
 - A public symbol is marked: callers outside the project are not seen.
@@ -261,8 +310,8 @@ Once it is set up, the view "AI explanation" shows the code next to the explanat
 
 **Which symbols can be explained**
 
-- The AI explains functions, methods and constructors, and also types (classes, interfaces, records, structs, enums) and declarations without a body (fields, properties, constants, events, enum members, type aliases). There is no explanation for namespaces and modules, they have no text of their own.
-- If you choose a type in the tree, its page shows two tabs: **Overview** (documentation, metrics and the table of members) and **Explanation** (the AI explains the whole type). For namespaces and modules **Explanation** is greyed out.
+- The AI explains functions, methods and constructors, and also types (classes, interfaces, records, structs, enums) and declarations without a body (fields, properties, constants, events, enum members, type aliases). Namespaces and modules have no text of their own: the AI explains an overview of their direct children (kind, name, signature without values, first line of the documentation). No code and no file path goes out; children from files with sensitive names are left out, and the preview says how many children are in the overview.
+- If you choose a type in the tree, its page shows two tabs: **Overview** (documentation, metrics and the table of members) and **Explanation** (the AI explains the whole type). For namespaces and modules **Explanation** shows the overview of the children.
 - If a type is longer than the limit `explain.ai.max_chars`, only an outline goes out: the first line of the type and the first line of each member, without the bodies. The preview says so. A type just below the limit goes out whole, with all its bodies.
 - Types and declarations have no flow diagram, no sequence and no pseudocode; these entries are greyed out.
 

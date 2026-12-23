@@ -3,12 +3,14 @@ import { runCommand } from "../../shared/api/commands";
 import { failed, type Failure } from "../explorer/failure";
 import { projectsReadCount, refreshProjects } from "../projects/projects";
 import type { ProjectRow } from "../projects/types";
-import {
-  COMMAND_RETENTION_GET,
-  COMMAND_RETENTION_SET,
-  COMMAND_RETENTION_SET_RECENT,
-} from "./consts";
+import { BYTES_PER_MB, COMMAND_RETENTION_GET, COMMAND_RETENTION_SET_RECENT } from "./consts";
 import type { RetentionAnswer } from "./types";
+
+/** The size of the file of the project in bytes if it is above the warning limit, else `null`. */
+export function overLimit(row: ProjectRow, answer: RetentionAnswer): number | null {
+  const bytes = row.database?.size_bytes ?? 0;
+  return bytes > answer.warn_size_mb * BYTES_PER_MB ? bytes : null;
+}
 
 /** The number in the field as a whole number from 1 to `max`, or `undefined`. */
 export function validCount(draft: string, max: number): number | undefined {
@@ -16,11 +18,6 @@ export function validCount(draft: string, max: number): number | undefined {
   return draft.trim() !== "" && Number.isInteger(count) && count >= 1 && count <= max
     ? count
     : undefined;
-}
-
-/** How many scans the next scan would delete after `count` (`null`: the default). */
-export function deletedBy(answer: RetentionAnswer, count: number | null): number {
-  return Math.max(0, answer.kept - (count ?? answer.default));
 }
 
 /** The text of a field that follows `shown` (the saved number) as long as the user has not typed
@@ -39,11 +36,10 @@ function createDraft(shown: () => number | undefined) {
   return [draft, setDraft] as const;
 }
 
-/** The number of kept scans and of last scans of a project: what they are, the text in the fields
- * and the calls that save them. */
+/** The number of last scans of a project: what it is, the text in the field and the call that
+ * saves it. No number limits the snapshots (ADR 0272). */
 export function createRetention(row: () => ProjectRow) {
-  // Read again when the newest scan changes or the list of projects was read: a scan alters the
-  // number of scans the project holds.
+  // Read again when the newest scan changes or the list of projects was read.
   const source = createMemo(() => ({
     project: row().id,
     created: row().scan?.created ?? null,
@@ -55,7 +51,6 @@ export function createRetention(row: () => ProjectRow) {
   );
   // `latest` throws while the read failed, so a failed read counts as no answer.
   const current = () => (answer.error ? undefined : answer.latest);
-  const [draft, setDraft] = createDraft(() => current()?.count);
   const [recentDraft, setRecentDraft] = createDraft(() => current()?.recent);
   const [failure, setFailure] = createSignal<Failure | undefined>(undefined);
   const send = (command: string) => async (count: number | null) => {
@@ -69,10 +64,7 @@ export function createRetention(row: () => ProjectRow) {
   };
   return {
     answer,
-    draft,
-    setDraft,
     failure,
-    save: send(COMMAND_RETENTION_SET),
     recentDraft,
     setRecentDraft,
     saveRecent: send(COMMAND_RETENTION_SET_RECENT),

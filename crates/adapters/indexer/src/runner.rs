@@ -20,7 +20,7 @@ use tempfile::TempDir;
 
 use crate::consts::{
     BYTES_PER_MB, EXCERPT_BYTES, HEAP_SHARE_PERCENT, HOME_DIR_NAME, LOG_CODE, LOG_EXCERPT,
-    LOG_FILE, LOG_INDEXER, NODE_PATH_ENV, OUTPUT_DIR_PREFIX, PATH_ENV, PERCENT,
+    LOG_FILE, LOG_INDEXER, LOG_PROJECT, NODE_PATH_ENV, OUTPUT_DIR_PREFIX, PATH_ENV, PERCENT,
     PERMISSION_GRANT_ASSIGN, PERMISSION_GRANT_PREFIX, PERMISSION_LIST_MARKS,
     PERMISSION_PATH_REFUSED, PLACEHOLDER_HEAP_MB, SCRATCH_DIR_NAME, SCRATCH_FILE_MAX_BYTES,
     SCRATCH_REMOVED_EVENT, SURVIVED_CODE,
@@ -127,6 +127,15 @@ impl ProcessIndexRunner {
     ) -> Result<IndexArtifact, IndexerError> {
         // Once per start: what an application that was killed left running and in the data folder.
         self.swept.get_or_init(|| orphans::sweep(&self.data_dir));
+        // A compilation database is foreign input that only the container run checks (ADR 0186).
+        if job
+            .spec
+            .container
+            .as_ref()
+            .is_some_and(|plan| !plan.compile_db.is_empty())
+        {
+            return Err(failed(FailureReason::NeedsContainer, String::new()));
+        }
         let output = OutputDir::create(&self.data_dir)?;
         let environment = self.environment(
             job.spec,
@@ -191,7 +200,14 @@ impl ProcessIndexRunner {
             Ok(finished) => return self.finish(job.spec, &finished, output),
             Err(RunError::Io(cause)) => (io_failure(&cause), false),
             Err(RunError::Watch { cause, survived }) => (io_failure(&cause), survived),
-            Err(RunError::Stopped { stop, survived }) => (stopped(stop), survived),
+            Err(RunError::Stopped {
+                stop,
+                survived,
+                console,
+            }) => (
+                stopped(stop, excerpt(&console, EXCERPT_BYTES, self.redact)),
+                survived,
+            ),
         };
         if survived {
             Self::keep_for_sweep(&job.spec.name, output);
@@ -236,9 +252,11 @@ impl ProcessIndexRunner {
         Ok(IndexArtifact::new(index, Box::new(output.dir)))
     }
 
-    fn log(spec: &IndexerSpec, error: &IndexerError) {
+    fn log(job: &IndexJob<'_>, error: &IndexerError) {
+        let (spec, project) = (job.spec, job.permit.project());
         let excerpt = match error {
             IndexerError::Failed { excerpt, .. }
+            | IndexerError::Timeout { excerpt }
             | IndexerError::MemoryLimit { excerpt }
             | IndexerError::NothingToIndex { excerpt } => excerpt.as_str(),
             _ => Default::default(),
@@ -248,10 +266,10 @@ impl ProcessIndexRunner {
             error,
             IndexerError::Cancelled | IndexerError::Unavailable(_)
         ) {
-            tracing::info!({ LOG_INDEXER } = %spec.name, { LOG_CODE } = error.code().id());
+            tracing::info!({ LOG_PROJECT } = %project, { LOG_INDEXER } = %spec.name, { LOG_CODE } = error.code().id());
             return;
         }
-        tracing::warn!({ LOG_INDEXER } = %spec.name, { LOG_CODE } = error.code().id(), { LOG_EXCERPT } = %excerpt);
+        tracing::warn!({ LOG_PROJECT } = %project, { LOG_INDEXER } = %spec.name, { LOG_CODE } = error.code().id(), { LOG_EXCERPT } = %excerpt);
     }
 }
 
@@ -279,12 +297,10 @@ fn failed(reason: FailureReason, excerpt: String) -> IndexerError {
     IndexerError::Failed { reason, excerpt }
 }
 
-const fn stopped(stop: Stop) -> IndexerError {
+fn stopped(stop: Stop, excerpt: String) -> IndexerError {
     match stop {
-        Stop::Timeout => IndexerError::Timeout,
-        Stop::Memory => IndexerError::MemoryLimit {
-            excerpt: String::new(),
-        },
+        Stop::Timeout => IndexerError::Timeout { excerpt },
+        Stop::Memory => IndexerError::MemoryLimit { excerpt },
         Stop::Output => IndexerError::OutputTooLarge,
         Stop::Cancelled => IndexerError::Cancelled,
     }
@@ -568,7 +584,7 @@ impl IndexRunner for ProcessIndexRunner {
         let result = self.execute(job, cancel);
         remove_scratch_files(&absent, began);
         result.map_err(|error| {
-            Self::log(job.spec, &error);
+            Self::log(job, &error);
             CodedError::caused_by(error)
         })
     }

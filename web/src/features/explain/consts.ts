@@ -27,6 +27,8 @@ export type AiLevel = (typeof AI_LEVEL)[keyof typeof AI_LEVEL];
 export const AI_OUTPUT = { explanation: "explanation", pseudocode: "pseudocode" } as const;
 /** The form of the text that is sent (ADR 0228): the whole symbol or an outline of a long type. */
 export const TEXT_FORM_OUTLINE = "outline";
+/** The form of the text for a module or a namespace (ADR 0259): an overview of its children. */
+export const TEXT_FORM_OVERVIEW = "overview";
 export type AiOutput = (typeof AI_OUTPUT)[keyof typeof AI_OUTPUT];
 /** The words that open a line of pseudocode and are drawn like keywords, in the languages of the
  * answer. */
@@ -57,8 +59,8 @@ export type AiProvider = (typeof AI_PROVIDER)[keyof typeof AI_PROVIDER];
 /** The kinds of symbol that have a body to explain (`SymbolKind::is_callable`). */
 export const CALLABLE_KINDS: readonly string[] = ["function", "method", "constructor"];
 
-/** The kinds of symbol that the AI explains (`SymbolKind::is_explainable`, ADR 0228): the callable
- * ones, the types and the declarations without a body. */
+/** The kinds of symbol that the AI explains (`SymbolKind::is_explainable`, ADR 0228, ADR 0259): the
+ * callable ones, the types, the declarations without a body, and a module or a namespace. */
 export const EXPLAINABLE_KINDS: readonly string[] = [
   ...CALLABLE_KINDS,
   "class",
@@ -74,7 +76,13 @@ export const EXPLAINABLE_KINDS: readonly string[] = [
   "event",
   "enum_member",
   "type_alias",
+  "module",
+  "namespace",
 ];
+
+/** The kinds that the AI code review takes: those with a text of their own. A module or a namespace
+ * has the code of its files instead, which the review of a unit sends (ADR 0257 point 3). */
+export const UNIT_KINDS: readonly string[] = ["module", "namespace"];
 
 /** The error code of a language without a flow diagram (XPL-202). */
 export const FLOW_OFF_CODE = "XPL-202";
@@ -87,7 +95,12 @@ export const VIEW = { flow: "flow", ai: "ai" } as const;
 export type View = (typeof VIEW)[keyof typeof VIEW];
 
 /** The parts of the explorer's detail pane for a callable member. */
-export const PART = { source: "source", explain: "explain", sequence: "sequence" } as const;
+export const PART = {
+  source: "source",
+  explain: "explain",
+  sequence: "sequence",
+  review: "review",
+} as const;
 export type Part = (typeof PART)[keyof typeof PART];
 
 /** The size of the boxes and the spaces of the diagram, in layout units. */

@@ -20,12 +20,14 @@ use serde::{Deserialize, Serialize};
 
 use super::Context;
 use super::consts::{
-    ADD_DESCRIPTION, ADD_TITLE, CANCEL_DESCRIPTION, CANCEL_TITLE, DATABASE_MISSING, DATABASE_OK,
-    DATABASE_REMOVING, DATABASE_UNREADABLE, KIND_FOLDER, KIND_GIT, LEVEL2_NOT_REQUESTED,
+    ADD_DESCRIPTION, ADD_TITLE, CANCEL_DESCRIPTION, CANCEL_TITLE, LEVEL2_NOT_REQUESTED,
     LEVEL2_NOT_STARTED, LEVEL2_STARTED, LIST_DESCRIPTION, LIST_TITLE, PROJECTS_ADD,
     PROJECTS_CANCEL, PROJECTS_LIST, PROJECTS_RESCAN, PROJECTS_TOOLS, RESCAN_DESCRIPTION,
     RESCAN_TITLE, SHORTCUT_NEW, SHORTCUT_RESCAN, TOOLS_DESCRIPTION, TOOLS_TITLE,
 };
+use codeskimr_screens::project_source::{SourceParts, source_parts};
+
+use crate::project_roots::ProjectRoots;
 use crate::running::RunningScans;
 use crate::scan::{BrowserScan, Level2Start, open_on, reopen};
 use crate::source_arg::{SourceError, classify};
@@ -93,19 +95,14 @@ pub struct DatabaseRow {
     /// Size of the file with its write-ahead log, in bytes; 0 if it is missing.
     pub size_bytes: u64,
     /// `ok`, `missing` or `removing`.
-    pub state: &'static str,
+    pub state: DatabaseState,
 }
 
 fn database_row(info: &DatabaseInfo) -> DatabaseRow {
     DatabaseRow {
         path: info.path.clone(),
         size_bytes: info.size_bytes,
-        state: match info.state {
-            DatabaseState::Ok => DATABASE_OK,
-            DatabaseState::Missing => DATABASE_MISSING,
-            DatabaseState::Removing => DATABASE_REMOVING,
-            DatabaseState::Unreadable => DATABASE_UNREADABLE,
-        },
+        state: info.state,
     }
 }
 
@@ -116,12 +113,10 @@ pub struct ProjectRow {
     pub id: u64,
     /// Display name.
     pub name: String,
-    /// `folder` or `git`.
-    pub kind: &'static str,
-    /// Folder path or Git address, never with credentials.
-    pub location: String,
-    /// Branch of a Git source.
-    pub branch: Option<String>,
+    /// The source: `kind`, `location`, `branch`, `remote` and the stored login `credential`
+    /// (a name, never a secret).
+    #[serde(flatten)]
+    pub source: SourceParts,
     /// Commit of the newest snapshot, if it has one.
     pub commit: Option<String>,
     /// The newest scan, `None` before the first one.
@@ -143,6 +138,11 @@ pub struct ProjectRow {
     /// Where that scan runs: `browser` (this program), or the channel of another process that
     /// the job register names, `terminal`, `watch` or `mcp` (ADR 0120). `None` if none runs.
     pub running_in: Option<&'static str>,
+    /// The project file of the repository of a Git project that is ignored (ADR 0255).
+    pub ignored_repo_file: Option<crate::project_roots::IgnoredRepoFile>,
+    /// Where a Git project keeps its clone and its local project file on this machine; `None` for
+    /// a folder project.
+    pub local_places: Option<crate::project_roots::LocalPlaces>,
     /// Whether the project is being removed; its data goes in many short steps.
     pub removing: bool,
     /// Whether that removal stopped before it was done (the app was closed meanwhile); it goes on
@@ -212,18 +212,10 @@ fn project_row(
     (tools, report): (Option<ToolsView>, Option<ReportView>),
     context: &Context,
 ) -> ProjectRow {
-    let (kind, location, branch) = match &overview.project.source {
-        ProjectSource::Folder(folder) => (KIND_FOLDER, folder.to_string(), None),
-        ProjectSource::Git { url, branch, .. } => {
-            (KIND_GIT, url.to_string(), Some(branch.to_string()))
-        }
-    };
     ProjectRow {
         id: overview.project.id.get(),
         name: overview.project.name.to_string(),
-        kind,
-        location,
-        branch,
+        source: source_parts(&overview.project.source),
         commit: overview
             .latest
             .as_ref()
@@ -242,6 +234,9 @@ fn project_row(
         left_out_more: left_out_more(overview),
         running: running_in.is_some() && !marked && !overview.removing,
         running_in: running_in.filter(|_| !marked && !overview.removing),
+        ignored_repo_file: ProjectRoots::new(&context.locations)
+            .ignored_repo_file(&overview.project),
+        local_places: ProjectRoots::new(&context.locations).local_places(&overview.project),
         removing: marked || overview.removing,
         interrupted: overview.removing && !marked,
         database: overview.database.as_ref().map(database_row),

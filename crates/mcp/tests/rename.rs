@@ -117,6 +117,15 @@ fn the_list_is_cut_to_the_limit_but_the_counts_stay_whole() {
     assert_eq!(answer["sites"]["items"].as_array().unwrap().len(), 1);
     assert_eq!(answer["text_hits"]["total"], 2);
     assert_eq!(answer["text_hits"]["items"].as_array().unwrap().len(), 1);
+    // The text search collects more lines than the list shows, so the counts of the kinds cover
+    // the line that was cut as well.
+    assert_eq!(
+        answer["text_hits"]["kinds"],
+        serde_json::json!([
+            { "kind": "configuration", "count": 1 },
+            { "kind": "documentation", "count": 1 }
+        ])
+    );
     assert_eq!(answer["notice"]["code"], "MCP-501");
 }
 

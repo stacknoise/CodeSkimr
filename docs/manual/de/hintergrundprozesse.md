@@ -27,7 +27,7 @@ Drei Reiter:
 
 ![Der Reiter „Beendet“](../../screenshots/background-jobs/ended-petrol.png)
 
-- „Übersprungen“ erscheint bei der Prüfung der Stufe 2, wenn sie nicht gestartet wurde, zum Beispiel wegen der Pause nach dem letzten Lauf; die Zeile nennt den Grund.
+- „Übersprungen“ erscheint bei der Prüfung der Stufe 2, wenn sie nicht gestartet wurde, zum Beispiel wegen der Pause nach dem letzten Lauf; die Zeile nennt den Grund. Ist Stufe 2 für ein Projekt nicht aktiv (aus oder nicht bestätigt), erscheint gar keine Zeile.
 - Das Löschen alter Snapshots läuft nach einem Scan im Hintergrund und hält die Projektdatei beschäftigt; andere Schreibvorgänge auf das Projekt können in dieser Zeit mit dem Fehler `STO-302` abgewiesen werden und lassen sich danach wiederholen.
 - Den Verlauf der Scans eines Projekts (was gescannt wurde, mit welchem Ergebnis) finden Sie weiterhin im Reiter „Scan“ des Projekts.
 

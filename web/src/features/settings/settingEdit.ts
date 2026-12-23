@@ -4,6 +4,7 @@ import {
   CHOICE_OPTIONS,
   FLOAT_PATTERN,
   INT_PATTERN,
+  EMPTY_TEXT_LINE,
   LIST_LINE_BREAK,
   LIST_OPEN,
   SWITCH_OFF,
@@ -55,15 +56,19 @@ export function listEntries(text: string): string[] {
 
 /** The text of the field for a list: one entry per line. */
 export function listToLines(text: string): string {
-  return listEntries(text).join(LIST_LINE_BREAK);
+  return listEntries(text)
+    .map((entry) => (entry === "" ? EMPTY_TEXT_LINE : entry))
+    .join(LIST_LINE_BREAK);
 }
 
-/** The entries the lines of the field stand for: trimmed, without empty lines and repeats. */
+/** The entries the lines of the field stand for: trimmed, without empty lines and repeats; two
+ * quotes alone stand for the empty text. */
 export function linesToList(text: string): string[] {
   const entries = text
     .split(LIST_LINE_BREAK)
     .map((line) => line.trim())
-    .filter((line) => line !== "");
+    .filter((line) => line !== "")
+    .map((line) => (line === EMPTY_TEXT_LINE ? "" : line));
   return [...new Set(entries)];
 }
 

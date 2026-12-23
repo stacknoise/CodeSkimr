@@ -69,6 +69,7 @@ impl MemoryAnnotations {
     pub fn critical(&self, kind: SymbolKind, name: &str, parameters: &[&str]) -> Annotation {
         let mut held = self.held();
         let annotation = Annotation {
+            origin: codeskimr_domain::AnnotationOrigin::User,
             id: AnnotationId::new(held.annotations.len() as u64 + 1),
             project: PROJECT,
             target: AnnotationTarget {

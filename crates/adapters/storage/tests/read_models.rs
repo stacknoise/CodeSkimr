@@ -36,6 +36,28 @@ fn search_ranks_exact_then_prefix_then_substring_then_fuzzy() {
 }
 
 #[test]
+fn search_with_a_double_colon_path_finds_rust_symbols() {
+    let symbols = vec![
+        symbol(21, 11, SymbolKind::Function, "cli::run", None),
+        symbol(22, 11, SymbolKind::Function, "server::run", None),
+        symbol(23, 11, SymbolKind::Method, "a::b.c", None),
+    ];
+    let store = scanned(&[], symbols, vec![], vec![]);
+    let qualified = |query: &str| {
+        store
+            .search(SNAPSHOT, query, 10)
+            .unwrap()
+            .iter()
+            .map(|hit| hit.qualified_name.as_str().to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(qualified("cli::run"), ["cli::run"]);
+    assert_eq!(qualified("server::"), ["server::run"]);
+    assert_eq!(qualified("run").len(), 2);
+    assert_eq!(qualified("a::b.c"), ["a::b.c"]);
+}
+
+#[test]
 fn a_hit_names_its_enclosing_symbol() {
     let hits = searchable().search(SNAPSHOT, "reorder", 10).unwrap();
     assert_eq!(hits[0].parent, Some(SymbolId::new(22)));
@@ -371,6 +393,32 @@ fn the_candidates_of_one_place_come_next_to_each_other() {
 }
 
 #[test]
+fn the_ambiguous_rows_are_the_probable_references_that_level_two_did_not_check() {
+    let symbols = vec![
+        symbol(44, 11, SymbolKind::Class, "App.Api.Controller", None),
+        symbol(41, 11, SymbolKind::Namespace, "App.Api", None),
+        symbol(45, 11, SymbolKind::Class, "App.Core.Service", None),
+        symbol(46, 11, SymbolKind::Class, "App.Data.Repo", None),
+    ];
+    let mut checked = probable(reference(63, 11, 44, 46));
+    checked.verified = true;
+    let references = vec![
+        probable(reference(62, 11, 44, 46)),
+        probable(reference(61, 11, 44, 45)),
+        // Checked by level 2: no longer in doubt.
+        checked,
+        // Certain: not in doubt.
+        reference(64, 11, 44, 45),
+    ];
+    let mut found = Vec::new();
+    scanned(&[], symbols, references, vec![])
+        .for_each_ambiguous_reference(SNAPSHOT, &mut |place| found.push(place))
+        .unwrap();
+    let targets: Vec<&str> = found.iter().map(|place| place.to.as_str()).collect();
+    assert_eq!(targets, ["App.Core.Service", "App.Data.Repo"]);
+}
+
+#[test]
 fn probable_references_between_layers_are_counted_per_place_and_apart_from_the_certain_ones() {
     let layers = demo_layers();
     let symbols = vec![
@@ -408,4 +456,96 @@ fn probable_references_between_layers_are_counted_per_place_and_apart_from_the_c
         .map(|edge| (edge.from.as_str(), edge.to.as_str(), edge.places))
         .collect();
     assert_eq!(shown, [("Api", "Core", 2)]);
+}
+
+/// The dependencies of a namespace graph as pairs of names.
+fn named_edges(graph: &codeskimr_domain::NamespaceGraph) -> Vec<(String, String)> {
+    graph
+        .edges
+        .iter()
+        .map(|edge| (graph.name_at(edge.from), graph.name_at(edge.to)))
+        .collect()
+}
+
+#[test]
+fn possible_namespace_graph_adds_the_places_that_lead_into_one_other_module() {
+    let layers = demo_layers();
+    let symbols = vec![
+        symbol(21, 11, SymbolKind::Class, "App.Api.Controller", None),
+        symbol(22, 11, SymbolKind::Class, "App.Core.Service", None),
+        symbol(26, 11, SymbolKind::Class, "App.Core.Other", None),
+        symbol(23, 11, SymbolKind::Class, "App.Data.Repo", None),
+        symbol(24, 11, SymbolKind::Class, "App.Api.Own", None),
+        symbol(41, 11, SymbolKind::Namespace, "App.Api", None),
+        symbol(42, 11, SymbolKind::Namespace, "App.Core", None),
+        symbol(43, 11, SymbolKind::Namespace, "App.Data", None),
+    ];
+    let at = |mut found: Reference, line: u32| {
+        found.span = common::span(line);
+        found
+    };
+    let references = vec![
+        // Two candidates in one other module: a dependency whichever is meant.
+        at(probable(reference(31, 11, 21, 22)), 3),
+        at(probable(reference(32, 11, 21, 26)), 3),
+        // A candidate in the module of the caller: it may be no dependency at all.
+        at(probable(reference(33, 11, 22, 23)), 5),
+        at(probable(reference(34, 11, 22, 22)), 5),
+        // A certain one stays in both graphs.
+        at(reference(35, 11, 23, 21), 7),
+    ];
+    let store = scanned(&layers, symbols, references, vec![]);
+    let certain = named_edges(&store.namespace_graph(SNAPSHOT).unwrap());
+    assert_eq!(certain, [("App.Data".to_owned(), "App.Api".to_owned())]);
+    let mut possible = named_edges(&store.possible_namespace_graph(SNAPSHOT).unwrap());
+    possible.sort();
+    assert_eq!(
+        possible,
+        [
+            ("App.Api".to_owned(), "App.Core".to_owned()),
+            ("App.Data".to_owned(), "App.Api".to_owned())
+        ]
+    );
+}
+
+#[test]
+fn file_links_count_certain_and_probable_references_but_no_test_or_same_file_ones() {
+    use codeskimr_application::ports::SnapshotStore;
+    let store = common::store(3);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    let mut scan = common::data(common::header(10, codeskimr_domain::ScanMode::Full));
+    scan.files = vec![
+        common::file(10, 11, "src/cost.rs", "h"),
+        common::file(10, 12, "src/planner.rs", "h"),
+        common::file(10, 13, "src/other.rs", "h"),
+        common::file(10, 14, "src/test.rs", "h"),
+    ];
+    scan.symbols = vec![
+        symbol(21, 11, SymbolKind::Function, "cost.price", None),
+        symbol(22, 12, SymbolKind::Function, "planner.plan", None),
+        symbol(23, 13, SymbolKind::Function, "other.run", None),
+        symbol(24, 14, SymbolKind::Function, "test.check", None),
+        symbol(25, 11, SymbolKind::Function, "cost.again", None),
+    ];
+    scan.references = vec![
+        // The call from the planner to the price is only probable, and still a link.
+        probable(reference(31, 12, 22, 21)),
+        reference(32, 13, 23, 22),
+        from_a_test(reference(33, 14, 24, 21)),
+        reference(34, 11, 21, 25),
+    ];
+    store.persist(scan).unwrap();
+    let links: Vec<_> = store
+        .file_links(SNAPSHOT)
+        .unwrap()
+        .iter()
+        .map(|edge| (edge.from.as_str().to_owned(), edge.to.as_str().to_owned()))
+        .collect();
+    assert_eq!(
+        links,
+        [
+            ("src/other.rs".to_owned(), "src/planner.rs".to_owned()),
+            ("src/planner.rs".to_owned(), "src/cost.rs".to_owned()),
+        ]
+    );
 }

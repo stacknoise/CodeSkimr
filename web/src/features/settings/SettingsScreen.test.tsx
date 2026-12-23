@@ -49,7 +49,7 @@ describe("SettingsScreen", () => {
   it("goes back to the system setting", () => {
     localStorage.setItem("codeskimr.theme", "hell");
     render(() => <SettingsScreen />);
-    const box = screen.getByRole("switch");
+    const box = screen.getByRole("switch", { name: /Follow the system setting/ });
     fireEvent.click(box);
     expect(localStorage.getItem("codeskimr.theme")).toBeNull();
   });
@@ -65,7 +65,7 @@ describe("SettingsScreen", () => {
 describe("the tabs of the settings screen", () => {
   useServerSession();
 
-  it("shows eight tabs and the appearance first", () => {
+  it("shows ten tabs and the appearance first", () => {
     render(() => <SettingsScreen />);
     const names = screen.getAllByRole("tab").map((tab) => tab.textContent);
     expect(names).toEqual([
@@ -74,8 +74,10 @@ describe("the tabs of the settings screen", () => {
       "Access",
       "AI explanation",
       "MCP",
+      "Editors",
       "Parameters",
       "Info",
+      "Third-party",
       "Diagnosis",
     ]);
     expect(screen.getByRole("tab", { name: "Appearance" })).toHaveAttribute(
@@ -93,6 +95,15 @@ describe("the tabs of the settings screen", () => {
     fireEvent.keyDown(screen.getByRole("tablist"), { key: "ArrowLeft" });
     fireEvent.keyDown(screen.getByRole("tablist"), { key: "ArrowLeft" });
     expect(settingsTab()).toBe(SETTINGS_TAB.diagnosis);
+  });
+
+  it("opens the tab Editors with the table and the button to connect", async () => {
+    serve({ "editors.list": () => answer({ schema: 1, editors: [] }) });
+    render(() => <SettingsScreen />);
+    fireEvent.click(screen.getByRole("tab", { name: "Editors" }));
+    expect(settingsTab()).toBe(SETTINGS_TAB.editors);
+    expect(await screen.findByRole("button", { name: "Connect editor" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Connected editors" })).toBeInTheDocument();
   });
 
   it("shows the search field only on the tab Parameters", () => {

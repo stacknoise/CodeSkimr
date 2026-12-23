@@ -6,9 +6,9 @@
 use std::collections::{BTreeSet, HashMap};
 
 use codeskimr_domain::{
-    Confidence, FileId, MemberFacts, PATTERN_RULES, PatternPlace, PatternsFound, PlaceSort,
-    ProjectId, Reference, ReferenceKind, SourceFile, Symbol, SymbolId, SymbolKind, TypeFacts,
-    find_patterns_sorted,
+    Confidence, FileId, LanguageId, MemberFacts, PATTERN_RULES, PatternPlace, PatternsFound,
+    PlaceSort, ProjectId, Reference, ReferenceKind, SourceFile, Symbol, SymbolId, SymbolKind,
+    TypeFacts, find_patterns_sorted,
 };
 use serde::{Deserialize, Serialize};
 
@@ -17,6 +17,7 @@ use codeskimr_codes::ErrorCode;
 use crate::compare::CompareSort;
 use crate::consts::{MEMBER_KINDS, TYPE_KINDS};
 use crate::error::CodedError;
+use crate::language_input::language_of;
 use crate::pattern_structural::add_structural_bases;
 use crate::ports::{PatternLanguages, ProjectRepository, StoredReferences};
 
@@ -243,6 +244,7 @@ fn type_fact(
             .get(&symbol.file)
             .map(|file| file.path.as_str().to_owned())
             .unwrap_or_default(),
+        is_static: symbol.is_static,
         bases: of(&found.bases),
         held: of(&found.held),
         kept: of(&found.kept),
@@ -311,6 +313,15 @@ fn type_facts(
     types
 }
 
+/// The paths of the files of one language.
+fn paths_of<'a>(files: &'a [SourceFile], language: &LanguageId) -> BTreeSet<&'a str> {
+    files
+        .iter()
+        .filter(|file| file.language == *language)
+        .map(|file| file.path.as_str())
+        .collect()
+}
+
 /// The languages of the files that the rules do not judge, ordered by name.
 fn not_judged(files: &[SourceFile], judged: &BTreeSet<String>) -> Vec<String> {
     files
@@ -334,6 +345,9 @@ pub struct PlaceSortInput {
     /// The ids of the patterns in the order of their names.
     #[serde(default)]
     pub pattern_order: Vec<String>,
+    /// Only places in files of this language (id of the language pack); all if left out.
+    #[serde(default)]
+    pub language: Option<String>,
 }
 
 impl PlaceSortInput {
@@ -374,7 +388,7 @@ pub fn patterns_of(
     facts: (&[Symbol], &[SourceFile], &[Reference]),
     languages: (&BTreeSet<String>, &BTreeSet<String>),
 ) -> PatternsOut {
-    patterns_sorted_of(facts, languages, None)
+    patterns_sorted_of(facts, languages, (None, None))
 }
 
 /// Like [`patterns_of`], with the places sorted before the cut at the limit (ADR 0205).
@@ -382,13 +396,14 @@ pub fn patterns_of(
 pub fn patterns_sorted_of(
     (symbols, files, references): (&[Symbol], &[SourceFile], &[Reference]),
     (judged, structural): (&BTreeSet<String>, &BTreeSet<String>),
-    sort: Option<&PlaceSort>,
+    (sort, language): (Option<&PlaceSort>, Option<&LanguageId>),
 ) -> PatternsOut {
-    let PatternsFound { places, left_out } = find_patterns_sorted(
-        &PATTERN_RULES,
-        &type_facts((symbols, files, references), (judged, structural)),
-        sort,
-    );
+    let mut types = type_facts((symbols, files, references), (judged, structural));
+    if let Some(only) = language {
+        let paths = paths_of(files, only);
+        types.retain(|fact| paths.contains(fact.path.as_str()));
+    }
+    let PatternsFound { places, left_out } = find_patterns_sorted(&PATTERN_RULES, &types, sort);
     PatternsOut {
         snapshot: None,
         places: places.into_iter().map(place_out).collect(),
@@ -409,6 +424,21 @@ pub fn find_in_project(
     find_in_project_sorted(sources, project, None)
 }
 
+/// Like [`find_in_project_sorted`], with the sort and the language as a caller names them.
+///
+/// # Errors
+/// `API-101` for a sort column that is not known or an empty language, `PRJ-201` for an unknown
+/// project, a coded failure of the `STO` group otherwise.
+pub fn find_in_project_asked(
+    sources: (&dyn ProjectRepository, &dyn PatternLanguages),
+    project: u64,
+    ask: &PlaceSortInput,
+) -> Result<PatternsOut, CodedError> {
+    let language = language_of(ask.language.as_deref())?;
+    let sort = ask.place_sort()?;
+    find_in_project_cut(sources, project, (sort.as_ref(), language.as_ref()))
+}
+
 /// Like [`find_in_project`], with the places sorted before the cut at the limit (ADR 0205).
 ///
 /// # Errors
@@ -417,6 +447,14 @@ pub fn find_in_project_sorted(
     (projects, languages): (&dyn ProjectRepository, &dyn PatternLanguages),
     project: u64,
     sort: Option<&PlaceSort>,
+) -> Result<PatternsOut, CodedError> {
+    find_in_project_cut((projects, languages), project, (sort, None))
+}
+
+fn find_in_project_cut(
+    (projects, languages): (&dyn ProjectRepository, &dyn PatternLanguages),
+    project: u64,
+    cut: (Option<&PlaceSort>, Option<&LanguageId>),
 ) -> Result<PatternsOut, CodedError> {
     let id = ProjectId::new(project);
     projects.project(id)?;
@@ -428,7 +466,7 @@ pub fn find_in_project_sorted(
     let mut out = patterns_sorted_of(
         (&state.symbols, &state.files, &references),
         (&languages.judged(), &languages.structural()),
-        sort,
+        cut,
     );
     out.snapshot = Some(snapshot.get());
     Ok(out)

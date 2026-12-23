@@ -90,3 +90,23 @@
     flex-direction: column;
     gap: var(--space-16);
 }
+
+.notice {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    padding: var(--space-12) var(--space-16);
+    background: var(--accent-bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    color: var(--ink);
+}
+
+.notice p {
+    margin: 0;
+    color: var(--ink-2);
+}
+
+.noticeTitle {
+    font-weight: 600;
+}

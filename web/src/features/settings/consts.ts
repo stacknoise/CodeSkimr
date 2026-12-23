@@ -133,6 +133,8 @@ export const LIST_FIELD_ROWS = 8;
 export const LIST_OPEN = "[";
 /** The entries of a list in the field: one per line. */
 export const LIST_LINE_BREAK = "\n";
+/** How the empty text stands in the field of a list, since an empty line is no entry (ADR 0246). */
+export const EMPTY_TEXT_LINE = '""';
 /** The command that says which files the entries of a list match (mock 67). */
 export const LIST_PREVIEW_COMMAND = "settings.list_preview";
 /** The lists the dialog can preview: their entries match files of a scan. */
@@ -212,8 +214,10 @@ export const SETTINGS_TAB = {
   access: "access",
   ai: "ai",
   mcp: "mcp",
+  editors: "editors",
   effective: "effective",
   info: "info",
+  thirdParty: "thirdParty",
   diagnosis: "diagnosis",
 } as const;
 /** One tab of the settings screen. */
@@ -225,8 +229,10 @@ export const SETTINGS_TABS = [
   { id: SETTINGS_TAB.access, label: I18N_KEYS.SETTINGS_TAB_ACCESS },
   { id: SETTINGS_TAB.ai, label: I18N_KEYS.SETTINGS_TAB_AI },
   { id: SETTINGS_TAB.mcp, label: I18N_KEYS.SETTINGS_TAB_MCP },
+  { id: SETTINGS_TAB.editors, label: I18N_KEYS.SETTINGS_TAB_EDITORS },
   { id: SETTINGS_TAB.effective, label: I18N_KEYS.SETTINGS_TAB_EFFECTIVE },
   { id: SETTINGS_TAB.info, label: I18N_KEYS.SETTINGS_TAB_INFO },
+  { id: SETTINGS_TAB.thirdParty, label: I18N_KEYS.SETTINGS_TAB_THIRD_PARTY },
   { id: SETTINGS_TAB.diagnosis, label: I18N_KEYS.SETTINGS_TAB_DIAGNOSIS },
 ] as const;
 /** Id prefix of the tab buttons and the id of the tab panel. */
@@ -248,6 +254,10 @@ export const GENERAL_MEMORY_KEY = "level2.max_memory_mb";
 export const INDEXER_MEMORY_MAX = 1_048_576;
 /** Ids that tie the input of an indexer to its note. */
 export const INDEXER_MEMORY_ID_PREFIX = "indexer-memory-";
+
+/** The commands of the start with the login (ADR 0271). */
+export const AUTOSTART_STATUS_COMMAND = "autostart.status";
+export const AUTOSTART_SET_COMMAND = "autostart.set";
 
 /** The commands of the log (ADR 0115). */
 export const LOG_STATUS_COMMAND = "log.status";
@@ -296,6 +306,8 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "conventions.test_folders": I18N_KEYS.PARAMETER_CONVENTIONS_TEST_FOLDERS,
   "conventions.test_patterns": I18N_KEYS.PARAMETER_CONVENTIONS_TEST_PATTERNS,
   "conventions.exempt_calls": I18N_KEYS.PARAMETER_CONVENTIONS_EXEMPT_CALLS,
+  "conventions.allowed_numbers": I18N_KEYS.PARAMETER_CONVENTIONS_ALLOWED_NUMBERS,
+  "conventions.allowed_strings": I18N_KEYS.PARAMETER_CONVENTIONS_ALLOWED_STRINGS,
   "conventions.max_cognitive_complexity": I18N_KEYS.PARAMETER_CONVENTIONS_MAX_COGNITIVE_COMPLEXITY,
   "conventions.max_parameters": I18N_KEYS.PARAMETER_CONVENTIONS_MAX_PARAMETERS,
   "conventions.max_constructor_parameters":
@@ -325,6 +337,8 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "mcp.context_items_long": I18N_KEYS.PARAMETER_MCP_CONTEXT_ITEMS_LONG,
   "scans.recent_count": I18N_KEYS.PARAMETER_SCANS_RECENT_COUNT,
   "scans.recent_max": I18N_KEYS.PARAMETER_SCANS_RECENT_MAX,
+  "snapshots.warn_size_mb": I18N_KEYS.PARAMETER_SNAPSHOTS_WARN_SIZE_MB,
+  "projects.stale_hint": I18N_KEYS.PARAMETER_PROJECTS_STALE_HINT,
   "watcher.debounce_ms": I18N_KEYS.PARAMETER_WATCHER_DEBOUNCE_MS,
   "watcher.max_wait_ms": I18N_KEYS.PARAMETER_WATCHER_MAX_WAIT_MS,
   "annotations.max_text_chars": I18N_KEYS.PARAMETER_ANNOTATIONS_MAX_TEXT_CHARS,
@@ -357,6 +371,7 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "level2.max_index_bytes": I18N_KEYS.PARAMETER_LEVEL2_MAX_INDEX_BYTES,
   "level2.min_mapped": I18N_KEYS.PARAMETER_LEVEL2_MIN_MAPPED,
   "level2.min_project_uses": I18N_KEYS.PARAMETER_LEVEL2_MIN_PROJECT_USES,
+  "level2.min_language_share": I18N_KEYS.PARAMETER_LEVEL2_MIN_LANGUAGE_SHARE,
   "level2.max_created_symbols": I18N_KEYS.PARAMETER_LEVEL2_MAX_CREATED_SYMBOLS,
   "level2.max_parallel_runs": I18N_KEYS.PARAMETER_LEVEL2_MAX_PARALLEL_RUNS,
   "budgets.cold_start_ms": I18N_KEYS.PARAMETER_BUDGETS_COLD_START_MS,
@@ -417,7 +432,11 @@ export const MS_PER_SECOND = 1000;
 export const COUNTDOWN_PAD = 2;
 
 /** The parts of the address that hold the sort of the two tables, each its own (ADR 0157). */
-export const SORT_KEY = { parameters: "sort-parameters", indexers: "sort-indexers" } as const;
+export const SORT_KEY = {
+  parameters: "sort-parameters",
+  indexers: "sort-indexers",
+  editors: "sort-editors",
+} as const;
 
 /** The role of a tab in the tab bar of the settings. */
 export const TAB_ROLE = "tab";
@@ -450,3 +469,58 @@ export const AI_PROVIDERS = [
     note: I18N_KEYS.SETTINGS_AI_LOCAL_NOTE,
   },
 ] as const;
+
+/** The type of the field that picks a colour. */
+export const COLOR_FIELD_TYPE = "color";
+/** What the colour field shows for a language that has no chosen colour yet. */
+export const DEFAULT_COLOR_SWATCH = "#6b7280";
+
+/** The commands of the connected editors (ADR 0261, decision 4). */
+export const EDITORS_LIST_COMMAND = "editors.list";
+export const EDITORS_PAIRING_COMMAND = "editors.pairing_start";
+export const EDITORS_REVOKE_COMMAND = "editors.revoke";
+/** How often the list is read again while a pairing code is shown, in milliseconds, so a newly
+ * paired editor appears without a reload. */
+export const EDITORS_POLL_MS = 3000;
+/** The code is shown in two groups of this many characters, joined by `CODE_JOINER`. */
+export const CODE_GROUP = 4;
+export const CODE_JOINER = "-";
+/** The countdown ticks once a second; the pad character of the seconds. */
+export const COUNTDOWN_TICK_MS = 1000;
+export const DIGIT_PAD = "0";
+/** The columns of the table of connected editors and the key their widths are kept under. */
+export const EDITORS_TABLE_KEY = "editors";
+export const EDITOR_COLUMN = {
+  name: "name",
+  host: "host",
+  created: "created",
+  lastUsed: "last-used",
+} as const;
+export const EDITOR_COLUMNS = [
+  { id: EDITOR_COLUMN.name, label: I18N_KEYS.SETTINGS_EDITORS_COLUMN_EDITOR },
+  { id: EDITOR_COLUMN.host, label: I18N_KEYS.SETTINGS_EDITORS_COLUMN_HOST },
+  { id: EDITOR_COLUMN.created, label: I18N_KEYS.SETTINGS_EDITORS_COLUMN_CREATED },
+  { id: EDITOR_COLUMN.lastUsed, label: I18N_KEYS.SETTINGS_EDITORS_COLUMN_LAST_USED },
+] as const;
+/** Id that ties the dialog of the question to its heading. */
+export const EDITOR_REVOKE_TITLE_ID = "editor-revoke-title";
+
+/** The licence texts of the packages inside the program (ADR 0264): a file of the UI folder. */
+export const THIRD_PARTY_URL = "/third-party/licenses.json";
+/** The version of that file that this screen reads. */
+export const THIRD_PARTY_SCHEMA = 1;
+/** Name of the file that "Save as file" offers. */
+export const THIRD_PARTY_FILE_NAME = "THIRD-PARTY-NOTICES.txt";
+/** The id of the search field of that tab. */
+export const THIRD_PARTY_SEARCH_ID = "third-party-search";
+/** The media type of that file, the tag of the link that starts its download, and the width of the line between two texts. */
+export const NOTICE_MEDIA_TYPE = "text/plain;charset=utf-8";
+export const ANCHOR_TAG = "a";
+export const NOTICE_RULE = "=".repeat(72);
+/** Line break, blank line, the separator of names and the line that names a holder, for the notices file. */
+export const LINE_BREAK = "\n";
+export const PARAGRAPH_BREAK = "\n\n";
+export const NAME_SEPARATOR = ", ";
+export const COPYRIGHT_LINE = /copyright/i;
+/** How long the address of the download stays valid, so that the browser can start it. */
+export const REVOKE_DELAY_MS = 1000;

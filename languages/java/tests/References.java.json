@@ -58,25 +58,25 @@
   "loc": 33,
   "references": [
     {
-      "at": "2:17",
+      "at": "2:7",
       "from": "com.example",
       "kind": "import",
       "receiver": null,
-      "target": "List"
+      "target": "java.util.List"
     },
     {
-      "at": "3:17",
+      "at": "3:7",
       "from": "com.example",
       "kind": "import",
       "receiver": null,
-      "target": "Map"
+      "target": "java.util.Map"
     },
     {
-      "at": "5:29",
+      "at": "5:14",
       "from": "com.example",
       "kind": "import",
       "receiver": null,
-      "target": "max"
+      "target": "java.lang.Math.max"
     },
     {
       "at": "7:20",

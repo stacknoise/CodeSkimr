@@ -2,7 +2,7 @@ import { createSignal, Show, type JSX } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { activeProject } from "../../shared/project/active";
+import { activeProject, openProject } from "../../shared/project/active";
 import { cx } from "../../shared/ui/cx";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import type { Place } from "../usages/types";
@@ -25,9 +25,16 @@ function JumpFailed(props: { failure: Failure }) {
   );
 }
 
+/** The explorer shows the open project, so a symbol of another project opens that one first. */
+function showProject(id: number): void {
+  if (id !== activeProject()) {
+    openProject(id);
+  }
+}
+
 /** The tooltip of a link: where it leads, or why it is off. */
-function linkTitle(place: Place): string {
-  return activeProject() === null
+function linkTitle(place: Place, project: number | undefined): string {
+  return activeProject() === null && project === undefined
     ? t(I18N_KEYS.EXPLORER_LINK_NO_PROJECT)
     : t(I18N_KEYS.EXPLORER_LINK_OPEN, { name: place.qualified_name });
 }
@@ -39,18 +46,20 @@ function linkTitle(place: Place): string {
 export function ExplorerLink(props: {
   place: Place;
   class?: string | undefined;
+  project?: number | undefined; // another project than the open one, a sub project
   onJump?: () => void;
   onStart?: () => void; // runs before the explorer is asked: the old place is still there
   children: JSX.Element;
 }) {
   const [failure, setFailure] = createSignal<Failure | null>(null);
   const jump = () => {
-    const id = activeProject();
+    const id = props.project ?? activeProject();
     if (id === null) {
       return;
     }
     setFailure(null);
     props.onStart?.();
+    showProject(id);
     openInExplorer(id, props.place).then(
       () => props.onJump?.(),
       (error: unknown) => setFailure(failed(error)),
@@ -60,8 +69,8 @@ export function ExplorerLink(props: {
     <>
       <BareButton
         class={cx(styles.link, props.class)}
-        disabled={activeProject() === null}
-        title={linkTitle(props.place)}
+        disabled={activeProject() === null && props.project === undefined}
+        title={linkTitle(props.place, props.project)}
         onClick={(event) => {
           event.stopPropagation();
           jump();

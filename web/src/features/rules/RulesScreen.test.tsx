@@ -1,5 +1,9 @@
-import { fireEvent, render, screen } from "@solidjs/testing-library";
+import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("../projects/languages", () => ({ projectLanguages: () => ["csharp", "typescript"] }));
+
+import { notifyDataChanged, resetDataVersions } from "../../shared/live/dataVersion";
+import { MERGE_MS } from "../../shared/live/consts";
 import { graphLevel, wantedLayer } from "../graph/graph";
 import { setLanguage } from "../../shared/i18n/i18n";
 import { openProject } from "../../shared/project/active";
@@ -56,9 +60,8 @@ function cycleRule(symbol: SymbolRef | null): RuleOut {
         old: false,
         places: [{ path: "Data/R.cs", line: 6, column: 5 }],
         ring: {
-          modules: ["Shop.Api", "Shop.Data"],
           chain: ["Shop.Data", "Shop.Api", "Shop.Data"],
-          weakest_count: 1,
+          chain_symbols: [symbol, { id: 8, kind: "namespace" }, symbol],
           resolution_edges: 1,
         },
         from_symbol: symbol,
@@ -141,6 +144,19 @@ describe("RulesScreen", () => {
     expect(screen.getByText("Shop.Data.Internal.* only within Shop.Data")).toBeInTheDocument();
   });
 
+  it("asks for the violations of one language", async () => {
+    serve();
+    render(() => <RulesScreen />);
+    await screen.findByText("Ban: Shop.Reports must not use Shop.Checkout");
+    fireEvent.change(screen.getByLabelText("Language"), { target: { value: "csharp" } });
+    await vi.waitFor(() => {
+      const languages = fetchMock.mock.calls
+        .filter(([path]) => String(path).endsWith("rules.show"))
+        .map(([, init]) => JSON.parse(init.body).language);
+      expect(languages.at(-1)).toBe("csharp");
+    });
+  });
+
   it("shows how many references each rule judged and how many it left out as presumed", async () => {
     fetchMock.mockImplementation((path: string) =>
       Promise.resolve(
@@ -198,19 +214,20 @@ describe("RulesScreen", () => {
     expect(gone).toHaveAttribute("title", expect.stringContaining("Scan again"));
   });
 
-  it("shows the explorer button of a ring, off without a symbol of the scan", async () => {
+  it("shows every module of a ring as a link to the explorer, off without a symbol of the scan", async () => {
     const ring = (symbol: { id: number; kind: string } | null) =>
       serve({ rules: [cycleRule(symbol)] });
     ring({ id: 7, kind: "namespace" });
     const first = render(() => <RulesScreen />);
-    const on = await screen.findByRole("button", { name: "Show in the explorer" });
+    const on = (await screen.findAllByRole("button", { name: "Shop.Data" }))[0] as HTMLElement;
     expect(on).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Shop.Api" })).toBeEnabled();
     fireEvent.click(on);
     expect(pendingFocus()).toEqual({ namespace: "Shop.Data" });
     first.unmount();
     ring(null);
     render(() => <RulesScreen />);
-    const off = await screen.findByRole("button", { name: "Show in the explorer" });
+    const off = (await screen.findAllByRole("button", { name: "Shop.Data" }))[0] as HTMLElement;
     expect(off).toBeDisabled();
     expect(off).toHaveAttribute("title", expect.stringContaining("Scan again"));
   });
@@ -410,7 +427,8 @@ describe("RulesScreen", () => {
     });
     render(() => <RulesScreen />);
     expect(await screen.findByText("No cycles between modules")).toBeInTheDocument();
-    expect(screen.getByText("Shop.Data → Shop.Api → Shop.Data")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Shop.Data" })).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Shop.Api" })).toBeInTheDocument();
     expect(screen.getByText("Resolvable over 1 edge with 1 place")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Show in the graph" }));
     expect(graphLevel()).toBe("modules");
@@ -425,5 +443,19 @@ describe("RulesScreen", () => {
       await screen.findByText("Verbot: Shop.Reports darf Shop.Checkout nicht nutzen"),
     ).toBeInTheDocument();
     expect(screen.getByText("3 bekannt")).toBeInTheDocument();
+  });
+
+  it("reads again by itself after a scan and keeps the rules when that read fails", async () => {
+    resetDataVersions();
+    serve();
+    render(() => <RulesScreen />);
+    await screen.findByText("Ban: Shop.Reports must not use Shop.Checkout");
+    const reads = fetchMock.mock.calls.length;
+    fetchMock.mockImplementation(() => Promise.reject(new Error("offline")));
+    notifyDataChanged(1);
+    await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThan(reads), {
+      timeout: MERGE_MS * 5,
+    });
+    expect(screen.getByText("Ban: Shop.Reports must not use Shop.Checkout")).toBeInTheDocument();
   });
 });

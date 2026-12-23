@@ -39,6 +39,7 @@ import {
   AI_TICK_MS,
   CALLABLE_KINDS,
   TEXT_FORM_OUTLINE,
+  TEXT_FORM_OVERVIEW,
   type AiLevel,
   type AiOutput,
 } from "./consts";
@@ -163,6 +164,32 @@ function Outline(props: { answer: AiAnswer }) {
   );
 }
 
+/** The notes for the overview of a module or a namespace (ADR 0259): how many children go out,
+ * how many were left out for the name of their file, and that the count can be too small. */
+function OverviewNotes(props: { answer: AiAnswer }) {
+  return (
+    <Show when={props.answer.text_form === TEXT_FORM_OVERVIEW ? props.answer.children : null}>
+      {(children) => (
+        <>
+          <p class={styles.note}>
+            {t(I18N_KEYS.EXPLAIN_AI_OVERVIEW, { shown: children().shown, total: children().total })}
+          </p>
+          <Show when={children().left_out > 0}>
+            <p class={styles.note}>
+              {t(I18N_KEYS.EXPLAIN_AI_OVERVIEW_LEFT_OUT, { count: children().left_out })}
+            </p>
+          </Show>
+          <Show when={children().capped}>
+            <p class={styles.note}>
+              {t(I18N_KEYS.EXPLAIN_AI_OVERVIEW_CAPPED, { total: children().total })}
+            </p>
+          </Show>
+        </>
+      )}
+    </Show>
+  );
+}
+
 /** What goes out, before anything is sent, with the note for an outline. */
 function Preview(props: { answer: AiAnswer }) {
   return (
@@ -171,6 +198,7 @@ function Preview(props: { answer: AiAnswer }) {
         {t(I18N_KEYS.EXPLAIN_AI_PREVIEW, { lines: props.answer.lines, chars: props.answer.chars })}
       </p>
       <Outline answer={props.answer} />
+      <OverviewNotes answer={props.answer} />
     </>
   );
 }

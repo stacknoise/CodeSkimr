@@ -11,11 +11,11 @@ use codeskimr_application::config::{
     Config, ConfigLayer, ConventionChange, ConventionValue, Conventions, PROJECT_CONFIG_FILE,
     with_conventions,
 };
-use codeskimr_application::conventions::{Detail, Finding, RuleSeverities};
+use codeskimr_application::conventions::RuleSeverities;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::{ErrorCode, Severity};
-use codeskimr_domain::{FolderPath, Permission, ProjectId, ProjectSource};
+use codeskimr_domain::{FolderPath, Permission, ProjectId};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
@@ -25,12 +25,15 @@ use super::consts::{
     CONVENTIONS_RULES_TITLE, CONVENTIONS_SET, CONVENTIONS_SET_DESCRIPTION, CONVENTIONS_SET_TITLE,
     CONVENTIONS_WARNING_KEY,
 };
+use codeskimr_screens::conventions_limits::{AllowedOut, allowed_changes, count_at};
+
 use super::conventions::ConventionsPorts;
 use super::conventions_specs::{Limit, SPECS, Spec};
 use super::layers::update_project_file;
 use crate::check::check_folder_with;
 use crate::config_files;
 use crate::project_file::{read_project_file, require_version, version_of};
+use crate::project_roots::ProjectRoots;
 
 fn spec(id: &str) -> Result<&'static Spec, CodedError> {
     SPECS
@@ -39,12 +42,9 @@ fn spec(id: &str) -> Result<&'static Spec, CodedError> {
         .ok_or_else(|| CodedError::new(ErrorCode::ConfigInvalidValue))
 }
 
-/// The folder and the project file of a folder project.
+/// The folder of the project files and the project file of a project (ADR 0255).
 fn folder_of(ports: &ConventionsPorts, project: u64) -> Result<(FolderPath, PathBuf), CodedError> {
-    let project = ports.projects.project(ProjectId::new(project))?;
-    let ProjectSource::Folder(folder) = project.source else {
-        return Err(CodedError::new(ErrorCode::ProjectSourceInvalid));
-    };
+    let folder = ports.files_folder(project)?;
     let file = PathBuf::from(folder.as_str()).join(PROJECT_CONFIG_FILE);
     Ok((folder, file))
 }
@@ -87,6 +87,9 @@ pub struct RuleOut {
 pub struct RulesOut {
     /// The rules, in the order of their codes.
     pub rules: Vec<RuleOut>,
+    /// The numbers and texts that `CHK-101` allows, with the standard ones (ADR 0246).
+    #[serde(flatten)]
+    pub allowed: AllowedOut,
     /// The version of the project file as the rules were read; `conventions.set` refuses a file
     /// that changed since.
     pub file_version: String,
@@ -133,7 +136,7 @@ impl Command for ConventionsRules {
     };
 
     /// # Errors
-    /// - `PRJ-201` for an unknown project, `PRJ-101` for a Git project (it has no project file).
+    /// - `PRJ-201` for an unknown project.
     /// - The coded failure of the configuration or of reading the project file.
     fn execute(&self, request: Request<'_, Self>) -> Result<RulesOut, CodedError> {
         access::require(request.principal, Permission::Read)?;
@@ -147,6 +150,7 @@ impl Command for ConventionsRules {
         let default = Config::resolve(&[]).map_err(CodedError::caused_by)?;
         Ok(RulesOut {
             rules: rules_of(&effective.conventions, &default.conventions),
+            allowed: AllowedOut::of(&effective.conventions, &default.conventions),
             file_version: version_of(&text),
         })
     }
@@ -168,6 +172,11 @@ pub struct ChangeInput {
     /// What a finding of the rule counts as: `error`, `warning` or `info`; left out, it stays as
     /// it is. The rows of one code share it.
     pub severity: Option<String>,
+    /// The numbers `CHK-101` allows (ADR 0246); an empty list takes the key out. Only the rule
+    /// `CHK-101` has them; left out, they stay as they are.
+    pub allowed_numbers: Option<Vec<String>>,
+    /// The texts `CHK-101` allows (ADR 0246); like `allowed_numbers`.
+    pub allowed_strings: Option<Vec<String>>,
 }
 
 /// The input of `conventions.set`.
@@ -263,6 +272,14 @@ fn table_changes(
             severity_asked = true;
         }
         changes.extend(limit_change(spec, change)?);
+        if spec.code == ErrorCode::LiteralFound {
+            changes.extend(allowed_changes(
+                &change.allowed_numbers,
+                &change.allowed_strings,
+            )?);
+        } else if change.allowed_numbers.is_some() || change.allowed_strings.is_some() {
+            return Err(CodedError::new(ErrorCode::ConfigInvalidValue));
+        }
     }
     changes.push(RuleLists::change(CONVENTIONS_DISABLED_KEY, lists.disabled));
     if severity_asked {
@@ -343,7 +360,7 @@ impl Command for ConventionsSet {
 
     /// # Errors
     /// - `AUTH-401` without the right to manage.
-    /// - `PRJ-201` for an unknown project, `PRJ-101` for a Git project (it has no project file).
+    /// - `PRJ-201` for an unknown project.
     /// - `CFG-101` for an unknown rule, a rule without a limit that gets one, or a value out of
     ///   range; `CFG-102` if the file is not TOML; `CFG-104` if it cannot be written.
     /// - `CFG-106` if the file changed since `conventions.rules` answered.
@@ -387,36 +404,6 @@ pub struct Preview {
     pub then: usize,
 }
 
-/// The measure a finding of a limit rule is about, `None` for the other findings.
-fn measure(finding: &Finding) -> Option<u32> {
-    match finding.detail {
-        Detail::TooLong { lines, .. } => Some(lines),
-        Detail::Over { value, .. } => Some(value),
-        Detail::Duplicate {
-            similarity_percent, ..
-        } => Some(similarity_percent),
-        _ => None,
-    }
-}
-
-/// How many findings of `code` a limit of `limit` leaves; a copy counts from the limit on, the
-/// other measures above it.
-fn count_at(findings: &[Finding], code: ErrorCode, limit: u32) -> usize {
-    let duplicate = code == ErrorCode::DuplicateBlock;
-    findings
-        .iter()
-        .filter(|finding| finding.code == code)
-        .filter_map(measure)
-        .filter(|value| {
-            if duplicate {
-                *value >= limit
-            } else {
-                *value > limit
-            }
-        })
-        .count()
-}
-
 /// Counts the findings a changed limit would give.
 pub struct ConventionsPreview {
     pub(super) ports: Arc<ConventionsPorts>,
@@ -438,16 +425,19 @@ impl ConventionsPreview {
         if input.value.is_some_and(|value| !in_range(value, limit)) {
             return Err(CodedError::new(ErrorCode::ConfigInvalidValue));
         }
-        let (folder, _) = folder_of(&self.ports, input.project)?;
+        let (files, _) = folder_of(&self.ports, input.project)?;
+        let project = self.ports.projects.project(ProjectId::new(input.project))?;
+        let code = ProjectRoots::new(&self.ports.locations)
+            .of_or(&project, ErrorCode::ProjectSourceInvalid)?;
         let context = (&self.ports.global, &self.ports.locations);
-        let dir = std::path::Path::new(folder.as_str());
+        let dir = std::path::Path::new(files.as_str());
         let now = (limit.get)(&config_files::load(context.1, context.0, Some(dir))?.conventions);
         let default = Config::resolve(&[]).map_err(CodedError::caused_by)?;
         let then = input
             .value
             .unwrap_or_else(|| (limit.get)(&default.conventions));
         let _run = self.ports.running.begin(input.project)?;
-        let checked = check_folder_with(&folder, &[], principal, context, |limits| {
+        let checked = check_folder_with((&code, &files), &[], principal, context, |limits| {
             (limit.isolate)(limits);
             (limit.set)(limits, now.min(then));
             limits.disabled_rules.retain(|id| id != spec.code.id());

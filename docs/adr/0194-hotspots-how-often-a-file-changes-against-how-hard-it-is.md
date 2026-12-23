@@ -26,3 +26,5 @@ CodeSkimr does not read Git history. "Changed" here means: the file had a differ
 ## Addendum: MCP tool `get_hotspots`
 
 The ranking, the trend and the limits live in `codeskimr_application::hotspot_rank`; the view and the read-only MCP tool `get_hotspots` (permission `read`) use the same code, so both give the same order. The tool judges nothing by thresholds of its own: it lists `changes`, `complexity` and `trend` and leaves "hot" to the reader.
+
+Note (ADR 0263, 2026-12-20): the decision that CodeSkimr reads no Git history is lifted for projects that switch Git information on; this ADR stays as the fallback for all other projects.

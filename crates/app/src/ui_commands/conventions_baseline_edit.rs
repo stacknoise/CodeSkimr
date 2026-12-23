@@ -12,8 +12,10 @@ use codeskimr_application::{
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::Permission;
+use codeskimr_screens::conventions_findings::{KeptFindings, entry_state};
 use codeskimr_source::FolderText;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use super::consts::{
     CONVENTIONS_BASELINE_EDIT, CONVENTIONS_BASELINE_EDIT_DESCRIPTION,
@@ -44,6 +46,10 @@ pub struct Entry {
     pub symbol: String,
     /// Why the finding is known; empty if nobody said.
     pub note: String,
+    /// No finding of the last check matches the entry any more: the debt is paid.
+    pub done: bool,
+    /// The symbol of the newest scan for its function, `null` if there is none.
+    pub symbol_ref: Value,
 }
 
 /// What `conventions.baseline_entries` answers.
@@ -73,24 +79,31 @@ impl Command for ConventionsBaselineEntries {
 
     /// # Errors
     /// - `AUTH-401` without the right to read source.
-    /// - `PRJ-201` for an unknown project, `PRJ-101` for a Git project.
+    /// - `PRJ-201` for an unknown project,
     /// - `CFG-102` if the baseline file is not valid.
     fn execute(&self, request: Request<'_, Self>) -> Result<Entries, CodedError> {
         require(request.principal, Permission::ReadSource)?;
-        let root = self.ports.folder_of(request.input.project)?;
+        let root = self.ports.files_folder(request.input.project)?;
         let baseline = Baseline::load(&FolderText, &root)?;
+        let findings = self
+            .ports
+            .findings(*request.principal, request.input.project)?;
+        let entry = |known: &Known| entry_of(known, &findings);
         Ok(Entries {
-            entries: baseline.entries().iter().map(entry_of).collect(),
+            entries: baseline.entries().iter().map(entry).collect(),
         })
     }
 }
 
-fn entry_of(known: &Known) -> Entry {
+fn entry_of(known: &Known, findings: &[Value]) -> Entry {
+    let (done, symbol_ref) = entry_state(findings, &known.rule, &known.path, &known.symbol);
     Entry {
         rule: known.rule.clone(),
         path: known.path.clone(),
         symbol: known.symbol.clone(),
         note: known.note.clone().unwrap_or_default(),
+        done,
+        symbol_ref,
     }
 }
 
@@ -168,7 +181,7 @@ impl Command for ConventionsBaselineEdit {
     /// - `AUTH-401` without the right to manage.
     /// - `CFG-101` for too many edits or a note that is too long.
     /// - `PRJ-304` if a check of the project is running.
-    /// - `PRJ-201` for an unknown project, `PRJ-101` for a Git project.
+    /// - `PRJ-201` for an unknown project,
     /// - `CFG-102` if the baseline file is not valid, `CFG-108` if it cannot be written.
     fn execute(&self, request: Request<'_, Self>) -> Result<Edited, CodedError> {
         require(request.principal, Permission::Manage)?;
@@ -181,7 +194,7 @@ impl Command for ConventionsBaselineEdit {
         {
             return Err(CodedError::new(ErrorCode::ConfigInvalidValue));
         }
-        let root = self.ports.folder_of(input.project)?;
+        let root = self.ports.files_folder(input.project)?;
         let _run = self.ports.running.begin(input.project)?;
         let _files = lock_project_files();
         let old = Baseline::load(&FolderText, &root)?;

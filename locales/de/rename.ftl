@@ -73,3 +73,4 @@ rename-texts-label = Textfundstellen
 rename-conflict-explorer = Im Explorer zeigen
 rename-copy-off = Prüfe zuerst einen neuen Namen, dann lässt sich das Ergebnis kopieren.
 rename-check-off = Gib zuerst den neuen Namen ein.
+rename-group-head = { $kind } · { $count }

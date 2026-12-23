@@ -4,9 +4,9 @@ use std::time::Instant;
 
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    CommitHash, FileId, LanguageId, Metric, Project, ProjectId, Reference, ReferenceId,
-    RelativePath, ScanMode, Scope, Snapshot, SnapshotId, SourceFile, Symbol, SymbolId, SymbolPair,
-    Timestamp,
+    CommitHash, FileId, LanguageId, Metric, Project, ProjectId, ProjectSource, Reference,
+    ReferenceId, RelativePath, ScanMode, ScanRefs, Scope, Snapshot, SnapshotId, SourceFile, Symbol,
+    SymbolId, SymbolPair, Timestamp,
 };
 
 use super::{LeftOut, PendingReference, SkippedFile, SymbolFingerprints, SymbolHash};
@@ -377,6 +377,16 @@ pub trait SnapshotStore: Send + Sync {
         Ok(())
     }
 
+    /// Records the branch and tag of the scan that has just written or confirmed `snapshot`, with
+    /// the commit it already has (ADR 0263). The default records nothing.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn label_scan(&self, snapshot: SnapshotId, refs: &ScanRefs) -> Result<(), CodedError> {
+        let _ = (snapshot, refs);
+        Ok(())
+    }
+
     /// Like [`Self::persist`], and calls `step` with each step of the write as it begins, so that
     /// a screen can tell which one a long write is in. A store that does not report steps writes
     /// the snapshot without calling `step`.
@@ -401,6 +411,16 @@ pub trait SnapshotStore: Send + Sync {
     /// `STO-901` if the snapshot is not the newest of its project or the data does not fit it;
     /// nothing is changed then.
     fn replace_level2(&self, replacement: Level2Replacement) -> Result<Snapshot, CodedError>;
+
+    /// Adds the references of a further run of an indexer (ADR 0266) to the files of
+    /// `replacement` without taking away what an earlier run verified there: the verified
+    /// references and the symbols of origin `index` of the files stay, and a new reference at a
+    /// place that already holds a verified one is dropped. The level 1 references that a new
+    /// reference answers or that the index contradicts go as in `replace_level2`.
+    ///
+    /// # Errors
+    /// As `replace_level2`.
+    fn extend_level2(&self, replacement: Level2Replacement) -> Result<Snapshot, CodedError>;
 
     /// Records that a scan found every file of a snapshot unchanged: the snapshot gets the
     /// creation time and commit of the scan and counts as incremental, and nothing else is
@@ -432,4 +452,12 @@ pub trait ProjectRemoval: Send + Sync {
     /// # Errors
     /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
     fn remove_project(&self, id: ProjectId) -> Result<(), CodedError>;
+
+    /// How many projects that are not being removed use the clone of a Git source: the projects
+    /// of that address and branch, with or without a main project, and its sub projects (ADR
+    /// 0256). A clone is deleted when this reaches 0, never earlier. A folder source has none.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn clone_users(&self, source: &ProjectSource) -> Result<usize, CodedError>;
 }

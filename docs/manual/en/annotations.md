@@ -43,6 +43,7 @@ Three keys act on the selection and are also entries of the quick search (`Ctrl+
 | Which symbols are critical?                         | A stripe and the label "Critical" in the member table, a shield in the tree and in the details.       |
 | How many critical symbols lie under a folded group? | The number at the group in the tree.                                                                  |
 | What is written about a symbol?                     | The tabs **Notes** and **Tasks** of the side panel; "Show annotations" puts the texts under the rows. |
+| Which tasks did an AI write?                        | The chip "From AI code review" at the task; its words are shown as plain text and nobody confirmed them. |
 
 ### Example
 
@@ -70,9 +71,12 @@ The drawer has the tabs Open, Changed, Removed (orphaned targets are listed here
 
 ### Controls
 
-- A click on an alert jumps to the symbol in the explorer.
+- The title of an alert is the symbol name, the path stands greyed below it. A click on the symbol name jumps to the symbol in the explorer.
 - The cross dismisses one alert, "Dismiss all open alerts" dismisses all of a tab after one question.
 - For an orphaned alert, "Reassign" moves the annotation to the closest symbol, "Remove mark" drops the mark.
+- Under "Open", every proposal of an agent for an instruction that still waits for your decision has a line of its own with the title (as plain text, shortened), never with the text of the proposal. "Review" opens the page "Instructions" with exactly that proposal. The bell counts these lines, too; they update by themselves every few seconds and disappear after you approve or reject.
+- When you approve or reject such a proposal, it appears in the tab "Dismissed" with the result and the time. This list is kept in this browser (the last 50 for each project), not on the server.
+- Above the tabs, the drawer has a section **AI code review** as soon as an AI code review of a symbol runs, finished, failed or was cancelled. A running review has "Cancel". A finished one says how many findings it has and has "View": it jumps to the symbol and opens its result. A failed one shows its code with "Copy details". A cross closes an ended entry. The bell counts these entries, too. These entries are gone when you close the program, like the result itself. A review that finishes while you look at the tab of its symbol has no entry.
 - `Esc` closes the drawer.
 
 ### What you can read
@@ -100,7 +104,7 @@ Open the screen **Annotations**.
 
 ### Layout
 
-- One column per status; a second view lists the notes.
+- One column per status; a second view lists the notes, a third the symbols marked as critical, with their reason.
 - The filters are "Mine", "Only critical" and "Due".
 - "Mine" shows the tasks assigned to your name, the name of the user of the computer, which is also the author of what you write.
 
@@ -120,6 +124,7 @@ Open the screen **Annotations**.
 | What is assigned to me?               | The filter "Mine".          |
 | What is due?                          | The filter "Due".           |
 | Which tasks concern critical symbols? | The filter "Only critical". |
+| Which symbols are marked as critical? | The view "Critical".        |
 
 ### Example
 

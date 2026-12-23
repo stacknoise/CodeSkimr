@@ -1,0 +1,211 @@
+.scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: var(--backdrop-dialog);
+}
+
+.dialog {
+    composes: sized from "../../shared/ui/Dialog.module.css";
+    position: fixed;
+    z-index: 41;
+    --dialog-top: 8vh;
+    top: var(--dialog-top);
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(1100px, calc(100vw - 2 * var(--space-16)));
+    max-height: 84vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-dialog);
+    box-shadow: var(--shadow-dialog);
+}
+
+.head {
+    padding: var(--space-16) var(--space-16) var(--space-8);
+}
+
+.title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.sub {
+    margin: var(--space-4) 0 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    /* The height follows the content up to a cap (Anton, 2026-12-21), then the preview scrolls. */
+    grid-template-rows: minmax(0, 1fr);
+    max-height: var(--group-body-max, 640px);
+    min-height: 0;
+    flex: 0 1 auto;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+}
+
+.tree {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-right: 1px solid var(--line);
+}
+
+.tools {
+    display: flex;
+    gap: var(--space-8);
+    padding: var(--space-8) var(--space-12);
+}
+
+.rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    min-height: 240px;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    padding: var(--space-4) var(--space-12);
+    padding-left: calc(var(--space-12) + var(--space-16) * var(--group-depth, 0));
+    border-top: 1px solid var(--line);
+}
+
+.checked {
+    background: var(--accent-bg);
+}
+
+.blocked {
+    color: var(--muted);
+}
+
+.toggle,
+.toggleSpace {
+    display: inline-block;
+    flex: none;
+    width: 18px;
+    height: 18px;
+}
+
+.toggle {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.toggle::before {
+    content: "";
+    display: block;
+    width: 0;
+    height: 0;
+    margin: auto;
+    border: 4px solid transparent;
+    border-left: 6px solid currentColor;
+    border-right: 0;
+}
+
+.toggle.open::before {
+    border: 4px solid transparent;
+    border-top: 6px solid currentColor;
+    border-bottom: 0;
+}
+
+.box {
+    flex: none;
+    width: 16px;
+}
+
+.name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.reason {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.languages {
+    display: inline-flex;
+    gap: var(--space-4);
+}
+
+.preview {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    padding: var(--space-8) var(--space-12);
+    min-height: 0;
+    overflow: auto;
+}
+
+.heading {
+    margin: 0;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    padding: var(--space-8) var(--space-12);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+}
+
+.cardHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.path {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.hint {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.error {
+    margin: var(--space-8) var(--space-16) 0;
+    color: var(--bad);
+    font-size: 13px;
+}
+
+.foot {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    padding: var(--space-12) var(--space-16);
+}
+
+.spacer {
+    flex: 1 1 auto;
+}

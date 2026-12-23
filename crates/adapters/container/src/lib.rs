@@ -9,7 +9,9 @@
 
 mod args;
 mod cli;
+mod compile_db;
 mod consts;
+mod database;
 mod egress;
 mod engine;
 mod error;
@@ -20,12 +22,14 @@ mod lock;
 mod provider;
 mod runner;
 mod staging;
+mod strict_json;
 mod tar;
 mod verify;
 
 pub use args::{ArgsError, ContainerSpec, Network, create_args};
 pub use cli::{CliEngine, CliEngines};
 pub use codeskimr_egress::{Allowlist, Refusal, Target, is_blocked_address};
+pub use compile_db::{Rejection, check_compile_db, rewrite_root};
 pub use engine::Engine;
 pub use error::{ContainerRunError, Failure};
 pub use files::{FilesError, project_files};

@@ -14,6 +14,7 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::platform::run_on_demand::EventLoopExtRunOnDemand;
 use winit::window::WindowId;
 
+use std::sync::Arc;
 use std::time::Instant;
 
 use crate::consts::{TRAY_ICON_RGBA, TRAY_ICON_SIZE, TRAY_SERVER_POLL};
@@ -157,9 +158,10 @@ pub(crate) fn run(
     let mut event_loop = event_loop()?;
     event_loop.set_control_flow(ControlFlow::Wait);
     let proxy = event_loop.create_proxy();
-    MenuEvent::set_event_handler(Some(move |event| {
+    // The returned previous handler is none: nothing else sets one.
+    let _previous = MenuEvent::set_event_handler(Some(Arc::new(move |event| {
         let _ = proxy.send_event(event);
-    }));
+    })));
     let mut tray = Tray {
         labels,
         server_ended,

@@ -8,11 +8,12 @@
 
 use codeskimr_application::access;
 use codeskimr_application::instructions::{
-    Budget, HandoutAsk, ListFilter, Saved, Source, Unreviewed, Viewer, WriteRequest, Writer,
-    scope_of,
+    Budget, HandoutAsk, Inherited, ListFilter, Saved, Source, Unreviewed, Viewer, WriteRequest,
+    Writer, Written, scope_of,
 };
 use codeskimr_domain::{
-    Instruction, InstructionId, InstructionScope, InstructionVisibility, Place, Proposal, Trust,
+    Instruction, InstructionId, InstructionScope, InstructionVisibility, Place, ProjectId,
+    Proposal, Trust,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -22,9 +23,10 @@ use codeskimr_application::ports::SymbolDetail;
 use super::{Scope, Tools, optional_label, to_json};
 use crate::args::{InstructionArgs, InstructionListArgs, InstructionsArgs, WriteInstructionArgs};
 use crate::consts::{
-    ARG_BUDGET, ARG_KIND, ARG_ORIGIN, ARG_STATUS, ARG_VISIBILITY, BUDGET_LONG, BUDGET_MEDIUM,
-    BUDGET_SHORT, READ_TOOL_PERMISSION, RESULT_PROPOSED, RESULT_SAVED, SOURCE_OWN, SOURCE_PROPOSAL,
-    UNREVIEWED_FRAME, WRITE_INSTRUCTION_PERMISSION,
+    APPLIES_TO_PROJECT, APPLIES_TO_SUB_PROJECTS, ARG_APPLIES_TO, ARG_BUDGET, ARG_KIND, ARG_ORIGIN,
+    ARG_STATUS, ARG_VISIBILITY, BUDGET_LONG, BUDGET_MEDIUM, BUDGET_SHORT, READ_TOOL_PERMISSION,
+    RESULT_PROPOSED, RESULT_SAVED, SOURCE_OWN, SOURCE_PROPOSAL, UNREVIEWED_FRAME,
+    WRITE_INSTRUCTION_PERMISSION,
 };
 use crate::error::McpError;
 
@@ -145,6 +147,23 @@ pub(super) struct HandoutAnswer {
     unreviewed: Vec<Framed>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     unreviewed_cut: bool,
+    /// The approved text of the main project, for a sub project that has one (ADR 0269).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    inherited: Option<InheritedOut>,
+}
+
+/// The approved text that a sub project inherits from its main project.
+#[derive(Serialize)]
+struct InheritedOut {
+    /// The name of the main project.
+    from: String,
+    /// Its id.
+    from_id: u64,
+    /// How many approved documents the main project has for all its sub projects.
+    total: usize,
+    approved: Vec<Doc>,
+    /// Whether approved text was left out for the room.
+    cut: bool,
 }
 
 impl HandoutAnswer {
@@ -243,6 +262,8 @@ struct WriteAnswer {
     redacted: bool,
     /// How many proposals of others the change made outdated.
     outdated: u32,
+    /// The project the text was stored in: the main project for `applies_to` `sub_projects`.
+    project: u64,
 }
 
 /// The budget a caller named.
@@ -291,13 +312,30 @@ impl Tools {
         let handed = self
             .instructions()
             .handout(project, &agent, (&place.as_place(), ask))?;
+        let inherited = self.inherited_out(&handed.inherited)?;
         Ok(HandoutAnswer {
             total: handed.approved_total,
             approved: handed.approved.iter().map(Doc::whole).collect(),
             approved_cut: handed.approved_cut,
             unreviewed: handed.unreviewed.iter().map(Framed::of).collect(),
             unreviewed_cut: handed.unreviewed_omitted > 0,
+            inherited,
         })
+    }
+
+    /// The inherited text with the name of the main project it comes from; `None` if the project
+    /// has no main project or the main project has nothing for all its sub projects.
+    fn inherited_out(&self, inherited: &Inherited) -> Result<Option<InheritedOut>, McpError> {
+        let Some(from) = inherited.from.filter(|_| inherited.total > 0) else {
+            return Ok(None);
+        };
+        Ok(Some(InheritedOut {
+            from: self.projects.project(from)?.name.as_str().to_owned(),
+            from_id: from.get(),
+            total: inherited.total,
+            approved: inherited.approved.iter().map(Doc::whole).collect(),
+            cut: inherited.cut,
+        }))
     }
 
     /// The instructions for a symbol that a call of `get_context` found: its own place, the
@@ -391,34 +429,47 @@ impl Tools {
         access::require(principal, WRITE_INSTRUCTION_PERMISSION)?;
         let project = self.project(args.project)?;
         let request = write_request(args)?;
-        let written =
-            self.instructions()
-                .write(project.id, &Writer::Agent(client.to_owned()), request)?;
-        let (result, instruction, proposal) = match &written.saved {
-            Saved::Document(instruction) => (RESULT_SAVED, instruction, None),
-            Saved::Proposal {
-                instruction,
-                proposal,
-            } => (
-                RESULT_PROPOSED,
-                instruction,
-                Some(ProposalRef {
-                    id: proposal.id.get(),
-                    revision: proposal.revision,
-                }),
+        let writer = Writer::Agent(client.to_owned());
+        let (stored_in, written) = match applies_to(args)? {
+            AppliesTo::Project => (
+                project.id,
+                self.instructions().write(project.id, &writer, request)?,
             ),
+            AppliesTo::SubProjects => self
+                .instructions()
+                .write_for_sub_projects(project.id, &writer, request)?,
         };
-        to_json(&WriteAnswer {
-            result,
-            id: instruction.id.get(),
-            revision: instruction.revision,
-            status: instruction.status.label(),
-            visibility: instruction.visibility.label(),
-            trust: instruction.trust().label(),
+        to_json(&write_answer(&written, stored_in))
+    }
+}
+
+/// The answer of a write: what it became and where it was stored.
+fn write_answer(written: &Written, stored_in: ProjectId) -> WriteAnswer {
+    let (result, instruction, proposal) = match &written.saved {
+        Saved::Document(instruction) => (RESULT_SAVED, instruction, None),
+        Saved::Proposal {
+            instruction,
             proposal,
-            redacted: written.redacted,
-            outdated: written.outdated,
-        })
+        } => (
+            RESULT_PROPOSED,
+            instruction,
+            Some(ProposalRef {
+                id: proposal.id.get(),
+                revision: proposal.revision,
+            }),
+        ),
+    };
+    WriteAnswer {
+        result,
+        id: instruction.id.get(),
+        revision: instruction.revision,
+        status: instruction.status.label(),
+        visibility: instruction.visibility.label(),
+        trust: instruction.trust().label(),
+        proposal,
+        redacted: written.redacted,
+        outdated: written.outdated,
+        project: stored_in.get(),
     }
 }
 
@@ -436,6 +487,21 @@ fn list_item(instruction: &Instruction) -> ListItem {
         approval: instruction.approval().label(),
         revision: instruction.revision,
         updated: instruction.updated.0,
+    }
+}
+
+/// Whom a written text is for.
+enum AppliesTo {
+    Project,
+    SubProjects,
+}
+
+/// What `applies_to` of a call says; the project itself if it is left out.
+fn applies_to(args: &WriteInstructionArgs) -> Result<AppliesTo, McpError> {
+    match args.applies_to.as_deref() {
+        None | Some(APPLIES_TO_PROJECT) => Ok(AppliesTo::Project),
+        Some(APPLIES_TO_SUB_PROJECTS) => Ok(AppliesTo::SubProjects),
+        Some(_) => Err(McpError::ArgumentsInvalid(ARG_APPLIES_TO.to_owned())),
     }
 }
 

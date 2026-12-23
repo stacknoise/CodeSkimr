@@ -1,0 +1,225 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 15,
+      "operands": null,
+      "operators": null,
+      "symbol": "Overloads.kt"
+    },
+    {
+      "decisions": null,
+      "loc": 15,
+      "operands": null,
+      "operators": null,
+      "symbol": "shop"
+    },
+    {
+      "decisions": null,
+      "loc": 6,
+      "operands": null,
+      "operators": null,
+      "symbol": "shop.CartService"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "shop.CartService.add"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "shop.CartService.add"
+    },
+    {
+      "decisions": null,
+      "loc": 8,
+      "operands": null,
+      "operators": null,
+      "symbol": "shop.CartServiceTest"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "shop.CartServiceTest.addsOne"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        4,
+        4
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "shop.CartServiceTest.addsMany"
+    }
+  ],
+  "loc": 15,
+  "references": [
+    {
+      "at": "3:21",
+      "from": "shop.CartService.add",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "String"
+    },
+    {
+      "at": "4:8",
+      "from": "shop.CartService.add",
+      "kind": "call",
+      "receiver": null,
+      "target": "add"
+    },
+    {
+      "at": "7:21",
+      "from": "shop.CartService.add",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "String"
+    },
+    {
+      "at": "7:39",
+      "from": "shop.CartService.add",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "11:25",
+      "from": "shop.CartServiceTest.addsOne",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "CartService"
+    },
+    {
+      "at": "12:16",
+      "from": "shop.CartServiceTest.addsOne",
+      "kind": "call",
+      "receiver": "typed CartService",
+      "target": "add"
+    },
+    {
+      "at": "15:26",
+      "from": "shop.CartServiceTest.addsMany",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "CartService"
+    },
+    {
+      "at": "16:16",
+      "from": "shop.CartServiceTest.addsMany",
+      "kind": "call",
+      "receiver": "typed CartService",
+      "target": "add"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "Overloads.kt",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-19:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "shop",
+      "parent": "Overloads.kt",
+      "signature": null,
+      "span": "0:0-19:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "shop.CartService",
+      "parent": "shop",
+      "signature": null,
+      "span": "2:0-8:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "shop.CartService.add",
+      "parent": "shop.CartService",
+      "signature": "fun add(product: String)",
+      "span": "3:4-5:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "shop.CartService.add",
+      "parent": "shop.CartService",
+      "signature": "fun add(product: String, quantity: Int)",
+      "span": "7:4-7:46",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "shop.CartServiceTest",
+      "parent": "shop",
+      "signature": null,
+      "span": "10:0-18:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "shop.CartServiceTest.addsOne",
+      "parent": "shop.CartServiceTest",
+      "signature": "fun addsOne(service: CartService)",
+      "span": "11:4-13:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "shop.CartServiceTest.addsMany",
+      "parent": "shop.CartServiceTest",
+      "signature": "fun addsMany(service: CartService)",
+      "span": "15:4-17:5",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

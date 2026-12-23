@@ -3,7 +3,7 @@
 
 #[cfg(test)]
 mod cases {
-    use codeskimr_application::patterns::patterns_of;
+    use codeskimr_application::patterns::{patterns_of, patterns_sorted_of};
     use codeskimr_domain::{
         Confidence, ContentHash, FileId, LanguageId, Loc, Position, QualifiedName, Reference,
         ReferenceId, ReferenceKind, RelativePath, SnapshotId, SourceFile, Span, Symbol, SymbolId,
@@ -44,6 +44,7 @@ mod cases {
             max_arguments: None,
             form: codeskimr_domain::CallForm::Member,
             return_type: None,
+            type_parameters: None,
         }
     }
 
@@ -122,6 +123,25 @@ mod cases {
         );
         assert_eq!(out.not_judged, Vec::<String>::new());
         assert!(!out.truncated);
+    }
+
+    #[test]
+    fn the_places_can_be_cut_to_the_files_of_one_language() {
+        let (symbols, references) = observer_facts(Confidence::Certain);
+        let files = [file(1, "src/bus.ts", "typescript")];
+        let languages = (&judged(&["typescript"]), &judged(&[]));
+        let places = |only: &str| {
+            let only = LanguageId::new(only).unwrap();
+            patterns_sorted_of(
+                (&symbols, &files, &references),
+                languages,
+                (None, Some(&only)),
+            )
+            .places
+            .len()
+        };
+        assert_eq!(places("typescript"), 4);
+        assert_eq!(places("python"), 0);
     }
 
     #[test]

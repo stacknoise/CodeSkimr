@@ -40,3 +40,8 @@ class Holder:
         # A parameter with a union type hides the field of the same name; `self.label` does not.
         self.label = label
         return label
+
+
+def forward_reference(service: "Service") -> "Result":
+    """A type written as a string is a use of the type and the type of the receiver."""
+    return service.run()

@@ -10,17 +10,17 @@ use std::sync::Arc;
 
 use codeskimr_application::access;
 use codeskimr_application::compare::{
-    ComparisonAnswer, ComparisonRequest, FilterWanted, MetricsAnswer, MetricsWanted,
-    ScanListAnswer, change_filter, metrics_request, snapshot_list,
+    BaseKind, ComparisonAnswer, ComparisonRequest, FilterWanted, MetricsAnswer, MetricsWanted,
+    ScanListAnswer, change_filter, metrics_request, resolve_base, snapshot_list,
 };
 use codeskimr_application::drift::{DriftReport, DriftRequest, Grouping, drift_report};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{Clock, CodeIndex, FileDiscovery, ProjectRepository};
 use codeskimr_cli::{
-    CompareQuery, CompareSymbolsQuery, ConstantsQuery, ContextQuery, CouplingQuery, DriftQuery,
-    ExplainQuery, ImpactQuery, LayersSuggestQuery, MetricsOptions, ModulesQuery, PathQuery,
-    PatternsQuery, QueryAction, QueryKind, RenameQuery, RetentionQuery, RulesQuery, SideArg,
-    SimilarQuery, SymbolsQuery, TestsQuery, UnusedQuery, UsagesQuery, change_markdown,
+    BaseArg, CompareQuery, CompareSymbolsQuery, ConstantsQuery, ContextQuery, CouplingQuery,
+    DriftQuery, ExplainQuery, ImpactQuery, LayersSuggestQuery, MetricsOptions, ModulesQuery,
+    PathQuery, PatternsQuery, QueryAction, QueryKind, RenameQuery, RetentionQuery, RulesQuery,
+    SideArg, SimilarQuery, SymbolsQuery, TestsQuery, UnusedQuery, UsagesQuery, change_markdown,
     metrics_markdown, query_code_report, query_error_json, query_json, query_text,
 };
 use codeskimr_codes::i18n::COMPARE_DIRECT_ONLY_NOTE;
@@ -42,6 +42,7 @@ use crate::compact_console::compact_in_console;
 use crate::consts::{ARG_SIMILAR_FILE, NEW_VIOLATIONS, QUERY_CLI_CLIENT};
 use crate::freshness::changed_in_folder;
 use crate::mcp::project_tools;
+use crate::project_roots::ProjectRoots;
 use crate::running::RunningScans;
 use crate::scan_lock::FileScanLocks;
 use crate::ui_commands::{
@@ -89,6 +90,7 @@ struct Session {
     store: Arc<SqliteStore>,
     project: u64,
     config: codeskimr_application::config::Config,
+    roots: ProjectRoots,
 }
 
 fn open(
@@ -119,6 +121,7 @@ fn open(
         store,
         project,
         config,
+        roots: ProjectRoots::new(around.locations),
     })
 }
 
@@ -171,10 +174,7 @@ fn ask_scans(
         QueryAction::Scans(_) => {
             let history = session.store.scan_history(project)?;
             let ports = retention_ports(session);
-            as_json(&ScanListAnswer::new(
-                &history,
-                (ports.keep_of(project)?, ports.recent_of(project)?),
-            ))
+            as_json(&ScanListAnswer::new(&history, ports.recent_of(project)?))
         }
         QueryAction::Snapshots(_) => as_json(&snapshot_list(session.store.as_ref(), project)?),
         QueryAction::Drift(query) => as_json(&drift_answer(session, project, query)?),
@@ -191,7 +191,11 @@ fn ask_scans(
         QueryAction::LayersSuggest(query) => layers_answer(session, project, query),
         QueryAction::Bridges(_) => {
             let store = session.store.as_ref();
-            let bridges = StoredBridges::new(session.store.clone());
+            let bridges = StoredBridges::over_projects(
+                &session.store,
+                session.roots.clone(),
+                &session.config,
+            );
             as_json(&bridges_answer((store, store, &bridges), project)?)
         }
         QueryAction::Compare(query) => compare_answer(session, around, (project, query), false),
@@ -216,7 +220,12 @@ fn layers_answer(
         project,
         session.config.graph.suggest_max_layers,
     );
-    as_json(&suggest_in_console(session.store.as_ref(), given, ask)?)
+    as_json(&suggest_in_console(
+        session.store.as_ref(),
+        &session.roots,
+        given,
+        ask,
+    )?)
 }
 
 /// The answer of `retention`: the number of the project, changed if the request says so.
@@ -237,7 +246,6 @@ fn retention_ports(session: &Session) -> RetentionPorts {
     RetentionPorts {
         projects: session.store.clone(),
         store: session.store.clone(),
-        index: session.store.clone(),
         limits: RetentionLimits::of(&session.config),
     }
 }
@@ -251,10 +259,10 @@ fn compare_answer(
     if let Some(options) = &query.metrics {
         return metrics_answer(session, (project, query, options));
     }
-    let comparison =
-        scan_compare::comparer(&session.store, &session.config).compare(&ComparisonRequest {
+    let comparison = scan_compare::comparer(&session.store, &session.config, session.roots.clone())
+        .compare(&ComparisonRequest {
             project,
-            base: query.base.map(SnapshotId::new),
+            base: base_snapshot(session, project, query.base.as_ref())?,
             target: query.newer.map(SnapshotId::new),
             with_impact,
             filter: change_filter(FilterWanted {
@@ -274,6 +282,24 @@ fn compare_answer(
     as_json(&ComparisonAnswer::new(&comparison, Some(note)))
 }
 
+/// The snapshot a `--base` names: a snapshot id as it is, a tag, commit or branch through the scan
+/// log (ADR 0263).
+fn base_snapshot(
+    session: &Session,
+    project: ProjectId,
+    base: Option<&BaseArg>,
+) -> Result<Option<SnapshotId>, CodedError> {
+    let named = match base {
+        None => return Ok(None),
+        Some(BaseArg::Snapshot(id)) => return Ok(Some(SnapshotId::new(*id))),
+        Some(BaseArg::Tag(name)) => (BaseKind::Tag, name),
+        Some(BaseArg::Commit(name)) => (BaseKind::Commit, name),
+        Some(BaseArg::Branch(name)) => (BaseKind::Branch, name),
+    };
+    let found = resolve_base(&*session.store, project, (named.0, named.1))?;
+    Ok(Some(SnapshotId::new(found.snapshot)))
+}
+
 /// `compare --metrics`: the objects that got worse and those that got better (ADR 0114).
 fn metrics_answer(
     session: &Session,
@@ -282,7 +308,7 @@ fn metrics_answer(
     let request = metrics_request(
         project,
         (
-            query.base.map(SnapshotId::new),
+            base_snapshot(session, project, query.base.as_ref())?,
             query.newer.map(SnapshotId::new),
         ),
         MetricsWanted {
@@ -292,8 +318,8 @@ fn metrics_answer(
             ..MetricsWanted::default()
         },
     )?;
-    let found =
-        scan_compare::comparer(&session.store, &session.config).compare_metrics(&request)?;
+    let found = scan_compare::comparer(&session.store, &session.config, session.roots.clone())
+        .compare_metrics(&request)?;
     as_json(&MetricsAnswer::new(&found))
 }
 
@@ -686,7 +712,7 @@ fn held(session: &Session, principal: Principal) -> Result<Value, QueryFailure> 
         .ok_or_else(|| CodedError::new(ErrorCode::ProjectNotScanned))?;
     let written = hold(
         session.store.as_ref(),
-        &project,
+        (&project, &session.roots.writable_file_dir(&project)?),
         snapshot.id,
         SystemClock.now(),
     )?;

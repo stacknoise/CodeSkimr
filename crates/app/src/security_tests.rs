@@ -85,6 +85,7 @@ fn server_parts(locations: &Locations, config: &Config, secrets: &Arc<Secrets>) 
         .unwrap(),
         mcp: Some(http_service(config, locations, (events.clone(), secrets)).unwrap()),
         confirmation: None,
+        editors: None,
         events,
         token_lock: None,
         purge: None,
@@ -244,6 +245,16 @@ fn ai_traffic(url: &str, token: &str) -> Vec<String> {
             "symbols.explain_ai",
             json!({ "project": 1, "symbol": 1, "send": true, "confirm": AI_KEY_CANARY }),
         ),
+        (
+            "symbols.review_ai_start",
+            json!({ "project": 1, "symbol": 1, "digest": AI_KEY_CANARY }),
+        ),
+        (
+            "symbols.review_ai_preview",
+            json!({ "project": 1, "name": AI_KEY_CANARY, "focus": AI_KEY_CANARY }),
+        ),
+        ("symbols.review_ai_get", json!({ "project": 1, "id": 1 })),
+        ("symbols.review_ai_cancel", json!({ "project": 1, "id": 1 })),
     ];
     let mut answers: Vec<String> = calls
         .iter()

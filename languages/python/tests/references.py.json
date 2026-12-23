@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 30,
+      "loc": 33,
       "operands": null,
       "operators": null,
       "symbol": "references"
@@ -79,9 +79,22 @@
         4
       ],
       "symbol": "references.Holder.rename"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        5,
+        5
+      ],
+      "operators": [
+        3,
+        3
+      ],
+      "symbol": "references.forward_reference"
     }
   ],
-  "loc": 30,
+  "loc": 33,
   "references": [
     {
       "at": "0:7",
@@ -292,6 +305,27 @@
       "kind": "write",
       "receiver": "own",
       "target": "label"
+    },
+    {
+      "at": "44:32",
+      "from": "references.forward_reference",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Service"
+    },
+    {
+      "at": "44:46",
+      "from": "references.forward_reference",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Result"
+    },
+    {
+      "at": "46:19",
+      "from": "references.forward_reference",
+      "kind": "call",
+      "receiver": "typed Service",
+      "target": "run"
     }
   ],
   "symbols": [
@@ -301,7 +335,7 @@
       "name": "references",
       "parent": null,
       "signature": null,
-      "span": "0:0-42:0",
+      "span": "0:0-47:0",
       "static": false,
       "visibility": null
     },
@@ -392,6 +426,16 @@
       "parent": "references.Holder",
       "signature": "def rename(self, label: str | None = None):",
       "span": "38:4-41:20",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": "A type written as a string is a use of the type and the type of the receiver.",
+      "kind": "function",
+      "name": "references.forward_reference",
+      "parent": "references",
+      "signature": "def forward_reference(service: \"Service\") -> \"Result\":",
+      "span": "44:0-46:24",
       "static": false,
       "visibility": "public"
     }

@@ -273,6 +273,12 @@
     gap: var(--space-8);
     padding: var(--space-24) var(--space-32);
 }
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-16);
+}
 .filter {
     display: flex;
     align-items: center;

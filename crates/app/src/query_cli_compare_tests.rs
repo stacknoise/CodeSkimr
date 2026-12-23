@@ -4,7 +4,7 @@
 use std::fs;
 
 use codeskimr_cli::{
-    BridgesQuery, ChangeFilterArgs, CompactQuery, CompareQuery, DbSizesQuery, DriftQuery,
+    BaseArg, BridgesQuery, ChangeFilterArgs, CompactQuery, CompareQuery, DbSizesQuery, DriftQuery,
     MetricsOptions, MetricsSide, QueryAction, QueryTarget, RetentionChange, RetentionQuery,
     ScansQuery, SnapshotsQuery, SyntaxErrorsQuery,
 };
@@ -176,52 +176,12 @@ fn compact_reports_the_size_before_and_after_in_json_and_text() {
 }
 
 #[test]
-fn retention_shows_asks_before_it_deletes_and_saves_with_yes() {
-    let world = two_scans();
-    let query = |json, change, confirmed| {
-        QueryAction::Retention(RetentionQuery {
-            target: target(json),
-            change,
-            recent: None,
-            confirmed,
-        })
-    };
-    let shown = world.json(&query(true, None, false));
-    assert_eq!(shown["own"], false, "{shown}");
-    assert_eq!(shown["kept"], 2, "{shown}");
-    let asked = world.json(&query(true, Some(RetentionChange::Count(1)), false));
-    assert_eq!(
-        (asked["saved"].clone(), asked["deleted_scans"].clone()),
-        (false.into(), 1.into())
-    );
-    assert_eq!(
-        world.json(&query(true, None, false))["own"],
-        false,
-        "nothing was saved"
-    );
-    let text = world.text(&query(false, Some(RetentionChange::Count(1)), false));
-    assert!(text.contains("Not saved: 1 older snapshots"), "{text}");
-    // A number outside the limit is refused before the question, with or without `--yes`.
-    let refused = world.run(&query(true, Some(RetentionChange::Count(0)), false), "en");
-    assert!(refused.is_err(), "0 is refused without the question");
-    let saved = world.json(&query(true, Some(RetentionChange::Count(1)), true));
-    assert_eq!(
-        (saved["saved"].clone(), saved["count"].clone()),
-        (true.into(), 1.into())
-    );
-    let back = world.json(&query(true, Some(RetentionChange::Default), true));
-    assert_eq!(back["own"], false, "{back}");
-}
-
-#[test]
 fn retention_sets_the_number_of_last_scans_without_a_question() {
     let world = two_scans();
     let query = |json, recent| {
         QueryAction::Retention(RetentionQuery {
             target: target(json),
-            change: None,
             recent,
-            confirmed: false,
         })
     };
     let shown = world.json(&query(true, None));
@@ -287,12 +247,14 @@ fn compare_lists_the_symbols_but_not_the_usages() {
     let answer = world.json(&compare(true));
     assert_eq!(answer["impact"], Value::Null);
     assert_eq!(
-        answer["removed"]["items"][0]["qualified_name"],
+        answer["changed"]["items"][1]["base"]["qualified_name"],
         "Demo.Target.Do"
     );
-    assert_eq!(answer["added"]["total"], 1);
+    assert_eq!(answer["changed"]["items"][1]["reasons"][0], "signature");
+    assert_eq!(answer["added"]["total"], 0);
+    assert_eq!(answer["removed"]["total"], 0);
     let text = world.text(&compare(false));
-    assert!(text.contains("1 added, 1 removed"), "{text}");
+    assert!(text.contains("0 added, 0 removed, 2 changed"), "{text}");
     assert!(text.contains("Demo.Target.Do"), "{text}");
 }
 
@@ -364,6 +326,21 @@ fn one_scan_has_nothing_to_compare() {
         target: target(false),
     }));
     assert!(scans.contains("1 kept"), "{scans}");
+}
+
+#[test]
+fn a_base_that_no_scan_read_is_not_found_and_not_guessed() {
+    let world = two_scans();
+    for base in [
+        BaseArg::Tag("v9.9".to_owned()),
+        BaseArg::Branch("gone".to_owned()),
+        BaseArg::Commit("0123456".to_owned()),
+    ] {
+        let mut asked = query(true, false);
+        asked.base = Some(base);
+        let failure = world.run(&QueryAction::Change(asked), "en").unwrap_err();
+        assert_eq!(failure.code(), ErrorCode::BaseNotFound);
+    }
 }
 
 fn metrics(json: bool, level: &str) -> QueryAction {

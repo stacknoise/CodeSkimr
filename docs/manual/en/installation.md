@@ -35,7 +35,7 @@ cargo build --release --locked
 
 The program is `target/release/codeskimr` (`codeskimr.exe` on Windows).
 
-- The built UI is in `web/dist` and is embedded when building, which is why `web/` comes first. You need Node.js 22 (`.node-version`).
+- The built UI is in `web/dist` and is embedded when building, which is why `web/` comes first. You need Node.js 26 (`.node-version`).
 - The language packs from `languages/` are embedded in the program as well; on the first start it writes them to the data folder (`languages/<id>/`).
 - A `languages/` folder next to the program takes precedence if it contains at least one `<language>/language.toml` (a `languages/` folder in the current folder is not used), and so do the option `--languages` and `CODESKIMR_LANGUAGES_DIR`. This lets you change packs without rebuilding.
 
@@ -54,6 +54,8 @@ codeskimr
 starts the server and opens the browser; the UI is part of the program (build `web/` before `cargo build`).
 
 **Windows and macOS.** CodeSkimr moves into the system tray: the console window closes at once, and the tray icon has the menu "Open CodeSkimr", "Show log" and "Quit CodeSkimr" (the log is `codeskimr.log` in the data folder).
+
+**Start with the login.** In "Settings", tab "Appearance", the switch "Start CodeSkimr automatically when I log in" turns on the start with the system. CodeSkimr then runs in the tray after every login without opening the browser; you open it from the icon. The switch is off by default. It creates an entry in the start list of your user account (Windows: "Startup" in the Task Manager; macOS: "Login Items" in the system settings) and reads it from there again: if you remove the entry there, the switch shows "off" again. If you move or replace the program, the entry points to nothing at first; the next start of CodeSkimr (also by hand) writes it again for the new place. Do not run CodeSkimr straight from an unpacked ZIP in the download folder if you use the switch: put the program in its permanent place first.
 
 **`codeskimr --console` and Linux.** **Keep the console window open as long as you use CodeSkimr:** the program runs in that window, and closing it ends the server.
 

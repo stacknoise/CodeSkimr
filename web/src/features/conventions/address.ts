@@ -19,6 +19,7 @@ export function readConventionsAddress(query: URLSearchParams = readQuery()): Co
       text: query.get(ADDRESS.text) ?? "",
       rule: query.get(ADDRESS.rule) ?? RULE_ALL,
       severity: query.get(ADDRESS.severity) ?? SEVERITY_ALL,
+      language: query.get(ADDRESS.language),
     },
     sort: sortOf(query.get(ADDRESS.sort)),
     rulesSort: sortOf(query.get(ADDRESS.rulesSort)),
@@ -32,6 +33,7 @@ export function writeConventionsAddress(now: ConventionsAddress): void {
     [ADDRESS.text]: now.filter.text,
     [ADDRESS.rule]: now.filter.rule,
     [ADDRESS.severity]: now.filter.severity,
+    [ADDRESS.language]: now.filter.language,
     [ADDRESS.sort]: sortText(now.sort),
     [ADDRESS.rulesSort]: sortText(now.rulesSort),
   });

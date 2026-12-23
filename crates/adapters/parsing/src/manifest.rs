@@ -6,7 +6,7 @@ use std::path::Path;
 
 use serde::Deserialize;
 
-use crate::consts::{TIER_BASIC, TIER_FULL};
+use crate::consts::{EMPTY_STOP_MARK, TIER_BASIC, TIER_FULL};
 use crate::error::ParsingError;
 use crate::indexer::IndexerManifest;
 use crate::modules::ModulePaths;
@@ -164,8 +164,8 @@ pub struct ValueNames {
 pub struct ValueForm {
     /// The text the value starts with, after the quotes (`{x:Bind `); empty for a plain name.
     pub open: String,
-    /// For a plain name (empty `open`): texts a value must not start with to count, such as the
-    /// opening of an expression the other forms read.
+    /// Texts a value must not start with to count, such as the opening of an expression the other
+    /// forms read.
     #[serde(default)]
     pub except_prefix: Vec<String>,
     /// Characters that end the path of names (`,` and `}`).
@@ -176,6 +176,14 @@ pub struct ValueForm {
     pub path_key: Option<String>,
     /// The text that separates the names of the path (`.`).
     pub separator: String,
+    /// Reads every name of the path, also inside a call (`Format(Model.Total, 2)`) and behind a
+    /// cast (`(local:Kind)Model.Title`), not only the names joined by the `separator`.
+    #[serde(default)]
+    pub scan: bool,
+    /// A text that the last name may also carry: a markup extension `{local:Total}` is the class
+    /// `TotalExtension`, so both names are read.
+    #[serde(default)]
+    pub suffix: Option<String>,
 }
 
 /// A frame for a fragment of code that is no valid code on its own (`fragment_frames`).
@@ -275,6 +283,49 @@ pub struct ArgumentRules {
     /// it in front of the dot, so it is not counted.
     #[serde(default)]
     pub receiver: Vec<String>,
+}
+
+/// How a pack writes the type parameters of a declaration and the type arguments of a name
+/// (`[generics]`, ADR 0274): the node kinds that hold them. A language in which types of one name
+/// differ in their number of type parameters (C#: `Result` and `Result<T>`) lists them; without the
+/// section a pack counts nothing and no type is ruled out.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GenericRules {
+    /// The node of a declaration that lists its type parameters (`type_parameter_list`).
+    pub declaration_list: String,
+    /// The node of one type parameter inside that list (`type_parameter`).
+    pub declaration_item: String,
+    /// The node of a name written with type arguments (`generic_name`).
+    pub use_node: String,
+    /// The node inside it that lists the type arguments (`type_argument_list`).
+    pub use_list: String,
+    /// The token that separates two type arguments (`,`). The arguments are counted by it, so that
+    /// an unbound name (`typeof(Pair<,>)`), which lists none, still has two.
+    pub use_separator: String,
+}
+
+/// How a pack writes the default value of a parameter in a signature (`[signature]`, ADR 0262).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SignatureTable {
+    /// Whether the colon of a keyword parameter starts a value (default: only before a number).
+    #[serde(default)]
+    pub colon: ColonRule,
+    /// Marks that end the signature before the start marks are read (`:=` of Go).
+    #[serde(default)]
+    pub stop_marks: Vec<String>,
+}
+
+/// What follows the colon of a keyword parameter for it to start a default value.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ColonRule {
+    /// Only a number (`b: 4711`).
+    #[default]
+    Number,
+    /// Any value (`b: FOO`); a bare `b:` stays.
+    Value,
 }
 
 /// The source preparations of a pack (`blank = { ... }` in `language.toml`): each one replaces a
@@ -548,6 +599,13 @@ pub struct PackManifest {
     /// it a pack counts nothing and no overload is ruled out.
     #[serde(default)]
     pub arguments: Option<ArgumentRules>,
+    /// Which nodes hold type parameters and type arguments (ADR 0274); without it a pack counts
+    /// nothing and no type is ruled out for its number of type parameters.
+    #[serde(default)]
+    pub generics: Option<GenericRules>,
+    /// How a default value is written in a signature (ADR 0262); without it the defaults hold.
+    #[serde(default)]
+    pub signature: Option<SignatureTable>,
 }
 
 impl PackManifest {
@@ -563,7 +621,15 @@ impl PackManifest {
         let invalid = |reason: String| ParsingError::invalid(folder.clone(), reason);
         let text =
             fs::read_to_string(dir.join(MANIFEST_FILE)).map_err(|e| invalid(e.to_string()))?;
-        toml::from_str(&text).map_err(|e| invalid(e.to_string()))
+        let manifest: Self = toml::from_str(&text).map_err(|e| invalid(e.to_string()))?;
+        if manifest
+            .signature
+            .as_ref()
+            .is_some_and(|table| table.stop_marks.iter().any(String::is_empty))
+        {
+            return Err(invalid(EMPTY_STOP_MARK.to_owned()));
+        }
+        Ok(manifest)
     }
 }
 

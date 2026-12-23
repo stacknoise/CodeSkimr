@@ -1,8 +1,11 @@
 //! The resolution steps of blueprint 9.2 for one pending name.
 
 use std::collections::HashSet;
+use std::sync::PoisonError;
 
-use codeskimr_domain::{CallForm, Confidence, FileId, ReferenceKind, Symbol, SymbolId, SymbolKind};
+use codeskimr_domain::{
+    CallForm, Confidence, FileId, QualifiedName, ReferenceKind, Symbol, SymbolId, SymbolKind,
+};
 
 use super::consts::NAME_JOINER;
 use super::context::Context;
@@ -79,6 +82,7 @@ impl<'a> Context<'a> {
                 .symbols
                 .retain(|symbol| !Self::is_declared_at(occurrence, symbol));
             Self::keep_fitting_overloads(occurrence, &mut found.symbols);
+            Self::keep_fitting_generics(occurrence, &mut found.symbols);
             if before > 0 && found.symbols.is_empty() {
                 // The occurrence is the declaration itself: no use, and no other symbol of the name.
                 return Lookup::default();
@@ -117,6 +121,20 @@ impl<'a> Context<'a> {
         symbols.retain(|symbol| accepts(symbol, given));
     }
 
+    /// Drops the types that a name cannot mean because of its number of type arguments
+    /// (ADR 0274): `Result<T>` is not the type `Result`, and `Result` is not `Result<T>`. Only a
+    /// name whose pack counted its type arguments, and only a type that has a known number of type
+    /// parameters, is judged; if that would drop every candidate, none is dropped.
+    fn keep_fitting_generics(occurrence: &PendingReference, symbols: &mut Vec<&'a Symbol>) {
+        let Some(given) = occurrence.type_arguments else {
+            return;
+        };
+        if symbols.iter().all(|symbol| !takes(symbol, given)) {
+            return;
+        }
+        symbols.retain(|symbol| takes(symbol, given));
+    }
+
     /// The candidates of one group of kinds: members of the receiver types, the last resort for a
     /// receiver of unknown type, or what the scopes and imports reach.
     fn search(
@@ -140,8 +158,37 @@ impl<'a> Context<'a> {
                 }
             }
             None if self.has_unknown_receiver(occurrence) => Self::unknown(&named),
-            None => self.in_scope(occurrence.from, occurrence.file, &named),
+            None => self
+                .declared_in_qualifier(occurrence, &named)
+                .unwrap_or_else(|| self.in_scope(occurrence.from, occurrence.file, &named)),
         }
+    }
+
+    /// A name written behind a module or namespace (`strategy::round_to_ten`,
+    /// `report_service.count_by_unit`) is one that the qualifier declares directly. `None` if the
+    /// occurrence has no such qualifier or the qualifier declares nothing of that name; the scopes
+    /// and imports then decide.
+    fn declared_in_qualifier(
+        &self,
+        occurrence: &PendingReference,
+        named: &[&'a Symbol],
+    ) -> Option<Found<'a>> {
+        let Some(Receiver::Named(qualifier)) = &occurrence.receiver else {
+            return None;
+        };
+        let owners: Vec<SymbolId> = self
+            .table
+            .named(qualifier.as_str())
+            .iter()
+            .filter(|symbol| matches!(symbol.kind, SymbolKind::Module | SymbolKind::Namespace))
+            .map(|symbol| symbol.id)
+            .collect();
+        let inside: Vec<&'a Symbol> = named
+            .iter()
+            .copied()
+            .filter(|symbol| symbol.parent.is_some_and(|parent| owners.contains(&parent)))
+            .collect();
+        (!inside.is_empty()).then(|| Found::near(inside))
     }
 
     /// Whether a later group of kinds has a candidate that a scope of the occurrence reaches.
@@ -209,14 +256,16 @@ impl<'a> Context<'a> {
     fn has_unknown_receiver(&self, occurrence: &PendingReference) -> bool {
         match &occurrence.receiver {
             Some(Receiver::Unknown) => true,
-            Some(Receiver::Call(_)) => self.receiver_types(occurrence).is_none(),
+            Some(Receiver::Call(_) | Receiver::Chain(_)) => {
+                self.receiver_types(occurrence).is_none()
+            }
             Some(Receiver::Named(name)) => !Self::has_qualifier(self.table.named(name.as_str())),
             _ => false,
         }
     }
 
     /// Whether one of the symbols is a namespace or a module, which qualifies a name.
-    fn has_qualifier(named: &[&Symbol]) -> bool {
+    pub(super) fn has_qualifier(named: &[&Symbol]) -> bool {
         named
             .iter()
             .any(|symbol| matches!(symbol.kind, SymbolKind::Namespace | SymbolKind::Module))
@@ -236,6 +285,7 @@ impl<'a> Context<'a> {
                 self.named_receiver_types(occurrence, name.as_str())
             }
             (Some(Receiver::Call(name)), _) => self.call_result_types(occurrence, name.as_str()),
+            (Some(Receiver::Chain(calls)), _) => self.chain_result_types(occurrence, calls),
             (Some(Receiver::Unknown | Receiver::Free | Receiver::Root(_)) | None, _) => None,
         }
     }
@@ -249,6 +299,36 @@ impl<'a> Context<'a> {
         callee: &str,
     ) -> Option<Vec<SymbolId>> {
         let callables = self.named_of(occurrence.file, callee, CALLABLES);
+        self.result_types(occurrence, &callables)
+    }
+
+    /// The type that a chain of calls ends in (ADR 0242): the first call is looked up by its name
+    /// as a single call is; each later one among the members of the type of the call before it.
+    /// A type outside the project ends the chain: what its members return is not known.
+    fn chain_result_types(
+        &self,
+        occurrence: &PendingReference,
+        calls: &[QualifiedName],
+    ) -> Option<Vec<SymbolId>> {
+        let (first, later) = calls.split_first()?;
+        let mut types = self.call_result_types(occurrence, first.as_str())?;
+        for call in later {
+            if types.is_empty() {
+                return None;
+            }
+            let named = self.named_of(occurrence.file, call.as_str(), CALLABLES);
+            let members = self.in_types(&types, &named).symbols;
+            types = self.result_types(occurrence, &members)?;
+        }
+        Some(types)
+    }
+
+    /// The type that all of these callables return, if they agree.
+    fn result_types(
+        &self,
+        occurrence: &PendingReference,
+        callables: &[&Symbol],
+    ) -> Option<Vec<SymbolId>> {
         let first = callables.first()?.return_type.as_deref()?;
         if callables
             .iter()
@@ -283,6 +363,10 @@ impl<'a> Context<'a> {
         let types = self.type_ids(occurrence, name);
         if !types.is_empty() {
             return Some(types);
+        }
+        if self.is_imported_from_outside(occurrence.file, name) {
+            // The name stands for a type of a library, not for a value of the project.
+            return Some(Vec::new());
         }
         let named = self.table.named(name);
         (!Self::has_qualifier(named) && !self.is_value_in_reach(occurrence, named)).then(Vec::new)
@@ -340,7 +424,19 @@ impl<'a> Context<'a> {
     fn type_ids(&self, occurrence: &PendingReference, name: &str) -> Vec<SymbolId> {
         let named = self.named_of(occurrence.file, name, TYPES);
         let found = self.in_scope(occurrence.from, occurrence.file, &named);
+        if found.global && self.is_imported_from_outside(occurrence.file, name) {
+            // Only the bare name reaches the type of the project, and the file imports that name
+            // from a library: the type is the library's, whose members are not known.
+            return Vec::new();
+        }
         found.symbols.iter().map(|symbol| symbol.id).collect()
+    }
+
+    /// Whether `file` imports the bare `name` from outside the project (`use tree_sitter::Node`).
+    fn is_imported_from_outside(&self, file: FileId, name: &str) -> bool {
+        self.outside
+            .get(&file)
+            .is_some_and(|names| names.contains(name))
     }
 
     /// Members of `types` and their base types.
@@ -483,6 +579,16 @@ impl<'a> Context<'a> {
     }
 
     fn is_imported(&self, file: FileId, symbol: &Symbol) -> bool {
+        // A type that the file imports by its own qualified name (`import a.b.Store;`) is reached
+        // by its bare name.
+        if is_type(symbol.kind)
+            && self
+                .imports
+                .get(&file)
+                .is_some_and(|names| names.contains(symbol.qualified_name.as_str()))
+        {
+            return true;
+        }
         let Some(parent) = symbol.parent.and_then(|id| self.table.get(id)) else {
             return false;
         };
@@ -553,12 +659,19 @@ impl<'a> Context<'a> {
     }
 
     fn replacements_of(&self, member: &Symbol) -> Vec<&'a Symbol> {
-        if let Some(known) = self.replacements.borrow().get(&member.id) {
-            return known.clone();
+        let known = self
+            .replacements
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&member.id)
+            .cloned();
+        if let Some(known) = known {
+            return known;
         }
         let found = self.find_replacements(member);
         self.replacements
-            .borrow_mut()
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
             .insert(member.id, found.clone());
         found
     }
@@ -586,6 +699,15 @@ fn accepts(symbol: &Symbol, given: u16) -> bool {
     !symbol.kind.is_callable()
         || (symbol.min_arguments.is_none_or(|fewest| fewest <= given)
             && symbol.max_arguments.is_none_or(|most| given <= most))
+}
+
+/// Whether a name written with `given` type arguments can mean the symbol: a symbol that is no
+/// type, or whose number of type parameters is not known, is never ruled out (ADR 0274).
+fn takes(symbol: &Symbol, given: u16) -> bool {
+    !symbol.kind.is_type()
+        || symbol
+            .type_parameters
+            .is_none_or(|declared| declared == given)
 }
 
 fn fits(reference: ReferenceKind, kind: SymbolKind) -> bool {

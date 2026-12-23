@@ -26,7 +26,7 @@
   name: (identifier) @name) @reference.override
 
 ; Imports: the imported type or member (not a wildcard import, whose last child is the asterisk)
-(import_declaration (scoped_identifier name: (identifier) @name) .) @reference.import
+(import_declaration (scoped_identifier) @name .) @reference.import
 (import_declaration (identifier) @name .) @reference.import
 
 ; Type uses
@@ -97,6 +97,13 @@
            (identifier) @receiver
            (_) @receiver.other]
   field: (identifier) @name)
+
+; ---------------------------------------------------------------------------------------------
+; Type parameters: `<T extends Foo>` makes a receiver of type `T` count as a `Foo` (ADR 0243).
+(type_parameter
+  (type_identifier) @type_param
+  (type_bound [(type_identifier) @type_bound
+               (generic_type . (type_identifier) @type_bound)]))
 
 ; ---------------------------------------------------------------------------------------------
 ; Scopes: nodes in which a declared name is visible.

@@ -10,6 +10,8 @@ use codeskimr_domain::{
     NamespaceGraph, ProbableEdge, ProjectId, QualifiedName, RelativePath, Snapshot, SnapshotId,
     Symbol, SymbolId, SymbolName,
 };
+use std::collections::BTreeSet;
+
 use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::codec::{Cols, SpanColumns, column_int, id_from, label_from, small_from};
@@ -37,6 +39,7 @@ pub(crate) struct SymbolRow {
     max_arguments: Option<i64>,
     extension: i64,
     return_type: Option<String>,
+    type_parameters: Option<i64>,
     path: String,
 }
 
@@ -60,6 +63,7 @@ pub(crate) fn read_row(cols: &Cols<'_>) -> rusqlite::Result<SymbolRow> {
         max_arguments: cols.take()?,
         extension: cols.take()?,
         return_type: cols.take()?,
+        type_parameters: cols.take()?,
         path: cols.take()?,
     })
 }
@@ -99,6 +103,7 @@ pub(crate) fn decode(row: SymbolRow) -> StorageResult<(Symbol, RelativePath)> {
         doc: row.doc,
         origin: label_from(&row.origin)?,
         return_type: row.return_type,
+        type_parameters: argument_limit(row.type_parameters)?,
     };
     Ok((symbol, RelativePath::new(row.path)?))
 }
@@ -127,6 +132,24 @@ fn find_symbol(
         }
     };
     found.map(decode).transpose()
+}
+
+/// The symbols of one file of a snapshot, in the order of their start.
+fn file_symbols(
+    conn: &Connection,
+    snapshot: i64,
+    path: &RelativePath,
+) -> StorageResult<Vec<Symbol>> {
+    let statement = format!("{}{}", sql::SYMBOL_SELECT, sql::SYMBOL_IN_FILE);
+    let mut prepared = conn.prepare_cached(&statement)?;
+    let rows = prepared.query_map(params![snapshot, path.as_str()], |row| {
+        read_row(&Cols::new(row))
+    })?;
+    let mut found = Vec::new();
+    for row in rows {
+        found.push(decode(row?)?.0);
+    }
+    Ok(found)
 }
 
 fn read_member(cols: &Cols<'_>) -> rusqlite::Result<(i64, String, String)> {
@@ -266,6 +289,22 @@ fn file_in_snapshot(conn: &Connection, snapshot: i64, path: &RelativePath) -> St
     Ok(found.is_some())
 }
 
+/// The paths of the files of one language in a snapshot.
+fn language_files(
+    conn: &Connection,
+    snapshot: SnapshotId,
+    language: &LanguageId,
+) -> StorageResult<BTreeSet<String>> {
+    let paths = conn
+        .prepare_cached(sql::LANGUAGE_FILES)?
+        .query_map(
+            params![column_int(snapshot.get())?, language.as_str()],
+            |row| row.get(0),
+        )?
+        .collect::<Result<BTreeSet<String>, _>>()?;
+    Ok(paths)
+}
+
 /// The hash of the content of a file of a snapshot, `None` if the snapshot has no such file.
 fn file_hash(
     conn: &Connection,
@@ -282,6 +321,16 @@ fn file_hash(
 
 impl CodeIndex for ProjectDb {
     // codeskimr: allow CHK-102 forwards one port method to its read on the project file, as its neighbours do
+    fn file_symbols(
+        &self,
+        snapshot: SnapshotId,
+        path: &RelativePath,
+    ) -> Result<Vec<Symbol>, CodedError> {
+        self.read(|conn| file_symbols(conn, column_int(snapshot.get())?, path))
+            .map_err(CodedError::from)
+    }
+
+    // codeskimr: allow CHK-102 forwards one port method to its read on the project file, as its neighbours do
     fn file_hash(
         &self,
         snapshot: SnapshotId,
@@ -297,6 +346,15 @@ impl CodeIndex for ProjectDb {
         path: &RelativePath,
     ) -> Result<bool, CodedError> {
         self.read(|conn| file_in_snapshot(conn, column_int(snapshot.get())?, path))
+            .map_err(CodedError::from)
+    }
+
+    fn language_files(
+        &self,
+        snapshot: SnapshotId,
+        language: &LanguageId,
+    ) -> Result<BTreeSet<String>, CodedError> {
+        self.read(|conn| language_files(conn, snapshot, language))
             .map_err(CodedError::from)
     }
 
@@ -376,6 +434,10 @@ impl CodeIndex for ProjectDb {
 
     fn namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {
         Self::namespace_graph(self, snapshot)
+    }
+
+    fn possible_namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {
+        Self::possible_namespace_graph(self, snapshot)
     }
 
     fn type_focus(

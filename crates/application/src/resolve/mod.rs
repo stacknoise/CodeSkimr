@@ -13,6 +13,8 @@ mod lookup;
 mod table;
 
 use std::collections::HashSet;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::thread;
 
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{FileId, Reference, ReferenceKind, Span, Symbol, SymbolId};
@@ -21,7 +23,10 @@ use crate::cancel::CancelToken;
 use crate::error::CodedError;
 use crate::ids::IdSequence;
 use crate::ports::{PendingReference, Reach, ReferenceResolver, Resolution};
-pub use ambiguity::{AmbiguityProfile, ambiguity_profile, ambiguous_occurrences};
+pub use ambiguity::{
+    AmbiguityProfile, AmbiguousCollector, AmbiguousSite, AmbiguousSites, ambiguity_profile,
+    ambiguous_occurrences,
+};
 use context::Context;
 use lookup::Hit;
 use table::SymbolTable;
@@ -32,6 +37,8 @@ use table::SymbolTable;
 pub struct ScopedResolver {
     /// Most symbols a place may reach through the bare name (`scan.max_candidates`).
     max_candidates: usize,
+    /// Threads that look the names of the last pass up (`scan.max_workers`, at least one).
+    workers: usize,
 }
 
 impl ScopedResolver {
@@ -39,7 +46,18 @@ impl ScopedResolver {
     /// symbols (ADR 0084).
     #[must_use]
     pub const fn new(max_candidates: usize) -> Self {
-        Self { max_candidates }
+        Self {
+            max_candidates,
+            workers: consts::MIN_WORKERS,
+        }
+    }
+
+    /// The same resolver with `workers` threads for the pass that learns nothing. The result does
+    /// not depend on the number: it is the one of a single thread.
+    #[must_use]
+    pub const fn with_workers(mut self, workers: usize) -> Self {
+        self.workers = workers;
+        self
     }
 }
 
@@ -84,38 +102,158 @@ impl ReferenceResolver for ScopedResolver {
         (ids, cancel): (&IdSequence, &CancelToken),
     ) -> Result<Resolution, CodedError> {
         let mut context = Context::new(SymbolTable::new(symbols), self.max_candidates, reach);
-        let mut seen: HashSet<Edge> = HashSet::new();
-        let mut references = Vec::new();
-        let mut given_up = 0;
+        let mut merge = Merge::default();
         for &pass in PASSES {
-            for (done, occurrence) in pending
+            let occurrences: Vec<&PendingReference> = pending
                 .iter()
                 .filter(|p| Pass::of(p.kind) == pass)
-                .enumerate()
-            {
-                if done % consts::CANCEL_CHECK_INTERVAL == 0 && cancel.is_cancelled() {
-                    return Err(CodedError::new(ErrorCode::ScanCancelled));
-                }
-                let hits = context.lookup(occurrence);
-                if hits.given_up {
-                    given_up += 1;
-                }
-                let hits = hits.hits;
-                context.learn(occurrence, &hits);
-                for hit in hits {
-                    let Some(hit) = context.placed(occurrence, hit, &reach.test_files) else {
-                        continue;
-                    };
-                    if seen.insert(edge_of(occurrence, &hit)) {
-                        references.push(reference_of(occurrence, hit, ids));
-                    }
-                }
+                .collect();
+            if pass == Pass::Usages {
+                resolve_usages(
+                    self.workers,
+                    (&context, &occurrences),
+                    (reach, cancel),
+                    (ids, &mut merge),
+                )?;
+            } else {
+                resolve_learning(&mut context, &occurrences, reach, (ids, cancel), &mut merge)?;
             }
         }
         Ok(Resolution {
-            references,
-            given_up,
+            references: merge.references,
+            given_up: merge.given_up,
         })
+    }
+}
+
+/// The references found so far, in the order of the pending names, and the places given up.
+#[derive(Default)]
+struct Merge {
+    seen: HashSet<Edge>,
+    references: Vec<Reference>,
+    given_up: u64,
+}
+
+impl Merge {
+    /// Takes in the placed hits of one occurrence; an edge that is already there is kept once.
+    fn add(&mut self, occurrence: &PendingReference, hit: Hit, ids: &IdSequence) {
+        if self.seen.insert(edge_of(occurrence, &hit)) {
+            self.references.push(reference_of(occurrence, hit, ids));
+        }
+    }
+}
+
+/// Resolves the occurrences of a pass one after the other: what an occurrence teaches (an import,
+/// a base type) is known to the next one.
+fn resolve_learning(
+    context: &mut Context<'_>,
+    occurrences: &[&PendingReference],
+    reach: &Reach,
+    (ids, cancel): (&IdSequence, &CancelToken),
+    merge: &mut Merge,
+) -> Result<(), CodedError> {
+    for (done, occurrence) in occurrences.iter().enumerate() {
+        if done % consts::CANCEL_CHECK_INTERVAL == 0 && cancel.is_cancelled() {
+            return Err(CodedError::new(ErrorCode::ScanCancelled));
+        }
+        let hits = context.lookup(occurrence);
+        merge.given_up += u64::from(hits.given_up);
+        let hits = hits.hits;
+        context.learn(occurrence, &hits);
+        for hit in hits {
+            if let Some(hit) = context.placed(occurrence, hit, &reach.test_files) {
+                merge.add(occurrence, hit, ids);
+            }
+        }
+    }
+    Ok(())
+}
+
+/// What the occurrences of one block found: the placed hits with the index of their occurrence
+/// in the block, and the places given up.
+#[derive(Default)]
+struct BlockResult {
+    hits: Vec<(usize, Hit)>,
+    given_up: u64,
+}
+
+/// Looks the occurrences of one block up. The context is only read: the pass teaches nothing.
+fn resolve_block(
+    context: &Context<'_>,
+    block: &[&PendingReference],
+    reach: &Reach,
+    cancel: &CancelToken,
+) -> Result<BlockResult, CodedError> {
+    if cancel.is_cancelled() {
+        return Err(CodedError::new(ErrorCode::ScanCancelled));
+    }
+    let mut found = BlockResult::default();
+    for (index, occurrence) in block.iter().enumerate() {
+        let lookup = context.lookup(occurrence);
+        found.given_up += u64::from(lookup.given_up);
+        found.hits.extend(
+            lookup
+                .hits
+                .into_iter()
+                .filter_map(|hit| context.placed(occurrence, hit, &reach.test_files))
+                .map(|hit| (index, hit)),
+        );
+    }
+    Ok(found)
+}
+
+/// Resolves the occurrences that learn nothing on `workers` threads: blocks of occurrences are
+/// taken in turn, and the blocks are merged in their order, so that edges, duplicates and ids are
+/// those of a sequential run whatever the number of workers.
+fn resolve_usages(
+    workers: usize,
+    (context, occurrences): (&Context<'_>, &[&PendingReference]),
+    (reach, cancel): (&Reach, &CancelToken),
+    (ids, merge): (&IdSequence, &mut Merge),
+) -> Result<(), CodedError> {
+    let blocks: Vec<&[&PendingReference]> = occurrences.chunks(consts::BLOCK_SIZE).collect();
+    let next = AtomicUsize::new(consts::FIRST_BLOCK);
+    let results = thread::scope(|scope| {
+        let handles: Vec<_> = (0..workers.min(blocks.len()).max(consts::MIN_WORKERS))
+            .map(|_| scope.spawn(|| take_blocks(context, &blocks, &next, (reach, cancel))))
+            .collect();
+        handles
+            .into_iter()
+            .map(|handle| {
+                handle
+                    .join()
+                    .unwrap_or_else(|_| Err(CodedError::new(ErrorCode::UnexpectedInternalError)))
+            })
+            .collect::<Result<Vec<_>, _>>()
+    })?;
+    let mut done: Vec<(usize, BlockResult)> = results.into_iter().flatten().collect();
+    done.sort_by_key(|(index, _)| *index);
+    for (index, found) in done {
+        merge.given_up += found.given_up;
+        let block = blocks.get(index).copied().unwrap_or_default();
+        for (at, hit) in found.hits {
+            if let Some(occurrence) = block.get(at) {
+                merge.add(occurrence, hit, ids);
+            }
+        }
+    }
+    Ok(())
+}
+
+/// One worker: takes the next block until none is left or one fails.
+fn take_blocks(
+    context: &Context<'_>,
+    blocks: &[&[&PendingReference]],
+    next: &AtomicUsize,
+    (reach, cancel): (&Reach, &CancelToken),
+) -> Result<Vec<(usize, BlockResult)>, CodedError> {
+    let mut mine = Vec::new();
+    loop {
+        let index = next.fetch_add(consts::BLOCK_STEP, Ordering::Relaxed);
+        let Some(block) = blocks.get(index) else {
+            return Ok(mine);
+        };
+        mine.push((index, resolve_block(context, block, reach, cancel)?));
     }
 }
 

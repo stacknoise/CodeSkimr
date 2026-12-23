@@ -35,7 +35,7 @@ cargo build --release --locked
 
 Das Programm liegt in `target/release/codeskimr` (`codeskimr.exe` unter Windows).
 
-- Die gebaute Oberfläche liegt in `web/dist` und wird beim Bauen ins Programm eingebettet, darum kommt `web/` zuerst. Dazu brauchen Sie Node.js 22 (`.node-version`).
+- Die gebaute Oberfläche liegt in `web/dist` und wird beim Bauen ins Programm eingebettet, darum kommt `web/` zuerst. Dazu brauchen Sie Node.js 26 (`.node-version`).
 - Die Sprachpakete aus `languages/` sind ebenfalls im Programm eingebettet. Beim ersten Start schreibt es sie in den Datenordner (`languages/<Kennung>/`).
 - Ein Ordner `languages/` neben dem Programm hat Vorrang, wenn er mindestens ein `<Sprache>/language.toml` enthält (ein Ordner `languages/` im aktuellen Ordner wird nicht benutzt), ebenso die Option `--languages` oder `CODESKIMR_LANGUAGES_DIR`. So lassen sich Sprachpakete ändern, ohne neu zu bauen.
 
@@ -54,6 +54,8 @@ codeskimr
 startet den Server und öffnet den Browser; die Oberfläche ist Teil des Programms (vor `cargo build` `web/` bauen).
 
 **Windows und macOS.** CodeSkimr zieht in den Infobereich (Tray) um: Das Konsolenfenster schließt sich sofort, und das Symbol hat das Menü „CodeSkimr öffnen“, „Log anzeigen“ und „CodeSkimr beenden“ (das Log ist `codeskimr.log` im Datenordner).
+
+**Mit der Anmeldung starten.** Unter „Einstellungen“, Reiter „Darstellung“, schaltet der Schalter „CodeSkimr beim Anmelden automatisch starten“ den Start mit dem System ein. CodeSkimr läuft dann nach jeder Anmeldung im Infobereich, ohne den Browser zu öffnen; über das Symbol öffnen Sie ihn. Standardmäßig ist der Schalter aus. Der Schalter legt einen Eintrag in der Autostart-Liste Ihres Benutzerkontos an (Windows: „Autostart“ im Task-Manager; macOS: „Anmeldeobjekte“ in den Systemeinstellungen) und liest ihn auch von dort wieder ein: Wenn Sie den Eintrag dort entfernen, steht der Schalter wieder auf „aus“. Verschieben oder ersetzen Sie das Programm, zeigt der Eintrag zunächst ins Leere; beim nächsten Start von CodeSkimr (auch von Hand) wird er auf den neuen Ort umgeschrieben. Starten Sie CodeSkimr nicht direkt aus einem entpackten ZIP im Download-Ordner, wenn Sie den Schalter nutzen: legen Sie das Programm vorher an seinen festen Platz.
 
 **`codeskimr --console` und Linux.** **Lassen Sie das Konsolenfenster offen, solange Sie CodeSkimr benutzen:** Das Programm läuft in diesem Fenster, und mit dem Fenster endet der Server.
 

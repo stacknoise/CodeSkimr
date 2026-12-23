@@ -12,6 +12,7 @@
 }
 
 .table tbody tr {
+    position: relative;
     cursor: pointer;
 }
 

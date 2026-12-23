@@ -5,9 +5,15 @@
 ; written inside their parent node (issues #77 and #81). A qualified type `a.b.C` reports every
 ; part of its name as a type use.
 
-; Calls: `f(x)` and `receiver.f(x)`
-(call_expression (simple_identifier) @name) @reference.call
-(call_expression (navigation_expression (navigation_suffix (simple_identifier) @name))) @reference.call
+; Calls: `f(x)` and `receiver.f(x)`. The parenthesised arguments give the count of the call (ADR 0191);
+; a call that has none (`run { }`) has no count.
+(call_expression (simple_identifier) @name (call_suffix (value_arguments)? @arguments)) @reference.call
+(call_expression (navigation_expression (navigation_suffix (simple_identifier) @name))
+  (call_suffix (value_arguments)? @arguments)) @reference.call
+; The count is not known where a trailing lambda follows the parentheses (`f(x) { }`) or an argument
+; spreads an array (`f(*items)`); the call then rules out no overload.
+(call_suffix (value_arguments) @spread (annotated_lambda))
+(value_arguments (value_argument (spread_expression))) @spread
 
 ; Inheritance: the supertypes of a class or object, also `Foo by delegate`
 (delegation_specifier
@@ -21,7 +27,7 @@
   (simple_identifier) @name) @reference.override
 
 ; Imports: the imported name, not a wildcard import; an alias import reports the original name
-(import_header (identifier (simple_identifier) @name .) .) @reference.import
+(import_header (identifier) @name .) @reference.import
 (import_header (identifier (simple_identifier) @name .) (import_alias)) @reference.import
 
 ; Type uses

@@ -1,5 +1,5 @@
 //! The command behind the source column of the explorer: the lines of one declaration, read from
-//! the project folder as it is now. It hands out source text and therefore needs `read_source`
+//! the project folder (for a Git project its clone) as it is now. It hands out source text and therefore needs `read_source`
 //! and, like every command that changes something, the installation token (ADR 0035).
 
 use std::sync::Arc;
@@ -8,7 +8,7 @@ use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{CodeSpan, TokenSpan};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
-use codeskimr_domain::{Permission, ProjectId, ProjectSource, RelativePath, SnapshotId, SymbolId};
+use codeskimr_domain::{Permission, ProjectId, RelativePath, SnapshotId, SymbolId};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
@@ -63,7 +63,7 @@ pub struct SourceOut {
     pub first_line: u32,
     /// Last line of the declaration, counted from 1.
     pub last_line: u32,
-    /// Whether the code could be read: only projects that are a folder on this machine can.
+    /// Whether the code could be read: a folder project, or a Git project whose clone is there.
     pub available: bool,
     /// The lines from `first_line` on, without line ends.
     pub lines: Vec<String>,
@@ -200,17 +200,17 @@ impl Command for ExplorerSource {
         let first = detail.symbol.span.start().line + LINE_OFFSET;
         let last = detail.symbol.span.end().line + LINE_OFFSET;
         let mut out = SourceOut::unread(&detail.path, (first, last));
-        let ProjectSource::Folder(root) = &project.source else {
+        let Some(root) = ports.roots.of_project(&project) else {
             return Ok(out);
         };
         let excerpt = ports.text.excerpt(
-            root,
+            &root,
             &detail.path,
             (first, last),
             (SOURCE_MAX_LINES, SOURCE_MAX_BYTES),
         )?;
         out.available = true;
-        out.stale = ports.stale(root, snapshot, &detail.path)?;
+        out.stale = ports.stale(&root, snapshot, &detail.path)?;
         out.spans = ports.spans_of(snapshot, &detail.path, first, &excerpt.lines)?;
         let coloured = ports.highlighter.colour(&detail.path, &excerpt.lines);
         out.tokens = token_outs(&coloured.spans, &excerpt.lines);

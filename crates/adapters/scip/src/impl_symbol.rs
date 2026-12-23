@@ -32,12 +32,14 @@ pub(crate) enum ImplSymbol {
         /// The type the block is for.
         ty: TypeName,
     },
-    /// A method in a trait implementation.
+    /// A method or an associated type in a trait implementation.
     TraitMember {
         /// The trait.
         trait_ty: TypeName,
-        /// The name of the method.
+        /// The name of the method or of the type.
         member: String,
+        /// Whether it is a method or an associated type.
+        kind: DescriptorKind,
     },
 }
 
@@ -93,12 +95,12 @@ pub(crate) fn parse(text: &str) -> Option<ImplSymbol> {
         });
     }
     let member = named(&mut chars)?;
-    (chars.peek().is_none() && member.kind == DescriptorKind::Method).then_some(
-        ImplSymbol::TraitMember {
-            trait_ty: second?,
-            member: member.name,
-        },
-    )
+    let known = matches!(member.kind, DescriptorKind::Method | DescriptorKind::Type);
+    (chars.peek().is_none() && known).then_some(ImplSymbol::TraitMember {
+        trait_ty: second?,
+        member: member.name,
+        kind: member.kind,
+    })
 }
 
 #[cfg(test)]
@@ -126,7 +128,24 @@ mod tests {
         ImplSymbol::TraitMember {
             trait_ty,
             member: member.to_owned(),
+            kind: DescriptorKind::Method,
         }
+    }
+
+    fn associated_type(trait_ty: TypeName, name: &str) -> ImplSymbol {
+        ImplSymbol::TraitMember {
+            trait_ty,
+            member: name.to_owned(),
+            kind: DescriptorKind::Type,
+        }
+    }
+
+    #[test]
+    fn an_associated_type_of_a_trait_implementation_is_a_member_too() {
+        assert_eq!(
+            parse(&format!("{HEAD}common/impl#[Echo][Command]Input#")),
+            Some(associated_type(ty(&[], false, "Command"), "Input"))
+        );
     }
 
     #[test]

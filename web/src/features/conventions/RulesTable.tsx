@@ -10,11 +10,10 @@ import { Icon } from "../../shared/ui/Icon";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
-import { SOURCE_KIND } from "../projects/consts";
-import { projects } from "../projects/projects";
 import { BareButton } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
 import {
+  CODE,
   LIMIT_UNIT,
   OPEN_ICON,
   RULE_COLUMN,
@@ -23,6 +22,7 @@ import {
   RULES_TABLE_KEY,
   type RuleColumn,
 } from "./consts";
+import { LiteralsDialog, sameEntries } from "./LiteralsDialog";
 import { RuleLimitDialog } from "./RuleLimitDialog";
 import { limitText, meaningOf, nameOf } from "./ruleTexts";
 import {
@@ -97,16 +97,32 @@ function Heads() {
 }
 
 /** Why a rule cannot be changed here, `null` if it can. */
-function lockedReason(rule: RuleSetting, git: boolean): MessageKey | null {
-  if (git) return I18N_KEYS.CONVENTIONS_RULES_GIT;
+function lockedReason(rule: RuleSetting): MessageKey | null {
   return rule.fixed ? I18N_KEYS.CONVENTIONS_RULES_FIXED : null;
 }
 
+/** How many numbers and texts the project lists; none while the lists are the standard ones. */
+function changedEntries(settings: RuleSettingsOut): number {
+  const standard =
+    sameEntries(settings.allowed_numbers, settings.default_allowed_numbers) &&
+    sameEntries(settings.allowed_strings, settings.default_allowed_strings);
+  return standard ? 0 : settings.allowed_numbers.length + settings.allowed_strings.length;
+}
+
 /** The limit of a rule; one that is not the default is marked, with the default in its tooltip. */
-function Limit(props: { rule: RuleSetting }) {
+function Limit(props: { rule: RuleSetting; allowed: number }) {
   const changed = () => props.rule.value !== props.rule.default;
   return (
-    <Show when={props.rule.unit !== LIMIT_UNIT.none} fallback={<span class={styles.note}>–</span>}>
+    <Show
+      when={props.rule.unit !== LIMIT_UNIT.none}
+      fallback={
+        <span class={styles.note}>
+          {props.allowed > 0
+            ? t(I18N_KEYS.CONVENTIONS_RULES_ALLOWED, { count: props.allowed })
+            : "–"}
+        </span>
+      }
+    >
       <span
         class={`${styles.limit} ${changed() ? styles.limitChanged : ""}`}
         title={
@@ -139,14 +155,11 @@ function SwitchCell(props: { project: number; rule: RuleSetting; locked: Message
 }
 
 /** The severity of a rule as a choice (mock 71, variant A); it writes at once, and the rows of one
- * code share it. The rule that follows the layers has one too (ADR 0161); only a project from Git
- * has none to change. */
-function SeverityCell(props: { project: number; rule: RuleSetting; git: boolean }) {
+ * code share it. The rule that follows the layers has one too (ADR 0161). */
+function SeverityCell(props: { project: number; rule: RuleSetting }) {
   const choices = () => sortedOptions([...SEVERITIES], (severity) => t(SEVERITY_LABEL[severity]));
   return (
     <Select
-      disabled={props.git}
-      title={props.git ? t(I18N_KEYS.CONVENTIONS_RULES_GIT) : undefined}
       aria-label={t(I18N_KEYS.CONVENTIONS_RULES_SEVERITY, { code: nameOf(props.rule) })}
       onChange={(event) =>
         void saveRuleChanges(props.project, [
@@ -171,15 +184,20 @@ function SeverityCell(props: { project: number; rule: RuleSetting; git: boolean 
 
 /** The pen that opens the dialog of the limit; off, with the reason, where there is nothing to change. */
 function EditButton(props: { rule: RuleSetting; locked: MessageKey | null; onEdit: () => void }) {
+  const literals = () => props.rule.code === CODE.literals;
   const reason = (): MessageKey | null =>
     props.locked ??
-    (props.rule.unit === LIMIT_UNIT.none ? I18N_KEYS.CONVENTIONS_RULES_NO_LIMIT : null);
+    (props.rule.unit === LIMIT_UNIT.none && !literals()
+      ? I18N_KEYS.CONVENTIONS_RULES_NO_LIMIT
+      : null);
+  const label = () =>
+    literals() ? I18N_KEYS.CONVENTIONS_RULES_EDIT_LITERALS : I18N_KEYS.CONVENTIONS_RULES_EDIT;
   return (
     <BareButton
       class={styles.iconButton}
       disabled={reason() !== null}
-      aria-label={t(I18N_KEYS.CONVENTIONS_RULES_EDIT, { code: nameOf(props.rule) })}
-      title={t(reason() ?? I18N_KEYS.CONVENTIONS_RULES_EDIT, { code: nameOf(props.rule) })}
+      aria-label={t(label(), { code: nameOf(props.rule) })}
+      title={t(reason() ?? label(), { code: nameOf(props.rule) })}
       onClick={props.onEdit}
     >
       <Icon name={OPEN_ICON} />
@@ -190,10 +208,10 @@ function EditButton(props: { rule: RuleSetting; locked: MessageKey | null; onEdi
 function Row(props: {
   project: number;
   rule: RuleSetting;
-  git: boolean;
+  allowed: number;
   onEdit: (rule: RuleSetting) => void;
 }) {
-  const locked = () => lockedReason(props.rule, props.git);
+  const locked = () => lockedReason(props.rule);
   return (
     <tr class={props.rule.enabled ? undefined : styles.off}>
       <td>
@@ -207,10 +225,10 @@ function Row(props: {
       </td>
       <td>{meaningOf(props.rule.id)}</td>
       <td>
-        <Limit rule={props.rule} />
+        <Limit rule={props.rule} allowed={props.rule.code === CODE.literals ? props.allowed : 0} />
       </td>
       <td>
-        <SeverityCell project={props.project} rule={props.rule} git={props.git} />
+        <SeverityCell project={props.project} rule={props.rule} />
       </td>
       <td>
         <EditButton rule={props.rule} locked={locked()} onEdit={() => props.onEdit(props.rule)} />
@@ -243,7 +261,6 @@ function Failures() {
 function Table(props: {
   project: number;
   settings: RuleSettingsOut;
-  git: boolean;
   onEdit: (rule: RuleSetting) => void;
 }) {
   return (
@@ -258,7 +275,12 @@ function Table(props: {
         <tbody>
           <For each={sorted(props.settings.rules)}>
             {(rule) => (
-              <Row project={props.project} rule={rule} git={props.git} onEdit={props.onEdit} />
+              <Row
+                project={props.project}
+                rule={rule}
+                allowed={changedEntries(props.settings)}
+                onEdit={props.onEdit}
+              />
             )}
           </For>
         </tbody>
@@ -267,13 +289,35 @@ function Table(props: {
   );
 }
 
-/** Reads the rules of the project when it is shown or changes; a Git project has no file. */
-function useRulesOf(project: () => number, git: () => boolean): void {
+/** Reads the rules of the project when it is shown or changes. */
+function useRulesOf(project: () => number): void {
   createEffect(
     on(project, (id) => {
       clearRuleSaveFailure();
-      if (!git()) void loadRuleSettings(id);
+      void loadRuleSettings(id);
     }),
+  );
+}
+
+/** The dialog of a rule: the numbers and texts that the literal rule allows, or the limit. */
+function EditDialog(props: { project: number; rule: RuleSetting; onClose: () => void }) {
+  return (
+    <Show
+      when={props.rule.code === CODE.literals}
+      fallback={
+        <RuleLimitDialog project={props.project} rule={props.rule} onClose={props.onClose} />
+      }
+    >
+      <LiteralsDialog
+        project={props.project}
+        rule={props.rule}
+        numbers={ruleSettingsOf(props.project)?.allowed_numbers ?? []}
+        strings={ruleSettingsOf(props.project)?.allowed_strings ?? []}
+        defaultNumbers={ruleSettingsOf(props.project)?.default_allowed_numbers ?? []}
+        defaultStrings={ruleSettingsOf(props.project)?.default_allowed_strings ?? []}
+        onClose={props.onClose}
+      />
+    </Show>
   );
 }
 
@@ -282,8 +326,7 @@ function useRulesOf(project: () => number, git: () => boolean): void {
  * limit. What is saved goes into the `.codeskimr.toml` of the project. */
 export function RulesTable(props: { project: number }) {
   const [editing, setEditing] = createSignal<string | null>(null);
-  const git = () => projects().find((row) => row.id === props.project)?.kind === SOURCE_KIND.git;
-  useRulesOf(() => props.project, git);
+  useRulesOf(() => props.project);
   const editedRule = () =>
     ruleSettingsOf(props.project)?.rules.find((rule) => rule.id === editing());
   return (
@@ -293,15 +336,11 @@ export function RulesTable(props: { project: number }) {
         <span class={styles.note}>{t(I18N_KEYS.CONVENTIONS_RULES_SAVED_IN)}</span>
       </div>
       <Failures />
-      <Show when={git()}>
-        <p class={styles.note}>{t(I18N_KEYS.CONVENTIONS_RULES_GIT)}</p>
-      </Show>
       <Show when={ruleSettingsOf(props.project)}>
         {(settings) => (
           <Table
             project={props.project}
             settings={settings()}
-            git={git()}
             onEdit={(rule) => setEditing(rule.id)}
           />
         )}
@@ -309,7 +348,7 @@ export function RulesTable(props: { project: number }) {
       <p class={styles.note}>{t(I18N_KEYS.CONVENTIONS_RULES_FOOTNOTE)}</p>
       <Show when={editedRule()}>
         {(rule) => (
-          <RuleLimitDialog project={props.project} rule={rule()} onClose={() => setEditing(null)} />
+          <EditDialog project={props.project} rule={rule()} onClose={() => setEditing(null)} />
         )}
       </Show>
     </section>

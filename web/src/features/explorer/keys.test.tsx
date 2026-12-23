@@ -20,6 +20,7 @@ const row = (key: string, extra: Partial<TreeRow> = {}): TreeRow => ({
   label: key,
   meta: "",
   language: null,
+  languages: [],
   expandable: false,
   open: false,
   type: null,

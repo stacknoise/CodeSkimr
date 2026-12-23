@@ -2,9 +2,12 @@ import { createSignal } from "solid-js";
 import { withMember } from "../../shared/collections/toggled";
 import { runCommand } from "../../shared/api/commands";
 import { activeProject } from "../../shared/project/active";
+import { projects } from "../projects/projects";
+import { MS_PER_SECOND } from "./consts";
 import { failed, type Failure } from "../explorer/failure";
 import { COMMAND } from "./consts";
-import type { BaselineWritten, ConventionsOut, Finding } from "./types";
+import { resetFindings } from "./findingsWindow";
+import type { BaselineWritten, ConventionsOut } from "./types";
 
 /** What the last check of one project left: its answer or its failure, and when it was done. */
 interface Outcome {
@@ -38,6 +41,20 @@ export const conventionsRunning = (): boolean => {
 /** When the last check of the project that is shown was done. */
 export const conventionsCheckedAt = (): Date | null => shown()?.at ?? null;
 
+/** Whether the newest scan of the shown project is newer than the last check: the files may have
+ * changed since, and the check is not run again by itself because it is expensive (ADR 0275). */
+export function checkedBeforeLastScan(): boolean {
+  const at = conventionsCheckedAt();
+  const project = activeProject();
+  const scan = project === null ? undefined : projects().find((row) => row.id === project)?.scan;
+  return (
+    at !== null &&
+    scan !== undefined &&
+    scan !== null &&
+    scan.created * MS_PER_SECOND > at.getTime()
+  );
+}
+
 function remember(project: number, outcome: Outcome): void {
   setOutcomes((all) => new Map(all).set(project, outcome));
 }
@@ -63,11 +80,9 @@ export async function runConventionsCheck(project: number): Promise<void> {
 export function resetConventions(): void {
   setOutcomes(new Map<number, Outcome>());
   setRunningProjects(new Set<number>());
+  resetFindings();
 }
 
-/** The findings of the check that the baseline does not know. */
-export const newFindings = (answer: ConventionsOut): Finding[] =>
-  answer.findings.filter((finding) => finding.known !== true);
 /** How many findings are new: all of them but the ones of the baseline. */
 export const newTotal = (answer: ConventionsOut): number => answer.total - answer.known;
 /** How many entries of the baseline no finding matches any more: the debts that were paid. */

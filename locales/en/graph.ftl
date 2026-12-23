@@ -72,6 +72,7 @@ graph-selected-module = Module
 graph-modules-more = { $count } more modules are not shown here; cycles and risks still count all modules.
 graph-modules-table-title = Modules
 graph-modules-col-module = Module
+graph-modules-col-layer = Layer
 graph-modules-col-in = in
 graph-modules-col-out = out
 graph-modules-col-stability = Stability

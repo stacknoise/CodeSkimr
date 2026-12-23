@@ -22,14 +22,40 @@ pub fn facts(language: &str, file: &str) -> FileFacts {
     facts_with_calls(language, file, &[])
 }
 
+/// Like [`facts`], for a project whose `conventions.allowed_numbers` and `allowed_strings` are
+/// `numbers` and `strings` (ADR 0246).
+#[allow(dead_code)] // only some of the test crates that share this module need it
+pub fn facts_with_allowed(
+    language: &str,
+    file: &str,
+    (numbers, strings): (&[&str], &[&str]),
+) -> FileFacts {
+    facts_configured(language, file, |analyzer| {
+        analyzer.with_allowed_literals(&owned(numbers), &owned(strings))
+    })
+}
+
 /// Like [`facts`], for a project whose `conventions.exempt_calls` is `calls` (ADR 0149).
 pub fn facts_with_calls(language: &str, file: &str, calls: &[&str]) -> FileFacts {
-    let calls: Vec<String> = calls.iter().map(|call| (*call).to_owned()).collect();
-    let analyzer = TreeSitterAnalyzer::new(
+    facts_configured(language, file, |analyzer| {
+        analyzer.with_exempt_calls(&owned(calls))
+    })
+}
+
+fn owned(list: &[&str]) -> Vec<String> {
+    list.iter().map(|entry| (*entry).to_owned()).collect()
+}
+
+/// Analyzes a fixture with an analyzer that `configure` sets up.
+fn facts_configured(
+    language: &str,
+    file: &str,
+    configure: impl FnOnce(TreeSitterAnalyzer) -> TreeSitterAnalyzer,
+) -> FileFacts {
+    let analyzer = configure(TreeSitterAnalyzer::new(
         LanguagePacks::load(&languages()).expect("packs load"),
         Duration::from_secs(10),
-    )
-    .with_exempt_calls(&calls);
+    ));
     let tests = languages().join(language).join("tests");
     let root = FolderPath::new(tests.to_string_lossy()).expect("root");
     analyze_file(

@@ -15,6 +15,9 @@ pub const MESSAGE_TOO_LONG: &str = "text is longer than the limit";
 /// Message of `ModelError::Inconsistent`.
 pub const MESSAGE_INCONSISTENT: &str = "fields do not fit the kind of the annotation";
 
+/// Message of `ModelError::ControlCharacter`.
+pub const MESSAGE_CONTROL_CHARACTER: &str = "a Git address holds a control character";
+
 /// Separates the parts of a qualified name.
 pub const NAME_SEPARATOR: char = '.';
 /// Separator of qualified names in language packs that use paths of modules (Rust).
@@ -22,6 +25,11 @@ pub const MODULE_NAME_SEPARATOR: &str = "::";
 
 /// Separator of a member from its owner in the qualified names of some languages (`=>`).
 pub const MEMBER_ARROW_SEPARATOR: &str = "=>";
+
+/// All separators that qualified names of the language packs use between two segments: the dot,
+/// the path of modules (Rust, C++, R, Ruby), the backslash of PHP and the arrow of ABAP.
+pub const SEGMENT_SEPARATORS: [&str; 4] =
+    [".", MODULE_NAME_SEPARATOR, "\\", MEMBER_ARROW_SEPARATOR];
 
 /// The dot as text, one of the separators of a qualified name.
 pub const NAME_SEPARATOR_TEXT: &str = ".";
@@ -196,6 +204,25 @@ pub const OUTCOME_FAILED: &str = "failed";
 pub const SKIP_BUSY: &str = "busy";
 /// Label of `SkipReason::Paused`.
 pub const SKIP_PAUSED: &str = "paused";
+
+/// Label of `AuthorDisplay::Off` (ADR 0263).
+pub const AUTHOR_DISPLAY_OFF: &str = "off";
+/// Label of `AuthorDisplay::Pseudonym`.
+pub const AUTHOR_DISPLAY_PSEUDONYM: &str = "pseudonym";
+/// Label of `AuthorDisplay::Initials`.
+pub const AUTHOR_DISPLAY_INITIALS: &str = "initials";
+/// Label of `AuthorDisplay::Name`.
+pub const AUTHOR_DISPLAY_NAME: &str = "name";
+/// The standard depth of the Git history in months (Anton, 2026-12-20).
+pub const GIT_DEPTH_STANDARD_MONTHS: u32 = 12;
+/// The largest depth that can be chosen in months; "everything" is chosen on its own.
+pub const GIT_DEPTH_MAX_MONTHS: u32 = 600;
+/// The name of a read commit in its `Debug` text, which shows no person (ADR 0263).
+pub const GIT_COMMIT_DEBUG_NAME: &str = "GitCommitRead";
+/// The field of the commit hash in that text.
+pub const GIT_COMMIT_DEBUG_HASH: &str = "hash";
+/// The field of the commit time in that text.
+pub const GIT_COMMIT_DEBUG_TIME: &str = "committed";
 
 /// Label of `ScanOrigin::Terminal`.
 pub const ORIGIN_TERMINAL: &str = "terminal";
@@ -381,6 +408,10 @@ pub const TASK_OPEN: &str = "open";
 pub const TASK_IN_PROGRESS: &str = "in_progress";
 /// Label of `TaskStatus::Done`.
 pub const TASK_DONE: &str = "done";
+/// Origin label of an annotation a person wrote (ADR 0257).
+pub const ORIGIN_USER: &str = "user";
+/// Origin label of a task that was made from a finding of the AI code review (ADR 0257).
+pub const ORIGIN_AI_REVIEW: &str = "ai_review";
 
 /// Label of `AlertKind::Changed`.
 pub const ALERT_CHANGED: &str = "changed";
@@ -550,8 +581,12 @@ pub const JOB_KIND_RULES: &str = "rules";
 pub const JOB_KIND_COMPACT: &str = "compact";
 /// Label of `JobKind::Sweep`.
 pub const JOB_KIND_SWEEP: &str = "sweep";
+/// Label of `JobKind::GitImport`.
+pub const JOB_KIND_GIT_IMPORT: &str = "git_import";
 /// Label of `JobKind::AiExplain`.
 pub const JOB_KIND_AI_EXPLAIN: &str = "ai_explain";
+/// Label of a request that reviews the code of a symbol or a module (ADR 0257).
+pub const JOB_KIND_AI_REVIEW: &str = "ai_review";
 /// The prefix of the id of a job of the job register (ADR 0123).
 pub const JOB_REF_REGISTER: char = 'r';
 /// The prefix of the id of a job of the server process (ADR 0123).
@@ -727,3 +762,91 @@ pub const NO_TAIL: &str = "";
 /// Most classes an interface may match by the names of its methods before it counts as too
 /// common to tell any of them from the others (ADR 0226).
 pub(crate) const MAX_STRUCTURAL_IMPLEMENTORS: usize = 64;
+/// Letters without a mark, each followed by the marked letters that sort like it in a list of
+/// texts (ADR 0205): `ä` sorts like `a`, as the browser does with the collation strength `base`.
+pub(crate) const ACCENT_FOLDS: [(char, &str); 12] = [
+    ('a', "àáâãäåāăą"),
+    ('c', "çćĉċč"),
+    ('d', "ďđ"),
+    ('e', "èéêëēĕėęě"),
+    ('g', "ĝğġģ"),
+    ('i', "ìíîïĩīĭįı"),
+    ('l', "ĺļľŀł"),
+    ('n', "ñńņňŉ"),
+    ('o', "òóôõöøōŏő"),
+    ('s', "śŝşš"),
+    ('u', "ùúûüũūŭůűų"),
+    ('z', "źżž"),
+];
+/// Letters that sort like two letters (`ß` like `ss`).
+pub(crate) const LETTER_PAIR_FOLDS: [(char, &str); 3] = [('ß', "ss"), ('æ', "ae"), ('œ', "oe")];
+/// The digit that a number does not start with when it is compared by its value.
+pub(crate) const LEADING_ZERO: char = '0';
+/// The marks (punctuation and symbols) in the order of the collation of the browser; white space
+/// comes before them and every other mark after them.
+pub(crate) const MARK_ORDER: &str = "_-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$";
+/// The byte of the first mark in a text key (white space); the marks of `MARK_ORDER` follow it.
+pub(crate) const MARK_FIRST_RANK: u8 = 1;
+/// The byte that opens a mark outside `MARK_ORDER` in a text key; its code point follows.
+pub(crate) const MARK_OTHER_CLASS: u8 = 0x3E;
+/// The byte that opens a run of digits in a text key: after every mark, before every letter.
+pub(crate) const NUMBER_CLASS: u8 = 0x40;
+/// Most bytes of a character in UTF-8.
+pub(crate) const UTF8_MAX_BYTES: usize = 4;
+/// The sign bit of the bits of an `f64`, turned over to make the bits compare like the figure.
+pub(crate) const FIGURE_SIGN_BIT: u64 = 1 << 63;
+
+/// The ending that many Git hosts add to the address of a repository; the normalised remote has
+/// none (ADR 0261).
+pub const REMOTE_GIT_SUFFIX: &str = ".git";
+/// Separator of the host and the path in the normalised remote.
+pub const REMOTE_PATH_SEPARATOR: char = '/';
+/// Separates the host from the port in the authority of a URL.
+pub const REMOTE_PORT_SEPARATOR: char = ':';
+/// The path of an address that names a host only.
+pub const REMOTE_NO_PATH: &str = "";
+
+/// The mark that starts a ticket number such as `#412`.
+pub const TICKET_HASH: char = '#';
+/// The dash between the key and the number of a ticket such as `SHOP-377`.
+pub const TICKET_DASH: char = '-';
+/// The most tickets taken from one commit message.
+pub const MAX_TICKETS_PER_COMMIT: usize = 10;
+/// The most digits of a ticket number; a longer run of digits is no ticket.
+pub const MAX_TICKET_DIGITS: usize = 9;
+/// The fewest characters of the key of a ticket such as `SHOP`.
+pub const MIN_TICKET_KEY_CHARS: usize = 2;
+/// The most ticket patterns a project may set.
+pub const MAX_TICKET_PATTERNS: usize = 5;
+/// The most characters of one ticket pattern.
+pub const MAX_TICKET_PATTERN_CHARS: usize = 200;
+/// The size a compiled ticket pattern may take, in bytes; a pattern that needs more is refused
+/// (ADR 0263, 12 h).
+pub const TICKET_PATTERN_SIZE_LIMIT: usize = 64 * 1024;
+/// The most characters of a ticket taken from a commit subject.
+pub const MAX_TICKET_CHARS: usize = 64;
+/// The place in a link template where the ticket goes.
+pub const TICKET_LINK_PLACEHOLDER: &str = "{id}";
+/// The characters that end the host of a link template.
+pub const TICKET_LINK_HOST_END: &[char] = &['/', '?', '#'];
+/// The mark of credentials before the host of an address.
+pub const TICKET_LINK_USERINFO: char = '@';
+/// The most characters of a link template.
+pub const MAX_TICKET_LINK_CHARS: usize = 500;
+/// The schemes a link template may start with; nothing else is ever opened from a ticket.
+pub const TICKET_LINK_SCHEMES: &[&str] = &["https://", "http://"];
+/// Separates the ranges in their stored text.
+pub const RANGE_SEPARATOR: char = ',';
+/// Separates the first and the last line of a range in its stored text.
+pub const RANGE_DASH: char = '-';
+/// The most ranges of lines stored for one file of one commit; more are joined into one.
+pub const MAX_RANGES_PER_FILE: usize = 64;
+
+/// The most letters of the initials that the user interface shows for an author.
+pub const INITIALS_MAX_CHARS: usize = 3;
+/// What stands for the initials of a name without a letter.
+pub const AUTHOR_NO_INITIALS: &str = "?";
+/// Name of `StoredAuthor` in its `Debug` text, which shows no name.
+pub const STORED_AUTHOR_DEBUG_NAME: &str = "StoredAuthor";
+/// Field of the pseudonym in the `Debug` text of `StoredAuthor`.
+pub const STORED_AUTHOR_DEBUG_PSEUDONYM: &str = "pseudonym";

@@ -182,6 +182,13 @@ function textRow(hit: TextHit): ShownRow {
   };
 }
 
+/** How many lines each kind has, by the text of its badge: the numbers of the group heads. */
+function kindCounts(preview: Preview): Record<string, number> {
+  return Object.fromEntries(
+    preview.text_kinds.map((entry) => [t(TEXT_TEXT[entry.kind][0]), entry.count]),
+  );
+}
+
 /** The places of the code, the first ones; the rest is a count. */
 function Sites(props: { preview: Preview }) {
   const shown = () => props.preview.sites.slice(0, RENAME_SHOWN_ROWS);
@@ -220,6 +227,7 @@ function Texts(props: { preview: Preview }) {
           side={RENAME_SIDE.texts}
           label={t(I18N_KEYS.RENAME_TEXTS_LABEL)}
           rows={shown().map(textRow)}
+          groups={kindCounts(props.preview)}
         />
         <Show when={more() > 0}>
           <p class={styles.more}>{t(I18N_KEYS.RENAME_MORE, { count: more() })}</p>

@@ -273,11 +273,11 @@
   "loc": 59,
   "references": [
     {
-      "at": "2:24",
+      "at": "2:7",
       "from": "com.example.shapes",
       "kind": "import",
       "receiver": null,
-      "target": "Base"
+      "target": "com.example.base.Base"
     },
     {
       "at": "3:24",
@@ -315,13 +315,6 @@
       "target": "Named"
     },
     {
-      "at": "11:31",
-      "from": "com.example.shapes.Shape.Factory.registry",
-      "kind": "call",
-      "receiver": null,
-      "target": "mutableMapOf"
-    },
-    {
       "at": "11:44",
       "from": "com.example.shapes.Shape.Factory.registry",
       "kind": "type_use",
@@ -334,6 +327,13 @@
       "kind": "type_use",
       "receiver": null,
       "target": "Shape"
+    },
+    {
+      "at": "11:31",
+      "from": "com.example.shapes.Shape.Factory.registry",
+      "kind": "call",
+      "receiver": null,
+      "target": "mutableMapOf"
     },
     {
       "at": "12:23",
@@ -787,7 +787,7 @@
       "parent": "com.example.shapes.Shape",
       "signature": null,
       "span": "54:4-56:5",
-      "static": false,
+      "static": true,
       "visibility": "public"
     },
     {

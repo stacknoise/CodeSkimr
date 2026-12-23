@@ -84,7 +84,7 @@ fn layer_maps(c: &mut Criterion) -> Result<(), ModelError> {
     let (layers, edges) = layer_inputs(200)?;
     let mut group = c.benchmark_group("graph_layers");
     group.bench_function("layers_200", |b| {
-        b.iter(|| black_box(layer_map(&layers, &edges, node, &PARAMS)));
+        b.iter(|| black_box(layer_map(&layers, &edges, &[], node, &PARAMS)));
     });
     group.finish();
     Ok(())

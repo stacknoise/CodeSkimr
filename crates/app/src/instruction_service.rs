@@ -31,5 +31,6 @@ pub fn instruction_service(store: &Arc<SqliteStore>) -> Arc<InstructionService> 
             Arc::new(AppRedactor),
             Arc::new(SystemClock),
         )
+        .with_groups(store.clone())
     })
 }

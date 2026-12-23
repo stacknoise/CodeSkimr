@@ -106,8 +106,8 @@ pub struct IndexerSpec {
     pub container: Option<ContainerPlan>,
     /// The pack says the indexer needs no network (`network = "off"`, ADR 0180). Only a container
     /// run enforces it (no network at all); a native run cannot, and the confirmation text of
-    /// level 2 says that native indexers are not sandboxed. Today no run reads it (ABAP runs
-    /// natively only); the container run will use no network at all for it (issue #1357).
+    /// level 2 says that native indexers are not sandboxed. The container run reads it: no
+    /// network at all, no internal network and no proxy, even if hosts are named (issue #1357).
     pub network_off: bool,
 }
 
@@ -121,6 +121,10 @@ pub struct ContainerPlan {
     pub env: Vec<(String, String)>,
     /// Hosts the egress proxy lets through for the restore of dependencies (port 443 only).
     pub allowed_hosts: Vec<String>,
+    /// The name of the compilation database that the runner puts into the project folder of the
+    /// container (`compile_commands.json`), after it has read, rewritten and checked the one of
+    /// the project (ADR 0186). Empty: the indexer needs none.
+    pub compile_db: String,
 }
 
 /// Whether the file name `name` is the one `wanted` names; `*` at the start of `wanted` matches
@@ -153,6 +157,10 @@ pub struct ImportLimits {
     /// Fewest uses of project symbols an index must hold for a verdict; fewer is the hint
     /// `RES-305` (ADR 0170). 0 asks for none.
     pub min_project_uses: u32,
+    /// Smallest share of the lines of code of the project that a language must hold for a failed
+    /// import (`RES-302`) to count; below it the hint `RES-305` is given (ADR 0254). 0 asks for
+    /// none.
+    pub min_language_share: f64,
     /// Most symbols the import may create.
     pub max_created_symbols: u32,
 }

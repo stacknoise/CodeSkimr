@@ -2,14 +2,15 @@ import { createEffect, For, type JSX, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Code } from "../../shared/code/Code";
-import { ColumnHead, columnNames } from "./ColumnHead";
+import { ColumnHead } from "./ColumnHead";
+import { crossShown, hasCross, setCrossShown, withoutHidden } from "./crossBridges";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 import { gridColumns, hitLayout, shownColumns } from "./columns";
-import { ColumnsMenu, HiddenBand } from "../../shared/table/ColumnsMenu";
+import { HiddenBand } from "../../shared/table/ColumnsMenu";
 import { hitsHeight } from "./layout";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE as PILL_TONE } from "../../shared/ui/consts";
 import { cx } from "../../shared/ui/cx";
-import { onExportPage } from "../../shared/ui/exportPage";
 import {
   HIT_COLUMN_ID,
   HIT_LIST_ATTRIBUTE,
@@ -73,11 +74,13 @@ function CodeText(props: { hit: Hit }) {
 
 /** The cell with the symbol of a row: its short name as the jump into the explorer and the place
  * it lives in, small and grey after it. */
-function Where(props: { place: Place }) {
+function Where(props: { place: Place; project?: number | undefined }) {
   const where = () => splitName(props.place.qualified_name);
   return (
     <span class={styles.where} title={props.place.qualified_name}>
-      <ExplorerLink place={props.place}>{where().short}</ExplorerLink>
+      <ExplorerLink place={props.place} project={props.project}>
+        {where().short}
+      </ExplorerLink>
       <Show when={where().owner !== ""}>
         <span class={styles.owner}>{where().owner}</span>
       </Show>
@@ -133,9 +136,23 @@ function Row(props: { hit: Hit; place: Place; index: number }) {
 function BridgeRow(props: { link: BridgeHit }) {
   const cells: Record<string, () => JSX.Element> = {
     [HIT_COLUMN_ID.kind]: () => (
-      <span class={cx(styles.kind, styles.bridge)}>{t(I18N_KEYS.USAGES_BRIDGE_KIND)}</span>
+      <span class={cx(styles.kind, styles.bridge)}>
+        {t(I18N_KEYS.USAGES_BRIDGE_KIND)}
+        <Show when={props.link.project}>
+          {(sub) => (
+            <span
+              class={styles.owner}
+              title={t(I18N_KEYS.USAGES_BRIDGE_SUB_TIP, { name: sub().name })}
+            >
+              {t(I18N_KEYS.USAGES_BRIDGE_SUB, { name: sub().name })}
+            </span>
+          )}
+        </Show>
+      </span>
     ),
-    [HIT_COLUMN_ID.where]: () => <Where place={props.link.other} />,
+    [HIT_COLUMN_ID.where]: () => (
+      <Where place={props.link.other} project={props.link.project?.id} />
+    ),
     [HIT_COLUMN_ID.code]: () => (
       <span class={styles.code} title={props.link.contract}>
         {props.link.rule} · {props.link.contract}
@@ -155,17 +172,25 @@ function BridgeRow(props: { link: BridgeHit }) {
   );
 }
 
-/** The links over bridge rules, below the hits and apart from them. */
+/** The links over bridge rules, below the hits and apart from them. The ones that reach into other
+ * sub projects can be switched off. */
 function Bridges(props: { links: BridgeHit[]; total: number }) {
+  const shown = () => withoutHidden(props.links, crossShown());
+  const total = () => props.total - (props.links.length - shown().length);
   return (
     <Show when={props.links.length > 0}>
       <div class={styles.bridges} role={ROLE.region}>
         <b>{t(I18N_KEYS.USAGES_BRIDGE_TITLE)}</b>
+        <Show when={hasCross(props.links)}>
+          <ToggleSwitch checked={crossShown()} onChange={setCrossShown}>
+            {t(I18N_KEYS.USAGES_BRIDGE_CROSS)}
+          </ToggleSwitch>
+        </Show>
       </div>
-      <For each={props.links}>{(link) => <BridgeRow link={link} />}</For>
-      <Show when={props.total > props.links.length}>
+      <For each={shown()}>{(link) => <BridgeRow link={link} />}</For>
+      <Show when={total() > shown().length}>
         <p class={styles.cut}>
-          {t(I18N_KEYS.USAGES_BRIDGE_CUT, { shown: props.links.length, total: props.total })}
+          {t(I18N_KEYS.USAGES_BRIDGE_CUT, { shown: shown().length, total: total() })}
         </p>
       </Show>
     </Show>
@@ -243,9 +268,6 @@ function ListHead(props: {
         <kbd>{KEY.open}</kbd>
         <span>{t(I18N_KEYS.USAGES_HITS_OPEN)}</span>
       </span>
-      <Show when={!onExportPage()}>
-        <ColumnsMenu control={hitLayout} names={columnNames} />
-      </Show>
     </div>
   );
 }

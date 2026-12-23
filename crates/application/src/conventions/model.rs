@@ -2,7 +2,8 @@
 
 use codeskimr_codes::{ErrorCode, Severity};
 use codeskimr_domain::{
-    FolderPath, LINE_OFFSET, Layer, Principal, QualifiedName, RelativePath, SnapshotId, Span,
+    FolderPath, LINE_OFFSET, LanguageId, Layer, Principal, QualifiedName, RelativePath, SnapshotId,
+    Span,
 };
 
 use crate::ports::{ReferenceSites, SimilarityIndex};
@@ -14,6 +15,9 @@ pub struct CheckRequest<'a> {
     pub principal: &'a Principal,
     /// Root folder of the project.
     pub root: &'a FolderPath,
+    /// The folder that holds the baseline file; `None` means `root`. A Git project keeps it
+    /// outside its clone (ADR 0255).
+    pub baseline_root: Option<&'a FolderPath>,
     /// Files or folders below the root, with forward slashes. Empty means the whole project.
     /// A path that matches no file is ignored: paths only select, they are never opened.
     pub paths: &'a [String],
@@ -222,6 +226,17 @@ pub struct Unchecked {
     pub code: ErrorCode,
 }
 
+/// A rule that the pack of a language does not report, with the files it leaves unjudged.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UncheckedLanguage {
+    /// The rule that is not checked for the language.
+    pub code: ErrorCode,
+    /// The language whose pack does not report the figure of the rule.
+    pub language: LanguageId,
+    /// How many checked files of the language have a function without that figure.
+    pub files: u32,
+}
+
 /// The answer of one check.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CheckReport {
@@ -242,6 +257,11 @@ pub struct CheckReport {
     /// Rules of blueprint section 3 this version does not check yet; a clean report says nothing
     /// about them.
     pub not_checked: Vec<ErrorCode>,
+    /// For the rules of `not_checked` that a language pack does not report: the languages and the
+    /// number of files that stay unjudged (#1852). The rows only name the gaps of the packs: a
+    /// rule that is switched off keeps its rows, and the layer rule, which needs a stored project
+    /// and no pack, never has one.
+    pub not_checked_languages: Vec<UncheckedLanguage>,
     /// The severity of each rule, as the configuration sets it (ADR 0161).
     pub severities: RuleSeverities,
 }

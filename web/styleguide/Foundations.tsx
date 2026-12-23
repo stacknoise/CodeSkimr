@@ -38,6 +38,16 @@ function Sample(props: { name: string; shadow?: boolean }) {
   );
 }
 
+/** A box that scrolls, to see the scroll bar of the theme. */
+function ScrollSample() {
+  const lines = () => Array.from({ length: FOUNDATION_TEXT.scrollLines }, (_, n) => n);
+  return (
+    <div class={styles.scrollSample} tabIndex={0}>
+      <For each={lines()}>{() => <span>{FOUNDATION_TEXT.scroll}</span>}</For>
+    </div>
+  );
+}
+
 /** Type, space, radius and shadow: the values of `design/tokens.toml` that are no colours. */
 export function Foundations() {
   return (
@@ -54,6 +64,7 @@ export function Foundations() {
         <div class={styles.row}>
           <For each={SHADOWS}>{(name) => <Sample name={name} shadow />}</For>
         </div>
+        <ScrollSample />
       </div>
     </Section>
   );

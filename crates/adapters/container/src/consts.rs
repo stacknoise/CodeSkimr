@@ -630,3 +630,152 @@ pub const RUN_LOCK_SUFFIX: &str = ".lock";
 pub const RUN_LOCK_TEXT: &str = "the lock of the run could not be taken";
 /// What the log says about a leftover of an earlier process that was removed.
 pub const SWEPT_CODE: &str = "container-run-swept";
+
+// ---- The check of a compilation database (ADR 0186, point 3) ----
+
+/// Compilers that a command may start, by the name of the program without its folder and without
+/// a prefix such as `x86_64-linux-gnu-` or a version suffix such as `-18`. The indexer reads the
+/// command only to learn the flags; a wrapper or any other program is refused.
+pub const COMPILER_NAMES: &[&str] = &["cc", "c++", "gcc", "g++", "clang", "clang++"];
+/// Separates the parts of a compiler name (`x86_64-linux-gnu-gcc-13`).
+pub const COMPILER_NAME_JOINER: char = '-';
+/// Folders outside the project that a path may point into: headers and libraries of the image.
+pub const SYSTEM_ROOTS: &[&str] = &["/usr", "/lib", "/opt"];
+/// The separator of path segments.
+pub const PATH_SEPARATOR: char = '/';
+/// The segment that stays where it is.
+pub const CURRENT_SEGMENT: &str = ".";
+/// The first character of every flag.
+pub const FLAG_START: char = '-';
+/// The first character of a response file argument, whose content the compiler would read.
+pub const RESPONSE_FILE_START: char = '@';
+
+/// Field of an entry: the folder the command runs in.
+pub const FIELD_DIRECTORY: &str = "directory";
+/// Field of an entry: the source file.
+pub const FIELD_FILE: &str = "file";
+/// Field of an entry: the command as one text.
+pub const FIELD_COMMAND: &str = "command";
+/// Field of an entry: the command as a list of arguments.
+pub const FIELD_ARGUMENTS: &str = "arguments";
+
+/// Flags that stand alone.
+pub const FLAGS_EXACT: &[&str] = &[
+    "-c",
+    "-pipe",
+    "-pthread",
+    "-pedantic",
+    "-pedantic-errors",
+    "-ansi",
+    "-w",
+    "-nostdinc",
+    "-nostdinc++",
+    "-MD",
+    "-MMD",
+    "-MP",
+    "-g",
+    "-ggdb",
+    "-gsplit-dwarf",
+    "-m32",
+    "-m64",
+    "-mthumb",
+    "-marm",
+    "-fPIC",
+    "-fpic",
+    "-fPIE",
+    "-fpie",
+    "-fexceptions",
+    "-fno-exceptions",
+    "-frtti",
+    "-fno-rtti",
+    "-fvisibility-inlines-hidden",
+    "-fno-omit-frame-pointer",
+    "-fomit-frame-pointer",
+    "-ffunction-sections",
+    "-fdata-sections",
+    "-fno-strict-aliasing",
+    "-fstrict-aliasing",
+    "-fsigned-char",
+    "-funsigned-char",
+    "-fcommon",
+    "-fno-common",
+    "-fno-semantic-interposition",
+    "-fno-plt",
+    "-fno-builtin",
+    "-fcolor-diagnostics",
+    "-fno-color-diagnostics",
+    "-fno-delete-null-pointer-checks",
+    "-fno-stack-protector",
+];
+/// Flags that carry their value in the same argument (`-DNAME=1`, `-std=c++17`). A flag that
+/// takes a path is not in this list: see [`PATH_PREFIXES`].
+pub const FLAG_PREFIXES: &[&str] = &[
+    "-D",
+    "-U",
+    "-O",
+    "-W",
+    "-std=",
+    "-stdlib=",
+    "--target=",
+    "-march=",
+    "-mtune=",
+    "-mcpu=",
+    "-mabi=",
+    "-mfpmath=",
+    "-msse",
+    "-mavx",
+    "-mfma",
+    "-mno-",
+    "-gdwarf",
+    "-g0",
+    "-g1",
+    "-g2",
+    "-g3",
+    "-fvisibility=",
+    "-fstack-protector",
+    "-fdiagnostics-",
+    "-ftemplate-depth=",
+    "-ffile-prefix-map=",
+    "-fdebug-prefix-map=",
+    "-fmacro-prefix-map=",
+];
+/// Starts of `-W` flags that hand their text to the linker, the assembler or the preprocessor.
+pub const FORBIDDEN_W_PREFIXES: &[&str] = &["-Wl,", "-Wa,", "-Wp,"];
+/// Flags whose value is a path; the path follows in the same argument or in the next one.
+pub const PATH_PREFIXES: &[&str] = &[
+    "-I",
+    "-isystem",
+    "-iquote",
+    "-idirafter",
+    "-include",
+    "-isysroot",
+];
+/// A flag of [`PATH_PREFIXES`] with `=`: the path follows the sign.
+pub const SYSROOT_EQUALS: &str = "--sysroot=";
+/// Flags whose value is a file that the compiler writes; it must lie in the project.
+pub const OUTPUT_PREFIXES: &[&str] = &["-o", "-MF", "-MT", "-MQ"];
+/// The flag whose value is the language of the next file.
+pub const LANGUAGE_FLAG: &str = "-x";
+/// Languages that `-x` may name.
+pub const LANGUAGES: &[&str] = &["c", "c++", "c-header", "c++-header", "none"];
+/// Flags of [`FLAG_PREFIXES`] that are written with a separate value (`-D NAME`).
+pub const SEPARATE_VALUE_FLAGS: &[&str] = &["-D", "-U"];
+/// The quote that makes everything inside plain text.
+pub const SINGLE_QUOTE: char = '\'';
+/// The quote inside which only `"` and the backslash can be protected.
+pub const DOUBLE_QUOTE: char = '"';
+/// The character that protects the next one.
+pub const BACKSLASH: char = '\\';
+/// What the reader of a compilation database expects, for its error messages.
+pub const STRICT_EXPECTING: &str = "a JSON value";
+/// An object that names a key twice: the indexer's reader and ours could read different values.
+pub const DUPLICATE_KEY: &str = "duplicate key";
+/// Field of an entry: the file the compiler writes.
+pub const FIELD_OUTPUT: &str = "output";
+/// Characters besides ASCII letters and digits that a compiler name may hold.
+pub const COMPILER_NAME_PUNCTUATION: &str = "_.+-";
+/// Where the compilation database of a project is looked for, relative to the project folder; the
+/// first plain file wins.
+pub const COMPILE_DB_PLACES: &[&str] = &["compile_commands.json", "build/compile_commands.json"];
+/// The largest compilation database that is read, in bytes.
+pub const COMPILE_DB_LIMIT_BYTES: u64 = 64 * 1024 * 1024;

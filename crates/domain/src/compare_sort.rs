@@ -5,15 +5,16 @@ use std::cmp::Ordering;
 
 use crate::compare::{ChangeReason, Comparison, ImpactCause, ImpactSubject, Matched, SymbolFact};
 use crate::consts::{
-    CAUSE_RANK_MOVED, MEMBER_ARROW_SEPARATOR, METRIC_COLUMN_CHANGE, METRIC_COLUMN_FILE,
-    METRIC_COLUMN_METRIC, METRIC_COLUMN_OBJECT, METRIC_COLUMN_OWNER, METRIC_COLUMN_VALUES,
-    MODULE_NAME_SEPARATOR, NAME_SEPARATOR_TEXT, REASON_RANK_CONTENT, REASON_RANK_VALUE,
-    REASON_RANK_VISIBILITY, SORT_COLUMN_CHANGE, SORT_COLUMN_CODE, SORT_COLUMN_OWNER,
-    SORT_COLUMN_PATH, SORT_COLUMN_STATE, SORT_COLUMN_SYMBOL, SORT_COLUMN_USAGES,
+    CAUSE_RANK_MOVED, FIGURE_SIGN_BIT, MEMBER_ARROW_SEPARATOR, METRIC_COLUMN_CHANGE,
+    METRIC_COLUMN_FILE, METRIC_COLUMN_METRIC, METRIC_COLUMN_OBJECT, METRIC_COLUMN_OWNER,
+    METRIC_COLUMN_VALUES, MODULE_NAME_SEPARATOR, NAME_SEPARATOR_TEXT, REASON_RANK_CONTENT,
+    REASON_RANK_VALUE, REASON_RANK_VISIBILITY, SORT_COLUMN_CHANGE, SORT_COLUMN_CODE,
+    SORT_COLUMN_OWNER, SORT_COLUMN_PATH, SORT_COLUMN_STATE, SORT_COLUMN_SYMBOL, SORT_COLUMN_USAGES,
     SORT_COLUMN_VISIBILITY,
 };
 use crate::metric::MetricKind;
 use crate::metric_change::{MetricChange, MetricMove, MoveDirection};
+use crate::text_order::{TextKey, text_key};
 use crate::vocabulary::labeled_enum;
 
 labeled_enum!(
@@ -58,12 +59,28 @@ pub struct ChangeSort {
 /// What a row holds in a column; a row without a value comes last in either direction.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum SortKey {
-    /// A text, compared without regard to the case.
-    Text(String),
+    /// A text, compared like the browser does (case, marks, digits by value).
+    Text(TextKey),
     /// A name: the symbol itself first, then the whole name.
-    Name(String, String),
+    Name(TextKey, TextKey),
     /// A figure or a rank.
     Number(usize),
+    /// A figure with a fraction, as bits that compare like the figure (see `SortKey::figure`).
+    Figure(u64),
+}
+
+impl SortKey {
+    /// The key of a figure with a fraction: the bits of the figure, turned so that they compare
+    /// like the figure does (the total order of `f64::total_cmp`).
+    #[must_use]
+    pub fn figure(value: f64) -> Self {
+        let bits = value.to_bits();
+        Self::Figure(if bits & FIGURE_SIGN_BIT == 0 {
+            bits | FIGURE_SIGN_BIT
+        } else {
+            !bits
+        })
+    }
 }
 
 /// Where a qualified name is cut: the part after the last separator is the symbol itself.
@@ -79,11 +96,16 @@ fn cut_of(name: &str) -> Option<(usize, usize)> {
         .max_by_key(|(at, _)| *at)
 }
 
-fn short_of(name: &str) -> &str {
+/// The name of the symbol itself: the part of a qualified name after its last separator.
+#[must_use]
+pub fn short_of(name: &str) -> &str {
     cut_of(name).map_or(name, |(at, length)| &name[at + length..])
 }
 
-fn owner_of(name: &str) -> &str {
+/// Where the symbol lives: the qualified name without the name of the symbol itself; empty for a
+/// name without a separator.
+#[must_use]
+pub fn owner_of(name: &str) -> &str {
     cut_of(name).map(|(at, _)| &name[..at]).unwrap_or_default()
 }
 
@@ -102,19 +124,16 @@ fn key_of(column: ChangeColumn, fact: &SymbolFact, change: usize) -> Option<Sort
     let name = fact.qualified_name.as_str();
     match column {
         ChangeColumn::Change => Some(SortKey::Number(change)),
-        ChangeColumn::Symbol => Some(SortKey::Name(
-            short_of(name).to_lowercase(),
-            name.to_lowercase(),
-        )),
-        ChangeColumn::Owner => Some(SortKey::Text(owner_of(name).to_lowercase())),
+        ChangeColumn::Symbol => Some(SortKey::Name(text_key(short_of(name)), text_key(name))),
+        ChangeColumn::Owner => Some(SortKey::Text(text_key(owner_of(name)))),
         ChangeColumn::Code => fact
             .signature
             .as_ref()
-            .map(|text| SortKey::Text(text.to_lowercase())),
-        ChangeColumn::Path => Some(SortKey::Text(fact.path.as_str().to_lowercase())),
+            .map(|text| SortKey::Text(text_key(text))),
+        ChangeColumn::Path => Some(SortKey::Text(text_key(fact.path.as_str()))),
         ChangeColumn::Visibility => fact
             .visibility
-            .map(|one| SortKey::Text(one.label().to_owned())),
+            .map(|one| SortKey::Text(text_key(one.label()))),
         ChangeColumn::Usages | ChangeColumn::State => None,
     }
 }
@@ -260,12 +279,13 @@ pub fn compare_metric_changes(
 }
 
 /// What an object holds in a column that belongs to the object and not to a move.
-fn object_key(column: MetricColumn, change: &MetricChange) -> (String, String) {
-    let name = change.target.qualified_name.as_str().to_lowercase();
+fn object_key(column: MetricColumn, change: &MetricChange) -> (TextKey, TextKey) {
+    let name = change.target.qualified_name.as_str();
+    let whole = text_key(name);
     match column {
-        MetricColumn::Object => (short_of(&name).to_owned(), name),
-        MetricColumn::Owner => (owner_of(&name).to_owned(), name),
-        _ => (change.target.path.as_str().to_lowercase(), name),
+        MetricColumn::Object => (text_key(short_of(name)), whole),
+        MetricColumn::Owner => (text_key(owner_of(name)), whole),
+        _ => (text_key(change.target.path.as_str()), whole),
     }
 }
 
@@ -274,5 +294,18 @@ fn move_key(column: MetricColumn, x: &MetricMove, y: &MetricMove) -> Ordering {
         MetricColumn::Metric => x.kind.label().cmp(y.kind.label()),
         MetricColumn::Values => x.to.total_cmp(&y.to),
         _ => (x.to - x.from).abs().total_cmp(&(y.to - y.from).abs()),
+    }
+}
+
+#[cfg(test)]
+mod figure_tests {
+    use super::SortKey;
+
+    #[test]
+    fn a_figure_key_compares_like_the_figure() {
+        let figures = [-3.5, -0.5, 0.0, 0.25, 2.0, 10.0];
+        for pair in figures.windows(2) {
+            assert!(SortKey::figure(pair[0]) < SortKey::figure(pair[1]));
+        }
     }
 }

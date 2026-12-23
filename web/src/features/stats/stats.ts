@@ -5,6 +5,11 @@ import { runCommand } from "../../shared/api/commands";
 import { showUsages } from "../../shared/navigation/navigation";
 import { SORT_DIRECTION } from "../../shared/table/consts";
 import type { SortState } from "../../shared/table/sort";
+import { tooMany } from "../../shared/live/changes";
+import { TOO_MANY } from "../../shared/live/consts";
+import { createMarks } from "../../shared/live/marks";
+import { highlightChanges } from "../../shared/live/preference";
+import { rowMarks } from "./liveRows";
 import { projectBusy } from "../projects/busy";
 import { openHit } from "../search/search";
 import {
@@ -70,6 +75,9 @@ function supersede(): AbortSignal {
   pending = new AbortController();
   return pending.signal;
 }
+
+/** What the last scan did to the rows of the shown ranking; they go with the screen (ADR 0275). */
+export const statsMarks = createMarks();
 
 /** The view that is shown. */
 export const statsTab = tab;
@@ -169,12 +177,45 @@ function rankingInput(project: number, name: RankingName) {
 async function fetchOverview(project: number, mine: number, signal: AbortSignal): Promise<void> {
   const answer = await runCommand<Overview>(
     COMMAND.overview,
-    { project, include_tests: tests() },
+    { project, include_tests: tests(), language: language() },
     signal,
   );
   if (mine === latest) {
     setOverview(answer);
   }
+}
+
+/** Whether the load that runs is the one after a scan, which marks what changed (ADR 0275). */
+let liveLoad = false;
+
+/** The row of a ranking that the user has selected, by the id it has in that ranking. */
+function rowSelected(answer: RankingAnswer | null): Row | null {
+  return answer?.rows.find((row) => row.id === selected()) ?? null;
+}
+
+/** The id that stays selected: the same id, else the row of the same qualified name (a scan gives
+ * the symbols of an edited file new ids), else the first row. */
+function selectionAfter(
+  rows: readonly Row[],
+  id: number | null,
+  held: Row | null,
+  first: number | null,
+) {
+  const named =
+    held === null ? undefined : rows.find((row) => row.qualified_name === held.qualified_name);
+  return rows.some((row) => row.id === id) ? id : (named?.id ?? first);
+}
+
+/** The marks of the rows that a scan added or changed; none when there are too many. */
+function showRankingChanges(before: RankingAnswer | null, after: RankingAnswer): void {
+  if (before === null || !highlightChanges()) {
+    return;
+  }
+  const marks = rowMarks(before.rows, after.rows);
+  if (marks.size === 0) {
+    return; // A second signal of the same scan finds nothing new: the marks stay.
+  }
+  statsMarks.replace(tooMany(marks, after.rows.length, TOO_MANY) ? new Map() : marks);
 }
 
 async function fetchRanking(
@@ -189,8 +230,13 @@ async function fetchRanking(
   );
   if (mine === latest) {
     const first = answer.rows[0]?.id ?? null;
+    const before = ranking();
+    const held = rowSelected(before);
     setRanking(answer);
-    setSelected((id) => (answer.rows.some((row) => row.id === id) ? id : first));
+    setSelected((id) => selectionAfter(answer.rows, id, held, first));
+    if (liveLoad) {
+      showRankingChanges(before, answer);
+    }
   }
 }
 
@@ -199,10 +245,10 @@ async function fetchRanking(
 function fetchOwn(project: number, view: Tab, load: [number, AbortSignal]): Promise<void> {
   const [mine, signal] = load;
   if (view === TAB.hotspots) {
-    return fetchHotspots(project, signal, () => mine === latest);
+    return fetchHotspots(project, signal, () => mine === latest, language());
   }
   if (view === TAB.changeCoupling) {
-    return fetchCoupling(project, signal, () => mine === latest);
+    return fetchCoupling(project, signal, () => mine === latest, language());
   }
   if (view === TAB.codeMap) {
     return fetchCodeMap(project, signal, () => mine === latest);
@@ -220,7 +266,7 @@ async function fetchView(project: number, view: Tab, load: [number, AbortSignal]
 
 /** Loads the view that is shown for a project. A failure is kept for the screen. Only the answers
  * of the newest load are kept, so a slow answer for an older filter, tab or project is dropped. */
-export async function loadStats(project: number): Promise<void> {
+export async function loadStats(project: number, live = false): Promise<void> {
   // The numbers are counted and stored when they are first asked for, which collides with the
   // write of a scan (`STO-302`); the screen loads again when the scan has ended.
   if (projectBusy(project)) {
@@ -228,6 +274,10 @@ export async function loadStats(project: number): Promise<void> {
   }
   const mine = ++latest;
   const signal = supersede();
+  liveLoad = live;
+  if (!live) {
+    statsMarks.clear();
+  }
   try {
     await fetchView(project, tab(), [mine, signal]);
     if (mine === latest) {

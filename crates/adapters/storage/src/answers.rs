@@ -245,16 +245,16 @@ pub(crate) fn impact(
 }
 
 /// A symbol with what the namespace graph and the type focus read of it.
-struct Named {
-    id: SymbolId,
-    kind: SymbolKind,
-    name: QualifiedName,
-    parent: Option<SymbolId>,
-    file: u64,
+pub(crate) struct Named {
+    pub(crate) id: SymbolId,
+    pub(crate) kind: SymbolKind,
+    pub(crate) name: QualifiedName,
+    pub(crate) parent: Option<SymbolId>,
+    pub(crate) file: u64,
 }
 
 /// The symbols of a snapshot by name; a statement reads them in one pass.
-fn named_symbols(conn: &Connection, snapshot: i64) -> StorageResult<Vec<Named>> {
+pub(crate) fn named_symbols(conn: &Connection, snapshot: i64) -> StorageResult<Vec<Named>> {
     let mut prepared = conn.prepare_cached(sql::SYMBOL_PARENTS)?;
     let rows = prepared.query_map(params![snapshot], |row| {
         <(i64, String, String, Option<i64>, i64)>::try_from(row)

@@ -244,6 +244,9 @@ fn wrong_changes_are_refused_and_leave_the_file_alone() {
         json!([{ "id": "CHK-104", "enabled": true, "value": 0 }]),
         json!([{ "id": "CHK-102", "enabled": true, "value": 101 }]),
         json!([{ "id": "CHK-104", "enabled": true, "value": 1001 }]),
+        json!([{ "id": "CHK-104", "enabled": true, "allowed_numbers": ["2"] }]),
+        json!([{ "id": "CHK-101", "enabled": true, "allowed_numbers": ["two"] }]),
+        json!([{ "id": "CHK-101", "enabled": true, "allowed_strings": ["x".repeat(201)] }]),
     ] {
         assert_eq!(set(&fixture, id, &changes), Err("CFG-101"), "{changes}");
     }
@@ -290,16 +293,27 @@ fn writing_needs_the_right_to_manage_and_previewing_the_right_to_read_source() {
     );
 }
 
-/// Whether the check reports the long method of `Long.cs`.
-fn reports_long_method(fixture: &Fixture, id: u64) -> bool {
-    let answer = fixture
+/// How many findings of the rule `code` a fresh check of the project reports.
+fn findings_of(fixture: &Fixture, id: u64, code: &str) -> usize {
+    fixture
         .call("conventions.check", json!({ "project": id }))
         .unwrap();
-    answer["findings"]
-        .as_array()
-        .unwrap()
+    let answer = fixture
+        .call(
+            "conventions.findings",
+            json!({ "project": id, "limit": 1000 }),
+        )
+        .unwrap();
+    let findings = answer["findings"].as_array().unwrap();
+    findings
         .iter()
-        .any(|finding| finding["code"] == "CHK-104")
+        .filter(|finding| finding["code"] == code)
+        .count()
+}
+
+/// Whether the check reports the long method of `Long.cs`.
+fn reports_long_method(fixture: &Fixture, id: u64) -> bool {
+    findings_of(fixture, id, "CHK-104") > 0
 }
 
 /// The preview of the limit `value` for the rule `CHK-104`.
@@ -414,4 +428,51 @@ fn a_switched_off_rule_is_named_in_the_report() {
         answer["not_checked"].to_string().contains("CHK-106"),
         "{answer}"
     );
+}
+
+fn literal_findings(fixture: &Fixture, id: u64) -> usize {
+    findings_of(fixture, id, "CHK-101")
+}
+
+#[test]
+fn the_allowed_numbers_and_texts_are_written_shown_and_used_by_the_check() {
+    let (fixture, id) = installed();
+    fs::write(
+        fixture.root.path().join("app").join("Half.cs"),
+        "namespace Demo;\n\npublic class Half\n{\n    public int Of(int value)\n    {\n        return value / 2;\n    }\n}\n",
+    )
+    .unwrap();
+    assert_eq!(literal_findings(&fixture, id), 1);
+    let allow = json!([{
+        "id": "CHK-101", "enabled": true,
+        "allowed_numbers": ["2", "-1", "2", ""], "allowed_strings": ["/"],
+    }]);
+    set(&fixture, id, &allow).unwrap();
+    let text = fs::read_to_string(file(&fixture)).unwrap();
+    assert!(text.contains("allowed_numbers = [\"-1\", \"2\"]"), "{text}");
+    assert!(text.contains("allowed_strings = [\"/\"]"), "{text}");
+    let shown = fixture
+        .call("conventions.rules", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(shown["allowed_numbers"], json!(["-1", "2"]));
+    assert_eq!(shown["allowed_strings"], json!(["/"]));
+    assert_eq!(shown["default_allowed_numbers"], json!(["0", "1"]));
+    assert_eq!(shown["default_allowed_strings"], json!([""]));
+    assert_eq!(literal_findings(&fixture, id), 0);
+    // an empty list is written as it is: it takes the standard 0, 1 and empty text away
+    let none = json!([{
+        "id": "CHK-101", "enabled": true, "allowed_numbers": [], "allowed_strings": [],
+    }]);
+    set(&fixture, id, &none).unwrap();
+    let text = fs::read_to_string(file(&fixture)).unwrap();
+    assert!(text.contains("allowed_numbers = []"), "{text}");
+    assert!(text.contains("allowed_strings = []"), "{text}");
+    // the standard lists are the default again: the keys leave the file
+    let back = json!([{
+        "id": "CHK-101", "enabled": true, "allowed_numbers": ["1", "0"], "allowed_strings": [""],
+    }]);
+    set(&fixture, id, &back).unwrap();
+    let text = fs::read_to_string(file(&fixture)).unwrap();
+    assert!(!text.contains("allowed_"), "{text}");
+    assert_eq!(literal_findings(&fixture, id), 1);
 }

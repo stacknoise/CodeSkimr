@@ -3,9 +3,11 @@
 
 use codeskimr_domain::{
     CommitHash, CrateUses, LanguageId, Layer, LayerEdge, Metric, NamespaceGraph, ProbableEdge,
-    ProjectId, QualifiedName, RelativePath, ScanMode, Snapshot, SnapshotId, Span, Symbol, SymbolId,
-    SymbolKind, SymbolName, Timestamp,
+    ProjectId, QualifiedName, RelativePath, ScanMode, ScanRefs, Snapshot, SnapshotId, Span, Symbol,
+    SymbolId, SymbolKind, SymbolName, Timestamp,
 };
+
+use std::collections::BTreeSet;
 
 use crate::error::CodedError;
 use crate::ports::{LanguageShare, SymbolLabel};
@@ -99,6 +101,8 @@ pub struct ScanEntry {
     pub created: Timestamp,
     /// Commit, if the source is a Git repository.
     pub commit: Option<CommitHash>,
+    /// Branch and tag of the commit (ADR 0263).
+    pub refs: ScanRefs,
     /// Full or incremental.
     pub mode: ScanMode,
     /// Number of files of the snapshot.
@@ -230,6 +234,19 @@ pub trait CodeIndex: Send + Sync {
         Ok(false)
     }
 
+    /// The paths of the files of one language in the snapshot. The default knows no file.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn language_files(
+        &self,
+        snapshot: SnapshotId,
+        language: &LanguageId,
+    ) -> Result<BTreeSet<String>, CodedError> {
+        let _ = (snapshot, language);
+        Ok(BTreeSet::new())
+    }
+
     /// The hash of the content that the snapshot holds for the file with exactly this path, `None`
     /// if it holds no such file. The default knows no file.
     ///
@@ -242,6 +259,21 @@ pub trait CodeIndex: Send + Sync {
     ) -> Result<Option<codeskimr_domain::ContentHash>, CodedError> {
         let _ = (snapshot, path);
         Ok(None)
+    }
+
+    /// The symbols the snapshot holds for the file with exactly this path, in the order of their
+    /// start (line, then column); empty if it holds no such file. The default knows none.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    // codeskimr: allow CHK-102 the default that knows nothing, as the methods around it
+    fn file_symbols(
+        &self,
+        snapshot: SnapshotId,
+        path: &RelativePath,
+    ) -> Result<Vec<Symbol>, CodedError> {
+        let _ = (snapshot, path);
+        Ok(Vec::new())
     }
 
     /// The dependency map of a snapshot, aggregated per pair of layers.
@@ -279,6 +311,16 @@ pub trait CodeIndex: Send + Sync {
     /// # Errors
     /// A coded failure of the `STO` group.
     fn namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError>;
+
+    /// The namespace graph with the dependencies that only `probable` references show, besides
+    /// the certain ones: the graph of the possible cycles (issue #1844). The default is the
+    /// certain graph, which shows no more cycles than `namespace_graph`.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn possible_namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {
+        self.namespace_graph(snapshot)
+    }
 
     /// The types that use one type and the types it uses, with the number of references; `None`
     /// if the symbol is not a type of the snapshot.

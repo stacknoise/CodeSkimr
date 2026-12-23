@@ -12,7 +12,9 @@ use codeskimr_domain::{
 };
 
 use crate::consts::{
-    MAX_OVERLOAD_TARGETS, MAX_SYMBOLS_PER_KEY, MAX_TARGETS_PER_SYMBOL, NO_OWNER, SUFFIX_TYPE,
+    ANONYMOUS_SCHEME_PREFIX, ENDING_MARK, MAX_OVERLOAD_TARGETS, MAX_SYMBOLS_PER_KEY,
+    MAX_TARGETS_PER_SYMBOL, NO_ENDING, NO_OWNER, SAMPLE_FILES_LABEL, SAMPLE_INDEX_LABEL,
+    SAMPLE_JOINER, SAMPLE_PATHS, SUFFIX_TYPE,
 };
 use crate::create::{Creation, created_symbols};
 use crate::error::ScipError;
@@ -22,8 +24,10 @@ use crate::interval::IntervalIndex;
 use crate::locals::{match_functions, match_members};
 use crate::model::{Occurrence, ScipDocument, ScipIndex, SymbolRef};
 use crate::roots::{Pick, Roots};
-use crate::symbol::{Descriptor, DescriptorKind, is_local, last_descriptor, last_two, namespaces};
-use crate::table::{SymbolTable, name_matches};
+use crate::symbol::{
+    Descriptor, DescriptorKind, has_meta, is_local, last_descriptor, last_two, namespaces,
+};
+use crate::table::{SymbolTable, in_namespaces, name_matches};
 
 mod implicit;
 
@@ -59,6 +63,11 @@ pub struct ImportStats {
     /// Occurrences of local symbols, parameters, type parameters, macros and namespaces without
     /// a definition; they are counted neither as mapped nor as dropped.
     pub ignored: u64,
+    /// Occurrences of variables that the index defines at file level, outside any function or
+    /// type (a script, a module body). Level 1 keeps no symbol for them, so they cannot map, and
+    /// that is no fault of the index: they stay out of the share that `level2.min_mapped` asks
+    /// for, like those of a library (ADR 0260).
+    pub file_level: u64,
     /// Files whose level 1 references were replaced.
     pub files_replaced: u64,
     /// Documents of the index that match no file of the snapshot.
@@ -100,6 +109,8 @@ enum Fate {
     Local,
     Library,
     OutsideScan,
+    /// A variable at file level, which the snapshot holds no symbol for.
+    FileLevel,
     Unmapped,
     /// The targets, shared with the table they come from instead of copied for every occurrence.
     Map(Rc<[SymbolId]>),
@@ -110,11 +121,18 @@ enum Shape {
     Local,
     Malformed,
     Named(Descriptor),
+    /// A member of a type or an object that has no name (`scip-typescript`: the type written in a
+    /// parameter, an object literal): no project symbol stands for it, so it is no other symbol of
+    /// the project either.
+    Anonymous(Descriptor),
     /// `impl#[Type]`: what `Self` names; it points at the type, if the index defines it.
     SelfType,
 }
 
 /// Parameters, type parameters, meta and macros have no project symbol to point at.
+/// The kinds of symbol that hold the code at file level of a language.
+const FILE_LEVEL_HOLDERS: &[SymbolKind] = &[SymbolKind::Module, SymbolKind::Namespace];
+
 const fn is_ignorable(kind: DescriptorKind) -> bool {
     matches!(
         kind,
@@ -123,6 +141,17 @@ const fn is_ignorable(kind: DescriptorKind) -> bool {
             | DescriptorKind::Meta
             | DescriptorKind::Macro
     )
+}
+
+impl Shape {
+    /// The last descriptor of a symbol that has a name, also of one in a type without a name: a
+    /// definition of it may still be a project symbol.
+    const fn descriptor(&self) -> Option<&Descriptor> {
+        match self {
+            Self::Named(descriptor) | Self::Anonymous(descriptor) => Some(descriptor),
+            _ => None,
+        }
+    }
 }
 
 /// The shape of every symbol of the index, with what its implementation says about it.
@@ -143,7 +172,11 @@ fn shape_of(symbol: &str, parsed: Option<&ImplSymbol>) -> Shape {
     if let Some(ImplSymbol::SelfType { .. }) = parsed {
         return Shape::SelfType;
     }
-    last_descriptor(symbol).map_or(Shape::Malformed, Shape::Named)
+    let last = last_descriptor(symbol);
+    if symbol.starts_with(ANONYMOUS_SCHEME_PREFIX) && has_meta(symbol) {
+        return last.map_or(Shape::Malformed, Shape::Anonymous);
+    }
+    last.map_or(Shape::Malformed, Shape::Named)
 }
 
 /// The level 1 references of the covered files, by file and line of their start.
@@ -261,6 +294,9 @@ struct Importer<'a> {
     defined: HashSet<SymbolRef>,
     /// The symbols that a document of the snapshot defines; the rest of `defined` lies outside.
     scanned: HashSet<SymbolRef>,
+    /// The symbols that a document of the snapshot defines at file level, where no symbol of the
+    /// snapshot bears their name (variables of a script).
+    file_level: HashSet<SymbolRef>,
     /// The paths of the files of the snapshot.
     paths: HashMap<FileId, &'a str>,
     /// The files that the index defines as modules (ADR 0061).
@@ -308,6 +344,7 @@ impl<'a> Importer<'a> {
             targets: HashMap::new(),
             defined: HashSet::new(),
             scanned: HashSet::new(),
+            file_level: HashSet::new(),
             paths: snapshot
                 .files
                 .iter()
@@ -360,12 +397,13 @@ impl<'a> Importer<'a> {
     /// The project symbol of one definition: by name and position, and for a namespace that the
     /// name does not find, the module of the file if the definition is the whole file (ADR 0061).
     fn define(&mut self, file: FileId, occurrence: &Occurrence) {
-        let Shape::Named(descriptor) = self.shape(occurrence.symbol) else {
+        let Some(descriptor) = self.shape(occurrence.symbol).descriptor() else {
             return;
         };
         if is_ignorable(descriptor.kind) {
             return;
         }
+        let term = descriptor.kind == DescriptorKind::Term;
         let namespace = descriptor.kind == DescriptorKind::Namespace;
         match self.table.definition(file, occurrence.range, descriptor) {
             Some(target) => {
@@ -375,7 +413,20 @@ impl<'a> Importer<'a> {
                 }
             }
             None if namespace => self.add_root(file, occurrence),
+            None if term => self.note_file_level(file, occurrence),
             None => {}
+        }
+    }
+
+    /// Remembers a definition that no symbol bears the name of, if it lies at file level: in no
+    /// symbol of the file or only in its module.
+    fn note_file_level(&mut self, file: FileId, occurrence: &Occurrence) {
+        let at_file_level = self
+            .table
+            .innermost(file, occurrence.range.start())
+            .is_none_or(|holder| FILE_LEVEL_HOLDERS.contains(&holder.kind));
+        if at_file_level {
+            self.file_level.insert(occurrence.symbol);
         }
     }
 
@@ -451,7 +502,7 @@ impl<'a> Importer<'a> {
         file: FileId,
         occurrence: &Occurrence,
     ) -> bool {
-        let Shape::Named(descriptor) = self.shape(occurrence.symbol) else {
+        let Some(descriptor) = self.shape(occurrence.symbol).descriptor() else {
             return false;
         };
         if descriptor.kind != DescriptorKind::Method {
@@ -575,7 +626,7 @@ impl<'a> Importer<'a> {
     fn types_in(&self, document: &ScipDocument) -> HashMap<String, Vec<SymbolRef>> {
         let mut named: HashMap<String, Vec<SymbolRef>> = HashMap::new();
         for occurrence in &document.occurrences {
-            if let Shape::Named(descriptor) = self.shape(occurrence.symbol) {
+            if let Some(descriptor) = self.shape(occurrence.symbol).descriptor() {
                 if descriptor.kind != DescriptorKind::Type {
                     continue;
                 }
@@ -599,11 +650,22 @@ impl<'a> Importer<'a> {
                 .is_some_and(|ids| ids.iter().all(|id| self.trait_members.contains(id)))
         };
         let methods = self.candidates(DescriptorKind::Method, Some(DescriptorKind::Type), of_trait);
+        let types = self.candidates(DescriptorKind::Type, Some(DescriptorKind::Type), of_trait);
         for (at, parsed) in impls {
-            let ImplSymbol::TraitMember { trait_ty, member } = parsed else {
+            let ImplSymbol::TraitMember {
+                trait_ty,
+                member,
+                kind,
+            } = parsed
+            else {
                 continue;
             };
-            let found = methods
+            let members = if *kind == DescriptorKind::Type {
+                &types
+            } else {
+                &methods
+            };
+            let found = members
                 .unique(
                     &trait_ty.name,
                     &TypeName {
@@ -656,6 +718,12 @@ impl<'a> Importer<'a> {
                 };
             }
             Shape::Named(descriptor) => descriptor,
+            Shape::Anonymous(_) => {
+                return self
+                    .frozen
+                    .get(&symbol)
+                    .map_or(Fate::Local, |targets| Fate::Map(Rc::clone(targets)));
+            }
             Shape::Local => {
                 return self
                     .locals
@@ -669,6 +737,9 @@ impl<'a> Importer<'a> {
         }
         match self.frozen.get(&symbol) {
             Some(targets) => Fate::Map(Rc::clone(targets)),
+            // A member of a trait implementation that no project symbol stands for (a macro wrote
+            // it): the use counts for the member of the trait that it implements.
+            None if self.overrides.contains_key(&symbol) => Fate::Map(Rc::from([])),
             None if self.defined.contains(&symbol) => self.fate_defined(file, symbol),
             None if descriptor.kind == DescriptorKind::Namespace => Fate::Ignore,
             None => Fate::Library,
@@ -692,6 +763,8 @@ impl<'a> Importer<'a> {
             .and_then(|ty| self.frozen.get(ty))
         {
             Fate::Map(Rc::clone(targets))
+        } else if self.file_level.contains(&symbol) {
+            Fate::FileLevel
         } else if self.scanned.contains(&symbol) {
             Fate::Unmapped
         } else {
@@ -802,15 +875,25 @@ impl<'a> Importer<'a> {
         level_one: &LevelOne<'_>,
     ) {
         let named = self.names_of(symbol);
+        let namespaces = self.namespaces_of(symbol);
         let gone: Vec<ReferenceId> = Self::guesses_at(file, range, level_one)
             .filter(|reference| {
                 !named.as_ref().is_some_and(|(before, last)| {
-                    self.is_named_so(reference.to, before.as_ref(), last)
+                    self.is_named_so(reference.to, (before.as_ref(), last, &namespaces))
                 })
             })
             .map(|reference| reference.id)
             .collect();
         self.disowned.extend(gone);
+    }
+
+    /// The names of the namespace descriptors of a symbol of the index.
+    fn namespaces_of(&self, symbol: SymbolRef) -> Vec<String> {
+        usize::try_from(symbol.0)
+            .ok()
+            .and_then(|at| self.index.symbols.get(at))
+            .map(|text| namespaces(text))
+            .unwrap_or_default()
     }
 
     /// The last two descriptors of a symbol of the index.
@@ -819,13 +902,16 @@ impl<'a> Importer<'a> {
         last_two(text)
     }
 
-    /// Whether the project symbol `target` bears the last name, and its holder the name before it
-    /// (a namespace before it says nothing: namespaces are written in many ways).
+    /// Whether the project symbol `target` bears the last name, and its holder the name before it.
+    /// A namespace before it (`process/` in `process/id().`) does not name a holder, so it is only
+    /// compared with the path of the symbol: namespaces are written in many ways, so one that
+    /// appears among the holders of the project symbol keeps the guess, and so does a symbol
+    /// without any namespace to compare. A namespace that the project symbol lacks (`process` for
+    /// a function of the standard library) tells a library from a project (ADR 0277).
     fn is_named_so(
         &self,
         target: SymbolId,
-        before: Option<&Descriptor>,
-        last: &Descriptor,
+        (before, last, namespaces): (Option<&Descriptor>, &Descriptor, &[String]),
     ) -> bool {
         let Some(symbol) = self.by_id.get(&target) else {
             return false;
@@ -834,7 +920,7 @@ impl<'a> Importer<'a> {
             return false;
         }
         let Some(before) = before.filter(|one| one.kind != DescriptorKind::Namespace) else {
-            return true;
+            return in_namespaces(symbol, namespaces);
         };
         symbol
             .parent
@@ -867,6 +953,7 @@ impl<'a> Importer<'a> {
                 self.disown_foreign((file, occurrence.range), occurrence.symbol, level_one);
                 return self.count(Count::OutsideScan);
             }
+            Fate::FileLevel => return self.count(Count::FileLevel),
             Fate::Unmapped => return self.count(Count::Unmapped),
             Fate::Map(targets) => targets,
         };
@@ -950,6 +1037,7 @@ impl<'a> Importer<'a> {
             Count::Library => self.stats.library += 1,
             Count::OutsideScan => self.stats.outside_scan += 1,
             Count::Unmapped => self.stats.unmapped += 1,
+            Count::FileLevel => self.stats.file_level += 1,
         }
         Vec::new()
     }
@@ -1027,6 +1115,7 @@ enum Count {
     Ignored,
     Library,
     OutsideScan,
+    FileLevel,
     Unmapped,
 }
 
@@ -1058,8 +1147,8 @@ fn to_f64(count: u64) -> f64 {
 /// occurrences do not count: most occurrences of a real project point into libraries. An index
 /// whose covered documents hold uses but not one of them mapped is unusable too (an indexer
 /// that never marks definitions leaves nothing to map onto), whatever the share says. An index that
-/// covers files but holds fewer than `min_uses` uses of project symbols has too little material
-/// for any of this: that is [`ScipError::TooLittleMaterial`], no failure of the index (ADR 0170).
+/// holds fewer than `min_uses` uses of project symbols (all its uses, if it covers no file) has
+/// too little material for any of this: that is [`ScipError::TooLittleMaterial`], no failure of the index (ADR 0170).
 fn check_threshold(
     stats: &ImportStats,
     (min_mapped, min_uses): (f64, u64),
@@ -1068,10 +1157,15 @@ fn check_threshold(
     let uses = total
         .saturating_add(stats.library)
         .saturating_add(stats.outside_scan)
-        .saturating_add(stats.ignored);
+        .saturating_add(stats.ignored)
+        .saturating_add(stats.file_level);
     let uncovered = stats.files_replaced == 0;
-    if !uncovered && total < min_uses {
-        return Err(ScipError::TooLittleMaterial { total });
+    // An index that covers no file has mapped nothing, so only all its uses tell its size: with
+    // fewer than `min_uses` there is no material for a verdict either (ADR 0254); a bigger one
+    // with no matching path stays a real fault.
+    let size = if uncovered { uses } else { total };
+    if size < min_uses {
+        return Err(ScipError::TooLittleMaterial { total: size });
     }
     let nothing_mapped = stats.mapped == 0 && uses > 0;
     let too_low = total > 0 && to_f64(stats.mapped) < to_f64(total) * min_mapped;
@@ -1081,6 +1175,8 @@ fn check_threshold(
             total,
             others: uses.saturating_sub(total),
             matched: stats.files_replaced,
+            unmatched: 0,
+            sample: String::new(),
         })
     } else {
         Ok(())
@@ -1137,6 +1233,63 @@ fn covered_documents<'a>(
         }
     }
     (covered, unmatched)
+}
+
+/// The paths that explain a failed share, for the log (never shown to the user): up to
+/// `SAMPLE_PATHS` paths of documents of the index that match no file, then up to as many paths
+/// of files of the snapshot with the same ending.
+fn unmatched_sample(index: &ScipIndex, files: &[SourceFile]) -> String {
+    let known: HashSet<&str> = files.iter().map(|file| file.path.as_str()).collect();
+    let foreign: Vec<&str> = index
+        .documents
+        .iter()
+        .map(|document| document.path.as_str())
+        .filter(|path| !known.contains(path))
+        .take(SAMPLE_PATHS)
+        .collect();
+    // Only files of the kind of the first foreign path: the snapshot holds all languages.
+    let ending = foreign.first().map_or(NO_ENDING, |path| ending_of(path));
+    let own: Vec<&str> = files
+        .iter()
+        .map(|file| file.path.as_str())
+        .filter(|path| ending_of(path) == ending)
+        .take(SAMPLE_PATHS)
+        .collect();
+    [
+        SAMPLE_INDEX_LABEL,
+        &foreign.join(SAMPLE_JOINER),
+        SAMPLE_FILES_LABEL,
+        &own.join(SAMPLE_JOINER),
+    ]
+    .concat()
+}
+
+/// What follows the last dot of a path, or nothing.
+fn ending_of(path: &str) -> &str {
+    path.rsplit_once(ENDING_MARK)
+        .map_or(NO_ENDING, |(_, ending)| ending)
+}
+
+/// Adds what only the caller knows to a failed share: the documents that match no file and a
+/// sample of paths.
+fn with_unmatched(cause: ScipError, unmatched: u64, sample: String) -> ScipError {
+    match cause {
+        ScipError::MappingTooLow {
+            mapped,
+            total,
+            others,
+            matched,
+            ..
+        } => ScipError::MappingTooLow {
+            mapped,
+            total,
+            others,
+            matched,
+            unmatched,
+            sample,
+        },
+        other => other,
+    }
 }
 
 /// The symbols of level 1: those that a former level 2 import created (origin `index`) are left
@@ -1203,6 +1356,7 @@ pub fn import_with_sites(
     import_sites: &[(FileId, Span)],
 ) -> Result<ImportOutcome, ScipError> {
     let (covered, unmatched) = covered_documents(index, snapshot.files);
+    let sample = unmatched_sample(index, snapshot.files);
     let syntax = syntax_symbols(snapshot.symbols);
     let first_id = first_free_id(snapshot.symbols);
     let table = SymbolTable::new(&syntax);
@@ -1222,7 +1376,8 @@ pub fn import_with_sites(
             creation.max_references,
             import_sites,
         ),
-    )?;
+    )
+    .map_err(|cause| with_unmatched(cause, unmatched, sample))?;
     outcome.stats.files_unmatched = unmatched;
     outcome.symbols = created;
     Ok(outcome)

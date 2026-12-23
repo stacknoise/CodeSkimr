@@ -1,11 +1,11 @@
-import { createSignal, For, type JSX, onMount, Show } from "solid-js";
+import { createSignal, For, type JSX, Match, onMount, Show, Switch } from "solid-js";
 import { MCP_LOG_ROUTE } from "../../app/consts";
 import { navigate } from "../../app/router";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { count, size } from "../projects/format";
-import { DAY_MS, LEVEL_FULL, LEVELS } from "./consts";
+import { ANSWERS, DAY_MS, LEVEL_FULL, LEVELS } from "./consts";
 import { changeMcpSettings, loadMcpSettings, mcpSettings, mcpSettingsFailure } from "./store";
 import type { McpSettings } from "./types";
 import styles from "../settings/SettingsScreen.module.css";
@@ -14,9 +14,12 @@ import { Select } from "../../shared/ui/Select";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
 import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
+import { TabBar } from "../../shared/ui/TabBar";
+import { MCP_TAB, MCP_TAB_PREFIX, type McpTab } from "./consts";
+import { Setup } from "./Setup";
 
 /** A change that asks first: switching MCP off and keeping full parameters. */
-const CONFIRM = { off: "off", full: "full" } as const;
+const CONFIRM = { off: "off", full: "full", answers: "answers" } as const;
 type Confirm = (typeof CONFIRM)[keyof typeof CONFIRM];
 const [asking, setAsking] = createSignal<Confirm | null>(null);
 
@@ -24,12 +27,23 @@ const [asking, setAsking] = createSignal<Confirm | null>(null);
 const QUESTIONS = {
   off: { text: I18N_KEYS.MCP_SETTINGS_CONFIRM_OFF, yes: I18N_KEYS.MCP_SETTINGS_CONFIRM_OFF_YES },
   full: { text: I18N_KEYS.MCP_SETTINGS_CONFIRM_FULL, yes: I18N_KEYS.MCP_SETTINGS_CONFIRM_FULL_YES },
+  answers: {
+    text: I18N_KEYS.MCP_SETTINGS_CONFIRM_ANSWERS,
+    yes: I18N_KEYS.MCP_SETTINGS_CONFIRM_ANSWERS_YES,
+  },
+} as const;
+
+/** The change that a question stands for. */
+const CHANGES = {
+  off: { enabled: false },
+  full: { level: LEVEL_FULL },
+  answers: { answers: ANSWERS.keep },
 } as const;
 
 /** What happens when the question is answered with yes. */
 function agree(what: Confirm): void {
   setAsking(null);
-  void changeMcpSettings(what === CONFIRM.off ? { enabled: false } : { level: LEVEL_FULL });
+  void changeMcpSettings(CHANGES[what]);
 }
 
 /** The question in the place of the change, with the button that agrees and the one that
@@ -108,6 +122,20 @@ function Switches(props: { settings: McpSettings }) {
         onChange={(http) => void changeMcpSettings({ http })}
       />
     </>
+  );
+}
+
+/** The switch that keeps the answers of new calls (ADR 0273); switching it on asks first. */
+function AnswersRow(props: { settings: McpSettings }) {
+  return (
+    <SwitchRow
+      title={t(I18N_KEYS.MCP_SETTINGS_ANSWERS)}
+      hint={t(I18N_KEYS.MCP_SETTINGS_ANSWERS_HINT)}
+      checked={props.settings.answers === ANSWERS.keep}
+      onChange={(keep) =>
+        keep ? setAsking(CONFIRM.answers) : void changeMcpSettings({ answers: ANSWERS.discard })
+      }
+    />
   );
 }
 
@@ -192,10 +220,8 @@ function LogRow(props: { settings: McpSettings }) {
   );
 }
 
-/** The tab "MCP": the master switch, the switches of the two ways, and what the log keeps
- * (ADR 0131). A change reaches a running client within a second. */
-export function McpPanel() {
-  onMount(() => void loadMcpSettings());
+/** The list of the switches and of what the log keeps. */
+function Settings() {
   return (
     <section class={`${styles.panel} ${styles.listPanel}`}>
       <h2>{t(I18N_KEYS.MCP_SETTINGS_TITLE)}</h2>
@@ -215,11 +241,43 @@ export function McpPanel() {
             <Switches settings={settings()} />
             <Question />
             <LevelRow settings={settings()} />
+            <AnswersRow settings={settings()} />
             <KeepRow settings={settings()} />
             <LogRow settings={settings()} />
           </div>
         )}
       </Show>
     </section>
+  );
+}
+
+/** The tab "MCP" of the settings (ADR 0131) with its two tabs: "Set up MCP", the master switch,
+ * the switches of the two ways and what the log keeps, and "Set up an agent" (ADR 0248), the
+ * texts for the files of an agent. A change reaches a running client within a second. */
+export function McpPanel() {
+  onMount(() => void loadMcpSettings());
+  const [tab, setTab] = createSignal<McpTab>(MCP_TAB.mcp);
+  const tabs = () => [
+    { id: MCP_TAB.mcp, label: t(I18N_KEYS.MCP_SETTINGS_TAB_MCP) },
+    { id: MCP_TAB.agent, label: t(I18N_KEYS.MCP_SETTINGS_TAB_AGENT) },
+  ];
+  return (
+    <>
+      <TabBar
+        tabs={tabs()}
+        current={tab()}
+        idPrefix={MCP_TAB_PREFIX}
+        label={t(I18N_KEYS.MCP_SETTINGS_TABS_LABEL)}
+        onSelect={setTab}
+      />
+      <Switch>
+        <Match when={tab() === MCP_TAB.agent}>
+          <Setup />
+        </Match>
+        <Match when={true}>
+          <Settings />
+        </Match>
+      </Switch>
+    </>
   );
 }

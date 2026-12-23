@@ -13,7 +13,8 @@ Die Seite **Regeln** (linke Leiste) prüft die Architekturregeln Ihrer Projektda
 
 Ein Verstoß ist ein Symbol, das ein Symbol erreicht, das es nicht erreichen darf, mit allen Stellen.
 
-- Beide Namen sind Knöpfe, die das Symbol im Explorer zeigen; ein Zyklus hat den Knopf **Im Explorer zeigen**. Bei einem Namen, den der letzte Snapshot nicht kennt, ist der Knopf ausgegraut, mit dem Hinweis, neu zu scannen.
+- Das Auswahlfeld **Sprache** über den Knöpfen zeigt nur Verstöße, die mindestens eine Stelle in einer Datei der gewählten Sprache haben. Die Zahlen oben richten sich nach der Auswahl; die erledigten Baseline-Einträge bleiben unverändert.
+- Beide Namen sind Links, die das Symbol im Explorer zeigen; bei einem Zyklus ist jedes Modul des Rings ein solcher Link, dazu kommt der Link **Im Graphen zeigen**. Bei einem Namen, den der letzte Snapshot nicht kennt, ist der Link ausgegraut, mit dem Hinweis, neu zu scannen.
 - Der Pfeil links vor einem Verstoß klappt darunter eine Erklärung auf: warum es ein Verstoß ist (bei einer Schichtregel, in welcher Schicht jede Seite liegt und was die Schicht benutzen darf) und jede Stelle des Verweises. In der Konsole listet `codeskimr rules --explain` jede Stelle auf.
 - **Baseline aktualisieren** schreibt alle jetzigen Verstöße als bekannt in die Baseline (`.codeskimr-baseline.toml`). Die CI (`codeskimr rules`) schlägt dann nur bei neuen fehl. Die Karte oben zeigt, wie viele Verstöße die Baseline kennt, und jeder bekannte Verstoß trägt die Markierung „bekannt“.
 - **Einträge ansehen** öffnet den Dialog der Baseline mit vorgewähltem Reiter „Regeln“ (derselbe Dialog wie auf der Seite „Konventionen“, siehe unten). Der Knopf ist ausgegraut, solange die Baseline keine Einträge hat und bei einem Git-Projekt.
@@ -59,7 +60,7 @@ Sie müssen die Datei nicht von Hand schreiben. **Regel hinzufügen** öffnet ei
 
 Jede Regelkarte hat einen Stift (ändern) und einen Papierkorb (löschen; vorher fragt ein Dialog). Nur die Tabellen `rules` (und das `may_use` der Schichten) werden neu geschrieben; alles andere in der Datei bleibt, ebenso Kommentare außerhalb der Regel-Tabellen. Eine ungültige Regel (ein Modul im anderen, dasselbe Paar doppelt, eine unbekannte Schicht) wird mit `CFG-101` abgelehnt, die Datei bleibt wie sie war.
 
-Ein Git-Projekt hat keinen Projektordner, darum sind **Regel hinzufügen**, Stift und Papierkorb dort aus; tragen Sie die Regeln in die Datei im Repository ein.
+Bei einem Git-Projekt schreiben **Regel hinzufügen**, Stift und Papierkorb in die lokale Projektdatei von CodeSkimr; eine `.codeskimr.toml` im Repository wird ignoriert.
 
 ## Die Code-Regeln auf der Seite „Konventionen“ prüfen
 
@@ -76,7 +77,7 @@ Die Seite liest die Dateien so, wie sie jetzt sind, und sieht darum auch Änderu
 
 **Jetzt prüfen** startet die Prüfung für den ganzen Ordner des Projekts. Ein großes Projekt braucht etwa so lange wie die Analyse eines Scans. Der Streifen zeigt, wie viele Dateien geprüft wurden, wie viele Funde es gibt und wie viele Dateien sich nicht analysieren ließen.
 
-Über der Tabelle filtern Sie die Funde nach Text, nach Regel und nach Schwere (Fehler, Hinweis, Warnung; angeboten werden nur Schweren, die unter den Funden vorkommen). Der Filter steht in der Adresse der Seite und bleibt beim Zurückgehen erhalten. Die Funde stehen in einer Tabelle, die Sie nach jeder Spalte sortieren und deren Spalten Sie verbreitern können. Pro Fund gibt es diese Knöpfe:
+Über der Tabelle filtern Sie die Funde nach Text, nach Regel, nach Schwere (Fehler, Hinweis, Warnung; angeboten werden nur Schweren, die unter den Funden vorkommen) und nach Sprache (nur Funde in Dateien einer Programmiersprache des Projekts). Der Filter steht in der Adresse der Seite und bleibt beim Zurückgehen erhalten. Die Funde stehen in einer Tabelle, die Sie nach jeder Spalte sortieren und deren Spalten Sie verbreitern können. Das Programm filtert und sortiert alle Funde, egal wie viele es sind, und zeigt sie zu je 100; „Mehr anzeigen“ unter der Tabelle lädt die nächsten. Pro Fund gibt es diese Knöpfe:
 
 | Knopf           | Wirkung                                                                                                                                                                                                                |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -84,18 +85,19 @@ Die Seite liest die Dateien so, wie sie jetzt sind, und sieht darum auch Änderu
 | **Vergleichen** | (Symbol neben dem Stift) gibt es nur bei Funden zu doppeltem Code (`CHK-102`) und zeigt die Kopie und das Original nebeneinander (siehe „Zwei Symbole vergleichen“ im Kapitel Explorer); bei anderen Funden ausgegraut |
 | **Explorer**    | zeigt die Funktion im Explorer, wie der letzte Snapshot sie hat; ausgegraut, mit Hinweis, bei einer Funktion, die dieser Scan nicht kennt, etwa in einer später geschriebenen Datei                                    |
 
-Bei einem Fund zu doppeltem Code (`CHK-102`) steht in der Spalte „Gemessen“ hinter der Ähnlichkeit die Funktion, die kopiert wurde: ihr Name ist ein Link, der sie im Explorer zeigt (nur der Name führt dorthin). Darunter stehen, grau und getrennt vom Namen, ihr Pfad (Namensraum und Klasse) und die Datei mit der Zeile. Kennt der letzte Scan die Funktion nicht, ist der Name ausgegraut.
+Bei einem Fund zu doppeltem Code (`CHK-102`) steht in der Spalte „Gemessen“ hinter der Ähnlichkeit die Funktion, die kopiert wurde: ihr Name ist ein Link, der sie im Explorer zeigt (nur der Name führt dorthin), und er bricht nicht um. Ihr Pfad (Namensraum und Klasse), ihre Datei und ihre Zeile stehen in den Spalten „Ziel Pfad“, „Ziel Datei“ und „Zeile in Ziel Datei“; sie sind wie die anderen Spalten sortierbar und über das Zahnrad ein- und ausblendbar und bleiben bei Funden ohne Kopie leer. Kennt der letzte Scan die Funktion nicht, ist der Name ausgegraut.
 
 **Als Markdown kopieren** legt das Ergebnis in die Zwischenablage, für ein Issue oder einen Kommentar. Unter der Tabelle steht, welche Regeln diese Prüfung nicht abdeckt (ein sauberes Ergebnis sagt darüber nichts) und welche Dateien sie nicht lesen konnte.
 
-Ein Projekt von einer Git-Adresse hat keinen Ordner auf diesem Rechner; der Knopf ist dort ausgegraut.
+Bei einem Projekt von einer Git-Adresse liegt die Datei neben der lokalen Projektdatei im Datenordner von CodeSkimr.
 
 ### Regeln und Grenzwerte
 
-Im Reiter „Regeln und Grenzwerte“ (neben „Prüfung“) listet die Tabelle die Regeln der Prüfung, `CHK-101` bis `CHK-106`, und was jede prüft.
+Im Reiter „Regeln und Grenzwerte“ (neben „Prüfung“) listet die Tabelle die Regeln der Prüfung, `CHK-101` bis `CHK-106`, und was jede prüft. `CHK-101` prüft auch Rust-Code; `CHK-101`, `CHK-105` und `CHK-106` prüfen auch Kotlin-Code.
 
 - Der Schalter vor einer Regel schaltet sie ein oder aus; eine ausgeschaltete Regel meldet nichts.
 - Der Stift öffnet einen Dialog für den Grenzwert der Regel (wie viele Zeilen, wie komplex, wie viele Parameter, wie ähnlich). Er erklärt die Regel, zeigt den Standard und sagt, wie viele Funde die Dateien mit dem getippten Grenzwert ergäben, etwa „Mit 12 findet die Prüfung 9 statt 2 (7 mehr)“.
+- Bei `CHK-101` (Literale) hat die Regel keinen Grenzwert. Dort öffnet der Stift einen Dialog „Erlaubte Zahlen und Texte“ mit zwei Feldern, je Zeile ein Eintrag. Zahlen schreiben Sie wie im Code (`2`, `-1`, `0.5`); ein Eintrag mit Minus gilt nur für die Zahl mit direkt davorstehendem Minuszeichen. Texte schreiben Sie ohne Anführungszeichen (`/`, `utf-8`). Diese Werte zählt die Prüfung nicht als Literale. Die Felder sind mit dem Standard vorausgefüllt: die Zahlen 0 und 1 und der leere Text (er steht als zwei Anführungszeichen, `""`). Entfernen Sie einen davon, meldet die Prüfung ihn wieder. Andere Ausnahmen, die die Prüfung kennt (Beschreibungstexte, Dokumentation), bleiben. „Zurück zum Standard“ stellt die Vorgabe wieder her. Ein Eintrag, der keine Zahl ist, wird abgelehnt. In der Spalte „Grenzwert“ steht, wie viele Werte erlaubt sind, sobald die Listen vom Standard abweichen.
 - „Zurück zum Standard“ nimmt Ihren Wert wieder aus der Datei. Ein Grenzwert, der nicht der Standard ist, ist in der Tabelle markiert.
 - `CHK-106` hat zwei Zeilen: die Grenze für Funktionen und darunter die für Konstruktoren („CHK-106 (Konstruktoren)“). Ohne eigenen Wert folgt die Konstruktorzeile der Funktionsgrenze. Der Schalter beider Zeilen gehört zur selben Regel und schaltet sie gemeinsam.
 
@@ -114,7 +116,7 @@ So führt man eine neue Regel sanft ein: Sie wird gemeldet, lässt die Prüfung 
 - Auf der Seite Konventionen hat die Tabelle „Regeln und Grenzen“ eine Spalte „Schwere“ mit einer Auswahl je Regel. Sie schreibt die beiden Listen sofort in die Projektdatei. Die beiden Zeilen von `CHK-106` teilen sie, und die Schichtenregel `CHK-103` hat eine Schwere wie die anderen, auch wenn ihr Schalter den Schichten folgt.
 - Im Ergebnis einer Prüfung trägt jeder Fund eine Plakette mit seiner Schwere (rot für Fehler, orange für Warnung, grau für Hinweis), und der Streifen zählt Fehler, Warnungen und Hinweise getrennt.
 
-Beides wird in der Datei `.codeskimr.toml` des Projekts gespeichert, damit alle, die das Projekt aus Git holen, dieselben Regeln haben. Die Regel `CHK-103` folgt den Schichten und den Regeln des Projekts; ändern Sie sie auf der Seite „Schichten“. Eigene Regeln, etwa „dieser Ordner darf jenen nicht nutzen“, sind die Architekturregeln auf der Seite „Regeln“. In der Konsole geht dasselbe in der Datei oder mit `--set conventions.max_parameters=4`.
+Beides wird in der Datei `.codeskimr.toml` des Projekts gespeichert; bei einem Git-Projekt ist das die lokale Projektdatei im Datenordner von CodeSkimr, eine Datei im Repository wird ignoriert. Die Regel `CHK-103` folgt den Schichten und den Regeln des Projekts; ändern Sie sie auf der Seite „Schichten“. Eigene Regeln, etwa „dieser Ordner darf jenen nicht nutzen“, sind die Architekturregeln auf der Seite „Regeln“. In der Konsole geht dasselbe in der Datei oder mit `--set conventions.max_parameters=4`.
 
 ### Baseline der bekannten Funde
 
@@ -153,7 +155,7 @@ symbol = "Shop.Order.Total"
 
 - Gibt es neue Funde, warnt der Dialog, dass sie danach als bekannt gelten. Sehen Sie sie vorher mit **Neue Funde ansehen** an, wenn sie nicht zu Ihrer Änderung gehören.
 - **Baseline schreiben** schreibt die Datei und prüft danach neu.
-- Sie brauchen das Recht zum Verwalten. Der Knopf ist mit dem Grund als Tooltip aus bei einem Projekt von einer Git-Adresse (es hat keinen Ordner für die Datei) und solange eine Prüfung läuft.
+- Sie brauchen das Recht zum Verwalten. Der Knopf ist mit dem Grund als Tooltip aus, solange eine Prüfung läuft.
 
 ![Der Dialog „Baseline aktualisieren“](../../screenshots/conventions-baseline/ui-baseline-dialog-petrol.png)
 

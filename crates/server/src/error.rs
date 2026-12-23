@@ -48,7 +48,9 @@ pub fn status_of(code: ErrorCode) -> StatusCode {
         | ErrorCode::IndexerNotPermitted => StatusCode::FORBIDDEN,
         ErrorCode::RequestTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
         ErrorCode::RequestTimedOut => StatusCode::REQUEST_TIMEOUT,
-        ErrorCode::ConfirmWindowRateLimited => StatusCode::TOO_MANY_REQUESTS,
+        ErrorCode::ConfirmWindowRateLimited | ErrorCode::EditorPairingPaused => {
+            StatusCode::TOO_MANY_REQUESTS
+        }
         // ADR 0071, decision 11: the state of the configuration, not the request, is the reason;
         // a start that failed is the server's.
         ErrorCode::Level2SwitchOff | ErrorCode::Level2NoLanguage => StatusCode::CONFLICT,

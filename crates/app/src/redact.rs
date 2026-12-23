@@ -253,6 +253,14 @@ mod tests {
     }
 
     #[test]
+    fn masks_the_installation_token_and_the_key_of_an_editor() {
+        let key = format!("cske_{}", "0123456789abcdef".repeat(4));
+        let output = redact(&format!("editor {key} paired, token csk_{CANARY}"));
+        assert_eq!(output, "editor [redacted] paired, token [redacted]");
+        assert!(!redact(&format!("key {key}")).contains(&key[5..]));
+    }
+
+    #[test]
     fn masks_url_user_info() {
         let output = redact(&format!(
             "clone https://alice:{CANARY}@host.example/r.git failed"

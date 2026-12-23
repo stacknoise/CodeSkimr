@@ -239,6 +239,20 @@ export const COMMAND_SCANS_LIST = "scans.list";
 
 /** Id of the command that lists the kept snapshots of a project (ADR 0155). */
 export const COMMAND_SNAPSHOTS_LIST = "snapshots.list";
+/** Bytes in one megabyte, the unit of `snapshots.warn_size_mb`. */
+export const BYTES_PER_MB = 1024 * 1024;
+/** The command that deletes chosen snapshots of a project (ADR 0272). */
+export const COMMAND_SNAPSHOTS_DELETE = "snapshots.delete";
+
+/** Id of the command that finds the snapshot of a tag, commit or branch (ADR 0263). */
+export const COMMAND_RESOLVE_BASE = "snapshots.resolve_base";
+
+/** The two failures of "Change since" that have no error code. */
+export const SINCE_NOTE = { current: "current", other: "other" } as const;
+
+/** What the base of "change since" can name; the values are those of `BaseKind`. */
+export const BASE_KIND = { tag: "tag", commit: "commit", branch: "branch" } as const;
+export type BaseKind = (typeof BASE_KIND)[keyof typeof BASE_KIND];
 
 /** The columns of the table of the last scans by id, with their head texts, and the key the widths
  * are kept under. */
@@ -263,7 +277,9 @@ export const RECENT_COLUMNS = [
 export const SNAPSHOT_TABLE_KEY = "scan-snapshots";
 export const SNAPSHOT_COLUMN_ID = {
   time: "time",
+  branch: "branch",
   commit: "commit",
+  tag: "tag",
   changed: "changed",
   files: "files",
   symbols: "symbols",
@@ -275,7 +291,9 @@ export const SNAPSHOT_ACTION_PX = 220;
 
 export const SNAPSHOT_COLUMNS = [
   { id: SNAPSHOT_COLUMN_ID.time, label: I18N_KEYS.SCAN_HISTORY_COLUMN_TIME, number: false },
+  { id: SNAPSHOT_COLUMN_ID.branch, label: I18N_KEYS.SCAN_SNAPSHOTS_COLUMN_BRANCH, number: false },
   { id: SNAPSHOT_COLUMN_ID.commit, label: I18N_KEYS.SCAN_SNAPSHOTS_COLUMN_COMMIT, number: false },
+  { id: SNAPSHOT_COLUMN_ID.tag, label: I18N_KEYS.SCAN_SNAPSHOTS_COLUMN_TAG, number: false },
   { id: SNAPSHOT_COLUMN_ID.changed, label: I18N_KEYS.SCAN_HISTORY_COLUMN_CHANGED, number: false },
   { id: SNAPSHOT_COLUMN_ID.files, label: I18N_KEYS.SCAN_HISTORY_COLUMN_FILES, number: false },
   { id: SNAPSHOT_COLUMN_ID.symbols, label: I18N_KEYS.SCAN_COLUMN_SYMBOLS, number: false },
@@ -338,8 +356,6 @@ export const SYNTAX_WARNING = "PRS-103";
 
 /** Id of the command that reads how many scans a project keeps (ADR 0133). */
 export const COMMAND_RETENTION_GET = "retention.get";
-/** Id of the command that sets how many scans a project keeps. */
-export const COMMAND_RETENTION_SET = "retention.set";
 /** Id of the command that sets how many last scans a project lists (ADR 0155). */
 export const COMMAND_RETENTION_SET_RECENT = "retention.set_recent";
 /** The ARIA role of an entry of the menu "New scan". */
@@ -348,3 +364,34 @@ export const MENU_ITEM_ROLE = "menuitem";
 export const MENU_POPUP = "menu";
 /** The id of the head of the settings dialog, which names the dialog. */
 export const SETTINGS_DIALOG_TITLE_ID = "scan-settings-title";
+
+/** Id of the command that lists the places that match several symbols (`RES-301`). */
+export const COMMAND_AMBIGUOUS_PLACES = "scans.ambiguous_places";
+/** The code of the warning that a scan found places that match several symbols. */
+export const AMBIGUOUS_WARNING = "RES-301";
+/** Id of the title of the dialog with the places, for `aria-labelledby`. */
+export const AMBIGUOUS_DIALOG_TITLE_ID = "ambiguous-places-title";
+/** Between the possible targets of a place. */
+export const CANDIDATES_SEPARATOR = ", ";
+/** The columns of the table of ambiguous places by id, with their head texts, and the key the
+ * widths are kept under. */
+export const AMBIGUOUS_TABLE_KEY = "scan-ambiguous-places";
+export const AMBIGUOUS_COLUMN = {
+  path: "path",
+  line: "line",
+  symbol: "symbol",
+  candidates: "candidates",
+} as const;
+export const AMBIGUOUS_COLUMNS = [
+  { id: AMBIGUOUS_COLUMN.path, label: I18N_KEYS.SCAN_AMBIGUOUS_COLUMN_PATH, number: false },
+  { id: AMBIGUOUS_COLUMN.line, label: I18N_KEYS.SCAN_AMBIGUOUS_COLUMN_LINE, number: true },
+  { id: AMBIGUOUS_COLUMN.symbol, label: I18N_KEYS.SCAN_AMBIGUOUS_COLUMN_SYMBOL, number: false },
+  {
+    id: AMBIGUOUS_COLUMN.candidates,
+    label: I18N_KEYS.SCAN_AMBIGUOUS_COLUMN_CANDIDATES,
+    number: false,
+  },
+] as const;
+
+/** Joins the parts of the tie key of two places, so that "a.rs" + 10 and "a.rs1" + 0 differ. */
+export const TIE_SEPARATOR = "\n";

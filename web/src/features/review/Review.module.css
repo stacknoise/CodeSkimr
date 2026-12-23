@@ -1,0 +1,270 @@
+.view {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    min-height: 0;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-12);
+    align-items: start;
+}
+
+.column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    min-width: 0;
+}
+
+.card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    padding: var(--space-12);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    min-width: 0;
+}
+
+.heading {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-8);
+}
+
+.dim {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.instruction {
+    margin: 0;
+    padding: var(--space-8) var(--space-12);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-badge);
+    background: var(--bg);
+    white-space: pre-wrap;
+    line-height: 1.5;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    flex-wrap: wrap;
+}
+
+.codeBox {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-badge);
+    background: var(--bg);
+    max-height: 60vh;
+    overflow: auto;
+}
+
+.steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.step {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    padding: var(--space-8) var(--space-12);
+    border-top: 1px solid var(--line-soft);
+}
+
+.stepOn {
+    background: var(--accent-bg);
+    font-weight: 600;
+}
+
+.stepDetail {
+    margin-left: auto;
+    color: var(--muted);
+    font-weight: 400;
+}
+
+.mark {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--line-soft);
+    color: var(--bg);
+    font-size: 11px;
+}
+
+.markDone {
+    background: var(--good);
+}
+
+.markOn {
+    background: var(--accent);
+}
+
+.bar {
+    height: 6px;
+    margin: var(--space-8) var(--space-12);
+    border-radius: 3px;
+    background: var(--line-soft);
+    overflow: hidden;
+}
+
+.bar::after {
+    content: "";
+    display: block;
+    height: 100%;
+    width: 40%;
+    background: var(--accent);
+    animation: slide 1.6s ease-in-out infinite;
+}
+
+@keyframes slide {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(250%);
+    }
+}
+
+.findings {
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    overflow: hidden;
+    min-width: 0;
+}
+
+.finding {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    padding: var(--space-12);
+    border-top: 1px solid var(--line-soft);
+    cursor: pointer;
+}
+
+.finding:first-child {
+    border-top: none;
+}
+
+.findingOn {
+    background: var(--accent-bg);
+}
+
+.findingHead {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+}
+
+.findingTitle {
+    font-weight: 600;
+    min-width: 0;
+}
+
+.range {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.findingText {
+    margin: 0;
+    white-space: pre-wrap;
+    line-height: 1.5;
+}
+
+.end {
+    margin-left: auto;
+}
+
+.unit {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    min-width: 0;
+}
+
+.warning {
+    display: flex;
+    gap: var(--space-8);
+    margin: 0;
+    padding: var(--space-8) var(--space-12);
+    border: 1px solid var(--warn);
+    border-radius: var(--radius-badge);
+    color: var(--warn);
+}
+
+.fileTable {
+    width: 100%;
+    table-layout: fixed;
+}
+
+.fileLabel {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    min-width: 0;
+}
+
+.mono {
+    font-family: var(--font-mono);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.viewed {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+}
+
+.bar {
+    height: 6px;
+    border-radius: var(--radius-badge);
+    background: var(--line);
+    overflow: hidden;
+}
+
+.barFill {
+    height: 100%;
+    background: var(--accent);
+}
+
+.barOver {
+    height: 100%;
+    background: var(--bad);
+}
+
+.warnText {
+    margin: 0;
+    color: var(--bad);
+    font-size: 12px;
+}

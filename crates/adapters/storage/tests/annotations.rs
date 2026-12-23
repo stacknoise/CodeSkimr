@@ -58,6 +58,15 @@ fn seeded(retention: u32) -> ProjectDb {
     store
 }
 
+/// A project with one scan in a file, for tests that open the file a second time.
+fn seeded_file() -> (TempDb, ProjectDb) {
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, NonZeroU32::new(3).unwrap()).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    scan(&store, 10);
+    (db, store)
+}
+
 fn target(kind: SymbolKind, name: &str) -> AnnotationTarget {
     AnnotationTarget {
         kind,
@@ -93,6 +102,7 @@ fn content(kind: AnnotationKind) -> AnnotationContent {
 fn creation(target: AnnotationTarget, kind: AnnotationKind) -> AnnotationCreation {
     AnnotationCreation {
         annotation: NewAnnotation {
+            origin: codeskimr_domain::AnnotationOrigin::User,
             project: PROJECT,
             target,
             author: Author::new("anton").unwrap(),
@@ -263,10 +273,7 @@ fn annotations_and_baselines_survive_new_snapshots_and_retention() {
 
 #[test]
 fn deleting_a_project_deletes_its_annotations_baselines_and_alerts() {
-    let db = TempDb::new();
-    let store = ProjectDb::open(&db.0, NonZeroU32::new(3).unwrap()).unwrap();
-    store.save_project(&project(1, "/work/app", &[])).unwrap();
-    scan(&store, 10);
+    let (db, store) = seeded_file();
     watched_and_alerted(&store);
 
     let conn = Connection::open(&db.0).unwrap();
@@ -709,4 +716,66 @@ fn deleting_an_annotation_deletes_its_baseline_and_alerts() {
     );
     // The symbol can be marked again.
     add(&store, order(), AnnotationKind::Critical);
+}
+
+#[test]
+fn the_origin_is_stored_read_back_and_never_changed_by_an_update() {
+    let store = seeded(3);
+    let mut review = creation(order(), AnnotationKind::Task);
+    review.annotation.origin = codeskimr_domain::AnnotationOrigin::AiReview;
+    let stored = store.create_annotation(&review).unwrap();
+    assert_eq!(stored.origin, codeskimr_domain::AnnotationOrigin::AiReview);
+    let plain = add(&store, order(), AnnotationKind::Note);
+    assert_eq!(plain.origin, codeskimr_domain::AnnotationOrigin::User);
+
+    let mut changed = stored.clone();
+    changed.origin = codeskimr_domain::AnnotationOrigin::User;
+    changed.content.status = Some(TaskStatus::Done);
+    let updated = store
+        .update_annotation(&AnnotationUpdate {
+            annotation: changed,
+            now: Timestamp(3_000),
+        })
+        .unwrap();
+    assert_eq!(updated.origin, codeskimr_domain::AnnotationOrigin::AiReview);
+    let read = all(&store);
+    assert_eq!(read[0].origin, codeskimr_domain::AnnotationOrigin::AiReview);
+    assert_eq!(read[1].origin, codeskimr_domain::AnnotationOrigin::User);
+}
+
+#[test]
+fn the_store_refuses_an_unknown_origin_on_insert_and_on_update() {
+    let (db, store) = seeded_file();
+    add(&store, order(), AnnotationKind::Note);
+
+    let conn = Connection::open(&db.0).unwrap();
+    let update = conn.execute("UPDATE annotation SET origin = 'robot'", []);
+    assert!(update.is_err());
+    let columns: Vec<String> = conn
+        .prepare("SELECT name FROM pragma_table_info('annotation')")
+        .unwrap()
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    let others: Vec<&String> = columns
+        .iter()
+        .filter(|name| !["id", "origin"].contains(&name.as_str()))
+        .collect();
+    let names = others.iter().map(|name| name.as_str()).collect::<Vec<_>>();
+    let list = names.join(", ");
+    let insert = conn.execute(
+        &format!(
+            "INSERT INTO annotation (id, origin, {list}) SELECT id + 100, 'robot', {list} FROM annotation"
+        ),
+        [],
+    );
+    assert!(insert.is_err());
+    let known = conn.execute(
+        &format!(
+            "INSERT INTO annotation (id, origin, {list}) SELECT id + 100, 'ai_review', {list} FROM annotation"
+        ),
+        [],
+    );
+    assert_eq!(known.unwrap(), 1);
 }

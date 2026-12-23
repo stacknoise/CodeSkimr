@@ -11,7 +11,7 @@ use codeskimr_application::config::{
 use codeskimr_application::conventions::ConventionChecker;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::instructions::InstructionService;
-use codeskimr_application::instructions::memory::{MemoryInstructions, NoRedaction};
+use codeskimr_application::instructions::memory::{MemoryInstructions, NoRedaction, PlacedGroups};
 use codeskimr_application::ports::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnalyzeRequest, AnnotationCreation,
     AnnotationFilter, AnnotationStore, AnnotationUpdate, Clock, CodeIndex, CodeSpan, Compaction,
@@ -32,14 +32,15 @@ use codeskimr_application::ports::{
 use codeskimr_application::unused::{Finding, Findings, UnusedSymbols};
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
-    AcceptedLoss, Alert, Annotation, AnnotationId, ArchitectureWrite, BodyCounts, Confidence,
-    ContentHash, Direction, FileId, Fingerprint, Fingerprints, FolderPath, LanguageId, Layer,
-    LayerEdge, LayerName, Loc, Metric, MetricKind, MetricValue, NamespaceEdge, NamespaceGraph,
-    NamespaceNode, Position, Principal, ProbableEdge, Project, ProjectId, ProjectName,
-    ProjectSource, QualifiedName, Reference, ReferenceId, ReferenceKind, RelativePath, RiskLimits,
-    ScanLevel, ScanMode, ScanOrigin, SkipReason, Snapshot, SnapshotId, SnapshotStats, SourceFile,
-    Span, Symbol, SymbolBaseline, SymbolCounts, SymbolId, SymbolKind, SymbolLines, SymbolName,
-    Timestamp, ToolFinding, ToolReport, ToolRole, ToolState, UsageQuery, Visibility,
+    AcceptedLoss, AgentWrite, Alert, Annotation, AnnotationId, ArchitectureWrite, BodyCounts,
+    Confidence, ContentHash, Direction, FileId, Fingerprint, Fingerprints, FolderPath, LanguageId,
+    Layer, LayerEdge, LayerName, Loc, Metric, MetricKind, MetricValue, NamespaceEdge,
+    NamespaceGraph, NamespaceNode, Position, Principal, ProbableEdge, Project, ProjectId,
+    ProjectName, ProjectSource, QualifiedName, RefLabel, Reference, ReferenceId, ReferenceKind,
+    RelativePath, RiskLimits, ScanLevel, ScanMode, ScanOrigin, ScanRefs, SkipReason, Snapshot,
+    SnapshotId, SnapshotStats, SourceFile, Span, Symbol, SymbolBaseline, SymbolCounts, SymbolId,
+    SymbolKind, SymbolLines, SymbolName, Timestamp, ToolFinding, ToolReport, ToolRole, ToolState,
+    UsageQuery, Visibility,
 };
 use codeskimr_domain::{Assessment, RankingQuery, SyntaxProblem, SyntaxProblemKind, UnusedReason};
 use codeskimr_i18n::Messages;
@@ -66,6 +67,9 @@ pub fn risks() -> RiskLimits {
 }
 
 pub const PROJECT: ProjectId = ProjectId::new(1);
+
+/// The main project of `PROJECT` in the tests that use `grouped_instruction_service`.
+pub const MAIN_PROJECT: ProjectId = ProjectId::new(42);
 pub const SNAPSHOT: SnapshotId = SnapshotId::new(10);
 pub const SCANNED_AT: i64 = 1_000;
 pub const NOW: i64 = 1_090;
@@ -95,6 +99,7 @@ pub fn symbol_named(id: u64, kind: SymbolKind, qualified: &str) -> Symbol {
         max_arguments: None,
         form: codeskimr_domain::CallForm::Member,
         return_type: None,
+        type_parameters: None,
         id: SymbolId::new(id),
         file: FileId::new(1),
         kind,
@@ -144,6 +149,10 @@ fn logged(scan: u64, snapshot: u64, files_changed: Option<u32>) -> ScanEntry {
         snapshot: SnapshotId::new(snapshot),
         created: Timestamp(SCANNED_AT + i64::try_from(scan).unwrap_or_default()),
         commit: None,
+        refs: ScanRefs {
+            branch: (scan == 1).then(|| RefLabel::new("main").unwrap()),
+            tag: None,
+        },
         mode: ScanMode::Full,
         files: 3,
         symbols: 9,
@@ -328,7 +337,13 @@ fn demo_graph() -> NamespaceGraph {
 pub struct FakeHistory;
 
 impl FileHistory for FakeHistory {
-    fn hotspots(&self, _: ProjectId, _: u32, _: u32) -> Result<Hotspots, CodedError> {
+    fn hotspots(
+        &self,
+        _: ProjectId,
+        _: u32,
+        _: u32,
+        _: Option<&LanguageId>,
+    ) -> Result<Hotspots, CodedError> {
         let file = |path: &str, changes, complexity, before| HotspotFile {
             path: path.to_owned(),
             changes,
@@ -352,7 +367,12 @@ impl FileHistory for FakeHistory {
         Ok(Vec::new())
     }
 
-    fn scan_changes(&self, _: ProjectId, _: u32) -> Result<Vec<ScanChange>, CodedError> {
+    fn scan_changes(
+        &self,
+        _: ProjectId,
+        _: u32,
+        _: Option<&LanguageId>,
+    ) -> Result<Vec<ScanChange>, CodedError> {
         let together = |at: i64| ScanChange {
             snapshot: u64::try_from(at).unwrap(),
             created: at,
@@ -466,12 +486,12 @@ pub struct FakeProjects;
 
 impl ProjectRepository for FakeProjects {
     fn project(&self, id: ProjectId) -> Result<Project, CodedError> {
-        if id != PROJECT {
+        if id != PROJECT && id != MAIN_PROJECT {
             return Err(CodedError::new(ErrorCode::ProjectNotFound));
         }
         Ok(Project {
             id,
-            name: ProjectName::new("Shop").unwrap(),
+            name: ProjectName::new(if id == MAIN_PROJECT { "Main" } else { "Shop" }).unwrap(),
             source: ProjectSource::Folder(FolderPath::new("/work/shop").unwrap()),
             layers: vec![
                 Layer {
@@ -559,6 +579,7 @@ fn pattern_symbols() -> Vec<Symbol> {
         max_arguments: None,
         form: codeskimr_domain::CallForm::Member,
         return_type: None,
+        type_parameters: None,
     };
     vec![
         make(1, "OrderObserver", SymbolKind::Interface, None),
@@ -1061,6 +1082,8 @@ pub fn checker() -> Arc<ConventionChecker> {
             test_folders: vec!["tests".to_owned()],
             test_patterns: Vec::new(),
             exempt_calls: Vec::new(),
+            allowed_numbers: Vec::new(),
+            allowed_strings: Vec::new(),
             disabled_rules: Vec::new(),
             warning_rules: Vec::new(),
             info_rules: Vec::new(),
@@ -1226,6 +1249,7 @@ fn assemble_diffs(
             compare,
             mentions: Arc::new(FakeMentions),
             text: Arc::new(FakeText),
+            roots: Arc::new(FakeRoots),
             pattern_languages: Arc::new(judged_languages()),
             drift: Arc::new(FakeDrift),
             freshness,
@@ -1881,12 +1905,40 @@ pub fn instruction_service(store: &Arc<MemoryInstructions>) -> Arc<InstructionSe
     ))
 }
 
+/// The service of the instructions over `store`, where `PROJECT` is a sub project of
+/// `MAIN_PROJECT` (ADR 0269).
+pub fn grouped_instruction_service(store: &Arc<MemoryInstructions>) -> Arc<InstructionService> {
+    let service = InstructionService::new(
+        (store.clone(), store.clone()),
+        Arc::new(NoRedaction),
+        Arc::new(FixedClock),
+    );
+    Arc::new(service.with_groups(Arc::new(PlacedGroups {
+        sub: PROJECT,
+        main: MAIN_PROJECT,
+    })))
+}
+
 /// Tools over the same fakes, with these annotations and this service of the instructions.
 pub fn tools_over(annotations: FakeAnnotations, instructions: Arc<InstructionService>) -> Tools {
     tools_architecture(
         annotations,
         instructions,
         architecture_service(ArchitectureWrite::Off).0,
+    )
+}
+
+/// Tools over the same fakes in a project whose settings let agents write instructions (as
+/// proposals) and strengthen the layers and rules, so the list offers every writing tool.
+pub fn tools_that_may_write() -> Tools {
+    let service = instruction_service(&Arc::new(MemoryInstructions::default()));
+    service
+        .set_agent_write(PROJECT, AgentWrite::Proposal)
+        .unwrap();
+    tools_architecture(
+        FakeAnnotations::default(),
+        service,
+        architecture_service(ArchitectureWrite::Strengthen).0,
     )
 }
 
@@ -1947,7 +1999,6 @@ pub fn tools_architecture(
     instructions: Arc<InstructionService>,
     architecture: Arc<ArchitectureEdits>,
 ) -> Tools {
-    let freshness = Arc::new(FakeFreshness::default());
     Tools::new(
         Ports {
             projects: Arc::new(FakeProjects),
@@ -1980,9 +2031,10 @@ pub fn tools_architecture(
             compare: Arc::new(FakeDiffs),
             mentions: Arc::new(FakeMentions),
             text: Arc::new(FakeText),
+            roots: Arc::new(FakeRoots),
             pattern_languages: Arc::new(judged_languages()),
             drift: Arc::new(FakeDrift),
-            freshness,
+            freshness: Arc::new(FakeFreshness::default()),
         },
         (limits(), risks()),
         PROJECT,
@@ -2052,6 +2104,7 @@ fn scan_entry(id: u64) -> codeskimr_application::ports::ScanEntry {
         snapshot: SnapshotId::new(id),
         created: codeskimr_domain::Timestamp(1_700_000_000 + i64::try_from(id).unwrap()),
         commit: None,
+        refs: codeskimr_domain::ScanRefs::default(),
         mode: codeskimr_domain::ScanMode::Full,
         files: 4,
         symbols: 9,
@@ -2313,5 +2366,25 @@ impl codeskimr_application::compare::ScanDiffs for FakeChangedDiffs {
         request: &codeskimr_application::compare::MetricsRequest,
     ) -> Result<codeskimr_application::compare::MetricComparison, CodedError> {
         Ok(sample_metrics(request))
+    }
+}
+
+/// Folders are read where they lie; a Git project has no clone here.
+pub struct FakeRoots;
+
+impl codeskimr_application::ports::SourceRoots for FakeRoots {
+    fn root_of(
+        &self,
+        project: &codeskimr_domain::Project,
+    ) -> Option<codeskimr_application::ports::SourceRoot> {
+        match &project.source {
+            codeskimr_domain::ProjectSource::Folder(root) => {
+                Some(codeskimr_application::ports::SourceRoot {
+                    code: root.clone(),
+                    files: root.clone(),
+                })
+            }
+            codeskimr_domain::ProjectSource::Git { .. } => None,
+        }
     }
 }

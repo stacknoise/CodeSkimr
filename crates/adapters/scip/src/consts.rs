@@ -310,3 +310,29 @@ pub(crate) const COUNTS_JOINER: &str = ", ";
 pub(crate) const COUNTS_OPEN: &str = " (";
 /// Closes the counts in the log text of `RES-302`.
 pub(crate) const COUNTS_CLOSE: &str = ")";
+
+/// Label of the documents of the index that matched no file in the log text of `RES-302`.
+pub(crate) const UNMATCHED_LABEL: &str = "documents without a file";
+/// How many paths of each side the log text of `RES-302` shows.
+pub(crate) const SAMPLE_PATHS: usize = 5;
+/// Between two paths in the sample of the log text of `RES-302`.
+pub(crate) const SAMPLE_JOINER: &str = ", ";
+/// Opens the paths of documents without a file in the log text of `RES-302`.
+pub(crate) const SAMPLE_INDEX_LABEL: &str = "; index paths without a file: ";
+/// Opens the paths of files of the snapshot in the log text of `RES-302`.
+pub(crate) const SAMPLE_FILES_LABEL: &str = "; scanned files: ";
+/// Starts the ending of a file name, for the sample of paths of the log text of `RES-302`.
+pub(crate) const ENDING_MARK: char = '.';
+/// The ending of a path that has none.
+pub(crate) const NO_ENDING: &str = "";
+
+/// Namespaces of a library that only name the root of a crate or a module; they are no holder of
+/// anything and say nothing of where a symbol lives (`crate/` in `std crate/process/id().`).
+pub(crate) const ROOT_NAMESPACES: [&str; 3] = ["crate", "self", "super"];
+
+/// The start of the symbols of `scip-typescript`: its meta descriptors (`typeLiteral3:`, `name0:`)
+/// name the members of types and objects that carry no name of their own.
+pub(crate) const ANONYMOUS_SCHEME_PREFIX: &str = "scip-typescript ";
+
+/// The one character besides letters and digits that is part of a name in a path.
+pub(crate) const NAME_CONNECTOR: char = '_';

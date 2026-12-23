@@ -88,3 +88,22 @@ marker = "access_specifier"
 extensions = ["h", "hpp", "hh", "hxx"]
 relative_first = true
 search_folders = ["", "include", "inc", "src"]
+
+# Level 2 with scip-clang (ADR 0186): runs only in the container of `level2.runtime = "container"`, where the runner
+# checks the compilation database of the project (`compile_commands.json`, in the root or in `build/`) before the
+# indexer reads it. A native run is refused. The indexer needs no network. The index gives references; the symbols
+# of level 1 stay (no `symbol_kinds`, like Go).
+[indexer]
+name = "scip-clang"
+install_hint = "scip-clang runs in the container of CodeSkimr only (Linux image); the project needs a compile_commands.json in its root or in build/ (CMake: -DCMAKE_EXPORT_COMPILE_COMMANDS=ON)"
+args = ["--compdb-path=compile_commands.json", "--index-output-path={output}"]
+network = "off"
+
+[indexer.tool]
+program = "scip-clang"
+version_args = ["--version"]
+min_version = "0.4.3"
+
+[indexer.container]
+image = "ghcr.io/stacknoise/codeskimr-indexer-clang@sha256:034473cc92c2604215c7c98442e46a242b192b2be880589de46e88c10c1320cd"
+compile_db = "compile_commands.json"

@@ -12,7 +12,7 @@ use codeskimr_application::ports::{
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_application::rename::{self, RenameAsk, RenamePorts, RenamePreview};
 use codeskimr_application::rename_rows::{
-    ConflictRow, LayerRow, PlaceRow, PreviewRows, SiteRow, TextRow,
+    ConflictRow, KindRow, LayerRow, PlaceRow, PreviewRows, SiteRow, TextRow,
 };
 use codeskimr_application::root_lookup::Layering;
 use codeskimr_codes::ErrorCode;
@@ -22,6 +22,7 @@ use serde::{Deserialize, Serialize};
 use super::consts::{
     RENAME_PREVIEW, RENAME_PREVIEW_DESCRIPTION, RENAME_PREVIEW_LIMIT, RENAME_PREVIEW_TITLE,
 };
+use crate::project_roots::ProjectRoots;
 
 /// The input of `rename.preview`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -67,8 +68,10 @@ pub struct PreviewOut {
     pub text_total: usize,
     /// Files the text search could not read.
     pub text_skipped: usize,
-    /// The first of those lines.
+    /// The first of those lines, kinds in the order of their weight.
     pub text_hits: Vec<TextRow>,
+    /// Lines per kind among the collected ones.
+    pub text_kinds: Vec<KindRow>,
 }
 
 /// What the preview reads.
@@ -78,6 +81,7 @@ pub struct RenamePreviewPorts {
     pub(super) usages: Arc<dyn UsageIndex>,
     pub(super) mentions: Arc<dyn NameMentions>,
     pub(super) source: Arc<dyn SourceText>,
+    pub(super) roots: ProjectRoots,
 }
 
 /// Shows what a new name for a symbol would hit.
@@ -108,6 +112,7 @@ fn answer(snapshot: u64, found: &RenamePreview) -> PreviewOut {
         text_total: found.text.total,
         text_skipped: found.text.skipped,
         text_hits: rows.texts,
+        text_kinds: rows.kinds,
     }
 }
 
@@ -147,7 +152,7 @@ impl Command for RenamePreviewCommand {
         if !rename::is_valid_name(new_name) || new_name == symbol.symbol.name.as_str() {
             return Err(CodedError::new(ErrorCode::RequestInvalid));
         }
-        let root = rename::searchable_root(*request.principal, &project.source);
+        let root = rename::searchable_root(*request.principal, ports.roots.of_project(&project));
         let found = rename::preview(
             &RenamePorts {
                 index: ports.index.as_ref(),

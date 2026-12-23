@@ -14,6 +14,8 @@ import { RailLink } from "../../app/Frame";
 import { GRAPH_ROUTE } from "../../app/consts";
 import { moveUsages, showUsages } from "../../shared/navigation/navigation";
 import { clearUsages, focusSymbol } from "./usages";
+import { notifyDataChanged, resetDataVersions } from "../../shared/live/dataVersion";
+import { MERGE_MS } from "../../shared/live/consts";
 import { hitLayout } from "./columns";
 import { HIT_COLUMN_ID } from "./consts";
 
@@ -48,6 +50,14 @@ function lastRequest(): Record<string, unknown> {
   const calls = fetchMock.mock.calls.filter(([path]) => String(path).endsWith("usages.query"));
   return JSON.parse(calls[calls.length - 1]![1].body as string) as Record<string, unknown>;
 }
+
+const BRIDGE_LINK = {
+  rule: "orders",
+  kind: "route",
+  contract: "GET /api/orders",
+  path: "web/api.ts",
+  other: { id: 90, qualified_name: "web.api.loadOrders", kind: "function", layer: null },
+};
 
 describe("UsagesScreen", () => {
   it("asks to open a project first, then to choose a symbol", async () => {
@@ -540,16 +550,9 @@ describe("the graph of the usages", () => {
   });
 
   it("lists the places over a bridge rule apart from the hits and counts them apart", async () => {
-    const link = {
-      rule: "orders",
-      kind: "route",
-      contract: "GET /api/orders",
-      path: "web/api.ts",
-      other: { id: 90, qualified_name: "web.api.loadOrders", kind: "function", layer: null },
-    };
     shown({
       ...ANSWER,
-      bridge_incoming: { total: 1, hits: [link] },
+      bridge_incoming: { total: 1, hits: [BRIDGE_LINK] },
       summary: { ...ANSWER.summary, bridged: 1 },
     });
     await screen.findByText("Hits 3");
@@ -560,10 +563,57 @@ describe("the graph of the usages", () => {
     expect(screen.getByText(/1 places use the symbol over a bridge rule/)).toBeTruthy();
   });
 
+  it("marks the links into another sub project and lets the user switch them off", async () => {
+    const cross = { ...BRIDGE_LINK, project: { id: 7, name: "web" } };
+    shown({
+      ...ANSWER,
+      bridge_incoming: { total: 2, hits: [BRIDGE_LINK, cross] },
+      summary: { ...ANSWER.summary, bridged: 2 },
+    });
+    expect(await screen.findByText("Sub project web")).toBeTruthy();
+    expect(screen.getAllByText("loadOrders")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("switch", { name: "Bridges from other sub projects" }));
+    expect(screen.queryByText("Sub project web")).toBeNull();
+    expect(screen.getAllByText("loadOrders")).toHaveLength(1);
+  });
+
   it("shows no bridge section for an answer without bridge links", async () => {
     shown();
     await screen.findByText("Hits 3");
     expect(screen.queryByText(/Via bridge/)).toBeNull();
     expect(screen.queryByText("declared")).toBeNull();
+  });
+
+  it("follows the symbol by name to its new id when a scan ends while it is open", async () => {
+    resetDataVersions();
+    openProject(1);
+    serve({
+      "usages.query": () => answer(ANSWER),
+      "explorer.symbol": () => answer(ORDER_SYMBOL),
+      "explorer.locate": () => answer({ symbol: { id: 77, kind: "method" }, line: 1 }),
+    });
+    showUsages(10);
+    render(() => <UsagesScreen />);
+    await screen.findByRole("heading", { name: "Cart.Total" });
+    notifyDataChanged(1);
+    await waitFor(() => expect(focusSymbol()).toBe(77), { timeout: MERGE_MS * 5 });
+    await waitFor(() => expect(lastRequest()).toMatchObject({ symbol: 77 }));
+    expect(screen.getByRole("heading", { name: "Cart.Total" })).toBeInTheDocument();
+  });
+
+  it("keeps the answer when the quiet read after a scan fails", async () => {
+    resetDataVersions();
+    openProject(1);
+    serve({
+      "usages.query": () => answer(ANSWER),
+      "explorer.symbol": () => answer(ORDER_SYMBOL),
+    });
+    showUsages(10);
+    render(() => <UsagesScreen />);
+    await screen.findByRole("heading", { name: "Cart.Total" });
+    serve({ "explorer.locate": () => answer({ symbol: { id: 10, kind: "method" }, line: 1 }) });
+    notifyDataChanged(1);
+    await new Promise((done) => setTimeout(done, MERGE_MS * 2));
+    expect(screen.getByRole("heading", { name: "Cart.Total" })).toBeInTheDocument();
   });
 });

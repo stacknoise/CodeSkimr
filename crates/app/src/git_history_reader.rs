@@ -1,0 +1,180 @@
+//! Reads the Git history of the folder of a project and masks secrets in it before it goes on
+//! (ADR 0263, blueprint S-01).
+//!
+//! Subjects and paths come from a foreign repository and are stored and shown, so a token that
+//! someone put into a commit message must not travel with them. The masking comes first and the
+//! cutting to the length after it, so that no secret is cut in half. The names and addresses of
+//! the authors are handed on as they are: the store turns the address into a hash and keeps the
+//! name only while the project shows names.
+
+use std::ops::ControlFlow;
+use std::path::Path;
+use std::sync::Arc;
+
+use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::{GitHistoryReader, HistoryRead, ProjectRepository};
+use codeskimr_codes::ErrorCode;
+use codeskimr_domain::{GitCommitRead, ProjectId};
+use codeskimr_source::{HistoryEnd, read_history};
+
+use crate::consts::{MAX_GIT_PATH_CHARS, MAX_GIT_SUBJECT_CHARS};
+use crate::project_roots::ProjectRoots;
+use crate::redact::redact;
+
+/// The reader of the folders of the projects.
+pub(crate) struct FolderHistory {
+    projects: Arc<dyn ProjectRepository>,
+    roots: ProjectRoots,
+}
+
+impl FolderHistory {
+    /// A reader over the folders that `roots` names.
+    pub(crate) fn new(projects: Arc<dyn ProjectRepository>, roots: ProjectRoots) -> Self {
+        Self { projects, roots }
+    }
+}
+
+/// `text` with every recognised secret masked first and then cut to `limit` characters.
+fn masked(text: &str, limit: usize) -> String {
+    redact(text).chars().take(limit).collect()
+}
+
+/// The commit with no recognised secret in its subject and its paths.
+fn clean(mut commit: GitCommitRead) -> GitCommitRead {
+    commit.subject = masked(&commit.subject, MAX_GIT_SUBJECT_CHARS);
+    for file in &mut commit.files {
+        file.path = masked(&file.path, MAX_GIT_PATH_CHARS);
+    }
+    commit
+}
+
+/// Reads `folder`, handing masked batches to `sink`; the error of the sink ends the reading.
+pub(crate) fn read_folder(
+    folder: &Path,
+    since: i64,
+    sink: &mut dyn FnMut(Vec<GitCommitRead>) -> Result<(), CodedError>,
+) -> Result<HistoryRead, CodedError> {
+    let mut failure = None;
+    let end = read_history(folder, since, &mut |batch| match sink(
+        batch.into_iter().map(clean).collect(),
+    ) {
+        Ok(()) => ControlFlow::Continue(()),
+        Err(error) => {
+            failure = Some(error);
+            ControlFlow::Break(())
+        }
+    });
+    match (end, failure) {
+        (_, Some(error)) => Err(error),
+        (None, None) => Err(CodedError::new(ErrorCode::ProjectSourceInvalid)),
+        (Some(HistoryEnd::Complete), None) => Ok(HistoryRead::Complete),
+        (Some(HistoryEnd::Truncated | HistoryEnd::Stopped), None) => Ok(HistoryRead::Truncated),
+    }
+}
+
+impl GitHistoryReader for FolderHistory {
+    fn read(
+        &self,
+        project: ProjectId,
+        since: i64,
+        sink: &mut dyn FnMut(Vec<GitCommitRead>) -> Result<(), CodedError>,
+    ) -> Result<HistoryRead, CodedError> {
+        let project = self.projects.project(project)?;
+        let folder = self.roots.of_checked(&project)?;
+        read_folder(Path::new(folder.as_str()), since, sink)
+    }
+}
+
+/// Every commit of `dir`, masked, as the reader of the app hands it on (for tests).
+#[cfg(test)]
+pub(crate) fn read_all(dir: &Path) -> Vec<GitCommitRead> {
+    let mut all = Vec::new();
+    read_folder(dir, 0, &mut |batch| {
+        all.extend(batch);
+        Ok(())
+    })
+    .unwrap();
+    all
+}
+
+#[cfg(test)]
+mod tests {
+    use std::process::Command;
+
+    use super::*;
+
+    const CANARY_TOKEN: &str = "ghp_CANARYaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
+    fn git(dir: &Path, args: &[&str]) {
+        let author = ["-c", "user.name=Ada", "-c", "user.email=ada@example.com"];
+        let status = Command::new("git")
+            .current_dir(dir)
+            .args(author)
+            .args(args)
+            .status()
+            .unwrap();
+        assert!(status.success());
+    }
+
+    #[test]
+    fn a_token_in_a_subject_or_a_path_is_masked_before_it_goes_on() {
+        let dir = tempfile::tempdir().unwrap();
+        git(dir.path(), &["init", "-q", "-b", "main"]);
+        let name = format!("{CANARY_TOKEN}.txt");
+        std::fs::write(dir.path().join(&name), "x").unwrap();
+        git(dir.path(), &["add", &name]);
+        git(
+            dir.path(),
+            &["commit", "-q", "-m", &format!("use {CANARY_TOKEN} here")],
+        );
+        let commits = read_all(dir.path());
+        assert_eq!(commits.len(), 1);
+        assert!(
+            !commits[0].subject.contains("CANARY"),
+            "{}",
+            commits[0].subject
+        );
+        assert!(
+            commits[0]
+                .files
+                .iter()
+                .all(|file| !file.path.contains("CANARY"))
+        );
+    }
+
+    #[test]
+    fn a_token_at_the_place_where_the_subject_is_cut_is_masked_whole() {
+        let dir = tempfile::tempdir().unwrap();
+        git(dir.path(), &["init", "-q", "-b", "main"]);
+        let subject = format!("{} {CANARY_TOKEN}", "a".repeat(MAX_GIT_SUBJECT_CHARS - 8));
+        git(
+            dir.path(),
+            &["commit", "-q", "--allow-empty", "-m", &subject],
+        );
+        let kept = &read_all(dir.path())[0].subject;
+        assert!(!kept.contains("ghp_"), "{kept}");
+        assert!(kept.chars().count() <= MAX_GIT_SUBJECT_CHARS);
+    }
+
+    #[test]
+    fn an_error_of_the_receiver_ends_the_reading_and_is_the_answer() {
+        let dir = tempfile::tempdir().unwrap();
+        git(dir.path(), &["init", "-q", "-b", "main"]);
+        git(dir.path(), &["commit", "-q", "--allow-empty", "-m", "one"]);
+        let answer = read_folder(dir.path(), 0, &mut |_| {
+            Err(CodedError::new(ErrorCode::JobCancelled))
+        });
+        assert!(answer.is_err_and(|error| {
+            codeskimr_codes::Coded::code(&error) == ErrorCode::JobCancelled
+        }));
+    }
+
+    #[test]
+    fn a_folder_without_a_repository_is_a_source_that_cannot_be_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let answer = read_folder(dir.path(), 0, &mut |_| Ok(()));
+        assert!(answer.is_err_and(|error| {
+            codeskimr_codes::Coded::code(&error) == ErrorCode::ProjectSourceInvalid
+        }));
+    }
+}

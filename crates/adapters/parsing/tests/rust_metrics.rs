@@ -101,6 +101,37 @@ mod tests {
     }
 
     #[test]
+    fn literals_follow_the_exceptions_of_the_rule() {
+        let found = by_name(&facts("rust", "literals.rs"));
+        let literals = |name: &str| body(&found, name).literals;
+        // 0, 1 and their suffixed forms are exceptions
+        assert_eq!(literals("clean"), Some(0));
+        // 0.0 and 1.0f64 are exceptions; only 2.5 counts
+        assert_eq!(literals("floats"), Some(1));
+        // 42, 0x10, 0b11 and 7u64; 0 and 1 are exceptions
+        assert_eq!(literals("numbers"), Some(4));
+        // "x", 'y' and the format string with fixed text
+        assert_eq!(literals("strings"), Some(3));
+        // the empty string is an exception
+        assert_eq!(literals("blank"), Some(0));
+        // `"{a}{b}"`, `"{a}: {}"` and `"{a}-{b}%"` hold no letter outside the placeholders; `"{{{a}}}"` has
+        // braces that are no placeholder and counts
+        assert_eq!(literals("joined"), Some(1));
+        // the values of a local `const` and `static` are exceptions, the 2 and 50 and the 7 are not
+        assert_eq!(literals("local"), Some(3));
+        // what an attribute holds is an exception; true and false are no literals
+        assert_eq!(literals("attributes"), Some(0));
+        // the index of a tuple field is no literal
+        assert_eq!(literals("tuple"), Some(0));
+        // the closure counts for its function
+        assert_eq!(literals("closure"), Some(1));
+        // a raw string and a byte string
+        assert_eq!(literals("raw"), Some(2));
+        // the arguments of `cfg!` and `env!` are no literals
+        assert_eq!(literals("build"), Some(0));
+    }
+
+    #[test]
     fn highlights_compile_against_the_grammar() {
         highlights_compile("rust", &tree_sitter_rust::LANGUAGE.into());
     }

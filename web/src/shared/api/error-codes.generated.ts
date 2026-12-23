@@ -13,6 +13,7 @@ export type ErrorCode =
   | "APP-605"
   | "APP-606"
   | "APP-607"
+  | "APP-608"
   | "CFG-101"
   | "CFG-102"
   | "CFG-103"
@@ -26,17 +27,32 @@ export type ErrorCode =
   | "CFG-111"
   | "CFG-112"
   | "CFG-113"
+  | "CFG-114"
   | "PRJ-101"
   | "PRJ-102"
   | "PRJ-103"
-  | "PRJ-104"
   | "PRJ-105"
+  | "PRJ-114"
+  | "PRJ-115"
+  | "PRJ-116"
+  | "PRJ-117"
+  | "PRJ-118"
+  | "PRJ-119"
   | "PRJ-106"
+  | "PRJ-107"
+  | "PRJ-108"
+  | "PRJ-109"
+  | "PRJ-110"
+  | "PRJ-111"
+  | "PRJ-112"
+  | "PRJ-113"
+  | "PRJ-120"
   | "PRJ-201"
   | "PRJ-301"
   | "PRJ-302"
   | "PRJ-303"
   | "PRJ-304"
+  | "PRJ-305"
   | "PRJ-501"
   | "PRJ-502"
   | "PRJ-503"
@@ -67,6 +83,7 @@ export type ErrorCode =
   | "RES-503"
   | "RES-504"
   | "RES-601"
+  | "RES-602"
   | "IDX-301"
   | "STO-301"
   | "STO-302"
@@ -125,6 +142,8 @@ export type ErrorCode =
   | "CMP-301"
   | "CMP-401"
   | "CMP-402"
+  | "CMP-403"
+  | "CMP-404"
   | "UI-201"
   | "UI-901"
   | "CHK-101"
@@ -141,24 +160,34 @@ export type ErrorCode =
   | "INS-103"
   | "INS-104"
   | "INS-105"
+  | "INS-106"
   | "INS-201"
   | "INS-301"
   | "INS-401"
   | "INS-501"
   | "INS-502"
   | "XPL-201"
+  | "XPL-203"
   | "XPL-202"
   | "XPL-501"
+  | "XPL-204"
   | "XPL-301"
   | "XPL-401"
   | "XPL-403"
   | "XPL-402"
   | "XPL-404"
   | "XPL-502"
+  | "XPL-503"
   | "XPL-601"
   | "XPL-602"
   | "XPL-603"
   | "XPL-604"
+  | "EDT-101"
+  | "EDT-201"
+  | "EDT-202"
+  | "EDT-203"
+  | "EDT-401"
+  | "EDT-501"
 ;
 
 /** Static data of one error code. */
@@ -188,6 +217,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "APP-605": { id: "APP-605", name: "project_file_open_failed", group: "APP", class: "external", severity: "error", retryable: true, description: "The system did not start a program for the project file.", since: "1.1.0", deprecated: false, messageKey: "error-APP-605" },
   "APP-606": { id: "APP-606", name: "log_folder_open_failed", group: "APP", class: "external", severity: "error", retryable: true, description: "The system did not open the folder of the log files.", since: "1.1.0", deprecated: false, messageKey: "error-APP-606" },
   "APP-607": { id: "APP-607", name: "log_file_unavailable", group: "APP", class: "external", severity: "error", retryable: true, description: "The log file does not exist, cannot be read or cannot be emptied.", since: "1.1.0", deprecated: false, messageKey: "error-APP-607" },
+  "APP-608": { id: "APP-608", name: "autostart_failed", group: "APP", class: "external", severity: "error", retryable: true, description: "The start with the login of the user could not be switched on, switched off or read.", since: "2.0.0", deprecated: false, messageKey: "error-APP-608" },
   "CFG-101": { id: "CFG-101", name: "config_invalid_value", group: "CFG", class: "invalid_input", severity: "error", retryable: false, description: "A configuration value is outside its allowed range or has the wrong type.", since: "0.1.0", deprecated: false, messageKey: "error-CFG-101" },
   "CFG-102": { id: "CFG-102", name: "config_parse_failed", group: "CFG", class: "invalid_input", severity: "error", retryable: false, description: "A configuration file is not valid TOML.", since: "0.1.0", deprecated: false, messageKey: "error-CFG-102" },
   "CFG-103": { id: "CFG-103", name: "config_unknown_key", group: "CFG", class: "invalid_input", severity: "error", retryable: false, description: "A configuration file or flag sets a key that does not exist.", since: "0.1.0", deprecated: false, messageKey: "error-CFG-103" },
@@ -201,17 +231,32 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "CFG-111": { id: "CFG-111", name: "architecture_weakening_not_allowed", group: "CFG", class: "invalid_input", severity: "error", retryable: false, description: "The change would loosen the layers or rules, and the setting `architecture.agent_write` of the project allows only changes that strengthen them (ADR 0188).", since: "1.1.0", deprecated: false, messageKey: "error-CFG-111" },
   "CFG-112": { id: "CFG-112", name: "architecture_preview_mismatch", group: "CFG", class: "invalid_input", severity: "error", retryable: false, description: "The change was not applied: the digest does not belong to the preview of this change and the current file, so ask for a new preview first (ADR 0188).", since: "1.1.0", deprecated: false, messageKey: "error-CFG-112" },
   "CFG-113": { id: "CFG-113", name: "architecture_too_many_writes", group: "CFG", class: "invalid_input", severity: "error", retryable: false, description: "Too many changes of the layers and rules by agents in the last minute (ADR 0188).", since: "1.1.0", deprecated: false, messageKey: "error-CFG-113" },
+  "CFG-114": { id: "CFG-114", name: "bridge_project_unknown", group: "CFG", class: "invalid_input", severity: "error", retryable: false, description: "A bridge rule of a main project names no sub project on one of its sides, or one that is no sub project of it (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-CFG-114" },
   "PRJ-101": { id: "PRJ-101", name: "project_source_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The given source is neither an existing folder nor a valid Git URL. A command for an existing project also takes its id or its display name.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-101" },
   "PRJ-102": { id: "PRJ-102", name: "project_name_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The display name of a project is empty, has control or invisible characters or is too long.", since: "1.0.0", deprecated: false, messageKey: "error-PRJ-102" },
   "PRJ-103": { id: "PRJ-103", name: "project_scope_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The scope of a project names a folder that is not a folder inside the project (empty, absolute, with a drive, or leaving the project through ..), a language with an invalid name, or more entries than scan.max_scope_entries allows.", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-103" },
-  "PRJ-104": { id: "PRJ-104", name: "project_retention_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The number of snapshots a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-104" },
   "PRJ-105": { id: "PRJ-105", name: "project_recent_scans_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The number of last scans a project lists is 0 or above the limit (the larger of scans.recent_max and scans.recent_count).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-105" },
+  "PRJ-114": { id: "PRJ-114", name: "git_history_settings_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The settings of the Git history are not valid: the depth is 0 or above the limit, the display of authors is unknown, or names in exports were switched on without the confirmation of the owner (ADR 0263).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-114" },
+  "PRJ-115": { id: "PRJ-115", name: "git_history_off", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The Git history of the project is off, so it is not read. The owner switches it on in the settings first (ADR 0263).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-115" },
+  "PRJ-116": { id: "PRJ-116", name: "git_history_incomplete", group: "PRJ", class: "invalid_input", severity: "warning", retryable: true, description: "The Git history was read, but not to the end: a limit of time or number was hit, or an object of the repository may not be read. The older part is missing. What was read is stored (ADR 0263).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-116" },
+  "PRJ-117": { id: "PRJ-117", name: "git_history_path_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The path asked for in the Git history is empty, too long or holds a control character, so it cannot be a path of the repository (ADR 0263).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-117" },
+  "PRJ-118": { id: "PRJ-118", name: "git_history_ticket_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The ticket asked for in the Git history is empty, too long, or holds a blank or a control character, so it cannot be a ticket number of a commit subject (ADR 0263).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-118" },
+  "PRJ-119": { id: "PRJ-119", name: "git_ticket_settings_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The ticket patterns or the link template of the Git history are not valid: too many patterns, a pattern that is blank, too long, too big or does not compile, or a link template without a safe scheme or without the place for the ticket (ADR 0263).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-119" },
   "PRJ-106": { id: "PRJ-106", name: "project_name_ambiguous", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The display name belongs to several registered projects; give the id of one from the project list (issue 1333).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-106" },
+  "PRJ-107": { id: "PRJ-107", name: "sub_path_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The sub path of a sub project is empty, absolute, names a drive, has a .. part or a control character, or is no folder inside the source of its main project (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-107" },
+  "PRJ-108": { id: "PRJ-108", name: "sub_path_overlaps", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The sub path equals the sub path of another sub project of the same main project, or lies above or below it; sub paths never overlap (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-108" },
+  "PRJ-109": { id: "PRJ-109", name: "sub_project_nesting", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "A sub project cannot be a main project and a main project cannot be a sub project; only one level exists (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-109" },
+  "PRJ-110": { id: "PRJ-110", name: "sub_project_source_unsupported", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The source of a sub project is not the source of its main project: a folder source needs a folder below the main folder, a Git source the same repository, branch and credential (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-110" },
+  "PRJ-111": { id: "PRJ-111", name: "sub_project_name_taken", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The name of a new sub project is used by another project or twice in the same request; the name of a sub project is unique among all projects (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-111" },
+  "PRJ-112": { id: "PRJ-112", name: "repo_file_not_adoptable", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The repository of a Git project has no `.codeskimr.toml` to take over, or the project has a local project file already (ADR 0255). Nothing is copied.", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-112" },
+  "PRJ-113": { id: "PRJ-113", name: "sub_projects_choice_missing", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "A main project with sub projects cannot be removed without saying what happens to them: remove them too, or keep them as projects without a main project (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-113" },
+  "PRJ-120": { id: "PRJ-120", name: "project_newest_snapshot_kept", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The newest snapshot of a project cannot be deleted: the views and the next scan build on it (ADR 0272). Nothing is deleted.", since: "2.0.0", deprecated: false, messageKey: "error-PRJ-120" },
   "PRJ-201": { id: "PRJ-201", name: "project_not_found", group: "PRJ", class: "not_found", severity: "error", retryable: false, description: "No project with this id exists.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-201" },
   "PRJ-301": { id: "PRJ-301", name: "project_already_registered", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A project with the same source is already registered.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-301" },
   "PRJ-302": { id: "PRJ-302", name: "snapshot_in_progress", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A scan for this project is already running, in this or in another program.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-302" },
   "PRJ-303": { id: "PRJ-303", name: "scan_cancelled", group: "PRJ", class: "conflict", severity: "info", retryable: true, description: "The scan was cancelled by the user; no snapshot was written.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-303" },
   "PRJ-304": { id: "PRJ-304", name: "check_in_progress", group: "PRJ", class: "conflict", severity: "error", retryable: true, description: "A convention check for this project is already running.", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-304" },
+  "PRJ-305": { id: "PRJ-305", name: "projects_not_all_removed", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "Removing a main project together with its sub projects stopped in the middle: the projects deleted before stay deleted, the others stay, and the main project is deleted last. The list of projects shows which remain (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-305" },
   "PRJ-501": { id: "PRJ-501", name: "too_many_scans", group: "PRJ", class: "limit", severity: "error", retryable: true, description: "As many scans run at the same time as the server allows; try again when one has ended.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-501" },
   "PRJ-502": { id: "PRJ-502", name: "scan_report_not_stored", group: "PRJ", class: "limit", severity: "warning", retryable: false, description: "The report of the scan (its level and what level 2 did per language) could not be stored; the scan and its snapshot are stored.", since: "0.9.0", deprecated: false, messageKey: "error-PRJ-502" },
   "PRJ-503": { id: "PRJ-503", name: "scan_memory_limit", group: "PRJ", class: "limit", severity: "error", retryable: false, description: "The scan added more memory than scan.max_memory_mb allows, or the program passed 70 % of the installed memory, and the scan was stopped before the machine ran out of memory; no snapshot was written (ADR 0087).", since: "1.0.0", deprecated: false, messageKey: "error-PRJ-503" },
@@ -242,6 +287,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "RES-503": { id: "RES-503", name: "indexer_output_too_large", group: "RES", class: "limit", severity: "error", retryable: false, description: "An indexer wrote more than level2.max_output_bytes and was stopped; level 1 references stay.", since: "0.1.0", deprecated: false, messageKey: "error-RES-503" },
   "RES-504": { id: "RES-504", name: "indexer_memory_limit", group: "RES", class: "limit", severity: "error", retryable: false, description: "An indexer used more memory than level2.max_memory_mb and was stopped; level 1 references stay.", since: "0.1.0", deprecated: false, messageKey: "error-RES-504" },
   "RES-601": { id: "RES-601", name: "indexer_failed", group: "RES", class: "external", severity: "error", retryable: false, description: "An indexer could not be started or ended with an error; level 1 references stay.", since: "0.1.0", deprecated: false, messageKey: "error-RES-601" },
+  "RES-602": { id: "RES-602", name: "indexer_compile_db_refused", group: "RES", class: "external", severity: "error", retryable: false, description: "The compilation database of a C or C++ project is missing, too large, unreadable or refused by the check of its flags and paths, so no indexer is started; level 1 references stay.", since: "1.1.0", deprecated: false, messageKey: "error-RES-602" },
   "IDX-301": { id: "IDX-301", name: "read_model_stale", group: "IDX", class: "conflict", severity: "info", retryable: false, description: "A read model is older than the current snapshot and is being rebuilt.", since: "0.1.0", deprecated: true, messageKey: "error-IDX-301" },
   "STO-301": { id: "STO-301", name: "schema_migration_failed", group: "STO", class: "conflict", severity: "error", retryable: false, description: "Applying a database migration failed.", since: "0.1.0", deprecated: false, messageKey: "error-STO-301" },
   "STO-302": { id: "STO-302", name: "transaction_conflict", group: "STO", class: "conflict", severity: "error", retryable: true, description: "A concurrent write conflicted; the operation can be retried.", since: "0.1.0", deprecated: false, messageKey: "error-STO-302" },
@@ -300,6 +346,8 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "CMP-301": { id: "CMP-301", name: "naming_rules_differ", group: "CMP", class: "conflict", severity: "error", retryable: true, description: "The two snapshots were scanned with different naming rules, so their symbols cannot be matched by name; a full scan of the project writes a snapshot with the current rules and the comparison can be repeated (ADR 0097).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-301" },
   "CMP-401": { id: "CMP-401", name: "symbol_compared_with_itself", group: "CMP", class: "permission", severity: "error", retryable: false, description: "Both sides of the comparison of two symbols name the same symbol or the same lines; choose a second one (ADR 0154).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-401" },
   "CMP-402": { id: "CMP-402", name: "no_code_to_compare", group: "CMP", class: "permission", severity: "error", retryable: false, description: "A side of the comparison of two symbols has no code that can be shown: the project is a Git source and not a folder on this machine, or the lines do not exist (ADR 0154).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-402" },
+  "CMP-403": { id: "CMP-403", name: "base_not_found", group: "CMP", class: "permission", severity: "error", retryable: false, description: "No retained scan of the project has the tag, branch or commit that was chosen as the base of the change; scan that state first or choose a snapshot (ADR 0263).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-403" },
+  "CMP-404": { id: "CMP-404", name: "base_ambiguous", group: "CMP", class: "permission", severity: "error", retryable: false, description: "The start of a commit hash that was chosen as the base fits several commits of the scans; give more characters of the hash (ADR 0263).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-404" },
   "UI-201": { id: "UI-201", name: "api_unreachable", group: "UI", class: "not_found", severity: "error", retryable: false, description: "The UI cannot reach the local server.", since: "0.1.0", deprecated: false, messageKey: "error-UI-201" },
   "UI-901": { id: "UI-901", name: "unexpected_ui_error", group: "UI", class: "internal", severity: "error", retryable: false, description: "An uncaught exception was converted at a feature boundary (bug).", since: "0.1.0", deprecated: false, messageKey: "error-UI-901" },
   "CHK-101": { id: "CHK-101", name: "literal_found", group: "CHK", class: "invalid_input", severity: "error", retryable: false, description: "A literal outside the allowed exceptions was found.", since: "0.1.0", deprecated: false, messageKey: "error-CHK-101" },
@@ -310,28 +358,38 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "CHK-106": { id: "CHK-106", name: "too_many_parameters", group: "CHK", class: "invalid_input", severity: "error", retryable: false, description: "A function has more parameters than the configured maximum.", since: "0.9.0", deprecated: false, messageKey: "error-CHK-106" },
   "CHK-107": { id: "CHK-107", name: "rule_violation", group: "CHK", class: "invalid_input", severity: "error", retryable: false, description: "Code breaks an architecture rule of the project.", since: "1.1.0", deprecated: false, messageKey: "error-CHK-107" },
   "JOB-101": { id: "JOB-101", name: "job_not_cancellable", group: "JOB", class: "invalid_input", severity: "error", retryable: false, description: "There is no such job, it has ended already or its program cannot be stopped from here.", since: "1.1.0", deprecated: false, messageKey: "error-JOB-101" },
-  "JOB-102": { id: "JOB-102", name: "job_cancelled", group: "JOB", class: "invalid_input", severity: "info", retryable: true, description: "A statistics query or an export was cancelled from the list of background jobs; nothing was returned (ADR 0123).", since: "1.1.0", deprecated: false, messageKey: "error-JOB-102" },
+  "JOB-102": { id: "JOB-102", name: "job_cancelled", group: "JOB", class: "invalid_input", severity: "info", retryable: true, description: "A statistics query, an export or a look into a folder for sub projects was cancelled; nothing was returned (ADR 0123).", since: "1.1.0", deprecated: false, messageKey: "error-JOB-102" },
   "INS-101": { id: "INS-101", name: "instruction_scope_unknown", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "The scope of an instruction is unknown: its kind is not project, folder, module or symbol, or its name does not fit the kind.", since: "1.1.0", deprecated: false, messageKey: "error-INS-101" },
   "INS-102": { id: "INS-102", name: "instruction_text_too_large", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "The title, the text or the reason of an instruction is longer than the limit.", since: "1.1.0", deprecated: false, messageKey: "error-INS-102" },
   "INS-103": { id: "INS-103", name: "instruction_invalid", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "The title or the text of an instruction is empty, or a field does not fit the document.", since: "1.1.0", deprecated: false, messageKey: "error-INS-103" },
   "INS-104": { id: "INS-104", name: "instruction_path_not_allowed", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "A file of an import or an export is not allowed: it is outside the project folder, a link, not a regular text file, not one of the names that may be written, the project has no folder on this machine, or the file could not be read or written.", since: "1.1.0", deprecated: false, messageKey: "error-INS-104" },
   "INS-105": { id: "INS-105", name: "instruction_export_empty", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "The export holds no approved instruction for all agents, so no file is written; an existing file is kept.", since: "1.1.0", deprecated: false, messageKey: "error-INS-105" },
+  "INS-106": { id: "INS-106", name: "instruction_no_main_project", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "An instruction for all sub projects was written from a project that has no main project, or in a form that cannot be inherited (not for all agents, or not for the whole project).", since: "1.1.0", deprecated: false, messageKey: "error-INS-106" },
   "INS-201": { id: "INS-201", name: "instruction_not_found", group: "INS", class: "not_found", severity: "error", retryable: false, description: "No instruction with this id exists, or the caller may not see it.", since: "1.1.0", deprecated: false, messageKey: "error-INS-201" },
   "INS-301": { id: "INS-301", name: "instruction_conflict", group: "INS", class: "conflict", severity: "error", retryable: false, description: "The revision does not match: the text was changed since it was read, or since the proposal was reviewed. Nothing was saved.", since: "1.1.0", deprecated: false, messageKey: "error-INS-301" },
   "INS-401": { id: "INS-401", name: "instruction_not_allowed", group: "INS", class: "permission", severity: "error", retryable: false, description: "Agents may not write instructions: the setting instructions.agent_write is off.", since: "1.1.0", deprecated: false, messageKey: "error-INS-401" },
   "INS-501": { id: "INS-501", name: "instruction_too_many", group: "INS", class: "limit", severity: "error", retryable: false, description: "The project holds the most instructions or open proposals that are allowed.", since: "1.1.0", deprecated: false, messageKey: "error-INS-501" },
   "INS-502": { id: "INS-502", name: "instruction_too_many_writes", group: "INS", class: "limit", severity: "error", retryable: true, description: "Too many instruction writes in the last minute; try again later.", since: "1.1.0", deprecated: false, messageKey: "error-INS-502" },
-  "XPL-201": { id: "XPL-201", name: "symbol_has_no_body", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The symbol has no code to explain: it is a type or a field, the project is a Git source and not a folder on this machine, or the lines do not exist any more (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-201" },
+  "XPL-201": { id: "XPL-201", name: "symbol_has_no_body", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The symbol has no code of a kind that this view explains: the flow diagram, the sequence and the pseudocode need a function, method or constructor (ADR 0158, ADR 0228).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-201" },
+  "XPL-203": { id: "XPL-203", name: "source_not_on_machine", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The project is a Git source that has no clone on this machine yet, so its code cannot be read to explain it (ADR 0158, ADR 0255).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-203" },
   "XPL-202": { id: "XPL-202", name: "language_not_covered", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The language pack of the symbol has no flow.scm, or the code cannot be read into a flow, so the flow diagram is not offered for it (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-202" },
   "XPL-501": { id: "XPL-501", name: "file_too_long_to_explain", group: "XPL", class: "limit", severity: "error", retryable: false, description: "The file of the symbol has more lines than the explanation reads, so its flow diagram is not offered (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-501" },
+  "XPL-204": { id: "XPL-204", name: "review_not_in_memory", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The result of this AI code review is not in memory any more: the program was restarted since, or the result was dropped because newer ones took its place. Reviews are never stored on disk (ADR 0257).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-204" },
   "XPL-301": { id: "XPL-301", name: "file_changed_since_scan", group: "XPL", class: "conflict", severity: "error", retryable: true, description: "The file of the symbol changed since the newest scan and its lines no longer fit the symbol, so no flow diagram can be drawn; a new scan makes the symbol match the file again (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-301" },
   "XPL-401": { id: "XPL-401", name: "ai_explanation_switched_off", group: "XPL", class: "permission", severity: "error", retryable: false, description: "The AI explanation is switched off in the settings, so no source text is sent (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-401" },
   "XPL-403": { id: "XPL-403", name: "code_holds_a_secret", group: "XPL", class: "permission", severity: "error", retryable: false, description: "The source text of the symbol looks like it holds a secret (a key, a token, a password), so it is never sent to an AI provider (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-403" },
   "XPL-402": { id: "XPL-402", name: "ai_provider_not_set_up", group: "XPL", class: "permission", severity: "error", retryable: false, description: "The AI explanation is on, but no provider is chosen, or the provider needs an API key that is not stored yet (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-402" },
   "XPL-404": { id: "XPL-404", name: "ai_preview_not_confirmed", group: "XPL", class: "permission", severity: "error", retryable: false, description: "The text was asked to be sent without the preview that names it, or the text changed since the preview, so nothing was sent (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-404" },
   "XPL-502": { id: "XPL-502", name: "symbol_too_long_to_send", group: "XPL", class: "limit", severity: "error", retryable: false, description: "The source text of the symbol is longer than explain.ai.max_chars, so it is refused and not cut (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-502" },
+  "XPL-503": { id: "XPL-503", name: "review_too_long_to_send", group: "XPL", class: "limit", severity: "error", retryable: false, description: "The text of the AI code review is longer than explain.ai.review_max_chars, so it is refused and not cut; deselect files to make it smaller (ADR 0257).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-503" },
   "XPL-601": { id: "XPL-601", name: "ai_provider_unreachable", group: "XPL", class: "external", severity: "error", retryable: true, description: "The AI provider did not answer: the connection failed or timed out (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-601" },
   "XPL-602": { id: "XPL-602", name: "ai_provider_refused", group: "XPL", class: "external", severity: "error", retryable: false, description: "The AI provider refused the request or answered with something that is not an explanation, for example a wrong API key or an unknown model (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-602" },
   "XPL-603": { id: "XPL-603", name: "ai_answer_cut_off", group: "XPL", class: "external", severity: "error", retryable: false, description: "The model used up explain.ai.max_output_tokens before it wrote an answer, as a reasoning model does with its thoughts. Raise the limit (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-603" },
   "XPL-604": { id: "XPL-604", name: "ai_too_many_requests", group: "XPL", class: "external", severity: "error", retryable: true, description: "More requests to the AI provider run at the same time than the program allows; a new one is not started (ADR 0199).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-604" },
+  "EDT-101": { id: "EDT-101", name: "editor_path_invalid", group: "EDT", class: "invalid_input", severity: "error", retryable: false, description: "The path of an editor call is not a plain relative path: it is empty, absolute, names a drive, has a .. or empty part, a backslash or a control character, or is too long. Nothing was read (ADR 0261, S-05).", since: "1.1.0", deprecated: false, messageKey: "error-EDT-101" },
+  "EDT-201": { id: "EDT-201", name: "editor_pairing_paused", group: "EDT", class: "not_found", severity: "error", retryable: true, description: "Too many wrong pairing codes were sent, so pairing is paused for a while; the answer says in Retry-After how long. Start a new pairing in the app after the pause (ADR 0261).", since: "1.1.0", deprecated: false, messageKey: "error-EDT-201" },
+  "EDT-202": { id: "EDT-202", name: "editor_not_found", group: "EDT", class: "not_found", severity: "error", retryable: false, description: "No connected editor has this id, or its key was disconnected already (ADR 0261).", since: "1.1.0", deprecated: false, messageKey: "error-EDT-202" },
+  "EDT-203": { id: "EDT-203", name: "editor_file_not_found", group: "EDT", class: "not_found", severity: "error", retryable: false, description: "The newest scan of the project holds no file with this path: it was not scanned (left out, new since the scan) or lies outside the sub path of the sub project (ADR 0261).", since: "1.1.0", deprecated: false, messageKey: "error-EDT-203" },
+  "EDT-401": { id: "EDT-401", name: "editor_pairing_code_invalid", group: "EDT", class: "permission", severity: "error", retryable: false, description: "The pairing code is wrong, used, expired or voided; the answer does not say which. Start a new pairing in the app (ADR 0261).", since: "1.1.0", deprecated: false, messageKey: "error-EDT-401" },
+  "EDT-501": { id: "EDT-501", name: "too_many_editor_keys", group: "EDT", class: "limit", severity: "error", retryable: false, description: "16 editors are connected already, which is the most. Disconnect one in the settings, then pair again (ADR 0261).", since: "1.1.0", deprecated: false, messageKey: "error-EDT-501" },
 };

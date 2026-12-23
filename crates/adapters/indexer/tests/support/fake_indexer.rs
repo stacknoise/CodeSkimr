@@ -38,8 +38,16 @@ fn run(mode: &str, output: &Path, pid_file: &Path) -> io::Result<ExitCode> {
             fs::write(pid_file, b"scratch")?;
             return fail();
         }
+        "hang-with-output" => {
+            let _ = writeln!(
+                io::stderr(),
+                "restore stuck: Authorization: Bearer CANARY-SECRET-VALUE"
+            );
+            thread::sleep(HANG);
+        }
         "hang" | "child" => thread::sleep(HANG),
         "hang-with-child" => hang_with_child(pid_file)?,
+        "ok-leaving-child" => ok_leaving_child(output, pid_file)?,
         "flood" => flood()?,
         "big-file" => big_file(output)?,
         "memory" => use_memory(),
@@ -61,6 +69,15 @@ fn hang_with_child(pid_file: &Path) -> io::Result<()> {
     fs::write(pid_file, child.id().to_string())?;
     thread::sleep(HANG);
     Ok(())
+}
+
+/// Writes the index and ends with success, but leaves a child behind that keeps running, as the
+/// build servers of real indexers do. The child's id goes into `pid_file`.
+fn ok_leaving_child(output: &Path, pid_file: &Path) -> io::Result<()> {
+    let me = env::current_exe()?;
+    let child = Command::new(me).arg("child").spawn()?;
+    fs::write(pid_file, child.id().to_string())?;
+    fs::write(output, b"index")
 }
 
 fn big_file(output: &Path) -> io::Result<()> {

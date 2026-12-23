@@ -10,6 +10,7 @@
 # The time-limited exceptions are listed here once, for all runs:
 # - ADR 0069: chrono (RUSTSEC-2026-0543), until 2027-02-28.
 # - ADR 0043: paste in the lint workspace (RUSTSEC-2024-0436).
+# - ADR 0270: git2 in the lint workspace (RUSTSEC-2026-0706), until 2027-02-28.
 set -euo pipefail
 
 if [ "${1:-}" = "strict" ]; then
@@ -19,5 +20,5 @@ else
 fi
 
 cargo audit "${deny[@]}" --ignore RUSTSEC-2026-0543
-cargo audit --file tools/lints/no_literals/Cargo.lock "${deny[@]}" --ignore RUSTSEC-2024-0436
+cargo audit --file tools/lints/no_literals/Cargo.lock "${deny[@]}" --ignore RUSTSEC-2024-0436 --ignore RUSTSEC-2026-0706
 cargo audit --file tools/accuracy/import_scip/Cargo.lock "${deny[@]}"

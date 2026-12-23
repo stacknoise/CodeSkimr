@@ -13,7 +13,8 @@ The screen **Rules** (left bar) checks the architecture rules of your project fi
 
 A violation is a symbol that reaches a symbol it must not reach, with every place.
 
-- Both names are buttons that show the symbol in the explorer; a ring has the button **Show in the explorer**. A name that the last snapshot does not know is off, with the hint to scan again.
+- The field **Language** above the buttons shows only violations that have at least one place in a file of the chosen language. The numbers at the top follow the choice; the resolved baseline entries stay as they are.
+- Both names are links that show the symbol in the explorer; for a ring every module of the ring is such a link, and the link **Show in the graph** comes with it. A name that the last snapshot does not know is off, with the hint to scan again.
 - The arrow at the left of a violation opens an explanation below it: why it is a violation (for a layer rule, which layer each side belongs to and what the layer may use) and every place of the reference. In the console, `codeskimr rules --explain` lists every place.
 - **Update baseline** writes all current violations as known into the baseline (`.codeskimr-baseline.toml`). The CI (`codeskimr rules`) then fails only for new ones. The card at the top shows how many violations the baseline knows, and every known violation carries the mark “known”.
 - **View entries** opens the dialog of the baseline with the tab “Rules” preselected (the same dialog as on the screen “Conventions”, see below). The button is off while the baseline has no entries and for a Git project.
@@ -59,7 +60,7 @@ You do not have to write the file by hand. **Add rule** opens a menu:
 
 Every rule card has a pen (change) and a bin (delete; a dialog asks first). Only the `rules` tables (and the `may_use` of the layers) are rewritten; everything else in the file stays, and so do comments outside the rules tables. An invalid rule (a module inside the other, the same pair twice, an unknown layer) is refused with `CFG-101` and the file stays as it was.
 
-A Git project has no project folder, so **Add rule**, the pen and the bin are off there; add the rules to the file in the repository.
+For a Git project, **Add rule**, the pen and the bin write into the local project file of CodeSkimr; a `.codeskimr.toml` in the repository is ignored.
 
 ## Checking the code rules on the screen "Conventions"
 
@@ -69,7 +70,7 @@ The screen "Conventions" (its own item in the left bar, next to "Rules") checks 
 
 **Check now** starts it for the whole folder of the project. A large project takes about as long as the analysis of a scan. The strip shows how many files were checked, how many findings there are and how many files could not be analysed.
 
-Above the table you filter the findings by text, by rule and by severity (error, note, warning; only severities that occur among the findings are offered). The filter is kept in the address of the page and survives going back. The findings are in a table that you can sort by every column and whose columns you can widen. Each finding has these buttons:
+Above the table you filter the findings by text, by rule, by severity (error, note, warning; only severities that occur among the findings are offered) and by language (only findings in files of one programming language of the project). The filter is kept in the address of the page and survives going back. The findings are in a table that you can sort by every column and whose columns you can widen. The program filters and sorts all findings, however many there are, and shows them 100 at a time; "Show more" under the table loads the next ones. Each finding has these buttons:
 
 | Button       | Effect                                                                                                                                                                                                      |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -77,18 +78,19 @@ Above the table you filter the findings by text, by rule and by severity (error,
 | **Compare**  | (icon next to the pen) exists only for findings of duplicated code (`CHK-102`) and shows the copy and the original side by side (see "Compare two symbols" in the chapter Explorer); off for other findings |
 | **Explorer** | shows the function in the explorer as the last snapshot has it; off, with a hint, for a function that scan does not know, such as one in a file written after it                                            |
 
-For a finding of duplicated code (`CHK-102`) the column "Measured" names the function that was copied after the similarity: its name is a link that shows it in the explorer (only the name leads there). Under it, grey and apart from the name, stand its path (namespace and class) and the file with the line. If the last scan does not know the function, the name is off.
+For a finding of duplicated code (`CHK-102`) the column "Measured" names the function that was copied after the similarity: its name is a link that shows it in the explorer (only the name leads there) and does not wrap. Its path (namespace and class), its file and its line stand in the columns "Target path", "Target file" and "Line in target file"; like the other columns they can be sorted and shown or hidden with the gear, and they stay empty for a finding without a copy. If the last scan does not know the function, the name is off.
 
 **Copy as Markdown** puts the result into the clipboard, for an issue or a comment. Below the table the tab names the rules this check does not cover (a clean result says nothing about them) and the files it could not read.
 
-A project from a Git address has no folder on this machine, so the button is off there.
+For a project from a Git address the file lies next to the local project file in the data folder of CodeSkimr.
 
 ### Rules and limits
 
-In the tab "Rules and limits" (next to "Check") the table lists the rules of the check, `CHK-101` to `CHK-106`, with what each one checks.
+In the tab "Rules and limits" (next to "Check") the table lists the rules of the check, `CHK-101` to `CHK-106`, with what each one checks. `CHK-101` also checks Rust code; `CHK-101`, `CHK-105` and `CHK-106` also check Kotlin code.
 
 - The switch in front of a rule turns it on or off; a rule that is off reports nothing.
 - The pen opens a dialog for the limit of the rule (how many lines, how complex, how many parameters, how similar). It explains the rule, shows the default and says how many findings the files would give with the limit you type, for example "with 12 the check finds 9 instead of 2 (7 more)".
+- `CHK-101` (literals) has no limit. Its pen opens a dialog "Allowed numbers and texts" with two fields, one entry per line. Write numbers as in the code (`2`, `-1`, `0.5`); an entry with a minus applies only to the number with a minus sign directly before it. Write texts without quotes (`/`, `utf-8`). The check does not count these values as literals. The fields are filled with the standard: the numbers 0 and 1 and the empty text (written as two quotes, `""`). Remove one of them and the check reports it again. Other exceptions the check knows (describing texts, documentation) stay. "Back to the default" restores the standard. An entry that is no number is refused. The column "Limit" shows how many values are allowed as soon as the lists differ from the standard.
 - "Back to the default" takes your value out of the file. A limit that is not the default is marked in the table.
 - `CHK-106` has two rows: the limit for functions and below it the one for constructors ("CHK-106 (constructors)"). Without a value of its own the constructor row follows the limit for functions. The switch of both rows belongs to the same rule and turns it on or off for both.
 
@@ -146,7 +148,7 @@ symbol = "Shop.Order.Total"
 
 - If new findings exist, a warning reminds you that they count as known afterwards. Look at them first with **Look at the new findings** if they are not part of your change.
 - **Write baseline** writes the file and checks again.
-- You need the right to manage. The button is off, with the reason as tooltip, for a project from a Git address (it has no folder for the file) and while a check runs.
+- You need the right to manage. The button is off, with the reason as tooltip, while a check runs.
 
 ![The dialog "Update baseline"](../../screenshots/conventions-baseline/ui-baseline-dialog-petrol.png)
 

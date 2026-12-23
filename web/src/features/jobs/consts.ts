@@ -42,6 +42,8 @@ export const KIND = {
   compact: "compact",
   sweep: "sweep",
   ai_explain: "ai_explain",
+  ai_review: "ai_review",
+  git_import: "git_import",
 } as const;
 export const KIND_TEXT: Record<string, MessageKey> = {
   scan: I18N_KEYS.JOBS_KIND_SCAN,
@@ -52,6 +54,8 @@ export const KIND_TEXT: Record<string, MessageKey> = {
   compact: I18N_KEYS.JOBS_KIND_COMPACT,
   sweep: I18N_KEYS.JOBS_KIND_SWEEP,
   ai_explain: I18N_KEYS.JOBS_KIND_AI_EXPLAIN,
+  ai_review: I18N_KEYS.JOBS_KIND_AI_REVIEW,
+  git_import: I18N_KEYS.JOBS_KIND_GIT_IMPORT,
 };
 
 /** The icon of a state of a job. */

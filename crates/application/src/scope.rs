@@ -61,7 +61,7 @@ fn language(text: &str) -> Option<LanguageId> {
 }
 
 /// The folder, if it is a folder inside the project.
-fn folder(path: &str) -> Option<RelativePath> {
+pub(crate) fn folder(path: &str) -> Option<RelativePath> {
     let inside = !path.is_empty()
         && path != CURRENT_DIR
         && !path.starts_with(PATH_SEPARATOR)

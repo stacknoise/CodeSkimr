@@ -26,7 +26,10 @@ fn a_scanned_project_lists_its_scan_with_the_duration() {
         Value::Null,
         "the first scan has none"
     );
-    assert!(answer["keep"].as_u64().unwrap() > 0);
+    assert!(
+        answer.get("keep").is_none(),
+        "no number limits the snapshots (ADR 0272)"
+    );
     assert!(answer["average_ms"].is_u64());
 }
 

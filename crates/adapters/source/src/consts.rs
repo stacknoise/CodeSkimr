@@ -214,3 +214,177 @@ pub const LOG_CODE: &str = "code";
 pub const BINARY_MARKER: u8 = 0;
 /// Longest line text of a mention, in characters.
 pub const MENTION_TEXT_CHARS: usize = 240;
+
+/// A path part that stays where it is.
+pub const CURRENT_PART: &str = ".";
+/// A path part that leaves the folder.
+pub const PARENT_PART: &str = "..";
+
+/// Read buffer size when counting the lines of a file, in bytes.
+/// Fixed limit (ADR 0221): internal buffer size, no user effect.
+pub const BROWSE_BUFFER_BYTES: usize = 64 * 1024;
+
+/// The byte that ends a line.
+pub const LINE_BREAK: u8 = b'\n';
+
+/// Start of a marker file name that stands for every name with the same ending (`*.csproj`).
+pub const MARKER_SUFFIX_STAR: &str = "*";
+
+/// Name of the folder inside the Git cache folder that holds probe clones (ADR 0256).
+pub const PROBE_FOLDER_NAME: &str = ".probes";
+
+/// Prefix of the folder of one probe clone; the start-up clean-up removes only entries with it.
+pub const PROBE_PREFIX: &str = "probe-";
+
+/// Rights of the folder of the probe clones: the owner only (Unix).
+pub const PROBE_FOLDER_MODE: u32 = 0o700;
+
+/// The time a probe clone may take, in seconds; the dialog gets an error after it.
+pub const PROBE_TIME_LIMIT_SECS: u64 = 300;
+
+/// The number of tree entries a probe clone may list; `--filter=blob:none` still brings all trees.
+pub const PROBE_MAX_ENTRIES: usize = 2_000_000;
+
+/// The number of entries (files and folders) the browse of a folder may visit, so that the dialog
+/// of a huge or endless tree (a mount, a loop of mounts) fails instead of walking on.
+pub const BROWSE_MAX_ENTRIES: usize = 2_000_000;
+
+/// The deepest folder nesting a probe walks into.
+pub const PROBE_MAX_DEPTH: usize = 64;
+
+/// Detail text of a probe clone that went over a limit.
+pub const PROBE_LIMIT_DETAIL: &str = "the repository is larger than a probe clone may read";
+
+/// Detail text of a probe clone that took too long.
+pub const PROBE_TIMEOUT_DETAIL: &str = "the probe clone took longer than the time limit";
+
+/// How many times the size limit of a scan the probe clone may hold on disk, and the contents of
+/// all files of the commit may add up to: a repository holds more than its code, and the Git data
+/// is packed, so the folder stays below the plain size.
+pub const PROBE_SIZE_FACTOR: u64 = 4;
+
+/// The path prefix of the root of a repository tree.
+pub const PROBE_ROOT_PREFIX: &str = "";
+
+/// The log reason when a probe clone could not be removed.
+pub const PROBE_REMOVE_FAILED: &str = "a probe clone could not be removed";
+
+/// Name of the file that lists the object stores a repository borrows from. A repository that has
+/// one is not read: it could lead out of the folder (blueprint S-07).
+pub const ALTERNATES_FILE: &str = "objects/info/alternates";
+
+/// Name of the file that makes a folder a linked worktree of another repository. A repository that
+/// has one is not read: its objects and refs lie elsewhere (blueprint S-07).
+pub const COMMONDIR_FILE: &str = "commondir";
+
+/// What must be a real file and not a link inside `.git` for the repository to be read.
+pub const GIT_PLAIN_FILES: [&str; 1] = ["HEAD"];
+
+/// What may be there, but then must be a real file and not a link inside `.git`.
+pub const GIT_OPTIONAL_PLAIN_FILES: [&str; 1] = ["packed-refs"];
+
+/// What must be a real folder and not a link inside `.git` for the repository to be read.
+pub const GIT_PLAIN_FOLDERS: [&str; 4] = ["refs", "objects", "objects/pack", "objects/info"];
+
+/// How many tags are looked at when the tag of a commit is searched (blueprint S-07).
+/// Fixed limit (ADR 0221): bounds the work on a repository with a hostile number of tags.
+pub const MAX_TAGS_READ: usize = 20_000;
+
+/// The largest tag object that is read, in bytes; a bigger one is skipped (blueprint S-07).
+/// Fixed limit (ADR 0221): bounds what a hostile repository makes the reader inflate.
+pub const MAX_TAG_OBJECT_BYTES: u64 = 64 * 1024;
+
+/// How many tag objects may point at each other before the chain is given up (blueprint S-07).
+/// Fixed limit (ADR 0221): bounds a chain of tags that point at tags.
+pub const MAX_PEEL_DEPTH: usize = 8;
+
+/// The deepest delta chain of a packed object that is read (blueprint S-07). Git itself writes
+/// chains of at most 50.
+/// Fixed limit (ADR 0221): bounds the work a hostile pack makes the reader do.
+pub const MAX_DELTA_CHAIN: u32 = 50;
+
+/// How long the search of the tag of a commit may take, in milliseconds (blueprint S-07). When the
+/// time is over the scan has no tag; it is never held up.
+/// Fixed time (ADR 0221): bounds the work on a repository that is slow or hostile.
+pub const MAX_TAG_SEARCH_MS: u64 = 2_000;
+
+/// The most characters of a branch or tag name the adapter keeps; the app masks secrets in it and
+/// cuts it to its own length afterwards, so that a secret is never cut in half (ADR 0263).
+/// Fixed limit (ADR 0221): bounds a name from a foreign repository.
+pub const MAX_LABEL_READ_CHARS: usize = 1_000;
+
+/// The most commits of the history that are read at one time (ADR 0263, blueprint S-07).
+/// Fixed limit (ADR 0221): bounds a repository with a hostile number of commits.
+pub const MAX_HISTORY_COMMITS: usize = 100_000;
+
+/// How long the reading of the history may take, in milliseconds (blueprint S-07). When the time
+/// is over, what has been read so far is kept, the older rest is missing and the result says so
+/// (`HistoryEnd::Truncated`). Where the history is cut depends on the load of the machine and on
+/// the commits that came since, so a later run may reach further or less far.
+/// Fixed time (ADR 0221): bounds the work on a repository that is slow or hostile.
+pub const MAX_HISTORY_MS: u64 = 60_000;
+
+/// The largest commit object that is read, in bytes; a bigger one ends the reading (blueprint S-07).
+/// Fixed limit (ADR 0221): bounds what a hostile repository makes the reader inflate.
+pub const MAX_COMMIT_OBJECT_BYTES: u64 = 256 * 1024;
+
+/// The largest tree object that is read for the files of a commit, in bytes; a commit whose tree
+/// is bigger lists no files (blueprint S-07). The trees inside a tree are read by `gix` and not
+/// checked one by one; the comparison stops after `MAX_COMMIT_PATHS` changes (residual risk).
+/// Fixed limit (ADR 0221): bounds what a hostile repository makes the reader inflate.
+pub const MAX_TREE_OBJECT_BYTES: u64 = 4 * 1024 * 1024;
+
+/// A commit that changed more files than this has no file list: it is a merge of a vendor folder,
+/// a mass rename or a reformat, and says nothing about what belongs together (ADR 0263). The
+/// comparison of the trees stops at the first change over the limit.
+/// Fixed limit (ADR 0221): bounds the work and the memory one commit takes.
+pub const MAX_COMMIT_PATHS: usize = 30;
+
+/// How many commits are handed over at a time, so that the memory does not grow with the history.
+/// Fixed limit (ADR 0221).
+pub const HISTORY_BATCH: usize = 500;
+
+/// The most characters of a commit subject the adapter keeps. The caller masks secrets in it
+/// first and cuts it to its own length afterwards, so that a secret is never cut in half; the
+/// bound here is far above the length of any token (ADR 0263).
+/// Fixed limit (ADR 0221): bounds a text from a foreign repository.
+pub const MAX_HISTORY_SUBJECT_READ_CHARS: usize = 2_000;
+
+/// The most characters of a path the adapter keeps (see `MAX_HISTORY_SUBJECT_READ_CHARS`).
+/// Fixed limit (ADR 0221): bounds a text from a foreign repository.
+pub const MAX_HISTORY_PATH_CHARS: usize = 1_000;
+
+/// The most characters of an author name or address the adapter keeps.
+/// Fixed limit (ADR 0221): bounds a text from a foreign repository.
+pub const MAX_AUTHOR_READ_CHARS: usize = 320;
+
+/// Characters that change how a text is drawn but are not control characters, so that a name
+/// could show something it does not hold: zero width and direction marks, embeddings, isolates
+/// and the byte order mark. They are removed from a name.
+pub const FORMAT_CHARACTERS: [std::ops::RangeInclusive<char>; 10] = [
+    '\u{00AD}'..='\u{00AD}',
+    '\u{180E}'..='\u{180E}',
+    '\u{200B}'..='\u{200F}',
+    '\u{2028}'..='\u{2029}',
+    '\u{2060}'..='\u{2064}',
+    '\u{E0000}'..='\u{E007F}',
+    '\u{202A}'..='\u{202E}',
+    '\u{2066}'..='\u{2069}',
+    '\u{FEFF}'..='\u{FEFF}',
+    '\u{FFF9}'..='\u{FFFB}',
+];
+
+/// The largest file, before or after a commit, whose lines are compared for the lines the commit
+/// changed, in bytes; a bigger one counts as changed with no line known (blueprint S-07).
+/// Fixed limit (ADR 0221): bounds the memory and the time that one file of a commit takes.
+pub const MAX_DIFF_BLOB_BYTES: u64 = 256 * 1024;
+/// The most bytes of blobs, before and after together, that are compared for the lines of one
+/// commit; the files that follow count as changed with no line known (blueprint S-07).
+/// Fixed limit (ADR 0221): the comparison grows faster than the size of a file, and one commit
+/// must not use up the time limit of the whole reading.
+pub const MAX_DIFF_COMMIT_BYTES: u64 = 1024 * 1024;
+/// The most milliseconds the comparison of the lines of one commit may start new work.
+/// Fixed limit (ADR 0221): see `MAX_DIFF_COMMIT_BYTES`.
+pub const MAX_DIFF_COMMIT_MS: u64 = 2_000;
+/// How many bytes at the start of a file are searched for a zero byte, which marks it as binary.
+pub const BINARY_PROBE_BYTES: usize = 8000;

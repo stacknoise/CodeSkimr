@@ -61,10 +61,36 @@ export interface ConventionsOut {
   /** The new findings per severity word, all of them and not only the listed ones; a word that
    * does not occur is missing. */
   by_severity: Partial<Record<Severity, number>>;
-  findings: Finding[];
   unchecked: Skipped[];
   unmatched: string[];
   not_checked: string[];
+  /** For the rules of `not_checked` that a language pack does not report: the language and how
+   * many checked files of it stay unjudged (#1852). */
+  not_checked_languages: NotCheckedLanguage[];
+}
+
+/** One language whose pack does not report a rule, with the files it leaves unjudged. */
+export interface NotCheckedLanguage {
+  code: string;
+  language: string;
+  files: number;
+}
+
+/** What `conventions.findings` answers: one window of the findings, cut on the server after the
+ * filter and the sort (ADR 0244). */
+export interface FindingsWindow {
+  findings: Finding[];
+  /** How many findings pass the filter, in all windows. */
+  shown: number;
+  /** How many findings the check lists: the known ones only while they are shown. */
+  listed: number;
+  /** The codes of the rules of the listed findings, alphabetical. */
+  rules: string[];
+  /** The severity words of the listed findings, alphabetical. */
+  severities: Severity[];
+  offset: number;
+  /** Where the next window starts, `null` on the last one. */
+  next_offset: number | null;
 }
 
 /** What `conventions.baseline` answers: how many findings the baseline lists now, how many of them
@@ -95,6 +121,14 @@ export interface RuleSetting {
 /** What `conventions.rules` answers. */
 export interface RuleSettingsOut {
   rules: RuleSetting[];
+  /** The numbers `CHK-101` allows (ADR 0246); the list replaces the standard one. */
+  allowed_numbers: string[];
+  /** The texts `CHK-101` allows (ADR 0246); the list replaces the standard one. */
+  allowed_strings: string[];
+  /** The standard numbers (0 and 1) that the list replaces when a project changes it. */
+  default_allowed_numbers: string[];
+  /** The standard texts (the empty text) that the list replaces when a project changes it. */
+  default_allowed_strings: string[];
   file_version: string;
 }
 
@@ -106,6 +140,10 @@ export interface RuleChange {
   reset?: boolean;
   /** The new severity of the rule; left out, it stays. */
   severity?: Severity;
+  /** The numbers `CHK-101` allows; an empty list is the default. Only for that rule. */
+  allowed_numbers?: string[];
+  /** The texts `CHK-101` allows; an empty list is the default. Only for that rule. */
+  allowed_strings?: string[];
 }
 
 /** What `conventions.preview` answers: the findings of the rule now and with the other limit. */
@@ -126,6 +164,10 @@ export interface BaselineEntry {
   symbol: string;
   /** Why the finding is known; empty if nobody said. */
   note: string;
+  /** No finding of the last check matches the entry any more: the debt is paid. */
+  done: boolean;
+  /** The symbol of the newest scan for the function of the finding, `null` if there is none. */
+  symbol_ref: SymbolRef | null;
 }
 
 /** What `conventions.baseline_entries` answers. */

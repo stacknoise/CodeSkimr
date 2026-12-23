@@ -7,7 +7,7 @@ use codeskimr_domain::{AlertTrigger, FolderPath, ProjectId, ScanMode, ScanOrigin
 
 use crate::cancel::CancelToken;
 use crate::level2::LanguageReport;
-use crate::ports::{PathsReport, ScanWarning};
+use crate::ports::{PathsReport, ScanWarning, SourceHold};
 use crate::selection::Selection;
 
 mod sealed {
@@ -27,11 +27,12 @@ pub struct Running;
 /// Ended with a snapshot.
 #[derive(Debug)]
 pub struct Finished {
-    snapshot: Snapshot,
+    snapshot: Box<Snapshot>,
     level2: Vec<LanguageReport>,
     warnings: Vec<ScanWarning>,
     paths: PathsReport,
     root: FolderPath,
+    hold: SourceHold,
 }
 /// Ended because the user cancelled; no snapshot exists.
 #[derive(Debug)]
@@ -211,14 +212,15 @@ impl Job<Running> {
         snapshot: Snapshot,
         level2: Vec<LanguageReport>,
         warnings: Vec<ScanWarning>,
-        (paths, root): (PathsReport, FolderPath),
+        (paths, root, hold): (PathsReport, FolderPath, SourceHold),
     ) -> Job<Finished> {
         self.into_state(Finished {
-            snapshot,
+            snapshot: Box::new(snapshot),
             level2,
             warnings,
             paths,
             root,
+            hold,
         })
     }
 
@@ -252,6 +254,13 @@ impl Job<Finished> {
     #[must_use]
     pub const fn root(&self) -> &FolderPath {
         &self.state.root
+    }
+
+    /// Keeps the shared clone in place; whoever runs level 2 on `root` later holds a copy until
+    /// the run has ended (issue #1985).
+    #[must_use]
+    pub const fn hold(&self) -> &SourceHold {
+        &self.state.hold
     }
 
     /// What became of the paths the job was asked to look at.

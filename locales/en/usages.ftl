@@ -89,3 +89,6 @@ usages-bridge-tip = A bridge rule of the project file declares this link. No sca
 usages-bridge-title = Places via bridge rules
 usages-bridge-cut = The first { $shown } of { $total } bridge links are shown.
 usages-accuracy-bridged = Beyond that, { $count } places use the symbol over a bridge rule. They are declared by the project, not checked, and not part of the counts above.
+usages-bridge-sub = Sub project { $name }
+usages-bridge-sub-tip = This symbol lies in the sub project { $name }; open it there.
+usages-bridge-cross = Bridges from other sub projects

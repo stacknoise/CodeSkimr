@@ -88,11 +88,10 @@ context_items_short = 3
 context_items_medium = 10
 context_items_long = 50
 
-# Snapshot retention (blueprint 6): the last N snapshots per project are kept. A project can set its own number (ADR 0133).
+# Snapshots (blueprint 6): no number limits them; only the user deletes snapshots in the list (ADR 0272).
 [snapshots]
-retention_count = 5
-# The most scans one project may be set to keep (ADR 0133); a global retention_count above it raises the limit.
-retention_max = 20
+# The tab "Scan" warns when the file of a project is larger than this many megabytes; deleting snapshots and "Shrink file" bring it down (ADR 0272).
+warn_size_mb = 2048
 
 # The list "Last scans" (ADR 0155, amended): it shows the newest N scans of a project and never more, whether or not a
 # scan changed something. The kept snapshots are independent of it. A project can set its own number (card "Kept scans").
@@ -100,6 +99,12 @@ retention_max = 20
 recent_count = 5
 # The most scans one project may be set to show in the list; a global recent_count above it raises the limit.
 recent_max = 50
+
+# Main projects with sub projects (ADR 0256).
+[projects]
+# Where the newest scans of the sub projects that a page shows together (the bridges of a main project) are further apart
+# than this many days, the page says that one of them is older.
+stale_hint = 1
 
 # File watcher (blueprint 7).
 [watcher]
@@ -170,6 +175,10 @@ test_folders = ["tests", "benches"]
 test_patterns = []
 # Calls whose first string argument only describes (a translation key, a field name) and is no literal of CHK-101 (ADR 0149). An entry is the last name of the call (`t` matches `t(...)` and `i18n.t(...)`); a trailing `*` matches a prefix (`ensure*`). Keyword and further arguments still count. A language pack reads the list only when it marks first arguments (Python, TypeScript, TSX, JavaScript).
 exempt_calls = ["t", "tr", "translate", "gettext", "ngettext", "_", "ensure*"]
+# Numbers that are no literals of CHK-101 (ADR 0246). The list replaces the standard one: leave 0 or 1 out and they are reported. An entry is written as in the code, without `_` and type suffix: `2`, `-1`, `0.5`; a negative entry matches only the number with a minus sign directly before it. The other exceptions of the language packs (docstrings, format texts, field numbers) stay.
+allowed_numbers = ["0", "1"]
+# Texts that are no literals of CHK-101 (ADR 0246). The list replaces the standard one: leave the empty text (the entry "") out and it is reported. An entry is the text between the quotes (`/`, `utf-8`), without escapes resolved.
+allowed_strings = [""]
 # Convention rules that are switched off, by code (CHK-101, CHK-102, CHK-104, CHK-105, CHK-106); their findings are not reported. CHK-103 follows the layers.
 disabled_rules = []
 # Convention rules whose findings are warnings or notes instead of errors (ADR 0161), by code (CHK-101 to CHK-106). They are reported, and they do not make `codeskimr check` fail unless it runs with `--strict`. A code in neither list is an error; a code is in one list only.
@@ -248,6 +257,8 @@ min_mapped = 0.5
 max_created_symbols = 100000
 # Fewest uses of project symbols that an index must hold for level 2 to give a verdict on a language; with fewer (a handful of helper scripts next to the real code) the language gets the hint RES-305 instead of RES-302 and level 1 stays. 0 turns this off (ADR 0170).
 min_project_uses = 20
+# Smallest share of the lines of code of the project that a language must hold for a failure of its level 2 import (RES-302) to count; a language below it (a few helper scripts next to the real code) gets the hint RES-305 instead and level 1 stays. From 0 to 1; 0 turns this off (ADR 0254).
+min_language_share = 0.05
 # Pause in seconds after the console window of the level 2 confirmation was opened from the projects screen (ADR 0071). During the pause no other window is opened for any project; a request inside it is refused with API-504. Read from the user config file and command line flags only.
 confirm_window_cooldown_seconds = 30
 # Most level 2 runs at the same time over all projects (ADR 0072). A scan that finds no free place stores level 1 and reports the skip reason "busy". Read from the user config file, the values saved in the app (ADR 0167) and command line flags only.
@@ -358,6 +369,15 @@ local_model = "llama3.2"
 max_chars = 8000
 max_output_tokens = 4096
 timeout_seconds = 60
+# The AI code review (ADR 0257) sends the whole code of a symbol or of the files of a module. A text with more
+# characters is refused with XPL-503, never cut (400000 characters are about 100000 tokens).
+review_max_chars = 400000
+review_max_output_tokens = 8192
+review_timeout_seconds = 180
+# A file is taken as generated, and left out of a review by default, if one of its first 20 lines holds one of the
+# markers or its name ends with one of the suffixes.
+review_generated_markers = ["auto-generated", "DO NOT EDIT", "@generated", "Code generated"]
+review_generated_suffixes = [".g.cs", ".designer.cs", ".pb.go", "_pb2.py"]
 
 # The comparison of two scans and the change view (ADR 0097). The answers say when they are cut.
 [compare]

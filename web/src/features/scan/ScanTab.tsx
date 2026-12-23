@@ -18,13 +18,14 @@ import { scanRuns } from "./events";
 import { ExternalJobs } from "./ExternalJobs";
 import { NewScanMenu } from "./NewScanMenu";
 import { RecentScans } from "./RecentScans";
-import { Pending } from "./Retention";
-import { createRetention, deletedBy } from "./keptScans";
+import { SizeWarning } from "./Retention";
+import { createRetention, overLimit } from "./keptScans";
 import { SettingsButton } from "./SettingsDialog";
 import { Snapshots } from "./Snapshots";
 import { refreshJobs, runsElsewhere } from "./jobs";
 import { originText } from "./jobsView";
 import { LeftOut } from "./LeftOut";
+import { AmbiguousNotice } from "./AmbiguousNotice";
 import { SyntaxNotice } from "./SyntaxNotice";
 import { PipelineSection } from "./Pipeline";
 import { Progress } from "./Progress";
@@ -197,14 +198,14 @@ function Actions(props: { row: ProjectRow; state: ReturnType<typeof createRetent
   );
 }
 
-/** The warning that the next scan deletes older snapshots, for as long as it holds. It stays on
- * the tab, so it is seen without opening the settings. */
-function PendingNote(props: { state: ReturnType<typeof createRetention> }) {
+/** The warning that the file of the project is larger than `snapshots.warn_size_mb`, for as long
+ * as it is. */
+function SizeNote(props: { row: ProjectRow; state: ReturnType<typeof createRetention> }) {
   return (
     <Show when={props.state.answer.error ? undefined : props.state.answer.latest}>
       {(answer) => (
-        <Show when={deletedBy(answer(), answer().count) > 0}>
-          <Pending answer={answer()} />
+        <Show when={overLimit(props.row, answer())}>
+          {(bytes) => <SizeWarning bytes={bytes()} answer={answer()} />}
         </Show>
       )}
     </Show>
@@ -248,7 +249,8 @@ export function ScanTab(props: { row: ProjectRow }) {
       <ExternalJobs project={props.row.id} />
       <LeftOut row={props.row} />
       <SyntaxNotice row={props.row} />
-      <PendingNote state={retention} />
+      <AmbiguousNotice row={props.row} />
+      <SizeNote row={props.row} state={retention} />
       <RecentScans row={props.row} />
       <Snapshots row={props.row} />
     </div>

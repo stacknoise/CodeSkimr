@@ -1,13 +1,17 @@
-import { Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Code } from "../../shared/code/Code";
-import { SidePanel, SidePanelHead } from "../../shared/layout/SidePanel";
+import { ESCAPE_KEY } from "../../shared/keys/consts";
+import { useKeydown } from "../../shared/keys/keydown";
+import { useLayer } from "../../shared/keys/layers";
+import { useDialogFocus } from "../../shared/ui/dialogFocus";
+import { Modal } from "../../shared/ui/Modal";
 import { count, size, stamp } from "../projects/format";
 import { Button } from "../../shared/ui/Button";
-import { JSON_INDENT, JSON_PATH, TRANSPORT_LABELS } from "./consts";
-import { panelWidth } from "./layout";
-import type { McpCall } from "./types";
+import { loadMcpAnswer } from "./store";
+import { DETAIL_TITLE_ID, JSON_INDENT, JSON_PATH, TRANSPORT_LABELS } from "./consts";
+import type { McpAnswerOut, McpCall } from "./types";
 import styles from "./McpLogScreen.module.css";
 
 /** The parameters of a call as indented JSON, shown as text only: what an agent wrote is never
@@ -69,24 +73,83 @@ function Facts(props: { call: McpCall }) {
   );
 }
 
-/** The panel of one call: its facts and its parameters. The answer cannot be shown, because
- * answers are never stored; the button says so (UI principle: unavailable means greyed out with a
- * tooltip). */
-export function Detail(props: { call: McpCall; onClose: () => void }) {
+/** The stored answer of a call as text only (it can hold code and what an agent's tool wrote: never
+ * read as markup), after the button "Show answer" was pressed. */
+function AnswerView(props: { call: McpCall }) {
+  const [answer, setAnswer] = createSignal<McpAnswerOut | null>(null);
+  const [failed, setFailed] = createSignal(false);
+  const show = () => {
+    setFailed(false);
+    loadMcpAnswer(props.call.id).then(setAnswer, () => setFailed(true));
+  };
   return (
-    <SidePanel pane={panelWidth} label={t(I18N_KEYS.MCP_LOG_DETAIL_TITLE, { id: props.call.id })}>
+    <>
+      <Show when={answer() === null}>
+        <Button
+          disabled={!props.call.has_answer}
+          title={props.call.has_answer ? undefined : t(I18N_KEYS.MCP_LOG_DETAIL_ANSWER_HINT)}
+          onClick={show}
+        >
+          {t(I18N_KEYS.MCP_LOG_DETAIL_ANSWER)}
+        </Button>
+      </Show>
+      <Show when={failed()}>
+        <p class={styles.note} role="alert">
+          {t(I18N_KEYS.MCP_LOG_DETAIL_ANSWER_FAILED)}
+        </p>
+      </Show>
+      <Show when={answer()}>
+        {(read) => (
+          <>
+            <h3>{t(I18N_KEYS.MCP_LOG_DETAIL_ANSWER_TITLE)}</h3>
+            <pre class={styles.json}>{read().text}</pre>
+            <Show when={read().cut}>
+              <p class={styles.note}>{t(I18N_KEYS.MCP_LOG_DETAIL_ANSWER_CUT)}</p>
+            </Show>
+          </>
+        )}
+      </Show>
+    </>
+  );
+}
+
+/** The dialog of one call: its facts and its parameters. Escape and a click beside it close it,
+ * Tab stays inside, and the focus goes to the close button and back to the tool that opened it.
+ * The answer is read when its button is pressed, because lists carry no answer text; the button
+ * is greyed out with the reason if none is stored (UI principle, ADR 0273). */
+export function Detail(props: { call: McpCall; onClose: () => void }) {
+  let dialog: HTMLDivElement | undefined;
+  let close: HTMLButtonElement | undefined;
+  useLayer(() => true);
+  useKeydown((event) => {
+    if (event.key === ESCAPE_KEY) {
+      props.onClose();
+    }
+  });
+  useDialogFocus(
+    () => dialog,
+    () => close,
+  );
+  return (
+    <Modal
+      labelledBy={DETAIL_TITLE_ID}
+      onClose={props.onClose}
+      dialogRef={(el) => (dialog = el)}
+      boxClass={styles.detailDialog ?? ""}
+      scrimClass={styles.detailScrim ?? ""}
+    >
       <div class={styles.detailHead}>
-        <SidePanelHead title={t(I18N_KEYS.MCP_LOG_DETAIL_TITLE, { id: props.call.id })} />
-        <Button small onClick={props.onClose}>
+        <h2 id={DETAIL_TITLE_ID} class={styles.detailTitle}>
+          {t(I18N_KEYS.MCP_LOG_DETAIL_TITLE, { id: props.call.id })}
+        </h2>
+        <Button small ref={(el) => (close = el)} onClick={props.onClose}>
           {t(I18N_KEYS.MCP_LOG_DETAIL_CLOSE)}
         </Button>
       </div>
       <Facts call={props.call} />
       <h3>{t(I18N_KEYS.MCP_LOG_DETAIL_PARAMS)}</h3>
       <ParamsView call={props.call} />
-      <Button disabled title={t(I18N_KEYS.MCP_LOG_DETAIL_ANSWER_HINT)}>
-        {t(I18N_KEYS.MCP_LOG_DETAIL_ANSWER)}
-      </Button>
-    </SidePanel>
+      <AnswerView call={props.call} />
+    </Modal>
   );
 }

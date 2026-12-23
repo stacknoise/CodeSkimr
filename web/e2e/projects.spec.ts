@@ -48,7 +48,7 @@ test.describe("the project list", () => {
     });
     await expect(page.getByText(folder)).toBeVisible();
     await showTab(page, "Overview");
-    await expect(page.getByRole("cell", { name: "100 %" })).toBeVisible({ timeout: SCAN_MS });
+    await expect(page.getByRole("cell", { name: "100.00 %" })).toBeVisible({ timeout: SCAN_MS });
     await expect(page.getByRole("img", { name: SCANNED_STATE })).toBeVisible();
     await expect(page.getByRole("main").getByText(/^1 project · 1 type/)).toBeVisible();
     expect(await violations()).toEqual([]);

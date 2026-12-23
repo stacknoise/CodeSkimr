@@ -10,15 +10,17 @@ import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
 import { bridgesData, inputFor, previewBridges, saveFailed, saveRuleList } from "./bridges";
 import {
+  ALL_PROJECTS,
   DEFAULT_KIND,
   DIALOG_TITLE_ID,
   GLOB_ROWS,
   KINDS,
   NO_LANGUAGE,
+  NO_PROJECT,
   PREVIEW_DELAY_MS,
 } from "./consts";
 import { type BridgeDialog, closeDialog } from "./dialog";
-import { changed, inputOf, languageOf, ruleValid, sideOf, textOf } from "./edit";
+import { changed, inputOf, languageOf, projectOf, ruleValid, sideOf, textOf } from "./edit";
 import type { BridgesOut, RuleInput, SideOut } from "./types";
 import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
 import { TextInput } from "../../shared/ui/TextInput";
@@ -68,15 +70,42 @@ function LanguageSelect(props: { value: string; onChange: (value: string) => voi
   );
 }
 
-/** The fields of one side: the language and the two lists of globs. */
+/** The dropdown of the sub projects of a main project, in alphabetical order, after the choice
+ * "all" (ADR 0256). Nothing is chosen at first: a side must name its sub project. */
+function ProjectSelect(props: { value: string; onChange: (value: string) => void }) {
+  const names = () => sortedOptions(bridgesData()?.subs ?? [], (sub) => sub.name);
+  return (
+    <label class={styles.fld}>
+      <span class={styles.label}>{t(I18N_KEYS.BRIDGES_FIELD_PROJECT)}</span>
+      <Select value={props.value} onChange={(event) => props.onChange(event.currentTarget.value)}>
+        <option value={NO_PROJECT} disabled>
+          {t(I18N_KEYS.BRIDGES_PROJECT_CHOOSE)}
+        </option>
+        <option value={ALL_PROJECTS}>{t(I18N_KEYS.BRIDGES_PROJECT_ALL)}</option>
+        <For each={names()}>{(sub) => <option value={sub.path}>{sub.name}</option>}</For>
+      </Select>
+    </label>
+  );
+}
+
+/** The fields of one side: the sub project (main project only), the language and the two lists of
+ * globs. */
 function SideFields(props: { title: string; start: SideOut; onChange: (side: SideOut) => void }) {
   const [language, setLanguage] = createSignal(languageOf(props.start));
+  const [project, setProject] = createSignal(projectOf(props.start));
   const [paths, setPaths] = createSignal(textOf(props.start.paths));
   const [symbols, setSymbols] = createSignal(textOf(props.start.symbols));
-  createEffect(() => props.onChange(sideOf(language(), paths(), symbols())));
+  createEffect(() =>
+    props.onChange(
+      sideOf({ language: language(), project: project(), paths: paths(), symbols: symbols() }),
+    ),
+  );
   return (
     <fieldset class={styles.fld}>
       <legend class={styles.label}>{props.title}</legend>
+      <Show when={bridgesData()?.main === true}>
+        <ProjectSelect value={project()} onChange={setProject} />
+      </Show>
       <LanguageSelect value={language()} onChange={setLanguage} />
       <GlobField label={t(I18N_KEYS.BRIDGES_FIELD_PATHS)} value={paths()} onInput={setPaths} />
       <GlobField
@@ -177,7 +206,7 @@ function previewText(answer: BridgesOut | null, name: string): string {
   if (answer === null || rule === undefined) {
     return t(I18N_KEYS.BRIDGES_PREVIEW_INVALID);
   }
-  if (!answer.scanned) {
+  if (answer.scanned === false) {
     return t(I18N_KEYS.BRIDGES_PREVIEW_UNSCANNED);
   }
   const key = rule.code === null ? I18N_KEYS.BRIDGES_PREVIEW_LINKS : I18N_KEYS.BRIDGES_PREVIEW_WIDE;
@@ -298,7 +327,8 @@ export function RuleDialog(props: { project: number; target: BridgeDialog }) {
     }
     const others = all().filter((_, index) => index !== at);
     const accepted = props.target.draft !== null && !named(draft.rule());
-    return ruleValid(draft.rule(), others) && !accepted ? changed(all(), at, draft.rule()) : null;
+    const valid = ruleValid(draft.rule(), others, bridgesData()?.main === true);
+    return valid && !accepted ? changed(all(), at, draft.rule()) : null;
   });
   const preview = usePreview(props.project, rules, () => draft.rule().name);
   useDialog(

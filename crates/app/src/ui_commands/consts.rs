@@ -1,6 +1,5 @@
 //! Fixed values of the commands the browser UI uses.
 
-use codeskimr_application::ports::McpLogLevel;
 use codeskimr_codes::i18n;
 
 /// Id of the command that lists the projects.
@@ -77,8 +76,6 @@ pub const SYMBOLS_EXPLAIN: &str = "symbols.explain";
 pub const SYMBOLS_EXPLAIN_TITLE: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_TITLE;
 /// Description key of `symbols.explain`.
 pub const SYMBOLS_EXPLAIN_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_DESCRIPTION;
-/// Most lines of a file that the explanation reads; a longer file is not covered. Fixed limit (ADR 0221): bounds the file that an explanation reads.
-pub const EXPLAIN_FILE_MAX_LINES: u32 = 100_000;
 /// Id of the command that explains the code of a symbol with an AI provider (ADR 0187).
 pub const SYMBOLS_EXPLAIN_AI: &str = "symbols.explain_ai";
 /// Title key of `symbols.explain_ai`.
@@ -87,14 +84,6 @@ pub const SYMBOLS_EXPLAIN_AI_TITLE: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_AI_TITL
 pub const SYMBOLS_EXPLAIN_AI_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_AI_DESCRIPTION;
 /// Name of the log event that tells a text was sent to an AI provider (ADR 0187).
 pub const LOG_AI_EXPLAIN_SENT: &str = "ai_explain_sent";
-/// The word the answer names the AI view by.
-pub const MODE_AI: &str = "ai";
-/// The word the answer names the provider Anthropic by.
-pub const PROVIDER_ANTHROPIC: &str = "anthropic";
-/// The word the answer names a local model by.
-pub const PROVIDER_LOCAL: &str = "local";
-/// The word the answer names a missing provider by.
-pub const PROVIDER_NONE: &str = "none";
 /// The word the answer names the flow view by.
 pub const MODE_FLOW: &str = "flow";
 /// The mode of `symbols.explain` that answers with the code alone (ADR 0158).
@@ -247,19 +236,6 @@ pub const CANCEL_TITLE: &str = i18n::COMMAND_PROJECTS_CANCEL_TITLE;
 /// Description key of `projects.cancel`.
 pub const CANCEL_DESCRIPTION: &str = i18n::COMMAND_PROJECTS_CANCEL_DESCRIPTION;
 
-/// How a project's source is named on the wire.
-pub const KIND_FOLDER: &str = "folder";
-/// How a Git source is named on the wire.
-pub const KIND_GIT: &str = "git";
-/// `database.state` of a project whose file is there.
-pub const DATABASE_OK: &str = "ok";
-/// `database.state` of a registered project whose file is missing.
-pub const DATABASE_MISSING: &str = "missing";
-/// `database.state` of a project that is being removed.
-pub const DATABASE_REMOVING: &str = "removing";
-/// The state of a project file that cannot be opened.
-pub const DATABASE_UNREADABLE: &str = "unreadable";
-
 /// Title key of `explorer.outline`.
 pub const OUTLINE_TITLE: &str = i18n::COMMAND_EXPLORER_OUTLINE_TITLE;
 /// Description key of `explorer.outline`.
@@ -285,13 +261,6 @@ pub const AUTH_ME_DESCRIPTION: &str = i18n::COMMAND_AUTH_ME_DESCRIPTION;
 
 /// Longest chain of enclosing symbols in the breadcrumb. Fixed limit (ADR 0221): bounds one answer.
 pub const BREADCRUMB_DEPTH: usize = 8;
-
-/// Rating label of a value within the good range.
-pub const RATING_GOOD: &str = "good";
-/// Rating label of a value within the medium range.
-pub const RATING_MEDIUM: &str = "medium";
-/// Rating label of a value beyond the medium range.
-pub const RATING_POOR: &str = "poor";
 
 /// Id of the command that exports a project as one HTML page.
 pub const EXPORT_HTML: &str = "export.html";
@@ -601,18 +570,12 @@ pub const DATABASE_SIZES: &str = "projects.database_sizes";
 pub const DATABASE_SIZES_TITLE: &str = i18n::COMMAND_PROJECTS_DATABASE_SIZES_TITLE;
 /// Description key of `projects.database_sizes`.
 pub const DATABASE_SIZES_DESCRIPTION: &str = i18n::COMMAND_PROJECTS_DATABASE_SIZES_DESCRIPTION;
-/// Id of the command that reads how many scans a project keeps (ADR 0133).
+/// Id of the command that reads how many last scans a project lists (ADR 0155).
 pub const RETENTION_GET: &str = "retention.get";
 /// Title key of `retention.get`.
 pub const RETENTION_GET_TITLE: &str = i18n::COMMAND_RETENTION_GET_TITLE;
 /// Description key of `retention.get`.
 pub const RETENTION_GET_DESCRIPTION: &str = i18n::COMMAND_RETENTION_GET_DESCRIPTION;
-/// Id of the command that sets how many scans a project keeps (ADR 0133).
-pub const RETENTION_SET: &str = "retention.set";
-/// Title key of `retention.set`.
-pub const RETENTION_SET_TITLE: &str = i18n::COMMAND_RETENTION_SET_TITLE;
-/// Description key of `retention.set`.
-pub const RETENTION_SET_DESCRIPTION: &str = i18n::COMMAND_RETENTION_SET_DESCRIPTION;
 /// Id of the command that sets how many last scans a project lists (ADR 0155).
 pub const RETENTION_SET_RECENT: &str = "retention.set_recent";
 /// Title key of `retention.set_recent`.
@@ -888,34 +851,15 @@ pub const MCP_LOG_CLEAR: &str = "mcp_log.clear";
 pub const MCP_LOG_CLEAR_TITLE: &str = i18n::COMMAND_MCP_LOG_CLEAR_TITLE;
 /// Description key of `mcp_log.clear`.
 pub const MCP_LOG_CLEAR_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_CLEAR_DESCRIPTION;
-/// Id of the command that shows the MCP switch and the log settings.
-pub const MCP_LOG_SETTINGS: &str = "mcp_log.settings";
-/// Title key of `mcp_log.settings`.
-pub const MCP_LOG_SETTINGS_TITLE: &str = i18n::COMMAND_MCP_LOG_SETTINGS_TITLE;
-/// Description key of `mcp_log.settings`.
-pub const MCP_LOG_SETTINGS_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_SETTINGS_DESCRIPTION;
 /// Id of the command that returns the whole MCP log for saving.
 pub const MCP_LOG_EXPORT: &str = "mcp_log.export";
 /// Title key of `mcp_log.export`.
 pub const MCP_LOG_EXPORT_TITLE: &str = i18n::COMMAND_MCP_LOG_EXPORT_TITLE;
 /// Description key of `mcp_log.export`.
 pub const MCP_LOG_EXPORT_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_EXPORT_DESCRIPTION;
-/// Id of the command that changes the MCP switch or the log level.
-pub const MCP_LOG_SETTINGS_SET: &str = "mcp_log.settings_set";
-/// Title key of `mcp_log.settings_set`.
-pub const MCP_LOG_SETTINGS_SET_TITLE: &str = i18n::COMMAND_MCP_LOG_SETTINGS_SET_TITLE;
-/// Description key of `mcp_log.settings_set`.
-pub const MCP_LOG_SETTINGS_SET_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_SETTINGS_SET_DESCRIPTION;
 /// The version of the answers of the MCP log commands.
 pub const MCP_LOG_SCHEMA: u32 = 1;
 
-/// The levels of the MCP log, in the order of the settings (ADR 0131).
-pub const MCP_LOG_LEVELS: [McpLogLevel; 4] = [
-    McpLogLevel::Off,
-    McpLogLevel::Metadata,
-    McpLogLevel::ParamsShort,
-    McpLogLevel::ParamsFull,
-];
 /// Id of the command that shows the convention rules with their limits and switches (ADR 0134).
 pub const CONVENTIONS_RULES: &str = "conventions.rules";
 /// Title key of `conventions.rules`.
@@ -1110,6 +1054,9 @@ pub const INSTRUCTION_PATH_JOIN: &str = "/";
 
 /// Lines are stored from 0, the screen counts from 1 (one value for every crate, issue #784).
 pub use codeskimr_domain::LINE_OFFSET;
+pub use codeskimr_screens::consts::{
+    FORM_OUTLINE, FORM_OVERVIEW, FORM_WHOLE, OUTPUT_EXPLANATION, OUTPUT_PSEUDOCODE,
+};
 
 /// Id of the command that tells how the AI explanation is set up (ADR 0187).
 pub const EXPLAIN_AI_STATUS: &str = "explain_ai.status";
@@ -1147,10 +1094,6 @@ pub const EXPLAIN_AI_ENDPOINT_MAX_CHARS: usize = 200;
 pub const EXPLAIN_AI_TIMEOUT_MIN_SECONDS: u32 = 5;
 /// Longest wait for the answer of the AI provider that can be saved, in seconds (one hour). Fixed limit (ADR 0221): the upper bound that validates a setting.
 pub const EXPLAIN_AI_TIMEOUT_MAX_SECONDS: u32 = 3600;
-/// Most requests to the AI provider that run at the same time; a further one is refused (ADR 0199). Default, tunable (ADR 0221): how many requests to the provider run at once.
-pub const EXPLAIN_AI_MAX_PARALLEL: usize = 2;
-/// Most bytes of the text so far of a request that runs that are handed to the screen (ADR 0200). Fixed limit (ADR 0221): bounds what is handed to the screen.
-pub const EXPLAIN_AI_PARTIAL_MAX_BYTES: usize = 262_144;
 /// Fewest tokens an answer of the AI provider may be given, as saved. Fixed limit (ADR 0221): the lower bound that validates a setting.
 pub const EXPLAIN_AI_TOKENS_MIN: u32 = 256;
 /// Most tokens an answer of the AI provider may be given, as saved. Fixed limit (ADR 0221): the upper bound that validates a setting.
@@ -1178,13 +1121,3 @@ pub const SEQUENCE_DEFAULT_DEPTH: u32 = 3;
 pub const SEQUENCE_MAX_DEPTH: u32 = 6;
 /// The most calls one sequence lists; the rest is counted as cut. Default, tunable (ADR 0221): the size of the result list.
 pub const SEQUENCE_MAX_CALLS: usize = 200;
-
-/// The word the answer names the output "explanation" by.
-pub const OUTPUT_EXPLANATION: &str = "explanation";
-/// The word the answer names the output "pseudocode" by.
-pub const OUTPUT_PSEUDOCODE: &str = "pseudocode";
-
-/// The form of the text that is sent: the whole text of the symbol (ADR 0228).
-pub const FORM_WHOLE: &str = "whole";
-/// The form of the text that is sent: the outline of a long type (ADR 0228).
-pub const FORM_OUTLINE: &str = "outline";

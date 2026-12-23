@@ -20,6 +20,7 @@
 //! `doc_summary` tags to keep only the summary of a documentation comment and
 //! `visibility.parent_defaults` for the visibility of declarations without a keyword.
 
+mod allowed_literals;
 mod analyzer;
 mod annotation_macro;
 mod argument_range;
@@ -38,6 +39,7 @@ mod fingerprints;
 mod flow;
 mod function_export_macro;
 mod function_type_annotation;
+mod generics;
 mod grammar;
 mod highlight;
 mod import_filter;
@@ -46,6 +48,8 @@ mod lines;
 mod location;
 mod macro_line;
 mod manifest;
+#[cfg(test)]
+mod manifest_signature_tests;
 mod metrics;
 mod modules;
 #[cfg(test)]
@@ -57,6 +61,7 @@ mod packs;
 mod pattern_languages;
 mod references;
 mod scopes;
+mod signature_languages;
 mod symbols;
 mod syntax_problems;
 mod test_code;
@@ -74,4 +79,5 @@ pub use manifest::Tier;
 pub use pack::LanguagePack;
 pub use packs::{LanguagePacks, PackSummary, tiers};
 pub use pattern_languages::PackPatternLanguages;
+pub use signature_languages::PackSignatureLanguages;
 pub use tools::PackTools;

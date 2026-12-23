@@ -28,19 +28,19 @@ import {
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/change");
 const HISTORY_SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/scan-history");
 const BEFORE = [
-  "namespace Shop.Pricing;",
+  "namespace Shop.Pricing {",
   "public class Price { public decimal Round(decimal value) { return value; } }",
-  "public class Legacy { public decimal Calculate() { return 1; } }",
-  "namespace Shop.Checkout;",
-  "public class Flow { public decimal Total(Shop.Pricing.Price price) { return price.Round(1); } }",
+  "public class Legacy { public decimal Calculate() { return 1; } } }",
+  "namespace Shop.Checkout {",
+  "public class Flow { public decimal Total(Shop.Pricing.Price price) { return price.Round(1); } } }",
   "",
 ].join("\n");
 const AFTER = [
-  "namespace Shop.Pricing;",
+  "namespace Shop.Pricing {",
   "public class Price { public double Round(decimal value) { return 1; } }",
-  "public class Discount { public decimal Apply() { return 1; } }",
-  "namespace Shop.Checkout;",
-  "public class Flow { public decimal Total(Shop.Pricing.Price price) { return price.Round(1); } }",
+  "public class Discount { public decimal Apply() { return 1; } } }",
+  "namespace Shop.Checkout {",
+  "public class Flow { public decimal Total(Shop.Pricing.Price price) { return price.Round(1); } } }",
   "",
 ].join("\n");
 
@@ -183,7 +183,7 @@ test("every scan is a row of the last scans, a scan without changes adds no snap
   );
 });
 
-test("a project keeps the number of scans it was set to, at once, and the next scan deletes the rest", async ({
+test("no number limits the snapshots: the settings only list the last scans and say who deletes snapshots", async ({
   page,
   harness,
 }) => {
@@ -193,22 +193,16 @@ test("a project keeps the number of scans it was set to, at once, and the next s
   await expect(rows).toHaveCount(2);
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  const card = dialog.getByRole("region", { name: "Kept snapshots" });
-  const kept = card.getByRole("group", { name: "Keep this many snapshots" });
-  await kept.getByRole("spinbutton").fill("1");
-  await kept.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(card.getByText("1 older snapshot is deleted by the next scan.")).toBeVisible();
-  await expect(card.getByText(/Number of this project/)).toBeVisible();
-  // The warning stays on the tab when the window is closed.
+  const card = dialog.getByRole("region", { name: "Last scans and snapshots" });
+  await expect(
+    card.getByRole("group", { name: "Keep this many last scans in the list" }),
+  ).toBeVisible();
+  await expect(card.getByRole("group", { name: "Keep this many snapshots" })).toHaveCount(0);
+  await expect(card.getByText(/Snapshots are never deleted by a number/)).toBeVisible();
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
-  await expect(page.getByText("1 older snapshot is deleted by the next scan.")).toBeVisible();
-  await expect(rows).toHaveCount(2);
+  await expect(page.getByText(/older snapshots? (is|are) deleted by the next scan/)).toHaveCount(0);
   await startScan(page);
-  // The scan found nothing changed, and it still deleted the first snapshot: what is left is the
-  // newest one (1 file changed), confirmed by that scan.
-  await expect(rows).toHaveCount(1, { timeout: SCAN_MS });
-  await expect(rows.first().locator("td").nth(2)).toHaveText("1");
-  await expect(rows.first().locator("td").nth(5)).toHaveText("2");
+  await expect(rows).toHaveCount(2, { timeout: SCAN_MS });
 });
 
 const MANY = 120;
@@ -413,7 +407,7 @@ test("the button column of the stored snapshots is a column of its own and every
   await expect(grey).toHaveAttribute("title", /current snapshot/);
 
   // A snapshot names how many files it holds.
-  await expect(region.locator("tbody tr").first().locator("td").nth(3)).not.toHaveText("—");
+  await expect(region.locator("tbody tr").first().locator("td").nth(5)).not.toHaveText("—");
 });
 
 test("Back from another screen finds the filter, the sort, the row and the scroll of Change (ADR 0157)", async ({

@@ -7,6 +7,7 @@ import { BareButton, Button } from "../../shared/ui/Button";
 import { ToggleGroup } from "../../shared/ui/ToggleGroup";
 import { deleteAnnotation, updateAnnotation } from "./api";
 import {
+  boardCriticalList,
   boardNoteList,
   boardNotesFailed,
   boardNotesNext,
@@ -165,6 +166,42 @@ function NoteCard(props: { project: number; note: Annotation }) {
   );
 }
 
+/** A critical mark as a card: the symbol, the reason if there is one, who marked it and when. */
+function CriticalCard(props: { project: number; mark: Annotation }) {
+  return (
+    <li class={styles.card}>
+      <SymbolButton project={props.project} item={props.mark} />
+      <Show when={props.mark.text}>
+        {(text) => (
+          <p class={styles.task}>
+            <RichText text={text()} />
+          </p>
+        )}
+      </Show>
+      <p class={styles.text}>
+        <span class={styles.done}>
+          {t(I18N_KEYS.ANNOTATIONS_BY, {
+            author: props.mark.author,
+            date: shortDate(props.mark.updated, currentLanguage()),
+          })}
+        </span>
+      </p>
+      <DeleteButton project={props.project} item={props.mark} />
+    </li>
+  );
+}
+
+/** The critical symbols of the project as a list of cards. */
+function CriticalList(props: { project: number }) {
+  return (
+    <ul class={cx(styles.cards, styles.notes)}>
+      <For each={boardCriticalList()}>
+        {(mark) => <CriticalCard project={props.project} mark={mark} />}
+      </For>
+    </ul>
+  );
+}
+
 /** The notes of the project as a list of cards. */
 function NoteList(props: { project: number }) {
   return (
@@ -202,7 +239,7 @@ function Card(props: { project: number; task: Annotation }) {
       <Show when={props.task.text}>
         {(text) => (
           <p class={styles.text}>
-            <RichText text={text()} />
+            <RichText text={text()} origin={props.task.origin} />
           </p>
         )}
       </Show>
@@ -287,6 +324,10 @@ function Head(props: {
             id: VIEW.notes,
             text: t(I18N_KEYS.BOARD_CHIP_NOTES, { count: boardNoteTotal() }),
           },
+          {
+            id: VIEW.critical,
+            text: t(I18N_KEYS.BOARD_CHIP_CRITICAL, { count: boardCriticalList().length }),
+          },
         ]}
         value={props.view}
         onChange={props.onView}
@@ -304,6 +345,12 @@ export function BoardContent(props: { project: number; view: BoardView; tasks: A
   return (
     <InProject project={props.project}>
       <Switch>
+        <Match when={props.view === VIEW.critical && boardCriticalList().length === 0}>
+          <p class={styles.note}>{t(I18N_KEYS.BOARD_EMPTY_CRITICAL)}</p>
+        </Match>
+        <Match when={props.view === VIEW.critical}>
+          <CriticalList project={props.project} />
+        </Match>
         <Match when={props.view === VIEW.notes && boardNoteList().length === 0}>
           <p class={styles.note}>{t(I18N_KEYS.BOARD_EMPTY_NOTES)}</p>
         </Match>

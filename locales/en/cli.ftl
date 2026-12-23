@@ -23,6 +23,7 @@ cli-cmd-serve = Start the local server without opening a browser
 cli-serve-listening = Listening on { $url }. Stop with Ctrl+C.
 cli-start-keep-open = Keep this window open as long as you use CodeSkimr.
 cli-start-tray = CodeSkimr runs in the system tray now. The browser opens in a moment; the first start can take longer. Open the menu of the tray icon to show the browser or the log, or to quit. Log: { $log }
+cli-arg-autostart = As at the start with the login: run in the tray without opening the browser
 cli-arg-console = Stay in this console window instead of running in the system tray
 cli-tray-open = Open CodeSkimr
 cli-tray-log = Show log
@@ -37,7 +38,7 @@ cli-arg-data-dir = Folder for the database and the Git cache
 cli-arg-config = User configuration file
 cli-arg-set = Override a setting for this run, for example metrics.cyclomatic_good_max=4
 cli-arg-languages = Folder with the language packs
-cli-credentials-hint = Secrets in a Git URL (user info, query or fragment) are not accepted: they would be stored and printed. Use a Git credential helper or an SSH key.
+cli-credentials-hint = Secrets in a Git URL (user info, query or fragment) are not accepted: they would be stored and printed. Store a login with `codeskimr credential` instead, or use an SSH key.
 cli-arg-watch = Keep running after the scan and scan again when files change
 cli-watch-started = Watching for changes. Press Ctrl+C to stop.
 cli-watch-updated = { $changed } changed files scanned again in { $millis } ms.
@@ -84,6 +85,7 @@ cli-check-baseline-written = Baseline written: { $count ->
    *[other] { $count } findings
 } in .codeskimr-conventions-baseline.toml.
 cli-check-not-checked = Not checked yet: { $codes }.
+cli-check-not-checked-languages = In brackets: the languages whose pack does not report the rule, with the number of their unjudged files.
 cli-check-layers-hint = The layer rule { $code } is not judged by check; run `codeskimr rules` for it.
 cli-check-unmatched = No file matches { $path }. Check the path.
 cli-cmd-open = Open CodeSkimr in the browser (the local server must be running)
@@ -362,7 +364,7 @@ cli-cmd-snapshots = List the snapshots of a project that are kept, with time, co
 cli-cmd-compare = Compare two snapshots of a project: the symbols that were added, removed, changed or moved, the new layer violations and cycles, and the critical symbols the difference touches
 cli-cmd-change = Show what the difference between two scans hits: for every removed symbol and every symbol whose signature or visibility changed, its direct usages, and those that were not touched (the answer of the MCP tool impact_of_diff)
 cli-arg-compare-project = Id of the project, or the folder or Git URL it was scanned from (default: the current folder)
-cli-arg-compare-base = Id of the older snapshot (default: the snapshot before the target); `codeskimr scans` lists the ids
+cli-arg-compare-base = The older state: the id of a snapshot, or `tag:NAME`, `commit:HASH`, `branch:NAME` for a state a scan read (default: the snapshot before the target); `codeskimr snapshots` shows ids, tags and branches
 cli-arg-compare-target = Id of the newer snapshot (default: the newest snapshot)
 cli-arg-markdown = Print the answer as Markdown for a comment on a pull request; cannot be combined with --json
 cli-arg-change-match = Only symbols whose qualified name contains this text, ignoring case; applied before the lists are cut, so it finds every hit
@@ -402,6 +404,12 @@ cli-query-modules-flag-violations = { $count ->
 cli-query-modules-cycles = Cycles: { $shown }
 cli-query-modules-cycle = { $modules } modules in a ring: { $chain }
 cli-query-modules-resolve = Ending it takes away { $from } -> { $to } ({ $count ->
+    [one] 1 place
+   *[other] { $count } places
+})
+cli-query-modules-possible-cycles = Possible cycles (only through probable references): { $shown }
+cli-query-modules-possible-cycle = { $modules } modules in a possible ring: { $chain }
+cli-query-modules-unsure = Only probable: { $from } -> { $to } ({ $count ->
     [one] 1 place
    *[other] { $count } places
 })
@@ -476,16 +484,8 @@ cli-bridges-link = { $from } ({ $fromPath }) uses { $to } ({ $toPath })
 cli-bridges-unscanned = There is no scan yet, so the rules link nothing so far. Scan the project to see the links.
 cli-bridges-rule-unscanned = { $name } ({ $kind }, { $contract })
 # The command retention (ADR 0133).
-cli-cmd-retention = Show or set how many snapshots a project keeps; a project without its own number keeps snapshots.retention_count. Saving a number deletes nothing: the next scan deletes the older snapshots
-cli-arg-retention-set = Keep this many snapshots (at least 1, at most the limit snapshots.retention_max or the default if that is larger)
-cli-arg-retention-default = Go back to the default number of snapshots.retention_count
-cli-arg-retention-yes = Save a number that deletes snapshots without asking
-cli-retention-line = Kept snapshots: { $count } ({ $source }), the project holds { $kept } now, at most { $max } can be set
-cli-retention-own = number of the project
-cli-retention-default = default snapshots.retention_count
-cli-retention-saved = Saved. { $deleted } older snapshots are deleted by the next scan.
-cli-retention-saved-none = Saved. The next scan deletes nothing.
-cli-retention-confirm = Not saved: { $deleted } older snapshots would be deleted by the next scan. Run the command again with --yes to confirm.
+cli-cmd-retention = Show or set how many last scans a project lists in the list "Last scans"; snapshots are never deleted by a number, only by you in the list
+cli-retention-saved = Saved.
 cli-arg-retention-recent = Keep this many scans in the list "Last scans" (at least 1, at most the limit scans.recent_max or the default if that is larger)
 cli-arg-retention-recent-default = Go back to the default number of scans.recent_count for the last scans
 cli-retention-recent-line = Last scans: { $count } ({ $source }), at most { $max } can be set
@@ -588,3 +588,6 @@ cli-mcp-stats-tool = { $tool }: { $calls } calls, { $errors } failed, answer med
 cli-mcp-stats-never = Never called: { $tools }
 cli-mcp-stats-all-called = Every tool of the server was called at least once.
 cli-mcp-stats-list = Tool list: { $offered } tools, { $bytes } bytes, about { $tokens } tokens per session.
+cli-cmd-agent-setup = Print the texts that set an agent up for a project: the entry of the MCP server, instructions for CLAUDE.md and example hooks. Nothing is written
+cli-agent-setup-part = Put this into { $file }:
+cli-agent-setup-note = CodeSkimr wrote nothing: copy the texts into your files yourself.

@@ -16,6 +16,9 @@ export interface Route {
   icon: IconName;
   /** The screen shows the data of a project, so it stays shut until one is open. */
   needsProject?: boolean;
+  /** The screen also works for a main project, which holds no data of its own (ADR 0256); every
+   * other screen that needs a project stays shut while a main project is open. */
+  worksForMain?: boolean;
   /** What a scan of the open project does to the button (see `railLock.ts`): `any` shuts it
    * while any scan of the project runs, `first` only while the project has no finished scan yet.
    * Without it the screen stays usable during a scan. */
@@ -41,6 +44,9 @@ export const COMPARE_ROUTE = {
   path: "/compare",
   label: I18N_KEYS.SYMBOLCOMPARE_TITLE,
 } as const;
+/** The tickets that commit messages name (mock 127); it is reached from the history of the
+ * explorer panel, so it has no button in the rail. */
+export const TICKETS_ROUTE = { path: "/tickets", label: I18N_KEYS.TICKETS_TITLE } as const;
 /** The list of the error codes to look up; it is reached from the settings, so it has no button in
  * the rail. */
 export const CODES_ROUTE = { path: "/codes", label: I18N_KEYS.CODES_TITLE } as const;
@@ -107,6 +113,7 @@ export const BRIDGES_ROUTE: Route = {
   label: I18N_KEYS.NAV_BRIDGES,
   icon: "bridge",
   needsProject: true,
+  worksForMain: true,
   scanLock: "first",
 };
 /** The layers of the project: where they are set from its namespaces (ADR 0065, ADR 0112). */
@@ -154,6 +161,7 @@ export const INSTRUCTIONS_ROUTE: Route = {
   label: I18N_KEYS.NAV_INSTRUCTIONS,
   icon: "instructions",
   needsProject: true,
+  worksForMain: true,
 };
 /** The questions "does this exist already?" of the MCP tools, for a person (issue #892). */
 export const LOOKUP_ROUTE: Route = {
@@ -190,6 +198,7 @@ export const SETTINGS_ROUTE: Route = {
 export const RAIL_OWNER: Record<string, string> = {
   [USAGES_ROUTE.path]: GRAPH_ROUTE.path,
   [COMPARE_ROUTE.path]: EXPLORER_ROUTE.path,
+  [TICKETS_ROUTE.path]: EXPLORER_ROUTE.path,
 };
 
 /** Paths of the screens that show the data of a project; the usages screen has no button of its
@@ -213,6 +222,7 @@ export const PROJECT_PATHS: readonly string[] = [
   PATTERN_PLACES_ROUTE.path,
   USAGES_ROUTE.path,
   COMPARE_ROUTE.path,
+  TICKETS_ROUTE.path,
 ];
 
 /** Screens in the upper part of the rail. */

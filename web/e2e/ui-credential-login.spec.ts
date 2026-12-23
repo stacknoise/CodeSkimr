@@ -4,12 +4,11 @@
 // `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/credential-login/ (`ui-*.png`).
 import path from "node:path";
 import type { Page } from "@playwright/test";
-import { addScannedProject, expect, shot, test, type Harness } from "./fixtures";
+import { expect, shot, test } from "./fixtures";
+import { openSettingsTab } from "./settings-page";
 
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/credential-login");
 const THEMES = ["hell", "petrol", "dunkel"];
-let counter = 0;
-const SOURCE = "namespace Shop;\npublic class Item {}\n";
 const WAITING = {
   id: "work-github",
   state: "waiting",
@@ -21,17 +20,7 @@ const WAITING = {
 
 /** Opens the tab "Access" in `theme` and the dialog of the sign-in. */
 async function openDialog(page: Page, harness: unknown, theme: string) {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.addInitScript((value) => localStorage.setItem("codeskimr.theme", value), theme);
-  const added = await addScannedProject(
-    page,
-    harness as Harness,
-    `login${theme}${(counter += 1)}`,
-    SOURCE,
-  );
-  await added.click({ position: { x: 4, y: 4 } });
-  await page.locator('a[aria-label="Settings"]').click();
-  await page.getByRole("tab", { name: "Access" }).click();
+  await openSettingsTab(page, harness, { theme, prefix: "login", tab: "Access" });
   await page.getByRole("button", { name: "Sign in with GitHub or GitLab" }).click();
   return page.getByRole("dialog", { name: "Sign in with GitHub or GitLab" });
 }

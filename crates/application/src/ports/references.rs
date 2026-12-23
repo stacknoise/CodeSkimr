@@ -104,6 +104,22 @@ pub trait ReferencePlaces: Send + Sync {
         visit: &mut dyn FnMut(ReferencePlace),
     ) -> Result<(), CodedError>;
 
+    /// Hands each reference that is `probable` and not checked by level 2, of any kind, to
+    /// `visit`, in the order of file, range and target: the rows from which the places of
+    /// `RES-301` are made (`resolve::AmbiguousCollector`). A store that does not know them hands
+    /// out none.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn for_each_ambiguous_reference(
+        &self,
+        snapshot: SnapshotId,
+        visit: &mut dyn FnMut(ReferencePlace),
+    ) -> Result<(), CodedError> {
+        let _ = (snapshot, visit);
+        Ok(())
+    }
+
     /// The namespaces of the snapshot and the references between them, not collapsed: the
     /// modules of the cycle rule (ADR 0105).
     ///
@@ -117,6 +133,17 @@ pub trait ReferencePlaces: Send + Sync {
     /// # Errors
     /// A coded failure of the `STO` group.
     fn file_edges(&self, snapshot: SnapshotId) -> Result<Vec<FileEdge>, CodedError> {
+        let _ = snapshot;
+        Ok(Vec::new())
+    }
+
+    /// The pairs of different files with a certain or a probable reference between them (one
+    /// edge each, count one), so that the change coupling counts every call in the code as a
+    /// dependency (ADR 0220). A store that does not know them answers none.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn file_links(&self, snapshot: SnapshotId) -> Result<Vec<FileEdge>, CodedError> {
         let _ = snapshot;
         Ok(Vec::new())
     }

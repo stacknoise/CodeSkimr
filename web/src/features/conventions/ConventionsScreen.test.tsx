@@ -20,9 +20,11 @@ import { answer, fetchMock, useServerSession } from "../../tests/commands";
 import { ConventionsScreen } from "./ConventionsScreen";
 import { resetConventions } from "./conventions";
 import { ADDRESS, RULE_ALL, SEVERITY_ALL, TAB } from "./consts";
-import { setFindingFilter } from "./FindingsFilter";
+import { FindingsFilter, findingFilter, setFindingFilter } from "./FindingsFilter";
 import { resetRuleSettings } from "./ruleSettings";
 import { showTab } from "./tab";
+import { splitName } from "../change/names";
+import { measureOf } from "./order";
 import type { ConventionsOut, Finding } from "./types";
 
 useServerSession();
@@ -53,7 +55,10 @@ function finding(over: Partial<Finding>): Finding {
   };
 }
 
-const ANSWER: ConventionsOut = {
+/** What a test serves: the answer of the check and the findings the server keeps for the windows. */
+type Served = ConventionsOut & { findings: Finding[] };
+
+const ANSWER: Served = {
   files_checked: 212,
   total: 3,
   known: 0,
@@ -91,10 +96,15 @@ const ANSWER: ConventionsOut = {
   unchecked: [{ path: "docs/old.vb", code: "PRS-501" }],
   unmatched: [],
   not_checked: ["CHK-101"],
+  not_checked_languages: [{ code: "CHK-101", language: "dart", files: 3 }],
 };
 
 const RULES = {
   file_version: "1",
+  allowed_numbers: ["0", "1"],
+  default_allowed_numbers: ["0", "1"],
+  default_allowed_strings: [""],
+  allowed_strings: [""],
   rules: [
     {
       id: "CHK-101",
@@ -165,12 +175,71 @@ const RULES = {
   ],
 };
 
-function serveCheck(body: unknown = ANSWER, status = 200) {
-  fetchMock.mockImplementation((path: string) =>
-    Promise.resolve(
-      String(path).endsWith("conventions.rules") ? answer(RULES) : answer(body, status),
-    ),
+/** The value of a finding in a column, as the server sorts by it. */
+function columnValue(item: Finding, column: string): string | number {
+  const { short, owner } = splitName(item.symbol);
+  const values: Record<string, string | number> = {
+    rule: item.code,
+    symbol: short,
+    owner,
+    path: item.path,
+    line: item.line,
+    measure: measureOf(item),
+  };
+  return values[column] ?? "";
+}
+
+/** What the server answers to `conventions.findings`: the filter, the sort and the cut, made on
+ * all findings it keeps (the real one is tested in Rust). */
+function windowOf(all: readonly Finding[], input: Record<string, unknown>) {
+  const listed = all.filter((item) => input.show_known === true || item.known !== true);
+  const text = String(input.text ?? "").toLowerCase();
+  const passing = listed.filter(
+    (item) =>
+      (input.rule === undefined || item.code === input.rule) &&
+      (input.severity === undefined || item.severity === input.severity) &&
+      (text === "" ||
+        item.symbol.toLowerCase().includes(text) ||
+        item.path.toLowerCase().includes(text)),
   );
+  const sign = input.descending === true ? -1 : 1;
+  const sorted =
+    typeof input.sort === "string"
+      ? [...passing].sort((a, b) => {
+          const [x, y] = [columnValue(a, String(input.sort)), columnValue(b, String(input.sort))];
+          const order = typeof x === "number" ? x - Number(y) : String(x).localeCompare(String(y));
+          return order * sign;
+        })
+      : passing;
+  const offset = Number(input.offset ?? 0);
+  const end = offset + Number(input.limit ?? 100);
+  return {
+    findings: sorted.slice(offset, end),
+    shown: sorted.length,
+    listed: listed.length,
+    rules: [...new Set(listed.map((item) => item.code))].sort(),
+    severities: [...new Set(listed.map((item) => item.severity))].sort(),
+    offset,
+    next_offset: end < sorted.length ? end : null,
+  };
+}
+
+function serveCheck(
+  body: Partial<Served> | { code: string } = ANSWER,
+  status = 200,
+  others: Record<string, Response> = {},
+) {
+  const { findings = [], ...checked } = body as Partial<Served>;
+  fetchMock.mockImplementation((path: string, init?: { body?: string }) => {
+    const id = String(path);
+    const other = Object.entries(others).find(([command]) => id.endsWith(command));
+    if (other) return Promise.resolve(other[1]);
+    if (id.endsWith("conventions.rules")) return Promise.resolve(answer(RULES));
+    if (id.endsWith("conventions.findings")) {
+      return Promise.resolve(answer(windowOf(findings, JSON.parse(init?.body ?? "{}"))));
+    }
+    return Promise.resolve(answer({ ...checked, findings: [] }, status));
+  });
 }
 
 /** The table of findings, not the table of rules below it. */
@@ -181,6 +250,12 @@ const places = () =>
     .getAllByRole("row")
     .slice(1)
     .map((row) => within(row).getAllByRole("cell")[3]?.textContent);
+
+/** The sort of each call that asked for a window of findings, in order. */
+const sortsAsked = () =>
+  fetchMock.mock.calls
+    .filter(([path]) => String(path).endsWith("conventions.findings"))
+    .map(([, init]) => JSON.parse((init as { body?: string }).body ?? "{}").sort);
 
 /** The calls of the check itself, not of the table of rules. */
 const checkCalls = () =>
@@ -213,11 +288,12 @@ describe("the screen Conventions", () => {
     expect(screen.getByText("91 % like")).toBeInTheDocument();
     expect(screen.getByText("Cognitive complexity 19, at most 15")).toBeInTheDocument();
     expect(screen.getByText(/Not checked by this check.*CHK-101/)).toBeInTheDocument();
+    expect(screen.getByText("CHK-101: dart, 3 files without a verdict")).toBeInTheDocument();
     expect(screen.getByText("docs/old.vb PRS-501")).toBeInTheDocument();
   });
 
   it("marks each finding with its severity and counts errors, warnings and notes apart", async () => {
-    const mixed: ConventionsOut = {
+    const mixed: Served = {
       ...ANSWER,
       by_severity: { error: 1, warning: 1, info: 1 },
       findings: [
@@ -271,14 +347,22 @@ describe("the screen Conventions", () => {
       within(findingsTable().getAllByRole("rowgroup")[1] as HTMLElement)
         .getAllByRole("row")
         .map((row) => within(row).getAllByRole("cell")[3]?.textContent);
-    expect(places()).toEqual(["src/a.rs", "src/web/format.ts", "src/rules/judge.rs"]);
+    await waitFor(() =>
+      expect(places()).toEqual(["src/a.rs", "src/web/format.ts", "src/rules/judge.rs"]),
+    );
     fireEvent.click(screen.getByRole("button", { name: "File" }));
-    expect(places()).toEqual(["src/a.rs", "src/rules/judge.rs", "src/web/format.ts"]);
+    await waitFor(() =>
+      expect(places()).toEqual(["src/a.rs", "src/rules/judge.rs", "src/web/format.ts"]),
+    );
     fireEvent.click(screen.getByRole("button", { name: /File/ }));
-    expect(places()).toEqual(["src/web/format.ts", "src/rules/judge.rs", "src/a.rs"]);
+    await waitFor(() =>
+      expect(places()).toEqual(["src/web/format.ts", "src/rules/judge.rs", "src/a.rs"]),
+    );
     // The third press takes the sort away again: the order of the server comes back.
     fireEvent.click(screen.getByRole("button", { name: /File/ }));
-    expect(places()).toEqual(["src/a.rs", "src/web/format.ts", "src/rules/judge.rs"]);
+    await waitFor(() =>
+      expect(places()).toEqual(["src/a.rs", "src/web/format.ts", "src/rules/judge.rs"]),
+    );
   });
 
   it("sorts the column Function by the plain name and the column Line in file from the smallest line", async () => {
@@ -292,16 +376,16 @@ describe("the screen Conventions", () => {
     const functions = column(1);
     const lines = column(4);
     // `a::run` is sorted as `run`: the owner in front of the name does not count.
-    expect(functions()).toEqual(["run", "formatBytes", "judge_layer"]);
+    await waitFor(() => expect(functions()).toEqual(["run", "formatBytes", "judge_layer"]));
     fireEvent.click(screen.getByRole("button", { name: "Function" }));
-    expect(functions()).toEqual(["formatBytes", "judge_layer", "run"]);
+    await waitFor(() => expect(functions()).toEqual(["formatBytes", "judge_layer", "run"]));
     // A line is not a measure: the first press starts with the smallest one.
     fireEvent.click(screen.getByRole("button", { name: "Line in file" }));
-    expect(lines()).toEqual(["10", "40", "203"]);
-    fireEvent.click(screen.getByRole("button", { name: /Line/ }));
-    expect(lines()).toEqual(["203", "40", "10"]);
+    await waitFor(() => expect(lines()).toEqual(["10", "40", "203"]));
+    fireEvent.click(screen.getByRole("button", { name: /^Line in file/ }));
+    await waitFor(() => expect(lines()).toEqual(["203", "40", "10"]));
     // The third press takes the sort away, which the next test relies on (the sort is kept).
-    fireEvent.click(screen.getByRole("button", { name: /Line/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Line in file/ }));
   });
 
   it("shows the symbol that holds a function and sorts by it", async () => {
@@ -313,14 +397,14 @@ describe("the screen Conventions", () => {
         .getAllByRole("row")
         .map((row) => within(row).getAllByRole("cell")[2]?.textContent);
     // `a::run` lives in `a`; a function without an owner shows an empty cell.
-    expect(owners()).toEqual(["a", "", ""]);
+    await waitFor(() => expect(owners()).toEqual(["a", "", ""]));
     fireEvent.click(screen.getByRole("button", { name: "Path" }));
-    expect(owners()).toEqual(["", "", "a"]);
+    await waitFor(() => expect(owners()).toEqual(["", "", "a"]));
     fireEvent.click(screen.getByRole("button", { name: /Path/ }));
-    expect(owners()).toEqual(["a", "", ""]);
+    await waitFor(() => expect(owners()).toEqual(["a", "", ""]));
     // The third press takes the sort away again, so the next tests see the order of the server.
     fireEvent.click(screen.getByRole("button", { name: /Path/ }));
-    expect(owners()).toEqual(["a", "", ""]);
+    await waitFor(() => expect(owners()).toEqual(["a", "", ""]));
   });
 
   it("says that nothing was found and still names what was not checked", async () => {
@@ -343,9 +427,10 @@ describe("the screen Conventions", () => {
     render(() => <ConventionsScreen />);
     fireEvent.click(screen.getByRole("button", { name: "Check now" }));
     expect(await screen.findByText(/1 known/)).toBeInTheDocument();
+    await screen.findByText("src/a.rs");
     expect(findingsTable().queryByText("fn")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("switch"));
-    expect(findingsTable().getByText("fn")).toBeInTheDocument();
+    await waitFor(() => expect(findingsTable().getByText("fn")).toBeInTheDocument());
   });
 
   it("asks before it writes the baseline and checks again afterwards", async () => {
@@ -389,14 +474,38 @@ describe("the screen Conventions", () => {
     expect(body["right"]).toEqual({ path: "src/shared/size.ts", first_line: 12, last_line: 30 });
   });
 
-  it("shows the copied function as a link into the explorer, its path and the file apart", async () => {
+  it("shows the copied function as a link and its path, file and line in columns of their own", async () => {
     serveCheck();
     render(() => <ConventionsScreen />);
     await check();
     expect(screen.getByText("91 % like")).toBeTruthy();
     expect(screen.getByRole("button", { name: "humanSize" })).toBeTruthy();
-    expect(screen.getByText("shared.size")).toBeTruthy();
-    expect(screen.getByText("src/shared/size.ts:12")).toBeTruthy();
+    const cells = () =>
+      within(findingsTable().getAllByRole("rowgroup")[1] as HTMLElement)
+        .getAllByRole("row")
+        .map((row) =>
+          within(row)
+            .getAllByRole("cell")
+            .map((cell) => cell.textContent),
+        );
+    const targets = cells().map((row) => row.slice(-4, -1));
+    expect(targets).toContainEqual(["shared.size", "src/shared/size.ts", "12"]);
+    // A finding that copies nothing leaves the three cells empty.
+    expect(targets.filter((row) => row.join("") === "")).toHaveLength(2);
+  });
+
+  it("sorts the findings by the target columns on the server", async () => {
+    serveCheck();
+    render(() => <ConventionsScreen />);
+    await check();
+    for (const [name, column] of [
+      ["Target path", "target_owner"],
+      ["Target file", "target_path"],
+      ["Line in target file", "target_line"],
+    ] as const) {
+      fireEvent.click(screen.getByRole("button", { name }));
+      await waitFor(() => expect(sortsAsked().at(-1)).toBe(column));
+    }
   });
 
   it("lists the lines of the single literals and opens the file at one of them", async () => {
@@ -424,7 +533,7 @@ describe("the screen Conventions", () => {
     serveCheck();
     render(() => <ConventionsScreen />);
     await check();
-    expect(findingsTable().queryByText(/ lines?$/)).toBeNull();
+    expect(findingsTable().queryByText(/^\d+ lines?$/)).toBeNull();
   });
 
   it("shows the function of a finding in the explorer and switches the button off without a symbol", async () => {
@@ -454,19 +563,28 @@ describe("the screen Conventions", () => {
     expect(button.getAttribute("title")).toMatch(/editor of the settings is not available/);
   });
 
-  it("switches the check off for a Git project and says why", () => {
+  it("lets a Git project be checked, as the clone is read like a folder", () => {
     rows.mockReturnValue([{ id: 7, name: "app", kind: "git", location: "https://x.test/a.git" }]);
     render(() => <ConventionsScreen />);
     const button = screen.getByRole("button", { name: "Check now" });
-    expect(button).toBeDisabled();
-    expect(button.getAttribute("title")).toMatch(/Git address/);
+    expect(button).toBeEnabled();
   });
 
-  it("says how many findings the list does not hold", async () => {
-    serveCheck({ ...ANSWER, total: ANSWER.findings.length + 3 });
+  it("loads the next window of findings on request and says how many are listed", async () => {
+    const many = Array.from({ length: 120 }, (_, number) =>
+      finding({
+        path: number === 0 ? "src/a.rs" : `src/f${String(number).padStart(3, "0")}.rs`,
+        symbol: `f${number}::run`,
+      }),
+    );
+    serveCheck({ ...ANSWER, total: 120, findings: many });
     render(() => <ConventionsScreen />);
     await check();
-    expect(screen.getByText(/^3 more findings are not listed/)).toBeInTheDocument();
+    expect(await screen.findByText("100 of 120 findings are listed.")).toBeInTheDocument();
+    expect(findingsTable().getAllByRole("row")).toHaveLength(101);
+    fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    await waitFor(() => expect(findingsTable().getAllByRole("row")).toHaveLength(121));
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
   });
 
   it("shows the failure of the check with its code", async () => {
@@ -478,15 +596,9 @@ describe("the screen Conventions", () => {
   });
 
   it("asks the server for the Markdown text in the language of the screen and copies it", async () => {
-    fetchMock.mockImplementation((path: string) =>
-      Promise.resolve(
-        String(path).endsWith("conventions.markdown")
-          ? answer({ text: "Convention check of app: 3 findings in 212 files" })
-          : String(path).endsWith("conventions.rules")
-            ? answer(RULES)
-            : answer(ANSWER),
-      ),
-    );
+    serveCheck(ANSWER, 200, {
+      "conventions.markdown": answer({ text: "Convention check of app: 3 findings in 212 files" }),
+    });
     const write = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText: write } });
     render(() => <ConventionsScreen />);
@@ -505,15 +617,7 @@ describe("the screen Conventions", () => {
   });
 
   it("saves the SARIF text the server gives as a file", async () => {
-    fetchMock.mockImplementation((path: string) =>
-      Promise.resolve(
-        String(path).endsWith("conventions.sarif")
-          ? answer({ text: '{"version":"2.1.0"}' })
-          : String(path).endsWith("conventions.rules")
-            ? answer(RULES)
-            : answer(ANSWER),
-      ),
-    );
+    serveCheck(ANSWER, 200, { "conventions.sarif": answer({ text: '{"version":"2.1.0"}' }) });
     const created = vi.fn().mockReturnValue("blob:sarif");
     vi.stubGlobal("URL", { createObjectURL: created, revokeObjectURL: vi.fn() });
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
@@ -523,6 +627,19 @@ describe("the screen Conventions", () => {
     await waitFor(() => expect(click).toHaveBeenCalled());
     expect(created).toHaveBeenCalled();
     click.mockRestore();
+  });
+
+  it("says that the check is older than the last scan, and does not run it again", async () => {
+    const scan = { snapshot: 9, created: Date.now() / 1000 + 60, mode: "full" };
+    rows.mockReturnValue([{ id: 7, name: "app", kind: "folder", location: "/work/app", scan }]);
+    serveCheck();
+    render(() => <ConventionsScreen />);
+    await check();
+    expect(screen.getByText(/before the last scan/)).toBeInTheDocument();
+    const checks = fetchMock.mock.calls.filter(([path]) =>
+      String(path).endsWith("conventions.check"),
+    );
+    expect(checks).toHaveLength(1);
   });
 
   it("keeps the result of a project while the screen is left, and keeps projects apart", async () => {
@@ -543,16 +660,32 @@ describe("the screen Conventions", () => {
     render(() => <ConventionsScreen />);
     await check();
     fireEvent.input(screen.getByRole("searchbox"), { target: { value: "JUDGE" } });
-    expect(places()).toEqual(["src/rules/judge.rs"]);
+    await waitFor(() => expect(places()).toEqual(["src/rules/judge.rs"]));
     fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));
-    expect(places()).toHaveLength(3);
+    await waitFor(() => expect(places()).toHaveLength(3));
     fireEvent.change(screen.getByRole("combobox", { name: "Rule" }), {
       target: { value: "CHK-104" },
     });
-    expect(places()).toEqual(["src/a.rs"]);
+    await waitFor(() => expect(places()).toEqual(["src/a.rs"]));
     fireEvent.input(screen.getByRole("searchbox"), { target: { value: "zzz" } });
-    expect(screen.getByText("No finding matches the filter.")).toBeInTheDocument();
+    expect(await screen.findByText("No finding matches the filter.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));
+  });
+
+  it("keeps the language of the filter, asks the server for it and resets it", () => {
+    render(() => (
+      <FindingsFilter
+        rules={[]}
+        severities={[]}
+        languages={["rust", "csharp"]}
+        shown={0}
+        listed={0}
+      />
+    ));
+    fireEvent.change(screen.getByLabelText("Language"), { target: { value: "rust" } });
+    expect(findingFilter().language).toBe("rust");
+    fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));
+    expect(findingFilter().language).toBeNull();
   });
 
   it("filters the findings by severity, lists only the severities that occur, and keeps it in the address", async () => {
@@ -573,10 +706,10 @@ describe("the screen Conventions", () => {
         .map((option) => option.textContent),
     ).toEqual(["All severities", "Error", "Note", "Warning"]);
     fireEvent.change(choice, { target: { value: "warning" } });
-    expect(places()).toEqual(["src/b.rs"]);
+    await waitFor(() => expect(places()).toEqual(["src/b.rs"]));
     expect(new URLSearchParams(window.location.search).get(ADDRESS.severity)).toBe("warning");
     fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));
-    expect(places()).toHaveLength(3);
+    await waitFor(() => expect(places()).toHaveLength(3));
   });
 
   it("finds the filter again after going away and back (ADR 0157)", async () => {
@@ -587,7 +720,7 @@ describe("the screen Conventions", () => {
     expect(new URLSearchParams(window.location.search).get(ADDRESS.text)).toBe("JUDGE");
     first.unmount();
     // A page that opens again knows only the address, not the signals of before.
-    setFindingFilter({ text: "", rule: RULE_ALL, severity: SEVERITY_ALL });
+    setFindingFilter({ text: "", rule: RULE_ALL, severity: SEVERITY_ALL, language: null });
     render(() => <ConventionsScreen />);
     expect(screen.getByRole("searchbox")).toHaveValue("JUDGE");
   });

@@ -122,6 +122,14 @@ pub const MIN_LIMIT: u32 = 1;
 
 /// Parameter of an error: the project id.
 pub const PARAM_PROJECT: &str = "project";
+/// The argument that names the older state by branch, tag or commit.
+pub const PARAM_SINCE: &str = "since";
+/// The start of `since` that names a tag.
+pub const SINCE_PREFIX_TAG: &str = "tag:";
+/// The start of `since` that names a commit.
+pub const SINCE_PREFIX_COMMIT: &str = "commit:";
+/// The start of `since` that names a branch.
+pub const SINCE_PREFIX_BRANCH: &str = "branch:";
 /// Parameter of an error: the symbol the caller named.
 pub const PARAM_SYMBOL: &str = "symbol";
 /// Parameter of an error: what is wrong with an argument.
@@ -228,6 +236,18 @@ pub const NOTICE_KEY: &str = "notice";
 /// A text longer than this many characters is logged as its length (ADR 0131).
 /// Fixed limit (ADR 0221): keeps a log line short.
 pub const LOG_TEXT_MAX: usize = 80;
+/// The text of an answer that the log keeps is cut at this many bytes (ADR 0273). Fixed limit:
+/// the queue and the backlog of the writer hold rows in memory.
+pub const LOG_ANSWER_TEXT_MAX: usize = 16_384;
+/// The characters besides letters and digits that a token or key is made of; a cut answer without
+/// a line break loses the run of them at its end (ADR 0273).
+pub const ANSWER_TOKEN_CHARS: &str = "_-+/=.:";
+/// The line break a cut answer ends at.
+pub const ANSWER_LINE_BREAK: char = '\n';
+/// A cut answer ends at a line break only if that keeps at least this many bytes: half the limit.
+pub const ANSWER_LINE_MIN: usize = LOG_ANSWER_TEXT_MAX / 2;
+/// What joins the text blocks of one answer in the log.
+pub const ANSWER_BLOCK_SEPARATOR: &str = "\n";
 /// A text of the level `params_full` is cut at this many bytes (ADR 0131).
 /// Fixed limit (ADR 0221): keeps the log of the parameters short.
 pub const LOG_PARAMS_TEXT_MAX: usize = 4_096;
@@ -256,6 +276,16 @@ pub const WITHOUT_LAYER_LIMIT: usize = 100;
 
 /// Argument name reported when its value is invalid: the visibility of an instruction.
 pub const ARG_VISIBILITY: &str = "visibility";
+
+/// The argument of `write_instruction` that says whom the text is for.
+pub const ARG_APPLIES_TO: &str = "applies_to";
+
+/// `applies_to`: the text belongs to the project that is written to (the default).
+pub const APPLIES_TO_PROJECT: &str = "project";
+
+/// `applies_to`: the text is for all sub projects of the main project (ADR 0269).
+pub const APPLIES_TO_SUB_PROJECTS: &str = "sub_projects";
+
 /// Argument name reported when its value is invalid: the origin filter of `list_instructions`.
 pub const ARG_ORIGIN: &str = "origin";
 /// The frame of a text that nobody approved (ADR 0153). It stands in every unreviewed document,
@@ -395,6 +425,10 @@ pub const SCHEMA_ENUM: &str = "enum";
 pub const SCHEMA_DESCRIPTION: &str = "description";
 /// JSON schema key `properties`.
 pub const SCHEMA_PROPERTIES: &str = "properties";
+/// Keys of the schemas that the tool list leaves out: the dialect (it is the same in every tool),
+/// the number format and the lower bound (the type `integer` says the rest). The list is read in
+/// every session, so every character counts (ADR 0241, addendum).
+pub const SCHEMA_DROPPED_KEYS: [&str; 3] = ["$schema", "format", "minimum"];
 
 /// How many changed symbols `verify_change` asks the tests for at most (ADR 0235). Fixed limit
 /// (ADR 0221): every symbol is one walk backwards over the references.

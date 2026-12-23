@@ -19,6 +19,8 @@ import {
   SIZE_STEP,
   SIZE_UNITS,
   SHARE_OPTIONS,
+  LANGUAGE_SHARE_DECIMALS,
+  LANGUAGE_SHARE_SCALE,
 } from "./consts";
 import type { LanguageInfo } from "./types";
 
@@ -35,8 +37,8 @@ export function languageName(id: string): string {
   return LANGUAGE_NAMES[id] ?? id;
 }
 
-/** Shares of the languages in percent. The shares add up to 100: the rounding error goes to the
- * largest language, so the bar never has a gap. */
+/** Shares of the languages in percent, rounded to two decimals. The shares add up to 100: the rounding
+ * error goes to the largest language, so the bar never has a gap. */
 export function languageShares(languages: readonly LanguageInfo[]): LanguageShare[] {
   const total = languages.reduce((sum, item) => sum + item.loc, 0);
   if (total === 0) {
@@ -46,14 +48,23 @@ export function languageShares(languages: readonly LanguageInfo[]): LanguageShar
     language: item.language,
     name: languageName(item.language),
     tone: LANGUAGE_TONE[item.language] ?? LANGUAGE_TONE_OTHER,
-    percent: Math.round((item.loc / total) * PERCENT),
+    percent: Math.round((item.loc / total) * PERCENT * LANGUAGE_SHARE_SCALE) / LANGUAGE_SHARE_SCALE,
   }));
   const gap = PERCENT - shares.reduce((sum, item) => sum + item.percent, 0);
   const largest = shares[0];
   if (largest) {
-    largest.percent += gap;
+    largest.percent =
+      Math.round((largest.percent + gap) * LANGUAGE_SHARE_SCALE) / LANGUAGE_SHARE_SCALE;
   }
   return shares.filter((item) => item.percent > 0);
+}
+
+/** A language share in percent with two decimals, in the notation of the language ("63,41"). */
+export function sharePercent(percent: number, language: string): string {
+  return new Intl.NumberFormat(language, {
+    minimumFractionDigits: LANGUAGE_SHARE_DECIMALS,
+    maximumFractionDigits: LANGUAGE_SHARE_DECIMALS,
+  }).format(percent);
 }
 
 /** "3 min ago" or "yesterday", in the given language. `created` is in seconds since 1970. */

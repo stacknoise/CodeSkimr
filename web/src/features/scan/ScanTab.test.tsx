@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, within } from "@solidjs/testing-library";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { currentPath } from "../../app/router";
+import { currentPath, navigate } from "../../app/router";
 import { enterChange, changePicked } from "../change/change";
 import { openProject } from "../../shared/project/active";
 import { sortRecentBy, sortSnapshotsBy } from "./order";
 import { setLanguage } from "../../shared/i18n/i18n";
 import { recordTime, resetTimings } from "../../shared/api/timings";
-import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
+import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
 import type { ProjectRow } from "../projects/types";
 import { noteLevel2Progress, resetLevel2Runs } from "../projects/level2run";
 import { refreshProjects } from "../projects/projects";
@@ -86,7 +86,6 @@ class FakeSocket {
 /** The list of the last scans (ADR 0097): the newest took 2.4 s and changed 37 files, the oldest
  * was stored before the duration was kept. */
 const HISTORY = {
-  keep: 5,
   average_ms: 2100,
   scans: [
     {
@@ -94,6 +93,8 @@ const HISTORY = {
       scan: 6,
       created: 1_800_000_500,
       commit: null,
+      branch: null,
+      tag: null,
       mode: "incremental",
       files: 1842,
       symbols: 9,
@@ -140,6 +141,8 @@ const HISTORY = {
       scan: 3,
       created: 1_799_900_000,
       commit: null,
+      branch: null,
+      tag: null,
       mode: "full",
       files: 1801,
       symbols: 9,
@@ -161,6 +164,8 @@ const SNAPSHOTS = {
       scan: 5,
       created: 1_800_000_000,
       commit: "0123456789abcdef",
+      branch: "main",
+      tag: "v1.0",
       mode: "full",
       files: 1842,
       symbols: 9,
@@ -287,6 +292,23 @@ async function shownWithCancel() {
   return shown();
 }
 
+/** Serves the tab Scan with its lists and the given answer of `snapshots.resolve_base`. */
+function serveBase(resolve: () => Response) {
+  serve({
+    "projects.list": () => answer([ROW]),
+    "status.info": () => answer(STATUS),
+    "scans.list": () => answer(HISTORY),
+    "snapshots.list": () => answer(SNAPSHOTS),
+    "snapshots.resolve_base": resolve,
+  });
+}
+
+/** A found base: the snapshot of the scan that read the tag. */
+function foundBase(snapshot: number, tag: string) {
+  return () =>
+    answer({ schema: 1, snapshot, scan: snapshot, created: 1, commit: null, branch: null, tag });
+}
+
 describe("the tab Scan", () => {
   it("lists the last scans with the duration of each, a dash where it was not stored and what each did", async () => {
     setLanguage("en");
@@ -391,6 +413,17 @@ describe("the tab Scan", () => {
     stop();
   });
 
+  it("shows the branch, the commit and the tag of a snapshot, and a dash where it has none", async () => {
+    const stop = await shown();
+    const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
+    expect(await list.findByText("main")).toBeInTheDocument();
+    expect(list.getByText("0123456")).toBeInTheDocument();
+    expect(list.getByRole("cell", { name: "v1.0" })).toBeInTheDocument();
+    expect(list.getByRole("button", { name: "Branch" })).toBeInTheDocument();
+    expect(list.getByRole("button", { name: "Tag" })).toBeInTheDocument();
+    stop();
+  });
+
   it("offers 'Compare with current' on every snapshot but the current one and opens the change screen with that scan as base", async () => {
     const stop = await shown();
     const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
@@ -405,23 +438,104 @@ describe("the tab Scan", () => {
     stop();
   });
 
+  it("opens the change screen with the snapshot that a chosen tag stands for as the base", async () => {
+    setLanguage("en");
+    navigate("/");
+    serveBase(foundBase(4, "v1.0"));
+    const stop = await shown();
+    const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
+    const show = await list.findByRole("button", { name: "Show change" });
+    expect(show).toBeDisabled();
+    expect(list.getByRole("combobox", { name: "Name of the base" })).toHaveValue("");
+    fireEvent.change(list.getByRole("combobox", { name: "Name of the base" }), {
+      target: { value: "v1.0" },
+    });
+    fireEvent.click(show);
+    await vi.waitFor(() => expect(currentPath()).toBe("/change"));
+    expect(enterChange()).toEqual({ base: 4, target: null });
+    stop();
+  });
+
+  it("offers every known name of the kind in the list of the base, also after one was chosen", async () => {
+    setLanguage("en");
+    navigate("/");
+    const stop = await shown();
+    const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
+    const pick = await list.findByRole("combobox", { name: "Name of the base" });
+    expect(pick.tagName).toBe("SELECT");
+    fireEvent.change(pick, { target: { value: "v1.0" } });
+    const texts = Array.from(pick.querySelectorAll("option")).map((entry) => entry.textContent);
+    expect(texts).toContain("v1.0");
+    expect(texts.length).toBeGreaterThan(1);
+    stop();
+  });
+
+  it("says so when a base was never scanned, and when it is the current snapshot", async () => {
+    setLanguage("en");
+    navigate("/");
+    serveBase(() => answer({ code: "CMP-403" }, 404));
+    const stop = await shown();
+    const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
+    fireEvent.change(await list.findByRole("combobox", { name: "Name of the base" }), {
+      target: { value: "v1.0" },
+    });
+    fireEvent.click(list.getByRole("button", { name: "Show change" }));
+    expect(await list.findByText(/Scan that state first/)).toBeInTheDocument();
+    expect(currentPath()).not.toBe("/change");
+    serveBase(foundBase(5, "v1.0"));
+    fireEvent.click(list.getByRole("button", { name: "Show change" }));
+    expect(await list.findByText(/nothing changed since/)).toBeInTheDocument();
+    stop();
+  });
+
   it("compares the two ticked snapshots, the older one as the base", async () => {
     setLanguage("en");
     const stop = await shown();
     const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
     const compare = await list.findByRole("button", { name: "Compare the two selected" });
     expect(compare).toBeDisabled();
-    expect(compare).toHaveAttribute("title", "Tick two snapshots to compare them.");
-    fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 5 for the comparison" }));
-    fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 3 for the comparison" }));
-    // A third tick is off, with the reason.
-    expect(
-      list.getByRole("checkbox", { name: "Select snapshot 4 for the comparison" }),
-    ).toBeDisabled();
+    expect(compare).toHaveAttribute("title", "Tick exactly two snapshots to compare them.");
+    fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 5" }));
+    fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 3" }));
+    // A third tick is allowed (any number can be deleted); the comparison needs exactly two.
+    fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 4" }));
+    expect(compare).toBeDisabled();
+    fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 4" }));
+    expect(compare).toBeEnabled();
     fireEvent.click(compare);
     expect(currentPath()).toBe("/change");
     expect(enterChange()).toEqual({ base: 3, target: 5 });
     expect(changePicked()).toEqual({ base: 3, target: 5 });
+    stop();
+  });
+
+  it("deletes the ticked snapshots after a question and never the newest one", async () => {
+    setLanguage("en");
+    serve({
+      "projects.list": () => answer([ROW]),
+      "status.info": () => answer(STATUS),
+      "scans.list": () => answer(HISTORY),
+      "snapshots.list": () => answer(SNAPSHOTS),
+      "snapshots.delete": () => answer({ deleted: 1 }),
+    });
+    const stop = await shown();
+    const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
+    const remove = await list.findByRole("button", { name: "Delete selected" });
+    expect(remove).toBeDisabled();
+    fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 5" }));
+    expect(remove).toBeDisabled();
+    expect(remove).toHaveAttribute(
+      "title",
+      "The newest snapshot cannot be deleted. Remove its tick.",
+    );
+    fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 5" }));
+    fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 3" }));
+    fireEvent.click(remove);
+    expect(await list.findByText(/One snapshot is deleted for good/)).toBeInTheDocument();
+    fireEvent.click(list.getByRole("button", { name: "Delete for good" }));
+    await vi.waitFor(() =>
+      expect(bodyOf("snapshots.delete")).toEqual({ project: ROW.id, snapshots: [3] }),
+    );
     stop();
   });
 
@@ -661,7 +775,29 @@ describe("the tab Scan", () => {
     stop();
   });
 
-  it("moves the kept snapshots into the dialog of the button Settings and keeps the warning on the page", async () => {
+  it("warns when the file of the project is larger than the warning limit", async () => {
+    setLanguage("en");
+    const MB = 1024 * 1024;
+    serve({
+      "projects.list": () =>
+        answer([{ ...ROW, database: { path: "/data/1.db", size_bytes: 3 * MB, state: "ok" } }]),
+      "status.info": () => answer(STATUS),
+      "retention.get": () =>
+        answer({
+          project: 1,
+          recent: 5,
+          recent_own: false,
+          recent_default: 5,
+          recent_max: 50,
+          warn_size_mb: 2,
+        }),
+    });
+    const stop = await shown();
+    expect(await screen.findByText(/larger than the warning limit of 2/)).toBeInTheDocument();
+    stop();
+  });
+
+  it("puts the numbers into the dialog of the button Settings and no warning about deletion on the page", async () => {
     setLanguage("en");
     serve({
       "projects.list": () => answer([ROW]),
@@ -669,25 +805,24 @@ describe("the tab Scan", () => {
       "retention.get": () =>
         answer({
           project: 1,
-          count: 2,
-          own: true,
-          default: 5,
-          max: 20,
-          kept: 5,
           recent: 5,
           recent_own: false,
           recent_default: 5,
           recent_max: 50,
+          warn_size_mb: 2048,
         }),
     });
     const stop = await shown();
+    expect(screen.queryByText(/older snapshots? (is|are) deleted/)).toBeNull();
     expect(
-      await screen.findByText("3 older snapshots are deleted by the next scan."),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Keep this many snapshots" })).toBeNull();
+      screen.queryByRole("group", { name: "Keep this many last scans in the list" }),
+    ).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     const dialog = within(await screen.findByRole("dialog"));
-    expect(dialog.getByRole("group", { name: "Keep this many snapshots" })).toBeInTheDocument();
+    expect(
+      await dialog.findByRole("group", { name: "Keep this many last scans in the list" }),
+    ).toBeInTheDocument();
+    expect(dialog.queryByRole("group", { name: "Keep this many snapshots" })).toBeNull();
     fireEvent.keyDown(document, { key: "Escape" });
     await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     stop();

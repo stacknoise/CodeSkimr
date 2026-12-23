@@ -12,8 +12,9 @@ import {
   EXPORT_TYPE,
   JSON_INDENT,
   READ_LIMIT,
+  SORT_COLUMN_OF,
 } from "./consts";
-import type { McpCall, McpChoices, McpFilter, McpLogOut, McpSettings } from "./types";
+import type { McpAnswerOut, McpCall, McpChoices, McpFilter, McpLogOut, McpSettings } from "./types";
 
 const [calls, setCalls] = createSignal<readonly McpCall[]>([]);
 const [loaded, setLoaded] = createSignal(false);
@@ -42,6 +43,7 @@ export const setMcpLive = setLive;
 /** The filter that lets every call pass. */
 export const NO_FILTER: McpFilter = {
   client: ALL,
+  version: ALL,
   tool: ALL,
   project: ALL,
   errorsOnly: false,
@@ -69,6 +71,7 @@ function listInput(): Record<string, unknown> {
   return {
     limit: READ_LIMIT,
     ...(asked.client === ALL ? {} : { client: asked.client }),
+    ...(asked.version === ALL ? {} : { client_version: asked.version }),
     ...(asked.tool === ALL ? {} : { tool: asked.tool }),
     ...(asked.project === ALL ? {} : { project: Number(asked.project) }),
     ...(asked.errorsOnly ? { errors_only: true } : {}),
@@ -77,7 +80,7 @@ function listInput(): Record<string, unknown> {
       ? {}
       : {
           sort: {
-            column: order.column,
+            column: SORT_COLUMN_OF[order.column] ?? order.column,
             descending: order.direction === SORT_DIRECTION.descending,
           },
         }),
@@ -120,7 +123,7 @@ export async function loadMcpSettings(): Promise<void> {
 
 /** Changes what is given of the switch and the level; the answer is what holds now. */
 export async function changeMcpSettings(
-  change: Partial<Pick<McpSettings, "enabled" | "stdio" | "http" | "level">>,
+  change: Partial<Pick<McpSettings, "enabled" | "stdio" | "http" | "level" | "answers">>,
 ): Promise<void> {
   try {
     setSettings(await runCommand<McpSettings>(COMMAND.settingsSet, change));
@@ -128,6 +131,11 @@ export async function changeMcpSettings(
   } catch (error) {
     setSettingsFailure(failed(error));
   }
+}
+
+/** The stored answer of one call (ADR 0273); the text is `null` if the call has none. */
+export function loadMcpAnswer(id: number): Promise<McpAnswerOut> {
+  return runCommand<McpAnswerOut>(COMMAND.answer, { id });
 }
 
 /** Deletes every recorded call and reads the log again. */

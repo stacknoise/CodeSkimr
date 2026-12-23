@@ -59,6 +59,7 @@ fn annotate(store: &ProjectDb, id: u64) -> Option<()> {
     store
         .create_annotation(&AnnotationCreation {
             annotation: NewAnnotation {
+                origin: codeskimr_domain::AnnotationOrigin::User,
                 project: ProjectId::new(PROJECT),
                 target: AnnotationTarget {
                     kind: SymbolKind::Function,
@@ -94,6 +95,7 @@ fn next_snapshot(
     let names = (1..=pending).filter_map(|n| {
         Some(PendingReference {
             arguments: None,
+            type_arguments: None,
             from: SymbolId::new(SYMBOLS + 1),
             file: FileId::new(first),
             span: span(1)?,

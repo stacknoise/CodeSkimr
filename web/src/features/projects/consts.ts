@@ -8,9 +8,13 @@ export const COMMAND = {
   rescan: "projects.rescan",
   remove: "projects.remove",
   rename: "projects.rename",
+  setCredential: "projects.set_credential",
   suggestName: "projects.suggest_name",
   tools: "projects.tools",
 } as const;
+
+/** Id of the command that takes the project file of a repository over (ADR 0255). */
+export const COMMAND_ADOPT_REPO_FILE = "projects.adopt_repo_file";
 
 /** Ids of the commands of the scope of a project (crates/app/src/ui_commands/consts.rs). */
 export const SCOPE_COMMAND = {
@@ -49,6 +53,8 @@ export const CREDENTIAL_COMMAND = {
   set: "credentials.set",
   remove: "credentials.delete",
 } as const;
+/** The id of the title of the dialog that chooses the login of a project. */
+export const CREDENTIAL_DIALOG_TITLE_ID = "credential-dialog-title";
 /** Where this browser keeps the names of the credentials it stored. */
 export const CREDENTIAL_NAMES_KEY = "codeskimr.credentials.names";
 
@@ -136,6 +142,10 @@ export const LANGUAGE_TONE_OTHER = "tone6";
 
 /** Percent of a whole. */
 export const PERCENT = 100;
+/** Decimals of a language share: the shares are rounded to hundredths of a percent. */
+export const LANGUAGE_SHARE_DECIMALS = 2;
+/** Factor that turns a percent into whole hundredths of a percent (10 to the power of the decimals). */
+export const LANGUAGE_SHARE_SCALE = 100;
 /** Time units in seconds, largest first, for "3 min ago". */
 export const TIME_UNITS: readonly [Intl.RelativeTimeFormatUnit, number][] = [
   ["day", 86_400],
@@ -300,6 +310,7 @@ export const PROJECT_TAB = {
   scope: "scope",
   level2: "level2",
   tools: "tools",
+  git: "git",
 } as const;
 /** One tab of the project page. */
 export type ProjectTab = (typeof PROJECT_TAB)[keyof typeof PROJECT_TAB];
@@ -310,7 +321,45 @@ export const PROJECT_TABS = [
   { id: PROJECT_TAB.scope, label: I18N_KEYS.PROJECTS_TAB_SCOPE },
   { id: PROJECT_TAB.level2, label: I18N_KEYS.PROJECTS_TAB_LEVEL2 },
   { id: PROJECT_TAB.tools, label: I18N_KEYS.PROJECTS_TAB_TOOLS },
+  { id: PROJECT_TAB.git, label: I18N_KEYS.PROJECTS_TAB_GIT },
 ] as const;
+
+/** Ids of the commands of the Git history of a project (ADR 0263). */
+export const GIT_COMMAND = {
+  get: "git_history.get",
+  set: "git_history.set",
+  clear: "git_history.clear",
+  import: "git_history.import",
+} as const;
+/** The key that adds the pattern typed into the field. */
+export const GIT_ADD_KEY = "Enter";
+/** How many own ticket patterns a project may have (the limit of the program, PRJ-119). */
+export const GIT_TICKET_PATTERNS_MAX = 5;
+/** How the user interface shows the authors (`display` of `git_history.get`). */
+export const GIT_DISPLAY = {
+  off: "off",
+  pseudonym: "pseudonym",
+  initials: "initials",
+  name: "name",
+} as const;
+/** One way to show the authors. */
+export type GitDisplay = (typeof GIT_DISPLAY)[keyof typeof GIT_DISPLAY];
+/** The ways to show the authors, with their texts. */
+export const GIT_DISPLAYS = [
+  { id: GIT_DISPLAY.off, text: I18N_KEYS.PROJECTS_GIT_DISPLAY_OFF },
+  { id: GIT_DISPLAY.pseudonym, text: I18N_KEYS.PROJECTS_GIT_DISPLAY_PSEUDONYM },
+  { id: GIT_DISPLAY.initials, text: I18N_KEYS.PROJECTS_GIT_DISPLAY_INITIALS },
+  { id: GIT_DISPLAY.name, text: I18N_KEYS.PROJECTS_GIT_DISPLAY_NAME },
+] as const;
+/** The displays that keep no name: choosing one of them erases the stored names. */
+export const GIT_DISPLAYS_WITHOUT_NAMES: readonly GitDisplay[] = [
+  GIT_DISPLAY.off,
+  GIT_DISPLAY.pseudonym,
+];
+/** The id of the depth "all of the history". */
+export const GIT_DEPTH_ALL = "all";
+/** The depths in months that the dropdown offers. */
+export const GIT_DEPTH_MONTHS = [3, 6, 12, 24, 60] as const;
 /** Follows the name of the tab "Scope" while a choice on it is not saved. */
 export const UNSAVED_MARK = " •";
 /** Separates the parts of the source line of a project and of the list line. */
@@ -384,6 +433,10 @@ export const REMOVE_MARKS = { goes: "−", stays: "✓", warning: "!" } as const
 /** The id of the title of the dialog "Remove project" and of the window "New project". */
 export const REMOVE_DIALOG_TITLE_ID = "remove-title";
 export const NEW_PROJECT_TITLE_ID = "new-project-title";
+/** The id of the title of the dialog "Choose sub projects" (ADR 0256). */
+export const GROUP_DIALOG_TITLE_ID = "group-dialog-title";
+/** The custom property that carries the depth of a folder in that dialog to its style sheet. */
+export const GROUP_DEPTH_VAR = "--group-depth";
 
 /** The drag events the screen listens to on the window. */
 export const DRAG_EVENT = {
@@ -435,6 +488,12 @@ export const COMPACT_PHASE = {
   done: "done",
   failed: "failed",
 } as const;
+
+/** What the page may offer for the ignored project file of a repository (crates/app/src/project_roots.rs). */
+export const IGNORED_REPO_FILE = { adoptable: "adoptable", localExists: "local_exists" } as const;
+
+/** The steps of taking over the project file of a repository. */
+export const ADOPT_PHASE = { idle: "idle", running: "running", done: "done" } as const;
 
 /** What a table of the database file is: its name and the text that explains it. */
 export const DB_ABOUT_TABLES: Readonly<Record<string, I18nKey>> = {
@@ -507,3 +566,25 @@ export const CONTAINER_ENGINE_TEXT = {
   docker: I18N_KEYS.PROJECTS_LEVEL2_CONTAINER_ENGINE_DOCKER,
   podman: I18N_KEYS.PROJECTS_LEVEL2_CONTAINER_ENGINE_PODMAN,
 } as const;
+/** How many language labels a folder of the tree shows. */
+export const GROUP_LANGUAGE_CHIPS = 3;
+
+/** The key the widths of the columns of the table of sub projects are kept under, and its
+ * columns by id (the column of the buttons comes after them). */
+export const MAIN_TABLE_KEY = "projects-main-subs";
+export const MAIN_COLUMN = {
+  name: "name",
+  folder: "folder",
+  languages: "languages",
+  lines: "lines",
+  scan: "scan",
+  state: "state",
+} as const;
+export const MAIN_COLUMNS = [
+  { id: MAIN_COLUMN.name, label: I18N_KEYS.PROJECTS_MAIN_COLUMN_NAME, number: false },
+  { id: MAIN_COLUMN.folder, label: I18N_KEYS.PROJECTS_MAIN_COLUMN_FOLDER, number: false },
+  { id: MAIN_COLUMN.languages, label: I18N_KEYS.PROJECTS_MAIN_COLUMN_LANGUAGES, number: false },
+  { id: MAIN_COLUMN.lines, label: I18N_KEYS.PROJECTS_MAIN_COLUMN_LINES, number: true },
+  { id: MAIN_COLUMN.scan, label: I18N_KEYS.PROJECTS_MAIN_COLUMN_SCAN, number: true },
+  { id: MAIN_COLUMN.state, label: I18N_KEYS.PROJECTS_MAIN_COLUMN_STATE, number: false },
+] as const;

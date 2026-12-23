@@ -13,6 +13,17 @@ export interface McpCall {
   result_count: number | null;
   snapshot: number | null;
   code: string | null;
+  /** Whether an answer is stored for the call (ADR 0273). */
+  has_answer: boolean;
+}
+
+/** The answer of `mcp_log.answer`: the stored text of one call, `null` if it has none. */
+export interface McpAnswerOut {
+  schema: number;
+  id: number;
+  text: string | null;
+  /** The stored text was cut at the limit. */
+  cut: boolean;
 }
 
 /** The answer of `mcp_log.list`. */
@@ -42,6 +53,8 @@ export interface McpSettings {
   stdio: boolean;
   http: boolean;
   level: string;
+  /** `keep` if the answers of new calls are stored, else `discard` (ADR 0273). */
+  answers: string;
   levels: string[];
   rows: number;
   bytes: number;
@@ -52,7 +65,10 @@ export interface McpSettings {
 
 /** What the filter above the table asks for. */
 export interface McpFilter {
+  /** The name of the client, without its version. */
   client: string;
+  /** The version of the client. */
+  version: string;
   tool: string;
   project: string;
   errorsOnly: boolean;
@@ -105,4 +121,17 @@ export interface UsageFilter {
   client: string;
   tool: string;
   errorsOnly: boolean;
+}
+
+/** One text of the answer of `agent_setup.get`: the file it belongs into, its format and the text. */
+export interface SetupPart {
+  id: string;
+  file: string;
+  format: string;
+  content: string;
+}
+
+/** The answer of `agent_setup.get`. */
+export interface AgentSetup {
+  parts: SetupPart[];
 }

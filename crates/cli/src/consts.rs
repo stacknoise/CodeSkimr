@@ -20,6 +20,8 @@ pub const ARG_PRINT_URL: &str = "print-url";
 
 /// Flag of the bare start that keeps the program in the console window.
 pub const ARG_CONSOLE: &str = "console";
+/// Flag of the bare start that the system makes at login: no browser opens (ADR 0271).
+pub const ARG_AUTOSTART: &str = "autostart";
 
 /// Sub-command that exports a project.
 pub const COMMAND_EXPORT: &str = "export";
@@ -143,6 +145,8 @@ pub const FORMAT_SARIF: &str = "sarif";
 pub const ARG_WATCH: &str = "watch";
 /// Argument id and long flag of the project folder of `mcp`.
 pub const ARG_PROJECT: &str = "project";
+/// Sub-command that prints the texts that set an agent up (ADR 0248).
+pub const COMMAND_AGENT_SETUP: &str = "agent-setup";
 /// Argument id and long flag of the tool profile of `codeskimr mcp` (ADR 0241).
 pub const ARG_TOOLS: &str = "tools";
 /// Value name of [`ARG_TOOLS`] in the help.
@@ -341,12 +345,10 @@ pub mod arg {
     pub const OUTGOING: &str = "outgoing";
     /// `{ $kept }`: the scans a project holds now.
     pub const KEPT: &str = "kept";
-    /// `{ $source }`: where the number of kept scans comes from, as text.
+    /// `{ $source }`: where the number of last scans comes from, as text.
     pub const SOURCE: &str = "source";
     /// `{ $max }`: the largest number of kept scans a project may be set to.
     pub const MAX: &str = "max";
-    /// `{ $deleted }`: the scans the next scan deletes.
-    pub const DELETED: &str = "deleted";
     /// `{ $before }`: the size of a file before it was shrunk.
     pub const BEFORE: &str = "before";
     /// `{ $after }`: the size of a file after it was shrunk.
@@ -514,6 +516,12 @@ pub const NO_VERSION: &str = "?";
 
 /// Separates the codes in a list of codes.
 pub const CODE_LIST_SEPARATOR: &str = ", ";
+/// Opens the list of languages behind a code that a language pack does not report (#1852).
+pub const LANGUAGE_LIST_OPEN: &str = " (";
+/// Closes the list of languages behind a code.
+pub const LANGUAGE_LIST_CLOSE: &str = ")";
+/// Between the language and the number of its files.
+pub const LANGUAGE_FILES_SEPARATOR: &str = ": ";
 
 /// Sub-command that shows what agents do with the MCP tools (ADR 0239).
 pub const COMMAND_MCP_STATS: &str = "mcp-stats";
@@ -806,12 +814,6 @@ pub mod key {
     pub const USED_BYTES: &str = "used_bytes";
     /// The bytes of a database file that nothing uses.
     pub const FREE_BYTES: &str = "free_bytes";
-    /// Whether the number of kept scans is the project's own.
-    pub const OWN: &str = "own";
-    /// The scans a project holds now.
-    pub const KEPT: &str = "kept";
-    /// The largest number of kept scans a project may be set to.
-    pub const MAX: &str = "max";
     /// The number of last scans the log keeps (ADR 0155).
     pub const RECENT: &str = "recent";
     /// Whether the number of last scans is the project's own.
@@ -820,8 +822,6 @@ pub mod key {
     pub const RECENT_MAX: &str = "recent_max";
     /// Whether `retention` saved the number.
     pub const SAVED: &str = "saved";
-    /// The scans the next scan deletes after the number.
-    pub const DELETED_SCANS: &str = "deleted_scans";
     /// The bytes of a database file before it was shrunk.
     pub const BEFORE_BYTES: &str = "before_bytes";
     /// The bytes of a database file after it was shrunk.
@@ -862,6 +862,10 @@ pub mod key {
     pub const IN_CYCLE: &str = "in_cycle";
     /// Field of the answer about modules: the rings.
     pub const CYCLES: &str = "cycles";
+    /// Field of the answer about modules: the rings that only probable references close.
+    pub const POSSIBLE_CYCLES: &str = "possible_cycles";
+    /// Field of a possible ring: the dependencies that no certain reference shows.
+    pub const UNSURE: &str = "unsure";
     /// Field of the answer about modules: the modules that stand out.
     pub const RISKS: &str = "risks";
     /// Field of a ring: the dependencies to remove to end it.
@@ -1171,12 +1175,8 @@ pub mod symbols_compare {
         pub const ROW_CHANGED: &str = "changed";
     }
 }
-/// Sub-command that shows or sets how many scans a project keeps.
+/// Sub-command that shows or sets how many last scans a project lists.
 pub const COMMAND_RETENTION: &str = "retention";
-/// Option of `retention`: the number of scans to keep.
-pub const ARG_RETENTION_SET: &str = "set";
-/// Flag of `retention`: go back to the default number.
-pub const ARG_RETENTION_DEFAULT: &str = "default";
 /// Option of `retention`: the number of last scans to list (ADR 0155).
 pub const ARG_RETENTION_RECENT: &str = "recent";
 /// Flag of `retention`: go back to the default number of last scans.
@@ -1207,6 +1207,14 @@ pub const COMMAND_CHANGE: &str = "change";
 pub const ARG_BASE: &str = "base";
 /// Option of `compare` and `change`: the newer scan.
 pub const ARG_SCAN_TARGET: &str = "target";
+/// Start of a base that names a tag (`--base tag:v1.0`, ADR 0263).
+pub const BASE_PREFIX_TAG: &str = "tag:";
+/// Start of a base that names a commit (`--base commit:3fa9c21`, ADR 0263).
+pub const BASE_PREFIX_COMMIT: &str = "commit:";
+/// Start of a base that names a branch (`--base branch:main`, ADR 0263).
+pub const BASE_PREFIX_BRANCH: &str = "branch:";
+/// Placeholder shown for the base of a comparison.
+pub const VALUE_BASE: &str = "SNAPSHOT|tag:NAME|commit:HASH|branch:NAME";
 /// Placeholder shown for the id of a scan.
 pub const VALUE_SNAPSHOT: &str = "SNAPSHOT";
 /// Option of `compare` and `change`: text the qualified name contains (#826).
@@ -1334,6 +1342,8 @@ pub mod change {
         pub const CHANGED: &str = "changed";
         pub const DURATION: &str = "duration";
         pub const COMMIT: &str = "commit";
+        pub const BRANCH: &str = "branch";
+        pub const TAG: &str = "tag";
         pub const SYMBOLS: &str = "symbols";
         pub const CONFIRMED: &str = "confirmed";
         pub const LANGUAGES: &str = "languages";
@@ -1393,6 +1403,8 @@ pub mod change {
         pub const STEP: &str = "step";
         pub const STEPS: &str = "steps";
         pub const COMMIT: &str = "commit";
+        pub const BRANCH: &str = "branch";
+        pub const TAG: &str = "tag";
         pub const BASE: &str = "base";
         pub const TARGET: &str = "target";
         pub const ADDED: &str = "added";

@@ -58,6 +58,7 @@ mod tests {
                 max_arguments: None,
                 form: codeskimr_domain::CallForm::Member,
                 return_type: None,
+                type_parameters: None,
                 id,
                 file: FileId::new(file),
                 kind,
@@ -84,6 +85,7 @@ mod tests {
         let position = Position { line: 1, column: 1 };
         PendingReference {
             arguments: None,
+            type_arguments: None,
             from,
             file: FileId::new(file),
             span: Span::new(position, position).expect("span"),
@@ -300,6 +302,53 @@ mod tests {
         );
         assert_eq!(targets(&found), [first, second]);
         assert!(found.iter().all(|r| r.confidence == Confidence::Probable));
+    }
+
+    /// `Tool` and `Tool<T>` side by side, the use in `Shop.Order.Save`; the number of type
+    /// parameters of each is `parameters` (ADR 0274).
+    fn generic_tools(parameters: [Option<u16>; 2]) -> (Shop, [SymbolId; 2]) {
+        let mut shop = shop();
+        let (_, plain) = shop.table.add_tool("One", 3);
+        let (_, generic) = shop.table.add_tool("Two", 4);
+        for (id, count) in [plain, generic].into_iter().zip(parameters) {
+            let symbol = shop
+                .table
+                .symbols
+                .iter_mut()
+                .find(|symbol| symbol.id == id)
+                .expect("tool");
+            symbol.type_parameters = count;
+        }
+        (shop, [plain, generic])
+    }
+
+    fn type_use_with(shop: &Shop, type_arguments: Option<u16>) -> Vec<SymbolId> {
+        let mut pending = occurrence(shop.save, 2, ReferenceKind::TypeUse, "Tool");
+        pending.type_arguments = type_arguments;
+        targets(&resolve(&shop.table, &[pending]))
+    }
+
+    #[test]
+    fn type_arguments_tell_a_generic_type_from_one_of_the_same_name() {
+        let (shop, [plain, generic]) = generic_tools([Some(0), Some(1)]);
+        assert_eq!(type_use_with(&shop, Some(1)), [generic]);
+        assert_eq!(type_use_with(&shop, Some(0)), [plain]);
+    }
+
+    #[test]
+    fn a_name_without_a_count_or_a_type_without_one_is_not_ruled_out() {
+        let (shop, [plain, generic]) = generic_tools([Some(0), Some(1)]);
+        assert_eq!(type_use_with(&shop, None), [plain, generic]);
+        // A type of unknown arity stays a candidate; one that is known to differ goes.
+        let (unknown, [plain, generic]) = generic_tools([Some(0), None]);
+        assert_eq!(type_use_with(&unknown, Some(0)), [plain, generic]);
+        assert_eq!(type_use_with(&unknown, Some(1)), [generic]);
+    }
+
+    #[test]
+    fn no_candidate_is_dropped_when_none_would_be_left() {
+        let (shop, [plain, generic]) = generic_tools([Some(2), Some(1)]);
+        assert_eq!(type_use_with(&shop, Some(0)), [plain, generic]);
     }
 
     #[test]
@@ -959,6 +1008,62 @@ mod tests {
         assert!(found[0].confidence == Confidence::Probable && !found[0].verified);
     }
 
+    /// Two classes `Shop.Cmd` and `Shop.Tool`, both with a method `Next`; `Cmd.Next` returns
+    /// `Cmd`, `Tool.Next` returns `Tool`, and `Cmd.Make` returns `Cmd`. `Run` is a method of both.
+    fn chain_table() -> (Table, SymbolId, SymbolId, SymbolId) {
+        let mut table = Table::default();
+        let cmd = table.add(SymbolKind::Class, "Shop.Cmd", None, 1);
+        let tool = table.add(SymbolKind::Class, "Shop.Tool", None, 1);
+        let make = table.add(SymbolKind::Method, "Shop.Cmd.Make", Some(cmd), 1);
+        let next = table.add(SymbolKind::Method, "Shop.Cmd.Next", Some(cmd), 1);
+        let tool_next = table.add(SymbolKind::Method, "Shop.Tool.Next", Some(tool), 1);
+        let run = table.add(SymbolKind::Method, "Shop.Cmd.Run", Some(cmd), 1);
+        table.add(SymbolKind::Method, "Shop.Tool.Run", Some(tool), 1);
+        for (id, returns) in [(make, "Cmd"), (next, "Cmd"), (tool_next, "Tool")] {
+            if let Some(symbol) = table.symbols.iter_mut().find(|s| s.id == id) {
+                symbol.return_type = Some(returns.to_owned());
+            }
+        }
+        let caller = table.add(SymbolKind::Method, "Shop.Cmd.Use", Some(cmd), 2);
+        (table, caller, run, next)
+    }
+
+    fn chained(mut pending: PendingReference, calls: &[&str]) -> PendingReference {
+        pending.receiver = Some(Receiver::Chain(
+            calls
+                .iter()
+                .map(|call| QualifiedName::new(*call).expect("call"))
+                .collect(),
+        ));
+        pending
+    }
+
+    #[test]
+    fn a_chain_looks_each_call_up_among_the_members_of_the_type_before_it() {
+        let (table, caller, run, _) = chain_table();
+        // `Make().Next().Run()`: `Next` alone is ambiguous (Cmd and Tool disagree), but `Make`
+        // returns `Cmd`, so `Next` is `Cmd.Next`, which returns `Cmd`, so `Run` is `Cmd.Run`.
+        let call = chained(
+            occurrence(caller, 2, ReferenceKind::Call, "Run"),
+            &["Make", "Next"],
+        );
+        let found = resolve(&table, &[call]);
+        assert_eq!(targets(&found), [run]);
+    }
+
+    #[test]
+    fn a_chain_whose_link_is_unknown_leaves_the_receiver_unknown() {
+        let (table, caller, _, _) = chain_table();
+        // `Missing` is no callable: nothing is known, so both `Run` methods are candidates.
+        let call = chained(
+            occurrence(caller, 2, ReferenceKind::Call, "Run"),
+            &["Make", "Missing"],
+        );
+        let found = resolve(&table, &[call]);
+        assert_eq!(found.len(), 2);
+        assert!(found.iter().all(|r| r.confidence == Confidence::Probable));
+    }
+
     #[test]
     fn a_call_through_a_module_qualifier_resolves_by_scope_as_before() {
         let mut table = Table::default();
@@ -1088,5 +1193,164 @@ mod tests {
         let found = resolve(&shop.table, &[seed, call]);
         let calls = of_kind(&found, ReferenceKind::Call);
         assert_eq!(calls, [shop.interface_print, shop.printer_print]);
+    }
+
+    #[test]
+    fn the_result_does_not_depend_on_the_number_of_workers() {
+        let shop = shop();
+        let pending: Vec<PendingReference> = (0..6000_u32)
+            .flat_map(|line| {
+                let mut one = occurrence(shop.save, 2, ReferenceKind::TypeUse, "Printer");
+                let at = Position { line, column: 1 };
+                one.span = Span::new(at, at).expect("span");
+                let call = typed(
+                    occurrence(shop.save, 2, ReferenceKind::Call, "Print"),
+                    "IPrinter",
+                );
+                [one.clone(), one, call]
+            })
+            .collect();
+        let run = |workers: usize| {
+            ScopedResolver::default()
+                .with_workers(workers)
+                .resolve(
+                    &shop.table.symbols,
+                    &pending,
+                    &Reach::default(),
+                    (&IdSequence::starting_at(1), &CancelToken::new()),
+                )
+                .expect("resolves")
+        };
+        let single = run(1);
+        assert!(single.references.len() > 6000);
+        for workers in [2, 4, 8] {
+            assert_eq!(run(workers), single, "{workers} workers");
+        }
+    }
+
+    /// Two modules `cost` and `strategy`, each with a function `round` (a name two modules share)
+    /// and `strategy` with a function `round_to_ten` that no other module has.
+    fn qualified_modules() -> (Table, SymbolId, SymbolId, SymbolId) {
+        let mut table = Table::default();
+        let cost = table.add(SymbolKind::Module, "cost", None, 1);
+        let price = table.add(SymbolKind::Function, "cost.price", Some(cost), 1);
+        table.add(SymbolKind::Function, "cost.round", Some(cost), 1);
+        let strategy = table.add(SymbolKind::Module, "strategy", None, 2);
+        let ten = table.add(
+            SymbolKind::Function,
+            "strategy.round_to_ten",
+            Some(strategy),
+            2,
+        );
+        let round = table.add(SymbolKind::Function, "strategy.round", Some(strategy), 2);
+        (table, price, ten, round)
+    }
+
+    #[test]
+    fn a_name_behind_a_module_is_certain_if_the_module_declares_it() {
+        let (table, price, ten, _) = qualified_modules();
+        let call = named(
+            occurrence(price, 1, ReferenceKind::Call, "round_to_ten"),
+            "strategy",
+        );
+        let found = resolve(&table, &[call]);
+        assert_eq!(targets(&found), [ten]);
+        assert_eq!(found[0].confidence, Confidence::Certain);
+    }
+
+    #[test]
+    fn a_name_behind_a_module_picks_the_module_among_equal_names() {
+        let (table, price, _, round) = qualified_modules();
+        let call = named(
+            occurrence(price, 1, ReferenceKind::Call, "round"),
+            "strategy",
+        );
+        let found = resolve(&table, &[call]);
+        assert_eq!(targets(&found), [round]);
+        assert_eq!(found[0].confidence, Confidence::Certain);
+    }
+
+    #[test]
+    fn a_name_that_the_module_does_not_declare_stays_with_the_scopes() {
+        let (table, price, _, _) = qualified_modules();
+        let call = named(
+            occurrence(price, 1, ReferenceKind::Call, "round_to_ten"),
+            "cost",
+        );
+        let found = resolve(&table, &[call]);
+        assert_eq!(found[0].confidence, Confidence::Probable);
+    }
+
+    #[test]
+    fn two_modules_with_one_name_in_different_folders_stay_uncertain() {
+        let (mut table, price, _, _) = qualified_modules();
+        let first = table.add(SymbolKind::Module, "util", None, 3);
+        let one = table.add(SymbolKind::Function, "util.run", Some(first), 3);
+        let second = table.add(SymbolKind::Module, "util", None, 4);
+        let two = table.add(SymbolKind::Function, "util.run", Some(second), 4);
+        let call = named(occurrence(price, 1, ReferenceKind::Call, "run"), "util");
+        let found = resolve(&table, &[call]);
+        let mut hit = targets(&found);
+        hit.sort();
+        let mut want = [one, two];
+        want.sort();
+        assert_eq!(hit, want);
+        assert_eq!(found[0].confidence, Confidence::Probable);
+    }
+
+    /// A repository type `Node` with a method `id`, a caller in file 2 and a call `id` on a
+    /// receiver of the type `Node`; `import` is the import of file 2, if it has one.
+    fn call_on_node(import: Option<(&str, &str)>) -> (Vec<Reference>, SymbolId) {
+        let mut table = Table::default();
+        let node = table.add(SymbolKind::Struct, "tools.Node", None, 1);
+        let id = table.add(SymbolKind::Method, "tools.Node.id", Some(node), 1);
+        let caller = table.add(SymbolKind::Function, "app.run", None, 2);
+        let call = typed(occurrence(caller, 2, ReferenceKind::Call, "id"), "Node");
+        let mut pending = vec![call];
+        if let Some((target, root)) = import {
+            let mut used = occurrence(caller, 2, ReferenceKind::Import, target);
+            used.receiver = Some(Receiver::Root(QualifiedName::new(root).expect("root")));
+            pending.insert(0, used);
+        }
+        let reach = Reach {
+            package_names: HashSet::from(["tools".to_owned()]),
+            ..Reach::default()
+        };
+        let resolved = ScopedResolver::default()
+            .resolve(
+                &table.symbols,
+                &pending,
+                &reach,
+                (&IdSequence::starting_at(1000), &CancelToken::new()),
+            )
+            .expect("resolves");
+        (resolved.references, id)
+    }
+
+    #[test]
+    fn a_type_imported_from_a_library_is_not_replaced_by_a_project_type_of_the_same_name() {
+        let (found, _) = call_on_node(Some(("tree_sitter::Node", "tree_sitter")));
+        assert_eq!(of_kind(&found, ReferenceKind::Call).len(), 0);
+    }
+
+    #[test]
+    fn a_type_without_an_import_still_reaches_the_project_type_by_its_name() {
+        let (found, id) = call_on_node(None);
+        assert_eq!(of_kind(&found, ReferenceKind::Call), vec![id]);
+    }
+
+    #[test]
+    fn a_type_imported_from_a_package_of_the_project_keeps_its_certain_hit() {
+        // The import names the package, not the folder path: it maps onto no symbol.
+        let (found, id) = call_on_node(Some(("tools::Node", "tools")));
+        let calls: Vec<&Reference> = found
+            .iter()
+            .filter(|reference| reference.kind == ReferenceKind::Call)
+            .collect();
+        assert_eq!(calls.len(), 1);
+        assert_eq!(
+            (calls[0].to, calls[0].confidence),
+            (id, Confidence::Certain)
+        );
     }
 }

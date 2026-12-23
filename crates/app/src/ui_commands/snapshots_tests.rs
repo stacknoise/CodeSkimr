@@ -63,3 +63,205 @@ fn a_project_without_a_scan_has_no_snapshot_and_an_unknown_one_is_refused() {
         Err("PRJ-201")
     );
 }
+
+#[test]
+fn a_base_no_scan_read_is_not_found_and_an_unknown_project_is_refused() {
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    for (kind, name) in [("tag", "v9.9"), ("branch", "gone"), ("commit", "0123456")] {
+        assert_eq!(
+            fixture.call(
+                "snapshots.resolve_base",
+                json!({ "project": id, "kind": kind, "name": name })
+            ),
+            Err("CMP-403"),
+            "{kind}"
+        );
+    }
+    assert_eq!(
+        fixture.call(
+            "snapshots.resolve_base",
+            json!({ "project": 999, "kind": "tag", "name": "v1" })
+        ),
+        Err("PRJ-201")
+    );
+}
+
+#[test]
+fn the_git_history_is_off_until_the_owner_switches_it_on_and_nothing_stored_shows_names() {
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    let shown = fixture
+        .call("git_history.get", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(shown["enabled"], false);
+    assert_eq!(shown["depth_months"], 12);
+    assert_eq!(shown["display"], "name");
+    assert_eq!(shown["names_in_exports"], false);
+    assert_eq!(
+        (shown["commits"].as_u64(), shown["authors"].as_u64()),
+        (Some(0), Some(0))
+    );
+    assert_eq!(
+        fixture.call("git_history.get", json!({ "project": 999 })),
+        Err("PRJ-201")
+    );
+}
+
+#[test]
+fn changing_or_deleting_the_git_history_is_for_the_screen_only() {
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    let set = json!({
+        "project": id, "enabled": true, "depth_months": 12,
+        "display": "name", "names_in_exports": true, "confirm_names": true,
+    });
+    assert_eq!(fixture.call("git_history.set", set), Err("API-402"));
+    assert_eq!(
+        fixture.call("git_history.clear", json!({ "project": id })),
+        Err("API-402")
+    );
+    let shown = fixture
+        .call("git_history.get", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(shown["names_in_exports"], false, "nothing was changed");
+}
+
+#[test]
+fn the_commits_of_a_file_are_empty_while_the_history_is_off_and_a_bad_path_is_refused() {
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    let found = fixture
+        .call(
+            "git_history.file",
+            json!({ "project": id, "path": "src/a.rs" }),
+        )
+        .unwrap();
+    assert_eq!(found["enabled"], false);
+    assert_eq!(found["commits"].as_array().map(Vec::len), Some(0));
+    for path in ["", "a\nb"] {
+        assert_eq!(
+            fixture.call("git_history.file", json!({ "project": id, "path": path })),
+            Err("PRJ-117"),
+            "{path:?}"
+        );
+    }
+    assert_eq!(
+        fixture.call("git_history.file", json!({ "project": 999, "path": "a" })),
+        Err("PRJ-201")
+    );
+}
+
+/// Switches the Git history of project `id` on and stores one commit of `src/a.rs` by a named
+/// author.
+fn with_one_commit(fixture: &Fixture, id: u64) {
+    use codeskimr_application::ports::GitHistoryStore;
+    use codeskimr_domain::{
+        CommitHash, GitCommitRead, GitFileChange, GitHistorySettings, ProjectId,
+    };
+
+    let store = codeskimr_storage::SqliteStore::open(
+        &fixture.locations.database(),
+        std::num::NonZeroU32::MIN,
+    )
+    .unwrap();
+    let project = ProjectId::new(id);
+    let settings = GitHistorySettings {
+        enabled: true,
+        ..GitHistorySettings::default()
+    };
+    store.store_git_settings(project, &settings).unwrap();
+    let commit = GitCommitRead {
+        hash: CommitHash::new("c".repeat(40)).unwrap(),
+        committed: 7,
+        author_email: "canary@example.org".to_owned(),
+        author_name: "Canary Person".to_owned(),
+        subject: "fix #5".to_owned(),
+        files: vec![GitFileChange::path_only("src/a.rs".to_owned())],
+    };
+    store.import_git_commits(project, &[commit]).unwrap();
+}
+
+#[test]
+fn an_agent_gets_the_pseudonym_of_the_author_and_never_the_name() {
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    with_one_commit(&fixture, id);
+    let input = json!({ "project": id, "path": "src/a.rs" });
+    let found = fixture.call("git_history.file", input).unwrap();
+    let text = found.to_string();
+    assert!(
+        !text.contains("Canary") && !text.contains("canary@"),
+        "{text}"
+    );
+    assert!(
+        found["commits"][0]["author"]
+            .as_str()
+            .unwrap()
+            .starts_with("P-")
+    );
+    assert_eq!(found["commits"][0]["tickets"][0], "#5");
+}
+
+#[test]
+fn the_tickets_of_commits_reach_an_agent_without_the_name() {
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    with_one_commit(&fixture, id);
+    let listed = fixture
+        .call("git_history.tickets", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(listed["tickets"][0]["ticket"], "#5");
+    assert_eq!(listed["tickets"][0]["commits"], 1);
+    let input = json!({ "project": id, "ticket": "#5" });
+    let shown = fixture.call("git_history.ticket", input).unwrap();
+    let text = shown.to_string();
+    assert!(
+        !text.contains("Canary") && !text.contains("canary@"),
+        "{text}"
+    );
+    assert_eq!(shown["commits"][0]["files"][0]["path"], "src/a.rs");
+    let bad = json!({ "project": id, "ticket": "a b" });
+    assert_eq!(fixture.call("git_history.ticket", bad), Err("PRJ-118"));
+}
+
+#[test]
+fn the_lines_of_a_symbol_leave_out_a_commit_without_known_lines() {
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    with_one_commit(&fixture, id);
+    let input = json!({ "project": id, "path": "src/a.rs", "first_line": 1, "last_line": 9 });
+    let found = fixture.call("git_history.file", input).unwrap();
+    assert_eq!(found["approximate"], true);
+    assert_eq!(found["commits"].as_array().map(Vec::len), Some(0));
+}
+
+#[test]
+fn the_history_of_symbols_is_empty_while_off_and_holds_no_author_while_on() {
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    let symbols = json!([{ "id": 4, "first_line": 1, "last_line": 9 }]);
+    let input = json!({ "project": id, "path": "src/a.rs", "symbols": symbols });
+    let off = fixture.call("git_history.symbols", input.clone()).unwrap();
+    assert_eq!(off["enabled"], false);
+    assert_eq!(off["symbols"].as_array().map(Vec::len), Some(0));
+    with_one_commit(&fixture, id);
+    let on = fixture.call("git_history.symbols", input).unwrap();
+    assert_eq!(on["enabled"], true);
+    assert_eq!(on["symbols"][0]["id"], 4);
+    assert_eq!(
+        on["symbols"][0]["last"],
+        serde_json::Value::Null,
+        "lines unknown"
+    );
+    assert_eq!(
+        on["symbols"][0]["months"].as_array().map(Vec::len),
+        Some(12)
+    );
+    let text = on.to_string();
+    assert!(!text.contains("Canary") && !text.contains("canary@") && !text.contains("P-"));
+    let bad = json!({ "project": id, "path": "", "symbols": [] });
+    assert_eq!(fixture.call("git_history.symbols", bad), Err("PRJ-117"));
+    let unknown = json!({ "project": 999, "path": "a", "symbols": [] });
+    assert_eq!(fixture.call("git_history.symbols", unknown), Err("PRJ-201"));
+}

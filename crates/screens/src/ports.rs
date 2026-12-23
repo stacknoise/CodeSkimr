@@ -8,8 +8,8 @@ use codeskimr_application::current::current_snapshot;
 use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    Clock, CodeIndex, CodeMapRead, FileHistory, ProjectRepository, SymbolKey, SymbolLabel,
-    UsageIndex, UsagePage,
+    Clock, CodeIndex, CodeMapRead, FileHistory, GitHistoryStore, ProjectRepository,
+    ReferencePlaces, SymbolKey, SymbolLabel, UsageIndex, UsagePage,
 };
 use codeskimr_application::test_reach::TestReach;
 use codeskimr_codes::ErrorCode;
@@ -128,4 +128,32 @@ pub struct DriftPorts {
     pub history: Arc<dyn DriftHistory>,
     /// The time, to count the windows back from now.
     pub clock: Arc<dyn Clock>,
+}
+
+/// What the commands of the Git history settings read and write (ADR 0263).
+pub struct GitHistoryPorts {
+    /// The projects, to check that the one asked for exists.
+    pub projects: Arc<dyn ProjectRepository>,
+    /// The settings and the stored history.
+    pub store: Arc<dyn GitHistoryStore>,
+    /// The time, to count the months back from now.
+    pub clock: Arc<dyn Clock>,
+}
+
+/// What the command that resolves the base of "change since" reads (ADR 0263).
+pub struct BasePorts {
+    /// The projects, to check that the one asked for exists.
+    pub projects: Arc<dyn ProjectRepository>,
+    /// The scan log, which knows commit, branch and tag of every scan.
+    pub index: Arc<dyn CodeIndex>,
+}
+
+/// What the command of the ambiguous places (`RES-301`) reads.
+pub struct AmbiguousPorts {
+    /// The projects.
+    pub projects: Arc<dyn ProjectRepository>,
+    /// The snapshots of the projects.
+    pub index: Arc<dyn CodeIndex>,
+    /// The references of a snapshot.
+    pub places: Arc<dyn ReferencePlaces>,
 }

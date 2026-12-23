@@ -4,22 +4,24 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::num::NonZeroUsize;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError, mpsc};
 use std::thread;
 use std::time::Instant;
 
 use codeskimr_domain::{
-    CommitHash, ContentHash, FileId, FolderPath, LanguageId, Metric, Project, Reference,
-    RelativePath, ScanMode, Scope, Snapshot, SnapshotId, SnapshotStats, SourceFile, Symbol,
-    SymbolCounts, SymbolId, SymbolOrigin, Timestamp,
+    CommitHash, ContentHash, FileId, FolderPath, LanguageId, Metric, Project, ProjectId,
+    ProjectSource, Reference, RelativePath, ScanMode, ScanRefs, Scope, Snapshot, SnapshotId,
+    SnapshotStats, SourceFile, Symbol, SymbolCounts, SymbolId, SymbolOrigin, Timestamp,
 };
 
 use codeskimr_codes::{Coded, ErrorCode};
 
+use super::analyze_watch::{Watch, log_slow};
 use super::carry::Carried;
 use super::flow::{Interruption, Stage, StageContext};
 use super::naming_log;
 use super::workspace::Workspace;
+use crate::cancel::CancelToken;
 use crate::consts::{
     AMBIGUOUS_NAMES_LISTED, DONE_STEP, FILE_ID_BLOCK, FIRST_INDEX, INDEX_STEP, LEFT_OUT_STEP,
     LOG_FILE_SKIPPED, LOG_SCAN_WARNING, LOG_VERIFIED_DISCARDED, MIN_WORKERS, NAMING_MODULE_CONFIGS,
@@ -28,11 +30,11 @@ use crate::consts::{
 use crate::error::CodedError;
 use crate::ids::IdSequence;
 use crate::ports::{
-    AnalyzeRequest, Clock, Confirmation, CrateRoot, DiscoveredFile, FileAnalyzer, FileDiscovery,
-    FileFacts, LeftOut, MetricsCalculator, PathsReport, PendingReference, PreviousState,
-    ProjectRepository, Reach, ReferenceResolver, ScanWarning, SkippedFile, SnapshotData,
-    SnapshotStore, SourceProvider, StartingFolders, StoredNames, SymbolFingerprints, SymbolHash,
-    WarningDetail,
+    AnalyzeRequest, Clock, Confirmation, CrateRoot, DiscoveredFile, FetchedSource, FileAnalyzer,
+    FileDiscovery, FileFacts, LeftOut, MetricsCalculator, PathsReport, PendingReference,
+    PreviousState, ProjectGroups, ProjectRepository, Reach, ReferenceResolver, ScanWarning,
+    SkippedFile, SnapshotData, SnapshotStore, SourceHold, SourceProvider, StartingFolders,
+    StoredNames, SubPlacement, SymbolFingerprints, SymbolHash, WarningDetail,
 };
 use crate::selection::Selection;
 use crate::stage::StageKind;
@@ -65,6 +67,10 @@ pub struct ScanRun {
     pub root: FolderPath,
     /// Checked out commit, if any.
     pub commit: Option<CommitHash>,
+    /// Branch and tag of the commit (ADR 0263).
+    pub refs: ScanRefs,
+    /// Keeps the shared clone in place until the scan has ended (ADR 0256, H3).
+    pub hold: SourceHold,
     /// The naming rules of the packs, set by the discover stage (ADR 0036). With a pack that names
     /// symbols after folders they end with the starting folder of the project (ADR 0119).
     pub naming_rules: String,
@@ -198,8 +204,43 @@ fn count<T>(items: &[T]) -> u32 {
 pub struct FetchStage {
     /// The source adapter.
     pub source: Arc<dyn SourceProvider>,
+    /// Where the sub projects lie (ADR 0256); `None` where no project has a main project.
+    pub groups: Option<Arc<dyn ProjectGroups>>,
     /// Id allocation for the scan.
     pub ids: Arc<IdSequence>,
+}
+
+impl FetchStage {
+    /// Makes the source of the project available. A sub project of a Git repository scans its
+    /// folder inside the shared clone of the main project; every other project scans its source.
+    fn fetch(&self, project: &Project, cancel: &CancelToken) -> Result<FetchedSource, CodedError> {
+        let placed = match (&self.groups, &project.source) {
+            (Some(groups), ProjectSource::Git { .. }) => {
+                placement_of(groups.as_ref(), project.id, &project.source)?
+            }
+            _ => None,
+        };
+        match placed {
+            Some(placed) => self.source.fetch_placed(&project.source, &placed, cancel),
+            None => self.source.fetch(&project.source, cancel),
+        }
+    }
+}
+
+/// The folder of a sub project and the folders of all sub projects of its main project.
+fn placement_of(
+    groups: &dyn ProjectGroups,
+    project: ProjectId,
+    source: &ProjectSource,
+) -> Result<Option<SubPlacement>, CodedError> {
+    let Some(placement) = groups.placement(project)? else {
+        return Ok(None);
+    };
+    let set = groups.clone_paths(source)?;
+    Ok(Some(SubPlacement {
+        path: placement.path,
+        set,
+    }))
 }
 
 impl Stage for FetchStage {
@@ -211,9 +252,7 @@ impl Stage for FetchStage {
     }
 
     fn run(&self, input: ScanRequest, ctx: &StageContext<'_>) -> Result<ScanRun, Interruption> {
-        let fetched = self
-            .source
-            .fetch(&input.project.source, ctx.cancel_token())?;
+        let fetched = self.fetch(&input.project, ctx.cancel_token())?;
         Ok(ScanRun {
             project: input.project,
             mode: input.mode,
@@ -222,6 +261,8 @@ impl Stage for FetchStage {
             snapshot: self.ids.snapshot(),
             root: fetched.root,
             commit: fetched.commit,
+            refs: fetched.refs,
+            hold: fetched.hold,
             naming_rules: String::new(),
             starting_folder: None,
             parse_micros: Vec::new(),
@@ -730,6 +771,13 @@ struct Shared {
     first_id: u64,
 }
 
+/// The path of the file at `index`, for the log; empty if there is none.
+fn path_at(due: &[&DiscoveredFile], index: usize) -> String {
+    due.get(index)
+        .map(|file| file.path.as_str().to_owned())
+        .unwrap_or_default()
+}
+
 /// The result of one file, with the index of the file in the list of due files.
 type Slot = (usize, Result<Outcome, Interruption>);
 
@@ -874,10 +922,18 @@ impl AnalyzeStage {
             first_id: self.ids.reserve(count_u64(due) * FILE_ID_BLOCK),
             stopped: AtomicBool::new(false),
         };
-        let workers = analyze_workers(self.max_workers);
+        let workers = analyze_workers(self.max_workers).min(due.len().max(MIN_WORKERS));
+        let watch = Watch::new(workers);
+        let (shared_ref, watch_ref) = (&shared, &watch);
+        let (finished, watching) = mpsc::channel();
         let mut slots: Vec<Slot> = thread::scope(|scope| {
-            let handles: Vec<_> = (0..workers.min(due.len().max(MIN_WORKERS)))
-                .map(|_| scope.spawn(|| self.work(run, due, &shared, ctx)))
+            scope.spawn(move || {
+                watch_ref.watch(due.len(), &watching, |index| path_at(due, index));
+            });
+            let handles: Vec<_> = (0..workers)
+                .map(|worker| {
+                    scope.spawn(move || self.work(worker, (run, due), (shared_ref, watch_ref), ctx))
+                })
                 .collect();
             let mut all = Vec::new();
             for handle in handles {
@@ -886,8 +942,10 @@ impl AnalyzeStage {
                     Err(_) => all.push((usize::MAX, Err(internal_failure()))),
                 }
             }
+            drop(finished);
             all
         });
+        watch.summary(due.len(), ctx.is_cancelled());
         slots.sort_by_key(|(index, _)| *index);
         slots.into_iter().map(|(_, result)| result).collect()
     }
@@ -895,9 +953,9 @@ impl AnalyzeStage {
     /// One worker: takes files until none is left or another worker failed.
     fn work(
         &self,
-        run: &ScanRun,
-        due: &[&DiscoveredFile],
-        shared: &Shared,
+        worker: usize,
+        (run, due): (&ScanRun, &[&DiscoveredFile]),
+        (shared, watch): (&Shared, &Watch),
         ctx: &StageContext<'_>,
     ) -> Vec<Slot> {
         let total = count(due);
@@ -905,12 +963,20 @@ impl AnalyzeStage {
         while !shared.stopped.load(Ordering::Relaxed) {
             let index = shared.next.fetch_add(INDEX_STEP, Ordering::Relaxed);
             let Some(file) = due.get(index) else { break };
+            watch.begin(worker, index);
+            let started = Instant::now();
             let result = self.analyze_one(run, file, shared.block(index), ctx);
+            if watch.end(worker, started.elapsed()) {
+                log_slow(file.path.as_str(), started.elapsed());
+            }
             shared.stopped.fetch_or(result.is_err(), Ordering::Relaxed);
+            let waiting = Instant::now();
             let mut done = shared.done.lock().unwrap_or_else(PoisonError::into_inner);
             *done += DONE_STEP;
             ctx.progress(*done, total);
+            let counted = *done;
             drop(done);
+            watch.waited(waiting.elapsed(), counted);
             mine.push((index, result));
         }
         mine
@@ -1196,6 +1262,9 @@ pub struct Persisted {
     pub snapshot: Snapshot,
     /// Local folder with the files, which level 2 runs its indexers in.
     pub root: FolderPath,
+    /// Keeps the shared clone in place for as long as level 2 reads it (issue #1985): whoever
+    /// runs level 2 keeps this until the run has ended.
+    pub hold: SourceHold,
     /// What the scan wants to tell besides its result: one entry per code, with a count.
     pub warnings: Vec<ScanWarning>,
     /// What became of the paths of the scan.
@@ -1203,6 +1272,24 @@ pub struct Persisted {
     /// Whether the scan found nothing changed and wrote no snapshot: `snapshot` is the newest one
     /// as it was, confirmed by this scan.
     pub unchanged: bool,
+}
+
+impl Persisted {
+    /// The end of a scan that wrote `snapshot`; `kept` is its folder and the hold of its source.
+    fn written(
+        snapshot: Snapshot,
+        (root, hold): (FolderPath, SourceHold),
+        (warnings, paths): (Vec<ScanWarning>, PathsReport),
+    ) -> Self {
+        Self {
+            snapshot,
+            root,
+            hold,
+            warnings,
+            paths,
+            unchanged: false,
+        }
+    }
 }
 
 /// Writes one log line per warning of the scan.
@@ -1359,7 +1446,7 @@ impl Stage for PersistStage {
                 .confirm(input, snapshot)
                 .inspect(|_| ctx.progress(1, 1));
         }
-        let root = input.run.root.clone();
+        let kept = (input.run.root.clone(), input.run.hold.clone());
         let snapshot = snapshot_of(&input, self.clock.now());
         let (ambiguous, warnings) = scan_warnings(&input);
         let paths = listed(input.run.paths_report, self.max_left_out_listed);
@@ -1383,16 +1470,10 @@ impl Stage for PersistStage {
             left_out: paths.left_out.clone(),
             skipped: input.run.skipped,
         };
-        let stored = self.write(data, &input.crate_roots, ctx)?;
+        let stored = self.write(data, (&input.crate_roots, &input.run.refs), ctx)?;
         log_warnings(&warnings);
         ctx.progress(1, 1);
-        Ok(Persisted {
-            snapshot: stored,
-            root,
-            warnings,
-            paths,
-            unchanged: false,
-        })
+        Ok(Persisted::written(stored, kept, (warnings, paths)))
     }
 }
 
@@ -1401,13 +1482,14 @@ impl PersistStage {
     fn write(
         &self,
         data: SnapshotData,
-        roots: &[CrateRoot],
+        (roots, refs): (&[CrateRoot], &ScanRefs),
         ctx: &StageContext<'_>,
     ) -> Result<Snapshot, Interruption> {
         let stored = self
             .store
             .persist_with_steps(data, &|step| ctx.step(step))?;
         self.store.save_crate_roots(stored.id, roots)?;
+        label_scan(&*self.store, stored.id, refs);
         Ok(stored)
     }
 
@@ -1427,6 +1509,7 @@ impl PersistStage {
             .store
             .confirm(&scan)?
             .ok_or_else(|| CodedError::new(ErrorCode::TransactionConflict))?;
+        label_scan(&*self.store, snapshot, &input.run.refs);
         let mut paths = input.run.paths_report;
         paths.left_out_more =
             left_out_count(&confirmed.warnings).saturating_sub(count_u64(&confirmed.left_out));
@@ -1434,10 +1517,20 @@ impl PersistStage {
         Ok(Persisted {
             snapshot: confirmed.snapshot,
             root: input.run.root,
+            hold: input.run.hold,
             warnings: confirmed.warnings,
             paths,
             unchanged: true,
         })
+    }
+}
+
+/// Records the branch and tag of the scan that has just written or confirmed `snapshot`. They are
+/// a label, not a result: if they cannot be stored the scan still stands, so the failure is logged
+/// and nothing more (ADR 0263).
+fn label_scan(store: &dyn SnapshotStore, snapshot: SnapshotId, refs: &ScanRefs) {
+    if let Err(error) = store.label_scan(snapshot, refs) {
+        tracing::warn!(snapshot = snapshot.get(), code = error.code().id());
     }
 }
 

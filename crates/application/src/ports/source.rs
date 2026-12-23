@@ -1,11 +1,50 @@
 //! Getting the code to scan (adapter: `codeskimr_source`).
 
 use codeskimr_domain::{
-    CommitHash, ContentHash, FolderPath, LanguageId, ProjectSource, RelativePath, Scope, SourceFile,
+    CommitHash, ContentHash, FolderPath, LanguageId, Project, ProjectSource, RelativePath,
+    ScanRefs, Scope, SourceFile,
 };
+
+use codeskimr_codes::ErrorCode;
+
+use std::any::Any;
+use std::fmt;
+use std::sync::Arc;
 
 use crate::cancel::CancelToken;
 use crate::error::CodedError;
+
+/// Keeps a source in place while a scan reads it: the shared clone of a Git source is not swapped
+/// for a newer one as long as a hold of it exists (ADR 0256, H3; issue #1920). The adapter puts
+/// its own token inside; dropping the last copy releases it. Two holds are always equal, so a
+/// source compares by its folder and commit.
+#[derive(Clone, Default)]
+pub struct SourceHold(Option<Arc<dyn Any + Send + Sync>>);
+
+impl SourceHold {
+    /// A hold that lasts as long as `token` lives.
+    #[must_use]
+    pub fn new(token: impl Any + Send + Sync) -> Self {
+        Self(Some(Arc::new(token)))
+    }
+}
+
+impl fmt::Debug for SourceHold {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_tuple(stringify!(SourceHold))
+            .field(&self.0.is_some())
+            .finish()
+    }
+}
+
+impl PartialEq for SourceHold {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl Eq for SourceHold {}
 
 /// The source after it was made available on this machine.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -14,6 +53,11 @@ pub struct FetchedSource {
     pub root: FolderPath,
     /// Commit that was checked out, if the source is a Git repository.
     pub commit: Option<CommitHash>,
+    /// Branch and tag of that commit (ADR 0263).
+    pub refs: ScanRefs,
+    /// Keeps the folder as it is until the scan that reads it has ended; empty for a source that
+    /// nobody replaces.
+    pub hold: SourceHold,
 }
 
 /// A file found below the root.
@@ -29,6 +73,16 @@ pub struct DiscoveredFile {
     pub changed: bool,
 }
 
+/// Where a sub project of a Git repository lies in the shared clone of its main project (ADR 0256).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SubPlacement {
+    /// The folder of the sub project below the root of the clone.
+    pub path: RelativePath,
+    /// The folders of all sub projects of the main project, this one included: the sparse set
+    /// that one clone holds, so that a fetch for one sub project keeps the files of the others.
+    pub set: Vec<RelativePath>,
+}
+
 /// Makes a project source available as a local folder.
 pub trait SourceProvider: Send + Sync {
     /// Fetches or opens `source`; a folder source needs no work. If `cancel` is raised the adapter
@@ -41,6 +95,21 @@ pub trait SourceProvider: Send + Sync {
         source: &ProjectSource,
         cancel: &CancelToken,
     ) -> Result<FetchedSource, CodedError>;
+
+    /// Fetches the shared clone of a Git source and returns the folder of one sub project in it.
+    /// The clone holds only the files below the folders of `placed.set`.
+    ///
+    /// # Errors
+    /// As [`SourceProvider::fetch`]; `PRJ-107` if the sub folder is not a folder of the clone
+    /// or leads out of it, `PRJ-110` for a provider that has no shared clones.
+    fn fetch_placed(
+        &self,
+        _source: &ProjectSource,
+        _placed: &SubPlacement,
+        _cancel: &CancelToken,
+    ) -> Result<FetchedSource, CodedError> {
+        Err(CodedError::new(ErrorCode::SubProjectSourceUnsupported))
+    }
 }
 
 /// Walks a folder, honours ignore rules, detects languages and hashes contents.
@@ -128,4 +197,21 @@ pub trait SourceText: Send + Sync {
         range: (u32, u32),
         limits: (u32, u64),
     ) -> Result<Excerpt, CodedError>;
+}
+
+/// Where a project can be read: its code, and the folder of its project files.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceRoot {
+    /// The folder that holds the code: the project folder, or for a Git project its clone.
+    pub code: FolderPath,
+    /// The folder that holds the project file and the baseline (the code folder for a folder
+    /// project; for a Git project a local folder, never the clone, ADR 0255).
+    pub files: FolderPath,
+}
+
+/// Tells where the files of a project lie on this machine.
+pub trait SourceRoots: Send + Sync {
+    /// The places of `project`, `None` if its code is not on this machine (a Git project that
+    /// was not fetched yet).
+    fn root_of(&self, project: &Project) -> Option<SourceRoot>;
 }

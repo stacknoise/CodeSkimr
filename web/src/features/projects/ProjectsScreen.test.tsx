@@ -60,6 +60,23 @@ async function typeIntoNewWindow(path: string) {
   return field;
 }
 
+/** Opens the project "shop", removes it after the confirmation and lets the server answer with
+ * `reply`; the list then holds the project "other" only. */
+async function removeShopAnswering(reply: object): Promise<void> {
+  let removed = false;
+  serve({
+    "projects.list": () => answer(removed ? [{ ...ROW, id: 2, name: "other" }] : [ROW]),
+    "projects.remove": () => {
+      removed = true;
+      return answer(reply);
+    },
+  });
+  openProject(1);
+  render(() => <ProjectsScreen />);
+  fireEvent.click(await screen.findByRole("button", { name: "Remove project shop" }));
+  fireEvent.click(screen.getByRole("button", { name: "Remove for good" }));
+}
+
 describe("ProjectsScreen", () => {
   it("keeps the element of a row when the list is read again, so it keeps its focus", async () => {
     let types = 433;
@@ -89,7 +106,7 @@ describe("ProjectsScreen", () => {
     expect(screen.getByRole("button", { name: "Open shop" })).toHaveTextContent(/^shopC# · /);
     expect(screen.getByText("433")).toBeInTheDocument();
     expect(screen.getByText("41,208")).toBeInTheDocument();
-    expect(screen.getByRole("cell", { name: "92 %" })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "92.22 %" })).toBeInTheDocument();
     expect(screen.getByText("current")).toBeInTheDocument();
     expect(screen.getByText(/^1 project · 433 types/)).toBeInTheDocument();
     expect(screen.getByText(/Enter opens/)).toBeInTheDocument();
@@ -131,6 +148,72 @@ describe("ProjectsScreen", () => {
     render(() => <ProjectsScreen />);
     expect(await screen.findByRole("img", { name: "scan running" })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "not scanned" })).toBeInTheDocument();
+  });
+
+  it("tells that a .codeskimr.toml in the repository of a Git project is ignored", async () => {
+    serve({
+      "projects.list": () => answer([{ ...ROW, kind: "git", ignored_repo_file: "adoptable" }]),
+    });
+    render(() => <ProjectsScreen />);
+    expect(
+      await screen.findByText("The .codeskimr.toml in the repository is ignored"),
+    ).toBeInTheDocument();
+  });
+
+  it("takes the repository file over and scans the project again", async () => {
+    serve({
+      "projects.list": () => answer([{ ...ROW, kind: "git", ignored_repo_file: "adoptable" }]),
+      "projects.adopt_repo_file": () => answer({ project: 1 }),
+      "projects.rescan": () => answer(rescanned(1)),
+    });
+    render(() => <ProjectsScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "Take over the repository file" }));
+    expect(await screen.findByText(/Taken over\./)).toBeInTheDocument();
+    await rescanAsked();
+    expect(bodyOf("projects.adopt_repo_file")).toEqual({ project: 1 });
+    expect(bodyOf("projects.rescan")).toMatchObject({ project: 1, level2: false });
+  });
+
+  it("says why the repository file was not taken over and does not scan", async () => {
+    serve({
+      "projects.list": () => answer([{ ...ROW, kind: "git", ignored_repo_file: "adoptable" }]),
+      "projects.adopt_repo_file": () => answer({ code: "PRJ-112" }, 400),
+    });
+    render(() => <ProjectsScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "Take over the repository file" }));
+    expect(await screen.findByText(/local project file already/)).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("projects.rescan"))).toBe(
+      false,
+    );
+  });
+
+  it("marks the local project file with a chip, not a banner, when the repository file was taken over", async () => {
+    serve({
+      "projects.list": () =>
+        answer([
+          {
+            ...ROW,
+            kind: "git",
+            ignored_repo_file: "local_exists",
+            local_places: {
+              clone: { path: "C:\\demo\\git\\abc", present: true },
+              project_file: { path: "C:\\demo\\project-files\\1", present: true },
+            },
+          },
+        ]),
+    });
+    render(() => <ProjectsScreen />);
+    expect(await screen.findByText("Taken over from Git once")).toBeInTheDocument();
+    expect(screen.queryByText("The .codeskimr.toml was taken over locally.")).toBeNull();
+    expect(screen.queryByText("The .codeskimr.toml in the repository is ignored")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Take over the repository file" })).toBeNull();
+  });
+
+  it("shows no note about the repository file when there is none", async () => {
+    serve({ "projects.list": () => answer([{ ...ROW, kind: "git" }]) });
+    render(() => <ProjectsScreen />);
+    await screen.findByRole("heading", { name: "shop" });
+    await waitFor(() => expect(screen.queryByText(/is ignored/)).toBeNull());
   });
 
   it("shows the database of the project where the server tells it", async () => {
@@ -595,23 +678,19 @@ describe("ProjectsScreen", () => {
   });
 
   it("removes a project after the confirmation, reads the list again and closes it", async () => {
-    let removed = false;
-    serve({
-      "projects.list": () => answer(removed ? [{ ...ROW, id: 2, name: "other" }] : [ROW]),
-      "projects.remove": () => {
-        removed = true;
-        return answer({ project: 1 });
-      },
-    });
-    openProject(1);
-    render(() => <ProjectsScreen />);
-    fireEvent.click(await screen.findByRole("button", { name: "Remove project shop" }));
-    fireEvent.click(screen.getByRole("button", { name: "Remove for good" }));
+    await removeShopAnswering({ project: 1 });
     await waitFor(() => expect(screen.queryByText("shop")).not.toBeInTheDocument());
     expect(screen.getByText("other")).toBeInTheDocument();
     const call = fetchMock.mock.calls.find(([path]) => String(path).endsWith("projects.remove"));
     expect(JSON.parse(call?.[1].body)).toEqual({ project: 1 });
     expect(activeProject()).toBeNull();
+  });
+
+  it("names the folder of a clone that could not be deleted, so the user can delete it", async () => {
+    const folder = "C:\\data\\git\\abc123";
+    await removeShopAnswering({ project: 1, left_behind: folder });
+    expect(await screen.findByText(folder)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("could not be deleted");
   });
 
   it("keeps the active project when another one is removed", async () => {

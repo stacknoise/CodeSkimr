@@ -457,6 +457,65 @@ fn a_timeout_kills_the_indexer_and_the_child_it_started() {
     assert_eq!(data_dir_entries(&fixture), 0, "the output folder stayed");
 }
 
+/// The file that holds the log of the whole test process. A scoped subscriber would miss events:
+/// another test may have registered the places of the events before, when no subscriber was set.
+fn process_log() -> &'static Path {
+    static LOG: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    LOG.get_or_init(|| {
+        let path =
+            std::env::temp_dir().join(format!("codeskimr-runner-{}.log", std::process::id()));
+        let file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path)
+            .unwrap();
+        let subscriber = tracing_subscriber::fmt()
+            .with_writer(Mutex::new(file))
+            .with_ansi(false)
+            .finish();
+        tracing::subscriber::set_global_default(subscriber).unwrap();
+        path
+    })
+}
+
+/// What the log of a timeout names: the project by its id, the indexer, the code and the end of
+/// the console, after redaction (never a secret).
+#[test]
+fn a_timeout_is_logged_with_the_project_and_the_redacted_console() {
+    let log = process_log();
+    let fixture = Fixture::new();
+    let short = IndexLimits {
+        timeout: Duration::from_secs(2),
+        ..limits()
+    };
+    let result = fixture.run_with(&spec("hang-with-output"), short, &CancelToken::new());
+    assert_eq!(code_of(result), ErrorCode::IndexerTimeout);
+    let text = std::fs::read_to_string(log).unwrap();
+    let line = text
+        .lines()
+        .find(|line| line.contains("restore stuck"))
+        .unwrap_or_else(|| panic!("no log line with the console: {text}"));
+    assert!(line.contains("project=1"), "{line}");
+    assert!(line.contains("code=\"RES-502\""), "{line}");
+    assert!(!line.contains(SECRET), "{line}");
+}
+
+/// A run ends with its leader: a helper that stays behind (a build server) must not make the run
+/// wait for the timeout (RES-502), and it is killed with the group afterwards.
+#[test]
+fn a_run_ends_with_its_leader_although_a_child_keeps_running() {
+    let fixture = Fixture::new();
+    let short = IndexLimits {
+        timeout: Duration::from_secs(60),
+        ..limits()
+    };
+    let started = Instant::now();
+    let result = fixture.run_with(&spec("ok-leaving-child"), short, &CancelToken::new());
+    assert!(result.is_ok(), "the run failed: {:?}", result.err());
+    assert!(started.elapsed() < Duration::from_secs(30));
+    assert!(wait_until_gone(child_pid(&fixture)), "the child survived");
+}
+
 #[test]
 fn cancelling_kills_the_indexer_and_the_child_it_started() {
     let fixture = Fixture::new();
@@ -784,4 +843,18 @@ fn a_workspace_that_is_a_link_out_of_the_project_is_refused() {
         .run_in(&spec("ok"), limits(), &CancelToken::new(), Some(&folder))
         .unwrap_err();
     assert_eq!(failure_reason(&error), Some(FailureReason::Workspace));
+}
+
+#[test]
+fn an_indexer_that_reads_a_compilation_database_never_runs_natively() {
+    let fixture = Fixture::new();
+    let mut native = spec("ok");
+    native.container = Some(codeskimr_application::ports::ContainerPlan {
+        compile_db: "compile_commands.json".to_owned(),
+        ..Default::default()
+    });
+    let error = fixture
+        .run_in(&native, limits(), &CancelToken::new(), None)
+        .unwrap_err();
+    assert_eq!(failure_reason(&error), Some(FailureReason::NeedsContainer));
 }

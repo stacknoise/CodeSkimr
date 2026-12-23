@@ -96,6 +96,8 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 
 | Key | Meaning | Possible values | Default | Set in (differences only) |
 | --- | --- | --- | --- | --- |
+| `conventions.allowed_numbers` | Numbers that are no literals for the convention check. The list replaces the standard: leave 0 or 1 out and they are reported. An entry is written as in the code, without underscore and type suffix (2, -1, 0.5); an entry with a minus applies only to the number with a minus sign directly before it. | list of texts | `["0", "1"]` | app: from the next scan |
+| `conventions.allowed_strings` | Texts that are no literals for the convention check. The list replaces the standard: leave the empty text out and it is reported. An entry is the text between the quotes (/ or utf-8); the empty text is written as two quotes (""). | list of texts | `[""]` | app: from the next scan |
 | `conventions.disabled_rules` | Convention rules that are switched off, by code (CHK-101, CHK-102, CHK-104, CHK-105, CHK-106). Their findings are not reported. CHK-103 follows the layers. | list of texts | empty | not in the app: configuration file |
 | `conventions.duplicate_max_owners` | If more functions than this share the same code pattern (getters, constructors), the pattern is ignored when looking for duplicates. A lower value makes the check faster on large projects. | whole number | `50` | app: from the next scan |
 | `conventions.duplicate_min_lines` | Functions with fewer code lines than this are not compared for duplicates. | whole number | `8` | app: from the next scan |
@@ -147,6 +149,11 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 | `explain.ai.max_chars` | Most characters of source text that are sent. A longer symbol is refused with XPL-502, never cut. | whole number | `8000` | not in the project file; locked in the app: security relevant |
 | `explain.ai.max_output_tokens` | Most tokens the explanation may have. Set it in the tab "AI explanation" of the settings; a value saved there counts over this one. | whole number | `4096` | not in the project file; locked in the app: security relevant |
 | `explain.ai.provider` | The provider that explains: none, anthropic (API with a key from the key store of the system) or local (a model behind a loopback address). | one of: `none`, `anthropic`, `local` | `none` | not in the project file; locked in the app: security relevant |
+| `explain.ai.review_generated_markers` | Texts that mark a file as generated when one of its first 20 lines holds one. The review leaves such a file out by default; it can be ticked again. | list of texts | `["auto-generated", "DO NOT EDIT", "@generated", "Code generated"]` | not in the project file; locked in the app: security relevant |
+| `explain.ai.review_generated_suffixes` | File name endings that mark a file as generated. The review leaves such a file out by default; it can be ticked again. | list of texts | `[".g.cs", ".designer.cs", ".pb.go", "_pb2.py"]` | not in the project file; locked in the app: security relevant |
+| `explain.ai.review_max_chars` | Most characters of source text that an AI code review sends (about four characters are one token). A longer text is refused with XPL-503, never cut. Only the settings file of the user changes it, never a project. | whole number | `400000` | not in the project file; locked in the app: security relevant |
+| `explain.ai.review_max_output_tokens` | Most tokens the answer of an AI code review may have. | whole number | `8192` | not in the project file; locked in the app: security relevant |
+| `explain.ai.review_timeout_seconds` | Seconds without any data from the provider after which a request of an AI code review is given up. | whole number | `180` | not in the project file; locked in the app: security relevant |
 | `explain.ai.timeout_seconds` | Seconds without any data from the provider after which a request is given up. Set it in the tab "AI explanation" of the settings; a value saved there counts over this one. | whole number | `60` | not in the project file; locked in the app: security relevant |
 | `explain.flow.max_nodes` | Most nodes that the flow diagram of a function shows unfolded. A function with more nodes is shown with its inner branches folded, and a click unfolds one. | whole number | `60` | – |
 
@@ -186,6 +193,7 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 | `level2.max_memory_mb` | Most memory in megabytes that an indexer and its child processes together may hold. More fails with RES-504 and the scan keeps level 1. An indexer with its own limit in the table below uses that one. At most 1,048,576 (1 TiB). | whole number, at most 1048576 | `4096` | not in the project file; app: from the next scan |
 | `level2.max_output_bytes` | Most bytes an indexer may write in total, console output and files in its temporary folder. More fails with RES-503 and the scan keeps level 1. At most 16 GiB; not below the index size. | whole number, at most 17179869184 | `536870912` | not in the project file; app: from the next scan |
 | `level2.max_parallel_runs` | Most level 2 runs at the same time over all projects, from 1 to 8. A scan that finds no free place keeps level 1 and reports the reason busy. A higher value needs more memory and cores. | whole number, between 1 and 8. | `1` | not in the project file |
+| `level2.min_language_share` | Smallest share from 0 to 1 of the lines of code of the project that a language must hold for a failed level 2 import to count as an error (RES-302). With less (for example a few helper scripts next to the real code) the scan reports the hint RES-305 and keeps level 1. 0 turns the check off. | number | `0.05` | not in the project file; app: from the next scan |
 | `level2.min_mapped` | Share from 0 to 1 of the uses of project symbols that the index must be able to map to symbols of the scan. A lower share fails with RES-302 and the scan keeps level 1. Lower it to find out how much an index maps; a low value accepts weak indexes. | number | `0.5` | not in the project file; app: from the next scan |
 | `level2.min_project_uses` | Fewest uses of project symbols that an index must hold for level 2 to give a verdict on the language. With fewer (for example a few helper scripts next to the real code) the scan reports the hint RES-305 instead of an error and keeps level 1. 0 turns the check off. | whole number | `20` | not in the project file; app: from the next scan |
 | `level2.runtime` | Where the indexers run: native starts them as programs of your computer, container runs each one in a container of Docker or Podman, without network and with a copy of the project only. A language without a container image is then not indexed. Read from the user file and the command line only. | one of: `native`, `container` | `native` | not in the project file; locked in the app: security relevant |
@@ -243,6 +251,12 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 | `budgets.statistics_overview_ms` | Target for the questions of one statistics overview on a project of 20,000 symbols, in milliseconds. | whole number | `20` | – |
 | `budgets.usages_query_ms` | Target for finding the usages of a symbol, in milliseconds. | whole number | `20` | – |
 
+## Projects
+
+| Key | Meaning | Possible values | Default | Set in (differences only) |
+| --- | --- | --- | --- | --- |
+| `projects.stale_hint` | Where the newest scans of the sub projects that a page shows together (such as the bridges of a main project) are further apart than this many days, the page says that one of them is older. | whole number | `1` | not in the app: configuration file |
+
 ## Scan
 
 | Key | Meaning | Possible values | Default | Set in (differences only) |
@@ -280,8 +294,7 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 
 | Key | Meaning | Possible values | Default | Set in (differences only) |
 | --- | --- | --- | --- | --- |
-| `snapshots.retention_count` | How many snapshots of a project are kept. The next scan deletes the older ones. A project can choose its own number on the tab Scan. | whole number | `5` | locked in the app: deletes kept data |
-| `snapshots.retention_max` | The most snapshots a project may be set to keep. A higher retention count raises this limit. | whole number | `20` | locked in the app: deletes kept data |
+| `snapshots.warn_size_mb` | The tab Scan warns when the file of a project is larger than this many megabytes. Delete snapshots in the list and use Shrink file to bring it down. | whole number | `2048` | – |
 
 ## Unused code
 

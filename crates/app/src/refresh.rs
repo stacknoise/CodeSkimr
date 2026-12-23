@@ -9,8 +9,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::SourceProvider;
 use codeskimr_application::ports::{AuthError, CredentialStore, FetchedSource};
+use codeskimr_application::ports::{SourceProvider, SubPlacement};
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{CredentialId, ProjectSource};
 use codeskimr_secrets::{Provider, SignedIn, credential};
@@ -217,18 +217,45 @@ impl<P: SourceProvider, S: CredentialStore> SourceProvider for RefreshingSource<
         }
         first
     }
+
+    fn fetch_placed(
+        &self,
+        source: &ProjectSource,
+        placed: &SubPlacement,
+        cancel: &CancelToken,
+    ) -> Result<FetchedSource, CodedError> {
+        let first = self.inner.fetch_placed(source, placed, cancel);
+        let (
+            Err(error),
+            ProjectSource::Git {
+                credential: Some(id),
+                ..
+            },
+        ) = (&first, source)
+        else {
+            return first;
+        };
+        if error.code() == ErrorCode::CredentialRejected
+            && !cancel.is_cancelled()
+            && matches!(self.refresher.refresh(id), Ok(true))
+        {
+            return self.inner.fetch_placed(source, placed, cancel);
+        }
+        first
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use std::sync::Mutex;
 
-    use codeskimr_domain::{BranchName, FolderPath, GitUrl};
+    use codeskimr_domain::{BranchName, FolderPath, GitUrl, ScanRefs};
 
     use super::*;
     use crate::memory_keystore::secrets;
     use crate::oauth_stub;
     use crate::shared_keystore::Secrets;
+    use codeskimr_application::ports::SourceHold;
 
     const OLD_ACCESS: &str = "CANARY-access-old-31ac";
     const OLD_REFRESH: &str = "CANARY-refresh-old-9e07";
@@ -258,6 +285,8 @@ mod tests {
                 None => Ok(FetchedSource {
                     root: FolderPath::new("/tmp").unwrap(),
                     commit: None,
+                    refs: ScanRefs::default(),
+                    hold: SourceHold::default(),
                 }),
             }
         }

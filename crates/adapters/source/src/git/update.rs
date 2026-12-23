@@ -13,7 +13,7 @@ use gix::progress::Discard;
 use gix::remote::Direction;
 use gix::remote::fetch::{Shallow, Tags};
 
-use super::{Attempt, LoginRefusal, answer};
+use super::{Attempt, LoginRefusal, SparseSet, responder};
 use crate::consts::{
     BRANCH_REF_PREFIX, CLONE_CONFIG_OVERRIDES, GIT_DIR_NAME, HEAD_MISMATCH_DETAIL,
     MAX_PACKS_BEFORE_RECLONE, NO_WORKTREE_DETAIL, OBJECTS_DIR_NAME, PACK_DIR_NAME, PACK_EXTENSION,
@@ -85,7 +85,7 @@ pub(super) fn update_branch(
     if head != tip {
         return Err(failed(&io::Error::other(HEAD_MISMATCH_DETAIL)));
     }
-    write_tree(&repo, tip, interrupt)
+    write_tree(&repo, tip, attempt.sparse, interrupt)
 }
 
 /// Fetches the branch (shallow, nothing else) and returns the commit it now points to.
@@ -106,11 +106,8 @@ fn fetch_tip(
     let mut connection = remote
         .connect(Direction::Fetch)
         .map_err(|error| failed(&error))?;
-    if let Some(login) = attempt.login {
-        let (login, refusal) = (login.clone(), LoginRefusal::default());
-        let origin = attempt.url.origin().to_owned();
-        connection.set_credentials(move |action| answer(&login, &refusal, &origin, action));
-    }
+    let (login, origin) = (attempt.login.cloned(), attempt.url.origin().to_owned());
+    connection.set_credentials(responder(login, LoginRefusal::default(), origin));
     let depth = NonZeroU32::new(SHALLOW_CLONE_DEPTH).unwrap_or(NonZeroU32::MIN);
     connection
         .prepare_fetch(Discard, gix::remote::ref_map::Options::default())
@@ -128,9 +125,10 @@ fn fetch_tip(
 
 /// Writes the files of the commit into the work folder, which holds nothing but the Git data, and
 /// the index that belongs to them.
-fn write_tree(
+pub(super) fn write_tree(
     repo: &gix::Repository,
     commit: gix::ObjectId,
+    sparse: Option<&SparseSet>,
     interrupt: &AtomicBool,
 ) -> Result<(), SourceError> {
     let workdir = repo
@@ -143,6 +141,9 @@ fn write_tree(
     let mut index = repo
         .index_from_tree(&tree)
         .map_err(|error| failed(&error))?;
+    if let Some(sparse) = sparse {
+        index.remove_entries(|_, path, _| !sparse.contains(&path.to_string()));
+    }
     let mut options = repo
         .checkout_options(gix::worktree::stack::state::attributes::Source::IdMapping)
         .map_err(|error| failed(&error))?;

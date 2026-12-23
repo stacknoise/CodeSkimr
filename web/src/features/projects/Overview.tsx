@@ -8,8 +8,10 @@ import { OUTCOME } from "../../shared/project/report";
 import { TONE } from "../../shared/ui/consts";
 import { Pill, type PillTone } from "../../shared/ui/Pill";
 import { LinkButton } from "../../shared/ui/Button";
-import { ago, clock, count, languageName, languageShares } from "./format";
+import { ago, clock, count, languageName, languageShares, sharePercent } from "./format";
 import { DatabaseCard } from "./DatabaseCard";
+import { CredentialCard } from "./CredentialCard";
+import { PlacesCard } from "./PlacesCard";
 import { LanguageBar } from "./LanguageBar";
 import {
   MS_PER_SECOND,
@@ -117,7 +119,9 @@ function LanguageRow(props: { row: ProjectRow; language: LanguageInfo }) {
     <tr>
       <th scope="row">{languageName(props.language.language)}</th>
       <td class={styles.number}>
-        {t(I18N_KEYS.PROJECTS_LANGUAGE_PERCENT, { percent: share()?.percent ?? 0 })}
+        {t(I18N_KEYS.PROJECTS_LANGUAGE_PERCENT, {
+          percent: sharePercent(share()?.percent ?? 0, currentLanguage()),
+        })}
       </td>
       <td>
         <Pill tone={look().tone}>{look().text}</Pill>
@@ -227,6 +231,8 @@ export function Overview(props: { row: ProjectRow }) {
       <FailureNote row={props.row} />
       <Languages row={props.row} />
       <Cards row={props.row} />
+      <CredentialCard row={props.row} />
+      <PlacesCard row={props.row} />
       <DatabaseCard row={props.row} />
     </div>
   );

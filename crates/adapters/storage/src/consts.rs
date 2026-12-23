@@ -61,10 +61,30 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0055_reach_count_failed.sql"),
     include_str!("../migrations/0056_convention_figures.sql"),
     include_str!("../migrations/0057_symbol_return_type.sql"),
+    include_str!("../migrations/0058_annotation_origin.sql"),
+    include_str!("../migrations/0059_annotation_origin_check.sql"),
+    include_str!("../migrations/0060_scan_refs.sql"),
+    include_str!("../migrations/0061_git_history.sql"),
+    include_str!("../migrations/0062_git_ticket_settings.sql"),
+    include_str!("../migrations/0063_generic_arity.sql"),
 ];
 
-/// The key of the number of scans a project keeps in `project_settings` (ADR 0133).
-pub const SETTING_RETENTION_COUNT: &str = "retention_count";
+/// The keys of the Git history settings in `project_settings` (ADR 0263).
+pub const SETTING_GIT_ENABLED: &str = "git_history_enabled";
+/// The depth in months; 0 reads all of the history.
+pub const SETTING_GIT_DEPTH: &str = "git_history_depth_months";
+/// The position of the author display in `AuthorDisplay::ALL`.
+pub const SETTING_GIT_DISPLAY: &str = "git_history_author_display";
+/// Whether names may leave in REST, MCP and exports.
+pub const SETTING_GIT_NAMES_OUT: &str = "git_history_names_in_exports";
+/// What a pseudonym of an author starts with.
+pub const GIT_PSEUDONYM_PREFIX: &str = "P-";
+/// How many hexadecimal characters of the author key a pseudonym starts with.
+pub const GIT_PSEUDONYM_MIN_HEX: usize = 8;
+/// How many more characters a pseudonym takes when another author has the same one.
+pub const GIT_PSEUDONYM_STEP_HEX: usize = 4;
+/// The most characters of the author key a pseudonym takes (the key itself has 64).
+pub const GIT_PSEUDONYM_MAX_HEX: usize = 64;
 
 /// The key of the number of last scans a project lists in `project_settings` (ADR 0155).
 pub const SETTING_RECENT_COUNT: &str = "recent_count";
@@ -142,6 +162,10 @@ pub const LOG_WAL_NOT_TRUNCATED: &str = "wal_not_truncated";
 pub const SOURCE_FOLDER: &str = "folder";
 /// Stored form of `ProjectSource::Git`.
 pub const SOURCE_GIT: &str = "git";
+
+/// Between the address and the sub path in the stored location of a Git sub project: a control
+/// character, which neither an address nor a sub path can hold.
+pub const SUB_LOCATION_SEPARATOR: char = '\u{1f}';
 /// Stored branch of a folder source, which has none.
 pub const NO_BRANCH: &str = "";
 /// Stored credential name of a source that uses none (a folder, or Git with the system's helper).
@@ -153,8 +177,10 @@ pub const LIKE_ESCAPE: char = '\\';
 pub const LIKE_ANY: char = '%';
 /// `LIKE` wildcard for exactly one character.
 pub const LIKE_ONE: char = '_';
-/// Separates the parts of a qualified name: a search text with it also looks at the owner.
-pub const QUALIFIED_SEPARATOR: char = '.';
+/// Every separator that may stand between the parts of a qualified name in a search text: the dot
+/// of most languages and the `::` of Rust and C++.
+/// A search text with one of them also looks at the owner.
+pub const QUALIFIED_SEPARATORS: [&str; 2] = [".", "::"];
 
 /// The first id of an empty database.
 pub const FIRST_ID: u64 = 1;
@@ -247,6 +273,8 @@ pub const RECEIVER_UNKNOWN: &str = "unknown";
 pub const RECEIVER_ROOT: &str = "root";
 /// Stored label of `Receiver::Call`.
 pub const RECEIVER_CALL: &str = "call";
+/// Stored label of `Receiver::Chain`; the names are joined by `NAME_SEPARATOR`.
+pub const RECEIVER_CHAIN: &str = "chain";
 /// Stored label of `Receiver::Free`.
 pub const RECEIVER_FREE: &str = "free";
 
@@ -490,3 +518,13 @@ pub const LIST_COLUMN_LANGUAGE: usize = 3;
 pub const LIST_COLUMN_DIGEST: usize = 4;
 /// Column of the answer text in the list of explanation texts.
 pub const LIST_COLUMN_TEXT: usize = 5;
+
+/// The character other than letters and digits that a name may contain: what is left of a name
+/// after the separator before its last part is cut off.
+pub const NAME_UNDERSCORE: char = '_';
+
+/// What joins the ticket numbers of one commit in the query of a file (no ticket holds a blank).
+pub const TICKET_LIST_SEPARATOR: char = ' ';
+
+/// Separates the ticket patterns in the stored text.
+pub const TICKET_PATTERN_SEPARATOR: char = '\n';

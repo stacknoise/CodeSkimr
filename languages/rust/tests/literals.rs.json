@@ -1,0 +1,444 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 51,
+      "operands": null,
+      "operators": null,
+      "symbol": "literals"
+    },
+    {
+      "decisions": 1,
+      "loc": 7,
+      "operands": [
+        7,
+        11
+      ],
+      "operators": [
+        6,
+        9
+      ],
+      "symbol": "literals::clean"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        1,
+        2
+      ],
+      "symbol": "literals::floats"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        6,
+        6
+      ],
+      "operators": [
+        1,
+        5
+      ],
+      "symbol": "literals::numbers"
+    },
+    {
+      "decisions": 0,
+      "loc": 4,
+      "operands": [
+        6,
+        6
+      ],
+      "operators": [
+        6,
+        8
+      ],
+      "symbol": "literals::strings"
+    },
+    {
+      "decisions": 0,
+      "loc": 4,
+      "operands": [
+        3,
+        5
+      ],
+      "operators": [
+        4,
+        4
+      ],
+      "symbol": "literals::blank"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        4,
+        4
+      ],
+      "operators": [
+        3,
+        10
+      ],
+      "symbol": "literals::joined"
+    },
+    {
+      "decisions": 0,
+      "loc": 5,
+      "operands": [
+        6,
+        6
+      ],
+      "operators": [
+        5,
+        7
+      ],
+      "symbol": "literals::local"
+    },
+    {
+      "decisions": 2,
+      "loc": 7,
+      "operands": [
+        5,
+        8
+      ],
+      "operators": [
+        3,
+        5
+      ],
+      "symbol": "literals::attributes"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        4,
+        6
+      ],
+      "operators": [
+        2,
+        5
+      ],
+      "symbol": "literals::tuple"
+    },
+    {
+      "decisions": 0,
+      "loc": 4,
+      "operands": [
+        3,
+        4
+      ],
+      "operators": [
+        4,
+        5
+      ],
+      "symbol": "literals::closure"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        4
+      ],
+      "operators": [
+        3,
+        5
+      ],
+      "symbol": "literals::raw"
+    },
+    {
+      "decisions": 1,
+      "loc": 3,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        4,
+        5
+      ],
+      "symbol": "literals::build"
+    }
+  ],
+  "loc": 51,
+  "references": [
+    {
+      "at": "21:38",
+      "from": "literals::strings",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "String"
+    },
+    {
+      "at": "22:20",
+      "from": "literals::strings",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "to_owned"
+    },
+    {
+      "at": "22:38",
+      "from": "literals::strings",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "to_string"
+    },
+    {
+      "at": "26:14",
+      "from": "literals::blank",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "String"
+    },
+    {
+      "at": "28:9",
+      "from": "literals::blank",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "to_owned"
+    },
+    {
+      "at": "31:30",
+      "from": "literals::joined",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "String"
+    },
+    {
+      "at": "38:4",
+      "from": "literals::local",
+      "kind": "read",
+      "receiver": "free",
+      "target": "LIMIT"
+    },
+    {
+      "at": "38:21",
+      "from": "literals::local",
+      "kind": "read",
+      "receiver": "free",
+      "target": "NAME"
+    },
+    {
+      "at": "38:26",
+      "from": "literals::local",
+      "kind": "call",
+      "receiver": "named NAME",
+      "target": "len"
+    },
+    {
+      "at": "41:8",
+      "from": "literals",
+      "kind": "read",
+      "receiver": null,
+      "target": "clippy"
+    },
+    {
+      "at": "41:16",
+      "from": "literals",
+      "kind": "read",
+      "receiver": "named clippy",
+      "target": "needless_return"
+    },
+    {
+      "at": "45:10",
+      "from": "literals::attributes",
+      "kind": "call",
+      "receiver": "free",
+      "target": "not"
+    },
+    {
+      "at": "56:9",
+      "from": "literals::closure",
+      "kind": "read",
+      "receiver": "free",
+      "target": "FIELD"
+    },
+    {
+      "at": "60:11",
+      "from": "literals::raw",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "len"
+    },
+    {
+      "at": "60:28",
+      "from": "literals::raw",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "len"
+    },
+    {
+      "at": "64:59",
+      "from": "literals::build",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "is_empty"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "literals",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-66:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "literals::FIELD",
+      "parent": "literals",
+      "signature": "const FIELD: u32 = 42;",
+      "span": "3:0-3:22",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals::clean",
+      "parent": "literals",
+      "signature": "fn clean(items: &[u32]) -> u32",
+      "span": "5:0-11:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals::floats",
+      "parent": "literals",
+      "signature": "fn floats() -> f64",
+      "span": "13:0-15:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals::numbers",
+      "parent": "literals",
+      "signature": "fn numbers() -> u64",
+      "span": "17:0-19:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals::strings",
+      "parent": "literals",
+      "signature": "fn strings(name: &str, count: u32) -> String",
+      "span": "21:0-24:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals::blank",
+      "parent": "literals",
+      "signature": "fn blank() -> String",
+      "span": "26:0-29:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals::joined",
+      "parent": "literals",
+      "signature": "fn joined(a: &str, b: u32) -> String",
+      "span": "31:0-33:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals::local",
+      "parent": "literals",
+      "signature": "fn local() -> u32",
+      "span": "35:0-39:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "literals::local::LIMIT",
+      "parent": "literals::local",
+      "signature": "const LIMIT: u32 = 99;",
+      "span": "36:4-36:26",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "literals::local::NAME",
+      "parent": "literals::local",
+      "signature": "static NAME: &str = \"fixed\";",
+      "span": "37:4-37:32",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals::attributes",
+      "parent": "literals",
+      "signature": "fn attributes(flag: bool) -> bool",
+      "span": "42:0-48:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals::tuple",
+      "parent": "literals",
+      "signature": "fn tuple(pair: (u32, u32)) -> u32",
+      "span": "50:0-52:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals::closure",
+      "parent": "literals",
+      "signature": "fn closure() -> u32",
+      "span": "54:0-57:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals::raw",
+      "parent": "literals",
+      "signature": "fn raw() -> usize",
+      "span": "59:0-61:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals::build",
+      "parent": "literals",
+      "signature": "fn build() -> bool",
+      "span": "63:0-65:1",
+      "static": false,
+      "visibility": "private"
+    }
+  ]
+}

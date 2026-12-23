@@ -125,8 +125,6 @@ export interface StepTime {
 /** The output of `scans.list`. */
 export interface ScanHistoryAnswer {
   scans: ScanEntry[];
-  /** How many scans the project keeps. */
-  keep: number;
   /** How many of the newest scans the log keeps (ADR 0155). */
   recent: number;
   /** Average duration in milliseconds of the scans that have one. */
@@ -171,19 +169,35 @@ export interface SyntaxErrorsAnswer {
   files: SyntaxErrorFile[];
 }
 
-/** The answer of `retention.get` and `retention.set` (ADR 0133). */
+/** One place that matches several symbols (`scans.ambiguous_places`). */
+export interface AmbiguousPlace {
+  path: string;
+  /** One-based. */
+  line: number;
+  column: number;
+  /** The symbol that holds the place. */
+  from: AmbiguousSymbol;
+  /** The symbols it could mean. */
+  candidates: AmbiguousSymbol[];
+}
+
+/** A symbol of the list, with what a jump to the explorer needs (`id` 0: not in the snapshot). */
+export interface AmbiguousSymbol {
+  id: number;
+  qualified_name: string;
+  kind: string;
+}
+
+/** The answer of `scans.ambiguous_places`. */
+export interface AmbiguousAnswer {
+  /** All places, also those the list leaves out. */
+  total: number;
+  places: AmbiguousPlace[];
+}
+
+/** The answer of `retention.get` and `retention.set_recent` (ADR 0155). */
 export interface RetentionAnswer {
   project: number;
-  /** The number the next scan prunes to. */
-  count: number;
-  /** Whether the project chose the number, not the default. */
-  own: boolean;
-  /** `snapshots.retention_count`. */
-  default: number;
-  /** The most a project may be set to keep. */
-  max: number;
-  /** The scans the project holds now. */
-  kept: number;
   /** The number of last scans the log keeps (ADR 0155). */
   recent: number;
   /** Whether the project chose the number of last scans, not the default. */
@@ -192,6 +206,8 @@ export interface RetentionAnswer {
   recent_default: number;
   /** The most a project may be set to list as last scans. */
   recent_max: number;
+  /** `snapshots.warn_size_mb`: the size of the file in megabytes above which the tab warns. */
+  warn_size_mb: number;
 }
 
 /** The share of one language in a snapshot (`snapshots.list`). */
@@ -210,6 +226,10 @@ export interface SnapshotEntry {
   /** Seconds since the Unix epoch, when that scan ended. */
   created: number;
   commit: string | null;
+  /** The branch of that scan; `null` for a source without Git, a detached `HEAD` and old scans. */
+  branch: string | null;
+  /** A tag that points at the commit; `null` if there is none. */
+  tag: string | null;
   mode: "full" | "incremental";
   files: number;
   symbols: number;
@@ -226,6 +246,18 @@ export interface SnapshotEntry {
   scans: number[];
   steps: StepTime[];
   languages: SnapshotLanguage[];
+}
+
+/** The output of `snapshots.resolve_base`: the snapshot of the scan that read a tag, commit or
+ * branch (ADR 0263). */
+export interface BaseAnswer {
+  schema: number;
+  snapshot: number;
+  scan: number;
+  created: number;
+  commit: string | null;
+  branch: string | null;
+  tag: string | null;
 }
 
 /** The output of `snapshots.list`: the kept snapshots, newest first. */

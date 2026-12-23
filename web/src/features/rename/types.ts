@@ -56,4 +56,6 @@ export interface Preview {
   text_total: number;
   text_skipped: number;
   text_hits: TextHit[];
+  /** How many lines each kind has among the collected ones, in the order the lines come in. */
+  text_kinds: { kind: TextHit["kind"]; count: number }[];
 }

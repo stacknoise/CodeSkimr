@@ -1,4 +1,4 @@
-import { createEffect, createSignal, For, on, Show } from "solid-js";
+import { createEffect, For, on, onCleanup, Show } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { currentLanguage, errorText, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -21,6 +21,7 @@ import { splitName } from "../change/names";
 import { showInExplorer } from "../rules/jump";
 import { SOURCE_KIND } from "../projects/consts";
 import { count } from "../projects/format";
+import { projectLanguages } from "../projects/languages";
 import { projects } from "../projects/projects";
 import {
   COLUMN,
@@ -28,21 +29,21 @@ import {
   COMPARE_ICON,
   COLUMNS,
   CONVENTIONS_TABLE_KEY,
+  FINDINGS_SEARCH_PAUSE_MS,
   DEFAULT_SORT,
   NUMBER_COLUMNS,
   OPEN_ICON,
   CHIP_GAP,
-  PLACE_SEPARATOR,
   TAB,
   TAB_ID_PREFIX,
   type Column,
 } from "./consts";
 import {
+  checkedBeforeLastScan,
   conventionsAnswer,
   conventionsCheckedAt,
   conventionsFailure,
   conventionsRunning,
-  newFindings,
   newTotal,
   runConventionsCheck,
   showKnown,
@@ -53,9 +54,21 @@ import { shownTab, showTab } from "./tab";
 import { createCopier } from "../../shared/ui/copier";
 import { COPY } from "../../shared/ui/consts";
 import { Button, LinkButton, PrimaryButton } from "../../shared/ui/Button";
-import { measureText, placeText, siteLines } from "./measure";
-import { filterFindings, sortFindings } from "./order";
+import { measureText, siteLines } from "./measure";
 import { FindingsFilter, findingFilter, setFindingFilter } from "./FindingsFilter";
+import {
+  findingRows,
+  findingRules,
+  findingSeverities,
+  findingsFailure,
+  findingsListed,
+  findingsLoading,
+  findingsShown,
+  hasMoreFindings,
+  loadFindings,
+  loadMoreFindings,
+  type FindingsQuestion,
+} from "./findingsWindow";
 import { RulesTable } from "./RulesTable";
 import { SEVERITY_LABEL, SEVERITY_TONE, severityCounts } from "./severity";
 import { sortFindingsBy, sortOfFindings, sortOfRules, sortRulesBy } from "./view";
@@ -72,11 +85,6 @@ const columns = createTableColumns(CONVENTIONS_TABLE_KEY, COLUMNS, true);
 
 /** The project that is shown, as the list of projects knows it. */
 const shownProject = () => projects().find((row) => row.id === activeProject());
-
-/** Why the check cannot be started, `null` if it can. */
-function blockedReason(): MessageKey | null {
-  return shownProject()?.kind === SOURCE_KIND.git ? I18N_KEYS.CONVENTIONS_GIT_HINT : null;
-}
 
 /** The head of a column of the table of findings. */
 function Head(props: { column: Column; label: MessageKey; tip?: MessageKey }) {
@@ -113,6 +121,9 @@ function Heads() {
           label={I18N_KEYS.CONVENTIONS_COL_MEASURE}
           tip={I18N_KEYS.CONVENTIONS_COL_MEASURE_HINT}
         />
+        <Head column={COLUMN.targetOwner} label={I18N_KEYS.CONVENTIONS_COL_TARGET_OWNER} />
+        <Head column={COLUMN.targetPath} label={I18N_KEYS.CONVENTIONS_COL_TARGET_PATH} />
+        <Head column={COLUMN.targetLine} label={I18N_KEYS.CONVENTIONS_COL_TARGET_LINE} />
         <ActionHead />
       </tr>
     </thead>
@@ -215,27 +226,36 @@ function FindingSymbol(props: { project: number; finding: Finding }) {
   );
 }
 
-/** What a copy copies: the function as a link into the explorer, under it its path (grey, apart
- * from the name) and only then the file with the line. */
+/** What a copy copies: the function as a link into the explorer, in one line. Its path, file and
+ * line have their own columns. */
 function CopiedFunction(props: { project: number; of: CopiedPlace }) {
-  const owner = () => splitName(props.of.symbol).owner;
   return (
     <div class={styles.copied}>
+      {CHIP_GAP}
       <SymbolLink
         project={props.project}
         name={props.of.symbol}
         symbolRef={props.of.symbol_ref}
         line={props.of.line}
       />
-      <Show when={owner() !== ""}>
-        <div class={styles.owner} title={props.of.symbol}>
-          {owner()}
-        </div>
-      </Show>
-      <div class={styles.copiedPath} title={placeText(props.of, PLACE_SEPARATOR)}>
-        {placeText(props.of, PLACE_SEPARATOR)}
-      </div>
     </div>
+  );
+}
+
+/** The three cells of the function a finding copies: its path, its file and its line. They stay
+ * empty for a finding that copies nothing. */
+function TargetCells(props: { of: CopiedPlace | null }) {
+  const owner = () => (props.of === null ? "" : splitName(props.of.symbol).owner);
+  return (
+    <>
+      <td class={styles.owner} title={props.of?.symbol}>
+        {owner()}
+      </td>
+      <td class={styles.path} title={props.of?.path}>
+        {props.of?.path}
+      </td>
+      <td class={styles.mono}>{props.of?.line}</td>
+    </>
   );
 }
 
@@ -331,21 +351,93 @@ function Row(props: { project: number; finding: Finding }) {
         </Show>
         <Sites project={props.project} finding={props.finding} />
       </td>
+      <TargetCells of={props.finding.duplicate_of} />
       <RowActions project={props.project} finding={props.finding} />
     </tr>
   );
 }
 
-/** The findings, as a table that can be sorted and whose columns can be widened. */
+/** The question the table asks the server: the filter, the sort and whether known findings count. */
+function questionOf(project: number): FindingsQuestion {
+  return {
+    project,
+    filter: findingFilter(),
+    sort: sortOfFindings(),
+    showKnown: showKnown(),
+  };
+}
+
+/** Keeps the findings of the table in step with the question: a new check, a filter, a sort or the
+ * switch of the known findings asks the server for the first window again, and the text of the
+ * search waits for a short pause first (ADR 0244). */
+function keepFindingsLoaded(props: { project: number; answer: ConventionsOut }): void {
+  createEffect(
+    on(
+      [
+        () => props.answer,
+        () => findingFilter().rule,
+        () => findingFilter().severity,
+        () => findingFilter().language,
+        sortOfFindings,
+        showKnown,
+      ],
+      () => void loadFindings(questionOf(props.project)),
+    ),
+  );
+  createEffect(
+    on(
+      () => findingFilter().text,
+      () => {
+        const pause = setTimeout(
+          () => void loadFindings(questionOf(props.project)),
+          FINDINGS_SEARCH_PAUSE_MS,
+        );
+        onCleanup(() => clearTimeout(pause));
+      },
+      { defer: true },
+    ),
+  );
+}
+
+/** The button that loads the next window of findings, and how many of them are listed. */
+function MoreFindings(props: { project: number }) {
+  return (
+    <Show when={hasMoreFindings()}>
+      <p class={styles.note} role="status">
+        {t(I18N_KEYS.CONVENTIONS_MORE, { loaded: findingRows().length, shown: findingsShown() })}
+        {CHIP_GAP}
+        <Button
+          disabled={findingsLoading()}
+          onClick={() => void loadMoreFindings(questionOf(props.project))}
+        >
+          {t(I18N_KEYS.CONVENTIONS_LOAD_MORE)}
+        </Button>
+      </p>
+    </Show>
+  );
+}
+
+/** The findings, as a table that can be sorted and whose columns can be widened. The server
+ * filters, sorts and cuts them, so the table holds only the windows asked for. */
 function Findings(props: { project: number; answer: ConventionsOut }) {
-  const listed = () => (showKnown() ? props.answer.findings : newFindings(props.answer));
-  const passing = () => filterFindings(listed(), findingFilter());
+  keepFindingsLoaded(props);
   return (
     <>
-      <FindingsFilter findings={listed()} shown={passing().length} />
+      <FindingsFilter
+        rules={findingRules()}
+        severities={findingSeverities()}
+        languages={projectLanguages(props.project)}
+        shown={findingsShown()}
+        listed={findingsListed()}
+      />
+      <LoadFailure failure={findingsFailure()} fallback={I18N_KEYS.CONVENTIONS_FAILED} />
       <Show
-        when={passing().length > 0}
-        fallback={<p class={styles.note}>{t(I18N_KEYS.CONVENTIONS_FILTER_NONE)}</p>}
+        when={findingRows().length > 0}
+        fallback={
+          <Show when={!findingsLoading() && findingsFailure() === null}>
+            <p class={styles.note}>{t(I18N_KEYS.CONVENTIONS_FILTER_NONE)}</p>
+          </Show>
+        }
       >
         <div class={styles.wrap}>
           <table
@@ -356,12 +448,13 @@ function Findings(props: { project: number; answer: ConventionsOut }) {
             <ColumnWidths columns={columns} />
             <Heads />
             <tbody>
-              <For each={sortFindings(passing(), currentLanguage(), sortOfFindings())}>
+              <For each={findingRows()}>
                 {(finding) => <Row project={props.project} finding={finding} />}
               </For>
             </tbody>
           </table>
         </div>
+        <MoreFindings project={props.project} />
       </Show>
     </>
   );
@@ -413,6 +506,11 @@ function Gaps(props: { answer: ConventionsOut }) {
         <p class={styles.note}>
           {t(I18N_KEYS.CONVENTIONS_NOT_CHECKED_TITLE)} {props.answer.not_checked.join(", ")}
         </p>
+        <For each={props.answer.not_checked_languages}>
+          {(row) => (
+            <p class={styles.note}>{t(I18N_KEYS.CONVENTIONS_NOT_CHECKED_LANGUAGE, { ...row })}</p>
+          )}
+        </For>
       </Show>
       <Show when={props.answer.unchecked.length > 0}>
         <details class={styles.note}>
@@ -445,7 +543,7 @@ function Result(props: { project: number; answer: ConventionsOut }) {
           label={I18N_KEYS.CONVENTIONS_FIGURE_UNCHECKED}
         />
       </div>
-      <BaselineStrip project={props.project} answer={props.answer} blocked={blockedReason()} />
+      <BaselineStrip project={props.project} answer={props.answer} />
       <Show
         when={newTotal(props.answer) > 0 || (showKnown() && props.answer.known > 0)}
         fallback={
@@ -455,14 +553,6 @@ function Result(props: { project: number; answer: ConventionsOut }) {
         }
       >
         <Findings project={props.project} answer={props.answer} />
-        <Show when={props.answer.total > props.answer.findings.length}>
-          <p class={styles.note} role="status">
-            {t(I18N_KEYS.CONVENTIONS_MORE, {
-              hidden: props.answer.total - props.answer.findings.length,
-              shown: props.answer.findings.length,
-            })}
-          </p>
-        </Show>
       </Show>
       <Gaps answer={props.answer} />
     </>
@@ -475,9 +565,12 @@ function CheckedAt() {
     <Show when={conventionsCheckedAt()}>
       {(at) => (
         <span class={styles.checkedAt}>
-          {t(I18N_KEYS.CONVENTIONS_CHECKED_AT, {
-            time: at().toLocaleTimeString(currentLanguage()),
-          })}
+          {t(
+            checkedBeforeLastScan()
+              ? I18N_KEYS.CONVENTIONS_CHECKED_AT_OLDER
+              : I18N_KEYS.CONVENTIONS_CHECKED_AT,
+            { time: at().toLocaleTimeString(currentLanguage()) },
+          )}
         </span>
       )}
     </Show>
@@ -486,12 +579,11 @@ function CheckedAt() {
 
 /** The button that starts the check, the folder it reads and the button that copies the result. */
 function Toolbar(props: { project: number }) {
-  const reason = () => blockedReason();
   return (
     <div class={styles.toolbar}>
       <PrimaryButton
-        disabled={conventionsRunning() || reason() !== null}
-        title={t(reason() ?? I18N_KEYS.CONVENTIONS_RUN_HINT)}
+        disabled={conventionsRunning()}
+        title={t(I18N_KEYS.CONVENTIONS_RUN_HINT)}
         onClick={() => void runConventionsCheck(props.project)}
       >
         {t(conventionsRunning() ? I18N_KEYS.CONVENTIONS_RUNNING : I18N_KEYS.CONVENTIONS_RUN)}

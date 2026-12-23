@@ -46,6 +46,9 @@ pub const SCAN_LOCK_DIR: &str = "scan-locks";
 pub const SCAN_LOCK_SUFFIX: &str = ".lock";
 /// The folder of the Git clones inside the data folder.
 pub const GIT_CACHE_DIR: &str = "git";
+/// The folder inside the data folder that holds the project files of Git projects (ADR 0255),
+/// one folder per project number.
+pub const PROJECT_FILES_DIR: &str = "project-files";
 /// The user configuration file inside the configuration folder.
 pub const USER_CONFIG_FILE: &str = "config.toml";
 /// The folder of the language packs next to the executable or the current folder.
@@ -115,6 +118,27 @@ pub const MAX_PROJECT_NAME_CHARS: usize = 80;
 /// Folder names that tell little on their own; a project in such a folder is named after the
 /// folder above it as well (`webshop/src`).
 pub const GENERIC_FOLDER_NAMES: &[&str] = &["src", "source", "sources", "lib", "www"];
+/// File names that mark a folder as a suggestion for a sub project (ADR 0256): a name, or `*` and
+/// the ending of a name. A folder with one of them is shown as a suggestion and never chosen by
+/// itself.
+pub const SUB_PROJECT_MARKERS: &[&str] = &[
+    "*.sln",
+    "*.csproj",
+    "package.json",
+    "tsconfig.json",
+    "Cargo.toml",
+    "go.mod",
+    "pom.xml",
+    "build.gradle",
+    "build.gradle.kts",
+    "pyproject.toml",
+    "setup.py",
+    "composer.json",
+    "Gemfile",
+    "Package.swift",
+    "pubspec.yaml",
+    "CMakeLists.txt",
+];
 /// Joins the parent folder name and a generic folder name in the default project name.
 pub const NAME_PART_SEPARATOR: char = '/';
 /// A Git address or branch name that starts with this could be read as an option by `git` or `ssh`.
@@ -217,9 +241,10 @@ pub const PEM_PRIVATE: &str = "PRIVATE KEY";
 /// Beginning of the last line of a PEM block.
 pub const PEM_END: &str = "-----END ";
 /// Beginnings of well-known tokens: GitHub, GitLab, Slack, AWS, JWT, API keys, and the `csk_`
-/// tokens of `CodeSkimr` itself (ADR 0019, S-01).
-pub const TOKEN_PREFIXES: [&str; 23] = [
+/// tokens of `CodeSkimr` itself (ADR 0019, S-01) and the `cske_` keys of paired editors (ADR 0261).
+pub const TOKEN_PREFIXES: [&str; 24] = [
     "csk_",
+    "cske_",
     "ASIA",
     "sk_live_",
     "sk_test_",
@@ -588,6 +613,8 @@ const _: () = assert!(TRAY_ICON_RGBA.len() == (TRAY_ICON_SIZE * TRAY_ICON_SIZE *
 
 /// Separates the lines of the output of `annotations` and `alerts`.
 pub const CLI_LINE_BREAK: &str = "\n";
+/// An empty line between two blocks of the output of the console.
+pub const CLI_BLANK_LINE: &str = "\n\n";
 /// The control characters that stay in the text output of `annotations` and `alerts`.
 pub const CLI_KEPT_CONTROLS: [char; 2] = ['\t', '\n'];
 /// Separates the parts of the summary of an annotation or of the detail of an alert.
@@ -657,6 +684,12 @@ pub const CLI_SCOPE_UNCOUNTED: &str = "?";
 pub const CLI_SCOPE_COVERED: &str = "covered";
 /// Value of the select key that marks a language or folder that scans leave out.
 pub const CLI_SCOPE_LEFT_OUT: &str = "left_out";
+
+/// Names of the arguments of the messages of `codeskimr agent-setup`.
+pub mod agent_setup_arg {
+    /// `{ $file }`: the file a text belongs into.
+    pub const FILE: &str = "file";
+}
 
 /// Names of the arguments of the messages of `codeskimr mcp-stats`.
 pub mod stats_arg {
@@ -738,11 +771,15 @@ pub const UI_KEY_SEPARATOR: char = '.';
 pub const UI_EDIT_SCAN_TABLES: [&str; 4] = ["scan", "conventions", "similarity", "export"];
 /// The settings that hold a list of texts and that the UI may save (mock 67, issue 1071). Only
 /// lists that are no security matter and that no other screen edits.
-pub const UI_EDIT_LIST_KEYS: [&str; 3] = [
+pub const UI_EDIT_LIST_KEYS: [&str; 5] = [
+    "conventions.allowed_numbers",
+    "conventions.allowed_strings",
     "conventions.exempt_calls",
     "conventions.test_folders",
     "conventions.test_patterns",
 ];
+/// The list of `UI_EDIT_LIST_KEYS` whose empty text is a valid entry (ADR 0246).
+pub const UI_TEXT_LIST_KEY: &str = "conventions.allowed_strings";
 /// The settings that hold one word out of a fixed set and that the UI may save (issue 1299). The
 /// words of each are named next to it, see `crate::ui_settings::choices_of`.
 pub const UI_EDIT_CHOICE_KEYS: [&str; 1] = ["scan.header_language"];
@@ -774,13 +811,14 @@ pub const UI_EDIT_START_TABLES: [&str; 11] = [
 /// again, so they count from the next scan. The switch `level2.enabled` and the two pauses protect the
 /// owner from running project code and stay in the configuration file; the configuration caps every
 /// number here (`MAX_*_LIMIT`).
-pub const UI_EDIT_LEVEL2_KEYS: [&str; 7] = [
+pub const UI_EDIT_LEVEL2_KEYS: [&str; 8] = [
     "level2.timeout_seconds",
     "level2.max_memory_mb",
     "level2.max_output_bytes",
     "level2.max_index_bytes",
     "level2.min_mapped",
     "level2.min_project_uses",
+    "level2.min_language_share",
     "level2.max_created_symbols",
 ];
 
@@ -789,15 +827,16 @@ pub const UI_EDIT_LEVEL2_KEYS: [&str; 7] = [
 pub const UI_EDIT_LEVEL2_START_KEYS: [&str; 1] = ["level2.max_parallel_runs"];
 
 /// Values the UI never changes although they are numbers in an editable table: they delete kept
-/// data (old scans, dismissed alerts), so they stay with the configuration file (ADR 0118).
-pub const UI_EDIT_LOCKED_KEYS: [&str; 7] = [
+/// data (dismissed alerts), so they stay with the configuration file (ADR 0118).
+pub const UI_EDIT_LOCKED_KEYS: [&str; 8] = [
     // The AI explanation sends source text out; only its own command (ADR 0187) may change these.
     "explain.ai.enabled",
     "explain.ai.max_chars",
     "explain.ai.max_output_tokens",
     "explain.ai.timeout_seconds",
-    "snapshots.retention_count",
-    "snapshots.retention_max",
+    "explain.ai.review_max_chars",
+    "explain.ai.review_max_output_tokens",
+    "explain.ai.review_timeout_seconds",
     "annotations.dismissed_retention_days",
 ];
 
@@ -1113,3 +1152,89 @@ pub const TEMP_SEPARATOR: &str = ".";
 /// How long an answer about the freshness of a project folder may be handed out again, in
 /// seconds: a chain of tool calls reads the folder once, not once per call (ADR 0232).
 pub const FRESHNESS_REUSE_SECONDS: u64 = 2;
+
+/// Between the name of a main project and the name of its sub project (`main/sub`, ADR 0256).
+pub const SUB_PROJECT_NAME_SEPARATOR: char = '/';
+
+/// Between the parts of a path relative to a project folder (a sub path, ADR 0256).
+pub const PROJECT_PATH_SEPARATOR: char = '/';
+
+/// The name of `ProjectRoots` in its `Debug` output.
+pub(crate) const DEBUG_NAME: &str = "ProjectRoots";
+
+/// The field of the clones in the `Debug` output of `ProjectRoots`.
+pub(crate) const DEBUG_CLONES: &str = "clones";
+
+/// The field that tells whether sub projects are known, in the `Debug` output of `ProjectRoots`.
+pub(crate) const DEBUG_GROUPS: &str = "with_groups";
+
+/// The name of the field with the folder of the local project files in the `Debug` output.
+pub(crate) const DEBUG_FILES: &str = "files";
+/// Between the two symbols of a violation of an architecture rule in the message of a finding.
+pub const RULE_ARROW: &str = " -> ";
+
+/// The most characters of a branch or tag name of a scan that are kept; secrets are masked before
+/// the name is cut, so that none is cut in half (ADR 0263).
+/// Fixed limit (ADR 0221): bounds a name from a foreign repository.
+pub(crate) const MAX_REF_LABEL_CHARS: usize = 200;
+
+/// The most characters of a commit subject of the Git history that are kept; secrets are masked
+/// before the subject is cut, so that none is cut in half (ADR 0263).
+/// Fixed limit (ADR 0221): bounds a text from a foreign repository.
+pub(crate) const MAX_GIT_SUBJECT_CHARS: usize = 200;
+
+/// The most characters of a file path of the Git history that are kept (masked first, as above).
+/// Fixed limit (ADR 0221): bounds a text from a foreign repository.
+pub(crate) const MAX_GIT_PATH_CHARS: usize = 500;
+
+/// The name of the entry in the start list of the system: the value in the Windows `Run` key (ADR 0271).
+#[cfg(windows)]
+pub const AUTOSTART_NAME: &str = "CodeSkimr";
+/// The flag the system passes at login: tray icon, no browser (ADR 0271).
+#[cfg(any(windows, target_os = "macos", test))]
+pub const AUTOSTART_FLAG: &str = "--autostart";
+/// The registry key of the programs that start with the login of the user (Windows).
+#[cfg(windows)]
+pub const AUTOSTART_RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+/// Environment variable with the Windows folder, from which the path of `reg.exe` is built so that
+/// no program of the same name in another folder is started.
+#[cfg(windows)]
+pub const AUTOSTART_WINDOWS_ENV: &str = "SystemRoot";
+/// The folder and the name of the registry tool, below the Windows folder.
+#[cfg(any(windows, test))]
+pub const AUTOSTART_REG_PROGRAM: [&str; 2] = ["System32", "reg.exe"];
+/// The words of `reg.exe` that the entry uses: the three actions, the option that names the value,
+/// the options of its type and data, and the one that overwrites without asking.
+#[cfg(windows)]
+pub const AUTOSTART_REG_QUERY: &str = "query";
+/// See [`AUTOSTART_REG_QUERY`].
+#[cfg(windows)]
+pub const AUTOSTART_REG_ADD: &str = "add";
+/// See [`AUTOSTART_REG_QUERY`].
+#[cfg(windows)]
+pub const AUTOSTART_REG_DELETE: &str = "delete";
+/// See [`AUTOSTART_REG_QUERY`].
+#[cfg(windows)]
+pub const AUTOSTART_REG_VALUE: &str = "/v";
+/// See [`AUTOSTART_REG_QUERY`]: type and data options of `reg add`.
+#[cfg(windows)]
+pub const AUTOSTART_REG_TYPE: [&str; 3] = ["/t", "REG_SZ", "/d"];
+/// See [`AUTOSTART_REG_QUERY`].
+#[cfg(windows)]
+pub const AUTOSTART_REG_FORCE: &str = "/f";
+/// The quotation mark of the command prompt form of a `reg add` value, and how one inside the value
+/// is written.
+#[cfg(windows)]
+pub const AUTOSTART_QUOTE: [&str; 2] = ["\"", "\\\""];
+/// The label of the macOS launch agent and the name of its file without the extension.
+#[cfg(any(target_os = "macos", test))]
+pub const AUTOSTART_LABEL: &str = "app.codeskimr.start";
+/// The extension of a launch agent file.
+#[cfg(any(target_os = "macos", test))]
+pub const AUTOSTART_PLIST_EXTENSION: &str = "plist";
+/// The folder of the launch agents of a user, below the home folder.
+#[cfg(any(target_os = "macos", test))]
+pub const AUTOSTART_AGENT_FOLDER: [&str; 2] = ["Library", "LaunchAgents"];
+/// The environment variable with the home folder (macOS).
+#[cfg(target_os = "macos")]
+pub const AUTOSTART_HOME_ENV: &str = "HOME";

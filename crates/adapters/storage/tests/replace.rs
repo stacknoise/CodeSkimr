@@ -4,11 +4,13 @@
 mod common;
 
 use codeskimr_application::ports::{
-    Level2Replacement, ProjectRepository, SnapshotData, SnapshotStore, SymbolKey, UsageIndex,
+    Level2Replacement, ProjectCatalog, ProjectRepository, ScanWarning, SnapshotData, SnapshotStore,
+    SymbolKey, UsageIndex,
 };
+use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    Direction, FileId, MetricKind, Position, Reference, ReferenceId, ScanMode, SnapshotId, Span,
-    Symbol, SymbolId, SymbolKind, SymbolOrigin, UsageQuery,
+    Confidence, Direction, FileId, MetricKind, Position, Reference, ReferenceId, ScanMode,
+    SnapshotId, Span, Symbol, SymbolId, SymbolKind, SymbolOrigin, UsageQuery,
 };
 use common::{
     PROJECT, code_of, data, file, header, metric, project, reference, span, store, symbol,
@@ -617,4 +619,101 @@ fn many_references_in_a_file_are_replaced_where_they_are_answered_and_kept_elsew
         kept.iter().all(|(id, _)| (id - 1000) % 2 == 1),
         "the answered ones are gone"
     );
+}
+
+/// A place of `alpha.cs` that level 1 could not narrow down to one of two targets, and the warning
+/// of the scan that counted it.
+#[cfg(test)]
+fn ambiguous_place() -> codeskimr_storage::ProjectDb {
+    let store = store(3);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    let mut scan = scan();
+    let probable = |id: u64, to: u64| Reference {
+        confidence: Confidence::Probable,
+        ..reference(id, 71, 82, to)
+    };
+    scan.references = vec![probable(91, 83), probable(92, 84)];
+    scan.warnings = vec![ScanWarning {
+        code: ErrorCode::AmbiguousReference,
+        count: 1,
+        detail: None,
+    }];
+    scan.ambiguous_places = Some(1);
+    store.persist(scan).unwrap();
+    store
+}
+
+#[cfg(test)]
+fn ambiguous_warnings(store: &codeskimr_storage::ProjectDb) -> Vec<(ErrorCode, u64)> {
+    store
+        .overviews()
+        .unwrap()
+        .remove(0)
+        .warnings
+        .iter()
+        .map(|warning| (warning.code, warning.count))
+        .collect()
+}
+
+#[test]
+fn the_ambiguity_warning_counts_the_places_that_level_two_left() {
+    let store = ambiguous_place();
+    // Level 2 checks another place of the file: the ambiguous one stays and is still counted once.
+    let elsewhere = Reference {
+        span: span(7),
+        ..verified(900, 71, 82, 84)
+    };
+    store
+        .replace_level2(replacement(&[71], vec![elsewhere]))
+        .unwrap();
+    assert_eq!(
+        ambiguous_warnings(&store),
+        [(ErrorCode::AmbiguousReference, 1)]
+    );
+}
+
+#[test]
+fn the_ambiguity_warning_goes_when_level_two_answers_every_place() {
+    let store = ambiguous_place();
+    store
+        .replace_level2(replacement(&[71], vec![verified(900, 71, 82, 84)]))
+        .unwrap();
+    assert_eq!(ambiguous_warnings(&store), []);
+}
+
+#[test]
+fn a_further_run_adds_references_and_keeps_what_the_first_run_verified() {
+    let store = registered();
+    store
+        .replace_level2(replacement(&[71], vec![verified(900, 71, 82, 84)]))
+        .unwrap();
+    let elsewhere = Reference {
+        span: span(7),
+        ..verified(902, 71, 82, 84)
+    };
+    store
+        .extend_level2(replacement(
+            &[71],
+            vec![verified(901, 71, 82, 83), elsewhere],
+        ))
+        .unwrap();
+    // 901 stands where 900 stands already and is dropped; 902 is a new place.
+    assert_eq!(stored(&store), [(92, false), (900, true), (902, true)]);
+}
+
+#[test]
+fn a_further_run_answers_the_level_one_references_at_its_places() {
+    let store = registered();
+    store
+        .extend_level2(replacement(&[71], vec![verified(900, 71, 82, 84)]))
+        .unwrap();
+    assert_eq!(stored(&store), [(92, false), (900, true)]);
+}
+
+#[test]
+fn a_further_run_creates_no_symbols() {
+    let store = registered();
+    let mut change = with_created();
+    change.snapshot = SnapshotId::new(SNAPSHOT);
+    assert!(store.extend_level2(change).is_err());
 }

@@ -16,6 +16,7 @@ export const COMMAND = {
   settingsSet: "instructions.settings_set",
   forPlace: "instructions.for_place",
   limits: "instructions.limits",
+  inherited: "instructions.inherited",
 } as const;
 
 /** The key under which the column widths of the table are kept. */
@@ -320,9 +321,6 @@ export const REQUEST = {
 
 /** Separates the parts of the key of a place. */
 export const KEY_SEPARATOR = "\u0001";
-
-/** The key under which the width of the side panel is remembered. */
-export const PANEL_PANE_KEY = "instructions.review-panel";
 
 /** The name of a code block of an instruction: its language is not known, so it shows plain. */
 export const MARKDOWN_CODE_PATH = "block.txt";

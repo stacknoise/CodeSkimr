@@ -107,6 +107,11 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 | `explain.ai.max_chars` | Höchstzahl der Zeichen Quelltext, die gesendet werden. Ein längeres Symbol wird mit XPL-502 abgelehnt, nie gekürzt. | ganze Zahl | `8000` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `explain.ai.max_output_tokens` | Höchstzahl der Token, die die Erklärung haben darf. Einstellbar im Reiter „KI-Erklärung“ der Einstellungen; ein dort gespeicherter Wert gilt vor diesem. | ganze Zahl | `4096` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `explain.ai.provider` | Der Anbieter, der erklärt: none, anthropic (API mit einem Schlüssel aus dem Schlüsselbund des Systems) oder local (ein Modell hinter einer Loopback-Adresse). | eines von: `none`, `anthropic`, `local` | `none` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `explain.ai.review_generated_markers` | Texte, die eine Datei als erzeugt kennzeichnen, wenn eine ihrer ersten 20 Zeilen einen enthält. Der Review lässt solche Dateien standardmäßig weg; sie lassen sich wieder anhaken. | Liste von Texten | `["auto-generated", "DO NOT EDIT", "@generated", "Code generated"]` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `explain.ai.review_generated_suffixes` | Dateiendungen, die eine Datei als erzeugt kennzeichnen. Der Review lässt solche Dateien standardmäßig weg; sie lassen sich wieder anhaken. | Liste von Texten | `[".g.cs", ".designer.cs", ".pb.go", "_pb2.py"]` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `explain.ai.review_max_chars` | Höchstzahl der Zeichen Quelltext, die ein KI-Codereview sendet (etwa vier Zeichen sind ein Token). Ein längerer Text wird mit XPL-503 abgelehnt, nie gekürzt. Nur die Einstellungsdatei des Benutzers ändert den Wert, nie ein Projekt. | ganze Zahl | `400000` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `explain.ai.review_max_output_tokens` | Höchstzahl der Tokens, die die Antwort eines KI-Codereviews haben darf. | ganze Zahl | `8192` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `explain.ai.review_timeout_seconds` | Sekunden ohne Daten vom Anbieter, nach denen eine Anfrage eines KI-Codereviews aufgegeben wird. | ganze Zahl | `180` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `explain.ai.timeout_seconds` | Sekunden ohne Daten vom Anbieter, nach denen eine Anfrage aufgegeben wird. Einstellbar im Reiter „KI-Erklärung“ der Einstellungen; ein dort gespeicherter Wert gilt vor diesem. | ganze Zahl | `60` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `explain.flow.max_nodes` | Höchstzahl der Knoten, die das Ablaufdiagramm einer Funktion aufgeklappt zeigt. Eine Funktion mit mehr Knoten wird mit eingeklappten inneren Zweigen gezeigt, ein Klick klappt einen auf. | ganze Zahl | `60` | – |
 
@@ -155,6 +160,8 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 
 | Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in (nur Abweichungen) |
 | --- | --- | --- | --- | --- |
+| `conventions.allowed_numbers` | Zahlen, die für die Konventionsprüfung kein Literal sind. Die Liste ersetzt den Standard: lassen Sie 0 oder 1 weg, werden sie gemeldet. Ein Eintrag steht so wie im Code, ohne Unterstrich und Typ-Endung (2, -1, 0.5); ein Eintrag mit Minus gilt nur für die Zahl mit direkt davorstehendem Minuszeichen. | Liste von Texten | `["0", "1"]` | App: ab nächstem Scan |
+| `conventions.allowed_strings` | Texte, die für die Konventionsprüfung kein Literal sind. Die Liste ersetzt den Standard: lassen Sie den leeren Text weg, wird er gemeldet. Ein Eintrag ist der Text zwischen den Anführungszeichen (/ oder utf-8); der leere Text steht als zwei Anführungszeichen (""). | Liste von Texten | `[""]` | App: ab nächstem Scan |
 | `conventions.disabled_rules` | Konventionsregeln, die ausgeschaltet sind, nach Code (CHK-101, CHK-102, CHK-104, CHK-105, CHK-106). Ihre Funde werden nicht gemeldet. CHK-103 folgt den Schichten. | Liste von Texten | leer | nicht in der App: Konfigurationsdatei |
 | `conventions.duplicate_max_owners` | Teilen mehr Funktionen als so viele dasselbe Codemuster (Getter, Konstruktoren), wird das Muster bei der Suche nach Doppelungen ignoriert. Ein niedrigerer Wert macht die Prüfung bei großen Projekten schneller. | ganze Zahl | `50` | App: ab nächstem Scan |
 | `conventions.duplicate_min_lines` | Funktionen mit weniger Codezeilen werden nicht auf Doppelungen verglichen. | ganze Zahl | `8` | App: ab nächstem Scan |
@@ -220,6 +227,12 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 | `ui.level2_poll_max_seconds` | Wie lange der Bildschirm Projekte weiterfragt, in Sekunden. Danach hört er auf und bietet den Schalter wieder an. | ganze Zahl | `300` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `ui.level2_poll_seconds` | Wie oft der Bildschirm Projekte nach dem Zustand von Stufe 2 fragt, solange das Bestätigungsfenster offen ist, in Sekunden. | ganze Zahl | `2` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 
+## Projekte
+
+| Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in (nur Abweichungen) |
+| --- | --- | --- | --- | --- |
+| `projects.stale_hint` | Liegen die neuesten Scans der Unterprojekte, die eine Seite zusammen zeigt (etwa die Brücken eines Hauptprojekts), weiter als so viele Tage auseinander, weist die Seite darauf hin, dass einer älter ist. | ganze Zahl | `1` | nicht in der App: Konfigurationsdatei |
+
 ## Scan
 
 | Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in (nur Abweichungen) |
@@ -249,8 +262,7 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 
 | Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in (nur Abweichungen) |
 | --- | --- | --- | --- | --- |
-| `snapshots.retention_count` | Wie viele Snapshots eines Projekts behalten werden. Der nächste Scan löscht die älteren. Ein Projekt kann auf dem Reiter Scan eine eigene Zahl wählen. | ganze Zahl | `5` | in der App gesperrt: löscht Daten |
-| `snapshots.retention_max` | Höchstzahl der Snapshots, auf die ein Projekt eingestellt werden darf. Eine höhere Aufbewahrungszahl hebt diese Grenze an. | ganze Zahl | `20` | in der App gesperrt: löscht Daten |
+| `snapshots.warn_size_mb` | Der Reiter Scan warnt, wenn die Datei eines Projekts größer als so viele Megabyte ist. Löschen Sie Snapshots in der Liste und nutzen Sie „Datei verkleinern“, um sie zu verkleinern. | ganze Zahl | `2048` | – |
 
 ## Stufe 2
 
@@ -264,6 +276,7 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 | `level2.max_memory_mb` | Höchster Speicher in Megabyte, den ein Indexer und seine Kindprozesse zusammen belegen dürfen. Mehr führt zu RES-504 und der Scan behält Stufe 1. Ein Indexer mit eigener Grenze in der Tabelle darunter nutzt diese. Höchstens 1 048 576 (1 TiB). | ganze Zahl, höchstens 1048576 | `4096` | nicht in der Projektdatei; App: ab nächstem Scan |
 | `level2.max_output_bytes` | Höchstzahl der Bytes, die ein Indexer insgesamt schreiben darf, Konsolenausgabe und Dateien im temporären Ordner. Mehr führt zu RES-503 und der Scan behält Stufe 1. Höchstens 16 GiB; nicht unter der Indexgröße. | ganze Zahl, höchstens 17179869184 | `536870912` | nicht in der Projektdatei; App: ab nächstem Scan |
 | `level2.max_parallel_runs` | Höchstzahl der Läufe von Stufe 2 gleichzeitig über alle Projekte, von 1 bis 8. Ein Scan ohne freien Platz behält Stufe 1 und meldet den Grund „busy“. Ein höherer Wert braucht mehr Speicher und Kerne. | ganze Zahl, zwischen 1 und 8. | `1` | nicht in der Projektdatei |
+| `level2.min_language_share` | Kleinster Anteil von 0 bis 1 an den Codezeilen des Projekts, den eine Sprache haben muss, damit ein gescheiterter Import von Stufe 2 als Fehler (RES-302) zählt. Hat die Sprache weniger (zum Beispiel ein paar Hilfsskripte neben dem eigentlichen Code), meldet der Scan den Hinweis RES-305 und behält Stufe 1. 0 schaltet die Prüfung ab. | Zahl | `0.05` | nicht in der Projektdatei; App: ab nächstem Scan |
 | `level2.min_mapped` | Anteil von 0 bis 1 der Verwendungen von Projektsymbolen, die der Index auf Symbole des Scans abbilden können muss. Ein kleinerer Anteil führt zu RES-302 und der Scan behält Stufe 1. Zum Herausfinden, wie viel ein Index abbildet, lässt sich der Wert senken; ein niedriger Wert nimmt auch schwache Indexe an. | Zahl | `0.5` | nicht in der Projektdatei; App: ab nächstem Scan |
 | `level2.min_project_uses` | Wenigste Verwendungen von Projektsymbolen, die ein Index enthalten muss, damit Stufe 2 für die Sprache ein Urteil abgibt. Bei weniger (zum Beispiel ein paar Hilfsskripte neben dem eigentlichen Code) meldet der Scan den Hinweis RES-305 statt eines Fehlers und behält Stufe 1. 0 schaltet die Prüfung ab. | ganze Zahl | `20` | nicht in der Projektdatei; App: ab nächstem Scan |
 | `level2.runtime` | Wo die Indexer laufen: native startet sie als Programme Ihres Rechners, container lässt jeden in einem Container von Docker oder Podman laufen, ohne Netz und nur mit einer Kopie des Projekts. Eine Sprache ohne Container-Abbild wird dann nicht indexiert. Wird nur aus der Benutzerdatei und von der Kommandozeile gelesen. | eines von: `native`, `container` | `native` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |

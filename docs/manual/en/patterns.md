@@ -55,6 +55,7 @@ The table shows for each place the pattern, the symbol, its file, its role (for 
 
 ### Controls
 
+- The field **Language** shows only places in files of one programming language of the project.
 - The pattern filter narrows the list, and the count button beside a pattern in the catalogue opens the screen for that pattern.
 - A click on a row shows the roles of the whole place in the column at the right.
 - A click on the name of a symbol opens it in the explorer.
@@ -75,6 +76,6 @@ You filter for **Decorator**. A row shows a class with the role "wrapper" and th
 
 ### Limits
 
-A strategy, observer, state, command or decorator needs behaviour that is replaced: the variants must override a method of the base, so a hierarchy of exceptions or of data classes is no pattern. A base class counts as a strategy only with a name such as `Strategy` or `Policy`; an interface does without. In Python and TypeScript a class that has all methods of a `Protocol` or an interface is one of its variants even if it never names it. A factory is a type with a `create`, `make` or `build` member whose return type is a base with several variants. A function that declares such a return type counts as well (such as `create_store`). A repository needs a name such as `Repository` or `Store`. JavaScript has no type annotations, so only shapes that need none are found there (template method, factory method, abstract factory, iterator, singleton, builder).
+A strategy, observer, state, command or decorator needs behaviour that is replaced: the variants must override a method of the base, so a hierarchy of exceptions or of data classes is no pattern. A base class counts as a strategy only with a name such as `Strategy` or `Policy`; an interface does without. In Python and TypeScript a class that has all methods of a `Protocol` or an interface is one of its variants even if it never names it. A factory is a type with a `create`, `make` or `build` member whose return type is a base with several variants. A function that declares such a return type counts as well (such as `create_store`). A repository needs a name such as `Repository` or `Store`. A strategy, state or command with such a name and at least two variants is also found when no type keeps the base (a factory function or the caller chooses it). A state may be a sealed hierarchy without methods if the base has `State` or `Status` in its name. A singleton is a type with a hidden constructor and a static accessor, a class with a static accessor next to the field that keeps the instance (in Python `_instance` and a `@classmethod instance`), or a static type such as a Kotlin `object` with a name such as `Registry` or `Singleton`. JavaScript has no type annotations, so only shapes that need none are found there (template method, factory method, abstract factory, iterator, singleton, builder).
 
 This is an approximation from the direct relations of the scan, not a verdict and not a quality mark: a place can be a different pattern than the one named, and a pattern may be there without being found. Languages whose patterns are not judged are named under the table.

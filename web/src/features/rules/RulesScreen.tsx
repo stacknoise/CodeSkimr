@@ -1,3 +1,4 @@
+import { useLiveRefresh } from "../../shared/live/refresh";
 import { createEffect, createSignal, For, on, onCleanup, Show } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t } from "../../shared/i18n/i18n";
@@ -6,6 +7,8 @@ import { activeProject } from "../../shared/project/active";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { SlowLoad } from "../../shared/ui/SlowLoad";
 import { Button } from "../../shared/ui/Button";
+import { LanguageSelect } from "../../shared/ui/LanguageSelect";
+import { projectLanguages } from "../projects/languages";
 import { BaselineEntriesDialog } from "../conventions/BaselineEntriesDialog";
 import { ENTRIES_TAB } from "../conventions/consts";
 import { conventionsAnswer } from "../conventions/conventions";
@@ -22,6 +25,8 @@ import {
   resetRules,
   rulesData,
   rulesFailure,
+  rulesLanguage,
+  setRulesLanguage,
 } from "./rules";
 import { closeDialog, dialogTarget } from "./editor";
 import { AgentWriteSetting } from "./AgentWriteSetting";
@@ -283,6 +288,11 @@ function Header() {
       <Show when={activeProject()}>
         {(project) => (
           <div class={styles.actions}>
+            <LanguageSelect
+              languages={projectLanguages(project())}
+              value={rulesLanguage()}
+              onChange={(language) => void setRulesLanguage(project(), language)}
+            />
             <AddMenu project={project()} data={rulesData()} />
             <OpenButton project={project()} answer={rulesData()} />
             <EntriesButton project={project()} answer={rulesData()} />
@@ -335,6 +345,7 @@ export function RulesScreen() {
       }
     }),
   );
+  useLiveRefresh(activeProject, (id) => loadRules(id, true));
   onCleanup(() => {
     resetRules();
     closeDialog();

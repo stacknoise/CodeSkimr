@@ -5,6 +5,7 @@ import { JobsButton } from "../features/jobs/JobsButton";
 import { SearchField } from "../features/search/SearchField";
 import { t } from "../shared/i18n/i18n";
 import { I18N_KEYS } from "../shared/i18n/keys";
+import { groupOf } from "../features/projects/groups";
 import { activeProject } from "../shared/project/active";
 import { cx } from "../shared/ui/cx";
 import { onExportPage } from "../shared/ui/exportPage";
@@ -30,13 +31,25 @@ function ShutLink(props: { route: Route; reason: string; on: boolean }) {
   );
 }
 
+/** Why the button of `route` is shut because of the open project, or `undefined`: no project is
+ * open, or a main project is, which holds no data of its own for most screens. */
+function projectLockReason(route: Route): string | undefined {
+  if (route.needsProject !== true) {
+    return undefined;
+  }
+  const project = activeProject();
+  if (project === null) {
+    return t(I18N_KEYS.NAV_NEEDS_PROJECT, { name: t(route.label) });
+  }
+  return route.worksForMain !== true && groupOf(project) !== null
+    ? t(I18N_KEYS.NAV_NEEDS_SUB_PROJECT, { name: t(route.label) })
+    : undefined;
+}
+
 /** One button of the rail: it shows its screen without loading the page again. */
 export function RailLink(props: { route: Route }) {
   const active = () => (RAIL_OWNER[currentPath()] ?? currentPath()) === props.route.path;
-  const reason = () =>
-    props.route.needsProject === true && activeProject() === null
-      ? t(I18N_KEYS.NAV_NEEDS_PROJECT, { name: t(props.route.label) })
-      : scanLockReason(props.route);
+  const reason = () => projectLockReason(props.route) ?? scanLockReason(props.route);
   return (
     <Show
       when={reason() === undefined}
@@ -80,17 +93,21 @@ export function TopBar(props: { children?: JSX.Element }) {
 }
 
 /** The project in the top bar: a slash and the name, a link to the projects when `href` is
- * given. */
-export function Crumb(props: { name: string; href?: string }) {
+ * given. With `muted` the name has the colour of an inactive element (the main project in front of
+ * its sub project). */
+export function Crumb(props: { name: string; href?: string; muted?: boolean }) {
   return (
     <>
       <span class={styles.slash} aria-hidden={true}>
         {BREADCRUMB_SLASH}
       </span>
-      <Show when={props.href} fallback={<b class={styles.crumb}>{props.name}</b>}>
+      <Show
+        when={props.href}
+        fallback={<b class={props.muted ? styles.crumbMuted : styles.crumb}>{props.name}</b>}
+      >
         {(href) => (
           <a
-            class={styles.crumb}
+            class={props.muted ? styles.crumbMuted : styles.crumb}
             href={hrefOf(href())}
             onClick={(event) => {
               event.preventDefault();

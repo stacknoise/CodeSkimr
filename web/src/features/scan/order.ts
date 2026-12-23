@@ -43,7 +43,9 @@ export function recentValue(scan: ScanEntry, column: string): string | number | 
 export function snapshotValue(entry: SnapshotEntry, column: string): string | number | null {
   const values: Record<string, string | number | null> = {
     [SNAPSHOT_COLUMN_ID.time]: entry.created,
+    [SNAPSHOT_COLUMN_ID.branch]: entry.branch,
     [SNAPSHOT_COLUMN_ID.commit]: entry.commit,
+    [SNAPSHOT_COLUMN_ID.tag]: entry.tag,
     [SNAPSHOT_COLUMN_ID.changed]: entry.files_changed,
     [SNAPSHOT_COLUMN_ID.files]: entry.files,
     [SNAPSHOT_COLUMN_ID.symbols]: entry.symbols,

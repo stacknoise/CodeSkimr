@@ -1,7 +1,26 @@
 .wrap {
+    /* Every table scrolls on its own: the head and 5 rows are visible, the rest
+       scrolls under them. */
+    --usage-row: 31px;
+    --usage-visible-rows: 5;
+    width: fit-content;
+    max-width: calc(100% - var(--space-32));
     min-width: 0;
-    margin-bottom: var(--space-16);
+    max-height: calc(var(--usage-row) * (var(--usage-visible-rows) + 1) + 1px);
+    margin: 0 var(--space-16) var(--space-16);
     overflow: auto;
+}
+
+.table tr {
+    /* The rows have exactly this height, so the box always shows the head and 5 rows. */
+    height: var(--usage-row);
+}
+
+.table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--surface);
 }
 
 .table {
@@ -21,14 +40,45 @@
 }
 
 .mono {
-    font: 12px var(--font-mono);
+    font: var(--font-size-body) var(--font-mono);
 }
 
 .never {
-    margin: 0 0 var(--space-16);
+    margin: 0;
+    padding: 0 var(--space-16) var(--space-16);
     overflow-wrap: anywhere;
 }
 
-.facts {
-    margin-bottom: var(--space-16);
+.cards {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-16);
+}
+
+.card {
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+}
+
+.cardHead {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-8);
+    padding: var(--space-12) var(--space-16) var(--space-8);
+}
+
+.cardHead h2 {
+    margin: 0;
+    font-size: 14px;
+}
+
+.cardDetail {
+    font-size: var(--font-size-body);
+    color: var(--muted);
+}
+
+.card > dl {
+    padding-top: var(--space-4);
 }

@@ -23,6 +23,7 @@ cli-cmd-serve = Den lokalen Server starten, ohne den Browser zu öffnen
 cli-serve-listening = Lauscht auf { $url }. Beenden mit Strg+C.
 cli-start-keep-open = Dieses Fenster offen lassen, solange du CodeSkimr benutzt.
 cli-start-tray = CodeSkimr läuft jetzt im Infobereich (Tray). Der Browser öffnet sich gleich; der erste Start kann länger dauern. Über das Menü des Symbols öffnest du den Browser oder das Log und beendest das Programm. Log: { $log }
+cli-arg-autostart = Wie beim Start mit der Anmeldung: im Infobereich laufen, ohne den Browser zu öffnen
 cli-arg-console = In diesem Konsolenfenster bleiben, statt im Infobereich der Taskleiste zu laufen
 cli-tray-open = CodeSkimr öffnen
 cli-tray-log = Log anzeigen
@@ -37,7 +38,7 @@ cli-arg-data-dir = Ordner für die Datenbank und den Git-Cache
 cli-arg-config = Benutzer-Konfigurationsdatei
 cli-arg-set = Eine Einstellung für diesen Lauf überschreiben, zum Beispiel metrics.cyclomatic_good_max=4
 cli-arg-languages = Ordner mit den Sprachpaketen
-cli-credentials-hint = Geheimnisse in einer Git-URL (Benutzerangaben, Query oder Fragment) werden nicht angenommen: Sie würden gespeichert und ausgegeben. Nutze einen Git-Credential-Helper oder einen SSH-Schlüssel.
+cli-credentials-hint = Geheimnisse in einer Git-URL (Benutzerangaben, Query oder Fragment) werden nicht angenommen: Sie würden gespeichert und ausgegeben. Lege stattdessen mit `codeskimr credential` eine Anmeldung an oder nutze einen SSH-Schlüssel.
 cli-arg-watch = Nach dem Scan weiterlaufen und bei Dateiänderungen erneut scannen
 cli-watch-started = Änderungen werden beobachtet. Mit Strg+C beenden.
 cli-watch-updated = { $changed } geänderte Dateien in { $millis } ms erneut gescannt.
@@ -84,6 +85,7 @@ cli-check-baseline-written = Baseline geschrieben: { $count ->
    *[other] { $count } Funde
 } in .codeskimr-conventions-baseline.toml.
 cli-check-not-checked = Noch nicht geprüft: { $codes }.
+cli-check-not-checked-languages = In Klammern stehen die Sprachen, deren Pack die Regel nicht meldet, mit der Zahl ihrer ungeprüften Dateien.
 cli-check-layers-hint = Die Schichtenregel { $code } prüft check nicht; dafür `codeskimr rules` ausführen.
 cli-check-unmatched = Keine Datei passt zu { $path }. Prüfe den Pfad.
 cli-cmd-open = CodeSkimr im Browser öffnen (der lokale Server muss laufen)
@@ -362,7 +364,7 @@ cli-cmd-snapshots = Die aufbewahrten Snapshots eines Projekts auflisten, mit Zei
 cli-cmd-compare = Zwei Snapshots eines Projekts vergleichen: die hinzugekommenen, entfernten, geänderten und verschobenen Symbole, die neuen Schichtverstöße und Zyklen und die kritischen Symbole, die der Unterschied berührt
 cli-cmd-change = Zeigen, was der Unterschied zwischen zwei Scans trifft: zu jedem entfernten Symbol und jedem Symbol mit geänderter Signatur oder Sichtbarkeit seine direkten Verwendungen, darunter die nicht angefassten (die Antwort des MCP-Werkzeugs impact_of_diff)
 cli-arg-compare-project = Id des Projekts oder der Ordner oder die Git-URL, aus der es gescannt wurde (Standard: der aktuelle Ordner)
-cli-arg-compare-base = Id des älteren Snapshots (Standard: der Snapshot vor dem Ziel); `codeskimr scans` listet die Ids
+cli-arg-compare-base = Der ältere Stand: die Id eines Snapshots oder `tag:NAME`, `commit:HASH`, `branch:NAME` für einen Stand, den ein Scan gelesen hat (Standard: der Snapshot vor dem Ziel); `codeskimr snapshots` zeigt Ids, Tags und Zweige
 cli-arg-compare-target = Id des neueren Snapshots (Standard: der neueste Snapshot)
 cli-arg-markdown = Die Antwort als Markdown für einen Kommentar an einem Pull Request ausgeben; nicht zusammen mit --json
 cli-arg-change-match = Nur Symbole, deren qualifizierter Name diesen Text enthält, ohne Beachtung der Schreibweise; gilt vor dem Kürzen der Listen und findet daher jeden Treffer
@@ -402,6 +404,12 @@ cli-query-modules-flag-violations = { $count ->
 cli-query-modules-cycles = Zyklen: { $shown }
 cli-query-modules-cycle = { $modules } Module im Ring: { $chain }
 cli-query-modules-resolve = Beenden lässt er sich mit dem Wegnehmen von { $from } -> { $to } ({ $count ->
+    [one] 1 Stelle
+   *[other] { $count } Stellen
+})
+cli-query-modules-possible-cycles = Mögliche Zyklen (nur über wahrscheinliche Verweise): { $shown }
+cli-query-modules-possible-cycle = { $modules } Module im möglichen Ring: { $chain }
+cli-query-modules-unsure = Nur wahrscheinlich: { $from } -> { $to } ({ $count ->
     [one] 1 Stelle
    *[other] { $count } Stellen
 })
@@ -476,16 +484,8 @@ cli-bridges-link = { $from } ({ $fromPath }) nutzt { $to } ({ $toPath })
 cli-bridges-unscanned = Es gibt noch keinen Scan, die Regeln verknüpfen deshalb noch nichts. Scannen Sie das Projekt, um die Verknüpfungen zu sehen.
 cli-bridges-rule-unscanned = { $name } ({ $kind }, { $contract })
 # The command retention (ADR 0133).
-cli-cmd-retention = Anzeigen oder einstellen, wie viele Snapshots ein Projekt behält; ohne eigene Zahl behält ein Projekt snapshots.retention_count. Beim Speichern wird nichts gelöscht: der nächste Scan löscht die älteren Snapshots
-cli-arg-retention-set = So viele Snapshots behalten (mindestens 1, höchstens die Grenze snapshots.retention_max oder der Standard, wenn der größer ist)
-cli-arg-retention-default = Zurück zur Standardzahl snapshots.retention_count
-cli-arg-retention-yes = Eine Zahl, die Snapshots löscht, ohne Rückfrage speichern
-cli-retention-line = Behaltene Snapshots: { $count } ({ $source }), das Projekt hält jetzt { $kept }, höchstens { $max } sind einstellbar
-cli-retention-own = Zahl des Projekts
-cli-retention-default = Standard snapshots.retention_count
-cli-retention-saved = Gespeichert. { $deleted } ältere Snapshots werden beim nächsten Scan gelöscht.
-cli-retention-saved-none = Gespeichert. Der nächste Scan löscht nichts.
-cli-retention-confirm = Nicht gespeichert: { $deleted } ältere Snapshots würden beim nächsten Scan gelöscht. Den Befehl mit --yes wiederholen, um zu bestätigen.
+cli-cmd-retention = Anzeigen oder einstellen, wie viele letzte Scans ein Projekt in der Liste „Letzte Scans“ zeigt; Snapshots löscht keine Zahl, nur du selbst in der Liste
+cli-retention-saved = Gespeichert.
 cli-arg-retention-recent = So viele letzte Scans in der Liste „Letzte Scans“ behalten (mindestens 1, höchstens die Grenze scans.recent_max oder der Standard, wenn der größer ist)
 cli-arg-retention-recent-default = Zurück zur Standardzahl scans.recent_count für die letzten Scans
 cli-retention-recent-line = Letzte Scans: { $count } ({ $source }), höchstens { $max } können eingestellt werden
@@ -588,3 +588,6 @@ cli-mcp-stats-tool = { $tool }: { $calls } Aufrufe, { $errors } fehlgeschlagen, 
 cli-mcp-stats-never = Nie aufgerufen: { $tools }
 cli-mcp-stats-all-called = Jedes Werkzeug des Servers wurde mindestens einmal aufgerufen.
 cli-mcp-stats-list = Werkzeugliste: { $offered } Werkzeuge, { $bytes } Bytes, etwa { $tokens } Token je Sitzung.
+cli-cmd-agent-setup = Die Texte ausgeben, die einen Agenten für ein Projekt einrichten: den Eintrag des MCP-Servers, Anweisungen für CLAUDE.md und Beispiel-Hooks. Es wird nichts geschrieben
+cli-agent-setup-part = Das gehört in { $file }:
+cli-agent-setup-note = CodeSkimr hat nichts geschrieben: Kopieren Sie die Texte selbst in Ihre Dateien.

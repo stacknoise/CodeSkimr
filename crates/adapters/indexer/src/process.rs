@@ -17,8 +17,8 @@ use codeskimr_application::cancel::CancelToken;
 use process_wrap::std::{ChildWrapper, CommandWrap};
 
 use crate::consts::{
-    CAPTURE_BYTES, DRAIN_GRACE, KILL_POLL, KILL_WAIT, MAX_SCAN_DEPTH, MEASURE_INTERVAL,
-    POLL_INTERVAL, READ_CHUNK,
+    CAPTURE_BYTES, DRAIN_GRACE, KEY_MARGIN, KILL_POLL, KILL_WAIT, LINE_END_BYTE, MAX_SCAN_DEPTH,
+    MEASURE_INTERVAL, PARTIAL_MARGIN, PEM_BEGIN, PEM_END, POLL_INTERVAL, READ_CHUNK, TOKEN_PUNCT,
 };
 use crate::memory::TreeMemory;
 use crate::orphans;
@@ -87,6 +87,8 @@ pub enum RunError {
         stop: Stop,
         /// Whether the leader outlived the kill.
         survived: bool,
+        /// The end of standard output and standard error as text, not yet redacted.
+        console: String,
     },
 }
 
@@ -117,14 +119,76 @@ impl Finished {
 
 /// The end of a stream, kept while it is read.
 #[derive(Default)]
-struct Tail(Vec<u8>);
+struct Tail {
+    bytes: Vec<u8>,
+    /// Whether the beginning of the stream was cut off.
+    cut: bool,
+}
 
 impl Tail {
     fn push(&mut self, chunk: &[u8]) {
-        self.0.extend_from_slice(chunk);
-        let excess = self.0.len().saturating_sub(CAPTURE_BYTES);
-        self.0.drain(..excess);
+        self.bytes.extend_from_slice(chunk);
+        let excess = self.bytes.len().saturating_sub(CAPTURE_BYTES);
+        self.bytes.drain(..excess);
+        self.cut |= excess > 0;
     }
+
+    /// What was kept. If the beginning was cut off, what the cut may have split is dropped with it
+    /// (see [`partial_end`]): a fragment of a secret is no longer found by the redaction.
+    fn take(&mut self) -> Vec<u8> {
+        let mut bytes = std::mem::take(&mut self.bytes);
+        if self.cut {
+            let end = partial_end(&bytes);
+            bytes.drain(..end);
+        }
+        bytes
+    }
+}
+
+/// Where the text starts that the cut at the beginning of `bytes` did not touch: after the first
+/// line, or, if the first [`PARTIAL_MARGIN`] bytes hold no line end, after the word the cut fell
+/// into; and after the end line of a private key whose first lines were cut off.
+fn partial_end(bytes: &[u8]) -> usize {
+    let head = bytes
+        .get(..bytes.len().min(PARTIAL_MARGIN))
+        .unwrap_or_default();
+    let line = head
+        .iter()
+        .position(|byte| *byte == LINE_END_BYTE)
+        .map_or_else(
+            || skip_token(bytes, head.len()),
+            |end| end.saturating_add(1),
+        );
+    line.max(key_end(bytes))
+}
+
+/// `from` moved on over the letters, digits and token marks that follow, at most
+/// [`PARTIAL_MARGIN`] bytes.
+fn skip_token(bytes: &[u8], from: usize) -> usize {
+    let token = bytes.get(from..).unwrap_or_default().iter();
+    let length = token
+        .take(PARTIAL_MARGIN)
+        .take_while(|byte| byte.is_ascii_alphanumeric() || TOKEN_PUNCT.contains(byte))
+        .count();
+    from.saturating_add(length)
+}
+
+/// The end of the line that closes a private key, if the first [`KEY_MARGIN`] bytes hold such a
+/// line without the line that opens a key before it, otherwise 0.
+fn key_end(bytes: &[u8]) -> usize {
+    let head = bytes.get(..bytes.len().min(KEY_MARGIN)).unwrap_or_default();
+    let find = |mark: &[u8], from: usize| {
+        head.get(from..)
+            .and_then(|rest| rest.windows(mark.len()).position(|window| window == mark))
+            .map(|at| at.saturating_add(from))
+    };
+    let Some(end) = find(PEM_END, 0) else {
+        return 0;
+    };
+    if find(PEM_BEGIN, 0).is_some_and(|begin| begin < end) {
+        return 0;
+    }
+    find(&[LINE_END_BYTE], end).map_or(head.len(), |at| at.saturating_add(1))
 }
 
 /// Reads one stream in a thread of its own so that a full pipe never blocks the child.
@@ -162,7 +226,10 @@ impl Capture {
     /// Waits a short while for the end of the stream, then takes what was read.
     fn take(&self) -> Vec<u8> {
         self.done.recv_timeout(DRAIN_GRACE).ok();
-        std::mem::take(&mut self.tail.lock().unwrap_or_else(PoisonError::into_inner).0)
+        self.tail
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take()
     }
 }
 
@@ -170,12 +237,22 @@ impl Capture {
 struct Group(Box<dyn ChildWrapper>);
 
 impl Group {
+    /// The exit status of the leader, if it has ended; descendants are not asked.
+    ///
+    /// `try_wait` of the wrapper of a Windows job object (`process-wrap` 11) answers only when
+    /// every process of the job has ended. Build servers and helpers that an indexer leaves
+    /// behind (`MSBuild` nodes, a compiler server, the proc-macro server of rust-analyzer) keep the
+    /// job alive, so a run whose leader finished long ago would be waited for until the timeout.
+    /// The run ends with its leader; what is left of the group is killed afterwards.
+    fn leader_status(&mut self) -> io::Result<Option<ExitStatus>> {
+        self.0.inner_mut().try_wait()
+    }
+
     /// Kills the whole group and waits for the leader, but never without a bound.
     ///
     /// `ChildWrapper::wait` of a Windows job object ends with a blocking read of the completion
-    /// port of the job, and `try_wait` (called in the watch loop) takes one message of that port
-    /// per call. If the loop has taken the last message before it saw the exit of the leader,
-    /// `wait` would wait for a message that never comes, so the end of the run polls instead.
+    /// port of the job, which can wait for a message that never comes, so the end of the run
+    /// polls the leader instead.
     ///
     /// Returns whether the leader is confirmed gone. `false` means it was still running when the
     /// bound passed, or its state could not be read, so the end is not confirmed: the caller
@@ -183,7 +260,7 @@ impl Group {
     fn kill(&mut self) -> bool {
         // The group may be gone already; that is the goal, not an error.
         drop(self.0.start_kill());
-        wait_until(KILL_WAIT, || match self.0.try_wait() {
+        wait_until(KILL_WAIT, || match self.leader_status() {
             Ok(Some(_)) => ControlFlow::Break(true),
             // The state cannot be read: the end is not confirmed, so it counts as not ended.
             Err(_) => ControlFlow::Break(false),
@@ -337,21 +414,41 @@ pub fn run_guarded(launch: &Launch, cancel: &CancelToken) -> Result<Finished, Ru
         memory,
         last_measure: Instant::now(),
     };
-    let status = wait_for(&mut group, &mut watch)?;
+    let waited = wait_for(&mut group, &mut watch);
     // Daemons that the build tools left behind die with the group.
     group.kill();
+    settle(waited, stdout, stderr)
+}
+
+/// Turns the end of the wait and the two captured streams into the result of the run.
+fn settle(
+    waited: Result<ExitStatus, RunError>,
+    stdout: Option<Capture>,
+    stderr: Option<Capture>,
+) -> Result<Finished, RunError> {
     let take = |capture: Option<Capture>| capture.map(|c| c.take()).unwrap_or_default();
-    Ok(Finished {
-        success: status.success(),
-        code: status.code(),
-        stdout: take(stdout),
-        stderr: take(stderr),
-    })
+    match waited {
+        Ok(status) => Ok(Finished {
+            success: status.success(),
+            code: status.code(),
+            stdout: take(stdout),
+            stderr: take(stderr),
+        }),
+        Err(RunError::Stopped { stop, survived, .. }) => Err(RunError::Stopped {
+            stop,
+            survived,
+            console: [take(stdout), take(stderr)]
+                .iter()
+                .map(|bytes| String::from_utf8_lossy(bytes).into_owned())
+                .collect(),
+        }),
+        Err(other) => Err(other),
+    }
 }
 
 fn wait_for(group: &mut Group, watch: &mut Watch<'_>) -> Result<ExitStatus, RunError> {
     loop {
-        match group.0.try_wait() {
+        match group.leader_status() {
             Ok(Some(status)) => return Ok(status),
             Ok(None) => {}
             Err(cause) => {
@@ -361,7 +458,11 @@ fn wait_for(group: &mut Group, watch: &mut Watch<'_>) -> Result<ExitStatus, RunE
         }
         if let Some(stop) = watch.verdict(group.0.id()) {
             let survived = !group.kill();
-            return Err(RunError::Stopped { stop, survived });
+            return Err(RunError::Stopped {
+                stop,
+                survived,
+                console: String::new(),
+            });
         }
         thread::sleep(POLL_INTERVAL);
     }
@@ -372,7 +473,77 @@ mod tests {
     use std::ops::ControlFlow;
     use std::time::Duration;
 
-    use super::wait_until;
+    use super::{Tail, wait_until};
+    use crate::consts::CAPTURE_BYTES;
+
+    /// A secret that stands across the start of the kept window must not stay as a fragment.
+    #[test]
+    fn a_cut_inside_a_secret_leaves_no_fragment_of_it() {
+        let token = "TOKENVALUE";
+        // The window starts five bytes into the token.
+        let filler = CAPTURE_BYTES - token.len() - 1 + 5;
+        let text = format!("{}{token}\n{}", "p".repeat(100), "z".repeat(filler));
+        let mut tail = Tail::default();
+        tail.push(text.as_bytes());
+        let kept = String::from_utf8(tail.take()).unwrap();
+        assert!(!kept.contains("VALUE"), "{kept}");
+        assert!(kept.starts_with('z'));
+    }
+
+    fn kept(text: &str, chunk: usize) -> String {
+        let mut tail = Tail::default();
+        for part in text.as_bytes().chunks(chunk) {
+            tail.push(part);
+        }
+        String::from_utf8(tail.take()).unwrap()
+    }
+
+    /// The same text in small chunks, as the reader thread delivers it, gives the same result.
+    #[test]
+    fn a_cut_gives_the_same_result_whatever_the_size_of_the_chunks() {
+        let text = format!(
+            "{}TOKENVALUE\n{}",
+            "p".repeat(100),
+            "z".repeat(CAPTURE_BYTES - 6)
+        );
+        assert_eq!(kept(&text, 8 * 1024), kept(&text, text.len()));
+        assert!(!kept(&text, 8 * 1024).contains("VALUE"));
+    }
+
+    /// No line end near the cut: the first bytes go, and the word that the end of them falls into
+    /// goes as well, what follows it stays.
+    #[test]
+    fn a_cut_without_a_line_end_drops_the_word_it_fell_into() {
+        let words = "y ".repeat(510);
+        let filler = CAPTURE_BYTES - words.len() - "SECRETVALUE,rest".len();
+        let text = format!("ppppp{words}SECRETVALUE,rest{}", "z".repeat(filler));
+        let kept = kept(&text, 4096);
+        assert!(!kept.contains("VALUE"), "{}", &kept[..20]);
+        assert!(kept.starts_with(",rest"), "{}", &kept[..20]);
+    }
+
+    /// A private key whose first lines were cut off does not stay as plain base64 lines.
+    #[test]
+    fn a_cut_inside_a_private_key_drops_the_rest_of_the_key() {
+        let body = "QUJD".repeat(16);
+        let key = format!(
+            "-----BEGIN PRIVATE KEY-----\n{body}\n{body}\n{body}\n-----END PRIVATE KEY-----\n"
+        );
+        // The window starts ten bytes into the second line of the body.
+        let start = "-----BEGIN PRIVATE KEY-----\n".len() + body.len() + 1 + 10;
+        let after = "z".repeat(CAPTURE_BYTES - (key.len() - start));
+        let kept = kept(&format!("{key}{after}"), 8 * 1024);
+        assert!(!kept.contains("QUJD"), "{}", &kept[..40]);
+        assert!(!kept.contains("END PRIVATE"), "{}", &kept[..40]);
+        assert!(kept.starts_with('z'));
+    }
+
+    #[test]
+    fn a_stream_that_was_not_cut_is_kept_whole() {
+        let mut tail = Tail::default();
+        tail.push(b"first line\nsecond line\n");
+        assert_eq!(tail.take(), b"first line\nsecond line\n");
+    }
 
     #[test]
     fn a_leader_that_is_gone_in_time_is_reported_gone() {

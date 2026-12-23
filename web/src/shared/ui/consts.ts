@@ -205,3 +205,13 @@ export const SWITCH_MENU_OUTSIDE_EVENT = "pointerdown";
 
 /** The sign between two steps of a breadcrumb. */
 export const BREADCRUMB_SEPARATOR = "›";
+
+/** Value of the language dropdown that stands for all languages. */
+export const LANGUAGE_FILTER_ALL = "";
+
+/** The role of the list under a `SuggestInput` and of its entries. */
+export const SUGGEST_ROLE = { list: "listbox", option: "option", input: "combobox" } as const;
+/** The key that opens the suggestions of a `SuggestInput` from the keyboard. */
+export const SUGGEST_OPEN_KEY = "ArrowDown";
+/** The properties of a `SuggestInput` that are not those of its text input. */
+export const SUGGEST_OWN_PROPS = ["suggestions", "onPick"] as const;

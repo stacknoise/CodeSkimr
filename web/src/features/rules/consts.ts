@@ -26,7 +26,6 @@ export const LINE_BREAK = "\n";
 /** The id of the title of the dialog, for `aria-labelledby`. */
 export const DIALOG_TITLE_ID = "rule-dialog-title";
 /** The id of the list of namespaces the fields of the dialog offer. */
-export const NAMESPACES_LIST_ID = "rule-namespaces";
 /** The head of an entry of `[[rules.forbid]]` as the file gets it. */
 export const TOML_FORBID_HEAD = "[[rules.forbid]]";
 /** The head of an entry of `[[rules.public_api]]` as the file gets it. */

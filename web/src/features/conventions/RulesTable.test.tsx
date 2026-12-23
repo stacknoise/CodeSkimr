@@ -27,6 +27,10 @@ const rule = (id: string, over: object) => ({
 
 const RULES = {
   file_version: "7",
+  allowed_numbers: ["0", "1"],
+  allowed_strings: [""],
+  default_allowed_numbers: ["0", "1"],
+  default_allowed_strings: [""],
   rules: [
     rule("CHK-101", {}),
     rule("CHK-103", { fixed: true }),
@@ -55,6 +59,13 @@ beforeEach(() => {
   rows.mockReturnValue([{ id: 7, name: "app", kind: "folder", location: "/work/app" }]);
 });
 
+/** Presses Save in the dialog and expects `conventions.set` to carry these changes. */
+async function saveAndExpect(dialog: HTMLElement, changes: object[], button = "Save") {
+  fireEvent.click(within(dialog).getByRole("button", { name: button }));
+  await waitFor(() => expect(bodyOf("conventions.set")).toBeTruthy());
+  expect(bodyOf("conventions.set")).toMatchObject({ changes });
+}
+
 describe("the table of convention rules", () => {
   it("changes the limit of constructors in a row of its own, with its own name", async () => {
     serveRules();
@@ -65,11 +76,7 @@ describe("the table of convention rules", () => {
     const dialog = await screen.findByRole("dialog", { name: "CHK-106 (constructors): limit" });
     expect(within(dialog).getByText(/A constructor may have at most/)).toBeInTheDocument();
     fireEvent.input(within(dialog).getByRole("textbox"), { target: { value: "8" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(bodyOf("conventions.set")).toBeTruthy());
-    expect(bodyOf("conventions.set")).toMatchObject({
-      changes: [{ id: "CHK-106.constructor", enabled: false, value: 8 }],
-    });
+    await saveAndExpect(dialog, [{ id: "CHK-106.constructor", enabled: false, value: 8 }]);
   });
 
   it("sends the id of the constructor row when its switch is pressed", async () => {
@@ -135,6 +142,67 @@ describe("the table of convention rules", () => {
     });
   });
 
+  it("writes the allowed numbers and texts of the literal rule and refuses a wrong number", async () => {
+    serveRules({
+      "conventions.rules": () =>
+        answer({ ...RULES, allowed_numbers: ["0", "1", "2"], allowed_strings: ["", "utf-8"] }),
+    });
+    render(() => <RulesTable project={7} />);
+    expect(await screen.findByText("5 allowed")).toBeInTheDocument();
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Change the allowed numbers and texts of CHK-101",
+      }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "CHK-101: allowed numbers and texts",
+    });
+    const [numbers, strings] = within(dialog).getAllByRole("textbox") as HTMLTextAreaElement[];
+    // the standard values are in the fields and can be taken out
+    expect(numbers?.value).toBe("0\n1\n2");
+    expect(strings?.value).toBe('""\nutf-8');
+    fireEvent.input(numbers as HTMLElement, { target: { value: "2\n-1\n2\nabc" } });
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("These are no numbers: abc.");
+    expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
+    fireEvent.input(numbers as HTMLElement, { target: { value: "2\n-1\n2\n100" } });
+    fireEvent.input(strings as HTMLElement, { target: { value: '/\n\n/\n""' } });
+    await saveAndExpect(dialog, [
+      {
+        id: "CHK-101",
+        enabled: true,
+        allowed_numbers: ["2", "-1", "100"],
+        allowed_strings: ["/", ""],
+      },
+    ]);
+  });
+
+  it("puts the standard values back with the button Back to the default", async () => {
+    serveRules({
+      "conventions.rules": () => answer({ ...RULES, allowed_numbers: ["2"], allowed_strings: [] }),
+    });
+    render(() => <RulesTable project={7} />);
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Change the allowed numbers and texts of CHK-101",
+      }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "CHK-101: allowed numbers and texts",
+    });
+    await saveAndExpect(
+      dialog,
+      [
+        {
+          id: "CHK-101",
+          enabled: true,
+          allowed_numbers: ["0", "1"],
+          allowed_strings: [""],
+        },
+      ],
+      "Back to the default",
+    );
+  });
+
   it("locks the layer rule and a rule without a limit, and says why", async () => {
     serveRules();
     render(() => <RulesTable project={7} />);
@@ -144,10 +212,15 @@ describe("the table of convention rules", () => {
       "title",
       expect.stringContaining("Layers"),
     );
-    const literals = rowOf("CHK-101");
-    const pen = within(literals).getByRole("button", { name: "Change the limit of CHK-101" });
+    const pen = within(layers).getByRole("button", { name: "Change the limit of CHK-103" });
     expect(pen).toBeDisabled();
-    expect(pen).toHaveAttribute("title", "This rule has no limit to change.");
+    expect(pen).toHaveAttribute("title", expect.stringContaining("Layers"));
+    // the literal rule has no limit but lists of allowed values, so its pen works
+    expect(
+      within(rowOf("CHK-101")).getByRole("button", {
+        name: "Change the allowed numbers and texts of CHK-101",
+      }),
+    ).toBeEnabled();
   });
 
   it("changes a limit in the dialog with a preview of the findings, and saves it", async () => {
@@ -191,7 +264,7 @@ describe("the table of convention rules", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
 
-  it("sorts by the limit, and offers nothing for a Git project", async () => {
+  it("sorts by the limit", async () => {
     serveRules();
     const view = render(() => <RulesTable project={7} />);
     await screen.findByText("40 lines");
@@ -199,9 +272,5 @@ describe("the table of convention rules", () => {
     const first = screen.getAllByRole("row")[1] as HTMLElement;
     expect(first).toHaveTextContent("CHK-104");
     view.unmount();
-    rows.mockReturnValue([{ id: 7, name: "app", kind: "git", location: "https://x/y.git" }]);
-    resetRuleSettings();
-    render(() => <RulesTable project={7} />);
-    expect(screen.getByText(/has no folder/)).toBeInTheDocument();
   });
 });

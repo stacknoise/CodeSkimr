@@ -106,10 +106,19 @@ pub struct Finding {
 }
 
 /// Whether the usages of the language of `fact` are an approximation.
-fn is_approximate(fact: &SymbolFacts, approximate: &[String]) -> bool {
+#[must_use]
+pub fn is_approximate(fact: &SymbolFacts, approximate: &[String]) -> bool {
     approximate
         .iter()
         .any(|language| language == fact.language.as_str())
+}
+
+/// How sure the finding "unused" is for a symbol, `None` if some code uses it, it is reached without a
+/// direct use, or it is test code.
+#[must_use]
+pub fn assessment_if_unused(fact: &SymbolFacts, approximate: &[String]) -> Option<Assessment> {
+    let idle = fact.usage.total == 0 && fact.test_usage.total == 0 && !fact.is_indirect();
+    (idle && !fact.test).then(|| Assessment::of(fact.visibility, is_approximate(fact, approximate)))
 }
 
 impl Finding {

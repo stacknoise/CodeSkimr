@@ -83,6 +83,10 @@ fn missing_key(error: AuthError) -> CodedError {
 }
 
 impl<S: CredentialStore> AiExplainer for AiProviders<S> {
+    fn instruction(&self, request: &AiRequest<'_>) -> String {
+        prompt::instruction(request)
+    }
+
     fn explain(
         &self,
         settings: &ExplainAi,

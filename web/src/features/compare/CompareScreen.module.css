@@ -58,6 +58,7 @@
 }
 
 .figure {
+    position: relative;
     text-align: left;
     font: 12px var(--font-mono);
 }
@@ -166,6 +167,7 @@
 .cell {
     display: flex;
     gap: var(--space-8);
+    position: relative;
     min-width: 0;
     font: 12px/1.6 var(--font-mono);
     padding: 0 var(--space-8);

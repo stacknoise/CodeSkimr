@@ -17,6 +17,13 @@ const NOT_CALLED_BY_WEB: Record<string, string> = {
   "mcp_log.export": "the export of the MCP log is a command of the console",
   "scans.compare":
     "the screen of the changes asks `scans.impact`, which holds everything this one answers",
+  // The four read commands of the editor extension are called by the shells in VS Code and Visual Studio.
+  "editor.projects": "a read command for the editor shells (ADR 0261), not for the web",
+  "editor.file_overview": "a read command for the editor shells (ADR 0261), not for the web",
+  "editor.symbol_at": "a read command for the editor shells (ADR 0261), not for the web",
+  "editor.file_findings": "a read command for the editor shells (ADR 0261), not for the web",
+  // The screens of the AI code review follow with the packages 2 to 4 of ADR 0257; each package
+  // takes the commands it calls out of this list.
 };
 const QUOTED = /"([a-z0-9_.]+)"/g;
 /** A literal in a call of `runCommand`, with or without a type argument. */

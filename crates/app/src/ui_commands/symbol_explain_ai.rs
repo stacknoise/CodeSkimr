@@ -11,7 +11,6 @@
 
 use std::sync::Arc;
 
-use codeskimr_application::access;
 use codeskimr_application::activity::Activity;
 use codeskimr_application::config::{AiProvider, ExplainAi};
 use codeskimr_application::error::CodedError;
@@ -22,23 +21,27 @@ use codeskimr_application::ports::{
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request, UiProof};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{JobKind, Permission, Principal, ProjectId, Timestamp};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
 use super::consts::{
-    FORM_OUTLINE, FORM_WHOLE, LINE_OFFSET, LOG_AI_EXPLAIN_SENT, MODE_AI, OUTPUT_EXPLANATION,
-    OUTPUT_PSEUDOCODE, PROVIDER_ANTHROPIC, PROVIDER_LOCAL, PROVIDER_NONE, SYMBOLS_EXPLAIN_AI,
-    SYMBOLS_EXPLAIN_AI_DESCRIPTION, SYMBOLS_EXPLAIN_AI_TITLE,
+    FORM_OUTLINE, FORM_OVERVIEW, FORM_WHOLE, LINE_OFFSET, LOG_AI_EXPLAIN_SENT, OUTPUT_EXPLANATION,
+    OUTPUT_PSEUDOCODE, SYMBOLS_EXPLAIN_AI, SYMBOLS_EXPLAIN_AI_DESCRIPTION,
+    SYMBOLS_EXPLAIN_AI_TITLE,
 };
-use super::explain_ai_inflight::{AiInflight, Refused};
 use super::symbol_explain::{
     ExplainInput, ExplainMode, SymbolCode, SymbolExplain, SymbolExplainPorts,
 };
 use super::tracked::Tracked;
 use crate::job_mirror::now_ms;
 use crate::redact::redact;
+pub use codeskimr_screens::explain_ai_out::AiExplainOut;
+use codeskimr_screens::explain_ai_out::AnswerSymbol;
 use codeskimr_screens::explain_cache::{AiCache, answer_digest};
+use codeskimr_screens::explain_gate::{provider_label, settings_in_use};
+use codeskimr_screens::explain_inflight::{AiInflight, Refused};
 use codeskimr_screens::explain_outline::{member_starts, subject_of, subject_word, type_text};
-use codeskimr_screens::explain_pseudocode::{PseudoLine, Span, numbered, parse};
+use codeskimr_screens::explain_overview::{ModuleText, Place, module_text};
+use codeskimr_screens::explain_pseudocode::{Span, numbered};
 use codeskimr_screens::explain_search::{AnswerTarget, SymbolFreshness, SymbolNow};
 
 /// What the command needs.
@@ -100,55 +103,6 @@ const fn default_language() -> AnswerLanguage {
     AnswerLanguage::En
 }
 
-/// The answer of `symbols.explain_ai`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct AiExplainOut {
-    /// Always `ai`.
-    pub mode: &'static str,
-    /// What the model writes: `explanation` or `pseudocode`.
-    pub output: &'static str,
-    /// Id of the symbol.
-    pub symbol: u64,
-    /// Qualified name.
-    pub name: String,
-    /// Id of the language pack.
-    pub language: String,
-    /// Whether the file changed since the newest scan (as in ADR 0099).
-    pub stale: Option<bool>,
-    /// The provider that is asked: `anthropic` or `local`.
-    pub provider: &'static str,
-    /// Number of lines that are sent.
-    pub lines: u32,
-    /// Number of characters that are sent.
-    pub chars: u32,
-    /// Hash of what would be sent (language, provider and text); `confirm` of the call that sends.
-    pub digest: String,
-    /// Whether the text was sent. `false` for a preview and for an answer from the cache.
-    pub sent: bool,
-    /// Whether the explanation was kept from an earlier request and nothing was sent now.
-    pub cached: bool,
-    /// Since when a request for this very text runs, in milliseconds since the Unix epoch. While it
-    /// runs, no second one is started; ask again for the preview to see the answer.
-    pub running_since_ms: Option<i64>,
-    /// The text of the explanation that the provider has written so far, while the request runs
-    /// (ADR 0200). It is a part, not the answer: it is never kept.
-    pub partial_text: Option<String>,
-    /// The explanation; if the text was sent now or an answer is kept.
-    pub text: Option<String>,
-    /// The pseudocode, for the output `pseudocode` once there is an answer: the sentences, each
-    /// with the lines of the symbol it describes (none if the model named lines outside the
-    /// symbol).
-    pub pseudocode: Option<Vec<PseudoLine>>,
-    /// The model that wrote it; only if the text was sent.
-    pub model: Option<String>,
-    /// What form the text that is sent has: `whole`, or `outline` for a long type, of which only
-    /// the first line and the first line of each member go out (ADR 0228).
-    pub text_form: &'static str,
-    /// The explanation stops at the token limit of the model, not where it ended. Such an answer is
-    /// shown with a note and never kept.
-    pub cut_off: bool,
-}
-
 /// What the preview found: the answer that says what would be sent, the text, the lines of the
 /// symbol and the path of its file.
 struct Previewed {
@@ -194,15 +148,6 @@ impl Command for SymbolExplainAi {
     }
 }
 
-/// The word that names the provider in the answer.
-const fn provider_label(provider: AiProvider) -> &'static str {
-    match provider {
-        AiProvider::Anthropic => PROVIDER_ANTHROPIC,
-        AiProvider::Local => PROVIDER_LOCAL,
-        AiProvider::None => PROVIDER_NONE,
-    }
-}
-
 impl SymbolExplainAi {
     /// The answer of the command.
     pub(super) fn answer(
@@ -236,15 +181,7 @@ impl SymbolExplainAi {
 
     /// The settings that count now, after the right, the switch and the provider are checked.
     fn settings_in_use(&self, principal: Principal) -> Result<ExplainAi, CodedError> {
-        access::require(&principal, Permission::ExplainAi)?;
-        let settings = (self.ports.settings)();
-        if !settings.enabled {
-            return Err(CodedError::new(ErrorCode::AiExplanationSwitchedOff));
-        }
-        if settings.provider == AiProvider::None {
-            return Err(CodedError::new(ErrorCode::AiProviderNotSetUp));
-        }
-        Ok(settings)
+        settings_in_use(principal, self.ports.settings.as_ref())
     }
 
     /// The answer that says what would be sent, and the text, once the symbol is read and the text
@@ -263,6 +200,9 @@ impl SymbolExplainAi {
         if subject != AiSubject::Body && input.output == AiOutput::Pseudocode {
             return Err(CodedError::new(ErrorCode::SymbolHasNoBody));
         }
+        if subject == AiSubject::Module {
+            return self.module_preview(&code, input, settings);
+        }
         let (text, outline) = self.text_of(&code, (input.output, subject), settings.max_chars);
         check_sendable(&text.payload, settings.max_chars)?;
         let digest = self.digest_of(&code, &text, (input.output, settings))?;
@@ -274,6 +214,37 @@ impl SymbolExplainAi {
             last: code.span.1.saturating_add(LINE_OFFSET),
         };
         let path = code.detail.path.to_string();
+        Ok(Previewed {
+            out,
+            text,
+            span,
+            path,
+        })
+    }
+
+    /// The preview of a module or a namespace: the overview of its children, built from the index
+    /// without reading a file (ADR 0259).
+    fn module_preview(
+        &self,
+        code: &SymbolCode,
+        input: &AiExplainInput,
+        settings: &ExplainAi,
+    ) -> Result<Previewed, CodedError> {
+        let overview = module_overview(&self.ports.explain, code, settings.max_chars)?;
+        let text = Sent {
+            payload: overview.payload,
+            whole: overview.whole,
+            subject: AiSubject::Module,
+        };
+        check_sendable(&text.payload, settings.max_chars)?;
+        let digest = self.digest_of(code, &text, (input.output, settings))?;
+        let mut out = preview(code, &text.payload, (settings.provider, digest));
+        out.output = output_label(input.output);
+        out.text_form = FORM_OVERVIEW;
+        out.children = Some(overview.children);
+        let path = code.detail.path.to_string();
+        // A unit has no lines of its own; the span is only a placeholder that nothing reads.
+        let span = Span { first: 1, last: 1 };
         Ok(Previewed {
             out,
             text,
@@ -317,7 +288,7 @@ impl SymbolExplainAi {
         let Some(kept) = self.ports.cache.get(ProjectId::new(project), key) else {
             return false;
         };
-        if !fill_pseudocode(out, &kept.text, span) {
+        if !out.fill_pseudocode(&kept.text, span) {
             return false;
         }
         out.cached = true;
@@ -420,6 +391,7 @@ impl SymbolExplainAi {
             subject: text.subject,
             level: input.level,
             answer_language: input.answer_language,
+            review: None,
         };
         tracing::info!(
             event = LOG_AI_EXPLAIN_SENT,
@@ -434,7 +406,7 @@ impl SymbolExplainAi {
             .explain_in_parts(settings, &request, &mut |text| {
                 self.ports.inflight.set_partial(key, text);
             })?;
-        if !fill_pseudocode(out, &answer.text, span) {
+        if !out.fill_pseudocode(&answer.text, span) {
             return Err(CodedError::new(ErrorCode::AiProviderRefused));
         }
         self.keep_answer(out, (&text.whole, path), (input, key), &answer)?;
@@ -474,6 +446,26 @@ impl SymbolExplainAi {
     }
 }
 
+/// The overview of the module of `code` (ADR 0259).
+fn module_overview(
+    ports: &SymbolExplainPorts,
+    code: &SymbolCode,
+    max_chars: u32,
+) -> Result<ModuleText, CodedError> {
+    let place = Place {
+        index: ports.explorer.index.as_ref(),
+        snapshot: code.snapshot,
+        id: code.detail.symbol.id,
+        languages: ports.signatures.as_ref(),
+    };
+    let name = code.detail.symbol.qualified_name.to_string();
+    module_text(
+        place,
+        &name,
+        usize::try_from(max_chars).unwrap_or(usize::MAX),
+    )
+}
+
 /// The text that is sent for `code`: the code itself, or its lines with their numbers in the file
 /// for the pseudocode.
 fn sent_text(code: &SymbolCode, output: AiOutput) -> String {
@@ -507,8 +499,14 @@ impl SymbolFreshness for NowOfSymbols {
             mode: ExplainMode::Code,
         };
         let code = reader.read_declared(principal, &input).ok()?;
-        let text = sent_text(&code, output);
         let symbol = &code.detail.symbol;
+        let text = if symbol.kind.is_container() {
+            module_overview(&self.reader, &code, u32::MAX)
+                .map(|module| module.whole)
+                .ok()?
+        } else {
+            sent_text(&code, output)
+        };
         Some(SymbolNow {
             digest: answer_digest(self.digest.as_ref(), output_label(output), &text).ok(),
             target: AnswerTarget {
@@ -521,32 +519,14 @@ impl SymbolFreshness for NowOfSymbols {
 }
 
 /// The answer that says what would be sent, before anything is.
-fn preview(
-    code: &SymbolCode,
-    text: &str,
-    (provider, digest): (AiProvider, String),
-) -> AiExplainOut {
-    AiExplainOut {
-        mode: MODE_AI,
-        output: OUTPUT_EXPLANATION,
-        pseudocode: None,
-        symbol: code.detail.symbol.id.get(),
+fn preview(code: &SymbolCode, text: &str, provider: (AiProvider, String)) -> AiExplainOut {
+    let symbol = AnswerSymbol {
+        id: code.detail.symbol.id.get(),
         name: code.detail.symbol.qualified_name.to_string(),
         language: code.detail.language.to_string(),
         stale: code.stale,
-        provider: provider_label(provider),
-        lines: u32::try_from(text.lines().count()).unwrap_or(u32::MAX),
-        chars: u32::try_from(text.chars().count()).unwrap_or(u32::MAX),
-        digest,
-        sent: false,
-        cached: false,
-        cut_off: false,
-        text_form: FORM_WHOLE,
-        running_since_ms: None,
-        partial_text: None,
-        text: None,
-        model: None,
-    }
+    };
+    AiExplainOut::preview(symbol, provider, text)
 }
 
 /// The input of the reading of the symbol.
@@ -556,6 +536,14 @@ fn read_input(input: &AiExplainInput) -> ExplainInput {
         symbol: input.symbol,
         name: input.name.clone(),
         mode: ExplainMode::Flow,
+    }
+}
+
+/// The word the answer names the output by.
+pub(super) const fn output_label(output: AiOutput) -> &'static str {
+    match output {
+        AiOutput::Explanation => OUTPUT_EXPLANATION,
+        AiOutput::Pseudocode => OUTPUT_PSEUDOCODE,
     }
 }
 
@@ -570,27 +558,4 @@ fn check_sendable(text: &str, max_chars: u32) -> Result<(), CodedError> {
         return Err(CodedError::new(ErrorCode::CodeHoldsASecret));
     }
     Ok(())
-}
-
-/// The word the answer names the output by.
-pub(super) const fn output_label(output: AiOutput) -> &'static str {
-    match output {
-        AiOutput::Explanation => OUTPUT_EXPLANATION,
-        AiOutput::Pseudocode => OUTPUT_PSEUDOCODE,
-    }
-}
-
-/// For the output `pseudocode`, parses `text` into the entries of `out`; `false` if it is not a
-/// list of entries. The output `explanation` needs nothing and is always fine.
-fn fill_pseudocode(out: &mut AiExplainOut, text: &str, span: Span) -> bool {
-    if out.output != OUTPUT_PSEUDOCODE {
-        return true;
-    }
-    match parse(text, span) {
-        Ok(lines) => {
-            out.pseudocode = Some(lines);
-            true
-        }
-        Err(_) => false,
-    }
 }

@@ -12,6 +12,8 @@
 //!   proposals answer `INS-201`, before any revision is compared.
 
 mod decide;
+#[cfg(test)]
+mod inherit_tests;
 mod limits;
 #[cfg(any(test, feature = "test-doubles"))]
 pub mod memory;
@@ -26,7 +28,7 @@ pub use crate::consts::INSTRUCTION_IMPORT_MAX;
 pub use decide::Verdict;
 pub use limits::{Budget, InstructionLimits};
 pub use rate::WriteRate;
-pub use read::{ForPlace, Handed, HandoutAsk, ListFilter, Shown, Source, Unreviewed};
+pub use read::{ForPlace, Handed, HandoutAsk, Inherited, ListFilter, Shown, Source, Unreviewed};
 pub use transfer::{Exported, FileImport};
 pub use write::{Saved, WriteRequest, Writer, Written, scope_of};
 
@@ -36,7 +38,7 @@ use codeskimr_domain::{
     Instruction, InstructionOrigin, InstructionStatus, InstructionVisibility, Proposal,
 };
 
-use crate::ports::{Clock, InstructionSettings, InstructionStore, TextRedactor};
+use crate::ports::{Clock, InstructionSettings, InstructionStore, ProjectGroups, TextRedactor};
 
 /// Who looks at the instructions. A person sees everything, an agent only what is meant for it:
 /// the approved text of the project and its own text and proposals under the name it claims.
@@ -88,6 +90,7 @@ pub struct InstructionService {
     clock: Arc<dyn Clock>,
     rate: WriteRate,
     limits: InstructionLimits,
+    groups: Option<Arc<dyn ProjectGroups>>,
 }
 
 impl InstructionService {
@@ -121,7 +124,16 @@ impl InstructionService {
             clock,
             rate: WriteRate::default(),
             limits,
+            groups: None,
         }
+    }
+
+    /// The same service that also lets a sub project inherit the approved text of its main
+    /// project (ADR 0269). Without it no project inherits anything.
+    #[must_use]
+    pub fn with_groups(mut self, groups: Arc<dyn ProjectGroups>) -> Self {
+        self.groups = Some(groups);
+        self
     }
 
     /// The limits in force.

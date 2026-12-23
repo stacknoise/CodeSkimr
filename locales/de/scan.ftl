@@ -161,13 +161,37 @@ scan-snapshots-count = { $count ->
 }
 scan-snapshots-empty = Noch kein Snapshot.
 scan-snapshots-failed = Die gespeicherten Snapshots konnten nicht gelesen werden.
+scan-snapshots-column-branch = Zweig
 scan-snapshots-column-commit = Commit
+scan-snapshots-column-tag = Tag
 scan-snapshots-column-scans = Scans
 scan-snapshots-column-lines = Zeilen
-scan-snapshots-pick = Snapshot { $snapshot } für den Vergleich auswählen
+scan-snapshots-pick = Snapshot { $snapshot } auswählen
+scan-since-label = Änderung seit
+scan-since-kind = Was die Basis benennt
+scan-since-kind-tag = Tag
+scan-since-kind-commit = Commit
+scan-since-kind-branch = Zweig
+scan-since-value = Name der Basis
+scan-since-show = Änderung anzeigen
+scan-since-hint = Vergleicht die Basis mit dem aktuellen Snapshot in der Ansicht Änderung. Die Basis muss gescannt sein; sonst scannen Sie diesen Stand zuerst.
+scan-since-current = Dieser Stand ist der aktuelle Snapshot, seitdem hat sich nichts geändert.
+scan-since-failed = Die Basis konnte nicht gesucht werden.
 scan-snapshots-compare-selected = Die zwei gewählten vergleichen
 scan-snapshots-compare-selected-hint = Die beiden gewählten Snapshots in der Ansicht Änderung vergleichen.
-scan-snapshots-compare-pick-two = Hake zwei Snapshots an, um sie zu vergleichen.
+scan-snapshots-compare-pick-two = Hake genau zwei Snapshots an, um sie zu vergleichen.
+scan-snapshots-delete = Ausgewählte löschen
+scan-snapshots-delete-hint = Löscht die ausgewählten Snapshots endgültig. Der neueste Snapshot bleibt.
+scan-snapshots-delete-pick = Hake die Snapshots an, die gelöscht werden sollen.
+scan-snapshots-delete-newest = Der neueste Snapshot kann nicht gelöscht werden. Nimm seinen Haken weg.
+scan-snapshots-delete-ask-title = Snapshots löschen
+scan-snapshots-delete-ask = { $count ->
+    [one] Ein Snapshot wird endgültig gelöscht.
+   *[other] { $count } Snapshots werden endgültig gelöscht.
+  } Die Datei wird erst durch „Datei verkleinern“ kleiner.
+scan-snapshots-delete-confirm = Endgültig löschen
+scan-snapshots-delete-cancel = Abbrechen
+scan-snapshots-delete-failed = Die Snapshots konnten nicht gelöscht werden.
 scan-snapshots-created-by = Erzeugt vom Scan von { $when }
 scan-snapshots-confirmed = { $count ->
     [one] Von { NUMBER($count) } Scan bestätigt, zuletzt am { $when }
@@ -223,24 +247,33 @@ scan-syntax-hide-tests-hint = Dateien in Ordnern wie tests sind oft absichtlich 
 scan-syntax-only-tests = Alle Dateien mit Syntaxfehlern liegen in Testordnern und sind ausgeblendet.
 scan-busy-reason = Während des Scans nicht möglich.
 scan-busy-stats = Während des Scans nicht möglich. Die Statistik wird geladen, sobald er beendet ist.
-scan-retention-title = Behaltene Snapshots
-scan-retention-label = So viele Snapshots behalten
-scan-retention-source-own = Zahl dieses Projekts
-scan-retention-source-default = Standard der Konfiguration ({ $count })
-scan-retention-held = Das Projekt hält jetzt { $kept } Snapshots; bis zu { $max } sind einstellbar.
-scan-retention-copy = Ein Snapshot belegt etwa { $size } in der Datei (Schätzung aus der Dateigröße).
+scan-retention-title = Letzte Scans und Snapshots
+scan-retention-note = Snapshots löscht keine Zahl: Sie löschen nicht mehr gebrauchte in der Liste der Snapshots. Der Reiter warnt, wenn die Datei des Projekts größer als { $limit } ist.
 scan-retention-save = Speichern
 scan-retention-default = Standard verwenden
-scan-retention-confirm = { $count ->
-    [one] { NUMBER($count) } älterer Snapshot wird beim nächsten Scan gelöscht.
-   *[other] { NUMBER($count) } ältere Snapshots werden beim nächsten Scan gelöscht.
-}
+scan-size-warning = Die Datei dieses Projekts ist { $size } groß und liegt über der Warngrenze von { $limit }. Löschen Sie nicht mehr gebrauchte Snapshots in der Liste unten und nutzen Sie dann „Datei verkleinern“ in der Speicherbelegung der Datenbank.
 scan-retention-shrink-hint = Gelöschte Snapshots machen die Datei nicht von selbst kleiner: der Platz wird von den nächsten Scans wieder belegt. „Datei verkleinern“ in der Speicherbelegung der Datenbank gibt ihn zurück.
 scan-recent-label = So viele letzte Scans in der Liste behalten
 scan-recent-source-own = Letzte Scans: Zahl dieses Projekts
 scan-recent-source-default = Letzte Scans: Standard der Konfiguration ({ $count })
-scan-recent-hint = Die Liste zeigt nie mehr Scans als eingestellt, auch wenn ein Scan etwas geändert hat; die Snapshots bleiben davon unabhängig (eigene Zahl). Bis zu { $max } sind einstellbar.
+scan-recent-hint = Die Liste zeigt nie mehr Scans als eingestellt, auch wenn ein Scan etwas geändert hat; Snapshots bleiben unberührt. Bis zu { $max } sind einstellbar.
 scan-retention-failed = Die Zahl konnte nicht gelesen oder gespeichert werden.
 scan-retention-invalid = Eine Zahl von 1 bis { $max } eingeben.
 scan-retention-saved-already = Diese Zahl ist schon gespeichert.
 scan-retention-default-already = Das Projekt verwendet schon den Standard.
+scan-ambiguous-notice = { $count ->
+    [one] An einer Stelle lässt sich der Name nicht auf ein Ziel eingrenzen.
+   *[other] An { $count } Stellen lässt sich der Name nicht auf ein Ziel eingrenzen.
+}
+scan-ambiguous-link = Stellen anzeigen
+scan-ambiguous-title = Mehrdeutige Stellen
+scan-ambiguous-close = Schließen
+scan-ambiguous-hint = Hier gilt mehr als ein Symbol. Stufe 1 hat sie als vermutet gespeichert (RES-301). Stufe 2 hat sie nicht eingegrenzt: Die Sprache wurde nicht geprüft, oder der Indexer nennt an der Stelle kein Ziel im Projekt.
+scan-ambiguous-loading = Die Stellen werden gelesen.
+scan-ambiguous-failed = Die Stellen konnten nicht gelesen werden.
+scan-ambiguous-empty = Der neueste Snapshot hat keine mehrdeutigen Stellen.
+scan-ambiguous-cut = Es werden { $shown } von { $total } Stellen gezeigt, in der Reihenfolge der Dateien.
+scan-ambiguous-column-path = Datei
+scan-ambiguous-column-line = Zeile
+scan-ambiguous-column-symbol = Symbol
+scan-ambiguous-column-candidates = Mögliche Ziele

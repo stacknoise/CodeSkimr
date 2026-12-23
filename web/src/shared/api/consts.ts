@@ -17,6 +17,8 @@ export const MEDIA_JSON = "application/json";
 
 /** Status of an answer that refuses the token. */
 export const STATUS_UNAUTHORIZED = 401;
+/** The error code with which the server refuses a missing or wrong token. */
+export const TOKEN_REFUSED_CODE = "API-401";
 
 /** Route prefix of the commands; the id of the command follows. */
 export const COMMANDS_PATH = "/api/v1/commands/";

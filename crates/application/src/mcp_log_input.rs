@@ -22,9 +22,12 @@ pub struct McpLogSortInput {
 /// The input of `mcp_log.list`; every field narrows the list.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
 pub struct McpLogListInput {
-    /// Only this client.
+    /// Only this client, by its name: a client with any version matches.
     #[serde(default)]
     pub client: Option<String>,
+    /// Only clients with this version.
+    #[serde(default)]
+    pub client_version: Option<String>,
     /// Only this tool.
     #[serde(default)]
     pub tool: Option<String>,
@@ -67,6 +70,7 @@ impl McpLogListInput {
             .transpose()?;
         Ok(McpLogFilter {
             client: self.client,
+            client_version: self.client_version,
             tool: self.tool,
             project: self.project,
             errors_only: self.errors_only,
