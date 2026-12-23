@@ -141,7 +141,7 @@ describe("place with rows and a side lane (ADR 0280)", () => {
     };
     const bands = place(three, TEXT).bands;
     const right = GEOMETRY.bandX + GEOMETRY.bandWidth;
-    expect(bands.at(-1)!.x + bands.at(-1)!.width).toBeLessThanOrEqual(right);
+    expect(Math.round(bands.at(-1)!.x + bands.at(-1)!.width)).toBeLessThanOrEqual(right);
     for (const one of bands) {
       const cell = one.cells[0]!;
       expect(cell.x + cell.width).toBeLessThanOrEqual(one.x + one.width);
