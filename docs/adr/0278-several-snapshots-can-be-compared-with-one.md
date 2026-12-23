@@ -20,5 +20,5 @@ Every snapshot holds the whole state of the project, so the newest chosen snapsh
 ## Consequences
 
 - The use case builds the combined state from the shared per-file rows, so it costs no copy of the data; a test compares a combined answer of one snapshot with the answer of today.
-- Work packages: (1) application and storage; (2) REST, CLI, MCP; (3) UI selectors and the "in between" filter; (4) manual and tests.
+- Scope: all three tabs (Impact, Comparison, Metrics) must work with several snapshots; only the delivery is staged. Work packages: (1) the tab Comparison: application, REST, CLI, MCP, UI with the ticks and the "in between" filter; (2) the tab Impact (usages are read per snapshot, so each symbol is read in the snapshot it comes from); (3) the tab Metrics; (4) manual and tests. Until a tab works with several snapshots it stays visible, greyed out, with a tooltip that says why (UI principle of 2026-11-27).
 - Touches the open work of PR 2115 (`since` in the MCP comparisons); the packages build on it after it is merged.
