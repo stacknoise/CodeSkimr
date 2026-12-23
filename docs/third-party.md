@@ -10,7 +10,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 
 541 crates: the normal and build dependencies of the shipped crates for all platforms (the Windows and macOS crates are in it); test-only crates are not listed. The licences are those that `deny.toml` allows; the daily job checks it.
 
-### Direct dependencies (67)
+### Direct dependencies (68)
 
 | Crate | Version | Licence | Note |
 |---|---|---|---|
@@ -37,6 +37,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | [memsec](https://crates.io/crates/memsec) | 0.7.0 | MIT |  |
 | [notify](https://crates.io/crates/notify) | 9.0.1 | CC0-1.0 |  |
 | [process-wrap](https://crates.io/crates/process-wrap) | 11.1.0 | Apache-2.0 OR MIT |  |
+| [regex](https://crates.io/crates/regex) | 1.13.2 | MIT OR Apache-2.0 |  |
 | [reqwest](https://crates.io/crates/reqwest) | 0.13.5 | MIT OR Apache-2.0 |  |
 | [rfd](https://crates.io/crates/rfd) | 0.18.0 | MIT |  |
 | [rmcp](https://crates.io/crates/rmcp) | 3.16.0 | Apache-2.0 |  |
@@ -82,7 +83,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | [yaml-rust2](https://crates.io/crates/yaml-rust2) | 0.13.2 | MIT OR Apache-2.0 |  |
 | [zeroize](https://crates.io/crates/zeroize) | 1.9.2 | Apache-2.0 OR MIT |  |
 
-### Transitive dependencies (474)
+### Transitive dependencies (473)
 
 | Crate | Version | Licence |
 |---|---|---|
@@ -393,7 +394,6 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | redox_syscall | 0.9.5 | MIT |
 | ref-cast | 1.0.27 | MIT OR Apache-2.0 |
 | ref-cast-impl | 1.0.27 | MIT OR Apache-2.0 |
-| regex | 1.13.2 | MIT OR Apache-2.0 |
 | regex-automata | 0.4.19 | MIT OR Apache-2.0 |
 | regex-syntax | 0.8.12 | MIT OR Apache-2.0 |
 | ring | 0.17.14 | Apache-2.0 AND ISC |
