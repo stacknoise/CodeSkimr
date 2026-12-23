@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    McpAnswer, McpCall, McpLog, McpLogLimits, McpObserver, McpState,
+    McpAnswer, McpCall, McpLog, McpLogKeepSource, McpObserver, McpState,
 };
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_mcp::{LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX, fit_answer};
@@ -68,19 +68,24 @@ pub struct McpRecorder {
 }
 
 impl McpRecorder {
-    /// Starts the writer thread and the reader of the switch over `log`.
-    pub fn start(log: Arc<dyn McpLog>) -> Arc<Self> {
-        Self::start_with(log, MCP_SWITCH_CACHE)
+    /// Starts the writer thread and the reader of the switch over `log`; the writer forgets the rows
+    /// that pass `limits`.
+    pub fn start(log: Arc<dyn McpLog>, limits: McpLogKeepSource) -> Arc<Self> {
+        Self::start_with(log, limits, MCP_SWITCH_CACHE)
     }
 
     /// Like [`Self::start`], with the time between two reads of the switch. The first read is done
     /// before this returns, so the switch is known when the first call comes.
-    pub fn start_with(log: Arc<dyn McpLog>, cache_for: Duration) -> Arc<Self> {
+    pub fn start_with(
+        log: Arc<dyn McpLog>,
+        limits: McpLogKeepSource,
+        cache_for: Duration,
+    ) -> Arc<Self> {
         let (sender, receiver) = sync_channel(MCP_LOG_QUEUE);
         let writer_log = Arc::clone(&log);
         let writer = std::thread::Builder::new()
             .name(MCP_LOG_THREAD_NAME.to_owned())
-            .spawn(move || write_rows(writer_log.as_ref(), &receiver))
+            .spawn(move || write_rows(writer_log.as_ref(), limits, &receiver))
             .ok();
         let state = Arc::new(Mutex::new(log.state().unwrap_or_default()));
         let reader = spawn_reader(log, Arc::clone(&state), cache_for);
@@ -290,6 +295,8 @@ fn warn_lost(warnings: &Throttle, rows: usize, code: Option<&CodedError>) {
 /// The state of the writer thread: the waiting rows and what the last write found.
 struct Writer<'a> {
     log: &'a dyn McpLog,
+    /// What the log keeps (`[mcp_log]`): asked at every pruning.
+    limits: McpLogKeepSource,
     warnings: Throttle,
     pruned: Option<Instant>,
     backlog: Backlog,
@@ -339,9 +346,7 @@ impl Writer<'_> {
         {
             self.pruned = Some(Instant::now());
             // Forgetting rows is a courtesy; a lock that stays is tried again next time.
-            let _ = self
-                .log
-                .prune(now_ms(), &McpLogLimits::STANDARD, MCP_LOG_BUSY_MS);
+            let _ = self.log.prune(now_ms(), &(self.limits)(), MCP_LOG_BUSY_MS);
         }
     }
 }
@@ -350,9 +355,10 @@ impl Writer<'_> {
 /// meets a lock of the catalog stays and is tried again after a pause, while new rows queue up
 /// behind it; a failure that is no lock drops the batch. When the queue is closed (the process
 /// ends) a lock drops everything that waits, so ending never waits for the catalog.
-fn write_rows(log: &dyn McpLog, receiver: &Receiver<McpCall>) {
+fn write_rows(log: &dyn McpLog, limits: McpLogKeepSource, receiver: &Receiver<McpCall>) {
     let mut writer = Writer {
         log,
+        limits,
         warnings: Throttle::new(MCP_LOG_WARN_INTERVAL),
         pruned: None,
         backlog: Backlog::new(),

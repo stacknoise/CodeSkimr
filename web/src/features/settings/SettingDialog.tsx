@@ -9,6 +9,8 @@ import { TONE } from "../../shared/ui/consts";
 import { useDialog } from "../../shared/ui/dialogFocus";
 import { Pill } from "../../shared/ui/Pill";
 import {
+  APPLIES_SCAN_TEXTS,
+  APPLIES_TEXTS,
   CHOICE_OPTIONS,
   EDIT,
   PARAMETER_TEXTS,
@@ -56,19 +58,12 @@ function Explanation(props: { settingKey: string }) {
 }
 
 /** From when the new value counts, with the reason. */
-function Applies(props: { start: boolean }) {
+function Applies(props: { edit: string }) {
+  const texts = () => APPLIES_TEXTS[props.edit] ?? APPLIES_SCAN_TEXTS;
   return (
     <div class={styles.applies}>
-      <Pill tone={TONE.accent}>
-        {props.start
-          ? t(I18N_KEYS.SETTINGS_SETTING_APPLIES_START)
-          : t(I18N_KEYS.SETTINGS_SETTING_APPLIES_SCAN)}
-      </Pill>
-      <span class={styles.hint}>
-        {props.start
-          ? t(I18N_KEYS.SETTINGS_SETTING_APPLIES_START_NOTE)
-          : t(I18N_KEYS.SETTINGS_SETTING_APPLIES_SCAN_NOTE)}
-      </span>
+      <Pill tone={TONE.accent}>{t(texts().title)}</Pill>
+      <span class={styles.hint}>{t(texts().note)}</span>
     </div>
   );
 }
@@ -299,7 +294,7 @@ export function SettingDialog(props: { setting: EffectiveSetting; onClose: () =>
         <code class={styles.key}>{props.setting.key}</code>
         <Explanation settingKey={props.setting.key} />
         <FieldRow setting={props.setting} state={state} field={(element) => (field = element)} />
-        <Applies start={props.setting.edit === EDIT.start} />
+        <Applies edit={props.setting.edit} />
         <Show when={state.failure()}>
           {(found) => <ErrorNote class={styles.error} message={found().text} code={found().code} />}
         </Show>

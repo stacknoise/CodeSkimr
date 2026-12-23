@@ -12,9 +12,8 @@ use codeskimr_domain::Permission;
 use serde::Serialize;
 
 use super::consts::{
-    EDIT_CLI, EDIT_LOCKED, EDIT_SCAN, EDIT_START, ORIGIN_CLI, ORIGIN_DEFAULT, ORIGIN_PROJECT,
-    ORIGIN_UI, ORIGIN_USER, OVERRIDE_JOIN, SETTINGS_EFFECTIVE, SETTINGS_EFFECTIVE_DESCRIPTION,
-    SETTINGS_EFFECTIVE_TITLE,
+    EDIT_CLI, EDIT_LOCKED, ORIGIN_CLI, ORIGIN_DEFAULT, ORIGIN_PROJECT, ORIGIN_UI, ORIGIN_USER,
+    OVERRIDE_JOIN, SETTINGS_EFFECTIVE, SETTINGS_EFFECTIVE_DESCRIPTION, SETTINGS_EFFECTIVE_TITLE,
 };
 use crate::config_files;
 use crate::locations::Locations;
@@ -156,11 +155,7 @@ fn edit_state(setting: &EffectiveSetting) -> &'static str {
     if setting.origin == LayerSource::Cli {
         return EDIT_CLI;
     }
-    match editable(&setting.key).map(|allowed| allowed.applies) {
-        Some(Applies::Scan) => EDIT_SCAN,
-        Some(Applies::Start) => EDIT_START,
-        None => EDIT_LOCKED,
-    }
+    editable(&setting.key).map_or(EDIT_LOCKED, |allowed| allowed.applies.edit_word())
 }
 
 fn setting_out(setting: &EffectiveSetting) -> SettingOut {

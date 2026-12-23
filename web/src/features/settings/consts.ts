@@ -100,12 +100,13 @@ export const EFFECTIVE_COLUMNS = [
 /** The command that saves or forgets one number or switch (ADR 0118). */
 export const SET_VALUE_COMMAND = "ui_settings.set_value";
 
-/** Whether and how a setting can be changed, as `settings.effective` says: `scan` and `start` can
- * be changed (the value counts from the next scan or the next start), `cli` is set with a flag
+/** Whether and how a setting can be changed, as `settings.effective` says: `scan`, `start` and `now` can
+ * be changed (the value counts from the next scan, the next start or at once), `cli` is set with a flag
  * and `locked` is for the configuration file only. */
 export const EDIT = {
   scan: "scan",
   start: "start",
+  now: "now",
   cli: "cli",
   locked: "locked",
 } as const;
@@ -175,6 +176,7 @@ export const GROUP_TEXTS: Record<string, MessageKey> = {
   similarity: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_SIMILARITY,
   keys: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_KEYS,
   mcp: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_MCP,
+  mcp_log: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_MCP_LOG,
   snapshots: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_SNAPSHOTS,
   watcher: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_WATCHER,
   annotations: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_ANNOTATIONS,
@@ -185,6 +187,24 @@ export const GROUP_TEXTS: Record<string, MessageKey> = {
   bridges: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_BRIDGES,
   explain: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_EXPLAIN,
   compare: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_COMPARE,
+};
+
+/** The pill and the note of the dialog when a saved value counts from the next scan. */
+export const APPLIES_SCAN_TEXTS = {
+  title: I18N_KEYS.SETTINGS_SETTING_APPLIES_SCAN,
+  note: I18N_KEYS.SETTINGS_SETTING_APPLIES_SCAN_NOTE,
+};
+
+/** The pill and the note of the dialog for each other way a saved value counts. */
+export const APPLIES_TEXTS: Record<string, { title: MessageKey; note: MessageKey }> = {
+  [EDIT.start]: {
+    title: I18N_KEYS.SETTINGS_SETTING_APPLIES_START,
+    note: I18N_KEYS.SETTINGS_SETTING_APPLIES_START_NOTE,
+  },
+  [EDIT.now]: {
+    title: I18N_KEYS.SETTINGS_SETTING_APPLIES_NOW,
+    note: I18N_KEYS.SETTINGS_SETTING_APPLIES_NOW_NOTE,
+  },
 };
 
 /** The unit that the end of a key name tells, with the text that puts the value in front of it. */
@@ -335,6 +355,9 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "mcp.context_items_short": I18N_KEYS.PARAMETER_MCP_CONTEXT_ITEMS_SHORT,
   "mcp.context_items_medium": I18N_KEYS.PARAMETER_MCP_CONTEXT_ITEMS_MEDIUM,
   "mcp.context_items_long": I18N_KEYS.PARAMETER_MCP_CONTEXT_ITEMS_LONG,
+  "mcp_log.keep_days": I18N_KEYS.PARAMETER_MCP_LOG_KEEP_DAYS,
+  "mcp_log.keep_count": I18N_KEYS.PARAMETER_MCP_LOG_KEEP_COUNT,
+  "mcp_log.keep_mb": I18N_KEYS.PARAMETER_MCP_LOG_KEEP_MB,
   "scans.recent_count": I18N_KEYS.PARAMETER_SCANS_RECENT_COUNT,
   "scans.recent_max": I18N_KEYS.PARAMETER_SCANS_RECENT_MAX,
   "snapshots.warn_size_mb": I18N_KEYS.PARAMETER_SNAPSHOTS_WARN_SIZE_MB,

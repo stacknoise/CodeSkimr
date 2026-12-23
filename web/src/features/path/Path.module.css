@@ -165,7 +165,7 @@
 }
 
 .laneOdd rect {
-    fill: var(--soft);
+    fill: var(--line-soft);
 }
 
 .lane text {

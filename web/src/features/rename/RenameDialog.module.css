@@ -230,5 +230,5 @@
     text-transform: capitalize;
     font-size: var(--font-size-body);
     font-weight: 600;
-    color: var(--ink2);
+    color: var(--ink-2);
 }

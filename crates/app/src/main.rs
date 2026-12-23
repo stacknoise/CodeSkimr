@@ -115,6 +115,7 @@ mod login_jobs;
 mod mcp;
 #[cfg(test)]
 mod mcp_http_tests;
+mod mcp_log_keep;
 mod mcp_recorder;
 mod mcp_stats_cli;
 #[cfg(test)]

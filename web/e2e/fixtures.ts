@@ -407,6 +407,22 @@ export async function selectAdd(page: Page, row: Locator, namespace: string): Pr
   await page.getByRole("button", { name: /Add/ }).first().click();
 }
 
+/** The test server is a debug build, which misses the speed targets that the status bar names
+ * ("Performance: 2 targets missed"). That notice would confuse readers of the manual, so it is made
+ * invisible (its place stays) before a screen is taken. */
+async function hideDebugBuildNotice(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    for (const element of document.querySelectorAll("footer *")) {
+      if (
+        element.children.length === 0 &&
+        /^Performance: \d+ targets? missed$/.test(element.textContent ?? "")
+      ) {
+        (element as HTMLElement).style.visibility = "hidden";
+      }
+    }
+  });
+}
+
 /** Attaches the screen to the report and, when `UPDATE_SCREENSHOTS` is set, writes it to `dir` for
  * the review by eye; `clip` keeps one part of the window. */
 export async function shot(
@@ -423,6 +439,7 @@ export async function shot(
       () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
     ),
   );
+  await hideDebugBuildNotice(page);
   const body = await page.screenshot(clip ? { clip } : {});
   await info.attach(name, { body, contentType: "image/png" });
   if (process.env["UPDATE_SCREENSHOTS"]) {

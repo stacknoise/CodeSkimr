@@ -50,7 +50,7 @@ const T = {
       "Lists and tables (for example layers, rules and bridges) are edited on their own screens or in the project file; the dialog changes only numbers, switches, the language of `.h` files and the three lists of the convention checks.",
     ],
     columns: ["Key", "Meaning", "Possible values", "Default", "Set in (differences only)"],
-    sources: { noProject: "not in the project file", lower: "project file: lower only", app: "app: from the next scan", locked: "locked in the app: security relevant", lockedData: "locked in the app: deletes kept data", fileOnly: "not in the app: configuration file" },
+    sources: { noProject: "not in the project file", lower: "project file: lower only", app: "app: from the next scan", now: "app: counts at once", locked: "locked in the app: security relevant", lockedData: "locked in the app: deletes kept data", fileOnly: "not in the app: configuration file" },
     usual: "–",
     types: { int: "whole number", float: "number", bool: "on or off", list: "list of texts", text: "text", table: "table of entries" },
     analysis: "app: tab Analysis, from the next scan", on: "on", off: "off", empty: "empty", atMost: "at most", atLeast: "at least", between: (a, b) => `between ${a} and ${b}`, choice: "one of",
@@ -80,7 +80,7 @@ const T = {
       "Listen und Tabellen (zum Beispiel Schichten, Regeln und Brücken) werden auf ihren eigenen Bildschirmen oder in der Projektdatei bearbeitet; der Dialog ändert nur Zahlen, Schalter, die Sprache von `.h`-Dateien und die drei Listen der Konventionsprüfung.",
     ],
     columns: ["Schlüssel", "Bedeutung", "Mögliche Werte", "Standard", "Gesetzt in (nur Abweichungen)"],
-    sources: { noProject: "nicht in der Projektdatei", lower: "Projektdatei: nur senken", app: "App: ab nächstem Scan", locked: "in der App gesperrt: sicherheitsrelevant", lockedData: "in der App gesperrt: löscht Daten", fileOnly: "nicht in der App: Konfigurationsdatei" },
+    sources: { noProject: "nicht in der Projektdatei", lower: "Projektdatei: nur senken", app: "App: ab nächstem Scan", now: "App: gilt sofort", locked: "in der App gesperrt: sicherheitsrelevant", lockedData: "in der App gesperrt: löscht Daten", fileOnly: "nicht in der App: Konfigurationsdatei" },
     usual: "–",
     types: { int: "ganze Zahl", float: "Zahl", bool: "an oder aus", list: "Liste von Texten", text: "Text", table: "Tabelle von Einträgen" },
     analysis: "App: Reiter Analyse, ab nächstem Scan", on: "an", off: "aus", empty: "leer", atMost: "höchstens", atLeast: "mindestens", between: (a, b) => `zwischen ${a} und ${b}`, choice: "eines von",
@@ -109,7 +109,7 @@ export function parseDefaults(text) {
 export function parseFtl(text) {
   const texts = {};
   for (const line of text.split("\n")) {
-    const m = /^([a-z0-9-]+) = (.*)$/.exec(line);
+    const m = /^([a-z0-9_-]+) = (.*)$/.exec(line);
     if (m) texts[m[1]] = m[2].replace(/\{"([^"]*)"\}/g, "$1").trim();
   }
   return texts;
@@ -131,6 +131,7 @@ const CFG = "crates/application/src/config/consts.rs";
 function rules() {
   return {
     scanTables: rustList(APP, "UI_EDIT_SCAN_TABLES"),
+    nowTables: rustList(APP, "UI_EDIT_NOW_TABLES"),
     startTables: rustList(APP, "UI_EDIT_START_TABLES"),
     level2: rustList(APP, "UI_EDIT_LEVEL2_KEYS"),
     level2Start: rustList(APP, "UI_EDIT_LEVEL2_START_KEYS"),
@@ -161,15 +162,22 @@ function isSettable(entry, r) {
   return kind !== "list" || r.lists.includes(entry.key);
 }
 
+/** The words for a key the app can change: when the value counts ("" for the usual start), or null if it cannot. */
+function appWord(entry, r, s) {
+  const table = entry.key.split(".")[0];
+  if (r.nowTables.includes(table)) return s.now;
+  if (r.scanTables.includes(table) || r.level2.includes(entry.key)) return s.app;
+  return r.startTables.includes(table) || r.level2Start.includes(entry.key) ? "" : null;
+}
+
 /** What the app does with a key, only when it is not the usual "changeable, from the next start"; "" otherwise. */
 function appPart(entry, r, t, untrusted) {
   const table = entry.key.split(".")[0];
   const s = t.sources;
   if (r.locked.includes(entry.key)) return entry.key.startsWith("explain.ai.") ? s.locked : s.lockedData;
   if (entry.key === "level2.indexer_memory_mb") return t.analysis;
-  const scan = r.scanTables.includes(table) || r.level2.includes(entry.key);
-  const start = r.startTables.includes(table) || r.level2Start.includes(entry.key);
-  if ((scan || start) && isSettable(entry, r)) return scan ? s.app : "";
+  const word = appWord(entry, r, s);
+  if (word !== null && isSettable(entry, r)) return word;
   const secure = untrusted || SECURITY_TABLES.includes(table) || SECURITY_KEYS.includes(entry.key);
   return secure ? s.locked : s.fileOnly;
 }

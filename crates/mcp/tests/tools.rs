@@ -107,6 +107,61 @@ fn get_symbol_takes_only_digits_as_an_id() {
 }
 
 #[test]
+fn a_short_name_of_one_symbol_finds_it() {
+    let answer = tools()
+        .get_symbol(&owner(), &symbol("Quote", None))
+        .unwrap();
+    assert_eq!(answer["id"], 7);
+    assert_eq!(answer["qualified_name"], "App.Domain.Quote");
+}
+
+#[test]
+fn a_short_name_of_several_symbols_names_the_candidates() {
+    let report = tools()
+        .get_symbol(&owner(), &symbol("Invoice", None))
+        .unwrap_err()
+        .report();
+    assert_eq!(report.code, "MCP-202");
+    assert_eq!(report.params["symbol"], "Invoice");
+    assert_eq!(
+        report.params["candidates"],
+        "App.Domain.Invoice, App.Billing.Invoice"
+    );
+}
+
+#[test]
+fn a_name_that_fits_nothing_names_no_candidates() {
+    let report = tools()
+        .get_symbol(&owner(), &symbol("Nothing", None))
+        .unwrap_err()
+        .report();
+    assert_eq!(report.code, "MCP-202");
+    assert!(!report.params.contains_key("candidates"));
+}
+
+#[test]
+fn every_search_hit_says_how_the_query_fits() {
+    let answer = tools()
+        .search_symbols(&owner(), &search("Order", None, Some(3)))
+        .unwrap();
+    let fits: Vec<&str> = answer["hits"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|hit| hit["fit"].as_str().unwrap())
+        .collect();
+    assert_eq!(fits, ["exact", "fuzzy", "prefix"]);
+    let fuzzy = tools()
+        .search_symbols(&owner(), &search("odr", None, None))
+        .unwrap();
+    assert_eq!(fuzzy["hits"][0]["fit"], "fuzzy");
+    let inside = tools()
+        .search_symbols(&owner(), &search("rder", None, Some(1)))
+        .unwrap();
+    assert_eq!(inside["hits"][0]["fit"], "contains");
+}
+
+#[test]
 fn search_clamps_the_limit_and_says_so() {
     let answer = tools()
         .search_symbols(&owner(), &search("order", None, Some(50)))
