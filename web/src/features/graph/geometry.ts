@@ -277,7 +277,7 @@ export function drawnBands(bands: readonly LayerBand[]): DrawnBand[] {
       height: band.height,
       lane,
       x: lane ? (band.x ?? NO_INSET) : null,
-      width: lane ? (band.width ?? NO_INSET) : null,
+      width: band.width ? band.width : null,
     });
   }
   return [...drawn.values()];

@@ -14,4 +14,9 @@ describe("drawnBands", () => {
     expect(drawn[1]).toMatchObject({ lane: false, x: null, width: null });
     expect(drawn[2]).toMatchObject({ lane: true, x: 900, width: 200 });
   });
+
+  it("lets a row stripe end before the side lane when the server gives its width", () => {
+    const drawn = drawnBands([{ name: "app", rank: 0, y: 0, height: 80, width: 880 }]);
+    expect(drawn[0]).toMatchObject({ lane: false, x: null, width: 880 });
+  });
 });

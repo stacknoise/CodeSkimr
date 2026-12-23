@@ -247,14 +247,29 @@ fn boxes_out(map: &LayerMap, look: &Graph) -> Vec<BoxOut> {
 /// (ADR 0280); the layers of the side lane get the column of their boxes.
 pub(super) fn bands_out(layers: &[Layer], boxes: &[BoxOut], look: &Graph) -> Vec<BandOut> {
     let pad = look.rank_gap / BAND_PAD_DIVISOR;
+    let lane = lane_edge(layers, boxes, pad);
     layers
         .iter()
-        .filter_map(|layer| band_of(layer, boxes, pad))
+        .filter_map(|layer| band_of(layer, boxes, pad, lane))
         .collect()
 }
 
+/// Where the side lane starts and how far the pictures reach down: the rows end at the lane and
+/// the lane runs along all rows. `None` without a side lane.
+fn lane_edge(layers: &[Layer], boxes: &[BoxOut], pad: u32) -> Option<(u32, u32)> {
+    let side = |found: &&BoxOut| {
+        layers.iter().any(|layer| {
+            layer.level == Some(LayerLevel::Side)
+                && found.layer.as_deref() == Some(layer.name.as_str())
+        })
+    };
+    let left = boxes.iter().filter(side).map(|found| found.x).min()?;
+    let bottom = boxes.iter().map(|found| found.y + found.height).max()?;
+    Some((left.saturating_sub(pad), bottom + pad))
+}
+
 /// The stripe of one layer: around all boxes of the row of its own boxes.
-fn band_of(layer: &Layer, boxes: &[BoxOut], pad: u32) -> Option<BandOut> {
+fn band_of(layer: &Layer, boxes: &[BoxOut], pad: u32, edge: Option<(u32, u32)>) -> Option<BandOut> {
     let rank = (boxes.iter())
         .filter(|found| found.layer.as_deref() == Some(layer.name.as_str()))
         .map(|found| found.rank)
@@ -264,9 +279,13 @@ fn band_of(layer: &Layer, boxes: &[BoxOut], pad: u32) -> Option<BandOut> {
             .iter()
             .filter(move |found| found.rank == rank && found.layer.is_some())
     };
+    let lane = layer.level == Some(LayerLevel::Side);
     let top = same().map(|found| found.y).min()?.saturating_sub(pad);
     let bottom = same().map(|found| found.y + found.height).max()? + pad;
-    let lane = layer.level == Some(LayerLevel::Side);
+    let (top, bottom) = match edge {
+        Some((_, all)) if lane => (0, all),
+        _ => (top, bottom),
+    };
     let left = same().map(|found| found.x).min()?.saturating_sub(pad);
     let right = same().map(|found| found.x + found.width).max()? + pad;
     Some(BandOut {
@@ -276,7 +295,11 @@ fn band_of(layer: &Layer, boxes: &[BoxOut], pad: u32) -> Option<BandOut> {
         height: bottom - top,
         lane,
         x: if lane { left } else { 0 },
-        width: if lane { right - left } else { 0 },
+        width: if lane {
+            right - left
+        } else {
+            edge.map_or(0, |(start, _)| start)
+        },
     })
 }
 
