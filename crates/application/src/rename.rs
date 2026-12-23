@@ -275,6 +275,8 @@ pub struct RenameAsk<'a> {
     pub text_root: Option<&'a FolderPath>,
     /// How many places and lines the answer lists; the counts stay whole.
     pub limit: usize,
+    /// How many places and lines are skipped, to read the next page.
+    pub offset: usize,
 }
 
 /// The places that use one symbol (or a member of it that has its name) and its declarations,
@@ -463,7 +465,10 @@ fn text_of(
         .collect();
     let name = ask.symbol.symbol.name.as_str();
     let limits = MentionLimits {
-        max_items: ask.limit.max(RENAME_TEXT_COLLECT),
+        max_items: ask
+            .offset
+            .saturating_add(ask.limit)
+            .max(RENAME_TEXT_COLLECT),
         max_file_bytes: RENAME_MAX_FILE_BYTES,
     };
     let found = ports.mentions.mentions(root, name, &limits, &known)?;
@@ -474,7 +479,8 @@ fn text_of(
         text: mention.text,
         container: None,
     });
-    let (hits, kinds) = ordered_by_kind(hits.collect(), ask.limit);
+    let (mut hits, kinds) = ordered_by_kind(hits.collect(), ask.offset.saturating_add(ask.limit));
+    hits.drain(..ask.offset.min(hits.len()));
     Ok(TextOutcome {
         searched: true,
         total: found.total,
@@ -613,7 +619,11 @@ pub fn preview(ports: &RenamePorts<'_>, ask: &RenameAsk<'_>) -> Result<RenamePre
         layers: count_layers(&all),
         conflicts: conflicts_of(ports, ask)?,
         text,
-        sites: with_code(ports, ask, all.into_iter().take(ask.limit).collect()),
+        sites: with_code(
+            ports,
+            ask,
+            all.into_iter().skip(ask.offset).take(ask.limit).collect(),
+        ),
         symbol: ask.symbol.clone(),
     })
 }

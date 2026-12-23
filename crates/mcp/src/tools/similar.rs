@@ -6,7 +6,7 @@ use codeskimr_domain::{Fingerprints, LanguageId, Principal, SymbolId};
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{Scope, SnapshotInfo, Tools, to_json, truncation_notice};
+use super::{Scope, SnapshotInfo, Tools, to_json};
 use crate::args::SimilarArgs;
 use crate::consts::{
     ARG_LANGUAGE, ARG_MIN_SIMILARITY, ARG_SNIPPET, ARG_SYMBOL, ARG_SYMBOL_OR_SNIPPET, LINE_OFFSET,
@@ -41,6 +41,8 @@ fn found(hit: &SimilarHit) -> Match {
 struct Answer {
     snapshot: SnapshotInfo,
     min_similarity_percent: u32,
+    /// The `offset` of the next page of `matches`; nothing if the last match is listed.
+    next_offset: Option<usize>,
     matches: Vec<Match>,
     notice: Option<CodeReport>,
 }
@@ -87,26 +89,25 @@ impl Tools {
         let subject = subject(args)?;
         let minimum = self.apply_similarity(args.min_similarity_percent)?;
         let scope = self.scope(args.project)?;
-        let limit = self.apply_limit(args.limit);
+        let window = self.list_window(args.offset, args.limit);
         let (query, own) = self.query_of(&scope, &subject)?;
-        let wanted = usize::try_from(limit.value).unwrap_or(usize::MAX);
-        let mut hits = self.similarity().similar(
+        let hits = self.similarity().similar(
             scope.snapshot.id,
             &SimilarQuery {
                 fingerprints: &query,
                 minimum_percent: minimum,
                 exclude: own,
                 exclude_paths: &[],
-                limit: limit.value.saturating_add(1),
+                limit: window.fetch_limit(),
             },
         )?;
-        let cut = limit.clamped || hits.len() > wanted;
-        hits.truncate(wanted);
+        let (hits, next_offset) = window.page_of(hits);
         to_json(&Answer {
             snapshot: scope.info.clone(),
             min_similarity_percent: minimum,
             matches: hits.iter().map(found).collect(),
-            notice: cut.then(|| truncation_notice(limit.value, None)),
+            next_offset,
+            notice: window.notice(next_offset, None),
         })
     }
 
