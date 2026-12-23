@@ -135,6 +135,34 @@ pub(super) fn same_rules(base: Option<&str>, target: Option<&str>) -> Result<(),
     Err(CodedError::new(ErrorCode::NamingRulesDiffer))
 }
 
+/// A request that names a base and one or more target snapshots.
+pub(super) trait Wants {
+    /// The project.
+    fn project(&self) -> codeskimr_domain::ProjectId;
+    /// The base, the target and the further targets as the caller named them.
+    fn wanted(&self) -> (Option<SnapshotId>, Option<SnapshotId>, &[SnapshotId]);
+}
+
+impl Wants for super::ComparisonRequest {
+    fn project(&self) -> codeskimr_domain::ProjectId {
+        self.project
+    }
+
+    fn wanted(&self) -> (Option<SnapshotId>, Option<SnapshotId>, &[SnapshotId]) {
+        (self.base, self.target, &self.more_targets)
+    }
+}
+
+impl Wants for super::MetricsRequest {
+    fn project(&self) -> codeskimr_domain::ProjectId {
+        self.project
+    }
+
+    fn wanted(&self) -> (Option<SnapshotId>, Option<SnapshotId>, &[SnapshotId]) {
+        (self.base, self.target, &self.more_targets)
+    }
+}
+
 impl ScanComparer {
     /// The base and the targets (newest first) of a request, each target checked against the
     /// naming rules of the base (ADR 0278).
@@ -143,10 +171,10 @@ impl ScanComparer {
     /// As `choose_many`, and `CMP-301` if the scans used different naming rules.
     pub(super) fn choose_checked(
         &self,
-        history: &[ScanEntry],
-        wanted: (Option<SnapshotId>, Option<SnapshotId>, &[SnapshotId]),
+        request: &impl Wants,
     ) -> Result<(ScanEntry, Vec<ScanEntry>), CodedError> {
-        let (base, targets) = choose_many(history, wanted)?;
+        let history = self.ports.index.scan_history(request.project())?;
+        let (base, targets) = choose_many(&history, request.wanted())?;
         for entry in &targets {
             self.check_rules(base.snapshot, entry.snapshot)?;
         }
