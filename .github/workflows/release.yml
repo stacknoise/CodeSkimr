@@ -1,5 +1,5 @@
 # Release workflow (docs/release.md). Started by hand: Actions -> Release -> Run workflow.
-# It creates a DRAFT release (a pre-release only for a version with a suffix), then builds the UI and the program on Linux, Windows and macOS, adds one single file
+# It creates a DRAFT release (a pre-release only for a version with a suffix), then builds the UI and the program on Linux and Windows (macOS is paused, see the matrices), adds one single file
 # per system (with SHA-256 checksum and GitHub provenance attestation) and then runs each file on a clean runner of its
 # own system (clean-install probe).
 # Nothing is public until the product owner publishes the draft.
@@ -89,8 +89,7 @@ jobs:
             platform: linux-x86_64
           - os: windows-latest
             platform: windows-x86_64
-          - os: macos-latest
-            platform: macos-aarch64
+          # macOS is paused for now (see `verify` below); the entry returns with it.
     defaults:
       run:
         shell: bash
@@ -153,9 +152,8 @@ jobs:
           - os: windows-latest
             platform: windows-x86_64
             suffix: .exe
-          - os: macos-latest
-            platform: macos-aarch64
-            suffix: ""
+          # macOS is paused for now (product owner, 2026-12-23). To bring it back, add the entry
+          # `- os: macos-latest` / `platform: macos-aarch64` / `suffix: ""` here and in `package`.
     defaults:
       run:
         shell: bash
