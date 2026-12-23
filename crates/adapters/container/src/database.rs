@@ -28,15 +28,22 @@ pub fn prepare_database(root: &Path, places: &[&str]) -> Result<Vec<u8>, DbProbl
     Ok(rewritten.into_bytes())
 }
 
-/// The text of the first place that holds a plain file.
+/// The text of the first place that holds a plain file. The folder of the file, with its links
+/// resolved, must lie inside the project: a folder `out` that is a link to somewhere else is
+/// refused, not followed.
 fn read_first(root: &Path, places: &[&str]) -> Result<String, DbProblem> {
     let found = places
         .iter()
         .map(|place| root.join(place))
         .find(|path| std::fs::symlink_metadata(path).is_ok());
     let path = found.ok_or(DbProblem::Missing)?;
+    let real_root = root.canonicalize().map_err(|_| DbProblem::Unreadable)?;
+    let inside = path
+        .parent()
+        .and_then(|folder| folder.canonicalize().ok())
+        .is_some_and(|folder| folder.starts_with(&real_root));
     let plain = std::fs::symlink_metadata(&path).is_ok_and(|found| found.is_file());
-    if !plain {
+    if !inside || !plain {
         return Err(DbProblem::Unreadable);
     }
     let mut bytes = Vec::new();

@@ -264,8 +264,11 @@ impl ContainerIndexRunner {
             // The databases of the project stay out of the copy: only the checked bytes go in,
             // and they must be the only file at their place.
             files.retain(|file| {
-                file.as_str() != found.target.as_str()
-                    && !found.places.iter().any(|place| place == file.as_str())
+                !file.as_str().eq_ignore_ascii_case(found.target.as_str())
+                    && !found
+                        .places
+                        .iter()
+                        .any(|place| place.eq_ignore_ascii_case(file.as_str()))
             });
         }
         let copy = CopyIn {

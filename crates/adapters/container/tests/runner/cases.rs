@@ -1101,3 +1101,19 @@ fn without_a_database_in_the_pack_the_copy_list_stays_as_it_is() {
         "{copied:?}"
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn a_named_place_behind_a_folder_that_links_out_of_the_project_is_refused() {
+    let fixture = Fixture::new();
+    let outside = tempfile::tempdir().unwrap();
+    std::fs::write(outside.path().join("compile_commands.json"), "[]").unwrap();
+    std::os::unix::fs::symlink(outside.path(), fixture.project.path().join("out")).unwrap();
+    let engine = Arc::new(FakeEngine::new());
+    let runner = fixture
+        .runner(&engine)
+        .with_database_places(vec!["out/compile_commands.json".to_owned()]);
+    let result = fixture.run(&runner, &database_spec(), &CancelToken::new());
+    assert_eq!(code_of(result), ErrorCode::IndexerCompileDbRefused);
+    assert!(engine.calls().iter().all(|call| call != "create"));
+}
