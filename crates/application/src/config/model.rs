@@ -234,9 +234,9 @@ pub enum LevelRule {
 
 /// The one text a `level` may name instead of a number.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum SideLane {
     /// Beside all rows.
-    #[serde(rename = "side")]
     Side,
 }
 
