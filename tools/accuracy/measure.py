@@ -344,9 +344,7 @@ def measure(opt):
         sets = truth(opt.language, tmp / "src", Path(opt.workspace) if opt.workspace else src, targets)
         # A target for which the reference tool cannot say where the symbol is declared (a crate root has no `mod` line)
         # answers `null`: it is left out of the measurement, not counted as a miss.
-        if opt.no_use_lines:
-            sets = [None if answer is None else without_use_lines(tmp / "src", answer) for answer in sets]
-            used = {to: without_use_lines(tmp / "src", places) for to, places in used.items()}
+        sets, used = apply_no_use_lines(opt, tmp / "src", sets, used)
         kept = [n for n, answer in enumerate(sets) if answer is not None]
         picked, targets, sets = [picked[n] for n in kept], [targets[n] for n in kept], [sets[n] for n in kept]
     return picked, targets, sets, symbols, used, kinds, import_stats, run_report
@@ -371,6 +369,14 @@ def use_lines(source, file, cache={}):
 def without_use_lines(source, places):
     """`places` (file, line) without the lines of `use` declarations: CodeSkimr shows an import as an import, not as a use."""
     return {(file, line) for file, line in places if not (file.endswith(".rs") and line in use_lines(source, file))}
+
+
+def apply_no_use_lines(opt, source, sets, used):
+    """`sets` (the answers of the reference tool) and `used` (ours) without the lines of `use` declarations if the option asks."""
+    if not opt.no_use_lines:
+        return sets, used
+    sets = [None if answer is None else without_use_lines(source, answer) for answer in sets]
+    return sets, {to: without_use_lines(source, places) for to, places in used.items()}
 
 
 def compare(picked, targets, sets, symbols, used, kinds):
