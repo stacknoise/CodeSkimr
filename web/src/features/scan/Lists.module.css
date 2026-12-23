@@ -229,7 +229,7 @@ button.toggle:hover {
 
 .inner th,
 .inner td {
-    padding: var(--space-2) var(--space-16) var(--space-2) 0;
+    padding: var(--space-4) var(--space-16) var(--space-4) 0;
     text-align: left;
     font-size: 12.5px;
 }
