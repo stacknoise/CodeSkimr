@@ -14,11 +14,17 @@
 (class_declaration declaration_kind: "extension" name: (user_type (type_identifier) @name)) @container
 
 ; Functions: at the top of a file functions, in a type or protocol methods. The name of an
-; operator function is the operator.
-(source_file (function_declaration (modifiers (_) @modifier)? name: [(simple_identifier) (custom_operator) (bang) "==" "!=" "===" "!==" "<" ">" "<=" ">=" "+" "-" "*" "/" "%" "&" "|" "^" "~" "<<" ">>" "++" "--" "+=" "-=" "*=" "/=" "%=" "="] @name) @symbol.function)
-(class_body (function_declaration (modifiers (_) @modifier)? name: [(simple_identifier) (custom_operator) (bang) "==" "!=" "===" "!==" "<" ">" "<=" ">=" "+" "-" "*" "/" "%" "&" "|" "^" "~" "<<" ">>" "++" "--" "+=" "-=" "*=" "/=" "%=" "="] @name) @symbol.method)
-(enum_class_body (function_declaration (modifiers (_) @modifier)? name: [(simple_identifier) (custom_operator) (bang) "==" "!=" "===" "!==" "<" ">" "<=" ">=" "+" "-" "*" "/" "%" "&" "|" "^" "~" "<<" ">>" "++" "--" "+=" "-=" "*=" "/=" "%=" "="] @name) @symbol.method)
-(protocol_body (protocol_function_declaration (modifiers (_) @modifier)? name: [(simple_identifier) (custom_operator) (bang) "==" "!=" "===" "!==" "<" ">" "<=" ">=" "+" "-" "*" "/" "%" "&" "|" "^" "~" "<<" ">>" "++" "--" "+=" "-=" "*=" "/=" "%=" "="] @name) @symbol.method)
+; operator function is the operator. Two patterns: one query with the identifier and the
+; operator tokens together took about a minute to compile (issue 2121). The `name` field also
+; holds a return type, so the operators are picked by their text.
+(source_file (function_declaration (modifiers (_) @modifier)? name: [(simple_identifier) (custom_operator) (bang)] @name) @symbol.function)
+(source_file (function_declaration (modifiers (_) @modifier)? name: _ @name (#any-of? @name "==" "!=" "===" "!==" "<" ">" "<=" ">=" "+" "-" "*" "/" "%" "&" "|" "^" "~" "<<" ">>" "++" "--" "+=" "-=" "*=" "/=" "%=" "=")) @symbol.function)
+(class_body (function_declaration (modifiers (_) @modifier)? name: [(simple_identifier) (custom_operator) (bang)] @name) @symbol.method)
+(class_body (function_declaration (modifiers (_) @modifier)? name: _ @name (#any-of? @name "==" "!=" "===" "!==" "<" ">" "<=" ">=" "+" "-" "*" "/" "%" "&" "|" "^" "~" "<<" ">>" "++" "--" "+=" "-=" "*=" "/=" "%=" "=")) @symbol.method)
+(enum_class_body (function_declaration (modifiers (_) @modifier)? name: [(simple_identifier) (custom_operator) (bang)] @name) @symbol.method)
+(enum_class_body (function_declaration (modifiers (_) @modifier)? name: _ @name (#any-of? @name "==" "!=" "===" "!==" "<" ">" "<=" ">=" "+" "-" "*" "/" "%" "&" "|" "^" "~" "<<" ">>" "++" "--" "+=" "-=" "*=" "/=" "%=" "=")) @symbol.method)
+(protocol_body (protocol_function_declaration (modifiers (_) @modifier)? name: [(simple_identifier) (custom_operator) (bang)] @name) @symbol.method)
+(protocol_body (protocol_function_declaration (modifiers (_) @modifier)? name: _ @name (#any-of? @name "==" "!=" "===" "!==" "<" ">" "<=" ">=" "+" "-" "*" "/" "%" "&" "|" "^" "~" "<<" ">>" "++" "--" "+=" "-=" "*=" "/=" "%=" "=")) @symbol.method)
 (init_declaration (modifiers (_) @modifier)? "init" @name) @symbol.constructor
 
 ; Properties. In a type: a computed one is a property, `let` with a value a constant, any other

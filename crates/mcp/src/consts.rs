@@ -557,3 +557,11 @@ pub const CORE_TOOLS: [&str; 12] = [
     TOOL_RESCAN,
     TOOL_GET_INSTRUCTIONS,
 ];
+
+/// How often the end of the input asks whether the calls that still run are done, in
+/// milliseconds (issue 2119).
+pub const DRAIN_POLL_MS: u64 = 25;
+
+/// The longest the end of the input waits for calls that still run, in milliseconds. A call
+/// that hangs must not keep the process alive for ever.
+pub const DRAIN_MAX_MS: u64 = 600_000;
