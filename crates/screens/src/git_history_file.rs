@@ -10,7 +10,7 @@ use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::{Command, CommandDescriptor, Request, UiProof};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{GitHistorySettings, Permission, ProjectId, StoredFileCommit};
+use codeskimr_domain::{GitHistorySettings, Permission, Principal, ProjectId, StoredFileCommit};
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
@@ -107,10 +107,30 @@ fn commit_of(found: StoredFileCommit, settings: &GitHistorySettings, in_ui: bool
 }
 
 /// Whether `path` can be a path of the repository: not empty, not too long, no control character.
-fn is_valid_path(path: &str) -> bool {
+pub(crate) fn is_valid_path(path: &str) -> bool {
     !path.is_empty()
         && path.chars().count() <= GIT_PATH_MAX_CHARS
         && !path.chars().any(char::is_control)
+}
+
+/// What every command that reads the commits of a file checks first: the right to read, that the
+/// project exists and that the path can be one.
+///
+/// # Errors
+/// `AUTH-401`, `PRJ-201` and `PRJ-117`.
+pub(crate) fn checked_file(
+    ports: &GitHistoryPorts,
+    principal: Principal,
+    project: u64,
+    path: &str,
+) -> Result<ProjectId, CodedError> {
+    access::require(&principal, Permission::Read)?;
+    let project = ProjectId::new(project);
+    ports.projects.project(project)?;
+    if !is_valid_path(path) {
+        return Err(CodedError::new(ErrorCode::GitHistoryPathInvalid));
+    }
+    Ok(project)
 }
 
 /// Lists the commits that changed one file.
@@ -136,12 +156,12 @@ impl Command for GitHistoryFile {
     /// `AUTH-401` without the right to read, `PRJ-201` for an unknown project, `PRJ-117` for a
     /// path that cannot be one.
     fn execute(&self, request: Request<'_, Self>) -> Result<GitFileAnswer, CodedError> {
-        access::require(request.principal, Permission::Read)?;
-        let project = ProjectId::new(request.input.project);
-        self.ports.projects.project(project)?;
-        if !is_valid_path(&request.input.path) {
-            return Err(CodedError::new(ErrorCode::GitHistoryPathInvalid));
-        }
+        let project = checked_file(
+            &self.ports,
+            *request.principal,
+            request.input.project,
+            &request.input.path,
+        )?;
         let store = self.ports.store.as_ref();
         let settings = store.git_settings(project)?;
         if !settings.enabled {
