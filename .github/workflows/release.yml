@@ -89,8 +89,6 @@ jobs:
             platform: linux-x86_64
           - os: windows-latest
             platform: windows-x86_64
-          - os: macos-latest
-            platform: macos-aarch64
     defaults:
       run:
         shell: bash
@@ -153,9 +151,6 @@ jobs:
           - os: windows-latest
             platform: windows-x86_64
             suffix: .exe
-          - os: macos-latest
-            platform: macos-aarch64
-            suffix: ""
     defaults:
       run:
         shell: bash
