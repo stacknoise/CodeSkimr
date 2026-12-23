@@ -331,10 +331,10 @@ export const GIT_COMMAND = {
   clear: "git_history.clear",
   import: "git_history.import",
 } as const;
-/** The rows of the field of the ticket patterns. */
-export const GIT_TICKET_ROWS = 4;
-/** Separates the ticket patterns in their field. */
-export const NEW_LINE = "\n";
+/** The key that adds the pattern typed into the field. */
+export const GIT_ADD_KEY = "Enter";
+/** How many own ticket patterns a project may have (the limit of the program, PRJ-119). */
+export const GIT_TICKET_PATTERNS_MAX = 5;
 /** How the user interface shows the authors (`display` of `git_history.get`). */
 export const GIT_DISPLAY = {
   off: "off",

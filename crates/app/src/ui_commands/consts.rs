@@ -570,20 +570,12 @@ pub const DATABASE_SIZES: &str = "projects.database_sizes";
 pub const DATABASE_SIZES_TITLE: &str = i18n::COMMAND_PROJECTS_DATABASE_SIZES_TITLE;
 /// Description key of `projects.database_sizes`.
 pub const DATABASE_SIZES_DESCRIPTION: &str = i18n::COMMAND_PROJECTS_DATABASE_SIZES_DESCRIPTION;
-/// Id of the command that reads how many scans a project keeps (ADR 0133).
+/// Id of the command that reads how many last scans a project lists (ADR 0155).
 pub const RETENTION_GET: &str = "retention.get";
-/// The number of kept snapshots that means "all of them until the user deletes them" (ADR 0272).
-pub const RETENTION_UNLIMITED: u32 = 0;
 /// Title key of `retention.get`.
 pub const RETENTION_GET_TITLE: &str = i18n::COMMAND_RETENTION_GET_TITLE;
 /// Description key of `retention.get`.
 pub const RETENTION_GET_DESCRIPTION: &str = i18n::COMMAND_RETENTION_GET_DESCRIPTION;
-/// Id of the command that sets how many scans a project keeps (ADR 0133).
-pub const RETENTION_SET: &str = "retention.set";
-/// Title key of `retention.set`.
-pub const RETENTION_SET_TITLE: &str = i18n::COMMAND_RETENTION_SET_TITLE;
-/// Description key of `retention.set`.
-pub const RETENTION_SET_DESCRIPTION: &str = i18n::COMMAND_RETENTION_SET_DESCRIPTION;
 /// Id of the command that sets how many last scans a project lists (ADR 0155).
 pub const RETENTION_SET_RECENT: &str = "retention.set_recent";
 /// Title key of `retention.set_recent`.

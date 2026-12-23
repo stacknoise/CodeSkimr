@@ -29,7 +29,6 @@ error-CFG-114 = A bridge rule of this main project names no sub project on one o
 error-PRJ-101 = The source is neither an existing folder nor a valid Git URL. A command for an existing project also takes its id or its name from the project list.
 error-PRJ-102 = The display name is empty, has control or invisible characters or is too long.
 error-PRJ-103 = The scope names a folder that is not inside the project, a language with an invalid name, or more entries than `scan.max_scope_entries` allows.
-error-PRJ-104 = The number of kept snapshots must be at least 1 and at most the limit (the larger of `snapshots.retention_max` and `snapshots.retention_count`).
 error-PRJ-105 = The number of last scans shown must be at least 1 and at most the limit (the larger of `scans.recent_max` and `scans.recent_count`).
 error-PRJ-106 = The name belongs to several projects. Give the id of one; the project list of the app shows it.
 error-PRJ-107 = The sub path of a sub project is empty, absolute, names a drive, has `..` or a control character, or is no folder inside the main project.

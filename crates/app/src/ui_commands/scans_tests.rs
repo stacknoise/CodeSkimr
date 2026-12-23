@@ -26,9 +26,9 @@ fn a_scanned_project_lists_its_scan_with_the_duration() {
         Value::Null,
         "the first scan has none"
     );
-    assert_eq!(
-        answer["keep"], 0,
-        "every snapshot is kept by default (ADR 0272)"
+    assert!(
+        answer.get("keep").is_none(),
+        "no number limits the snapshots (ADR 0272)"
     );
     assert!(answer["average_ms"].is_u64());
 }

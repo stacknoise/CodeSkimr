@@ -411,17 +411,17 @@ Im Explorer sind die erste Ebene des Baums die **Pakete** (die Ordner der Dateie
 
 Hat ein Ordner ABAP-Dateien, aber keine `.abapgit.xml` (und keine Objekte unter `src/`), sagt der Reiter **Umfang**, dass kein abapGit-Aufbau erkannt wurde. Die Dateien werden wie gewohnt gelesen und der Explorer zeigt den Ordner jeder Datei als ihr Paket, aber Startordner und Ordnerlogik werden nicht angewendet.
 
-## Behaltene Snapshots und die Größe der Datei
+## Snapshots und die Größe der Datei
 
-Jeder volle Scan schreibt eine ganze Kopie der Fakten in die Datei des Projekts. Die Datei wächst also mit der Zahl der behaltenen Snapshots (bei einem großen Projekt mehrere Gigabyte je Kopie).
+Jeder volle Scan schreibt eine ganze Kopie der Fakten in die Datei des Projekts. Die Datei wächst also mit der Zahl der Snapshots (bei einem großen Projekt mehrere Gigabyte je Kopie).
 
-### Wie viele Snapshots bleiben
+### Wer Snapshots löscht
 
-Ein Projekt behält `snapshots.retention_count` Snapshots (standardmäßig 5), wenn es keine eigene Zahl hat.
+Keine Zahl begrenzt die Snapshots: CodeSkimr löscht nie von selbst einen Snapshot. Jeder Snapshot bleibt, bis Sie ihn in der Liste **Gespeicherte Snapshots** im Reiter **Scan** löschen (Zeilen anhaken, dann **Ausgewählte löschen**). Der neueste Snapshot lässt sich nicht löschen. Eine Zahl, die eine ältere Version gespeichert hat (`snapshots.retention_count`, `snapshots.retention_max` oder die Zahl eines Projekts), wird ignoriert und löscht nichts.
 
-- Im Reiter **Scan** öffnet der Knopf **Einstellungen** (neben **Neuer Scan**) ein Fenster mit dem Abschnitt **Behaltene Snapshots**. Auf der Konsole geht es mit `codeskimr retention`.
-- Eine Zahl unter der Zahl der gehaltenen Snapshots wird sofort gespeichert. Das Fenster und der Reiter nennen, wie viele ältere Snapshots der nächste Scan löscht. Beim Speichern wird nichts gelöscht; der nächste Scan löscht die älteren. Der Hinweis bleibt im Reiter stehen, auch wenn das Fenster zu ist.
-- Die Liste **Letzte Scans** behält die neuesten Scans des Projekts, `scans.recent_count` davon (standardmäßig 5), und nie mehr, auch wenn ein Scan etwas geändert hat. Die behaltenen Snapshots sind davon unabhängig. Die Zahl stellen Sie im selben Fenster ein (**So viele letzte Scans in der Liste behalten**) oder mit `codeskimr retention --recent N`. Sie wird sofort gespeichert, und der nächste Scan kürzt die Liste.
+- Ist die Datei eines Projekts größer als `snapshots.warn_size_mb` (standardmäßig 2048 MB), warnt der Reiter **Scan** mit der Größe und der Grenze.
+- Im Reiter **Scan** öffnet der Knopf **Einstellungen** (neben **Neuer Scan**) ein Fenster mit dem Abschnitt **Letzte Scans und Snapshots**. Auf der Konsole geht es mit `codeskimr retention`.
+- Die Liste **Letzte Scans** behält die neuesten Scans des Projekts, `scans.recent_count` davon (standardmäßig 5), und nie mehr, auch wenn ein Scan etwas geändert hat. Die Snapshots sind davon unabhängig. Die Zahl stellen Sie im selben Fenster ein (**So viele letzte Scans in der Liste behalten**) oder mit `codeskimr retention --recent N`. Sie wird sofort gespeichert, und der nächste Scan kürzt die Liste.
 
 ### Die Datei verkleinern
 

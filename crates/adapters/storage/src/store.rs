@@ -206,7 +206,8 @@ impl<T: Clone> Kept<T> {
 
 impl ProjectDb {
     /// Opens the database file, creating it and its folder if needed, and applies the migrations.
-    /// `retention` is the number of snapshots kept per project (`snapshots.retention_count`).
+    /// `retention` is the number of snapshots kept per project; the application passes the largest
+    /// number, because only the user deletes snapshots (ADR 0272).
     ///
     /// # Errors
     /// `STO-301` if a migration fails, `STO-501` if the disk is full, otherwise `STO-601`.

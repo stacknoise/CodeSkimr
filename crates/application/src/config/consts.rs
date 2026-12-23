@@ -135,8 +135,6 @@ pub mod keys {
     pub const MCP_CONTEXT_ITEMS_MEDIUM: &str = "mcp.context_items_medium";
     /// `mcp.context_items_long`
     pub const MCP_CONTEXT_ITEMS_LONG: &str = "mcp.context_items_long";
-    /// `snapshots.retention_max`
-    pub const RETENTION_MAX: &str = "snapshots.retention_max";
     /// `snapshots.warn_size_mb`
     pub const WARN_SIZE_MB: &str = "snapshots.warn_size_mb";
     /// `scans.recent_count`
@@ -354,8 +352,13 @@ pub const UNTRUSTED_PROJECT_TABLES: [&str; 4] = ["level2", "editor", "ui", "expo
 
 /// Settings that no longer exist and are ignored when a file or flag still sets them, so that an old
 /// user file does not stop the program from starting: `(table, key)`. `budgets.binary_size_mb` was
-/// only a target for CI and was removed with ADR 0222.
-pub const RETIRED_KEYS: [(&str, &str); 1] = [("budgets", "binary_size_mb")];
+/// only a target for CI and was removed with ADR 0222. `snapshots.retention_count` and
+/// `snapshots.retention_max` went with ADR 0272: only the user deletes snapshots.
+pub const RETIRED_KEYS: [(&str, &str); 3] = [
+    ("budgets", "binary_size_mb"),
+    ("snapshots", "retention_count"),
+    ("snapshots", "retention_max"),
+];
 
 /// Tables inside a table that the project file may not set although the rest of the table is
 /// allowed: `explain.ai` decides whether source text is sent to an AI provider, so a scanned

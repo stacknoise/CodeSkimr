@@ -174,10 +174,7 @@ fn ask_scans(
         QueryAction::Scans(_) => {
             let history = session.store.scan_history(project)?;
             let ports = retention_ports(session);
-            as_json(&ScanListAnswer::new(
-                &history,
-                (ports.keep_of(project)?, ports.recent_of(project)?),
-            ))
+            as_json(&ScanListAnswer::new(&history, ports.recent_of(project)?))
         }
         QueryAction::Snapshots(_) => as_json(&snapshot_list(session.store.as_ref(), project)?),
         QueryAction::Drift(query) => as_json(&drift_answer(session, project, query)?),
@@ -249,7 +246,6 @@ fn retention_ports(session: &Session) -> RetentionPorts {
     RetentionPorts {
         projects: session.store.clone(),
         store: session.store.clone(),
-        index: session.store.clone(),
         limits: RetentionLimits::of(&session.config),
     }
 }

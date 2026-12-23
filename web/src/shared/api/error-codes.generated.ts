@@ -31,7 +31,6 @@ export type ErrorCode =
   | "PRJ-101"
   | "PRJ-102"
   | "PRJ-103"
-  | "PRJ-104"
   | "PRJ-105"
   | "PRJ-114"
   | "PRJ-115"
@@ -236,7 +235,6 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "PRJ-101": { id: "PRJ-101", name: "project_source_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The given source is neither an existing folder nor a valid Git URL. A command for an existing project also takes its id or its display name.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-101" },
   "PRJ-102": { id: "PRJ-102", name: "project_name_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The display name of a project is empty, has control or invisible characters or is too long.", since: "1.0.0", deprecated: false, messageKey: "error-PRJ-102" },
   "PRJ-103": { id: "PRJ-103", name: "project_scope_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The scope of a project names a folder that is not a folder inside the project (empty, absolute, with a drive, or leaving the project through ..), a language with an invalid name, or more entries than scan.max_scope_entries allows.", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-103" },
-  "PRJ-104": { id: "PRJ-104", name: "project_retention_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The number of snapshots a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-104" },
   "PRJ-105": { id: "PRJ-105", name: "project_recent_scans_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The number of last scans a project lists is 0 or above the limit (the larger of scans.recent_max and scans.recent_count).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-105" },
   "PRJ-114": { id: "PRJ-114", name: "git_history_settings_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The settings of the Git history are not valid: the depth is 0 or above the limit, the display of authors is unknown, or names in exports were switched on without the confirmation of the owner (ADR 0263).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-114" },
   "PRJ-115": { id: "PRJ-115", name: "git_history_off", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The Git history of the project is off, so it is not read. The owner switches it on in the settings first (ADR 0263).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-115" },

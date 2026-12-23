@@ -1,6 +1,6 @@
 # 0272 – Snapshots are kept until the user deletes them
 
-Status: accepted (Anton, 2026-12-22, in the thread "Mehrere Scans in einem Snapshot sammeln")
+Status: accepted (Anton, 2026-12-22, in the thread "Mehrere Scans in einem Snapshot sammeln"); amended 2026-12-23 (Anton): no number at all, see the amendment at the end
 
 The list also lets a person tick any number of snapshots (not only two): exactly two enable the comparison, any number can be deleted.
 
@@ -33,3 +33,13 @@ Option 3 (Anton, 2026-12-22).
 - Blueprint 6 (Retention), the configuration list and the manual change; the new error code PRJ-120 (the newest snapshot cannot be deleted) is registered in `errors/error-codes.toml`; a snapshot that is not kept is CMP-201.
 - Work packages: (1) storage and application: unlimited setting, delete by choice, tests; (2) UI: marking and deleting in the list; (3) size display and warning.
 - The file of a project can grow without bound until the user acts; the warning is the only guard.
+
+## Amendment 2026-12-23: no number at all
+
+Anton (2026-12-23): "Ich dachte, die User löschen Snapshots nur mehr per Hand?" The first version of this decision kept an optional number ("Snapshots behalten"), and a number stored earlier (for example 20) still deleted snapshots after a scan. That contradicts the decision. The number is removed.
+
+- `snapshots.retention_count` and `snapshots.retention_max` are retired (`RETIRED_KEYS`): an old user, project or environment layer that still sets them loads without an error and the values have no effect. `config/default.toml` only keeps `snapshots.warn_size_mb`.
+- The number of a project (key `retention_count` of `project_settings`, ADR 0133) is not read any more; the row may stay in old files and deletes nothing. The application opens the store with the largest possible number, so a scan never prunes snapshots.
+- The command `retention.set`, the error `PRJ-104`, `codeskimr retention --set`, `--default` and `--yes`, the field `keep` of `scans.list` and the fields `count`, `own`, `default`, `max` and `kept` of `retention.get` are gone. `retention.get` and `retention.set_recent` keep the number of last scans (ADR 0155) and answer `warn_size_mb`.
+- The settings window of the tab "Scan" is called "Last scans and snapshots": it has only the field for the last scans and says that only a person deletes snapshots. The warning at `snapshots.warn_size_mb` and "Delete selected" in the list stay.
+- Release notes: an old number (such as 20) stays in the file but is ignored; nothing is deleted after the update.

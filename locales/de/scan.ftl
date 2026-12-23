@@ -247,25 +247,16 @@ scan-syntax-hide-tests-hint = Dateien in Ordnern wie tests sind oft absichtlich 
 scan-syntax-only-tests = Alle Dateien mit Syntaxfehlern liegen in Testordnern und sind ausgeblendet.
 scan-busy-reason = Während des Scans nicht möglich.
 scan-busy-stats = Während des Scans nicht möglich. Die Statistik wird geladen, sobald er beendet ist.
-scan-retention-title = Behaltene Snapshots
-scan-retention-label = So viele Snapshots behalten
-scan-retention-source-own = Zahl dieses Projekts
-scan-retention-source-default = Standard der Konfiguration ({ $count })
-scan-retention-source-unlimited = Standard der Konfiguration (jeder Snapshot bleibt, bis Sie ihn löschen)
-scan-retention-held = Das Projekt hält jetzt { $kept } Snapshots; bis zu { $max } sind einstellbar.
-scan-retention-copy = Ein Snapshot belegt etwa { $size } in der Datei (Schätzung aus der Dateigröße).
+scan-retention-title = Letzte Scans und Snapshots
+scan-retention-note = Snapshots löscht keine Zahl: Sie löschen nicht mehr gebrauchte in der Liste der Snapshots. Der Reiter warnt, wenn die Datei des Projekts größer als { $limit } ist.
 scan-retention-save = Speichern
 scan-retention-default = Standard verwenden
-scan-retention-confirm = { $count ->
-    [one] { NUMBER($count) } älterer Snapshot wird beim nächsten Scan gelöscht.
-   *[other] { NUMBER($count) } ältere Snapshots werden beim nächsten Scan gelöscht.
-}
 scan-size-warning = Die Datei dieses Projekts ist { $size } groß und liegt über der Warngrenze von { $limit }. Löschen Sie nicht mehr gebrauchte Snapshots in der Liste unten und nutzen Sie dann „Datei verkleinern“ in der Speicherbelegung der Datenbank.
 scan-retention-shrink-hint = Gelöschte Snapshots machen die Datei nicht von selbst kleiner: der Platz wird von den nächsten Scans wieder belegt. „Datei verkleinern“ in der Speicherbelegung der Datenbank gibt ihn zurück.
 scan-recent-label = So viele letzte Scans in der Liste behalten
 scan-recent-source-own = Letzte Scans: Zahl dieses Projekts
 scan-recent-source-default = Letzte Scans: Standard der Konfiguration ({ $count })
-scan-recent-hint = Die Liste zeigt nie mehr Scans als eingestellt, auch wenn ein Scan etwas geändert hat; die Snapshots bleiben davon unabhängig (eigene Zahl). Bis zu { $max } sind einstellbar.
+scan-recent-hint = Die Liste zeigt nie mehr Scans als eingestellt, auch wenn ein Scan etwas geändert hat; Snapshots bleiben unberührt. Bis zu { $max } sind einstellbar.
 scan-retention-failed = Die Zahl konnte nicht gelesen oder gespeichert werden.
 scan-retention-invalid = Eine Zahl von 1 bis { $max } eingeben.
 scan-retention-saved-already = Diese Zahl ist schon gespeichert.
