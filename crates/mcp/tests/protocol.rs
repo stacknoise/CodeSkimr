@@ -1116,3 +1116,34 @@ async fn the_writing_tools_are_listed_when_the_settings_allow_agents_to_write() 
     assert!(names.iter().any(|name| name == "edit_architecture"));
     assert!(names.iter().any(|name| name == "write_instruction"));
 }
+
+#[tokio::test]
+async fn each_writing_tool_follows_its_own_setting() {
+    let messages = Messages::load().unwrap();
+    let service = common::instruction_service(&Arc::new(
+        codeskimr_application::instructions::memory::MemoryInstructions::default(),
+    ));
+    service
+        .set_agent_write(common::PROJECT, codeskimr_domain::AgentWrite::Proposal)
+        .unwrap();
+    let only_instructions = common::tools_architecture(
+        common::FakeAnnotations::default(),
+        service,
+        common::architecture_service(codeskimr_domain::ArchitectureWrite::Off).0,
+    );
+    let server = McpServer::new(only_instructions, &messages, Principal::local_owner()).unwrap();
+    let names = serve(server).await.tool_names(2).await;
+    assert!(names.iter().any(|name| name == "write_instruction"));
+    assert!(names.iter().all(|name| name != "edit_architecture"));
+    let only_architecture = common::tools_architecture(
+        common::FakeAnnotations::default(),
+        common::instruction_service(&Arc::new(
+            codeskimr_application::instructions::memory::MemoryInstructions::default(),
+        )),
+        common::architecture_service(codeskimr_domain::ArchitectureWrite::Full).0,
+    );
+    let server = McpServer::new(only_architecture, &messages, Principal::local_owner()).unwrap();
+    let names = serve(server).await.tool_names(2).await;
+    assert!(names.iter().any(|name| name == "edit_architecture"));
+    assert!(names.iter().all(|name| name != "write_instruction"));
+}

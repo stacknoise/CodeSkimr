@@ -5,7 +5,7 @@
 use rmcp::model::Tool;
 use serde_json::Value;
 
-use crate::consts::{CORE_TOOLS, SCHEMA_DROPPED_KEYS};
+use crate::consts::{CORE_TOOLS, SCHEMA_DROPPED_KEYS, SCHEMA_PROPERTIES};
 
 /// The set of tools a server offers.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -28,26 +28,34 @@ impl ToolProfile {
     }
 }
 
-/// Takes the keys of [`SCHEMA_DROPPED_KEYS`] out of the input schema of a tool, wherever they stand.
+/// Takes the keys of [`SCHEMA_DROPPED_KEYS`] out of the input schema of a tool, wherever they
+/// stand as keywords. The names of the arguments (the keys of `properties`) stay, even if an
+/// argument is called `format`.
 pub(crate) fn slim_schema(tool: &mut Tool) {
     let schema = std::sync::Arc::make_mut(&mut tool.input_schema);
     for key in SCHEMA_DROPPED_KEYS {
         schema.remove(key);
     }
-    for value in schema.values_mut() {
-        slim_value(value);
+    for (key, value) in schema.iter_mut() {
+        slim_value(value, key == SCHEMA_PROPERTIES);
     }
 }
 
-fn slim_value(value: &mut Value) {
+/// `names` is true for an object whose keys are argument names: they are kept, their schemas are
+/// slimmed.
+fn slim_value(value: &mut Value, names: bool) {
     match value {
         Value::Object(map) => {
-            for key in SCHEMA_DROPPED_KEYS {
-                map.remove(key);
+            if !names {
+                for key in SCHEMA_DROPPED_KEYS {
+                    map.remove(key);
+                }
             }
-            map.values_mut().for_each(slim_value);
+            for (key, inner) in map.iter_mut() {
+                slim_value(inner, !names && key == SCHEMA_PROPERTIES);
+            }
         }
-        Value::Array(items) => items.iter_mut().for_each(slim_value),
+        Value::Array(items) => items.iter_mut().for_each(|item| slim_value(item, false)),
         _ => {}
     }
 }
