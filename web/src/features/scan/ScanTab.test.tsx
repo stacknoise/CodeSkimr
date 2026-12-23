@@ -492,7 +492,7 @@ describe("the tab Scan", () => {
     setLanguage("en");
     const stop = await shown();
     const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
-    const compare = await list.findByRole("button", { name: "Compare the two selected" });
+    const compare = await list.findByRole("button", { name: "Compare selected" });
     expect(compare).toBeDisabled();
     expect(compare).toHaveAttribute(
       "title",
@@ -512,7 +512,7 @@ describe("the tab Scan", () => {
     setLanguage("en");
     const stop = await shown();
     const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
-    const compare = await list.findByRole("button", { name: "Compare the two selected" });
+    const compare = await list.findByRole("button", { name: "Compare selected" });
     for (const id of [5, 3, 4]) {
       fireEvent.click(list.getByRole("checkbox", { name: `Select snapshot ${id}` }));
     }

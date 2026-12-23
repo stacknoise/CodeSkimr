@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { CONFIDENCE, STATUS } from "./consts";
-import { groupUsages } from "./rows";
-import type { UsageOut } from "./types";
+import { CONFIDENCE, IN_BETWEEN_PILL, STATUS } from "./consts";
+import { compareRows, groupUsages } from "./rows";
+import type { ChangeAnswer, SymbolOut, UsageOut } from "./types";
 
 function usage(line: number, column: number, status: string = STATUS.notTouched): UsageOut {
   return {
@@ -31,5 +31,32 @@ describe("groupUsages", () => {
     const [group] = groupUsages([usage(40, 3), usage(40, 9, STATUS.adapted)], false);
     expect(group?.lines).toHaveLength(2);
     expect(group?.open).toBe(1);
+  });
+});
+
+function symbol(id: number, name: string): SymbolOut {
+  return {
+    id,
+    kind: "method",
+    qualified_name: name,
+    signature: null,
+    visibility: null,
+    path: "a.rs",
+  };
+}
+
+describe("compareRows", () => {
+  it("marks a symbol that only an older target snapshot has as in between", () => {
+    const list = (items: SymbolOut[]) => ({ total: items.length, is_cut: false, items });
+    const answer = {
+      added: list([symbol(1, "App.Fresh"), symbol(2, "App.Queue")]),
+      removed: list([]),
+      changed: list([]),
+      moved: list([]),
+      in_between: ["App.Queue"],
+    } as unknown as ChangeAnswer;
+    const [fresh, queue] = compareRows(answer);
+    expect(fresh?.pills.map((pill) => pill.label)).not.toContain(IN_BETWEEN_PILL.label);
+    expect(queue?.pills.map((pill) => pill.label)).toContain(IN_BETWEEN_PILL.label);
   });
 });
