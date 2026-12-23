@@ -96,7 +96,7 @@ fn path_of<'v>(value: &'v str, form: &ValueForm) -> &'v str {
     let path = tail.get(..argument_end(tail, form)).unwrap_or(tail).trim();
     let before_call = path.split(OPEN_BRACKET).next().unwrap_or(path);
     if keyed.is_none() && before_call.contains(ASSIGN_SIGN) {
-        ""
+        <&str>::default()
     } else {
         path
     }
@@ -114,7 +114,7 @@ fn key_position(rest: &str, key: &str, form: &ValueForm) -> Option<usize> {
 /// The length of the argument at the start of `text`: up to the first closing character that is
 /// not inside brackets.
 fn argument_end(text: &str, form: &ValueForm) -> usize {
-    let mut depth = 0_usize;
+    let mut depth = usize::default();
     for (at, c) in text.char_indices() {
         if c == OPEN_BRACKET {
             depth += 1;
