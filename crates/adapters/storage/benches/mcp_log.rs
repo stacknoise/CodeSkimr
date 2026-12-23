@@ -39,6 +39,7 @@ fn call(index: u64) -> McpCall {
         preliminary: false,
         stale: false,
         code: None,
+        answer: None,
     }
 }
 

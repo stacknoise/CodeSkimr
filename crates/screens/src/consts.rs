@@ -1,5 +1,6 @@
 //! The ids, text keys and limits of the commands of the screens in this crate.
 
+use codeskimr_application::ports::McpLogLevel;
 use codeskimr_codes::i18n;
 
 /// Id of the command that lists the files by changes and complexity (ADR 0194).
@@ -278,6 +279,35 @@ pub const EXPORT_ESCAPED_CHAR: char = '<';
 /// What takes its place; JSON reads it back as the character.
 pub const EXPORT_ESCAPE: &str = "\\u003c";
 
+/// Id of the command that shows the MCP switch and the log settings.
+pub const MCP_LOG_SETTINGS: &str = "mcp_log.settings";
+/// Title key of `mcp_log.settings`.
+pub const MCP_LOG_SETTINGS_TITLE: &str = i18n::COMMAND_MCP_LOG_SETTINGS_TITLE;
+/// Description key of `mcp_log.settings`.
+pub const MCP_LOG_SETTINGS_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_SETTINGS_DESCRIPTION;
+/// Id of the command that changes the MCP switch or the log level.
+pub const MCP_LOG_SETTINGS_SET: &str = "mcp_log.settings_set";
+/// Title key of `mcp_log.settings_set`.
+pub const MCP_LOG_SETTINGS_SET_TITLE: &str = i18n::COMMAND_MCP_LOG_SETTINGS_SET_TITLE;
+/// Description key of `mcp_log.settings_set`.
+pub const MCP_LOG_SETTINGS_SET_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_SETTINGS_SET_DESCRIPTION;
+/// The version of the answers of the MCP settings commands.
+pub const MCP_SETTINGS_SCHEMA: u32 = 1;
+/// The levels of the MCP log, in the order of the settings (ADR 0131).
+pub const MCP_LOG_LEVELS: [McpLogLevel; 4] = [
+    McpLogLevel::Off,
+    McpLogLevel::Metadata,
+    McpLogLevel::ParamsShort,
+    McpLogLevel::ParamsFull,
+];
+/// Id of the command that returns the stored answer of one call of the MCP log (ADR 0273).
+pub const MCP_LOG_ANSWER: &str = "mcp_log.answer";
+/// Title key of `mcp_log.answer`.
+pub const MCP_LOG_ANSWER_TITLE: &str = i18n::COMMAND_MCP_LOG_ANSWER_TITLE;
+/// Description key of `mcp_log.answer`.
+pub const MCP_LOG_ANSWER_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_ANSWER_DESCRIPTION;
+/// The version of the answer of `mcp_log.answer`.
+pub const MCP_ANSWER_SCHEMA: u32 = 1;
 /// Id of the command that adds the calls of the MCP log up into sessions and figures (ADR 0239).
 pub const MCP_LOG_STATS: &str = "mcp_log.stats";
 /// Title key of `mcp_log.stats`.

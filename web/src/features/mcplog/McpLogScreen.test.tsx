@@ -12,6 +12,8 @@ import { McpPanel } from "./McpPanel";
 import { loadMcpLog, resetMcpLog, setMcpLive } from "./store";
 import type { McpCall, McpSettings } from "./types";
 
+const ANSWER_TEXT = "pub fn run() {}";
+
 useServerSession();
 
 function call(over: Partial<McpCall>): McpCall {
@@ -29,6 +31,7 @@ function call(over: Partial<McpCall>): McpCall {
     result_count: 14,
     snapshot: 212,
     code: null,
+    has_answer: false,
     ...over,
   };
 }
@@ -45,6 +48,7 @@ const SETTINGS: McpSettings = {
   stdio: true,
   http: true,
   level: "params_short",
+  answers: "discard",
   levels: ["off", "metadata", "params_short", "params_full"],
   rows: 3,
   bytes: 2_048,
@@ -73,6 +77,7 @@ function serveLog(settings: McpSettings = SETTINGS) {
     "mcp_log.settings": () => answer(settings),
     "mcp_log.settings_set": () => answer({ ...settings, enabled: false }),
     "mcp_log.clear": () => answer({ cleared: 3 }),
+    "mcp_log.answer": () => answer({ schema: 1, id: 2, text: ANSWER_TEXT, cut: false }),
   });
 }
 
@@ -154,7 +159,7 @@ describe("the screen MCP log", () => {
     expect(within(panel).getByText(/No parameters were recorded/)).toBeInTheDocument();
     const answerButton = within(panel).getByRole("button", { name: "Show answer" });
     expect(answerButton).toBeDisabled();
-    expect(answerButton).toHaveAttribute("title", expect.stringMatching(/never stored/));
+    expect(answerButton).toHaveAttribute("title", expect.stringMatching(/No answer is stored/));
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -169,6 +174,34 @@ describe("the screen MCP log", () => {
     });
     await loadMcpLog();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("reads the stored answer of a call when its button is pressed", async () => {
+    serve({
+      "mcp_log.list": () =>
+        answer({ ...LOG, calls: [call({ id: 2, tool: "get_context", has_answer: true })] }),
+      "mcp_log.settings": () => answer(SETTINGS),
+      "mcp_log.answer": () => answer({ schema: 1, id: 2, text: ANSWER_TEXT, cut: true }),
+    });
+    render(() => <McpLogScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "get_context" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Show answer" }));
+    expect(await within(dialog).findByText(ANSWER_TEXT)).toBeInTheDocument();
+    expect(bodyOf("mcp_log.answer")).toEqual({ id: 2 });
+    expect(within(dialog).getByText(/cut at 16 KB/)).toBeInTheDocument();
+  });
+
+  it("asks before it keeps answers and sends the choice", async () => {
+    serveLog();
+    render(() => <McpPanel />);
+    fireEvent.click(await screen.findByRole("switch", { name: "Keep answers" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Keep answers?");
+    expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("settings_set"))).toBe(
+      false,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Keep answers" }));
+    await waitFor(() => expect(bodyOf("mcp_log.settings_set")).toEqual({ answers: "keep" }));
   });
 
   it("greys out the symbol of a call without a project and says why", async () => {

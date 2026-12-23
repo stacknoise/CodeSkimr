@@ -5,11 +5,15 @@ import type { SortState } from "../../shared/table/sort";
 /** Ids of the commands of the screen and the tab (crates/app/src/ui_commands/consts.rs). */
 export const COMMAND = {
   list: "mcp_log.list",
+  answer: "mcp_log.answer",
   clear: "mcp_log.clear",
   settings: "mcp_log.settings",
   settingsSet: "mcp_log.settings_set",
   stats: "mcp_log.stats",
 } as const;
+
+/** The values of `answers` of the settings (crates/application/src/consts.rs). */
+export const ANSWERS = { keep: "keep", discard: "discard" } as const;
 
 /** Id of the command of the tab "Set up an agent" of the MCP settings (ADR 0248). */
 export const AGENT_SETUP_COMMAND = "agent_setup.get";

@@ -69,7 +69,8 @@ pub const REGISTRY_SCHEMA: &str = "\
         duration_ms INTEGER NOT NULL, response_bytes INTEGER NOT NULL, \
         result_count INTEGER, snapshot INTEGER, code TEXT, \
         bytes INTEGER NOT NULL, \
-        preliminary INTEGER NOT NULL DEFAULT 0, stale INTEGER NOT NULL DEFAULT 0) STRICT; \
+        preliminary INTEGER NOT NULL DEFAULT 0, stale INTEGER NOT NULL DEFAULT 0, \
+        response TEXT, response_cut INTEGER NOT NULL DEFAULT 0) STRICT; \
     CREATE TABLE IF NOT EXISTS mcp_state (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT; \
     CREATE TABLE IF NOT EXISTS instruction_state ( \
         project INTEGER NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, \
@@ -166,6 +167,18 @@ pub const MCP_ADD_PRELIMINARY: &str =
     "ALTER TABLE mcp_calls ADD COLUMN preliminary INTEGER NOT NULL DEFAULT 0";
 /// Adds the flag `stale` to an older table `mcp_calls`; earlier calls count as not flagged.
 pub const MCP_ADD_STALE: &str = "ALTER TABLE mcp_calls ADD COLUMN stale INTEGER NOT NULL DEFAULT 0";
+/// The column of the stored answer of a call (ADR 0273).
+pub const MCP_COLUMN_RESPONSE: &str = "response";
+/// The column of the flag that the stored answer was cut (ADR 0273).
+pub const MCP_COLUMN_RESPONSE_CUT: &str = "response_cut";
+/// Adds the answer to an older table `mcp_calls`; earlier calls have none.
+pub const MCP_ADD_RESPONSE: &str = "ALTER TABLE mcp_calls ADD COLUMN response TEXT";
+/// Adds the flag of a cut answer to an older table `mcp_calls`.
+pub const MCP_ADD_RESPONSE_CUT: &str =
+    "ALTER TABLE mcp_calls ADD COLUMN response_cut INTEGER NOT NULL DEFAULT 0";
+/// The stored answer of one call: id.
+pub const MCP_ANSWER: &str =
+    "SELECT response, response_cut FROM mcp_calls WHERE id = ?1 AND response IS NOT NULL";
 /// Asks an open row of a program to stop: id, status running, origins that cannot be stopped,
 /// status waiting.
 pub const JOB_REQUEST_CANCEL: &str = "UPDATE jobs SET cancel_requested = 1 \
@@ -209,8 +222,9 @@ pub const JOB_DELETE_PROJECT: &str = "DELETE FROM jobs WHERE project = ?1";
 
 /// Writes one call of the MCP log; the last column is the size of its text.
 pub const MCP_INSERT: &str = "INSERT INTO mcp_calls (at, client, transport, tool, project, symbol, params, \
-    duration_ms, response_bytes, result_count, snapshot, code, bytes, preliminary, stale) \
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)";
+    duration_ms, response_bytes, result_count, snapshot, code, bytes, preliminary, stale, \
+    response, response_cut) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)";
 /// Deletes the calls older than the limit: now, age.
 pub const MCP_PRUNE_AGE: &str = "DELETE FROM mcp_calls WHERE at < ?1 - ?2";
 /// Keeps the newest calls only: how many.
@@ -221,7 +235,8 @@ pub const MCP_PRUNE_BYTES: &str = "DELETE FROM mcp_calls WHERE id <= (SELECT COA
     (SELECT id, SUM(bytes) OVER (ORDER BY id DESC) AS running FROM mcp_calls) WHERE running > ?1)";
 /// The start of the list of calls; the filter and the order follow.
 pub const MCP_LIST_HEAD: &str = "SELECT id, at, client, transport, tool, project, symbol, params, duration_ms, \
-    response_bytes, result_count, snapshot, code, preliminary, stale FROM mcp_calls WHERE ";
+    response_bytes, result_count, snapshot, code, preliminary, stale, response IS NOT NULL \
+    FROM mcp_calls WHERE ";
 /// The start of the count of the calls that match the filter.
 pub const MCP_COUNT_HEAD: &str = "SELECT COUNT(*) FROM mcp_calls WHERE ";
 /// The filter of the calls: client, tool, project, errors only, since, search.
@@ -283,6 +298,8 @@ pub const MCP_KEY_STDIO: &str = "stdio";
 pub const MCP_KEY_HTTP: &str = "http";
 /// The key of the level of the log.
 pub const MCP_KEY_LEVEL: &str = "level";
+/// The key of the switch that keeps the answers of new calls (ADR 0273).
+pub const MCP_KEY_LOG_ANSWERS: &str = "log_answers";
 /// The stored value of a switch that is on.
 pub const MCP_VALUE_ON: &str = "on";
 /// The stored value of a switch that is off.

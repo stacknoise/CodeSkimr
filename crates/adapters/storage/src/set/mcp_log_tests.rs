@@ -1,8 +1,8 @@
 use std::num::NonZeroU32;
 
 use codeskimr_application::ports::{
-    McpCall, McpLog, McpLogColumn, McpLogFilter, McpLogLevel, McpLogLimits, McpLogSort, McpState,
-    McpTransport,
+    McpAnswer, McpAnswers, McpCall, McpLog, McpLogColumn, McpLogFilter, McpLogLevel, McpLogLimits,
+    McpLogSort, McpState, McpTransport,
 };
 use codeskimr_codes::ErrorCode;
 
@@ -28,6 +28,7 @@ fn call(at_ms: i64, tool: &str, symbol: Option<&str>) -> McpCall {
         preliminary: false,
         stale: false,
         code: None,
+        answer: None,
     }
 }
 
@@ -144,6 +145,7 @@ fn the_state_is_on_until_written_and_comes_back_as_written() {
         stdio: false,
         http: true,
         level: McpLogLevel::Metadata,
+        answers: McpAnswers::Keep,
     };
     store.set_state(off).unwrap();
     assert_eq!(store.state().unwrap(), off);
@@ -256,4 +258,41 @@ fn a_catalog_from_before_the_flags_gets_the_columns_and_keeps_its_calls() {
     assert_eq!(again.list(&newest(10)).unwrap().len(), 2);
     drop(again);
     std::fs::remove_dir_all(&folder).unwrap();
+}
+
+#[test]
+fn an_answer_is_stored_apart_from_the_list_and_read_by_the_id_of_its_call() {
+    let store = store();
+    let mut with = call(1, "get_symbol", None);
+    with.answer = Some(McpAnswer {
+        text: String::from("fn main() {}"),
+        cut: true,
+    });
+    store
+        .insert(&[with, call(2, "get_symbol", None)], 50)
+        .unwrap();
+    let rows = store.list(&newest(10)).unwrap();
+    let (older, newer) = (&rows[1], &rows[0]);
+    assert!(older.has_answer && !newer.has_answer);
+    assert_eq!(older.call.answer, None, "a list carries no answer text");
+    let answer = store.answer(older.id).unwrap().unwrap();
+    assert_eq!((answer.text.as_str(), answer.cut), ("fn main() {}", true));
+    assert_eq!(store.answer(newer.id).unwrap(), None);
+    assert_eq!(store.answer(9_999).unwrap(), None);
+}
+
+#[test]
+fn the_switch_for_answers_is_off_until_written_and_the_bytes_of_an_answer_count() {
+    let store = store();
+    assert_eq!(store.state().unwrap().answers, McpAnswers::Discard);
+    let plain = call(1, "get_symbol", None);
+    let mut answered = plain.clone();
+    answered.answer = Some(McpAnswer {
+        text: "x".repeat(1_000),
+        cut: false,
+    });
+    store.insert(&[plain], 50).unwrap();
+    let before = store.stats().unwrap().bytes;
+    store.insert(&[answered], 50).unwrap();
+    assert_eq!(store.stats().unwrap().bytes - before, before + 1_000);
 }

@@ -228,6 +228,18 @@ pub const NOTICE_KEY: &str = "notice";
 /// A text longer than this many characters is logged as its length (ADR 0131).
 /// Fixed limit (ADR 0221): keeps a log line short.
 pub const LOG_TEXT_MAX: usize = 80;
+/// The text of an answer that the log keeps is cut at this many bytes (ADR 0273). Fixed limit:
+/// the queue and the backlog of the writer hold rows in memory.
+pub const LOG_ANSWER_TEXT_MAX: usize = 16_384;
+/// The characters besides letters and digits that a token or key is made of; a cut answer without
+/// a line break loses the run of them at its end (ADR 0273).
+pub const ANSWER_TOKEN_CHARS: &str = "_-+/=.:";
+/// The line break a cut answer ends at.
+pub const ANSWER_LINE_BREAK: char = '\n';
+/// A cut answer ends at a line break only if that keeps at least this many bytes: half the limit.
+pub const ANSWER_LINE_MIN: usize = LOG_ANSWER_TEXT_MAX / 2;
+/// What joins the text blocks of one answer in the log.
+pub const ANSWER_BLOCK_SEPARATOR: &str = "\n";
 /// A text of the level `params_full` is cut at this many bytes (ADR 0131).
 /// Fixed limit (ADR 0221): keeps the log of the parameters short.
 pub const LOG_PARAMS_TEXT_MAX: usize = 4_096;
