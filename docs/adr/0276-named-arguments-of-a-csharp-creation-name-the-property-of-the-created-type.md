@@ -1,6 +1,6 @@
 # 0276 – Named arguments of a C# creation name the property of the created type
 
-Status: proposed (label `blueprint-change`)
+Status: accepted (decision of Anton of 2026-12-23, see #2106)
 
 ## Context
 
