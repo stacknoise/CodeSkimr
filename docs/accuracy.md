@@ -101,6 +101,15 @@ To compare two versions, pass the binary and the language packs that belong to i
 
 ## Results
 
+**Rust without manifests (issue #2164, 2026-12-23).** Until this date the Rust corpus was scanned as a folder of `*.rs` files only: `Cargo.toml` was not copied (`filtered_copy` takes the extensions of the corpus file), so no crate of the project was a known package, and an import such as `use codeskimr_application::ports::AuthError` looked like an import from a library. Since #2138 members of such a type are no longer resolved, and the Rust figures fell by about 5 points of recall without any change of the resolver; before #2138 the missing manifests cost recall as well. The corpus file now has `include_files = ["Cargo.toml"]`, which `measure.py` copies into the scanned folder. Level 1, all references, same corpus commit `bcc970e`, 150 symbols, rust-analyzer 1.97.0, `main` at 82741c5, release build:
+
+| Draw | Without `Cargo.toml` (old set-up) | With `Cargo.toml` (new set-up) |
+| --- | --- | --- |
+| seed 1 | precision 65.6 %, recall 62.2 %, exact 30.0 % (715 uses of ours, 748 of the tool) | precision 74.5 %, recall 67.1 %, exact 42.0 % (679 of ours, 754 of the tool) |
+| seed 2 | precision 48.8 %, recall 64.1 %, exact 32.7 % (690 of ours) | precision 58.3 %, recall 69.2 %, exact 40.0 % (624 of ours, 526 of the tool) |
+
+Every Rust figure of this document that was measured at level 1 before 2026-12-23 (the tables below and the paragraphs after issues #381, #384 and ADR 0053) is therefore a lower bound; the level 2 figures (`--scip`, `--level2-run`) read the full checkout and are not affected. The corpora of the other languages do not need their manifests: TypeScript (`package.json`, `tsconfig*.json`), Python (`pyproject.toml`, `setup.py`, `setup.cfg`), Java (`pom.xml`) and Go (`go.mod`, `go.sum`, `go.work`) give the same figures with and without them (the level 1 resolver reads manifests of Rust only; C#, C, C++, Dart, PHP, Kotlin, Swift and R were not measured here for lack of a reference tool).
+
 First measurement for Rust and Java (150 symbols, seed 1, 2026-11-14, level 1, all references; CodeSkimr built from `main` at 8c83933). Corpora: Rust = CodeSkimr at `bcc970e90cb99c2d052457f79090a78194dfaa8e`, Java = gson at `a961b0fe088f8558d00cc1b56e506a3656907a91`. Tools: rust-analyzer 1.97.0 (2d8144b 2026-07-07), JDK 21.0.12 (`javac` 21.0.12.1, compiled with `--release 17`):
 
 | Language | symbols | usages ours / tool | exact | precision ("correct") | recall |

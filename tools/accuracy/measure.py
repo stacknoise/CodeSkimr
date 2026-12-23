@@ -12,7 +12,7 @@ service, rust = rust-analyzer over LSP `textDocument/references`, java = javac (
 compiler's own attribution through `com.sun.source`), go = `go/types` (`truth_go_refs`, the compiler's own attribution). None of them reads a SCIP index. The numbers per symbol: precision = our usages the tool confirms / our usages, recall =
 tool usages we found / tool usages. A symbol counts as correct if both are 1 (exact).
 """
-import argparse, hashlib, json, os, random, shutil, sqlite3, subprocess, sys, tempfile, tomllib
+import argparse, fnmatch, hashlib, json, os, random, shutil, sqlite3, subprocess, sys, tempfile, tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,9 +32,13 @@ def filtered_copy(src, project, dst):
     skip = set(project.get("skip_folders", [])) | {".git"}
     exts = {"." + e for e in project["extensions"]}
     suffixes = tuple(project.get("skip_suffixes", []))
+    # Manifests the resolver reads (`Cargo.toml` names the packages of a Rust workspace, issue #2164): without them
+    # a crate of the project looks like a library and the measurement is lower than the product's.
+    manifests = project.get("include_files", [])
     for file in src.rglob("*"):
         rel = file.relative_to(src)
-        if file.is_file() and file.suffix in exts and not set(rel.parts[:-1]) & skip and not file.name.endswith(suffixes):
+        wanted = file.suffix in exts or any(fnmatch.fnmatch(file.name, pattern) for pattern in manifests)
+        if file.is_file() and wanted and not set(rel.parts[:-1]) & skip and not file.name.endswith(suffixes):
             (dst / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(file, dst / rel)
 
