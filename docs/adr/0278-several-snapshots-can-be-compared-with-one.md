@@ -1,0 +1,24 @@
+# 0278 – Several snapshots can be compared with one
+
+Status: proposed (Anton asked for it on 2026-12-23 in the thread "Mehrere Snapshots mit einem vergleichen"; the number is checked against main and the open PRs before the merge)
+
+## Context
+
+The view "Change" (ADR 0097, ADR 0114) compares exactly two snapshots with its three tabs: Impact, Comparison and Metrics. Anton wants to choose several snapshots, for example the steps of a branch, treat them as one, and compare that one against another snapshot, with everything the view shows today.
+
+Every snapshot holds the whole state of the project, so the newest chosen snapshot alone would already be the "end state". What the set adds are the in-between states: a symbol that appeared and was removed again, or one that changed several times.
+
+## Decision
+
+- The target side of the comparison takes one or more snapshots; the base stays one snapshot (Anton's reading, open to correction). A single snapshot behaves exactly as today.
+- The chosen snapshots form a **combined state** that exists only while the answer is computed. It is never stored. No stored snapshot is changed or deleted; deleting stays a manual act of the user (ADR 0272).
+- A file, symbol, usage or metric belongs to the combined state if it is in any chosen snapshot. If the chosen snapshots differ about it, the newest of them wins.
+- A symbol that is in an older chosen snapshot but not in the newest one is marked "in between" in the Comparison tab (new in snapshot X, gone in snapshot Y). The list gets a filter for them. In the Impact and Metrics tabs it counts as present.
+- Request: `scans.compare` and `scans.impact` take `targets` (a list); the old `target` stays and means a list of one. REST, UI, CLI (`--target` may repeat) and MCP (`impact_of_diff`, `verify_change`) all use the one use case. The base must be older than every target (`CMP-101` otherwise); a snapshot that is not kept is `CMP-201`.
+- UI: the field "Target" of the selectors becomes a multi-choice (chips, newest first), the address keeps the list.
+
+## Consequences
+
+- The use case builds the combined state from the shared per-file rows, so it costs no copy of the data; a test compares a combined answer of one snapshot with the answer of today.
+- Work packages: (1) application and storage; (2) REST, CLI, MCP; (3) UI selectors and the "in between" filter; (4) manual and tests.
+- Touches the open work of PR 2115 (`since` in the MCP comparisons); the packages build on it after it is merged.
