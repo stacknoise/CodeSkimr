@@ -340,7 +340,7 @@ mod tests {
         let all = ["app.core", "app.core.io", "app.coreish", "tests"];
         let found = unlayered(&project(vec![core_layer()]), &graph(&all));
         assert_eq!(found, ["app.coreish", "tests"]);
-        assert!(unlayered(&project(Vec::new()), &graph(&all)).is_empty());
+        assert_eq!(unlayered(&project(Vec::new()), &graph(&all)).len(), 0);
     }
 
     #[test]
