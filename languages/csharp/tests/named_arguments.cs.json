@@ -1,0 +1,322 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 11,
+      "operands": null,
+      "operators": null,
+      "symbol": "named_arguments.cs"
+    },
+    {
+      "decisions": null,
+      "loc": 11,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Item"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Entry"
+    },
+    {
+      "decisions": null,
+      "loc": 8,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Make"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "Demo.Make.One"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        4,
+        4
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "Demo.Make.Two"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Demo.Make.Three"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "Demo.Make.Call"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Demo.Make.Log"
+    }
+  ],
+  "loc": 11,
+  "references": [
+    {
+      "at": "8:18",
+      "from": "Demo.Make.One",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Item"
+    },
+    {
+      "at": "8:36",
+      "from": "Demo.Make.One",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Item"
+    },
+    {
+      "at": "8:44",
+      "from": "Demo.Make.One",
+      "kind": "read",
+      "receiver": "typed Item",
+      "target": "Flag"
+    },
+    {
+      "at": "10:18",
+      "from": "Demo.Make.Two",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Entry"
+    },
+    {
+      "at": "10:37",
+      "from": "Demo.Make.Two",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Entry"
+    },
+    {
+      "at": "10:46",
+      "from": "Demo.Make.Two",
+      "kind": "read",
+      "receiver": "typed Entry",
+      "target": "Flag"
+    },
+    {
+      "at": "12:18",
+      "from": "Demo.Make.Three",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Item"
+    },
+    {
+      "at": "12:41",
+      "from": "Demo.Make.Three",
+      "kind": "read",
+      "receiver": null,
+      "target": "Flag"
+    },
+    {
+      "at": "14:33",
+      "from": "Demo.Make.Call",
+      "kind": "call",
+      "receiver": null,
+      "target": "Log"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "named_arguments.cs",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-18:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "Demo",
+      "parent": "named_arguments.cs",
+      "signature": null,
+      "span": "0:0-18:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "record",
+      "name": "Demo.Item",
+      "parent": "Demo",
+      "signature": null,
+      "span": "2:0-2:45",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Demo.Item.Id",
+      "parent": "Demo.Item",
+      "signature": null,
+      "span": "2:26-2:32",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Demo.Item.Flag",
+      "parent": "Demo.Item",
+      "signature": null,
+      "span": "2:34-2:43",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "record",
+      "name": "Demo.Entry",
+      "parent": "Demo",
+      "signature": null,
+      "span": "4:0-4:60",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Demo.Entry.Id",
+      "parent": "Demo.Entry",
+      "signature": null,
+      "span": "4:27-4:33",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Demo.Entry.Flag",
+      "parent": "Demo.Entry",
+      "signature": null,
+      "span": "4:35-4:44",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Demo.Entry.Label",
+      "parent": "Demo.Entry",
+      "signature": null,
+      "span": "4:46-4:58",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Make",
+      "parent": "Demo",
+      "signature": null,
+      "span": "6:0-17:1",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Make.One",
+      "parent": "Demo.Make",
+      "signature": "public static Item One()",
+      "span": "8:4-8:56",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Make.Two",
+      "parent": "Demo.Make",
+      "signature": "public static Entry Two()",
+      "span": "10:4-10:64",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Make.Three",
+      "parent": "Demo.Make",
+      "signature": "public static Item Three()",
+      "span": "12:4-12:53",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Make.Call",
+      "parent": "Demo.Make",
+      "signature": "public static void Call()",
+      "span": "14:4-14:49",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Make.Log",
+      "parent": "Demo.Make",
+      "signature": "public static void Log(bool Flag)",
+      "span": "16:4-16:41",
+      "static": true,
+      "visibility": "public"
+    }
+  ]
+}

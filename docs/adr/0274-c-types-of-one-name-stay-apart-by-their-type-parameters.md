@@ -28,7 +28,7 @@ Option 2.
 
 - Only types are told apart. Methods of one name with different type parameters, receiver lookups (`Receiver::Named/Typed`) and overloads by parameter type (same count of arguments) stay as before.
 - Rows written before the migration have no count until their file is analysed again; a full scan fills them.
-- Limits: level 1 reports no reference for an attribute name, so a generic attribute (`[Marker<int>]`) is never matched to the type without type parameters (test in `resolve_csharp_generics.rs`); a type alias or a delegate carries no count and is never ruled out; names that reach a type through a receiver are not checked.
+- Limits: level 1 reports no reference for an attribute name, so a generic attribute (`[Marker<int>]`) is never matched to the type without type parameters (test in `resolve_csharp_samples.rs`); a type alias or a delegate carries no count and is never ruled out; names that reach a type through a receiver are not checked.
 - Release notes of the next release candidate: the first scan after the update should be a full scan, so that the counts of all files are written.
 - Level 2 results still win where an occurrence exists.
 - Measured on a neutral sample: 16 ambiguous places become 2 (the overloads of one method). On the public C# corpus (GuardClauses) nothing changes; on Newtonsoft.Json 23 754 become 23 393.

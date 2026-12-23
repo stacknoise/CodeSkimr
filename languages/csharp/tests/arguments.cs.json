@@ -98,13 +98,6 @@
       "target": "Plain"
     },
     {
-      "at": "11:14",
-      "from": "Counting.Calls.Run",
-      "kind": "read",
-      "receiver": null,
-      "target": "a"
-    },
-    {
       "at": "12:8",
       "from": "Counting.Calls.Run",
       "kind": "call",
