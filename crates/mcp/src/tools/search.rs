@@ -8,7 +8,7 @@ use codeskimr_domain::{Principal, SymbolKind};
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{AppliedLimit, Scope, SnapshotInfo, Tools, to_json, truncation_notice};
+use super::{PageWindow, Scope, SnapshotInfo, Tools, to_json};
 use crate::args::SearchArgs;
 use crate::consts::{ARG_KIND, ARG_QUERY, READ_TOOL_PERMISSION};
 use crate::error::{CodeReport, McpError};
@@ -25,6 +25,8 @@ struct Hit {
 #[derive(Serialize)]
 struct Answer {
     snapshot: SnapshotInfo,
+    /// The `offset` of the next page of `hits`; nothing if the last hit is listed.
+    next_offset: Option<usize>,
     hits: Vec<Hit>,
     notice: Option<CodeReport>,
 }
@@ -55,8 +57,8 @@ impl Tools {
         }
         let kind = parse_kind(args.kind.as_deref())?;
         let scope = self.scope(args.project)?;
-        let limit = self.apply_limit(args.limit);
-        let (found, cut) = self.search_of_kind(&scope, &args.query, kind, &limit)?;
+        let window = self.list_window(args.offset, args.limit);
+        let (found, next_offset) = self.search_of_kind(&scope, &args.query, kind, window)?;
         let hits: Vec<Hit> = found
             .into_iter()
             .map(|hit| Hit {
@@ -69,33 +71,29 @@ impl Tools {
             .collect();
         to_json(&Answer {
             snapshot: scope.info.clone(),
+            next_offset,
             hits,
-            notice: cut.then(|| truncation_notice(limit.value, None)),
+            notice: window.notice(next_offset, None),
         })
     }
 
-    /// The best hits of a name search, restricted to one kind if given, at most the limit.
-    /// The flag tells whether results were left out. A kind filter is applied after the
-    /// search, so the widest allowed result is looked at first.
+    /// The best hits of a name search, restricted to one kind if given, one page of them, and the
+    /// `offset` of the next page if the list goes on. A kind filter is applied after the search,
+    /// so at least the widest allowed result is looked at.
     pub(crate) fn search_of_kind(
         &self,
         scope: &Scope,
         query: &str,
         kind: Option<SymbolKind>,
-        limit: &AppliedLimit,
-    ) -> Result<(Vec<SearchHit>, bool), McpError> {
-        let wanted = usize::try_from(limit.value).unwrap_or(usize::MAX);
+        window: PageWindow,
+    ) -> Result<(Vec<SearchHit>, Option<usize>), McpError> {
         let fetch = if kind.is_some() {
-            self.max_limit()
+            window.fetch_limit().max(self.max_limit().saturating_add(1))
         } else {
-            limit.value
+            window.fetch_limit()
         };
-        let mut hits = self
-            .index()
-            .search(scope.snapshot.id, query, fetch.saturating_add(1))?;
+        let mut hits = self.index().search(scope.snapshot.id, query, fetch)?;
         hits.retain(|hit| kind.is_none_or(|wanted| hit.kind == wanted));
-        let cut = limit.clamped || hits.len() > wanted;
-        hits.truncate(wanted);
-        Ok((hits, cut))
+        Ok(window.page_of(hits))
     }
 }

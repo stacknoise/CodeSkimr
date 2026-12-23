@@ -20,6 +20,7 @@ fn args(new_name: &str) -> RenameArgs {
         new_name: new_name.to_owned(),
         project: None,
         limit: None,
+        offset: None,
     }
 }
 

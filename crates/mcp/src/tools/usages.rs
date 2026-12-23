@@ -11,7 +11,7 @@ use serde_json::Value;
 
 use super::bridges::BridgeAnswer;
 use super::reliability::Reliability;
-use super::{Scope, SnapshotInfo, Tools, parse_key, to_json, truncation_notice};
+use super::{PageWindow, Scope, SnapshotInfo, Tools, parse_key, to_json, truncation_notice};
 use crate::args::{ImpactArgs, UsagesArgs};
 use crate::consts::{
     ARG_DIRECTION, COLUMN_OFFSET, DIRECTION_INCOMING, DIRECTION_OUTGOING, LINE_OFFSET, PARAM_DEPTH,
@@ -100,6 +100,8 @@ struct UsagesAnswer {
     unchecked: usize,
     /// `true` if any listed usage is unchecked: the answer is preliminary.
     preliminary: bool,
+    /// The `offset` of the next page of `usages`; nothing if the last usage is listed.
+    next_offset: Option<usize>,
     usages: Vec<Usage>,
     notice: Option<CodeReport>,
     /// What the bridge rules of the project add: usages across languages that a rule declared.
@@ -145,16 +147,18 @@ pub(super) const fn direction_label(direction: Direction) -> &'static str {
 
 /// The notice that tells a caller its request was cut or reduced, if it was.
 pub(super) fn cut_notice(
-    limit: u32,
-    limit_clamped: bool,
-    shown: usize,
+    window: PageWindow,
     total: usize,
     depth_clamped: Option<u32>,
 ) -> Option<CodeReport> {
-    if !(limit_clamped || depth_clamped.is_some() || total > shown) {
-        return None;
-    }
-    let mut report = truncation_notice(limit, Some(total));
+    let next = window.next_offset(total);
+    let mut report = match (window.notice(next, Some(total)), depth_clamped) {
+        (Some(report), _) => report,
+        (None, Some(_)) => {
+            truncation_notice(u32::try_from(window.limit).unwrap_or(u32::MAX), Some(total))
+        }
+        (None, None) => return None,
+    };
     if let Some(depth) = depth_clamped {
         report.params.insert(PARAM_DEPTH, depth.to_string());
     }
@@ -226,6 +230,8 @@ struct ImpactAnswer {
     unchecked: usize,
     /// `true` if any listed symbol is unchecked: the analysis is preliminary.
     preliminary: bool,
+    /// The `offset` of the next page of `symbols`; nothing if the last symbol is listed.
+    next_offset: Option<usize>,
     symbols: Vec<Affected>,
     notice: Option<CodeReport>,
     /// The symbols that use the changed symbol over a bridge rule, one step only.
@@ -247,22 +253,18 @@ impl Tools {
         let direction = parse_direction(args.direction.as_deref(), Direction::Incoming)?;
         let depth = self.apply_depth(args.depth)?;
         let scope = self.scope(args.project)?;
-        let limit = self.apply_limit(args.limit);
+        let window = self.list_window(args.offset, args.limit);
         let found = self.find_symbol(&scope, &args.symbol)?;
         let query = usage_query(args, found.symbol.id, (direction, depth.value));
         let page = self
             .usage_index()
-            .usages(scope.snapshot.id, &query, limit.value)?;
-        let notice = cut_notice(
-            limit.value,
-            limit.clamped,
-            page.entries.len(),
-            page.total,
-            depth.clamped.then_some(depth.value),
-        );
-        let via_bridge = self.bridge_answer(&scope, found.symbol.id, direction, limit.value)?;
+            .usages(scope.snapshot.id, &query, window.fetch_limit())?;
+        let notice = cut_notice(window, page.total, depth.clamped.then_some(depth.value));
+        let (entries, next_offset) = window.page_of(page.entries);
+        let via_bridge =
+            self.bridge_answer(&scope, found.symbol.id, direction, window.limit_u32())?;
         let reliability = self.reliability(scope.project.id, page.total == 0)?;
-        let usages: Vec<Usage> = page.entries.iter().map(usage).collect();
+        let usages: Vec<Usage> = entries.iter().map(usage).collect();
         let verified = usages.iter().filter(|found| found.site.verified).count();
         to_json(&UsagesAnswer {
             snapshot: scope.info.clone(),
@@ -274,11 +276,34 @@ impl Tools {
             verified,
             unchecked: usages.len() - verified,
             preliminary: verified < usages.len(),
+            next_offset,
             usages,
             notice,
             via_bridge,
             reliability,
         })
+    }
+
+    /// One page of the symbols a change of `symbol` can reach, the `offset` of the next page and
+    /// the number of all symbols.
+    fn affected_page(
+        &self,
+        scope: &Scope,
+        symbol: SymbolId,
+        window: PageWindow,
+    ) -> Result<(Vec<Affected>, Option<usize>, usize), McpError> {
+        let page = self.usage_index().impact(
+            scope.snapshot.id,
+            symbol,
+            self.max_depth(),
+            window.fetch_limit(),
+        )?;
+        let (shown, next_offset) = window.page_of(page.symbols);
+        Ok((
+            self.affected_symbols(scope, &shown)?,
+            next_offset,
+            page.total,
+        ))
     }
 
     fn affected_symbols(
@@ -309,30 +334,29 @@ impl Tools {
         access::require(principal, READ_TOOL_PERMISSION)?;
         parse_key(&args.symbol)?;
         let scope = self.scope(args.project)?;
-        let limit = self.apply_limit(args.limit);
+        let window = self.list_window(args.offset, args.limit);
         let found = self.find_symbol(&scope, &args.symbol)?;
-        let page = self.usage_index().impact(
-            scope.snapshot.id,
-            found.symbol.id,
-            self.max_depth(),
-            limit.value,
-        )?;
-        let symbols = self.affected_symbols(&scope, &page.symbols)?;
+        let (symbols, next_offset, total) = self.affected_page(&scope, found.symbol.id, window)?;
         let verified = symbols.iter().filter(|symbol| symbol.verified).count();
-        let notice = cut_notice(limit.value, limit.clamped, symbols.len(), page.total, None);
-        let via_bridge =
-            self.bridge_answer(&scope, found.symbol.id, Direction::Incoming, limit.value)?;
-        let reliability = self.reliability(scope.project.id, page.total == 0)?;
+        let notice = cut_notice(window, total, None);
+        let via_bridge = self.bridge_answer(
+            &scope,
+            found.symbol.id,
+            Direction::Incoming,
+            window.limit_u32(),
+        )?;
+        let reliability = self.reliability(scope.project.id, total == 0)?;
         to_json(&ImpactAnswer {
             snapshot: scope.info.clone(),
             symbol: place_of(&found.symbol),
             depth: self.max_depth(),
-            total: page.total,
+            total,
             layers: count_layers(&symbols),
             public_interfaces: symbols.iter().filter(|s| s.public_interface).count(),
             verified,
             unchecked: symbols.len() - verified,
             preliminary: verified < symbols.len(),
+            next_offset,
             symbols,
             notice,
             via_bridge,
