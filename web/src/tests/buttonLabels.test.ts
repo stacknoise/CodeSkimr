@@ -33,6 +33,8 @@ const BUTTON_KEYS = [
   "projects-adding",
   "projects-browse",
   "projects-credential-saving",
+  "projects-git-ticket-link-save",
+  "projects-git-ticket-pattern-add",
   "projects-rename-saving",
   "projects-scope-saving",
   "projects-tools-checking",

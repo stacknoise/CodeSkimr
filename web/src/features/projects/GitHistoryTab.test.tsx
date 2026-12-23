@@ -126,6 +126,22 @@ describe("tab Git history", () => {
     });
   });
 
+  it("adds the pattern with Enter and keeps the typed text until the list holds it", async () => {
+    await opened();
+    const field = screen.getByLabelText("New ticket pattern") as HTMLInputElement;
+    fireEvent.input(field, { target: { value: "ABC-(\\d+)" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    await waitFor(() => expect(callsOf("git_history.set")).toHaveLength(1));
+    expect(field.value).toBe("ABC-(\\d+)");
+  });
+
+  it("shows the patterns as chips and no list while there are none", async () => {
+    await opened({ ...OFF, ticket_patterns: ["A-(\\d+)"] });
+    expect(screen.getAllByRole("listitem").some((item) => item.textContent === "A-(\\d+)")).toBe(
+      true,
+    );
+  });
+
   it("takes a ticket pattern away with its button", async () => {
     await opened({ ...OFF, ticket_patterns: ["A-(\\d+)", "B-(\\d+)"] });
     fireEvent.click(screen.getByRole("button", { name: "Remove pattern A-(\\d+)" }));

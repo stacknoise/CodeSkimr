@@ -1,4 +1,4 @@
-import { createSignal, For } from "solid-js";
+import { createEffect, createSignal, For, on, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Button } from "../../shared/ui/Button";
@@ -42,12 +42,15 @@ function AddPattern(props: {
     pattern() !== "" &&
     !props.patterns.includes(pattern()) &&
     props.patterns.length < GIT_TICKET_PATTERNS_MAX;
-  const add = () => {
-    if (canAdd()) {
-      props.onAdd(pattern());
-      setDraft("");
-    }
-  };
+  const add = () => canAdd() && props.onAdd(pattern());
+  // The field is emptied once the pattern is in the saved list; a refusal leaves what was typed.
+  createEffect(
+    on(
+      () => props.patterns,
+      () => props.patterns.includes(pattern()) && setDraft(""),
+      { defer: true },
+    ),
+  );
   return (
     <div class={styles.add}>
       <TextInput
@@ -75,17 +78,19 @@ export function TicketPatterns(props: {
   return (
     <div class={styles.patterns}>
       <span class={styles.title}>{t(I18N_KEYS.PROJECTS_GIT_TICKET_PATTERNS)}</span>
-      <ul class={styles.chips} aria-label={t(I18N_KEYS.PROJECTS_GIT_TICKET_PATTERNS)}>
-        <For each={props.patterns}>
-          {(item) => (
-            <PatternChip
-              pattern={item}
-              busy={props.busy}
-              onRemove={() => props.onChange(props.patterns.filter((other) => other !== item))}
-            />
-          )}
-        </For>
-      </ul>
+      <Show when={props.patterns.length > 0}>
+        <ul class={styles.chips} aria-label={t(I18N_KEYS.PROJECTS_GIT_TICKET_PATTERNS)}>
+          <For each={props.patterns}>
+            {(item) => (
+              <PatternChip
+                pattern={item}
+                busy={props.busy}
+                onRemove={() => props.onChange(props.patterns.filter((other) => other !== item))}
+              />
+            )}
+          </For>
+        </ul>
+      </Show>
       <AddPattern
         patterns={props.patterns}
         busy={props.busy}
