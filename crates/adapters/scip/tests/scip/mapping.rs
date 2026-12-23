@@ -455,7 +455,7 @@ fn a_member_of_a_type_without_a_name_that_level_one_knows_keeps_its_mapping() {
     let old = [level_one(7, (5, 2), 2, (3, 12), ReferenceKind::Call)];
     let outcome = run_with(&bytes, (&files, &symbols, &old), 0.0).expect("imports");
     assert_eq!(targets_of(&outcome), [2]);
-    assert!(outcome.disowned.is_empty());
+    assert_eq!(outcome.disowned.len(), 0);
 }
 
 #[test]
