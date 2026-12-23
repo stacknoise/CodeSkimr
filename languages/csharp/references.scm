@@ -49,6 +49,13 @@
 ; Reads: names in value positions (not the function of a call, not an assignment target)
 ; One pattern per parent: an alternation in front of the children never matches (issue #77).
 (argument
+  !name
+  [(identifier) @name
+   (member_access_expression name: (identifier) @name)]) @reference.read
+; The value of a named argument. The label itself (`Flag` in `Flag: true`) is no read of a variable:
+; it names a parameter, see the pattern for object creations below.
+(argument
+  ":" .
   [(identifier) @name
    (member_access_expression name: (identifier) @name)]) @reference.read
 (return_statement
@@ -200,6 +207,14 @@
   condition: (member_access_expression expression: "this" name: (identifier) @receiver.member)
   [(member_binding_expression name: [(identifier) @name (generic_name . (identifier) @name)])
    (invocation_expression function: (member_binding_expression name: [(identifier) @name (generic_name . (identifier) @name)]))])
+; The label of a named argument of `new T(..)` names a parameter of T: for a record that is the property
+; of the same name (ADR 0276). For any other call the label is no reference.
+(object_creation_expression
+  type: [(identifier) @receiver.type (generic_name . (identifier) @receiver.type)]
+  arguments: (argument_list (argument name: (identifier) @name))) @reference.read
+; `new(..)` without a type: the type is unknown, so the label stays a probable read of every property of that name.
+(implicit_object_creation_expression
+  (argument_list (argument name: (identifier) @name))) @reference.read
 (object_creation_expression
   type: [(identifier) @receiver.type (generic_name . (identifier) @receiver.type)]
   initializer: (initializer_expression (assignment_expression left: (identifier) @name)))
