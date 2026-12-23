@@ -53,6 +53,8 @@ pub enum Violation {
     MustContainPath,
     /// A layer needs a valid name that no other layer has, and at least one valid namespace.
     MustBeLayerRule,
+    /// Two layers must not list the very same namespace (ADR 0281).
+    MustNotShareNamespace,
     /// An entry of the exception list needs a reason and at least one path or symbol pattern.
     MustBeUnusedIgnore,
     /// An architecture rule needs valid prefixes: a `forbid` rule two that do not contain each

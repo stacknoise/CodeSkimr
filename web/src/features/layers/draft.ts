@@ -16,6 +16,12 @@ export function ownerOf(layers: readonly LayerEntry[], name: string): string | n
   return owner?.name ?? null;
 }
 
+/** The name of the first layer that lists exactly `prefix`, `null` if none does. A prefix that
+ * a layer lists is locked: no other layer may list it (ADR 0281). */
+export function holderOf(layers: readonly LayerEntry[], prefix: string): string | null {
+  return layers.find((layer) => layer.namespaces.includes(prefix))?.name ?? null;
+}
+
 /** The namespaces of a layer after `added` joined: those that the new ones cover are dropped, and
  * a new one that an old one covers is not added twice. */
 function joined(namespaces: readonly string[], added: readonly string[]): string[] {
@@ -24,17 +30,18 @@ function joined(namespaces: readonly string[], added: readonly string[]): string
   return [...kept, ...fresh];
 }
 
-/** Gives the layer at `index` the `prefixes`. Another layer that has exactly one of them gives
- * it up, so a prefix belongs to one layer. */
+/** Gives the layer at `index` the `prefixes`. A prefix that another layer lists exactly is locked
+ * and not added: it belongs to one layer (ADR 0281). */
 export function addToLayer(
   layers: readonly LayerEntry[],
   index: number,
   prefixes: readonly string[],
 ): LayerEntry[] {
+  const free = prefixes.filter(
+    (prefix) => !layers.some((layer, at) => at !== index && layer.namespaces.includes(prefix)),
+  );
   return layers.map((layer, at) =>
-    at === index
-      ? { ...layer, namespaces: joined(layer.namespaces, prefixes) }
-      : { ...layer, namespaces: layer.namespaces.filter((own) => !prefixes.includes(own)) },
+    at === index ? { ...layer, namespaces: joined(layer.namespaces, free) } : layer,
   );
 }
 
@@ -95,10 +102,12 @@ export function moveLayer(
  * namespace. The server checks the same. */
 export function isValid(layers: readonly LayerEntry[]): boolean {
   const names = layers.map((layer) => layer.name.trim());
+  const listed = layers.flatMap((layer) => [...new Set(layer.namespaces)]);
   return (
     names.every((name) => name !== "") &&
     new Set(names).size === names.length &&
-    layers.every((layer) => layer.namespaces.length > 0)
+    layers.every((layer) => layer.namespaces.length > 0) &&
+    new Set(listed).size === listed.length
   );
 }
 

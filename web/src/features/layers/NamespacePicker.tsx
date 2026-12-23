@@ -1,9 +1,10 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { cx } from "../../shared/ui/cx";
 import { BareButton } from "../../shared/ui/Button";
 import { DEPTH_PROPERTY, OPENER } from "./consts";
-import { ownerOf } from "./draft";
+import { holderOf, ownerOf } from "./draft";
 import { buildTree, initiallyOpen, visibleRows } from "./prefixes";
 import type { LayerEntry, NamespaceEntry, PrefixNode } from "./types";
 import styles from "./LayersScreen.module.css";
@@ -32,16 +33,18 @@ function Row(props: {
   open: boolean;
   chosen: boolean;
   owner: string | null;
+  locked: boolean;
   onToggleOpen: (prefix: string) => void;
   onToggleChosen: (prefix: string) => void;
 }) {
   return (
     <li class={styles.row} style={{ [DEPTH_PROPERTY]: props.node.depth }}>
       <Opener node={props.node} open={props.open} onToggle={props.onToggleOpen} />
-      <label class={styles.pick}>
+      <label class={cx(styles.pick, props.locked && styles.locked)}>
         <input
           type="checkbox"
           checked={props.chosen}
+          disabled={props.locked}
           aria-label={t(I18N_KEYS.LAYERS_SELECT, { name: props.node.prefix })}
           onChange={() => props.onToggleChosen(props.node.prefix)}
         />
@@ -83,6 +86,7 @@ export function NamespacePicker(props: {
             open={open().has(node.prefix)}
             chosen={props.chosen.has(node.prefix)}
             owner={ownerOf(props.layers, node.prefix)}
+            locked={holderOf(props.layers, node.prefix) !== null}
             onToggleOpen={(prefix) => setOpen(flip(open(), prefix))}
             onToggleChosen={(prefix) => props.onChosen(flip(props.chosen, prefix))}
           />
