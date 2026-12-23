@@ -14,7 +14,7 @@ use codeskimr_application::module_report::{
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_domain::{
     Layer, Layout, LayoutEdge, LayoutGraph, LayoutNode, NamespaceEdge, NamespaceGraph, NodeIndex,
-    Permission, layer_position,
+    Permission, layer_position, layer_row,
 };
 use serde::{Deserialize, Serialize};
 
@@ -79,7 +79,7 @@ fn layout_of(
         .map(|&at| LayoutNode {
             size: look.node_size(),
             rank: layer_position(report.layers, &report.graph.name_at(at))
-                .map(|row| u32::try_from(row).unwrap_or(u32::MAX)),
+                .and_then(|position| layer_row(report.layers, position)),
         })
         .collect();
     let slot = |at: usize| shown.iter().position(|&one| one == at);
@@ -117,14 +117,7 @@ fn picture(
         .map(|(&at, spot)| namespace_box(report.graph, report.layers, at, spot, look.node_size()))
         .collect();
     let links = links_of(report, &drawn);
-    let size = arrange(
-        &mut boxes,
-        Extent {
-            width: layout.width,
-            height: layout.height,
-        },
-        look,
-    );
+    let size = arrange(&mut boxes, Extent::new(layout.width, layout.height), look);
     Ok((boxes, links, size))
 }
 

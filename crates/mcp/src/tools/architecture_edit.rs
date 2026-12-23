@@ -113,6 +113,7 @@ fn layer_rule(layer: &LayerArg) -> LayerRule {
         name: layer.name.clone(),
         namespaces: layer.namespaces.clone(),
         may_use: layer.may_use.clone(),
+        level: None,
     }
 }
 

@@ -43,6 +43,7 @@ pub mod git_history_file;
 pub mod git_history_import;
 pub mod git_history_symbols;
 pub mod git_history_tickets;
+pub mod graph_bands;
 pub mod groups;
 pub mod hotspots;
 pub mod instructions_inherited;

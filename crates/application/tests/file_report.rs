@@ -98,6 +98,7 @@ fn layers() -> Result<Vec<Layer>, ModelError> {
                 ),
                 None => None,
             },
+            level: None,
         })
     };
     Ok(vec![

@@ -498,16 +498,19 @@ impl ProjectRepository for FakeProjects {
                     may_use: None,
                     name: LayerName::new("Domain").unwrap(),
                     namespaces: vec![QualifiedName::new("App.Domain").unwrap()],
+                    level: None,
                 },
                 Layer {
                     may_use: Some(vec![LayerName::new("Domain").unwrap()]),
                     name: LayerName::new("Application").unwrap(),
                     namespaces: vec![QualifiedName::new("App.Application").unwrap()],
+                    level: None,
                 },
                 Layer {
                     may_use: Some(vec![LayerName::new("Application").unwrap()]),
                     name: LayerName::new("Web").unwrap(),
                     namespaces: vec![QualifiedName::new("App.Web").unwrap()],
+                    level: None,
                 },
             ],
         })
