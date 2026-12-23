@@ -22,6 +22,8 @@ pub(crate) const ADDRESS: &str = "gwen.canary@mail.example";
 pub(crate) const NAME: &str = "Gwen Canary-Person";
 pub(crate) const TOKEN: &str = "ghp_CANARYbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 /// What stays of the subject: the control that the commit was stored at all.
+/// The ticket number the subject names.
+pub(crate) const TICKET: &str = "7";
 pub(crate) const KEPT: &str = "fix the parser";
 const PROJECT: ProjectId = ProjectId::new(1);
 
@@ -51,7 +53,12 @@ pub(crate) fn repository_of(file: &str) -> tempfile::TempDir {
     git(dir.path(), &["add", file]);
     git(
         dir.path(),
-        &["commit", "-q", "-m", &format!("{KEPT} with {TOKEN}")],
+        &[
+            "commit",
+            "-q",
+            "-m",
+            &format!("{KEPT} #{TICKET} with {TOKEN}"),
+        ],
     );
     dir
 }
