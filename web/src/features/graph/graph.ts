@@ -178,6 +178,30 @@ function showChanges(before: GraphData | null, after: GraphData): GraphData {
   return reuseGraph(before, after);
 }
 
+/** Puts a loaded picture on the screen. One batch: the matrix reads its first state when it
+ * opens, so the map and the numbers must arrive together. */
+function showPicture(picture: { map: GraphData; modules: ModulesInfo | null }, live: boolean) {
+  batch(() => {
+    const shown = live ? showChanges(data(), picture.map) : picture.map;
+    liveSnapshot = live && shown !== picture.map && shown.snapshot !== data()?.snapshot;
+    setData(shown);
+    setModules(picture.modules);
+    setFailed(false);
+  });
+}
+
+/** Keeps the failure of a load for the screen; the old map stays. */
+function keepFailure(error: unknown): void {
+  if (level() === LEVEL.types && error instanceof ApiError && error.code === SYMBOL_NOT_FOUND) {
+    // The type is not in this snapshot (a scan replaced it): go back to the layers.
+    setFocus(null);
+    setLevel(LEVEL.layers);
+    return;
+  }
+  setFailureCode(error instanceof ApiError ? error.code : null);
+  setFailed(error instanceof ApiError || error instanceof TypeError);
+}
+
 /** Loads the map of a project. A failure is kept for the screen; the old map stays. */
 export async function loadGraph(project: number, live = false): Promise<void> {
   if (level() === LEVEL.types && focus() === null) {
@@ -188,26 +212,11 @@ export async function loadGraph(project: number, live = false): Promise<void> {
     const picture =
       level() === LEVEL.modules ? await loadModules(project) : await loadLevel(project);
     if (mine === latest) {
-      // One batch: the matrix reads its first state when it opens, so the map and the numbers
-      // must arrive together.
-      batch(() => {
-        const shown = live ? showChanges(data(), picture.map) : picture.map;
-        liveSnapshot = live && shown !== picture.map && shown.snapshot !== data()?.snapshot;
-        setData(shown);
-        setModules(picture.modules);
-        setFailed(false);
-      });
+      showPicture(picture, live);
     }
   } catch (error) {
     if (mine === latest) {
-      if (level() === LEVEL.types && error instanceof ApiError && error.code === SYMBOL_NOT_FOUND) {
-        // The type is not in this snapshot (a scan replaced it): go back to the layers.
-        setFocus(null);
-        setLevel(LEVEL.layers);
-        return;
-      }
-      setFailureCode(error instanceof ApiError ? error.code : null);
-      setFailed(error instanceof ApiError || error instanceof TypeError);
+      keepFailure(error);
     }
   }
 }
