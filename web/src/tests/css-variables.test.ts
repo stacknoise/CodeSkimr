@@ -34,7 +34,42 @@ function declaredNames(): Set<string> {
   return names;
 }
 
+const TOKENS_FILE = join(SRC, "shared", "theme", "tokens.css");
+const BLOCK = /(:root|\[data-theme="[a-z]+"\])\s*\{([^}]*)\}/g;
+const THEME_BLOCK = /^\[data-theme=/;
+
+/** The names that the generated token file sets for every theme: in `:root` or in all theme blocks. */
+function tokensOfEveryTheme(): Set<string> {
+  const root = new Set<string>();
+  const themes: Set<string>[] = [];
+  for (const block of readFileSync(TOKENS_FILE, "utf8").matchAll(BLOCK)) {
+    const names = new Set([...(block[2] ?? "").matchAll(DECLARED)].map((match) => match[1] ?? ""));
+    if (THEME_BLOCK.test(block[1] ?? "")) themes.push(names);
+    else names.forEach((name) => root.add(name));
+  }
+  const first = themes[0] ?? new Set<string>();
+  [...first]
+    .filter((name) => themes.every((theme) => theme.has(name)))
+    .forEach((name) => root.add(name));
+  return root;
+}
+
+/** Every name that some theme block of the token file sets. */
+function tokensOfSomeTheme(): Set<string> {
+  const names = new Set<string>();
+  for (const block of readFileSync(TOKENS_FILE, "utf8").matchAll(BLOCK)) {
+    [...(block[2] ?? "").matchAll(DECLARED)].forEach((match) => names.add(match[1] ?? ""));
+  }
+  return names;
+}
+
 describe("every CSS variable that a style reads exists", () => {
+  it("has no token that only some of the themes set", () => {
+    const everywhere = tokensOfEveryTheme();
+    const partial = [...tokensOfSomeTheme()].filter((name) => !everywhere.has(name));
+    expect(partial).toEqual([]);
+  });
+
   it("has no var(--name) without a value and without a fallback (issue 2169: --soft painted black)", () => {
     const declared = declaredNames();
     const unknown = filesBelow(SRC, [STYLE_EXTENSION]).flatMap((file) =>

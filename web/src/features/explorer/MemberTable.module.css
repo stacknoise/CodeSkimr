@@ -194,7 +194,7 @@ table {
 .trend {
     display: inline-flex;
     align-items: flex-end;
-    gap: var(--space-4);
+    gap: 0;
     height: 20px;
 }
 
