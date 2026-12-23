@@ -567,6 +567,7 @@ impl Tools {
             &principal,
             &DiffArgs {
                 project: args.project,
+                since: args.since.clone(),
                 limit: args.limit,
                 ..DiffArgs::default()
             },
