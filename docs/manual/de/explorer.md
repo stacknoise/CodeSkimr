@@ -265,6 +265,53 @@ Die Seite **Symbole vergleichen** zeigt zwei Symbole nebeneinander: ihre Kennzah
 
 Sie vergleichen `OrderService.Submit` mit `LegacyOrderService.Submit`. Die Karte nennt eine Ähnlichkeit von 92 %, die Differenz der Komplexität ist +6 auf der rechten Seite, und der Streifen zeigt 3 Unterschiede. Ein Klick auf „Unterschied 2 von 5“ springt zum ersten Block, in dem nur die rechte Seite eine zusätzliche Prüfung hat. Sie wissen: Die beiden sind fast dieselbe Funktion, und der Unterschied liegt in dieser einen Prüfung.
 
+## Git-Verlauf im Explorer
+
+Ist der Git-Verlauf für das Projekt eingeschaltet und gelesen ([Projekte und Scan](projekte-und-scan.md)), zeigt der Explorer, wann und wie oft eine Funktion geändert wurde. Die Zuordnung eines Commits zu einem Symbol ist eine Näherung: Sie geht über die Zeilen, die der Commit geändert hat. Zeilen, die seitdem verschoben wurden, können falsch zugeordnet sein.
+
+### So öffnen
+
+Öffnen Sie einen Typ im Explorer. Ist der Verlauf an, hat die Tabelle der Mitglieder drei Spalten mehr. Wählen Sie ein Mitglied, steht im Seitenpanel unter „Info“ der Abschnitt „Git-Verlauf“. Ist der Verlauf aus, sagt der Abschnitt das und verweist auf die Einstellungen des Projekts.
+
+### Aufbau
+
+- **Zuletzt geändert:** wann ein Commit zuletzt die Zeilen des Mitglieds berührt hat.
+- **Änd. 12 M.:** wie viele Commits die Zeilen in den letzten 12 Monaten berührt haben.
+- **Verlauf:** ein kleines Säulenbild mit den Commits je Monat, links der älteste der letzten 12 Monate.
+- **Abschnitt „Git-Verlauf“ im Seitenpanel:** die letzten Änderungen mit Commit, Betreff, Autor und Alter. Der Knopf „Tickets“ öffnet die Liste der Tickets.
+
+![Die Mitglieder-Tabelle des Explorers mit den Spalten Zuletzt geändert, Änderungen und Verlauf](../../screenshots/git-history/git-history-columns-petrol.png)
+
+### Bedienung
+
+- Ein Klick auf den Kopf einer der drei Spalten sortiert die Tabelle; die Spalte „Verlauf“ sortiert nach der jüngsten Aktivität.
+- Die Spalten lassen sich wie alle Spalten über das Zahnrad ein- und ausblenden.
+- Der Autor erscheint so, wie es der Reiter „Git-Verlauf“ des Projekts einstellt: als Name, Kürzel oder Pseudonym. REST, MCP und die Konsole zeigen nie Namen, es sei denn, das Projekt erlaubt es ausdrücklich.
+- Im Bildschirm „Tickets“ führt ein Klick auf eine Nummer zu den Commits mit dieser Nummer. Der Knopf „12 im Tracker öffnen“ erscheint nur, wenn das Projekt eine Link-Vorlage hat, und öffnet die Adresse in einem neuen Fenster.
+
+![Der Abschnitt „Git-Verlauf“ im Seitenpanel des Explorers](../../screenshots/git-history/git-history-symbol-petrol.png)
+
+![Der Bildschirm „Tickets“ mit den Commits der gewählten Nummer](../../screenshots/git-history/git-history-tickets-petrol.png)
+
+### Was Sie ablesen können
+
+| Frage                                              | Antwort                                                                                        |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Welche Funktionen werden oft angefasst?            | Sortieren Sie nach **Änd. 12 M.**: oben stehen die Mitglieder mit den meisten Commits.         |
+| Was wurde lange nicht mehr berührt?                | Sortieren Sie nach **Zuletzt geändert**: unten stehen die ältesten Stellen.                    |
+| Wird eine Funktion gerade stabiler oder unruhiger? | Die Säulen in **Verlauf** zeigen, ob die Änderungen früher oder in den letzten Monaten liegen. |
+| Wer hat zuletzt daran gearbeitet?                  | Der Abschnitt im Seitenpanel nennt Autor und Alter der letzten Commits.                        |
+| Zu welchem Ticket gehört eine Änderung?            | Die Nummer steht im Betreff; der Bildschirm „Tickets“ zählt die Commits je Nummer.             |
+
+### Beispiel
+
+Sie sortieren die Mitglieder von `Calculator` nach „Änd. 12 M.“. `Add` steht oben mit 3 Commits, zuletzt vor 40 Tagen, `Sub` hat 2 Commits. Im Seitenpanel sehen Sie bei `Add` die drei Commits mit Autor und Alter; der älteste heißt „feat: calculator with Add and Sub #12“. Der Knopf „Tickets“ zeigt, dass die Nummer 12 in zwei Commits vorkommt.
+
+### Grenzen
+
+- Je Datei werden die 500 neuesten Commits ausgewertet. Bei sehr oft geänderten Dateien sind die Zahlen deshalb etwas zu niedrig.
+- Die Spalten erscheinen erst, wenn die Antwort da ist; solange der Verlauf aus ist oder die Abfrage scheitert, bleibt die Tabelle ohne sie.
+
 ## Fußzeile
 
 Die Fußzeile jedes Bildschirms zeigt die Verbindung, die Zahl der Projekte und Typen, wie lange das Programm zum Start brauchte, seinen Speicher und den Sprachumschalter `EN | DE`. Sie zeigt nur gemessene Werte.

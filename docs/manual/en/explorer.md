@@ -265,6 +265,53 @@ The page **Compare symbols** shows two symbols next to each other: their key fig
 
 You compare `OrderService.Submit` with `LegacyOrderService.Submit`. The card names a similarity of 92 %, the difference in complexity is +6 on the right side, and the strip shows 3 differences. A click on "Difference 2 of 5" jumps to the first block where only the right side has an extra check. You know: the two are almost the same function, and the difference lies in that one check.
 
+## Git history in the explorer
+
+If the Git history is switched on for the project and has been read ([Projects and scan](projects-and-scan.md)), the explorer shows when and how often a function was changed. The match of a commit to a symbol is an approximation: it goes by the lines the commit changed. Lines that have moved since can be matched wrongly.
+
+### How to open
+
+Open a type in the explorer. If the history is on, the table of the members has three more columns. Select a member, and the side panel shows the section "Git history" under "Info". If the history is off, the section says so and points to the settings of the project.
+
+### Layout
+
+- **Last changed:** when a commit last touched the lines of the member.
+- **Changes 12 mo.:** how many commits touched the lines in the last 12 months.
+- **Trend:** a small bar picture with the commits of each month, the oldest of the last 12 months at the left.
+- **Section "Git history" in the side panel:** the latest changes with commit, subject, author and age. The button "Tickets" opens the list of tickets.
+
+![The member table of the explorer with the columns Last changed, Changes and Trend](../../screenshots/git-history/git-history-columns-petrol.png)
+
+### Controls
+
+- A click on the head of one of the three columns sorts the table; the column "Trend" sorts by the most recent activity.
+- The columns can be switched on and off with the gear, like all columns.
+- The author appears as the tab "Git history" of the project sets it: as a name, initials or a pseudonym. REST, MCP and the console never show names unless the project allows it expressly.
+- On the screen "Tickets", a click on a number leads to the commits with that number. The button "Open 12 in the tracker" appears only if the project has a link template, and opens the address in a new window.
+
+![The section "Git history" in the side panel of the explorer](../../screenshots/git-history/git-history-symbol-petrol.png)
+
+![The screen "Tickets" with the commits of the chosen number](../../screenshots/git-history/git-history-tickets-petrol.png)
+
+### What you can read
+
+| Question                                        | Answer                                                                                |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Which functions are touched often?              | Sort by **Changes 12 mo.**: the members with the most commits come first.             |
+| What was not touched for a long time?           | Sort by **Last changed**: the oldest places come last.                                |
+| Is a function becoming calmer or more restless? | The bars in **Trend** show whether the changes lie earlier or in the last months.     |
+| Who worked on it last?                          | The section in the side panel names the author and age of the latest commits.         |
+| Which ticket does a change belong to?           | The number stands in the subject; the screen "Tickets" counts the commits per number. |
+
+### Example
+
+You sort the members of `Calculator` by "Changes 12 mo.". `Add` comes first with 3 commits, the last one 40 days ago, `Sub` has 2 commits. In the side panel you see the three commits of `Add` with author and age; the oldest is "feat: calculator with Add and Sub #12". The button "Tickets" shows that the number 12 appears in two commits.
+
+### Limits
+
+- Of each file the 500 newest commits are used. For files that change very often the numbers are therefore a little too low.
+- The columns appear only when the answer is there; while the history is off or the request fails, the table stays without them.
+
 ## Footer
 
 The footer of every screen shows the connection, the number of projects and types, how long the program took to start, its memory, and the language switch `EN | DE`. It only shows measured values.

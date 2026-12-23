@@ -113,6 +113,13 @@ Der Reiter „Git-Verlauf“ ist standardmäßig aus und wird je Projekt eingest
 - **Namen in Exporten und MCP erlauben:** standardmäßig aus. Das Einschalten fragt einmal nach, weil Namen von Personen dann das Programm verlassen.
 - **Jetzt lesen:** startet das Lesen als Hintergrundprozess, den Sie in der Liste der Hintergrundprozesse abbrechen können ([Hintergrundprozesse](hintergrundprozesse.md)). Jedes Lesen geht über die ganze Tiefe und speichert nur neue Commits. Stoppt es an einer Grenze (Zeit, Zahl der Commits oder ein zu großer Commit), endet es mit dem Code `PRJ-116`: Was gelesen wurde, bleibt gespeichert, der ältere Teil fehlt.
 - **Verlauf löschen:** löscht alle gespeicherten Commits, Änderungen und Autoren. Die Einstellungen bleiben, ein neues Lesen ergibt also dieselben Pseudonyme. Das Ausschalten des Lesens löscht nichts.
+- **Tickets:** CodeSkimr erkennt Ticketnummern in den Commit-Nachrichten (`#123` und `KEY-123`). Eigene Muster stehen als Chips in der Karte „Tickets“: Tragen Sie einen regulären Ausdruck ein und wählen Sie „Muster hinzufügen“, mit dem Papierkorb am Chip nehmen Sie ihn wieder weg. Es sind höchstens 5 Muster. Eine Gruppe in Klammern ist die Ticketnummer, ohne Gruppe der ganze Treffer. Eigene Muster ersetzen die eingebaute Regel; wollen Sie beides, tragen Sie auch `#(\d+)` ein. Jede Änderung liest alle gespeicherten Betreffzeilen neu. Die **Link-Vorlage** (zum Beispiel `https://tracker.example/browse/{id}`) baut aus der Nummer die Adresse im Ticketsystem. Sie darf nur `https` oder `http` nennen, und `{id}` steht erst nach dem Rechnernamen. CodeSkimr fragt das Ticketsystem nie ab.
+
+![Der Reiter „Git-Verlauf“ mit Schalter, Verlauf, Anzeige der Autoren, Ticketmustern und den gespeicherten Zahlen](../../screenshots/git-history/git-history-tab-petrol.png)
+
+Ist der Verlauf noch aus, zeigt der Reiter nur den Schalter und die Einstellungen; die Zahlen darunter stehen auf 0.
+
+![Der Reiter „Git-Verlauf“, solange das Lesen aus ist](../../screenshots/git-history/git-history-off-petrol.png)
 
 Geheimnisse in einer Commit-Nachricht oder einem Pfad werden geschwärzt, bevor etwas gespeichert wird. Autoren werden als gesalzene Hashes der E-Mail-Adresse gespeichert, die E-Mail-Adresse eines Autors wird also nie gespeichert. Eine Adresse, die jemand in eine Commit-Nachricht oder einen Dateinamen schreibt, wird so gespeichert, wie sie dasteht. Commits ohne E-Mail-Adresse zählen als eine Person. Das Lesen funktioniert für einen Ordner mit `.git`-Ordner; bei einem Git-Projekt liest es den Klon, den CodeSkimr aufbewahrt, und der enthält nur, was der Klon geladen hat.
 
@@ -141,14 +148,14 @@ Die Größen der Tabellen im Dialog der Projektdatenbank sagen „Während ein S
 
 Ein Projekt kommt aus einem Ordner oder aus einer Git-Adresse. Beide lassen sich scannen und durchsehen. Für einen Agenten, der Code ändert, ist der Ordner die richtige Wahl.
 
-| Frage                                                          | Ordner-Projekt                                   | Git-Projekt                                                             |
-| -------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------- |
-| Was liest CodeSkimr?                                           | den Ordner, wie er jetzt ist, auch Ungespeichertes und nicht Gepushtes | den eigenen Klon des Remote-Stands im Datenordner von CodeSkimr         |
-| Sieht der Agent seine eigenen, noch nicht gepushten Änderungen? | ja, nach `rescan` oder mit `refresh: "if_stale"` | nein, erst nach Commit und Push und einem neuen Scan                    |
-| `snapshot.stale`                                               | `true` oder `false`                              | immer `null`                                                            |
-| Wo liegen Schichten, Regeln und Baseline?                      | in der `.codeskimr.toml` des Ordners             | in einer lokalen Projektdatei im Datenordner; eine Datei im Repository wird ignoriert |
-| Anweisungen als `CLAUDE.md` oder `AGENTS.md` exportieren       | ja, in den Hauptordner des Projekts              | nein, es gibt keinen Arbeitsordner, in den geschrieben werden könnte    |
-| Wofür eignet es sich?                                          | Code, an dem Sie oder ein Agent gerade arbeiten  | ein Repository ansehen, das Sie nicht lokal haben; ein fester Branch; Dokumentation fremden Codes |
+| Frage                                                           | Ordner-Projekt                                                         | Git-Projekt                                                                                       |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Was liest CodeSkimr?                                            | den Ordner, wie er jetzt ist, auch Ungespeichertes und nicht Gepushtes | den eigenen Klon des Remote-Stands im Datenordner von CodeSkimr                                   |
+| Sieht der Agent seine eigenen, noch nicht gepushten Änderungen? | ja, nach `rescan` oder mit `refresh: "if_stale"`                       | nein, erst nach Commit und Push und einem neuen Scan                                              |
+| `snapshot.stale`                                                | `true` oder `false`                                                    | immer `null`                                                                                      |
+| Wo liegen Schichten, Regeln und Baseline?                       | in der `.codeskimr.toml` des Ordners                                   | in einer lokalen Projektdatei im Datenordner; eine Datei im Repository wird ignoriert             |
+| Anweisungen als `CLAUDE.md` oder `AGENTS.md` exportieren        | ja, in den Hauptordner des Projekts                                    | nein, es gibt keinen Arbeitsordner, in den geschrieben werden könnte                              |
+| Wofür eignet es sich?                                           | Code, an dem Sie oder ein Agent gerade arbeiten                        | ein Repository ansehen, das Sie nicht lokal haben; ein fester Branch; Dokumentation fremden Codes |
 
 Der Git-Verlauf und die Spalten Zweig und Commit der Snapshots gibt es bei beiden, sofern der Ordner einen `.git`-Ordner hat.
 

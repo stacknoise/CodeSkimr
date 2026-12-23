@@ -2,6 +2,7 @@ import { waitFor } from "@solidjs/testing-library";
 import { createRoot, createSignal } from "solid-js";
 import { describe, expect, it } from "vitest";
 import { answer, fetchMock, useServerSession } from "../../tests/commands";
+import { refreshJobs, resetJobs } from "../scan/jobs";
 import { createGitHistory } from "./gitHistory";
 
 const STATE = {
@@ -32,5 +33,26 @@ describe("the state of the Git history", () => {
     replies.get(1)?.(answer({ ...STATE, commits: 1 }));
     await new Promise((resolve) => setTimeout(resolve));
     expect(git.data()?.commits).toBe(2);
+  });
+
+  it("reads the numbers again when a reading of the history ends", async () => {
+    let commits = 0;
+    let running = false;
+    fetchMock.mockImplementation((path: string) => {
+      if (path.endsWith("git_history.get")) {
+        return Promise.resolve(answer({ ...STATE, commits }));
+      }
+      const job = { id: "s1", kind: "git_import", project: 1, status: "running" };
+      return Promise.resolve(answer({ jobs: running ? [job] : [] }));
+    });
+    resetJobs();
+    const git = createRoot(() => createGitHistory(() => 1));
+    await waitFor(() => expect(git.data()?.commits).toBe(0));
+    running = true;
+    await refreshJobs();
+    commits = 4;
+    running = false;
+    await refreshJobs();
+    await waitFor(() => expect(git.data()?.commits).toBe(4));
   });
 });

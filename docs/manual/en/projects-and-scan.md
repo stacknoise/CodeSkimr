@@ -113,6 +113,13 @@ The tab "Git history" is off by default and set for each project. Switching it o
 - **Allow names in exports and MCP:** off by default. Switching it on asks once, because names of people then leave the program.
 - **Read now:** starts the reading as a background process that you can cancel in the list of background processes ([Background processes](background-processes.md)). Every reading goes over the whole depth and stores only the new commits. If it stops at a limit (time, number of commits or a commit that is too large), it ends with the code `PRJ-116`: what was read stays stored, and the older part is missing.
 - **Delete history:** deletes every stored commit, change and author. The settings stay, so reading again gives the same pseudonyms. Switching the reading off deletes nothing.
+- **Tickets:** CodeSkimr recognises ticket numbers in commit messages (`#123` and `KEY-123`). Own patterns are chips in the card "Tickets": type a regular expression and choose "Add pattern", and take it away again with the bin on its chip. There can be at most 5 patterns. A group in brackets is the ticket number, without one the whole match is. Own patterns replace the built-in rule; if you want both, add `#(\d+)` as well. Every change reads all stored subjects again. The **link template** (for example `https://tracker.example/browse/{id}`) builds the address in the ticket system from the number. It may only name `https` or `http`, and `{id}` comes only after the host name. CodeSkimr never asks the ticket system.
+
+![The tab "Git history" with the switch, the history, the display of authors, the ticket patterns and the stored numbers](../../screenshots/git-history/git-history-tab-petrol.png)
+
+While the history is off, the tab shows only the switch and the settings; the numbers below stand at 0.
+
+![The tab "Git history" while the reading is off](../../screenshots/git-history/git-history-off-petrol.png)
 
 Secrets that stand in a commit message or a path are masked before anything is stored. Authors are stored as salted hashes of the e-mail address, so the e-mail address of an author is never stored. An address that someone writes into a commit message or a file name is stored as written. Commits without an e-mail address count as one person. The reading works for a folder with a `.git` folder; for a Git project it reads the clone that CodeSkimr keeps, which holds only what the clone fetched.
 
@@ -141,14 +148,14 @@ The statistics screen shows the hint "Not possible while a scan is running. The 
 
 A project comes from a folder or from a Git address. Both can be scanned and browsed. For an agent that changes code, the folder is the right choice.
 
-| Question                                                         | Folder project                                   | Git project                                                             |
-| ---------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------- |
-| What does CodeSkimr read?                                        | the folder as it is now, unsaved and unpushed changes included | its own clone of the remote state, in the data folder of CodeSkimr      |
-| Does the agent see its own changes that are not pushed yet?      | yes, after `rescan` or with `refresh: "if_stale"` | no, only after commit, push and a new scan                              |
-| `snapshot.stale`                                                 | `true` or `false`                                | always `null`                                                           |
-| Where do layers, rules and baseline live?                        | in the `.codeskimr.toml` of the folder           | in a local project file in the data folder; a file in the repository is ignored |
-| Export instructions as `CLAUDE.md` or `AGENTS.md`                | yes, into the main folder of the project         | no, there is no working folder to write into                            |
-| What is it good for?                                             | code you or an agent is working on right now     | looking at a repository you do not have locally; a fixed branch; documenting someone else's code |
+| Question                                                    | Folder project                                                 | Git project                                                                                      |
+| ----------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| What does CodeSkimr read?                                   | the folder as it is now, unsaved and unpushed changes included | its own clone of the remote state, in the data folder of CodeSkimr                               |
+| Does the agent see its own changes that are not pushed yet? | yes, after `rescan` or with `refresh: "if_stale"`              | no, only after commit, push and a new scan                                                       |
+| `snapshot.stale`                                            | `true` or `false`                                              | always `null`                                                                                    |
+| Where do layers, rules and baseline live?                   | in the `.codeskimr.toml` of the folder                         | in a local project file in the data folder; a file in the repository is ignored                  |
+| Export instructions as `CLAUDE.md` or `AGENTS.md`           | yes, into the main folder of the project                       | no, there is no working folder to write into                                                     |
+| What is it good for?                                        | code you or an agent is working on right now                   | looking at a repository you do not have locally; a fixed branch; documenting someone else's code |
 
 The Git history and the columns branch and commit of the snapshots exist for both, as long as the folder has a `.git` folder.
 
