@@ -156,6 +156,14 @@ fn rule(outcome: &Outcome, window: PageWindow) -> RuleRow {
     }
 }
 
+/// The `offset` of the next page, if the violations of any rule go on.
+fn next_page(outcomes: &[Outcome], window: PageWindow) -> Option<usize> {
+    outcomes
+        .iter()
+        .filter_map(|outcome| window.next_offset(outcome.violations.len()))
+        .min()
+}
+
 impl Tools {
     /// Judges the architecture rules of the project file against the newest scan, with the held
     /// state of old violations (ADR 0104). Reads the scan, not the files as they are now.
@@ -172,11 +180,7 @@ impl Tools {
             .rules_checks()
             .check(&scope.project, scope.snapshot.id)?;
         let coverage = report.coverage.unwrap_or_default();
-        let next_offset = report
-            .outcomes
-            .iter()
-            .filter_map(|outcome| window.next_offset(outcome.violations.len()))
-            .min();
+        let next_offset = next_page(&report.outcomes, window);
         to_json(&Answer {
             snapshot: scope.info.clone(),
             held_on: report.held_on.clone(),
