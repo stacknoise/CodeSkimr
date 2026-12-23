@@ -150,6 +150,7 @@ fn request(with_impact: bool) -> ComparisonRequest {
         base: Some(SnapshotId::new(BASE)),
         target: Some(SnapshotId::new(TARGET)),
         more_targets: Vec::new(),
+        only_in_between: false,
         with_impact,
         filter: ChangeFilter::default(),
         window: None,

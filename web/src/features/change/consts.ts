@@ -332,6 +332,7 @@ export const ADDRESS = {
   kind: "kind",
   onlyPublic: "public",
   onlyOpen: "open",
+  inBetween: "between",
   base: "base",
   target: "target",
   more: "more",

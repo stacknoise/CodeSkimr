@@ -355,6 +355,7 @@ mod tests {
             base,
             target,
             more_targets: Vec::new(),
+            only_in_between: false,
             with_impact: impact,
             filter: ChangeFilter::default(),
             window: None,
@@ -403,6 +404,18 @@ mod tests {
                 .iter()
                 .any(|fact| fact.qualified_name.as_str() == "App.Gone")
         );
+    }
+
+    #[test]
+    fn the_filter_in_between_keeps_only_what_an_older_target_alone_has() {
+        let mut request = ask(Some(OLD), Some(NEW), false);
+        request.more_targets = vec![MID];
+        request.only_in_between = true;
+        let answer = comparer(&world(), LIMITS).compare(&request).unwrap();
+        assert_eq!(names(&answer.added.items), vec!["App.Gone"]);
+        assert_eq!(answer.added.total, 1);
+        assert_eq!(answer.removed.total + answer.changed.total, 0);
+        assert_eq!(answer.in_between, vec!["App.Gone".to_owned()]);
     }
 
     #[test]

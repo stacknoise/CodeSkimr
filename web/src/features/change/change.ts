@@ -298,6 +298,9 @@ function showRead(
   const pair = read === null ? NO_SELECTION : shown(list, wanted, read);
   defaultPair = wanted.base === null && wanted.target === null ? pair : defaultPair;
   setPicked(pair);
+  if ((pair.more ?? []).length === 0 && changeFilter().inBetween) {
+    patchFilter({ inBetween: false });
+  }
   if (severalTargets() && tab() === TAB.impact) {
     setTab(TAB.compare);
   }

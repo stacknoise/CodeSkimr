@@ -270,6 +270,7 @@ fn compare_answer(
                 .copied()
                 .map(SnapshotId::new)
                 .collect(),
+            only_in_between: query.filter.in_between,
             with_impact,
             filter: change_filter(FilterWanted {
                 name: query.filter.name.as_deref(),

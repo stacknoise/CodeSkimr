@@ -21,7 +21,9 @@ mod wire;
 use std::sync::Arc;
 
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{AnnotationKind, Comparison, ProjectId, SnapshotId, compare_symbols};
+use codeskimr_domain::{
+    AnnotationKind, Comparison, ProjectId, SnapshotId, SymbolFact, compare_symbols,
+};
 
 use crate::bridge_uses::BridgeSource;
 use crate::config::Compare;
@@ -151,11 +153,7 @@ impl ScanComparer {
             &self.ports.source.comparison_facts(base.snapshot)?,
             &combined.facts,
         );
-        let filtered = comparison.filtered(&request.filter);
-        let kept = match request.sort {
-            Some(sort) => filtered.sorted(sort),
-            None => filtered,
-        };
+        let kept = kept_part(request, &comparison, &combined);
         let window = request.window.unwrap_or_else(|| self.limits.first_window());
         let impact = self.impact_of(request, (&base, &targets), (&comparison, &kept), &window)?;
         let layers = self.layer_changes(base.snapshot, target.snapshot)?;
@@ -252,6 +250,27 @@ impl ScanComparer {
         } else {
             Err(CodedError::new(ErrorCode::SnapshotNotFound))
         }
+    }
+}
+
+/// The part of the difference the filter and the sort keep; with `only_in_between` only the symbols
+/// that an older one of the target snapshots has (ADR 0278).
+fn kept_part(
+    request: &ComparisonRequest,
+    comparison: &Comparison,
+    combined: &combine::Combined,
+) -> Comparison {
+    let mut filtered = comparison.filtered(&request.filter);
+    if request.only_in_between {
+        let between = |fact: &SymbolFact| combined.in_between.contains(&fact.identity());
+        filtered.added.retain(between);
+        filtered.removed.clear();
+        filtered.changed.retain(|matched| between(&matched.target));
+        filtered.moved.retain(|matched| between(&matched.target));
+    }
+    match request.sort {
+        Some(sort) => filtered.sorted(sort),
+        None => filtered,
     }
 }
 

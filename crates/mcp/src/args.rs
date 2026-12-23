@@ -298,15 +298,17 @@ pub struct DiffArgs {
     /// Snapshot id of the older scan; the scan before the target if left out. Not together with
     /// `since`.
     pub base: Option<u64>,
-    /// The older state by name instead of a snapshot id, to compare a whole branch: `branch:main`,
-    /// `tag:v1.0` or `commit:3fa9c21` (the start of a hash needs at least seven characters). The
-    /// newest retained scan that read this state is the base. Not together with `base`.
+    /// The older state by name instead of a snapshot id: `branch:main`, `tag:v1.0` or
+    /// `commit:3fa9c21` (at least seven characters of a hash). The newest retained scan that read
+    /// it is the base. Not with `base`.
     pub since: Option<String>,
     /// Snapshot id of the newer scan; the newest scan if left out.
     pub target: Option<u64>,
     /// More target snapshots.
     #[serde(default)]
     pub more_targets: Vec<u64>,
+    /// Only symbols of an older target.
+    pub in_between: Option<bool>,
     /// Whether to add the metric changes (ADR 0114) under `metrics`: the objects that got worse
     /// and those that got better by complexity, maintainability, lines and coupling; `false` if
     /// left out.

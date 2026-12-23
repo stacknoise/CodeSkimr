@@ -1225,6 +1225,7 @@ pub const ARG_CAUSE: &str = "cause";
 pub const ARG_PUBLIC: &str = "public";
 /// Flag of `compare` and `change`: only symbols with places that no change touches.
 pub const ARG_ONLY_OPEN: &str = "only-open";
+pub const ARG_IN_BETWEEN: &str = "in-between";
 /// Placeholder shown for the cause of a change.
 pub const VALUE_CAUSE: &str = "CAUSE";
 /// The causes of a change, as the filter takes them.

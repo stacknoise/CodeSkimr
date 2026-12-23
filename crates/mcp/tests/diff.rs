@@ -23,6 +23,7 @@ fn args(base: Option<u64>, target: Option<u64>) -> DiffArgs {
         since: None,
         target,
         more_targets: Vec::new(),
+        in_between: None,
         metrics: None,
         metrics_level: None,
         include_tests: None,

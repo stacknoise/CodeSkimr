@@ -75,6 +75,8 @@ pub struct ComparisonRequest {
     /// More snapshots that form one target together with `target` (ADR 0278); empty for the
     /// comparison of two snapshots.
     pub more_targets: Vec<SnapshotId>,
+    /// Keep only the symbols that an older one of the target snapshots has (ADR 0278).
+    pub only_in_between: bool,
     /// Whether to read the usages of the symbols a change can break. Without them the answer is
     /// the plain comparison, which costs no usage reads.
     pub with_impact: bool,
@@ -360,6 +362,9 @@ pub struct CompareInput {
     /// More snapshots that form one target together with `target` (ADR 0278).
     #[serde(default)]
     pub more_targets: Vec<u64>,
+    /// Only the symbols that an older one of the target snapshots has (ADR 0278).
+    #[serde(default)]
+    pub only_in_between: bool,
     /// Text that the qualified name contains, ignoring case (#826).
     #[serde(default)]
     pub name: Option<String>,

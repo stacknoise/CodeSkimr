@@ -851,6 +851,8 @@ pub struct ChangeFilterArgs {
     pub public_only: bool,
     /// Only symbols with places that no change touches.
     pub only_open: bool,
+    /// Only symbols that an older one of several `--target` snapshots has (ADR 0278).
+    pub in_between: bool,
 }
 
 /// The base of `compare` and `change`: a snapshot, or a state a scan read (ADR 0263).
