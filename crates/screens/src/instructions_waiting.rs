@@ -10,6 +10,7 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::instructions::InstructionService;
 use codeskimr_application::ports::ProjectCatalog;
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
+use codeskimr_codes::Coded;
 use codeskimr_domain::{InstructionStatus, Permission, ProjectId};
 use serde::Serialize;
 
@@ -79,7 +80,11 @@ impl Command for InstructionsWaiting {
         let mut projects = Vec::new();
         for overview in self.catalog.overviews()? {
             let project = overview.project.id;
-            let waiting = self.waiting_in(project)?;
+            // One broken project must not take the answer for all the others down.
+            let waiting = self.waiting_in(project).unwrap_or_else(|error| {
+                tracing::warn!(project = project.get(), code = error.code().id());
+                0
+            });
             if waiting > 0 {
                 projects.push(WaitingProject {
                     project: project.get(),

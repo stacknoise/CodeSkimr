@@ -9,7 +9,7 @@ import { BareButton } from "../../shared/ui/Button";
 import { BELL_ID, BELL_MAX, BELL_OVER, DRAWER_ID } from "./consts";
 import { reviewEntryCount } from "./review";
 import { drawerShown, hideDrawer, openAlertCount, showDrawer } from "./store";
-import { otherWaitingCount } from "./others";
+import { otherProjectsWaiting } from "./others";
 import { waitingInstructionCount } from "./waiting";
 import styles from "./Bell.module.css";
 
@@ -27,7 +27,10 @@ function toggle(): void {
  * drawer. Without the commands on the server, or without a project, it is not drawn. */
 export function Bell() {
   const count = () =>
-    (openAlertCount() ?? 0) + reviewEntryCount() + waitingInstructionCount() + otherWaitingCount();
+    (openAlertCount() ?? 0) +
+    reviewEntryCount() +
+    waitingInstructionCount() +
+    otherProjectsWaiting().length;
   return (
     <Show when={openAlertCount() !== null}>
       <BareButton

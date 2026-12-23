@@ -25,7 +25,7 @@ import { ReviewEntries } from "./ReviewEntries";
 import { DecidedInstructions } from "./DecidedInstructions";
 import { decidedInstructions } from "./decided";
 import { OtherProjects } from "./OtherProjects";
-import { otherProjectsWaiting, otherWaitingCount } from "./others";
+import { otherProjectsWaiting } from "./others";
 import { WaitingInstructions } from "./WaitingInstructions";
 import { waitingInstructionCount } from "./waiting";
 import {
@@ -64,7 +64,7 @@ const tabAlerts = (id: TabId) => alertsOfTab(id, openAlerts(), doneAlerts());
 
 /** Whether the tab "Open" shows the line of the instructions that wait for approval. */
 const showsWaiting = () =>
-  activeTab() === TAB.open && waitingInstructionCount() + otherWaitingCount() > 0;
+  activeTab() === TAB.open && waitingInstructionCount() + otherProjectsWaiting().length > 0;
 
 /** Whether the tab "Dismissed" shows decisions on instructions. */
 const showsDecided = (project: number | null) =>

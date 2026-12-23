@@ -332,6 +332,13 @@ fn waiting_counts_the_decisions_of_every_project_and_names_no_title() {
     assert_eq!(projects[0]["waiting"], 2);
     assert_ne!(projects[0]["project"], sub);
     assert!(!answer.to_string().contains("Rule"), "no title: {answer}");
+    let mut keys: Vec<_> = projects[0].as_object().unwrap().keys().cloned().collect();
+    keys.sort();
+    assert_eq!(
+        keys,
+        ["name", "project", "waiting"],
+        "only id, name, number"
+    );
 }
 
 #[test]
