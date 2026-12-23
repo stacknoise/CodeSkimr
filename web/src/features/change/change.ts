@@ -102,6 +102,15 @@ export function reloadMetricsForSort(project: number): void {
   }
 }
 
+/** The further target snapshots of a combined target as the `more_targets` input (ADR 0278). */
+function moreTargetsOf(): { more_targets?: number[] } {
+  const list = scans();
+  const more = (picked().more ?? []).flatMap((scan) =>
+    list === null ? [] : (snapshotOf(list, scan) ?? []),
+  );
+  return more.length === 0 ? {} : { more_targets: more };
+}
+
 /** Reads the metric changes between the two scans of the answer that is shown (`scans.metrics`),
  * for the level that is chosen. The pair is the one the comparison resolved, so both views show the
  * same two scans. */
@@ -119,6 +128,7 @@ export async function loadMetrics(project: number): Promise<void> {
       project,
       base: compared.base.snapshot,
       target: compared.target.snapshot,
+      ...moreTargetsOf(),
       level: metricsLevel(),
       ...sort,
     });
@@ -157,7 +167,7 @@ function forgetMetrics(): void {
 
 /** Shows a view; the metrics are read when their view opens and they are not there yet. */
 export function showChangeTab(next: Tab): void {
-  if (next !== TAB.compare && severalTargets()) {
+  if (next === TAB.impact && severalTargets()) {
     return;
   }
   setTab(next);
@@ -288,7 +298,7 @@ function showRead(
   const pair = read === null ? NO_SELECTION : shown(list, wanted, read);
   defaultPair = wanted.base === null && wanted.target === null ? pair : defaultPair;
   setPicked(pair);
-  if (severalTargets() && tab() !== TAB.compare) {
+  if (severalTargets() && tab() === TAB.impact) {
     setTab(TAB.compare);
   }
   keepRow(read);

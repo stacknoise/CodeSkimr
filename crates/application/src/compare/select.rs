@@ -3,7 +3,6 @@
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::SnapshotId;
 
-use crate::compare::ComparisonRequest;
 use crate::consts::{LOG_NAMING_RULES_DIFFER, NAMING_MODULE_CONFIGS, NAMING_RULES_SEPARATOR};
 use crate::error::CodedError;
 use crate::ports::ScanEntry;
@@ -66,18 +65,18 @@ pub(super) fn no_scan() -> CodedError {
 }
 
 /// The base and the target snapshots of a request, the targets newest first (ADR 0278): the
-/// `target` of the request and every one of `more_targets`, each of them newer than the base. A
+/// `target` and every one of `more_targets`, each of them newer than the base. A
 /// snapshot named twice counts once.
 ///
 /// # Errors
 /// As [`choose`], for every target.
 pub(super) fn choose_many(
     history: &[ScanEntry],
-    request: &ComparisonRequest,
+    (base, target, more_targets): (Option<SnapshotId>, Option<SnapshotId>, &[SnapshotId]),
 ) -> Result<(ScanEntry, Vec<ScanEntry>), CodedError> {
-    let (base, first) = choose(history, (request.base, request.target))?;
+    let (base, first) = choose(history, (base, target))?;
     let mut targets = vec![first];
-    for more in &request.more_targets {
+    for more in more_targets {
         let (_, entry) = choose(history, (Some(base.snapshot), Some(*more)))?;
         if targets.iter().all(|kept| kept.snapshot != entry.snapshot) {
             targets.push(entry);

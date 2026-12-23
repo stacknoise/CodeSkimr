@@ -145,7 +145,10 @@ impl ScanComparer {
     /// full scan makes them comparable), or a failure of the `STO` group.
     pub fn compare(&self, request: &ComparisonRequest) -> Result<ScanComparison, CodedError> {
         let history = self.ports.index.scan_history(request.project)?;
-        let (base, targets) = select::choose_many(&history, request)?;
+        let (base, targets) = select::choose_many(
+            &history,
+            (request.base, request.target, &request.more_targets),
+        )?;
         let target = targets.first().cloned().ok_or_else(select::no_scan)?;
         for entry in &targets {
             self.check_rules(base.snapshot, entry.snapshot)?;

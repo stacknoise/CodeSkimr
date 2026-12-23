@@ -311,6 +311,12 @@ fn metrics_answer(
     session: &Session,
     (project, query, options): (ProjectId, &CompareQuery, &MetricsOptions),
 ) -> Result<Value, QueryFailure> {
+    let more_targets: Vec<SnapshotId> = query
+        .more_newer
+        .iter()
+        .copied()
+        .map(SnapshotId::new)
+        .collect();
     let request = metrics_request(
         project,
         (
@@ -321,6 +327,7 @@ fn metrics_answer(
             level: options.level.as_deref(),
             only: &options.only,
             include_tests: options.include_tests,
+            more_targets: &more_targets,
             ..MetricsWanted::default()
         },
     )?;
