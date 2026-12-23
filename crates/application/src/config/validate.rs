@@ -12,6 +12,8 @@ use super::consts::{
     PLACEHOLDER_PATH, PREFIX_MARK, SCHEME_EXTRA_CHARS, SEVERITY_CHECKS, SWITCHABLE_CHECKS,
     UI_COOLDOWN_MIN_SECONDS, UNIT_MAX, UNIT_MIN, URL_SCHEME_SEPARATOR, keys,
 };
+use codeskimr_domain::{MODULE_NAME_SEPARATOR, NAME_SEPARATOR};
+
 use super::error::{ConfigError, Violation};
 use super::model::{
     Annotations, Budgets, Compare, Config, Conventions, Editor, Explain, Graph, KeySources,
@@ -291,14 +293,16 @@ fn check_layers(config: &Config) -> Result<(), ConfigError> {
     Ok(())
 }
 
-/// Whether two different layers list the very same namespace (ADR 0281). A namespace below
-/// another one of a different layer is an exception and stays allowed.
+/// Whether two different layers list the very same namespace (ADR 0281), `a.b` and `a::b` being
+/// the same. A namespace below another one of a different layer is an exception and stays
+/// allowed.
 fn shares_a_namespace(layers: &[LayerRule]) -> bool {
-    let mut owners: HashMap<&str, &str> = HashMap::new();
+    let mut owners: HashMap<String, &str> = HashMap::new();
     layers.iter().any(|rule| {
         rule.namespaces.iter().any(|namespace| {
+            let key = namespace.replace(MODULE_NAME_SEPARATOR, &NAME_SEPARATOR.to_string());
             owners
-                .insert(namespace, &rule.name)
+                .insert(key, &rule.name)
                 .is_some_and(|other| other != rule.name)
         })
     })

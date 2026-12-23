@@ -821,6 +821,15 @@ fn two_layers_must_not_list_the_very_same_namespace() {
 }
 
 #[test]
+fn the_two_separators_name_the_same_namespace() {
+    assert_rejected(&[(
+        "[[layers]]\nname = \"a\"\nnamespaces = [\"x::y\"]\n[[layers]]\nname = \"b\"\nnamespaces = [\"x.y\"]\n",
+        "layers",
+        Violation::MustNotShareNamespace,
+    )]);
+}
+
+#[test]
 fn a_namespace_below_the_namespace_of_another_layer_is_an_exception_that_stays_allowed() {
     let config = Config::resolve(&[project(
         "[[layers]]\nname = \"a\"\nnamespaces = [\"x\"]\n[[layers]]\nname = \"b\"\nnamespaces = [\"x::y\"]\n",
