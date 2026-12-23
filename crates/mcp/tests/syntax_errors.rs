@@ -13,6 +13,7 @@ fn args() -> SyntaxErrorsArgs {
     SyntaxErrorsArgs {
         project: None,
         limit: None,
+        offset: None,
     }
 }
 

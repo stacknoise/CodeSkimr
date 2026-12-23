@@ -14,9 +14,11 @@ export const ruleShares = shares;
 
 /** Reads the shares of the rules of a project. They come after the rules themselves, because the
  * count walks the references a second time; a failure only leaves the bars out. */
-export async function loadCoverage(project: number): Promise<void> {
+export async function loadCoverage(project: number, quiet = false): Promise<void> {
   const mine = ++latest;
-  setShares({});
+  if (!quiet) {
+    setShares({});
+  }
   try {
     const read = await runCommand<CoverageOut>(COMMAND.coverage, { project });
     if (mine === latest) {

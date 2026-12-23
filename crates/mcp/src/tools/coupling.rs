@@ -1,14 +1,12 @@
 //! `find_change_coupling` (ADR 0220).
 
-use codeskimr_application::access;
-use codeskimr_application::change_coupling::{CoupledPair, CouplingAsk, coupling_of};
+use codeskimr_application::change_coupling::{CoupledPair, CouplingAsk, LIMIT_MAX, coupling_of};
 use codeskimr_domain::Principal;
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{SnapshotInfo, Tools, to_json, truncation_notice};
+use super::{PageWindow, SnapshotInfo, Tools, to_json};
 use crate::args::CouplingArgs;
-use crate::consts::READ_TOOL_PERMISSION;
 use crate::error::{CodeReport, McpError};
 
 #[derive(Serialize)]
@@ -21,8 +19,22 @@ struct Answer {
     total: u32,
     /// Of them the pairs without a dependency in the code.
     hidden: u32,
+    /// The `offset` of the next page of `pairs`; nothing if the last pair is listed. Only the
+    /// strongest pairs up to the most the check reads can be paged.
+    next_offset: Option<usize>,
     pairs: Vec<CoupledPair>,
     notice: Option<CodeReport>,
+}
+
+/// The question of the call: the page is read from the start, up to its end and one more.
+fn ask_of(args: &CouplingArgs, window: PageWindow) -> CouplingAsk {
+    CouplingAsk {
+        window: args.window,
+        min_shared: args.min_shared,
+        only_hidden: args.only_hidden.unwrap_or_default(),
+        limit: Some(window.fetch_limit()),
+        ..CouplingAsk::default()
+    }
 }
 
 impl Tools {
@@ -39,16 +51,9 @@ impl Tools {
         principal: &Principal,
         args: &CouplingArgs,
     ) -> Result<Value, McpError> {
-        access::require(principal, READ_TOOL_PERMISSION)?;
-        let scope = self.scope(args.project)?;
-        let limit = self.apply_limit(args.limit);
-        let ask = CouplingAsk {
-            window: args.window,
-            min_shared: args.min_shared,
-            only_hidden: args.only_hidden.unwrap_or_default(),
-            limit: Some(limit.value),
-            ..CouplingAsk::default()
-        };
+        let (scope, window) =
+            self.paged_scope(*principal, (args.project, args.offset, args.limit))?;
+        let ask = ask_of(args, window);
         let report = coupling_of(
             (
                 self.history.as_ref(),
@@ -63,15 +68,18 @@ impl Tools {
         } else {
             report.total
         };
+        let readable = usize::try_from(shown.min(LIMIT_MAX)).unwrap_or(usize::MAX);
+        let next_offset = window.next_offset(readable);
+        let (pairs, _) = window.page_of(report.pairs);
         to_json(&Answer {
             snapshot: scope.info.clone(),
             scans: report.scans,
             skipped: report.skipped,
             total: report.total,
             hidden: report.hidden,
-            notice: (shown > limit.value)
-                .then(|| truncation_notice(limit.value, usize::try_from(shown).ok())),
-            pairs: report.pairs,
+            next_offset,
+            notice: window.notice(next_offset, usize::try_from(shown).ok()),
+            pairs,
         })
     }
 }

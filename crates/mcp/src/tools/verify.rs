@@ -567,6 +567,7 @@ impl Tools {
             &principal,
             &DiffArgs {
                 project: args.project,
+                since: args.since.clone(),
                 limit: args.limit,
                 ..DiffArgs::default()
             },
@@ -639,6 +640,7 @@ impl Tools {
                 &RulesArgs {
                     project: run.project,
                     limit: Some(self.max_limit()),
+                    offset: None,
                 },
             )
             .ok()?;

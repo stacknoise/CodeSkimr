@@ -10,7 +10,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::usages::{Place, place_of};
-use super::{AppliedLimit, SnapshotInfo, Tools, to_json, truncation_notice};
+use super::{PageWindow, SnapshotInfo, Tools, to_json};
 use crate::args::RenameArgs;
 use crate::consts::{ARG_NEW_NAME, READ_TOOL_PERMISSION};
 use crate::error::{CodeReport, McpError};
@@ -55,13 +55,20 @@ struct Answer {
     sites: Sites,
     conflicts: Vec<ConflictRow>,
     text_hits: Texts,
+    /// The `offset` of the next page of the places and the text lines; nothing if both end.
+    next_offset: Option<usize>,
     notice: Option<CodeReport>,
 }
 
-fn answer(scope_info: SnapshotInfo, found: &RenamePreview, limit: &AppliedLimit) -> Answer {
+fn answer(scope_info: SnapshotInfo, found: &RenamePreview, window: PageWindow) -> Answer {
     let rows = PreviewRows::of(found);
-    let max = usize::try_from(limit.value).unwrap_or(usize::MAX);
-    let cut = limit.clamped || found.sites_total > max || found.text.total > max;
+    let next_offset = [
+        window.next_offset(found.sites_total),
+        window.next_offset(found.text.total),
+    ]
+    .into_iter()
+    .flatten()
+    .min();
     Answer {
         snapshot: scope_info,
         symbol: place_of(&found.symbol.symbol),
@@ -85,7 +92,8 @@ fn answer(scope_info: SnapshotInfo, found: &RenamePreview, limit: &AppliedLimit)
             kinds: rows.kinds,
             items: rows.texts,
         },
-        notice: cut.then(|| truncation_notice(limit.value, None)),
+        next_offset,
+        notice: window.notice(next_offset, Some(found.sites_total.max(found.text.total))),
     }
 }
 
@@ -114,7 +122,7 @@ impl Tools {
         if !rename::is_valid_name(new_name) || new_name == found.symbol.name.as_str() {
             return Err(McpError::ArgumentsInvalid(ARG_NEW_NAME.to_owned()));
         }
-        let limit = self.apply_limit(args.limit);
+        let window = self.list_window(args.offset, args.limit);
         let root = rename::searchable_root(
             *principal,
             self.roots().root_of(&scope.project).map(|place| place.code),
@@ -132,9 +140,10 @@ impl Tools {
                 symbol: &found,
                 new_name,
                 text_root: root.as_ref(),
-                limit: usize::try_from(limit.value).unwrap_or(usize::MAX),
+                limit: window.limit,
+                offset: window.offset,
             },
         )?;
-        to_json(&answer(scope.info.clone(), &preview, &limit))
+        to_json(&answer(scope.info.clone(), &preview, window))
     }
 }

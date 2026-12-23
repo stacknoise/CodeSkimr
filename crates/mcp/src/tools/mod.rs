@@ -62,13 +62,17 @@ use codeskimr_application::test_reach::TestReach;
 use codeskimr_application::unused::UnusedSymbols;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
-    Principal, Project, ProjectId, QualifiedName, RiskLimits, Snapshot, SymbolId,
+    AgentWrite, ArchitectureWrite, Principal, Project, ProjectId, QualifiedName, RiskLimits,
+    Snapshot, SymbolId,
 };
 use codeskimr_i18n::Messages;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::consts::{ARG_DEPTH, ARG_SYMBOL, MIN_LIMIT, PARAM_PROJECT, READ_TOOL_PERMISSION};
+use crate::consts::{
+    ARG_DEPTH, ARG_SYMBOL, MIN_LIMIT, PARAM_PROJECT, READ_TOOL_PERMISSION, TOOL_EDIT_ARCHITECTURE,
+    TOOL_WRITE_INSTRUCTION,
+};
 use crate::error::{CodeReport, McpError};
 pub use conventions::conventions_answer;
 pub(crate) use refresh::{RefreshMode, RefreshReport};
@@ -288,6 +292,18 @@ impl Tools {
         }
     }
 
+    /// What a call that lists in pages needs, after the check of the permission `read`: the thing
+    /// `find` looks up (a project or a scope) and the window the caller asks for.
+    pub(crate) fn paged<T>(
+        &self,
+        principal: Principal,
+        (offset, limit): (Option<u32>, Option<u32>),
+        find: impl FnOnce(&Self) -> Result<T, McpError>,
+    ) -> Result<(T, PageWindow), McpError> {
+        access::require(&principal, READ_TOOL_PERMISSION)?;
+        Ok((find(self)?, self.list_window(offset, limit)))
+    }
+
     /// The project of a call that lists in pages and the window it asks for, after the check of
     /// the permission `read`.
     pub(crate) fn paged_project(
@@ -297,6 +313,15 @@ impl Tools {
     ) -> Result<(Project, PageWindow), McpError> {
         access::require(&principal, READ_TOOL_PERMISSION)?;
         Ok((self.project(project)?, self.list_window(offset, limit)))
+    }
+
+    /// The scope of a call that lists in pages and the window it asks for.
+    pub(crate) fn paged_scope(
+        &self,
+        principal: Principal,
+        args: (Option<u64>, Option<u32>, Option<u32>),
+    ) -> Result<(Scope, PageWindow), McpError> {
+        self.paged(principal, (args.1, args.2), |tools| tools.scope(args.0))
     }
 
     /// The window of a list that is read in pages: its limit as `apply_limit` holds it, and the
@@ -515,6 +540,31 @@ impl Tools {
         self.architecture.as_ref()
     }
 
+    /// The writing tools that the settings of the server's own project switch off: agents may not
+    /// write layers and rules (`architecture.agent_write` is `off`) or instructions (the setting
+    /// of the instructions is `off`), so the tool list does not offer the tool (ADR 0241,
+    /// addendum). A server without an own project, or a setting that cannot be read, hides
+    /// nothing; a call of a tool that is listed still answers with the code of the setting.
+    pub(crate) fn tools_switched_off(&self) -> Vec<&'static str> {
+        let Some(project) = self.default_project else {
+            return Vec::new();
+        };
+        let mut off = Vec::new();
+        if matches!(
+            self.architecture_edits().mode(project),
+            Ok(ArchitectureWrite::Off)
+        ) {
+            off.push(TOOL_EDIT_ARCHITECTURE);
+        }
+        if matches!(
+            self.instructions().agent_write(project),
+            Ok(AgentWrite::Off)
+        ) {
+            off.push(TOOL_WRITE_INSTRUCTION);
+        }
+        off
+    }
+
     pub(crate) fn instructions(&self) -> &InstructionService {
         self.instructions.as_ref()
     }
@@ -591,6 +641,38 @@ impl PageWindow {
     /// The entries of the window.
     pub(crate) fn take<T>(self, items: &[T]) -> impl Iterator<Item = &T> {
         items.iter().skip(self.offset).take(self.limit)
+    }
+
+    /// How many entries a port is asked for so that this window is full and one more shows that
+    /// the list goes on.
+    pub(crate) const fn fetch(self) -> usize {
+        self.offset.saturating_add(self.limit).saturating_add(1)
+    }
+
+    /// The limit of the window, as a number of the ports.
+    pub(crate) fn limit_u32(self) -> u32 {
+        u32::try_from(self.limit).unwrap_or(u32::MAX)
+    }
+
+    /// `fetch`, as the limit of a port.
+    pub(crate) fn fetch_limit(self) -> u32 {
+        u32::try_from(self.fetch()).unwrap_or(u32::MAX)
+    }
+
+    /// The window of a list that a port delivered from its start, at most `fetch` entries: the
+    /// entries of the page and the `offset` of the next one, if the list goes on.
+    pub(crate) fn page_of<T>(self, mut items: Vec<T>) -> (Vec<T>, Option<usize>) {
+        let next = self.next_offset(items.len());
+        items.drain(..self.offset.min(items.len()));
+        items.truncate(self.limit);
+        (items, next)
+    }
+
+    /// The notice that tells the caller its list was cut: it goes on, or it was read from `offset`
+    /// on, or its limit was held to the maximum. `total` is the length of the whole list, if known.
+    pub(crate) fn notice(self, next: Option<usize>, total: Option<usize>) -> Option<CodeReport> {
+        (next.is_some() || self.offset > 0 || self.clamped)
+            .then(|| truncation_notice(u32::try_from(self.limit).unwrap_or(u32::MAX), total))
     }
 }
 

@@ -4,14 +4,9 @@ import { openProject } from "../../shared/project/active";
 import { openReviews, resetReviews } from "../instructions/store";
 import { applyRequest, takeRequestedReview } from "../instructions/state";
 import { WAITING_POLL_MS } from "./consts";
+import { plainTitle } from "./title";
 import { WaitingInstructions } from "./WaitingInstructions";
-import {
-  clearWaiting,
-  plainTitle,
-  refreshWaiting,
-  waitingInstructionCount,
-  watchWaiting,
-} from "./waiting";
+import { clearWaiting, refreshWaiting, waitingInstructionCount, watchWaiting } from "./waiting";
 
 const run = vi.hoisted(() => vi.fn());
 const go = vi.hoisted(() => vi.fn());

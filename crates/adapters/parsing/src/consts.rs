@@ -526,6 +526,8 @@ pub const PAREN_CLOSE: char = ')';
 pub const FUNCTION_ARROW: &str = "->";
 /// The character that may be part of a member name besides letters and digits.
 pub const NAME_JOINER: char = '_';
+/// The character that ends the last word when a value is read name by name.
+pub const WORD_BREAK: char = ' ';
 /// The end of a statement, where the search for the closing bracket of `?[` stops.
 pub const STATEMENT_END: char = ';';
 

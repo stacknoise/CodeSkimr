@@ -1,10 +1,11 @@
-import { For } from "solid-js";
+import { For, type JSX } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { Select } from "../../shared/ui/Select";
 import { ALL, SEARCH_ID } from "./consts";
 import { mcpLive, setMcpLive } from "./store";
+import { splitClient } from "./names";
 import type { McpChoices, McpFilter } from "./types";
 import styles from "./McpLogScreen.module.css";
 import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
@@ -61,6 +62,35 @@ function TextFilters(props: { filter: McpFilter; set: (part: Partial<McpFilter>)
   );
 }
 
+/** The distinct non-empty values of one part of the clients of the log, as choices. */
+function distinct(clients: readonly string[], part: (client: string) => string) {
+  return [...new Set(clients.map(part))].filter((text) => text !== "").map(plain);
+}
+
+/** The dropdown of the client names and the one of the versions, each a filter of its own. */
+function ClientChoices(props: {
+  clients: readonly string[];
+  filter: McpFilter;
+  set: (part: Partial<McpFilter>) => void;
+}) {
+  return (
+    <>
+      <Choice
+        label={t(I18N_KEYS.MCP_LOG_FILTER_CLIENT)}
+        value={props.filter.client}
+        options={distinct(props.clients, (client) => splitClient(client).name)}
+        onChange={(client) => props.set({ client })}
+      />
+      <Choice
+        label={t(I18N_KEYS.MCP_LOG_FILTER_VERSION)}
+        value={props.filter.version}
+        options={distinct(props.clients, (client) => splitClient(client).version)}
+        onChange={(version) => props.set({ version })}
+      />
+    </>
+  );
+}
+
 /** The same text as value and as words. */
 const plain = (text: string) => ({ value: text, text });
 
@@ -71,18 +101,15 @@ export function Filters(props: {
   filter: McpFilter;
   projectName: (id: number) => string;
   onChange: (next: McpFilter) => void;
+  /** What stands at the right end of the same row, so that no row of its own is left empty. */
+  children?: JSX.Element;
 }) {
   const set = (part: Partial<McpFilter>) => props.onChange({ ...props.filter, ...part });
   const projects = () =>
     props.choices.projects.map((id) => ({ value: String(id), text: props.projectName(id) }));
   return (
     <div class={styles.filters}>
-      <Choice
-        label={t(I18N_KEYS.MCP_LOG_FILTER_CLIENT)}
-        value={props.filter.client}
-        options={props.choices.clients.map(plain)}
-        onChange={(client) => set({ client })}
-      />
+      <ClientChoices clients={props.choices.clients} filter={props.filter} set={set} />
       <Choice
         label={t(I18N_KEYS.MCP_LOG_FILTER_TOOL)}
         value={props.filter.tool}
@@ -96,6 +123,7 @@ export function Filters(props: {
         onChange={(project) => set({ project })}
       />
       <TextFilters filter={props.filter} set={set} />
+      {props.children}
     </div>
   );
 }

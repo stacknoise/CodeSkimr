@@ -58,6 +58,7 @@ impl Workspace {
         files: impl Iterator<Item = &'f SourceFile> + Clone,
         reach: &mut Reach,
     ) {
+        reach.package_names = self.by_name.keys().cloned().collect();
         let languages = self.languages(files.clone());
         reach.package_of = files
             .filter_map(|file| {

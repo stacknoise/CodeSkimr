@@ -12,6 +12,7 @@ mcp-log-table-label = Calls through MCP
 mcp-log-filter-client = Client
 mcp-log-filter-tool = Tool
 mcp-log-filter-project = Project
+mcp-log-filter-version = Version
 mcp-log-filter-all = All
 mcp-log-filter-errors = Errors only
 mcp-log-filter-search = Search in symbol and parameters

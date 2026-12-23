@@ -21,6 +21,7 @@ fn search(query: &str, kind: Option<&str>, limit: Option<u32>) -> SearchArgs {
         kind: kind.map(str::to_owned),
         project: None,
         limit,
+        offset: None,
     }
 }
 
@@ -41,6 +42,7 @@ fn usages_of(text: &str) -> UsagesArgs {
         include_tests: None,
         project: None,
         limit: None,
+        offset: None,
     }
 }
 
@@ -50,6 +52,7 @@ fn impact_of(text: &str) -> ImpactArgs {
         symbol: text.to_owned(),
         project: None,
         limit: None,
+        offset: None,
     }
 }
 
@@ -78,6 +81,21 @@ fn search_says_so_when_more_hits_exist_than_the_limit() {
         .unwrap();
     assert_eq!(count(&answer, "hits"), 1);
     assert_eq!(answer["notice"]["code"], "MCP-501");
+}
+
+#[test]
+fn search_is_read_in_pages_with_next_offset() {
+    let first = tools()
+        .search_symbols(&owner(), &search("order", None, Some(1)))
+        .unwrap();
+    assert_eq!(first["next_offset"], 1);
+    let args = SearchArgs {
+        offset: Some(1),
+        ..search("order", None, Some(1))
+    };
+    let second = tools().search_symbols(&owner(), &args).unwrap();
+    assert_eq!(count(&second, "hits"), 1);
+    assert_ne!(first["hits"][0]["id"], second["hits"][0]["id"]);
 }
 
 #[test]

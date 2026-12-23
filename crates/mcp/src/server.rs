@@ -119,6 +119,7 @@ fn definition_with<A: JsonSchema + 'static>(
             .map_err(CodedError::caused_by)?;
         shape::add_properties(&mut tool, (&detail, &fields));
     }
+    crate::profile::slim_schema(&mut tool);
     Ok(tool)
 }
 
@@ -718,19 +719,27 @@ impl ServerHandler for McpServer {
         _context: RequestContext<RoleServer>,
     ) -> impl Future<Output = Result<ListToolsResult, ErrorData>> + Send + '_ {
         // Only the tools the caller may run, so the list is no oracle either (ADR 0044).
-        let tools = self
-            .definitions
-            .iter()
-            .filter(|tool| {
-                self.switched_on()
-                    && access::require(&self.principal, required_permission(&tool.name)).is_ok()
+        let tools = Arc::clone(&self.tools);
+        async move {
+            // The settings are read from the database: off the thread of the protocol.
+            let switched_off = tokio::task::spawn_blocking(move || tools.tools_switched_off())
+                .await
+                .unwrap_or_default();
+            let tools = self
+                .definitions
+                .iter()
+                .filter(|tool| {
+                    self.switched_on()
+                        && !switched_off.contains(&tool.name.as_ref())
+                        && access::require(&self.principal, required_permission(&tool.name)).is_ok()
+                })
+                .cloned()
+                .collect();
+            Ok(ListToolsResult {
+                tools,
+                ..ListToolsResult::default()
             })
-            .cloned()
-            .collect();
-        std::future::ready(Ok(ListToolsResult {
-            tools,
-            ..ListToolsResult::default()
-        }))
+        }
     }
 
     fn list_resources(

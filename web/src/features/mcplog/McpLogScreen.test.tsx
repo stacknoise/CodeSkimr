@@ -116,6 +116,20 @@ describe("the screen MCP log", () => {
     );
   });
 
+  it("filters the client by its name only and offers the version as a filter of its own", async () => {
+    serveLog();
+    render(() => <McpLogScreen />);
+    await screen.findByRole("table");
+    const names = Array.from(screen.getByLabelText("Client").querySelectorAll("option")).map(
+      (option) => option.textContent,
+    );
+    expect(names).toEqual(["All", "claude-code", "cursor"]);
+    fireEvent.change(screen.getByLabelText("Client"), { target: { value: "cursor" } });
+    await waitFor(() => expect(lastListBody().client).toBe("cursor"));
+    fireEvent.change(screen.getByLabelText("Version"), { target: { value: "0.4" } });
+    await waitFor(() => expect(lastListBody().client_version).toBe("0.4"));
+  });
+
   it("sorts the column Version by the stored client text, which the server knows", async () => {
     serveLog();
     render(() => <McpLogScreen />);
