@@ -88,3 +88,6 @@ review-entry-copy = Copy details
 waiting-instructions-section = Instructions for approval
 waiting-instructions-line = Instruction waits for approval
 waiting-instructions-open = Review
+
+decided-instruction-approved = Instruction approved { $when }
+decided-instruction-rejected = Instruction rejected { $when }

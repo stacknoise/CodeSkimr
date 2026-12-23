@@ -466,3 +466,32 @@ Weitere Hinweise zur Seite:
 ## Während ein Scan läuft
 
 Ein Scan eines Projekts, ob im Browser, in einer Konsole, im Watch-Modus oder durch einen Agenten, hält die Datenbank des Projekts eine Weile besetzt. Solange sind die Knöpfe, die dort schreiben, ausgegraut, und der Tooltip sagt „Während des Scans nicht möglich.“: Notizen und Aufgaben anlegen, ändern, löschen und abhaken, ein Symbol als kritisch markieren, Hinweise verwerfen und das Projekt umbenennen. Ein Projekt entfernen geht nicht, solange ein Scan eines anderen Programms läuft. Die Statistik lädt in dieser Zeit nicht; der Bildschirm sagt das und lädt von selbst, sobald der Scan endet. Alles, was nur liest, etwa Explorer, Suche und Verwendungen, funktioniert weiter.
+
+## Wenn ein Scan endet, während eine Ansicht offen ist
+
+Die Ansichten, die Sie offen haben, folgen einem Scan von selbst, egal ob er im Browser, auf der Konsole oder über einen Agenten lief. Was sich geändert hat, leuchtet kurz auf, damit Sie auf einen Blick sehen, was der Scan getan hat. Dabei bewegt sich nichts: Kein Abstand, keine Ausrichtung und keine Spaltenbreite ändert sich.
+
+### So öffnen
+
+Es gibt nichts zu öffnen. Es wirkt im Explorer, in der Änderungsansicht, im Symbolvergleich, in der Statistik, in der Abhängigkeitskarte, bei den Brücken, im Drift, bei den Regeln und bei den Verwendungen. Der Schalter steht unter „Einstellungen“, Reiter „Aussehen“, im Feld „Änderungen nach einem Scan“.
+
+### Bedienung
+
+- **Schalter „Änderungen eines Scans markieren“**: standardmäßig an. Aus lesen die Ansichten trotzdem neu, sie malen nur keine Markierungen. Die Wahl bleibt in diesem Browser gespeichert, wie das Farbschema.
+- **Ein Klick auf einen markierten Eintrag** nimmt seine Markierung weg.
+- **Die Ansicht verlassen** nimmt alle Markierungen dieser Ansicht weg, damit keine andere Ansicht den Scan verpasst zu haben scheint.
+- **Offene Fenster**: Solange ein Fenster offen ist, zum Beispiel zum Bearbeiten einer Regel, wartet die Ansicht und liest erst nach dem Schließen neu.
+
+### Was Sie ablesen können
+
+| Frage                                                    | Antwort                                                                                                                               |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Was bedeutet eine grüne Markierung?                      | Der Eintrag ist neu: ein Typ, eine Codezeile, ein Kasten, eine Verbindung oder eine Zeile einer Rangliste.                            |
+| Was bedeutet eine gelbe Markierung?                      | Der Eintrag hat sich geändert: andere Kennzahlen, anderer Text.                                                                       |
+| Was bedeutet eine rote, blasse Markierung?               | Der Eintrag ist weg. Der Explorer lässt entfernte Typen an ihrem Platz, bis Sie die Ansicht verlassen.                                |
+| Warum leuchtet nichts einzeln, obwohl viel geändert ist? | Ein Scan, der sehr viel geändert hat, markiert nichts einzeln, damit Markierungen aussagekräftig bleiben.                             |
+| Warum liest die Seite Konventionen nicht von selbst neu? | Ihre Prüfung ist aufwendig. Die Seite sagt „Geprüft um …, vor dem letzten Scan“, wenn sich die Dateien seither geändert haben können. |
+
+### Beispiel
+
+Sie arbeiten im Explorer, während ein Agent das Projekt über MCP scannt. Wenn der Scan endet, lesen der Baum und der offene Code ohne Aufblitzen neu. Eine neue Klasse und die geänderten Zeilen der offenen Methode leuchten kurz, ein Balken am Rand bleibt, bis Sie die Klasse anklicken oder die Ansicht verlassen.

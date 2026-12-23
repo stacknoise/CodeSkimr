@@ -202,3 +202,6 @@ export const HIT_LIST_ATTRIBUTE = "data-hit-list";
 export const HIT_ROW_ATTRIBUTE = "data-hit-row";
 /** Room that a fitted column keeps beside its longest content, in pixels. */
 export const FIT_SLACK_PX = 2;
+
+/** Command that finds the symbol of the newest scan with a qualified name. */
+export const LOCATE_COMMAND = "explorer.locate";

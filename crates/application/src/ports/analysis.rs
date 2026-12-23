@@ -258,6 +258,10 @@ pub struct Reach {
     /// For each package the packages whose symbols its files may use: itself, its dependencies and
     /// theirs. A file of no package reaches everything.
     pub units: Vec<HashSet<usize>>,
+    /// The names of the packages of the project, as the first segment of an import writes them
+    /// (`codeskimr_domain` in `use codeskimr_domain::Span`): every other first segment names a
+    /// library.
+    pub package_names: HashSet<String>,
 }
 
 /// Fingerprints a piece of code that is not part of a scanned file, for `find_similar_code`

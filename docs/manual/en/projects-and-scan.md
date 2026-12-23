@@ -466,3 +466,32 @@ More about the page:
 ## While a scan runs
 
 A scan of a project, whether it runs in the browser, in a console, in watch mode or through an agent, holds the project's database for a while. Meanwhile the buttons that write there are greyed out, and the tooltip says "Not possible while a scan is running.": adding, changing, deleting and ticking notes and tasks, marking a symbol as critical, dismissing alerts and renaming the project. Removing a project is off while a scan of another program runs. The statistics do not load meanwhile; the screen says so and loads by itself when the scan has ended. Everything that only reads, such as the explorer, the search and the usages, keeps working.
+
+## When a scan ends while a view is open
+
+The views you have open follow a scan by themselves, whether it ran in the browser, on the console or through an agent. What changed lights up briefly, so you see at a glance what the scan did, and nothing moves: no spacing, no alignment and no column width changes.
+
+### How to open
+
+There is nothing to open. It works in the explorer, the change view, the comparison of symbols, the statistics, the dependency map, the bridges, the drift, the rules and the usages. The switch is in "Settings", tab "Appearance", in the panel "Changes after a scan".
+
+### Controls
+
+- **Switch "Mark what a scan changed"**: on by default. Off, the views still read again, they only draw no marks. The choice is kept in this browser, like the theme.
+- **A click on a marked item** takes its mark away.
+- **Leaving the view** takes all its marks away, so that no other view seems to have missed the scan.
+- **Open windows**: while a window is open, for example to edit a rule, the view waits and reads again when you close it.
+
+### What you can read
+
+| Question                                                | Answer                                                                                                      |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| What does a green mark mean?                            | The item is new: a type, a code line, a box, a link or a row of a ranking.                                  |
+| What does a yellow mark mean?                           | The item changed: other figures, other text.                                                                |
+| What does a red, faded mark mean?                       | The item is gone. The explorer keeps removed types in their place until you leave the view.                 |
+| Why does a whole view glow nowhere in particular?       | A scan that changed very many things marks none of them singly, so that marks stay meaningful.              |
+| Why does the conventions page not read again by itself? | Its check is expensive. It says "Checked at …, before the last scan" when the files may have changed since. |
+
+### Example
+
+You work in the explorer while an agent scans the project through MCP. When the scan ends, the tree and the open code read again without a flash. A new class and the changed lines of the open method glow for a moment, a bar at the edge stays until you click the class or leave the view.

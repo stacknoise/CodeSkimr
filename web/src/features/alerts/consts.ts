@@ -116,3 +116,13 @@ export const WAITING_POLL_MS = 15000;
 /** Characters of the title of a waiting instruction in the drawer, and the mark of a cut. */
 export const TITLE_MAX = 60;
 export const CLIP_MARK = "…";
+
+/** Where the decisions on instructions are kept in this browser, how many are kept for each
+ * project, and the two results. */
+export const DECIDED_STORAGE_KEY = "codeskimr.decided-instructions";
+export const DECIDED_KEEP = 50;
+export const DECISION = { approved: "approved", rejected: "rejected" } as const;
+export type Decision = (typeof DECISION)[keyof typeof DECISION];
+
+/** What the browser holds when nothing was kept: an empty object as text. */
+export const EMPTY_STORE = "{}";

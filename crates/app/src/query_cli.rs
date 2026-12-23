@@ -427,6 +427,7 @@ fn constants_args(query: &ConstantsQuery) -> ConstantsArgs {
         query: query.query.clone(),
         project: None,
         limit: query.limit,
+        offset: None,
     }
 }
 
@@ -448,6 +449,7 @@ fn similar_args(query: &SimilarQuery) -> Result<SimilarArgs, McpError> {
         min_similarity_percent: query.min_similarity,
         project: None,
         limit: query.limit,
+        offset: None,
     })
 }
 
@@ -457,6 +459,7 @@ fn rename_args(query: &RenameQuery) -> RenameArgs {
         new_name: query.new_name.clone(),
         project: None,
         limit: query.limit,
+        offset: None,
     }
 }
 
@@ -473,6 +476,7 @@ fn modules_args(query: &ModulesQuery) -> DependenciesArgs {
         include_tests: None,
         project: None,
         limit: query.limit,
+        offset: None,
     }
 }
 
@@ -480,6 +484,7 @@ fn rules_args(query: &RulesQuery) -> RulesArgs {
     RulesArgs {
         project: None,
         limit: query.limit,
+        offset: None,
     }
 }
 
@@ -490,6 +495,7 @@ fn coupling_args(query: &CouplingQuery) -> CouplingArgs {
         min_shared: query.min_shared,
         only_hidden: Some(query.hidden),
         limit: query.limit,
+        offset: None,
     }
 }
 
@@ -501,6 +507,7 @@ fn patterns_args(query: &PatternsQuery) -> PatternsArgs {
         sort: query.sort.clone(),
         descending: Some(query.descending),
         limit: query.limit,
+        offset: None,
     }
 }
 
@@ -538,6 +545,7 @@ fn search_args(query: &SymbolsQuery) -> SearchArgs {
         kind: query.kind.clone(),
         project: None,
         limit: query.limit,
+        offset: None,
     }
 }
 
@@ -549,6 +557,7 @@ fn usages_args(query: &UsagesQuery) -> UsagesArgs {
         include_tests: Some(query.include_tests),
         project: None,
         limit: query.limit,
+        offset: None,
     }
 }
 
@@ -568,6 +577,7 @@ fn impact_args(query: &ImpactQuery) -> ImpactArgs {
         symbol: query.symbol.clone(),
         project: None,
         limit: query.limit,
+        offset: None,
     }
 }
 

@@ -11,7 +11,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::usages::{Place, direction_label, parse_direction, place, place_of};
-use super::{Scope, SnapshotInfo, Tools, parse_key, to_json, truncation_notice};
+use super::{Scope, SnapshotInfo, Tools, parse_key, to_json};
 use crate::args::ReachableArgs;
 use crate::consts::{ARG_DEPTH, READ_TOOL_PERMISSION};
 use crate::error::{CodeReport, McpError};
@@ -36,6 +36,8 @@ struct Answer {
     /// Steps deep that were searched.
     depth: u32,
     total: usize,
+    /// The `offset` of the next page of `symbols`; nothing if the last symbol is listed.
+    next_offset: Option<usize>,
     symbols: Vec<Reached>,
     /// `true` if a limit stopped the walk before it was done.
     cut: bool,
@@ -64,11 +66,11 @@ impl Tools {
         let scope = self.scope(args.project)?;
         let start = self.find_symbol(&scope, &args.symbol)?;
         let outcome = self.walk_calls(&scope, &start, direction, args)?;
-        let limit = self.apply_limit(args.limit);
+        let window = self.list_window(args.offset, args.limit);
         let total = outcome.reached.len();
-        let shown = usize::try_from(limit.value).unwrap_or(total);
+        let next_offset = window.next_offset(total);
         let mut symbols = Vec::new();
-        for reached in outcome.reached.iter().take(shown) {
+        for reached in window.take(&outcome.reached) {
             symbols.push(self.describe(&scope, reached)?);
         }
         to_json(&Answer {
@@ -77,7 +79,8 @@ impl Tools {
             direction: direction_label(direction),
             depth: outcome.depth,
             total,
-            notice: (total > symbols.len()).then(|| truncation_notice(limit.value, Some(total))),
+            next_offset,
+            notice: window.notice(next_offset, Some(total)),
             symbols,
             cut: outcome.cut,
         })

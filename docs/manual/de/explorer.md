@@ -20,6 +20,7 @@ Die Abschnitte unten beschreiben jeden dieser Schritte.
 Schicht, Namensraum, Typ; unter einem Typ die Gruppen „Felder usw.“ und „Methoden“ sowie verschachtelte Typen mit ihren Membern. Typen, die zu keiner Schicht gehören, stehen zuletzt. Am Anfang ist alles zugeklappt und die Übersicht des Projekts zu sehen.
 
 - Ein Klick auf das Dreieck klappt nur auf oder zu. Ein Klick auf einen nicht gewählten Typ wählt ihn aus; ein Klick auf den gewählten Typ klappt ihn auf oder zu. Gruppen klappen von selbst auf und zu. Eine Auswahl ändert nie, was sonst offen ist.
+- Auf jeder Ebene des Baums stehen die Einträge alphabetisch (ohne Unterschied bei Groß- und Kleinschreibung): Namensräume, Typen und die Member in ihren Gruppen. Die Schichten behalten die Reihenfolge der Konfiguration.
 - Der Filter über dem Baum behält die Typen, deren Name den Text enthält, mit aufgeklappter Schicht und aufgeklapptem Namensraum.
 - Tasten: `↑` `↓` bewegen, `→` klappt auf (oder geht zum ersten Kind), `←` klappt zu (oder geht zum Elternknoten), `Pos1` und `Ende` springen, `Enter` und `Leertaste` wählen oder klappen, `Strg+←` klappt alles zu, `Strg+.` zeigt die Auswahl.
 - Am rechten Rand zeigt der Baum zwei Spalten mit Kopf: **Sprachen** (Kürzel der Sprachen) und **Anzahl**. Ziehen Sie den Griff links neben einem Spaltenkopf (oder nutzen Sie die Pfeiltasten), um die Spalte zu verbreitern oder zu verschmälern; ein Doppelklick stellt die Standardbreite wieder her. Die Breiten bleiben gespeichert. Bei schmalem Baum behalten die Zahlen ihren Platz, die Sprachkürzel weichen zuerst.
