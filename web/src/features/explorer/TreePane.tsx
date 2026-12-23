@@ -211,6 +211,7 @@ function Item(props: {
       aria-level={row().depth + 1}
       aria-setsize={props.place?.size}
       aria-posinset={props.place?.position}
+      aria-description={row().signature}
       aria-selected={selected(row()) ? TRUE : undefined}
       aria-expanded={row().expandable ? row().open : undefined}
       onClick={() => activate(row(), props.actions)}

@@ -149,6 +149,8 @@ interface Context {
   labels: TreeLabels;
   filtering: boolean;
   matches: (name: string) => boolean;
+  /** `matching` of the segments counted so far in this build, so a segment is counted once. */
+  counted: Map<Segment, number>;
 }
 
 /** A type inside a type is a row of its own, so it can be opened and shown; its member count
@@ -350,15 +352,21 @@ export function segmentsOf(spaces: readonly NamespaceNode[]): Segment[] {
 /** How many symbols below a segment, itself included, match the filter: its types, and the
  * constants and functions that its module and holders hold (a Rust `mod tests` has no type). */
 function matching(node: Segment, ctx: Context): number {
+  const known = ctx.counted.get(node);
+  if (known !== undefined) {
+    return known;
+  }
   const types = node.types.filter((type) => ctx.matches(type.name)).length;
   const held = holdersOf(node).reduce(
     (sum, one) => sum + (ctx.filtering ? matchingMembers(one, ctx).length : one.members),
     0,
   );
-  return [...node.children.values()].reduce(
+  const total = [...node.children.values()].reduce(
     (sum, child) => sum + matching(child, ctx),
     types + held,
   );
+  ctx.counted.set(node, total);
+  return total;
 }
 
 /** Whether a segment has a row: a type below it matches, or it is a module whose name does
@@ -485,14 +493,10 @@ function layerRows(layer: LayerNode, index: number, ctx: Context, flat: boolean)
   }
   const key = layerKey(layer.name);
   const open = ctx.filtering || ctx.expanded.has(key);
-  const types = layer.namespaces.reduce(
-    (sum, space) =>
-      sum + space.types.length + spaceHolders(space).reduce((one, held) => one + held.members, 0),
-    0,
-  );
+  const found = roots.reduce((sum, root) => sum + matching(root, ctx), 0);
   const row: TreeRow = {
     ...blankRow(key, ROW.layer, 0, layer.name || ctx.labels.noLayer),
-    meta: String(types),
+    meta: String(found),
     languages: languagesOf(layer.namespaces.flatMap(spaceNodes)),
     layerIndex: index,
     expandable: true,
@@ -523,6 +527,7 @@ export function buildRows(
     labels,
     filtering: needle !== "",
     matches: (name) => name.toLowerCase().includes(needle),
+    counted: new Map(),
   };
   // Without any layer the "no layer" row would only be a lid on everything: the namespaces
   // stand at the top instead.
