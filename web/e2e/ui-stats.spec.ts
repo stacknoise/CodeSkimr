@@ -1,23 +1,17 @@
 // The statistics of a project (ADR 0081). Runs after ui-search.spec.ts: the worker shares one
 // server and every scan adds a project.
 //
-// `UPDATE_SCREENSHOTS=1` writes the screen to docs/screenshots/ in all three themes.
-import path from "node:path";
+// The screens of the manual are taken in ui-showcase.spec.ts, on a project that fills them.
 import type { Page } from "@playwright/test";
 import {
   expect,
   keepLaunchFile,
   openScannedProject,
   SCAN_MS,
-  shot,
   test,
   watchPolicy,
   type Harness,
 } from "./fixtures";
-
-const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots");
-const THEMES = ["hell", "petrol", "dunkel"];
-const VIEWPORT = { width: 1440, height: 900 };
 
 /** A price that is used twice, a helper nobody uses and a method with a few branches. */
 const SOURCE = `namespace Shop;
@@ -80,16 +74,4 @@ test.describe("the statistics", () => {
     await expect(page.getByRole("heading", { name: "Sum" })).toBeVisible();
     expect(await violations()).toEqual([]);
   });
-
-  for (const theme of THEMES) {
-    test(`look right in the theme ${theme}`, async ({ page, harness }, info) => {
-      await page.setViewportSize(VIEWPORT);
-      await page.addInitScript((name) => localStorage.setItem("codeskimr.theme", name), theme);
-      await openStatistics(page, harness, `statsview${theme}`);
-      await shot(page, SHOTS, `stats-${theme}`, info);
-      await page.getByRole("tab", { name: "Complexity" }).click();
-      await expect(page.getByRole("img", { name: /How complex/ })).toBeVisible();
-      await shot(page, SHOTS, `stats-complexity-${theme}`, info);
-    });
-  }
 });

@@ -6,7 +6,9 @@
 // the mocks are sample data and are not compared. Deviations that are known and chosen are in
 // docs/ui.md; they are not listed here, so a new one fails the test.
 //
-// `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/visual/ for the review by eye.
+// `UPDATE_SCREENSHOTS=1` writes the screens that stay here to docs/screenshots/visual/ (settings,
+// annotations, alerts, board, frame). The screens of the explorer, the search, the usages, the
+// dependencies and the project page are taken in ui-showcase.spec.ts on a project that fills them.
 // Runs after ui-usages.spec.ts: the worker shares one server and every scan adds a project.
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -217,7 +219,6 @@ for (const theme of THEMES) {
       await expect(row).toBeVisible();
       const mock = await openProjectMock(page, "uebersicht");
       await compare(page, mock, PROJECT_PAGE);
-      await shot(page, SHOTS, `projects-${theme}`, info);
     });
 
     test("Explorer (2)", async ({ page, harness }, info) => {
@@ -244,7 +245,6 @@ for (const theme of THEMES) {
           only: ["x", "width"],
         },
       ]);
-      await shot(page, SHOTS, `explorer-${theme}`, info);
     });
 
     test("Quick search (4)", async ({ page, harness }, info) => {
@@ -273,7 +273,6 @@ for (const theme of THEMES) {
           only: ["x", "width"],
         },
       ]);
-      await shot(page, SHOTS, `search-${theme}`, info);
     });
 
     test("Settings (13)", async ({ page, harness }, info) => {
@@ -308,7 +307,6 @@ for (const theme of THEMES) {
       await expect(page.getByRole("heading", { name: "Scan finished" })).toBeVisible();
       const mock = await openProjectMock(page, "fertig");
       await compare(page, mock, PROJECT_PAGE);
-      await shot(page, SHOTS, `scan-${theme}`, info);
     });
 
     test("Usages (6)", async ({ page, harness }, info) => {
@@ -330,7 +328,6 @@ for (const theme of THEMES) {
         },
         { name: "side panel", mock: "nav ~ aside", real: "main aside" },
       ]);
-      await shot(page, SHOTS, `usages-${theme}`, info);
     });
 
     test("Annotations in the explorer (14)", async ({ page, harness }, info) => {
@@ -401,7 +398,6 @@ for (const theme of THEMES) {
         },
         { name: "side panel", mock: "nav ~ aside", real: "main aside" },
       ]);
-      await shot(page, SHOTS, `graph-${theme}`, info);
     });
   });
 }
