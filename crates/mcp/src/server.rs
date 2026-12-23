@@ -778,6 +778,7 @@ impl ServerHandler for McpServer {
         request: ReadResourceRequestParams,
         context: RequestContext<RoleServer>,
     ) -> Result<ReadResourceResponse, ErrorData> {
+        let _running = self.running.begin();
         self.read_blocking(request.uri, &context)
             .await
             .map(Into::into)

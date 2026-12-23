@@ -11,12 +11,12 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::task::{Context, Poll};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tokio::io::{AsyncRead, ReadBuf};
 use tokio::time::{Sleep, sleep};
 
-use crate::consts::DRAIN_POLL_MS;
+use crate::consts::{DRAIN_MAX_MS, DRAIN_POLL_MS};
 
 /// How many calls run right now.
 #[derive(Clone, Default)]
@@ -50,16 +50,32 @@ pub struct AfterCalls<R> {
     inner: R,
     running: Running,
     wait: Option<Pin<Box<Sleep>>>,
+    limit: Duration,
+    ended: Option<Instant>,
 }
 
 impl<R> AfterCalls<R> {
-    /// Wraps `inner`.
+    /// Wraps `inner`; the end waits at most [`DRAIN_MAX_MS`].
     pub fn new(inner: R, running: Running) -> Self {
+        Self::with_limit(inner, running, Duration::from_millis(DRAIN_MAX_MS))
+    }
+
+    /// Wraps `inner`; the end waits at most `limit` for the calls that run.
+    pub fn with_limit(inner: R, running: Running, limit: Duration) -> Self {
         Self {
             inner,
             running,
             wait: None,
+            limit,
+            ended: None,
         }
+    }
+}
+
+impl<R> AfterCalls<R> {
+    /// Whether the input ended longer ago than the limit allows.
+    fn over_limit(&mut self) -> bool {
+        self.ended.get_or_insert_with(Instant::now).elapsed() >= self.limit
     }
 }
 
@@ -75,13 +91,17 @@ impl<R: AsyncRead + Unpin> AsyncRead for AfterCalls<R> {
                 return Poll::Pending;
             }
             this.wait = None;
-            if this.running.count() == 0 {
+            if this.running.count() == 0 || this.over_limit() {
                 return Poll::Ready(Ok(()));
             }
         }
         let before = buf.filled().len();
         match Pin::new(&mut this.inner).poll_read(cx, buf) {
-            Poll::Ready(Ok(())) if buf.filled().len() == before && this.running.count() > 0 => {
+            Poll::Ready(Ok(()))
+                if buf.filled().len() == before
+                    && this.running.count() > 0
+                    && !this.over_limit() =>
+            {
                 let mut wait = Box::pin(sleep(Duration::from_millis(DRAIN_POLL_MS)));
                 if wait.as_mut().poll(cx).is_ready() {
                     cx.waker().wake_by_ref();
@@ -121,6 +141,17 @@ mod tests {
         writer.shutdown().await.unwrap();
         assert!(!finished(&mut reader, WAIT_MS).await);
         drop(call);
+        assert!(finished(&mut reader, LIMIT_MS).await);
+    }
+
+    #[tokio::test]
+    async fn the_end_comes_after_the_limit_although_a_call_runs() {
+        let (mut writer, reader) = duplex(BYTES);
+        let running = Running::default();
+        let mut reader =
+            AfterCalls::with_limit(reader, running.clone(), Duration::from_millis(WAIT_MS));
+        let _call = running.begin();
+        writer.shutdown().await.unwrap();
         assert!(finished(&mut reader, LIMIT_MS).await);
     }
 

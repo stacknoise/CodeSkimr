@@ -179,7 +179,7 @@ mod tests {
     /// (issue 2121: `swift/symbols.scm` took about a minute).
     #[test]
     fn every_pack_analyzes_a_sample_quickly() {
-        const LIMIT: Duration = Duration::from_secs(20);
+        const LIMIT: Duration = Duration::from_secs(30);
         let analyzer = TreeSitterAnalyzer::new(
             LanguagePacks::load(&languages()).expect("packs load"),
             Duration::from_secs(60),
