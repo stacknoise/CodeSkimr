@@ -6,10 +6,9 @@ import { applyRequest, currentPage } from "../instructions/state";
 import { OtherProjects } from "./OtherProjects";
 import { otherProjectsWaiting, refreshOthers, resetOthers } from "./others";
 
-const run = vi.hoisted(() => vi.fn());
-const go = vi.hoisted(() => vi.fn());
-vi.mock("../../shared/api/commands", () => ({ runCommand: run }));
+const { run, go } = vi.hoisted(() => ({ run: vi.fn(), go: vi.fn() }));
 vi.mock("../../app/router", () => ({ navigate: go }));
+vi.mock("../../shared/api/commands", () => ({ runCommand: run }));
 
 const ANSWER = {
   projects: [
