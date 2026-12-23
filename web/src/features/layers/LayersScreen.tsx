@@ -3,7 +3,7 @@ import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { refreshProjects } from "../projects/projects";
-import { NEW_NAME_FIELD_ID } from "./consts";
+import { NEW_NAME_FIELD_ID, PX } from "./consts";
 import {
   addLayer,
   addToLayer,
@@ -11,6 +11,7 @@ import {
   removeLayer,
   removeNamespace,
   renameLayer,
+  setLevel,
 } from "./draft";
 import { LayerList, type LayerActions } from "./LayerList";
 import {
@@ -29,6 +30,10 @@ import {
   saveLayers,
   setLayersDraft,
 } from "./layers";
+import { Splitter } from "../../shared/layout/Splitter";
+import { ORIENTATION, SIDE } from "../../shared/layout/consts";
+import { pickerWidth, previewWidth } from "./layout";
+import { LevelPreview } from "./LevelPreview";
 import { NamespacePicker } from "./NamespacePicker";
 import { openSuggest, suggestOpen } from "./suggest";
 import { SuggestDialog } from "./SuggestDialog";
@@ -36,6 +41,7 @@ import type { LayersData } from "./types";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { Button, PrimaryButton } from "../../shared/ui/Button";
 import styles from "./LayersScreen.module.css";
+import { cx } from "../../shared/ui/cx";
 import { TextInput } from "../../shared/ui/TextInput";
 
 /** The choice, the name of a new layer, and what they do together. */
@@ -50,6 +56,7 @@ function useChoice() {
   const actions: LayerActions = {
     onRename: (index, next) => setLayersDraft(renameLayer(layersDraft(), index, next)),
     onMove: (index, step) => setLayersDraft(moveLayer(layersDraft(), index, step)),
+    onLevel: (index, level) => setLayersDraft(setLevel(layersDraft(), index, level)),
     onRemove: (index) => setLayersDraft(removeLayer(layersDraft(), index)),
     onRemoveNamespace: (index, prefix) =>
       setLayersDraft(removeNamespace(layersDraft(), index, prefix)),
@@ -96,7 +103,7 @@ function NewLayerRow(props: { choice: Choice }) {
 function PickerPanel(props: { data: LayersData; choice: Choice }) {
   const { choice } = props;
   return (
-    <section class={styles.panel}>
+    <section class={styles.panel} style={{ width: `${pickerWidth.size()}${PX}` }}>
       <h2>{t(I18N_KEYS.LAYERS_NAMESPACES_TITLE)}</h2>
       <p class={styles.note}>{t(I18N_KEYS.LAYERS_NAMESPACES_NOTE)}</p>
       <Show
@@ -133,11 +140,14 @@ function Editor(props: { data: LayersData; project: number }) {
       </Show>
       <div class={styles.columns}>
         <PickerPanel data={props.data} choice={choice} />
-        <section class={styles.panel}>
+        <Splitter pane={pickerWidth} orientation={ORIENTATION.vertical} side={SIDE.before} />
+        <section class={cx(styles.panel, styles.main)}>
           <h2>{t(I18N_KEYS.LAYERS_LAYERS_TITLE)}</h2>
           <p class={styles.note}>{t(I18N_KEYS.LAYERS_ORDER_NOTE)}</p>
           <LayerList layers={layersDraft()} canAdd={choice.hasChoice()} actions={choice.actions} />
         </section>
+        <Splitter pane={previewWidth} orientation={ORIENTATION.vertical} side={SIDE.after} />
+        <LevelPreview layers={layersDraft()} width={previewWidth.size()} />
       </div>
       <SaveRow project={props.project} />
     </>

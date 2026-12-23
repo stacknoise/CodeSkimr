@@ -5,8 +5,8 @@ mod common;
 
 use codeskimr_application::ports::{ProjectRepository, ScopeStore, SnapshotStore};
 use codeskimr_domain::{
-    BranchName, CredentialId, GitUrl, LanguageId, Permission, PermissionSet, Principal, ProjectId,
-    ProjectSource, RelativePath, ScanMode, Scope,
+    BranchName, CredentialId, GitUrl, LanguageId, LayerLevel, Permission, PermissionSet, Principal,
+    ProjectId, ProjectSource, RelativePath, ScanMode, Scope,
 };
 use common::{PROJECT, code_of, data, file, header, project, store};
 
@@ -20,6 +20,29 @@ fn project_with_layers_round_trips() {
     );
     store.save_project(&saved).unwrap();
     assert_eq!(store.project(PROJECT).unwrap(), saved);
+}
+
+#[test]
+fn the_level_of_a_layer_round_trips() {
+    let store = store(3);
+    let mut saved = project(
+        1,
+        "/work/app",
+        &[
+            ("Api", &["App.Api"]),
+            ("Web", &["Web"]),
+            ("Core", &["App.Core"]),
+        ],
+    );
+    saved.layers[0].level = Some(LayerLevel::Row(2));
+    saved.layers[1].level = Some(LayerLevel::Side);
+    store.save_project(&saved).unwrap();
+    let loaded = store.project(PROJECT).unwrap();
+    let levels: Vec<_> = loaded.layers.iter().map(|layer| layer.level).collect();
+    assert_eq!(
+        levels,
+        [Some(LayerLevel::Row(2)), Some(LayerLevel::Side), None]
+    );
 }
 
 #[test]

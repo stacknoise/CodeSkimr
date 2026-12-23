@@ -798,6 +798,26 @@ fn a_layer_may_limit_its_dependencies_to_declared_layers() {
 }
 
 #[test]
+fn a_layer_level_is_a_row_number_or_the_side_lane() {
+    let text = "[[layers]]\nname = \"a\"\nnamespaces = [\"x\"]\nlevel = 2\n\n[[layers]]\nname = \"b\"\nnamespaces = [\"y\"]\nlevel = \"side\"\n\n[[layers]]\nname = \"c\"\nnamespaces = [\"z\"]\n";
+    let layers = Config::resolve(&[project(text)])
+        .expect("valid")
+        .project_layers();
+    assert_eq!(layers[0].level, Some(codeskimr_domain::LayerLevel::Row(2)));
+    assert_eq!(layers[1].level, Some(codeskimr_domain::LayerLevel::Side));
+    assert_eq!(layers[2].level, None);
+}
+
+#[test]
+fn a_layer_level_that_is_neither_a_row_nor_the_side_lane_is_refused() {
+    for level in ["0", "\"top\"", "-1", "1.5"] {
+        let text = format!("[[layers]]\nname = \"a\"\nnamespaces = [\"x\"]\nlevel = {level}\n");
+        let error = Config::resolve(&[project(&text)]).expect_err(level);
+        assert_eq!(error.code(), ErrorCode::ConfigInvalidValue, "{level}");
+    }
+}
+
+#[test]
 fn the_project_file_may_lower_the_scan_limits_but_not_raise_them() {
     let defaults = Config::defaults().expect("defaults").scan;
     let lowered = project("[scan]\nmax_source_mb = 10\nparse_timeout_ms = 100\n");

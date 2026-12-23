@@ -234,6 +234,7 @@ fn layer(name: &str, namespace: &str, may_use: Option<&[&str]>) -> Layer {
                 .map(|n| LayerName::new(*n).unwrap_or_else(|e| unreachable!("{e:?}")))
                 .collect()
         }),
+        level: None,
     }
 }
 

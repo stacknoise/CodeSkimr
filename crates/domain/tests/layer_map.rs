@@ -3,7 +3,8 @@
 #[cfg(test)]
 mod tests {
     use codeskimr_domain::{
-        Layer, LayerEdge, LayerName, LayoutParams, NodeSize, ProbableEdge, QualifiedName, layer_map,
+        Layer, LayerEdge, LayerLevel, LayerName, LayoutParams, NodeSize, ProbableEdge,
+        QualifiedName, layer_map,
     };
 
     const SIZE: NodeSize = NodeSize {
@@ -26,6 +27,7 @@ mod tests {
             may_use: None,
             name: name(text),
             namespaces: vec![QualifiedName::new(text).unwrap()],
+            level: None,
         }
     }
 
@@ -108,5 +110,55 @@ mod tests {
         let rows: Vec<u32> = map.layout.placements.iter().map(|p| p.rank).collect();
         assert_eq!(rows, [0, 1, 2]);
         assert_eq!(map.names.len(), 3);
+    }
+
+    fn at_level(text: &str, level: LayerLevel) -> Layer {
+        Layer {
+            level: Some(level),
+            ..layer(text)
+        }
+    }
+
+    #[test]
+    fn layers_with_the_same_level_share_one_row() {
+        let layers = [
+            layer("ui"),
+            at_level("adapters", LayerLevel::Row(2)),
+            at_level("i18n", LayerLevel::Row(2)),
+            layer("domain"),
+        ];
+        let map = layer_map(&layers, &[], &[], SIZE, &PARAMS).unwrap();
+        let rows: Vec<u32> = map.layout.placements.iter().map(|p| p.rank).collect();
+        assert_eq!(rows, [0, 1, 1, 2]);
+        let place = &map.layout.placements;
+        assert_ne!(place[1].x, place[2].x);
+        assert_eq!(place[1].y, place[2].y);
+    }
+
+    #[test]
+    fn a_layer_without_level_stands_in_the_row_of_its_position() {
+        let layers = [
+            layer("ui"),
+            at_level("late", LayerLevel::Row(3)),
+            layer("domain"),
+        ];
+        let map = layer_map(&layers, &[], &[], SIZE, &PARAMS).unwrap();
+        let rows: Vec<u32> = map.layout.placements.iter().map(|p| p.rank).collect();
+        assert_eq!(rows, [0, 1, 1]);
+    }
+
+    #[test]
+    fn the_side_lane_is_left_out_of_the_layout_and_listed() {
+        let layers = [
+            layer("ui"),
+            at_level("web", LayerLevel::Side),
+            layer("domain"),
+        ];
+        let map = layer_map(&layers, &[edge("web", "domain")], &[], SIZE, &PARAMS).unwrap();
+        let names: Vec<&str> = map.names.iter().map(LayerName::as_str).collect();
+        assert_eq!(names, ["ui", "domain"]);
+        let side: Vec<&str> = map.side.iter().map(LayerName::as_str).collect();
+        assert_eq!(side, ["web"]);
+        assert_eq!(map.layout.placements.len(), 2);
     }
 }

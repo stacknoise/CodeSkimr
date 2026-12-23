@@ -5,7 +5,13 @@ export interface LayerEntry {
   /** Only a suggestion fills this: the layers this one may use (ADR 0145). `layers.get` never
    * sends it; `layers.set` takes it as given. */
   may_use?: string[];
+  /** Where the layer stands in the pictures (ADR 0280): the number of its row, `"side"` for the
+   * side lane, `null` or missing for a row of its own at its place in the list. */
+  level?: LayerLevel | null;
 }
+
+/** The place of a layer in the pictures: a row number or the side lane. */
+export type LayerLevel = number | "side";
 
 /** A layer of the answer of `layers.suggest` (crates/application/src/layer_suggest.rs). */
 export interface SuggestedLayer {

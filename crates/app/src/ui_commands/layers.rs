@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use codeskimr_application::access;
 use codeskimr_application::config::{
-    LayerLimit, LayerRule, PROJECT_CONFIG_FILE, with_layer_limits, with_layers,
+    LayerLimit, LayerRule, LevelRule, PROJECT_CONFIG_FILE, with_layer_limits, with_layers,
 };
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::OutlineNode;
@@ -43,6 +43,10 @@ pub struct LayerEntry {
     /// the file has; left out, the list of the layer of the same name stays.
     #[serde(default, skip_serializing)]
     pub may_use: Option<Vec<String>>,
+    /// Where the layer stands in the pictures (ADR 0280): the number of its row or `"side"`;
+    /// `None` is a row of its own at its position in the list. `layers.set` writes what it gets.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub level: Option<LevelRule>,
 }
 
 /// A namespace of the newest scan.
@@ -100,6 +104,7 @@ fn layer_entries(layers: &[Layer]) -> Vec<LayerEntry> {
             name: layer.name.to_string(),
             namespaces: layer.namespaces.iter().map(ToString::to_string).collect(),
             may_use: None,
+            level: layer.level.map(LevelRule::from),
         })
         .collect()
 }
@@ -168,6 +173,7 @@ fn rule_of(entry: &LayerEntry) -> LayerRule {
         name: entry.name.clone(),
         namespaces: entry.namespaces.clone(),
         may_use: None,
+        level: entry.level,
     }
 }
 

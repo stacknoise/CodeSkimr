@@ -492,3 +492,9 @@ export const VIEW_SAVE_MS = 250;
  * the text that joins the two modules of a dependency into the key of its list (ADR 0157). */
 export const PLACES_VIEW_NAME = "graph.places";
 export const PLACES_KEY_JOIN = " → ";
+
+/** Separates the names of the layers of one row on its stripe (ADR 0280). */
+export const BAND_NAME_SEPARATOR = " · ";
+
+/** The kinds of stripe that `drawnBands` keys apart: a row, shared by its layers, and the side lane. */
+export const BAND_KEY = { lane: "lane", row: "row" } as const;

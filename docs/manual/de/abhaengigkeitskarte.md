@@ -28,6 +28,7 @@ Die Karte zeigt jede Schicht als Kasten und jede Abhängigkeit zwischen Schichte
 ### Aufbau
 
 - Ein Kasten je Schicht, eine Zeile je Schicht, äußere Schichten oben (die Reihenfolge Ihrer `[[layers]]`). Zwischen den Schichtbändern ist ein kleiner Abstand.
+- Schichten mit gleicher Ebene (`level` in der `[[layers]]`-Tabelle, im Editor das Feld „Lage“) stehen nebeneinander in einer Zeile unter einem gemeinsamen Band. Eine Schicht in der „Seitenspur“ (`level = "side"`) steht in einer eigenen Spalte rechts neben allen Zeilen. Die Lage ändert keine Regel: Eine Abhängigkeit zwischen zwei Schichten derselben Ebene ist ein Verstoß, wenn „darf nutzen“ sie nicht erlaubt.
 - Das Seitenpanel rechts ist immer da: Ohne Auswahl steht dort „Nichts ausgewählt“, und die Karte springt beim Auswählen oder Abwählen nicht mehr.
 - Eine Linie zwischen zwei Kästen heißt „nutzt“. Ihre Beschriftung zählt die Verweise dahinter.
 - Nutzen sich zwei Schichten gegenseitig, laufen die beiden Linien nebeneinander, jede mit eigener Zahl.

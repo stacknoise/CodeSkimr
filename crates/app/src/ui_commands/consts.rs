@@ -303,6 +303,8 @@ pub const MIN_LINE_BOXES: u32 = 1;
 pub const BREADCRUMB_JOIN: &str = " › ";
 /// The margin of the picture applies on both sides.
 pub const MARGIN_SIDES: u32 = 2;
+/// How many band paddings the first box of the side lane (ADR 0280) stands below the top edge.
+pub const LANE_TOP_PADS: u32 = 2;
 /// Id of the command that lists the credentials of the Git projects.
 pub const CREDENTIALS_LIST: &str = "credentials.list";
 /// Id of the command that stores a credential.

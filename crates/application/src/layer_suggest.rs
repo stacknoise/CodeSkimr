@@ -98,6 +98,7 @@ impl SuggestionOut {
                 name: layer.name.clone(),
                 namespaces: layer.namespaces.clone(),
                 may_use: Some(layer.may_use.clone()),
+                level: None,
             })
             .collect()
     }

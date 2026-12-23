@@ -100,6 +100,7 @@ impl Fixture {
                 may_use: None,
                 name: LayerName::new(*name).unwrap(),
                 namespaces: vec![QualifiedName::new(*namespace).unwrap()],
+                level: None,
             })
             .collect();
         store.save_project(&stored).unwrap();

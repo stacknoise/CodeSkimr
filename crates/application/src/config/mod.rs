@@ -27,12 +27,14 @@ pub use conventions_file::{ConventionChange, ConventionValue, with_conventions};
 pub use effective::EffectiveSetting;
 pub use error::{ConfigError, LayerSource, Violation};
 pub use layer::ConfigLayer;
-pub use layer_file::{LayerLimit, with_exact_layers, with_layer_limits, with_layers};
+pub use layer_file::{
+    LayerLimit, with_exact_layers, with_exact_layers_keeping_levels, with_layer_limits, with_layers,
+};
 pub use model::{
     AiProvider, Annotations, Budgets, Compare, Config, Conventions, CycleRule, Editor, Explain,
-    ExplainAi, ExplainFlow, Export, ForbidRule, Graph, KeySources, LayerRule, Level2, McpLimits,
-    MetricThresholds, Projects, PublicApiRule, Rules, Runtime, Scan, ScanLog, Similarity,
-    SnapshotRetention, Ui, Unused, UnusedIgnore, Watcher,
+    ExplainAi, ExplainFlow, Export, ForbidRule, Graph, KeySources, LayerRule, Level2, LevelRule,
+    McpLimits, MetricThresholds, Projects, PublicApiRule, Rules, Runtime, Scan, ScanLog, SideLane,
+    Similarity, SnapshotRetention, Ui, Unused, UnusedIgnore, Watcher,
 };
 pub use rules_file::with_rules;
 pub use unused_file::{unused_ignore_in, with_unused_ignore};

@@ -4,9 +4,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use codeskimr_application::config::Graph;
+use codeskimr_domain::{Layer, LayerLevel};
 
 use super::consts::{
-    BAND_PAD_DIVISOR, CENTRE_DIVISOR, LINE_GAP_DIVISOR, MARGIN_SIDES, MIN_LINE_BOXES,
+    BAND_PAD_DIVISOR, CENTRE_DIVISOR, LANE_TOP_PADS, LINE_GAP_DIVISOR, MARGIN_SIDES, MIN_LINE_BOXES,
 };
 use super::graph::BoxOut;
 
@@ -124,6 +125,49 @@ pub(super) fn arrange(boxes: &mut [BoxOut], extent: Extent, look: &Graph) -> Ext
     }
 }
 
+/// Puts the layers of the side lane (ADR 0280) one below the other in a column beside the picture,
+/// in the order of the list, and returns the size of the picture with the lane. The boxes get
+/// the rank after the last row, so that no row wraps them.
+pub(super) fn add_lane(
+    boxes: &mut Vec<BoxOut>,
+    layers: &[Layer],
+    extent: Extent,
+    look: &Graph,
+) -> Extent {
+    let pad = look.rank_gap / BAND_PAD_DIVISOR;
+    let rank = boxes.iter().map(|found| found.rank + 1).max().unwrap_or(0);
+    let side = layers
+        .iter()
+        .filter(|layer| layer.level == Some(LayerLevel::Side));
+    let (x, mut y, mut order) = (extent.width + pad, pad * LANE_TOP_PADS, 0_u32);
+    for layer in side {
+        let name = layer.name.as_str();
+        boxes.push(BoxOut {
+            name: name.to_owned(),
+            label: name.to_owned(),
+            context: String::new(),
+            x,
+            y,
+            width: look.node_width,
+            height: look.node_height,
+            rank,
+            order,
+            layer: Some(name.to_owned()),
+            types: None,
+            symbol: None,
+        });
+        y += look.node_height + look.node_gap;
+        order += 1;
+    }
+    if order == 0 {
+        return extent;
+    }
+    Extent {
+        width: x + look.node_width + pad * MARGIN_SIDES,
+        height: extent.height.max(y + pad),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -177,6 +221,85 @@ mod tests {
                 }
             })
             .collect()
+    }
+
+    fn layer(name: &str, level: Option<LayerLevel>) -> Layer {
+        Layer {
+            name: codeskimr_domain::LayerName::new(name).unwrap(),
+            namespaces: vec![codeskimr_domain::QualifiedName::new(name).unwrap()],
+            may_use: None,
+            level,
+        }
+    }
+
+    #[test]
+    fn the_side_lane_stands_beside_the_rows_in_one_column() {
+        let layers = [
+            layer("ui", None),
+            layer("web", Some(LayerLevel::Side)),
+            layer("tools", Some(LayerLevel::Side)),
+        ];
+        let mut placed = boxes(&[0]);
+        placed[0].layer = Some("ui".to_owned());
+        let size = add_lane(
+            &mut placed,
+            &layers,
+            Extent {
+                width: 400,
+                height: 100,
+            },
+            &look(),
+        );
+        assert_eq!(placed.len(), 3);
+        let (web, tools) = (&placed[1], &placed[2]);
+        assert_eq!((web.name.as_str(), tools.name.as_str()), ("web", "tools"));
+        assert!(web.x >= 400 && web.x == tools.x);
+        assert!(web.y + web.height < tools.y);
+        assert!(web.rank > placed[0].rank);
+        assert!(size.width >= web.x + web.width && size.height >= tools.y + tools.height);
+    }
+
+    #[test]
+    fn without_a_side_layer_the_picture_stays_as_it_is() {
+        let mut placed = boxes(&[0]);
+        let size = add_lane(
+            &mut placed,
+            &[layer("ui", None)],
+            Extent {
+                width: 400,
+                height: 100,
+            },
+            &look(),
+        );
+        assert_eq!((placed.len(), size.width, size.height), (1, 400, 100));
+    }
+
+    #[test]
+    fn layers_of_one_row_share_a_stripe_and_the_lane_is_a_column() {
+        let layers = [
+            layer("a", None),
+            layer("b", Some(LayerLevel::Row(1))),
+            layer("web", Some(LayerLevel::Side)),
+        ];
+        let mut placed = boxes(&[0, 0]);
+        placed[0].layer = Some("a".to_owned());
+        placed[1].layer = Some("b".to_owned());
+        let size = add_lane(
+            &mut placed,
+            &layers,
+            Extent {
+                width: 1000,
+                height: 100,
+            },
+            &look(),
+        );
+        let bands = super::super::graph::bands_out(&layers, &placed, &look());
+        assert_eq!(bands.len(), 3);
+        assert_eq!((bands[0].y, bands[0].height), (bands[1].y, bands[1].height));
+        assert_eq!((bands[0].rank, bands[1].rank), (0, 0));
+        assert!(!bands[0].lane && bands[2].lane);
+        assert!(bands[2].rank > 0 && bands[2].x >= 1000 && bands[2].width > 0);
+        assert!(bands[2].x + bands[2].width <= size.width);
     }
 
     #[test]

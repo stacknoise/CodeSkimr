@@ -27,6 +27,14 @@
     background: color-mix(in srgb, var(--surface) 70%, transparent);
 }
 
+.lane {
+    border-style: dashed;
+    border-width: 1px;
+    border-left-width: 4px;
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent-bg) 60%, transparent);
+}
+
 .bandName {
     position: absolute;
     left: var(--space-8);

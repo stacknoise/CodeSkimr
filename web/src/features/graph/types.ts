@@ -26,6 +26,10 @@ export interface LayerBand {
   rank: number;
   y: number;
   height: number;
+  /** In the side lane (ADR 0280): the stripe is the column `x` to `x + width` beside the rows. */
+  lane?: boolean;
+  x?: number;
+  width?: number;
 }
 
 /** What a box stands for. */

@@ -7,6 +7,8 @@ import {
   HALF,
   LOOP_HEIGHT,
   BAND_GAP,
+  BAND_KEY,
+  BAND_NAME_SEPARATOR,
   LABEL_CLASH,
   TRIPLE,
   NO_INSET,
@@ -15,7 +17,7 @@ import {
   PATH_MOVE,
   SPACE,
 } from "./consts";
-import type { LayerBox, LayerLink } from "./types";
+import type { LayerBand, LayerBox, LayerLink } from "./types";
 
 /** How an edge is drawn, from the selection and the switches of the toolbar. */
 export type EdgeKind = (typeof EDGE)[keyof typeof EDGE];
@@ -241,6 +243,44 @@ export function arrowInset(strokeWidth: number): number {
  * `BAND_GAP` at the top and at the bottom. */
 export function bandPlace(band: { y: number; height: number }): { y: number; height: number } {
   return { y: band.y + BAND_GAP * HALF, height: Math.max(band.height - BAND_GAP, NO_INSET) };
+}
+
+/** A stripe as it is drawn: the layers of one row share it, the side lane is one column. */
+export interface DrawnBand {
+  key: string;
+  name: string;
+  rank: number;
+  y: number;
+  height: number;
+  lane: boolean;
+  /** Left edge and width of the side lane; `null` for a row, which spans the picture. */
+  x: number | null;
+  width: number | null;
+}
+
+/** Joins the layers that stand in one row (ADR 0280) into one stripe with their names. */
+export function drawnBands(bands: readonly LayerBand[]): DrawnBand[] {
+  const drawn = new Map<string, DrawnBand>();
+  for (const band of bands) {
+    const lane = band.lane === true;
+    const key = `${lane ? BAND_KEY.lane : BAND_KEY.row}${band.rank}`;
+    const found = drawn.get(key);
+    if (found) {
+      found.name = `${found.name}${BAND_NAME_SEPARATOR}${band.name}`;
+      continue;
+    }
+    drawn.set(key, {
+      key,
+      name: band.name,
+      rank: band.rank,
+      y: band.y,
+      height: band.height,
+      lane,
+      x: lane ? (band.x ?? NO_INSET) : null,
+      width: lane ? (band.width ?? NO_INSET) : null,
+    });
+  }
+  return [...drawn.values()];
 }
 
 /** The colour variable of a layer box by its row, so that the rows are told apart. */
