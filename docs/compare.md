@@ -19,7 +19,7 @@ One use case, `codeskimr_application::compare::ScanComparer`, compares two retai
 
 ## Choosing the scans
 
-`ComparisonRequest { project, base, target, with_impact }`. Without `target` the newest snapshot is the target, without `base` the scan before the target is the base. Every scan is an entry of the history, also one that found nothing changed (ADR 0093, addendum of 2026-11-27); such entries share the snapshot they confirmed, so the two newest entries can name the same snapshot, and the comparison is then empty ("nothing changed"). A named snapshot stands for its newest entry; a base equal to the target stands for its oldest entry. The base snapshot must not be newer than the target snapshot.
+`ComparisonRequest { project, base, target, more_targets, with_impact }`. Without `target` the newest snapshot is the target, without `base` the scan before the target is the base. Every scan is an entry of the history, also one that found nothing changed (ADR 0093, addendum of 2026-11-27); such entries share the snapshot they confirmed, so the two newest entries can name the same snapshot, and the comparison is then empty ("nothing changed"). A named snapshot stands for its newest entry; a base equal to the target stands for its oldest entry. The base snapshot must not be newer than the target snapshot.
 
 | Code | When |
 | --- | --- |
@@ -55,6 +55,8 @@ All four call `ScanComparer` and print the same answer (`codeskimr_application::
 | Registry command (REST, screen) | `scans.list`, `scans.compare`, `scans.impact`, `scans.impact_markdown` (`docs/server.md`) | `scans.compare` without, `scans.impact` with (a superset: it also holds the lists of `scans.compare`); `scans.impact_markdown` gives the text of `change --markdown` |
 | Command line | `codeskimr scans`, `compare`, `change` (`docs/cli.md`) | `change` with; `change --markdown` for a comment on a pull request |
 | MCP | `impact_of_diff` (`docs/mcp.md`) | with |
+
+**Several targets (ADR 0278).** `more_targets` (`scans.compare` and `scans.impact` take it as `more_targets`, a list of snapshot ids) names further snapshots that form one target together with `target`. The use case builds a combined state that is never stored: every symbol that is in any of the snapshots, the one of the newest snapshot where several have it. Each of them must be newer than the base (`CMP-101`) and retained (`CMP-201`). `target` of the answer is the newest of them, and `in_between` lists the qualified names of the listed symbols that only an older of the chosen snapshots has. The layers are those of the newest target. A symbol of the base that only an older chosen snapshot has is neither removed nor in between: the combined state has it, so it counts as unchanged or changed. The `id` of a symbol that is in between belongs to the older snapshot that has it. The usages (`impact`) are read for one target only: with several the answer has no `impact` until the tab Impact follows in its own package.
 
 The answer says what it does not see (`direct_usages_only`, `note_key` and `note`: "Only direct usages are known; reflection, strings and other repositories are not seen by the comparison") and says when it was cut (`total` and `is_cut` per list, `is_cut` for the whole). `base` and `target` name both snapshots. The `change --markdown` text is made from the same answer as `--json`: first line `<!-- codeskimr-change -->`, the numbers, the checklist of the usages that were not touched, new layer violations and cycles, critical symbols, a line if cut, and the note.
 

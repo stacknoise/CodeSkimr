@@ -74,7 +74,7 @@ export function Selectors(props: { project: number }) {
         label={t(I18N_KEYS.CHANGE_VIEW_BASE)}
         value={changePicked().base}
         indexes={offers().base}
-        onPick={(base) => pickScans({ ...changePicked(), base })}
+        onPick={(base) => pickScans({ base, target: changePicked().target })}
       />
       <span class={styles.arrow} aria-hidden={true}>
         {SCAN_ARROW}
@@ -84,8 +84,13 @@ export function Selectors(props: { project: number }) {
         label={t(I18N_KEYS.CHANGE_VIEW_TARGET)}
         value={changePicked().target}
         indexes={offers().target}
-        onPick={(target) => pickScans({ ...changePicked(), target })}
+        onPick={(target) => pickScans({ base: changePicked().base, target })}
       />
+      <Show when={(changePicked().more ?? []).length > 0}>
+        <span class={styles.more}>
+          {t(I18N_KEYS.CHANGE_VIEW_MORE_TARGETS, { count: (changePicked().more ?? []).length })}
+        </span>
+      </Show>
       <BareButton
         class={styles.run}
         disabled={changeReading()}

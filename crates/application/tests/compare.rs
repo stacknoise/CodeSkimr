@@ -354,6 +354,7 @@ mod tests {
             project: PROJECT,
             base,
             target,
+            more_targets: Vec::new(),
             with_impact: impact,
             filter: ChangeFilter::default(),
             window: None,
@@ -385,6 +386,38 @@ mod tests {
         assert_eq!(changed, vec!["App.Adapter", "App.Body", "App.Sig"]);
         assert!(answer.impact.is_none(), "no impact unless asked for");
         assert!(!answer.is_cut());
+    }
+
+    #[test]
+    fn several_targets_are_compared_as_one_and_name_what_was_only_in_between() {
+        let mut request = ask(Some(OLD), Some(NEW), false);
+        request.more_targets = vec![MID];
+        let answer = comparer(&world(), LIMITS).compare(&request).unwrap();
+        assert_eq!((answer.base.snapshot, answer.target.snapshot), (OLD, NEW));
+        assert_eq!(answer.added.total, 6, "the five of the newest and Gone");
+        assert_eq!(answer.in_between, vec!["App.Gone".to_owned()]);
+        assert!(
+            !answer
+                .removed
+                .items
+                .iter()
+                .any(|fact| fact.qualified_name.as_str() == "App.Gone")
+        );
+    }
+
+    #[test]
+    fn one_target_names_nothing_in_between() {
+        let answer = comparer(&world(), LIMITS)
+            .compare(&ask(Some(OLD), Some(NEW), false))
+            .unwrap();
+        assert_eq!(answer.in_between, Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_further_target_that_is_not_newer_than_the_base_gives_cmp_101() {
+        let mut request = ask(Some(MID), Some(NEW), false);
+        request.more_targets = vec![OLD];
+        assert!(comparer(&world(), LIMITS).compare(&request).is_err());
     }
 
     #[test]

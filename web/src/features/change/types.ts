@@ -128,6 +128,8 @@ export interface ChangeAnswer {
   impact: Listed<SymbolImpactOut> | null;
   is_cut: boolean;
   direct_usages_only: boolean;
+  /** The names of listed symbols that only an older chosen snapshot has (ADR 0278). */
+  in_between?: readonly string[];
 }
 
 /** One row of the table of the impact: a symbol the difference removes, changes or adds. */
@@ -154,6 +156,8 @@ export interface ImpactRow {
 export interface Selection {
   base: number | null;
   target: number | null;
+  /** More scans that form one target together with `target` (ADR 0278); none for two scans. */
+  more?: readonly number[];
 }
 
 /** The answer of `scans.impact_markdown`: the text `codeskimr change --markdown` prints. */

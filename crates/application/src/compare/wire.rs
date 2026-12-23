@@ -483,6 +483,9 @@ pub struct ComparisonAnswer {
     pub layers: LayersOut,
     /// The symbols whose usages a change can break; `None` for a plain comparison.
     pub impact: Option<ListedOut<SymbolImpactOut>>,
+    /// The qualified names of the listed symbols that were only in an older of several chosen
+    /// target snapshots (ADR 0278); empty for one target.
+    pub in_between: Vec<String>,
     /// Whether any list was cut to its limit.
     pub is_cut: bool,
     /// Always `true`: only direct usages are known.
@@ -587,6 +590,7 @@ impl ComparisonAnswer {
                 .impact
                 .as_ref()
                 .map(|impact| listed(&impact.symbols)),
+            in_between: comparison.in_between.clone(),
             is_cut: comparison.is_cut(),
             direct_usages_only: true,
             note_key: COMPARE_DIRECT_ONLY_NOTE,
