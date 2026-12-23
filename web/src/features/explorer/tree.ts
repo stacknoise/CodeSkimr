@@ -25,8 +25,11 @@ export interface TreeRow {
   /** Nesting, 0 for a layer. */
   depth: number;
   label: string;
-  /** Count or signature at the right edge. */
+  /** The count at the right edge: the symbols that a click on the row opens, empty if there is no
+   * such number. */
   meta: string;
+  /** The signature of a member, shown as the tooltip of its name; absent for the other rows. */
+  signature?: string;
   /** Language of a type row (id of the language pack), `null` for the other rows. */
   language: string | null;
   /** The languages of everything below a layer or namespace row, sorted by id; empty for the
@@ -118,6 +121,11 @@ function spaceNodes(space: NamespaceNode): TypeNode[] {
   return [...space.types, ...(space.module ? [space.module] : []), ...(space.holders ?? [])];
 }
 
+/** The symbols of a namespace entry that hold constants and functions: its module and holders. */
+function spaceHolders(space: NamespaceNode): TypeNode[] {
+  return space.module ? [space.module, ...(space.holders ?? [])] : (space.holders ?? []);
+}
+
 /** Every symbol of a segment and of the segments below it that has a language. */
 function segmentNodes(node: Segment): TypeNode[] {
   return [node, ...descendants(node)].flatMap((part) => [...part.types, ...holdersOf(part)]);
@@ -127,7 +135,7 @@ function memberRow(owner: number, depth: number, member: MemberRow): TreeRow {
   return {
     ...blankRow(memberKey(member.id), ROW.member, depth, member.name),
     symbolKind: member.kind,
-    meta: member.signature ?? "",
+    ...(member.signature ? { signature: member.signature } : {}),
     type: owner,
     member: member.id,
     target: { kind: member.kind, name: member.qualified_name },
@@ -141,6 +149,8 @@ interface Context {
   labels: TreeLabels;
   filtering: boolean;
   matches: (name: string) => boolean;
+  /** `matching` of the segments counted so far in this build, so a segment is counted once. */
+  counted: Map<Segment, number>;
 }
 
 /** A type inside a type is a row of its own, so it can be opened and shown; its member count
@@ -339,10 +349,24 @@ export function segmentsOf(spaces: readonly NamespaceNode[]): Segment[] {
   return [...roots.values()];
 }
 
-/** How many types below a segment, itself included, match the filter. */
+/** How many symbols below a segment, itself included, match the filter: its types, and the
+ * constants and functions that its module and holders hold (a Rust `mod tests` has no type). */
 function matching(node: Segment, ctx: Context): number {
-  const own = node.types.filter((type) => ctx.matches(type.name)).length;
-  return [...node.children.values()].reduce((sum, child) => sum + matching(child, ctx), own);
+  const known = ctx.counted.get(node);
+  if (known !== undefined) {
+    return known;
+  }
+  const types = node.types.filter((type) => ctx.matches(type.name)).length;
+  const held = holdersOf(node).reduce(
+    (sum, one) => sum + (ctx.filtering ? matchingMembers(one, ctx).length : one.members),
+    0,
+  );
+  const total = [...node.children.values()].reduce(
+    (sum, child) => sum + matching(child, ctx),
+    types + held,
+  );
+  ctx.counted.set(node, total);
+  return total;
 }
 
 /** Whether a segment has a row: a type below it matches, or it is a module whose name does
@@ -371,9 +395,7 @@ function matchingMembers(holder: TypeNode, ctx: Context): MemberRow[] {
 export function heldIds(outline: Outline): number[] {
   return outline.layers
     .flatMap((layer) => layer.namespaces)
-    .flatMap((space) =>
-      space.module ? [space.module, ...(space.holders ?? [])] : (space.holders ?? []),
-    )
+    .flatMap(spaceHolders)
     .filter((holder) => holder.members > 0)
     .map((holder) => holder.id);
 }
@@ -417,7 +439,7 @@ function segmentRows(layer: string, node: Segment, depth: number, ctx: Context):
     ...blankRow(key, ROW.namespace, depth, shownLabel(node, ctx)),
     ...moduleFields(node),
     languages: languagesOf(segmentNodes(node)),
-    meta: count > 0 || holdersOf(node).length === 0 ? String(count) : "",
+    meta: String(count),
     expandable:
       count > 0 || node.children.size > 0 || holdersOf(node).some((one) => one.members > 0),
     held: holdersOf(node).map((one) => one.id),
@@ -471,10 +493,10 @@ function layerRows(layer: LayerNode, index: number, ctx: Context, flat: boolean)
   }
   const key = layerKey(layer.name);
   const open = ctx.filtering || ctx.expanded.has(key);
-  const types = layer.namespaces.reduce((sum, space) => sum + space.types.length, 0);
+  const found = roots.reduce((sum, root) => sum + matching(root, ctx), 0);
   const row: TreeRow = {
     ...blankRow(key, ROW.layer, 0, layer.name || ctx.labels.noLayer),
-    meta: String(types),
+    meta: String(found),
     languages: languagesOf(layer.namespaces.flatMap(spaceNodes)),
     layerIndex: index,
     expandable: true,
@@ -505,6 +527,7 @@ export function buildRows(
     labels,
     filtering: needle !== "",
     matches: (name) => name.toLowerCase().includes(needle),
+    counted: new Map(),
   };
   // Without any layer the "no layer" row would only be a lid on everything: the namespaces
   // stand at the top instead.
