@@ -43,8 +43,9 @@ name = "domain"
 namespaces = ["crates::domain"]
 may_use = ["codes", "shared"]
 
-# The proxy of the container network (ADR 0138): only the container adapter uses it, it uses no
-# other workspace crate.
+# The proxy of the container network (ADR 0138): it uses no other workspace crate. Only the
+# container adapter uses it (blueprint 4.2); the layer file cannot name one adapter, so it lets all
+# driven adapters use it, and `tools/ci/check_architecture.py` holds the rule for `container` alone.
 [[layers]]
 name = "egress"
 namespaces = ["crates::egress"]
@@ -69,7 +70,9 @@ test_patterns = ["crates/app/src/e2e.rs", "crates/app/src/oauth_stub.rs"]
 # Code that is not part of the product (ADR 0031): the frontend, the tools of the repository and
 # the sample files of the tests (language packs, corpus, the demo projects of the tests and of the
 # accuracy tools). They get layers of their own, so that their changes show up like all others
-# and nothing sits in "no layer". The frontend uses no Rust layer; tools and samples may use anything.
+# and nothing sits in "no layer". The frontend uses no Rust layer. `tools` and `examples` have no
+# `may_use`, so they may use any layer; no product layer lists them, so the product never uses them
+# (`codegen` is the one exception, see above).
 [[layers]]
 name = "frontend"
 namespaces = ["web"]
@@ -92,6 +95,8 @@ namespaces = [
 
 [[layers]]
 name = "examples"
+# The plain names (`metrics`, `refs`, `slots`, `shop`, `counting`, `mapping`) are the packages of
+# the Go and Kotlin test samples in `languages/*/tests`; a layer names namespaces, not folders.
 namespaces = [
     "languages", "corpus", "Demo", "Shop", "Counting", "Mapping",
     "com.example", "counting", "mapping", "metrics", "shop", "slots", "refs",
