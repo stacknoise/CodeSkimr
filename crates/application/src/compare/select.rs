@@ -3,6 +3,7 @@
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::SnapshotId;
 
+use super::ScanComparer;
 use crate::consts::{LOG_NAMING_RULES_DIFFER, NAMING_MODULE_CONFIGS, NAMING_RULES_SEPARATOR};
 use crate::error::CodedError;
 use crate::ports::ScanEntry;
@@ -132,6 +133,25 @@ pub(super) fn same_rules(base: Option<&str>, target: Option<&str>) -> Result<(),
         only_in_target = ?only_in_target,
     );
     Err(CodedError::new(ErrorCode::NamingRulesDiffer))
+}
+
+impl ScanComparer {
+    /// The base and the targets (newest first) of a request, each target checked against the
+    /// naming rules of the base (ADR 0278).
+    ///
+    /// # Errors
+    /// As `choose_many`, and `CMP-301` if the scans used different naming rules.
+    pub(super) fn choose_checked(
+        &self,
+        history: &[ScanEntry],
+        wanted: (Option<SnapshotId>, Option<SnapshotId>, &[SnapshotId]),
+    ) -> Result<(ScanEntry, Vec<ScanEntry>), CodedError> {
+        let (base, targets) = choose_many(history, wanted)?;
+        for entry in &targets {
+            self.check_rules(base.snapshot, entry.snapshot)?;
+        }
+        Ok((base, targets))
+    }
 }
 
 #[cfg(test)]

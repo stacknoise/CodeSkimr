@@ -125,14 +125,11 @@ impl ScanComparer {
         request: &MetricsRequest,
     ) -> Result<MetricComparison, CodedError> {
         let history = self.ports.index.scan_history(request.project)?;
-        let (base, targets) = select::choose_many(
+        let (base, targets) = self.choose_checked(
             &history,
             (request.base, request.target, &request.more_targets),
         )?;
         let target = targets.first().cloned().ok_or_else(select::no_scan)?;
-        for entry in &targets {
-            self.check_rules(base.snapshot, entry.snapshot)?;
-        }
         let facts = |snapshot| -> Result<Vec<MetricFact>, CodedError> {
             Ok(self.keep(self.ports.source.metric_facts(snapshot)?, request))
         };
