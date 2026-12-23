@@ -324,8 +324,8 @@ struct Answer {
 }
 
 /// The parts of a paged check, page by page from the first, until a page has no
-/// `next_offset` or `VERIFY_MAX_PAGES` pages were read. `None` if a page cannot be read or
-/// judged.
+/// `next_offset`. `None` if a page cannot be read or judged, or if `VERIFY_MAX_PAGES` pages did
+/// not reach the end: a part that rests on some of the pages says nothing about the rest.
 fn read_pages<T>(
     mut page: impl FnMut(Option<u32>) -> Option<(Option<T>, Option<u32>)>,
 ) -> Option<Vec<T>> {
@@ -339,7 +339,7 @@ fn read_pages<T>(
             break;
         }
     }
-    Some(parts)
+    offset.is_none().then_some(parts)
 }
 
 /// The `offset` of the next page of a paged answer, if it has one.

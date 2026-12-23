@@ -1,4 +1,5 @@
 use super::{next_offset, read_pages};
+use crate::consts::VERIFY_MAX_PAGES;
 use serde_json::json;
 
 #[test]
@@ -24,4 +25,15 @@ fn a_page_that_cannot_be_read_gives_nothing() {
 fn the_next_offset_is_taken_from_the_answer() {
     assert_eq!(next_offset(&json!({"next_offset": 7})), Some(7));
     assert_eq!(next_offset(&json!({"total": 1})), None);
+}
+
+#[test]
+fn a_check_that_does_not_end_within_the_page_limit_says_nothing() {
+    let mut count = 0;
+    let parts = read_pages(|_| {
+        count += 1;
+        Some((Some(count), Some(1)))
+    });
+    assert_eq!(parts, None);
+    assert_eq!(count, VERIFY_MAX_PAGES);
 }
