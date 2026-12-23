@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { SORT_COLUMN, SORT_DIRECTION } from "./consts";
-import { INITIAL_SORT, pressColumn, sortMembers } from "./memberSort";
+import { CHIP, GIT_SORT_COLUMN, SORT_COLUMN, SORT_DIRECTION } from "./consts";
+import { INITIAL_SORT, pressColumn, sortMembers, tableRows } from "./memberSort";
 import type { MemberRow } from "./types";
 
 const row = (name: string, over: Partial<MemberRow> = {}): MemberRow => ({
@@ -81,5 +81,26 @@ describe("pressColumn", () => {
   it("keeps the rows in the order of the code without a sort", () => {
     const rows = [row("b", { first_line: 9 }), row("a", { first_line: 3 })];
     expect(names(sortMembers(rows, null))).toEqual(["a", "b"]);
+  });
+});
+
+describe("a sort by a column of the Git history", () => {
+  const rows = [
+    row("b", { id: 1, first_line: 20 }),
+    row("a", { id: 2, first_line: 10 }),
+    row("c", { id: 3, first_line: 30 }),
+  ];
+  const sort = { column: GIT_SORT_COLUMN.changes, direction: "descending" } as const;
+  const activity = new Map([
+    [1, { id: 1, last: 5, changes: 9, months: [] }],
+    [2, { id: 2, last: 6, changes: 3, months: [] }],
+  ]);
+
+  it("sorts by the figures of the history, with a row without them last", () => {
+    expect(names(tableRows(rows, CHIP.all, sort, activity))).toEqual(["b", "a", "c"]);
+  });
+
+  it("is dropped without the history, so the rows keep to the order of the code", () => {
+    expect(names(tableRows(rows, CHIP.all, sort, null))).toEqual(["a", "b", "c"]);
   });
 });

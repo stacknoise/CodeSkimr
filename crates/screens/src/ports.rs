@@ -136,6 +136,8 @@ pub struct GitHistoryPorts {
     pub projects: Arc<dyn ProjectRepository>,
     /// The settings and the stored history.
     pub store: Arc<dyn GitHistoryStore>,
+    /// The time, to count the months back from now.
+    pub clock: Arc<dyn Clock>,
 }
 
 /// What the command that resolves the base of "change since" reads (ADR 0263).
