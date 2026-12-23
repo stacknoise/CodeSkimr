@@ -331,6 +331,8 @@ export const GIT_COMMAND = {
   clear: "git_history.clear",
   import: "git_history.import",
 } as const;
+/** The kind of the job that reads the Git history (`kind` in the register of jobs). */
+export const GIT_IMPORT_JOB = "git_import";
 /** The key that adds the pattern typed into the field. */
 export const GIT_ADD_KEY = "Enter";
 /** How many own ticket patterns a project may have (the limit of the program, PRJ-119). */

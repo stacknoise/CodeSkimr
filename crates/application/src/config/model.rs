@@ -525,6 +525,9 @@ pub struct Level2 {
     pub indexer_memory_mb: BTreeMap<String, u32>,
     /// Where the indexers run: as programs of the user or in containers (ADR 0138).
     pub runtime: Runtime,
+    /// Places of the compilation database of a C or C++ project, relative to the project folder,
+    /// tried before `compile_commands.json` and `build/compile_commands.json` (ADR 0186).
+    pub compile_commands: Vec<String>,
 }
 
 /// Where level 2 runs its indexers (ADR 0138).

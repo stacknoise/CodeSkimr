@@ -242,23 +242,23 @@ fn alert_step(store: &Arc<SqliteStore>, events: EventBus) -> AlertStep {
 pub fn index_runner(locations: &Locations, level2: &Level2) -> Arc<dyn IndexRunner> {
     match level2.runtime {
         Runtime::Native => Arc::new(ProcessIndexRunner::new(locations.data_dir.clone(), redact)),
-        Runtime::Container => container_runner(locations),
+        Runtime::Container => container_runner(locations, level2.compile_commands.clone()),
     }
 }
 
 /// The runner that runs every indexer in a container. The engine and the release of a root
 /// daemon come from the choice of the owner for each project, read at every run. The program is
 /// searched on the `PATH` of the user and never inside the project of a run.
-fn container_runner(locations: &Locations) -> Arc<dyn IndexRunner> {
+fn container_runner(locations: &Locations, database_places: Vec<String>) -> Arc<dyn IndexRunner> {
     let engines = CliEngines::new(
         std::env::var_os(PATH_VARIABLE).unwrap_or_default(),
         locations.data_dir.clone(),
         std::env::vars_os().collect(),
     );
-    Arc::new(ContainerIndexRunner::with_provider(
-        Arc::new(engines),
-        locations.data_dir.clone(),
-    ))
+    Arc::new(
+        ContainerIndexRunner::with_provider(Arc::new(engines), locations.data_dir.clone())
+            .with_database_places(database_places),
+    )
 }
 
 /// Builds the check of the tools that level 2 needs, asking `runner` which tools exist.

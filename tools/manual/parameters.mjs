@@ -22,7 +22,7 @@ const CHOICES = {
 /** Tables that are security relevant besides those the project file may not touch. */
 const SECURITY_TABLES = ["server"];
 /** Keys that are security relevant although their table is not. */
-const SECURITY_KEYS = ["level2.enabled", "level2.runtime", "level2.confirm_window_cooldown_seconds", "level2.ui_cooldown_seconds"];
+const SECURITY_KEYS = ["level2.enabled", "level2.runtime", "level2.compile_commands", "level2.confirm_window_cooldown_seconds", "level2.ui_cooldown_seconds"];
 
 const T = {
   en: {

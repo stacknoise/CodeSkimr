@@ -168,8 +168,8 @@ impl Command for GraphModules {
             return Ok(ModulesOut::default());
         };
         let depth = usize::try_from(request.input.depth).unwrap_or_default();
-        let graph = ports.index.namespace_graph(snapshot.id)?.collapsed(depth);
-        let mut out = answer(ports, &graph, &project.layers)?;
+        let full = ports.index.namespace_graph(snapshot.id)?;
+        let mut out = answer(ports, (&full, depth), &project.layers)?;
         out.snapshot = Some(snapshot.id.get());
         Ok(out)
     }
@@ -177,12 +177,12 @@ impl Command for GraphModules {
 
 fn answer(
     ports: &GraphPorts,
-    graph: &NamespaceGraph,
+    (full, depth): (&NamespaceGraph, usize),
     layers: &[Layer],
 ) -> Result<ModulesOut, CodedError> {
-    let report = ModuleReport::of(graph, layers);
-    let max = usize::try_from(ports.look.max_modules).unwrap_or(usize::MAX);
-    let shown = report.kept(max);
+    let graph = &full.collapsed(depth);
+    let report = ModuleReport::of(graph, layers).judged_on(full, depth);
+    let shown = report.kept(usize::try_from(ports.look.max_modules).unwrap_or(usize::MAX));
     let (boxes, links, size) = picture(ports, &report, &shown)?;
     let bands = bands_out(layers, &boxes, &ports.look);
     let reach = bands.iter().map(|band| band.y + band.height).max();

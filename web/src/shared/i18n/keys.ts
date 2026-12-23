@@ -2913,6 +2913,7 @@ export const I18N_KEYS = {
   PARAMETER_LEVEL2_CONFIRM_WINDOW_COOLDOWN_SECONDS: "parameter-level2-confirm-window-cooldown-seconds",
   PARAMETER_LEVEL2_UI_COOLDOWN_SECONDS: "parameter-level2-ui-cooldown-seconds",
   PARAMETER_LEVEL2_RUNTIME: "parameter-level2-runtime",
+  PARAMETER_LEVEL2_COMPILE_COMMANDS: "parameter-level2-compile-commands",
   PARAMETER_LEVEL2_INDEXER_MEMORY_MB: "parameter-level2-indexer-memory-mb",
   PARAMETER_SERVER_PORT: "parameter-server-port",
   PARAMETER_EDITOR_URL_TEMPLATE: "parameter-editor-url-template",

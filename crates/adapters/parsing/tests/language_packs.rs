@@ -122,6 +122,20 @@ mod tests {
         })
     }
 
+    /// The folder and the pack of every language pack in `languages/`.
+    fn packs_on_disk() -> Vec<(PathBuf, LanguagePack)> {
+        fs::read_dir(languages())
+            .expect("languages folder")
+            .map(|entry| entry.expect("entry").path())
+            .filter(|folder| folder.join("language.toml").is_file())
+            .map(|folder| {
+                let pack = LanguagePack::load(&folder)
+                    .unwrap_or_else(|error| panic!("{}: {error}", folder.display()));
+                (folder, pack)
+            })
+            .collect()
+    }
+
     fn check(expected: &Path, actual: &Value, bless: bool) -> Option<String> {
         let text = serde_json::to_string_pretty(actual).expect("json") + "\n";
         if bless {
@@ -141,13 +155,7 @@ mod tests {
         );
         let mut failures = Vec::new();
         let mut checked = 0;
-        for entry in fs::read_dir(languages()).expect("languages folder") {
-            let pack_dir = entry.expect("entry").path();
-            if !pack_dir.join("language.toml").is_file() {
-                continue;
-            }
-            let pack = LanguagePack::load(&pack_dir)
-                .unwrap_or_else(|error| panic!("{}: {error}", pack_dir.display()));
+        for (pack_dir, pack) in packs_on_disk() {
             let tests = pack_dir.join("tests");
             for file in fs::read_dir(&tests).expect("tests folder") {
                 let path = file.expect("entry").path();
@@ -173,5 +181,38 @@ mod tests {
         }
         assert!(checked > 0, "no golden sample found");
         assert!(failures.is_empty(), "{failures:#?}");
+    }
+
+    /// A query that the grammar compiles slowly would stall the first file of every scan
+    /// (issue 2121: `swift/symbols.scm` took about a minute).
+    #[test]
+    fn every_pack_analyzes_a_sample_quickly() {
+        const LIMIT: Duration = Duration::from_secs(30);
+        let analyzer = TreeSitterAnalyzer::new(
+            LanguagePacks::load(&languages()).expect("packs load"),
+            Duration::from_secs(60),
+        );
+        let mut slow = Vec::new();
+        for (pack_dir, pack) in packs_on_disk() {
+            let tests = pack_dir.join("tests");
+            let sample = fs::read_dir(&tests)
+                .expect("tests folder")
+                .find_map(|file| {
+                    let path = file.expect("entry").path();
+                    let extension = path.extension()?.to_str()?.to_owned();
+                    pack.extensions()
+                        .contains(&extension)
+                        .then(|| path.file_name().map(|n| n.to_string_lossy().into_owned()))?
+                });
+            let Some(name) = sample else { continue };
+            let root = FolderPath::new(tests.to_string_lossy()).expect("root");
+            let ids = IdSequence::starting_at(1);
+            let started = std::time::Instant::now();
+            analyze_file(&analyzer, &ids, &root, &name, pack.id().as_str());
+            if started.elapsed() > LIMIT {
+                slow.push(format!("{}: {:?}", pack.id().as_str(), started.elapsed()));
+            }
+        }
+        assert!(slow.is_empty(), "packs that take over {LIMIT:?}: {slow:?}");
     }
 }

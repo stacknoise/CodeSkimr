@@ -32,6 +32,22 @@ pub const ASSIGNMENT: &str = " = ";
 /// Key path prefix of the top level of a table.
 pub const NO_PREFIX: &str = "";
 
+/// Most places of a compilation database that `level2.compile_commands` may name.
+pub const COMPILE_COMMANDS_MAX_ENTRIES: u32 = 8;
+
+/// The separator of the parts of a place in `level2.compile_commands`.
+pub const COMPILE_COMMANDS_SEPARATOR: char = '/';
+
+/// Characters that a place in `level2.compile_commands` must not hold: a backslash and the colon
+/// of a drive.
+pub const COMPILE_COMMANDS_FORBIDDEN: [char; 2] = ['\\', ':'];
+
+/// Parts of a place that name the folder itself or the one above.
+pub const COMPILE_COMMANDS_DOTS: [&str; 2] = [".", ".."];
+
+/// The ending of the name of a compilation database (`level2.compile_commands`).
+pub const COMPILE_COMMANDS_SUFFIX: &str = ".json";
+
 /// Shortest pause after a level 2 run of the browser, in seconds (`level2.ui_cooldown_seconds`).
 /// Fixed limit (ADR 0221): a lower bound that validates a setting.
 pub const UI_COOLDOWN_MIN_SECONDS: u32 = 10;
@@ -325,6 +341,8 @@ pub mod keys {
         "level2.confirm_window_cooldown_seconds";
     /// `level2.ui_cooldown_seconds`
     pub const LEVEL2_UI_COOLDOWN_SECONDS: &str = "level2.ui_cooldown_seconds";
+    /// `level2.compile_commands`
+    pub const LEVEL2_COMPILE_COMMANDS: &str = "level2.compile_commands";
     /// `level2.max_parallel_runs`
     pub const LEVEL2_MAX_PARALLEL_RUNS: &str = "level2.max_parallel_runs";
     /// `server.port`

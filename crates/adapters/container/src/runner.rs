@@ -39,11 +39,22 @@ use crate::lock::{RunLock, forget, is_dead};
 use crate::provider::{EngineProvider, FixedEngine};
 use crate::verify::confirm;
 
+/// The checked compilation database of a run: where it goes in the container, its bytes, and the
+/// places in the project that the runner left out of the copy.
+struct Database {
+    target: RelativePath,
+    bytes: Vec<u8>,
+    places: Vec<String>,
+}
+
 /// Runs indexers in containers through a [`ContainerEngine`]. The temporary folder of every index
 /// lives inside `data_dir` and is removed when the returned [`IndexArtifact`] is dropped.
 pub struct ContainerIndexRunner {
     engines: Arc<dyn EngineProvider>,
     data_dir: std::path::PathBuf,
+    /// Places of the compilation database that the owner named (`level2.compile_commands`), tried
+    /// before the usual ones.
+    database_places: Vec<String>,
 }
 
 impl ContainerIndexRunner {
@@ -58,7 +69,28 @@ impl ContainerIndexRunner {
     /// check).
     #[must_use]
     pub fn with_provider(engines: Arc<dyn EngineProvider>, data_dir: std::path::PathBuf) -> Self {
-        Self { engines, data_dir }
+        Self {
+            engines,
+            data_dir,
+            database_places: Vec::new(),
+        }
+    }
+
+    /// Names the places of the compilation database below the project folder that are tried
+    /// before the usual ones (`level2.compile_commands`, checked when the configuration is read).
+    #[must_use]
+    pub fn with_database_places(mut self, places: Vec<String>) -> Self {
+        self.database_places = places;
+        self
+    }
+
+    /// The places of the compilation database, the owner's first.
+    fn places(&self) -> Vec<&str> {
+        self.database_places
+            .iter()
+            .map(String::as_str)
+            .chain(COMPILE_DB_PLACES.iter().copied())
+            .collect()
     }
 
     fn kind_of(engine: &dyn ContainerEngine) -> Engine {
@@ -213,7 +245,7 @@ impl ContainerIndexRunner {
         engine: &dyn ContainerEngine,
         job: &IndexJob<'_>,
         spec: &ContainerSpec,
-        database: Option<&(RelativePath, Vec<u8>)>,
+        database: Option<&Database>,
         cancel: &CancelToken,
     ) -> Result<String, ContainerRunError> {
         let args = create_args(spec).map_err(|error| failed(Failure::Spec(error)))?;
@@ -227,26 +259,42 @@ impl ContainerIndexRunner {
             .map_err(|failure| engine_failed(&failure))?;
         confirm(engine, spec, &id)?;
         let root = job.permit.project_root();
-        let mut files = project_files(root).map_err(|error| failed(Failure::Copy(error)))?;
-        if let Some((target, _)) = database {
-            // The databases of the project stay out of the copy: only the checked bytes go in,
-            // and they must be the only file at their place.
-            files.retain(|file| {
-                file.as_str() != target.as_str() && !COMPILE_DB_PLACES.contains(&file.as_str())
-            });
-        }
+        let files = Self::copy_list(root, database)?;
         let copy = CopyIn {
             container: &id,
             root,
             files: &files,
             work: WORK_DIR,
             injected: &database
-                .map(|(path, bytes)| Injected { path, bytes })
+                .map(|found| Injected {
+                    path: &found.target,
+                    bytes: &found.bytes,
+                })
                 .into_iter()
                 .collect::<Vec<_>>(),
         };
         engine.copy_in(&copy, cancel).map_err(started_failed)?;
         Ok(id)
+    }
+
+    /// The files of the project that go into the container. The databases of the project stay
+    /// out of the copy: only the checked bytes go in, and they must be the only file at their
+    /// place.
+    fn copy_list(
+        root: &Path,
+        database: Option<&Database>,
+    ) -> Result<Vec<RelativePath>, ContainerRunError> {
+        let mut files = project_files(root).map_err(|error| failed(Failure::Copy(error)))?;
+        if let Some(found) = database {
+            files.retain(|file| {
+                !file.as_str().eq_ignore_ascii_case(found.target.as_str())
+                    && !found
+                        .places
+                        .iter()
+                        .any(|place| place.eq_ignore_ascii_case(file.as_str()))
+            });
+        }
+        Ok(files)
     }
 
     /// The checked compilation database and the place it goes to, if the language needs one. The
@@ -255,9 +303,10 @@ impl ContainerIndexRunner {
     /// so a folder `build` that is a link is followed here; that is harmless, because the
     /// container gets the checked copy and nothing of the linked folder.
     fn database_of(
+        &self,
         job: &IndexJob<'_>,
         root: &Path,
-    ) -> Result<Option<(RelativePath, Vec<u8>)>, ContainerRunError> {
+    ) -> Result<Option<Database>, ContainerRunError> {
         let Some(name) = job
             .spec
             .container
@@ -268,8 +317,13 @@ impl ContainerIndexRunner {
             return Ok(None);
         };
         let path = RelativePath::new(name).map_err(|_| failed(Failure::Io(name.to_owned())))?;
-        let bytes = prepare_database(root).map_err(ContainerRunError::CompileDb)?;
-        Ok(Some((path, bytes)))
+        let places = self.places();
+        let bytes = prepare_database(root, &places).map_err(ContainerRunError::CompileDb)?;
+        Ok(Some(Database {
+            target: path,
+            bytes,
+            places: places.into_iter().map(str::to_owned).collect(),
+        }))
     }
 
     fn run_container(
@@ -283,7 +337,7 @@ impl ContainerIndexRunner {
             return Err(ContainerRunError::Cancelled);
         }
         // The database is read and checked before anything is created: a refusal costs nothing.
-        let database = Self::database_of(job, job.permit.project_root())?;
+        let database = self.database_of(job, job.permit.project_root())?;
         let id = Self::prepare(engine, job, spec, database.as_ref(), cancel)?;
         if cancel.is_cancelled() {
             return Err(ContainerRunError::Cancelled);
