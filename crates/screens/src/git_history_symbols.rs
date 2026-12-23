@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::consts::{
     GIT_FILE_LIMIT_MAX, GIT_HISTORY_SYMBOLS, GIT_HISTORY_SYMBOLS_DESCRIPTION,
-    GIT_HISTORY_SYMBOLS_TITLE, GIT_MONTH_SECONDS, GIT_SYMBOL_MONTHS, GIT_SYMBOLS_MAX,
+    GIT_HISTORY_SYMBOLS_TITLE, GIT_IMPORT_MONTH_SECONDS, GIT_SYMBOL_MONTHS, GIT_SYMBOLS_MAX,
 };
 use crate::diff_descriptor;
 use crate::git_history_file::checked_file;
@@ -157,9 +157,10 @@ fn touches(commit: &StoredFileCommit, symbol: GitSymbolLines) -> bool {
 /// The place of a commit in the months, the oldest month first, or `None` if it is older than
 /// all of them. A commit from the future counts for the newest month.
 fn month_slot(committed: i64, now: i64) -> Option<usize> {
-    let age =
-        usize::try_from(now.saturating_sub(committed).max(i64::default()) / GIT_MONTH_SECONDS)
-            .ok()?;
+    let age = usize::try_from(
+        now.saturating_sub(committed).max(i64::default()) / GIT_IMPORT_MONTH_SECONDS,
+    )
+    .ok()?;
     GIT_SYMBOL_MONTHS.checked_sub(age.checked_add(1)?)
 }
 
@@ -168,12 +169,12 @@ mod tests {
     use super::*;
     use codeskimr_domain::{ChangedLines, CommitHash, StoredAuthor};
 
-    const NOW: i64 = 100 * GIT_MONTH_SECONDS;
+    const NOW: i64 = 100 * GIT_IMPORT_MONTH_SECONDS;
 
     fn commit(age_months: i64, first: u32, last: u32) -> StoredFileCommit {
         StoredFileCommit {
             hash: CommitHash::new("a".repeat(40)).unwrap(),
-            committed: NOW - age_months * GIT_MONTH_SECONDS - 1,
+            committed: NOW - age_months * GIT_IMPORT_MONTH_SECONDS - 1,
             subject: "s".to_owned(),
             author: StoredAuthor {
                 pseudonym: "P-00000001".to_owned(),
@@ -218,7 +219,7 @@ mod tests {
     fn the_last_change_is_known_even_when_it_is_older_than_a_year() {
         let found = activity_of(symbol(10, 10), &[commit(40, 10, 10)], NOW);
         assert_eq!(found.changes, 0);
-        assert_eq!(found.last, Some(NOW - 40 * GIT_MONTH_SECONDS - 1));
+        assert_eq!(found.last, Some(NOW - 40 * GIT_IMPORT_MONTH_SECONDS - 1));
     }
 
     #[test]
@@ -239,6 +240,6 @@ mod tests {
     #[test]
     fn a_commit_from_the_future_counts_for_the_newest_month() {
         assert_eq!(month_slot(NOW + 5, NOW), Some(GIT_SYMBOL_MONTHS - 1));
-        assert_eq!(month_slot(NOW - GIT_MONTH_SECONDS * 12, NOW), None);
+        assert_eq!(month_slot(NOW - GIT_IMPORT_MONTH_SECONDS * 12, NOW), None);
     }
 }

@@ -157,7 +157,7 @@ function Trend(props: { months: readonly number[] }) {
       <For each={props.months}>
         {(changes) => (
           <span
-            class={cx(styles.bar_, changes === 0 && styles.none)}
+            class={cx(styles.trendBar, changes === 0 && styles.none)}
             style={{ [TREND_BAR_VAR]: String(changes / most()) }}
           />
         )}

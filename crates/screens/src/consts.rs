@@ -51,9 +51,6 @@ pub const GIT_HISTORY_SYMBOLS_DESCRIPTION: &str = i18n::COMMAND_GIT_HISTORY_SYMB
 pub const GIT_SYMBOLS_MAX: usize = 500;
 /// How many months `git_history.symbols` counts back, one figure for each.
 pub const GIT_SYMBOL_MONTHS: usize = 12;
-/// The length of a month in `git_history.symbols`, in seconds: 30 days, like the depth of the
-/// reading of the history.
-pub const GIT_MONTH_SECONDS: i64 = 2_592_000;
 /// Id of the command that changes them.
 pub const GIT_HISTORY_SET: &str = "git_history.set";
 /// Title key of `git_history.set`.

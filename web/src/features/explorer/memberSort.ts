@@ -123,6 +123,13 @@ export function keeps(chip: ChipId, row: MemberRow): boolean {
   }
 }
 
+/** The sort that is left when the history is not there: a sort by a column of the history cannot
+ * be shown without its columns, so the rows keep to the order of the code then. */
+function sortWithout(sort: MemberSort | null, activity: ActivityById | null): MemberSort | null {
+  const byHistory = Object.values<string>(GIT_SORT_COLUMN).includes(sort?.column ?? "");
+  return byHistory && activity === null ? null : sort;
+}
+
 /** The rows of the member table: those the chip keeps, in the order of the sort (or of the code). */
 export function tableRows(
   rows: readonly MemberRow[],
@@ -132,7 +139,7 @@ export function tableRows(
 ): MemberRow[] {
   return sortMembers(
     rows.filter((row) => keeps(chip, row)),
-    sort,
+    sortWithout(sort, activity),
     activity,
   );
 }

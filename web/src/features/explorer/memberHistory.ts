@@ -48,6 +48,7 @@ export function createMemberHistory(info: () => SymbolInfo): () => ActivityById 
         });
         return { key, found: answer.enabled ? answer.symbols : null };
       } catch {
+        // The columns are an addition: without the answer the table is the one without them.
         return { key, found: null };
       }
     },

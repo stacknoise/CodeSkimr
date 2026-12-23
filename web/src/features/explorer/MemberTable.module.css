@@ -198,7 +198,7 @@ table {
     height: 20px;
 }
 
-.bar_ {
+.trendBar {
     display: block;
     width: 5px;
     height: max(2px, calc(var(--trend-bar) * 100%));
