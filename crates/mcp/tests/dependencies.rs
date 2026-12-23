@@ -30,6 +30,7 @@ fn of_symbol(symbol: &str) -> DependenciesArgs {
         include_tests: None,
         project: None,
         limit: None,
+        offset: None,
     }
 }
 

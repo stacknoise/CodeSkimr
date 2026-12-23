@@ -592,6 +592,38 @@ impl PageWindow {
     pub(crate) fn take<T>(self, items: &[T]) -> impl Iterator<Item = &T> {
         items.iter().skip(self.offset).take(self.limit)
     }
+
+    /// How many entries a port is asked for so that this window is full and one more shows that
+    /// the list goes on.
+    pub(crate) const fn fetch(self) -> usize {
+        self.offset.saturating_add(self.limit).saturating_add(1)
+    }
+
+    /// The limit of the window, as a number of the ports.
+    pub(crate) fn limit_u32(self) -> u32 {
+        u32::try_from(self.limit).unwrap_or(u32::MAX)
+    }
+
+    /// `fetch`, as the limit of a port.
+    pub(crate) fn fetch_limit(self) -> u32 {
+        u32::try_from(self.fetch()).unwrap_or(u32::MAX)
+    }
+
+    /// The window of a list that a port delivered from its start, at most `fetch` entries: the
+    /// entries of the page and the `offset` of the next one, if the list goes on.
+    pub(crate) fn page_of<T>(self, mut items: Vec<T>) -> (Vec<T>, Option<usize>) {
+        let next = self.next_offset(items.len());
+        items.drain(..self.offset.min(items.len()));
+        items.truncate(self.limit);
+        (items, next)
+    }
+
+    /// The notice that tells the caller its list was cut: it goes on, or it was read from `offset`
+    /// on, or its limit was held to the maximum. `total` is the length of the whole list, if known.
+    pub(crate) fn notice(self, next: Option<usize>, total: Option<usize>) -> Option<CodeReport> {
+        (next.is_some() || self.offset > 0 || self.clamped)
+            .then(|| truncation_notice(u32::try_from(self.limit).unwrap_or(u32::MAX), total))
+    }
 }
 
 /// Turns an answer into JSON. Serialising these plain types does not fail; if it ever does, the

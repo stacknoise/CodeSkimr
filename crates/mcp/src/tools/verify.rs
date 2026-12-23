@@ -639,6 +639,7 @@ impl Tools {
                 &RulesArgs {
                     project: run.project,
                     limit: Some(self.max_limit()),
+                    offset: None,
                 },
             )
             .ok()?;

@@ -27,6 +27,7 @@ fn usages(symbol: &str) -> UsagesArgs {
         include_tests: None,
         project: None,
         limit: None,
+        offset: None,
     }
 }
 
@@ -36,6 +37,7 @@ fn impact(symbol: &str, limit: Option<u32>) -> ImpactArgs {
         symbol: symbol.to_owned(),
         project: None,
         limit,
+        offset: None,
     }
 }
 
@@ -117,6 +119,43 @@ fn usages_cut_at_the_limit_and_say_so() {
     assert_eq!(answer["total"], 3);
     assert_eq!(answer["notice"]["code"], "MCP-501");
     assert_eq!(answer["notice"]["params"]["total"], "3");
+}
+
+#[test]
+fn usages_are_read_in_pages_with_next_offset() {
+    let first = tools().find_usages(&owner(), &usages("1")).unwrap();
+    assert_eq!(first["next_offset"], 2);
+    let second = tools()
+        .find_usages(
+            &owner(),
+            &UsagesArgs {
+                offset: Some(2),
+                ..usages("1")
+            },
+        )
+        .unwrap();
+    assert_eq!(list(&second, "usages").len(), 1);
+    assert!(second["next_offset"].is_null());
+    assert_eq!(second["total"], 3);
+    let mut seen: Vec<Value> = list(&first, "usages");
+    seen.extend(list(&second, "usages"));
+    assert_eq!(seen.len(), 3);
+    assert_ne!(seen[1], seen[2]);
+}
+
+#[test]
+fn impact_is_read_in_pages_with_next_offset() {
+    let first = tools()
+        .impact_of_change(&owner(), &impact("1", Some(1)))
+        .unwrap();
+    let next = first["next_offset"].as_u64();
+    assert_eq!(next, Some(1));
+    let args = ImpactArgs {
+        offset: Some(1),
+        ..impact("1", Some(1))
+    };
+    let second = tools().impact_of_change(&owner(), &args).unwrap();
+    assert_ne!(list(&first, "symbols"), list(&second, "symbols"));
 }
 
 #[test]
@@ -401,6 +440,7 @@ fn impact_carries_the_reliability_block_too() {
                 symbol: "1".to_owned(),
                 project: None,
                 limit: None,
+                offset: None,
             },
         )
         .unwrap();
