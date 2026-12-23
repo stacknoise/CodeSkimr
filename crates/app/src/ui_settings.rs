@@ -569,6 +569,9 @@ mod tests {
             editable("explain.flow.max_nodes").unwrap().applies,
             Applies::Start
         );
+        for key in ["mcp_log.keep_days", "mcp_log.keep_count", "mcp_log.keep_mb"] {
+            assert_eq!(editable(key).unwrap().applies, Applies::Now, "{key}");
+        }
         assert!(editable("level2.enabled").is_none());
         assert_eq!(
             editable("level2.min_mapped").unwrap().applies,

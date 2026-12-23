@@ -1109,3 +1109,45 @@ fn the_retired_snapshot_numbers_of_an_old_file_are_ignored() {
     let flag = ConfigLayer::from_overrides([("snapshots.retention_count", "7")]).expect("flag");
     assert!(Config::resolve(&[flag]).is_ok());
 }
+
+#[test]
+fn the_defaults_of_the_mcp_log_keep_a_week_ten_thousand_calls_and_64_mb() {
+    let config = Config::defaults().expect("defaults");
+    assert_eq!(
+        (
+            config.mcp_log.keep_days,
+            config.mcp_log.keep_count,
+            config.mcp_log.keep_mb
+        ),
+        (7, 10_000, 64)
+    );
+}
+
+#[test]
+fn a_project_file_cannot_make_the_mcp_log_keep_more_but_the_user_file_can() {
+    let text = "[mcp_log]\nkeep_days = 365\nkeep_count = 1000000\nkeep_mb = 4096\n";
+    let from_project = Config::resolve(&[project(text)]).expect("the table is dropped");
+    assert_eq!(
+        from_project.mcp_log,
+        Config::defaults().expect("defaults").mcp_log
+    );
+    let from_user = Config::resolve(&[user(text)]).expect("valid");
+    assert_eq!(from_user.mcp_log.keep_days, 365);
+    assert_eq!(from_user.mcp_log.keep_count, 1_000_000);
+    assert_eq!(from_user.mcp_log.keep_mb, 4096);
+}
+
+#[test]
+fn the_limits_of_the_mcp_log_refuse_zero_and_a_value_above_the_upper_bound() {
+    for text in [
+        "[mcp_log]\nkeep_days = 0\n",
+        "[mcp_log]\nkeep_days = 366\n",
+        "[mcp_log]\nkeep_count = 0\n",
+        "[mcp_log]\nkeep_count = 1000001\n",
+        "[mcp_log]\nkeep_mb = 0\n",
+        "[mcp_log]\nkeep_mb = 4097\n",
+    ] {
+        let error = Config::resolve(&[user(text)]).expect_err(text);
+        assert_eq!(error.code().id(), "CFG-101", "{text}");
+    }
+}
