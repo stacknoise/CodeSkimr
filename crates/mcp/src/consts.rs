@@ -574,3 +574,6 @@ pub const CANDIDATE_SEPARATOR: &str = ", ";
 pub const CANDIDATES_MAX: usize = 10;
 /// Separators between the parts of a qualified name, for a name that is given by its last parts.
 pub const NAME_PART_SEPARATORS: [char; 2] = ['.', ':'];
+
+/// How many tests `find_tests` reads to put the checked ones first; beyond it the nearest come first.
+pub const TESTS_ORDER_MAX: usize = 2_000;

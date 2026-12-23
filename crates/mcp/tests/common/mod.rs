@@ -1538,8 +1538,28 @@ impl codeskimr_application::ports::TestReachIndex for FakeReach {
         _: (bool, usize),
         _: codeskimr_application::ports::StatisticsSetup<'_>,
     ) -> Result<(usize, Vec<codeskimr_application::ports::TestHit>), CodedError> {
-        if symbol.get() != 7 && symbol.get() != 10 {
+        if ![1, 7, 10].contains(&symbol.get()) {
             return Ok((0, Vec::new()));
+        }
+        let near = codeskimr_application::ports::TestHit {
+            id: SymbolId::new(91),
+            qualified_name: QualifiedName::new("AppTests.Guesses").unwrap(),
+            path: RelativePath::new("tests/app_tests.cs").unwrap(),
+            distance: 1,
+            checked: false,
+            first_step: None,
+        };
+        if symbol.get() == 1 {
+            let mut hits = vec![near];
+            hits.push(codeskimr_application::ports::TestHit {
+                id: SymbolId::new(90),
+                qualified_name: QualifiedName::new("AppTests.Runs").unwrap(),
+                path: RelativePath::new("tests/app_tests.cs").unwrap(),
+                distance: 3,
+                checked: true,
+                first_step: Some(QualifiedName::new("App.Entry").unwrap()),
+            });
+            return Ok((2, hits));
         }
         Ok((
             1,
