@@ -107,3 +107,31 @@ fn a_certain_ring_is_not_repeated_as_a_possible_one() -> Result<(), ModelError> 
     assert_eq!(possible_cycles(&certain, &possible), []);
     Ok(())
 }
+
+#[test]
+fn a_merged_module_is_judged_by_the_layers_of_its_parts() -> Result<(), ModelError> {
+    let mut full = NamespaceGraph::default();
+    for name in ["a::cli", "a::adapters", "a::adapters::i18n"] {
+        full.namespaces.push(NamespaceNode {
+            name: QualifiedName::new(name)?,
+            types: 1,
+            files: 1,
+        });
+    }
+    full.edges.push(NamespaceEdge {
+        from: 0,
+        to: 2,
+        count: 7,
+    });
+    let layers = [
+        layer("driving", "a::cli", &["i18n"])?,
+        layer("i18n", "a::adapters::i18n", &[])?,
+        layer("driven", "a::adapters", &[])?,
+    ];
+    let merged = full.collapsed(2);
+    let wrong = ModuleReport::of(&merged, &layers);
+    assert_eq!(wrong.violation_rows().len(), 1);
+    let right = ModuleReport::of(&merged, &layers).judged_on(&full, 2);
+    assert_eq!(right.violation_rows().len(), 0);
+    Ok(())
+}

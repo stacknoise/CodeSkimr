@@ -15,40 +15,89 @@ namespaces = ["crates::app"]
 [[layers]]
 name = "driving adapters"
 namespaces = ["crates::server", "crates::cli", "crates::mcp"]
-may_use = ["screens", "application", "domain", "codes", "i18n"]
+may_use = ["screens", "application", "domain", "codes", "shared", "i18n"]
 
 # The commands of the pages (ADR 0213): reads ports, knows no adapter.
 [[layers]]
 name = "screens"
 namespaces = ["crates::screens"]
-may_use = ["application", "domain", "codes", "i18n"]
+may_use = ["application", "domain", "codes", "shared", "i18n"]
 
 [[layers]]
 name = "i18n"
 namespaces = ["crates::adapters::i18n"]
-may_use = ["codes"]
+may_use = ["codes", "shared", "codegen"]
 
 [[layers]]
 name = "driven adapters"
 namespaces = ["crates::adapters"]
-may_use = ["application", "domain", "codes"]
+may_use = ["application", "domain", "codes", "shared", "egress"]
 
 [[layers]]
 name = "application"
 namespaces = ["crates::application"]
-may_use = ["domain", "codes"]
+may_use = ["domain", "codes", "shared"]
 
 [[layers]]
 name = "domain"
 namespaces = ["crates::domain"]
-may_use = ["codes"]
+may_use = ["codes", "shared"]
+
+# The proxy of the container network (ADR 0138): it uses no other workspace crate. Only the
+# container adapter uses it (blueprint 4.2); the layer file cannot name one adapter, so it lets all
+# driven adapters use it, and `tools/ci/check_architecture.py` holds the rule for `container` alone.
+[[layers]]
+name = "egress"
+namespaces = ["crates::egress"]
+may_use = []
 
 [[layers]]
 name = "codes"
 namespaces = ["crates::codes"]
+may_use = ["codegen"]
+
+# Technical constants that several crates share (ADR 0224): the lowest layer, no outgoing edges.
+[[layers]]
+name = "shared"
+namespaces = ["crates::shared"]
 may_use = []
 
 # Modules that main.rs declares with `#[cfg(test)]`: the attribute stands in another file, so the
 # check does not see that these files are test code (ADR 0249).
 [conventions]
 test_patterns = ["crates/app/src/e2e.rs", "crates/app/src/oauth_stub.rs"]
+
+# Code that is not part of the product (ADR 0031): the frontend, the tools of the repository and
+# the sample files of the tests (language packs, corpus, the demo projects of the tests and of the
+# accuracy tools). They get layers of their own, so that their changes show up like all others
+# and nothing sits in "no layer". The frontend uses no Rust layer. `tools` and `examples` have no
+# `may_use`, so they may use any layer; no product layer lists them, so the product never uses them
+# (`codegen` is the one exception, see above).
+[[layers]]
+name = "frontend"
+namespaces = ["web"]
+may_use = []
+
+# The code generator that the build scripts of `codes` and `i18n` include (coordinator's choice,
+# 23.12.2026): a layer of its own that uses nothing and that only these two may use. It comes
+# first, because the first layer that owns a name wins over `tools`.
+[[layers]]
+name = "codegen"
+namespaces = ["tools::codegen"]
+may_use = []
+
+[[layers]]
+name = "tools"
+namespaces = [
+    "tools::bench", "tools::lints", "tools.abaplint-scip", "tools.acceptance", "tools.accuracy",
+    "tools.agent-bench", "tools.ci", "tools.manual", "tools.release", "tools.third_party", "main",
+]
+
+[[layers]]
+name = "examples"
+# The plain names (`metrics`, `refs`, `slots`, `shop`, `counting`, `mapping`) are the packages of
+# the Go and Kotlin test samples in `languages/*/tests`; a layer names namespaces, not folders.
+namespaces = [
+    "languages", "corpus", "Demo", "Shop", "Counting", "Mapping",
+    "com.example", "counting", "mapping", "metrics", "shop", "slots", "refs",
+]
