@@ -1,82 +1,56 @@
 # CodeSkimr
 
-CodeSkimr reads a code repository once and turns it into navigable documentation: which namespaces, types and members exist, who uses them, how big and complex they are and how the parts of the program depend on each other. You browse the result in the browser, ask it from the command line or the REST API, or let a code agent ask it through MCP.
+**Understand any code project in minutes, without reading all of it.**
 
-Everything runs on your machine. The server listens on `127.0.0.1` only; your code is not uploaded anywhere, unless you switch on the optional AI explanation (below).
+CodeSkimr reads a code project once and turns it into a map you can browse: what is in it, what belongs together, who uses what, and what a change would affect. You see the result in your browser. Code agents such as Claude Code can ask the same map before they write code.
 
-> **Status:** 1.1 release candidates (`1.1.0-rc.*`); 1.0 is the last final release. See [CHANGELOG.md](CHANGELOG.md) and the release notes in `docs/release/`.
+Everything stays on your computer. Your code is not uploaded anywhere, unless you switch on the optional AI explanation yourself.
 
-## What it does
+<p align="center">
+  <img src="docs/screenshots/explorer-hell.png" alt="The Explorer: browse the parts of a project and read the code" width="860">
+</p>
 
-**Understand**
+## What you get
 
-- **Explorer and quick search** over layers, namespaces, types and members, with source, signature and documentation. Compare two symbols side by side.
-- **Explanation of a function:** a flow diagram and a sequence diagram of one function, built locally from the code. Optionally an AI explanation, off by default: you choose Anthropic (with your own key) or a local model behind a loopback address such as Ollama, see exactly what would be sent before anything leaves your machine, and kept answers are reused.
-- **Usages:** who uses a member and what breaks if you change it, with a mark for how sure each hit is (verified, unchecked, presumed). Optional language indexers (level 2) make usages exact; they are off until you allow them per project. A container backend (Docker or Podman, chosen per project, with a filtered network) is being prepared; no language runs in a container yet.
+- **Find your way around.** Browse a project by its parts, search for anything, and see its source, its documentation and its size at a glance.
+- **See what a change touches.** Pick a function and see who uses it, and how sure CodeSkimr is about each place. Compare two states of the project and see which uses a difference reaches.
+- **See the structure.** Maps and diagrams show how the parts of a program depend on each other. You can write down rules ("the UI must not talk to the database") and get a warning when someone breaks them.
+- **Spot trouble early.** Rankings show the biggest, the most complex and the unused parts. Hotspots show code that is both complicated and changed often.
+- **Understand a function.** A diagram shows how one function runs. If you want, an AI explains it in plain words; this is off until you turn it on, and you see what would be sent before anything leaves your computer.
+- **Help your code agents.** Agents ask CodeSkimr instead of guessing, and you tell them what they must know about your project.
 
-**See the architecture**
+<p align="center">
+  <img src="docs/screenshots/code-map/code-map-hell.png" alt="The code map shows the whole project at a glance" width="420">
+  <img src="docs/screenshots/hotspots/hotspots-hell.png" alt="Hotspots: complicated code that changes often" width="420">
+</p>
 
-- **Dependency views:** map of the layers, modules, matrix, bundled edges, picture of the layers, namespaces and type focus. Layers and rules live in the project file `.codeskimr.toml`; cycles and forbidden dependencies are reported.
-- **Statistics:** rankings (most used, unused, most complex), **hotspots** (files that change often and are complex, with a trend over the scans) and a **code map** of the whole project.
-- **Change:** compare two snapshots and see which usages a difference hits, with a checklist of the places not touched.
-- **Design patterns:** 16 classic patterns explained step by step, and where your project uses them.
+## Which languages
 
-**Keep the code in shape**
+C#, Java, Kotlin, Python, Rust, TypeScript, JavaScript, C, C++, PHP and Go are supported in full. ABAP, Dart, R, Ruby and Swift are supported with fewer details. How exact the "who uses this" answers are differs per language; the figures are in [Accuracy of usages](docs/accuracy.md).
 
-- **Conventions:** `codeskimr check` reports files that break the code rules (length, complexity, duplicates), in the UI and as text, JSON, Markdown or SARIF. A **baseline** remembers known findings, so only new ones are reported.
-- **Instructions for agents:** write down what agents must know about your project or a folder, and review proposals of agents.
-- **Notes, tasks and critical marks** on symbols, with alerts when a critical symbol changes.
+CodeSkimr speaks English and German and has three looks: light, petrol and dark.
 
-**Work with agents and teams**
+## Get started
 
-- **MCP server** for code agents, over standard input and output (`codeskimr mcp`) or HTTP at `/mcp` of the running app. Agents search symbols, read context, find usages and impact, find similar code and constants, check conventions and rules, and rescan.
-- **HTML export** of a project as one self-contained file (`codeskimr export`), and an impact comment for pull requests.
-- **Private Git repositories:** logins live in the keystore of your system and are created in the UI or with `codeskimr credential`; no secret is stored anywhere else.
-- **In-app manual** (also in [docs/manual](docs/manual/en/index.md)) and a Parameters page in the settings that lists every setting with its default.
+1. **Download** the file for your system from the [releases page](https://github.com/stacknoise/CodeSkimr/releases): Windows or Linux. There is no installer; the file is the program. (A macOS version is not offered at the moment.)
+2. **Start it.** On Windows, double-click the file. Windows may warn that the program is unknown, because it is not signed yet: choose "More info", then "Run anyway". On Linux, make the file executable (`chmod +x <file>`) and run it.
+3. **Add your project.** Your browser opens. Press `N`, paste the folder of your project (or the address of a Git repository) and start the scan. When it is done, open the Explorer and search for something.
 
-## Languages
+The manual has a [five-minute tour](docs/manual/en/index.md#getting-started-in-five-minutes). To check the download or to build CodeSkimr yourself, see [Installation](docs/manual/en/installation.md).
 
-- **Full tier:** C#, Java, Kotlin, Python, Rust, TypeScript, TSX, JavaScript, C, C++, PHP and Go. Types, members, signatures, documentation comments, visibility, metrics and references.
-- **Basic tier:** ABAP (from abapGit folders; abaplint as an optional level 2 indexer), Dart, R, Ruby and Swift. Types, namespaces and functions with position, size, complexity and calls by name.
-- **XAML** markup of C# projects counts as a source of usages (no symbols of its own).
+## Learn more
 
-Usages are measured against reference tools such as Roslyn, javac, rust-analyzer and clang, and nothing is promised that is not measured. For Python, C# and Kotlin the resolution is an approximation. Figures and method: [Accuracy of usages per language](docs/accuracy.md).
+- **User manual:** [English](docs/manual/en/index.md) · [Deutsch](docs/manual/de/index.md). The manual is also built into the program.
+- **Use it from a code agent:** [Set up MCP](docs/manual/en/mcp.md)
+- **Use it from a terminal or in a build:** run `codeskimr --help`, see [the command line](docs/cli.md)
+- **Something went wrong?** [What the error codes mean](docs/manual/en/errors.md)
+- **Privacy and security:** [SECURITY.md](SECURITY.md)
+- **What is new:** [CHANGELOG.md](CHANGELOG.md). New versions appear first as release candidates.
 
-The UI and the messages come in German and English; the UI has three themes (Hell, Petrol, Dunkel).
+## For developers
 
-## Install
-
-Releases carry one single file per system (Windows x86_64, Linux x86_64, macOS Apple Silicon) with a SHA-256 sum and a GitHub provenance attestation; UI and language packs are inside. The files are not signed yet (signing is planned, date open); the manual chapter "Installation" explains the SmartScreen and Gatekeeper warnings. Otherwise build from source:
-
-```
-cd web && npm ci && npm run build && cd ..
-cargo build --release --locked -p codeskimr
-```
-
-Requirements and the full steps: [installation](docs/manual/en/installation.md).
-
-## Use
-
-```
-codeskimr                 # start the local server and open the browser
-codeskimr scan <folder>   # scan a folder or a Git URL and print a summary
-codeskimr check           # check files against the code rules
-codeskimr mcp             # MCP over standard input and output
-codeskimr --help
-```
-
-## Documentation
-
-- User manual: [English](docs/manual/en/index.md), [Deutsch](docs/manual/de/index.md)
-- [Error code catalogue](docs/error-codes.md) (generated from `errors/error-codes.toml`), explained in the manual chapter [Error codes](docs/manual/en/errors.md)
-- [Accuracy of usages per language](docs/accuracy.md)
-- Development: [BLUEPRINT.md](BLUEPRINT.md) is the binding specification, [CLAUDE.md](CLAUDE.md) holds the rules for contributors and agents, decisions are in [docs/adr/](docs/adr/), CI is described in [docs/ci.md](docs/ci.md), releases in [docs/release.md](docs/release.md).
-- Security: [SECURITY.md](SECURITY.md)
+CodeSkimr is written in Rust, with a SolidJS interface. The binding specification is [BLUEPRINT.md](BLUEPRINT.md), the rules for contributors and agents are in [CLAUDE.md](CLAUDE.md), and decisions are recorded in [docs/adr/](docs/adr/). Building from source is described in [Installation](docs/manual/en/installation.md#build); CI is described in [docs/ci.md](docs/ci.md) and releases in [docs/release.md](docs/release.md). The error code catalogue is in [docs/error-codes.md](docs/error-codes.md).
 
 ## License
 
-[MIT](LICENSE)
-
-The fonts of the UI and the manual (Inter and JetBrains Mono) are under the SIL Open Font License 1.1. The program serves the licence texts at `/licenses/` (sources: [web/public/licenses](web/public/licenses)); the manual page carries them in its `fonts/` folder.
-
-All third-party libraries and programs with their versions are listed in [docs/third-party.md](docs/third-party.md) (generated by `tools/third_party/generate.py`).
+[MIT](LICENSE). The libraries, programs and fonts that CodeSkimr uses, with their licences, are listed in [docs/third-party.md](docs/third-party.md).
