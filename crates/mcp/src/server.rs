@@ -59,6 +59,7 @@ use crate::consts::{
     TOOL_LIST_SNAPSHOTS, TOOL_PREVIEW_RENAME, TOOL_RESCAN, TOOL_SEARCH_SYMBOLS, TOOL_VERIFY_CHANGE,
     TOOL_WRITE_INSTRUCTION, WRITE_INSTRUCTION_PERMISSION,
 };
+use crate::drain::Running;
 use crate::error::McpError;
 use crate::observe::{Observed, Outcome, Pending, client_name, code_of};
 use crate::profile::ToolProfile;
@@ -79,6 +80,7 @@ pub struct McpServer {
     principal: Principal,
     observed: Option<Observed>,
     profile: ToolProfile,
+    running: Running,
 }
 
 fn definition<A: JsonSchema + 'static>(
@@ -363,6 +365,11 @@ pub fn tool_overview(messages: &Messages) -> Result<ToolOverview, CodedError> {
 }
 
 impl McpServer {
+    /// The count of the calls that run, for the end of the input.
+    pub(crate) fn running(&self) -> Running {
+        self.running.clone()
+    }
+
     /// Builds the server around `tools`. Every call runs as `principal`, which the composition
     /// root resolved: stdio is single-user, so it is the local owner. A transport that
     /// authenticates its callers builds one server per caller.
@@ -378,6 +385,7 @@ impl McpServer {
             principal,
             observed: None,
             profile: ToolProfile::All,
+            running: Running::default(),
             tools: Arc::new(tools),
             definitions: definitions(messages)?,
             resource_texts: resource_texts(messages)?,
@@ -816,6 +824,7 @@ impl ServerHandler for McpServer {
         request: CallToolRequestParams,
         context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
+        let _running = self.running.begin();
         let pending = self.observed.as_ref().and_then(|observed| {
             let arguments = request.arguments.as_ref();
             Pending::begin(
