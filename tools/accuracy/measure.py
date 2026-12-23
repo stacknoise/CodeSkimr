@@ -358,7 +358,7 @@ def use_lines(source, file, cache={}):
     if key not in cache:
         found, inside = set(), False
         for number, text in enumerate((Path(source) / file).read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-            line = text.strip()
+            line = text.split("//")[0].strip()
             if not inside and (line.startswith("use ") or (line.startswith("pub") and " use " in line.split("{")[0] + " ")):
                 inside = True
             if inside:
