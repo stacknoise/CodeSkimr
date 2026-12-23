@@ -47,16 +47,16 @@ pub struct Mark<'a> {
 }
 
 impl<'a> Mark<'a> {
-    /// A mark of the box of `layer` in row `rank` with the corner and the size `[x, y, width, height]`.
+    /// A mark of the box of `layer` in row `rank` at `corner` with the size `size`.
     #[must_use]
-    pub fn new(layer: Option<&'a str>, rank: u32, [x, y, width, height]: [u32; 4]) -> Self {
+    pub fn new(layer: Option<&'a str>, rank: u32, corner: (u32, u32), size: (u32, u32)) -> Self {
         Self {
             layer,
             rank,
-            x,
-            y,
-            width,
-            height,
+            x: corner.0,
+            y: corner.1,
+            width: size.0,
+            height: size.1,
         }
     }
 }

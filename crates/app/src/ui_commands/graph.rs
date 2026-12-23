@@ -227,8 +227,13 @@ fn boxes_out(map: &LayerMap, look: &Graph) -> Vec<BoxOut> {
 /// The stripes behind the rows (ADR 0280): one per layer that owns a box.
 pub(super) fn bands_out(layers: &[Layer], boxes: &[BoxOut], look: &Graph) -> Vec<BandOut> {
     let marks = boxes.iter().map(|found| {
-        let at = [found.x, found.y, found.width, found.height];
-        Mark::new(found.layer.as_deref(), found.rank, at)
+        let layer = found.layer.as_deref();
+        Mark::new(
+            layer,
+            found.rank,
+            (found.x, found.y),
+            (found.width, found.height),
+        )
     });
     bands(layers, marks, look.rank_gap)
 }
