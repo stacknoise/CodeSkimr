@@ -96,6 +96,14 @@ describe("LayersScreen", () => {
     expect(calls.some((path) => path.endsWith("projects.rescan"))).toBe(true);
   });
 
+  it("locks the tick of a namespace that a layer has already (ADR 0281)", async () => {
+    server();
+    render(() => <LayersScreen />);
+    await draftDomainLayer();
+    expect(screen.getByRole("checkbox", { name: "Select Shop.Domain" })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: "Select Shop.Ui" })).toBeEnabled();
+  });
+
   it("shows an unsaved draft again when the screen is left and opened for the same project", async () => {
     server();
     const first = render(() => <LayersScreen />);

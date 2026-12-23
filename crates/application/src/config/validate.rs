@@ -1,6 +1,6 @@
 //! Range checks of the typed configuration (blueprint section 14: validated at start-up).
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use super::consts::{
     CALL_NAME_EXTRA, COMPILE_COMMANDS_DOTS, COMPILE_COMMANDS_FORBIDDEN,
@@ -14,8 +14,8 @@ use super::consts::{
 };
 use super::error::{ConfigError, Violation};
 use super::model::{
-    Annotations, Budgets, Compare, Config, Conventions, Editor, Explain, Graph, KeySources, Level2,
-    McpLimits, MetricThresholds, Scan, Ui,
+    Annotations, Budgets, Compare, Config, Conventions, Editor, Explain, Graph, KeySources,
+    LayerRule, Level2, McpLimits, MetricThresholds, Scan, Ui,
 };
 
 fn check_keys(sources: &KeySources) -> Result<(), ConfigError> {
@@ -282,11 +282,26 @@ fn check_layers(config: &Config) -> Result<(), ConfigError> {
     let each_valid = config.layers.iter().all(|rule| {
         !rule.namespaces.is_empty() && rule.to_layer().is_some() && seen.insert(rule.name.as_str())
     });
-    if each_valid && config.layers.iter().all(|rule| rule.uses_only(&seen)) {
-        Ok(())
-    } else {
-        fail(keys::LAYERS, Violation::MustBeLayerRule)
+    if !(each_valid && config.layers.iter().all(|rule| rule.uses_only(&seen))) {
+        return fail(keys::LAYERS, Violation::MustBeLayerRule);
     }
+    if shares_a_namespace(&config.layers) {
+        return fail(keys::LAYERS, Violation::MustNotShareNamespace);
+    }
+    Ok(())
+}
+
+/// Whether two different layers list the very same namespace (ADR 0281). A namespace below
+/// another one of a different layer is an exception and stays allowed.
+fn shares_a_namespace(layers: &[LayerRule]) -> bool {
+    let mut owners: HashMap<&str, &str> = HashMap::new();
+    layers.iter().any(|rule| {
+        rule.namespaces.iter().any(|namespace| {
+            owners
+                .insert(namespace, &rule.name)
+                .is_some_and(|other| other != rule.name)
+        })
+    })
 }
 
 fn check_unused(config: &Config) -> Result<(), ConfigError> {

@@ -187,6 +187,26 @@ fn narrowing_may_use_strengthens() {
 }
 
 #[test]
+fn the_same_namespace_in_two_layers_is_refused_and_the_file_stays() {
+    let (edits, file) = service(ArchitectureWrite::Full);
+    let layer = |name: &str, space: &str| LayerRule {
+        name: name.to_owned(),
+        namespaces: vec![space.to_owned()],
+        may_use: None,
+        level: None,
+    };
+    let edit = ArchitectureEdit {
+        layers: Some(vec![layer("ui", "app.ui"), layer("core", "app.ui")]),
+        rules: None,
+    };
+    assert_eq!(
+        code(&edits.preview(PROJECT, &edit).unwrap_err()),
+        ErrorCode::ConfigInvalidValue
+    );
+    assert_eq!(*file.0.lock().unwrap(), START);
+}
+
+#[test]
 fn an_empty_or_hidden_text_is_refused() {
     let (edits, _) = service(ArchitectureWrite::Full);
     let empty = ArchitectureEdit {

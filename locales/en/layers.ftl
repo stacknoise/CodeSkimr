@@ -7,7 +7,7 @@ layers-no-project = Pick a project first, the one whose layers you want to set.
 layers-not-scanned = The project has not been scanned yet, so there are no namespaces to choose from. Scan it first.
 layers-load-failed = The layers of the project could not be read.
 layers-namespaces-title = Detected namespaces
-layers-namespaces-note = A tick selects the namespace together with everything below it.
+layers-namespaces-note = A tick selects the namespace together with everything below it. A namespace that a layer has already is locked: it belongs to one layer only.
 layers-namespaces-empty = The last snapshot found no namespaces.
 layers-types = { $count ->
     [one] { NUMBER($count) } type

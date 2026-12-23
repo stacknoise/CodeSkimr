@@ -7,7 +7,7 @@ layers-no-project = Wähle zuerst ein Projekt, dessen Schichten du festlegen wil
 layers-not-scanned = Das Projekt wurde noch nicht gescannt, es gibt noch keine Namensräume zur Auswahl. Scanne es zuerst.
 layers-load-failed = Die Schichten des Projekts konnten nicht gelesen werden.
 layers-namespaces-title = Erkannte Namensräume
-layers-namespaces-note = Ein Haken wählt den Namensraum samt allem darunter aus.
+layers-namespaces-note = Ein Haken wählt den Namensraum samt allem darunter aus. Ein Namensraum, den schon eine Schicht hat, ist gesperrt: er gehört nur zu einer Schicht.
 layers-namespaces-empty = Der letzte Snapshot hat keine Namensräume gefunden.
 layers-types = { $count ->
     [one] { NUMBER($count) } Typ
