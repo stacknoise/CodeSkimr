@@ -1,5 +1,10 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { currentLanguage, t } from "../../shared/i18n/i18n";
+import { runCommand } from "../../shared/api/commands";
+import type { ErrorCode } from "../../shared/api/error-codes.generated";
+import { NoticeBox } from "../../shared/ui/NoticeBox";
+import { failed, type Failure } from "../explorer/failure";
+import { refreshProjects } from "../projects/projects";
+import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { DisclosureButton } from "../../shared/ui/DisclosureButton";
 import { TONE } from "../../shared/ui/consts";
@@ -13,8 +18,9 @@ import { sortedBy } from "../../shared/table/sort";
 import { busyReason } from "../projects/busy";
 import type { ProjectRow } from "../projects/types";
 import { statusInfo } from "../status/status";
-import { Button } from "../../shared/ui/Button";
+import { Button, DangerFilledButton } from "../../shared/ui/Button";
 import {
+  COMMAND_SNAPSHOTS_DELETE,
   COMMAND_SNAPSHOTS_LIST,
   COMPARE_PICKS,
   FACT_SEPARATOR,
@@ -40,8 +46,8 @@ const columns = createTableColumns(
   SNAPSHOT_ACTION_PX,
 );
 
-/** The ticks that still name a kept snapshot: the next scan can delete a ticked one, and a tick
- * for a snapshot that is gone must not count towards the two of a comparison. */
+/** The ticks that still name a kept snapshot: a deleted or hidden snapshot must not count towards
+ * the two of a comparison or stay in the list of those to delete. */
 export function keptTicks(
   ticked: readonly number[],
   snapshots: readonly SnapshotEntry[],
@@ -49,7 +55,7 @@ export function keptTicks(
   return ticked.filter((id) => snapshots.some((entry) => entry.snapshot === id));
 }
 
-/** The state of the two ticks and of the open rows of the list. */
+/** The state of the ticks (any number: two compare, any can be deleted) and of the open rows. */
 function createPicks(snapshots: () => readonly SnapshotEntry[]) {
   const [opened, setOpened] = createSignal<ReadonlySet<number>>(new Set());
   const [marked, setTicked] = createSignal<readonly number[]>([]);
@@ -183,11 +189,10 @@ function Compare(props: { row: ProjectRow; entry: SnapshotEntry; newest: boolean
 
 /** The first cell of a snapshot: the arrow that folds it open, the tick for the comparison, the
  * time and, on the newest one, the mark "current". */
-function FirstCell(props: { entry: SnapshotEntry; newest: boolean; picks: Picks; full: boolean }) {
+function FirstCell(props: { entry: SnapshotEntry; newest: boolean; picks: Picks }) {
   const id = () => props.entry.snapshot;
   const open = () => props.picks.opened().has(id());
   const ticked = () => props.picks.ticked().includes(id());
-  const blocked = () => !ticked() && props.full;
   return (
     <td>
       <DisclosureButton
@@ -200,9 +205,7 @@ function FirstCell(props: { entry: SnapshotEntry; newest: boolean; picks: Picks;
         type="checkbox"
         class={styles.pick}
         checked={ticked()}
-        disabled={blocked()}
         aria-label={t(I18N_KEYS.SCAN_SNAPSHOTS_PICK, { snapshot: snapshotNumber(id()) })}
-        title={blocked() ? t(I18N_KEYS.SCAN_SNAPSHOTS_COMPARE_PICK_TWO) : undefined}
         onChange={() => props.picks.tick(id())}
       />
       {moment(props.entry.created)}
@@ -214,13 +217,7 @@ function FirstCell(props: { entry: SnapshotEntry; newest: boolean; picks: Picks;
 }
 
 /** The cells of one snapshot; the newest one carries the mark "current". */
-function Cells(props: {
-  row: ProjectRow;
-  entry: SnapshotEntry;
-  newest: boolean;
-  picks: Picks;
-  full: boolean;
-}) {
+function Cells(props: { row: ProjectRow; entry: SnapshotEntry; newest: boolean; picks: Picks }) {
   const lang = () => currentLanguage();
   return (
     <tr class={props.newest ? styles.current : undefined}>
@@ -246,13 +243,7 @@ function Cells(props: {
 }
 
 /** One snapshot; an open one is followed by its details (mock 70 a3). */
-function Row(props: {
-  row: ProjectRow;
-  entry: SnapshotEntry;
-  newest: boolean;
-  picks: Picks;
-  full: boolean;
-}) {
+function Row(props: { row: ProjectRow; entry: SnapshotEntry; newest: boolean; picks: Picks }) {
   return (
     <>
       <Cells {...props} />
@@ -298,6 +289,104 @@ function CompareTicked(props: {
   );
 }
 
+/** The inline question before snapshots are deleted for good, with the button that does it. */
+function DeleteQuestion(props: {
+  count: number;
+  busy: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div class={styles.ask} role="group" aria-label={t(I18N_KEYS.SCAN_SNAPSHOTS_DELETE_ASK_TITLE)}>
+      <span>{t(I18N_KEYS.SCAN_SNAPSHOTS_DELETE_ASK, { count: props.count })}</span>
+      <DangerFilledButton small disabled={props.busy} onClick={props.onConfirm}>
+        {t(I18N_KEYS.SCAN_SNAPSHOTS_DELETE_CONFIRM)}
+      </DangerFilledButton>
+      <Button small onClick={props.onCancel}>
+        {t(I18N_KEYS.SCAN_SNAPSHOTS_DELETE_CANCEL)}
+      </Button>
+    </div>
+  );
+}
+
+/** The state of deleting the ticked snapshots: the question, the running call and its failure. */
+function createDeletion(project: number, ticked: () => readonly number[]) {
+  const [asking, setAsking] = createSignal(false);
+  const [busy, setBusy] = createSignal(false);
+  const [failure, setFailure] = createSignal<Failure | null>(null);
+  const run = async () => {
+    setBusy(true);
+    setFailure(null);
+    try {
+      await runCommand(COMMAND_SNAPSHOTS_DELETE, { project, snapshots: ticked() });
+      setAsking(false);
+      void refreshProjects();
+    } catch (error) {
+      setFailure(failed(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { asking, setAsking, busy, failure, run };
+}
+
+/** Why the ticked snapshots cannot be deleted now, or `undefined`: a scan runs, none is ticked, or
+ * the newest one is. */
+function deleteOffReason(
+  project: number,
+  newest: number | undefined,
+  ticked: readonly number[],
+): string | undefined {
+  if (busyReason(project) !== undefined) return busyReason(project);
+  if (ticked.length === 0) return t(I18N_KEYS.SCAN_SNAPSHOTS_DELETE_PICK);
+  return newest !== undefined && ticked.includes(newest)
+    ? t(I18N_KEYS.SCAN_SNAPSHOTS_DELETE_NEWEST)
+    : undefined;
+}
+
+/** The text of a failed delete: the registered code, else a general one. */
+function deleteFailureText(code: ErrorCode | null): string {
+  if (code === null) return t(I18N_KEYS.SCAN_SNAPSHOTS_DELETE_FAILED);
+  return errorText(code);
+}
+
+/** What went wrong with deleting, with its code. */
+function DeleteFailure(props: { failure: Failure }) {
+  return <NoticeBox alert text={deleteFailureText(props.failure.code)} code={props.failure.code} />;
+}
+
+/** The button that deletes the ticked snapshots after a question (ADR 0272). It is off while none
+ * is ticked, while the newest one is ticked and while a scan runs. */
+function DeleteTicked(props: {
+  row: ProjectRow;
+  newest: number | undefined;
+  ticked: readonly number[];
+}) {
+  const deletion = createDeletion(props.row.id, () => props.ticked);
+  const reason = () => deleteOffReason(props.row.id, props.newest, props.ticked);
+  return (
+    <>
+      <Button
+        small
+        disabled={reason() !== undefined}
+        title={reason() ?? t(I18N_KEYS.SCAN_SNAPSHOTS_DELETE_HINT)}
+        onClick={() => deletion.setAsking(true)}
+      >
+        {t(I18N_KEYS.SCAN_SNAPSHOTS_DELETE)}
+      </Button>
+      <Show when={deletion.asking() && reason() === undefined}>
+        <DeleteQuestion
+          count={props.ticked.length}
+          busy={deletion.busy()}
+          onConfirm={() => void deletion.run()}
+          onCancel={() => deletion.setAsking(false)}
+        />
+      </Show>
+      <Show when={deletion.failure()}>{(problem) => <DeleteFailure failure={problem()} />}</Show>
+    </>
+  );
+}
+
 /** The head row: every column sorts and has its handle, the last one is the column of buttons. */
 function Head() {
   return (
@@ -325,9 +414,10 @@ function Table(props: { row: ProjectRow; snapshots: readonly SnapshotEntry[] }) 
     <>
       <div class={styles.title}>
         <CompareTicked row={props.row} snapshots={props.snapshots} ticked={picks.ticked()} />
+        <DeleteTicked row={props.row} newest={newest()} ticked={picks.ticked()} />
         <ChangeSince row={props.row} snapshots={props.snapshots} />
       </div>
-      <div class={styles.wrap}>
+      <div class={`${styles.wrap} ${styles.scroll}`}>
         <table class={styles.table} {...columns.attrs()}>
           <ColumnWidths columns={columns} />
           <Head />
@@ -339,7 +429,6 @@ function Table(props: { row: ProjectRow; snapshots: readonly SnapshotEntry[] }) 
                   entry={entry}
                   newest={entry.snapshot === newest()}
                   picks={picks}
-                  full={picks.ticked().length >= COMPARE_PICKS}
                 />
               )}
             </For>

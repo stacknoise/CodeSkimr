@@ -710,6 +710,18 @@ pub const INSTRUCTIONS_INHERITED_DESCRIPTION: &str =
     i18n::COMMAND_INSTRUCTIONS_INHERITED_DESCRIPTION;
 /// The version of the answer of `instructions.inherited`.
 pub const INSTRUCTIONS_INHERITED_SCHEMA: u32 = 1;
+/// Id of the command that deletes chosen snapshots of a project (ADR 0272).
+pub const SNAPSHOTS_DELETE: &str = "snapshots.delete";
+/// Title key of `snapshots.delete`.
+pub const SNAPSHOTS_DELETE_TITLE: &str = i18n::COMMAND_SNAPSHOTS_DELETE_TITLE;
+/// Description key of `snapshots.delete`.
+pub const SNAPSHOTS_DELETE_DESCRIPTION: &str = i18n::COMMAND_SNAPSHOTS_DELETE_DESCRIPTION;
+/// Rating label of a value within the good range.
+pub const RATING_GOOD: &str = "good";
+/// Rating label of a value within the medium range.
+pub const RATING_MEDIUM: &str = "medium";
+/// Rating label of a value beyond the medium range.
+pub const RATING_POOR: &str = "poor";
 
 /// Id of the command `autostart.status`.
 pub const AUTOSTART_STATUS: &str = "autostart.status";

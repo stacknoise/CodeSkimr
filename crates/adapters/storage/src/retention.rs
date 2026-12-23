@@ -63,6 +63,11 @@ impl RetentionStore for ProjectDb {
         .map_err(CodedError::from)
     }
 
+    fn delete_snapshots(&self, project: ProjectId, snapshots: &[u64]) -> Result<u32, CodedError> {
+        self.expire_snapshots(project, snapshots)
+            .map(|hidden| u32::try_from(hidden).unwrap_or(u32::MAX))
+    }
+
     fn project_recent_scans(&self, project: ProjectId) -> Result<Option<u32>, CodedError> {
         self.read(|conn| {
             load_project(conn, project)?;

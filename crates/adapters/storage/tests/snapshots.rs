@@ -829,3 +829,137 @@ fn a_scan_without_changes_prunes_to_the_number_the_project_chose() {
         "snapshot 10 is gone"
     );
 }
+
+/// Three snapshots of one project: `a.cs` and `b.cs` are shared by 10 and 20, `b.cs` is written
+/// again by 20 (unique to it) and again by 30, which carries `a.cs`.
+#[cfg(test)]
+fn three_with_a_rewritten_middle() -> codeskimr_storage::ProjectDb {
+    let store = common::store(10);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    store.persist(first_scan(10)).unwrap();
+    store.persist(b_rewritten("App.B2", Vec::new())).unwrap();
+    let mut third = data(header(50, ScanMode::Incremental));
+    third.files = vec![file(50, 51, "b.cs", "hb3")];
+    third.symbols = vec![symbol(52, 51, SymbolKind::Class, "App.B3", None)];
+    store.persist(third).unwrap();
+    store
+}
+
+#[test]
+fn a_snapshot_from_the_middle_can_be_deleted_without_touching_its_neighbours() {
+    let store = three_with_a_rewritten_middle();
+    let hidden = store.expire_snapshots(PROJECT, &[40]).unwrap();
+    assert_eq!(hidden, 1);
+    assert!(
+        store
+            .sweep_expired(PROJECT, &AtomicBool::new(false))
+            .unwrap()
+    );
+    let ids: Vec<_> = store
+        .scan_history(PROJECT)
+        .unwrap()
+        .iter()
+        .map(|entry| entry.snapshot.get())
+        .collect();
+    assert_eq!(ids, vec![50, 10], "only the chosen snapshot is gone");
+    let newest = store.latest_files(PROJECT).unwrap();
+    let paths: Vec<_> = newest.iter().map(|f| f.path.as_str()).collect();
+    assert_eq!(
+        paths,
+        vec!["a.cs", "b.cs"],
+        "the newest snapshot is complete"
+    );
+    let symbols = store.latest_index(PROJECT).unwrap();
+    assert_eq!(
+        symbols.symbols.len(),
+        3,
+        "App.A, App.A.Run and App.B3 remain"
+    );
+}
+
+#[test]
+fn the_newest_snapshot_is_never_deleted_by_choice() {
+    let store = three_with_a_rewritten_middle();
+    assert_eq!(store.expire_snapshots(PROJECT, &[50]).unwrap(), 0);
+    assert_eq!(store.scan_history(PROJECT).unwrap().len(), 3);
+}
+
+/// Four snapshots in which `a.cs` stays and its call `App.A.Run` is resolved again each time
+/// `b.cs` is written again: 10 calls `B` (23), 40 `B2` (42), 50 `B3` (52), 60 `B4` (62).
+#[cfg(test)]
+fn four_with_the_call_resolved_again() -> codeskimr_storage::ProjectDb {
+    let store = common::store(10);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    store.persist(first_scan(10)).unwrap();
+    for (snapshot, file_id, target, name) in [
+        (40, 41, 42, "App.B2"),
+        (50, 51, 52, "App.B3"),
+        (60, 61, 62, "App.B4"),
+    ] {
+        let mut scan = data(header(snapshot, ScanMode::Incremental));
+        scan.files = vec![file(snapshot, file_id, "b.cs", name)];
+        scan.symbols = vec![symbol(target, file_id, SymbolKind::Class, name, None)];
+        scan.references = vec![reference(target + 1, 11, 22, target)];
+        store.persist(scan).unwrap();
+    }
+    store
+}
+
+/// How many places call `symbol` in `snapshot`.
+#[cfg(test)]
+fn callers_of(store: &codeskimr_storage::ProjectDb, snapshot: u64, symbol: u64) -> usize {
+    use codeskimr_application::ports::UsageIndex;
+    use codeskimr_domain::{Direction, UsageQuery};
+    let query = UsageQuery {
+        symbol: codeskimr_domain::SymbolId::new(symbol),
+        direction: Direction::Incoming,
+        depth: 1,
+        include_tests: true,
+    };
+    store
+        .usages(SnapshotId::new(snapshot), &query, 10)
+        .unwrap()
+        .total
+}
+
+#[test]
+fn deleting_a_snapshot_from_the_middle_keeps_the_calls_of_its_neighbours() {
+    let store = four_with_the_call_resolved_again();
+    assert_eq!(store.expire_snapshots(PROJECT, &[40]).unwrap(), 1);
+    assert!(
+        store
+            .sweep_expired(PROJECT, &AtomicBool::new(false))
+            .unwrap()
+    );
+    assert_eq!(
+        callers_of(&store, 10, 23),
+        1,
+        "the older neighbour still calls B"
+    );
+    assert_eq!(
+        callers_of(&store, 50, 52),
+        1,
+        "the newer neighbour still calls B3"
+    );
+    assert_eq!(callers_of(&store, 60, 62), 1, "the newest still calls B4");
+}
+
+#[test]
+fn two_neighbours_deleted_together_leave_the_calls_of_the_others() {
+    let store = four_with_the_call_resolved_again();
+    assert_eq!(store.expire_snapshots(PROJECT, &[40, 50]).unwrap(), 2);
+    assert!(
+        store
+            .sweep_expired(PROJECT, &AtomicBool::new(false))
+            .unwrap()
+    );
+    assert_eq!(callers_of(&store, 10, 23), 1);
+    assert_eq!(callers_of(&store, 60, 62), 1);
+    let ids: Vec<_> = store
+        .scan_history(PROJECT)
+        .unwrap()
+        .iter()
+        .map(|entry| entry.snapshot.get())
+        .collect();
+    assert_eq!(ids, vec![60, 10]);
+}

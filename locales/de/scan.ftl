@@ -166,7 +166,7 @@ scan-snapshots-column-commit = Commit
 scan-snapshots-column-tag = Tag
 scan-snapshots-column-scans = Scans
 scan-snapshots-column-lines = Zeilen
-scan-snapshots-pick = Snapshot { $snapshot } für den Vergleich auswählen
+scan-snapshots-pick = Snapshot { $snapshot } auswählen
 scan-since-label = Änderung seit
 scan-since-kind = Was die Basis benennt
 scan-since-kind-tag = Tag
@@ -179,7 +179,19 @@ scan-since-current = Dieser Stand ist der aktuelle Snapshot, seitdem hat sich ni
 scan-since-failed = Die Basis konnte nicht gesucht werden.
 scan-snapshots-compare-selected = Die zwei gewählten vergleichen
 scan-snapshots-compare-selected-hint = Die beiden gewählten Snapshots in der Ansicht Änderung vergleichen.
-scan-snapshots-compare-pick-two = Hake zwei Snapshots an, um sie zu vergleichen.
+scan-snapshots-compare-pick-two = Hake genau zwei Snapshots an, um sie zu vergleichen.
+scan-snapshots-delete = Ausgewählte löschen
+scan-snapshots-delete-hint = Löscht die ausgewählten Snapshots endgültig. Der neueste Snapshot bleibt.
+scan-snapshots-delete-pick = Hake die Snapshots an, die gelöscht werden sollen.
+scan-snapshots-delete-newest = Der neueste Snapshot kann nicht gelöscht werden. Nimm seinen Haken weg.
+scan-snapshots-delete-ask-title = Snapshots löschen
+scan-snapshots-delete-ask = { $count ->
+    [one] Ein Snapshot wird endgültig gelöscht.
+   *[other] { $count } Snapshots werden endgültig gelöscht.
+  } Die Datei wird erst durch „Datei verkleinern“ kleiner.
+scan-snapshots-delete-confirm = Endgültig löschen
+scan-snapshots-delete-cancel = Abbrechen
+scan-snapshots-delete-failed = Die Snapshots konnten nicht gelöscht werden.
 scan-snapshots-created-by = Erzeugt vom Scan von { $when }
 scan-snapshots-confirmed = { $count ->
     [one] Von { NUMBER($count) } Scan bestätigt, zuletzt am { $when }
@@ -239,6 +251,7 @@ scan-retention-title = Behaltene Snapshots
 scan-retention-label = So viele Snapshots behalten
 scan-retention-source-own = Zahl dieses Projekts
 scan-retention-source-default = Standard der Konfiguration ({ $count })
+scan-retention-source-unlimited = Standard der Konfiguration (jeder Snapshot bleibt, bis Sie ihn löschen)
 scan-retention-held = Das Projekt hält jetzt { $kept } Snapshots; bis zu { $max } sind einstellbar.
 scan-retention-copy = Ein Snapshot belegt etwa { $size } in der Datei (Schätzung aus der Dateigröße).
 scan-retention-save = Speichern
@@ -247,6 +260,7 @@ scan-retention-confirm = { $count ->
     [one] { NUMBER($count) } älterer Snapshot wird beim nächsten Scan gelöscht.
    *[other] { NUMBER($count) } ältere Snapshots werden beim nächsten Scan gelöscht.
 }
+scan-size-warning = Die Datei dieses Projekts ist { $size } groß und liegt über der Warngrenze von { $limit }. Löschen Sie nicht mehr gebrauchte Snapshots in der Liste unten und nutzen Sie dann „Datei verkleinern“ in der Speicherbelegung der Datenbank.
 scan-retention-shrink-hint = Gelöschte Snapshots machen die Datei nicht von selbst kleiner: der Platz wird von den nächsten Scans wieder belegt. „Datei verkleinern“ in der Speicherbelegung der Datenbank gibt ihn zurück.
 scan-recent-label = So viele letzte Scans in der Liste behalten
 scan-recent-source-own = Letzte Scans: Zahl dieses Projekts

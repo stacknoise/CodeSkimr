@@ -262,13 +262,6 @@ pub const AUTH_ME_DESCRIPTION: &str = i18n::COMMAND_AUTH_ME_DESCRIPTION;
 /// Longest chain of enclosing symbols in the breadcrumb. Fixed limit (ADR 0221): bounds one answer.
 pub const BREADCRUMB_DEPTH: usize = 8;
 
-/// Rating label of a value within the good range.
-pub const RATING_GOOD: &str = "good";
-/// Rating label of a value within the medium range.
-pub const RATING_MEDIUM: &str = "medium";
-/// Rating label of a value beyond the medium range.
-pub const RATING_POOR: &str = "poor";
-
 /// Id of the command that exports a project as one HTML page.
 pub const EXPORT_HTML: &str = "export.html";
 /// Title key of `export.html`.
@@ -579,6 +572,8 @@ pub const DATABASE_SIZES_TITLE: &str = i18n::COMMAND_PROJECTS_DATABASE_SIZES_TIT
 pub const DATABASE_SIZES_DESCRIPTION: &str = i18n::COMMAND_PROJECTS_DATABASE_SIZES_DESCRIPTION;
 /// Id of the command that reads how many scans a project keeps (ADR 0133).
 pub const RETENTION_GET: &str = "retention.get";
+/// The number of kept snapshots that means "all of them until the user deletes them" (ADR 0272).
+pub const RETENTION_UNLIMITED: u32 = 0;
 /// Title key of `retention.get`.
 pub const RETENTION_GET_TITLE: &str = i18n::COMMAND_RETENTION_GET_TITLE;
 /// Description key of `retention.get`.

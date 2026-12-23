@@ -358,6 +358,15 @@ fn expire(conn: &Connection, project: i64, keep: u32) -> StorageResult<()> {
     Ok(())
 }
 
+/// Hides the chosen snapshots of the project, but never the newest one; returns how many it hid.
+/// `sweep_expired` deletes their rows afterwards (ADR 0272).
+pub(crate) fn expire_chosen(conn: &Connection, project: i64, ids: &[i64]) -> StorageResult<usize> {
+    let list = crate::codec::json_list(ids.iter().copied());
+    let hidden = conn.execute(sql::SNAPSHOTS_EXPIRE_CHOSEN, params![project, list])?;
+    conn.execute(sql::SCAN_LOG_OF_EXPIRED_DELETE, params![project])?;
+    Ok(hidden)
+}
+
 /// Deletes the shared rows of the files of a snapshot whose ids lie from `lowest` to `highest`.
 pub(crate) fn delete_shared_rows(
     conn: &Connection,

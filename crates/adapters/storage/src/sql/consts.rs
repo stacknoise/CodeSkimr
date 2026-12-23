@@ -210,6 +210,11 @@ pub const SNAPSHOT_PRUNE: &str = "DELETE FROM snapshots WHERE id = ?1";
 pub const SNAPSHOTS_EXPIRE: &str = "UPDATE snapshots SET expired = 1 WHERE project_id = ?1 \
     AND expired = 0 AND id NOT IN \
     (SELECT id FROM snapshots WHERE project_id = ?1 AND expired = 0 ORDER BY id DESC LIMIT ?2)";
+/// Hides the chosen snapshots of a project, never its newest one (ADR 0272): project id, snapshot
+/// ids as one JSON list. The sweep deletes their rows afterwards.
+pub const SNAPSHOTS_EXPIRE_CHOSEN: &str = "UPDATE snapshots SET expired = 1 WHERE project_id = ?1 \
+    AND expired = 0 AND id IN (SELECT value FROM json_each(?2)) AND id <> \
+    (SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND expired = 0)";
 /// Removes the rows of the log of the scans of the snapshots that were hidden; the times of their
 /// steps go with them (cascade): project id.
 pub const SCAN_LOG_OF_EXPIRED_DELETE: &str = "DELETE FROM scan_log WHERE snapshot_id IN \

@@ -337,6 +337,7 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "mcp.context_items_long": I18N_KEYS.PARAMETER_MCP_CONTEXT_ITEMS_LONG,
   "scans.recent_count": I18N_KEYS.PARAMETER_SCANS_RECENT_COUNT,
   "scans.recent_max": I18N_KEYS.PARAMETER_SCANS_RECENT_MAX,
+  "snapshots.warn_size_mb": I18N_KEYS.PARAMETER_SNAPSHOTS_WARN_SIZE_MB,
   "projects.stale_hint": I18N_KEYS.PARAMETER_PROJECTS_STALE_HINT,
   "watcher.debounce_ms": I18N_KEYS.PARAMETER_WATCHER_DEBOUNCE_MS,
   "watcher.max_wait_ms": I18N_KEYS.PARAMETER_WATCHER_MAX_WAIT_MS,

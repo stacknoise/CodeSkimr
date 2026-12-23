@@ -115,7 +115,6 @@ mod projects_rename;
 mod projects_rename_tests;
 #[cfg(test)]
 pub(crate) mod projects_tests;
-mod rating;
 mod rename_preview;
 mod retention;
 #[cfg(test)]
@@ -247,6 +246,7 @@ use codeskimr_screens::explain_cache::AiCache;
 use codeskimr_screens::explain_inflight::AiInflight;
 use codeskimr_screens::explain_search::ExplanationSearch;
 use codeskimr_screens::hotspots::{StatsHotspotSeries, StatsHotspots};
+use codeskimr_screens::rating;
 use codeskimr_screens::register::register_conventions_findings;
 use codeskimr_screens::review_ai::{
     SymbolReviewAiCancel, SymbolReviewAiGet, SymbolReviewAiPreview, SymbolReviewAiStart,
@@ -254,6 +254,7 @@ use codeskimr_screens::review_ai::{
 use codeskimr_screens::review_ai_ports::{ReviewAiPorts, SettingsFn};
 use codeskimr_screens::review_ai_store::ReviewStore;
 use codeskimr_screens::search::{SearchPorts, SearchQuery};
+use codeskimr_screens::snapshots_delete::{SnapshotsDelete, register_snapshots_delete};
 use codeskimr_storage::SqliteStore;
 #[cfg(test)]
 pub(crate) use consts::PREFERENCES_FILE;
@@ -583,6 +584,7 @@ fn register_retention(
             ports: retention.clone(),
         },
     )?;
+    register_snapshots_delete(registry, catalog.clone())?;
     add(registry, RetentionSetRecent { ports: retention })
 }
 
@@ -1015,7 +1017,7 @@ fn expose_database(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<RetentionGet>()?;
     api.expose::<RetentionSet>()?;
     api.expose::<RetentionSetRecent>()?;
-    Ok(())
+    api.expose::<SnapshotsDelete>()
 }
 
 /// Makes every registered command of the UI reachable over REST.

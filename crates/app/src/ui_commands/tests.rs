@@ -337,6 +337,7 @@ const COMMAND_IDS: [&str; 180] = [
     "search.similar",
     "settings.effective",
     "settings.list_preview",
+    "snapshots.delete",
     "snapshots.list",
     "snapshots.resolve_base",
     "stats.change_coupling",
