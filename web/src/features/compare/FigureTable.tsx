@@ -6,6 +6,11 @@ import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { SortHead } from "../../shared/table/SortHead";
 import type { SortState } from "../../shared/table/sort";
 import { Pill } from "../../shared/ui/Pill";
+import live from "../../shared/live/live.module.css";
+import type { Mark } from "../../shared/live/changes";
+import { cx } from "../../shared/ui/cx";
+import { liveMarks } from "./compare";
+import { figureKey, SIDE } from "./liveCompare";
 import { FIGURE_COLUMNS, FIGURE_TABLE_KEY, METRIC_LABEL } from "./consts";
 import {
   difference,
@@ -59,6 +64,15 @@ function Difference(props: { value: number | null }) {
   );
 }
 
+/** The value of a figure; a figure that the last scan changed glows. */
+function FigureCell(props: { value: number | null; mark: Mark | undefined }) {
+  return (
+    <td class={cx(styles.figure, props.mark && live[props.mark])} data-mark={props.mark}>
+      {figureText(props.value)}
+    </td>
+  );
+}
+
 /** The rows of the table: the figure, both values and their difference. */
 function FigureRows(props: { rows: readonly FigureRow[] }) {
   return (
@@ -66,8 +80,8 @@ function FigureRows(props: { rows: readonly FigureRow[] }) {
       {(row) => (
         <tr>
           <td class={styles.dim}>{labelOf(row.id)}</td>
-          <td class={styles.figure}>{figureText(row.left)}</td>
-          <td class={styles.figure}>{figureText(row.right)}</td>
+          <FigureCell value={row.left} mark={liveMarks.of(figureKey(row.id, SIDE.left))} />
+          <FigureCell value={row.right} mark={liveMarks.of(figureKey(row.id, SIDE.right))} />
           <td class={styles.figure}>
             <Difference value={difference(row)} />
           </td>

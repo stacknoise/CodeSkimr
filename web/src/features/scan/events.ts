@@ -1,4 +1,5 @@
 import { createSignal } from "solid-js";
+import { notifyDataChanged } from "../../shared/live/dataVersion";
 import { applyAlertsEvent, parseAlertsEvent } from "../alerts/store";
 import { noteLevel2Finished, noteLevel2Progress } from "../projects/level2run";
 import {
@@ -83,6 +84,7 @@ function applyLevel2Event(text: string): boolean {
       skipped: Number(event.skipped ?? 0),
       failed: Number(event.failed ?? 0),
     });
+    notifyDataChanged(event.project);
     void refreshProjects();
     return true;
   }
@@ -120,6 +122,9 @@ function handle(text: string): void {
   setRuns((previous) => applyEvent(previous, event, now));
   setClock(now);
   if (event.type === EVENT.created || event.type === EVENT.stopped) {
+    if (event.type === EVENT.created && event.unchanged !== true) {
+      notifyDataChanged(event.project);
+    }
     void refreshProjects();
   }
 }

@@ -9,6 +9,7 @@ conventions-running = Checking
 conventions-run-hint = Reads every file of the project folder and checks it against the rules of length, complexity, parameters, literals and duplicates. A large project takes about as long as the analysis of a scan.
 conventions-folder = Folder: { $folder }
 conventions-checked-at = Checked at { $time }
+conventions-checked-at-older = Checked at { $time }, before the last scan
 conventions-before-first = No result yet. "Check now" reads the files as they are now.
 conventions-failed = The check could not be done.
 conventions-copy = Copy as Markdown

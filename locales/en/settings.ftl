@@ -347,3 +347,7 @@ settings-third-party-hide = Hide text
 settings-third-party-libraries = { $count } libraries
 settings-third-party-composed = Standard text of the licence; the library has no licence file of its own.
 settings-third-party-failed = The list of licences could not be read.
+
+settings-live-changes-title = Changes after a scan
+settings-live-changes-note = When a scan ends while a view is open, the view reads its data again and marks what changed: new in green, changed in yellow, removed in red. The marks leave when you click the item or leave the view. The choice is kept in this browser.
+settings-live-changes-switch = Mark what a scan changed

@@ -2,7 +2,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import type { MessageKey } from "../../shared/i18n/i18n";
 
 /** The command of the screen (crates/app/src/ui_commands/consts.rs). */
-export const COMMAND = { compare: "symbols.compare" } as const;
+export const COMMAND = { compare: "symbols.compare", locate: "explorer.locate" } as const;
 
 /** What a row of the answer says about its lines. */
 export const ROW = {
@@ -89,3 +89,8 @@ export const ADDRESS_RANGE = "-";
 
 /** The key that tells a side given by a symbol from one given by a place. */
 export const SYMBOL_KEY = "symbol";
+
+/** The parts of the key of a mark: they are joined by `KEY_PART`, a figure's key starts with
+ * `FIGURE_PART`. */
+export const KEY_PART = ":";
+export const FIGURE_PART = "figure";

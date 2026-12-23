@@ -55,6 +55,9 @@ export interface TreeRow {
   held: readonly number[];
   /** The description of a package, shown after its name; absent for the other rows. */
   description?: string;
+  /** The type of this row was removed by the last scan and stays only until the user's next
+   * action (ADR 0275). */
+  removed?: boolean;
 }
 
 /** The texts the tree needs that depend on the language. */
@@ -248,6 +251,7 @@ function typeRows(node: TypeNode, depth: number, ctx: Context, nested = false): 
     type: node.id,
     target: { kind: node.kind, name: node.qualified_name },
     scope: node.member_scope ?? node.qualified_name,
+    removed: node.removed === true,
   };
   const info = ctx.details.get(node.id);
   return open && info ? [row, ...groupRows([info], depth + 1, ctx)] : [row];

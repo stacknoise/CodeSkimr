@@ -1,4 +1,14 @@
-import { createEffect, createMemo, For, Match, on, onMount, Show, Switch } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  For,
+  Match,
+  on,
+  onCleanup,
+  onMount,
+  Show,
+  Switch,
+} from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import type { MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -61,6 +71,7 @@ import {
   statsTab,
   statsHideLeftOut,
   statsTests,
+  statsMarks,
 } from "./stats";
 import { keepFailure } from "./keep";
 import { LeftOutRows } from "./LeftOut";
@@ -379,7 +390,7 @@ function reloadAfterScan(project: () => number | null) {
       () => [project(), projectBusy(project())] as const,
       ([id, busy], before) => {
         if (id !== null && busy === false && before?.[0] === id && before[1]) {
-          void loadStats(id);
+          void loadStats(id, true);
         }
       },
     ),
@@ -390,7 +401,7 @@ function reloadAfterScan(project: () => number | null) {
       ([id, now], before) => {
         const [was, scan] = before ?? [];
         if (id !== null && id === was && scan !== undefined && now !== undefined && now !== scan) {
-          void loadStats(id);
+          void loadStats(id, true);
         }
       },
       { defer: true },
@@ -485,6 +496,8 @@ export function StatsScreen() {
   applyStatsAddress(readStatsAddress());
   createEffect(() => writeStatsAddress(statsAddress()));
   onMount(() => void refreshProjects());
+  // Leaving the screen forgets the marks of the last scan (ADR 0275).
+  onCleanup(statsMarks.clear);
   const project = createMemo(() => activeProject());
   const name = () => projects().find((row) => row.id === project())?.name;
   useLoading(project);

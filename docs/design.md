@@ -16,6 +16,7 @@ Status: accepted, ADR 0169 (Anton, 2026-12-03). These rules bind every UI pull r
 | A table without rows says so: "No data available" (de "Keine Daten verfügbar") under the head, muted, left aligned. It is shown by CSS for every table that has a `tbody` and no row in it (`tableStyle.css`, text from `table-empty`, set by `useEmptyText`); a table with its own text in a row (for example no hit for a filter) keeps that text; `data-plain` or `data-no-empty` switch it off. A list that is no table shows the same text. | 2026-12-17 | `shared/table/tableStyle.css`, `emptyText.ts` | `table/emptyText.test.tsx`, `table/tableStyle.test.ts` |
 | A table lies in a box that scrolls sideways; a page never scrolls sideways. | 2026-12-01, blueprint 15.2 | `shared/table` | review |
 | Sort and column widths are remembered (`localStorage`, address of ADR 0157). | ADR 0157 | `createSorting(..., addressKey)` | `screenState.test.ts` |
+| What a scan changed is marked by paint only: a surface in the colour of the change fades out (1.6 s), a 3 px bar at the edge stays until the user clicks the item, the next scan comes or the screen is left; no chip, no counter, no banner, nothing that takes room, so no size, margin, padding or font of any item changes. A removed item stays in place, dimmed. `prefers-reduced-motion`: no animation, the bar stays. The user can switch the marks off in the settings. | ADR 0275, 2026-12-22 | `shared/live/live.module.css` | `shared/live/layout.test.ts`, `e2e/ui-live-refresh.spec.ts` |
 
 ## 2. Areas can always be resized
 

@@ -1,0 +1,53 @@
+/* The marks that a scan leaves (ADR 0275). They only paint: an overlay that lies over the item and
+   takes no room, so that no size, margin or padding of any screen changes with or without them.
+   The host of a mark must be positioned (`position: relative` or `absolute`). Colour is never the
+   only sign: a bar of 3px stays at the edge until the user has seen the item. */
+.new,
+.changed,
+.removed {
+    --mark: var(--good);
+    --mark-bg: var(--good-bg);
+}
+
+.changed {
+    --mark: var(--warn);
+    --mark-bg: var(--warn-bg);
+}
+
+.removed {
+    --mark: var(--bad);
+    --mark-bg: var(--bad-bg);
+}
+
+.new::after,
+.changed::after,
+.removed::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    box-shadow: inset 3px 0 0 var(--mark);
+    animation: glow 1.6s ease-out;
+}
+
+.removed {
+    opacity: 0.55;
+}
+
+@keyframes glow {
+    from {
+        background: var(--mark-bg);
+    }
+    to {
+        background: transparent;
+    }
+}
+
+/* No movement for those who ask for none: the bar and the dimming say it all. */
+@media (prefers-reduced-motion: reduce) {
+    .new::after,
+    .changed::after,
+    .removed::after {
+        animation: none;
+    }
+}

@@ -418,6 +418,9 @@ export const GIT_AUTHOR_SEPARATOR = " · ";
 /** The first characters of a commit hash that are shown. */
 export const GIT_HASH_SHOWN = 7;
 
+/** A character that can be part of a name: a name that goes on with it is another name. */
+export const NAME_CHAR = /[\p{L}\p{N}_]/u;
+
 /** The command that sums up the history of the symbols of a file. */
 export const GIT_SYMBOLS_COMMAND = "git_history.symbols";
 /** The custom property that carries the height of a bar of the trend (0 to 1) into the style sheet. */

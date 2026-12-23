@@ -21,6 +21,7 @@ import {
   collapseAll,
   currentMember,
   currentType,
+  explorerMarks,
   setTreeFilter,
   setTreeScroll,
   treeFilter,
@@ -33,12 +34,15 @@ import { ORIENTATION, SIDE } from "../../shared/layout/consts";
 import { languageName } from "../projects/format";
 import { Button } from "../../shared/ui/Button";
 import { LANGUAGE_SHORT, TREE_COUNT_VAR, TREE_LANGUAGES_VAR } from "./consts";
+import { isBelow } from "./liveOutline";
 import { LanguageChip } from "../../shared/ui/LanguageChip";
 import { KindBadge } from "./KindBadge";
 import { onTreeKey } from "./keys";
 import { indent, siblingPlaces, type Place, type TreeRow } from "./tree";
 import { useWindow } from "./useWindow";
 import styles from "./TreePane.module.css";
+import live from "../../shared/live/live.module.css";
+import { MARK } from "../../shared/live/consts";
 import { TextInput } from "../../shared/ui/TextInput";
 
 /** Whether a row is the selected one: a member row by member, a type row by its type. */
@@ -48,6 +52,35 @@ function selected(row: TreeRow): boolean {
   }
   const ownsType = row.kind === ROW.type || (row.kind === ROW.namespace && row.type !== null);
   return ownsType && row.type === currentType() && currentMember() === null;
+}
+
+/** The class of the mark that the last scan left on a row (ADR 0275): a removed type, or the mark of
+ * its qualified name. */
+function markClass(row: TreeRow): string | undefined {
+  if (row.removed === true) {
+    return live[MARK.removed];
+  }
+  const mark = row.target === null ? undefined : explorerMarks.of(row.target.name);
+  return mark === undefined ? undefined : live[mark];
+}
+
+/** The name of the mark of a row, for the tests and for anything that reads the marks from outside. */
+function markName(row: TreeRow): string | undefined {
+  return row.removed === true
+    ? MARK.removed
+    : row.target === null
+      ? undefined
+      : explorerMarks.of(row.target.name);
+}
+
+/** Whether a folded row hides something the last scan changed: a mark on a name at or below the
+ * names it holds. Then a dot shows it; nothing opens by itself. */
+function hidesChange(row: TreeRow): boolean {
+  return (
+    row.expandable &&
+    !row.open &&
+    row.within.some((name) => explorerMarks.keys().some((key) => isBelow(key, name)))
+  );
 }
 
 /** What the tree reports to the screen. */
@@ -134,6 +167,21 @@ function RowContent(props: { row: TreeRow }) {
   );
 }
 
+/** The dot of a folded row that hides a change of the last scan. */
+function ChangeDot(props: { row: TreeRow }) {
+  return (
+    <Show when={hidesChange(props.row)}>
+      <span class={styles.changeDot} data-change-dot aria-hidden={true} />
+    </Show>
+  );
+}
+
+/** A click on a row: the user has seen what the scan changed there, so its mark goes. */
+function activate(row: TreeRow, actions: TreeActions): void {
+  explorerMarks.seen(row.target?.name ?? "");
+  actions.onActivate(row);
+}
+
 function Item(props: {
   row: TreeRow;
   place: Place | undefined;
@@ -153,18 +201,21 @@ function Item(props: {
         row().kind === ROW.layer && styles.layer,
         row().kind === ROW.group && styles.group,
         isCritical(row().target) && styles.critical,
+        markClass(row()),
       )}
       style={{
         top: `${props.index * ROW_HEIGHT_PX}px`,
         "padding-left": `${indent(row().depth)}px`,
       }}
+      data-mark={markName(row())}
       aria-level={row().depth + 1}
       aria-setsize={props.place?.size}
       aria-posinset={props.place?.position}
       aria-selected={selected(row()) ? TRUE : undefined}
       aria-expanded={row().expandable ? row().open : undefined}
-      onClick={() => props.actions.onActivate(row())}
+      onClick={() => activate(row(), props.actions)}
     >
+      <ChangeDot row={row()} />
       <Caret row={row()} onToggle={props.actions.onToggle} />
       <RowContent row={row()} />
     </div>

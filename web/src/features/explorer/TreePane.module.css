@@ -252,3 +252,16 @@
     width: var(--critical-stripe);
     background: var(--critical);
 }
+
+/* A dot in the gutter of a folded row that hides a change of the last scan (ADR 0275). It lies over
+   the row and takes no room. */
+.changeDot {
+    position: absolute;
+    left: 2px;
+    top: calc(50% - 3px);
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--warn);
+    pointer-events: none;
+}

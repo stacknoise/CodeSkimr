@@ -1,4 +1,5 @@
-import { createEffect, Match, on, onCleanup, Show, Switch } from "solid-js";
+import { useLiveRefresh } from "../../shared/live/refresh";
+import { createEffect, Match, on, onCleanup, Show, Switch, untrack } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -18,7 +19,11 @@ import {
   currentMember,
   currentType,
   explorerPlace,
+  clearRemapped,
+  endMarks,
   loadOutline,
+  refreshLive,
+  remappedSymbol,
   shownHasLayer,
   stepMember,
   outlineError,
@@ -35,7 +40,7 @@ import { panelWidth, sourceWidth, treeWidth } from "./layout";
 import { closeRename, renameTarget } from "../rename/rename";
 import { RenameDialog } from "../rename/RenameDialog";
 import { Overview } from "./Overview";
-import { clearSource, loadSource } from "./source";
+import { clearSource, loadSource, refreshSource } from "./source";
 import { ExportMemberFacts, SidePanel } from "./SidePanel";
 import { SourcePane } from "./SourcePane";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
@@ -146,7 +151,8 @@ function useReadingOfTheSource(): void {
     const symbol = shownSymbol();
     if (project === null || symbol === null) {
       clearSource();
-    } else {
+    } else if (symbol !== untrack(remappedSymbol)) {
+      // A symbol that only got a new id in a scan is read quietly by `refreshScreen`.
       void loadSource(project, symbol);
     }
   });
@@ -226,10 +232,23 @@ function Columns(props: { explorer: ReturnType<typeof useExplorer> }) {
   );
 }
 
+/** Reads the tree and the shown code again after a scan, and marks what changed in both. */
+async function refreshScreen(project: number): Promise<void> {
+  await refreshLive(project);
+  const symbol = shownSymbol();
+  if (symbol !== null) {
+    await refreshSource(project, symbol);
+  }
+  clearRemapped();
+}
+
 /** Screen 2, the explorer: tree, details and source (blueprint B.2, mock `Explorer.dc.html`). */
 export function ExplorerScreen() {
   const explorer = useExplorer();
   useReadingOfTheProject();
+  // A scan that ends while the screen is open shows what it changed; leaving forgets the marks.
+  useLiveRefresh(activeProject, refreshScreen);
+  onCleanup(endMarks);
   useReadingOfTheSource();
   useShortcuts(explorer);
   // The check of a rename belongs to the screen: it goes when the screen does.

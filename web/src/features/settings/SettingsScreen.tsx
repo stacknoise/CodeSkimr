@@ -34,6 +34,7 @@ import { McpPanel } from "../mcplog/McpPanel";
 import { EditorsPanel } from "./EditorsPanel";
 import { LogPanel } from "./LogPanel";
 import { LanguageColorsPanel } from "./LanguageColorsPanel";
+import { LiveChangesPanel } from "./LiveChangesPanel";
 import { ThemeCard } from "./ThemeCard";
 import { LANGUAGES } from "../../shared/i18n/consts";
 import { CODES_ROUTE } from "../../app/consts";
@@ -184,7 +185,8 @@ function InfoPage() {
   );
 }
 
-/** The tab "Appearance": theme, language, the start with the login and the language colours. */
+/** The tab "Appearance": theme, language, the start with the login, the language colours and the
+ * marks of what a scan changed. */
 function AppearancePage() {
   return (
     <>
@@ -192,6 +194,7 @@ function AppearancePage() {
       <LanguagePanel />
       <AutostartPanel />
       <LanguageColorsPanel />
+      <LiveChangesPanel />
     </>
   );
 }
