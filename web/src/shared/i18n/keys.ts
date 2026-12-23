@@ -4600,7 +4600,7 @@ export const I18N_KEYS = {
   SETTINGS_EFFECTIVE_GROUP_SIMILARITY: "settings-effective-group-similarity",
   SETTINGS_EFFECTIVE_GROUP_KEYS: "settings-effective-group-keys",
   SETTINGS_EFFECTIVE_GROUP_MCP: "settings-effective-group-mcp",
-  SETTINGS_EFFECTIVE_GROUP_MCP_LOG: "settings-effective-group-mcp-log",
+  SETTINGS_EFFECTIVE_GROUP_MCP_LOG: "settings-effective-group-mcp_log",
   SETTINGS_EFFECTIVE_GROUP_SNAPSHOTS: "settings-effective-group-snapshots",
   SETTINGS_EFFECTIVE_GROUP_WATCHER: "settings-effective-group-watcher",
   SETTINGS_EFFECTIVE_GROUP_ANNOTATIONS: "settings-effective-group-annotations",

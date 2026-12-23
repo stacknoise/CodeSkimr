@@ -23,7 +23,7 @@ Die Parameter sind die Einstellungen von CodeSkimr: Grenzen eines Scans, Schwell
 | Welche Datei gewinnt? | Später gewinnt: die Standardwerte, die Benutzerdatei `config.toml`, die Projektdatei `.codeskimr.toml` im gescannten Ordner, die in der App gespeicherten Werte, dann `--set Schlüssel=Wert` auf der Kommandozeile. |
 | Was sagt die Spalte „Gesetzt in“? | Ein Strich heißt der Normalfall: Der Wert lässt sich in der Benutzerdatei `config.toml`, in der Projektdatei `.codeskimr.toml`, auf der Kommandozeile mit `--set Schlüssel=Wert` und in der App (Dialog „Wert ändern“) setzen, und der Wert aus der App gilt ab dem nächsten Start. Nur eine Abweichung davon steht ausgeschrieben da. |
 | Warum ist ein Wert „gesperrt“? | Er ist sicherheitsrelevant (er führt Projektcode aus, schickt Quelltext hinaus, öffnet den lokalen Server oder erlaubt gefährliche Adress-Schemata im Editor-Link) oder er löscht aufbewahrte Daten. Er bleibt in der Konfigurationsdatei. |
-| Warum ändert die Projektdatei einen Wert nicht? | Ein gescanntes Repository darf nicht einschalten, dass eigene Build-Skripte laufen, und keine Schutzgrenze anheben. Die Projektdatei kann die Gruppen Editor-Link, Export, Oberfläche, Stufe 2 und die KI-Erklärung nicht ändern, und die 4 Scan-Grenzen mit „nur senken“ kann sie nur senken. |
+| Warum ändert die Projektdatei einen Wert nicht? | Ein gescanntes Repository darf nicht einschalten, dass eigene Build-Skripte laufen, und keine Schutzgrenze anheben. Die Projektdatei kann die Gruppen Editor-Link, Export, MCP-Log, Oberfläche, Stufe 2 und die KI-Erklärung nicht ändern, und die 4 Scan-Grenzen mit „nur senken“ kann sie nur senken. |
 
 ### Beispiel
 
@@ -216,6 +216,14 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 | `mcp.max_limit` | Höchstzahl der Treffer, die ein Werkzeug für Agenten in einer Antwort liefern darf, egal was der Aufrufer verlangt. | ganze Zahl | `100` | – |
 | `mcp.max_snippet_bytes` | Größter Codeausschnitt in Byte, den die Suche nach ähnlichem Code annimmt. | ganze Zahl | `32768` | – |
 
+## MCP-Log
+
+| Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in (nur Abweichungen) |
+| --- | --- | --- | --- | --- |
+| `mcp_log.keep_count` | Wie viele Aufrufe höchstens im MCP-Log bleiben. Bei mehr werden die ältesten gelöscht. Die Änderung gilt sofort. | ganze Zahl | `10000` | nicht in der Projektdatei; App: gilt sofort |
+| `mcp_log.keep_days` | Wie viele Tage die Aufrufe im MCP-Log bleiben. Ältere Aufrufe werden gelöscht. Die Änderung gilt sofort und wird auch unter „MCP einrichten“ bei „Aufbewahrung“ angezeigt. | ganze Zahl | `7` | nicht in der Projektdatei; App: gilt sofort |
+| `mcp_log.keep_mb` | Wie viel Text in Megabyte das MCP-Log höchstens hält (Parameter, Antworten und Namen der Aufrufe). Bei mehr werden die ältesten Aufrufe gelöscht. Die Änderung gilt sofort. | ganze Zahl | `64` | nicht in der Projektdatei; App: gilt sofort |
+
 ## Oberfläche
 
 | Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in (nur Abweichungen) |
@@ -263,16 +271,6 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 | Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in (nur Abweichungen) |
 | --- | --- | --- | --- | --- |
 | `snapshots.warn_size_mb` | Der Reiter Scan warnt, wenn die Datei eines Projekts größer als so viele Megabyte ist. Löschen Sie Snapshots in der Liste und nutzen Sie „Datei verkleinern“, um sie zu verkleinern. | ganze Zahl | `2048` | – |
-
-## MCP-Log
-
-| Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in (nur Abweichungen) |
-| --- | --- | --- | --- | --- |
-| `mcp_log.keep_days` | Wie viele Tage die Aufrufe im MCP-Log bleiben. Ältere Aufrufe werden gelöscht. Die Änderung gilt sofort. | ganze Zahl von 1 bis 365 | `7` | nicht in der Projektdatei |
-| `mcp_log.keep_count` | Wie viele Aufrufe höchstens im MCP-Log bleiben; bei mehr gehen die ältesten zuerst. | ganze Zahl von 1 bis 1 000 000 | `10000` | nicht in der Projektdatei |
-| `mcp_log.keep_mb` | Wie viel Text in Megabyte das MCP-Log höchstens hält (Parameter, Antworten, Namen). | ganze Zahl von 1 bis 4096 | `64` | nicht in der Projektdatei |
-
-Die drei Werte stehen auch im Reiter „MCP“ unter „Aufbewahrung“.
 
 ## Stufe 2
 
