@@ -598,5 +598,22 @@ describe("the graph of the usages", () => {
     notifyDataChanged(1);
     await waitFor(() => expect(focusSymbol()).toBe(77), { timeout: MERGE_MS * 5 });
     await waitFor(() => expect(lastRequest()).toMatchObject({ symbol: 77 }));
+    expect(screen.getByRole("heading", { name: "Cart.Total" })).toBeInTheDocument();
+  });
+
+  it("keeps the answer when the quiet read after a scan fails", async () => {
+    resetDataVersions();
+    openProject(1);
+    serve({
+      "usages.query": () => answer(ANSWER),
+      "explorer.symbol": () => answer(ORDER_SYMBOL),
+    });
+    showUsages(10);
+    render(() => <UsagesScreen />);
+    await screen.findByRole("heading", { name: "Cart.Total" });
+    serve({ "explorer.locate": () => answer({ symbol: { id: 10, kind: "method" }, line: 1 }) });
+    notifyDataChanged(1);
+    await new Promise((done) => setTimeout(done, MERGE_MS * 2));
+    expect(screen.getByRole("heading", { name: "Cart.Total" })).toBeInTheDocument();
   });
 });

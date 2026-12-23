@@ -35,6 +35,8 @@ import {
   loadPreview,
   refreshUsages,
   loadUsages,
+  followingScan,
+  endFollowing,
   openInExplorer,
   openOriginInExplorer,
   openPlaceInExplorer,
@@ -74,7 +76,17 @@ function useReading(): void {
   createEffect(on(activeProject, () => clearUsages(), { defer: true }));
   useLiveRefresh(activeProject, refreshUsages);
   // The certainty choice is a way to look at one answer (ADR 0171): a new symbol starts at "all".
-  createEffect(on(focusSymbol, () => setCertaintyChoice(CERTAINTY.all), { defer: true }));
+  createEffect(
+    on(
+      focusSymbol,
+      () => {
+        if (!followingScan()) {
+          setCertaintyChoice(CERTAINTY.all);
+        }
+      },
+      { defer: true },
+    ),
+  );
   createEffect(() => {
     const project = activeProject();
     const symbol = focusSymbol();
@@ -85,7 +97,9 @@ function useReading(): void {
       // The symbol was chosen in another project while this screen was closed.
       clearUsages();
     } else if (project !== null && symbol !== null) {
-      void loadUsages(project, symbol);
+      const quiet = followingScan();
+      endFollowing();
+      void loadUsages(project, symbol, quiet);
     }
   });
 }
