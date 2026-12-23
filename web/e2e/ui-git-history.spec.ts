@@ -17,6 +17,9 @@ import {
   test,
 } from "./fixtures";
 
+/** The tree nodes that lead to the type under test. */
+const TREE_PATH = ["Demo", "Calculator"];
+
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/git-history");
 const VIEWPORT = { width: 1440, height: 900 };
 const THEMES = ["hell", "petrol", "dunkel"];
@@ -137,9 +140,9 @@ for (const theme of THEMES) {
 
       // The explorer: three columns in the member table, sortable.
       await openInExplorer(page);
-      await expect(page.getByRole("tree")).toBeVisible();
-      await page.getByText("Demo", { exact: true }).click();
-      await page.getByText("Calculator", { exact: true }).click();
+      for (const node of TREE_PATH) {
+        await page.getByText(node, { exact: true }).click();
+      }
       await expect(page.getByRole("columnheader", { name: /Last changed/ })).toBeVisible({
         timeout: READ_MS,
       });
