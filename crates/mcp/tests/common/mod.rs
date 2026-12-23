@@ -236,7 +236,9 @@ impl CodeIndex for FakeIndex {
             other.symbol.signature = Some("Invoice()".to_owned());
             return Ok(Some(other));
         }
-        if matches!(key, SymbolKey::Id(id) if id.get() == 7) {
+        if matches!(key, SymbolKey::Id(id) if id.get() == 7)
+            || matches!(key, SymbolKey::Qualified(name) if name.as_str() == "App.Domain.Quote")
+        {
             let mut other = detail();
             other.symbol = symbol_named(7, SymbolKind::Class, "App.Domain.Quote");
             other.symbol.signature = Some("Quote(int count)".to_owned());

@@ -565,3 +565,12 @@ pub const DRAIN_POLL_MS: u64 = 25;
 /// The longest the end of the input waits for calls that still run, in milliseconds. A call
 /// that hangs must not keep the process alive for ever.
 pub const DRAIN_MAX_MS: u64 = 600_000;
+
+/// The parameter of `MCP-202` that lists the symbols a short name could mean.
+pub const PARAM_CANDIDATES: &str = "candidates";
+/// Between two candidates in `PARAM_CANDIDATES`.
+pub const CANDIDATE_SEPARATOR: &str = ", ";
+/// How many candidates an `MCP-202` names at most.
+pub const CANDIDATES_MAX: usize = 10;
+/// Separators between the parts of a qualified name, for a name that is given by its last parts.
+pub const NAME_PART_SEPARATORS: [char; 2] = ['.', ':'];
