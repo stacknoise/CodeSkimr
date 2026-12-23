@@ -133,3 +133,8 @@
     margin-left: var(--space-8);
     flex: none;
 }
+
+/* A link that a scan added or changed takes the colour of its mark; its width and place stay. */
+.edges path[data-mark] {
+    stroke: var(--mark);
+}
