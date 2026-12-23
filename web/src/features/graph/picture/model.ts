@@ -207,6 +207,19 @@ function looseLinksOf(input: PictureInput, layerOf: Map<string, string | null>):
   return [...found.values()];
 }
 
+/** The layers in the order of the picture with their row (ADR 0280): the rows outer first, then the
+ * side lane; without levels every layer is a row of its own, in the order of the list. */
+function standing(input: PictureInput): { name: string; row: number; side: boolean }[] {
+  if (!input.levelRows) {
+    return input.layers.map((name, row) => ({ name, row, side: false }));
+  }
+  const { rows, side } = input.levelRows;
+  return [
+    ...rows.flatMap((one, row) => one.names.map((name) => ({ name, row, side: false }))),
+    ...side.map((name) => ({ name, row: rows.length, side: true })),
+  ];
+}
+
 /** Puts the three answers together into what the picture shows. */
 export function buildModel(input: PictureInput): PictureModel {
   const rows = input.modules.modules;
@@ -219,11 +232,13 @@ export function buildModel(input: PictureInput): PictureModel {
       .flatMap((rule) => rule.allowed)
       .map((one) => [one.layer, one.may_use] as const),
   );
-  const bands: Band[] = input.layers.map((name) => ({
+  const bands: Band[] = standing(input).map(({ name, row, side }) => ({
     name,
     mayUse: allowed.get(name) ?? null,
-    cells: rows.filter((row) => row.layer === name).map(cellOf),
+    cells: rows.filter((one) => one.layer === name).map(cellOf),
     chips: chipsOf(name, input, groups),
+    row,
+    side,
   }));
   return {
     bands,

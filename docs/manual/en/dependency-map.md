@@ -225,6 +225,7 @@ The switch "View" also offers the **picture** of the layers on the level "Layers
 
 ### Layout
 
+- Layers with the same position (the field "Position" in the editor) stand side by side in one row; a layer in the side lane stands as a column right of all rows. Arrows between layers side by side run level, arrows to the side lane run level or slanted to the column.
 - Every layer is a band, the outermost on top, with its modules as small boxes (name and number of files) and the layers it may use in the head of the band.
 - Between two bands one arrow shows how many references go from one layer to the other. A grey arrow is allowed.
 - A red arrow breaks the layer rule or a rule of the screen **Rules**. It is red when you select it or when **Show** is set to violations only, otherwise it is grey like the allowed ones. It is drawn beside the bands in between if it skips some.

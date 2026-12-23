@@ -87,3 +87,49 @@ describe("place", () => {
     }
   });
 });
+
+describe("place with rows and a side lane (ADR 0280)", () => {
+  const band = (name: string, row: number, side = false) => ({
+    name,
+    mayUse: null,
+    cells: [cell(`${name}1`)],
+    chips: [],
+    row,
+    side,
+  });
+  const model: PictureModel = {
+    ...MODEL,
+    bands: [band("Ui", 0), band("Orders", 1), band("Billing", 1), band("Tools", 2, true)],
+    loose: [],
+    looseLinks: [],
+    arrows: [
+      { id: "a", from: "Ui", to: "Orders", count: 1, violation: false, group: null },
+      { id: "b", from: "Orders", to: "Billing", count: 2, violation: true, group: "g" },
+      { id: "c", from: "Tools", to: "Orders", count: 1, violation: false, group: null },
+    ],
+  };
+  const placed = place(model, TEXT);
+  const [ui, orders, billing, tools] = placed.bands;
+
+  it("puts the layers of one row side by side with one top and one height", () => {
+    expect(billing!.y).toBe(orders!.y);
+    expect(billing!.height).toBe(orders!.height);
+    expect(billing!.x).toBeGreaterThanOrEqual(orders!.x + orders!.width);
+    expect(billing!.x + billing!.width).toBeLessThanOrEqual(GEOMETRY.bandX + GEOMETRY.bandWidth);
+  });
+
+  it("stands the side lane right of all rows", () => {
+    expect(tools!.x).toBeGreaterThanOrEqual(GEOMETRY.bandX + GEOMETRY.bandWidth);
+    expect(ui!.width).toBe(GEOMETRY.bandWidth);
+    expect(placed.width).toBeGreaterThan(tools!.x + tools!.width);
+  });
+
+  it("draws an arrow between the layers of a row level and one to the side lane to the lane", () => {
+    const [down, within, lane] = placed.arrows;
+    expect(down!.toX).toBeUndefined();
+    expect(within!.fromY).toBe(within!.toY);
+    expect(within!.x).toBe(orders!.x + orders!.width);
+    expect(within!.toX).toBe(billing!.x);
+    expect(lane!.x).toBe(tools!.x);
+  });
+});
