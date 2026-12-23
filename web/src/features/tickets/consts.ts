@@ -45,3 +45,5 @@ export const TICKET_DOTS_ONLY = /^\.+$/;
 export const TICKET_HASH_SHOWN = 7;
 /** Between the author and the time of a commit. */
 export const TICKET_AUTHOR_SEPARATOR = " · ";
+/** What stands where a project shows no author and so no number of people. */
+export const TICKET_NO_AUTHORS = "–";

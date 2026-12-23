@@ -11,7 +11,9 @@ use codeskimr_application::{
     registry::{Command, CommandDescriptor, Request, UiProof},
 };
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{GitHistorySettings, Permission, ProjectId, StoredCommit, StoredTicket};
+use codeskimr_domain::{
+    AuthorDisplay, GitHistorySettings, Permission, ProjectId, StoredCommit, StoredTicket,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
@@ -45,8 +47,9 @@ pub struct GitTicketRow {
     pub last: i64,
     /// How many different files they changed.
     pub files: u64,
-    /// How many different people wrote them; only the number, never who.
-    pub authors: u64,
+    /// How many different people wrote them; only the number, never who. `null` if the project
+    /// shows no author, for there it shows no author in any way.
+    pub authors: Option<u64>,
     /// The subject of the oldest of them, which is what the ticket is called here.
     pub title: String,
 }
@@ -111,13 +114,13 @@ pub struct GitTicketAnswer {
     pub commits: Vec<GitTicketCommit>,
 }
 
-fn row_of(found: StoredTicket) -> GitTicketRow {
+fn row_of(found: StoredTicket, shows_authors: bool) -> GitTicketRow {
     GitTicketRow {
         ticket: found.ticket,
         commits: found.commits,
         last: found.last,
         files: found.files,
-        authors: found.authors,
+        authors: shows_authors.then_some(found.authors),
         title: found.title,
     }
 }
@@ -170,16 +173,21 @@ impl Command for GitHistoryTickets {
         let project = ProjectId::new(request.input.project);
         self.ports.projects.project(project)?;
         let store = self.ports.store.as_ref();
-        if !store.git_settings(project)?.enabled {
+        let settings = store.git_settings(project)?;
+        if !settings.enabled {
             return Ok(GitTicketsAnswer {
                 enabled: false,
                 tickets: Vec::new(),
             });
         }
         let found = store.git_tickets(project, limit_of(request.input.limit))?;
+        let shows_authors = settings.display != AuthorDisplay::Off;
         Ok(GitTicketsAnswer {
             enabled: true,
-            tickets: found.into_iter().map(row_of).collect(),
+            tickets: found
+                .into_iter()
+                .map(|ticket| row_of(ticket, shows_authors))
+                .collect(),
         })
     }
 }

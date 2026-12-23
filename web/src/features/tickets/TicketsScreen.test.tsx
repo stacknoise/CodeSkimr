@@ -111,4 +111,21 @@ describe("the ticket screen", () => {
     expect(screen.getByText("1 person")).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: /Files/ })).toBeTruthy();
   });
+
+  it("shows a dash where the project shows no author", async () => {
+    serve({
+      "git_history.get": () => answer({ ticket_link: "" }),
+      "git_history.tickets": () =>
+        answer({
+          enabled: true,
+          tickets: [
+            { ticket: "#2", commits: 1, last: NOW_SECONDS, files: 1, authors: null, title: "t" },
+          ],
+        }),
+    });
+    render(() => <TicketsScreen />);
+    await screen.findByRole("button", { name: "#2" });
+    expect(screen.getByText("–")).toBeTruthy();
+    expect(screen.queryByText(/person|people/)).toBeNull();
+  });
 });

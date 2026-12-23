@@ -13,6 +13,7 @@ import {
   TICKET_COLUMN,
   TICKET_COLUMNS,
   TICKET_HASH_SHOWN,
+  TICKET_NO_AUTHORS,
   TICKETS_SORT_KEY,
   TICKETS_TABLE_KEY,
 } from "./consts";
@@ -39,7 +40,7 @@ function valueOf(row: TicketRow, column: string): string | number {
     [TICKET_COLUMN.commits]: row.commits,
     [TICKET_COLUMN.files]: row.files,
     [TICKET_COLUMN.last]: row.last,
-    [TICKET_COLUMN.authors]: row.authors,
+    [TICKET_COLUMN.authors]: row.authors ?? 0,
   };
   return numbers[column] ?? row.ticket;
 }
@@ -65,7 +66,11 @@ function TicketLine(props: { row: TicketRow }) {
       <td>{count(props.row.commits, currentLanguage())}</td>
       <td>{count(props.row.files, currentLanguage())}</td>
       <td>{ago(props.row.last, Date.now(), currentLanguage())}</td>
-      <td>{t(I18N_KEYS.TICKETS_AUTHORS, { count: props.row.authors })}</td>
+      <td>
+        {props.row.authors === null
+          ? TICKET_NO_AUTHORS
+          : t(I18N_KEYS.TICKETS_AUTHORS, { count: props.row.authors })}
+      </td>
     </tr>
   );
 }

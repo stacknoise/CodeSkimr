@@ -12,8 +12,9 @@ export interface TicketRow {
   last: number;
   /** How many different files those commits changed. */
   files: number;
-  /** How many different people wrote them; only the number. */
-  authors: number;
+  /** How many different people wrote them; only the number. `null` if the project shows no
+   * author. */
+  authors: number | null;
   /** The subject of the oldest commit with it, text of a foreign repository. */
   title: string;
 }
