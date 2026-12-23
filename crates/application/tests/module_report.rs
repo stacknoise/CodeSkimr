@@ -132,6 +132,6 @@ fn a_merged_module_is_judged_by_the_layers_of_its_parts() -> Result<(), ModelErr
     let wrong = ModuleReport::of(&merged, &layers);
     assert_eq!(wrong.violation_rows().len(), 1);
     let right = ModuleReport::of(&merged, &layers).judged_on(&full, 2);
-    assert!(right.violation_rows().is_empty());
+    assert_eq!(right.violation_rows().len(), 0);
     Ok(())
 }
