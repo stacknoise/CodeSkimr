@@ -5,7 +5,7 @@ use codeskimr_domain::Principal;
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{SnapshotInfo, Tools, to_json};
+use super::{PageWindow, SnapshotInfo, Tools, to_json};
 use crate::args::CouplingArgs;
 use crate::error::{CodeReport, McpError};
 
@@ -26,6 +26,17 @@ struct Answer {
     notice: Option<CodeReport>,
 }
 
+/// The question of the call: the page is read from the start, up to its end and one more.
+fn ask_of(args: &CouplingArgs, window: PageWindow) -> CouplingAsk {
+    CouplingAsk {
+        window: args.window,
+        min_shared: args.min_shared,
+        only_hidden: args.only_hidden.unwrap_or_default(),
+        limit: Some(window.fetch_limit()),
+        ..CouplingAsk::default()
+    }
+}
+
 impl Tools {
     /// Lists pairs of files that had other content in the same scans, most coupled first, each
     /// with the shared scans, the coupling in percent and whether the code has a dependency
@@ -40,15 +51,10 @@ impl Tools {
         principal: &Principal,
         args: &CouplingArgs,
     ) -> Result<Value, McpError> {
-        let (scope, window) =
-            self.paged_scope(*principal, (args.project, args.offset, args.limit))?;
-        let ask = CouplingAsk {
-            window: args.window,
-            min_shared: args.min_shared,
-            only_hidden: args.only_hidden.unwrap_or_default(),
-            limit: Some(window.fetch_limit()),
-            ..CouplingAsk::default()
-        };
+        let (scope, window) = self.paged(*principal, (args.offset, args.limit), |tools| {
+            tools.scope(args.project)
+        })?;
+        let ask = ask_of(args, window);
         let report = coupling_of(
             (
                 self.history.as_ref(),

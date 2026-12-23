@@ -288,26 +288,25 @@ impl Tools {
         }
     }
 
-    /// The project of a call that lists in pages and the window it asks for, after the check of
-    /// the permission `read`.
+    /// What a call that lists in pages needs, after the check of the permission `read`: the thing
+    /// `find` looks up (a project or a scope) and the window the caller asks for.
+    pub(crate) fn paged<T>(
+        &self,
+        principal: Principal,
+        (offset, limit): (Option<u32>, Option<u32>),
+        find: impl FnOnce(&Self) -> Result<T, McpError>,
+    ) -> Result<(T, PageWindow), McpError> {
+        access::require(&principal, READ_TOOL_PERMISSION)?;
+        Ok((find(self)?, self.list_window(offset, limit)))
+    }
+
+    /// The project of a call that lists in pages and the window it asks for.
     pub(crate) fn paged_project(
         &self,
         principal: Principal,
         (project, offset, limit): (Option<u64>, Option<u32>, Option<u32>),
     ) -> Result<(Project, PageWindow), McpError> {
-        access::require(&principal, READ_TOOL_PERMISSION)?;
-        Ok((self.project(project)?, self.list_window(offset, limit)))
-    }
-
-    /// The scope of a call that lists in pages, after the check of the permission `read`, and the
-    /// window it asks for.
-    pub(crate) fn paged_scope(
-        &self,
-        principal: Principal,
-        (project, offset, limit): (Option<u64>, Option<u32>, Option<u32>),
-    ) -> Result<(Scope, PageWindow), McpError> {
-        access::require(&principal, READ_TOOL_PERMISSION)?;
-        Ok((self.scope(project)?, self.list_window(offset, limit)))
+        self.paged(principal, (offset, limit), |tools| tools.project(project))
     }
 
     /// The window of a list that is read in pages: its limit as `apply_limit` holds it, and the

@@ -284,6 +284,28 @@ impl Tools {
         })
     }
 
+    /// One page of the symbols a change of `symbol` can reach, the `offset` of the next page and
+    /// the number of all symbols.
+    fn affected_page(
+        &self,
+        scope: &Scope,
+        symbol: SymbolId,
+        window: PageWindow,
+    ) -> Result<(Vec<Affected>, Option<usize>, usize), McpError> {
+        let page = self.usage_index().impact(
+            scope.snapshot.id,
+            symbol,
+            self.max_depth(),
+            window.fetch_limit(),
+        )?;
+        let (shown, next_offset) = window.page_of(page.symbols);
+        Ok((
+            self.affected_symbols(scope, &shown)?,
+            next_offset,
+            page.total,
+        ))
+    }
+
     fn affected_symbols(
         &self,
         scope: &Scope,
@@ -314,28 +336,21 @@ impl Tools {
         let scope = self.scope(args.project)?;
         let window = self.list_window(args.offset, args.limit);
         let found = self.find_symbol(&scope, &args.symbol)?;
-        let page = self.usage_index().impact(
-            scope.snapshot.id,
-            found.symbol.id,
-            self.max_depth(),
-            window.fetch_limit(),
-        )?;
-        let (shown, next_offset) = window.page_of(page.symbols);
-        let symbols = self.affected_symbols(&scope, &shown)?;
+        let (symbols, next_offset, total) = self.affected_page(&scope, found.symbol.id, window)?;
         let verified = symbols.iter().filter(|symbol| symbol.verified).count();
-        let notice = cut_notice(window, page.total, None);
+        let notice = cut_notice(window, total, None);
         let via_bridge = self.bridge_answer(
             &scope,
             found.symbol.id,
             Direction::Incoming,
             window.limit_u32(),
         )?;
-        let reliability = self.reliability(scope.project.id, page.total == 0)?;
+        let reliability = self.reliability(scope.project.id, total == 0)?;
         to_json(&ImpactAnswer {
             snapshot: scope.info.clone(),
             symbol: place_of(&found.symbol),
             depth: self.max_depth(),
-            total: page.total,
+            total,
             layers: count_layers(&symbols),
             public_interfaces: symbols.iter().filter(|s| s.public_interface).count(),
             verified,
