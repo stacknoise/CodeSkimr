@@ -6,7 +6,7 @@ use codeskimr_domain::{PATTERN_RULES, PatternCertainty, PlaceColumn, PlaceSort, 
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{SnapshotInfo, Tools, optional_label, to_json, truncation_notice};
+use super::{SnapshotInfo, Tools, optional_label, to_json};
 use crate::args::PatternsArgs;
 use crate::consts::{ARG_CERTAINTY, ARG_PATTERN, ARG_SORT, READ_TOOL_PERMISSION};
 use crate::error::{CodeReport, McpError};
@@ -16,6 +16,8 @@ struct Answer {
     snapshot: SnapshotInfo,
     /// The places that match the filter, before the cut by `limit`.
     total: usize,
+    /// The `offset` of the next page of `places`; nothing if the last place is listed.
+    next_offset: Option<usize>,
     places: Vec<PlaceOut>,
     /// Whether the search itself was cut at its limit of places, and how many it left out.
     truncated: bool,
@@ -90,23 +92,29 @@ impl Tools {
         let certainty = known_certainty(args.certainty.as_deref())?;
         let sort = sort_of(args)?;
         let scope = self.scope(args.project)?;
-        let limit = self.apply_limit(args.limit);
+        let window = self.list_window(args.offset, args.limit);
         let found = find_in_project_sorted(
             (self.projects.as_ref(), self.pattern_languages.as_ref()),
             scope.project.id.get(),
             sort.as_ref(),
         )?;
         let found = filtered(found, pattern, certainty);
-        let max = usize::try_from(limit.value).unwrap_or(usize::MAX);
         let total = found.places.len();
+        let next_offset = window.next_offset(total);
         to_json(&Answer {
             snapshot: scope.info.clone(),
             total,
-            places: found.places.into_iter().take(max).collect(),
+            next_offset,
+            places: found
+                .places
+                .into_iter()
+                .skip(window.offset)
+                .take(window.limit)
+                .collect(),
             truncated: found.truncated,
             left_out: found.left_out,
             not_judged: found.not_judged,
-            notice: (total > max).then(|| truncation_notice(limit.value, Some(total))),
+            notice: window.notice(next_offset, Some(total)),
         })
     }
 }

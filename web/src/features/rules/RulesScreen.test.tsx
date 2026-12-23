@@ -1,7 +1,9 @@
-import { fireEvent, render, screen } from "@solidjs/testing-library";
+import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../projects/languages", () => ({ projectLanguages: () => ["csharp", "typescript"] }));
 
+import { notifyDataChanged, resetDataVersions } from "../../shared/live/dataVersion";
+import { MERGE_MS } from "../../shared/live/consts";
 import { graphLevel, wantedLayer } from "../graph/graph";
 import { setLanguage } from "../../shared/i18n/i18n";
 import { openProject } from "../../shared/project/active";
@@ -441,5 +443,19 @@ describe("RulesScreen", () => {
       await screen.findByText("Verbot: Shop.Reports darf Shop.Checkout nicht nutzen"),
     ).toBeInTheDocument();
     expect(screen.getByText("3 bekannt")).toBeInTheDocument();
+  });
+
+  it("reads again by itself after a scan and keeps the rules when that read fails", async () => {
+    resetDataVersions();
+    serve();
+    render(() => <RulesScreen />);
+    await screen.findByText("Ban: Shop.Reports must not use Shop.Checkout");
+    const reads = fetchMock.mock.calls.length;
+    fetchMock.mockImplementation(() => Promise.reject(new Error("offline")));
+    notifyDataChanged(1);
+    await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThan(reads), {
+      timeout: MERGE_MS * 5,
+    });
+    expect(screen.getByText("Ban: Shop.Reports must not use Shop.Checkout")).toBeInTheDocument();
   });
 });

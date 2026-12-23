@@ -15,6 +15,7 @@ fn args() -> CouplingArgs {
         min_shared: None,
         only_hidden: None,
         limit: None,
+        offset: None,
     }
 }
 

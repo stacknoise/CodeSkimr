@@ -10,7 +10,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::usages::{cut_notice, direction_label, parse_direction};
-use super::{Scope, SnapshotInfo, Tools, to_json};
+use super::{PageWindow, Scope, SnapshotInfo, Tools, to_json};
 use crate::args::DependenciesArgs;
 use crate::consts::{
     ARG_DEPTH, ARG_FROM_MODULE, ARG_LAYER, ARG_SYMBOL_OR_LAYER, ARG_TO_MODULE, READ_TOOL_PERMISSION,
@@ -59,6 +59,8 @@ struct Answer {
     /// How many of them break the layering.
     violations: usize,
     layers: Vec<LayerLink>,
+    /// The `offset` of the next page of `dependencies` (of `layers` for a layer); nothing if the list ends.
+    next_offset: Option<usize>,
     dependencies: Vec<Dependency>,
     notice: Option<CodeReport>,
 }
@@ -168,11 +170,12 @@ fn links(
         .collect()
 }
 
-/// The first `limit` edges as dependencies.
-fn listed(placed: Vec<Placed<'_>>, limit: u32) -> Vec<Dependency> {
+/// The edges of the window as dependencies.
+fn listed(placed: Vec<Placed<'_>>, window: PageWindow) -> Vec<Dependency> {
     placed
         .into_iter()
-        .take(limit as usize)
+        .skip(window.offset)
+        .take(window.limit)
         .map(Placed::into_dependency)
         .collect()
 }
@@ -241,7 +244,7 @@ impl Tools {
         let subject = subject(args)?;
         let direction = parse_direction(args.direction.as_deref(), Direction::Outgoing)?;
         let scope = self.scope(args.project)?;
-        let limit = self.apply_limit(args.limit);
+        let window = self.list_window(args.offset, args.limit);
         let layer_edges = self.index().layer_edges(scope.snapshot.id)?;
         let answer = match subject {
             Subject::Symbol(text) => {
@@ -250,18 +253,18 @@ impl Tools {
                     direction,
                     include_tests: args.include_tests.unwrap_or(false),
                 };
-                self.symbol_answer(&scope, &ask, (&layer_edges, limit.value))?
+                self.symbol_answer(&scope, &ask, (&layer_edges, window))?
             }
             Subject::Layer(name) => layer_answer(&scope, name, direction, &layer_edges)?,
         };
-        to_json(&answer.cut_to(limit.value, limit.clamped))
+        to_json(&answer.cut_to(window))
     }
 
     fn symbol_answer(
         &self,
         scope: &Scope,
         ask: &Ask<'_>,
-        (layers, limit): (&[LayerEdge], u32),
+        (layers, window): (&[LayerEdge], PageWindow),
     ) -> Result<Answer, McpError> {
         let direction = ask.direction;
         let found = self.find_symbol(scope, ask.text)?;
@@ -282,7 +285,7 @@ impl Tools {
             .collect();
         let violations = placed.iter().filter(|p| p.violates_layering).count();
         let links = links(direction, own.as_deref(), layers, &placed);
-        let dependencies = listed(placed, limit);
+        let dependencies = listed(placed, window);
         Ok(Answer {
             snapshot: scope.info.clone(),
             target: symbol_target(&found.symbol),
@@ -290,6 +293,7 @@ impl Tools {
             total: page.total,
             violations,
             layers: links,
+            next_offset: None,
             dependencies,
             notice: None,
         })
@@ -329,18 +333,28 @@ fn layer_answer(
         total: layers.len(),
         violations: layers.iter().filter(|link| link.violates_layering).count(),
         layers,
+        next_offset: None,
         dependencies: Vec::new(),
         notice: None,
     })
 }
 
 impl Answer {
-    /// Cuts the lists to `limit` and adds the notice if anything was cut or the limit was lowered.
-    fn cut_to(mut self, limit: u32, clamped: bool) -> Self {
-        self.layers.truncate(limit as usize);
-        self.dependencies.truncate(limit as usize);
-        let shown = self.layers.len().max(self.dependencies.len());
-        self.notice = cut_notice(limit, clamped, shown, self.total, None);
+    /// Cuts the list to the window and adds the notice if anything was cut or the limit was lowered.
+    /// The links to layers of a symbol are few and stay on every page; the list of a layer is paged.
+    fn cut_to(mut self, window: PageWindow) -> Self {
+        if self.dependencies.is_empty() && self.target.kind == crate::consts::TARGET_LAYER {
+            self.layers = self
+                .layers
+                .drain(..)
+                .skip(window.offset)
+                .take(window.limit)
+                .collect();
+        } else {
+            self.layers.truncate(window.limit);
+        }
+        self.next_offset = window.next_offset(self.total);
+        self.notice = cut_notice(window, self.total, None);
         self
     }
 }
