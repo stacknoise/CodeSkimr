@@ -1149,6 +1149,18 @@ mod tests {
     }
 
     #[test]
+    fn the_wire_request_hands_the_further_targets_on() {
+        use codeskimr_application::compare::{MetricsWanted, metrics_request};
+        let more = [MID];
+        let wanted = MetricsWanted {
+            more_targets: &more,
+            ..MetricsWanted::default()
+        };
+        let request = metrics_request(PROJECT, (Some(OLD), Some(NEW)), wanted).unwrap();
+        assert_eq!(request.more_targets, vec![MID]);
+    }
+
+    #[test]
     fn test_code_is_listed_when_the_request_asks_for_it() {
         let answer = comparer(&metrics_world(), LIMITS)
             .compare_metrics(&metrics_request(true))

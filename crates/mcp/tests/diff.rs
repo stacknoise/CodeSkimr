@@ -6,7 +6,14 @@ mod common;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{PermissionSet, Principal};
 use codeskimr_mcp::DiffArgs;
-use common::tools;
+use std::sync::{Arc, Mutex, PoisonError};
+
+use codeskimr_application::compare::{
+    ComparisonRequest, MetricComparison, MetricsRequest, ScanComparison, ScanDiffs,
+};
+use codeskimr_application::error::CodedError;
+use codeskimr_domain::SnapshotId;
+use common::{FakeDiffs, tools, tools_verifying};
 
 #[cfg(test)]
 fn args(base: Option<u64>, target: Option<u64>) -> DiffArgs {
@@ -75,6 +82,37 @@ fn the_summary_counts_the_checklist() {
     assert_eq!(answer["summary"]["public_symbols"], 1);
     assert_eq!(answer["summary"]["usages_not_touched"], 1);
     assert_eq!(answer["is_cut"], true);
+}
+
+/// Remembers the further targets of the metric request it is asked for.
+#[derive(Default)]
+struct Recorder(Mutex<Vec<SnapshotId>>);
+
+impl ScanDiffs for Recorder {
+    fn compare(&self, request: &ComparisonRequest) -> Result<ScanComparison, CodedError> {
+        FakeDiffs.compare(request)
+    }
+
+    fn compare_metrics(&self, request: &MetricsRequest) -> Result<MetricComparison, CodedError> {
+        let mut seen = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        seen.clone_from(&request.more_targets);
+        drop(seen);
+        FakeDiffs.compare_metrics(request)
+    }
+}
+
+#[test]
+fn the_metric_changes_take_the_further_targets_too() {
+    let recorder = Arc::new(Recorder::default());
+    let tools = tools_verifying(recorder.clone(), Arc::default(), Arc::default());
+    let asked = DiffArgs {
+        metrics: Some(true),
+        more_targets: vec![7],
+        ..args(Some(5), Some(6))
+    };
+    let _ = tools.impact_of_diff(&Principal::local_owner(), &asked);
+    let seen = recorder.0.lock().unwrap_or_else(PoisonError::into_inner);
+    assert_eq!(*seen, vec![SnapshotId::new(7)]);
 }
 
 #[test]
