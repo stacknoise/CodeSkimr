@@ -12,8 +12,9 @@ use codeskimr_domain::{
 };
 
 use crate::consts::{
-    ENDING_MARK, MAX_OVERLOAD_TARGETS, MAX_SYMBOLS_PER_KEY, MAX_TARGETS_PER_SYMBOL, NO_ENDING,
-    NO_OWNER, SAMPLE_FILES_LABEL, SAMPLE_INDEX_LABEL, SAMPLE_JOINER, SAMPLE_PATHS, SUFFIX_TYPE,
+    ANONYMOUS_SCHEME_PREFIX, ENDING_MARK, MAX_OVERLOAD_TARGETS, MAX_SYMBOLS_PER_KEY,
+    MAX_TARGETS_PER_SYMBOL, NO_ENDING, NO_OWNER, SAMPLE_FILES_LABEL, SAMPLE_INDEX_LABEL,
+    SAMPLE_JOINER, SAMPLE_PATHS, SUFFIX_TYPE,
 };
 use crate::create::{Creation, created_symbols};
 use crate::error::ScipError;
@@ -23,8 +24,10 @@ use crate::interval::IntervalIndex;
 use crate::locals::{match_functions, match_members};
 use crate::model::{Occurrence, ScipDocument, ScipIndex, SymbolRef};
 use crate::roots::{Pick, Roots};
-use crate::symbol::{Descriptor, DescriptorKind, is_local, last_descriptor, last_two, namespaces};
-use crate::table::{SymbolTable, name_matches};
+use crate::symbol::{
+    Descriptor, DescriptorKind, has_meta, is_local, last_descriptor, last_two, namespaces,
+};
+use crate::table::{SymbolTable, in_namespaces, name_matches};
 
 mod implicit;
 
@@ -118,6 +121,10 @@ enum Shape {
     Local,
     Malformed,
     Named(Descriptor),
+    /// A member of a type or an object that has no name (`scip-typescript`: the type written in a
+    /// parameter, an object literal): no project symbol stands for it, so it is no other symbol of
+    /// the project either.
+    Anonymous,
     /// `impl#[Type]`: what `Self` names; it points at the type, if the index defines it.
     SelfType,
 }
@@ -153,6 +160,9 @@ fn shape_of(symbol: &str, parsed: Option<&ImplSymbol>) -> Shape {
     }
     if let Some(ImplSymbol::SelfType { .. }) = parsed {
         return Shape::SelfType;
+    }
+    if symbol.starts_with(ANONYMOUS_SCHEME_PREFIX) && has_meta(symbol) {
+        return Shape::Anonymous;
     }
     last_descriptor(symbol).map_or(Shape::Malformed, Shape::Named)
 }
@@ -628,11 +638,22 @@ impl<'a> Importer<'a> {
                 .is_some_and(|ids| ids.iter().all(|id| self.trait_members.contains(id)))
         };
         let methods = self.candidates(DescriptorKind::Method, Some(DescriptorKind::Type), of_trait);
+        let types = self.candidates(DescriptorKind::Type, Some(DescriptorKind::Type), of_trait);
         for (at, parsed) in impls {
-            let ImplSymbol::TraitMember { trait_ty, member } = parsed else {
+            let ImplSymbol::TraitMember {
+                trait_ty,
+                member,
+                kind,
+            } = parsed
+            else {
                 continue;
             };
-            let found = methods
+            let members = if *kind == DescriptorKind::Type {
+                &types
+            } else {
+                &methods
+            };
+            let found = members
                 .unique(
                     &trait_ty.name,
                     &TypeName {
@@ -685,6 +706,12 @@ impl<'a> Importer<'a> {
                 };
             }
             Shape::Named(descriptor) => descriptor,
+            Shape::Anonymous => {
+                return self
+                    .frozen
+                    .get(&symbol)
+                    .map_or(Fate::Local, |targets| Fate::Map(Rc::clone(targets)));
+            }
             Shape::Local => {
                 return self
                     .locals
@@ -698,6 +725,9 @@ impl<'a> Importer<'a> {
         }
         match self.frozen.get(&symbol) {
             Some(targets) => Fate::Map(Rc::clone(targets)),
+            // A member of a trait implementation that no project symbol stands for (a macro wrote
+            // it): the use counts for the member of the trait that it implements.
+            None if self.overrides.contains_key(&symbol) => Fate::Map(Rc::from([])),
             None if self.defined.contains(&symbol) => self.fate_defined(file, symbol),
             None if descriptor.kind == DescriptorKind::Namespace => Fate::Ignore,
             None => Fate::Library,
@@ -833,15 +863,25 @@ impl<'a> Importer<'a> {
         level_one: &LevelOne<'_>,
     ) {
         let named = self.names_of(symbol);
+        let namespaces = self.namespaces_of(symbol);
         let gone: Vec<ReferenceId> = Self::guesses_at(file, range, level_one)
             .filter(|reference| {
                 !named.as_ref().is_some_and(|(before, last)| {
-                    self.is_named_so(reference.to, before.as_ref(), last)
+                    self.is_named_so(reference.to, (before.as_ref(), last, &namespaces))
                 })
             })
             .map(|reference| reference.id)
             .collect();
         self.disowned.extend(gone);
+    }
+
+    /// The names of the namespace descriptors of a symbol of the index.
+    fn namespaces_of(&self, symbol: SymbolRef) -> Vec<String> {
+        usize::try_from(symbol.0)
+            .ok()
+            .and_then(|at| self.index.symbols.get(at))
+            .map(|text| namespaces(text))
+            .unwrap_or_default()
     }
 
     /// The last two descriptors of a symbol of the index.
@@ -850,13 +890,16 @@ impl<'a> Importer<'a> {
         last_two(text)
     }
 
-    /// Whether the project symbol `target` bears the last name, and its holder the name before it
-    /// (a namespace before it says nothing: namespaces are written in many ways).
+    /// Whether the project symbol `target` bears the last name, and its holder the name before it.
+    /// A namespace before it (`process/` in `process/id().`) does not name a holder, so it is only
+    /// compared with the path of the symbol: namespaces are written in many ways, so one that
+    /// appears among the holders of the project symbol keeps the guess, and so does a symbol
+    /// without any namespace to compare. A namespace that the project symbol lacks (`process` for
+    /// a function of the standard library) tells a library from a project (ADR 0277).
     fn is_named_so(
         &self,
         target: SymbolId,
-        before: Option<&Descriptor>,
-        last: &Descriptor,
+        (before, last, namespaces): (Option<&Descriptor>, &Descriptor, &[String]),
     ) -> bool {
         let Some(symbol) = self.by_id.get(&target) else {
             return false;
@@ -865,7 +908,7 @@ impl<'a> Importer<'a> {
             return false;
         }
         let Some(before) = before.filter(|one| one.kind != DescriptorKind::Namespace) else {
-            return true;
+            return in_namespaces(symbol, namespaces);
         };
         symbol
             .parent

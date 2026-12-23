@@ -250,6 +250,72 @@ fn a_call_of_a_method_of_a_trait_implementation_is_a_use_of_the_method_of_the_tr
 }
 
 #[test]
+fn a_call_of_a_method_that_a_macro_wrote_is_a_use_of_the_method_of_the_trait() {
+    // The implementation has no symbol of the project (a macro wrote it), so only the trait method
+    // can be the target, and the guess of level 1 at the call is answered.
+    let (files, mut symbols) = trait_world();
+    symbols.remove(3);
+    let implemented = "store/impl#[Store][CodeIndex]layer_edges().";
+    let mut documents = trait_documents(implemented);
+    documents.push(document(
+        "src/b.rs",
+        &[usage(&[4, 8, 18], &rust(implemented))],
+    ));
+    let (edges, references) = imported(&files, &symbols, &documents);
+    let calls: Vec<_> = edges
+        .iter()
+        .filter(|(_, _, kind)| *kind != ReferenceKind::Override)
+        .collect();
+    assert_eq!(calls.len(), 1, "{edges:?}");
+    assert_eq!(calls.first().map(|(_, to, _)| *to), Some(2));
+    assert!(references.iter().all(|reference| reference.verified));
+}
+
+/// The trait `Command` with the associated type `Input`, and the struct `Echo`, which implements
+/// it.
+fn associated_world() -> (Vec<SourceFile>, Vec<Symbol>) {
+    let files = vec![file(1, "src/a.rs"), file(2, "src/b.rs")];
+    let symbols = vec![
+        symbol(1, 1, SymbolKind::Trait, "Command", ((0, 0), (5, 1))),
+        inside(
+            symbol(2, 1, SymbolKind::TypeAlias, "Input", ((1, 4), (1, 20))),
+            1,
+        ),
+        symbol(3, 2, SymbolKind::Struct, "Echo", ((0, 0), (20, 1))),
+    ];
+    (files, symbols)
+}
+
+#[test]
+fn an_associated_type_of_a_trait_implementation_stands_for_the_type_of_the_trait() {
+    let (files, symbols) = associated_world();
+    let implemented = "store/impl#[Echo][Command]Input#";
+    let documents = [
+        document(
+            "src/a.rs",
+            &[
+                definition(&[0, 6, 13], &rust("api/Command#")),
+                definition(&[1, 9, 14], &rust("api/Command#Input#")),
+            ],
+        ),
+        document(
+            "src/b.rs",
+            &[
+                definition(&[0, 7, 11], &rust("store/Echo#")),
+                definition(&[3, 9, 14], &rust(implemented)),
+                usage(&[6, 9, 14], &rust(implemented)),
+            ],
+        ),
+    ];
+    let (edges, references) = imported(&files, &symbols, &documents);
+    assert_eq!(
+        edges,
+        [(3, 2, ReferenceKind::Override), (3, 2, ReferenceKind::Read)]
+    );
+    assert!(references.iter().all(|reference| reference.verified));
+}
+
+#[test]
 fn a_call_in_a_java_index_is_a_use_of_the_called_method_only() {
     let (files, symbols) = trait_world();
     let called = "semanticdb maven pkg 1 store/Store#layer_edges().";
