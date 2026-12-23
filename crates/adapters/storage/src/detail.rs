@@ -436,8 +436,12 @@ impl CodeIndex for ProjectDb {
         Self::namespace_graph(self, snapshot)
     }
 
-    fn namespace_files(&self, snapshot: SnapshotId) -> Result<Vec<NamespaceFiles>, CodedError> {
-        Self::namespace_files(self, snapshot)
+    fn namespace_files(
+        &self,
+        snapshot: SnapshotId,
+        names: &[String],
+    ) -> Result<Vec<NamespaceFiles>, CodedError> {
+        Self::namespace_files(self, snapshot, names)
     }
 
     fn possible_namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {

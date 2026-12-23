@@ -327,7 +327,9 @@ fn a_namespace_names_the_files_that_hold_its_symbols() {
         symbol(44, 11, SymbolKind::Class, "App.Api.Controller", None),
     ];
     let store = scanned(&[], symbols, vec![], vec![]);
-    let found = store.namespace_files(SNAPSHOT).unwrap();
+    let found = store
+        .namespace_files(SNAPSHOT, &["App.Api".to_owned()])
+        .unwrap();
     let listed: Vec<(&str, Vec<&str>)> = found
         .iter()
         .map(|one| {

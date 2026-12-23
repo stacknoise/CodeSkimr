@@ -227,14 +227,20 @@ impl ProjectDb {
             .map_err(CodedError::from)
     }
 
-    /// The files that hold symbols of each namespace of a snapshot (issue #2135).
+    /// The files that hold symbols of the namespaces `names` of a snapshot (issue #2135).
     ///
     /// # Errors
     /// A coded `STO` failure.
-    pub fn namespace_files(&self, snapshot: SnapshotId) -> Result<Vec<NamespaceFiles>, CodedError> {
+    pub fn namespace_files(
+        &self,
+        snapshot: SnapshotId,
+        names: &[String],
+    ) -> Result<Vec<NamespaceFiles>, CodedError> {
         let graph = self.namespace_graph(snapshot)?;
-        self.read(|conn| answers::namespace_files(conn, column_int(snapshot.get())?, &graph))
-            .map_err(CodedError::from)
+        self.read(|conn| {
+            answers::namespace_files(conn, column_int(snapshot.get())?, (&graph, names))
+        })
+        .map_err(CodedError::from)
     }
 
     /// The namespace graph of a snapshot with the dependencies that only probable references

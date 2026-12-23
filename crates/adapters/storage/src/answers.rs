@@ -306,12 +306,13 @@ pub(crate) fn namespaces(conn: &Connection, snapshot: i64) -> StorageResult<Name
     ))
 }
 
-/// The files that hold symbols of each namespace of a snapshot, for the namespaces of `graph`. A
-/// symbol that is a namespace or a module does not count, as in the count of files of the graph.
+/// The files that hold symbols of the namespaces `names` of `graph`, one entry for each of them
+/// that the graph knows. A symbol that is a namespace or a module does not count, as in the count
+/// of files of the graph.
 pub(crate) fn namespace_files(
     conn: &Connection,
     snapshot: i64,
-    graph: &NamespaceGraph,
+    (graph, names): (&NamespaceGraph, &[String]),
 ) -> StorageResult<Vec<NamespaceFiles>> {
     let mut prepared = conn.prepare_cached(sql::FILE_PATHS)?;
     let paths: HashMap<u64, String> = prepared
@@ -321,28 +322,30 @@ pub(crate) fn namespace_files(
             Ok((id_from(id)?, path))
         })
         .collect::<StorageResult<_>>()?;
+    let wanted: HashSet<&str> = names.iter().map(String::as_str).collect();
     let owners = graph.owners();
-    let mut found: Vec<BTreeSet<&str>> = vec![BTreeSet::new(); graph.namespaces.len()];
+    let mut found: HashMap<usize, BTreeSet<&str>> = HashMap::new();
     for symbol in named_symbols(conn, snapshot)? {
         let counts = !matches!(symbol.kind, SymbolKind::Namespace | SymbolKind::Module);
-        let owner = owners.owner_of(symbol.name.as_str());
-        let (Some(files), Some(path)) = (
-            owner.and_then(|at| found.get_mut(at)),
-            paths.get(&symbol.file),
-        ) else {
-            continue;
-        };
-        if counts {
-            files.insert(path.as_str());
+        let owner = owners
+            .owner_of(symbol.name.as_str())
+            .and_then(|at| graph.namespaces.get(at).map(|node| (at, node)))
+            .filter(|(_, node)| wanted.contains(node.name.as_str()));
+        if let (true, Some((at, _)), Some(path)) = (counts, owner, paths.get(&symbol.file)) {
+            found.entry(at).or_default().insert(path.as_str());
         }
     }
     Ok(graph
         .namespaces
         .iter()
-        .zip(found)
-        .map(|(node, files)| NamespaceFiles {
+        .enumerate()
+        .filter(|(_, node)| wanted.contains(node.name.as_str()))
+        .map(|(at, node)| NamespaceFiles {
             name: node.name.to_string(),
-            paths: files.into_iter().map(str::to_owned).collect(),
+            paths: found
+                .remove(&at)
+                .map(|files| files.into_iter().map(str::to_owned).collect())
+                .unwrap_or_default(),
         })
         .collect())
 }
