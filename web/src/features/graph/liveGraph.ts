@@ -31,8 +31,8 @@ export function graphMarks(before: GraphData, after: GraphData): Map<string, Mar
   return marks;
 }
 
-/** The new map with the old boxes and links where nothing but their place may have changed, so
- * that the page keeps the buttons it has (focus stays) and draws nothing again. */
+/** The new map with the old box objects where a box did not change at all, so that the page keeps
+ * the buttons it has (focus stays) and draws them again only where something changed. */
 export function reuseGraph(before: GraphData, after: GraphData): GraphData {
   const boxes = new Map(before.boxes.map((box) => [box.name, box] as const));
   return {

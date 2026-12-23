@@ -134,7 +134,8 @@
     flex: none;
 }
 
-/* A link that a scan added or changed takes the colour of its mark; its width and place stay. */
+/* A link that a scan added or changed glows in the colour of its mark; its own colour (red for a
+   violation or a cycle), width and place stay. A line has no edge bar. */
 .edges path[data-mark] {
-    stroke: var(--mark);
+    filter: drop-shadow(0 0 3px var(--mark));
 }

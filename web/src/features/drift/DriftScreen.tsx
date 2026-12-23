@@ -151,7 +151,7 @@ function useDriftLoading(project: () => number | null): void {
       }
     }),
   );
-  useLiveRefresh(project, loadDrift);
+  useLiveRefresh(project, (id) => loadDrift(id, true));
 }
 
 /** The architecture drift of the open project (ADR 0219): charts of the layer violations, the
