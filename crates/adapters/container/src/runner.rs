@@ -259,18 +259,7 @@ impl ContainerIndexRunner {
             .map_err(|failure| engine_failed(&failure))?;
         confirm(engine, spec, &id)?;
         let root = job.permit.project_root();
-        let mut files = project_files(root).map_err(|error| failed(Failure::Copy(error)))?;
-        if let Some(found) = database {
-            // The databases of the project stay out of the copy: only the checked bytes go in,
-            // and they must be the only file at their place.
-            files.retain(|file| {
-                !file.as_str().eq_ignore_ascii_case(found.target.as_str())
-                    && !found
-                        .places
-                        .iter()
-                        .any(|place| place.eq_ignore_ascii_case(file.as_str()))
-            });
-        }
+        let files = Self::copy_list(root, database)?;
         let copy = CopyIn {
             container: &id,
             root,
@@ -286,6 +275,26 @@ impl ContainerIndexRunner {
         };
         engine.copy_in(&copy, cancel).map_err(started_failed)?;
         Ok(id)
+    }
+
+    /// The files of the project that go into the container. The databases of the project stay
+    /// out of the copy: only the checked bytes go in, and they must be the only file at their
+    /// place.
+    fn copy_list(
+        root: &Path,
+        database: Option<&Database>,
+    ) -> Result<Vec<RelativePath>, ContainerRunError> {
+        let mut files = project_files(root).map_err(|error| failed(Failure::Copy(error)))?;
+        if let Some(found) = database {
+            files.retain(|file| {
+                !file.as_str().eq_ignore_ascii_case(found.target.as_str())
+                    && !found
+                        .places
+                        .iter()
+                        .any(|place| place.eq_ignore_ascii_case(file.as_str()))
+            });
+        }
+        Ok(files)
     }
 
     /// The checked compilation database and the place it goes to, if the language needs one. The
