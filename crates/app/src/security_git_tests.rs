@@ -94,7 +94,10 @@ fn answers(names_in_exports: bool) -> (Folders, crate::security_tests::Run) {
     );
     for (n, chunk) in outcome.answers[1..].chunks(3).enumerate() {
         for answer in chunk {
-            assert!(answer.starts_with("HTTP/1.1 200"), "call {n}: {answer}");
+            assert!(
+                answer.starts_with("HTTP/1.1 200"),
+                "call {n} was not answered"
+            );
             assert!(answer.contains(MARKERS[n]), "call {n} lacks its marker");
         }
     }
@@ -108,8 +111,12 @@ fn stored_git_data_reaches_rest_without_the_name_the_address_and_the_token() {
     assert!(outcome.answers.iter().any(|answer| answer.contains("P-")));
     assert_answers_clean(&outcome.answers, &[NAME, ADDRESS, TOKEN, TOKEN_HEAD]);
     for (path, bytes) in files(folders.data.path()) {
-        for secret in [ADDRESS, TOKEN_HEAD] {
-            assert!(!contains(&bytes, secret), "{secret} in {}", path.display());
+        for (kind, secret) in [ADDRESS, TOKEN_HEAD].into_iter().enumerate() {
+            assert!(
+                !contains(&bytes, secret),
+                "secret {kind} in {}",
+                path.display()
+            );
         }
     }
 }
