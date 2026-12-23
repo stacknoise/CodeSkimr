@@ -766,6 +766,12 @@ pub const UI_LAYER_NEWLINE: &str = "\n";
 pub const UI_LAYER_TABLE: (&str, &str) = ("[", "]");
 /// Separates a table from its key in the dotted path of a setting.
 pub const UI_KEY_SEPARATOR: char = '.';
+/// What a setting row of `settings.effective` says about changing it: counts from the next scan.
+pub const EDIT_SCAN: &str = "scan";
+/// Counts from the next start.
+pub const EDIT_START: &str = "start";
+/// What a setting row of `settings.effective` says when a saved value counts at once.
+pub const EDIT_NOW: &str = "now";
 /// The tables the UI may save that the running program reads again at every use, so a saved value
 /// counts at once (`mcp_log`: the pruning and the page "MCP" ask the settings each time, ADR 0131).
 pub const UI_EDIT_NOW_TABLES: [&str; 1] = ["mcp_log"];

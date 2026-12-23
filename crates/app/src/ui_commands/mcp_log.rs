@@ -6,7 +6,6 @@
 use std::sync::Arc;
 
 use codeskimr_application::access;
-use codeskimr_application::config::MAX_MCP_LOG_KEEP_COUNT;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::mcp_log_input::McpLogListInput;
 use codeskimr_application::ports::{McpCallRow, McpLog, McpLogChoices, McpLogFilter};
@@ -162,7 +161,7 @@ fn read_log(
 /// What the export asks for: every call the log keeps.
 fn whole_log() -> McpLogFilter {
     McpLogFilter {
-        limit: MAX_MCP_LOG_KEEP_COUNT,
+        limit: codeskimr_application::config::MAX_MCP_LOG_KEEP_COUNT,
         ..McpLogFilter::default()
     }
 }
