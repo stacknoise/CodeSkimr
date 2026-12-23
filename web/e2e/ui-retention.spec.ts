@@ -22,19 +22,17 @@ for (const theme of THEMES) {
       await page.addInitScript((value) => localStorage.setItem("codeskimr.theme", value), theme);
       await selectScannedProject(page, harness, `kept${theme}`, SOURCE);
       await page.getByRole("button", { name: "Settings", exact: true }).click();
-      const card = page.getByRole("dialog").getByRole("region", { name: "Kept snapshots" });
-      await expect(
-        card.getByText(
-          /Default of the configuration \(every snapshot is kept until you delete it\)/,
-        ),
-      ).toBeVisible({
+      const card = page
+        .getByRole("dialog")
+        .getByRole("region", { name: "Last scans and snapshots" });
+      await expect(card.getByText(/Last scans: default of the configuration \(5\)/)).toBeVisible({
         timeout: SCAN_MS,
       });
-      for (const label of ["Keep this many snapshots", "Keep this many last scans in the list"]) {
+      for (const label of ["Keep this many last scans in the list"]) {
         const field = card.getByRole("group", { name: label });
         const save = field.getByRole("button", { name: "Save", exact: true });
         await expect(save).toBeDisabled();
-        await expect(save).toHaveAttribute("title", /already saved|Enter a number/);
+        await expect(save).toHaveAttribute("title", /already saved/);
         await expect(field.getByRole("button", { name: "Use the default" })).toBeDisabled();
       }
       await card.scrollIntoViewIfNeeded();

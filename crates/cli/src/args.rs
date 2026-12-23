@@ -784,9 +784,9 @@ pub struct ExplainQuery {
 /// What `codeskimr retention` changes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RetentionChange {
-    /// Keep this many scans.
+    /// List this many last scans.
     Count(u32),
-    /// Go back to the default (`snapshots.retention_count`, `scans.recent_count`).
+    /// Go back to the default (`scans.recent_count`).
     Default,
 }
 
@@ -795,12 +795,8 @@ pub enum RetentionChange {
 pub struct RetentionQuery {
     /// Project and output.
     pub target: QueryTarget,
-    /// The change, `None` to only show the number.
-    pub change: Option<RetentionChange>,
-    /// The change of the number of last scans listed (ADR 0155), `None` to leave it.
+    /// The change of the number of last scans listed (ADR 0155), `None` to only show it.
     pub recent: Option<RetentionChange>,
-    /// `--yes`: a change that deletes scans is saved without asking.
-    pub confirmed: bool,
 }
 
 /// Arguments of `codeskimr bridges`.

@@ -447,8 +447,7 @@ mod tests {
     fn the_list_of_scans_shows_no_more_than_the_number_set_also_if_an_older_scan_wrote_a_snapshot()
     {
         let world = world_with_repeated_scans();
-        let answer =
-            codeskimr_application::compare::ScanListAnswer::new(&world.index.history, (5, 2));
+        let answer = codeskimr_application::compare::ScanListAnswer::new(&world.index.history, 2);
         let shown: Vec<(u64, bool)> = answer.scans.iter().map(|s| (s.scan, s.wrote)).collect();
         assert_eq!(shown.len(), 2, "{shown:?}");
         assert!(shown.iter().all(|(_, wrote)| !wrote), "{shown:?}");

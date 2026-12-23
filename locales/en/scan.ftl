@@ -247,25 +247,16 @@ scan-syntax-hide-tests-hint = Files in folders such as tests are often broken on
 scan-syntax-only-tests = All files with syntax errors lie in test folders and are hidden.
 scan-busy-reason = Not possible while a scan is running.
 scan-busy-stats = Not possible while a scan is running. The statistics load when it has ended.
-scan-retention-title = Kept snapshots
-scan-retention-label = Keep this many snapshots
-scan-retention-source-own = Number of this project
-scan-retention-source-default = Default of the configuration ({ $count })
-scan-retention-source-unlimited = Default of the configuration (every snapshot is kept until you delete it)
-scan-retention-held = The project holds { $kept } snapshots now; up to { $max } can be set.
-scan-retention-copy = One snapshot takes about { $size } in the file (an estimate from the size of the file).
+scan-retention-title = Last scans and snapshots
+scan-retention-note = Snapshots are never deleted by a number: you delete the ones you no longer need in the list of snapshots. The tab warns when the file of the project is larger than { $limit }.
 scan-retention-save = Save
 scan-retention-default = Use the default
-scan-retention-confirm = { $count ->
-    [one] { NUMBER($count) } older snapshot is deleted by the next scan.
-   *[other] { NUMBER($count) } older snapshots are deleted by the next scan.
-}
 scan-size-warning = The file of this project is { $size } and larger than the warning limit of { $limit }. Delete snapshots you no longer need in the list below, then use "Shrink file" in the storage usage of the database.
 scan-retention-shrink-hint = Deleting snapshots does not make the file smaller by itself: the room is used again by the next scans. "Shrink file" in the storage usage of the database gives it back.
 scan-recent-label = Keep this many last scans in the list
 scan-recent-source-own = Last scans: number of this project
 scan-recent-source-default = Last scans: default of the configuration ({ $count })
-scan-recent-hint = The list never shows more scans than set, also when a scan changed something; the snapshots are kept independently (their own number). Up to { $max } can be set.
+scan-recent-hint = The list never shows more scans than set, also when a scan changed something; snapshots are not touched. Up to { $max } can be set.
 scan-retention-failed = The number could not be read or saved.
 scan-retention-invalid = Enter a number from 1 to { $max }.
 scan-retention-saved-already = This number is already saved.

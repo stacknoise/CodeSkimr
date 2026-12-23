@@ -1100,12 +1100,12 @@ fn a_bridge_rule_needs_a_name_a_contract_and_two_sides_with_a_condition() {
 }
 
 #[test]
-fn snapshots_are_kept_without_a_limit_unless_a_number_is_set() {
-    let config = Config::resolve(&[]).expect("the defaults");
-    assert_eq!(
-        config.snapshots.retention_count, 0,
-        "0 keeps every snapshot (ADR 0272)"
-    );
-    let chosen = Config::resolve(&[user("[snapshots]\nretention_count = 7\n")]).expect("a number");
-    assert_eq!(chosen.snapshots.retention_count, 7);
+fn the_retired_snapshot_numbers_of_an_old_file_are_ignored() {
+    // `snapshots.retention_count` and `snapshots.retention_max` went with ADR 0272: only the user
+    // deletes snapshots. A file that still sets them must load, and nothing limits the snapshots.
+    let old = "[snapshots]\nretention_count = 7\nretention_max = 30\nwarn_size_mb = 100\n";
+    let config = Config::resolve(&[user(old)]).expect("an old file still loads");
+    assert_eq!(config.snapshots.warn_size_mb, 100);
+    let flag = ConfigLayer::from_overrides([("snapshots.retention_count", "7")]).expect("flag");
+    assert!(Config::resolve(&[flag]).is_ok());
 }

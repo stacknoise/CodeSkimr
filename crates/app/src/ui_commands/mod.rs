@@ -312,7 +312,7 @@ use projects_pick::{FolderDialogInfo, PickFolder};
 use projects_remove::RemoveProject;
 use projects_rename::{RenameProject, SuggestName};
 use rename_preview::{RenamePreviewCommand, RenamePreviewPorts};
-use retention::{RetentionGet, RetentionSet, RetentionSetRecent};
+use retention::{RetentionGet, RetentionSetRecent};
 pub(crate) use retention::{RetentionLimits, RetentionPorts, console_retention};
 pub(crate) use rules::hold;
 use rules::{RulesHold, RulesShow};
@@ -550,7 +550,6 @@ fn register_retention(
     let retention = Arc::new(RetentionPorts {
         projects: catalog.clone(),
         store: catalog.clone(),
-        index: catalog.clone(),
         limits: RetentionLimits::of(config),
     });
     add(
@@ -575,12 +574,6 @@ fn register_retention(
     add(
         registry,
         RetentionGet {
-            ports: retention.clone(),
-        },
-    )?;
-    add(
-        registry,
-        RetentionSet {
             ports: retention.clone(),
         },
     )?;
@@ -1015,7 +1008,6 @@ fn expose_bridges(api: &mut CommandApi) -> Result<(), CodedError> {
 fn expose_database(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ProjectsCompact>()?;
     api.expose::<RetentionGet>()?;
-    api.expose::<RetentionSet>()?;
     api.expose::<RetentionSetRecent>()?;
     api.expose::<SnapshotsDelete>()
 }

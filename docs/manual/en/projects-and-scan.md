@@ -411,17 +411,17 @@ In the explorer the first level of the tree are the **packages** (the folders of
 
 If a folder has ABAP files but no `.abapgit.xml` (and no objects below `src/`), the tab **Scope** says that no abapGit layout was recognised. The files are read as usual and the explorer shows the folder of each file as its package, but the starting folder and the folder logic are not applied.
 
-## Kept snapshots and the size of the file
+## Snapshots and the size of the file
 
-Every full scan writes a whole copy of the facts into the file of the project. The file grows with the number of snapshots it keeps (a large project takes several gigabytes per copy).
+Every full scan writes a whole copy of the facts into the file of the project. The file grows with the number of snapshots it holds (a large project takes several gigabytes per copy).
 
-### How many snapshots are kept
+### Who deletes snapshots
 
-A project keeps `snapshots.retention_count` snapshots (5 by default) unless it has a number of its own.
+No number limits the snapshots: CodeSkimr never deletes a snapshot by itself. Every snapshot stays until you delete it in the list **Stored snapshots** of the tab **Scan** (tick the rows, then **Delete selected**). The newest snapshot cannot be deleted. A number of snapshots that an older version stored (`snapshots.retention_count`, `snapshots.retention_max` or a number of one project) is ignored and deletes nothing.
 
-- In the tab **Scan** the button **Settings** (next to **New scan**) opens a window with the section **Kept snapshots**. On the console use `codeskimr retention`.
-- A number that is lower than the snapshots the project holds is saved at once. The window and the tab say how many snapshots the next scan deletes. Nothing is deleted when it is saved; the next scan deletes the older ones. The note stays on the tab after the window is closed.
-- The list of **Last scans** keeps the newest scans of the project, `scans.recent_count` of them (5 by default), and never more, also when a scan changed something. The kept snapshots do not depend on it. You set the number in the same window (**Keep this many last scans in the list**) or with `codeskimr retention --recent N`. It saves at once and the next scan shortens the list.
+- If the file of a project is larger than `snapshots.warn_size_mb` (2048 MB by default), the tab **Scan** warns with the size and the limit.
+- In the tab **Scan** the button **Settings** (next to **New scan**) opens a window with the section **Last scans and snapshots**. On the console use `codeskimr retention`.
+- The list of **Last scans** keeps the newest scans of the project, `scans.recent_count` of them (5 by default), and never more, also when a scan changed something. The snapshots do not depend on it. You set the number in the same window (**Keep this many last scans in the list**) or with `codeskimr retention --recent N`. It saves at once and the next scan shortens the list.
 
 ### Shrinking the file
 
