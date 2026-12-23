@@ -122,6 +122,20 @@ mod tests {
         })
     }
 
+    /// The folder and the pack of every language pack in `languages/`.
+    fn packs_on_disk() -> Vec<(PathBuf, LanguagePack)> {
+        fs::read_dir(languages())
+            .expect("languages folder")
+            .map(|entry| entry.expect("entry").path())
+            .filter(|folder| folder.join("language.toml").is_file())
+            .map(|folder| {
+                let pack = LanguagePack::load(&folder)
+                    .unwrap_or_else(|error| panic!("{}: {error}", folder.display()));
+                (folder, pack)
+            })
+            .collect()
+    }
+
     fn check(expected: &Path, actual: &Value, bless: bool) -> Option<String> {
         let text = serde_json::to_string_pretty(actual).expect("json") + "\n";
         if bless {
@@ -141,13 +155,7 @@ mod tests {
         );
         let mut failures = Vec::new();
         let mut checked = 0;
-        for entry in fs::read_dir(languages()).expect("languages folder") {
-            let pack_dir = entry.expect("entry").path();
-            if !pack_dir.join("language.toml").is_file() {
-                continue;
-            }
-            let pack = LanguagePack::load(&pack_dir)
-                .unwrap_or_else(|error| panic!("{}: {error}", pack_dir.display()));
+        for (pack_dir, pack) in packs_on_disk() {
             let tests = pack_dir.join("tests");
             for file in fs::read_dir(&tests).expect("tests folder") {
                 let path = file.expect("entry").path();
@@ -185,12 +193,7 @@ mod tests {
             Duration::from_secs(60),
         );
         let mut slow = Vec::new();
-        for entry in fs::read_dir(languages()).expect("languages folder") {
-            let pack_dir = entry.expect("entry").path();
-            if !pack_dir.join("language.toml").is_file() {
-                continue;
-            }
-            let pack = LanguagePack::load(&pack_dir).expect("pack");
+        for (pack_dir, pack) in packs_on_disk() {
             let tests = pack_dir.join("tests");
             let sample = fs::read_dir(&tests)
                 .expect("tests folder")
