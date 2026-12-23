@@ -404,3 +404,6 @@ export const GIT_HISTORY_LATEST = 5;
 export const GIT_AUTHOR_SEPARATOR = " · ";
 /** The first characters of a commit hash that are shown. */
 export const GIT_HASH_SHOWN = 7;
+
+/** A character that can be part of a name: a name that goes on with it is another name. */
+export const NAME_CHAR = /[\p{L}\p{N}_]/u;

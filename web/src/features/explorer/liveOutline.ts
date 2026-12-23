@@ -1,6 +1,7 @@
 import { diffMarks, type Mark } from "../../shared/live/changes";
 import { MARK } from "../../shared/live/consts";
 import type { NamespaceNode, Outline, TypeNode } from "./types";
+import { NAME_CHAR } from "./consts";
 
 /** A type of the tree and where it stands, so that a removed one can be put back in its place. */
 interface Entry {
@@ -78,4 +79,9 @@ export function withoutRemoved(outline: Outline): Outline {
       })),
     })),
   };
+}
+
+/** Whether the qualified name `key` is `name` or lies below it: `Demo` holds `Demo.X`, not `Demo2.X`. */
+export function isBelow(key: string, name: string): boolean {
+  return key === name || (key.startsWith(name) && !NAME_CHAR.test(key.charAt(name.length)));
 }

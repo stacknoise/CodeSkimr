@@ -34,6 +34,7 @@ import { ORIENTATION, SIDE } from "../../shared/layout/consts";
 import { languageName } from "../projects/format";
 import { Button } from "../../shared/ui/Button";
 import { LANGUAGE_SHORT, TREE_COUNT_VAR, TREE_LANGUAGES_VAR } from "./consts";
+import { isBelow } from "./liveOutline";
 import { LanguageChip } from "../../shared/ui/LanguageChip";
 import { KindBadge } from "./KindBadge";
 import { onTreeKey } from "./keys";
@@ -78,7 +79,7 @@ function hidesChange(row: TreeRow): boolean {
   return (
     row.expandable &&
     !row.open &&
-    row.within.some((name) => explorerMarks.keys().some((key) => key.startsWith(name)))
+    row.within.some((name) => explorerMarks.keys().some((key) => isBelow(key, name)))
   );
 }
 

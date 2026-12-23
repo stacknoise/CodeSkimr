@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { outlineMarks, withoutRemoved, withRemoved } from "./liveOutline";
+import { isBelow, outlineMarks, withoutRemoved, withRemoved } from "./liveOutline";
 import { outline, typeNode } from "../../tests/outline";
 import type { Outline, TypeNode } from "./types";
 
@@ -35,5 +35,13 @@ describe("withRemoved", () => {
     const after: Outline = { ...before, layers: [{ name: "core", namespaces: [] }] };
     const marks = outlineMarks(before, after);
     expect(withRemoved(before, after, marks).layers[0]?.namespaces).toEqual([]);
+  });
+});
+
+describe("isBelow", () => {
+  it("holds the names below a name and not those that only start like it", () => {
+    expect(isBelow("Demo.X", "Demo")).toBe(true);
+    expect(isBelow("Demo", "Demo")).toBe(true);
+    expect(isBelow("Demo2.X", "Demo")).toBe(false);
   });
 });
