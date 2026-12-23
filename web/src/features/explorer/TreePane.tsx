@@ -131,7 +131,7 @@ function LanguageTag(props: { row: TreeRow }) {
 }
 
 /** What a row says: the dot of a layer or the badge of a kind, the name, the language,
- * the marks of the annotations and the count or signature at the right edge. In a narrow tree the
+ * the marks of the annotations and the count at the right edge, and the signature of a member as tooltip of its name. In a narrow tree the
  * language and the marks give way first, whole, and the name stays readable. */
 function RowContent(props: { row: TreeRow }) {
   const row = () => props.row;
@@ -141,7 +141,9 @@ function RowContent(props: { row: TreeRow }) {
         <Dot index={row().layerIndex} />
       </Show>
       <Show when={row().symbolKind}>{(kind) => <KindBadge kind={kind()} />}</Show>
-      <span class={styles.label}>{row().label}</span>
+      <span class={styles.label} title={row().signature}>
+        {row().label}
+      </span>
       <Show when={row().description}>
         {(text) => (
           <span class={styles.description} title={text()}>
@@ -160,9 +162,7 @@ function RowContent(props: { row: TreeRow }) {
           folded={row().expandable && !row().open}
         />
       </span>
-      <span class={styles.meta} title={row().meta}>
-        {row().meta}
-      </span>
+      <span class={styles.meta}>{row().meta}</span>
     </>
   );
 }
@@ -211,6 +211,7 @@ function Item(props: {
       aria-level={row().depth + 1}
       aria-setsize={props.place?.size}
       aria-posinset={props.place?.position}
+      aria-description={row().signature}
       aria-selected={selected(row()) ? TRUE : undefined}
       aria-expanded={row().expandable ? row().open : undefined}
       onClick={() => activate(row(), props.actions)}

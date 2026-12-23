@@ -38,6 +38,7 @@ fn scanned() -> (Fixture, u64) {
         may_use: None,
         name: LayerName::new("domain").unwrap(),
         namespaces: vec![QualifiedName::new("Demo").unwrap()],
+        level: None,
     }];
     store.save_project(&stored).unwrap();
     (fixture, project)

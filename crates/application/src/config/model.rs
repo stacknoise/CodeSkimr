@@ -1,8 +1,8 @@
 //! The typed configuration. There is no string-keyed access anywhere (blueprint section 14).
 
 use codeskimr_domain::{
-    AnnotationLimits, FingerprintParams, Layer, LayerName, LayoutParams, ModelError, NodeSize,
-    QualifiedName, RiskLimits, glob_matches, is_within,
+    AnnotationLimits, FingerprintParams, Layer, LayerLevel, LayerName, LayoutParams, ModelError,
+    NodeSize, QualifiedName, RiskLimits, glob_matches, is_within,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
@@ -216,6 +216,49 @@ pub struct LayerRule {
     /// list means none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub may_use: Option<Vec<String>>,
+    /// Where the layer stands in the pictures (ADR 0280): the number of its row (1 or more) or
+    /// the side lane. Missing means a row of its own at the position of the layer in the list.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub level: Option<LevelRule>,
+}
+
+/// The `level` of a layer as written in `.codeskimr.toml`: a row number or `"side"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(untagged)]
+pub enum LevelRule {
+    /// The number of the row; 0 is not valid.
+    Row(u32),
+    /// The side lane.
+    Side(SideLane),
+}
+
+/// The one text a `level` may name instead of a number.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SideLane {
+    /// Beside all rows.
+    Side,
+}
+
+impl LevelRule {
+    /// The domain value, or `None` for the row number 0.
+    #[must_use]
+    pub fn to_level(self) -> Option<LayerLevel> {
+        match self {
+            Self::Row(0) => None,
+            Self::Row(number) => Some(LayerLevel::Row(number)),
+            Self::Side(_) => Some(LayerLevel::Side),
+        }
+    }
+}
+
+impl From<LayerLevel> for LevelRule {
+    fn from(level: LayerLevel) -> Self {
+        match level {
+            LayerLevel::Row(number) => Self::Row(number),
+            LayerLevel::Side => Self::Side(SideLane::Side),
+        }
+    }
 }
 
 impl LayerRule {
@@ -234,10 +277,15 @@ impl LayerRule {
             ),
             None => None,
         };
+        let level = match self.level {
+            Some(rule) => Some(rule.to_level()?),
+            None => None,
+        };
         Some(Layer {
             name: LayerName::new(&self.name).ok()?,
             namespaces: namespaces.ok()?,
             may_use,
+            level,
         })
     }
 

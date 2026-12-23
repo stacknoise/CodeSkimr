@@ -349,6 +349,7 @@ fn a_layer_that_lists_the_root_holds_the_types_outside_every_namespace() {
         name: LayerName::new(name).unwrap(),
         namespaces: vec![QualifiedName::new(namespace).unwrap()],
         may_use: None,
+        level: None,
     };
     let layers = [layer("Loose", "(root)"), layer("Domain", "App.Domain")];
     let nodes = [

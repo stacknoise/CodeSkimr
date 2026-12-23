@@ -28,6 +28,7 @@ mod tests {
             may_use: None,
             name: LayerName::new("Loose code").unwrap(),
             namespaces: vec![QualifiedName::new("(root)").unwrap()],
+            level: None,
         }
     }
 
@@ -68,6 +69,7 @@ mod tests {
             may_use: None,
             name: LayerName::new("Domain").unwrap(),
             namespaces: vec![QualifiedName::new("App.Domain").unwrap()],
+            level: None,
         }
     }
 
@@ -89,6 +91,7 @@ mod tests {
             may_use: None,
             name: LayerName::new("Domain").unwrap(),
             namespaces: vec![QualifiedName::new("crates::domain").unwrap()],
+            level: None,
         };
         assert!(layer.owns("crates::domain::order::Order"));
         assert!(!layer.owns("crates::domain_extra::order"));
@@ -100,6 +103,7 @@ mod tests {
             may_use: None,
             name: LayerName::new("Orders").unwrap(),
             namespaces: vec![QualifiedName::new("zfoo").unwrap()],
+            level: None,
         };
         assert!(layer.owns("zfoo"));
         assert!(layer.owns("zfoo.zbar"));
@@ -115,6 +119,7 @@ mod tests {
             may_use: None,
             name: LayerName::new("Demo").unwrap(),
             namespaces: vec![QualifiedName::new("Demo").unwrap()],
+            level: None,
         };
         assert!(layer.owns("Demo.Calculator.Add"));
         assert!(!layer.owns("app/Calculator.cs"));

@@ -123,6 +123,29 @@ pub struct Layer {
     /// The other layers this layer may depend on (ADR 0054). `None` sets no limit; `Some` lists
     /// all allowed targets, so an empty list allows none.
     pub may_use: Option<Vec<LayerName>>,
+    /// Where the layer stands in the pictures (ADR 0280). `None` is a row of its own at the
+    /// position of the layer in the list.
+    pub level: Option<LayerLevel>,
+}
+
+/// The place of a layer in the pictures; it changes no rule (ADR 0280).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LayerLevel {
+    /// The number of the row. Layers with the same number share one row, outer rows first.
+    Row(u32),
+    /// The side lane: beside all rows, in no row.
+    Side,
+}
+
+/// The row of the layer at `position` in `layers`: its own `level` number, else its position in
+/// the list plus one. `None` for a layer in the side lane or a position that is no layer.
+#[must_use]
+pub fn layer_row(layers: &[Layer], position: usize) -> Option<u32> {
+    match layers.get(position)?.level {
+        Some(LayerLevel::Row(number)) => Some(number),
+        Some(LayerLevel::Side) => None,
+        None => Some(u32::try_from(position).map_or(u32::MAX, |at| at.saturating_add(1))),
+    }
 }
 
 /// Position of the first layer that owns the namespace or symbol `name`.

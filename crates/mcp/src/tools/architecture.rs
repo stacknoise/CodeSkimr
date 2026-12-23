@@ -247,6 +247,7 @@ mod tests {
             may_use: None,
             name: LayerName::new("Core").unwrap(),
             namespaces: vec![QualifiedName::new("app.core").unwrap()],
+            level: None,
         }
     }
 

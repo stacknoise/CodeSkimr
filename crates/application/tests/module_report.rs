@@ -32,6 +32,7 @@ fn layer(name: &str, module: &str, may_use: &[&str]) -> Result<Layer, ModelError
                 .map(|one| LayerName::new(*one))
                 .collect::<Result<_, _>>()?,
         ),
+        level: None,
     })
 }
 

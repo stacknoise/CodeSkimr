@@ -1,5 +1,5 @@
-import { SEPARATOR_AT_START } from "./consts";
-import type { LayerEntry } from "./types";
+import { LEVEL_CHOICE, SEPARATOR_AT_START, SIDE_LEVEL } from "./consts";
+import type { LayerEntry, LayerLevel } from "./types";
 
 /** Whether `name` equals `prefix` or lies below it, up to a separator. */
 export function covers(prefix: string, name: string): boolean {
@@ -105,4 +105,59 @@ export function isValid(layers: readonly LayerEntry[]): boolean {
 /** Whether two lists are the same layers in the same order. */
 export function sameLayers(a: readonly LayerEntry[], b: readonly LayerEntry[]): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** The value of the dropdown "Position" for a layer. */
+export function levelChoice(layer: LayerEntry): string {
+  if (layer.level === undefined || layer.level === null) {
+    return LEVEL_CHOICE.own;
+  }
+  return layer.level === SIDE_LEVEL ? LEVEL_CHOICE.side : String(layer.level);
+}
+
+/** The level a dropdown value stands for: `null` for a row of its own. */
+export function levelOfChoice(choice: string): LayerLevel | null {
+  if (choice === LEVEL_CHOICE.own) {
+    return null;
+  }
+  return choice === LEVEL_CHOICE.side ? SIDE_LEVEL : Number(choice);
+}
+
+/** The layers with the position of the layer at `index` set. */
+export function setLevel(
+  layers: readonly LayerEntry[],
+  index: number,
+  level: LayerLevel | null,
+): LayerEntry[] {
+  return layers.map((layer, at) => (at === index ? { ...layer, level } : layer));
+}
+
+/** The numbers of the rows the dropdown offers: one for every layer, and the one a layer has now. */
+export function rowChoices(layers: readonly LayerEntry[]): number[] {
+  const numbers = layers.map((_, at) => at + 1);
+  const used = layers.flatMap((layer) => (typeof layer.level === "number" ? [layer.level] : []));
+  return [...new Set([...numbers, ...used])].sort((a, b) => a - b);
+}
+
+/** The picture of the levels: the layers of every row, outer rows first, and the side lane. A
+ * layer without a number stands in the row of its place in the list, as the server places it. */
+export interface LevelRows {
+  rows: { number: number; names: string[] }[];
+  side: string[];
+}
+
+/** Groups the layers as the pictures do (ADR 0280). */
+export function levelRows(layers: readonly LayerEntry[]): LevelRows {
+  const rows = new Map<number, string[]>();
+  const side: string[] = [];
+  layers.forEach((layer, at) => {
+    if (layer.level === SIDE_LEVEL) {
+      side.push(layer.name);
+      return;
+    }
+    const number = typeof layer.level === "number" ? layer.level : at + 1;
+    rows.set(number, [...(rows.get(number) ?? []), layer.name]);
+  });
+  const sorted = [...rows.entries()].sort(([a], [b]) => a - b);
+  return { rows: sorted.map(([number, names]) => ({ number, names })), side };
 }

@@ -91,3 +91,9 @@ waiting-instructions-open = Review
 
 decided-instruction-approved = Instruction approved { $when }
 decided-instruction-rejected = Instruction rejected { $when }
+
+other-waiting-line = { $count ->
+    [one] 1 instruction waits for approval in this project
+   *[other] { $count } instructions wait for approval in this project
+}
+other-waiting-open = Open

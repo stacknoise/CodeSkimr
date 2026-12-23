@@ -19,7 +19,8 @@ use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{ArchitectureWrite, ProjectId};
 
 use crate::config::{
-    Config, ConfigLayer, LayerRule, LayerSource, Rules, with_exact_layers, with_rules,
+    Config, ConfigLayer, LayerRule, LayerSource, Rules, with_exact_layers_keeping_levels,
+    with_rules,
 };
 use crate::error::CodedError;
 use crate::level2::hides_text;
@@ -195,7 +196,8 @@ impl ArchitectureEdits {
         let current = state_of(&file.text)?;
         let mut text = file.text.clone();
         if let Some(layers) = &edit.layers {
-            text = with_exact_layers(&text, layers).map_err(CodedError::caused_by)?;
+            text =
+                with_exact_layers_keeping_levels(&text, layers).map_err(CodedError::caused_by)?;
         }
         if let Some(rules) = &edit.rules {
             text = with_rules(&text, rules).map_err(CodedError::caused_by)?;

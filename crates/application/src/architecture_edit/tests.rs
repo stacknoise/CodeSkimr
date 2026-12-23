@@ -151,6 +151,7 @@ fn removing_a_layer_or_widening_may_use_is_loosening() {
         name: "ui".to_owned(),
         namespaces: vec!["app.ui".to_owned()],
         may_use: None,
+        level: None,
     };
     let edit = ArchitectureEdit {
         layers: Some(vec![one]),
@@ -172,6 +173,7 @@ fn narrowing_may_use_strengthens() {
         name: name.to_owned(),
         namespaces: vec![space.to_owned()],
         may_use: may,
+        level: None,
     };
     let edit = ArchitectureEdit {
         layers: Some(vec![
@@ -228,6 +230,7 @@ fn layer(name: &str, space: &str) -> LayerRule {
         name: name.to_owned(),
         namespaces: vec![space.to_owned()],
         may_use: None,
+        level: None,
     }
 }
 

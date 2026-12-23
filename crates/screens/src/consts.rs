@@ -720,6 +720,14 @@ pub const INSTRUCTIONS_INHERITED_DESCRIPTION: &str =
     i18n::COMMAND_INSTRUCTIONS_INHERITED_DESCRIPTION;
 /// The version of the answer of `instructions.inherited`.
 pub const INSTRUCTIONS_INHERITED_SCHEMA: u32 = 1;
+/// Id of the command `instructions.waiting`.
+pub const INSTRUCTIONS_WAITING: &str = "instructions.waiting";
+/// Title key of `instructions.waiting`.
+pub const INSTRUCTIONS_WAITING_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_WAITING_TITLE;
+/// Description key of `instructions.waiting`.
+pub const INSTRUCTIONS_WAITING_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_WAITING_DESCRIPTION;
+/// The version of the answer of `instructions.waiting`.
+pub const INSTRUCTIONS_WAITING_SCHEMA: u32 = 1;
 /// Id of the command that deletes chosen snapshots of a project (ADR 0272).
 pub const SNAPSHOTS_DELETE: &str = "snapshots.delete";
 /// Title key of `snapshots.delete`.
@@ -745,3 +753,10 @@ pub const AUTOSTART_SET: &str = "autostart.set";
 pub const AUTOSTART_SET_TITLE: &str = i18n::COMMAND_AUTOSTART_SET_TITLE;
 /// Description key of `autostart.set`.
 pub const AUTOSTART_SET_DESCRIPTION: &str = i18n::COMMAND_AUTOSTART_SET_DESCRIPTION;
+
+/// How many band paddings the first box of the side lane (ADR 0280) stands below the top edge.
+pub const LANE_TOP_PADS: u32 = 2;
+/// The margin of the picture applies on both sides of the side lane.
+pub const LANE_MARGIN_SIDES: u32 = 2;
+/// The gap between two rows is divided by this to get the space a layer band adds above and below its boxes.
+pub const BAND_PAD_DIVISOR: u32 = 2;

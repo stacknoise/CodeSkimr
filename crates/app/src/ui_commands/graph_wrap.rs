@@ -4,6 +4,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use codeskimr_application::config::Graph;
+use codeskimr_domain::Layer;
+use codeskimr_screens::graph_bands::{LaneBox, lane};
 
 use super::consts::{
     BAND_PAD_DIVISOR, CENTRE_DIVISOR, LINE_GAP_DIVISOR, MARGIN_SIDES, MIN_LINE_BOXES,
@@ -15,6 +17,12 @@ use super::graph::BoxOut;
 pub(super) struct Extent {
     pub(super) width: u32,
     pub(super) height: u32,
+}
+
+impl Extent {
+    pub(super) const fn new(width: u32, height: u32) -> Self {
+        Self { width, height }
+    }
 }
 
 fn to_usize(value: u32) -> usize {
@@ -93,19 +101,13 @@ fn wrap_rows(boxes: &mut [BoxOut], look: &Graph, purpose: Purpose) -> Option<Ext
         }
         top += to_u32(row.len().div_ceil(per_line)) * cell_height - line_gap + look.rank_gap;
     }
-    Some(Extent {
-        width,
-        height: top.saturating_sub(look.rank_gap),
-    })
+    Some(Extent::new(width, top.saturating_sub(look.rank_gap)))
 }
 
 /// Puts every row into centred lines of at most `row_boxes` boxes, even a short one, so that the
 /// rows of the type level sit centred above and below the type in the middle.
 pub(super) fn centre(boxes: &mut [BoxOut], look: &Graph) -> Extent {
-    wrap_rows(boxes, look, Purpose::Centred).unwrap_or(Extent {
-        width: 0,
-        height: 0,
-    })
+    wrap_rows(boxes, look, Purpose::Centred).unwrap_or(Extent::new(0, 0))
 }
 
 /// Wraps long rows and gives the picture its margin: the boxes move down and to the right by
@@ -118,14 +120,42 @@ pub(super) fn arrange(boxes: &mut [BoxOut], extent: Extent, look: &Graph) -> Ext
         found.y += pad;
         found.x += pad;
     }
-    Extent {
-        width: extent.width + pad * MARGIN_SIDES,
-        height: extent.height + pad * MARGIN_SIDES,
-    }
+    Extent::new(
+        extent.width + pad * MARGIN_SIDES,
+        extent.height + pad * MARGIN_SIDES,
+    )
+}
+
+/// Puts the layers of the side lane (ADR 0280) one below the other in a column beside the picture
+/// and returns the size of the picture with the lane. The boxes get the rank after the last row,
+/// so that no row wraps them.
+pub(super) fn add_lane(
+    boxes: &mut Vec<BoxOut>,
+    layers: &[Layer],
+    extent: Extent,
+    look: &Graph,
+) -> Extent {
+    let rank = boxes.iter().map(|found| found.rank + 1).max().unwrap_or(0);
+    let (size, gap, rank_gap) = (look.node_size(), look.node_gap, look.rank_gap);
+    let cell = LaneBox {
+        size,
+        gap,
+        rank,
+        rank_gap,
+    };
+    let Some((places, (width, height))) = lane(layers, (extent.width, extent.height), cell) else {
+        return extent;
+    };
+    let named =
+        |(name, place): &(String, _)| BoxOut::placed(name, place, size, Some(name.clone()), None);
+    boxes.extend(places.iter().map(named));
+    Extent::new(width, height)
 }
 
 #[cfg(test)]
 mod tests {
+    use codeskimr_domain::LayerLevel;
+
     use super::*;
 
     fn look() -> Graph {
@@ -177,6 +207,85 @@ mod tests {
                 }
             })
             .collect()
+    }
+
+    fn layer(name: &str, level: Option<LayerLevel>) -> Layer {
+        Layer {
+            name: codeskimr_domain::LayerName::new(name).unwrap(),
+            namespaces: vec![codeskimr_domain::QualifiedName::new(name).unwrap()],
+            may_use: None,
+            level,
+        }
+    }
+
+    #[test]
+    fn the_side_lane_stands_beside_the_rows_in_one_column() {
+        let layers = [
+            layer("ui", None),
+            layer("web", Some(LayerLevel::Side)),
+            layer("tools", Some(LayerLevel::Side)),
+        ];
+        let mut placed = boxes(&[0]);
+        placed[0].layer = Some("ui".to_owned());
+        let size = add_lane(
+            &mut placed,
+            &layers,
+            Extent {
+                width: 400,
+                height: 100,
+            },
+            &look(),
+        );
+        assert_eq!(placed.len(), 3);
+        let (web, tools) = (&placed[1], &placed[2]);
+        assert_eq!((web.name.as_str(), tools.name.as_str()), ("web", "tools"));
+        assert!(web.x >= 400 && web.x == tools.x);
+        assert!(web.y + web.height < tools.y);
+        assert!(web.rank > placed[0].rank);
+        assert!(size.width >= web.x + web.width && size.height >= tools.y + tools.height);
+    }
+
+    #[test]
+    fn without_a_side_layer_the_picture_stays_as_it_is() {
+        let mut placed = boxes(&[0]);
+        let size = add_lane(
+            &mut placed,
+            &[layer("ui", None)],
+            Extent {
+                width: 400,
+                height: 100,
+            },
+            &look(),
+        );
+        assert_eq!((placed.len(), size.width, size.height), (1, 400, 100));
+    }
+
+    #[test]
+    fn layers_of_one_row_share_a_stripe_and_the_lane_is_a_column() {
+        let layers = [
+            layer("a", None),
+            layer("b", Some(LayerLevel::Row(1))),
+            layer("web", Some(LayerLevel::Side)),
+        ];
+        let mut placed = boxes(&[0, 0]);
+        placed[0].layer = Some("a".to_owned());
+        placed[1].layer = Some("b".to_owned());
+        let size = add_lane(
+            &mut placed,
+            &layers,
+            Extent {
+                width: 1000,
+                height: 100,
+            },
+            &look(),
+        );
+        let bands = super::super::graph::bands_out(&layers, &placed, &look());
+        assert_eq!(bands.len(), 3);
+        assert_eq!((bands[0].y, bands[0].height), (bands[1].y, bands[1].height));
+        assert_eq!((bands[0].rank, bands[1].rank), (0, 0));
+        assert!(!bands[0].lane && bands[2].lane);
+        assert!(bands[2].rank > 0 && bands[2].x >= 1000 && bands[2].width > 0);
+        assert!(bands[2].x + bands[2].width <= size.width);
     }
 
     #[test]
