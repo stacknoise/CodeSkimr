@@ -88,6 +88,12 @@ context_items_short = 3
 context_items_medium = 10
 context_items_long = 50
 
+# How long the log of the MCP calls is kept (ADR 0131): the oldest calls go first when one limit is passed.
+[mcp_log]
+keep_days = 7
+keep_count = 10000
+keep_mb = 64
+
 # Snapshots (blueprint 6): no number limits them; only the user deletes snapshots in the list (ADR 0272).
 [snapshots]
 # The tab "Scan" warns when the file of a project is larger than this many megabytes; deleting snapshots and "Shrink file" bring it down (ADR 0272).

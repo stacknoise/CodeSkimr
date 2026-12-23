@@ -8,7 +8,7 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::mcp_log_input::McpLogListInput;
-use codeskimr_application::ports::{McpCallRow, McpLog, McpLogChoices, McpLogFilter, McpLogLimits};
+use codeskimr_application::ports::{McpCallRow, McpLog, McpLogChoices, McpLogFilter};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Permission, Principal};
@@ -161,7 +161,7 @@ fn read_log(
 /// What the export asks for: every call the log keeps.
 fn whole_log() -> McpLogFilter {
     McpLogFilter {
-        limit: McpLogLimits::STANDARD.keep_count,
+        limit: codeskimr_application::config::MAX_MCP_LOG_KEEP_COUNT,
         ..McpLogFilter::default()
     }
 }

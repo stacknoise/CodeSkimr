@@ -23,7 +23,7 @@ Open **Settings** in the left bar and choose the tab **Parameters**. It shows th
 | Which file wins? | Later wins: the defaults, the user file `config.toml`, the project file `.codeskimr.toml` in the scanned folder, the values saved in the app, then `--set key=value` on the command line. |
 | What does the column "Set in" say? | A dash means the usual case: the value can be set in the user file `config.toml`, in the project file `.codeskimr.toml`, on the command line with `--set key=value` and in the app (dialog "Change value"), and the app value counts from the next start. Only a difference from this is written out. |
 | Why is a value "Locked"? | It is security relevant (it runs project code, sends source text out, opens the local server or allows dangerous address schemes in the editor link) or it deletes kept data. It stays in the configuration file. |
-| Why does a project file not change a value? | A scanned repository must not switch on running its own build scripts or lift a protective limit. The project file cannot change the groups Editor link, Export, Interface, Level 2 and the AI explanation, and it can only lower the 4 scan limits marked "lower only". |
+| Why does a project file not change a value? | A scanned repository must not switch on running its own build scripts or lift a protective limit. The project file cannot change the groups Editor link, Export, Interface, Level 2, MCP log and the AI explanation, and it can only lower the 4 scan limits marked "lower only". |
 
 ### Example
 
@@ -220,6 +220,14 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 | `mcp.max_depth` | Most steps a usages walk may go, whatever the caller asks for. | whole number | `5` | – |
 | `mcp.max_limit` | Most results an agent tool may return in one answer, whatever the caller asks for. | whole number | `100` | – |
 | `mcp.max_snippet_bytes` | Largest code snippet, in bytes, that the search for similar code accepts. | whole number | `32768` | – |
+
+## MCP log
+
+| Key | Meaning | Possible values | Default | Set in (differences only) |
+| --- | --- | --- | --- | --- |
+| `mcp_log.keep_count` | The most calls that stay in the MCP log. If there are more, the oldest are deleted. A change counts at once. | whole number | `10000` | not in the project file; app: counts at once |
+| `mcp_log.keep_days` | How many days the calls stay in the MCP log. Older calls are deleted. A change counts at once and is also shown under Retention in MCP setup. | whole number | `7` | not in the project file; app: counts at once |
+| `mcp_log.keep_mb` | The most text in megabytes the MCP log holds (parameters, answers and names of the calls). If there is more, the oldest calls are deleted. A change counts at once. | whole number | `64` | not in the project file; app: counts at once |
 
 ## Metric thresholds
 

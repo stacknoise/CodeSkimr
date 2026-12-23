@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{McpAnswers, McpLog, McpLogLevel, McpLogLimits, McpState};
+use codeskimr_application::ports::{McpAnswers, McpLog, McpLogKeepSource, McpLogLevel, McpState};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::Permission;
@@ -47,10 +47,10 @@ pub struct McpSettingsOut {
     pub keep_bytes: u64,
 }
 
-fn settings_out(log: &dyn McpLog) -> Result<McpSettingsOut, CodedError> {
+fn settings_out(log: &dyn McpLog, keep: &McpLogKeepSource) -> Result<McpSettingsOut, CodedError> {
     let state = log.state()?;
     let held = log.stats()?;
-    let limits = McpLogLimits::STANDARD;
+    let limits = keep();
     Ok(McpSettingsOut {
         schema: MCP_SETTINGS_SCHEMA,
         enabled: state.enabled,
@@ -71,6 +71,8 @@ fn settings_out(log: &dyn McpLog) -> Result<McpSettingsOut, CodedError> {
 pub struct McpLogSettings {
     /// The log and its switch.
     pub log: Arc<dyn McpLog>,
+    /// What the log keeps, read from the settings at every use.
+    pub keep: McpLogKeepSource,
 }
 
 impl Command for McpLogSettings {
@@ -88,7 +90,7 @@ impl Command for McpLogSettings {
 
     fn execute(&self, request: Request<'_, Self>) -> Result<McpSettingsOut, CodedError> {
         access::require(request.principal, Permission::Read)?;
-        settings_out(self.log.as_ref())
+        settings_out(self.log.as_ref(), &self.keep)
     }
 }
 
@@ -116,6 +118,8 @@ pub struct McpSettingsInput {
 pub struct McpLogSettingsSet {
     /// The log and its switch.
     pub log: Arc<dyn McpLog>,
+    /// What the log keeps, read from the settings at every use.
+    pub keep: McpLogKeepSource,
 }
 
 impl McpLogSettingsSet {
@@ -158,6 +162,6 @@ impl Command for McpLogSettingsSet {
         access::require(request.principal, Permission::Manage)?;
         let state = Self::changed(self.log.state()?, request.input)?;
         self.log.set_state(state)?;
-        settings_out(self.log.as_ref())
+        settings_out(self.log.as_ref(), &self.keep)
     }
 }

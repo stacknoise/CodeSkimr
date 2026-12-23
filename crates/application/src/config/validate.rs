@@ -7,15 +7,16 @@ use super::consts::{
     COMPILE_COMMANDS_MAX_ENTRIES, COMPILE_COMMANDS_SEPARATOR, COMPILE_COMMANDS_SUFFIX,
     DECIMAL_POINT, FORBIDDEN_EDITOR_SCHEMES, LANGUAGE_ID_EXTRA_CHARS, MAX_COMPARE_LINES_LIMIT,
     MAX_CREATED_SYMBOLS_LIMIT, MAX_INDEX_BYTES_LIMIT, MAX_INDEXER_MEMORY_MB,
-    MAX_OUTPUT_BYTES_LIMIT, MAX_PARALLEL_RUNS_LIMIT, MAX_TIMEOUT_SECONDS_LIMIT,
-    MAX_TSCONFIG_DEPTH_LIMIT, NEGATIVE_MARK, NO_FRACTION, PATH_SEPARATORS, PERCENT_MAX,
-    PLACEHOLDER_PATH, PREFIX_MARK, SCHEME_EXTRA_CHARS, SEVERITY_CHECKS, SWITCHABLE_CHECKS,
-    UI_COOLDOWN_MIN_SECONDS, UNIT_MAX, UNIT_MIN, URL_SCHEME_SEPARATOR, keys,
+    MAX_MCP_LOG_KEEP_COUNT, MAX_MCP_LOG_KEEP_DAYS, MAX_MCP_LOG_KEEP_MB, MAX_OUTPUT_BYTES_LIMIT,
+    MAX_PARALLEL_RUNS_LIMIT, MAX_TIMEOUT_SECONDS_LIMIT, MAX_TSCONFIG_DEPTH_LIMIT, NEGATIVE_MARK,
+    NO_FRACTION, PATH_SEPARATORS, PERCENT_MAX, PLACEHOLDER_PATH, PREFIX_MARK, SCHEME_EXTRA_CHARS,
+    SEVERITY_CHECKS, SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX, UNIT_MIN,
+    URL_SCHEME_SEPARATOR, keys,
 };
 use super::error::{ConfigError, Violation};
 use super::model::{
     Annotations, Budgets, Compare, Config, Conventions, Editor, Explain, Graph, KeySources, Level2,
-    McpLimits, MetricThresholds, Scan, Ui,
+    McpLimits, McpLogKeep, MetricThresholds, Scan, Ui,
 };
 
 fn check_keys(sources: &KeySources) -> Result<(), ConfigError> {
@@ -32,6 +33,7 @@ pub(super) fn validate(config: &Config) -> Result<(), ConfigError> {
     check_metrics(&config.metrics)?;
     check_budgets(&config.budgets)?;
     check_mcp(&config.mcp)?;
+    check_mcp_log(&config.mcp_log)?;
     positive(keys::WARN_SIZE_MB, config.snapshots.warn_size_mb)?;
     positive(keys::RECENT_COUNT, config.scans.recent_count)?;
     positive(keys::RECENT_MAX, config.scans.recent_max)?;
@@ -98,6 +100,21 @@ fn bounded(key: &'static str, value: u32, limit: u32) -> Result<(), ConfigError>
         return fail(key, Violation::MustNotPass(u64::from(limit)));
     }
     Ok(())
+}
+
+/// The three limits of the MCP log must be positive and at most their upper bounds.
+fn check_mcp_log(keep: &McpLogKeep) -> Result<(), ConfigError> {
+    bounded(
+        keys::MCP_LOG_KEEP_DAYS,
+        keep.keep_days,
+        MAX_MCP_LOG_KEEP_DAYS,
+    )?;
+    bounded(
+        keys::MCP_LOG_KEEP_COUNT,
+        keep.keep_count,
+        MAX_MCP_LOG_KEEP_COUNT,
+    )?;
+    bounded(keys::MCP_LOG_KEEP_MB, keep.keep_mb, MAX_MCP_LOG_KEEP_MB)
 }
 
 /// `scan.max_tsconfig_depth` must be positive and at most `MAX_TSCONFIG_DEPTH_LIMIT`.
