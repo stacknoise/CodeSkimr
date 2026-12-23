@@ -15,6 +15,23 @@ use crate::bridges::BridgeView;
 use crate::error::CodedError;
 use crate::ports::{CodeIndex, UsageEntry, UsageIndex};
 
+/// The target snapshots of a comparison: the newest one and, with several (ADR 0278), the one
+/// each symbol of the combined state comes from, because a symbol id belongs to one snapshot.
+#[derive(Debug, Clone)]
+pub(super) struct TargetSnapshots {
+    /// The newest target snapshot.
+    pub newest: SnapshotId,
+    /// The snapshot of the symbols that do not come from the newest one.
+    pub older: HashMap<SymbolId, SnapshotId>,
+}
+
+impl TargetSnapshots {
+    /// The snapshot that holds the symbol with this id.
+    fn holding(&self, symbol: SymbolId) -> SnapshotId {
+        self.older.get(&symbol).copied().unwrap_or(self.newest)
+    }
+}
+
 /// Only the references that point at the symbol itself are known and listed.
 const DIRECT: u32 = 1;
 
@@ -76,12 +93,12 @@ fn holders_in_target(
 /// by name and shape, a usage whose holder uses the symbol in `target` too is adapted.
 fn usages_of(
     (usages, index): (&dyn UsageIndex, &dyn CodeIndex),
-    (base, target): (SnapshotId, SnapshotId),
+    (base, target): (SnapshotId, &TargetSnapshots),
     (subject, touched): (&ImpactSubject, &HashSet<SymbolId>),
     max_usages: u32,
 ) -> Result<Listed<ImpactUsage>, CodedError> {
     let still_used = match &subject.moved_to {
-        Some(moved_to) => holders_in_target(usages, target, moved_to.id)?,
+        Some(moved_to) => holders_in_target(usages, target.holding(moved_to.id), moved_to.id)?,
         None => HashSet::new(),
     };
     let query = UsageQuery {
@@ -184,7 +201,7 @@ fn content_counts(
 /// The usages and the bridge places of one subject.
 fn places_of(
     (usages, index, view): (&dyn UsageIndex, &dyn CodeIndex, &BridgeView),
-    (base, target): (SnapshotId, SnapshotId),
+    (base, target): (SnapshotId, &TargetSnapshots),
     (subject, touched, limit): (&ImpactSubject, &HashSet<SymbolId>, u32),
 ) -> Result<(Listed<ImpactUsage>, Listed<BridgedUsage>), CodedError> {
     let listed = usages_of((usages, index), (base, target), (subject, touched), limit)?;
@@ -196,7 +213,7 @@ fn places_of(
 /// `None` for a symbol without a place on the checklist if `only_open` asks for those alone.
 fn impact_of(
     (usages, index, view): (&dyn UsageIndex, &dyn CodeIndex, &BridgeView),
-    (base, target): (SnapshotId, SnapshotId),
+    (base, target): (SnapshotId, &TargetSnapshots),
     (subject, touched): (ImpactSubject, &HashSet<SymbolId>),
     ask: &ImpactAsk<'_>,
 ) -> Result<Option<SymbolImpact>, CodedError> {
@@ -264,7 +281,7 @@ fn ordered_subjects(kept: &Comparison, sort: Option<ChangeSort>) -> Vec<ImpactSu
 /// A coded failure of the `STO` group.
 pub(super) fn read(
     (usages, index, view): (&dyn UsageIndex, &dyn CodeIndex, &BridgeView),
-    (base, target): (SnapshotId, SnapshotId),
+    (base, target): (SnapshotId, &TargetSnapshots),
     (whole, kept): (&Comparison, &Comparison),
     ask: ImpactAsk<'_>,
 ) -> Result<Impact, CodedError> {

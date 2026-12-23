@@ -157,7 +157,8 @@ impl ScanComparer {
             None => filtered,
         };
         let window = request.window.unwrap_or_else(|| self.limits.first_window());
-        let impact = self.impact_of(request, (&base, &targets), (&comparison, &kept), &window)?;
+        let origins = combined.snapshots_of(&targets);
+        let impact = self.impact_of(request, (&base, &origins), (&comparison, &kept), &window)?;
         let layers = self.layer_changes(base.snapshot, target.snapshot)?;
         let critical = self.critical(request.project, &comparison)?;
         let snapshots = targets.iter().map(|entry| entry.snapshot);
@@ -180,23 +181,22 @@ impl ScanComparer {
         Ok(combine::combine(lists))
     }
 
-    /// The usages a change hits, if the request asks for them. The usages are read per snapshot,
-    /// so they are only read for one target snapshot; with several the answer has none (ADR 0278,
-    /// the tab Impact follows in a later package).
+    /// The usages a change hits, if the request asks for them. They are read in the base snapshot;
+    /// a symbol that moved is looked up in the target snapshot it comes from (ADR 0278).
     fn impact_of(
         &self,
         request: &ComparisonRequest,
-        (base, targets): (&ScanEntry, &[ScanEntry]),
+        (base, targets): (&ScanEntry, &impact::TargetSnapshots),
         (comparison, kept): (&Comparison, &Comparison),
         window: &ListWindow,
     ) -> Result<Option<Impact>, CodedError> {
-        let (true, [only]) = (request.with_impact, targets) else {
+        if !request.with_impact {
             return Ok(None);
-        };
+        }
         let view = self.ports.bridges.view_of(request.project, base.snapshot)?;
         impact::read(
             (&*self.ports.usages, &*self.ports.index, &view),
-            (base.snapshot, only.snapshot),
+            (base.snapshot, targets),
             (comparison, kept),
             impact::ImpactAsk {
                 window,

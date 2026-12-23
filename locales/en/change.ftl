@@ -18,7 +18,6 @@ change-view-run = Compare
 change-view-scan-option = Snapshot of { $time }
 change-view-scan-current = Current snapshot ({ $time })
 
-change-view-tab-one-target = The impact is not available for several target snapshots yet. Choose exactly two.
 change-view-kind-in-between = in between
 change-view-kind-in-between-hint = The symbol was only in an older one of the chosen target snapshots, not in the newest.
 change-view-more-targets = The target is made of { $count } more snapshots
