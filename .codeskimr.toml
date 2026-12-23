@@ -26,7 +26,7 @@ may_use = ["application", "domain", "codes", "shared", "i18n"]
 [[layers]]
 name = "i18n"
 namespaces = ["crates::adapters::i18n"]
-may_use = ["codes", "shared"]
+may_use = ["codes", "shared", "codegen"]
 
 [[layers]]
 name = "driven adapters"
@@ -53,7 +53,7 @@ may_use = []
 [[layers]]
 name = "codes"
 namespaces = ["crates::codes"]
-may_use = []
+may_use = ["codegen"]
 
 # Technical constants that several crates share (ADR 0224): the lowest layer, no outgoing edges.
 [[layers]]
@@ -75,10 +75,16 @@ name = "frontend"
 namespaces = ["web"]
 may_use = []
 
+# The code generator that the build scripts of `codes` and `i18n` include (coordinator's choice,
+# 23.12.2026): a layer of its own that uses nothing and that only these two may use. It comes
+# first, because the first layer that owns a name wins over `tools`.
+[[layers]]
+name = "codegen"
+namespaces = ["tools::codegen"]
+may_use = []
+
 [[layers]]
 name = "tools"
-# `tools::codegen` is left out on purpose: the build scripts of `codes` and `i18n` include it, which
-# the layers do not model yet (open question).
 namespaces = [
     "tools::bench", "tools::lints", "tools.abaplint-scip", "tools.acceptance", "tools.accuracy",
     "tools.agent-bench", "tools.ci", "tools.manual", "tools.release", "tools.third_party", "main",
