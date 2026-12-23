@@ -17,7 +17,7 @@ Der Reiter „Scan“ der Projektseite listet die letzten Scans und die aufbewah
 
 ## Auswirkung
 
-Der Reiter „Auswirkung“ zeigt, welche Symbole sich zwischen zwei Snapshots geändert haben und welche Stellen im Code das trifft. Er ist die Ansicht für die Frage, was bricht, wenn Sie eine Änderung übernehmen.
+Der Reiter „Auswirkung“ zeigt, welche Symbole sich zwischen zwei Snapshots geändert haben und welche Stellen im Code das trifft. Er ist die Ansicht für die Frage, was bricht, wenn Sie eine Änderung übernehmen. Haben Sie in der Snapshot-Liste mehrere neuere Snapshots angehakt, zeigt der Reiter die Auswirkung des kombinierten Ziels; die Stellen werden wie bisher im älteren Snapshot gelesen.
 
 ### So öffnen
 

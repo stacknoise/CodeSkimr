@@ -53,10 +53,6 @@ let requestedTarget: number | null = null;
 /** The further scans of a target that is made of several (ADR 0278). */
 let requestedMore: readonly number[] = [];
 
-/** Whether the target is made of several snapshots (ADR 0278): only the view "Comparison" reads
- * that so far; the other views stay greyed out. */
-export const severalTargets = () => (picked().more ?? []).length > 0;
-
 /** The view that is shown. */
 export const changeTab = tab;
 /** The metric changes of the pair that is compared; `null` until they are read. */
@@ -167,9 +163,6 @@ function forgetMetrics(): void {
 
 /** Shows a view; the metrics are read when their view opens and they are not there yet. */
 export function showChangeTab(next: Tab): void {
-  if (next === TAB.impact && severalTargets()) {
-    return;
-  }
   setTab(next);
   const project = activeProject();
   if (next === TAB.metrics && project !== null && metrics() === null && !metricsReading()) {
@@ -298,9 +291,6 @@ function showRead(
   const pair = read === null ? NO_SELECTION : shown(list, wanted, read);
   defaultPair = wanted.base === null && wanted.target === null ? pair : defaultPair;
   setPicked(pair);
-  if (severalTargets() && tab() === TAB.impact) {
-    setTab(TAB.compare);
-  }
   keepRow(read);
   if (tab() === TAB.metrics) {
     void loadMetrics(project);

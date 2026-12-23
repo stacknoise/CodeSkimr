@@ -29,7 +29,6 @@ import {
   changeRowKey,
   changeScans,
   changeTab,
-  severalTargets,
   enterChange,
   loadChange,
   refreshChange,
@@ -87,12 +86,6 @@ function Tabs() {
             aria-selected={changeTab() === tab.id}
             aria-controls={PANEL_ID}
             tabindex={changeTab() === tab.id ? TAB_STOP.on : TAB_STOP.off}
-            disabled={tab.id === TAB.impact && severalTargets()}
-            title={
-              tab.id === TAB.impact && severalTargets()
-                ? t(I18N_KEYS.CHANGE_VIEW_TAB_ONE_TARGET)
-                : undefined
-            }
             onClick={() => showChangeTab(tab.id)}
           >
             {t(tab.label)}

@@ -17,7 +17,7 @@ The tab "Scan" of the project page lists the latest scans and the kept snapshots
 
 ## Impact
 
-The tab "Impact" shows which symbols changed between two snapshots and which places in the code this hits. It is the view for the question what breaks when you take a change over.
+The tab "Impact" shows which symbols changed between two snapshots and which places in the code this hits. It is the view for the question what breaks when you take a change over. If you ticked several newer snapshots in the snapshot list, the tab shows the impact of the combined target; the places are read in the older snapshot as before.
 
 ### How to open
 

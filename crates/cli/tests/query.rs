@@ -482,6 +482,16 @@ fn a_repeated_target_names_several_snapshots_of_one_target() {
 }
 
 #[test]
+fn change_takes_a_repeated_target_too() {
+    let QueryAction::Change(query) =
+        action(&["codeskimr", "change", "--target", "9", "--target", "7"])
+    else {
+        panic!("change expected");
+    };
+    assert_eq!((query.newer, query.more_newer), (Some(9), vec![7]));
+}
+
+#[test]
 fn compare_and_change_read_the_two_scans() {
     let expected = CompareQuery {
         filter: ChangeFilterArgs::default(),
