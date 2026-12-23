@@ -23,4 +23,6 @@ ADR 0052 decides that the module symbol of a Rust file keeps the whole path of t
 
 - The Rust test files and the helpers `tests/common/mod.rs` leave `(root)` and show in the layer of their crate; the cycle through `(root)` and the layer counts of the self scan change accordingly. The numbers go into the release notes of the next candidate.
 - A module that is not a Rust file module and is named `a::src::b` can now own symbols named `a::b::x` that had no owner. That is the intended reading.
+- The rule reads every name with `::`, not only Rust names; the separator `.` is not touched. Another language with `::` and a module named `a::src::b` is read the same way (see above).
+- Cost: the second search runs only for symbols that have no owner and builds one short text per prefix and separator. For the 63 files of the self scan (some thousand symbols with about six segments) that is far below a millisecond per symbol and below a tenth of a second for the whole graph.
 - Layers need no change.
