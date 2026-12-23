@@ -113,6 +113,13 @@ The tab "Git history" is off by default and set for each project. Switching it o
 - **Allow names in exports and MCP:** off by default. Switching it on asks once, because names of people then leave the program.
 - **Read now:** starts the reading as a background process that you can cancel in the list of background processes ([Background processes](background-processes.md)). Every reading goes over the whole depth and stores only the new commits. If it stops at a limit (time, number of commits or a commit that is too large), it ends with the code `PRJ-116`: what was read stays stored, and the older part is missing.
 - **Delete history:** deletes every stored commit, change and author. The settings stay, so reading again gives the same pseudonyms. Switching the reading off deletes nothing.
+- **Tickets:** CodeSkimr recognises ticket numbers in commit messages (`#123` and `KEY-123`). Own patterns are chips in the card "Tickets": type a regular expression and choose "Add pattern", and take it away again with the bin on its chip. There can be at most 5 patterns. A group in brackets is the ticket number, without one the whole match is. Own patterns replace the built-in rule; if you want both, add `#(\d+)` as well. Every change reads all stored subjects again. The **link template** (for example `https://tracker.example/browse/{id}`) builds the address in the ticket system from the number. It may only name `https` or `http`, and `{id}` comes only after the host name. CodeSkimr never asks the ticket system.
+
+![The tab "Git history" with the switch, the history, the display of authors, the ticket patterns and the stored numbers](../../screenshots/git-history/git-history-tab-petrol.png)
+
+While the history is off, the tab shows only the switch and the settings; the numbers below stand at 0.
+
+![The tab "Git history" while the reading is off](../../screenshots/git-history/git-history-off-petrol.png)
 
 Secrets that stand in a commit message or a path are masked before anything is stored. Authors are stored as salted hashes of the e-mail address, so the e-mail address of an author is never stored. An address that someone writes into a commit message or a file name is stored as written. Commits without an e-mail address count as one person. The reading works for a folder with a `.git` folder; for a Git project it reads the clone that CodeSkimr keeps, which holds only what the clone fetched.
 

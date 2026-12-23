@@ -1,7 +1,8 @@
-import { createEffect, createSignal, untrack } from "solid-js";
+import { createEffect, createSignal, on, untrack } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
 import { failed, type Failure } from "../explorer/failure";
-import { GIT_COMMAND, GIT_DEPTH_ALL, type GitDisplay } from "./consts";
+import { jobList } from "../scan/jobs";
+import { GIT_COMMAND, GIT_DEPTH_ALL, GIT_IMPORT_JOB, type GitDisplay } from "./consts";
 
 /** What `git_history.get` answers: the settings and the numbers of the stored rows. It holds no
  * name and no author. */
@@ -88,6 +89,26 @@ async function startReading(project: number): Promise<boolean> {
   return answer.started;
 }
 
+/** What the register says about the readings of the Git history of `project`, as one text that
+ * changes when a reading starts, ends or fails (a short one may be over before it is seen). */
+function readings(project: number): string {
+  return jobList()
+    .filter((job) => job.kind === GIT_IMPORT_JOB && job.project === project)
+    .map((job) => `${job.id}${job.status}`)
+    .join("");
+}
+
+/** The numbers change when a reading starts or ends, so `load` runs again then. */
+function reloadWhenReadingChanges(project: () => number, load: () => Promise<void>): void {
+  createEffect(
+    on(
+      () => readings(project()),
+      () => untrack(() => void load()),
+      { defer: true },
+    ),
+  );
+}
+
 /** The state of the Git history of a project and the calls that change it. */
 export function createGitHistory(project: () => number) {
   const [data, setData] = createSignal<GitHistory | null>(null);
@@ -125,5 +146,6 @@ export function createGitHistory(project: () => number) {
     setStarted(null);
     untrack(() => void load());
   });
+  reloadWhenReadingChanges(project, load);
   return { data, failure, busy, started, save, clear, update };
 }
