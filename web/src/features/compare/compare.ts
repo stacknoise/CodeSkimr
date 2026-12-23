@@ -68,6 +68,9 @@ function showChanges(before: CompareAnswer | null, after: CompareAnswer): void {
     return;
   }
   const marks = changesBetween(before, after);
+  if (marks.size === 0) {
+    return; // A second signal of the same scan finds nothing new: the marks stay.
+  }
   liveMarks.replace(tooMany(marks, lineTotal(after), TOO_MANY) ? new Map() : marks);
 }
 

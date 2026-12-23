@@ -212,6 +212,9 @@ function showRankingChanges(before: RankingAnswer | null, after: RankingAnswer):
     return;
   }
   const marks = rowMarks(before.rows, after.rows);
+  if (marks.size === 0) {
+    return; // A second signal of the same scan finds nothing new: the marks stay.
+  }
   statsMarks.replace(tooMany(marks, after.rows.length, TOO_MANY) ? new Map() : marks);
 }
 

@@ -77,7 +77,13 @@ export async function refreshSource(project: number, symbol: number): Promise<vo
       return;
     }
     const same = read.path === shown.path && read.available && shown.available;
-    setChanges(same && highlightChanges() ? diffLines(shown.lines, read.lines) : null);
+    const diff = same && highlightChanges() ? diffLines(shown.lines, read.lines) : null;
+    // A second signal of the same scan finds nothing new: the marks of the first one stay.
+    if (diff !== null && diff.lines.size === 0 && diff.removedBefore.length === 0) {
+      setInfo(read);
+      return;
+    }
+    setChanges(diff);
     setInfo(read);
   } catch {
     // What is shown is still right for the user; the next scan or choice tries again.
