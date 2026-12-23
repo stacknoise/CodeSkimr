@@ -201,13 +201,21 @@
     right: (scoped_identifier [path: (identifier) @name name: (identifier) @name])])] @reference.read
 ; Paths in patterns (`Receiver::Own`, `Self::Failed(_)`, `Kind::A | Kind::B`): the last name and the
 ; type in front of it
-[(tuple_struct_pattern type: (scoped_identifier [path: (identifier) @name name: (identifier) @name]))
- (struct_pattern type: (scoped_type_identifier [path: (identifier) @name name: (type_identifier) @name]))
- (tuple_pattern (scoped_identifier [path: (identifier) @name name: (identifier) @name]))
- (or_pattern (scoped_identifier [path: (identifier) @name name: (identifier) @name]))
- (match_pattern (or_pattern (scoped_identifier [path: (identifier) @name name: (identifier) @name])))
- (tuple_struct_pattern (tuple_pattern (scoped_identifier [path: (identifier) @name name: (identifier) @name])))
- (tuple_struct_pattern (scoped_identifier [path: (identifier) @name name: (identifier) @name]))] @reference.read
+[(tuple_struct_pattern type: (scoped_identifier name: (identifier) @name))
+ (struct_pattern type: (scoped_type_identifier name: (type_identifier) @name))
+ (tuple_pattern (scoped_identifier name: (identifier) @name))
+ (or_pattern (scoped_identifier name: (identifier) @name))
+ (match_pattern (or_pattern (scoped_identifier name: (identifier) @name)))
+ (tuple_struct_pattern (tuple_pattern (scoped_identifier name: (identifier) @name)))
+ (tuple_struct_pattern (scoped_identifier name: (identifier) @name))] @reference.read
+; the type in front (not `Self`, which is a use of the type of its own, below)
+[(tuple_struct_pattern type: (scoped_identifier path: (identifier) @name (#not-eq? @name "Self")))
+ (struct_pattern type: (scoped_type_identifier path: (identifier) @name (#not-eq? @name "Self")))
+ (tuple_pattern (scoped_identifier path: (identifier) @name (#not-eq? @name "Self")))
+ (or_pattern (scoped_identifier path: (identifier) @name (#not-eq? @name "Self")))
+ (match_pattern (or_pattern (scoped_identifier path: (identifier) @name (#not-eq? @name "Self"))))
+ (tuple_struct_pattern (tuple_pattern (scoped_identifier path: (identifier) @name (#not-eq? @name "Self"))))
+ (tuple_struct_pattern (scoped_identifier path: (identifier) @name (#not-eq? @name "Self")))] @reference.read
 ; `Self` is the type that holds it: in a type position and in front of `::`
 ((type_identifier) @name @receiver.own (#eq? @name "Self")) @reference.type_use
 (scoped_identifier path: ((identifier) @name @receiver.own (#eq? @name "Self"))) @reference.type_use

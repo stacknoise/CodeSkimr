@@ -130,3 +130,17 @@ impl Mode {
         Self::Fast
     }
 }
+
+enum Shape {
+    Dot,
+    Line(u8),
+    Area { width: u8 },
+}
+
+fn shape_kinds(shape: &Shape, other: &Shape) -> u8 {
+    match (shape, other) {
+        (Shape::Dot, Shape::Dot) => 0,
+        (Shape::Line(_) | Shape::Dot, _) => 1,
+        (Shape::Area { width }, _) => *width,
+    }
+}
