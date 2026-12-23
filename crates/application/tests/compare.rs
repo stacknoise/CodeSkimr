@@ -410,7 +410,7 @@ mod tests {
         let answer = comparer(&world(), LIMITS)
             .compare(&ask(Some(OLD), Some(NEW), false))
             .unwrap();
-        assert!(answer.in_between.is_empty());
+        assert_eq!(answer.in_between, Vec::<String>::new());
     }
 
     #[test]

@@ -61,7 +61,7 @@ mod tests {
     fn one_list_is_returned_as_it_is() {
         let combined = combine(vec![vec![fact(1, "a", None), fact(2, "b", None)]]);
         assert_eq!(combined.facts.len(), 2);
-        assert!(combined.in_between.is_empty());
+        assert_eq!(combined.in_between.len(), 0);
     }
 
     #[test]
@@ -79,6 +79,6 @@ mod tests {
         ]);
         assert_eq!(combined.facts.len(), 1);
         assert_eq!(combined.facts[0].id, SymbolId::new(1));
-        assert!(combined.in_between.is_empty());
+        assert_eq!(combined.in_between.len(), 0);
     }
 }
