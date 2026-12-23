@@ -82,6 +82,8 @@ export const I18N_KEYS = {
   WAITING_INSTRUCTIONS_SECTION: "waiting-instructions-section",
   WAITING_INSTRUCTIONS_LINE: "waiting-instructions-line",
   WAITING_INSTRUCTIONS_OPEN: "waiting-instructions-open",
+  DECIDED_INSTRUCTION_APPROVED: "decided-instruction-approved",
+  DECIDED_INSTRUCTION_REJECTED: "decided-instruction-rejected",
   ANNOTATIONS_CRITICAL_LABEL: "annotations-critical-label",
   ANNOTATIONS_CRITICAL_INITIAL: "annotations-critical-initial",
   ANNOTATIONS_PANEL_LABEL: "annotations-panel-label",
