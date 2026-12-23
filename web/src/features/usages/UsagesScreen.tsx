@@ -1,3 +1,4 @@
+import { useLiveRefresh } from "../../shared/live/refresh";
 import { createEffect, type JSX, Match, on, Switch } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
@@ -32,6 +33,7 @@ import {
   hitFilter,
   hitSort,
   loadPreview,
+  refreshUsages,
   loadUsages,
   openInExplorer,
   openOriginInExplorer,
@@ -70,6 +72,7 @@ function failureText(failure: Failure): string {
 /** Reads the usages again whenever the project, the symbol or a setting of the toolbar changes. */
 function useReading(): void {
   createEffect(on(activeProject, () => clearUsages(), { defer: true }));
+  useLiveRefresh(activeProject, refreshUsages);
   // The certainty choice is a way to look at one answer (ADR 0171): a new symbol starts at "all".
   createEffect(on(focusSymbol, () => setCertaintyChoice(CERTAINTY.all), { defer: true }));
   createEffect(() => {

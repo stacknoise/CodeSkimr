@@ -25,6 +25,7 @@ import {
   WAY,
   type Way,
 } from "./consts";
+import { LOCATE_COMMAND } from "./consts";
 import { CERTAINTY, type Certainty } from "../../shared/certainty/consts";
 import { codeByPlace, depthsUpTo } from "./hits";
 import type { CodeAnswer, Place, UsagesAnswer } from "./types";
@@ -135,6 +136,33 @@ export async function loadPreview(project: number, symbol: number): Promise<void
     }
   } catch {
     // The side panel keeps showing what it showed.
+  }
+}
+
+/** Reads the usages again after a scan: the symbol is looked up by its qualified name, because a
+ * scan gives the symbols of an edited file new ids (ADR 0086). The answer on screen stays until the
+ * new one is there; a symbol that the scan removed leaves it as it was (ADR 0275). */
+export async function refreshUsages(project: number): Promise<void> {
+  const shown = answer();
+  const symbol = focusSymbol();
+  if (shown === null || symbol === null) {
+    return;
+  }
+  try {
+    const found = await runCommand<{ symbol: { id: number } | null }>(LOCATE_COMMAND, {
+      project,
+      name: shown.symbol.qualified_name,
+    });
+    if (found.symbol === null) {
+      return;
+    }
+    if (found.symbol.id === symbol) {
+      await loadUsages(project, symbol);
+    } else {
+      setFocusSymbol(found.symbol.id);
+    }
+  } catch {
+    // What is shown is still right for the user; the next scan tries again.
   }
 }
 
