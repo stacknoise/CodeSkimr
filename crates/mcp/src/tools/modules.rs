@@ -85,11 +85,9 @@ impl Tools {
         let scope = self.scope(args.project)?;
         let window = self.list_window(args.offset, args.limit);
         let depth = usize::try_from(args.depth.unwrap_or_default()).unwrap_or_default();
-        let graph = self
-            .index()
-            .namespace_graph(scope.snapshot.id)?
-            .collapsed(depth);
-        let report = ModuleReport::of(&graph, &scope.project.layers);
+        let full = self.index().namespace_graph(scope.snapshot.id)?;
+        let graph = full.collapsed(depth);
+        let report = ModuleReport::of(&graph, &scope.project.layers).judged_on(&full, depth);
         let possible = self
             .index()
             .possible_namespace_graph(scope.snapshot.id)?
