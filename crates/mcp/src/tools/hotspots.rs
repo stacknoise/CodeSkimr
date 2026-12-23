@@ -6,7 +6,7 @@ use codeskimr_domain::Principal;
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{Scope, SnapshotInfo, Tools, to_json, truncation_notice};
+use super::{Scope, SnapshotInfo, Tools, to_json};
 use crate::args::HotspotsArgs;
 use crate::consts::READ_TOOL_PERMISSION;
 use crate::error::{CodeReport, McpError};
@@ -53,6 +53,8 @@ struct Answer {
     change_limit: u32,
     /// Files with a history, also those beyond the limit.
     total: u32,
+    /// The `offset` of the next page of `files`; nothing if the last file is listed.
+    next_offset: Option<usize>,
     files: Vec<File>,
     notice: Option<CodeReport>,
 }
@@ -77,11 +79,19 @@ impl Tools {
 
     /// The ranked files of the newest snapshot of `scope`, cut to the limit of the call.
     fn hotspot_answer(&self, scope: &Scope, args: &HotspotsArgs) -> Result<Answer, McpError> {
-        let limit = self.apply_limit(args.limit);
+        let page = self.list_window(args.offset, args.limit);
         let window = window_of(args.window);
         let found = self
             .history
-            .hotspots(scope.project.id, window, limit.value, None)?;
+            .hotspots(scope.project.id, window, page.fetch_limit(), None)?;
+        let next_offset = page.next_offset(usize::try_from(found.total).unwrap_or(usize::MAX));
+        let skipped = u32::try_from(page.offset).unwrap_or(u32::MAX);
+        let files: Vec<_> = found
+            .files
+            .into_iter()
+            .skip(page.offset)
+            .take(page.limit)
+            .collect();
         Ok(Answer {
             snapshot: scope.info.clone(),
             scans: found.scans,
@@ -89,9 +99,15 @@ impl Tools {
             min_scans: MIN_SCANS,
             change_limit: change_limit(found.scans),
             total: found.total,
-            notice: (found.total > limit.value)
-                .then(|| truncation_notice(limit.value, usize::try_from(found.total).ok())),
-            files: rank(found.files).into_iter().map(file).collect(),
+            next_offset,
+            notice: page.notice(next_offset, usize::try_from(found.total).ok()),
+            files: rank(files)
+                .into_iter()
+                .map(|mut ranked| {
+                    ranked.rank += skipped;
+                    file(ranked)
+                })
+                .collect(),
         })
     }
 }

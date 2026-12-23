@@ -25,7 +25,9 @@ import {
   graphView,
   graphNamespace,
   filesWanted,
+  graphMarks,
   loadGraph,
+  takeLiveReload,
   resetGraph,
   setGraphFocus,
   setGraphLevel,
@@ -36,6 +38,7 @@ import {
 import { useMapMemory } from "./mapMemory";
 import { usePlacesMemory } from "./placesMemory";
 import type { Size, View } from "./types";
+import { useLiveRefresh } from "../../shared/live/refresh";
 import { fit } from "./viewport";
 
 /** The state of the screen: selection, filters, view and the drawn data. */
@@ -112,15 +115,31 @@ function useProjectReset(state: MapState): void {
   );
 }
 
+/** Fits the map into the page when it is loaded or the page is resized. A map that a scan changed
+ * keeps the view the user has put it in. */
+function useFitView(state: MapState): void {
+  const { size, fitView } = state;
+  createEffect(
+    on([() => graphData()?.snapshot, size], ([snapshot], before) => {
+      if (before?.[0] !== snapshot && takeLiveReload()) {
+        return;
+      }
+      fitView();
+    }),
+  );
+}
+
 /** Loads the graph for the project and keeps the view and the selection in step with it. */
 export function useGraphLoading(state: MapState): void {
-  const { project, setSelected, size, fitView } = state;
+  const { project, setSelected } = state;
   onMount(() => void refreshProjects());
   onCleanup(() => wantLayer(null));
   useProjectReset(state);
   createEffect(() => writeGraphAddress(graphAddress()));
   createEffect(on(graphView, clearOtherViewParts, { defer: true }));
-  createEffect(on([() => graphData()?.snapshot, size], fitView));
+  useFitView(state);
+  useLiveRefresh(project, (id) => loadGraph(id, true));
+  onCleanup(graphMarks.clear);
   useSummary(project);
   useMapMemory(state);
   usePlacesMemory();

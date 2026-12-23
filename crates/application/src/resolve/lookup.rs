@@ -265,7 +265,7 @@ impl<'a> Context<'a> {
     }
 
     /// Whether one of the symbols is a namespace or a module, which qualifies a name.
-    fn has_qualifier(named: &[&Symbol]) -> bool {
+    pub(super) fn has_qualifier(named: &[&Symbol]) -> bool {
         named
             .iter()
             .any(|symbol| matches!(symbol.kind, SymbolKind::Namespace | SymbolKind::Module))
@@ -364,6 +364,10 @@ impl<'a> Context<'a> {
         if !types.is_empty() {
             return Some(types);
         }
+        if self.is_imported_from_outside(occurrence.file, name) {
+            // The name stands for a type of a library, not for a value of the project.
+            return Some(Vec::new());
+        }
         let named = self.table.named(name);
         (!Self::has_qualifier(named) && !self.is_value_in_reach(occurrence, named)).then(Vec::new)
     }
@@ -420,7 +424,19 @@ impl<'a> Context<'a> {
     fn type_ids(&self, occurrence: &PendingReference, name: &str) -> Vec<SymbolId> {
         let named = self.named_of(occurrence.file, name, TYPES);
         let found = self.in_scope(occurrence.from, occurrence.file, &named);
+        if found.global && self.is_imported_from_outside(occurrence.file, name) {
+            // Only the bare name reaches the type of the project, and the file imports that name
+            // from a library: the type is the library's, whose members are not known.
+            return Vec::new();
+        }
         found.symbols.iter().map(|symbol| symbol.id).collect()
+    }
+
+    /// Whether `file` imports the bare `name` from outside the project (`use tree_sitter::Node`).
+    fn is_imported_from_outside(&self, file: FileId, name: &str) -> bool {
+        self.outside
+            .get(&file)
+            .is_some_and(|names| names.contains(name))
     }
 
     /// Members of `types` and their base types.

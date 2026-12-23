@@ -2,13 +2,13 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 23,
+      "loc": 29,
       "operands": null,
       "operators": null,
       "symbol": "sample"
     }
   ],
-  "loc": 23,
+  "loc": 29,
   "references": [
     {
       "at": "0:14",
@@ -53,11 +53,32 @@
       "target": "Line"
     },
     {
+      "at": "12:5",
+      "from": "sample",
+      "kind": "write",
+      "receiver": null,
+      "target": "CardView"
+    },
+    {
+      "at": "12:5",
+      "from": "sample",
+      "kind": "write",
+      "receiver": null,
+      "target": "Header"
+    },
+    {
       "at": "13:5",
       "from": "sample",
       "kind": "type_use",
       "receiver": null,
       "target": "CardView"
+    },
+    {
+      "at": "13:20",
+      "from": "sample",
+      "kind": "write",
+      "receiver": null,
+      "target": "Header"
     },
     {
       "at": "13:27",
@@ -114,6 +135,132 @@
       "kind": "read",
       "receiver": null,
       "target": "Lines"
+    },
+    {
+      "at": "21:24",
+      "from": "sample",
+      "kind": "call",
+      "receiver": null,
+      "target": "OnItemClick"
+    },
+    {
+      "at": "21:55",
+      "from": "sample",
+      "kind": "call",
+      "receiver": null,
+      "target": "OnOpen"
+    },
+    {
+      "at": "22:5",
+      "from": "sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "CardView"
+    },
+    {
+      "at": "22:20",
+      "from": "sample",
+      "kind": "write",
+      "receiver": null,
+      "target": "Header"
+    },
+    {
+      "at": "22:31",
+      "from": "sample",
+      "kind": "write",
+      "receiver": null,
+      "target": "Panel"
+    },
+    {
+      "at": "22:31",
+      "from": "sample",
+      "kind": "write",
+      "receiver": null,
+      "target": "Spacing"
+    },
+    {
+      "at": "22:55",
+      "from": "sample",
+      "kind": "write",
+      "receiver": null,
+      "target": "Text"
+    },
+    {
+      "at": "22:60",
+      "from": "sample",
+      "kind": "read",
+      "receiver": null,
+      "target": "Limits"
+    },
+    {
+      "at": "22:60",
+      "from": "sample",
+      "kind": "read",
+      "receiver": null,
+      "target": "Max"
+    },
+    {
+      "at": "23:20",
+      "from": "sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Total"
+    },
+    {
+      "at": "23:20",
+      "from": "sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "TotalExtension"
+    },
+    {
+      "at": "24:20",
+      "from": "sample",
+      "kind": "read",
+      "receiver": null,
+      "target": "Total"
+    },
+    {
+      "at": "25:20",
+      "from": "sample",
+      "kind": "read",
+      "receiver": null,
+      "target": "Helper"
+    },
+    {
+      "at": "25:20",
+      "from": "sample",
+      "kind": "read",
+      "receiver": null,
+      "target": "Format"
+    },
+    {
+      "at": "25:20",
+      "from": "sample",
+      "kind": "read",
+      "receiver": null,
+      "target": "Model"
+    },
+    {
+      "at": "25:20",
+      "from": "sample",
+      "kind": "read",
+      "receiver": null,
+      "target": "Total"
+    },
+    {
+      "at": "26:22",
+      "from": "sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "CardView"
+    },
+    {
+      "at": "26:56",
+      "from": "sample",
+      "kind": "write",
+      "receiver": null,
+      "target": "Header"
     }
   ],
   "symbols": [
@@ -123,7 +270,7 @@
       "name": "sample",
       "parent": null,
       "signature": null,
-      "span": "0:0-23:0",
+      "span": "0:0-29:0",
       "static": false,
       "visibility": null
     }

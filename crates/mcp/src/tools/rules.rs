@@ -8,7 +8,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::architecture::{UnresolvedUses, unresolved};
-use super::{SnapshotInfo, Tools, to_json, truncation_notice};
+use super::{PageWindow, SnapshotInfo, Tools, to_json};
 use crate::args::RulesArgs;
 use crate::consts::{
     LINE_OFFSET, READ_TOOL_PERMISSION, RULE_CYCLES, RULE_FORBID, RULE_LAYERS, RULE_PUBLIC_API,
@@ -87,6 +87,8 @@ struct Answer {
     new: usize,
     /// Held violations that are gone.
     resolved: usize,
+    /// The `offset` of the next page of the `violations` of every rule; nothing if every list ends.
+    next_offset: Option<usize>,
     rules: Vec<RuleRow>,
     /// What `rules` did not check, and the rules again over the uncertain references: they never
     /// fail the CI and are not held.
@@ -138,7 +140,7 @@ const fn kind_label(kind: RuleKind) -> &'static str {
     }
 }
 
-fn rule(outcome: &Outcome, shown: usize) -> RuleRow {
+fn rule(outcome: &Outcome, window: PageWindow) -> RuleRow {
     RuleRow {
         id: outcome.id.clone(),
         kind: kind_label(outcome.kind),
@@ -147,10 +149,19 @@ fn rule(outcome: &Outcome, shown: usize) -> RuleRow {
         violations: outcome
             .violations
             .iter()
-            .take(shown)
+            .skip(window.offset)
+            .take(window.limit)
             .map(violation)
             .collect(),
     }
+}
+
+/// The `offset` of the next page, if the violations of any rule go on.
+fn next_page(outcomes: &[Outcome], window: PageWindow) -> Option<usize> {
+    outcomes
+        .iter()
+        .filter_map(|outcome| window.next_offset(outcome.violations.len()))
+        .min()
 }
 
 impl Tools {
@@ -164,16 +175,12 @@ impl Tools {
     pub fn check_rules(&self, principal: &Principal, args: &RulesArgs) -> Result<Value, McpError> {
         access::require(principal, READ_TOOL_PERMISSION)?;
         let scope = self.scope(args.project)?;
-        let limit = self.apply_limit(args.limit);
+        let window = self.list_window(args.offset, args.limit);
         let report = self
             .rules_checks()
             .check(&scope.project, scope.snapshot.id)?;
         let coverage = report.coverage.unwrap_or_default();
-        let shown = usize::try_from(limit.value).unwrap_or(usize::MAX);
-        let cut = report
-            .outcomes
-            .iter()
-            .any(|outcome| outcome.violations.len() > shown);
+        let next_offset = next_page(&report.outcomes, window);
         to_json(&Answer {
             snapshot: scope.info.clone(),
             held_on: report.held_on.clone(),
@@ -183,7 +190,7 @@ impl Tools {
             rules: report
                 .outcomes
                 .iter()
-                .map(|outcome| rule(outcome, shown))
+                .map(|outcome| rule(outcome, window))
                 .collect(),
             coverage: CoverageRow {
                 checked: coverage.checked,
@@ -194,13 +201,14 @@ impl Tools {
             possible: report
                 .possible
                 .iter()
-                .map(|outcome| rule(outcome, shown))
+                .map(|outcome| rule(outcome, window))
                 .collect(),
             unresolved_uses: unresolved(
                 &scope.project,
                 self.index().crate_uses(scope.snapshot.id)?,
             ),
-            notice: cut.then(|| truncation_notice(limit.value, None)),
+            next_offset,
+            notice: window.notice(next_offset, None),
         })
     }
 }
