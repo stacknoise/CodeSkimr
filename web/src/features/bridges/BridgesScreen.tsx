@@ -27,6 +27,7 @@ import { Suggestions } from "./Suggestions";
 import type { BridgesOut } from "./types";
 import styles from "./BridgesScreen.module.css";
 import { createEffect, For, on, onCleanup, Show } from "solid-js";
+import { useLiveRefresh } from "../../shared/live/refresh";
 
 /** The tabs with how many rules and links they hold; the diagram only for a main project. */
 function Tabs(props: { data: BridgesOut }) {
@@ -125,11 +126,8 @@ function startOnDiagram(): void {
   }
 }
 
-/** The screen "Bridges": the rules that link symbols over the borders of languages, with what they
- * link in the newest scan, and the drafts the files of the project suggest (ADR 0126). */
-export function BridgesScreen() {
-  const started = readBridgesTab();
-  createEffect(() => writeBridgesTab(shownTab()));
+/** Reads the rules when the project changes, and again when a scan ends while the screen is open. */
+function useBridgesLoading(started: ReturnType<typeof readBridgesTab>): void {
   createEffect(
     on(activeProject, (id, before) => {
       resetBridges();
@@ -143,6 +141,15 @@ export function BridgesScreen() {
       }
     }),
   );
+  useLiveRefresh(activeProject, (id) => loadBridges(id, true));
+}
+
+/** The screen "Bridges": the rules that link symbols over the borders of languages, with what they
+ * link in the newest scan, and the drafts the files of the project suggest (ADR 0126). */
+export function BridgesScreen() {
+  const started = readBridgesTab();
+  createEffect(() => writeBridgesTab(shownTab()));
+  useBridgesLoading(started);
   onCleanup(() => {
     resetBridges();
     closeDialog();

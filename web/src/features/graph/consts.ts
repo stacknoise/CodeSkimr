@@ -498,3 +498,8 @@ export const BAND_NAME_SEPARATOR = " · ";
 
 /** The kinds of stripe that `drawnBands` keys apart: a row, shared by its layers, and the side lane. */
 export const BAND_KEY = { lane: "lane", row: "row" } as const;
+
+/** The parts of the key of a mark on the map: the kind, then the names, joined by `KEY_JOIN`. */
+export const BOX_PART = "box";
+export const LINK_PART = "link";
+export const KEY_JOIN = "\u0001";

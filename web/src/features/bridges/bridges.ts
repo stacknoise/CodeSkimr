@@ -28,9 +28,11 @@ export const shownTab = tab;
 export const showTab = setTab;
 
 /** Reads the rules of a project with their links. */
-export async function loadBridges(project: number): Promise<void> {
+export async function loadBridges(project: number, quiet = false): Promise<void> {
   const mine = ++latest;
-  setData(null);
+  if (!quiet) {
+    setData(null);
+  }
   setFailure(null);
   try {
     const read = await runCommand<BridgesOut>(COMMAND.show, { project });
@@ -38,7 +40,7 @@ export async function loadBridges(project: number): Promise<void> {
       setData(read);
     }
   } catch (error) {
-    if (mine === latest) {
+    if (mine === latest && !quiet) {
       setFailure(failed(error));
     }
   }

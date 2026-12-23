@@ -36,10 +36,11 @@ use codeskimr_domain::{
     ContentHash, Direction, FileId, Fingerprint, Fingerprints, FolderPath, LanguageId, Layer,
     LayerEdge, LayerName, Loc, Metric, MetricKind, MetricValue, NamespaceEdge, NamespaceGraph,
     NamespaceNode, Position, Principal, ProbableEdge, Project, ProjectId, ProjectName,
-    ProjectSource, QualifiedName, Reference, ReferenceId, ReferenceKind, RelativePath, RiskLimits,
-    ScanLevel, ScanMode, ScanOrigin, ScanRefs, SkipReason, Snapshot, SnapshotId, SnapshotStats,
-    SourceFile, Span, Symbol, SymbolBaseline, SymbolCounts, SymbolId, SymbolKind, SymbolLines,
-    SymbolName, Timestamp, ToolFinding, ToolReport, ToolRole, ToolState, UsageQuery, Visibility,
+    ProjectSource, QualifiedName, RefLabel, Reference, ReferenceId, ReferenceKind, RelativePath,
+    RiskLimits, ScanLevel, ScanMode, ScanOrigin, ScanRefs, SkipReason, Snapshot, SnapshotId,
+    SnapshotStats, SourceFile, Span, Symbol, SymbolBaseline, SymbolCounts, SymbolId, SymbolKind,
+    SymbolLines, SymbolName, Timestamp, ToolFinding, ToolReport, ToolRole, ToolState, UsageQuery,
+    Visibility,
 };
 use codeskimr_domain::{Assessment, RankingQuery, SyntaxProblem, SyntaxProblemKind, UnusedReason};
 use codeskimr_i18n::Messages;
@@ -148,7 +149,10 @@ fn logged(scan: u64, snapshot: u64, files_changed: Option<u32>) -> ScanEntry {
         snapshot: SnapshotId::new(snapshot),
         created: Timestamp(SCANNED_AT + i64::try_from(scan).unwrap_or_default()),
         commit: None,
-        refs: ScanRefs::default(),
+        refs: ScanRefs {
+            branch: (scan == 1).then(|| RefLabel::new("main").unwrap()),
+            tag: None,
+        },
         mode: ScanMode::Full,
         files: 3,
         symbols: 9,

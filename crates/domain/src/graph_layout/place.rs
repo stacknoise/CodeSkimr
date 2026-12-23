@@ -4,7 +4,7 @@
 //! towards the middle of its neighbours in the adjacent row and push apart whatever overlaps,
 //! never changing the order found by the crossing minimisation.
 
-use super::consts::{HALF, PASS_CYCLE};
+use super::consts::{HALF, MERGED_BLOCKS, PASS_CYCLE, SINGLE};
 use super::layers::Layered;
 use super::slots::{list, set, value};
 use super::{LayoutParams, NodeSize};
@@ -87,9 +87,9 @@ fn initial_x(layered: &Layered, width: &[i64], gap: i64) -> Vec<i64> {
 
 /// One pass over all rows in sweep direction.
 fn refine(layered: &Layered, width: &[i64], x: &mut [i64], gap: i64, downward: bool) {
-    let anchors = layered.anchors(downward);
+    let anchors = layered.neighbours();
     for index in layered.sweep_rows(downward) {
-        align(layered.row(index), anchors, width, x, gap);
+        align(layered.row(index), &anchors, width, x, gap);
         close_up(layered, layered.row(index), width, x, gap);
     }
 }
@@ -119,18 +119,44 @@ fn close_up(layered: &Layered, layer: &[usize], width: &[i64], x: &mut [i64], ga
     }
 }
 
-/// Moves each node of a row towards its neighbours, left to right, keeping the gap.
+/// Moves each node of a row towards its neighbours while keeping order and gap. Where nodes would
+/// overlap they are moved together to the average of their wishes, so that a crowded row does not
+/// push its nodes to one side (which, row after row, made the picture drift to the right).
 fn align(layer: &[usize], anchors: &[Vec<usize>], width: &[i64], x: &mut [i64], gap: i64) {
-    let wanted: Vec<i64> = layer
+    let mut reach = 0;
+    let shifted: Vec<(usize, i64, i64)> = layer
         .iter()
-        .map(|&node| wanted_x(node, list(anchors, node), width, x))
+        .map(|&node| {
+            let want = wanted_x(node, list(anchors, node), width, x);
+            let entry = (node, want - reach, reach);
+            reach += value(width, node) + gap;
+            entry
+        })
         .collect();
-    let mut free_from: Option<i64> = None;
-    for (&node, &want) in layer.iter().zip(&wanted) {
-        let left = free_from.map_or(want, |edge| want.max(edge));
-        set(x, node, left);
-        free_from = Some(left + value(width, node) + gap);
+    let wishes: Vec<i64> = shifted.iter().map(|&(_, wish, _)| wish).collect();
+    for (&(node, _, reach), fitted) in shifted.iter().zip(non_decreasing(&wishes)) {
+        set(x, node, fitted + reach);
     }
+}
+
+/// The closest non-decreasing sequence to `wishes` (pool adjacent violators): neighbours that
+/// are out of order are merged into a block that takes their average.
+fn non_decreasing(wishes: &[i64]) -> Vec<i64> {
+    let mut blocks: Vec<(i64, i64)> = Vec::with_capacity(wishes.len());
+    for &wish in wishes {
+        blocks.push((wish, SINGLE));
+        while let [.., (sum_before, count_before), (sum, count)] = blocks[..] {
+            if sum_before * count <= sum * count_before {
+                break;
+            }
+            blocks.truncate(blocks.len() - MERGED_BLOCKS);
+            blocks.push((sum_before + sum, count_before + count));
+        }
+    }
+    blocks
+        .iter()
+        .flat_map(|&(sum, count)| (0..count).map(move |_| sum.div_euclid(count)))
+        .collect()
 }
 
 /// Left edge that centres the node over its neighbours; unchanged without neighbours.
@@ -165,4 +191,25 @@ fn rows(layered: &Layered, height: &[i64], gap: i64) -> (Vec<i64>, i64) {
         }
     }
     (y, top)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::non_decreasing;
+
+    #[test]
+    fn an_ordered_sequence_stays_as_it_is() {
+        assert_eq!(non_decreasing(&[1, 2, 2, 9]), [1, 2, 2, 9]);
+    }
+
+    #[test]
+    fn values_out_of_order_take_their_average() {
+        assert_eq!(non_decreasing(&[10, 0, 30]), [5, 5, 30]);
+        assert_eq!(non_decreasing(&[9, 6, 3, 0]), [4, 4, 4, 4]);
+    }
+
+    #[test]
+    fn an_empty_sequence_stays_empty() {
+        assert_eq!(non_decreasing(&[]), Vec::<i64>::new());
+    }
 }
