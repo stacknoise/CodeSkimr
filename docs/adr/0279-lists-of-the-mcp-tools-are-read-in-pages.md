@@ -1,6 +1,6 @@
 # 0279 – Lists of the MCP tools are read in pages
 
-Status: proposed (label `blueprint-change`)
+Status: accepted on 2026-12-23 by Anton (decision card in the project thread; label `blueprint-change`)
 
 ## Context
 
