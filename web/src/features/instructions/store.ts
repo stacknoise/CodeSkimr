@@ -1,6 +1,8 @@
 import { createSignal } from "solid-js";
 import { ApiError } from "../../shared/api/client";
 import { runCommand } from "../../shared/api/commands";
+import { DECISION } from "../alerts/consts";
+import { recordDecision } from "../alerts/decided";
 import { refreshWaiting } from "../alerts/waiting";
 import { failed, type Failure } from "../explorer/failure";
 import {
@@ -303,6 +305,11 @@ function decisionInput(project: number, review: Review): Record<string, unknown>
 async function decide(command: string, project: number, review: Review): Promise<Failure | null> {
   try {
     await runCommand(command, decisionInput(project, review));
+    recordDecision(
+      project,
+      review.title,
+      command === REVIEW_COMMAND.approve ? DECISION.approved : DECISION.rejected,
+    );
     return null;
   } catch (error) {
     return failed(error);
