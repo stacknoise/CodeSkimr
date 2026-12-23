@@ -17,3 +17,6 @@ tickets-note-title = Only the number, no request
 tickets-note-link = The program takes the number from the message and builds an address from the link template of the project, for example https://tracker.example/{"{id}"}. It never asks the tracker, the title comes from the commit message.
 tickets-note-no-link = The program takes the number from the message. Without a link template in the settings of the project there is no link.
 tickets-open-tickets = Tickets
+tickets-search-label = Search tickets
+tickets-search-placeholder = Ticket number, such as 412
+tickets-search-none = No ticket matches the search.

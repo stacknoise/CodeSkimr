@@ -1,10 +1,11 @@
-import { For, Show } from "solid-js";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
 import { createSorting } from "../../shared/table/createSorting";
 import { SortedTable } from "../../shared/table/SortedTable";
 import { BareButton } from "../../shared/ui/Button";
+import { TextInput } from "../../shared/ui/TextInput";
 import { ListFailure } from "../explorer/ListFailure";
 import { ago, count } from "../projects/format";
 import {
@@ -139,6 +140,55 @@ function TicketTable(props: { rows: readonly TicketRow[] }) {
   );
 }
 
+/** The field that narrows the list to the tickets whose number holds the text. */
+function Search(props: { query: string; onQuery: (query: string) => void }) {
+  return (
+    <TextInput
+      class={styles.search}
+      type="search"
+      value={props.query}
+      placeholder={t(I18N_KEYS.TICKETS_SEARCH_PLACEHOLDER)}
+      aria-label={t(I18N_KEYS.TICKETS_SEARCH_LABEL)}
+      onInput={(event) => props.onQuery(event.currentTarget.value)}
+    />
+  );
+}
+
+/** The card that says what the program does with the number: it reads it and asks nobody. */
+function Note(props: { link: string }) {
+  return (
+    <section class={styles.card}>
+      <h2 class={styles.cardTitle}>{t(I18N_KEYS.TICKETS_NOTE_TITLE)}</h2>
+      <p class={styles.cardText}>
+        {t(props.link === "" ? I18N_KEYS.TICKETS_NOTE_NO_LINK : I18N_KEYS.TICKETS_NOTE_LINK)}
+      </p>
+    </section>
+  );
+}
+
+/** The tickets whose number holds the text of the search, without regard to case. */
+function narrowed(rows: readonly TicketRow[], query: string): TicketRow[] {
+  const wanted = query.trim().toLowerCase();
+  return rows.filter((row) => row.ticket.toLowerCase().includes(wanted));
+}
+
+/** The search, the list of the tickets and the commits of the chosen one. */
+function Listed(props: { found: TicketList }) {
+  const [query, setQuery] = createSignal("");
+  const rows = createMemo(() => narrowed(props.found.tickets, query()));
+  return (
+    <>
+      <Search query={query()} onQuery={setQuery} />
+      <Show
+        when={rows().length > 0}
+        fallback={<p class={styles.note}>{t(I18N_KEYS.TICKETS_SEARCH_NONE)}</p>}
+      >
+        <TicketTable rows={rows()} />
+      </Show>
+    </>
+  );
+}
+
 /** The list of the tickets, or what to say instead of it, and the commits of the chosen one. */
 function Found(props: { found: TicketList }) {
   return (
@@ -150,14 +200,12 @@ function Found(props: { found: TicketList }) {
         when={props.found.tickets.length > 0}
         fallback={<p class={styles.note}>{t(I18N_KEYS.TICKETS_NONE)}</p>}
       >
-        <TicketTable rows={props.found.tickets} />
+        <Listed found={props.found} />
       </Show>
       <Show when={chosenTicket()}>
         {(ticket) => <Detail ticket={ticket()} link={props.found.link} />}
       </Show>
-      <p class={styles.note}>
-        {t(props.found.link === "" ? I18N_KEYS.TICKETS_NOTE_NO_LINK : I18N_KEYS.TICKETS_NOTE_LINK)}
-      </p>
+      <Note link={props.found.link} />
     </Show>
   );
 }

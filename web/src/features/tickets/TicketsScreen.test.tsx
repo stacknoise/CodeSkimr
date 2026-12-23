@@ -75,4 +75,23 @@ describe("the ticket screen", () => {
     render(() => <TicketsScreen />);
     await screen.findByText(/Git history is off/);
   });
+
+  it("narrows the list with the search and says so when nothing matches", async () => {
+    serveTickets("");
+    render(() => <TicketsScreen />);
+    const search = await screen.findByRole("searchbox", { name: "Search tickets" });
+    fireEvent.input(search, { target: { value: "shop" } });
+    expect(screen.getByRole("button", { name: "SHOP-1" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "#2" })).toBeNull();
+    fireEvent.input(search, { target: { value: "nothing" } });
+    expect(screen.getByText("No ticket matches the search.")).toBeTruthy();
+  });
+
+  it("shows the note as a card with a title", async () => {
+    serveTickets("https://tracker.example/{id}");
+    render(() => <TicketsScreen />);
+    expect(
+      await screen.findByRole("heading", { name: "Only the number, no request" }),
+    ).toBeTruthy();
+  });
 });

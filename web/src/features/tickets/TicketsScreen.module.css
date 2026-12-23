@@ -82,3 +82,28 @@
 .chosen td {
     background: var(--accent-bg);
 }
+
+.search {
+    max-width: 320px;
+}
+
+.card {
+    padding: var(--space-12) var(--space-16);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+}
+
+.cardTitle {
+    margin: 0 0 var(--space-4);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.cardText {
+    margin: 0;
+    font-size: var(--font-size-body);
+}

@@ -17,3 +17,6 @@ tickets-note-title = Nur die Nummer, kein Abruf
 tickets-note-link = Das Programm nimmt die Nummer aus der Nachricht und baut mit der Link-Vorlage des Projekts eine Adresse, zum Beispiel https://tracker.example/{"{id}"}. Es fragt den Tracker nie ab, der Titel stammt aus der Commit-Nachricht.
 tickets-note-no-link = Das Programm nimmt die Nummer aus der Nachricht. Ohne Link-Vorlage in den Einstellungen des Projekts gibt es keinen Link.
 tickets-open-tickets = Tickets
+tickets-search-label = Tickets durchsuchen
+tickets-search-placeholder = Ticketnummer, zum Beispiel 412
+tickets-search-none = Kein Ticket passt zur Suche.
