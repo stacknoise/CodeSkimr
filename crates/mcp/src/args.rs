@@ -299,9 +299,7 @@ pub struct DiffArgs {
     pub since: Option<String>,
     /// Snapshot id of the newer scan; the newest scan if left out.
     pub target: Option<u64>,
-    /// More snapshot ids that form one target together with `target` (ADR 0278): every symbol
-    /// that is in any of them counts, `in_between` names those only an older one has. The
-    /// impact (usages) is not read for several targets.
+    /// More target snapshots.
     #[serde(default)]
     pub more_targets: Vec<u64>,
     /// Whether to add the metric changes (ADR 0114) under `metrics`: the objects that got worse
@@ -314,8 +312,8 @@ pub struct DiffArgs {
     /// Whether test code counts in the metric changes; `false` if left out. Counts only with
     /// `metrics: true`.
     pub include_tests: Option<bool>,
-    /// Only symbols whose qualified name contains this text, ignoring case. The filters are
-    /// applied before the lists are cut, so they find every hit of a large difference.
+    /// Only symbols whose qualified name contains this text, ignoring case. Filters apply before
+    /// the lists are cut.
     pub name: Option<String>,
     /// Only symbols to which this happened: `added`, `changed`, `removed` or `moved`.
     pub cause: Option<String>,
