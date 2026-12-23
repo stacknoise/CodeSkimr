@@ -127,11 +127,7 @@ impl Command for SearchConstants {
             query,
             limit,
         } = request.input;
-        let args = ConstantsArgs {
-            query,
-            project: Some(project),
-            limit,
-        };
+        let args = ConstantsArgs::first_page(query, project, limit);
         self.tools.ask(*request.principal, |tools, who| {
             tools.find_constants(&who, &args)
         })
@@ -168,6 +164,7 @@ impl Command for SearchSimilar {
             min_similarity_percent,
             project: Some(project),
             limit,
+            offset: None,
         };
         self.tools.ask(*request.principal, |tools, who| {
             tools.find_similar_code(&who, &args)

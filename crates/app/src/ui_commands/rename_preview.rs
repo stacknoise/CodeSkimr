@@ -167,6 +167,7 @@ impl Command for RenamePreviewCommand {
                 new_name,
                 text_root: root.as_ref(),
                 limit: RENAME_PREVIEW_LIMIT,
+                offset: 0,
             },
         )?;
         Ok(answer(snapshot.get(), &found))
