@@ -92,6 +92,11 @@ pub struct ContextArgs {
 pub struct ArchitectureArgs {
     /// Id of the project; the project of this server if left out.
     pub project: Option<u64>,
+    /// Number of namespaces without a layer to list; the configured default if left out, never
+    /// more than the configured maximum.
+    pub limit: Option<u32>,
+    /// Page start of the namespaces without a layer: the `next_offset`.
+    pub offset: Option<u32>,
 }
 
 /// Arguments of `get_project`.

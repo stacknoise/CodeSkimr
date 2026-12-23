@@ -263,6 +263,15 @@ const fn is_free_symbol(kind: SymbolKind) -> bool {
     )
 }
 
+/// The source files that hold symbols of one namespace of a snapshot, by path.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NamespaceFiles {
+    /// The qualified name of the namespace.
+    pub name: String,
+    /// The paths of the files, sorted.
+    pub paths: Vec<String>,
+}
+
 /// The namespace of every symbol that has one, and the number of types of every namespace.
 fn assign<'a>(
     symbols: &[(SymbolId, SymbolKind, &'a QualifiedName)],

@@ -270,9 +270,9 @@ pub const PROBLEM_MISSING: &str = "missing";
 /// The `kind` of a syntax problem in which text is unexpected.
 pub const PROBLEM_UNEXPECTED: &str = "unexpected";
 
-/// How many namespaces without a layer `get_architecture` names; its `total` says how many there are.
-/// Fixed limit (ADR 0221): bounds the answer.
-pub const WITHOUT_LAYER_LIMIT: usize = 100;
+/// How many files of a namespace without a layer `get_architecture` names; its `files_total` says
+/// how many there are. Fixed limit (ADR 0221): bounds the answer.
+pub const WITHOUT_LAYER_FILES_LIMIT: usize = 50;
 
 /// Argument name reported when its value is invalid: the visibility of an instruction.
 pub const ARG_VISIBILITY: &str = "visibility";
