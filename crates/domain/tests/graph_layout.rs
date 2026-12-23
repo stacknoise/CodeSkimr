@@ -197,4 +197,26 @@ mod tests {
             assert!(pair[1].0 - pair[0].0 <= 100 + 20, "gap in row: {row:?}");
         }
     }
+
+    #[test]
+    fn many_edges_in_both_directions_do_not_make_the_rows_drift_sideways() {
+        // Nine layers, one box each: every layer uses all below it, and some edges go back up.
+        let nodes: Vec<LayoutNode> = (0..9).map(|row| node(Some(row))).collect();
+        let mut edges: Vec<(usize, usize)> = Vec::new();
+        for upper in 0..9 {
+            for lower in upper + 1..9 {
+                edges.push((upper, lower));
+                if (upper + lower) % 3 == 0 {
+                    edges.push((lower, upper));
+                }
+            }
+        }
+        let graph =
+            LayoutGraph::new(nodes, edges.iter().map(|&(a, b)| edge(a, b)).collect()).unwrap();
+        let layout = graph.layout(&PARAMS);
+        let xs: Vec<u32> = layout.placements.iter().map(|p| p.x).collect();
+        let (lowest, highest) = (xs.iter().min().unwrap(), xs.iter().max().unwrap());
+        // Boxes are 100 wide: the whole picture stays within about four boxes, not a staircase.
+        assert!(highest - lowest <= 3 * 100, "rows drift: {xs:?}");
+    }
 }
