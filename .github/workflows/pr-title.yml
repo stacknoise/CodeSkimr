@@ -7,17 +7,21 @@ on:
   pull_request:
     # edited: re-check the PR title after a rename (pr-title would stay red otherwise).
     types: [opened, synchronize, reopened, edited]
+  # Skipped in the merge queue (counts as passed), as before in ci.yml; the job still answers there.
+  merge_group:
+    types: [checks_requested]
 
 permissions:
   contents: read
 
 concurrency:
-  group: pr-title-${{ github.event.pull_request.number }}
+  group: pr-title-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   pr-title:
     name: pr-title
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       pull-requests: read
