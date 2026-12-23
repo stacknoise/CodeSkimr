@@ -53,6 +53,7 @@ fn query(json: bool, markdown: bool) -> CompareQuery {
         filter: ChangeFilterArgs::default(),
         base: None,
         newer: None,
+        more_newer: Vec::new(),
         markdown,
         metrics: None,
         target: target(json),

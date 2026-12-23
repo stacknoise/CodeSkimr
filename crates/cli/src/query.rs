@@ -275,7 +275,7 @@ fn bridges_command(say: Say<'_>) -> Result<Command, CliError> {
 fn two_scans(command: Command, say: Say<'_>) -> Result<Command, CliError> {
     Ok(command
         .arg(base_arg(say(CLI_ARG_COMPARE_BASE)?))
-        .arg(scan_id(ARG_SCAN_TARGET, say(CLI_ARG_COMPARE_TARGET)?)))
+        .arg(scan_id(ARG_SCAN_TARGET, say(CLI_ARG_COMPARE_TARGET)?).action(ArgAction::Append)))
 }
 
 /// The options of `compare --metrics`; all but the flag itself need it.
@@ -505,12 +505,21 @@ fn filter_query(matches: &ArgMatches) -> ChangeFilterArgs {
     }
 }
 
+/// The snapshots named with `--target`, in the order of the command line (ADR 0278).
+fn newer_scans(matches: &ArgMatches) -> Vec<u64> {
+    matches
+        .get_many::<u64>(ARG_SCAN_TARGET)
+        .map(|values| values.copied().collect())
+        .unwrap_or_default()
+}
+
 fn compare_query(matches: &ArgMatches) -> CompareQuery {
     CompareQuery {
         filter: filter_query(matches),
         metrics: metrics_query(matches),
         base: matches.get_one::<BaseArg>(ARG_BASE).cloned(),
-        newer: matches.get_one::<u64>(ARG_SCAN_TARGET).copied(),
+        newer: newer_scans(matches).first().copied(),
+        more_newer: newer_scans(matches).into_iter().skip(1).collect(),
         markdown: matches
             .try_get_one::<bool>(ARG_MARKDOWN)
             .ok()

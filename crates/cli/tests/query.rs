@@ -464,11 +464,30 @@ fn the_drift_text_has_the_table_the_markers_and_a_gap_sign() {
 }
 
 #[test]
+fn a_repeated_target_names_several_snapshots_of_one_target() {
+    let QueryAction::Compare(query) = action(&[
+        "codeskimr",
+        "compare",
+        "shop",
+        "--base",
+        "4",
+        "--target",
+        "9",
+        "--target",
+        "7",
+    ]) else {
+        panic!("compare expected");
+    };
+    assert_eq!((query.newer, query.more_newer), (Some(9), vec![7]));
+}
+
+#[test]
 fn compare_and_change_read_the_two_scans() {
     let expected = CompareQuery {
         filter: ChangeFilterArgs::default(),
         base: Some(BaseArg::Snapshot(4)),
         newer: Some(9),
+        more_newer: Vec::new(),
         markdown: false,
         metrics: None,
         target: scans_target(Some("shop"), false),
@@ -527,6 +546,7 @@ fn change_without_options_takes_the_newest_scan_and_the_one_before() {
             filter: ChangeFilterArgs::default(),
             base: None,
             newer: None,
+            more_newer: Vec::new(),
             markdown: false,
             metrics: None,
             target: scans_target(None, false),

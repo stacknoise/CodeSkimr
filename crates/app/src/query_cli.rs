@@ -264,7 +264,12 @@ fn compare_answer(
             project,
             base: base_snapshot(session, project, query.base.as_ref())?,
             target: query.newer.map(SnapshotId::new),
-            more_targets: Vec::new(),
+            more_targets: query
+                .more_newer
+                .iter()
+                .copied()
+                .map(SnapshotId::new)
+                .collect(),
             with_impact,
             filter: change_filter(FilterWanted {
                 name: query.filter.name.as_deref(),
