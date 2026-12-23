@@ -17,6 +17,7 @@ fn args() -> PatternsArgs {
         sort: None,
         descending: None,
         limit: Some(3),
+        offset: None,
     }
 }
 
