@@ -319,6 +319,12 @@ impl FileAnalyzer for TreeSitterAnalyzer {
             .any(|pack| pack.id() == language && pack.global_names())
     }
 
+    fn has_workspace_rules(&self, language: &LanguageId) -> bool {
+        self.packs
+            .iter()
+            .any(|pack| pack.id() == language && pack.workspace().is_some())
+    }
+
     fn language_family(&self, language: &LanguageId) -> String {
         self.packs.get(language).map_or_else(
             |_| language.as_str().to_owned(),

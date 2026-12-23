@@ -1155,7 +1155,21 @@ impl ResolveStage {
             ..Reach::default()
         };
         workspace.reach(files.iter().copied(), &mut reach);
+        if reach.package_names.is_empty() {
+            reach.unmanifested_files = self.unmanifested_files(files.iter().copied());
+        }
         reach
+    }
+
+    /// Ids of the files among `files` whose language reads its packages from manifests.
+    fn unmanifested_files<'a>(
+        &self,
+        files: impl Iterator<Item = &'a SourceFile>,
+    ) -> HashSet<FileId> {
+        files
+            .filter(|file| self.analyzer.has_workspace_rules(&file.language))
+            .map(|file| file.id)
+            .collect()
     }
 
     /// The language family of each of `files` (names of one family reach each other).

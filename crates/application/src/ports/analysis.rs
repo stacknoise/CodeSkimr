@@ -214,6 +214,13 @@ pub trait FileAnalyzer: Send + Sync {
         false
     }
 
+    /// Whether the pack of `language` reads the packages of a workspace from manifests (`Cargo.toml`).
+    /// Without a manifest in the scan, an import of such a language then names a package that the
+    /// scan does not know, not a library. The default says no.
+    fn has_workspace_rules(&self, _language: &LanguageId) -> bool {
+        false
+    }
+
     /// The family of `language`: names of one family may refer to each other, names of different
     /// families never do (`family` of the pack). The default is the language itself.
     fn language_family(&self, language: &LanguageId) -> String {
@@ -262,6 +269,10 @@ pub struct Reach {
     /// (`codeskimr_domain` in `use codeskimr_domain::Span`): every other first segment names a
     /// library.
     pub package_names: HashSet<String>,
+    /// Files of a language whose packages come from manifests while the scan holds none: the first
+    /// segment of an import of such a file may name a package that is unknown, so no import counts
+    /// as one from a library.
+    pub unmanifested_files: HashSet<FileId>,
 }
 
 /// Fingerprints a piece of code that is not part of a scanned file, for `find_similar_code`

@@ -36,6 +36,8 @@ pub struct Context<'a> {
     packages: PackageReach,
     /// The names of the packages of the project: an import that starts with another name is a library's.
     package_names: HashSet<String>,
+    /// The files whose packages are unknown because the scan holds no manifest: their imports are never a library's.
+    unmanifested_files: HashSet<FileId>,
 }
 
 /// What a name written in one file sees of the other files: the family and the package of the
@@ -67,6 +69,7 @@ impl<'a> Context<'a> {
             families: numbered(&reach.families),
             global_files: reach.global_files.clone(),
             package_names: reach.package_names.clone(),
+            unmanifested_files: reach.unmanifested_files.clone(),
             packages: PackageReach {
                 package_of: reach.package_of.clone(),
                 units: reach.units.clone(),
@@ -155,7 +158,8 @@ impl<'a> Context<'a> {
         let Some(Receiver::Root(root)) = &occurrence.receiver else {
             return false;
         };
-        !self.package_names.contains(root.as_str())
+        !self.unmanifested_files.contains(&occurrence.file)
+            && !self.package_names.contains(root.as_str())
             && !Self::has_qualifier(self.table.named(root.as_str()))
     }
 
