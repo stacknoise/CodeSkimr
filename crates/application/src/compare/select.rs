@@ -143,25 +143,24 @@ pub(super) trait Wants {
     fn wanted(&self) -> (Option<SnapshotId>, Option<SnapshotId>, &[SnapshotId]);
 }
 
-impl Wants for super::ComparisonRequest {
-    fn project(&self) -> codeskimr_domain::ProjectId {
-        self.project
-    }
+/// Implements `Wants` for a request with the fields `project`, `base`, `target` and
+/// `more_targets`.
+macro_rules! wants {
+    ($request:ty) => {
+        impl Wants for $request {
+            fn project(&self) -> codeskimr_domain::ProjectId {
+                self.project
+            }
 
-    fn wanted(&self) -> (Option<SnapshotId>, Option<SnapshotId>, &[SnapshotId]) {
-        (self.base, self.target, &self.more_targets)
-    }
+            fn wanted(&self) -> (Option<SnapshotId>, Option<SnapshotId>, &[SnapshotId]) {
+                (self.base, self.target, &self.more_targets)
+            }
+        }
+    };
 }
 
-impl Wants for super::MetricsRequest {
-    fn project(&self) -> codeskimr_domain::ProjectId {
-        self.project
-    }
-
-    fn wanted(&self) -> (Option<SnapshotId>, Option<SnapshotId>, &[SnapshotId]) {
-        (self.base, self.target, &self.more_targets)
-    }
-}
+wants!(super::ComparisonRequest);
+wants!(super::MetricsRequest);
 
 impl ScanComparer {
     /// The base and the targets (newest first) of a request, each target checked against the
