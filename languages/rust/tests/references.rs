@@ -144,3 +144,17 @@ fn shape_kinds(shape: &Shape, other: &Shape) -> u8 {
         (Shape::Area { width }, _) => *width,
     }
 }
+
+struct Inner {
+    count: u8,
+}
+
+struct Outer {
+    inner: Inner,
+}
+
+impl Outer {
+    fn total(&self, other: &Outer) -> u8 {
+        self.inner.count + other.inner.count
+    }
+}

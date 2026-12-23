@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 125,
+      "loc": 136,
       "operands": null,
       "operators": null,
       "symbol": "references"
@@ -198,9 +198,36 @@
         5
       ],
       "symbol": "references::shape_kinds"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "references::Inner"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "references::Outer"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        5
+      ],
+      "operators": [
+        2,
+        5
+      ],
+      "symbol": "references::Outer::total"
     }
   ],
-  "loc": 125,
+  "loc": 136,
   "references": [
     {
       "at": "2:23",
@@ -476,6 +503,13 @@
       "target": "total"
     },
     {
+      "at": "36:13",
+      "from": "references::Order::find",
+      "kind": "read",
+      "receiver": "own",
+      "target": "cart"
+    },
+    {
       "at": "36:18",
       "from": "references::Order::find",
       "kind": "call",
@@ -530,6 +564,13 @@
       "kind": "read",
       "receiver": "named Style",
       "target": "Plain"
+    },
+    {
+      "at": "42:26",
+      "from": "references::Order::find",
+      "kind": "read",
+      "receiver": "own",
+      "target": "items"
     },
     {
       "at": "42:32",
@@ -1048,6 +1089,55 @@
       "kind": "read",
       "receiver": "named Shape",
       "target": "Area"
+    },
+    {
+      "at": "152:11",
+      "from": "references::Outer::inner",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Inner"
+    },
+    {
+      "at": "155:5",
+      "from": "references::Outer",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Outer"
+    },
+    {
+      "at": "156:28",
+      "from": "references::Outer::total",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Outer"
+    },
+    {
+      "at": "157:13",
+      "from": "references::Outer::total",
+      "kind": "read",
+      "receiver": "own",
+      "target": "inner"
+    },
+    {
+      "at": "157:19",
+      "from": "references::Outer::total",
+      "kind": "read",
+      "receiver": "unknown",
+      "target": "count"
+    },
+    {
+      "at": "157:33",
+      "from": "references::Outer::total",
+      "kind": "read",
+      "receiver": "typed Outer",
+      "target": "inner"
+    },
+    {
+      "at": "157:39",
+      "from": "references::Outer::total",
+      "kind": "read",
+      "receiver": "unknown",
+      "target": "count"
     }
   ],
   "symbols": [
@@ -1057,7 +1147,7 @@
       "name": "references",
       "parent": null,
       "signature": null,
-      "span": "0:0-146:0",
+      "span": "0:0-160:0",
       "static": false,
       "visibility": null
     },
@@ -1368,6 +1458,56 @@
       "parent": "references",
       "signature": "fn shape_kinds(shape: &Shape, other: &Shape) -> u8",
       "span": "139:0-145:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "struct",
+      "name": "references::Inner",
+      "parent": "references",
+      "signature": null,
+      "span": "147:0-149:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "references::Inner::count",
+      "parent": "references::Inner",
+      "signature": null,
+      "span": "148:4-148:13",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "struct",
+      "name": "references::Outer",
+      "parent": "references",
+      "signature": null,
+      "span": "151:0-153:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "references::Outer::inner",
+      "parent": "references::Outer",
+      "signature": null,
+      "span": "152:4-152:16",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "references::Outer::total",
+      "parent": "references::Outer",
+      "signature": "fn total(&self, other: &Outer) -> u8",
+      "span": "156:4-158:5",
       "static": false,
       "visibility": "private"
     }
