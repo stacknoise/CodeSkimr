@@ -1046,7 +1046,7 @@
       "at": "143:16",
       "from": "references::shape_kinds",
       "kind": "read",
-      "receiver": "free",
+      "receiver": "named Shape",
       "target": "Area"
     }
   ],

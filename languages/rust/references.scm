@@ -216,6 +216,12 @@
  (match_pattern (or_pattern (scoped_identifier path: (identifier) @name (#not-eq? @name "Self"))))
  (tuple_struct_pattern (tuple_pattern (scoped_identifier path: (identifier) @name (#not-eq? @name "Self"))))
  (tuple_struct_pattern (scoped_identifier path: (identifier) @name (#not-eq? @name "Self")))] @reference.read
+; The type in front of the name of a struct pattern (`Shape::Area { width }`) is its receiver.
+(struct_pattern
+  type: (scoped_type_identifier
+    path: [(identifier) @receiver
+           (scoped_identifier name: (identifier) @receiver)]
+    name: (type_identifier) @name))
 ; `Self` is the type that holds it: in a type position and in front of `::`
 ((type_identifier) @name @receiver.own (#eq? @name "Self")) @reference.type_use
 (scoped_identifier path: ((identifier) @name @receiver.own (#eq? @name "Self"))) @reference.type_use
