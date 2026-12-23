@@ -144,7 +144,6 @@ function TicketTable(props: { rows: readonly TicketRow[] }) {
 function Search(props: { query: string; onQuery: (query: string) => void }) {
   return (
     <TextInput
-      class={styles.search}
       type="search"
       value={props.query}
       placeholder={t(I18N_KEYS.TICKETS_SEARCH_PLACEHOLDER)}

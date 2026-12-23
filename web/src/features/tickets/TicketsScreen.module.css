@@ -83,10 +83,6 @@
     background: var(--accent-bg);
 }
 
-.search {
-    max-width: 320px;
-}
-
 .card {
     padding: var(--space-12) var(--space-16);
     background: var(--surface);
