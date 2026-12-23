@@ -1,6 +1,6 @@
 # 0281 – A namespace belongs to one layer
 
-Status: proposed on 2026-12-23; the product owner decided "only the very same namespace" in the thread "Schichten parallel auf einer Ebene erlauben" (card of 13:28 UTC). Label `blueprint-change`: it refines blueprint 4.2 and ADR 0065.
+Status: accepted on 2026-12-23 by the product owner (card of 22:07 UTC); he decided "only the very same namespace" in the thread "Schichten parallel auf einer Ebene erlauben" (card of 13:28 UTC). Label `blueprint-change`: it refines blueprint 4.2 and ADR 0065.
 
 ## Context
 
