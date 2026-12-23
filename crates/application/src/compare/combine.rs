@@ -5,9 +5,12 @@
 //! the newest snapshot wins. The combined state exists only while an answer is computed; no
 //! snapshot is changed.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
-use codeskimr_domain::{MetricFact, SymbolFact, SymbolIdentity};
+use codeskimr_domain::{MetricFact, SnapshotId, SymbolFact, SymbolId, SymbolIdentity};
+
+use super::impact::TargetSnapshots;
+use crate::ports::ScanEntry;
 
 /// The symbols of the chosen snapshots as one state.
 #[derive(Debug, Default)]
@@ -17,6 +20,29 @@ pub(super) struct Combined {
     /// The keys of the symbols that the newest chosen snapshot does not have: they were there in
     /// between and are gone again (or were never in the newest one).
     pub in_between: HashSet<SymbolIdentity>,
+    /// Where each symbol of the combined state comes from: the position of its snapshot in the
+    /// list the state was built from (0 is the newest).
+    pub origin: HashMap<SymbolId, usize>,
+}
+
+impl Combined {
+    /// The snapshots the symbols of this state come from, for `targets` (newest first) the state
+    /// was built from.
+    pub(super) fn snapshots_of(&self, targets: &[ScanEntry]) -> TargetSnapshots {
+        let newest = targets
+            .first()
+            .map_or(SnapshotId::new(0), |entry| entry.snapshot);
+        let older = self
+            .origin
+            .iter()
+            .filter_map(|(symbol, position)| {
+                targets
+                    .get(*position)
+                    .map(|entry| (*symbol, entry.snapshot))
+            })
+            .collect();
+        TargetSnapshots { newest, older }
+    }
 }
 
 /// Combines the symbols of the chosen snapshots, `newest_first` being their symbol lists from the
@@ -33,6 +59,7 @@ pub(super) fn combine(newest_first: Vec<Vec<SymbolFact>>) -> Combined {
             if position > 0 {
                 combined.in_between.insert(key);
             }
+            combined.origin.insert(fact.id, position);
             combined.facts.push(fact);
         }
     }

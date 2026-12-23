@@ -299,7 +299,7 @@ name = "Infrastructure"
 namespaces = ["Shop.Infrastructure", "Shop.Data"]
 ```
 
-`namespaces` sind Präfixe qualifizierter Namen; Trenner ist `.` oder `::`. Ein Name gehört zur ersten Schicht, deren Präfix passt. Nennen Sie äußere Schichten zuerst: Die Abhängigkeitskarte zeichnet sie oben, eine Zeile je Schicht. Schichten gelten ab dem nächsten Scan. Eine Schicht kann außerdem angeben, von welchen Schichten sie abhängen darf: `may_use = ["Domain"]`. Eine Abhängigkeit von einer nicht genannten Schicht zählt auf der [Abhängigkeitskarte](abhaengigkeitskarte.md) als Verstoß. Ohne `may_use` gilt keine Einschränkung; eine leere Liste heißt, dass die Schicht keine andere nutzen darf; ein unbekannter Schichtname wird mit `CFG-101` abgelehnt. Ohne Schichten gruppiert der Explorer alles unter einer leeren Schicht, und die Karte bleibt leer.
+`namespaces` sind Präfixe qualifizierter Namen; Trenner ist `.` oder `::`. Ein Name gehört zur ersten Schicht, deren Präfix passt. Derselbe Namensraum darf nur in einer Schicht stehen: Beim Speichern (Editor, `layers.set`, `edit_architecture`) lehnt CodeSkimr zwei Schichten mit demselben Namensraum mit `CFG-101` ab; eine Datei, die das schon hat, wird weiter gelesen (die erste Schicht besitzt den Namen), der Editor lässt sie erst speichern, wenn der Doppelte entfernt ist. Ein Namensraum unter dem einer anderen Schicht (`Shop` in der einen, `Shop.Data` in der anderen) bleibt als Ausnahme erlaubt. Nennen Sie äußere Schichten zuerst: Die Abhängigkeitskarte zeichnet sie oben, eine Zeile je Schicht. Schichten gelten ab dem nächsten Scan. Eine Schicht kann außerdem angeben, von welchen Schichten sie abhängen darf: `may_use = ["Domain"]`. Eine Abhängigkeit von einer nicht genannten Schicht zählt auf der [Abhängigkeitskarte](abhaengigkeitskarte.md) als Verstoß. Ohne `may_use` gilt keine Einschränkung; eine leere Liste heißt, dass die Schicht keine andere nutzen darf; ein unbekannter Schichtname wird mit `CFG-101` abgelehnt. Ohne Schichten gruppiert der Explorer alles unter einer leeren Schicht, und die Karte bleibt leer.
 
 ### Schichten in der Oberfläche festlegen
 
@@ -307,7 +307,7 @@ namespaces = ["Shop.Infrastructure", "Shop.Data"]
 
 Sie müssen die Datei nicht von Hand schreiben. Die Seite **Schichten** (linke Leiste; auch über den Hinweis im Explorer und auf der leeren Abhängigkeitskarte) zeigt die Namensräume des letzten Scans als Baum.
 
-1. Haken Sie die Namensräume an, die zusammengehören. Ein Haken gilt samt allem darunter.
+1. Haken Sie die Namensräume an, die zusammengehören. Ein Haken gilt samt allem darunter. Ein Namensraum, den schon eine Schicht hat, ist ausgegraut und gesperrt; nehmen Sie ihn erst aus dieser Schicht heraus, wenn er in eine andere soll.
 2. Geben Sie der Schicht einen Namen und legen Sie sie an.
 3. Reihenfolge ändern, umbenennen und Namensräume herausnehmen geht in der Liste rechts.
 4. **Speichern und neu scannen** schreibt die `[[layers]]`-Blöcke in die `.codeskimr.toml` Ihres Projektordners und scannt das Projekt neu. Danach gelten die Schichten.

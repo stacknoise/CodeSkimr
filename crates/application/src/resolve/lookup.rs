@@ -73,6 +73,9 @@ impl<'a> Context<'a> {
         if occurrence.kind == ReferenceKind::Import {
             return Lookup::of(self.exact(occurrence));
         }
+        if occurrence.kind == ReferenceKind::TypeUse && occurrence.receiver == Some(Receiver::Own) {
+            return Lookup::of(self.own_type_hit(occurrence));
+        }
         let receiver = self.receiver_types(occurrence);
         let groups = candidates(occurrence.kind);
         for (index, kinds) in groups.iter().enumerate() {
@@ -106,6 +109,20 @@ impl<'a> Context<'a> {
             }
         }
         Lookup::default()
+    }
+
+    /// A type use that the pack marked as the enclosing object itself (`Self` in Rust) names the
+    /// type that holds the occurrence, whatever it is called.
+    fn own_type_hit(&self, occurrence: &PendingReference) -> Vec<Hit> {
+        self.enclosing_type(occurrence.from)
+            .and_then(|own| self.table.get(own))
+            .map(|symbol| Hit {
+                to: symbol.id,
+                kind: reported(occurrence.kind, symbol.kind),
+                confidence: Confidence::Certain,
+            })
+            .into_iter()
+            .collect()
     }
 
     /// Drops the candidates that a call cannot reach because of its number of arguments (ADR 0191).

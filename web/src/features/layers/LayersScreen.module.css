@@ -85,6 +85,11 @@
     min-width: 0;
 }
 
+.locked {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
 .label {
     font-family: var(--font-mono);
     font-size: 12px;

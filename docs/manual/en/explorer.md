@@ -288,7 +288,7 @@ Open a type in the explorer. If the history is on, the table of the members has 
 - A click on the head of one of the three columns sorts the table; the column "Trend" sorts by the most recent activity.
 - The columns can be switched on and off with the gear, like all columns.
 - The author appears as the tab "Git history" of the project sets it: as a name, initials or a pseudonym. REST, MCP and the console never show names unless the project allows it expressly.
-- On the screen "Tickets", a click on a number leads to the commits with that number. The button "Open 12 in the tracker" appears only if the project has a link template, and opens the address in a new window.
+- On the screen "Tickets", the search field narrows the list to the numbers that hold the text. A click on a number leads to the commits with that number. The button "Open 12 in the tracker" appears only if the project has a link template, and opens the address in a new window.
 
 ![The section "Git history" in the side panel of the explorer](../../screenshots/git-history/git-history-symbol-petrol.png)
 

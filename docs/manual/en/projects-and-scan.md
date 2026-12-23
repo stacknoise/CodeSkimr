@@ -299,7 +299,7 @@ name = "Infrastructure"
 namespaces = ["Shop.Infrastructure", "Shop.Data"]
 ```
 
-`namespaces` are qualified-name prefixes; the separator is `.` or `::`. A name belongs to the first layer whose prefix matches. List outer layers first: the dependency map draws them on top, one row per layer. Layers apply at the next scan. A layer may also list the layers it is allowed to depend on: `may_use = ["Domain"]`. A dependency on a layer that is not listed counts as a violation on the [dependency map](dependency-map.md). Without `may_use` a layer has no limit; an empty list means it may use no other layer; an unknown layer name is refused with `CFG-101`. Without layers the explorer groups everything under an empty layer and the map is empty.
+`namespaces` are qualified-name prefixes; the separator is `.` or `::`. A name belongs to the first layer whose prefix matches. The very same namespace may stand in one layer only: saving two layers with it (editor, `layers.set`, `edit_architecture`) is refused with `CFG-101`; a file that has it already is still read (the first layer owns the name), and the editor lets you save only after the duplicate is gone. A namespace below that of another layer (`Shop` in one, `Shop.Data` in another) stays allowed as an exception. List outer layers first: the dependency map draws them on top, one row per layer. Layers apply at the next scan. A layer may also list the layers it is allowed to depend on: `may_use = ["Domain"]`. A dependency on a layer that is not listed counts as a violation on the [dependency map](dependency-map.md). Without `may_use` a layer has no limit; an empty list means it may use no other layer; an unknown layer name is refused with `CFG-101`. Without layers the explorer groups everything under an empty layer and the map is empty.
 
 ### Setting layers in the UI
 
@@ -307,7 +307,7 @@ namespaces = ["Shop.Infrastructure", "Shop.Data"]
 
 You do not have to write the file by hand. The screen **Layers** (left bar; also through the hint in the explorer and on the empty dependency map) shows the namespaces of the last scan as a tree.
 
-1. Tick the namespaces that belong together. A tick counts with everything below it.
+1. Tick the namespaces that belong together. A tick counts with everything below it. A namespace that a layer has already is greyed out and locked; take it out of that layer first if it should go to another.
 2. Name the layer and create it.
 3. Reordering, renaming and taking namespaces out is done in the list on the right.
 4. **Save and scan again** writes the `[[layers]]` blocks into the `.codeskimr.toml` of your project folder and scans the project again. After that the layers apply.

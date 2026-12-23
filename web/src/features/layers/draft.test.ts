@@ -3,6 +3,7 @@ import {
   addLayer,
   addToLayer,
   covers,
+  holderOf,
   isValid,
   levelChoice,
   levelOfChoice,
@@ -39,10 +40,23 @@ describe("covers and ownerOf", () => {
 });
 
 describe("changing the layers", () => {
-  it("makes a layer from a choice, trims its name and takes the prefix from others", () => {
+  it("makes a layer from a choice, trims its name and leaves the prefixes of others locked", () => {
     const next = addLayer(LAYERS, "  cli ", ["crates::cli", "crates::app"]);
-    expect(next[2]).toEqual({ name: "cli", namespaces: ["crates::cli", "crates::app"] });
-    expect(next[0]?.namespaces).toEqual([]);
+    expect(next[2]).toEqual({ name: "cli", namespaces: ["crates::cli"] });
+    expect(next[0]?.namespaces).toEqual(["crates::app"]);
+  });
+
+  it("locks a prefix that a layer lists exactly, below and above it stays free", () => {
+    expect(holderOf(LAYERS, "crates::app")).toBe("app");
+    expect(holderOf(LAYERS, "crates::app::ui")).toBeNull();
+    expect(holderOf(LAYERS, "crates")).toBeNull();
+    const below = addToLayer(LAYERS, 1, ["crates::app::ui", "crates::app"]);
+    expect(below[1]?.namespaces).toEqual(["crates::domain", "crates::app::ui"]);
+  });
+
+  it("is not valid when two layers list the very same prefix", () => {
+    expect(isValid([LAYERS[0]!, { name: "x", namespaces: ["crates::app"] }])).toBe(false);
+    expect(isValid([LAYERS[0]!, { name: "x", namespaces: ["crates::app::ui"] }])).toBe(true);
   });
 
   it("does not add a prefix twice and drops what a wider prefix covers", () => {

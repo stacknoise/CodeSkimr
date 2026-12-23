@@ -106,7 +106,11 @@ fn invalid_layers_leave_the_file_alone() {
         { "name": "a", "namespaces": ["Demo"] },
         { "name": "a", "namespaces": ["Other"] },
     ]);
-    for layers in [twice, json!([{ "name": "a", "namespaces": [] }])] {
+    let shared = json!([
+        { "name": "a", "namespaces": ["Demo"] },
+        { "name": "b", "namespaces": ["Other", "Demo"] },
+    ]);
+    for layers in [twice, shared, json!([{ "name": "a", "namespaces": [] }])] {
         let input = json!({ "project": project, "layers": layers });
         assert_eq!(fixture.call("layers.set", input), Err("CFG-101"));
     }

@@ -353,14 +353,14 @@
       "at": "52:38",
       "from": "declarations::shapes::Point::new",
       "kind": "type_use",
-      "receiver": null,
+      "receiver": "own",
       "target": "Self"
     },
     {
       "at": "53:12",
       "from": "declarations::shapes::Point::new",
       "kind": "type_use",
-      "receiver": null,
+      "receiver": "own",
       "target": "Self"
     },
     {
@@ -402,7 +402,14 @@
       "at": "56:49",
       "from": "declarations::shapes::Point::shifted",
       "kind": "type_use",
-      "receiver": null,
+      "receiver": "own",
+      "target": "Self"
+    },
+    {
+      "at": "57:12",
+      "from": "declarations::shapes::Point::shifted",
+      "kind": "type_use",
+      "receiver": "own",
       "target": "Self"
     },
     {
@@ -430,14 +437,14 @@
       "at": "66:33",
       "from": "declarations::shapes::Point::origin",
       "kind": "type_use",
-      "receiver": null,
+      "receiver": "own",
       "target": "Self"
     },
     {
       "at": "67:12",
       "from": "declarations::shapes::Point::origin",
       "kind": "type_use",
-      "receiver": null,
+      "receiver": "own",
       "target": "Self"
     },
     {

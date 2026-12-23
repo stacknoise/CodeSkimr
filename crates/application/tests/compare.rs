@@ -642,6 +642,48 @@ mod tests {
         assert!(answer.moved.items.iter().any(|one| one.by_shape));
     }
 
+    /// With several targets a moved symbol is looked up in the target snapshot it comes from
+    /// (ADR 0278): `New.Moved` is only in `MID`, so its usages are read there.
+    #[test]
+    fn a_moved_symbol_of_an_older_target_is_read_in_the_snapshot_it_comes_from() {
+        let mut world = world();
+        let function = |id: u64, name: &str| SymbolFact {
+            kind: SymbolKind::Function,
+            ..fact(id, name, "void Moved()", "m")
+        };
+        for (snapshot, moved) in [
+            (OLD, function(6, "Old.Moved")),
+            (MID, function(17, "New.Moved")),
+        ] {
+            world.source.facts.get_mut(&snapshot).unwrap().push(moved);
+        }
+        world
+            .usages
+            .of
+            .insert(6, vec![(4, "src/c.cs"), (9, "src/z.cs")]);
+        world.usages.of.insert(17, vec![(4, "src/c.cs")]);
+        let mut request = ask(Some(OLD), Some(NEW), true);
+        request.more_targets = vec![MID];
+        let answer = comparer(&world, LIMITS).compare(&request).unwrap();
+        let impact = answer
+            .impact
+            .expect("the usages are read with several targets");
+        let moved = impact
+            .symbols
+            .items
+            .iter()
+            .find(|one| one.subject.symbol.qualified_name.as_str() == "Old.Moved")
+            .expect("the move is an impact subject");
+        let status: Vec<UsageStatus> = moved.usages.items.iter().map(|u| u.status).collect();
+        assert_eq!(status, vec![UsageStatus::Adapted, UsageStatus::NotTouched]);
+        let asked = world.usages.asked.lock().unwrap().clone();
+        assert!(
+            asked
+                .iter()
+                .any(|(snapshot, symbol, _)| (*snapshot, *symbol) == (MID, 17))
+        );
+    }
+
     /// The rule `orders` links the TypeScript callers 6 and 5 to the provider 2 (`App.Sig`).
     struct Linked;
 

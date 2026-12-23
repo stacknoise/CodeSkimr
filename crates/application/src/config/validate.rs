@@ -299,11 +299,10 @@ fn check_layers(config: &Config) -> Result<(), ConfigError> {
     let each_valid = config.layers.iter().all(|rule| {
         !rule.namespaces.is_empty() && rule.to_layer().is_some() && seen.insert(rule.name.as_str())
     });
-    if each_valid && config.layers.iter().all(|rule| rule.uses_only(&seen)) {
-        Ok(())
-    } else {
-        fail(keys::LAYERS, Violation::MustBeLayerRule)
+    if !(each_valid && config.layers.iter().all(|rule| rule.uses_only(&seen))) {
+        return fail(keys::LAYERS, Violation::MustBeLayerRule);
     }
+    Ok(())
 }
 
 fn check_unused(config: &Config) -> Result<(), ConfigError> {

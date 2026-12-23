@@ -7,7 +7,7 @@ layers-no-project = Wähle zuerst ein Projekt, dessen Schichten du festlegen wil
 layers-not-scanned = Das Projekt wurde noch nicht gescannt, es gibt noch keine Namensräume zur Auswahl. Scanne es zuerst.
 layers-load-failed = Die Schichten des Projekts konnten nicht gelesen werden.
 layers-namespaces-title = Erkannte Namensräume
-layers-namespaces-note = Ein Haken wählt den Namensraum samt allem darunter aus.
+layers-namespaces-note = Ein Haken wählt den Namensraum samt allem darunter aus. Ein Namensraum, den schon eine Schicht hat, ist gesperrt: er gehört nur zu einer Schicht.
 layers-namespaces-empty = Der letzte Snapshot hat keine Namensräume gefunden.
 layers-types = { $count ->
     [one] { NUMBER($count) } Typ
@@ -35,7 +35,7 @@ layers-remove-namespace = { $name } aus der Schicht nehmen
 layers-save = Speichern und neu scannen
 layers-saving = Speichere und scanne
 layers-reset = Änderungen verwerfen
-layers-invalid = Jede Schicht braucht einen eigenen Namen und mindestens einen Namensraum.
+layers-invalid = Jede Schicht braucht einen eigenen Namen und mindestens einen Namensraum, und kein Namensraum darf in zwei Schichten stehen.
 layers-saved = Gespeichert. Der neue Scan ist fertig.
 layers-draft-kept = Dein ungespeicherter Entwurf von vorhin ist wieder da.
 layers-file-note = Beim Speichern werden nur die [[layers]]-Blöcke der Datei ersetzt; die Erlaubnisse „may_use“ bleiben für gleichnamige Schichten erhalten. Kommentare innerhalb der alten Blöcke gehen verloren.
