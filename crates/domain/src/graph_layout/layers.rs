@@ -106,6 +106,15 @@ impl Layered {
         if downward { &self.up } else { &self.down }
     }
 
+    /// The neighbours in both neighbouring rows, above first.
+    pub fn neighbours(&self) -> Vec<Vec<usize>> {
+        self.up
+            .iter()
+            .zip(&self.down)
+            .map(|(above, below)| above.iter().chain(below).copied().collect())
+            .collect()
+    }
+
     /// Nodes of one row.
     pub fn row(&self, index: usize) -> &[usize] {
         list(&self.layers, index)

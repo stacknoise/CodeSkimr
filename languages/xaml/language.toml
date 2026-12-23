@@ -5,7 +5,11 @@
 # receiver, so they are never more than probable. Step 2 adds the classes that markup
 # names: elements with a namespace prefix (`<local:Converter x:Key="..."/>`), `TargetType`,
 # `DataType`, `{x:Type local:Name}` and `{TemplateBinding Name}`. Resource keys and `x:Name` fields
-# are no C# symbols, so they stay unread.
+# are no C# symbols, so they stay unread. The completion (addendum 2026-12-23) reads more event
+# names, the properties that markup sets (on elements with a prefix of their own, in `Setter` and
+# as attached properties), `{x:Static local:Type.Member}`, markup extensions of the project
+# (`{local:Total}` is the class `Total` or `TotalExtension`), the path of a binding behind other
+# keys (`{Binding Mode=OneWay, Path=Title}`), casts and the arguments of a function binding.
 id = "xaml"
 family = "csharp"
 grammar = "xml"
@@ -25,12 +29,14 @@ open = "{x:Bind "
 close = [",", "}"]
 path_key = "Path="
 separator = "."
+scan = true
 
 [[value_names.forms]]
 open = "{Binding "
 close = [",", "}"]
 path_key = "Path="
 separator = "."
+scan = true
 
 [[value_names.forms]]
 open = "{TemplateBinding "
@@ -41,6 +47,20 @@ separator = "."
 open = "{x:Type "
 close = ["}"]
 separator = "."
+
+[[value_names.forms]]
+open = "{x:Static "
+close = [",", "}"]
+separator = "."
+
+# A markup extension of the project: `{local:Total}` names the class `Total` or `TotalExtension`.
+# The expressions that the forms above and the framework read are no such extension.
+[[value_names.forms]]
+open = "{"
+except_prefix = ["{x:", "{Binding", "{StaticResource", "{DynamicResource", "{ThemeResource", "{TemplateBinding", "{RelativeSource", "{}"]
+close = [" ", ",", "}"]
+separator = "."
+suffix = "Extension"
 
 [[value_names.forms]]
 open = ""

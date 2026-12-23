@@ -1,4 +1,5 @@
 import { createEffect, createMemo, For, on, onCleanup, Show } from "solid-js";
+import { useLiveRefresh } from "../../shared/live/refresh";
 import { t } from "../../shared/i18n/i18n";
 import type { MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -140,13 +141,9 @@ function Charts(props: { report: DriftReport }) {
   );
 }
 
-/** The architecture drift of the open project (ADR 0219): charts of the layer violations, the
- * cycles and the coupling from scan to scan with markers for a new program version and for changed
- * rules, and a table of the figures now, 30 days and 6 months ago. */
-export function DriftScreen() {
-  const project = createMemo(() => activeProject());
-  const name = () => projects().find((row) => row.id === project())?.name;
-  void refreshProjects();
+/** Reads the drift when the project, the window or the grouping changes, and again when a scan
+ * ends while the screen is open. */
+function useDriftLoading(project: () => number | null): void {
   createEffect(
     on([project, driftWindow, driftGrouping], ([id]) => {
       if (id !== null) {
@@ -154,6 +151,17 @@ export function DriftScreen() {
       }
     }),
   );
+  useLiveRefresh(project, (id) => loadDrift(id, true));
+}
+
+/** The architecture drift of the open project (ADR 0219): charts of the layer violations, the
+ * cycles and the coupling from scan to scan with markers for a new program version and for changed
+ * rules, and a table of the figures now, 30 days and 6 months ago. */
+export function DriftScreen() {
+  const project = createMemo(() => activeProject());
+  const name = () => projects().find((row) => row.id === project())?.name;
+  void refreshProjects();
+  useDriftLoading(project);
   onCleanup(resetDrift);
   return (
     <section class={styles.screen}>

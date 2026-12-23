@@ -122,6 +122,14 @@ pub const MIN_LIMIT: u32 = 1;
 
 /// Parameter of an error: the project id.
 pub const PARAM_PROJECT: &str = "project";
+/// The argument that names the older state by branch, tag or commit.
+pub const PARAM_SINCE: &str = "since";
+/// The start of `since` that names a tag.
+pub const SINCE_PREFIX_TAG: &str = "tag:";
+/// The start of `since` that names a commit.
+pub const SINCE_PREFIX_COMMIT: &str = "commit:";
+/// The start of `since` that names a branch.
+pub const SINCE_PREFIX_BRANCH: &str = "branch:";
 /// Parameter of an error: the symbol the caller named.
 pub const PARAM_SYMBOL: &str = "symbol";
 /// Parameter of an error: what is wrong with an argument.

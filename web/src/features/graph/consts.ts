@@ -492,3 +492,8 @@ export const VIEW_SAVE_MS = 250;
  * the text that joins the two modules of a dependency into the key of its list (ADR 0157). */
 export const PLACES_VIEW_NAME = "graph.places";
 export const PLACES_KEY_JOIN = " → ";
+
+/** The parts of the key of a mark on the map: the kind, then the names, joined by `KEY_JOIN`. */
+export const BOX_PART = "box";
+export const LINK_PART = "link";
+export const KEY_JOIN = "\u0001";

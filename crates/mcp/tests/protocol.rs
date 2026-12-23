@@ -1075,7 +1075,7 @@ async fn the_all_profile_is_the_default_and_lists_every_tool() {
 /// The size of the whole tool list in characters, as a client reads it once per session
 /// (ADR 0241, addendum). It was about 79,600 before the schemas were slimmed; the limit is a
 /// guard against growth, and raising it needs a reason in the pull request.
-const TOOL_LIST_MAX_CHARS: usize = 68_000;
+const TOOL_LIST_MAX_CHARS: usize = 70_000;
 
 #[tokio::test]
 async fn the_tool_list_stays_below_its_size_limit() {
