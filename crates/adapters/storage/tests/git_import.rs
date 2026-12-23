@@ -278,6 +278,14 @@ fn the_tickets_are_counted_and_the_commits_of_a_ticket_come_with_their_files() {
         .collect();
     assert_eq!(names, [("#12", 2), ("ABC-7", 1)]);
     assert_eq!(store.git_tickets(PROJECT, 1).unwrap().len(), 1);
+    let sizes: Vec<_> = tickets.iter().map(|t| (t.files, t.authors)).collect();
+    assert_eq!(sizes, [(3, 1), (2, 1)], "files and people are counted once");
+    let titles: Vec<_> = tickets.iter().map(|t| t.title.as_str()).collect();
+    assert_eq!(
+        titles,
+        ["fix #12", "again #12 and ABC-7"],
+        "the title is the subject of the oldest commit"
+    );
 
     let commits = store.git_ticket_commits(PROJECT, "#12", 10).unwrap();
     assert_eq!(commits.len(), 2);

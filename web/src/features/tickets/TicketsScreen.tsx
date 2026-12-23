@@ -35,14 +35,18 @@ const columns = createTableColumns(
 
 /** The value a ticket has in a column, for the sort. */
 function valueOf(row: TicketRow, column: string): string | number {
-  return column === TICKET_COLUMN.commits
-    ? row.commits
-    : column === TICKET_COLUMN.last
-      ? row.last
-      : row.ticket;
+  const numbers: Record<string, number> = {
+    [TICKET_COLUMN.commits]: row.commits,
+    [TICKET_COLUMN.files]: row.files,
+    [TICKET_COLUMN.last]: row.last,
+    [TICKET_COLUMN.authors]: row.authors,
+  };
+  return numbers[column] ?? row.ticket;
 }
 
-/** One row: the number as the button that opens its commits, how many commits name it, and when. */
+/** One row: the number as the button that opens its commits, what the oldest commit called it, and
+ * how many commits, files and people it has and when it was last named. The title is text of a
+ * foreign repository: shown as text. */
 function TicketLine(props: { row: TicketRow }) {
   return (
     <tr class={chosenTicket() === props.row.ticket ? styles.chosen : undefined}>
@@ -54,9 +58,14 @@ function TicketLine(props: { row: TicketRow }) {
         >
           {props.row.ticket}
         </BareButton>
+        <span class={styles.title} title={props.row.title}>
+          {props.row.title}
+        </span>
       </td>
       <td>{count(props.row.commits, currentLanguage())}</td>
+      <td>{count(props.row.files, currentLanguage())}</td>
       <td>{ago(props.row.last, Date.now(), currentLanguage())}</td>
+      <td>{t(I18N_KEYS.TICKETS_AUTHORS, { count: props.row.authors })}</td>
     </tr>
   );
 }

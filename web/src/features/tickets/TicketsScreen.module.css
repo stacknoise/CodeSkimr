@@ -103,3 +103,13 @@
     margin: 0;
     font-size: var(--font-size-body);
 }
+
+.title {
+    display: inline-block;
+    max-width: 360px;
+    margin-left: var(--space-8);
+    overflow: hidden;
+    vertical-align: bottom;
+    text-overflow: ellipsis;
+    color: var(--muted);
+}

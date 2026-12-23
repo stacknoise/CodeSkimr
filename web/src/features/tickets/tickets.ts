@@ -10,6 +10,12 @@ export interface TicketRow {
   commits: number;
   /** When the newest commit with it was made, in seconds since 1970. */
   last: number;
+  /** How many different files those commits changed. */
+  files: number;
+  /** How many different people wrote them; only the number. */
+  authors: number;
+  /** The subject of the oldest commit with it, text of a foreign repository. */
+  title: string;
 }
 
 /** One file a commit changed. */

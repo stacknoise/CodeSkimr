@@ -1699,8 +1699,11 @@ pub const EXPLAIN_ANSWER_SEARCH: &str = "SELECT a.qualified_name, a.path, a.outp
 /// The commits that changed a file, newest first, with author, lines and tickets: path, limit.
 /// The tickets are joined with a blank, which no ticket number holds.
 pub const GIT_FILE_COMMITS: &str = "SELECT c.hash, c.committed, c.subject, a.pseudonym, a.display_name, f.added, f.removed, f.ranges, (SELECT group_concat(t.ticket, ' ') FROM git_tickets t WHERE t.commit_hash = c.hash) FROM git_file_changes f JOIN git_commits c ON c.hash = f.commit_hash JOIN git_authors a ON a.key = c.author_key WHERE f.path = ?1 ORDER BY c.committed DESC, c.hash LIMIT ?2";
-/// The tickets named by stored commits, the newest first, with the number of commits: limit.
-pub const GIT_TICKETS: &str = "SELECT t.ticket, COUNT(*), MAX(c.committed) FROM git_tickets t JOIN git_commits c ON c.hash = t.commit_hash GROUP BY t.ticket ORDER BY MAX(c.committed) DESC, t.ticket LIMIT ?1";
+/// The tickets named by stored commits, the newest first, with the number of commits, the last
+/// commit, the number of files and of authors, and the subject of the oldest commit (the time is
+/// put in front of the subject so that `MIN` picks the oldest): limit. The list is cut first, so
+/// that the files are joined only for the tickets that are answered.
+pub const GIT_TICKETS: &str = "SELECT l.ticket, COUNT(DISTINCT c.hash), MAX(c.committed), COUNT(DISTINCT f.path), COUNT(DISTINCT c.author_key), substr(MIN(printf('%020d%s', c.committed, c.subject)), 21) FROM (SELECT t.ticket AS ticket FROM git_tickets t JOIN git_commits c ON c.hash = t.commit_hash GROUP BY t.ticket ORDER BY MAX(c.committed) DESC, t.ticket LIMIT ?1) l JOIN git_tickets t ON t.ticket = l.ticket JOIN git_commits c ON c.hash = t.commit_hash LEFT JOIN git_file_changes f ON f.commit_hash = c.hash GROUP BY l.ticket ORDER BY MAX(c.committed) DESC, l.ticket";
 /// The commits that name a ticket, newest first, with author and all their tickets: ticket, limit.
 pub const GIT_TICKET_COMMITS: &str = "SELECT c.hash, c.committed, c.subject, a.pseudonym, a.display_name, (SELECT group_concat(u.ticket, ' ') FROM git_tickets u WHERE u.commit_hash = c.hash) FROM git_tickets t JOIN git_commits c ON c.hash = t.commit_hash JOIN git_authors a ON a.key = c.author_key WHERE t.ticket = ?1 ORDER BY c.committed DESC, c.hash LIMIT ?2";
 /// The files a commit changed: commit hash.
