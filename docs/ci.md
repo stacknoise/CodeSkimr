@@ -9,7 +9,7 @@ These names must be entered as required status checks in the ruleset `main` (nam
 
 | Check | What it does | Blueprint |
 |---|---|---|
-| `pr-title` | PR title follows Conventional Commits | CLAUDE.md rule 3 |
+| `pr-title` | PR title follows Conventional Commits; own workflow `pr-title.yml`, so a rename or a new description does not restart `ci.yml` | CLAUDE.md rule 3 |
 | `fmt` | `cargo fmt --check`, `prettier --check` once `web/` exists | 17.3 (1) |
 | `clippy` | clippy with workspace lints, warnings are errors | 17.3 (2) |
 | `test` | `cargo test --workspace`, then the credential store tests against a real Secret Service (`gnome-keyring` inside `dbus-run-session`, switch `CODESKIMR_REAL_KEYSTORE`, issue #197) | 17.3 (8), 12.2 |
@@ -29,6 +29,10 @@ These names must be entered as required status checks in the ruleset `main` (nam
 
 The placeholder `e2e` passes with a clearly printed "NOT ACTIVE YET" notice.
 As soon as `web/package.json` appears, the job fails on purpose until it is wired up, so a placeholder cannot be forgotten.
+
+## Run time and queue (December 2026)
+
+The runners are shared by all open pull requests, so the minutes of the longest jobs (`test`, `e2e`) set how long a pull request waits. Measures that shorten them: `[profile.dev.package."*"] opt-level = 2` in `Cargo.toml` (libraries of others optimised in test builds), three Playwright workers in `e2e` (one server and one data folder per worker), and `pr-title` in its own workflow, so editing a title or description no longer restarts the run. More jobs in parallel would not help: the number of concurrent runners is the bottleneck.
 
 ## Scheduled runs and the merge queue (ADR 0165)
 

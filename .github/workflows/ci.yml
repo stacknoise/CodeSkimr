@@ -1,6 +1,6 @@
 # CI pipeline (blueprint 17.3). Every job name below is a required check in the ruleset, except
 # `container engine (docker)`, `container engine (podman)` (issue #1378) and `accuracy tools` (issue #1627), not required yet:
-# pr-title, fmt, clippy, test, deps, build (ubuntu-latest), build (windows-latest),
+# pr-title (own workflow pr-title.yml, same name), fmt, clippy, test, deps, build (ubuntu-latest), build (windows-latest),
 # build (macos-latest), architecture, duplicates, literals, codegen, bench, e2e. `build (macos-latest)` is a placeholder while macOS is paused.
 # Never rename a job without telling the product owner; the ruleset matches by name.
 # ADR 0165: `bench` measures nightly (bench-nightly.yml), here it is skipped, and a skipped job counts as passed.
@@ -9,8 +9,9 @@ name: CI
 
 on:
   pull_request:
-    # edited: re-check the PR title after a rename (pr-title would stay red otherwise).
-    types: [opened, synchronize, reopened, edited]
+    # No `edited` here: a new title or description must not stop and restart the whole run. The check
+    # `pr-title` lives in pr-title.yml, which reacts to `edited`.
+    types: [opened, synchronize, reopened]
   # The merge queue checks "main plus the PRs ahead" with the same jobs (docs/ci.md).
   merge_group:
     types: [checks_requested]
@@ -35,26 +36,6 @@ defaults:
     shell: bash
 
 jobs:
-  pr-title:
-    name: pr-title
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      pull-requests: read
-    steps:
-      # Conventional Commits, because the squash-merged PR title becomes the commit (CLAUDE.md rule 3).
-      - uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
-        with:
-          types: |
-            feat
-            fix
-            refactor
-            test
-            docs
-            chore
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
   fmt:
     name: fmt
     runs-on: ubuntu-latest
@@ -563,11 +544,13 @@ jobs:
           cache-dependency-path: web/package-lock.json
       # The tests start the real server over an in-memory keystore (crates/app/src/e2e.rs) and drive
       # the built UI with Chromium: launch code, token, content security policy, themes.
+      # Three workers share the four cores of the runner (own server and data folder each): the same one
+      # runner, a third of the time, so fewer runner minutes are used and the queue moves faster.
       - name: End-to-end tests of the UI
         run: |
           cd web
           npm ci
           npm run build
           npx playwright install --with-deps chromium
-          npm run e2e -- --trace off
+          npm run e2e -- --trace off --workers=3
       # Visual tests of every screen in all three themes (blueprint 17.1) come with the screens.
