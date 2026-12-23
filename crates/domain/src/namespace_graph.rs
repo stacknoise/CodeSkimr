@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use crate::consts::{
-    MODULE_NAME_SEPARATOR, NAME_SEPARATOR, ROOT_MODULE_NAME, SOURCE_FOLDER_SEGMENT,
+    FOUND_NAME, MODULE_NAME_SEPARATOR, NAME_SEPARATOR, ROOT_MODULE_NAME, SOURCE_FOLDER_SEGMENT,
 };
 use crate::qualified_name::QualifiedName;
 use crate::symbol::{SymbolId, SymbolKind};
@@ -197,7 +197,7 @@ impl NamespaceGraph {
 /// Whether a proper prefix of `name`, up to a separator, satisfies `has`; a module that keeps the
 /// source folder in its name counts for the shortened prefix (ADR 0282).
 fn has_enclosing(name: &str, has: impl Fn(&str) -> bool) -> bool {
-    enclosing_by(name, &|prefix| has(prefix).then_some("")).is_some()
+    enclosing_by(name, &|prefix| has(prefix).then_some(FOUND_NAME)).is_some()
 }
 
 /// Tells the symbols of the module `(root)` from the others by name, without borrowing the graph

@@ -76,6 +76,9 @@ pub const ROOT_MODULE_NAME: &str = "(root)";
 /// The folder that a Rust module name keeps and the names inside the module leave out (ADR 0052).
 pub const SOURCE_FOLDER_SEGMENT: &str = "src";
 
+/// The answer of a name lookup that only tells whether a name was found, not which one.
+pub const FOUND_NAME: &str = "found";
+
 /// Start of the neutral names that a suggestion gives to layers (ADR 0145): `layer-1`, `layer-2` ...
 pub const LAYER_NAME_PREFIX: &str = "layer-";
 
