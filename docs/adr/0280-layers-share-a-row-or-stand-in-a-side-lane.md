@@ -19,5 +19,9 @@ The order of the `[[layers]]` decides two things today: which layer owns a name 
 
 - Existing project files and databases work unchanged. A project with levels written by this version and read by an older one fails to read the file; the file has to be edited by hand there.
 - `layer_map` returns `side` next to `names` and `layout`; code that reads the boxes of `graph.layers` finds the side boxes after the rows (rank after the last row).
+- `BandOut.rank` is the rank of the boxes in the layout (rows counted by their level), no longer the position of the layer in the list. The colour of a row follows the rank, so a layer without boxes (no namespace matched) takes no row of its own any more; files without `level` that have no such layer draw as before.
+- The arrows (`links`) to a side layer end at its box in the column, because the box of a side layer is a normal box of the layout (checked by eye on the built map, Mock 142 B, and by the `graph_wrap` tests).
+- MCP: `get_architecture` and `edit_architecture` do not show or write `level` yet. `edit_architecture` keeps the level of a layer that keeps its name (`with_exact_layers_keeping_levels`); a renamed layer loses it. A level in the MCP tools is a later package.
+- A layer without `level` at list place 2 stands in row 3; if another layer has `level = 3`, both share that row. The preview of the editor shows this, the manual says it at the field "Lage".
 - No new dependency; one migration.
 - Open for later packages: the layers picture, the matrix groups, and "Suggest layers" proposing parallel layers for namespaces that do not use each other.
