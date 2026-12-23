@@ -6,6 +6,7 @@ import {
   MOVE_ARROW,
   REASON,
   BY_SHAPE_PILL,
+  IN_BETWEEN_PILL,
   REASON_PILL,
   ROW_KEY,
   SIGN,
@@ -309,6 +310,11 @@ function reasonPills(reasons: readonly string[]): PillSpec[] {
   return reasons.flatMap((reason) => REASON_PILL[reason] ?? []);
 }
 
+/** The pill of a symbol that was only in between, as a list of at most one (ADR 0278). */
+function betweenPill(symbol: SymbolOut, between: ReadonlySet<string>): PillSpec[] {
+  return between.has(symbol.qualified_name) ? [IN_BETWEEN_PILL] : [];
+}
+
 /** The pill for what happened to a symbol, as a list of at most one. */
 function causePill(cause: string): PillSpec[] {
   const pill = CAUSE_PILL[cause];
@@ -336,10 +342,10 @@ function compareFacts(cause: string, symbol: SymbolOut): RowFacts {
   };
 }
 
-function plainRow(cause: PlainCause, symbol: SymbolOut): CompareRow {
+function plainRow(cause: PlainCause, symbol: SymbolOut, between: ReadonlySet<string>): CompareRow {
   return {
     key: `${cause}:${symbol.id}`,
-    pills: causePill(cause),
+    pills: [...causePill(cause), ...betweenPill(symbol, between)],
     name: symbol.qualified_name,
     kind: symbol.kind,
     signature: symbol.signature,
@@ -349,7 +355,11 @@ function plainRow(cause: PlainCause, symbol: SymbolOut): CompareRow {
   };
 }
 
-function matchedRow(kind: MatchedCause, matched: MatchedOut): CompareRow {
+function matchedRow(
+  kind: MatchedCause,
+  matched: MatchedOut,
+  between: ReadonlySet<string>,
+): CompareRow {
   const moved = kind === CAUSE_MOVED;
   return {
     key: `${kind}:${matched.target.id}`,
@@ -357,6 +367,7 @@ function matchedRow(kind: MatchedCause, matched: MatchedOut): CompareRow {
       ...(moved ? causePill(CAUSE_MOVED) : []),
       ...(matched.by_shape ? [BY_SHAPE_PILL] : []),
       ...reasonPills(matched.reasons),
+      ...betweenPill(matched.target, between),
     ],
     name: matched.target.qualified_name,
     kind: matched.target.kind,
@@ -369,11 +380,12 @@ function matchedRow(kind: MatchedCause, matched: MatchedOut): CompareRow {
 
 /** The rows of the list of the comparison, in the order of the mock: removed, changed, moved, new. */
 export function compareRows(answer: ChangeAnswer): CompareRow[] {
+  const between = new Set(answer.in_between ?? []);
   return [
-    ...answer.removed.items.map((symbol) => plainRow(CAUSE.removed, symbol)),
-    ...answer.changed.items.map((matched) => matchedRow(CAUSE.changed, matched)),
-    ...answer.moved.items.map((matched) => matchedRow(CAUSE_MOVED, matched)),
-    ...answer.added.items.map((symbol) => plainRow(CAUSE.added, symbol)),
+    ...answer.removed.items.map((symbol) => plainRow(CAUSE.removed, symbol, between)),
+    ...answer.changed.items.map((matched) => matchedRow(CAUSE.changed, matched, between)),
+    ...answer.moved.items.map((matched) => matchedRow(CAUSE_MOVED, matched, between)),
+    ...answer.added.items.map((symbol) => plainRow(CAUSE.added, symbol, between)),
   ];
 }
 

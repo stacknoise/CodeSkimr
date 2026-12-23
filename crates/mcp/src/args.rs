@@ -299,6 +299,9 @@ pub struct DiffArgs {
     pub since: Option<String>,
     /// Snapshot id of the newer scan; the newest scan if left out.
     pub target: Option<u64>,
+    /// More target snapshots.
+    #[serde(default)]
+    pub more_targets: Vec<u64>,
     /// Whether to add the metric changes (ADR 0114) under `metrics`: the objects that got worse
     /// and those that got better by complexity, maintainability, lines and coupling; `false` if
     /// left out.
@@ -309,8 +312,8 @@ pub struct DiffArgs {
     /// Whether test code counts in the metric changes; `false` if left out. Counts only with
     /// `metrics: true`.
     pub include_tests: Option<bool>,
-    /// Only symbols whose qualified name contains this text, ignoring case. The filters are
-    /// applied before the lists are cut, so they find every hit of a large difference.
+    /// Only symbols whose qualified name contains this text, ignoring case. Filters apply before
+    /// the lists are cut.
     pub name: Option<String>,
     /// Only symbols to which this happened: `added`, `changed`, `removed` or `moved`.
     pub cause: Option<String>,
@@ -327,6 +330,36 @@ pub struct DiffArgs {
     /// How many symbols of each list are skipped, to read the next page: the `next_offset` of the
     /// answer; 0 if left out. The usages of a symbol are not paged.
     pub offset: Option<u32>,
+}
+
+impl DiffArgs {
+    /// The filter the arguments name.
+    ///
+    /// # Errors
+    /// `API-101` for a cause or a kind that is not known.
+    pub fn change_filter(
+        &self,
+    ) -> Result<codeskimr_domain::ChangeFilter, codeskimr_application::error::CodedError> {
+        codeskimr_application::compare::change_filter(
+            codeskimr_application::compare::FilterWanted {
+                name: self.name.as_deref(),
+                cause: self.cause.as_deref(),
+                kind: self.kind.as_deref(),
+                public_only: self.public_only == Some(true),
+                only_open: self.only_open == Some(true),
+            },
+        )
+    }
+
+    /// The further target snapshots as ids (ADR 0278).
+    #[must_use]
+    pub fn more_snapshots(&self) -> Vec<codeskimr_domain::SnapshotId> {
+        self.more_targets
+            .iter()
+            .copied()
+            .map(codeskimr_domain::SnapshotId::new)
+            .collect()
+    }
 }
 
 /// Arguments of `verify_change`.

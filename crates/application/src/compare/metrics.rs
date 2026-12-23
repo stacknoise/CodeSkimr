@@ -130,7 +130,10 @@ impl ScanComparer {
         };
         let (before, after) = (facts(base.snapshot)?, facts(target.snapshot)?);
         let changes = compare_metrics(&before, &after, &self.rules.limits);
-        self.still_retained(request.project, (base.snapshot, target.snapshot))?;
+        self.still_retained(
+            request.project,
+            [base.snapshot, target.snapshot].into_iter(),
+        )?;
         let side = |direction| {
             self.side(
                 &changes,

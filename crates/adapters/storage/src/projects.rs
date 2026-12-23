@@ -10,15 +10,15 @@ use codeskimr_application::ports::{
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     BranchName, ContentHash, CredentialId, FileId, FolderPath, GitUrl, LanguageId, Layer,
-    LayerName, Loc, Project, ProjectId, ProjectName, ProjectSource, QualifiedName, Reference,
-    RelativePath, Scope, SnapshotId, SourceFile, SymbolId, SymbolPair,
+    LayerLevel, LayerName, Loc, Project, ProjectId, ProjectName, ProjectSource, QualifiedName,
+    Reference, RelativePath, Scope, SnapshotId, SourceFile, SymbolId, SymbolPair,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::codec::{Cols, column_int, id_from, ordinals, rows_of_snapshot, small_from};
 use crate::consts::{
-    FIRST_PROJECT_ID, ID_STEP, NO_BRANCH, NO_CREDENTIAL, PROGRAM_VERSION, SOURCE_FOLDER,
-    SOURCE_GIT, SUB_LOCATION_SEPARATOR,
+    FIRST_PROJECT_ID, ID_STEP, NO_BRANCH, NO_CREDENTIAL, PROGRAM_VERSION, SIDE_LEVEL_COLUMN,
+    SOURCE_FOLDER, SOURCE_GIT, SUB_LOCATION_SEPARATOR,
 };
 use crate::error::{StorageError, StorageResult};
 use crate::pending;
@@ -286,7 +286,8 @@ fn save_layer(conn: &Connection, project: i64, position: i64, layer: &Layer) -> 
             project,
             position,
             layer.name.as_str(),
-            layer.may_use.is_some()
+            layer.may_use.is_some(),
+            level_column(layer.level)
         ],
     )?;
     for (index, used) in ordinals().zip(layer.may_use.iter().flatten()) {
@@ -302,6 +303,22 @@ fn save_layer(conn: &Connection, project: i64, position: i64, layer: &Layer) -> 
         )?;
     }
     Ok(())
+}
+
+/// The column of a level: the row number, `SIDE_LEVEL_COLUMN` for the side lane, NULL for none.
+fn level_column(level: Option<LayerLevel>) -> Option<i64> {
+    level.map(|level| match level {
+        LayerLevel::Row(number) => i64::from(number),
+        LayerLevel::Side => SIDE_LEVEL_COLUMN,
+    })
+}
+
+/// The level a column holds; a value that is no row number is read as none.
+fn level_of(column: Option<i64>) -> Option<LayerLevel> {
+    match column? {
+        SIDE_LEVEL_COLUMN => Some(LayerLevel::Side),
+        number => u32::try_from(number).ok().map(LayerLevel::Row),
+    }
 }
 
 /// The layers of a project in their declared order.
@@ -320,6 +337,7 @@ pub fn load_layers(conn: &Connection, project: ProjectId) -> StorageResult<Vec<L
             } else {
                 None
             },
+            level: level_of(row.level),
         });
     }
     Ok(layers)
@@ -366,6 +384,7 @@ struct LayerRow {
     position: i64,
     name: String,
     restricted: bool,
+    level: Option<i64>,
 }
 
 impl LayerRow {
@@ -376,6 +395,7 @@ impl LayerRow {
             position: cols.take()?,
             name: cols.take()?,
             restricted: cols.take()?,
+            level: cols.take()?,
         })
     }
 }

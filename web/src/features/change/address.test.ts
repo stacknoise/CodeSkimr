@@ -32,6 +32,19 @@ describe("address of the screen Change", () => {
     expect(back.compareSort).toEqual({ column: "name", direction: "descending" });
   });
 
+  it("keeps the further scans of a target made of several snapshots", () => {
+    window.history.replaceState(null, "", "/change");
+    writeChangeAddress({
+      tab: TAB.compare,
+      filter: NO_FILTER,
+      picked: { base: 3, target: 7, more: [4, 5] },
+      impactSort: null,
+      compareSort: null,
+    });
+    expect(window.location.search).toContain("more=4%2C5");
+    expect(readChangeAddress().picked).toEqual({ base: 3, target: 7, more: [4, 5] });
+  });
+
   it("drops an unknown tab, a bad scan and a bad sort", () => {
     const address = readChangeAddress(new URLSearchParams("tab=x&base=-2&isort=name.up"));
     expect(address.tab).toBe(TAB.impact);

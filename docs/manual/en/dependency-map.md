@@ -28,6 +28,7 @@ Open **Dependencies** in the left bar. The level "Layers" and the view "Map" are
 ### Layout
 
 - One box per layer, one row per layer, outer layers on top (the order of your `[[layers]]`). The layer bands have a small gap between them.
+- Layers with the same level (`level` in the `[[layers]]` table, the field "Position" in the editor) stand side by side in one row under a shared band. A layer in the "side lane" (`level = "side"`) stands in a column of its own to the right of all rows. The position changes no rule: a dependency between two layers of one level is a violation if "may use" does not allow it. A layer without a level stands in the row of its place in the list plus one; if another layer already has that row number, both share the row. The preview in the editor shows where each layer lands.
 - The side panel at the right is always there: without a selection it says "Nothing selected" and the map does not jump when you select or clear a box.
 - A line between two boxes means "uses". Its label counts the references behind it.
 - If two layers use each other, the two lines run side by side, each with its own number.

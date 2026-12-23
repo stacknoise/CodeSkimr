@@ -24,10 +24,12 @@ import {
   PX,
   URL_CLOSE,
   URL_OPEN,
+  NO_INSET,
 } from "./consts";
 import {
   arrowInset,
   bandPlace,
+  drawnBands,
   edgeKind,
   lookKind,
   edgeLabelAt,
@@ -184,16 +186,17 @@ function ProbableEdge(props: {
 /** The bands behind the boxes, one per rank. */
 function Bands(props: { data: GraphData }) {
   return (
-    <For each={props.data.bands}>
+    <For each={drawnBands(props.data.bands)}>
       {(band) => {
         const place = () => bandPlace(band);
         return (
           <div
-            class={styles.band}
+            class={cx(styles.band, band.lane && styles.lane)}
             style={{
               top: place().y + PX,
               height: place().height + PX,
-              width: props.data.width + PX,
+              left: (band.x ?? NO_INSET) + PX,
+              width: (band.width ?? props.data.width) + PX,
               [BOX_COLOR_PROPERTY]: rankColor(band.rank),
             }}
           >

@@ -100,6 +100,7 @@ impl Fixture {
                 may_use: None,
                 name: LayerName::new(*name).unwrap(),
                 namespaces: vec![QualifiedName::new(*namespace).unwrap()],
+                level: None,
             })
             .collect();
         store.save_project(&stored).unwrap();
@@ -186,7 +187,7 @@ impl Fixture {
 }
 
 /// Every command of the registry, in the order the API lists them.
-const COMMAND_IDS: [&str; 181] = [
+const COMMAND_IDS: [&str; 182] = [
     "agent_setup.get",
     "alerts.dismiss",
     "alerts.dismiss_all",
@@ -267,6 +268,7 @@ const COMMAND_IDS: [&str; 181] = [
     "instructions.reject",
     "instructions.settings_get",
     "instructions.settings_set",
+    "instructions.waiting",
     "instructions.write",
     "jobs.cancel",
     "jobs.clear",

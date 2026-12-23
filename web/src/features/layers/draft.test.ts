@@ -4,12 +4,17 @@ import {
   addToLayer,
   covers,
   isValid,
+  levelChoice,
+  levelOfChoice,
+  levelRows,
   moveLayer,
   ownerOf,
   removeLayer,
   removeNamespace,
   renameLayer,
+  rowChoices,
   sameLayers,
+  setLevel,
 } from "./draft";
 
 const LAYERS = [
@@ -68,5 +73,41 @@ describe("isValid and sameLayers", () => {
   it("compares by content and order", () => {
     expect(sameLayers(LAYERS, [...LAYERS])).toBe(true);
     expect(sameLayers(LAYERS, [...LAYERS].reverse())).toBe(false);
+  });
+});
+
+describe("levels of layers (ADR 0280)", () => {
+  const FIVE = ["app", "adapters", "i18n", "domain", "web"].map((name) => ({
+    name,
+    namespaces: [name],
+  }));
+
+  it("groups layers of one level in one row and the side lane apart", () => {
+    const layers = setLevel(setLevel(setLevel(FIVE, 2, 2), 4, "side"), 3, 4);
+    expect(levelRows(layers)).toEqual({
+      rows: [
+        { number: 1, names: ["app"] },
+        { number: 2, names: ["adapters", "i18n"] },
+        { number: 4, names: ["domain"] },
+      ],
+      side: ["web"],
+    });
+  });
+
+  it("puts a layer without a level in the row of its place in the list", () => {
+    expect(levelRows(FIVE).rows.map((row) => row.number)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it("turns the value of the dropdown into a level and back", () => {
+    expect(levelOfChoice("own")).toBeNull();
+    expect(levelOfChoice("side")).toBe("side");
+    expect(levelOfChoice("3")).toBe(3);
+    expect(levelChoice({ name: "a", namespaces: [], level: null })).toBe("own");
+    expect(levelChoice({ name: "a", namespaces: [], level: "side" })).toBe("side");
+    expect(levelChoice({ name: "a", namespaces: [], level: 3 })).toBe("3");
+  });
+
+  it("offers a row for every layer and the one a layer has", () => {
+    expect(rowChoices(setLevel(FIVE, 0, 9))).toEqual([1, 2, 3, 4, 5, 9]);
   });
 });

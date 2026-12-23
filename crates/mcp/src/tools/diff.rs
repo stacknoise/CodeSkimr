@@ -1,8 +1,8 @@
 //! `impact_of_diff`: what the difference between two scans of the project hits (ADR 0097).
 
 use codeskimr_application::compare::{
-    BaseKind, ComparisonAnswer, ComparisonRequest, FilterWanted, ListWindow, MetricsAnswer,
-    MetricsWanted, ScanComparison, change_filter, metrics_request, resolve_base,
+    BaseKind, ComparisonAnswer, ComparisonRequest, ListWindow, MetricsAnswer, MetricsWanted,
+    ScanComparison, metrics_request, resolve_base,
 };
 use codeskimr_codes::i18n::COMPARE_DIRECT_ONLY_NOTE;
 use codeskimr_domain::{Principal, ProjectId, SnapshotId};
@@ -103,14 +103,9 @@ impl Tools {
             project: project.id,
             base,
             target: args.target.map(SnapshotId::new),
+            more_targets: args.more_snapshots(),
             with_impact: true,
-            filter: change_filter(FilterWanted {
-                name: args.name.as_deref(),
-                cause: args.cause.as_deref(),
-                kind: args.kind.as_deref(),
-                public_only: args.public_only == Some(true),
-                only_open: args.only_open == Some(true),
-            })?,
+            filter: args.change_filter()?,
             window: Some(ListWindow {
                 offset: window.offset,
                 limit: window.limit,

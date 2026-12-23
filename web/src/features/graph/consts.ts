@@ -493,6 +493,12 @@ export const VIEW_SAVE_MS = 250;
 export const PLACES_VIEW_NAME = "graph.places";
 export const PLACES_KEY_JOIN = " → ";
 
+/** Separates the names of the layers of one row on its stripe (ADR 0280). */
+export const BAND_NAME_SEPARATOR = " · ";
+
+/** The kinds of stripe that `drawnBands` keys apart: a row, shared by its layers, and the side lane. */
+export const BAND_KEY = { lane: "lane", row: "row" } as const;
+
 /** The parts of the key of a mark on the map: the kind, then the names, joined by `KEY_JOIN`. */
 export const BOX_PART = "box";
 export const LINK_PART = "link";

@@ -67,7 +67,11 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0061_git_history.sql"),
     include_str!("../migrations/0062_git_ticket_settings.sql"),
     include_str!("../migrations/0063_generic_arity.sql"),
+    include_str!("../migrations/0064_layer_level.sql"),
 ];
+
+/// The value of `layers.level` for a layer in the side lane (ADR 0280); row numbers start at 1.
+pub const SIDE_LEVEL_COLUMN: i64 = 0;
 
 /// The keys of the Git history settings in `project_settings` (ADR 0263).
 pub const SETTING_GIT_ENABLED: &str = "git_history_enabled";

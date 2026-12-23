@@ -18,6 +18,11 @@ change-view-run = Compare
 change-view-scan-option = Snapshot of { $time }
 change-view-scan-current = Current snapshot ({ $time })
 
+change-view-tab-one-target = This view cannot compare several target snapshots yet. Choose exactly two.
+change-view-kind-in-between = in between
+change-view-kind-in-between-hint = The symbol was only in an older one of the chosen target snapshots, not in the newest.
+change-view-more-targets = The target is made of { $count } more snapshots
+
 change-view-copy = Copy as Markdown
 change-view-copy-done = Copied
 change-view-copy-failed = Not copied

@@ -137,8 +137,8 @@ pub use pattern_sort::{PlaceColumn, PlaceSort, find_patterns_sorted};
 pub use pattern_table::PATTERN_RULES;
 pub use placement::Placement;
 pub use project::{
-    BranchName, CredentialId, FolderPath, GitUrl, Layer, LayerName, Project, ProjectId,
-    ProjectName, ProjectSource, is_within, layer_position, layer_position_in,
+    BranchName, CredentialId, FolderPath, GitUrl, Layer, LayerLevel, LayerName, Project, ProjectId,
+    ProjectName, ProjectSource, is_within, layer_position, layer_position_in, layer_row,
 };
 pub use qualified_name::QualifiedName;
 pub use reference::{Confidence, Reference, ReferenceId, ReferenceKind};

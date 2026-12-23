@@ -111,6 +111,32 @@ pub fn with_exact_layers(text: &str, wanted: &[LayerRule]) -> Result<String, Con
     write_layers(text, wanted)
 }
 
+/// Like [`with_exact_layers`], and a layer without a `level` gets the one the layer of the same
+/// name has in `text` (ADR 0280): a tool that writes the layers and rules does not know the
+/// levels, which only change the pictures.
+///
+/// # Errors
+/// As [`with_exact_layers`].
+pub fn with_exact_layers_keeping_levels(
+    text: &str,
+    wanted: &[LayerRule],
+) -> Result<String, ConfigError> {
+    let before = existing_rules(text)?;
+    let kept: Vec<LayerRule> = wanted
+        .iter()
+        .map(|rule| LayerRule {
+            level: rule.level.or_else(|| {
+                before
+                    .iter()
+                    .find(|old| old.name == rule.name)
+                    .and_then(|old| old.level)
+            }),
+            ..rule.clone()
+        })
+        .collect();
+    write_layers(text, &kept)
+}
+
 /// What one layer may use as the editor of the rules sets it: `None` is no limit.
 pub type LayerLimit = (String, Option<Vec<String>>);
 
@@ -209,6 +235,7 @@ mod tests {
             name: name.to_owned(),
             namespaces: namespaces.iter().map(|n| (*n).to_owned()).collect(),
             may_use: None,
+            level: None,
         }
     }
 

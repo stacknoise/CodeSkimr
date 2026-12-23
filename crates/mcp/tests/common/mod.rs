@@ -498,16 +498,19 @@ impl ProjectRepository for FakeProjects {
                     may_use: None,
                     name: LayerName::new("Domain").unwrap(),
                     namespaces: vec![QualifiedName::new("App.Domain").unwrap()],
+                    level: None,
                 },
                 Layer {
                     may_use: Some(vec![LayerName::new("Domain").unwrap()]),
                     name: LayerName::new("Application").unwrap(),
                     namespaces: vec![QualifiedName::new("App.Application").unwrap()],
+                    level: None,
                 },
                 Layer {
                     may_use: Some(vec![LayerName::new("Application").unwrap()]),
                     name: LayerName::new("Web").unwrap(),
                     namespaces: vec![QualifiedName::new("App.Web").unwrap()],
+                    level: None,
                 },
             ],
         })
@@ -2208,6 +2211,7 @@ fn sample_comparison(
             symbols: Listed::cut(kept.into_iter().map(sample_impact).collect(), 10),
             content_usages: std::collections::HashMap::new(),
         }),
+        in_between: Vec::new(),
     }
 }
 
@@ -2358,6 +2362,7 @@ impl codeskimr_application::compare::ScanDiffs for FakeChangedDiffs {
                 symbols: Listed::cut(Vec::new(), 10),
                 content_usages: std::collections::HashMap::new(),
             }),
+            in_between: Vec::new(),
         })
     }
 

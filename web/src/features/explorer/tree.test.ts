@@ -278,6 +278,18 @@ describe("buildRows", () => {
     expect(rows[0]?.meta).toBe("2");
   });
 
+  it("counts a layer with the filter like the namespaces below it", () => {
+    const rows = buildRows(OUTLINE, new Set(), new Map(), "o", LABELS);
+    const layer = rows.find((one) => one.kind === "layer");
+    const own = rows.slice(
+      0,
+      rows.findIndex((one, at) => at > 0 && one.kind === "layer"),
+    );
+    const below = own.filter((one) => one.kind === "namespace" && one.depth === 1);
+    expect(below.length).toBeGreaterThan(0);
+    expect(layer?.meta).toBe(String(below.reduce((sum, one) => sum + Number(one.meta), 0)));
+  });
+
   it("opens a layer into its namespaces and a namespace into its types", () => {
     const expanded = new Set([layerKey("Domain"), ...APP]);
     const rows = buildRows(OUTLINE, expanded, new Map(), "", LABELS);
@@ -719,6 +731,23 @@ describe("holders of a namespace", () => {
     expect(row?.expandable).toBe(true);
     expect(row?.held).toEqual([5, 6]);
     expect(row?.type).toBeNull();
+  });
+
+  it("counts the functions of the holders, on the namespace, the ones above it and the layer", () => {
+    const rows = buildRows(outline, new Set([layerKey("")]), new Map(), "", LABELS);
+    expect(rows.map((one) => `${one.label}:${one.meta}`)).toEqual(["app:2"]);
+    const below = buildRows(outline, new Set([namespaceKey("", "app")]), new Map(), "", LABELS);
+    expect(below.find((one) => one.label === "util")?.meta).toBe("2");
+  });
+
+  it("keeps the signature of a member out of the count column", () => {
+    const details = new Map([[5, info(5, { ...fn(30, "a"), signature: "fn a() -> u8" })]]);
+    const opened = new Set([...open, groupKey(5, "methods")]);
+    const member = buildRows(outline, opened, details, "", LABELS).find(
+      (one) => one.kind === "member",
+    );
+    expect(member?.meta).toBe("");
+    expect(member?.signature).toBe("fn a() -> u8");
   });
 
   it("lets the row of a namespace with one holder and no module show that holder", () => {

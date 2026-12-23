@@ -897,6 +897,8 @@ pub struct CompareQuery {
     pub base: Option<BaseArg>,
     /// Snapshot id of the newer scan; the newest scan if left out.
     pub newer: Option<u64>,
+    /// More snapshot ids that form one target together with `newer` (ADR 0278).
+    pub more_newer: Vec<u64>,
     /// Print Markdown for a comment on a pull request (`change` only); never with `--json`.
     pub markdown: bool,
     /// The metric changes instead of the changed symbols (`compare --metrics` only).

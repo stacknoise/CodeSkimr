@@ -37,3 +37,8 @@
     opacity: 0.6;
     cursor: default;
 }
+
+.more {
+    padding-bottom: var(--space-8);
+    color: var(--muted);
+}

@@ -44,3 +44,18 @@ export const OPENER = { open: "▾", closed: "▸" } as const;
 export const REMOVE_MARK = "×";
 /** The marks of the buttons that move a layer. */
 export const MOVE_MARK = { up: "↑", down: "↓" } as const;
+
+/** The values of the dropdown "Position" of a layer that are no row number. */
+export const LEVEL_CHOICE = { own: "own", side: "side" } as const;
+/** The text of the level that the project file uses for the side lane. */
+export const SIDE_LEVEL = "side";
+
+/** The keys under which the widths of the columns of the screen are kept. */
+export const PICKER_PANE_KEY = "layers-picker";
+export const PREVIEW_PANE_KEY = "layers-preview";
+/** The first width and the limits of the tree of namespaces and of the preview, in pixels. */
+export const PICKER_BOUNDS = { initial: 380, min: 260, max: 720 } as const;
+export const PREVIEW_BOUNDS = { initial: 320, min: 220, max: 560 } as const;
+
+/** The unit of the widths that the columns of the screen get. */
+export const PX = "px";
