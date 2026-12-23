@@ -62,13 +62,17 @@ use codeskimr_application::test_reach::TestReach;
 use codeskimr_application::unused::UnusedSymbols;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
-    Principal, Project, ProjectId, QualifiedName, RiskLimits, Snapshot, SymbolId,
+    AgentWrite, ArchitectureWrite, Principal, Project, ProjectId, QualifiedName, RiskLimits,
+    Snapshot, SymbolId,
 };
 use codeskimr_i18n::Messages;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::consts::{ARG_DEPTH, ARG_SYMBOL, MIN_LIMIT, PARAM_PROJECT, READ_TOOL_PERMISSION};
+use crate::consts::{
+    ARG_DEPTH, ARG_SYMBOL, MIN_LIMIT, PARAM_PROJECT, READ_TOOL_PERMISSION, TOOL_EDIT_ARCHITECTURE,
+    TOOL_WRITE_INSTRUCTION,
+};
 use crate::error::{CodeReport, McpError};
 pub use conventions::conventions_answer;
 pub(crate) use refresh::{RefreshMode, RefreshReport};
@@ -513,6 +517,31 @@ impl Tools {
 
     pub(crate) fn architecture_edits(&self) -> &ArchitectureEdits {
         self.architecture.as_ref()
+    }
+
+    /// The writing tools that the settings of the server's own project switch off: agents may not
+    /// write layers and rules (`architecture.agent_write` is `off`) or instructions (the setting
+    /// of the instructions is `off`), so the tool list does not offer the tool (ADR 0241,
+    /// addendum). A server without an own project, or a setting that cannot be read, hides
+    /// nothing; a call of a tool that is listed still answers with the code of the setting.
+    pub(crate) fn tools_switched_off(&self) -> Vec<&'static str> {
+        let Some(project) = self.default_project else {
+            return Vec::new();
+        };
+        let mut off = Vec::new();
+        if matches!(
+            self.architecture_edits().mode(project),
+            Ok(ArchitectureWrite::Off)
+        ) {
+            off.push(TOOL_EDIT_ARCHITECTURE);
+        }
+        if matches!(
+            self.instructions().agent_write(project),
+            Ok(AgentWrite::Off)
+        ) {
+            off.push(TOOL_WRITE_INSTRUCTION);
+        }
+        off
     }
 
     pub(crate) fn instructions(&self) -> &InstructionService {
