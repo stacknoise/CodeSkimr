@@ -45,5 +45,5 @@ fn the_source_keeps_the_limits_of_the_start_when_the_settings_cannot_be_read() {
         ..locations(dir.path())
     };
     let source = keep_source(&broken, &start);
-    assert_eq!(source(), McpLogLimits::from_config(&start.mcp_log));
+    assert_eq!(source(), limits_of(&start.mcp_log));
 }

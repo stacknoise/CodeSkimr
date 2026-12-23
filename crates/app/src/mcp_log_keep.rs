@@ -6,21 +6,26 @@
 
 use std::sync::Arc;
 
-use codeskimr_application::config::Config;
+use codeskimr_application::config::{Config, McpLogKeep};
 use codeskimr_application::ports::{McpLogKeepSource, McpLogLimits};
 use codeskimr_cli::GlobalOptions;
 
 use crate::config_files;
 use crate::locations::Locations;
 
+/// The limits the settings name.
+fn limits_of(keep: &McpLogKeep) -> McpLogLimits {
+    McpLogLimits::new(keep.keep_days, keep.keep_count, keep.keep_mb)
+}
+
 /// The source of the limits: the configuration read anew; if it cannot be read, the limits the
 /// program started with.
 pub fn keep_source(locations: &Locations, start: &Config) -> McpLogKeepSource {
     let locations = locations.clone();
-    let kept = McpLogLimits::from_config(&start.mcp_log);
+    let kept = limits_of(&start.mcp_log);
     Arc::new(move || {
         config_files::load(&locations, &GlobalOptions::default(), None)
-            .map_or(kept, |config| McpLogLimits::from_config(&config.mcp_log))
+            .map_or(kept, |config| limits_of(&config.mcp_log))
     })
 }
 

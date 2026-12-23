@@ -6,7 +6,6 @@
 
 use codeskimr_codes::ErrorCode;
 
-use crate::config::McpLogKeep;
 use crate::consts::{
     BYTES_PER_MIB, MCP_ANSWERS_DISCARD, MCP_ANSWERS_KEEP, MCP_LEVEL_METADATA, MCP_LEVEL_OFF,
     MCP_LEVEL_PARAMS_FULL, MCP_LEVEL_PARAMS_SHORT, MCP_LOG_COLUMN_CLIENT, MCP_LOG_COLUMN_DURATION,
@@ -343,13 +342,13 @@ pub struct McpLogLimits {
 }
 
 impl McpLogLimits {
-    /// The limits of the settings (`[mcp_log]`, ADR 0131).
+    /// The limits of the settings `[mcp_log]` (ADR 0131): days, calls and megabytes of text.
     #[must_use]
-    pub fn from_config(keep: &McpLogKeep) -> Self {
+    pub fn new(days: u32, calls: u32, megabytes: u32) -> Self {
         Self {
-            keep_ms: i64::from(keep.keep_days).saturating_mul(MCP_MS_PER_DAY),
-            keep_count: keep.keep_count,
-            keep_bytes: u64::from(keep.keep_mb).saturating_mul(BYTES_PER_MIB),
+            keep_ms: i64::from(days).saturating_mul(MCP_MS_PER_DAY),
+            keep_count: calls,
+            keep_bytes: u64::from(megabytes).saturating_mul(BYTES_PER_MIB),
         }
     }
 }
