@@ -500,7 +500,7 @@ pub const COMPACT_LISTS: [(&str, &str, &[&str]); 7] = [
     (
         TOOL_SEARCH_SYMBOLS,
         "hits",
-        &["id", "qualified_name", "kind", "path"],
+        &["id", "qualified_name", "kind", "path", "fit"],
     ),
     (
         TOOL_FIND_USAGES,
@@ -577,3 +577,12 @@ pub const NAME_PART_SEPARATORS: [char; 2] = ['.', ':'];
 
 /// How many tests `find_tests` reads to put the checked ones first; beyond it the nearest come first.
 pub const TESTS_ORDER_MAX: usize = 2_000;
+
+/// `search_symbols`: the name is the query.
+pub const FIT_EXACT: &str = "exact";
+/// `search_symbols`: the name starts with the query.
+pub const FIT_PREFIX: &str = "prefix";
+/// `search_symbols`: the query occurs inside the name.
+pub const FIT_CONTAINS: &str = "contains";
+/// `search_symbols`: the characters of the query occur in this order, with others between.
+pub const FIT_FUZZY: &str = "fuzzy";

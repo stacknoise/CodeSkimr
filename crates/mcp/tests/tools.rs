@@ -140,6 +140,28 @@ fn a_name_that_fits_nothing_names_no_candidates() {
 }
 
 #[test]
+fn every_search_hit_says_how_the_query_fits() {
+    let answer = tools()
+        .search_symbols(&owner(), &search("Order", None, Some(3)))
+        .unwrap();
+    let fits: Vec<&str> = answer["hits"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|hit| hit["fit"].as_str().unwrap())
+        .collect();
+    assert_eq!(fits, ["exact", "fuzzy", "prefix"]);
+    let fuzzy = tools()
+        .search_symbols(&owner(), &search("odr", None, None))
+        .unwrap();
+    assert_eq!(fuzzy["hits"][0]["fit"], "fuzzy");
+    let inside = tools()
+        .search_symbols(&owner(), &search("rder", None, Some(1)))
+        .unwrap();
+    assert_eq!(inside["hits"][0]["fit"], "contains");
+}
+
+#[test]
 fn search_clamps_the_limit_and_says_so() {
     let answer = tools()
         .search_symbols(&owner(), &search("order", None, Some(50)))

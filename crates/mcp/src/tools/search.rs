@@ -10,7 +10,10 @@ use serde_json::Value;
 
 use super::{PageWindow, Scope, SnapshotInfo, Tools, to_json};
 use crate::args::SearchArgs;
-use crate::consts::{ARG_KIND, ARG_QUERY, READ_TOOL_PERMISSION};
+use crate::consts::{
+    ARG_KIND, ARG_QUERY, FIT_CONTAINS, FIT_EXACT, FIT_FUZZY, FIT_PREFIX, NAME_PART_SEPARATORS,
+    READ_TOOL_PERMISSION,
+};
 use crate::error::{CodeReport, McpError};
 
 #[derive(Serialize)]
@@ -20,6 +23,31 @@ struct Hit {
     qualified_name: String,
     kind: &'static str,
     path: String,
+    /// How the query fits the name: `exact`, `prefix`, `contains` or `fuzzy` (the characters of
+    /// the query occur in this order, with others between them; issue 2159).
+    fit: &'static str,
+}
+
+/// How `query` fits `hit`: by its name, or by its qualified name if the query has a separator.
+fn fit_of(query: &str, hit: &SearchHit) -> &'static str {
+    let query = query.to_lowercase();
+    let qualified = NAME_PART_SEPARATORS
+        .iter()
+        .any(|part| query.contains(*part));
+    let text = if qualified {
+        hit.qualified_name.as_str().to_lowercase()
+    } else {
+        hit.name.as_str().to_lowercase()
+    };
+    if text == query {
+        FIT_EXACT
+    } else if text.starts_with(&query) {
+        FIT_PREFIX
+    } else if text.contains(&query) {
+        FIT_CONTAINS
+    } else {
+        FIT_FUZZY
+    }
 }
 
 #[derive(Serialize)]
@@ -67,6 +95,7 @@ impl Tools {
                 qualified_name: hit.qualified_name.as_str().to_owned(),
                 kind: hit.kind.label(),
                 path: hit.path.as_str().to_owned(),
+                fit: fit_of(&args.query, &hit),
             })
             .collect();
         to_json(&Answer {
