@@ -314,3 +314,29 @@ fn shop_with_rule() -> (Fixture, u64, u64, tempfile::TempDir) {
     approved_by_person(&fixture, main, "for all");
     (fixture, main, sub, root)
 }
+
+#[test]
+fn waiting_counts_the_decisions_of_every_project_and_names_no_title() {
+    let (fixture, main, sub, _root) = shop_with_rule();
+    stored(&fixture, main, "proposal", |new| {
+        new.status = InstructionStatus::Proposed;
+    });
+    stored(&fixture, main, "another", |new| {
+        new.status = InstructionStatus::Proposed;
+    });
+    let answer = fixture.call("instructions.waiting", Value::Null).unwrap();
+    let projects = answer["projects"].as_array().unwrap();
+    assert_eq!(projects.len(), 1, "{answer}");
+    assert_eq!(projects[0]["project"], main);
+    assert_eq!(projects[0]["name"], "shop");
+    assert_eq!(projects[0]["waiting"], 2);
+    assert_ne!(projects[0]["project"], sub);
+    assert!(!answer.to_string().contains("Rule"), "no title: {answer}");
+}
+
+#[test]
+fn waiting_is_empty_without_proposals_and_needs_the_right_to_read() {
+    let (fixture, _main, _sub, _root) = shop_with_rule();
+    let answer = fixture.call("instructions.waiting", Value::Null).unwrap();
+    assert_eq!(answer["projects"].as_array().unwrap().len(), 0);
+}

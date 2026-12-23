@@ -2,6 +2,7 @@ import { pollUnanswered } from "../../shared/api/poll";
 import { activeProject } from "../../shared/project/active";
 import { loadReviews, openReviews, resetReviews } from "../instructions/store";
 import { WAITING_POLL_MS } from "./consts";
+import { refreshOthers } from "./others";
 import { plainTitle } from "./title";
 
 /** One decision that waits: a proposal of an agent for an approved document, or a document that
@@ -22,6 +23,7 @@ export const waitingInstructionCount = (): number => openReviews().length;
 /** Reads what waits in the project (the list the page of the instructions shows, too). A failed
  * read keeps the last entries; no project has none. */
 export async function refreshWaiting(project: number | null): Promise<void> {
+  void refreshOthers();
   if (project === null) {
     resetReviews();
     return;
