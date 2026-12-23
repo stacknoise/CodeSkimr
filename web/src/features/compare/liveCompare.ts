@@ -1,6 +1,7 @@
 import type { Mark } from "../../shared/live/changes";
 import { MARK } from "../../shared/live/consts";
 import { diffLines } from "../../shared/live/lineDiff";
+import { FIGURE_PART, KEY_PART } from "./consts";
 import type { CompareAnswer, CompareSide } from "./types";
 
 /** The two sides of an answer, as the keys of the marks name them. */
@@ -9,9 +10,10 @@ export const SIDES = [SIDE.left, SIDE.right] as const;
 export type Side = (typeof SIDE)[keyof typeof SIDE];
 
 /** The key of a line of a side in the marks. */
-export const lineKey = (side: Side, index: number): string => `${side}:${index}`;
+export const lineKey = (side: Side, index: number): string => [side, index].join(KEY_PART);
 /** The key of a figure of a side in the marks. */
-export const figureKey = (kind: string, side: Side): string => `figure:${kind}:${side}`;
+export const figureKey = (kind: string, side: Side): string =>
+  [FIGURE_PART, kind, side].join(KEY_PART);
 
 /** The lines of a side that the new scan changed or added; a side that moved to another file has
  * no lines to compare. */

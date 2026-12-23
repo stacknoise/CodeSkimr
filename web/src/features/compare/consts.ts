@@ -89,3 +89,8 @@ export const ADDRESS_RANGE = "-";
 
 /** The key that tells a side given by a symbol from one given by a place. */
 export const SYMBOL_KEY = "symbol";
+
+/** The parts of the key of a mark: they are joined by `KEY_PART`, a figure's key starts with
+ * `FIGURE_PART`. */
+export const KEY_PART = ":";
+export const FIGURE_PART = "figure";
