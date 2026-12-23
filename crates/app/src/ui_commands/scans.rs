@@ -93,6 +93,12 @@ fn answer(
         project,
         base: input.base.map(SnapshotId::new),
         target: input.target.map(SnapshotId::new),
+        more_targets: input
+            .more_targets
+            .iter()
+            .copied()
+            .map(SnapshotId::new)
+            .collect(),
         with_impact,
         filter: change_filter(FilterWanted {
             name: input.name.as_deref(),

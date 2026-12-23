@@ -3,6 +3,7 @@
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::SnapshotId;
 
+use crate::compare::ComparisonRequest;
 use crate::consts::{LOG_NAMING_RULES_DIFFER, NAMING_MODULE_CONFIGS, NAMING_RULES_SEPARATOR};
 use crate::error::CodedError;
 use crate::ports::ScanEntry;
@@ -57,6 +58,33 @@ pub(super) fn choose(
         return Err(CodedError::new(ErrorCode::ComparisonOrderInvalid));
     }
     Ok((older.clone(), newer.clone()))
+}
+
+/// The error of a comparison that finds no scan to read.
+pub(super) fn no_scan() -> CodedError {
+    CodedError::new(ErrorCode::SnapshotNotFound)
+}
+
+/// The base and the target snapshots of a request, the targets newest first (ADR 0278): the
+/// `target` of the request and every one of `more_targets`, each of them newer than the base. A
+/// snapshot named twice counts once.
+///
+/// # Errors
+/// As [`choose`], for every target.
+pub(super) fn choose_many(
+    history: &[ScanEntry],
+    request: &ComparisonRequest,
+) -> Result<(ScanEntry, Vec<ScanEntry>), CodedError> {
+    let (base, first) = choose(history, (request.base, request.target))?;
+    let mut targets = vec![first];
+    for more in &request.more_targets {
+        let (_, entry) = choose(history, (Some(base.snapshot), Some(*more)))?;
+        if targets.iter().all(|kept| kept.snapshot != entry.snapshot) {
+            targets.push(entry);
+        }
+    }
+    targets.sort_by_key(|entry| std::cmp::Reverse(entry.snapshot));
+    Ok((base, targets))
 }
 
 /// The parts of a naming record that decide how symbols are named, without the state of the

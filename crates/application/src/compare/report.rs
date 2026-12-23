@@ -72,6 +72,9 @@ pub struct ComparisonRequest {
     pub base: Option<SnapshotId>,
     /// The newer scan; `None` takes the newest.
     pub target: Option<SnapshotId>,
+    /// More snapshots that form one target together with `target` (ADR 0278); empty for the
+    /// comparison of two snapshots.
+    pub more_targets: Vec<SnapshotId>,
     /// Whether to read the usages of the symbols a change can break. Without them the answer is
     /// the plain comparison, which costs no usage reads.
     pub with_impact: bool,
@@ -296,6 +299,9 @@ pub struct ScanComparison {
     pub layers: LayerChanges,
     /// The usages a change hits; `None` if the request did not ask for them.
     pub impact: Option<Impact>,
+    /// The qualified names of the symbols of the list that are only in an older chosen snapshot
+    /// and not in the newest one (ADR 0278); empty for one target.
+    pub in_between: Vec<String>,
 }
 
 impl ScanComparison {
@@ -325,6 +331,9 @@ pub struct CompareInput {
     /// Snapshot id of the newer scan; the newest scan if left out.
     #[serde(default)]
     pub target: Option<u64>,
+    /// More snapshots that form one target together with `target` (ADR 0278).
+    #[serde(default)]
+    pub more_targets: Vec<u64>,
     /// Text that the qualified name contains, ignoring case (#826).
     #[serde(default)]
     pub name: Option<String>,

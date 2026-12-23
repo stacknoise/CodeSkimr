@@ -70,6 +70,7 @@ impl Tools {
             project: project.id,
             base: args.base.map(SnapshotId::new),
             target: args.target.map(SnapshotId::new),
+            more_targets: Vec::new(),
             with_impact: true,
             filter: change_filter(FilterWanted {
                 name: args.name.as_deref(),
