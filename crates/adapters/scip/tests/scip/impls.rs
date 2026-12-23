@@ -230,23 +230,93 @@ fn a_method_of_a_trait_implementation_overrides_the_method_of_the_trait() {
     }
 }
 
-#[test]
-fn a_call_of_a_method_of_a_trait_implementation_is_a_use_of_the_method_of_the_trait() {
-    let (files, symbols) = trait_world();
-    let implemented = "store/impl#[Store][CodeIndex]layer_edges().";
+/// The documents of `trait_documents`, and a call of `implemented` in `src/b.rs`.
+fn documents_with_call(implemented: &str) -> Vec<Vec<u8>> {
     let mut documents = trait_documents(implemented);
     documents.push(document(
         "src/b.rs",
         &[usage(&[4, 8, 18], &rust(implemented))],
     ));
-    let (edges, _) = imported(&files, &symbols, &documents);
-    let calls: Vec<_> = edges
+    documents
+}
+
+/// The edges that are no `override`, that is the uses.
+fn uses_of(edges: &[(u64, u64, ReferenceKind)]) -> Vec<&(u64, u64, ReferenceKind)> {
+    edges
         .iter()
         .filter(|(_, _, kind)| *kind != ReferenceKind::Override)
-        .collect();
+        .collect()
+}
+
+#[test]
+fn a_call_of_a_method_of_a_trait_implementation_is_a_use_of_the_method_of_the_trait() {
+    let (files, symbols) = trait_world();
+    let implemented = "store/impl#[Store][CodeIndex]layer_edges().";
+    let documents = documents_with_call(implemented);
+    let (edges, _) = imported(&files, &symbols, &documents);
+    let calls = uses_of(&edges);
     let targets: Vec<u64> = calls.iter().map(|(_, to, _)| *to).collect();
     assert!(targets.contains(&4), "the implementation: {edges:?}");
     assert!(targets.contains(&2), "the method of the trait: {edges:?}");
+}
+
+#[test]
+fn a_call_of_a_method_that_a_macro_wrote_is_a_use_of_the_method_of_the_trait() {
+    // The implementation has no symbol of the project (a macro wrote it), so only the trait method
+    // can be the target, and the guess of level 1 at the call is answered.
+    let (files, mut symbols) = trait_world();
+    symbols.remove(3);
+    let implemented = "store/impl#[Store][CodeIndex]layer_edges().";
+    let documents = documents_with_call(implemented);
+    let (edges, references) = imported(&files, &symbols, &documents);
+    let calls = uses_of(&edges);
+    assert_eq!(calls.len(), 1, "{edges:?}");
+    assert_eq!(calls.first().map(|(_, to, _)| *to), Some(2));
+    assert!(references.iter().all(|reference| reference.verified));
+}
+
+/// The trait `Command` with the associated type `Input`, and the struct `Echo`, which implements
+/// it.
+fn associated_world() -> (Vec<SourceFile>, Vec<Symbol>) {
+    let files = vec![file(1, "src/a.rs"), file(2, "src/b.rs")];
+    let symbols = vec![
+        symbol(1, 1, SymbolKind::Trait, "Command", ((0, 0), (5, 1))),
+        inside(
+            symbol(2, 1, SymbolKind::TypeAlias, "Input", ((1, 4), (1, 20))),
+            1,
+        ),
+        symbol(3, 2, SymbolKind::Struct, "Echo", ((0, 0), (20, 1))),
+    ];
+    (files, symbols)
+}
+
+#[test]
+fn an_associated_type_of_a_trait_implementation_stands_for_the_type_of_the_trait() {
+    let (files, symbols) = associated_world();
+    let implemented = "store/impl#[Echo][Command]Input#";
+    let documents = [
+        document(
+            "src/a.rs",
+            &[
+                definition(&[0, 6, 13], &rust("api/Command#")),
+                definition(&[1, 9, 14], &rust("api/Command#Input#")),
+            ],
+        ),
+        document(
+            "src/b.rs",
+            &[
+                definition(&[0, 7, 11], &rust("store/Echo#")),
+                definition(&[3, 9, 14], &rust(implemented)),
+                usage(&[6, 9, 14], &rust(implemented)),
+            ],
+        ),
+    ];
+    let (edges, references) = imported(&files, &symbols, &documents);
+    assert_eq!(
+        edges,
+        [(3, 2, ReferenceKind::Override), (3, 2, ReferenceKind::Read)]
+    );
+    assert!(references.iter().all(|reference| reference.verified));
 }
 
 #[test]

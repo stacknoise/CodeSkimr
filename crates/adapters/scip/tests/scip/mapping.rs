@@ -362,6 +362,102 @@ fn a_guess_stays_where_the_index_names_a_symbol_of_a_project_that_it_did_not_tak
     assert_eq!(ids, [8]);
 }
 
+/// An index with the definition of `Svc.Run` in `src/a.cs` and the `usages` in `src/b.cs`.
+fn run_defined_and_used(usages: &[Vec<u8>]) -> Vec<u8> {
+    index(
+        "",
+        &[
+            document(
+                "src/a.cs",
+                &[definition(&[2, 16, 19], &scip("ns/Svc#Run()."))],
+            ),
+            document("src/b.cs", usages),
+        ],
+    )
+}
+
+/// An index of `src/b.cs` with a usage of the library symbol `descriptors` at line 3, column 12.
+fn library_use_index(descriptors: &str) -> Vec<u8> {
+    let library = format!("scip-dotnet nuget Lib 1.0.0 {descriptors}");
+    // One use of a project symbol keeps the import above its minimum.
+    run_defined_and_used(&[
+        usage(&[3, 12, 15], &library),
+        usage(&[6, 12, 15], &scip("ns/Svc#Run().")),
+    ])
+}
+
+/// The ids of the guesses (one at line 3, column 12 pointing at `App.Run`) that the import drops
+/// for a use of the library symbol `descriptors`.
+fn disowned_for(descriptors: &str) -> Vec<u64> {
+    let (files, symbols) = service_world();
+    let bytes = library_use_index(descriptors);
+    let old = [level_one(7, (5, 2), 2, (3, 12), ReferenceKind::Call)];
+    let outcome = run_with(&bytes, (&files, &symbols, &old), 0.0).expect("imports");
+    outcome.disowned.iter().map(|id| id.get()).collect()
+}
+
+#[test]
+fn a_namespace_that_the_project_symbol_lacks_tells_a_library_from_a_project_symbol() {
+    // `Run` of the project is in `App`; the library names `Run` in `process`, and in `crate/process`
+    // (the root of a Rust crate says nothing, the module does): the guess is no stand-in for it.
+    assert_eq!(disowned_for("process/Run()."), [7]);
+    assert_eq!(disowned_for("crate/process/Run()."), [7]);
+}
+
+#[test]
+fn a_namespace_that_the_project_symbol_holds_keeps_the_guess() {
+    // The same name in the namespace `App` (any case) may be a project of the folder that this run
+    // did not take in: the index cannot contradict the guess.
+    assert_eq!(disowned_for("App/Run()."), Vec::<u64>::new());
+    assert_eq!(disowned_for("app/Run()."), Vec::<u64>::new());
+    assert_eq!(disowned_for("Lib/App/Run()."), Vec::<u64>::new());
+}
+
+#[test]
+fn a_symbol_without_a_namespace_to_compare_keeps_the_guess() {
+    assert_eq!(disowned_for("Run()."), Vec::<u64>::new());
+    assert_eq!(disowned_for("crate/Run()."), Vec::<u64>::new());
+}
+
+#[test]
+fn a_member_of_a_type_without_a_name_is_no_project_symbol_and_takes_the_guess_away() {
+    // scip-typescript names the property of the type written in a parameter `(props)typeLiteral3:
+    // onClose.`: no symbol of the project stands for it, and `App.Run` is not what it names.
+    let (files, symbols) = service_world();
+    let anonymous = "scip-typescript npm app 1.0.0 src/`b.ts`/Legend().(props)typeLiteral3:Run.";
+    let ordinary = "scip-typescript npm app 1.0.0 src/`b.ts`/Legend().(Run)";
+    let bytes = run_defined_and_used(&[
+        usage(&[3, 12, 15], anonymous),
+        usage(&[4, 12, 15], ordinary),
+        usage(&[6, 12, 15], &scip("ns/Svc#Run().")),
+    ]);
+    let guess = |id, line| level_one(id, (5, 2), 2, (line, 12), ReferenceKind::Call);
+    let old = [guess(7, 3), guess(8, 4)];
+    let outcome = run_with(&bytes, (&files, &symbols, &old), 0.0).expect("imports");
+    // The ordinary parameter is ignored and removes nothing (ADR 0182, rule 2).
+    let ids: Vec<u64> = outcome.disowned.iter().map(|id| id.get()).collect();
+    assert_eq!(ids, [7]);
+}
+
+#[test]
+fn a_member_of_a_type_without_a_name_that_level_one_knows_keeps_its_mapping() {
+    // The index defines the member where level 1 has the project method `Run`: the mapping wins,
+    // the use is verified and the guess is shadowed, not removed as a guess about a stranger.
+    let (files, symbols) = service_world();
+    let named = "scip-typescript npm app 1.0.0 src/`a.ts`/Svc().(props)typeLiteral3:Run.";
+    let bytes = index(
+        "",
+        &[
+            document("src/a.cs", &[definition(&[2, 16, 19], named)]),
+            document("src/b.cs", &[usage(&[3, 12, 15], named)]),
+        ],
+    );
+    let old = [level_one(7, (5, 2), 2, (3, 12), ReferenceKind::Call)];
+    let outcome = run_with(&bytes, (&files, &symbols, &old), 0.0).expect("imports");
+    assert_eq!(targets_of(&outcome), [2]);
+    assert_eq!(outcome.disowned.len(), 0);
+}
+
 #[test]
 fn columns_are_stored_as_the_index_gives_them() {
     let (files, symbols) = service_world();

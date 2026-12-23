@@ -1,4 +1,8 @@
 import { byWeight } from "./weight";
+import live from "../../shared/live/live.module.css";
+import type { Mark } from "../../shared/live/changes";
+import { graphMarks } from "./graph";
+import { boxKey, linkKey } from "./liveGraph";
 import { createMemo, For, Show } from "solid-js";
 import { moduleLabel } from "../../shared/i18n/moduleName";
 import { onEnter } from "../../shared/keys/keydown";
@@ -85,9 +89,12 @@ function EdgeLine(props: {
   look: { width: number; color: string; dash: string; marker: string };
   shift: number;
   opacity: number;
+  mark?: Mark | undefined;
 }) {
   return (
     <path
+      class={markClass(props.mark)}
+      data-mark={props.mark}
       d={edgePath(props.from, props.to, arrowInset(props.look.width), props.shift)}
       fill={NO_FILL}
       stroke={props.look.color}
@@ -127,6 +134,7 @@ function Edge(props: {
           look={look()}
           shift={shift()}
           opacity={opacity()}
+          mark={graphMarks.of(linkKey(props.link))}
         />
       )}
     </Show>
@@ -262,6 +270,9 @@ function boxClass(state: { selected: boolean; critical: boolean; dimmed: boolean
   );
 }
 
+/** The class of a mark; a box or a link without one has none. */
+const markClass = (mark: Mark | undefined): string | undefined => (mark ? live[mark] : undefined);
+
 /** One box: a button for a layer, a namespace or a type. A critical one carries the label "K". */
 function BoxButton(props: {
   box: LayerBox;
@@ -274,7 +285,8 @@ function BoxButton(props: {
   const box = () => props.box;
   return (
     <BareButton
-      class={boxClass(props)}
+      class={cx(boxClass(props), markClass(graphMarks.of(boxKey(box().name))))}
+      data-mark={graphMarks.of(boxKey(box().name))}
       style={{
         left: box().x + PX,
         top: box().y + PX,

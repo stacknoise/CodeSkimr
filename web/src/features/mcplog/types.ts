@@ -65,7 +65,10 @@ export interface McpSettings {
 
 /** What the filter above the table asks for. */
 export interface McpFilter {
+  /** The name of the client, without its version. */
   client: string;
+  /** The version of the client. */
+  version: string;
   tool: string;
   project: string;
   errorsOnly: boolean;

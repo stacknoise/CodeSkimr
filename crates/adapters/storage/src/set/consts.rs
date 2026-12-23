@@ -239,17 +239,19 @@ pub const MCP_LIST_HEAD: &str = "SELECT id, at, client, transport, tool, project
     FROM mcp_calls WHERE ";
 /// The start of the count of the calls that match the filter.
 pub const MCP_COUNT_HEAD: &str = "SELECT COUNT(*) FROM mcp_calls WHERE ";
-/// The filter of the calls: client, tool, project, errors only, since, search.
-pub const MCP_FILTER: &str = "(?1 IS NULL OR client = ?1) AND (?2 IS NULL OR tool = ?2) \
+/// The filter of the calls: client name, client version (?7), tool, project, errors only, since, search.
+pub const MCP_FILTER: &str = "(?1 IS NULL OR client = ?1 OR (substr(client, 1, length(?1) + 1) = ?1 || ' ' \
+    AND substr(client, length(?1) + 2) GLOB '[0-9]*' AND instr(substr(client, length(?1) + 2), ' ') = 0)) \
+    AND (?7 IS NULL OR substr(client, -(length(?7) + 1)) = ' ' || ?7) AND (?2 IS NULL OR tool = ?2) \
     AND (?3 IS NULL OR project = ?3) AND (?4 = 0 OR code IS NOT NULL) \
     AND (?5 IS NULL OR at >= ?5) \
     AND (?6 IS NULL OR instr(lower(tool || ' ' || coalesce(symbol, '') || ' ' || coalesce(params, '')), lower(?6)) > 0)";
 /// The order and the cut of the list when no sort is asked for: the newest first.
-pub const MCP_ORDER_NEWEST: &str = " ORDER BY id DESC LIMIT ?7";
+pub const MCP_ORDER_NEWEST: &str = " ORDER BY id DESC LIMIT ?8";
 /// The start of the order of a sort.
 pub const MCP_ORDER_HEAD: &str = " ORDER BY ";
 /// The end of the order of a sort: equal rows keep the newest first; then the cut.
-pub const MCP_ORDER_TAIL: &str = ", id DESC LIMIT ?7";
+pub const MCP_ORDER_TAIL: &str = ", id DESC LIMIT ?8";
 /// A value that is missing comes last in either direction.
 pub const MCP_ORDER_NULL_LAST: &str = " IS NULL, ";
 /// The words of the direction.
