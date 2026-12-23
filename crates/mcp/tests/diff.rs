@@ -87,10 +87,11 @@ fn the_summary_counts_the_checklist() {
 
 /// Remembers the further targets of the metric request it is asked for.
 #[derive(Default)]
-struct Recorder(Mutex<Vec<SnapshotId>>);
+struct Recorder(Mutex<Vec<SnapshotId>>, Mutex<bool>);
 
 impl ScanDiffs for Recorder {
     fn compare(&self, request: &ComparisonRequest) -> Result<ScanComparison, CodedError> {
+        *self.1.lock().unwrap_or_else(PoisonError::into_inner) = request.only_in_between;
         FakeDiffs.compare(request)
     }
 
@@ -114,6 +115,21 @@ fn the_metric_changes_take_the_further_targets_too() {
     let _ = tools.impact_of_diff(&Principal::local_owner(), &asked);
     let seen = recorder.0.lock().unwrap_or_else(PoisonError::into_inner);
     assert_eq!(*seen, vec![SnapshotId::new(7)]);
+}
+
+#[test]
+fn the_filter_in_between_reaches_the_comparison() {
+    let recorder = Arc::new(Recorder::default());
+    let tools = tools_verifying(recorder.clone(), Arc::default(), Arc::default());
+    let asked = DiffArgs {
+        in_between: Some(true),
+        more_targets: vec![7],
+        ..args(Some(5), Some(6))
+    };
+    tools
+        .impact_of_diff(&Principal::local_owner(), &asked)
+        .unwrap();
+    assert!(*recorder.1.lock().unwrap_or_else(PoisonError::into_inner));
 }
 
 #[test]

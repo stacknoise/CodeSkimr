@@ -419,6 +419,14 @@ mod tests {
     }
 
     #[test]
+    fn the_filter_in_between_needs_several_targets() {
+        let mut request = ask(Some(OLD), Some(NEW), false);
+        request.only_in_between = true;
+        let error = comparer(&world(), LIMITS).compare(&request).unwrap_err();
+        assert_eq!(error.code(), ErrorCode::RequestInvalid);
+    }
+
+    #[test]
     fn one_target_names_nothing_in_between() {
         let answer = comparer(&world(), LIMITS)
             .compare(&ask(Some(OLD), Some(NEW), false))

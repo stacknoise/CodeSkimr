@@ -142,10 +142,14 @@ impl ScanComparer {
     /// change can break, as adapted or not touched.
     ///
     /// # Errors
-    /// `CMP-201` if a scan is not retained or there is no scan to compare with, `CMP-101` if the
-    /// base is not older than the target, `CMP-301` if the scans used different naming rules (a
-    /// full scan makes them comparable), or a failure of the `STO` group.
+    /// `API-101` for the filter in between without further targets, `CMP-201` if a scan is not
+    /// retained or there is no scan to compare with, `CMP-101` if the base is not older than the
+    /// target, `CMP-301` if the scans used different naming rules (a full scan makes them
+    /// comparable), or a failure of the `STO` group.
     pub fn compare(&self, request: &ComparisonRequest) -> Result<ScanComparison, CodedError> {
+        if request.only_in_between && request.more_targets.is_empty() {
+            return Err(CodedError::new(ErrorCode::RequestInvalid));
+        }
         let (base, targets) = self.choose_checked(request)?;
         let target = targets.first().cloned().ok_or_else(select::no_scan)?;
         let combined = self.combined_target(&targets)?;
