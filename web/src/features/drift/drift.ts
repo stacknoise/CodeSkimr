@@ -45,7 +45,7 @@ export function driftInput(project: number): Record<string, unknown> {
 }
 
 /** Reads the drift of a project with the choices made; a failure keeps its code for the box. */
-export async function loadDrift(project: number): Promise<void> {
+export async function loadDrift(project: number, quiet = false): Promise<void> {
   latest += 1;
   const mine = latest;
   try {
@@ -55,7 +55,7 @@ export async function loadDrift(project: number): Promise<void> {
       setFailure(null);
     }
   } catch (error) {
-    if (mine === latest) {
+    if (mine === latest && !quiet) {
       setFailure({ code: error instanceof ApiError ? error.code : null });
     }
   }
