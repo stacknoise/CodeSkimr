@@ -19,5 +19,11 @@
     <Button Content="Save" Click="OnSave" />
     <ListView SelectionChanged="OnSelectionChanged" ItemsSource="{x:Bind Model.Lines}" />
     <Rectangle Fill="{StaticResource AccentBrush}" />
+    <ListView ItemClick="OnItemClick" MouseDoubleClick="OnOpen" />
+    <local:CardView Header="x" local:Panel.Spacing="4" Text="{x:Static local:Limits.Max}" />
+    <TextBlock Text="{local:Total Path=Sum}" />
+    <TextBlock Text="{Binding Mode=OneWay, Path=Total}" />
+    <TextBlock Text="{x:Bind local:Helper.Format(Model.Total)}" />
+    <Style TargetType="local:CardView"><Setter Property="Header" Value="y" /></Style>
   </StackPanel>
 </Page>
