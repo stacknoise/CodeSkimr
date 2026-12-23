@@ -48,7 +48,7 @@ pub struct SearchArgs {
     pub project: Option<u64>,
     /// Number of results; the configured default if left out, never more than the configured maximum.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -148,7 +148,7 @@ pub struct UsagesArgs {
     pub project: Option<u64>,
     /// Number of results; the configured default if left out, never more than the configured maximum.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -187,7 +187,7 @@ pub struct HotspotsArgs {
     /// Number of files listed; the configured default if left out, never more than the
     /// configured maximum.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -211,7 +211,7 @@ pub struct ReachableArgs {
     /// Number of symbols listed; the configured default if left out, never more than the
     /// configured maximum.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -228,7 +228,7 @@ pub struct ImpactArgs {
     pub project: Option<u64>,
     /// Number of symbols; the configured default if left out, never more than the configured maximum.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -251,7 +251,7 @@ pub struct SimilarArgs {
     pub project: Option<u64>,
     /// Number of results; the configured default if left out, never more than the configured maximum.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -266,7 +266,7 @@ pub struct ConstantsArgs {
     pub project: Option<u64>,
     /// Number of results; the configured default if left out, never more than the configured maximum.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -355,7 +355,7 @@ pub struct RulesArgs {
     /// Number of violations listed per rule; the configured default if left out, never more than
     /// the configured maximum.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -409,7 +409,7 @@ pub struct TestsArgs {
     pub project: Option<u64>,
     /// Number of results; the configured default if left out, never more than the configured maximum.
     pub limit: Option<u32>,
-    /// How many symbols are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -423,7 +423,7 @@ pub struct SyntaxErrorsArgs {
     /// Number of files listed; the configured default if left out, never more than the configured
     /// maximum.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -448,7 +448,7 @@ pub struct PatternsArgs {
     /// Number of places listed; the configured default if left out, never more than the
     /// configured maximum.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -468,7 +468,7 @@ pub struct CouplingArgs {
     /// Number of pairs listed; the configured default if left out, never more than the
     /// configured maximum.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -486,7 +486,7 @@ pub struct RenameArgs {
     /// Number of places and of text lines listed; the configured default if left out, never more
     /// than the configured maximum. The counts are always whole.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -544,7 +544,7 @@ pub struct DependenciesArgs {
     pub project: Option<u64>,
     /// Number of listed dependencies (with `level` `module`: of listed modules); the configured default if left out, never more than the configured maximum.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
