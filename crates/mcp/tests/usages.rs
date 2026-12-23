@@ -86,7 +86,7 @@ fn usages_default_to_incoming_depth_one_without_tests() {
         .unwrap();
     let (query, limit) = used.asked.lock().unwrap()[0];
     assert_eq!(query.direction, Direction::Incoming);
-    assert_eq!((query.depth, query.include_tests, limit), (1, false, 2));
+    assert_eq!((query.depth, query.include_tests, limit), (1, false, 3));
     assert_eq!(answer["direction"], "incoming");
     assert_eq!(answer["depth"], 1);
     assert_eq!(answer["total"], 3);
@@ -170,7 +170,7 @@ fn usages_hold_depth_and_limit_to_the_maximum_and_say_so() {
         .find_usages(&owner(), &args)
         .unwrap();
     let (query, limit) = used.asked.lock().unwrap()[0];
-    assert_eq!((query.depth, limit), (3, 3));
+    assert_eq!((query.depth, limit), (3, 4));
     assert_eq!(answer["depth"], 3);
     assert_eq!(answer["notice"]["code"], "MCP-501");
     assert_eq!(answer["notice"]["params"]["depth"], "3");
@@ -230,7 +230,7 @@ fn impact_groups_by_layer_and_marks_public_interfaces() {
     let answer = tools_using(scanned(), used.clone())
         .impact_of_change(&owner(), &impact("1", Some(3)))
         .unwrap();
-    assert_eq!(used.impact_asked.lock().unwrap()[0], (3, 3));
+    assert_eq!(used.impact_asked.lock().unwrap()[0], (3, 4));
     let symbols = list(&answer, "symbols");
     assert_eq!(symbols[0]["layer"], "Application");
     assert_eq!(symbols[0]["public_interface"], true);
