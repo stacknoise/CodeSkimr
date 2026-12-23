@@ -22,6 +22,8 @@ struct ModulesAnswer {
     level: &'static str,
     /// Number of modules, also those that were cut from the list.
     total: usize,
+    /// The `offset` of the next page of `modules`; nothing if the last module is listed.
+    next_offset: Option<usize>,
     /// The most referenced modules first.
     modules: Vec<ModuleRow>,
     /// The rings among all modules, each with the dependencies that end it.
@@ -46,6 +48,8 @@ struct PlacesAnswer<'a> {
     to: &'a str,
     /// Number of places, also those that were cut from the list.
     total: usize,
+    /// The `offset` of the next page of `places`; nothing if the last place is listed.
+    next_offset: Option<usize>,
     /// The places of the dependency in the order of the files.
     places: Vec<PlaceOut>,
     notice: Option<CodeReport>,
@@ -79,7 +83,7 @@ impl Tools {
 
     fn modules_table(&self, args: &DependenciesArgs) -> Result<Value, McpError> {
         let scope = self.scope(args.project)?;
-        let limit = self.apply_limit(args.limit);
+        let window = self.list_window(args.offset, args.limit);
         let depth = usize::try_from(args.depth.unwrap_or_default()).unwrap_or_default();
         let full = self.index().namespace_graph(scope.snapshot.id)?;
         let graph = full.collapsed(depth);
@@ -88,23 +92,18 @@ impl Tools {
             .index()
             .possible_namespace_graph(scope.snapshot.id)?
             .collapsed(depth);
-        let shown = report.kept(usize::try_from(limit.value).unwrap_or(usize::MAX));
+        let (shown, next_offset) = window.page_of(report.kept(window.fetch()));
         to_json(&ModulesAnswer {
             snapshot: scope.info.clone(),
             level: LEVEL_MODULE,
             total: graph.namespaces.len(),
+            next_offset,
             modules: report.rows(&shown),
             cycles: report.cycles(),
             possible_cycles: possible_cycles(&graph, &possible),
             violations: report.violation_rows(),
             risks: report.risks(self.risks()),
-            notice: cut_notice(
-                limit.value,
-                limit.clamped,
-                shown.len(),
-                graph.namespaces.len(),
-                None,
-            ),
+            notice: window.notice(next_offset, Some(graph.namespaces.len())),
         })
     }
 
@@ -114,29 +113,25 @@ impl Tools {
         ends: (&str, &str),
     ) -> Result<Value, McpError> {
         let scope = self.scope(args.project)?;
-        let limit = self.apply_limit(args.limit);
+        let window = self.list_window(args.offset, args.limit);
         let depth = usize::try_from(args.depth.unwrap_or_default()).unwrap_or_default();
         let between = Between {
             from: ends.0,
             to: ends.1,
             depth,
         };
-        let cap = usize::try_from(limit.value).unwrap_or(usize::MAX);
-        let found = places_between(self.places(), scope.snapshot.id, &between, cap)?;
+        let found = places_between(self.places(), scope.snapshot.id, &between, window.fetch())?;
+        let next_offset = window.next_offset(found.total);
+        let (places, _) = window.page_of(found.places);
         to_json(&PlacesAnswer {
             snapshot: scope.info.clone(),
             level: LEVEL_MODULE,
             from: ends.0,
             to: ends.1,
-            notice: cut_notice(
-                limit.value,
-                limit.clamped,
-                found.places.len(),
-                found.total,
-                None,
-            ),
+            notice: cut_notice(window, found.total, None),
             total: found.total,
-            places: found.places,
+            next_offset,
+            places,
         })
     }
 }

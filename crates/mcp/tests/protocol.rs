@@ -10,7 +10,7 @@ use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Permission, PermissionSet, Principal};
 use codeskimr_i18n::Messages;
 use codeskimr_mcp::{McpServer, ToolProfile};
-use common::{FakeFreshness, FakeScanner, tools, tools_fresh};
+use common::{FakeFreshness, FakeScanner, tools, tools_fresh, tools_that_may_write};
 use rmcp::ServiceExt;
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, DuplexStream, split};
@@ -73,7 +73,7 @@ async fn connected() -> Client {
 #[cfg(test)]
 async fn connected_as(principal: Principal) -> Client {
     let messages = Messages::load().unwrap();
-    let server = McpServer::new(tools(), &messages, principal).unwrap();
+    let server = McpServer::new(tools_that_may_write(), &messages, principal).unwrap();
     serve(server).await
 }
 
@@ -85,7 +85,7 @@ async fn observed(state: McpState) -> (Client, Arc<Watcher>) {
         state: Mutex::new(state),
         calls: Mutex::new(Vec::new()),
     });
-    let server = McpServer::new(tools(), &messages, Principal::local_owner())
+    let server = McpServer::new(tools_that_may_write(), &messages, Principal::local_owner())
         .unwrap()
         .with_observer(watcher.clone(), McpTransport::Stdio);
     (serve(server).await, watcher)
@@ -1070,4 +1070,80 @@ async fn the_core_profile_lists_only_the_core_tools_and_refuses_the_others() {
 async fn the_all_profile_is_the_default_and_lists_every_tool() {
     let mut client = connected().await;
     assert_eq!(client.tool_names(2).await.len(), TOOL_NAMES.len());
+}
+
+/// The size of the whole tool list in characters, as a client reads it once per session
+/// (ADR 0241, addendum). It was about 79,600 before the schemas were slimmed; the limit is a
+/// guard against growth, and raising it needs a reason in the pull request.
+const TOOL_LIST_MAX_CHARS: usize = 70_000;
+
+#[tokio::test]
+async fn the_tool_list_stays_below_its_size_limit() {
+    let mut client = connected().await;
+    let listed = client.call(2, "tools/list", json!({})).await;
+    let size = listed["result"]["tools"].to_string().chars().count();
+    assert!(
+        size <= TOOL_LIST_MAX_CHARS,
+        "the tool list takes {size} characters"
+    );
+}
+
+#[tokio::test]
+async fn the_schemas_of_the_tools_carry_no_dialect_format_or_lower_bound() {
+    let mut client = connected().await;
+    let listed = client.call(2, "tools/list", json!({})).await;
+    let text = listed["result"]["tools"].to_string();
+    for dropped in ["\"$schema\"", "\"format\"", "\"minimum\""] {
+        assert!(!text.contains(dropped), "{dropped} is still in the list");
+    }
+}
+
+#[tokio::test]
+async fn a_writing_tool_that_the_settings_of_the_project_switch_off_is_not_listed() {
+    let messages = Messages::load().unwrap();
+    let server = McpServer::new(tools(), &messages, Principal::local_owner()).unwrap();
+    let names = serve(server).await.tool_names(2).await;
+    assert_eq!(names.len(), TOOL_NAMES.len() - 2);
+    assert!(names.iter().all(|name| name != "edit_architecture"));
+    assert!(names.iter().all(|name| name != "write_instruction"));
+    assert!(names.iter().any(|name| name == "rescan"));
+}
+
+#[tokio::test]
+async fn the_writing_tools_are_listed_when_the_settings_allow_agents_to_write() {
+    let mut client = connected().await;
+    let names = client.tool_names(2).await;
+    assert!(names.iter().any(|name| name == "edit_architecture"));
+    assert!(names.iter().any(|name| name == "write_instruction"));
+}
+
+#[tokio::test]
+async fn each_writing_tool_follows_its_own_setting() {
+    let messages = Messages::load().unwrap();
+    let service = common::instruction_service(&Arc::new(
+        codeskimr_application::instructions::memory::MemoryInstructions::default(),
+    ));
+    service
+        .set_agent_write(common::PROJECT, codeskimr_domain::AgentWrite::Proposal)
+        .unwrap();
+    let only_instructions = common::tools_architecture(
+        common::FakeAnnotations::default(),
+        service,
+        common::architecture_service(codeskimr_domain::ArchitectureWrite::Off).0,
+    );
+    let server = McpServer::new(only_instructions, &messages, Principal::local_owner()).unwrap();
+    let names = serve(server).await.tool_names(2).await;
+    assert!(names.iter().any(|name| name == "write_instruction"));
+    assert!(names.iter().all(|name| name != "edit_architecture"));
+    let only_architecture = common::tools_architecture(
+        common::FakeAnnotations::default(),
+        common::instruction_service(&Arc::new(
+            codeskimr_application::instructions::memory::MemoryInstructions::default(),
+        )),
+        common::architecture_service(codeskimr_domain::ArchitectureWrite::Full).0,
+    );
+    let server = McpServer::new(only_architecture, &messages, Principal::local_owner()).unwrap();
+    let names = serve(server).await.tool_names(2).await;
+    assert!(names.iter().any(|name| name == "edit_architecture"));
+    assert!(names.iter().all(|name| name != "write_instruction"));
 }

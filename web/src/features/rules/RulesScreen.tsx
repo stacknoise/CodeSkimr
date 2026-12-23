@@ -1,3 +1,4 @@
+import { useLiveRefresh } from "../../shared/live/refresh";
 import { createEffect, createSignal, For, on, onCleanup, Show } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t } from "../../shared/i18n/i18n";
@@ -344,6 +345,7 @@ export function RulesScreen() {
       }
     }),
   );
+  useLiveRefresh(activeProject, (id) => loadRules(id, true));
   onCleanup(() => {
     resetRules();
     closeDialog();

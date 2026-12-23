@@ -1,15 +1,12 @@
 //! `find_syntax_errors`.
 
-use codeskimr_application::access;
 use codeskimr_domain::{Principal, SyntaxProblem, SyntaxProblemKind};
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{SnapshotInfo, Tools, to_json, truncation_notice};
+use super::{SnapshotInfo, Tools, to_json};
 use crate::args::SyntaxErrorsArgs;
-use crate::consts::{
-    COLUMN_OFFSET, LINE_OFFSET, PROBLEM_MISSING, PROBLEM_UNEXPECTED, READ_TOOL_PERMISSION,
-};
+use crate::consts::{COLUMN_OFFSET, LINE_OFFSET, PROBLEM_MISSING, PROBLEM_UNEXPECTED};
 use crate::error::{CodeReport, McpError};
 
 #[derive(Serialize)]
@@ -47,6 +44,8 @@ struct File {
 struct Answer {
     snapshot: SnapshotInfo,
     total: usize,
+    /// The `offset` of the next page of `files`; nothing if the last file is listed.
+    next_offset: Option<usize>,
     files: Vec<File>,
     notice: Option<CodeReport>,
 }
@@ -64,18 +63,16 @@ impl Tools {
         principal: &Principal,
         args: &SyntaxErrorsArgs,
     ) -> Result<Value, McpError> {
-        access::require(principal, READ_TOOL_PERMISSION)?;
-        let scope = self.scope(args.project)?;
-        let limit = self.apply_limit(args.limit);
+        let (scope, window) =
+            self.paged_scope(*principal, (args.project, args.offset, args.limit))?;
         let found = self.catalog().syntax_error_files(scope.project.id)?;
-        let max = usize::try_from(limit.value).unwrap_or(usize::MAX);
-        let cut = found.len() > max;
+        let next_offset = window.next_offset(found.len());
         to_json(&Answer {
             snapshot: scope.info.clone(),
             total: found.len(),
-            files: found
-                .iter()
-                .take(max)
+            next_offset,
+            files: window
+                .take(&found)
                 .map(|file| File {
                     path: file.path.as_str().to_owned(),
                     language: file.language.as_str().to_owned(),
@@ -87,7 +84,7 @@ impl Tools {
                     problems: file.problems.iter().map(problem).collect(),
                 })
                 .collect(),
-            notice: cut.then(|| truncation_notice(limit.value, Some(found.len()))),
+            notice: window.notice(next_offset, Some(found.len())),
         })
     }
 }

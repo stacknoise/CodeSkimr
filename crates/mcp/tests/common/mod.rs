@@ -32,14 +32,15 @@ use codeskimr_application::ports::{
 use codeskimr_application::unused::{Finding, Findings, UnusedSymbols};
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
-    AcceptedLoss, Alert, Annotation, AnnotationId, ArchitectureWrite, BodyCounts, Confidence,
-    ContentHash, Direction, FileId, Fingerprint, Fingerprints, FolderPath, LanguageId, Layer,
-    LayerEdge, LayerName, Loc, Metric, MetricKind, MetricValue, NamespaceEdge, NamespaceGraph,
-    NamespaceNode, Position, Principal, ProbableEdge, Project, ProjectId, ProjectName,
-    ProjectSource, QualifiedName, Reference, ReferenceId, ReferenceKind, RelativePath, RiskLimits,
-    ScanLevel, ScanMode, ScanOrigin, ScanRefs, SkipReason, Snapshot, SnapshotId, SnapshotStats,
-    SourceFile, Span, Symbol, SymbolBaseline, SymbolCounts, SymbolId, SymbolKind, SymbolLines,
-    SymbolName, Timestamp, ToolFinding, ToolReport, ToolRole, ToolState, UsageQuery, Visibility,
+    AcceptedLoss, AgentWrite, Alert, Annotation, AnnotationId, ArchitectureWrite, BodyCounts,
+    Confidence, ContentHash, Direction, FileId, Fingerprint, Fingerprints, FolderPath, LanguageId,
+    Layer, LayerEdge, LayerName, Loc, Metric, MetricKind, MetricValue, NamespaceEdge,
+    NamespaceGraph, NamespaceNode, Position, Principal, ProbableEdge, Project, ProjectId,
+    ProjectName, ProjectSource, QualifiedName, RefLabel, Reference, ReferenceId, ReferenceKind,
+    RelativePath, RiskLimits, ScanLevel, ScanMode, ScanOrigin, ScanRefs, SkipReason, Snapshot,
+    SnapshotId, SnapshotStats, SourceFile, Span, Symbol, SymbolBaseline, SymbolCounts, SymbolId,
+    SymbolKind, SymbolLines, SymbolName, Timestamp, ToolFinding, ToolReport, ToolRole, ToolState,
+    UsageQuery, Visibility,
 };
 use codeskimr_domain::{Assessment, RankingQuery, SyntaxProblem, SyntaxProblemKind, UnusedReason};
 use codeskimr_i18n::Messages;
@@ -148,7 +149,10 @@ fn logged(scan: u64, snapshot: u64, files_changed: Option<u32>) -> ScanEntry {
         snapshot: SnapshotId::new(snapshot),
         created: Timestamp(SCANNED_AT + i64::try_from(scan).unwrap_or_default()),
         commit: None,
-        refs: ScanRefs::default(),
+        refs: ScanRefs {
+            branch: (scan == 1).then(|| RefLabel::new("main").unwrap()),
+            tag: None,
+        },
         mode: ScanMode::Full,
         files: 3,
         symbols: 9,
@@ -1921,6 +1925,20 @@ pub fn tools_over(annotations: FakeAnnotations, instructions: Arc<InstructionSer
         annotations,
         instructions,
         architecture_service(ArchitectureWrite::Off).0,
+    )
+}
+
+/// Tools over the same fakes in a project whose settings let agents write instructions (as
+/// proposals) and strengthen the layers and rules, so the list offers every writing tool.
+pub fn tools_that_may_write() -> Tools {
+    let service = instruction_service(&Arc::new(MemoryInstructions::default()));
+    service
+        .set_agent_write(PROJECT, AgentWrite::Proposal)
+        .unwrap();
+    tools_architecture(
+        FakeAnnotations::default(),
+        service,
+        architecture_service(ArchitectureWrite::Strengthen).0,
     )
 }
 

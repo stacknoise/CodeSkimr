@@ -122,6 +122,14 @@ pub const MIN_LIMIT: u32 = 1;
 
 /// Parameter of an error: the project id.
 pub const PARAM_PROJECT: &str = "project";
+/// The argument that names the older state by branch, tag or commit.
+pub const PARAM_SINCE: &str = "since";
+/// The start of `since` that names a tag.
+pub const SINCE_PREFIX_TAG: &str = "tag:";
+/// The start of `since` that names a commit.
+pub const SINCE_PREFIX_COMMIT: &str = "commit:";
+/// The start of `since` that names a branch.
+pub const SINCE_PREFIX_BRANCH: &str = "branch:";
 /// Parameter of an error: the symbol the caller named.
 pub const PARAM_SYMBOL: &str = "symbol";
 /// Parameter of an error: what is wrong with an argument.
@@ -417,6 +425,10 @@ pub const SCHEMA_ENUM: &str = "enum";
 pub const SCHEMA_DESCRIPTION: &str = "description";
 /// JSON schema key `properties`.
 pub const SCHEMA_PROPERTIES: &str = "properties";
+/// Keys of the schemas that the tool list leaves out: the dialect (it is the same in every tool),
+/// the number format and the lower bound (the type `integer` says the rest). The list is read in
+/// every session, so every character counts (ADR 0241, addendum).
+pub const SCHEMA_DROPPED_KEYS: [&str; 3] = ["$schema", "format", "minimum"];
 
 /// How many changed symbols `verify_change` asks the tests for at most (ADR 0235). Fixed limit
 /// (ADR 0221): every symbol is one walk backwards over the references.
