@@ -721,6 +721,23 @@ describe("holders of a namespace", () => {
     expect(row?.type).toBeNull();
   });
 
+  it("counts the functions of the holders, on the namespace, the ones above it and the layer", () => {
+    const rows = buildRows(outline, new Set([layerKey("")]), new Map(), "", LABELS);
+    expect(rows.map((one) => `${one.label}:${one.meta}`)).toEqual(["app:2"]);
+    const below = buildRows(outline, new Set([namespaceKey("", "app")]), new Map(), "", LABELS);
+    expect(below.find((one) => one.label === "util")?.meta).toBe("2");
+  });
+
+  it("keeps the signature of a member out of the count column", () => {
+    const details = new Map([[5, info(5, { ...fn(30, "a"), signature: "fn a() -> u8" })]]);
+    const opened = new Set([...open, groupKey(5, "methods")]);
+    const member = buildRows(outline, opened, details, "", LABELS).find(
+      (one) => one.kind === "member",
+    );
+    expect(member?.meta).toBe("");
+    expect(member?.signature).toBe("fn a() -> u8");
+  });
+
   it("lets the row of a namespace with one holder and no module show that holder", () => {
     const single: Outline = {
       ...OUTLINE,
