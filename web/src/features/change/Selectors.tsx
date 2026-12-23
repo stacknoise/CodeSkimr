@@ -86,6 +86,11 @@ export function Selectors(props: { project: number }) {
         indexes={offers().target}
         onPick={(target) => pickScans({ ...changePicked(), target })}
       />
+      <Show when={(changePicked().more ?? []).length > 0}>
+        <span class={styles.more}>
+          {t(I18N_KEYS.CHANGE_VIEW_MORE_TARGETS, { count: (changePicked().more ?? []).length })}
+        </span>
+      </Show>
       <BareButton
         class={styles.run}
         disabled={changeReading()}

@@ -50,6 +50,12 @@ let latest = 0;
 let requestedBase: number | null = null;
 /** The scan the history asked to compare against; `null` is the current one. */
 let requestedTarget: number | null = null;
+/** The further scans of a target that is made of several (ADR 0278). */
+let requestedMore: readonly number[] = [];
+
+/** Whether the target is made of several snapshots (ADR 0278): only the view "Comparison" reads
+ * that so far; the other views stay greyed out. */
+export const severalTargets = () => (picked().more ?? []).length > 0;
 
 /** The view that is shown. */
 export const changeTab = tab;
@@ -151,6 +157,9 @@ function forgetMetrics(): void {
 
 /** Shows a view; the metrics are read when their view opens and they are not there yet. */
 export function showChangeTab(next: Tab): void {
+  if (next !== TAB.compare && severalTargets()) {
+    return;
+  }
   setTab(next);
   const project = activeProject();
   if (next === TAB.metrics && project !== null && metrics() === null && !metricsReading()) {
@@ -230,11 +239,13 @@ function requestFilter() {
 function inputOf(project: number, list: SnapshotListAnswer, wanted: Selection) {
   const base = snapshotOf(list, wanted.base);
   const target = snapshotOf(list, wanted.target);
+  const more = (wanted.more ?? []).flatMap((scan) => snapshotOf(list, scan) ?? []);
   return {
     project,
     ...requestFilter(),
     ...(base === null ? {} : { base }),
     ...(target === null ? {} : { target }),
+    ...(more.length === 0 ? {} : { more_targets: more }),
   };
 }
 
@@ -256,9 +267,11 @@ function kindFacts(kind: string) {
 function shown(list: SnapshotListAnswer, wanted: Selection, read: ChangeAnswer): Selection {
   const named = (scan: number | null, fallback: number) =>
     (entryOf(list, scan) ?? entryOf(list, fallback))?.scan ?? fallback;
+  const more = (wanted.more ?? []).filter((scan) => entryOf(list, scan) !== null);
   return {
     base: named(wanted.base, read.base.scan),
     target: named(wanted.target, read.target.scan),
+    ...(more.length === 0 ? {} : { more }),
   };
 }
 
@@ -275,6 +288,9 @@ function showRead(
   const pair = read === null ? NO_SELECTION : shown(list, wanted, read);
   defaultPair = wanted.base === null && wanted.target === null ? pair : defaultPair;
   setPicked(pair);
+  if (severalTargets() && tab() !== TAB.compare) {
+    setTab(TAB.compare);
+  }
   keepRow(read);
   if (tab() === TAB.metrics) {
     void loadMetrics(project);
@@ -348,9 +364,15 @@ export function compareWithCurrent(project: number, base: number): void {
 /** Asks the screen "Change" to compare two scans (their `scan` ids; a snapshot is named by the
  * scan that wrote it): the view "Comparison" opens with them as base and target. `target` `null`
  * is the current snapshot. */
-export function compareScans(project: number, base: number, target: number | null): void {
+export function compareScans(
+  project: number,
+  base: number,
+  target: number | null,
+  more: readonly number[] = [],
+): void {
   requestedBase = base;
   requestedTarget = target;
+  requestedMore = more;
   setTab(TAB.compare);
   openProject(project);
   navigate(CHANGE_ROUTE.path);
@@ -369,7 +391,7 @@ export function enterChange(restored: ChangeAddress | null = null): Selection {
   forgetMetrics();
   setMetricsMetric(METRIC_ALL);
   resetFilter();
-  const asked = requestedBase !== null || requestedTarget !== null;
+  const asked = requestedBase !== null || requestedTarget !== null || requestedMore.length > 0;
   const own = restored !== null && !asked ? restored : null;
   if (own !== null) {
     patchFilter(own.filter);
@@ -378,9 +400,16 @@ export function enterChange(restored: ChangeAddress | null = null): Selection {
     sortCompareBy(own.compareSort);
   }
   const wanted: Selection =
-    own === null ? { base: requestedBase, target: requestedTarget } : own.picked;
+    own === null
+      ? {
+          base: requestedBase,
+          target: requestedTarget,
+          ...(requestedMore.length === 0 ? {} : { more: requestedMore }),
+        }
+      : own.picked;
   requestedBase = null;
   requestedTarget = null;
+  requestedMore = [];
   setPicked(wanted);
   return wanted;
 }

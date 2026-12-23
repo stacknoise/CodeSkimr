@@ -494,18 +494,32 @@ describe("the tab Scan", () => {
     const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
     const compare = await list.findByRole("button", { name: "Compare the two selected" });
     expect(compare).toBeDisabled();
-    expect(compare).toHaveAttribute("title", "Tick exactly two snapshots to compare them.");
+    expect(compare).toHaveAttribute(
+      "title",
+      "Tick at least two snapshots to compare them. The oldest is the base, all newer ones form the target.",
+    );
     fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 5" }));
     fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 3" }));
-    // A third tick is allowed (any number can be deleted); the comparison needs exactly two.
-    fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 4" }));
-    expect(compare).toBeDisabled();
-    fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 4" }));
     expect(compare).toBeEnabled();
     fireEvent.click(compare);
     expect(currentPath()).toBe("/change");
     expect(enterChange()).toEqual({ base: 3, target: 5 });
     expect(changePicked()).toEqual({ base: 3, target: 5 });
+    stop();
+  });
+
+  it("compares three ticked snapshots: the oldest is the base, the others form the target", async () => {
+    setLanguage("en");
+    const stop = await shown();
+    const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
+    const compare = await list.findByRole("button", { name: "Compare the two selected" });
+    for (const id of [5, 3, 4]) {
+      fireEvent.click(list.getByRole("checkbox", { name: `Select snapshot ${id}` }));
+    }
+    expect(compare).toBeEnabled();
+    fireEvent.click(compare);
+    expect(currentPath()).toBe("/change");
+    expect(enterChange()).toEqual({ base: 3, target: 5, more: [4] });
     stop();
   });
 
