@@ -241,7 +241,7 @@ The page "MCP log" in the navigation shows every call that an agent or tool made
 
 A click on the tool name of a row opens the details of the call and its parameters in a window (Esc or "Close" closes it); a click on the symbol name shows it in the explorer. The answers themselves are in the log only if the switch "Keep answers" of the MCP settings was on when the call started. Then "Show answer" shows the text in the window; otherwise the button stays grey and says why.
 
-The filter narrows by client, tool and project, shows errors only, or searches symbols and parameters; "Live" reads the log again every two seconds, and "Export as JSON" saves what is shown. "Clear log" asks first.
+The filter narrows by client (the name only), version, tool and project, shows errors only, or searches symbols and parameters; "Live" reads the log again every two seconds, and "Export as JSON" saves what is shown. "Clear log" asks first.
 
 The tab "Usage" on the same page adds the calls up. It shows how many calls and sessions there are, how many calls failed, how big the answers were (and about how many tokens that is), how big the tool list is that every client reads once per session, a table of the tools with their counts and sizes, the tools that nobody called, and the newest sessions. A session is the run of calls of one client for one project with no pause longer than 5 minutes. The filter above narrows by client and tool or keeps only the failed calls. The console shows the same figures with `codeskimr mcp-stats`; the page shows only counts and sizes, never a symbol, a parameter or an answer text. Each table scrolls on its own: it shows five rows, and its head stays in place while you scroll.
 

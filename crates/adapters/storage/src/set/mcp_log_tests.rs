@@ -93,6 +93,39 @@ fn the_filter_narrows_by_tool_errors_time_and_text() {
 }
 
 #[test]
+fn the_client_filter_takes_the_name_and_the_version_apart() {
+    let store = store();
+    let named = |at_ms: i64, client: &str| McpCall {
+        client: String::from(client),
+        ..call(at_ms, "get_symbol", None)
+    };
+    store
+        .insert(
+            &[
+                named(1_000, "claude-code 2.1"),
+                named(2_000, "claude-code 2.2"),
+                named(3_000, "claude-code-x 2.1"),
+                named(4_000, "My Agent"),
+            ],
+            50,
+        )
+        .unwrap();
+    let count = |client: Option<&str>, version: Option<&str>| {
+        let filter = McpLogFilter {
+            client: client.map(String::from),
+            client_version: version.map(String::from),
+            ..newest(10)
+        };
+        store.list(&filter).unwrap().len()
+    };
+    assert_eq!(count(Some("claude-code"), None), 2);
+    assert_eq!(count(Some("claude-code"), Some("2.2")), 1);
+    assert_eq!(count(None, Some("2.1")), 2);
+    assert_eq!(count(Some("My Agent"), None), 1);
+    assert_eq!(count(Some("My Agent"), Some("2.1")), 0);
+}
+
+#[test]
 fn prune_forgets_old_rows_then_the_oldest_beyond_count_and_bytes() {
     let store = store();
     let calls: Vec<McpCall> = (0..5)

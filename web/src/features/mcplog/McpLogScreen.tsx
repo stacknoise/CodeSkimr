@@ -202,7 +202,7 @@ function ClearButton() {
 /** Live reading, export and emptying of the log. */
 function Actions(props: { shown: readonly McpCall[] }) {
   return (
-    <div class={styles.toolbar}>
+    <>
       <span class={styles.spacer} />
       <Button
         disabled={props.shown.length === 0}
@@ -212,7 +212,7 @@ function Actions(props: { shown: readonly McpCall[] }) {
         {t(I18N_KEYS.MCP_LOG_EXPORT)}
       </Button>
       <ClearButton />
-    </div>
+    </>
   );
 }
 
@@ -248,8 +248,9 @@ function CallsView() {
         filter={mcpFilter()}
         projectName={projectName}
         onChange={setMcpFilter}
-      />
-      <Actions shown={shown()} />
+      >
+        <Actions shown={shown()} />
+      </Filters>
       <p class={styles.note}>
         {t(I18N_KEYS.MCP_LOG_SHOWN, { shown: shown().length, total: mcpMatching() })}
       </p>

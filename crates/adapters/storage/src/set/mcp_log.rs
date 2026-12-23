@@ -85,6 +85,7 @@ impl Registry {
                 filter.errors_only,
                 filter.since_ms,
                 filter.search,
+                filter.client_version,
                 i64::from(filter.limit)
             ],
             |row| Ok(call_row(row)),
@@ -111,6 +112,7 @@ impl Registry {
                 filter.errors_only,
                 filter.since_ms,
                 filter.search,
+                filter.client_version,
             ],
             |row| row.get(0),
         )?;

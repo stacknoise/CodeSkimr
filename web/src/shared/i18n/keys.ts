@@ -2589,6 +2589,7 @@ export const I18N_KEYS = {
   MCP_LOG_FILTER_CLIENT: "mcp-log-filter-client",
   MCP_LOG_FILTER_TOOL: "mcp-log-filter-tool",
   MCP_LOG_FILTER_PROJECT: "mcp-log-filter-project",
+  MCP_LOG_FILTER_VERSION: "mcp-log-filter-version",
   MCP_LOG_FILTER_ALL: "mcp-log-filter-all",
   MCP_LOG_FILTER_ERRORS: "mcp-log-filter-errors",
   MCP_LOG_FILTER_SEARCH: "mcp-log-filter-search",
