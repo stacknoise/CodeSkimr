@@ -14,6 +14,8 @@ import { RailLink } from "../../app/Frame";
 import { GRAPH_ROUTE } from "../../app/consts";
 import { moveUsages, showUsages } from "../../shared/navigation/navigation";
 import { clearUsages, focusSymbol } from "./usages";
+import { notifyDataChanged, resetDataVersions } from "../../shared/live/dataVersion";
+import { MERGE_MS } from "../../shared/live/consts";
 import { hitLayout } from "./columns";
 import { HIT_COLUMN_ID } from "./consts";
 
@@ -580,5 +582,38 @@ describe("the graph of the usages", () => {
     await screen.findByText("Hits 3");
     expect(screen.queryByText(/Via bridge/)).toBeNull();
     expect(screen.queryByText("declared")).toBeNull();
+  });
+
+  it("follows the symbol by name to its new id when a scan ends while it is open", async () => {
+    resetDataVersions();
+    openProject(1);
+    serve({
+      "usages.query": () => answer(ANSWER),
+      "explorer.symbol": () => answer(ORDER_SYMBOL),
+      "explorer.locate": () => answer({ symbol: { id: 77, kind: "method" }, line: 1 }),
+    });
+    showUsages(10);
+    render(() => <UsagesScreen />);
+    await screen.findByRole("heading", { name: "Cart.Total" });
+    notifyDataChanged(1);
+    await waitFor(() => expect(focusSymbol()).toBe(77), { timeout: MERGE_MS * 5 });
+    await waitFor(() => expect(lastRequest()).toMatchObject({ symbol: 77 }));
+    expect(screen.getByRole("heading", { name: "Cart.Total" })).toBeInTheDocument();
+  });
+
+  it("keeps the answer when the quiet read after a scan fails", async () => {
+    resetDataVersions();
+    openProject(1);
+    serve({
+      "usages.query": () => answer(ANSWER),
+      "explorer.symbol": () => answer(ORDER_SYMBOL),
+    });
+    showUsages(10);
+    render(() => <UsagesScreen />);
+    await screen.findByRole("heading", { name: "Cart.Total" });
+    serve({ "explorer.locate": () => answer({ symbol: { id: 10, kind: "method" }, line: 1 }) });
+    notifyDataChanged(1);
+    await new Promise((done) => setTimeout(done, MERGE_MS * 2));
+    expect(screen.getByRole("heading", { name: "Cart.Total" })).toBeInTheDocument();
   });
 });

@@ -19,6 +19,7 @@ import type { SymbolInfo } from "../explorer/types";
 import {
   DEFAULT_DEPTH,
   DEFAULT_SHOW_TESTS,
+  LOCATE_COMMAND,
   NO_HIT,
   USAGES_CODE_COMMAND,
   USAGES_COMMAND,
@@ -138,11 +139,57 @@ export async function loadPreview(project: number, symbol: number): Promise<void
   }
 }
 
+/** True while the focus moves to the new id of the same symbol after a scan: the reading stays
+ * quiet and the certainty choice stays. */
+let following = false;
+
+/** Whether the focus change that is being handled is the follow-up of a scan. */
+export const followingScan = (): boolean => following;
+/** Ends the follow-up once the reading of the new id has started. */
+export const endFollowing = (): void => {
+  following = false;
+};
+
+/** Reads the usages again after a scan: the symbol is looked up by its qualified name, because a
+ * scan gives the symbols of an edited file new ids (ADR 0086). The answer on screen stays until the
+ * new one is there; a symbol that the scan removed leaves it as it was (ADR 0275). */
+export async function refreshUsages(project: number): Promise<void> {
+  const shown = answer();
+  const symbol = focusSymbol();
+  if (shown === null || symbol === null) {
+    return;
+  }
+  try {
+    const found = await runCommand<{ symbol: { id: number } | null }>(LOCATE_COMMAND, {
+      project,
+      name: shown.symbol.qualified_name,
+    });
+    if (found.symbol === null) {
+      return;
+    }
+    if (found.symbol.id === symbol) {
+      await loadUsages(project, symbol, true);
+    } else {
+      following = true;
+      setFocusSymbol(found.symbol.id);
+    }
+  } catch {
+    // What is shown is still right for the user; the next scan tries again.
+  }
+}
+
+/** The question to the server for `symbol` with the settings of the toolbar. */
+function toolbarInput(project: number, symbol: number): Record<string, unknown> {
+  return { project, symbol, way: way(), depth: depth(), include_tests: showTests() };
+}
+
 /** Reads the usages of `symbol` with the settings of the toolbar. */
-export async function loadUsages(project: number, symbol: number): Promise<void> {
+export async function loadUsages(project: number, symbol: number, quiet = false): Promise<void> {
   generation += 1;
   const mine = generation;
-  clearPreview();
+  if (!quiet) {
+    clearPreview();
+  }
   setLoading(true);
   setFailure(null);
   if (answered !== project) {
@@ -151,24 +198,20 @@ export async function loadUsages(project: number, symbol: number): Promise<void>
   }
   answered = project;
   const signal = askAgain();
-  const slow = hideOldAnswerWhenSlow(symbol, mine);
-  const input = {
-    project,
-    symbol,
-    way: way(),
-    depth: depth(),
-    include_tests: showTests(),
-  };
+  const slow = quiet ? undefined : hideOldAnswerWhenSlow(symbol, mine);
+  const input = toolbarInput(project, symbol);
   try {
     const read = await runCommand<UsagesAnswer>(USAGES_COMMAND, input, signal);
     if (mine === generation) {
-      setSelected(NO_HIT);
+      if (!quiet) {
+        setSelected(NO_HIT);
+      }
       setCode(new Map());
       setAnswer(read);
       void loadCode(input, mine, signal);
     }
   } catch (error) {
-    if (mine === generation) {
+    if (mine === generation && !quiet) {
       setAnswer(null);
       setFailure(failed(error));
     }
