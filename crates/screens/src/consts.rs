@@ -720,6 +720,14 @@ pub const INSTRUCTIONS_INHERITED_DESCRIPTION: &str =
     i18n::COMMAND_INSTRUCTIONS_INHERITED_DESCRIPTION;
 /// The version of the answer of `instructions.inherited`.
 pub const INSTRUCTIONS_INHERITED_SCHEMA: u32 = 1;
+/// Id of the command `instructions.waiting`.
+pub const INSTRUCTIONS_WAITING: &str = "instructions.waiting";
+/// Title key of `instructions.waiting`.
+pub const INSTRUCTIONS_WAITING_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_WAITING_TITLE;
+/// Description key of `instructions.waiting`.
+pub const INSTRUCTIONS_WAITING_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_WAITING_DESCRIPTION;
+/// The version of the answer of `instructions.waiting`.
+pub const INSTRUCTIONS_WAITING_SCHEMA: u32 = 1;
 /// Id of the command that deletes chosen snapshots of a project (ADR 0272).
 pub const SNAPSHOTS_DELETE: &str = "snapshots.delete";
 /// Title key of `snapshots.delete`.

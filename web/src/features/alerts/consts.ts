@@ -126,3 +126,6 @@ export type Decision = (typeof DECISION)[keyof typeof DECISION];
 
 /** What the browser holds when nothing was kept: an empty object as text. */
 export const EMPTY_STORE = "{}";
+
+/** Id of the command that counts the decisions on instructions in every project. */
+export const WAITING_COMMAND = "instructions.waiting";

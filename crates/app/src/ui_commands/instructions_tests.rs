@@ -68,6 +68,13 @@ fn approved_by_person(fixture: &Fixture, project: u64, body: &str) {
     stored(fixture, project, body, |_| {});
 }
 
+/// Stores a text that waits for the decision of a person.
+fn proposed(fixture: &Fixture, project: u64, body: &str) {
+    stored(fixture, project, body, |new| {
+        new.status = InstructionStatus::Proposed;
+    });
+}
+
 /// Stores an approved text of a person and lets `change` turn it into another kind of text.
 fn stored(fixture: &Fixture, project: u64, body: &str, change: impl FnOnce(&mut NewInstruction)) {
     let store = SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap();
@@ -277,9 +284,7 @@ fn the_list_of_a_sub_project_shows_what_it_inherits_and_a_main_project_says_so()
 #[test]
 fn only_text_that_agents_inherit_reaches_the_block_and_nothing_of_other_projects() {
     let (fixture, main, sub, _root) = shop_with_rule();
-    stored(&fixture, main, "proposal", |new| {
-        new.status = InstructionStatus::Proposed;
-    });
+    proposed(&fixture, main, "proposal");
     stored(&fixture, main, "own", |new| {
         new.visibility = InstructionVisibility::Own;
     });
@@ -313,4 +318,33 @@ fn shop_with_rule() -> (Fixture, u64, u64, tempfile::TempDir) {
     let (main, sub) = shop_with_api(&fixture, root.path());
     approved_by_person(&fixture, main, "for all");
     (fixture, main, sub, root)
+}
+
+#[test]
+fn waiting_counts_the_decisions_of_every_project_and_names_no_title() {
+    let (fixture, main, sub, _root) = shop_with_rule();
+    proposed(&fixture, main, "proposal");
+    proposed(&fixture, main, "another");
+    let answer = fixture.call("instructions.waiting", Value::Null).unwrap();
+    let projects = answer["projects"].as_array().unwrap();
+    assert_eq!(projects.len(), 1, "{answer}");
+    assert_eq!(projects[0]["project"], main);
+    assert_eq!(projects[0]["name"], "shop");
+    assert_eq!(projects[0]["waiting"], 2);
+    assert_ne!(projects[0]["project"], sub);
+    assert!(!answer.to_string().contains("Rule"), "no title: {answer}");
+    let mut keys: Vec<_> = projects[0].as_object().unwrap().keys().cloned().collect();
+    keys.sort();
+    assert_eq!(
+        keys,
+        ["name", "project", "waiting"],
+        "only id, name, number"
+    );
+}
+
+#[test]
+fn waiting_is_empty_without_proposals_and_needs_the_right_to_read() {
+    let (fixture, _main, _sub, _root) = shop_with_rule();
+    let answer = fixture.call("instructions.waiting", Value::Null).unwrap();
+    assert_eq!(answer["projects"].as_array().unwrap().len(), 0);
 }
