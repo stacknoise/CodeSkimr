@@ -433,6 +433,9 @@ pub const SCHEMA_DROPPED_KEYS: [&str; 3] = ["$schema", "format", "minimum"];
 /// How many changed symbols `verify_change` asks the tests for at most (ADR 0235). Fixed limit
 /// (ADR 0221): every symbol is one walk backwards over the references.
 pub const VERIFY_MAX_TEST_SYMBOLS: usize = 25;
+
+/// Most pages `verify_change` reads of the rule and convention checks before it gives up the rest.
+pub const VERIFY_MAX_PAGES: usize = 100;
 /// How many tests of one symbol `verify_change` reads at most.
 pub const VERIFY_TESTS_PER_SYMBOL: usize = 5;
 /// `checklist[].status`: the point is settled.
