@@ -199,6 +199,18 @@
  (binary_expression
    [left: (scoped_identifier [path: (identifier) @name name: (identifier) @name])
     right: (scoped_identifier [path: (identifier) @name name: (identifier) @name])])] @reference.read
+; Paths in patterns (`Receiver::Own`, `Self::Failed(_)`, `Kind::A | Kind::B`): the last name and the
+; type in front of it
+[(tuple_struct_pattern type: (scoped_identifier [path: (identifier) @name name: (identifier) @name]))
+ (struct_pattern type: (scoped_type_identifier [path: (identifier) @name name: (type_identifier) @name]))
+ (tuple_pattern (scoped_identifier [path: (identifier) @name name: (identifier) @name]))
+ (or_pattern (scoped_identifier [path: (identifier) @name name: (identifier) @name]))
+ (match_pattern (or_pattern (scoped_identifier [path: (identifier) @name name: (identifier) @name])))
+ (tuple_struct_pattern (tuple_pattern (scoped_identifier [path: (identifier) @name name: (identifier) @name])))
+ (tuple_struct_pattern (scoped_identifier [path: (identifier) @name name: (identifier) @name]))] @reference.read
+; `Self` is the type that holds it: in a type position and in front of `::`
+((type_identifier) @name @receiver.own (#eq? @name "Self")) @reference.type_use
+(scoped_identifier path: ((identifier) @name @receiver.own (#eq? @name "Self"))) @reference.type_use
 ; The receiver of a member access: a variable or a type
 (field_expression value: (identifier) @name) @reference.read
 

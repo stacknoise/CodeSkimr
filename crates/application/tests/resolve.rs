@@ -1349,6 +1349,28 @@ mod tests {
     }
 
     #[test]
+    fn a_type_use_of_the_own_object_names_the_type_that_holds_it_whatever_its_name() {
+        let mut table = Table::default();
+        let node = table.add(SymbolKind::Struct, "tools.Node", None, 1);
+        let build = table.add(SymbolKind::Method, "tools.Node.build", Some(node), 1);
+        let mut own = occurrence(build, 1, ReferenceKind::TypeUse, "Self");
+        own.receiver = Some(Receiver::Own);
+        let found = resolve(&table, &[own]);
+        assert_eq!(targets(&found), vec![node]);
+        assert_eq!(found[0].confidence, Confidence::Certain);
+    }
+
+    #[test]
+    fn a_type_use_of_the_own_object_outside_any_type_names_nothing() {
+        let mut table = Table::default();
+        let helper = table.add(SymbolKind::Function, "tools.helper", None, 1);
+        table.add(SymbolKind::Struct, "tools.Self", None, 1);
+        let mut own = occurrence(helper, 1, ReferenceKind::TypeUse, "Self");
+        own.receiver = Some(Receiver::Own);
+        assert!(resolve(&table, &[own]).is_empty());
+    }
+
+    #[test]
     fn an_import_without_any_known_manifest_is_not_taken_for_a_library() {
         let (found, id) = call_on_node_with(Some(("tools::Node", "tools")), true);
         assert_eq!(of_kind(&found, ReferenceKind::Call), vec![id]);

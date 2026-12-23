@@ -108,3 +108,25 @@ struct Config {
     #[serde(default = "fallback_name", rename = "other")]
     name: String,
 }
+
+enum Mode {
+    Fast,
+    Slow(u8),
+}
+
+impl Mode {
+    fn rank(&self) -> u8 {
+        match self {
+            Mode::Fast => 0,
+            Self::Slow(level) => *level,
+        }
+    }
+
+    fn pair(first: &Mode, second: &Mode) -> bool {
+        matches!((first, second), (Mode::Fast, Mode::Slow(_)))
+    }
+
+    fn make() -> Self {
+        Self::Fast
+    }
+}

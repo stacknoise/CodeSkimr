@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 95,
+      "loc": 113,
       "operands": null,
       "operators": null,
       "symbol": "references"
@@ -132,9 +132,55 @@
       "operands": null,
       "operators": null,
       "symbol": "references::Config"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "references::Mode"
+    },
+    {
+      "decisions": 2,
+      "loc": 6,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        3,
+        4
+      ],
+      "symbol": "references::Mode::rank"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "references::Mode::pair"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "references::Mode::make"
     }
   ],
-  "loc": 95,
+  "loc": 113,
   "references": [
     {
       "at": "2:23",
@@ -417,6 +463,13 @@
       "target": "add"
     },
     {
+      "at": "37:8",
+      "from": "references::Order::find",
+      "kind": "type_use",
+      "receiver": "own",
+      "target": "Self"
+    },
+    {
       "at": "37:14",
       "from": "references::Order::find",
       "kind": "call",
@@ -532,14 +585,14 @@
       "at": "62:43",
       "from": "references::Pair::build",
       "kind": "type_use",
-      "receiver": null,
+      "receiver": "own",
       "target": "Self"
     },
     {
       "at": "64:19",
       "from": "references::Pair::build",
       "kind": "type_use",
-      "receiver": null,
+      "receiver": "own",
       "target": "Self"
     },
     {
@@ -800,6 +853,104 @@
       "kind": "type_use",
       "receiver": null,
       "target": "String"
+    },
+    {
+      "at": "116:5",
+      "from": "references::Mode",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Mode"
+    },
+    {
+      "at": "119:12",
+      "from": "references::Mode::rank",
+      "kind": "read",
+      "receiver": "free",
+      "target": "Mode"
+    },
+    {
+      "at": "119:18",
+      "from": "references::Mode::rank",
+      "kind": "read",
+      "receiver": "named Mode",
+      "target": "Fast"
+    },
+    {
+      "at": "120:12",
+      "from": "references::Mode::rank",
+      "kind": "read",
+      "receiver": "own",
+      "target": "Self"
+    },
+    {
+      "at": "120:12",
+      "from": "references::Mode::rank",
+      "kind": "type_use",
+      "receiver": "own",
+      "target": "Self"
+    },
+    {
+      "at": "120:18",
+      "from": "references::Mode::rank",
+      "kind": "read",
+      "receiver": "own",
+      "target": "Slow"
+    },
+    {
+      "at": "124:20",
+      "from": "references::Mode::pair",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Mode"
+    },
+    {
+      "at": "124:35",
+      "from": "references::Mode::pair",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Mode"
+    },
+    {
+      "at": "125:35",
+      "from": "references::Mode::pair",
+      "kind": "read",
+      "receiver": "free",
+      "target": "Mode"
+    },
+    {
+      "at": "125:41",
+      "from": "references::Mode::pair",
+      "kind": "read",
+      "receiver": "named Mode",
+      "target": "Fast"
+    },
+    {
+      "at": "125:47",
+      "from": "references::Mode::pair",
+      "kind": "read",
+      "receiver": "free",
+      "target": "Mode"
+    },
+    {
+      "at": "125:53",
+      "from": "references::Mode::pair",
+      "kind": "call",
+      "receiver": "named Mode",
+      "target": "Slow"
+    },
+    {
+      "at": "128:17",
+      "from": "references::Mode::make",
+      "kind": "type_use",
+      "receiver": "own",
+      "target": "Self"
+    },
+    {
+      "at": "129:8",
+      "from": "references::Mode::make",
+      "kind": "type_use",
+      "receiver": "own",
+      "target": "Self"
     }
   ],
   "symbols": [
@@ -809,7 +960,7 @@
       "name": "references",
       "parent": null,
       "signature": null,
-      "span": "0:0-110:0",
+      "span": "0:0-132:0",
       "static": false,
       "visibility": null
     },
@@ -1001,6 +1152,66 @@
       "signature": null,
       "span": "108:4-108:16",
       "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "enum",
+      "name": "references::Mode",
+      "parent": "references",
+      "signature": null,
+      "span": "111:0-114:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "enum_member",
+      "name": "references::Mode::Fast",
+      "parent": "references::Mode",
+      "signature": null,
+      "span": "112:4-112:8",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "enum_member",
+      "name": "references::Mode::Slow",
+      "parent": "references::Mode",
+      "signature": null,
+      "span": "113:4-113:12",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "references::Mode::rank",
+      "parent": "references::Mode",
+      "signature": "fn rank(&self) -> u8",
+      "span": "117:4-122:5",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "references::Mode::pair",
+      "parent": "references::Mode",
+      "signature": "fn pair(first: &Mode, second: &Mode) -> bool",
+      "span": "124:4-126:5",
+      "static": true,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "references::Mode::make",
+      "parent": "references::Mode",
+      "signature": "fn make() -> Self",
+      "span": "128:4-130:5",
+      "static": true,
       "visibility": "private"
     }
   ]
