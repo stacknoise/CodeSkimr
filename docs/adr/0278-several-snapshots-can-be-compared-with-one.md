@@ -1,6 +1,6 @@
 # 0278 – Several snapshots can be compared with one
 
-Status: proposed (Anton asked for it on 2026-12-23 in the thread "Mehrere Snapshots mit einem vergleichen"; the number is checked against main and the open PRs before the merge)
+Status: proposed. Anton asked for it on 2026-12-23 and agreed (thumbs-up, 09:24 UTC) that the ticks of the snapshot list choose the snapshots, the oldest tick being the base. The delivery in stages by tab is the choice of the coordinator, not of Anton. The number was checked against main and the open PRs on 2026-12-23; check it again before the merge.
 
 ## Context
 
