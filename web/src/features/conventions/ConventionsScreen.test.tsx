@@ -382,10 +382,10 @@ describe("the screen Conventions", () => {
     // A line is not a measure: the first press starts with the smallest one.
     fireEvent.click(screen.getByRole("button", { name: "Line in file" }));
     await waitFor(() => expect(lines()).toEqual(["10", "40", "203"]));
-    fireEvent.click(screen.getByRole("button", { name: /Line/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Line in file/ }));
     await waitFor(() => expect(lines()).toEqual(["203", "40", "10"]));
     // The third press takes the sort away, which the next test relies on (the sort is kept).
-    fireEvent.click(screen.getByRole("button", { name: /Line/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Line in file/ }));
   });
 
   it("shows the symbol that holds a function and sorts by it", async () => {
@@ -501,7 +501,7 @@ describe("the screen Conventions", () => {
     for (const [name, column] of [
       ["Target path", "target_owner"],
       ["Target file", "target_path"],
-      ["Target line", "target_line"],
+      ["Line in target file", "target_line"],
     ] as const) {
       fireEvent.click(screen.getByRole("button", { name }));
       await waitFor(() => expect(sortsAsked().at(-1)).toBe(column));
