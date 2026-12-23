@@ -15,9 +15,10 @@ use serde_json::Value;
 use super::{RefreshReport, Scope, SnapshotInfo, Tools, to_json, truncation_notice};
 use crate::args::{ConventionsArgs, DiffArgs, RulesArgs, VerifyArgs};
 use crate::consts::{
-    CHECK_CONVENTIONS, CHECK_CRITICAL, CHECK_DONE, CHECK_OPEN, CHECK_RULES, CHECK_SNAPSHOT,
-    CHECK_TESTS, CHECK_UNKNOWN, CHECK_USAGES, READ_TOOL_PERMISSION, USAGE_NOT_TOUCHED,
-    VERIFY_MAX_TEST_SYMBOLS, VERIFY_NOTE, VERIFY_TESTS_PER_SYMBOL,
+    ANSWER_NEXT_OFFSET, CHECK_CONVENTIONS, CHECK_CRITICAL, CHECK_DONE, CHECK_OPEN, CHECK_RULES,
+    CHECK_SNAPSHOT, CHECK_TESTS, CHECK_UNKNOWN, CHECK_USAGES, READ_TOOL_PERMISSION,
+    USAGE_NOT_TOUCHED, VERIFY_MAX_PAGES, VERIFY_MAX_TEST_SYMBOLS, VERIFY_NOTE,
+    VERIFY_TESTS_PER_SYMBOL,
 };
 use crate::error::{CodeReport, McpError};
 
@@ -320,6 +321,33 @@ struct Answer {
     unavailable: Option<CodeReport>,
     note: &'static str,
     notice: Option<CodeReport>,
+}
+
+/// The parts of a paged check, page by page from the first, until a page has no
+/// `next_offset` or `VERIFY_MAX_PAGES` pages were read. `None` if a page cannot be read or
+/// judged.
+fn read_pages<T>(
+    mut page: impl FnMut(Option<u32>) -> Option<(Option<T>, Option<u32>)>,
+) -> Option<Vec<T>> {
+    let mut parts = Vec::new();
+    let mut offset = None;
+    for _ in 0..VERIFY_MAX_PAGES {
+        let (part, next) = page(offset)?;
+        parts.push(part?);
+        offset = next;
+        if offset.is_none() {
+            break;
+        }
+    }
+    Some(parts)
+}
+
+/// The `offset` of the next page of a paged answer, if it has one.
+fn next_offset(answer: &Value) -> Option<u32> {
+    answer
+        .get(ANSWER_NEXT_OFFSET)
+        .and_then(Value::as_u64)
+        .and_then(|next| u32::try_from(next).ok())
 }
 
 /// The rules part: the new violations that have a place in one of `paths`.
@@ -632,25 +660,33 @@ impl Tools {
         }
     }
 
-    /// The new rule violations in the changed files; `None` if the rules cannot be judged.
+    /// The new rule violations in the changed files; `None` if the rules cannot be judged. Every
+    /// page of the check is read, so a violation beyond the first page is not missed.
     fn rules_of(&self, run: Run, touched: &Touched<'_>) -> Option<RulesPart> {
-        let answer = self
-            .check_rules(
-                &run.principal,
-                &RulesArgs {
-                    project: run.project,
-                    limit: Some(self.max_limit()),
-                    offset: None,
-                },
-            )
-            .ok()?;
         let paths: BTreeSet<String> = touched.paths.iter().cloned().collect();
-        Some(rules_part(&answer, &paths, run.limit))
+        let parts = read_pages(|offset| {
+            let args = RulesArgs {
+                project: run.project,
+                limit: Some(self.max_limit()),
+                offset,
+            };
+            let answer = self.check_rules(&run.principal, &args).ok()?;
+            Some((
+                Some(rules_part(&answer, &paths, run.limit)),
+                next_offset(&answer),
+            ))
+        })?;
+        let new_total = parts.first().map_or(0, |part| part.new_total);
+        let hits = parts.into_iter().flat_map(|part| part.in_changed_files);
+        Some(RulesPart {
+            new_total,
+            in_changed_files: hits.take(run.limit).collect(),
+        })
     }
 
     /// The findings of the convention check in the changed files; `None` if the check cannot run
     /// (a project that is no local folder, a path that selects no file) and nothing to check if no
-    /// file changed.
+    /// file changed. Every page of the check is read.
     fn conventions_of(&self, run: Run, touched: &Touched<'_>) -> Option<ConventionsPart> {
         if touched.paths.is_empty() {
             return Some(ConventionsPart {
@@ -658,19 +694,26 @@ impl Tools {
                 in_changed_symbols: Vec::new(),
             });
         }
-        let answer = self
-            .check_conventions(
-                &run.principal,
-                &ConventionsArgs {
-                    paths: Some(touched.paths.to_vec()),
-                    project: run.project,
-                    limit: Some(self.max_limit()),
-                    offset: None,
-                    include_known: None,
-                },
-            )
-            .ok()?;
-        conventions_part(&answer, touched.names, run.limit)
+        let parts = read_pages(|offset| {
+            let args = ConventionsArgs {
+                paths: Some(touched.paths.to_vec()),
+                project: run.project,
+                limit: Some(self.max_limit()),
+                offset,
+                include_known: None,
+            };
+            let answer = self.check_conventions(&run.principal, &args).ok()?;
+            Some((
+                conventions_part(&answer, touched.names, run.limit),
+                next_offset(&answer),
+            ))
+        })?;
+        let in_changed_files = parts.first().map_or(0, |part| part.in_changed_files);
+        let findings = parts.into_iter().flat_map(|part| part.in_changed_symbols);
+        Some(ConventionsPart {
+            in_changed_files,
+            in_changed_symbols: findings.take(run.limit).collect(),
+        })
     }
 
     /// The tests that reach the added, changed and moved callables that are no test themselves;
@@ -784,3 +827,7 @@ fn checklist_of(
         ),
     ]
 }
+
+#[cfg(test)]
+#[path = "verify_tests.rs"]
+mod tests;
