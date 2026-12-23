@@ -68,5 +68,5 @@ version_args = ["--version"]
 min_version = "0.4.3"
 
 [indexer.container]
-image = "ghcr.io/stacknoise/codeskimr-indexer-clang@sha256:034473cc92c2604215c7c98442e46a242b192b2be880589de46e88c10c1320cd"
+image = "ghcr.io/stacknoise/codeskimr-indexer-clang@sha256:d8a7a4d4c7253a30100fa48d224afc15af5526aabbf6895dde9495fed65be944"
 compile_db = "compile_commands.json"
