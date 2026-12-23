@@ -135,10 +135,10 @@ pub mod keys {
     pub const MCP_CONTEXT_ITEMS_MEDIUM: &str = "mcp.context_items_medium";
     /// `mcp.context_items_long`
     pub const MCP_CONTEXT_ITEMS_LONG: &str = "mcp.context_items_long";
-    /// `snapshots.retention_count`
-    pub const RETENTION_COUNT: &str = "snapshots.retention_count";
     /// `snapshots.retention_max`
     pub const RETENTION_MAX: &str = "snapshots.retention_max";
+    /// `snapshots.warn_size_mb`
+    pub const WARN_SIZE_MB: &str = "snapshots.warn_size_mb";
     /// `scans.recent_count`
     pub const RECENT_COUNT: &str = "scans.recent_count";
     /// `scans.recent_max`

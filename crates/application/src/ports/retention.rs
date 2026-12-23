@@ -34,4 +34,12 @@ pub trait RetentionStore: Send + Sync {
     /// # Errors
     /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
     fn store_recent_scans(&self, project: ProjectId, count: Option<u32>) -> Result<(), CodedError>;
+
+    /// Hides the chosen snapshots of `project`, never its newest one, and starts the deletion of
+    /// their rows; returns how many it hid. The caller has checked that the snapshots exist
+    /// (ADR 0272).
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
+    fn delete_snapshots(&self, project: ProjectId, snapshots: &[u64]) -> Result<u32, CodedError>;
 }

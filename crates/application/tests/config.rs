@@ -327,11 +327,6 @@ fn counts_and_percentages_are_checked() {
             Violation::MustBePositive,
         ),
         (
-            "[snapshots]\nretention_count = 0\n",
-            "snapshots.retention_count",
-            Violation::MustBePositive,
-        ),
-        (
             "[budgets]\nidle_cpu_percent = 101\n",
             "budgets.idle_cpu_percent",
             Violation::MustBePercent,
@@ -1102,4 +1097,15 @@ fn a_bridge_rule_needs_a_name_a_contract_and_two_sides_with_a_condition() {
         .is_err()
     );
     assert!(Config::resolve(&[project("[bridges]\nmax_links = 0\n")]).is_err());
+}
+
+#[test]
+fn snapshots_are_kept_without_a_limit_unless_a_number_is_set() {
+    let config = Config::resolve(&[]).expect("the defaults");
+    assert_eq!(
+        config.snapshots.retention_count, 0,
+        "0 keeps every snapshot (ADR 0272)"
+    );
+    let chosen = Config::resolve(&[user("[snapshots]\nretention_count = 7\n")]).expect("a number");
+    assert_eq!(chosen.snapshots.retention_count, 7);
 }

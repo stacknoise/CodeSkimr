@@ -31,8 +31,8 @@ pub(super) fn validate(config: &Config) -> Result<(), ConfigError> {
     check_metrics(&config.metrics)?;
     check_budgets(&config.budgets)?;
     check_mcp(&config.mcp)?;
-    positive(keys::RETENTION_COUNT, config.snapshots.retention_count)?;
     positive(keys::RETENTION_MAX, config.snapshots.retention_max)?;
+    positive(keys::WARN_SIZE_MB, config.snapshots.warn_size_mb)?;
     positive(keys::RECENT_COUNT, config.scans.recent_count)?;
     positive(keys::RECENT_MAX, config.scans.recent_max)?;
     positive(keys::STALE_HINT, config.projects.stale_hint)?;

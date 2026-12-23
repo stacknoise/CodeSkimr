@@ -399,6 +399,13 @@ impl RetentionStore for SqliteStore {
         fn project_recent_scans(&self, project: ProjectId) -> Result<Option<u32>, CodedError>;
         fn store_recent_scans(&self, project: ProjectId, count: Option<u32>) -> Result<(), CodedError>;
     }
+
+    fn delete_snapshots(&self, project: ProjectId, snapshots: &[u64]) -> Result<u32, CodedError> {
+        let db = self.of_project(project)?;
+        let hidden = RetentionStore::delete_snapshots(&*db, project, snapshots)?;
+        self.sweeps.start(db, project);
+        Ok(hidden)
+    }
 }
 
 impl ToolReportStore for SqliteStore {

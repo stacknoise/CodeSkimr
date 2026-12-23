@@ -19,13 +19,14 @@ use serde::{Deserialize, Serialize};
 use super::consts::{
     RETENTION_GET, RETENTION_GET_DESCRIPTION, RETENTION_GET_TITLE, RETENTION_SET,
     RETENTION_SET_DESCRIPTION, RETENTION_SET_RECENT, RETENTION_SET_RECENT_DESCRIPTION,
-    RETENTION_SET_RECENT_TITLE, RETENTION_SET_TITLE,
+    RETENTION_SET_RECENT_TITLE, RETENTION_SET_TITLE, RETENTION_UNLIMITED,
 };
 
 /// The numbers of the configuration that bound the retention of a project.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RetentionLimits {
-    /// `snapshots.retention_count`: what a project without its own number keeps.
+    /// `snapshots.retention_count`: what a project without its own number keeps; 0 keeps every
+    /// snapshot until the user deletes it (ADR 0272).
     pub default: u32,
     /// `snapshots.retention_max`: the most a project may be set to keep.
     pub max: u32,
@@ -33,6 +34,8 @@ pub struct RetentionLimits {
     pub recent_default: u32,
     /// `scans.recent_max`: the most a project may be set to list.
     pub recent_max: u32,
+    /// `snapshots.warn_size_mb`: the size of the file above which the tab warns (ADR 0272).
+    pub warn_size_mb: u32,
 }
 
 impl RetentionLimits {
@@ -44,6 +47,7 @@ impl RetentionLimits {
             max: config.snapshots.retention_max,
             recent_default: config.scans.recent_count,
             recent_max: config.scans.recent_max,
+            warn_size_mb: config.snapshots.warn_size_mb,
         }
     }
 
@@ -129,6 +133,8 @@ pub struct RetentionOut {
     pub recent_default: u32,
     /// The most a project may be set to list as last scans.
     pub recent_max: u32,
+    /// The size of the file in megabytes above which the tab warns (`snapshots.warn_size_mb`).
+    pub warn_size_mb: u32,
 }
 
 impl RetentionPorts {
@@ -148,6 +154,7 @@ impl RetentionPorts {
             recent_own: recent.is_some(),
             recent_default: self.limits.recent_default,
             recent_max: self.limits.recent_ceiling(),
+            warn_size_mb: self.limits.warn_size_mb,
         })
     }
 
@@ -241,10 +248,9 @@ pub(crate) fn console_retention(
         ports.check_recent(Some(count))?;
     }
     let wanted = query.change.map(wanted_count);
-    let deleted_scans = wanted.map_or(0, |count| {
-        state
-            .kept
-            .saturating_sub(count.unwrap_or(ports.limits.default))
+    let deleted_scans = wanted.map_or(0, |count| match count.unwrap_or(ports.limits.default) {
+        RETENTION_UNLIMITED => 0,
+        number => state.kept.saturating_sub(number),
     });
     if deleted_scans > 0 && !query.confirmed {
         return Ok(RetentionChanged {

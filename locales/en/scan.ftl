@@ -166,7 +166,7 @@ scan-snapshots-column-commit = Commit
 scan-snapshots-column-tag = Tag
 scan-snapshots-column-scans = Scans
 scan-snapshots-column-lines = Lines
-scan-snapshots-pick = Select snapshot { $snapshot } for the comparison
+scan-snapshots-pick = Select snapshot { $snapshot }
 scan-since-label = Change since
 scan-since-kind = What the base names
 scan-since-kind-tag = Tag
@@ -179,7 +179,19 @@ scan-since-current = This state is the current snapshot, so nothing changed sinc
 scan-since-failed = The base could not be looked up.
 scan-snapshots-compare-selected = Compare the two selected
 scan-snapshots-compare-selected-hint = Compare the two selected snapshots in the view Change.
-scan-snapshots-compare-pick-two = Tick two snapshots to compare them.
+scan-snapshots-compare-pick-two = Tick exactly two snapshots to compare them.
+scan-snapshots-delete = Delete selected
+scan-snapshots-delete-hint = Delete the selected snapshots for good. The newest snapshot stays.
+scan-snapshots-delete-pick = Tick the snapshots to delete.
+scan-snapshots-delete-newest = The newest snapshot cannot be deleted. Remove its tick.
+scan-snapshots-delete-ask-title = Delete snapshots
+scan-snapshots-delete-ask = { $count ->
+    [one] One snapshot is deleted for good.
+   *[other] { $count } snapshots are deleted for good.
+  } The file gets smaller only through "Shrink file".
+scan-snapshots-delete-confirm = Delete for good
+scan-snapshots-delete-cancel = Cancel
+scan-snapshots-delete-failed = The snapshots could not be deleted.
 scan-snapshots-created-by = Created by the scan of { $when }
 scan-snapshots-confirmed = { $count ->
     [one] Confirmed by { NUMBER($count) } scan, the last one on { $when }
@@ -239,6 +251,7 @@ scan-retention-title = Kept snapshots
 scan-retention-label = Keep this many snapshots
 scan-retention-source-own = Number of this project
 scan-retention-source-default = Default of the configuration ({ $count })
+scan-retention-source-unlimited = Default of the configuration (every snapshot is kept until you delete it)
 scan-retention-held = The project holds { $kept } snapshots now; up to { $max } can be set.
 scan-retention-copy = One snapshot takes about { $size } in the file (an estimate from the size of the file).
 scan-retention-save = Save
@@ -247,6 +260,7 @@ scan-retention-confirm = { $count ->
     [one] { NUMBER($count) } older snapshot is deleted by the next scan.
    *[other] { NUMBER($count) } older snapshots are deleted by the next scan.
 }
+scan-size-warning = The file of this project is { $size } and larger than the warning limit of { $limit }. Delete snapshots you no longer need in the list below, then use "Shrink file" in the storage usage of the database.
 scan-retention-shrink-hint = Deleting snapshots does not make the file smaller by itself: the room is used again by the next scans. "Shrink file" in the storage usage of the database gives it back.
 scan-recent-label = Keep this many last scans in the list
 scan-recent-source-own = Last scans: number of this project
