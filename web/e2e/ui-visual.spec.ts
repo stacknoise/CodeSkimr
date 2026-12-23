@@ -7,7 +7,7 @@
 // docs/ui.md; they are not listed here, so a new one fails the test.
 //
 // `UPDATE_SCREENSHOTS=1` writes the screens that stay here to docs/screenshots/visual/ (settings,
-// annotations, alerts, board, frame). The screens of the explorer, the search, the usages, the
+// annotations, alerts, board, frame, scan). The screens of the explorer, the search, the usages, the
 // dependencies and the project page are taken in ui-showcase.spec.ts on a project that fills them.
 // Runs after ui-usages.spec.ts: the worker shares one server and every scan adds a project.
 import { readFileSync } from "node:fs";
@@ -307,6 +307,7 @@ for (const theme of THEMES) {
       await expect(page.getByRole("heading", { name: "Scan finished" })).toBeVisible();
       const mock = await openProjectMock(page, "fertig");
       await compare(page, mock, PROJECT_PAGE);
+      await shot(page, SHOTS, `scan-${theme}`, info);
     });
 
     test("Usages (6)", async ({ page, harness }, info) => {

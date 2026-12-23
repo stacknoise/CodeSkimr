@@ -5,7 +5,7 @@
 // `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/visual/ and to docs/screenshots/.
 import path from "node:path";
 import type { Page } from "@playwright/test";
-import { expect, inEachTheme, SCAN_MS, shot, showTab, startScan, test } from "./fixtures";
+import { expect, inEachTheme, SCAN_MS, shot, test } from "./fixtures";
 import { openShowcase, openShowcaseList, openSymbol, startWithoutProjects } from "./showcase";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
@@ -76,16 +76,10 @@ inEachTheme("shows the dependencies of a layer", async (page, harness, info, the
   await shot(page, VISUAL, `graph-${theme}`, info);
 });
 
-inEachTheme("shows the project page with its scan", async (page, harness, info, theme) => {
+inEachTheme("shows the project page", async (page, harness, info, theme) => {
   const row = await openShowcaseList(page, harness);
   await row.click();
   await shot(page, VISUAL, `projects-${theme}`, info);
-  await showTab(page, "Scan");
-  await startScan(page, /^Full scan/);
-  await expect(page.getByRole("heading", { name: "Scan finished" })).toBeVisible({
-    timeout: SCAN_MS,
-  });
-  await shot(page, VISUAL, `scan-${theme}`, info);
 });
 
 inEachTheme("shows the statistics", async (page, harness, info, theme) => {
