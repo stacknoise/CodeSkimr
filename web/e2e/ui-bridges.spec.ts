@@ -73,7 +73,12 @@ inEachTheme(
     await page.getByRole("link", { name: "Bridges", exact: true }).click();
     await page.getByRole("tab", { name: /Links/ }).click();
     await page.getByRole("button", { name: "Get", exact: true }).first().click();
-    await page.getByRole("treeitem", { name: /Get public int/ }).click();
+    // The signature is the description of the row, no longer part of its name.
+    await page
+      .locator('[role="treeitem"][aria-description^="public int"]')
+      .filter({ hasText: /\bGet\b/ })
+      .first()
+      .click();
     await page.keyboard.press("u");
     await expect(page.getByText(/^Via bridge \d+/)).toBeVisible({ timeout: SCAN_MS });
     const hits = page.getByRole("region", { name: "Hits" });
