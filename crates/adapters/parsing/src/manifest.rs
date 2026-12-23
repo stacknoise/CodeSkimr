@@ -164,8 +164,8 @@ pub struct ValueNames {
 pub struct ValueForm {
     /// The text the value starts with, after the quotes (`{x:Bind `); empty for a plain name.
     pub open: String,
-    /// For a plain name (empty `open`): texts a value must not start with to count, such as the
-    /// opening of an expression the other forms read.
+    /// Texts a value must not start with to count, such as the opening of an expression the other
+    /// forms read.
     #[serde(default)]
     pub except_prefix: Vec<String>,
     /// Characters that end the path of names (`,` and `}`).
@@ -176,6 +176,14 @@ pub struct ValueForm {
     pub path_key: Option<String>,
     /// The text that separates the names of the path (`.`).
     pub separator: String,
+    /// Reads every name of the path, also inside a call (`Format(Model.Total, 2)`) and behind a
+    /// cast (`(local:Kind)Model.Title`), not only the names joined by the `separator`.
+    #[serde(default)]
+    pub scan: bool,
+    /// A text that the last name may also carry: a markup extension `{local:Total}` is the class
+    /// `TotalExtension`, so both names are read.
+    #[serde(default)]
+    pub suffix: Option<String>,
 }
 
 /// A frame for a fragment of code that is no valid code on its own (`fragment_frames`).

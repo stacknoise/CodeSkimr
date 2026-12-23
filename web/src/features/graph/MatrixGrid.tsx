@@ -20,6 +20,10 @@ import {
   SCOPE,
   SHARE_VAR,
 } from "./consts";
+import live from "../../shared/live/live.module.css";
+import type { Mark } from "../../shared/live/changes";
+import { graphMarks } from "./graph";
+import { linkKey } from "./liveGraph";
 import { cellAt, largest, type MatrixCell, type MatrixGroup, type MatrixModel } from "./matrix";
 import { HeadName } from "./MatrixHeads";
 import styles from "./Matrix.module.css";
@@ -59,6 +63,9 @@ function GroupName(props: { group: MatrixGroup; onCollapse: ((layer: string) => 
   );
 }
 
+/** The class of a mark, none for a cell the scan left alone. */
+const markClass = (mark: Mark | undefined): string | undefined => (mark ? live[mark] : undefined);
+
 /** One filled cell: a button with the number of uses, named in full for a screen reader. */
 function Cell(props: {
   cell: MatrixCell;
@@ -69,6 +76,7 @@ function Cell(props: {
   onSelect: (cell: MatrixCell) => void;
 }) {
   let button: HTMLButtonElement | undefined;
+  const mark = () => graphMarks.of(linkKey(props.cell));
   createEffect(() => {
     if (props.selected && props.focusing) {
       button?.focus();
@@ -77,7 +85,13 @@ function Cell(props: {
   return (
     <BareButton
       ref={(element: HTMLButtonElement) => (button = element)}
-      class={cx(cellClass(props.cell), props.selected && styles.picked, props.dimmed && styles.dim)}
+      class={cx(
+        cellClass(props.cell),
+        props.selected && styles.picked,
+        props.dimmed && styles.dim,
+        markClass(mark()),
+      )}
+      data-mark={mark()}
       style={{ [SHARE_VAR]: String(props.cell.step / MATRIX_STEPS) }}
       aria-pressed={props.selected}
       title={t(I18N_KEYS.GRAPH_MATRIX_CELL_TIP, { ...props.names, count: props.cell.count })}

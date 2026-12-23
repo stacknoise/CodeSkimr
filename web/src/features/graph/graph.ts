@@ -14,6 +14,11 @@ import {
   VIEW,
   VIEW_LEVEL,
 } from "./consts";
+import { tooMany } from "../../shared/live/changes";
+import { TOO_MANY } from "../../shared/live/consts";
+import { createMarks } from "../../shared/live/marks";
+import { highlightChanges } from "../../shared/live/preference";
+import { graphMarks as changes, reuseGraph } from "./liveGraph";
 import type { GraphAddress } from "./address";
 import { filesAsModules } from "./files";
 import type {
@@ -28,6 +33,16 @@ import type {
 } from "./types";
 
 const [data, setData] = createSignal<GraphData | null>(null);
+/** What the last scan did to the map that is shown; it goes with the screen (ADR 0275). */
+export const graphMarks = createMarks();
+let liveSnapshot = false;
+/** Whether the map that came last was read again after a scan: the view then stays where the user
+ * put it. Reading it clears the answer. */
+export function takeLiveReload(): boolean {
+  const was = liveSnapshot;
+  liveSnapshot = false;
+  return was;
+}
 const [failed, setFailed] = createSignal(false);
 const [failureCode, setFailureCode] = createSignal<ErrorCode | null>(null);
 const [modules, setModules] = createSignal<ModulesInfo | null>(null);
@@ -147,8 +162,48 @@ export function loadPlaces(project: number, edge: ModuleEdge): Promise<PlacesDat
   });
 }
 
+/** The map after a scan: the buttons that did not change stay, what changed is marked. A second
+ * signal of the same scan finds nothing new and keeps the marks of the first. */
+function showChanges(before: GraphData | null, after: GraphData): GraphData {
+  if (before !== null && before.snapshot === after.snapshot) {
+    return before;
+  }
+  if (before === null || !highlightChanges()) {
+    return after;
+  }
+  const marks = changes(before, after);
+  graphMarks.replace(
+    tooMany(marks, after.boxes.length + after.links.length, TOO_MANY) ? new Map() : marks,
+  );
+  return reuseGraph(before, after);
+}
+
+/** Puts a loaded picture on the screen. One batch: the matrix reads its first state when it
+ * opens, so the map and the numbers must arrive together. */
+function showPicture(picture: { map: GraphData; modules: ModulesInfo | null }, live: boolean) {
+  batch(() => {
+    const shown = live ? showChanges(data(), picture.map) : picture.map;
+    liveSnapshot = live && shown !== picture.map && shown.snapshot !== data()?.snapshot;
+    setData(shown);
+    setModules(picture.modules);
+    setFailed(false);
+  });
+}
+
+/** Keeps the failure of a load for the screen; the old map stays. */
+function keepFailure(error: unknown): void {
+  if (level() === LEVEL.types && error instanceof ApiError && error.code === SYMBOL_NOT_FOUND) {
+    // The type is not in this snapshot (a scan replaced it): go back to the layers.
+    setFocus(null);
+    setLevel(LEVEL.layers);
+    return;
+  }
+  setFailureCode(error instanceof ApiError ? error.code : null);
+  setFailed(error instanceof ApiError || error instanceof TypeError);
+}
+
 /** Loads the map of a project. A failure is kept for the screen; the old map stays. */
-export async function loadGraph(project: number): Promise<void> {
+export async function loadGraph(project: number, live = false): Promise<void> {
   if (level() === LEVEL.types && focus() === null) {
     return;
   }
@@ -157,24 +212,11 @@ export async function loadGraph(project: number): Promise<void> {
     const picture =
       level() === LEVEL.modules ? await loadModules(project) : await loadLevel(project);
     if (mine === latest) {
-      // One batch: the matrix reads its first state when it opens, so the map and the numbers
-      // must arrive together.
-      batch(() => {
-        setData(picture.map);
-        setModules(picture.modules);
-        setFailed(false);
-      });
+      showPicture(picture, live);
     }
   } catch (error) {
     if (mine === latest) {
-      if (level() === LEVEL.types && error instanceof ApiError && error.code === SYMBOL_NOT_FOUND) {
-        // The type is not in this snapshot (a scan replaced it): go back to the layers.
-        setFocus(null);
-        setLevel(LEVEL.layers);
-        return;
-      }
-      setFailureCode(error instanceof ApiError ? error.code : null);
-      setFailed(error instanceof ApiError || error instanceof TypeError);
+      keepFailure(error);
     }
   }
 }
@@ -183,6 +225,7 @@ export async function loadGraph(project: number): Promise<void> {
  * is forgotten too, so the level goes back to the layers. */
 export function resetGraph(): void {
   latest += 1;
+  graphMarks.clear();
   setData(null);
   setModules(null);
   setFocus(null);

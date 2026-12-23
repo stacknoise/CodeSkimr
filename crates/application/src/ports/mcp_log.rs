@@ -296,8 +296,10 @@ pub struct McpLogSort {
 /// What the page asks for; an empty filter lists the newest calls.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct McpLogFilter {
-    /// Only this client.
+    /// Only this client, by its name: a client with any version matches.
     pub client: Option<String>,
+    /// Only clients with this version.
+    pub client_version: Option<String>,
     /// Only this tool.
     pub tool: Option<String>,
     /// Only this project.

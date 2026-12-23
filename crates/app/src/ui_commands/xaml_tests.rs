@@ -123,3 +123,40 @@ fn a_converter_that_markup_names_as_an_element_is_used() {
     assert!(unused.contains(&"LoneConverter"), "{answer}");
     assert!(!unused.contains(&"TotalConverter"), "{answer}");
 }
+
+const EXTRA_PAGE: &str = r#"<Page xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="using:Demo">
+  <StackPanel>
+    <ListView ItemClick="OnItemClick" MouseDoubleClick="OnOpen" />
+    <local:CardView Header="x" Text="{x:Static local:Limits.Max}" />
+    <TextBlock Text="{Binding Mode=OneWay, Path=Total}" />
+    <TextBlock Text="{local:Shout}" />
+  </StackPanel>
+</Page>
+"#;
+
+const EXTRA_CODE: &str = "namespace Demo;\n\npublic class CardView\n{\n    public string Header { get; set; } = \"\";\n    public string Unset { get; set; } = \"\";\n}\n\npublic static class Limits\n{\n    public const int Max = 3;\n}\n\npublic class ShoutExtension\n{\n    public int Provide() { return 1; }\n}\n\npublic partial class OtherPage\n{\n    public int Total { get; set; }\n    private void OnItemClick(object sender, object args) { }\n    private void OnOpen(object sender, object args) { }\n    private void NeverNamed() { }\n}\n";
+
+#[test]
+fn events_properties_constants_and_extensions_named_in_markup_are_used() {
+    let fixture = Fixture::installed(Some(EXPORT_PAGE));
+    let app = fixture.root.path().join("app");
+    fs::write(app.join("Extra.xaml"), EXTRA_PAGE).unwrap();
+    fs::write(app.join("Extra.cs"), EXTRA_CODE).unwrap();
+    let project = fixture.scanned();
+    let used = used_names(&fixture, project);
+    for name in [
+        "Demo.OtherPage.OnItemClick",
+        "Demo.OtherPage.OnOpen",
+        "Demo.CardView.Header",
+        "Demo.Limits.Max",
+        "Demo.OtherPage.Total",
+        "Demo.ShoutExtension",
+    ] {
+        assert!(used.iter().any(|used| used == name), "{name} in {used:?}");
+    }
+    for name in ["Demo.CardView.Unset", "Demo.OtherPage.NeverNamed"] {
+        assert!(!used.iter().any(|used| used == name), "{name} in {used:?}");
+    }
+}
