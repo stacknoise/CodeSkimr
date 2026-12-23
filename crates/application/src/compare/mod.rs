@@ -144,12 +144,8 @@ impl ScanComparer {
     /// base is not older than the target, `CMP-301` if the scans used different naming rules (a
     /// full scan makes them comparable), or a failure of the `STO` group.
     pub fn compare(&self, request: &ComparisonRequest) -> Result<ScanComparison, CodedError> {
-        let history = self.ports.index.scan_history(request.project)?;
-        let (base, targets) = select::choose_many(&history, request)?;
+        let (base, targets) = self.choose_checked(request)?;
         let target = targets.first().cloned().ok_or_else(select::no_scan)?;
-        for entry in &targets {
-            self.check_rules(base.snapshot, entry.snapshot)?;
-        }
         let combined = self.combined_target(&targets)?;
         let comparison = compare_symbols(
             &self.ports.source.comparison_facts(base.snapshot)?,

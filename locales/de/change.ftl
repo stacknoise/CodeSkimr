@@ -18,7 +18,7 @@ change-view-run = Vergleichen
 change-view-scan-option = Snapshot vom { $time }
 change-view-scan-current = Aktueller Snapshot ({ $time })
 
-change-view-tab-one-target = Dieser Reiter vergleicht noch nicht mehrere Ziel-Snapshots. Wähle genau zwei.
+change-view-tab-one-target = Die Auswirkung gibt es noch nicht für mehrere Ziel-Snapshots. Wähle genau zwei.
 change-view-kind-in-between = zwischendurch
 change-view-kind-in-between-hint = Das Symbol war nur in einem älteren der gewählten Ziel-Snapshots vorhanden, im neuesten nicht.
 change-view-more-targets = Das Ziel besteht aus { $count } weiteren Snapshots

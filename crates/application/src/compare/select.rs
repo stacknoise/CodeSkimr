@@ -3,7 +3,7 @@
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::SnapshotId;
 
-use crate::compare::ComparisonRequest;
+use super::ScanComparer;
 use crate::consts::{LOG_NAMING_RULES_DIFFER, NAMING_MODULE_CONFIGS, NAMING_RULES_SEPARATOR};
 use crate::error::CodedError;
 use crate::ports::ScanEntry;
@@ -66,18 +66,18 @@ pub(super) fn no_scan() -> CodedError {
 }
 
 /// The base and the target snapshots of a request, the targets newest first (ADR 0278): the
-/// `target` of the request and every one of `more_targets`, each of them newer than the base. A
+/// `target` and every one of `more_targets`, each of them newer than the base. A
 /// snapshot named twice counts once.
 ///
 /// # Errors
 /// As [`choose`], for every target.
 pub(super) fn choose_many(
     history: &[ScanEntry],
-    request: &ComparisonRequest,
+    (base, target, more_targets): (Option<SnapshotId>, Option<SnapshotId>, &[SnapshotId]),
 ) -> Result<(ScanEntry, Vec<ScanEntry>), CodedError> {
-    let (base, first) = choose(history, (request.base, request.target))?;
+    let (base, first) = choose(history, (base, target))?;
     let mut targets = vec![first];
-    for more in &request.more_targets {
+    for more in more_targets {
         let (_, entry) = choose(history, (Some(base.snapshot), Some(*more)))?;
         if targets.iter().all(|kept| kept.snapshot != entry.snapshot) {
             targets.push(entry);
@@ -133,6 +133,52 @@ pub(super) fn same_rules(base: Option<&str>, target: Option<&str>) -> Result<(),
         only_in_target = ?only_in_target,
     );
     Err(CodedError::new(ErrorCode::NamingRulesDiffer))
+}
+
+/// A request that names a base and one or more target snapshots.
+pub(super) trait Wants {
+    /// The project.
+    fn project(&self) -> codeskimr_domain::ProjectId;
+    /// The base, the target and the further targets as the caller named them.
+    fn wanted(&self) -> (Option<SnapshotId>, Option<SnapshotId>, &[SnapshotId]);
+}
+
+/// Implements `Wants` for a request with the fields `project`, `base`, `target` and
+/// `more_targets`.
+macro_rules! wants {
+    ($request:ty) => {
+        impl Wants for $request {
+            fn project(&self) -> codeskimr_domain::ProjectId {
+                self.project
+            }
+
+            fn wanted(&self) -> (Option<SnapshotId>, Option<SnapshotId>, &[SnapshotId]) {
+                (self.base, self.target, &self.more_targets)
+            }
+        }
+    };
+}
+
+wants!(super::ComparisonRequest);
+wants!(super::MetricsRequest);
+
+impl ScanComparer {
+    /// The base and the targets (newest first) of a request, each target checked against the
+    /// naming rules of the base (ADR 0278).
+    ///
+    /// # Errors
+    /// As `choose_many`, and `CMP-301` if the scans used different naming rules.
+    pub(super) fn choose_checked(
+        &self,
+        request: &impl Wants,
+    ) -> Result<(ScanEntry, Vec<ScanEntry>), CodedError> {
+        let history = self.ports.index.scan_history(request.project())?;
+        let (base, targets) = choose_many(&history, request.wanted())?;
+        for entry in &targets {
+            self.check_rules(base.snapshot, entry.snapshot)?;
+        }
+        Ok((base, targets))
+    }
 }
 
 #[cfg(test)]

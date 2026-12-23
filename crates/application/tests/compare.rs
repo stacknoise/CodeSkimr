@@ -1085,6 +1085,7 @@ mod tests {
 
     fn metrics_request(include_tests: bool) -> MetricsRequest {
         MetricsRequest {
+            more_targets: Vec::new(),
             project: PROJECT,
             base: None,
             target: None,
@@ -1110,6 +1111,53 @@ mod tests {
         assert_eq!(named(&answer.worse.items), vec!["App.Slow"]);
         assert_eq!(named(&answer.better.items), vec!["App.Fast"]);
         assert_eq!(answer.looked_at, 3, "the test file is left out");
+    }
+
+    #[test]
+    fn several_targets_are_measured_as_one_combined_state() {
+        let mut world = world();
+        let facts = |list: &[(&str, f64, f64)]| -> Vec<MetricFact> {
+            list.iter()
+                .map(|(name, cc, mi)| metric_fact(name, "src/a.cs", *cc, *mi))
+                .collect()
+        };
+        world.source.metrics.insert(
+            OLD,
+            facts(&[("App.Slow", 6.0, 71.0), ("App.Dropped", 5.0, 70.0)]),
+        );
+        world
+            .source
+            .metrics
+            .insert(MID, facts(&[("App.Dropped", 20.0, 40.0)]));
+        world
+            .source
+            .metrics
+            .insert(NEW, facts(&[("App.Slow", 14.0, 58.0)]));
+        let request = MetricsRequest {
+            base: Some(OLD),
+            target: Some(NEW),
+            more_targets: vec![MID],
+            ..metrics_request(false)
+        };
+        let answer = comparer(&world, LIMITS).compare_metrics(&request).unwrap();
+        let mut worse = named(&answer.worse.items);
+        worse.sort_unstable();
+        worse.dedup();
+        assert_eq!(worse, vec!["App.Dropped", "App.Slow"]);
+        assert_eq!(answer.target.snapshot, NEW);
+        assert_eq!(answer.looked_at, 2);
+    }
+
+    #[test]
+    fn the_wire_request_hands_the_further_targets_on() {
+        use codeskimr_application::compare::{MetricsWanted, metrics_request};
+        let more = [MID];
+        let wanted = MetricsWanted {
+            more_targets: &more,
+            ..MetricsWanted::default()
+        };
+        let request = metrics_request(PROJECT, (Some(OLD), Some(NEW)), wanted).unwrap();
+        assert_eq!(request.more_targets, vec![MID]);
     }
 
     #[test]

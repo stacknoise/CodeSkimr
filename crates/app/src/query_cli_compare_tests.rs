@@ -369,6 +369,17 @@ fn compare_metrics_answers_in_json_and_text_and_refuses_an_unknown_level() {
 }
 
 #[test]
+fn compare_metrics_hands_the_further_targets_on() {
+    let world = two_scans();
+    let QueryAction::Compare(mut found) = metrics(true, "member") else {
+        panic!("compare expected");
+    };
+    found.more_newer = vec![999];
+    let failure = world.run(&QueryAction::Compare(found), "en").unwrap_err();
+    assert_eq!(failure.code(), ErrorCode::SnapshotNotFound);
+}
+
+#[test]
 fn compare_metrics_prints_the_markdown_for_a_comment() {
     let world = two_scans();
     let QueryAction::Compare(mut found) = metrics(false, "member") else {

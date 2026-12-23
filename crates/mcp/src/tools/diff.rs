@@ -133,6 +133,7 @@ impl Tools {
         project: ProjectId,
         (base, args): (Option<SnapshotId>, &DiffArgs),
     ) -> Result<Value, McpError> {
+        let more = args.more_snapshots();
         let request = metrics_request(
             project,
             (base, args.target.map(SnapshotId::new)),
@@ -140,6 +141,7 @@ impl Tools {
                 level: args.metrics_level.as_deref(),
                 only: &[],
                 include_tests: args.include_tests == Some(true),
+                more_targets: &more,
                 ..MetricsWanted::default()
             },
         )?;

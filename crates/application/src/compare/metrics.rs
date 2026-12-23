@@ -12,7 +12,7 @@ use codeskimr_domain::{
     SnapshotId, Verdict, compare_metric_changes, compare_metrics,
 };
 
-use super::{ScanComparer, report::Listed, select};
+use super::{ScanComparer, combine, report::Listed, select};
 use crate::config::Config;
 use crate::consts::PERMILLE;
 use crate::conventions::checker::in_test_folder;
@@ -61,6 +61,8 @@ pub struct MetricsRequest {
     pub base: Option<SnapshotId>,
     /// The newer scan; `None` takes the newest.
     pub target: Option<SnapshotId>,
+    /// More snapshots that form one target together with `target` (ADR 0278).
+    pub more_targets: Vec<SnapshotId>,
     /// The level to list: modules, types or members.
     pub level: MetricLevel,
     /// Whether test code is looked at too.
@@ -122,18 +124,20 @@ impl ScanComparer {
         &self,
         request: &MetricsRequest,
     ) -> Result<MetricComparison, CodedError> {
-        let history = self.ports.index.scan_history(request.project)?;
-        let (base, target) = select::choose(&history, (request.base, request.target))?;
-        self.check_rules(base.snapshot, target.snapshot)?;
+        let (base, targets) = self.choose_checked(request)?;
+        let target = targets.first().cloned().ok_or_else(select::no_scan)?;
         let facts = |snapshot| -> Result<Vec<MetricFact>, CodedError> {
             Ok(self.keep(self.ports.source.metric_facts(snapshot)?, request))
         };
-        let (before, after) = (facts(base.snapshot)?, facts(target.snapshot)?);
+        let before = facts(base.snapshot)?;
+        let lists = targets
+            .iter()
+            .map(|entry| facts(entry.snapshot))
+            .collect::<Result<Vec<_>, _>>()?;
+        let after = combine::combine_metrics(lists);
         let changes = compare_metrics(&before, &after, &self.rules.limits);
-        self.still_retained(
-            request.project,
-            [base.snapshot, target.snapshot].into_iter(),
-        )?;
+        let snapshots = targets.iter().map(|entry| entry.snapshot);
+        self.still_retained(request.project, snapshots.chain([base.snapshot]))?;
         let side = |direction| {
             self.side(
                 &changes,

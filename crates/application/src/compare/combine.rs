@@ -7,7 +7,7 @@
 
 use std::collections::HashSet;
 
-use codeskimr_domain::{SymbolFact, SymbolIdentity};
+use codeskimr_domain::{MetricFact, SymbolFact, SymbolIdentity};
 
 /// The symbols of the chosen snapshots as one state.
 #[derive(Debug, Default)]
@@ -37,6 +37,17 @@ pub(super) fn combine(newest_first: Vec<Vec<SymbolFact>>) -> Combined {
         }
     }
     combined
+}
+
+/// Combines the measured objects of the chosen snapshots the same way: an object of any of them
+/// counts, the one of the newest snapshot wins. `newest_first` is the lists newest first.
+pub(super) fn combine_metrics(newest_first: Vec<Vec<MetricFact>>) -> Vec<MetricFact> {
+    let mut seen: HashSet<SymbolIdentity> = HashSet::new();
+    newest_first
+        .into_iter()
+        .flatten()
+        .filter(|fact| seen.insert(fact.identity()))
+        .collect()
 }
 
 #[cfg(test)]
