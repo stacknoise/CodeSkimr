@@ -500,7 +500,7 @@ pub const COMPACT_LISTS: [(&str, &str, &[&str]); 7] = [
     (
         TOOL_SEARCH_SYMBOLS,
         "hits",
-        &["id", "qualified_name", "kind", "path"],
+        &["id", "qualified_name", "kind", "path", "fit"],
     ),
     (
         TOOL_FIND_USAGES,
@@ -565,3 +565,24 @@ pub const DRAIN_POLL_MS: u64 = 25;
 /// The longest the end of the input waits for calls that still run, in milliseconds. A call
 /// that hangs must not keep the process alive for ever.
 pub const DRAIN_MAX_MS: u64 = 600_000;
+
+/// The parameter of `MCP-202` that lists the symbols a short name could mean.
+pub const PARAM_CANDIDATES: &str = "candidates";
+/// Between two candidates in `PARAM_CANDIDATES`.
+pub const CANDIDATE_SEPARATOR: &str = ", ";
+/// How many candidates an `MCP-202` names at most.
+pub const CANDIDATES_MAX: usize = 10;
+/// Separators between the parts of a qualified name, for a name that is given by its last parts.
+pub const NAME_PART_SEPARATORS: [char; 2] = ['.', ':'];
+
+/// How many tests `find_tests` reads to put the checked ones first; beyond it the nearest come first.
+pub const TESTS_ORDER_MAX: usize = 2_000;
+
+/// `search_symbols`: the name is the query.
+pub const FIT_EXACT: &str = "exact";
+/// `search_symbols`: the name starts with the query.
+pub const FIT_PREFIX: &str = "prefix";
+/// `search_symbols`: the query occurs inside the name.
+pub const FIT_CONTAINS: &str = "contains";
+/// `search_symbols`: the characters of the query occur in this order, with others between.
+pub const FIT_FUZZY: &str = "fuzzy";

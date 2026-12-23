@@ -7,7 +7,9 @@ use codeskimr_application::error::CodedError;
 use codeskimr_codes::{Coded, ErrorCode};
 use serde::Serialize;
 
-use crate::consts::{ID_SEPARATOR, PARAM_DETAIL, PARAM_PROJECT, PARAM_SYMBOL};
+use crate::consts::{
+    CANDIDATE_SEPARATOR, ID_SEPARATOR, PARAM_CANDIDATES, PARAM_DETAIL, PARAM_PROJECT, PARAM_SYMBOL,
+};
 
 /// Why a tool call failed. Each variant has exactly one registered code.
 #[derive(Debug)]
@@ -16,8 +18,14 @@ pub enum McpError {
     ArgumentsInvalid(String),
     /// The project is not registered (`MCP-201`).
     ProjectNotRegistered(u64),
-    /// The symbol does not exist in the newest snapshot (`MCP-202`).
-    SymbolNotFound(String),
+    /// The symbol does not exist in the newest snapshot (`MCP-202`). A short name that fits
+    /// several symbols lists their qualified names as `candidates`.
+    SymbolNotFound {
+        /// The text the caller sent.
+        symbol: String,
+        /// The qualified names that the text could mean; empty if nothing fits.
+        candidates: Vec<String>,
+    },
     /// The project has no snapshot yet (`MCP-203`).
     ProjectNotScanned(u64),
     /// MCP is switched off in the settings (`MCP-204`, ADR 0131).
@@ -37,7 +45,7 @@ impl Coded for McpError {
         match self {
             Self::ArgumentsInvalid(_) => ErrorCode::ToolArgumentsInvalid,
             Self::ProjectNotRegistered(_) => ErrorCode::ProjectNotRegistered,
-            Self::SymbolNotFound(_) => ErrorCode::SymbolNotFound,
+            Self::SymbolNotFound { .. } => ErrorCode::SymbolNotFound,
             Self::ProjectNotScanned(_) => ErrorCode::ProjectNotScanned,
             Self::SwitchedOff => ErrorCode::McpSwitchedOff,
             Self::Port(error) => error.code(),
@@ -90,7 +98,16 @@ impl McpError {
             Self::ProjectNotRegistered(project) | Self::ProjectNotScanned(project) => {
                 CodeReport::new(code, [(PARAM_PROJECT, project.to_string())])
             }
-            Self::SymbolNotFound(symbol) => CodeReport::new(code, [(PARAM_SYMBOL, symbol.clone())]),
+            Self::SymbolNotFound { symbol, candidates } if candidates.is_empty() => {
+                CodeReport::new(code, [(PARAM_SYMBOL, symbol.clone())])
+            }
+            Self::SymbolNotFound { symbol, candidates } => CodeReport::new(
+                code,
+                [
+                    (PARAM_SYMBOL, symbol.clone()),
+                    (PARAM_CANDIDATES, candidates.join(CANDIDATE_SEPARATOR)),
+                ],
+            ),
             Self::SwitchedOff | Self::Port(_) => CodeReport::new(code, []),
         }
     }

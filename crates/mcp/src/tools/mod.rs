@@ -70,8 +70,8 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::consts::{
-    ARG_DEPTH, ARG_SYMBOL, MIN_LIMIT, PARAM_PROJECT, READ_TOOL_PERMISSION, TOOL_EDIT_ARCHITECTURE,
-    TOOL_WRITE_INSTRUCTION,
+    ARG_DEPTH, ARG_SYMBOL, CANDIDATES_MAX, MIN_LIMIT, NAME_PART_SEPARATORS, PARAM_PROJECT,
+    READ_TOOL_PERMISSION, TOOL_EDIT_ARCHITECTURE, TOOL_WRITE_INSTRUCTION,
 };
 use crate::error::{CodeReport, McpError};
 pub use conventions::conventions_answer;
@@ -589,12 +589,62 @@ impl Tools {
         self.usages.as_ref()
     }
 
-    /// The symbol `text` names (an id or a qualified name) in the snapshot of `scope`.
+    /// The symbol `text` names in the snapshot of `scope`: an id, a qualified name or, if that
+    /// finds nothing, a name that only one symbol has (issue 2150).
+    ///
+    /// # Errors
+    /// `MCP-202` if no symbol fits; if several fit, it names them as `candidates`.
     pub(crate) fn find_symbol(&self, scope: &Scope, text: &str) -> Result<SymbolDetail, McpError> {
         let key = parse_key(text)?;
-        self.index()
-            .symbol(scope.snapshot.id, &key)?
-            .ok_or_else(|| McpError::SymbolNotFound(text.to_owned()))
+        if let Some(found) = self.index().symbol(scope.snapshot.id, &key)? {
+            return Ok(found);
+        }
+        let not_found = |candidates| McpError::SymbolNotFound {
+            symbol: text.to_owned(),
+            candidates,
+        };
+        if matches!(key, SymbolKey::Id(_)) {
+            return Err(not_found(Vec::new()));
+        }
+        let mut names = self.short_name_matches(scope, text)?;
+        match names.len() {
+            0 => Err(not_found(Vec::new())),
+            1 => {
+                let only = SymbolKey::Qualified(names.remove(0));
+                self.index()
+                    .symbol(scope.snapshot.id, &only)?
+                    .ok_or_else(|| not_found(Vec::new()))
+            }
+            _ => {
+                names.truncate(CANDIDATES_MAX);
+                Err(not_found(
+                    names.iter().map(|name| name.as_str().to_owned()).collect(),
+                ))
+            }
+        }
+    }
+
+    /// The qualified names of the symbols that `text` is the name of, or the last parts of
+    /// the name of, each name once, in the order of the search.
+    fn short_name_matches(
+        &self,
+        scope: &Scope,
+        text: &str,
+    ) -> Result<Vec<QualifiedName>, McpError> {
+        let hits = self
+            .index()
+            .search(scope.snapshot.id, text, self.max_limit())?;
+        let mut names: Vec<QualifiedName> = Vec::new();
+        for hit in hits {
+            let whole = hit.qualified_name.as_str();
+            let ends_with_text = whole
+                .strip_suffix(text)
+                .is_some_and(|before| before.is_empty() || before.ends_with(NAME_PART_SEPARATORS));
+            if ends_with_text && !names.contains(&hit.qualified_name) {
+                names.push(hit.qualified_name);
+            }
+        }
+        Ok(names)
     }
 }
 

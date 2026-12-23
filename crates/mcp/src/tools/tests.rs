@@ -14,7 +14,7 @@ use super::{PageWindow, SnapshotInfo, Tools, optional_label, to_json, truncation
 use crate::args::TestsArgs;
 use crate::consts::{
     ARG_FILTER, ARG_LANGUAGE, ARG_SORT, ARG_VISIBILITY, REACH_DIRECT, REACH_INDIRECT,
-    REACH_NOT_REACHED, READ_TOOL_PERMISSION, TESTS_NOTE,
+    REACH_NOT_REACHED, READ_TOOL_PERMISSION, TESTS_NOTE, TESTS_ORDER_MAX,
 };
 use crate::error::{CodeReport, McpError};
 
@@ -192,17 +192,25 @@ impl Tools {
         };
         let found = self.find_symbol(&scope, symbol)?;
         let only_checked = asked.only_checked;
-        let (total, hits) = self.test_reach().tests_for(
+        // The port answers nearest first. The tests that reach the symbol over certain
+        // references come before the presumed ones (issue 2158), so the whole list up to a cap
+        // is read and put in that order before the page is cut.
+        let (total, mut hits) = self.test_reach().tests_for(
             scope.snapshot.id,
             found.symbol.id,
-            (only_checked, window.limit),
+            (only_checked, TESTS_ORDER_MAX),
         )?;
-        let reach = hits.first().map_or(REACH_NOT_REACHED, |nearest| {
-            reach_label(ReachState::of(
-                Some(nearest.distance),
-                codeskimr_domain::TESTS_DIRECT_MAX_DEPTH,
-            ))
-        });
+        let reach = hits.iter().map(|nearest| nearest.distance).min().map_or(
+            REACH_NOT_REACHED,
+            |nearest| {
+                reach_label(ReachState::of(
+                    Some(nearest),
+                    codeskimr_domain::TESTS_DIRECT_MAX_DEPTH,
+                ))
+            },
+        );
+        hits.sort_by_key(|hit| !hit.checked);
+        hits.truncate(window.limit);
         to_json(&TestsAnswer {
             snapshot: scope.info.clone(),
             note: TESTS_NOTE,

@@ -77,7 +77,7 @@
     height: 30px;
     width: 30px;
     border: 0;
-    background: var(--soft);
+    background: var(--line-soft);
     color: var(--ink);
     cursor: pointer;
     font: 14px var(--font-sans);
