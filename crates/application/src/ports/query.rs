@@ -2,9 +2,9 @@
 //! (adapter: `codeskimr_storage`).
 
 use codeskimr_domain::{
-    CommitHash, CrateUses, LanguageId, Layer, LayerEdge, Metric, NamespaceGraph, ProbableEdge,
-    ProjectId, QualifiedName, RelativePath, ScanMode, ScanRefs, Snapshot, SnapshotId, Span, Symbol,
-    SymbolId, SymbolKind, SymbolName, Timestamp,
+    CommitHash, CrateUses, LanguageId, Layer, LayerEdge, Metric, NamespaceFiles, NamespaceGraph,
+    ProbableEdge, ProjectId, QualifiedName, RelativePath, ScanMode, ScanRefs, Snapshot, SnapshotId,
+    Span, Symbol, SymbolId, SymbolKind, SymbolName, Timestamp,
 };
 
 use std::collections::BTreeSet;
@@ -311,6 +311,16 @@ pub trait CodeIndex: Send + Sync {
     /// # Errors
     /// A coded failure of the `STO` group.
     fn namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError>;
+
+    /// The files that hold symbols of each namespace of a snapshot, in the order of the namespaces
+    /// of `namespace_graph` (issue #2135). The default knows no files.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn namespace_files(&self, snapshot: SnapshotId) -> Result<Vec<NamespaceFiles>, CodedError> {
+        let _ = snapshot;
+        Ok(Vec::new())
+    }
 
     /// The namespace graph with the dependencies that only `probable` references show, besides
     /// the certain ones: the graph of the possible cycles (issue #1844). The default is the

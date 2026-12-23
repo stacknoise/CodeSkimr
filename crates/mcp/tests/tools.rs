@@ -185,7 +185,14 @@ fn an_unscanned_project_is_reported_as_such() {
         fail: false,
     });
     let error = tools
-        .get_architecture(&owner(), &ArchitectureArgs { project: None })
+        .get_architecture(
+            &owner(),
+            &ArchitectureArgs {
+                project: None,
+                limit: None,
+                offset: None,
+            },
+        )
         .unwrap_err();
     assert_eq!(error.report().code, "MCP-203");
 }
@@ -206,7 +213,14 @@ fn a_failing_port_keeps_its_own_code() {
 #[test]
 fn get_architecture_lists_layers_and_dependencies() {
     let answer = tools()
-        .get_architecture(&owner(), &ArchitectureArgs { project: Some(1) })
+        .get_architecture(
+            &owner(),
+            &ArchitectureArgs {
+                project: Some(1),
+                limit: None,
+                offset: None,
+            },
+        )
         .unwrap();
     assert_eq!(answer["project"], "Shop");
     assert_eq!(count(&answer, "layers"), 3);
@@ -219,7 +233,14 @@ fn get_architecture_lists_layers_and_dependencies() {
 #[test]
 fn get_architecture_names_probable_dependencies_apart_from_the_certain_ones() {
     let answer = tools()
-        .get_architecture(&owner(), &ArchitectureArgs { project: Some(1) })
+        .get_architecture(
+            &owner(),
+            &ArchitectureArgs {
+                project: Some(1),
+                limit: None,
+                offset: None,
+            },
+        )
         .unwrap();
     assert_eq!(count(&answer, "probable_dependencies"), 1);
     let probable = &answer["probable_dependencies"][0];
@@ -233,7 +254,14 @@ fn get_architecture_names_probable_dependencies_apart_from_the_certain_ones() {
 #[test]
 fn get_architecture_names_the_allowed_directions_and_the_conventions() {
     let answer = tools()
-        .get_architecture(&owner(), &ArchitectureArgs { project: Some(1) })
+        .get_architecture(
+            &owner(),
+            &ArchitectureArgs {
+                project: Some(1),
+                limit: None,
+                offset: None,
+            },
+        )
         .unwrap();
     assert!(answer["layers"][0]["may_use"].is_null());
     assert_eq!(answer["layers"][1]["may_use"][0], "Domain");
@@ -253,7 +281,14 @@ fn a_principal_without_read_permission_gets_no_answer_from_any_tool() {
     let errors = [
         tools.search_symbols(&nobody, &search("order", None, None)),
         tools.get_symbol(&nobody, &symbol("App.Domain.Order", None)),
-        tools.get_architecture(&nobody, &ArchitectureArgs { project: None }),
+        tools.get_architecture(
+            &nobody,
+            &ArchitectureArgs {
+                project: None,
+                limit: None,
+                offset: None,
+            },
+        ),
         tools.find_usages(&nobody, &usages_of("1")),
         tools.impact_of_change(&nobody, &impact_of("1")),
     ];

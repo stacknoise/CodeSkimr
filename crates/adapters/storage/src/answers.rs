@@ -5,16 +5,16 @@
 //! few that came back with the `ReverseIndex`. The labels and paths that name the entries of an
 //! answer are read for the entries that are shown, not for the whole snapshot.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use codeskimr_application::ports::{
     ImpactedSymbol, SymbolLabel, TypeFocus, TypeNeighbour, UsageEntry,
 };
 use codeskimr_domain::{
-    Direction, FileOf, NamespaceGraph, QualifiedName, Reached, Reference, ReferenceKind,
-    RelativePath, ReverseIndex, SymbolId, SymbolKind, TypeLink, TypeOwners, Usage, UsageQuery,
-    Visibility, namespace_graph_with_files,
+    Direction, FileOf, NamespaceFiles, NamespaceGraph, QualifiedName, Reached, Reference,
+    ReferenceKind, RelativePath, ReverseIndex, SymbolId, SymbolKind, TypeLink, TypeOwners, Usage,
+    UsageQuery, Visibility, namespace_graph_with_files,
 };
 use rusqlite::{Connection, params};
 
@@ -304,6 +304,47 @@ pub(crate) fn namespaces(conn: &Connection, snapshot: i64) -> StorageResult<Name
         &files,
         ends,
     ))
+}
+
+/// The files that hold symbols of each namespace of a snapshot, for the namespaces of `graph`. A
+/// symbol that is a namespace or a module does not count, as in the count of files of the graph.
+pub(crate) fn namespace_files(
+    conn: &Connection,
+    snapshot: i64,
+    graph: &NamespaceGraph,
+) -> StorageResult<Vec<NamespaceFiles>> {
+    let mut prepared = conn.prepare_cached(sql::FILE_PATHS)?;
+    let paths: HashMap<u64, String> = prepared
+        .query_map(params![snapshot], |row| <(i64, String)>::try_from(row))?
+        .map(|row| {
+            let (id, path) = row?;
+            Ok((id_from(id)?, path))
+        })
+        .collect::<StorageResult<_>>()?;
+    let owners = graph.owners();
+    let mut found: Vec<BTreeSet<&str>> = vec![BTreeSet::new(); graph.namespaces.len()];
+    for symbol in named_symbols(conn, snapshot)? {
+        let counts = !matches!(symbol.kind, SymbolKind::Namespace | SymbolKind::Module);
+        let owner = owners.owner_of(symbol.name.as_str());
+        let (Some(files), Some(path)) = (
+            owner.and_then(|at| found.get_mut(at)),
+            paths.get(&symbol.file),
+        ) else {
+            continue;
+        };
+        if counts {
+            files.insert(path.as_str());
+        }
+    }
+    Ok(graph
+        .namespaces
+        .iter()
+        .zip(found)
+        .map(|(node, files)| NamespaceFiles {
+            name: node.name.to_string(),
+            paths: files.into_iter().map(str::to_owned).collect(),
+        })
+        .collect())
 }
 
 fn neighbours(

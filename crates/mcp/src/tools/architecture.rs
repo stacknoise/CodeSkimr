@@ -1,15 +1,18 @@
 //! `get_architecture`.
 
 use codeskimr_application::access;
+use std::collections::HashMap;
+
 use codeskimr_domain::{
-    CrateUses, Layer, LayerEdge, NamespaceGraph, Principal, ProbableEdge, Project, only_probable,
+    CrateUses, Layer, LayerEdge, NamespaceFiles, NamespaceGraph, Principal, ProbableEdge, Project,
+    only_probable,
 };
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{Scope, SnapshotInfo, Tools, to_json};
+use super::{PageWindow, Scope, SnapshotInfo, Tools, to_json};
 use crate::args::ArchitectureArgs;
-use crate::consts::{READ_TOOL_PERMISSION, WITHOUT_LAYER_LIMIT};
+use crate::consts::{READ_TOOL_PERMISSION, WITHOUT_LAYER_FILES_LIMIT};
 use crate::error::McpError;
 
 #[derive(Serialize)]
@@ -81,32 +84,69 @@ pub(super) fn unresolved(project: &Project, uses: Vec<CrateUses>) -> Vec<Unresol
         .collect()
 }
 
+/// A namespace that no layer holds, with the files that hold its symbols.
+#[derive(Serialize)]
+struct UnlayeredNamespace {
+    /// The qualified name.
+    name: String,
+    /// How many files hold symbols of it.
+    files_total: usize,
+    /// The first of them, by path, at most [`WITHOUT_LAYER_FILES_LIMIT`].
+    files: Vec<String>,
+}
+
 /// The namespaces that no layer holds: the layer rules do not look at them, so a rule that finds
 /// nothing says nothing about them.
 #[derive(Serialize)]
 struct WithoutLayer {
     /// How many namespaces no layer holds.
     total: usize,
-    /// The first of them, by name, at most [`WITHOUT_LAYER_LIMIT`].
-    namespaces: Vec<String>,
+    /// The page of them, by name, with their files.
+    namespaces: Vec<UnlayeredNamespace>,
+    /// The `offset` of the next page, absent on the last page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    next_offset: Option<usize>,
 }
 
-/// The namespaces of the snapshot that no layer holds; `None` if the project has no layers or every
-/// namespace sits in one.
-fn without_layer(project: &Project, graph: &NamespaceGraph) -> Option<WithoutLayer> {
+/// The namespaces of the snapshot that no layer holds, the page `window` of them; `None` if the
+/// project has no layers or every namespace sits in one.
+fn without_layer(
+    project: &Project,
+    (graph, files): (&NamespaceGraph, &[NamespaceFiles]),
+    window: PageWindow,
+) -> Option<WithoutLayer> {
     if project.layers.is_empty() {
         return None;
     }
-    let names: Vec<String> = graph
+    let paths: HashMap<&str, &[String]> = files
+        .iter()
+        .map(|found| (found.name.as_str(), found.paths.as_slice()))
+        .collect();
+    let names: Vec<&str> = graph
         .namespaces
         .iter()
         .map(|node| node.name.as_str())
         .filter(|name| project.layer_name_of(name).is_none())
-        .map(str::to_owned)
+        .collect();
+    let namespaces = window
+        .take(&names)
+        .map(|&name| {
+            let own = paths.get(name).copied().unwrap_or_default();
+            UnlayeredNamespace {
+                name: name.to_owned(),
+                files_total: own.len(),
+                files: own
+                    .iter()
+                    .take(WITHOUT_LAYER_FILES_LIMIT)
+                    .cloned()
+                    .collect(),
+            }
+        })
         .collect();
     (!names.is_empty()).then(|| WithoutLayer {
         total: names.len(),
-        namespaces: names.into_iter().take(WITHOUT_LAYER_LIMIT).collect(),
+        namespaces,
+        next_offset: window.next_offset(names.len()),
     })
 }
 
@@ -198,6 +238,7 @@ impl Tools {
     ) -> Result<Value, McpError> {
         access::require(principal, READ_TOOL_PERMISSION)?;
         let scope = self.scope(args.project)?;
+        let window = self.list_window(args.offset, args.limit);
         let edges = self.index().layer_edges(scope.snapshot.id)?;
         to_json(&Answer {
             snapshot: scope.info.clone(),
@@ -218,7 +259,11 @@ impl Tools {
             ),
             without_layer: without_layer(
                 &scope.project,
-                &self.index().namespace_graph(scope.snapshot.id)?,
+                (
+                    &self.index().namespace_graph(scope.snapshot.id)?,
+                    &self.index().namespace_files(scope.snapshot.id)?,
+                ),
+                window,
             ),
             conventions: self.conventions(),
         })
@@ -260,18 +305,72 @@ mod tests {
         }
     }
 
+    fn window(offset: usize, limit: usize) -> PageWindow {
+        PageWindow {
+            offset,
+            limit,
+            clamped: false,
+        }
+    }
+
+    fn files(name: &str, count: usize) -> NamespaceFiles {
+        NamespaceFiles {
+            name: name.to_owned(),
+            paths: (0..count).map(|at| format!("{name}/{at}.rs")).collect(),
+        }
+    }
+
     #[test]
-    fn namespaces_below_no_layer_are_named_with_their_total() {
+    fn namespaces_below_no_layer_are_named_with_their_total_and_files() {
         let names = ["app.core", "app.core.io", "app.coreish", "tests"];
-        let found = without_layer(&project(vec![core_layer()]), &graph(&names)).unwrap();
+        let every = [files("app.coreish", 2), files("tests", 1)];
+        let found = without_layer(
+            &project(vec![core_layer()]),
+            (&graph(&names), &every),
+            window(0, 10),
+        )
+        .unwrap();
         assert_eq!(found.total, 2);
-        assert_eq!(found.namespaces, ["app.coreish", "tests"]);
+        assert_eq!(found.next_offset, None);
+        let listed: Vec<(&str, usize)> = found
+            .namespaces
+            .iter()
+            .map(|one| (one.name.as_str(), one.files_total))
+            .collect();
+        assert_eq!(listed, [("app.coreish", 2), ("tests", 1)]);
+        assert_eq!(
+            found.namespaces[0].files,
+            ["app.coreish/0.rs", "app.coreish/1.rs"]
+        );
+    }
+
+    #[test]
+    fn the_namespaces_without_a_layer_are_read_in_pages() {
+        let names = ["a", "b", "c"];
+        let first = without_layer(
+            &project(vec![core_layer()]),
+            (&graph(&names), &[]),
+            window(0, 2),
+        )
+        .unwrap();
+        assert_eq!(first.namespaces.len(), 2);
+        assert_eq!(first.next_offset, Some(2));
+        let last = without_layer(
+            &project(vec![core_layer()]),
+            (&graph(&names), &[]),
+            window(2, 2),
+        )
+        .unwrap();
+        assert_eq!(last.namespaces.len(), 1);
+        assert_eq!(last.next_offset, None);
     }
 
     #[test]
     fn nothing_is_named_when_every_namespace_has_a_layer_or_the_project_has_none() {
         let held = graph(&["app.core", "app.core.io"]);
-        assert!(without_layer(&project(vec![core_layer()]), &held).is_none());
-        assert!(without_layer(&project(Vec::new()), &graph(&["tests"])).is_none());
+        let all = window(0, 10);
+        assert!(without_layer(&project(vec![core_layer()]), (&held, &[]), all).is_none());
+        let none = without_layer(&project(Vec::new()), (&graph(&["tests"]), &[]), all);
+        assert!(none.is_none());
     }
 }

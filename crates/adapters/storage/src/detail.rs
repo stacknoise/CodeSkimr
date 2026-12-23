@@ -7,8 +7,8 @@ use codeskimr_application::ports::{
 };
 use codeskimr_domain::{
     CallForm, ContentHash, CrateUses, FileId, LanguageId, Layer, LayerEdge, Metric, MetricValue,
-    NamespaceGraph, ProbableEdge, ProjectId, QualifiedName, RelativePath, Snapshot, SnapshotId,
-    Symbol, SymbolId, SymbolName,
+    NamespaceFiles, NamespaceGraph, ProbableEdge, ProjectId, QualifiedName, RelativePath, Snapshot,
+    SnapshotId, Symbol, SymbolId, SymbolName,
 };
 use std::collections::BTreeSet;
 
@@ -434,6 +434,10 @@ impl CodeIndex for ProjectDb {
 
     fn namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {
         Self::namespace_graph(self, snapshot)
+    }
+
+    fn namespace_files(&self, snapshot: SnapshotId) -> Result<Vec<NamespaceFiles>, CodedError> {
+        Self::namespace_files(self, snapshot)
     }
 
     fn possible_namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {

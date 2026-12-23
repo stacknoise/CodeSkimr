@@ -155,6 +155,8 @@ pub const REFERENCE_ENDS_CERTAIN: &str = "SELECT file_id, from_symbol, to_symbol
 /// The symbols of a snapshot with what the namespace graph and the type focus need: snapshot.
 pub const SYMBOL_PARENTS: &str = "SELECT s.id, s.qualified_name, s.kind, s.parent_id, \
     s.file_id FROM symbols s WHERE s.snapshot_id = ?1";
+/// The id and the path of every file of a snapshot: snapshot.
+pub const FILE_PATHS: &str = "SELECT id, path FROM files WHERE snapshot_id = ?1";
 /// The symbols of a snapshot named in a list, as result lines with their file paths: snapshot,
 /// JSON list of symbol ids; the columns of `SYMBOL_LABELS`.
 pub const SYMBOL_LABELS_OF: &str = "SELECT s.id, s.qualified_name, s.kind, s.parent_id, \

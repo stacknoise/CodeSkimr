@@ -29,9 +29,9 @@ use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
     AcceptedLoss, Alert, AlertId, Annotation, AnnotationId, ContentHash, CrateUses, FileId,
     Fingerprints, GitCommitRead, GitHistoryCounts, GitHistorySettings, GitTicketSettings,
-    Instruction, InstructionId, LanguageId, Layer, LayerEdge, MetricFact, NamespaceGraph,
-    ProbableEdge, Project, ProjectId, Proposal, QualifiedName, RankingQuery, Reference,
-    RelativePath, ScanRefs, Scope, Snapshot, SnapshotId, SourceFile, StoredCommit,
+    Instruction, InstructionId, LanguageId, Layer, LayerEdge, MetricFact, NamespaceFiles,
+    NamespaceGraph, ProbableEdge, Project, ProjectId, Proposal, QualifiedName, RankingQuery,
+    Reference, RelativePath, ScanRefs, Scope, Snapshot, SnapshotId, SourceFile, StoredCommit,
     StoredFileCommit, StoredTicket, Symbol, SymbolBaseline, SymbolFact, SymbolFacts, SymbolId,
     SymbolName, SymbolPair, ToolReport, UsageQuery,
 };
@@ -177,6 +177,7 @@ impl CodeIndex for SqliteStore {
         fn probable_layer_edges(&self, snapshot: SnapshotId, layers: &[Layer]) -> Result<Vec<ProbableEdge>, CodedError>;
         fn snapshot_languages(&self, snapshot: SnapshotId) -> Result<Vec<LanguageShare>, CodedError>;
         fn namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError>;
+        fn namespace_files(&self, snapshot: SnapshotId) -> Result<Vec<NamespaceFiles>, CodedError>;
         fn possible_namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError>;
         fn type_focus(&self, snapshot: SnapshotId, symbol: SymbolId) -> Result<Option<TypeFocus>, CodedError>;
     }

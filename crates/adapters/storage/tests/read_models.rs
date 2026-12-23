@@ -321,6 +321,24 @@ fn namespace_edges_leave_out_probable_and_test_references() {
 }
 
 #[test]
+fn a_namespace_names_the_files_that_hold_its_symbols() {
+    let symbols = vec![
+        symbol(41, 11, SymbolKind::Namespace, "App.Api", None),
+        symbol(44, 11, SymbolKind::Class, "App.Api.Controller", None),
+    ];
+    let store = scanned(&[], symbols, vec![], vec![]);
+    let found = store.namespace_files(SNAPSHOT).unwrap();
+    let listed: Vec<(&str, Vec<&str>)> = found
+        .iter()
+        .map(|one| {
+            let paths = one.paths.iter().map(String::as_str).collect();
+            (one.name.as_str(), paths)
+        })
+        .collect();
+    assert_eq!(listed, [("App.Api", vec!["src/order.cs"])]);
+}
+
+#[test]
 fn the_certain_references_of_a_file_come_with_both_names() {
     let file = RelativePath::new("src/order.cs").unwrap();
     let other = RelativePath::new("src/none.cs").unwrap();

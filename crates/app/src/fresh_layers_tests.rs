@@ -32,6 +32,8 @@ fn tools_over(done: &crate::annotations_cli_tests::Scanned) -> Tools {
 fn architecture(tools: &Tools) -> Value {
     let args = ArchitectureArgs {
         project: Some(PROJECT),
+        limit: None,
+        offset: None,
     };
     tools
         .get_architecture(&principal::remote_client(), &args)

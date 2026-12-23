@@ -12,8 +12,8 @@ use codeskimr_application::ports::{
     UsageIndex, UsagePage,
 };
 use codeskimr_domain::{
-    Direction, NamespaceGraph, QualifiedName, ReferenceKind, RelativePath, ReverseIndex,
-    SnapshotId, SymbolId, UsageQuery,
+    Direction, NamespaceFiles, NamespaceGraph, QualifiedName, ReferenceKind, RelativePath,
+    ReverseIndex, SnapshotId, SymbolId, UsageQuery,
 };
 use rusqlite::{Connection, params};
 
@@ -224,6 +224,16 @@ impl ProjectDb {
     /// A coded `STO` failure.
     pub fn namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {
         self.built((&self.graphs, Build::Graph), snapshot, answers::namespaces)
+            .map_err(CodedError::from)
+    }
+
+    /// The files that hold symbols of each namespace of a snapshot (issue #2135).
+    ///
+    /// # Errors
+    /// A coded `STO` failure.
+    pub fn namespace_files(&self, snapshot: SnapshotId) -> Result<Vec<NamespaceFiles>, CodedError> {
+        let graph = self.namespace_graph(snapshot)?;
+        self.read(|conn| answers::namespace_files(conn, column_int(snapshot.get())?, &graph))
             .map_err(CodedError::from)
     }
 
