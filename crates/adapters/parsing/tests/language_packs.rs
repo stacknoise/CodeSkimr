@@ -174,4 +174,42 @@ mod tests {
         assert!(checked > 0, "no golden sample found");
         assert!(failures.is_empty(), "{failures:#?}");
     }
+
+    /// A query that the grammar compiles slowly would stall the first file of every scan
+    /// (issue 2121: `swift/symbols.scm` took about a minute).
+    #[test]
+    fn every_pack_analyzes_a_sample_quickly() {
+        const LIMIT: Duration = Duration::from_secs(20);
+        let analyzer = TreeSitterAnalyzer::new(
+            LanguagePacks::load(&languages()).expect("packs load"),
+            Duration::from_secs(60),
+        );
+        let mut slow = Vec::new();
+        for entry in fs::read_dir(languages()).expect("languages folder") {
+            let pack_dir = entry.expect("entry").path();
+            if !pack_dir.join("language.toml").is_file() {
+                continue;
+            }
+            let pack = LanguagePack::load(&pack_dir).expect("pack");
+            let tests = pack_dir.join("tests");
+            let sample = fs::read_dir(&tests)
+                .expect("tests folder")
+                .find_map(|file| {
+                    let path = file.expect("entry").path();
+                    let extension = path.extension()?.to_str()?.to_owned();
+                    pack.extensions()
+                        .contains(&extension)
+                        .then(|| path.file_name().map(|n| n.to_string_lossy().into_owned()))?
+                });
+            let Some(name) = sample else { continue };
+            let root = FolderPath::new(tests.to_string_lossy()).expect("root");
+            let ids = IdSequence::starting_at(1);
+            let started = std::time::Instant::now();
+            analyze_file(&analyzer, &ids, &root, &name, pack.id().as_str());
+            if started.elapsed() > LIMIT {
+                slow.push(format!("{}: {:?}", pack.id().as_str(), started.elapsed()));
+            }
+        }
+        assert!(slow.is_empty(), "packs that take over {LIMIT:?}: {slow:?}");
+    }
 }
