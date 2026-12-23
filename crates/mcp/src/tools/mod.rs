@@ -299,6 +299,17 @@ impl Tools {
         Ok((self.project(project)?, self.list_window(offset, limit)))
     }
 
+    /// The scope of a call that lists in pages, after the check of the permission `read`, and the
+    /// window it asks for.
+    pub(crate) fn paged_scope(
+        &self,
+        principal: Principal,
+        (project, offset, limit): (Option<u64>, Option<u32>, Option<u32>),
+    ) -> Result<(Scope, PageWindow), McpError> {
+        access::require(&principal, READ_TOOL_PERMISSION)?;
+        Ok((self.scope(project)?, self.list_window(offset, limit)))
+    }
+
     /// The window of a list that is read in pages: its limit as `apply_limit` holds it, and the
     /// entries to skip.
     pub(crate) fn list_window(&self, offset: Option<u32>, limit: Option<u32>) -> PageWindow {

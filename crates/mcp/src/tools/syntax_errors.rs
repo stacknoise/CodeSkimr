@@ -1,15 +1,12 @@
 //! `find_syntax_errors`.
 
-use codeskimr_application::access;
 use codeskimr_domain::{Principal, SyntaxProblem, SyntaxProblemKind};
 use serde::Serialize;
 use serde_json::Value;
 
 use super::{SnapshotInfo, Tools, to_json};
 use crate::args::SyntaxErrorsArgs;
-use crate::consts::{
-    COLUMN_OFFSET, LINE_OFFSET, PROBLEM_MISSING, PROBLEM_UNEXPECTED, READ_TOOL_PERMISSION,
-};
+use crate::consts::{COLUMN_OFFSET, LINE_OFFSET, PROBLEM_MISSING, PROBLEM_UNEXPECTED};
 use crate::error::{CodeReport, McpError};
 
 #[derive(Serialize)]
@@ -66,9 +63,8 @@ impl Tools {
         principal: &Principal,
         args: &SyntaxErrorsArgs,
     ) -> Result<Value, McpError> {
-        access::require(principal, READ_TOOL_PERMISSION)?;
-        let scope = self.scope(args.project)?;
-        let window = self.list_window(args.offset, args.limit);
+        let (scope, window) =
+            self.paged_scope(*principal, (args.project, args.offset, args.limit))?;
         let found = self.catalog().syntax_error_files(scope.project.id)?;
         let next_offset = window.next_offset(found.len());
         to_json(&Answer {

@@ -1,6 +1,5 @@
 //! `find_change_coupling` (ADR 0220).
 
-use codeskimr_application::access;
 use codeskimr_application::change_coupling::{CoupledPair, CouplingAsk, LIMIT_MAX, coupling_of};
 use codeskimr_domain::Principal;
 use serde::Serialize;
@@ -8,7 +7,6 @@ use serde_json::Value;
 
 use super::{SnapshotInfo, Tools, to_json};
 use crate::args::CouplingArgs;
-use crate::consts::READ_TOOL_PERMISSION;
 use crate::error::{CodeReport, McpError};
 
 #[derive(Serialize)]
@@ -42,9 +40,8 @@ impl Tools {
         principal: &Principal,
         args: &CouplingArgs,
     ) -> Result<Value, McpError> {
-        access::require(principal, READ_TOOL_PERMISSION)?;
-        let scope = self.scope(args.project)?;
-        let window = self.list_window(args.offset, args.limit);
+        let (scope, window) =
+            self.paged_scope(*principal, (args.project, args.offset, args.limit))?;
         let ask = CouplingAsk {
             window: args.window,
             min_shared: args.min_shared,
