@@ -302,6 +302,18 @@ pub struct DiffArgs {
     pub offset: Option<u32>,
 }
 
+impl DiffArgs {
+    /// The further target snapshots as ids (ADR 0278).
+    #[must_use]
+    pub fn more_snapshots(&self) -> Vec<codeskimr_domain::SnapshotId> {
+        self.more_targets
+            .iter()
+            .copied()
+            .map(codeskimr_domain::SnapshotId::new)
+            .collect()
+    }
+}
+
 /// Arguments of `verify_change`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
