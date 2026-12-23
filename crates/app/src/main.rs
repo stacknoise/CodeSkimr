@@ -161,6 +161,8 @@ mod scan_lock;
 mod scope_cli;
 mod screens_wiring;
 #[cfg(test)]
+mod security_git_tests;
+#[cfg(test)]
 mod security_http_tests;
 #[cfg(test)]
 mod security_login_tests;
