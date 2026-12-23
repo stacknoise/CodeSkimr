@@ -211,7 +211,12 @@ export const LANGUAGE_FILTER_ALL = "";
 
 /** The role of the list under a `SuggestInput` and of its entries. */
 export const SUGGEST_ROLE = { list: "listbox", option: "option", input: "combobox" } as const;
-/** The key that opens the suggestions of a `SuggestInput` from the keyboard. */
-export const SUGGEST_OPEN_KEY = "ArrowDown";
+/** The keys of a `SuggestInput`: the arrows open the list and move through it, Enter picks. */
+export const SUGGEST_KEY = { down: "ArrowDown", up: "ArrowUp", pick: "Enter" } as const;
+/** The step through the list per arrow key, and the "nothing marked" position. */
+export const SUGGEST_STEP = 1;
+export const SUGGEST_NONE = -1;
+/** The popup kind that a `SuggestInput` announces for its list. */
+export const SUGGEST_POPUP = "listbox";
 /** The properties of a `SuggestInput` that are not those of its text input. */
 export const SUGGEST_OWN_PROPS = ["suggestions", "onPick"] as const;

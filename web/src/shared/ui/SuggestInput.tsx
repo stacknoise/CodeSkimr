@@ -1,6 +1,14 @@
-import { createSignal, For, Show, splitProps } from "solid-js";
+import { createMemo, createSignal, createUniqueId, For, Show, splitProps } from "solid-js";
 import { sortedOptions } from "./sortedOptions";
-import { SUGGEST_OPEN_KEY, SUGGEST_OWN_PROPS, SUGGEST_ROLE } from "./consts";
+import {
+  SUGGEST_KEY,
+  SUGGEST_NONE,
+  SUGGEST_OWN_PROPS,
+  SUGGEST_POPUP,
+  SUGGEST_ROLE,
+  SUGGEST_STEP,
+} from "./consts";
+import { cx } from "./cx";
 import { useClosing } from "./SwitchMenu";
 import { TextInput, type TextInputProps } from "./TextInput";
 import styles from "./SuggestInput.module.css";
@@ -12,47 +20,104 @@ export type SuggestInputProps = Omit<TextInputProps, "list"> & {
   onPick: (value: string) => void;
 };
 
+/** The position after an arrow key: one step, never past either end of the list. */
+export function movedTo(marked: number, key: string, count: number): number {
+  const step = key === SUGGEST_KEY.down ? SUGGEST_STEP : -SUGGEST_STEP;
+  return Math.min(count - SUGGEST_STEP, Math.max(0, marked + step));
+}
+
+/** The state of a suggesting input: the sorted entries, whether the list is open, the marked
+ * entry, and what the keys and a pick do. */
+function useSuggest(suggestions: () => readonly string[], onPick: (value: string) => void) {
+  const [open, setOpen] = createSignal(false);
+  const [marked, setMarked] = createSignal(SUGGEST_NONE);
+  const entries = createMemo(() => sortedOptions(suggestions(), (entry) => entry));
+  const close = () => {
+    setOpen(false);
+    setMarked(SUGGEST_NONE);
+  };
+  const pick = (entry: string) => {
+    onPick(entry);
+    close();
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    const chosen = entries()[marked()];
+    if (event.key === SUGGEST_KEY.down || event.key === SUGGEST_KEY.up) {
+      event.preventDefault();
+      setOpen(true);
+      setMarked(movedTo(marked(), event.key, entries().length));
+    } else if (event.key === SUGGEST_KEY.pick && open() && chosen !== undefined) {
+      event.preventDefault();
+      pick(chosen);
+    }
+  };
+  return { open, setOpen, marked, entries, close, pick, onKeyDown };
+}
+
+/** The list under the field: all entries, the marked one highlighted. */
+function Entries(props: {
+  id: string;
+  entries: readonly string[];
+  marked: number;
+  onPick: (entry: string) => void;
+}) {
+  return (
+    <div id={props.id} class={styles.list} role={SUGGEST_ROLE.list}>
+      <For each={props.entries}>
+        {(entry, index) => (
+          <button
+            type="button"
+            id={`${props.id}-${index()}`}
+            tabIndex={-1}
+            class={cx(styles.option, index() === props.marked && styles.marked)}
+            role={SUGGEST_ROLE.option}
+            aria-selected={index() === props.marked}
+            onClick={() => props.onPick(entry)}
+          >
+            {entry}
+          </button>
+        )}
+      </For>
+    </div>
+  );
+}
+
 /** A text input that offers values. Unlike a native `<datalist>`, which narrows the list to the
  * entries that match what is already typed (so a field with a chosen value offers only that
  * value), the list always shows ALL suggestions, sorted alphabetically (dropdown rule), whatever
- * the field holds. A press on the field or the arrow key opens it; a pick, Esc and a press outside
- * close it. */
+ * the field holds. A press on the field or an arrow key opens it; the arrows mark an entry, Enter
+ * picks the marked one; a pick, Esc and a press outside close it. The focus stays in the field. */
 export function SuggestInput(props: SuggestInputProps) {
   const [own, rest] = splitProps(props, SUGGEST_OWN_PROPS);
-  const [open, setOpen] = createSignal(false);
-  let root: HTMLDivElement | undefined;
-  useClosing(
-    open,
-    () => setOpen(false),
-    () => root,
+  const suggest = useSuggest(
+    () => own.suggestions,
+    (value) => own.onPick(value),
   );
+  const listId = createUniqueId();
+  const shown = () => suggest.open() && suggest.entries().length > 0;
+  let root: HTMLDivElement | undefined;
+  useClosing(suggest.open, suggest.close, () => root);
   return (
     <div class={styles.root} ref={root}>
       <TextInput
         {...rest}
         role={SUGGEST_ROLE.input}
-        aria-expanded={open()}
-        onClick={() => setOpen(true)}
-        onKeyDown={(event) => event.key === SUGGEST_OPEN_KEY && setOpen(true)}
+        aria-expanded={shown()}
+        aria-haspopup={SUGGEST_POPUP}
+        aria-controls={shown() ? listId : undefined}
+        aria-activedescendant={
+          shown() && suggest.marked() >= 0 ? `${listId}-${suggest.marked()}` : undefined
+        }
+        onClick={() => suggest.setOpen(true)}
+        onKeyDown={suggest.onKeyDown}
       />
-      <Show when={open() && own.suggestions.length > 0}>
-        <div class={styles.list} role={SUGGEST_ROLE.list}>
-          <For each={sortedOptions(own.suggestions, (entry) => entry)}>
-            {(entry) => (
-              <button
-                type="button"
-                class={styles.option}
-                role={SUGGEST_ROLE.option}
-                onClick={() => {
-                  own.onPick(entry);
-                  setOpen(false);
-                }}
-              >
-                {entry}
-              </button>
-            )}
-          </For>
-        </div>
+      <Show when={shown()}>
+        <Entries
+          id={listId}
+          entries={suggest.entries()}
+          marked={suggest.marked()}
+          onPick={suggest.pick}
+        />
       </Show>
     </div>
   );

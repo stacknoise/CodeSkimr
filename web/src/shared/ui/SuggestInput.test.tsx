@@ -1,6 +1,6 @@
 import { fireEvent, render } from "@solidjs/testing-library";
 import { describe, expect, it } from "vitest";
-import { SuggestInput } from "./SuggestInput";
+import { movedTo, SuggestInput } from "./SuggestInput";
 
 const NAMES = ["feature/scaffold", "main", "release"];
 const UNSORTED = ["release", "Main", "feature/scaffold"];
@@ -44,5 +44,42 @@ describe("SuggestInput", () => {
     expect(queryAllByRole("option")).toHaveLength(0);
     fireEvent.keyDown(getByRole("combobox"), { key: "ArrowDown" });
     expect(queryAllByRole("option")).toHaveLength(NAMES.length);
+  });
+
+  it("marks an entry with the arrows, picks it with Enter and closes with Esc", () => {
+    let picked = "";
+    const { getByRole, queryAllByRole } = render(() => (
+      <SuggestInput suggestions={NAMES} onPick={(value) => (picked = value)} />
+    ));
+    const field = getByRole("combobox");
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+    fireEvent.keyDown(field, { key: "ArrowUp" });
+    const marked = queryAllByRole("option").find((entry) => entry.ariaSelected === "true");
+    expect(marked?.textContent).toBe("main");
+    expect(field.getAttribute("aria-activedescendant")).toBe(marked?.id);
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(picked).toBe("main");
+    expect(queryAllByRole("option")).toHaveLength(0);
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+    expect(queryAllByRole("option")).toHaveLength(NAMES.length);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(queryAllByRole("option")).toHaveLength(0);
+  });
+
+  it("leaves Enter alone while no entry is marked", () => {
+    const { getByRole } = render(() => (
+      <SuggestInput suggestions={NAMES} onPick={() => undefined} />
+    ));
+    const field = getByRole("combobox");
+    fireEvent.click(field);
+    expect(fireEvent.keyDown(field, { key: "Enter" })).toBe(true);
+  });
+
+  it("keeps the marked position inside the list", () => {
+    expect(movedTo(-1, "ArrowDown", 3)).toBe(0);
+    expect(movedTo(2, "ArrowDown", 3)).toBe(2);
+    expect(movedTo(0, "ArrowUp", 3)).toBe(0);
   });
 });
