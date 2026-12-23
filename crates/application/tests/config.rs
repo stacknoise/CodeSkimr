@@ -563,6 +563,57 @@ fn the_polling_of_the_switch_and_the_pause_of_the_window_are_checked() {
     ]);
 }
 
+/// A place of the compilation database that leaves the project folder, is no `.json` file or is
+/// one too many is refused.
+#[test]
+fn the_places_of_the_compilation_database_are_checked() {
+    assert_rejected(&[
+        (
+            "[level2]\ncompile_commands = [\"../cc.json\"]\n",
+            "level2.compile_commands",
+            Violation::MustBeProjectFile,
+        ),
+        (
+            "[level2]\ncompile_commands = [\"/etc/cc.json\"]\n",
+            "level2.compile_commands",
+            Violation::MustBeProjectFile,
+        ),
+        (
+            "[level2]\ncompile_commands = [\"out\\\\cc.json\"]\n",
+            "level2.compile_commands",
+            Violation::MustBeProjectFile,
+        ),
+        (
+            "[level2]\ncompile_commands = [\"out/cc.txt\"]\n",
+            "level2.compile_commands",
+            Violation::MustBeProjectFile,
+        ),
+        (
+            "[level2]\ncompile_commands = [\"a.json\",\"b.json\",\"c.json\",\"d.json\",\"e.json\",\"f.json\",\"g.json\",\"h.json\",\"i.json\"]\n",
+            "level2.compile_commands",
+            Violation::MustNotPass(8),
+        ),
+    ]);
+}
+
+/// The places of the compilation database come from the owner only, and a project cannot name them.
+#[test]
+fn the_places_of_the_compilation_database_are_the_owners_choice() {
+    let defaults = Config::defaults().expect("shipped defaults are valid");
+    assert_eq!(defaults.level2.compile_commands, Vec::<String>::new());
+    let owner = Config::resolve(&[user(
+        "[level2]\ncompile_commands = [\"out/debug/compile_commands.json\"]\n",
+    )])
+    .expect("valid owner settings");
+    assert_eq!(
+        owner.level2.compile_commands,
+        ["out/debug/compile_commands.json"]
+    );
+    let hostile = Config::resolve(&[project("[level2]\ncompile_commands = [\"out/x.json\"]\n")])
+        .expect("the project's level2 table is ignored, not an error");
+    assert_eq!(hostile.level2.compile_commands, Vec::<String>::new());
+}
+
 /// A limit of level 2 above its ceiling is refused, whether the file, a flag or the UI sets it
 /// (ADR 0167).
 #[test]

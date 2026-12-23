@@ -982,6 +982,46 @@ fn the_runner_gives_the_container_the_checked_database_with_the_paths_of_the_con
 }
 
 #[test]
+fn a_database_at_a_place_the_owner_named_is_taken_before_the_usual_ones_and_not_copied() {
+    let fixture = Fixture::new();
+    write_database(&fixture, "-DX=1");
+    let root = fixture.project.path().to_string_lossy().into_owned();
+    std::fs::create_dir_all(fixture.project.path().join("out/debug")).unwrap();
+    let text = serde_json::json!([{
+        "directory": root,
+        "file": format!("{root}/src/b.c"),
+        "command": format!("gcc -DOWNER=1 -c {root}/src/b.c"),
+    }])
+    .to_string();
+    std::fs::write(
+        fixture
+            .project
+            .path()
+            .join("out/debug/compile_commands.json"),
+        text,
+    )
+    .unwrap();
+    let engine = Arc::new(FakeEngine::new());
+    let runner = fixture
+        .runner(&engine)
+        .with_database_places(vec!["out/debug/compile_commands.json".to_owned()]);
+    fixture
+        .run(&runner, &database_spec(), &CancelToken::new())
+        .unwrap();
+    let injected = engine.injected.lock().unwrap().clone();
+    assert_eq!(injected.len(), 1);
+    let text = String::from_utf8(injected[0].1.clone()).unwrap();
+    assert!(text.contains("-DOWNER=1"), "{text}");
+    let copied = engine.copied.lock().unwrap().clone();
+    assert!(
+        !copied
+            .iter()
+            .any(|file| file.ends_with("compile_commands.json")),
+        "{copied:?}"
+    );
+}
+
+#[test]
 fn a_database_with_a_forbidden_flag_starts_nothing() {
     let fixture = Fixture::new();
     write_database(&fixture, "-fplugin=/tmp/evil.so");
@@ -1060,4 +1100,20 @@ fn without_a_database_in_the_pack_the_copy_list_stays_as_it_is() {
         copied.iter().any(|file| file == "compile_commands.json"),
         "{copied:?}"
     );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_named_place_behind_a_folder_that_links_out_of_the_project_is_refused() {
+    let fixture = Fixture::new();
+    let outside = tempfile::tempdir().unwrap();
+    std::fs::write(outside.path().join("compile_commands.json"), "[]").unwrap();
+    std::os::unix::fs::symlink(outside.path(), fixture.project.path().join("out")).unwrap();
+    let engine = Arc::new(FakeEngine::new());
+    let runner = fixture
+        .runner(&engine)
+        .with_database_places(vec!["out/compile_commands.json".to_owned()]);
+    let result = fixture.run(&runner, &database_spec(), &CancelToken::new());
+    assert_eq!(code_of(result), ErrorCode::IndexerCompileDbRefused);
+    assert!(engine.calls().iter().all(|call| call != "create"));
 }
