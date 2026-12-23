@@ -17,6 +17,7 @@ fn args(symbol: &str) -> ReachableArgs {
         include_tests: None,
         project: None,
         limit: None,
+        offset: None,
     }
 }
 

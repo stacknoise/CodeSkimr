@@ -2,7 +2,7 @@
 
 ## State of the delivery
 
-CodeSkimr is delivered as **one single file per system** (Windows x86_64, Linux x86_64, macOS Apple Silicon): `codeskimr-<version>-<system>` (with `.exe` on Windows). The UI and the language packs are inside the file; there is no installer. You find the files on the release page of the repository `stacknoise/CodeSkimr`, each with a `.sha256` file. Alternatively you build CodeSkimr from source (see below).
+CodeSkimr is delivered as **one single file per system** (Windows x86_64, Linux x86_64, macOS Apple Silicon): `codeskimr-<version>-<system>` (with `.exe` on Windows). The UI and the language packs are inside the file; there is no installer. A macOS package is not delivered at the moment. You find the files on the release page of the repository `stacknoise/CodeSkimr`, each with a `.sha256` file. Alternatively you build CodeSkimr from source (see below).
 
 ### Download, check, start
 

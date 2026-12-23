@@ -6,7 +6,7 @@ use codeskimr_domain::{Permission, Principal, Project, SymbolKind};
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{AppliedLimit, SnapshotInfo, Tools, to_json, truncation_notice};
+use super::{PageWindow, SnapshotInfo, Tools, to_json};
 use crate::args::ConstantsArgs;
 use crate::consts::{ARG_QUERY, KIND_CONFIG, KIND_I18N, LINE_OFFSET, READ_TOOL_PERMISSION};
 use crate::error::{CodeReport, McpError};
@@ -40,6 +40,8 @@ struct Answer {
     /// Whether the key files were looked at: the caller needs `read_source` and the project must
     /// be a folder on this machine.
     keys_searched: bool,
+    /// The `offset` of the next page of `constants` and `keys`; nothing if both end.
+    next_offset: Option<usize>,
     notice: Option<CodeReport>,
 }
 
@@ -59,22 +61,24 @@ impl Tools {
             return Err(McpError::ArgumentsInvalid(ARG_QUERY.to_owned()));
         }
         let scope = self.scope(args.project)?;
-        let limit = self.apply_limit(args.limit);
-        let (found, cut) =
-            self.search_of_kind(&scope, &args.query, Some(SymbolKind::Constant), &limit)?;
+        let window = self.list_window(args.offset, args.limit);
+        let (found, next_symbols) =
+            self.search_of_kind(&scope, &args.query, Some(SymbolKind::Constant), window)?;
         let constants = found
             .iter()
             .map(|hit| self.constant(&scope, hit))
             .collect::<Result<Vec<_>, _>>()?;
         let may_read_source = access::require(principal, Permission::ReadSource).is_ok();
-        let (keys, keys_cut) =
-            self.matching_keys(may_read_source, &scope.project, &args.query, &limit)?;
+        let (keys, next_keys) =
+            self.matching_keys(may_read_source, &scope.project, &args.query, window)?;
+        let next_offset = next_symbols.or(next_keys);
         to_json(&Answer {
             snapshot: scope.info.clone(),
             constants,
             keys_searched: keys.is_some(),
             keys: keys.unwrap_or_default(),
-            notice: (cut || keys_cut).then(|| truncation_notice(limit.value, None)),
+            next_offset,
+            notice: window.notice(next_offset, None),
         })
     }
 
@@ -85,13 +89,13 @@ impl Tools {
         may_read_source: bool,
         project: &Project,
         query: &str,
-        limit: &AppliedLimit,
-    ) -> Result<(Option<Vec<Key>>, bool), McpError> {
+        window: PageWindow,
+    ) -> Result<(Option<Vec<Key>>, Option<usize>), McpError> {
         if !may_read_source {
-            return Ok((None, false));
+            return Ok((None, None));
         }
         let Some(place) = self.roots().root_of(project) else {
-            return Ok((None, false));
+            return Ok((None, None));
         };
         let wanted = query.to_lowercase();
         let sources = self.key_sources();
@@ -116,9 +120,9 @@ impl Tools {
                 line: entry.line + LINE_OFFSET,
             })
             .collect();
-        let cut = hits.len() > usize::try_from(limit.value).unwrap_or(usize::MAX);
-        hits.truncate(usize::try_from(limit.value).unwrap_or(usize::MAX));
-        Ok((Some(hits), cut))
+        hits.sort_by(|a, b| (&a.path, a.line, &a.name).cmp(&(&b.path, b.line, &b.name)));
+        let (page, next) = window.page_of(hits);
+        Ok((Some(page), next))
     }
 
     fn constant(&self, scope: &super::Scope, hit: &SearchHit) -> Result<Constant, McpError> {
