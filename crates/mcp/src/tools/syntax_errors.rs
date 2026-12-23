@@ -63,9 +63,8 @@ impl Tools {
         principal: &Principal,
         args: &SyntaxErrorsArgs,
     ) -> Result<Value, McpError> {
-        let (scope, window) = self.paged(*principal, (args.offset, args.limit), |tools| {
-            tools.scope(args.project)
-        })?;
+        let (scope, window) =
+            self.paged_scope(*principal, (args.project, args.offset, args.limit))?;
         let found = self.catalog().syntax_error_files(scope.project.id)?;
         let next_offset = window.next_offset(found.len());
         to_json(&Answer {

@@ -51,9 +51,8 @@ impl Tools {
         principal: &Principal,
         args: &CouplingArgs,
     ) -> Result<Value, McpError> {
-        let (scope, window) = self.paged(*principal, (args.offset, args.limit), |tools| {
-            tools.scope(args.project)
-        })?;
+        let (scope, window) =
+            self.paged_scope(*principal, (args.project, args.offset, args.limit))?;
         let ask = ask_of(args, window);
         let report = coupling_of(
             (

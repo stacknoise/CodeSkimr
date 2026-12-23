@@ -300,13 +300,24 @@ impl Tools {
         Ok((find(self)?, self.list_window(offset, limit)))
     }
 
-    /// The project of a call that lists in pages and the window it asks for.
+    /// The project of a call that lists in pages and the window it asks for, after the check of
+    /// the permission `read`.
     pub(crate) fn paged_project(
         &self,
         principal: Principal,
         (project, offset, limit): (Option<u64>, Option<u32>, Option<u32>),
     ) -> Result<(Project, PageWindow), McpError> {
-        self.paged(principal, (offset, limit), |tools| tools.project(project))
+        access::require(&principal, READ_TOOL_PERMISSION)?;
+        Ok((self.project(project)?, self.list_window(offset, limit)))
+    }
+
+    /// The scope of a call that lists in pages and the window it asks for.
+    pub(crate) fn paged_scope(
+        &self,
+        principal: Principal,
+        args: (Option<u64>, Option<u32>, Option<u32>),
+    ) -> Result<(Scope, PageWindow), McpError> {
+        self.paged(principal, (args.1, args.2), |tools| tools.scope(args.0))
     }
 
     /// The window of a list that is read in pages: its limit as `apply_limit` holds it, and the
