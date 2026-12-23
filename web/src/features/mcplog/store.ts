@@ -43,6 +43,7 @@ export const setMcpLive = setLive;
 /** The filter that lets every call pass. */
 export const NO_FILTER: McpFilter = {
   client: ALL,
+  version: ALL,
   tool: ALL,
   project: ALL,
   errorsOnly: false,
@@ -70,6 +71,7 @@ function listInput(): Record<string, unknown> {
   return {
     limit: READ_LIMIT,
     ...(asked.client === ALL ? {} : { client: asked.client }),
+    ...(asked.version === ALL ? {} : { client_version: asked.version }),
     ...(asked.tool === ALL ? {} : { tool: asked.tool }),
     ...(asked.project === ALL ? {} : { project: Number(asked.project) }),
     ...(asked.errorsOnly ? { errors_only: true } : {}),
