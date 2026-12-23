@@ -48,6 +48,8 @@ pub struct SearchArgs {
     pub project: Option<u64>,
     /// Number of results; the configured default if left out, never more than the configured maximum.
     pub limit: Option<u32>,
+    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    pub offset: Option<u32>,
 }
 
 /// Arguments of `get_symbol`.
@@ -146,6 +148,8 @@ pub struct UsagesArgs {
     pub project: Option<u64>,
     /// Number of results; the configured default if left out, never more than the configured maximum.
     pub limit: Option<u32>,
+    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    pub offset: Option<u32>,
 }
 
 /// Arguments of `find_path`.
@@ -183,6 +187,8 @@ pub struct HotspotsArgs {
     /// Number of files listed; the configured default if left out, never more than the
     /// configured maximum.
     pub limit: Option<u32>,
+    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    pub offset: Option<u32>,
 }
 
 /// Arguments of `find_reachable`.
@@ -205,6 +211,8 @@ pub struct ReachableArgs {
     /// Number of symbols listed; the configured default if left out, never more than the
     /// configured maximum.
     pub limit: Option<u32>,
+    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    pub offset: Option<u32>,
 }
 
 /// Arguments of `impact_of_change`.
@@ -220,6 +228,8 @@ pub struct ImpactArgs {
     pub project: Option<u64>,
     /// Number of symbols; the configured default if left out, never more than the configured maximum.
     pub limit: Option<u32>,
+    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    pub offset: Option<u32>,
 }
 
 /// Arguments of `find_similar_code`. Exactly one of `symbol` and `snippet` is given.
@@ -241,6 +251,8 @@ pub struct SimilarArgs {
     pub project: Option<u64>,
     /// Number of results; the configured default if left out, never more than the configured maximum.
     pub limit: Option<u32>,
+    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    pub offset: Option<u32>,
 }
 
 /// Arguments of `find_constants`.
@@ -254,6 +266,21 @@ pub struct ConstantsArgs {
     pub project: Option<u64>,
     /// Number of results; the configured default if left out, never more than the configured maximum.
     pub limit: Option<u32>,
+    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    pub offset: Option<u32>,
+}
+
+impl ConstantsArgs {
+    /// The question for the first page of the constants and keys that contain `query`.
+    #[must_use]
+    pub const fn first_page(query: String, project: u64, limit: Option<u32>) -> Self {
+        Self {
+            query,
+            project: Some(project),
+            limit,
+            offset: None,
+        }
+    }
 }
 
 /// Arguments of `impact_of_diff`.
@@ -363,6 +390,8 @@ pub struct RulesArgs {
     /// Number of violations listed per rule; the configured default if left out, never more than
     /// the configured maximum.
     pub limit: Option<u32>,
+    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    pub offset: Option<u32>,
 }
 
 /// Arguments of `find_unused`.
@@ -429,6 +458,8 @@ pub struct SyntaxErrorsArgs {
     /// Number of files listed; the configured default if left out, never more than the configured
     /// maximum.
     pub limit: Option<u32>,
+    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    pub offset: Option<u32>,
 }
 
 /// Arguments of `find_patterns`.
@@ -452,6 +483,8 @@ pub struct PatternsArgs {
     /// Number of places listed; the configured default if left out, never more than the
     /// configured maximum.
     pub limit: Option<u32>,
+    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    pub offset: Option<u32>,
 }
 
 /// Arguments of `find_change_coupling`.
@@ -470,6 +503,8 @@ pub struct CouplingArgs {
     /// Number of pairs listed; the configured default if left out, never more than the
     /// configured maximum.
     pub limit: Option<u32>,
+    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    pub offset: Option<u32>,
 }
 
 /// Arguments of `preview_rename`.
@@ -486,6 +521,8 @@ pub struct RenameArgs {
     /// Number of places and of text lines listed; the configured default if left out, never more
     /// than the configured maximum. The counts are always whole.
     pub limit: Option<u32>,
+    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    pub offset: Option<u32>,
 }
 
 /// Arguments of `check_conventions`.
@@ -542,6 +579,8 @@ pub struct DependenciesArgs {
     pub project: Option<u64>,
     /// Number of listed dependencies (with `level` `module`: of listed modules); the configured default if left out, never more than the configured maximum.
     pub limit: Option<u32>,
+    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    pub offset: Option<u32>,
 }
 
 /// Arguments of `list_annotations`.

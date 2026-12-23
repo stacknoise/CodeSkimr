@@ -1297,4 +1297,60 @@ mod tests {
         assert_eq!(hit, want);
         assert_eq!(found[0].confidence, Confidence::Probable);
     }
+
+    /// A repository type `Node` with a method `id`, a caller in file 2 and a call `id` on a
+    /// receiver of the type `Node`; `import` is the import of file 2, if it has one.
+    fn call_on_node(import: Option<(&str, &str)>) -> (Vec<Reference>, SymbolId) {
+        let mut table = Table::default();
+        let node = table.add(SymbolKind::Struct, "tools.Node", None, 1);
+        let id = table.add(SymbolKind::Method, "tools.Node.id", Some(node), 1);
+        let caller = table.add(SymbolKind::Function, "app.run", None, 2);
+        let call = typed(occurrence(caller, 2, ReferenceKind::Call, "id"), "Node");
+        let mut pending = vec![call];
+        if let Some((target, root)) = import {
+            let mut used = occurrence(caller, 2, ReferenceKind::Import, target);
+            used.receiver = Some(Receiver::Root(QualifiedName::new(root).expect("root")));
+            pending.insert(0, used);
+        }
+        let reach = Reach {
+            package_names: HashSet::from(["tools".to_owned()]),
+            ..Reach::default()
+        };
+        let resolved = ScopedResolver::default()
+            .resolve(
+                &table.symbols,
+                &pending,
+                &reach,
+                (&IdSequence::starting_at(1000), &CancelToken::new()),
+            )
+            .expect("resolves");
+        (resolved.references, id)
+    }
+
+    #[test]
+    fn a_type_imported_from_a_library_is_not_replaced_by_a_project_type_of_the_same_name() {
+        let (found, _) = call_on_node(Some(("tree_sitter::Node", "tree_sitter")));
+        assert_eq!(of_kind(&found, ReferenceKind::Call).len(), 0);
+    }
+
+    #[test]
+    fn a_type_without_an_import_still_reaches_the_project_type_by_its_name() {
+        let (found, id) = call_on_node(None);
+        assert_eq!(of_kind(&found, ReferenceKind::Call), vec![id]);
+    }
+
+    #[test]
+    fn a_type_imported_from_a_package_of_the_project_keeps_its_certain_hit() {
+        // The import names the package, not the folder path: it maps onto no symbol.
+        let (found, id) = call_on_node(Some(("tools::Node", "tools")));
+        let calls: Vec<&Reference> = found
+            .iter()
+            .filter(|reference| reference.kind == ReferenceKind::Call)
+            .collect();
+        assert_eq!(calls.len(), 1);
+        assert_eq!(
+            (calls[0].to, calls[0].confidence),
+            (id, Confidence::Certain)
+        );
+    }
 }

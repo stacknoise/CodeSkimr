@@ -22,6 +22,7 @@ fn similar() -> SimilarArgs {
         min_similarity_percent: None,
         project: None,
         limit: None,
+        offset: None,
     }
 }
 
@@ -167,6 +168,7 @@ fn constants_come_with_their_declaration() {
         query: "limit".to_owned(),
         project: None,
         limit: Some(3),
+        offset: None,
     };
     let answer = tools().find_constants(&owner(), &args).unwrap();
     let found = answer["constants"].as_array().unwrap();
@@ -181,6 +183,7 @@ fn config_and_translation_keys_are_found_by_name_with_one_based_lines() {
         query: "LIMIT".to_owned(),
         project: None,
         limit: Some(3),
+        offset: None,
     };
     let answer = tools().find_constants(&owner(), &args).unwrap();
     assert_eq!(answer["keys_searched"], true);
@@ -200,6 +203,7 @@ fn keys_are_cut_to_the_limit_with_a_notice() {
         query: "limit".to_owned(),
         project: None,
         limit: Some(2),
+        offset: None,
     };
     let answer = tools().find_constants(&owner(), &args).unwrap();
     assert_eq!(answer["keys"].as_array().unwrap().len(), 2);
@@ -213,6 +217,7 @@ fn without_the_right_to_read_source_the_key_files_are_not_looked_at() {
         query: "limit".to_owned(),
         project: None,
         limit: Some(3),
+        offset: None,
     };
     let answer = tools().find_constants(&reader, &args).unwrap();
     assert_eq!(answer["keys_searched"], false);
@@ -226,6 +231,7 @@ fn an_empty_constant_query_is_rejected() {
         query: "  ".to_owned(),
         project: None,
         limit: None,
+        offset: None,
     };
     assert_eq!(
         code_of(tools().find_constants(&owner(), &args)),
@@ -380,6 +386,7 @@ fn a_principal_without_read_permission_gets_no_answer_from_the_new_tools() {
         query: "limit".to_owned(),
         project: None,
         limit: None,
+        offset: None,
     };
     let errors = [
         tools.find_similar_code(&nobody, &symbol("1")),
