@@ -192,3 +192,24 @@ fn rows(layered: &Layered, height: &[i64], gap: i64) -> (Vec<i64>, i64) {
     }
     (y, top)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::non_decreasing;
+
+    #[test]
+    fn an_ordered_sequence_stays_as_it_is() {
+        assert_eq!(non_decreasing(&[1, 2, 2, 9]), [1, 2, 2, 9]);
+    }
+
+    #[test]
+    fn values_out_of_order_take_their_average() {
+        assert_eq!(non_decreasing(&[10, 0, 30]), [5, 5, 30]);
+        assert_eq!(non_decreasing(&[9, 6, 3, 0]), [4, 4, 4, 4]);
+    }
+
+    #[test]
+    fn an_empty_sequence_stays_empty() {
+        assert!(non_decreasing(&[]).is_empty());
+    }
+}

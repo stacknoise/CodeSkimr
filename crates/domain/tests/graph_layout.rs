@@ -219,4 +219,36 @@ mod tests {
         // Boxes are 100 wide: the whole picture stays within about four boxes, not a staircase.
         assert!(highest - lowest <= 3 * 100, "rows drift: {xs:?}");
     }
+
+    #[test]
+    fn several_boxes_per_row_keep_their_order_and_gap_without_drifting() {
+        // Three rows of three boxes; every box uses the one at the same place and the next row's first.
+        let nodes: Vec<LayoutNode> = (0..9).map(|at| node(Some(at as u32 / 3))).collect();
+        let mut edges: Vec<(usize, usize)> = Vec::new();
+        for at in 0..6 {
+            edges.push((at, at + 3));
+            if at % 3 == 0 {
+                edges.push((at + 3, at));
+                edges.push((at, 6 + at % 3));
+            }
+        }
+        let graph =
+            LayoutGraph::new(nodes, edges.iter().map(|&(a, b)| edge(a, b)).collect()).unwrap();
+        let layout = graph.layout(&PARAMS);
+        no_overlap(&layout);
+        for row in 0..3 {
+            let mut boxes: Vec<_> = layout.placements.iter().filter(|p| p.rank == row).collect();
+            boxes.sort_by_key(|p| p.order);
+            assert!(
+                boxes
+                    .windows(2)
+                    .all(|pair| pair[1].x >= pair[0].x + 100 + 20)
+            );
+        }
+        assert!(
+            layout.width <= 3 * (100 + 20) + 100,
+            "too wide: {}",
+            layout.width
+        );
+    }
 }
