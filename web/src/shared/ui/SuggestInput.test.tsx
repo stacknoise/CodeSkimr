@@ -1,109 +1,100 @@
 import { createSignal } from "solid-js";
-import { fireEvent, render } from "@solidjs/testing-library";
+import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { describe, expect, it } from "vitest";
 import { movedTo, SuggestInput } from "./SuggestInput";
 
 const NAMES = ["feature/scaffold", "main", "release"];
 const UNSORTED = ["release", "Main", "feature/scaffold"];
+const DOWN = "ArrowDown";
+
+/** Renders the field and answers the field, the texts of the open list and the last pick. */
+function setup(suggestions: () => readonly string[], value?: string) {
+  const picks: string[] = [];
+  render(() => (
+    <SuggestInput suggestions={suggestions()} value={value} onPick={(pick) => picks.push(pick)} />
+  ));
+  return {
+    field: screen.getByRole("combobox"),
+    texts: () => screen.queryAllByRole("option").map((entry) => entry.textContent),
+    marked: () => screen.queryAllByRole("option").find((entry) => entry.ariaSelected === "true"),
+    picks,
+  };
+}
+
+/** Presses a key `times` times on the element. */
+function press(element: Element, key: string, times = 1) {
+  for (let count = 0; count < times; count++) fireEvent.keyDown(element, { key });
+}
 
 describe("SuggestInput", () => {
   it("offers all suggestions although the field already holds one of them", () => {
-    const { getByRole, getAllByRole } = render(() => (
-      <SuggestInput suggestions={NAMES} value="feature/scaffold" onPick={() => undefined} />
-    ));
-    fireEvent.click(getByRole("combobox"));
-    expect(getAllByRole("option").map((entry) => entry.textContent)).toEqual(NAMES);
+    const { field, texts } = setup(() => NAMES, "feature/scaffold");
+    fireEvent.click(field);
+    expect(texts()).toEqual(NAMES);
   });
 
   it("lists the suggestions alphabetically", () => {
-    const { getByRole, getAllByRole } = render(() => (
-      <SuggestInput suggestions={UNSORTED} onPick={() => undefined} />
-    ));
-    fireEvent.click(getByRole("combobox"));
-    expect(getAllByRole("option").map((entry) => entry.textContent)).toEqual([
-      "feature/scaffold",
-      "Main",
-      "release",
-    ]);
+    const { field, texts } = setup(() => UNSORTED);
+    fireEvent.click(field);
+    expect(texts()).toEqual(["feature/scaffold", "Main", "release"]);
   });
 
   it("hands a pick on and closes the list", () => {
-    let picked = "";
-    const { getByRole, getByText, queryAllByRole } = render(() => (
-      <SuggestInput suggestions={NAMES} value="main" onPick={(value) => (picked = value)} />
-    ));
-    fireEvent.click(getByRole("combobox"));
-    fireEvent.click(getByText("release"));
-    expect(picked).toBe("release");
-    expect(queryAllByRole("option")).toHaveLength(0);
+    const { field, texts, picks } = setup(() => NAMES, "main");
+    fireEvent.click(field);
+    fireEvent.click(screen.getByText("release"));
+    expect(picks).toEqual(["release"]);
+    expect(texts()).toEqual([]);
   });
 
   it("opens with the arrow key", () => {
-    const { getByRole, queryAllByRole } = render(() => (
-      <SuggestInput suggestions={NAMES} onPick={() => undefined} />
-    ));
-    expect(queryAllByRole("option")).toHaveLength(0);
-    fireEvent.keyDown(getByRole("combobox"), { key: "ArrowDown" });
-    expect(queryAllByRole("option")).toHaveLength(NAMES.length);
+    const { field, texts } = setup(() => NAMES);
+    expect(texts()).toEqual([]);
+    press(field, DOWN);
+    expect(texts()).toEqual(NAMES);
   });
 
   it("marks an entry with the arrows, picks it with Enter and closes with Esc", () => {
-    let picked = "";
-    const { getByRole, queryAllByRole } = render(() => (
-      <SuggestInput suggestions={NAMES} onPick={(value) => (picked = value)} />
-    ));
-    const field = getByRole("combobox");
-    fireEvent.keyDown(field, { key: "ArrowDown" });
-    fireEvent.keyDown(field, { key: "ArrowDown" });
-    fireEvent.keyDown(field, { key: "ArrowDown" });
-    fireEvent.keyDown(field, { key: "ArrowUp" });
-    const marked = queryAllByRole("option").find((entry) => entry.ariaSelected === "true");
-    expect(marked?.textContent).toBe("main");
-    expect(field.getAttribute("aria-activedescendant")).toBe(marked?.id);
-    fireEvent.keyDown(field, { key: "Enter" });
-    expect(picked).toBe("main");
-    expect(queryAllByRole("option")).toHaveLength(0);
-    fireEvent.keyDown(field, { key: "ArrowDown" });
-    expect(queryAllByRole("option")).toHaveLength(NAMES.length);
-    fireEvent.keyDown(document.body, { key: "Escape" });
-    expect(queryAllByRole("option")).toHaveLength(0);
+    const { field, texts, marked, picks } = setup(() => NAMES);
+    press(field, DOWN, 3);
+    press(field, "ArrowUp");
+    expect(marked()?.textContent).toBe("main");
+    expect(field.getAttribute("aria-activedescendant")).toBe(marked()?.id);
+    press(field, "Enter");
+    expect(picks).toEqual(["main"]);
+    expect(texts()).toEqual([]);
+    press(field, DOWN);
+    expect(texts()).toEqual(NAMES);
+    press(document.body, "Escape");
+    expect(texts()).toEqual([]);
   });
 
   it("leaves Enter alone while no entry is marked", () => {
-    const { getByRole } = render(() => (
-      <SuggestInput suggestions={NAMES} onPick={() => undefined} />
-    ));
-    const field = getByRole("combobox");
+    const { field } = setup(() => NAMES);
     fireEvent.click(field);
     expect(fireEvent.keyDown(field, { key: "Enter" })).toBe(true);
   });
 
   it("keeps the marked position inside the list", () => {
-    expect(movedTo(-1, "ArrowDown", 3)).toBe(0);
-    expect(movedTo(2, "ArrowDown", 3)).toBe(2);
+    expect(movedTo(-1, DOWN, 3)).toBe(0);
+    expect(movedTo(2, DOWN, 3)).toBe(2);
     expect(movedTo(0, "ArrowUp", 3)).toBe(0);
   });
 
   it("forgets the marked entry when the user types on, so Enter keeps the typed text", () => {
-    let picked = "";
-    const { getByRole } = render(() => (
-      <SuggestInput suggestions={NAMES} onPick={(value) => (picked = value)} />
-    ));
-    const field = getByRole("combobox");
-    fireEvent.keyDown(field, { key: "ArrowDown" });
+    const { field, picks } = setup(() => NAMES);
+    press(field, DOWN);
     fireEvent.input(field, { target: { value: "ma" } });
-    fireEvent.keyDown(field, { key: "Enter" });
-    expect(picked).toBe("");
+    press(field, "Enter");
+    expect(picks).toEqual([]);
   });
 
   it("marks nothing when the list gets shorter than the marked position", () => {
     const [names, setNames] = createSignal(NAMES);
-    const { getByRole, getAllByRole } = render(() => (
-      <SuggestInput suggestions={names()} onPick={() => undefined} />
-    ));
-    const field = getByRole("combobox");
-    for (let step = 0; step < NAMES.length; step++) fireEvent.keyDown(field, { key: "ArrowDown" });
+    const { field, marked } = setup(names);
+    press(field, DOWN, NAMES.length);
+    expect(marked()?.textContent).toBe("release");
     setNames(["main"]);
-    expect(getAllByRole("option").every((entry) => entry.ariaSelected === "false")).toBe(true);
+    expect(marked()).toBeUndefined();
   });
 });
