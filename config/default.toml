@@ -88,12 +88,8 @@ context_items_short = 3
 context_items_medium = 10
 context_items_long = 50
 
-# Snapshot retention (blueprint 6): 0 keeps every snapshot until the user deletes it (ADR 0272); a number N keeps the last
-# N snapshots per project. A project can set its own number (ADR 0133).
+# Snapshots (blueprint 6): no number limits them; only the user deletes snapshots in the list (ADR 0272).
 [snapshots]
-retention_count = 0
-# The most scans one project may be set to keep (ADR 0133); a global retention_count above it raises the limit.
-retention_max = 20
 # The tab "Scan" warns when the file of a project is larger than this many megabytes; deleting snapshots and "Shrink file" bring it down (ADR 0272).
 warn_size_mb = 2048
 

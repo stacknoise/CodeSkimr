@@ -100,8 +100,6 @@ pub struct ScanListAnswer {
     /// The newest `recent` scans, newest first; never more, whether or not a scan changed
     /// something.
     pub scans: Vec<ScanOut>,
-    /// How many scans the project keeps (`snapshots.retention_count`).
-    pub keep: u32,
     /// How many of the newest scans the log keeps (`scans.recent_count`, ADR 0155).
     pub recent: u32,
     /// Average duration in milliseconds of the scans that have one; `None` if none has.
@@ -109,17 +107,16 @@ pub struct ScanListAnswer {
 }
 
 impl ScanListAnswer {
-    /// The list for the scans of `history`, newest first, of a project that keeps `keep`
-    /// snapshots and lists `recent` last scans: only the newest `recent` are listed. The older
-    /// rows that `history` holds stay in the store as the detail of their snapshot.
+    /// The list for the scans of `history`, newest first, of a project that lists `recent` last
+    /// scans: only the newest `recent` are listed. The older rows that `history` holds stay in the
+    /// store as the detail of their snapshot.
     #[must_use]
-    pub fn new(history: &[ScanEntry], (keep, recent): (u32, u32)) -> Self {
+    pub fn new(history: &[ScanEntry], recent: u32) -> Self {
         let shown = usize::try_from(recent).unwrap_or(usize::MAX);
         let scans: Vec<ScanOut> = history.iter().take(shown).map(ScanOut::from).collect();
         Self {
             schema: COMPARE_SCHEMA,
             average_ms: average(&scans),
-            keep,
             recent,
             scans,
         }

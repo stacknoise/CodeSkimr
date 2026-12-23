@@ -29,7 +29,6 @@ error-CFG-114 = Eine Brückenregel dieses Hauptprojekts nennt auf einer Seite ke
 error-PRJ-101 = Die Quelle ist weder ein vorhandener Ordner noch eine gültige Git-Adresse. Ein Befehl für ein vorhandenes Projekt nimmt auch dessen Id oder dessen Namen aus der Projektliste.
 error-PRJ-102 = Der Anzeigename ist leer, enthält Steuer- oder unsichtbare Zeichen oder ist zu lang.
 error-PRJ-103 = Der Umfang nennt einen Ordner, der nicht im Projekt liegt, eine Sprache mit ungültigem Namen oder mehr Einträge, als `scan.max_scope_entries` erlaubt.
-error-PRJ-104 = Die Zahl der behaltenen Snapshots muss mindestens 1 sein und darf die Grenze nicht überschreiten (der größere Wert aus `snapshots.retention_max` und `snapshots.retention_count`).
 error-PRJ-105 = Die Zahl der angezeigten letzten Scans muss mindestens 1 sein und darf die Grenze nicht überschreiten (der größere Wert aus `scans.recent_max` und `scans.recent_count`).
 error-PRJ-106 = Der Name gehört zu mehreren Projekten. Gib die Id eines Projekts an; die Projektliste der App zeigt sie.
 error-PRJ-107 = Der Unterordner eines Unterprojekts ist leer, absolut, nennt ein Laufwerk, enthält `..` oder ein Steuerzeichen oder ist kein Ordner im Hauptprojekt.

@@ -356,8 +356,6 @@ export const SYNTAX_WARNING = "PRS-103";
 
 /** Id of the command that reads how many scans a project keeps (ADR 0133). */
 export const COMMAND_RETENTION_GET = "retention.get";
-/** Id of the command that sets how many scans a project keeps. */
-export const COMMAND_RETENTION_SET = "retention.set";
 /** Id of the command that sets how many last scans a project lists (ADR 0155). */
 export const COMMAND_RETENTION_SET_RECENT = "retention.set_recent";
 /** The ARIA role of an entry of the menu "New scan". */

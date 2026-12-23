@@ -71,10 +71,7 @@ impl Command for ScansList {
         self.ports.projects.project(project)?;
         let history = self.ports.index.scan_history(project)?;
         let retention = &self.ports.retention;
-        Ok(ScanListAnswer::new(
-            &history,
-            (retention.keep_of(project)?, retention.recent_of(project)?),
-        ))
+        Ok(ScanListAnswer::new(&history, retention.recent_of(project)?))
     }
 }
 

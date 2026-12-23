@@ -70,8 +70,7 @@ impl SnapshotStore for ProjectDb {
         let clock = StepClock::new(step);
         let stored = self
             .write(|tx| {
-                let keep = crate::retention::kept(tx, self.retention().get())?;
-                let stored = write_snapshot(tx, &data, keep, &clock)?;
+                let stored = write_snapshot(tx, &data, self.retention().get(), &clock)?;
                 let recent = crate::retention::recent(tx, self.recent_scans().get())?;
                 crate::scan_log::trim(tx, data.snapshot.project, recent)?;
                 self.forget_builds();
@@ -118,9 +117,8 @@ impl SnapshotStore for ProjectDb {
 
     fn confirm(&self, scan: &Confirmation) -> Result<Option<Confirmed>, CodedError> {
         self.write(|tx| {
-            let keep = crate::retention::kept(tx, self.retention().get())?;
             let recent = crate::retention::recent(tx, self.recent_scans().get())?;
-            confirm(tx, scan, (keep, recent))
+            confirm(tx, scan, (self.retention().get(), recent))
         })
         .map_err(CodedError::from)
     }

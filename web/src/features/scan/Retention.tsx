@@ -9,7 +9,7 @@ import { size } from "../projects/format";
 import type { ProjectRow } from "../projects/types";
 import { Button } from "../../shared/ui/Button";
 import { BYTES_PER_MB } from "./consts";
-import { createRetention, deletedBy, UNLIMITED, validCount } from "./keptScans";
+import { createRetention, validCount } from "./keptScans";
 import type { RetentionAnswer } from "./types";
 import styles from "./Retention.module.css";
 import { TextInput } from "../../shared/ui/TextInput";
@@ -19,24 +19,6 @@ export type State = ReturnType<typeof createRetention>;
 /** Why the numbers cannot be saved now: a scan of the project runs and holds its write lock. */
 function offReason(row: ProjectRow): string | undefined {
   return row.running ? t(I18N_KEYS.SCAN_BUSY_REASON) : busyReason(row.id);
-}
-
-/** An estimate of the room one scan takes in the file: the file divided by the scans it holds. */
-function copyText(row: ProjectRow, answer: RetentionAnswer): string | undefined {
-  const bytes = row.database?.size_bytes ?? 0;
-  return bytes > 0 && answer.kept > 0
-    ? t(I18N_KEYS.SCAN_RETENTION_COPY, { size: size(bytes / answer.kept, currentLanguage()) })
-    : undefined;
-}
-
-/** Tells that the next scan deletes the scans beyond the saved number. Shown for as long as the
- * project holds more scans than it keeps, so it is still there after a reload. */
-export function Pending(props: { answer: RetentionAnswer }) {
-  return (
-    <p class={styles.pending} role="status">
-      {t(I18N_KEYS.SCAN_RETENTION_CONFIRM, { count: deletedBy(props.answer, props.answer.count) })}
-    </p>
-  );
 }
 
 /** Warns that the file of the project is larger than `snapshots.warn_size_mb` and says what helps
@@ -117,20 +99,6 @@ function Editor(props: { field: NumberField }) {
   );
 }
 
-/** The field of the number of kept snapshots. */
-function keptField(answer: RetentionAnswer, state: State, off?: string): NumberField {
-  return {
-    label: t(I18N_KEYS.SCAN_RETENTION_LABEL),
-    max: answer.max,
-    saved: answer.count,
-    own: answer.own,
-    draft: state.draft(),
-    setDraft: state.setDraft,
-    save: state.save,
-    off,
-  };
-}
-
 /** The field of the number of last scans (ADR 0155). */
 function recentField(answer: RetentionAnswer, state: State, off?: string): NumberField {
   return {
@@ -173,43 +141,23 @@ function RecentPart(props: { answer: RetentionAnswer; state: State; off?: string
   );
 }
 
-/** Where the number of a project without its own comes from: the configured number, or the
- * default that keeps every snapshot until the user deletes it (ADR 0272). */
-function defaultSource(answer: RetentionAnswer): string {
-  return answer.default === UNLIMITED
-    ? t(I18N_KEYS.SCAN_RETENTION_SOURCE_UNLIMITED)
-    : t(I18N_KEYS.SCAN_RETENTION_SOURCE_DEFAULT, { count: answer.default });
-}
-
-/** The number of kept snapshots: where it comes from, the field, and what the next scan deletes. */
-function KeptPart(props: {
-  row: ProjectRow;
-  answer: RetentionAnswer;
-  state: State;
-  off?: string | undefined;
-}) {
+/** What no number does and what helps: snapshots are deleted by the user in the list, the tab warns
+ * when the file grows, and "Shrink file" gives the room back (ADR 0272). */
+function SnapshotsPart(props: { answer: RetentionAnswer }) {
   return (
     <>
       <p class={styles.note}>
-        {props.answer.own ? t(I18N_KEYS.SCAN_RETENTION_SOURCE_OWN) : defaultSource(props.answer)}
-        {" · "}
-        {t(I18N_KEYS.SCAN_RETENTION_HELD, { kept: props.answer.kept, max: props.answer.max })}
+        {t(I18N_KEYS.SCAN_RETENTION_NOTE, {
+          limit: size(props.answer.warn_size_mb * BYTES_PER_MB, currentLanguage()),
+        })}
       </p>
-      <Editor field={keptField(props.answer, props.state, props.off)} />
-      <Show when={deletedBy(props.answer, props.answer.count) > 0}>
-        <Pending answer={props.answer} />
-      </Show>
-      <Show when={copyText(props.row, props.answer)}>
-        {(text) => <p class={styles.note}>{text()}</p>}
-      </Show>
       <p class={styles.note}>{t(I18N_KEYS.SCAN_RETENTION_SHRINK_HINT)}</p>
     </>
   );
 }
 
-/** The section "Kept snapshots" in the dialog of the settings (ADR 0133, ADR 0155): how many last scans the list shows and how many
- * snapshots the project keeps, where the numbers come from, and a field to change each. A number
- * is saved at once; snapshots beyond it are deleted by the next scan, and a note says how many. */
+/** The section in the dialog of the settings (ADR 0155, ADR 0272): how many last scans the list
+ * shows, where the number comes from and a field to change it, and what happens to the snapshots. */
 export function Retention(props: { row: ProjectRow; state: State }) {
   const state = props.state;
   return (
@@ -223,7 +171,7 @@ export function Retention(props: { row: ProjectRow; state: State }) {
         {(answer) => (
           <>
             <RecentPart answer={answer()} state={state} off={offReason(props.row)} />
-            <KeptPart row={props.row} answer={answer()} state={state} off={offReason(props.row)} />
+            <SnapshotsPart answer={answer()} />
           </>
         )}
       </Show>

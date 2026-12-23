@@ -345,12 +345,10 @@ pub mod arg {
     pub const OUTGOING: &str = "outgoing";
     /// `{ $kept }`: the scans a project holds now.
     pub const KEPT: &str = "kept";
-    /// `{ $source }`: where the number of kept scans comes from, as text.
+    /// `{ $source }`: where the number of last scans comes from, as text.
     pub const SOURCE: &str = "source";
     /// `{ $max }`: the largest number of kept scans a project may be set to.
     pub const MAX: &str = "max";
-    /// `{ $deleted }`: the scans the next scan deletes.
-    pub const DELETED: &str = "deleted";
     /// `{ $before }`: the size of a file before it was shrunk.
     pub const BEFORE: &str = "before";
     /// `{ $after }`: the size of a file after it was shrunk.
@@ -816,12 +814,6 @@ pub mod key {
     pub const USED_BYTES: &str = "used_bytes";
     /// The bytes of a database file that nothing uses.
     pub const FREE_BYTES: &str = "free_bytes";
-    /// Whether the number of kept scans is the project's own.
-    pub const OWN: &str = "own";
-    /// The scans a project holds now.
-    pub const KEPT: &str = "kept";
-    /// The largest number of kept scans a project may be set to.
-    pub const MAX: &str = "max";
     /// The number of last scans the log keeps (ADR 0155).
     pub const RECENT: &str = "recent";
     /// Whether the number of last scans is the project's own.
@@ -830,8 +822,6 @@ pub mod key {
     pub const RECENT_MAX: &str = "recent_max";
     /// Whether `retention` saved the number.
     pub const SAVED: &str = "saved";
-    /// The scans the next scan deletes after the number.
-    pub const DELETED_SCANS: &str = "deleted_scans";
     /// The bytes of a database file before it was shrunk.
     pub const BEFORE_BYTES: &str = "before_bytes";
     /// The bytes of a database file after it was shrunk.
@@ -1185,12 +1175,8 @@ pub mod symbols_compare {
         pub const ROW_CHANGED: &str = "changed";
     }
 }
-/// Sub-command that shows or sets how many scans a project keeps.
+/// Sub-command that shows or sets how many last scans a project lists.
 pub const COMMAND_RETENTION: &str = "retention";
-/// Option of `retention`: the number of scans to keep.
-pub const ARG_RETENTION_SET: &str = "set";
-/// Flag of `retention`: go back to the default number.
-pub const ARG_RETENTION_DEFAULT: &str = "default";
 /// Option of `retention`: the number of last scans to list (ADR 0155).
 pub const ARG_RETENTION_RECENT: &str = "recent";
 /// Flag of `retention`: go back to the default number of last scans.

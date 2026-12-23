@@ -31,7 +31,7 @@ pub struct Config {
     pub budgets: Budgets,
     /// Limits for MCP responses.
     pub mcp: McpLimits,
-    /// Snapshot retention.
+    /// The size warning of the snapshots (ADR 0272).
     pub snapshots: SnapshotRetention,
     /// The log of the scans of a project (ADR 0155).
     pub scans: ScanLog,
@@ -331,14 +331,10 @@ pub struct McpLimits {
     pub context_items_long: u32,
 }
 
-/// Snapshot retention.
+/// Snapshot size warning (ADR 0272).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SnapshotRetention {
-    /// Number of snapshots kept per project.
-    pub retention_count: u32,
-    /// The most scans one project may be set to keep (ADR 0133).
-    pub retention_max: u32,
     /// The size of the file of a project in megabytes above which the tab "Scan" warns (ADR 0272).
     pub warn_size_mb: u32,
 }

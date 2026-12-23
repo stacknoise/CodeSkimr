@@ -176,52 +176,12 @@ fn compact_reports_the_size_before_and_after_in_json_and_text() {
 }
 
 #[test]
-fn retention_shows_asks_before_it_deletes_and_saves_with_yes() {
-    let world = two_scans();
-    let query = |json, change, confirmed| {
-        QueryAction::Retention(RetentionQuery {
-            target: target(json),
-            change,
-            recent: None,
-            confirmed,
-        })
-    };
-    let shown = world.json(&query(true, None, false));
-    assert_eq!(shown["own"], false, "{shown}");
-    assert_eq!(shown["kept"], 2, "{shown}");
-    let asked = world.json(&query(true, Some(RetentionChange::Count(1)), false));
-    assert_eq!(
-        (asked["saved"].clone(), asked["deleted_scans"].clone()),
-        (false.into(), 1.into())
-    );
-    assert_eq!(
-        world.json(&query(true, None, false))["own"],
-        false,
-        "nothing was saved"
-    );
-    let text = world.text(&query(false, Some(RetentionChange::Count(1)), false));
-    assert!(text.contains("Not saved: 1 older snapshots"), "{text}");
-    // A number outside the limit is refused before the question, with or without `--yes`.
-    let refused = world.run(&query(true, Some(RetentionChange::Count(0)), false), "en");
-    assert!(refused.is_err(), "0 is refused without the question");
-    let saved = world.json(&query(true, Some(RetentionChange::Count(1)), true));
-    assert_eq!(
-        (saved["saved"].clone(), saved["count"].clone()),
-        (true.into(), 1.into())
-    );
-    let back = world.json(&query(true, Some(RetentionChange::Default), true));
-    assert_eq!(back["own"], false, "{back}");
-}
-
-#[test]
 fn retention_sets_the_number_of_last_scans_without_a_question() {
     let world = two_scans();
     let query = |json, recent| {
         QueryAction::Retention(RetentionQuery {
             target: target(json),
-            change: None,
             recent,
-            confirmed: false,
         })
     };
     let shown = world.json(&query(true, None));

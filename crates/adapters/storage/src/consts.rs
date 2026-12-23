@@ -86,9 +86,6 @@ pub const GIT_PSEUDONYM_STEP_HEX: usize = 4;
 /// The most characters of the author key a pseudonym takes (the key itself has 64).
 pub const GIT_PSEUDONYM_MAX_HEX: usize = 64;
 
-/// The key of the number of scans a project keeps in `project_settings` (ADR 0133).
-pub const SETTING_RETENTION_COUNT: &str = "retention_count";
-
 /// The key of the number of last scans a project lists in `project_settings` (ADR 0155).
 pub const SETTING_RECENT_COUNT: &str = "recent_count";
 /// The number of last scans a store keeps when the caller sets none (`scans.recent_count`).

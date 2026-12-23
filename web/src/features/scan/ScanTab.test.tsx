@@ -86,7 +86,6 @@ class FakeSocket {
 /** The list of the last scans (ADR 0097): the newest took 2.4 s and changed 37 files, the oldest
  * was stored before the duration was kept. */
 const HISTORY = {
-  keep: 5,
   average_ms: 2100,
   scans: [
     {
@@ -786,11 +785,6 @@ describe("the tab Scan", () => {
       "retention.get": () =>
         answer({
           project: 1,
-          count: 0,
-          own: false,
-          default: 0,
-          max: 20,
-          kept: 5,
           recent: 5,
           recent_own: false,
           recent_default: 5,
@@ -803,7 +797,7 @@ describe("the tab Scan", () => {
     stop();
   });
 
-  it("moves the kept snapshots into the dialog of the button Settings and keeps the warning on the page", async () => {
+  it("puts the numbers into the dialog of the button Settings and no warning about deletion on the page", async () => {
     setLanguage("en");
     serve({
       "projects.list": () => answer([ROW]),
@@ -811,11 +805,6 @@ describe("the tab Scan", () => {
       "retention.get": () =>
         answer({
           project: 1,
-          count: 2,
-          own: true,
-          default: 5,
-          max: 20,
-          kept: 5,
           recent: 5,
           recent_own: false,
           recent_default: 5,
@@ -824,13 +813,16 @@ describe("the tab Scan", () => {
         }),
     });
     const stop = await shown();
+    expect(screen.queryByText(/older snapshots? (is|are) deleted/)).toBeNull();
     expect(
-      await screen.findByText("3 older snapshots are deleted by the next scan."),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Keep this many snapshots" })).toBeNull();
+      screen.queryByRole("group", { name: "Keep this many last scans in the list" }),
+    ).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     const dialog = within(await screen.findByRole("dialog"));
-    expect(dialog.getByRole("group", { name: "Keep this many snapshots" })).toBeInTheDocument();
+    expect(
+      await dialog.findByRole("group", { name: "Keep this many last scans in the list" }),
+    ).toBeInTheDocument();
+    expect(dialog.queryByRole("group", { name: "Keep this many snapshots" })).toBeNull();
     fireEvent.keyDown(document, { key: "Escape" });
     await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     stop();
