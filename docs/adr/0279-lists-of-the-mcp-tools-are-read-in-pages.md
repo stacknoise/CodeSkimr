@@ -1,4 +1,4 @@
-# 0278 – Lists of the MCP tools are read in pages
+# 0279 – Lists of the MCP tools are read in pages
 
 Status: proposed (label `blueprint-change`)
 
