@@ -13,6 +13,7 @@ fn args(base: Option<u64>, target: Option<u64>) -> DiffArgs {
     DiffArgs {
         project: None,
         base,
+        since: None,
         target,
         metrics: None,
         metrics_level: None,
@@ -185,4 +186,39 @@ fn a_cut_answer_carries_the_notice_and_the_limit_is_held_to_the_maximum() {
         .unwrap();
     // The limits of the test server hold a call to three entries.
     assert_eq!(held["notice"]["params"]["limit"], "3");
+}
+
+#[cfg(test)]
+fn since(text: &str, base: Option<u64>) -> DiffArgs {
+    DiffArgs {
+        since: Some(text.to_owned()),
+        ..args(base, None)
+    }
+}
+
+#[test]
+fn since_a_branch_compares_the_scan_of_that_branch_with_the_newest() {
+    let answer = tools()
+        .impact_of_diff(&Principal::local_owner(), &since("branch:main", None))
+        .unwrap();
+    assert_eq!(answer["base"]["snapshot"], 1);
+    assert_eq!(answer["target"]["snapshot"], 2);
+}
+
+#[test]
+fn since_a_state_that_no_scan_read_is_not_found_and_never_another_comparison() {
+    let failure = tools()
+        .impact_of_diff(&Principal::local_owner(), &since("branch:feature", None))
+        .unwrap_err();
+    assert_eq!(failure.code(), ErrorCode::BaseNotFound);
+}
+
+#[test]
+fn since_needs_a_kind_and_does_not_go_with_base() {
+    for asked in [since("main", None), since("branch:main", Some(1))] {
+        let failure = tools()
+            .impact_of_diff(&Principal::local_owner(), &asked)
+            .unwrap_err();
+        assert_eq!(failure.code(), ErrorCode::ToolArgumentsInvalid);
+    }
 }

@@ -263,8 +263,13 @@ pub struct ConstantsArgs {
 pub struct DiffArgs {
     /// Id of the project; the project of this server if left out.
     pub project: Option<u64>,
-    /// Snapshot id of the older scan; the scan before the target if left out.
+    /// Snapshot id of the older scan; the scan before the target if left out. Not together with
+    /// `since`.
     pub base: Option<u64>,
+    /// The older state by name instead of a snapshot id, to compare a whole branch: `branch:main`,
+    /// `tag:v1.0` or `commit:3fa9c21` (the start of a hash needs at least seven characters). The
+    /// newest retained scan that read this state is the base. Not together with `base`.
+    pub since: Option<String>,
     /// Snapshot id of the newer scan; the newest scan if left out.
     pub target: Option<u64>,
     /// Whether to add the metric changes (ADR 0114) under `metrics`: the objects that got worse
@@ -304,6 +309,10 @@ pub struct DiffArgs {
 pub struct VerifyArgs {
     /// Id of the project; the project of this server if left out.
     pub project: Option<u64>,
+    /// Check everything since this state instead of the last change only: `branch:main`,
+    /// `tag:v1.0` or `commit:3fa9c21`. The newest retained scan that read it is compared with the
+    /// newest scan; the scan before the newest one if left out.
+    pub since: Option<String>,
     /// Number of entries per list of the answer (usages not touched, violations, findings, tests);
     /// the configured default if left out, never more than the configured maximum.
     pub limit: Option<u32>,
