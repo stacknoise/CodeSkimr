@@ -119,6 +119,12 @@ mod tests {
         }
     }
 
+    /// The rows of the boxes of `layers` without edges.
+    fn rows_of(layers: &[Layer]) -> Vec<u32> {
+        let map = layer_map(layers, &[], &[], SIZE, &PARAMS).unwrap();
+        map.layout.placements.iter().map(|p| p.rank).collect()
+    }
+
     #[test]
     fn layers_with_the_same_level_share_one_row() {
         let layers = [
@@ -127,9 +133,8 @@ mod tests {
             at_level("i18n", LayerLevel::Row(2)),
             layer("domain"),
         ];
+        assert_eq!(rows_of(&layers), [0, 1, 1, 2]);
         let map = layer_map(&layers, &[], &[], SIZE, &PARAMS).unwrap();
-        let rows: Vec<u32> = map.layout.placements.iter().map(|p| p.rank).collect();
-        assert_eq!(rows, [0, 1, 1, 2]);
         let place = &map.layout.placements;
         assert_ne!(place[1].x, place[2].x);
         assert_eq!(place[1].y, place[2].y);
@@ -142,9 +147,7 @@ mod tests {
             at_level("late", LayerLevel::Row(3)),
             layer("domain"),
         ];
-        let map = layer_map(&layers, &[], &[], SIZE, &PARAMS).unwrap();
-        let rows: Vec<u32> = map.layout.placements.iter().map(|p| p.rank).collect();
-        assert_eq!(rows, [0, 1, 1]);
+        assert_eq!(rows_of(&layers), [0, 1, 1]);
     }
 
     #[test]
