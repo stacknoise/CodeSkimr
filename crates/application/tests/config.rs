@@ -600,7 +600,7 @@ fn the_places_of_the_compilation_database_are_checked() {
 #[test]
 fn the_places_of_the_compilation_database_are_the_owners_choice() {
     let defaults = Config::defaults().expect("shipped defaults are valid");
-    assert!(defaults.level2.compile_commands.is_empty());
+    assert_eq!(defaults.level2.compile_commands, Vec::<String>::new());
     let owner = Config::resolve(&[user(
         "[level2]\ncompile_commands = [\"out/debug/compile_commands.json\"]\n",
     )])
@@ -611,7 +611,7 @@ fn the_places_of_the_compilation_database_are_the_owners_choice() {
     );
     let hostile = Config::resolve(&[project("[level2]\ncompile_commands = [\"out/x.json\"]\n")])
         .expect("the project's level2 table is ignored, not an error");
-    assert!(hostile.level2.compile_commands.is_empty());
+    assert_eq!(hostile.level2.compile_commands, Vec::<String>::new());
 }
 
 /// A limit of level 2 above its ceiling is refused, whether the file, a flag or the UI sets it
