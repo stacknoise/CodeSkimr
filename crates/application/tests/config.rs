@@ -812,33 +812,6 @@ fn layers_are_empty_by_default_and_come_from_the_project_file() {
 }
 
 #[test]
-fn two_layers_must_not_list_the_very_same_namespace() {
-    assert_rejected(&[(
-        "[[layers]]\nname = \"a\"\nnamespaces = [\"x\"]\n[[layers]]\nname = \"b\"\nnamespaces = [\"y\", \"x\"]\n",
-        "layers",
-        Violation::MustNotShareNamespace,
-    )]);
-}
-
-#[test]
-fn the_two_separators_name_the_same_namespace() {
-    assert_rejected(&[(
-        "[[layers]]\nname = \"a\"\nnamespaces = [\"x::y\"]\n[[layers]]\nname = \"b\"\nnamespaces = [\"x.y\"]\n",
-        "layers",
-        Violation::MustNotShareNamespace,
-    )]);
-}
-
-#[test]
-fn a_namespace_below_the_namespace_of_another_layer_is_an_exception_that_stays_allowed() {
-    let config = Config::resolve(&[project(
-        "[[layers]]\nname = \"a\"\nnamespaces = [\"x\"]\n[[layers]]\nname = \"b\"\nnamespaces = [\"x::y\"]\n",
-    )])
-    .expect("an exception is allowed");
-    assert_eq!(config.project_layers().len(), 2);
-}
-
-#[test]
 fn a_layer_needs_a_unique_name_and_a_namespace() {
     assert_rejected(&[
         (

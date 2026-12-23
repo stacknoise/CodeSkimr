@@ -157,7 +157,9 @@ describe("LayersScreen", () => {
     fireEvent.input(name, { target: { value: "" } });
     expect(screen.getByRole("button", { name: "Save and scan again" })).toBeDisabled();
     expect(
-      screen.getByText("Every layer needs a name of its own and at least one namespace."),
+      screen.getByText(
+        "Every layer needs a name of its own and at least one namespace, and no namespace may stand in two layers.",
+      ),
     ).toBeInTheDocument();
   });
 
