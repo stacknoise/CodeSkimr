@@ -230,20 +230,31 @@ fn a_method_of_a_trait_implementation_overrides_the_method_of_the_trait() {
     }
 }
 
-#[test]
-fn a_call_of_a_method_of_a_trait_implementation_is_a_use_of_the_method_of_the_trait() {
-    let (files, symbols) = trait_world();
-    let implemented = "store/impl#[Store][CodeIndex]layer_edges().";
+/// The documents of `trait_documents`, and a call of `implemented` in `src/b.rs`.
+fn documents_with_call(implemented: &str) -> Vec<Vec<u8>> {
     let mut documents = trait_documents(implemented);
     documents.push(document(
         "src/b.rs",
         &[usage(&[4, 8, 18], &rust(implemented))],
     ));
-    let (edges, _) = imported(&files, &symbols, &documents);
-    let calls: Vec<_> = edges
+    documents
+}
+
+/// The edges that are no `override`, that is the uses.
+fn uses_of(edges: &[(u64, u64, ReferenceKind)]) -> Vec<&(u64, u64, ReferenceKind)> {
+    edges
         .iter()
         .filter(|(_, _, kind)| *kind != ReferenceKind::Override)
-        .collect();
+        .collect()
+}
+
+#[test]
+fn a_call_of_a_method_of_a_trait_implementation_is_a_use_of_the_method_of_the_trait() {
+    let (files, symbols) = trait_world();
+    let implemented = "store/impl#[Store][CodeIndex]layer_edges().";
+    let documents = documents_with_call(implemented);
+    let (edges, _) = imported(&files, &symbols, &documents);
+    let calls = uses_of(&edges);
     let targets: Vec<u64> = calls.iter().map(|(_, to, _)| *to).collect();
     assert!(targets.contains(&4), "the implementation: {edges:?}");
     assert!(targets.contains(&2), "the method of the trait: {edges:?}");
@@ -256,16 +267,9 @@ fn a_call_of_a_method_that_a_macro_wrote_is_a_use_of_the_method_of_the_trait() {
     let (files, mut symbols) = trait_world();
     symbols.remove(3);
     let implemented = "store/impl#[Store][CodeIndex]layer_edges().";
-    let mut documents = trait_documents(implemented);
-    documents.push(document(
-        "src/b.rs",
-        &[usage(&[4, 8, 18], &rust(implemented))],
-    ));
+    let documents = documents_with_call(implemented);
     let (edges, references) = imported(&files, &symbols, &documents);
-    let calls: Vec<_> = edges
-        .iter()
-        .filter(|(_, _, kind)| *kind != ReferenceKind::Override)
-        .collect();
+    let calls = uses_of(&edges);
     assert_eq!(calls.len(), 1, "{edges:?}");
     assert_eq!(calls.first().map(|(_, to, _)| *to), Some(2));
     assert!(references.iter().all(|reference| reference.verified));

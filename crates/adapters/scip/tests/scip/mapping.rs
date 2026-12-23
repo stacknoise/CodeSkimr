@@ -362,10 +362,8 @@ fn a_guess_stays_where_the_index_names_a_symbol_of_a_project_that_it_did_not_tak
     assert_eq!(ids, [8]);
 }
 
-/// An index of `src/b.cs` with a usage of the library symbol `descriptors` at line 3, column 12.
-fn library_use_index(descriptors: &str) -> Vec<u8> {
-    let library = format!("scip-dotnet nuget Lib 1.0.0 {descriptors}");
-    // One use of a project symbol keeps the import above its minimum.
+/// An index with the definition of `Svc.Run` in `src/a.cs` and the `usages` in `src/b.cs`.
+fn run_defined_and_used(usages: &[Vec<u8>]) -> Vec<u8> {
     index(
         "",
         &[
@@ -373,15 +371,19 @@ fn library_use_index(descriptors: &str) -> Vec<u8> {
                 "src/a.cs",
                 &[definition(&[2, 16, 19], &scip("ns/Svc#Run()."))],
             ),
-            document(
-                "src/b.cs",
-                &[
-                    usage(&[3, 12, 15], &library),
-                    usage(&[6, 12, 15], &scip("ns/Svc#Run().")),
-                ],
-            ),
+            document("src/b.cs", usages),
         ],
     )
+}
+
+/// An index of `src/b.cs` with a usage of the library symbol `descriptors` at line 3, column 12.
+fn library_use_index(descriptors: &str) -> Vec<u8> {
+    let library = format!("scip-dotnet nuget Lib 1.0.0 {descriptors}");
+    // One use of a project symbol keeps the import above its minimum.
+    run_defined_and_used(&[
+        usage(&[3, 12, 15], &library),
+        usage(&[6, 12, 15], &scip("ns/Svc#Run().")),
+    ])
 }
 
 /// The ids of the guesses (one at line 3, column 12 pointing at `App.Run`) that the import drops
@@ -424,23 +426,11 @@ fn a_member_of_a_type_without_a_name_is_no_project_symbol_and_takes_the_guess_aw
     let (files, symbols) = service_world();
     let anonymous = "scip-typescript npm app 1.0.0 src/`b.ts`/Legend().(props)typeLiteral3:Run.";
     let ordinary = "scip-typescript npm app 1.0.0 src/`b.ts`/Legend().(Run)";
-    let bytes = index(
-        "",
-        &[
-            document(
-                "src/a.cs",
-                &[definition(&[2, 16, 19], &scip("ns/Svc#Run()."))],
-            ),
-            document(
-                "src/b.cs",
-                &[
-                    usage(&[3, 12, 15], anonymous),
-                    usage(&[4, 12, 15], ordinary),
-                    usage(&[6, 12, 15], &scip("ns/Svc#Run().")),
-                ],
-            ),
-        ],
-    );
+    let bytes = run_defined_and_used(&[
+        usage(&[3, 12, 15], anonymous),
+        usage(&[4, 12, 15], ordinary),
+        usage(&[6, 12, 15], &scip("ns/Svc#Run().")),
+    ]);
     let guess = |id, line| level_one(id, (5, 2), 2, (line, 12), ReferenceKind::Call);
     let old = [guess(7, 3), guess(8, 4)];
     let outcome = run_with(&bytes, (&files, &symbols, &old), 0.0).expect("imports");

@@ -7,7 +7,7 @@ use codeskimr_domain::{FileId, Position, Span, Symbol, SymbolId, SymbolKind};
 
 use crate::consts::{
     ACCESSOR_PREFIXES, CONSTRUCTOR_NAMES, FILE_START, MAX_BEHIND_CANDIDATES, MAX_LINE_CANDIDATES,
-    NAME_DOLLAR, NAME_SEGMENT_SEPARATOR, NEXT_LINE, ROOT_NAMESPACES,
+    NAME_CONNECTOR, NAME_DOLLAR, NAME_SEGMENT_SEPARATOR, NEXT_LINE, ROOT_NAMESPACES,
 };
 use crate::interval::IntervalIndex;
 use crate::symbol::{Descriptor, DescriptorKind};
@@ -86,7 +86,7 @@ pub(crate) fn in_namespaces(symbol: &Symbol, namespaces: &[String]) -> bool {
 
 /// The segments of a path in lower case, cut at everything that is no part of a name.
 fn path_segments(path: &str) -> impl Iterator<Item = String> + '_ {
-    path.split(|c: char| !c.is_alphanumeric() && c != '_')
+    path.split(|c: char| !c.is_alphanumeric() && c != NAME_CONNECTOR)
         .filter(|segment| !segment.is_empty())
         .map(str::to_lowercase)
 }

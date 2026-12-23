@@ -333,3 +333,6 @@ pub(crate) const ROOT_NAMESPACES: [&str; 3] = ["crate", "self", "super"];
 /// The start of the symbols of `scip-typescript`: its meta descriptors (`typeLiteral3:`, `name0:`)
 /// name the members of types and objects that carry no name of their own.
 pub(crate) const ANONYMOUS_SCHEME_PREFIX: &str = "scip-typescript ";
+
+/// The one character besides letters and digits that is part of a name in a path.
+pub(crate) const NAME_CONNECTOR: char = '_';
