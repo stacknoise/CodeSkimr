@@ -1,6 +1,13 @@
 import { createSignal } from "solid-js";
 import { readSetting, writeSetting } from "../../shared/settings/storage";
-import { DECIDED_KEEP, MS_PER_SECOND, DECIDED_STORAGE_KEY, type Decision } from "./consts";
+import { shownTitle } from "./title";
+import {
+  DECISION,
+  DECIDED_KEEP,
+  MS_PER_SECOND,
+  DECIDED_STORAGE_KEY,
+  type Decision,
+} from "./consts";
 
 /** One decision of a person on an instruction that an agent proposed. Only the title is kept, as
  * the agent wrote it (shown as plain text), never the text of the proposal. */
@@ -13,10 +20,35 @@ export interface Decided {
 
 type Store = Record<string, Decided[]>;
 
+const RESULTS: readonly string[] = Object.values(DECISION);
+
+/** Whether a value read from the browser is a decision of this shape; the storage may hold
+ * anything, so each entry is checked. */
+function isDecided(value: unknown): value is Decided {
+  const entry = value as Partial<Decided> | null;
+  return (
+    typeof entry === "object" &&
+    entry !== null &&
+    typeof entry.title === "string" &&
+    typeof entry.result === "string" &&
+    RESULTS.includes(entry.result) &&
+    typeof entry.at === "number" &&
+    Number.isFinite(entry.at)
+  );
+}
+
 function read(): Store {
   try {
     const value: unknown = JSON.parse(readSetting(DECIDED_STORAGE_KEY) ?? "{}");
-    return typeof value === "object" && value !== null ? (value as Store) : {};
+    if (typeof value !== "object" || value === null || Array.isArray(value)) {
+      return {};
+    }
+    return Object.fromEntries(
+      Object.entries(value).map(([project, list]) => [
+        project,
+        (Array.isArray(list) ? list : []).filter(isDecided).slice(0, DECIDED_KEEP),
+      ]),
+    );
   } catch {
     return {};
   }
@@ -36,7 +68,10 @@ export function recordDecision(project: number, title: string, result: Decision)
   const now = Math.floor(Date.now() / MS_PER_SECOND);
   const next: Store = {
     ...store(),
-    [key]: [{ title, result, at: now }, ...(store()[key] ?? [])].slice(0, DECIDED_KEEP),
+    [key]: [{ title: shownTitle(title), result, at: now }, ...(store()[key] ?? [])].slice(
+      0,
+      DECIDED_KEEP,
+    ),
   };
   setStore(next);
   writeSetting(DECIDED_STORAGE_KEY, JSON.stringify(next));

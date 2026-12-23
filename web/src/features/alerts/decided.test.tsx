@@ -39,9 +39,19 @@ describe("decisions on instructions", () => {
     expect(screen.getByText(/Instruction rejected/)).toBeTruthy();
   });
 
-  it("survives a reload of the page", () => {
-    recordDecision(1, "kept", DECISION.approved);
+  it("survives a reload of the page and ignores entries of a wrong shape", async () => {
+    recordDecision(1, "kept\u202E", DECISION.approved);
+    const stored = JSON.parse(
+      window.localStorage.getItem("codeskimr.decided-instructions") ?? "{}",
+    );
+    stored["1"].push(
+      { title: 5, result: "approved", at: 1 },
+      { title: "x", result: "evil", at: 1 },
+      null,
+    );
+    window.localStorage.setItem("codeskimr.decided-instructions", JSON.stringify(stored));
     vi.resetModules();
-    expect(window.localStorage.getItem("codeskimr.decided-instructions")).toContain("kept");
+    const fresh = await import("./decided");
+    expect(fresh.decidedInstructions(1).map((entry) => entry.title)).toEqual(["kept"]);
   });
 });
