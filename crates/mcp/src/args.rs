@@ -270,6 +270,19 @@ pub struct ConstantsArgs {
     pub offset: Option<u32>,
 }
 
+impl ConstantsArgs {
+    /// The question for the first page of the constants and keys that contain `query`.
+    #[must_use]
+    pub const fn first_page(query: String, project: u64, limit: Option<u32>) -> Self {
+        Self {
+            query,
+            project: Some(project),
+            limit,
+            offset: None,
+        }
+    }
+}
+
 /// Arguments of `impact_of_diff`.
 #[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
