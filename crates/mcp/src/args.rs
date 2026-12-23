@@ -308,6 +308,24 @@ pub struct DiffArgs {
 }
 
 impl DiffArgs {
+    /// The filter the arguments name.
+    ///
+    /// # Errors
+    /// `API-101` for a cause or a kind that is not known.
+    pub fn change_filter(
+        &self,
+    ) -> Result<codeskimr_domain::ChangeFilter, codeskimr_application::error::CodedError> {
+        codeskimr_application::compare::change_filter(
+            codeskimr_application::compare::FilterWanted {
+                name: self.name.as_deref(),
+                cause: self.cause.as_deref(),
+                kind: self.kind.as_deref(),
+                public_only: self.public_only == Some(true),
+                only_open: self.only_open == Some(true),
+            },
+        )
+    }
+
     /// The further target snapshots as ids (ADR 0278).
     #[must_use]
     pub fn more_snapshots(&self) -> Vec<codeskimr_domain::SnapshotId> {
