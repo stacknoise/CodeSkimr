@@ -162,16 +162,22 @@ function isSettable(entry, r) {
   return kind !== "list" || r.lists.includes(entry.key);
 }
 
+/** The words for a key the app can change: when the value counts ("" for the usual start), or null if it cannot. */
+function appWord(entry, r, s) {
+  const table = entry.key.split(".")[0];
+  if (r.nowTables.includes(table)) return s.now;
+  if (r.scanTables.includes(table) || r.level2.includes(entry.key)) return s.app;
+  return r.startTables.includes(table) || r.level2Start.includes(entry.key) ? "" : null;
+}
+
 /** What the app does with a key, only when it is not the usual "changeable, from the next start"; "" otherwise. */
 function appPart(entry, r, t, untrusted) {
   const table = entry.key.split(".")[0];
   const s = t.sources;
   if (r.locked.includes(entry.key)) return entry.key.startsWith("explain.ai.") ? s.locked : s.lockedData;
   if (entry.key === "level2.indexer_memory_mb") return t.analysis;
-  const now = r.nowTables.includes(table);
-  const scan = r.scanTables.includes(table) || r.level2.includes(entry.key);
-  const start = r.startTables.includes(table) || r.level2Start.includes(entry.key);
-  if ((now || scan || start) && isSettable(entry, r)) return now ? s.now : scan ? s.app : "";
+  const word = appWord(entry, r, s);
+  if (word !== null && isSettable(entry, r)) return word;
   const secure = untrusted || SECURITY_TABLES.includes(table) || SECURITY_KEYS.includes(entry.key);
   return secure ? s.locked : s.fileOnly;
 }
