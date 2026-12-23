@@ -1,6 +1,6 @@
 # 0277 – Level 2 tells a library symbol by its namespace, reads members of trait implementations and knows members of unnamed types
 
-Status: accepted by the coordinator on 2026-12-23 (the product owner asked for the cause of about 10,000 places that level 2 leaves ambiguous in the CodeSkimr project itself). Label `blueprint-change`: it refines ADR 0182 and its addendum of 2026-12-13.
+Status: accepted on 2026-12-23 by the coordinator session, with the product owner's standing approval of 2026-11-15 (CLAUDE.md rule 7) for blueprint changes, on the product owner's request to find the cause of about 10,000 places that level 2 leaves ambiguous in the CodeSkimr project itself. Label `blueprint-change`: it refines ADR 0182 and its addendum of 2026-12-13.
 
 ## Context
 
@@ -24,4 +24,5 @@ Run on CodeSkimr itself, level 2 checked Rust and TypeScript (`checked`), and st
 - Completeness comes first: a guess is removed only if the index names a library symbol at that very place **and** none of the library's namespaces is part of the guess's path. A real use in the project does not disappear because of that rule. Tests: `a_namespace_that_the_project_symbol_lacks_tells_a_library_from_a_project_symbol`, `a_namespace_that_the_project_symbol_holds_keeps_the_guess`, `a_symbol_without_a_namespace_to_compare_keeps_the_guess`.
 - Measured on CodeSkimr itself (Linux, level 2 for Rust and TypeScript): about 10,500 open places before, about 4,000 after (Rust 1,576 to 479, TypeScript 8,400 to 1,900); what remains is mostly JavaScript and Python without a level 2 indexer, properties of library types that the indexer names but level 1 keeps (`KeyboardEvent#key`), and file-level constants.
 - Places that rust-analyzer names behind the crate root without a namespace (`gix_object::Kind`) and gaps of other languages are not covered; they stay as before.
+- Release notes: after the first full scan the number of ambiguous places drops sharply for Rust and TypeScript projects; that is the fix, not a loss.
 - No new dependency, no change of the stored schema, no new setting.

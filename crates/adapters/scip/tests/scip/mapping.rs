@@ -450,6 +450,25 @@ fn a_member_of_a_type_without_a_name_is_no_project_symbol_and_takes_the_guess_aw
 }
 
 #[test]
+fn a_member_of_a_type_without_a_name_that_level_one_knows_keeps_its_mapping() {
+    // The index defines the member where level 1 has the project method `Run`: the mapping wins,
+    // the use is verified and the guess is shadowed, not removed as a guess about a stranger.
+    let (files, symbols) = service_world();
+    let named = "scip-typescript npm app 1.0.0 src/`a.ts`/Svc().(props)typeLiteral3:Run.";
+    let bytes = index(
+        "",
+        &[
+            document("src/a.cs", &[definition(&[2, 16, 19], named)]),
+            document("src/b.cs", &[usage(&[3, 12, 15], named)]),
+        ],
+    );
+    let old = [level_one(7, (5, 2), 2, (3, 12), ReferenceKind::Call)];
+    let outcome = run_with(&bytes, (&files, &symbols, &old), 0.0).expect("imports");
+    assert_eq!(targets_of(&outcome), [2]);
+    assert!(outcome.disowned.is_empty());
+}
+
+#[test]
 fn columns_are_stored_as_the_index_gives_them() {
     let (files, symbols) = service_world();
     // The index counts UTF-16 units; the line has two characters of two bytes before the

@@ -124,7 +124,7 @@ enum Shape {
     /// A member of a type or an object that has no name (`scip-typescript`: the type written in a
     /// parameter, an object literal): no project symbol stands for it, so it is no other symbol of
     /// the project either.
-    Anonymous,
+    Anonymous(Descriptor),
     /// `impl#[Type]`: what `Self` names; it points at the type, if the index defines it.
     SelfType,
 }
@@ -141,6 +141,17 @@ const fn is_ignorable(kind: DescriptorKind) -> bool {
             | DescriptorKind::Meta
             | DescriptorKind::Macro
     )
+}
+
+impl Shape {
+    /// The last descriptor of a symbol that has a name, also of one in a type without a name: a
+    /// definition of it may still be a project symbol.
+    const fn descriptor(&self) -> Option<&Descriptor> {
+        match self {
+            Self::Named(descriptor) | Self::Anonymous(descriptor) => Some(descriptor),
+            _ => None,
+        }
+    }
 }
 
 /// The shape of every symbol of the index, with what its implementation says about it.
@@ -161,10 +172,11 @@ fn shape_of(symbol: &str, parsed: Option<&ImplSymbol>) -> Shape {
     if let Some(ImplSymbol::SelfType { .. }) = parsed {
         return Shape::SelfType;
     }
+    let last = last_descriptor(symbol);
     if symbol.starts_with(ANONYMOUS_SCHEME_PREFIX) && has_meta(symbol) {
-        return Shape::Anonymous;
+        return last.map_or(Shape::Malformed, Shape::Anonymous);
     }
-    last_descriptor(symbol).map_or(Shape::Malformed, Shape::Named)
+    last.map_or(Shape::Malformed, Shape::Named)
 }
 
 /// The level 1 references of the covered files, by file and line of their start.
@@ -385,7 +397,7 @@ impl<'a> Importer<'a> {
     /// The project symbol of one definition: by name and position, and for a namespace that the
     /// name does not find, the module of the file if the definition is the whole file (ADR 0061).
     fn define(&mut self, file: FileId, occurrence: &Occurrence) {
-        let Shape::Named(descriptor) = self.shape(occurrence.symbol) else {
+        let Some(descriptor) = self.shape(occurrence.symbol).descriptor() else {
             return;
         };
         if is_ignorable(descriptor.kind) {
@@ -490,7 +502,7 @@ impl<'a> Importer<'a> {
         file: FileId,
         occurrence: &Occurrence,
     ) -> bool {
-        let Shape::Named(descriptor) = self.shape(occurrence.symbol) else {
+        let Some(descriptor) = self.shape(occurrence.symbol).descriptor() else {
             return false;
         };
         if descriptor.kind != DescriptorKind::Method {
@@ -614,7 +626,7 @@ impl<'a> Importer<'a> {
     fn types_in(&self, document: &ScipDocument) -> HashMap<String, Vec<SymbolRef>> {
         let mut named: HashMap<String, Vec<SymbolRef>> = HashMap::new();
         for occurrence in &document.occurrences {
-            if let Shape::Named(descriptor) = self.shape(occurrence.symbol) {
+            if let Some(descriptor) = self.shape(occurrence.symbol).descriptor() {
                 if descriptor.kind != DescriptorKind::Type {
                     continue;
                 }
@@ -706,7 +718,7 @@ impl<'a> Importer<'a> {
                 };
             }
             Shape::Named(descriptor) => descriptor,
-            Shape::Anonymous => {
+            Shape::Anonymous(_) => {
                 return self
                     .frozen
                     .get(&symbol)
