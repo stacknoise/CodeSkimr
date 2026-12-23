@@ -2,8 +2,8 @@
 //! commit holds a canary address, a canary name and a canary token, read by the reader of the
 //! app and stored in a real database. The bytes of the database file and its log are searched.
 //!
-//! The channels REST, MCP, the console and the exports carry no stored Git data yet; the canary
-//! case for each follows with the package that first lets one of them show Git data.
+//! REST carries stored Git data since the package 3 and has its canary case in
+//! `security_git_tests`; MCP, the console and the exports show none.
 
 use std::fs;
 use std::num::NonZeroU32;
@@ -18,11 +18,13 @@ use codeskimr_storage::ProjectDb;
 
 use crate::git_history_reader::read_all;
 
-const ADDRESS: &str = "gwen.canary@mail.example";
-const NAME: &str = "Gwen Canary-Person";
-const TOKEN: &str = "ghp_CANARYbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+pub(crate) const ADDRESS: &str = "gwen.canary@mail.example";
+pub(crate) const NAME: &str = "Gwen Canary-Person";
+pub(crate) const TOKEN: &str = "ghp_CANARYbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+/// The ticket number the subject names.
+pub(crate) const TICKET: &str = "7";
 /// What stays of the subject: the control that the commit was stored at all.
-const KEPT: &str = "fix the parser";
+pub(crate) const KEPT: &str = "fix the parser";
 const PROJECT: ProjectId = ProjectId::new(1);
 
 fn git(dir: &Path, args: &[&str]) {
@@ -40,14 +42,23 @@ fn git(dir: &Path, args: &[&str]) {
 
 /// A repository with one commit that carries the canaries.
 fn repository() -> tempfile::TempDir {
+    repository_of(&format!("{TOKEN}.txt"))
+}
+
+/// The same, with the one file under the name `file`.
+pub(crate) fn repository_of(file: &str) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     git(dir.path(), &["init", "-q", "-b", "main"]);
-    let file = format!("{TOKEN}.txt");
-    fs::write(dir.path().join(&file), "x").unwrap();
-    git(dir.path(), &["add", &file]);
+    fs::write(dir.path().join(file), "x").unwrap();
+    git(dir.path(), &["add", file]);
     git(
         dir.path(),
-        &["commit", "-q", "-m", &format!("{KEPT} with {TOKEN}")],
+        &[
+            "commit",
+            "-q",
+            "-m",
+            &format!("{KEPT} #{TICKET} with {TOKEN}"),
+        ],
     );
     dir
 }
