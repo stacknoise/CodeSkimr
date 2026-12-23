@@ -53,7 +53,6 @@ let requestedTarget: number | null = null;
 /** The further scans of a target that is made of several (ADR 0278). */
 let requestedMore: readonly number[] = [];
 
-
 /** The view that is shown. */
 export const changeTab = tab;
 /** The metric changes of the pair that is compared; `null` until they are read. */

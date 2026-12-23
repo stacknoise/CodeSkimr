@@ -21,7 +21,8 @@ use crate::ports::{CodeIndex, UsageEntry, UsageIndex};
 pub(super) struct TargetSnapshots {
     /// The newest target snapshot.
     pub newest: SnapshotId,
-    /// The snapshot of the symbols that do not come from the newest one.
+    /// The snapshot each symbol of the combined state comes from; a symbol that is not listed
+    /// comes from the newest one.
     pub older: HashMap<SymbolId, SnapshotId>,
 }
 
