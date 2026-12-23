@@ -24,3 +24,14 @@ Every client reads the whole tool list once per session: 34 tools, about 74,000 
 - An agent that needs only the daily tools reads a list that is a third of the size; `mcp-stats` (ADR 0239) shows the size of the list that was served.
 - Tools such as `edit_architecture` and `write_instruction` are not offered in `core`, which also removes the writing tools from sessions that never need them.
 - A user who wants the full list changes nothing.
+
+## Addendum (2026-12-23): a smaller list for every client
+
+The product owner asked whether the list can be smaller still. A measurement of `tools/list` (rc.5: 34 tools, 79,600 characters, about 19,900 tokens) showed that two thirds are input schemas and that a third is text that repeats: the explanation of `refresh` (475 characters in 26 tools), `project` (34 tools) and `detail`/`fields` (6 tools). Decision (option B of the card of that day):
+
+1. **Slimmer schemas.** The list leaves out `$schema`, `format` and `minimum` (`SCHEMA_DROPPED_KEYS`): the type `integer` says what a client needs, and a call is checked by the server anyway.
+2. **Shorter repeated texts.** `refresh`, `detail` and `fields` get one short sentence in every tool; the full explanation of the stale snapshot stays in the instructions of the server and in `rescan`. The descriptions of the tools are not touched (point 4 above stays).
+3. **Writing tools by setting.** A server that has an own project (`codeskimr mcp`) does not list `edit_architecture` while `architecture.agent_write` of the project is `off`, and not `write_instruction` while the setting of the instructions is `off`. The HTTP endpoint of the app, which has no own project, lists both as before. A call of a tool that is not listed but that exists still answers with the code of the setting (`CFG-110`, `INS-401`); the list is read once at the start of a session, so a setting changed later reaches a running agent only with its next session.
+4. **A guard.** The test `the_tool_list_stays_below_its_size_limit` limits the list to 68,000 characters (all 34 tools); raising the limit needs a reason in the pull request.
+
+Result (tools/list, all tools listed): 79,600 to 67,300 characters (-15 %); with the two writing tools off (the default) about 60,000 (-24 %). The profile `core` stays a choice and not the default: an agent that does not see `impact_of_diff` or `find_path` does not know it could ask.
