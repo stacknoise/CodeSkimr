@@ -225,6 +225,7 @@ Der Umschalter „Ansicht“ bietet auf der Ebene „Schichten“ auch das **Bil
 
 ### Aufbau
 
+- Schichten derselben Lage (Feld „Lage“ im Editor) stehen nebeneinander in einer Reihe; eine Schicht in der Seitenspur steht als Spalte rechts neben allen Reihen. Pfeile zwischen nebeneinander stehenden Schichten laufen waagerecht, Pfeile zur Seitenspur schräg oder waagerecht zur Spalte.
 - Jede Schicht ist ein Band, die äußerste oben, mit ihren Modulen als kleinen Kästen (Name und Zahl der Dateien) und den Schichten, die sie nutzen darf, im Kopf des Bands.
 - Zwischen zwei Bändern zeigt ein Pfeil, wie viele Verweise von der einen Schicht zur anderen gehen. Ein grauer Pfeil ist erlaubt.
 - Ein roter Pfeil verletzt die Schichtregel oder eine Regel der Seite **Regeln**. Er ist rot, wenn Sie ihn wählen oder **Zeigen** auf nur Verstöße steht, sonst grau wie die erlaubten. Überspringt er Bänder, läuft er neben den Bändern dazwischen.

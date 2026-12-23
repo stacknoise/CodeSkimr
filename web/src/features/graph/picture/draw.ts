@@ -1,5 +1,11 @@
 import { GEOMETRY as G, PATH, SIGN, TWICE } from "./consts";
 
+/** A point of the picture. */
+interface Point {
+  x: number;
+  y: number;
+}
+
 /** The corners of an arrow head whose tip is at `(x, y)` and that points up or down. */
 export function headVertical(x: number, y: number, down: boolean): string {
   const base = down ? y - G.headLength : y + G.headLength;
@@ -19,6 +25,20 @@ export function headHorizontal(x: number, y: number, toRight: boolean): string {
     [x, y],
     [base, y - G.headHalf],
     [base, y + G.headHalf],
+  ]
+    .map((point) => point.join(PATH.comma))
+    .join(PATH.space);
+}
+
+/** The corners of an arrow head at the end of the line from `from` to `to`, whatever its slope. */
+export function headAlong(from: Point, to: Point): string {
+  const length = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+  const [dx, dy] = [(to.x - from.x) / length, (to.y - from.y) / length];
+  const base = { x: to.x - dx * G.headLength, y: to.y - dy * G.headLength };
+  return [
+    [to.x, to.y],
+    [base.x - dy * G.headHalf, base.y + dx * G.headHalf],
+    [base.x + dy * G.headHalf, base.y - dx * G.headHalf],
   ]
     .map((point) => point.join(PATH.comma))
     .join(PATH.space);

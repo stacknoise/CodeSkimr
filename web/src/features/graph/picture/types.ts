@@ -1,4 +1,5 @@
 import type { ChipKind, LINK, RULE_KIND } from "./consts";
+import type { LevelRows } from "../../layers/draft";
 import type { ModuleCycle, ModuleEdge, ModulesData } from "../types";
 import type { RuleOut, ViolationOut } from "../../rules/types";
 
@@ -6,6 +7,8 @@ import type { RuleOut, ViolationOut } from "../../rules/types";
  * the order of the bands). */
 export interface PictureInput {
   layers: string[];
+  /** The rows of layers, outer first, and the side lane (ADR 0280); absent = every layer is a row of its own. */
+  levelRows?: LevelRows;
   /** The namespaces each layer owns, for a prefix of a rule that no module shows. */
   owned: Record<string, string[]>;
   modules: ModulesData;
@@ -41,6 +44,10 @@ export interface Band {
   mayUse: string[] | null;
   cells: Cell[];
   chips: Chip[];
+  /** The row of the band (ADR 0280): bands with the same number stand side by side; absent = a row of its own. */
+  row?: number;
+  /** In the side lane, a column right of all rows. */
+  side?: boolean;
 }
 
 /** The violations that one arrow or one chip stands for. */

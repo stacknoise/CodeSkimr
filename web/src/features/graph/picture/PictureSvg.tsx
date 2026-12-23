@@ -19,7 +19,7 @@ import {
   TEXT_AT,
   TWICE,
 } from "./consts";
-import { curve, headHorizontal, headVertical, shortName } from "./draw";
+import { curve, headAlong, headHorizontal, headVertical, shortName } from "./draw";
 import type { Placed, PlacedArrow, PlacedBand, PlacedCell, PlacedLoose } from "./geometry";
 import { chipText } from "./text";
 import styles from "./Picture.module.css";
@@ -182,9 +182,23 @@ function Pill(props: { x: number; y: number; count: number }) {
 }
 
 /** Where the line of an arrow ends: at the base of the head, so that the line does not poke through
- * the tip. */
-function stemEnd(box: PlacedArrow): number {
-  return box.toY > box.fromY ? box.toY - G.headLength : box.toY + G.headLength;
+ * the tip. An upright line ends above or below the tip, a level or slanted one short of it along its way. */
+function stemEnd(box: PlacedArrow): { x: number; y: number } {
+  const end = { x: box.toX ?? box.x, y: box.toY };
+  const length = Math.hypot(end.x - box.x, end.y - box.fromY);
+  if (length === 0) {
+    return end;
+  }
+  const back = G.headLength / length;
+  return { x: end.x - (end.x - box.x) * back, y: end.y - (end.y - box.fromY) * back };
+}
+
+/** The head of an arrow: upright, level or slanted, with its tip where the line ends. */
+function headOf(box: PlacedArrow): string {
+  if (box.toX === undefined) {
+    return headVertical(box.x, box.toY, box.toY > box.fromY);
+  }
+  return headAlong({ x: box.x, y: box.fromY }, { x: box.toX, y: box.toY });
 }
 
 /** What the line and the number of one arrow share: its place, its data, the press and its kind. */
@@ -218,15 +232,21 @@ function Arrow(props: { placed: PlacedArrow; state: PictureState }) {
         {...(arrow().group === null ? {} : pressable(label(), pick.press))}
       >
         <title>{label()}</title>
-        <line class={styles.hit} x1={box().x} x2={box().x} y1={box().fromY} y2={stemEnd(box())} />
+        <line
+          class={styles.hit}
+          x1={box().x}
+          x2={stemEnd(box()).x}
+          y1={box().fromY}
+          y2={stemEnd(box()).y}
+        />
         <line
           class={styles.stroke}
           x1={box().x}
-          x2={box().x}
+          x2={stemEnd(box()).x}
           y1={box().fromY}
-          y2={stemEnd(box())}
+          y2={stemEnd(box()).y}
         />
-        <polygon points={headVertical(box().x, box().toY, box().toY > box().fromY)} />
+        <polygon points={headOf(box())} />
       </g>
     </Show>
   );
@@ -243,7 +263,7 @@ function ArrowNumber(props: { placed: PlacedArrow; state: PictureState }) {
         aria-hidden="true"
         onClick={pick.press}
       >
-        <Pill x={box().x} y={box().pillY} count={arrow().count} />
+        <Pill x={box().pillX ?? box().x} y={box().pillY} count={arrow().count} />
       </g>
     </Show>
   );
