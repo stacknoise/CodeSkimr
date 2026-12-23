@@ -76,6 +76,9 @@ pub enum Violation {
     MustBeLanguageId,
     /// `conventions` must be a table.
     MustBeConventionsTable,
+    /// The entry must be a file below the project folder: relative, with `/` as separator, no
+    /// `.` or `..` part, and a name that ends in `.json`.
+    MustBeProjectFile,
 }
 
 /// Errors that loading or validating the configuration can produce.

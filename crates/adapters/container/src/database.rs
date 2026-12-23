@@ -5,15 +5,15 @@ use std::io::Read;
 use std::path::Path;
 
 use crate::compile_db::{check_compile_db, rewrite_root};
-use crate::consts::{COMPILE_DB_LIMIT_BYTES, COMPILE_DB_PLACES, PROJECT_DIR};
+use crate::consts::{COMPILE_DB_LIMIT_BYTES, PROJECT_DIR};
 use crate::error::DbProblem;
 
-/// The checked database of the project at `root`, with its paths written for the container.
+/// The checked database of the project at `root` (the first of `places` that exists), with its paths written for the container.
 ///
 /// # Errors
 /// [`DbProblem`] if there is none, it is too large or not a plain file, or the check refuses it.
-pub fn prepare_database(root: &Path) -> Result<Vec<u8>, DbProblem> {
-    let text = read_first(root)?;
+pub fn prepare_database(root: &Path, places: &[&str]) -> Result<Vec<u8>, DbProblem> {
+    let text = read_first(root, places)?;
     let mut hosts = vec![root.to_string_lossy().into_owned()];
     hosts.extend(
         root.canonicalize()
@@ -29,8 +29,8 @@ pub fn prepare_database(root: &Path) -> Result<Vec<u8>, DbProblem> {
 }
 
 /// The text of the first place that holds a plain file.
-fn read_first(root: &Path) -> Result<String, DbProblem> {
-    let found = COMPILE_DB_PLACES
+fn read_first(root: &Path, places: &[&str]) -> Result<String, DbProblem> {
+    let found = places
         .iter()
         .map(|place| root.join(place))
         .find(|path| std::fs::symlink_metadata(path).is_ok());
