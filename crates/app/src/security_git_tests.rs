@@ -87,6 +87,11 @@ fn answers(names_in_exports: bool) -> (Folders, crate::security_tests::Run) {
         &folders,
         traffic(repo.path().to_path_buf(), database, names_in_exports),
     );
+    assert_eq!(
+        outcome.answers.len(),
+        1 + MARKERS.len() * 3,
+        "a control would fall away"
+    );
     for (n, chunk) in outcome.answers[1..].chunks(3).enumerate() {
         for answer in chunk {
             assert!(answer.starts_with("HTTP/1.1 200"), "call {n}: {answer}");

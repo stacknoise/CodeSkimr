@@ -21,9 +21,9 @@ use crate::git_history_reader::read_all;
 pub(crate) const ADDRESS: &str = "gwen.canary@mail.example";
 pub(crate) const NAME: &str = "Gwen Canary-Person";
 pub(crate) const TOKEN: &str = "ghp_CANARYbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
-/// What stays of the subject: the control that the commit was stored at all.
 /// The ticket number the subject names.
 pub(crate) const TICKET: &str = "7";
+/// What stays of the subject: the control that the commit was stored at all.
 pub(crate) const KEPT: &str = "fix the parser";
 const PROJECT: ProjectId = ProjectId::new(1);
 
