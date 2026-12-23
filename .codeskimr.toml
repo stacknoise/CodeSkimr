@@ -65,3 +65,28 @@ may_use = []
 # check does not see that these files are test code (ADR 0249).
 [conventions]
 test_patterns = ["crates/app/src/e2e.rs", "crates/app/src/oauth_stub.rs"]
+
+# Code that is not part of the product (ADR 0031): the frontend, the tools of the repository and
+# the sample files of the tests (language packs, corpus, the demo projects of the tests and of the
+# accuracy tools). They get layers of their own, so that their changes show up like all others
+# and nothing sits in "no layer". The frontend uses no Rust layer; tools and samples may use anything.
+[[layers]]
+name = "frontend"
+namespaces = ["web"]
+may_use = []
+
+[[layers]]
+name = "tools"
+# `tools::codegen` is left out on purpose: the build scripts of `codes` and `i18n` include it, which
+# the layers do not model yet (open question).
+namespaces = [
+    "tools::bench", "tools::lints", "tools.abaplint-scip", "tools.acceptance", "tools.accuracy",
+    "tools.agent-bench", "tools.ci", "tools.manual", "tools.release", "tools.third_party", "main",
+]
+
+[[layers]]
+name = "examples"
+namespaces = [
+    "languages", "corpus", "Demo", "Shop", "Counting", "Mapping",
+    "com.example", "counting", "mapping", "metrics", "shop", "slots", "refs",
+]
