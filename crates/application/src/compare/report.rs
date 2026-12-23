@@ -88,6 +88,32 @@ pub struct ComparisonRequest {
     pub sort: Option<ChangeSort>,
 }
 
+impl CompareInput {
+    /// The further target snapshots as ids (ADR 0278).
+    #[must_use]
+    pub fn more_snapshots(&self) -> Vec<SnapshotId> {
+        self.more_targets
+            .iter()
+            .copied()
+            .map(SnapshotId::new)
+            .collect()
+    }
+
+    /// The filter the input names.
+    ///
+    /// # Errors
+    /// `API-101` for a cause or a kind that is not known.
+    pub fn change_filter(&self) -> Result<ChangeFilter, CodedError> {
+        change_filter(FilterWanted {
+            name: self.name.as_deref(),
+            cause: self.cause.as_deref(),
+            kind: self.kind.as_deref(),
+            public_only: self.public_only,
+            only_open: self.only_open,
+        })
+    }
+}
+
 /// The filter as a surface names it, in labels and text: `codeskimr change --match TEXT --cause ...`,
 /// the tool `impact_of_diff` and the commands `scans.compare` and `scans.impact` take the same.
 #[derive(Debug, Clone, Copy, Default)]
