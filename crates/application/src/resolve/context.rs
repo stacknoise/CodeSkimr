@@ -10,13 +10,16 @@ use super::hierarchy::Hierarchy;
 use super::kinds::is_type;
 use super::lookup::Hit;
 use super::table::SymbolTable;
-use crate::ports::{PendingReference, Reach};
+use crate::ports::{PendingReference, Reach, Receiver};
 
 /// The state of one resolution run.
 pub struct Context<'a> {
     pub(super) table: SymbolTable<'a>,
     /// Qualified names of the namespaces each file imports.
     pub(super) imports: HashMap<FileId, HashSet<String>>,
+    /// The bare names each file imports from outside the project (`Node` in `use tree_sitter::Node`):
+    /// an import with a root that reaches no symbol. Such a name is no type of the project.
+    pub(super) outside: HashMap<FileId, HashSet<String>>,
     pub(super) hierarchy: Hierarchy,
     /// The members that replace a member, by that member; valid for the hierarchy as it is now.
     pub(super) replacements: RwLock<HashMap<SymbolId, Vec<&'a Symbol>>>,
@@ -31,6 +34,8 @@ pub struct Context<'a> {
     global_files: HashSet<FileId>,
     /// The package of each file and what each package reaches (ADR 0136).
     packages: PackageReach,
+    /// The names of the packages of the project: an import that starts with another name is a library's.
+    package_names: HashSet<String>,
 }
 
 /// What a name written in one file sees of the other files: the family and the package of the
@@ -55,11 +60,13 @@ impl<'a> Context<'a> {
             table,
             apart,
             imports: HashMap::new(),
+            outside: HashMap::new(),
             hierarchy: Hierarchy::default(),
             replacements: RwLock::default(),
             max_candidates,
             families: numbered(&reach.families),
             global_files: reach.global_files.clone(),
+            package_names: reach.package_names.clone(),
             packages: PackageReach {
                 package_of: reach.package_of.clone(),
                 units: reach.units.clone(),
@@ -122,6 +129,16 @@ impl<'a> Context<'a> {
     }
 
     fn learn_imports(&mut self, occurrence: &PendingReference, hits: &[Hit]) {
+        if hits.is_empty() && self.is_library_import(occurrence) {
+            let bare = occurrence
+                .target
+                .split_last()
+                .map_or(occurrence.target.as_str(), |(_, _, last)| last);
+            self.outside
+                .entry(occurrence.file)
+                .or_default()
+                .insert(bare.to_owned());
+        }
         let names = hits
             .iter()
             .filter_map(|hit| self.table.get(hit.to))
@@ -130,6 +147,16 @@ impl<'a> Context<'a> {
             .entry(occurrence.file)
             .or_default()
             .extend(names);
+    }
+
+    /// Whether the import starts with a name that is no package of the project and no module or
+    /// namespace of it (`tree_sitter`, but not `common` in `use common::Call` next to `mod common`).
+    fn is_library_import(&self, occurrence: &PendingReference) -> bool {
+        let Some(Receiver::Root(root)) = &occurrence.receiver else {
+            return false;
+        };
+        !self.package_names.contains(root.as_str())
+            && !Self::has_qualifier(self.table.named(root.as_str()))
     }
 
     fn learn_bases(&mut self, occurrence: &PendingReference, hits: &[Hit]) {

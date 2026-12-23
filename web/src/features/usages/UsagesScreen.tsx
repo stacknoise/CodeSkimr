@@ -1,3 +1,4 @@
+import { useLiveRefresh } from "../../shared/live/refresh";
 import { createEffect, type JSX, Match, on, Switch } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
@@ -32,7 +33,10 @@ import {
   hitFilter,
   hitSort,
   loadPreview,
+  refreshUsages,
   loadUsages,
+  followingScan,
+  endFollowing,
   openInExplorer,
   openOriginInExplorer,
   openPlaceInExplorer,
@@ -70,8 +74,21 @@ function failureText(failure: Failure): string {
 /** Reads the usages again whenever the project, the symbol or a setting of the toolbar changes. */
 function useReading(): void {
   createEffect(on(activeProject, () => clearUsages(), { defer: true }));
+  useLiveRefresh(activeProject, refreshUsages);
   // The certainty choice is a way to look at one answer (ADR 0171): a new symbol starts at "all".
-  createEffect(on(focusSymbol, () => setCertaintyChoice(CERTAINTY.all), { defer: true }));
+  // The effects run in the order they are written: this one reads `followingScan`, the reading
+  // effect below ends it. Do not swap them.
+  createEffect(
+    on(
+      focusSymbol,
+      () => {
+        if (!followingScan()) {
+          setCertaintyChoice(CERTAINTY.all);
+        }
+      },
+      { defer: true },
+    ),
+  );
   createEffect(() => {
     const project = activeProject();
     const symbol = focusSymbol();
@@ -82,7 +99,9 @@ function useReading(): void {
       // The symbol was chosen in another project while this screen was closed.
       clearUsages();
     } else if (project !== null && symbol !== null) {
-      void loadUsages(project, symbol);
+      const quiet = followingScan();
+      endFollowing();
+      void loadUsages(project, symbol, quiet);
     }
   });
 }

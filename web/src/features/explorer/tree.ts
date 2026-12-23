@@ -14,6 +14,7 @@ import {
 } from "./consts";
 import { NAMESPACE_KIND } from "../annotations/consts";
 import type { Target } from "../annotations/types";
+import { sortedOptions } from "../../shared/ui/sortedOptions";
 import type { LayerNode, MemberRow, NamespaceNode, Outline, SymbolInfo, TypeNode } from "./types";
 
 /** One visible row of the explorer tree. */
@@ -209,10 +210,13 @@ function groupRows(
     ...(withTypes ? [{ id: GROUP.nested, label: ctx.labels.nested, kinds: TYPE_KINDS }] : []),
   ];
   return groups.flatMap(({ id, label, kinds }) => {
-    const owned = infos.flatMap((info) =>
-      info.members
-        .filter((member) => kinds.includes(member.kind))
-        .map((member) => ({ info, member })),
+    const owned = sortedOptions(
+      infos.flatMap((info) =>
+        info.members
+          .filter((member) => kinds.includes(member.kind))
+          .map((member) => ({ info, member })),
+      ),
+      ({ member }) => member.name,
     );
     const members = owned.map(({ member }) => member);
     if (members.length === 0) {
@@ -395,6 +399,11 @@ function segmentGroups(node: Segment, ctx: Context): GroupOptions {
   return { withTypes: false, forceOpen: ctx.filtering, owner: holdersOf(node)[0]?.id };
 }
 
+/** The name a segment row shows, which is also what it is sorted by. */
+function shownLabel(node: Segment, ctx: Context): string {
+  return node.label || ctx.labels.noNamespace;
+}
+
 /** The rows of a segment: its row, and if it is open the segments below, then its own types.
  * A segment without a matching type has no row. `depth` is the depth of its row. */
 function segmentRows(layer: string, node: Segment, depth: number, ctx: Context): TreeRow[] {
@@ -405,7 +414,7 @@ function segmentRows(layer: string, node: Segment, depth: number, ctx: Context):
   const key = namespaceKey(layer, node.path);
   const open = ctx.filtering || ctx.expanded.has(key);
   const row: TreeRow = {
-    ...blankRow(key, ROW.namespace, depth, node.label || ctx.labels.noNamespace),
+    ...blankRow(key, ROW.namespace, depth, shownLabel(node, ctx)),
     ...moduleFields(node),
     languages: languagesOf(segmentNodes(node)),
     meta: count > 0 || holdersOf(node).length === 0 ? String(count) : "",
@@ -430,13 +439,20 @@ function segmentRows(layer: string, node: Segment, depth: number, ctx: Context):
         ctx.expanded.has(key) ? (ctx.details.get(one.id) ?? []) : [],
       );
   const held = groupRows(infos, depth + 1, ctx, segmentGroups(node, ctx));
-  const below = [...node.children.values()].flatMap((child) =>
-    segmentRows(layer, child, depth + 1, ctx),
+  return [row, ...held, ...childRows(layer, node, depth + 1, ctx)];
+}
+
+/** The rows below an open segment, each level in alphabetical order: the segments, then its types. */
+function childRows(layer: string, node: Segment, depth: number, ctx: Context): TreeRow[] {
+  const below = sortedOptions([...node.children.values()], (child) => shownLabel(child, ctx));
+  const own = sortedOptions(
+    node.types.filter((type) => ctx.matches(type.name)),
+    (type) => type.name,
   );
-  const own = node.types
-    .filter((type) => ctx.matches(type.name))
-    .flatMap((type) => typeRows(type, depth + 1, ctx));
-  return [row, ...held, ...below, ...own];
+  return [
+    ...below.flatMap((child) => segmentRows(layer, child, depth, ctx)),
+    ...own.flatMap((type) => typeRows(type, depth, ctx)),
+  ];
 }
 
 /** The read holders of a segment, cut down to the members that the filter finds. */
@@ -448,9 +464,8 @@ function heldFound(node: Segment, ctx: Context): SymbolInfo[] {
 }
 
 function layerRows(layer: LayerNode, index: number, ctx: Context, flat: boolean): TreeRow[] {
-  const children = segmentsOf(layer.namespaces).flatMap((root) =>
-    segmentRows(layer.name, root, flat ? 0 : 1, ctx),
-  );
+  const roots = sortedOptions(segmentsOf(layer.namespaces), (root) => shownLabel(root, ctx));
+  const children = roots.flatMap((root) => segmentRows(layer.name, root, flat ? 0 : 1, ctx));
   if (flat || children.length === 0) {
     return children;
   }
