@@ -223,7 +223,7 @@ mod tests {
     #[test]
     fn several_boxes_per_row_keep_their_order_and_gap_without_drifting() {
         // Three rows of three boxes; every box uses the one at the same place and the next row's first.
-        let nodes: Vec<LayoutNode> = (0..9).map(|at| node(Some(at as u32 / 3))).collect();
+        let nodes: Vec<LayoutNode> = (0..9_u32).map(|at| node(Some(at / 3))).collect();
         let mut edges: Vec<(usize, usize)> = Vec::new();
         for at in 0..6 {
             edges.push((at, at + 3));
