@@ -17,10 +17,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::consts::{
     HEADER_LANGUAGE_CHOICES, UI_EDIT_CHOICE_KEYS, UI_EDIT_LEVEL2_KEYS, UI_EDIT_LEVEL2_START_KEYS,
-    UI_EDIT_LIST_KEYS, UI_EDIT_LOCKED_KEYS, UI_EDIT_SCAN_TABLES, UI_EDIT_START_TABLES,
-    UI_KEY_SEPARATOR, UI_LAYER_ASSIGN, UI_LAYER_HEADER, UI_LAYER_NEWLINE, UI_LAYER_TABLE,
-    UI_LIST_MAX_ENTRIES, UI_LIST_MAX_ENTRY_CHARS, UI_SETTINGS_FILE, UI_SETTINGS_MAX_BYTES,
-    UI_TEXT_LIST_KEY,
+    UI_EDIT_LIST_KEYS, UI_EDIT_LOCKED_KEYS, UI_EDIT_NOW_TABLES, UI_EDIT_SCAN_TABLES,
+    UI_EDIT_START_TABLES, UI_KEY_SEPARATOR, UI_LAYER_ASSIGN, UI_LAYER_HEADER, UI_LAYER_NEWLINE,
+    UI_LAYER_TABLE, UI_LIST_MAX_ENTRIES, UI_LIST_MAX_ENTRY_CHARS, UI_SETTINGS_FILE,
+    UI_SETTINGS_MAX_BYTES, UI_TEXT_LIST_KEY,
 };
 
 /// A value the UI saves for a setting: a switch, a number, a list of texts or one word of a choice.
@@ -59,6 +59,8 @@ enum Kind {
 pub enum Applies {
     /// Every scan, check and export reads the files again, so it counts from the next one.
     Scan,
+    /// The running program reads the value again at every use, so it counts at once.
+    Now,
     /// The running program read the value when it started, so it counts from the next start.
     Start,
 }
@@ -151,7 +153,9 @@ pub fn editable(key: &str) -> Option<Editable> {
         return None;
     }
     let table = key.split(UI_KEY_SEPARATOR).next()?;
-    let applies = if UI_EDIT_SCAN_TABLES.contains(&table) || UI_EDIT_LEVEL2_KEYS.contains(&key) {
+    let applies = if UI_EDIT_NOW_TABLES.contains(&table) {
+        Applies::Now
+    } else if UI_EDIT_SCAN_TABLES.contains(&table) || UI_EDIT_LEVEL2_KEYS.contains(&key) {
         Applies::Scan
     } else if UI_EDIT_START_TABLES.contains(&table) || UI_EDIT_LEVEL2_START_KEYS.contains(&key) {
         Applies::Start

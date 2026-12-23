@@ -12,9 +12,9 @@ use codeskimr_domain::Permission;
 use serde::Serialize;
 
 use super::consts::{
-    EDIT_CLI, EDIT_LOCKED, EDIT_SCAN, EDIT_START, ORIGIN_CLI, ORIGIN_DEFAULT, ORIGIN_PROJECT,
-    ORIGIN_UI, ORIGIN_USER, OVERRIDE_JOIN, SETTINGS_EFFECTIVE, SETTINGS_EFFECTIVE_DESCRIPTION,
-    SETTINGS_EFFECTIVE_TITLE,
+    EDIT_CLI, EDIT_LOCKED, EDIT_NOW, EDIT_SCAN, EDIT_START, ORIGIN_CLI, ORIGIN_DEFAULT,
+    ORIGIN_PROJECT, ORIGIN_UI, ORIGIN_USER, OVERRIDE_JOIN, SETTINGS_EFFECTIVE,
+    SETTINGS_EFFECTIVE_DESCRIPTION, SETTINGS_EFFECTIVE_TITLE,
 };
 use crate::config_files;
 use crate::locations::Locations;
@@ -159,6 +159,7 @@ fn edit_state(setting: &EffectiveSetting) -> &'static str {
     match editable(&setting.key).map(|allowed| allowed.applies) {
         Some(Applies::Scan) => EDIT_SCAN,
         Some(Applies::Start) => EDIT_START,
+        Some(Applies::Now) => EDIT_NOW,
         None => EDIT_LOCKED,
     }
 }

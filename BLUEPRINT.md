@@ -804,6 +804,7 @@ fn login_with_retry(store: &impl CredentialStore, client: &impl LoginClient, id:
   - metric thresholds (CC ≤ 5 good, ≤ 10 medium; MI ≥ 55 good, ≥ 35 medium; instability ≤ 0.5 stable, ≤ 0.8 medium)
   - performance budgets (section 16)
   - MCP limits
+  - mcp_log (`mcp_log.keep_days` (7), `mcp_log.keep_count` (10000), `mcp_log.keep_mb` (64): how long and how much of the MCP call log is kept, ADR 0131; counts at once, not settable by a project file)
   - snapshots (`snapshots.warn_size_mb` (2048): the tab "Scan" warns above this file size, ADR 0272); no number limits the snapshots, only the user deletes them
   - the log of the scans (`scans.recent_count` (5), `scans.recent_max` (50, the most a project may be set to list, ADR 0155); a project can set its own number, kept in its file)
   - sub projects (`projects.stale_hint` (1, in days): where the newest scans of the sub projects named by bridge rules lie further apart, the page and the answers say that one is older, ADR 0256)

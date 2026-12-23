@@ -393,6 +393,8 @@ pub const UI_SETTINGS_SET_VALUE_TITLE: &str = i18n::COMMAND_UI_SETTINGS_SET_VALU
 pub const UI_SETTINGS_SET_VALUE_DESCRIPTION: &str = i18n::COMMAND_UI_SETTINGS_SET_VALUE_DESCRIPTION;
 /// What a setting row of `settings.effective` says about changing it: counts from the next scan.
 pub const EDIT_SCAN: &str = "scan";
+/// Counts at once: the running program reads the value at every use.
+pub const EDIT_NOW: &str = "now";
 /// Counts from the next start.
 pub const EDIT_START: &str = "start";
 /// Set by a command line flag, which wins; the UI cannot change it.

@@ -766,6 +766,9 @@ pub const UI_LAYER_NEWLINE: &str = "\n";
 pub const UI_LAYER_TABLE: (&str, &str) = ("[", "]");
 /// Separates a table from its key in the dotted path of a setting.
 pub const UI_KEY_SEPARATOR: char = '.';
+/// The tables the UI may save that the running program reads again at every use, so a saved value
+/// counts at once (`mcp_log`: the pruning and the page "MCP" ask the settings each time, ADR 0131).
+pub const UI_EDIT_NOW_TABLES: [&str; 1] = ["mcp_log"];
 /// The tables of the configuration whose numbers and switches the UI may save, and that every
 /// scan, check and export reads again (ADR 0118): they count from the next one.
 pub const UI_EDIT_SCAN_TABLES: [&str; 4] = ["scan", "conventions", "similarity", "export"];

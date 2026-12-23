@@ -511,13 +511,8 @@ pub const MCP_LEVEL_METADATA: &str = "metadata";
 pub const MCP_LEVEL_PARAMS_SHORT: &str = "params_short";
 /// Label of `McpLogLevel::ParamsFull`.
 pub const MCP_LEVEL_PARAMS_FULL: &str = "params_full";
-/// Rows of the MCP log older than this are deleted: 7 days, in milliseconds (ADR 0131).
-/// Default, tunable (ADR 0221): how long the MCP log is kept.
-pub const MCP_LOG_KEEP_MS: i64 = 604_800_000;
-/// At most this many rows stay in the MCP log.
-pub const MCP_LOG_KEEP_COUNT: u32 = 10_000;
-/// At most this many bytes of text stay in the MCP log: 64 MB.
-pub const MCP_LOG_KEEP_BYTES: u64 = 67_108_864;
+/// Milliseconds in one day: `mcp_log.keep_days` counts in days, the log in milliseconds.
+pub const MCP_MS_PER_DAY: i64 = 86_400_000;
 /// How many calls `mcp_log.list` answers when the input names no limit.
 pub const MCP_LOG_LIST_DEFAULT: u32 = 200;
 /// The most calls `mcp_log.list` answers. Fixed limit (ADR 0221): bounds what a caller can ask for.

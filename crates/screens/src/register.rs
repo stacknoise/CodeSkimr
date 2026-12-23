@@ -7,6 +7,7 @@ use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::instructions::InstructionService;
 use codeskimr_application::mcp_usage::ToolOverview;
+use codeskimr_application::ports::McpLogKeepSource;
 use codeskimr_application::ports::{
     Clock, CodeIndex, CodeMapRead, FolderBrowser, GitBrowser, ReferencePlaces, UsageIndex,
 };
@@ -435,12 +436,16 @@ pub fn register_mcp_usage(
 pub fn register_mcp_settings(
     registry: &mut Registry,
     log: Arc<dyn McpLog>,
+    keep: McpLogKeepSource,
 ) -> Result<(), CodedError> {
     registry
-        .register(McpLogSettings { log: log.clone() })
+        .register(McpLogSettings {
+            log: log.clone(),
+            keep: keep.clone(),
+        })
         .map_err(CodedError::caused_by)?;
     registry
-        .register(McpLogSettingsSet { log })
+        .register(McpLogSettingsSet { log, keep })
         .map_err(CodedError::caused_by)
 }
 

@@ -81,14 +81,22 @@ pub(crate) fn register(
             reserved: crate::consts::is_reserved_credential,
         },
     )?;
-    register_mcp_log(registry, store)
+    register_mcp_log(registry, store, (config, locations))
 }
 
 /// The commands of the MCP log that live in `crates/screens`: its answers, its settings and its
 /// usage figures (ADR 0239, ADR 0273).
-fn register_mcp_log(registry: &mut Registry, store: &Arc<SqliteStore>) -> Result<(), CodedError> {
+fn register_mcp_log(
+    registry: &mut Registry,
+    store: &Arc<SqliteStore>,
+    (config, locations): (&Config, &Locations),
+) -> Result<(), CodedError> {
     codeskimr_screens::register_mcp_answer(registry, store.clone())?;
-    codeskimr_screens::register_mcp_settings(registry, store.clone())?;
+    codeskimr_screens::register_mcp_settings(
+        registry,
+        store.clone(),
+        crate::mcp_log_keep::keep_source(locations, config),
+    )?;
     codeskimr_screens::register_mcp_usage(
         registry,
         store.clone(),

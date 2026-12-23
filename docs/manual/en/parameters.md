@@ -296,6 +296,16 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 | --- | --- | --- | --- | --- |
 | `snapshots.warn_size_mb` | The tab Scan warns when the file of a project is larger than this many megabytes. Delete snapshots in the list and use Shrink file to bring it down. | whole number | `2048` | – |
 
+## MCP log
+
+| Key | Meaning | Possible values | Default | Set in (differences only) |
+| --- | --- | --- | --- | --- |
+| `mcp_log.keep_days` | How many days the calls stay in the MCP log. Older calls are deleted. A change counts at once. | whole number from 1 to 365 | `7` | not in the project file |
+| `mcp_log.keep_count` | The most calls that stay in the MCP log; with more, the oldest go first. | whole number from 1 to 1,000,000 | `10000` | not in the project file |
+| `mcp_log.keep_mb` | The most text in megabytes the MCP log holds (parameters, answers, names). | whole number from 1 to 4096 | `64` | not in the project file |
+
+The three values are also shown in the tab "MCP" under "Retention".
+
 ## Unused code
 
 | Key | Meaning | Possible values | Default | Set in (differences only) |

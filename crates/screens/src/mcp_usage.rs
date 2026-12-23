@@ -5,11 +5,12 @@
 use std::sync::Arc;
 
 use codeskimr_application::access;
+use codeskimr_application::config::MAX_MCP_LOG_KEEP_COUNT;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::mcp_usage::{
     McpSession, McpToolUsage, McpUsage, ToolOverview, approx_tokens, usage,
 };
-use codeskimr_application::ports::{McpCall, McpLog, McpLogFilter, McpLogLimits};
+use codeskimr_application::ports::{McpCall, McpLog, McpLogFilter};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_domain::Permission;
 use serde::{Deserialize, Serialize};
@@ -200,7 +201,7 @@ impl McpLogStats {
             project: input.project,
             errors_only: input.errors_only,
             since_ms: input.since_ms,
-            limit: McpLogLimits::STANDARD.keep_count,
+            limit: MAX_MCP_LOG_KEEP_COUNT,
             ..McpLogFilter::default()
         };
         Ok(self

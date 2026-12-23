@@ -264,6 +264,16 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 | --- | --- | --- | --- | --- |
 | `snapshots.warn_size_mb` | Der Reiter Scan warnt, wenn die Datei eines Projekts größer als so viele Megabyte ist. Löschen Sie Snapshots in der Liste und nutzen Sie „Datei verkleinern“, um sie zu verkleinern. | ganze Zahl | `2048` | – |
 
+## MCP-Log
+
+| Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in (nur Abweichungen) |
+| --- | --- | --- | --- | --- |
+| `mcp_log.keep_days` | Wie viele Tage die Aufrufe im MCP-Log bleiben. Ältere Aufrufe werden gelöscht. Die Änderung gilt sofort. | ganze Zahl von 1 bis 365 | `7` | nicht in der Projektdatei |
+| `mcp_log.keep_count` | Wie viele Aufrufe höchstens im MCP-Log bleiben; bei mehr gehen die ältesten zuerst. | ganze Zahl von 1 bis 1 000 000 | `10000` | nicht in der Projektdatei |
+| `mcp_log.keep_mb` | Wie viel Text in Megabyte das MCP-Log höchstens hält (Parameter, Antworten, Namen). | ganze Zahl von 1 bis 4096 | `64` | nicht in der Projektdatei |
+
+Die drei Werte stehen auch im Reiter „MCP“ unter „Aufbewahrung“.
+
 ## Stufe 2
 
 | Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in (nur Abweichungen) |

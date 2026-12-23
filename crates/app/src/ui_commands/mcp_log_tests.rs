@@ -10,6 +10,15 @@ use codeskimr_screens::mcp_settings::{McpLogSettings, McpLogSettingsSet, McpSett
 use super::*;
 use crate::principal;
 
+/// What the log keeps in these tests.
+fn test_limits() -> codeskimr_application::ports::McpLogKeepSource {
+    Arc::new(|| codeskimr_application::ports::McpLogLimits {
+        keep_ms: 604_800_000,
+        keep_count: 10_000,
+        keep_bytes: 67_108_864,
+    })
+}
+
 fn store() -> Arc<SqliteStore> {
     Arc::new(SqliteStore::open_in_memory(NonZeroU32::MIN).unwrap())
 }
@@ -64,7 +73,10 @@ fn the_list_shows_the_calls_with_their_parameters_as_json_and_narrows_by_filter(
 #[test]
 fn the_switch_and_the_level_change_only_what_is_given_and_a_wrong_level_is_refused() {
     let store = store();
-    let set = McpLogSettingsSet { log: store.clone() };
+    let set = McpLogSettingsSet {
+        log: store.clone(),
+        keep: test_limits(),
+    };
     let who = principal::resolve();
     let off = McpSettingsInput {
         http: Some(false),
@@ -85,7 +97,12 @@ fn the_switch_and_the_level_change_only_what_is_given_and_a_wrong_level_is_refus
         set.run(&who, wrong).unwrap_err().code(),
         ErrorCode::RequestInvalid
     );
-    let shown = McpLogSettings { log: store }.run(&who, ()).unwrap();
+    let shown = McpLogSettings {
+        log: store,
+        keep: test_limits(),
+    }
+    .run(&who, ())
+    .unwrap();
     assert_eq!((shown.http, shown.levels.len()), (false, 4));
 }
 
@@ -115,11 +132,21 @@ fn the_rights_are_checked_before_anything_is_read_or_changed() {
         .run(&reader, ())
         .unwrap_err();
     assert_eq!(export.code(), ErrorCode::PermissionDenied);
-    let set = McpLogSettingsSet { log: store.clone() }
-        .run(&reader, McpSettingsInput::default())
-        .unwrap_err();
+    let set = McpLogSettingsSet {
+        log: store.clone(),
+        keep: test_limits(),
+    }
+    .run(&reader, McpSettingsInput::default())
+    .unwrap_err();
     assert_eq!(set.code(), ErrorCode::PermissionDenied);
-    assert!(McpLogSettings { log: store }.run(&reader, ()).is_ok());
+    assert!(
+        McpLogSettings {
+            log: store,
+            keep: test_limits()
+        }
+        .run(&reader, ())
+        .is_ok()
+    );
 }
 
 #[test]
@@ -129,7 +156,7 @@ fn a_secret_of_a_call_is_in_neither_the_list_nor_the_export_nor_the_settings() {
 
     let secret = "ghp_abcdefghijklmnopqrstuvwxyz0123456789";
     let store = store();
-    let recorder = McpRecorder::start(store.clone());
+    let recorder = McpRecorder::start(store.clone(), test_limits());
     let mut leaky = call("search_symbols", None);
     leaky.client = format!("agent {secret}");
     leaky.symbol = Some(format!("a::{secret}"));
@@ -144,7 +171,12 @@ fn a_secret_of_a_call_is_in_neither_the_list_nor_the_export_nor_the_settings() {
         .run(&who, McpLogListInput::default())
         .unwrap();
     let export = McpLogExport { log: store.clone() }.run(&who, ()).unwrap();
-    let settings = McpLogSettings { log: store }.run(&who, ()).unwrap();
+    let settings = McpLogSettings {
+        log: store,
+        keep: test_limits(),
+    }
+    .run(&who, ())
+    .unwrap();
     assert_eq!(list.calls.len(), 1);
     for (name, text) in [
         ("list", serde_json::to_string(&list).unwrap()),
@@ -235,4 +267,26 @@ fn the_usage_figures_add_the_calls_up_without_their_parameters() {
         .run(&principal::reader(), narrowed)
         .unwrap();
     assert_eq!(one.calls, 1);
+}
+
+#[test]
+fn the_settings_show_what_the_source_says_at_the_time_of_the_question() {
+    let store = store();
+    let days = Arc::new(std::sync::atomic::AtomicU32::new(3));
+    let seen = days.clone();
+    let keep: codeskimr_application::ports::McpLogKeepSource =
+        Arc::new(move || codeskimr_application::ports::McpLogLimits {
+            keep_ms: i64::from(seen.load(std::sync::atomic::Ordering::SeqCst)) * 86_400_000,
+            keep_count: 5,
+            keep_bytes: 1_048_576,
+        });
+    let who = principal::resolve();
+    let settings = McpLogSettings { log: store, keep };
+    let first = settings.run(&who, ()).unwrap();
+    assert_eq!(
+        (first.keep_ms, first.keep_count, first.keep_bytes),
+        (3 * 86_400_000, 5, 1_048_576)
+    );
+    days.store(9, std::sync::atomic::Ordering::SeqCst);
+    assert_eq!(settings.run(&who, ()).unwrap().keep_ms, 9 * 86_400_000);
 }

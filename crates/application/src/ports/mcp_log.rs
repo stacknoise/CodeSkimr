@@ -6,12 +6,13 @@
 
 use codeskimr_codes::ErrorCode;
 
+use crate::config::McpLogKeep;
 use crate::consts::{
-    MCP_ANSWERS_DISCARD, MCP_ANSWERS_KEEP, MCP_LEVEL_METADATA, MCP_LEVEL_OFF,
+    BYTES_PER_MIB, MCP_ANSWERS_DISCARD, MCP_ANSWERS_KEEP, MCP_LEVEL_METADATA, MCP_LEVEL_OFF,
     MCP_LEVEL_PARAMS_FULL, MCP_LEVEL_PARAMS_SHORT, MCP_LOG_COLUMN_CLIENT, MCP_LOG_COLUMN_DURATION,
     MCP_LOG_COLUMN_PROJECT, MCP_LOG_COLUMN_RESULTS, MCP_LOG_COLUMN_SIZE, MCP_LOG_COLUMN_STATUS,
-    MCP_LOG_COLUMN_SYMBOL, MCP_LOG_COLUMN_TIME, MCP_LOG_COLUMN_TOOL, MCP_LOG_KEEP_BYTES,
-    MCP_LOG_KEEP_COUNT, MCP_LOG_KEEP_MS, MCP_TRANSPORT_HTTP, MCP_TRANSPORT_STDIO,
+    MCP_LOG_COLUMN_SYMBOL, MCP_LOG_COLUMN_TIME, MCP_LOG_COLUMN_TOOL, MCP_MS_PER_DAY,
+    MCP_TRANSPORT_HTTP, MCP_TRANSPORT_STDIO,
 };
 use crate::error::CodedError;
 
@@ -342,13 +343,20 @@ pub struct McpLogLimits {
 }
 
 impl McpLogLimits {
-    /// The limits of the program (ADR 0131).
-    pub const STANDARD: Self = Self {
-        keep_ms: MCP_LOG_KEEP_MS,
-        keep_count: MCP_LOG_KEEP_COUNT,
-        keep_bytes: MCP_LOG_KEEP_BYTES,
-    };
+    /// The limits of the settings (`[mcp_log]`, ADR 0131).
+    #[must_use]
+    pub fn from_config(keep: &McpLogKeep) -> Self {
+        Self {
+            keep_ms: i64::from(keep.keep_days).saturating_mul(MCP_MS_PER_DAY),
+            keep_count: keep.keep_count,
+            keep_bytes: u64::from(keep.keep_mb).saturating_mul(BYTES_PER_MIB),
+        }
+    }
 }
+
+/// Tells what the log keeps now. The settings can change while a process runs, so the pruning and
+/// the page "MCP" ask this at every use instead of holding one value (ADR 0131).
+pub type McpLogKeepSource = std::sync::Arc<dyn Fn() -> McpLogLimits + Send + Sync>;
 
 /// How much the log holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
