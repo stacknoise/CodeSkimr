@@ -43,8 +43,7 @@ pub struct LayerEntry {
     /// the file has; left out, the list of the layer of the same name stays.
     #[serde(default, skip_serializing)]
     pub may_use: Option<Vec<String>>,
-    /// Where the layer stands in the pictures (ADR 0280): the number of its row or `"side"`;
-    /// `None` is a row of its own at its position in the list. `layers.set` writes what it gets.
+    /// Where the layer stands in the pictures (ADR 0280): a row number, `"side"` or none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub level: Option<LevelRule>,
 }

@@ -117,14 +117,7 @@ fn picture(
         .map(|(&at, spot)| namespace_box(report.graph, report.layers, at, spot, look.node_size()))
         .collect();
     let links = links_of(report, &drawn);
-    let size = arrange(
-        &mut boxes,
-        Extent {
-            width: layout.width,
-            height: layout.height,
-        },
-        look,
-    );
+    let size = arrange(&mut boxes, Extent::new(layout.width, layout.height), look);
     Ok((boxes, links, size))
 }
 

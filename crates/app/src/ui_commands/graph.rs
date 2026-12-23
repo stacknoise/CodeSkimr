@@ -11,12 +11,13 @@ use codeskimr_application::ports::{CodeIndex, ProjectRepository, ReferencePlaces
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_application::root_lookup::Layering;
 use codeskimr_domain::{
-    Layer, LayerEdge, LayerLevel, LayerMap, NodePlacement, NodeSize, Permission, Project,
-    ProjectId, Snapshot, SnapshotId, layer_map, only_probable,
+    Layer, LayerEdge, LayerMap, NodePlacement, NodeSize, Permission, Project, ProjectId, Snapshot,
+    SnapshotId, layer_map, only_probable,
 };
+use codeskimr_screens::graph_bands::{Mark, bands};
 use serde::{Deserialize, Serialize};
 
-use super::consts::{BAND_PAD_DIVISOR, GRAPH_DESCRIPTION, GRAPH_LAYERS, GRAPH_TITLE};
+use super::consts::{GRAPH_DESCRIPTION, GRAPH_LAYERS, GRAPH_TITLE};
 use super::graph_focus::namespaces_out;
 use super::graph_types::types_out;
 use super::graph_wrap::{Extent, add_lane, arrange};
@@ -110,26 +111,7 @@ impl BoxOut {
     }
 }
 
-/// The background of one layer: a stripe over the whole width behind the rows of its boxes.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct BandOut {
-    /// Name of the layer.
-    pub name: String,
-    /// Row of the layer, counted from 0 at the top. Layers of one row (ADR 0280) have the same
-    /// rank and the same stripe; the layers of the side lane come after the last row.
-    pub rank: u32,
-    /// Top edge.
-    pub y: u32,
-    /// Height of the stripe.
-    pub height: u32,
-    /// Whether the layer is in the side lane (ADR 0280): its stripe is the column beside the
-    /// rows, so `x` and `width` say where it is.
-    pub lane: bool,
-    /// Left edge of the stripe of the side lane; 0 for a row.
-    pub x: u32,
-    /// Width of the stripe of the side lane; 0 for a row, which spans the picture.
-    pub width: u32,
-}
+pub use codeskimr_screens::graph_bands::BandOut;
 
 /// One dependency between two layers.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -242,65 +224,13 @@ fn boxes_out(map: &LayerMap, look: &Graph) -> Vec<BoxOut> {
         .collect()
 }
 
-/// The stripes behind the rows: one per layer that owns a box, as high as the boxes of its row
-/// plus half the gap between rows above and below. Layers in one row get the same stripe
-/// (ADR 0280); the layers of the side lane get the column of their boxes.
+/// The stripes behind the rows (ADR 0280): one per layer that owns a box.
 pub(super) fn bands_out(layers: &[Layer], boxes: &[BoxOut], look: &Graph) -> Vec<BandOut> {
-    let pad = look.rank_gap / BAND_PAD_DIVISOR;
-    let lane = lane_edge(layers, boxes, pad);
-    layers
-        .iter()
-        .filter_map(|layer| band_of(layer, boxes, pad, lane))
-        .collect()
-}
-
-/// Where the side lane starts and how far the pictures reach down: the rows end at the lane and
-/// the lane runs along all rows. `None` without a side lane.
-fn lane_edge(layers: &[Layer], boxes: &[BoxOut], pad: u32) -> Option<(u32, u32)> {
-    let side = |found: &&BoxOut| {
-        layers.iter().any(|layer| {
-            layer.level == Some(LayerLevel::Side)
-                && found.layer.as_deref() == Some(layer.name.as_str())
-        })
-    };
-    let left = boxes.iter().filter(side).map(|found| found.x).min()?;
-    let bottom = boxes.iter().map(|found| found.y + found.height).max()?;
-    Some((left.saturating_sub(pad), bottom + pad))
-}
-
-/// The stripe of one layer: around all boxes of the row of its own boxes.
-fn band_of(layer: &Layer, boxes: &[BoxOut], pad: u32, edge: Option<(u32, u32)>) -> Option<BandOut> {
-    let rank = (boxes.iter())
-        .filter(|found| found.layer.as_deref() == Some(layer.name.as_str()))
-        .map(|found| found.rank)
-        .min()?;
-    let same = || {
-        boxes
-            .iter()
-            .filter(move |found| found.rank == rank && found.layer.is_some())
-    };
-    let lane = layer.level == Some(LayerLevel::Side);
-    let top = same().map(|found| found.y).min()?.saturating_sub(pad);
-    let bottom = same().map(|found| found.y + found.height).max()? + pad;
-    let (top, bottom) = match edge {
-        Some((_, all)) if lane => (0, all),
-        _ => (top, bottom),
-    };
-    let left = same().map(|found| found.x).min()?.saturating_sub(pad);
-    let right = same().map(|found| found.x + found.width).max()? + pad;
-    Some(BandOut {
-        name: layer.name.as_str().to_owned(),
-        rank,
-        y: top,
-        height: bottom - top,
-        lane,
-        x: if lane { left } else { 0 },
-        width: if lane {
-            right - left
-        } else {
-            edge.map_or(0, |(start, _)| start)
-        },
-    })
+    let marks = boxes.iter().map(|found| {
+        let at = [found.x, found.y, found.width, found.height];
+        Mark::new(found.layer.as_deref(), found.rank, at)
+    });
+    bands(layers, marks, look.rank_gap)
 }
 
 impl Command for GraphLayers {
@@ -338,14 +268,7 @@ impl Command for GraphLayers {
         };
         out.snapshot = Some(snapshot.id.get());
         if request.input.level == Level::Layers {
-            let size = arrange(
-                &mut out.boxes,
-                Extent {
-                    width: out.width,
-                    height: out.height,
-                },
-                look,
-            );
+            let size = arrange(&mut out.boxes, Extent::new(out.width, out.height), look);
             let size = add_lane(&mut out.boxes, &project.layers, size, look);
             (out.width, out.height) = (size.width, size.height);
             out.bands = bands_out(&project.layers, &out.boxes, look);

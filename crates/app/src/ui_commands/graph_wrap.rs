@@ -4,10 +4,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use codeskimr_application::config::Graph;
-use codeskimr_domain::{Layer, LayerLevel};
+use codeskimr_domain::Layer;
+use codeskimr_screens::graph_bands::{LaneBox, lane};
 
 use super::consts::{
-    BAND_PAD_DIVISOR, CENTRE_DIVISOR, LANE_TOP_PADS, LINE_GAP_DIVISOR, MARGIN_SIDES, MIN_LINE_BOXES,
+    BAND_PAD_DIVISOR, CENTRE_DIVISOR, LINE_GAP_DIVISOR, MARGIN_SIDES, MIN_LINE_BOXES,
 };
 use super::graph::BoxOut;
 
@@ -16,6 +17,12 @@ use super::graph::BoxOut;
 pub(super) struct Extent {
     pub(super) width: u32,
     pub(super) height: u32,
+}
+
+impl Extent {
+    pub(super) const fn new(width: u32, height: u32) -> Self {
+        Self { width, height }
+    }
 }
 
 fn to_usize(value: u32) -> usize {
@@ -94,19 +101,13 @@ fn wrap_rows(boxes: &mut [BoxOut], look: &Graph, purpose: Purpose) -> Option<Ext
         }
         top += to_u32(row.len().div_ceil(per_line)) * cell_height - line_gap + look.rank_gap;
     }
-    Some(Extent {
-        width,
-        height: top.saturating_sub(look.rank_gap),
-    })
+    Some(Extent::new(width, top.saturating_sub(look.rank_gap)))
 }
 
 /// Puts every row into centred lines of at most `row_boxes` boxes, even a short one, so that the
 /// rows of the type level sit centred above and below the type in the middle.
 pub(super) fn centre(boxes: &mut [BoxOut], look: &Graph) -> Extent {
-    wrap_rows(boxes, look, Purpose::Centred).unwrap_or(Extent {
-        width: 0,
-        height: 0,
-    })
+    wrap_rows(boxes, look, Purpose::Centred).unwrap_or(Extent::new(0, 0))
 }
 
 /// Wraps long rows and gives the picture its margin: the boxes move down and to the right by
@@ -119,57 +120,42 @@ pub(super) fn arrange(boxes: &mut [BoxOut], extent: Extent, look: &Graph) -> Ext
         found.y += pad;
         found.x += pad;
     }
-    Extent {
-        width: extent.width + pad * MARGIN_SIDES,
-        height: extent.height + pad * MARGIN_SIDES,
-    }
+    Extent::new(
+        extent.width + pad * MARGIN_SIDES,
+        extent.height + pad * MARGIN_SIDES,
+    )
 }
 
-/// Puts the layers of the side lane (ADR 0280) one below the other in a column beside the picture,
-/// in the order of the list, and returns the size of the picture with the lane. The boxes get
-/// the rank after the last row, so that no row wraps them.
+/// Puts the layers of the side lane (ADR 0280) one below the other in a column beside the picture
+/// and returns the size of the picture with the lane. The boxes get the rank after the last row,
+/// so that no row wraps them.
 pub(super) fn add_lane(
     boxes: &mut Vec<BoxOut>,
     layers: &[Layer],
     extent: Extent,
     look: &Graph,
 ) -> Extent {
-    let pad = look.rank_gap / BAND_PAD_DIVISOR;
     let rank = boxes.iter().map(|found| found.rank + 1).max().unwrap_or(0);
-    let side = layers
-        .iter()
-        .filter(|layer| layer.level == Some(LayerLevel::Side));
-    let (x, mut y, mut order) = (extent.width + pad, pad * LANE_TOP_PADS, 0_u32);
-    for layer in side {
-        let name = layer.name.as_str();
-        boxes.push(BoxOut {
-            name: name.to_owned(),
-            label: name.to_owned(),
-            context: String::new(),
-            x,
-            y,
-            width: look.node_width,
-            height: look.node_height,
-            rank,
-            order,
-            layer: Some(name.to_owned()),
-            types: None,
-            symbol: None,
-        });
-        y += look.node_height + look.node_gap;
-        order += 1;
-    }
-    if order == 0 {
+    let (size, gap, rank_gap) = (look.node_size(), look.node_gap, look.rank_gap);
+    let cell = LaneBox {
+        size,
+        gap,
+        rank,
+        rank_gap,
+    };
+    let Some((places, (width, height))) = lane(layers, (extent.width, extent.height), cell) else {
         return extent;
-    }
-    Extent {
-        width: x + look.node_width + pad * MARGIN_SIDES,
-        height: extent.height.max(y + pad),
-    }
+    };
+    let named =
+        |(name, place): &(String, _)| BoxOut::placed(name, place, size, Some(name.clone()), None);
+    boxes.extend(places.iter().map(named));
+    Extent::new(width, height)
 }
 
 #[cfg(test)]
 mod tests {
+    use codeskimr_domain::LayerLevel;
+
     use super::*;
 
     fn look() -> Graph {
