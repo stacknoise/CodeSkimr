@@ -5,7 +5,9 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use crate::consts::{MODULE_NAME_SEPARATOR, NAME_SEPARATOR, ROOT_MODULE_NAME};
+use crate::consts::{
+    MODULE_NAME_SEPARATOR, NAME_SEPARATOR, ROOT_MODULE_NAME, SOURCE_FOLDER_SEGMENT,
+};
 use crate::qualified_name::QualifiedName;
 use crate::symbol::{SymbolId, SymbolKind};
 
@@ -192,11 +194,10 @@ impl NamespaceGraph {
     }
 }
 
-/// Whether a proper prefix of `name`, up to a separator, satisfies `has`.
+/// Whether a proper prefix of `name`, up to a separator, satisfies `has`; a module that keeps the
+/// source folder in its name counts for the shortened prefix (ADR 0282).
 fn has_enclosing(name: &str, has: impl Fn(&str) -> bool) -> bool {
-    name.match_indices(NAME_SEPARATOR)
-        .chain(name.match_indices(MODULE_NAME_SEPARATOR))
-        .any(|(cut, _)| name.get(..cut).is_some_and(&has))
+    enclosing_by(name, &|prefix| has(prefix).then_some("")).is_some()
 }
 
 /// Tells the symbols of the module `(root)` from the others by name, without borrowing the graph
@@ -235,17 +236,54 @@ impl NamespaceGraph {
     }
 }
 
-/// The longest name that is a proper prefix of `name` up to a separator and is in `known`.
+/// The longest name that is a proper prefix of `name` up to a separator and is in `known`; if
+/// there is none, the longest one that is in `known` once the source folder is put back (ADR 0282).
 pub(crate) fn enclosing<'a, V>(known: &HashMap<&'a str, V>, name: &str) -> Option<&'a str> {
+    enclosing_by(name, &|prefix| {
+        known.get_key_value(prefix).map(|(key, _)| *key)
+    })
+}
+
+/// [`enclosing`] with its own lookup: `found` returns the known name that a candidate stands for.
+fn enclosing_by<'a>(name: &str, found: &dyn Fn(&str) -> Option<&'a str>) -> Option<&'a str> {
     let mut cuts: Vec<usize> = name
         .match_indices(NAME_SEPARATOR)
         .chain(name.match_indices(MODULE_NAME_SEPARATOR))
         .map(|(position, _)| position)
         .collect();
     cuts.sort_unstable();
-    cuts.iter()
+    let prefixes: Vec<&str> = cuts
+        .iter()
         .rev()
-        .find_map(|&cut| known.get_key_value(name.get(..cut)?).map(|(key, _)| *key))
+        .filter_map(|&cut| name.get(..cut))
+        .collect();
+    prefixes
+        .iter()
+        .find_map(|prefix| found(prefix))
+        .or_else(|| {
+            prefixes
+                .iter()
+                .find_map(|prefix| with_source_folder(prefix, found))
+        })
+}
+
+/// The known name that `prefix` is the shortened form of: the module of a Rust file keeps the
+/// `src` folder in its name, while the symbols in the file do not (ADR 0052).
+fn with_source_folder<'a>(
+    prefix: &str,
+    found: &dyn Fn(&str) -> Option<&'a str>,
+) -> Option<&'a str> {
+    let mut cuts: Vec<usize> = prefix
+        .match_indices(MODULE_NAME_SEPARATOR)
+        .map(|(position, _)| position)
+        .collect();
+    cuts.sort_unstable();
+    cuts.iter().find_map(|&cut| {
+        let (head, tail) = prefix.split_at(cut);
+        found(&format!(
+            "{head}{MODULE_NAME_SEPARATOR}{SOURCE_FOLDER_SEGMENT}{tail}"
+        ))
+    })
 }
 
 type Known<'a> = HashMap<&'a str, &'a QualifiedName>;
@@ -541,6 +579,48 @@ mod tests {
                 .iter()
                 .map(|(from, to)| (SymbolId::new(*from), SymbolId::new(*to))),
         )
+    }
+
+    #[test]
+    fn the_symbols_of_a_rust_file_belong_to_its_module_that_keeps_src() {
+        let graph = graph_of(
+            &[
+                (
+                    1,
+                    SymbolKind::Module,
+                    "crates::adapters::parsing::src::test_code_tests",
+                ),
+                (
+                    2,
+                    SymbolKind::Function,
+                    "crates::adapters::parsing::test_code_tests::marked",
+                ),
+                (
+                    3,
+                    SymbolKind::Function,
+                    "crates::adapters::other::unrelated",
+                ),
+            ],
+            [(SymbolId::new(2), SymbolId::new(3))],
+        );
+        let found: Vec<_> = graph
+            .namespaces
+            .iter()
+            .map(|n| (n.name.as_str(), n.types))
+            .collect();
+        assert_eq!(
+            found,
+            [
+                ("(root)", 0),
+                ("crates::adapters::parsing::src::test_code_tests", 0)
+            ]
+        );
+        let owners = graph.owners();
+        let marked = "crates::adapters::parsing::test_code_tests::marked";
+        assert_eq!(owners.owner_of(marked), Some(1));
+        assert!(!owners.is_root(marked));
+        assert!(!graph.root_lookup().is_root(marked));
+        assert!(owners.is_root("crates::adapters::other::unrelated"));
     }
 
     #[test]
