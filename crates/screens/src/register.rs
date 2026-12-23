@@ -33,6 +33,7 @@ use crate::editors::{EditorPorts, EditorsList, EditorsPairingStart, EditorsRevok
 use crate::git_history::{GitHistoryClear, GitHistoryGet, GitHistorySet};
 use crate::git_history_file::GitHistoryFile;
 use crate::git_history_import::{GitHistoryImport, GitImportPorts};
+use crate::git_history_symbols::GitHistorySymbols;
 use crate::git_history_tickets::{GitHistoryTicket, GitHistoryTickets};
 use crate::groups::{AddGroup, AddSubProjects, ProjectsGroups};
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
@@ -200,46 +201,39 @@ where
     )
 }
 
+/// Registers the commands of the Git history, each over the same ports.
+macro_rules! add_git_commands {
+    ($registry:expr, $ports:expr, $($command:ident),+) => {
+        $( add($registry, $command { ports: $ports.clone() })?; )+
+    };
+}
+
 /// Registers the commands of the Git history settings (ADR 0263).
-fn register_git_history<S>(registry: &mut Registry, store: &Arc<S>) -> Result<(), CodedError>
+fn register_git_history<S>(
+    registry: &mut Registry,
+    store: &Arc<S>,
+    clock: Arc<dyn Clock>,
+) -> Result<(), CodedError>
 where
     S: ProjectRepository + GitHistoryStore + 'static,
 {
     let ports = Arc::new(GitHistoryPorts {
         projects: store.clone(),
         store: store.clone(),
+        clock,
     });
-    add(
+    add_git_commands!(
         registry,
-        GitHistoryGet {
-            ports: ports.clone(),
-        },
-    )?;
-    add(
-        registry,
-        GitHistorySet {
-            ports: ports.clone(),
-        },
-    )?;
-    add(
-        registry,
-        GitHistoryFile {
-            ports: ports.clone(),
-        },
-    )?;
-    add(
-        registry,
-        GitHistoryTickets {
-            ports: ports.clone(),
-        },
-    )?;
-    add(
-        registry,
-        GitHistoryTicket {
-            ports: ports.clone(),
-        },
-    )?;
-    add(registry, GitHistoryClear { ports })
+        ports,
+        GitHistoryGet,
+        GitHistorySet,
+        GitHistoryFile,
+        GitHistorySymbols,
+        GitHistoryTickets,
+        GitHistoryTicket,
+        GitHistoryClear
+    );
+    Ok(())
 }
 
 /// What one store has to give for all pages of this crate.
@@ -291,10 +285,10 @@ where
         DriftPorts {
             projects: store.clone(),
             history: store.clone(),
-            clock,
+            clock: clock.clone(),
         },
     )?;
-    register_history_pages(registry, store)?;
+    register_history_pages(registry, store, clock)?;
     register_test_reach(
         registry,
         TestReachPorts {
@@ -316,12 +310,16 @@ where
 }
 
 /// Registers the commands about snapshot bases and the Git history settings.
-fn register_history_pages<S>(registry: &mut Registry, store: &Arc<S>) -> Result<(), CodedError>
+fn register_history_pages<S>(
+    registry: &mut Registry,
+    store: &Arc<S>,
+    clock: Arc<dyn Clock>,
+) -> Result<(), CodedError>
 where
     S: PageStore,
 {
     register_snapshot_base(registry, store)?;
-    register_git_history(registry, store)
+    register_git_history(registry, store, clock)
 }
 
 /// Registers the command that reads the Git history of a project (ADR 0263).

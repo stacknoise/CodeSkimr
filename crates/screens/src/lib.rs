@@ -41,6 +41,7 @@ pub mod export_page;
 pub mod git_history;
 pub mod git_history_file;
 pub mod git_history_import;
+pub mod git_history_symbols;
 pub mod git_history_tickets;
 pub mod groups;
 pub mod hotspots;

@@ -355,7 +355,12 @@ export const SORT_COLUMN = {
   usages: "usages",
   lines: "lines",
 } as const;
-export type SortColumn = (typeof SORT_COLUMN)[keyof typeof SORT_COLUMN];
+/** The columns the Git history adds while the project reads it (ADR 0263, mock 122): when the
+ * symbol changed last, how often in 12 months, and the changes of each month. */
+export const GIT_SORT_COLUMN = { changed: "changed", changes: "changes", trend: "trend" } as const;
+export type SortColumn =
+  | (typeof SORT_COLUMN)[keyof typeof SORT_COLUMN]
+  | (typeof GIT_SORT_COLUMN)[keyof typeof GIT_SORT_COLUMN];
 export const MEMBER_COLUMNS = Object.values(SORT_COLUMN);
 export const MEMBER_COLUMNS_WITH_NOTES = [
   SORT_COLUMN.name,
@@ -366,6 +371,11 @@ export const MEMBER_COLUMNS_WITH_NOTES = [
   SORT_COLUMN.usages,
   SORT_COLUMN.lines,
 ];
+const GIT_COLUMNS = Object.values(GIT_SORT_COLUMN);
+export const MEMBER_COLUMNS_WITH_GIT = [...MEMBER_COLUMNS, ...GIT_COLUMNS];
+export const MEMBER_COLUMNS_WITH_NOTES_AND_GIT = [...MEMBER_COLUMNS_WITH_NOTES, ...GIT_COLUMNS];
+/** How many columns the Git history adds to the member table. */
+export const GIT_COLUMN_COUNT = GIT_COLUMNS.length;
 
 export {
   SORT_DIRECTION,
@@ -385,6 +395,9 @@ export const NUMBER_COLUMNS: readonly SortColumn[] = [
   SORT_COLUMN.complexity,
   SORT_COLUMN.usages,
   SORT_COLUMN.lines,
+  GIT_SORT_COLUMN.changed,
+  GIT_SORT_COLUMN.changes,
+  GIT_SORT_COLUMN.trend,
 ];
 
 /** The separator between a namespace and a name in the qualified name of a type
@@ -404,3 +417,14 @@ export const GIT_HISTORY_LATEST = 5;
 export const GIT_AUTHOR_SEPARATOR = " · ";
 /** The first characters of a commit hash that are shown. */
 export const GIT_HASH_SHOWN = 7;
+
+/** The command that sums up the history of the symbols of a file. */
+export const GIT_SYMBOLS_COMMAND = "git_history.symbols";
+/** The custom property that carries the height of a bar of the trend (0 to 1) into the style sheet. */
+export const TREND_BAR_VAR = "--trend-bar";
+/** The weight of a month in the order by the trend: the newer, the heavier (the oldest weighs 1). */
+export const TREND_WEIGHT_STEP = 1;
+/** Added to the key of the widths of the member table while it has the columns of the history. */
+export const GIT_KEY = "-git";
+/** Separates the months in the label of the trend. */
+export const TREND_JOIN = ", ";

@@ -5,7 +5,7 @@ import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import type { MessageKey } from "../../shared/i18n/i18n";
 import { cx } from "../../shared/ui/cx";
-import { createTableColumns } from "../../shared/table/columns";
+import { createTableColumns, type TableColumns } from "../../shared/table/columns";
 import { SortableTh } from "../../shared/table/SortableTh";
 import { ColumnWidths, ResizableTh } from "../../shared/table/ResizableHead";
 import { showUsages } from "../../shared/navigation/navigation";
@@ -18,8 +18,15 @@ import {
   CC_METRIC,
   CHIP,
   COLUMN_COUNT,
+  GIT_COLUMN_COUNT,
+  GIT_KEY,
+  GIT_SORT_COLUMN,
   MEMBER_COLUMNS,
+  MEMBER_COLUMNS_WITH_GIT,
   MEMBER_COLUMNS_WITH_NOTES,
+  MEMBER_COLUMNS_WITH_NOTES_AND_GIT,
+  TREND_BAR_VAR,
+  TREND_JOIN,
   MEMBER_TABLE_KEY,
   NOTES_COLUMN,
   MISSING,
@@ -41,9 +48,11 @@ import {
 import { memberTarget } from "./annotate";
 import { lineRange, metricValue } from "./format";
 import { KindBadge } from "./KindBadge";
+import { createMemberHistory, type ActivityById, type MemberActivity } from "./memberHistory";
 import { tipFor } from "./metrics";
 import { pressColumn, tableRows } from "./memberSort";
 import { ratingClass } from "./ratingClass";
+import { ago } from "../projects/format";
 import { Code } from "../../shared/code/Code";
 import { BareButton } from "../../shared/ui/Button";
 import type { MemberRow, SymbolInfo, Thresholds } from "./types";
@@ -72,14 +81,17 @@ function Notes(props: { row: MemberRow }) {
 }
 
 /** The text of the notes and tasks of a member, under its row, while the switch is on. */
-function Under(props: { row: MemberRow }) {
+function Under(props: { row: MemberRow; git: boolean }) {
   const items = () => annotationTexts().get(targetKey(props.row.kind, props.row.qualified_name));
   return (
     <Show when={showAnnotationText() && items()?.length}>
       <tr>
         <td
           class={styles.inline}
-          colSpan={annotationsAvailable() === false ? COLUMN_COUNT - 1 : COLUMN_COUNT}
+          colSpan={
+            (annotationsAvailable() === false ? COLUMN_COUNT - 1 : COLUMN_COUNT) +
+            (props.git ? GIT_COLUMN_COUNT : 0)
+          }
         >
           <InlineText items={items() ?? []} />
         </td>
@@ -132,7 +144,58 @@ function MeasureCells(props: { row: MemberRow }) {
   );
 }
 
-function Row(props: { row: MemberRow; path: string; onPick: (row: MemberRow) => void }) {
+/** The bars of the changes of the last 12 months, the oldest at the left; a month without a change
+ * is a thin line. The height is set through a custom property, the numbers are in the label. */
+function Trend(props: { months: readonly number[] }) {
+  const most = () => Math.max(1, ...props.months);
+  return (
+    <span
+      class={styles.trend}
+      role="img"
+      aria-label={t(I18N_KEYS.EXPLORER_TREND_LABEL, { months: props.months.join(TREND_JOIN) })}
+    >
+      <For each={props.months}>
+        {(changes) => (
+          <span
+            class={cx(styles.bar_, changes === 0 && styles.none)}
+            style={{ [TREND_BAR_VAR]: String(changes / most()) }}
+          />
+        )}
+      </For>
+    </span>
+  );
+}
+
+/** The three cells of the Git history of a member: when it changed last, how often in 12 months
+ * and the trend. A member the history knows nothing of shows the dash. */
+function GitCells(props: { activity: MemberActivity | undefined }) {
+  return (
+    <>
+      <td class={styles.number}>
+        {props.activity?.last == null
+          ? MISSING
+          : ago(props.activity.last, Date.now(), currentLanguage())}
+      </td>
+      <td class={styles.number}>
+        {props.activity === undefined
+          ? MISSING
+          : metricValue(props.activity.changes, currentLanguage())}
+      </td>
+      <td>
+        <Show when={props.activity} fallback={MISSING}>
+          {(found) => <Trend months={found().months} />}
+        </Show>
+      </td>
+    </>
+  );
+}
+
+function Row(props: {
+  row: MemberRow;
+  path: string;
+  activity: ActivityById | null;
+  onPick: (row: MemberRow) => void;
+}) {
   const row = () => props.row;
   const critical = () => countersFor(memberTarget(row()))?.critical ?? false;
   return (
@@ -154,8 +217,11 @@ function Row(props: { row: MemberRow; path: string; onPick: (row: MemberRow) => 
           </Show>
         </td>
         <MeasureCells row={row()} />
+        <Show when={props.activity}>
+          {(found) => <GitCells activity={found().get(row().id)} />}
+        </Show>
       </tr>
-      <Under row={row()} />
+      <Under row={row()} git={props.activity !== null} />
     </>
   );
 }
@@ -180,11 +246,23 @@ function Chips(props: { chip: ChipId; onChip: (chip: ChipId) => void }) {
 
 const plainColumns = createTableColumns(MEMBER_TABLE_KEY, MEMBER_COLUMNS);
 const noteColumns = createTableColumns(MEMBER_TABLE_KEY + NOTES_COLUMN, MEMBER_COLUMNS_WITH_NOTES);
-/** The widths of the columns: the notes column is there only while the annotations are. */
-const columns = () => (annotationsAvailable() === false ? plainColumns : noteColumns);
+const plainGitColumns = createTableColumns(MEMBER_TABLE_KEY + GIT_KEY, MEMBER_COLUMNS_WITH_GIT);
+const noteGitColumns = createTableColumns(
+  MEMBER_TABLE_KEY + NOTES_COLUMN + GIT_KEY,
+  MEMBER_COLUMNS_WITH_NOTES_AND_GIT,
+);
+/** The widths of the columns: the notes column is there only while the annotations are, the
+ * columns of the history only while the project reads its Git history. */
+function columnsFor(git: boolean) {
+  if (git) {
+    return annotationsAvailable() === false ? plainGitColumns : noteGitColumns;
+  }
+  return annotationsAvailable() === false ? plainColumns : noteColumns;
+}
 
 /** The head of a column that sorts the table when it is pressed. */
 function SortHead(props: {
+  columns: TableColumns;
   column: SortColumn;
   label: MessageKey;
   number?: boolean;
@@ -193,7 +271,7 @@ function SortHead(props: {
   const current = () => memberSort();
   return (
     <SortableTh
-      columns={columns()}
+      columns={props.columns}
       id={props.column}
       label={t(props.label)}
       class={props.number ? styles.number : undefined}
@@ -204,33 +282,124 @@ function SortHead(props: {
   );
 }
 
-function Head(props: { thresholds: Thresholds | null }) {
+/** The heads of the columns that the Git history adds. */
+function GitHeads(props: { columns: TableColumns }) {
+  return (
+    <>
+      <SortHead
+        columns={props.columns}
+        column={GIT_SORT_COLUMN.changed}
+        label={I18N_KEYS.EXPLORER_COLUMN_CHANGED}
+        tip={t(I18N_KEYS.EXPLORER_COLUMN_CHANGED_TIP)}
+        number
+      />
+      <SortHead
+        columns={props.columns}
+        column={GIT_SORT_COLUMN.changes}
+        label={I18N_KEYS.EXPLORER_COLUMN_CHANGES}
+        tip={t(I18N_KEYS.EXPLORER_COLUMN_CHANGES_TIP)}
+        number
+      />
+      <SortHead
+        columns={props.columns}
+        column={GIT_SORT_COLUMN.trend}
+        label={I18N_KEYS.EXPLORER_COLUMN_TREND}
+        tip={t(I18N_KEYS.EXPLORER_COLUMN_TREND_TIP)}
+      />
+    </>
+  );
+}
+
+/** The heads of the columns of measures: complexity, usages and lines. */
+function MeasureHeads(props: { columns: TableColumns; thresholds: Thresholds | null }) {
+  return (
+    <>
+      <SortHead
+        columns={props.columns}
+        column={SORT_COLUMN.complexity}
+        label={I18N_KEYS.EXPLORER_COLUMN_COMPLEXITY}
+        tip={tipFor(CC_METRIC, I18N_KEYS.EXPLORER_COLUMN_COMPLEXITY_TIP, props.thresholds)}
+        number
+      />
+      <SortHead
+        columns={props.columns}
+        column={SORT_COLUMN.usages}
+        label={I18N_KEYS.EXPLORER_COLUMN_USES}
+        tip={t(I18N_KEYS.EXPLORER_COLUMN_USES_TIP)}
+        number
+      />
+      <SortHead
+        columns={props.columns}
+        column={SORT_COLUMN.lines}
+        label={I18N_KEYS.EXPLORER_COLUMN_LINES}
+        number
+      />
+    </>
+  );
+}
+
+function Head(props: { thresholds: Thresholds | null; git: boolean }) {
+  const cols = () => columnsFor(props.git);
   return (
     <thead>
       <tr>
-        <SortHead column={SORT_COLUMN.name} label={I18N_KEYS.EXPLORER_COLUMN_NAME} />
+        <SortHead
+          columns={cols()}
+          column={SORT_COLUMN.name}
+          label={I18N_KEYS.EXPLORER_COLUMN_NAME}
+        />
         <Show when={annotationsAvailable() !== false}>
-          <ResizableTh columns={columns()} id={NOTES_COLUMN} name={t(I18N_KEYS.ANNOTATIONS_COLUMN)}>
+          <ResizableTh columns={cols()} id={NOTES_COLUMN} name={t(I18N_KEYS.ANNOTATIONS_COLUMN)}>
             {t(I18N_KEYS.ANNOTATIONS_COLUMN)}
           </ResizableTh>
         </Show>
-        <SortHead column={SORT_COLUMN.signature} label={I18N_KEYS.EXPLORER_COLUMN_SIGNATURE} />
-        <SortHead column={SORT_COLUMN.access} label={I18N_KEYS.EXPLORER_COLUMN_ACCESS} />
         <SortHead
-          column={SORT_COLUMN.complexity}
-          label={I18N_KEYS.EXPLORER_COLUMN_COMPLEXITY}
-          tip={tipFor(CC_METRIC, I18N_KEYS.EXPLORER_COLUMN_COMPLEXITY_TIP, props.thresholds)}
-          number
+          columns={cols()}
+          column={SORT_COLUMN.signature}
+          label={I18N_KEYS.EXPLORER_COLUMN_SIGNATURE}
         />
         <SortHead
-          column={SORT_COLUMN.usages}
-          label={I18N_KEYS.EXPLORER_COLUMN_USES}
-          tip={t(I18N_KEYS.EXPLORER_COLUMN_USES_TIP)}
-          number
+          columns={cols()}
+          column={SORT_COLUMN.access}
+          label={I18N_KEYS.EXPLORER_COLUMN_ACCESS}
         />
-        <SortHead column={SORT_COLUMN.lines} label={I18N_KEYS.EXPLORER_COLUMN_LINES} number />
+        <MeasureHeads columns={cols()} thresholds={props.thresholds} />
+        <Show when={props.git}>
+          <GitHeads columns={cols()} />
+        </Show>
       </tr>
     </thead>
+  );
+}
+
+/** The table of the members: the columns of the history are there while `history` is. */
+function Rows(props: {
+  info: SymbolInfo;
+  thresholds: Thresholds | null;
+  history: ActivityById | null;
+  rows: readonly MemberRow[];
+  onPick: (row: MemberRow) => void;
+}) {
+  const columns = () => columnsFor(props.history !== null);
+  return (
+    <div class={styles.scroll}>
+      <table {...columns().attrs()}>
+        <ColumnWidths columns={columns()} />
+        <Head thresholds={props.thresholds} git={props.history !== null} />
+        <tbody>
+          <For each={props.rows}>
+            {(row) => (
+              <Row
+                row={row}
+                path={props.info.path}
+                activity={props.history}
+                onPick={props.onPick}
+              />
+            )}
+          </For>
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -241,7 +410,8 @@ export function MemberTable(props: {
   thresholds: Thresholds | null;
   onPick: (row: MemberRow) => void;
 }) {
-  const rows = () => tableRows(props.info.members, memberChip(), memberSort());
+  const history = createMemberHistory(() => props.info);
+  const rows = () => tableRows(props.info.members, memberChip(), memberSort(), history());
   return (
     <div class={styles.table}>
       <div class={styles.bar} role="tablist">
@@ -259,17 +429,13 @@ export function MemberTable(props: {
         when={props.info.members.length > 0}
         fallback={<p class={styles.empty}>{t(I18N_KEYS.EXPLORER_NO_MEMBERS)}</p>}
       >
-        <div class={styles.scroll}>
-          <table {...columns().attrs()}>
-            <ColumnWidths columns={columns()} />
-            <Head thresholds={props.thresholds} />
-            <tbody>
-              <For each={rows()}>
-                {(row) => <Row row={row} path={props.info.path} onPick={props.onPick} />}
-              </For>
-            </tbody>
-          </table>
-        </div>
+        <Rows
+          info={props.info}
+          thresholds={props.thresholds}
+          history={history()}
+          rows={rows()}
+          onPick={props.onPick}
+        />
       </Show>
     </div>
   );

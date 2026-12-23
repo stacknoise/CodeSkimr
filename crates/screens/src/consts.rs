@@ -41,6 +41,19 @@ pub const GIT_FILE_LIMIT_STANDARD: u32 = 100;
 pub const GIT_FILE_LIMIT_MAX: u32 = 500;
 /// The longest path `git_history.file` accepts, in characters.
 pub const GIT_PATH_MAX_CHARS: usize = 1000;
+/// Id of the command that sums up the history of the symbols of one file (ADR 0263).
+pub const GIT_HISTORY_SYMBOLS: &str = "git_history.symbols";
+/// Title key of `git_history.symbols`.
+pub const GIT_HISTORY_SYMBOLS_TITLE: &str = i18n::COMMAND_GIT_HISTORY_SYMBOLS_TITLE;
+/// Description key of `git_history.symbols`.
+pub const GIT_HISTORY_SYMBOLS_DESCRIPTION: &str = i18n::COMMAND_GIT_HISTORY_SYMBOLS_DESCRIPTION;
+/// The most symbols `git_history.symbols` sums up in one call; the rest is left out.
+pub const GIT_SYMBOLS_MAX: usize = 500;
+/// How many months `git_history.symbols` counts back, one figure for each.
+pub const GIT_SYMBOL_MONTHS: usize = 12;
+/// The length of a month in `git_history.symbols`, in seconds: 30 days, like the depth of the
+/// reading of the history.
+pub const GIT_MONTH_SECONDS: i64 = 2_592_000;
 /// Id of the command that changes them.
 pub const GIT_HISTORY_SET: &str = "git_history.set";
 /// Title key of `git_history.set`.

@@ -235,3 +235,33 @@ fn the_lines_of_a_symbol_leave_out_a_commit_without_known_lines() {
     assert_eq!(found["approximate"], true);
     assert_eq!(found["commits"].as_array().map(Vec::len), Some(0));
 }
+
+#[test]
+fn the_history_of_symbols_is_empty_while_off_and_holds_no_author_while_on() {
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    let symbols = json!([{ "id": 4, "first_line": 1, "last_line": 9 }]);
+    let input = json!({ "project": id, "path": "src/a.rs", "symbols": symbols });
+    let off = fixture.call("git_history.symbols", input.clone()).unwrap();
+    assert_eq!(off["enabled"], false);
+    assert_eq!(off["symbols"].as_array().map(Vec::len), Some(0));
+    with_one_commit(&fixture, id);
+    let on = fixture.call("git_history.symbols", input).unwrap();
+    assert_eq!(on["enabled"], true);
+    assert_eq!(on["symbols"][0]["id"], 4);
+    assert_eq!(
+        on["symbols"][0]["last"],
+        serde_json::Value::Null,
+        "lines unknown"
+    );
+    assert_eq!(
+        on["symbols"][0]["months"].as_array().map(Vec::len),
+        Some(12)
+    );
+    let text = on.to_string();
+    assert!(!text.contains("Canary") && !text.contains("canary@") && !text.contains("P-"));
+    let bad = json!({ "project": id, "path": "", "symbols": [] });
+    assert_eq!(fixture.call("git_history.symbols", bad), Err("PRJ-117"));
+    let unknown = json!({ "project": 999, "path": "a", "symbols": [] });
+    assert_eq!(fixture.call("git_history.symbols", unknown), Err("PRJ-201"));
+}
