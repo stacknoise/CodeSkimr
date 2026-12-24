@@ -151,3 +151,15 @@ fn a_snapshot_whose_writer_did_not_count_has_no_number() {
     store.persist(scan()).unwrap();
     assert_eq!(store.latest_state(PROJECT).unwrap().ambiguous_places, None);
 }
+
+#[test]
+fn the_ambiguous_places_of_a_snapshot_are_counted_from_its_references() {
+    let store = registered_store();
+    let mut counted = scan();
+    counted.ambiguous_places = Some(4);
+    store.persist(counted).unwrap();
+    let snapshot = SnapshotId::new(FIRST);
+    // Verified references leave no place that level 2 has not checked.
+    store.replace_level2(verified_in_two()).unwrap();
+    assert_eq!(store.ambiguous_places_of(snapshot).unwrap(), Some(0));
+}

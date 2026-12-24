@@ -280,11 +280,7 @@ fn holders(conn: &Connection, change: &Level2Replacement) -> StorageResult<Holde
 /// of the scan counted level 1 alone, so without this the notice of the UI would still tell the
 /// number from before level 2 (ADR 0086).
 fn recount_ambiguous(conn: &Connection, snapshot: i64) -> StorageResult<()> {
-    let places: i64 = conn.query_row(
-        sql::AMBIGUOUS_PLACES_COUNT,
-        params![snapshot, Confidence::Probable.label()],
-        |row| row.get(0),
-    )?;
+    let places = i64::try_from(ambiguous_places(conn, snapshot)?).unwrap_or(i64::MAX);
     let code = ErrorCode::AmbiguousReference.id();
     conn.execute(sql::SNAPSHOT_AMBIGUOUS_SET, params![places, snapshot])?;
     conn.execute(sql::WARNING_DELETE, params![snapshot, code])?;
@@ -292,6 +288,16 @@ fn recount_ambiguous(conn: &Connection, snapshot: i64) -> StorageResult<()> {
         conn.execute(sql::WARNING_INSERT, params![snapshot, code, places])?;
     }
     Ok(())
+}
+
+/// How many places of the snapshot have several probable references that no indexer checked.
+pub(crate) fn ambiguous_places(conn: &Connection, snapshot: i64) -> StorageResult<u64> {
+    let places: i64 = conn.query_row(
+        sql::AMBIGUOUS_PLACES_COUNT,
+        params![snapshot, Confidence::Probable.label()],
+        |row| row.get(0),
+    )?;
+    Ok(u64::try_from(places).unwrap_or(0))
 }
 
 /// Builds the read models of `snapshot` again and writes its totals, and counts its ambiguous
