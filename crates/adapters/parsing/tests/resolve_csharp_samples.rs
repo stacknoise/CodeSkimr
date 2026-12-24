@@ -156,7 +156,7 @@ mod named_arguments {
 
     #[test]
     fn a_label_of_a_creation_without_a_type_takes_the_type_from_where_it_stands() {
-        // The body of a method that returns `Item` (ADR 0285).
+        // The body of a method that returns `Item` (ADR 0286).
         assert_eq!(targets_at(12, 41).len(), 1);
         assert!(targets_at(12, 41)[0].ends_with("Item.Flag"));
     }
@@ -173,7 +173,7 @@ mod named_arguments {
     }
 }
 
-/// Where a `new(..)` stands tells its type, and a property in front of a member types it (ADR 0285).
+/// Where a `new(..)` stands tells its type, and a property in front of a member types it (ADR 0286).
 #[cfg(test)]
 mod target_typed {
     use codeskimr_domain::Confidence;

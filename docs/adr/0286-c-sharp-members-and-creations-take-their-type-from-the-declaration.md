@@ -1,4 +1,4 @@
-# 0285 – C# members and creations take their type from the declaration
+# 0286 – C# members and creations take their type from the declaration
 
 Status: proposed (issue #2114 area; follows ADR 0231, 0276 and 0283; the product owner asked to resolve what can be resolved of the C# places that stay open after level 2, 2026-12-24). Label `blueprint-change`: new captures in the C# pack and a change of the type reported by its symbols.
 

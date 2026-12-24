@@ -137,7 +137,7 @@ mod tests {
         // type: the call is never also a usage of the unrelated `IWriter.Open`.
         let writer = lines(&receiver_usages("IWriter.Open"));
         // The call on the result of `Make()` (0-based line 31) is typed by its return type
-        // (ADR 0285), so it is no usage of `IWriter.Open` either.
+        // (ADR 0286), so it is no usage of `IWriter.Open` either.
         assert_eq!(writer, Vec::<u32>::new());
         let reader = lines(&receiver_usages("IReader.Open"));
         assert_eq!(reader, [22, 23, 24, 25, 26, 27, 28, 29, 30, 31]);
@@ -260,7 +260,7 @@ mod tests {
         let direct = receiver_usages_in("records.cs", "Entry.IsActive");
         assert!(direct.contains(&(15, Confidence::Certain)));
         let chain = receiver_usages_in("records.cs", "Settings.Enabled");
-        // `h.Settings.Enabled`: the property `Settings` reports its type (ADR 0285).
+        // `h.Settings.Enabled`: the property `Settings` reports its type (ADR 0286).
         assert!(chain.iter().all(|(_, c)| *c == Confidence::Certain));
         // `d.Exists(p)` on a receiver of unknown type (0-based line 50) is never certain.
         let unknown = receiver_usages_in("records.cs", "IDisk.Exists");

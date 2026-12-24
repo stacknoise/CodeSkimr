@@ -219,7 +219,7 @@
 ; `new(..)` without a type: the type is unknown, so the label stays a probable read of every property of that name.
 (implicit_object_creation_expression
   (argument_list (argument name: (identifier) @name))) @reference.read
-; The type of a `new(..)` follows from where it stands (ADR 0285): the return type of a method or
+; The type of a `new(..)` follows from where it stands (ADR 0286): the return type of a method or
 ; property whose body it is, or the declared type of the variable it initialises. In a collection
 ; expression `[new(..), ..]` it is the element type of an array or of a type with one type argument.
 (method_declaration
