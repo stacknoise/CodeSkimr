@@ -288,11 +288,11 @@ fn the_list_can_be_cut_by_path_kind_and_page() {
     let mut ask = query(FIRST, &all);
     ask.path_prefix = Some("src/other");
     let page = store.candidates(&ask).unwrap();
-    assert!(page.items.is_empty());
+    assert_eq!(page.items.len(), 0);
     assert_eq!(page.counts.missing, 0);
     let mut ask = query(FIRST, &all);
     ask.kinds = &[SymbolKind::Class];
-    assert!(store.candidates(&ask).unwrap().items.is_empty());
+    assert_eq!(store.candidates(&ask).unwrap().items.len(), 0);
     let mut ask = query(FIRST, &all);
     ask.limit = 1;
     ask.offset = 1;
