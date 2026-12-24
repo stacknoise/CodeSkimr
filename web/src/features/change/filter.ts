@@ -12,6 +12,9 @@ export interface RowFacts {
   visibility: string | null;
   /** How many usages are not touched; 0 for a row without a checklist. */
   open: number;
+  /** Whether an older one of several target snapshots alone has the symbol; left out in the
+   * view that does not know it (the server has filtered that list already). */
+  between?: boolean;
 }
 
 /** What the user chose in the filter row. */
@@ -21,6 +24,8 @@ export interface ChangeFilter {
   kind: string;
   onlyPublic: boolean;
   onlyOpen: boolean;
+  /** Only the symbols that an older one of several target snapshots has (ADR 0278). */
+  inBetween: boolean;
 }
 
 /** The filter that lets every row pass. */
@@ -30,6 +35,7 @@ export const NO_FILTER: ChangeFilter = {
   kind: FILTER_ALL,
   onlyPublic: false,
   onlyOpen: false,
+  inBetween: false,
 };
 
 const [filter, setFilter] = createSignal<ChangeFilter>(NO_FILTER);
@@ -52,6 +58,7 @@ export function isFiltering(chosen: ChangeFilter, withOpen: boolean): boolean {
     chosen.cause !== FILTER_ALL ||
     chosen.kind !== FILTER_ALL ||
     chosen.onlyPublic ||
+    chosen.inBetween ||
     (withOpen && chosen.onlyOpen)
   );
 }
@@ -65,7 +72,8 @@ export function passes(facts: RowFacts, chosen: ChangeFilter, withOpen: boolean)
     (chosen.cause === FILTER_ALL || facts.cause === chosen.cause) &&
     (chosen.kind === FILTER_ALL || facts.kind === chosen.kind) &&
     (!chosen.onlyPublic || facts.visibility === VISIBILITY_PUBLIC) &&
-    (!withOpen || !chosen.onlyOpen || facts.open > 0)
+    (!withOpen || !chosen.onlyOpen || facts.open > 0) &&
+    (!chosen.inBetween || facts.between !== false)
   );
 }
 
@@ -79,6 +87,7 @@ export function filterInput(chosen: ChangeFilter): Record<string, string | boole
     ...(chosen.kind === FILTER_ALL ? {} : { kind: chosen.kind }),
     ...(chosen.onlyPublic ? { public_only: true } : {}),
     ...(chosen.onlyOpen ? { only_open: true } : {}),
+    ...(chosen.inBetween ? { only_in_between: true } : {}),
   };
 }
 

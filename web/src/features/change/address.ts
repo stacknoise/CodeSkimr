@@ -41,6 +41,7 @@ export function readChangeAddress(query: URLSearchParams = readQuery()): ChangeA
       kind: query.get(ADDRESS.kind) ?? FILTER_ALL,
       onlyPublic: query.get(ADDRESS.onlyPublic) === ADDRESS_ON,
       onlyOpen: query.get(ADDRESS.onlyOpen) === ADDRESS_ON,
+      inBetween: query.get(ADDRESS.inBetween) === ADDRESS_ON,
     },
     picked: {
       base: scanOf(query.get(ADDRESS.base)),
@@ -73,6 +74,7 @@ export function writeChangeAddress(now: ChangeAddress): void {
     [ADDRESS.kind]: unlessAll(now.filter.kind),
     [ADDRESS.onlyPublic]: onText(now.filter.onlyPublic),
     [ADDRESS.onlyOpen]: onText(now.filter.onlyOpen),
+    [ADDRESS.inBetween]: onText(now.filter.inBetween),
     [ADDRESS.base]: asText(now.picked.base),
     [ADDRESS.target]: asText(now.picked.target),
     [ADDRESS.more]:

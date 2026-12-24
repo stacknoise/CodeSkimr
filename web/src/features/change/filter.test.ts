@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FILTER_ALL } from "./consts";
-import { isFiltering, kindsOf, NO_FILTER, passes, type RowFacts } from "./filter";
+import { filterInput, isFiltering, kindsOf, NO_FILTER, passes, type RowFacts } from "./filter";
 
 const FACTS: RowFacts = {
   cause: "changed",
@@ -14,6 +14,16 @@ describe("filter of the symbols", () => {
   it("lets everything pass without a choice", () => {
     expect(passes(FACTS, NO_FILTER, true)).toBe(true);
     expect(isFiltering(NO_FILTER, true)).toBe(false);
+  });
+
+  it("keeps only the symbols of an older target with the filter in between, and the server sends it (ADR 0278)", () => {
+    const chosen = { ...NO_FILTER, inBetween: true };
+    expect(isFiltering(chosen, false)).toBe(true);
+    expect(passes({ ...FACTS, between: true }, chosen, false)).toBe(true);
+    expect(passes({ ...FACTS, between: false }, chosen, false)).toBe(false);
+    expect(passes(FACTS, chosen, true)).toBe(true);
+    expect(filterInput(chosen)).toEqual({ only_in_between: true });
+    expect(filterInput(NO_FILTER)).toEqual({});
   });
 
   it("searches anywhere in the qualified name, ignoring case and blanks around", () => {

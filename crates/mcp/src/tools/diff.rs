@@ -104,6 +104,7 @@ impl Tools {
             base,
             target: args.target.map(SnapshotId::new),
             more_targets: args.more_snapshots(),
+            only_in_between: args.in_between == Some(true),
             with_impact: true,
             filter: args.change_filter()?,
             window: Some(ListWindow {

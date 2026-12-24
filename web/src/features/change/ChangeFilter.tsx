@@ -4,6 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
 import { KIND_LETTER, KIND_LETTER_OTHER } from "../explorer/consts";
 import { CAUSE_CHOICES, FILTER_ALL, FILTER_FIELD_ID, KIND_JOIN } from "./consts";
+import { changePicked } from "./change";
 import { changeFilter, isFiltering, patchFilter, resetFilter } from "./filter";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { BareButton, Button } from "../../shared/ui/Button";
@@ -90,6 +91,7 @@ function Choices(props: { kinds: readonly string[] }) {
 
 /** The yes-or-no filters and the button that clears the filter. */
 function Toggles(props: { withOpen: boolean }) {
+  const several = () => (changePicked().more ?? []).length > 0;
   return (
     <>
       <Toggle
@@ -102,6 +104,12 @@ function Toggles(props: { withOpen: boolean }) {
         on={props.withOpen && changeFilter().onlyOpen}
         onToggle={(onlyOpen) => patchFilter({ onlyOpen })}
         unavailable={props.withOpen ? undefined : t(I18N_KEYS.CHANGE_VIEW_FILTER_ONLY_OPEN_OFF)}
+      />
+      <Toggle
+        label={t(I18N_KEYS.CHANGE_VIEW_FILTER_IN_BETWEEN)}
+        on={several() && changeFilter().inBetween}
+        onToggle={(inBetween) => patchFilter({ inBetween })}
+        unavailable={several() ? undefined : t(I18N_KEYS.CHANGE_VIEW_FILTER_IN_BETWEEN_OFF)}
       />
       <Button
         disabled={!isFiltering(changeFilter(), props.withOpen)}
