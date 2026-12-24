@@ -438,3 +438,23 @@ fn two_rust_modules_with_one_short_name_keep_their_own_entries() {
     let layers = build(&[], &nodes, &[]);
     assert_eq!(layers[0].namespaces.len(), 2);
 }
+
+#[test]
+fn a_namespace_symbol_with_the_short_name_of_a_rust_file_shares_its_entry() {
+    const SHORT: &str = "crates::domain::access";
+    let nodes = [
+        rust(
+            1,
+            SymbolKind::Module,
+            "crates::domain::src::access",
+            None,
+            Some(SHORT),
+        ),
+        counted(rust(2, SymbolKind::Namespace, SHORT, None, None), 1),
+    ];
+    let layers = build(&[], &nodes, &[]);
+    let spaces = &layers[0].namespaces;
+    assert_eq!(spaces.len(), 1);
+    assert_eq!(spaces[0].module.as_ref().unwrap().id, 1);
+    assert_eq!(spaces[0].holders[0].id, 2);
+}
