@@ -1,6 +1,6 @@
 # 0288 – C++ and Ruby names start at the namespace, not at the file
 
-Status: proposed (Anton chose the direction on a decision card on 2026-12-24, option "C++ und Ruby umstellen"; the ADR itself waits for his acceptance)
+Status: accepted (Anton, 2026-12-24, decision card in the project thread "Namensräume statt Dateipfad im Explorer prüfen", option "Annehmen"; the switch is merged with package 4 of ADR 0287)
 
 Amends ADR 0036 for C++ and Ruby: the pack key `file_in_names` becomes `false` for both.
 
