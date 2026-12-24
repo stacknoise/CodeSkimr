@@ -363,3 +363,78 @@ fn a_layer_that_lists_the_root_holds_the_types_outside_every_namespace() {
         .collect();
     assert_eq!(held, [("Loose", 1), ("Domain", 1)]);
 }
+
+/// A Rust symbol; a file module has the scope that the names inside it start with (ADR 0052).
+fn rust(
+    id: u64,
+    kind: SymbolKind,
+    qualified: &str,
+    parent: Option<u64>,
+    scope: Option<&str>,
+) -> OutlineNode {
+    let name = qualified.rsplit("::").next().unwrap_or(qualified);
+    OutlineNode {
+        language: LanguageId::new("rust").unwrap(),
+        member_scope: scope.map(str::to_owned),
+        ..node(id, kind, name, qualified, parent)
+    }
+}
+
+#[test]
+fn the_code_and_the_inline_tests_of_a_rust_file_share_one_namespace_entry() {
+    const SHORT: &str = "crates::domain::access";
+    let nodes = [
+        rust(
+            1,
+            SymbolKind::Module,
+            "crates::domain::src::access",
+            None,
+            Some(SHORT),
+        ),
+        rust(
+            2,
+            SymbolKind::Struct,
+            "crates::domain::access::Permission",
+            Some(1),
+            None,
+        ),
+        counted(
+            rust(
+                3,
+                SymbolKind::Namespace,
+                "crates::domain::access::tests",
+                Some(1),
+                None,
+            ),
+            2,
+        ),
+    ];
+    let layers = build(&[], &nodes, &[]);
+    let spaces = &layers[0].namespaces;
+    let names: Vec<&str> = spaces.iter().map(|s| s.name.as_str()).collect();
+    assert_eq!(names, [SHORT, "crates::domain::access::tests"]);
+    assert_eq!(spaces[0].module.as_ref().unwrap().id, 1);
+    assert_eq!(spaces[0].types[0].name, "Permission");
+}
+
+#[test]
+fn two_rust_modules_with_one_short_name_keep_their_own_entries() {
+    let nodes = [
+        rust(
+            1,
+            SymbolKind::Module,
+            "crates::app::src::lib",
+            None,
+            Some("crates::app"),
+        ),
+        rust(
+            2,
+            SymbolKind::Module,
+            "crates::app::src::main",
+            None,
+            Some("crates::app"),
+        ),
+    ];
+    let layers = build(&[], &nodes, &[]);
+    assert_eq!(layers[0].namespaces.len(), 2);
+}
