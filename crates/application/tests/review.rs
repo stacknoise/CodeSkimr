@@ -176,7 +176,7 @@ fn changed_to(states: &MemoryStates, mutate: impl FnOnce(&mut SymbolState)) {
 fn both_ticked(fixture: &Fixture, states: &MemoryStates, items: &[ItemTarget]) {
     for item in items {
         let tick = tick(item.clone(), ItemState::Checked);
-        set_state(reads(fixture, states), fixture, Some(NEWEST), tick).unwrap();
+        set_state(reads(fixture, states), fixture, NEWEST, tick).unwrap();
     }
 }
 
@@ -191,13 +191,7 @@ fn a_tick_holds_until_the_content_or_the_signature_changes() {
     ]);
     both_ticked(&fixture, &states, &items);
     let at = |fixture: &Fixture| {
-        view(
-            reads(fixture, &states),
-            fixture,
-            (PROJECT, REVIEW),
-            Some(NEWEST),
-        )
-        .unwrap()
+        view(reads(fixture, &states), fixture, (PROJECT, REVIEW), NEWEST).unwrap()
     };
     assert_eq!(at(&fixture).progress.checked, 2);
 
@@ -232,7 +226,7 @@ fn a_symbol_that_is_gone_is_shown_as_gone_and_never_as_checked() {
     let ticked = set_state(
         reads(&fixture, &states),
         &fixture,
-        Some(NEWEST),
+        NEWEST,
         tick(target("Shop.Cart.add"), ItemState::Checked),
     )
     .unwrap();
@@ -243,7 +237,7 @@ fn a_symbol_that_is_gone_is_shown_as_gone_and_never_as_checked() {
         reads(&fixture, &states),
         &fixture,
         (PROJECT, REVIEW),
-        Some(NEWEST),
+        NEWEST,
     )
     .unwrap();
     assert_eq!(shown.detail.items[0].freshness, Freshness::Gone);
@@ -255,7 +249,7 @@ fn a_symbol_that_is_gone_is_shown_as_gone_and_never_as_checked() {
     let again = set_state(
         reads(&fixture, &states),
         &fixture,
-        Some(NEWEST),
+        NEWEST,
         tick(target("Shop.Cart.add"), ItemState::Checked),
     )
     .unwrap();
@@ -269,7 +263,7 @@ fn a_file_is_checked_by_its_hash_and_open_items_forget_what_they_saw() {
     let ticked = set_state(
         reads(&fixture, &states),
         &fixture,
-        Some(NEWEST),
+        NEWEST,
         tick(file("ci/build.yml"), ItemState::Checked),
     )
     .unwrap();
@@ -280,7 +274,7 @@ fn a_file_is_checked_by_its_hash_and_open_items_forget_what_they_saw() {
         reads(&fixture, &states),
         &fixture,
         (PROJECT, REVIEW),
-        Some(NEWEST),
+        NEWEST,
     )
     .unwrap();
     assert_eq!(shown.detail.items[0].freshness, Freshness::ChangedContent);
@@ -288,7 +282,7 @@ fn a_file_is_checked_by_its_hash_and_open_items_forget_what_they_saw() {
     let later = set_state(
         reads(&fixture, &states),
         &fixture,
-        Some(NEWEST),
+        NEWEST,
         tick(file("ci/build.yml"), ItemState::Later),
     )
     .unwrap();
@@ -296,17 +290,13 @@ fn a_file_is_checked_by_its_hash_and_open_items_forget_what_they_saw() {
 }
 
 #[test]
-fn before_the_first_scan_nothing_is_compared_and_an_unknown_item_has_its_own_code() {
+fn an_unknown_item_has_its_own_code() {
     let fixture = fixture(&[target("Shop.Cart.add")]);
     let states = MemoryStates::default();
-    let shown = view(reads(&fixture, &states), &fixture, (PROJECT, REVIEW), None).unwrap();
-    assert_eq!(shown.snapshot, None);
-    assert_eq!(shown.progress.total, 1);
-
     let error = set_state(
         reads(&fixture, &states),
         &fixture,
-        None,
+        NEWEST,
         tick(target("Shop.Cart.unknown"), ItemState::Checked),
     )
     .unwrap_err();

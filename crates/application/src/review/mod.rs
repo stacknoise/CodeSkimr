@@ -8,6 +8,7 @@
 //! - **Changed again means content or signature differs**, the same rule as the alerts of critical
 //!   symbols (`alerts::compare`); a change of layout alone changes nothing.
 //! - **A symbol or file that is gone** is shown as gone, never as checked.
+//! - **A tick of a gone item stays gone**, even if the symbol comes back, until it is ticked again.
 //! - **An item that was never ticked** has nothing to compare and is always current.
 
 use codeskimr_codes::ErrorCode;
@@ -41,8 +42,8 @@ pub struct ReviewView {
     pub detail: ReviewDetail,
     /// How far it is.
     pub progress: Progress,
-    /// The snapshot the items were compared with; `None` before the first scan.
-    pub snapshot: Option<SnapshotId>,
+    /// The snapshot the items were compared with.
+    pub snapshot: SnapshotId,
 }
 
 /// What each of `targets` looks like in `snapshot`, in the order given; `None` for one that the
@@ -106,7 +107,7 @@ pub fn freshness_of(seen: Option<&Seen>, now: Option<&Seen>) -> Freshness {
 }
 
 /// A review with the freshness of every item compared with `snapshot`, the newest one of the
-/// project (`None` before the first scan).
+/// project. A review exists only after a scan, so there is always one.
 ///
 /// # Errors
 /// `PRJ-201`, `RVW-201`, or a coded failure of the `STO` group.
@@ -114,20 +115,18 @@ pub fn view(
     reads: ReviewReads<'_>,
     store: &dyn ReviewStore,
     (project, id): (ProjectId, ReviewId),
-    snapshot: Option<SnapshotId>,
+    snapshot: SnapshotId,
 ) -> Result<ReviewView, CodedError> {
     let mut detail = store.review(project, id)?;
-    if let Some(snapshot) = snapshot {
-        let mut ticked: Vec<&mut ReviewItem> = detail
-            .items
-            .iter_mut()
-            .filter(|item| item.seen.is_some())
-            .collect();
-        let targets: Vec<&ItemTarget> = ticked.iter().map(|item| &item.target).collect();
-        let now = current_state(reads, snapshot, &targets)?;
-        for (item, state) in ticked.iter_mut().zip(now) {
-            item.freshness = freshness_of(item.seen.as_ref(), state.as_ref());
-        }
+    let mut ticked: Vec<&mut ReviewItem> = detail
+        .items
+        .iter_mut()
+        .filter(|item| item.seen.is_some())
+        .collect();
+    let targets: Vec<&ItemTarget> = ticked.iter().map(|item| &item.target).collect();
+    let now = current_state(reads, snapshot, &targets)?;
+    for (item, state) in ticked.iter_mut().zip(now) {
+        item.freshness = freshness_of(item.seen.as_ref(), state.as_ref());
     }
     let progress = progress(&detail.items);
     Ok(ReviewView {
@@ -164,14 +163,14 @@ pub struct Tick {
 pub fn set_state(
     reads: ReviewReads<'_>,
     store: &dyn ReviewStore,
-    snapshot: Option<SnapshotId>,
+    snapshot: SnapshotId,
     tick: Tick,
 ) -> Result<ReviewItem, CodedError> {
     let seen = match tick.state {
-        ItemState::Checked => match snapshot {
-            Some(snapshot) => current_state(reads, snapshot, &[&tick.target])?.remove(0),
-            None => None,
-        },
+        ItemState::Checked => current_state(reads, snapshot, &[&tick.target])?
+            .into_iter()
+            .next()
+            .flatten(),
         ItemState::Open | ItemState::Later => None,
     };
     let freshness = if tick.state == ItemState::Checked && seen.is_none() {
