@@ -1,12 +1,14 @@
 import { For, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { TICKETS_ROUTE } from "../../app/consts";
+import { PROJECTS_ROUTE, TICKETS_ROUTE } from "../../app/consts";
 import { navigate } from "../../app/router";
 import { BareButton } from "../../shared/ui/Button";
 import { Facts } from "../../shared/ui/Facts";
 import { Pill } from "../../shared/ui/Pill";
+import { PROJECT_TAB } from "../projects/consts";
 import { ago, count } from "../projects/format";
+import { selectProject } from "../projects/page";
 import { GIT_AUTHOR_SEPARATOR, GIT_HASH_SHOWN } from "./consts";
 import { createSymbolHistory, type SymbolCommit, type SymbolPlace } from "./symbolCommits";
 import styles from "./SymbolHistory.module.css";
@@ -46,6 +48,23 @@ function Summary(props: { latest: SymbolCommit; total: number; more: boolean }) 
   return <Facts items={items()} />;
 }
 
+/** The hint that the history is off, with the way to the tab of the project settings where it is
+ * switched on. */
+function Off(props: { project: number }) {
+  const open = () => {
+    selectProject(props.project, PROJECT_TAB.git);
+    navigate(PROJECTS_ROUTE.path);
+  };
+  return (
+    <p class={styles.off}>
+      {t(I18N_KEYS.EXPLORER_GIT_OFF)}
+      <BareButton class={styles.link} onClick={open}>
+        {t(I18N_KEYS.EXPLORER_GIT_OFF_OPEN)}
+      </BareButton>
+    </p>
+  );
+}
+
 /** What the Git history says about the selected symbol (mock 122): the source as a chip, when and
  * how often the lines of the symbol changed, and the newest commits. The match is made over the
  * lines of the commits, which the note says. While the project does not read its Git history the
@@ -55,10 +74,7 @@ export function SymbolHistory(props: { place: SymbolPlace }) {
   return (
     <Show when={history()}>
       {(found) => (
-        <Show
-          when={found().enabled}
-          fallback={<p class={styles.off}>{t(I18N_KEYS.EXPLORER_GIT_OFF)}</p>}
-        >
+        <Show when={found().enabled} fallback={<Off project={props.place.project} />}>
           <section class={styles.history} aria-label={t(I18N_KEYS.EXPLORER_GIT_TITLE)}>
             <h3 class={styles.head}>
               {t(I18N_KEYS.EXPLORER_GIT_TITLE)}

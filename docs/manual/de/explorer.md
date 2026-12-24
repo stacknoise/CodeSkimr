@@ -272,7 +272,7 @@ Ist der Git-Verlauf für das Projekt eingeschaltet und gelesen ([Projekte und Sc
 
 ### So öffnen
 
-Öffnen Sie einen Typ im Explorer. Ist der Verlauf an, hat die Tabelle der Mitglieder drei Spalten mehr. Wählen Sie ein Mitglied, steht im Seitenpanel unter „Info“ der Abschnitt „Git-Verlauf“. Ist der Verlauf aus, sagt der Abschnitt das und verweist auf die Einstellungen des Projekts.
+Öffnen Sie einen Typ im Explorer. Ist der Verlauf an, hat die Tabelle der Mitglieder drei Spalten mehr. Wählen Sie ein Mitglied, steht im Seitenpanel unter „Info“ der Abschnitt „Git-Verlauf“. Ist der Verlauf aus, sagt der Abschnitt das und bietet die Schaltfläche „Einstellungen öffnen“ an, die zum Reiter „Git-Verlauf“ des Projekts führt.
 
 ### Aufbau
 

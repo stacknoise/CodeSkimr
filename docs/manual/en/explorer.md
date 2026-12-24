@@ -272,7 +272,7 @@ If the Git history is switched on for the project and has been read ([Projects a
 
 ### How to open
 
-Open a type in the explorer. If the history is on, the table of the members has three more columns. Select a member, and the side panel shows the section "Git history" under "Info". If the history is off, the section says so and points to the settings of the project.
+Open a type in the explorer. If the history is on, the table of the members has three more columns. Select a member, and the side panel shows the section "Git history" under "Info". If the history is off, the section says so and offers the button "Open settings", which leads to the tab "Git history" of the project.
 
 ### Layout
 

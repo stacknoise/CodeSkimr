@@ -107,6 +107,7 @@ explorer-git-changes-count = { $count }
 explorer-git-changes-more = mehr als { $count }
 explorer-git-none = Kein Commit im gelesenen Verlauf hat diese Zeilen geändert.
 explorer-git-approximate = Die Commits werden dem Symbol über die Zeilen zugeordnet, die sie geändert haben (Näherung): Zeilen, die sich seit einem Commit verschoben haben, können falsch zugeordnet werden. Autoren erscheinen so, wie das Projekt sie anzeigt.
+explorer-git-off-open = Einstellungen öffnen
 explorer-git-off = Git-Verlauf ist aus. Im Reiter Git-Verlauf der Projekteinstellungen einschalten.
 explorer-column-changed = Zuletzt geändert
 explorer-column-changed-tip = Wann ein Commit die Zeilen des Mitglieds zuletzt berührt hat. Über die Zeilen der Commits zugeordnet, also eine Näherung.

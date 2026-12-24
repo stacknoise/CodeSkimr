@@ -22,6 +22,7 @@ const BUTTON_KEYS = [
   "conventions-running",
   "explain-choose",
   "explain-option-ai-setup",
+  "explorer-git-off-open",
   "export-button-busy",
   "instr-conflict-merge",
   "instr-saving",
