@@ -144,6 +144,16 @@ fn stub_events(
     parts: Vec<(u64, String)>,
     hold: u64,
 ) -> TestResult<(String, mpsc::Receiver<String>)> {
+    stub_events_paced(parts, hold, None)
+}
+
+/// Like `stub_events`; with `shown`, the stub sends the next part only after the reader has
+/// shown the one before, so that no two parts arrive in one read, however slow the machine is.
+fn stub_events_paced(
+    parts: Vec<(u64, String)>,
+    hold: u64,
+    shown: Option<mpsc::Receiver<()>>,
+) -> TestResult<(String, mpsc::Receiver<String>)> {
     spawn_stub(move |listener, sender| {
         if let Ok((mut stream, _)) = listener.accept() {
             let Ok(seen) = read_request(&mut stream) else {
@@ -158,11 +168,18 @@ fn stub_events(
                 if stream.write_all(part.as_bytes()).is_err() || stream.flush().is_err() {
                     return;
                 }
+                if let Some(shown) = &shown {
+                    shown.recv_timeout(ACKNOWLEDGE_WAIT).ok();
+                }
             }
             thread::sleep(std::time::Duration::from_millis(hold));
         }
     })
 }
+
+/// How long a paced stub waits for the reader to show a part (a part that shows nothing, as the
+/// last one, lets it run into this wait, so it is short).
+const ACKNOWLEDGE_WAIT: std::time::Duration = std::time::Duration::from_millis(300);
 
 /// One event of a local model with `text` in it.
 fn piece(text: &str, finish: Option<&str>) -> (u64, String) {
@@ -188,9 +205,24 @@ fn shown_while_asking(
     Result<codeskimr_application::ports::AiAnswer, CodedError>,
     Vec<String>,
 ) {
+    shown_while_acknowledging(providers, settings, None)
+}
+
+/// Like `shown_while_asking`; every text that is shown is announced on `announce`.
+fn shown_while_acknowledging(
+    providers: &AiProviders<Store>,
+    settings: &ExplainAi,
+    announce: Option<&mpsc::Sender<()>>,
+) -> (
+    Result<codeskimr_application::ports::AiAnswer, CodedError>,
+    Vec<String>,
+) {
     let mut shown = Vec::new();
     let answer = providers.explain_in_parts(settings, &request(), &mut |text| {
         shown.push(text.to_owned());
+        if let Some(announce) = announce {
+            announce.send(()).ok();
+        }
     });
     (answer, shown)
 }
@@ -342,9 +374,13 @@ fn a_local_model_that_streams_is_shown_part_by_part() -> TestResult {
         piece(" x.", Some("stop")),
         (0, "data: [DONE]\n\n".to_owned()),
     ];
-    let (host, seen) = stub_events(parts, 0)?;
-    let (answer, shown) =
-        shown_while_asking(&providers(None), &settings(AiProvider::Local, &host)?);
+    let (announce, shown_parts) = mpsc::channel();
+    let (host, seen) = stub_events_paced(parts, 0, Some(shown_parts))?;
+    let (answer, shown) = shown_while_acknowledging(
+        &providers(None),
+        &settings(AiProvider::Local, &host)?,
+        Some(&announce),
+    );
     let answer = answer?;
     assert_eq!(shown, ["It", "It doubles", "It doubles x."]);
     assert_eq!(
