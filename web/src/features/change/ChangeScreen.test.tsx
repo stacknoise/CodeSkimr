@@ -311,6 +311,28 @@ describe("ChangeScreen, view Impact", () => {
     expect(screen.getByRole("tab", { name: "Metrics" })).toBeEnabled();
   });
 
+  it("shows all chosen snapshots as a timeline when the target is made of several (ADR 0278)", async () => {
+    serveChange();
+    compareScans(1, 7, 9, [8]);
+    render(() => <ChangeScreen />);
+    const line = await screen.findByRole("list", { name: "Chosen snapshots in order of time" });
+    const points = within(line).getAllByRole("listitem");
+    expect(points).toHaveLength(3);
+    expect(points[0]).toHaveTextContent("Base (before)");
+    expect(points[1]).toHaveTextContent("in between");
+    expect(points[2]).toHaveTextContent("Target (after)");
+    expect(screen.getByText("3 snapshots compared")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Base (before)")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Change selection" })).toBeInTheDocument();
+  });
+
+  it("keeps the two selectors for two snapshots", async () => {
+    serveChange();
+    render(() => <ChangeScreen />);
+    expect(await screen.findByLabelText("Base (before)")).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Chosen snapshots in order of time" })).toBeNull();
+  });
+
   it("moves between the views with the arrow keys of the tab list", async () => {
     serveChange();
     render(() => <ChangeScreen />);

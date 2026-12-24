@@ -20,7 +20,11 @@ change-view-scan-current = Current snapshot ({ $time })
 
 change-view-kind-in-between = in between
 change-view-kind-in-between-hint = The symbol was only in an older one of the chosen target snapshots, not in the newest.
-change-view-more-targets = The target is made of { $count } more snapshots
+change-view-timeline-label = Chosen snapshots in order of time
+change-view-timeline-count = { $count } snapshots compared
+change-view-timeline-explain = { $steps } steps. The target combines the { $newer } newer snapshots, the newest state wins.
+change-view-timeline-change = Change selection
+change-view-timeline-change-hint = Opens the project page with the list of snapshots, where the ticks can be changed.
 
 change-view-copy = Copy as Markdown
 change-view-copy-done = Copied

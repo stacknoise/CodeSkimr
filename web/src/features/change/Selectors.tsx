@@ -8,6 +8,7 @@ import { BASE_FIELD_ID, NOT_FOUND, SCAN_ARROW, TARGET_FIELD_ID } from "./consts"
 import { optionText } from "./scans";
 import parts from "./Parts.module.css";
 import styles from "./Selectors.module.css";
+import { Timeline } from "./Timeline";
 
 /** The choice of one scan: a label and a list of the scans that can be that end of the comparison. */
 function ScanField(props: {
@@ -65,39 +66,38 @@ function offers(): { base: number[]; target: number[] } {
   };
 }
 
-/** The two selectors of the scans and the button that compares them (mock 29). */
+/** The head of the view: the two selectors of the scans and the button that compares them (mock 29);
+ * with several target snapshots the timeline of all chosen ones instead (mock 145 c, ADR 0278). */
 export function Selectors(props: { project: number }) {
+  const several = () => (changePicked().more ?? []).length > 0;
   return (
-    <div class={styles.selectors}>
-      <ScanField
-        id={BASE_FIELD_ID}
-        label={t(I18N_KEYS.CHANGE_VIEW_BASE)}
-        value={changePicked().base}
-        indexes={offers().base}
-        onPick={(base) => pickScans({ base, target: changePicked().target })}
-      />
-      <span class={styles.arrow} aria-hidden={true}>
-        {SCAN_ARROW}
-      </span>
-      <ScanField
-        id={TARGET_FIELD_ID}
-        label={t(I18N_KEYS.CHANGE_VIEW_TARGET)}
-        value={changePicked().target}
-        indexes={offers().target}
-        onPick={(target) => pickScans({ base: changePicked().base, target })}
-      />
-      <Show when={(changePicked().more ?? []).length > 0}>
-        <span class={styles.more}>
-          {t(I18N_KEYS.CHANGE_VIEW_MORE_TARGETS, { count: (changePicked().more ?? []).length })}
+    <Show when={!several()} fallback={<Timeline />}>
+      <div class={styles.selectors}>
+        <ScanField
+          id={BASE_FIELD_ID}
+          label={t(I18N_KEYS.CHANGE_VIEW_BASE)}
+          value={changePicked().base}
+          indexes={offers().base}
+          onPick={(base) => pickScans({ base, target: changePicked().target })}
+        />
+        <span class={styles.arrow} aria-hidden={true}>
+          {SCAN_ARROW}
         </span>
-      </Show>
-      <BareButton
-        class={styles.run}
-        disabled={changeReading()}
-        onClick={() => void loadChange(props.project, changePicked())}
-      >
-        {t(I18N_KEYS.CHANGE_VIEW_RUN)}
-      </BareButton>
-    </div>
+        <ScanField
+          id={TARGET_FIELD_ID}
+          label={t(I18N_KEYS.CHANGE_VIEW_TARGET)}
+          value={changePicked().target}
+          indexes={offers().target}
+          onPick={(target) => pickScans({ base: changePicked().base, target })}
+        />
+        <BareButton
+          class={styles.run}
+          disabled={changeReading()}
+          onClick={() => void loadChange(props.project, changePicked())}
+        >
+          {t(I18N_KEYS.CHANGE_VIEW_RUN)}
+        </BareButton>
+      </div>
+    </Show>
   );
 }

@@ -20,7 +20,11 @@ change-view-scan-current = Aktueller Snapshot ({ $time })
 
 change-view-kind-in-between = zwischendurch
 change-view-kind-in-between-hint = Das Symbol war nur in einem älteren der gewählten Ziel-Snapshots vorhanden, im neuesten nicht.
-change-view-more-targets = Das Ziel besteht aus { $count } weiteren Snapshots
+change-view-timeline-label = Gewählte Snapshots in Zeitfolge
+change-view-timeline-count = { $count } Snapshots verglichen
+change-view-timeline-explain = { $steps } Schritte. Das Ziel fasst die { $newer } neueren Snapshots zusammen, der neueste Stand gewinnt.
+change-view-timeline-change = Auswahl ändern
+change-view-timeline-change-hint = Öffnet die Projektseite mit der Snapshot-Liste, dort lassen sich die Haken ändern.
 
 change-view-copy = Als Markdown kopieren
 change-view-copy-done = Kopiert

@@ -8,7 +8,7 @@ Die Ansicht „Änderung“ vergleicht zwei Snapshots des geöffneten Projekts u
 
 CodeSkimr bewahrt die letzten Snapshots eines Projekts auf (standardmäßig fünf). Ein Snapshot ist das, was ein Scan mit Änderungen gespeichert hat.
 
-- Die Auswahlfelder „Basis (vorher)“ und „Ziel (nachher)“ bieten nur Snapshots an, jeden einmal. Ein Scan ohne Änderung legt keinen neuen Snapshot an und taucht deshalb hier nicht auf; die einzelnen Scans stehen im Reiter „Scan“ der Projektseite.
+- Die Auswahlfelder „Basis (vorher)“ und „Ziel (nachher)“ bieten nur Snapshots an, jeden einmal. Haben Sie in der Snapshot-Liste mehrere Snapshots angehakt, ersetzt eine Zeitleiste die beiden Felder: Sie zeigt alle gewählten Snapshots in zeitlicher Reihenfolge (Basis, zwischendurch, Ziel) und ihre Anzahl, „Auswahl ändern“ führt zurück zur Liste. Ein Scan ohne Änderung legt keinen neuen Snapshot an und taucht deshalb hier nicht auf; die einzelnen Scans stehen im Reiter „Scan“ der Projektseite.
 - Die Ansicht vergleicht den neuesten Snapshot mit dem davor. Hat sich dazwischen nichts geändert, sagt sie das.
 - Im Reiter „Vergleich“ lassen sich zwei beliebige aufbewahrte Snapshots wählen: Die Basis ist der ältere, das Ziel der neuere.
 - Das Projekt braucht mindestens zwei Snapshots.
