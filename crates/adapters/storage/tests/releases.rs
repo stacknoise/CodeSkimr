@@ -195,7 +195,7 @@ fn a_bad_name_or_note_is_refused_with_its_own_code_and_an_empty_note_is_no_note(
     assert_eq!(list.releases[0].note, None);
     assert_eq!(list.releases[0].snapshot, FIRST);
     clear_release(&store, project(), FIRST).unwrap();
-    assert!(release_list(&store, project()).unwrap().releases.is_empty());
+    assert_eq!(release_list(&store, project()).unwrap().releases.len(), 0);
 }
 
 #[test]
@@ -216,7 +216,7 @@ fn a_release_is_deleted_only_with_its_typed_name() {
     assert_eq!(release_list(&store, project()).unwrap().releases.len(), 1);
 
     delete(&store, FIRST, &format!("  {NAME} ")).unwrap();
-    assert!(release_list(&store, project()).unwrap().releases.is_empty());
+    assert_eq!(release_list(&store, project()).unwrap().releases.len(), 0);
 }
 
 #[test]
