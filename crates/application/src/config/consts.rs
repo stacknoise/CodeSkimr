@@ -230,6 +230,10 @@ pub mod keys {
     pub const COMPARE_MAX_USAGES: &str = "compare.max_usages";
     /// `compare.max_lines`
     pub const COMPARE_MAX_LINES: &str = "compare.max_lines";
+    /// `compare.risk_many_callers`
+    pub const COMPARE_RISK_MANY_CALLERS: &str = "compare.risk_many_callers";
+    /// `compare.risk_soft_for_medium`
+    pub const COMPARE_RISK_SOFT_FOR_MEDIUM: &str = "compare.risk_soft_for_medium";
     /// `compare.metric_min_cc`
     pub const COMPARE_METRIC_MIN_CC: &str = "compare.metric_min_cc";
     /// `compare.metric_min_mi`

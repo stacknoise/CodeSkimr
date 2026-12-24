@@ -310,3 +310,5 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 | `compare.metric_min_ce` | Kleinste Verschiebung der ausgehenden Kopplung, die als besser oder schlechter zählt. | ganze Zahl | `2` | – |
 | `compare.metric_min_instability` | Kleinste Änderung der Instabilität eines Moduls, die im Vergleich als besser oder schlechter zählt, in Tausendsteln (100 entspricht 0,10). Kleinere Änderungen werden nicht aufgelistet. | ganze Zahl | `100` | – |
 | `compare.metric_min_mi` | Kleinste Verschiebung des Wartbarkeitsindex in Punkten, die als besser oder schlechter zählt. | ganze Zahl | `5` | – |
+| `compare.risk_many_callers` | Ab so vielen direkten Aufrufern gilt ein geändertes Symbol in der Prüfung einer Änderung als viel benutzt. Das ist ein weicher Grund für die Stufe „mittel“. | ganze Zahl | `10` | – |
+| `compare.risk_soft_for_medium` | Wie viele weiche Gründe ein geändertes Symbol in der Prüfung einer Änderung für die Stufe „mittel“ braucht. Ein harter Grund macht es immer „hoch“. | ganze Zahl | `2` | – |

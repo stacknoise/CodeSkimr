@@ -39,6 +39,7 @@ pub(super) fn touched(critical: &[Annotation], comparison: &Comparison) -> Vec<C
                 annotation: annotation.id,
                 kind: target.kind,
                 name: target.name.clone(),
+                parameters: target.parameters.clone(),
                 outcome: *outcome,
             })
         })

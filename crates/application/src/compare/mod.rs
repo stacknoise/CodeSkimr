@@ -14,6 +14,7 @@ mod layers;
 pub mod metrics;
 mod metrics_wire;
 pub mod report;
+pub mod risk;
 mod select;
 pub mod snapshots;
 mod wire;
@@ -23,7 +24,7 @@ use std::sync::Arc;
 
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    AnnotationKind, Comparison, ProjectId, SnapshotId, SymbolFact, compare_symbols,
+    AnnotationKind, Comparison, ProjectId, RiskRules, SnapshotId, SymbolFact, compare_symbols,
 };
 
 use crate::bridge_uses::BridgeSource;
@@ -43,10 +44,12 @@ pub use report::{
     FilterWanted, Impact, ImpactUsage, LayerChange, LayerChanges, ListWindow, Listed,
     ScanComparison, SymbolImpact, UsageStatus, change_filter, change_sort,
 };
+pub use risk::{RiskCause, RiskedSymbol};
 pub use snapshots::{SnapshotLanguageOut, SnapshotListAnswer, SnapshotOut, snapshot_list};
 pub use wire::{
     BridgedUsageOut, ComparisonAnswer, CriticalOut, HolderOut, LayerEdgeOut, LayersOut, ListedOut,
-    MatchedOut, ScanListAnswer, ScanOut, StepOut, SummaryOut, SymbolImpactOut, SymbolOut, UsageOut,
+    MatchedOut, RiskOut, RiskReasonOut, ScanListAnswer, ScanOut, StepOut, SummaryOut,
+    SymbolImpactOut, SymbolOut, UsageOut,
 };
 
 /// The limits of the lists of a comparison (`compare.*`).
@@ -56,6 +59,8 @@ pub struct CompareLimits {
     pub max_symbols: usize,
     /// Most usages listed per symbol.
     pub max_usages: u32,
+    /// The thresholds of the level of attention (ADR 0291).
+    pub risk: RiskRules,
 }
 
 impl CompareLimits {
@@ -75,6 +80,11 @@ impl From<&Compare> for CompareLimits {
         Self {
             max_symbols: usize::try_from(compare.max_symbols).unwrap_or(usize::MAX),
             max_usages: compare.max_usages,
+            risk: RiskRules {
+                many_callers: usize::try_from(compare.risk_many_callers).unwrap_or(usize::MAX),
+                soft_for_medium: usize::try_from(compare.risk_soft_for_medium)
+                    .unwrap_or(usize::MAX),
+            },
         }
     }
 }
@@ -178,6 +188,7 @@ impl ScanComparer {
             (base, target),
             (kept, &window),
             (layers, critical, impact, in_between),
+            &self.limits.risk,
         ))
     }
 
@@ -326,9 +337,10 @@ fn answer(
         Option<Impact>,
         BTreeMap<String, SnapshotId>,
     ),
+    rules: &RiskRules,
 ) -> ScanComparison {
     let ListWindow { offset, limit, .. } = *window;
-    ScanComparison {
+    let mut answer = ScanComparison {
         project,
         base,
         target,
@@ -340,5 +352,8 @@ fn answer(
         layers,
         impact,
         in_between,
-    }
+        risk: Vec::new(),
+    };
+    answer.risk = risk::rank(&answer, rules);
+    answer
 }

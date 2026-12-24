@@ -2884,6 +2884,8 @@ export const I18N_KEYS = {
   PARAMETER_COMPARE_MAX_SYMBOLS: "parameter-compare-max-symbols",
   PARAMETER_COMPARE_MAX_LINES: "parameter-compare-max-lines",
   PARAMETER_COMPARE_MAX_USAGES: "parameter-compare-max-usages",
+  PARAMETER_COMPARE_RISK_MANY_CALLERS: "parameter-compare-risk-many-callers",
+  PARAMETER_COMPARE_RISK_SOFT_FOR_MEDIUM: "parameter-compare-risk-soft-for-medium",
   PARAMETER_COMPARE_METRIC_MIN_CC: "parameter-compare-metric-min-cc",
   PARAMETER_COMPARE_METRIC_MIN_MI: "parameter-compare-metric-min-mi",
   PARAMETER_COMPARE_METRIC_MIN_CE: "parameter-compare-metric-min-ce",

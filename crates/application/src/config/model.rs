@@ -728,6 +728,10 @@ pub struct Compare {
     pub max_usages: u32,
     /// Most lines per side that the comparison of two symbols compares line by line (ADR 0154).
     pub max_lines: u32,
+    /// From how many direct callers a changed symbol counts as widely used (ADR 0291).
+    pub risk_many_callers: u32,
+    /// How many soft reasons make a changed symbol medium (ADR 0291).
+    pub risk_soft_for_medium: u32,
     /// Smallest move of the cyclomatic complexity that counts as worse or better (ADR 0114).
     pub metric_min_cc: u32,
     /// Smallest move of the maintainability index, in points, that counts.
