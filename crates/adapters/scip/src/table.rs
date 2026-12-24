@@ -95,6 +95,9 @@ pub(crate) fn in_namespaces(symbol: &Symbol, file: &str, namespaces: &[String]) 
 
 /// How many leading holders only repeat the path of the file, without its extension: all of its
 /// segments or none, because a part of the path could as well be a namespace of the same name.
+/// A pack that names after namespaces can match by chance (`Demo/Calculator.cs` with `namespace Demo`
+/// and `class Calculator`): then the real namespace is left out too and a guess against a library
+/// namespace `Demo` goes. The pack's naming rule is not known here (issue #2247).
 fn path_prefix_len(holders: &[String], file: &str) -> usize {
     let stem = file
         .rsplit_once(FILE_EXTENSION_SEPARATOR)
