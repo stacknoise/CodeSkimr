@@ -441,7 +441,7 @@
       "at": "25:62",
       "from": "Demo.Gatekeeper.NegatedCall",
       "kind": "read",
-      "receiver": "unknown",
+      "receiver": "call Plain",
       "target": "Result"
     },
     {
@@ -490,7 +490,7 @@
       "at": "27:71",
       "from": "Demo.Gatekeeper.ChainedAwait",
       "kind": "call",
-      "receiver": "unknown",
+      "receiver": "call Chained",
       "target": "ConfigureAwait"
     },
     {
@@ -903,6 +903,7 @@
       "kind": "method",
       "name": "Demo.Gatekeeper.NegatedMember",
       "parent": "Demo.Gatekeeper",
+      "return_type": "bool",
       "signature": "public bool NegatedMember()",
       "span": "30:4-30:66",
       "static": false,
@@ -913,6 +914,7 @@
       "kind": "method",
       "name": "Demo.Gatekeeper.NegatedAccess",
       "parent": "Demo.Gatekeeper",
+      "return_type": "bool",
       "signature": "public bool NegatedAccess()",
       "span": "31:4-31:56",
       "static": false,
@@ -953,6 +955,7 @@
       "kind": "method",
       "name": "Demo.Printer.PrintAsync",
       "parent": "Demo.Printer",
+      "return_type": "Task",
       "signature": "public async Task PrintAsync(string html, string name)",
       "span": "41:4-45:5",
       "static": false,
@@ -973,6 +976,7 @@
       "kind": "method",
       "name": "Demo.Printer.OpenAsync",
       "parent": "Demo.Printer",
+      "return_type": "Task",
       "signature": "private Task OpenAsync(string html, string name)",
       "span": "48:4-48:75",
       "static": false,

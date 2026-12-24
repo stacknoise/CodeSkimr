@@ -136,8 +136,9 @@ mod tests {
         // `case IReader s`, `out IReader got` and a primary constructor parameter all tell the
         // type: the call is never also a usage of the unrelated `IWriter.Open`.
         let writer = lines(&receiver_usages("IWriter.Open"));
-        // Only the call on a receiver of unknown type (0-based line 31) keeps it.
-        assert_eq!(writer, [31]);
+        // The call on the result of `Make()` (0-based line 31) is typed by its return type
+        // (ADR 0285), so it is no usage of `IWriter.Open` either.
+        assert_eq!(writer, Vec::<u32>::new());
         let reader = lines(&receiver_usages("IReader.Open"));
         assert_eq!(reader, [22, 23, 24, 25, 26, 27, 28, 29, 30, 31]);
     }
@@ -254,11 +255,13 @@ mod tests {
     }
 
     #[test]
-    fn typed_receivers_are_certain_and_chains_and_unknown_receivers_are_not() {
+    fn typed_receivers_and_chains_through_typed_properties_are_certain_and_unknown_receivers_are_not()
+     {
         let direct = receiver_usages_in("records.cs", "Entry.IsActive");
         assert!(direct.contains(&(15, Confidence::Certain)));
         let chain = receiver_usages_in("records.cs", "Settings.Enabled");
-        assert!(chain.iter().all(|(_, c)| *c != Confidence::Certain));
+        // `h.Settings.Enabled`: the property `Settings` reports its type (ADR 0285).
+        assert!(chain.iter().all(|(_, c)| *c == Confidence::Certain));
         // `d.Exists(p)` on a receiver of unknown type (0-based line 50) is never certain.
         let unknown = receiver_usages_in("records.cs", "IDisk.Exists");
         assert!(unknown.contains(&(50, Confidence::Probable)));

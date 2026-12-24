@@ -309,7 +309,7 @@
       "at": "17:37",
       "from": "Demo.Stores.Stores",
       "kind": "call",
-      "receiver": "unknown",
+      "receiver": "call ArgumentNullException",
       "target": "ThrowIfNull"
     },
     {
@@ -379,7 +379,7 @@
       "at": "76:31",
       "from": "Demo.Computes.Computes",
       "kind": "read",
-      "receiver": "unknown",
+      "receiver": "call Compute",
       "target": "Result"
     },
     {
@@ -421,7 +421,7 @@
       "at": "98:37",
       "from": "Demo.ChecksWithCall.ChecksWithCall",
       "kind": "call",
-      "receiver": "unknown",
+      "receiver": "call ArgumentNullException",
       "target": "ThrowIfNull"
     },
     {
@@ -571,6 +571,7 @@
       "kind": "method",
       "name": "Demo.Works.Start",
       "parent": "Demo.Works",
+      "return_type": "void",
       "signature": "private void Start()",
       "span": "38:4-38:28",
       "static": false,
@@ -757,6 +758,7 @@
       "kind": "method",
       "name": "Demo.Heavy.Make",
       "parent": "Demo.Heavy",
+      "return_type": "int",
       "signature": "private static int Make()",
       "span": "91:4-91:35",
       "static": true,

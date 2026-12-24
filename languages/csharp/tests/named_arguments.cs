@@ -15,4 +15,8 @@ public static class Make
     public static void Call() => Log(Flag: true);
 
     public static void Log(bool Flag) { }
+
+    public static void Show(Item item) { }
+
+    public static void Hand() => Show(new(4, Flag: true));
 }

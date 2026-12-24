@@ -157,6 +157,10 @@
                "base" @receiver.base
                (identifier) @receiver
                (object_creation_expression type: (identifier) @receiver.type)
+               (member_access_expression name: (identifier) @receiver.call)
+               (invocation_expression
+                 function: [(identifier) @receiver.call
+                            (member_access_expression name: (identifier) @receiver.call)])
                (_) @receiver.other]
   name: [(identifier) @name (generic_name . (identifier) @name)])
 (conditional_access_expression
@@ -215,6 +219,26 @@
 ; `new(..)` without a type: the type is unknown, so the label stays a probable read of every property of that name.
 (implicit_object_creation_expression
   (argument_list (argument name: (identifier) @name))) @reference.read
+; The type of a `new(..)` follows from where it stands (ADR 0285): the return type of a method or
+; property whose body it is, or the declared type of the variable it initialises. In a collection
+; expression `[new(..), ..]` it is the element type of an array or of a type with one type argument.
+(method_declaration
+  returns: [(identifier) @receiver.type (generic_name . (identifier) @receiver.type)]
+  body: [(arrow_expression_clause (implicit_object_creation_expression (argument_list (argument name: (identifier) @name))))
+         (block (return_statement (implicit_object_creation_expression (argument_list (argument name: (identifier) @name)))))])
+(property_declaration
+  type: [(identifier) @receiver.type (generic_name . (identifier) @receiver.type)]
+  value: (arrow_expression_clause (implicit_object_creation_expression (argument_list (argument name: (identifier) @name)))))
+(variable_declaration
+  type: [(identifier) @receiver.type (generic_name . (identifier) @receiver.type)]
+  (variable_declarator (implicit_object_creation_expression (argument_list (argument name: (identifier) @name)))))
+(method_declaration
+  returns: [(array_type type: (identifier) @receiver.type) (generic_name (type_argument_list . (identifier) @receiver.type .))]
+  body: [(arrow_expression_clause (collection_expression (collection_element (expression_element (implicit_object_creation_expression (argument_list (argument name: (identifier) @name)))))))
+         (block (return_statement (collection_expression (collection_element (expression_element (implicit_object_creation_expression (argument_list (argument name: (identifier) @name))))))))])
+(variable_declaration
+  type: [(array_type type: (identifier) @receiver.type) (generic_name (type_argument_list . (identifier) @receiver.type .))]
+  (variable_declarator (collection_expression (collection_element (expression_element (implicit_object_creation_expression (argument_list (argument name: (identifier) @name))))))))
 (object_creation_expression
   type: [(identifier) @receiver.type (generic_name . (identifier) @receiver.type)]
   initializer: (initializer_expression (assignment_expression left: (identifier) @name)))

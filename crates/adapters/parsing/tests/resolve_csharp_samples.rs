@@ -155,13 +155,73 @@ mod named_arguments {
     }
 
     #[test]
-    fn a_label_of_a_creation_without_a_type_keeps_every_property_of_that_name() {
-        assert_eq!(targets_at(12, 41).len(), 2);
+    fn a_label_of_a_creation_without_a_type_takes_the_type_from_where_it_stands() {
+        // The body of a method that returns `Item` (ADR 0285).
+        assert_eq!(targets_at(12, 41).len(), 1);
+        assert!(targets_at(12, 41)[0].ends_with("Item.Flag"));
+    }
+
+    #[test]
+    fn a_label_of_a_creation_whose_type_is_not_known_keeps_every_property_of_that_name() {
+        // An argument of a call: the type of the parameter is not looked up.
+        assert_eq!(targets_at(20, 45).len(), 2);
     }
 
     #[test]
     fn a_label_of_a_method_call_names_no_property() {
         assert_eq!(targets_at(14, 37).len(), 0);
+    }
+}
+
+/// Where a `new(..)` stands tells its type, and a property in front of a member types it (ADR 0285).
+#[cfg(test)]
+mod target_typed {
+    use codeskimr_domain::Confidence;
+
+    /// The qualified names of the properties that the references at `line` (0-based) reach.
+    fn reached(line: u32) -> Vec<(String, Confidence)> {
+        let (facts, found) = super::sample("target_typed.cs");
+        let mut names: Vec<(String, Confidence)> = found
+            .iter()
+            .filter(|r| r.span.start().line == line)
+            .filter_map(|r| {
+                let target = facts.symbols.iter().find(|s| s.id == r.to)?;
+                Some((target.qualified_name.to_string(), r.confidence))
+            })
+            .filter(|(name, _)| !name.ends_with("Notice") && !name.ends_with("Label"))
+            .collect();
+        names.sort();
+        names
+    }
+
+    #[test]
+    fn the_label_of_a_new_without_type_reaches_the_property_of_the_declared_type() {
+        // Every place where the type follows from the body, the return or the declaration.
+        for line in [13, 14, 15, 16, 17, 18, 19] {
+            let names = reached(line);
+            assert!(!names.is_empty(), "line {line}");
+            assert!(
+                names.iter().all(|(name, confidence)| {
+                    name.starts_with("Shop.Targets.Notice.") && *confidence == Confidence::Certain
+                }),
+                "line {line}: {names:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_property_in_front_of_a_member_gives_its_type() {
+        let names = reached(20);
+        assert!(
+            names
+                .iter()
+                .any(|(name, _)| name == "Shop.Targets.Entry.Id")
+        );
+        assert!(
+            names
+                .iter()
+                .all(|(name, _)| name != "Shop.Targets.Other.Id")
+        );
     }
 }
 
