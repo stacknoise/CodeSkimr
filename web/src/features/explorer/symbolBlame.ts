@@ -27,10 +27,13 @@ export interface SymbolBlame {
   main: MainAuthor | null;
 }
 
-/** The blame the panel shows for an answer. */
-export function blameOf(answer: BlameAnswer): SymbolBlame {
-  const main = answer.state === GIT_BLAME_READY ? (answer.symbols[0] ?? null) : null;
-  return { state: answer.state, main };
+/** The blame the panel shows for an answer; `null` for a ready answer without the symbol. */
+export function blameOf(answer: BlameAnswer): SymbolBlame | null {
+  if (answer.state !== GIT_BLAME_READY) {
+    return { state: answer.state, main: null };
+  }
+  const main = answer.symbols[0];
+  return main === undefined ? null : { state: answer.state, main };
 }
 
 /** What was read for one place, with the place so that the author of another symbol is never shown

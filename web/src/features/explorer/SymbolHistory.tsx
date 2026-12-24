@@ -35,9 +35,14 @@ function CommitRow(props: { commit: SymbolCommit }) {
 function authorText(blame: SymbolBlame): string {
   if (blame.state === GIT_BLAME_READY) {
     const main = blame.main;
-    return main === null || main.author === null
-      ? t(I18N_KEYS.EXPLORER_GIT_AUTHOR_NONE)
-      : t(I18N_KEYS.EXPLORER_GIT_AUTHOR_SHARE, { name: main.author, share: main.share });
+    if (main !== null && main.author !== null) {
+      return t(I18N_KEYS.EXPLORER_GIT_AUTHOR_SHARE, { name: main.author, share: main.share });
+    }
+    return t(
+      main !== null && main.share > 0
+        ? I18N_KEYS.EXPLORER_GIT_AUTHOR_HIDDEN
+        : I18N_KEYS.EXPLORER_GIT_AUTHOR_NONE,
+    );
   }
   const reasons = {
     too_big: I18N_KEYS.EXPLORER_GIT_AUTHOR_TOO_BIG,

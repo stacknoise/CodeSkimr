@@ -108,6 +108,7 @@ explorer-git-changes-more = mehr als { $count }
 explorer-git-author = Hauptautor
 explorer-git-author-share = { $name } ({ $share } %)
 explorer-git-author-none = Keine Person zählt (Zeilen älter als der Verlauf, oder Bots)
+explorer-git-author-hidden = Das Projekt zeigt keine Autoren
 explorer-git-author-too-big = Nicht berechnet: Die Datei ist zu groß
 explorer-git-author-too-slow = Nicht berechnet: Es hat zu lange gedauert
 explorer-git-author-busy = Andere Dateien werden gerade berechnet, öffne diese gleich noch einmal

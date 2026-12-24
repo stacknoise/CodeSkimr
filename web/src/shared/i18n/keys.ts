@@ -1896,6 +1896,7 @@ export const I18N_KEYS = {
   EXPLORER_GIT_AUTHOR: "explorer-git-author",
   EXPLORER_GIT_AUTHOR_SHARE: "explorer-git-author-share",
   EXPLORER_GIT_AUTHOR_NONE: "explorer-git-author-none",
+  EXPLORER_GIT_AUTHOR_HIDDEN: "explorer-git-author-hidden",
   EXPLORER_GIT_AUTHOR_TOO_BIG: "explorer-git-author-too-big",
   EXPLORER_GIT_AUTHOR_TOO_SLOW: "explorer-git-author-too-slow",
   EXPLORER_GIT_AUTHOR_BUSY: "explorer-git-author-busy",

@@ -174,6 +174,24 @@ describe("history of a symbol in the side panel", () => {
       await screen.findByText(/No person counts/);
     });
 
+    it("does not claim that nobody counts when the project shows no authors", async () => {
+      const hidden = { author: null, share: 70 };
+      withBlame({
+        enabled: true,
+        state: "ready",
+        lines: 3,
+        file: hidden,
+        symbols: [{ id: 1, ...hidden }],
+      });
+      await screen.findByText("The project shows no authors");
+    });
+
+    it("leaves the line out when a ready answer lacks the symbol", async () => {
+      withBlame({ enabled: true, state: "ready", lines: 3, file: null, symbols: [] });
+      await screen.findByText("Cancel keeps the reason");
+      expect(screen.queryByText("Main author")).toBeNull();
+    });
+
     it("shows the commits without the line when the blame fails", async () => {
       serve({ "git_history.file": () => answer(COMMITS) });
       render(() => <SymbolHistory place={PLACE} />);
