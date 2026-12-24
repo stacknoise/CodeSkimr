@@ -694,3 +694,14 @@ pub const IMPORT_FILTER_MAX_BYTES: u64 = 8 * 1024 * 1024;
 pub const ZERO_DIGIT: char = '0';
 /// Why a pack is invalid when an entry of `[signature] stop_marks` is empty (ADR 0262).
 pub const EMPTY_STOP_MARK: &str = "[signature] stop_marks holds an empty text";
+
+/// Node kinds of the XML grammar that the markup packs read (ADR 0284).
+pub const XML_ATTRIBUTE: &str = "Attribute";
+/// The value of an attribute in the XML grammar.
+pub const XML_ATTRIBUTE_VALUE: &str = "AttValue";
+/// An element in the XML grammar.
+pub const XML_ELEMENT: &str = "element";
+/// The name of an element or attribute in the XML grammar.
+pub const XML_ELEMENT_NAME: &str = "Name";
+/// The start tag of an element in the XML grammar.
+pub const XML_START_TAG: &str = "STag";

@@ -3,15 +3,11 @@
 
 use tree_sitter::Node;
 
-use crate::consts::QUOTE_MARKS;
+use crate::consts::{
+    QUOTE_MARKS, XML_ATTRIBUTE as ATTRIBUTE, XML_ATTRIBUTE_VALUE as ATTRIBUTE_VALUE,
+    XML_ELEMENT as ELEMENT, XML_ELEMENT_NAME as ELEMENT_NAME, XML_START_TAG as START_TAG,
+};
 use crate::manifest::ValueNames;
-
-/// Node kinds of the XML grammar that the markup packs use.
-const ATTRIBUTE: &str = "Attribute";
-const ATTRIBUTE_VALUE: &str = "AttValue";
-const ELEMENT: &str = "element";
-const ELEMENT_NAME: &str = "Name";
-const START_TAG: &str = "STag";
 
 /// The simple name of the class that the first attribute named `rules.class_attribute` gives, in
 /// document order: the root element comes first, so this is its class.
