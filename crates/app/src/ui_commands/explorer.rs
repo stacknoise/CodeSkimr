@@ -333,10 +333,10 @@ pub(super) fn build(
         .filter(|node| is_namespace_module(node) && !in_package(node, folders))
     {
         if let Some(group) = groups.get_mut(layer_index(layers, node, in_root(node))) {
+            let name = entry_name(node, &short);
             let mut shown = type_node(node);
             shown.members = own.get(&node.id).copied().unwrap_or_default();
-            let space = group.entry(entry_name(node, &short)).or_default();
-            space.module.get_or_insert(shown);
+            group.entry(name).or_default().module.get_or_insert(shown);
         }
     }
     for node in nodes
