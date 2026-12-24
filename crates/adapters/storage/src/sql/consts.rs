@@ -1844,8 +1844,10 @@ pub const AGENT_CANDIDATE_COUNTS: &str = "SELECT \
 pub const AGENT_TARGET: &str = "SELECT s.qualified_name, f.path, COALESCE(s.signature, ''), s.kind, \
     s.content_hash FROM symbol_rows s JOIN files f ON f.id = s.file_id AND f.snapshot_id = ?1 \
     WHERE s.id = ?2 AND s.origin = ?3 AND s.content_hash IS NOT NULL";
-/// Deletes the texts of symbols that the snapshot does not have: project, snapshot.
-pub const AGENT_PRUNE: &str = "DELETE FROM agent_explanations WHERE project_id = ?1 AND NOT EXISTS \
+/// Deletes the texts of symbols that the snapshot does not have: project, snapshot. Only the newest
+/// snapshot of the project counts, so no other snapshot can make it delete the texts of a project.
+pub const AGENT_PRUNE: &str = "DELETE FROM agent_explanations WHERE project_id = ?1 \
+    AND ?2 = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) AND NOT EXISTS \
     (SELECT 1 FROM symbol_rows s JOIN files f ON f.id = s.file_id AND f.snapshot_id = ?2 \
      WHERE s.qualified_name = agent_explanations.qualified_name AND f.path = agent_explanations.path \
      AND COALESCE(s.signature, '') = agent_explanations.signature)";

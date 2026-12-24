@@ -195,7 +195,7 @@ fn insert_row(
     if rows >= i64::from(keep.max_rows) {
         return Ok(None);
     }
-    tx.execute(
+    let inserted = tx.execute(
         sql::AGENT_INSERT,
         params![
             project,
@@ -211,6 +211,9 @@ fn insert_row(
             keep.now.0
         ],
     )?;
+    if inserted == 0 {
+        return Err(StorageError::ProjectNotFound);
+    }
     Ok(Some(KeepOutcome::Written))
 }
 

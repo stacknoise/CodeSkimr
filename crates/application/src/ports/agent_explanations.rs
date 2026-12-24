@@ -121,7 +121,8 @@ pub struct SymbolTarget {
 pub struct AgentExplanationToKeep<'a> {
     /// The project.
     pub project: ProjectId,
-    /// The newest snapshot; a kept text whose symbol is not in it any more is deleted.
+    /// The newest snapshot of the project; a kept text whose symbol is not in it any more is
+    /// deleted. The store deletes nothing for a snapshot that is not the project's newest.
     pub snapshot: SnapshotId,
     /// The symbol the text is for.
     pub target: &'a SymbolTarget,

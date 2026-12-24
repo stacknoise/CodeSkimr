@@ -59,7 +59,10 @@ fn scan(
 
 /// The store with the first scan: a public long method, a public short one, a private one.
 fn seeded() -> ProjectDb {
-    let store = registered_store();
+    seeded_in(registered_store())
+}
+
+fn seeded_in(store: ProjectDb) -> ProjectDb {
     scan(
         &store,
         FIRST,
@@ -329,4 +332,98 @@ fn a_second_agent_that_reports_the_same_name_replaces_the_text() {
         store.kept(PROJECT, &total).unwrap().unwrap().text,
         "Other agent."
     );
+}
+
+/// Every byte of the database file and of its log.
+fn bytes_of_file(path: &std::path::Path) -> Vec<u8> {
+    let mut all = std::fs::read(path).unwrap_or_default();
+    let mut log = path.as_os_str().to_owned();
+    log.push("-wal");
+    all.extend(std::fs::read(std::path::PathBuf::from(log)).unwrap_or_default());
+    all
+}
+
+fn holds(bytes: &[u8], text: &str) -> bool {
+    bytes
+        .windows(text.len())
+        .any(|part| part == text.as_bytes())
+}
+
+/// A database file with the project registered and the first scan, and the store over it.
+fn file_store() -> (common::TempDb, ProjectDb) {
+    let dir = common::TempDb::new();
+    let store = ProjectDb::open(&dir.0, std::num::NonZeroU32::new(3).unwrap()).unwrap();
+    store
+        .save_project(&common::project(1, "/work/app", &[]))
+        .unwrap();
+    (dir, seeded_in(store))
+}
+
+#[test]
+fn a_replaced_text_is_gone_from_the_file_and_its_log() {
+    let (dir, store) = file_store();
+    let total = target(&store, FIRST, 101);
+    let canary = "CANARY-replaced-5b2e8a";
+    let old = format!("{canary} {}", "x".repeat(1400));
+    store.keep(&keep(FIRST, &total, &old, "alpha")).unwrap();
+    assert!(
+        holds(&bytes_of_file(&dir.0), canary),
+        "the test sees the text"
+    );
+    store.keep(&keep(FIRST, &total, "New.", "alpha")).unwrap();
+    assert!(
+        !holds(&bytes_of_file(&dir.0), canary),
+        "the old text is still in the file"
+    );
+}
+
+#[test]
+fn a_forgotten_text_is_gone_from_the_file_and_its_log() {
+    let (dir, store) = file_store();
+    let total = target(&store, FIRST, 101);
+    let canary = "CANARY-forgotten-c7d41f";
+    let text = format!("{canary} {}", "y".repeat(1400));
+    store.keep(&keep(FIRST, &total, &text, "alpha")).unwrap();
+    assert!(
+        holds(&bytes_of_file(&dir.0), canary),
+        "the test sees the text"
+    );
+    assert!(store.forget(PROJECT, &total).unwrap());
+    assert!(
+        !holds(&bytes_of_file(&dir.0), canary),
+        "the text is still in the file"
+    );
+}
+
+#[test]
+fn a_snapshot_that_is_not_the_newest_deletes_nothing() {
+    let store = seeded();
+    let total = target(&store, FIRST, 101);
+    scan(
+        &store,
+        SECOND,
+        "src/shop.cs",
+        vec![
+            method(201, SECOND + 1, "demo.Shop.Total", 30, Visibility::Public),
+            method(202, SECOND + 1, "demo.Shop.Fresh", 4, Visibility::Public),
+        ],
+        &[(201, "t1"), (202, "f1")],
+    );
+    let fresh = target(&store, SECOND, 202);
+    store
+        .keep(&keep(SECOND, &fresh, "Fresh.", "alpha"))
+        .unwrap();
+    // A write that names the older snapshot must not take the text of a symbol that only the
+    // newer scan has for a leftover.
+    store.keep(&keep(FIRST, &total, "Total.", "alpha")).unwrap();
+    assert_eq!(store.count(PROJECT).unwrap(), 2);
+}
+
+#[test]
+fn a_project_that_does_not_exist_is_refused_not_reported_as_written() {
+    let store = seeded();
+    let total = target(&store, FIRST, 101);
+    let mut ask = keep(FIRST, &total, "Text.", "alpha");
+    ask.project = codeskimr_domain::ProjectId::new(99);
+    assert!(store.keep(&ask).is_err());
 }

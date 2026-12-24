@@ -1607,7 +1607,7 @@ id = "XPL-101"
 name = "agent_explanation_text_not_allowed"
 severity = "error"
 retryable = false
-description = "The text, the change note, the revision or the name of an agent is empty, longer than allowed, or holds a control or invisible character, or a write call carries more entries than allowed (ADR 0292)."
+description = "The text, the change note or the revision of an agent is empty, longer than allowed, or holds a control or invisible character, or a write call carries more entries than allowed (ADR 0292)."
 since = "2.0.0"
 
 [[codes]]

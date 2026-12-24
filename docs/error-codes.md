@@ -345,7 +345,7 @@ Owner: `codeskimr`
 | XPL-603 | `ai_answer_cut_off` | error | no | 1.1.0 | The model used up explain.ai.max_output_tokens before it wrote an answer, as a reasoning model does with its thoughts. Raise the limit (ADR 0187). |
 | XPL-604 | `ai_too_many_requests` | error | yes | 1.1.0 | More requests to the AI provider run at the same time than the program allows; a new one is not started (ADR 0199). |
 | XPL-302 | `agent_explanation_stale` | error | no | 2.0.0 | The text of an agent was written for another state of the symbol than the one of the newest scan (its content hash differs), so it is not stored. Scan again, read the list again and write for the new state (ADR 0292). |
-| XPL-101 | `agent_explanation_text_not_allowed` | error | no | 2.0.0 | The text, the change note, the revision or the name of an agent is empty, longer than allowed, or holds a control or invisible character, or a write call carries more entries than allowed (ADR 0292). |
+| XPL-101 | `agent_explanation_text_not_allowed` | error | no | 2.0.0 | The text, the change note or the revision of an agent is empty, longer than allowed, or holds a control or invisible character, or a write call carries more entries than allowed (ADR 0292). |
 | XPL-504 | `too_many_agent_explanations` | error | no | 2.0.0 | The project holds the most explanations of agents that it may keep; a new one is not stored (ADR 0292). |
 | XPL-205 | `symbol_cannot_be_explained` | error | no | 2.0.0 | The symbol is not in the newest snapshot or is of a kind that no explanation is kept for (ADR 0292). |
 
