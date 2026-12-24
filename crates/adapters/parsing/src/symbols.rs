@@ -798,12 +798,17 @@ impl Builder<'_, '_> {
     fn owner_qualified(&self, top: &Frame, name: &str, known: Option<&Symbol>) -> String {
         known.map_or_else(
             || {
-                [
-                    top.qualified.as_str(),
-                    self.ctx.pack.separator.as_str(),
-                    name,
-                ]
-                .concat()
+                // Outside any namespace the frame has no prefix: the name stands alone.
+                if top.qualified.is_empty() {
+                    name.to_owned()
+                } else {
+                    [
+                        top.qualified.as_str(),
+                        self.ctx.pack.separator.as_str(),
+                        name,
+                    ]
+                    .concat()
+                }
             },
             |symbol| symbol.qualified_name.to_string(),
         )

@@ -5,21 +5,21 @@
       "loc": 39,
       "operands": null,
       "operators": null,
-      "symbol": "gaps"
+      "symbol": "gaps.cpp"
     },
     {
       "decisions": null,
       "loc": 15,
       "operands": null,
       "operators": null,
-      "symbol": "gaps::core::util"
+      "symbol": "core::util"
     },
     {
       "decisions": null,
       "loc": 6,
       "operands": null,
       "operators": null,
-      "symbol": "gaps::core::util::Flag"
+      "symbol": "core::util::Flag"
     },
     {
       "decisions": 0,
@@ -32,7 +32,7 @@
         1,
         1
       ],
-      "symbol": "gaps::core::util::Flag::operator bool"
+      "symbol": "core::util::Flag::operator bool"
     },
     {
       "decisions": 0,
@@ -45,28 +45,28 @@
         1,
         1
       ],
-      "symbol": "gaps::core::util::Flag::operator std::string"
+      "symbol": "core::util::Flag::operator std::string"
     },
     {
       "decisions": null,
       "loc": 4,
       "operands": null,
       "operators": null,
-      "symbol": "gaps::core::util::Outer"
+      "symbol": "core::util::Outer"
     },
     {
       "decisions": null,
       "loc": 3,
       "operands": null,
       "operators": null,
-      "symbol": "gaps::core::util::Outer::Inner"
+      "symbol": "core::util::Outer::Inner"
     },
     {
       "decisions": null,
       "loc": 5,
       "operands": null,
       "operators": null,
-      "symbol": "gaps::core::util"
+      "symbol": "core::util"
     },
     {
       "decisions": 0,
@@ -79,7 +79,7 @@
         3,
         4
       ],
-      "symbol": "gaps::core::util::operator=="
+      "symbol": "core::util::operator=="
     },
     {
       "decisions": 0,
@@ -92,7 +92,7 @@
         1,
         1
       ],
-      "symbol": "gaps::core::util::operator<<"
+      "symbol": "core::util::operator<<"
     },
     {
       "decisions": 0,
@@ -105,7 +105,7 @@
         1,
         1
       ],
-      "symbol": "gaps::Describe"
+      "symbol": "Describe"
     },
     {
       "decisions": 0,
@@ -118,14 +118,14 @@
         1,
         1
       ],
-      "symbol": "gaps::ThreadEntry"
+      "symbol": "ThreadEntry"
     },
     {
       "decisions": null,
       "loc": 3,
       "operands": null,
       "operators": null,
-      "symbol": "gaps::core::util"
+      "symbol": "core::util"
     },
     {
       "decisions": 0,
@@ -138,21 +138,21 @@
         0,
         0
       ],
-      "symbol": "gaps::core::util::Outer::Inner::Reset"
+      "symbol": "core::util::Outer::Inner::Reset"
     },
     {
       "decisions": null,
       "loc": 4,
       "operands": null,
       "operators": null,
-      "symbol": "gaps::core::util"
+      "symbol": "core::util"
     },
     {
       "decisions": null,
       "loc": 5,
       "operands": null,
       "operators": null,
-      "symbol": "gaps::Holder"
+      "symbol": "Holder"
     },
     {
       "decisions": 0,
@@ -165,196 +165,196 @@
         1,
         1
       ],
-      "symbol": "gaps::ExportedValue"
+      "symbol": "ExportedValue"
     }
   ],
   "loc": 39,
   "references": [
     {
       "at": "7:42",
-      "from": "gaps::core::util::Flag::operator bool",
+      "from": "core::util::Flag::operator bool",
       "kind": "read",
       "receiver": null,
       "target": "on_"
     },
     {
       "at": "8:16",
-      "from": "gaps::core::util::Flag::operator std::string",
+      "from": "core::util::Flag::operator std::string",
       "kind": "type_use",
       "receiver": null,
       "target": "string"
     },
     {
       "at": "10:22",
-      "from": "gaps::core::util::Flag::check",
+      "from": "core::util::Flag::check",
       "kind": "type_use",
       "receiver": null,
       "target": "Flag"
     },
     {
       "at": "14:9",
-      "from": "gaps::core::util::Outer",
+      "from": "core::util::Outer",
       "kind": "type_use",
       "receiver": null,
       "target": "Inner"
     },
     {
       "at": "26:22",
-      "from": "gaps::core::util::operator==",
+      "from": "core::util::operator==",
       "kind": "type_use",
       "receiver": null,
       "target": "Flag"
     },
     {
       "at": "26:37",
-      "from": "gaps::core::util::operator==",
+      "from": "core::util::operator==",
       "kind": "type_use",
       "receiver": null,
       "target": "Flag"
     },
     {
       "at": "26:55",
-      "from": "gaps::core::util::operator==",
+      "from": "core::util::operator==",
       "kind": "read",
       "receiver": null,
       "target": "a"
     },
     {
       "at": "26:57",
-      "from": "gaps::core::util::operator==",
+      "from": "core::util::operator==",
       "kind": "read",
       "receiver": null,
       "target": "on_"
     },
     {
       "at": "26:64",
-      "from": "gaps::core::util::operator==",
+      "from": "core::util::operator==",
       "kind": "read",
       "receiver": null,
       "target": "b"
     },
     {
       "at": "26:66",
-      "from": "gaps::core::util::operator==",
+      "from": "core::util::operator==",
       "kind": "read",
       "receiver": null,
       "target": "on_"
     },
     {
       "at": "27:5",
-      "from": "gaps::core::util",
+      "from": "core::util",
       "kind": "type_use",
       "receiver": null,
       "target": "ostream"
     },
     {
       "at": "27:30",
-      "from": "gaps::core::util",
+      "from": "core::util",
       "kind": "type_use",
       "receiver": null,
       "target": "ostream"
     },
     {
       "at": "27:49",
-      "from": "gaps::core::util",
+      "from": "core::util",
       "kind": "type_use",
       "receiver": null,
       "target": "Flag"
     },
     {
       "at": "28:5",
-      "from": "gaps::core::util::operator<<",
+      "from": "core::util::operator<<",
       "kind": "type_use",
       "receiver": null,
       "target": "ostream"
     },
     {
       "at": "28:30",
-      "from": "gaps::core::util::operator<<",
+      "from": "core::util::operator<<",
       "kind": "type_use",
       "receiver": null,
       "target": "ostream"
     },
     {
       "at": "28:49",
-      "from": "gaps::core::util::operator<<",
+      "from": "core::util::operator<<",
       "kind": "type_use",
       "receiver": null,
       "target": "Outer"
     },
     {
       "at": "28:68",
-      "from": "gaps::core::util::operator<<",
+      "from": "core::util::operator<<",
       "kind": "read",
       "receiver": null,
       "target": "os"
     },
     {
       "at": "32:16",
-      "from": "gaps::Describe",
+      "from": "Describe",
       "kind": "type_use",
       "receiver": null,
       "target": "string"
     },
     {
       "at": "34:56",
-      "from": "gaps::ThreadEntry",
+      "from": "ThreadEntry",
       "kind": "read",
       "receiver": null,
       "target": "arg"
     },
     {
       "at": "45:15",
-      "from": "gaps::StatStruct",
+      "from": "StatStruct",
       "kind": "type_use",
       "receiver": null,
       "target": "_stat"
     },
     {
       "at": "46:8",
-      "from": "gaps::GeneratorFunc",
+      "from": "GeneratorFunc",
       "kind": "type_use",
       "receiver": null,
       "target": "Gen"
     },
     {
       "at": "47:13",
-      "from": "gaps::Manipulator",
+      "from": "Manipulator",
       "kind": "type_use",
       "receiver": null,
       "target": "ostream"
     },
     {
       "at": "47:42",
-      "from": "gaps::Manipulator",
+      "from": "Manipulator",
       "kind": "type_use",
       "receiver": null,
       "target": "ostream"
     },
     {
       "at": "50:2",
-      "from": "gaps::Holder::first",
+      "from": "Holder::first",
       "kind": "type_use",
       "receiver": null,
       "target": "Flag"
     },
     {
       "at": "51:2",
-      "from": "gaps::Holder::second",
+      "from": "Holder::second",
       "kind": "type_use",
       "receiver": null,
       "target": "Flag"
     },
     {
       "at": "52:8",
-      "from": "gaps::Holder",
+      "from": "Holder",
       "kind": "type_use",
       "receiver": null,
       "target": "Flag"
     },
     {
       "at": "52:28",
-      "from": "gaps::Holder::find",
+      "from": "Holder::find",
       "kind": "type_use",
       "receiver": null,
       "target": "Holder"
@@ -364,7 +364,7 @@
     {
       "doc": null,
       "kind": "module",
-      "name": "gaps",
+      "name": "gaps.cpp",
       "parent": null,
       "signature": null,
       "span": "0:0-59:0",
@@ -374,8 +374,8 @@
     {
       "doc": null,
       "kind": "namespace",
-      "name": "gaps::core::util",
-      "parent": "gaps",
+      "name": "core::util",
+      "parent": "gaps.cpp",
       "signature": null,
       "span": "3:0-22:1",
       "static": false,
@@ -384,8 +384,8 @@
     {
       "doc": "Converts to a flag.",
       "kind": "struct",
-      "name": "gaps::core::util::Flag",
-      "parent": "gaps::core::util",
+      "name": "core::util::Flag",
+      "parent": "core::util",
       "signature": null,
       "span": "6:0-11:1",
       "static": false,
@@ -394,8 +394,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "gaps::core::util::Flag::operator bool",
-      "parent": "gaps::core::util::Flag",
+      "name": "core::util::Flag::operator bool",
+      "parent": "core::util::Flag",
       "signature": "explicit operator bool() const",
       "span": "7:2-7:48",
       "static": false,
@@ -404,8 +404,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "gaps::core::util::Flag::operator std::string",
-      "parent": "gaps::core::util::Flag",
+      "name": "core::util::Flag::operator std::string",
+      "parent": "core::util::Flag",
       "signature": "operator std::string() const",
       "span": "8:2-8:47",
       "static": false,
@@ -414,8 +414,8 @@
     {
       "doc": null,
       "kind": "field",
-      "name": "gaps::core::util::Flag::on_",
-      "parent": "gaps::core::util::Flag",
+      "name": "core::util::Flag::on_",
+      "parent": "core::util::Flag",
       "signature": null,
       "span": "9:2-9:19",
       "static": false,
@@ -424,8 +424,8 @@
     {
       "doc": null,
       "kind": "field",
-      "name": "gaps::core::util::Flag::check",
-      "parent": "gaps::core::util::Flag",
+      "name": "core::util::Flag::check",
+      "parent": "core::util::Flag",
       "signature": null,
       "span": "10:2-10:34",
       "static": false,
@@ -434,8 +434,8 @@
     {
       "doc": null,
       "kind": "struct",
-      "name": "gaps::core::util::Outer",
-      "parent": "gaps::core::util",
+      "name": "core::util::Outer",
+      "parent": "core::util",
       "signature": null,
       "span": "13:0-16:1",
       "static": false,
@@ -444,8 +444,8 @@
     {
       "doc": null,
       "kind": "struct",
-      "name": "gaps::core::util::Outer::Inner",
-      "parent": "gaps::core::util::Outer",
+      "name": "core::util::Outer::Inner",
+      "parent": "core::util::Outer",
       "signature": null,
       "span": "18:0-20:1",
       "static": false,
@@ -454,8 +454,8 @@
     {
       "doc": null,
       "kind": "namespace",
-      "name": "gaps::core::util",
-      "parent": "gaps",
+      "name": "core::util",
+      "parent": "gaps.cpp",
       "signature": null,
       "span": "24:0-30:1",
       "static": false,
@@ -464,8 +464,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "gaps::core::util::operator==",
-      "parent": "gaps::core::util",
+      "name": "core::util::operator==",
+      "parent": "core::util",
       "signature": "bool operator==(const Flag& a, const Flag& b)",
       "span": "26:0-26:72",
       "static": false,
@@ -474,8 +474,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "gaps::core::util::operator<<",
-      "parent": "gaps::core::util",
+      "name": "core::util::operator<<",
+      "parent": "core::util",
       "signature": "std::ostream& operator<<(std::ostream& os, const Outer& o)",
       "span": "28:0-28:73",
       "static": false,
@@ -484,8 +484,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "gaps::Describe",
-      "parent": "gaps",
+      "name": "Describe",
+      "parent": "gaps.cpp",
       "signature": "std::string Describe(int value)",
       "span": "32:11-32:57",
       "static": false,
@@ -494,8 +494,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "gaps::ThreadEntry",
-      "parent": "gaps",
+      "name": "ThreadEntry",
+      "parent": "gaps.cpp",
       "signature": "inline void* ThreadEntry(void* arg)",
       "span": "34:11-34:62",
       "static": false,
@@ -504,8 +504,8 @@
     {
       "doc": null,
       "kind": "namespace",
-      "name": "gaps::core::util",
-      "parent": "gaps",
+      "name": "core::util",
+      "parent": "gaps.cpp",
       "signature": null,
       "span": "36:0-38:1",
       "static": false,
@@ -514,8 +514,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "gaps::core::util::Outer::Inner::Reset",
-      "parent": "gaps::core::util::Outer::Inner",
+      "name": "core::util::Outer::Inner::Reset",
+      "parent": "core::util::Outer::Inner",
       "signature": "void Outer::Inner::Reset()",
       "span": "37:0-37:29",
       "static": false,
@@ -524,8 +524,8 @@
     {
       "doc": null,
       "kind": "namespace",
-      "name": "gaps::core::util",
-      "parent": "gaps",
+      "name": "core::util",
+      "parent": "gaps.cpp",
       "signature": null,
       "span": "40:0-43:1",
       "static": false,
@@ -534,8 +534,8 @@
     {
       "doc": null,
       "kind": "constant",
-      "name": "gaps::core::util::Outer::kName",
-      "parent": "gaps::core::util::Outer",
+      "name": "core::util::Outer::kName",
+      "parent": "core::util::Outer",
       "signature": "const char* const Outer::kName = \"outer\";",
       "span": "41:0-41:41",
       "static": false,
@@ -544,8 +544,8 @@
     {
       "doc": null,
       "kind": "constant",
-      "name": "gaps::core::util::Outer::kLimit",
-      "parent": "gaps::core::util::Outer",
+      "name": "core::util::Outer::kLimit",
+      "parent": "core::util::Outer",
       "signature": "const int Outer::kLimit = 3;",
       "span": "42:0-42:28",
       "static": false,
@@ -554,8 +554,8 @@
     {
       "doc": null,
       "kind": "type_alias",
-      "name": "gaps::StatStruct",
-      "parent": "gaps",
+      "name": "StatStruct",
+      "parent": "gaps.cpp",
       "signature": null,
       "span": "45:0-45:32",
       "static": false,
@@ -564,8 +564,8 @@
     {
       "doc": null,
       "kind": "type_alias",
-      "name": "gaps::GeneratorFunc",
-      "parent": "gaps",
+      "name": "GeneratorFunc",
+      "parent": "gaps.cpp",
       "signature": null,
       "span": "46:0-46:34",
       "static": false,
@@ -574,8 +574,8 @@
     {
       "doc": null,
       "kind": "type_alias",
-      "name": "gaps::Manipulator",
-      "parent": "gaps",
+      "name": "Manipulator",
+      "parent": "gaps.cpp",
       "signature": null,
       "span": "47:0-47:52",
       "static": false,
@@ -584,8 +584,8 @@
     {
       "doc": null,
       "kind": "struct",
-      "name": "gaps::Holder",
-      "parent": "gaps",
+      "name": "Holder",
+      "parent": "gaps.cpp",
       "signature": null,
       "span": "49:0-53:1",
       "static": false,
@@ -594,8 +594,8 @@
     {
       "doc": null,
       "kind": "field",
-      "name": "gaps::Holder::first",
-      "parent": "gaps::Holder",
+      "name": "Holder::first",
+      "parent": "Holder",
       "signature": null,
       "span": "50:2-50:24",
       "static": false,
@@ -604,8 +604,8 @@
     {
       "doc": null,
       "kind": "field",
-      "name": "gaps::Holder::second",
-      "parent": "gaps::Holder",
+      "name": "Holder::second",
+      "parent": "Holder",
       "signature": null,
       "span": "51:2-51:20",
       "static": false,
@@ -614,8 +614,8 @@
     {
       "doc": null,
       "kind": "field",
-      "name": "gaps::Holder::find",
-      "parent": "gaps::Holder",
+      "name": "Holder::find",
+      "parent": "Holder",
       "signature": null,
       "span": "52:12-52:36",
       "static": false,
@@ -624,8 +624,8 @@
     {
       "doc": "EXPORT the value of the flag.",
       "kind": "function",
-      "name": "gaps::ExportedValue",
-      "parent": "gaps",
+      "name": "ExportedValue",
+      "parent": "gaps.cpp",
       "signature": "int ExportedValue()",
       "span": "58:0-58:33",
       "static": false,

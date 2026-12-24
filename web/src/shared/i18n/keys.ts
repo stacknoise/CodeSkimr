@@ -3769,6 +3769,8 @@ export const I18N_KEYS = {
   PROJECTS_DB_ABOUT_ALERT: "projects-db-about-alert",
   PROJECTS_DB_ABOUT_ANNOTATION: "projects-db-about-annotation",
   PROJECTS_DB_ABOUT_ANNOTATION_BASELINE: "projects-db-about-annotation-baseline",
+  PROJECTS_DB_ABOUT_REVIEW: "projects-db-about-review",
+  PROJECTS_DB_ABOUT_REVIEW_ITEM: "projects-db-about-review-item",
   PROJECTS_DB_ABOUT_INSTRUCTION: "projects-db-about-instruction",
   PROJECTS_DB_ABOUT_INSTRUCTION_PROPOSAL: "projects-db-about-instruction-proposal",
   PROJECTS_DB_ABOUT_IDENTITY: "projects-db-about-identity",

@@ -18,8 +18,8 @@ mod tests {
     use codeskimr_domain::{ContentHash, FolderPath, LanguageId, RelativePath, SnapshotId};
     use codeskimr_parsing::{LanguagePacks, TreeSitterAnalyzer};
 
-    const SWITCH_OLD: &str = "name_to = \"_\"";
-    const SWITCH_NEW: &str = "name_to = \"_\"\nnames_from_package = true";
+    const SWITCH_ON: &str = "name_to = \"_\"\nnames_from_package = true";
+    const SWITCH_OFF: &str = "name_to = \"_\"";
 
     /// Writes the text to `file` below `root`; the folders of the file are made first.
     fn write(root: &Path, file: &str, text: &str) {
@@ -46,8 +46,8 @@ mod tests {
         }
     }
 
-    /// An analyzer whose Rust pack names symbols after packages.
-    fn package_analyzer(work: &Path) -> TreeSitterAnalyzer {
+    /// An analyzer whose Rust pack has the key `names_from_package` taken out.
+    fn plain_analyzer(work: &Path) -> TreeSitterAnalyzer {
         let languages = work.join("languages");
         copy(
             &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages"),
@@ -55,8 +55,8 @@ mod tests {
         );
         let manifest = languages.join("rust/language.toml");
         let text = fs::read_to_string(&manifest).expect("manifest");
-        assert!(text.contains(SWITCH_OLD));
-        fs::write(&manifest, text.replace(SWITCH_OLD, SWITCH_NEW)).expect("write");
+        assert!(text.contains(SWITCH_ON));
+        fs::write(&manifest, text.replace(SWITCH_ON, SWITCH_OFF)).expect("write");
         TreeSitterAnalyzer::new(
             LanguagePacks::load(&languages).expect("packs"),
             Duration::from_secs(10),
@@ -128,7 +128,7 @@ mod tests {
 
     #[test]
     fn the_names_in_a_file_of_a_package_start_with_the_name_of_the_package() {
-        let (_folder, analyzer, root, packages) = found(package_analyzer);
+        let (_folder, analyzer, root, packages) = found(|_| repository_analyzer());
         assert_eq!(packages.len(), 1);
         assert_eq!(packages[0].name, "demo_domain");
         assert_eq!(packages[0].folder, "crates/domain");
@@ -145,14 +145,14 @@ mod tests {
 
     #[test]
     fn a_file_outside_every_package_keeps_the_names_of_its_folders() {
-        let (_folder, analyzer, root, packages) = found(package_analyzer);
+        let (_folder, analyzer, root, packages) = found(|_| repository_analyzer());
         let names = qualified(&analyzer, &root, &packages, "loose/free.rs");
         assert!(names.contains(&"loose::free::Free".to_owned()));
     }
 
     #[test]
     fn without_the_key_nothing_changes() {
-        let (_folder, analyzer, root, packages) = found(|_| repository_analyzer());
+        let (_folder, analyzer, root, packages) = found(plain_analyzer);
         assert_eq!(packages.len(), 0);
         let names = qualified(&analyzer, &root, &[], "crates/domain/src/access.rs");
         assert!(names.contains(&"crates::domain::access::Permission".to_owned()));
@@ -161,7 +161,7 @@ mod tests {
     #[test]
     fn the_naming_rules_say_that_the_pack_names_after_packages() {
         let folder = tempfile::tempdir().expect("folder");
-        let with = package_analyzer(folder.path()).naming_rules();
-        assert_ne!(with, repository_analyzer().naming_rules());
+        let without = plain_analyzer(folder.path()).naming_rules();
+        assert_ne!(repository_analyzer().naming_rules(), without);
     }
 }

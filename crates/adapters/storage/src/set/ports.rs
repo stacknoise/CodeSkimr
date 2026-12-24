@@ -16,16 +16,16 @@ use codeskimr_application::ports::{
     ConsentRecord, ConsentStore, ContainerChoice, ContainerGrant, CrateRoot, DatabaseSizes,
     Decision, DependencyPage, DependencyQuery, ExplainAnswerStore, FileEdge, FileHistory, FileHit,
     FileOwner, FilePoint, FreeSpace, GitHistoryStore, Hotspots, ImpactPage, InstructionCreation,
-    InstructionStore, KeepOutcome, KeptAnswers, KeptExplanation, LanguageShare, Level2Replacement,
-    MemberRow, OutlineNode, PendingReference, PreviousIndex, PreviousState, ProjectCatalog,
-    ProjectOverview, ProjectRepository, ProposalPut, RankedRows, RankingRequest, ReferencePlace,
-    ReferencePlaces, ReferenceSite, ReferenceSites, ReleaseStore, Replacement, ReportWrite,
-    RetentionStore, SameName, ScanChange, ScanEntry, ScanReport, ScanReportStore, ScopeStore,
-    SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore,
-    StatisticsSetup, StatisticsSummary, StoredNames, StoredReferences, StoredSymbol, SymbolDetail,
-    SymbolKey, SymbolLabel, SymbolState, SymbolStates, SymbolTarget, SyntaxErrorFile, TestHit,
-    TestReachIndex, ToolReportStore, TypeFocus, UntestedPage, UntestedQuery, UnusedCounts,
-    UsageIndex, UsagePage,
+    InstructionStore, ItemChange, KeepOutcome, KeptAnswers, KeptExplanation, LanguageShare,
+    Level2Replacement, MemberRow, NewReview, OutlineNode, PendingReference, PreviousIndex,
+    PreviousState, ProjectCatalog, ProjectOverview, ProjectRepository, ProposalPut, RankedRows,
+    RankingRequest, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites, ReleaseStore,
+    Replacement, ReportWrite, RetentionStore, ReviewDetail, ReviewStore, SameName, ScanChange,
+    ScanEntry, ScanReport, ScanReportStore, ScopeStore, SearchHit, SimilarHit, SimilarQuery,
+    SimilarityIndex, SnapshotData, SnapshotStore, StatisticsSetup, StatisticsSummary, StoredNames,
+    StoredReferences, StoredSymbol, SymbolDetail, SymbolKey, SymbolLabel, SymbolState,
+    SymbolStates, SymbolTarget, SyntaxErrorFile, TestHit, TestReachIndex, ToolReportStore,
+    TypeFocus, UntestedPage, UntestedQuery, UnusedCounts, UsageIndex, UsagePage,
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
@@ -33,9 +33,10 @@ use codeskimr_domain::{
     Fingerprints, GitCommitRead, GitHistoryCounts, GitHistorySettings, GitTicketSettings,
     Instruction, InstructionId, LanguageId, Layer, LayerEdge, MetricFact, NamespaceFiles,
     NamespaceGraph, ProbableEdge, Project, ProjectId, Proposal, QualifiedName, RankingQuery,
-    Reference, RelativePath, Release, ReleaseName, ReleaseNote, ScanRefs, Scope, Snapshot,
-    SnapshotId, SourceFile, StoredCommit, StoredFileCommit, StoredTicket, Symbol, SymbolBaseline,
-    SymbolFact, SymbolFacts, SymbolId, SymbolName, SymbolPair, ToolReport, UsageQuery,
+    Reference, RelativePath, Release, ReleaseName, ReleaseNote, Review, ReviewId, ScanRefs, Scope,
+    Snapshot, SnapshotId, SourceFile, StoredCommit, StoredFileCommit, StoredTicket, Symbol,
+    SymbolBaseline, SymbolFact, SymbolFacts, SymbolId, SymbolName, SymbolPair, ToolReport,
+    UsageQuery,
 };
 
 use super::SqliteStore;
@@ -432,6 +433,19 @@ impl GitHistoryStore for SqliteStore {
         fn git_commit_changes(&self, project: ProjectId, since: i64, language: Option<&LanguageId>, limit: u32) -> Result<codeskimr_application::ports::GitCommitChanges, CodedError>;
         fn store_git_blame(&self, project: ProjectId, path: &str, read: &codeskimr_domain::GitBlameRead, now: i64) -> Result<(), CodedError>;
         fn git_blame(&self, project: ProjectId, path: &str) -> Result<Option<codeskimr_domain::StoredBlame>, CodedError>;
+    }
+}
+
+impl ReviewStore for SqliteStore {
+    fn create_review(&self, new: &NewReview) -> Result<ReviewDetail, CodedError> {
+        ReviewStore::create_review(&*self.of_project(new.project)?, new)
+    }
+
+    forward! { ReviewStore via of_project:
+        fn reviews(&self, project: ProjectId) -> Result<Vec<Review>, CodedError>;
+        fn review(&self, project: ProjectId, id: ReviewId) -> Result<ReviewDetail, CodedError>;
+        fn change_item(&self, project: ProjectId, id: ReviewId, change: &ItemChange) -> Result<(), CodedError>;
+        fn delete_review(&self, project: ProjectId, id: ReviewId) -> Result<(), CodedError>;
     }
 }
 
