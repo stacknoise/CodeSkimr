@@ -18,8 +18,8 @@ use codeskimr_domain::{
     SymbolKind,
 };
 use codeskimr_screens::outline_names::{
-    holder_name, holds_members, in_file_module, in_package, is_namespace_module, layer_index,
-    namespace_of, own_members,
+    entry_name, holder_name, holds_members, in_file_module, in_package, is_namespace_module,
+    layer_index, listed_namespace, namespace_of, own_members, short_names,
 };
 use serde::{Deserialize, Serialize};
 
@@ -317,22 +317,23 @@ pub(super) fn build(
     let in_root = |node: &OutlineNode| {
         namespace_of(node, &by_id, folders).is_some_and(|namespace| namespace.is_empty())
     };
+    let (own, short) = (own_members(nodes), short_names(nodes, folders));
     for node in nodes.iter().filter(|node| node.kind.is_type()) {
         if let Some(namespace) = namespace_of(node, &by_id, folders)
             && let Some(group) = groups.get_mut(layer_index(layers, node, in_root(node)))
         {
-            let space = group.entry(namespace).or_default();
+            let name = listed_namespace(node, namespace, &by_id, &short);
+            let space = group.entry(name).or_default();
             space.file |= !in_package(node, folders) && in_file_module(node, &by_id);
             space.types.push(type_node(node));
         }
     }
-    let own = own_members(nodes);
     for node in nodes
         .iter()
         .filter(|node| is_namespace_module(node) && !in_package(node, folders))
     {
         if let Some(group) = groups.get_mut(layer_index(layers, node, in_root(node))) {
-            let name = node.qualified_name.to_string();
+            let name = entry_name(node, &short);
             let mut shown = type_node(node);
             shown.members = own.get(&node.id).copied().unwrap_or_default();
             group.entry(name).or_default().module.get_or_insert(shown);
