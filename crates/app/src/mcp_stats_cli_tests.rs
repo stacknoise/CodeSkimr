@@ -97,3 +97,57 @@ fn the_json_has_the_answer_of_the_command_and_the_filters_narrow_it() {
     assert_eq!(answer["tools"][0]["tool"], "find_usages", "{answer}");
     assert!(answer["tool_list_bytes"].as_u64().unwrap() > 0, "{answer}");
 }
+
+#[test]
+fn a_tool_with_failed_calls_names_their_codes_and_the_json_lists_them() {
+    let calls = [
+        call("get_context", 1_000, Some(ErrorCode::SymbolNotFound)),
+        call("get_context", 2_000, Some(ErrorCode::SymbolNotFound)),
+        call("get_context", 3_000, Some(ErrorCode::ToolArgumentsInvalid)),
+        call("find_usages", 4_000, None),
+    ];
+    let text = run(&calls, &McpStatsArgs::default(), "en");
+    assert!(
+        text.contains("get_context failed with: MCP-202 x 2, MCP-101 x 1"),
+        "{text}"
+    );
+    assert!(!text.contains("find_usages failed with"), "{text}");
+    let german = run(&calls, &McpStatsArgs::default(), "de");
+    assert!(
+        german.contains("get_context schlug fehl mit: MCP-202 x 2"),
+        "{german}"
+    );
+    let json = McpStatsArgs {
+        json: true,
+        ..McpStatsArgs::default()
+    };
+    let answer: Value = serde_json::from_str(&run(&calls, &json, "en")).unwrap();
+    assert_eq!(
+        answer["tools"][0]["error_codes"][0]["code"], "MCP-202",
+        "{answer}"
+    );
+    assert_eq!(answer["tools"][0]["error_codes"][0]["count"], 2, "{answer}");
+}
+
+#[test]
+fn since_days_leaves_out_the_older_calls() {
+    let now: i64 = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis()
+        .try_into()
+        .unwrap();
+    let day = 86_400_000;
+    let calls = [
+        call("find_usages", now - 3 * day, None),
+        call("impact_of_change", now - 1_000, None),
+    ];
+    let args = McpStatsArgs {
+        since_days: Some(1),
+        json: true,
+        ..McpStatsArgs::default()
+    };
+    let answer: Value = serde_json::from_str(&run(&calls, &args, "en")).unwrap();
+    assert_eq!(answer["calls"], 1, "{answer}");
+    assert_eq!(answer["tools"][0]["tool"], "impact_of_change", "{answer}");
+}

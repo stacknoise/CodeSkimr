@@ -460,6 +460,8 @@ fn mcp_stats_takes_filters_and_json() {
         "--tool",
         "find_usages",
         "--errors-only",
+        "--since-days",
+        "2",
         "--json",
     ]);
     assert_eq!(
@@ -468,6 +470,7 @@ fn mcp_stats_takes_filters_and_json() {
             client: Some("claude-code".to_owned()),
             tool: Some("find_usages".to_owned()),
             errors_only: true,
+            since_days: Some(2),
             json: true,
         })
     );

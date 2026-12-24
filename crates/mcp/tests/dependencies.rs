@@ -332,14 +332,39 @@ fn the_module_level_names_the_rings_and_the_dependencies_against_the_layering() 
 }
 
 #[test]
-fn the_module_level_cuts_the_list_but_not_the_rings() {
+fn the_module_level_cuts_the_list_and_the_lists_of_a_ring_at_the_limit() {
     let mut args = of_modules();
     args.limit = Some(1);
     let answer = tools().get_dependencies(&owner(), &args).unwrap();
     assert_eq!(answer["total"], 3);
     assert_eq!(list(&answer, "modules").len(), 1);
-    assert_eq!(list(&answer, "cycles").len(), 1);
     assert_eq!(answer["notice"]["code"], "MCP-501");
+    // One ring is listed, but its modules and dependencies are cut at the limit and counted.
+    assert_eq!(answer["cycles_total"], 1);
+    let cycles = list(&answer, "cycles");
+    assert_eq!(cycles.len(), 1);
+    assert_eq!(cycles[0]["modules"].as_array().unwrap().len(), 1);
+    assert_eq!(cycles[0]["modules_total"], 2);
+    assert_eq!(cycles[0]["edges"].as_array().unwrap().len(), 1);
+    assert_eq!(cycles[0]["edges_total"], 2);
+    assert_eq!(answer["possible_cycles_total"], 0);
+    assert_eq!(answer["violations_total"], 1);
+}
+
+#[test]
+fn the_module_level_lists_a_whole_ring_while_it_fits_the_limit() {
+    let mut args = of_modules();
+    args.limit = Some(100);
+    let answer = tools().get_dependencies(&owner(), &args).unwrap();
+    let cycle = &list(&answer, "cycles")[0];
+    assert_eq!(
+        cycle["modules"].as_array().unwrap().len(),
+        cycle["modules_total"]
+    );
+    assert_eq!(
+        cycle["edges"].as_array().unwrap().len(),
+        cycle["edges_total"]
+    );
 }
 
 #[test]

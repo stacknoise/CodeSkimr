@@ -5,7 +5,8 @@
 
 use codeskimr_application::module_places::{Between, PlaceOut, places_between};
 use codeskimr_application::module_report::{
-    CycleOut, ModuleReport, ModuleRow, PossibleCycleOut, RiskOut, ViolationOut, possible_cycles,
+    CycleOut, EdgeOut, ModuleReport, ModuleRow, PossibleCycleOut, RiskOut, ViolationOut,
+    possible_cycles,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -26,16 +27,101 @@ struct ModulesAnswer {
     next_offset: Option<usize>,
     /// The most referenced modules first.
     modules: Vec<ModuleRow>,
-    /// The rings among all modules, each with the dependencies that end it.
-    cycles: Vec<CycleOut>,
+    /// The rings among all modules, at most `limit` of them, each cut at `limit` entries per list
+    /// and with the dependencies that end it.
+    cycles: Vec<CycleView>,
+    /// How many rings there are, also those that `cycles` leaves out.
+    cycles_total: usize,
     /// The rings that only probable references close (the resolver is not sure about the
-    /// dependencies in `unsure`); no ring of `cycles` is repeated.
-    possible_cycles: Vec<PossibleCycleOut>,
-    /// The dependencies against the layering among all modules.
+    /// dependencies in `unsure`); no ring of `cycles` is repeated. Cut like `cycles`.
+    possible_cycles: Vec<PossibleCycleView>,
+    /// How many such rings there are, also those that `possible_cycles` leaves out.
+    possible_cycles_total: usize,
+    /// The dependencies against the layering among all modules, at most `limit` of them.
     violations: Vec<ViolationOut>,
+    /// How many such dependencies there are, also those that `violations` leaves out.
+    violations_total: usize,
     /// The modules that stand out, the most used first.
     risks: Vec<RiskOut>,
     notice: Option<CodeReport>,
+}
+
+/// A list cut at `limit` entries and the number it had before.
+fn cut<T>(mut list: Vec<T>, limit: usize) -> (Vec<T>, usize) {
+    let total = list.len();
+    list.truncate(limit);
+    (list, total)
+}
+
+/// The modules and dependencies that every ring has, cut at the limit: one ring of a large
+/// project can hold hundreds of modules and tens of thousands of dependencies.
+#[derive(Serialize)]
+struct RingLists {
+    modules: Vec<String>,
+    /// How many modules the ring has.
+    modules_total: usize,
+    edges: Vec<EdgeOut>,
+    /// How many dependencies lie between the modules of the ring.
+    edges_total: usize,
+}
+
+/// The lists of a ring cut at the limit, with the list `listed` that its kind adds and its size.
+fn ring_parts(
+    ring: (Vec<String>, Vec<EdgeOut>, Vec<EdgeOut>),
+    limit: usize,
+) -> (RingLists, Vec<EdgeOut>, usize) {
+    let (modules, modules_total) = cut(ring.0, limit);
+    let (edges, edges_total) = cut(ring.1, limit);
+    let (listed, listed_total) = cut(ring.2, limit);
+    let lists = RingLists {
+        modules,
+        modules_total,
+        edges,
+        edges_total,
+    };
+    (lists, listed, listed_total)
+}
+
+/// A ring with the dependencies that end it, all cut at the limit.
+#[derive(Serialize)]
+struct CycleView {
+    #[serde(flatten)]
+    ring: RingLists,
+    resolution: Vec<EdgeOut>,
+    /// How many dependencies the resolution has.
+    resolution_total: usize,
+}
+
+impl CycleView {
+    fn of(cycle: CycleOut, limit: usize) -> Self {
+        let parts = ring_parts((cycle.modules, cycle.edges, cycle.resolution), limit);
+        Self {
+            ring: parts.0,
+            resolution: parts.1,
+            resolution_total: parts.2,
+        }
+    }
+}
+
+/// A ring of probable references with its lists cut at the limit.
+#[derive(Serialize)]
+struct PossibleCycleView {
+    #[serde(flatten)]
+    ring: RingLists,
+    unsure: Vec<EdgeOut>,
+    /// How many dependencies of the ring no certain reference shows.
+    unsure_total: usize,
+}
+
+impl PossibleCycleView {
+    fn of(cycle: PossibleCycleOut, limit: usize) -> Self {
+        let parts = ring_parts((cycle.modules, cycle.edges, cycle.unsure), limit);
+        Self {
+            ring: parts.0,
+            unsure: parts.1,
+            unsure_total: parts.2,
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -93,15 +179,28 @@ impl Tools {
             .possible_namespace_graph(scope.snapshot.id)?
             .collapsed(depth);
         let (shown, next_offset) = window.page_of(report.kept(window.fetch()));
+        let limit = window.limit;
+        let (cycles, cycles_total) = cut(report.cycles(), limit);
+        let (possible, possible_total) = cut(possible_cycles(&graph, &possible), limit);
+        let (violations, violations_total) = cut(report.violation_rows(), limit);
         to_json(&ModulesAnswer {
             snapshot: scope.info.clone(),
             level: LEVEL_MODULE,
             total: graph.namespaces.len(),
             next_offset,
             modules: report.rows(&shown),
-            cycles: report.cycles(),
-            possible_cycles: possible_cycles(&graph, &possible),
-            violations: report.violation_rows(),
+            cycles: cycles
+                .into_iter()
+                .map(|c| CycleView::of(c, limit))
+                .collect(),
+            cycles_total,
+            possible_cycles: possible
+                .into_iter()
+                .map(|c| PossibleCycleView::of(c, limit))
+                .collect(),
+            possible_cycles_total: possible_total,
+            violations,
+            violations_total,
             risks: report.risks(self.risks()),
             notice: window.notice(next_offset, Some(graph.namespaces.len())),
         })

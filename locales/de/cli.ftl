@@ -580,12 +580,14 @@ cli-cmd-mcp-stats = Zeigen, was Agenten mit den MCP-Werkzeugen tun: Aufrufe, Sit
 cli-arg-stats-client = Nur die Aufrufe dieses Clients
 cli-arg-stats-tool = Nur die Aufrufe dieses Werkzeugs
 cli-arg-stats-errors-only = Nur die Aufrufe, die fehlgeschlagen sind
+cli-arg-stats-since-days = Nur die Aufrufe der letzten Tage (Anzahl der Tage)
 cli-mcp-stats-none = Keine Aufrufe im MCP-Log.
 cli-mcp-stats-head = { $calls } Aufrufe in { $sessions ->
     [one] einer Sitzung
    *[other] { $sessions } Sitzungen
 } (Median { $median } je Sitzung), { $errors } fehlgeschlagen ({ $percent } %), Antworten { $bytes } Bytes, etwa { $tokens } Token.
 cli-mcp-stats-tool = { $tool }: { $calls } Aufrufe, { $errors } fehlgeschlagen, Antwort im Median { $median } Bytes, 95 % bis { $high } Bytes, Median { $duration } ms
+cli-mcp-stats-codes =   { $tool } schlug fehl mit: { $codes }
 cli-mcp-stats-never = Nie aufgerufen: { $tools }
 cli-mcp-stats-all-called = Jedes Werkzeug des Servers wurde mindestens einmal aufgerufen.
 cli-mcp-stats-list = Werkzeugliste: { $offered } Werkzeuge, { $bytes } Bytes, etwa { $tokens } Token je Sitzung.

@@ -568,6 +568,18 @@ pub const DRAIN_MAX_MS: u64 = 600_000;
 
 /// The parameter of `MCP-202` that lists the symbols a short name could mean.
 pub const PARAM_CANDIDATES: &str = "candidates";
+/// Parameter of `MCP-101`: the rule that an argument broke.
+pub const PARAM_REASON: &str = "reason";
+/// Parameter of `MCP-101`: the configuration key that holds the value of that rule.
+pub const PARAM_SETTING: &str = "setting";
+/// Rule of `snippet`: the code is larger than `mcp.max_snippet_bytes`.
+pub const REASON_TOO_LARGE: &str = "too_large";
+/// Rule of `snippet`: the code holds no function of at least `similarity.min_tokens` tokens.
+pub const REASON_NO_FUNCTION_OF_ENOUGH_TOKENS: &str = "no_function_of_enough_tokens";
+/// The configuration key of the largest `snippet`.
+pub const SETTING_MAX_SNIPPET_BYTES: &str = "mcp.max_snippet_bytes";
+/// The configuration key of the smallest function that has fingerprints.
+pub const SETTING_MIN_TOKENS: &str = "similarity.min_tokens";
 /// Between two candidates in `PARAM_CANDIDATES`.
 pub const CANDIDATE_SEPARATOR: &str = ", ";
 /// How many candidates an `MCP-202` names at most.
