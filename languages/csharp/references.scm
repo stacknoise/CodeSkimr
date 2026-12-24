@@ -225,13 +225,22 @@
 (method_declaration
   returns: [(identifier) @receiver.type (generic_name . (identifier) @receiver.type)]
   body: [(arrow_expression_clause (implicit_object_creation_expression (argument_list (argument name: (identifier) @name))))
-         (block (return_statement (implicit_object_creation_expression (argument_list (argument name: (identifier) @name)))))])
+         (block (return_statement (implicit_object_creation_expression (argument_list (argument name: (identifier) @name)))))]
+  (#not-match? @receiver.type "^(Task|ValueTask)$"))
 (property_declaration
   type: [(identifier) @receiver.type (generic_name . (identifier) @receiver.type)]
-  value: (arrow_expression_clause (implicit_object_creation_expression (argument_list (argument name: (identifier) @name)))))
+  value: (arrow_expression_clause (implicit_object_creation_expression (argument_list (argument name: (identifier) @name))))
+  (#not-match? @receiver.type "^(Task|ValueTask)$"))
 (variable_declaration
   type: [(identifier) @receiver.type (generic_name . (identifier) @receiver.type)]
-  (variable_declarator (implicit_object_creation_expression (argument_list (argument name: (identifier) @name)))))
+  (variable_declarator (implicit_object_creation_expression (argument_list (argument name: (identifier) @name))))
+  (#not-match? @receiver.type "^(Task|ValueTask)$"))
+; An async method returns the creation as the value inside its `Task<T>` or `ValueTask<T>`.
+(method_declaration
+  returns: (generic_name . (identifier) @_task (type_argument_list . (identifier) @receiver.type .))
+  body: [(arrow_expression_clause (implicit_object_creation_expression (argument_list (argument name: (identifier) @name))))
+         (block (return_statement (implicit_object_creation_expression (argument_list (argument name: (identifier) @name)))))]
+  (#match? @_task "^(Task|ValueTask)$"))
 (method_declaration
   returns: [(array_type type: (identifier) @receiver.type) (generic_name (type_argument_list . (identifier) @receiver.type .))]
   body: [(arrow_expression_clause (collection_expression (collection_element (expression_element (implicit_object_creation_expression (argument_list (argument name: (identifier) @name)))))))

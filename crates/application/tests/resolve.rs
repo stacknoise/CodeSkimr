@@ -1130,6 +1130,31 @@ mod tests {
         assert_eq!(resolve(&table, &[read]).len(), 2);
     }
 
+    #[test]
+    fn a_type_parameter_as_the_declared_type_of_a_member_keeps_every_candidate() {
+        // `box.Value.count` where `Value` of the generic `Box` is declared as `T`: `T` is no
+        // project type and no outside type, so nothing is known about the member behind it.
+        let mut table = Table::default();
+        let boxed = table.add(SymbolKind::Class, "tools.Box", None, 1);
+        let value = table.add(SymbolKind::Property, "tools.Box.Value", Some(boxed), 1);
+        for symbol in &mut table.symbols {
+            if symbol.id == boxed {
+                symbol.type_parameters = Some(1);
+            }
+            if symbol.id == value {
+                symbol.return_type = Some("T".to_owned());
+            }
+        }
+        let inner = table.add(SymbolKind::Struct, "tools.Inner", None, 1);
+        let other = table.add(SymbolKind::Struct, "tools.Other", None, 1);
+        let wanted = table.add(SymbolKind::Field, "tools.Inner.count", Some(inner), 1);
+        let rival = table.add(SymbolKind::Field, "tools.Other.count", Some(other), 1);
+        let caller = table.add(SymbolKind::Method, "tools.Box.total", Some(boxed), 2);
+        let read = behind(occurrence(caller, 2, ReferenceKind::Read, "count"), "Value");
+        let found = resolve(&table, &[read]);
+        assert_eq!(targets(&found), [wanted, rival]);
+    }
+
     /// A struct `tools.Outer` with a field `inner` of type `Inner` and a field `name` of type
     /// `String`; `tools.Inner` and `tools.Other` both have a field `count` and a method `len`.
     fn field_table() -> (Table, SymbolId, SymbolId, SymbolId) {

@@ -9,6 +9,7 @@ use codeskimr_domain::{
 
 use super::consts::NAME_JOINER;
 use super::context::Context;
+use super::generics::may_be_type_parameter;
 use super::kinds::{
     CALLABLES, OVERRIDABLE, RESULTS, TYPES, VALUES, candidates, is_contract, is_overridable,
     is_type, reported,
@@ -392,6 +393,13 @@ impl<'a> Context<'a> {
         let types = self.type_ids(occurrence, first);
         if !types.is_empty() {
             return Some(types);
+        }
+        // A type parameter is no outside type: what it stands for is not known (ADR 0286).
+        if callables
+            .iter()
+            .any(|symbol| may_be_type_parameter(&self.table, symbol, first))
+        {
+            return None;
         }
         // A type that no symbol of the project bears is an outside type: its members are no
         // project symbols, as for a declared outside type. One that the project declares but the

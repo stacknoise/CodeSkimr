@@ -22,3 +22,12 @@ pub const BLOCK_STEP: usize = 1;
 
 /// The fewest threads the resolver works with.
 pub const MIN_WORKERS: usize = 1;
+
+/// The mark that opens the type parameters of a callable in its signature.
+pub const TYPE_PARAMETERS_OPEN: char = '<';
+
+/// The mark that closes the type parameters of a callable in its signature.
+pub const TYPE_PARAMETERS_CLOSE: char = '>';
+
+/// The mark that opens the parameters of a callable in its signature.
+pub const PARAMETERS_OPEN: char = '(';

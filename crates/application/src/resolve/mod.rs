@@ -7,6 +7,7 @@
 mod ambiguity;
 mod consts;
 mod context;
+mod generics;
 mod hierarchy;
 mod kinds;
 mod lookup;

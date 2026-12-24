@@ -210,6 +210,36 @@ mod target_typed {
     }
 
     #[test]
+    fn a_creation_in_an_async_method_takes_the_type_inside_the_task() {
+        // `Task<Notice>` with a body or a `return` (0-based lines 30 and 31); the type written with
+        // its namespace (line 29) is not read.
+        for line in [30, 31] {
+            let names = reached(line);
+            assert!(!names.is_empty(), "line {line}");
+            assert!(
+                names.iter().all(|(name, confidence)| {
+                    name.starts_with("Shop.Targets.Notice.") && *confidence == Confidence::Certain
+                }),
+                "line {line}: {names:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_member_of_a_type_parameter_keeps_every_candidate() {
+        // `Box.Value.Id` where `Value` is a `T`: nothing is known about `T`, so `Id` of every
+        // type stays a candidate, including the one of `Item` (line 25).
+        let names = reached(25);
+        let ids: Vec<&str> = names
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .filter(|name| name.ends_with(".Id"))
+            .collect();
+        assert!(ids.contains(&"Shop.Targets.Item.Id"), "{ids:?}");
+        assert!(ids.contains(&"Shop.Targets.Entry.Id"), "{ids:?}");
+    }
+
+    #[test]
     fn a_property_in_front_of_a_member_gives_its_type() {
         let names = reached(20);
         assert!(

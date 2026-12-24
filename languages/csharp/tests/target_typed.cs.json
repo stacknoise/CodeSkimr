@@ -2,14 +2,14 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 19,
+      "loc": 28,
       "operands": null,
       "operators": null,
       "symbol": "target_typed.cs"
     },
     {
       "decisions": null,
-      "loc": 18,
+      "loc": 27,
       "operands": null,
       "operators": null,
       "symbol": "Shop.Targets"
@@ -140,9 +140,128 @@
         5
       ],
       "symbol": "Shop.Targets.Maker.Chain"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Shop.Targets.Box"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Shop.Targets.Box.Get"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Shop.Targets.Box.Pick"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Shop.Targets.Item"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Shop.Targets.Wrapped"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        1,
+        2
+      ],
+      "symbol": "Shop.Targets.Wrapped.Read"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        2,
+        3
+      ],
+      "symbol": "Shop.Targets.Wrapped.Choose"
+    },
+    {
+      "decisions": null,
+      "loc": 6,
+      "operands": null,
+      "operators": null,
+      "symbol": "Shop.Targets.Asyncs"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        4,
+        4
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "Shop.Targets.Asyncs.Plain"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        7,
+        7
+      ],
+      "operators": [
+        4,
+        4
+      ],
+      "symbol": "Shop.Targets.Asyncs.Waits"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        4,
+        4
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Shop.Targets.Asyncs.Arrow"
     }
   ],
-  "loc": 19,
+  "loc": 28,
   "references": [
     {
       "at": "0:6",
@@ -381,6 +500,188 @@
       "kind": "read",
       "receiver": "call Entry",
       "target": "Id"
+    },
+    {
+      "at": "23:29",
+      "from": "Shop.Targets.Box.Value",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "23:58",
+      "from": "Shop.Targets.Box.Get",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "23:89",
+      "from": "Shop.Targets.Box.Pick",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T2"
+    },
+    {
+      "at": "25:30",
+      "from": "Shop.Targets.Wrapped.Box",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Box"
+    },
+    {
+      "at": "25:34",
+      "from": "Shop.Targets.Wrapped.Box",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Item"
+    },
+    {
+      "at": "25:82",
+      "from": "Shop.Targets.Wrapped.Read",
+      "kind": "read",
+      "receiver": null,
+      "target": "Box"
+    },
+    {
+      "at": "25:86",
+      "from": "Shop.Targets.Wrapped.Read",
+      "kind": "read",
+      "receiver": "typed Box",
+      "target": "Value"
+    },
+    {
+      "at": "25:92",
+      "from": "Shop.Targets.Wrapped.Read",
+      "kind": "read",
+      "receiver": "call Value",
+      "target": "Id"
+    },
+    {
+      "at": "25:117",
+      "from": "Shop.Targets.Wrapped.Choose",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Box"
+    },
+    {
+      "at": "25:121",
+      "from": "Shop.Targets.Wrapped.Choose",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Item"
+    },
+    {
+      "at": "25:140",
+      "from": "Shop.Targets.Wrapped.Choose",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Item"
+    },
+    {
+      "at": "25:135",
+      "from": "Shop.Targets.Wrapped.Choose",
+      "kind": "call",
+      "receiver": "typed Box",
+      "target": "Pick"
+    },
+    {
+      "at": "25:148",
+      "from": "Shop.Targets.Wrapped.Choose",
+      "kind": "read",
+      "receiver": "unknown",
+      "target": "Id"
+    },
+    {
+      "at": "29:45",
+      "from": "Shop.Targets.Asyncs.Plain",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Notice"
+    },
+    {
+      "at": "29:82",
+      "from": "Shop.Targets.Asyncs.Plain",
+      "kind": "read",
+      "receiver": null,
+      "target": "Name"
+    },
+    {
+      "at": "29:91",
+      "from": "Shop.Targets.Asyncs.Plain",
+      "kind": "read",
+      "receiver": null,
+      "target": "Text"
+    },
+    {
+      "at": "30:17",
+      "from": "Shop.Targets.Asyncs.Waits",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Task"
+    },
+    {
+      "at": "30:22",
+      "from": "Shop.Targets.Asyncs.Waits",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Notice"
+    },
+    {
+      "at": "30:54",
+      "from": "Shop.Targets.Asyncs.Waits",
+      "kind": "read",
+      "receiver": null,
+      "target": "Task"
+    },
+    {
+      "at": "30:59",
+      "from": "Shop.Targets.Asyncs.Waits",
+      "kind": "call",
+      "receiver": "named Task",
+      "target": "Delay"
+    },
+    {
+      "at": "30:80",
+      "from": "Shop.Targets.Asyncs.Waits",
+      "kind": "read",
+      "receiver": "typed Notice",
+      "target": "Name"
+    },
+    {
+      "at": "30:89",
+      "from": "Shop.Targets.Asyncs.Waits",
+      "kind": "read",
+      "receiver": "typed Notice",
+      "target": "Text"
+    },
+    {
+      "at": "31:17",
+      "from": "Shop.Targets.Asyncs.Arrow",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Task"
+    },
+    {
+      "at": "31:22",
+      "from": "Shop.Targets.Asyncs.Arrow",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Notice"
+    },
+    {
+      "at": "31:53",
+      "from": "Shop.Targets.Asyncs.Arrow",
+      "kind": "read",
+      "receiver": "typed Notice",
+      "target": "Name"
+    },
+    {
+      "at": "31:62",
+      "from": "Shop.Targets.Asyncs.Arrow",
+      "kind": "read",
+      "receiver": "typed Notice",
+      "target": "Text"
     }
   ],
   "symbols": [
@@ -390,7 +691,7 @@
       "name": "target_typed.cs",
       "parent": null,
       "signature": null,
-      "span": "0:0-22:0",
+      "span": "0:0-33:0",
       "static": false,
       "visibility": null
     },
@@ -400,7 +701,7 @@
       "name": "Shop.Targets",
       "parent": "target_typed.cs",
       "signature": null,
-      "span": "2:0-22:0",
+      "span": "2:0-33:0",
       "static": false,
       "visibility": null
     },
@@ -645,6 +946,152 @@
       "return_type": "string",
       "signature": "public string Chain(Basket basket, Crate crate)",
       "span": "20:4-20:88",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Shop.Targets.Box",
+      "parent": "Shop.Targets",
+      "signature": null,
+      "span": "23:0-23:116",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Shop.Targets.Box.Value",
+      "parent": "Shop.Targets.Box",
+      "return_type": "T",
+      "signature": null,
+      "span": "23:22-23:50",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Box.Get",
+      "parent": "Shop.Targets.Box",
+      "return_type": "T",
+      "signature": "public T Get<T2>()",
+      "span": "23:51-23:81",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Box.Pick",
+      "parent": "Shop.Targets.Box",
+      "return_type": "T2",
+      "signature": "public T2 Pick<T2>()",
+      "span": "23:82-23:114",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Shop.Targets.Item",
+      "parent": "Shop.Targets",
+      "signature": null,
+      "span": "24:0-24:52",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Shop.Targets.Item.Id",
+      "parent": "Shop.Targets.Item",
+      "return_type": "string",
+      "signature": null,
+      "span": "24:20-24:50",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Shop.Targets.Wrapped",
+      "parent": "Shop.Targets",
+      "signature": null,
+      "span": "25:0-25:153",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Shop.Targets.Wrapped.Box",
+      "parent": "Shop.Targets.Wrapped",
+      "signature": null,
+      "span": "25:23-25:57",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Wrapped.Read",
+      "parent": "Shop.Targets.Wrapped",
+      "return_type": "string",
+      "signature": "public string Read()",
+      "span": "25:58-25:95",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Wrapped.Choose",
+      "parent": "Shop.Targets.Wrapped",
+      "return_type": "string",
+      "signature": "public string Choose(Box<Item> b)",
+      "span": "25:96-25:151",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Shop.Targets.Asyncs",
+      "parent": "Shop.Targets",
+      "signature": null,
+      "span": "27:0-32:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Asyncs.Plain",
+      "parent": "Shop.Targets.Asyncs",
+      "signature": "public async System.Threading.Tasks.Task<Notice> Plain(string v)",
+      "span": "29:4-29:104",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Asyncs.Waits",
+      "parent": "Shop.Targets.Asyncs",
+      "signature": "public async Task<Notice> Waits(string v)",
+      "span": "30:4-30:102",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Asyncs.Arrow",
+      "parent": "Shop.Targets.Asyncs",
+      "signature": "public async Task<Notice> Arrow(string v)",
+      "span": "31:4-31:73",
       "static": false,
       "visibility": "public"
     }
