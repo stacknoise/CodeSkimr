@@ -44,6 +44,8 @@ pub struct SearchArgs {
     pub query: String,
     /// Only symbols of this kind, such as `class`, `function` or `constant`.
     pub kind: Option<String>,
+    /// Only files whose path starts with this, a folder or a file.
+    pub path: Option<String>,
     /// Id of the project; the project of this server if left out.
     pub project: Option<u64>,
     /// Number of results; the configured default if left out, never more than the configured maximum.

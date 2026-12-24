@@ -62,6 +62,23 @@ fn note(id: u64, name: &str, text: &str) -> Annotation {
 }
 
 #[test]
+fn a_member_names_the_symbol_that_holds_it_and_a_top_level_symbol_names_none() {
+    let member = tools()
+        .get_context(&owner(), &context("10", None), CLIENT)
+        .unwrap();
+    assert_eq!(member["symbol"]["parent"]["id"], 1);
+    assert_eq!(member["symbol"]["parent"]["kind"], "class");
+    assert_eq!(
+        member["symbol"]["parent"]["qualified_name"],
+        "App.Domain.Order"
+    );
+    let top = tools()
+        .get_context(&owner(), &context("App.Domain.Order", None), CLIENT)
+        .unwrap();
+    assert!(top["symbol"]["parent"].is_null());
+}
+
+#[test]
 fn one_answer_holds_the_symbol_its_callers_dependencies_files_and_notes() {
     let notes = FakeAnnotations {
         annotations: vec![note(1, "App.Domain.Order", "Keep the rounding")],

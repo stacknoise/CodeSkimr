@@ -568,6 +568,15 @@ pub const DRAIN_MAX_MS: u64 = 600_000;
 
 /// The parameter of `MCP-202` that lists the symbols a short name could mean.
 pub const PARAM_CANDIDATES: &str = "candidates";
+/// How many of the best hits a search looks at when it filters by kind or path: the filter keeps
+/// some of them, so the page must still fill up.
+pub const SEARCH_FILTER_FETCH: u32 = 1000;
+/// Separator of the paths that the scan stores.
+pub const PATH_SEPARATOR: &str = "/";
+/// The separator of Windows paths, which a caller may type.
+pub const PATH_SEPARATOR_WINDOWS: &str = "\\";
+/// The start of a path that names the current folder.
+pub const PATH_CURRENT_DIR: &str = "./";
 /// Parameter of `MCP-101`: the rule that an argument broke.
 pub const PARAM_REASON: &str = "reason";
 /// Parameter of `MCP-101`: the configuration key that holds the value of that rule.
