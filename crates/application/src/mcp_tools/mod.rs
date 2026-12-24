@@ -10,6 +10,8 @@
 //! - **The older switches stay in force.** A tool whose own switch (ADR 0188, 0153, 0292) is off
 //!   is off, whatever the two levels say.
 
+#[cfg(any(test, feature = "test-doubles"))]
+pub mod memory;
 #[cfg(test)]
 mod tests;
 

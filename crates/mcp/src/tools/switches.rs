@@ -1,0 +1,89 @@
+//! Which tools are off for a project (ADR 0295): the switches of the app and of the project, and
+//! for the list also the older switches of the writing tools.
+
+use std::collections::BTreeSet;
+
+use codeskimr_application::mcp_tools::{ToolSwitchInputs, tools_off};
+use codeskimr_application::ports::ToolSwitches;
+use codeskimr_domain::{AgentWrite, ArchitectureWrite, ExplainAgentWrite, ProjectId};
+
+use super::Tools;
+use crate::consts::{
+    TOOL_EDIT_ARCHITECTURE, TOOL_GET_INSTRUCTIONS, TOOL_SYNC_EXPLANATIONS, TOOL_WRITE_INSTRUCTION,
+};
+use crate::tool_groups::GROUPED_TOOLS;
+
+/// What is off when the switches cannot be read: everything but the rules of the project, which an
+/// agent needs.
+pub(crate) fn nothing_but_the_rules() -> BTreeSet<&'static str> {
+    GROUPED_TOOLS
+        .iter()
+        .map(|tool| tool.name)
+        .filter(|name| *name != TOOL_GET_INSTRUCTIONS)
+        .collect()
+}
+
+impl Tools {
+    /// The tools that are off for the project a call names, or for the project of the server if
+    /// it names none. A server without an own project never offers a writing tool: the freedom
+    /// to write belongs to one project (ADR 0295). A switch that cannot be read counts as off.
+    /// With `with_older` the older switches of the writing tools hold their tools off too (for the
+    /// list); a call still answers with the code of such a switch.
+    pub(crate) fn tools_off_for(
+        &self,
+        named: Option<u64>,
+        with_older: bool,
+    ) -> BTreeSet<&'static str> {
+        let project = named.map(ProjectId::new).or(self.default_project);
+        self.try_tools_off(project, with_older)
+            .unwrap_or_else(nothing_but_the_rules)
+    }
+
+    fn try_tools_off(
+        &self,
+        project: Option<ProjectId>,
+        with_older: bool,
+    ) -> Option<BTreeSet<&'static str>> {
+        let app = self.tool_switches.app_switches().ok()?;
+        let own = match project {
+            Some(project) => self.tool_switches.project_switches(project).ok()?,
+            None => ToolSwitches::new(),
+        };
+        let held_off = match project {
+            Some(project) if with_older => self.older_switches_off(project)?,
+            _ => Vec::new(),
+        };
+        let inputs = ToolSwitchInputs {
+            app: &app,
+            project: &own,
+            held_off: &held_off,
+        };
+        let mut off = tools_off(&GROUPED_TOOLS, &inputs);
+        if self.default_project.is_none() {
+            off.extend(
+                GROUPED_TOOLS
+                    .iter()
+                    .filter(|tool| tool.group.writes())
+                    .map(|tool| tool.name),
+            );
+        }
+        off.remove(TOOL_GET_INSTRUCTIONS);
+        Some(off)
+    }
+
+    /// The writing tools whose own setting (ADR 0188, 0153, 0292) is `off`; `None` if one cannot
+    /// be read.
+    fn older_switches_off(&self, project: ProjectId) -> Option<Vec<&'static str>> {
+        let mut off = Vec::new();
+        if self.architecture_edits().mode(project).ok()? == ArchitectureWrite::Off {
+            off.push(TOOL_EDIT_ARCHITECTURE);
+        }
+        if self.instructions().agent_write(project).ok()? == AgentWrite::Off {
+            off.push(TOOL_WRITE_INSTRUCTION);
+        }
+        if self.explain_settings().explain_agent_write(project).ok()? == ExplainAgentWrite::Off {
+            off.push(TOOL_SYNC_EXPLANATIONS);
+        }
+        Some(off)
+    }
+}

@@ -204,14 +204,6 @@ fn item_of(item: &ExplanationItemArg) -> Item<'_> {
 }
 
 impl Tools {
-    /// Whether agents may write explanations in the project; the tool is not offered otherwise.
-    pub(crate) fn explanations_off(&self, project: ProjectId) -> bool {
-        matches!(
-            self.explain_settings().explain_agent_write(project),
-            Ok(ExplainAgentWrite::Off)
-        )
-    }
-
     /// Lists the symbols whose explanation is missing or outdated, or writes explanations.
     ///
     /// # Errors

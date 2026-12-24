@@ -357,6 +357,7 @@ fn build_ports(
         checker: convention_checker(&analysis, config),
         freshness: FolderFreshness::shared(&store, &analysis.discovery),
         explanations: store.clone(),
+        tool_switches: store.clone(),
         snippets: analysis.snippets,
         clock: Arc::new(SystemClock),
         scanner,

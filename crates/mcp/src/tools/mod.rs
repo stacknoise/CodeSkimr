@@ -31,6 +31,8 @@ mod resources;
 mod rules;
 mod search;
 mod similar;
+mod switches;
+pub(crate) use switches::nothing_but_the_rules;
 mod snapshots;
 mod symbol;
 mod syntax_errors;
@@ -54,10 +56,10 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::instructions::InstructionService;
 use codeskimr_application::ports::{
     AgentExplanationSettings, AgentExplanationStore, AgentExplanations, AnnotationStore, Clock,
-    CodeIndex, FileHistory, NameMentions, PatternLanguages, ProjectCatalog, ProjectFreshness,
-    ProjectKeys, ProjectRepository, ProjectScanner, ProjectToolCheck, ReferencePlaces,
-    ReferenceSites, ScanReportStore, SimilarityIndex, SnippetFingerprinter, SourceRoots,
-    SourceText, SymbolDetail, SymbolKey, UsageIndex,
+    CodeIndex, FileHistory, McpToolSettings, NameMentions, PatternLanguages, ProjectCatalog,
+    ProjectFreshness, ProjectKeys, ProjectRepository, ProjectScanner, ProjectToolCheck,
+    ReferencePlaces, ReferenceSites, ScanReportStore, SimilarityIndex, SnippetFingerprinter,
+    SourceRoots, SourceText, SymbolDetail, SymbolKey, UsageIndex,
 };
 use codeskimr_application::root_lookup::Layering;
 use codeskimr_application::rules::RulesChecks;
@@ -65,8 +67,7 @@ use codeskimr_application::test_reach::TestReach;
 use codeskimr_application::unused::UnusedSymbols;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
-    AgentWrite, ArchitectureWrite, Principal, Project, ProjectId, QualifiedName, RiskLimits,
-    Snapshot, SymbolId,
+    Principal, Project, ProjectId, QualifiedName, RiskLimits, Snapshot, SymbolId,
 };
 use codeskimr_i18n::Messages;
 use serde::Serialize;
@@ -74,7 +75,7 @@ use serde_json::Value;
 
 use crate::consts::{
     ARG_DEPTH, ARG_SYMBOL, CANDIDATES_MAX, MIN_LIMIT, NAME_PART_SEPARATORS, PARAM_PROJECT,
-    READ_TOOL_PERMISSION, TOOL_EDIT_ARCHITECTURE, TOOL_SYNC_EXPLANATIONS, TOOL_WRITE_INSTRUCTION,
+    READ_TOOL_PERMISSION,
 };
 use crate::error::{CodeReport, McpError};
 pub use conventions::conventions_answer;
@@ -190,6 +191,8 @@ pub struct Ports {
     /// The explanations that agents write and the setting `explain.agent_write` of each project,
     /// for `sync_explanations` (ADR 0292).
     pub explanations: Arc<dyn AgentExplanations>,
+    /// The switches of the tools of the app and of each project (ADR 0295).
+    pub tool_switches: Arc<dyn McpToolSettings>,
 }
 
 /// The tools of the server; all of them only read except `rescan`.
@@ -226,6 +229,7 @@ pub struct Tools {
     drift: Arc<dyn DriftHistory>,
     freshness: Arc<dyn ProjectFreshness>,
     explanations: Arc<dyn AgentExplanations>,
+    tool_switches: Arc<dyn McpToolSettings>,
     explain_rate: ExplainWriteRate,
     limits: McpLimits,
     risks: RiskLimits,
@@ -286,6 +290,7 @@ impl Tools {
             drift: ports.drift,
             freshness: ports.freshness,
             explanations: ports.explanations,
+            tool_switches: ports.tool_switches,
             explain_rate: ExplainWriteRate::default(),
             limits: set.0,
             risks: set.1,
@@ -548,34 +553,6 @@ impl Tools {
 
     pub(crate) fn architecture_edits(&self) -> &ArchitectureEdits {
         self.architecture.as_ref()
-    }
-
-    /// The writing tools that the settings of the server's own project switch off: agents may not
-    /// write layers and rules (`architecture.agent_write` is `off`) or instructions (the setting
-    /// of the instructions is `off`), so the tool list does not offer the tool (ADR 0241,
-    /// addendum). A server without an own project, or a setting that cannot be read, hides
-    /// nothing; a call of a tool that is listed still answers with the code of the setting.
-    pub(crate) fn tools_switched_off(&self) -> Vec<&'static str> {
-        let Some(project) = self.default_project else {
-            return Vec::new();
-        };
-        let mut off = Vec::new();
-        if matches!(
-            self.architecture_edits().mode(project),
-            Ok(ArchitectureWrite::Off)
-        ) {
-            off.push(TOOL_EDIT_ARCHITECTURE);
-        }
-        if matches!(
-            self.instructions().agent_write(project),
-            Ok(AgentWrite::Off)
-        ) {
-            off.push(TOOL_WRITE_INSTRUCTION);
-        }
-        if self.explanations_off(project) {
-            off.push(TOOL_SYNC_EXPLANATIONS);
-        }
-        off
     }
 
     pub(crate) fn clock(&self) -> &dyn Clock {
