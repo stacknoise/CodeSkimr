@@ -90,6 +90,9 @@ mod tests {
             messages: &messages,
             language: "en",
         };
-        assert!(risk_lines(&speak, &json!({})).unwrap().is_empty());
+        assert_eq!(
+            risk_lines(&speak, &json!({})).unwrap(),
+            Vec::<String>::new()
+        );
     }
 }
