@@ -686,7 +686,7 @@ fn an_import_of_generated_code_of_another_package_is_a_dependency_on_that_packag
     write_rust_workspace(&workspace);
     let answer = architecture_with_layers(
         &workspace,
-        "[[layers]]\nname = \"ui\"\nnamespaces = [\"ui\"]\n\n[[layers]]\nname = \"core\"\nnamespaces = [\"core\"]\n",
+        "[[layers]]\nname = \"ui\"\nnamespaces = [\"demo_ui\"]\n\n[[layers]]\nname = \"core\"\nnamespaces = [\"demo_core\"]\n",
     );
     let edges = answer["dependencies"].as_array().unwrap();
     assert!(
