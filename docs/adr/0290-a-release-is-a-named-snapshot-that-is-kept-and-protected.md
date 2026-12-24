@@ -1,6 +1,6 @@
 # 0290 – A release is a named snapshot that is kept and protected
 
-Status: proposed. Anton asked for the feature on 24 December 2026; the concept (`release-scans-konzept.md`, mocks 146 a to c) was accepted by him the same day on a decision card, and he chose that all five work packages come before 2.0. The status becomes "accepted" when he accepts this text on a card. The number 0290 was checked against main and the open pull requests on 24 December 2026.
+Status: accepted (Anton, 24 December 2026, decision card, option "Annehmen, Umsetzung starten"). Anton asked for the feature the same day; the concept (`release-scans-konzept.md`, mocks 146 a to c) was accepted by him on a decision card, and he chose that all five work packages come before 2.0. Label `blueprint-change`. The number 0290 was checked against main and the open pull requests on 24 December 2026.
 
 ## Context
 
