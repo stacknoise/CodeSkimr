@@ -66,4 +66,18 @@ describe("ExplorerLink of another project", () => {
     await waitFor(() => expect(done).toHaveBeenCalled());
     expect(activeProject()).toBe(5);
   });
+
+  it("keeps that project open when the jump fails, and says so under the button", async () => {
+    serve({ "explorer.symbol": () => answer({ code: "API-101" }, 400) });
+    const done = vi.fn();
+    render(() => (
+      <ExplorerLink place={PLACE} project={5} onJump={done}>
+        Add
+      </ExplorerLink>
+    ));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(activeProject()).toBe(5);
+    expect(done).not.toHaveBeenCalled();
+  });
 });
