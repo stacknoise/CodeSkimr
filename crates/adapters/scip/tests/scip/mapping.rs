@@ -1,7 +1,7 @@
 //! Mapping of occurrences onto project symbols.
 
 use codeskimr_domain::{
-    Confidence, Reference, ReferenceKind, SourceFile, Symbol, SymbolId, SymbolKind,
+    Confidence, QualifiedName, Reference, ReferenceKind, SourceFile, Symbol, SymbolId, SymbolKind,
 };
 use codeskimr_scip::{
     Creation, ImportOutcome, ScipError, SnapshotView, convert_columns, decode_index,
@@ -390,9 +390,14 @@ fn library_use_index(descriptors: &str) -> Vec<u8> {
 /// for a use of the library symbol `descriptors`.
 fn disowned_for(descriptors: &str) -> Vec<u64> {
     let (files, symbols) = service_world();
+    disowned_in(descriptors, (&files, &symbols))
+}
+
+/// The same over the project that the caller built.
+fn disowned_in(descriptors: &str, (files, symbols): (&[SourceFile], &[Symbol])) -> Vec<u64> {
     let bytes = library_use_index(descriptors);
     let old = [level_one(7, (5, 2), 2, (3, 12), ReferenceKind::Call)];
-    let outcome = run_with(&bytes, (&files, &symbols, &old), 0.0).expect("imports");
+    let outcome = run_with(&bytes, (files, symbols, &old), 0.0).expect("imports");
     outcome.disowned.iter().map(|id| id.get()).collect()
 }
 
@@ -419,6 +424,33 @@ fn a_namespace_of_a_library_takes_a_guess_of_the_same_name_away() {
     // where level 1 guessed a project symbol `path`; a namespace of the project keeps the guess.
     assert_eq!(disowned_for("process/Run/"), [7]);
     assert_eq!(disowned_for("App/Run/"), Vec::<u64>::new());
+}
+
+/// The service world where the symbols of `src/a.cs` have the qualified names `holders`, as the
+/// packs of some languages name them after the path of the file.
+fn named_after(holders: &str) -> (Vec<SourceFile>, Vec<Symbol>) {
+    let (files, mut symbols) = service_world();
+    for symbol in &mut symbols {
+        let name = symbol.name.as_str().to_owned();
+        let holder = if name == "Svc" { "" } else { "Svc." };
+        let qualified = format!("{holders}{holder}{name}");
+        symbol.qualified_name = QualifiedName::new(qualified).expect("qualified name");
+    }
+    (files, symbols)
+}
+
+#[test]
+fn a_folder_of_the_file_is_no_namespace_that_keeps_the_guess() {
+    // The folder `src` is part of the name of the project symbol, but `src/Run().` of a library
+    // is not it: the path of the file says nothing (issue #2222).
+    let by_path = named_after("src.a.");
+    assert_eq!(disowned_in("src/Run().", (&by_path.0, &by_path.1)), [7]);
+    // A namespace that the project declares itself keeps the guess, folder or not.
+    let declared = named_after("src.");
+    assert_eq!(
+        disowned_in("src/Run().", (&declared.0, &declared.1)),
+        Vec::<u64>::new()
+    );
 }
 
 #[test]

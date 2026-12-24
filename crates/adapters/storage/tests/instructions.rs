@@ -375,3 +375,33 @@ fn a_replacement_stores_or_clears_the_approver() {
     let after = store.replace_instruction(&by_agent).unwrap().instruction;
     assert_eq!(after.approved_by, None);
 }
+
+/// A scan of the project whose naming rules are `rules`.
+fn scan_with_rules(store: &ProjectDb, snapshot: u64, rules: &str) {
+    use codeskimr_application::ports::SnapshotStore;
+    use codeskimr_domain::ScanMode;
+    let mut scan = common::data(common::header(snapshot, ScanMode::Full));
+    scan.naming_rules = rules.to_owned();
+    store.persist(scan).unwrap();
+}
+
+#[test]
+fn an_instruction_about_a_module_follows_it_to_the_name_after_its_package() {
+    let store = registered_store();
+    scan_with_rules(&store, 10, "v1");
+    let mut about = creation("body", InstructionStatus::Approved, "tester");
+    about.new.scope = InstructionScope::new(ScopeKind::Module, "crates::domain::access").unwrap();
+    let kept = store.create_instruction(&about).unwrap();
+    let mut folder = creation("other", InstructionStatus::Approved, "tester");
+    folder.new.scope = InstructionScope::new(ScopeKind::Folder, "crates/domain").unwrap();
+    let folder = store.create_instruction(&folder).unwrap();
+    scan_with_rules(&store, 11, "v1;packages=crates/domain=shop_domain");
+    let scopes: Vec<_> = store
+        .list_instructions(PROJECT)
+        .unwrap()
+        .into_iter()
+        .map(|found| (found.id, found.scope.name.clone()))
+        .collect();
+    assert!(scopes.contains(&(kept.id, "shop_domain::access".to_owned())));
+    assert!(scopes.contains(&(folder.id, "crates/domain".to_owned())));
+}

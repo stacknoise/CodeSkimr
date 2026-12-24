@@ -165,6 +165,16 @@ pub const NAMING_STARTING_FOLDER: &str = "starting_folder=";
 /// Names the fingerprint of the configuration files of imports in the record of the naming rules
 /// (ADR 0146).
 pub const NAMING_MODULE_CONFIGS: &str = "module_configs=";
+/// Marks the packages that name symbols in the naming rules (ADR 0287).
+pub const NAMING_PACKAGES: &str = "packages=";
+/// Separates the folder of a package from its name in the naming rules.
+pub const NAMING_RULE_SEPARATOR: &str = "=";
+/// Separates the packages in the naming rules.
+pub const NAMING_PACKAGE_SEPARATOR: &str = ",";
+/// Separates the folders of a package in the naming rules.
+pub const NAMING_FOLDER_SEPARATOR: char = '/';
+/// The part of a name that is left when nothing is left of it.
+pub const NAME_EMPTY: &str = "";
 
 /// The event name of the log line for a warning of a scan.
 pub const LOG_SCAN_WARNING: &str = "scan_warning";
@@ -367,6 +377,8 @@ pub const REASON_VISIBILITY: &str = "visibility";
 pub const REASON_CONTENT: &str = "content";
 /// Reason of a change: a constant has another value of the same kind (ADR 0225).
 pub const REASON_VALUE: &str = "value";
+/// Cause of a listed symbol: only the target has it (ADR 0291).
+pub const CAUSE_ADDED: &str = "added";
 /// Cause of an impact: the symbol is removed.
 pub const CAUSE_REMOVED: &str = "removed";
 /// Cause of an impact: the signature or the visibility changed.

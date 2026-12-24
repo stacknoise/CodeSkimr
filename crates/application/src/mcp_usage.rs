@@ -63,6 +63,8 @@ pub struct McpToolUsage {
     pub high_bytes: u64,
     /// The median duration in milliseconds.
     pub median_duration_ms: u64,
+    /// The codes of the failed calls with how often each occurred, the most frequent first.
+    pub error_codes: Vec<(String, u64)>,
 }
 
 /// The figures of all calls.
@@ -188,6 +190,20 @@ fn percentile(values: &[u64], per_mille: u64) -> u64 {
         .unwrap_or_default()
 }
 
+/// The codes of the failed `calls` with their counts, the most frequent first, equal counts by code.
+fn error_codes(calls: &[&McpCall]) -> Vec<(String, u64)> {
+    let mut counts: BTreeMap<&str, u64> = BTreeMap::new();
+    for code in calls.iter().filter_map(|call| call.code) {
+        *counts.entry(code.id()).or_default() += 1;
+    }
+    let mut codes: Vec<(String, u64)> = counts
+        .into_iter()
+        .map(|(code, count)| (code.to_owned(), count))
+        .collect();
+    codes.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    codes
+}
+
 /// The figures of one tool from the calls that used it.
 fn tool_usage(tool: &str, calls: &[&McpCall]) -> McpToolUsage {
     let mut bytes: Vec<u64> = calls.iter().map(|call| call.response_bytes).collect();
@@ -202,6 +218,7 @@ fn tool_usage(tool: &str, calls: &[&McpCall]) -> McpToolUsage {
         median_bytes: percentile(&bytes, MCP_PERCENTILE_MEDIAN_PER_MILLE),
         high_bytes: percentile(&bytes, MCP_PERCENTILE_HIGH_PER_MILLE),
         median_duration_ms: percentile(&durations, MCP_PERCENTILE_MEDIAN_PER_MILLE),
+        error_codes: error_codes(calls),
     }
 }
 

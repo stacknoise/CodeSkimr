@@ -402,6 +402,17 @@ pub trait SnapshotStore: Send + Sync {
         self.persist(data)
     }
 
+    /// How many places of the snapshot match several symbols that no indexer checked (`RES-301`),
+    /// counted from the stored references: after level 2 this is the number that the warning of
+    /// the scan, counted by level 1 alone, no longer is. A store that cannot count answers `None`.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn ambiguous_places_of(&self, snapshot: SnapshotId) -> Result<Option<u64>, CodedError> {
+        let _ = snapshot;
+        Ok(None)
+    }
+
     /// Replaces the symbols of origin `index` and the references of the files of `replacement` in one transaction, updates the
     /// totals and the read models and returns the snapshot. Rows are shared between snapshots
     /// that carry a file unchanged (ADR 0032), so older snapshots show the new references of such

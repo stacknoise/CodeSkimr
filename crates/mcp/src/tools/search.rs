@@ -12,7 +12,8 @@ use super::{PageWindow, Scope, SnapshotInfo, Tools, to_json};
 use crate::args::SearchArgs;
 use crate::consts::{
     ARG_KIND, ARG_QUERY, FIT_CONTAINS, FIT_EXACT, FIT_FUZZY, FIT_PREFIX, NAME_PART_SEPARATORS,
-    READ_TOOL_PERMISSION,
+    PATH_CURRENT_DIR, PATH_SEPARATOR, PATH_SEPARATOR_WINDOWS, READ_TOOL_PERMISSION,
+    SEARCH_FILTER_FETCH,
 };
 use crate::error::{CodeReport, McpError};
 
@@ -63,6 +64,35 @@ fn invalid(detail: &str) -> McpError {
     McpError::ArgumentsInvalid(detail.to_owned())
 }
 
+/// What a search keeps of the best hits: a kind and the files below a path.
+#[derive(Default)]
+pub(crate) struct SearchFilter {
+    pub(crate) kind: Option<SymbolKind>,
+    /// A path with `/` as separator; a hit stays if its file path starts with it.
+    pub(crate) path: Option<String>,
+}
+
+impl SearchFilter {
+    fn is_set(&self) -> bool {
+        self.kind.is_some() || self.path.is_some()
+    }
+
+    fn keeps(&self, hit: &SearchHit) -> bool {
+        self.kind.is_none_or(|wanted| hit.kind == wanted)
+            && self
+                .path
+                .as_deref()
+                .is_none_or(|prefix| hit.path.as_str().starts_with(prefix))
+    }
+}
+
+/// `path` as the scan stores paths: `/` as separator and no `./` in front.
+fn normalized_path(path: &str) -> String {
+    path.replace(PATH_SEPARATOR_WINDOWS, PATH_SEPARATOR)
+        .trim_start_matches(PATH_CURRENT_DIR)
+        .to_owned()
+}
+
 fn parse_kind(kind: Option<&str>) -> Result<Option<SymbolKind>, McpError> {
     kind.map(|text| SymbolKind::from_str(text).map_err(|_| invalid(ARG_KIND)))
         .transpose()
@@ -86,7 +116,11 @@ impl Tools {
         let kind = parse_kind(args.kind.as_deref())?;
         let scope = self.scope(args.project)?;
         let window = self.list_window(args.offset, args.limit);
-        let (found, next_offset) = self.search_of_kind(&scope, &args.query, kind, window)?;
+        let filter = SearchFilter {
+            kind,
+            path: args.path.as_deref().map(normalized_path),
+        };
+        let (found, next_offset) = self.search_of_kind(&scope, &args.query, &filter, window)?;
         let hits: Vec<Hit> = found
             .into_iter()
             .map(|hit| Hit {
@@ -106,23 +140,23 @@ impl Tools {
         })
     }
 
-    /// The best hits of a name search, restricted to one kind if given, one page of them, and the
-    /// `offset` of the next page if the list goes on. A kind filter is applied after the search,
-    /// so at least the widest allowed result is looked at.
+    /// The best hits of a name search, restricted to one kind and to the files below one path if
+    /// given, one page of them, and the `offset` of the next page if the list goes on. A filter is
+    /// applied after the search, so far more hits than one page are looked at first.
     pub(crate) fn search_of_kind(
         &self,
         scope: &Scope,
         query: &str,
-        kind: Option<SymbolKind>,
+        filter: &SearchFilter,
         window: PageWindow,
     ) -> Result<(Vec<SearchHit>, Option<usize>), McpError> {
-        let fetch = if kind.is_some() {
-            window.fetch_limit().max(self.max_limit().saturating_add(1))
+        let fetch = if filter.is_set() {
+            window.fetch_limit().max(SEARCH_FILTER_FETCH)
         } else {
             window.fetch_limit()
         };
         let mut hits = self.index().search(scope.snapshot.id, query, fetch)?;
-        hits.retain(|hit| kind.is_none_or(|wanted| hit.kind == wanted));
+        hits.retain(|hit| filter.keeps(hit));
         Ok(window.page_of(hits))
     }
 }

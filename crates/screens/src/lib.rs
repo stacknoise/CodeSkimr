@@ -40,6 +40,7 @@ pub mod export_explanations;
 pub mod export_page;
 pub mod git_history;
 pub mod git_history_blame;
+pub mod git_history_coupling;
 pub mod git_history_file;
 pub mod git_history_hotspots;
 pub mod git_history_import;

@@ -81,6 +81,8 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 | `compare.metric_min_ce` | Smallest move of the efferent coupling that counts as better or worse. | whole number | `2` | – |
 | `compare.metric_min_instability` | Smallest change of a module's instability that counts as better or worse in the comparison, in thousandths (100 means 0.10). Smaller changes are not listed. | whole number | `100` | – |
 | `compare.metric_min_mi` | Smallest move of the maintainability index, in points, that counts as better or worse. | whole number | `5` | – |
+| `compare.risk_many_callers` | From how many direct callers a changed symbol counts as widely used in the review of a change. This is a soft reason for the level "medium". | whole number | `10` | – |
+| `compare.risk_soft_for_medium` | How many soft reasons a changed symbol needs for the level "medium" in the review of a change. One hard reason always makes it "high". | whole number | `2` | – |
 
 ## Constants search
 

@@ -141,6 +141,11 @@ fn check_graph(graph: &Graph) -> Result<(), ConfigError> {
 
 /// The thresholds of the metric changes (ADR 0114) must be positive: zero would list every move.
 fn check_metric_thresholds(compare: &Compare) -> Result<(), ConfigError> {
+    positive(keys::COMPARE_RISK_MANY_CALLERS, compare.risk_many_callers)?;
+    positive(
+        keys::COMPARE_RISK_SOFT_FOR_MEDIUM,
+        compare.risk_soft_for_medium,
+    )?;
     positive(keys::COMPARE_METRIC_MIN_CC, compare.metric_min_cc)?;
     positive(keys::COMPARE_METRIC_MIN_MI, compare.metric_min_mi)?;
     positive(keys::COMPARE_METRIC_MIN_CE, compare.metric_min_ce)?;

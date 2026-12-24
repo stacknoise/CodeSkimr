@@ -529,6 +529,8 @@ pub const LIST_COLUMN_TEXT: usize = 5;
 /// The character other than letters and digits that a name may contain: what is left of a name
 /// after the separator before its last part is cut off.
 pub const NAME_UNDERSCORE: char = '_';
+/// What the naming rules of a snapshot contain when packages name its symbols (ADR 0287).
+pub const NAMING_PACKAGES_MARK: &str = ";packages=";
 
 /// What joins the ticket numbers of one commit in the query of a file (no ticket holds a blank).
 pub const TICKET_LIST_SEPARATOR: char = ' ';
@@ -538,3 +540,6 @@ pub const TICKET_PATTERN_SEPARATOR: char = '\n';
 
 /// How many stored blames a project keeps; past it the oldest go (ADR 0263, package 3d).
 pub const GIT_BLAME_FILES_KEPT: i64 = 2_000;
+
+/// Log event of the names that annotations and instructions were carried over to (ADR 0287).
+pub const LOG_NAMES_CARRIED_OVER: &str = "names_carried_over";

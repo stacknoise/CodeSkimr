@@ -25,7 +25,8 @@ use crate::cancel::CancelToken;
 use crate::consts::{
     AMBIGUOUS_NAMES_LISTED, DONE_STEP, FILE_ID_BLOCK, FIRST_INDEX, INDEX_STEP, LEFT_OUT_STEP,
     LOG_FILE_SKIPPED, LOG_SCAN_WARNING, LOG_VERIFIED_DISCARDED, MIN_WORKERS, NAMING_MODULE_CONFIGS,
-    NAMING_RULES_SEPARATOR, NAMING_STARTING_FOLDER, NONE_DONE, PER_MILLE_BASE,
+    NAMING_PACKAGE_SEPARATOR, NAMING_PACKAGES, NAMING_RULE_SEPARATOR, NAMING_RULES_SEPARATOR,
+    NAMING_STARTING_FOLDER, NONE_DONE, PER_MILLE_BASE,
 };
 use crate::error::CodedError;
 use crate::ids::IdSequence;
@@ -34,7 +35,7 @@ use crate::ports::{
     FileDiscovery, FileFacts, LeftOut, MetricsCalculator, PathsReport, PendingReference,
     PreviousState, ProjectGroups, ProjectRepository, Reach, ReferenceResolver, ScanWarning,
     SkippedFile, SnapshotData, SnapshotStore, SourceHold, SourceProvider, StartingFolders,
-    StoredNames, SubPlacement, SymbolFingerprints, SymbolHash, WarningDetail,
+    StoredNames, SubPlacement, SymbolFingerprints, SymbolHash, WarningDetail, WorkspaceCrate,
 };
 use crate::selection::Selection;
 use crate::stage::StageKind;
@@ -77,6 +78,9 @@ pub struct ScanRun {
     /// The folder below which the packages of a folder language start, set by the discover stage
     /// when such a pack is installed (ADR 0119); `None` for the project folder itself.
     pub starting_folder: Option<RelativePath>,
+    /// The packages whose name starts the names of their symbols, set by the discover stage when
+    /// a pack names symbols after packages (ADR 0287); empty otherwise.
+    pub packages: Vec<WorkspaceCrate>,
     /// Time spent analysing (parse, symbols, metrics, fingerprints), summed over the files of each
     /// language in microseconds; set by the analyze stage, empty in an incremental scan.
     pub parse_micros: Vec<(LanguageId, u64)>,
@@ -265,6 +269,7 @@ impl Stage for FetchStage {
             hold: fetched.hold,
             naming_rules: String::new(),
             starting_folder: None,
+            packages: Vec::new(),
             parse_micros: Vec::new(),
             began: None,
             files_changed: None,
@@ -324,6 +329,8 @@ impl DiscoverStage {
             ]
             .concat();
         }
+        run.packages = self.analyzer.naming_packages(&run.root);
+        run.naming_rules = with_packages(run.naming_rules.clone(), &run.packages);
         run.naming_rules = self.with_module_configs(run.naming_rules.clone(), &run.root);
         let kept = self.projects.latest_naming_rules(run.project.id)?;
         run.naming_changed = kept.clone().unwrap_or_default() != run.naming_rules;
@@ -455,6 +462,32 @@ impl Stage for DiscoverStage {
             carried,
         })
     }
+}
+
+/// The naming rules with the packages that name symbols (ADR 0287): a package that came, went,
+/// moved or was renamed changes the names of files that did not change.
+fn with_packages(rules: String, packages: &[WorkspaceCrate]) -> String {
+    if packages.is_empty() {
+        return rules;
+    }
+    let listed: Vec<String> = packages
+        .iter()
+        .map(|package| {
+            [
+                package.folder.as_str(),
+                NAMING_RULE_SEPARATOR,
+                &package.name,
+            ]
+            .concat()
+        })
+        .collect();
+    [
+        rules.as_str(),
+        NAMING_RULES_SEPARATOR,
+        NAMING_PACKAGES,
+        &listed.join(NAMING_PACKAGE_SEPARATOR),
+    ]
+    .concat()
 }
 
 /// Narrows an incremental scan to its paths and sets the snapshot the scan confirms, if the
@@ -1001,6 +1034,7 @@ impl AnalyzeStage {
             file,
             ids: &ids,
             starting_folder: run.starting_folder.as_ref(),
+            packages: &run.packages,
         };
         let started = Instant::now();
         let facts = match self.analyzer.analyze(&request) {

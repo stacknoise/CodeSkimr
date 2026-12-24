@@ -88,6 +88,18 @@ pub const GIT_HOTSPOT_MONTHS: u32 = 3;
 pub const GIT_HOTSPOT_MONTHS_MAX: u32 = 60;
 /// The fewest commits that make a file often changed, however short the period.
 pub const GIT_HOTSPOT_COMMITS_MIN: u32 = 3;
+/// Id of the command that lists the files commits change together (ADR 0263, package 4).
+pub const GIT_HISTORY_COUPLING: &str = "git_history.coupling";
+/// Title key of `git_history.coupling`.
+pub const GIT_HISTORY_COUPLING_TITLE: &str = i18n::COMMAND_GIT_HISTORY_COUPLING_TITLE;
+/// Description key of `git_history.coupling`.
+pub const GIT_HISTORY_COUPLING_DESCRIPTION: &str = i18n::COMMAND_GIT_HISTORY_COUPLING_DESCRIPTION;
+/// The months `git_history.coupling` counts back when the call names none.
+pub const GIT_COUPLING_MONTHS: u32 = 12;
+/// The most months `git_history.coupling` counts back.
+pub const GIT_COUPLING_MONTHS_MAX: u32 = 60;
+/// The most commits `git_history.coupling` reads, the newest ones; older ones are left out.
+pub const GIT_COUPLING_COMMITS_MAX: u32 = 5000;
 /// Id of the command that changes them.
 pub const GIT_HISTORY_SET: &str = "git_history.set";
 /// Title key of `git_history.set`.

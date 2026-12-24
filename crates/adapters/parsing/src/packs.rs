@@ -15,9 +15,9 @@ use codeskimr_shared::MANIFEST_FILE;
 
 use crate::consts::{
     ID_MISMATCH, LOAD_PANICKED, MIN_LOAD_THREADS, NAMING_ENTRY_POINTS, NAMING_FILE_IN_NAMES,
-    NAMING_GLOBAL_NAMES, NAMING_MODULE_PATHS, NAMING_NAMESPACED, NAMING_NOTHING, NAMING_PATH_PARTS,
-    NAMING_PATH_ROOTS, NAMING_PATTERN_SEPARATOR, NAMING_REVISION, NAMING_RULE_SEPARATOR,
-    NAMING_RULES_SEPARATOR, NAMING_TEST_CODE, NAMING_TESTS,
+    NAMING_GLOBAL_NAMES, NAMING_MODULE_PATHS, NAMING_NAMESPACED, NAMING_NOTHING,
+    NAMING_PACKAGE_NAMES, NAMING_PATH_PARTS, NAMING_PATH_ROOTS, NAMING_PATTERN_SEPARATOR,
+    NAMING_REVISION, NAMING_RULE_SEPARATOR, NAMING_RULES_SEPARATOR, NAMING_TEST_CODE, NAMING_TESTS,
 };
 use crate::error::ParsingError;
 use crate::manifest::{
@@ -189,7 +189,18 @@ impl PackSummary {
         }
         let skipped = self.skip_path_segments.join(NAMING_PATTERN_SEPARATOR);
         let roots = self.root_files.join(NAMING_PATTERN_SEPARATOR);
-        format!("{NAMING_PATH_PARTS}{skipped}{NAMING_PATH_ROOTS}{roots}")
+        // Only a pack that names symbols after packages says so, the rules of the others stay as
+        // they were (ADR 0287).
+        let packages = if self
+            .workspace
+            .as_ref()
+            .is_some_and(|w| w.names_from_package)
+        {
+            NAMING_PACKAGE_NAMES
+        } else {
+            NAMING_NOTHING
+        };
+        format!("{NAMING_PATH_PARTS}{skipped}{NAMING_PATH_ROOTS}{roots}{packages}")
     }
 
     /// The `test_patterns` of the pack: which files are test files.

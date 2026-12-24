@@ -43,6 +43,7 @@ mod tests {
             file: &file,
             ids: &ids,
             starting_folder: None,
+            packages: &[],
         };
         analyzer(timeout).analyze(&request).map_err(|e| e.code())
     }
@@ -319,6 +320,7 @@ mod tests {
             file: &file,
             ids: &ids,
             starting_folder: None,
+            packages: &[],
         };
         let facts = analyzer(Duration::from_secs(5))
             .with_signature_limit(21)

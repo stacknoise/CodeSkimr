@@ -401,6 +401,10 @@ max_usages = 50
 # Most lines one side of the comparison of two symbols (ADR 0154) may have for the lines to be compared one by one; a longer
 # side is shown without the marked differences. At most 10000: the line diff needs memory of lines times lines.
 max_lines = 2000
+# From how many direct callers a changed symbol counts as widely used in the review level (ADR 0291).
+risk_many_callers = 10
+# How many soft reasons make a changed symbol medium instead of routine in the review level (ADR 0291).
+risk_soft_for_medium = 2
 # From which size a move of a metric counts as worse or better in the list of metric changes (ADR 0114); a smaller
 # move is noise and is not listed. Complexity and efferent coupling are counted in units, the maintainability index in
 # points, instability in thousandths, and lines are only marked when an object grew by at least this many.

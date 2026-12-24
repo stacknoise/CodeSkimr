@@ -715,9 +715,16 @@ pub mod stats_arg {
     pub const DURATION: &str = "duration";
     /// `{ $tools }`: the names of the tools, as a list.
     pub const TOOLS: &str = "tools";
+    /// `{ $codes }`: the codes of the failed calls of a tool with their counts, as a list.
+    pub const CODES: &str = "codes";
     /// `{ $offered }`: how many tools the server offers.
     pub const OFFERED: &str = "offered";
 }
+
+/// Milliseconds of one day, for `--since-days` of `mcp-stats`.
+pub const STATS_DAY_MS: i64 = 86_400_000;
+/// Between a code of a failed call and its count in the line of `mcp-stats`.
+pub const STATS_COUNT_MARK: &str = " x ";
 
 /// How many parts of a thousand make a tenth of a percent: the share is shown with one decimal.
 pub const STATS_PERCENT_DIVISOR: u64 = 10;

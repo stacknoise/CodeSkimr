@@ -458,3 +458,38 @@ fn a_namespace_symbol_with_the_short_name_of_a_rust_file_shares_its_entry() {
     assert_eq!(spaces[0].module.as_ref().unwrap().id, 1);
     assert_eq!(spaces[0].holders[0].id, 2);
 }
+
+#[test]
+fn a_module_is_owned_by_the_name_its_members_have_unless_its_file_names_it() {
+    let layers = [Layer {
+        name: LayerName::new("Domain").unwrap(),
+        namespaces: vec![QualifiedName::new("shop_domain").unwrap()],
+        may_use: None,
+        level: None,
+    }];
+    let named = rust(
+        1,
+        SymbolKind::Module,
+        "crates::domain::src::a",
+        None,
+        Some("shop_domain::a"),
+    );
+    let by_file = OutlineNode {
+        named_by_file: true,
+        ..rust(
+            2,
+            SymbolKind::Module,
+            "crates::domain::src::b",
+            None,
+            Some("shop_domain::b"),
+        )
+    };
+    assert_eq!(
+        codeskimr_screens::outline_names::layer_index(&layers, &named, false),
+        0
+    );
+    assert_eq!(
+        codeskimr_screens::outline_names::layer_index(&layers, &by_file, false),
+        1
+    );
+}

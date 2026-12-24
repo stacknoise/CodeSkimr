@@ -295,6 +295,15 @@ mod tests {
             ) -> Result<codeskimr_application::ports::Hotspots, CodedError> {
                 Ok(codeskimr_application::ports::Hotspots::default())
             }
+            fn git_commit_changes(
+                &self,
+                _: ProjectId,
+                _: i64,
+                _: Option<&codeskimr_domain::LanguageId>,
+                _: u32,
+            ) -> Result<codeskimr_application::ports::GitCommitChanges, CodedError> {
+                Ok(codeskimr_application::ports::GitCommitChanges::default())
+            }
             fn store_git_blame(
                 &self,
                 _: ProjectId,

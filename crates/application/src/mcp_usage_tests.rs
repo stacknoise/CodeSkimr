@@ -114,3 +114,34 @@ fn the_shares_of_preliminary_and_stale_answers_are_counted_in_all_and_per_sessio
     assert_eq!((session.preliminary, session.stale), (2, 1));
     assert_eq!(usage(&[], &[]).preliminary_per_mille, 0);
 }
+
+#[test]
+fn the_codes_of_the_failed_calls_are_counted_per_tool_with_the_most_frequent_first() {
+    let failed = |code| {
+        let mut one = call("a", 0, "get_context", 10);
+        one.code = Some(code);
+        one
+    };
+    let calls = [
+        failed(ErrorCode::ToolArgumentsInvalid),
+        failed(ErrorCode::SymbolNotFound),
+        failed(ErrorCode::SymbolNotFound),
+        call("a", 0, "get_context", 10),
+    ];
+    let report = usage(&calls, &[]);
+    let tool = &report.tools[0];
+    assert_eq!(tool.errors, 3);
+    assert_eq!(
+        tool.error_codes,
+        vec![
+            (ErrorCode::SymbolNotFound.id().to_owned(), 2),
+            (ErrorCode::ToolArgumentsInvalid.id().to_owned(), 1),
+        ]
+    );
+}
+
+#[test]
+fn a_tool_without_a_failed_call_lists_no_code() {
+    let report = usage(&[call("a", 0, "get_context", 10)], &[]);
+    assert_eq!(report.tools[0].error_codes, Vec::<(String, u64)>::new());
+}

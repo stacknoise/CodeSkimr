@@ -102,6 +102,12 @@ impl SnapshotStore for ProjectDb {
         Ok(stored)
     }
 
+    fn ambiguous_places_of(&self, snapshot: SnapshotId) -> Result<Option<u64>, CodedError> {
+        self.read(|conn| crate::replace::ambiguous_places(conn, column_int(snapshot.get())?))
+            .map(Some)
+            .map_err(CodedError::from)
+    }
+
     fn replace_level2(&self, replacement: Level2Replacement) -> Result<Snapshot, CodedError> {
         self.write_replacement(&replacement, crate::replace::replace_level2)
     }
@@ -193,6 +199,12 @@ pub(crate) fn write_snapshot(
         insert_facts(conn, data, clock)
     })?;
     timed(PersistStep::Details, clock, || insert_details(conn, data))?;
+    crate::name_carry_over::carry_over(
+        conn,
+        project,
+        column_int(header.id.get())?,
+        &data.naming_rules,
+    )?;
     timed(PersistStep::Integrity, clock, || {
         integrity::check(conn, data)
     })?;

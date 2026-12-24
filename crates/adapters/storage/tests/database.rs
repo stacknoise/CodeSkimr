@@ -366,8 +366,8 @@ fn the_hotspots_and_scan_changes_can_be_cut_to_one_language() {
     assert_eq!(cut.paths.len(), 0);
 }
 
-/// A store with two scans and three commits: two of the file of the scan, at 1000 and 2000, and one of
-/// a file that the scan does not hold.
+/// A store with two scans and two commits of the file of the scan, at 1000 and 2000, the second
+/// together with a file that the scan does not hold.
 #[cfg(test)]
 fn store_with_commits(db: &TempDb) -> ProjectDb {
     use codeskimr_application::ports::GitHistoryStore;
@@ -389,13 +389,13 @@ fn store_with_commits(db: &TempDb) -> ProjectDb {
         author_email: "ada@example.org".to_owned(),
         author_name: "Ada".to_owned(),
         subject: "s".to_owned(),
-        files: vec![GitFileChange::path_only(file.to_owned())],
+        files: file
+            .split(' ')
+            .map(|name| GitFileChange::path_only(name.to_owned()))
+            .collect(),
     };
-    let commits = [
-        commit(1, 1_000, &path),
-        commit(2, 2_000, &path),
-        commit(3, 2_000, "gone.cs"),
-    ];
+    let both = format!("{path} gone.cs");
+    let commits = [commit(1, 1_000, &path), commit(2, 2_000, &both)];
     store.import_git_commits(PROJECT, &commits).unwrap();
     store
 }
@@ -418,6 +418,43 @@ fn the_git_hotspots_count_the_commits_of_the_files_of_the_newest_scan() {
     assert_eq!((none.files.len(), none.total), (0, 0));
     assert_eq!(
         store.git_hotspots(PROJECT, 5_000, 10, None).unwrap().total,
+        0
+    );
+}
+
+#[test]
+fn the_git_commit_changes_name_the_files_of_the_newest_commits() {
+    use codeskimr_application::ports::GitHistoryStore;
+    use codeskimr_domain::LanguageId;
+    let db = TempDb::new();
+    let store = store_with_commits(&db);
+    let all = store.git_commit_changes(PROJECT, 0, None, 10).unwrap();
+    let shape: Vec<_> = all
+        .commits
+        .iter()
+        .map(|commit| (commit.created, commit.changed, commit.paths.len()))
+        .collect();
+    assert_eq!(
+        (shape, all.truncated),
+        (vec![(1_000, 1, 1), (2_000, 2, 2)], false)
+    );
+    let cut = store.git_commit_changes(PROJECT, 0, None, 1).unwrap();
+    assert_eq!(
+        (cut.commits.len(), cut.commits[0].created, cut.truncated),
+        (1, 2_000, true)
+    );
+    let other = LanguageId::new("python").unwrap();
+    let none = store
+        .git_commit_changes(PROJECT, 0, Some(&other), 10)
+        .unwrap();
+    assert_eq!(none.commits[1].changed, 2);
+    assert_eq!(none.commits[1].paths.len(), 0);
+    assert_eq!(
+        store
+            .git_commit_changes(PROJECT, 5_000, None, 10)
+            .unwrap()
+            .commits
+            .len(),
         0
     );
 }

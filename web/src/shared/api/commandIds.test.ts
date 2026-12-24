@@ -22,7 +22,7 @@ const NOT_CALLED_BY_WEB: Record<string, string> = {
   "editor.file_overview": "a read command for the editor shells (ADR 0261), not for the web",
   "editor.symbol_at": "a read command for the editor shells (ADR 0261), not for the web",
   "editor.file_findings": "a read command for the editor shells (ADR 0261), not for the web",
-  "git_history.hotspots": "the screen of the Git hotspots follows (ADR 0263, package 4c)",
+  "git_history.coupling": "the screen of the Git change coupling follows (ADR 0263, package 4d)",
   // The screens of the AI code review follow with the packages 2 to 4 of ADR 0257; each package
   // takes the commands it calls out of this list.
 };

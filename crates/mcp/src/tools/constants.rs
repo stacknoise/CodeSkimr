@@ -6,10 +6,19 @@ use codeskimr_domain::{Permission, Principal, Project, SymbolKind};
 use serde::Serialize;
 use serde_json::Value;
 
+use super::search::SearchFilter;
 use super::{PageWindow, SnapshotInfo, Tools, to_json};
 use crate::args::ConstantsArgs;
 use crate::consts::{ARG_QUERY, KIND_CONFIG, KIND_I18N, LINE_OFFSET, READ_TOOL_PERMISSION};
 use crate::error::{CodeReport, McpError};
+
+/// The filter that keeps constants only.
+fn constants_only() -> SearchFilter {
+    SearchFilter {
+        kind: Some(SymbolKind::Constant),
+        path: None,
+    }
+}
 
 #[derive(Serialize)]
 struct Constant {
@@ -63,7 +72,7 @@ impl Tools {
         let scope = self.scope(args.project)?;
         let window = self.list_window(args.offset, args.limit);
         let (found, next_symbols) =
-            self.search_of_kind(&scope, &args.query, Some(SymbolKind::Constant), window)?;
+            self.search_of_kind(&scope, &args.query, &constants_only(), window)?;
         let constants = found
             .iter()
             .map(|hit| self.constant(&scope, hit))

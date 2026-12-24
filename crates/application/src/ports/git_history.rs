@@ -7,7 +7,18 @@ use codeskimr_domain::{
 };
 
 use crate::error::CodedError;
-use crate::ports::Hotspots;
+use crate::ports::{Hotspots, ScanChange};
+
+/// The newest commits that changed files, each as the files it changed (ADR 0263, package 4).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct GitCommitChanges {
+    /// The commits, oldest first. `changed` is the number of files of a commit, `paths` those of
+    /// them that count (all, or those of one language of the newest scan), `snapshot` is zero and
+    /// no commit is `after_update`.
+    pub commits: Vec<ScanChange>,
+    /// Older commits within the period were left out because of the limit.
+    pub truncated: bool,
+}
 
 /// Reads and writes what a project chose for its Git history, and empties what it stored
 /// (adapter: `codeskimr_storage`).
@@ -142,6 +153,21 @@ pub trait GitHistoryStore: Send + Sync {
         limit: u32,
         language: Option<&LanguageId>,
     ) -> Result<Hotspots, CodedError>;
+
+    /// The newest commits since `since` (seconds since the epoch) that changed files, at most
+    /// `limit` of them, with their files; with a `language` only files of the newest scan in that
+    /// language are named in `paths`. Commits that changed more files than the import compares
+    /// carry no files and are not read.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
+    fn git_commit_changes(
+        &self,
+        project: ProjectId,
+        since: i64,
+        language: Option<&LanguageId>,
+        limit: u32,
+    ) -> Result<GitCommitChanges, CodedError>;
 
     /// Stores the blame of the file `path` in place of an older one, blamed at time `now`. The
     /// authors are stored like those of commits: as keys, the name only while names are kept. The

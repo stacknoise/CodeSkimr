@@ -247,6 +247,7 @@ impl CodeIndex for FakeIndex {
         if matches!(key, SymbolKey::Id(id) if id.get() == 10) {
             let mut other = detail();
             other.symbol = symbol_named(10, SymbolKind::Method, "App.Domain.Order.Place");
+            other.symbol.parent = Some(SymbolId::new(1));
             return Ok(Some(other));
         }
         if matches!(key, SymbolKey::Id(id) if id.get() == 8) {
@@ -2234,6 +2235,7 @@ fn sample_comparison(
             content_usages: std::collections::HashMap::new(),
         }),
         in_between: std::collections::BTreeMap::new(),
+        risk: Vec::new(),
     }
 }
 
@@ -2385,6 +2387,7 @@ impl codeskimr_application::compare::ScanDiffs for FakeChangedDiffs {
                 content_usages: std::collections::HashMap::new(),
             }),
             in_between: std::collections::BTreeMap::new(),
+            risk: Vec::new(),
         })
     }
 

@@ -865,3 +865,25 @@ pub const AUTHOR_NO_INITIALS: &str = "?";
 pub const STORED_AUTHOR_DEBUG_NAME: &str = "StoredAuthor";
 /// Field of the pseudonym in the `Debug` text of `StoredAuthor`.
 pub const STORED_AUTHOR_DEBUG_PSEUDONYM: &str = "pseudonym";
+/// Wire label of the level routine (ADR 0291).
+pub const RISK_LEVEL_ROUTINE: &str = "routine";
+/// Wire label of the level medium.
+pub const RISK_LEVEL_MEDIUM: &str = "medium";
+/// Wire label of the level high.
+pub const RISK_LEVEL_HIGH: &str = "high";
+/// Wire label of the reason: a critical mark.
+pub const RISK_REASON_CRITICAL: &str = "critical";
+/// Wire label of the reason: a new layer violation or cycle.
+pub const RISK_REASON_LAYER_BREAK: &str = "layer_break";
+/// Wire label of the reason: usages that no change adapted.
+pub const RISK_REASON_OPEN_USAGES: &str = "open_usages";
+/// Wire label of the reason: many direct callers.
+pub const RISK_REASON_MANY_CALLERS: &str = "many_callers";
+/// Wire label of the reason: the complexity rose.
+pub const RISK_REASON_COMPLEXITY: &str = "complexity";
+/// Wire label of the reason: a new convention finding.
+pub const RISK_REASON_NEW_FINDING: &str = "new_finding";
+/// Wire label of the reason: no test reaches the symbol.
+pub const RISK_REASON_UNTESTED: &str = "untested";
+/// Wire label of the reason: the file is a hotspot.
+pub const RISK_REASON_HOTSPOT: &str = "hotspot";

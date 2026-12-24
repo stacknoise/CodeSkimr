@@ -154,7 +154,19 @@ pub const REFERENCE_ENDS_CERTAIN: &str = "SELECT file_id, from_symbol, to_symbol
     FROM symbol_references WHERE first_snapshot <= ?1 AND kind <> ?2 AND confidence <> ?3";
 /// The symbols of a snapshot with what the namespace graph and the type focus need: snapshot.
 pub const SYMBOL_PARENTS: &str = "SELECT s.id, s.qualified_name, s.kind, s.parent_id, \
-    s.file_id FROM symbols s WHERE s.snapshot_id = ?1";
+    s.file_id, \
+    (SELECT m.qualified_name FROM symbol_rows m WHERE s.kind = 'module' AND m.parent_id = s.id \
+        ORDER BY m.id LIMIT 1), \
+    (SELECT m.name FROM symbol_rows m WHERE s.kind = 'module' AND m.parent_id = s.id \
+        ORDER BY m.id LIMIT 1) \
+    FROM symbols s WHERE s.snapshot_id = ?1";
+/// The modules of a snapshot that have a member, with the qualified and the simple name of one
+/// member, from which the names inside the module are read: snapshot.
+pub const MODULE_MEMBER_SCOPES: &str = "SELECT s.qualified_name, \
+    (SELECT m.qualified_name FROM symbol_rows m WHERE m.parent_id = s.id ORDER BY m.id LIMIT 1), \
+    (SELECT m.name FROM symbol_rows m WHERE m.parent_id = s.id ORDER BY m.id LIMIT 1) \
+    FROM symbols s WHERE s.snapshot_id = ?1 AND s.kind = 'module' \
+    AND EXISTS (SELECT 1 FROM symbol_rows m WHERE m.parent_id = s.id)";
 /// The id and the path of every file of a snapshot: snapshot.
 pub const FILE_PATHS: &str = "SELECT id, path FROM files WHERE snapshot_id = ?1";
 /// The symbols of a snapshot named in a list, as result lines with their file paths: snapshot,
@@ -457,7 +469,12 @@ pub const TYPE_SUMMARY_REBUILD: &str = "INSERT INTO type_summary \
     LEFT JOIN metric_rows i ON i.symbol_id = t.id AND i.kind = ?5 \
     WHERE f.snapshot_id = ?1 GROUP BY t.id";
 /// Names of the symbols of a snapshot: snapshot.
-pub const SYMBOL_NAMES: &str = "SELECT id, qualified_name FROM symbols WHERE snapshot_id = ?1";
+pub const SYMBOL_NAMES: &str = "SELECT s.id, s.qualified_name, \
+    (SELECT m.qualified_name FROM symbol_rows m WHERE s.kind = 'module' AND m.parent_id = s.id \
+        ORDER BY m.id LIMIT 1), \
+    (SELECT m.name FROM symbol_rows m WHERE s.kind = 'module' AND m.parent_id = s.id \
+        ORDER BY m.id LIMIT 1) \
+    FROM symbols s WHERE s.snapshot_id = ?1";
 /// Ends of the references of a snapshot that are not of the given kind and have the given
 /// confidence: snapshot, excluded kind (`test`), confidence (`certain`). References whose name
 /// matches several symbols are no layer edges (issue #464).
@@ -1757,3 +1774,33 @@ pub const GIT_HOTSPOT_TOTAL: &str = "SELECT COUNT(*) FROM files WHERE snapshot_i
     (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) \
     AND path IN (SELECT f.path FROM git_commits c JOIN git_file_changes f ON f.commit_hash = c.hash \
         WHERE c.committed >= ?2) AND (?3 IS NULL OR language = ?3)";
+
+/// The files of the newest commits since a time, oldest commit first: project, since, number of
+/// commits (one more than wanted, to see a cut), language (`NULL` for all). The last column says
+/// whether the file counts for the language (ADR 0263, package 4).
+pub const GIT_COUPLING_COMMITS: &str = "WITH k AS (SELECT c.hash AS hash, c.committed AS committed \
+    FROM git_commits c WHERE c.committed >= ?2 AND EXISTS \
+        (SELECT 1 FROM git_file_changes x WHERE x.commit_hash = c.hash) \
+    ORDER BY c.committed DESC, c.hash LIMIT ?3) \
+    SELECT k.hash, k.committed, f.path, (?4 IS NULL OR f.path IN (SELECT path FROM files \
+        WHERE snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) \
+        AND language = ?4)) \
+    FROM k JOIN git_file_changes f ON f.commit_hash = k.hash \
+    ORDER BY k.committed, k.hash, f.path";
+
+/// The naming rules of the newest snapshot of a project before another one: project, snapshot.
+pub const SNAPSHOT_NAMING_BEFORE: &str = "SELECT naming_rules FROM snapshots \
+    WHERE project_id = ?1 AND id < ?2 ORDER BY id DESC LIMIT 1";
+/// The annotations of a project with the kind and the name of their target: project.
+pub const ANNOTATION_NAMES: &str =
+    "SELECT id, target_kind, target_name FROM annotation WHERE project_id = ?1";
+/// Gives an annotation another target name, unless that would clash with another annotation: name,
+/// id.
+pub const ANNOTATION_RENAME: &str =
+    "UPDATE OR IGNORE annotation SET target_name = ?1 WHERE id = ?2";
+/// The instructions that are about a module or a symbol, with the kind and name of their scope.
+pub const INSTRUCTION_NAMES: &str = "SELECT id, scope_kind, scope_name FROM instruction \
+    WHERE scope_kind IN ('module', 'symbol')";
+/// Gives an instruction another scope name: name, id.
+pub const INSTRUCTION_RENAME: &str =
+    "UPDATE OR IGNORE instruction SET scope_name = ?1 WHERE id = ?2";

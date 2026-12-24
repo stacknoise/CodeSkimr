@@ -83,6 +83,15 @@ fn session_wire(session: &McpSession) -> McpSessionWire {
     }
 }
 
+/// How often one code ended the calls of a tool.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct McpErrorCodeWire {
+    /// The code of the failure, such as `MCP-202`.
+    pub code: String,
+    /// How many calls ended with it.
+    pub count: u64,
+}
+
 /// One tool as the screens see it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct McpToolWire {
@@ -100,6 +109,8 @@ pub struct McpToolWire {
     pub high_bytes: u64,
     /// The median duration in milliseconds.
     pub median_duration_ms: u64,
+    /// The codes of the failed calls, the most frequent first.
+    pub error_codes: Vec<McpErrorCodeWire>,
 }
 
 fn tool_wire(tool: McpToolUsage) -> McpToolWire {
@@ -111,6 +122,11 @@ fn tool_wire(tool: McpToolUsage) -> McpToolWire {
         median_bytes: tool.median_bytes,
         high_bytes: tool.high_bytes,
         median_duration_ms: tool.median_duration_ms,
+        error_codes: tool
+            .error_codes
+            .into_iter()
+            .map(|(code, count)| McpErrorCodeWire { code, count })
+            .collect(),
     }
 }
 

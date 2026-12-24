@@ -47,6 +47,7 @@ mod reference;
 mod remote;
 mod report;
 mod reverse_index;
+mod review_risk;
 mod scope;
 mod secret_url;
 mod signature;
@@ -86,7 +87,7 @@ pub use compare_sort::{
 };
 pub use consts::{
     COLUMN_OFFSET, GIT_DEPTH_MAX_MONTHS, LINE_OFFSET, MODULE_NAME_SEPARATOR, NAME_SEPARATOR,
-    TESTS_DIRECT_MAX_DEPTH,
+    ROOT_FILE_SEGMENTS, SOURCE_FOLDER_SEGMENT, TESTS_DIRECT_MAX_DEPTH,
 };
 pub use coupling::{SymbolPair, coupling, coupling_with};
 pub use error::ModelError;
@@ -151,6 +152,9 @@ pub use reference::{Confidence, Reference, ReferenceId, ReferenceKind};
 pub use remote::normalised_remote;
 pub use report::{Level2Stage, OutcomeKind, ScanLevel, SkipReason};
 pub use reverse_index::{Direction, Reached, ReverseIndex, Usage, UsageQuery};
+pub use review_risk::{
+    RiskAssessment, RiskFact, RiskInput, RiskLevel, RiskReason, RiskRules, assess,
+};
 pub use scope::{Scope, lies_below};
 pub use secret_url::{without_secrets, without_userinfo};
 pub use signature::signature_parameters;

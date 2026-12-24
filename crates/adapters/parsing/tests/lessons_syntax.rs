@@ -43,6 +43,7 @@ fn parses(code: &str, pack: &str, extension: &str) -> Result<bool, String> {
         snapshot: SnapshotId::new(1),
         file: &file,
         ids: &ids,
+        packages: &[],
         starting_folder: None,
     };
     let facts = TreeSitterAnalyzer::new(packs, Duration::from_secs(5))

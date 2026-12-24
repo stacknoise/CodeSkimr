@@ -34,6 +34,7 @@ use crate::editor_queries::symbol_at::EditorSymbolAt;
 use crate::editors::{EditorPorts, EditorsList, EditorsPairingStart, EditorsRevoke};
 use crate::git_history::{GitHistoryClear, GitHistoryGet, GitHistorySet};
 use crate::git_history_blame::{GitBlamePorts, GitHistoryBlame};
+use crate::git_history_coupling::{GitCouplingPorts, GitHistoryCoupling};
 use crate::git_history_file::GitHistoryFile;
 use crate::git_history_hotspots::GitHistoryHotspots;
 use crate::git_history_import::{GitHistoryImport, GitImportPorts};
@@ -214,6 +215,31 @@ macro_rules! add_git_commands {
     };
 }
 
+/// Registers the command of the change coupling from the Git history (ADR 0263, package 4).
+fn register_git_coupling<S>(
+    registry: &mut Registry,
+    store: &Arc<S>,
+    clock: Arc<dyn Clock>,
+) -> Result<(), CodedError>
+where
+    S: ProjectRepository + GitHistoryStore + CodeIndex + FileHistory + ReferencePlaces + 'static,
+{
+    let ports = GitCouplingPorts {
+        projects: store.clone(),
+        store: store.clone(),
+        index: store.clone(),
+        history: store.clone(),
+        references: store.clone(),
+        clock,
+    };
+    add(
+        registry,
+        GitHistoryCoupling {
+            ports: Arc::new(ports),
+        },
+    )
+}
+
 /// Registers the commands of the Git history settings (ADR 0263).
 fn register_git_history<S>(
     registry: &mut Registry,
@@ -221,8 +247,9 @@ fn register_git_history<S>(
     (clock, thresholds): (Arc<dyn Clock>, MetricThresholds),
 ) -> Result<(), CodedError>
 where
-    S: ProjectRepository + GitHistoryStore + CodeIndex + 'static,
+    S: ProjectRepository + GitHistoryStore + CodeIndex + FileHistory + ReferencePlaces + 'static,
 {
+    register_git_coupling(registry, store, clock.clone())?;
     let ports = Arc::new(GitHistoryPorts {
         projects: store.clone(),
         store: store.clone(),

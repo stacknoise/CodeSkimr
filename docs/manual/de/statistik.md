@@ -117,7 +117,8 @@ Der Reiter „Hotspots“ zeigt, welche Dateien sich oft ändern und zugleich ko
 
 - Jede Datei ist eine Blase: Je weiter rechts sie steht, desto öfter hat sie sich im gewählten Zeitraum geändert; je höher sie steht, desto komplexer ist ihre schwerste Funktion; je größer sie ist, desto mehr Zeilen hat sie.
 - Im roten Feld oben rechts liegen die Hotspots: Dateien, die sich in mindestens einem Fünftel der Scans geändert haben und deren Komplexität über dem Grenzwert liegt (`metrics.cyclomatic_medium_max`).
-- „Geändert“ heißt: Die Datei hatte in einem Scan anderen Inhalt als im Scan davor. CodeSkimr liest den Verlauf von Git nicht. Ein Scan ohne Änderung zählt für keine Datei, und eine umbenannte oder verschobene Datei beginnt einen neuen Verlauf.
+- Bei der Quelle „Scans“ heißt „geändert“: Die Datei hatte in einem Scan anderen Inhalt als im Scan davor. Ein Scan ohne Änderung zählt für keine Datei, und eine umbenannte oder verschobene Datei beginnt einen neuen Verlauf.
+- Liest das Projekt seinen Git-Verlauf (Reiter „Git-Verlauf“ des Projekts), erscheint das Dropdown **Quelle** und beginnt mit „Git-Verlauf“: Dann ist eine Änderung ein Commit der letzten 1, 3, 6 oder 12 Monate, die Komplexität ist die des neuesten Scans, und im roten Feld liegen Dateien mit mindestens so vielen Commits wie Monaten (mindestens 3), deren Komplexität über dem Grenzwert liegt. Große Sammelcommits (über 30 Dateien) zählen nicht; Bots und reine Formatierungs-Commits werden noch nicht ausgenommen. Der Verlauf der Komplexität über die Scans gehört zur Quelle „Scans“. Ohne Git-Verlauf nutzt der Reiter die Scans wie bisher.
 - Dateien, die sich im Zeitraum nicht geändert haben, stehen nicht in der Liste und nicht im Bild.
 - Der Verlauf der Dateien wird mit jedem Scan gesammelt und bleibt erhalten, auch wenn alte Snapshots gelöscht werden.
 - Das Bild erscheint, sobald mindestens fünf Scans ihn festgehalten haben. Bis dahin sagt der Reiter, wie viele es sind.

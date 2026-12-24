@@ -143,6 +143,23 @@ fn bad_snippets_and_percentages_are_rejected_by_name() {
 }
 
 #[test]
+fn a_rejected_snippet_names_the_rule_and_the_setting_that_holds_its_limit() {
+    let params = |code: &str| {
+        let error = tools()
+            .find_similar_code(&owner(), &snippet(code, "csharp"))
+            .unwrap_err();
+        error.report().params
+    };
+    let small = params("short");
+    assert_eq!(small["detail"], "snippet");
+    assert_eq!(small["reason"], "no_function_of_enough_tokens");
+    assert_eq!(small["setting"], "similarity.min_tokens");
+    let large = params(&"x".repeat(65));
+    assert_eq!(large["reason"], "too_large");
+    assert_eq!(large["setting"], "mcp.max_snippet_bytes");
+}
+
+#[test]
 fn a_language_without_a_pack_keeps_its_own_code() {
     let result = tools().find_similar_code(&owner(), &snippet("x", "cobol"));
     assert_eq!(code_of(result), ErrorCode::LanguagePackMissing);
