@@ -58,7 +58,7 @@ fn traffic(
             "symbols": [{ "id": 1, "first_line": 1, "last_line": 1 }],
         });
         let ticket = json!({ "project": 1, "ticket": format!("#{TICKET}") });
-        let calls: [(&str, &Value); 8] = [
+        let calls: [(&str, &Value); 9] = [
             ("git_history.get", &json!({ "project": 1 })),
             ("git_history.file", &file),
             ("git_history.tickets", &json!({ "project": 1 })),
@@ -67,6 +67,7 @@ fn traffic(
             ("git_history.ticket_symbols", &ticket),
             ("git_history.blame", &symbols),
             ("git_history.hotspots", &json!({ "project": 1 })),
+            ("git_history.coupling", &json!({ "project": 1 })),
         ];
         for (id, input) in calls {
             answers.push(command(url, Some(token), id, input));
@@ -77,8 +78,8 @@ fn traffic(
     }
 }
 
-/// What each of the eight calls must show, so that every variant of a call is a real control.
-const MARKERS: [&str; 8] = [
+/// What each of the nine calls must show, so that every variant of a call is a real control.
+const MARKERS: [&str; 9] = [
     "\"enabled\":true",
     KEPT,
     KEPT,
@@ -87,6 +88,7 @@ const MARKERS: [&str; 8] = [
     "\"scanned\":true",
     "\"state\":\"ready\"",
     "\"commit_limit\"",
+    "\"truncated\"",
 ];
 
 /// Runs the traffic and checks that every call was answered with its marker, in all three

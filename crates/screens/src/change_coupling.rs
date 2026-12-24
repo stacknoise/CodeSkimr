@@ -125,12 +125,12 @@ impl Command for StatsChangeCoupling {
             project,
             &ask,
         )?;
-        with_types(ports, project, report)
+        with_types(ports.history.as_ref(), project, report)
     }
 }
 
-fn with_types(
-    ports: &CouplingPorts,
+pub(crate) fn with_types(
+    history: &dyn FileHistory,
     project: ProjectId,
     report: CouplingReport,
 ) -> Result<CouplingOut, CodedError> {
@@ -139,7 +139,7 @@ fn with_types(
         .iter()
         .flat_map(|pair| [pair.a.clone(), pair.b.clone()])
         .collect();
-    let types = ports.history.first_types(project, &paths)?;
+    let types = history.first_types(project, &paths)?;
     let type_of = |path: &str| {
         types
             .iter()

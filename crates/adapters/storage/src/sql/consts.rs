@@ -1757,3 +1757,16 @@ pub const GIT_HOTSPOT_TOTAL: &str = "SELECT COUNT(*) FROM files WHERE snapshot_i
     (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) \
     AND path IN (SELECT f.path FROM git_commits c JOIN git_file_changes f ON f.commit_hash = c.hash \
         WHERE c.committed >= ?2) AND (?3 IS NULL OR language = ?3)";
+
+/// The files of the newest commits since a time, oldest commit first: project, since, number of
+/// commits (one more than wanted, to see a cut), language (`NULL` for all). The last column says
+/// whether the file counts for the language (ADR 0263, package 4).
+pub const GIT_COUPLING_COMMITS: &str = "WITH k AS (SELECT c.hash AS hash, c.committed AS committed \
+    FROM git_commits c WHERE c.committed >= ?2 AND EXISTS \
+        (SELECT 1 FROM git_file_changes x WHERE x.commit_hash = c.hash) \
+    ORDER BY c.committed DESC, c.hash LIMIT ?3) \
+    SELECT k.hash, k.committed, f.path, (?4 IS NULL OR f.path IN (SELECT path FROM files \
+        WHERE snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) \
+        AND language = ?4)) \
+    FROM k JOIN git_file_changes f ON f.commit_hash = k.hash \
+    ORDER BY k.committed, k.hash, f.path";

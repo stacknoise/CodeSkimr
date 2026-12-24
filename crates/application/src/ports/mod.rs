@@ -104,7 +104,9 @@ pub use explain_answers::{
 };
 pub use flow::FlowReader;
 pub use freshness::{Freshness, ProjectFreshness};
-pub use git_history::{GitBlameReader, GitHistoryReader, GitHistoryStore, HistoryRead};
+pub use git_history::{
+    GitBlameReader, GitCommitChanges, GitHistoryReader, GitHistoryStore, HistoryRead,
+};
 pub use groups::{GroupList, ProjectGroup, ProjectGroups, SubFolders, SubProjectRequest};
 pub use highlight::{Coloured, SyntaxHighlighter, TokenClass, TokenSpan};
 pub use hotspots::{FileHistory, FilePoint, HotspotFile, Hotspots, ScanChange};
