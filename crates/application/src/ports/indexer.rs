@@ -77,6 +77,12 @@ pub struct IndexerSpec {
     /// File names that the indexer needs in the project folder (`Cargo.toml`); a name that starts
     /// with `*` matches a file name ending in the rest (`*.sln`). Empty: the indexer needs none.
     pub project_files: Vec<String>,
+    /// File names whose folders are workspaces of the indexer, for an indexer that names no
+    /// `project_files` (`tsconfig.json`): with one of them in the project folder or above it, the
+    /// indexer runs once at the root; otherwise in the outermost folders that hold one; and in a
+    /// project that has none, once at the root, as without this list (ADR 0285). Unlike
+    /// `project_files` they do not mark a folder as a project in the scope page.
+    pub workspace_files: Vec<String>,
     /// Folders of the project that the indexer or its build tool writes into (`obj`, `bin`); the
     /// scan summary names them (ADR 0164). Empty: it writes nowhere into the project.
     pub writes_folders: Vec<String>,

@@ -414,6 +414,14 @@ fn a_namespace_that_the_project_symbol_holds_keeps_the_guess() {
 }
 
 #[test]
+fn a_namespace_of_a_library_takes_a_guess_of_the_same_name_away() {
+    // `import path from "node:path"`: the index names the namespace `path` of a library at a place
+    // where level 1 guessed a project symbol `path`; a namespace of the project keeps the guess.
+    assert_eq!(disowned_for("process/Run/"), [7]);
+    assert_eq!(disowned_for("App/Run/"), Vec::<u64>::new());
+}
+
+#[test]
 fn a_symbol_without_a_namespace_to_compare_keeps_the_guess() {
     assert_eq!(disowned_for("Run()."), Vec::<u64>::new());
     assert_eq!(disowned_for("crate/Run()."), Vec::<u64>::new());
