@@ -741,7 +741,6 @@ impl<'a> Importer<'a> {
             // it): the use counts for the member of the trait that it implements.
             None if self.overrides.contains_key(&symbol) => Fate::Map(Rc::from([])),
             None if self.defined.contains(&symbol) => self.fate_defined(file, symbol),
-            None if descriptor.kind == DescriptorKind::Namespace => Fate::Ignore,
             None => Fate::Library,
         }
     }

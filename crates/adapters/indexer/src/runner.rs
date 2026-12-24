@@ -569,6 +569,9 @@ impl IndexRunner for ProcessIndexRunner {
         root: &Path,
         files: &[&RelativePath],
     ) -> Vec<Option<RelativePath>> {
+        if spec.project_files.is_empty() {
+            return workspaces_by_hint(&spec.workspace_files, root, files);
+        }
         if self.has_project_file(spec, root) {
             return vec![None];
         }
@@ -619,6 +622,24 @@ fn remove_scratch_files(places: &[PathBuf], began: SystemTime) {
             tracing::info!({ LOG_CODE } = SCRATCH_REMOVED_EVENT, { LOG_FILE } = %name.as_deref().unwrap_or_default());
         }
     }
+}
+
+/// The workspaces of an indexer that names `workspace_files` and no `project_files`: the
+/// root if it or a folder above holds one of them, else the outermost folders that do, and
+/// the root again if no folder does (ADR 0285).
+fn workspaces_by_hint(
+    wanted: &[String],
+    root: &Path,
+    files: &[&RelativePath],
+) -> Vec<Option<RelativePath>> {
+    if wanted.is_empty() || project_file_near(wanted, root) {
+        return vec![None];
+    }
+    let found = outermost_project_folders(wanted, root, files);
+    if found.is_empty() {
+        return vec![None];
+    }
+    found.into_iter().map(Some).collect()
 }
 
 /// The outermost folders below `root` that hold one of the `wanted` files and have a source file
@@ -683,6 +704,7 @@ mod tests {
     use super::{
         Inputs, Installed, Prepared, args_of, heap_mb, matches_project_file,
         outermost_project_folders, project_file_near, substitute, with_package_path,
+        workspaces_by_hint,
     };
 
     fn texts(args: &[OsString]) -> Vec<String> {
@@ -819,6 +841,23 @@ mod tests {
         let refs: Vec<&codeskimr_domain::RelativePath> = files.iter().collect();
         let found = outermost_project_folders(&wanted(&["Cargo.toml"]), root, &refs);
         assert_eq!(found, paths(&["cli", "tools/gen"]));
+    }
+
+    #[test]
+    fn a_workspace_hint_runs_in_the_folders_that_hold_the_file_and_else_at_the_root() {
+        let dir = tempfile::tempdir().expect("temporary folder");
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("web/src")).expect("folders");
+        std::fs::create_dir_all(root.join("tools")).expect("folders");
+        let files = paths(&["web/src/a.tsx", "tools/b.ts"]);
+        let refs: Vec<&codeskimr_domain::RelativePath> = files.iter().collect();
+        let hint = wanted(&["tsconfig.json"]);
+        assert_eq!(workspaces_by_hint(&hint, root, &refs), vec![None]);
+        std::fs::write(root.join("web/tsconfig.json"), "{}").expect("file");
+        let found = workspaces_by_hint(&hint, root, &refs);
+        assert_eq!(found, vec![Some(paths(&["web"]).remove(0))]);
+        std::fs::write(root.join("tsconfig.json"), "{}").expect("file");
+        assert_eq!(workspaces_by_hint(&hint, root, &refs), vec![None]);
     }
 
     #[test]
