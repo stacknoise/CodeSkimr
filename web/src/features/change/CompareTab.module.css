@@ -2,6 +2,26 @@
     width: 1%;
 }
 
+.risk {
+    min-width: 200px;
+    max-width: 0;
+    overflow: hidden;
+}
+
+.riskBox {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+}
+
+.why {
+    color: var(--muted);
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .where {
     color: var(--muted);
     font: 12px var(--font-mono);

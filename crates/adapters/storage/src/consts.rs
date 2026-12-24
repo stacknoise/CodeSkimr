@@ -69,6 +69,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0063_generic_arity.sql"),
     include_str!("../migrations/0064_layer_level.sql"),
     include_str!("../migrations/0065_git_blame.sql"),
+    include_str!("../migrations/0066_snapshot_release.sql"),
     include_str!("../migrations/0068_agent_explanations.sql"),
 ];
 

@@ -45,6 +45,7 @@ error-PRJ-119 = Die Ticketmuster oder die Link-Vorlage des Git-Verlaufs sind ung
 error-PRJ-112 = Im Repository liegt keine `.codeskimr.toml` zum Übernehmen, oder das Projekt hat schon eine lokale Projektdatei. Es wurde nichts kopiert.
 error-PRJ-113 = Dieses Projekt hat Unterprojekte. Gib an, ob sie mit entfernt oder als eigene Projekte behalten werden.
 error-PRJ-120 = Der neueste Snapshot kann nicht gelöscht werden. Wählen Sie ältere Snapshots.
+error-PRJ-131 = Ein anderer Snapshot dieses Projekts hat diesen Release-Namen. Wähle einen anderen Namen.
 error-PRJ-201 = Das Projekt ist nicht registriert. Scanne den Ordner zuerst mit `codeskimr scan`.
 error-PRJ-301 = Ein Projekt mit derselben Quelle ist bereits angelegt.
 error-PRJ-302 = Für dieses Projekt läuft bereits ein Scan, in diesem oder in einem anderen Programm.

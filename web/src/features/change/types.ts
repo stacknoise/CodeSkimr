@@ -112,6 +112,31 @@ export interface SummaryOut {
   usages_not_touched_bridged?: number | null;
 }
 
+/** One reason behind a level of attention (ADR 0291). */
+export interface RiskReasonOut {
+  /** `critical`, `layer_break`, `open_usages`, `many_callers`, `complexity`, `new_finding`,
+   * `untested` or `hotspot`. */
+  reason: string;
+  /** Whether the reason alone makes the symbol high. */
+  hard: boolean;
+  /** The number behind the reason (usages not adapted, callers); `null` for the others. */
+  count: number | null;
+}
+
+/** The level of attention of one listed symbol (ADR 0291). */
+export interface RiskOut {
+  /** The id of the symbol as listed. */
+  id: number;
+  /** The list it is in: `added`, `removed`, `changed` or `moved`. */
+  cause: string;
+  /** `high`, `medium` or `routine`. */
+  level: string;
+  /** Whether the usages were read where they matter; if not, the level may be too low. */
+  usages_read: boolean;
+  /** The reasons, hard before soft. */
+  reasons: readonly RiskReasonOut[];
+}
+
 /** The answer of `scans.compare` and `scans.impact` (docs/compare.md, `"schema": 1`). */
 export interface ChangeAnswer {
   schema: number;
@@ -126,6 +151,8 @@ export interface ChangeAnswer {
   critical: CriticalOut[];
   layers: LayersOut;
   impact: Listed<SymbolImpactOut> | null;
+  /** The level of attention of every listed symbol (ADR 0291); left out by an older server. */
+  risk?: readonly RiskOut[];
   is_cut: boolean;
   direct_usages_only: boolean;
   /** The names of listed symbols that only an older chosen snapshot has (ADR 0278). */

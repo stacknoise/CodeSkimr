@@ -1213,6 +1213,7 @@ This is the catalogue of `errors/error-codes.toml` as of 2026-11-21 (`docs/error
 | PRJ-103 | `project_scope_invalid` | The scope of a project names a folder that is not a folder inside the project (empty, absolute, with a drive, or leaving the project through ..), a language with an invalid name, or more entries than scan.max_scope_entries allows. |
 | PRJ-105 | `project_recent_scans_invalid` | The number of last scans a project lists is 0 or above the limit (the larger of scans.recent_max and scans.recent_count). |
 | PRJ-120 | `project_newest_snapshot_kept` | The newest snapshot of a project cannot be deleted (ADR 0272). |
+| PRJ-131 | `release_name_taken` | Another snapshot of the project already has this release name (ADR 0290). |
 | PRJ-201 | `project_not_found` | No project with this id exists. |
 | PRJ-301 | `project_already_registered` | A project with the same source is already registered. |
 | PRJ-302 | `snapshot_in_progress` | A scan for this project is already running, in this or in another program. |

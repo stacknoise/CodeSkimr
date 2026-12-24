@@ -26,6 +26,17 @@ describe("filter of the symbols", () => {
     expect(filterInput(NO_FILTER)).toEqual({});
   });
 
+  it("keeps only the high symbols with the filter only high, and only where the view has levels (ADR 0291)", () => {
+    const chosen = { ...NO_FILTER, onlyHigh: true };
+    expect(isFiltering(chosen, false, true)).toBe(true);
+    expect(isFiltering(chosen, false)).toBe(false);
+    expect(passes({ ...FACTS, risk: "high" }, chosen, false)).toBe(true);
+    expect(passes({ ...FACTS, risk: "medium" }, chosen, false)).toBe(false);
+    expect(passes({ ...FACTS, risk: null }, chosen, false)).toBe(false);
+    expect(passes(FACTS, chosen, true)).toBe(true);
+    expect(filterInput(chosen)).toEqual({});
+  });
+
   it("searches anywhere in the qualified name, ignoring case and blanks around", () => {
     expect(passes(FACTS, { ...NO_FILTER, query: "  pricing.price " }, true)).toBe(true);
     expect(passes(FACTS, { ...NO_FILTER, query: "checkout" }, true)).toBe(false);
