@@ -9,11 +9,9 @@
 use codeskimr_domain::{MODULE_NAME_SEPARATOR, ROOT_FILE_SEGMENTS, SOURCE_FOLDER_SEGMENT};
 
 use crate::consts::{
-    NAMING_PACKAGE_SEPARATOR, NAMING_PACKAGES, NAMING_RULE_SEPARATOR, NAMING_RULES_SEPARATOR,
+    NAME_EMPTY, NAMING_FOLDER_SEPARATOR, NAMING_PACKAGE_SEPARATOR, NAMING_PACKAGES,
+    NAMING_RULE_SEPARATOR, NAMING_RULES_SEPARATOR,
 };
-
-/// The folder separator of the paths in the naming rules.
-const FOLDER_SEPARATOR: char = '/';
 
 /// A package: the start of the old names of its files and the name that replaces it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -52,7 +50,7 @@ impl NameMigration {
             .into_iter()
             .filter(|(folder, _)| !folder.is_empty())
             .map(|(folder, name)| Renamed {
-                old_start: folder.replace(FOLDER_SEPARATOR, MODULE_NAME_SEPARATOR),
+                old_start: folder.replace(NAMING_FOLDER_SEPARATOR, MODULE_NAME_SEPARATOR),
                 new_start: name.to_owned(),
             })
             .collect();
@@ -66,7 +64,7 @@ impl NameMigration {
     /// rules, which is a file of the project). `None` if the rules list no package.
     #[must_use]
     pub fn for_rules(now: &str) -> Option<Self> {
-        Self::between(Some(""), now)
+        Self::between(Some(NAME_EMPTY), now)
     }
 
     /// The name that a module goes by in layers and rules: that of its file with the source folder
@@ -77,18 +75,18 @@ impl NameMigration {
         self.packages.iter().find_map(|package| {
             let rest = name.strip_prefix(package.old_start.as_str())?;
             let inside = match rest.strip_prefix(MODULE_NAME_SEPARATOR) {
-                None if rest.is_empty() => "",
+                None if rest.is_empty() => NAME_EMPTY,
                 None => return None,
                 Some(inside) => inside,
             };
             let below = if inside == SOURCE_FOLDER_SEGMENT {
-                ""
+                NAME_EMPTY
             } else {
                 let source = [SOURCE_FOLDER_SEGMENT, MODULE_NAME_SEPARATOR].concat();
                 inside.strip_prefix(source.as_str()).unwrap_or(inside)
             };
             let below = if ROOT_FILE_SEGMENTS.contains(&below) {
-                ""
+                NAME_EMPTY
             } else {
                 below
             };
