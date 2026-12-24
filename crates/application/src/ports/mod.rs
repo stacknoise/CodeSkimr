@@ -47,6 +47,7 @@ mod release;
 mod report;
 mod rescan;
 mod retention;
+mod review;
 mod scan_lock;
 mod scope;
 mod signature_languages;
@@ -152,6 +153,7 @@ pub use report::{
 };
 pub use rescan::{LeftOut, PathsReport, ProjectScanner, Rescanned, SkippedFile};
 pub use retention::RetentionStore;
+pub use review::{ItemChange, NewReview, ReviewDetail, ReviewStore};
 pub use scan_lock::{ScanLockGuard, ScanLocks};
 pub use scope::{FolderLister, ListedFile, ScopeStore};
 pub use signature_languages::{FixedSignatureLanguages, SignatureLanguages, SignatureRules};

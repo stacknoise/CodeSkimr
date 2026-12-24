@@ -55,6 +55,8 @@ pub(crate) enum StorageError {
     EditorRule(ErrorCode),
     /// A rule of the names of releases refused the request (ADR 0290); the code says which.
     ReleaseRule(ErrorCode),
+    /// A rule of the reviews refused the request (ADR 0291); the code says which.
+    ReviewRule(ErrorCode),
 }
 
 impl StorageError {
@@ -104,7 +106,10 @@ impl Coded for StorageError {
             Self::InstructionNotFound => ErrorCode::InstructionNotFound,
             Self::InstructionConflict => ErrorCode::InstructionConflict,
             Self::InstructionLimit => ErrorCode::InstructionTooMany,
-            Self::GroupRule(code) | Self::EditorRule(code) | Self::ReleaseRule(code) => *code,
+            Self::GroupRule(code)
+            | Self::EditorRule(code)
+            | Self::ReleaseRule(code)
+            | Self::ReviewRule(code) => *code,
         }
     }
 }
@@ -137,7 +142,8 @@ impl Error for StorageError {
             | Self::InstructionLimit
             | Self::GroupRule(_)
             | Self::EditorRule(_)
-            | Self::ReleaseRule(_) => None,
+            | Self::ReleaseRule(_)
+            | Self::ReviewRule(_) => None,
         }
     }
 }
