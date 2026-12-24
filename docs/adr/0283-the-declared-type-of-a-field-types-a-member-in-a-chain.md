@@ -1,6 +1,6 @@
 # 0283 – The declared type of a field types a member in a chain
 
-Status: proposed (issue #2190; follows ADR 0231 and 0242). Label `blueprint-change`: a field of a pack reports a type in the field that ADR 0231 added for callables.
+Status: accepted (issue #2190; follows ADR 0231 and 0242; the product owner chose "accept" on a decision card on 2026-12-24). Label `blueprint-change`: a field of a pack reports a type in the field that ADR 0231 added for callables.
 
 ## Context
 
