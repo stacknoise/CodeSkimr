@@ -6,8 +6,9 @@ use std::collections::HashMap;
 use codeskimr_domain::{FileId, Position, Span, Symbol, SymbolId, SymbolKind};
 
 use crate::consts::{
-    ACCESSOR_PREFIXES, CONSTRUCTOR_NAMES, FILE_START, MAX_BEHIND_CANDIDATES, MAX_LINE_CANDIDATES,
-    NAME_CONNECTOR, NAME_DOLLAR, NAME_SEGMENT_SEPARATOR, NEXT_LINE, ROOT_NAMESPACES,
+    ACCESSOR_PREFIXES, CONSTRUCTOR_NAMES, FILE_EXTENSION_SEPARATOR, FILE_START,
+    MAX_BEHIND_CANDIDATES, MAX_LINE_CANDIDATES, NAME_CONNECTOR, NAME_DOLLAR,
+    NAME_SEGMENT_SEPARATOR, NEXT_LINE, ROOT_NAMESPACES,
 };
 use crate::interval::IntervalIndex;
 use crate::symbol::{Descriptor, DescriptorKind};
@@ -66,8 +67,10 @@ pub(crate) fn name_matches(symbol: &Symbol, scip_name: &str) -> bool {
 /// of them is a segment of the path that holds the symbol (cut at any separator, case ignored), or
 /// there is none to compare. Namespaces that only name the root of a crate or module
 /// (`crate`, `self`, `super`) say nothing. A symbol that no namespace of the library holds is
-/// no stand-in for it (ADR 0277).
-pub(crate) fn in_namespaces(symbol: &Symbol, namespaces: &[String]) -> bool {
+/// no stand-in for it (ADR 0277). Where a pack names symbols after the path of their file
+/// (`web.src.features.path.types.Item`), that path holds no namespace: a folder `path` is no
+/// stand-in for `node:path`, so the segments that only repeat the path of `file` are left out.
+pub(crate) fn in_namespaces(symbol: &Symbol, file: &str, namespaces: &[String]) -> bool {
     let mut named = namespaces
         .iter()
         .flat_map(|namespace| path_segments(namespace))
@@ -81,7 +84,30 @@ pub(crate) fn in_namespaces(symbol: &Symbol, namespaces: &[String]) -> bool {
         .split_last()
         .map(|(holders, _, _)| path_segments(holders).collect())
         .unwrap_or_default();
-    named.any(|segment| holders.contains(&segment))
+    let named_by_path = path_prefix_len(&holders, file);
+    named.any(|segment| {
+        holders
+            .iter()
+            .skip(named_by_path)
+            .any(|holder| *holder == segment)
+    })
+}
+
+/// How many leading holders only repeat the path of the file, without its extension: all of its
+/// segments or none, because a part of the path could as well be a namespace of the same name.
+/// A pack that names after namespaces can match by chance (`Demo/Calculator.cs` with `namespace Demo`
+/// and `class Calculator`): then the real namespace is left out too and a guess against a library
+/// namespace `Demo` goes. The pack's naming rule is not known here (issue #2247).
+fn path_prefix_len(holders: &[String], file: &str) -> usize {
+    let stem = file
+        .rsplit_once(FILE_EXTENSION_SEPARATOR)
+        .map_or(file, |(stem, _)| stem);
+    let segments: Vec<String> = path_segments(stem).collect();
+    if !segments.is_empty() && holders.starts_with(&segments) {
+        segments.len()
+    } else {
+        0
+    }
 }
 
 /// The segments of a path in lower case, cut at everything that is no part of a name.
