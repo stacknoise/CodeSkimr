@@ -1,0 +1,1099 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 28,
+      "operands": null,
+      "operators": null,
+      "symbol": "target_typed.cs"
+    },
+    {
+      "decisions": null,
+      "loc": 27,
+      "operands": null,
+      "operators": null,
+      "symbol": "Shop.Targets"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Shop.Targets.Notice"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Shop.Targets.Label"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Shop.Targets.Entry"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Shop.Targets.Other"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Shop.Targets.Basket"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Shop.Targets.Crate"
+    },
+    {
+      "decisions": null,
+      "loc": 11,
+      "operands": null,
+      "operators": null,
+      "symbol": "Shop.Targets.Maker"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        4,
+        4
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Shop.Targets.Maker.FromBody"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        4,
+        4
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "Shop.Targets.Maker.FromReturn"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        4,
+        4
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Shop.Targets.Maker.FromList"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        4,
+        4
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Shop.Targets.Maker.FromArray"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        8,
+        10
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Shop.Targets.Maker.Local"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        4,
+        6
+      ],
+      "operators": [
+        2,
+        5
+      ],
+      "symbol": "Shop.Targets.Maker.Chain"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Shop.Targets.Box"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Shop.Targets.Box.Get"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Shop.Targets.Box.Pick"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Shop.Targets.Item"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Shop.Targets.Wrapped"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        1,
+        2
+      ],
+      "symbol": "Shop.Targets.Wrapped.Read"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        2,
+        3
+      ],
+      "symbol": "Shop.Targets.Wrapped.Choose"
+    },
+    {
+      "decisions": null,
+      "loc": 6,
+      "operands": null,
+      "operators": null,
+      "symbol": "Shop.Targets.Asyncs"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        4,
+        4
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "Shop.Targets.Asyncs.Plain"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        7,
+        7
+      ],
+      "operators": [
+        4,
+        4
+      ],
+      "symbol": "Shop.Targets.Asyncs.Waits"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        4,
+        4
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Shop.Targets.Asyncs.Arrow"
+    }
+  ],
+  "loc": 28,
+  "references": [
+    {
+      "at": "0:6",
+      "from": "target_typed.cs",
+      "kind": "import",
+      "receiver": null,
+      "target": "System.Collections.Generic"
+    },
+    {
+      "at": "8:29",
+      "from": "Shop.Targets.Basket.Entry",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Entry"
+    },
+    {
+      "at": "9:28",
+      "from": "Shop.Targets.Crate.Entry",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Entry"
+    },
+    {
+      "at": "13:11",
+      "from": "Shop.Targets.Maker.FromBody",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Notice"
+    },
+    {
+      "at": "13:44",
+      "from": "Shop.Targets.Maker.FromBody",
+      "kind": "read",
+      "receiver": "typed Notice",
+      "target": "Name"
+    },
+    {
+      "at": "13:53",
+      "from": "Shop.Targets.Maker.FromBody",
+      "kind": "read",
+      "receiver": "typed Notice",
+      "target": "Text"
+    },
+    {
+      "at": "14:11",
+      "from": "Shop.Targets.Maker.FromReturn",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Notice"
+    },
+    {
+      "at": "14:52",
+      "from": "Shop.Targets.Maker.FromReturn",
+      "kind": "read",
+      "receiver": "typed Notice",
+      "target": "Name"
+    },
+    {
+      "at": "14:61",
+      "from": "Shop.Targets.Maker.FromReturn",
+      "kind": "read",
+      "receiver": "typed Notice",
+      "target": "Text"
+    },
+    {
+      "at": "15:11",
+      "from": "Shop.Targets.Maker.FromList",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "List"
+    },
+    {
+      "at": "15:16",
+      "from": "Shop.Targets.Maker.FromList",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Notice"
+    },
+    {
+      "at": "15:51",
+      "from": "Shop.Targets.Maker.FromList",
+      "kind": "read",
+      "receiver": "typed Notice",
+      "target": "Name"
+    },
+    {
+      "at": "15:60",
+      "from": "Shop.Targets.Maker.FromList",
+      "kind": "read",
+      "receiver": "typed Notice",
+      "target": "Text"
+    },
+    {
+      "at": "16:11",
+      "from": "Shop.Targets.Maker.FromArray",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Notice"
+    },
+    {
+      "at": "16:48",
+      "from": "Shop.Targets.Maker.FromArray",
+      "kind": "read",
+      "receiver": "typed Notice",
+      "target": "Name"
+    },
+    {
+      "at": "16:57",
+      "from": "Shop.Targets.Maker.FromArray",
+      "kind": "read",
+      "receiver": "typed Notice",
+      "target": "Text"
+    },
+    {
+      "at": "17:11",
+      "from": "Shop.Targets.Maker",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Notice"
+    },
+    {
+      "at": "17:30",
+      "from": "Shop.Targets.Maker.Field",
+      "kind": "read",
+      "receiver": "typed Notice",
+      "target": "Name"
+    },
+    {
+      "at": "17:41",
+      "from": "Shop.Targets.Maker.Field",
+      "kind": "read",
+      "receiver": "typed Notice",
+      "target": "Text"
+    },
+    {
+      "at": "18:11",
+      "from": "Shop.Targets.Maker.Property",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Notice"
+    },
+    {
+      "at": "18:34",
+      "from": "Shop.Targets.Maker.Property",
+      "kind": "read",
+      "receiver": "typed Notice",
+      "target": "Name"
+    },
+    {
+      "at": "18:45",
+      "from": "Shop.Targets.Maker.Property",
+      "kind": "read",
+      "receiver": "typed Notice",
+      "target": "Text"
+    },
+    {
+      "at": "19:26",
+      "from": "Shop.Targets.Maker.Local",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Notice"
+    },
+    {
+      "at": "19:41",
+      "from": "Shop.Targets.Maker.Local",
+      "kind": "read",
+      "receiver": "typed Notice",
+      "target": "Name"
+    },
+    {
+      "at": "19:52",
+      "from": "Shop.Targets.Maker.Local",
+      "kind": "read",
+      "receiver": "typed Notice",
+      "target": "Text"
+    },
+    {
+      "at": "19:64",
+      "from": "Shop.Targets.Maker.Local",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Notice"
+    },
+    {
+      "at": "19:84",
+      "from": "Shop.Targets.Maker.Local",
+      "kind": "read",
+      "receiver": "typed Notice",
+      "target": "Name"
+    },
+    {
+      "at": "19:95",
+      "from": "Shop.Targets.Maker.Local",
+      "kind": "read",
+      "receiver": "typed Notice",
+      "target": "Text"
+    },
+    {
+      "at": "20:24",
+      "from": "Shop.Targets.Maker.Chain",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Basket"
+    },
+    {
+      "at": "20:39",
+      "from": "Shop.Targets.Maker.Chain",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Crate"
+    },
+    {
+      "at": "20:62",
+      "from": "Shop.Targets.Maker.Chain",
+      "kind": "read",
+      "receiver": "typed Basket",
+      "target": "Entry"
+    },
+    {
+      "at": "20:68",
+      "from": "Shop.Targets.Maker.Chain",
+      "kind": "read",
+      "receiver": "call Entry",
+      "target": "Id"
+    },
+    {
+      "at": "20:79",
+      "from": "Shop.Targets.Maker.Chain",
+      "kind": "read",
+      "receiver": "typed Crate",
+      "target": "Entry"
+    },
+    {
+      "at": "20:85",
+      "from": "Shop.Targets.Maker.Chain",
+      "kind": "read",
+      "receiver": "call Entry",
+      "target": "Id"
+    },
+    {
+      "at": "23:29",
+      "from": "Shop.Targets.Box.Value",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "23:58",
+      "from": "Shop.Targets.Box.Get",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "23:89",
+      "from": "Shop.Targets.Box.Pick",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T2"
+    },
+    {
+      "at": "25:30",
+      "from": "Shop.Targets.Wrapped.Box",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Box"
+    },
+    {
+      "at": "25:34",
+      "from": "Shop.Targets.Wrapped.Box",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Item"
+    },
+    {
+      "at": "25:82",
+      "from": "Shop.Targets.Wrapped.Read",
+      "kind": "read",
+      "receiver": null,
+      "target": "Box"
+    },
+    {
+      "at": "25:86",
+      "from": "Shop.Targets.Wrapped.Read",
+      "kind": "read",
+      "receiver": "typed Box",
+      "target": "Value"
+    },
+    {
+      "at": "25:92",
+      "from": "Shop.Targets.Wrapped.Read",
+      "kind": "read",
+      "receiver": "call Value",
+      "target": "Id"
+    },
+    {
+      "at": "25:117",
+      "from": "Shop.Targets.Wrapped.Choose",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Box"
+    },
+    {
+      "at": "25:121",
+      "from": "Shop.Targets.Wrapped.Choose",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Item"
+    },
+    {
+      "at": "25:140",
+      "from": "Shop.Targets.Wrapped.Choose",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Item"
+    },
+    {
+      "at": "25:135",
+      "from": "Shop.Targets.Wrapped.Choose",
+      "kind": "call",
+      "receiver": "typed Box",
+      "target": "Pick"
+    },
+    {
+      "at": "25:148",
+      "from": "Shop.Targets.Wrapped.Choose",
+      "kind": "read",
+      "receiver": "unknown",
+      "target": "Id"
+    },
+    {
+      "at": "29:45",
+      "from": "Shop.Targets.Asyncs.Plain",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Notice"
+    },
+    {
+      "at": "29:82",
+      "from": "Shop.Targets.Asyncs.Plain",
+      "kind": "read",
+      "receiver": null,
+      "target": "Name"
+    },
+    {
+      "at": "29:91",
+      "from": "Shop.Targets.Asyncs.Plain",
+      "kind": "read",
+      "receiver": null,
+      "target": "Text"
+    },
+    {
+      "at": "30:17",
+      "from": "Shop.Targets.Asyncs.Waits",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Task"
+    },
+    {
+      "at": "30:22",
+      "from": "Shop.Targets.Asyncs.Waits",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Notice"
+    },
+    {
+      "at": "30:54",
+      "from": "Shop.Targets.Asyncs.Waits",
+      "kind": "read",
+      "receiver": null,
+      "target": "Task"
+    },
+    {
+      "at": "30:59",
+      "from": "Shop.Targets.Asyncs.Waits",
+      "kind": "call",
+      "receiver": "named Task",
+      "target": "Delay"
+    },
+    {
+      "at": "30:80",
+      "from": "Shop.Targets.Asyncs.Waits",
+      "kind": "read",
+      "receiver": "typed Notice",
+      "target": "Name"
+    },
+    {
+      "at": "30:89",
+      "from": "Shop.Targets.Asyncs.Waits",
+      "kind": "read",
+      "receiver": "typed Notice",
+      "target": "Text"
+    },
+    {
+      "at": "31:17",
+      "from": "Shop.Targets.Asyncs.Arrow",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Task"
+    },
+    {
+      "at": "31:22",
+      "from": "Shop.Targets.Asyncs.Arrow",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Notice"
+    },
+    {
+      "at": "31:53",
+      "from": "Shop.Targets.Asyncs.Arrow",
+      "kind": "read",
+      "receiver": "typed Notice",
+      "target": "Name"
+    },
+    {
+      "at": "31:62",
+      "from": "Shop.Targets.Asyncs.Arrow",
+      "kind": "read",
+      "receiver": "typed Notice",
+      "target": "Text"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "target_typed.cs",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-33:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "Shop.Targets",
+      "parent": "target_typed.cs",
+      "signature": null,
+      "span": "2:0-33:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "record",
+      "name": "Shop.Targets.Notice",
+      "parent": "Shop.Targets",
+      "signature": null,
+      "span": "4:0-4:47",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Shop.Targets.Notice.Name",
+      "parent": "Shop.Targets.Notice",
+      "return_type": "string",
+      "signature": null,
+      "span": "4:21-4:32",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Shop.Targets.Notice.Text",
+      "parent": "Shop.Targets.Notice",
+      "return_type": "string",
+      "signature": null,
+      "span": "4:34-4:45",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "record",
+      "name": "Shop.Targets.Label",
+      "parent": "Shop.Targets",
+      "signature": null,
+      "span": "5:0-5:46",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Shop.Targets.Label.Name",
+      "parent": "Shop.Targets.Label",
+      "return_type": "string",
+      "signature": null,
+      "span": "5:20-5:31",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Shop.Targets.Label.Text",
+      "parent": "Shop.Targets.Label",
+      "return_type": "string",
+      "signature": null,
+      "span": "5:33-5:44",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Shop.Targets.Entry",
+      "parent": "Shop.Targets",
+      "signature": null,
+      "span": "6:0-6:53",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Shop.Targets.Entry.Id",
+      "parent": "Shop.Targets.Entry",
+      "return_type": "string",
+      "signature": null,
+      "span": "6:21-6:51",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Shop.Targets.Other",
+      "parent": "Shop.Targets",
+      "signature": null,
+      "span": "7:0-7:53",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Shop.Targets.Other.Id",
+      "parent": "Shop.Targets.Other",
+      "return_type": "string",
+      "signature": null,
+      "span": "7:21-7:51",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Shop.Targets.Basket",
+      "parent": "Shop.Targets",
+      "signature": null,
+      "span": "8:0-8:56",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Shop.Targets.Basket.Entry",
+      "parent": "Shop.Targets.Basket",
+      "return_type": "Entry",
+      "signature": null,
+      "span": "8:22-8:54",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Shop.Targets.Crate",
+      "parent": "Shop.Targets",
+      "signature": null,
+      "span": "9:0-9:55",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Shop.Targets.Crate.Entry",
+      "parent": "Shop.Targets.Crate",
+      "return_type": "Entry",
+      "signature": null,
+      "span": "9:21-9:53",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Shop.Targets.Maker",
+      "parent": "Shop.Targets",
+      "signature": null,
+      "span": "11:0-21:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Maker.FromBody",
+      "parent": "Shop.Targets.Maker",
+      "return_type": "Notice",
+      "signature": "public Notice FromBody(string v)",
+      "span": "13:4-13:64",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Maker.FromReturn",
+      "parent": "Shop.Targets.Maker",
+      "return_type": "Notice",
+      "signature": "public Notice FromReturn(string v)",
+      "span": "14:4-14:74",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Maker.FromList",
+      "parent": "Shop.Targets.Maker",
+      "signature": "public List<Notice> FromList(string v)",
+      "span": "15:4-15:72",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Maker.FromArray",
+      "parent": "Shop.Targets.Maker",
+      "signature": "public Notice[] FromArray(string v)",
+      "span": "16:4-16:69",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "Shop.Targets.Maker.Field",
+      "parent": "Shop.Targets.Maker",
+      "return_type": "Notice",
+      "signature": null,
+      "span": "17:18-17:51",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Shop.Targets.Maker.Property",
+      "parent": "Shop.Targets.Maker",
+      "return_type": "Notice",
+      "signature": null,
+      "span": "18:4-18:56",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Maker.Local",
+      "parent": "Shop.Targets.Maker",
+      "return_type": "void",
+      "signature": "public void Local()",
+      "span": "19:4-19:109",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Maker.Chain",
+      "parent": "Shop.Targets.Maker",
+      "return_type": "string",
+      "signature": "public string Chain(Basket basket, Crate crate)",
+      "span": "20:4-20:88",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Shop.Targets.Box",
+      "parent": "Shop.Targets",
+      "signature": null,
+      "span": "23:0-23:116",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Shop.Targets.Box.Value",
+      "parent": "Shop.Targets.Box",
+      "return_type": "T",
+      "signature": null,
+      "span": "23:22-23:50",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Box.Get",
+      "parent": "Shop.Targets.Box",
+      "return_type": "T",
+      "signature": "public T Get<T2>()",
+      "span": "23:51-23:81",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Box.Pick",
+      "parent": "Shop.Targets.Box",
+      "return_type": "T2",
+      "signature": "public T2 Pick<T2>()",
+      "span": "23:82-23:114",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Shop.Targets.Item",
+      "parent": "Shop.Targets",
+      "signature": null,
+      "span": "24:0-24:52",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Shop.Targets.Item.Id",
+      "parent": "Shop.Targets.Item",
+      "return_type": "string",
+      "signature": null,
+      "span": "24:20-24:50",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Shop.Targets.Wrapped",
+      "parent": "Shop.Targets",
+      "signature": null,
+      "span": "25:0-25:153",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Shop.Targets.Wrapped.Box",
+      "parent": "Shop.Targets.Wrapped",
+      "signature": null,
+      "span": "25:23-25:57",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Wrapped.Read",
+      "parent": "Shop.Targets.Wrapped",
+      "return_type": "string",
+      "signature": "public string Read()",
+      "span": "25:58-25:95",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Wrapped.Choose",
+      "parent": "Shop.Targets.Wrapped",
+      "return_type": "string",
+      "signature": "public string Choose(Box<Item> b)",
+      "span": "25:96-25:151",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Shop.Targets.Asyncs",
+      "parent": "Shop.Targets",
+      "signature": null,
+      "span": "27:0-32:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Asyncs.Plain",
+      "parent": "Shop.Targets.Asyncs",
+      "signature": "public async System.Threading.Tasks.Task<Notice> Plain(string v)",
+      "span": "29:4-29:104",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Asyncs.Waits",
+      "parent": "Shop.Targets.Asyncs",
+      "signature": "public async Task<Notice> Waits(string v)",
+      "span": "30:4-30:102",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Asyncs.Arrow",
+      "parent": "Shop.Targets.Asyncs",
+      "signature": "public async Task<Notice> Arrow(string v)",
+      "span": "31:4-31:73",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

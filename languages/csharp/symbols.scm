@@ -29,12 +29,12 @@
 ; Positional record parameters are public init properties; the opening parenthesis stands for the
 ; implicit `public` (see `[visibility.keywords]` in language.toml).
 (record_declaration
-  (parameter_list "(" @modifier (parameter name: (identifier) @name) @symbol.property))
+  (parameter_list "(" @modifier (parameter type: (_) @return_type name: (identifier) @name) @symbol.property))
 
 ; Callables
 ([(comment) (documentation_comment)]* @doc
  .
- (method_declaration (modifier)* @modifier name: (identifier) @name) @symbol.method)
+ (method_declaration (modifier)* @modifier returns: (_) @return_type name: (identifier) @name) @symbol.method)
 ([(comment) (documentation_comment)]* @doc
  .
  (operator_declaration (modifier)* @modifier operator: _ @name) @symbol.method)

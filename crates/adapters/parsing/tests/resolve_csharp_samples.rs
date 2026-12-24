@@ -155,13 +155,101 @@ mod named_arguments {
     }
 
     #[test]
-    fn a_label_of_a_creation_without_a_type_keeps_every_property_of_that_name() {
-        assert_eq!(targets_at(12, 41).len(), 2);
+    fn a_label_of_a_creation_without_a_type_takes_the_type_from_where_it_stands() {
+        // The body of a method that returns `Item` (ADR 0286).
+        assert_eq!(targets_at(12, 41).len(), 1);
+        assert!(targets_at(12, 41)[0].ends_with("Item.Flag"));
+    }
+
+    #[test]
+    fn a_label_of_a_creation_whose_type_is_not_known_keeps_every_property_of_that_name() {
+        // An argument of a call: the type of the parameter is not looked up.
+        assert_eq!(targets_at(20, 45).len(), 2);
     }
 
     #[test]
     fn a_label_of_a_method_call_names_no_property() {
         assert_eq!(targets_at(14, 37).len(), 0);
+    }
+}
+
+/// Where a `new(..)` stands tells its type, and a property in front of a member types it (ADR 0286).
+#[cfg(test)]
+mod target_typed {
+    use codeskimr_domain::Confidence;
+
+    /// The qualified names of the properties that the references at `line` (0-based) reach.
+    fn reached(line: u32) -> Vec<(String, Confidence)> {
+        let (facts, found) = super::sample("target_typed.cs");
+        let by_id: std::collections::HashMap<_, _> = facts
+            .symbols
+            .iter()
+            .map(|symbol| (symbol.id, symbol.qualified_name.to_string()))
+            .collect();
+        let mut names: Vec<(String, Confidence)> = found
+            .iter()
+            .filter(|r| r.span.start().line == line)
+            .filter_map(|r| Some((by_id.get(&r.to)?.clone(), r.confidence)))
+            .filter(|(name, _)| !name.ends_with("Notice") && !name.ends_with("Label"))
+            .collect();
+        names.sort();
+        names
+    }
+
+    /// Every given line reaches properties of `Notice` only, and with certainty.
+    fn all_certain_for_notice(lines: &[u32]) {
+        for &line in lines {
+            let names = reached(line);
+            assert!(!names.is_empty(), "line {line}");
+            assert!(
+                names.iter().all(|(name, confidence)| {
+                    name.starts_with("Shop.Targets.Notice.") && *confidence == Confidence::Certain
+                }),
+                "line {line}: {names:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_label_of_a_new_without_type_reaches_the_property_of_the_declared_type() {
+        // Every place where the type follows from the body, the return or the declaration.
+        all_certain_for_notice(&[13, 14, 15, 16, 17, 18, 19]);
+    }
+
+    #[test]
+    fn a_creation_in_an_async_method_takes_the_type_inside_the_task() {
+        // `Task<Notice>` with a body or a `return` (0-based lines 30 and 31); the type written with
+        // its namespace (line 29) is not read.
+        all_certain_for_notice(&[30, 31]);
+    }
+
+    #[test]
+    fn a_member_of_a_type_parameter_keeps_every_candidate() {
+        // `Box.Value.Id` where `Value` is a `T`: nothing is known about `T`, so `Id` of every
+        // type stays a candidate, including the one of `Item` (line 25).
+        let names = reached(25);
+        let ids: Vec<&str> = names
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .filter(|name| name.ends_with(".Id"))
+            .collect();
+        assert!(ids.contains(&"Shop.Targets.Item.Id"), "{ids:?}");
+        assert!(ids.contains(&"Shop.Targets.Entry.Id"), "{ids:?}");
+    }
+
+    #[test]
+    fn a_property_in_front_of_a_member_gives_its_type() {
+        let names = reached(20);
+        assert!(
+            names
+                .iter()
+                .any(|(name, _)| name == "Shop.Targets.Entry.Id")
+        );
+        assert!(
+            names
+                .iter()
+                .all(|(name, _)| name != "Shop.Targets.Other.Id")
+        );
     }
 }
 

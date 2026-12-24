@@ -2,14 +2,14 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 11,
+      "loc": 13,
       "operands": null,
       "operators": null,
       "symbol": "named_arguments.cs"
     },
     {
       "decisions": null,
-      "loc": 11,
+      "loc": 13,
       "operands": null,
       "operators": null,
       "symbol": "Demo"
@@ -30,7 +30,7 @@
     },
     {
       "decisions": null,
-      "loc": 8,
+      "loc": 10,
       "operands": null,
       "operators": null,
       "symbol": "Demo.Make"
@@ -99,9 +99,35 @@
         0
       ],
       "symbol": "Demo.Make.Log"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Demo.Make.Show"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        4,
+        4
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "Demo.Make.Hand"
     }
   ],
-  "loc": 11,
+  "loc": 13,
   "references": [
     {
       "at": "8:18",
@@ -156,7 +182,7 @@
       "at": "12:41",
       "from": "Demo.Make.Three",
       "kind": "read",
-      "receiver": null,
+      "receiver": "typed Item",
       "target": "Flag"
     },
     {
@@ -165,6 +191,27 @@
       "kind": "call",
       "receiver": null,
       "target": "Log"
+    },
+    {
+      "at": "18:28",
+      "from": "Demo.Make.Show",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Item"
+    },
+    {
+      "at": "20:33",
+      "from": "Demo.Make.Hand",
+      "kind": "call",
+      "receiver": null,
+      "target": "Show"
+    },
+    {
+      "at": "20:45",
+      "from": "Demo.Make.Hand",
+      "kind": "read",
+      "receiver": null,
+      "target": "Flag"
     }
   ],
   "symbols": [
@@ -174,7 +221,7 @@
       "name": "named_arguments.cs",
       "parent": null,
       "signature": null,
-      "span": "0:0-18:0",
+      "span": "0:0-22:0",
       "static": false,
       "visibility": null
     },
@@ -184,7 +231,7 @@
       "name": "Demo",
       "parent": "named_arguments.cs",
       "signature": null,
-      "span": "0:0-18:0",
+      "span": "0:0-22:0",
       "static": false,
       "visibility": null
     },
@@ -203,6 +250,7 @@
       "kind": "property",
       "name": "Demo.Item.Id",
       "parent": "Demo.Item",
+      "return_type": "int",
       "signature": null,
       "span": "2:26-2:32",
       "static": false,
@@ -213,6 +261,7 @@
       "kind": "property",
       "name": "Demo.Item.Flag",
       "parent": "Demo.Item",
+      "return_type": "bool",
       "signature": null,
       "span": "2:34-2:43",
       "static": false,
@@ -233,6 +282,7 @@
       "kind": "property",
       "name": "Demo.Entry.Id",
       "parent": "Demo.Entry",
+      "return_type": "int",
       "signature": null,
       "span": "4:27-4:33",
       "static": false,
@@ -243,6 +293,7 @@
       "kind": "property",
       "name": "Demo.Entry.Flag",
       "parent": "Demo.Entry",
+      "return_type": "bool",
       "signature": null,
       "span": "4:35-4:44",
       "static": false,
@@ -253,6 +304,7 @@
       "kind": "property",
       "name": "Demo.Entry.Label",
       "parent": "Demo.Entry",
+      "return_type": "string",
       "signature": null,
       "span": "4:46-4:58",
       "static": false,
@@ -264,7 +316,7 @@
       "name": "Demo.Make",
       "parent": "Demo",
       "signature": null,
-      "span": "6:0-17:1",
+      "span": "6:0-21:1",
       "static": true,
       "visibility": "public"
     },
@@ -273,6 +325,7 @@
       "kind": "method",
       "name": "Demo.Make.One",
       "parent": "Demo.Make",
+      "return_type": "Item",
       "signature": "public static Item One()",
       "span": "8:4-8:56",
       "static": true,
@@ -283,6 +336,7 @@
       "kind": "method",
       "name": "Demo.Make.Two",
       "parent": "Demo.Make",
+      "return_type": "Entry",
       "signature": "public static Entry Two()",
       "span": "10:4-10:64",
       "static": true,
@@ -293,6 +347,7 @@
       "kind": "method",
       "name": "Demo.Make.Three",
       "parent": "Demo.Make",
+      "return_type": "Item",
       "signature": "public static Item Three()",
       "span": "12:4-12:53",
       "static": true,
@@ -303,6 +358,7 @@
       "kind": "method",
       "name": "Demo.Make.Call",
       "parent": "Demo.Make",
+      "return_type": "void",
       "signature": "public static void Call()",
       "span": "14:4-14:49",
       "static": true,
@@ -313,8 +369,31 @@
       "kind": "method",
       "name": "Demo.Make.Log",
       "parent": "Demo.Make",
+      "return_type": "void",
       "signature": "public static void Log(bool Flag)",
       "span": "16:4-16:41",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Make.Show",
+      "parent": "Demo.Make",
+      "return_type": "void",
+      "signature": "public static void Show(Item item)",
+      "span": "18:4-18:42",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Make.Hand",
+      "parent": "Demo.Make",
+      "return_type": "void",
+      "signature": "public static void Hand()",
+      "span": "20:4-20:58",
       "static": true,
       "visibility": "public"
     }
