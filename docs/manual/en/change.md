@@ -76,7 +76,7 @@ Under the table the screen names new layer violations and new layer cycles (depe
 - If the selected symbol is filtered out, the selection moves to the first symbol that is left. If none is left, the list says so and the panel stays empty.
 - The filter works with the keyboard: `Tab` reaches the fields and buttons, `Space` or `Enter` press a button, the arrow keys in the table select a row.
 
-The button "Copy as Markdown" at the top right copies the impact as text for a comment on a pull request: the numbers, the checklist of the places not touched, new layer violations and cycles. It is the text `codeskimr change --markdown` prints, in the language of the screen. The button says "Copied", or "Not copied" if the browser refuses the clipboard.
+The button "Copy as Markdown" at the top right copies the impact as text for a comment on a pull request: the numbers, the symbols to look at first with their reasons, the checklist of the places not touched, new layer violations and cycles. It is the text `codeskimr change --markdown` prints, in the language of the screen. The button says "Copied", or "Not copied" if the browser refuses the clipboard.
 
 ### What you can read
 

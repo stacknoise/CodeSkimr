@@ -93,3 +93,20 @@ metrics-md-worse = ### Verschlechtert ({ $shown } von { $total })
 metrics-md-better = ### Verbessert ({ $shown } von { $total })
 metrics-md-line = - { $kind } `{ $name }` (`{ $path }`): { $moves }
 metrics-md-none = Kein Objekt hat sich über seine Schwelle hinaus bewegt.
+
+change-md-risk = ### Zuerst ansehen
+change-md-risk-line = - { $kind } `{ $name }`: { $reasons }
+change-md-risk-reason = { $reason ->
+    [critical] als kritisch markiert
+    [layer_break] verletzt eine Schichtregel
+    [open_usages] { $count ->
+        [one] { $count } Verwendung nicht angepasst
+       *[other] { $count } Verwendungen nicht angepasst
+    }
+    [many_callers] { $count } Aufrufer
+    [complexity] komplexer Rumpf
+    [new_finding] neuer Konventionsbefund
+    [untested] kein Test gefunden
+    [hotspot] Hotspot
+   *[other] { $reason }
+}
