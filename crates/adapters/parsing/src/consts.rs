@@ -359,6 +359,8 @@ pub const INDEXER_BAD_SCRATCH_FILE: &str =
 pub const DRIVE_MARK: char = ':';
 /// Characters that make a program name a path.
 pub const PATH_SEPARATORS: [char; 2] = ['/', '\\'];
+/// The separator of paths on Windows, which a path of the platform is read with.
+pub const WINDOWS_PATH_SEPARATOR: char = '\\';
 /// Character that a folder name taken from a manifest must not contain (no `..`).
 pub const PATH_DOT: char = '.';
 /// Between a broken test pattern and the reason in the message about it.

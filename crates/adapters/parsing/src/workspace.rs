@@ -7,7 +7,9 @@ use codeskimr_application::ports::WorkspaceCrate;
 use codeskimr_domain::RelativePath;
 use toml::{Table, Value};
 
-use crate::consts::{PACKAGE_KEY, PATH_SEPARATOR, PATH_SEPARATOR_TEXT, WORKSPACE_ROOT_FOLDER};
+use crate::consts::{
+    PACKAGE_KEY, PATH_SEPARATOR, PATH_SEPARATOR_TEXT, WINDOWS_PATH_SEPARATOR, WORKSPACE_ROOT_FOLDER,
+};
 use crate::manifest::WorkspaceRules;
 use crate::modules::named_files;
 
@@ -49,7 +51,7 @@ pub fn packages_on_disk(
             let folder = manifest
                 .parent()?
                 .to_string_lossy()
-                .replace('\\', PATH_SEPARATOR_TEXT);
+                .replace(WINDOWS_PATH_SEPARATOR, PATH_SEPARATOR_TEXT);
             let root_file = rules.root_files.iter().find_map(|name| {
                 let path = [folder.as_str(), rules.source_folder.as_str(), name.as_str()]
                     .iter()
