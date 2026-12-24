@@ -513,7 +513,7 @@
       "at": "36:18",
       "from": "references::Order::find",
       "kind": "call",
-      "receiver": "unknown",
+      "receiver": "call cart",
       "target": "add"
     },
     {
@@ -576,7 +576,7 @@
       "at": "42:32",
       "from": "references::Order::find",
       "kind": "call",
-      "receiver": "unknown",
+      "receiver": "call items",
       "target": "iter"
     },
     {
@@ -1122,7 +1122,7 @@
       "at": "157:19",
       "from": "references::Outer::total",
       "kind": "read",
-      "receiver": "unknown",
+      "receiver": "call inner",
       "target": "count"
     },
     {
@@ -1136,7 +1136,7 @@
       "at": "157:39",
       "from": "references::Outer::total",
       "kind": "read",
-      "receiver": "unknown",
+      "receiver": "call inner",
       "target": "count"
     }
   ],
@@ -1216,6 +1216,7 @@
       "kind": "field",
       "name": "references::Order::total",
       "parent": "references::Order",
+      "return_type": "u32",
       "signature": null,
       "span": "14:4-14:14",
       "static": false,
@@ -1256,6 +1257,7 @@
       "kind": "field",
       "name": "references::Pair::left",
       "parent": "references::Pair",
+      "return_type": "u32",
       "signature": null,
       "span": "57:4-57:17",
       "static": false,
@@ -1266,6 +1268,7 @@
       "kind": "field",
       "name": "references::Pair::right",
       "parent": "references::Pair",
+      "return_type": "u32",
       "signature": null,
       "span": "58:4-58:18",
       "static": false,
@@ -1336,6 +1339,7 @@
       "kind": "field",
       "name": "references::Config::name",
       "parent": "references::Config",
+      "return_type": "String",
       "signature": null,
       "span": "108:4-108:16",
       "static": false,
@@ -1446,6 +1450,7 @@
       "kind": "field",
       "name": "references::Shape::Area::width",
       "parent": "references::Shape::Area",
+      "return_type": "u8",
       "signature": null,
       "span": "136:11-136:20",
       "static": false,
@@ -1476,6 +1481,7 @@
       "kind": "field",
       "name": "references::Inner::count",
       "parent": "references::Inner",
+      "return_type": "u8",
       "signature": null,
       "span": "148:4-148:13",
       "static": false,
@@ -1496,6 +1502,7 @@
       "kind": "field",
       "name": "references::Outer::inner",
       "parent": "references::Outer",
+      "return_type": "Inner",
       "signature": null,
       "span": "152:4-152:16",
       "static": false,

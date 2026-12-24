@@ -290,6 +290,16 @@ pub const CALLABLE_KINDS: [SymbolKind; 3] = [
     SymbolKind::Constructor,
 ];
 
+/// Symbol kinds that may report a type for what they hold or return (ADR 0231, 0283): a callable
+/// its return type, a field or property its declared type.
+pub const RESULT_KINDS: [SymbolKind; 5] = [
+    SymbolKind::Function,
+    SymbolKind::Method,
+    SymbolKind::Constructor,
+    SymbolKind::Field,
+    SymbolKind::Property,
+];
+
 /// Fewest threads that load language packs.
 pub const MIN_LOAD_THREADS: usize = 1;
 

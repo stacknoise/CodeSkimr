@@ -35,6 +35,15 @@ pub const CALLABLES: &[SymbolKind] = &[
     SymbolKind::Function,
     SymbolKind::Constructor,
 ];
+/// Kinds that report a type for what they return or hold (ADR 0231, 0283): the receiver of a call
+/// result or of a member in a chain is found among them.
+pub const RESULTS: &[SymbolKind] = &[
+    SymbolKind::Method,
+    SymbolKind::Function,
+    SymbolKind::Constructor,
+    SymbolKind::Field,
+    SymbolKind::Property,
+];
 /// Kinds that hold a value.
 pub const VALUES: &[SymbolKind] = &[
     SymbolKind::Property,

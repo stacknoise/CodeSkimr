@@ -38,7 +38,8 @@
   (enum_variant name: (identifier) @name) @symbol.enum_member
   (field_declaration
    (visibility_modifier ["pub" "in" (crate) (super) (self)] @modifier)*
-   name: (field_identifier) @name) @symbol.field]
+   name: (field_identifier) @name
+   type: (_) @return_type) @symbol.field]
 
 ; Functions. A function directly in a module, a function body or at the top of a file is a
 ; `function`; in an `impl` or a trait it is a `method`. The adapter merges the matches of one

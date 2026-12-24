@@ -239,6 +239,7 @@
           (identifier) @receiver
           (call_expression function: (scoped_identifier path: (identifier) @receiver.type))
           (struct_expression name: (type_identifier) @receiver.type)
+          (field_expression field: (field_identifier) @receiver.call)
           (_) @receiver.other]
   field: (field_identifier) @name)
 (scoped_identifier

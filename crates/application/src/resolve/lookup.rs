@@ -10,8 +10,8 @@ use codeskimr_domain::{
 use super::consts::NAME_JOINER;
 use super::context::Context;
 use super::kinds::{
-    CALLABLES, OVERRIDABLE, TYPES, VALUES, candidates, is_contract, is_overridable, is_type,
-    reported,
+    CALLABLES, OVERRIDABLE, RESULTS, TYPES, VALUES, candidates, is_contract, is_overridable,
+    is_type, reported,
 };
 use crate::ports::{PendingReference, Receiver};
 
@@ -315,7 +315,7 @@ impl<'a> Context<'a> {
         occurrence: &PendingReference,
         callee: &str,
     ) -> Option<Vec<SymbolId>> {
-        let callables = self.named_of(occurrence.file, callee, CALLABLES);
+        let callables = self.result_candidates(occurrence.file, callee);
         self.result_types(occurrence, &callables)
     }
 
@@ -333,11 +333,20 @@ impl<'a> Context<'a> {
             if types.is_empty() {
                 return None;
             }
-            let named = self.named_of(occurrence.file, call.as_str(), CALLABLES);
+            let named = self.result_candidates(occurrence.file, call.as_str());
             let members = self.in_types(&types, &named).symbols;
             types = self.result_types(occurrence, &members)?;
         }
         Some(types)
+    }
+
+    /// The callables, fields and properties of that name that the file reaches. A field or
+    /// property without a declared type is left out: most packs report none, and such a symbol
+    /// must not hide what the callables of that name say (ADR 0283).
+    fn result_candidates(&self, file: FileId, name: &str) -> Vec<&'a Symbol> {
+        let mut named = self.named_of(file, name, RESULTS);
+        named.retain(|symbol| CALLABLES.contains(&symbol.kind) || symbol.return_type.is_some());
+        named
     }
 
     /// The type that all of these callables return, if they agree.
