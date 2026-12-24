@@ -21,6 +21,7 @@ import {
   RELEASE_ACTION_PX,
   RELEASE_COLUMNS,
   RELEASE_FLAG,
+  RELEASE_FLAG_GAP,
   RELEASE_TABLE_KEY,
 } from "./consts";
 import { ListSection, type ListTexts } from "./ListSection";
@@ -153,7 +154,8 @@ function Row(props: {
       <td title={props.release.note ?? undefined}>
         <span class={styles.flag} role="img" aria-label={t(I18N_KEYS.RELEASE_FLAG)}>
           {RELEASE_FLAG}
-        </span>{" "}
+        </span>
+        {RELEASE_FLAG_GAP}
         <strong>{props.release.name}</strong>
       </td>
       <td>{moment(props.release.created)}</td>

@@ -2,8 +2,6 @@ import { createMemo, For, type JSX, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Button, PrimaryButton } from "../../shared/ui/Button";
-import { useDialog } from "../../shared/ui/dialogFocus";
-import { Modal } from "../../shared/ui/Modal";
 import { Select } from "../../shared/ui/Select";
 import { TextInput } from "../../shared/ui/TextInput";
 import {
@@ -12,6 +10,7 @@ import {
   RELEASE_MODE_GROUP,
   RELEASE_SUBMIT_KEY,
   SHORT_COMMIT_LENGTH,
+  SNAPSHOT_MODE_INCREMENTAL,
   FACT_SEPARATOR,
   type ReleaseMode,
 } from "./consts";
@@ -21,6 +20,7 @@ import { moment } from "./moment";
 import { createReleaseForm, generalFailure } from "./releaseForm";
 import type { ReleaseRequest } from "./releaseDialog";
 import type { SnapshotEntry } from "./types";
+import { ReleaseModal } from "./ReleaseModal";
 import styles from "./ReleaseDialog.module.css";
 
 type Form = ReturnType<typeof createReleaseForm>;
@@ -88,7 +88,7 @@ function AdoptNote(props: { form: Form }) {
     () =>
       props.form.mode() === RELEASE_MODE.adopt &&
       props.form.choices().find((entry) => entry.snapshot === props.form.snapshot())?.mode ===
-        "incremental",
+        SNAPSHOT_MODE_INCREMENTAL,
   );
   return (
     <>
@@ -225,23 +225,10 @@ export function ReleaseDialog(props: {
   request: ReleaseRequest;
   onClose: () => void;
 }) {
-  let dialog: HTMLDivElement | undefined;
-  let name: HTMLInputElement | undefined;
-  useDialog(
-    props.onClose,
-    () => dialog,
-    () => name,
-  );
   const form = createReleaseForm(props.project, props.request, props.onClose);
   return (
-    <Modal
-      labelledBy={RELEASE_DIALOG_TITLE_ID}
-      onClose={props.onClose}
-      dialogRef={(el) => (dialog = el)}
-      boxClass={styles.dialog ?? ""}
-      scrimClass={styles.scrim ?? ""}
-    >
-      <Body form={form} first={(el) => (name = el)} onClose={props.onClose} />
-    </Modal>
+    <ReleaseModal titleId={RELEASE_DIALOG_TITLE_ID} onClose={props.onClose}>
+      {(first) => <Body form={form} first={first} onClose={props.onClose} />}
+    </ReleaseModal>
   );
 }

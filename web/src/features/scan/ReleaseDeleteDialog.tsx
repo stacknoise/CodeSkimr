@@ -3,8 +3,6 @@ import { runCommand } from "../../shared/api/commands";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Button, DangerFilledButton } from "../../shared/ui/Button";
-import { useDialog } from "../../shared/ui/dialogFocus";
-import { Modal } from "../../shared/ui/Modal";
 import { TextInput } from "../../shared/ui/TextInput";
 import { refreshProjects } from "../projects/projects";
 import { COMMAND_RELEASES_DELETE, RELEASE_DELETE_TITLE_ID, RELEASE_SUBMIT_KEY } from "./consts";
@@ -12,6 +10,7 @@ import { createCommandRun } from "./commandRun";
 import { FailureNote } from "./FailureNote";
 import { nameConfirmed } from "./releases";
 import type { ReleaseEntry } from "./types";
+import { ReleaseModal } from "./ReleaseModal";
 import styles from "./ReleaseDialog.module.css";
 
 /** The state of deleting: the typed name and the call that deletes the release. */
@@ -94,28 +93,12 @@ export function ReleaseDeleteDialog(props: {
   release: ReleaseEntry;
   onClose: () => void;
 }) {
-  let dialog: HTMLDivElement | undefined;
-  let input: HTMLInputElement | undefined;
-  useDialog(
-    props.onClose,
-    () => dialog,
-    () => input,
-  );
   const deletion = createDeletion(props.project, props.release, props.onClose);
   return (
-    <Modal
-      labelledBy={RELEASE_DELETE_TITLE_ID}
-      onClose={props.onClose}
-      dialogRef={(el) => (dialog = el)}
-      boxClass={styles.dialog ?? ""}
-      scrimClass={styles.scrim ?? ""}
-    >
-      <Body
-        release={props.release}
-        deletion={deletion}
-        input={(el) => (input = el)}
-        onClose={props.onClose}
-      />
-    </Modal>
+    <ReleaseModal titleId={RELEASE_DELETE_TITLE_ID} onClose={props.onClose}>
+      {(first) => (
+        <Body release={props.release} deletion={deletion} input={first} onClose={props.onClose} />
+      )}
+    </ReleaseModal>
   );
 }

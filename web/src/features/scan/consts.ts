@@ -411,6 +411,10 @@ export const RELEASE_ERROR = { invalid: "PRJ-130", taken: "PRJ-131" } as const;
 export const RELEASE_SUBMIT_KEY = "Enter";
 /** The mark in front of the name of a release. */
 export const RELEASE_FLAG = "\u2691";
+/** The space between the flag and the name of a release. */
+export const RELEASE_FLAG_GAP = " ";
+/** The mode of a snapshot that a scan read only in part. */
+export const SNAPSHOT_MODE_INCREMENTAL = "incremental";
 /** The ways to create a release: a new full scan, or a snapshot that exists. */
 export const RELEASE_MODE = { scan: "scan", adopt: "adopt" } as const;
 export type ReleaseMode = (typeof RELEASE_MODE)[keyof typeof RELEASE_MODE];
