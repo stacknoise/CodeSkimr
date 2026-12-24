@@ -1,6 +1,7 @@
 import { For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { clipEnd, clipStart } from "../../shared/text/clip";
 import { cx } from "../../shared/ui/cx";
 import { SvgCanvas } from "../../shared/ui/SvgCanvas";
 import { SequenceLink } from "./SequenceLink";
@@ -20,14 +21,7 @@ import {
   VIEW_BOX_SEPARATOR,
 } from "./consts";
 import type { PlacedFrame } from "./frameLayout";
-import {
-  clipEnd,
-  clipStart,
-  type Placed,
-  type PlacedCall,
-  type PlacedReturn,
-  shortName,
-} from "./layout";
+import { type Placed, type PlacedCall, type PlacedReturn, shortName } from "./layout";
 import styles from "./Sequence.module.css";
 
 /** What the picture needs: the places, the selected call and what a press does. */
