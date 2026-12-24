@@ -1,11 +1,10 @@
 //! The symbols to look at first in the Markdown of `change`: those of high level of attention with
 //! their reasons (ADR 0291). It is made from the same answer as `--json`.
 
-use codeskimr_codes::i18n::{CHANGE_MD_RISK, CHANGE_MD_RISK_LINE, CHANGE_MD_RISK_REASON};
+use codeskimr_codes::i18n::{CHANGE_MD_RISK_LINE, CHANGE_MD_RISK_REASON};
 use codeskimr_i18n::I18nError;
 use serde_json::Value;
 
-use crate::change_text::titled;
 use crate::consts::change::{RISK_LEVEL_HIGH, RISK_REASON_SEPARATOR, field_name, name};
 use crate::consts::key;
 use crate::speech::{Speaker, code, count, entries, field, text};
@@ -38,15 +37,14 @@ fn risk_line(speak: &Speaker<'_>, entry: &Value) -> Result<String, I18nError> {
     )
 }
 
-/// The heading and the lines of the symbols of high level of attention, nothing if there are none
-/// (or if the answer has no levels).
+/// The lines of the symbols of high level of attention, none if there are none (or if the answer
+/// has no levels). The caller puts the heading over them.
 pub(crate) fn risk_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>, I18nError> {
-    let lines = entries(answer, field_name::RISK)
+    entries(answer, field_name::RISK)
         .iter()
         .filter(|entry| field(entry, field_name::LEVEL) == RISK_LEVEL_HIGH)
         .map(|entry| risk_line(speak, entry))
-        .collect::<Result<Vec<_>, _>>()?;
-    titled(speak, CHANGE_MD_RISK, lines)
+        .collect()
 }
 
 #[cfg(test)]
@@ -73,7 +71,6 @@ mod tests {
     #[test]
     fn only_high_symbols_are_listed_with_their_reasons() {
         let text = markdown("en");
-        assert!(text.contains("Look at these first"), "{text}");
         assert!(
             text.contains("2 usages not adapted; no test found"),
             "{text}"
@@ -83,8 +80,11 @@ mod tests {
     }
 
     #[test]
-    fn german_text_exists_and_no_high_symbol_means_no_heading() {
-        assert!(markdown("de").contains("Zuerst ansehen"));
+    fn german_text_exists_and_no_high_symbol_means_no_lines() {
+        assert!(
+            markdown("de").contains("als kritisch markiert")
+                || markdown("de").contains("nicht angepasst")
+        );
         let messages = Messages::load().unwrap();
         let speak = Speaker {
             messages: &messages,
