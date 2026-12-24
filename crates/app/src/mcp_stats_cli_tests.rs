@@ -86,6 +86,13 @@ fn json_answer(calls: &[McpCall], args: &McpStatsArgs) -> Value {
     serde_json::from_str(&run(calls, args, "en")).unwrap()
 }
 
+/// The JSON answer with the filter `args`, which must keep exactly one call: its first tool.
+fn only_tool_of(calls: &[McpCall], args: McpStatsArgs) -> String {
+    let answer = json_answer(calls, &McpStatsArgs { json: true, ..args });
+    assert_eq!(answer["calls"], 1, "{answer}");
+    answer["tools"][0]["tool"].as_str().unwrap().to_owned()
+}
+
 #[test]
 fn the_json_has_the_answer_of_the_command_and_the_filters_narrow_it() {
     let calls = [
@@ -94,13 +101,17 @@ fn the_json_has_the_answer_of_the_command_and_the_filters_narrow_it() {
     ];
     let args = McpStatsArgs {
         tool: Some(String::from("find_usages")),
-        json: true,
         ..McpStatsArgs::default()
     };
-    let answer = json_answer(&calls, &args);
-    assert_eq!(answer["calls"], 1, "{answer}");
-    assert_eq!(answer["tools"][0]["tool"], "find_usages", "{answer}");
-    assert!(answer["tool_list_bytes"].as_u64().unwrap() > 0, "{answer}");
+    assert_eq!(only_tool_of(&calls, args), "find_usages");
+    let all = json_answer(
+        &calls,
+        &McpStatsArgs {
+            json: true,
+            ..McpStatsArgs::default()
+        },
+    );
+    assert!(all["tool_list_bytes"].as_u64().unwrap() > 0, "{all}");
 }
 
 #[test]
@@ -149,10 +160,7 @@ fn since_days_leaves_out_the_older_calls() {
     ];
     let args = McpStatsArgs {
         since_days: Some(1),
-        json: true,
         ..McpStatsArgs::default()
     };
-    let answer = json_answer(&calls, &args);
-    assert_eq!(answer["calls"], 1, "{answer}");
-    assert_eq!(answer["tools"][0]["tool"], "impact_of_change", "{answer}");
+    assert_eq!(only_tool_of(&calls, args), "impact_of_change");
 }
