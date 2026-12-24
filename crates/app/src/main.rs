@@ -156,6 +156,8 @@ mod review_ai_tests;
 mod rules_check;
 mod run;
 mod running;
+#[cfg(test)]
+mod rust_manifest_tests;
 mod scan;
 mod scan_compare;
 mod scan_lock;

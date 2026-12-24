@@ -124,6 +124,8 @@ Verwendungen und Auswirkung sind dann vorläufig und können unvollständig sein
 
 Hat Ebene 2 für eine Datei gelaufen, sind ihre Treffer geprüft und stehen zuerst. Dateien, die sie nicht abdeckte (oder die sich danach änderten), bleiben ungeprüft; ein Projekt kann also beides zeigen.
 
+**Rust ohne `Cargo.toml`.** Stufe 1 liest die Pakete eines Rust-Projekts aus seinen `Cargo.toml`-Dateien und behandelt einen Import mit jedem anderen Namen (`use tree_sitter::Node`) als Import aus einer Bibliothek, deren Typen nicht mit Ihren verwechselt werden. Enthält der Scan keine `Cargo.toml` (zum Beispiel nur einen Unterordner des Projekts), sind die Pakete unbekannt und kein Import gilt als Bibliotheksimport: Ein Name, den auch Ihr Projekt deklariert, bleibt dann offen und kann als vermuteter Treffer erscheinen. Scannen Sie den Ordner mit seiner `Cargo.toml` für das genauere Ergebnis.
+
 ## Dasselbe Wissen anderswo
 
 MCP bietet Code-Agenten dieselben Daten mit derselben Unterscheidung ([MCP einrichten](mcp.md)). Der Lauf durch die Verwendungen folgt diesen Regeln: Ein Verweis wird einmal aufgelistet, ein früher erreichtes Symbol wird nicht erneut durchlaufen (Zyklen enden also), Verweise enden bei dem Symbol, das die Stelle enthält (die Verwendungen eines Typs enthalten nicht die seiner Member; fragen Sie die Member getrennt ab), und Verweise aus Tests zählen nur auf Wunsch, außer in der Auswirkung, die sie immer mitzählt.
