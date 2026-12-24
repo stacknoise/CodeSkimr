@@ -776,6 +776,8 @@ pub const GIT_SALT_ENSURE: &str =
 pub const GIT_NAMES_ERASE: &str = "UPDATE git_authors SET display_name = NULL";
 /// The number of stored commits.
 pub const GIT_COMMIT_COUNT: &str = "SELECT COUNT(*) FROM git_commits";
+/// The number of stored commits that name no ticket.
+pub const GIT_COMMITS_WITHOUT_TICKET: &str = "SELECT COUNT(*) FROM git_commits c WHERE NOT EXISTS (SELECT 1 FROM git_tickets t WHERE t.commit_hash = c.hash)";
 /// The number of stored authors.
 pub const GIT_AUTHOR_COUNT: &str = "SELECT COUNT(*) FROM git_authors";
 /// Deletes everything the Git history stored; the order keeps the foreign keys satisfied.

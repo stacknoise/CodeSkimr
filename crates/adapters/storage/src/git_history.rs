@@ -205,6 +205,14 @@ impl GitHistoryStore for ProjectDb {
         .map_err(CodedError::from)
     }
 
+    fn git_commits_without_ticket(&self, project: ProjectId) -> Result<u64, CodedError> {
+        self.read(|conn| {
+            load_project(conn, project)?;
+            count(conn, sql::GIT_COMMITS_WITHOUT_TICKET)
+        })
+        .map_err(CodedError::from)
+    }
+
     fn git_ticket_commits(
         &self,
         project: ProjectId,

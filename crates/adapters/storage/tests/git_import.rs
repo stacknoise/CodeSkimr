@@ -271,7 +271,11 @@ fn the_tickets_are_counted_and_the_commits_of_a_ticket_come_with_their_files() {
     let mut second = touching(2, "again #12 and ABC-7", Vec::new());
     second.author_email = "other@example.org".to_owned();
     second.author_name = "Other Person".to_owned();
-    store.import_git_commits(PROJECT, &[first, second]).unwrap();
+    let plain = touching(3, "no number here", Vec::new());
+    store
+        .import_git_commits(PROJECT, &[first, second, plain])
+        .unwrap();
+    assert_eq!(store.git_commits_without_ticket(PROJECT).unwrap(), 1);
 
     let tickets = store.git_tickets(PROJECT, 10).unwrap();
     let names: Vec<_> = tickets

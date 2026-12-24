@@ -213,6 +213,10 @@ fn the_tickets_of_commits_reach_an_agent_without_the_name() {
         .unwrap();
     assert_eq!(listed["tickets"][0]["ticket"], "#5");
     assert_eq!(listed["tickets"][0]["commits"], 1);
+    assert_eq!(
+        listed["without_ticket"], 0,
+        "the only commit names a ticket"
+    );
     assert_eq!(listed["tickets"][0]["title"], "fix #5");
     assert_eq!(listed["tickets"][0]["files"], 1);
     assert_eq!(listed["tickets"][0]["authors"], 1, "the number, not who");

@@ -11,6 +11,7 @@ tickets-authors = { $count ->
     [one] 1 person
    *[other] { $count } people
 }
+tickets-without = No ticket number
 tickets-col-last = Last commit
 tickets-open-link = Open { $ticket } in the tracker
 tickets-commits-title = Commits with { $ticket }

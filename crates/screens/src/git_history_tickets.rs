@@ -62,6 +62,8 @@ pub struct GitTicketsAnswer {
     pub enabled: bool,
     /// The tickets, the one named last first.
     pub tickets: Vec<GitTicketRow>,
+    /// How many commits name no ticket at all.
+    pub without_ticket: u64,
 }
 
 /// The input of `git_history.ticket`.
@@ -178,6 +180,7 @@ impl Command for GitHistoryTickets {
             return Ok(GitTicketsAnswer {
                 enabled: false,
                 tickets: Vec::new(),
+                without_ticket: u64::default(),
             });
         }
         let found = store.git_tickets(project, limit_of(request.input.limit))?;
@@ -188,6 +191,7 @@ impl Command for GitHistoryTickets {
                 .into_iter()
                 .map(|ticket| row_of(ticket, shows_authors))
                 .collect(),
+            without_ticket: store.git_commits_without_ticket(project)?,
         })
     }
 }

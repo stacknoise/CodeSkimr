@@ -16,12 +16,13 @@ beforeEach(() => {
   openProject(PROJECT);
 });
 
-function serveTickets(link: string, enabled = true) {
+function serveTickets(link: string, enabled = true, without = 4) {
   serve({
     "git_history.get": () => answer({ ticket_link: link }),
     "git_history.tickets": () =>
       answer({
         enabled,
+        without_ticket: without,
         tickets: [
           {
             ticket: "SHOP-1",
@@ -127,5 +128,19 @@ describe("the ticket screen", () => {
     await screen.findByRole("button", { name: "#2" });
     expect(screen.getByText("–")).toBeTruthy();
     expect(screen.queryByText(/person|people/)).toBeNull();
+  });
+
+  it("ends the list with the commits that name no ticket", async () => {
+    serveTickets("");
+    render(() => <TicketsScreen />);
+    expect(await screen.findByText("No ticket number")).toBeTruthy();
+    expect(screen.getByText("4")).toBeTruthy();
+  });
+
+  it("leaves the row out when every commit names a ticket", async () => {
+    serveTickets("", true, 0);
+    render(() => <TicketsScreen />);
+    await screen.findByRole("button", { name: "#2" });
+    expect(screen.queryByText("No ticket number")).toBeNull();
   });
 });

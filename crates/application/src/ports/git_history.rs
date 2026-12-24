@@ -97,6 +97,12 @@ pub trait GitHistoryStore: Send + Sync {
     /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
     fn git_tickets(&self, project: ProjectId, limit: u32) -> Result<Vec<StoredTicket>, CodedError>;
 
+    /// How many stored commits name no ticket at all.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
+    fn git_commits_without_ticket(&self, project: ProjectId) -> Result<u64, CodedError>;
+
     /// The stored commits that name `ticket`, newest first, at most `limit`, each with the files
     /// it changed.
     ///
