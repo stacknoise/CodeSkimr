@@ -8,8 +8,9 @@ use std::sync::Arc;
 use codeskimr_application::activity::Activity;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::Registry;
-use codeskimr_screens::git_history_blame::GitBlamePorts;
+use codeskimr_screens::git_history_blame::{BlameState, GitBlamePorts};
 use codeskimr_screens::git_history_import::GitImportPorts;
+use codeskimr_screens::git_history_knowledge::GitKnowledgePorts;
 use codeskimr_storage::SqliteStore;
 
 use crate::clock::SystemClock;
@@ -17,12 +18,12 @@ use crate::git_history_reader::FolderHistory;
 use crate::locations::Locations;
 use crate::project_roots::ProjectRoots;
 
-/// Lets the store show its sweeps in `activity` and registers the command that reads the Git
-/// history.
+/// Lets the store show its sweeps in `activity` and registers the commands of the Git history
+/// that read the repository.
 ///
 /// # Errors
 ///
-/// A coded error if the registry refuses the command (one registered twice).
+/// A coded error if the registry refuses a command (one registered twice).
 pub(crate) fn register(
     registry: &mut Registry,
     (store, locations): (&Arc<SqliteStore>, &Locations),
@@ -33,6 +34,7 @@ pub(crate) fn register(
         store.clone(),
         ProjectRoots::new(locations),
     ));
+    let state = Arc::new(BlameState::default());
     codeskimr_screens::register_git_blame(
         registry,
         Arc::new(GitBlamePorts {
@@ -40,18 +42,40 @@ pub(crate) fn register(
             store: store.clone(),
             reader: reader.clone(),
             clock: Arc::new(SystemClock),
-            state: Arc::default(),
+            state: Arc::clone(&state),
         }),
     )?;
+    register_reading(registry, (store, activity), (reader, state))
+}
+
+/// Registers the two commands that read the history into the database and the blame sums.
+fn register_reading(
+    registry: &mut Registry,
+    (store, activity): (&Arc<SqliteStore>, &Activity),
+    (reader, state): (Arc<FolderHistory>, Arc<BlameState>),
+) -> Result<(), CodedError> {
     codeskimr_screens::register_git_import(
         registry,
         Arc::new(GitImportPorts {
             projects: store.clone(),
             store: store.clone(),
-            reader,
+            reader: reader.clone(),
             activity: activity.clone(),
             clock: Arc::new(SystemClock),
             running: Arc::default(),
+        }),
+    )?;
+    codeskimr_screens::register_git_knowledge(
+        registry,
+        Arc::new(GitKnowledgePorts {
+            projects: store.clone(),
+            store: store.clone(),
+            reader,
+            index: store.clone(),
+            activity: activity.clone(),
+            clock: Arc::new(SystemClock),
+            running: Arc::default(),
+            state,
         }),
     )
 }

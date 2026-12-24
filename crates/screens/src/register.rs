@@ -42,6 +42,9 @@ use crate::git_history_coupling::{GitCouplingPorts, GitHistoryCoupling};
 use crate::git_history_file::GitHistoryFile;
 use crate::git_history_hotspots::GitHistoryHotspots;
 use crate::git_history_import::{GitHistoryImport, GitImportPorts};
+use crate::git_history_knowledge::{
+    GitHistoryKnowledge, GitHistoryKnowledgeRead, GitKnowledgePorts,
+};
 use crate::git_history_symbols::GitHistorySymbols;
 use crate::git_history_ticket_symbols::GitHistoryTicketSymbols;
 use crate::git_history_tickets::{GitHistoryTicket, GitHistoryTickets};
@@ -385,6 +388,24 @@ pub fn register_git_blame(
     ports: Arc<GitBlamePorts>,
 ) -> Result<(), CodedError> {
     add(registry, GitHistoryBlame { ports })
+}
+
+/// Registers the two commands of the knowledge distribution per module (ADR 0263, package 5).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses a command (one registered twice).
+pub fn register_git_knowledge(
+    registry: &mut Registry,
+    ports: Arc<GitKnowledgePorts>,
+) -> Result<(), CodedError> {
+    add(
+        registry,
+        GitHistoryKnowledgeRead {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(registry, GitHistoryKnowledge { ports })
 }
 
 /// Registers the two commands of the setting that lets agents write layers and rules (ADR 0188).

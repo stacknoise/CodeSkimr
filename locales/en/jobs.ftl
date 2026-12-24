@@ -20,6 +20,7 @@ jobs-kind-sweep = Delete old snapshots
 jobs-kind-ai-explain = AI explanation
 jobs-kind-ai-review = AI code review
 jobs-kind-git-import = Read Git history
+jobs-kind-git-knowledge = Read knowledge distribution
 jobs-state-waiting = waiting
 jobs-project = Project { $project }
 jobs-since = for { $time }
