@@ -7,6 +7,8 @@ import { TicketsScreen } from "./TicketsScreen";
 
 const PROJECT = 3;
 const NOW_SECONDS = Math.floor(Date.now() / 1000);
+const DAY_SECONDS = 86_400;
+const OLD_DAYS = 200;
 
 useServerSession();
 
@@ -32,7 +34,14 @@ function serveTickets(link: string, enabled = true, without = 4) {
             authors: 2,
             title: "feat: <i>shop</i> one",
           },
-          { ticket: "#2", commits: 1, last: NOW_SECONDS, files: 1, authors: 1, title: "fix two" },
+          {
+            ticket: "#2",
+            commits: 1,
+            last: NOW_SECONDS - OLD_DAYS * DAY_SECONDS,
+            files: 1,
+            authors: 1,
+            title: "fix two",
+          },
         ],
       }),
     "git_history.ticket_symbols": () =>
@@ -97,6 +106,18 @@ describe("the ticket screen", () => {
     expect(bodyOf("git_history.ticket_symbols")).toEqual({ project: PROJECT, ticket: "SHOP-1" });
   });
 
+  it("narrows the list to the tickets named within the chosen period", async () => {
+    serveTickets("");
+    render(() => <TicketsScreen />);
+    await screen.findByText("SHOP-1");
+    expect(screen.getByRole("button", { name: "#2" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Period"), { target: { value: "3" } });
+    expect(screen.queryByRole("button", { name: "#2" })).toBeNull();
+    expect(screen.getByRole("button", { name: "SHOP-1" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Period"), { target: { value: "12" } });
+    expect(screen.getByRole("button", { name: "#2" })).toBeTruthy();
+  });
+
   it("shows no link without a template and says history is off when it is", async () => {
     serveTickets("");
     render(() => <TicketsScreen />);
@@ -119,7 +140,7 @@ describe("the ticket screen", () => {
     expect(screen.getByRole("button", { name: "SHOP-1" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "#2" })).toBeNull();
     fireEvent.input(search, { target: { value: "nothing" } });
-    expect(screen.getByText("No ticket matches the search.")).toBeTruthy();
+    expect(screen.getByText("No ticket matches the search and the period.")).toBeTruthy();
   });
 
   it("shows the note as a card with a title", async () => {

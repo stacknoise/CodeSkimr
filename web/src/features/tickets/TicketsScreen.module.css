@@ -117,3 +117,17 @@
 .without td {
     color: var(--muted);
 }
+
+.filters {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+}
+
+.period {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    color: var(--muted);
+    font-size: var(--font-size-body);
+}

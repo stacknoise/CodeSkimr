@@ -26,7 +26,13 @@ tickets-note-no-link = Das Programm nimmt die Nummer aus der Nachricht. Ohne Lin
 tickets-open-tickets = Tickets
 tickets-search-label = Tickets durchsuchen
 tickets-search-placeholder = Ticketnummer, zum Beispiel 412
-tickets-search-none = Kein Ticket passt zur Suche.
+tickets-search-none = Kein Ticket passt zur Suche und zum Zeitraum.
+tickets-period-label = Zeitraum
+tickets-period-all = Alle
+tickets-period-months = { $count ->
+    [one] Letzter Monat
+   *[other] Letzte { $count } Monate
+}
 tickets-symbols-title = Symbole zu { $ticket }
 tickets-symbols-none = Kein Symbol gefunden. Die Zeilen der Commits liegen in keinem Symbol des neuesten Scans.
 tickets-symbols-not-scanned = Es gibt noch keinen Scan, aus dem Symbole genommen werden könnten.
