@@ -5,6 +5,7 @@ mod common;
 
 use codeskimr_application::ports::ReleaseStore;
 use codeskimr_domain::{ProjectId, ReleaseName, ReleaseNote, SnapshotId};
+use codeskimr_storage::ProjectDb;
 use common::{code_of, three_snapshots};
 
 const FIRST: u64 = 10;
@@ -18,6 +19,32 @@ fn project() -> ProjectId {
     ProjectId::new(1)
 }
 
+/// Two projects with the snapshots 10 and 20 (project 1) and 30 (project 2), nothing named.
+#[cfg(test)]
+fn fresh() -> ProjectDb {
+    three_snapshots((vec![], vec![]), (vec![], vec![]), (vec![], vec![]))
+}
+
+/// Names a snapshot of project 1, with the note `NOTE` if `noted` is set.
+#[cfg(test)]
+fn put_noted(store: &ProjectDb, snapshot: u64, text: &str, noted: bool) {
+    let note = noted.then(|| ReleaseNote::new(NOTE).unwrap());
+    store
+        .name_snapshot(
+            project(),
+            SnapshotId::new(snapshot),
+            &name(text),
+            note.as_ref(),
+        )
+        .unwrap();
+}
+
+/// Names a snapshot of project 1 without a note.
+#[cfg(test)]
+fn put(store: &ProjectDb, snapshot: u64, text: &str) {
+    put_noted(store, snapshot, text, false);
+}
+
 #[cfg(test)]
 fn name(text: &str) -> ReleaseName {
     ReleaseName::new(text).unwrap()
@@ -25,11 +52,8 @@ fn name(text: &str) -> ReleaseName {
 
 #[test]
 fn a_named_snapshot_is_listed_with_its_note_and_found_by_name() {
-    let store = three_snapshots((vec![], vec![]), (vec![], vec![]), (vec![], vec![]));
-    let note = ReleaseNote::new(NOTE).unwrap();
-    store
-        .name_snapshot(project(), SnapshotId::new(FIRST), &name(NAME), Some(&note))
-        .unwrap();
+    let store = fresh();
+    put_noted(&store, FIRST, NAME, true);
 
     let releases = store.releases(project()).unwrap();
     assert_eq!(releases.len(), 1);
@@ -47,13 +71,9 @@ fn a_named_snapshot_is_listed_with_its_note_and_found_by_name() {
 
 #[test]
 fn releases_come_newest_first_and_ordinary_snapshots_are_left_out() {
-    let store = three_snapshots((vec![], vec![]), (vec![], vec![]), (vec![], vec![]));
-    store
-        .name_snapshot(project(), SnapshotId::new(FIRST), &name("v1"), None)
-        .unwrap();
-    store
-        .name_snapshot(project(), SnapshotId::new(SECOND), &name("v2"), None)
-        .unwrap();
+    let store = fresh();
+    put(&store, FIRST, "v1");
+    put(&store, SECOND, "v2");
     let names: Vec<_> = store
         .releases(project())
         .unwrap()
@@ -74,10 +94,8 @@ fn releases_come_newest_first_and_ordinary_snapshots_are_left_out() {
 
 #[test]
 fn a_name_is_unique_within_a_project_but_not_across_projects() {
-    let store = three_snapshots((vec![], vec![]), (vec![], vec![]), (vec![], vec![]));
-    store
-        .name_snapshot(project(), SnapshotId::new(FIRST), &name(NAME), None)
-        .unwrap();
+    let store = fresh();
+    put(&store, FIRST, NAME);
     let error = store
         .name_snapshot(project(), SnapshotId::new(SECOND), &name(NAME), None)
         .unwrap_err();
@@ -95,18 +113,11 @@ fn a_name_is_unique_within_a_project_but_not_across_projects() {
 
 #[test]
 fn naming_a_snapshot_again_replaces_name_and_note_without_a_clash_with_itself() {
-    let store = three_snapshots((vec![], vec![]), (vec![], vec![]), (vec![], vec![]));
-    let note = ReleaseNote::new(NOTE).unwrap();
-    store
-        .name_snapshot(project(), SnapshotId::new(FIRST), &name(NAME), Some(&note))
-        .unwrap();
-    store
-        .name_snapshot(project(), SnapshotId::new(FIRST), &name(NAME), None)
-        .unwrap();
+    let store = fresh();
+    put_noted(&store, FIRST, NAME, true);
+    put(&store, FIRST, NAME);
     assert!(store.releases(project()).unwrap()[0].note.is_none());
-    store
-        .name_snapshot(project(), SnapshotId::new(FIRST), &name("v2.3.1"), None)
-        .unwrap();
+    put(&store, FIRST, "v2.3.1");
     assert_eq!(
         store.release_snapshot(project(), &name(NAME)).unwrap(),
         None
@@ -115,7 +126,7 @@ fn naming_a_snapshot_again_replaces_name_and_note_without_a_clash_with_itself() 
 
 #[test]
 fn a_snapshot_of_another_project_or_an_unknown_one_cannot_be_named() {
-    let store = three_snapshots((vec![], vec![]), (vec![], vec![]), (vec![], vec![]));
+    let store = fresh();
     for snapshot in [OTHER_PROJECT_SNAPSHOT, 999] {
         let error = store
             .name_snapshot(project(), SnapshotId::new(snapshot), &name(NAME), None)
@@ -130,15 +141,11 @@ fn a_snapshot_of_another_project_or_an_unknown_one_cannot_be_named() {
 
 #[test]
 fn a_hidden_snapshot_gives_its_name_back() {
-    let store = three_snapshots((vec![], vec![]), (vec![], vec![]), (vec![], vec![]));
-    store
-        .name_snapshot(project(), SnapshotId::new(FIRST), &name(NAME), None)
-        .unwrap();
+    let store = fresh();
+    put(&store, FIRST, NAME);
     assert_eq!(store.expire_snapshots(project(), &[FIRST]).unwrap(), 1);
-    assert!(store.releases(project()).unwrap().is_empty());
-    store
-        .name_snapshot(project(), SnapshotId::new(SECOND), &name(NAME), None)
-        .unwrap();
+    assert_eq!(store.releases(project()).unwrap().len(), 0);
+    put(&store, SECOND, NAME);
 }
 
 #[test]
