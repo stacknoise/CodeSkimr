@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use codeskimr_application::access;
-use codeskimr_application::compare::{CompareInput, ScanDiffs};
+use codeskimr_application::compare::{CompareInput, ListWindow, ScanDiffs};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     Clock, CodeIndex, ContentDigest, FileHashes, NewReview, ProjectRepository, ReviewStore,
@@ -49,8 +49,9 @@ pub struct ReviewPorts {
     pub clock: Arc<dyn Clock>,
     /// Who makes the changes (the person at this computer).
     pub author: Author,
-    /// How many entries of a list the comparison gives per page when a review is made.
-    pub page: usize,
+    /// The first page of the comparison a review is made from: its size and the usages read per
+    /// symbol (`compare.max_symbols`, `compare.max_usages`).
+    pub window: ListWindow,
 }
 
 impl ReviewPorts {
@@ -305,21 +306,16 @@ fn create(
 ) -> Result<ReviewAnswer, CodedError> {
     let invalid = |_| CodedError::new(ErrorCode::RequestInvalid);
     let name = ReviewName::new(&input.name).map_err(invalid)?;
-    let compare = CompareInput {
-        project: input.project,
-        base: input.base,
-        target: input.target,
-        more_targets: input.more_targets.clone(),
-        only_in_between: false,
-        only_from: None,
-        name: None,
-        cause: None,
-        kind: None,
-        public_only: false,
-        only_open: false,
-        sort: None,
-    };
-    let mut started = collect(ports.comparer.as_ref(), &compare.request(true)?, ports.page)?;
+    let compare = CompareInput::between(
+        input.project,
+        (input.base, input.target),
+        input.more_targets.clone(),
+    );
+    let mut started = collect(
+        ports.comparer.as_ref(),
+        &compare.request(true)?,
+        ports.window,
+    )?;
     started.items.extend(file_items(&input.files)?);
     let made = ports.store.create_review(&NewReview {
         project,

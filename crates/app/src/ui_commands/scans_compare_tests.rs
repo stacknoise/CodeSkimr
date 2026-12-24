@@ -333,19 +333,39 @@ mod review {
     }
 
     #[test]
-    fn a_reader_sees_reviews_but_cannot_start_one() {
+    fn a_reader_sees_reviews_but_cannot_start_change_or_delete_one() {
         let fixture = Fixture::installed(None);
         let id = two_scans(&fixture);
-        let input = json!({ "project": id, "name": NAME });
-        assert!(
-            fixture
-                .call_as(principal::reader(), "review.create", input)
-                .is_err()
-        );
-        assert!(
-            fixture
-                .call_as(principal::reader(), "review.list", json!({ "project": id }))
-                .is_ok()
-        );
+        let made = fixture
+            .call("review.create", json!({ "project": id, "name": NAME }))
+            .unwrap();
+        let review = made["id"].as_u64().unwrap();
+        let reader = principal::reader;
+        for (command, input) in [
+            ("review.create", json!({ "project": id, "name": "Other" })),
+            (
+                "review.set_state",
+                json!({ "project": id, "review": review, "state": "checked",
+                        "kind": "method", "name": METHOD }),
+            ),
+            ("review.delete", json!({ "project": id, "review": review })),
+        ] {
+            assert!(
+                fixture.call_as(reader(), command, input).is_err(),
+                "{command}"
+            );
+        }
+        let listed = fixture
+            .call_as(reader(), "review.list", json!({ "project": id }))
+            .unwrap();
+        assert_eq!(listed["reviews"][0]["name"], NAME);
+        let shown = fixture
+            .call_as(
+                reader(),
+                "review.get",
+                json!({ "project": id, "review": review }),
+            )
+            .unwrap();
+        assert!(!shown.to_string().contains("author"), "{shown}");
     }
 }

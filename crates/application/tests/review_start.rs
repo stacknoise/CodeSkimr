@@ -4,8 +4,8 @@
 use std::collections::BTreeMap;
 
 use codeskimr_application::compare::{
-    ComparisonRequest, LayerChanges, Listed, MetricComparison, MetricsRequest, RiskCause,
-    RiskedSymbol, ScanComparison, ScanDiffs,
+    ComparisonRequest, LayerChanges, ListWindow, Listed, MetricComparison, MetricsRequest,
+    RiskCause, RiskedSymbol, ScanComparison, ScanDiffs,
 };
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::ScanEntry;
@@ -130,7 +130,16 @@ fn every_page_is_read_removed_symbols_are_left_out_and_the_level_orders_the_item
         risked("Shop.Cart.Total", CauseOf::ADDED, RiskLevel::Medium),
         risked("Shop.Cart.Add", CauseOf::ADDED, RiskLevel::Routine),
     ];
-    let started = collect(&Pages(all), &request(), 2).unwrap();
+    let started = collect(
+        &Pages(all),
+        &request(),
+        ListWindow {
+            offset: 0,
+            limit: 2,
+            usages: 5,
+        },
+    )
+    .unwrap();
     let names: Vec<String> = started
         .items
         .iter()

@@ -10,6 +10,7 @@ use crate::project_roots::ProjectRoots;
 use crate::shared_keystore::Secrets;
 use crate::source_arg::classify;
 use crate::wiring::{folder_browser, git_browser};
+use codeskimr_application::compare::CompareLimits;
 use codeskimr_application::config::Config;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{ProjectGroups, ProjectRepository};
@@ -195,7 +196,7 @@ fn register_review(
             )),
             clock: Arc::new(SystemClock),
             author: Author::new(person).map_err(CodedError::caused_by)?,
-            page: usize::try_from(config.compare.max_symbols).unwrap_or(usize::MAX),
+            window: CompareLimits::from(&config.compare).first_window(),
         },
     )
 }

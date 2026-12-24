@@ -57,25 +57,23 @@ fn has_more_pages(comparison: &ScanComparison, offset: usize) -> bool {
         || beyond(comparison.moved.total, comparison.moved.items.len())
 }
 
-/// Reads every page of the comparison and makes the scope and the items of a review.
+/// Reads every page of the comparison and makes the scope and the items of a review. `first` is the
+/// first page: the size of a page and how many usages per symbol are read, which decide the level of
+/// a symbol whose interface changed.
 ///
 /// # Errors
 /// `CMP-201`, `CMP-101`, `CMP-301` or a failure of the `STO` group.
 pub fn collect(
     comparer: &dyn ScanDiffs,
     request: &ComparisonRequest,
-    page: usize,
+    first: ListWindow,
 ) -> Result<Started, CodedError> {
     let mut leveled = Vec::new();
     let mut seen = HashSet::new();
     let mut offset = 0;
     let (base, target) = loop {
         let mut next = request.clone();
-        next.window = Some(ListWindow {
-            offset,
-            limit: page,
-            usages: 0,
-        });
+        next.window = Some(ListWindow { offset, ..first });
         let comparison = comparer.compare(&next)?;
         for (target, level) in items_of(&comparison.risk) {
             if seen.insert(target.clone()) {
@@ -85,7 +83,7 @@ pub fn collect(
         if !has_more_pages(&comparison, offset) {
             break (comparison.base.snapshot, comparison.target.snapshot);
         }
-        offset += page;
+        offset += first.limit;
     };
     leveled.sort_by_key(|(_, level)| std::cmp::Reverse(*level));
     Ok(Started {
