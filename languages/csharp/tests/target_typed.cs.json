@@ -2,14 +2,14 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 44,
+      "loc": 47,
       "operands": null,
       "operators": null,
       "symbol": "target_typed.cs"
     },
     {
       "decisions": null,
-      "loc": 43,
+      "loc": 46,
       "operands": null,
       "operators": null,
       "symbol": "Shop.Targets"
@@ -334,7 +334,7 @@
     },
     {
       "decisions": null,
-      "loc": 7,
+      "loc": 5,
       "operands": null,
       "operators": null,
       "symbol": "Shop.Targets.Holder"
@@ -353,6 +353,13 @@
       "symbol": "Shop.Targets.Holder.Generic"
     },
     {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "Shop.Targets.Outside"
+    },
+    {
       "decisions": 0,
       "loc": 1,
       "operands": [
@@ -363,7 +370,7 @@
         4,
         5
       ],
-      "symbol": "Shop.Targets.Holder.Names"
+      "symbol": "Shop.Targets.Outside.Names"
     },
     {
       "decisions": 0,
@@ -376,10 +383,10 @@
         4,
         6
       ],
-      "symbol": "Shop.Targets.Holder.Repo"
+      "symbol": "Shop.Targets.Outside.Repo"
     }
   ],
-  "loc": 44,
+  "loc": 47,
   "references": [
     {
       "at": "0:6",
@@ -1005,64 +1012,64 @@
       "target": "Id"
     },
     {
-      "at": "48:22",
-      "from": "Shop.Targets.Holder.Names",
+      "at": "52:22",
+      "from": "Shop.Targets.Outside.Names",
       "kind": "type_use",
       "receiver": null,
       "target": "List"
     },
     {
-      "at": "48:27",
-      "from": "Shop.Targets.Holder.Names",
+      "at": "52:27",
+      "from": "Shop.Targets.Outside.Names",
       "kind": "type_use",
       "receiver": null,
       "target": "Version"
     },
     {
-      "at": "48:52",
-      "from": "Shop.Targets.Holder.Names",
+      "at": "52:52",
+      "from": "Shop.Targets.Outside.Names",
       "kind": "call",
       "receiver": "typed List",
       "target": "Any"
     },
     {
-      "at": "48:69",
-      "from": "Shop.Targets.Holder.Names",
+      "at": "52:69",
+      "from": "Shop.Targets.Outside.Names",
       "kind": "read",
       "receiver": "typed Version",
       "target": "Id"
     },
     {
-      "at": "49:23",
-      "from": "Shop.Targets.Holder.Repo",
+      "at": "53:23",
+      "from": "Shop.Targets.Outside.Repo",
       "kind": "type_use",
       "receiver": null,
       "target": "Repository"
     },
     {
-      "at": "49:34",
-      "from": "Shop.Targets.Holder.Repo",
+      "at": "53:34",
+      "from": "Shop.Targets.Outside.Repo",
       "kind": "type_use",
       "receiver": null,
       "target": "Entry"
     },
     {
-      "at": "49:55",
-      "from": "Shop.Targets.Holder.Repo",
+      "at": "53:55",
+      "from": "Shop.Targets.Outside.Repo",
       "kind": "call",
       "receiver": "typed Repository",
       "target": "Find"
     },
     {
-      "at": "49:67",
-      "from": "Shop.Targets.Holder.Repo",
+      "at": "53:67",
+      "from": "Shop.Targets.Outside.Repo",
       "kind": "read",
       "receiver": "unknown",
       "target": "Id"
     },
     {
-      "at": "49:78",
-      "from": "Shop.Targets.Holder.Repo",
+      "at": "53:78",
+      "from": "Shop.Targets.Outside.Repo",
       "kind": "read",
       "receiver": "call Find",
       "target": "Id"
@@ -1075,7 +1082,7 @@
       "name": "target_typed.cs",
       "parent": null,
       "signature": null,
-      "span": "0:0-51:0",
+      "span": "0:0-55:0",
       "static": false,
       "visibility": null
     },
@@ -1085,7 +1092,7 @@
       "name": "Shop.Targets",
       "parent": "target_typed.cs",
       "signature": null,
-      "span": "2:0-51:0",
+      "span": "2:0-55:0",
       "static": false,
       "visibility": null
     },
@@ -1560,7 +1567,7 @@
       "name": "Shop.Targets.Holder",
       "parent": "Shop.Targets",
       "signature": null,
-      "span": "44:0-50:1",
+      "span": "44:0-48:1",
       "static": false,
       "visibility": "public"
     },
@@ -1587,23 +1594,33 @@
     },
     {
       "doc": null,
-      "kind": "method",
-      "name": "Shop.Targets.Holder.Names",
-      "parent": "Shop.Targets.Holder",
-      "return_type": "bool",
-      "signature": "public bool Names(List<Version> names)",
-      "span": "48:4-48:80",
+      "kind": "class",
+      "name": "Shop.Targets.Outside",
+      "parent": "Shop.Targets",
+      "signature": null,
+      "span": "50:0-54:1",
       "static": false,
       "visibility": "public"
     },
     {
       "doc": null,
       "kind": "method",
-      "name": "Shop.Targets.Holder.Repo",
-      "parent": "Shop.Targets.Holder",
+      "name": "Shop.Targets.Outside.Names",
+      "parent": "Shop.Targets.Outside",
+      "return_type": "bool",
+      "signature": "public bool Names(List<Version> names)",
+      "span": "52:4-52:80",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Outside.Repo",
+      "parent": "Shop.Targets.Outside",
       "return_type": "string",
       "signature": "public string Repo(Repository<Entry> repo)",
-      "span": "49:4-49:81",
+      "span": "53:4-53:81",
       "static": false,
       "visibility": "public"
     }

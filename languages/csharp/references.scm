@@ -423,7 +423,7 @@
 ; The elements of a variable (ADR 0293): `List<Entry> items` and `Entry[] items` hold `Entry`. The
 ; variable of `foreach (var x in items)` and the parameter of a lambda that `items.Select(x => ..)`
 ; and the other methods that pass on the element type are given take that type. Only the
-; well-known collection types count: another generic type (`Repository<Entry>`) is no collection.
+; well-known collection types count: another generic type (`Repository<Entry>`) is no collection. The list of collection names is the same in the four declaration patterns.
 (parameter
   type: [(array_type type: (identifier) @declared_element)
          (generic_name . (identifier) @_collection (type_argument_list . (identifier) @declared_element .))]

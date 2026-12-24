@@ -262,8 +262,12 @@ mod target_typed {
                 .count()
         };
         assert_eq!(all(47), 3, "List<T> in a generic class");
-        assert_eq!(all(48), 0, "List<Version>");
-        assert_eq!(all(49), 3, "Repository<Entry> is no collection");
+        assert_eq!(all(52), 0, "List<Version>");
+        assert_eq!(
+            all(53),
+            6,
+            "Repository<Entry> is no collection (two reads of Id)"
+        );
         // Line 39 also reads `Id` of the result of `First(..)`, whose type is not known.
         let first = ("Shop.Targets.Entry.Id".to_owned(), Confidence::Certain);
         assert!(ids(39).contains(&first));

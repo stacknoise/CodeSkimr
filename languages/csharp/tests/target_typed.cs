@@ -46,6 +46,10 @@ public class Holder<T>
 {
     private List<T> things = new();
     public bool Generic() => things.Any(thing => thing.Id == "g");
+}
+
+public class Outside
+{
     public bool Names(List<Version> names) => names.Any(name => name.Id == "n");
     public string Repo(Repository<Entry> repo) => repo.Find(r => r.Id == "x").Id;
 }
