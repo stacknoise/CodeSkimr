@@ -5,7 +5,7 @@
 //! logic of `search_symbols`, `get_symbol`, `get_project`, `get_architecture`, `find_usages`,
 //! `impact_of_change`, `impact_of_diff`, `get_context`, `get_dependencies`, `find_similar_code`, `find_constants`,
 //! `find_syntax_errors`, `preview_rename`, `check_conventions`, `list_annotations`, `get_alerts`,
-//! `get_instructions`, `list_instructions`, `get_instruction`, `write_instruction`, `edit_architecture`, `verify_change` and `rescan`;
+//! `get_instructions`, `list_instructions`, `get_instruction`, `write_instruction`, `sync_explanations`, `edit_architecture`, `verify_change` and `rescan`;
 //! [`McpServer`] wraps it for the protocol, [`serve_stdio`]
 //! runs it over standard input and output and [`http_service`] offers it over streamable HTTP.
 
@@ -24,10 +24,11 @@ mod tools;
 pub use args::{
     AlertsArgs, AnnotationsArgs, ArchitectureArgs, ConstantsArgs, ContextArgs, ConventionsArgs,
     CouplingArgs, DependenciesArgs, DiffArgs, DriftArgs, DriftGroup, EditArchitectureArgs,
-    ForbidArg, HotspotsArgs, ImpactArgs, InstructionArgs, InstructionListArgs, InstructionsArgs,
-    LayerArg, PathArgs, PatternsArgs, ProjectArgs, PublicApiArg, ReachableArgs, RenameArgs,
-    RescanArgs, RulesArgs, RulesEditArg, ScopeArgs, SearchArgs, SimilarArgs, SymbolArgs,
-    SyntaxErrorsArgs, TestsArgs, UnusedArgs, UsagesArgs, VerifyArgs, WriteInstructionArgs,
+    ExplanationItemArg, ForbidArg, HotspotsArgs, ImpactArgs, InstructionArgs, InstructionListArgs,
+    InstructionsArgs, LayerArg, PathArgs, PatternsArgs, ProjectArgs, PublicApiArg, ReachableArgs,
+    RenameArgs, RescanArgs, RulesArgs, RulesEditArg, ScopeArgs, SearchArgs, SimilarArgs,
+    SymbolArgs, SyncExplanationsArgs, SyntaxErrorsArgs, TestsArgs, UnusedArgs, UsagesArgs,
+    VerifyArgs, WriteInstructionArgs,
 };
 pub use consts::{LEVEL_MODULE, LOG_ANSWER_TEXT_MAX, LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX};
 pub use error::{CodeReport, McpError};

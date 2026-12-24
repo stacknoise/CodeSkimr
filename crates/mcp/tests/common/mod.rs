@@ -3,6 +3,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use codeskimr_application::agent_explanations::memory::MemoryAgentExplanations;
 use codeskimr_application::architecture_edit::ArchitectureEdits;
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::config::{
@@ -12,6 +13,7 @@ use codeskimr_application::conventions::ConventionChecker;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::instructions::InstructionService;
 use codeskimr_application::instructions::memory::{MemoryInstructions, NoRedaction, PlacedGroups};
+use codeskimr_application::ports::AgentExplanationSettings;
 use codeskimr_application::ports::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnalyzeRequest, AnnotationCreation,
     AnnotationFilter, AnnotationStore, AnnotationUpdate, Clock, CodeIndex, CodeSpan, Compaction,
@@ -31,6 +33,7 @@ use codeskimr_application::ports::{
 };
 use codeskimr_application::unused::{Finding, Findings, UnusedSymbols};
 use codeskimr_codes::{Coded, ErrorCode};
+use codeskimr_domain::ExplainAgentWrite;
 use codeskimr_domain::{
     AcceptedLoss, AgentWrite, Alert, Annotation, AnnotationId, ArchitectureWrite, BodyCounts,
     Confidence, ContentHash, Direction, FileId, Fingerprint, Fingerprints, FolderPath, LanguageId,
@@ -1218,51 +1221,70 @@ fn assemble_diffs(
     limits: McpLimits,
     (index, usages, has_prints): (FakeIndex, Arc<FakeUsages>, bool),
     (scanner, tool_check): (Arc<FakeScanner>, Arc<FakeToolCheck>),
-    (freshness, compare): (
-        Arc<FakeFreshness>,
-        Arc<dyn codeskimr_application::compare::ScanDiffs>,
-    ),
+    (freshness, compare): Diffing,
 ) -> Tools {
-    Tools::new(
-        Ports {
-            projects: Arc::new(FakeProjects),
-            index: Arc::new(index),
-            usages,
-            similarity: Arc::new(FakeSimilarity {
-                asked: Mutex::default(),
-                has_prints,
-            }),
-            references: Arc::new(FakeReferences),
-            places: Arc::new(FakePlaces),
-            snippets: Arc::new(FakeSnippets),
-            checker: checker(),
-            clock: Arc::new(FixedClock),
-            scanner,
-            catalog: Arc::new(FakeCatalog),
-            tool_check,
-            messages: Arc::new(Messages::load().unwrap()),
-            keys: Arc::new(FakeKeys),
-            key_sources: key_sources(),
-            annotations: Arc::new(FakeAnnotations::default()),
-            instructions: instruction_service(&Arc::new(MemoryInstructions::default())),
-            architecture: architecture_service(ArchitectureWrite::Off).0,
-            reports: Arc::new(FakeReports),
-            history: Arc::new(FakeHistory),
-            unused: Arc::new(FakeUnused),
-            test_reach: reach(),
-            rules: Arc::new(FakeRules),
-            bridges: Arc::new(FakeBridges),
-            compare,
-            mentions: Arc::new(FakeMentions),
-            text: Arc::new(FakeText),
-            roots: Arc::new(FakeRoots),
-            pattern_languages: Arc::new(judged_languages()),
-            drift: Arc::new(FakeDrift),
-            freshness,
-        },
-        (limits, risks()),
-        PROJECT,
-    )
+    let ports = Ports {
+        index: Arc::new(index),
+        usages,
+        similarity: Arc::new(FakeSimilarity {
+            asked: Mutex::default(),
+            has_prints,
+        }),
+        scanner,
+        tool_check,
+        compare,
+        freshness,
+        ..base_ports()
+    };
+    Tools::new(ports, (limits, risks()), PROJECT)
+}
+
+/// The freshness of the folder and the comparison of two scans, as a test fixes them.
+type Diffing = (
+    Arc<FakeFreshness>,
+    Arc<dyn codeskimr_application::compare::ScanDiffs>,
+);
+
+/// Every port over the fakes, as most tests need them: a scanned project, agents may write
+/// nothing. A test replaces the fields it is about.
+fn base_ports() -> Ports {
+    Ports {
+        projects: Arc::new(FakeProjects),
+        index: Arc::new(scanned()),
+        usages: Arc::new(FakeUsages::default()),
+        similarity: Arc::new(FakeSimilarity {
+            asked: Mutex::default(),
+            has_prints: true,
+        }),
+        references: Arc::new(FakeReferences),
+        places: Arc::new(FakePlaces),
+        snippets: Arc::new(FakeSnippets),
+        checker: checker(),
+        clock: Arc::new(FixedClock),
+        scanner: Arc::new(FakeScanner::default()),
+        catalog: Arc::new(FakeCatalog),
+        tool_check: Arc::new(FakeToolCheck::default()),
+        messages: Arc::new(Messages::load().unwrap()),
+        keys: Arc::new(FakeKeys),
+        key_sources: key_sources(),
+        annotations: Arc::new(FakeAnnotations::default()),
+        instructions: instruction_service(&Arc::new(MemoryInstructions::default())),
+        architecture: architecture_service(ArchitectureWrite::Off).0,
+        reports: Arc::new(FakeReports),
+        history: Arc::new(FakeHistory),
+        unused: Arc::new(FakeUnused),
+        test_reach: reach(),
+        rules: Arc::new(FakeRules),
+        bridges: Arc::new(FakeBridges),
+        compare: Arc::new(FakeDiffs),
+        mentions: Arc::new(FakeMentions),
+        text: Arc::new(FakeText),
+        roots: Arc::new(FakeRoots),
+        pattern_languages: Arc::new(judged_languages()),
+        drift: Arc::new(FakeDrift),
+        freshness: Arc::new(FakeFreshness::default()),
+        explanations: Arc::new(MemoryAgentExplanations::default()),
+    }
 }
 
 pub fn tools() -> Tools {
@@ -1957,15 +1979,34 @@ pub fn tools_over(annotations: FakeAnnotations, instructions: Arc<InstructionSer
 /// Tools over the same fakes in a project whose settings let agents write instructions (as
 /// proposals) and strengthen the layers and rules, so the list offers every writing tool.
 pub fn tools_that_may_write() -> Tools {
+    tools_explaining_in(explaining(Vec::new()))
+}
+
+/// Tools that let agents write everything, over this store of explanations.
+pub fn tools_explaining_in(explained: Arc<MemoryAgentExplanations>) -> Tools {
     let service = instruction_service(&Arc::new(MemoryInstructions::default()));
     service
         .set_agent_write(PROJECT, AgentWrite::Proposal)
         .unwrap();
-    tools_architecture(
-        FakeAnnotations::default(),
-        service,
-        architecture_service(ArchitectureWrite::Strengthen).0,
+    tools_explaining(
+        (
+            FakeAnnotations::default(),
+            service,
+            architecture_service(ArchitectureWrite::Strengthen).0,
+        ),
+        explained,
     )
+}
+
+/// A store that knows these symbols (id and target) and has `explain.agent_write` on.
+pub fn explaining(
+    symbols: Vec<(u64, codeskimr_application::ports::SymbolTarget)>,
+) -> Arc<MemoryAgentExplanations> {
+    let store = MemoryAgentExplanations::with_symbols(symbols);
+    store
+        .set_explain_agent_write(PROJECT, ExplainAgentWrite::On)
+        .unwrap();
+    Arc::new(store)
 }
 
 /// The project file and the setting of the layers and rules, in memory (ADR 0188).
@@ -2025,46 +2066,30 @@ pub fn tools_architecture(
     instructions: Arc<InstructionService>,
     architecture: Arc<ArchitectureEdits>,
 ) -> Tools {
-    Tools::new(
-        Ports {
-            projects: Arc::new(FakeProjects),
-            index: Arc::new(scanned()),
-            usages: Arc::new(FakeUsages::default()),
-            similarity: Arc::new(FakeSimilarity {
-                asked: Mutex::default(),
-                has_prints: true,
-            }),
-            references: Arc::new(FakeReferences),
-            places: Arc::new(FakePlaces),
-            snippets: Arc::new(FakeSnippets),
-            checker: checker(),
-            clock: Arc::new(FixedClock),
-            scanner: Arc::new(FakeScanner::default()),
-            catalog: Arc::new(FakeCatalog),
-            tool_check: Arc::new(FakeToolCheck::default()),
-            messages: Arc::new(Messages::load().unwrap()),
-            keys: Arc::new(FakeKeys),
-            key_sources: key_sources(),
-            annotations: Arc::new(annotations),
-            instructions,
-            architecture,
-            reports: Arc::new(FakeReports),
-            history: Arc::new(FakeHistory),
-            unused: Arc::new(FakeUnused),
-            test_reach: reach(),
-            rules: Arc::new(FakeRules),
-            bridges: Arc::new(FakeBridges),
-            compare: Arc::new(FakeDiffs),
-            mentions: Arc::new(FakeMentions),
-            text: Arc::new(FakeText),
-            roots: Arc::new(FakeRoots),
-            pattern_languages: Arc::new(judged_languages()),
-            drift: Arc::new(FakeDrift),
-            freshness: Arc::new(FakeFreshness::default()),
-        },
-        (limits(), risks()),
-        PROJECT,
+    tools_explaining(
+        (annotations, instructions, architecture),
+        Arc::new(MemoryAgentExplanations::default()),
     )
+}
+
+/// The annotations, instructions and architecture edits that a set of tools is built over.
+pub type Writers = (
+    FakeAnnotations,
+    Arc<InstructionService>,
+    Arc<ArchitectureEdits>,
+);
+
+/// Like `tools_architecture`, over this store of the explanations that agents write.
+pub fn tools_explaining(writers: Writers, explained: Arc<MemoryAgentExplanations>) -> Tools {
+    let (annotations, instructions, architecture) = writers;
+    let ports = Ports {
+        annotations: Arc::new(annotations),
+        instructions,
+        architecture,
+        explanations: explained,
+        ..base_ports()
+    };
+    Tools::new(ports, (limits(), risks()), PROJECT)
 }
 
 /// Reads a made-up line for every line asked: `code at <path>:<line>`.

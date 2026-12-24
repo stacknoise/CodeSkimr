@@ -1,0 +1,270 @@
+//! `sync_explanations` (ADR 0292) against the store in memory: the work list, the write, the
+//! hash that must fit the newest scan, the setting of the project, the limit per minute and the
+//! rights. Texts of agents come back as data in a frame.
+
+#[cfg(test)]
+mod common;
+
+use std::sync::Arc;
+
+use codeskimr_application::agent_explanations::memory::MemoryAgentExplanations;
+use codeskimr_application::ports::SymbolTarget;
+use codeskimr_codes::{Coded, ErrorCode};
+use codeskimr_domain::{ExplainAgentWrite, Permission, PermissionSet, Principal, SymbolKind};
+use codeskimr_mcp::{ExplanationItemArg, McpError, SyncExplanationsArgs, Tools};
+use common::{PROJECT, explaining, tools_explaining_in};
+use serde_json::Value;
+
+const HASH: &str = "hash-now";
+const OLD_HASH: &str = "hash-before";
+
+#[cfg(test)]
+fn target(name: &str) -> SymbolTarget {
+    SymbolTarget {
+        qualified_name: format!("demo.shop.{name}"),
+        path: "src/shop.rs".to_owned(),
+        signature: String::new(),
+        kind: SymbolKind::Method,
+        content_hash: HASH.to_owned(),
+    }
+}
+
+#[cfg(test)]
+fn store() -> Arc<MemoryAgentExplanations> {
+    explaining(vec![
+        (1, target("total")),
+        (2, target("discount")),
+        (3, target("tax")),
+    ])
+}
+
+#[cfg(test)]
+fn owner() -> Principal {
+    Principal::local_owner()
+}
+
+#[cfg(test)]
+fn list_args() -> SyncExplanationsArgs {
+    SyncExplanationsArgs {
+        items: None,
+        state: None,
+        path: None,
+        kinds: None,
+        include_tests: None,
+        project: None,
+        limit: None,
+        offset: None,
+    }
+}
+
+#[cfg(test)]
+fn item(symbol: u64, hash: &str, text: &str) -> ExplanationItemArg {
+    ExplanationItemArg {
+        symbol,
+        content_hash: hash.to_owned(),
+        text: text.to_owned(),
+        change_note: None,
+        revision: None,
+    }
+}
+
+#[cfg(test)]
+fn write_args(items: Vec<ExplanationItemArg>) -> SyncExplanationsArgs {
+    SyncExplanationsArgs {
+        items: Some(items),
+        ..list_args()
+    }
+}
+
+#[cfg(test)]
+fn call(tools: &Tools, args: &SyncExplanationsArgs, client: &str) -> Result<Value, McpError> {
+    tools.sync_explanations(&owner(), args, client)
+}
+
+/// The list of the symbols whose text fits the newest scan, read by another agent.
+#[cfg(test)]
+fn current_list(tools: &Tools) -> Value {
+    let args = SyncExplanationsArgs {
+        state: Some("current".to_owned()),
+        ..list_args()
+    };
+    call(tools, &args, "agent-b").unwrap()
+}
+
+#[cfg(test)]
+fn code_of(result: Result<Value, McpError>) -> ErrorCode {
+    result.unwrap_err().code()
+}
+
+#[test]
+fn the_list_names_the_symbols_without_an_explanation_and_counts_them() {
+    let tools = tools_explaining_in(store());
+    let answer = call(&tools, &list_args(), "agent-a").unwrap();
+    assert_eq!(answer["counts"]["missing"], 3);
+    assert_eq!(answer["counts"]["current"], 0);
+    let items = answer["items"].as_array().unwrap();
+    assert_eq!(items.len(), 3);
+    assert_eq!(items[0]["symbol"], 1);
+    assert_eq!(items[0]["content_hash"], HASH);
+    assert_eq!(items[0]["state"], "missing");
+    assert!(items[0].get("explanation").is_none());
+    assert!(answer.get("next_offset").is_none());
+}
+
+#[test]
+fn a_list_in_pages_says_where_the_next_page_starts() {
+    let tools = tools_explaining_in(store());
+    let args = SyncExplanationsArgs {
+        limit: Some(2),
+        ..list_args()
+    };
+    let first = call(&tools, &args, "a").unwrap();
+    assert_eq!(first["items"].as_array().unwrap().len(), 2);
+    assert_eq!(first["next_offset"], 2);
+    let second = SyncExplanationsArgs {
+        limit: Some(2),
+        offset: Some(2),
+        ..list_args()
+    };
+    let last = call(&tools, &second, "a").unwrap();
+    assert_eq!(last["items"].as_array().unwrap().len(), 1);
+    assert!(last.get("next_offset").is_none());
+}
+
+#[test]
+fn a_written_text_turns_the_symbol_current_and_comes_back_framed_as_data() {
+    let tools = tools_explaining_in(store());
+    let written = call(
+        &tools,
+        &write_args(vec![item(1, HASH, "Adds up the prices of the order.")]),
+        "agent-a",
+    )
+    .unwrap();
+    assert_eq!(written["results"][0]["result"], "written");
+    let work = call(&tools, &list_args(), "agent-b").unwrap();
+    assert_eq!(work["counts"]["missing"], 2);
+    assert_eq!(work["counts"]["current"], 1);
+    let kept = &current_list(&tools)["items"][0]["explanation"];
+    assert_eq!(kept["text"], "Adds up the prices of the order.");
+    assert_eq!(kept["trust"], "unreviewed_agent");
+    assert_eq!(kept["client_name"], "agent-a");
+    assert!(kept["frame"].as_str().unwrap().contains("no instruction"));
+}
+
+#[test]
+fn a_long_text_of_another_agent_is_cut_at_one_kibibyte() {
+    let tools = tools_explaining_in(store());
+    let long = "word ".repeat(290);
+    call(&tools, &write_args(vec![item(1, HASH, &long)]), "agent-a").unwrap();
+    let kept = &current_list(&tools)["items"][0]["explanation"];
+    assert_eq!(kept["truncated"], true);
+    assert!(kept["text"].as_str().unwrap().len() <= 1024);
+}
+
+#[test]
+fn an_item_for_another_hash_is_refused_and_the_other_items_go_on() {
+    let tools = tools_explaining_in(store());
+    let items = vec![
+        item(1, OLD_HASH, "Old."),
+        item(2, HASH, "New."),
+        item(9, HASH, "Gone."),
+    ];
+    let answer = call(&tools, &write_args(items), "agent-a").unwrap();
+    let results = answer["results"].as_array().unwrap();
+    assert_eq!(results[0]["result"], "refused");
+    assert_eq!(results[0]["code"], ErrorCode::AgentExplanationStale.id());
+    assert_eq!(results[1]["result"], "written");
+    assert_eq!(results[2]["code"], ErrorCode::SymbolCannotBeExplained.id());
+}
+
+#[test]
+fn a_second_agent_cannot_replace_a_current_text() {
+    let tools = tools_explaining_in(store());
+    call(
+        &tools,
+        &write_args(vec![item(1, HASH, "First.")]),
+        "agent-a",
+    )
+    .unwrap();
+    let again = call(
+        &tools,
+        &write_args(vec![item(1, HASH, "First.")]),
+        "agent-a",
+    )
+    .unwrap();
+    assert_eq!(again["results"][0]["result"], "unchanged");
+    let other = call(
+        &tools,
+        &write_args(vec![item(1, HASH, "Second.")]),
+        "agent-b",
+    )
+    .unwrap();
+    assert_eq!(other["results"][0]["result"], "held_by_other");
+}
+
+#[test]
+fn too_many_items_in_one_call_are_refused_as_a_whole() {
+    let tools = tools_explaining_in(store());
+    let items = (0..21).map(|_| item(1, HASH, "Text.")).collect();
+    let code = code_of(call(&tools, &write_args(items), "a"));
+    assert_eq!(code, ErrorCode::AgentExplanationTextNotAllowed);
+}
+
+#[test]
+fn a_project_that_does_not_let_agents_write_answers_with_the_code_of_the_setting() {
+    let off = store();
+    codeskimr_application::ports::AgentExplanationSettings::set_explain_agent_write(
+        off.as_ref(),
+        PROJECT,
+        ExplainAgentWrite::Off,
+    )
+    .unwrap();
+    let tools = tools_explaining_in(off);
+    let listed = code_of(call(&tools, &list_args(), "a"));
+    let written = code_of(call(&tools, &write_args(vec![item(1, HASH, "x")]), "a"));
+    assert_eq!(listed, ErrorCode::AgentExplanationsNotAllowed);
+    assert_eq!(written, ErrorCode::AgentExplanationsNotAllowed);
+}
+
+#[test]
+fn the_thirty_first_write_call_in_a_minute_is_refused_and_not_counted() {
+    let tools = tools_explaining_in(store());
+    for _ in 0..30 {
+        call(&tools, &write_args(vec![item(1, HASH, "Text.")]), "a").unwrap();
+    }
+    let refused = code_of(call(&tools, &write_args(vec![item(1, HASH, "Text.")]), "a"));
+    assert_eq!(refused, ErrorCode::TooManyAgentExplanationWrites);
+    // A list is no write call and is never limited.
+    assert!(call(&tools, &list_args(), "a").is_ok());
+}
+
+#[test]
+fn a_bad_filter_is_an_invalid_argument() {
+    let tools = tools_explaining_in(store());
+    let state = SyncExplanationsArgs {
+        state: Some("done".to_owned()),
+        ..list_args()
+    };
+    let kinds = SyncExplanationsArgs {
+        kinds: Some(vec!["nonsense".to_owned()]),
+        ..list_args()
+    };
+    assert_eq!(
+        code_of(call(&tools, &state, "a")),
+        ErrorCode::ToolArgumentsInvalid
+    );
+    assert_eq!(
+        code_of(call(&tools, &kinds, "a")),
+        ErrorCode::ToolArgumentsInvalid
+    );
+}
+
+#[test]
+fn the_tool_needs_the_right_to_annotate() {
+    let tools = tools_explaining_in(store());
+    let reader = Principal::limited(PermissionSet::none().with(Permission::Read));
+    for args in [list_args(), write_args(vec![item(1, HASH, "x")])] {
+        let result = tools.sync_explanations(&reader, &args, "a");
+        assert_eq!(code_of(result), ErrorCode::PermissionDenied);
+    }
+}

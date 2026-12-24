@@ -14,6 +14,7 @@ mod coupling;
 mod dependencies;
 mod diff;
 mod drift;
+mod explanations;
 mod hints;
 mod hotspots;
 mod instructions;
@@ -41,6 +42,7 @@ mod verify;
 use std::sync::Arc;
 
 use codeskimr_application::access;
+use codeskimr_application::agent_explanations::WriteRate as ExplainWriteRate;
 use codeskimr_application::annotations::PageRequest;
 use codeskimr_application::architecture_edit::ArchitectureEdits;
 use codeskimr_application::bridges::BridgeLinks;
@@ -51,10 +53,11 @@ use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::instructions::InstructionService;
 use codeskimr_application::ports::{
-    AnnotationStore, Clock, CodeIndex, FileHistory, NameMentions, PatternLanguages, ProjectCatalog,
-    ProjectFreshness, ProjectKeys, ProjectRepository, ProjectScanner, ProjectToolCheck,
-    ReferencePlaces, ReferenceSites, ScanReportStore, SimilarityIndex, SnippetFingerprinter,
-    SourceRoots, SourceText, SymbolDetail, SymbolKey, UsageIndex,
+    AgentExplanationSettings, AgentExplanationStore, AgentExplanations, AnnotationStore, Clock,
+    CodeIndex, FileHistory, NameMentions, PatternLanguages, ProjectCatalog, ProjectFreshness,
+    ProjectKeys, ProjectRepository, ProjectScanner, ProjectToolCheck, ReferencePlaces,
+    ReferenceSites, ScanReportStore, SimilarityIndex, SnippetFingerprinter, SourceRoots,
+    SourceText, SymbolDetail, SymbolKey, UsageIndex,
 };
 use codeskimr_application::root_lookup::Layering;
 use codeskimr_application::rules::RulesChecks;
@@ -71,7 +74,7 @@ use serde_json::Value;
 
 use crate::consts::{
     ARG_DEPTH, ARG_SYMBOL, CANDIDATES_MAX, MIN_LIMIT, NAME_PART_SEPARATORS, PARAM_PROJECT,
-    READ_TOOL_PERMISSION, TOOL_EDIT_ARCHITECTURE, TOOL_WRITE_INSTRUCTION,
+    READ_TOOL_PERMISSION, TOOL_EDIT_ARCHITECTURE, TOOL_SYNC_EXPLANATIONS, TOOL_WRITE_INSTRUCTION,
 };
 use crate::error::{CodeReport, McpError};
 pub use conventions::conventions_answer;
@@ -184,6 +187,9 @@ pub struct Ports {
     pub drift: Arc<dyn DriftHistory>,
     /// Whether the files of a project changed since its newest scan, for `stale` (ADR 0232).
     pub freshness: Arc<dyn ProjectFreshness>,
+    /// The explanations that agents write and the setting `explain.agent_write` of each project,
+    /// for `sync_explanations` (ADR 0292).
+    pub explanations: Arc<dyn AgentExplanations>,
 }
 
 /// The tools of the server; all of them only read except `rescan`.
@@ -219,6 +225,8 @@ pub struct Tools {
     pattern_languages: Arc<dyn PatternLanguages>,
     drift: Arc<dyn DriftHistory>,
     freshness: Arc<dyn ProjectFreshness>,
+    explanations: Arc<dyn AgentExplanations>,
+    explain_rate: ExplainWriteRate,
     limits: McpLimits,
     risks: RiskLimits,
     default_project: Option<ProjectId>,
@@ -277,6 +285,8 @@ impl Tools {
             pattern_languages: ports.pattern_languages,
             drift: ports.drift,
             freshness: ports.freshness,
+            explanations: ports.explanations,
+            explain_rate: ExplainWriteRate::default(),
             limits: set.0,
             risks: set.1,
             default_project: default,
@@ -562,7 +572,26 @@ impl Tools {
         ) {
             off.push(TOOL_WRITE_INSTRUCTION);
         }
+        if self.explanations_off(project) {
+            off.push(TOOL_SYNC_EXPLANATIONS);
+        }
         off
+    }
+
+    pub(crate) fn clock(&self) -> &dyn Clock {
+        self.clock.as_ref()
+    }
+
+    pub(crate) fn explanation_store(&self) -> &dyn AgentExplanationStore {
+        self.explanations.as_ref()
+    }
+
+    pub(crate) fn explain_settings(&self) -> &dyn AgentExplanationSettings {
+        self.explanations.as_ref()
+    }
+
+    pub(crate) const fn explain_rate(&self) -> &ExplainWriteRate {
+        &self.explain_rate
     }
 
     pub(crate) fn instructions(&self) -> &InstructionService {
