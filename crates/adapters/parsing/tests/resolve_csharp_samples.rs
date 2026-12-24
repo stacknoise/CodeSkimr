@@ -181,13 +181,15 @@ mod target_typed {
     /// The qualified names of the properties that the references at `line` (0-based) reach.
     fn reached(line: u32) -> Vec<(String, Confidence)> {
         let (facts, found) = super::sample("target_typed.cs");
+        let by_id: std::collections::HashMap<_, _> = facts
+            .symbols
+            .iter()
+            .map(|symbol| (symbol.id, symbol.qualified_name.to_string()))
+            .collect();
         let mut names: Vec<(String, Confidence)> = found
             .iter()
             .filter(|r| r.span.start().line == line)
-            .filter_map(|r| {
-                let target = facts.symbols.iter().find(|s| s.id == r.to)?;
-                Some((target.qualified_name.to_string(), r.confidence))
-            })
+            .filter_map(|r| Some((by_id.get(&r.to)?.clone(), r.confidence)))
             .filter(|(name, _)| !name.ends_with("Notice") && !name.ends_with("Label"))
             .collect();
         names.sort();
