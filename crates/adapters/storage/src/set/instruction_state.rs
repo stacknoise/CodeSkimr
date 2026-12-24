@@ -3,13 +3,15 @@
 //! place; a project file cannot set it.
 
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{ArchitectureSettings, InstructionSettings};
-use codeskimr_domain::{AgentWrite, ArchitectureWrite, ProjectId};
+use codeskimr_application::ports::{
+    AgentExplanationSettings, ArchitectureSettings, InstructionSettings,
+};
+use codeskimr_domain::{AgentWrite, ArchitectureWrite, ExplainAgentWrite, ProjectId};
 use rusqlite::{OptionalExtension, params};
 
 use super::SqliteStore;
 use super::consts::{
-    INSTRUCTION_KEY_AGENT_WRITE, INSTRUCTION_KEY_ARCHITECTURE_WRITE,
+    INSTRUCTION_KEY_AGENT_WRITE, INSTRUCTION_KEY_ARCHITECTURE_WRITE, INSTRUCTION_KEY_EXPLAIN_WRITE,
     INSTRUCTION_STATE_DELETE_PROJECT, INSTRUCTION_STATE_GET, INSTRUCTION_STATE_SET,
 };
 use super::registry::Registry;
@@ -77,6 +79,27 @@ impl Registry {
         self.set_state_label(project, INSTRUCTION_KEY_ARCHITECTURE_WRITE, value.label())
     }
 
+    /// Whether agents may write explanations; `off` if nothing was set or the stored value is one
+    /// this version does not know.
+    pub(crate) fn explain_agent_write(
+        &self,
+        project: ProjectId,
+    ) -> StorageResult<ExplainAgentWrite> {
+        let value = self.state_label(project, INSTRUCTION_KEY_EXPLAIN_WRITE)?;
+        Ok(value
+            .and_then(|label| label.parse().ok())
+            .unwrap_or(ExplainAgentWrite::Off))
+    }
+
+    /// Sets whether agents may write explanations.
+    pub(crate) fn set_explain_agent_write(
+        &self,
+        project: ProjectId,
+        value: ExplainAgentWrite,
+    ) -> StorageResult<()> {
+        self.set_state_label(project, INSTRUCTION_KEY_EXPLAIN_WRITE, value.label())
+    }
+
     /// Forgets the settings of a project that goes.
     pub(crate) fn instruction_forget(&self, project: ProjectId) -> StorageResult<()> {
         self.conn().execute(
@@ -115,6 +138,24 @@ impl ArchitectureSettings for SqliteStore {
     ) -> Result<(), CodedError> {
         self.registry
             .set_architecture_write(project, value)
+            .map_err(CodedError::from)
+    }
+}
+
+impl AgentExplanationSettings for SqliteStore {
+    fn explain_agent_write(&self, project: ProjectId) -> Result<ExplainAgentWrite, CodedError> {
+        self.registry
+            .explain_agent_write(project)
+            .map_err(CodedError::from)
+    }
+
+    fn set_explain_agent_write(
+        &self,
+        project: ProjectId,
+        value: ExplainAgentWrite,
+    ) -> Result<(), CodedError> {
+        self.registry
+            .set_explain_agent_write(project, value)
             .map_err(CodedError::from)
     }
 }

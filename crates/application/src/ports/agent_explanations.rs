@@ -5,7 +5,7 @@
 //! `crate::agent_explanations`; the store only checks inside its write transaction what two
 //! callers at once could get wrong: the limit of rows and who may replace a row.
 
-use codeskimr_domain::{ProjectId, SnapshotId, SymbolKind, Timestamp};
+use codeskimr_domain::{ExplainAgentWrite, ProjectId, SnapshotId, SymbolKind, Timestamp};
 
 use crate::error::CodedError;
 
@@ -67,7 +67,7 @@ pub struct CandidateQuery<'a> {
     pub project: ProjectId,
     /// The snapshot the list is built from (the newest).
     pub snapshot: SnapshotId,
-    /// Only symbols in one of these states; none means all.
+    /// Only symbols in one of these states; none lists nothing (the counts are not affected).
     pub states: &'a [ExplanationState],
     /// Only files whose path starts with this.
     pub path_prefix: Option<&'a str>,
@@ -196,4 +196,24 @@ pub trait AgentExplanationStore: Send + Sync {
     /// # Errors
     /// A coded failure of the `STO` group.
     fn count(&self, project: ProjectId) -> Result<u32, CodedError>;
+}
+
+/// The setting `explain.agent_write` of each project. It lives in the catalog like
+/// `instructions.agent_write`, and a project file cannot set it (ADR 0292).
+pub trait AgentExplanationSettings: Send + Sync {
+    /// Whether agents may write explanations; `off` while nothing was set.
+    ///
+    /// # Errors
+    /// `STO-601` and the other `STO` codes of the catalog.
+    fn explain_agent_write(&self, project: ProjectId) -> Result<ExplainAgentWrite, CodedError>;
+
+    /// Sets whether agents may write explanations.
+    ///
+    /// # Errors
+    /// `STO-601` and the other `STO` codes of the catalog.
+    fn set_explain_agent_write(
+        &self,
+        project: ProjectId,
+        value: ExplainAgentWrite,
+    ) -> Result<(), CodedError>;
 }

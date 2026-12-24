@@ -420,6 +420,44 @@
            (array_type) @declared_type]
   name: (identifier) @field)))
 
+; The elements of a variable (ADR 0293): `List<Entry> items` and `Entry[] items` hold `Entry`. The
+; variable of `foreach (var x in items)` and the parameter of a lambda that `items.Select(x => ..)`
+; and the other methods that pass on the element type are given take that type. Only the
+; well-known collection types count: another generic type (`Repository<Entry>`) is no collection. The list of collection names is the same in the four declaration patterns.
+(parameter
+  type: [(array_type type: (identifier) @declared_element)
+         (generic_name . (identifier) @_collection (type_argument_list . (identifier) @declared_element .))]
+  name: (identifier) @local
+  (#match? @_collection "^(List|IList|IEnumerable|ICollection|IReadOnlyList|IReadOnlyCollection|IQueryable|HashSet|ISet|SortedSet|Queue|Stack|LinkedList|Collection|ReadOnlyCollection|ImmutableList|ImmutableArray|ImmutableHashSet)$"))
+(local_declaration_statement
+  (variable_declaration
+    type: [(array_type type: (identifier) @declared_element)
+           (generic_name . (identifier) @_collection (type_argument_list . (identifier) @declared_element .))]
+    (variable_declarator name: (identifier) @local))
+  (#match? @_collection "^(List|IList|IEnumerable|ICollection|IReadOnlyList|IReadOnlyCollection|IQueryable|HashSet|ISet|SortedSet|Queue|Stack|LinkedList|Collection|ReadOnlyCollection|ImmutableList|ImmutableArray|ImmutableHashSet)$"))
+(field_declaration
+  (variable_declaration
+    type: [(array_type type: (identifier) @declared_element)
+           (generic_name . (identifier) @_collection (type_argument_list . (identifier) @declared_element .))]
+    (variable_declarator name: (identifier) @field))
+  (#match? @_collection "^(List|IList|IEnumerable|ICollection|IReadOnlyList|IReadOnlyCollection|IQueryable|HashSet|ISet|SortedSet|Queue|Stack|LinkedList|Collection|ReadOnlyCollection|ImmutableList|ImmutableArray|ImmutableHashSet)$"))
+(property_declaration
+  type: [(array_type type: (identifier) @declared_element)
+         (generic_name . (identifier) @_collection (type_argument_list . (identifier) @declared_element .))]
+  name: (identifier) @field
+  (#match? @_collection "^(List|IList|IEnumerable|ICollection|IReadOnlyList|IReadOnlyCollection|IQueryable|HashSet|ISet|SortedSet|Queue|Stack|LinkedList|Collection|ReadOnlyCollection|ImmutableList|ImmutableArray|ImmutableHashSet)$"))
+(foreach_statement
+  type: (implicit_type)
+  left: (identifier) @local
+  right: (identifier) @element_of)
+(invocation_expression
+  function: (member_access_expression
+    expression: (identifier) @element_of
+    name: (identifier) @_method)
+  arguments: (argument_list
+    (argument (lambda_expression parameters: (implicit_parameter) @local)))
+  (#match? @_method "^(Select|SelectMany|Where|Any|All|First|FirstOrDefault|Single|SingleOrDefault|Last|LastOrDefault|Count|Sum|Min|Max|OrderBy|OrderByDescending|ThenBy|ThenByDescending|GroupBy|ToDictionary|ToLookup|TakeWhile|SkipWhile|Exists|Find|FindAll|FindIndex|FindLast|RemoveAll|ForEach|TrueForAll|Distinct|DistinctBy|MaxBy|MinBy)$"))
+
 ; Fields and properties tell the type of a receiver, but an occurrence of them is a reference.
 (field_declaration
   (variable_declaration

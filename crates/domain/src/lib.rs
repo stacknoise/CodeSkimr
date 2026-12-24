@@ -14,6 +14,7 @@ mod compare_value;
 mod consts;
 mod coupling;
 mod error;
+mod explain_agent_write;
 mod file;
 mod fingerprint;
 mod flow;
@@ -93,6 +94,7 @@ pub use consts::{
 };
 pub use coupling::{SymbolPair, coupling, coupling_with};
 pub use error::ModelError;
+pub use explain_agent_write::ExplainAgentWrite;
 pub use file::{
     ContentHash, FileId, LanguageId, Loc, RelativePath, SourceFile, SyntaxProblem,
     SyntaxProblemKind,

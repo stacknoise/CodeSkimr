@@ -32,6 +32,10 @@ use crate::editor_queries::overview::EditorFileOverview;
 use crate::editor_queries::projects::EditorProjects;
 use crate::editor_queries::symbol_at::EditorSymbolAt;
 use crate::editors::{EditorPorts, EditorsList, EditorsPairingStart, EditorsRevoke};
+use crate::explain_agents::{
+    ExplainAgentDelete, ExplainAgentGet, ExplainAgentPorts, ExplainAgentSettingsGet,
+    ExplainAgentSettingsSet,
+};
 use crate::git_history::{GitHistoryClear, GitHistoryGet, GitHistorySet};
 use crate::git_history_blame::{GitBlamePorts, GitHistoryBlame};
 use crate::git_history_coupling::{GitCouplingPorts, GitHistoryCoupling};
@@ -400,6 +404,23 @@ pub fn register_architecture(
         },
     )?;
     add(registry, ArchitectureSettingsSet { ports })
+}
+
+/// Registers the four commands of the explanations that agents write (ADR 0292).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses a command (one registered twice).
+pub fn register_explain_agents(
+    registry: &mut Registry,
+    ports: ExplainAgentPorts,
+) -> Result<(), CodedError> {
+    let ports = Arc::new(ports);
+    let shared = || Arc::clone(&ports);
+    add(registry, ExplainAgentSettingsGet { ports: shared() })?;
+    add(registry, ExplainAgentSettingsSet { ports: shared() })?;
+    add(registry, ExplainAgentGet { ports: shared() })?;
+    add(registry, ExplainAgentDelete { ports: shared() })
 }
 
 /// Registers one command; a command registered twice is a coded error.
