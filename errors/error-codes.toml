@@ -463,11 +463,35 @@ description = "The newest snapshot of a project cannot be deleted: the views and
 since = "2.0.0"
 
 [[codes]]
+id = "PRJ-130"
+name = "release_name_invalid"
+severity = "error"
+retryable = false
+description = "The name or the note of a release is empty, longer than the limit or not on one line (ADR 0290). Nothing is changed."
+since = "2.0.0"
+
+[[codes]]
 id = "PRJ-131"
 name = "release_name_taken"
 severity = "error"
 retryable = false
 description = "Another snapshot of the project already has this release name. Release names are unique within a project (ADR 0290). Nothing is changed."
+since = "2.0.0"
+
+[[codes]]
+id = "PRJ-132"
+name = "release_not_deletable_as_snapshot"
+severity = "error"
+retryable = false
+description = "A release cannot be deleted like a snapshot: delete it in the list of releases and type its name, or take the name off first (ADR 0290). Nothing is deleted."
+since = "2.0.0"
+
+[[codes]]
+id = "PRJ-133"
+name = "release_name_not_confirmed"
+severity = "error"
+retryable = false
+description = "The name that was typed to delete a release is not the name of the release (ADR 0290). Nothing is deleted."
 since = "2.0.0"
 
 [[codes]]

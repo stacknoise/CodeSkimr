@@ -50,6 +50,7 @@ pub mod patterns;
 pub mod pipeline;
 pub mod ports;
 pub mod registry;
+pub mod releases;
 pub mod rename;
 pub mod rename_rows;
 pub mod report_view;

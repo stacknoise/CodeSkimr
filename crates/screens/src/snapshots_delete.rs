@@ -6,8 +6,9 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::compare::snapshot_list;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{CodeIndex, ProjectRepository, RetentionStore};
+use codeskimr_application::ports::{CodeIndex, ProjectRepository, ReleaseStore, RetentionStore};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Registry, Request};
+use codeskimr_application::releases::refuse_releases;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Permission, ProjectId};
 use serde::{Deserialize, Serialize};
@@ -20,6 +21,8 @@ pub struct SnapshotsDeletePorts {
     pub projects: Arc<dyn ProjectRepository>,
     /// The index, to list the kept snapshots.
     pub index: Arc<dyn CodeIndex>,
+    /// The names of the releases, which this command never deletes.
+    pub releases: Arc<dyn ReleaseStore>,
     /// The store that deletes the snapshots.
     pub store: Arc<dyn RetentionStore>,
 }
@@ -42,8 +45,8 @@ pub struct DeleteOut {
 }
 
 impl SnapshotsDeletePorts {
-    /// Deletes the chosen snapshots; the newest one is refused with `PRJ-120`, a snapshot that is
-    /// not kept with `CMP-201`. Nothing is deleted if one of them is refused.
+    /// Deletes the chosen snapshots; the newest one is refused with `PRJ-120`, a release with
+    /// `PRJ-132` (ADR 0290), a snapshot that is not kept with `CMP-201`. Nothing is deleted if one of them is refused.
     fn delete(&self, project: ProjectId, chosen: &[u64]) -> Result<DeleteOut, CodedError> {
         self.projects.project(project)?;
         let kept = snapshot_list(self.index.as_ref(), project)?.snapshots;
@@ -57,6 +60,7 @@ impl SnapshotsDeletePorts {
         {
             return Err(CodedError::new(ErrorCode::SnapshotNotFound));
         }
+        refuse_releases(self.releases.as_ref(), project, chosen)?;
         let deleted = self.store.delete_snapshots(project, chosen)?;
         Ok(DeleteOut { deleted })
     }
@@ -83,7 +87,7 @@ impl Command for SnapshotsDelete {
 
     /// # Errors
     /// `AUTH-401` without the right to manage, `PRJ-201` for an unknown project, `PRJ-120` for the
-    /// newest snapshot, `CMP-201` for a snapshot that is not kept.
+    /// newest snapshot, `PRJ-132` for a release, `CMP-201` for a snapshot that is not kept.
     fn execute(&self, request: Request<'_, Self>) -> Result<DeleteOut, CodedError> {
         access::require(request.principal, Permission::Manage)?;
         self.ports.delete(
@@ -93,7 +97,7 @@ impl Command for SnapshotsDelete {
     }
 }
 
-/// Registers `snapshots.delete` on the one store that is the projects, the index and the retention.
+/// Registers `snapshots.delete` on the one store that is the projects, the index, the releases and the retention.
 ///
 /// # Errors
 ///
@@ -103,11 +107,12 @@ pub fn register_snapshots_delete<S>(
     store: Arc<S>,
 ) -> Result<(), CodedError>
 where
-    S: ProjectRepository + CodeIndex + RetentionStore + 'static,
+    S: ProjectRepository + CodeIndex + ReleaseStore + RetentionStore + 'static,
 {
     let ports = SnapshotsDeletePorts {
         projects: store.clone(),
         index: store.clone(),
+        releases: store.clone(),
         store,
     };
     registry
