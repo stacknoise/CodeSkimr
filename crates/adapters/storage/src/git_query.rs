@@ -12,6 +12,30 @@ use crate::consts::TICKET_LIST_SEPARATOR;
 use crate::error::StorageResult;
 use crate::sql;
 
+/// The columns of one row of the list of tickets, as stored.
+struct RawTicket {
+    ticket: String,
+    commits: i64,
+    last: i64,
+    files: i64,
+    authors: i64,
+    title: String,
+}
+
+impl RawTicket {
+    /// The ticket, with the counts checked.
+    fn ticket(self) -> StorageResult<StoredTicket> {
+        Ok(StoredTicket {
+            ticket: self.ticket,
+            commits: id_from(self.commits)?,
+            last: self.last,
+            files: id_from(self.files)?,
+            authors: id_from(self.authors)?,
+            title: self.title,
+        })
+    }
+}
+
 /// The columns of one row of the query, as stored.
 struct RawRow {
     hash: String,
@@ -89,15 +113,20 @@ pub(crate) fn file_commits(
 /// The tickets that stored commits name, the one named last first, at most `limit` of them.
 pub(crate) fn tickets(conn: &Connection, limit: u32) -> StorageResult<Vec<StoredTicket>> {
     let mut statement = conn.prepare_cached(sql::GIT_TICKETS)?;
-    let rows = statement.query_map(params![i64::from(limit)], text_and_two_numbers)?;
+    let rows = statement.query_map(params![i64::from(limit)], |row| {
+        let cols = Cols::new(row);
+        Ok(RawTicket {
+            ticket: cols.take()?,
+            commits: cols.take()?,
+            last: cols.take()?,
+            files: cols.take()?,
+            authors: cols.take()?,
+            title: cols.take()?,
+        })
+    })?;
     let mut found = Vec::new();
     for row in rows {
-        let (ticket, commits, last) = row?;
-        found.push(StoredTicket {
-            ticket,
-            commits: id_from(commits)?,
-            last,
-        });
+        found.push(row?.ticket()?);
     }
     Ok(found)
 }

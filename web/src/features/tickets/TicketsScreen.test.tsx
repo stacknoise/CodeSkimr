@@ -23,8 +23,15 @@ function serveTickets(link: string, enabled = true) {
       answer({
         enabled,
         tickets: [
-          { ticket: "SHOP-1", commits: 3, last: NOW_SECONDS },
-          { ticket: "#2", commits: 1, last: NOW_SECONDS },
+          {
+            ticket: "SHOP-1",
+            commits: 3,
+            last: NOW_SECONDS,
+            files: 5,
+            authors: 2,
+            title: "feat: <i>shop</i> one",
+          },
+          { ticket: "#2", commits: 1, last: NOW_SECONDS, files: 1, authors: 1, title: "fix two" },
         ],
       }),
     "git_history.ticket": () =>
@@ -93,5 +100,32 @@ describe("the ticket screen", () => {
     expect(
       await screen.findByRole("heading", { name: "Only the number, no request" }),
     ).toBeTruthy();
+  });
+
+  it("shows the title, the files and the number of people of each ticket", async () => {
+    serveTickets("");
+    render(() => <TicketsScreen />);
+    const title = await screen.findByText("feat: <i>shop</i> one");
+    expect(title.querySelector("i")).toBeNull();
+    expect(screen.getByText("2 people")).toBeTruthy();
+    expect(screen.getByText("1 person")).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: /Files/ })).toBeTruthy();
+  });
+
+  it("shows a dash where the project shows no author", async () => {
+    serve({
+      "git_history.get": () => answer({ ticket_link: "" }),
+      "git_history.tickets": () =>
+        answer({
+          enabled: true,
+          tickets: [
+            { ticket: "#2", commits: 1, last: NOW_SECONDS, files: 1, authors: null, title: "t" },
+          ],
+        }),
+    });
+    render(() => <TicketsScreen />);
+    await screen.findByRole("button", { name: "#2" });
+    expect(screen.getByText("–")).toBeTruthy();
+    expect(screen.queryByText(/person|people/)).toBeNull();
   });
 });

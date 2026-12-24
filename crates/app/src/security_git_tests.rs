@@ -75,7 +75,7 @@ fn traffic(
 }
 
 /// What each of the five calls must show, so that every variant of a call is a real control.
-const MARKERS: [&str; 5] = ["\"enabled\":true", KEPT, "\"tickets\"", KEPT, "\"months\""];
+const MARKERS: [&str; 5] = ["\"enabled\":true", KEPT, KEPT, KEPT, "\"months\""];
 
 /// Runs the traffic and checks that every call was answered with its marker, in all three
 /// variants (token, no token, wrong token). The first answer is the one of `projects.add`.

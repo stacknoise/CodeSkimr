@@ -5,6 +5,12 @@ tickets-none = In den gelesenen Commits wurde keine Ticketnummer gefunden.
 tickets-failed = Die Tickets konnten nicht gelesen werden.
 tickets-col-ticket = Ticket
 tickets-col-commits = Commits
+tickets-col-files = Dateien
+tickets-col-authors = Autoren
+tickets-authors = { $count ->
+    [one] 1 Person
+   *[other] { $count } Personen
+}
 tickets-col-last = Letzter Commit
 tickets-open-link = { $ticket } im Tracker öffnen
 tickets-commits-title = Commits mit { $ticket }
