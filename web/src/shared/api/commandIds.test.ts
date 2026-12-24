@@ -22,6 +22,12 @@ const NOT_CALLED_BY_WEB: Record<string, string> = {
   "editor.file_overview": "a read command for the editor shells (ADR 0261), not for the web",
   "editor.symbol_at": "a read command for the editor shells (ADR 0261), not for the web",
   "editor.file_findings": "a read command for the editor shells (ADR 0261), not for the web",
+  // The screen of the explanations that agents write follows with package 3b of ADR 0292, which
+  // takes these four commands out of this list.
+  "explain_agents.settings_get": "the switch and the counters follow with package 3b of ADR 0292",
+  "explain_agents.settings_set": "the switch and the counters follow with package 3b of ADR 0292",
+  "explain_agents.get": "the display of the text follows with package 3b of ADR 0292",
+  "explain_agents.delete": "the deletion follows with package 3b of ADR 0292",
   // The screens of the AI code review follow with the packages 2 to 4 of ADR 0257; each package
   // takes the commands it calls out of this list.
 };

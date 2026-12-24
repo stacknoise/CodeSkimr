@@ -8,23 +8,24 @@ use codeskimr_application::drift::{DriftFigures, DriftHistory, DriftPoint, Drift
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ids::{project_of_raw, project_of_snapshot};
 use codeskimr_application::ports::{
-    AiAnswer, AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnnotationCreation,
-    AnnotationFilter, AnnotationStore, AnnotationUpdate, AnswerHit, AnswerQuery, AnswerToKeep,
-    BridgeSymbols, Changed, CodeIndex, CodeMapRead, CodeMapRows, CodeOutline, CodeSpan,
+    AgentExplanation, AgentExplanationStore, AgentExplanationToKeep, AiAnswer, AlertDismissal,
+    AlertFilter, AlertPurge, AlertRaise, AnnotationCreation, AnnotationFilter, AnnotationStore,
+    AnnotationUpdate, AnswerHit, AnswerQuery, AnswerToKeep, BridgeSymbols, CandidatePage,
+    CandidateQuery, Changed, CodeIndex, CodeMapRead, CodeMapRows, CodeOutline, CodeSpan,
     CodeStatistics, Compaction, ComparisonSource, Confirmation, Confirmed, ConsentGrant,
     ConsentRecord, ConsentStore, ContainerChoice, ContainerGrant, CrateRoot, DatabaseSizes,
     Decision, DependencyPage, DependencyQuery, ExplainAnswerStore, FileEdge, FileHistory, FileHit,
     FileOwner, FilePoint, FreeSpace, GitHistoryStore, Hotspots, ImpactPage, InstructionCreation,
-    InstructionStore, ItemChange, KeptAnswers, KeptExplanation, LanguageShare, Level2Replacement,
-    MemberRow, NewReview, OutlineNode, PendingReference, PreviousIndex, PreviousState,
-    ProjectCatalog, ProjectOverview, ProjectRepository, ProposalPut, RankedRows, RankingRequest,
-    ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites, ReleaseStore, Replacement,
-    ReportWrite, RetentionStore, ReviewDetail, ReviewStore, SameName, ScanChange, ScanEntry,
-    ScanReport, ScanReportStore, ScopeStore, SearchHit, SimilarHit, SimilarQuery, SimilarityIndex,
-    SnapshotData, SnapshotStore, StatisticsSetup, StatisticsSummary, StoredNames, StoredReferences,
-    StoredSymbol, SymbolDetail, SymbolKey, SymbolLabel, SymbolState, SymbolStates, SyntaxErrorFile,
-    TestHit, TestReachIndex, ToolReportStore, TypeFocus, UntestedPage, UntestedQuery, UnusedCounts,
-    UsageIndex, UsagePage,
+    InstructionStore, ItemChange, KeepOutcome, KeptAnswers, KeptExplanation, LanguageShare,
+    Level2Replacement, MemberRow, NewReview, OutlineNode, PendingReference, PreviousIndex,
+    PreviousState, ProjectCatalog, ProjectOverview, ProjectRepository, ProposalPut, RankedRows,
+    RankingRequest, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites, ReleaseStore,
+    Replacement, ReportWrite, RetentionStore, ReviewDetail, ReviewStore, SameName, ScanChange,
+    ScanEntry, ScanReport, ScanReportStore, ScopeStore, SearchHit, SimilarHit, SimilarQuery,
+    SimilarityIndex, SnapshotData, SnapshotStore, StatisticsSetup, StatisticsSummary, StoredNames,
+    StoredReferences, StoredSymbol, SymbolDetail, SymbolKey, SymbolLabel, SymbolState,
+    SymbolStates, SymbolTarget, SyntaxErrorFile, TestHit, TestReachIndex, ToolReportStore,
+    TypeFocus, UntestedPage, UntestedQuery, UnusedCounts, UsageIndex, UsagePage,
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
@@ -289,6 +290,40 @@ impl ConsentStore for SqliteStore {
 
     fn store_container(&self, grant: &ContainerGrant) -> Result<(), CodedError> {
         ConsentStore::store_container(&*self.of_project(grant.project())?, grant)
+    }
+}
+
+impl AgentExplanationStore for SqliteStore {
+    fn candidates(&self, query: &CandidateQuery<'_>) -> Result<CandidatePage, CodedError> {
+        AgentExplanationStore::candidates(&*self.of_project(query.project)?, query)
+    }
+
+    fn target(
+        &self,
+        snapshot: SnapshotId,
+        symbol: u64,
+    ) -> Result<Option<SymbolTarget>, CodedError> {
+        AgentExplanationStore::target(&*self.of_snapshot(snapshot)?, snapshot, symbol)
+    }
+
+    fn keep(&self, keep: &AgentExplanationToKeep<'_>) -> Result<KeepOutcome, CodedError> {
+        AgentExplanationStore::keep(&*self.of_project(keep.project)?, keep)
+    }
+
+    fn kept(
+        &self,
+        project: ProjectId,
+        target: &SymbolTarget,
+    ) -> Result<Option<AgentExplanation>, CodedError> {
+        AgentExplanationStore::kept(&*self.of_project(project)?, project, target)
+    }
+
+    fn forget(&self, project: ProjectId, target: &SymbolTarget) -> Result<bool, CodedError> {
+        AgentExplanationStore::forget(&*self.of_project(project)?, project, target)
+    }
+
+    fn count(&self, project: ProjectId) -> Result<u32, CodedError> {
+        AgentExplanationStore::count(&*self.of_project(project)?, project)
     }
 }
 

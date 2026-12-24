@@ -16,7 +16,7 @@ use crate::security_tests::{
 use crate::ui_commands::person_name;
 
 /// The headers of a call from the UI of the same origin.
-fn proof(url: &str, token: &str) -> Vec<String> {
+pub(crate) fn proof(url: &str, token: &str) -> Vec<String> {
     let address = url.trim_start_matches(URL_SCHEME);
     vec![
         bearer(token),
