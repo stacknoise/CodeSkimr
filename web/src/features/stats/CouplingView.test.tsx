@@ -94,4 +94,58 @@ describe("the tab Change coupling (ADR 0220)", () => {
     await openCoupling({ ...ANSWER, total: 0, hidden: 0, pairs: [] });
     expect(await screen.findByText(/No pair of files reaches the minimum/)).toBeTruthy();
   });
+
+  describe("from the Git history (ADR 0263)", () => {
+    const GIT = {
+      enabled: true,
+      months: 12,
+      commits: 120,
+      skipped: 3,
+      truncated: false,
+      total: 1,
+      hidden: 1,
+      pairs: [pair("src/Mail.cs", "texts/mail.de.ftl", { shared: 17, changes_a: 41 })],
+    };
+
+    async function openGit() {
+      await openStatsTab(/Change coupling/, {
+        "stats.change_coupling": () => answer(ANSWER),
+        "git_history.coupling": () => answer(GIT),
+      });
+    }
+
+    it("counts commits, offers the source and keeps the scan switches away", async () => {
+      await openGit();
+      expect(await screen.findByText("17 of 41 commits of the less changed file")).toBeTruthy();
+      expect(await screen.findByText("Commits read")).toBeTruthy();
+      expect(await screen.findByRole("combobox", { name: "Source" })).toBeTruthy();
+      expect(screen.queryByText(/Ignore scans after a program update/)).toBeNull();
+    });
+
+    it("asks for the months that are chosen and goes back to the scans on request", async () => {
+      await openGit();
+      fireEvent.change(await screen.findByRole("combobox", { name: "Time span" }), {
+        target: { value: "24" },
+      });
+      await waitFor(() => {
+        const months = fetchMock.mock.calls
+          .filter(([path]) => path === "/api/v1/commands/git_history.coupling")
+          .map(([, init]) => JSON.parse((init as RequestInit).body as string).months);
+        expect(months).toContain(24);
+      });
+      fireEvent.change(await screen.findByRole("combobox", { name: "Source" }), {
+        target: { value: "scan" },
+      });
+      expect(await screen.findByText("37 of 43 scans of the less changed file")).toBeTruthy();
+    });
+
+    it("falls back to the scans when the Git command fails", async () => {
+      await openStatsTab(/Change coupling/, {
+        "stats.change_coupling": () => answer(ANSWER),
+        "git_history.coupling": () => answer({ code: "STO-100" }, 500),
+      });
+      expect(await screen.findByText("37 of 43 scans of the less changed file")).toBeTruthy();
+      expect(screen.queryByRole("combobox", { name: "Source" })).toBeNull();
+    });
+  });
 });

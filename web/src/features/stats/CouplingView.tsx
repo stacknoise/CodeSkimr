@@ -11,6 +11,7 @@ import { sortedBy } from "../../shared/table/sort";
 import { LinkButton } from "../../shared/ui/Button";
 import { cx } from "../../shared/ui/cx";
 import { Pill } from "../../shared/ui/Pill";
+import { SourceSelect } from "./SourceSelect";
 import { Select } from "../../shared/ui/Select";
 import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 import { LanguageSelect } from "../../shared/ui/LanguageSelect";
@@ -22,6 +23,7 @@ import {
   CC_COLUMNS,
   CC_MAX_FILES,
   CC_MINS,
+  CC_MONTHS,
   CC_PAIR_ARROW,
   CC_PERCENT_UNIT,
   CC_PERCENT_SIGN,
@@ -29,14 +31,18 @@ import {
   CC_TONE,
   CC_WINDOWS,
   FOCUSABLE,
+  HOT_SOURCE,
   MS_PER_SECOND,
 } from "./consts";
 import {
+  ccGitOn,
   ccHidden,
   ccMin,
+  ccMonths,
   ccSkipLarge,
   ccSkipUpdates,
   ccSort,
+  ccSource,
   ccWindow,
   currentPair,
   ccSelected,
@@ -45,6 +51,8 @@ import {
   selectCc,
   setCcHidden,
   setCcMin,
+  setCcMonths,
+  setCcSource,
   setCcSkipLarge,
   setCcSkipUpdates,
   setCcWindow,
@@ -52,7 +60,7 @@ import {
 } from "./coupling";
 import { panelWidth } from "./layout";
 import { onSelectKey } from "./selectKey";
-import type { CoupledPair, CouplingAnswer } from "./types";
+import type { CoupledPair, HotSource, ShownCoupling } from "./types";
 import styles from "./CouplingView.module.css";
 import { bindSortToAddress } from "../../shared/table/addressSort";
 
@@ -107,21 +115,56 @@ function NumberField(props: {
   );
 }
 
-function Bar(props: { project: number }) {
+function Period(props: { git: boolean }) {
   return (
-    <div class={styles.bar}>
+    <Show
+      when={props.git}
+      fallback={
+        <NumberField
+          label={I18N_KEYS.STATS_CC_WINDOW_LABEL}
+          values={CC_WINDOWS}
+          current={ccWindow()}
+          option={I18N_KEYS.STATS_HOT_WINDOW_OPTION}
+          onChoose={setCcWindow}
+        />
+      }
+    >
       <NumberField
         label={I18N_KEYS.STATS_CC_WINDOW_LABEL}
-        values={CC_WINDOWS}
-        current={ccWindow()}
-        option={I18N_KEYS.STATS_HOT_WINDOW_OPTION}
-        onChoose={setCcWindow}
+        values={CC_MONTHS}
+        current={ccMonths()}
+        option={I18N_KEYS.STATS_HOT_GIT_WINDOW_OPTION}
+        onChoose={setCcMonths}
       />
+    </Show>
+  );
+}
+
+/** The switches that only the scan variant knows. */
+function ScanSwitches() {
+  return (
+    <>
+      <ToggleSwitch class={styles.field} checked={ccSkipLarge()} onChange={setCcSkipLarge}>
+        {t(I18N_KEYS.STATS_CC_SKIP_LARGE, { count: CC_MAX_FILES })}
+      </ToggleSwitch>
+      <ToggleSwitch class={styles.field} checked={ccSkipUpdates()} onChange={setCcSkipUpdates}>
+        {t(I18N_KEYS.STATS_CC_SKIP_UPDATES)}
+      </ToggleSwitch>
+    </>
+  );
+}
+
+function Bar(props: { project: number; source: HotSource }) {
+  const git = () => props.source === HOT_SOURCE.git;
+  return (
+    <div class={styles.bar}>
+      <SourceSelect offered={ccGitOn()} value={ccSource()} onChange={setCcSource} />
+      <Period git={git()} />
       <NumberField
         label={I18N_KEYS.STATS_CC_MIN_LABEL}
         values={CC_MINS}
         current={ccMin()}
-        option={I18N_KEYS.STATS_CC_MIN_OPTION}
+        option={git() ? I18N_KEYS.STATS_CC_GIT_MIN_OPTION : I18N_KEYS.STATS_CC_MIN_OPTION}
         onChoose={setCcMin}
       />
       <LanguageSelect
@@ -132,12 +175,9 @@ function Bar(props: { project: number }) {
       <ToggleSwitch class={styles.field} checked={ccHidden()} onChange={setCcHidden}>
         {t(I18N_KEYS.STATS_CC_ONLY_HIDDEN)}
       </ToggleSwitch>
-      <ToggleSwitch class={styles.field} checked={ccSkipLarge()} onChange={setCcSkipLarge}>
-        {t(I18N_KEYS.STATS_CC_SKIP_LARGE, { count: CC_MAX_FILES })}
-      </ToggleSwitch>
-      <ToggleSwitch class={styles.field} checked={ccSkipUpdates()} onChange={setCcSkipUpdates}>
-        {t(I18N_KEYS.STATS_CC_SKIP_UPDATES)}
-      </ToggleSwitch>
+      <Show when={!git()}>
+        <ScanSwitches />
+      </Show>
     </div>
   );
 }
@@ -161,14 +201,17 @@ function Card(props: { value: string; label: string; note: string }) {
   );
 }
 
-function Cards(props: { answer: CouplingAnswer }) {
+function Cards(props: { answer: ShownCoupling }) {
   const language = currentLanguage;
+  const git = () => props.answer.source === HOT_SOURCE.git;
   return (
     <div class={styles.kpis}>
       <Card
         label={t(I18N_KEYS.STATS_CC_KPI_PAIRS)}
         value={count(props.answer.total, language())}
-        note={t(I18N_KEYS.STATS_CC_KPI_PAIRS_NOTE, { count: ccMin() })}
+        note={t(git() ? I18N_KEYS.STATS_CC_GIT_KPI_PAIRS_NOTE : I18N_KEYS.STATS_CC_KPI_PAIRS_NOTE, {
+          count: ccMin(),
+        })}
       />
       <Card
         label={t(I18N_KEYS.STATS_CC_KPI_HIDDEN)}
@@ -176,14 +219,21 @@ function Cards(props: { answer: CouplingAnswer }) {
         note={t(I18N_KEYS.STATS_CC_KPI_HIDDEN_NOTE)}
       />
       <Card
-        label={t(I18N_KEYS.STATS_CC_KPI_SCANS)}
+        label={t(git() ? I18N_KEYS.STATS_CC_GIT_KPI_COMMITS : I18N_KEYS.STATS_CC_KPI_SCANS)}
         value={count(props.answer.scans, language())}
-        note={t(I18N_KEYS.STATS_CC_KPI_SCANS_NOTE, { skipped: props.answer.skipped })}
+        note={t(
+          git() ? I18N_KEYS.STATS_CC_GIT_KPI_COMMITS_NOTE : I18N_KEYS.STATS_CC_KPI_SCANS_NOTE,
+          {
+            skipped: props.answer.skipped,
+          },
+        )}
       />
       <Card
         label={t(I18N_KEYS.STATS_CC_KPI_GRAIN)}
-        value={t(I18N_KEYS.STATS_CC_KPI_GRAIN_VALUE)}
-        note={t(I18N_KEYS.STATS_CC_KPI_GRAIN_NOTE)}
+        value={t(
+          git() ? I18N_KEYS.STATS_CC_GIT_KPI_GRAIN_VALUE : I18N_KEYS.STATS_CC_KPI_GRAIN_VALUE,
+        )}
+        note={t(git() ? I18N_KEYS.STATS_CC_GIT_KPI_GRAIN_NOTE : I18N_KEYS.STATS_CC_KPI_GRAIN_NOTE)}
       />
     </div>
   );
@@ -243,14 +293,22 @@ function Row(props: { pair: CoupledPair }) {
   );
 }
 
-function Table(props: { answer: CouplingAnswer }) {
+function Table(props: { answer: ShownCoupling }) {
   bindSortToAddress(CC_TABLE_KEY, ccSort, sortCc);
+  const heads = () =>
+    props.answer.source === HOT_SOURCE.git
+      ? CC_COLUMNS.map((column) =>
+          column.id === CC_COLUMN.shared
+            ? { ...column, label: I18N_KEYS.STATS_CC_GIT_COL_SHARED }
+            : column,
+        )
+      : CC_COLUMNS;
   const shown = () => sortedBy(props.answer.pairs, ccSort(), valueOf, currentLanguage());
   return (
     <table class={styles.table} {...columns.attrs()} aria-label={t(I18N_KEYS.STATS_CC_TABLE_LABEL)}>
       <ColumnWidths columns={columns} />
       <thead>
-        <SortHeads columns={columns} heads={CC_COLUMNS} sort={ccSort()} onSort={sortCc} />
+        <SortHeads columns={columns} heads={heads()} sort={ccSort()} onSort={sortCc} />
       </thead>
       <tbody>
         <For each={shown()}>{(pair) => <Row pair={pair} />}</For>
@@ -259,7 +317,26 @@ function Table(props: { answer: CouplingAnswer }) {
   );
 }
 
-function Details(props: { pair: CoupledPair }) {
+function Recent(props: { pair: CoupledPair; git: boolean }) {
+  return (
+    <>
+      <div class={styles.label}>
+        {t(props.git ? I18N_KEYS.STATS_CC_GIT_DETAIL_RECENT : I18N_KEYS.STATS_CC_DETAIL_RECENT)}
+      </div>
+      <For each={props.pair.recent}>
+        {(scan) => (
+          <div class={styles.recent}>
+            <span class={styles.when}>{moment(scan.created)}</span>
+            <span>{t(I18N_KEYS.STATS_CC_DETAIL_RECENT_LINE, { files: scan.changed })}</span>
+          </div>
+        )}
+      </For>
+    </>
+  );
+}
+
+function Details(props: { pair: CoupledPair; source: HotSource }) {
+  const git = () => props.source === HOT_SOURCE.git;
   return (
     <>
       <SidePanelHead title={`${props.pair.a}${CC_PAIR_ARROW}${props.pair.b}`} code />
@@ -267,7 +344,7 @@ function Details(props: { pair: CoupledPair }) {
         <LinkPill hidden={props.pair.hidden} />
       </div>
       <p class={styles.fact}>
-        {t(I18N_KEYS.STATS_CC_DETAIL_SHARED, {
+        {t(git() ? I18N_KEYS.STATS_CC_GIT_DETAIL_SHARED : I18N_KEYS.STATS_CC_DETAIL_SHARED, {
           shared: props.pair.shared,
           changes: Math.min(props.pair.changes_a, props.pair.changes_b),
         })}
@@ -280,20 +357,12 @@ function Details(props: { pair: CoupledPair }) {
             : I18N_KEYS.STATS_CC_DETAIL_CODE_LINKED,
         )}
       </p>
-      <div class={styles.label}>{t(I18N_KEYS.STATS_CC_DETAIL_RECENT)}</div>
-      <For each={props.pair.recent}>
-        {(scan) => (
-          <div class={styles.recent}>
-            <span class={styles.when}>{moment(scan.created)}</span>
-            <span>{t(I18N_KEYS.STATS_CC_DETAIL_RECENT_LINE, { files: scan.changed })}</span>
-          </div>
-        )}
-      </For>
+      <Recent pair={props.pair} git={git()} />
       <div class={styles.buttons}>
         <Open type={props.pair.type_a} label={I18N_KEYS.STATS_CC_OPEN_A} />
         <Open type={props.pair.type_b} label={I18N_KEYS.STATS_CC_OPEN_B} />
       </div>
-      <p class={styles.note}>{t(I18N_KEYS.STATS_CC_NOTE)}</p>
+      <p class={styles.note}>{t(git() ? I18N_KEYS.STATS_CC_GIT_NOTE : I18N_KEYS.STATS_CC_NOTE)}</p>
     </>
   );
 }
@@ -310,14 +379,14 @@ function Open(props: { type: number | null; label: MessageKey }) {
   );
 }
 
-function Panel() {
+function Panel(props: { source: HotSource }) {
   return (
     <Frame pane={panelWidth} label={t(I18N_KEYS.STATS_CC_DETAIL_TITLE)} sticky>
       <Show
         when={currentPair()}
         fallback={<p class={styles.note}>{t(I18N_KEYS.STATS_CC_DETAIL_SELECT)}</p>}
       >
-        {(pair) => <Details pair={pair()} />}
+        {(pair) => <Details pair={pair()} source={props.source} />}
       </Show>
     </Frame>
   );
@@ -325,19 +394,24 @@ function Panel() {
 
 /** The change coupling of a project (ADR 0220, mock 89): pairs of files that changed in the same
  * scans, with the share of the scans they have in common and whether the code connects them. */
-export function CouplingView(props: { project: number; answer: CouplingAnswer }) {
+export function CouplingView(props: { project: number; answer: ShownCoupling }) {
+  const git = () => props.answer.source === HOT_SOURCE.git;
   const many = createMemo(() => props.answer.pairs.length > 0);
   return (
     <>
-      <p class={styles.subtitle}>{t(I18N_KEYS.STATS_CC_SUBTITLE)}</p>
-      <Bar project={props.project} />
+      <p class={styles.subtitle}>
+        {t(git() ? I18N_KEYS.STATS_CC_GIT_SUBTITLE : I18N_KEYS.STATS_CC_SUBTITLE)}
+      </p>
+      <Bar project={props.project} source={props.answer.source} />
       <Cards answer={props.answer} />
       <Show
         when={many()}
         fallback={
           <p class={styles.empty}>
             {props.answer.scans === 0
-              ? t(I18N_KEYS.STATS_CC_TOO_FEW, { scans: props.answer.scans })
+              ? t(git() ? I18N_KEYS.STATS_CC_GIT_TOO_FEW : I18N_KEYS.STATS_CC_TOO_FEW, {
+                  scans: props.answer.scans,
+                })
               : t(I18N_KEYS.STATS_CC_EMPTY)}
           </p>
         }
@@ -352,7 +426,7 @@ export function CouplingView(props: { project: number; answer: CouplingAnswer })
               })}
             </p>
           </div>
-          <Panel />
+          <Panel source={props.answer.source} />
         </div>
       </Show>
     </>
