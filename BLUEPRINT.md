@@ -1316,6 +1316,7 @@ This is the catalogue of `errors/error-codes.toml` as of 2026-11-21 (`docs/error
 | EDT-202 | `editor_not_found` | No connected editor has this id, or its key was disconnected already (ADR 0261). |
 | EDT-401 | `editor_pairing_code_invalid` | The pairing code is wrong, used, expired or voided; the answer does not say which. Start a new pairing in the app (ADR 0261). |
 | EDT-501 | `too_many_editor_keys` | 16 editors are connected already, which is the most. Disconnect one in the settings, then pair again (ADR 0261). |
+| RVW-101 | `review_scope_invalid` | A review needs a base snapshot and at least one target snapshot that is newer than the base (ADR 0291). Nothing is changed. |
 | RVW-201 | `review_not_found` | No review with this id exists in the project (ADR 0291). |
 | RVW-202 | `review_item_not_found` | The review has no item for this symbol or file (ADR 0291). |
 | RVW-301 | `review_name_taken` | Another review of the project already has this name. Review names are unique within a project (ADR 0291). Nothing is changed. |

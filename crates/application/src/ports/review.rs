@@ -18,7 +18,7 @@ pub struct NewReview {
     pub scope: ReviewScope,
     /// Who makes it.
     pub author: Author,
-    /// The symbols and files to look at, in the order of the review.
+    /// The symbols and files to look at, in the order of the review; one listed twice counts once.
     pub items: Vec<ItemTarget>,
     /// The time of the request.
     pub now: Timestamp,
@@ -58,8 +58,8 @@ pub trait ReviewStore: Send + Sync {
     /// Makes a review with its items, all open.
     ///
     /// # Errors
-    /// `PRJ-201` if the project does not exist, `RVW-301` if another review has the name,
-    /// otherwise a coded failure of the `STO` group.
+    /// `PRJ-201` if the project does not exist, `RVW-101` if the scope has no target or a target
+    /// that is not newer than the base, `RVW-301` if another review has the name, otherwise a coded failure of the `STO` group.
     fn create_review(&self, new: &NewReview) -> Result<ReviewDetail, CodedError>;
 
     /// The reviews of a project, newest first, without their items.

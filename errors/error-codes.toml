@@ -1607,6 +1607,14 @@ description = "16 editors are connected already, which is the most. Disconnect o
 since = "1.1.0"
 
 [[codes]]
+id = "RVW-101"
+name = "review_scope_invalid"
+severity = "error"
+retryable = false
+description = "A review needs a base snapshot and at least one target snapshot that is newer than the base (ADR 0291). Nothing is changed."
+since = "2.0.0"
+
+[[codes]]
 id = "RVW-201"
 name = "review_not_found"
 severity = "error"

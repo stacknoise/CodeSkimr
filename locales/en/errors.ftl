@@ -187,6 +187,7 @@ error-EDT-201 = Too many wrong pairing codes were sent, so connecting editors is
 error-EDT-202 = This editor is not connected (any more).
 error-EDT-401 = The pairing code is wrong or has expired. Request a new code in Settings under "Editors" and enter it in the editor within two minutes.
 error-EDT-501 = 16 editors are connected already, which is the most. Disconnect one in Settings under "Editors", then try again.
+error-RVW-101 = A review needs a base snapshot and at least one newer target snapshot.
 error-RVW-201 = This review does not exist (any more).
 error-RVW-202 = This review has no entry for that symbol or file.
 error-RVW-301 = Another review of this project has this name. Choose a different name.

@@ -1,5 +1,5 @@
--- Schema version 69 (the file number; the version counts the entries of the list): reviews of a
--- change (ADR 0291, stage 1).
+-- Reviews of a change (ADR 0291, stage 1). The file number is 69; the schema version counts the
+-- entries of the list of migrations, and this one is appended at its end.
 --
 -- A review belongs to the project and not to a snapshot: no column here is a foreign key to a
 -- snapshot, so retention and the manual deleting of snapshots do not touch it, and deleting a

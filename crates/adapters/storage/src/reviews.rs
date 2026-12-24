@@ -227,7 +227,17 @@ fn detail_of(conn: &Connection, project: ProjectId, id: ReviewId) -> StorageResu
     })
 }
 
+/// Fails with `RVW-101` unless the scope has a target and every target is newer than the base.
+fn require_scope(scope: &ReviewScope) -> StorageResult<()> {
+    let newer = |target: &SnapshotId| target.get() > scope.base.get();
+    if scope.targets.is_empty() || !scope.targets.iter().all(newer) {
+        return Err(StorageError::ReviewRule(ErrorCode::ReviewScopeInvalid));
+    }
+    Ok(())
+}
+
 fn insert_review(conn: &Connection, new: &NewReview) -> StorageResult<ReviewId> {
+    require_scope(&new.scope)?;
     let project = column_int(new.project.get())?;
     let taken: i64 = conn.query_row(
         sql::REVIEW_NAME_TAKEN,

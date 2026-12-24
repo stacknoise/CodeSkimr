@@ -1837,8 +1837,8 @@ pub const REVIEWS: &str = "SELECT id, project_id, name, base_snapshot, target_sn
     ORDER BY id DESC";
 /// Deletes a review with its items: project, id.
 pub const REVIEW_DELETE: &str = "DELETE FROM review WHERE project_id = ?1 AND id = ?2";
-/// Adds an item that nobody has looked at: review, item kind, target kind, name, parameters.
-pub const REVIEW_ITEM_INSERT: &str = "INSERT INTO review_item (review_id, item_kind, \
+/// Adds an item that nobody has looked at (one that is listed twice is added once): review, item kind, target kind, name, parameters.
+pub const REVIEW_ITEM_INSERT: &str = "INSERT OR IGNORE INTO review_item (review_id, item_kind, \
     target_kind, target_name, target_params, state, freshness) \
     VALUES (?1, ?2, ?3, ?4, ?5, 'open', 'current')";
 /// The items of a review in the order they were added: review.

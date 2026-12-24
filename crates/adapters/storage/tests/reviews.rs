@@ -4,7 +4,7 @@
 #[cfg(test)]
 mod common;
 
-use codeskimr_application::ports::{ItemChange, NewReview, ReviewStore};
+use codeskimr_application::ports::{ItemChange, NewReview, RetentionStore, ReviewStore};
 use codeskimr_domain::{
     AnnotationTarget, Author, ContentHash, Freshness, ItemState, ItemTarget, Loc, ProjectId,
     QualifiedName, RelativePath, ReviewId, ReviewName, ReviewScope, Seen, SnapshotId,
@@ -162,6 +162,57 @@ fn a_name_is_unique_within_a_project_and_a_second_project_may_reuse_it() {
         .unwrap_err();
     assert_eq!(code_of(&err), "RVW-301");
     assert_eq!(store.reviews(project()).unwrap().len(), 1);
+
+    let mut other = new_review("Same", vec![]);
+    other.project = ProjectId::new(2);
+    other.scope.base = SnapshotId::new(5);
+    other.scope.targets = vec![SnapshotId::new(30)];
+    store.create_review(&other).unwrap();
+    assert_eq!(store.reviews(ProjectId::new(2)).unwrap().len(), 1);
+    assert_eq!(store.reviews(project()).unwrap().len(), 1);
+}
+
+#[test]
+fn a_scope_needs_a_target_that_is_newer_than_the_base() {
+    let store = fresh();
+    let mut none = new_review("No target", vec![]);
+    none.scope.targets = vec![];
+    let mut older = new_review("Older target", vec![]);
+    older.scope.targets = vec![SnapshotId::new(10)];
+    for bad in [none, older] {
+        let err = store.create_review(&bad).unwrap_err();
+        assert_eq!(code_of(&err), "RVW-101");
+    }
+    assert!(store.reviews(project()).unwrap().is_empty());
+}
+
+#[test]
+fn an_item_listed_twice_is_one_item() {
+    let store = fresh();
+    let twice = vec![
+        file("a.txt"),
+        file("a.txt"),
+        method("Shop.Price.Round", &[]),
+    ];
+    let made = store.create_review(&new_review("Twice", twice)).unwrap();
+    assert_eq!(made.items.len(), 2);
+}
+
+#[test]
+fn deleting_snapshots_leaves_a_review_alone() {
+    let store = fresh();
+    let id = store
+        .create_review(&new_review("Kept", vec![file("a.txt")]))
+        .unwrap()
+        .review
+        .id;
+    store
+        .change_item(project(), id, &tick(file("a.txt"), None))
+        .unwrap();
+    store.delete_snapshots(project(), &[10, 20]).unwrap();
+    let read = store.review(project(), id).unwrap();
+    assert_eq!(read.items[0].state, ItemState::Checked);
+    assert_eq!(read.review.scope.base, SnapshotId::new(10));
 }
 
 #[test]
@@ -185,7 +236,7 @@ fn an_unknown_review_or_item_has_its_own_code() {
 }
 
 #[test]
-fn deleting_a_review_deletes_its_items() {
+fn deleting_a_review_deletes_its_items_and_frees_its_name() {
     let store = fresh();
     let id = store
         .create_review(&new_review("Gone", vec![file("a.txt")]))

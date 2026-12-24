@@ -189,6 +189,7 @@ export type ErrorCode =
   | "EDT-203"
   | "EDT-401"
   | "EDT-501"
+  | "RVW-101"
   | "RVW-201"
   | "RVW-202"
   | "RVW-301"
@@ -397,6 +398,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "EDT-203": { id: "EDT-203", name: "editor_file_not_found", group: "EDT", class: "not_found", severity: "error", retryable: false, description: "The newest scan of the project holds no file with this path: it was not scanned (left out, new since the scan) or lies outside the sub path of the sub project (ADR 0261).", since: "1.1.0", deprecated: false, messageKey: "error-EDT-203" },
   "EDT-401": { id: "EDT-401", name: "editor_pairing_code_invalid", group: "EDT", class: "permission", severity: "error", retryable: false, description: "The pairing code is wrong, used, expired or voided; the answer does not say which. Start a new pairing in the app (ADR 0261).", since: "1.1.0", deprecated: false, messageKey: "error-EDT-401" },
   "EDT-501": { id: "EDT-501", name: "too_many_editor_keys", group: "EDT", class: "limit", severity: "error", retryable: false, description: "16 editors are connected already, which is the most. Disconnect one in the settings, then pair again (ADR 0261).", since: "1.1.0", deprecated: false, messageKey: "error-EDT-501" },
+  "RVW-101": { id: "RVW-101", name: "review_scope_invalid", group: "RVW", class: "invalid_input", severity: "error", retryable: false, description: "A review needs a base snapshot and at least one target snapshot that is newer than the base (ADR 0291). Nothing is changed.", since: "2.0.0", deprecated: false, messageKey: "error-RVW-101" },
   "RVW-201": { id: "RVW-201", name: "review_not_found", group: "RVW", class: "not_found", severity: "error", retryable: false, description: "No review with this id exists in the project (ADR 0291).", since: "2.0.0", deprecated: false, messageKey: "error-RVW-201" },
   "RVW-202": { id: "RVW-202", name: "review_item_not_found", group: "RVW", class: "not_found", severity: "error", retryable: false, description: "The review has no item for this symbol or file (ADR 0291).", since: "2.0.0", deprecated: false, messageKey: "error-RVW-202" },
   "RVW-301": { id: "RVW-301", name: "review_name_taken", group: "RVW", class: "conflict", severity: "error", retryable: false, description: "Another review of the project already has this name. Review names are unique within a project (ADR 0291). Nothing is changed.", since: "2.0.0", deprecated: false, messageKey: "error-RVW-301" },
