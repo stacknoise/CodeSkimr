@@ -1,9 +1,7 @@
 // A jump from a list of usages lands on the line of the hit: the explorer marks it with a band.
-// `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/explorer-line/.
-import path from "node:path";
-import { addScannedProject, expect, inEachTheme, selectAdd, shot } from "./fixtures";
+// The screen of the manual is taken in ui-showcase.spec.ts, on a project that fills it.
+import { addScannedProject, expect, inEachTheme, selectAdd } from "./fixtures";
 
-const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/explorer-line");
 const SOURCE = [
   "namespace Demo;",
   "",
@@ -33,7 +31,7 @@ const SOURCE = [
 
 inEachTheme(
   "marks the line of a hit after a jump from the usages",
-  async (page, harness, info, theme) => {
+  async (page, harness, _info, theme) => {
     const row = await addScannedProject(page, harness, `explorerline${theme}`, SOURCE);
     await selectAdd(page, row, "Demo");
     await page.keyboard.press("u");
@@ -52,6 +50,5 @@ inEachTheme(
     await expect
       .poll(() => band.evaluate((el) => (el as HTMLElement).style.getPropertyValue("--mark-index")))
       .toBe("5");
-    await shot(page, SHOTS, `line-band-${theme}`, info);
   },
 );

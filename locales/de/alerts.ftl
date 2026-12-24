@@ -91,3 +91,9 @@ waiting-instructions-open = Prüfen
 
 decided-instruction-approved = Anweisung freigegeben { $when }
 decided-instruction-rejected = Anweisung abgelehnt { $when }
+
+other-waiting-line = { $count ->
+    [one] 1 Anweisung wartet in diesem Projekt auf Freigabe
+   *[other] { $count } Anweisungen warten in diesem Projekt auf Freigabe
+}
+other-waiting-open = Öffnen

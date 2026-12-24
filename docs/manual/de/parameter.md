@@ -23,7 +23,7 @@ Die Parameter sind die Einstellungen von CodeSkimr: Grenzen eines Scans, Schwell
 | Welche Datei gewinnt? | Später gewinnt: die Standardwerte, die Benutzerdatei `config.toml`, die Projektdatei `.codeskimr.toml` im gescannten Ordner, die in der App gespeicherten Werte, dann `--set Schlüssel=Wert` auf der Kommandozeile. |
 | Was sagt die Spalte „Gesetzt in“? | Ein Strich heißt der Normalfall: Der Wert lässt sich in der Benutzerdatei `config.toml`, in der Projektdatei `.codeskimr.toml`, auf der Kommandozeile mit `--set Schlüssel=Wert` und in der App (Dialog „Wert ändern“) setzen, und der Wert aus der App gilt ab dem nächsten Start. Nur eine Abweichung davon steht ausgeschrieben da. |
 | Warum ist ein Wert „gesperrt“? | Er ist sicherheitsrelevant (er führt Projektcode aus, schickt Quelltext hinaus, öffnet den lokalen Server oder erlaubt gefährliche Adress-Schemata im Editor-Link) oder er löscht aufbewahrte Daten. Er bleibt in der Konfigurationsdatei. |
-| Warum ändert die Projektdatei einen Wert nicht? | Ein gescanntes Repository darf nicht einschalten, dass eigene Build-Skripte laufen, und keine Schutzgrenze anheben. Die Projektdatei kann die Gruppen Editor-Link, Export, Oberfläche, Stufe 2 und die KI-Erklärung nicht ändern, und die 4 Scan-Grenzen mit „nur senken“ kann sie nur senken. |
+| Warum ändert die Projektdatei einen Wert nicht? | Ein gescanntes Repository darf nicht einschalten, dass eigene Build-Skripte laufen, und keine Schutzgrenze anheben. Die Projektdatei kann die Gruppen Editor-Link, Export, MCP-Log, Oberfläche, Stufe 2 und die KI-Erklärung nicht ändern, und die 4 Scan-Grenzen mit „nur senken“ kann sie nur senken. |
 
 ### Beispiel
 
@@ -216,6 +216,14 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 | `mcp.max_limit` | Höchstzahl der Treffer, die ein Werkzeug für Agenten in einer Antwort liefern darf, egal was der Aufrufer verlangt. | ganze Zahl | `100` | – |
 | `mcp.max_snippet_bytes` | Größter Codeausschnitt in Byte, den die Suche nach ähnlichem Code annimmt. | ganze Zahl | `32768` | – |
 
+## MCP-Log
+
+| Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in (nur Abweichungen) |
+| --- | --- | --- | --- | --- |
+| `mcp_log.keep_count` | Wie viele Aufrufe höchstens im MCP-Log bleiben. Bei mehr werden die ältesten gelöscht. Die Änderung gilt sofort. | ganze Zahl | `10000` | nicht in der Projektdatei; App: gilt sofort |
+| `mcp_log.keep_days` | Wie viele Tage die Aufrufe im MCP-Log bleiben. Ältere Aufrufe werden gelöscht. Die Änderung gilt sofort und wird auch unter „MCP einrichten“ bei „Aufbewahrung“ angezeigt. | ganze Zahl | `7` | nicht in der Projektdatei; App: gilt sofort |
+| `mcp_log.keep_mb` | Wie viel Text in Megabyte das MCP-Log höchstens hält (Parameter, Antworten und Namen der Aufrufe). Bei mehr werden die ältesten Aufrufe gelöscht. Die Änderung gilt sofort. | ganze Zahl | `64` | nicht in der Projektdatei; App: gilt sofort |
+
 ## Oberfläche
 
 | Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in (nur Abweichungen) |
@@ -268,6 +276,7 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 
 | Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in (nur Abweichungen) |
 | --- | --- | --- | --- | --- |
+| `level2.compile_commands` | Wo die Compile-Datenbank eines C- oder C++-Projekts liegt: Dateien unterhalb des Projektordners, mit / als Trenner (out/debug/compile_commands.json), höchstens 8. Sie werden in dieser Reihenfolge vor compile_commands.json und build/compile_commands.json gesucht; die erste vorhandene Datei wird geprüft und im Container verwendet. Wird nur aus der Benutzerdatei und von der Kommandozeile gelesen. | Liste von Texten | leer | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `level2.confirm_window_cooldown_seconds` | Pause in Sekunden, nachdem das Bestätigungsfenster für Stufe 2 vom Bildschirm Projekte aus geöffnet wurde. Während der Pause wird für kein Projekt ein anderes Fenster geöffnet. Wird nur aus der Benutzerdatei und von der Kommandozeile gelesen. | ganze Zahl | `30` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `level2.enabled` | Der Hauptschalter für Stufe 2. Stufe 2 führt die Build-Werkzeuge eines Projekts aus, deshalb ist sie standardmäßig aus, und jedes Projekt braucht Ihre einmalige Bestätigung, bevor ein Indexer startet. Wird nur aus der Benutzerdatei und von der Kommandozeile gelesen. | an oder aus | aus | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `level2.indexer_memory_mb.<indexer>` | Höchster Speicher in Megabyte für einen Indexer, nach seinem Namen (rust-analyzer, scip-dotnet, scip-java, scip-python, scip-typescript). 0 heißt: der Indexer folgt level2.max_memory_mb. Ein großes TypeScript-Projekt braucht weit mehr als die anderen Indexer. Wird nie aus der Projektdatei gelesen. | ganze Zahl | `0` | nicht in der Projektdatei; App: Reiter Analyse, ab nächstem Scan |

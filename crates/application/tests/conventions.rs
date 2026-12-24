@@ -1456,6 +1456,7 @@ mod tests {
                     .map(|target| LayerName::new(*target).expect("layer"))
                     .collect()
             }),
+            level: None,
         }
     }
 

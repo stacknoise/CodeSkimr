@@ -258,7 +258,8 @@ function Row(props: { row: ProjectRow; entry: SnapshotEntry; newest: boolean; pi
   );
 }
 
-/** The button that compares the two ticked snapshots, the older one as the base. */
+/** The button that compares the ticked snapshots: the oldest is the base, the newest the target and
+ * the ones between them join the target (ADR 0278). */
 function CompareTicked(props: {
   row: ProjectRow;
   snapshots: readonly SnapshotEntry[];
@@ -266,15 +267,21 @@ function CompareTicked(props: {
 }) {
   const reason = () =>
     busyReason(props.row.id) ??
-    (props.ticked.length === COMPARE_PICKS
+    (props.ticked.length >= COMPARE_PICKS
       ? undefined
       : t(I18N_KEYS.SCAN_SNAPSHOTS_COMPARE_PICK_TWO));
   const run = () => {
-    const [older, newer] = props.snapshots
+    const [older, ...newer] = props.snapshots
       .filter((entry) => props.ticked.includes(entry.snapshot))
       .sort((a, b) => a.snapshot - b.snapshot);
-    if (older !== undefined && newer !== undefined) {
-      compareScans(props.row.id, older.scan, newer.scan);
+    const last = newer.pop();
+    if (older !== undefined && last !== undefined) {
+      compareScans(
+        props.row.id,
+        older.scan,
+        last.scan,
+        newer.map((entry) => entry.scan),
+      );
     }
   };
   return (

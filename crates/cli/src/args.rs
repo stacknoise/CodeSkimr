@@ -851,6 +851,8 @@ pub struct ChangeFilterArgs {
     pub public_only: bool,
     /// Only symbols with places that no change touches.
     pub only_open: bool,
+    /// Only symbols that an older one of several `--target` snapshots has (ADR 0278).
+    pub in_between: bool,
 }
 
 /// The base of `compare` and `change`: a snapshot, or a state a scan read (ADR 0263).
@@ -897,6 +899,8 @@ pub struct CompareQuery {
     pub base: Option<BaseArg>,
     /// Snapshot id of the newer scan; the newest scan if left out.
     pub newer: Option<u64>,
+    /// More snapshot ids that form one target together with `newer` (ADR 0278).
+    pub more_newer: Vec<u64>,
     /// Print Markdown for a comment on a pull request (`change` only); never with `--json`.
     pub markdown: bool,
     /// The metric changes instead of the changed symbols (`compare --metrics` only).

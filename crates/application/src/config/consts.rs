@@ -32,6 +32,22 @@ pub const ASSIGNMENT: &str = " = ";
 /// Key path prefix of the top level of a table.
 pub const NO_PREFIX: &str = "";
 
+/// Most places of a compilation database that `level2.compile_commands` may name.
+pub const COMPILE_COMMANDS_MAX_ENTRIES: u32 = 8;
+
+/// The separator of the parts of a place in `level2.compile_commands`.
+pub const COMPILE_COMMANDS_SEPARATOR: char = '/';
+
+/// Characters that a place in `level2.compile_commands` must not hold: a backslash and the colon
+/// of a drive.
+pub const COMPILE_COMMANDS_FORBIDDEN: [char; 2] = ['\\', ':'];
+
+/// Parts of a place that name the folder itself or the one above.
+pub const COMPILE_COMMANDS_DOTS: [&str; 2] = [".", ".."];
+
+/// The ending of the name of a compilation database (`level2.compile_commands`).
+pub const COMPILE_COMMANDS_SUFFIX: &str = ".json";
+
 /// Shortest pause after a level 2 run of the browser, in seconds (`level2.ui_cooldown_seconds`).
 /// Fixed limit (ADR 0221): a lower bound that validates a setting.
 pub const UI_COOLDOWN_MIN_SECONDS: u32 = 10;
@@ -55,6 +71,15 @@ pub const MAX_TSCONFIG_DEPTH_LIMIT: u32 = 32;
 /// times lines.
 /// Fixed limit (ADR 0221): the upper bound that validates a setting; the file cannot widen it.
 pub const MAX_COMPARE_LINES_LIMIT: u32 = 10_000;
+/// Most days `mcp_log.keep_days` may name: a year.
+/// Fixed limit (ADR 0221): the upper bound that validates a setting; the file cannot widen it.
+pub const MAX_MCP_LOG_KEEP_DAYS: u32 = 365;
+/// Most calls `mcp_log.keep_count` may name.
+/// Fixed limit (ADR 0221): the upper bound that validates a setting; the file cannot widen it.
+pub const MAX_MCP_LOG_KEEP_COUNT: u32 = 1_000_000;
+/// Most megabytes of text `mcp_log.keep_mb` may name.
+/// Fixed limit (ADR 0221): the upper bound that validates a setting; the file cannot widen it.
+pub const MAX_MCP_LOG_KEEP_MB: u32 = 4_096;
 /// Most symbols `level2.max_created_symbols` may name.
 /// Fixed limit (ADR 0221): the upper bound that validates a setting; the file cannot widen it.
 pub const MAX_CREATED_SYMBOLS_LIMIT: u32 = 10_000_000;
@@ -137,6 +162,12 @@ pub mod keys {
     pub const MCP_CONTEXT_ITEMS_LONG: &str = "mcp.context_items_long";
     /// `snapshots.warn_size_mb`
     pub const WARN_SIZE_MB: &str = "snapshots.warn_size_mb";
+    /// `mcp_log.keep_days`
+    pub const MCP_LOG_KEEP_DAYS: &str = "mcp_log.keep_days";
+    /// `mcp_log.keep_count`
+    pub const MCP_LOG_KEEP_COUNT: &str = "mcp_log.keep_count";
+    /// `mcp_log.keep_mb`
+    pub const MCP_LOG_KEEP_MB: &str = "mcp_log.keep_mb";
     /// `scans.recent_count`
     pub const RECENT_COUNT: &str = "scans.recent_count";
     /// `scans.recent_max`
@@ -310,6 +341,8 @@ pub mod keys {
         "level2.confirm_window_cooldown_seconds";
     /// `level2.ui_cooldown_seconds`
     pub const LEVEL2_UI_COOLDOWN_SECONDS: &str = "level2.ui_cooldown_seconds";
+    /// `level2.compile_commands`
+    pub const LEVEL2_COMPILE_COMMANDS: &str = "level2.compile_commands";
     /// `level2.max_parallel_runs`
     pub const LEVEL2_MAX_PARALLEL_RUNS: &str = "level2.max_parallel_runs";
     /// `server.port`
@@ -347,8 +380,9 @@ pub const LANGUAGE_ID_EXTRA_CHARS: [char; 3] = ['+', '-', '_'];
 /// Tables of the project file that are never read: a scanned repository must not switch on
 /// running its own build scripts (`level2`, ADR 0033, decision 9), allow other URL schemes for
 /// "open in editor" (`editor`), point the server at a folder (`ui`) (ADR 0030, decisions 7, 12) or
-/// lift the size limit of the HTML export (`export`, ADR 0090).
-pub const UNTRUSTED_PROJECT_TABLES: [&str; 4] = ["level2", "editor", "ui", "export"];
+/// lift the size limit of the HTML export (`export`, ADR 0090) or keep the MCP log longer
+/// (`mcp_log`, ADR 0131).
+pub const UNTRUSTED_PROJECT_TABLES: [&str; 5] = ["level2", "editor", "ui", "export", "mcp_log"];
 
 /// Settings that no longer exist and are ignored when a file or flag still sets them, so that an old
 /// user file does not stop the program from starting: `(table, key)`. `budgets.binary_size_mb` was

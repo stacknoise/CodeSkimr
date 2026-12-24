@@ -10,8 +10,8 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::compare::ScanListAnswer;
 use codeskimr_application::compare::{
-    CompareInput, ComparisonAnswer, ComparisonRequest, FilterWanted, MetricsAnswer, MetricsInput,
-    ScanDiffs, change_filter, change_sort,
+    CompareInput, ComparisonAnswer, ComparisonRequest, MetricsAnswer, MetricsInput, ScanDiffs,
+    change_sort,
 };
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{CodeIndex, ProjectRepository};
@@ -93,14 +93,10 @@ fn answer(
         project,
         base: input.base.map(SnapshotId::new),
         target: input.target.map(SnapshotId::new),
+        more_targets: input.more_snapshots(),
+        only_in_between: input.only_in_between,
         with_impact,
-        filter: change_filter(FilterWanted {
-            name: input.name.as_deref(),
-            cause: input.cause.as_deref(),
-            kind: input.kind.as_deref(),
-            public_only: input.public_only,
-            only_open: input.only_open,
-        })?,
+        filter: input.change_filter()?,
         window: None,
         sort: input
             .sort

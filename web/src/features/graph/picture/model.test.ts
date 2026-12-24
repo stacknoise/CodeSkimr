@@ -196,3 +196,29 @@ describe("buildModel", () => {
     expect(buildModel(cyclic).bands[1]?.chips[0]).toMatchObject({ kind: "cycle", count: 2 });
   });
 });
+
+describe("buildModel with levels (ADR 0280)", () => {
+  it("orders the bands by rows, gives them their row and puts the side lane last", () => {
+    const model = buildModel(
+      input({
+        layers: ["Api", "Services", "Data"],
+        levelRows: {
+          rows: [
+            { number: 1, names: ["Api"] },
+            { number: 2, names: ["Services", "Data"] },
+          ],
+          side: [],
+        },
+      }),
+    );
+    expect(model.bands.map((band) => [band.name, band.row, band.side])).toEqual([
+      ["Api", 0, false],
+      ["Services", 1, false],
+      ["Data", 1, false],
+    ]);
+    const lane = buildModel(
+      input({ levelRows: { rows: [{ number: 1, names: ["Api", "Data"] }], side: ["Services"] } }),
+    );
+    expect(lane.bands.map((band) => band.side)).toEqual([false, false, true]);
+  });
+});

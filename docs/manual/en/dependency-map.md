@@ -28,6 +28,7 @@ Open **Dependencies** in the left bar. The level "Layers" and the view "Map" are
 ### Layout
 
 - One box per layer, one row per layer, outer layers on top (the order of your `[[layers]]`). The layer bands have a small gap between them.
+- Layers with the same level (`level` in the `[[layers]]` table, the field "Position" in the editor) stand side by side in one row under a shared band. A layer in the "side lane" (`level = "side"`) stands in a column of its own to the right of all rows. The position changes no rule: a dependency between two layers of one level is a violation if "may use" does not allow it. A layer without a level stands in the row of its place in the list plus one; if another layer already has that row number, both share the row. The preview in the editor shows where each layer lands.
 - The side panel at the right is always there: without a selection it says "Nothing selected" and the map does not jump when you select or clear a box.
 - A line between two boxes means "uses". Its label counts the references behind it.
 - If two layers use each other, the two lines run side by side, each with its own number.
@@ -224,6 +225,7 @@ The switch "View" also offers the **picture** of the layers on the level "Layers
 
 ### Layout
 
+- Layers with the same position (the field "Position" in the editor) stand side by side in one row; a layer in the side lane stands as a column right of all rows. Arrows between layers side by side run level, arrows to the side lane run level or slanted to the column.
 - Every layer is a band, the outermost on top, with its modules as small boxes (name and number of files) and the layers it may use in the head of the band.
 - Between two bands one arrow shows how many references go from one layer to the other. A grey arrow is allowed.
 - A red arrow breaks the layer rule or a rule of the screen **Rules**. It is red when you select it or when **Show** is set to violations only, otherwise it is grey like the allowed ones. It is drawn beside the bands in between if it skips some.

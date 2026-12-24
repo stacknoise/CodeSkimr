@@ -47,6 +47,11 @@ export const GEOMETRY = {
   chipHeight: 24,
   chipGap: 8,
   gapHeight: 72,
+  /** The space between two layers of one row (ADR 0280): wide enough for the number of an arrow. */
+  rowGap: 56,
+  /** The space between the rows and the side lane, and the width of the side lane. */
+  sideGap: 56,
+  sideWidth: 200,
   laneWidth: 56,
   laneStart: 80,
   skipEdge: 34,
@@ -97,3 +102,6 @@ export const SIGN = { left: -1, right: 1 } as const;
 export const LINK = { uses: "uses", usedBy: "usedBy" } as const;
 /** The inset of the text of a chip. */
 export const TEXT_AT = { chip: 12 } as const;
+
+/** The row of a band in the side lane: it stands in none. */
+export const NO_ROW = -1;

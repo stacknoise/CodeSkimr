@@ -67,6 +67,38 @@ fn saved_layers_reach_the_file_and_apply_with_the_next_scan() {
 }
 
 #[test]
+fn the_level_of_a_layer_is_written_and_shown_again() {
+    let fixture = Fixture::installed(None);
+    let project = fixture.scanned();
+    let layers = json!([
+        { "name": "calculation", "namespaces": ["Demo"], "level": 2 },
+        { "name": "web", "namespaces": ["Web"], "level": "side" },
+        { "name": "plain", "namespaces": ["Plain"] }
+    ]);
+    let input = json!({ "project": project, "layers": layers });
+    assert_eq!(
+        fixture.call("layers.set", input),
+        Ok(json!({ "layers": 3 }))
+    );
+    let file = fs::read_to_string(fixture.root.path().join("app").join(PROJECT_FILE)).unwrap();
+    assert!(file.contains("level = 2") && file.contains("level = \"side\""));
+    let shown = fixture
+        .call("layers.get", json!({ "project": project }))
+        .unwrap();
+    assert_eq!(shown["layers"], layers);
+}
+
+#[test]
+fn a_layer_level_of_zero_is_refused_and_the_file_stays() {
+    let fixture = Fixture::installed(None);
+    let project = fixture.scanned();
+    let layers = json!([{ "name": "calculation", "namespaces": ["Demo"], "level": 0 }]);
+    let input = json!({ "project": project, "layers": layers });
+    assert_eq!(fixture.call("layers.set", input), Err("CFG-101"));
+    assert!(!fixture.root.path().join("app").join(PROJECT_FILE).exists());
+}
+
+#[test]
 fn invalid_layers_leave_the_file_alone() {
     let fixture = Fixture::installed(None);
     let project = fixture.scanned();
@@ -74,7 +106,11 @@ fn invalid_layers_leave_the_file_alone() {
         { "name": "a", "namespaces": ["Demo"] },
         { "name": "a", "namespaces": ["Other"] },
     ]);
-    for layers in [twice, json!([{ "name": "a", "namespaces": [] }])] {
+    let shared = json!([
+        { "name": "a", "namespaces": ["Demo"] },
+        { "name": "b", "namespaces": ["Other", "Demo"] },
+    ]);
+    for layers in [twice, shared, json!([{ "name": "a", "namespaces": [] }])] {
         let input = json!({ "project": project, "layers": layers });
         assert_eq!(fixture.call("layers.set", input), Err("CFG-101"));
     }

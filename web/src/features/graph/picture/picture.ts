@@ -5,6 +5,7 @@ import { failed, type Failure } from "../../explorer/failure";
 import type { ModulesData } from "../types";
 import type { LayersData } from "../../layers/types";
 import type { RulesOut } from "../../rules/types";
+import { levelRows } from "../../layers/draft";
 import { COMMAND } from "./consts";
 import { buildModel } from "./model";
 import type { PictureModel } from "./types";
@@ -66,6 +67,7 @@ export async function loadPicture(project: number): Promise<void> {
       setModel(
         buildModel({
           layers: layers.layers.map((layer) => layer.name),
+          levelRows: levelRows(layers.layers),
           owned: Object.fromEntries(layers.layers.map((layer) => [layer.name, layer.namespaces])),
           modules,
           rules,

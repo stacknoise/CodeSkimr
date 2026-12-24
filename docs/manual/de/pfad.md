@@ -6,7 +6,7 @@ Die Seite **Pfad** beantwortet eine Frage: Wie kommt der Code von einem Symbol z
 
 Der Pfad zeigt die kürzeste Kette von einem Symbol zu einem anderen: Wie kommt der Code von hier nach dort? Er folgt Schritt für Schritt den Verweisen, die der Scan gefunden hat: Aufrufen, Lese- und Schreibzugriffen auf Felder und der Verwendung von Typen. Er sagt zu jedem Schritt, wie er verwendet wird und wie sicher er ist.
 
-![Der Pfad von `Basket.Total` nach `Pricing.Price` mit seinem Schritt](../../screenshots/call-path/call-path-petrol.png)
+![Der Pfad zwischen zwei Funktionen mit seinen Schritten](../../screenshots/call-path/call-path-petrol.png)
 
 ### So öffnen
 

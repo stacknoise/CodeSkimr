@@ -213,6 +213,17 @@ fn the_tickets_of_commits_reach_an_agent_without_the_name() {
         .unwrap();
     assert_eq!(listed["tickets"][0]["ticket"], "#5");
     assert_eq!(listed["tickets"][0]["commits"], 1);
+    assert_eq!(
+        listed["without_ticket"], 0,
+        "the only commit names a ticket"
+    );
+    assert_eq!(listed["tickets"][0]["title"], "fix #5");
+    assert_eq!(listed["tickets"][0]["files"], 1);
+    assert_eq!(listed["tickets"][0]["authors"], 1, "the number, not who");
+    assert!(
+        !listed.to_string().contains("Canary"),
+        "no name in the list of tickets"
+    );
     let input = json!({ "project": id, "ticket": "#5" });
     let shown = fixture.call("git_history.ticket", input).unwrap();
     let text = shown.to_string();
@@ -223,6 +234,32 @@ fn the_tickets_of_commits_reach_an_agent_without_the_name() {
     assert_eq!(shown["commits"][0]["files"][0]["path"], "src/a.rs");
     let bad = json!({ "project": id, "ticket": "a b" });
     assert_eq!(fixture.call("git_history.ticket", bad), Err("PRJ-118"));
+}
+
+#[test]
+fn a_project_that_shows_no_author_does_not_count_the_people_of_a_ticket_either() {
+    use codeskimr_application::ports::GitHistoryStore;
+    use codeskimr_domain::{AuthorDisplay, GitHistorySettings, ProjectId};
+
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    with_one_commit(&fixture, id);
+    let store = codeskimr_storage::SqliteStore::open(
+        &fixture.locations.database(),
+        std::num::NonZeroU32::MIN,
+    )
+    .unwrap();
+    let off = GitHistorySettings {
+        enabled: true,
+        display: AuthorDisplay::Off,
+        ..GitHistorySettings::default()
+    };
+    store.store_git_settings(ProjectId::new(id), &off).unwrap();
+    let listed = fixture
+        .call("git_history.tickets", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(listed["tickets"][0]["authors"], serde_json::Value::Null);
+    assert_eq!(listed["tickets"][0]["files"], 1, "files are not people");
 }
 
 #[test]

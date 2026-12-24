@@ -72,6 +72,11 @@ pub struct ComparisonRequest {
     pub base: Option<SnapshotId>,
     /// The newer scan; `None` takes the newest.
     pub target: Option<SnapshotId>,
+    /// More snapshots that form one target together with `target` (ADR 0278); empty for the
+    /// comparison of two snapshots.
+    pub more_targets: Vec<SnapshotId>,
+    /// Keep only the symbols that an older one of the target snapshots has (ADR 0278).
+    pub only_in_between: bool,
     /// Whether to read the usages of the symbols a change can break. Without them the answer is
     /// the plain comparison, which costs no usage reads.
     pub with_impact: bool,
@@ -83,6 +88,32 @@ pub struct ComparisonRequest {
     /// How the lists are sorted before they are cut (ADR 0205); `None` keeps the order of file,
     /// name and id.
     pub sort: Option<ChangeSort>,
+}
+
+impl CompareInput {
+    /// The further target snapshots as ids (ADR 0278).
+    #[must_use]
+    pub fn more_snapshots(&self) -> Vec<SnapshotId> {
+        self.more_targets
+            .iter()
+            .copied()
+            .map(SnapshotId::new)
+            .collect()
+    }
+
+    /// The filter the input names.
+    ///
+    /// # Errors
+    /// `API-101` for a cause or a kind that is not known.
+    pub fn change_filter(&self) -> Result<ChangeFilter, CodedError> {
+        change_filter(FilterWanted {
+            name: self.name.as_deref(),
+            cause: self.cause.as_deref(),
+            kind: self.kind.as_deref(),
+            public_only: self.public_only,
+            only_open: self.only_open,
+        })
+    }
 }
 
 /// The filter as a surface names it, in labels and text: `codeskimr change --match TEXT --cause ...`,
@@ -296,6 +327,9 @@ pub struct ScanComparison {
     pub layers: LayerChanges,
     /// The usages a change hits; `None` if the request did not ask for them.
     pub impact: Option<Impact>,
+    /// The qualified names of the symbols of the list that are only in an older chosen snapshot
+    /// and not in the newest one (ADR 0278); empty for one target.
+    pub in_between: Vec<String>,
 }
 
 impl ScanComparison {
@@ -325,6 +359,12 @@ pub struct CompareInput {
     /// Snapshot id of the newer scan; the newest scan if left out.
     #[serde(default)]
     pub target: Option<u64>,
+    /// More snapshots that form one target together with `target` (ADR 0278).
+    #[serde(default)]
+    pub more_targets: Vec<u64>,
+    /// Only the symbols that an older one of the target snapshots has (ADR 0278).
+    #[serde(default)]
+    pub only_in_between: bool,
     /// Text that the qualified name contains, ignoring case (#826).
     #[serde(default)]
     pub name: Option<String>,

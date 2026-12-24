@@ -29,6 +29,7 @@ use crate::freshness::FolderFreshness;
 use crate::instruction_service::instruction_service;
 use crate::job_mirror::RegisteredScans;
 use crate::locations::Locations;
+use crate::mcp_log_keep::keep_source;
 use crate::mcp_recorder::McpRecorder;
 use crate::principal;
 use crate::project_ref::resolve;
@@ -75,7 +76,7 @@ pub fn run(
         return Err(CodedError::new(ErrorCode::ProjectNotScanned));
     }
     let messages = Arc::new(Messages::load().map_err(CodedError::caused_by)?);
-    let recorder = McpRecorder::start(store.clone());
+    let recorder = McpRecorder::start(store.clone(), keep_source(locations, &config));
     let tools = project_tools(store, &config, (locations, &messages), project)?;
     let server = McpServer::new(tools, &messages, principal::remote_client())?
         .with_profile(profile_of(args))
@@ -224,7 +225,7 @@ fn http_service_over(
         running,
         limits,
     };
-    let recorder = McpRecorder::start(store.clone());
+    let recorder = McpRecorder::start(store.clone(), keep_source(locations, config));
     let tools = unscoped_tools(store, config, wiring, (events, secrets))?;
     let server = McpServer::new(tools, &messages, principal::remote_client())?
         .with_observer(recorder, McpTransport::Http);

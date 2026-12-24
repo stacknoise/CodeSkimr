@@ -123,6 +123,8 @@ The usages and the impact are then preliminary and may be incomplete or contain 
 
 Once level 2 has run for a file, its hits are verified and sorted first; files it did not cover (or that changed afterwards) stay unchecked, so a project can show both.
 
+**Rust without `Cargo.toml`.** Level 1 reads the packages of a Rust project from its `Cargo.toml` files and treats an import from any other name (`use tree_sitter::Node`) as one from a library, whose types are not mistaken for yours. If the scan holds no `Cargo.toml` (for example only a sub-folder of the project), the packages are unknown and no import counts as one from a library: a name that your project also declares then stays open and may show as a presumed hit. Scan the folder with its `Cargo.toml` for the sharper result.
+
 ## Same knowledge elsewhere
 
 MCP offers the same data to code agents with the same distinction ([MCP setup](mcp.md)). The usages walk follows these rules: a reference is listed once, a symbol reached before is not walked again (so cycles end), references end at the symbol that contains the occurrence (the usages of a type do not include those of its members; ask for the members separately), and references from tests count only when asked, except in the impact, which always includes them.

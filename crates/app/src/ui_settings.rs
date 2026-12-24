@@ -16,11 +16,11 @@ use codeskimr_application::config::{Config, ConfigLayer, LayerSource, MAX_INDEXE
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
-    HEADER_LANGUAGE_CHOICES, UI_EDIT_CHOICE_KEYS, UI_EDIT_LEVEL2_KEYS, UI_EDIT_LEVEL2_START_KEYS,
-    UI_EDIT_LIST_KEYS, UI_EDIT_LOCKED_KEYS, UI_EDIT_SCAN_TABLES, UI_EDIT_START_TABLES,
-    UI_KEY_SEPARATOR, UI_LAYER_ASSIGN, UI_LAYER_HEADER, UI_LAYER_NEWLINE, UI_LAYER_TABLE,
-    UI_LIST_MAX_ENTRIES, UI_LIST_MAX_ENTRY_CHARS, UI_SETTINGS_FILE, UI_SETTINGS_MAX_BYTES,
-    UI_TEXT_LIST_KEY,
+    EDIT_NOW, EDIT_SCAN, EDIT_START, HEADER_LANGUAGE_CHOICES, UI_EDIT_CHOICE_KEYS,
+    UI_EDIT_LEVEL2_KEYS, UI_EDIT_LEVEL2_START_KEYS, UI_EDIT_LIST_KEYS, UI_EDIT_LOCKED_KEYS,
+    UI_EDIT_NOW_TABLES, UI_EDIT_SCAN_TABLES, UI_EDIT_START_TABLES, UI_KEY_SEPARATOR,
+    UI_LAYER_ASSIGN, UI_LAYER_HEADER, UI_LAYER_NEWLINE, UI_LAYER_TABLE, UI_LIST_MAX_ENTRIES,
+    UI_LIST_MAX_ENTRY_CHARS, UI_SETTINGS_FILE, UI_SETTINGS_MAX_BYTES, UI_TEXT_LIST_KEY,
 };
 
 /// A value the UI saves for a setting: a switch, a number, a list of texts or one word of a choice.
@@ -59,8 +59,22 @@ enum Kind {
 pub enum Applies {
     /// Every scan, check and export reads the files again, so it counts from the next one.
     Scan,
+    /// The running program reads the value again at every use, so it counts at once.
+    Now,
     /// The running program read the value when it started, so it counts from the next start.
     Start,
+}
+
+impl Applies {
+    /// The word `settings.effective` uses for it.
+    #[must_use]
+    pub const fn edit_word(self) -> &'static str {
+        match self {
+            Self::Scan => EDIT_SCAN,
+            Self::Start => EDIT_START,
+            Self::Now => EDIT_NOW,
+        }
+    }
 }
 
 impl Kind {
@@ -151,7 +165,9 @@ pub fn editable(key: &str) -> Option<Editable> {
         return None;
     }
     let table = key.split(UI_KEY_SEPARATOR).next()?;
-    let applies = if UI_EDIT_SCAN_TABLES.contains(&table) || UI_EDIT_LEVEL2_KEYS.contains(&key) {
+    let applies = if UI_EDIT_NOW_TABLES.contains(&table) {
+        Applies::Now
+    } else if UI_EDIT_SCAN_TABLES.contains(&table) || UI_EDIT_LEVEL2_KEYS.contains(&key) {
         Applies::Scan
     } else if UI_EDIT_START_TABLES.contains(&table) || UI_EDIT_LEVEL2_START_KEYS.contains(&key) {
         Applies::Start
@@ -553,6 +569,9 @@ mod tests {
             editable("explain.flow.max_nodes").unwrap().applies,
             Applies::Start
         );
+        for key in ["mcp_log.keep_days", "mcp_log.keep_count", "mcp_log.keep_mb"] {
+            assert_eq!(editable(key).unwrap().applies, Applies::Now, "{key}");
+        }
         assert!(editable("level2.enabled").is_none());
         assert_eq!(
             editable("level2.min_mapped").unwrap().applies,

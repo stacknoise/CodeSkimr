@@ -17,7 +17,7 @@ The tab "Scan" of the project page lists the latest scans and the kept snapshots
 
 ## Impact
 
-The tab "Impact" shows which symbols changed between two snapshots and which places in the code this hits. It is the view for the question what breaks when you take a change over.
+The tab "Impact" shows which symbols changed between two snapshots and which places in the code this hits. It is the view for the question what breaks when you take a change over. If you ticked several newer snapshots in the snapshot list, the tab shows the impact of the combined target; the places are read in the older snapshot as before.
 
 ### How to open
 
@@ -144,7 +144,7 @@ In the screen "Change" choose the tab **Metrics**.
 
 ### Layout
 
-The tab "Metrics" answers a second question with the same two snapshots: which objects got worse by their metrics and which got better. It looks at objects that exist in both snapshots (the same key as in the comparison); new and removed objects stay in the tab "Comparison". The four figures count the objects that got worse, the ones that got better, the ones that did not move and the ones that cannot be compared (new and removed).
+The tab "Metrics" answers a second question with the same two snapshots: which objects got worse by their metrics and which got better. It looks at objects that exist in both snapshots (the same key as in the comparison); new and removed objects stay in the tab "Comparison". The four figures count the objects that got worse, the ones that got better, the ones that did not move and the ones that cannot be compared (new and removed). If you ticked several newer snapshots in the snapshot list, the tab uses the combined target: an object counts if any of those snapshots has it, and the newest snapshot wins.
 
 A metric counts as moved only from a threshold, so that a change of one line is not a decline: complexity from 2, maintainability index from 5 points, coupling out from 2, stability from 100 per mille, and lines only when the object grew by 20 or more (settings `compare.metric_*`). A move that crosses the bound of the rating (for example complexity from "ok" to "poor") is marked "past the limit" or "back under the limit" and ranks first. An object can be on both sides, when one of its metrics got worse and another got better.
 

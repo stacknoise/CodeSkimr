@@ -354,6 +354,8 @@ mod tests {
             project: PROJECT,
             base,
             target,
+            more_targets: Vec::new(),
+            only_in_between: false,
             with_impact: impact,
             filter: ChangeFilter::default(),
             window: None,
@@ -385,6 +387,58 @@ mod tests {
         assert_eq!(changed, vec!["App.Adapter", "App.Body", "App.Sig"]);
         assert!(answer.impact.is_none(), "no impact unless asked for");
         assert!(!answer.is_cut());
+    }
+
+    #[test]
+    fn several_targets_are_compared_as_one_and_name_what_was_only_in_between() {
+        let mut request = ask(Some(OLD), Some(NEW), false);
+        request.more_targets = vec![MID];
+        let answer = comparer(&world(), LIMITS).compare(&request).unwrap();
+        assert_eq!((answer.base.snapshot, answer.target.snapshot), (OLD, NEW));
+        assert_eq!(answer.added.total, 6, "the five of the newest and Gone");
+        assert_eq!(answer.in_between, vec!["App.Gone".to_owned()]);
+        assert!(
+            !answer
+                .removed
+                .items
+                .iter()
+                .any(|fact| fact.qualified_name.as_str() == "App.Gone")
+        );
+    }
+
+    #[test]
+    fn the_filter_in_between_keeps_only_what_an_older_target_alone_has() {
+        let mut request = ask(Some(OLD), Some(NEW), false);
+        request.more_targets = vec![MID];
+        request.only_in_between = true;
+        let answer = comparer(&world(), LIMITS).compare(&request).unwrap();
+        assert_eq!(names(&answer.added.items), vec!["App.Gone"]);
+        assert_eq!(answer.added.total, 1);
+        assert_eq!(answer.removed.total + answer.changed.total, 0);
+        assert_eq!(answer.in_between, vec!["App.Gone".to_owned()]);
+    }
+
+    #[test]
+    fn the_filter_in_between_needs_several_targets() {
+        let mut request = ask(Some(OLD), Some(NEW), false);
+        request.only_in_between = true;
+        let error = comparer(&world(), LIMITS).compare(&request).unwrap_err();
+        assert_eq!(error.code(), ErrorCode::RequestInvalid);
+    }
+
+    #[test]
+    fn one_target_names_nothing_in_between() {
+        let answer = comparer(&world(), LIMITS)
+            .compare(&ask(Some(OLD), Some(NEW), false))
+            .unwrap();
+        assert_eq!(answer.in_between, Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_further_target_that_is_not_newer_than_the_base_gives_cmp_101() {
+        let mut request = ask(Some(MID), Some(NEW), false);
+        request.more_targets = vec![OLD];
+        assert!(comparer(&world(), LIMITS).compare(&request).is_err());
     }
 
     #[test]
@@ -586,6 +640,48 @@ mod tests {
         let status: Vec<UsageStatus> = moved.usages.items.iter().map(|u| u.status).collect();
         assert_eq!(status, vec![UsageStatus::Adapted, UsageStatus::NotTouched]);
         assert!(answer.moved.items.iter().any(|one| one.by_shape));
+    }
+
+    /// With several targets a moved symbol is looked up in the target snapshot it comes from
+    /// (ADR 0278): `New.Moved` is only in `MID`, so its usages are read there.
+    #[test]
+    fn a_moved_symbol_of_an_older_target_is_read_in_the_snapshot_it_comes_from() {
+        let mut world = world();
+        let function = |id: u64, name: &str| SymbolFact {
+            kind: SymbolKind::Function,
+            ..fact(id, name, "void Moved()", "m")
+        };
+        for (snapshot, moved) in [
+            (OLD, function(6, "Old.Moved")),
+            (MID, function(17, "New.Moved")),
+        ] {
+            world.source.facts.get_mut(&snapshot).unwrap().push(moved);
+        }
+        world
+            .usages
+            .of
+            .insert(6, vec![(4, "src/c.cs"), (9, "src/z.cs")]);
+        world.usages.of.insert(17, vec![(4, "src/c.cs")]);
+        let mut request = ask(Some(OLD), Some(NEW), true);
+        request.more_targets = vec![MID];
+        let answer = comparer(&world, LIMITS).compare(&request).unwrap();
+        let impact = answer
+            .impact
+            .expect("the usages are read with several targets");
+        let moved = impact
+            .symbols
+            .items
+            .iter()
+            .find(|one| one.subject.symbol.qualified_name.as_str() == "Old.Moved")
+            .expect("the move is an impact subject");
+        let status: Vec<UsageStatus> = moved.usages.items.iter().map(|u| u.status).collect();
+        assert_eq!(status, vec![UsageStatus::Adapted, UsageStatus::NotTouched]);
+        let asked = world.usages.asked.lock().unwrap().clone();
+        assert!(
+            asked
+                .iter()
+                .any(|(snapshot, symbol, _)| (*snapshot, *symbol) == (MID, 17))
+        );
     }
 
     /// The rule `orders` links the TypeScript callers 6 and 5 to the provider 2 (`App.Sig`).
@@ -1052,6 +1148,7 @@ mod tests {
 
     fn metrics_request(include_tests: bool) -> MetricsRequest {
         MetricsRequest {
+            more_targets: Vec::new(),
             project: PROJECT,
             base: None,
             target: None,
@@ -1077,6 +1174,53 @@ mod tests {
         assert_eq!(named(&answer.worse.items), vec!["App.Slow"]);
         assert_eq!(named(&answer.better.items), vec!["App.Fast"]);
         assert_eq!(answer.looked_at, 3, "the test file is left out");
+    }
+
+    #[test]
+    fn several_targets_are_measured_as_one_combined_state() {
+        let mut world = world();
+        let facts = |list: &[(&str, f64, f64)]| -> Vec<MetricFact> {
+            list.iter()
+                .map(|(name, cc, mi)| metric_fact(name, "src/a.cs", *cc, *mi))
+                .collect()
+        };
+        world.source.metrics.insert(
+            OLD,
+            facts(&[("App.Slow", 6.0, 71.0), ("App.Dropped", 5.0, 70.0)]),
+        );
+        world
+            .source
+            .metrics
+            .insert(MID, facts(&[("App.Dropped", 20.0, 40.0)]));
+        world
+            .source
+            .metrics
+            .insert(NEW, facts(&[("App.Slow", 14.0, 58.0)]));
+        let request = MetricsRequest {
+            base: Some(OLD),
+            target: Some(NEW),
+            more_targets: vec![MID],
+            ..metrics_request(false)
+        };
+        let answer = comparer(&world, LIMITS).compare_metrics(&request).unwrap();
+        let mut worse = named(&answer.worse.items);
+        worse.sort_unstable();
+        worse.dedup();
+        assert_eq!(worse, vec!["App.Dropped", "App.Slow"]);
+        assert_eq!(answer.target.snapshot, NEW);
+        assert_eq!(answer.looked_at, 2);
+    }
+
+    #[test]
+    fn the_wire_request_hands_the_further_targets_on() {
+        use codeskimr_application::compare::{MetricsWanted, metrics_request};
+        let more = [MID];
+        let wanted = MetricsWanted {
+            more_targets: &more,
+            ..MetricsWanted::default()
+        };
+        let request = metrics_request(PROJECT, (Some(OLD), Some(NEW)), wanted).unwrap();
+        assert_eq!(request.more_targets, vec![MID]);
     }
 
     #[test]

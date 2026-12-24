@@ -7,6 +7,7 @@
 //! between is reported as `CMP-201` and never as a half answer.
 
 pub mod base;
+mod combine;
 mod critical;
 mod impact;
 mod layers;
@@ -20,7 +21,9 @@ mod wire;
 use std::sync::Arc;
 
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{AnnotationKind, Comparison, ProjectId, SnapshotId, compare_symbols};
+use codeskimr_domain::{
+    AnnotationKind, Comparison, ProjectId, SnapshotId, SymbolFact, compare_symbols,
+};
 
 use crate::bridge_uses::BridgeSource;
 use crate::config::Compare;
@@ -139,48 +142,71 @@ impl ScanComparer {
     /// change can break, as adapted or not touched.
     ///
     /// # Errors
-    /// `CMP-201` if a scan is not retained or there is no scan to compare with, `CMP-101` if the
-    /// base is not older than the target, `CMP-301` if the scans used different naming rules (a
-    /// full scan makes them comparable), or a failure of the `STO` group.
+    /// `API-101` for the filter in between without further targets, `CMP-201` if a scan is not
+    /// retained or there is no scan to compare with, `CMP-101` if the base is not older than the
+    /// target, `CMP-301` if the scans used different naming rules (a full scan makes them
+    /// comparable), or a failure of the `STO` group.
     pub fn compare(&self, request: &ComparisonRequest) -> Result<ScanComparison, CodedError> {
-        let history = self.ports.index.scan_history(request.project)?;
-        let (base, target) = select::choose(&history, (request.base, request.target))?;
-        self.check_rules(base.snapshot, target.snapshot)?;
+        if request.only_in_between && request.more_targets.is_empty() {
+            return Err(CodedError::new(ErrorCode::RequestInvalid));
+        }
+        let (base, targets) = self.choose_checked(request)?;
+        let target = targets.first().cloned().ok_or_else(select::no_scan)?;
+        let combined = self.combined_target(&targets)?;
         let comparison = compare_symbols(
             &self.ports.source.comparison_facts(base.snapshot)?,
-            &self.ports.source.comparison_facts(target.snapshot)?,
+            &combined.facts,
         );
-        let filtered = comparison.filtered(&request.filter);
-        let kept = match request.sort {
-            Some(sort) => filtered.sorted(sort),
-            None => filtered,
-        };
+        let kept = kept_part(request, &comparison, &combined);
         let window = request.window.unwrap_or_else(|| self.limits.first_window());
-        let impact = request
-            .with_impact
-            .then(|| {
-                let view = self.ports.bridges.view_of(request.project, base.snapshot)?;
-                impact::read(
-                    (&*self.ports.usages, &*self.ports.index, &view),
-                    (base.snapshot, target.snapshot),
-                    (&comparison, &kept),
-                    impact::ImpactAsk {
-                        window: &window,
-                        only_open: request.filter.only_open,
-                        sort: request.sort,
-                    },
-                )
-            })
-            .transpose()?;
+        let origins = combined.snapshots_of(&targets);
+        let impact = self.impact_of(request, (&base, &origins), (&comparison, &kept), &window)?;
         let layers = self.layer_changes(base.snapshot, target.snapshot)?;
         let critical = self.critical(request.project, &comparison)?;
-        self.still_retained(request.project, (base.snapshot, target.snapshot))?;
+        let snapshots = targets.iter().map(|entry| entry.snapshot);
+        self.still_retained(request.project, snapshots.chain([base.snapshot]))?;
+        let in_between = in_between_names(&combined, &comparison);
         Ok(answer(
             request.project,
             (base, target),
             (kept, &window),
-            (layers, critical, impact),
+            (layers, critical, impact, in_between),
         ))
+    }
+
+    /// The symbols of the chosen target snapshots as one state (ADR 0278), newest first.
+    fn combined_target(&self, targets: &[ScanEntry]) -> Result<combine::Combined, CodedError> {
+        let lists = targets
+            .iter()
+            .map(|entry| self.ports.source.comparison_facts(entry.snapshot))
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(combine::combine(lists))
+    }
+
+    /// The usages a change hits, if the request asks for them. They are read in the base snapshot;
+    /// a symbol that moved is looked up in the target snapshot it comes from (ADR 0278).
+    fn impact_of(
+        &self,
+        request: &ComparisonRequest,
+        (base, targets): (&ScanEntry, &impact::TargetSnapshots),
+        (comparison, kept): (&Comparison, &Comparison),
+        window: &ListWindow,
+    ) -> Result<Option<Impact>, CodedError> {
+        if !request.with_impact {
+            return Ok(None);
+        }
+        let view = self.ports.bridges.view_of(request.project, base.snapshot)?;
+        impact::read(
+            (&*self.ports.usages, &*self.ports.index, &view),
+            (base.snapshot, targets),
+            (comparison, kept),
+            impact::ImpactAsk {
+                window,
+                only_open: request.filter.only_open,
+                sort: request.sort,
+            },
+        )
+        .map(Some)
     }
 
     /// `CMP-301` unless both scans named their symbols by the same rules.
@@ -215,15 +241,15 @@ impl ScanComparer {
         Ok(critical::touched(&marks, comparison))
     }
 
-    /// `CMP-201` if retention removed one of the scans while they were read.
+    /// `CMP-201` if retention removed one of the snapshots while they were read.
     fn still_retained(
         &self,
         project: ProjectId,
-        (base, target): (SnapshotId, SnapshotId),
+        snapshots: impl Iterator<Item = SnapshotId>,
     ) -> Result<(), CodedError> {
         let history = self.ports.index.scan_history(project)?;
         let kept = |wanted: SnapshotId| history.iter().any(|entry| entry.snapshot == wanted);
-        if kept(base) && kept(target) {
+        if snapshots.into_iter().all(kept) {
             Ok(())
         } else {
             Err(CodedError::new(ErrorCode::SnapshotNotFound))
@@ -231,12 +257,53 @@ impl ScanComparer {
     }
 }
 
+/// The part of the difference the filter and the sort keep; with `only_in_between` only the symbols
+/// that an older one of the target snapshots has (ADR 0278).
+fn kept_part(
+    request: &ComparisonRequest,
+    comparison: &Comparison,
+    combined: &combine::Combined,
+) -> Comparison {
+    let mut filtered = comparison.filtered(&request.filter);
+    if request.only_in_between {
+        let between = |fact: &SymbolFact| combined.in_between.contains(&fact.identity());
+        filtered.added.retain(between);
+        filtered.removed.clear();
+        filtered.changed.retain(|matched| between(&matched.target));
+        filtered.moved.retain(|matched| between(&matched.target));
+    }
+    match request.sort {
+        Some(sort) => filtered.sorted(sort),
+        None => filtered,
+    }
+}
+
+/// The names of the symbols of the comparison that were only in between (ADR 0278).
+fn in_between_names(combined: &combine::Combined, comparison: &Comparison) -> Vec<String> {
+    let symbols = comparison
+        .added
+        .iter()
+        .chain(comparison.changed.iter().map(|matched| &matched.target));
+    let mut names: Vec<String> = symbols
+        .filter(|fact| combined.in_between.contains(&fact.identity()))
+        .map(|fact| fact.qualified_name.as_str().to_owned())
+        .collect();
+    names.sort();
+    names.dedup();
+    names
+}
+
 /// The answer over the symbols the filter kept, with every list cut to the window.
 fn answer(
     project: ProjectId,
     (base, target): (ScanEntry, ScanEntry),
     (comparison, window): (Comparison, &ListWindow),
-    (layers, critical, impact): (LayerChanges, Vec<CriticalChange>, Option<Impact>),
+    (layers, critical, impact, in_between): (
+        LayerChanges,
+        Vec<CriticalChange>,
+        Option<Impact>,
+        Vec<String>,
+    ),
 ) -> ScanComparison {
     let ListWindow { offset, limit, .. } = *window;
     ScanComparison {
@@ -250,5 +317,6 @@ fn answer(
         critical,
         layers,
         impact,
+        in_between,
     }
 }

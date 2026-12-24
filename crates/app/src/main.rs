@@ -115,6 +115,7 @@ mod login_jobs;
 mod mcp;
 #[cfg(test)]
 mod mcp_http_tests;
+mod mcp_log_keep;
 mod mcp_recorder;
 mod mcp_stats_cli;
 #[cfg(test)]
@@ -155,6 +156,8 @@ mod review_ai_tests;
 mod rules_check;
 mod run;
 mod running;
+#[cfg(test)]
+mod rust_manifest_tests;
 mod scan;
 mod scan_compare;
 mod scan_lock;

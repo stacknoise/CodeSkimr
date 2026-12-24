@@ -28,6 +28,7 @@ Die Karte zeigt jede Schicht als Kasten und jede Abhängigkeit zwischen Schichte
 ### Aufbau
 
 - Ein Kasten je Schicht, eine Zeile je Schicht, äußere Schichten oben (die Reihenfolge Ihrer `[[layers]]`). Zwischen den Schichtbändern ist ein kleiner Abstand.
+- Schichten mit gleicher Ebene (`level` in der `[[layers]]`-Tabelle, im Editor das Feld „Lage“) stehen nebeneinander in einer Zeile unter einem gemeinsamen Band. Eine Schicht in der „Seitenspur“ (`level = "side"`) steht in einer eigenen Spalte rechts neben allen Zeilen. Die Lage ändert keine Regel: Eine Abhängigkeit zwischen zwei Schichten derselben Ebene ist ein Verstoß, wenn „darf nutzen“ sie nicht erlaubt. Eine Schicht ohne Angabe steht in der Zeile ihres Platzes in der Liste plus eins; trägt eine andere Schicht schon diese Zeilennummer, teilen sich beide die Zeile. Die Vorschau im Editor zeigt, wo jede Schicht landet.
 - Das Seitenpanel rechts ist immer da: Ohne Auswahl steht dort „Nichts ausgewählt“, und die Karte springt beim Auswählen oder Abwählen nicht mehr.
 - Eine Linie zwischen zwei Kästen heißt „nutzt“. Ihre Beschriftung zählt die Verweise dahinter.
 - Nutzen sich zwei Schichten gegenseitig, laufen die beiden Linien nebeneinander, jede mit eigener Zahl.
@@ -224,6 +225,7 @@ Der Umschalter „Ansicht“ bietet auf der Ebene „Schichten“ auch das **Bil
 
 ### Aufbau
 
+- Schichten derselben Lage (Feld „Lage“ im Editor) stehen nebeneinander in einer Reihe; eine Schicht in der Seitenspur steht als Spalte rechts neben allen Reihen. Pfeile zwischen nebeneinander stehenden Schichten laufen waagerecht, Pfeile zur Seitenspur schräg oder waagerecht zur Spalte.
 - Jede Schicht ist ein Band, die äußerste oben, mit ihren Modulen als kleinen Kästen (Name und Zahl der Dateien) und den Schichten, die sie nutzen darf, im Kopf des Bands.
 - Zwischen zwei Bändern zeigt ein Pfeil, wie viele Verweise von der einen Schicht zur anderen gehen. Ein grauer Pfeil ist erlaubt.
 - Ein roter Pfeil verletzt die Schichtregel oder eine Regel der Seite **Regeln**. Er ist rot, wenn Sie ihn wählen oder **Zeigen** auf nur Verstöße steht, sonst grau wie die erlaubten. Überspringt er Bänder, läuft er neben den Bändern dazwischen.

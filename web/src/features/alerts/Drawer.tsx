@@ -24,6 +24,8 @@ import { AlertItem } from "./AlertItem";
 import { ReviewEntries } from "./ReviewEntries";
 import { DecidedInstructions } from "./DecidedInstructions";
 import { decidedInstructions } from "./decided";
+import { OtherProjects } from "./OtherProjects";
+import { otherProjectsWaiting } from "./others";
 import { WaitingInstructions } from "./WaitingInstructions";
 import { waitingInstructionCount } from "./waiting";
 import {
@@ -61,7 +63,8 @@ import styles from "./Drawer.module.css";
 const tabAlerts = (id: TabId) => alertsOfTab(id, openAlerts(), doneAlerts());
 
 /** Whether the tab "Open" shows the line of the instructions that wait for approval. */
-const showsWaiting = () => activeTab() === TAB.open && waitingInstructionCount() > 0;
+const showsWaiting = () =>
+  activeTab() === TAB.open && waitingInstructionCount() + otherProjectsWaiting().length > 0;
 
 /** Whether the tab "Dismissed" shows decisions on instructions. */
 const showsDecided = (project: number | null) =>
@@ -70,7 +73,7 @@ const showsDecided = (project: number | null) =>
 /** The number of a tab: its alerts and the lines of instructions it shows. */
 const tabCount = (id: TabId) =>
   tabAlerts(id).length +
-  (id === TAB.open ? waitingInstructionCount() : 0) +
+  (id === TAB.open ? waitingInstructionCount() + otherProjectsWaiting().length : 0) +
   (id === TAB.done ? decidedInstructions(activeProject()).length : 0);
 
 /** One tab of the drawer, with the number of its alerts. */
@@ -159,6 +162,7 @@ function List(props: { project: number }) {
         <ul class={styles.list}>
           <Show when={showsWaiting()}>
             <WaitingInstructions />
+            <OtherProjects />
           </Show>
           <Show when={showsDecided(props.project)}>
             <DecidedInstructions project={props.project} />

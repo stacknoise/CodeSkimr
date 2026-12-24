@@ -199,8 +199,36 @@
  (binary_expression
    [left: (scoped_identifier [path: (identifier) @name name: (identifier) @name])
     right: (scoped_identifier [path: (identifier) @name name: (identifier) @name])])] @reference.read
+; Paths in patterns (`Receiver::Own`, `Self::Failed(_)`, `Kind::A | Kind::B`): the last name and the
+; type in front of it
+[(tuple_struct_pattern type: (scoped_identifier name: (identifier) @name))
+ (struct_pattern type: (scoped_type_identifier name: (type_identifier) @name))
+ (tuple_pattern (scoped_identifier name: (identifier) @name))
+ (or_pattern (scoped_identifier name: (identifier) @name))
+ (match_pattern (or_pattern (scoped_identifier name: (identifier) @name)))
+ (tuple_struct_pattern (tuple_pattern (scoped_identifier name: (identifier) @name)))
+ (tuple_struct_pattern (scoped_identifier name: (identifier) @name))] @reference.read
+; the type in front (not `Self`, which is a use of the type of its own, below)
+[(tuple_struct_pattern type: (scoped_identifier path: (identifier) @name (#not-eq? @name "Self")))
+ (struct_pattern type: (scoped_type_identifier path: (identifier) @name (#not-eq? @name "Self")))
+ (tuple_pattern (scoped_identifier path: (identifier) @name (#not-eq? @name "Self")))
+ (or_pattern (scoped_identifier path: (identifier) @name (#not-eq? @name "Self")))
+ (match_pattern (or_pattern (scoped_identifier path: (identifier) @name (#not-eq? @name "Self"))))
+ (tuple_struct_pattern (tuple_pattern (scoped_identifier path: (identifier) @name (#not-eq? @name "Self"))))
+ (tuple_struct_pattern (scoped_identifier path: (identifier) @name (#not-eq? @name "Self")))] @reference.read
+; The type in front of the name of a struct pattern (`Shape::Area { width }`) is its receiver.
+(struct_pattern
+  type: (scoped_type_identifier
+    path: [(identifier) @receiver
+           (scoped_identifier name: (identifier) @receiver)]
+    name: (type_identifier) @name))
+; `Self` is the type that holds it: in a type position and in front of `::`
+((type_identifier) @name @receiver.own (#eq? @name "Self")) @reference.type_use
+(scoped_identifier path: ((identifier) @name @receiver.own (#eq? @name "Self"))) @reference.type_use
 ; The receiver of a member access: a variable or a type
 (field_expression value: (identifier) @name) @reference.read
+; A field in front of another member (`self.store.persist()`, `row.meta.id`) is read as well
+(field_expression value: (field_expression field: (field_identifier) @name)) @reference.read
 
 ; ---------------------------------------------------------------------------------------------
 ; Receivers: what the syntax says about the thing in front of the dot or the `::` (blueprint 9.2,

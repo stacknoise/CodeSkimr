@@ -4,14 +4,23 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    McpAnswer, McpCallRow, McpLogChoices, McpLogFilter, McpLogLevel, McpLogLimits, McpLogStats,
-    McpTransport,
+    McpAnswer, McpCallRow, McpLogChoices, McpLogFilter, McpLogKeepSource, McpLogLevel,
+    McpLogLimits, McpLogStats, McpTransport,
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_mcp::{LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX};
 use codeskimr_storage::SqliteStore;
 
 use super::*;
+
+/// What the log keeps in these tests: the defaults of `config/default.toml`.
+fn test_limits() -> McpLogKeepSource {
+    Arc::new(|| McpLogLimits {
+        keep_ms: 7 * 86_400_000,
+        keep_count: 10_000,
+        keep_bytes: 64 * 1_048_576,
+    })
+}
 
 fn call(symbol: &str) -> McpCall {
     McpCall {
@@ -42,7 +51,7 @@ fn store() -> Arc<SqliteStore> {
 #[test]
 fn recorded_calls_reach_the_catalog_after_close_and_a_secret_in_a_parameter_does_not() {
     let store = store();
-    let recorder = McpRecorder::start(store.clone());
+    let recorder = McpRecorder::start(store.clone(), test_limits());
     for name in ["a::b", "a::c", "a::d"] {
         recorder.record(call(name));
     }
@@ -61,7 +70,7 @@ fn recorded_calls_reach_the_catalog_after_close_and_a_secret_in_a_parameter_does
 #[test]
 fn a_secret_in_an_answer_never_reaches_the_catalog_and_a_cut_answer_stays_cut() {
     let store = store();
-    let recorder = McpRecorder::start(store.clone());
+    let recorder = McpRecorder::start(store.clone(), test_limits());
     let secret = "ghp_abcdefghijklmnopqrstuvwxyz0123456789";
     let mut kept = call("a::b");
     kept.answer = Some(McpAnswer {
@@ -98,7 +107,7 @@ fn an_answer_that_grows_past_the_limit_by_redaction_is_cut_a_second_time() {
 #[test]
 fn the_text_fields_of_a_row_are_bounded() {
     let store = store();
-    let recorder = McpRecorder::start(store.clone());
+    let recorder = McpRecorder::start(store.clone(), test_limits());
     let mut long = call("a::b");
     long.client = "é".repeat(MCP_LOG_FIELD_MAX);
     long.tool = "t".repeat(MCP_LOG_FIELD_MAX * 4);
@@ -120,7 +129,7 @@ fn the_text_fields_of_a_row_are_bounded() {
 #[test]
 fn a_call_after_close_is_dropped_without_failing() {
     let store = store();
-    let recorder = McpRecorder::start(store.clone());
+    let recorder = McpRecorder::start(store.clone(), test_limits());
     recorder.close();
     recorder.record(call("a::b"));
     assert_eq!(store.stats().unwrap().rows, 0);
@@ -147,7 +156,7 @@ fn the_switch_is_read_at_the_start_and_then_again_by_the_reader_not_by_a_call() 
     };
     store.set_state(off).unwrap();
     // Known before the first call: the first read is done at the start.
-    let recorder = McpRecorder::start_with(store.clone(), Duration::from_millis(20));
+    let recorder = McpRecorder::start_with(store.clone(), test_limits(), Duration::from_millis(20));
     assert_eq!(recorder.state(), off);
     store.set_state(McpState::default()).unwrap();
     assert!(eventually(|| recorder.state() == McpState::default()));
@@ -157,7 +166,7 @@ fn the_switch_is_read_at_the_start_and_then_again_by_the_reader_not_by_a_call() 
 #[test]
 fn a_slow_read_of_the_switch_does_not_hold_up_a_call() {
     let log = Arc::new(SlowState::default());
-    let recorder = McpRecorder::start_with(log.clone(), Duration::from_millis(10));
+    let recorder = McpRecorder::start_with(log.clone(), test_limits(), Duration::from_millis(10));
     assert!(eventually(|| log.reads.load(Ordering::SeqCst) >= 2));
     let started = Instant::now();
     for _ in 0..100 {
@@ -170,7 +179,7 @@ fn a_slow_read_of_the_switch_does_not_hold_up_a_call() {
 #[test]
 fn a_call_that_meets_a_lock_of_the_catalog_is_written_when_the_lock_is_gone() {
     let log = Arc::new(Locked::default());
-    let recorder = McpRecorder::start(log.clone());
+    let recorder = McpRecorder::start(log.clone(), test_limits());
     recorder.record(call("a::b"));
     assert!(eventually(|| log.written.load(Ordering::SeqCst) == 1));
     // Two attempts met the lock, the third one wrote the row.
@@ -182,7 +191,7 @@ fn a_call_that_meets_a_lock_of_the_catalog_is_written_when_the_lock_is_gone() {
 fn rows_wait_for_a_lock_of_any_length_and_are_written_in_order_when_it_goes() {
     let log = Arc::new(Locked::default());
     log.held.store(true, Ordering::SeqCst);
-    let recorder = McpRecorder::start(log.clone());
+    let recorder = McpRecorder::start(log.clone(), test_limits());
     recorder.record(call("a::b"));
     // More than one pause: the writer holds the row and tries again.
     assert!(eventually(|| log.attempts.load(Ordering::SeqCst) >= 3));
@@ -198,7 +207,7 @@ fn rows_wait_for_a_lock_of_any_length_and_are_written_in_order_when_it_goes() {
 fn closing_drops_the_whole_backlog_after_one_attempt_when_the_lock_stays() {
     let log = Arc::new(Locked::default());
     log.held.store(true, Ordering::SeqCst);
-    let recorder = McpRecorder::start(log.clone());
+    let recorder = McpRecorder::start(log.clone(), test_limits());
     for round in 0..200 {
         recorder.record(call(&format!("a::f{round}")));
     }
@@ -234,7 +243,7 @@ fn a_failure_that_is_no_lock_is_not_tried_again() {
         fails: ErrorCode::DatabaseFailed,
         ..Locked::default()
     });
-    let recorder = McpRecorder::start(log.clone());
+    let recorder = McpRecorder::start(log.clone(), test_limits());
     recorder.record(call("a::b"));
     recorder.close();
     assert_eq!(log.attempts.load(Ordering::SeqCst), 1);

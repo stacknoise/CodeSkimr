@@ -1301,6 +1301,14 @@ mod tests {
     /// A repository type `Node` with a method `id`, a caller in file 2 and a call `id` on a
     /// receiver of the type `Node`; `import` is the import of file 2, if it has one.
     fn call_on_node(import: Option<(&str, &str)>) -> (Vec<Reference>, SymbolId) {
+        call_on_node_with(import, false)
+    }
+
+    /// Like `call_on_node`; `unmanifested`: the scan holds no manifest, so no package is known.
+    fn call_on_node_with(
+        import: Option<(&str, &str)>,
+        unmanifested: bool,
+    ) -> (Vec<Reference>, SymbolId) {
         let mut table = Table::default();
         let node = table.add(SymbolKind::Struct, "tools.Node", None, 1);
         let id = table.add(SymbolKind::Method, "tools.Node.id", Some(node), 1);
@@ -1312,9 +1320,16 @@ mod tests {
             used.receiver = Some(Receiver::Root(QualifiedName::new(root).expect("root")));
             pending.insert(0, used);
         }
-        let reach = Reach {
-            package_names: HashSet::from(["tools".to_owned()]),
-            ..Reach::default()
+        let reach = if unmanifested {
+            Reach {
+                unmanifested_files: HashSet::from([FileId::new(2)]),
+                ..Reach::default()
+            }
+        } else {
+            Reach {
+                package_names: HashSet::from(["tools".to_owned()]),
+                ..Reach::default()
+            }
         };
         let resolved = ScopedResolver::default()
             .resolve(
@@ -1331,6 +1346,57 @@ mod tests {
     fn a_type_imported_from_a_library_is_not_replaced_by_a_project_type_of_the_same_name() {
         let (found, _) = call_on_node(Some(("tree_sitter::Node", "tree_sitter")));
         assert_eq!(of_kind(&found, ReferenceKind::Call).len(), 0);
+    }
+
+    #[test]
+    fn a_field_behind_a_member_of_unknown_type_reaches_every_field_of_that_name_as_probable() {
+        let mut table = Table::default();
+        let inner = table.add(SymbolKind::Struct, "tools.Inner", None, 1);
+        let first = table.add(SymbolKind::Field, "tools.Inner.count", Some(inner), 1);
+        let other = table.add(SymbolKind::Struct, "tools.Other", None, 1);
+        let second = table.add(SymbolKind::Field, "tools.Other.count", Some(other), 1);
+        let caller = table.add(SymbolKind::Function, "app.run", None, 2);
+        let mut read = occurrence(caller, 2, ReferenceKind::Read, "count");
+        read.receiver = Some(Receiver::Unknown);
+        let found = resolve(&table, &[read]);
+        let mut hit = targets(&found);
+        hit.sort();
+        let mut want = [first, second];
+        want.sort();
+        assert_eq!(hit, want);
+        assert!(
+            found
+                .iter()
+                .all(|reference| reference.confidence == Confidence::Probable)
+        );
+    }
+
+    #[test]
+    fn a_type_use_of_the_own_object_names_the_type_that_holds_it_whatever_its_name() {
+        let mut table = Table::default();
+        let node = table.add(SymbolKind::Struct, "tools.Node", None, 1);
+        let build = table.add(SymbolKind::Method, "tools.Node.build", Some(node), 1);
+        let mut own = occurrence(build, 1, ReferenceKind::TypeUse, "Self");
+        own.receiver = Some(Receiver::Own);
+        let found = resolve(&table, &[own]);
+        assert_eq!(targets(&found), vec![node]);
+        assert_eq!(found[0].confidence, Confidence::Certain);
+    }
+
+    #[test]
+    fn a_type_use_of_the_own_object_outside_any_type_names_nothing() {
+        let mut table = Table::default();
+        let helper = table.add(SymbolKind::Function, "tools.helper", None, 1);
+        table.add(SymbolKind::Struct, "tools.Self", None, 1);
+        let mut own = occurrence(helper, 1, ReferenceKind::TypeUse, "Self");
+        own.receiver = Some(Receiver::Own);
+        assert_eq!(resolve(&table, &[own]).len(), 0);
+    }
+
+    #[test]
+    fn an_import_without_any_known_manifest_is_not_taken_for_a_library() {
+        let (found, id) = call_on_node_with(Some(("tools::Node", "tools")), true);
+        assert_eq!(of_kind(&found, ReferenceKind::Call), vec![id]);
     }
 
     #[test]

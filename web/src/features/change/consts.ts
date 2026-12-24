@@ -86,6 +86,12 @@ export const REASON_PILL: Record<string, PillSpec> = {
     hint: I18N_KEYS.CHANGE_VIEW_KIND_VALUE_HINT,
   },
 };
+/** The pill of a symbol that only an older of several chosen target snapshots has (ADR 0278). */
+export const IN_BETWEEN_PILL: PillSpec = {
+  label: I18N_KEYS.CHANGE_VIEW_KIND_IN_BETWEEN,
+  tone: TONE.neutral,
+  hint: I18N_KEYS.CHANGE_VIEW_KIND_IN_BETWEEN_HINT,
+};
 /** The pill of a move that was found by name and shape, not by the key (ADR 0225). */
 export const BY_SHAPE_PILL: PillSpec = {
   label: I18N_KEYS.CHANGE_VIEW_KIND_BY_SHAPE,
@@ -326,12 +332,16 @@ export const ADDRESS = {
   kind: "kind",
   onlyPublic: "public",
   onlyOpen: "open",
+  inBetween: "between",
   base: "base",
   target: "target",
+  more: "more",
   impactSort: "isort",
   compareSort: "csort",
 } as const;
 
+/** Separates the scans of a target made of several snapshots in the address. */
+export const MORE_SEPARATOR = ",";
 /** The text of a switch that is on in the address. */
 export const ADDRESS_ON = "1";
 /** The name under which the screen keeps its view state in the entry of the history. */

@@ -16,13 +16,21 @@ export const TICKETS_TABLE_KEY = "tickets";
 export const TICKETS_SORT_KEY = "tickets-sort";
 
 /** The ids of the columns of the table of tickets. */
-export const TICKET_COLUMN = { ticket: "ticket", commits: "commits", last: "last" } as const;
+export const TICKET_COLUMN = {
+  ticket: "ticket",
+  commits: "commits",
+  files: "files",
+  last: "last",
+  authors: "authors",
+} as const;
 
 /** The columns of the table of tickets. */
 export const TICKET_COLUMNS = [
   { id: TICKET_COLUMN.ticket, label: I18N_KEYS.TICKETS_COL_TICKET },
   { id: TICKET_COLUMN.commits, label: I18N_KEYS.TICKETS_COL_COMMITS, number: true },
+  { id: TICKET_COLUMN.files, label: I18N_KEYS.TICKETS_COL_FILES, number: true },
   { id: TICKET_COLUMN.last, label: I18N_KEYS.TICKETS_COL_LAST, number: true },
+  { id: TICKET_COLUMN.authors, label: I18N_KEYS.TICKETS_COL_AUTHORS, number: true },
 ] as const;
 
 /** The mark in front of a ticket number such as `#412`, which a link does not carry. */
@@ -37,3 +45,6 @@ export const TICKET_DOTS_ONLY = /^\.+$/;
 export const TICKET_HASH_SHOWN = 7;
 /** Between the author and the time of a commit. */
 export const TICKET_AUTHOR_SEPARATOR = " · ";
+/** What stands where there is no value: no number of people (a project that shows no author) or
+ * no files, last commit or people for the commits without a ticket. */
+export const TICKET_NO_VALUE = "–";

@@ -4,10 +4,24 @@
 }
 
 .columns {
-    display: grid;
-    gap: var(--space-16);
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-    align-items: start;
+    display: flex;
+    align-items: flex-start;
+}
+
+/* The columns have their widths from the handles between them, which take no room: the gap is
+ * the margin of the column in front of a handle. */
+.columns > section {
+    flex: none;
+    margin-right: var(--space-16);
+}
+
+.columns > section:last-child {
+    margin-right: 0;
+}
+
+.columns > .main {
+    flex: 1;
+    min-width: 0;
 }
 
 .panel {
@@ -69,6 +83,11 @@
     align-items: center;
     gap: var(--space-6);
     min-width: 0;
+}
+
+.locked {
+    opacity: 0.55;
+    cursor: not-allowed;
 }
 
 .label {

@@ -44,6 +44,7 @@ pub fn project(id: u64, folder: &str, layers: &[(&str, &[&str])]) -> Project {
                     .iter()
                     .map(|namespace| QualifiedName::new(*namespace).unwrap())
                     .collect(),
+                level: None,
             })
             .collect(),
     }

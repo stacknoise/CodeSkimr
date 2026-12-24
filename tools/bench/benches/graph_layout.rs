@@ -56,6 +56,7 @@ fn layer_inputs(count: usize) -> Result<(Vec<Layer>, Vec<LayerEdge>), ModelError
                 may_use: None,
                 name: LayerName::new(&name)?,
                 namespaces: vec![QualifiedName::new(&name)?],
+                level: None,
             })
         })
         .collect::<Result<Vec<_>, ModelError>>()?;

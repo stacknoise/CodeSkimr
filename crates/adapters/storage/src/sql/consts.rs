@@ -24,9 +24,9 @@ pub const PROJECT_UPSERT: &str = "INSERT INTO projects (id, name, source_kind, l
 pub const PROJECT_EXISTS: &str = "SELECT COUNT(*) FROM projects WHERE id = ?1";
 /// Removes the layers of a project (their namespaces go with them): project id.
 pub const LAYERS_DELETE: &str = "DELETE FROM layers WHERE project_id = ?1";
-/// Adds a layer: project id, position, name, whether it has a `may_use` list.
-pub const LAYER_INSERT: &str =
-    "INSERT INTO layers (project_id, position, name, restricted) VALUES (?1, ?2, ?3, ?4)";
+/// Adds a layer: project id, position, name, whether it has a `may_use` list, level (ADR 0280).
+pub const LAYER_INSERT: &str = "INSERT INTO layers (project_id, position, name, restricted, level) \
+    VALUES (?1, ?2, ?3, ?4, ?5)";
 /// Adds an allowed layer to a layer: project id, layer position, position, name.
 pub const USED_INSERT: &str = "INSERT INTO layer_uses \
     (project_id, layer_position, position, used) VALUES (?1, ?2, ?3, ?4)";
@@ -38,7 +38,7 @@ pub const NAMESPACE_INSERT: &str = "INSERT INTO layer_namespaces \
     (project_id, layer_position, position, namespace) VALUES (?1, ?2, ?3, ?4)";
 /// Layers of a project in order: project id.
 pub const LAYERS_OF_PROJECT: &str =
-    "SELECT position, name, restricted FROM layers WHERE project_id = ?1 ORDER BY position";
+    "SELECT position, name, restricted, level FROM layers WHERE project_id = ?1 ORDER BY position";
 /// Namespaces of one layer in order: project id, layer position.
 pub const NAMESPACES_OF_LAYER: &str = "SELECT namespace FROM layer_namespaces \
     WHERE project_id = ?1 AND layer_position = ?2 ORDER BY position";
@@ -155,6 +155,8 @@ pub const REFERENCE_ENDS_CERTAIN: &str = "SELECT file_id, from_symbol, to_symbol
 /// The symbols of a snapshot with what the namespace graph and the type focus need: snapshot.
 pub const SYMBOL_PARENTS: &str = "SELECT s.id, s.qualified_name, s.kind, s.parent_id, \
     s.file_id FROM symbols s WHERE s.snapshot_id = ?1";
+/// The id and the path of every file of a snapshot: snapshot.
+pub const FILE_PATHS: &str = "SELECT id, path FROM files WHERE snapshot_id = ?1";
 /// The symbols of a snapshot named in a list, as result lines with their file paths: snapshot,
 /// JSON list of symbol ids; the columns of `SYMBOL_LABELS`.
 pub const SYMBOL_LABELS_OF: &str = "SELECT s.id, s.qualified_name, s.kind, s.parent_id, \
@@ -774,6 +776,8 @@ pub const GIT_SALT_ENSURE: &str =
 pub const GIT_NAMES_ERASE: &str = "UPDATE git_authors SET display_name = NULL";
 /// The number of stored commits.
 pub const GIT_COMMIT_COUNT: &str = "SELECT COUNT(*) FROM git_commits";
+/// The number of stored commits that name no ticket.
+pub const GIT_COMMITS_WITHOUT_TICKET: &str = "SELECT COUNT(*) FROM git_commits c WHERE NOT EXISTS (SELECT 1 FROM git_tickets t WHERE t.commit_hash = c.hash)";
 /// The number of stored authors.
 pub const GIT_AUTHOR_COUNT: &str = "SELECT COUNT(*) FROM git_authors";
 /// Deletes everything the Git history stored; the order keeps the foreign keys satisfied.
@@ -1697,8 +1701,12 @@ pub const EXPLAIN_ANSWER_SEARCH: &str = "SELECT a.qualified_name, a.path, a.outp
 /// The commits that changed a file, newest first, with author, lines and tickets: path, limit.
 /// The tickets are joined with a blank, which no ticket number holds.
 pub const GIT_FILE_COMMITS: &str = "SELECT c.hash, c.committed, c.subject, a.pseudonym, a.display_name, f.added, f.removed, f.ranges, (SELECT group_concat(t.ticket, ' ') FROM git_tickets t WHERE t.commit_hash = c.hash) FROM git_file_changes f JOIN git_commits c ON c.hash = f.commit_hash JOIN git_authors a ON a.key = c.author_key WHERE f.path = ?1 ORDER BY c.committed DESC, c.hash LIMIT ?2";
-/// The tickets named by stored commits, the newest first, with the number of commits: limit.
-pub const GIT_TICKETS: &str = "SELECT t.ticket, COUNT(*), MAX(c.committed) FROM git_tickets t JOIN git_commits c ON c.hash = t.commit_hash GROUP BY t.ticket ORDER BY MAX(c.committed) DESC, t.ticket LIMIT ?1";
+/// The tickets named by stored commits, the newest first, with the number of commits, the last
+/// commit, the number of files and of authors, and the subject of the oldest commit (the time is
+/// put in front of the subject as 20 digits, so that `MIN` picks the oldest and the subject starts
+/// at character 21): limit. The list is cut first, so
+/// that the files are joined only for the tickets that are answered.
+pub const GIT_TICKETS: &str = "SELECT l.ticket, COUNT(DISTINCT c.hash), MAX(c.committed), COUNT(DISTINCT f.path), COUNT(DISTINCT c.author_key), substr(MIN(printf('%020d%s', c.committed, c.subject)), 21) FROM (SELECT t.ticket AS ticket FROM git_tickets t JOIN git_commits c ON c.hash = t.commit_hash GROUP BY t.ticket ORDER BY MAX(c.committed) DESC, t.ticket LIMIT ?1) l JOIN git_tickets t ON t.ticket = l.ticket JOIN git_commits c ON c.hash = t.commit_hash LEFT JOIN git_file_changes f ON f.commit_hash = c.hash GROUP BY l.ticket ORDER BY MAX(c.committed) DESC, l.ticket";
 /// The commits that name a ticket, newest first, with author and all their tickets: ticket, limit.
 pub const GIT_TICKET_COMMITS: &str = "SELECT c.hash, c.committed, c.subject, a.pseudonym, a.display_name, (SELECT group_concat(u.ticket, ' ') FROM git_tickets u WHERE u.commit_hash = c.hash) FROM git_tickets t JOIN git_commits c ON c.hash = t.commit_hash JOIN git_authors a ON a.key = c.author_key WHERE t.ticket = ?1 ORDER BY c.committed DESC, c.hash LIMIT ?2";
 /// The files a commit changed: commit hash.

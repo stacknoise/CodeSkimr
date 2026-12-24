@@ -6,6 +6,7 @@ import {
   MOVE_ARROW,
   REASON,
   BY_SHAPE_PILL,
+  IN_BETWEEN_PILL,
   REASON_PILL,
   ROW_KEY,
   SIGN,
@@ -309,6 +310,11 @@ function reasonPills(reasons: readonly string[]): PillSpec[] {
   return reasons.flatMap((reason) => REASON_PILL[reason] ?? []);
 }
 
+/** The pill of a symbol that was only in between, as a list of at most one (ADR 0278). */
+function betweenPill(symbol: SymbolOut, between: ReadonlySet<string>): PillSpec[] {
+  return between.has(symbol.qualified_name) ? [IN_BETWEEN_PILL] : [];
+}
+
 /** The pill for what happened to a symbol, as a list of at most one. */
 function causePill(cause: string): PillSpec[] {
   const pill = CAUSE_PILL[cause];
@@ -326,30 +332,35 @@ type PlainCause = typeof CAUSE.removed | typeof CAUSE.added;
 type MatchedCause = typeof CAUSE.changed | typeof CAUSE_MOVED;
 
 /** What the filter looks at in a row of the comparison; it has no checklist, so no open places. */
-function compareFacts(cause: string, symbol: SymbolOut): RowFacts {
+function compareFacts(cause: string, symbol: SymbolOut, between: ReadonlySet<string>): RowFacts {
   return {
     cause,
     kind: symbol.kind,
     name: symbol.qualified_name,
     visibility: symbol.visibility,
     open: 0,
+    between: between.has(symbol.qualified_name),
   };
 }
 
-function plainRow(cause: PlainCause, symbol: SymbolOut): CompareRow {
+function plainRow(cause: PlainCause, symbol: SymbolOut, between: ReadonlySet<string>): CompareRow {
   return {
     key: `${cause}:${symbol.id}`,
-    pills: causePill(cause),
+    pills: [...causePill(cause), ...betweenPill(symbol, between)],
     name: symbol.qualified_name,
     kind: symbol.kind,
     signature: symbol.signature,
     path: symbol.path,
     where: symbol.path,
-    facts: compareFacts(cause, symbol),
+    facts: compareFacts(cause, symbol, between),
   };
 }
 
-function matchedRow(kind: MatchedCause, matched: MatchedOut): CompareRow {
+function matchedRow(
+  kind: MatchedCause,
+  matched: MatchedOut,
+  between: ReadonlySet<string>,
+): CompareRow {
   const moved = kind === CAUSE_MOVED;
   return {
     key: `${kind}:${matched.target.id}`,
@@ -357,23 +368,25 @@ function matchedRow(kind: MatchedCause, matched: MatchedOut): CompareRow {
       ...(moved ? causePill(CAUSE_MOVED) : []),
       ...(matched.by_shape ? [BY_SHAPE_PILL] : []),
       ...reasonPills(matched.reasons),
+      ...betweenPill(matched.target, between),
     ],
     name: matched.target.qualified_name,
     kind: matched.target.kind,
     signature: matched.target.signature,
     path: matched.target.path,
     where: moved ? `${matched.base.path}${MOVE_ARROW}${matched.target.path}` : matched.target.path,
-    facts: compareFacts(kind, matched.target),
+    facts: compareFacts(kind, matched.target, between),
   };
 }
 
 /** The rows of the list of the comparison, in the order of the mock: removed, changed, moved, new. */
 export function compareRows(answer: ChangeAnswer): CompareRow[] {
+  const between = new Set(answer.in_between ?? []);
   return [
-    ...answer.removed.items.map((symbol) => plainRow(CAUSE.removed, symbol)),
-    ...answer.changed.items.map((matched) => matchedRow(CAUSE.changed, matched)),
-    ...answer.moved.items.map((matched) => matchedRow(CAUSE_MOVED, matched)),
-    ...answer.added.items.map((symbol) => plainRow(CAUSE.added, symbol)),
+    ...answer.removed.items.map((symbol) => plainRow(CAUSE.removed, symbol, between)),
+    ...answer.changed.items.map((matched) => matchedRow(CAUSE.changed, matched, between)),
+    ...answer.moved.items.map((matched) => matchedRow(CAUSE_MOVED, matched, between)),
+    ...answer.added.items.map((symbol) => plainRow(CAUSE.added, symbol, between)),
   ];
 }
 

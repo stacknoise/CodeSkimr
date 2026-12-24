@@ -84,6 +84,19 @@ fn a_page_says_where_the_next_one_starts() {
 }
 
 #[test]
+fn checked_tests_come_before_nearer_presumed_ones() {
+    let mut ask = args();
+    ask.symbol = Some("1".to_owned());
+    let answer = tools().find_tests(&owner(), &ask).unwrap();
+    assert_eq!(answer["total"], 2);
+    assert_eq!(answer["tests"][0]["qualified_name"], "AppTests.Runs");
+    assert_eq!(answer["tests"][0]["checked"], true);
+    assert_eq!(answer["tests"][1]["qualified_name"], "AppTests.Guesses");
+    // The reach is told from the nearest test, checked or not.
+    assert_eq!(answer["reach"], "direct");
+}
+
+#[test]
 fn with_a_symbol_the_tests_that_reach_it_come_with_distance_and_first_step() {
     let mut ask = args();
     ask.symbol = Some("7".to_owned());

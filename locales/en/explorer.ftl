@@ -107,6 +107,7 @@ explorer-git-changes-count = { $count }
 explorer-git-changes-more = more than { $count }
 explorer-git-none = No commit in the history read changed these lines.
 explorer-git-approximate = The commits are matched to the symbol by the lines they changed (an approximation): lines that moved since a commit can be matched wrongly. Authors appear as the project shows them.
+explorer-git-off-open = Open settings
 explorer-git-off = Git history is off. Switch it on in the settings of the project (tab Git history).
 explorer-column-changed = Last changed
 explorer-column-changed-tip = When a commit last touched the lines of the member. Matched over the lines of the commits, so it is an approximation.

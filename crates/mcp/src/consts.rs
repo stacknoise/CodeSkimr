@@ -270,9 +270,9 @@ pub const PROBLEM_MISSING: &str = "missing";
 /// The `kind` of a syntax problem in which text is unexpected.
 pub const PROBLEM_UNEXPECTED: &str = "unexpected";
 
-/// How many namespaces without a layer `get_architecture` names; its `total` says how many there are.
-/// Fixed limit (ADR 0221): bounds the answer.
-pub const WITHOUT_LAYER_LIMIT: usize = 100;
+/// How many files of a namespace without a layer `get_architecture` names; its `files_total` says
+/// how many there are. Fixed limit (ADR 0221): bounds the answer.
+pub const WITHOUT_LAYER_FILES_LIMIT: usize = 50;
 
 /// Argument name reported when its value is invalid: the visibility of an instruction.
 pub const ARG_VISIBILITY: &str = "visibility";
@@ -433,6 +433,9 @@ pub const SCHEMA_DROPPED_KEYS: [&str; 3] = ["$schema", "format", "minimum"];
 /// How many changed symbols `verify_change` asks the tests for at most (ADR 0235). Fixed limit
 /// (ADR 0221): every symbol is one walk backwards over the references.
 pub const VERIFY_MAX_TEST_SYMBOLS: usize = 25;
+
+/// Most pages `verify_change` reads of the rule and convention checks before it gives up the rest.
+pub const VERIFY_MAX_PAGES: usize = 100;
 /// How many tests of one symbol `verify_change` reads at most.
 pub const VERIFY_TESTS_PER_SYMBOL: usize = 5;
 /// `checklist[].status`: the point is settled.
@@ -497,7 +500,7 @@ pub const COMPACT_LISTS: [(&str, &str, &[&str]); 7] = [
     (
         TOOL_SEARCH_SYMBOLS,
         "hits",
-        &["id", "qualified_name", "kind", "path"],
+        &["id", "qualified_name", "kind", "path", "fit"],
     ),
     (
         TOOL_FIND_USAGES,
@@ -554,3 +557,32 @@ pub const CORE_TOOLS: [&str; 12] = [
     TOOL_RESCAN,
     TOOL_GET_INSTRUCTIONS,
 ];
+
+/// How often the end of the input asks whether the calls that still run are done, in
+/// milliseconds (issue 2119).
+pub const DRAIN_POLL_MS: u64 = 25;
+
+/// The longest the end of the input waits for calls that still run, in milliseconds. A call
+/// that hangs must not keep the process alive for ever.
+pub const DRAIN_MAX_MS: u64 = 600_000;
+
+/// The parameter of `MCP-202` that lists the symbols a short name could mean.
+pub const PARAM_CANDIDATES: &str = "candidates";
+/// Between two candidates in `PARAM_CANDIDATES`.
+pub const CANDIDATE_SEPARATOR: &str = ", ";
+/// How many candidates an `MCP-202` names at most.
+pub const CANDIDATES_MAX: usize = 10;
+/// Separators between the parts of a qualified name, for a name that is given by its last parts.
+pub const NAME_PART_SEPARATORS: [char; 2] = ['.', ':'];
+
+/// How many tests `find_tests` reads to put the checked ones first; beyond it the nearest come first.
+pub const TESTS_ORDER_MAX: usize = 2_000;
+
+/// `search_symbols`: the name is the query.
+pub const FIT_EXACT: &str = "exact";
+/// `search_symbols`: the name starts with the query.
+pub const FIT_PREFIX: &str = "prefix";
+/// `search_symbols`: the query occurs inside the name.
+pub const FIT_CONTAINS: &str = "contains";
+/// `search_symbols`: the characters of the query occur in this order, with others between.
+pub const FIT_FUZZY: &str = "fuzzy";

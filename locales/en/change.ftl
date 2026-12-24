@@ -18,6 +18,10 @@ change-view-run = Compare
 change-view-scan-option = Snapshot of { $time }
 change-view-scan-current = Current snapshot ({ $time })
 
+change-view-kind-in-between = in between
+change-view-kind-in-between-hint = The symbol was only in an older one of the chosen target snapshots, not in the newest.
+change-view-more-targets = The target is made of { $count } more snapshots
+
 change-view-copy = Copy as Markdown
 change-view-copy-done = Copied
 change-view-copy-failed = Not copied
@@ -140,6 +144,8 @@ change-view-filter-cause-moved = Moved
 change-view-filter-kind-label = Kind of symbol
 change-view-filter-kind-all = All kinds
 change-view-filter-public = Only public
+change-view-filter-in-between = Only in between
+change-view-filter-in-between-off = Only with several target snapshots: choose more than one newer snapshot in the snapshot list.
 change-view-filter-only-open = Only with open places
 change-view-filter-reset = Reset filter
 change-view-filter-reset-off = No filter is set, so there is nothing to reset.

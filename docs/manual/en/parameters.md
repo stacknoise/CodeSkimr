@@ -23,7 +23,7 @@ Open **Settings** in the left bar and choose the tab **Parameters**. It shows th
 | Which file wins? | Later wins: the defaults, the user file `config.toml`, the project file `.codeskimr.toml` in the scanned folder, the values saved in the app, then `--set key=value` on the command line. |
 | What does the column "Set in" say? | A dash means the usual case: the value can be set in the user file `config.toml`, in the project file `.codeskimr.toml`, on the command line with `--set key=value` and in the app (dialog "Change value"), and the app value counts from the next start. Only a difference from this is written out. |
 | Why is a value "Locked"? | It is security relevant (it runs project code, sends source text out, opens the local server or allows dangerous address schemes in the editor link) or it deletes kept data. It stays in the configuration file. |
-| Why does a project file not change a value? | A scanned repository must not switch on running its own build scripts or lift a protective limit. The project file cannot change the groups Editor link, Export, Interface, Level 2 and the AI explanation, and it can only lower the 4 scan limits marked "lower only". |
+| Why does a project file not change a value? | A scanned repository must not switch on running its own build scripts or lift a protective limit. The project file cannot change the groups Editor link, Export, Interface, Level 2, MCP log and the AI explanation, and it can only lower the 4 scan limits marked "lower only". |
 
 ### Example
 
@@ -185,6 +185,7 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 
 | Key | Meaning | Possible values | Default | Set in (differences only) |
 | --- | --- | --- | --- | --- |
+| `level2.compile_commands` | Where the compilation database of a C or C++ project lies: files below the project folder, with / as separator (out/debug/compile_commands.json), at most 8. They are searched in this order before compile_commands.json and build/compile_commands.json; the first file that exists is checked and used in the container. Read from the user file and the command line only. | list of texts | empty | not in the project file; locked in the app: security relevant |
 | `level2.confirm_window_cooldown_seconds` | Pause in seconds after the confirmation window of level 2 was opened from the projects screen. During the pause no other window is opened for any project. Read from the user file and the command line only. | whole number | `30` | not in the project file; locked in the app: security relevant |
 | `level2.enabled` | The master switch for level 2. Level 2 runs the build tools of a project, so it is off by default, and every project needs one confirmation by you before an indexer starts. Read from the user file and the command line only. | on or off | off | not in the project file; locked in the app: security relevant |
 | `level2.indexer_memory_mb.<indexer>` | Most memory in megabytes for one indexer, by its name (rust-analyzer, scip-dotnet, scip-java, scip-python, scip-typescript). 0 means the indexer follows level2.max_memory_mb. A large TypeScript project needs far more than the other indexers. Never read from the project file. | whole number | `0` | not in the project file; app: tab Analysis, from the next scan |
@@ -219,6 +220,14 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 | `mcp.max_depth` | Most steps a usages walk may go, whatever the caller asks for. | whole number | `5` | – |
 | `mcp.max_limit` | Most results an agent tool may return in one answer, whatever the caller asks for. | whole number | `100` | – |
 | `mcp.max_snippet_bytes` | Largest code snippet, in bytes, that the search for similar code accepts. | whole number | `32768` | – |
+
+## MCP log
+
+| Key | Meaning | Possible values | Default | Set in (differences only) |
+| --- | --- | --- | --- | --- |
+| `mcp_log.keep_count` | The most calls that stay in the MCP log. If there are more, the oldest are deleted. A change counts at once. | whole number | `10000` | not in the project file; app: counts at once |
+| `mcp_log.keep_days` | How many days the calls stay in the MCP log. Older calls are deleted. A change counts at once and is also shown under Retention in MCP setup. | whole number | `7` | not in the project file; app: counts at once |
+| `mcp_log.keep_mb` | The most text in megabytes the MCP log holds (parameters, answers and names of the calls). If there is more, the oldest calls are deleted. A change counts at once. | whole number | `64` | not in the project file; app: counts at once |
 
 ## Metric thresholds
 

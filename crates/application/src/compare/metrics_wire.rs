@@ -114,6 +114,8 @@ pub struct MetricsWanted<'a> {
     pub sort_worse: Option<(&'a str, bool)>,
     /// The sort of the list of the better objects.
     pub sort_better: Option<(&'a str, bool)>,
+    /// More snapshots that form one target together with the target (ADR 0278).
+    pub more_targets: &'a [SnapshotId],
 }
 
 /// The request for the scans `(base, target)` of `project` as the caller named it.
@@ -148,6 +150,7 @@ pub fn metrics_request(
         project,
         base,
         target,
+        more_targets: wanted.more_targets.to_vec(),
         level,
         include_tests: wanted.include_tests,
         only,
@@ -191,6 +194,7 @@ impl MetricsInput {
         fn wanted(sort: Option<&CompareSort>) -> Option<(&str, bool)> {
             sort.map(|sort| (sort.column.as_str(), sort.descending))
         }
+        let more = self.compare.more_snapshots();
         metrics_request(
             ProjectId::new(self.compare.project),
             (
@@ -203,6 +207,7 @@ impl MetricsInput {
                 include_tests: self.include_tests,
                 sort_worse: wanted(self.sort_worse.as_ref()),
                 sort_better: wanted(self.sort_better.as_ref()),
+                more_targets: &more,
             },
         )
     }

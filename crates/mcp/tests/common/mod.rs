@@ -236,7 +236,9 @@ impl CodeIndex for FakeIndex {
             other.symbol.signature = Some("Invoice()".to_owned());
             return Ok(Some(other));
         }
-        if matches!(key, SymbolKey::Id(id) if id.get() == 7) {
+        if matches!(key, SymbolKey::Id(id) if id.get() == 7)
+            || matches!(key, SymbolKey::Qualified(name) if name.as_str() == "App.Domain.Quote")
+        {
             let mut other = detail();
             other.symbol = symbol_named(7, SymbolKind::Class, "App.Domain.Quote");
             other.symbol.signature = Some("Quote(int count)".to_owned());
@@ -498,16 +500,19 @@ impl ProjectRepository for FakeProjects {
                     may_use: None,
                     name: LayerName::new("Domain").unwrap(),
                     namespaces: vec![QualifiedName::new("App.Domain").unwrap()],
+                    level: None,
                 },
                 Layer {
                     may_use: Some(vec![LayerName::new("Domain").unwrap()]),
                     name: LayerName::new("Application").unwrap(),
                     namespaces: vec![QualifiedName::new("App.Application").unwrap()],
+                    level: None,
                 },
                 Layer {
                     may_use: Some(vec![LayerName::new("Application").unwrap()]),
                     name: LayerName::new("Web").unwrap(),
                     namespaces: vec![QualifiedName::new("App.Web").unwrap()],
+                    level: None,
                 },
             ],
         })
@@ -1536,8 +1541,28 @@ impl codeskimr_application::ports::TestReachIndex for FakeReach {
         _: (bool, usize),
         _: codeskimr_application::ports::StatisticsSetup<'_>,
     ) -> Result<(usize, Vec<codeskimr_application::ports::TestHit>), CodedError> {
-        if symbol.get() != 7 && symbol.get() != 10 {
+        if ![1, 7, 10].contains(&symbol.get()) {
             return Ok((0, Vec::new()));
+        }
+        let near = codeskimr_application::ports::TestHit {
+            id: SymbolId::new(91),
+            qualified_name: QualifiedName::new("AppTests.Guesses").unwrap(),
+            path: RelativePath::new("tests/app_tests.cs").unwrap(),
+            distance: 1,
+            checked: false,
+            first_step: None,
+        };
+        if symbol.get() == 1 {
+            let mut hits = vec![near];
+            hits.push(codeskimr_application::ports::TestHit {
+                id: SymbolId::new(90),
+                qualified_name: QualifiedName::new("AppTests.Runs").unwrap(),
+                path: RelativePath::new("tests/app_tests.cs").unwrap(),
+                distance: 3,
+                checked: true,
+                first_step: Some(QualifiedName::new("App.Entry").unwrap()),
+            });
+            return Ok((2, hits));
         }
         Ok((
             1,
@@ -2208,6 +2233,7 @@ fn sample_comparison(
             symbols: Listed::cut(kept.into_iter().map(sample_impact).collect(), 10),
             content_usages: std::collections::HashMap::new(),
         }),
+        in_between: Vec::new(),
     }
 }
 
@@ -2358,6 +2384,7 @@ impl codeskimr_application::compare::ScanDiffs for FakeChangedDiffs {
                 symbols: Listed::cut(Vec::new(), 10),
                 content_usages: std::collections::HashMap::new(),
             }),
+            in_between: Vec::new(),
         })
     }
 

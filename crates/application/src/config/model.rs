@@ -1,8 +1,8 @@
 //! The typed configuration. There is no string-keyed access anywhere (blueprint section 14).
 
 use codeskimr_domain::{
-    AnnotationLimits, FingerprintParams, Layer, LayerName, LayoutParams, ModelError, NodeSize,
-    QualifiedName, RiskLimits, glob_matches, is_within,
+    AnnotationLimits, FingerprintParams, Layer, LayerLevel, LayerName, LayoutParams, ModelError,
+    NodeSize, QualifiedName, RiskLimits, glob_matches, is_within,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
@@ -31,6 +31,8 @@ pub struct Config {
     pub budgets: Budgets,
     /// Limits for MCP responses.
     pub mcp: McpLimits,
+    /// How long and how much of the MCP log is kept (ADR 0131).
+    pub mcp_log: McpLogKeep,
     /// The size warning of the snapshots (ADR 0272).
     pub snapshots: SnapshotRetention,
     /// The log of the scans of a project (ADR 0155).
@@ -216,6 +218,49 @@ pub struct LayerRule {
     /// list means none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub may_use: Option<Vec<String>>,
+    /// Where the layer stands in the pictures (ADR 0280): the number of its row (1 or more) or
+    /// the side lane. Missing means a row of its own at the position of the layer in the list.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub level: Option<LevelRule>,
+}
+
+/// The `level` of a layer as written in `.codeskimr.toml`: a row number or `"side"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(untagged)]
+pub enum LevelRule {
+    /// The number of the row; 0 is not valid.
+    Row(u32),
+    /// The side lane.
+    Side(SideLane),
+}
+
+/// The one text a `level` may name instead of a number.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SideLane {
+    /// Beside all rows.
+    Side,
+}
+
+impl LevelRule {
+    /// The domain value, or `None` for the row number 0.
+    #[must_use]
+    pub fn to_level(self) -> Option<LayerLevel> {
+        match self {
+            Self::Row(0) => None,
+            Self::Row(number) => Some(LayerLevel::Row(number)),
+            Self::Side(_) => Some(LayerLevel::Side),
+        }
+    }
+}
+
+impl From<LayerLevel> for LevelRule {
+    fn from(level: LayerLevel) -> Self {
+        match level {
+            LayerLevel::Row(number) => Self::Row(number),
+            LayerLevel::Side => Self::Side(SideLane::Side),
+        }
+    }
 }
 
 impl LayerRule {
@@ -234,10 +279,15 @@ impl LayerRule {
             ),
             None => None,
         };
+        let level = match self.level {
+            Some(rule) => Some(rule.to_level()?),
+            None => None,
+        };
         Some(Layer {
             name: LayerName::new(&self.name).ok()?,
             namespaces: namespaces.ok()?,
             may_use,
+            level,
         })
     }
 
@@ -329,6 +379,19 @@ pub struct McpLimits {
     pub context_items_medium: u32,
     /// Entries in each list of the answer of `get_context` for the budget `long`.
     pub context_items_long: u32,
+}
+
+/// How long and how much of the log of the MCP calls is kept (ADR 0131). The oldest calls go first
+/// when one of the three limits is passed.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpLogKeep {
+    /// Calls older than this many days are forgotten.
+    pub keep_days: u32,
+    /// At most this many calls are kept.
+    pub keep_count: u32,
+    /// At most this many megabytes of text are kept.
+    pub keep_mb: u32,
 }
 
 /// Snapshot size warning (ADR 0272).
@@ -510,6 +573,9 @@ pub struct Level2 {
     pub indexer_memory_mb: BTreeMap<String, u32>,
     /// Where the indexers run: as programs of the user or in containers (ADR 0138).
     pub runtime: Runtime,
+    /// Places of the compilation database of a C or C++ project, relative to the project folder,
+    /// tried before `compile_commands.json` and `build/compile_commands.json` (ADR 0186).
+    pub compile_commands: Vec<String>,
 }
 
 /// Where level 2 runs its indexers (ADR 0138).

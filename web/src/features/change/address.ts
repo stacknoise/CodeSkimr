@@ -1,6 +1,6 @@
 import { readQuery, writeQuery } from "../../shared/navigation/screenState";
 import { sortOf, sortText, type SortState } from "../../shared/table/sort";
-import { ADDRESS, ADDRESS_ON, FILTER_ALL, TAB, TABS } from "./consts";
+import { ADDRESS, ADDRESS_ON, FILTER_ALL, MORE_SEPARATOR, TAB, TABS } from "./consts";
 import { NO_FILTER, type ChangeFilter } from "./filter";
 import type { Selection } from "./types";
 
@@ -20,6 +20,16 @@ function scanOf(text: string | null): number | null {
   return text !== null && Number.isInteger(value) && value > 0 ? value : null;
 }
 
+/** The further scans of a target made of several snapshots, as the address lists them. */
+function moreOf(text: string | null): number[] {
+  return (text ?? "").split(MORE_SEPARATOR).flatMap((part) => scanOf(part) ?? []);
+}
+
+function moreIn(text: string | null): { more?: number[] } {
+  const more = moreOf(text);
+  return more.length === 0 ? {} : { more };
+}
+
 /** The address as the screen starts with it: a part that is missing or not valid is the default. */
 export function readChangeAddress(query: URLSearchParams = readQuery()): ChangeAddress {
   const tab = TABS.find((each) => each.id === query.get(ADDRESS.tab))?.id ?? TAB.impact;
@@ -31,8 +41,13 @@ export function readChangeAddress(query: URLSearchParams = readQuery()): ChangeA
       kind: query.get(ADDRESS.kind) ?? FILTER_ALL,
       onlyPublic: query.get(ADDRESS.onlyPublic) === ADDRESS_ON,
       onlyOpen: query.get(ADDRESS.onlyOpen) === ADDRESS_ON,
+      inBetween: query.get(ADDRESS.inBetween) === ADDRESS_ON,
     },
-    picked: { base: scanOf(query.get(ADDRESS.base)), target: scanOf(query.get(ADDRESS.target)) },
+    picked: {
+      base: scanOf(query.get(ADDRESS.base)),
+      target: scanOf(query.get(ADDRESS.target)),
+      ...moreIn(query.get(ADDRESS.more)),
+    },
     impactSort: sortOf(query.get(ADDRESS.impactSort)),
     compareSort: sortOf(query.get(ADDRESS.compareSort)),
   };
@@ -59,8 +74,11 @@ export function writeChangeAddress(now: ChangeAddress): void {
     [ADDRESS.kind]: unlessAll(now.filter.kind),
     [ADDRESS.onlyPublic]: onText(now.filter.onlyPublic),
     [ADDRESS.onlyOpen]: onText(now.filter.onlyOpen),
+    [ADDRESS.inBetween]: onText(now.filter.inBetween),
     [ADDRESS.base]: asText(now.picked.base),
     [ADDRESS.target]: asText(now.picked.target),
+    [ADDRESS.more]:
+      (now.picked.more ?? []).length === 0 ? null : (now.picked.more ?? []).join(MORE_SEPARATOR),
     [ADDRESS.impactSort]: sortText(now.impactSort),
     [ADDRESS.compareSort]: sortText(now.compareSort),
   });

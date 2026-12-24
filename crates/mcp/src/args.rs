@@ -48,7 +48,7 @@ pub struct SearchArgs {
     pub project: Option<u64>,
     /// Number of results; the configured default if left out, never more than the configured maximum.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -92,6 +92,11 @@ pub struct ContextArgs {
 pub struct ArchitectureArgs {
     /// Id of the project; the project of this server if left out.
     pub project: Option<u64>,
+    /// Number of namespaces without a layer to list; the configured default if left out, never
+    /// more than the configured maximum.
+    pub limit: Option<u32>,
+    /// Page start of the namespaces without a layer: the `next_offset`.
+    pub offset: Option<u32>,
 }
 
 /// Arguments of `get_project`.
@@ -148,7 +153,7 @@ pub struct UsagesArgs {
     pub project: Option<u64>,
     /// Number of results; the configured default if left out, never more than the configured maximum.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -187,7 +192,7 @@ pub struct HotspotsArgs {
     /// Number of files listed; the configured default if left out, never more than the
     /// configured maximum.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -211,7 +216,7 @@ pub struct ReachableArgs {
     /// Number of symbols listed; the configured default if left out, never more than the
     /// configured maximum.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -228,7 +233,7 @@ pub struct ImpactArgs {
     pub project: Option<u64>,
     /// Number of symbols; the configured default if left out, never more than the configured maximum.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -251,7 +256,7 @@ pub struct SimilarArgs {
     pub project: Option<u64>,
     /// Number of results; the configured default if left out, never more than the configured maximum.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -266,7 +271,7 @@ pub struct ConstantsArgs {
     pub project: Option<u64>,
     /// Number of results; the configured default if left out, never more than the configured maximum.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -293,12 +298,17 @@ pub struct DiffArgs {
     /// Snapshot id of the older scan; the scan before the target if left out. Not together with
     /// `since`.
     pub base: Option<u64>,
-    /// The older state by name instead of a snapshot id, to compare a whole branch: `branch:main`,
-    /// `tag:v1.0` or `commit:3fa9c21` (the start of a hash needs at least seven characters). The
-    /// newest retained scan that read this state is the base. Not together with `base`.
+    /// The older state by name instead of a snapshot id: `branch:main`, `tag:v1.0` or
+    /// `commit:3fa9c21` (at least seven characters of a hash). The newest retained scan that read
+    /// it is the base. Not with `base`.
     pub since: Option<String>,
     /// Snapshot id of the newer scan; the newest scan if left out.
     pub target: Option<u64>,
+    /// More target snapshots.
+    #[serde(default)]
+    pub more_targets: Vec<u64>,
+    /// Only symbols of an older target.
+    pub in_between: Option<bool>,
     /// Whether to add the metric changes (ADR 0114) under `metrics`: the objects that got worse
     /// and those that got better by complexity, maintainability, lines and coupling; `false` if
     /// left out.
@@ -309,8 +319,8 @@ pub struct DiffArgs {
     /// Whether test code counts in the metric changes; `false` if left out. Counts only with
     /// `metrics: true`.
     pub include_tests: Option<bool>,
-    /// Only symbols whose qualified name contains this text, ignoring case. The filters are
-    /// applied before the lists are cut, so they find every hit of a large difference.
+    /// Only symbols whose qualified name contains this text, ignoring case. Filters apply before
+    /// the lists are cut.
     pub name: Option<String>,
     /// Only symbols to which this happened: `added`, `changed`, `removed` or `moved`.
     pub cause: Option<String>,
@@ -327,6 +337,36 @@ pub struct DiffArgs {
     /// How many symbols of each list are skipped, to read the next page: the `next_offset` of the
     /// answer; 0 if left out. The usages of a symbol are not paged.
     pub offset: Option<u32>,
+}
+
+impl DiffArgs {
+    /// The filter the arguments name.
+    ///
+    /// # Errors
+    /// `API-101` for a cause or a kind that is not known.
+    pub fn change_filter(
+        &self,
+    ) -> Result<codeskimr_domain::ChangeFilter, codeskimr_application::error::CodedError> {
+        codeskimr_application::compare::change_filter(
+            codeskimr_application::compare::FilterWanted {
+                name: self.name.as_deref(),
+                cause: self.cause.as_deref(),
+                kind: self.kind.as_deref(),
+                public_only: self.public_only == Some(true),
+                only_open: self.only_open == Some(true),
+            },
+        )
+    }
+
+    /// The further target snapshots as ids (ADR 0278).
+    #[must_use]
+    pub fn more_snapshots(&self) -> Vec<codeskimr_domain::SnapshotId> {
+        self.more_targets
+            .iter()
+            .copied()
+            .map(codeskimr_domain::SnapshotId::new)
+            .collect()
+    }
 }
 
 /// Arguments of `verify_change`.
@@ -355,7 +395,7 @@ pub struct RulesArgs {
     /// Number of violations listed per rule; the configured default if left out, never more than
     /// the configured maximum.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -409,7 +449,7 @@ pub struct TestsArgs {
     pub project: Option<u64>,
     /// Number of results; the configured default if left out, never more than the configured maximum.
     pub limit: Option<u32>,
-    /// How many symbols are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -423,7 +463,7 @@ pub struct SyntaxErrorsArgs {
     /// Number of files listed; the configured default if left out, never more than the configured
     /// maximum.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -448,7 +488,7 @@ pub struct PatternsArgs {
     /// Number of places listed; the configured default if left out, never more than the
     /// configured maximum.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -468,7 +508,7 @@ pub struct CouplingArgs {
     /// Number of pairs listed; the configured default if left out, never more than the
     /// configured maximum.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -486,7 +526,7 @@ pub struct RenameArgs {
     /// Number of places and of text lines listed; the configured default if left out, never more
     /// than the configured maximum. The counts are always whole.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 
@@ -544,7 +584,7 @@ pub struct DependenciesArgs {
     pub project: Option<u64>,
     /// Number of listed dependencies (with `level` `module`: of listed modules); the configured default if left out, never more than the configured maximum.
     pub limit: Option<u32>,
-    /// How many results are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    /// Page start: the `next_offset`.
     pub offset: Option<u32>,
 }
 

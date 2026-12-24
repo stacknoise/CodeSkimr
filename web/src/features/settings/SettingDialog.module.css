@@ -147,7 +147,7 @@
 
 .previewOff {
     color: var(--muted);
-    background: var(--soft);
+    background: var(--line-soft);
     cursor: not-allowed;
 }
 

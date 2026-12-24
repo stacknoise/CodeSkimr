@@ -8,6 +8,9 @@ commit = "bcc970e90cb99c2d052457f79090a78194dfaa8e"
 skip_folders = ["tests", "benches", "tools", "web", "target", "node_modules", "languages", "corpus", "docs", "locales", "errors", "config"]
 language = "rust"
 extensions = ["rs"]
+# The manifests of the packages are copied into the folder that is scanned and measured (`tools/accuracy/measure.py`): the
+# resolver takes the package names from them. They are not sources: the counts below are of `*.rs` files only.
+include_files = ["Cargo.toml"]
 
 # Symbols per kind over all *.rs files of the crates; `module` is one per file. `namespace` counts
 # every `mod` item, with and without body (also `mod tests` inside a source file); `constant`

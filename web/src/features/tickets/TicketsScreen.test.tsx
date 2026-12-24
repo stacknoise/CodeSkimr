@@ -16,15 +16,23 @@ beforeEach(() => {
   openProject(PROJECT);
 });
 
-function serveTickets(link: string, enabled = true) {
+function serveTickets(link: string, enabled = true, without = 4) {
   serve({
     "git_history.get": () => answer({ ticket_link: link }),
     "git_history.tickets": () =>
       answer({
         enabled,
+        without_ticket: without,
         tickets: [
-          { ticket: "SHOP-1", commits: 3, last: NOW_SECONDS },
-          { ticket: "#2", commits: 1, last: NOW_SECONDS },
+          {
+            ticket: "SHOP-1",
+            commits: 3,
+            last: NOW_SECONDS,
+            files: 5,
+            authors: 2,
+            title: "feat: <i>shop</i> one",
+          },
+          { ticket: "#2", commits: 1, last: NOW_SECONDS, files: 1, authors: 1, title: "fix two" },
         ],
       }),
     "git_history.ticket": () =>
@@ -74,5 +82,65 @@ describe("the ticket screen", () => {
     serveTickets("", false);
     render(() => <TicketsScreen />);
     await screen.findByText(/Git history is off/);
+  });
+
+  it("narrows the list with the search and says so when nothing matches", async () => {
+    serveTickets("");
+    render(() => <TicketsScreen />);
+    const search = await screen.findByRole("searchbox", { name: "Search tickets" });
+    fireEvent.input(search, { target: { value: "shop" } });
+    expect(screen.getByRole("button", { name: "SHOP-1" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "#2" })).toBeNull();
+    fireEvent.input(search, { target: { value: "nothing" } });
+    expect(screen.getByText("No ticket matches the search.")).toBeTruthy();
+  });
+
+  it("shows the note as a card with a title", async () => {
+    serveTickets("https://tracker.example/{id}");
+    render(() => <TicketsScreen />);
+    expect(
+      await screen.findByRole("heading", { name: "Only the number, no request" }),
+    ).toBeTruthy();
+  });
+
+  it("shows the title, the files and the number of people of each ticket", async () => {
+    serveTickets("");
+    render(() => <TicketsScreen />);
+    const title = await screen.findByText("feat: <i>shop</i> one");
+    expect(title.querySelector("i")).toBeNull();
+    expect(screen.getByText("2 people")).toBeTruthy();
+    expect(screen.getByText("1 person")).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: /Files/ })).toBeTruthy();
+  });
+
+  it("shows a dash where the project shows no author", async () => {
+    serve({
+      "git_history.get": () => answer({ ticket_link: "" }),
+      "git_history.tickets": () =>
+        answer({
+          enabled: true,
+          tickets: [
+            { ticket: "#2", commits: 1, last: NOW_SECONDS, files: 1, authors: null, title: "t" },
+          ],
+        }),
+    });
+    render(() => <TicketsScreen />);
+    await screen.findByRole("button", { name: "#2" });
+    expect(screen.getByText("–")).toBeTruthy();
+    expect(screen.queryByText(/person|people/)).toBeNull();
+  });
+
+  it("ends the list with the commits that name no ticket", async () => {
+    serveTickets("");
+    render(() => <TicketsScreen />);
+    expect(await screen.findByText("No ticket number")).toBeTruthy();
+    expect(screen.getByText("4")).toBeTruthy();
+  });
+
+  it("leaves the row out when every commit names a ticket", async () => {
+    serveTickets("", true, 0);
+    render(() => <TicketsScreen />);
+    await screen.findByRole("button", { name: "#2" });
+    expect(screen.queryByText("No ticket number")).toBeNull();
   });
 });

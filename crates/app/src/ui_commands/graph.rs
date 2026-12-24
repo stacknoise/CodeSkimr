@@ -14,12 +14,13 @@ use codeskimr_domain::{
     Layer, LayerEdge, LayerMap, NodePlacement, NodeSize, Permission, Project, ProjectId, Snapshot,
     SnapshotId, layer_map, only_probable,
 };
+use codeskimr_screens::graph_bands::{Mark, bands};
 use serde::{Deserialize, Serialize};
 
-use super::consts::{BAND_PAD_DIVISOR, GRAPH_DESCRIPTION, GRAPH_LAYERS, GRAPH_TITLE};
+use super::consts::{GRAPH_DESCRIPTION, GRAPH_LAYERS, GRAPH_TITLE};
 use super::graph_focus::namespaces_out;
 use super::graph_types::types_out;
-use super::graph_wrap::{Extent, arrange};
+use super::graph_wrap::{Extent, add_lane, arrange};
 
 /// What a box of the map stands for.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
@@ -110,18 +111,7 @@ impl BoxOut {
     }
 }
 
-/// The background of one layer: a stripe over the whole width behind the rows of its boxes.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct BandOut {
-    /// Name of the layer.
-    pub name: String,
-    /// Row of the layer, counted from 0 at the top.
-    pub rank: u32,
-    /// Top edge.
-    pub y: u32,
-    /// Height of the stripe.
-    pub height: u32,
-}
+pub use codeskimr_screens::graph_bands::BandOut;
 
 /// One dependency between two layers.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -234,30 +224,18 @@ fn boxes_out(map: &LayerMap, look: &Graph) -> Vec<BoxOut> {
         .collect()
 }
 
-/// The stripes behind the rows: one per layer that owns a box, as high as its boxes plus half
-/// the gap between rows above and below.
+/// The stripes behind the rows (ADR 0280): one per layer that owns a box.
 pub(super) fn bands_out(layers: &[Layer], boxes: &[BoxOut], look: &Graph) -> Vec<BandOut> {
-    let pad = look.rank_gap / BAND_PAD_DIVISOR;
-    layers
-        .iter()
-        .zip(0..)
-        .filter_map(|(layer, rank)| {
-            let owned = || {
-                boxes
-                    .iter()
-                    .filter(|found| found.layer.as_deref() == Some(layer.name.as_str()))
-            };
-            let top = owned().map(|found| found.y).min()?;
-            let bottom = owned().map(|found| found.y + found.height).max()?;
-            let from = top.saturating_sub(pad);
-            Some(BandOut {
-                name: layer.name.as_str().to_owned(),
-                rank,
-                y: from,
-                height: bottom + pad - from,
-            })
-        })
-        .collect()
+    let marks = boxes.iter().map(|found| {
+        let layer = found.layer.as_deref();
+        Mark::new(
+            layer,
+            found.rank,
+            (found.x, found.y),
+            (found.width, found.height),
+        )
+    });
+    bands(layers, marks, look.rank_gap)
 }
 
 impl Command for GraphLayers {
@@ -295,14 +273,8 @@ impl Command for GraphLayers {
         };
         out.snapshot = Some(snapshot.id.get());
         if request.input.level == Level::Layers {
-            let size = arrange(
-                &mut out.boxes,
-                Extent {
-                    width: out.width,
-                    height: out.height,
-                },
-                look,
-            );
+            let size = arrange(&mut out.boxes, Extent::new(out.width, out.height), look);
+            let size = add_lane(&mut out.boxes, &project.layers, size, look);
             (out.width, out.height) = (size.width, size.height);
             out.bands = bands_out(&project.layers, &out.boxes, look);
         }

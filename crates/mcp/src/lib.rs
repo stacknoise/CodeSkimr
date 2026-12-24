@@ -11,6 +11,7 @@
 
 mod args;
 mod consts;
+mod drain;
 mod error;
 mod observe;
 mod profile;
@@ -41,7 +42,6 @@ use std::sync::Arc;
 use codeskimr_application::error::CodedError;
 use codeskimr_codes::ErrorCode;
 use rmcp::ServiceExt;
-use rmcp::transport::stdio;
 use rmcp::transport::streamable_http_server::session::never::NeverSessionManager;
 use rmcp::transport::streamable_http_server::{StreamableHttpServerConfig, StreamableHttpService};
 
@@ -67,13 +67,27 @@ pub fn http_service(server: &McpServer) -> HttpService {
     )
 }
 
-/// Serves `server` over standard input and output until the client disconnects.
+/// Serves `server` over standard input and output until the client disconnects. Calls that
+/// still run when the input ends are answered first (issue 2119).
 ///
 /// # Errors
 /// `APP-901` if the protocol handshake or the transport fails.
 pub async fn serve_stdio(server: McpServer) -> Result<(), CodedError> {
+    serve_io(server, tokio::io::stdin(), tokio::io::stdout()).await
+}
+
+/// Serves `server` over `input` and `output`; the end of `input` waits for the running calls.
+///
+/// # Errors
+/// `APP-901` if the protocol handshake or the transport fails.
+pub async fn serve_io<R, W>(server: McpServer, input: R, output: W) -> Result<(), CodedError>
+where
+    R: tokio::io::AsyncRead + Unpin + Send + 'static,
+    W: tokio::io::AsyncWrite + Unpin + Send + 'static,
+{
+    let input = drain::AfterCalls::new(input, server.running());
     let running = server
-        .serve(stdio())
+        .serve((input, output))
         .await
         .map_err(|_| CodedError::new(ErrorCode::UnexpectedInternalError))?;
     running

@@ -20,6 +20,7 @@ mod validate;
 
 pub use bridges::{BridgeKind, BridgeRule, BridgeSide, Bridges};
 pub use bridges_file::with_bridges;
+pub use consts::MAX_MCP_LOG_KEEP_COUNT;
 pub use consts::{
     BRIDGE_ALL_PROJECTS, MAX_INDEXER_MEMORY_MB, PREFIX_MARK, PROJECT_CONFIG_FILE, SWITCHABLE_CHECKS,
 };
@@ -27,12 +28,14 @@ pub use conventions_file::{ConventionChange, ConventionValue, with_conventions};
 pub use effective::EffectiveSetting;
 pub use error::{ConfigError, LayerSource, Violation};
 pub use layer::ConfigLayer;
-pub use layer_file::{LayerLimit, with_exact_layers, with_layer_limits, with_layers};
+pub use layer_file::{
+    LayerLimit, with_exact_layers, with_exact_layers_keeping_levels, with_layer_limits, with_layers,
+};
 pub use model::{
     AiProvider, Annotations, Budgets, Compare, Config, Conventions, CycleRule, Editor, Explain,
-    ExplainAi, ExplainFlow, Export, ForbidRule, Graph, KeySources, LayerRule, Level2, McpLimits,
-    MetricThresholds, Projects, PublicApiRule, Rules, Runtime, Scan, ScanLog, Similarity,
-    SnapshotRetention, Ui, Unused, UnusedIgnore, Watcher,
+    ExplainAi, ExplainFlow, Export, ForbidRule, Graph, KeySources, LayerRule, Level2, LevelRule,
+    McpLimits, McpLogKeep, MetricThresholds, Projects, PublicApiRule, Rules, Runtime, Scan,
+    ScanLog, SideLane, Similarity, SnapshotRetention, Ui, Unused, UnusedIgnore, Watcher,
 };
 pub use rules_file::with_rules;
 pub use unused_file::{unused_ignore_in, with_unused_ignore};
@@ -109,7 +112,7 @@ impl Config {
 }
 
 /// What of a layer counts. The project file may not touch the tables of
-/// `consts::UNTRUSTED_PROJECT_TABLES` (`level2`, `editor`, `ui`, `export`) or of `consts::UNTRUSTED_PROJECT_SUBTABLES` (`explain.ai`): a scanned repository must not
+/// `consts::UNTRUSTED_PROJECT_TABLES` (`level2`, `editor`, `ui`, `export`, `mcp_log`) or of `consts::UNTRUSTED_PROJECT_SUBTABLES` (`explain.ai`): a scanned repository must not
 /// switch on running its own build scripts, allow other URL schemes, point the server at a
 /// folder or lift the size limit of the export, so these tables are dropped before anything is checked or merged. The scan limits of
 /// the project file only count as far as they lower what `merged` (defaults and user file)

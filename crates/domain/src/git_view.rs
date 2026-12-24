@@ -98,6 +98,12 @@ pub struct StoredTicket {
     pub commits: u64,
     /// When the newest of them was committed, in seconds since the Unix epoch.
     pub last: i64,
+    /// How many different files those commits changed.
+    pub files: u64,
+    /// How many different people wrote them; only the number, never who.
+    pub authors: u64,
+    /// The subject of the oldest of them, which is what the ticket is called here.
+    pub title: String,
 }
 
 /// One file a commit changed.

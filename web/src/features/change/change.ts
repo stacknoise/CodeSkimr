@@ -50,6 +50,8 @@ let latest = 0;
 let requestedBase: number | null = null;
 /** The scan the history asked to compare against; `null` is the current one. */
 let requestedTarget: number | null = null;
+/** The further scans of a target that is made of several (ADR 0278). */
+let requestedMore: readonly number[] = [];
 
 /** The view that is shown. */
 export const changeTab = tab;
@@ -96,6 +98,15 @@ export function reloadMetricsForSort(project: number): void {
   }
 }
 
+/** The further target snapshots of a combined target as the `more_targets` input (ADR 0278). */
+function moreTargetsOf(): { more_targets?: number[] } {
+  const list = scans();
+  const more = (picked().more ?? []).flatMap((scan) =>
+    list === null ? [] : (snapshotOf(list, scan) ?? []),
+  );
+  return more.length === 0 ? {} : { more_targets: more };
+}
+
 /** Reads the metric changes between the two scans of the answer that is shown (`scans.metrics`),
  * for the level that is chosen. The pair is the one the comparison resolved, so both views show the
  * same two scans. */
@@ -113,6 +124,7 @@ export async function loadMetrics(project: number): Promise<void> {
       project,
       base: compared.base.snapshot,
       target: compared.target.snapshot,
+      ...moreTargetsOf(),
       level: metricsLevel(),
       ...sort,
     });
@@ -230,11 +242,17 @@ function requestFilter() {
 function inputOf(project: number, list: SnapshotListAnswer, wanted: Selection) {
   const base = snapshotOf(list, wanted.base);
   const target = snapshotOf(list, wanted.target);
+  const more = (wanted.more ?? []).flatMap((scan) => snapshotOf(list, scan) ?? []);
+  const filter: Record<string, unknown> = requestFilter();
+  if (more.length === 0) {
+    delete filter.only_in_between;
+  }
   return {
     project,
-    ...requestFilter(),
+    ...filter,
     ...(base === null ? {} : { base }),
     ...(target === null ? {} : { target }),
+    ...(more.length === 0 ? {} : { more_targets: more }),
   };
 }
 
@@ -256,9 +274,11 @@ function kindFacts(kind: string) {
 function shown(list: SnapshotListAnswer, wanted: Selection, read: ChangeAnswer): Selection {
   const named = (scan: number | null, fallback: number) =>
     (entryOf(list, scan) ?? entryOf(list, fallback))?.scan ?? fallback;
+  const more = (wanted.more ?? []).filter((scan) => entryOf(list, scan) !== null);
   return {
     base: named(wanted.base, read.base.scan),
     target: named(wanted.target, read.target.scan),
+    ...(more.length === 0 ? {} : { more }),
   };
 }
 
@@ -275,6 +295,9 @@ function showRead(
   const pair = read === null ? NO_SELECTION : shown(list, wanted, read);
   defaultPair = wanted.base === null && wanted.target === null ? pair : defaultPair;
   setPicked(pair);
+  if ((pair.more ?? []).length === 0 && changeFilter().inBetween) {
+    patchFilter({ inBetween: false });
+  }
   keepRow(read);
   if (tab() === TAB.metrics) {
     void loadMetrics(project);
@@ -348,9 +371,15 @@ export function compareWithCurrent(project: number, base: number): void {
 /** Asks the screen "Change" to compare two scans (their `scan` ids; a snapshot is named by the
  * scan that wrote it): the view "Comparison" opens with them as base and target. `target` `null`
  * is the current snapshot. */
-export function compareScans(project: number, base: number, target: number | null): void {
+export function compareScans(
+  project: number,
+  base: number,
+  target: number | null,
+  more: readonly number[] = [],
+): void {
   requestedBase = base;
   requestedTarget = target;
+  requestedMore = more;
   setTab(TAB.compare);
   openProject(project);
   navigate(CHANGE_ROUTE.path);
@@ -369,7 +398,7 @@ export function enterChange(restored: ChangeAddress | null = null): Selection {
   forgetMetrics();
   setMetricsMetric(METRIC_ALL);
   resetFilter();
-  const asked = requestedBase !== null || requestedTarget !== null;
+  const asked = requestedBase !== null || requestedTarget !== null || requestedMore.length > 0;
   const own = restored !== null && !asked ? restored : null;
   if (own !== null) {
     patchFilter(own.filter);
@@ -378,9 +407,16 @@ export function enterChange(restored: ChangeAddress | null = null): Selection {
     sortCompareBy(own.compareSort);
   }
   const wanted: Selection =
-    own === null ? { base: requestedBase, target: requestedTarget } : own.picked;
+    own === null
+      ? {
+          base: requestedBase,
+          target: requestedTarget,
+          ...(requestedMore.length === 0 ? {} : { more: requestedMore }),
+        }
+      : own.picked;
   requestedBase = null;
   requestedTarget = null;
+  requestedMore = [];
   setPicked(wanted);
   return wanted;
 }

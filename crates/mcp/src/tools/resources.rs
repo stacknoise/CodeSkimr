@@ -103,6 +103,8 @@ impl Tools {
                 principal,
                 &ArchitectureArgs {
                     project: Some(project),
+                    limit: None,
+                    offset: None,
                 },
             ),
             ResourceKind::Conventions => {

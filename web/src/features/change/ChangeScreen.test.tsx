@@ -277,6 +277,40 @@ describe("ChangeScreen, view Impact", () => {
     ).toBeInTheDocument();
   });
 
+  it("greys out the filter in between for one target and says why (ADR 0278)", async () => {
+    serveChange();
+    render(() => <ChangeScreen />);
+    const toggle = await screen.findByRole("button", { name: "Only in between" });
+    expect(toggle).toBeDisabled();
+    expect(toggle).toHaveAttribute("title", expect.stringContaining("several target snapshots"));
+  });
+
+  it("asks the server for the symbols in between when the filter is pressed with several targets", async () => {
+    serveChange();
+    compareScans(1, 7, 9, [8]);
+    render(() => <ChangeScreen />);
+    const toggle = await screen.findByRole("button", { name: "Only in between" });
+    await waitFor(() => expect(toggle).toBeEnabled());
+    fireEvent.click(toggle);
+    await waitFor(() =>
+      expect(bodiesOf("scans.impact").at(-1)).toMatchObject({
+        only_in_between: true,
+        more_targets: [8],
+      }),
+    );
+  });
+
+  it("keeps the view usable and asks with the further targets when the target is made of several snapshots (ADR 0278)", async () => {
+    serveChange();
+    compareScans(1, 7, 9, [8]);
+    render(() => <ChangeScreen />);
+    await waitFor(() =>
+      expect(bodiesOf("scans.impact").at(-1)).toMatchObject({ more_targets: [8] }),
+    );
+    expect(screen.getByRole("tab", { name: "Impact" })).toBeEnabled();
+    expect(screen.getByRole("tab", { name: "Metrics" })).toBeEnabled();
+  });
+
   it("moves between the views with the arrow keys of the tab list", async () => {
     serveChange();
     render(() => <ChangeScreen />);

@@ -17,7 +17,7 @@ Der Reiter „Scan“ der Projektseite listet die letzten Scans und die aufbewah
 
 ## Auswirkung
 
-Der Reiter „Auswirkung“ zeigt, welche Symbole sich zwischen zwei Snapshots geändert haben und welche Stellen im Code das trifft. Er ist die Ansicht für die Frage, was bricht, wenn Sie eine Änderung übernehmen.
+Der Reiter „Auswirkung“ zeigt, welche Symbole sich zwischen zwei Snapshots geändert haben und welche Stellen im Code das trifft. Er ist die Ansicht für die Frage, was bricht, wenn Sie eine Änderung übernehmen. Haben Sie in der Snapshot-Liste mehrere neuere Snapshots angehakt, zeigt der Reiter die Auswirkung des kombinierten Ziels; die Stellen werden wie bisher im älteren Snapshot gelesen.
 
 ### So öffnen
 
@@ -144,7 +144,7 @@ Wählen Sie in der Ansicht „Änderung“ den Reiter **Kennzahlen**.
 
 ### Aufbau
 
-Der Reiter „Kennzahlen“ beantwortet mit denselben zwei Snapshots eine zweite Frage: Welche Objekte sind bei ihren Kennzahlen schlechter geworden und welche besser? Verglichen werden Objekte, die in beiden Snapshots vorkommen (derselbe Schlüssel wie im Vergleich); neue und entfernte Objekte bleiben im Reiter „Vergleich“. Die vier Zahlen zählen die verschlechterten, die verbesserten, die unveränderten und die nicht vergleichbaren (neu und entfernt) Objekte.
+Der Reiter „Kennzahlen“ beantwortet mit denselben zwei Snapshots eine zweite Frage: Welche Objekte sind bei ihren Kennzahlen schlechter geworden und welche besser? Verglichen werden Objekte, die in beiden Snapshots vorkommen (derselbe Schlüssel wie im Vergleich); neue und entfernte Objekte bleiben im Reiter „Vergleich“. Die vier Zahlen zählen die verschlechterten, die verbesserten, die unveränderten und die nicht vergleichbaren (neu und entfernt) Objekte. Haben Sie in der Snapshot-Liste mehrere neuere Snapshots angehakt, zählt der Reiter mit dem kombinierten Ziel: Ein Objekt gilt, wenn es in einem dieser Snapshots vorkommt, und der neueste Snapshot hat Vorrang.
 
 Eine Kennzahl zählt erst ab einem Schwellwert als bewegt, damit die Änderung einer Zeile keine Verschlechterung ist: Komplexität ab 2, Wartbarkeitsindex ab 5 Punkten, ausgehende Kopplung ab 2, Stabilität ab 100 Promille und Zeilen nur, wenn das Objekt um 20 oder mehr gewachsen ist (Einstellungen `compare.metric_*`). Eine Bewegung über die Grenze der Bewertung (etwa Komplexität von „ok“ auf „schlecht“) ist mit „Grenze überschritten“ oder „wieder unter der Grenze“ markiert und steht vorn. Ein Objekt kann auf beiden Seiten stehen, wenn sich eine Kennzahl verschlechtert und eine andere verbessert hat.
 

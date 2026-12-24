@@ -43,7 +43,7 @@
 }
 
 .slash {
-    color: var(--line-strong);
+    color: var(--faint);
 }
 
 .crumb {

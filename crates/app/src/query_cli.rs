@@ -264,6 +264,13 @@ fn compare_answer(
             project,
             base: base_snapshot(session, project, query.base.as_ref())?,
             target: query.newer.map(SnapshotId::new),
+            more_targets: query
+                .more_newer
+                .iter()
+                .copied()
+                .map(SnapshotId::new)
+                .collect(),
+            only_in_between: query.filter.in_between,
             with_impact,
             filter: change_filter(FilterWanted {
                 name: query.filter.name.as_deref(),
@@ -305,6 +312,12 @@ fn metrics_answer(
     session: &Session,
     (project, query, options): (ProjectId, &CompareQuery, &MetricsOptions),
 ) -> Result<Value, QueryFailure> {
+    let more_targets: Vec<SnapshotId> = query
+        .more_newer
+        .iter()
+        .copied()
+        .map(SnapshotId::new)
+        .collect();
     let request = metrics_request(
         project,
         (
@@ -315,6 +328,7 @@ fn metrics_answer(
             level: options.level.as_deref(),
             only: &options.only,
             include_tests: options.include_tests,
+            more_targets: &more_targets,
             ..MetricsWanted::default()
         },
     )?;

@@ -1,7 +1,9 @@
 //! Writes the layers into the text of a project file (ADR 0065): everything but the `[[layers]]`
 //! tables stays as it is, the tables are written anew at the end.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+
+use codeskimr_domain::{MODULE_NAME_SEPARATOR, NAME_SEPARATOR};
 
 use serde::Serialize;
 
@@ -96,7 +98,33 @@ fn with_known_limits(
 /// - `CFG-101` if the layers are not valid: a name or namespace is not valid, a name is used
 ///   twice, or a layer has no namespace.
 pub fn with_layers(text: &str, wanted: Vec<LayerRule>) -> Result<String, ConfigError> {
+    refuse_shared_namespaces(&wanted)?;
     write_layers(text, &with_known_limits(text, wanted)?)
+}
+
+/// Refuses layers of which two list the very same namespace (ADR 0281), `a.b` and `a::b` being
+/// the same. A namespace below another one of a different layer is an exception and stays
+/// allowed. Only what is written is checked: a file that has such a duplicate is still read.
+///
+/// # Errors
+/// `CFG-101` if two different layers list the same namespace.
+fn refuse_shared_namespaces(layers: &[LayerRule]) -> Result<(), ConfigError> {
+    let mut owners: HashMap<String, &str> = HashMap::new();
+    let shared = layers.iter().any(|rule| {
+        rule.namespaces.iter().any(|namespace| {
+            let key = namespace.replace(MODULE_NAME_SEPARATOR, &NAME_SEPARATOR.to_string());
+            owners
+                .insert(key, &rule.name)
+                .is_some_and(|other| other != rule.name)
+        })
+    });
+    if shared {
+        return Err(ConfigError::OutOfRange {
+            key: super::consts::keys::LAYERS,
+            violation: Violation::MustNotShareNamespace,
+        });
+    }
+    Ok(())
 }
 
 /// The text of a project file with `wanted` as its layers, in that order, each with exactly the
@@ -108,7 +136,35 @@ pub fn with_layers(text: &str, wanted: Vec<LayerRule>) -> Result<String, ConfigE
 /// - `CFG-101` if the layers are not valid: a name or namespace is not valid, a name is used
 ///   twice, a layer has no namespace or `may_use` names a layer that does not exist.
 pub fn with_exact_layers(text: &str, wanted: &[LayerRule]) -> Result<String, ConfigError> {
+    refuse_shared_namespaces(wanted)?;
     write_layers(text, wanted)
+}
+
+/// Like [`with_exact_layers`], and a layer without a `level` gets the one the layer of the same
+/// name has in `text` (ADR 0280): a tool that writes the layers and rules does not know the
+/// levels, which only change the pictures.
+///
+/// # Errors
+/// As [`with_exact_layers`].
+pub fn with_exact_layers_keeping_levels(
+    text: &str,
+    wanted: &[LayerRule],
+) -> Result<String, ConfigError> {
+    refuse_shared_namespaces(wanted)?;
+    let before = existing_rules(text)?;
+    let kept: Vec<LayerRule> = wanted
+        .iter()
+        .map(|rule| LayerRule {
+            level: rule.level.or_else(|| {
+                before
+                    .iter()
+                    .find(|old| old.name == rule.name)
+                    .and_then(|old| old.level)
+            }),
+            ..rule.clone()
+        })
+        .collect();
+    write_layers(text, &kept)
 }
 
 /// What one layer may use as the editor of the rules sets it: `None` is no limit.
@@ -209,7 +265,26 @@ mod tests {
             name: name.to_owned(),
             namespaces: namespaces.iter().map(|n| (*n).to_owned()).collect(),
             may_use: None,
+            level: None,
         }
+    }
+
+    #[test]
+    fn the_very_same_namespace_in_two_layers_is_not_written_but_still_read() {
+        let shared = vec![rule("a", &["x::y"]), rule("b", &["x.y"])];
+        let seen = with_layers("[keys]\nmax_files = 7\n", shared.clone()).unwrap_err();
+        assert_eq!(seen.code().id(), "CFG-101");
+        assert!(with_exact_layers("", &shared).is_err());
+        assert!(with_exact_layers_keeping_levels("", &shared).is_err());
+        let text = "[[layers]]\nname = \"a\"\nnamespaces = [\"x\"]\n[[layers]]\nname = \"b\"\nnamespaces = [\"x\"]\n";
+        let layer = ConfigLayer::parse(LayerSource::Project, text).unwrap();
+        assert_eq!(Config::resolve(&[layer]).unwrap().layers.len(), 2);
+    }
+
+    #[test]
+    fn a_namespace_below_that_of_another_layer_is_an_exception_that_stays_allowed() {
+        let layers = vec![rule("a", &["x"]), rule("b", &["x::y"])];
+        assert!(with_layers("", layers).is_ok());
     }
 
     #[test]

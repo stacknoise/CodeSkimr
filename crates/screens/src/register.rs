@@ -7,11 +7,13 @@ use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::instructions::InstructionService;
 use codeskimr_application::mcp_usage::ToolOverview;
+use codeskimr_application::ports::McpLogKeepSource;
 use codeskimr_application::ports::{
     Clock, CodeIndex, CodeMapRead, FolderBrowser, GitBrowser, ReferencePlaces, UsageIndex,
 };
 use codeskimr_application::ports::{
-    FileHistory, GitHistoryStore, McpLog, ProjectGroups, ProjectRepository, RepoFileAdoption,
+    FileHistory, GitHistoryStore, McpLog, ProjectCatalog, ProjectGroups, ProjectRepository,
+    RepoFileAdoption,
 };
 use codeskimr_application::registry::{Command, Registry};
 use codeskimr_application::test_reach::TestReach;
@@ -38,6 +40,7 @@ use crate::git_history_tickets::{GitHistoryTicket, GitHistoryTickets};
 use crate::groups::{AddGroup, AddSubProjects, ProjectsGroups};
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
 use crate::instructions_inherited::InstructionsInherited;
+use crate::instructions_waiting::InstructionsWaiting;
 use crate::mcp_answer::McpLogAnswer;
 use crate::mcp_settings::{McpLogSettings, McpLogSettingsSet};
 use crate::mcp_usage::McpLogStats;
@@ -435,12 +438,16 @@ pub fn register_mcp_usage(
 pub fn register_mcp_settings(
     registry: &mut Registry,
     log: Arc<dyn McpLog>,
+    keep: McpLogKeepSource,
 ) -> Result<(), CodedError> {
     registry
-        .register(McpLogSettings { log: log.clone() })
+        .register(McpLogSettings {
+            log: log.clone(),
+            keep: keep.clone(),
+        })
         .map_err(CodedError::caused_by)?;
     registry
-        .register(McpLogSettingsSet { log })
+        .register(McpLogSettingsSet { log, keep })
         .map_err(CodedError::caused_by)
 }
 
@@ -554,6 +561,19 @@ pub fn register_instructions_inherited(
     projects: Arc<dyn ProjectRepository>,
 ) -> Result<(), CodedError> {
     add(registry, InstructionsInherited { service, projects })
+}
+
+/// Registers the command that counts the instructions that wait for a decision in every project.
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_instructions_waiting(
+    registry: &mut Registry,
+    service: Arc<InstructionService>,
+    catalog: Arc<dyn ProjectCatalog>,
+) -> Result<(), CodedError> {
+    add(registry, InstructionsWaiting { service, catalog })
 }
 
 /// Registers the command that gives a Git project another login (ADR 0267).

@@ -563,6 +563,57 @@ fn the_polling_of_the_switch_and_the_pause_of_the_window_are_checked() {
     ]);
 }
 
+/// A place of the compilation database that leaves the project folder, is no `.json` file or is
+/// one too many is refused.
+#[test]
+fn the_places_of_the_compilation_database_are_checked() {
+    assert_rejected(&[
+        (
+            "[level2]\ncompile_commands = [\"../cc.json\"]\n",
+            "level2.compile_commands",
+            Violation::MustBeProjectFile,
+        ),
+        (
+            "[level2]\ncompile_commands = [\"/etc/cc.json\"]\n",
+            "level2.compile_commands",
+            Violation::MustBeProjectFile,
+        ),
+        (
+            "[level2]\ncompile_commands = [\"out\\\\cc.json\"]\n",
+            "level2.compile_commands",
+            Violation::MustBeProjectFile,
+        ),
+        (
+            "[level2]\ncompile_commands = [\"out/cc.txt\"]\n",
+            "level2.compile_commands",
+            Violation::MustBeProjectFile,
+        ),
+        (
+            "[level2]\ncompile_commands = [\"a.json\",\"b.json\",\"c.json\",\"d.json\",\"e.json\",\"f.json\",\"g.json\",\"h.json\",\"i.json\"]\n",
+            "level2.compile_commands",
+            Violation::MustNotPass(8),
+        ),
+    ]);
+}
+
+/// The places of the compilation database come from the owner only, and a project cannot name them.
+#[test]
+fn the_places_of_the_compilation_database_are_the_owners_choice() {
+    let defaults = Config::defaults().expect("shipped defaults are valid");
+    assert_eq!(defaults.level2.compile_commands, Vec::<String>::new());
+    let owner = Config::resolve(&[user(
+        "[level2]\ncompile_commands = [\"out/debug/compile_commands.json\"]\n",
+    )])
+    .expect("valid owner settings");
+    assert_eq!(
+        owner.level2.compile_commands,
+        ["out/debug/compile_commands.json"]
+    );
+    let hostile = Config::resolve(&[project("[level2]\ncompile_commands = [\"out/x.json\"]\n")])
+        .expect("the project's level2 table is ignored, not an error");
+    assert_eq!(hostile.level2.compile_commands, Vec::<String>::new());
+}
+
 /// A limit of level 2 above its ceiling is refused, whether the file, a flag or the UI sets it
 /// (ADR 0167).
 #[test]
@@ -795,6 +846,26 @@ fn a_layer_may_limit_its_dependencies_to_declared_layers() {
     assert_eq!(layers[0].may_use.as_ref().map(Vec::len), Some(1));
     assert_eq!(layers[1].may_use, Some(Vec::new()));
     assert_eq!(layers[2].may_use, None);
+}
+
+#[test]
+fn a_layer_level_is_a_row_number_or_the_side_lane() {
+    let text = "[[layers]]\nname = \"a\"\nnamespaces = [\"x\"]\nlevel = 2\n\n[[layers]]\nname = \"b\"\nnamespaces = [\"y\"]\nlevel = \"side\"\n\n[[layers]]\nname = \"c\"\nnamespaces = [\"z\"]\n";
+    let layers = Config::resolve(&[project(text)])
+        .expect("valid")
+        .project_layers();
+    assert_eq!(layers[0].level, Some(codeskimr_domain::LayerLevel::Row(2)));
+    assert_eq!(layers[1].level, Some(codeskimr_domain::LayerLevel::Side));
+    assert_eq!(layers[2].level, None);
+}
+
+#[test]
+fn a_layer_level_that_is_neither_a_row_nor_the_side_lane_is_refused() {
+    for level in ["0", "\"top\"", "-1", "1.5"] {
+        let text = format!("[[layers]]\nname = \"a\"\nnamespaces = [\"x\"]\nlevel = {level}\n");
+        let error = Config::resolve(&[project(&text)]).expect_err(level);
+        assert_eq!(error.code(), ErrorCode::ConfigInvalidValue, "{level}");
+    }
 }
 
 #[test]
@@ -1108,4 +1179,46 @@ fn the_retired_snapshot_numbers_of_an_old_file_are_ignored() {
     assert_eq!(config.snapshots.warn_size_mb, 100);
     let flag = ConfigLayer::from_overrides([("snapshots.retention_count", "7")]).expect("flag");
     assert!(Config::resolve(&[flag]).is_ok());
+}
+
+#[test]
+fn the_defaults_of_the_mcp_log_keep_a_week_ten_thousand_calls_and_64_mb() {
+    let config = Config::defaults().expect("defaults");
+    assert_eq!(
+        (
+            config.mcp_log.keep_days,
+            config.mcp_log.keep_count,
+            config.mcp_log.keep_mb
+        ),
+        (7, 10_000, 64)
+    );
+}
+
+#[test]
+fn a_project_file_cannot_make_the_mcp_log_keep_more_but_the_user_file_can() {
+    let text = "[mcp_log]\nkeep_days = 365\nkeep_count = 1000000\nkeep_mb = 4096\n";
+    let from_project = Config::resolve(&[project(text)]).expect("the table is dropped");
+    assert_eq!(
+        from_project.mcp_log,
+        Config::defaults().expect("defaults").mcp_log
+    );
+    let from_user = Config::resolve(&[user(text)]).expect("valid");
+    assert_eq!(from_user.mcp_log.keep_days, 365);
+    assert_eq!(from_user.mcp_log.keep_count, 1_000_000);
+    assert_eq!(from_user.mcp_log.keep_mb, 4096);
+}
+
+#[test]
+fn the_limits_of_the_mcp_log_refuse_zero_and_a_value_above_the_upper_bound() {
+    for text in [
+        "[mcp_log]\nkeep_days = 0\n",
+        "[mcp_log]\nkeep_days = 366\n",
+        "[mcp_log]\nkeep_count = 0\n",
+        "[mcp_log]\nkeep_count = 1000001\n",
+        "[mcp_log]\nkeep_mb = 0\n",
+        "[mcp_log]\nkeep_mb = 4097\n",
+    ] {
+        let error = Config::resolve(&[user(text)]).expect_err(text);
+        assert_eq!(error.code().id(), "CFG-101", "{text}");
+    }
 }

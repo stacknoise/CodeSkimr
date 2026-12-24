@@ -1,10 +1,11 @@
-import { For, Show } from "solid-js";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
 import { createSorting } from "../../shared/table/createSorting";
 import { SortedTable } from "../../shared/table/SortedTable";
 import { BareButton } from "../../shared/ui/Button";
+import { TextInput } from "../../shared/ui/TextInput";
 import { ListFailure } from "../explorer/ListFailure";
 import { ago, count } from "../projects/format";
 import {
@@ -12,6 +13,7 @@ import {
   TICKET_COLUMN,
   TICKET_COLUMNS,
   TICKET_HASH_SHOWN,
+  TICKET_NO_VALUE,
   TICKETS_SORT_KEY,
   TICKETS_TABLE_KEY,
 } from "./consts";
@@ -34,14 +36,18 @@ const columns = createTableColumns(
 
 /** The value a ticket has in a column, for the sort. */
 function valueOf(row: TicketRow, column: string): string | number {
-  return column === TICKET_COLUMN.commits
-    ? row.commits
-    : column === TICKET_COLUMN.last
-      ? row.last
-      : row.ticket;
+  const numbers: Record<string, number> = {
+    [TICKET_COLUMN.commits]: row.commits,
+    [TICKET_COLUMN.files]: row.files,
+    [TICKET_COLUMN.last]: row.last,
+    [TICKET_COLUMN.authors]: row.authors ?? 0,
+  };
+  return numbers[column] ?? row.ticket;
 }
 
-/** One row: the number as the button that opens its commits, how many commits name it, and when. */
+/** One row: the number as the button that opens its commits, what the oldest commit called it, and
+ * how many commits, files and people it has and when it was last named. The title is text of a
+ * foreign repository: shown as text. */
 function TicketLine(props: { row: TicketRow }) {
   return (
     <tr class={chosenTicket() === props.row.ticket ? styles.chosen : undefined}>
@@ -53,9 +59,18 @@ function TicketLine(props: { row: TicketRow }) {
         >
           {props.row.ticket}
         </BareButton>
+        <span class={styles.title} title={props.row.title}>
+          {props.row.title}
+        </span>
       </td>
       <td>{count(props.row.commits, currentLanguage())}</td>
+      <td>{count(props.row.files, currentLanguage())}</td>
       <td>{ago(props.row.last, Date.now(), currentLanguage())}</td>
+      <td>
+        {props.row.authors === null
+          ? TICKET_NO_VALUE
+          : t(I18N_KEYS.TICKETS_AUTHORS, { count: props.row.authors })}
+      </td>
     </tr>
   );
 }
@@ -121,8 +136,21 @@ function Detail(props: { ticket: string; link: string }) {
   );
 }
 
+/** The last row: the commits that name no ticket, only counted. */
+function WithoutTicket(props: { commits: number }) {
+  return (
+    <tr class={styles.without}>
+      <td>{t(I18N_KEYS.TICKETS_WITHOUT)}</td>
+      <td>{count(props.commits, currentLanguage())}</td>
+      <td>{TICKET_NO_VALUE}</td>
+      <td>{TICKET_NO_VALUE}</td>
+      <td>{TICKET_NO_VALUE}</td>
+    </tr>
+  );
+}
+
 /** The table of tickets, sortable, with handles for the widths of the columns. */
-function TicketTable(props: { rows: readonly TicketRow[] }) {
+function TicketTable(props: { rows: readonly TicketRow[]; without: number }) {
   const sorting = createSorting(() => props.rows, valueOf, TICKETS_SORT_KEY);
   return (
     <div class={styles.wrap}>
@@ -134,8 +162,59 @@ function TicketTable(props: { rows: readonly TicketRow[] }) {
         onSort={sorting.setSort}
       >
         <For each={sorting.sorted()}>{(row) => <TicketLine row={row} />}</For>
+        <Show when={props.without > 0}>
+          <WithoutTicket commits={props.without} />
+        </Show>
       </SortedTable>
     </div>
+  );
+}
+
+/** The field that narrows the list to the tickets whose number holds the text. */
+function Search(props: { query: string; onQuery: (query: string) => void }) {
+  return (
+    <TextInput
+      type="search"
+      value={props.query}
+      placeholder={t(I18N_KEYS.TICKETS_SEARCH_PLACEHOLDER)}
+      aria-label={t(I18N_KEYS.TICKETS_SEARCH_LABEL)}
+      onInput={(event) => props.onQuery(event.currentTarget.value)}
+    />
+  );
+}
+
+/** The card that says what the program does with the number: it reads it and asks nobody. */
+function Note(props: { link: string }) {
+  return (
+    <section class={styles.card}>
+      <h2 class={styles.cardTitle}>{t(I18N_KEYS.TICKETS_NOTE_TITLE)}</h2>
+      <p class={styles.cardText}>
+        {t(props.link === "" ? I18N_KEYS.TICKETS_NOTE_NO_LINK : I18N_KEYS.TICKETS_NOTE_LINK)}
+      </p>
+    </section>
+  );
+}
+
+/** The tickets whose number holds the text of the search, without regard to case. */
+function narrowed(rows: readonly TicketRow[], query: string): TicketRow[] {
+  const wanted = query.trim().toLowerCase();
+  return rows.filter((row) => row.ticket.toLowerCase().includes(wanted));
+}
+
+/** The search, the list of the tickets and the commits of the chosen one. */
+function Listed(props: { found: TicketList }) {
+  const [query, setQuery] = createSignal("");
+  const rows = createMemo(() => narrowed(props.found.tickets, query()));
+  return (
+    <>
+      <Search query={query()} onQuery={setQuery} />
+      <Show
+        when={rows().length > 0}
+        fallback={<p class={styles.note}>{t(I18N_KEYS.TICKETS_SEARCH_NONE)}</p>}
+      >
+        <TicketTable rows={rows()} without={props.found.withoutTicket} />
+      </Show>
+    </>
   );
 }
 
@@ -150,14 +229,12 @@ function Found(props: { found: TicketList }) {
         when={props.found.tickets.length > 0}
         fallback={<p class={styles.note}>{t(I18N_KEYS.TICKETS_NONE)}</p>}
       >
-        <TicketTable rows={props.found.tickets} />
+        <Listed found={props.found} />
       </Show>
       <Show when={chosenTicket()}>
         {(ticket) => <Detail ticket={ticket()} link={props.found.link} />}
       </Show>
-      <p class={styles.note}>
-        {t(props.found.link === "" ? I18N_KEYS.TICKETS_NOTE_NO_LINK : I18N_KEYS.TICKETS_NOTE_LINK)}
-      </p>
+      <Note link={props.found.link} />
     </Show>
   );
 }

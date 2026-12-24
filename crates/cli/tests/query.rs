@@ -464,11 +464,60 @@ fn the_drift_text_has_the_table_the_markers_and_a_gap_sign() {
 }
 
 #[test]
+fn a_repeated_target_names_several_snapshots_of_one_target() {
+    let QueryAction::Compare(query) = action(&[
+        "codeskimr",
+        "compare",
+        "shop",
+        "--base",
+        "4",
+        "--target",
+        "9",
+        "--target",
+        "7",
+    ]) else {
+        panic!("compare expected");
+    };
+    assert_eq!((query.newer, query.more_newer), (Some(9), vec![7]));
+}
+
+#[test]
+fn in_between_is_a_flag_of_compare_and_change() {
+    let QueryAction::Compare(query) = action(&[
+        "codeskimr",
+        "compare",
+        "--target",
+        "9",
+        "--target",
+        "7",
+        "--in-between",
+    ]) else {
+        panic!("compare expected");
+    };
+    assert!(query.filter.in_between);
+    let QueryAction::Change(plain) = action(&["codeskimr", "change"]) else {
+        panic!("change expected");
+    };
+    assert!(!plain.filter.in_between);
+}
+
+#[test]
+fn change_takes_a_repeated_target_too() {
+    let QueryAction::Change(query) =
+        action(&["codeskimr", "change", "--target", "9", "--target", "7"])
+    else {
+        panic!("change expected");
+    };
+    assert_eq!((query.newer, query.more_newer), (Some(9), vec![7]));
+}
+
+#[test]
 fn compare_and_change_read_the_two_scans() {
     let expected = CompareQuery {
         filter: ChangeFilterArgs::default(),
         base: Some(BaseArg::Snapshot(4)),
         newer: Some(9),
+        more_newer: Vec::new(),
         markdown: false,
         metrics: None,
         target: scans_target(Some("shop"), false),
@@ -527,6 +576,7 @@ fn change_without_options_takes_the_newest_scan_and_the_one_before() {
             filter: ChangeFilterArgs::default(),
             base: None,
             newer: None,
+            more_newer: Vec::new(),
             markdown: false,
             metrics: None,
             target: scans_target(None, false),
@@ -964,6 +1014,7 @@ fn the_filter_of_change_is_read_from_its_options() {
             kind: Some("method".to_owned()),
             public_only: true,
             only_open: true,
+            in_between: false,
         }
     );
 }

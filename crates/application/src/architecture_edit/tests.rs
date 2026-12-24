@@ -151,6 +151,7 @@ fn removing_a_layer_or_widening_may_use_is_loosening() {
         name: "ui".to_owned(),
         namespaces: vec!["app.ui".to_owned()],
         may_use: None,
+        level: None,
     };
     let edit = ArchitectureEdit {
         layers: Some(vec![one]),
@@ -172,6 +173,7 @@ fn narrowing_may_use_strengthens() {
         name: name.to_owned(),
         namespaces: vec![space.to_owned()],
         may_use: may,
+        level: None,
     };
     let edit = ArchitectureEdit {
         layers: Some(vec![
@@ -182,6 +184,26 @@ fn narrowing_may_use_strengthens() {
     };
     let preview = edits.preview(PROJECT, &edit).unwrap();
     assert!(!preview.changes.is_empty() && !preview.weakens());
+}
+
+#[test]
+fn the_same_namespace_in_two_layers_is_refused_and_the_file_stays() {
+    let (edits, file) = service(ArchitectureWrite::Full);
+    let layer = |name: &str, space: &str| LayerRule {
+        name: name.to_owned(),
+        namespaces: vec![space.to_owned()],
+        may_use: None,
+        level: None,
+    };
+    let edit = ArchitectureEdit {
+        layers: Some(vec![layer("ui", "app.ui"), layer("core", "app.ui")]),
+        rules: None,
+    };
+    assert_eq!(
+        code(&edits.preview(PROJECT, &edit).unwrap_err()),
+        ErrorCode::ConfigInvalidValue
+    );
+    assert_eq!(*file.0.lock().unwrap(), START);
 }
 
 #[test]
@@ -228,6 +250,7 @@ fn layer(name: &str, space: &str) -> LayerRule {
         name: name.to_owned(),
         namespaces: vec![space.to_owned()],
         may_use: None,
+        level: None,
     }
 }
 

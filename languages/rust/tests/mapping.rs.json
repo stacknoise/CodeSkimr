@@ -245,6 +245,13 @@
       "target": "name"
     },
     {
+      "at": "19:24",
+      "from": "mapping::Row::read",
+      "kind": "read",
+      "receiver": "typed Owner",
+      "target": "name"
+    },
+    {
       "at": "19:29",
       "from": "mapping::Row::read",
       "kind": "call",

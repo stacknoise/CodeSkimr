@@ -101,6 +101,15 @@ To compare two versions, pass the binary and the language packs that belong to i
 
 ## Results
 
+**Rust without manifests (issue #2164, 2026-12-23).** Until this date the Rust corpus was scanned as a folder of `*.rs` files only: `Cargo.toml` was not copied (`filtered_copy` takes the extensions of the corpus file), so no crate of the project was a known package, and an import such as `use codeskimr_application::ports::AuthError` looked like an import from a library. Since #2138 members of such a type are no longer resolved, and the Rust figures fell by about 5 points of recall without any change of the resolver; before #2138 the missing manifests cost recall as well. The corpus file now has `include_files = ["Cargo.toml"]`, which `measure.py` copies into the scanned folder. Level 1, all references, same corpus commit `bcc970e`, 150 symbols, rust-analyzer 1.97.0, `main` at 82741c5, release build:
+
+| Draw | Without `Cargo.toml` (old set-up) | With `Cargo.toml` (new set-up) |
+| --- | --- | --- |
+| seed 1 | precision 65.6 %, recall 62.2 %, exact 30.0 % (715 uses of ours, 748 of the tool) | precision 74.5 %, recall 67.1 %, exact 42.0 % (679 of ours, 754 of the tool) |
+| seed 2 | precision 48.8 %, recall 64.1 %, exact 32.7 % (690 of ours) | precision 58.3 %, recall 69.2 %, exact 40.0 % (624 of ours, 526 of the tool) |
+
+Every Rust figure of this document that was measured at level 1 before 2026-12-23 (the tables below and the paragraphs after issues #381, #384 and ADR 0053) is therefore a lower bound; the level 2 figures (`--scip`, `--level2-run`) read the full checkout and are not affected. The corpora of the other languages do not need their manifests: TypeScript (`package.json`, `tsconfig*.json`), Python (`pyproject.toml`, `setup.py`, `setup.cfg`), Java (`pom.xml`) and Go (`go.mod`, `go.sum`, `go.work`) give the same figures with and without them (the level 1 resolver reads manifests of Rust only; C#, C, C++, Dart, PHP, Kotlin, Swift and R were not measured here for lack of a reference tool).
+
 First measurement for Rust and Java (150 symbols, seed 1, 2026-11-14, level 1, all references; CodeSkimr built from `main` at 8c83933). Corpora: Rust = CodeSkimr at `bcc970e90cb99c2d052457f79090a78194dfaa8e`, Java = gson at `a961b0fe088f8558d00cc1b56e506a3656907a91`. Tools: rust-analyzer 1.97.0 (2d8144b 2026-07-07), JDK 21.0.12 (`javac` 21.0.12.1, compiled with `--release 17`):
 
 | Language | symbols | usages ours / tool | exact | precision ("correct") | recall |
@@ -256,6 +265,18 @@ Recall is back at the level before PR #133 (Python 80.6 %, TypeScript 60.5 %); p
 
 No tool of the language answers where a symbol is used, so `tools/accuracy/abap_coverage.py` counts from the source text: the coverage of class and interface names and the receivers of `obj->m( )` on abap2xlsx. Before and after the work of ADR 0178 the figures are in `docs/acceptance/abapgit.md` (type uses 0 % to 100 %, `certain` calls on a known receiver 98 to 820).
 
+Repeated on `main` after ADR 0206 step 3 (method result types, PR #1826, 2026-12-16), abap2xlsx at the pinned commit, level 1 only, same script without options:
+
+| Measure | Result |
+| --- | --- |
+| Class or interface names written as `TYPE REF TO`, `TYPE`, `INHERITING FROM`, `RAISING`, `class=>` with a stored reference | 1,641 of 1,641 (100 %; the lines `type ref to` 633, `type` 74, `inherit` 26, `raising` 96, `class=>` 812) |
+| Method or constant after `=>` or `~` with a stored reference | `iface~` 321 of 333 (96 %), `=>name(` 432 of 460 (94 %), `=>name` 362 of 364 (99 %) |
+| Calls `obj->m( )` of an object with one declared project class: the right method among the targets | 932 of 936 (3 point to other methods as well, 1 has no reference) |
+| ... of them `certain` / `probable` | 820 / 115 |
+| References in the snapshot: `certain` / `probable` | 9,552 / 2,200 (0 verified by level 2) |
+
+The receiver figures are the same as after ADR 0178: this script judges `obj->m( )` by the declared type of `obj` and does not look at chained calls (`obj->get( )->m( )`), so the gain of the result type is **not** visible in it. The missing words of the lines `iface~` and `=>name(` were not looked at one by one.
+
 
 ## C and C++: symbols against clang (ADR 0174, 2026-12-04)
 
@@ -265,6 +286,24 @@ The counts of `corpus/c` (Lua) and `corpus/cpp` (googletest) were compared with 
 |---|---|---|---|
 | C (Lua) | about 2,460 | about 22 (18 fields that a macro declares, 4 constants) | about 99 % |
 | C++ (googletest) | 2,627 names per file | 18 | 99.3 % (99.7 % without declarations that only a macro writes) |
+
+**Rust: paths in patterns and `Self` (2026-12-23).** Two gaps of the level-1 pack closed, found by sorting the missed references of the two runs above by cause. A path in a pattern (`Receiver::Own`, `Self::Failed(_)`, `(Kind::A, Kind::B)`) is now an occurrence of the last name and of the type in front of it, and `Self` (in a type position and in front of `::`) is a use of the type that holds it. Same corpus, 150 symbols, release build; recall counts every reference of rust-analyzer, including the lines of `use` declarations, which CodeSkimr does not show as uses:
+
+| Seed | Before (precision / recall / exact) | After |
+|---|---|---|
+| 1 | 74.5 / 67.1 / 42.0 | 76.8 / 75.9 / 45.3 |
+| 2 | 58.3 / 69.2 / 40.0 | 59.8 / 73.6 / 40.7 |
+
+**Rust: fields in chains, and the measurement without `use` lines (2026-12-23).** A field in front of another member (`self.store.persist()`, `row.meta.id`) is now read as well. `measure.py` has the option `--no-use-lines`, which leaves the lines of Rust `use` declarations out on both sides: CodeSkimr shows an import as an import, while rust-analyzer lists it as a reference, so the figure with these lines understates what the product finds. Same corpus, 150 symbols, release build, level 1, recall in percent:
+
+| Seed | `main` before the pattern change | with paths in patterns and `Self` | plus fields in chains |
+|---|---|---|---|
+| 1, with `use` lines | 67.1 | 75.9 | 79.4 |
+| 1, without `use` lines | 78.3 | 88.5 | 92.7 |
+| 2, with `use` lines | 69.2 | 73.6 | 78.9 |
+| 2, without `use` lines | 80.2 | 85.2 | 91.4 |
+
+The figures without `use` lines are the ones to compare over time (they say what the product finds); the figures with `use` lines stay for comparison with the older tables. Precision without `use` lines: seed 1 76.8 to 74.9, seed 2 59.8 to 58.2 (the new field reads bring a few wrong ones); exact 62.0 and 60.0.
 
 **The C++ figure is not the old 96.5 % measured again.** The old figure counted places (142 of 4,082) and had no list of names; the new one counts names per file and kind group, and leaves out the closure type of a lambda and its call operator, which `truth_cpp.py` skips (they are no declarations of the code; the pack has no symbol for them either, so the same rule applies to both sides). The pack before this package, measured the new way, found 97.7 % (60 of 2,627 names missing); the other 1.6 points are the work of this package. The C++ figures are of 2026-12-05 (package "C++ to the full tier"), measured with `truth_cpp.py --names`, which writes every declaration of clang with file, line and name; a place counts as found if the pack has a symbol of the same kind group (class, struct and union are types; functions and methods are callables, because the pack calls an out-of-line `Class::name` a function and clang a method), file and name (a conversion operator by `operator` and the target type, a template name without its arguments). What is still missing in C++ (18 names): 10 that a macro declares (`MATCHER(IsTrue, …)`, the `CmpHelper*` functions of `GTEST_IMPL_CMP_HELPER_`), `main` in `gmock_main.cc` (two function heads share one body once the `#if` lines are blanked), 3 aliases that a macro types (`typedef GTEST_REMOVE_REFERENCE_AND_CONST_(T) Raw;`) and one named like a template parameter, two constants that are pointers to a `const` object (`static const T *g = …;`, which clang counts because of the word `const` in its type) and a member pointer (`const FieldType Class::* field_;`). The gaps that were closed for the switch: conversion operators, nested namespaces (`namespace a::b` is one namespace symbol named `a::b`, clang sees two places), `operator==` and `operator<<` as free functions, `extern "C" inline` functions, nested types and methods defined outside (`Outer::Inner`), function-pointer members, fields with a pointer type and a default value, `Type const name;`, constants defined outside their class, an export macro in front of a function (`GTEST_API_`) or behind an attribute, and a macro call with a `//` comment behind it, which made the grammar lose the rest of a header. A few entries of clang are no symbols of the code: names that a macro builds with `##` (`GMOCK_INTERNAL_DETECT_*`). The pack has more than clang in both corpora: code in `#if` branches that the compiler did not read in the configuration of the run, and whole files such as `ltests.c` of Lua. They are code of the project, so they count (ADR 0174, section 2); they are no mistake of the pack, and they are why "pack only" is not a precision figure.
 

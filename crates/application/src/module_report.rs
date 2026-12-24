@@ -3,11 +3,11 @@
 //! the modules that stand out. The tab "Modules" of the UI and the MCP tool `get_dependencies`
 //! both read this report, so the doors cannot drift apart.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use codeskimr_domain::{
     Layer, ModuleCoupling, ModuleCycle, NamespaceEdge, NamespaceGraph, RiskLimits, find_cycles,
-    find_risks, layer_position, module_coupling,
+    find_risks, layer_position, leading_segments, module_coupling,
 };
 use serde::Serialize;
 
@@ -141,6 +141,16 @@ impl<'a> ModuleReport<'a> {
         }
     }
 
+    /// Judges the layering on `full`, the graph before it was merged to `depth` segments. A graph
+    /// that merges modules of two layers (`crates::adapters` and `crates::adapters::i18n`) has no
+    /// single layer for the merged module, so the edges of `full` are judged and then added up
+    /// per merged module.
+    #[must_use]
+    pub fn judged_on(mut self, full: &NamespaceGraph, depth: usize) -> Self {
+        self.violations = merged_violations(full, self.graph, self.layers, depth);
+        self
+    }
+
     /// How many references the module has with all others, both directions.
     #[must_use]
     pub fn weight(&self, at: usize) -> u64 {
@@ -269,6 +279,44 @@ fn violations_of(graph: &NamespaceGraph, layers: &[Layer]) -> Vec<Violation> {
                 from_layer: from,
                 to_layer: to,
             })
+        })
+        .collect()
+}
+
+/// The violations of `full` with both ends moved to the module of `merged` that holds them; the
+/// counts of edges that end in the same pair of modules and layers add up.
+fn merged_violations(
+    full: &NamespaceGraph,
+    merged: &NamespaceGraph,
+    layers: &[Layer],
+    depth: usize,
+) -> Vec<Violation> {
+    let position: HashMap<String, usize> = merged
+        .namespaces
+        .iter()
+        .enumerate()
+        .map(|(at, node)| (node.name.to_string(), at))
+        .collect();
+    let moved = |at: usize| {
+        let name = full.name_at(at);
+        position.get(leading_segments(&name, depth)).copied()
+    };
+    let mut sums: BTreeMap<(usize, usize, usize, usize), u32> = BTreeMap::new();
+    for found in violations_of(full, layers) {
+        let (Some(from), Some(to)) = (moved(found.edge.from), moved(found.edge.to)) else {
+            continue;
+        };
+        if from != to {
+            let key = (from, to, found.from_layer, found.to_layer);
+            let count = sums.entry(key).or_default();
+            *count = count.saturating_add(found.edge.count);
+        }
+    }
+    sums.into_iter()
+        .map(|((from, to, from_layer, to_layer), count)| Violation {
+            edge: NamespaceEdge { from, to, count },
+            from_layer,
+            to_layer,
         })
         .collect()
 }

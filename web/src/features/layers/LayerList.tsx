@@ -2,7 +2,10 @@ import { For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { BareButton, Button } from "../../shared/ui/Button";
-import { MOVE, MOVE_MARK, REMOVE_MARK } from "./consts";
+import { LEVEL_CHOICE, MOVE, MOVE_MARK, REMOVE_MARK } from "./consts";
+import { levelChoice, levelOfChoice, rowChoices } from "./draft";
+import type { LayerLevel } from "./types";
+import { Select } from "../../shared/ui/Select";
 import type { LayerEntry } from "./types";
 import styles from "./LayersScreen.module.css";
 import { TextInput } from "../../shared/ui/TextInput";
@@ -11,6 +14,7 @@ import { TextInput } from "../../shared/ui/TextInput";
 export interface LayerActions {
   onRename: (index: number, name: string) => void;
   onMove: (index: number, step: number) => void;
+  onLevel: (index: number, level: LayerLevel | null) => void;
   onRemove: (index: number) => void;
   onRemoveNamespace: (index: number, prefix: string) => void;
   onAddSelection: (index: number) => void;
@@ -25,9 +29,36 @@ function Mark(props: { mark: string; label: string; disabled?: boolean; onClick:
   );
 }
 
+/** The dropdown that puts a layer in a row of its own, in a row with others or in the side lane. */
+function LevelSelect(props: {
+  layers: readonly LayerEntry[];
+  index: number;
+  onLevel: (index: number, level: LayerLevel | null) => void;
+}) {
+  const layer = () => props.layers[props.index];
+  return (
+    // dropdown-order: own row first, then the rows by their number, the side lane last
+    <Select
+      small
+      value={levelChoice(layer() ?? { name: "", namespaces: [] })}
+      aria-label={t(I18N_KEYS.LAYERS_LEVEL_LABEL, { name: layer()?.name ?? "" })}
+      onChange={(event) => props.onLevel(props.index, levelOfChoice(event.currentTarget.value))}
+    >
+      <option value={LEVEL_CHOICE.own}>{t(I18N_KEYS.LAYERS_LEVEL_OWN)}</option>
+      <For each={rowChoices(props.layers)}>
+        {(number) => (
+          <option value={String(number)}>{t(I18N_KEYS.LAYERS_LEVEL_ROW, { number })}</option>
+        )}
+      </For>
+      <option value={LEVEL_CHOICE.side}>{t(I18N_KEYS.LAYERS_LEVEL_SIDE)}</option>
+    </Select>
+  );
+}
+
 /** The name of a layer and the buttons that move or remove it. */
 function LayerHead(props: {
   layer: LayerEntry;
+  layers: readonly LayerEntry[];
   index: number;
   last: boolean;
   actions: LayerActions;
@@ -42,6 +73,7 @@ function LayerHead(props: {
         aria-label={t(I18N_KEYS.LAYERS_NAME_LABEL)}
         onInput={(event) => actions.onRename(index, event.currentTarget.value)}
       />
+      <LevelSelect layers={props.layers} index={index} onLevel={actions.onLevel} />
       <Mark
         mark={MOVE_MARK.up}
         label={t(I18N_KEYS.LAYERS_MOVE_UP, name())}
@@ -87,6 +119,7 @@ function Chips(props: { layer: LayerEntry; index: number; actions: LayerActions 
 /** One layer: its name, the namespaces it owns and the buttons that change it. */
 function LayerCard(props: {
   layer: LayerEntry;
+  layers: readonly LayerEntry[];
   index: number;
   last: boolean;
   canAdd: boolean;
@@ -96,6 +129,7 @@ function LayerCard(props: {
     <li class={styles.card}>
       <LayerHead
         layer={props.layer}
+        layers={props.layers}
         index={props.index}
         last={props.last}
         actions={props.actions}
@@ -128,6 +162,7 @@ export function LayerList(props: {
           {(layer, index) => (
             <LayerCard
               layer={layer}
+              layers={props.layers}
               index={index()}
               last={index() === props.layers.length - 1}
               canAdd={props.canAdd}

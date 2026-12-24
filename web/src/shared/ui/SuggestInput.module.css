@@ -35,6 +35,7 @@
     cursor: pointer;
 }
 
-.option:hover {
+.option:hover,
+.marked {
     background: var(--accent-bg);
 }

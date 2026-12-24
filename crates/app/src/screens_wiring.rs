@@ -27,6 +27,7 @@ use codeskimr_screens::git_history_symbols::GitHistorySymbols;
 use codeskimr_screens::git_history_tickets::{GitHistoryTicket, GitHistoryTickets};
 use codeskimr_screens::groups::{AddGroup, AddSubProjects, MainSources, ProjectsGroups};
 use codeskimr_screens::instructions_inherited::InstructionsInherited;
+use codeskimr_screens::instructions_waiting::InstructionsWaiting;
 use codeskimr_screens::mcp_usage::McpLogStats;
 use codeskimr_screens::repo_file::AdoptRepoFile;
 use codeskimr_screens::snapshot_base::SnapshotsResolveBase;
@@ -37,6 +38,11 @@ use codeskimr_storage::SqliteStore;
 /// Registers the command that shows what a sub project inherits (ADR 0269).
 fn register_inherited(registry: &mut Registry, store: &Arc<SqliteStore>) -> Result<(), CodedError> {
     codeskimr_screens::register_instructions_inherited(
+        registry,
+        crate::instruction_service::instruction_service(store),
+        store.clone(),
+    )?;
+    codeskimr_screens::register_instructions_waiting(
         registry,
         crate::instruction_service::instruction_service(store),
         store.clone(),
@@ -81,14 +87,22 @@ pub(crate) fn register(
             reserved: crate::consts::is_reserved_credential,
         },
     )?;
-    register_mcp_log(registry, store)
+    register_mcp_log(registry, store, (config, locations))
 }
 
 /// The commands of the MCP log that live in `crates/screens`: its answers, its settings and its
 /// usage figures (ADR 0239, ADR 0273).
-fn register_mcp_log(registry: &mut Registry, store: &Arc<SqliteStore>) -> Result<(), CodedError> {
+fn register_mcp_log(
+    registry: &mut Registry,
+    store: &Arc<SqliteStore>,
+    (config, locations): (&Config, &Locations),
+) -> Result<(), CodedError> {
     codeskimr_screens::register_mcp_answer(registry, store.clone())?;
-    codeskimr_screens::register_mcp_settings(registry, store.clone())?;
+    codeskimr_screens::register_mcp_settings(
+        registry,
+        store.clone(),
+        crate::mcp_log_keep::keep_source(locations, config),
+    )?;
     codeskimr_screens::register_mcp_usage(
         registry,
         store.clone(),
@@ -108,6 +122,7 @@ pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<CancelBrowse>()?;
     api.expose::<AdoptRepoFile>()?;
     api.expose::<InstructionsInherited>()?;
+    api.expose::<InstructionsWaiting>()?;
     api.expose::<codeskimr_screens::project_login::SetProjectCredential>()?;
     api.expose::<SnapshotsResolveBase>()?;
     api.expose::<GitHistoryGet>()?;
