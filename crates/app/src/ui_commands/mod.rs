@@ -115,6 +115,8 @@ mod projects_rename;
 mod projects_rename_tests;
 #[cfg(test)]
 pub(crate) mod projects_tests;
+#[cfg(test)]
+mod releases_tests;
 mod rename_preview;
 mod retention;
 #[cfg(test)]
@@ -248,6 +250,9 @@ use codeskimr_screens::explain_search::ExplanationSearch;
 use codeskimr_screens::hotspots::{StatsHotspotSeries, StatsHotspots};
 use codeskimr_screens::rating;
 use codeskimr_screens::register::register_conventions_findings;
+use codeskimr_screens::releases::{
+    ReleasesClear, ReleasesDelete, ReleasesList, ReleasesName, ReleasesSuggest, register_releases,
+};
 use codeskimr_screens::review_ai::{
     SymbolReviewAiCancel, SymbolReviewAiGet, SymbolReviewAiPreview, SymbolReviewAiStart,
 };
@@ -578,6 +583,7 @@ fn register_retention(
         },
     )?;
     register_snapshots_delete(registry, catalog.clone())?;
+    register_releases(registry, catalog.clone())?;
     add(registry, RetentionSetRecent { ports: retention })
 }
 
@@ -1009,7 +1015,12 @@ fn expose_database(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ProjectsCompact>()?;
     api.expose::<RetentionGet>()?;
     api.expose::<RetentionSetRecent>()?;
-    api.expose::<SnapshotsDelete>()
+    api.expose::<SnapshotsDelete>()?;
+    api.expose::<ReleasesList>()?;
+    api.expose::<ReleasesSuggest>()?;
+    api.expose::<ReleasesName>()?;
+    api.expose::<ReleasesClear>()?;
+    api.expose::<ReleasesDelete>()
 }
 
 /// Makes every registered command of the UI reachable over REST.
