@@ -340,7 +340,7 @@ mod tests {
         assert_eq!(lines_of(&blame, "ada@example.com"), 1);
         assert_eq!(blame.authors.len(), 1);
         let later = blame_file(dir.path(), FILE, i64::MAX).unwrap();
-        assert!(later.authors.is_empty());
+        assert_eq!(later.authors.len(), 0);
         assert_eq!(later.lines, 2);
     }
 
