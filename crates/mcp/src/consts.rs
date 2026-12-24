@@ -130,6 +130,8 @@ pub const SINCE_PREFIX_TAG: &str = "tag:";
 pub const SINCE_PREFIX_COMMIT: &str = "commit:";
 /// The start of `since` that names a branch.
 pub const SINCE_PREFIX_BRANCH: &str = "branch:";
+/// Start of a `since` that names a release (ADR 0290).
+pub const SINCE_PREFIX_RELEASE: &str = "release:";
 /// Parameter of an error: the symbol the caller named.
 pub const PARAM_SYMBOL: &str = "symbol";
 /// Parameter of an error: what is wrong with an argument.

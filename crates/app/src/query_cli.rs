@@ -303,6 +303,7 @@ fn base_snapshot(
         Some(BaseArg::Tag(name)) => (BaseKind::Tag, name),
         Some(BaseArg::Commit(name)) => (BaseKind::Commit, name),
         Some(BaseArg::Branch(name)) => (BaseKind::Branch, name),
+        Some(BaseArg::Release(name)) => (BaseKind::Release, name),
     };
     let found = resolve_base(&*session.store, project, (named.0, named.1))?;
     Ok(Some(SnapshotId::new(found.snapshot)))

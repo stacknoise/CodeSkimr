@@ -103,6 +103,8 @@ pub struct ScanEntry {
     pub commit: Option<CommitHash>,
     /// Branch and tag of the commit (ADR 0263).
     pub refs: ScanRefs,
+    /// The name of the snapshot if it is a release (ADR 0290).
+    pub release: Option<String>,
     /// Full or incremental.
     pub mode: ScanMode,
     /// Number of files of the snapshot.

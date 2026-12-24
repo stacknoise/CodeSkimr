@@ -5,7 +5,13 @@ import { activeProject, openProject } from "../../shared/project/active";
 import { navigate } from "../../app/router";
 import { CHANGE_ROUTE } from "../../app/consts";
 import { failed, type Failure } from "../explorer/failure";
-import type { SnapshotEntry, SnapshotListAnswer } from "../scan/types";
+import { COMMAND_RELEASES_LIST } from "../scan/consts";
+import type {
+  ReleaseEntry,
+  ReleaseListAnswer,
+  SnapshotEntry,
+  SnapshotListAnswer,
+} from "../scan/types";
 import type { ChangeAddress } from "./address";
 import { changeFilter, filterInput, kindsOf, patchFilter, resetFilter } from "./filter";
 import { SORT_DIRECTION } from "../../shared/table/consts";
@@ -38,6 +44,7 @@ const [metricsMetric, setMetricsMetric] = createSignal<string>(METRIC_ALL);
 /** Counts the reads of the metrics, so that an answer for a pair that is no longer shown is dropped. */
 let latestMetrics = 0;
 const [scans, setScans] = createSignal<SnapshotListAnswer | null>(null);
+const [releases, setReleases] = createSignal<readonly ReleaseEntry[]>([]);
 const [answer, setAnswer] = createSignal<ChangeAnswer | null>(null);
 const [failure, setFailure] = createSignal<Failure | null>(null);
 const [reading, setReading] = createSignal(false);
@@ -179,6 +186,9 @@ export function showChangeTab(next: Tab): void {
 }
 /** The kept snapshots of the project, newest first; `null` until they are read. */
 export const changeScans = scans;
+/** The releases of the project, newest first (ADR 0290); empty until read and for a project
+ * without one. */
+export const changeReleases = releases;
 /** The comparison that was read; `null` while there is none. */
 export const changeAnswer = answer;
 /** The failure of the last read; `null` if it worked. */
@@ -226,6 +236,16 @@ function entryOf(list: SnapshotListAnswer, scan: number | null): SnapshotEntry |
 /** The id of the snapshot of the scan, `null` if the list does not have it. */
 function snapshotOf(list: SnapshotListAnswer, scan: number | null): number | null {
   return entryOf(list, scan)?.snapshot ?? null;
+}
+
+/** The releases of the project. A failed read leaves none: the selectors then show the snapshots
+ * alone, as for a project without a release. */
+async function readReleases(project: number): Promise<readonly ReleaseEntry[]> {
+  try {
+    return (await runCommand<ReleaseListAnswer>(COMMAND_RELEASES_LIST, { project })).releases;
+  } catch {
+    return [];
+  }
 }
 
 /** The sort the server applies before it cuts the lists (ADR 0205): that of the table of the view
@@ -336,6 +356,11 @@ export async function loadChange(
     if (mine !== latest) {
       return;
     }
+    const named = await readReleases(project);
+    if (mine !== latest) {
+      return;
+    }
+    setReleases(named);
     setScans(list);
     const read =
       list.snapshots.length < MIN_SCANS
@@ -403,6 +428,7 @@ export function compareScans(
 export function enterChange(restored: ChangeAddress | null = null): Selection {
   latest += 1;
   setScans(null);
+  setReleases([]);
   setAnswer(null);
   setFailure(null);
   setReading(false);
@@ -440,6 +466,7 @@ export function resetChange(): void {
   defaultPair = null;
   forgetMetrics();
   setScans(null);
+  setReleases([]);
   setAnswer(null);
   setFailure(null);
   setReading(false);

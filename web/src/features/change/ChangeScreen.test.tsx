@@ -373,6 +373,46 @@ describe("ChangeScreen, view Impact", () => {
     expect(screen.queryByRole("columnheader", { name: /State from/ })).not.toBeInTheDocument();
   });
 
+  it("groups the selectors into releases and snapshots and shows a release as a diamond (ADR 0290)", async () => {
+    const oldest = SNAPSHOTS.snapshots[2] as (typeof SNAPSHOTS.snapshots)[number];
+    serveChange({
+      "releases.list": () =>
+        answer({
+          schema: 1,
+          releases: [
+            {
+              snapshot: oldest.snapshot,
+              name: "v0.9.0",
+              note: null,
+              created: oldest.created,
+              commit: null,
+              mode: "full",
+              files: 1,
+              symbols: 1,
+            },
+          ],
+        }),
+    });
+    const two = render(() => <ChangeScreen />);
+    const base = await screen.findByLabelText("Base (before)");
+    const groups = within(base).getAllByRole("group");
+    expect(groups.map((group) => group.getAttribute("label"))).toEqual(["Releases", "Snapshots"]);
+    expect(within(groups[0] as HTMLElement).getByText(/v0\.9\.0/)).toBeInTheDocument();
+    two.unmount();
+    resetChange();
+    compareScans(1, 7, 9, [8]);
+    render(() => <ChangeScreen />);
+    const line = await screen.findByRole("list", { name: "Chosen snapshots in order of time" });
+    expect(within(line).getAllByRole("listitem")[0]).toHaveTextContent(/v0\.9\.0/);
+  });
+
+  it("shows no group in the selectors of a project without a release", async () => {
+    serveChange();
+    render(() => <ChangeScreen />);
+    const base = await screen.findByLabelText("Base (before)");
+    expect(within(base).queryAllByRole("group")).toHaveLength(0);
+  });
+
   it("keeps the two selectors for two snapshots", async () => {
     serveChange();
     render(() => <ChangeScreen />);

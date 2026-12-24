@@ -249,3 +249,5 @@ change-view-risk-unread = { $count ->
    *[other] { NUMBER($count) } symbols have a changed interface whose usages were not read, so their level may be too low.
 }
 change-view-filter-only-high = Only high
+change-view-group-releases = Releases
+change-view-group-snapshots = Snapshots

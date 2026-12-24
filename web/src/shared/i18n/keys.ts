@@ -579,6 +579,8 @@ export const I18N_KEYS = {
   CHANGE_VIEW_RISK_NONE: "change-view-risk-none",
   CHANGE_VIEW_RISK_UNREAD: "change-view-risk-unread",
   CHANGE_VIEW_FILTER_ONLY_HIGH: "change-view-filter-only-high",
+  CHANGE_VIEW_GROUP_RELEASES: "change-view-group-releases",
+  CHANGE_VIEW_GROUP_SNAPSHOTS: "change-view-group-snapshots",
   CLI_ERROR_LINE: "cli-error-line",
   CLI_SCAN_STARTED: "cli-scan-started",
   CLI_SCAN_FINISHED: "cli-scan-finished",
