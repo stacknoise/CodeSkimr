@@ -42,7 +42,7 @@ pub fn command(say: &impl Fn(&str) -> Result<String, CliError>) -> Result<Comman
                 VALUE_STATS_DAYS,
                 say(CLI_ARG_STATS_SINCE_DAYS)?,
             )
-            .value_parser(clap::value_parser!(u32)),
+            .value_parser(clap::value_parser!(u32).range(1..)),
         )
         .arg(flag(ARG_ERRORS_ONLY, say(CLI_ARG_STATS_ERRORS_ONLY)?))
         .arg(flag(ARG_JSON, say(CLI_ARG_JSON)?)))
