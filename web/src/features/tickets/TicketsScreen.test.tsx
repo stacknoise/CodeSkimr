@@ -22,6 +22,7 @@ function serveTickets(link: string, enabled = true) {
     "git_history.tickets": () =>
       answer({
         enabled,
+        without_ticket: 4,
         tickets: [
           {
             ticket: "SHOP-1",
@@ -127,5 +128,12 @@ describe("the ticket screen", () => {
     await screen.findByRole("button", { name: "#2" });
     expect(screen.getByText("–")).toBeTruthy();
     expect(screen.queryByText(/person|people/)).toBeNull();
+  });
+
+  it("ends the list with the commits that name no ticket", async () => {
+    serveTickets("");
+    render(() => <TicketsScreen />);
+    expect(await screen.findByText("No ticket number")).toBeTruthy();
+    expect(screen.getByText("4")).toBeTruthy();
   });
 });

@@ -267,6 +267,9 @@ mod tests {
             ) -> Result<Vec<codeskimr_domain::StoredTicket>, CodedError> {
                 Ok(Vec::new())
             }
+            fn git_commits_without_ticket(&self, _: ProjectId) -> Result<u64, CodedError> {
+                Ok(u64::default())
+            }
             fn git_ticket_commits(
                 &self,
                 _: ProjectId,

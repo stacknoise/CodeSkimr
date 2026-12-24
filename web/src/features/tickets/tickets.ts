@@ -43,6 +43,8 @@ export interface TicketList {
   /** The link template of the project, empty if there is none. */
   link: string;
   tickets: TicketRow[];
+  /** How many commits name no ticket at all. */
+  withoutTicket: number;
 }
 
 /** What was read for one thing, or why it could not be; `key` says which thing, so that what
@@ -64,12 +66,20 @@ export function createTicketList() {
     attempt(String(project), async (): Promise<TicketList> => {
       const [settings, list] = await Promise.all([
         runCommand<{ ticket_link?: string }>(TICKET_COMMAND.settings, { project }),
-        runCommand<{ enabled: boolean; tickets: TicketRow[] }>(TICKET_COMMAND.tickets, {
-          project,
-          limit: TICKET_READ_LIMIT,
-        }),
+        runCommand<{ enabled: boolean; tickets: TicketRow[]; without_ticket: number }>(
+          TICKET_COMMAND.tickets,
+          {
+            project,
+            limit: TICKET_READ_LIMIT,
+          },
+        ),
       ]);
-      return { enabled: list.enabled, tickets: list.tickets, link: settings.ticket_link ?? "" };
+      return {
+        enabled: list.enabled,
+        tickets: list.tickets,
+        withoutTicket: list.without_ticket,
+        link: settings.ticket_link ?? "",
+      };
     }),
   );
   return (): Read<TicketList> | undefined => {

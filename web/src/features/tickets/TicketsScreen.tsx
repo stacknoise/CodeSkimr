@@ -13,7 +13,7 @@ import {
   TICKET_COLUMN,
   TICKET_COLUMNS,
   TICKET_HASH_SHOWN,
-  TICKET_NO_AUTHORS,
+  TICKET_NO_VALUE,
   TICKETS_SORT_KEY,
   TICKETS_TABLE_KEY,
 } from "./consts";
@@ -68,7 +68,7 @@ function TicketLine(props: { row: TicketRow }) {
       <td>{ago(props.row.last, Date.now(), currentLanguage())}</td>
       <td>
         {props.row.authors === null
-          ? TICKET_NO_AUTHORS
+          ? TICKET_NO_VALUE
           : t(I18N_KEYS.TICKETS_AUTHORS, { count: props.row.authors })}
       </td>
     </tr>
@@ -136,8 +136,21 @@ function Detail(props: { ticket: string; link: string }) {
   );
 }
 
+/** The last row: the commits that name no ticket, only counted. */
+function WithoutTicket(props: { commits: number }) {
+  return (
+    <tr class={styles.without}>
+      <td>{t(I18N_KEYS.TICKETS_WITHOUT)}</td>
+      <td>{count(props.commits, currentLanguage())}</td>
+      <td>{TICKET_NO_VALUE}</td>
+      <td>{TICKET_NO_VALUE}</td>
+      <td>{TICKET_NO_VALUE}</td>
+    </tr>
+  );
+}
+
 /** The table of tickets, sortable, with handles for the widths of the columns. */
-function TicketTable(props: { rows: readonly TicketRow[] }) {
+function TicketTable(props: { rows: readonly TicketRow[]; without: number }) {
   const sorting = createSorting(() => props.rows, valueOf, TICKETS_SORT_KEY);
   return (
     <div class={styles.wrap}>
@@ -149,6 +162,9 @@ function TicketTable(props: { rows: readonly TicketRow[] }) {
         onSort={sorting.setSort}
       >
         <For each={sorting.sorted()}>{(row) => <TicketLine row={row} />}</For>
+        <Show when={props.without > 0}>
+          <WithoutTicket commits={props.without} />
+        </Show>
       </SortedTable>
     </div>
   );
@@ -196,7 +212,7 @@ function Listed(props: { found: TicketList }) {
         when={rows().length > 0}
         fallback={<p class={styles.note}>{t(I18N_KEYS.TICKETS_SEARCH_NONE)}</p>}
       >
-        <TicketTable rows={rows()} />
+        <TicketTable rows={rows()} without={props.found.withoutTicket} />
       </Show>
     </>
   );

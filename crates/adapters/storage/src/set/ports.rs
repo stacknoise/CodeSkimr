@@ -389,6 +389,7 @@ impl GitHistoryStore for SqliteStore {
         fn import_git_commits(&self, project: ProjectId, commits: &[GitCommitRead]) -> Result<u64, CodedError>;
         fn git_file_commits(&self, project: ProjectId, path: &str, limit: u32) -> Result<Vec<StoredFileCommit>, CodedError>;
         fn git_tickets(&self, project: ProjectId, limit: u32) -> Result<Vec<StoredTicket>, CodedError>;
+        fn git_commits_without_ticket(&self, project: ProjectId) -> Result<u64, CodedError>;
         fn git_ticket_commits(&self, project: ProjectId, ticket: &str, limit: u32) -> Result<Vec<StoredCommit>, CodedError>;
     }
 }

@@ -113,3 +113,7 @@
     text-overflow: ellipsis;
     color: var(--muted);
 }
+
+.without td {
+    color: var(--muted);
+}
