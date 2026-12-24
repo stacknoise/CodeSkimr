@@ -191,3 +191,7 @@ error-RVW-101 = Eine Prüfung braucht einen Basis-Snapshot und mindestens einen 
 error-RVW-201 = Diese Prüfung gibt es nicht (mehr).
 error-RVW-202 = Diese Prüfung hat keinen Eintrag für dieses Symbol oder diese Datei.
 error-RVW-301 = Eine andere Prüfung dieses Projekts hat diesen Namen. Wählen Sie einen anderen Namen.
+error-XPL-302 = Die Erklärung wurde für einen anderen Stand des Codes geschrieben als der des neuesten Scans und wurde nicht gespeichert. Neu scannen, die Liste noch einmal holen und die Erklärung für den neuen Stand schreiben.
+error-XPL-101 = Der Erklärungstext ist leer, zu lang oder enthält Steuer- oder unsichtbare Zeichen. Bitte reinen Text innerhalb der Grenzen senden.
+error-XPL-504 = Das Projekt enthält schon die höchste Zahl an Agenten-Erklärungen. Einige löschen, bevor neue geschrieben werden.
+error-XPL-205 = Dieses Symbol steht nicht im neuesten Scan oder hat eine Art, zu der es keine Erklärung gibt.

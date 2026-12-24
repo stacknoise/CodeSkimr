@@ -193,6 +193,10 @@ export type ErrorCode =
   | "RVW-201"
   | "RVW-202"
   | "RVW-301"
+  | "XPL-302"
+  | "XPL-101"
+  | "XPL-504"
+  | "XPL-205"
 ;
 
 /** Static data of one error code. */
@@ -402,4 +406,8 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "RVW-201": { id: "RVW-201", name: "review_not_found", group: "RVW", class: "not_found", severity: "error", retryable: false, description: "No review with this id exists in the project (ADR 0291).", since: "2.0.0", deprecated: false, messageKey: "error-RVW-201" },
   "RVW-202": { id: "RVW-202", name: "review_item_not_found", group: "RVW", class: "not_found", severity: "error", retryable: false, description: "The review has no item for this symbol or file (ADR 0291).", since: "2.0.0", deprecated: false, messageKey: "error-RVW-202" },
   "RVW-301": { id: "RVW-301", name: "review_name_taken", group: "RVW", class: "conflict", severity: "error", retryable: false, description: "Another review of the project already has this name. Review names are unique within a project (ADR 0291). Nothing is changed.", since: "2.0.0", deprecated: false, messageKey: "error-RVW-301" },
+  "XPL-302": { id: "XPL-302", name: "agent_explanation_stale", group: "XPL", class: "conflict", severity: "error", retryable: false, description: "The text of an agent was written for another state of the symbol than the one of the newest scan (its content hash differs), so it is not stored. Scan again, read the list again and write for the new state (ADR 0292).", since: "2.0.0", deprecated: false, messageKey: "error-XPL-302" },
+  "XPL-101": { id: "XPL-101", name: "agent_explanation_text_not_allowed", group: "XPL", class: "invalid_input", severity: "error", retryable: false, description: "The text, the change note or the revision of an agent is empty, longer than allowed, or holds a control or invisible character, or a write call carries more entries than allowed (ADR 0292).", since: "2.0.0", deprecated: false, messageKey: "error-XPL-101" },
+  "XPL-504": { id: "XPL-504", name: "too_many_agent_explanations", group: "XPL", class: "limit", severity: "error", retryable: false, description: "The project holds the most explanations of agents that it may keep; a new one is not stored (ADR 0292).", since: "2.0.0", deprecated: false, messageKey: "error-XPL-504" },
+  "XPL-205": { id: "XPL-205", name: "symbol_cannot_be_explained", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The symbol is not in the newest snapshot or is of a kind that no explanation is kept for (ADR 0292).", since: "2.0.0", deprecated: false, messageKey: "error-XPL-205" },
 };

@@ -460,6 +460,7 @@ projects-db-about-layers = Die Schichten des Projekts, wie die Regeldatei sie fe
 projects-db-about-level2-consent = Ob die Nutzung von Stufe 2 (Prüfung mit Sprachwerkzeugen) erlaubt wurde.
 projects-db-about-level2-container = Welche Container-Engine Stufe 2 für das Projekt ausführt und ob ein Daemon, der als root läuft, freigegeben wurde.
 projects-db-about-explain-answers = Die gespeicherten Antworten der KI-Erklärung (Text des Anbieters, mit Name und Pfad des Symbols). Nie der gesendete Quelltext.
+projects-db-about-agent-explanations = Die Erklärungen, die Agenten zu Symbolen geschrieben haben (Text, optional Änderungsnotiz, Name des schreibenden Clients, mit Name und Pfad des Symbols). Nie Quelltext.
 projects-db-about-explain-answers-fts = Der Suchindex über die gespeicherten Antworten der KI-Erklärung (die Wörter der Antworten).
 projects-db-about-explain-answers-fts-data = Die Segmente des Suchindex über die gespeicherten Antworten.
 projects-db-about-explain-answers-fts-idx = Das Segmentverzeichnis des Suchindex über die gespeicherten Antworten.

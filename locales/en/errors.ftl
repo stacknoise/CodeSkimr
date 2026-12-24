@@ -191,3 +191,7 @@ error-RVW-101 = A review needs a base snapshot and at least one newer target sna
 error-RVW-201 = This review does not exist (any more).
 error-RVW-202 = This review has no entry for that symbol or file.
 error-RVW-301 = Another review of this project has this name. Choose a different name.
+error-XPL-302 = The explanation was written for another state of the code than the newest scan holds, so it was not stored. Scan again, ask for the list again and write the explanation for the new state.
+error-XPL-101 = The explanation text is empty, too long or holds control or invisible characters. Send plain text within the limits.
+error-XPL-504 = The project already holds the most agent explanations it may keep. Delete some before writing new ones.
+error-XPL-205 = This symbol is not in the newest scan or is of a kind that has no explanation.

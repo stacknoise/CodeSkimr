@@ -70,6 +70,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0064_layer_level.sql"),
     include_str!("../migrations/0065_git_blame.sql"),
     include_str!("../migrations/0066_snapshot_release.sql"),
+    include_str!("../migrations/0068_agent_explanations.sql"),
     include_str!("../migrations/0069_review.sql"),
 ];
 
@@ -551,3 +552,10 @@ pub const GIT_BLAME_FILES_KEPT: i64 = 2_000;
 
 /// Log event of the names that annotations and instructions were carried over to (ADR 0287).
 pub const LOG_NAMES_CARRIED_OVER: &str = "names_carried_over";
+
+/// The number of a symbol without an explanation of an agent in the work list queries (ADR 0292).
+pub const AGENT_STATE_MISSING: i64 = 0;
+/// The number of a symbol whose explanation is outdated.
+pub const AGENT_STATE_OUTDATED: i64 = 1;
+/// The number of a symbol whose explanation is current.
+pub const AGENT_STATE_CURRENT: i64 = 2;
