@@ -43,7 +43,9 @@ use crate::wiring::{
     Analysis, Secrets, build_analysis, index_runner, open_store, os_secrets, scanner_over,
     tool_checker,
 };
+use codeskimr_application::review::ReviewReaders;
 use codeskimr_application::test_reach::TestReach;
+use codeskimr_parsing::Blake3Digest;
 
 /// Serves MCP until the client disconnects.
 ///
@@ -344,10 +346,9 @@ fn build_ports(
     wiring: Wiring<'_>,
     (events, secrets): (EventBus, &Arc<Secrets>),
 ) -> Result<Ports, CodedError> {
-    let locations = wiring.locations;
-    let roots = ProjectRoots::new(locations);
-    let sources = (wiring.limits, wiring.running);
-    let (analysis, scanner) = analysed((&store, config, locations), (events, secrets), sources)?;
+    let (locs, run) = (wiring.locations, (wiring.limits, wiring.running));
+    let roots = ProjectRoots::new(locs);
+    let (analysis, scanner) = analysed((&store, config, locs), (events, secrets), run)?;
     Ok(Ports {
         projects: store.clone(),
         usages: store.clone(),
@@ -357,17 +358,18 @@ fn build_ports(
         checker: convention_checker(&analysis, config),
         freshness: FolderFreshness::shared(&store, &analysis.discovery),
         explanations: store.clone(),
+        reviews: ReviewReaders::over(&store, Arc::new(Blake3Digest)),
         snippets: analysis.snippets,
         clock: Arc::new(SystemClock),
         scanner,
         catalog: store.clone(),
-        tool_check: tool_checker(&store, (locations, wiring.runner))?,
+        tool_check: tool_checker(&store, (locs, wiring.runner))?,
         messages: wiring.messages,
         keys: Arc::new(FolderKeys),
         key_sources: config.keys.clone(),
         annotations: store.clone(),
         instructions: instruction_service(&store),
-        architecture: architecture_edits(&store, locations),
+        architecture: architecture_edits(&store, locs),
         reports: store.clone(),
         history: store.clone(),
         unused: Arc::new(JudgedUnused::new(store.clone(), config, roots.clone())),
@@ -378,7 +380,7 @@ fn build_ports(
         mentions: Arc::new(FolderMentions::new(config.scan.excluded_folders.clone())),
         text: Arc::new(FolderText),
         roots: Arc::new(roots),
-        pattern_languages: Arc::new(PackPatternLanguages::new(&locations.languages_dir)),
+        pattern_languages: Arc::new(PackPatternLanguages::new(&wiring.locations.languages_dir)),
         drift: store.clone(),
         index: store,
     })

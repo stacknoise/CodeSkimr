@@ -101,6 +101,10 @@ pub const GROUPED_TOOLS: &[GroupedTool] = &[
         group: ToolGroup::SearchRead,
     },
     GroupedTool {
+        name: consts::TOOL_GET_REVIEW,
+        group: ToolGroup::SearchRead,
+    },
+    GroupedTool {
         name: consts::TOOL_GET_ALERTS,
         group: ToolGroup::SearchRead,
     },
