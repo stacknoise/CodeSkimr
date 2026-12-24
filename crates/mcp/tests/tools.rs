@@ -19,6 +19,7 @@ fn search(query: &str, kind: Option<&str>, limit: Option<u32>) -> SearchArgs {
     SearchArgs {
         query: query.to_owned(),
         kind: kind.map(str::to_owned),
+        path: None,
         project: None,
         limit,
         offset: None,
@@ -184,6 +185,18 @@ fn search_filters_by_kind_and_still_fills_the_limit() {
         .collect();
     assert_eq!(kinds, ["class", "class"]);
     assert!(answer["notice"].is_null());
+}
+
+#[test]
+fn search_keeps_only_the_files_below_a_path() {
+    let below = |path: &str| SearchArgs {
+        path: Some(path.to_owned()),
+        ..search("order", None, None)
+    };
+    let inside = tools().search_symbols(&owner(), &below("src\\")).unwrap();
+    assert_eq!(count(&inside, "hits"), 2);
+    let outside = tools().search_symbols(&owner(), &below("lib/")).unwrap();
+    assert_eq!(count(&outside, "hits"), 0);
 }
 
 #[test]

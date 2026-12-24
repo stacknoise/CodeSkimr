@@ -209,6 +209,8 @@ pub(crate) const ROOT_SEGMENT: &str = "crate";
 pub(crate) const RELATIVE_SEGMENTS: [&str; 2] = ["self", "super"];
 /// Separates the segments of a qualified name written as one escaped descriptor.
 pub(crate) const NAME_SEGMENT_SEPARATOR: char = '.';
+/// Separates the extension from the name of a file.
+pub(crate) const FILE_EXTENSION_SEPARATOR: char = '.';
 /// Names the indexers give constructors; a project constructor is named like its type.
 pub(crate) const CONSTRUCTOR_NAMES: [&str; 3] = [".ctor", "<init>", "<constructor>"];
 

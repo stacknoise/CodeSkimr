@@ -8,6 +8,7 @@ use rusqlite::{Connection, params};
 use crate::codec::column_int;
 use crate::consts::CRATE_USES_PLACES_COLUMN;
 use crate::error::StorageResult;
+use crate::module_names::ModuleRenames;
 use crate::sql;
 use crate::store::ProjectDb;
 
@@ -22,11 +23,12 @@ fn save(conn: &Connection, snapshot: i64, roots: &[CrateRoot]) -> StorageResult<
 }
 
 fn uses(conn: &Connection, snapshot: i64) -> StorageResult<Vec<CrateUses>> {
+    let renames = ModuleRenames::load(conn, snapshot)?;
     let mut statement = conn.prepare_cached(sql::CRATE_USES)?;
     let rows = statement.query_map(params![snapshot, ReferenceKind::Import.label()], |row| {
         Ok(CrateUses {
             name: row.get(0)?,
-            module: row.get(1)?,
+            module: renames.of(row.get(1)?),
             places: row.get(CRATE_USES_PLACES_COLUMN)?,
         })
     })?;

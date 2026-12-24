@@ -154,7 +154,19 @@ pub const REFERENCE_ENDS_CERTAIN: &str = "SELECT file_id, from_symbol, to_symbol
     FROM symbol_references WHERE first_snapshot <= ?1 AND kind <> ?2 AND confidence <> ?3";
 /// The symbols of a snapshot with what the namespace graph and the type focus need: snapshot.
 pub const SYMBOL_PARENTS: &str = "SELECT s.id, s.qualified_name, s.kind, s.parent_id, \
-    s.file_id FROM symbols s WHERE s.snapshot_id = ?1";
+    s.file_id, \
+    (SELECT m.qualified_name FROM symbol_rows m WHERE s.kind = 'module' AND m.parent_id = s.id \
+        ORDER BY m.id LIMIT 1), \
+    (SELECT m.name FROM symbol_rows m WHERE s.kind = 'module' AND m.parent_id = s.id \
+        ORDER BY m.id LIMIT 1) \
+    FROM symbols s WHERE s.snapshot_id = ?1";
+/// The modules of a snapshot that have a member, with the qualified and the simple name of one
+/// member, from which the names inside the module are read: snapshot.
+pub const MODULE_MEMBER_SCOPES: &str = "SELECT s.qualified_name, \
+    (SELECT m.qualified_name FROM symbol_rows m WHERE m.parent_id = s.id ORDER BY m.id LIMIT 1), \
+    (SELECT m.name FROM symbol_rows m WHERE m.parent_id = s.id ORDER BY m.id LIMIT 1) \
+    FROM symbols s WHERE s.snapshot_id = ?1 AND s.kind = 'module' \
+    AND EXISTS (SELECT 1 FROM symbol_rows m WHERE m.parent_id = s.id)";
 /// The id and the path of every file of a snapshot: snapshot.
 pub const FILE_PATHS: &str = "SELECT id, path FROM files WHERE snapshot_id = ?1";
 /// The symbols of a snapshot named in a list, as result lines with their file paths: snapshot,
@@ -457,7 +469,12 @@ pub const TYPE_SUMMARY_REBUILD: &str = "INSERT INTO type_summary \
     LEFT JOIN metric_rows i ON i.symbol_id = t.id AND i.kind = ?5 \
     WHERE f.snapshot_id = ?1 GROUP BY t.id";
 /// Names of the symbols of a snapshot: snapshot.
-pub const SYMBOL_NAMES: &str = "SELECT id, qualified_name FROM symbols WHERE snapshot_id = ?1";
+pub const SYMBOL_NAMES: &str = "SELECT s.id, s.qualified_name, \
+    (SELECT m.qualified_name FROM symbol_rows m WHERE s.kind = 'module' AND m.parent_id = s.id \
+        ORDER BY m.id LIMIT 1), \
+    (SELECT m.name FROM symbol_rows m WHERE s.kind = 'module' AND m.parent_id = s.id \
+        ORDER BY m.id LIMIT 1) \
+    FROM symbols s WHERE s.snapshot_id = ?1";
 /// Ends of the references of a snapshot that are not of the given kind and have the given
 /// confidence: snapshot, excluded kind (`test`), confidence (`certain`). References whose name
 /// matches several symbols are no layer edges (issue #464).

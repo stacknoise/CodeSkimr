@@ -558,6 +558,7 @@ fn search_args(query: &SymbolsQuery) -> SearchArgs {
     SearchArgs {
         query: query.query.clone(),
         kind: query.kind.clone(),
+        path: None,
         project: None,
         limit: query.limit,
         offset: None,

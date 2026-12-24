@@ -11,6 +11,7 @@ use rusqlite::{Connection, params};
 
 use crate::codec::{Cols, SpanColumns, column_int};
 use crate::error::StorageResult;
+use crate::module_names::ModuleRenames;
 use crate::sql;
 use crate::store::ProjectDb;
 
@@ -47,14 +48,15 @@ fn sites(
     files: &[RelativePath],
 ) -> StorageResult<Vec<ReferenceSite>> {
     let snapshot = column_int(snapshot.get())?;
+    let renames = ModuleRenames::load(conn, snapshot)?;
     let mut found = Vec::new();
     for file in files {
         for row in rows_of(conn, snapshot, file)? {
             found.push(ReferenceSite {
                 path: file.clone(),
-                from: QualifiedName::new(row.from)?,
+                from: QualifiedName::new(renames.of(row.from))?,
                 span: row.span.span()?,
-                to: QualifiedName::new(row.to)?,
+                to: QualifiedName::new(renames.of(row.to))?,
             });
         }
     }
@@ -77,7 +79,7 @@ impl ReferenceSites for ProjectDb {
 }
 
 /// The place that a row of `REFERENCE_PLACES` or `AMBIGUOUS_REFERENCES` holds.
-fn place_of(row: &rusqlite::Row<'_>) -> StorageResult<ReferencePlace> {
+fn place_of(row: &rusqlite::Row<'_>, renames: &ModuleRenames) -> StorageResult<ReferencePlace> {
     let cols = Cols::new(row);
     let path: String = cols.take()?;
     let span = SpanColumns::read(&cols)?;
@@ -85,8 +87,8 @@ fn place_of(row: &rusqlite::Row<'_>) -> StorageResult<ReferencePlace> {
     Ok(ReferencePlace {
         path: RelativePath::new(path)?,
         span: span.span()?,
-        from: QualifiedName::new(from)?,
-        to: QualifiedName::new(to)?,
+        from: QualifiedName::new(renames.of(from))?,
+        to: QualifiedName::new(renames.of(to))?,
     })
 }
 
@@ -126,6 +128,7 @@ fn places(
     rows: Rows,
     visit: &mut dyn FnMut(ReferencePlace),
 ) -> StorageResult<()> {
+    let renames = ModuleRenames::load(conn, column_int(snapshot.get())?)?;
     let mut statement = conn.prepare_cached(rows.query())?;
     let first = rusqlite::types::Value::Integer(column_int(snapshot.get())?);
     let rest = rows
@@ -136,7 +139,7 @@ fn places(
         std::iter::once(first).chain(rest),
     ))?;
     while let Some(row) = found.next()? {
-        visit(place_of(row)?);
+        visit(place_of(row, &renames)?);
     }
     Ok(())
 }
@@ -185,6 +188,7 @@ fn edge_rows(
 fn file_owners(conn: &Connection, snapshot: SnapshotId) -> StorageResult<Vec<FileOwner>> {
     let mut statement = conn.prepare_cached(sql::FILE_OWNERS)?;
     let snapshot = column_int(snapshot.get())?;
+    let renames = ModuleRenames::load(conn, snapshot)?;
     let (space, module) = (SymbolKind::Namespace.label(), SymbolKind::Module.label());
     let mut rows = statement.query(params![snapshot, space, module])?;
     let mut found = Vec::new();
@@ -193,7 +197,7 @@ fn file_owners(conn: &Connection, snapshot: SnapshotId) -> StorageResult<Vec<Fil
         let (path, symbol): (String, String) = (cols.take()?, cols.take()?);
         found.push(FileOwner {
             path: RelativePath::new(path)?,
-            symbol: QualifiedName::new(symbol)?,
+            symbol: QualifiedName::new(renames.of(symbol))?,
         });
     }
     Ok(found)

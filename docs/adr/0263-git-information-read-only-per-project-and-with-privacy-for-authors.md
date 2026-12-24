@@ -72,7 +72,7 @@ Status of this addendum: accepted (Anton, 2026-12-24, by card).
 
 ## Addendum 2026-12-24: change coupling from the Git history (package 4b)
 
-Status of this addendum: proposed (Anton accepts it by card).
+Status of this addendum: accepted (Anton, 2026-12-24, by card).
 
 - The command `git_history.coupling` is the Git form of `stats.change_coupling` and uses the same counting and the same "hidden" test (no reference in the code between the two files): "shared" is the number of commits with both files, "coupling" is shared divided by the commits of the rarer file, the minimum is 5 shared commits. The period is 12 months by default, at most 60.
 - At most the 5000 newest commits of the period are read and `truncated` says when older ones are missing; this bounds the number of pairs (a commit holds at most 30 files).

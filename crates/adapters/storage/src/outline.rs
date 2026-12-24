@@ -6,8 +6,9 @@ use codeskimr_domain::{LanguageId, MetricKind, QualifiedName, SnapshotId, Symbol
 use rusqlite::{Connection, Row, params};
 
 use crate::codec::{Cols, column_int, id_from, json_labels, label_from, small_from};
-use crate::consts::{CONTAINER_KINDS, NAME_UNDERSCORE, TYPE_KINDS};
+use crate::consts::{CONTAINER_KINDS, TYPE_KINDS};
 use crate::error::StorageResult;
+use crate::module_names::member_scope;
 use crate::sql;
 use crate::store::ProjectDb;
 
@@ -66,11 +67,11 @@ impl NodeRow {
     /// qualified name of a symbol inside it without that symbol's own name and the separator
     /// before it.
     fn member_scope(&self) -> Option<String> {
-        let inner = self.inner_qualified.as_deref()?;
-        let name = self.inner_name.as_deref()?;
-        let before = inner.strip_suffix(name)?;
-        let scope = before.trim_end_matches(|c: char| !c.is_alphanumeric() && c != NAME_UNDERSCORE);
-        (!scope.is_empty() && scope != self.qualified).then(|| scope.to_owned())
+        let inner = self
+            .inner_qualified
+            .as_deref()
+            .zip(self.inner_name.as_deref());
+        member_scope(&self.qualified, inner)
     }
 }
 

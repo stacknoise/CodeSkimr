@@ -30,7 +30,7 @@ import { codeMap } from "./codeMap";
 import { HotspotsView } from "./HotspotsView";
 import { ccHidden, ccMin, ccSkipLarge, ccSkipUpdates, ccWindow, coupling } from "./coupling";
 import { CouplingView } from "./CouplingView";
-import { hotspots, hotWindow } from "./hotspots";
+import { hotMonths, hotSource, hotspots, hotWindow } from "./hotspots";
 import {
   COUNTER_TONE,
   KEY,
@@ -359,6 +359,8 @@ function useLoading(project: () => number | null) {
     statsAssessment(),
     statsSort(),
     hotWindow(),
+    hotMonths(),
+    hotSource(),
     ccWindow(),
     ccMin(),
     ccHidden(),
