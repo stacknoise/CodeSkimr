@@ -514,6 +514,22 @@ pub struct CouplingArgs {
     pub offset: Option<u32>,
 }
 
+/// Arguments of `get_review`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct ReviewArgs {
+    /// Project id (default: this server's).
+    pub project: Option<u64>,
+    /// Id of the review; the reviews of the project are listed if left out.
+    pub review: Option<u64>,
+    /// Number of entries listed; the configured default if left out, never more than the
+    /// configured maximum.
+    pub limit: Option<u32>,
+    /// Page start: the `next_offset`.
+    pub offset: Option<u32>,
+}
+
 /// Arguments of `preview_rename`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

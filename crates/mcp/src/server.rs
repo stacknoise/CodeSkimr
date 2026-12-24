@@ -15,7 +15,7 @@ use codeskimr_codes::i18n::{
     MCP_TOOL_FIND_TESTS, MCP_TOOL_FIND_UNUSED, MCP_TOOL_FIND_USAGES, MCP_TOOL_GET_ALERTS,
     MCP_TOOL_GET_ARCHITECTURE, MCP_TOOL_GET_BRIDGES, MCP_TOOL_GET_CONTEXT,
     MCP_TOOL_GET_DEPENDENCIES, MCP_TOOL_GET_DRIFT, MCP_TOOL_GET_HOTSPOTS, MCP_TOOL_GET_INSTRUCTION,
-    MCP_TOOL_GET_INSTRUCTIONS, MCP_TOOL_GET_PROJECT, MCP_TOOL_GET_SYMBOL,
+    MCP_TOOL_GET_INSTRUCTIONS, MCP_TOOL_GET_PROJECT, MCP_TOOL_GET_REVIEW, MCP_TOOL_GET_SYMBOL,
     MCP_TOOL_IMPACT_OF_CHANGE, MCP_TOOL_IMPACT_OF_DIFF, MCP_TOOL_LIST_ANNOTATIONS,
     MCP_TOOL_LIST_INSTRUCTIONS, MCP_TOOL_LIST_SNAPSHOTS, MCP_TOOL_PREVIEW_RENAME, MCP_TOOL_RESCAN,
     MCP_TOOL_SEARCH_SYMBOLS, MCP_TOOL_VERIFY_CHANGE, MCP_TOOL_WRITE_INSTRUCTION,
@@ -41,8 +41,8 @@ use crate::args::{
     AlertsArgs, AnnotationsArgs, ArchitectureArgs, ConstantsArgs, ContextArgs, ConventionsArgs,
     CouplingArgs, DependenciesArgs, DiffArgs, DriftArgs, EditArchitectureArgs, HotspotsArgs,
     ImpactArgs, InstructionArgs, InstructionListArgs, InstructionsArgs, PathArgs, PatternsArgs,
-    ProjectArgs, ReachableArgs, RenameArgs, RescanArgs, RulesArgs, SearchArgs, SimilarArgs,
-    SymbolArgs, SyntaxErrorsArgs, TestsArgs, UnusedArgs, UsagesArgs, VerifyArgs,
+    ProjectArgs, ReachableArgs, RenameArgs, RescanArgs, ReviewArgs, RulesArgs, SearchArgs,
+    SimilarArgs, SymbolArgs, SyntaxErrorsArgs, TestsArgs, UnusedArgs, UsagesArgs, VerifyArgs,
     WriteInstructionArgs,
 };
 use crate::consts::{
@@ -54,10 +54,10 @@ use crate::consts::{
     TOOL_FIND_PATTERNS, TOOL_FIND_REACHABLE, TOOL_FIND_SIMILAR_CODE, TOOL_FIND_SYNTAX_ERRORS,
     TOOL_FIND_TESTS, TOOL_FIND_UNUSED, TOOL_FIND_USAGES, TOOL_GET_ALERTS, TOOL_GET_ARCHITECTURE,
     TOOL_GET_BRIDGES, TOOL_GET_CONTEXT, TOOL_GET_DEPENDENCIES, TOOL_GET_DRIFT, TOOL_GET_HOTSPOTS,
-    TOOL_GET_INSTRUCTION, TOOL_GET_INSTRUCTIONS, TOOL_GET_PROJECT, TOOL_GET_SYMBOL,
-    TOOL_IMPACT_OF_CHANGE, TOOL_IMPACT_OF_DIFF, TOOL_LIST_ANNOTATIONS, TOOL_LIST_INSTRUCTIONS,
-    TOOL_LIST_SNAPSHOTS, TOOL_PREVIEW_RENAME, TOOL_RESCAN, TOOL_SEARCH_SYMBOLS, TOOL_VERIFY_CHANGE,
-    TOOL_WRITE_INSTRUCTION, WRITE_INSTRUCTION_PERMISSION,
+    TOOL_GET_INSTRUCTION, TOOL_GET_INSTRUCTIONS, TOOL_GET_PROJECT, TOOL_GET_REVIEW,
+    TOOL_GET_SYMBOL, TOOL_IMPACT_OF_CHANGE, TOOL_IMPACT_OF_DIFF, TOOL_LIST_ANNOTATIONS,
+    TOOL_LIST_INSTRUCTIONS, TOOL_LIST_SNAPSHOTS, TOOL_PREVIEW_RENAME, TOOL_RESCAN,
+    TOOL_SEARCH_SYMBOLS, TOOL_VERIFY_CHANGE, TOOL_WRITE_INSTRUCTION, WRITE_INSTRUCTION_PERMISSION,
 };
 use crate::drain::Running;
 use crate::error::McpError;
@@ -250,6 +250,7 @@ fn report_definitions(messages: &Messages) -> Result<Vec<Tool>, CodedError> {
         definition::<AlertsArgs>(messages, TOOL_GET_ALERTS, MCP_TOOL_GET_ALERTS)?,
         definition::<HotspotsArgs>(messages, TOOL_GET_HOTSPOTS, MCP_TOOL_GET_HOTSPOTS)?,
         definition::<ReachableArgs>(messages, TOOL_FIND_REACHABLE, MCP_TOOL_FIND_REACHABLE)?,
+        definition::<ReviewArgs>(messages, TOOL_GET_REVIEW, MCP_TOOL_GET_REVIEW)?,
     ])
 }
 
@@ -531,6 +532,7 @@ impl McpServer {
             TOOL_FIND_PATTERNS => call(arguments, |args| tools.find_patterns(&principal, &args)),
             TOOL_GET_HOTSPOTS => call(arguments, |args| tools.get_hotspots(&principal, &args)),
             TOOL_FIND_REACHABLE => call(arguments, |args| tools.find_reachable(&principal, &args)),
+            TOOL_GET_REVIEW => call(arguments, |args| tools.get_review(&principal, &args)),
             TOOL_FIND_COUPLING => call(arguments, |args| {
                 tools.find_change_coupling(&principal, &args)
             }),

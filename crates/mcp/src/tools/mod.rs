@@ -27,6 +27,7 @@ mod reliability;
 mod rename;
 mod rescan;
 mod resources;
+mod review;
 mod rules;
 mod search;
 mod similar;
@@ -56,6 +57,7 @@ use codeskimr_application::ports::{
     ReferencePlaces, ReferenceSites, ScanReportStore, SimilarityIndex, SnippetFingerprinter,
     SourceRoots, SourceText, SymbolDetail, SymbolKey, UsageIndex,
 };
+use codeskimr_application::review::ReviewReaders;
 use codeskimr_application::root_lookup::Layering;
 use codeskimr_application::rules::RulesChecks;
 use codeskimr_application::test_reach::TestReach;
@@ -184,6 +186,8 @@ pub struct Ports {
     pub drift: Arc<dyn DriftHistory>,
     /// Whether the files of a project changed since its newest scan, for `stale` (ADR 0232).
     pub freshness: Arc<dyn ProjectFreshness>,
+    /// The reviews of changes and what is left to look at, for `get_review` (ADR 0291).
+    pub reviews: ReviewReaders,
 }
 
 /// The tools of the server; all of them only read except `rescan`.
@@ -219,6 +223,7 @@ pub struct Tools {
     pattern_languages: Arc<dyn PatternLanguages>,
     drift: Arc<dyn DriftHistory>,
     freshness: Arc<dyn ProjectFreshness>,
+    reviews: ReviewReaders,
     limits: McpLimits,
     risks: RiskLimits,
     default_project: Option<ProjectId>,
@@ -277,6 +282,7 @@ impl Tools {
             pattern_languages: ports.pattern_languages,
             drift: ports.drift,
             freshness: ports.freshness,
+            reviews: ports.reviews,
             limits: set.0,
             risks: set.1,
             default_project: default,

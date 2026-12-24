@@ -2696,6 +2696,7 @@ export const I18N_KEYS = {
   MCP_HINT_LEVEL2: "mcp-hint-level2",
   MCP_HINT_PRELIMINARY: "mcp-hint-preliminary",
   MCP_HINT_SYNTAX_ERRORS: "mcp-hint-syntax-errors",
+  MCP_TOOL_GET_REVIEW: "mcp-tool-get-review",
   NAV_MCP_LOG: "nav-mcp-log",
   MCP_LOG_TITLE: "mcp-log-title",
   MCP_LOG_SUBTITLE: "mcp-log-subtitle",
