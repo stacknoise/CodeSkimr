@@ -255,3 +255,12 @@ button.toggle:hover {
     gap: var(--space-8);
     flex-wrap: wrap;
 }
+
+.flag {
+    color: var(--accent);
+}
+
+.buttons {
+    display: flex;
+    gap: var(--space-8);
+}

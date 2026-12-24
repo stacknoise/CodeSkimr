@@ -47,7 +47,10 @@ export type ErrorCode =
   | "PRJ-112"
   | "PRJ-113"
   | "PRJ-120"
+  | "PRJ-130"
   | "PRJ-131"
+  | "PRJ-132"
+  | "PRJ-133"
   | "PRJ-201"
   | "PRJ-301"
   | "PRJ-302"
@@ -260,7 +263,10 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "PRJ-112": { id: "PRJ-112", name: "repo_file_not_adoptable", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The repository of a Git project has no `.codeskimr.toml` to take over, or the project has a local project file already (ADR 0255). Nothing is copied.", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-112" },
   "PRJ-113": { id: "PRJ-113", name: "sub_projects_choice_missing", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "A main project with sub projects cannot be removed without saying what happens to them: remove them too, or keep them as projects without a main project (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-113" },
   "PRJ-120": { id: "PRJ-120", name: "project_newest_snapshot_kept", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The newest snapshot of a project cannot be deleted: the views and the next scan build on it (ADR 0272). Nothing is deleted.", since: "2.0.0", deprecated: false, messageKey: "error-PRJ-120" },
+  "PRJ-130": { id: "PRJ-130", name: "release_name_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The name or the note of a release is empty, longer than the limit or not on one line (ADR 0290). Nothing is changed.", since: "2.0.0", deprecated: false, messageKey: "error-PRJ-130" },
   "PRJ-131": { id: "PRJ-131", name: "release_name_taken", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "Another snapshot of the project already has this release name. Release names are unique within a project (ADR 0290). Nothing is changed.", since: "2.0.0", deprecated: false, messageKey: "error-PRJ-131" },
+  "PRJ-132": { id: "PRJ-132", name: "release_not_deletable_as_snapshot", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "A release cannot be deleted like a snapshot: delete it in the list of releases and type its name, or take the name off first (ADR 0290). Nothing is deleted.", since: "2.0.0", deprecated: false, messageKey: "error-PRJ-132" },
+  "PRJ-133": { id: "PRJ-133", name: "release_name_not_confirmed", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The name that was typed to delete a release is not the name of the release (ADR 0290). Nothing is deleted.", since: "2.0.0", deprecated: false, messageKey: "error-PRJ-133" },
   "PRJ-201": { id: "PRJ-201", name: "project_not_found", group: "PRJ", class: "not_found", severity: "error", retryable: false, description: "No project with this id exists.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-201" },
   "PRJ-301": { id: "PRJ-301", name: "project_already_registered", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A project with the same source is already registered.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-301" },
   "PRJ-302": { id: "PRJ-302", name: "snapshot_in_progress", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A scan for this project is already running, in this or in another program.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-302" },

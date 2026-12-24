@@ -818,6 +818,36 @@ pub const SNAPSHOTS_DELETE: &str = "snapshots.delete";
 pub const SNAPSHOTS_DELETE_TITLE: &str = i18n::COMMAND_SNAPSHOTS_DELETE_TITLE;
 /// Description key of `snapshots.delete`.
 pub const SNAPSHOTS_DELETE_DESCRIPTION: &str = i18n::COMMAND_SNAPSHOTS_DELETE_DESCRIPTION;
+/// Id of the command `releases.list` (ADR 0290).
+pub const RELEASES_LIST: &str = "releases.list";
+/// Title key of `releases.list`.
+pub const RELEASES_LIST_TITLE: &str = i18n::COMMAND_RELEASES_LIST_TITLE;
+/// Description key of `releases.list`.
+pub const RELEASES_LIST_DESCRIPTION: &str = i18n::COMMAND_RELEASES_LIST_DESCRIPTION;
+/// Id of the command `releases.suggest_name` (ADR 0290).
+pub const RELEASES_SUGGEST: &str = "releases.suggest_name";
+/// Title key of `releases.suggest_name`.
+pub const RELEASES_SUGGEST_TITLE: &str = i18n::COMMAND_RELEASES_SUGGEST_TITLE;
+/// Description key of `releases.suggest_name`.
+pub const RELEASES_SUGGEST_DESCRIPTION: &str = i18n::COMMAND_RELEASES_SUGGEST_DESCRIPTION;
+/// Id of the command `releases.name` (ADR 0290).
+pub const RELEASES_NAME: &str = "releases.name";
+/// Title key of `releases.name`.
+pub const RELEASES_NAME_TITLE: &str = i18n::COMMAND_RELEASES_NAME_TITLE;
+/// Description key of `releases.name`.
+pub const RELEASES_NAME_DESCRIPTION: &str = i18n::COMMAND_RELEASES_NAME_DESCRIPTION;
+/// Id of the command `releases.clear` (ADR 0290).
+pub const RELEASES_CLEAR: &str = "releases.clear";
+/// Title key of `releases.clear`.
+pub const RELEASES_CLEAR_TITLE: &str = i18n::COMMAND_RELEASES_CLEAR_TITLE;
+/// Description key of `releases.clear`.
+pub const RELEASES_CLEAR_DESCRIPTION: &str = i18n::COMMAND_RELEASES_CLEAR_DESCRIPTION;
+/// Id of the command `releases.delete` (ADR 0290).
+pub const RELEASES_DELETE: &str = "releases.delete";
+/// Title key of `releases.delete`.
+pub const RELEASES_DELETE_TITLE: &str = i18n::COMMAND_RELEASES_DELETE_TITLE;
+/// Description key of `releases.delete`.
+pub const RELEASES_DELETE_DESCRIPTION: &str = i18n::COMMAND_RELEASES_DELETE_DESCRIPTION;
 /// Rating label of a value within the good range.
 pub const RATING_GOOD: &str = "good";
 /// Rating label of a value within the medium range.

@@ -21,6 +21,8 @@ import { RecentScans } from "./RecentScans";
 import { SizeWarning } from "./Retention";
 import { createRetention, overLimit } from "./keptScans";
 import { SettingsButton } from "./SettingsDialog";
+import { Releases } from "./Releases";
+import { ReleaseButton } from "./ReleaseHost";
 import { Snapshots } from "./Snapshots";
 import { refreshJobs, runsElsewhere } from "./jobs";
 import { originText } from "./jobsView";
@@ -193,6 +195,7 @@ function Actions(props: { row: ProjectRow; state: ReturnType<typeof createRetent
   return (
     <div class={styles.actions}>
       <NewScanMenu row={props.row} />
+      <ReleaseButton project={props.row.id} />
       <SettingsButton row={props.row} state={props.state} />
     </div>
   );
@@ -209,6 +212,17 @@ function SizeNote(props: { row: ProjectRow; state: ReturnType<typeof createReten
         </Show>
       )}
     </Show>
+  );
+}
+
+/** The lists of the tab: the last scans, the releases and the stored snapshots. */
+function Lists(props: { row: ProjectRow }) {
+  return (
+    <>
+      <RecentScans row={props.row} />
+      <Releases row={props.row} />
+      <Snapshots row={props.row} />
+    </>
   );
 }
 
@@ -251,8 +265,7 @@ export function ScanTab(props: { row: ProjectRow }) {
       <SyntaxNotice row={props.row} />
       <AmbiguousNotice row={props.row} />
       <SizeNote row={props.row} state={retention} />
-      <RecentScans row={props.row} />
-      <Snapshots row={props.row} />
+      <Lists row={props.row} />
     </div>
   );
 }
