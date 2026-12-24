@@ -1,6 +1,6 @@
 # 0285 – The TypeScript indexer runs in the folders that hold a tsconfig.json, and a library namespace is a library
 
-Status: accepted (follow-up of ADR 0100; found when the product owner reported 2,044 places that level 2 did not narrow down in the CodeSkimr project itself, 2026-12-24; the standing approval of 2026-11-15 for ADR changes holds, rule 7 of `CLAUDE.md`)
+Status: proposed (follow-up of ADR 0100; found when the product owner reported 2,044 places that level 2 did not narrow down in the CodeSkimr project itself, 2026-12-24; waits for the acceptance of the product owner)
 
 ## Context
 
@@ -28,4 +28,5 @@ Option 2.
 
 - A project with a `tsconfig.json` only in a sub folder is indexed with the options of that file. Source files outside every `tsconfig.json` of such a project (scripts in `tools/`) are no longer part of the index: the empty configuration did not cover JavaScript either (`.mjs` and `.cjs` need `allowJs`), so they keep level 1 as before, and the run is shorter.
 - A project with several top-level folders that each hold a `tsconfig.json` gets one run per folder, one after the other, each with its own limits (ADR 0100).
+- JavaScript: unchanged at 735 open places before and after (see #2221). The namespace rule is measured on TypeScript and Rust only; C# and Java were not measured because their indexers are not installed in the measuring environment.
 - Release notes: the level 2 check of TypeScript and TSX projects whose `tsconfig.json` is not at the root now checks many field reads that stayed unchecked; the count of places that cannot be narrowed down goes down.
