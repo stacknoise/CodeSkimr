@@ -18,7 +18,7 @@ import { FailureNote } from "./FailureNote";
 import { modeText } from "./order";
 import { moment } from "./moment";
 import { createReleaseForm, generalFailure } from "./releaseForm";
-import type { ReleaseRequest } from "./releaseDialog";
+import type { ReleaseRequest } from "./releaseRequest";
 import type { SnapshotEntry } from "./types";
 import { ReleaseModal } from "./ReleaseModal";
 import styles from "./ReleaseDialog.module.css";

@@ -2,7 +2,7 @@ import { Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Button } from "../../shared/ui/Button";
-import { closeReleaseDialog, openReleaseScan, releaseRequest } from "./releaseDialog";
+import { closeReleaseDialog, openReleaseScan, releaseRequest } from "./releaseRequest";
 import { ReleaseDialog } from "./ReleaseDialog";
 
 /** The dialog "Create release scan" while a request for it is open: from the button or from the

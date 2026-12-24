@@ -5,7 +5,7 @@ import { setLanguage } from "../../shared/i18n/i18n";
 import { answer, bodyOf, callsOf, serve, useServerSession } from "../../tests/commands";
 import { enterChange } from "../change/change";
 import type { ProjectRow } from "../projects/types";
-import { closeReleaseDialog, openReleaseOf } from "./releaseDialog";
+import { closeReleaseDialog, openReleaseOf } from "./releaseRequest";
 import { ReleaseButton } from "./ReleaseHost";
 import { Releases } from "./Releases";
 

@@ -14,8 +14,8 @@ import {
   COMMAND_SNAPSHOTS_LIST,
   RELEASE_MODE,
 } from "./consts";
-import type { ReleaseRequest } from "./releaseDialog";
-import { adoptable, nameProblem, prefilled, snapshotToName } from "./releases";
+import type { ReleaseRequest } from "./releaseRequest";
+import { adoptable, nameProblem, prefilled, snapshotToName } from "./releaseList";
 import type {
   ReleaseListAnswer,
   ReleaseSuggestion,

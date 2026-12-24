@@ -8,7 +8,7 @@ import { refreshProjects } from "../projects/projects";
 import { COMMAND_RELEASES_DELETE, RELEASE_DELETE_TITLE_ID, RELEASE_SUBMIT_KEY } from "./consts";
 import { createCommandRun } from "./commandRun";
 import { FailureNote } from "./FailureNote";
-import { nameConfirmed } from "./releases";
+import { nameConfirmed } from "./releaseList";
 import type { ReleaseEntry } from "./types";
 import { ReleaseModal } from "./ReleaseModal";
 import styles from "./ReleaseDialog.module.css";

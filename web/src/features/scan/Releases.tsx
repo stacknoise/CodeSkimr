@@ -30,7 +30,7 @@ import { moment } from "./moment";
 import { FailureNote } from "./FailureNote";
 import { ReleaseDeleteDialog } from "./ReleaseDeleteDialog";
 import { releaseSortOrder, releaseValue, sortReleasesBy } from "./order";
-import { originText, releaseBefore, releaseOrder, scanOf } from "./releases";
+import { originText, releaseBefore, releaseOrder, scanOf } from "./releaseList";
 import type { ReleaseEntry, ReleaseListAnswer, SnapshotEntry, SnapshotListAnswer } from "./types";
 import styles from "./Lists.module.css";
 

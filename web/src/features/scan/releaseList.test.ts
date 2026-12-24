@@ -10,7 +10,7 @@ import {
   releaseOrder,
   scanOf,
   snapshotToName,
-} from "./releases";
+} from "./releaseList";
 import type { ReleaseEntry, SnapshotEntry } from "./types";
 
 const release = (snapshot: number, created: number, name = `v${snapshot}`) =>

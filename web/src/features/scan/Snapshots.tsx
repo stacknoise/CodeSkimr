@@ -35,7 +35,7 @@ import { ChangeSince } from "./ChangeSince";
 import { ListSection, type ListTexts } from "./ListSection";
 import { createProjectList } from "./listSource";
 import { moment, snapshotNumber } from "./moment";
-import { openReleaseOf } from "./releaseDialog";
+import { openReleaseOf } from "./releaseRequest";
 import { snapshotOrder, snapshotValue, sortSnapshotsBy } from "./order";
 import { StepList } from "./StepTimes";
 import type { SnapshotEntry, SnapshotLanguage, SnapshotListAnswer } from "./types";
