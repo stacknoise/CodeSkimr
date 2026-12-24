@@ -1,7 +1,7 @@
 ; Names that XAML attributes point into the code behind (ADR 0156, step 1).
 
 ; The class of a page or control.
-; Only the last segment is the class: `CredentialCleaner.App.Views.Page` has the namespace in front, and
+; Only the last segment is the class: `Shop.App.Views.Page` has the namespace in front, and
 ; a segment such as `App` must not be read as a class of that name (ADR 0284).
 (Attribute (Name) @_attribute (AttValue) @name @last_name
   (#eq? @_attribute "x:Class")) @reference.type_use
