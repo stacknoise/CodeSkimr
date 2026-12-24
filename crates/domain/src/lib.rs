@@ -19,6 +19,7 @@ mod file;
 mod fingerprint;
 mod flow;
 mod git_blame;
+mod git_knowledge;
 mod git_changes;
 mod git_history;
 mod git_view;
@@ -106,6 +107,10 @@ pub use flow::{
 };
 pub use git_blame::{
     GitBlameAuthor, GitBlameFailure, GitBlameHunk, GitBlameRead, StoredBlame, StoredBlameHunk,
+};
+pub use git_knowledge::{
+    KnowledgeHolderRead, KnowledgeModuleRead, KnowledgeRead, StoredHolder, StoredKnowledge,
+    StoredKnowledgeModule, bus_factor, names_persons,
 };
 pub use git_changes::{ChangedLines, GitFileChange, tickets_in};
 pub use git_history::{AuthorDisplay, GitCommitRead, GitHistoryCounts, GitHistorySettings};

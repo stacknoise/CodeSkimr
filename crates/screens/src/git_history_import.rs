@@ -320,6 +320,20 @@ mod tests {
             ) -> Result<Option<codeskimr_domain::StoredBlame>, CodedError> {
                 Ok(None)
             }
+            fn store_git_knowledge(
+                &self,
+                _: ProjectId,
+                _: &codeskimr_domain::KnowledgeRead,
+                _: i64,
+            ) -> Result<(), CodedError> {
+                Ok(())
+            }
+            fn git_knowledge(
+                &self,
+                _: ProjectId,
+            ) -> Result<Option<codeskimr_domain::StoredKnowledge>, CodedError> {
+                Ok(None)
+            }
         };
     }
 

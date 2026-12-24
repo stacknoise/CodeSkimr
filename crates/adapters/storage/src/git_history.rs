@@ -8,8 +8,8 @@ use codeskimr_application::ports::{GitCommitChanges, GitHistoryStore, Hotspots};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     AuthorDisplay, GIT_DEPTH_MAX_MONTHS, GitBlameRead, GitCommitRead, GitHistoryCounts,
-    GitHistorySettings, GitTicketSettings, LanguageId, ProjectId, StoredBlame, StoredCommit,
-    StoredFileCommit, StoredTicket, StoredTicketRanges,
+    GitHistorySettings, GitTicketSettings, KnowledgeRead, LanguageId, ProjectId, StoredBlame,
+    StoredCommit, StoredFileCommit, StoredKnowledge, StoredTicket, StoredTicketRanges,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
@@ -20,6 +20,7 @@ use crate::consts::{
 use crate::error::StorageResult;
 use crate::git_blame::{blame, store_blame};
 use crate::git_import::import;
+use crate::git_knowledge::{knowledge, store_knowledge};
 use crate::git_query::{
     file_commits, git_commit_changes, git_hotspots, ticket_commits, ticket_ranges, tickets,
 };
@@ -91,6 +92,9 @@ fn save_settings(tx: &Transaction<'_>, settings: &GitHistorySettings) -> Storage
     tx.execute(sql::GIT_SALT_ENSURE, [])?;
     if !settings.display.keeps_names() {
         tx.execute(sql::GIT_NAMES_ERASE, [])?;
+    }
+    if settings.display == AuthorDisplay::Off {
+        tx.execute(sql::GIT_KNOWLEDGE_DELETE_PERSONS, [])?;
     }
     Ok(())
 }
@@ -307,6 +311,29 @@ impl GitHistoryStore for ProjectDb {
         self.read(|conn| {
             load_project(conn, project)?;
             blame(conn, path)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn store_git_knowledge(
+        &self,
+        project: ProjectId,
+        read: &KnowledgeRead,
+        now: i64,
+    ) -> Result<(), CodedError> {
+        self.write(|tx| {
+            load_project(tx, project)?;
+            let display = load_settings(tx)?.display;
+            let stored = (display != AuthorDisplay::Off, display.keeps_names());
+            store_knowledge(tx, read, stored, now)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn git_knowledge(&self, project: ProjectId) -> Result<Option<StoredKnowledge>, CodedError> {
+        self.read(|conn| {
+            load_project(conn, project)?;
+            knowledge(conn)
         })
         .map_err(CodedError::from)
     }
