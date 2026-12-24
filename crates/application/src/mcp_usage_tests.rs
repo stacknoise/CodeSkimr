@@ -143,5 +143,5 @@ fn the_codes_of_the_failed_calls_are_counted_per_tool_with_the_most_frequent_fir
 #[test]
 fn a_tool_without_a_failed_call_lists_no_code() {
     let report = usage(&[call("a", 0, "get_context", 10)], &[]);
-    assert!(report.tools[0].error_codes.is_empty());
+    assert_eq!(report.tools[0].error_codes, Vec::<(String, u64)>::new());
 }
