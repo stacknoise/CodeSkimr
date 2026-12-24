@@ -268,3 +268,17 @@ fn the_tool_needs_the_right_to_annotate() {
         assert_eq!(code_of(result), ErrorCode::PermissionDenied);
     }
 }
+
+#[test]
+fn a_setting_that_cannot_be_read_refuses_the_call_and_writes_nothing() {
+    let broken = Arc::new(MemoryAgentExplanations::with_unreadable_setting());
+    let tools = tools_explaining_in(broken.clone());
+    let write = call(&tools, &write_args(vec![item(1, HASH, "Text.")]), "a");
+    assert_eq!(code_of(write), ErrorCode::DatabaseFailed);
+    assert_eq!(
+        code_of(call(&tools, &list_args(), "a")),
+        ErrorCode::DatabaseFailed
+    );
+    let store: &dyn codeskimr_application::ports::AgentExplanationStore = broken.as_ref();
+    assert_eq!(store.count(PROJECT).unwrap(), 0);
+}

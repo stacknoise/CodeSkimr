@@ -228,7 +228,11 @@ impl Tools {
     ) -> Result<Value, McpError> {
         access::require(principal, SYNC_EXPLANATIONS_PERMISSION)?;
         let scope = self.scope(args.project)?;
-        if self.explanations_off(scope.project.id) {
+        // Only a setting that was read and is `on` lets the call go on: a failed read refuses.
+        let allowed = self
+            .explain_settings()
+            .explain_agent_write(scope.project.id)?;
+        if allowed != ExplainAgentWrite::On {
             return Err(CodedError::new(ErrorCode::AgentExplanationsNotAllowed).into());
         }
         match &args.items {

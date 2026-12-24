@@ -8,6 +8,8 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use codeskimr_domain::{ExplainAgentWrite, ProjectId, SnapshotId};
 
+use codeskimr_codes::ErrorCode;
+
 use crate::error::CodedError;
 use crate::ports::{
     AgentExplanation, AgentExplanationSettings, AgentExplanationStore, AgentExplanationToKeep,
@@ -21,6 +23,8 @@ struct State {
     kept: HashMap<(ProjectId, String), AgentExplanation>,
     /// The projects whose setting is `on`; every other project is `off`.
     writing: HashSet<ProjectId>,
+    /// Whether reading the setting fails, as a catalog that cannot be read does.
+    unreadable: bool,
 }
 
 /// The store and the setting in memory.
@@ -35,6 +39,18 @@ impl MemoryAgentExplanations {
     pub fn with_symbols(symbols: Vec<(u64, SymbolTarget)>) -> Self {
         let state = State {
             symbols,
+            ..State::default()
+        };
+        Self {
+            state: Mutex::new(state),
+        }
+    }
+
+    /// A store whose setting cannot be read (`STO-601`).
+    #[must_use]
+    pub fn with_unreadable_setting() -> Self {
+        let state = State {
+            unreadable: true,
             ..State::default()
         };
         Self {
@@ -158,7 +174,11 @@ impl AgentExplanationStore for MemoryAgentExplanations {
 
 impl AgentExplanationSettings for MemoryAgentExplanations {
     fn explain_agent_write(&self, project: ProjectId) -> Result<ExplainAgentWrite, CodedError> {
-        let on = self.state().writing.contains(&project);
+        let state = self.state();
+        if state.unreadable {
+            return Err(CodedError::new(ErrorCode::DatabaseFailed));
+        }
+        let on = state.writing.contains(&project);
         Ok(if on {
             ExplainAgentWrite::On
         } else {
