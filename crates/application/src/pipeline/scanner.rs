@@ -390,16 +390,20 @@ impl Scanner {
         let Ok(Some(places)) = self.store.ambiguous_places_of(snapshot.id) else {
             return;
         };
-        warnings.retain(|warning| warning.code != ErrorCode::AmbiguousReference);
+        let found = warnings
+            .iter()
+            .position(|warning| warning.code == ErrorCode::AmbiguousReference);
+        let at = found.unwrap_or(0);
+        if found.is_some() {
+            warnings.remove(at);
+        }
         if places > 0 {
-            warnings.insert(
-                0,
-                ScanWarning {
-                    code: ErrorCode::AmbiguousReference,
-                    count: places,
-                    detail: None,
-                },
-            );
+            let warning = ScanWarning {
+                code: ErrorCode::AmbiguousReference,
+                count: places,
+                detail: None,
+            };
+            warnings.insert(at, warning);
         }
     }
 

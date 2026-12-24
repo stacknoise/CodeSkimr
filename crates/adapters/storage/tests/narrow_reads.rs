@@ -9,7 +9,8 @@ use codeskimr_application::ports::{
     Level2Replacement, ProjectRepository, SnapshotData, SnapshotStore, StoredReferences,
 };
 use codeskimr_domain::{
-    FileId, Reference, ReferenceKind, RelativePath, ScanMode, SnapshotId, SymbolId, SymbolKind,
+    Confidence, FileId, Reference, ReferenceKind, RelativePath, ScanMode, SnapshotId, SymbolId,
+    SymbolKind,
 };
 use common::{PROJECT, data, file, header, reference, registered_store, symbol};
 
@@ -156,10 +157,18 @@ fn a_snapshot_whose_writer_did_not_count_has_no_number() {
 fn the_ambiguous_places_of_a_snapshot_are_counted_from_its_references() {
     let store = registered_store();
     let mut counted = scan();
-    counted.ambiguous_places = Some(4);
+    let probable = |id, to| Reference {
+        confidence: Confidence::Probable,
+        ..reference(id, 33, 43, to)
+    };
+    // One place in file 33 matches two symbols: one ambiguous place, not two.
+    counted
+        .references
+        .extend([probable(56, 41), probable(57, 42)]);
     store.persist(counted).unwrap();
     let snapshot = SnapshotId::new(FIRST);
-    // Verified references leave no place that level 2 has not checked.
+    assert_eq!(store.ambiguous_places_of(snapshot).unwrap(), Some(1));
+    // A replacement for another file leaves that place as it is.
     store.replace_level2(verified_in_two()).unwrap();
-    assert_eq!(store.ambiguous_places_of(snapshot).unwrap(), Some(0));
+    assert_eq!(store.ambiguous_places_of(snapshot).unwrap(), Some(1));
 }
