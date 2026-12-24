@@ -93,3 +93,23 @@ metrics-md-worse = ### Got worse ({ $shown } of { $total })
 metrics-md-better = ### Got better ({ $shown } of { $total })
 metrics-md-line = - { $kind } `{ $name }` (`{ $path }`): { $moves }
 metrics-md-none = No object moved by its threshold.
+
+change-md-risk = ### Look at these first
+change-md-risk-line = - { $kind } `{ $name }`: { $reasons }
+change-md-risk-reason = { $reason ->
+    [critical] marked as critical
+    [layer_break] breaks a layer rule
+    [open_usages] { $count ->
+        [one] { $count } usage not adapted
+       *[other] { $count } usages not adapted
+    }
+    [many_callers] { $count ->
+        [one] { $count } caller
+       *[other] { $count } callers
+    }
+    [complexity] complex body
+    [new_finding] new convention finding
+    [untested] no test found
+    [hotspot] hotspot
+   *[other] { $reason }
+}

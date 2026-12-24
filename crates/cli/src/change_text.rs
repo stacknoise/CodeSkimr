@@ -22,6 +22,7 @@ use codeskimr_i18n::{FluentValue, I18nError, Messages};
 use serde_json::Value;
 
 use crate::bridge_use_text;
+use crate::change_risk_text::risk_lines;
 use crate::consts::change::{
     CENTURY, CENTURY_DAYS, DATE_SEPARATOR, DATE_TIME_SEPARATOR, EPOCH_SHIFT, ERA_DAYS,
     FOUR_YEARS_DAYS, LEAP_CYCLE, LIST_SECTIONS, MARCH, MARCH_BASED_NEW_YEAR, MONTH_CYCLE_DAYS,
@@ -596,6 +597,7 @@ pub fn change_markdown(
         &speak,
         &child(answer, field_name::SUMMARY),
     )?);
+    lines.extend(risk_lines(&speak, answer)?);
     let checklist = markdown_checklist(&speak, answer)?;
     if checklist.is_empty() {
         lines.extend([String::new(), speak.say(CHANGE_MD_NONE, &[])?]);

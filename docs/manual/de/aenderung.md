@@ -76,7 +76,7 @@ Unter der Tabelle nennt die Ansicht neue Schichtverstöße und neue Schichtzykle
 - Wird das gewählte Symbol ausgefiltert, springt die Auswahl auf das erste, das übrig bleibt. Bleibt keines übrig, sagt die Liste das und die Spalte rechts bleibt leer.
 - Der Filter ist mit der Tastatur bedienbar: `Tab` erreicht Felder und Knöpfe, `Leertaste` oder `Eingabe` drücken einen Knopf, die Pfeiltasten in der Tabelle wählen eine Zeile.
 
-Der Knopf „Als Markdown kopieren“ oben rechts kopiert die Auswirkung als Text für einen Kommentar zu einem Pull Request: die Zahlen, die Prüfliste der nicht angefassten Stellen, neue Schichtverstöße und Zyklen. Es ist der Text, den `codeskimr change --markdown` ausgibt, in der Sprache der Ansicht. Der Knopf meldet „Kopiert“ oder „Nicht kopiert“, wenn der Browser die Zwischenablage verweigert.
+Der Knopf „Als Markdown kopieren“ oben rechts kopiert die Auswirkung als Text für einen Kommentar zu einem Pull Request: die Zahlen, die Symbole, die Sie zuerst ansehen sollten, mit ihren Gründen, die Prüfliste der nicht angefassten Stellen, neue Schichtverstöße und Zyklen. Es ist der Text, den `codeskimr change --markdown` ausgibt, in der Sprache der Ansicht. Der Knopf meldet „Kopiert“ oder „Nicht kopiert“, wenn der Browser die Zwischenablage verweigert.
 
 ### Was Sie ablesen können
 

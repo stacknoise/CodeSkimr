@@ -1368,7 +1368,6 @@ pub mod change {
         pub const KIND: &str = "kind";
         pub const NAME: &str = "name";
         pub const PATH: &str = "path";
-        pub const REASONS: &str = "reasons";
         pub const FROM: &str = "from";
         pub const TO: &str = "to";
         pub const OUTCOME: &str = "outcome";
@@ -1388,9 +1387,15 @@ pub mod change {
         pub const SYMBOL: &str = "symbol";
         pub const HOLDER: &str = "holder";
         pub const NOTE: &str = "note";
+        pub const REASON: &str = "reason";
+        pub const REASONS: &str = "reasons";
     }
     /// The fields of the answer that only this module reads.
     pub mod field_name {
+        /// The levels of attention of the listed symbols (ADR 0291).
+        pub const RISK: &str = "risk";
+        pub const LEVEL: &str = "level";
+        pub const REASON: &str = "reason";
         pub const SCANS: &str = "scans";
         pub const SNAPSHOTS: &str = "snapshots";
         pub const SYMBOLS: &str = "symbols";
@@ -1450,6 +1455,10 @@ pub mod change {
     pub const SECONDS_PER_HOUR: i64 = 3_600;
     pub const SECONDS_PER_MINUTE: i64 = 60;
     pub const REASON_SEPARATOR: &str = ", ";
+    /// The level of attention that the Markdown lists (ADR 0291).
+    pub const RISK_LEVEL_HIGH: &str = "high";
+    /// Separates the reasons of a level of attention in a line of the Markdown.
+    pub const RISK_REASON_SEPARATOR: &str = "; ";
     /// The `cause` of a symbol that is gone, as the answer says it.
     pub const REMOVED_CAUSE: &str = "removed";
     /// The `status` of a usage whose holder is untouched, as the answer says it.
