@@ -227,6 +227,8 @@
 (scoped_identifier path: ((identifier) @name @receiver.own (#eq? @name "Self"))) @reference.type_use
 ; The receiver of a member access: a variable or a type
 (field_expression value: (identifier) @name) @reference.read
+; A field in front of another member (`self.store.persist()`, `row.meta.id`) is read as well
+(field_expression value: (field_expression field: (field_identifier) @name)) @reference.read
 
 ; ---------------------------------------------------------------------------------------------
 ; Receivers: what the syntax says about the thing in front of the dot or the `::` (blueprint 9.2,

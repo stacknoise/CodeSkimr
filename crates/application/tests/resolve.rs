@@ -1349,6 +1349,29 @@ mod tests {
     }
 
     #[test]
+    fn a_field_behind_a_member_of_unknown_type_reaches_every_field_of_that_name_as_probable() {
+        let mut table = Table::default();
+        let inner = table.add(SymbolKind::Struct, "tools.Inner", None, 1);
+        let first = table.add(SymbolKind::Field, "tools.Inner.count", Some(inner), 1);
+        let other = table.add(SymbolKind::Struct, "tools.Other", None, 1);
+        let second = table.add(SymbolKind::Field, "tools.Other.count", Some(other), 1);
+        let caller = table.add(SymbolKind::Function, "app.run", None, 2);
+        let mut read = occurrence(caller, 2, ReferenceKind::Read, "count");
+        read.receiver = Some(Receiver::Unknown);
+        let found = resolve(&table, &[read]);
+        let mut hit = targets(&found);
+        hit.sort();
+        let mut want = [first, second];
+        want.sort();
+        assert_eq!(hit, want);
+        assert!(
+            found
+                .iter()
+                .all(|reference| reference.confidence == Confidence::Probable)
+        );
+    }
+
+    #[test]
     fn a_type_use_of_the_own_object_names_the_type_that_holds_it_whatever_its_name() {
         let mut table = Table::default();
         let node = table.add(SymbolKind::Struct, "tools.Node", None, 1);

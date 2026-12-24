@@ -275,6 +275,7 @@ def options():
     args.add_argument("--samples", type=int, default=150)
     args.add_argument("--seed", type=int, default=1)
     args.add_argument("--with-imports", action="store_true", help="count the import references too: a module is named by `use` paths and `mod` lines, which are all the references it has (use with --kinds module,namespace)")
+    args.add_argument("--no-use-lines", action="store_true", help="leave the lines of Rust `use` declarations out of both sides: a product shows an import as an import, rust-analyzer lists it as a reference")
     args.add_argument("--kinds", metavar="KIND,KIND", help="draw symbols of these kinds instead of the usual ones (for example `module,namespace`: the file modules and `mod` items of Rust, ADR 0061); with --samples at least their number the draw is all of them")
     args.add_argument("--codeskimr", default=str(ROOT / "target/debug/codeskimr"))
     args.add_argument("--languages", default=str(ROOT / "languages"), help="language packs that belong to the binary")
@@ -343,9 +344,39 @@ def measure(opt):
         sets = truth(opt.language, tmp / "src", Path(opt.workspace) if opt.workspace else src, targets)
         # A target for which the reference tool cannot say where the symbol is declared (a crate root has no `mod` line)
         # answers `null`: it is left out of the measurement, not counted as a miss.
+        sets, used = apply_no_use_lines(opt, tmp / "src", sets, used)
         kept = [n for n, answer in enumerate(sets) if answer is not None]
         picked, targets, sets = [picked[n] for n in kept], [targets[n] for n in kept], [sets[n] for n in kept]
     return picked, targets, sets, symbols, used, kinds, import_stats, run_report
+
+
+def use_lines(source, file, cache={}):
+    """The line numbers of the `use` declarations of a Rust file (a declaration may span several lines)."""
+    key = (str(source), file)
+    if key not in cache:
+        found, inside = set(), False
+        for number, text in enumerate((Path(source) / file).read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            line = text.split("//")[0].strip()
+            if not inside and (line.startswith("use ") or (line.startswith("pub") and " use " in line.split("{")[0] + " ")):
+                inside = True
+            if inside:
+                found.add(number)
+                inside = not line.endswith(";")
+        cache[key] = found
+    return cache[key]
+
+
+def without_use_lines(source, places):
+    """`places` (file, line) without the lines of `use` declarations: CodeSkimr shows an import as an import, not as a use."""
+    return {(file, line) for file, line in places if not (file.endswith(".rs") and line in use_lines(source, file))}
+
+
+def apply_no_use_lines(opt, source, sets, used):
+    """`sets` (the answers of the reference tool) and `used` (ours) without the lines of `use` declarations if the option asks."""
+    if not opt.no_use_lines:
+        return sets, used
+    sets = [None if answer is None else without_use_lines(source, answer) for answer in sets]
+    return sets, {to: without_use_lines(source, places) for to, places in used.items()}
 
 
 def compare(picked, targets, sets, symbols, used, kinds):
