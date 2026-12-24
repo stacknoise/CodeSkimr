@@ -257,3 +257,12 @@ pub fn three_snapshots(first: Part, second: Part, other: Part) -> ProjectDb {
     store.persist(scan).unwrap();
     store
 }
+
+/// Every byte of the database file and of its log.
+pub fn bytes_of_file(path: &std::path::Path) -> Vec<u8> {
+    let mut all = std::fs::read(path).unwrap_or_default();
+    let mut log = path.as_os_str().to_owned();
+    log.push("-wal");
+    all.extend(std::fs::read(std::path::PathBuf::from(log)).unwrap_or_default());
+    all
+}

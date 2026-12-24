@@ -224,3 +224,14 @@ pub(crate) fn rows_of_snapshot<T>(
 pub(crate) fn small(value: i64) -> u32 {
     u32::try_from(value.max(0)).unwrap_or(u32::MAX)
 }
+
+/// The next two columns of a row as two numbers (a key with its count, a state with its sum).
+///
+/// # Errors
+/// A `rusqlite` error if a column is missing or of another type.
+pub fn two_numbers(row: &Row<'_>) -> rusqlite::Result<(i64, i64)> {
+    let cols = Cols::new(row);
+    let first = cols.take()?;
+    let second = cols.take()?;
+    Ok((first, second))
+}

@@ -834,3 +834,26 @@ pub const MICROS_PER_MS: u64 = 1_000;
 pub const IDLE_SLOT: usize = 0;
 /// A slot holds the index of its file plus this, so that `IDLE_SLOT` stays free.
 pub const SLOT_OFFSET: usize = 1;
+
+/// Most characters of an explanation that an agent writes (ADR 0292).
+pub const AGENT_EXPLANATION_MAX_CHARS: usize = 1500;
+/// Most characters of the change note that goes with it (ADR 0292).
+pub const AGENT_EXPLANATION_NOTE_MAX_CHARS: usize = 300;
+/// Most characters of the revision of the code the explanation was written for (ADR 0292).
+pub const AGENT_EXPLANATION_REVISION_MAX_CHARS: usize = 40;
+/// Most characters of the name of the writing client that is kept (ADR 0292).
+pub const AGENT_EXPLANATION_CLIENT_MAX_CHARS: usize = 100;
+/// Most explanations of agents a project keeps; the ones of people are counted apart (ADR 0292).
+pub const AGENT_EXPLANATIONS_MAX_PER_PROJECT: u32 = 5_000;
+/// Most explanations that one write call carries (ADR 0292).
+pub const AGENT_EXPLANATIONS_PER_CALL: usize = 20;
+/// Entries of the work list when the caller names no limit (ADR 0292).
+pub const AGENT_EXPLANATION_LIST_DEFAULT: u32 = 20;
+/// Most entries of the work list in one answer (ADR 0292).
+pub const AGENT_EXPLANATION_LIST_MAX: u32 = 100;
+/// The character that may stand in an explanation besides the printable ones.
+pub const AGENT_EXPLANATION_LINE_BREAK: char = '\n';
+/// What a line break turns into before the text is checked for hidden characters.
+pub const AGENT_EXPLANATION_LINE_BREAK_AS: &str = " ";
+/// The name kept for a client that reported none, or one with control or invisible characters.
+pub const UNKNOWN_CLIENT_NAME: &str = "agent";
