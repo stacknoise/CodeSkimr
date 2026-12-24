@@ -238,6 +238,42 @@ mod target_typed {
     }
 
     #[test]
+    fn a_lambda_parameter_and_a_foreach_variable_take_the_element_type_of_the_collection() {
+        // Lambda over a parameter, `foreach` over an array, lambda over a local and a field, and a
+        // lambda over a collection of another type (0-based lines 37 to 41; ADR 0293).
+        let ids = |line| -> Vec<(String, Confidence)> {
+            let mut found: Vec<_> = reached(line)
+                .into_iter()
+                .filter(|(name, _)| name.ends_with(".Id"))
+                .collect();
+            found.sort();
+            found
+        };
+        for (line, owner) in [(37, "Entry"), (38, "Entry"), (40, "Entry"), (41, "Other")] {
+            let expected = (format!("Shop.Targets.{owner}.Id"), Confidence::Certain);
+            assert_eq!(ids(line), [expected], "line {line}");
+        }
+        // A type parameter as element type keeps every candidate; a collection of an outside type
+        // rules the project types out; a generic type that is no collection is not read.
+        let all = |line| {
+            reached(line)
+                .into_iter()
+                .filter(|(n, _)| n.ends_with(".Id"))
+                .count()
+        };
+        assert_eq!(all(47), 3, "List<T> in a generic class");
+        assert_eq!(all(52), 0, "List<Version>");
+        assert_eq!(
+            all(53),
+            6,
+            "Repository<Entry> is no collection (two reads of Id)"
+        );
+        // Line 39 also reads `Id` of the result of `First(..)`, whose type is not known.
+        let first = ("Shop.Targets.Entry.Id".to_owned(), Confidence::Certain);
+        assert!(ids(39).contains(&first));
+    }
+
+    #[test]
     fn a_property_in_front_of_a_member_gives_its_type() {
         let names = reached(20);
         assert!(

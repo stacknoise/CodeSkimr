@@ -408,13 +408,14 @@ mod tests {
     #[test]
     fn a_receiver_of_a_constrained_type_parameter_is_found_in_its_constraint() {
         // ADR 0243: `T item` with `where T : IShape` calls `IShape.Area`, in a method and in a
-        // class with a field of the type; two constraints and none leave the rest as before.
+        // class with a field of the type; two constraints leave the rest as before; a parameter without a type constraint (line 35) stands
+        // for an unknown type and keeps every candidate (ADR 0293).
         let shape = receiver_usages_in("generics.cs", "Generics.IShape.Area");
-        assert_eq!(lines(&shape), [26, 31, 33]);
+        assert_eq!(lines(&shape), [26, 31, 33, 35]);
         assert!(shape.contains(&(26, Confidence::Probable)), "{shape:?}");
         let wall = receiver_usages_in("generics.cs", "Generics.Wall.Area");
-        assert_eq!(lines(&wall), [33], "{wall:?}");
+        assert_eq!(lines(&wall), [33, 35], "{wall:?}");
         let plain = receiver_usages_in("generics.cs", "Generics.IPlain.Area");
-        assert_eq!(lines(&plain), [33], "{plain:?}");
+        assert_eq!(lines(&plain), [33, 35], "{plain:?}");
     }
 }
