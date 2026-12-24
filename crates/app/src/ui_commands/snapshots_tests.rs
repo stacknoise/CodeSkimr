@@ -330,12 +330,7 @@ fn the_symbols_of_a_ticket_are_the_ones_whose_lines_its_commits_changed() {
     let on = fixture.call("git_history.ticket_symbols", input).unwrap();
     assert_eq!(on["enabled"], true);
     assert_eq!(on["scanned"], true);
-    let names: Vec<&str> = on["symbols"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|symbol| symbol["name"].as_str().unwrap())
-        .collect();
+    let names = symbol_names(&on);
     assert_eq!(
         names,
         ["Demo.Calculator.Add"],
@@ -382,12 +377,7 @@ fn the_symbols_of_a_ticket_leave_out_every_container_of_a_touched_member() {
             json!({ "project": id, "ticket": "#5" }),
         )
         .unwrap();
-    let names: Vec<&str> = on["symbols"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|symbol| symbol["name"].as_str().unwrap())
-        .collect();
+    let names = symbol_names(&on);
     assert_eq!(names, ["Demo.Calculator.Add"]);
     assert_eq!(on["more"], false);
 }
@@ -415,4 +405,14 @@ fn a_project_without_a_scan_has_no_symbols_of_a_ticket_and_says_so() {
     assert_eq!(on["enabled"], true);
     assert_eq!(on["scanned"], false);
     assert_eq!(on["symbols"].as_array().map(Vec::len), Some(0));
+}
+
+/// The names of the symbols in an answer of `git_history.ticket_symbols`.
+fn symbol_names(answer: &serde_json::Value) -> Vec<&str> {
+    answer["symbols"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|symbol| symbol["name"].as_str().unwrap())
+        .collect()
 }
