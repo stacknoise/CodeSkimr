@@ -362,3 +362,57 @@ fn the_symbols_of_a_bad_ticket_or_an_unknown_project_are_refused() {
         Err("PRJ-201")
     );
 }
+
+#[test]
+fn the_symbols_of_a_ticket_leave_out_every_container_of_a_touched_member() {
+    use codeskimr_domain::{ChangedLines, GitFileChange};
+
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    let change = GitFileChange {
+        path: "Calculator.cs".to_owned(),
+        added: 9,
+        removed: 0,
+        ranges: vec![ChangedLines::new(1, 9).unwrap()],
+    };
+    with_commit_of(&fixture, id, change);
+    let on = fixture
+        .call(
+            "git_history.ticket_symbols",
+            json!({ "project": id, "ticket": "#5" }),
+        )
+        .unwrap();
+    let names: Vec<&str> = on["symbols"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|symbol| symbol["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["Demo.Calculator.Add"]);
+    assert_eq!(on["more"], false);
+}
+
+#[test]
+fn a_project_without_a_scan_has_no_symbols_of_a_ticket_and_says_so() {
+    use codeskimr_domain::{ChangedLines, GitFileChange};
+
+    let fixture = Fixture::installed(None);
+    let id = 7;
+    fixture.registered(id);
+    let change = GitFileChange {
+        path: "Calculator.cs".to_owned(),
+        added: 1,
+        removed: 0,
+        ranges: vec![ChangedLines::new(5, 5).unwrap()],
+    };
+    with_commit_of(&fixture, id, change);
+    let on = fixture
+        .call(
+            "git_history.ticket_symbols",
+            json!({ "project": id, "ticket": "#5" }),
+        )
+        .unwrap();
+    assert_eq!(on["enabled"], true);
+    assert_eq!(on["scanned"], false);
+    assert_eq!(on["symbols"].as_array().map(Vec::len), Some(0));
+}

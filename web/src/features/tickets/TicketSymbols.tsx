@@ -29,15 +29,20 @@ function Listing(props: { found: TicketSymbols }) {
   const empty = () =>
     props.found.scanned ? I18N_KEYS.TICKETS_SYMBOLS_NONE : I18N_KEYS.TICKETS_SYMBOLS_NOT_SCANNED;
   return (
-    <Show when={props.found.symbols.length > 0} fallback={<p class={styles.note}>{t(empty())}</p>}>
-      <ul class={styles.list}>
-        <For each={props.found.symbols}>{(symbol) => <SymbolLine symbol={symbol} />}</For>
-      </ul>
+    <>
+      <Show
+        when={props.found.symbols.length > 0}
+        fallback={<p class={styles.note}>{t(empty())}</p>}
+      >
+        <ul class={styles.list}>
+          <For each={props.found.symbols}>{(symbol) => <SymbolLine symbol={symbol} />}</For>
+        </ul>
+      </Show>
       <Show when={props.found.more}>
         <p class={styles.note}>{t(I18N_KEYS.TICKETS_SYMBOLS_MORE)}</p>
       </Show>
       <p class={styles.note}>{t(I18N_KEYS.TICKETS_SYMBOLS_NOTE)}</p>
-    </Show>
+    </>
   );
 }
 

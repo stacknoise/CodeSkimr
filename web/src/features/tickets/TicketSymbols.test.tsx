@@ -1,0 +1,51 @@
+import { render, screen } from "@solidjs/testing-library";
+import { beforeEach, describe, expect, it } from "vitest";
+import { answer, serve, useServerSession } from "../../tests/commands";
+import { closeProject, openProject } from "../../shared/project/active";
+import { chooseTicket } from "./tickets";
+import { TicketSymbolsSection } from "./TicketSymbols";
+
+const PROJECT = 3;
+const TICKET = "SHOP-1";
+const COMMAND = "git_history.ticket_symbols";
+const NOTE = "Lines that moved since can be matched wrongly";
+
+useServerSession();
+
+beforeEach(() => {
+  chooseTicket(TICKET);
+  closeProject(PROJECT);
+  openProject(PROJECT);
+});
+
+function shown(body: Record<string, unknown>) {
+  serve({ [COMMAND]: () => answer({ enabled: true, ...body }) });
+  render(() => <TicketSymbolsSection ticket={TICKET} />);
+}
+
+describe("the symbols of a ticket", () => {
+  it("says that the commits are in no symbol, and that the match is an approximation", async () => {
+    shown({ scanned: true, more: false, symbols: [] });
+    await screen.findByText(/in no symbol of the newest scan/);
+    expect(screen.getByText(new RegExp(NOTE))).toBeTruthy();
+  });
+
+  it("says that there is no scan yet to take symbols from", async () => {
+    shown({ scanned: false, more: false, symbols: [] });
+    await screen.findByText(/no scan yet/);
+  });
+
+  it("says that more symbols exist than are listed", async () => {
+    const symbol = { path: "a.rs", name: "a::f", kind: "function", first_line: 1, last_line: 2 };
+    shown({ scanned: true, more: true, symbols: [{ ...symbol, commits: 1 }] });
+    await screen.findByText("a::f");
+    expect(screen.getByText(/more symbols that are not listed/)).toBeTruthy();
+    expect(screen.getByText("1 commit")).toBeTruthy();
+  });
+
+  it("says that the symbols could not be read", async () => {
+    serve({ [COMMAND]: () => answer({ code: "PRJ-118" }, 400) });
+    render(() => <TicketSymbolsSection ticket={TICKET} />);
+    await screen.findByText(/could not be read/);
+  });
+});
