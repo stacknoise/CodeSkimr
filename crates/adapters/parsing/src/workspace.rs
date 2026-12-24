@@ -7,8 +7,9 @@ use codeskimr_application::ports::WorkspaceCrate;
 use codeskimr_domain::RelativePath;
 use toml::{Table, Value};
 
-use crate::consts::{PACKAGE_KEY, PATH_SEPARATOR, WORKSPACE_ROOT_FOLDER};
+use crate::consts::{PACKAGE_KEY, PATH_SEPARATOR, PATH_SEPARATOR_TEXT, WORKSPACE_ROOT_FOLDER};
 use crate::manifest::WorkspaceRules;
+use crate::modules::named_files;
 
 /// The packages that `rules` find among `files`: every folder that holds `source_folder/<root
 /// file>` and a readable manifest with a name. A package with several root files is found once,
@@ -31,6 +32,55 @@ pub fn crates_of(
         .into_iter()
         .filter_map(|(_, folder, file)| package(rules, (root, folder), file))
         .collect()
+}
+
+/// The packages below `root` that name the symbols in their files (ADR 0287), found on disk: every
+/// folder with a manifest and a root file in its source folder, sorted by folder. Unlike
+/// [`crates_of`] it needs no list of the scanned files, so the scan can record the packages with
+/// its naming rules before it looks at a file.
+pub fn packages_on_disk(
+    rules: &WorkspaceRules,
+    root: &Path,
+    excluded: &[String],
+) -> Vec<WorkspaceCrate> {
+    let mut found: Vec<WorkspaceCrate> = named_files(root, &rules.manifest, excluded)
+        .iter()
+        .filter_map(|manifest| {
+            let folder = manifest
+                .parent()?
+                .to_string_lossy()
+                .replace('\\', PATH_SEPARATOR_TEXT);
+            let root_file = rules.root_files.iter().find_map(|name| {
+                let path = [folder.as_str(), rules.source_folder.as_str(), name.as_str()]
+                    .iter()
+                    .filter(|part| !part.is_empty())
+                    .copied()
+                    .collect::<Vec<&str>>()
+                    .join(PATH_SEPARATOR_TEXT);
+                root.join(&path).is_file().then_some(path)
+            })?;
+            package(rules, (root, &folder), &RelativePath::new(&root_file).ok()?)
+        })
+        .collect();
+    found.sort_by(|a, b| a.folder.cmp(&b.folder));
+    found
+}
+
+/// The package that holds the file at `path`: the one with the longest folder that the path lies
+/// in (the packages of a workspace may nest). `None` for a file outside every package.
+pub fn package_holding<'p>(
+    packages: &'p [WorkspaceCrate],
+    path: &str,
+) -> Option<&'p WorkspaceCrate> {
+    packages
+        .iter()
+        .filter(|package| {
+            package.folder.is_empty()
+                || path
+                    .strip_prefix(package.folder.as_str())
+                    .is_some_and(|rest| rest.starts_with(PATH_SEPARATOR))
+        })
+        .max_by_key(|package| package.folder.len())
 }
 
 /// The folder of the package that `path` is the root file of, and how early `rules` list that

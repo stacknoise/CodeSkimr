@@ -25,6 +25,7 @@ use crate::modules::ModuleResolver;
 use crate::pack::LanguagePack;
 use crate::package::in_package;
 use crate::test_code::decoration_text;
+use codeskimr_application::ports::WorkspaceCrate;
 
 /// What the extraction needs to know about the file.
 pub struct SymbolContext<'a> {
@@ -47,6 +48,9 @@ pub struct SymbolContext<'a> {
     /// The package of the file, if the pack names symbols after folders and the file is in a
     /// package (ADR 0119): every name inside the file starts with it.
     pub package: Option<&'a str>,
+    /// The package of the file whose name starts the names inside it, if the pack names symbols
+    /// after packages and the file is in one (ADR 0287).
+    pub named_by: Option<&'a WorkspaceCrate>,
     /// The project folder, where the files that imports name are looked up (ADR 0146).
     pub root: &'a Path,
     /// Finds the file that the module of an import names.
@@ -582,7 +586,10 @@ impl Builder<'_, '_> {
                 .replace(PATH_SEPARATOR, &self.ctx.pack.separator);
             // The module keeps the whole path; what stands inside it starts with the shortened
             // path (ADR 0052).
-            let prefix = shortened_path(self.ctx.pack, &module);
+            let prefix = match self.ctx.named_by {
+                Some(package) => package_path(self.ctx.pack, package, &module),
+                None => shortened_path(self.ctx.pack, &module),
+            };
             (module, prefix)
         } else {
             // The name of the file is no part of the names inside it (ADR 0036): the module keeps
@@ -977,6 +984,24 @@ fn shortened_path(pack: &LanguagePack, module: &str) -> String {
         parts.pop();
     }
     parts.join(separator)
+}
+
+/// The path of a file as the names inside it start when the name of its package stands for the
+/// folders above the source folder (ADR 0287): `crates::domain::src::access` in the package
+/// `codeskimr_domain` of the folder `crates/domain` gives `codeskimr_domain::access`.
+fn package_path(pack: &LanguagePack, package: &WorkspaceCrate, module: &str) -> String {
+    let separator = pack.separator.as_str();
+    let folder = package.folder.replace(PATH_SEPARATOR, separator);
+    let below = module
+        .strip_prefix(folder.as_str())
+        .and_then(|rest| rest.strip_prefix(separator))
+        .unwrap_or(module);
+    let rest = shortened_path(pack, below);
+    if rest.is_empty() {
+        package.name.clone()
+    } else {
+        [package.name.as_str(), rest.as_str()].join(separator)
+    }
 }
 
 /// The name and kind of the symbol that the file itself is, if its name ends with a suffix of the

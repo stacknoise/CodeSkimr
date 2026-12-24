@@ -473,6 +473,20 @@ impl Search<'_> {
     }
 }
 
+/// The paths (relative to `root`) of the files called `name` anywhere in the project folder, in
+/// the order they are found; a hidden folder, a package folder, an excluded folder and a link to a
+/// folder are not entered.
+pub fn named_files(root: &Path, name: &str, excluded: &[String]) -> Vec<PathBuf> {
+    let search = Search {
+        root,
+        name,
+        excluded,
+    };
+    let mut found = Vec::new();
+    find_named(&search, Path::new(ROOT_RELATIVE), &mut found);
+    found
+}
+
 /// Adds the paths (relative to `root`) of the files called `name` below `inside` to `found`. A
 /// hidden folder, a package folder, an excluded folder and a link to a folder are not entered.
 fn find_named(search: &Search<'_>, inside: &Path, found: &mut Vec<PathBuf>) {

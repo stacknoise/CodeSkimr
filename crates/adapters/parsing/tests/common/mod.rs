@@ -17,6 +17,7 @@ pub fn repository_analyzer() -> TreeSitterAnalyzer {
     )
 }
 
+#[allow(dead_code)] // only some of the test crates that share this module need it
 /// Analyzes `file` (relative to `root`) as `language`; ids start at 1 for every call.
 pub fn analyze_file(
     analyzer: &TreeSitterAnalyzer,
@@ -28,6 +29,7 @@ pub fn analyze_file(
     analyze_file_in(analyzer, ids, root, (file, language), None)
 }
 
+#[allow(dead_code)] // only some of the test crates that share this module need it
 /// Like [`analyze_file`], for a project whose packages start in `starting_folder` (ADR 0119).
 pub fn analyze_file_in(
     analyzer: &TreeSitterAnalyzer,
@@ -48,6 +50,7 @@ pub fn analyze_file_in(
         file: &discovered,
         ids,
         starting_folder,
+        packages: &[],
     };
     analyzer.analyze(&request).expect("analyzes")
 }

@@ -390,6 +390,9 @@ pub const NAMING_PATH_PARTS: &str = "+skip:";
 /// The part of the naming rules that lists the files that stand for their folder (ADR 0052).
 pub const NAMING_PATH_ROOTS: &str = "+roots:";
 
+/// Marks the flag `names_from_package` of a pack in the naming rules (ADR 0287).
+pub const NAMING_PACKAGE_NAMES: &str = "+package_names";
+
 /// Stands for a flag that a pack does not set, in the naming rules.
 pub const NAMING_NOTHING: &str = "";
 

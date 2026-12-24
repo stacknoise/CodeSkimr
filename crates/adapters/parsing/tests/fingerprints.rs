@@ -51,6 +51,7 @@ mod tests {
             file: &twins(),
             ids: &ids,
             starting_folder: None,
+            packages: &[],
         };
         analyzer(fingerprints).analyze(&request).expect("analysis")
     }
