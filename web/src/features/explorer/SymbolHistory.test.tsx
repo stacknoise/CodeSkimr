@@ -1,7 +1,9 @@
-import { render, screen, waitFor } from "@solidjs/testing-library";
+import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { createSignal } from "solid-js";
 import { describe, expect, it } from "vitest";
 import { answer, bodyOf, serve, useServerSession } from "../../tests/commands";
+import { PROJECT_TAB } from "../projects/consts";
+import { projectTab, selectedProject } from "../projects/page";
 import { SymbolHistory } from "./SymbolHistory";
 import { GIT_HISTORY_LATEST, GIT_HISTORY_READ_LIMIT } from "./consts";
 
@@ -78,6 +80,13 @@ describe("history of a symbol in the side panel", () => {
     served({ enabled: false, approximate: false, commits: [] });
     await screen.findByText(/Git history is off/);
     expect(screen.queryByRole("listitem")).toBeNull();
+  });
+
+  it("leads from the hint to the tab Git history of the project", async () => {
+    served({ enabled: false, approximate: false, commits: [] });
+    fireEvent.click(await screen.findByRole("button", { name: "Open settings" }));
+    expect(selectedProject()).toBe(PLACE.project);
+    expect(projectTab()).toBe(PROJECT_TAB.git);
   });
 
   it("shows the author as the project gives it, and none for a project without authors", async () => {

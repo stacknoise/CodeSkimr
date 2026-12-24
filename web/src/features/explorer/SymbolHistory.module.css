@@ -59,6 +59,7 @@
     font-size: var(--font-size-small);
 }
 
+.link,
 .tickets {
     margin-top: var(--space-8);
     padding: 0;

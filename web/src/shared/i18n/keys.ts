@@ -1891,6 +1891,7 @@ export const I18N_KEYS = {
   EXPLORER_GIT_CHANGES_MORE: "explorer-git-changes-more",
   EXPLORER_GIT_NONE: "explorer-git-none",
   EXPLORER_GIT_APPROXIMATE: "explorer-git-approximate",
+  EXPLORER_GIT_OFF_OPEN: "explorer-git-off-open",
   EXPLORER_GIT_OFF: "explorer-git-off",
   EXPLORER_COLUMN_CHANGED: "explorer-column-changed",
   EXPLORER_COLUMN_CHANGED_TIP: "explorer-column-changed-tip",
