@@ -6,6 +6,7 @@ export const COMMAND = {
   ranking: "stats.ranking",
   hotspots: "stats.hotspots",
   hotspotSeries: "stats.hotspot_series",
+  gitHotspots: "git_history.hotspots",
   changeCoupling: "stats.change_coupling",
   codeMap: "stats.code_map",
   keep: "unused.keep",
@@ -306,6 +307,15 @@ export const FRAME_COLUMNS = 2;
 /** The windows of the hotspot view in scans, and the one it starts with (ADR 0194). */
 export const HOT_WINDOWS = [10, 30, 100] as const;
 export const HOT_WINDOW_DEFAULT = 30;
+/** The sources of the hotspots: the commits of the Git history or the changes between scans. */
+export const HOT_SOURCE = { git: "git", scan: "scan" } as const;
+export const HOT_SOURCE_OPTIONS = [
+  { id: HOT_SOURCE.git, label: I18N_KEYS.STATS_HOT_SOURCE_GIT },
+  { id: HOT_SOURCE.scan, label: I18N_KEYS.STATS_HOT_SOURCE_SCAN },
+] as const;
+/** The periods of the Git source in months of 30 days, and the one it starts with (ADR 0263). */
+export const HOT_MONTHS = [1, 3, 6, 12] as const;
+export const HOT_MONTHS_DEFAULT = 3;
 /** The two ways to show the hotspots. */
 /** What stands between the points of a polyline. */
 export const POINT_SEPARATOR = " ";

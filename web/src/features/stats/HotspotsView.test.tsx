@@ -192,4 +192,66 @@ describe("the keyboard in the hotspots", () => {
     fireEvent.keyDown(cart, { key: " " });
     await waitFor(() => expect(cart.getAttribute("aria-current")).toBe("true"));
   });
+
+  describe("from the Git history (ADR 0263)", () => {
+    const GIT = {
+      enabled: true,
+      months: 3,
+      commit_limit: 3,
+      complexity_limit: 10,
+      files: [
+        {
+          path: "src/shop/Billing.cs",
+          commits: 12,
+          complexity: 30,
+          loc: 200,
+          first_type: 5,
+          hot: true,
+          rank: 1,
+        },
+      ],
+      total: 1,
+      hot: 1,
+    };
+
+    async function openGit() {
+      await openStatsTab(/Hotspots/, { ...served(), "git_history.hotspots": () => answer(GIT) });
+    }
+
+    it("counts commits, offers the choice of the source and asks for no series", async () => {
+      await openGit();
+      expect((await screen.findAllByText("Billing.cs")).length).toBeGreaterThan(0);
+      expect(await screen.findByText("Commits in 3 months")).toBeTruthy();
+      expect(await screen.findByRole("combobox", { name: "Source" })).toBeTruthy();
+      expect(screen.queryByRole("img", { name: /Complexity of the file per scan/ })).toBeNull();
+      const asked = fetchMock.mock.calls.map(([path]) => path);
+      expect(asked).not.toContain("/api/v1/commands/stats.hotspot_series");
+    });
+
+    it("asks for the months that are chosen and goes back to the scans on request", async () => {
+      await openGit();
+      fireEvent.change(await screen.findByRole("combobox", { name: "Time span" }), {
+        target: { value: "12" },
+      });
+      await waitFor(() => {
+        const months = fetchMock.mock.calls
+          .filter(([path]) => path === "/api/v1/commands/git_history.hotspots")
+          .map(([, init]) => JSON.parse((init as RequestInit).body as string).months);
+        expect(months).toContain(12);
+      });
+      fireEvent.change(await screen.findByRole("combobox", { name: "Source" }), {
+        target: { value: "scan" },
+      });
+      expect((await screen.findAllByText("OrderService.cs")).length).toBeGreaterThan(0);
+    });
+
+    it("offers no source while the project does not read its Git history", async () => {
+      await openStatsTab(/Hotspots/, {
+        ...served(),
+        "git_history.hotspots": () => answer({ ...GIT, enabled: false, files: [] }),
+      });
+      expect((await screen.findAllByText("OrderService.cs")).length).toBeGreaterThan(0);
+      expect(screen.queryByRole("combobox", { name: "Source" })).toBeNull();
+    });
+  });
 });
