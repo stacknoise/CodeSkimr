@@ -2,7 +2,6 @@ import { createMemo, createSignal, For, Show } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
-import { failed, type Failure } from "../explorer/failure";
 import { refreshProjects } from "../projects/projects";
 import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -30,10 +29,13 @@ import {
   SNAPSHOT_SPAN,
   SNAPSHOT_TABLE_KEY,
 } from "./consts";
+import { createCommandRun } from "./commandRun";
+import { failed, type Failure } from "../explorer/failure";
 import { ChangeSince } from "./ChangeSince";
 import { ListSection, type ListTexts } from "./ListSection";
 import { createProjectList } from "./listSource";
 import { moment, snapshotNumber } from "./moment";
+import { openReleaseOf } from "./releaseDialog";
 import { snapshotOrder, snapshotValue, sortSnapshotsBy } from "./order";
 import { StepList } from "./StepTimes";
 import type { SnapshotEntry, SnapshotLanguage, SnapshotListAnswer } from "./types";
@@ -187,6 +189,19 @@ function Compare(props: { row: ProjectRow; entry: SnapshotEntry; newest: boolean
   );
 }
 
+/** The action "Make release": opens the dialog with this snapshot chosen (ADR 0290). */
+function MakeRelease(props: { snapshot: number }) {
+  return (
+    <Button
+      small
+      title={t(I18N_KEYS.RELEASE_MAKE_TITLE)}
+      onClick={() => openReleaseOf(props.snapshot)}
+    >
+      {t(I18N_KEYS.RELEASE_MAKE)}
+    </Button>
+  );
+}
+
 /** The first cell of a snapshot: the arrow that folds it open, the tick for the comparison, the
  * time and, on the newest one, the mark "current". */
 function FirstCell(props: { entry: SnapshotEntry; newest: boolean; picks: Picks }) {
@@ -236,7 +251,10 @@ function Cells(props: { row: ProjectRow; entry: SnapshotEntry; newest: boolean; 
       <td class={styles.number}>{count(props.entry.symbols, lang())}</td>
       <td class={styles.number}>{count(props.entry.scans.length, lang())}</td>
       <td class={styles.action}>
-        <Compare row={props.row} entry={props.entry} newest={props.newest} />
+        <div class={styles.buttons}>
+          <Compare row={props.row} entry={props.entry} newest={props.newest} />
+          <MakeRelease snapshot={props.entry.snapshot} />
+        </div>
       </td>
     </tr>
   );
@@ -319,22 +337,14 @@ function DeleteQuestion(props: {
 /** The state of deleting the ticked snapshots: the question, the running call and its failure. */
 function createDeletion(project: number, ticked: () => readonly number[]) {
   const [asking, setAsking] = createSignal(false);
-  const [busy, setBusy] = createSignal(false);
-  const [failure, setFailure] = createSignal<Failure | null>(null);
-  const run = async () => {
-    setBusy(true);
-    setFailure(null);
-    try {
-      await runCommand(COMMAND_SNAPSHOTS_DELETE, { project, snapshots: ticked() });
+  const call = createCommandRun(
+    async () => void (await runCommand(COMMAND_SNAPSHOTS_DELETE, { project, snapshots: ticked() })),
+    () => {
       setAsking(false);
       void refreshProjects();
-    } catch (error) {
-      setFailure(failed(error));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return { asking, setAsking, busy, failure, run };
+    },
+  );
+  return { asking, setAsking, busy: call.busy, failure: call.failure, run: call.run };
 }
 
 /** Why the ticked snapshots cannot be deleted now, or `undefined`: a scan runs, none is ticked, or

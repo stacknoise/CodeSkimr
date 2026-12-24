@@ -287,7 +287,7 @@ export const SNAPSHOT_COLUMN_ID = {
 } as const;
 /** Width of the column with the button "compare with current" after the resizable columns of the
  * list of snapshots (the button and the padding of its cell). */
-export const SNAPSHOT_ACTION_PX = 220;
+export const SNAPSHOT_ACTION_PX = 340;
 
 export const SNAPSHOT_COLUMNS = [
   { id: SNAPSHOT_COLUMN_ID.time, label: I18N_KEYS.SCAN_HISTORY_COLUMN_TIME, number: false },
@@ -395,3 +395,41 @@ export const AMBIGUOUS_COLUMNS = [
 
 /** Joins the parts of the tie key of two places, so that "a.rs" + 10 and "a.rs1" + 0 differ. */
 export const TIE_SEPARATOR = "\n";
+
+/** The commands of the releases (ADR 0290). */
+export const COMMAND_RELEASES_LIST = "releases.list";
+export const COMMAND_RELEASES_SUGGEST = "releases.suggest_name";
+export const COMMAND_RELEASES_NAME = "releases.name";
+export const COMMAND_RELEASES_CLEAR = "releases.clear";
+export const COMMAND_RELEASES_DELETE = "releases.delete";
+/** The longest name and note of a release, as the server checks them (`PRJ-130`). */
+export const RELEASE_NAME_MAX = 64;
+export const RELEASE_NOTE_MAX = 200;
+/** The codes the check of a name answers with, as the server does: not valid, or taken. */
+export const RELEASE_ERROR = { invalid: "PRJ-130", taken: "PRJ-131" } as const;
+/** The key in a field of a dialog of the releases that sends it. */
+export const RELEASE_SUBMIT_KEY = "Enter";
+/** The mark in front of the name of a release. */
+export const RELEASE_FLAG = "\u2691";
+/** The ways to create a release: a new full scan, or a snapshot that exists. */
+export const RELEASE_MODE = { scan: "scan", adopt: "adopt" } as const;
+export type ReleaseMode = (typeof RELEASE_MODE)[keyof typeof RELEASE_MODE];
+export const RELEASE_DIALOG_TITLE_ID = "release-dialog-title";
+export const RELEASE_DELETE_TITLE_ID = "release-delete-title";
+export const RELEASE_MODE_GROUP = "release-mode";
+/** The columns of the list of releases and the key their widths are kept under. */
+export const RELEASE_TABLE_KEY = "scan-releases";
+export const RELEASE_COLUMN_ID = {
+  name: "name",
+  created: "created",
+  origin: "origin",
+  scope: "scope",
+} as const;
+/** Width of the column of buttons after the resizable columns of the list of releases. */
+export const RELEASE_ACTION_PX = 300;
+export const RELEASE_COLUMNS = [
+  { id: RELEASE_COLUMN_ID.name, label: I18N_KEYS.RELEASE_COLUMN_NAME, number: false },
+  { id: RELEASE_COLUMN_ID.created, label: I18N_KEYS.RELEASE_COLUMN_CREATED, number: false },
+  { id: RELEASE_COLUMN_ID.origin, label: I18N_KEYS.RELEASE_COLUMN_ORIGIN, number: false },
+  { id: RELEASE_COLUMN_ID.scope, label: I18N_KEYS.RELEASE_COLUMN_SCOPE, number: false },
+] as const;

@@ -277,3 +277,61 @@ scan-ambiguous-column-path = File
 scan-ambiguous-column-line = Line
 scan-ambiguous-column-symbol = Symbol
 scan-ambiguous-column-candidates = Possible targets
+
+release-title = Releases
+release-count = { $count ->
+    [one] { NUMBER($count) } release
+   *[other] { NUMBER($count) } releases
+}
+release-hint = They stay until you delete them by hand.
+release-failed = The releases could not be read.
+release-column-name = Name
+release-column-created = Created
+release-column-origin = Origin
+release-column-scope = Scope
+release-origin-tag = Tag { $tag } · { $commit }
+release-scope-files = { $count ->
+    [one] { NUMBER($count) } file
+   *[other] { NUMBER($count) } files
+}
+release-scope-symbols = { $count ->
+    [one] { NUMBER($count) } symbol
+   *[other] { NUMBER($count) } symbols
+}
+release-flag = Release
+release-compare = Compare
+release-compare-title = Compare this release with the release before it in the view Change
+release-compare-first = There is no earlier release to compare it with.
+release-clear = Take name off
+release-clear-title = The release becomes an ordinary snapshot again. Nothing is deleted.
+release-clear-failed = The name could not be taken off.
+release-delete = Delete
+release-delete-title = Delete this release and its snapshot for good
+release-delete-heading = Delete release { $name }
+release-delete-body = This deletes the release and its snapshot for good. Type the name of the release to confirm.
+release-delete-label = Name of the release
+release-delete-confirm = Delete
+release-delete-cancel = Cancel
+release-delete-failed = The release could not be deleted.
+release-create = Create release scan
+release-create-title = Keep the whole state of the project under a name
+release-dialog-title = Create release scan
+release-mode-scan = Scan anew and completely
+release-mode-scan-hint = Recommended. Reads the whole current state again (stages 1 and 2), independent of earlier scans. It takes about as long as a full scan.
+release-mode-adopt = Adopt an existing snapshot
+release-mode-adopt-hint = Done at once, nothing is read again. Only useful if this snapshot was a full scan or the state is right.
+release-snapshot-label = Snapshot to adopt
+release-snapshot-none = No snapshot can be adopted.
+release-incremental-warning = This snapshot came from an incremental scan. It can differ from a full scan.
+release-name-label = Name
+release-name-rule = The name must be unique in the project.
+release-note-label = Note (optional)
+release-suggest = Suggestion from Git:
+release-submit = Create release
+release-cancel = Cancel
+release-scanning = The scan is running. The release is created when it is done.
+release-scan-cancel = Cancel scan
+release-scan-failed = The scan did not finish, so no release was created.
+release-create-failed = The release could not be created.
+release-make = Make release
+release-make-title = Give this snapshot a name and keep it as a release

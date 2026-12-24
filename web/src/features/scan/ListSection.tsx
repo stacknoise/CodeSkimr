@@ -10,6 +10,8 @@ export interface ListTexts {
   count: MessageKey;
   failed: MessageKey;
   empty: MessageKey;
+  /** One line of what the list holds, next to its count. */
+  hint?: MessageKey;
 }
 
 /** The head of a list of the tab "Scan" (ADR 0155): the title, the number of entries as a badge and
@@ -47,6 +49,7 @@ export function ListSection<A>(props: {
             <ListHead
               title={t(props.texts.title)}
               count={t(props.texts.count, { count: props.entries(list()) })}
+              hint={props.texts.hint === undefined ? undefined : t(props.texts.hint)}
             />
             <Show
               when={props.entries(list()) > 0}
