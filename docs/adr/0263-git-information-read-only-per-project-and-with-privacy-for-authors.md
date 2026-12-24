@@ -83,7 +83,7 @@ Status of this addendum: accepted (Anton, 2026-12-24, by card).
 
 ## Addendum 2026-12-24: knowledge distribution per module (package 5)
 
-Status of this addendum: proposed. Anton chose on 2026-12-24 (by card) to show the persons of a module (mock 125) and not only the bus factor. Label `blueprint-change`, `security-sensitive`. This is the most sensitive package of the concept, so the rules for persons come first. Like the addenda 4a and 4b, it does not apply `.git-blame-ignore-revs` and does not filter bots or collective commits yet (issue 2229): a bot shows as a person and can distort a bus factor, and the screen says that the attribution comes from the history as it is and proves nothing (point 12 f).
+Status of this addendum: accepted (Anton, 2026-12-24, by card). Anton chose on 2026-12-24 (by card) to show the persons of a module (mock 125) and not only the bus factor. Label `blueprint-change`, `security-sensitive`. This is the most sensitive package of the concept, so the rules for persons come first. Like the addenda 4a and 4b, it does not apply `.git-blame-ignore-revs` and does not filter bots or collective commits yet (issue 2229): a bot shows as a person and can distort a bus factor, and the screen says that the attribution comes from the history as it is and proves nothing (point 12 f).
 
 **Rules for persons (binding for every later change of this screen and its commands).**
 
