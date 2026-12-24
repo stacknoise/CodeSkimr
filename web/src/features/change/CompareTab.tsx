@@ -1,5 +1,5 @@
 import { createMemo, For, Show } from "solid-js";
-import { currentLanguage, t } from "../../shared/i18n/i18n";
+import { currentLanguage, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { SCROLL_KEY_ATTRIBUTE } from "../../shared/navigation/consts";
 import { createTableColumns } from "../../shared/table/columns";
@@ -7,10 +7,20 @@ import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { cx } from "../../shared/ui/cx";
 import { Code } from "../../shared/code/Code";
 import { Pill } from "../../shared/ui/Pill";
-import { CAUSE, COMPARE_COLUMNS, COMPARE_TABLE_KEY, REASON, SCROLL_KEY } from "./consts";
+import {
+  CAUSE,
+  COMPARE_COLUMNS,
+  COMPARE_COLUMNS_MANY,
+  COMPARE_TABLE_KEY,
+  COMPARE_TABLE_KEY_MANY,
+  REASON,
+  SCROLL_KEY,
+} from "./consts";
 import { ChangeFilterBar, FilterEmpty } from "./ChangeFilter";
 import { ChangeName } from "./ChangeName";
-import { changeKinds } from "./change";
+import { changeKinds, changeScans } from "./change";
+import { moment } from "../scan/moment";
+import { severalTargets } from "./Timeline";
 import { changeFilter, isFiltering, passes } from "./filter";
 import { Figure } from "./Figure";
 import { Notes } from "./Notes";
@@ -65,13 +75,28 @@ const columns = createTableColumns(
   COMPARE_COLUMNS.map((column) => column.id),
 );
 
-/** One row of the list: the pills, the name of the symbol, its code and the file. */
-function Row(props: { row: CompareRow }) {
+const columnsMany = createTableColumns(
+  COMPARE_TABLE_KEY_MANY,
+  COMPARE_COLUMNS_MANY.map((column) => column.id),
+);
+
+/** The time of the snapshot a row comes from; nothing for a removed symbol. */
+function fromText(snapshot: number | null): string {
+  const entry = changeScans()?.snapshots.find((each) => each.snapshot === snapshot);
+  return entry === undefined ? "" : moment(entry.created);
+}
+
+/** One row of the list: the pills, the snapshot it comes from (several targets only), the name of
+ * the symbol, its code and the file. */
+function Row(props: { row: CompareRow; withFrom: boolean }) {
   return (
     <tr>
       <td class={styles.pills}>
         <For each={props.row.pills}>{(pill) => <Pill tone={pill.tone}>{t(pill.label)}</Pill>}</For>
       </td>
+      <Show when={props.withFrom}>
+        <td class={styles.where}>{fromText(props.row.from)}</td>
+      </Show>
       <td class={styles.symbol} title={props.row.name}>
         <ChangeName
           name={props.row.name}
@@ -91,29 +116,44 @@ function Row(props: { row: CompareRow }) {
   );
 }
 
-/** The table of the rows, in a box that scrolls: the heads sort it and have the handles for the widths. */
+/** The table of the rows, in a box that scrolls: the heads sort it and have the handles for the widths. With
+ * several target snapshots it has the column "State from" and its own widths. */
 function RowsTable(props: { rows: readonly CompareRow[] }) {
+  const many = severalTargets;
   return (
     <div class={styles.scroll} {...{ [SCROLL_KEY_ATTRIBUTE]: SCROLL_KEY.compare }}>
-      <table
-        class={parts.table}
-        {...columns.attrs()}
-        aria-label={t(I18N_KEYS.CHANGE_VIEW_LIST_LABEL)}
-      >
-        <ColumnWidths columns={columns} />
-        <thead>
-          <SortHeads
-            columns={columns}
-            heads={COMPARE_COLUMNS}
-            sort={compareOrder()}
-            onSort={sortCompareBy}
-          />
-        </thead>
-        <tbody>
-          <For each={props.rows}>{(row) => <Row row={row} />}</For>
-        </tbody>
-      </table>
+      <Show when={many()} fallback={<Rows rows={props.rows} columns={columns} />}>
+        <Rows rows={props.rows} columns={columnsMany} heads={COMPARE_COLUMNS_MANY} withFrom />
+      </Show>
     </div>
+  );
+}
+
+function Rows(props: {
+  rows: readonly CompareRow[];
+  columns: typeof columns;
+  heads?: readonly { id: string; label: MessageKey; number?: boolean }[];
+  withFrom?: boolean;
+}) {
+  return (
+    <table
+      class={parts.table}
+      {...props.columns.attrs()}
+      aria-label={t(I18N_KEYS.CHANGE_VIEW_LIST_LABEL)}
+    >
+      <ColumnWidths columns={props.columns} />
+      <thead>
+        <SortHeads
+          columns={props.columns}
+          heads={props.heads ?? COMPARE_COLUMNS}
+          sort={compareOrder()}
+          onSort={sortCompareBy}
+        />
+      </thead>
+      <tbody>
+        <For each={props.rows}>{(row) => <Row row={row} withFrom={props.withFrom === true} />}</For>
+      </tbody>
+    </table>
   );
 }
 

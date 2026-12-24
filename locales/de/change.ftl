@@ -48,6 +48,7 @@ change-view-col-owner = Pfad
 change-view-col-file = Datei
 change-view-col-code = Code
 change-view-col-path = Datei
+change-view-col-from = Stand aus
 
 change-view-kind-removed = entfernt
 change-view-kind-added = neu
@@ -218,3 +219,5 @@ change-view-bridge-count = Über Brücke: { $count }
 change-view-bridge-open = { $count } offen
 change-view-bridge-pill = über Brücke
 change-view-bridge-hint = Diese Stellen legt eine Brücken-Regel der Projektdatei fest. Kein Scan hat sie im Code gefunden; sie werden getrennt von den sicheren und wahrscheinlichen Verwendungen gezählt.
+change-view-timeline-point-hint = Zeigt nur Symbole, deren Zielstand aus diesem Snapshot stammt. Noch einmal klicken hebt die Auswahl auf.
+change-view-timeline-point-off = Nicht im Reiter Kennzahlen.

@@ -10,6 +10,7 @@ use codeskimr_domain::{
     SymbolFact, Visibility,
 };
 use serde::Serialize;
+use std::collections::BTreeMap;
 
 use super::report::{
     BridgedUsage, CriticalChange, CriticalOutcome, ImpactUsage, LayerChange, Listed,
@@ -486,6 +487,9 @@ pub struct ComparisonAnswer {
     /// The qualified names of the listed symbols that were only in an older of several chosen
     /// target snapshots (ADR 0278); empty for one target.
     pub in_between: Vec<String>,
+    /// For each of them the snapshot of the newest target snapshot that has it, so the list can say
+    /// where a row comes from (ADR 0278); symbols of the newest target are not named.
+    pub in_between_from: BTreeMap<String, u64>,
     /// Whether any list was cut to its limit.
     pub is_cut: bool,
     /// Always `true`: only direct usages are known.
@@ -590,7 +594,12 @@ impl ComparisonAnswer {
                 .impact
                 .as_ref()
                 .map(|impact| listed(&impact.symbols)),
-            in_between: comparison.in_between.clone(),
+            in_between: comparison.in_between.keys().cloned().collect(),
+            in_between_from: comparison
+                .in_between
+                .iter()
+                .map(|(name, snapshot)| (name.clone(), snapshot.get()))
+                .collect(),
             is_cut: comparison.is_cut(),
             direct_usages_only: true,
             note_key: COMPARE_DIRECT_ONLY_NOTE,

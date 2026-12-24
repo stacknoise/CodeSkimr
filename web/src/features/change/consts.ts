@@ -223,12 +223,21 @@ export const COMPARE_COLUMN = {
   symbol: "symbol",
   code: "code",
   path: "path",
+  from: "from",
 } as const;
 export const COMPARE_COLUMNS = [
   { id: COMPARE_COLUMN.change, label: I18N_KEYS.CHANGE_VIEW_COL_CHANGE, number: false },
   { id: COMPARE_COLUMN.symbol, label: I18N_KEYS.CHANGE_VIEW_COL_SYMBOL, number: false },
   { id: COMPARE_COLUMN.code, label: I18N_KEYS.CHANGE_VIEW_COL_CODE, number: false },
   { id: COMPARE_COLUMN.path, label: I18N_KEYS.CHANGE_VIEW_COL_PATH, number: false },
+] as const;
+/** The same list with the column "State from" after "Change": it is there only when the target is made
+ * of several snapshots (ADR 0278), and has its own widths and layout. */
+export const COMPARE_TABLE_KEY_MANY = "change-compare-many";
+export const COMPARE_COLUMNS_MANY = [
+  COMPARE_COLUMNS[0],
+  { id: COMPARE_COLUMN.from, label: I18N_KEYS.CHANGE_VIEW_COL_FROM, number: false },
+  ...COMPARE_COLUMNS.slice(1),
 ] as const;
 
 /** The levels of the view "Metrics" by the word the answer uses, in the order of the choice, with
@@ -338,6 +347,7 @@ export const ADDRESS = {
   onlyPublic: "public",
   onlyOpen: "open",
   inBetween: "between",
+  from: "from",
   base: "base",
   target: "target",
   more: "more",

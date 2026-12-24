@@ -54,9 +54,25 @@ describe("compareRows", () => {
       changed: list([]),
       moved: list([]),
       in_between: ["App.Queue"],
+      in_between_from: { "App.Queue": 8 },
+      target: { snapshot: 9 },
     } as unknown as ChangeAnswer;
     const [fresh, queue] = compareRows(answer);
+    expect(fresh?.from).toBe(9);
+    expect(queue?.from).toBe(8);
     expect(fresh?.pills.map((pill) => pill.label)).not.toContain(IN_BETWEEN_PILL.label);
     expect(queue?.pills.map((pill) => pill.label)).toContain(IN_BETWEEN_PILL.label);
+  });
+
+  it("has no origin for a removed symbol", () => {
+    const list = (items: SymbolOut[]) => ({ total: items.length, is_cut: false, items });
+    const answer = {
+      added: list([]),
+      removed: list([symbol(3, "App.Gone")]),
+      changed: list([]),
+      moved: list([]),
+      target: { snapshot: 9 },
+    } as unknown as ChangeAnswer;
+    expect(compareRows(answer)[0]?.from).toBeNull();
   });
 });

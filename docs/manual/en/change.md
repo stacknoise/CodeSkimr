@@ -8,7 +8,7 @@ The screen "Change" compares two snapshots of the open project and shows what th
 
 CodeSkimr keeps the last snapshots of a project (five by default). A snapshot is what a scan with changes stored.
 
-- The selectors "Base (before)" and "Target (after)" offer snapshots only, each one once. If you ticked several snapshots in the list, a timeline replaces the two fields: it shows all chosen snapshots in the order of time (base, in between, target) and their number, and "Change selection" leads back to the list. A scan that found nothing changed does not add a snapshot and so does not appear here; the individual scans are listed in the tab "Scan" of the project page.
+- The selectors "Base (before)" and "Target (after)" offer snapshots only, each one once. If you ticked several snapshots in the list, a timeline replaces the two fields: it shows all chosen snapshots in the order of time (base, in between, target) and their number, A click on a point (except the base) shows only symbols whose target state comes from that snapshot, a second click clears it (not in the tab "Metrics"). In the tab "Comparison" the column "State from" names for each row the snapshot its target state comes from. "Change selection" leads back to the list. A scan that found nothing changed does not add a snapshot and so does not appear here; the individual scans are listed in the tab "Scan" of the project page.
 - The screen compares the newest snapshot with the one before it. If nothing changed between them, it says so.
 - In the tab "Comparison" you can pick any two kept snapshots: the base is the older one, the target the newer one.
 - The project needs at least two snapshots.

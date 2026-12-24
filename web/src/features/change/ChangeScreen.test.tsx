@@ -338,6 +338,41 @@ describe("ChangeScreen, view Impact", () => {
     expect(screen.queryByRole("list", { name: "Chosen snapshots in order of time" })).toBeNull();
   });
 
+  it("keeps the list to one snapshot when its point is pressed, and back when pressed again", async () => {
+    serveChange();
+    compareScans(1, 7, 9, [8]);
+    render(() => <ChangeScreen />);
+    const line = await screen.findByRole("list", { name: "Chosen snapshots in order of time" });
+    const [middle] = within(line).getAllByRole("button");
+    expect(within(line).getAllByRole("button")).toHaveLength(2);
+    fireEvent.click(middle as HTMLElement);
+    await waitFor(() =>
+      expect(bodiesOf("scans.impact").at(-1)).toMatchObject({ only_from: 8, more_targets: [8] }),
+    );
+    await waitFor(() =>
+      expect(within(line).getAllByRole("button")[0]).toHaveAttribute("aria-pressed", "true"),
+    );
+    fireEvent.click(within(line).getAllByRole("button")[0] as HTMLElement);
+    await waitFor(() => expect(bodiesOf("scans.impact").at(-1)).not.toHaveProperty("only_from"));
+  });
+
+  it("shows the column State from in the comparison only for several targets", async () => {
+    serveChange();
+    showChangeTab(TAB.compare);
+    compareScans(1, 7, 9, [8]);
+    const many = render(() => <ChangeScreen />);
+    expect(await screen.findByRole("columnheader", { name: /State from/ })).toBeInTheDocument();
+    many.unmount();
+    resetChange();
+    showChangeTab(TAB.compare);
+    compareScans(1, 7, 9);
+    render(() => <ChangeScreen />);
+    expect((await screen.findAllByRole("columnheader", { name: /Change/ })).length).toBeGreaterThan(
+      0,
+    );
+    expect(screen.queryByRole("columnheader", { name: /State from/ })).not.toBeInTheDocument();
+  });
+
   it("keeps the two selectors for two snapshots", async () => {
     serveChange();
     render(() => <ChangeScreen />);

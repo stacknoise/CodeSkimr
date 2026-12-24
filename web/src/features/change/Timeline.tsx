@@ -7,8 +7,9 @@ import { BareButton } from "../../shared/ui/Button";
 import { cx } from "../../shared/ui/cx";
 import { moment } from "../scan/moment";
 import type { SnapshotEntry } from "../scan/types";
-import { changePicked, changeScans } from "./change";
-import { SHORT_COMMIT, STEP, type Step } from "./consts";
+import { changePicked, changeScans, changeTab } from "./change";
+import { changeFilter, patchFilter } from "./filter";
+import { BASE_AND_TARGET, SHORT_COMMIT, STEP, TAB, type Step } from "./consts";
 import styles from "./Timeline.module.css";
 
 /** The snapshots of the selection, oldest first: the base, the ones in between and the target
@@ -18,6 +19,12 @@ export function chosenSnapshots(): SnapshotEntry[] {
   const { base, target, more } = changePicked();
   const wanted = new Set([base, target ?? scans[0]?.scan, ...(more ?? [])]);
   return scans.filter((entry) => wanted.has(entry.scan)).reverse();
+}
+
+/** Whether the target is made of several snapshots: the head shows the timeline then. A chosen
+ * snapshot that is no longer in the list (deleted) leaves two: the selectors again. */
+export function severalTargets(): boolean {
+  return (changePicked().more ?? []).length > 0 && chosenSnapshots().length > BASE_AND_TARGET;
 }
 
 /** What a snapshot is in the comparison: the base, the target or one in between. */
@@ -34,15 +41,50 @@ const STEP_LABEL: Record<Step, MessageKey> = {
   [STEP.target]: I18N_KEYS.CHANGE_VIEW_TARGET,
 };
 
-/** One point of the line: the role of the snapshot, its time and the start of its commit. */
-function Point(props: { entry: SnapshotEntry; step: Step }) {
+/** The text of a point: its role, its time and the start of its commit. */
+function PointText(props: { entry: SnapshotEntry; step: Step }) {
   const commit = () => props.entry.commit?.slice(0, SHORT_COMMIT) ?? "";
   return (
-    <li class={cx(styles.point, styles[props.step])}>
+    <>
       <span class={styles.dot} aria-hidden={true} />
       <span class={styles.role}>{t(STEP_LABEL[props.step])}</span>
       <b>{moment(props.entry.created)}</b>
       <span class={styles.commit}>{commit()}</span>
+    </>
+  );
+}
+
+/** A point other than the base is a switch: it keeps the list to the symbols whose target state
+ * comes from that snapshot (`only_from`); the tab Metrics has no such filter. */
+function PickPoint(props: { entry: SnapshotEntry; step: Step }) {
+  const pressed = () => changeFilter().from === props.entry.snapshot;
+  const off = () => changeTab() === TAB.metrics;
+  return (
+    <BareButton
+      class={styles.pick}
+      aria-pressed={pressed()}
+      disabled={off()}
+      title={t(
+        off()
+          ? I18N_KEYS.CHANGE_VIEW_TIMELINE_POINT_OFF
+          : I18N_KEYS.CHANGE_VIEW_TIMELINE_POINT_HINT,
+      )}
+      onClick={() => patchFilter({ from: pressed() ? null : props.entry.snapshot })}
+    >
+      <PointText entry={props.entry} step={props.step} />
+    </BareButton>
+  );
+}
+
+/** One point of the line. */
+function Point(props: { entry: SnapshotEntry; step: Step }) {
+  return (
+    <li class={cx(styles.point, styles[props.step])}>
+      {props.step === STEP.base ? (
+        <PointText entry={props.entry} step={props.step} />
+      ) : (
+        <PickPoint entry={props.entry} step={props.step} />
+      )}
     </li>
   );
 }

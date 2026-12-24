@@ -4,11 +4,11 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { BareButton } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
 import { changePicked, changeReading, changeScans, loadChange, pickScans } from "./change";
-import { BASE_AND_TARGET, BASE_FIELD_ID, NOT_FOUND, SCAN_ARROW, TARGET_FIELD_ID } from "./consts";
+import { BASE_FIELD_ID, NOT_FOUND, SCAN_ARROW, TARGET_FIELD_ID } from "./consts";
 import { optionText } from "./scans";
 import parts from "./Parts.module.css";
 import styles from "./Selectors.module.css";
-import { chosenSnapshots, Timeline } from "./Timeline";
+import { severalTargets, Timeline } from "./Timeline";
 
 /** The choice of one scan: a label and a list of the scans that can be that end of the comparison. */
 function ScanField(props: {
@@ -69,11 +69,8 @@ function offers(): { base: number[]; target: number[] } {
 /** The head of the view: the two selectors of the scans and the button that compares them (mock 29);
  * with several target snapshots the timeline of all chosen ones instead (mock 145 c, ADR 0278). */
 export function Selectors(props: { project: number }) {
-  // With a chosen snapshot that is no longer in the list (deleted) only two remain: the selectors.
-  const several = () =>
-    (changePicked().more ?? []).length > 0 && chosenSnapshots().length > BASE_AND_TARGET;
   return (
-    <Show when={!several()} fallback={<Timeline />}>
+    <Show when={!severalTargets()} fallback={<Timeline />}>
       <div class={styles.selectors}>
         <ScanField
           id={BASE_FIELD_ID}
