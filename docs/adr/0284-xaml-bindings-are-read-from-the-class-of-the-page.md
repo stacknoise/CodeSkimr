@@ -4,7 +4,7 @@ Status: accepted (issue #2114; follows ADR 0156 and ADR 0283; the product owner 
 
 ## Context
 
-A full scan of a small WinUI project left 208 of 228 places unresolved after level 2, all in XAML. Level 2 (scip-dotnet) writes no occurrences for XAML, so level 1 decides, and it reads the names of a binding by the bare name (ADR 0156). Two causes:
+A full scan of a small WinUI project left most of its unresolved places after level 2 in XAML files. Level 2 (scip-dotnet) writes no occurrences for XAML, so level 1 decides, and it reads the names of a binding by the bare name (ADR 0156). Two causes:
 
 1. `{x:Bind Model.Title}` gives `Model` and `Title` with no receiver: every property of that name in the project is a candidate, although the page and the type of `Model` are known.
 2. `x:Class="Shop.App.Pages.OrderPage"` was read as a type use of each segment, so the namespace segment `App` met a class `App` and gave a second candidate.
