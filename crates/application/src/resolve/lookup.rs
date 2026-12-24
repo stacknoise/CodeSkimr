@@ -321,7 +321,9 @@ impl<'a> Context<'a> {
             (Some(Receiver::Base), _) | (None, ReferenceKind::Override) => self
                 .enclosing_type_of_member(occurrence.from)
                 .map(|own| self.hierarchy.direct_bases_of(own)),
-            (Some(Receiver::Typed(name)), _) => Some(self.type_ids(occurrence, name.as_str())),
+            (Some(Receiver::Typed(name)), _) => {
+                self.typed_receiver_types(occurrence, name.as_str())
+            }
             (Some(Receiver::Named(name)), _) => {
                 self.named_receiver_types(occurrence, name.as_str())
             }
@@ -480,6 +482,21 @@ impl<'a> Context<'a> {
             .ancestors(from)
             .find(|symbol| is_type(symbol.kind))
             .map(|symbol| symbol.id)
+    }
+
+    /// The types of a declared type name. A name that no type of the project bears and that may be
+    /// a type parameter of the code around stands for an unknown type (ADR 0293).
+    fn typed_receiver_types(
+        &self,
+        occurrence: &PendingReference,
+        name: &str,
+    ) -> Option<Vec<SymbolId>> {
+        let types = self.type_ids(occurrence, name);
+        let from = self.table.get(occurrence.from)?;
+        if types.is_empty() && may_be_type_parameter(&self.table, from, name) {
+            return None;
+        }
+        Some(types)
     }
 
     fn type_ids(&self, occurrence: &PendingReference, name: &str) -> Vec<SymbolId> {

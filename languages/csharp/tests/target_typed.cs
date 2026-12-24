@@ -41,3 +41,11 @@ public class Lambdas
     public bool Field() => kept.Any(entry => entry.Id == "b");
     public string Plain(List<Other> others) => others.Select(o => o.Id).First();
 }
+
+public class Holder<T>
+{
+    private List<T> things = new();
+    public bool Generic() => things.Any(thing => thing.Id == "g");
+    public bool Names(List<Version> names) => names.Any(name => name.Id == "n");
+    public string Repo(Repository<Entry> repo) => repo.Find(r => r.Id == "x").Id;
+}

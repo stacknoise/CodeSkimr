@@ -422,25 +422,30 @@
 
 ; The elements of a variable (ADR 0293): `List<Entry> items` and `Entry[] items` hold `Entry`. The
 ; variable of `foreach (var x in items)` and the parameter of a lambda that `items.Select(x => ..)`
-; and the other methods that pass on the element type are given take that type.
+; and the other methods that pass on the element type are given take that type. Only the
+; well-known collection types count: another generic type (`Repository<Entry>`) is no collection.
 (parameter
   type: [(array_type type: (identifier) @declared_element)
-         (generic_name (type_argument_list . (identifier) @declared_element .))]
-  name: (identifier) @local)
+         (generic_name . (identifier) @_collection (type_argument_list . (identifier) @declared_element .))]
+  name: (identifier) @local
+  (#match? @_collection "^(List|IList|IEnumerable|ICollection|IReadOnlyList|IReadOnlyCollection|IQueryable|HashSet|ISet|SortedSet|Queue|Stack|LinkedList|Collection|ReadOnlyCollection|ImmutableList|ImmutableArray|ImmutableHashSet)$"))
 (local_declaration_statement
   (variable_declaration
     type: [(array_type type: (identifier) @declared_element)
-           (generic_name (type_argument_list . (identifier) @declared_element .))]
-    (variable_declarator name: (identifier) @local)))
+           (generic_name . (identifier) @_collection (type_argument_list . (identifier) @declared_element .))]
+    (variable_declarator name: (identifier) @local))
+  (#match? @_collection "^(List|IList|IEnumerable|ICollection|IReadOnlyList|IReadOnlyCollection|IQueryable|HashSet|ISet|SortedSet|Queue|Stack|LinkedList|Collection|ReadOnlyCollection|ImmutableList|ImmutableArray|ImmutableHashSet)$"))
 (field_declaration
   (variable_declaration
     type: [(array_type type: (identifier) @declared_element)
-           (generic_name (type_argument_list . (identifier) @declared_element .))]
-    (variable_declarator name: (identifier) @field)))
+           (generic_name . (identifier) @_collection (type_argument_list . (identifier) @declared_element .))]
+    (variable_declarator name: (identifier) @field))
+  (#match? @_collection "^(List|IList|IEnumerable|ICollection|IReadOnlyList|IReadOnlyCollection|IQueryable|HashSet|ISet|SortedSet|Queue|Stack|LinkedList|Collection|ReadOnlyCollection|ImmutableList|ImmutableArray|ImmutableHashSet)$"))
 (property_declaration
   type: [(array_type type: (identifier) @declared_element)
-         (generic_name (type_argument_list . (identifier) @declared_element .))]
-  name: (identifier) @field)
+         (generic_name . (identifier) @_collection (type_argument_list . (identifier) @declared_element .))]
+  name: (identifier) @field
+  (#match? @_collection "^(List|IList|IEnumerable|ICollection|IReadOnlyList|IReadOnlyCollection|IQueryable|HashSet|ISet|SortedSet|Queue|Stack|LinkedList|Collection|ReadOnlyCollection|ImmutableList|ImmutableArray|ImmutableHashSet)$"))
 (foreach_statement
   type: (implicit_type)
   left: (identifier) @local

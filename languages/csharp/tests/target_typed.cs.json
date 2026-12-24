@@ -2,14 +2,14 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 37,
+      "loc": 44,
       "operands": null,
       "operators": null,
       "symbol": "target_typed.cs"
     },
     {
       "decisions": null,
-      "loc": 36,
+      "loc": 43,
       "operands": null,
       "operators": null,
       "symbol": "Shop.Targets"
@@ -331,9 +331,55 @@
         6
       ],
       "symbol": "Shop.Targets.Lambdas.Plain"
+    },
+    {
+      "decisions": null,
+      "loc": 7,
+      "operands": null,
+      "operators": null,
+      "symbol": "Shop.Targets.Holder"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        5,
+        5
+      ],
+      "operators": [
+        4,
+        5
+      ],
+      "symbol": "Shop.Targets.Holder.Generic"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        5,
+        5
+      ],
+      "operators": [
+        4,
+        5
+      ],
+      "symbol": "Shop.Targets.Holder.Names"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        5,
+        6
+      ],
+      "operators": [
+        4,
+        6
+      ],
+      "symbol": "Shop.Targets.Holder.Repo"
     }
   ],
-  "loc": 37,
+  "loc": 44,
   "references": [
     {
       "at": "0:6",
@@ -922,6 +968,104 @@
       "kind": "call",
       "receiver": "call Select",
       "target": "First"
+    },
+    {
+      "at": "46:12",
+      "from": "Shop.Targets.Holder",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "List"
+    },
+    {
+      "at": "46:17",
+      "from": "Shop.Targets.Holder",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "47:29",
+      "from": "Shop.Targets.Holder.Generic",
+      "kind": "read",
+      "receiver": null,
+      "target": "things"
+    },
+    {
+      "at": "47:36",
+      "from": "Shop.Targets.Holder.Generic",
+      "kind": "call",
+      "receiver": "typed List",
+      "target": "Any"
+    },
+    {
+      "at": "47:55",
+      "from": "Shop.Targets.Holder.Generic",
+      "kind": "read",
+      "receiver": "typed T",
+      "target": "Id"
+    },
+    {
+      "at": "48:22",
+      "from": "Shop.Targets.Holder.Names",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "List"
+    },
+    {
+      "at": "48:27",
+      "from": "Shop.Targets.Holder.Names",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Version"
+    },
+    {
+      "at": "48:52",
+      "from": "Shop.Targets.Holder.Names",
+      "kind": "call",
+      "receiver": "typed List",
+      "target": "Any"
+    },
+    {
+      "at": "48:69",
+      "from": "Shop.Targets.Holder.Names",
+      "kind": "read",
+      "receiver": "typed Version",
+      "target": "Id"
+    },
+    {
+      "at": "49:23",
+      "from": "Shop.Targets.Holder.Repo",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Repository"
+    },
+    {
+      "at": "49:34",
+      "from": "Shop.Targets.Holder.Repo",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Entry"
+    },
+    {
+      "at": "49:55",
+      "from": "Shop.Targets.Holder.Repo",
+      "kind": "call",
+      "receiver": "typed Repository",
+      "target": "Find"
+    },
+    {
+      "at": "49:67",
+      "from": "Shop.Targets.Holder.Repo",
+      "kind": "read",
+      "receiver": "unknown",
+      "target": "Id"
+    },
+    {
+      "at": "49:78",
+      "from": "Shop.Targets.Holder.Repo",
+      "kind": "read",
+      "receiver": "call Find",
+      "target": "Id"
     }
   ],
   "symbols": [
@@ -931,7 +1075,7 @@
       "name": "target_typed.cs",
       "parent": null,
       "signature": null,
-      "span": "0:0-43:0",
+      "span": "0:0-51:0",
       "static": false,
       "visibility": null
     },
@@ -941,7 +1085,7 @@
       "name": "Shop.Targets",
       "parent": "target_typed.cs",
       "signature": null,
-      "span": "2:0-43:0",
+      "span": "2:0-51:0",
       "static": false,
       "visibility": null
     },
@@ -1407,6 +1551,59 @@
       "return_type": "string",
       "signature": "public string Plain(List<Other> others)",
       "span": "41:4-41:80",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Shop.Targets.Holder",
+      "parent": "Shop.Targets",
+      "signature": null,
+      "span": "44:0-50:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "Shop.Targets.Holder.things",
+      "parent": "Shop.Targets.Holder",
+      "signature": null,
+      "span": "46:20-46:34",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Holder.Generic",
+      "parent": "Shop.Targets.Holder",
+      "return_type": "bool",
+      "signature": "public bool Generic()",
+      "span": "47:4-47:66",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Holder.Names",
+      "parent": "Shop.Targets.Holder",
+      "return_type": "bool",
+      "signature": "public bool Names(List<Version> names)",
+      "span": "48:4-48:80",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Holder.Repo",
+      "parent": "Shop.Targets.Holder",
+      "return_type": "string",
+      "signature": "public string Repo(Repository<Entry> repo)",
+      "span": "49:4-49:81",
       "static": false,
       "visibility": "public"
     }

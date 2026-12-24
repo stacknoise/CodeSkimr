@@ -253,6 +253,17 @@ mod target_typed {
             let expected = (format!("Shop.Targets.{owner}.Id"), Confidence::Certain);
             assert_eq!(ids(line), [expected], "line {line}");
         }
+        // A type parameter as element type keeps every candidate; a collection of an outside type
+        // rules the project types out; a generic type that is no collection is not read.
+        let all = |line| {
+            reached(line)
+                .into_iter()
+                .filter(|(n, _)| n.ends_with(".Id"))
+                .count()
+        };
+        assert_eq!(all(47), 3, "List<T> in a generic class");
+        assert_eq!(all(48), 0, "List<Version>");
+        assert_eq!(all(49), 3, "Repository<Entry> is no collection");
         // Line 39 also reads `Id` of the result of `First(..)`, whose type is not known.
         let first = ("Shop.Targets.Entry.Id".to_owned(), Confidence::Certain);
         assert!(ids(39).contains(&first));
