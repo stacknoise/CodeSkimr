@@ -51,6 +51,19 @@ pub const GIT_HISTORY_SYMBOLS_DESCRIPTION: &str = i18n::COMMAND_GIT_HISTORY_SYMB
 pub const GIT_SYMBOLS_MAX: usize = 500;
 /// How many months `git_history.symbols` counts back, one figure for each.
 pub const GIT_SYMBOL_MONTHS: usize = 12;
+/// Id of the command that names the symbols the commits of one ticket changed (ADR 0263).
+pub const GIT_HISTORY_TICKET_SYMBOLS: &str = "git_history.ticket_symbols";
+/// Title key of `git_history.ticket_symbols`.
+pub const GIT_HISTORY_TICKET_SYMBOLS_TITLE: &str = i18n::COMMAND_GIT_HISTORY_TICKET_SYMBOLS_TITLE;
+/// Description key of `git_history.ticket_symbols`.
+pub const GIT_HISTORY_TICKET_SYMBOLS_DESCRIPTION: &str =
+    i18n::COMMAND_GIT_HISTORY_TICKET_SYMBOLS_DESCRIPTION;
+/// The most changed files (with their lines) `git_history.ticket_symbols` reads for one ticket.
+pub const GIT_TICKET_RANGES_MAX: u32 = 2000;
+/// The most files whose symbols `git_history.ticket_symbols` looks up.
+pub const GIT_TICKET_FILES_MAX: usize = 200;
+/// The most symbols `git_history.ticket_symbols` answers.
+pub const GIT_TICKET_SYMBOLS_MAX: usize = 500;
 /// Id of the command that changes them.
 pub const GIT_HISTORY_SET: &str = "git_history.set";
 /// Title key of `git_history.set`.

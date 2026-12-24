@@ -24,6 +24,7 @@ use codeskimr_screens::git_history::{GitHistoryClear, GitHistoryGet, GitHistoryS
 use codeskimr_screens::git_history_file::GitHistoryFile;
 use codeskimr_screens::git_history_import::GitHistoryImport;
 use codeskimr_screens::git_history_symbols::GitHistorySymbols;
+use codeskimr_screens::git_history_ticket_symbols::GitHistoryTicketSymbols;
 use codeskimr_screens::git_history_tickets::{GitHistoryTicket, GitHistoryTickets};
 use codeskimr_screens::groups::{AddGroup, AddSubProjects, MainSources, ProjectsGroups};
 use codeskimr_screens::instructions_inherited::InstructionsInherited;
@@ -130,6 +131,7 @@ pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<GitHistoryClear>()?;
     api.expose::<GitHistoryFile>()?;
     api.expose::<GitHistorySymbols>()?;
+    api.expose::<GitHistoryTicketSymbols>()?;
     api.expose::<GitHistoryTickets>()?;
     api.expose::<GitHistoryTicket>()?;
     api.expose::<GitHistoryImport>()?;

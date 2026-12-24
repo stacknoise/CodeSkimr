@@ -18,6 +18,7 @@ import {
   TICKETS_TABLE_KEY,
 } from "./consts";
 import { ticketLink } from "./ticketLink";
+import { TicketSymbolsSection } from "./TicketSymbols";
 import {
   chooseTicket,
   chosenTicket,
@@ -232,7 +233,12 @@ function Found(props: { found: TicketList }) {
         <Listed found={props.found} />
       </Show>
       <Show when={chosenTicket()}>
-        {(ticket) => <Detail ticket={ticket()} link={props.found.link} />}
+        {(ticket) => (
+          <>
+            <Detail ticket={ticket()} link={props.found.link} />
+            <TicketSymbolsSection ticket={ticket()} />
+          </>
+        )}
       </Show>
       <Note link={props.found.link} />
     </Show>

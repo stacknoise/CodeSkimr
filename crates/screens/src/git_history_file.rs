@@ -113,6 +113,22 @@ pub(crate) fn is_valid_path(path: &str) -> bool {
         && !path.chars().any(char::is_control)
 }
 
+/// What every command of the Git history checks first: the right to read and that the project
+/// exists.
+///
+/// # Errors
+/// `AUTH-401` and `PRJ-201`.
+pub(crate) fn readable_project(
+    ports: &GitHistoryPorts,
+    principal: Principal,
+    project: u64,
+) -> Result<ProjectId, CodedError> {
+    access::require(&principal, Permission::Read)?;
+    let project = ProjectId::new(project);
+    ports.projects.project(project)?;
+    Ok(project)
+}
+
 /// What every command that reads the commits of a file checks first: the right to read, that the
 /// project exists and that the path can be one.
 ///
@@ -124,9 +140,7 @@ pub(crate) fn checked_file(
     project: u64,
     path: &str,
 ) -> Result<ProjectId, CodedError> {
-    access::require(&principal, Permission::Read)?;
-    let project = ProjectId::new(project);
-    ports.projects.project(project)?;
+    let project = readable_project(ports, principal, project)?;
     if !is_valid_path(path) {
         return Err(CodedError::new(ErrorCode::GitHistoryPathInvalid));
     }

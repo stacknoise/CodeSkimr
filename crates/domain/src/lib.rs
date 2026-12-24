@@ -100,7 +100,9 @@ pub use flow::{
 };
 pub use git_changes::{ChangedLines, GitFileChange, tickets_in};
 pub use git_history::{AuthorDisplay, GitCommitRead, GitHistoryCounts, GitHistorySettings};
-pub use git_view::{StoredAuthor, StoredChange, StoredCommit, StoredFileCommit, StoredTicket};
+pub use git_view::{
+    StoredAuthor, StoredChange, StoredCommit, StoredFileCommit, StoredTicket, StoredTicketRanges,
+};
 pub use glob::{glob_matches, has_wildcard};
 pub use graph_layout::{
     Layout, LayoutEdge, LayoutGraph, LayoutNode, LayoutParams, NodeIndex, NodePlacement, NodeSize,

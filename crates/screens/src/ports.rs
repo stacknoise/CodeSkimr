@@ -136,6 +136,8 @@ pub struct GitHistoryPorts {
     pub projects: Arc<dyn ProjectRepository>,
     /// The settings and the stored history.
     pub store: Arc<dyn GitHistoryStore>,
+    /// The symbols of the newest snapshot, to name the ones a ticket changed.
+    pub index: Arc<dyn CodeIndex>,
     /// The time, to count the months back from now.
     pub clock: Arc<dyn Clock>,
 }

@@ -5,6 +5,7 @@ export const TICKET_COMMAND = {
   settings: "git_history.get",
   tickets: "git_history.tickets",
   ticket: "git_history.ticket",
+  symbols: "git_history.ticket_symbols",
 } as const;
 
 /** How many tickets and how many commits of a ticket are asked for (the most the commands give). */

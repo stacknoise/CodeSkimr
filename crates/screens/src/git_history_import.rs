@@ -278,6 +278,14 @@ mod tests {
             ) -> Result<Vec<codeskimr_domain::StoredCommit>, CodedError> {
                 Ok(Vec::new())
             }
+            fn git_ticket_ranges(
+                &self,
+                _: ProjectId,
+                _: &str,
+                _: u32,
+            ) -> Result<Vec<codeskimr_domain::StoredTicketRanges>, CodedError> {
+                Ok(Vec::new())
+            }
         };
     }
 

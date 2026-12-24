@@ -12,7 +12,7 @@ use codeskimr_application::{
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    AuthorDisplay, GitHistorySettings, Permission, ProjectId, StoredCommit, StoredTicket,
+    AuthorDisplay, GitHistorySettings, Permission, Principal, ProjectId, StoredCommit, StoredTicket,
 };
 use serde::{Deserialize, Serialize};
 
@@ -22,7 +22,7 @@ use crate::consts::{
     GIT_TICKET_MAX_CHARS,
 };
 use crate::diff_descriptor;
-use crate::git_history_file::limit_of;
+use crate::git_history_file::{limit_of, readable_project};
 use crate::ports::GitHistoryPorts;
 
 /// The input of `git_history.tickets`.
@@ -147,10 +147,26 @@ fn commit_of(found: StoredCommit, settings: &GitHistorySettings, in_ui: bool) ->
 }
 
 /// Whether `ticket` can be one: not empty, not too long, no control character and no blank.
-fn is_valid_ticket(ticket: &str) -> bool {
+pub(crate) fn is_valid_ticket(ticket: &str) -> bool {
     !ticket.is_empty()
         && ticket.chars().count() <= GIT_TICKET_MAX_CHARS
         && !ticket.chars().any(|c| c.is_control() || c.is_whitespace())
+}
+
+/// The project a caller may read, after the ticket was found to be one: `AUTH-401` without the
+/// right to read, `PRJ-201` for an unknown project, `PRJ-118` for a ticket that cannot be one.
+pub(crate) fn checked_ticket(
+    ports: &GitHistoryPorts,
+    principal: Principal,
+    project: u64,
+    ticket: &str,
+) -> Result<ProjectId, CodedError> {
+    let project = readable_project(ports, principal, project)?;
+    if is_valid_ticket(ticket) {
+        Ok(project)
+    } else {
+        Err(CodedError::new(ErrorCode::GitHistoryTicketInvalid))
+    }
 }
 
 /// Lists the tickets that commit subjects name.
@@ -219,12 +235,12 @@ impl Command for GitHistoryTicket {
     /// `AUTH-401` without the right to read, `PRJ-201` for an unknown project, `PRJ-118` for a
     /// ticket that cannot be one.
     fn execute(&self, request: Request<'_, Self>) -> Result<GitTicketAnswer, CodedError> {
-        access::require(request.principal, Permission::Read)?;
-        let project = ProjectId::new(request.input.project);
-        self.ports.projects.project(project)?;
-        if !is_valid_ticket(&request.input.ticket) {
-            return Err(CodedError::new(ErrorCode::GitHistoryTicketInvalid));
-        }
+        let project = checked_ticket(
+            &self.ports,
+            *request.principal,
+            request.input.project,
+            &request.input.ticket,
+        )?;
         let store = self.ports.store.as_ref();
         let settings = store.git_settings(project)?;
         if !settings.enabled {

@@ -35,6 +35,22 @@ function serveTickets(link: string, enabled = true, without = 4) {
           { ticket: "#2", commits: 1, last: NOW_SECONDS, files: 1, authors: 1, title: "fix two" },
         ],
       }),
+    "git_history.ticket_symbols": () =>
+      answer({
+        enabled: true,
+        scanned: true,
+        more: false,
+        symbols: [
+          {
+            path: "src/<b>cart</b>.rs",
+            name: "shop::Cart::add",
+            kind: "method",
+            first_line: 10,
+            last_line: 20,
+            commits: 2,
+          },
+        ],
+      }),
     "git_history.ticket": () =>
       answer({
         enabled: true,
@@ -68,6 +84,17 @@ describe("the ticket screen", () => {
     expect(link.href).toBe("https://tracker.example/SHOP-1");
     expect(link.rel).toContain("noopener");
     expect(bodyOf("git_history.ticket")).toMatchObject({ project: PROJECT, ticket: "SHOP-1" });
+  });
+
+  it("names the symbols whose lines the commits of the chosen ticket changed", async () => {
+    serveTickets("");
+    render(() => <TicketsScreen />);
+    fireEvent.click(await screen.findByText("SHOP-1"));
+    expect(await screen.findByText("shop::Cart::add")).toBeTruthy();
+    const place = screen.getByText("src/<b>cart</b>.rs:10-20");
+    expect(place.querySelector("b")).toBeNull();
+    expect(screen.getByText("2 commits")).toBeTruthy();
+    expect(bodyOf("git_history.ticket_symbols")).toEqual({ project: PROJECT, ticket: "SHOP-1" });
   });
 
   it("shows no link without a template and says history is off when it is", async () => {
