@@ -631,6 +631,19 @@ mod tests {
         assert!(owners.is_root("crates::adapters::other::unrelated"));
     }
 
+    /// The references (caller id, callee id) as the graph takes them.
+    fn calls(pairs: &[(u64, u64)]) -> Vec<(SymbolId, SymbolId)> {
+        (pairs.iter())
+            .map(|(from, to)| (SymbolId::new(*from), SymbolId::new(*to)))
+            .collect()
+    }
+
+    /// The name of the namespace that the graph gives the symbol `symbol`.
+    fn owner_name<'g>(graph: &'g NamespaceGraph, symbol: &str) -> Option<&'g str> {
+        let at = graph.owners().owner_of(symbol)?;
+        graph.namespaces.get(at).map(|node| node.name.as_str())
+    }
+
     #[test]
     fn the_symbols_of_a_root_file_belong_to_the_module_of_the_file() {
         let graph = graph_of(
@@ -641,22 +654,17 @@ mod tests {
                 (4, SymbolKind::Function, "crates::x::tests::common::build"),
                 (5, SymbolKind::Function, "crates::y::other"),
             ],
-            [
-                (SymbolId::new(3), SymbolId::new(5)),
-                (SymbolId::new(4), SymbolId::new(5)),
-            ],
+            calls(&[(3, 5), (4, 5)]),
         );
-        let owners = graph.owners();
-        let name = |at: Option<usize>| at.map(|at| graph.namespaces[at].name.as_str());
         assert_eq!(
-            name(owners.owner_of("crates::x::run")),
+            owner_name(&graph, "crates::x::run"),
             Some("crates::x::src::lib")
         );
         assert_eq!(
-            name(owners.owner_of("crates::x::tests::common::build")),
+            owner_name(&graph, "crates::x::tests::common::build"),
             Some("crates::x::tests::common::mod")
         );
-        assert!(owners.is_root("crates::y::other"));
+        assert!(graph.owners().is_root("crates::y::other"));
     }
 
     #[test]
@@ -670,19 +678,14 @@ mod tests {
                 (5, SymbolKind::Function, "crates::x::start"),
                 (6, SymbolKind::Function, "crates::y::other"),
             ],
-            [
-                (SymbolId::new(4), SymbolId::new(6)),
-                (SymbolId::new(5), SymbolId::new(6)),
-            ],
+            calls(&[(4, 6), (5, 6)]),
         );
-        let owners = graph.owners();
-        let name = |at: Option<usize>| at.map(|at| graph.namespaces[at].name.as_str());
         assert_eq!(
-            name(owners.owner_of("crates::x::inner::f")),
+            owner_name(&graph, "crates::x::inner::f"),
             Some("crates::x::inner")
         );
         assert_eq!(
-            name(owners.owner_of("crates::x::start")),
+            owner_name(&graph, "crates::x::start"),
             Some("crates::x::src::main")
         );
     }
