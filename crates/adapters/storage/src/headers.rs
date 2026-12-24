@@ -74,10 +74,10 @@ pub(crate) fn set_totals(
 }
 
 /// The id, commit, time, mode and the three totals of a snapshot row, as stored.
-type SnapshotColumns = (i64, Option<String>, i64, String, (i64, i64, i64));
+pub(crate) type SnapshotColumns = (i64, Option<String>, i64, String, (i64, i64, i64));
 
 /// Reads the leading columns every snapshot query selects.
-fn snapshot_columns(cols: &Cols) -> rusqlite::Result<SnapshotColumns> {
+pub(crate) fn snapshot_columns(cols: &Cols) -> rusqlite::Result<SnapshotColumns> {
     Ok((
         cols.take::<i64>()?,
         cols.take::<Option<String>>()?,
@@ -100,23 +100,26 @@ pub fn latest_snapshot(conn: &Connection, project: ProjectId) -> StorageResult<O
             |row| snapshot_columns(&Cols::new(row)),
         )
         .optional()?;
-    row.map(
-        |(id, commit, created, mode, (files, symbols, references))| {
-            Ok(Snapshot {
-                id: SnapshotId::new(id_from(id)?),
-                project,
-                commit: commit.map(CommitHash::new).transpose()?,
-                created: Timestamp(created),
-                mode: label_from(&mode)?,
-                stats: SnapshotStats {
-                    files: small_from(files)?,
-                    symbols: small_from(symbols)?,
-                    references: small_from(references)?,
-                },
-            })
+    row.map(|columns| snapshot_of(project, columns)).transpose()
+}
+
+/// The snapshot of `project` that the leading columns of a snapshot query describe.
+pub(crate) fn snapshot_of(
+    project: ProjectId,
+    (id, commit, created, mode, (files, symbols, references)): SnapshotColumns,
+) -> StorageResult<Snapshot> {
+    Ok(Snapshot {
+        id: SnapshotId::new(id_from(id)?),
+        project,
+        commit: commit.map(CommitHash::new).transpose()?,
+        created: Timestamp(created),
+        mode: label_from(&mode)?,
+        stats: SnapshotStats {
+            files: small_from(files)?,
+            symbols: small_from(symbols)?,
+            references: small_from(references)?,
         },
-    )
-    .transpose()
+    })
 }
 
 /// A metric of its own file is shared by all snapshots; coupling belongs to this snapshot alone
