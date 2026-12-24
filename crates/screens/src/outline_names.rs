@@ -123,3 +123,56 @@ pub fn holder_name(node: &OutlineNode, folders: &[LanguageId]) -> String {
         node.qualified_name.to_string()
     }
 }
+
+/// The names the tree gives to the modules of files whose path keeps a part that the names inside
+/// them leave out (ADR 0052, a Rust file in `src`): the start of the names inside the module, so
+/// the code of the file and the inline modules in it (`tests`) hang under one row. A name that
+/// two modules would share (`lib.rs` and `main.rs` of one crate) is not used.
+#[must_use]
+pub fn short_names(nodes: &[OutlineNode], folders: &[LanguageId]) -> HashMap<SymbolId, String> {
+    let mut by_scope: HashMap<&String, Vec<SymbolId>> = HashMap::new();
+    for node in nodes
+        .iter()
+        .filter(|node| is_namespace_module(node) && !in_package(node, folders))
+    {
+        if let Some(scope) = node.member_scope.as_ref() {
+            by_scope.entry(scope).or_default().push(node.id);
+        }
+    }
+    by_scope
+        .into_iter()
+        .filter_map(|(scope, ids)| match ids.as_slice() {
+            [only] => Some((*only, scope.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The namespace a type is listed in: `namespace` as `namespace_of` found it, or the short name
+/// of its file module if that is what the namespace is.
+pub fn listed_namespace<S: BuildHasher, T: BuildHasher>(
+    node: &OutlineNode,
+    namespace: String,
+    names: &HashMap<SymbolId, &OutlineNode, S>,
+    short: &HashMap<SymbolId, String, T>,
+) -> String {
+    let Some(parent) = node.parent else {
+        return namespace;
+    };
+    match (short.get(&parent), names.get(&parent)) {
+        (Some(shown), Some(module)) if module.qualified_name.as_str() == namespace => shown.clone(),
+        _ => namespace,
+    }
+}
+
+/// The name of the entry that a namespace module has in the tree.
+#[must_use]
+pub fn entry_name<S: BuildHasher>(
+    node: &OutlineNode,
+    short: &HashMap<SymbolId, String, S>,
+) -> String {
+    short
+        .get(&node.id)
+        .cloned()
+        .unwrap_or_else(|| node.qualified_name.to_string())
+}

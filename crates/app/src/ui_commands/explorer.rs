@@ -18,8 +18,8 @@ use codeskimr_domain::{
     SymbolKind,
 };
 use codeskimr_screens::outline_names::{
-    holder_name, holds_members, in_file_module, in_package, is_namespace_module, layer_index,
-    namespace_of, own_members,
+    entry_name, holder_name, holds_members, in_file_module, in_package, is_namespace_module,
+    layer_index, listed_namespace, namespace_of, own_members, short_names,
 };
 use serde::{Deserialize, Serialize};
 
@@ -305,105 +305,6 @@ fn namespaces(grouped: Grouped) -> Vec<NamespaceNode> {
         .collect()
 }
 
-/// The names the tree gives to the modules of files that keep part of their path out of what is
-/// inside them (ADR 0052, a Rust file in `src`): the start of the names inside the module, so the
-/// code of the file and the inline modules in it (`tests`) hang under one row. A name that two
-/// modules would share (`lib.rs` and `main.rs` of one crate) is not used.
-fn display_names(nodes: &[OutlineNode], folders: &[LanguageId]) -> HashMap<SymbolId, String> {
-    let scoped: Vec<(SymbolId, &String)> = nodes
-        .iter()
-        .filter(|node| is_namespace_module(node) && !in_package(node, folders))
-        .filter_map(|node| node.member_scope.as_ref().map(|scope| (node.id, scope)))
-        .collect();
-    let mut uses: HashMap<&String, usize> = HashMap::new();
-    for (_, scope) in &scoped {
-        *uses.entry(scope).or_default() += 1;
-    }
-    scoped
-        .into_iter()
-        .filter(|(_, scope)| uses.get(scope) == Some(&1))
-        .map(|(id, scope)| (id, scope.clone()))
-        .collect()
-}
-
-/// What `build` needs to put a node into its layer and namespace.
-struct Placing<'a> {
-    layers: &'a [Layer],
-    by_id: HashMap<SymbolId, &'a OutlineNode>,
-    folders: &'a [LanguageId],
-    shown_as: HashMap<SymbolId, String>,
-    own: HashMap<SymbolId, u32>,
-}
-
-impl Placing<'_> {
-    fn in_root(&self, node: &OutlineNode) -> bool {
-        namespace_of(node, &self.by_id, self.folders).is_some_and(|name| name.is_empty())
-    }
-
-    fn layer_of(&self, node: &OutlineNode) -> usize {
-        layer_index(self.layers, node, self.in_root(node))
-    }
-
-    /// The namespace a type is listed in: the short name of its file module, if it has one.
-    fn namespace_of_type(&self, node: &OutlineNode) -> Option<String> {
-        let namespace = namespace_of(node, &self.by_id, self.folders)?;
-        let parent = node.parent?;
-        let module = self.by_id.get(&parent)?;
-        match self.shown_as.get(&parent) {
-            Some(shown) if module.qualified_name.as_str() == namespace => Some(shown.clone()),
-            _ => Some(namespace),
-        }
-    }
-
-    fn add_types(&self, groups: &mut [Grouped], nodes: &[OutlineNode]) {
-        for node in nodes.iter().filter(|node| node.kind.is_type()) {
-            let namespace = self
-                .namespace_of_type(node)
-                .or_else(|| namespace_of(node, &self.by_id, self.folders));
-            if let Some(namespace) = namespace
-                && let Some(group) = groups.get_mut(self.layer_of(node))
-            {
-                let space = group.entry(namespace).or_default();
-                space.file |= !in_package(node, self.folders) && in_file_module(node, &self.by_id);
-                space.types.push(type_node(node));
-            }
-        }
-    }
-
-    fn add_modules(&self, groups: &mut [Grouped], nodes: &[OutlineNode]) {
-        for node in nodes
-            .iter()
-            .filter(|node| is_namespace_module(node) && !in_package(node, self.folders))
-        {
-            if let Some(group) = groups.get_mut(self.layer_of(node)) {
-                let name = self
-                    .shown_as
-                    .get(&node.id)
-                    .cloned()
-                    .unwrap_or_else(|| node.qualified_name.to_string());
-                let mut shown = type_node(node);
-                shown.members = self.own.get(&node.id).copied().unwrap_or_default();
-                group.entry(name).or_default().module.get_or_insert(shown);
-            }
-        }
-    }
-
-    fn add_holders(&self, groups: &mut [Grouped], nodes: &[OutlineNode]) {
-        for node in nodes
-            .iter()
-            .filter(|node| holds_members(node, &self.own, self.folders))
-        {
-            if let Some(group) = groups.get_mut(self.layer_of(node)) {
-                let mut shown = type_node(node);
-                shown.members = self.own.get(&node.id).copied().unwrap_or_default();
-                let space = group.entry(holder_name(node, self.folders)).or_default();
-                space.file |= node.kind == SymbolKind::Module && !in_package(node, self.folders);
-                space.holders.push(shown);
-            }
-        }
-    }
-}
-
 /// Sorts the top-level types into layers and namespaces. `folders` are the languages whose
 /// namespaces are packages (ADR 0119).
 pub(super) fn build(
@@ -411,17 +312,45 @@ pub(super) fn build(
     nodes: &[OutlineNode],
     folders: &[LanguageId],
 ) -> Vec<LayerNode> {
-    let placing = Placing {
-        layers,
-        by_id: nodes.iter().map(|n| (n.id, n)).collect(),
-        folders,
-        shown_as: display_names(nodes, folders),
-        own: own_members(nodes),
-    };
+    let by_id: HashMap<SymbolId, &OutlineNode> = nodes.iter().map(|n| (n.id, n)).collect();
     let mut groups: Vec<Grouped> = vec![Grouped::new(); layers.len() + 1];
-    placing.add_types(&mut groups, nodes);
-    placing.add_modules(&mut groups, nodes);
-    placing.add_holders(&mut groups, nodes);
+    let in_root = |node: &OutlineNode| {
+        namespace_of(node, &by_id, folders).is_some_and(|namespace| namespace.is_empty())
+    };
+    let (own, short) = (own_members(nodes), short_names(nodes, folders));
+    for node in nodes.iter().filter(|node| node.kind.is_type()) {
+        if let Some(namespace) = namespace_of(node, &by_id, folders)
+            && let Some(group) = groups.get_mut(layer_index(layers, node, in_root(node)))
+        {
+            let name = listed_namespace(node, namespace, &by_id, &short);
+            let space = group.entry(name).or_default();
+            space.file |= !in_package(node, folders) && in_file_module(node, &by_id);
+            space.types.push(type_node(node));
+        }
+    }
+    for node in nodes
+        .iter()
+        .filter(|node| is_namespace_module(node) && !in_package(node, folders))
+    {
+        if let Some(group) = groups.get_mut(layer_index(layers, node, in_root(node))) {
+            let mut shown = type_node(node);
+            shown.members = own.get(&node.id).copied().unwrap_or_default();
+            let space = group.entry(entry_name(node, &short)).or_default();
+            space.module.get_or_insert(shown);
+        }
+    }
+    for node in nodes
+        .iter()
+        .filter(|node| holds_members(node, &own, folders))
+    {
+        if let Some(group) = groups.get_mut(layer_index(layers, node, in_root(node))) {
+            let mut shown = type_node(node);
+            shown.members = own.get(&node.id).copied().unwrap_or_default();
+            let space = group.entry(holder_name(node, folders)).or_default();
+            space.file |= node.kind == SymbolKind::Module && !in_package(node, folders);
+            space.holders.push(shown);
+        }
+    }
     layer_nodes(layers, groups)
 }
 
