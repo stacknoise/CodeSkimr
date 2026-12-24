@@ -531,6 +531,10 @@ pub const ARG_STATS_CLIENT: &str = "client";
 pub const ARG_STATS_TOOL: &str = "tool";
 /// Argument id of `mcp-stats`: only the calls that failed.
 pub const ARG_ERRORS_ONLY: &str = "errors-only";
+/// Argument id of `mcp-stats`: only the calls of the last days.
+pub const ARG_STATS_SINCE_DAYS: &str = "since-days";
+/// Value name of the days of `mcp-stats`.
+pub const VALUE_STATS_DAYS: &str = "DAYS";
 /// Value name of the client of `mcp-stats`.
 pub const VALUE_STATS_CLIENT: &str = "CLIENT";
 /// Value name of the tool of `mcp-stats`.

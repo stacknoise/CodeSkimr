@@ -8,7 +8,8 @@ use codeskimr_codes::{Coded, ErrorCode};
 use serde::Serialize;
 
 use crate::consts::{
-    CANDIDATE_SEPARATOR, ID_SEPARATOR, PARAM_CANDIDATES, PARAM_DETAIL, PARAM_PROJECT, PARAM_SYMBOL,
+    CANDIDATE_SEPARATOR, ID_SEPARATOR, PARAM_CANDIDATES, PARAM_DETAIL, PARAM_PROJECT, PARAM_REASON,
+    PARAM_SETTING, PARAM_SYMBOL,
 };
 
 /// Why a tool call failed. Each variant has exactly one registered code.
@@ -16,6 +17,16 @@ use crate::consts::{
 pub enum McpError {
     /// An argument is missing or has a wrong value (`MCP-101`); the text says which.
     ArgumentsInvalid(String),
+    /// An argument breaks a rule that the caller can read (`MCP-101`): `reason` names the rule and
+    /// `setting` the configuration key that holds its value.
+    ArgumentBreaksRule {
+        /// The argument.
+        detail: &'static str,
+        /// The rule, a fixed word such as `too_large`.
+        reason: &'static str,
+        /// The configuration key that sets the limit of the rule.
+        setting: &'static str,
+    },
     /// The project is not registered (`MCP-201`).
     ProjectNotRegistered(u64),
     /// The symbol does not exist in the newest snapshot (`MCP-202`). A short name that fits
@@ -43,7 +54,9 @@ impl From<CodedError> for McpError {
 impl Coded for McpError {
     fn code(&self) -> ErrorCode {
         match self {
-            Self::ArgumentsInvalid(_) => ErrorCode::ToolArgumentsInvalid,
+            Self::ArgumentsInvalid(_) | Self::ArgumentBreaksRule { .. } => {
+                ErrorCode::ToolArgumentsInvalid
+            }
             Self::ProjectNotRegistered(_) => ErrorCode::ProjectNotRegistered,
             Self::SymbolNotFound { .. } => ErrorCode::SymbolNotFound,
             Self::ProjectNotScanned(_) => ErrorCode::ProjectNotScanned,
@@ -95,6 +108,18 @@ impl McpError {
             Self::ArgumentsInvalid(detail) => {
                 CodeReport::new(code, [(PARAM_DETAIL, detail.clone())])
             }
+            Self::ArgumentBreaksRule {
+                detail,
+                reason,
+                setting,
+            } => CodeReport::new(
+                code,
+                [
+                    (PARAM_DETAIL, (*detail).to_owned()),
+                    (PARAM_REASON, (*reason).to_owned()),
+                    (PARAM_SETTING, (*setting).to_owned()),
+                ],
+            ),
             Self::ProjectNotRegistered(project) | Self::ProjectNotScanned(project) => {
                 CodeReport::new(code, [(PARAM_PROJECT, project.to_string())])
             }

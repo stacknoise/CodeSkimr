@@ -10,7 +10,8 @@ use super::{Scope, SnapshotInfo, Tools, to_json};
 use crate::args::SimilarArgs;
 use crate::consts::{
     ARG_LANGUAGE, ARG_MIN_SIMILARITY, ARG_SNIPPET, ARG_SYMBOL, ARG_SYMBOL_OR_SNIPPET, LINE_OFFSET,
-    PERCENT_MAX, READ_TOOL_PERMISSION,
+    PERCENT_MAX, READ_TOOL_PERMISSION, REASON_NO_FUNCTION_OF_ENOUGH_TOKENS, REASON_TOO_LARGE,
+    SETTING_MAX_SNIPPET_BYTES, SETTING_MIN_TOKENS,
 };
 use crate::error::{CodeReport, McpError};
 
@@ -143,12 +144,20 @@ impl Tools {
     fn snippet_prints(&self, code: &str, language: &str) -> Result<Fingerprints, McpError> {
         let largest = usize::try_from(self.limits().max_snippet_bytes).unwrap_or(usize::MAX);
         if code.len() > largest {
-            return Err(invalid(ARG_SNIPPET));
+            return Err(McpError::ArgumentBreaksRule {
+                detail: ARG_SNIPPET,
+                reason: REASON_TOO_LARGE,
+                setting: SETTING_MAX_SNIPPET_BYTES,
+            });
         }
         let language = LanguageId::new(language).map_err(|_| invalid(ARG_LANGUAGE))?;
         let prints = self.snippets().fingerprint(&language, code)?;
         if prints.is_empty() {
-            return Err(invalid(ARG_SNIPPET));
+            return Err(McpError::ArgumentBreaksRule {
+                detail: ARG_SNIPPET,
+                reason: REASON_NO_FUNCTION_OF_ENOUGH_TOKENS,
+                setting: SETTING_MIN_TOKENS,
+            });
         }
         Ok(prints)
     }

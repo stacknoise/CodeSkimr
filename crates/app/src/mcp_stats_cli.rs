@@ -6,15 +6,16 @@ use codeskimr_application::registry::Registry;
 use codeskimr_cli::McpStatsArgs;
 use codeskimr_codes::ErrorCode;
 use codeskimr_codes::i18n::{
-    CLI_MCP_STATS_ALL_CALLED, CLI_MCP_STATS_HEAD, CLI_MCP_STATS_LIST, CLI_MCP_STATS_NEVER,
-    CLI_MCP_STATS_NONE, CLI_MCP_STATS_TOOL,
+    CLI_MCP_STATS_ALL_CALLED, CLI_MCP_STATS_CODES, CLI_MCP_STATS_HEAD, CLI_MCP_STATS_LIST,
+    CLI_MCP_STATS_NEVER, CLI_MCP_STATS_NONE, CLI_MCP_STATS_TOOL,
 };
 use codeskimr_i18n::{FluentArgs, FluentValue};
 use codeskimr_screens::mcp_usage::{McpLogStats, McpStatsInput, McpStatsOut, McpToolWire};
 
 use crate::annotations_cli::{Surroundings, say};
 use crate::consts::{
-    CLI_LINE_BREAK, CLI_LIST_SEPARATOR, STATS_DECIMAL_SEPARATOR, STATS_PERCENT_DIVISOR, stats_arg,
+    CLI_LINE_BREAK, CLI_LIST_SEPARATOR, STATS_COUNT_MARK, STATS_DAY_MS, STATS_DECIMAL_SEPARATOR,
+    STATS_PERCENT_DIVISOR, stats_arg,
 };
 use crate::wiring::open_store;
 use crate::{config_files, principal};
@@ -60,6 +61,29 @@ fn tool_line(tool: &McpToolWire, around: &Surroundings<'_>) -> Result<String, Co
     say(around, CLI_MCP_STATS_TOOL, &args)
 }
 
+/// The line that names the codes of the failed calls of a tool, if it had any.
+fn codes_line(tool: &McpToolWire, around: &Surroundings<'_>) -> Result<Option<String>, CodedError> {
+    if tool.error_codes.is_empty() {
+        return Ok(None);
+    }
+    let codes: Vec<String> = tool
+        .error_codes
+        .iter()
+        .map(|entry| {
+            [
+                entry.code.as_str(),
+                STATS_COUNT_MARK,
+                &entry.count.to_string(),
+            ]
+            .concat()
+        })
+        .collect();
+    let mut args = FluentArgs::new();
+    args.set(stats_arg::TOOL, tool.tool.clone());
+    args.set(stats_arg::CODES, codes.join(CLI_LIST_SEPARATOR));
+    say(around, CLI_MCP_STATS_CODES, &args).map(Some)
+}
+
 fn never_line(answer: &McpStatsOut, around: &Surroundings<'_>) -> Result<String, CodedError> {
     if answer.never_called.is_empty() {
         return say(around, CLI_MCP_STATS_ALL_CALLED, &FluentArgs::new());
@@ -90,10 +114,21 @@ fn lines_of(answer: &McpStatsOut, around: &Surroundings<'_>) -> Result<Vec<Strin
     let mut lines = vec![head_line(answer, around)?];
     for tool in &answer.tools {
         lines.push(tool_line(tool, around)?);
+        lines.extend(codes_line(tool, around)?);
     }
     lines.push(never_line(answer, around)?);
     lines.push(list_line(answer, around)?);
     Ok(lines)
+}
+
+/// The start of the last `days` days, in milliseconds since the Unix epoch.
+fn since_ms(days: u32) -> i64 {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| {
+            i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX)
+        });
+    now.saturating_sub(i64::from(days).saturating_mul(STATS_DAY_MS))
 }
 
 /// Shows what agents do with the MCP tools, added up from the MCP log.
@@ -113,6 +148,7 @@ pub fn run_mcp_stats(args: &McpStatsArgs, around: &Surroundings<'_>) -> Result<S
         client: args.client.clone(),
         tool: args.tool.clone(),
         errors_only: args.errors_only,
+        since_ms: args.since_days.map(since_ms),
         ..McpStatsInput::default()
     };
     let answer = registry.execute::<McpLogStats>(&principal::resolve(), input)?;

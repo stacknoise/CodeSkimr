@@ -109,6 +109,8 @@ pub struct McpStatsArgs {
     pub tool: Option<String>,
     /// Only the calls that failed.
     pub errors_only: bool,
+    /// Only the calls of the last this many days.
+    pub since_days: Option<u32>,
     /// Print the answer as JSON.
     pub json: bool,
 }

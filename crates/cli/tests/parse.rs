@@ -451,6 +451,11 @@ fn scope_without_a_project_is_a_usage_error() {
 }
 
 #[test]
+fn mcp_stats_since_days_needs_at_least_one_day() {
+    assert!(run(&["codeskimr", "mcp-stats", "--since-days", "0"]).is_err());
+}
+
+#[test]
 fn mcp_stats_takes_filters_and_json() {
     let parsed = invocation(&[
         "codeskimr",
@@ -460,6 +465,8 @@ fn mcp_stats_takes_filters_and_json() {
         "--tool",
         "find_usages",
         "--errors-only",
+        "--since-days",
+        "2",
         "--json",
     ]);
     assert_eq!(
@@ -468,6 +475,7 @@ fn mcp_stats_takes_filters_and_json() {
             client: Some("claude-code".to_owned()),
             tool: Some("find_usages".to_owned()),
             errors_only: true,
+            since_days: Some(2),
             json: true,
         })
     );
