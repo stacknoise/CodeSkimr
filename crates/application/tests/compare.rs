@@ -6,7 +6,7 @@ mod fakes;
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashMap;
+    use std::collections::{BTreeMap, HashMap};
     use std::sync::{Arc, Mutex, PoisonError};
 
     use codeskimr_application::bridge_uses::{BridgeSource, NoBridges};
@@ -356,6 +356,7 @@ mod tests {
             target,
             more_targets: Vec::new(),
             only_in_between: false,
+            only_from: None,
             with_impact: impact,
             filter: ChangeFilter::default(),
             window: None,
@@ -396,7 +397,11 @@ mod tests {
         let answer = comparer(&world(), LIMITS).compare(&request).unwrap();
         assert_eq!((answer.base.snapshot, answer.target.snapshot), (OLD, NEW));
         assert_eq!(answer.added.total, 6, "the five of the newest and Gone");
-        assert_eq!(answer.in_between, vec!["App.Gone".to_owned()]);
+        assert_eq!(
+            answer.in_between,
+            BTreeMap::from([("App.Gone".to_owned(), MID)]),
+            "the symbol and the snapshot it comes from"
+        );
         assert!(
             !answer
                 .removed
@@ -415,7 +420,36 @@ mod tests {
         assert_eq!(names(&answer.added.items), vec!["App.Gone"]);
         assert_eq!(answer.added.total, 1);
         assert_eq!(answer.removed.total + answer.changed.total, 0);
-        assert_eq!(answer.in_between, vec!["App.Gone".to_owned()]);
+        assert_eq!(
+            answer.in_between,
+            BTreeMap::from([("App.Gone".to_owned(), MID)]),
+            "the symbol and the snapshot it comes from"
+        );
+    }
+
+    #[test]
+    fn the_filter_from_keeps_what_the_state_of_one_target_snapshot_has() {
+        let mut request = ask(Some(OLD), Some(NEW), false);
+        request.more_targets = vec![MID];
+        request.only_from = Some(MID);
+        let answer = comparer(&world(), LIMITS).compare(&request).unwrap();
+        assert_eq!(names(&answer.added.items), vec!["App.Gone"]);
+        request.only_from = Some(NEW);
+        let answer = comparer(&world(), LIMITS).compare(&request).unwrap();
+        assert_eq!(answer.added.total, 5, "the five of the newest, not Gone");
+        assert_eq!(
+            answer.removed.total, 0,
+            "a removed symbol has no target state"
+        );
+    }
+
+    #[test]
+    fn the_filter_from_needs_one_of_the_targets() {
+        let mut request = ask(Some(OLD), Some(NEW), false);
+        request.more_targets = vec![MID];
+        request.only_from = Some(OLD);
+        let error = comparer(&world(), LIMITS).compare(&request).unwrap_err();
+        assert_eq!(error.code(), ErrorCode::RequestInvalid);
     }
 
     #[test]
@@ -431,7 +465,7 @@ mod tests {
         let answer = comparer(&world(), LIMITS)
             .compare(&ask(Some(OLD), Some(NEW), false))
             .unwrap();
-        assert_eq!(answer.in_between, Vec::<String>::new());
+        assert!(answer.in_between.is_empty());
     }
 
     #[test]

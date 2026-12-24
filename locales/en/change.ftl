@@ -48,6 +48,7 @@ change-view-col-owner = Path
 change-view-col-file = File
 change-view-col-code = Code
 change-view-col-path = File
+change-view-col-from = State from
 
 change-view-kind-removed = removed
 change-view-kind-added = new
@@ -218,3 +219,5 @@ change-view-bridge-count = Via bridge: { $count }
 change-view-bridge-open = { $count } open
 change-view-bridge-pill = via bridge
 change-view-bridge-hint = These places are declared by a bridge rule of the project file. No scan found them in the code and they are counted apart from the sure and the probable usages.
+change-view-timeline-point-hint = Shows only symbols whose target state comes from this snapshot. Click again to clear.
+change-view-timeline-point-off = Not in the tab Metrics.

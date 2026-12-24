@@ -2233,7 +2233,7 @@ fn sample_comparison(
             symbols: Listed::cut(kept.into_iter().map(sample_impact).collect(), 10),
             content_usages: std::collections::HashMap::new(),
         }),
-        in_between: Vec::new(),
+        in_between: std::collections::BTreeMap::new(),
     }
 }
 
@@ -2384,7 +2384,7 @@ impl codeskimr_application::compare::ScanDiffs for FakeChangedDiffs {
                 symbols: Listed::cut(Vec::new(), 10),
                 content_usages: std::collections::HashMap::new(),
             }),
-            in_between: Vec::new(),
+            in_between: std::collections::BTreeMap::new(),
         })
     }
 

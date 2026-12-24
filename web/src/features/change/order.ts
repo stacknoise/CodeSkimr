@@ -50,11 +50,12 @@ export function impactValue(row: ImpactRow, column: string): string | number | n
 
 /** What a column of the list of the comparison holds for a row, as it is shown. */
 export function compareValue(row: CompareRow, column: string): string | number | null {
-  const values: Record<string, string | null> = {
+  const values: Record<string, string | number | null> = {
     [COMPARE_COLUMN.change]: pillText(row.pills),
     [COMPARE_COLUMN.symbol]: nameSortValue(row.name),
     [COMPARE_COLUMN.code]: row.signature,
     [COMPARE_COLUMN.path]: row.where,
+    [COMPARE_COLUMN.from]: row.from,
   };
   return values[column] ?? null;
 }

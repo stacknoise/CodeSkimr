@@ -1,7 +1,7 @@
 //! What a comparison of two scans answers (ADR 0097): the same result for the screen, the command
 //! line and the agent.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
@@ -77,6 +77,9 @@ pub struct ComparisonRequest {
     pub more_targets: Vec<SnapshotId>,
     /// Keep only the symbols that an older one of the target snapshots has (ADR 0278).
     pub only_in_between: bool,
+    /// Keep only the symbols whose state of the combined target comes from this one of the target
+    /// snapshots (ADR 0278); it must be one of the targets.
+    pub only_from: Option<SnapshotId>,
     /// Whether to read the usages of the symbols a change can break. Without them the answer is
     /// the plain comparison, which costs no usage reads.
     pub with_impact: bool,
@@ -91,6 +94,29 @@ pub struct ComparisonRequest {
 }
 
 impl CompareInput {
+    /// The request this input asks for, with or without the usages the difference hits.
+    ///
+    /// # Errors
+    /// `API-101` for a cause, a kind or a sort column that is not known.
+    pub fn request(&self, with_impact: bool) -> Result<ComparisonRequest, CodedError> {
+        Ok(ComparisonRequest {
+            project: ProjectId::new(self.project),
+            base: self.base.map(SnapshotId::new),
+            target: self.target.map(SnapshotId::new),
+            more_targets: self.more_snapshots(),
+            only_in_between: self.only_in_between,
+            only_from: self.only_from.map(SnapshotId::new),
+            with_impact,
+            filter: self.change_filter()?,
+            window: None,
+            sort: self
+                .sort
+                .as_ref()
+                .map(|sort| change_sort(&sort.column, sort.descending))
+                .transpose()?,
+        })
+    }
+
     /// The further target snapshots as ids (ADR 0278).
     #[must_use]
     pub fn more_snapshots(&self) -> Vec<SnapshotId> {
@@ -328,8 +354,9 @@ pub struct ScanComparison {
     /// The usages a change hits; `None` if the request did not ask for them.
     pub impact: Option<Impact>,
     /// The qualified names of the symbols of the list that are only in an older chosen snapshot
-    /// and not in the newest one (ADR 0278); empty for one target.
-    pub in_between: Vec<String>,
+    /// and not in the newest one (ADR 0278), each with the newest snapshot that has it; empty for
+    /// one target.
+    pub in_between: BTreeMap<String, SnapshotId>,
 }
 
 impl ScanComparison {
@@ -365,6 +392,10 @@ pub struct CompareInput {
     /// Only the symbols that an older one of the target snapshots has (ADR 0278).
     #[serde(default)]
     pub only_in_between: bool,
+    /// Only the symbols whose state of the combined target comes from this snapshot, one of the
+    /// targets (ADR 0278); `API-101` for one that is not.
+    #[serde(default)]
+    pub only_from: Option<u64>,
     /// Text that the qualified name contains, ignoring case (#826).
     #[serde(default)]
     pub name: Option<String>,

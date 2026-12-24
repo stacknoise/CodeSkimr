@@ -45,6 +45,18 @@ impl Combined {
     }
 }
 
+impl Combined {
+    /// The snapshot, of `targets` (newest first), that the state of `fact` comes from.
+    pub(super) fn snapshot_of(
+        &self,
+        fact: &SymbolFact,
+        targets: &[ScanEntry],
+    ) -> Option<SnapshotId> {
+        let position = self.origin.get(&fact.id)?;
+        targets.get(*position).map(|entry| entry.snapshot)
+    }
+}
+
 /// Combines the symbols of the chosen snapshots, `newest_first` being their symbol lists from the
 /// newest snapshot to the oldest one. One list gives that list and no symbol in between.
 pub(super) fn combine(newest_first: Vec<Vec<SymbolFact>>) -> Combined {

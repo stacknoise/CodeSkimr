@@ -18,6 +18,7 @@ mod select;
 pub mod snapshots;
 mod wire;
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use codeskimr_codes::ErrorCode;
@@ -152,12 +153,18 @@ impl ScanComparer {
         }
         let (base, targets) = self.choose_checked(request)?;
         let target = targets.first().cloned().ok_or_else(select::no_scan)?;
+        if request
+            .only_from
+            .is_some_and(|from| !targets.iter().any(|entry| entry.snapshot == from))
+        {
+            return Err(CodedError::new(ErrorCode::RequestInvalid));
+        }
         let combined = self.combined_target(&targets)?;
         let comparison = compare_symbols(
             &self.ports.source.comparison_facts(base.snapshot)?,
             &combined.facts,
         );
-        let kept = kept_part(request, &comparison, &combined);
+        let kept = kept_part(request, &comparison, (&combined, &targets));
         let window = request.window.unwrap_or_else(|| self.limits.first_window());
         let origins = combined.snapshots_of(&targets);
         let impact = self.impact_of(request, (&base, &origins), (&comparison, &kept), &window)?;
@@ -165,7 +172,7 @@ impl ScanComparer {
         let critical = self.critical(request.project, &comparison)?;
         let snapshots = targets.iter().map(|entry| entry.snapshot);
         self.still_retained(request.project, snapshots.chain([base.snapshot]))?;
-        let in_between = in_between_names(&combined, &comparison);
+        let in_between = in_between_origins(&combined, &comparison, &targets);
         Ok(answer(
             request.project,
             (base, target),
@@ -262,15 +269,16 @@ impl ScanComparer {
 fn kept_part(
     request: &ComparisonRequest,
     comparison: &Comparison,
-    combined: &combine::Combined,
+    (combined, targets): (&combine::Combined, &[ScanEntry]),
 ) -> Comparison {
     let mut filtered = comparison.filtered(&request.filter);
     if request.only_in_between {
         let between = |fact: &SymbolFact| combined.in_between.contains(&fact.identity());
-        filtered.added.retain(between);
-        filtered.removed.clear();
-        filtered.changed.retain(|matched| between(&matched.target));
-        filtered.moved.retain(|matched| between(&matched.target));
+        keep_targets(&mut filtered, between);
+    }
+    if let Some(from) = request.only_from {
+        let comes_from = |fact: &SymbolFact| combined.snapshot_of(fact, targets) == Some(from);
+        keep_targets(&mut filtered, comes_from);
     }
     match request.sort {
         Some(sort) => filtered.sorted(sort),
@@ -278,19 +286,33 @@ fn kept_part(
     }
 }
 
-/// The names of the symbols of the comparison that were only in between (ADR 0278).
-fn in_between_names(combined: &combine::Combined, comparison: &Comparison) -> Vec<String> {
+/// Keeps of the lists only the symbols of the target side that `keep` accepts; a removed symbol
+/// has none, so the list of the removed ones is emptied.
+fn keep_targets(comparison: &mut Comparison, keep: impl Fn(&SymbolFact) -> bool) {
+    comparison.added.retain(&keep);
+    comparison.removed.clear();
+    comparison.changed.retain(|matched| keep(&matched.target));
+    comparison.moved.retain(|matched| keep(&matched.target));
+}
+
+/// The names of the symbols of the comparison that were only in between, each with the snapshot it
+/// comes from (ADR 0278).
+fn in_between_origins(
+    combined: &combine::Combined,
+    comparison: &Comparison,
+    targets: &[ScanEntry],
+) -> BTreeMap<String, SnapshotId> {
     let symbols = comparison
         .added
         .iter()
         .chain(comparison.changed.iter().map(|matched| &matched.target));
-    let mut names: Vec<String> = symbols
+    symbols
         .filter(|fact| combined.in_between.contains(&fact.identity()))
-        .map(|fact| fact.qualified_name.as_str().to_owned())
-        .collect();
-    names.sort();
-    names.dedup();
-    names
+        .filter_map(|fact| {
+            let snapshot = combined.snapshot_of(fact, targets)?;
+            Some((fact.qualified_name.as_str().to_owned(), snapshot))
+        })
+        .collect()
 }
 
 /// The answer over the symbols the filter kept, with every list cut to the window.
@@ -302,7 +324,7 @@ fn answer(
         LayerChanges,
         Vec<CriticalChange>,
         Option<Impact>,
-        Vec<String>,
+        BTreeMap<String, SnapshotId>,
     ),
 ) -> ScanComparison {
     let ListWindow { offset, limit, .. } = *window;

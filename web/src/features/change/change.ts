@@ -10,7 +10,15 @@ import type { ChangeAddress } from "./address";
 import { changeFilter, filterInput, kindsOf, patchFilter, resetFilter } from "./filter";
 import { SORT_DIRECTION } from "../../shared/table/consts";
 import { compareOrder, impactOrder, METRICS_ORDER, sortCompareBy, sortImpactBy } from "./order";
-import { COMMAND, METRIC_ALL, METRICS_LEVEL, METRICS_SORT_FIELD, MIN_SCANS, TAB } from "./consts";
+import {
+  COMMAND,
+  COMPARE_COLUMN,
+  METRIC_ALL,
+  METRICS_LEVEL,
+  METRICS_SORT_FIELD,
+  MIN_SCANS,
+  TAB,
+} from "./consts";
 import { factsOf, firstToSelect, impactRows } from "./rows";
 import { metricAvailable } from "./metrics";
 import type { ChangeAnswer, MetricsAnswer, Selection } from "./types";
@@ -225,7 +233,8 @@ function snapshotOf(list: SnapshotListAnswer, scan: number | null): number | nul
 function sortInput(): { sort?: { column: string; descending: boolean } } {
   const state =
     tab() === TAB.impact ? impactOrder() : tab() === TAB.compare ? compareOrder() : null;
-  return state === null
+  // The column "from" is sorted in the browser only: the server does not know it.
+  return state === null || state.column === COMPARE_COLUMN.from
     ? {}
     : {
         sort: { column: state.column, descending: state.direction === SORT_DIRECTION.descending },
@@ -246,6 +255,7 @@ function inputOf(project: number, list: SnapshotListAnswer, wanted: Selection) {
   const filter: Record<string, unknown> = requestFilter();
   if (more.length === 0) {
     delete filter.only_in_between;
+    delete filter.only_from;
   }
   return {
     project,
@@ -295,8 +305,11 @@ function showRead(
   const pair = read === null ? NO_SELECTION : shown(list, wanted, read);
   defaultPair = wanted.base === null && wanted.target === null ? pair : defaultPair;
   setPicked(pair);
-  if ((pair.more ?? []).length === 0 && changeFilter().inBetween) {
-    patchFilter({ inBetween: false });
+  if (
+    (pair.more ?? []).length === 0 &&
+    (changeFilter().inBetween || changeFilter().from !== null)
+  ) {
+    patchFilter({ inBetween: false, from: null });
   }
   keepRow(read);
   if (tab() === TAB.metrics) {

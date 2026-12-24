@@ -15,6 +15,9 @@ export interface RowFacts {
   /** Whether an older one of several target snapshots alone has the symbol; left out in the
    * view that does not know it (the server has filtered that list already). */
   between?: boolean;
+  /** The snapshot the state of the symbol comes from (a snapshot id); `null` for a removed symbol,
+   * left out in the view that does not know it. */
+  from?: number | null;
 }
 
 /** What the user chose in the filter row. */
@@ -26,6 +29,9 @@ export interface ChangeFilter {
   onlyOpen: boolean;
   /** Only the symbols that an older one of several target snapshots has (ADR 0278). */
   inBetween: boolean;
+  /** Only the symbols whose state comes from this one of the target snapshots (a snapshot id), the
+   * choice of a point of the timeline (ADR 0278); `null` for no such choice. */
+  from: number | null;
 }
 
 /** The filter that lets every row pass. */
@@ -36,6 +42,7 @@ export const NO_FILTER: ChangeFilter = {
   onlyPublic: false,
   onlyOpen: false,
   inBetween: false,
+  from: null,
 };
 
 const [filter, setFilter] = createSignal<ChangeFilter>(NO_FILTER);
@@ -59,6 +66,7 @@ export function isFiltering(chosen: ChangeFilter, withOpen: boolean): boolean {
     chosen.kind !== FILTER_ALL ||
     chosen.onlyPublic ||
     chosen.inBetween ||
+    chosen.from !== null ||
     (withOpen && chosen.onlyOpen)
   );
 }
@@ -73,13 +81,14 @@ export function passes(facts: RowFacts, chosen: ChangeFilter, withOpen: boolean)
     (chosen.kind === FILTER_ALL || facts.kind === chosen.kind) &&
     (!chosen.onlyPublic || facts.visibility === VISIBILITY_PUBLIC) &&
     (!withOpen || !chosen.onlyOpen || facts.open > 0) &&
-    (!chosen.inBetween || facts.between !== false)
+    (!chosen.inBetween || facts.between !== false) &&
+    (chosen.from === null || facts.from === undefined || facts.from === chosen.from)
   );
 }
 
 /** What `scans.impact` takes of the filter: only the fields that hold rows back, so the server
  * applies them before it cuts the lists (#826). */
-export function filterInput(chosen: ChangeFilter): Record<string, string | boolean> {
+export function filterInput(chosen: ChangeFilter): Record<string, string | boolean | number> {
   const name = chosen.query.trim();
   return {
     ...(name === "" ? {} : { name }),
@@ -88,6 +97,7 @@ export function filterInput(chosen: ChangeFilter): Record<string, string | boole
     ...(chosen.onlyPublic ? { public_only: true } : {}),
     ...(chosen.onlyOpen ? { only_open: true } : {}),
     ...(chosen.inBetween ? { only_in_between: true } : {}),
+    ...(chosen.from === null ? {} : { only_from: chosen.from }),
   };
 }
 

@@ -130,6 +130,9 @@ export interface ChangeAnswer {
   direct_usages_only: boolean;
   /** The names of listed symbols that only an older chosen snapshot has (ADR 0278). */
   in_between?: readonly string[];
+  /** For each of them the newest chosen snapshot that has it (a snapshot id); the symbols of the
+   * newest target are not named. */
+  in_between_from?: Readonly<Record<string, number>>;
 }
 
 /** One row of the table of the impact: a symbol the difference removes, changes or adds. */

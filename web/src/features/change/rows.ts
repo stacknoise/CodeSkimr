@@ -302,6 +302,8 @@ export interface CompareRow {
   /** The file of the symbol, for the colours of its signature. */
   path: string;
   where: string;
+  /** The snapshot the state of the symbol comes from (a snapshot id); `null` for a removed one. */
+  from: number | null;
   /** What the filter looks at. */
   facts: RowFacts;
 }
@@ -331,36 +333,49 @@ export function pillsOf(row: ImpactRow): PillSpec[] {
 type PlainCause = typeof CAUSE.removed | typeof CAUSE.added;
 type MatchedCause = typeof CAUSE.changed | typeof CAUSE_MOVED;
 
+/** Where the symbols of an answer of several target snapshots come from (ADR 0278). */
+interface Origin {
+  /** The names of the symbols only an older target snapshot has. */
+  between: ReadonlySet<string>;
+  /** For those, the snapshot they come from. */
+  names: Readonly<Record<string, number>>;
+  /** The newest target snapshot: the state of every other symbol comes from it. */
+  newest: number;
+}
+
+/** The snapshot the target state of a symbol comes from, `null` for a removed symbol. */
+function fromOf(origin: Origin, cause: string, symbol: SymbolOut): number | null {
+  return cause === CAUSE.removed ? null : (origin.names[symbol.qualified_name] ?? origin.newest);
+}
+
 /** What the filter looks at in a row of the comparison; it has no checklist, so no open places. */
-function compareFacts(cause: string, symbol: SymbolOut, between: ReadonlySet<string>): RowFacts {
+function compareFacts(cause: string, symbol: SymbolOut, origin: Origin): RowFacts {
   return {
     cause,
     kind: symbol.kind,
     name: symbol.qualified_name,
     visibility: symbol.visibility,
     open: 0,
-    between: between.has(symbol.qualified_name),
+    between: origin.between.has(symbol.qualified_name),
+    from: fromOf(origin, cause, symbol),
   };
 }
 
-function plainRow(cause: PlainCause, symbol: SymbolOut, between: ReadonlySet<string>): CompareRow {
+function plainRow(cause: PlainCause, symbol: SymbolOut, origin: Origin): CompareRow {
   return {
     key: `${cause}:${symbol.id}`,
-    pills: [...causePill(cause), ...betweenPill(symbol, between)],
+    pills: [...causePill(cause), ...betweenPill(symbol, origin.between)],
     name: symbol.qualified_name,
     kind: symbol.kind,
     signature: symbol.signature,
     path: symbol.path,
     where: symbol.path,
-    facts: compareFacts(cause, symbol, between),
+    from: fromOf(origin, cause, symbol),
+    facts: compareFacts(cause, symbol, origin),
   };
 }
 
-function matchedRow(
-  kind: MatchedCause,
-  matched: MatchedOut,
-  between: ReadonlySet<string>,
-): CompareRow {
+function matchedRow(kind: MatchedCause, matched: MatchedOut, origin: Origin): CompareRow {
   const moved = kind === CAUSE_MOVED;
   return {
     key: `${kind}:${matched.target.id}`,
@@ -368,25 +383,30 @@ function matchedRow(
       ...(moved ? causePill(CAUSE_MOVED) : []),
       ...(matched.by_shape ? [BY_SHAPE_PILL] : []),
       ...reasonPills(matched.reasons),
-      ...betweenPill(matched.target, between),
+      ...betweenPill(matched.target, origin.between),
     ],
     name: matched.target.qualified_name,
     kind: matched.target.kind,
     signature: matched.target.signature,
     path: matched.target.path,
     where: moved ? `${matched.base.path}${MOVE_ARROW}${matched.target.path}` : matched.target.path,
-    facts: compareFacts(kind, matched.target, between),
+    from: fromOf(origin, kind, matched.target),
+    facts: compareFacts(kind, matched.target, origin),
   };
 }
 
 /** The rows of the list of the comparison, in the order of the mock: removed, changed, moved, new. */
 export function compareRows(answer: ChangeAnswer): CompareRow[] {
-  const between = new Set(answer.in_between ?? []);
+  const origin: Origin = {
+    between: new Set(answer.in_between ?? []),
+    names: answer.in_between_from ?? {},
+    newest: answer.target.snapshot,
+  };
   return [
-    ...answer.removed.items.map((symbol) => plainRow(CAUSE.removed, symbol, between)),
-    ...answer.changed.items.map((matched) => matchedRow(CAUSE.changed, matched, between)),
-    ...answer.moved.items.map((matched) => matchedRow(CAUSE_MOVED, matched, between)),
-    ...answer.added.items.map((symbol) => plainRow(CAUSE.added, symbol, between)),
+    ...answer.removed.items.map((symbol) => plainRow(CAUSE.removed, symbol, origin)),
+    ...answer.changed.items.map((matched) => matchedRow(CAUSE.changed, matched, origin)),
+    ...answer.moved.items.map((matched) => matchedRow(CAUSE_MOVED, matched, origin)),
+    ...answer.added.items.map((symbol) => plainRow(CAUSE.added, symbol, origin)),
   ];
 }
 

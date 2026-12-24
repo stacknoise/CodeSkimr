@@ -10,15 +10,14 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::compare::ScanListAnswer;
 use codeskimr_application::compare::{
-    CompareInput, ComparisonAnswer, ComparisonRequest, MetricsAnswer, MetricsInput, ScanDiffs,
-    change_sort,
+    CompareInput, ComparisonAnswer, MetricsAnswer, MetricsInput, ScanDiffs,
 };
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{CodeIndex, ProjectRepository};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_cli::{MetricsSide, change_markdown, metrics_markdown};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{Permission, ProjectId, SnapshotId};
+use codeskimr_domain::{Permission, ProjectId};
 use codeskimr_i18n::{DEFAULT_LANGUAGE, I18nError, Messages};
 use serde::{Deserialize, Serialize};
 
@@ -89,21 +88,7 @@ fn answer(
 ) -> Result<ComparisonAnswer, CodedError> {
     let project = ProjectId::new(input.project);
     ports.projects.project(project)?;
-    let comparison = ports.comparer.compare(&ComparisonRequest {
-        project,
-        base: input.base.map(SnapshotId::new),
-        target: input.target.map(SnapshotId::new),
-        more_targets: input.more_snapshots(),
-        only_in_between: input.only_in_between,
-        with_impact,
-        filter: input.change_filter()?,
-        window: None,
-        sort: input
-            .sort
-            .as_ref()
-            .map(|sort| change_sort(&sort.column, sort.descending))
-            .transpose()?,
-    })?;
+    let comparison = ports.comparer.compare(&input.request(with_impact)?)?;
     Ok(ComparisonAnswer::new(&comparison, None))
 }
 
