@@ -499,7 +499,7 @@ mod releases {
             )
             .unwrap();
         assert_eq!(snapshot_ids(&fixture, id), vec![snapshots[0]]);
-        assert!(releases(&fixture, id).is_empty());
+        assert_eq!(releases(&fixture, id).len(), 0);
     }
 
     #[test]
@@ -512,7 +512,7 @@ mod releases {
                 json!({ "project": id, "snapshot": snapshots[1] }),
             )
             .unwrap();
-        assert!(releases(&fixture, id).is_empty());
+        assert_eq!(releases(&fixture, id).len(), 0);
         let deleted = fixture
             .call(
                 "snapshots.delete",
