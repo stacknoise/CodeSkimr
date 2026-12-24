@@ -279,7 +279,7 @@ Ist der Git-Verlauf für das Projekt eingeschaltet und gelesen ([Projekte und Sc
 - **Zuletzt geändert:** wann ein Commit zuletzt die Zeilen des Mitglieds berührt hat.
 - **Änd. 12 M.:** wie viele Commits die Zeilen in den letzten 12 Monaten berührt haben.
 - **Verlauf:** ein kleines Säulenbild mit den Commits je Monat, links der älteste der letzten 12 Monate.
-- **Abschnitt „Git-Verlauf“ im Seitenpanel:** die letzten Änderungen mit Commit, Betreff, Autor und Alter. Der Knopf „Tickets“ öffnet die Liste der Tickets.
+- **Abschnitt „Git-Verlauf“ im Seitenpanel:** die letzten Änderungen mit Commit, Betreff, Autor und Alter und die Zeile „Hauptautor“: wer die meisten der heute vorhandenen Zeilen des Mitglieds geschrieben hat, mit dem Anteil in Prozent. Der Knopf „Tickets“ öffnet die Liste der Tickets.
 
 ![Die Mitglieder-Tabelle des Explorers mit den Spalten Zuletzt geändert, Änderungen und Verlauf](../../screenshots/git-history/git-history-columns-petrol.png)
 
@@ -287,6 +287,7 @@ Ist der Git-Verlauf für das Projekt eingeschaltet und gelesen ([Projekte und Sc
 
 - Ein Klick auf den Kopf einer der drei Spalten sortiert die Tabelle; die Spalte „Verlauf“ sortiert nach der jüngsten Aktivität.
 - Die Spalten lassen sich wie alle Spalten über das Zahnrad ein- und ausblenden.
+- Der Hauptautor stammt aus `git blame` und wird gerechnet, wenn Sie ein Mitglied auswählen, nicht beim Scan; beim ersten Mal für eine Datei kann das einige Sekunden dauern. Zeilen, die älter sind als die Tiefe des Verlaufs, und Zeilen von Bots zählen für keine Person und senken den Anteil. `.mailmap` wird beachtet, die Ignorierliste `.git-blame-ignore-revs` noch nicht: Eine Zeile, die nur umformatiert wurde, wird der Person zugerechnet, die umformatiert hat. Ist eine Datei zu groß oder dauert die Berechnung zu lange (mehr als 10 Sekunden), sagt das Panel es, statt zu raten. Eine Zuordnung beweist nichts: Autorenfelder eines Repositorys lassen sich fälschen.
 - Der Autor erscheint so, wie es der Reiter „Git-Verlauf“ des Projekts einstellt: als Name, Kürzel oder Pseudonym. REST, MCP und die Konsole zeigen nie Namen, es sei denn, das Projekt erlaubt es ausdrücklich.
 - Der Bildschirm „Tickets“ nennt je Nummer den Betreff des ältesten Commits als Titel, wie viele Commits, Dateien und Personen dazugehören und wann der letzte Commit war. Bei Personen steht nur die Zahl, nie ein Name; zeigt das Projekt keine Autoren, steht dort ein Strich. Am Ende der Liste steht die Zahl der Commits ohne Ticketnummer.
 - Im Bildschirm „Tickets“ schränkt das Suchfeld die Liste auf Nummern ein, die den Text enthalten; das Auswahlfeld „Zeitraum“ zeigt nur Tickets, deren letzter Commit höchstens so lange her ist (1, 3 oder 12 Monate zu je 30 Tagen). Ein Klick auf eine Nummer zeigt die Commits mit dieser Nummer. Der Knopf „12 im Tracker öffnen“ erscheint nur, wenn das Projekt eine Link-Vorlage hat, und öffnet die Adresse in einem neuen Fenster.

@@ -49,7 +49,7 @@ Blueprint section 7 and ADR 0253 and 0258 say that CodeSkimr loads Git with the 
 
 ## Addendum 2026-12-24: the main author by blame (package 3d)
 
-Status of this addendum: proposed (the coordinator proposes it; Anton accepts it by card). Label `blueprint-change`, `security-sensitive`, `new-dependency`. The measurement is in the project files (24.12.: `gix` blame needs about 0.04 s for a typical file, about 1 s and 210 MB for a file of 8000 lines with a long history; a whole large project needs minutes).
+Status of this addendum: accepted (Anton, 2026-12-24, by card). Label `blueprint-change`, `security-sensitive`, `new-dependency`. The measurement is in the project files (24.12.: `gix` blame needs about 0.04 s for a typical file, about 1 s and 210 MB for a file of 8000 lines with a long history; a whole large project needs minutes).
 
 - **Never in the scan.** The blame of a file is computed when someone asks for it (the explorer opens the file, or a report of a module needs it) and stored in the project database (tables `git_blame_files` and `git_blame_hunks`) until the head of the repository moves or the depth of the history is changed. "Delete history" empties both tables. The project keeps the 2000 newest blames.
 - **Read with `gix` only** (feature `blame` of `gix`, which adds the crate `gix-blame`, and feature `mailmap`, which adds `gix-mailmap`; both are part of the gitoxide project that is used already). No `git` program is started.

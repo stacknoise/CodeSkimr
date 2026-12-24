@@ -9,7 +9,8 @@ import { Pill } from "../../shared/ui/Pill";
 import { PROJECT_TAB } from "../projects/consts";
 import { ago, count } from "../projects/format";
 import { selectProject } from "../projects/page";
-import { GIT_AUTHOR_SEPARATOR, GIT_HASH_SHOWN } from "./consts";
+import { GIT_AUTHOR_SEPARATOR, GIT_BLAME_READY, GIT_HASH_SHOWN } from "./consts";
+import { createSymbolBlame, type SymbolBlame } from "./symbolBlame";
 import { createSymbolHistory, type SymbolCommit, type SymbolPlace } from "./symbolCommits";
 import styles from "./SymbolHistory.module.css";
 
@@ -30,8 +31,36 @@ function CommitRow(props: { commit: SymbolCommit }) {
   );
 }
 
-/** The summary facts: when it changed last and how often. */
-function Summary(props: { latest: SymbolCommit; total: number; more: boolean }) {
+/** The words for the main author: the name and the share, or why there is none. */
+function authorText(blame: SymbolBlame): string {
+  if (blame.state === GIT_BLAME_READY) {
+    const main = blame.main;
+    if (main !== null && main.author !== null) {
+      return t(I18N_KEYS.EXPLORER_GIT_AUTHOR_SHARE, { name: main.author, share: main.share });
+    }
+    return t(
+      main !== null && main.share > 0
+        ? I18N_KEYS.EXPLORER_GIT_AUTHOR_HIDDEN
+        : I18N_KEYS.EXPLORER_GIT_AUTHOR_NONE,
+    );
+  }
+  const reasons = {
+    too_big: I18N_KEYS.EXPLORER_GIT_AUTHOR_TOO_BIG,
+    too_slow: I18N_KEYS.EXPLORER_GIT_AUTHOR_TOO_SLOW,
+    busy: I18N_KEYS.EXPLORER_GIT_AUTHOR_BUSY,
+    unavailable: I18N_KEYS.EXPLORER_GIT_AUTHOR_UNAVAILABLE,
+    off: I18N_KEYS.EXPLORER_GIT_AUTHOR_UNAVAILABLE,
+  } as const;
+  return t(reasons[blame.state]);
+}
+
+/** The summary facts: when it changed last, how often and, once it is known, who wrote most of it. */
+function Summary(props: {
+  latest: SymbolCommit;
+  total: number;
+  more: boolean;
+  blame: SymbolBlame | null | undefined;
+}) {
   const items = () => [
     {
       label: t(I18N_KEYS.EXPLORER_GIT_LAST),
@@ -44,6 +73,9 @@ function Summary(props: { latest: SymbolCommit; total: number; more: boolean }) 
         { count: count(props.total, currentLanguage()) },
       ),
     },
+    ...(props.blame
+      ? [{ label: t(I18N_KEYS.EXPLORER_GIT_AUTHOR), value: authorText(props.blame) }]
+      : []),
   ];
   return <Facts items={items()} />;
 }
@@ -71,6 +103,7 @@ function Off(props: { project: number }) {
  * panel says so, and while the answer is on its way (or failed) it shows nothing. */
 export function SymbolHistory(props: { place: SymbolPlace }) {
   const history = createSymbolHistory(() => props.place);
+  const blame = createSymbolBlame(() => props.place);
   return (
     <Show when={history()}>
       {(found) => (
@@ -86,7 +119,12 @@ export function SymbolHistory(props: { place: SymbolPlace }) {
             >
               {(latest) => (
                 <>
-                  <Summary latest={latest()} total={found().total} more={found().more} />
+                  <Summary
+                    latest={latest()}
+                    total={found().total}
+                    more={found().more}
+                    blame={blame()}
+                  />
                   <ul class={styles.list}>
                     <For each={found().latest}>{(commit) => <CommitRow commit={commit} />}</For>
                   </ul>

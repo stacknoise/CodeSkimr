@@ -409,6 +409,10 @@ export const NO_LANGUAGE = "";
 
 /** The command that lists the commits of a file, or of the lines of a symbol in it. */
 export const GIT_FILE_COMMAND = "git_history.file";
+/** The command that names the main author of a file and of its symbols. */
+export const GIT_BLAME_COMMAND = "git_history.blame";
+/** The id the panel gives its one symbol in a call of that command. */
+export const GIT_BLAME_SYMBOL_ID = 1;
 /** How many commits are asked for to count the changes of a symbol (the most the command gives). */
 export const GIT_HISTORY_READ_LIMIT = 500;
 /** How many of the newest commits the panel lists. */
@@ -431,3 +435,6 @@ export const TREND_WEIGHT_STEP = 1;
 export const GIT_KEY = "-git";
 /** Separates the months in the label of the trend. */
 export const TREND_JOIN = ", ";
+
+/** The state of a blame answer that carries a main author. */
+export const GIT_BLAME_READY = "ready";
