@@ -87,7 +87,7 @@ fn setting_out(value: ArchitectureWrite) -> ArchitectureSettingOut {
 }
 
 /// The descriptor of a command of the setting; the titles belong to the id.
-const fn setting_descriptor(
+pub(crate) const fn setting_descriptor(
     (id, title, description): (&'static str, &'static str, &'static str),
     permission: Permission,
 ) -> CommandDescriptor {

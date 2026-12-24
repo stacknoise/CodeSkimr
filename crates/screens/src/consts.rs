@@ -250,6 +250,41 @@ pub const ARCHITECTURE_SETTINGS_SET_DESCRIPTION: &str =
 /// Version of the answers of the commands of the setting `architecture.agent_write`.
 pub const ARCHITECTURE_SCHEMA: u32 = 1;
 
+/// Id of the command `explain_agents.settings_get` (ADR 0292).
+pub const EXPLAIN_AGENTS_SETTINGS_GET: &str = "explain_agents.settings_get";
+/// Title key of `explain_agents.settings_get`.
+pub const EXPLAIN_AGENTS_SETTINGS_GET_TITLE: &str = i18n::COMMAND_EXPLAIN_AGENTS_SETTINGS_GET_TITLE;
+/// Description key of `explain_agents.settings_get`.
+pub const EXPLAIN_AGENTS_SETTINGS_GET_DESCRIPTION: &str =
+    i18n::COMMAND_EXPLAIN_AGENTS_SETTINGS_GET_DESCRIPTION;
+/// Id of the command `explain_agents.settings_set` (ADR 0292).
+pub const EXPLAIN_AGENTS_SETTINGS_SET: &str = "explain_agents.settings_set";
+/// Title key of `explain_agents.settings_set`.
+pub const EXPLAIN_AGENTS_SETTINGS_SET_TITLE: &str = i18n::COMMAND_EXPLAIN_AGENTS_SETTINGS_SET_TITLE;
+/// Description key of `explain_agents.settings_set`.
+pub const EXPLAIN_AGENTS_SETTINGS_SET_DESCRIPTION: &str =
+    i18n::COMMAND_EXPLAIN_AGENTS_SETTINGS_SET_DESCRIPTION;
+/// Id of the command `explain_agents.get` (ADR 0292).
+pub const EXPLAIN_AGENTS_GET: &str = "explain_agents.get";
+/// Title key of `explain_agents.get`.
+pub const EXPLAIN_AGENTS_GET_TITLE: &str = i18n::COMMAND_EXPLAIN_AGENTS_GET_TITLE;
+/// Description key of `explain_agents.get`.
+pub const EXPLAIN_AGENTS_GET_DESCRIPTION: &str = i18n::COMMAND_EXPLAIN_AGENTS_GET_DESCRIPTION;
+/// Id of the command `explain_agents.delete` (ADR 0292).
+pub const EXPLAIN_AGENTS_DELETE: &str = "explain_agents.delete";
+/// Title key of `explain_agents.delete`.
+pub const EXPLAIN_AGENTS_DELETE_TITLE: &str = i18n::COMMAND_EXPLAIN_AGENTS_DELETE_TITLE;
+/// Description key of `explain_agents.delete`.
+pub const EXPLAIN_AGENTS_DELETE_DESCRIPTION: &str = i18n::COMMAND_EXPLAIN_AGENTS_DELETE_DESCRIPTION;
+/// Version of the answers of the commands of the explanations that agents write.
+pub const EXPLAIN_AGENTS_SCHEMA: u32 = 1;
+/// The word of a symbol without an explanation of an agent.
+pub const EXPLAIN_AGENTS_STATE_MISSING: &str = "missing";
+/// The word of a symbol whose explanation of an agent is outdated.
+pub const EXPLAIN_AGENTS_STATE_OUTDATED: &str = "outdated";
+/// The word of a symbol whose explanation of an agent is current.
+pub const EXPLAIN_AGENTS_STATE_CURRENT: &str = "current";
+
 /// What stands between the number of a line and the line in the text that is sent as pseudocode
 /// input.
 pub const NUMBER_SEPARATOR: &str = ": ";

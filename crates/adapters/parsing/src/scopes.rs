@@ -15,6 +15,10 @@ pub struct RawDeclaration {
     pub declared_type: Option<String>,
     /// The callable whose call result initialises it, if the syntax says so (ADR 0231).
     pub declared_call: Option<String>,
+    /// The type of the elements, if the declared type holds several (`Entry` in `List<Entry>`).
+    pub declared_element: Option<String>,
+    /// The variable whose element type this one takes (`foreach`, lambda parameter; ADR 0293).
+    pub element_of: Option<String>,
     /// Byte offset of the name.
     pub at: usize,
     /// Byte offset from which a local variable is visible: where its initial value ends, so the
@@ -67,6 +71,8 @@ pub struct Declared<'a> {
     pub type_name: Option<&'a str>,
     /// The callable whose call result it holds, if the syntax names one (ADR 0231).
     pub call: Option<&'a str>,
+    /// The type of its elements, if the declared type holds several (ADR 0293).
+    pub element: Option<&'a str>,
     /// Whether the name is a local variable or parameter.
     pub local: bool,
     /// Byte offset of the declared name.
@@ -95,6 +101,12 @@ impl Scopes {
             }
             if kept.declared_call.is_none() {
                 kept.declared_call = declaration.declared_call;
+            }
+            if kept.declared_element.is_none() {
+                kept.declared_element = declaration.declared_element;
+            }
+            if kept.element_of.is_none() {
+                kept.element_of = declaration.element_of;
             }
         }
         let declarations = unique
@@ -172,11 +184,24 @@ impl Scopes {
             .filter(|found| found.raw.name == name && found.scope.contains(&at) && accept(found))
             .min_by_key(|found| (found.scope.len(), usize::MAX - found.raw.at))
             .map(|found| Declared {
-                type_name: found.raw.declared_type.as_deref(),
+                type_name: found
+                    .raw
+                    .declared_type
+                    .as_deref()
+                    .or_else(|| self.element_type_of(&found.raw)),
                 call: found.raw.declared_call.as_deref(),
+                element: found.raw.declared_element.as_deref(),
                 local: found.raw.local,
                 at: found.raw.at,
             })
+    }
+
+    /// The type that a local takes from the elements of the variable it names (`foreach`, a lambda
+    /// given to a method of that variable): the element type of the declaration that variable has
+    /// where the local is declared (ADR 0293).
+    fn element_type_of(&self, local: &RawDeclaration) -> Option<&str> {
+        let source = local.element_of.as_deref()?;
+        self.find(source, local.at)?.element
     }
 }
 
