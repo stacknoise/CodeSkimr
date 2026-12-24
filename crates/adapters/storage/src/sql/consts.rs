@@ -781,7 +781,9 @@ pub const GIT_COMMITS_WITHOUT_TICKET: &str = "SELECT COUNT(*) FROM git_commits c
 /// The number of stored authors.
 pub const GIT_AUTHOR_COUNT: &str = "SELECT COUNT(*) FROM git_authors";
 /// Deletes everything the Git history stored; the order keeps the foreign keys satisfied.
-pub const GIT_HISTORY_DELETE: [&str; 4] = [
+pub const GIT_HISTORY_DELETE: [&str; 6] = [
+    "DELETE FROM git_blame_hunks",
+    "DELETE FROM git_blame_files",
     "DELETE FROM git_tickets",
     "DELETE FROM git_file_changes",
     "DELETE FROM git_commits",
@@ -1715,3 +1717,18 @@ pub const GIT_TICKET_RANGES: &str = "SELECT f.path, f.commit_hash, f.ranges FROM
 /// The files a commit changed: commit hash.
 pub const GIT_COMMIT_CHANGES: &str =
     "SELECT path, added, removed FROM git_file_changes WHERE commit_hash = ?1 ORDER BY path";
+
+/// Removes the stored blame of a file: path.
+pub const GIT_BLAME_DELETE: &str = "DELETE FROM git_blame_files WHERE path = ?1";
+/// Stores the blame of a file: path, head, lines, time.
+pub const GIT_BLAME_FILE_INSERT: &str =
+    "INSERT INTO git_blame_files (path, head, lines, blamed) VALUES (?1, ?2, ?3, ?4)";
+/// Stores a run of lines: path, first line, lines, author key (null if no person counts).
+pub const GIT_BLAME_HUNK_INSERT: &str =
+    "INSERT INTO git_blame_hunks (path, first_line, lines, author_key) VALUES (?1, ?2, ?3, ?4)";
+/// Keeps the newest blames and removes the rest: how many to keep.
+pub const GIT_BLAME_TRIM: &str = "DELETE FROM git_blame_files WHERE path NOT IN (SELECT path FROM git_blame_files ORDER BY blamed DESC, path LIMIT ?1)";
+/// The stored blame of a file: path.
+pub const GIT_BLAME_FILE_SELECT: &str = "SELECT head, lines FROM git_blame_files WHERE path = ?1";
+/// The runs of lines of a stored blame with the author: path.
+pub const GIT_BLAME_HUNKS_SELECT: &str = "SELECT h.first_line, h.lines, a.pseudonym, a.display_name FROM git_blame_hunks h LEFT JOIN git_authors a ON a.key = h.author_key WHERE h.path = ?1 ORDER BY h.first_line";

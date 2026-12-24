@@ -68,6 +68,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0062_git_ticket_settings.sql"),
     include_str!("../migrations/0063_generic_arity.sql"),
     include_str!("../migrations/0064_layer_level.sql"),
+    include_str!("../migrations/0065_git_blame.sql"),
 ];
 
 /// The value of `layers.level` for a layer in the side lane (ADR 0280); row numbers start at 1.
@@ -532,3 +533,6 @@ pub const TICKET_LIST_SEPARATOR: char = ' ';
 
 /// Separates the ticket patterns in the stored text.
 pub const TICKET_PATTERN_SEPARATOR: char = '\n';
+
+/// How many stored blames a project keeps; past it the oldest go (ADR 0263, package 3d).
+pub const GIT_BLAME_FILES_KEPT: i64 = 2_000;

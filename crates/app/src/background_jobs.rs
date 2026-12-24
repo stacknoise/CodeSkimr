@@ -8,6 +8,7 @@ use std::sync::Arc;
 use codeskimr_application::activity::Activity;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::Registry;
+use codeskimr_screens::git_history_blame::GitBlamePorts;
 use codeskimr_screens::git_history_import::GitImportPorts;
 use codeskimr_storage::SqliteStore;
 
@@ -28,13 +29,26 @@ pub(crate) fn register(
     activity: &Activity,
 ) -> Result<(), CodedError> {
     crate::sweep_jobs::show_sweeps(store, activity.clone());
-    let reader = FolderHistory::new(store.clone(), ProjectRoots::new(locations));
+    let reader = Arc::new(FolderHistory::new(
+        store.clone(),
+        ProjectRoots::new(locations),
+    ));
+    codeskimr_screens::register_git_blame(
+        registry,
+        Arc::new(GitBlamePorts {
+            projects: store.clone(),
+            store: store.clone(),
+            reader: reader.clone(),
+            clock: Arc::new(SystemClock),
+            state: Arc::default(),
+        }),
+    )?;
     codeskimr_screens::register_git_import(
         registry,
         Arc::new(GitImportPorts {
             projects: store.clone(),
             store: store.clone(),
-            reader: Arc::new(reader),
+            reader,
             activity: activity.clone(),
             clock: Arc::new(SystemClock),
             running: Arc::default(),

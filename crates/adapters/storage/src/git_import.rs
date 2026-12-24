@@ -18,7 +18,7 @@ use crate::error::{StorageError, StorageResult};
 use crate::sql;
 
 /// The salt of the project as the key of the hash.
-fn salt(tx: &Transaction<'_>) -> StorageResult<[u8; blake3::KEY_LEN]> {
+pub(crate) fn salt(tx: &Transaction<'_>) -> StorageResult<[u8; blake3::KEY_LEN]> {
     tx.execute(sql::GIT_SALT_ENSURE, [])?;
     let stored: Vec<u8> = tx.query_row(sql::GIT_SALT_SELECT, [], |row| row.get(0))?;
     stored.try_into().map_err(|_| StorageError::OutOfRange)
@@ -50,17 +50,16 @@ fn pseudonym(tx: &Transaction<'_>, key: &str) -> StorageResult<String> {
     }
 }
 
-/// Makes sure the author of `commit` is stored and returns the key.
-fn ensure_author(
+/// Makes sure the author with `email` and `name` is stored and returns the key.
+pub(crate) fn ensure_author(
     tx: &Transaction<'_>,
     salt: &[u8; blake3::KEY_LEN],
-    commit: &GitCommitRead,
+    (email, name): (&str, &str),
     keep_names: bool,
     known: &mut HashSet<String>,
 ) -> StorageResult<String> {
-    let key = author_key(salt, &commit.author_email);
-    let name =
-        (keep_names && !commit.author_name.is_empty()).then_some(commit.author_name.as_str());
+    let key = author_key(salt, email);
+    let name = (keep_names && !name.is_empty()).then_some(name);
     if known.insert(key.clone()) {
         let name_of_pseudonym = pseudonym(tx, &key)?;
         tx.execute(
@@ -105,7 +104,8 @@ pub(crate) fn import(
     let mut known = HashSet::new();
     let mut added: u64 = 0;
     for commit in commits {
-        let key = ensure_author(tx, &salt, commit, keep_names, &mut known)?;
+        let identity = (commit.author_email.as_str(), commit.author_name.as_str());
+        let key = ensure_author(tx, &salt, identity, keep_names, &mut known)?;
         let hash = commit.hash.as_str();
         let new = tx.execute(
             sql::GIT_COMMIT_INSERT,

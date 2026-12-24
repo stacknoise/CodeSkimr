@@ -1,8 +1,9 @@
 //! The settings and the stored data of the Git history of a project (ADR 0263).
 
 use codeskimr_domain::{
-    GitCommitRead, GitHistoryCounts, GitHistorySettings, GitTicketSettings, ProjectId,
-    StoredCommit, StoredFileCommit, StoredTicket, StoredTicketRanges,
+    CommitHash, GitBlameFailure, GitBlameRead, GitCommitRead, GitHistoryCounts, GitHistorySettings,
+    GitTicketSettings, ProjectId, StoredBlame, StoredCommit, StoredFileCommit, StoredTicket,
+    StoredTicketRanges,
 };
 
 use crate::error::CodedError;
@@ -126,6 +127,27 @@ pub trait GitHistoryStore: Send + Sync {
         ticket: &str,
         limit: u32,
     ) -> Result<Vec<StoredTicketRanges>, CodedError>;
+
+    /// Stores the blame of the file `path` in place of an older one, blamed at time `now`. The
+    /// authors are stored like those of commits: as keys, the name only while names are kept. The
+    /// store keeps the newest blames of a project and removes the oldest past a limit.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
+    fn store_git_blame(
+        &self,
+        project: ProjectId,
+        path: &str,
+        read: &GitBlameRead,
+        now: i64,
+    ) -> Result<(), CodedError>;
+
+    /// The stored blame of the file `path`; `None` if the file was not blamed. Authors come as
+    /// pseudonym and, where stored, name.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
+    fn git_blame(&self, project: ProjectId, path: &str) -> Result<Option<StoredBlame>, CodedError>;
 }
 
 /// How a reading of the history ended.
@@ -153,4 +175,29 @@ pub trait GitHistoryReader: Send + Sync {
         since: i64,
         sink: &mut dyn FnMut(Vec<GitCommitRead>) -> Result<(), CodedError>,
     ) -> Result<HistoryRead, CodedError>;
+}
+
+/// Blames files of the repository of a project (adapter: `codeskimr_app`, which reads with `gix`,
+/// ADR 0263).
+pub trait GitBlameReader: Send + Sync {
+    /// The blame of `path` at the head of the repository of the project, looking back no further
+    /// than `since` (seconds since the Unix epoch). The authors come as written in the
+    /// repository, after `.mailmap`; no person counts for a bot or a line older than `since`.
+    ///
+    /// # Errors
+    /// `PRJ-101` if the project has no folder that can be read, `PRJ-201` if it does not exist.
+    /// The inner error says why a file has no blame (a limit, or no such file).
+    fn blame(
+        &self,
+        project: ProjectId,
+        path: &str,
+        since: i64,
+    ) -> Result<Result<GitBlameRead, GitBlameFailure>, CodedError>;
+
+    /// The commit the repository of the project stands at; `None` if the folder has no repository
+    /// that may be read. It tells whether a stored blame is still the one of today.
+    ///
+    /// # Errors
+    /// `PRJ-101` if the project has no folder that can be read, `PRJ-201` if it does not exist.
+    fn head(&self, project: ProjectId) -> Result<Option<CommitHash>, CodedError>;
 }

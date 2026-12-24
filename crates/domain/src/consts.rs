@@ -223,6 +223,12 @@ pub const AUTHOR_DISPLAY_NAME: &str = "name";
 pub const GIT_DEPTH_STANDARD_MONTHS: u32 = 12;
 /// The largest depth that can be chosen in months; "everything" is chosen on its own.
 pub const GIT_DEPTH_MAX_MONTHS: u32 = 600;
+/// The name of a blame author in its `Debug` text, which shows no person (ADR 0263).
+pub const GIT_BLAME_AUTHOR_DEBUG_NAME: &str = "GitBlameAuthor";
+/// The name of a read blame in its `Debug` text.
+pub const GIT_BLAME_DEBUG_NAME: &str = "GitBlameRead";
+/// The field of the number of hunks in that text.
+pub const GIT_BLAME_DEBUG_HUNKS: &str = "hunks";
 /// The name of a read commit in its `Debug` text, which shows no person (ADR 0263).
 pub const GIT_COMMIT_DEBUG_NAME: &str = "GitCommitRead";
 /// The field of the commit hash in that text.

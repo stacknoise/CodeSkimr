@@ -7,8 +7,9 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::GitHistoryStore;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    AuthorDisplay, GIT_DEPTH_MAX_MONTHS, GitCommitRead, GitHistoryCounts, GitHistorySettings,
-    GitTicketSettings, ProjectId, StoredCommit, StoredFileCommit, StoredTicket, StoredTicketRanges,
+    AuthorDisplay, GIT_DEPTH_MAX_MONTHS, GitBlameRead, GitCommitRead, GitHistoryCounts,
+    GitHistorySettings, GitTicketSettings, ProjectId, StoredBlame, StoredCommit, StoredFileCommit,
+    StoredTicket, StoredTicketRanges,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
@@ -17,6 +18,7 @@ use crate::consts::{
     SETTING_GIT_DEPTH, SETTING_GIT_DISPLAY, SETTING_GIT_ENABLED, SETTING_GIT_NAMES_OUT,
 };
 use crate::error::StorageResult;
+use crate::git_blame::{blame, store_blame};
 use crate::git_import::import;
 use crate::git_query::{file_commits, ticket_commits, ticket_ranges, tickets};
 use crate::git_ticket_settings;
@@ -235,6 +237,29 @@ impl GitHistoryStore for ProjectDb {
         self.read(|conn| {
             load_project(conn, project)?;
             ticket_ranges(conn, ticket, limit)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn store_git_blame(
+        &self,
+        project: ProjectId,
+        path: &str,
+        read: &GitBlameRead,
+        now: i64,
+    ) -> Result<(), CodedError> {
+        self.write(|tx| {
+            load_project(tx, project)?;
+            let keep_names = load_settings(tx)?.display.keeps_names();
+            store_blame(tx, path, read, keep_names, now)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn git_blame(&self, project: ProjectId, path: &str) -> Result<Option<StoredBlame>, CodedError> {
+        self.read(|conn| {
+            load_project(conn, project)?;
+            blame(conn, path)
         })
         .map_err(CodedError::from)
     }

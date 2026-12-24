@@ -46,3 +46,15 @@ Blueprint section 7 and ADR 0253 and 0258 say that CodeSkimr loads Git with the 
 - The editor extension (ADR 0261) profits from branch and commit at once.
 - The depth of a clone decides how far back the history goes. Package 2 checks how the loader fetches today (depth 1 for the sparse clones of ADR 0258) and keeps that behaviour for projects with the switch off.
 - A shallow clone of the user gives only the history it has; the screens say "Verlauf beginnt am …".
+
+## Addendum 2026-12-24: the main author by blame (package 3d)
+
+Status of this addendum: proposed (the coordinator proposes it; Anton accepts it by card). Label `blueprint-change`, `security-sensitive`, `new-dependency`. The measurement is in the project files (24.12.: `gix` blame needs about 0.04 s for a typical file, about 1 s and 210 MB for a file of 8000 lines with a long history; a whole large project needs minutes).
+
+- **Never in the scan.** The blame of a file is computed when someone asks for it (the explorer opens the file, or a report of a module needs it) and stored in the project database (tables `git_blame_files` and `git_blame_hunks`) until the head of the repository moves. "Delete history" empties both tables. The project keeps the 2000 newest blames.
+- **Read with `gix` only** (feature `blame` of `gix`, which adds the crate `gix-blame`, and feature `mailmap`, which adds `gix-mailmap`; both are part of the gitoxide project that is used already). No `git` program is started.
+- **Limits (blueprint S-07, fixed, ADR 0221):** 10 seconds for one blame and no object bigger than 1 MiB. The check runs at every object that the library reads (the object store is wrapped), so the limit also ends a slow disk or a hostile pack. When a limit ends the blame, the result is discarded and the screen says "too big" or "too slow"; a value is never guessed and a partial blame is never shown. A file whose blame failed is not tried again until the head moves. One blame runs at a time. `.mailmap` is read from the folder as a plain file of at most 256 KiB.
+- **Depth.** The blame looks back as far as the depth of the history (12 months by default). Lines that stem from an older commit, and lines of bots, have no author: they count in the denominator of the share and for no person. A commit with a forged old date hides what lies behind it, as with the import. With the depth "all" the whole history is walked, bounded by the 10 seconds.
+- **Not applied yet:** the ignore list `.git-blame-ignore-revs` (the library cannot), and the filter of collective commits over 30 files. The main author is therefore the author of the line as the history has it today; the manual says so.
+- **Privacy.** The answer names one person for a file and one for each symbol, as the project shows authors (point 8). There is no list of all authors and no ranking. REST, MCP, CLI and exports carry the pseudonym; a name only for the screen or with "Namen in Exporten und MCP erlauben". An address is stored as the keyed hash of point 12 a, never as text, and the canary suite (point 12 j) covers the command.
+

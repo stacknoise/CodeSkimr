@@ -12,10 +12,12 @@ use std::path::Path;
 use std::sync::Arc;
 
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{GitHistoryReader, HistoryRead, ProjectRepository};
+use codeskimr_application::ports::{
+    GitBlameReader, GitHistoryReader, HistoryRead, ProjectRepository,
+};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{GitCommitRead, ProjectId};
-use codeskimr_source::{HistoryEnd, read_history};
+use codeskimr_domain::{CommitHash, GitBlameFailure, GitBlameRead, GitCommitRead, ProjectId};
+use codeskimr_source::{HistoryEnd, blame_file, head_of, read_history};
 
 use crate::consts::{MAX_GIT_PATH_CHARS, MAX_GIT_SUBJECT_CHARS};
 use crate::project_roots::ProjectRoots;
@@ -82,6 +84,25 @@ impl GitHistoryReader for FolderHistory {
         let project = self.projects.project(project)?;
         let folder = self.roots.of_checked(&project)?;
         read_folder(Path::new(folder.as_str()), since, sink)
+    }
+}
+
+impl GitBlameReader for FolderHistory {
+    fn blame(
+        &self,
+        project: ProjectId,
+        path: &str,
+        since: i64,
+    ) -> Result<Result<GitBlameRead, GitBlameFailure>, CodedError> {
+        let project = self.projects.project(project)?;
+        let folder = self.roots.of_checked(&project)?;
+        Ok(blame_file(Path::new(folder.as_str()), path, since))
+    }
+
+    fn head(&self, project: ProjectId) -> Result<Option<CommitHash>, CodedError> {
+        let project = self.projects.project(project)?;
+        let folder = self.roots.of_checked(&project)?;
+        Ok(head_of(Path::new(folder.as_str())))
     }
 }
 
