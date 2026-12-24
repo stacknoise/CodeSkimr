@@ -1,0 +1,40 @@
+# The check `pr-title` (required in the ruleset, the name must not change). It has its own workflow so that
+# a rename of the pull request, or a new description, re-checks only the title and does not stop and
+# restart the whole run of ci.yml (its concurrency group would cancel it).
+name: pr-title
+
+on:
+  pull_request:
+    # edited: re-check the PR title after a rename (pr-title would stay red otherwise).
+    types: [opened, synchronize, reopened, edited]
+  # Skipped in the merge queue (counts as passed), as before in ci.yml; the job still answers there.
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pr-title:
+    name: pr-title
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    steps:
+      # Conventional Commits, because the squash-merged PR title becomes the commit (CLAUDE.md rule 3).
+      - uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
+        with:
+          types: |
+            feat
+            fix
+            refactor
+            test
+            docs
+            chore
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

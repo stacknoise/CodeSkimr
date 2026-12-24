@@ -118,6 +118,12 @@ clap = { version = "4", default-features = false, features = ["std", "help", "us
 [profile.release]
 strip = "symbols"
 
+# Test and debug builds: the libraries of others (SQLite, tree-sitter and its grammars, ...) are built
+# with optimisation, the crates of this workspace are not. Scans in the tests run 2.5 to 3 times faster
+# (the `test` and `e2e` jobs of the CI were the longest by far); the libraries are built once and cached.
+[profile.dev.package."*"]
+opt-level = 2
+
 # Binding rules from blueprint section 3 and 17.3. Thresholds live in clippy.toml.
 [workspace.lints.rust]
 missing_docs = "deny"
