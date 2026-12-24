@@ -29,12 +29,12 @@ struct ModulesAnswer {
     modules: Vec<ModuleRow>,
     /// The rings among all modules, at most `limit` of them, each cut at `limit` entries per list
     /// and with the dependencies that end it.
-    cycles: Vec<CycleView>,
+    cycles: Vec<Ring<Resolution>>,
     /// How many rings there are, also those that `cycles` leaves out.
     cycles_total: usize,
     /// The rings that only probable references close (the resolver is not sure about the
     /// dependencies in `unsure`); no ring of `cycles` is repeated. Cut like `cycles`.
-    possible_cycles: Vec<PossibleCycleView>,
+    possible_cycles: Vec<Ring<Unsure>>,
     /// How many such rings there are, also those that `possible_cycles` leaves out.
     possible_cycles_total: usize,
     /// The dependencies against the layering among all modules, at most `limit` of them.
@@ -65,63 +65,59 @@ struct RingLists {
     edges_total: usize,
 }
 
-/// The lists of a ring cut at the limit, with the list `listed` that its kind adds and its size.
-fn ring_parts(
-    ring: (Vec<String>, Vec<EdgeOut>, Vec<EdgeOut>),
-    limit: usize,
-) -> (RingLists, Vec<EdgeOut>, usize) {
-    let (modules, modules_total) = cut(ring.0, limit);
-    let (edges, edges_total) = cut(ring.1, limit);
-    let (listed, listed_total) = cut(ring.2, limit);
+/// The dependencies that end a ring, cut at the limit.
+#[derive(Serialize)]
+struct Resolution {
+    resolution: Vec<EdgeOut>,
+    /// How many dependencies the resolution has.
+    resolution_total: usize,
+}
+
+/// The dependencies of a possible ring that no certain reference shows, cut at the limit.
+#[derive(Serialize)]
+struct Unsure {
+    unsure: Vec<EdgeOut>,
+    /// How many dependencies of the ring no certain reference shows.
+    unsure_total: usize,
+}
+
+/// A ring: its lists cut at the limit and what its kind adds.
+#[derive(Serialize)]
+struct Ring<K: Serialize> {
+    #[serde(flatten)]
+    lists: RingLists,
+    #[serde(flatten)]
+    kind: K,
+}
+
+fn ring<K: Serialize>(modules: Vec<String>, edges: Vec<EdgeOut>, limit: usize, kind: K) -> Ring<K> {
+    let (modules, modules_total) = cut(modules, limit);
+    let (edges, edges_total) = cut(edges, limit);
     let lists = RingLists {
         modules,
         modules_total,
         edges,
         edges_total,
     };
-    (lists, listed, listed_total)
+    Ring { lists, kind }
 }
 
-/// A ring with the dependencies that end it, all cut at the limit.
-#[derive(Serialize)]
-struct CycleView {
-    #[serde(flatten)]
-    ring: RingLists,
-    resolution: Vec<EdgeOut>,
-    /// How many dependencies the resolution has.
-    resolution_total: usize,
+fn cycle_view(cycle: CycleOut, limit: usize) -> Ring<Resolution> {
+    let (resolution, resolution_total) = cut(cycle.resolution, limit);
+    let kind = Resolution {
+        resolution,
+        resolution_total,
+    };
+    ring(cycle.modules, cycle.edges, limit, kind)
 }
 
-impl CycleView {
-    fn of(cycle: CycleOut, limit: usize) -> Self {
-        let parts = ring_parts((cycle.modules, cycle.edges, cycle.resolution), limit);
-        Self {
-            ring: parts.0,
-            resolution: parts.1,
-            resolution_total: parts.2,
-        }
-    }
-}
-
-/// A ring of probable references with its lists cut at the limit.
-#[derive(Serialize)]
-struct PossibleCycleView {
-    #[serde(flatten)]
-    ring: RingLists,
-    unsure: Vec<EdgeOut>,
-    /// How many dependencies of the ring no certain reference shows.
-    unsure_total: usize,
-}
-
-impl PossibleCycleView {
-    fn of(cycle: PossibleCycleOut, limit: usize) -> Self {
-        let parts = ring_parts((cycle.modules, cycle.edges, cycle.unsure), limit);
-        Self {
-            ring: parts.0,
-            unsure: parts.1,
-            unsure_total: parts.2,
-        }
-    }
+fn possible_view(cycle: PossibleCycleOut, limit: usize) -> Ring<Unsure> {
+    let (unsure, unsure_total) = cut(cycle.unsure, limit);
+    let kind = Unsure {
+        unsure,
+        unsure_total,
+    };
+    ring(cycle.modules, cycle.edges, limit, kind)
 }
 
 #[derive(Serialize)]
@@ -189,14 +185,11 @@ impl Tools {
             total: graph.namespaces.len(),
             next_offset,
             modules: report.rows(&shown),
-            cycles: cycles
-                .into_iter()
-                .map(|c| CycleView::of(c, limit))
-                .collect(),
+            cycles: cycles.into_iter().map(|c| cycle_view(c, limit)).collect(),
             cycles_total,
             possible_cycles: possible
                 .into_iter()
-                .map(|c| PossibleCycleView::of(c, limit))
+                .map(|c| possible_view(c, limit))
                 .collect(),
             possible_cycles_total: possible_total,
             violations,
