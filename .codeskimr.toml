@@ -1,11 +1,11 @@
 # CodeSkimr's own layers (blueprint 4.2, ADR 0031), outermost first. The first layer that owns a
 # qualified name wins. The names of Rust symbols start with the name of their package (ADR 0287),
 # so a layer lists its crates; a prefix stops at a separator, so `codeskimr` does not own
-# `codeskimr_domain`. `may_use` lists the layers a
-# layer may depend on (ADR 0054, blueprint 4.2). `level` only draws the layers (ADR 0280): layers
-# with the same number share a row (`i18n` and `driven adapters` do not use each other, nor do
-# `egress` and `codes`, nor `shared` and `codegen`); `"side"` puts a layer in the side lane beside
-# the rows (the frontend, the tools and the sample files are not part of the Rust layering).
+# `codeskimr_domain`. `may_use` lists the layers a layer may depend on (ADR 0054, blueprint 4.2).
+# `level` only draws the layers (ADR 0280): layers with the same number share a row (`i18n` and
+# `driven adapters` do not use each other, nor do `egress` and `codes`, nor `shared` and `codegen`);
+# `"side"` puts a layer in the side lane beside the rows (the frontend, the tools and the sample
+# files are not part of the Rust layering).
 # `level` changes no rule.
 
 # The generated ABAP grammar (`crates/adapters/grammar_abap/vendor`: C code of the parser) is not
@@ -112,8 +112,9 @@ may_use = []
 name = "tools"
 level = "side"
 namespaces = [
-    "codeskimr_bench", "codeskimr_import_scip", "no_literals", "tools.abaplint-scip", "tools.acceptance", "tools.accuracy",
-    "tools.agent-bench", "tools.ci", "tools.manual", "tools.release", "tools.third_party", "main",
+    "codeskimr_bench", "codeskimr_import_scip", "no_literals", "tools.abaplint-scip",
+    "tools.acceptance", "tools.accuracy", "tools.agent-bench", "tools.ci", "tools.manual",
+    "tools.release", "tools.third_party", "main",
 ]
 
 [[layers]]
