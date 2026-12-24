@@ -1,3 +1,4 @@
+import { moment } from "../scan/moment";
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { openProject } from "../../shared/project/active";
@@ -319,11 +320,22 @@ describe("ChangeScreen, view Impact", () => {
     const points = within(line).getAllByRole("listitem");
     expect(points).toHaveLength(3);
     expect(points[0]).toHaveTextContent("Base (before)");
+    expect(points[0]).toHaveTextContent(moment(1_799_900_000));
+    expect(points[1]).toHaveTextContent(moment(1_799_990_000));
+    expect(points[2]).toHaveTextContent(moment(1_800_000_000));
     expect(points[1]).toHaveTextContent("in between");
     expect(points[2]).toHaveTextContent("Target (after)");
     expect(screen.getByText("3 snapshots compared")).toBeInTheDocument();
     expect(screen.queryByLabelText("Base (before)")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Change selection" })).toBeInTheDocument();
+  });
+
+  it("falls back to the two selectors when a chosen snapshot is gone from the list", async () => {
+    serveChange();
+    compareScans(1, 7, 9, [99]);
+    render(() => <ChangeScreen />);
+    expect(await screen.findByLabelText("Base (before)")).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Chosen snapshots in order of time" })).toBeNull();
   });
 
   it("keeps the two selectors for two snapshots", async () => {

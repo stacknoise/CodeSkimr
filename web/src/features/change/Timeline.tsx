@@ -13,7 +13,7 @@ import styles from "./Timeline.module.css";
 
 /** The snapshots of the selection, oldest first: the base, the ones in between and the target
  * (`null` target is the newest snapshot). The list of the project holds them newest first. */
-function chosenSnapshots(): SnapshotEntry[] {
+export function chosenSnapshots(): SnapshotEntry[] {
   const scans = changeScans()?.snapshots ?? [];
   const { base, target, more } = changePicked();
   const wanted = new Set([base, target ?? scans[0]?.scan, ...(more ?? [])]);

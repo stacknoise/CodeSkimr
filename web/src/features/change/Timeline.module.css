@@ -37,7 +37,7 @@
     flex-direction: column;
     align-items: center;
     gap: var(--space-4);
-    padding-top: 22px;
+    padding-top: var(--space-24);
     text-align: center;
 }
 
@@ -69,7 +69,7 @@
     left: 50%;
     width: 18px;
     height: 18px;
-    margin-left: -9px;
+    transform: translateX(-50%);
     box-sizing: border-box;
     border: 3px solid var(--accent);
     border-radius: 50%;
@@ -88,7 +88,7 @@
 
 .role {
     color: var(--muted);
-    font-size: 10.5px;
+    font-size: var(--font-size-small);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -105,7 +105,7 @@
 .commit {
     color: var(--muted);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: var(--font-size-body);
 }
 
 .change {

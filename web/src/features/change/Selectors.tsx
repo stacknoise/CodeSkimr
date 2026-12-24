@@ -8,7 +8,7 @@ import { BASE_FIELD_ID, NOT_FOUND, SCAN_ARROW, TARGET_FIELD_ID } from "./consts"
 import { optionText } from "./scans";
 import parts from "./Parts.module.css";
 import styles from "./Selectors.module.css";
-import { Timeline } from "./Timeline";
+import { chosenSnapshots, Timeline } from "./Timeline";
 
 /** The choice of one scan: a label and a list of the scans that can be that end of the comparison. */
 function ScanField(props: {
@@ -69,7 +69,8 @@ function offers(): { base: number[]; target: number[] } {
 /** The head of the view: the two selectors of the scans and the button that compares them (mock 29);
  * with several target snapshots the timeline of all chosen ones instead (mock 145 c, ADR 0278). */
 export function Selectors(props: { project: number }) {
-  const several = () => (changePicked().more ?? []).length > 0;
+  // With a chosen snapshot that is no longer in the list (deleted) only two remain: the selectors.
+  const several = () => (changePicked().more ?? []).length > 0 && chosenSnapshots().length > 2;
   return (
     <Show when={!several()} fallback={<Timeline />}>
       <div class={styles.selectors}>
