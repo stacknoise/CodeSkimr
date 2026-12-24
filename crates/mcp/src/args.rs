@@ -3,15 +3,15 @@
 use rmcp::schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 
-/// A symbol reference as an agent sends it: the id from a search answer is a JSON number there, so
-/// a number is as good as the same digits in a string (#399).
+// A symbol reference: the id from a search answer is a JSON number, and a number is as good as
+// the same digits in a string (#399). No doc comment: it would repeat in every tool schema.
 #[derive(Deserialize, JsonSchema)]
 #[serde(untagged)]
 #[schemars(crate = "rmcp::schemars", inline)]
 enum SymbolRef {
-    /// A qualified name, or an id written as a string.
+    /// Qualified name or id text.
     Text(String),
-    /// An id as a JSON number.
+    /// Id number.
     Id(u64),
 }
 
@@ -46,9 +46,9 @@ pub struct SearchArgs {
     pub kind: Option<String>,
     /// Only files whose path starts with this, a folder or a file.
     pub path: Option<String>,
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
-    /// Number of results; the configured default if left out, never more than the configured maximum.
+    /// Number of results; default and maximum are configured.
     pub limit: Option<u32>,
     /// Page start: the `next_offset`.
     pub offset: Option<u32>,
@@ -63,7 +63,7 @@ pub struct SymbolArgs {
     #[serde(deserialize_with = "symbol_text")]
     #[schemars(with = "SymbolRef")]
     pub symbol: String,
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
 }
 
@@ -83,7 +83,7 @@ pub struct ContextArgs {
     /// Also hand out text of the instructions that nobody approved: your own text and your
     /// proposals, each in a field of its own, marked unreviewed; `false` if left out.
     pub include_unreviewed: Option<bool>,
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
 }
 
@@ -92,7 +92,7 @@ pub struct ContextArgs {
 #[serde(deny_unknown_fields)]
 #[schemars(crate = "rmcp::schemars")]
 pub struct ArchitectureArgs {
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
     /// Number of namespaces without a layer to list; the configured default if left out, never
     /// more than the configured maximum.
@@ -106,7 +106,7 @@ pub struct ArchitectureArgs {
 #[serde(deny_unknown_fields)]
 #[schemars(crate = "rmcp::schemars")]
 pub struct ProjectArgs {
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
 }
 
@@ -128,7 +128,7 @@ pub enum DriftGroup {
 #[serde(deny_unknown_fields)]
 #[schemars(crate = "rmcp::schemars")]
 pub struct DriftArgs {
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
     /// Only the scans of the last days; all scans if left out.
     pub window_days: Option<u32>,
@@ -147,13 +147,13 @@ pub struct UsagesArgs {
     pub symbol: String,
     /// `incoming` (who uses the symbol, the default) or `outgoing` (what the symbol uses).
     pub direction: Option<String>,
-    /// Steps the walk goes, at least 1; the configured default if left out, never more than the configured maximum.
+    /// Steps the walk goes, at least 1; default and maximum are configured.
     pub depth: Option<u32>,
     /// Whether references from test code are listed; `false` if left out.
     pub include_tests: Option<bool>,
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
-    /// Number of results; the configured default if left out, never more than the configured maximum.
+    /// Number of results; default and maximum are configured.
     pub limit: Option<u32>,
     /// Page start: the `next_offset`.
     pub offset: Option<u32>,
@@ -178,7 +178,7 @@ pub struct PathArgs {
     pub paths: Option<usize>,
     /// Whether calls from test code count; `false` if left out.
     pub include_tests: Option<bool>,
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
 }
 
@@ -187,7 +187,7 @@ pub struct PathArgs {
 #[serde(deny_unknown_fields)]
 #[schemars(crate = "rmcp::schemars")]
 pub struct HotspotsArgs {
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
     /// How many of the last scans the changes are counted over; 30 if left out, never more than 100.
     pub window: Option<u32>,
@@ -213,7 +213,7 @@ pub struct ReachableArgs {
     pub depth: Option<u32>,
     /// Whether calls from test code count; `false` if left out.
     pub include_tests: Option<bool>,
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
     /// Number of symbols listed; the configured default if left out, never more than the
     /// configured maximum.
@@ -231,9 +231,9 @@ pub struct ImpactArgs {
     #[serde(deserialize_with = "symbol_text")]
     #[schemars(with = "SymbolRef")]
     pub symbol: String,
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
-    /// Number of symbols; the configured default if left out, never more than the configured maximum.
+    /// Number of symbols; default and maximum are configured.
     pub limit: Option<u32>,
     /// Page start: the `next_offset`.
     pub offset: Option<u32>,
@@ -254,9 +254,9 @@ pub struct SimilarArgs {
     pub language: Option<String>,
     /// Smallest similarity in percent (1 to 100); the configured default if left out.
     pub min_similarity_percent: Option<u32>,
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
-    /// Number of results; the configured default if left out, never more than the configured maximum.
+    /// Number of results; default and maximum are configured.
     pub limit: Option<u32>,
     /// Page start: the `next_offset`.
     pub offset: Option<u32>,
@@ -269,9 +269,9 @@ pub struct SimilarArgs {
 pub struct ConstantsArgs {
     /// Part of the constant name; the characters must appear in this order, case does not matter.
     pub query: String,
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
-    /// Number of results; the configured default if left out, never more than the configured maximum.
+    /// Number of results; default and maximum are configured.
     pub limit: Option<u32>,
     /// Page start: the `next_offset`.
     pub offset: Option<u32>,
@@ -295,7 +295,7 @@ impl ConstantsArgs {
 #[serde(deny_unknown_fields)]
 #[schemars(crate = "rmcp::schemars")]
 pub struct DiffArgs {
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
     /// Snapshot id of the older scan; the scan before the target if left out. Not together with
     /// `since`.
@@ -376,7 +376,7 @@ impl DiffArgs {
 #[serde(deny_unknown_fields)]
 #[schemars(crate = "rmcp::schemars")]
 pub struct VerifyArgs {
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
     /// Check everything since this state instead of the last change only: `branch:main`,
     /// `tag:v1.0` or `commit:3fa9c21`. The newest retained scan that read it is compared with the
@@ -392,7 +392,7 @@ pub struct VerifyArgs {
 #[serde(deny_unknown_fields)]
 #[schemars(crate = "rmcp::schemars")]
 pub struct RulesArgs {
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
     /// Number of violations listed per rule; the configured default if left out, never more than
     /// the configured maximum.
@@ -416,7 +416,7 @@ pub struct UnusedArgs {
     pub reason: Option<String>,
     /// Whether test code counts; `false` if left out.
     pub include_tests: Option<bool>,
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
     /// Number of results; the configured default if left out, never more than the configured
     /// maximum.
@@ -447,9 +447,9 @@ pub struct TestsArgs {
     pub sort: Option<String>,
     /// With `sort`: the largest value (or last text) first; `false` if left out.
     pub descending: Option<bool>,
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
-    /// Number of results; the configured default if left out, never more than the configured maximum.
+    /// Number of results; default and maximum are configured.
     pub limit: Option<u32>,
     /// Page start: the `next_offset`.
     pub offset: Option<u32>,
@@ -460,7 +460,7 @@ pub struct TestsArgs {
 #[serde(deny_unknown_fields)]
 #[schemars(crate = "rmcp::schemars")]
 pub struct SyntaxErrorsArgs {
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
     /// Number of files listed; the configured default if left out, never more than the configured
     /// maximum.
@@ -474,7 +474,7 @@ pub struct SyntaxErrorsArgs {
 #[serde(deny_unknown_fields)]
 #[schemars(crate = "rmcp::schemars")]
 pub struct PatternsArgs {
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
     /// Only the places of this pattern (for example `observer`, `strategy`, `builder`;
     /// the ids are those of the lessons on the patterns page); every pattern if left out.
@@ -499,7 +499,7 @@ pub struct PatternsArgs {
 #[serde(deny_unknown_fields)]
 #[schemars(crate = "rmcp::schemars")]
 pub struct CouplingArgs {
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
     /// How many of the last scans are read; the default if left out.
     pub window: Option<u32>,
@@ -523,7 +523,7 @@ pub struct RenameArgs {
     pub symbol: String,
     /// The name it would get: letters, digits and underscores, not starting with a digit.
     pub new_name: String,
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
     /// Number of places and of text lines listed; the configured default if left out, never more
     /// than the configured maximum. The counts are always whole.
@@ -540,9 +540,9 @@ pub struct ConventionsArgs {
     /// Files or folders of the project to check, relative to its root, for example the files
     /// of a change; everything if left out. A path that is not part of the project selects nothing.
     pub paths: Option<Vec<String>>,
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
-    /// Number of findings; the configured default if left out, never more than the configured maximum.
+    /// Number of findings; default and maximum are configured.
     pub limit: Option<u32>,
     /// How many findings are skipped, to read the next page: the `next_offset` of the answer; 0 if
     /// left out.
@@ -582,9 +582,9 @@ pub struct DependenciesArgs {
     pub direction: Option<String>,
     /// Whether references from test code count; `false` if left out. Applies to `symbol` only.
     pub include_tests: Option<bool>,
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
-    /// Number of listed dependencies (with `level` `module`: of listed modules); the configured default if left out, never more than the configured maximum.
+    /// Number of listed dependencies (with `level` `module`: of listed modules); default and maximum are configured.
     pub limit: Option<u32>,
     /// Page start: the `next_offset`.
     pub offset: Option<u32>,
@@ -604,9 +604,9 @@ pub struct AnnotationsArgs {
     pub kind: Option<String>,
     /// Only tasks in this status: `open`, `in_progress` or `done`.
     pub status: Option<String>,
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
-    /// Number of results; the configured default if left out, never more than the configured maximum.
+    /// Number of results; default and maximum are configured.
     pub limit: Option<u32>,
     /// Results to skip, to read the next page; 0 if left out.
     pub offset: Option<u32>,
@@ -621,9 +621,9 @@ pub struct AlertsArgs {
     pub state: Option<String>,
     /// Only alerts of this kind: `changed`, `removed` or `orphaned`.
     pub kind: Option<String>,
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
-    /// Number of results; the configured default if left out, never more than the configured maximum.
+    /// Number of results; default and maximum are configured.
     pub limit: Option<u32>,
     /// Results to skip, to read the next page; 0 if left out.
     pub offset: Option<u32>,
@@ -634,7 +634,7 @@ pub struct AlertsArgs {
 #[serde(deny_unknown_fields)]
 #[schemars(crate = "rmcp::schemars")]
 pub struct RescanArgs {
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
     /// Files and folders, relative to the project root, to look at for changes; everything else
     /// stays as the last scan has it. The whole project if left out.
@@ -664,7 +664,7 @@ pub struct InstructionsArgs {
     /// Also hand out text that nobody approved: your own text and your proposals, each in a field
     /// of its own, marked unreviewed; `false` if left out.
     pub include_unreviewed: Option<bool>,
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
 }
 
@@ -679,9 +679,9 @@ pub struct InstructionListArgs {
     pub origin: Option<String>,
     /// Only this kind of scope: `project`, `folder`, `module` or `symbol`.
     pub scope: Option<String>,
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
-    /// Number of results; the configured default if left out, never more than the configured maximum.
+    /// Number of results; default and maximum are configured.
     pub limit: Option<u32>,
     /// Results to skip, to read the next page; 0 if left out.
     pub offset: Option<u32>,
@@ -694,7 +694,7 @@ pub struct InstructionListArgs {
 pub struct InstructionArgs {
     /// The id of the instruction, as `list_instructions` shows it.
     pub id: u64,
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
 }
 
@@ -731,7 +731,7 @@ pub struct WriteInstructionArgs {
     pub base_revision: Option<u64>,
     /// Why you write or change it.
     pub reason: Option<String>,
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
     /// `project` (the default): the instruction belongs to this project. `sub_projects`: it is
     /// for all sub projects of the main project of this project and is stored in the main
@@ -795,7 +795,7 @@ pub struct RulesEditArg {
 #[serde(deny_unknown_fields)]
 #[schemars(crate = "rmcp::schemars")]
 pub struct EditArchitectureArgs {
-    /// Id of the project; the project of this server if left out.
+    /// Project id (default: this server's).
     pub project: Option<u64>,
     /// The whole list of layers, outermost first, as the file should have it. Left out, the
     /// layers are not touched.
