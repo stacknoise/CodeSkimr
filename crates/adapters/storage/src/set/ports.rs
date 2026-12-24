@@ -392,6 +392,8 @@ impl GitHistoryStore for SqliteStore {
         fn git_commits_without_ticket(&self, project: ProjectId) -> Result<u64, CodedError>;
         fn git_ticket_commits(&self, project: ProjectId, ticket: &str, limit: u32) -> Result<Vec<StoredCommit>, CodedError>;
         fn git_ticket_ranges(&self, project: ProjectId, ticket: &str, limit: u32) -> Result<Vec<codeskimr_domain::StoredTicketRanges>, CodedError>;
+        fn store_git_blame(&self, project: ProjectId, path: &str, read: &codeskimr_domain::GitBlameRead, now: i64) -> Result<(), CodedError>;
+        fn git_blame(&self, project: ProjectId, path: &str) -> Result<Option<codeskimr_domain::StoredBlame>, CodedError>;
     }
 }
 

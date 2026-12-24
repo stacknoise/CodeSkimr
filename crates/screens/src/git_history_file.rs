@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::ProjectRepository;
 use codeskimr_application::registry::{Command, CommandDescriptor, Request, UiProof};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{GitHistorySettings, Permission, Principal, ProjectId, StoredFileCommit};
@@ -119,13 +120,13 @@ pub(crate) fn is_valid_path(path: &str) -> bool {
 /// # Errors
 /// `AUTH-401` and `PRJ-201`.
 pub(crate) fn readable_project(
-    ports: &GitHistoryPorts,
+    projects: &dyn ProjectRepository,
     principal: Principal,
     project: u64,
 ) -> Result<ProjectId, CodedError> {
     access::require(&principal, Permission::Read)?;
     let project = ProjectId::new(project);
-    ports.projects.project(project)?;
+    projects.project(project)?;
     Ok(project)
 }
 
@@ -135,16 +136,31 @@ pub(crate) fn readable_project(
 /// # Errors
 /// `AUTH-401`, `PRJ-201` and `PRJ-117`.
 pub(crate) fn checked_file(
-    ports: &GitHistoryPorts,
+    projects: &dyn ProjectRepository,
     principal: Principal,
     project: u64,
     path: &str,
 ) -> Result<ProjectId, CodedError> {
-    let project = readable_project(ports, principal, project)?;
+    let project = readable_project(projects, principal, project)?;
     if !is_valid_path(path) {
         return Err(CodedError::new(ErrorCode::GitHistoryPathInvalid));
     }
     Ok(project)
+}
+
+impl GitHistoryPorts {
+    /// [`checked_file`] over the projects of these ports.
+    ///
+    /// # Errors
+    /// `AUTH-401`, `PRJ-201` and `PRJ-117`.
+    pub(crate) fn checked_file(
+        &self,
+        principal: Principal,
+        project: u64,
+        path: &str,
+    ) -> Result<ProjectId, CodedError> {
+        checked_file(self.projects.as_ref(), principal, project, path)
+    }
 }
 
 /// Lists the commits that changed one file.
@@ -170,8 +186,7 @@ impl Command for GitHistoryFile {
     /// `AUTH-401` without the right to read, `PRJ-201` for an unknown project, `PRJ-117` for a
     /// path that cannot be one.
     fn execute(&self, request: Request<'_, Self>) -> Result<GitFileAnswer, CodedError> {
-        let project = checked_file(
-            &self.ports,
+        let project = self.ports.checked_file(
             *request.principal,
             request.input.project,
             &request.input.path,

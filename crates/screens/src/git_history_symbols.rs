@@ -18,7 +18,6 @@ use crate::consts::{
     GIT_HISTORY_SYMBOLS_TITLE, GIT_IMPORT_MONTH_SECONDS, GIT_SYMBOL_MONTHS, GIT_SYMBOLS_MAX,
 };
 use crate::diff_descriptor;
-use crate::git_history_file::checked_file;
 use crate::ports::GitHistoryPorts;
 
 /// The lines of one symbol in the newest scan.
@@ -90,8 +89,7 @@ impl Command for GitHistorySymbols {
     /// `AUTH-401` without the right to read, `PRJ-201` for an unknown project, `PRJ-117` for a
     /// path that cannot be one.
     fn execute(&self, request: Request<'_, Self>) -> Result<GitSymbolsAnswer, CodedError> {
-        let project = checked_file(
-            &self.ports,
+        let project = self.ports.checked_file(
             *request.principal,
             request.input.project,
             &request.input.path,

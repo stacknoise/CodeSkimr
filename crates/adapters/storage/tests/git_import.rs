@@ -8,8 +8,8 @@ use std::num::NonZeroU32;
 
 use codeskimr_application::ports::GitHistoryStore;
 use codeskimr_domain::{
-    AuthorDisplay, ChangedLines, CommitHash, GitCommitRead, GitFileChange, GitHistorySettings,
-    GitTicketSettings,
+    AuthorDisplay, ChangedLines, CommitHash, GitBlameAuthor, GitBlameHunk, GitBlameRead,
+    GitCommitRead, GitFileChange, GitHistorySettings, GitTicketSettings,
 };
 use codeskimr_storage::ProjectDb;
 use common::{PROJECT, TempDb, project};
@@ -398,4 +398,96 @@ fn the_lines_of_a_ticket_come_per_commit_and_file_without_the_files_of_unknown_l
         store.git_ticket_ranges(PROJECT, "#99", 10).unwrap().len(),
         0
     );
+}
+
+#[cfg(test)]
+fn blame_of(
+    head: u8,
+    authors: &[(&str, &str)],
+    hunks: &[(u32, u32, Option<usize>)],
+) -> GitBlameRead {
+    GitBlameRead {
+        head: CommitHash::new(format!("{head:040x}")).unwrap(),
+        lines: hunks.iter().map(|(_, lines, _)| lines).sum(),
+        authors: authors
+            .iter()
+            .map(|(address, name)| GitBlameAuthor {
+                email: (*address).to_owned(),
+                name: (*name).to_owned(),
+            })
+            .collect(),
+        hunks: hunks
+            .iter()
+            .map(|(first_line, lines, author)| GitBlameHunk {
+                first_line: *first_line,
+                lines: *lines,
+                author: *author,
+            })
+            .collect(),
+    }
+}
+
+#[test]
+fn a_blame_is_stored_with_pseudonyms_replaced_by_a_new_one_and_gone_after_the_history() {
+    let db = TempDb::new();
+    let store = open(&db, AuthorDisplay::Name);
+    let first = blame_of(1, &[(ADDRESS, NAME)], &[(1, 3, Some(0)), (4, 2, None)]);
+    store
+        .store_git_blame(PROJECT, "src/a.rs", &first, 10)
+        .unwrap();
+    let stored = store.git_blame(PROJECT, "src/a.rs").unwrap().unwrap();
+    assert_eq!((stored.lines, stored.hunks.len()), (5, 2));
+    assert_eq!(
+        stored.hunks[0].author.as_ref().unwrap().name.as_deref(),
+        Some(NAME)
+    );
+    assert!(stored.hunks[1].author.is_none());
+    assert!(
+        !bytes_of_file_and_log(&db).contains(ADDRESS),
+        "the address is stored"
+    );
+    let second = blame_of(2, &[(ADDRESS, NAME)], &[(1, 1, Some(0))]);
+    store
+        .store_git_blame(PROJECT, "src/a.rs", &second, 11)
+        .unwrap();
+    let again = store.git_blame(PROJECT, "src/a.rs").unwrap().unwrap();
+    assert_eq!((again.lines, again.hunks.len()), (1, 1));
+    assert_eq!(store.git_blame(PROJECT, "src/other.rs").unwrap(), None);
+    store.clear_git_history(PROJECT).unwrap();
+    assert_eq!(store.git_blame(PROJECT, "src/a.rs").unwrap(), None);
+    assert!(
+        !bytes_of_file_and_log(&db).contains(NAME),
+        "the name outlives the history"
+    );
+}
+
+/// A store under the display Pseudonym that holds a blame of the file "a" by one author.
+#[cfg(test)]
+fn with_one_blame(db: &TempDb) -> ProjectDb {
+    let store = open(db, AuthorDisplay::Pseudonym);
+    let read = blame_of(1, &[(ADDRESS, NAME)], &[(1, 1, Some(0))]);
+    store.store_git_blame(PROJECT, "a", &read, 1).unwrap();
+    store
+}
+
+#[test]
+fn a_blame_keeps_no_name_while_the_display_keeps_none() {
+    let db = TempDb::new();
+    let store = with_one_blame(&db);
+    let stored = store.git_blame(PROJECT, "a").unwrap().unwrap();
+    let author = stored.hunks[0].author.as_ref().unwrap();
+    assert!(author.name.is_none() && author.pseudonym.starts_with("P-"));
+    assert!(!bytes_of_file_and_log(&db).contains(NAME));
+}
+
+#[test]
+fn another_depth_removes_the_stored_blames_and_the_same_depth_keeps_them() {
+    let db = TempDb::new();
+    let store = with_one_blame(&db);
+    let mut settings = store.git_settings(PROJECT).unwrap();
+    store.store_git_settings(PROJECT, &settings).unwrap();
+    assert!(store.git_blame(PROJECT, "a").unwrap().is_some());
+    settings.depth_months = Some(3);
+    store.store_git_settings(PROJECT, &settings).unwrap();
+    assert_eq!(store.git_blame(PROJECT, "a").unwrap(), None);
 }

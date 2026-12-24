@@ -81,6 +81,8 @@ mod freshness;
 #[cfg(test)]
 mod freshness_tests;
 #[cfg(test)]
+mod git_blame_tests;
+#[cfg(test)]
 mod git_canary_tests;
 mod git_history_reader;
 #[cfg(test)]

@@ -161,7 +161,7 @@ pub(crate) fn checked_ticket(
     project: u64,
     ticket: &str,
 ) -> Result<ProjectId, CodedError> {
-    let project = readable_project(ports, principal, project)?;
+    let project = readable_project(ports.projects.as_ref(), principal, project)?;
     if is_valid_ticket(ticket) {
         Ok(project)
     } else {

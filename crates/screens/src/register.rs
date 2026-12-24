@@ -33,6 +33,7 @@ use crate::editor_queries::projects::EditorProjects;
 use crate::editor_queries::symbol_at::EditorSymbolAt;
 use crate::editors::{EditorPorts, EditorsList, EditorsPairingStart, EditorsRevoke};
 use crate::git_history::{GitHistoryClear, GitHistoryGet, GitHistorySet};
+use crate::git_history_blame::{GitBlamePorts, GitHistoryBlame};
 use crate::git_history_file::GitHistoryFile;
 use crate::git_history_import::{GitHistoryImport, GitImportPorts};
 use crate::git_history_symbols::GitHistorySymbols;
@@ -338,6 +339,18 @@ pub fn register_git_import(
     ports: Arc<GitImportPorts>,
 ) -> Result<(), CodedError> {
     add(registry, GitHistoryImport { ports })
+}
+
+/// Registers the command that names the main author of a file (ADR 0263, package 3d).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (one registered twice).
+pub fn register_git_blame(
+    registry: &mut Registry,
+    ports: Arc<GitBlamePorts>,
+) -> Result<(), CodedError> {
+    add(registry, GitHistoryBlame { ports })
 }
 
 /// Registers the two commands of the setting that lets agents write layers and rules (ADR 0188).

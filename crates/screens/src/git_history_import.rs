@@ -133,7 +133,7 @@ fn enabled(settings: GitHistorySettings) -> Result<GitHistorySettings, CodedErro
 }
 
 /// The oldest commit time that is read: the depth back from now, or the beginning of time.
-fn cutoff(settings: &GitHistorySettings, now: i64) -> i64 {
+pub(crate) fn cutoff(settings: &GitHistorySettings, now: i64) -> i64 {
     settings
         .depth_months
         .map_or(0, |months| {
@@ -285,6 +285,22 @@ mod tests {
                 _: u32,
             ) -> Result<Vec<codeskimr_domain::StoredTicketRanges>, CodedError> {
                 Ok(Vec::new())
+            }
+            fn store_git_blame(
+                &self,
+                _: ProjectId,
+                _: &str,
+                _: &codeskimr_domain::GitBlameRead,
+                _: i64,
+            ) -> Result<(), CodedError> {
+                Ok(())
+            }
+            fn git_blame(
+                &self,
+                _: ProjectId,
+                _: &str,
+            ) -> Result<Option<codeskimr_domain::StoredBlame>, CodedError> {
+                Ok(None)
             }
         };
     }

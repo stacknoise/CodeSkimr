@@ -47,6 +47,18 @@ pub const GIT_HISTORY_SYMBOLS: &str = "git_history.symbols";
 pub const GIT_HISTORY_SYMBOLS_TITLE: &str = i18n::COMMAND_GIT_HISTORY_SYMBOLS_TITLE;
 /// Description key of `git_history.symbols`.
 pub const GIT_HISTORY_SYMBOLS_DESCRIPTION: &str = i18n::COMMAND_GIT_HISTORY_SYMBOLS_DESCRIPTION;
+/// Id of the command that names the main author of a file and its symbols (ADR 0263, 3d).
+pub const GIT_HISTORY_BLAME: &str = "git_history.blame";
+/// Title key of `git_history.blame`.
+pub const GIT_HISTORY_BLAME_TITLE: &str = i18n::COMMAND_GIT_HISTORY_BLAME_TITLE;
+/// Description key of `git_history.blame`.
+pub const GIT_HISTORY_BLAME_DESCRIPTION: &str = i18n::COMMAND_GIT_HISTORY_BLAME_DESCRIPTION;
+/// How many files and projects whose blame failed are remembered until the head moves.
+pub const GIT_BLAME_FAILURES_KEPT: usize = 1_000;
+/// How many requests may wait for their turn to blame; more are answered `busy`.
+pub const GIT_BLAME_WAITING_MAX: usize = 8;
+/// The figure of a share that is all of the lines.
+pub const PERCENT: u32 = 100;
 /// The most symbols `git_history.symbols` sums up in one call; the rest is left out.
 pub const GIT_SYMBOLS_MAX: usize = 500;
 /// How many months `git_history.symbols` counts back, one figure for each.

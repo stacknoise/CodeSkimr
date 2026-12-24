@@ -17,6 +17,7 @@ mod error;
 mod file;
 mod fingerprint;
 mod flow;
+mod git_blame;
 mod git_changes;
 mod git_history;
 mod git_view;
@@ -97,6 +98,9 @@ pub use fingerprint::{Fingerprint, FingerprintParams, Fingerprints, TokenId, win
 pub use flow::{
     FlowCase, FlowEdge, FlowEdgeKind, FlowGraph, FlowItem, FlowKind, FlowNode, FlowNodeId,
     LineRange,
+};
+pub use git_blame::{
+    GitBlameAuthor, GitBlameFailure, GitBlameHunk, GitBlameRead, StoredBlame, StoredBlameHunk,
 };
 pub use git_changes::{ChangedLines, GitFileChange, tickets_in};
 pub use git_history::{AuthorDisplay, GitCommitRead, GitHistoryCounts, GitHistorySettings};

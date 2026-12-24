@@ -388,3 +388,40 @@ pub const MAX_DIFF_COMMIT_BYTES: u64 = 1024 * 1024;
 pub const MAX_DIFF_COMMIT_MS: u64 = 2_000;
 /// How many bytes at the start of a file are searched for a zero byte, which marks it as binary.
 pub const BINARY_PROBE_BYTES: usize = 8000;
+
+/// How long the blame of one file may take, in milliseconds (ADR 0263 addendum, blueprint S-07).
+/// When the time is over the file has no blame and the screen says so; a wrong value is never
+/// shown. The check runs at every object that is read, so a slow disk or a long history ends it.
+/// Fixed time (ADR 0221): bounds the work on a repository that is slow or hostile.
+pub const MAX_BLAME_MS: u64 = 10_000;
+
+/// The largest object (a file in one version) that the blame reads, in bytes. A bigger one ends the
+/// blame of the file as too big.
+/// Fixed limit (ADR 0221): bounds what a hostile repository makes the blame inflate.
+pub const MAX_BLAME_OBJECT_BYTES: u64 = 1024 * 1024;
+
+/// The names that mark an author as a bot, compared in lower case with the name and the part of
+/// the address before the `@`; a name that ends in `[bot]` is a bot as well (ADR 0263, point 8).
+pub const BOT_NAMES: [&str; 3] = ["dependabot", "renovate", "github-actions"];
+
+/// The ending of the name of an app that acts as a bot on GitHub.
+pub const BOT_SUFFIX: &str = "[bot]";
+
+/// The name of the file that merges the authors of a repository.
+pub const MAILMAP_FILE: &str = ".mailmap";
+
+/// The largest `.mailmap` that is read, in bytes; a bigger file is read up to this size only.
+/// Fixed limit (ADR 0221): bounds what a hostile repository makes the blame read.
+pub const MAX_MAILMAP_BYTES: u64 = 256 * 1024;
+
+/// The character that ends the user part of an address.
+pub const EMAIL_AT: char = '@';
+
+/// The most runs of lines a blame may have; more is too big (the library gives one run for each
+/// change of author, so this is far above any real file).
+/// Fixed limit (ADR 0221): bounds what the blame hands to the store.
+pub const MAX_BLAME_HUNKS: usize = 50_000;
+
+/// The most authors one blame names; the lines of the rest count for no person.
+/// Fixed limit (ADR 0221): bounds the work of the store.
+pub const MAX_BLAME_AUTHORS: usize = 500;

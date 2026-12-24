@@ -12,6 +12,7 @@
 //! - [`watch`] reports debounced file changes; [`publish_changes`] turns them into `FilesChanged`
 //!   events on the event bus.
 
+mod blame;
 mod browse;
 mod consts;
 mod discovery;
@@ -37,6 +38,7 @@ mod testing_git;
 mod text;
 mod watcher;
 
+pub use blame::{blame_file, head_of};
 pub use browse::WalkBrowser;
 pub use discovery::{DiscoveryConfig, WalkDiscovery};
 pub use error::SourceError;

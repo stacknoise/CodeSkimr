@@ -23,6 +23,7 @@ mod cycles;
 mod detail;
 mod error;
 mod explain_answers;
+mod git_blame;
 mod git_history;
 mod git_import;
 mod git_query;
