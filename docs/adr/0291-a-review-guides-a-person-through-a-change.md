@@ -1,6 +1,6 @@
 # 0291 – A review guides a person through a change
 
-Status: proposed (the product owner asked for the idea on 2026-12-24 and chose, on decision cards of the same day, the form "tab and working mode" (mocks 147 a and b) and "three levels with reasons" for the risk; on 2026-12-24 he asked for all three stages before 2.0). The number 0291 was checked against main and the open PRs on 2026-12-24 (0289 and 0290 belong to other work). The concept and the mocks 147 to 150 are in the project folder (`konzepte/entscheidungen/pruefung-aenderungen-konzept.md`, `mocks/pruefung/`).
+Status: accepted (Anton, 2026-12-24, decision card in the thread "Änderungen von Agenten effizient prüfen"; the product owner asked for the idea on 2026-12-24 and chose, on decision cards of the same day, the form "tab and working mode" (mocks 147 a and b) and "three levels with reasons" for the risk; on 2026-12-24 he asked for all three stages before 2.0). The number 0291 was checked against main and the open PRs on 2026-12-24 (0289 and 0290 belong to other work). The concept and the mocks 147 to 150 are in the project folder (`konzepte/entscheidungen/pruefung-aenderungen-konzept.md`, `mocks/pruefung/`).
 
 ## Context
 
