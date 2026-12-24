@@ -56,15 +56,23 @@ pub fn in_package(node: &OutlineNode, folders: &[LanguageId]) -> bool {
     folders.contains(&node.language)
 }
 
+/// The name a layer owns a node by: a module is owned by what its members are named after
+/// (ADR 0287), which is its own name where the names inside it start with it.
+fn owner_name(node: &OutlineNode) -> &str {
+    match (node.kind, node.member_scope.as_deref()) {
+        (SymbolKind::Module, Some(scope)) => scope,
+        _ => node.qualified_name.as_str(),
+    }
+}
+
 /// The position of the layer that holds the node; `in_root` says that the node sits in no
 /// namespace, which a layer that lists `(root)` holds (ADR 0201).
 #[must_use]
 pub fn layer_index(layers: &[Layer], node: &OutlineNode, in_root: bool) -> usize {
+    let name = owner_name(node);
     layers
         .iter()
-        .position(|layer| {
-            layer.owns(node.qualified_name.as_str()) || (in_root && layer.lists_root())
-        })
+        .position(|layer| layer.owns(name) || (in_root && layer.lists_root()))
         .unwrap_or(layers.len())
 }
 

@@ -187,6 +187,17 @@ pub fn scanned_project(
     references: Vec<Reference>,
     metrics: Vec<Metric>,
 ) -> ProjectDb {
+    scanned_with_rules(project, "", symbols, references, metrics)
+}
+
+/// Like `scanned_project`, for a scan that recorded the given naming rules.
+pub fn scanned_with_rules(
+    project: &Project,
+    naming_rules: &str,
+    symbols: Vec<Symbol>,
+    references: Vec<Reference>,
+    metrics: Vec<Metric>,
+) -> ProjectDb {
     use codeskimr_application::ports::SnapshotStore;
     let store = store(3);
     store.save_project(project).unwrap();
@@ -195,6 +206,7 @@ pub fn scanned_project(
     scan.symbols = symbols;
     scan.references = references;
     scan.metrics = metrics;
+    scan.naming_rules = naming_rules.to_owned();
     store.persist(scan).unwrap();
     store
 }

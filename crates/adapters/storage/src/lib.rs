@@ -35,6 +35,7 @@ mod integrity;
 #[cfg(test)]
 mod load_cache_tests;
 mod migrate;
+mod module_names;
 mod outline;
 mod pending;
 mod possible_graph;

@@ -6,7 +6,7 @@ mod common;
 use codeskimr_application::ports::{ProjectRepository, ReferencePlaces, ReferenceSites};
 use codeskimr_domain::{
     Confidence, MetricKind, ProjectId, Reference, ReferenceKind, RelativePath, SnapshotId,
-    SymbolId, SymbolKind,
+    SymbolId, SymbolKind, SymbolName,
 };
 use common::{metric, project, reference, scanned, scanned_project, symbol};
 
@@ -567,5 +567,81 @@ fn file_links_count_certain_and_probable_references_but_no_test_or_same_file_one
             ("src/other.rs".to_owned(), "src/planner.rs".to_owned()),
             ("src/planner.rs".to_owned(), "src/cost.rs".to_owned()),
         ]
+    );
+}
+
+/// Two Rust packages: the module of a file keeps the path of the file in its name, what is inside
+/// it is named after the package, and the first module uses a function of the second.
+#[cfg(test)]
+fn by_package(naming_rules: &str) -> codeskimr_storage::ProjectDb {
+    let layers: [(&str, &[&str]); 2] = [("Api", &["shop_api"]), ("Core", &["shop_core"])];
+    let named = |id, kind, qualified: &str, parent| {
+        let mut found = symbol(id, 11, kind, qualified, parent);
+        found.name = SymbolName::new(qualified.rsplit("::").next().unwrap()).unwrap();
+        found
+    };
+    let symbols = vec![
+        named(21, SymbolKind::Module, "crates::api::src::web", None),
+        named(22, SymbolKind::Function, "shop_api::web::handle", Some(21)),
+        named(23, SymbolKind::Module, "crates::core::src::order", None),
+        named(
+            24,
+            SymbolKind::Function,
+            "shop_core::order::place",
+            Some(23),
+        ),
+    ];
+    let references = vec![reference(31, 11, 21, 24)];
+    common::scanned_with_rules(
+        &project(1, "/work/app", &layers),
+        naming_rules,
+        symbols,
+        references,
+        vec![],
+    )
+}
+
+#[test]
+fn a_module_named_by_its_file_belongs_to_the_layer_of_its_package() {
+    let edges = by_package("v1;packages=crates/api=shop_api")
+        .layer_edges(SNAPSHOT)
+        .unwrap();
+    let shown: Vec<_> = edges
+        .iter()
+        .map(|edge| (edge.from.as_str(), edge.to.as_str(), edge.count))
+        .collect();
+    assert_eq!(shown, [("Api", "Core", 1)]);
+}
+
+#[test]
+fn without_package_names_a_module_keeps_its_own_name_for_the_layers() {
+    let edges = by_package("v1").layer_edges(SNAPSHOT).unwrap();
+    assert_eq!(edges.len(), 0);
+}
+
+#[test]
+fn the_places_of_a_reference_name_the_module_after_its_package() {
+    let places = |rules: &str| {
+        let mut found = Vec::new();
+        by_package(rules)
+            .for_each_reference(SNAPSHOT, &mut |place| {
+                found.push((place.from.to_string(), place.to.to_string()));
+            })
+            .unwrap();
+        found
+    };
+    assert_eq!(
+        places("v1;packages=crates/api=shop_api"),
+        [(
+            "shop_api::web".to_owned(),
+            "shop_core::order::place".to_owned()
+        )]
+    );
+    assert_eq!(
+        places("v1"),
+        [(
+            "crates::api::src::web".to_owned(),
+            "shop_core::order::place".to_owned()
+        )]
     );
 }

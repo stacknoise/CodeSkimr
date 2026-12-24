@@ -529,6 +529,8 @@ pub const LIST_COLUMN_TEXT: usize = 5;
 /// The character other than letters and digits that a name may contain: what is left of a name
 /// after the separator before its last part is cut off.
 pub const NAME_UNDERSCORE: char = '_';
+/// What the naming rules of a snapshot contain when packages name its symbols (ADR 0287).
+pub const NAMING_PACKAGES_MARK: &str = ";packages=";
 
 /// What joins the ticket numbers of one commit in the query of a file (no ticket holds a blank).
 pub const TICKET_LIST_SEPARATOR: char = ' ';
