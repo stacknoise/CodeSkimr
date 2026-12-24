@@ -6,7 +6,8 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use crate::consts::{
-    FOUND_NAME, MODULE_NAME_SEPARATOR, NAME_SEPARATOR, ROOT_MODULE_NAME, SOURCE_FOLDER_SEGMENT,
+    FOUND_NAME, MODULE_NAME_SEPARATOR, NAME_SEPARATOR, ROOT_FILE_SEGMENTS, ROOT_MODULE_NAME,
+    SOURCE_FOLDER_SEGMENT,
 };
 use crate::qualified_name::QualifiedName;
 use crate::symbol::{SymbolId, SymbolKind};
@@ -268,21 +269,28 @@ fn enclosing_by<'a>(name: &str, found: &dyn Fn(&str) -> Option<&'a str>) -> Opti
 }
 
 /// The known name that `prefix` is the shortened form of: the module of a Rust file keeps the
-/// `src` folder in its name, while the symbols in the file do not (ADR 0052).
+/// `src` folder in its name, while the symbols in the file do not, and a root file (`lib`, `main`,
+/// `mod`) stands for its folder (ADR 0052, ADR 0282).
 fn with_source_folder<'a>(
     prefix: &str,
     found: &dyn Fn(&str) -> Option<&'a str>,
 ) -> Option<&'a str> {
-    let mut cuts: Vec<usize> = prefix
+    let mut places: Vec<usize> = prefix
         .match_indices(MODULE_NAME_SEPARATOR)
         .map(|(position, _)| position)
         .collect();
-    cuts.sort_unstable();
-    cuts.iter().find_map(|&cut| {
-        let (head, tail) = prefix.split_at(cut);
-        found(&format!(
-            "{head}{MODULE_NAME_SEPARATOR}{SOURCE_FOLDER_SEGMENT}{tail}"
-        ))
+    places.sort_unstable();
+    places.push(prefix.len());
+    let bases = std::iter::once(prefix.to_owned()).chain(places.iter().map(|&at| {
+        let (head, tail) = prefix.split_at(at);
+        format!("{head}{MODULE_NAME_SEPARATOR}{SOURCE_FOLDER_SEGMENT}{tail}")
+    }));
+    bases.into_iter().find_map(|base| {
+        let roots = ROOT_FILE_SEGMENTS
+            .iter()
+            .map(|root| format!("{base}{MODULE_NAME_SEPARATOR}{root}"));
+        let named = (base != prefix).then_some(base.clone());
+        named.into_iter().chain(roots).find_map(|name| found(&name))
     })
 }
 
@@ -621,6 +629,65 @@ mod tests {
         assert!(!owners.is_root(marked));
         assert!(!graph.root_lookup().is_root(marked));
         assert!(owners.is_root("crates::adapters::other::unrelated"));
+    }
+
+    /// The references (caller id, callee id) as the graph takes them.
+    fn calls(pairs: &[(u64, u64)]) -> Vec<(SymbolId, SymbolId)> {
+        (pairs.iter())
+            .map(|(from, to)| (SymbolId::new(*from), SymbolId::new(*to)))
+            .collect()
+    }
+
+    /// The name of the namespace that the graph gives the symbol `symbol`.
+    fn owner_name<'g>(graph: &'g NamespaceGraph, symbol: &str) -> Option<&'g str> {
+        let at = graph.owners().owner_of(symbol)?;
+        graph.namespaces.get(at).map(|node| node.name.as_str())
+    }
+
+    #[test]
+    fn the_symbols_of_a_root_file_belong_to_the_module_of_the_file() {
+        let graph = graph_of(
+            &[
+                (1, SymbolKind::Module, "crates::x::src::lib"),
+                (2, SymbolKind::Module, "crates::x::tests::common::mod"),
+                (3, SymbolKind::Function, "crates::x::run"),
+                (4, SymbolKind::Function, "crates::x::tests::common::build"),
+                (5, SymbolKind::Function, "crates::y::other"),
+            ],
+            calls(&[(3, 5), (4, 5)]),
+        );
+        assert_eq!(
+            owner_name(&graph, "crates::x::run"),
+            Some("crates::x::src::lib")
+        );
+        assert_eq!(
+            owner_name(&graph, "crates::x::tests::common::build"),
+            Some("crates::x::tests::common::mod")
+        );
+        assert!(graph.owners().is_root("crates::y::other"));
+    }
+
+    #[test]
+    fn a_real_namespace_wins_over_the_shortened_form_of_a_module() {
+        let graph = graph_of(
+            &[
+                (1, SymbolKind::Module, "crates::x::src::main"),
+                (2, SymbolKind::Namespace, "crates::x::inner"),
+                (3, SymbolKind::Module, "crates::x::src::inner"),
+                (4, SymbolKind::Function, "crates::x::inner::f"),
+                (5, SymbolKind::Function, "crates::x::start"),
+                (6, SymbolKind::Function, "crates::y::other"),
+            ],
+            calls(&[(4, 6), (5, 6)]),
+        );
+        assert_eq!(
+            owner_name(&graph, "crates::x::inner::f"),
+            Some("crates::x::inner")
+        );
+        assert_eq!(
+            owner_name(&graph, "crates::x::start"),
+            Some("crates::x::src::main")
+        );
     }
 
     #[test]
