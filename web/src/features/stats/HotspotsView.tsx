@@ -24,6 +24,9 @@ import {
   HOT_VIEW,
   HOT_VIEW_OPTIONS,
   FOCUSABLE,
+  HOT_MONTHS,
+  HOT_SOURCE,
+  HOT_SOURCE_OPTIONS,
   HOT_WINDOWS,
   LIMIT_DASH,
   ROLE,
@@ -33,14 +36,19 @@ import { baseName, bubbles, hotScale, hotTicks } from "./hotGeometry";
 import type { Bubble, HotScale } from "./hotGeometry";
 import {
   currentHot,
+  hotGitOn,
+  hotMonths,
   hotSelected,
   hotSeries,
+  hotSource,
   hotSort,
   hotView,
   hotWindow,
   hotspots,
   openHot,
   selectHot,
+  setHotMonths,
+  setHotSource,
   setHotView,
   setHotWindow,
   sortHot,
@@ -49,7 +57,7 @@ import { YGrid } from "./YGrid";
 import { SeriesChart } from "./SeriesChart";
 import { panelWidth } from "./layout";
 import { onSelectKey } from "./selectKey";
-import type { HotFile, HotspotsAnswer, HotView } from "./types";
+import type { HotFile, HotSource, HotView, ShownHotspots } from "./types";
 import styles from "./HotspotsView.module.css";
 import { bindSortToAddress } from "../../shared/table/addressSort";
 
@@ -73,27 +81,59 @@ function valueOf(file: HotFile, column: string): string | number | null {
 }
 
 /** The time span as words: all scans so far if the chosen window reaches further back than the
- * history does, otherwise the chosen window. */
-function spanText(scans: number): string {
+ * history does, otherwise the chosen window; for Git the months. */
+function spanText(scans: number, source: HotSource): string {
+  if (source === HOT_SOURCE.git) {
+    return t(I18N_KEYS.STATS_HOT_GIT_SPAN, { count: scans });
+  }
   return scans < hotWindow()
     ? t(I18N_KEYS.STATS_HOT_SPAN_ALL, { count: scans })
     : t(I18N_KEYS.STATS_HOT_SPAN_WINDOW, { count: hotWindow() });
 }
 
-function Bar(props: { project: number }) {
-  const windows = HOT_WINDOWS.map((scans) => ({
-    id: String(scans),
-    text: t(I18N_KEYS.STATS_HOT_WINDOW_OPTION, { count: scans }),
-  }));
+/** The choice of the period: months for the Git source, scans for the other. */
+function Period(props: { source: HotSource }) {
+  const git = () => props.source === HOT_SOURCE.git;
+  const options = () =>
+    git()
+      ? HOT_MONTHS.map((count) => ({
+          id: String(count),
+          text: t(I18N_KEYS.STATS_HOT_GIT_WINDOW_OPTION, { count }),
+        }))
+      : HOT_WINDOWS.map((count) => ({
+          id: String(count),
+          text: t(I18N_KEYS.STATS_HOT_WINDOW_OPTION, { count }),
+        }));
+  return (
+    <ChoiceSelect
+      label={t(I18N_KEYS.STATS_HOT_WINDOW_LABEL)}
+      options={options()}
+      value={String(git() ? hotMonths() : hotWindow())}
+      onChange={(id) => (git() ? setHotMonths(Number(id)) : setHotWindow(Number(id)))}
+      ordered
+    />
+  );
+}
+
+/** The choice of the source, shown only while the project reads its Git history. */
+function Source() {
+  return (
+    <Show when={hotGitOn()}>
+      <ChoiceSelect
+        label={t(I18N_KEYS.STATS_HOT_SOURCE_LABEL)}
+        options={HOT_SOURCE_OPTIONS.map((option) => ({ id: option.id, text: t(option.label) }))}
+        value={hotSource()}
+        onChange={(id) => setHotSource(id as HotSource)}
+      />
+    </Show>
+  );
+}
+
+function Bar(props: { project: number; source: HotSource }) {
   return (
     <div class={styles.bar}>
-      <ChoiceSelect
-        label={t(I18N_KEYS.STATS_HOT_WINDOW_LABEL)}
-        options={windows}
-        value={String(hotWindow())}
-        onChange={(id) => setHotWindow(Number(id))}
-        ordered
-      />
+      <Source />
+      <Period source={props.source} />
       <LanguageSelect
         languages={projectLanguages(props.project)}
         value={statsLanguage()}
@@ -123,7 +163,7 @@ function YAxis(props: { scale: HotScale }) {
   );
 }
 
-function Axes(props: { scale: HotScale; scans: number }) {
+function Axes(props: { scale: HotScale; scans: number; source: HotSource }) {
   const floor = HOT_CHART.height - HOT_CHART.bottom;
   const right = HOT_CHART.width - HOT_CHART.right;
   return (
@@ -142,7 +182,7 @@ function Axes(props: { scale: HotScale; scans: number }) {
       </For>
       <line class={styles.axis} x1={HOT_CHART.left} x2={right} y1={floor} y2={floor} />
       <text x={right} y={floor + HOT_CHART.titleGap} text-anchor={TEXT_ANCHOR.end}>
-        {t(I18N_KEYS.STATS_HOT_AXIS_X, { span: spanText(props.scans) })}
+        {t(I18N_KEYS.STATS_HOT_AXIS_X, { span: spanText(props.scans, props.source) })}
       </text>
       <text x={HOT_CHART.left} y={HOT_CHART.top - HOT_CHART.labelGap}>
         {t(I18N_KEYS.STATS_HOT_AXIS_Y)}
@@ -239,7 +279,7 @@ function BubbleMark(props: { bubble: Bubble; project: number }) {
   );
 }
 
-function HotMap(props: { answer: HotspotsAnswer; project: number }) {
+function HotMap(props: { answer: ShownHotspots; project: number }) {
   const limits = (): [number, number] => [props.answer.change_limit, props.answer.complexity_limit];
   const scale = createMemo(() => hotScale(props.answer.files, limits()));
   return (
@@ -250,7 +290,7 @@ function HotMap(props: { answer: HotspotsAnswer; project: number }) {
       aria-label={t(I18N_KEYS.STATS_HOT_CHART_LABEL)}
     >
       <Zone scale={scale()} limits={limits()} />
-      <Axes scale={scale()} scans={props.answer.scans} />
+      <Axes scale={scale()} scans={props.answer.scans} source={props.answer.source} />
       <For each={bubbles(props.answer.files, scale())}>
         {(bubble) => <BubbleMark bubble={bubble} project={props.project} />}
       </For>
@@ -305,7 +345,7 @@ function TableRow(props: { file: HotFile; project: number }) {
   );
 }
 
-function Table(props: { answer: HotspotsAnswer; project: number }) {
+function Table(props: { answer: ShownHotspots; project: number }) {
   bindSortToAddress(HOT_TABLE_KEY, hotSort, sortHot);
   const shown = () => sortedBy(props.answer.files, hotSort(), valueOf, currentLanguage());
   return (
@@ -363,12 +403,16 @@ function Series() {
   );
 }
 
-function DetailStats(props: { file: HotFile; scans: number; total: number }) {
+function DetailStats(props: { file: HotFile; scans: number; total: number; source: HotSource }) {
   return (
     <div class={styles.stats}>
       <Stat
         value={String(props.file.changes)}
-        label={t(I18N_KEYS.STATS_HOT_DETAIL_CHANGES, { scans: props.scans })}
+        label={
+          props.source === HOT_SOURCE.git
+            ? t(I18N_KEYS.STATS_HOT_GIT_DETAIL_CHANGES, { months: props.scans })
+            : t(I18N_KEYS.STATS_HOT_DETAIL_CHANGES, { scans: props.scans })
+        }
       />
       <Stat
         value={String(props.file.complexity)}
@@ -390,7 +434,7 @@ function DetailStats(props: { file: HotFile; scans: number; total: number }) {
   );
 }
 
-function Details(props: { file: HotFile; scans: number; total: number }) {
+function Details(props: { file: HotFile; scans: number; total: number; source: HotSource }) {
   const trend = () => (props.file.trend === null ? null : HOT_TRENDS[props.file.trend]);
   return (
     <>
@@ -416,26 +460,37 @@ function Details(props: { file: HotFile; scans: number; total: number }) {
           {t(I18N_KEYS.STATS_HOT_OPEN_EXPLORER)}
         </PrimaryButton>
       </Show>
-      <p class={styles.note}>{t(I18N_KEYS.STATS_HOT_NOTE)}</p>
+      <p class={styles.note}>
+        {t(
+          props.source === HOT_SOURCE.git ? I18N_KEYS.STATS_HOT_GIT_NOTE : I18N_KEYS.STATS_HOT_NOTE,
+        )}
+      </p>
     </>
   );
 }
 
-function Panel(props: { answer: HotspotsAnswer }) {
+function Panel(props: { answer: ShownHotspots }) {
   return (
     <Frame pane={panelWidth} label={t(I18N_KEYS.STATS_HOT_DETAIL_TITLE)} sticky>
       <Show
         when={currentHot()}
         fallback={<p class={styles.note}>{t(I18N_KEYS.STATS_HOT_DETAIL_SELECT)}</p>}
       >
-        {(file) => <Details file={file()} scans={props.answer.scans} total={props.answer.total} />}
+        {(file) => (
+          <Details
+            file={file()}
+            scans={props.answer.scans}
+            total={props.answer.total}
+            source={props.answer.source}
+          />
+        )}
       </Show>
     </Frame>
   );
 }
 
 /** The card with the picture or the table and the line that says how many files it shows. */
-function Card(props: { project: number; answer: HotspotsAnswer }) {
+function Card(props: { project: number; answer: ShownHotspots }) {
   return (
     <div class={styles.card}>
       <Show
@@ -456,13 +511,19 @@ function Card(props: { project: number; answer: HotspotsAnswer }) {
 
 /** The hotspots of a project (ADR 0194, mock 80): how often a file changed against how complex it
  * is, as a picture or a table, with the details of the chosen file beside it. */
-export function HotspotsView(props: { project: number; answer: HotspotsAnswer }) {
+export function HotspotsView(props: { project: number; answer: ShownHotspots }) {
   return (
     <>
       <p class={styles.subtitle}>
-        {t(I18N_KEYS.STATS_HOT_SUBTITLE, { span: spanText(props.answer.scans) })}
+        {props.answer.source === HOT_SOURCE.git
+          ? t(I18N_KEYS.STATS_HOT_GIT_SUBTITLE, {
+              span: spanText(props.answer.scans, props.answer.source),
+            })
+          : t(I18N_KEYS.STATS_HOT_SUBTITLE, {
+              span: spanText(props.answer.scans, props.answer.source),
+            })}
       </p>
-      <Bar project={props.project} />
+      <Bar project={props.project} source={props.answer.source} />
       <Show
         when={props.answer.enough}
         fallback={

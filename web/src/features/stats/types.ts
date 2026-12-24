@@ -114,6 +114,28 @@ export interface HotFile {
   rank: number;
 }
 
+/** Where the numbers of the hotspots come from. */
+export type HotSource = "git" | "scan";
+
+/** The answer of `git_history.hotspots` (crates/screens/src/git_history_hotspots.rs). */
+export interface GitHotspotsAnswer {
+  enabled: boolean;
+  months: number;
+  commit_limit: number;
+  complexity_limit: number;
+  files: {
+    path: string;
+    commits: number;
+    complexity: number;
+    loc: number;
+    first_type: number | null;
+    hot: boolean;
+    rank: number;
+  }[];
+  total: number;
+  hot: number;
+}
+
 /** The answer of `stats.hotspots`. */
 export interface HotspotsAnswer {
   scans: number;
@@ -124,6 +146,12 @@ export interface HotspotsAnswer {
   files: HotFile[];
   total: number;
   hot: number;
+}
+
+/** The hotspots as the screen shows them, from either source. From Git `scans` is the number of
+ * months, `change_limit` the number of commits and a file has no trend. */
+export interface ShownHotspots extends HotspotsAnswer {
+  source: HotSource;
 }
 
 /** One scan in the series of a file. */

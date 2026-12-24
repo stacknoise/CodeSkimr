@@ -117,7 +117,8 @@ Open **Statistics** and choose the tab "Hotspots".
 
 - Every file is a bubble: the further right it stands, the more often it changed in the chosen time span; the higher it stands, the more complex its hardest function is; the larger it is, the more lines it has.
 - The red field at the top right holds the hotspots: files that changed in at least a fifth of the scans and whose complexity is above the limit (`metrics.cyclomatic_medium_max`).
-- "Changed" means that the file had other content in a scan than in the scan before. CodeSkimr does not read the history of Git. A scan in which nothing changed counts for no file, and a renamed or moved file starts a new history.
+- With the source "Scans", "changed" means that the file had other content in a scan than in the scan before. A scan in which nothing changed counts for no file, and a renamed or moved file starts a new history.
+- While the project reads its Git history (tab "Git history" of the project), the dropdown **Source** appears and starts with "Git history": then a change is a commit of the last 1, 3, 6 or 12 months, the complexity is the one of the newest scan, and the red field holds files with at least as many commits as months (at least 3) whose complexity is above the limit. Large bulk commits (over 30 files) do not count; bots and formatting-only commits are not filtered yet. The picture of the complexity over the scans belongs to the source "Scans". Without Git history the tab uses the scans, as before.
 - Files that did not change in the time span are not listed and not drawn.
 - The history of the files is collected with every scan and stays after the old snapshots are deleted.
 - The picture appears as soon as at least five scans have recorded it; until then the tab says how many there are.
