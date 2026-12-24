@@ -1,6 +1,6 @@
 # 0284 – XAML bindings are read from the class of the page
 
-Status: proposed (issue #2114; follows ADR 0156 and ADR 0283; the product owner asked for it on a decision card on 2026-12-24). Label `blueprint-change`: a new kind of receiver and new keys in `[value_names]` of a markup pack.
+Status: accepted (issue #2114; follows ADR 0156 and ADR 0283; the product owner asked for it on a decision card on 2026-12-24; accepted by him on the same day). Label `blueprint-change`: a new kind of receiver and new keys in `[value_names]` of a markup pack.
 
 ## Context
 
