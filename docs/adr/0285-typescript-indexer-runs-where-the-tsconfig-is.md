@@ -1,6 +1,6 @@
 # 0285 – The TypeScript indexer runs in the folders that hold a tsconfig.json, and a library namespace is a library
 
-Status: proposed (follow-up of ADR 0100; found when the product owner reported 2,044 places that level 2 did not narrow down in the CodeSkimr project itself, 2026-12-24; waits for the acceptance of the product owner)
+Status: accepted by the product owner on 2026-12-24 (decision card; follow-up of ADR 0100; found when the product owner reported 2,044 places that level 2 did not narrow down in the CodeSkimr project itself)
 
 ## Context
 
