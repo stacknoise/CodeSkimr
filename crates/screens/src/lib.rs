@@ -17,6 +17,7 @@ pub mod conventions_findings;
 pub mod conventions_limits;
 pub mod conventions_runs;
 mod descriptor;
+pub mod explain_agents;
 pub mod explain_ai_out;
 pub mod explain_cache;
 pub mod explain_gate;
@@ -76,9 +77,9 @@ pub mod test_reach;
 pub use descriptor::diff_descriptor;
 pub use register::{
     register_agent_setup, register_architecture, register_browse, register_change_coupling,
-    register_drift, register_editor_queries, register_editors, register_git_blame,
-    register_git_import, register_groups, register_hotspots, register_instructions_inherited,
-    register_instructions_waiting, register_mcp_answer, register_mcp_settings, register_mcp_usage,
-    register_pages, register_project_login, register_repo_file, register_symbol_path,
-    register_test_reach,
+    register_drift, register_editor_queries, register_editors, register_explain_agents,
+    register_git_blame, register_git_import, register_groups, register_hotspots,
+    register_instructions_inherited, register_instructions_waiting, register_mcp_answer,
+    register_mcp_settings, register_mcp_usage, register_pages, register_project_login,
+    register_repo_file, register_symbol_path, register_test_reach,
 };

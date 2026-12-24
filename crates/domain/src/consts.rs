@@ -644,6 +644,10 @@ pub const AGENT_WRITE_PROPOSAL: &str = "proposal";
 /// Label of `AgentWrite::Direct`.
 pub const AGENT_WRITE_DIRECT: &str = "direct";
 
+/// Label of `ExplainAgentWrite::Off`.
+pub const EXPLAIN_AGENT_WRITE_OFF: &str = "off";
+/// Label of `ExplainAgentWrite::On`.
+pub const EXPLAIN_AGENT_WRITE_ON: &str = "on";
 /// Label of `ArchitectureWrite::Off`.
 pub const ARCHITECTURE_WRITE_OFF: &str = "off";
 /// Label of `ArchitectureWrite::Strengthen`.

@@ -11,8 +11,8 @@ use serde_json::{Value, json};
 use crate::principal;
 use crate::ui_commands::tests::Fixture;
 
-const DENIED: &str = "AUTH-401";
-const NO_PROOF: &str = "API-402";
+pub(crate) const DENIED: &str = "AUTH-401";
+pub(crate) const NO_PROOF: &str = "API-402";
 
 fn set(project: u64, value: &str) -> Value {
     json!({ "project": project, "agent_write": value })
