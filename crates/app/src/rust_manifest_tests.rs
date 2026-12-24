@@ -66,7 +66,9 @@ fn an_import_from_a_package_of_the_project_reaches_the_type_with_and_without_the
     let with = calls_of_id(root.path(), "with", "tools", true);
     let without = calls_of_id(root.path(), "without", "tools", false);
     assert_eq!(with.len(), 1, "{with:?}");
-    assert_eq!(with, without);
+    // With the manifest the names start with the package (ADR 0287); without it they cannot.
+    let unqualified: Vec<String> = with.iter().map(|line| line.replace("tools::", "")).collect();
+    assert_eq!(unqualified, without);
 }
 
 #[test]
