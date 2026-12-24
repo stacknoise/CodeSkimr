@@ -416,25 +416,11 @@ pub fn register_explain_agents(
     ports: ExplainAgentPorts,
 ) -> Result<(), CodedError> {
     let ports = Arc::new(ports);
-    add(
-        registry,
-        ExplainAgentSettingsGet {
-            ports: Arc::clone(&ports),
-        },
-    )?;
-    add(
-        registry,
-        ExplainAgentSettingsSet {
-            ports: Arc::clone(&ports),
-        },
-    )?;
-    add(
-        registry,
-        ExplainAgentGet {
-            ports: Arc::clone(&ports),
-        },
-    )?;
-    add(registry, ExplainAgentDelete { ports })
+    let shared = || Arc::clone(&ports);
+    add(registry, ExplainAgentSettingsGet { ports: shared() })?;
+    add(registry, ExplainAgentSettingsSet { ports: shared() })?;
+    add(registry, ExplainAgentGet { ports: shared() })?;
+    add(registry, ExplainAgentDelete { ports: shared() })
 }
 
 /// Registers one command; a command registered twice is a coded error.
