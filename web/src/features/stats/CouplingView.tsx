@@ -12,7 +12,6 @@ import { LinkButton } from "../../shared/ui/Button";
 import { cx } from "../../shared/ui/cx";
 import { Pill } from "../../shared/ui/Pill";
 import { SourceSelect } from "./SourceSelect";
-import { ChoiceSelect } from "../../shared/ui/ChoiceSelect";
 import { Select } from "../../shared/ui/Select";
 import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 import { LanguageSelect } from "../../shared/ui/LanguageSelect";
@@ -33,7 +32,6 @@ import {
   CC_WINDOWS,
   FOCUSABLE,
   HOT_SOURCE,
-  HOT_SOURCE_OPTIONS,
   MS_PER_SECOND,
 } from "./consts";
 import {
