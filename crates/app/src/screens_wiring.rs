@@ -15,7 +15,8 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{ProjectGroups, ProjectRepository};
 use codeskimr_application::registry::Registry;
 use codeskimr_application::test_reach::TestReach;
-use codeskimr_domain::{ProjectId, ProjectSource};
+use codeskimr_domain::{Author, ProjectId, ProjectSource};
+use codeskimr_parsing::Blake3Digest;
 use codeskimr_screens::agent_setup::AgentSetupGet;
 use codeskimr_screens::ambiguous::ScansAmbiguousPlaces;
 use codeskimr_screens::browse::{BrowseProject, BrowseSource, CancelBrowse};
@@ -34,6 +35,10 @@ use codeskimr_screens::instructions_inherited::InstructionsInherited;
 use codeskimr_screens::instructions_waiting::InstructionsWaiting;
 use codeskimr_screens::mcp_usage::McpLogStats;
 use codeskimr_screens::repo_file::AdoptRepoFile;
+use codeskimr_screens::review::{
+    ReviewCreate, ReviewDelete, ReviewGet, ReviewList, ReviewPorts, ReviewSetState,
+    register_review as register_review_commands,
+};
 use codeskimr_screens::snapshot_base::SnapshotsResolveBase;
 use codeskimr_screens::test_reach::{TestsForSymbol, TestsUntested};
 use codeskimr_server::CommandApi;
@@ -62,6 +67,7 @@ pub(crate) fn register(
     registry: &mut Registry,
     store: &Arc<SqliteStore>,
     (config, locations): (&Config, &Locations),
+    person: String,
 ) -> Result<(), CodedError> {
     let files = ProjectFiles::new(store.clone(), ProjectRoots::new(locations));
     codeskimr_screens::register_repo_file(registry, Arc::new(files))?;
@@ -91,7 +97,8 @@ pub(crate) fn register(
             reserved: crate::consts::is_reserved_credential,
         },
     )?;
-    register_mcp_log(registry, store, (config, locations))
+    register_mcp_log(registry, store, (config, locations))?;
+    register_review(registry, store, (config, locations), person)
 }
 
 /// The commands of the MCP log that live in `crates/screens`: its answers, its settings and its
@@ -148,7 +155,49 @@ pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<codeskimr_screens::mcp_answer::McpLogAnswer>()?;
     api.expose::<codeskimr_screens::mcp_settings::McpLogSettings>()?;
     api.expose::<codeskimr_screens::mcp_settings::McpLogSettingsSet>()?;
-    api.expose::<McpLogStats>()
+    api.expose::<McpLogStats>()?;
+    expose_review(api)
+}
+
+/// The commands of the reviews (ADR 0291).
+fn expose_review(api: &mut CommandApi) -> Result<(), CodedError> {
+    api.expose::<ReviewList>()?;
+    api.expose::<ReviewGet>()?;
+    api.expose::<ReviewCreate>()?;
+    api.expose::<ReviewSetState>()?;
+    api.expose::<ReviewDelete>()
+}
+
+/// Registers the commands of the reviews, which start from the comparison.
+///
+/// # Errors
+///
+/// A coded error if the registry refuses a command.
+fn register_review(
+    registry: &mut Registry,
+    catalog: &Arc<SqliteStore>,
+    (config, locations): (&Config, &Locations),
+    person: String,
+) -> Result<(), CodedError> {
+    register_review_commands(
+        registry,
+        ReviewPorts {
+            projects: catalog.clone(),
+            index: catalog.clone(),
+            store: catalog.clone(),
+            states: catalog.clone(),
+            files: catalog.clone(),
+            digest: Arc::new(Blake3Digest),
+            comparer: Arc::new(crate::scan_compare::comparer(
+                catalog,
+                config,
+                ProjectRoots::new(locations),
+            )),
+            clock: Arc::new(SystemClock),
+            author: Author::new(person).map_err(CodedError::caused_by)?,
+            page: usize::try_from(config.compare.max_symbols).unwrap_or(usize::MAX),
+        },
+    )
 }
 
 /// The commands of the views over the tests and the change coupling.

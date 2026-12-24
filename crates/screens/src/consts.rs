@@ -874,3 +874,38 @@ pub const LANE_TOP_PADS: u32 = 2;
 pub const LANE_MARGIN_SIDES: u32 = 2;
 /// The gap between two rows is divided by this to get the space a layer band adds above and below its boxes.
 pub const BAND_PAD_DIVISOR: u32 = 2;
+
+/// Id of `review.list`.
+pub const REVIEW_LIST: &str = "review.list";
+/// Title key of `review.list`.
+pub const REVIEW_LIST_TITLE: &str = i18n::COMMAND_REVIEW_LIST_TITLE;
+/// Description key of `review.list`.
+pub const REVIEW_LIST_DESCRIPTION: &str = i18n::COMMAND_REVIEW_LIST_DESCRIPTION;
+/// Id of `review.get`.
+pub const REVIEW_GET: &str = "review.get";
+/// Title key of `review.get`.
+pub const REVIEW_GET_TITLE: &str = i18n::COMMAND_REVIEW_GET_TITLE;
+/// Description key of `review.get`.
+pub const REVIEW_GET_DESCRIPTION: &str = i18n::COMMAND_REVIEW_GET_DESCRIPTION;
+/// Id of `review.create`.
+pub const REVIEW_CREATE: &str = "review.create";
+/// Title key of `review.create`.
+pub const REVIEW_CREATE_TITLE: &str = i18n::COMMAND_REVIEW_CREATE_TITLE;
+/// Description key of `review.create`.
+pub const REVIEW_CREATE_DESCRIPTION: &str = i18n::COMMAND_REVIEW_CREATE_DESCRIPTION;
+/// Id of `review.set_state`.
+pub const REVIEW_SET_STATE: &str = "review.set_state";
+/// Title key of `review.set_state`.
+pub const REVIEW_SET_STATE_TITLE: &str = i18n::COMMAND_REVIEW_SET_STATE_TITLE;
+/// Description key of `review.set_state`.
+pub const REVIEW_SET_STATE_DESCRIPTION: &str = i18n::COMMAND_REVIEW_SET_STATE_DESCRIPTION;
+/// Id of `review.delete`.
+pub const REVIEW_DELETE: &str = "review.delete";
+/// Title key of `review.delete`.
+pub const REVIEW_DELETE_TITLE: &str = i18n::COMMAND_REVIEW_DELETE_TITLE;
+/// Description key of `review.delete`.
+pub const REVIEW_DELETE_DESCRIPTION: &str = i18n::COMMAND_REVIEW_DELETE_DESCRIPTION;
+/// The word of an item that is a symbol.
+pub const REVIEW_ITEM_SYMBOL: &str = "symbol";
+/// The word of an item that is a file.
+pub const REVIEW_ITEM_FILE: &str = "file";
