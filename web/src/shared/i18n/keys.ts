@@ -3781,6 +3781,7 @@ export const I18N_KEYS = {
   PROJECTS_DB_ABOUT_LEVEL2_CONSENT: "projects-db-about-level2-consent",
   PROJECTS_DB_ABOUT_LEVEL2_CONTAINER: "projects-db-about-level2-container",
   PROJECTS_DB_ABOUT_EXPLAIN_ANSWERS: "projects-db-about-explain-answers",
+  PROJECTS_DB_ABOUT_AGENT_EXPLANATIONS: "projects-db-about-agent-explanations",
   PROJECTS_DB_ABOUT_EXPLAIN_ANSWERS_FTS: "projects-db-about-explain-answers-fts",
   PROJECTS_DB_ABOUT_EXPLAIN_ANSWERS_FTS_DATA: "projects-db-about-explain-answers-fts-data",
   PROJECTS_DB_ABOUT_EXPLAIN_ANSWERS_FTS_IDX: "projects-db-about-explain-answers-fts-idx",

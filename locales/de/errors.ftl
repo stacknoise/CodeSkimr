@@ -190,3 +190,7 @@ error-EDT-201 = Es wurden zu viele falsche Kopplungscodes gesendet, deshalb ist 
 error-EDT-202 = Dieser Editor ist nicht (mehr) verbunden.
 error-EDT-401 = Der Kopplungscode stimmt nicht oder ist abgelaufen. Bitte in den Einstellungen unter „Editoren“ einen neuen Code anfordern und innerhalb von zwei Minuten im Editor eingeben.
 error-EDT-501 = Es sind schon 16 Editoren verbunden, mehr gehen nicht. Bitte in den Einstellungen unter „Editoren“ einen trennen und es dann noch einmal versuchen.
+error-XPL-302 = Die Erklärung wurde für einen anderen Stand des Codes geschrieben als der des neuesten Scans und wurde nicht gespeichert. Neu scannen, die Liste noch einmal holen und die Erklärung für den neuen Stand schreiben.
+error-XPL-101 = Der Erklärungstext ist leer, zu lang oder enthält Steuer- oder unsichtbare Zeichen. Bitte reinen Text innerhalb der Grenzen senden.
+error-XPL-504 = Das Projekt enthält schon die höchste Zahl an Agenten-Erklärungen. Einige löschen, bevor neue geschrieben werden.
+error-XPL-205 = Dieses Symbol steht nicht im neuesten Scan oder hat eine Art, zu der es keine Erklärung gibt.

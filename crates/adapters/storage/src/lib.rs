@@ -5,6 +5,7 @@
 //! together with its read models, or not at all. The queries on the read models are inherent
 //! methods of the store.
 
+mod agent_explanations;
 mod alerts;
 mod annotations;
 mod answers;

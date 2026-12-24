@@ -110,7 +110,7 @@ inEachTheme("shows the call path between two symbols", async (page, harness, inf
   // path with several boxes.
   await page
     .getByRole("button", { name: / [2-9] steps? / })
-    .filter({ hasText: "crates::domain" })
+    .filter({ hasText: "codeskimr_domain" })
     .first()
     .click();
   await page.getByRole("button", { name: "Take as target" }).click();

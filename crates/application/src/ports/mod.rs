@@ -5,6 +5,7 @@
 //! Adapters that do I/O or CPU work decide themselves how to run it (Tokio, Rayon); the
 //! application layer only sees finished results.
 
+mod agent_explanations;
 mod ai;
 mod analysis;
 mod annotations;
@@ -59,6 +60,10 @@ mod tools;
 mod usages;
 mod version;
 
+pub use agent_explanations::{
+    AgentExplanation, AgentExplanationStore, AgentExplanationToKeep, Candidate, CandidatePage,
+    CandidateQuery, ExplanationState, KeepOutcome, StateCounts, SymbolTarget,
+};
 pub use ai::{
     AiAnswer, AiExplainer, AiOutput, AiProvider, AiRequest, AiSubject, AnswerLanguage, DetailLevel,
     ExplainAi, ReviewFocus,

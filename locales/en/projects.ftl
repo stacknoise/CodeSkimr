@@ -458,6 +458,7 @@ projects-db-about-layers = The layers of the project as the rules file sets them
 projects-db-about-level2-consent = Whether the use of level 2 (checking with language tools) was allowed.
 projects-db-about-level2-container = Which container engine runs level 2 for the project, and whether a daemon that runs as root was released.
 projects-db-about-explain-answers = The kept answers of the AI explanation (text from the provider, with the name and path of the symbol). Never the source text that was sent.
+projects-db-about-agent-explanations = The explanations that agents wrote about symbols (text, optional change note, the name of the writing client, with the name and path of the symbol). Never source text.
 projects-db-about-explain-answers-fts = The search index over the kept answers of the AI explanation (the words of the answers).
 projects-db-about-explain-answers-fts-data = The segments of the search index over the kept answers.
 projects-db-about-explain-answers-fts-idx = The segment directory of the search index over the kept answers.

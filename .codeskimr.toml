@@ -1,9 +1,11 @@
 # CodeSkimr's own layers (blueprint 4.2, ADR 0031), outermost first. The first layer that owns a
-# qualified name wins; names are module paths of this repository. `may_use` lists the layers a
-# layer may depend on (ADR 0054, blueprint 4.2). `level` only draws the layers (ADR 0280): layers
-# with the same number share a row (`i18n` and `driven adapters` do not use each other, nor do
-# `egress` and `codes`, nor `shared` and `codegen`); `"side"` puts a layer in the side lane beside
-# the rows (the frontend, the tools and the sample files are not part of the Rust layering).
+# qualified name wins. The names of Rust symbols start with the name of their package (ADR 0287),
+# so a layer lists its crates; a prefix stops at a separator, so `codeskimr` does not own
+# `codeskimr_domain`. `may_use` lists the layers a layer may depend on (ADR 0054, blueprint 4.2).
+# `level` only draws the layers (ADR 0280): layers with the same number share a row (`i18n` and
+# `driven adapters` do not use each other, nor do `egress` and `codes`, nor `shared` and `codegen`);
+# `"side"` puts a layer in the side lane beside the rows (the frontend, the tools and the sample
+# files are not part of the Rust layering).
 # `level` changes no rule.
 
 # The generated ABAP grammar (`crates/adapters/grammar_abap/vendor`: C code of the parser) is not
@@ -15,43 +17,47 @@ excluded_folders = ["bin", "obj", ".git", ".claude", "node_modules", "target", "
 [[layers]]
 name = "app"
 level = 1
-namespaces = ["crates::app"]
+namespaces = ["codeskimr"]
 
 [[layers]]
 name = "driving adapters"
 level = 2
-namespaces = ["crates::server", "crates::cli", "crates::mcp"]
+namespaces = ["codeskimr_server", "codeskimr_cli", "codeskimr_mcp"]
 may_use = ["screens", "application", "domain", "codes", "shared", "i18n"]
 
 # The commands of the pages (ADR 0213): reads ports, knows no adapter.
 [[layers]]
 name = "screens"
 level = 3
-namespaces = ["crates::screens"]
+namespaces = ["codeskimr_screens"]
 may_use = ["application", "domain", "codes", "shared", "i18n"]
 
 [[layers]]
 name = "i18n"
 level = 4
-namespaces = ["crates::adapters::i18n"]
+namespaces = ["codeskimr_i18n"]
 may_use = ["codes", "shared", "codegen"]
 
 [[layers]]
 name = "driven adapters"
 level = 4
-namespaces = ["crates::adapters"]
+namespaces = [
+    "codeskimr_container", "codeskimr_explain_ai", "codeskimr_fsguard", "codeskimr_grammar_abap",
+    "codeskimr_indexer", "codeskimr_parsing", "codeskimr_scip", "codeskimr_secrets",
+    "codeskimr_source", "codeskimr_storage",
+]
 may_use = ["application", "domain", "codes", "shared", "egress"]
 
 [[layers]]
 name = "application"
 level = 5
-namespaces = ["crates::application"]
+namespaces = ["codeskimr_application"]
 may_use = ["domain", "codes", "shared"]
 
 [[layers]]
 name = "domain"
 level = 6
-namespaces = ["crates::domain"]
+namespaces = ["codeskimr_domain"]
 may_use = ["codes", "shared"]
 
 # The proxy of the container network (ADR 0138): it uses no other workspace crate. Only the
@@ -60,20 +66,20 @@ may_use = ["codes", "shared"]
 [[layers]]
 name = "egress"
 level = 7
-namespaces = ["crates::egress"]
+namespaces = ["codeskimr_egress"]
 may_use = []
 
 [[layers]]
 name = "codes"
 level = 7
-namespaces = ["crates::codes"]
+namespaces = ["codeskimr_codes"]
 may_use = ["codegen"]
 
 # Technical constants that several crates share (ADR 0224): the lowest layer, no outgoing edges.
 [[layers]]
 name = "shared"
 level = 8
-namespaces = ["crates::shared"]
+namespaces = ["codeskimr_shared"]
 may_use = []
 
 # Modules that main.rs declares with `#[cfg(test)]`: the attribute stands in another file, so the
@@ -99,15 +105,16 @@ may_use = []
 [[layers]]
 name = "codegen"
 level = 8
-namespaces = ["tools::codegen"]
+namespaces = ["codeskimr_codegen"]
 may_use = []
 
 [[layers]]
 name = "tools"
 level = "side"
 namespaces = [
-    "tools::bench", "tools::lints", "tools.abaplint-scip", "tools.acceptance", "tools.accuracy",
-    "tools.agent-bench", "tools.ci", "tools.manual", "tools.release", "tools.third_party", "main",
+    "codeskimr_bench", "codeskimr_import_scip", "no_literals", "tools.abaplint-scip",
+    "tools.acceptance", "tools.accuracy", "tools.agent-bench", "tools.ci", "tools.manual",
+    "tools.release", "tools.third_party", "main",
 ]
 
 [[layers]]

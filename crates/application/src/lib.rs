@@ -7,6 +7,7 @@
 pub mod abapgit;
 pub mod access;
 pub mod activity;
+pub mod agent_explanations;
 pub mod alerts;
 pub mod annotations;
 pub mod architecture_edit;
