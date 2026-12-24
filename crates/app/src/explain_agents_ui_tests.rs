@@ -184,3 +184,68 @@ fn a_text_written_for_other_code_is_shown_as_outdated() {
         1
     );
 }
+
+mod over_http {
+    //! The positive way through the real server: the registry, the proof of the UI and the right
+    //! to manage together let a person set the setting and delete a text.
+
+    use serde_json::{Value, json};
+
+    use crate::consts::URL_SCHEME;
+    use crate::security_http_tests::{bearer, command_request, status};
+    use crate::security_tests::{command, folders, run};
+
+    /// The headers of a call from the UI of the same origin.
+    fn proof(url: &str, token: &str) -> Vec<String> {
+        let address = url.trim_start_matches(URL_SCHEME);
+        vec![
+            bearer(token),
+            format!("Origin: {URL_SCHEME}{address}"),
+            "Sec-Fetch-Site: same-origin".to_owned(),
+        ]
+    }
+
+    fn as_ui(url: &str, token: &str, id: &str, body: &Value) -> String {
+        command_request(url, id, &proof(url, token), body)
+    }
+
+    fn traffic(source: String) -> impl FnOnce(&str, &str) -> Vec<String> + Send + 'static {
+        move |url, token| {
+            let added = command(
+                url,
+                Some(token),
+                "projects.add",
+                &json!({ "source": source }),
+            );
+            assert!(added.contains("\"project\":1"), "{added}");
+            let set = json!({ "project": 1, "agent_write": "on" });
+            let plain = [bearer(token)];
+            let refused = command_request(url, "explain_agents.settings_set", &plain, &set);
+            assert_ne!(status(&refused), 200, "{refused}");
+            let allowed = as_ui(url, token, "explain_agents.settings_set", &set);
+            assert_eq!(status(&allowed), 200, "{allowed}");
+            assert!(allowed.contains("\"agent_write\":\"on\""), "{allowed}");
+            let read = command(
+                url,
+                Some(token),
+                "explain_agents.settings_get",
+                &json!({ "project": 1 }),
+            );
+            assert!(read.contains("\"agent_write\":\"on\""), "{read}");
+            let symbol = json!({ "project": 1, "symbol": 1 });
+            let kept = command_request(url, "explain_agents.delete", &plain, &symbol);
+            assert_ne!(status(&kept), 200, "{kept}");
+            let deleted = as_ui(url, token, "explain_agents.delete", &symbol);
+            assert_eq!(status(&deleted), 200, "{deleted}");
+            assert!(deleted.contains("\"deleted\":false"), "{deleted}");
+            vec![refused, allowed, read, kept, deleted]
+        }
+    }
+
+    #[test]
+    fn a_person_with_the_proof_sets_the_setting_and_deletes_a_text() {
+        let folders = folders();
+        let outcome = run(&folders, traffic(folders.project.display().to_string()));
+        assert_eq!(outcome.answers.len(), 5);
+    }
+}
