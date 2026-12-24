@@ -5,7 +5,7 @@
       "loc": 29,
       "operands": null,
       "operators": null,
-      "symbol": "in_file_tests"
+      "symbol": "in_file_tests.rb"
     },
     {
       "decisions": 0,
@@ -18,14 +18,14 @@
         0,
         0
       ],
-      "symbol": "in_file_tests::production"
+      "symbol": "production"
     },
     {
       "decisions": null,
       "loc": 8,
       "operands": null,
       "operators": null,
-      "symbol": "in_file_tests::OrderTest"
+      "symbol": "OrderTest"
     },
     {
       "decisions": 0,
@@ -38,7 +38,7 @@
         0,
         0
       ],
-      "symbol": "in_file_tests::OrderTest::setup"
+      "symbol": "OrderTest::setup"
     },
     {
       "decisions": 0,
@@ -51,14 +51,14 @@
         0,
         0
       ],
-      "symbol": "in_file_tests::OrderTest::test_total"
+      "symbol": "OrderTest::test_total"
     },
     {
       "decisions": null,
       "loc": 8,
       "operands": null,
       "operators": null,
-      "symbol": "in_file_tests::Order"
+      "symbol": "Order"
     },
     {
       "decisions": 0,
@@ -71,7 +71,7 @@
         0,
         0
       ],
-      "symbol": "in_file_tests::Order::total"
+      "symbol": "Order::total"
     },
     {
       "decisions": 0,
@@ -84,14 +84,14 @@
         0,
         0
       ],
-      "symbol": "in_file_tests::Order::test_connection"
+      "symbol": "Order::test_connection"
     },
     {
       "decisions": null,
       "loc": 5,
       "operands": null,
       "operators": null,
-      "symbol": "in_file_tests::Contest"
+      "symbol": "Contest"
     },
     {
       "decisions": 0,
@@ -104,14 +104,14 @@
         0,
         0
       ],
-      "symbol": "in_file_tests::Contest::run"
+      "symbol": "Contest::run"
     },
     {
       "decisions": null,
       "loc": 5,
       "operands": null,
       "operators": null,
-      "symbol": "in_file_tests::Checks"
+      "symbol": "Checks"
     },
     {
       "decisions": 0,
@@ -124,14 +124,14 @@
         0,
         0
       ],
-      "symbol": "in_file_tests::Checks::build"
+      "symbol": "Checks::build"
     }
   ],
   "loc": 29,
   "references": [
     {
       "at": "10:4",
-      "from": "in_file_tests::OrderTest::test_total",
+      "from": "OrderTest::test_total",
       "kind": "call",
       "receiver": null,
       "target": "assert_equal"
@@ -141,7 +141,7 @@
     {
       "doc": null,
       "kind": "module",
-      "name": "in_file_tests",
+      "name": "in_file_tests.rb",
       "parent": null,
       "signature": null,
       "span": "0:0-35:0",
@@ -151,8 +151,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "in_file_tests::production",
-      "parent": "in_file_tests",
+      "name": "production",
+      "parent": "in_file_tests.rb",
       "signature": "def production",
       "span": "0:0-2:3",
       "static": false,
@@ -161,8 +161,8 @@
     {
       "doc": null,
       "kind": "class",
-      "name": "in_file_tests::OrderTest",
-      "parent": "in_file_tests",
+      "name": "OrderTest",
+      "parent": "in_file_tests.rb",
       "signature": null,
       "span": "4:0-12:3",
       "static": false,
@@ -172,8 +172,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "in_file_tests::OrderTest::setup",
-      "parent": "in_file_tests::OrderTest",
+      "name": "OrderTest::setup",
+      "parent": "OrderTest",
       "signature": "def setup",
       "span": "5:2-7:5",
       "static": false,
@@ -183,8 +183,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "in_file_tests::OrderTest::test_total",
-      "parent": "in_file_tests::OrderTest",
+      "name": "OrderTest::test_total",
+      "parent": "OrderTest",
       "signature": "def test_total",
       "span": "9:2-11:5",
       "static": false,
@@ -194,8 +194,8 @@
     {
       "doc": null,
       "kind": "class",
-      "name": "in_file_tests::Order",
-      "parent": "in_file_tests",
+      "name": "Order",
+      "parent": "in_file_tests.rb",
       "signature": null,
       "span": "14:0-22:3",
       "static": false,
@@ -204,8 +204,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "in_file_tests::Order::total",
-      "parent": "in_file_tests::Order",
+      "name": "Order::total",
+      "parent": "Order",
       "signature": "def total",
       "span": "15:2-17:5",
       "static": false,
@@ -214,8 +214,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "in_file_tests::Order::test_connection",
-      "parent": "in_file_tests::Order",
+      "name": "Order::test_connection",
+      "parent": "Order",
       "signature": "def test_connection",
       "span": "19:2-21:5",
       "static": false,
@@ -224,8 +224,8 @@
     {
       "doc": null,
       "kind": "class",
-      "name": "in_file_tests::Contest",
-      "parent": "in_file_tests",
+      "name": "Contest",
+      "parent": "in_file_tests.rb",
       "signature": null,
       "span": "24:0-28:3",
       "static": false,
@@ -234,8 +234,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "in_file_tests::Contest::run",
-      "parent": "in_file_tests::Contest",
+      "name": "Contest::run",
+      "parent": "Contest",
       "signature": "def run",
       "span": "25:2-27:5",
       "static": false,
@@ -244,8 +244,8 @@
     {
       "doc": null,
       "kind": "class",
-      "name": "in_file_tests::Checks",
-      "parent": "in_file_tests",
+      "name": "Checks",
+      "parent": "in_file_tests.rb",
       "signature": null,
       "span": "30:0-34:3",
       "static": false,
@@ -255,8 +255,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "in_file_tests::Checks::build",
-      "parent": "in_file_tests::Checks",
+      "name": "Checks::build",
+      "parent": "Checks",
       "signature": "def build",
       "span": "31:2-33:5",
       "static": false,

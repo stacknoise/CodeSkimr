@@ -7,6 +7,8 @@ grammar = "ruby"
 tier = "basic"
 extensions = ["rb"]
 separator = "::"
+# Names start at the namespace, not at the file (ADR 0288).
+file_in_names = false
 comment_nodes = ["comment"]
 manifest_files = ["Gemfile", "*.gemspec", "Rakefile"]
 test_patterns = ["**/*_spec.rb", "**/test_*.rb", "**/*_test.rb", "spec/**/*.rb", "test/**/*.rb"]

@@ -365,3 +365,14 @@ Owner: `codeskimr_server, codeskimr_storage`
 | EDT-203 | `editor_file_not_found` | error | no | 1.1.0 | The newest scan of the project holds no file with this path: it was not scanned (left out, new since the scan) or lies outside the sub path of the sub project (ADR 0261). |
 | EDT-401 | `editor_pairing_code_invalid` | error | no | 1.1.0 | The pairing code is wrong, used, expired or voided; the answer does not say which. Start a new pairing in the app (ADR 0261). |
 | EDT-501 | `too_many_editor_keys` | error | no | 1.1.0 | 16 editors are connected already, which is the most. Disconnect one in the settings, then pair again (ADR 0261). |
+
+## RVW – Reviews of a change (ADR 0291)
+
+Owner: `codeskimr_application, codeskimr_storage`
+
+| Code | Name | Severity | Retryable | Since | Description |
+|---|---|---|---|---|---|
+| RVW-101 | `review_scope_invalid` | error | no | 2.0.0 | A review needs a base snapshot and at least one target snapshot that is newer than the base (ADR 0291). Nothing is changed. |
+| RVW-201 | `review_not_found` | error | no | 2.0.0 | No review with this id exists in the project (ADR 0291). |
+| RVW-202 | `review_item_not_found` | error | no | 2.0.0 | The review has no item for this symbol or file (ADR 0291). |
+| RVW-301 | `review_name_taken` | error | no | 2.0.0 | Another review of the project already has this name. Review names are unique within a project (ADR 0291). Nothing is changed. |

@@ -1821,6 +1821,38 @@ pub const INSTRUCTION_NAMES: &str = "SELECT id, scope_kind, scope_name FROM inst
 pub const INSTRUCTION_RENAME: &str =
     "UPDATE OR IGNORE instruction SET scope_name = ?1 WHERE id = ?2";
 
+/// Adds a review: project, name, base, targets, base label, target label, author, created, updated.
+pub const REVIEW_INSERT: &str = "INSERT INTO review (project_id, name, base_snapshot, \
+    target_snapshots, base_label, target_label, author, created, updated) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8)";
+/// Whether a project has a review of this name: project, name.
+pub const REVIEW_NAME_TAKEN: &str =
+    "SELECT COUNT(*) FROM review WHERE project_id = ?1 AND name = ?2";
+/// One review of a project: project, id.
+pub const REVIEW_BY_ID: &str = "SELECT id, project_id, name, base_snapshot, target_snapshots, \
+    base_label, target_label, author, created, updated FROM review WHERE project_id = ?1 AND id = ?2";
+/// The reviews of a project, newest first: project.
+pub const REVIEWS: &str = "SELECT id, project_id, name, base_snapshot, target_snapshots, \
+    base_label, target_label, author, created, updated FROM review WHERE project_id = ?1 \
+    ORDER BY id DESC";
+/// Deletes a review with its items: project, id.
+pub const REVIEW_DELETE: &str = "DELETE FROM review WHERE project_id = ?1 AND id = ?2";
+/// Adds an item that nobody has looked at (one that is listed twice is added once): review, item kind, target kind, name, parameters.
+pub const REVIEW_ITEM_INSERT: &str = "INSERT OR IGNORE INTO review_item (review_id, item_kind, \
+    target_kind, target_name, target_params, state, freshness) \
+    VALUES (?1, ?2, ?3, ?4, ?5, 'open', 'current')";
+/// The items of a review in the order they were added: review.
+pub const REVIEW_ITEMS: &str = "SELECT item_kind, target_kind, target_name, target_params, \
+    state, freshness, content_hash, signature_hash, loc, cc, checked_at, author, note \
+    FROM review_item WHERE review_id = ?1 ORDER BY id";
+/// Sets what the person did with an item: state, freshness, hashes, loc, cc, checked time, author,
+/// note, review, item kind, target kind, name, parameters.
+pub const REVIEW_ITEM_SET: &str = "UPDATE review_item SET state = ?1, freshness = ?2, \
+    content_hash = ?3, signature_hash = ?4, loc = ?5, cc = ?6, checked_at = ?7, author = ?8, \
+    note = ?9 WHERE review_id = ?10 AND item_kind = ?11 AND target_kind = ?12 \
+    AND target_name = ?13 AND target_params = ?14";
+/// Marks a review as changed: time, review.
+pub const REVIEW_TOUCH: &str = "UPDATE review SET updated = ?1 WHERE id = ?2";
 // The candidate queries share their six first parameters: snapshot, project, label of the origin
 // of level 1, whether tests count (0 or 1), path prefix (empty for none) and the kinds as JSON
 // (`[]` for all).

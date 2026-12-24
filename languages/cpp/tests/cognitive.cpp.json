@@ -5,7 +5,7 @@
       "loc": 98,
       "operands": null,
       "operators": null,
-      "symbol": "cognitive"
+      "symbol": "cognitive.cpp"
     },
     {
       "decisions": 0,
@@ -18,7 +18,7 @@
         2,
         2
       ],
-      "symbol": "cognitive::straight"
+      "symbol": "straight"
     },
     {
       "decisions": 3,
@@ -31,7 +31,7 @@
         6,
         9
       ],
-      "symbol": "cognitive::nested"
+      "symbol": "nested"
     },
     {
       "decisions": 2,
@@ -44,7 +44,7 @@
         3,
         7
       ],
-      "symbol": "cognitive::chain"
+      "symbol": "chain"
     },
     {
       "decisions": 3,
@@ -57,7 +57,7 @@
         3,
         4
       ],
-      "symbol": "cognitive::runs"
+      "symbol": "runs"
     },
     {
       "decisions": 2,
@@ -70,7 +70,7 @@
         3,
         6
       ],
-      "symbol": "cognitive::branches"
+      "symbol": "branches"
     },
     {
       "decisions": 2,
@@ -83,7 +83,7 @@
         7,
         7
       ],
-      "symbol": "cognitive::jumps"
+      "symbol": "jumps"
     },
     {
       "decisions": 0,
@@ -96,7 +96,7 @@
         2,
         2
       ],
-      "symbol": "cognitive::varargs"
+      "symbol": "varargs"
     },
     {
       "decisions": 0,
@@ -109,7 +109,7 @@
         2,
         2
       ],
-      "symbol": "cognitive::pointer"
+      "symbol": "pointer"
     },
     {
       "decisions": 0,
@@ -122,7 +122,7 @@
         1,
         1
       ],
-      "symbol": "cognitive::none"
+      "symbol": "none"
     },
     {
       "decisions": 2,
@@ -135,7 +135,7 @@
         7,
         7
       ],
-      "symbol": "cognitive::loopy"
+      "symbol": "loopy"
     },
     {
       "decisions": 0,
@@ -148,7 +148,7 @@
         1,
         1
       ],
-      "symbol": "cognitive::ref"
+      "symbol": "ref"
     },
     {
       "decisions": 0,
@@ -161,7 +161,7 @@
         1,
         1
       ],
-      "symbol": "cognitive::pack"
+      "symbol": "pack"
     },
     {
       "decisions": 3,
@@ -174,7 +174,7 @@
         6,
         9
       ],
-      "symbol": "cognitive::catching"
+      "symbol": "catching"
     },
     {
       "decisions": 1,
@@ -187,7 +187,7 @@
         5,
         7
       ],
-      "symbol": "cognitive::callbacks"
+      "symbol": "callbacks"
     },
     {
       "decisions": 2,
@@ -200,273 +200,273 @@
         5,
         5
       ],
-      "symbol": "cognitive::ranges"
+      "symbol": "ranges"
     }
   ],
   "loc": 98,
   "references": [
     {
       "at": "4:11",
-      "from": "cognitive::straight",
+      "from": "straight",
       "kind": "read",
       "receiver": null,
       "target": "a"
     },
     {
       "at": "8:8",
-      "from": "cognitive::nested",
+      "from": "nested",
       "kind": "read",
       "receiver": null,
       "target": "a"
     },
     {
       "at": "9:24",
-      "from": "cognitive::nested",
+      "from": "nested",
       "kind": "read",
       "receiver": null,
       "target": "i"
     },
     {
       "at": "9:28",
-      "from": "cognitive::nested",
+      "from": "nested",
       "kind": "read",
       "receiver": null,
       "target": "b"
     },
     {
       "at": "9:31",
-      "from": "cognitive::nested",
+      "from": "nested",
       "kind": "write",
       "receiver": null,
       "target": "i"
     },
     {
       "at": "10:16",
-      "from": "cognitive::nested",
+      "from": "nested",
       "kind": "read",
       "receiver": null,
       "target": "a"
     },
     {
       "at": "10:20",
-      "from": "cognitive::nested",
+      "from": "nested",
       "kind": "read",
       "receiver": null,
       "target": "b"
     },
     {
       "at": "19:8",
-      "from": "cognitive::chain",
+      "from": "chain",
       "kind": "read",
       "receiver": null,
       "target": "a"
     },
     {
       "at": "21:15",
-      "from": "cognitive::chain",
+      "from": "chain",
       "kind": "read",
       "receiver": null,
       "target": "a"
     },
     {
       "at": "29:11",
-      "from": "cognitive::runs",
+      "from": "runs",
       "kind": "read",
       "receiver": null,
       "target": "a"
     },
     {
       "at": "29:16",
-      "from": "cognitive::runs",
+      "from": "runs",
       "kind": "read",
       "receiver": null,
       "target": "b"
     },
     {
       "at": "29:21",
-      "from": "cognitive::runs",
+      "from": "runs",
       "kind": "read",
       "receiver": null,
       "target": "c"
     },
     {
       "at": "29:26",
-      "from": "cognitive::runs",
+      "from": "runs",
       "kind": "read",
       "receiver": null,
       "target": "d"
     },
     {
       "at": "46:4",
-      "from": "cognitive::jumps",
+      "from": "jumps",
       "kind": "write",
       "receiver": null,
       "target": "r"
     },
     {
       "at": "46:9",
-      "from": "cognitive::jumps",
+      "from": "jumps",
       "kind": "read",
       "receiver": null,
       "target": "n"
     },
     {
       "at": "47:8",
-      "from": "cognitive::jumps",
+      "from": "jumps",
       "kind": "read",
       "receiver": null,
       "target": "r"
     },
     {
       "at": "48:11",
-      "from": "cognitive::jumps",
+      "from": "jumps",
       "kind": "read",
       "receiver": null,
       "target": "r"
     },
     {
       "at": "52:11",
-      "from": "cognitive::varargs",
+      "from": "varargs",
       "kind": "read",
       "receiver": null,
       "target": "fmt"
     },
     {
       "at": "56:11",
-      "from": "cognitive::pointer",
+      "from": "pointer",
       "kind": "read",
       "receiver": null,
       "target": "p"
     },
     {
       "at": "56:15",
-      "from": "cognitive::pointer",
+      "from": "pointer",
       "kind": "read",
       "receiver": null,
       "target": "n"
     },
     {
       "at": "65:11",
-      "from": "cognitive::loopy",
+      "from": "loopy",
       "kind": "read",
       "receiver": null,
       "target": "n"
     },
     {
       "at": "67:12",
-      "from": "cognitive::loopy",
+      "from": "loopy",
       "kind": "write",
       "receiver": null,
       "target": "s"
     },
     {
       "at": "68:17",
-      "from": "cognitive::loopy",
+      "from": "loopy",
       "kind": "read",
       "receiver": null,
       "target": "s"
     },
     {
       "at": "69:8",
-      "from": "cognitive::loopy",
+      "from": "loopy",
       "kind": "write",
       "receiver": null,
       "target": "n"
     },
     {
       "at": "71:11",
-      "from": "cognitive::loopy",
+      "from": "loopy",
       "kind": "read",
       "receiver": null,
       "target": "s"
     },
     {
       "at": "75:11",
-      "from": "cognitive::ref",
+      "from": "ref",
       "kind": "read",
       "receiver": null,
       "target": "a"
     },
     {
       "at": "79:9",
-      "from": "cognitive::pack",
+      "from": "pack",
       "kind": "type_use",
       "receiver": null,
       "target": "T"
     },
     {
       "at": "85:12",
-      "from": "cognitive::catching",
+      "from": "catching",
       "kind": "read",
       "receiver": null,
       "target": "a"
     },
     {
       "at": "89:12",
-      "from": "cognitive::catching",
+      "from": "catching",
       "kind": "read",
       "receiver": null,
       "target": "e"
     },
     {
       "at": "90:19",
-      "from": "cognitive::catching",
+      "from": "catching",
       "kind": "read",
       "receiver": null,
       "target": "e"
     },
     {
       "at": "98:12",
-      "from": "cognitive::callbacks",
+      "from": "callbacks",
       "kind": "read",
       "receiver": null,
       "target": "x"
     },
     {
       "at": "99:19",
-      "from": "cognitive::callbacks",
+      "from": "callbacks",
       "kind": "read",
       "receiver": null,
       "target": "x"
     },
     {
       "at": "101:15",
-      "from": "cognitive::callbacks",
+      "from": "callbacks",
       "kind": "read",
       "receiver": null,
       "target": "a"
     },
     {
       "at": "103:11",
-      "from": "cognitive::callbacks",
+      "from": "callbacks",
       "kind": "call",
       "receiver": null,
       "target": "f"
     },
     {
       "at": "109:12",
-      "from": "cognitive::ranges",
+      "from": "ranges",
       "kind": "read",
       "receiver": null,
       "target": "x"
     },
     {
       "at": "110:12",
-      "from": "cognitive::ranges",
+      "from": "ranges",
       "kind": "write",
       "receiver": null,
       "target": "s"
     },
     {
       "at": "110:17",
-      "from": "cognitive::ranges",
+      "from": "ranges",
       "kind": "read",
       "receiver": null,
       "target": "x"
     },
     {
       "at": "113:11",
-      "from": "cognitive::ranges",
+      "from": "ranges",
       "kind": "read",
       "receiver": null,
       "target": "s"
@@ -476,7 +476,7 @@
     {
       "doc": null,
       "kind": "module",
-      "name": "cognitive",
+      "name": "cognitive.cpp",
       "parent": null,
       "signature": null,
       "span": "0:0-115:0",
@@ -486,8 +486,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "cognitive::straight",
-      "parent": "cognitive",
+      "name": "straight",
+      "parent": "cognitive.cpp",
       "signature": "int straight(int a)",
       "span": "3:0-5:1",
       "static": false,
@@ -496,8 +496,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "cognitive::nested",
-      "parent": "cognitive",
+      "name": "nested",
+      "parent": "cognitive.cpp",
       "signature": "int nested(int a, int b)",
       "span": "7:0-16:1",
       "static": false,
@@ -506,8 +506,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "cognitive::chain",
-      "parent": "cognitive",
+      "name": "chain",
+      "parent": "cognitive.cpp",
       "signature": "int chain(int a)",
       "span": "18:0-26:1",
       "static": false,
@@ -516,8 +516,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "cognitive::runs",
-      "parent": "cognitive",
+      "name": "runs",
+      "parent": "cognitive.cpp",
       "signature": "int runs(int a, int b, int c, int d)",
       "span": "28:0-30:1",
       "static": false,
@@ -526,8 +526,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "cognitive::branches",
-      "parent": "cognitive",
+      "name": "branches",
+      "parent": "cognitive.cpp",
       "signature": "int branches(int k)",
       "span": "32:0-41:1",
       "static": false,
@@ -536,8 +536,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "cognitive::jumps",
-      "parent": "cognitive",
+      "name": "jumps",
+      "parent": "cognitive.cpp",
       "signature": "int jumps(int n)",
       "span": "43:0-49:1",
       "static": false,
@@ -546,8 +546,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "cognitive::varargs",
-      "parent": "cognitive",
+      "name": "varargs",
+      "parent": "cognitive.cpp",
       "signature": "int varargs(const char *fmt, ...)",
       "span": "51:0-53:1",
       "static": false,
@@ -556,8 +556,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "cognitive::pointer",
-      "parent": "cognitive",
+      "name": "pointer",
+      "parent": "cognitive.cpp",
       "signature": "int *pointer(int *p, int n)",
       "span": "55:0-57:1",
       "static": false,
@@ -566,8 +566,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "cognitive::none",
-      "parent": "cognitive",
+      "name": "none",
+      "parent": "cognitive.cpp",
       "signature": "int none(void)",
       "span": "59:0-61:1",
       "static": false,
@@ -576,8 +576,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "cognitive::loopy",
-      "parent": "cognitive",
+      "name": "loopy",
+      "parent": "cognitive.cpp",
       "signature": "static int loopy(int n)",
       "span": "63:0-72:1",
       "static": false,
@@ -586,8 +586,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "cognitive::ref",
-      "parent": "cognitive",
+      "name": "ref",
+      "parent": "cognitive.cpp",
       "signature": "int& ref(int& a, int b = 2)",
       "span": "74:0-76:1",
       "static": false,
@@ -596,8 +596,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "cognitive::pack",
-      "parent": "cognitive",
+      "name": "pack",
+      "parent": "cognitive.cpp",
       "signature": "int pack(T... rest)",
       "span": "79:0-81:1",
       "static": false,
@@ -606,8 +606,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "cognitive::catching",
-      "parent": "cognitive",
+      "name": "catching",
+      "parent": "cognitive.cpp",
       "signature": "int catching(int a)",
       "span": "83:0-94:1",
       "static": false,
@@ -616,8 +616,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "cognitive::callbacks",
-      "parent": "cognitive",
+      "name": "callbacks",
+      "parent": "cognitive.cpp",
       "signature": "int callbacks(int a)",
       "span": "96:0-104:1",
       "static": false,
@@ -626,8 +626,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "cognitive::ranges",
-      "parent": "cognitive",
+      "name": "ranges",
+      "parent": "cognitive.cpp",
       "signature": "int ranges(int (&xs)[3])",
       "span": "106:0-114:1",
       "static": false,

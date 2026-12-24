@@ -97,6 +97,10 @@ crate = "codeskimr_application, codeskimr_storage, codeskimr_mcp"
 title = "Explanation of code (ADR 0158)"
 crate = "codeskimr"
 
+[groups.RVW]
+title = "Reviews of a change (ADR 0291)"
+crate = "codeskimr_application, codeskimr_storage"
+
 [groups.EDT]
 title = "Editor extension: keys and pairing (ADR 0261)"
 crate = "codeskimr_server, codeskimr_storage"
@@ -1625,6 +1629,38 @@ severity = "error"
 retryable = false
 description = "16 editors are connected already, which is the most. Disconnect one in the settings, then pair again (ADR 0261)."
 since = "1.1.0"
+
+[[codes]]
+id = "RVW-101"
+name = "review_scope_invalid"
+severity = "error"
+retryable = false
+description = "A review needs a base snapshot and at least one target snapshot that is newer than the base (ADR 0291). Nothing is changed."
+since = "2.0.0"
+
+[[codes]]
+id = "RVW-201"
+name = "review_not_found"
+severity = "error"
+retryable = false
+description = "No review with this id exists in the project (ADR 0291)."
+since = "2.0.0"
+
+[[codes]]
+id = "RVW-202"
+name = "review_item_not_found"
+severity = "error"
+retryable = false
+description = "The review has no item for this symbol or file (ADR 0291)."
+since = "2.0.0"
+
+[[codes]]
+id = "RVW-301"
+name = "review_name_taken"
+severity = "error"
+retryable = false
+description = "Another review of the project already has this name. Review names are unique within a project (ADR 0291). Nothing is changed."
+since = "2.0.0"
 
 [[codes]]
 id = "XPL-302"

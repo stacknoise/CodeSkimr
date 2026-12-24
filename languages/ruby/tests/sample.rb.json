@@ -5,21 +5,21 @@
       "loc": 43,
       "operands": null,
       "operators": null,
-      "symbol": "sample"
+      "symbol": "sample.rb"
     },
     {
       "decisions": null,
       "loc": 17,
       "operands": null,
       "operators": null,
-      "symbol": "sample::Shop"
+      "symbol": "Shop"
     },
     {
       "decisions": null,
       "loc": 15,
       "operands": null,
       "operators": null,
-      "symbol": "sample::Shop::Order"
+      "symbol": "Shop::Order"
     },
     {
       "decisions": 0,
@@ -32,7 +32,7 @@
         0,
         0
       ],
-      "symbol": "sample::Shop::Order::initialize"
+      "symbol": "Shop::Order::initialize"
     },
     {
       "decisions": 3,
@@ -45,7 +45,7 @@
         0,
         0
       ],
-      "symbol": "sample::Shop::Order::total"
+      "symbol": "Shop::Order::total"
     },
     {
       "decisions": 0,
@@ -58,7 +58,7 @@
         0,
         0
       ],
-      "symbol": "sample::Shop::Order::build"
+      "symbol": "Shop::Order::build"
     },
     {
       "decisions": 1,
@@ -71,7 +71,7 @@
         0,
         0
       ],
-      "symbol": "sample::helper"
+      "symbol": "helper"
     },
     {
       "decisions": 0,
@@ -84,7 +84,7 @@
         0,
         0
       ],
-      "symbol": "sample::with_gem"
+      "symbol": "with_gem"
     },
     {
       "decisions": 0,
@@ -97,7 +97,7 @@
         0,
         0
       ],
-      "symbol": "sample::without_gem"
+      "symbol": "without_gem"
     },
     {
       "decisions": 0,
@@ -110,14 +110,14 @@
         0,
         0
       ],
-      "symbol": "sample::guarded"
+      "symbol": "guarded"
     },
     {
       "decisions": null,
       "loc": 7,
       "operands": null,
       "operators": null,
-      "symbol": "sample::Late"
+      "symbol": "Late"
     },
     {
       "decisions": 0,
@@ -130,28 +130,28 @@
         0,
         0
       ],
-      "symbol": "sample::Late::conditional"
+      "symbol": "Late::conditional"
     }
   ],
   "loc": 43,
   "references": [
     {
       "at": "18:6",
-      "from": "sample::Shop::Order::build",
+      "from": "Shop::Order::build",
       "kind": "call",
       "receiver": null,
       "target": "new"
     },
     {
       "at": "24:4",
-      "from": "sample::helper",
+      "from": "helper",
       "kind": "call",
       "receiver": null,
       "target": "each"
     },
     {
       "at": "24:15",
-      "from": "sample::helper",
+      "from": "helper",
       "kind": "call",
       "receiver": null,
       "target": "puts"
@@ -161,7 +161,7 @@
     {
       "doc": null,
       "kind": "module",
-      "name": "sample",
+      "name": "sample.rb",
       "parent": null,
       "signature": null,
       "span": "0:0-52:0",
@@ -171,8 +171,8 @@
     {
       "doc": null,
       "kind": "namespace",
-      "name": "sample::Shop",
-      "parent": "sample",
+      "name": "Shop",
+      "parent": "sample.rb",
       "signature": null,
       "span": "1:0-21:3",
       "static": false,
@@ -181,8 +181,8 @@
     {
       "doc": null,
       "kind": "class",
-      "name": "sample::Shop::Order",
-      "parent": "sample::Shop",
+      "name": "Shop::Order",
+      "parent": "Shop",
       "signature": null,
       "span": "3:2-20:5",
       "static": false,
@@ -191,8 +191,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "sample::Shop::Order::initialize",
-      "parent": "sample::Shop::Order",
+      "name": "Shop::Order::initialize",
+      "parent": "Shop::Order",
       "signature": "def initialize(id)",
       "span": "4:4-6:7",
       "static": false,
@@ -201,8 +201,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "sample::Shop::Order::total",
-      "parent": "sample::Shop::Order",
+      "name": "Shop::Order::total",
+      "parent": "Shop::Order",
       "signature": "def total",
       "span": "9:4-15:7",
       "static": false,
@@ -211,8 +211,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "sample::Shop::Order::build",
-      "parent": "sample::Shop::Order",
+      "name": "Shop::Order::build",
+      "parent": "Shop::Order",
       "signature": "def self.build(id)",
       "span": "17:4-19:7",
       "static": false,
@@ -221,8 +221,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "sample::helper",
-      "parent": "sample",
+      "name": "helper",
+      "parent": "sample.rb",
       "signature": "def helper(x)",
       "span": "23:0-25:3",
       "static": false,
@@ -231,8 +231,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "sample::with_gem",
-      "parent": "sample",
+      "name": "with_gem",
+      "parent": "sample.rb",
       "signature": "def with_gem",
       "span": "28:2-30:5",
       "static": false,
@@ -241,8 +241,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "sample::without_gem",
-      "parent": "sample",
+      "name": "without_gem",
+      "parent": "sample.rb",
       "signature": "def without_gem",
       "span": "32:2-34:5",
       "static": false,
@@ -251,8 +251,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "sample::guarded",
-      "parent": "sample",
+      "name": "guarded",
+      "parent": "sample.rb",
       "signature": "def guarded",
       "span": "38:2-40:5",
       "static": false,
@@ -261,8 +261,8 @@
     {
       "doc": null,
       "kind": "class",
-      "name": "sample::Late",
-      "parent": "sample",
+      "name": "Late",
+      "parent": "sample.rb",
       "signature": null,
       "span": "45:0-51:3",
       "static": false,
@@ -271,8 +271,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "sample::Late::conditional",
-      "parent": "sample::Late",
+      "name": "Late::conditional",
+      "parent": "Late",
       "signature": "def conditional",
       "span": "47:4-49:7",
       "static": false,

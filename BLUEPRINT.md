@@ -628,6 +628,7 @@ The local commands run as the local owner without login. After 1.0 the team edit
 | `ANN` | annotations and alerts (ADR 0068) | `application`, `storage` |
 | `INS` | instructions for agents (ADR 0153) | `application`, `storage`, `mcp` |
 | `EDT` | editor extension: keys and pairing (ADR 0261) | `server`, `storage` |
+| `RVW` | reviews of a change (ADR 0291) | `application`, `storage` |
 | `CMP` | scan comparison and impact (ADR 0097) | `application`, `storage` |
 | `JOB` | job register: scans of other processes (ADR 0120) | `application`, `storage` |
 | `UI` | frontend | `web` |
@@ -1318,6 +1319,10 @@ This is the catalogue of `errors/error-codes.toml` as of 2026-11-21 (`docs/error
 | EDT-202 | `editor_not_found` | No connected editor has this id, or its key was disconnected already (ADR 0261). |
 | EDT-401 | `editor_pairing_code_invalid` | The pairing code is wrong, used, expired or voided; the answer does not say which. Start a new pairing in the app (ADR 0261). |
 | EDT-501 | `too_many_editor_keys` | 16 editors are connected already, which is the most. Disconnect one in the settings, then pair again (ADR 0261). |
+| RVW-101 | `review_scope_invalid` | A review needs a base snapshot and at least one target snapshot that is newer than the base (ADR 0291). Nothing is changed. |
+| RVW-201 | `review_not_found` | No review with this id exists in the project (ADR 0291). |
+| RVW-202 | `review_item_not_found` | The review has no item for this symbol or file (ADR 0291). |
+| RVW-301 | `review_name_taken` | Another review of the project already has this name. Review names are unique within a project (ADR 0291). Nothing is changed. |
 | CMP-101 | `comparison_order_invalid` | The base of a comparison is not an older snapshot than its target; the base is the older snapshot, the target the newer one (ADR 0097). |
 | CMP-201 | `snapshot_not_found` | A snapshot of the comparison does not exist or retention has removed it; only the retained snapshots of the project can be compared, and a project with one snapshot has nothing to compare (ADR 0097). |
 | CMP-301 | `naming_rules_differ` | The two snapshots were scanned with different naming rules, so their symbols cannot be matched by name; a full scan of the project writes a snapshot with the current rules and the comparison can be repeated (ADR 0097). |

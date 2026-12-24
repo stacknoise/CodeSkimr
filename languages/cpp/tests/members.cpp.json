@@ -5,63 +5,63 @@
       "loc": 69,
       "operands": null,
       "operators": null,
-      "symbol": "members"
+      "symbol": "members.cpp"
     },
     {
       "decisions": null,
       "loc": 21,
       "operands": null,
       "operators": null,
-      "symbol": "members::geo"
+      "symbol": "geo"
     },
     {
       "decisions": null,
       "loc": 12,
       "operands": null,
       "operators": null,
-      "symbol": "members::geo::Shape"
+      "symbol": "geo::Shape"
     },
     {
       "decisions": null,
       "loc": 1,
       "operands": null,
       "operators": null,
-      "symbol": "members::geo::Shape::area"
+      "symbol": "geo::Shape::area"
     },
     {
       "decisions": null,
       "loc": 1,
       "operands": null,
       "operators": null,
-      "symbol": "members::geo::Shape::~Shape"
+      "symbol": "geo::Shape::~Shape"
     },
     {
       "decisions": null,
       "loc": 1,
       "operands": null,
       "operators": null,
-      "symbol": "members::geo::Shape::Mode"
+      "symbol": "geo::Shape::Mode"
     },
     {
       "decisions": null,
       "loc": 4,
       "operands": null,
       "operators": null,
-      "symbol": "members::geo::Point"
+      "symbol": "geo::Point"
     },
     {
       "decisions": null,
       "loc": 16,
       "operands": null,
       "operators": null,
-      "symbol": "members::geo"
+      "symbol": "geo"
     },
     {
       "decisions": null,
       "loc": 8,
       "operands": null,
       "operators": null,
-      "symbol": "members::geo::Circle"
+      "symbol": "geo::Circle"
     },
     {
       "decisions": 0,
@@ -74,7 +74,7 @@
         2,
         2
       ],
-      "symbol": "members::geo::Circle::area"
+      "symbol": "geo::Circle::area"
     },
     {
       "decisions": 0,
@@ -87,7 +87,7 @@
         4,
         5
       ],
-      "symbol": "members::geo::Circle::grow"
+      "symbol": "geo::Circle::grow"
     },
     {
       "decisions": 0,
@@ -100,7 +100,7 @@
         1,
         1
       ],
-      "symbol": "members::geo::helper"
+      "symbol": "geo::helper"
     },
     {
       "decisions": 1,
@@ -113,21 +113,21 @@
         8,
         10
       ],
-      "symbol": "members::geo::use"
+      "symbol": "geo::use"
     },
     {
       "decisions": null,
       "loc": 14,
       "operands": null,
       "operators": null,
-      "symbol": "members::geo"
+      "symbol": "geo"
     },
     {
       "decisions": null,
       "loc": 4,
       "operands": null,
       "operators": null,
-      "symbol": "members::geo::Hidden"
+      "symbol": "geo::Hidden"
     },
     {
       "decisions": 0,
@@ -140,14 +140,14 @@
         0,
         0
       ],
-      "symbol": "members::geo::Hidden::touch"
+      "symbol": "geo::Hidden::touch"
     },
     {
       "decisions": null,
       "loc": 8,
       "operands": null,
       "operators": null,
-      "symbol": "members::geo::Mixed"
+      "symbol": "geo::Mixed"
     },
     {
       "decisions": 0,
@@ -160,7 +160,7 @@
         0,
         0
       ],
-      "symbol": "members::geo::Mixed::open"
+      "symbol": "geo::Mixed::open"
     },
     {
       "decisions": 0,
@@ -173,7 +173,7 @@
         0,
         0
       ],
-      "symbol": "members::geo::Mixed::tmpl"
+      "symbol": "geo::Mixed::tmpl"
     },
     {
       "decisions": 0,
@@ -186,49 +186,49 @@
         0,
         0
       ],
-      "symbol": "members::geo::Mixed::inner"
+      "symbol": "geo::Mixed::inner"
     },
     {
       "decisions": null,
       "loc": 1,
       "operands": null,
       "operators": null,
-      "symbol": "members::Traits"
+      "symbol": "Traits"
     },
     {
       "decisions": null,
       "loc": 1,
       "operands": null,
       "operators": null,
-      "symbol": "members::Traits"
+      "symbol": "Traits"
     },
     {
       "decisions": null,
       "loc": 1,
       "operands": null,
       "operators": null,
-      "symbol": "members::Traits"
+      "symbol": "Traits"
     },
     {
       "decisions": null,
       "loc": 1,
       "operands": null,
       "operators": null,
-      "symbol": "members::Exported"
+      "symbol": "Exported"
     },
     {
       "decisions": null,
       "loc": 1,
       "operands": null,
       "operators": null,
-      "symbol": "members::Checked"
+      "symbol": "Checked"
     },
     {
       "decisions": null,
       "loc": 1,
       "operands": null,
       "operators": null,
-      "symbol": "members::after_macro"
+      "symbol": "after_macro"
     },
     {
       "decisions": 0,
@@ -241,238 +241,238 @@
         1,
         1
       ],
-      "symbol": "members::after_macro::inside"
+      "symbol": "after_macro::inside"
     },
     {
       "decisions": null,
       "loc": 7,
       "operands": null,
       "operators": null,
-      "symbol": "members::Aliases"
+      "symbol": "Aliases"
     }
   ],
   "loc": 69,
   "references": [
     {
       "at": "30:10",
-      "from": "members",
+      "from": "members.cpp",
       "kind": "import",
       "receiver": null,
       "target": "members.hpp"
     },
     {
       "at": "34:22",
-      "from": "members::geo::Circle",
+      "from": "geo::Circle",
       "kind": "inherit",
       "receiver": null,
       "target": "Shape"
     },
     {
       "at": "34:37",
-      "from": "members::geo::Circle",
+      "from": "geo::Circle",
       "kind": "inherit",
       "receiver": null,
       "target": "Id"
     },
     {
       "at": "36:11",
-      "from": "members::geo::Circle::area",
+      "from": "geo::Circle::area",
       "kind": "override",
       "receiver": null,
       "target": "area"
     },
     {
       "at": "36:42",
-      "from": "members::geo::Circle::area",
+      "from": "geo::Circle::area",
       "kind": "read",
       "receiver": null,
       "target": "r_"
     },
     {
       "at": "36:47",
-      "from": "members::geo::Circle::area",
+      "from": "geo::Circle::area",
       "kind": "read",
       "receiver": null,
       "target": "r_"
     },
     {
       "at": "37:14",
-      "from": "members::geo::Circle::grow",
+      "from": "geo::Circle::grow",
       "kind": "type_use",
       "receiver": null,
       "target": "Point"
     },
     {
       "at": "37:26",
-      "from": "members::geo::Circle::grow",
+      "from": "geo::Circle::grow",
       "kind": "read",
       "receiver": null,
       "target": "p"
     },
     {
       "at": "37:29",
-      "from": "members::geo::Circle::grow",
+      "from": "geo::Circle::grow",
       "kind": "write",
       "receiver": null,
       "target": "x"
     },
     {
       "at": "37:34",
-      "from": "members::geo::Circle::grow",
+      "from": "geo::Circle::grow",
       "kind": "read",
       "receiver": null,
       "target": "r_"
     },
     {
       "at": "37:38",
-      "from": "members::geo::Circle::grow",
+      "from": "geo::Circle::grow",
       "kind": "write",
       "receiver": null,
       "target": "total_"
     },
     {
       "at": "37:47",
-      "from": "members::geo::Circle::grow",
+      "from": "geo::Circle::grow",
       "kind": "call",
       "receiver": null,
       "target": "helper"
     },
     {
       "at": "37:59",
-      "from": "members::geo::Circle::grow",
+      "from": "geo::Circle::grow",
       "kind": "read",
       "receiver": null,
       "target": "p"
     },
     {
       "at": "37:62",
-      "from": "members::geo::Circle::grow",
+      "from": "geo::Circle::grow",
       "kind": "read",
       "receiver": null,
       "target": "x"
     },
     {
       "at": "43:22",
-      "from": "members::geo::helper",
+      "from": "geo::helper",
       "kind": "type_use",
       "receiver": null,
       "target": "T"
     },
     {
       "at": "43:31",
-      "from": "members::geo::helper",
+      "from": "geo::helper",
       "kind": "type_use",
       "receiver": null,
       "target": "T"
     },
     {
       "at": "43:45",
-      "from": "members::geo::helper",
+      "from": "geo::helper",
       "kind": "read",
       "receiver": null,
       "target": "v"
     },
     {
       "at": "45:17",
-      "from": "members::geo::use",
+      "from": "geo::use",
       "kind": "type_use",
       "receiver": null,
       "target": "Circle"
     },
     {
       "at": "46:4",
-      "from": "members::geo::use",
+      "from": "geo::use",
       "kind": "type_use",
       "receiver": null,
       "target": "Circle"
     },
     {
       "at": "46:20",
-      "from": "members::geo::use",
+      "from": "geo::use",
       "kind": "type_use",
       "receiver": null,
       "target": "Circle"
     },
     {
       "at": "47:16",
-      "from": "members::geo::use",
+      "from": "geo::use",
       "kind": "type_use",
       "receiver": null,
       "target": "Point"
     },
     {
       "at": "48:17",
-      "from": "members::geo::use",
+      "from": "geo::use",
       "kind": "read",
       "receiver": null,
       "target": "c"
     },
     {
       "at": "48:19",
-      "from": "members::geo::use",
+      "from": "geo::use",
       "kind": "call",
       "receiver": null,
       "target": "area"
     },
     {
       "at": "48:28",
-      "from": "members::geo::use",
+      "from": "geo::use",
       "kind": "read",
       "receiver": null,
       "target": "k"
     },
     {
       "at": "48:31",
-      "from": "members::geo::use",
+      "from": "geo::use",
       "kind": "call",
       "receiver": null,
       "target": "area"
     },
     {
       "at": "48:54",
-      "from": "members::geo::use",
+      "from": "geo::use",
       "kind": "type_use",
       "receiver": null,
       "target": "Shape"
     },
     {
       "at": "48:73",
-      "from": "members::geo::use",
+      "from": "geo::use",
       "kind": "read",
       "receiver": null,
       "target": "ORIGIN"
     },
     {
       "at": "65:36",
-      "from": "members::geo::Mixed::tmpl",
+      "from": "geo::Mixed::tmpl",
       "kind": "type_use",
       "receiver": null,
       "target": "T"
     },
     {
       "at": "67:37",
-      "from": "members::geo::Mixed::inner",
+      "from": "geo::Mixed::inner",
       "kind": "type_use",
       "receiver": null,
       "target": "T"
     },
     {
       "at": "74:36",
-      "from": "members::Traits",
+      "from": "Traits",
       "kind": "type_use",
       "receiver": null,
       "target": "T"
     },
     {
       "at": "86:43",
-      "from": "members::Aliases::Dependent",
+      "from": "Aliases::Dependent",
       "kind": "type_use",
       "receiver": null,
       "target": "Pair"
     },
     {
       "at": "87:12",
-      "from": "members::Aliases::FromMacro",
+      "from": "Aliases::FromMacro",
       "kind": "type_use",
       "receiver": null,
       "target": "MACRO_TYPE_"
@@ -482,7 +482,7 @@
     {
       "doc": null,
       "kind": "module",
-      "name": "members",
+      "name": "members.cpp",
       "parent": null,
       "signature": null,
       "span": "0:0-96:0",
@@ -492,8 +492,8 @@
     {
       "doc": null,
       "kind": "constant",
-      "name": "members::LIMIT",
-      "parent": "members",
+      "name": "LIMIT",
+      "parent": "members.cpp",
       "signature": "#define LIMIT 8",
       "span": "0:0-1:0",
       "static": false,
@@ -502,8 +502,8 @@
     {
       "doc": null,
       "kind": "namespace",
-      "name": "members::geo",
-      "parent": "members",
+      "name": "geo",
+      "parent": "members.cpp",
       "signature": null,
       "span": "2:0-28:1",
       "static": false,
@@ -512,8 +512,8 @@
     {
       "doc": "A shape.",
       "kind": "class",
-      "name": "members::geo::Shape",
-      "parent": "members::geo",
+      "name": "geo::Shape",
+      "parent": "geo",
       "signature": null,
       "span": "5:0-17:1",
       "static": false,
@@ -522,8 +522,8 @@
     {
       "doc": "The area.",
       "kind": "method",
-      "name": "members::geo::Shape::area",
-      "parent": "members::geo::Shape",
+      "name": "geo::Shape::area",
+      "parent": "geo::Shape",
       "signature": "virtual double area() const = 0;",
       "span": "8:4-8:36",
       "static": false,
@@ -532,8 +532,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "members::geo::Shape::~Shape",
-      "parent": "members::geo::Shape",
+      "name": "geo::Shape::~Shape",
+      "parent": "geo::Shape",
       "signature": "virtual ~Shape() = default;",
       "span": "9:4-9:31",
       "static": false,
@@ -542,8 +542,8 @@
     {
       "doc": null,
       "kind": "field",
-      "name": "members::geo::Shape::KIND",
-      "parent": "members::geo::Shape",
+      "name": "geo::Shape::KIND",
+      "parent": "geo::Shape",
       "signature": null,
       "span": "10:4-10:30",
       "static": false,
@@ -552,8 +552,8 @@
     {
       "doc": null,
       "kind": "field",
-      "name": "members::geo::Shape::sides",
-      "parent": "members::geo::Shape",
+      "name": "geo::Shape::sides",
+      "parent": "geo::Shape",
       "signature": null,
       "span": "11:4-11:18",
       "static": false,
@@ -562,8 +562,8 @@
     {
       "doc": null,
       "kind": "field",
-      "name": "members::geo::Shape::x_",
-      "parent": "members::geo::Shape",
+      "name": "geo::Shape::x_",
+      "parent": "geo::Shape",
       "signature": null,
       "span": "13:8-13:10",
       "static": false,
@@ -572,8 +572,8 @@
     {
       "doc": null,
       "kind": "field",
-      "name": "members::geo::Shape::y_",
-      "parent": "members::geo::Shape",
+      "name": "geo::Shape::y_",
+      "parent": "geo::Shape",
       "signature": null,
       "span": "13:12-13:15",
       "static": false,
@@ -582,8 +582,8 @@
     {
       "doc": null,
       "kind": "type_alias",
-      "name": "members::geo::Shape::Id",
-      "parent": "members::geo::Shape",
+      "name": "geo::Shape::Id",
+      "parent": "geo::Shape",
       "signature": null,
       "span": "14:4-14:19",
       "static": false,
@@ -592,8 +592,8 @@
     {
       "doc": null,
       "kind": "enum",
-      "name": "members::geo::Shape::Mode",
-      "parent": "members::geo::Shape",
+      "name": "geo::Shape::Mode",
+      "parent": "geo::Shape",
       "signature": null,
       "span": "16:4-16:34",
       "static": false,
@@ -602,8 +602,8 @@
     {
       "doc": null,
       "kind": "enum_member",
-      "name": "members::geo::Shape::Mode::Fast",
-      "parent": "members::geo::Shape::Mode",
+      "name": "geo::Shape::Mode::Fast",
+      "parent": "geo::Shape::Mode",
       "signature": null,
       "span": "16:22-16:26",
       "static": false,
@@ -612,8 +612,8 @@
     {
       "doc": null,
       "kind": "enum_member",
-      "name": "members::geo::Shape::Mode::Slow",
-      "parent": "members::geo::Shape::Mode",
+      "name": "geo::Shape::Mode::Slow",
+      "parent": "geo::Shape::Mode",
       "signature": null,
       "span": "16:28-16:32",
       "static": false,
@@ -622,8 +622,8 @@
     {
       "doc": null,
       "kind": "struct",
-      "name": "members::geo::Point",
-      "parent": "members::geo",
+      "name": "geo::Point",
+      "parent": "geo",
       "signature": null,
       "span": "19:0-22:1",
       "static": false,
@@ -632,8 +632,8 @@
     {
       "doc": null,
       "kind": "field",
-      "name": "members::geo::Point::x",
-      "parent": "members::geo::Point",
+      "name": "geo::Point::x",
+      "parent": "geo::Point",
       "signature": null,
       "span": "20:4-20:13",
       "static": false,
@@ -642,8 +642,8 @@
     {
       "doc": null,
       "kind": "field",
-      "name": "members::geo::Point::y",
-      "parent": "members::geo::Point",
+      "name": "geo::Point::y",
+      "parent": "geo::Point",
       "signature": null,
       "span": "21:4-21:13",
       "static": false,
@@ -652,8 +652,8 @@
     {
       "doc": null,
       "kind": "constant",
-      "name": "members::geo::ORIGIN",
-      "parent": "members::geo",
+      "name": "geo::ORIGIN",
+      "parent": "geo",
       "signature": "constexpr int ORIGIN = 0;",
       "span": "24:0-24:25",
       "static": false,
@@ -662,8 +662,8 @@
     {
       "doc": null,
       "kind": "type_alias",
-      "name": "members::geo::size_type",
-      "parent": "members::geo",
+      "name": "geo::size_type",
+      "parent": "geo",
       "signature": null,
       "span": "25:0-25:32",
       "static": false,
@@ -672,8 +672,8 @@
     {
       "doc": null,
       "kind": "type_alias",
-      "name": "members::geo::Index",
-      "parent": "members::geo",
+      "name": "geo::Index",
+      "parent": "geo",
       "signature": null,
       "span": "26:0-26:23",
       "static": false,
@@ -682,8 +682,8 @@
     {
       "doc": null,
       "kind": "namespace",
-      "name": "members::geo",
-      "parent": "members",
+      "name": "geo",
+      "parent": "members.cpp",
       "signature": null,
       "span": "32:0-51:1",
       "static": false,
@@ -692,8 +692,8 @@
     {
       "doc": null,
       "kind": "class",
-      "name": "members::geo::Circle",
-      "parent": "members::geo",
+      "name": "geo::Circle",
+      "parent": "geo",
       "signature": null,
       "span": "34:0-41:1",
       "static": false,
@@ -702,8 +702,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "members::geo::Circle::area",
-      "parent": "members::geo::Circle",
+      "name": "geo::Circle::area",
+      "parent": "geo::Circle",
       "signature": "double area() const override",
       "span": "36:4-36:52",
       "static": false,
@@ -712,8 +712,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "members::geo::Circle::grow",
-      "parent": "members::geo::Circle",
+      "name": "geo::Circle::grow",
+      "parent": "geo::Circle",
       "signature": "void grow(Point *p)",
       "span": "37:4-37:67",
       "static": false,
@@ -722,8 +722,8 @@
     {
       "doc": null,
       "kind": "field",
-      "name": "members::geo::Circle::r_",
-      "parent": "members::geo::Circle",
+      "name": "geo::Circle::r_",
+      "parent": "geo::Circle",
       "signature": null,
       "span": "39:4-39:20",
       "static": false,
@@ -732,8 +732,8 @@
     {
       "doc": null,
       "kind": "field",
-      "name": "members::geo::Circle::total_",
-      "parent": "members::geo::Circle",
+      "name": "geo::Circle::total_",
+      "parent": "geo::Circle",
       "signature": null,
       "span": "40:4-40:19",
       "static": false,
@@ -742,8 +742,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "members::geo::helper",
-      "parent": "members::geo",
+      "name": "geo::helper",
+      "parent": "geo",
       "signature": "T helper(T v)",
       "span": "43:22-43:49",
       "static": false,
@@ -752,8 +752,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "members::geo::use",
-      "parent": "members::geo",
+      "name": "geo::use",
+      "parent": "geo",
       "signature": "double use(const Circle &c)",
       "span": "45:0-49:1",
       "static": false,
@@ -762,8 +762,8 @@
     {
       "doc": null,
       "kind": "namespace",
-      "name": "members::geo",
-      "parent": "members",
+      "name": "geo",
+      "parent": "members.cpp",
       "signature": null,
       "span": "53:0-70:1",
       "static": false,
@@ -772,8 +772,8 @@
     {
       "doc": null,
       "kind": "class",
-      "name": "members::geo::Hidden",
-      "parent": "members::geo",
+      "name": "geo::Hidden",
+      "parent": "geo",
       "signature": null,
       "span": "56:0-59:1",
       "static": false,
@@ -782,8 +782,8 @@
     {
       "doc": null,
       "kind": "field",
-      "name": "members::geo::Hidden::secret_",
-      "parent": "members::geo::Hidden",
+      "name": "geo::Hidden::secret_",
+      "parent": "geo::Hidden",
       "signature": null,
       "span": "57:4-57:16",
       "static": false,
@@ -792,8 +792,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "members::geo::Hidden::touch",
-      "parent": "members::geo::Hidden",
+      "name": "geo::Hidden::touch",
+      "parent": "geo::Hidden",
       "signature": "void touch()",
       "span": "58:4-58:19",
       "static": false,
@@ -802,8 +802,8 @@
     {
       "doc": null,
       "kind": "class",
-      "name": "members::geo::Mixed",
-      "parent": "members::geo",
+      "name": "geo::Mixed",
+      "parent": "geo",
       "signature": null,
       "span": "61:0-68:1",
       "static": false,
@@ -812,8 +812,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "members::geo::Mixed::open",
-      "parent": "members::geo::Mixed",
+      "name": "geo::Mixed::open",
+      "parent": "geo::Mixed",
       "signature": "void open()",
       "span": "63:4-63:18",
       "static": false,
@@ -822,8 +822,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "members::geo::Mixed::tmpl",
-      "parent": "members::geo::Mixed",
+      "name": "geo::Mixed::tmpl",
+      "parent": "geo::Mixed",
       "signature": "void tmpl(T v)",
       "span": "65:26-65:43",
       "static": false,
@@ -832,8 +832,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "members::geo::Mixed::inner",
-      "parent": "members::geo::Mixed",
+      "name": "geo::Mixed::inner",
+      "parent": "geo::Mixed",
       "signature": "void inner(T v)",
       "span": "67:26-67:44",
       "static": false,
@@ -842,8 +842,8 @@
     {
       "doc": null,
       "kind": "struct",
-      "name": "members::Traits",
-      "parent": "members",
+      "name": "Traits",
+      "parent": "members.cpp",
       "signature": null,
       "span": "73:22-73:52",
       "static": false,
@@ -852,8 +852,8 @@
     {
       "doc": null,
       "kind": "field",
-      "name": "members::Traits::primary",
-      "parent": "members::Traits",
+      "name": "Traits::primary",
+      "parent": "Traits",
       "signature": null,
       "span": "73:38-73:50",
       "static": false,
@@ -862,8 +862,8 @@
     {
       "doc": null,
       "kind": "struct",
-      "name": "members::Traits",
-      "parent": "members",
+      "name": "Traits",
+      "parent": "members.cpp",
       "signature": null,
       "span": "74:22-74:57",
       "static": false,
@@ -872,8 +872,8 @@
     {
       "doc": null,
       "kind": "field",
-      "name": "members::Traits::pointer",
-      "parent": "members::Traits",
+      "name": "Traits::pointer",
+      "parent": "Traits",
       "signature": null,
       "span": "74:43-74:55",
       "static": false,
@@ -882,8 +882,8 @@
     {
       "doc": null,
       "kind": "struct",
-      "name": "members::Traits",
-      "parent": "members",
+      "name": "Traits",
+      "parent": "members.cpp",
       "signature": null,
       "span": "75:12-75:47",
       "static": false,
@@ -892,8 +892,8 @@
     {
       "doc": null,
       "kind": "field",
-      "name": "members::Traits::integer",
-      "parent": "members::Traits",
+      "name": "Traits::integer",
+      "parent": "Traits",
       "signature": null,
       "span": "75:33-75:45",
       "static": false,
@@ -902,8 +902,8 @@
     {
       "doc": "A class with an export macro and an attribute.",
       "kind": "class",
-      "name": "members::Exported",
-      "parent": "members",
+      "name": "Exported",
+      "parent": "members.cpp",
       "signature": null,
       "span": "78:0-78:48",
       "static": false,
@@ -912,8 +912,8 @@
     {
       "doc": null,
       "kind": "field",
-      "name": "members::Exported::shown",
-      "parent": "members::Exported",
+      "name": "Exported::shown",
+      "parent": "Exported",
       "signature": null,
       "span": "78:36-78:46",
       "static": false,
@@ -922,8 +922,8 @@
     {
       "doc": null,
       "kind": "class",
-      "name": "members::Checked",
-      "parent": "members",
+      "name": "Checked",
+      "parent": "members.cpp",
       "signature": null,
       "span": "79:0-79:60",
       "static": false,
@@ -932,8 +932,8 @@
     {
       "doc": null,
       "kind": "field",
-      "name": "members::Checked::hidden",
-      "parent": "members::Checked",
+      "name": "Checked::hidden",
+      "parent": "Checked",
       "signature": null,
       "span": "79:47-79:58",
       "static": false,
@@ -942,8 +942,8 @@
     {
       "doc": null,
       "kind": "namespace",
-      "name": "members::after_macro",
-      "parent": "members",
+      "name": "after_macro",
+      "parent": "members.cpp",
       "signature": null,
       "span": "82:0-82:52",
       "static": false,
@@ -952,8 +952,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "members::after_macro::inside",
-      "parent": "members::after_macro",
+      "name": "after_macro::inside",
+      "parent": "after_macro",
       "signature": "int inside()",
       "span": "82:24-82:50",
       "static": false,
@@ -962,8 +962,8 @@
     {
       "doc": "Aliases of every shape.",
       "kind": "struct",
-      "name": "members::Aliases",
-      "parent": "members",
+      "name": "Aliases",
+      "parent": "members.cpp",
       "signature": null,
       "span": "85:0-91:1",
       "static": false,
@@ -972,8 +972,8 @@
     {
       "doc": null,
       "kind": "type_alias",
-      "name": "members::Aliases::Dependent",
-      "parent": "members::Aliases",
+      "name": "Aliases::Dependent",
+      "parent": "Aliases",
       "signature": null,
       "span": "86:4-86:65",
       "static": false,
@@ -982,8 +982,8 @@
     {
       "doc": null,
       "kind": "type_alias",
-      "name": "members::Aliases::FromMacro",
-      "parent": "members::Aliases",
+      "name": "Aliases::FromMacro",
+      "parent": "Aliases",
       "signature": null,
       "span": "87:4-87:37",
       "static": false,
@@ -992,8 +992,8 @@
     {
       "doc": null,
       "kind": "type_alias",
-      "name": "members::Aliases::Pointer",
-      "parent": "members::Aliases",
+      "name": "Aliases::Pointer",
+      "parent": "Aliases",
       "signature": null,
       "span": "88:4-88:25",
       "static": false,
@@ -1002,8 +1002,8 @@
     {
       "doc": null,
       "kind": "type_alias",
-      "name": "members::Aliases::Callback",
-      "parent": "members::Aliases",
+      "name": "Aliases::Callback",
+      "parent": "Aliases",
       "signature": null,
       "span": "89:4-89:34",
       "static": false,
@@ -1012,8 +1012,8 @@
     {
       "doc": null,
       "kind": "type_alias",
-      "name": "members::Aliases::Using",
-      "parent": "members::Aliases",
+      "name": "Aliases::Using",
+      "parent": "Aliases",
       "signature": null,
       "span": "90:4-90:40",
       "static": false,
@@ -1022,8 +1022,8 @@
     {
       "doc": null,
       "kind": "constant",
-      "name": "members::kTable",
-      "parent": "members",
+      "name": "kTable",
+      "parent": "members.cpp",
       "signature": "constexpr char kTable[] = \"x\";",
       "span": "93:0-93:30",
       "static": false,
@@ -1032,8 +1032,8 @@
     {
       "doc": null,
       "kind": "constant",
-      "name": "members::kText",
-      "parent": "members",
+      "name": "kText",
+      "parent": "members.cpp",
       "signature": "const char *const kText = \"y\";",
       "span": "94:0-94:30",
       "static": false,
@@ -1042,8 +1042,8 @@
     {
       "doc": null,
       "kind": "constant",
-      "name": "members::kNames",
-      "parent": "members",
+      "name": "kNames",
+      "parent": "members.cpp",
       "signature": "static const char *const kNames[] = {\"a\", \"b\"};",
       "span": "95:0-95:47",
       "static": false,
