@@ -23,6 +23,7 @@ use codeskimr_screens::change_coupling::StatsChangeCoupling;
 use codeskimr_screens::git_history::{GitHistoryClear, GitHistoryGet, GitHistorySet};
 use codeskimr_screens::git_history_blame::GitHistoryBlame;
 use codeskimr_screens::git_history_file::GitHistoryFile;
+use codeskimr_screens::git_history_hotspots::GitHistoryHotspots;
 use codeskimr_screens::git_history_import::GitHistoryImport;
 use codeskimr_screens::git_history_symbols::GitHistorySymbols;
 use codeskimr_screens::git_history_ticket_symbols::GitHistoryTicketSymbols;
@@ -132,6 +133,7 @@ pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<GitHistoryClear>()?;
     api.expose::<GitHistoryFile>()?;
     api.expose::<GitHistorySymbols>()?;
+    api.expose::<GitHistoryHotspots>()?;
     api.expose::<GitHistoryTicketSymbols>()?;
     api.expose::<GitHistoryTickets>()?;
     api.expose::<GitHistoryTicket>()?;

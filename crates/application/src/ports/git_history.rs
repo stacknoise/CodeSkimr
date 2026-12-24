@@ -2,11 +2,12 @@
 
 use codeskimr_domain::{
     CommitHash, GitBlameFailure, GitBlameRead, GitCommitRead, GitHistoryCounts, GitHistorySettings,
-    GitTicketSettings, ProjectId, StoredBlame, StoredCommit, StoredFileCommit, StoredTicket,
-    StoredTicketRanges,
+    GitTicketSettings, LanguageId, ProjectId, StoredBlame, StoredCommit, StoredFileCommit,
+    StoredTicket, StoredTicketRanges,
 };
 
 use crate::error::CodedError;
+use crate::ports::Hotspots;
 
 /// Reads and writes what a project chose for its Git history, and empties what it stored
 /// (adapter: `codeskimr_storage`).
@@ -127,6 +128,20 @@ pub trait GitHistoryStore: Send + Sync {
         ticket: &str,
         limit: u32,
     ) -> Result<Vec<StoredTicketRanges>, CodedError>;
+
+    /// The files of the newest snapshot that commits changed since `since` (seconds since the
+    /// epoch), the most changed times complex first, at most `limit`, optionally of one language.
+    /// A file's `changes` are its commits, `scans` is zero and no file has a complexity before.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
+    fn git_hotspots(
+        &self,
+        project: ProjectId,
+        since: i64,
+        limit: u32,
+        language: Option<&LanguageId>,
+    ) -> Result<Hotspots, CodedError>;
 
     /// Stores the blame of the file `path` in place of an older one, blamed at time `now`. The
     /// authors are stored like those of commits: as keys, the name only while names are kept. The

@@ -1403,6 +1403,8 @@ export const I18N_KEYS = {
   COMMAND_INSTRUCTIONS_INHERITED_DESCRIPTION: "command-instructions-inherited-description",
   COMMAND_INSTRUCTIONS_WAITING_TITLE: "command-instructions-waiting-title",
   COMMAND_INSTRUCTIONS_WAITING_DESCRIPTION: "command-instructions-waiting-description",
+  COMMAND_GIT_HISTORY_HOTSPOTS_TITLE: "command-git-history-hotspots-title",
+  COMMAND_GIT_HISTORY_HOTSPOTS_DESCRIPTION: "command-git-history-hotspots-description",
   COMMAND_GIT_HISTORY_TICKET_SYMBOLS_TITLE: "command-git-history-ticket-symbols-title",
   COMMAND_GIT_HISTORY_TICKET_SYMBOLS_DESCRIPTION: "command-git-history-ticket-symbols-description",
   COMMAND_GIT_HISTORY_BLAME_TITLE: "command-git-history-blame-title",

@@ -1735,3 +1735,25 @@ pub const GIT_BLAME_HUNKS_SELECT: &str = "SELECT h.first_line, h.lines, a.pseudo
 /// Removes every stored blame of the project.
 pub const GIT_BLAME_DELETE_ALL: [&str; 2] =
     ["DELETE FROM git_blame_hunks", "DELETE FROM git_blame_files"];
+
+/// The files of the newest snapshot with their commits since a time, the most commits times
+/// complexity first: project, since, limit, language (`NULL` for all) (ADR 0263, package 4).
+/// Commits that changed more files than the import compares carry no files and do not count.
+pub const GIT_HOTSPOT_FILES: &str = "WITH n AS (SELECT f.path AS path, COUNT(*) AS commits \
+    FROM git_commits c JOIN git_file_changes f ON f.commit_hash = c.hash \
+    WHERE c.committed >= ?2 GROUP BY f.path) \
+    SELECT t.path, n.commits, t.cc_max, NULL, t.loc, \
+    (SELECT MIN(y.symbol_id) FROM files f JOIN symbol_rows s ON s.file_id = f.id \
+        JOIN type_summary y ON y.snapshot_id = f.snapshot_id AND y.symbol_id = s.id \
+        WHERE f.snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) \
+        AND f.path = t.path) \
+    FROM file_trend t JOIN n ON n.path = t.path \
+    WHERE t.id IN (SELECT MAX(id) FROM file_trend WHERE project_id = ?1 GROUP BY path) \
+    AND t.path IN (SELECT path FROM files WHERE snapshot_id = \
+        (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) AND (?4 IS NULL OR language = ?4)) \
+    ORDER BY n.commits * t.cc_max DESC, n.commits DESC, t.path LIMIT ?3";
+/// How many files of the newest snapshot commits changed since a time: project, since, language.
+pub const GIT_HOTSPOT_TOTAL: &str = "SELECT COUNT(*) FROM files WHERE snapshot_id = \
+    (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) \
+    AND path IN (SELECT f.path FROM git_commits c JOIN git_file_changes f ON f.commit_hash = c.hash \
+        WHERE c.committed >= ?2) AND (?3 IS NULL OR language = ?3)";

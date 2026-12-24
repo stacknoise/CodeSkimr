@@ -86,6 +86,8 @@ mod git_blame_tests;
 mod git_canary_tests;
 mod git_history_reader;
 #[cfg(test)]
+mod git_hotspots_tests;
+#[cfg(test)]
 mod incremental_tests;
 mod installation_token;
 mod instruction_service;

@@ -366,6 +366,62 @@ fn the_hotspots_and_scan_changes_can_be_cut_to_one_language() {
     assert_eq!(cut.paths.len(), 0);
 }
 
+/// A store with two scans and three commits: two of the file of the scan, at 1000 and 2000, and one of
+/// a file that the scan does not hold.
+#[cfg(test)]
+fn store_with_commits(db: &TempDb) -> ProjectDb {
+    use codeskimr_application::ports::GitHistoryStore;
+    use codeskimr_domain::{CommitHash, GitCommitRead, GitFileChange};
+    let store = ProjectDb::open(&db.0, keep(2)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    let path: String = Connection::open(&db.0)
+        .unwrap()
+        .query_row(
+            "SELECT path FROM file_trend ORDER BY id LIMIT 1",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let commit = |number: u8, committed: i64, file: &str| GitCommitRead {
+        hash: CommitHash::new(format!("{number:040x}")).unwrap(),
+        committed,
+        author_email: "ada@example.org".to_owned(),
+        author_name: "Ada".to_owned(),
+        subject: "s".to_owned(),
+        files: vec![GitFileChange::path_only(file.to_owned())],
+    };
+    let commits = [
+        commit(1, 1_000, &path),
+        commit(2, 2_000, &path),
+        commit(3, 2_000, "gone.cs"),
+    ];
+    store.import_git_commits(PROJECT, &commits).unwrap();
+    store
+}
+
+#[test]
+fn the_git_hotspots_count_the_commits_of_the_files_of_the_newest_scan() {
+    use codeskimr_application::ports::GitHistoryStore;
+    use codeskimr_domain::LanguageId;
+    let db = TempDb::new();
+    let store = store_with_commits(&db);
+    let all = store.git_hotspots(PROJECT, 0, 10, None).unwrap();
+    assert_eq!(
+        (all.files.len(), all.total, all.files[0].changes),
+        (1, 1, 2)
+    );
+    let recent = store.git_hotspots(PROJECT, 1_500, 10, None).unwrap();
+    assert_eq!(recent.files[0].changes, 1);
+    let other = LanguageId::new("python").unwrap();
+    let none = store.git_hotspots(PROJECT, 0, 10, Some(&other)).unwrap();
+    assert_eq!((none.files.len(), none.total), (0, 0));
+    assert_eq!(
+        store.git_hotspots(PROJECT, 5_000, 10, None).unwrap().total,
+        0
+    );
+}
+
 #[test]
 fn the_files_of_one_language_are_listed_for_a_snapshot() {
     use codeskimr_application::ports::CodeIndex;
