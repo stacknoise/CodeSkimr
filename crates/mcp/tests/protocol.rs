@@ -130,7 +130,7 @@ async fn serve(server: McpServer) -> Client {
 }
 
 /// The tools in the order of the list.
-const TOOL_NAMES: [&str; 34] = [
+const TOOL_NAMES: [&str; 35] = [
     "search_symbols",
     "get_symbol",
     "get_project",
@@ -165,18 +165,20 @@ const TOOL_NAMES: [&str; 34] = [
     "list_instructions",
     "get_instruction",
     "write_instruction",
+    "sync_explanations",
 ];
 
 /// The tools that change something.
-const WRITING_TOOLS: [&str; 4] = [
+const WRITING_TOOLS: [&str; 5] = [
     "rescan",
     "edit_architecture",
     "write_instruction",
+    "sync_explanations",
     "verify_change",
 ];
 
 #[tokio::test]
-async fn lists_exactly_the_thirty_four_tools_with_schemas_and_only_four_write() {
+async fn lists_exactly_the_thirty_five_tools_with_schemas_and_only_five_write() {
     let mut client = connected().await;
     let listed = client.call(2, "tools/list", json!({})).await;
     let tools = listed["result"]["tools"].as_array().unwrap();
@@ -1103,9 +1105,10 @@ async fn a_writing_tool_that_the_settings_of_the_project_switch_off_is_not_liste
     let messages = Messages::load().unwrap();
     let server = McpServer::new(tools(), &messages, Principal::local_owner()).unwrap();
     let names = serve(server).await.tool_names(2).await;
-    assert_eq!(names.len(), TOOL_NAMES.len() - 2);
+    assert_eq!(names.len(), TOOL_NAMES.len() - 3);
     assert!(names.iter().all(|name| name != "edit_architecture"));
     assert!(names.iter().all(|name| name != "write_instruction"));
+    assert!(names.iter().all(|name| name != "sync_explanations"));
     assert!(names.iter().any(|name| name == "rescan"));
 }
 
