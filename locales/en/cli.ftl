@@ -371,6 +371,7 @@ cli-arg-change-match = Only symbols whose qualified name contains this text, ign
 cli-arg-change-cause = Only symbols to which this happened: added, changed, removed or moved
 cli-arg-change-kind = Only symbols of this kind, such as method or class
 cli-arg-change-public = Only symbols that are visible everywhere
+cli-arg-change-in-between = Only symbols that an older one of several --target snapshots has (ADR 0278)
 cli-arg-change-only-open = Only symbols with places that no change touches (the checklist of the usages; with change)
 cli-arg-compare-metrics = List which objects got worse and which got better by their metrics instead of the symbols that changed
 cli-arg-metrics-worse = Only the objects that got worse (with --metrics)

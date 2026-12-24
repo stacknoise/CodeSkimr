@@ -371,6 +371,7 @@ cli-arg-change-match = Nur Symbole, deren qualifizierter Name diesen Text enthä
 cli-arg-change-cause = Nur Symbole, denen dies geschah: added, changed, removed oder moved
 cli-arg-change-kind = Nur Symbole dieser Art, etwa method oder class
 cli-arg-change-public = Nur Symbole, die überall sichtbar sind
+cli-arg-change-in-between = Nur Symbole, die nur ein älterer der mehreren --target-Snapshots hat (ADR 0278)
 cli-arg-change-only-open = Nur Symbole mit Stellen, die keine Änderung berührt (die Checkliste der Verwendungen; bei change)
 cli-arg-compare-metrics = Statt der geänderten Symbole auflisten, welche Objekte bei ihren Kennzahlen schlechter und welche besser wurden
 cli-arg-metrics-worse = Nur die Objekte, die schlechter wurden (mit --metrics)

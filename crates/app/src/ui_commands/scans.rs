@@ -94,6 +94,7 @@ fn answer(
         base: input.base.map(SnapshotId::new),
         target: input.target.map(SnapshotId::new),
         more_targets: input.more_snapshots(),
+        only_in_between: input.only_in_between,
         with_impact,
         filter: input.change_filter()?,
         window: None,

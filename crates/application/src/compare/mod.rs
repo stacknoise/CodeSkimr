@@ -21,7 +21,9 @@ mod wire;
 use std::sync::Arc;
 
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{AnnotationKind, Comparison, ProjectId, SnapshotId, compare_symbols};
+use codeskimr_domain::{
+    AnnotationKind, Comparison, ProjectId, SnapshotId, SymbolFact, compare_symbols,
+};
 
 use crate::bridge_uses::BridgeSource;
 use crate::config::Compare;
@@ -140,10 +142,14 @@ impl ScanComparer {
     /// change can break, as adapted or not touched.
     ///
     /// # Errors
-    /// `CMP-201` if a scan is not retained or there is no scan to compare with, `CMP-101` if the
-    /// base is not older than the target, `CMP-301` if the scans used different naming rules (a
-    /// full scan makes them comparable), or a failure of the `STO` group.
+    /// `API-101` for the filter in between without further targets, `CMP-201` if a scan is not
+    /// retained or there is no scan to compare with, `CMP-101` if the base is not older than the
+    /// target, `CMP-301` if the scans used different naming rules (a full scan makes them
+    /// comparable), or a failure of the `STO` group.
     pub fn compare(&self, request: &ComparisonRequest) -> Result<ScanComparison, CodedError> {
+        if request.only_in_between && request.more_targets.is_empty() {
+            return Err(CodedError::new(ErrorCode::RequestInvalid));
+        }
         let (base, targets) = self.choose_checked(request)?;
         let target = targets.first().cloned().ok_or_else(select::no_scan)?;
         let combined = self.combined_target(&targets)?;
@@ -151,11 +157,7 @@ impl ScanComparer {
             &self.ports.source.comparison_facts(base.snapshot)?,
             &combined.facts,
         );
-        let filtered = comparison.filtered(&request.filter);
-        let kept = match request.sort {
-            Some(sort) => filtered.sorted(sort),
-            None => filtered,
-        };
+        let kept = kept_part(request, &comparison, &combined);
         let window = request.window.unwrap_or_else(|| self.limits.first_window());
         let origins = combined.snapshots_of(&targets);
         let impact = self.impact_of(request, (&base, &origins), (&comparison, &kept), &window)?;
@@ -252,6 +254,27 @@ impl ScanComparer {
         } else {
             Err(CodedError::new(ErrorCode::SnapshotNotFound))
         }
+    }
+}
+
+/// The part of the difference the filter and the sort keep; with `only_in_between` only the symbols
+/// that an older one of the target snapshots has (ADR 0278).
+fn kept_part(
+    request: &ComparisonRequest,
+    comparison: &Comparison,
+    combined: &combine::Combined,
+) -> Comparison {
+    let mut filtered = comparison.filtered(&request.filter);
+    if request.only_in_between {
+        let between = |fact: &SymbolFact| combined.in_between.contains(&fact.identity());
+        filtered.added.retain(between);
+        filtered.removed.clear();
+        filtered.changed.retain(|matched| between(&matched.target));
+        filtered.moved.retain(|matched| between(&matched.target));
+    }
+    match request.sort {
+        Some(sort) => filtered.sorted(sort),
+        None => filtered,
     }
 }
 

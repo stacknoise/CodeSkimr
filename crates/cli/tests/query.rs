@@ -482,6 +482,26 @@ fn a_repeated_target_names_several_snapshots_of_one_target() {
 }
 
 #[test]
+fn in_between_is_a_flag_of_compare_and_change() {
+    let QueryAction::Compare(query) = action(&[
+        "codeskimr",
+        "compare",
+        "--target",
+        "9",
+        "--target",
+        "7",
+        "--in-between",
+    ]) else {
+        panic!("compare expected");
+    };
+    assert!(query.filter.in_between);
+    let QueryAction::Change(plain) = action(&["codeskimr", "change"]) else {
+        panic!("change expected");
+    };
+    assert!(!plain.filter.in_between);
+}
+
+#[test]
 fn change_takes_a_repeated_target_too() {
     let QueryAction::Change(query) =
         action(&["codeskimr", "change", "--target", "9", "--target", "7"])
@@ -994,6 +1014,7 @@ fn the_filter_of_change_is_read_from_its_options() {
             kind: Some("method".to_owned()),
             public_only: true,
             only_open: true,
+            in_between: false,
         }
     );
 }

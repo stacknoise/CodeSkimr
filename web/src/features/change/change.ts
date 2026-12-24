@@ -243,9 +243,13 @@ function inputOf(project: number, list: SnapshotListAnswer, wanted: Selection) {
   const base = snapshotOf(list, wanted.base);
   const target = snapshotOf(list, wanted.target);
   const more = (wanted.more ?? []).flatMap((scan) => snapshotOf(list, scan) ?? []);
+  const filter: Record<string, unknown> = requestFilter();
+  if (more.length === 0) {
+    delete filter.only_in_between;
+  }
   return {
     project,
-    ...requestFilter(),
+    ...filter,
     ...(base === null ? {} : { base }),
     ...(target === null ? {} : { target }),
     ...(more.length === 0 ? {} : { more_targets: more }),
@@ -291,6 +295,9 @@ function showRead(
   const pair = read === null ? NO_SELECTION : shown(list, wanted, read);
   defaultPair = wanted.base === null && wanted.target === null ? pair : defaultPair;
   setPicked(pair);
+  if ((pair.more ?? []).length === 0 && changeFilter().inBetween) {
+    patchFilter({ inBetween: false });
+  }
   keepRow(read);
   if (tab() === TAB.metrics) {
     void loadMetrics(project);

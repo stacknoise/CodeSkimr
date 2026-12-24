@@ -332,13 +332,14 @@ type PlainCause = typeof CAUSE.removed | typeof CAUSE.added;
 type MatchedCause = typeof CAUSE.changed | typeof CAUSE_MOVED;
 
 /** What the filter looks at in a row of the comparison; it has no checklist, so no open places. */
-function compareFacts(cause: string, symbol: SymbolOut): RowFacts {
+function compareFacts(cause: string, symbol: SymbolOut, between: ReadonlySet<string>): RowFacts {
   return {
     cause,
     kind: symbol.kind,
     name: symbol.qualified_name,
     visibility: symbol.visibility,
     open: 0,
+    between: between.has(symbol.qualified_name),
   };
 }
 
@@ -351,7 +352,7 @@ function plainRow(cause: PlainCause, symbol: SymbolOut, between: ReadonlySet<str
     signature: symbol.signature,
     path: symbol.path,
     where: symbol.path,
-    facts: compareFacts(cause, symbol),
+    facts: compareFacts(cause, symbol, between),
   };
 }
 
@@ -374,7 +375,7 @@ function matchedRow(
     signature: matched.target.signature,
     path: matched.target.path,
     where: moved ? `${matched.base.path}${MOVE_ARROW}${matched.target.path}` : matched.target.path,
-    facts: compareFacts(kind, matched.target),
+    facts: compareFacts(kind, matched.target, between),
   };
 }
 
