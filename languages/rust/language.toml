@@ -26,7 +26,8 @@ extensions = ["rs"]
 separator = "::"
 # The names do not contain `src` and a root file stands for its folder (ADR 0052): the items of
 # `crates/domain/src/lib.rs` live in `crates::domain`, those of `crates/domain/src/a/mod.rs` in
-# `crates::domain::a`.
+# `crates::domain::a`. Inside a package, `names_from_package` (ADR 0287) puts the package name in
+# place of the folders above the source folder: `codeskimr_domain`, `codeskimr_domain::a`.
 skip_path_segments = ["src"]
 root_files = ["lib", "main", "mod"]
 # A member always needs its receiver: a bare name in a function is a local or an outer name (ADR 0053).
@@ -96,6 +97,7 @@ name_key = ["package", "name"]
 dependency_tables = ["dependencies", "dev-dependencies", "build-dependencies"]
 name_from = "-"
 name_to = "_"
+names_from_package = true
 
 # Level 2 (ADR 0033): `rust-analyzer scip` indexes the cargo workspace in the project folder.
 # Only runs when the user enabled and confirmed level 2 for the project. CodeSkimr never downloads or
