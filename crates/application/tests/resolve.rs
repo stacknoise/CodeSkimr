@@ -1051,6 +1051,50 @@ mod tests {
         assert_eq!(targets(&found), [run]);
     }
 
+    /// A struct `tools.Outer` with a field `inner` of type `Inner` and a field `name` of type
+    /// `String`; `tools.Inner` and `tools.Other` both have a field `count` and a method `len`.
+    fn field_table() -> (Table, SymbolId, SymbolId, SymbolId) {
+        let mut table = Table::default();
+        let outer = table.add(SymbolKind::Struct, "tools.Outer", None, 1);
+        let inner = table.add(SymbolKind::Struct, "tools.Inner", None, 1);
+        let other = table.add(SymbolKind::Struct, "tools.Other", None, 1);
+        let field = table.add(SymbolKind::Field, "tools.Outer.inner", Some(outer), 1);
+        let name = table.add(SymbolKind::Field, "tools.Outer.name", Some(outer), 1);
+        let count = table.add(SymbolKind::Field, "tools.Inner.count", Some(inner), 1);
+        table.add(SymbolKind::Field, "tools.Other.count", Some(other), 1);
+        table.add(SymbolKind::Method, "tools.Inner.len", Some(inner), 1);
+        for (id, declared) in [(field, "Inner"), (name, "String")] {
+            if let Some(symbol) = table.symbols.iter_mut().find(|s| s.id == id) {
+                symbol.return_type = Some(declared.to_owned());
+            }
+        }
+        let caller = table.add(SymbolKind::Method, "tools.Outer.total", Some(outer), 2);
+        (table, caller, count, inner)
+    }
+
+    fn behind(mut pending: PendingReference, field: &str) -> PendingReference {
+        pending.receiver = Some(Receiver::Call(QualifiedName::new(field).expect("field")));
+        pending
+    }
+
+    #[test]
+    fn the_declared_type_of_a_field_tells_the_member_behind_it() {
+        let (table, caller, count, _) = field_table();
+        // `self.inner.count`: `inner` is declared as `Inner`, so `count` is `Inner.count`.
+        let read = behind(occurrence(caller, 2, ReferenceKind::Read, "count"), "inner");
+        let found = resolve(&table, &[read]);
+        assert_eq!(targets(&found), [count]);
+        assert_eq!(found[0].confidence, Confidence::Certain);
+    }
+
+    #[test]
+    fn a_field_of_a_type_outside_the_project_leaves_the_members_of_the_project_alone() {
+        let (table, caller, _, _) = field_table();
+        // `self.name.len()`: `name` is a `String`, not the project type with a `len` method.
+        let call = behind(occurrence(caller, 2, ReferenceKind::Call, "len"), "name");
+        assert_eq!(resolve(&table, &[call]).len(), 0);
+    }
+
     #[test]
     fn a_chain_whose_link_is_unknown_leaves_the_receiver_unknown() {
         let (table, caller, _, _) = chain_table();

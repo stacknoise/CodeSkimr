@@ -427,6 +427,7 @@
       "kind": "field",
       "name": "impls::Holder::item",
       "parent": "impls::Holder",
+      "return_type": "T",
       "signature": null,
       "span": "29:4-29:11",
       "static": false,

@@ -10,8 +10,7 @@ use codeskimr_domain::{
 use super::consts::NAME_JOINER;
 use super::context::Context;
 use super::kinds::{
-    CALLABLES, OVERRIDABLE, TYPES, VALUES, candidates, is_contract, is_overridable, is_type,
-    reported,
+    OVERRIDABLE, RESULTS, TYPES, VALUES, candidates, is_contract, is_overridable, is_type, reported,
 };
 use crate::ports::{PendingReference, Receiver};
 
@@ -315,7 +314,7 @@ impl<'a> Context<'a> {
         occurrence: &PendingReference,
         callee: &str,
     ) -> Option<Vec<SymbolId>> {
-        let callables = self.named_of(occurrence.file, callee, CALLABLES);
+        let callables = self.named_of(occurrence.file, callee, RESULTS);
         self.result_types(occurrence, &callables)
     }
 
@@ -333,7 +332,7 @@ impl<'a> Context<'a> {
             if types.is_empty() {
                 return None;
             }
-            let named = self.named_of(occurrence.file, call.as_str(), CALLABLES);
+            let named = self.named_of(occurrence.file, call.as_str(), RESULTS);
             let members = self.in_types(&types, &named).symbols;
             types = self.result_types(occurrence, &members)?;
         }

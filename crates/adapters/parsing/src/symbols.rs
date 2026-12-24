@@ -15,8 +15,8 @@ use tree_sitter::{Node, QueryCapture, QueryCursor, StreamingIterator};
 use crate::captures::Capture;
 use crate::consts::{
     BODY_FIELD, CALLABLE_KINDS, COMMENT_KIND, HEADER_SEPARATOR, IDENTIFIER_JOINER, LIFT_MIN_FRAMES,
-    LINE_SEPARATOR, NO_EXTENSION, PATH_SEPARATOR, RESULT_MARKS, SIGNATURE_CUT, VALUE_FIELD,
-    WORD_SEPARATOR,
+    LINE_SEPARATOR, NO_EXTENSION, PATH_SEPARATOR, RESULT_KINDS, RESULT_MARKS, SIGNATURE_CUT,
+    VALUE_FIELD, WORD_SEPARATOR,
 };
 use crate::error::ParsingError;
 use crate::location::{name_text, span_between, span_of, text_of};
@@ -1039,7 +1039,7 @@ fn return_type_of(
 ) -> Option<String> {
     let node = declaration
         .return_type
-        .filter(|_| CALLABLE_KINDS.contains(&kind))?;
+        .filter(|_| RESULT_KINDS.contains(&kind))?;
     simple_type_name(ctx, text_of(node, ctx.original))
 }
 
