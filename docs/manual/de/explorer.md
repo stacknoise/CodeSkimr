@@ -110,6 +110,13 @@ Im Dialog „Darstellung wählen“:
 - Die **KI-Erklärung** ist ausgegraut, bis Sie sie in den Einstellungen eingerichtet haben (Reiter **KI-Erklärung**); der Dialog hat dann den Knopf „KI einrichten“.
 - Die Grenze `explain.flow.max_nodes` lässt sich im Dialog „Parameter“ ändern (sie gilt ab dem nächsten Start des Programms).
 
+Erklärungen, die Agenten schreiben:
+
+- Hat ein Agent zu dem Symbol eine Erklärung geschrieben, steht sie über der Darstellung unter einer eigenen Überschrift **Vom Agenten (Name, Tag)**, getrennt von der KI-Erklärung. Der Name stammt vom Agenten und beweist nicht, wer den Text geschrieben hat; niemand hat ihn geprüft. Änderungsnotiz und Revision stehen unter dem Text. Hat sich der Code nach dem Text geändert, weist ein Hinweis darauf hin, dass der Text veraltet sein kann.
+- **Löschen** fragt noch einmal nach („Endgültig löschen“) und entfernt dann den Text; das lässt sich nicht rückgängig machen. Ein Agent ersetzt nie eine Erklärung, die Sie bei der KI angefragt haben.
+- Auf der Übersicht des Explorers (kein Symbol gewählt) hat der Kasten **Erklärungen von Agenten** den Schalter **Agenten dürfen Erklärungen schreiben**. Er ist standardmäßig aus; solange er aus ist, sehen Agenten das Werkzeug nicht. Ist er an, zeigt der Kasten, bei wie vielen Symbolen der Text fehlt, veraltet oder aktuell ist, und die Schaltfläche **Auftrag für Agenten kopieren** kopiert die Anweisung, die ein Agent nach einem Merge auf `main` bekommt (CodeSkimr kann keinen Agenten selbst starten).
+- Der Text eines Agenten wird nur angezeigt, nie als Anweisung ausgeführt.
+
 ### Was Sie ablesen können
 
 | Frage                                      | Antwort                                                                                             |

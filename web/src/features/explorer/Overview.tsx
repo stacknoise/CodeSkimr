@@ -1,6 +1,8 @@
 import { Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { activeProject } from "../../shared/project/active";
+import { AgentPanel } from "../agentexplain/AgentPanel";
 import { LayersHint } from "../layers/LayersHint";
 import type { Outline } from "./types";
 import styles from "./Overview.module.css";
@@ -37,6 +39,7 @@ export function Overview(props: { outline: Outline | null }) {
           <Show when={!hasLayers(outline())}>
             <LayersHint />
           </Show>
+          <Show when={activeProject()}>{(project) => <AgentPanel project={project()} />}</Show>
         </div>
       )}
     </Show>

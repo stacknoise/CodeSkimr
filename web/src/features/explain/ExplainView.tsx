@@ -12,6 +12,7 @@ import { explainOffered, reviewableKind, reviewOffered, sequenceOffered } from "
 import { projectBusy } from "../projects/busy";
 import { languageName } from "../projects/format";
 import { Button } from "../../shared/ui/Button";
+import { AgentText } from "../agentexplain/AgentText";
 import { AiView } from "./AiView";
 import { CodeLines } from "./CodeLines";
 import { SplitColumns } from "./SplitColumns";
@@ -189,6 +190,9 @@ export function ExplainView(props: { symbol: number; kind: string }) {
   return (
     <div class={styles.view}>
       <ViewBar />
+      <Show when={activeProject()}>
+        {(project) => <AgentText project={project()} symbol={props.symbol} />}
+      </Show>
       <LoadFailure failure={explainFailure()} fallback={I18N_KEYS.EXPLAIN_FAILED} />
       <Show
         when={shown()}

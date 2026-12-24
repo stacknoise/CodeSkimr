@@ -6,6 +6,7 @@ import type { AiAnswer } from "./aiExplain";
 import type { AiStatus } from "./aiSetup";
 import { setAiOutput } from "./aiExplain";
 import { loadAiStatus } from "./aiSetup";
+import { COMMAND as AGENT_COMMAND } from "../agentexplain/consts";
 import { AI_COMMAND, AI_OUTPUT, COMMAND, PART, VIEW } from "./consts";
 import { chooseView, setChoosingView, showPart } from "./explain";
 import { CodeParts } from "./ExplainView";
@@ -86,6 +87,7 @@ async function openAiView(
   openProject(1);
   serve({
     [COMMAND.explain]: () => answer(flow),
+    [AGENT_COMMAND.text]: () => answer({ explanation: null }),
     [AI_COMMAND.status]: () => answer(status),
     [COMMAND.explainAi]: () => answer(always ?? (bodies().at(-1)?.send === true ? reply : PREVIEW)),
   });
@@ -261,6 +263,7 @@ describe("the view AI explanation", () => {
     await waitFor(() => expect(bodies().length).toBeGreaterThan(1));
     serve({
       [COMMAND.explain]: () => answer(FLOW),
+      [AGENT_COMMAND.text]: () => answer({ explanation: null }),
       [AI_COMMAND.status]: () => answer(STATUS),
       [COMMAND.explainAi]: () => answer({ code: "XPL-601", message: "down" }, 502),
     });

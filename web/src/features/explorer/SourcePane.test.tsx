@@ -28,6 +28,8 @@ function renderWith(source: () => Response) {
     "explorer.outline": () => answer(OUTLINE),
     "explorer.symbol": () => answer(ORDER),
     "explorer.source": source,
+    "explain_agents.settings_get": () =>
+      answer({ agent_write: "off", values: ["off", "on"], kept: 0, counts: null }),
   });
   render(() => <ExplorerScreen />);
 }
