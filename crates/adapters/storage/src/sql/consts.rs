@@ -1804,3 +1804,69 @@ pub const INSTRUCTION_NAMES: &str = "SELECT id, scope_kind, scope_name FROM inst
 /// Gives an instruction another scope name: name, id.
 pub const INSTRUCTION_RENAME: &str =
     "UPDATE OR IGNORE instruction SET scope_name = ?1 WHERE id = ?2";
+
+// The candidate queries share their six first parameters: snapshot, project, label of the origin
+// of level 1, whether tests count (0 or 1), path prefix (empty for none) and the kinds as JSON
+// (`[]` for all).
+/// A page of the work list, most important first (public symbols, then the longest): the
+/// six shared parameters, then the states as JSON numbers (0 missing, 1 outdated,
+/// 2 current), the limit and the offset. Yields id, kind, name, path, first line, last line, hash,
+/// state and the kept text, note, hash, client, revision and time.
+pub const AGENT_CANDIDATES: &str = "SELECT s.id, s.kind, s.qualified_name, f.path, s.start_line, \
+    s.end_line, s.content_hash, \
+    CASE WHEN a.id IS NULL THEN 0 WHEN a.content_hash <> s.content_hash THEN 1 ELSE 2 END, \
+    a.body, a.change_note, a.content_hash, a.client_name, a.revision, a.written_at \
+    FROM symbol_rows s \
+    JOIN files f ON f.id = s.file_id AND f.snapshot_id = ?1 \
+    LEFT JOIN agent_explanations a ON a.project_id = ?2 AND a.qualified_name = s.qualified_name \
+        AND a.path = f.path AND a.signature = COALESCE(s.signature, '') \
+    WHERE s.origin = ?3 AND s.content_hash IS NOT NULL AND (?4 <> 0 OR s.is_test = 0) \
+    AND (?5 = '' OR substr(f.path, 1, length(?5)) = ?5) \
+    AND (?6 = '[]' OR s.kind IN (SELECT value FROM json_each(?6))) \
+    AND CASE WHEN a.id IS NULL THEN 0 WHEN a.content_hash <> s.content_hash THEN 1 ELSE 2 END \
+        IN (SELECT value FROM json_each(?7)) \
+    ORDER BY (s.visibility = 'public') DESC, (s.end_line - s.start_line) DESC, s.id \
+    LIMIT ?8 OFFSET ?9";
+/// How many symbols stand in each state, for the filters of `AGENT_CANDIDATES` without the states:
+/// the six shared parameters; yields the state and the count.
+pub const AGENT_CANDIDATE_COUNTS: &str = "SELECT \
+    CASE WHEN a.id IS NULL THEN 0 WHEN a.content_hash <> s.content_hash THEN 1 ELSE 2 END, \
+    COUNT(*) FROM symbol_rows s \
+    JOIN files f ON f.id = s.file_id AND f.snapshot_id = ?1 \
+    LEFT JOIN agent_explanations a ON a.project_id = ?2 AND a.qualified_name = s.qualified_name \
+        AND a.path = f.path AND a.signature = COALESCE(s.signature, '') \
+    WHERE s.origin = ?3 AND s.content_hash IS NOT NULL AND (?4 <> 0 OR s.is_test = 0) \
+    AND (?5 = '' OR substr(f.path, 1, length(?5)) = ?5) \
+    AND (?6 = '[]' OR s.kind IN (SELECT value FROM json_each(?6))) GROUP BY 1";
+/// One symbol of a snapshot by its id: snapshot, id, label of the origin of level 1; yields name,
+/// path, signature (empty if none), kind and content hash. A symbol without a hash has no text of
+/// its own and is not found.
+pub const AGENT_TARGET: &str = "SELECT s.qualified_name, f.path, COALESCE(s.signature, ''), s.kind, \
+    s.content_hash FROM symbol_rows s JOIN files f ON f.id = s.file_id AND f.snapshot_id = ?1 \
+    WHERE s.id = ?2 AND s.origin = ?3 AND s.content_hash IS NOT NULL";
+/// Deletes the texts of symbols that the snapshot does not have: project, snapshot.
+pub const AGENT_PRUNE: &str = "DELETE FROM agent_explanations WHERE project_id = ?1 AND NOT EXISTS \
+    (SELECT 1 FROM symbol_rows s JOIN files f ON f.id = s.file_id AND f.snapshot_id = ?2 \
+     WHERE s.qualified_name = agent_explanations.qualified_name AND f.path = agent_explanations.path \
+     AND COALESCE(s.signature, '') = agent_explanations.signature)";
+/// The kept text of a symbol: project, name, path, signature; yields id, hash, client, text, note
+/// and revision.
+pub const AGENT_EXISTING: &str = "SELECT id, content_hash, client_name, body, change_note, revision \
+    FROM agent_explanations WHERE project_id = ?1 AND qualified_name = ?2 AND path = ?3 AND signature = ?4";
+/// Number of texts of a project: project id.
+pub const AGENT_COUNT: &str = "SELECT COUNT(*) FROM agent_explanations WHERE project_id = ?1";
+/// Stores a new text: project, name, path, signature, kind, hash, text, note, client, revision, time.
+/// Inserts nothing for a project that does not exist.
+pub const AGENT_INSERT: &str = "INSERT INTO agent_explanations \
+    (project_id, qualified_name, path, signature, kind, content_hash, body, change_note, client_name, revision, written_at) \
+    SELECT id, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11 FROM projects WHERE id = ?1";
+/// Replaces the text of a row: id, hash, text, note, client, revision, time.
+pub const AGENT_REPLACE: &str = "UPDATE agent_explanations SET content_hash = ?2, body = ?3, \
+    change_note = ?4, client_name = ?5, revision = ?6, written_at = ?7 WHERE id = ?1";
+/// The text kept for a symbol: project, name, path, signature; yields hash, client, text, note,
+/// revision and time.
+pub const AGENT_KEPT: &str = "SELECT content_hash, client_name, body, change_note, revision, written_at \
+    FROM agent_explanations WHERE project_id = ?1 AND qualified_name = ?2 AND path = ?3 AND signature = ?4";
+/// Deletes the text kept for a symbol: project, name, path, signature.
+pub const AGENT_FORGET: &str = "DELETE FROM agent_explanations \
+    WHERE project_id = ?1 AND qualified_name = ?2 AND path = ?3 AND signature = ?4";
