@@ -257,13 +257,19 @@ mod review {
             .unwrap()
     }
 
-    #[test]
-    fn a_tick_holds_until_the_symbol_changes_again() {
-        let fixture = Fixture::installed(None);
-        let id = two_scans(&fixture);
+    /// A project with two scans and a review of the difference: its id and the id of the review.
+    fn started(fixture: &Fixture) -> (u64, Value) {
+        let id = two_scans(fixture);
         let made = fixture
             .call("review.create", json!({ "project": id, "name": NAME }))
             .unwrap();
+        (id, made)
+    }
+
+    #[test]
+    fn a_tick_holds_until_the_symbol_changes_again() {
+        let fixture = Fixture::installed(None);
+        let (id, made) = started(&fixture);
         assert_eq!(made["name"], NAME);
         assert_eq!(made["progress"]["total"], 2);
         assert_eq!(item(&made, METHOD)["state"], "open");
@@ -292,10 +298,7 @@ mod review {
     #[test]
     fn a_name_is_unique_and_a_review_can_be_listed_and_deleted() {
         let fixture = Fixture::installed(None);
-        let id = two_scans(&fixture);
-        let made = fixture
-            .call("review.create", json!({ "project": id, "name": NAME }))
-            .unwrap();
+        let (id, made) = started(&fixture);
         assert_eq!(
             fixture.call("review.create", json!({ "project": id, "name": NAME })),
             Err("RVW-301")
@@ -335,10 +338,7 @@ mod review {
     #[test]
     fn a_reader_sees_reviews_but_cannot_start_change_or_delete_one() {
         let fixture = Fixture::installed(None);
-        let id = two_scans(&fixture);
-        let made = fixture
-            .call("review.create", json!({ "project": id, "name": NAME }))
-            .unwrap();
+        let (id, made) = started(&fixture);
         let review = made["id"].as_u64().unwrap();
         let reader = principal::reader;
         for (command, input) in [

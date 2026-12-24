@@ -5,14 +5,13 @@
 
 use std::sync::Arc;
 
-use codeskimr_application::access;
 use codeskimr_application::compare::{CompareInput, ListWindow, ScanDiffs};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     Clock, CodeIndex, ContentDigest, FileHashes, NewReview, ProjectRepository, ReviewStore,
     SymbolStates,
 };
-use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Registry, Request};
+use codeskimr_application::registry::Registry;
 use codeskimr_application::review::start::{collect, file_items};
 use codeskimr_application::review::{ReviewReads, ReviewView, Tick, set_state, view};
 use codeskimr_codes::ErrorCode;
@@ -21,6 +20,8 @@ use codeskimr_domain::{
     RelativePath, Review, ReviewId, ReviewItem, ReviewName, ReviewNote, SnapshotId, SymbolKind,
 };
 use serde::{Deserialize, Serialize};
+
+use crate::project_command::project_command;
 
 use crate::consts::{
     REVIEW_CREATE, REVIEW_CREATE_DESCRIPTION, REVIEW_CREATE_TITLE, REVIEW_DELETE,
@@ -376,45 +377,8 @@ fn list(ports: &ReviewPorts, project: ProjectId) -> Result<ReviewListAnswer, Cod
     Ok(ReviewListAnswer { reviews })
 }
 
-/// Defines a command of the reviews: its id and keys, whether it only reads, the permission and
-/// the body that gets the ports, the project and the input.
-macro_rules! review_command {
-    (
-        $name:ident, $input:ty, $output:ty,
-        ($id:expr, $title:expr, $description:expr, $read_only:expr, $permission:expr),
-        |$ports:ident, $project:ident, $in:ident| $body:expr
-    ) => {
-        /// A command of the reviews (ADR 0291).
-        pub struct $name {
-            /// The ports of the command.
-            pub ports: Arc<ReviewPorts>,
-        }
-
-        impl Command for $name {
-            type Input = $input;
-            type Output = $output;
-
-            const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
-                id: CommandId::new($id),
-                title_key: $title,
-                description_key: $description,
-                shortcut: None,
-                read_only: $read_only,
-                permission: $permission,
-            };
-
-            fn execute(&self, request: Request<'_, Self>) -> Result<$output, CodedError> {
-                access::require(request.principal, $permission)?;
-                let $ports = &self.ports;
-                let $in = &request.input;
-                let $project = $ports.project($in.project)?;
-                $body
-            }
-        }
-    };
-}
-
-review_command!(
+project_command!(
+    ReviewPorts,
     ReviewList,
     ReviewsInput,
     ReviewListAnswer,
@@ -428,7 +392,8 @@ review_command!(
     |ports, project, input| list(ports, project)
 );
 
-review_command!(
+project_command!(
+    ReviewPorts,
     ReviewGet,
     ReviewInput,
     ReviewAnswer,
@@ -444,7 +409,8 @@ review_command!(
         .map(|one| answer_of(&one, true))
 );
 
-review_command!(
+project_command!(
+    ReviewPorts,
     ReviewCreate,
     CreateInput,
     ReviewAnswer,
@@ -458,7 +424,8 @@ review_command!(
     |ports, project, input| create(ports, project, input)
 );
 
-review_command!(
+project_command!(
+    ReviewPorts,
     ReviewSetState,
     SetStateInput,
     ReviewDone,
@@ -472,7 +439,8 @@ review_command!(
     |ports, project, input| tick(ports, project, input)
 );
 
-review_command!(
+project_command!(
+    ReviewPorts,
     ReviewDelete,
     ReviewInput,
     ReviewDone,

@@ -60,6 +60,7 @@ pub mod nullable;
 pub mod outline_names;
 pub mod place;
 pub mod ports;
+mod project_command;
 pub mod project_login;
 pub mod project_source;
 pub mod rating;
