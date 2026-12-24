@@ -270,8 +270,8 @@ enum Optional<'a> {
 
 /// Checks an optional text.
 fn optional(text: Option<&str>, max: usize) -> Optional<'_> {
-    match text.map(str::trim) {
-        None | Some("") => Optional::Absent,
+    match text.map(str::trim).filter(|text| !text.is_empty()) {
+        None => Optional::Absent,
         Some(text) => plain(text, max).map_or(Optional::Refused, Optional::Present),
     }
 }
