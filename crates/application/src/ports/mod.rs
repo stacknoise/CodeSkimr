@@ -64,8 +64,8 @@ mod version;
 
 pub use agent_explanations::{
     AgentExplanation, AgentExplanationSettings, AgentExplanationStore, AgentExplanationToKeep,
-    Candidate, CandidatePage, CandidateQuery, ExplanationState, KeepOutcome, StateCounts,
-    SymbolTarget,
+    AgentExplanations, Candidate, CandidatePage, CandidateQuery, ExplanationState, KeepOutcome,
+    StateCounts, SymbolTarget,
 };
 pub use ai::{
     AiAnswer, AiExplainer, AiOutput, AiProvider, AiRequest, AiSubject, AnswerLanguage, DetailLevel,
