@@ -17,13 +17,16 @@ use crate::sql;
 /// Whether the naming rules of the snapshot list packages, so that module names differ from the
 /// names of what is inside them.
 pub(crate) fn names_from_packages(conn: &Connection, snapshot: i64) -> StorageResult<bool> {
+    Ok(naming_rules(conn, snapshot)?.is_some_and(|rules| rules.contains(NAMING_PACKAGES_MARK)))
+}
+
+/// The naming rules the snapshot was scanned with, if they were recorded.
+pub(crate) fn naming_rules(conn: &Connection, snapshot: i64) -> StorageResult<Option<String>> {
     let rules = conn
         .prepare_cached(sql::SNAPSHOT_NAMING_OF)?
         .query_row(params![snapshot], |row| row.get::<_, Option<String>>(0))
         .optional()?;
-    Ok(rules
-        .flatten()
-        .is_some_and(|rules| rules.contains(NAMING_PACKAGES_MARK)))
+    Ok(rules.flatten())
 }
 
 /// What the names inside a module start with, if that is not the name of the module itself: the

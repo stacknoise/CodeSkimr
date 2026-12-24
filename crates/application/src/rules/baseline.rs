@@ -5,8 +5,10 @@ use std::collections::BTreeSet;
 use codeskimr_codes::ErrorCode;
 use serde::{Deserialize, Serialize};
 
+use super::consts::{ID_ARROW, ID_FORBID, ID_MODULES_JOIN, ID_PUBLIC_API, ID_SEPARATOR};
 use super::model::Outcome;
 use crate::error::CodedError;
+use crate::name_migration::NameMigration;
 
 /// One held violation. The line is not part of it, so moving code keeps it old.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
@@ -59,6 +61,30 @@ impl Baseline {
             .collect();
         Self {
             held_on: held_on.to_owned(),
+            entries: entries.into_iter().collect(),
+        }
+    }
+
+    /// This state with the names of its entries carried over to the names of a scan that names
+    /// symbols after their package (ADR 0287), so that a state held before judges the same
+    /// violations. The file itself is not changed.
+    #[must_use]
+    pub fn migrated(&self, names: &NameMigration) -> Self {
+        let carried = |name: &str| names.listed(name).unwrap_or_else(|| name.to_owned());
+        let entries: BTreeSet<BaselineEntry> = self
+            .entries
+            .iter()
+            .map(|entry| {
+                let (from, to) = carried_ends(entry, &carried);
+                BaselineEntry {
+                    rule: carried_rule(&entry.rule, &carried),
+                    from,
+                    to,
+                }
+            })
+            .collect();
+        Self {
+            held_on: self.held_on.clone(),
             entries: entries.into_iter().collect(),
         }
     }
@@ -121,4 +147,29 @@ impl Baseline {
             .collect();
         Judged { outcomes, resolved }
     }
+}
+
+/// The id of a rule with the names in it carried over: `forbid:A>B` and `public_api:M` name modules
+/// of the project; the other rules name none.
+fn carried_rule(rule: &str, carried: &dyn Fn(&str) -> String) -> String {
+    let named = |kind: &str| rule.strip_prefix(kind)?.strip_prefix(ID_SEPARATOR);
+    if let Some(names) = named(ID_FORBID) {
+        let carried: Vec<String> = names.split(ID_ARROW).map(carried).collect();
+        return [ID_FORBID, ID_SEPARATOR, &carried.join(ID_ARROW)].concat();
+    }
+    match named(ID_PUBLIC_API) {
+        Some(module) => [ID_PUBLIC_API, ID_SEPARATOR, &carried(module)].concat(),
+        None => rule.to_owned(),
+    }
+}
+
+/// The two ends of an entry with their names carried over. A cycle holds its sorted modules and
+/// no second end, so its modules are carried over one by one and sorted again.
+fn carried_ends(entry: &BaselineEntry, carried: &dyn Fn(&str) -> String) -> (String, String) {
+    if !entry.to.is_empty() {
+        return (carried(&entry.from), carried(&entry.to));
+    }
+    let mut modules: Vec<String> = entry.from.split(ID_MODULES_JOIN).map(carried).collect();
+    modules.sort();
+    (modules.join(ID_MODULES_JOIN), String::new())
 }

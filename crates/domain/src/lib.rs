@@ -86,7 +86,7 @@ pub use compare_sort::{
 };
 pub use consts::{
     COLUMN_OFFSET, GIT_DEPTH_MAX_MONTHS, LINE_OFFSET, MODULE_NAME_SEPARATOR, NAME_SEPARATOR,
-    TESTS_DIRECT_MAX_DEPTH,
+    ROOT_FILE_SEGMENTS, SOURCE_FOLDER_SEGMENT, TESTS_DIRECT_MAX_DEPTH,
 };
 pub use coupling::{SymbolPair, coupling, coupling_with};
 pub use error::ModelError;

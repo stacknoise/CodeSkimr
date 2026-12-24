@@ -779,3 +779,66 @@ fn the_store_refuses_an_unknown_origin_on_insert_and_on_update() {
     );
     assert_eq!(known.unwrap(), 1);
 }
+
+/// A scan of the project whose naming rules are `rules`, with a struct and a module of a Rust
+/// file named `names` and `module`.
+fn scan_named(store: &ProjectDb, snapshot: u64, rules: &str, names: (&str, &str)) {
+    let (file_id, first) = (snapshot + 1, snapshot * 10);
+    let mut scan = data(header(snapshot, ScanMode::Full));
+    scan.files = vec![file(snapshot, file_id, "crates/domain/src/access.rs", "h")];
+    scan.symbols = vec![
+        symbol(first, file_id, SymbolKind::Struct, names.0, None),
+        symbol(first + 1, file_id, SymbolKind::Module, names.1, None),
+    ];
+    scan.naming_rules = rules.to_owned();
+    store.persist(scan).unwrap();
+}
+
+const OLD: &str = "crates::domain::access::Permission";
+const NEW: &str = "shop_domain::access::Permission";
+const MODULE: &str = "crates::domain::src::access";
+const PACKAGES: &str = "v1;packages=crates/domain=shop_domain";
+
+fn named_store() -> ProjectDb {
+    let store = store(3);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    scan_named(&store, 10, "v1", (OLD, MODULE));
+    store
+}
+
+#[test]
+fn annotations_follow_their_symbol_to_the_name_after_its_package() {
+    let store = named_store();
+    let moved = add(
+        &store,
+        target(SymbolKind::Struct, OLD),
+        AnnotationKind::Note,
+    );
+    let module = add(
+        &store,
+        target(SymbolKind::Module, MODULE),
+        AnnotationKind::Note,
+    );
+    scan_named(&store, 11, PACKAGES, (NEW, MODULE));
+    let names: Vec<_> = all(&store)
+        .into_iter()
+        .map(|found| (found.id, found.target.name.to_string()))
+        .collect();
+    assert!(names.contains(&(moved.id, NEW.to_owned())));
+    assert!(names.contains(&(module.id, MODULE.to_owned())));
+}
+
+#[test]
+fn a_later_scan_with_packages_changes_no_names() {
+    let store = named_store();
+    scan_named(&store, 11, PACKAGES, (NEW, MODULE));
+    let kept = add(
+        &store,
+        target(SymbolKind::Struct, NEW),
+        AnnotationKind::Note,
+    );
+    scan_named(&store, 12, PACKAGES, (NEW, MODULE));
+    let found = all(&store);
+    assert_eq!(found[0].id, kept.id);
+    assert_eq!(found[0].target.name.as_str(), NEW);
+}

@@ -10,6 +10,7 @@ use super::evaluate::{Coverage, RuleCoverage, evaluate, evaluate_covered};
 use super::model::Outcome;
 use crate::config::Rules;
 use crate::error::CodedError;
+use crate::name_migration::NameMigration;
 use crate::ports::ReferencePlaces;
 
 /// What the rules of a project say about the newest scan.
@@ -109,7 +110,12 @@ pub fn report(
     snapshot: SnapshotId,
 ) -> Result<RulesReport, CodedError> {
     let outcomes = evaluate(rules, layers, references, snapshot)?;
-    Ok(judged(outcomes, baseline, Covered::default()))
+    let carried = carried_over(baseline, references, snapshot)?;
+    Ok(judged(
+        outcomes,
+        carried.as_ref().or(baseline),
+        Covered::default(),
+    ))
 }
 
 /// `report` and the coverage: a second pass over the references the resolver is not sure about
@@ -125,6 +131,8 @@ pub fn report_covered(
     snapshot: SnapshotId,
 ) -> Result<RulesReport, CodedError> {
     let evaluated = evaluate_covered(rules, layers, references, snapshot)?;
+    let carried = carried_over(baseline, references, snapshot)?;
+    let baseline = carried.as_ref().or(baseline);
     let covered = Covered {
         possible: evaluated.possible,
         coverage: Some(evaluated.coverage),
@@ -168,4 +176,21 @@ fn judged(outcomes: Vec<Outcome>, baseline: Option<&Baseline>, covered: Covered)
             by_rule,
         },
     }
+}
+
+/// The held state with its names carried over to the packages of the snapshot (ADR 0287), if the
+/// snapshot names symbols after packages and there is a held state.
+fn carried_over(
+    baseline: Option<&Baseline>,
+    references: &dyn ReferencePlaces,
+    snapshot: SnapshotId,
+) -> Result<Option<Baseline>, CodedError> {
+    let Some(held) = baseline else {
+        return Ok(None);
+    };
+    let rules = references.naming_rules(snapshot)?;
+    Ok(rules
+        .as_deref()
+        .and_then(NameMigration::for_rules)
+        .map(|names| held.migrated(&names)))
 }
