@@ -830,15 +830,7 @@ fn register_notes(
 ) -> Result<(), CodedError> {
     register_annotations(registry, &annotation_ports(catalog, config, events)?)?;
     crate::architecture_service::register(registry, (catalog, locations))?;
-    codeskimr_screens::register_explain_agents(
-        registry,
-        codeskimr_screens::explain_agents::ExplainAgentPorts {
-            settings: catalog.clone(),
-            store: catalog.clone(),
-            projects: catalog.clone(),
-            index: catalog.clone(),
-        },
-    )?;
+    crate::explain_agents_service::register(registry, catalog)?;
     register_instructions(registry, &instruction_ports(catalog))
 }
 

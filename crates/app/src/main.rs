@@ -71,6 +71,7 @@ mod editor_wiring;
 mod editors_http_tests;
 mod embedded_packs;
 mod embedded_ui;
+mod explain_agents_service;
 #[cfg(test)]
 mod explain_agents_ui_tests;
 mod explain_legacy;
