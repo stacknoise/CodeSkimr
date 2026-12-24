@@ -39,10 +39,6 @@
     color: var(--muted);
 }
 
-.commits {
-    text-align: right;
-}
-
 .note {
     margin: var(--space-4) 0 0;
     color: var(--muted);
