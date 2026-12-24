@@ -5,6 +5,7 @@
 //! Adapters that do I/O or CPU work decide themselves how to run it (Tokio, Rayon); the
 //! application layer only sees finished results.
 
+mod agent_explanations;
 mod ai;
 mod analysis;
 mod annotations;
@@ -42,6 +43,7 @@ mod pattern_languages;
 mod project_login;
 mod query;
 mod references;
+mod release;
 mod report;
 mod rescan;
 mod retention;
@@ -58,6 +60,10 @@ mod tools;
 mod usages;
 mod version;
 
+pub use agent_explanations::{
+    AgentExplanation, AgentExplanationStore, AgentExplanationToKeep, Candidate, CandidatePage,
+    CandidateQuery, ExplanationState, KeepOutcome, StateCounts, SymbolTarget,
+};
 pub use ai::{
     AiAnswer, AiExplainer, AiOutput, AiProvider, AiRequest, AiSubject, AnswerLanguage, DetailLevel,
     ExplainAi, ReviewFocus,
@@ -140,6 +146,7 @@ pub use query::{
 pub use references::{
     FileEdge, FileOwner, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites,
 };
+pub use release::ReleaseStore;
 pub use report::{
     LanguageLine, LanguageOutcome, LastScan, Level2Report, ReportWrite, ScanReport, ScanReportStore,
 };

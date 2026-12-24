@@ -28,7 +28,16 @@ import { Histogram, Hotspots } from "./Charts";
 import { CodeMapView } from "./CodeMapView";
 import { codeMap } from "./codeMap";
 import { HotspotsView } from "./HotspotsView";
-import { ccHidden, ccMin, ccSkipLarge, ccSkipUpdates, ccWindow, coupling } from "./coupling";
+import {
+  ccHidden,
+  ccMin,
+  ccMonths,
+  ccSkipLarge,
+  ccSkipUpdates,
+  ccSource,
+  ccWindow,
+  coupling,
+} from "./coupling";
 import { CouplingView } from "./CouplingView";
 import { hotMonths, hotSource, hotspots, hotWindow } from "./hotspots";
 import {
@@ -362,6 +371,8 @@ function useLoading(project: () => number | null) {
     hotMonths(),
     hotSource(),
     ccWindow(),
+    ccMonths(),
+    ccSource(),
     ccMin(),
     ccHidden(),
     ccSkipLarge(),

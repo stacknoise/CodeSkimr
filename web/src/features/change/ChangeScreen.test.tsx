@@ -737,6 +737,38 @@ describe("ChangeScreen, filter of the symbols", () => {
     expect(list.queryByText("Round")).not.toBeInTheDocument();
     expect(screen.getByText("1 of 4")).toBeInTheDocument();
   });
+
+  it("shows the level of attention with its reasons, counts the levels and filters only high (ADR 0291)", async () => {
+    openOnTab(TAB.compare);
+    const risk = (id: number, cause: string, level: string, reason: string) => ({
+      id,
+      cause,
+      level,
+      usages_read: true,
+      reasons: [{ reason, hard: level === "high", count: 2 }],
+    });
+    serveChange({
+      "scans.impact": () =>
+        answer({
+          ...ANSWER,
+          risk: [
+            risk(ROUND_NEW.id, "changed", "high", "open_usages"),
+            risk(5, "added", "routine", "untested"),
+            risk(6, "moved", "routine", "hotspot"),
+          ],
+        }),
+    });
+    render(() => <ChangeScreen />);
+    const list = within(
+      await screen.findByRole("table", { name: "The symbols of the difference" }),
+    );
+    expect(list.getByText("2 usages not adapted")).toBeInTheDocument();
+    expect(list.getAllByText("Routine").length).toBe(2);
+    expect(screen.getByText("Medium")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Only high" }));
+    expect(screen.getByText("1 of 4")).toBeInTheDocument();
+    expect(list.queryByText("Hotspot")).not.toBeInTheDocument();
+  });
 });
 
 /** The names in the first column of the rows of a table, in the order shown. */

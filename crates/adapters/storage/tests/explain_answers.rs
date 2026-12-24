@@ -9,7 +9,7 @@ use codeskimr_application::ports::{
     EXPLAIN_ANSWER_MAX_CHARS, EXPLAIN_ANSWERS_MAX_PER_PROJECT, ExplainAnswerStore,
 };
 use codeskimr_domain::Timestamp;
-use common::{PROJECT, registered_store};
+use common::{PROJECT, bytes_of_file, registered_store};
 
 fn answer(text: &str) -> AiAnswer {
     AiAnswer {
@@ -92,15 +92,6 @@ fn forgetting_deletes_every_answer_of_the_project() {
     store.forget_answers(PROJECT).unwrap();
     assert_eq!(store.count_answers(PROJECT).unwrap(), 0);
     assert_eq!(store.kept_answer(PROJECT, "a").unwrap(), None);
-}
-
-/// Every byte of the database file and of its log.
-fn bytes_of_file(path: &std::path::Path) -> Vec<u8> {
-    let mut all = std::fs::read(path).unwrap_or_default();
-    let mut log = path.as_os_str().to_owned();
-    log.push("-wal");
-    all.extend(std::fs::read(std::path::PathBuf::from(log)).unwrap_or_default());
-    all
 }
 
 /// A database file with the project registered, and the store over it.

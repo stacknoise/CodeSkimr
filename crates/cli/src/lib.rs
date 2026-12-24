@@ -8,6 +8,7 @@ mod agent_setup;
 mod args;
 mod bridge_use_text;
 mod bridges_text;
+mod change_risk_text;
 mod change_text;
 mod check;
 mod check_formats;

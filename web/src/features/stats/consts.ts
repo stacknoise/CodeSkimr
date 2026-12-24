@@ -8,6 +8,7 @@ export const COMMAND = {
   hotspotSeries: "stats.hotspot_series",
   gitHotspots: "git_history.hotspots",
   changeCoupling: "stats.change_coupling",
+  gitCoupling: "git_history.coupling",
   codeMap: "stats.code_map",
   keep: "unused.keep",
   lift: "unused.lift",
@@ -467,6 +468,9 @@ export const CC_MINS = [3, 5, 10, 20] as const;
 export const CC_MIN_DEFAULT = 5;
 /** Scans with more changed files than this are left out (the same as the command's default). */
 export const CC_MAX_FILES = 30;
+/** The months of the Git history the coupling can be read over. */
+export const CC_MONTHS = [3, 6, 12, 24] as const;
+export const CC_MONTHS_DEFAULT = 12;
 /** Columns of the table of the change coupling. */
 export const CC_COLUMN = {
   a: "a",

@@ -76,7 +76,7 @@ Under the table the screen names new layer violations and new layer cycles (depe
 - If the selected symbol is filtered out, the selection moves to the first symbol that is left. If none is left, the list says so and the panel stays empty.
 - The filter works with the keyboard: `Tab` reaches the fields and buttons, `Space` or `Enter` press a button, the arrow keys in the table select a row.
 
-The button "Copy as Markdown" at the top right copies the impact as text for a comment on a pull request: the numbers, the checklist of the places not touched, new layer violations and cycles. It is the text `codeskimr change --markdown` prints, in the language of the screen. The button says "Copied", or "Not copied" if the browser refuses the clipboard.
+The button "Copy as Markdown" at the top right copies the impact as text for a comment on a pull request: the numbers, the symbols to look at first with their reasons, the checklist of the places not touched, new layer violations and cycles. It is the text `codeskimr change --markdown` prints, in the language of the screen. The button says "Copied", or "Not copied" if the browser refuses the clipboard.
 
 ### What you can read
 
@@ -115,6 +115,8 @@ In the screen "Change" choose the tab **Comparison** and there the two snapshots
 ### Layout
 
 The two selectors choose the snapshots; "Compare" reads the comparison again. The four figures count the new, changed, removed and moved symbols. The list shows each symbol with the reason (signature, visibility, value or content; a changed list of parameters counts as a changed signature; a moved symbol shows its old and new file). A symbol is the same symbol when kind, qualified name and parameter types are equal. What is left over is paired once more: a type or function with the same kind, name and signature that is removed exactly once and new exactly once counts as moved (chip "By name and shape"), together with its members. That is a well-founded guess, not a certainty. A renamed symbol still shows as removed and new.
+
+The first column “Risk” shows the level of attention of each symbol: **High** (at least one hard reason: marked as critical, a layer break or a changed interface with open usages), **Medium** (several soft reasons, for example many callers) or **Routine**. The reasons stand next to it and are also in the tooltip. There is no score. Changes of content or value only stay routine unless a hard reason holds. Three numbers over the list count the levels. “Only high” in the filter row hides everything else, and a click on the column head sorts by level. If the usages of a symbol with a changed interface were not read (for example because the list was cut or filtered), its level may be too low; a note under the numbers says how many symbols that concerns. The thresholds are in the parameters `compare.risk_many_callers` and `compare.risk_soft_for_medium`.
 
 ### Controls
 

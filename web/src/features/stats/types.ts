@@ -209,6 +209,18 @@ export interface CoupledPair {
   type_b: number | null;
 }
 
+/** The answer of `git_history.coupling`; `shared` counts commits. */
+export interface GitCouplingAnswer {
+  enabled: boolean;
+  months: number;
+  commits: number;
+  skipped: number;
+  truncated: boolean;
+  total: number;
+  hidden: number;
+  pairs: CoupledPair[];
+}
+
 /** The answer of `stats.change_coupling`. */
 export interface CouplingAnswer {
   scans: number;
@@ -216,4 +228,9 @@ export interface CouplingAnswer {
   total: number;
   hidden: number;
   pairs: CoupledPair[];
+}
+
+/** The coupling as the screen shows it, from either source. From Git `scans` counts commits. */
+export interface ShownCoupling extends CouplingAnswer {
+  source: HotSource;
 }

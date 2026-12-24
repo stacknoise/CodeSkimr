@@ -76,7 +76,7 @@ Unter der Tabelle nennt die Ansicht neue Schichtverstöße und neue Schichtzykle
 - Wird das gewählte Symbol ausgefiltert, springt die Auswahl auf das erste, das übrig bleibt. Bleibt keines übrig, sagt die Liste das und die Spalte rechts bleibt leer.
 - Der Filter ist mit der Tastatur bedienbar: `Tab` erreicht Felder und Knöpfe, `Leertaste` oder `Eingabe` drücken einen Knopf, die Pfeiltasten in der Tabelle wählen eine Zeile.
 
-Der Knopf „Als Markdown kopieren“ oben rechts kopiert die Auswirkung als Text für einen Kommentar zu einem Pull Request: die Zahlen, die Prüfliste der nicht angefassten Stellen, neue Schichtverstöße und Zyklen. Es ist der Text, den `codeskimr change --markdown` ausgibt, in der Sprache der Ansicht. Der Knopf meldet „Kopiert“ oder „Nicht kopiert“, wenn der Browser die Zwischenablage verweigert.
+Der Knopf „Als Markdown kopieren“ oben rechts kopiert die Auswirkung als Text für einen Kommentar zu einem Pull Request: die Zahlen, die Symbole, die Sie zuerst ansehen sollten, mit ihren Gründen, die Prüfliste der nicht angefassten Stellen, neue Schichtverstöße und Zyklen. Es ist der Text, den `codeskimr change --markdown` ausgibt, in der Sprache der Ansicht. Der Knopf meldet „Kopiert“ oder „Nicht kopiert“, wenn der Browser die Zwischenablage verweigert.
 
 ### Was Sie ablesen können
 
@@ -115,6 +115,8 @@ Wählen Sie in der Ansicht „Änderung“ den Reiter **Vergleich** und dort die
 ### Aufbau
 
 Die beiden Auswahlfelder wählen die Snapshots; „Vergleichen“ liest den Vergleich neu. Die vier Zahlen zählen die neuen, geänderten, entfernten und verschobenen Symbole. Die Liste zeigt jedes Symbol mit dem Grund (Signatur, Sichtbarkeit, Wert oder Inhalt; eine geänderte Parameterliste zählt als geänderte Signatur; ein verschobenes Symbol zeigt seine alte und neue Datei). Zwei Symbole sind dasselbe Symbol, wenn Art, qualifizierter Name und Parametertypen gleich sind. Was danach übrig bleibt, wird noch einmal gepaart: Ein Typ oder eine Funktion mit gleicher Art, gleichem Namen und gleicher Signatur, die genau einmal entfernt und genau einmal neu ist, gilt als verschoben (Chip „Nach Name und Form“), samt ihren Mitgliedern. Das ist eine begründete Annahme, keine Gewissheit. Ein umbenanntes Symbol erscheint weiter als entfernt und neu.
+
+Die erste Spalte „Risiko“ zeigt je Symbol die Stufe der Aufmerksamkeit: **Hoch** (mindestens ein harter Grund: als kritisch markiert, Schichtverstoß oder geänderte Schnittstelle mit offenen Verwendungen), **Mittel** (mehrere weiche Gründe, zum Beispiel viele Aufrufer) oder **Routine**. Daneben stehen die Gründe, der Tooltip nennt sie ebenfalls. Es gibt keine Punktzahl. Änderungen nur an Inhalt oder Wert bleiben Routine, solange kein harter Grund zutrifft. Über der Liste zählen drei Zahlen die Stufen. „Nur Hoch“ in der Filterzeile blendet alles andere aus, ein Klick auf den Spaltenkopf sortiert nach Stufe. Wurden die Verwendungen eines Symbols mit geänderter Schnittstelle nicht gelesen (etwa weil die Liste gekürzt oder gefiltert war), kann seine Stufe zu niedrig sein; ein Hinweis unter den Zahlen nennt, wie viele Symbole das betrifft. Die Schwellen stehen in den Parametern unter `compare.risk_many_callers` und `compare.risk_soft_for_medium`.
 
 ### Bedienung
 

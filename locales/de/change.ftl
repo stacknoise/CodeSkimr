@@ -221,3 +221,31 @@ change-view-bridge-pill = über Brücke
 change-view-bridge-hint = Diese Stellen legt eine Brücken-Regel der Projektdatei fest. Kein Scan hat sie im Code gefunden; sie werden getrennt von den sicheren und wahrscheinlichen Verwendungen gezählt.
 change-view-timeline-point-hint = Zeigt nur Symbole, deren Zielstand aus diesem Snapshot stammt. Noch einmal klicken hebt die Auswahl auf.
 change-view-timeline-point-off = Nicht im Reiter Kennzahlen.
+
+change-view-col-risk = Risiko
+change-view-risk-high = Hoch
+change-view-risk-medium = Mittel
+change-view-risk-routine = Routine
+change-view-risk-high-hint = Zuerst ansehen: mindestens ein harter Grund trifft zu, zum Beispiel ein kritisches Symbol, ein Schichtverstoß oder eine geänderte Schnittstelle mit offenen Verwendungen.
+change-view-risk-medium-hint = Einen Blick wert: mehrere weiche Gründe treffen zu, zum Beispiel viele Aufrufer, ein komplexer Rumpf oder kein Test.
+change-view-risk-routine-hint = Kein Grund, genauer hinzusehen. Änderungen nur an Inhalt oder Wert bleiben Routine, solange kein harter Grund zutrifft.
+change-view-risk-reason-critical = Als kritisch markiert
+change-view-risk-reason-layer-break = Verletzt eine Schichtregel
+change-view-risk-reason-open-usages = { $count ->
+    [one] { NUMBER($count) } Verwendung nicht angepasst
+   *[other] { NUMBER($count) } Verwendungen nicht angepasst
+}
+change-view-risk-reason-many-callers = { $count ->
+    [one] { NUMBER($count) } Aufrufer
+   *[other] { NUMBER($count) } Aufrufer
+}
+change-view-risk-reason-complexity = Komplexer Rumpf
+change-view-risk-reason-new-finding = Neuer Konventionsbefund
+change-view-risk-reason-untested = Kein Test gefunden
+change-view-risk-reason-hotspot = Hotspot
+change-view-risk-none = Kein Grund
+change-view-risk-unread = { $count ->
+    [one] { NUMBER($count) } Symbol hat eine geänderte Schnittstelle, deren Verwendungen nicht gelesen wurden, daher kann die Stufe zu niedrig sein.
+   *[other] { NUMBER($count) } Symbole haben eine geänderte Schnittstelle, deren Verwendungen nicht gelesen wurden, daher kann die Stufe zu niedrig sein.
+}
+change-view-filter-only-high = Nur Hoch

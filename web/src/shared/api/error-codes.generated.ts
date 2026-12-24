@@ -47,6 +47,7 @@ export type ErrorCode =
   | "PRJ-112"
   | "PRJ-113"
   | "PRJ-120"
+  | "PRJ-131"
   | "PRJ-201"
   | "PRJ-301"
   | "PRJ-302"
@@ -188,6 +189,10 @@ export type ErrorCode =
   | "EDT-203"
   | "EDT-401"
   | "EDT-501"
+  | "XPL-302"
+  | "XPL-101"
+  | "XPL-504"
+  | "XPL-205"
 ;
 
 /** Static data of one error code. */
@@ -251,6 +256,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "PRJ-112": { id: "PRJ-112", name: "repo_file_not_adoptable", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The repository of a Git project has no `.codeskimr.toml` to take over, or the project has a local project file already (ADR 0255). Nothing is copied.", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-112" },
   "PRJ-113": { id: "PRJ-113", name: "sub_projects_choice_missing", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "A main project with sub projects cannot be removed without saying what happens to them: remove them too, or keep them as projects without a main project (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-113" },
   "PRJ-120": { id: "PRJ-120", name: "project_newest_snapshot_kept", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The newest snapshot of a project cannot be deleted: the views and the next scan build on it (ADR 0272). Nothing is deleted.", since: "2.0.0", deprecated: false, messageKey: "error-PRJ-120" },
+  "PRJ-131": { id: "PRJ-131", name: "release_name_taken", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "Another snapshot of the project already has this release name. Release names are unique within a project (ADR 0290). Nothing is changed.", since: "2.0.0", deprecated: false, messageKey: "error-PRJ-131" },
   "PRJ-201": { id: "PRJ-201", name: "project_not_found", group: "PRJ", class: "not_found", severity: "error", retryable: false, description: "No project with this id exists.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-201" },
   "PRJ-301": { id: "PRJ-301", name: "project_already_registered", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A project with the same source is already registered.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-301" },
   "PRJ-302": { id: "PRJ-302", name: "snapshot_in_progress", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A scan for this project is already running, in this or in another program.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-302" },
@@ -392,4 +398,8 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "EDT-203": { id: "EDT-203", name: "editor_file_not_found", group: "EDT", class: "not_found", severity: "error", retryable: false, description: "The newest scan of the project holds no file with this path: it was not scanned (left out, new since the scan) or lies outside the sub path of the sub project (ADR 0261).", since: "1.1.0", deprecated: false, messageKey: "error-EDT-203" },
   "EDT-401": { id: "EDT-401", name: "editor_pairing_code_invalid", group: "EDT", class: "permission", severity: "error", retryable: false, description: "The pairing code is wrong, used, expired or voided; the answer does not say which. Start a new pairing in the app (ADR 0261).", since: "1.1.0", deprecated: false, messageKey: "error-EDT-401" },
   "EDT-501": { id: "EDT-501", name: "too_many_editor_keys", group: "EDT", class: "limit", severity: "error", retryable: false, description: "16 editors are connected already, which is the most. Disconnect one in the settings, then pair again (ADR 0261).", since: "1.1.0", deprecated: false, messageKey: "error-EDT-501" },
+  "XPL-302": { id: "XPL-302", name: "agent_explanation_stale", group: "XPL", class: "conflict", severity: "error", retryable: false, description: "The text of an agent was written for another state of the symbol than the one of the newest scan (its content hash differs), so it is not stored. Scan again, read the list again and write for the new state (ADR 0292).", since: "2.0.0", deprecated: false, messageKey: "error-XPL-302" },
+  "XPL-101": { id: "XPL-101", name: "agent_explanation_text_not_allowed", group: "XPL", class: "invalid_input", severity: "error", retryable: false, description: "The text, the change note or the revision of an agent is empty, longer than allowed, or holds a control or invisible character, or a write call carries more entries than allowed (ADR 0292).", since: "2.0.0", deprecated: false, messageKey: "error-XPL-101" },
+  "XPL-504": { id: "XPL-504", name: "too_many_agent_explanations", group: "XPL", class: "limit", severity: "error", retryable: false, description: "The project holds the most explanations of agents that it may keep; a new one is not stored (ADR 0292).", since: "2.0.0", deprecated: false, messageKey: "error-XPL-504" },
+  "XPL-205": { id: "XPL-205", name: "symbol_cannot_be_explained", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The symbol is not in the newest snapshot or is of a kind that no explanation is kept for (ADR 0292).", since: "2.0.0", deprecated: false, messageKey: "error-XPL-205" },
 };

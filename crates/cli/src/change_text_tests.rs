@@ -162,3 +162,21 @@ fn the_markdown_puts_only_the_untouched_bridge_uses_on_the_checklist() {
         "{markdown}"
     );
 }
+
+#[test]
+fn the_markdown_names_the_symbols_of_high_attention_before_the_checklist() {
+    let messages = Messages::load().unwrap();
+    let mut answer = bridged_answer();
+    answer["risk"] = json!([{"kind": "method", "qualified_name": "Orders.Get", "level": "high",
+                             "reasons": [{"reason": "critical", "hard": true, "count": null}]}]);
+    let markdown = super::change_markdown(&messages, "en", &answer).unwrap();
+    let risk = markdown.find("Look at these first").expect(&markdown);
+    assert!(
+        markdown.contains("`Orders.Get`: marked as critical"),
+        "{markdown}"
+    );
+    assert!(
+        risk < markdown.find("### Not touched").unwrap(),
+        "{markdown}"
+    );
+}

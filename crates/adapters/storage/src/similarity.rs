@@ -16,6 +16,7 @@ use rusqlite::{Connection, params};
 
 use crate::codec::{
     Cols, SpanColumns, column_int, id_from, json_labels, json_list, label_from, small_from,
+    two_numbers,
 };
 use crate::consts::{FREQUENCY_CAP, HASH_BYTES, NO_MINIMUM, PERCENT_BASE};
 use crate::error::StorageResult;
@@ -138,10 +139,7 @@ fn by_rarity(
         let mut prepared = conn.prepare_cached(sql::FINGERPRINT_FREQUENCIES)?;
         let rows = prepared.query_map(
             params![json_list(unknown.iter().copied()), FREQUENCY_CAP],
-            |row| {
-                let cols = Cols::new(row);
-                Ok((cols.take::<i64>()?, cols.take::<i64>()?))
-            },
+            two_numbers,
         )?;
         for row in rows {
             let (hash, frequency) = row?;

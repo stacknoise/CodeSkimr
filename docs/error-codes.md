@@ -69,6 +69,7 @@ Owner: `codeskimr_application`
 | PRJ-112 | `repo_file_not_adoptable` | error | no | 1.1.0 | The repository of a Git project has no `.codeskimr.toml` to take over, or the project has a local project file already (ADR 0255). Nothing is copied. |
 | PRJ-113 | `sub_projects_choice_missing` | error | no | 1.1.0 | A main project with sub projects cannot be removed without saying what happens to them: remove them too, or keep them as projects without a main project (ADR 0256). |
 | PRJ-120 | `project_newest_snapshot_kept` | error | no | 2.0.0 | The newest snapshot of a project cannot be deleted: the views and the next scan build on it (ADR 0272). Nothing is deleted. |
+| PRJ-131 | `release_name_taken` | error | no | 2.0.0 | Another snapshot of the project already has this release name. Release names are unique within a project (ADR 0290). Nothing is changed. |
 | PRJ-201 | `project_not_found` | error | no | 0.1.0 | No project with this id exists. |
 | PRJ-301 | `project_already_registered` | error | no | 0.1.0 | A project with the same source is already registered. |
 | PRJ-302 | `snapshot_in_progress` | error | no | 0.1.0 | A scan for this project is already running, in this or in another program. |
@@ -344,6 +345,10 @@ Owner: `codeskimr`
 | XPL-602 | `ai_provider_refused` | error | no | 1.1.0 | The AI provider refused the request or answered with something that is not an explanation, for example a wrong API key or an unknown model (ADR 0187). |
 | XPL-603 | `ai_answer_cut_off` | error | no | 1.1.0 | The model used up explain.ai.max_output_tokens before it wrote an answer, as a reasoning model does with its thoughts. Raise the limit (ADR 0187). |
 | XPL-604 | `ai_too_many_requests` | error | yes | 1.1.0 | More requests to the AI provider run at the same time than the program allows; a new one is not started (ADR 0199). |
+| XPL-302 | `agent_explanation_stale` | error | no | 2.0.0 | The text of an agent was written for another state of the symbol than the one of the newest scan (its content hash differs), so it is not stored. Scan again, read the list again and write for the new state (ADR 0292). |
+| XPL-101 | `agent_explanation_text_not_allowed` | error | no | 2.0.0 | The text, the change note or the revision of an agent is empty, longer than allowed, or holds a control or invisible character, or a write call carries more entries than allowed (ADR 0292). |
+| XPL-504 | `too_many_agent_explanations` | error | no | 2.0.0 | The project holds the most explanations of agents that it may keep; a new one is not stored (ADR 0292). |
+| XPL-205 | `symbol_cannot_be_explained` | error | no | 2.0.0 | The symbol is not in the newest snapshot or is of a kind that no explanation is kept for (ADR 0292). |
 
 ## EDT – Editor extension: keys and pairing (ADR 0261)
 

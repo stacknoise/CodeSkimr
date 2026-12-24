@@ -887,3 +887,7 @@ pub const RISK_REASON_NEW_FINDING: &str = "new_finding";
 pub const RISK_REASON_UNTESTED: &str = "untested";
 /// Wire label of the reason: the file is a hotspot.
 pub const RISK_REASON_HOTSPOT: &str = "hotspot";
+/// The most characters of the name of a release (ADR 0290).
+pub const MAX_RELEASE_NAME_CHARS: usize = 64;
+/// The most characters of the note of a release (ADR 0290).
+pub const MAX_RELEASE_NOTE_CHARS: usize = 200;
