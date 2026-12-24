@@ -5,6 +5,7 @@ import { SCROLL_KEY_ATTRIBUTE } from "../../shared/navigation/consts";
 import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { cx } from "../../shared/ui/cx";
+import { TONE } from "../../shared/ui/consts";
 import { Code } from "../../shared/code/Code";
 import { Pill } from "../../shared/ui/Pill";
 import {
@@ -14,6 +15,7 @@ import {
   COMPARE_TABLE_KEY,
   COMPARE_TABLE_KEY_MANY,
   REASON,
+  RISK_PILL,
   SCROLL_KEY,
 } from "./consts";
 import { ChangeFilterBar, FilterEmpty } from "./ChangeFilter";
@@ -28,9 +30,35 @@ import { compareOrder, compareValue, sortCompareBy } from "./order";
 import { sortedBy } from "../../shared/table/sort";
 import { SortHeads } from "../../shared/table/SortHeads";
 import { answerTotal, compareRows, reasonCount, type CompareRow } from "./rows";
-import type { ChangeAnswer } from "./types";
+import { reasonsText, riskCounts, unreadCount, type RiskCounts } from "./risk";
+import type { ChangeAnswer, RiskOut } from "./types";
 import parts from "./Parts.module.css";
 import styles from "./CompareTab.module.css";
+
+/** The overview of the levels of attention: how many listed symbols are high, medium or routine
+ * (ADR 0291), and a note if the usages were not read for some of them. Nothing without levels. */
+function RiskOverview(props: { answer: ChangeAnswer }) {
+  const counts = () => riskCounts(props.answer);
+  const unread = () => unreadCount(props.answer);
+  return (
+    <Show when={(props.answer.risk ?? []).length > 0}>
+      <div class={parts.figures}>
+        <For each={Object.entries(RISK_PILL)}>
+          {([level, pill]) => (
+            <Figure
+              label={t(pill.label)}
+              value={String(counts()[level as keyof RiskCounts])}
+              hint={t(pill.hint)}
+            />
+          )}
+        </For>
+      </div>
+      <Show when={unread() > 0}>
+        <p class={parts.plain}>{t(I18N_KEYS.CHANGE_VIEW_RISK_UNREAD, { count: unread() })}</p>
+      </Show>
+    </Show>
+  );
+}
 
 /** The four figures: new, changed (with the reasons), removed and moved symbols. */
 function Figures(props: { answer: ChangeAnswer }) {
@@ -86,11 +114,30 @@ function fromText(snapshot: number | null): string {
   return entry === undefined ? "" : moment(entry.created);
 }
 
+/** The level of attention of a row and, under it, why: the reasons are also the tooltip. */
+function RiskCell(props: { risk: RiskOut | null }) {
+  return (
+    <Show when={props.risk}>
+      {(risk) => (
+        <div class={styles.riskBox} title={reasonsText(risk())}>
+          <Pill tone={RISK_PILL[risk().level]?.tone ?? TONE.neutral}>
+            {t(RISK_PILL[risk().level]?.label ?? I18N_KEYS.CHANGE_VIEW_RISK_ROUTINE)}
+          </Pill>
+          <span class={styles.why}>{reasonsText(risk())}</span>
+        </div>
+      )}
+    </Show>
+  );
+}
+
 /** One row of the list: the pills, the snapshot it comes from (several targets only), the name of
  * the symbol, its code and the file. */
 function Row(props: { row: CompareRow; withFrom: boolean }) {
   return (
     <tr>
+      <td class={styles.risk}>
+        <RiskCell risk={props.row.risk} />
+      </td>
       <td class={styles.pills}>
         <For each={props.row.pills}>{(pill) => <Pill tone={pill.tone}>{t(pill.label)}</Pill>}</For>
       </td>
@@ -173,6 +220,7 @@ function SymbolList(props: { answer: ChangeAnswer }) {
       <ChangeFilterBar
         kinds={changeKinds()}
         withOpen={false}
+        withRisk
         count={{
           shown: visible().length,
           listed: rows().length,
@@ -196,6 +244,7 @@ export function CompareTab(props: { answer: ChangeAnswer | null }) {
         {(answer) => (
           <>
             <Figures answer={answer()} />
+            <RiskOverview answer={answer()} />
             <Show
               when={compareRows(answer()).length > 0 || isFiltering(changeFilter(), false)}
               fallback={

@@ -1,4 +1,4 @@
-import { For } from "solid-js";
+import { For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
@@ -89,8 +89,19 @@ function Choices(props: { kinds: readonly string[] }) {
   );
 }
 
+/** The filter "Only high" of the views that have levels of attention (ADR 0291). */
+function HighToggle() {
+  return (
+    <Toggle
+      label={t(I18N_KEYS.CHANGE_VIEW_FILTER_ONLY_HIGH)}
+      on={changeFilter().onlyHigh}
+      onToggle={(onlyHigh) => patchFilter({ onlyHigh })}
+    />
+  );
+}
+
 /** The yes-or-no filters and the button that clears the filter. */
-function Toggles(props: { withOpen: boolean }) {
+function Toggles(props: { withOpen: boolean; withRisk: boolean }) {
   const several = () => (changePicked().more ?? []).length > 0;
   return (
     <>
@@ -111,6 +122,9 @@ function Toggles(props: { withOpen: boolean }) {
         onToggle={(inBetween) => patchFilter({ inBetween })}
         unavailable={several() ? undefined : t(I18N_KEYS.CHANGE_VIEW_FILTER_IN_BETWEEN_OFF)}
       />
+      <Show when={props.withRisk}>
+        <HighToggle />
+      </Show>
       <Button
         disabled={!isFiltering(changeFilter(), props.withOpen)}
         title={
@@ -128,10 +142,12 @@ function Toggles(props: { withOpen: boolean }) {
 
 /** The filter row over the list of the symbols, the same in both views: a search by name, the
  * kind of change, the kind of symbol, only the public ones and (`withOpen`, only the view that has
- * a checklist) only those with open places. The count says how many rows pass. */
+ * a checklist) only those with open places, and (`withRisk`) only those of high attention. The count says how many rows pass. */
 export function ChangeFilterBar(props: {
   kinds: readonly string[];
   withOpen: boolean;
+  /** Whether the view has levels of attention, so it offers the filter "Only high". */
+  withRisk?: boolean;
   count: FilterCount;
 }) {
   return (
@@ -145,7 +161,7 @@ export function ChangeFilterBar(props: {
         onInput={(event) => patchFilter({ query: event.currentTarget.value })}
       />
       <Choices kinds={props.kinds} />
-      <Toggles withOpen={props.withOpen} />
+      <Toggles withOpen={props.withOpen} withRisk={props.withRisk === true} />
       <span class={styles.count} role="status">
         {countText(props.count)}
       </span>
