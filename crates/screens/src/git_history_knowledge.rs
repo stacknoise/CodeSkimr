@@ -19,7 +19,8 @@ use codeskimr_application::{
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    GitHistorySettings, JobKind, Permission, ProjectId, StoredKnowledge, StoredKnowledgeModule,
+    AuthorDisplay, GitHistorySettings, JobKind, NamespaceFiles, Permission, ProjectId,
+    StoredAuthor, StoredKnowledge, StoredKnowledgeModule,
 };
 use serde::Serialize;
 
@@ -147,53 +148,63 @@ fn plan_of(
     ) else {
         return Ok(None);
     };
-    let modules = module_of_path(ports, snapshot.id)?;
-    let mut paths: Vec<String> = ports
-        .projects
-        .latest_files(project)?
-        .into_iter()
-        .map(|file| file.path.as_str().to_owned())
-        .collect();
-    paths.sort();
-    let left_over = paths.len().saturating_sub(KNOWLEDGE_FILES_MAX);
-    paths.truncate(KNOWLEDGE_FILES_MAX);
-    Ok(Some(Plan {
-        project,
-        since: cutoff(settings, ports.clock.now().0),
-        depth_months: settings.depth_months,
-        head,
-        files: paths
-            .into_iter()
-            .map(|path| {
-                let module = modules
-                    .get(&path)
-                    .cloned()
-                    .unwrap_or_else(|| files_module(&path));
-                (path, module)
-            })
-            .collect(),
-        left_over: u32::try_from(left_over).unwrap_or(u32::MAX),
-    }))
-}
-
-/// The namespace of each file that holds symbols; a file of two namespaces goes to the first by name.
-fn module_of_path(
-    ports: &GitKnowledgePorts,
-    snapshot: codeskimr_domain::SnapshotId,
-) -> Result<HashMap<String, String>, CodedError> {
-    let graph = ports.index.namespace_graph(snapshot)?;
+    let graph = ports.index.namespace_graph(snapshot.id)?;
     let names: Vec<String> = graph
         .namespaces
         .iter()
         .map(|node| node.name.as_str().to_owned())
         .collect();
+    let modules = module_of_path(ports.index.namespace_files(snapshot.id, &names)?);
+    let paths = ports
+        .projects
+        .latest_files(project)?
+        .into_iter()
+        .map(|file| file.path.as_str().to_owned())
+        .collect();
+    let (files, left_over) = files_to_read(paths, &modules);
+    Ok(Some(Plan {
+        project,
+        since: cutoff(settings, ports.clock.now().0),
+        depth_months: settings.depth_months,
+        head,
+        files,
+        left_over,
+    }))
+}
+
+/// The namespace of each file that holds symbols; a file of two namespaces goes to the first by name.
+fn module_of_path(namespaces: Vec<NamespaceFiles>) -> HashMap<String, String> {
+    let mut sorted = namespaces;
+    sorted.sort_by(|a, b| a.name.cmp(&b.name));
     let mut modules = HashMap::new();
-    for one in ports.index.namespace_files(snapshot, &names)? {
+    for one in sorted {
         for path in one.paths {
             modules.entry(path).or_insert_with(|| one.name.clone());
         }
     }
-    Ok(modules)
+    modules
+}
+
+/// The files to blame with their modules, in the order of their path and at most
+/// [`KNOWLEDGE_FILES_MAX`], and the number of files that are left over.
+fn files_to_read(
+    mut paths: Vec<String>,
+    modules: &HashMap<String, String>,
+) -> (Vec<(String, String)>, u32) {
+    paths.sort();
+    let left_over = paths.len().saturating_sub(KNOWLEDGE_FILES_MAX);
+    paths.truncate(KNOWLEDGE_FILES_MAX);
+    let files = paths
+        .into_iter()
+        .map(|path| {
+            let module = modules
+                .get(&path)
+                .cloned()
+                .unwrap_or_else(|| files_module(&path));
+            (path, module)
+        })
+        .collect();
+    (files, u32::try_from(left_over).unwrap_or(u32::MAX))
 }
 
 /// Runs the reading and closes the row of the job with the outcome.
@@ -382,12 +393,26 @@ fn answer_of(
     }
 }
 
-fn hint_of(bus_factor: Option<u32>) -> Option<GitKnowledgeHint> {
+fn hint_of(lines: u32, bus_factor: Option<u32>) -> Option<GitKnowledgeHint> {
+    if lines == u32::default() {
+        return None;
+    }
     match bus_factor {
         Some(KNOWLEDGE_BUS_ONLY) => Some(GitKnowledgeHint::OnlyOne),
         Some(KNOWLEDGE_BUS_TIGHT) => Some(GitKnowledgeHint::Tight),
         None => Some(GitKnowledgeHint::HistoryTooShort),
         Some(_) => None,
+    }
+}
+
+/// Who a person is for the caller: as the project shows authors in the screen, and outside it only
+/// the key of the module, whatever `names_in_exports` says, so that nobody can follow a person
+/// from module to module (ADR 0263).
+fn who_of(author: &StoredAuthor, settings: &GitHistorySettings, in_ui: bool) -> Option<String> {
+    if in_ui || settings.display == AuthorDisplay::Off {
+        author.shown(settings, in_ui)
+    } else {
+        Some(author.pseudonym.clone())
     }
 }
 
@@ -405,13 +430,10 @@ fn module_of(
             named && percent(holder.lines, module.lines) >= KNOWLEDGE_PERSON_MIN_PERCENT
         })
         .filter_map(|holder| {
-            holder
-                .author
-                .shown(settings, in_ui)
-                .map(|who| GitKnowledgePerson {
-                    who: Some(who),
-                    share: percent(holder.lines, module.lines),
-                })
+            who_of(&holder.author, settings, in_ui).map(|who| GitKnowledgePerson {
+                who: Some(who),
+                share: percent(holder.lines, module.lines),
+            })
         })
         .take(KNOWLEDGE_PERSONS_MAX)
         .collect();
@@ -424,7 +446,7 @@ fn module_of(
         files_left_out: module.files_left_out,
         nobody: percent(module.nobody_lines, module.lines),
         bus_factor: module.bus_factor,
-        hint: hint_of(module.bus_factor),
+        hint: hint_of(module.lines, module.bus_factor),
         persons,
         others: percent(held, module.lines).saturating_sub(shown),
     }
@@ -525,9 +547,79 @@ mod tests {
 
     #[test]
     fn the_hint_follows_the_bus_factor() {
-        assert_eq!(hint_of(Some(1)), Some(GitKnowledgeHint::OnlyOne));
-        assert_eq!(hint_of(Some(2)), Some(GitKnowledgeHint::Tight));
-        assert_eq!(hint_of(None), Some(GitKnowledgeHint::HistoryTooShort));
-        assert_eq!(hint_of(Some(3)), None);
+        assert_eq!(hint_of(1, Some(1)), Some(GitKnowledgeHint::OnlyOne));
+        assert_eq!(hint_of(1, Some(2)), Some(GitKnowledgeHint::Tight));
+        assert_eq!(hint_of(1, None), Some(GitKnowledgeHint::HistoryTooShort));
+        assert_eq!(hint_of(1, Some(3)), None);
+        assert_eq!(
+            hint_of(u32::default(), None),
+            None,
+            "a module without lines has no hint"
+        );
+    }
+
+    #[test]
+    fn names_in_exports_never_show_a_name_outside_the_screen() {
+        for display in [AuthorDisplay::Name, AuthorDisplay::Initials] {
+            let open = GitHistorySettings {
+                display,
+                names_in_exports: true,
+                ..GitHistorySettings::default()
+            };
+            let found = module_of(&module(1000, &[600]), (&open, false));
+            assert_eq!(names(&found), [Some("M-00000001")], "{display:?}");
+        }
+    }
+
+    #[test]
+    fn a_file_of_two_namespaces_goes_to_the_first_by_name_and_a_file_without_one_to_its_folder() {
+        let spaces = vec![
+            NamespaceFiles {
+                name: "B.Two".to_owned(),
+                paths: vec!["x.rs".to_owned(), "y.rs".to_owned()],
+            },
+            NamespaceFiles {
+                name: "A.One".to_owned(),
+                paths: vec!["x.rs".to_owned()],
+            },
+        ];
+        let modules = module_of_path(spaces);
+        let paths = ["y.rs", "x.rs", "docs/a.md", "README.md"].map(str::to_owned);
+        let (files, left) = files_to_read(paths.to_vec(), &modules);
+        let found: Vec<(&str, &str)> = files
+            .iter()
+            .map(|(path, module)| (path.as_str(), module.as_str()))
+            .collect();
+        assert_eq!(
+            found,
+            [
+                ("README.md", "(files)/."),
+                ("docs/a.md", "(files)/docs"),
+                ("x.rs", "A.One"),
+                ("y.rs", "B.Two"),
+            ]
+        );
+        assert_eq!(left, 0);
+    }
+
+    #[test]
+    fn files_beyond_the_limit_are_counted_as_left_over() {
+        let paths: Vec<String> = (0..KNOWLEDGE_FILES_MAX + 7)
+            .map(|number| format!("f{number:06}.rs"))
+            .collect();
+        let (files, left) = files_to_read(paths, &HashMap::new());
+        assert_eq!((files.len(), left), (KNOWLEDGE_FILES_MAX, 7));
+    }
+
+    #[test]
+    fn a_project_has_one_reading_at_a_time_and_the_place_comes_back() {
+        let running = Arc::new(Running::default());
+        let project = ProjectId::new(1);
+        let slot = running.take(project);
+        assert!(slot.is_some());
+        assert!(running.take(project).is_none());
+        assert!(running.take(ProjectId::new(2)).is_some());
+        drop(slot);
+        assert!(running.take(project).is_some());
     }
 }

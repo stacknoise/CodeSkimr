@@ -111,6 +111,9 @@ fn traffic(
     }
 }
 
+/// The position of the call of the knowledge distribution in the calls.
+const KNOWLEDGE_CALL: usize = 9;
+
 /// What each of the ten calls must show, so that every variant of a call is a real control.
 const MARKERS: [&str; 10] = [
     "\"enabled\":true",
@@ -175,4 +178,14 @@ fn the_canary_would_see_the_name_if_it_were_sent_so_the_clean_run_means_somethin
     // With the switch "names in exports" the name leaves the program, the address never does.
     assert!(outcome.answers.iter().any(|answer| answer.contains(NAME)));
     assert_answers_clean(&outcome.answers, &[ADDRESS, TOKEN, TOKEN_HEAD]);
+}
+
+#[test]
+fn the_knowledge_distribution_shows_no_name_outside_the_screen_even_with_names_in_exports() {
+    let (_folders, outcome) = answers(true);
+    let first = 1 + KNOWLEDGE_CALL * 3;
+    for answer in &outcome.answers[first..first + 3] {
+        assert!(answer.contains("\"M-"), "the module key is there");
+        assert!(!answer.contains(NAME), "a name left the program");
+    }
 }

@@ -59,7 +59,8 @@ struct Sums {
     lines: u32,
     files: u32,
     left_out: u32,
-    held: HashMap<(String, String), u32>,
+    /// By address: the name is the first one seen, so one address under two names is one person.
+    held: HashMap<String, (String, u32)>,
 }
 
 impl Sums {
@@ -70,8 +71,11 @@ impl Sums {
             let Some(author) = hunk.author.and_then(|index| read.authors.get(index)) else {
                 continue;
             };
-            let who = (author.email.clone(), author.name.clone());
-            *self.held.entry(who).or_default() += hunk.lines;
+            let entry = self
+                .held
+                .entry(author.email.clone())
+                .or_insert_with(|| (author.name.clone(), u32::default()));
+            entry.1 += hunk.lines;
         }
     }
 }
@@ -91,12 +95,16 @@ fn modules_of(sums: BTreeMap<String, Sums>) -> Vec<KnowledgeModuleRead> {
             let mut holders: Vec<KnowledgeHolderRead> = sums
                 .held
                 .into_iter()
-                .map(|((email, name), lines)| KnowledgeHolderRead {
+                .map(|(email, (name, lines))| KnowledgeHolderRead {
                     author: GitBlameAuthor { email, name },
                     lines,
                 })
                 .collect();
-            holders.sort_by_key(|holder| std::cmp::Reverse(holder.lines));
+            holders.sort_by(|a, b| {
+                b.lines
+                    .cmp(&a.lines)
+                    .then_with(|| a.author.email.cmp(&b.author.email))
+            });
             KnowledgeModuleRead {
                 name,
                 lines: sums.lines,
@@ -348,6 +356,55 @@ mod tests {
         let (outcome, saved) = read_with(&plan(&[("a.rs", "M")], 0), 0, &token);
         assert_eq!(outcome, Err(ErrorCode::JobCancelled));
         assert!(saved.is_none());
+    }
+
+    #[test]
+    fn a_stop_after_the_first_file_blames_no_second_file_and_stores_nothing() {
+        let token = CancelToken::new();
+        let state = BlameState::default();
+        let clock = Ticking {
+            now: AtomicI64::new(0),
+            step: 0,
+        };
+        let worker = Worker {
+            reader: &Reader,
+            state: &state,
+            clock: &clock,
+        };
+        let files = [("a.rs", "M"), ("b.rs", "M")];
+        let done = RefCell::new(Vec::new());
+        let outcome = run(
+            &worker,
+            &plan(&files, 0),
+            &token,
+            (
+                &mut |count| {
+                    done.borrow_mut().push(count);
+                    token.cancel();
+                },
+                &mut |_| Ok(()),
+            ),
+        );
+        assert_eq!(outcome, Err(ErrorCode::JobCancelled));
+        assert_eq!(done.into_inner(), [1]);
+    }
+
+    #[test]
+    fn one_address_under_two_names_is_one_person() {
+        let mut sums = Sums::default();
+        let mut read = blame(head(1), 10, 5);
+        read.authors.push(GitBlameAuthor {
+            email: read.authors[0].email.clone(),
+            name: "other".to_owned(),
+        });
+        read.hunks.push(GitBlameHunk {
+            first_line: 6,
+            lines: 5,
+            author: Some(1),
+        });
+        sums.add(&read);
+        assert_eq!(sums.held.len(), 1);
+        assert_eq!(sums.held.values().next().map(|one| one.1), Some(10));
     }
 
     #[test]
