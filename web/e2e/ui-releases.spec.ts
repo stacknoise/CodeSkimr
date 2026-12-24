@@ -19,7 +19,7 @@ inEachTheme(
   async (page, harness, info, theme) => {
     await addTwoScans(page, harness, `releases${theme}`, { before: BEFORE, after: AFTER });
     const snapshots = page.getByRole("region", { name: "Stored snapshots" });
-    const releases = page.getByRole("region", { name: "Releases" });
+    const releases = page.getByRole("region", { name: "Releases", exact: true });
     await expect(releases.getByText("No data available")).toBeVisible({ timeout: SCAN_MS });
 
     // "Make release" of the oldest snapshot opens the dialog with "adopt" chosen.
