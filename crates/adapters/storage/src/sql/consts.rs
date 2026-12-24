@@ -1803,3 +1803,20 @@ pub const RELEASES: &str = "SELECT id, commit_hash, created, mode, files, symbol
 /// The snapshot that has a name: project, name.
 pub const RELEASE_SNAPSHOT: &str = "SELECT id FROM snapshots WHERE project_id = ?1 \
     AND release_name = ?2 AND expired = 0";
+
+/// The naming rules of the newest snapshot of a project before another one: project, snapshot.
+pub const SNAPSHOT_NAMING_BEFORE: &str = "SELECT naming_rules FROM snapshots \
+    WHERE project_id = ?1 AND id < ?2 ORDER BY id DESC LIMIT 1";
+/// The annotations of a project with the kind and the name of their target: project.
+pub const ANNOTATION_NAMES: &str =
+    "SELECT id, target_kind, target_name FROM annotation WHERE project_id = ?1";
+/// Gives an annotation another target name, unless that would clash with another annotation: name,
+/// id.
+pub const ANNOTATION_RENAME: &str =
+    "UPDATE OR IGNORE annotation SET target_name = ?1 WHERE id = ?2";
+/// The instructions that are about a module or a symbol, with the kind and name of their scope.
+pub const INSTRUCTION_NAMES: &str = "SELECT id, scope_kind, scope_name FROM instruction \
+    WHERE scope_kind IN ('module', 'symbol')";
+/// Gives an instruction another scope name: name, id.
+pub const INSTRUCTION_RENAME: &str =
+    "UPDATE OR IGNORE instruction SET scope_name = ?1 WHERE id = ?2";

@@ -199,6 +199,12 @@ pub(crate) fn write_snapshot(
         insert_facts(conn, data, clock)
     })?;
     timed(PersistStep::Details, clock, || insert_details(conn, data))?;
+    crate::name_carry_over::carry_over(
+        conn,
+        project,
+        column_int(header.id.get())?,
+        &data.naming_rules,
+    )?;
     timed(PersistStep::Integrity, clock, || {
         integrity::check(conn, data)
     })?;

@@ -406,8 +406,8 @@ fn a_ring_of_three_modules_has_a_chain_that_closes_after_every_module() {
     assert_eq!(chain, ["C", "A", "B", "C"]);
 }
 
-/// Counts how often the references are walked.
-struct Counting(Fake, std::sync::atomic::AtomicUsize);
+/// Counts how often the references are walked, and says which naming rules the scan used.
+struct Counting(Fake, std::sync::atomic::AtomicUsize, Option<&'static str>);
 
 impl ReferencePlaces for Counting {
     fn for_each_reference(
@@ -430,12 +430,16 @@ impl ReferencePlaces for Counting {
     fn namespaces(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {
         self.0.namespaces(snapshot)
     }
+
+    fn naming_rules(&self, _snapshot: SnapshotId) -> Result<Option<String>, CodedError> {
+        Ok(self.2.map(str::to_owned))
+    }
 }
 
 #[test]
 fn the_references_are_walked_once_for_the_cycle_rule_and_the_others_together() {
     let both = format!("{CYCLES}{PROJECT}");
-    let store = Counting(ring_store(), std::sync::atomic::AtomicUsize::new(0));
+    let store = Counting(ring_store(), std::sync::atomic::AtomicUsize::new(0), None);
     let outcomes = evaluate(&rules(&both), &[], &store, SNAPSHOT).unwrap();
     assert_eq!(store.1.load(std::sync::atomic::Ordering::Relaxed), 1);
     assert_eq!(outcomes.len(), 3);
@@ -444,7 +448,7 @@ fn the_references_are_walked_once_for_the_cycle_rule_and_the_others_together() {
 
 #[test]
 fn the_references_are_not_walked_when_there_is_no_rule_to_judge() {
-    let store = Counting(ring_store(), std::sync::atomic::AtomicUsize::new(0));
+    let store = Counting(ring_store(), std::sync::atomic::AtomicUsize::new(0), None);
     let outcomes = evaluate(&rules(""), &[], &store, SNAPSHOT).unwrap();
     assert_eq!(store.1.load(std::sync::atomic::Ordering::Relaxed), 0);
     assert_eq!(outcomes, Vec::new());
@@ -644,4 +648,38 @@ fn a_root_symbol_belongs_to_no_layer_when_no_layer_lists_the_root() {
         layer("Data", "Shop.Data", None),
     ];
     assert_eq!(root_outcomes(&layers)[0].violations.len(), 0);
+}
+
+#[test]
+fn a_state_held_with_folder_names_still_holds_after_the_names_start_with_the_package() {
+    const PACKAGES: &str = "v1;packages=crates/reports=shop_reports,crates/checkout=shop_checkout";
+    let old = "[[rules.forbid]]\nfrom = \"crates::reports\"\nto = \"crates::checkout\"\n";
+    let held = evaluate(
+        &rules(old),
+        &[],
+        &fake(vec![place(
+            "crates/reports/src/a.rs",
+            3,
+            "crates::reports::a::run",
+            "crates::checkout::cart::total",
+        )]),
+        SNAPSHOT,
+    )
+    .unwrap();
+    let baseline = Baseline::holding("2026-12-24", &held);
+    let now = "[[rules.forbid]]\nfrom = \"shop_reports\"\nto = \"shop_checkout\"\n";
+    let store = Counting(
+        fake(vec![place(
+            "crates/reports/src/a.rs",
+            3,
+            "shop_reports::a::run",
+            "shop_checkout::cart::total",
+        )]),
+        std::sync::atomic::AtomicUsize::new(0),
+        Some(PACKAGES),
+    );
+    let judged = report(&rules(now), &[], Some(&baseline), &store, SNAPSHOT).unwrap();
+    assert_eq!(judged.outcomes[0].violations.len(), 1);
+    assert_eq!(judged.outcomes[0].new_violations(), 0);
+    assert_eq!(judged.resolved.len(), 0);
 }

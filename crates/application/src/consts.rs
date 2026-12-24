@@ -171,6 +171,10 @@ pub const NAMING_PACKAGES: &str = "packages=";
 pub const NAMING_RULE_SEPARATOR: &str = "=";
 /// Separates the packages in the naming rules.
 pub const NAMING_PACKAGE_SEPARATOR: &str = ",";
+/// Separates the folders of a package in the naming rules.
+pub const NAMING_FOLDER_SEPARATOR: char = '/';
+/// The part of a name that is left when nothing is left of it.
+pub const NAME_EMPTY: &str = "";
 
 /// The event name of the log line for a warning of a scan.
 pub const LOG_SCAN_WARNING: &str = "scan_warning";

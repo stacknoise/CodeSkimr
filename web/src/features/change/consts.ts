@@ -219,6 +219,7 @@ export const FILTER_FIELD_ID = "change-filter-query";
  * are kept under. */
 export const COMPARE_TABLE_KEY = "change-compare";
 export const COMPARE_COLUMN = {
+  risk: "risk",
   change: "change",
   symbol: "symbol",
   code: "code",
@@ -226,6 +227,7 @@ export const COMPARE_COLUMN = {
   from: "from",
 } as const;
 export const COMPARE_COLUMNS = [
+  { id: COMPARE_COLUMN.risk, label: I18N_KEYS.CHANGE_VIEW_COL_RISK, number: false },
   { id: COMPARE_COLUMN.change, label: I18N_KEYS.CHANGE_VIEW_COL_CHANGE, number: false },
   { id: COMPARE_COLUMN.symbol, label: I18N_KEYS.CHANGE_VIEW_COL_SYMBOL, number: false },
   { id: COMPARE_COLUMN.code, label: I18N_KEYS.CHANGE_VIEW_COL_CODE, number: false },
@@ -236,9 +238,50 @@ export const COMPARE_COLUMNS = [
 export const COMPARE_TABLE_KEY_MANY = "change-compare-many";
 export const COMPARE_COLUMNS_MANY = [
   COMPARE_COLUMNS[0],
+  COMPARE_COLUMNS[1],
   { id: COMPARE_COLUMN.from, label: I18N_KEYS.CHANGE_VIEW_COL_FROM, number: false },
-  ...COMPARE_COLUMNS.slice(1),
+  ...COMPARE_COLUMNS.slice(2),
 ] as const;
+
+/** The levels of attention by the word the answer uses (ADR 0291). */
+export const RISK_LEVEL = { high: "high", medium: "medium", routine: "routine" } as const;
+/** How a level sorts: the higher the level, the higher the number. */
+export const RISK_RANK: Record<string, number> = {
+  [RISK_LEVEL.routine]: 0,
+  [RISK_LEVEL.medium]: 1,
+  [RISK_LEVEL.high]: 2,
+};
+/** The pill of a level: its text, its tone and the tooltip. */
+export const RISK_PILL: Record<string, PillSpec> = {
+  [RISK_LEVEL.high]: {
+    label: I18N_KEYS.CHANGE_VIEW_RISK_HIGH,
+    tone: TONE.bad,
+    hint: I18N_KEYS.CHANGE_VIEW_RISK_HIGH_HINT,
+  },
+  [RISK_LEVEL.medium]: {
+    label: I18N_KEYS.CHANGE_VIEW_RISK_MEDIUM,
+    tone: TONE.warn,
+    hint: I18N_KEYS.CHANGE_VIEW_RISK_MEDIUM_HINT,
+  },
+  [RISK_LEVEL.routine]: {
+    label: I18N_KEYS.CHANGE_VIEW_RISK_ROUTINE,
+    tone: TONE.neutral,
+    hint: I18N_KEYS.CHANGE_VIEW_RISK_ROUTINE_HINT,
+  },
+};
+/** The text of a reason of a level, by the word the answer uses; the text takes `count`. */
+export const RISK_REASON_TEXT: Record<string, MessageKey> = {
+  critical: I18N_KEYS.CHANGE_VIEW_RISK_REASON_CRITICAL,
+  layer_break: I18N_KEYS.CHANGE_VIEW_RISK_REASON_LAYER_BREAK,
+  open_usages: I18N_KEYS.CHANGE_VIEW_RISK_REASON_OPEN_USAGES,
+  many_callers: I18N_KEYS.CHANGE_VIEW_RISK_REASON_MANY_CALLERS,
+  complexity: I18N_KEYS.CHANGE_VIEW_RISK_REASON_COMPLEXITY,
+  new_finding: I18N_KEYS.CHANGE_VIEW_RISK_REASON_NEW_FINDING,
+  untested: I18N_KEYS.CHANGE_VIEW_RISK_REASON_UNTESTED,
+  hotspot: I18N_KEYS.CHANGE_VIEW_RISK_REASON_HOTSPOT,
+};
+/** What separates the reasons of a level in a line. */
+export const RISK_REASON_JOIN = "; ";
 
 /** The levels of the view "Metrics" by the word the answer uses, in the order of the choice, with
  * their texts and the letter of the tag in front of an object. */
@@ -347,6 +390,7 @@ export const ADDRESS = {
   onlyPublic: "public",
   onlyOpen: "open",
   inBetween: "between",
+  onlyHigh: "high",
   from: "from",
   base: "base",
   target: "target",
