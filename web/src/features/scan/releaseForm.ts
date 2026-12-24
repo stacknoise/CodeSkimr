@@ -81,7 +81,9 @@ function createFields(
 
 /** Starts a full scan and returns the snapshot it left as the newest, or `undefined` if the scan
  * did not finish. */
-async function scanFully(project: number, before: number | undefined): Promise<number | undefined> {
+async function scanFully(project: number): Promise<number | undefined> {
+  const listed = await runCommand<SnapshotListAnswer>(COMMAND_SNAPSHOTS_LIST, { project });
+  const before = listed.snapshots[0]?.snapshot;
   await rescanProject(project, true, true);
   const after = await runCommand<SnapshotListAnswer>(COMMAND_SNAPSHOTS_LIST, { project });
   return snapshotToName(before, after.snapshots[0]?.snapshot, projectsFailure() !== null);
@@ -96,8 +98,7 @@ function createTarget(project: number, fields: Fields, lists: Lists) {
   const [scanned, setScanned] = createSignal<number | undefined>(undefined);
   const target = async (): Promise<number | undefined> => {
     if (fields.mode() === RELEASE_MODE.adopt) return fields.snapshot();
-    const before = lists.snapshots()?.snapshots[0]?.snapshot;
-    const found = scanned() ?? (await scanFully(project, before));
+    const found = scanned() ?? (await scanFully(project));
     setScanned(found);
     return found;
   };
