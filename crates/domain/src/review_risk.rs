@@ -101,7 +101,7 @@ pub enum RiskFact {
     Untested,
     /// Its file is a hotspot.
     Hotspot,
-    /// Only the content changed or the symbol only moved, or the file is generated.
+    /// Only the content changed or the symbol only moved: no reason but a hard one counts.
     Calm,
 }
 
@@ -122,7 +122,7 @@ impl RiskInput<'_> {
     }
 }
 
-/// The thresholds of the rules (`review.*` of the configuration).
+/// The thresholds of the rules (`compare.risk_*` of the configuration).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RiskRules {
     /// From how many direct callers a symbol counts as widely used.

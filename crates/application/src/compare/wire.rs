@@ -476,6 +476,8 @@ pub struct RiskOut {
     pub cause: &'static str,
     /// `high`, `medium` or `routine`.
     pub level: &'static str,
+    /// Whether the usages were read where they matter; if not, the level may be too low.
+    pub usages_read: bool,
     /// The reasons, hard before soft.
     pub reasons: Vec<RiskReasonOut>,
 }
@@ -493,6 +495,7 @@ impl From<&RiskedSymbol> for RiskOut {
                 RiskCause::Moved => CAUSE_MOVED,
             },
             level: risked.assessment.level.label(),
+            usages_read: risked.usages_read,
             reasons: risked
                 .assessment
                 .reasons

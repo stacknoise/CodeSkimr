@@ -734,6 +734,11 @@ fn the_comparison_limits_have_defaults() {
 #[test]
 fn the_metric_thresholds_must_be_positive_and_have_defaults() {
     assert_rejected(&[(
+        "[compare]\nrisk_soft_for_medium = 0\n",
+        "compare.risk_soft_for_medium",
+        Violation::MustBePositive,
+    )]);
+    assert_rejected(&[(
         "[compare]\nrisk_many_callers = 0\n",
         "compare.risk_many_callers",
         Violation::MustBePositive,

@@ -50,7 +50,7 @@ Every listed symbol of the answer has a level of attention for a person who revi
 - **Medium:** at least `compare.risk_soft_for_medium` soft reasons (default 2). Soft are many direct callers (`many_callers`, from `compare.risk_many_callers`, default 10), a noticeable rise of the complexity (`complexity`), a new finding of the convention check (`new_finding`), no test that reaches the symbol (`untested`) and a hotspot file (`hotspot`). Only `many_callers` is read yet; the others follow with the next packages.
 - **Routine:** everything else. A change of the content or the value alone and a move without a change never rise above routine unless a hard reason holds.
 
-Without the impact (`scans.compare`) the usages are not read, so only a critical mark can make a symbol high. No reason uses the name of an author (ADR 0263).
+The usages come from the impact, which is cut by `compare.max_symbols` and `compare.max_usages` and narrowed by the filter "only open": `open_usages` counts the listed usages only, `many_callers` counts all direct usages and can only fire for removed symbols and changed signatures or visibilities (the impact leaves out symbols whose content alone changed). `usages_read` is false for a removed symbol or a changed interface that the impact did not read (for instance without the impact, in `scans.compare`); the level may then be too low, and only a critical mark can make such a symbol high. No reason uses the name of an author (ADR 0263).
 
 ## Limits
 

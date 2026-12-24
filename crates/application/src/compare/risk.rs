@@ -6,17 +6,17 @@
 //! so their reasons do not appear. Without the impact only the critical marks can make a symbol
 //! high, because the usages are not known.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use codeskimr_domain::{
     ChangeReason, Matched, RiskAssessment, RiskFact, RiskInput, RiskRules, SymbolFact, SymbolId,
-    SymbolKind, assess,
+    SymbolIdentity, assess,
 };
 
 use super::report::{ScanComparison, SymbolImpact};
 
 /// The list a symbol is in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum RiskCause {
     /// Only the target has it.
     Added,
@@ -35,13 +35,17 @@ pub struct RiskedSymbol {
     pub symbol: SymbolFact,
     /// The list it is in.
     pub cause: RiskCause,
+    /// Whether the usages were read where they matter: false for a removed symbol or a changed
+    /// interface that the impact did not read (no impact asked, the list was cut or filtered). The
+    /// level may then be too low, because open usages are not known.
+    pub usages_read: bool,
     /// The level and the reasons.
     pub assessment: RiskAssessment,
 }
 
 /// What the comparison knows besides the symbol itself.
 struct Known<'a> {
-    critical: Vec<(SymbolKind, &'a str)>,
+    critical: HashSet<SymbolIdentity>,
     impact: HashMap<SymbolId, &'a SymbolImpact>,
 }
 
@@ -55,22 +59,26 @@ impl<'a> Known<'a> {
             critical: comparison
                 .critical
                 .iter()
-                .map(|change| (change.kind, change.name.as_str()))
+                .map(|change| SymbolIdentity {
+                    kind: change.kind,
+                    name: change.name.clone(),
+                    parameters: change.parameters.clone(),
+                })
                 .collect(),
             impact: impact.map(|one| (one.subject.symbol.id, one)).collect(),
         }
     }
 
     fn is_critical(&self, symbol: &SymbolFact) -> bool {
-        self.critical
-            .contains(&(symbol.kind, symbol.qualified_name.as_str()))
+        self.critical.contains(&symbol.identity())
     }
 
-    /// How many usages of the base symbol no change touches, and how many there are.
-    fn usages(&self, base: &SymbolFact) -> (usize, usize) {
+    /// How many listed usages of the base symbol no change touches, and how many usages there
+    /// are; `None` if the impact did not read the symbol.
+    fn usages(&self, base: &SymbolFact) -> Option<(usize, usize)> {
         self.impact
             .get(&base.id)
-            .map_or((0, 0), |one| (one.not_touched(), one.usages.total))
+            .map(|one| (one.not_touched(), one.usages.total))
     }
 }
 
@@ -104,7 +112,9 @@ fn risked(
     if known.is_critical(base) {
         facts.push(RiskFact::Critical);
     }
-    let (open_usages, callers) = known.usages(base);
+    let usages = known.usages(base);
+    let (open_usages, callers) = usages.unwrap_or((0, 0));
+    let interface = facts.contains(&RiskFact::InterfaceChanged);
     let input = RiskInput {
         facts: &facts,
         open_usages,
@@ -113,6 +123,7 @@ fn risked(
     RiskedSymbol {
         symbol: symbol.clone(),
         cause,
+        usages_read: usages.is_some() || !interface,
         assessment: assess(&input, rules),
     }
 }

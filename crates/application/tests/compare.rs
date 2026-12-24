@@ -13,7 +13,8 @@ mod tests {
     use codeskimr_application::bridges::{BridgeLink, BridgeView, RuleOutcome};
     use codeskimr_application::compare::{
         BaseKind, CompareLimits, ComparePorts, ComparisonRequest, CriticalOutcome, ListWindow,
-        MetricRules, MetricSorts, MetricsRequest, ScanComparer, UsageStatus, resolve_base,
+        MetricRules, MetricSorts, MetricsRequest, RiskCause, ScanComparer, UsageStatus,
+        resolve_base,
     };
     use codeskimr_application::config::{BridgeKind, BridgeRule, BridgeSide, Bridges, Config};
     use codeskimr_application::error::CodedError;
@@ -1234,6 +1235,68 @@ mod tests {
             RiskLevel::Routine,
             "without the usages nothing is known to be open"
         );
+    }
+
+    #[test]
+    fn a_critical_mark_of_another_overload_does_not_count() {
+        let world = world();
+        world
+            .annotations
+            .critical(SymbolKind::Method, "App.Body", &["string"]);
+        let answer = comparer(&world, LIMITS)
+            .compare(&ask(None, None, false))
+            .unwrap();
+        assert_eq!(
+            level_of(&answer, "App.Body").assessment.level,
+            RiskLevel::Routine
+        );
+    }
+
+    #[test]
+    fn many_callers_are_a_reason_from_the_threshold_and_the_usages_are_marked_read() {
+        let limits = CompareLimits {
+            risk: RiskRules {
+                many_callers: 3,
+                soft_for_medium: 2,
+            },
+            ..LIMITS
+        };
+        let answer = comparer(&world(), limits)
+            .compare(&ask(None, None, true))
+            .unwrap();
+        let sig = level_of(&answer, "App.Sig");
+        assert!(sig.usages_read);
+        assert!(
+            sig.assessment
+                .reasons
+                .iter()
+                .any(|reason| matches!(reason, RiskReason::ManyCallers { callers: 3 }))
+        );
+    }
+
+    #[test]
+    fn without_the_impact_a_broken_interface_says_its_usages_were_not_read() {
+        let answer = comparer(&world(), LIMITS)
+            .compare(&ask(None, None, false))
+            .unwrap();
+        assert!(!level_of(&answer, "App.Gone").usages_read);
+        assert!(level_of(&answer, "App.Body").usages_read);
+    }
+
+    #[test]
+    fn every_listed_symbol_has_a_level_in_the_order_of_the_lists() {
+        let answer = comparer(&world(), LIMITS)
+            .compare(&ask(None, None, true))
+            .unwrap();
+        let listed = answer.added.items.len()
+            + answer.removed.items.len()
+            + answer.changed.items.len()
+            + answer.moved.items.len();
+        assert_eq!(answer.risk.len(), listed);
+        let causes: Vec<RiskCause> = answer.risk.iter().map(|one| one.cause).collect();
+        let mut sorted = causes.clone();
+        sorted.sort();
+        assert_eq!(causes, sorted, "added, removed, changed, moved");
     }
 
     fn metric_fact(name: &str, path: &str, cc: f64, mi: f64) -> MetricFact {

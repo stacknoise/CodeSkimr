@@ -327,6 +327,8 @@ pub struct CriticalChange {
     pub kind: SymbolKind,
     /// Its qualified name in the base scan.
     pub name: QualifiedName,
+    /// Its parameter types as written, which tell overloads apart.
+    pub parameters: Vec<String>,
     /// What happened to it.
     pub outcome: CriticalOutcome,
 }
