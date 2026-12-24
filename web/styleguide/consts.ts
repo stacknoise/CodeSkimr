@@ -335,8 +335,8 @@ const order = createSorting(rows, valueOf, "sort");              // remembered i
   pill: {
     id: "pill",
     title: "Pills and KindBadge",
-    component: "Pill, KindBadge",
-    importPath: "shared/ui/Pill.tsx, features/explorer/KindBadge.tsx",
+    component: "Pill, KindBadge, Spinner",
+    importPath: "shared/ui/Pill.tsx, features/explorer/KindBadge.tsx, shared/ui/Spinner.tsx",
     rule: "1, 8",
     usage: `<Pill tone={TONE.good} title={hint}>{t(I18N_KEYS.VERIFIED)}</Pill>
 <KindBadge kind={symbol.kind} />   // always in front of the symbol name`,
@@ -349,10 +349,15 @@ const order = createSorting(rows, valueOf, "sort");              // remembered i
         "KindBadge",
         "16 by 16, bold letter on --kind-*; the letter repeats the kind, colour is never the only carrier",
       ],
+      [
+        "Spinner",
+        "12 px ring with the accent on top, beside a role=status note; stands still with reduced motion",
+      ],
     ],
     dos: [],
     donts: [
       "A new .chip, .badge or .pill class in a feature style file.",
+      "A new copy of the turning ring or of @keyframes turn in a feature style file.",
       "Use --kind-* for any other meaning.",
     ],
   },
