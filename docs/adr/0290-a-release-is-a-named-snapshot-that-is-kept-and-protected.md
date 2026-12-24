@@ -1,6 +1,6 @@
 # 0290 – A release is a named snapshot that is kept and protected
 
-Status: accepted (Anton, 24 December 2026, decision card, option "Annehmen, Umsetzung starten"). Anton asked for the feature the same day; the concept (mocks 146 a to c: the lists, the dialog, the head of the view "Change") was accepted by him on a decision card, and he chose that all five work packages come before 2.0. Label `blueprint-change`. The number 0290 was checked against main and the open pull requests on 24 December 2026.
+Status: accepted (Anton, 2026-12-24, decision card, option "Annehmen, Umsetzung starten"). Anton asked for the feature the same day; the concept (mocks 146 a to c: the lists, the dialog, the head of the view "Change"; they are kept in the project files of the product owner, as the mocks of ADR 0278 are, and package 3 puts their pictures into `docs/screenshots/release-scans/`) was accepted by him on a decision card, and he chose that all five work packages come before 2.0. Label `blueprint-change`. The number 0290 was checked against main and the open pull requests on 2026-12-24.
 
 ## Context
 
