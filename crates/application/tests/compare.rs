@@ -444,6 +444,37 @@ mod tests {
     }
 
     #[test]
+    fn the_filter_from_also_keeps_a_changed_symbol_by_the_snapshot_of_its_target_state() {
+        let mut world = world();
+        world.source.facts.get_mut(&OLD).unwrap().push(fact(
+            101,
+            "App.Gone",
+            "void Gone(int x)",
+            "g0",
+        ));
+        let mut request = ask(Some(OLD), Some(NEW), false);
+        request.more_targets = vec![MID];
+        request.only_from = Some(MID);
+        let answer = comparer(&world, LIMITS).compare(&request).unwrap();
+        let changed: Vec<&str> = answer
+            .changed
+            .items
+            .iter()
+            .map(|matched| matched.target.qualified_name.as_str())
+            .collect();
+        assert_eq!(
+            changed,
+            vec!["App.Gone"],
+            "its target state is the one of MID"
+        );
+        assert_eq!(answer.added.total, 0);
+        assert_eq!(
+            answer.in_between,
+            BTreeMap::from([("App.Gone".to_owned(), MID)])
+        );
+    }
+
+    #[test]
     fn the_filter_from_needs_one_of_the_targets() {
         let mut request = ask(Some(OLD), Some(NEW), false);
         request.more_targets = vec![MID];
