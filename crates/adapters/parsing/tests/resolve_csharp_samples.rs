@@ -196,10 +196,9 @@ mod target_typed {
         names
     }
 
-    #[test]
-    fn the_label_of_a_new_without_type_reaches_the_property_of_the_declared_type() {
-        // Every place where the type follows from the body, the return or the declaration.
-        for line in [13, 14, 15, 16, 17, 18, 19] {
+    /// Every given line reaches properties of `Notice` only, and with certainty.
+    fn all_certain_for_notice(lines: &[u32]) {
+        for &line in lines {
             let names = reached(line);
             assert!(!names.is_empty(), "line {line}");
             assert!(
@@ -212,19 +211,16 @@ mod target_typed {
     }
 
     #[test]
+    fn the_label_of_a_new_without_type_reaches_the_property_of_the_declared_type() {
+        // Every place where the type follows from the body, the return or the declaration.
+        all_certain_for_notice(&[13, 14, 15, 16, 17, 18, 19]);
+    }
+
+    #[test]
     fn a_creation_in_an_async_method_takes_the_type_inside_the_task() {
         // `Task<Notice>` with a body or a `return` (0-based lines 30 and 31); the type written with
         // its namespace (line 29) is not read.
-        for line in [30, 31] {
-            let names = reached(line);
-            assert!(!names.is_empty(), "line {line}");
-            assert!(
-                names.iter().all(|(name, confidence)| {
-                    name.starts_with("Shop.Targets.Notice.") && *confidence == Confidence::Certain
-                }),
-                "line {line}: {names:?}"
-            );
-        }
+        all_certain_for_notice(&[30, 31]);
     }
 
     #[test]
