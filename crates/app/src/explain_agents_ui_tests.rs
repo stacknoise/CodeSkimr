@@ -191,19 +191,9 @@ mod over_http {
 
     use serde_json::{Value, json};
 
-    use crate::consts::URL_SCHEME;
+    use crate::instructions_http_tests::proof;
     use crate::security_http_tests::{bearer, command_request, status};
     use crate::security_tests::{command, folders, run};
-
-    /// The headers of a call from the UI of the same origin.
-    fn proof(url: &str, token: &str) -> Vec<String> {
-        let address = url.trim_start_matches(URL_SCHEME);
-        vec![
-            bearer(token),
-            format!("Origin: {URL_SCHEME}{address}"),
-            "Sec-Fetch-Site: same-origin".to_owned(),
-        ]
-    }
 
     fn as_ui(url: &str, token: &str, id: &str, body: &Value) -> String {
         command_request(url, id, &proof(url, token), body)
