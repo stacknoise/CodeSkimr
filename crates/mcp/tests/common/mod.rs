@@ -2234,6 +2234,7 @@ fn sample_comparison(
             content_usages: std::collections::HashMap::new(),
         }),
         in_between: std::collections::BTreeMap::new(),
+        risk: Vec::new(),
     }
 }
 
@@ -2385,6 +2386,7 @@ impl codeskimr_application::compare::ScanDiffs for FakeChangedDiffs {
                 content_usages: std::collections::HashMap::new(),
             }),
             in_between: std::collections::BTreeMap::new(),
+            risk: Vec::new(),
         })
     }
 

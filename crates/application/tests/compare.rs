@@ -26,9 +26,9 @@ mod tests {
         ChangeColumn, ChangeFilter, ChangeSort, CommitHash, Confidence, ContentHash, FileId,
         LayerEdge, LayerName, MetricColumn, MetricFact, MetricLevel, MetricSort, MetricValues,
         NamespaceGraph, Position, ProjectId, QualifiedName, RefLabel, Reference, ReferenceId,
-        ReferenceKind, RelativePath, ScanMode, ScanRefs, Snapshot, SnapshotId, Span, Symbol,
-        SymbolFact, SymbolId, SymbolKind, SymbolName, SymbolOrigin, Timestamp, UsageQuery,
-        Visibility,
+        ReferenceKind, RelativePath, RiskLevel, RiskReason, RiskRules, ScanMode, ScanRefs,
+        Snapshot, SnapshotId, Span, Symbol, SymbolFact, SymbolId, SymbolKind, SymbolName,
+        SymbolOrigin, Timestamp, UsageQuery, Visibility,
     };
 
     use super::fakes::{MemoryAnnotations, PROJECT};
@@ -340,9 +340,15 @@ mod tests {
         )
     }
 
+    const RISK: RiskRules = RiskRules {
+        many_callers: 10,
+        soft_for_medium: 2,
+    };
+
     const LIMITS: CompareLimits = CompareLimits {
         max_symbols: 100,
         max_usages: 10,
+        risk: RISK,
     };
 
     fn ask(
@@ -973,6 +979,7 @@ mod tests {
         let limits = CompareLimits {
             max_symbols: 1,
             max_usages: 1,
+            risk: RISK,
         };
         let answer = comparer(&world(), limits)
             .compare(&ask(None, None, true))
@@ -1008,6 +1015,7 @@ mod tests {
         let limits = CompareLimits {
             max_symbols: 1,
             max_usages: 10,
+            risk: RISK,
         };
         let first = |descending| {
             comparer(&world(), limits)
@@ -1033,6 +1041,7 @@ mod tests {
         let limits = CompareLimits {
             max_symbols: 1,
             max_usages: 10,
+            risk: RISK,
         };
         let top = |descending| {
             let answer = comparer(&world(), limits)
@@ -1066,6 +1075,7 @@ mod tests {
         let limits = CompareLimits {
             max_symbols: 1,
             max_usages: 10,
+            risk: RISK,
         };
         let by_name = |name: &str| {
             filtered(ChangeFilter {
@@ -1110,6 +1120,7 @@ mod tests {
         let limits = CompareLimits {
             max_symbols: 1,
             max_usages: 10,
+            risk: RISK,
         };
         let world = world();
         let answer = comparer(&world, limits)
@@ -1171,6 +1182,57 @@ mod tests {
                 ("App.Gone", CriticalOutcome::Removed),
                 ("App.Body", CriticalOutcome::Changed)
             ]
+        );
+    }
+
+    fn level_of<'a>(
+        answer: &'a codeskimr_application::compare::ScanComparison,
+        name: &str,
+    ) -> &'a codeskimr_application::compare::RiskedSymbol {
+        let found = answer
+            .risk
+            .iter()
+            .find(|one| one.symbol.qualified_name.as_str() == name);
+        found.expect("the symbol is listed")
+    }
+
+    #[test]
+    fn a_broken_interface_with_open_usages_is_high_and_a_content_change_is_routine() {
+        let answer = comparer(&world(), LIMITS)
+            .compare(&ask(None, None, true))
+            .unwrap();
+        let gone = level_of(&answer, "App.Gone");
+        assert_eq!(gone.assessment.level, RiskLevel::High);
+        assert!(matches!(
+            gone.assessment.reasons[0],
+            RiskReason::OpenUsages { open: 1 }
+        ));
+        assert_eq!(
+            level_of(&answer, "App.Sig").assessment.level,
+            RiskLevel::High
+        );
+        assert_eq!(
+            level_of(&answer, "App.Body").assessment.level,
+            RiskLevel::Routine
+        );
+    }
+
+    #[test]
+    fn a_critical_mark_makes_a_symbol_high_even_without_the_usages() {
+        let world = world();
+        world
+            .annotations
+            .critical(SymbolKind::Method, "App.Body", &[]);
+        let answer = comparer(&world, LIMITS)
+            .compare(&ask(None, None, false))
+            .unwrap();
+        let body = level_of(&answer, "App.Body");
+        assert_eq!(body.assessment.level, RiskLevel::High);
+        assert_eq!(body.assessment.reasons, vec![RiskReason::Critical]);
+        assert_eq!(
+            level_of(&answer, "App.Gone").assessment.level,
+            RiskLevel::Routine,
+            "without the usages nothing is known to be open"
         );
     }
 

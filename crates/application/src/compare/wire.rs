@@ -7,7 +7,7 @@
 use codeskimr_codes::i18n::COMPARE_DIRECT_ONLY_NOTE;
 use codeskimr_domain::{
     COLUMN_OFFSET, ChangeReason, CommitHash, ImpactCause, ImpactSubject, LINE_OFFSET, Matched,
-    SymbolFact, Visibility,
+    RiskReason, SymbolFact, Visibility,
 };
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -16,11 +16,12 @@ use super::report::{
     BridgedUsage, CriticalChange, CriticalOutcome, ImpactUsage, LayerChange, Listed,
     ScanComparison, SymbolImpact, UsageStatus,
 };
+use super::risk::{RiskCause, RiskedSymbol};
 use crate::config::BridgeKind;
 use crate::consts::{
-    CAUSE_CHANGED, CAUSE_MOVED, CAUSE_REMOVED, COMPARE_SCHEMA, OUTCOME_CHANGED, OUTCOME_MOVED,
-    OUTCOME_REMOVED, REASON_CONTENT, REASON_SIGNATURE, REASON_VALUE, REASON_VISIBILITY,
-    STATUS_ADAPTED, STATUS_NOT_TOUCHED,
+    CAUSE_ADDED, CAUSE_CHANGED, CAUSE_MOVED, CAUSE_REMOVED, COMPARE_SCHEMA, OUTCOME_CHANGED,
+    OUTCOME_MOVED, OUTCOME_REMOVED, REASON_CONTENT, REASON_SIGNATURE, REASON_VALUE,
+    REASON_VISIBILITY, STATUS_ADAPTED, STATUS_NOT_TOUCHED,
 };
 use crate::ports::{ScanEntry, StepTime, SymbolLabel};
 
@@ -436,6 +437,72 @@ pub struct LayersOut {
     pub new_cycles: Vec<LayerEdgeOut>,
 }
 
+/// One reason behind a level (ADR 0291).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct RiskReasonOut {
+    /// `critical`, `layer_break`, `open_usages`, `many_callers`, `complexity`, `new_finding`,
+    /// `untested` or `hotspot`.
+    pub reason: &'static str,
+    /// Whether the reason alone makes the symbol high.
+    pub hard: bool,
+    /// The number behind the reason: the usages not adapted or the callers; `None` for the others.
+    pub count: Option<usize>,
+}
+
+impl From<&RiskReason> for RiskReasonOut {
+    fn from(reason: &RiskReason) -> Self {
+        Self {
+            reason: reason.label(),
+            hard: reason.is_hard(),
+            count: match *reason {
+                RiskReason::OpenUsages { open } => Some(open),
+                RiskReason::ManyCallers { callers } => Some(callers),
+                _ => None,
+            },
+        }
+    }
+}
+
+/// The level of attention of one listed symbol (ADR 0291).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct RiskOut {
+    /// Id of the symbol as listed (the base one for a removed symbol).
+    pub id: u64,
+    /// Kind of the symbol.
+    pub kind: &'static str,
+    /// Fully qualified name.
+    pub qualified_name: String,
+    /// The list it is in: `added`, `removed`, `changed` or `moved`.
+    pub cause: &'static str,
+    /// `high`, `medium` or `routine`.
+    pub level: &'static str,
+    /// The reasons, hard before soft.
+    pub reasons: Vec<RiskReasonOut>,
+}
+
+impl From<&RiskedSymbol> for RiskOut {
+    fn from(risked: &RiskedSymbol) -> Self {
+        Self {
+            id: risked.symbol.id.get(),
+            kind: risked.symbol.kind.label(),
+            qualified_name: risked.symbol.qualified_name.as_str().to_owned(),
+            cause: match risked.cause {
+                RiskCause::Added => CAUSE_ADDED,
+                RiskCause::Removed => CAUSE_REMOVED,
+                RiskCause::Changed => CAUSE_CHANGED,
+                RiskCause::Moved => CAUSE_MOVED,
+            },
+            level: risked.assessment.level.label(),
+            reasons: risked
+                .assessment
+                .reasons
+                .iter()
+                .map(RiskReasonOut::from)
+                .collect(),
+        }
+    }
+}
+
 /// The numbers at the head of the answer, counted over the listed entries.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SummaryOut {
@@ -470,6 +537,8 @@ pub struct ComparisonAnswer {
     pub target: ScanOut,
     /// Counts for the head of the answer.
     pub summary: SummaryOut,
+    /// The level of attention and the reasons of every listed symbol (ADR 0291).
+    pub risk: Vec<RiskOut>,
     /// Symbols only the target has.
     pub added: ListedOut<SymbolOut>,
     /// Symbols only the base has.
@@ -581,6 +650,7 @@ impl ComparisonAnswer {
             base: ScanOut::from(&comparison.base),
             target: ScanOut::from(&comparison.target),
             summary: summary(comparison),
+            risk: comparison.risk.iter().map(RiskOut::from).collect(),
             added: listed(&comparison.added),
             removed: listed(&comparison.removed),
             changed: changed_listed(comparison),

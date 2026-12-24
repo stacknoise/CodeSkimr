@@ -10,6 +10,7 @@ use codeskimr_domain::{
 };
 use serde::Deserialize;
 
+use super::risk::RiskedSymbol;
 use crate::bridge_uses::BridgeNeighbour;
 use crate::error::CodedError;
 use crate::ports::{ScanEntry, SymbolLabel};
@@ -357,6 +358,8 @@ pub struct ScanComparison {
     /// and not in the newest one (ADR 0278), each with the newest snapshot that has it; empty for
     /// one target.
     pub in_between: BTreeMap<String, SnapshotId>,
+    /// The level of attention and the reasons of every listed symbol (ADR 0291).
+    pub risk: Vec<RiskedSymbol>,
 }
 
 impl ScanComparison {

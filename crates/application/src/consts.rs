@@ -373,6 +373,8 @@ pub const REASON_VISIBILITY: &str = "visibility";
 pub const REASON_CONTENT: &str = "content";
 /// Reason of a change: a constant has another value of the same kind (ADR 0225).
 pub const REASON_VALUE: &str = "value";
+/// Cause of a listed symbol: only the target has it (ADR 0291).
+pub const CAUSE_ADDED: &str = "added";
 /// Cause of an impact: the symbol is removed.
 pub const CAUSE_REMOVED: &str = "removed";
 /// Cause of an impact: the signature or the visibility changed.

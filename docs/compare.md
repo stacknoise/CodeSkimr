@@ -42,6 +42,16 @@ The checklist is exact to the symbol that holds the usage, not to the line: a us
 - `ScanComparison::layers` lists the layer edges that break the declared layering (`new_violations`) or lie on a dependency cycle (`new_cycles`) in the target and not in the base. It compares the stored layer graph (`CodeIndex::layer_edges`) of both snapshots, edge by edge (from layer, to layer).
 - `ScanComparison::critical` names the symbols with a critical mark (ADR 0068) that the difference removes, moves or changes, found by the same key as the mark.
 
+## Level of attention (ADR 0291)
+
+Every listed symbol of the answer has a level of attention for a person who reviews the change: `risk` is a list with `id`, `kind`, `qualified_name`, `cause` (`added`, `removed`, `changed`, `moved`), `level` (`high`, `medium`, `routine`) and `reasons`. A reason has a name, `hard` (it alone makes the symbol high) and a `count` where a number stands behind it. `codeskimr_domain::assess` makes the decision, the use case only gathers the facts the comparison already holds (`compare/risk.rs`).
+
+- **High:** at least one hard reason. Hard are: a critical mark (`critical`), a new layer violation or cycle that touches the symbol (`layer_break`, not read per symbol yet) and a removed symbol or a changed signature or narrowed visibility with direct usages that no change adapted (`open_usages`, with the count).
+- **Medium:** at least `compare.risk_soft_for_medium` soft reasons (default 2). Soft are many direct callers (`many_callers`, from `compare.risk_many_callers`, default 10), a noticeable rise of the complexity (`complexity`), a new finding of the convention check (`new_finding`), no test that reaches the symbol (`untested`) and a hotspot file (`hotspot`). Only `many_callers` is read yet; the others follow with the next packages.
+- **Routine:** everything else. A change of the content or the value alone and a move without a change never rise above routine unless a hard reason holds.
+
+Without the impact (`scans.compare`) the usages are not read, so only a critical mark can make a symbol high. No reason uses the name of an author (ADR 0263).
+
 ## Limits
 
 `compare.max_symbols` (default 200) cuts each list of symbols and the list of symbols whose usages are read; `compare.max_usages` (default 50) cuts the usages per symbol. Every list is a `Listed<T>` with its `total`, so `is_cut()` tells that entries were left out and by how much. `ScanComparison::is_cut` says it for the whole answer. The critical symbols and the layer changes are not cut.

@@ -404,6 +404,10 @@ max_lines = 2000
 # From which size a move of a metric counts as worse or better in the list of metric changes (ADR 0114); a smaller
 # move is noise and is not listed. Complexity and efferent coupling are counted in units, the maintainability index in
 # points, instability in thousandths, and lines are only marked when an object grew by at least this many.
+# From how many direct callers a changed symbol counts as widely used in the review level (ADR 0291).
+risk_many_callers = 10
+# How many soft reasons make a changed symbol medium instead of routine in the review level (ADR 0291).
+risk_soft_for_medium = 2
 metric_min_cc = 2
 metric_min_mi = 5
 metric_min_ce = 2

@@ -734,11 +734,18 @@ fn the_comparison_limits_have_defaults() {
 #[test]
 fn the_metric_thresholds_must_be_positive_and_have_defaults() {
     assert_rejected(&[(
+        "[compare]\nrisk_many_callers = 0\n",
+        "compare.risk_many_callers",
+        Violation::MustBePositive,
+    )]);
+    assert_rejected(&[(
         "[compare]\nmetric_min_cc = 0\n",
         "compare.metric_min_cc",
         Violation::MustBePositive,
     )]);
     let compare = Config::resolve(&[]).expect("valid").compare;
+    assert_eq!(compare.risk_many_callers, 10);
+    assert_eq!(compare.risk_soft_for_medium, 2);
     assert_eq!(compare.metric_min_cc, 2);
     assert_eq!(compare.metric_min_mi, 5);
     assert_eq!(compare.metric_min_ce, 2);
