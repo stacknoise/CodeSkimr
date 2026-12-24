@@ -606,11 +606,10 @@ fn a_module_named_by_its_file_belongs_to_the_layer_of_its_package() {
     let edges = by_package("v1;packages=crates/api=shop_api")
         .layer_edges(SNAPSHOT)
         .unwrap();
-    let shown: Vec<_> = edges
-        .iter()
-        .map(|edge| (edge.from.as_str(), edge.to.as_str(), edge.count))
-        .collect();
-    assert_eq!(shown, [("Api", "Core", 1)]);
+    assert_eq!(edges.len(), 1);
+    assert_eq!(edges[0].from.as_str(), "Api");
+    assert_eq!(edges[0].to.as_str(), "Core");
+    assert_eq!(edges[0].count, 1);
 }
 
 #[test]

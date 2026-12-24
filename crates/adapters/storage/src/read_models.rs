@@ -172,13 +172,7 @@ pub(crate) fn layer_of_symbols(
     let from_packages = names_from_packages(conn, snapshot)?;
     let mut statement = conn.prepare_cached(sql::SYMBOL_NAMES)?;
     let rows = statement.query_map(params![snapshot], |row| {
-        let cols = Cols::new(row);
-        Ok((
-            cols.take::<i64>()?,
-            cols.take::<String>()?,
-            cols.take::<Option<String>>()?,
-            cols.take::<Option<String>>()?,
-        ))
+        <(i64, String, Option<String>, Option<String>)>::try_from(row)
     })?;
     let mut found = BTreeMap::new();
     for row in rows {
