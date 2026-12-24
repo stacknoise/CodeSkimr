@@ -18,7 +18,7 @@ fn with(facts: &[RiskFact]) -> RiskInput<'_> {
 fn a_symbol_with_no_reason_is_routine() {
     let result = assess(&RiskInput::default(), &RULES);
     assert_eq!(result.level, RiskLevel::Routine);
-    assert!(result.reasons.is_empty());
+    assert_eq!(result.reasons, Vec::<RiskReason>::new());
 }
 
 #[test]
