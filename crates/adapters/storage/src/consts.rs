@@ -72,6 +72,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0066_snapshot_release.sql"),
     include_str!("../migrations/0068_agent_explanations.sql"),
     include_str!("../migrations/0069_review.sql"),
+    include_str!("../migrations/0070_git_knowledge.sql"),
 ];
 
 /// The value of `layers.level` for a layer in the side lane (ADR 0280); row numbers start at 1.
@@ -85,6 +86,13 @@ pub const SETTING_GIT_DEPTH: &str = "git_history_depth_months";
 pub const SETTING_GIT_DISPLAY: &str = "git_history_author_display";
 /// Whether names may leave in REST, MCP and exports.
 pub const SETTING_GIT_NAMES_OUT: &str = "git_history_names_in_exports";
+/// What the key of a person in one module starts with (ADR 0263, package 5).
+pub const GIT_KNOWLEDGE_KEY_PREFIX: &str = "M-";
+/// How many hexadecimal characters of the keyed hash that key holds.
+pub const GIT_KNOWLEDGE_KEY_HEX: usize = 8;
+/// The byte between the author key and the module name when the key of a person in a module is
+/// made.
+pub const GIT_KNOWLEDGE_KEY_SEPARATOR: u8 = 0;
 /// What a pseudonym of an author starts with.
 pub const GIT_PSEUDONYM_PREFIX: &str = "P-";
 /// How many hexadecimal characters of the author key a pseudonym starts with.

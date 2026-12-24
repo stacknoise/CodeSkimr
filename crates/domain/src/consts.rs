@@ -232,6 +232,16 @@ pub const GIT_BLAME_AUTHOR_DEBUG_NAME: &str = "GitBlameAuthor";
 pub const GIT_BLAME_DEBUG_NAME: &str = "GitBlameRead";
 /// The field of the number of hunks in that text.
 pub const GIT_BLAME_DEBUG_HUNKS: &str = "hunks";
+/// The name of a read knowledge distribution in its `Debug` text, which shows no person.
+pub const GIT_KNOWLEDGE_DEBUG_NAME: &str = "KnowledgeRead";
+/// The field of the number of modules in that text.
+pub const GIT_KNOWLEDGE_DEBUG_MODULES: &str = "modules";
+/// A module with fewer lines names no person (ADR 0263, package 5).
+pub const KNOWLEDGE_LINES_MIN: u32 = 200;
+/// The share of the lines in percent that the persons of the bus factor must exceed together.
+pub const KNOWLEDGE_BUS_PERCENT: u64 = 50;
+/// The factor that turns a share into percent.
+pub const KNOWLEDGE_PERCENT: u64 = 100;
 /// The name of a read commit in its `Debug` text, which shows no person (ADR 0263).
 pub const GIT_COMMIT_DEBUG_NAME: &str = "GitCommitRead";
 /// The field of the commit hash in that text.

@@ -2,8 +2,8 @@
 
 use codeskimr_domain::{
     CommitHash, GitBlameFailure, GitBlameRead, GitCommitRead, GitHistoryCounts, GitHistorySettings,
-    GitTicketSettings, LanguageId, ProjectId, StoredBlame, StoredCommit, StoredFileCommit,
-    StoredTicket, StoredTicketRanges,
+    GitTicketSettings, KnowledgeRead, LanguageId, ProjectId, StoredBlame, StoredCommit,
+    StoredFileCommit, StoredKnowledge, StoredTicket, StoredTicketRanges,
 };
 
 use crate::error::CodedError;
@@ -189,6 +189,28 @@ pub trait GitHistoryStore: Send + Sync {
     /// # Errors
     /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
     fn git_blame(&self, project: ProjectId, path: &str) -> Result<Option<StoredBlame>, CodedError>;
+
+    /// Stores the knowledge distribution in place of an older one, read at time `now`, in one
+    /// transaction. The authors become keys, one for each person and module; no name is stored
+    /// here, and with the display "Off" no person row is stored at all. A module with fewer
+    /// lines than a person may be named for gets no person row either.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
+    fn store_git_knowledge(
+        &self,
+        project: ProjectId,
+        read: &KnowledgeRead,
+        now: i64,
+    ) -> Result<(), CodedError>;
+
+    /// The stored knowledge distribution; `None` if none was read. The persons carry the key of
+    /// their module in place of a pseudonym, so no person can be followed over modules, and the
+    /// name where the project keeps names.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
+    fn git_knowledge(&self, project: ProjectId) -> Result<Option<StoredKnowledge>, CodedError>;
 }
 
 /// How a reading of the history ended.

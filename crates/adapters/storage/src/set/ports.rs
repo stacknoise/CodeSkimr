@@ -433,6 +433,8 @@ impl GitHistoryStore for SqliteStore {
         fn git_commit_changes(&self, project: ProjectId, since: i64, language: Option<&LanguageId>, limit: u32) -> Result<codeskimr_application::ports::GitCommitChanges, CodedError>;
         fn store_git_blame(&self, project: ProjectId, path: &str, read: &codeskimr_domain::GitBlameRead, now: i64) -> Result<(), CodedError>;
         fn git_blame(&self, project: ProjectId, path: &str) -> Result<Option<codeskimr_domain::StoredBlame>, CodedError>;
+        fn store_git_knowledge(&self, project: ProjectId, read: &codeskimr_domain::KnowledgeRead, now: i64) -> Result<(), CodedError>;
+        fn git_knowledge(&self, project: ProjectId) -> Result<Option<codeskimr_domain::StoredKnowledge>, CodedError>;
     }
 }
 

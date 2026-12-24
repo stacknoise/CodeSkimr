@@ -21,6 +21,7 @@ mod flow;
 mod git_blame;
 mod git_changes;
 mod git_history;
+mod git_knowledge;
 mod git_view;
 mod glob;
 mod graph_layout;
@@ -110,6 +111,10 @@ pub use git_blame::{
 };
 pub use git_changes::{ChangedLines, GitFileChange, tickets_in};
 pub use git_history::{AuthorDisplay, GitCommitRead, GitHistoryCounts, GitHistorySettings};
+pub use git_knowledge::{
+    KnowledgeHolderRead, KnowledgeModuleRead, KnowledgeRead, StoredHolder, StoredKnowledge,
+    StoredKnowledgeModule, bus_factor, names_persons,
+};
 pub use git_view::{
     StoredAuthor, StoredChange, StoredCommit, StoredFileCommit, StoredTicket, StoredTicketRanges,
 };
