@@ -58,3 +58,14 @@ Status of this addendum: accepted (Anton, 2026-12-24, by card). Label `blueprint
 - **Not applied yet:** the ignore list `.git-blame-ignore-revs` (the library cannot), and the filter of collective commits over 30 files. The main author is therefore the author of the line as the history has it today; the manual says so (it follows with the screen, package 3d part 2).
 - **Privacy.** The answer names one person for a file and one for each symbol, as the project shows authors (point 8). There is no list of all authors and no ranking. REST, MCP, CLI and exports carry the pseudonym; a name only for the screen or with "Namen in Exporten und MCP erlauben". An address is stored as the keyed hash of point 12 a, never as text, and the canary suite (point 12 j) covers the command.
 
+
+## Addendum 2026-12-24: hotspots from the Git history (package 4a)
+
+Status of this addendum: proposed (Anton accepts it by card).
+
+- The command `git_history.hotspots` is the Git form of `stats.hotspots`: the files of the newest scan, ranked by commits of the last months times the highest cyclomatic complexity. The period is 3 months by default, at most 60 (months of 30 days); a file counts as often changed from as many commits as the months, at least 3.
+- The answer holds paths and numbers only, never an author or a subject, so it needs no proof of the UI and carries no privacy rule of its own.
+- Commits that changed more files than the import compares (ADR 0221) carry no files and do not count, which is the filter for bulk commits of the concept.
+- Not yet filtered: bots and `.git-blame-ignore-revs` (the import does not read them yet); this stays an open item of the package.
+- Paths are those of the repository. A project whose folder is a subfolder of the repository matches no file until the paths are mapped; this is an open item.
+- Where Git is switched on, the screen offers the Git source next to the scan source (package 4c); the scan variant stays as the fallback.

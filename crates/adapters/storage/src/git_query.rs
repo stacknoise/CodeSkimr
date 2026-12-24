@@ -1,15 +1,17 @@
 //! What the stored Git history answers (ADR 0263, package 3): the commits of a file, the tickets
 //! and the commits of a ticket.
 
+use codeskimr_application::ports::{HotspotFile, Hotspots};
 use codeskimr_domain::{
-    ChangedLines, CommitHash, StoredAuthor, StoredChange, StoredCommit, StoredFileCommit,
-    StoredTicket, StoredTicketRanges,
+    ChangedLines, CommitHash, LanguageId, StoredAuthor, StoredChange, StoredCommit,
+    StoredFileCommit, StoredTicket, StoredTicketRanges,
 };
 use rusqlite::{Connection, Row, params};
 
-use crate::codec::{Cols, id_from, small_from, text_and_two_numbers};
+use crate::codec::{Cols, id_from, small, small_from, text_and_two_numbers};
 use crate::consts::TICKET_LIST_SEPARATOR;
 use crate::error::StorageResult;
+use crate::hotspots::hotspot_file;
 use crate::sql;
 
 /// The columns of one row of the list of tickets, as stored.
@@ -227,6 +229,34 @@ impl RawRanges {
             ranges: ChangedLines::parse_list(&self.ranges),
         })
     }
+}
+
+/// The files of the newest snapshot that commits changed since `since`, the most commits times
+/// complexity first, at most `limit` (ADR 0263, package 4).
+pub(crate) fn git_hotspots(
+    conn: &Connection,
+    project: i64,
+    (since, limit): (i64, u32),
+    language: Option<&LanguageId>,
+) -> StorageResult<Hotspots> {
+    let language = language.map(ToString::to_string);
+    let files: Vec<HotspotFile> = conn
+        .prepare_cached(sql::GIT_HOTSPOT_FILES)?
+        .query_map(
+            params![project, since, i64::from(limit), language],
+            hotspot_file,
+        )?
+        .collect::<Result<_, _>>()?;
+    let total: i64 = conn.query_row(
+        sql::GIT_HOTSPOT_TOTAL,
+        params![project, since, language],
+        |row| row.get(0),
+    )?;
+    Ok(Hotspots {
+        scans: u32::default(),
+        files,
+        total: small(total),
+    })
 }
 
 #[cfg(test)]

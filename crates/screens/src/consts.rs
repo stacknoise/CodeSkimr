@@ -76,6 +76,18 @@ pub const GIT_TICKET_RANGES_MAX: u32 = 2000;
 pub const GIT_TICKET_FILES_MAX: usize = 200;
 /// The most symbols `git_history.ticket_symbols` answers.
 pub const GIT_TICKET_SYMBOLS_MAX: usize = 500;
+/// Id of the command that lists the files commits change often (ADR 0263, package 4).
+pub const GIT_HISTORY_HOTSPOTS: &str = "git_history.hotspots";
+/// Title key of `git_history.hotspots`.
+pub const GIT_HISTORY_HOTSPOTS_TITLE: &str = i18n::COMMAND_GIT_HISTORY_HOTSPOTS_TITLE;
+/// Description key of `git_history.hotspots`.
+pub const GIT_HISTORY_HOTSPOTS_DESCRIPTION: &str = i18n::COMMAND_GIT_HISTORY_HOTSPOTS_DESCRIPTION;
+/// The months `git_history.hotspots` counts back when the call names none.
+pub const GIT_HOTSPOT_MONTHS: u32 = 3;
+/// The most months `git_history.hotspots` counts back.
+pub const GIT_HOTSPOT_MONTHS_MAX: u32 = 60;
+/// The fewest commits that make a file often changed, however short the period.
+pub const GIT_HOTSPOT_COMMITS_MIN: u32 = 3;
 /// Id of the command that changes them.
 pub const GIT_HISTORY_SET: &str = "git_history.set";
 /// Title key of `git_history.set`.

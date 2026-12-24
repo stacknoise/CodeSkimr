@@ -286,6 +286,15 @@ mod tests {
             ) -> Result<Vec<codeskimr_domain::StoredTicketRanges>, CodedError> {
                 Ok(Vec::new())
             }
+            fn git_hotspots(
+                &self,
+                _: ProjectId,
+                _: i64,
+                _: u32,
+                _: Option<&codeskimr_domain::LanguageId>,
+            ) -> Result<codeskimr_application::ports::Hotspots, CodedError> {
+                Ok(codeskimr_application::ports::Hotspots::default())
+            }
             fn store_git_blame(
                 &self,
                 _: ProjectId,

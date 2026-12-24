@@ -4,12 +4,12 @@
 //! the text does not stay in the file or in the write-ahead log.
 
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::GitHistoryStore;
+use codeskimr_application::ports::{GitHistoryStore, Hotspots};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     AuthorDisplay, GIT_DEPTH_MAX_MONTHS, GitBlameRead, GitCommitRead, GitHistoryCounts,
-    GitHistorySettings, GitTicketSettings, ProjectId, StoredBlame, StoredCommit, StoredFileCommit,
-    StoredTicket, StoredTicketRanges,
+    GitHistorySettings, GitTicketSettings, LanguageId, ProjectId, StoredBlame, StoredCommit,
+    StoredFileCommit, StoredTicket, StoredTicketRanges,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
@@ -20,7 +20,7 @@ use crate::consts::{
 use crate::error::StorageResult;
 use crate::git_blame::{blame, store_blame};
 use crate::git_import::import;
-use crate::git_query::{file_commits, ticket_commits, ticket_ranges, tickets};
+use crate::git_query::{file_commits, git_hotspots, ticket_commits, ticket_ranges, tickets};
 use crate::git_ticket_settings;
 use crate::projects::load_project;
 use crate::sql;
@@ -243,6 +243,20 @@ impl GitHistoryStore for ProjectDb {
         self.read(|conn| {
             load_project(conn, project)?;
             ticket_ranges(conn, ticket, limit)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn git_hotspots(
+        &self,
+        project: ProjectId,
+        since: i64,
+        limit: u32,
+        language: Option<&LanguageId>,
+    ) -> Result<Hotspots, CodedError> {
+        self.read(|conn| {
+            load_project(conn, project)?;
+            git_hotspots(conn, column_int(project.get())?, (since, limit), language)
         })
         .map_err(CodedError::from)
     }

@@ -22,7 +22,7 @@ fn count_in_window(
 }
 
 /// One row of `HOTSPOT_FILES`.
-fn hotspot_file(row: &rusqlite::Row<'_>) -> rusqlite::Result<HotspotFile> {
+pub(crate) fn hotspot_file(row: &rusqlite::Row<'_>) -> rusqlite::Result<HotspotFile> {
     let cols = Cols::new(row);
     Ok(HotspotFile {
         path: cols.take()?,

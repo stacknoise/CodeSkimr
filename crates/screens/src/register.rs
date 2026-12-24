@@ -35,6 +35,7 @@ use crate::editors::{EditorPorts, EditorsList, EditorsPairingStart, EditorsRevok
 use crate::git_history::{GitHistoryClear, GitHistoryGet, GitHistorySet};
 use crate::git_history_blame::{GitBlamePorts, GitHistoryBlame};
 use crate::git_history_file::GitHistoryFile;
+use crate::git_history_hotspots::GitHistoryHotspots;
 use crate::git_history_import::{GitHistoryImport, GitImportPorts};
 use crate::git_history_symbols::GitHistorySymbols;
 use crate::git_history_ticket_symbols::GitHistoryTicketSymbols;
@@ -217,7 +218,7 @@ macro_rules! add_git_commands {
 fn register_git_history<S>(
     registry: &mut Registry,
     store: &Arc<S>,
-    clock: Arc<dyn Clock>,
+    (clock, thresholds): (Arc<dyn Clock>, MetricThresholds),
 ) -> Result<(), CodedError>
 where
     S: ProjectRepository + GitHistoryStore + CodeIndex + 'static,
@@ -227,6 +228,7 @@ where
         store: store.clone(),
         index: store.clone(),
         clock,
+        thresholds,
     });
     add_git_commands!(
         registry,
@@ -235,6 +237,7 @@ where
         GitHistorySet,
         GitHistoryFile,
         GitHistorySymbols,
+        GitHistoryHotspots,
         GitHistoryTickets,
         GitHistoryTicket,
         GitHistoryTicketSymbols,
@@ -285,7 +288,7 @@ where
     S: PageStore,
 {
     register_symbol_path(registry, store)?;
-    register_hotspots(registry, hotspot_ports(store, thresholds))?;
+    register_hotspots(registry, hotspot_ports(store, thresholds.clone()))?;
     register_change_coupling(registry, store)?;
     register_drift(
         registry,
@@ -295,7 +298,7 @@ where
             clock: clock.clone(),
         },
     )?;
-    register_history_pages(registry, store, clock)?;
+    register_history_pages(registry, store, (clock, thresholds))?;
     register_test_reach(
         registry,
         TestReachPorts {
@@ -320,13 +323,13 @@ where
 fn register_history_pages<S>(
     registry: &mut Registry,
     store: &Arc<S>,
-    clock: Arc<dyn Clock>,
+    (clock, thresholds): (Arc<dyn Clock>, MetricThresholds),
 ) -> Result<(), CodedError>
 where
     S: PageStore,
 {
     register_snapshot_base(registry, store)?;
-    register_git_history(registry, store, clock)
+    register_git_history(registry, store, (clock, thresholds))
 }
 
 /// Registers the command that reads the Git history of a project (ADR 0263).

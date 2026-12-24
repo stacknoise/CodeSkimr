@@ -140,6 +140,8 @@ pub struct GitHistoryPorts {
     pub index: Arc<dyn CodeIndex>,
     /// The time, to count the months back from now.
     pub clock: Arc<dyn Clock>,
+    /// The thresholds of the metrics; the complexity limit of a Git hotspot comes from them.
+    pub thresholds: MetricThresholds,
 }
 
 /// What the command that resolves the base of "change since" reads (ADR 0263).
