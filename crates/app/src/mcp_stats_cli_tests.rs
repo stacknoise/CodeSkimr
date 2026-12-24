@@ -81,6 +81,11 @@ fn the_text_names_the_figures_and_the_tools_nobody_called() {
     assert!(german.contains("3 Aufrufe in einer Sitzung"), "{german}");
 }
 
+/// The English JSON answer of the command for these calls.
+fn json_answer(calls: &[McpCall], args: &McpStatsArgs) -> Value {
+    serde_json::from_str(&run(calls, args, "en")).unwrap()
+}
+
 #[test]
 fn the_json_has_the_answer_of_the_command_and_the_filters_narrow_it() {
     let calls = [
@@ -92,7 +97,7 @@ fn the_json_has_the_answer_of_the_command_and_the_filters_narrow_it() {
         json: true,
         ..McpStatsArgs::default()
     };
-    let answer: Value = serde_json::from_str(&run(&calls, &args, "en")).unwrap();
+    let answer = json_answer(&calls, &args);
     assert_eq!(answer["calls"], 1, "{answer}");
     assert_eq!(answer["tools"][0]["tool"], "find_usages", "{answer}");
     assert!(answer["tool_list_bytes"].as_u64().unwrap() > 0, "{answer}");
@@ -121,7 +126,7 @@ fn a_tool_with_failed_calls_names_their_codes_and_the_json_lists_them() {
         json: true,
         ..McpStatsArgs::default()
     };
-    let answer: Value = serde_json::from_str(&run(&calls, &json, "en")).unwrap();
+    let answer = json_answer(&calls, &json);
     assert_eq!(
         answer["tools"][0]["error_codes"][0]["code"], "MCP-202",
         "{answer}"
@@ -147,7 +152,7 @@ fn since_days_leaves_out_the_older_calls() {
         json: true,
         ..McpStatsArgs::default()
     };
-    let answer: Value = serde_json::from_str(&run(&calls, &args, "en")).unwrap();
+    let answer = json_answer(&calls, &args);
     assert_eq!(answer["calls"], 1, "{answer}");
     assert_eq!(answer["tools"][0]["tool"], "impact_of_change", "{answer}");
 }
