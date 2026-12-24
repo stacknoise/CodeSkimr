@@ -2,7 +2,7 @@
 
 Status: accepted (Anton, 15 November 2026, decision card, option "Annehmen"; implementation is a separate work package, issue #336)
 
-Amends ADR 0036 for Rust: the file stays the first segment of a name, but `src` and the root file names are not part of it.
+Amended by ADR 0287 (the names start with the crate name instead of the folders above `src`). Amends ADR 0036 for Rust: the file stays the first segment of a name, but `src` and the root file names are not part of it.
 
 ## Context
 
