@@ -246,7 +246,7 @@ export function CompareTab(props: { answer: ChangeAnswer | null }) {
             <Figures answer={answer()} />
             <RiskOverview answer={answer()} />
             <Show
-              when={compareRows(answer()).length > 0 || isFiltering(changeFilter(), false)}
+              when={compareRows(answer()).length > 0 || isFiltering(changeFilter(), false, true)}
               fallback={
                 <>
                   <p class={parts.plain}>

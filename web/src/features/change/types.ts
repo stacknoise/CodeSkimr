@@ -112,7 +112,6 @@ export interface SummaryOut {
   usages_not_touched_bridged?: number | null;
 }
 
-/** The answer of `scans.compare` and `scans.impact` (docs/compare.md, `"schema": 1`). */
 /** One reason behind a level of attention (ADR 0291). */
 export interface RiskReasonOut {
   /** `critical`, `layer_break`, `open_usages`, `many_callers`, `complexity`, `new_finding`,
@@ -138,6 +137,7 @@ export interface RiskOut {
   reasons: readonly RiskReasonOut[];
 }
 
+/** The answer of `scans.compare` and `scans.impact` (docs/compare.md, `"schema": 1`). */
 export interface ChangeAnswer {
   schema: number;
   project: number;

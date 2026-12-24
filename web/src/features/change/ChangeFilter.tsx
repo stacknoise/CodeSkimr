@@ -126,9 +126,9 @@ function Toggles(props: { withOpen: boolean; withRisk: boolean }) {
         <HighToggle />
       </Show>
       <Button
-        disabled={!isFiltering(changeFilter(), props.withOpen)}
+        disabled={!isFiltering(changeFilter(), props.withOpen, props.withRisk)}
         title={
-          isFiltering(changeFilter(), props.withOpen)
+          isFiltering(changeFilter(), props.withOpen, props.withRisk)
             ? undefined
             : t(I18N_KEYS.CHANGE_VIEW_FILTER_RESET_OFF)
         }

@@ -64,8 +64,9 @@ export function resetFilter(): void {
   setFilter(NO_FILTER);
 }
 
-/** Whether the filter holds back rows. `withOpen` says whether the view has the open places. */
-export function isFiltering(chosen: ChangeFilter, withOpen: boolean): boolean {
+/** Whether the filter holds back rows. `withOpen` says whether the view has the open places,
+ * `withRisk` whether it has levels of attention. */
+export function isFiltering(chosen: ChangeFilter, withOpen: boolean, withRisk = false): boolean {
   return (
     chosen.query.trim() !== NO_FILTER.query ||
     chosen.cause !== FILTER_ALL ||
@@ -73,7 +74,7 @@ export function isFiltering(chosen: ChangeFilter, withOpen: boolean): boolean {
     chosen.onlyPublic ||
     chosen.inBetween ||
     chosen.from !== null ||
-    chosen.onlyHigh ||
+    (withRisk && chosen.onlyHigh) ||
     (withOpen && chosen.onlyOpen)
   );
 }
