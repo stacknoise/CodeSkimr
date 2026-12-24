@@ -19,6 +19,7 @@ mod prompts;
 mod resources;
 mod server;
 mod shape;
+mod tool_groups;
 mod tools;
 
 pub use args::{
@@ -35,6 +36,7 @@ pub use observe::fit_answer;
 pub use profile::ToolProfile;
 pub use resources::ResourceKind;
 pub use server::{McpServer, tool_overview, tool_overview_standard};
+pub use tool_groups::GROUPED_TOOLS;
 pub use tools::{Ports, ResourceProject, SnapshotInfo, Tools, conventions_answer};
 
 use std::sync::Arc;

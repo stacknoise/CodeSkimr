@@ -36,6 +36,7 @@ mod jobs;
 mod keys;
 mod level2;
 mod mcp_log;
+mod mcp_tools;
 mod memory;
 mod mentions;
 mod outline;
@@ -136,6 +137,7 @@ pub use mcp_log::{
     McpLogKeepSource, McpLogLevel, McpLogLimits, McpLogSort, McpLogStats, McpObserver, McpState,
     McpTransport,
 };
+pub use mcp_tools::{McpToolSettings, ToolSwitches};
 pub use memory::{MemoryGauge, MemoryLimit, MemoryWatch};
 pub use mentions::{Mention, MentionLimits, Mentions, NameMentions};
 pub use outline::{CodeOutline, MemberRow, OutlineNode};
