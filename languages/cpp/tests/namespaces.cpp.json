@@ -1,0 +1,237 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 22,
+      "operands": null,
+      "operators": null,
+      "symbol": "namespaces.cpp"
+    },
+    {
+      "decisions": null,
+      "loc": 6,
+      "operands": null,
+      "operators": null,
+      "symbol": "shop"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "shop::Order"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "shop::billing"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "shop::billing::Invoice"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "hidden"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "shop"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "shop::Order::total"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "free_function"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "Twin"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "Twin::go"
+    }
+  ],
+  "loc": 22,
+  "references": [
+    {
+      "at": "19:34",
+      "from": "shop::Order::total",
+      "kind": "call",
+      "receiver": null,
+      "target": "hidden"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "namespaces.cpp",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-30:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "shop",
+      "parent": "namespaces.cpp",
+      "signature": null,
+      "span": "1:0-6:1",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "shop::Order",
+      "parent": "shop",
+      "signature": null,
+      "span": "2:0-5:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "shop::billing",
+      "parent": "namespaces.cpp",
+      "signature": null,
+      "span": "8:0-12:1",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "struct",
+      "name": "shop::billing::Invoice",
+      "parent": "shop::billing",
+      "signature": null,
+      "span": "9:0-11:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "shop::billing::Invoice::amount",
+      "parent": "shop::billing::Invoice",
+      "signature": null,
+      "span": "10:4-10:15",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "hidden",
+      "parent": "namespaces.cpp",
+      "signature": "int hidden()",
+      "span": "15:0-15:26",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "shop",
+      "parent": "namespaces.cpp",
+      "signature": null,
+      "span": "18:0-20:1",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "shop::Order::total",
+      "parent": "shop::Order",
+      "signature": "int Order::total() const",
+      "span": "19:0-19:45",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "free_function",
+      "parent": "namespaces.cpp",
+      "signature": "int free_function()",
+      "span": "22:0-22:33",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "struct",
+      "name": "Twin",
+      "parent": "namespaces.cpp",
+      "signature": null,
+      "span": "25:0-27:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Twin::go",
+      "parent": "Twin",
+      "signature": "int Twin::go() const",
+      "span": "29:0-29:34",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

@@ -15,6 +15,8 @@ extensions = ["cpp", "cc", "cxx", "hpp", "hh", "hxx"]
 # `.h` is owned by C; a project with C++ files and no C files reads it as C++ (ADR 0174).
 shared_extensions = ["h"]
 separator = "::"
+# Names start at the namespace, not at the file (ADR 0288).
+file_in_names = false
 comment_nodes = ["comment"]
 manifest_files = ["CMakeLists.txt", "Makefile", "meson.build", "conanfile.txt", "vcpkg.json"]
 test_patterns = ["**/*_test.cpp", "**/*Test.cpp", "**/*_test.cc", "**/tests/**/*.cpp"]
