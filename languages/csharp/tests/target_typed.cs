@@ -31,3 +31,13 @@ public class Asyncs
     public async Task<Notice> Waits(string v) { await Task.Delay(1); return new(Name: v, Text: "n"); }
     public async Task<Notice> Arrow(string v) => new(Name: v, Text: "o");
 }
+
+public class Lambdas
+{
+    private List<Entry> kept = new();
+    public string Select(List<Entry> list) => string.Join(",", list.Select(entry => entry.Id));
+    public string Array(Entry[] list) { foreach (var entry in list) { return entry.Id; } return ""; }
+    public string Local() { var typed = new List<Entry>(); List<Entry> items = typed; return items.First(item => item.Id == "a").Id; }
+    public bool Field() => kept.Any(entry => entry.Id == "b");
+    public string Plain(List<Other> others) => others.Select(o => o.Id).First();
+}

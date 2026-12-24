@@ -95,6 +95,8 @@ struct Roles<'t> {
     field: Option<Node<'t>>,
     declared_type: Option<Node<'t>>,
     declared_call: Option<Node<'t>>,
+    declared_element: Option<Node<'t>>,
+    element_of: Option<Node<'t>>,
     scope: Option<Node<'t>>,
     type_param: Option<Node<'t>>,
     type_bound: Option<Node<'t>>,
@@ -125,6 +127,8 @@ impl<'t> Roles<'t> {
                 Some(Capture::Field) => roles.field = Some(node),
                 Some(Capture::DeclaredType) => roles.declared_type = Some(node),
                 Some(Capture::DeclaredCall) => roles.declared_call = Some(node),
+                Some(Capture::DeclaredElement) => roles.declared_element = Some(node),
+                Some(Capture::ElementOf) => roles.element_of = Some(node),
                 Some(Capture::TypeParam) => roles.type_param = Some(node),
                 Some(Capture::TypeBound) => roles.type_bound = Some(node),
                 Some(Capture::Scope) => roles.scope = Some(node),
@@ -183,20 +187,8 @@ impl<'t> Facts<'t> {
             .map(|node| (node, true))
             .or(roles.field.map(|node| (node, false)));
         if let Some((node, local)) = declared {
-            let declared_type = roles
-                .declared_type
-                .map(|node| declared_name(ctx, text_of(node, ctx.source)));
-            let declared_call = roles
-                .declared_call
-                .map(|node| declared_name(ctx, text_of(node, ctx.source)));
-            self.declarations.push(RawDeclaration {
-                name: declared_name(ctx, text_of(node, ctx.source)),
-                declared_type,
-                declared_call,
-                at: node.start_byte(),
-                visible_from: visible_from(node),
-                local,
-            });
+            self.declarations
+                .push(raw_declaration(ctx, roles, (node, local)));
         }
     }
 
@@ -641,6 +633,26 @@ fn free_receiver(
         ReferenceKind::Read | ReferenceKind::Write | ReferenceKind::Call
     );
     (callable && used && !ctx.pack.bare_names_reach_members).then_some(Receiver::Free)
+}
+
+/// The declaration that a match makes of `node`, with what the syntax says about its type.
+fn raw_declaration(
+    ctx: &SymbolContext<'_>,
+    roles: &Roles<'_>,
+    (node, local): (Node<'_>, bool),
+) -> RawDeclaration {
+    let named =
+        |role: Option<Node<'_>>| role.map(|node| declared_name(ctx, text_of(node, ctx.source)));
+    RawDeclaration {
+        name: declared_name(ctx, text_of(node, ctx.source)),
+        declared_type: named(roles.declared_type),
+        declared_call: named(roles.declared_call),
+        declared_element: named(roles.declared_element),
+        element_of: named(roles.element_of),
+        at: node.start_byte(),
+        visible_from: visible_from(node),
+        local,
+    }
 }
 
 /// A receiver name that is declared counts through its declared type, or through the callable

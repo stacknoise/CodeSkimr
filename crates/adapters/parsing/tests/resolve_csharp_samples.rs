@@ -238,6 +238,27 @@ mod target_typed {
     }
 
     #[test]
+    fn a_lambda_parameter_and_a_foreach_variable_take_the_element_type_of_the_collection() {
+        // Lambda over a parameter, `foreach` over an array, lambda over a local and a field, and a
+        // lambda over a collection of another type (0-based lines 37 to 41; ADR 0293).
+        let ids = |line| -> Vec<(String, Confidence)> {
+            let mut found: Vec<_> = reached(line)
+                .into_iter()
+                .filter(|(name, _)| name.ends_with(".Id"))
+                .collect();
+            found.sort();
+            found
+        };
+        for (line, owner) in [(37, "Entry"), (38, "Entry"), (40, "Entry"), (41, "Other")] {
+            let expected = (format!("Shop.Targets.{owner}.Id"), Confidence::Certain);
+            assert_eq!(ids(line), [expected], "line {line}");
+        }
+        // Line 39 also reads `Id` of the result of `First(..)`, whose type is not known.
+        let first = ("Shop.Targets.Entry.Id".to_owned(), Confidence::Certain);
+        assert!(ids(39).contains(&first));
+    }
+
+    #[test]
     fn a_property_in_front_of_a_member_gives_its_type() {
         let names = reached(20);
         assert!(

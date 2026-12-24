@@ -187,6 +187,12 @@ pub const LOCAL_CAPTURE: &str = "local";
 pub const FIELD_CAPTURE: &str = "field";
 /// Capture of the type name written in a declaration or created by its initializer.
 pub const DECLARED_TYPE_CAPTURE: &str = "declared_type";
+/// Capture of the type of the elements, in the declared type of a variable that holds several
+/// (`Entry` in `List<Entry> items` and `Entry[] items`; ADR 0293).
+pub const DECLARED_ELEMENT_CAPTURE: &str = "declared_element";
+/// Capture of the variable whose elements a local takes one of: the variable of `foreach`, the
+/// parameter of a lambda given to a method of it (ADR 0293).
+pub const ELEMENT_OF_CAPTURE: &str = "element_of";
 /// Capture of the name of the function or method whose call result initialises a local
 /// (ADR 0231).
 pub const DECLARED_CALL_CAPTURE: &str = "declared_call";

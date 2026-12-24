@@ -228,6 +228,8 @@ impl<'t> Parts<'t> {
             | Capture::Local
             | Capture::Field
             | Capture::DeclaredType
+            | Capture::DeclaredElement
+            | Capture::ElementOf
             | Capture::DeclaredCall
             | Capture::TypeParam
             | Capture::TypeBound

@@ -2,14 +2,14 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 28,
+      "loc": 37,
       "operands": null,
       "operators": null,
       "symbol": "target_typed.cs"
     },
     {
       "decisions": null,
-      "loc": 27,
+      "loc": 36,
       "operands": null,
       "operators": null,
       "symbol": "Shop.Targets"
@@ -259,9 +259,81 @@
         0
       ],
       "symbol": "Shop.Targets.Asyncs.Arrow"
+    },
+    {
+      "decisions": null,
+      "loc": 9,
+      "operands": null,
+      "operators": null,
+      "symbol": "Shop.Targets.Lambdas"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        6,
+        6
+      ],
+      "operators": [
+        3,
+        6
+      ],
+      "symbol": "Shop.Targets.Lambdas.Select"
+    },
+    {
+      "decisions": 1,
+      "loc": 1,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        3,
+        4
+      ],
+      "symbol": "Shop.Targets.Lambdas.Array"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        6,
+        9
+      ],
+      "operators": [
+        6,
+        8
+      ],
+      "symbol": "Shop.Targets.Lambdas.Local"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        5,
+        5
+      ],
+      "operators": [
+        4,
+        5
+      ],
+      "symbol": "Shop.Targets.Lambdas.Field"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        5,
+        5
+      ],
+      "operators": [
+        3,
+        6
+      ],
+      "symbol": "Shop.Targets.Lambdas.Plain"
     }
   ],
-  "loc": 28,
+  "loc": 37,
   "references": [
     {
       "at": "0:6",
@@ -682,6 +754,174 @@
       "kind": "read",
       "receiver": "typed Notice",
       "target": "Text"
+    },
+    {
+      "at": "36:12",
+      "from": "Shop.Targets.Lambdas",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "List"
+    },
+    {
+      "at": "36:17",
+      "from": "Shop.Targets.Lambdas",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Entry"
+    },
+    {
+      "at": "37:25",
+      "from": "Shop.Targets.Lambdas.Select",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "List"
+    },
+    {
+      "at": "37:30",
+      "from": "Shop.Targets.Lambdas.Select",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Entry"
+    },
+    {
+      "at": "37:53",
+      "from": "Shop.Targets.Lambdas.Select",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "Join"
+    },
+    {
+      "at": "37:68",
+      "from": "Shop.Targets.Lambdas.Select",
+      "kind": "call",
+      "receiver": "typed List",
+      "target": "Select"
+    },
+    {
+      "at": "37:90",
+      "from": "Shop.Targets.Lambdas.Select",
+      "kind": "read",
+      "receiver": "typed Entry",
+      "target": "Id"
+    },
+    {
+      "at": "38:24",
+      "from": "Shop.Targets.Lambdas.Array",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Entry"
+    },
+    {
+      "at": "38:83",
+      "from": "Shop.Targets.Lambdas.Array",
+      "kind": "read",
+      "receiver": "typed Entry",
+      "target": "Id"
+    },
+    {
+      "at": "39:44",
+      "from": "Shop.Targets.Lambdas.Local",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "List"
+    },
+    {
+      "at": "39:49",
+      "from": "Shop.Targets.Lambdas.Local",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Entry"
+    },
+    {
+      "at": "39:59",
+      "from": "Shop.Targets.Lambdas.Local",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "List"
+    },
+    {
+      "at": "39:64",
+      "from": "Shop.Targets.Lambdas.Local",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Entry"
+    },
+    {
+      "at": "39:99",
+      "from": "Shop.Targets.Lambdas.Local",
+      "kind": "call",
+      "receiver": "typed List",
+      "target": "First"
+    },
+    {
+      "at": "39:118",
+      "from": "Shop.Targets.Lambdas.Local",
+      "kind": "read",
+      "receiver": "typed Entry",
+      "target": "Id"
+    },
+    {
+      "at": "39:129",
+      "from": "Shop.Targets.Lambdas.Local",
+      "kind": "read",
+      "receiver": "call First",
+      "target": "Id"
+    },
+    {
+      "at": "40:27",
+      "from": "Shop.Targets.Lambdas.Field",
+      "kind": "read",
+      "receiver": null,
+      "target": "kept"
+    },
+    {
+      "at": "40:32",
+      "from": "Shop.Targets.Lambdas.Field",
+      "kind": "call",
+      "receiver": "typed List",
+      "target": "Any"
+    },
+    {
+      "at": "40:51",
+      "from": "Shop.Targets.Lambdas.Field",
+      "kind": "read",
+      "receiver": "typed Entry",
+      "target": "Id"
+    },
+    {
+      "at": "41:24",
+      "from": "Shop.Targets.Lambdas.Plain",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "List"
+    },
+    {
+      "at": "41:29",
+      "from": "Shop.Targets.Lambdas.Plain",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Other"
+    },
+    {
+      "at": "41:54",
+      "from": "Shop.Targets.Lambdas.Plain",
+      "kind": "call",
+      "receiver": "typed List",
+      "target": "Select"
+    },
+    {
+      "at": "41:68",
+      "from": "Shop.Targets.Lambdas.Plain",
+      "kind": "read",
+      "receiver": "typed Other",
+      "target": "Id"
+    },
+    {
+      "at": "41:72",
+      "from": "Shop.Targets.Lambdas.Plain",
+      "kind": "call",
+      "receiver": "call Select",
+      "target": "First"
     }
   ],
   "symbols": [
@@ -691,7 +931,7 @@
       "name": "target_typed.cs",
       "parent": null,
       "signature": null,
-      "span": "0:0-33:0",
+      "span": "0:0-43:0",
       "static": false,
       "visibility": null
     },
@@ -701,7 +941,7 @@
       "name": "Shop.Targets",
       "parent": "target_typed.cs",
       "signature": null,
-      "span": "2:0-33:0",
+      "span": "2:0-43:0",
       "static": false,
       "visibility": null
     },
@@ -1092,6 +1332,81 @@
       "parent": "Shop.Targets.Asyncs",
       "signature": "public async Task<Notice> Arrow(string v)",
       "span": "31:4-31:73",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Shop.Targets.Lambdas",
+      "parent": "Shop.Targets",
+      "signature": null,
+      "span": "34:0-42:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "Shop.Targets.Lambdas.kept",
+      "parent": "Shop.Targets.Lambdas",
+      "signature": null,
+      "span": "36:24-36:36",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Lambdas.Select",
+      "parent": "Shop.Targets.Lambdas",
+      "return_type": "string",
+      "signature": "public string Select(List<Entry> list)",
+      "span": "37:4-37:95",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Lambdas.Array",
+      "parent": "Shop.Targets.Lambdas",
+      "return_type": "string",
+      "signature": "public string Array(Entry[] list)",
+      "span": "38:4-38:101",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Lambdas.Local",
+      "parent": "Shop.Targets.Lambdas",
+      "return_type": "string",
+      "signature": "public string Local()",
+      "span": "39:4-39:134",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Lambdas.Field",
+      "parent": "Shop.Targets.Lambdas",
+      "return_type": "bool",
+      "signature": "public bool Field()",
+      "span": "40:4-40:62",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shop.Targets.Lambdas.Plain",
+      "parent": "Shop.Targets.Lambdas",
+      "return_type": "string",
+      "signature": "public string Plain(List<Other> others)",
+      "span": "41:4-41:80",
       "static": false,
       "visibility": "public"
     }
