@@ -365,6 +365,9 @@ impl Scanner {
         }
         self.record_trend(&snapshot, persisted.unchanged);
         let mut warnings = persisted.warnings;
+        if level2.is_some() {
+            self.recount_ambiguous(&snapshot, &mut warnings);
+        }
         warnings.extend(self.store_report(
             &snapshot,
             job.origin(),
@@ -377,6 +380,31 @@ impl Scanner {
             warnings,
             (persisted.paths, persisted.root, persisted.hold),
         ))
+    }
+
+    /// Level 1 counted the places that match several symbols (`RES-301`); level 2 checked many of
+    /// them. The warning of the scan then tells the count of the stored snapshot, as the screens
+    /// do, and no longer the one from before level 2. Its detail (share and names) was read from
+    /// level 1 and goes. A store that cannot count, or fails to, leaves the warning as it is.
+    fn recount_ambiguous(&self, snapshot: &Snapshot, warnings: &mut Vec<ScanWarning>) {
+        let Ok(Some(places)) = self.store.ambiguous_places_of(snapshot.id) else {
+            return;
+        };
+        let found = warnings
+            .iter()
+            .position(|warning| warning.code == ErrorCode::AmbiguousReference);
+        let at = found.unwrap_or(0);
+        if found.is_some() {
+            warnings.remove(at);
+        }
+        if places > 0 {
+            let warning = ScanWarning {
+                code: ErrorCode::AmbiguousReference,
+                count: places,
+                detail: None,
+            };
+            warnings.insert(at, warning);
+        }
     }
 
     /// Level 2 runs after level 1 is stored, so a cancel or a failure of it leaves level 1 as it

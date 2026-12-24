@@ -92,6 +92,8 @@ struct World {
     confirmed: Mutex<Vec<SnapshotId>>,
     /// How many snapshots another process wrote after this scan read the newest one.
     written_meanwhile: u32,
+    /// What the store counts as ambiguous places after level 2; `None` for a store that cannot.
+    recounted: Option<u64>,
     measured: Mutex<Vec<(usize, usize)>>,
     /// The pairs each measurement got for the references that stayed in the store.
     pairs: Mutex<Vec<Vec<SymbolPair>>>,
@@ -631,6 +633,10 @@ impl SnapshotStore for World {
 
     fn next_free_ids(&self, _project: ProjectId) -> Result<(u64, u64), CodedError> {
         Ok((self.first_free_id, 0))
+    }
+
+    fn ambiguous_places_of(&self, _: SnapshotId) -> Result<Option<u64>, CodedError> {
+        Ok(self.recounted)
     }
 }
 
@@ -2546,6 +2552,30 @@ fn only_a_job_that_wants_level_two_starts_an_indexer() -> Result<(), CodedError>
         1,
         "the scan of the command line runs level 2"
     );
+    Ok(())
+}
+
+/// The codes and counts of the warnings of a level 2 scan over a store that recounts `recounted`.
+fn warnings_after_level2(recounted: Option<u64>) -> Result<Vec<(ErrorCode, u64)>, CodedError> {
+    let world = Arc::new(World {
+        previous: previous_snapshot()?,
+        recounted,
+        ..World::default()
+    });
+    let (scanner, _) = level2_scanner(&world)?;
+    let job = Job::new(ProjectId::new(7), ScanMode::Full).with_level2();
+    let JobResult::Finished(job) = scanner.run(&Principal::local_owner(), job) else {
+        return Err(CodedError::new(ErrorCode::UnexpectedInternalError));
+    };
+    Ok(job.warnings().iter().map(|w| (w.code, w.count)).collect())
+}
+
+#[test]
+fn level_two_replaces_the_count_of_ambiguous_places_by_the_recounted_one() -> Result<(), CodedError>
+{
+    let ambiguous = ErrorCode::AmbiguousReference;
+    assert_eq!(warnings_after_level2(Some(9))?, [(ambiguous, 9)]);
+    assert_eq!(warnings_after_level2(Some(0))?, []);
     Ok(())
 }
 
