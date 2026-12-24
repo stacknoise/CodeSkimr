@@ -10,6 +10,7 @@ import { sortedBy } from "../../shared/table/sort";
 import { LinkButton, PrimaryButton } from "../../shared/ui/Button";
 import { cx } from "../../shared/ui/cx";
 import { Pill } from "../../shared/ui/Pill";
+import { SourceSelect } from "./SourceSelect";
 import { ChoiceSelect } from "../../shared/ui/ChoiceSelect";
 import { LanguageSelect } from "../../shared/ui/LanguageSelect";
 import { projectLanguages } from "../projects/languages";
@@ -115,24 +116,10 @@ function Period(props: { source: HotSource }) {
   );
 }
 
-/** The choice of the source, shown only while the project reads its Git history. */
-function Source() {
-  return (
-    <Show when={hotGitOn()}>
-      <ChoiceSelect
-        label={t(I18N_KEYS.STATS_HOT_SOURCE_LABEL)}
-        options={HOT_SOURCE_OPTIONS.map((option) => ({ id: option.id, text: t(option.label) }))}
-        value={hotSource()}
-        onChange={(id) => setHotSource(id as HotSource)}
-      />
-    </Show>
-  );
-}
-
 function Bar(props: { project: number; source: HotSource }) {
   return (
     <div class={styles.bar}>
-      <Source />
+      <SourceSelect offered={hotGitOn()} value={hotSource()} onChange={setHotSource} />
       <Period source={props.source} />
       <LanguageSelect
         languages={projectLanguages(props.project)}

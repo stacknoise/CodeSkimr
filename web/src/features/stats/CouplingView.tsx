@@ -11,6 +11,7 @@ import { sortedBy } from "../../shared/table/sort";
 import { LinkButton } from "../../shared/ui/Button";
 import { cx } from "../../shared/ui/cx";
 import { Pill } from "../../shared/ui/Pill";
+import { SourceSelect } from "./SourceSelect";
 import { ChoiceSelect } from "../../shared/ui/ChoiceSelect";
 import { Select } from "../../shared/ui/Select";
 import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
@@ -116,20 +117,6 @@ function NumberField(props: {
   );
 }
 
-/** The choice of the source, shown only while the project reads its Git history. */
-function Source() {
-  return (
-    <Show when={ccGitOn()}>
-      <ChoiceSelect
-        label={t(I18N_KEYS.STATS_HOT_SOURCE_LABEL)}
-        options={HOT_SOURCE_OPTIONS.map((option) => ({ id: option.id, text: t(option.label) }))}
-        value={ccSource()}
-        onChange={(id) => setCcSource(id as HotSource)}
-      />
-    </Show>
-  );
-}
-
 function Period(props: { git: boolean }) {
   return (
     <Show
@@ -173,7 +160,7 @@ function Bar(props: { project: number; source: HotSource }) {
   const git = () => props.source === HOT_SOURCE.git;
   return (
     <div class={styles.bar}>
-      <Source />
+      <SourceSelect offered={ccGitOn()} value={ccSource()} onChange={setCcSource} />
       <Period git={git()} />
       <NumberField
         label={I18N_KEYS.STATS_CC_MIN_LABEL}
