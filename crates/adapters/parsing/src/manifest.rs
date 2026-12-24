@@ -156,6 +156,17 @@ pub struct ValueNames {
     /// gives the name `Total` (ADR 0156, step 2). Without it such a segment is no name.
     #[serde(default)]
     pub prefix: Option<String>,
+    /// The attribute of the document that names the class the markup belongs to (`x:Class`). With
+    /// it, the paths of the forms marked `bound` are read from that class (ADR 0284).
+    #[serde(default)]
+    pub class_attribute: Option<String>,
+    /// Elements inside which a binding is not read from the class: its source is another one
+    /// (`DataTemplate`). An element with the attribute `data_type_attribute` counts as one too.
+    #[serde(default)]
+    pub template_elements: Vec<String>,
+    /// The attribute that gives an element a source of its own (`x:DataType`).
+    #[serde(default)]
+    pub data_type_attribute: Option<String>,
 }
 
 /// One form of an attribute value that holds names (`{x:Bind Path.To.Name, Mode=OneWay}`).
@@ -184,6 +195,10 @@ pub struct ValueForm {
     /// `TotalExtension`, so both names are read.
     #[serde(default)]
     pub suffix: Option<String>,
+    /// The path is read from the class of the markup (`{x:Bind Model.Title}`): the first name is a
+    /// member of the class, each later one a member of the type of the name before it.
+    #[serde(default)]
+    pub bound: bool,
 }
 
 /// A frame for a fragment of code that is no valid code on its own (`fragment_frames`).

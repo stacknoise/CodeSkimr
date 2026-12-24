@@ -87,6 +87,7 @@
       "kind": "property",
       "name": "Shop.Billing.Invoicer.Total",
       "parent": "Shop.Billing.Invoicer",
+      "return_type": "decimal",
       "signature": null,
       "span": "10:4-10:46",
       "static": false,

@@ -15,20 +15,6 @@
       "from": "sample",
       "kind": "type_use",
       "receiver": null,
-      "target": "Demo"
-    },
-    {
-      "at": "0:14",
-      "from": "sample",
-      "kind": "type_use",
-      "receiver": null,
-      "target": "Pages"
-    },
-    {
-      "at": "0:14",
-      "from": "sample",
-      "kind": "type_use",
-      "receiver": null,
       "target": "OrderPage"
     },
     {
@@ -91,14 +77,14 @@
       "at": "14:20",
       "from": "sample",
       "kind": "read",
-      "receiver": null,
+      "receiver": "page OrderPage",
       "target": "Model"
     },
     {
       "at": "14:20",
       "from": "sample",
       "kind": "read",
-      "receiver": null,
+      "receiver": "page OrderPage Model",
       "target": "Title"
     },
     {
@@ -126,14 +112,14 @@
       "at": "19:64",
       "from": "sample",
       "kind": "read",
-      "receiver": null,
+      "receiver": "page OrderPage",
       "target": "Model"
     },
     {
       "at": "19:64",
       "from": "sample",
       "kind": "read",
-      "receiver": null,
+      "receiver": "page OrderPage Model",
       "target": "Lines"
     },
     {

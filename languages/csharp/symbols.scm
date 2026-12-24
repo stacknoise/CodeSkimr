@@ -46,7 +46,7 @@
 ; Data members
 ([(comment) (documentation_comment)]* @doc
  .
- (property_declaration (modifier)* @modifier name: (identifier) @name) @symbol.property)
+ (property_declaration (modifier)* @modifier type: (_) @return_type name: (identifier) @name) @symbol.property)
 ([(comment) (documentation_comment)]* @doc
  .
  (indexer_declaration (modifier)* @modifier "this" @name) @symbol.property)
@@ -62,7 +62,7 @@
  .
  (field_declaration
    (modifier)* @modifier
-   (variable_declaration (variable_declarator name: (identifier) @name) @symbol.field)))
+   (variable_declaration type: (_) @return_type (variable_declarator name: (identifier) @name) @symbol.field)))
 ; A `const` field shows its whole declaration (modifiers, type and value) as signature (issue #123).
 ([(comment) (documentation_comment)]* @doc
  .

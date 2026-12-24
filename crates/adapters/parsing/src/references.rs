@@ -19,9 +19,11 @@ use crate::consts::{
 };
 use crate::error::ParsingError;
 use crate::location::{span_of, text_of};
+use crate::manifest::ValueNames;
+use crate::markup::{inside_template, page_class};
 use crate::scopes::{Bounded, Declared, RawBound, RawDeclaration, Scopes};
 use crate::symbols::{SymbolContext, SymbolTable};
-use crate::value_names::names_of;
+use crate::value_names::{is_bound_path, names_of};
 
 /// What the syntax says about the receiver of a member name, before locals are looked at.
 #[derive(Debug, Clone)]
@@ -59,11 +61,16 @@ struct Occurrence<'t> {
     arguments: Option<(Range<usize>, u16)>,
     /// The number of type arguments written at the name, if the pack counts them (ADR 0274).
     type_arguments: Option<u16>,
+    /// For a name in a path that is read from the class of a markup file: that class and the
+    /// names in front of this one (ADR 0284).
+    page: Option<Vec<String>>,
 }
 
 /// Everything the query reports about a file, in the order it was found.
 #[derive(Default)]
 struct Facts<'t> {
+    /// The class that the root element of a markup file names.
+    page_class: Option<String>,
     occurrences: Vec<Occurrence<'t>>,
     /// Receivers by the byte range of the member name behind them.
     receivers: HashMap<Range<usize>, Seen>,
@@ -93,6 +100,7 @@ struct Roles<'t> {
     type_bound: Option<Node<'t>>,
     file_bound: bool,
     implied: bool,
+    last_name: bool,
     not_reference: Option<Node<'t>>,
     module: Option<Node<'t>>,
     arguments: Option<Node<'t>>,
@@ -122,6 +130,7 @@ impl<'t> Roles<'t> {
                 Some(Capture::Scope) => roles.scope = Some(node),
                 Some(Capture::FileBound) => roles.file_bound = true,
                 Some(Capture::Implied) => roles.implied = true,
+                Some(Capture::LastName) => roles.last_name = true,
                 Some(Capture::NotReference) => roles.not_reference = Some(node),
                 Some(Capture::Module) => roles.module = Some(node),
                 Some(Capture::Arguments) => roles.arguments = Some(node),
@@ -135,7 +144,15 @@ impl<'t> Roles<'t> {
 
 impl<'t> Facts<'t> {
     fn collect(ctx: &SymbolContext<'_>, vocabulary: &Vocabulary, root: Node<'t>) -> Self {
-        let mut facts = Self::default();
+        let page_class = ctx
+            .pack
+            .value_names
+            .as_ref()
+            .and_then(|rules| page_class(root, ctx.source, rules, ctx.pack.separator.as_str()));
+        let mut facts = Self {
+            page_class,
+            ..Self::default()
+        };
         let mut cursor = QueryCursor::new();
         let mut matches = cursor.matches(&vocabulary.query, root, ctx.source.as_bytes());
         while let Some(found) = matches.next() {
@@ -212,12 +229,7 @@ impl<'t> Facts<'t> {
         let module = roles
             .module
             .map(|node| text_of(node, ctx.source).to_owned());
-        let names = ctx
-            .pack
-            .value_names
-            .as_ref()
-            .map(|rules| names_of(text_of(node, ctx.source), rules));
-        let Some(names) = names else {
+        let Some(markup) = ctx.pack.value_names.as_ref() else {
             self.occurrences.push(Occurrence {
                 kind,
                 name: node,
@@ -229,19 +241,44 @@ impl<'t> Facts<'t> {
                 module,
                 arguments: argument_count(roles.arguments),
                 type_arguments: type_arguments_of(ctx, node),
+                page: None,
             });
             return;
         };
-        self.occurrences
-            .extend(names.into_iter().map(|name| Occurrence {
+        self.add_markup_occurrences(ctx, markup, roles.last_name, (kind, node));
+    }
+
+    /// The occurrences of the names in the value of a markup attribute. A path that is read from
+    /// the class of the file tells each name the class and the names in front of it (ADR 0284).
+    fn add_markup_occurrences(
+        &mut self,
+        ctx: &SymbolContext<'_>,
+        rules: &ValueNames,
+        last_only: bool,
+        (kind, node): (ReferenceKind, Node<'t>),
+    ) {
+        let text = text_of(node, ctx.source);
+        let names = markup_names(text, rules, last_only);
+        let class = self
+            .page_class
+            .as_ref()
+            .filter(|_| is_bound_path(text, rules) && !inside_template(node, ctx.source, rules));
+        for (index, name) in names.iter().enumerate() {
+            let page = class.map(|class| {
+                let before = names.iter().take(index);
+                std::iter::once(class).chain(before).cloned().collect()
+            });
+            self.occurrences.push(Occurrence {
                 kind,
                 name: node,
                 bound: false,
-                text: Some(name),
+                text: Some(name.clone()),
                 module: None,
                 arguments: None,
                 type_arguments: None,
-            }));
+                page,
+            });
+        }
     }
 
     /// Keeps the most specific thing the syntax says about the receiver of a name.
@@ -396,6 +433,7 @@ fn named<'t>(occurrence: &Occurrence<'t>, name: &str) -> Occurrence<'t> {
         module: occurrence.module.clone(),
         arguments: occurrence.arguments.clone(),
         type_arguments: occurrence.type_arguments,
+        page: occurrence.page.clone(),
     }
 }
 
@@ -461,6 +499,16 @@ fn next_in_chain<'t>(
     operator
         .next_sibling()
         .filter(|next| next.kind() == kind && next.start_byte() == operator.end_byte())
+}
+
+/// The names that a value of a markup file holds; with `last_only` only the last of them (the
+/// class of a page: the segments in front of it are its namespace, ADR 0284).
+fn markup_names(text: &str, rules: &ValueNames, last_only: bool) -> Vec<String> {
+    let mut names = names_of(text, rules);
+    if last_only {
+        names.drain(..names.len().saturating_sub(1));
+    }
+    names
 }
 
 /// The byte ranges of the names that some pattern of the query reports with `kind`.
@@ -534,7 +582,8 @@ fn pending_reference(
         target,
         receiver: match seen {
             Some(seen) => receiver_of(seen, scopes, &facts.receivers),
-            None => free_receiver(ctx, from.kind, occurrence.kind),
+            None => page_receiver(ctx, occurrence)
+                .or_else(|| free_receiver(ctx, from.kind, occurrence.kind)),
         },
         arguments: occurrence.arguments.as_ref().map(|(_, count)| *count),
         type_arguments: occurrence.type_arguments,
@@ -562,6 +611,17 @@ fn imported_module(ctx: &SymbolContext<'_>, occurrence: &Occurrence<'_>) -> Opti
         .modules
         .resolve(rules, ctx.root, (ctx.path.as_str(), module))?;
     Some(file.replace(PATH_SEPARATOR_TEXT, ctx.pack.separator.as_str()))
+}
+
+/// The receiver of a name in a path that is read from the class of a markup file (ADR 0284).
+fn page_receiver(ctx: &SymbolContext<'_>, occurrence: &Occurrence<'_>) -> Option<Receiver> {
+    let names: Result<Vec<QualifiedName>, _> = occurrence
+        .page
+        .as_ref()?
+        .iter()
+        .map(|name| QualifiedName::new(ctx.pack.fold_name(name).as_ref()))
+        .collect();
+    names.ok().map(Receiver::Page)
 }
 
 /// The receiver of a name without one: where members need their receiver, a name inside a

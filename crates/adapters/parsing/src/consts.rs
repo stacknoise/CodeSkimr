@@ -159,6 +159,9 @@ pub const FILE_BOUND_CAPTURE: &str = "file_bound";
 /// Marker of an occurrence whose name is not written in the code: the call of the member that the
 /// key `implied_name` of the pack names (ADR 0206).
 pub const IMPLIED_CAPTURE: &str = "implied";
+/// Marker of a value that holds a dotted name of which only the last segment is a use: the class
+/// of a markup page (`x:Class`), whose earlier segments are the namespace (ADR 0284).
+pub const LAST_NAME_CAPTURE: &str = "last_name";
 /// Marker of a name that is no occurrence although another pattern reports it, as the name of a
 /// macro (`name!(..)`) among the tokens of a macro call; the query cannot exclude it itself.
 pub const NOT_REFERENCE_CAPTURE: &str = "not_reference";

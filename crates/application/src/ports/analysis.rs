@@ -61,6 +61,12 @@ pub enum Receiver {
     /// in `use codeskimr_codes::ErrorCode`): which package of the workspace it comes from. Name
     /// resolution does not look at it (ADR 0136).
     Root(QualifiedName),
+    /// The name stands in a markup file that is bound to a class (`x:Class`) and is the end of a
+    /// path that the compiler reads from that class (`{x:Bind ViewModel.Title}`): the first name
+    /// is the class, the rest the names in front of the occurrence, outermost first (ADR 0284).
+    /// The members of the class and, through their declared types, of the types on the path are
+    /// preferred; where the class or a type is unknown the name is looked up as without receiver.
+    Page(Vec<QualifiedName>),
     /// A name without receiver inside a function of a language in which a member always needs its
     /// receiver (`self.x` in Python): the name is a local or belongs to a scope outside every type,
     /// never to a member of the enclosing type (ADR 0053).

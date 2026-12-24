@@ -50,6 +50,7 @@ mod macro_line;
 mod manifest;
 #[cfg(test)]
 mod manifest_signature_tests;
+mod markup;
 mod metrics;
 mod modules;
 #[cfg(test)]

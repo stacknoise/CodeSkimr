@@ -399,6 +399,7 @@
       "kind": "field",
       "name": "Demo.Util.Outer.Part",
       "parent": "Demo.Util.Outer",
+      "return_type": "Inner",
       "signature": null,
       "span": "24:21-24:39",
       "static": false,

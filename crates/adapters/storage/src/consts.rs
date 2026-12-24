@@ -280,6 +280,8 @@ pub const RECEIVER_ROOT: &str = "root";
 pub const RECEIVER_CALL: &str = "call";
 /// Stored label of `Receiver::Chain`; the names are joined by `NAME_SEPARATOR`.
 pub const RECEIVER_CHAIN: &str = "chain";
+/// Stored label of `Receiver::Page`; the names are joined by `NAME_SEPARATOR`.
+pub const RECEIVER_PAGE: &str = "page";
 /// Stored label of `Receiver::Free`.
 pub const RECEIVER_FREE: &str = "free";
 

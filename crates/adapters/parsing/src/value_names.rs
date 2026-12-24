@@ -35,6 +35,25 @@ pub(crate) fn names_of(text: &str, rules: &ValueNames) -> Vec<String> {
     names
 }
 
+/// Whether the value is a path of a form that is `bound` to the class of the markup and holds
+/// nothing but dotted names (no call, no cast, no namespace prefix): then each name is a member of
+/// the type of the name before it (ADR 0284).
+pub(crate) fn is_bound_path(text: &str, rules: &ValueNames) -> bool {
+    let value = text
+        .trim()
+        .trim_matches(|c| rules.quotes.contains(&c))
+        .trim();
+    let Some(form) = rules.forms.iter().find(|form| fits(value, form)) else {
+        return false;
+    };
+    let path = path_of(value, form);
+    form.bound
+        && !path.is_empty()
+        && path
+            .split(form.separator.as_str())
+            .all(|segment| is_name(segment.trim()))
+}
+
 /// Every name in `path`: words of letters, digits and underscores, outside quoted text, without
 /// the namespace prefix in front of a name (`local:Kind` is `Kind`).
 fn scanned_names(path: &str, prefix: Option<&str>) -> Vec<String> {
@@ -190,6 +209,7 @@ mod tests {
                 plain,
             ],
             prefix: Some(":".to_owned()),
+            ..ValueNames::default()
         }
     }
 
@@ -264,5 +284,17 @@ mod tests {
         assert_eq!(names_of("\"local:Total\"", &rules()), ["Total"]);
         assert_eq!(names_of("\"local:Main.Item\"", &rules()), ["Main", "Item"]);
         assert_eq!(names_of("\"Save: now\"", &rules()), Vec::<String>::new());
+    }
+
+    #[test]
+    fn only_a_plain_path_of_a_bound_form_is_read_from_the_class() {
+        let mut rules = rules();
+        rules.forms[0].bound = true;
+        let bound = |text: &str| is_bound_path(text, &rules);
+        assert!(bound("\"{x:Bind Model.Title, Mode=OneWay}\""));
+        assert!(bound("\"{x:Bind Path=Model.Title}\""));
+        assert!(!bound("\"{x:Bind local:Helper.Format(Model.Total)}\""));
+        assert!(!bound("\"{x:Bind Mode=OneWay}\""));
+        assert!(!bound("\"{Binding Model.Title}\""));
     }
 }

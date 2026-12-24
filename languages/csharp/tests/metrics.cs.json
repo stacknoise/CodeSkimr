@@ -304,6 +304,7 @@
       "kind": "field",
       "name": "Shape.Field",
       "parent": "Shape",
+      "return_type": "int",
       "signature": null,
       "span": "54:8-54:21",
       "static": false,

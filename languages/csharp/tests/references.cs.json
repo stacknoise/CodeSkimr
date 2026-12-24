@@ -306,6 +306,7 @@
       "kind": "field",
       "name": "Shop.Orders.Cart.count",
       "parent": "Shop.Orders.Cart",
+      "return_type": "int",
       "signature": null,
       "span": "8:16-8:34",
       "static": false,

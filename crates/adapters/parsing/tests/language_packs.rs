@@ -37,16 +37,18 @@ mod tests {
             Receiver::Unknown => "unknown".to_owned(),
             Receiver::Root(name) => format!("root {name}"),
             Receiver::Call(name) => format!("call {name}"),
-            Receiver::Chain(names) => format!(
-                "chain {}",
-                names
-                    .iter()
-                    .map(codeskimr_domain::QualifiedName::as_str)
-                    .collect::<Vec<_>>()
-                    .join(" ")
-            ),
+            Receiver::Chain(names) => format!("chain {}", joined(names)),
+            Receiver::Page(names) => format!("page {}", joined(names)),
             Receiver::Free => "free".to_owned(),
         }
+    }
+
+    fn joined(names: &[codeskimr_domain::QualifiedName]) -> String {
+        names
+            .iter()
+            .map(codeskimr_domain::QualifiedName::as_str)
+            .collect::<Vec<_>>()
+            .join(" ")
     }
 
     fn describe_counts(facts: &FileFacts, names: &HashMap<SymbolId, String>) -> Vec<Value> {
