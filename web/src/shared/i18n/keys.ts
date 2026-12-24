@@ -4539,6 +4539,7 @@ export const I18N_KEYS = {
   RELEASE_DELETE: "release-delete",
   RELEASE_DELETE_TITLE: "release-delete-title",
   RELEASE_DELETE_HEADING: "release-delete-heading",
+  RELEASE_DELETE_NEWEST: "release-delete-newest",
   RELEASE_DELETE_BODY: "release-delete-body",
   RELEASE_DELETE_LABEL: "release-delete-label",
   RELEASE_DELETE_CONFIRM: "release-delete-confirm",

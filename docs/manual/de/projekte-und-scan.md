@@ -432,6 +432,20 @@ Keine Zahl begrenzt die Snapshots: CodeSkimr löscht nie von selbst einen Snapsh
 - Im Reiter **Scan** öffnet der Knopf **Einstellungen** (neben **Neuer Scan**) ein Fenster mit dem Abschnitt **Letzte Scans und Snapshots**. Auf der Konsole geht es mit `codeskimr retention`.
 - Die Liste **Letzte Scans** behält die neuesten Scans des Projekts, `scans.recent_count` davon (standardmäßig 5), und nie mehr, auch wenn ein Scan etwas geändert hat. Die Snapshots sind davon unabhängig. Die Zahl stellen Sie im selben Fenster ein (**So viele letzte Scans in der Liste behalten**) oder mit `codeskimr retention --recent N`. Sie wird sofort gespeichert, und der nächste Scan kürzt die Liste.
 
+### Releases
+
+Ein Release ist ein Snapshot mit einem Namen, zum Beispiel `v2.3.0`. Sie legen ihn an, wenn eine Version fertig ist, und können ihn später mit einem anderen Release, mit einem Snapshot oder mit mehreren Snapshots vergleichen. Ein Release ist keine Kopie: Es ist der ganze Stand des Projekts bei diesem Scan, und es bleibt, bis Sie es von Hand löschen.
+
+![Die Liste der Releases im Reiter Scan](../../screenshots/release-scans/releases-petrol.png)
+
+- **Release aus einem Snapshot machen.** In der Liste **Gespeicherte Snapshots** in der Zeile **Release machen** drücken, den Namen und, wenn Sie möchten, eine Notiz eintippen. Das geht schnell, ist aber nur richtig, wenn der Snapshot ein voller Scan des gemeinten Stands war; der Dialog warnt, wenn es ein inkrementeller war.
+- **Release scannen.** **Release-Scan erstellen** im Reiter **Scan** scannt den ganzen aktuellen Stand neu und benennt das Ergebnis. Das ist der empfohlene Weg. Ist Ihr Projekt ein Git-Repository, schlägt der Dialog das Tag des gescannten Commits als Namen vor.
+- **Namen sind eindeutig** in einem Projekt. Ein Name, den ein anderer Snapshot hat, wird abgelehnt, bevor ein Scan beginnt.
+- **Vergleichen.** In der Liste **Releases** öffnet **Vergleichen** die Ansicht **Änderung** mit dem Release als Ziel und dem Release davor als Basis. In der Ansicht **Änderung** zeigen die Auswahlfelder für Basis und Ziel eine Gruppe **Releases** über der Gruppe **Snapshots**, und ein Release ist in der Zeitleiste eine Raute. Bei mehreren Snapshots gegen ein Release ist der älteste angehakte Stand die Basis, wie bei Snapshots.
+- **Namen abnehmen** macht aus dem Release wieder einen gewöhnlichen Snapshot; der Snapshot bleibt.
+- **Löschen** fragt nach dem Namen: Tippen Sie ihn genau ein, dann wird der Knopf aktiv. Die Liste **Gespeicherte Snapshots** löscht nie ein Release. Der neueste Snapshot lässt sich nicht löschen, auch nicht als Release; nehmen Sie stattdessen den Namen ab.
+- **Auf der Konsole** nimmt `codeskimr change --base release:v2.3.0` (und `compare`) ein Release als älteren Stand, wie `tag:`, `commit:` und `branch:`. Agenten geben `since: "release:v2.3.0"` an `impact_of_diff`. Releases benennen und löschen können Agenten nicht.
+
 ### Die Datei verkleinern
 
 Gelöschte Snapshots lassen freien Platz in der Datei, den die nächsten Scans wieder nutzen. Die Datei selbst wird aber nicht kleiner.
