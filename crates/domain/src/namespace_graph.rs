@@ -660,6 +660,34 @@ mod tests {
     }
 
     #[test]
+    fn a_real_namespace_wins_over_the_shortened_form_of_a_module() {
+        let graph = graph_of(
+            &[
+                (1, SymbolKind::Module, "crates::x::src::main"),
+                (2, SymbolKind::Namespace, "crates::x::inner"),
+                (3, SymbolKind::Module, "crates::x::src::inner"),
+                (4, SymbolKind::Function, "crates::x::inner::f"),
+                (5, SymbolKind::Function, "crates::x::start"),
+                (6, SymbolKind::Function, "crates::y::other"),
+            ],
+            [
+                (SymbolId::new(4), SymbolId::new(6)),
+                (SymbolId::new(5), SymbolId::new(6)),
+            ],
+        );
+        let owners = graph.owners();
+        let name = |at: Option<usize>| at.map(|at| graph.namespaces[at].name.as_str());
+        assert_eq!(
+            name(owners.owner_of("crates::x::inner::f")),
+            Some("crates::x::inner")
+        );
+        assert_eq!(
+            name(owners.owner_of("crates::x::start")),
+            Some("crates::x::src::main")
+        );
+    }
+
+    #[test]
     fn a_namespace_counts_the_files_that_hold_its_types() {
         let graph = graph_with_files(
             &[

@@ -21,7 +21,7 @@ ADR 0052 decides that the module symbol of a Rust file keeps the whole path of t
 
 ## Addendum, 24 December 2026
 
-The first version left the root files out (`lib.rs`, `main.rs`, `mod.rs`), so on the self scan with rc.7 `(root)` still held 473 files, among them `lib.rs`, `consts.rs` and `tests/common/mod.rs`. The lookup now also tries the shortened prefix with a root file name behind it (`crates::x` finds `crates::x::src::lib`, `crates::mcp::tests::common` finds `crates::mcp::tests::common::mod`). The constant `ROOT_FILE_SEGMENTS` holds the three names (ADR 0052). Only names that had no owner are affected, as before.
+The first version left the root files out (`lib.rs`, `main.rs`, `mod.rs`), so on the self scan with rc.7 `(root)` still held 473 files, among them `lib.rs`, `consts.rs` and `tests/common/mod.rs`. The lookup now also tries the shortened prefix with a root file name behind it (`crates::x` finds `crates::x::src::lib`, `crates::mcp::tests::common` finds `crates::mcp::tests::common::mod`). The constant `ROOT_FILE_SEGMENTS` holds the three names (ADR 0052). The shortened prefix is also tried with `src` put behind it (`crates::x` finds `crates::x::src::lib`), because the crate root has no folder after it. A real namespace still wins: the longest prefix that is a known name is taken first, the second search only runs when there is none. Measured with a throwaway test (release build): 20 000 names without an owner, each with six segments, take about 0.22 s together, some 11 microseconds a name; names that have an owner do not pay it. Only names that had no owner are affected, as before.
 
 ## Consequences
 
