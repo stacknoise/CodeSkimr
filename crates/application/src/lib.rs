@@ -42,6 +42,7 @@ pub mod mcp_usage;
 pub mod metrics;
 pub mod module_places;
 pub mod module_report;
+pub mod name_migration;
 pub mod path_reach;
 pub mod path_search;
 mod pattern_structural;

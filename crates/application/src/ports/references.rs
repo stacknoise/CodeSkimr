@@ -81,6 +81,15 @@ pub struct ReferencePlace {
 /// Every certain reference of a snapshot, one after the other, so that a rule can look at them
 /// without holding millions of them (adapter: `codeskimr_storage`).
 pub trait ReferencePlaces: Send + Sync {
+    /// The naming rules the snapshot was scanned with; a store that does not record them says
+    /// none (ADR 0036).
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn naming_rules(&self, _snapshot: SnapshotId) -> Result<Option<String>, CodedError> {
+        Ok(None)
+    }
+
     /// Hands each certain reference that is not of kind `test` and does not match several
     /// symbols (the filter of the layer graph) to `visit`.
     ///

@@ -36,6 +36,7 @@ mod integrity;
 mod load_cache_tests;
 mod migrate;
 mod module_names;
+mod name_carry_over;
 mod outline;
 mod pending;
 mod possible_graph;

@@ -216,6 +216,11 @@ impl ProjectDb {
 }
 
 impl ReferencePlaces for ProjectDb {
+    fn naming_rules(&self, snapshot: SnapshotId) -> Result<Option<String>, CodedError> {
+        self.read(|conn| crate::module_names::naming_rules(conn, column_int(snapshot.get())?))
+            .map_err(CodedError::from)
+    }
+
     fn file_links(&self, snapshot: SnapshotId) -> Result<Vec<FileEdge>, CodedError> {
         self.read(|conn| file_links(conn, snapshot))
             .map_err(CodedError::from)
