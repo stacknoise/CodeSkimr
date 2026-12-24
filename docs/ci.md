@@ -32,7 +32,7 @@ As soon as `web/package.json` appears, the job fails on purpose until it is wire
 
 ## Run time and queue (December 2026)
 
-The runners are shared by all open pull requests, so the minutes of the longest jobs (`test`, `e2e`) set how long a pull request waits. Measures that shorten them: `[profile.dev.package."*"] opt-level = 2` in `Cargo.toml` (libraries of others optimised in test builds), three Playwright workers in `e2e` (one server and one data folder per worker), and `pr-title` in its own workflow, so editing a title or description no longer restarts the run. More jobs in parallel would not help: the number of concurrent runners is the bottleneck.
+The runners are shared by all open pull requests, so the minutes of the longest jobs (`test`, `e2e`) set how long a pull request waits. Measures that shorten them: `[profile.dev.package."*"] opt-level = 2` in `Cargo.toml` (libraries of others optimised in test builds), two Playwright workers in `e2e` (three were tried: the click on "New" in the helper `openNewForm` timed out once under the load) (one server and one data folder per worker), and `pr-title` in its own workflow, so editing a title or description no longer restarts the run. More jobs in parallel would not help: the number of concurrent runners is the bottleneck.
 
 ## Scheduled runs and the merge queue (ADR 0165)
 

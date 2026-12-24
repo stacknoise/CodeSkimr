@@ -544,13 +544,13 @@ jobs:
           cache-dependency-path: web/package-lock.json
       # The tests start the real server over an in-memory keystore (crates/app/src/e2e.rs) and drive
       # the built UI with Chromium: launch code, token, content security policy, themes.
-      # Three workers share the four cores of the runner (own server and data folder each): the same one
-      # runner, a third of the time, so fewer runner minutes are used and the queue moves faster.
+      # Two workers share the four cores of the runner (own server and data folder each): the same one
+      # runner, in about half the time, so fewer runner minutes are used and the queue moves faster.
       - name: End-to-end tests of the UI
         run: |
           cd web
           npm ci
           npm run build
           npx playwright install --with-deps chromium
-          npm run e2e -- --trace off --workers=3
+          npm run e2e -- --trace off --workers=2
       # Visual tests of every screen in all three themes (blueprint 17.1) come with the screens.
