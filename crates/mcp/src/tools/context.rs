@@ -224,11 +224,7 @@ impl Tools {
         to_json(&Answer {
             snapshot: scope.info.clone(),
             budget: budget.label(),
-            symbol: subject(
-                &self.layering(&scope)?,
-                &detail,
-                (budget, self.parent_of(&scope, &detail)?),
-            ),
+            symbol: self.context_subject(&scope, &detail, budget)?,
             callers,
             dependencies,
             affected_files: files,
@@ -237,6 +233,16 @@ impl Tools {
             preliminary: preliminary_callers || preliminary_files,
             notice: cut.contains(&true).then(|| truncation_notice(items, None)),
         })
+    }
+
+    fn context_subject(
+        &self,
+        scope: &Scope,
+        detail: &SymbolDetail,
+        budget: Budget,
+    ) -> Result<Subject, McpError> {
+        let parent = self.parent_of(scope, detail)?;
+        Ok(subject(&self.layering(scope)?, detail, (budget, parent)))
     }
 
     fn parent_of(&self, scope: &Scope, detail: &SymbolDetail) -> Result<Option<Parent>, McpError> {
