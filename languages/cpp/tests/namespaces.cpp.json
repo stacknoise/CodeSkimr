@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 18,
+      "loc": 22,
       "operands": null,
       "operators": null,
       "symbol": "namespaces.cpp"
@@ -80,9 +80,29 @@
         1
       ],
       "symbol": "free_function"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "Twin"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "Twin::go"
     }
   ],
-  "loc": 18,
+  "loc": 22,
   "references": [
     {
       "at": "19:34",
@@ -99,7 +119,7 @@
       "name": "namespaces.cpp",
       "parent": null,
       "signature": null,
-      "span": "0:0-23:0",
+      "span": "0:0-30:0",
       "static": false,
       "visibility": null
     },
@@ -190,6 +210,26 @@
       "parent": "namespaces.cpp",
       "signature": "int free_function()",
       "span": "22:0-22:33",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "struct",
+      "name": "Twin",
+      "parent": "namespaces.cpp",
+      "signature": null,
+      "span": "25:0-27:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Twin::go",
+      "parent": "Twin",
+      "signature": "int Twin::go() const",
+      "span": "29:0-29:34",
       "static": false,
       "visibility": "public"
     }

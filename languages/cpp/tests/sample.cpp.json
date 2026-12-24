@@ -237,7 +237,7 @@
         0,
         0
       ],
-      "symbol": "::Twin::go"
+      "symbol": "Twin::go"
     }
   ],
   "loc": 34,
@@ -668,7 +668,7 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "::Twin::go",
+      "name": "Twin::go",
       "parent": "sample.cpp",
       "signature": "void Twin::go()",
       "span": "53:0-53:18",

@@ -21,3 +21,10 @@ int Order::total() const { return hidden(); }
 }
 
 int free_function() { return 2; }
+
+// A class in the global scope and a definition of its method outside any namespace.
+struct Twin {
+    int go() const;
+};
+
+int Twin::go() const { return 3; }
