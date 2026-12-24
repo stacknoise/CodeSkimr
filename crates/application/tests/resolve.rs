@@ -1088,6 +1088,19 @@ mod tests {
     }
 
     #[test]
+    fn a_field_without_a_declared_type_does_not_hide_the_method_of_the_same_name() {
+        let (mut table, caller, run, _) = chain_table();
+        // A field `Make` of another class that reports no type (a pack without field types).
+        let holder = table.add(SymbolKind::Class, "Shop.Holder", None, 1);
+        table.add(SymbolKind::Field, "Shop.Holder.Make", Some(holder), 1);
+        let call = chained(
+            occurrence(caller, 2, ReferenceKind::Call, "Run"),
+            &["Make", "Next"],
+        );
+        assert_eq!(targets(&resolve(&table, &[call])), [run]);
+    }
+
+    #[test]
     fn a_field_of_a_type_outside_the_project_leaves_the_members_of_the_project_alone() {
         let (table, caller, _, _) = field_table();
         // `self.name.len()`: `name` is a `String`, not the project type with a `len` method.
