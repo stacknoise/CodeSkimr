@@ -5,7 +5,9 @@ use std::collections::BTreeSet;
 
 use codeskimr_application::access;
 use codeskimr_application::annotations::{AnnotationQuery, annotations};
-use codeskimr_application::ports::{DependencyEdge, DependencyQuery, SymbolDetail, UsageEntry};
+use codeskimr_application::ports::{
+    DependencyEdge, DependencyQuery, SymbolDetail, SymbolKey, UsageEntry,
+};
 use codeskimr_application::root_lookup::Layering;
 use codeskimr_domain::{Direction, Principal, UsageQuery};
 use serde::Serialize;
@@ -70,6 +72,14 @@ impl<T> Section<T> {
     }
 }
 
+/// The symbol that holds the subject, such as the type of a method.
+#[derive(Serialize)]
+struct Parent {
+    id: u64,
+    kind: &'static str,
+    qualified_name: String,
+}
+
 #[derive(Serialize)]
 struct Subject {
     id: u64,
@@ -81,6 +91,8 @@ struct Subject {
     #[serde(skip_serializing_if = "Option::is_none")]
     doc: Option<String>,
     layer: Option<String>,
+    /// Nothing for a symbol on the top level of its file.
+    parent: Option<Parent>,
     /// How many other symbols have the same qualified name; the id tells them apart.
     ambiguous: u32,
 }
@@ -124,7 +136,8 @@ struct Answer {
     notice: Option<CodeReport>,
 }
 
-fn subject(project: &Layering, detail: &SymbolDetail, budget: Budget) -> Subject {
+fn subject(project: &Layering, detail: &SymbolDetail, shown: (Budget, Option<Parent>)) -> Subject {
+    let (budget, parent) = shown;
     let symbol = &detail.symbol;
     Subject {
         id: symbol.id.get(),
@@ -135,6 +148,7 @@ fn subject(project: &Layering, detail: &SymbolDetail, budget: Budget) -> Subject
             .then(|| symbol.doc.clone())
             .flatten(),
         layer: project.layer_of(symbol.qualified_name.as_str()),
+        parent,
         ambiguous: detail.same_name,
     }
 }
@@ -210,7 +224,11 @@ impl Tools {
         to_json(&Answer {
             snapshot: scope.info.clone(),
             budget: budget.label(),
-            symbol: subject(&self.layering(&scope)?, &detail, budget),
+            symbol: subject(
+                &self.layering(&scope)?,
+                &detail,
+                (budget, self.parent_of(&scope, &detail)?),
+            ),
             callers,
             dependencies,
             affected_files: files,
@@ -219,6 +237,20 @@ impl Tools {
             preliminary: preliminary_callers || preliminary_files,
             notice: cut.contains(&true).then(|| truncation_notice(items, None)),
         })
+    }
+
+    fn parent_of(&self, scope: &Scope, detail: &SymbolDetail) -> Result<Option<Parent>, McpError> {
+        let Some(parent) = detail.symbol.parent else {
+            return Ok(None);
+        };
+        let found = self
+            .index()
+            .symbol(scope.snapshot.id, &SymbolKey::Id(parent))?;
+        Ok(found.map(|holder| Parent {
+            id: holder.symbol.id.get(),
+            kind: holder.symbol.kind.label(),
+            qualified_name: holder.symbol.qualified_name.as_str().to_owned(),
+        }))
     }
 
     fn context_callers(
