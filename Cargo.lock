@@ -425,7 +425,7 @@ dependencies = [
 
 [[package]]
 name = "codeskimr"
-version = "1.0.0"
+version = "2.0.0-rc.6"
 dependencies = [
  "blake3",
  "codeskimr_application",
@@ -472,7 +472,7 @@ dependencies = [
 
 [[package]]
 name = "codeskimr_application"
-version = "1.0.0"
+version = "2.0.0-rc.6"
 dependencies = [
  "codeskimr_codes",
  "codeskimr_domain",
@@ -487,7 +487,7 @@ dependencies = [
 
 [[package]]
 name = "codeskimr_bench"
-version = "1.0.0"
+version = "2.0.0-rc.6"
 dependencies = [
  "codeskimr_domain",
  "criterion",
@@ -499,7 +499,7 @@ dependencies = [
 
 [[package]]
 name = "codeskimr_cli"
-version = "1.0.0"
+version = "2.0.0-rc.6"
 dependencies = [
  "clap",
  "codeskimr_application",
@@ -514,7 +514,7 @@ dependencies = [
 
 [[package]]
 name = "codeskimr_codegen"
-version = "1.0.0"
+version = "2.0.0-rc.6"
 dependencies = [
  "serde",
  "toml",
@@ -522,14 +522,14 @@ dependencies = [
 
 [[package]]
 name = "codeskimr_codes"
-version = "1.0.0"
+version = "2.0.0-rc.6"
 dependencies = [
  "codeskimr_codegen",
 ]
 
 [[package]]
 name = "codeskimr_container"
-version = "1.0.0"
+version = "2.0.0-rc.6"
 dependencies = [
  "codeskimr_application",
  "codeskimr_codes",
@@ -547,7 +547,7 @@ dependencies = [
 
 [[package]]
 name = "codeskimr_domain"
-version = "1.0.0"
+version = "2.0.0-rc.6"
 dependencies = [
  "codeskimr_codes",
  "regex",
@@ -555,14 +555,14 @@ dependencies = [
 
 [[package]]
 name = "codeskimr_egress"
-version = "1.0.0"
+version = "2.0.0-rc.6"
 dependencies = [
  "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "codeskimr_explain_ai"
-version = "1.0.0"
+version = "2.0.0-rc.6"
 dependencies = [
  "codeskimr_application",
  "codeskimr_codes",
@@ -576,7 +576,7 @@ dependencies = [
 
 [[package]]
 name = "codeskimr_fsguard"
-version = "1.0.0"
+version = "2.0.0-rc.6"
 dependencies = [
  "libc",
  "tempfile",
@@ -585,7 +585,7 @@ dependencies = [
 
 [[package]]
 name = "codeskimr_grammar_abap"
-version = "1.0.0"
+version = "2.0.0-rc.6"
 dependencies = [
  "blake3",
  "cc",
@@ -595,7 +595,7 @@ dependencies = [
 
 [[package]]
 name = "codeskimr_i18n"
-version = "1.0.0"
+version = "2.0.0-rc.6"
 dependencies = [
  "codeskimr_codegen",
  "codeskimr_codes",
@@ -607,7 +607,7 @@ dependencies = [
 
 [[package]]
 name = "codeskimr_indexer"
-version = "1.0.0"
+version = "2.0.0-rc.6"
 dependencies = [
  "codeskimr_application",
  "codeskimr_codes",
@@ -624,7 +624,7 @@ dependencies = [
 
 [[package]]
 name = "codeskimr_mcp"
-version = "1.0.0"
+version = "2.0.0-rc.6"
 dependencies = [
  "codeskimr_application",
  "codeskimr_codes",
@@ -639,7 +639,7 @@ dependencies = [
 
 [[package]]
 name = "codeskimr_parsing"
-version = "1.0.0"
+version = "2.0.0-rc.6"
 dependencies = [
  "blake3",
  "codeskimr_application",
@@ -675,7 +675,7 @@ dependencies = [
 
 [[package]]
 name = "codeskimr_scip"
-version = "1.0.0"
+version = "2.0.0-rc.6"
 dependencies = [
  "codeskimr_application",
  "codeskimr_codes",
@@ -687,7 +687,7 @@ dependencies = [
 
 [[package]]
 name = "codeskimr_screens"
-version = "1.0.0"
+version = "2.0.0-rc.6"
 dependencies = [
  "codeskimr_application",
  "codeskimr_codes",
@@ -699,7 +699,7 @@ dependencies = [
 
 [[package]]
 name = "codeskimr_secrets"
-version = "1.0.0"
+version = "2.0.0-rc.6"
 dependencies = [
  "apple-native-keyring-store",
  "codeskimr_application",
@@ -722,7 +722,7 @@ dependencies = [
 
 [[package]]
 name = "codeskimr_server"
-version = "1.0.0"
+version = "2.0.0-rc.6"
 dependencies = [
  "axum",
  "blake3",
@@ -747,11 +747,11 @@ dependencies = [
 
 [[package]]
 name = "codeskimr_shared"
-version = "1.0.0"
+version = "2.0.0-rc.6"
 
 [[package]]
 name = "codeskimr_source"
-version = "1.0.0"
+version = "2.0.0-rc.6"
 dependencies = [
  "blake3",
  "codeskimr_application",
@@ -773,7 +773,7 @@ dependencies = [
 
 [[package]]
 name = "codeskimr_storage"
-version = "1.0.0"
+version = "2.0.0-rc.6"
 dependencies = [
  "blake3",
  "codeskimr_application",
