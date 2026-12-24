@@ -919,7 +919,8 @@ impl<'a> Importer<'a> {
             return false;
         }
         let Some(before) = before.filter(|one| one.kind != DescriptorKind::Namespace) else {
-            return in_namespaces(symbol, namespaces);
+            let file = self.paths.get(&symbol.file).copied().unwrap_or_default();
+            return in_namespaces(symbol, file, namespaces);
         };
         symbol
             .parent
