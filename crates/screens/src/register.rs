@@ -36,6 +36,7 @@ use crate::git_history::{GitHistoryClear, GitHistoryGet, GitHistorySet};
 use crate::git_history_file::GitHistoryFile;
 use crate::git_history_import::{GitHistoryImport, GitImportPorts};
 use crate::git_history_symbols::GitHistorySymbols;
+use crate::git_history_ticket_symbols::GitHistoryTicketSymbols;
 use crate::git_history_tickets::{GitHistoryTicket, GitHistoryTickets};
 use crate::groups::{AddGroup, AddSubProjects, ProjectsGroups};
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
@@ -218,11 +219,12 @@ fn register_git_history<S>(
     clock: Arc<dyn Clock>,
 ) -> Result<(), CodedError>
 where
-    S: ProjectRepository + GitHistoryStore + 'static,
+    S: ProjectRepository + GitHistoryStore + CodeIndex + 'static,
 {
     let ports = Arc::new(GitHistoryPorts {
         projects: store.clone(),
         store: store.clone(),
+        index: store.clone(),
         clock,
     });
     add_git_commands!(
@@ -234,6 +236,7 @@ where
         GitHistorySymbols,
         GitHistoryTickets,
         GitHistoryTicket,
+        GitHistoryTicketSymbols,
         GitHistoryClear
     );
     Ok(())

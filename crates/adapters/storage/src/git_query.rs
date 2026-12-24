@@ -3,7 +3,7 @@
 
 use codeskimr_domain::{
     ChangedLines, CommitHash, StoredAuthor, StoredChange, StoredCommit, StoredFileCommit,
-    StoredTicket,
+    StoredTicket, StoredTicketRanges,
 };
 use rusqlite::{Connection, Row, params};
 
@@ -191,6 +191,42 @@ fn changes_of(conn: &Connection, hash: &str) -> StorageResult<Vec<StoredChange>>
         });
     }
     Ok(changes)
+}
+
+/// The changed lines of the files of the commits that name `ticket`, the newest commit first, at
+/// most `limit` entries.
+pub(crate) fn ticket_ranges(
+    conn: &Connection,
+    ticket: &str,
+    limit: u32,
+) -> StorageResult<Vec<StoredTicketRanges>> {
+    let mut statement = conn.prepare_cached(sql::GIT_TICKET_RANGES)?;
+    let rows = statement.query_map(params![ticket, i64::from(limit)], |row| {
+        let cols = Cols::new(row);
+        Ok(RawRanges {
+            path: cols.take()?,
+            commit: cols.take()?,
+            ranges: cols.take()?,
+        })
+    })?;
+    rows.map(|row| row?.stored()).collect()
+}
+
+/// The columns of one row of the lines of a ticket, as stored.
+struct RawRanges {
+    path: String,
+    commit: String,
+    ranges: String,
+}
+
+impl RawRanges {
+    fn stored(self) -> StorageResult<StoredTicketRanges> {
+        Ok(StoredTicketRanges {
+            path: self.path,
+            commit: CommitHash::new(self.commit)?,
+            ranges: ChangedLines::parse_list(&self.ranges),
+        })
+    }
 }
 
 #[cfg(test)]

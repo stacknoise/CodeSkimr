@@ -391,6 +391,7 @@ impl GitHistoryStore for SqliteStore {
         fn git_tickets(&self, project: ProjectId, limit: u32) -> Result<Vec<StoredTicket>, CodedError>;
         fn git_commits_without_ticket(&self, project: ProjectId) -> Result<u64, CodedError>;
         fn git_ticket_commits(&self, project: ProjectId, ticket: &str, limit: u32) -> Result<Vec<StoredCommit>, CodedError>;
+        fn git_ticket_ranges(&self, project: ProjectId, ticket: &str, limit: u32) -> Result<Vec<codeskimr_domain::StoredTicketRanges>, CodedError>;
     }
 }
 

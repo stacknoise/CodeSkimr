@@ -155,10 +155,15 @@ fn the_commits_of_a_file_are_empty_while_the_history_is_off_and_a_bad_path_is_re
 /// Switches the Git history of project `id` on and stores one commit of `src/a.rs` by a named
 /// author.
 fn with_one_commit(fixture: &Fixture, id: u64) {
+    let change = codeskimr_domain::GitFileChange::path_only("src/a.rs".to_owned());
+    with_commit_of(fixture, id, change);
+}
+
+/// Switches the Git history of project `id` on and stores one commit, "fix #5" by a named author,
+/// that made `change`.
+fn with_commit_of(fixture: &Fixture, id: u64, change: codeskimr_domain::GitFileChange) {
     use codeskimr_application::ports::GitHistoryStore;
-    use codeskimr_domain::{
-        CommitHash, GitCommitRead, GitFileChange, GitHistorySettings, ProjectId,
-    };
+    use codeskimr_domain::{CommitHash, GitCommitRead, GitHistorySettings, ProjectId};
 
     let store = codeskimr_storage::SqliteStore::open(
         &fixture.locations.database(),
@@ -177,7 +182,7 @@ fn with_one_commit(fixture: &Fixture, id: u64) {
         author_email: "canary@example.org".to_owned(),
         author_name: "Canary Person".to_owned(),
         subject: "fix #5".to_owned(),
-        files: vec![GitFileChange::path_only("src/a.rs".to_owned())],
+        files: vec![change],
     };
     store.import_git_commits(project, &[commit]).unwrap();
 }
@@ -301,4 +306,113 @@ fn the_history_of_symbols_is_empty_while_off_and_holds_no_author_while_on() {
     assert_eq!(fixture.call("git_history.symbols", bad), Err("PRJ-117"));
     let unknown = json!({ "project": 999, "path": "a", "symbols": [] });
     assert_eq!(fixture.call("git_history.symbols", unknown), Err("PRJ-201"));
+}
+
+#[test]
+fn the_symbols_of_a_ticket_are_the_ones_whose_lines_its_commits_changed() {
+    use codeskimr_domain::{ChangedLines, GitFileChange};
+
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    let input = json!({ "project": id, "ticket": "#5" });
+    let off = fixture
+        .call("git_history.ticket_symbols", input.clone())
+        .unwrap();
+    assert_eq!(off["enabled"], false);
+    let line_of_add = ChangedLines::new(5, 5).unwrap();
+    let change = GitFileChange {
+        path: "Calculator.cs".to_owned(),
+        added: 1,
+        removed: 1,
+        ranges: vec![line_of_add],
+    };
+    with_commit_of(&fixture, id, change);
+    let on = fixture.call("git_history.ticket_symbols", input).unwrap();
+    assert_eq!(on["enabled"], true);
+    assert_eq!(on["scanned"], true);
+    let names = symbol_names(&on);
+    assert_eq!(
+        names,
+        ["Demo.Calculator.Add"],
+        "the type is not listed again"
+    );
+    assert_eq!(on["symbols"][0]["commits"], 1);
+    assert_eq!(on["symbols"][0]["path"], "Calculator.cs");
+    let text = on.to_string();
+    assert!(!text.contains("Canary") && !text.contains("canary@") && !text.contains("P-"));
+}
+
+#[test]
+fn the_symbols_of_a_bad_ticket_or_an_unknown_project_are_refused() {
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    let bad = json!({ "project": id, "ticket": "a b" });
+    assert_eq!(
+        fixture.call("git_history.ticket_symbols", bad),
+        Err("PRJ-118")
+    );
+    let unknown = json!({ "project": 999, "ticket": "#5" });
+    assert_eq!(
+        fixture.call("git_history.ticket_symbols", unknown),
+        Err("PRJ-201")
+    );
+}
+
+#[test]
+fn the_symbols_of_a_ticket_leave_out_every_container_of_a_touched_member() {
+    use codeskimr_domain::{ChangedLines, GitFileChange};
+
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    let change = GitFileChange {
+        path: "Calculator.cs".to_owned(),
+        added: 9,
+        removed: 0,
+        ranges: vec![ChangedLines::new(1, 9).unwrap()],
+    };
+    with_commit_of(&fixture, id, change);
+    let on = fixture
+        .call(
+            "git_history.ticket_symbols",
+            json!({ "project": id, "ticket": "#5" }),
+        )
+        .unwrap();
+    let names = symbol_names(&on);
+    assert_eq!(names, ["Demo.Calculator.Add"]);
+    assert_eq!(on["more"], false);
+}
+
+#[test]
+fn a_project_without_a_scan_has_no_symbols_of_a_ticket_and_says_so() {
+    use codeskimr_domain::{ChangedLines, GitFileChange};
+
+    let fixture = Fixture::installed(None);
+    let id = 7;
+    fixture.registered(id);
+    let change = GitFileChange {
+        path: "Calculator.cs".to_owned(),
+        added: 1,
+        removed: 0,
+        ranges: vec![ChangedLines::new(5, 5).unwrap()],
+    };
+    with_commit_of(&fixture, id, change);
+    let on = fixture
+        .call(
+            "git_history.ticket_symbols",
+            json!({ "project": id, "ticket": "#5" }),
+        )
+        .unwrap();
+    assert_eq!(on["enabled"], true);
+    assert_eq!(on["scanned"], false);
+    assert_eq!(on["symbols"].as_array().map(Vec::len), Some(0));
+}
+
+/// The names of the symbols in an answer of `git_history.ticket_symbols`.
+fn symbol_names(answer: &serde_json::Value) -> Vec<&str> {
+    answer["symbols"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|symbol| symbol["name"].as_str().unwrap())
+        .collect()
 }

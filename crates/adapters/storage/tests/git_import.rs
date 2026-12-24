@@ -376,3 +376,26 @@ fn deleting_the_history_keeps_the_ticket_settings() {
     store.clear_git_history(PROJECT).unwrap();
     assert_eq!(store.git_ticket_settings(PROJECT).unwrap(), own);
 }
+
+#[test]
+fn the_lines_of_a_ticket_come_per_commit_and_file_without_the_files_of_unknown_lines() {
+    let db = TempDb::new();
+    let store = open(&db, AuthorDisplay::Name);
+    let lines = vec![ChangedLines::new(3, 8).unwrap()];
+    let known = touching(1, "fix #12", lines.clone());
+    let unknown = touching(2, "again #12", Vec::new());
+    let other = touching(3, "elsewhere #13", lines.clone());
+    store
+        .import_git_commits(PROJECT, &[known, unknown, other])
+        .unwrap();
+
+    let found = store.git_ticket_ranges(PROJECT, "#12", 10).unwrap();
+    assert_eq!(found.len(), 1, "only the file whose lines are known");
+    assert_eq!(found[0].path, "src/shared.rs");
+    assert_eq!(found[0].ranges, lines);
+    assert_eq!(store.git_ticket_ranges(PROJECT, "#12", 0).unwrap().len(), 0);
+    assert_eq!(
+        store.git_ticket_ranges(PROJECT, "#99", 10).unwrap().len(),
+        0
+    );
+}

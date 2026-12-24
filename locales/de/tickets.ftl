@@ -27,3 +27,12 @@ tickets-open-tickets = Tickets
 tickets-search-label = Tickets durchsuchen
 tickets-search-placeholder = Ticketnummer, zum Beispiel 412
 tickets-search-none = Kein Ticket passt zur Suche.
+tickets-symbols-title = Symbole zu { $ticket }
+tickets-symbols-none = Kein Symbol gefunden. Die Zeilen der Commits liegen in keinem Symbol des neuesten Scans.
+tickets-symbols-not-scanned = Es gibt noch keinen Scan, aus dem Symbole genommen werden könnten.
+tickets-symbols-more = Es gibt weitere Symbole, die hier nicht stehen.
+tickets-symbols-note = Die Zuordnung läuft über die Zeilen der Commits. Verschobene Zeilen können falsch zugeordnet sein.
+tickets-symbol-commits = { $count ->
+    [one] 1 Commit
+   *[other] { $count } Commits
+}

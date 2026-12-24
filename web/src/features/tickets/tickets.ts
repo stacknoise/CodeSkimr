@@ -96,25 +96,20 @@ const [chosen, choose] = createSignal<string | null>(null);
 export const chosenTicket = chosen;
 export const chooseTicket = choose;
 
-/** The commits that name the chosen ticket, read again for another ticket. `undefined` while
- * they are read or while no ticket is chosen. */
-export function createTicketCommits() {
+/** What is read for the chosen ticket with `call`, read again for another ticket. `undefined`
+ * while it is read or while no ticket is chosen. */
+function createForChosen<Value>(
+  call: (asked: { project: number; ticket: string }) => Promise<Value>,
+) {
   const [read] = createResource(
     () => {
       const project = activeProject();
       const ticket = chosen();
       return project === null || ticket === null ? null : { project, ticket };
     },
-    (asked) =>
-      attempt(keyOf(asked.project, asked.ticket), async () => {
-        const answer = await runCommand<{ commits: TicketCommit[] }>(TICKET_COMMAND.ticket, {
-          ...asked,
-          limit: TICKET_READ_LIMIT,
-        });
-        return answer.commits;
-      }),
+    (asked) => attempt(keyOf(asked.project, asked.ticket), () => call(asked)),
   );
-  return (): Read<TicketCommit[]> | undefined => {
+  return (): Read<Value> | undefined => {
     const found = read.latest;
     const project = activeProject();
     const ticket = chosen();
@@ -122,4 +117,65 @@ export function createTicketCommits() {
       ? found
       : undefined;
   };
+}
+
+/** The commits that name the chosen ticket. */
+export function createTicketCommits() {
+  return createForChosen(async (asked) => {
+    const answer = await runCommand<{ commits: TicketCommit[] }>(TICKET_COMMAND.ticket, {
+      ...asked,
+      limit: TICKET_READ_LIMIT,
+    });
+    return answer.commits;
+  });
+}
+
+/** A symbol of the newest scan whose lines commits of the ticket changed. */
+export interface TicketSymbol {
+  path: string;
+  name: string;
+  kind: string;
+  firstLine: number;
+  lastLine: number;
+  /** How many commits of the ticket touched its lines. */
+  commits: number;
+}
+
+/** The symbols of the chosen ticket: what to show, or why there is nothing. */
+export interface TicketSymbols {
+  /** Whether the project has a scan to take symbols from. */
+  scanned: boolean;
+  symbols: TicketSymbol[];
+  /** Whether more files or symbols exist than were answered. */
+  more: boolean;
+}
+
+/** The symbols whose lines the commits of the chosen ticket changed (an approximation over lines). */
+export function createTicketSymbols() {
+  return createForChosen(async (asked): Promise<TicketSymbols> => {
+    const answer = await runCommand<{
+      scanned: boolean;
+      more: boolean;
+      symbols: {
+        path: string;
+        name: string;
+        kind: string;
+        first_line: number;
+        last_line: number;
+        commits: number;
+      }[];
+    }>(TICKET_COMMAND.symbols, asked);
+    return {
+      scanned: answer.scanned,
+      more: answer.more,
+      symbols: answer.symbols.map((symbol) => ({
+        path: symbol.path,
+        name: symbol.name,
+        kind: symbol.kind,
+        firstLine: symbol.first_line,
+        lastLine: symbol.last_line,
+        commits: symbol.commits,
+      })),
+    };
+  });
 }

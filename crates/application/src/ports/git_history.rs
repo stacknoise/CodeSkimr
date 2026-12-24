@@ -2,7 +2,7 @@
 
 use codeskimr_domain::{
     GitCommitRead, GitHistoryCounts, GitHistorySettings, GitTicketSettings, ProjectId,
-    StoredCommit, StoredFileCommit, StoredTicket,
+    StoredCommit, StoredFileCommit, StoredTicket, StoredTicketRanges,
 };
 
 use crate::error::CodedError;
@@ -114,6 +114,18 @@ pub trait GitHistoryStore: Send + Sync {
         ticket: &str,
         limit: u32,
     ) -> Result<Vec<StoredCommit>, CodedError>;
+
+    /// The lines that the stored commits naming `ticket` changed, one entry for each commit and
+    /// file whose lines are known, the newest commit first, at most `limit` entries.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
+    fn git_ticket_ranges(
+        &self,
+        project: ProjectId,
+        ticket: &str,
+        limit: u32,
+    ) -> Result<Vec<StoredTicketRanges>, CodedError>;
 }
 
 /// How a reading of the history ended.

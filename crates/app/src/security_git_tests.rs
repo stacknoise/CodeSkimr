@@ -58,12 +58,13 @@ fn traffic(
             "symbols": [{ "id": 1, "first_line": 1, "last_line": 1 }],
         });
         let ticket = json!({ "project": 1, "ticket": format!("#{TICKET}") });
-        let calls: [(&str, &Value); 5] = [
+        let calls: [(&str, &Value); 6] = [
             ("git_history.get", &json!({ "project": 1 })),
             ("git_history.file", &file),
             ("git_history.tickets", &json!({ "project": 1 })),
             ("git_history.ticket", &ticket),
             ("git_history.symbols", &symbols),
+            ("git_history.ticket_symbols", &ticket),
         ];
         for (id, input) in calls {
             answers.push(command(url, Some(token), id, input));
@@ -74,8 +75,15 @@ fn traffic(
     }
 }
 
-/// What each of the five calls must show, so that every variant of a call is a real control.
-const MARKERS: [&str; 5] = ["\"enabled\":true", KEPT, KEPT, KEPT, "\"months\""];
+/// What each of the six calls must show, so that every variant of a call is a real control.
+const MARKERS: [&str; 6] = [
+    "\"enabled\":true",
+    KEPT,
+    KEPT,
+    KEPT,
+    "\"months\"",
+    "\"scanned\":true",
+];
 
 /// Runs the traffic and checks that every call was answered with its marker, in all three
 /// variants (token, no token, wrong token). The first answer is the one of `projects.add`.

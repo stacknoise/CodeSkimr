@@ -117,6 +117,17 @@ pub struct StoredChange {
     pub removed: u32,
 }
 
+/// The lines one commit of a ticket changed in one file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredTicketRanges {
+    /// The path of the file.
+    pub path: String,
+    /// The commit.
+    pub commit: CommitHash,
+    /// The changed lines of the file after the commit; never empty.
+    pub ranges: Vec<ChangedLines>,
+}
+
 /// A stored commit with the files it changed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StoredCommit {

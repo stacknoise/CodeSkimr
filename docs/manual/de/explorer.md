@@ -290,6 +290,7 @@ Ist der Git-Verlauf für das Projekt eingeschaltet und gelesen ([Projekte und Sc
 - Der Autor erscheint so, wie es der Reiter „Git-Verlauf“ des Projekts einstellt: als Name, Kürzel oder Pseudonym. REST, MCP und die Konsole zeigen nie Namen, es sei denn, das Projekt erlaubt es ausdrücklich.
 - Der Bildschirm „Tickets“ nennt je Nummer den Betreff des ältesten Commits als Titel, wie viele Commits, Dateien und Personen dazugehören und wann der letzte Commit war. Bei Personen steht nur die Zahl, nie ein Name; zeigt das Projekt keine Autoren, steht dort ein Strich. Am Ende der Liste steht die Zahl der Commits ohne Ticketnummer.
 - Im Bildschirm „Tickets“ schränkt das Suchfeld die Liste auf Nummern ein, die den Text enthalten. Ein Klick auf eine Nummer zeigt die Commits mit dieser Nummer. Der Knopf „12 im Tracker öffnen“ erscheint nur, wenn das Projekt eine Link-Vorlage hat, und öffnet die Adresse in einem neuen Fenster.
+- Unter den Commits einer gewählten Nummer nennt der Abschnitt „Symbole zu 12“ die Symbole des neuesten Scans, deren Zeilen diese Commits geändert haben, mit Art, Datei, Zeilen und der Zahl der Commits. Ein Typ, dessen Mitglied schon in der Liste steht, kommt nicht noch einmal vor.
 
 ![Der Abschnitt „Git-Verlauf“ im Seitenpanel des Explorers](../../screenshots/git-history/git-history-symbol-petrol.png)
 
@@ -312,6 +313,7 @@ Sie sortieren die Mitglieder von `Calculator` nach „Änd. 12 M.“. `Add` steh
 ### Grenzen
 
 - Je Datei werden die 500 neuesten Commits ausgewertet. Bei sehr oft geänderten Dateien sind die Zahlen deshalb etwas zu niedrig.
+- Die Symbole zu einer Nummer sind eine Näherung über die Zeilen: Zeilen, die seit dem Commit verschoben wurden, ordnet das Programm falsch zu. Es nennt höchstens 200 Dateien und 500 Symbole.
 - Die Spalten erscheinen erst, wenn die Antwort da ist; solange der Verlauf aus ist oder die Abfrage scheitert, bleibt die Tabelle ohne sie.
 
 ## Fußzeile
