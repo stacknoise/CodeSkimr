@@ -5,7 +5,7 @@ import { createTableColumns } from "../../shared/table/columns";
 import { createSorting } from "../../shared/table/createSorting";
 import { SortedTable } from "../../shared/table/SortedTable";
 import { BareButton } from "../../shared/ui/Button";
-import { Select } from "../../shared/ui/Select";
+import { ChoiceSelect, type ChoiceOption } from "../../shared/ui/ChoiceSelect";
 import { TextInput } from "../../shared/ui/TextInput";
 import { ListFailure } from "../explorer/ListFailure";
 import { MS_PER_SECOND } from "../projects/consts";
@@ -210,24 +210,12 @@ function narrowed(rows: readonly TicketRow[], query: string, months: number | nu
   return rows.filter((row) => row.ticket.toLowerCase().includes(wanted) && row.last >= oldest);
 }
 
-/** The dropdown that narrows the list to the tickets named within the last months. */
-function Period(props: { value: string; onChange: (value: string) => void }) {
-  return (
-    <label class={styles.period}>
-      {t(I18N_KEYS.TICKETS_PERIOD_LABEL)}
-      <Select value={props.value} onChange={(event) => props.onChange(event.currentTarget.value)}>
-        {/* dropdown-order: "all" first, then the periods from short to long */}
-        <For each={TICKET_PERIODS}>
-          {(months) => (
-            <option value={months === null ? TICKET_PERIOD_ALL : String(months)}>
-              {months === null
-                ? t(I18N_KEYS.TICKETS_PERIOD_ALL)
-                : t(I18N_KEYS.TICKETS_PERIOD_MONTHS, { count: months })}
-            </option>
-          )}
-        </For>
-      </Select>
-    </label>
+/** The choices of the period, "all" first and then from short to long. */
+function periodOptions(): ChoiceOption<string>[] {
+  return TICKET_PERIODS.map((months) =>
+    months === null
+      ? { id: TICKET_PERIOD_ALL, text: t(I18N_KEYS.TICKETS_PERIOD_ALL) }
+      : { id: String(months), text: t(I18N_KEYS.TICKETS_PERIOD_MONTHS, { count: months }) },
   );
 }
 
@@ -246,7 +234,13 @@ function Listed(props: { found: TicketList }) {
     <>
       <div class={styles.filters}>
         <Search query={query()} onQuery={setQuery} />
-        <Period value={period()} onChange={setPeriod} />
+        <ChoiceSelect
+          ordered
+          label={t(I18N_KEYS.TICKETS_PERIOD_LABEL)}
+          options={periodOptions()}
+          value={period()}
+          onChange={setPeriod}
+        />
       </div>
       <Show
         when={rows().length > 0}
