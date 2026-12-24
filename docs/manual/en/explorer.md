@@ -289,7 +289,7 @@ Open a type in the explorer. If the history is on, the table of the members has 
 - The columns can be switched on and off with the gear, like all columns.
 - The author appears as the tab "Git history" of the project sets it: as a name, initials or a pseudonym. REST, MCP and the console never show names unless the project allows it expressly.
 - The screen "Tickets" names for each number the subject of the oldest commit as its title, how many commits, files and people belong to it, and when the last commit was. For people only the number is shown, never a name; if the project shows no authors, a dash stands there. At the end of the list stands the number of commits without a ticket number.
-- On the screen "Tickets", the search field narrows the list to the numbers that hold the text. A click on a number leads to the commits with that number. The button "Open 12 in the tracker" appears only if the project has a link template, and opens the address in a new window.
+- On the screen "Tickets", the search field narrows the list to the numbers that hold the text; the dropdown "Period" shows only tickets whose last commit is not older than that (1, 3 or 12 months of 30 days). A click on a number leads to the commits with that number. The button "Open 12 in the tracker" appears only if the project has a link template, and opens the address in a new window.
 - Below the commits of a chosen number, the section "Symbols of 12" names the symbols of the newest scan whose lines these commits changed, with kind, file, lines and the number of commits. A type whose member is in the list already is not listed again.
 
 ![The section "Git history" in the side panel of the explorer](../../screenshots/git-history/git-history-symbol-petrol.png)

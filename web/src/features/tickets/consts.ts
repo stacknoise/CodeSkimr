@@ -34,6 +34,14 @@ export const TICKET_COLUMNS = [
   { id: TICKET_COLUMN.authors, label: I18N_KEYS.TICKETS_COL_AUTHORS, number: true },
 ] as const;
 
+/** The periods the list can be narrowed to, in months of 30 days; `null` is no limit. A ticket is
+ * in a period if its newest commit is in it. */
+export const TICKET_PERIODS: readonly (number | null)[] = [null, 1, 3, 12];
+/** The key of the period that no limit stands for in the dropdown. */
+export const TICKET_PERIOD_ALL = "all";
+/** Seconds in a month of 30 days. */
+export const TICKET_MONTH_SECONDS = 2_592_000;
+
 /** The mark in front of a ticket number such as `#412`, which a link does not carry. */
 export const TICKET_HASH = "#";
 /** The place of the ticket in a link template. */

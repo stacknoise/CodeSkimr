@@ -5,15 +5,20 @@ import { createTableColumns } from "../../shared/table/columns";
 import { createSorting } from "../../shared/table/createSorting";
 import { SortedTable } from "../../shared/table/SortedTable";
 import { BareButton } from "../../shared/ui/Button";
+import { ChoiceSelect, type ChoiceOption } from "../../shared/ui/ChoiceSelect";
 import { TextInput } from "../../shared/ui/TextInput";
 import { ListFailure } from "../explorer/ListFailure";
+import { MS_PER_SECOND } from "../projects/consts";
 import { ago, count } from "../projects/format";
 import {
   TICKET_AUTHOR_SEPARATOR,
   TICKET_COLUMN,
   TICKET_COLUMNS,
   TICKET_HASH_SHOWN,
+  TICKET_MONTH_SECONDS,
   TICKET_NO_VALUE,
+  TICKET_PERIOD_ALL,
+  TICKET_PERIODS,
   TICKETS_SORT_KEY,
   TICKETS_TABLE_KEY,
 } from "./consts";
@@ -196,19 +201,47 @@ function Note(props: { link: string }) {
   );
 }
 
-/** The tickets whose number holds the text of the search, without regard to case. */
-function narrowed(rows: readonly TicketRow[], query: string): TicketRow[] {
+/** The tickets whose number holds the text of the search, without regard to case, and whose newest
+ * commit is not older than `months` months (`null`: any age). */
+function narrowed(rows: readonly TicketRow[], query: string, months: number | null): TicketRow[] {
   const wanted = query.trim().toLowerCase();
-  return rows.filter((row) => row.ticket.toLowerCase().includes(wanted));
+  const oldest =
+    months === null ? -Infinity : Date.now() / MS_PER_SECOND - months * TICKET_MONTH_SECONDS;
+  return rows.filter((row) => row.ticket.toLowerCase().includes(wanted) && row.last >= oldest);
+}
+
+/** The choices of the period, "all" first and then from short to long. */
+function periodOptions(): ChoiceOption<string>[] {
+  return TICKET_PERIODS.map((months) =>
+    months === null
+      ? { id: TICKET_PERIOD_ALL, text: t(I18N_KEYS.TICKETS_PERIOD_ALL) }
+      : { id: String(months), text: t(I18N_KEYS.TICKETS_PERIOD_MONTHS, { count: months }) },
+  );
 }
 
 /** The search, the list of the tickets and the commits of the chosen one. */
 function Listed(props: { found: TicketList }) {
   const [query, setQuery] = createSignal("");
-  const rows = createMemo(() => narrowed(props.found.tickets, query()));
+  const [period, setPeriod] = createSignal(TICKET_PERIOD_ALL);
+  const rows = createMemo(() =>
+    narrowed(
+      props.found.tickets,
+      query(),
+      period() === TICKET_PERIOD_ALL ? null : Number(period()),
+    ),
+  );
   return (
     <>
-      <Search query={query()} onQuery={setQuery} />
+      <div class={styles.filters}>
+        <Search query={query()} onQuery={setQuery} />
+        <ChoiceSelect
+          ordered
+          label={t(I18N_KEYS.TICKETS_PERIOD_LABEL)}
+          options={periodOptions()}
+          value={period()}
+          onChange={setPeriod}
+        />
+      </div>
       <Show
         when={rows().length > 0}
         fallback={<p class={styles.note}>{t(I18N_KEYS.TICKETS_SEARCH_NONE)}</p>}
