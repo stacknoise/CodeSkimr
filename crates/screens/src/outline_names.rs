@@ -56,11 +56,12 @@ pub fn in_package(node: &OutlineNode, folders: &[LanguageId]) -> bool {
     folders.contains(&node.language)
 }
 
-/// The name a layer owns a node by: a module is owned by what its members are named after
-/// (ADR 0287), which is its own name where the names inside it start with it.
+/// The name a layer owns a node by: a module whose members are named differently from the module
+/// is owned by what its members are named after (ADR 0287), unless the file of the module names
+/// it (a file module has no such members); any other node by its own name.
 fn owner_name(node: &OutlineNode) -> &str {
     match (node.kind, node.member_scope.as_deref()) {
-        (SymbolKind::Module, Some(scope)) => scope,
+        (SymbolKind::Module, Some(scope)) if !node.named_by_file => scope,
         _ => node.qualified_name.as_str(),
     }
 }
