@@ -405,6 +405,10 @@ pub const ID_HASH_ROTATION: u32 = 5;
 /// the hash tables read the bottom ones.
 pub const ID_HASH_FINISH_ROTATION: u32 = 26;
 
+/// The signature of a field that the build generates from a name in markup (ADR 0294): it belongs
+/// to the class that the markup names, by its qualified name.
+pub const GENERATED_FIELD_SIGNATURE: &str = "generated from markup";
+
 /// Label of the origin of a symbol that level 1 read from the syntax tree.
 pub const ORIGIN_SYNTAX: &str = "syntax";
 /// Label of the origin of a symbol that level 2 created from an index (ADR 0055).

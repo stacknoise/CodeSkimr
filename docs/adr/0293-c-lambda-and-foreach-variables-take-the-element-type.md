@@ -1,6 +1,6 @@
 # 0293 – C# lambda and foreach variables take the element type of their collection
 
-Status: proposed (issue #2233; extends ADR 0286, which left this case open; the product owner asked on 2026-12-24 to take it on). Label `blueprint-change`: new captures in the C# pack and a new rule in the scope handling of the parser.
+Status: accepted (issue #2233; accepted by the product owner on 2026-12-24; extends ADR 0286, which left this case open; the product owner asked on 2026-12-24 to take it on). Label `blueprint-change`: new captures in the C# pack and a new rule in the scope handling of the parser.
 
 ## Context
 
