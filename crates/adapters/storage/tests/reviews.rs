@@ -183,7 +183,7 @@ fn a_scope_needs_a_target_that_is_newer_than_the_base() {
         let err = store.create_review(&bad).unwrap_err();
         assert_eq!(code_of(&err), "RVW-101");
     }
-    assert!(store.reviews(project()).unwrap().is_empty());
+    assert_eq!(store.reviews(project()).unwrap(), Vec::new());
 }
 
 #[test]
@@ -244,7 +244,7 @@ fn deleting_a_review_deletes_its_items_and_frees_its_name() {
         .review
         .id;
     store.delete_review(project(), id).unwrap();
-    assert!(store.reviews(project()).unwrap().is_empty());
+    assert_eq!(store.reviews(project()).unwrap(), Vec::new());
     let err = store.delete_review(project(), id).unwrap_err();
     assert_eq!(code_of(&err), "RVW-201");
     assert!(store.create_review(&new_review("Gone", vec![])).is_ok());
