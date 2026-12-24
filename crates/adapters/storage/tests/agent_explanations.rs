@@ -14,7 +14,7 @@ use codeskimr_domain::{
     Visibility,
 };
 use codeskimr_storage::ProjectDb;
-use common::{PROJECT, data, file, header, registered_store, symbol};
+use common::{PROJECT, bytes_of_file, data, file, header, registered_store, symbol};
 
 const FIRST: u64 = 10;
 const SECOND: u64 = 20;
@@ -332,15 +332,6 @@ fn a_second_agent_that_reports_the_same_name_replaces_the_text() {
         store.kept(PROJECT, &total).unwrap().unwrap().text,
         "Other agent."
     );
-}
-
-/// Every byte of the database file and of its log.
-fn bytes_of_file(path: &std::path::Path) -> Vec<u8> {
-    let mut all = std::fs::read(path).unwrap_or_default();
-    let mut log = path.as_os_str().to_owned();
-    log.push("-wal");
-    all.extend(std::fs::read(std::path::PathBuf::from(log)).unwrap_or_default());
-    all
 }
 
 fn holds(bytes: &[u8], text: &str) -> bool {

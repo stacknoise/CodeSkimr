@@ -10,7 +10,9 @@ use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{ProjectId, SnapshotId, SymbolOrigin, Timestamp};
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
-use crate::codec::{Cols, column_int, id_from, json_labels, json_list, label_from, small_from};
+use crate::codec::{
+    Cols, column_int, id_from, json_labels, json_list, label_from, small_from, two_numbers,
+};
 use crate::consts::{AGENT_STATE_CURRENT, AGENT_STATE_MISSING, AGENT_STATE_OUTDATED};
 use crate::error::{StorageError, StorageResult};
 use crate::sql;
@@ -56,21 +58,35 @@ struct CandidateRow {
 impl CandidateRow {
     // codeskimr: allow CHK-102 maps the columns of a candidate row into its fields
     fn read(cols: &Cols<'_>) -> rusqlite::Result<Self> {
+        let id = cols.take()?;
+        let kind = cols.take()?;
+        let name = cols.take()?;
+        let path = cols.take()?;
+        let first_line = cols.take()?;
+        let last_line = cols.take()?;
+        let hash = cols.take()?;
+        let state = cols.take()?;
+        let text = cols.take()?;
+        let note = cols.take()?;
+        let kept_hash = cols.take()?;
+        let client = cols.take()?;
+        let revision = cols.take()?;
+        let written = cols.take()?;
         Ok(Self {
-            id: cols.take()?,
-            kind: cols.take()?,
-            name: cols.take()?,
-            path: cols.take()?,
-            first_line: cols.take()?,
-            last_line: cols.take()?,
-            hash: cols.take()?,
-            state: cols.take()?,
-            text: cols.take()?,
-            note: cols.take()?,
-            kept_hash: cols.take()?,
-            client: cols.take()?,
-            revision: cols.take()?,
-            written: cols.take()?,
+            id,
+            kind,
+            name,
+            path,
+            first_line,
+            last_line,
+            hash,
+            state,
+            text,
+            note,
+            kept_hash,
+            client,
+            revision,
+            written,
         })
     }
 
@@ -277,10 +293,7 @@ fn read_counts(conn: &Connection, filters: &Filters) -> StorageResult<StateCount
             filters.prefix,
             filters.kinds
         ],
-        |row| {
-            let cols = Cols::new(row);
-            Ok((cols.take::<i64>()?, cols.take::<i64>()?))
-        },
+        two_numbers,
     )?;
     for sum in sums {
         let (state, number) = sum?;
@@ -322,13 +335,12 @@ impl AgentExplanationStore for ProjectDb {
                     ],
                     |row| {
                         let cols = Cols::new(row);
-                        Ok((
-                            cols.take()?,
-                            cols.take()?,
-                            cols.take()?,
-                            cols.take()?,
-                            cols.take()?,
-                        ))
+                        let qualified_name = cols.take()?;
+                        let path = cols.take()?;
+                        let signature = cols.take()?;
+                        let kind = cols.take()?;
+                        let content_hash = cols.take()?;
+                        Ok((qualified_name, path, signature, kind, content_hash))
                     },
                 )
                 .optional()?;
