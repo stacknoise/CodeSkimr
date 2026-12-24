@@ -1,6 +1,10 @@
 # CodeSkimr's own layers (blueprint 4.2, ADR 0031), outermost first. The first layer that owns a
 # qualified name wins; names are module paths of this repository. `may_use` lists the layers a
-# layer may depend on (ADR 0054, blueprint 4.2).
+# layer may depend on (ADR 0054, blueprint 4.2). `level` only draws the layers (ADR 0280): layers
+# with the same number share a row (`i18n` and `driven adapters` do not use each other, nor do
+# `egress` and `codes`, nor `shared` and `codegen`); `"side"` puts a layer in the side lane beside
+# the rows (the frontend, the tools and the sample files are not part of the Rust layering).
+# `level` changes no rule.
 
 # The generated ABAP grammar (`crates/adapters/grammar_abap/vendor`: C code of the parser) is not
 # our code: it would add syntax errors, long functions and 10 000 lines of C to every self scan
@@ -10,36 +14,43 @@ excluded_folders = ["bin", "obj", ".git", ".claude", "node_modules", "target", "
 
 [[layers]]
 name = "app"
+level = 1
 namespaces = ["crates::app"]
 
 [[layers]]
 name = "driving adapters"
+level = 2
 namespaces = ["crates::server", "crates::cli", "crates::mcp"]
 may_use = ["screens", "application", "domain", "codes", "shared", "i18n"]
 
 # The commands of the pages (ADR 0213): reads ports, knows no adapter.
 [[layers]]
 name = "screens"
+level = 3
 namespaces = ["crates::screens"]
 may_use = ["application", "domain", "codes", "shared", "i18n"]
 
 [[layers]]
 name = "i18n"
+level = 4
 namespaces = ["crates::adapters::i18n"]
 may_use = ["codes", "shared", "codegen"]
 
 [[layers]]
 name = "driven adapters"
+level = 4
 namespaces = ["crates::adapters"]
 may_use = ["application", "domain", "codes", "shared", "egress"]
 
 [[layers]]
 name = "application"
+level = 5
 namespaces = ["crates::application"]
 may_use = ["domain", "codes", "shared"]
 
 [[layers]]
 name = "domain"
+level = 6
 namespaces = ["crates::domain"]
 may_use = ["codes", "shared"]
 
@@ -48,17 +59,20 @@ may_use = ["codes", "shared"]
 # driven adapters use it, and `tools/ci/check_architecture.py` holds the rule for `container` alone.
 [[layers]]
 name = "egress"
+level = 7
 namespaces = ["crates::egress"]
 may_use = []
 
 [[layers]]
 name = "codes"
+level = 7
 namespaces = ["crates::codes"]
 may_use = ["codegen"]
 
 # Technical constants that several crates share (ADR 0224): the lowest layer, no outgoing edges.
 [[layers]]
 name = "shared"
+level = 8
 namespaces = ["crates::shared"]
 may_use = []
 
@@ -75,6 +89,7 @@ test_patterns = ["crates/app/src/e2e.rs", "crates/app/src/oauth_stub.rs"]
 # (`codegen` is the one exception, see above).
 [[layers]]
 name = "frontend"
+level = "side"
 namespaces = ["web"]
 may_use = []
 
@@ -83,11 +98,13 @@ may_use = []
 # first, because the first layer that owns a name wins over `tools`.
 [[layers]]
 name = "codegen"
+level = 8
 namespaces = ["tools::codegen"]
 may_use = []
 
 [[layers]]
 name = "tools"
+level = "side"
 namespaces = [
     "tools::bench", "tools::lints", "tools.abaplint-scip", "tools.acceptance", "tools.accuracy",
     "tools.agent-bench", "tools.ci", "tools.manual", "tools.release", "tools.third_party", "main",
@@ -95,6 +112,7 @@ namespaces = [
 
 [[layers]]
 name = "examples"
+level = "side"
 # The plain names (`metrics`, `refs`, `slots`, `shop`, `counting`, `mapping`) are the packages of
 # the Go and Kotlin test samples in `languages/*/tests`; a layer names namespaces, not folders.
 namespaces = [

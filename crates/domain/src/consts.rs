@@ -76,6 +76,9 @@ pub const ROOT_MODULE_NAME: &str = "(root)";
 /// The folder that a Rust module name keeps and the names inside the module leave out (ADR 0052).
 pub const SOURCE_FOLDER_SEGMENT: &str = "src";
 
+/// The file names that stand for their folder in a Rust module name (ADR 0052).
+pub const ROOT_FILE_SEGMENTS: [&str; 3] = ["lib", "main", "mod"];
+
 /// The answer of a name lookup that only tells whether a name was found, not which one.
 pub const FOUND_NAME: &str = "found";
 

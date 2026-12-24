@@ -6,7 +6,8 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use crate::consts::{
-    FOUND_NAME, MODULE_NAME_SEPARATOR, NAME_SEPARATOR, ROOT_MODULE_NAME, SOURCE_FOLDER_SEGMENT,
+    FOUND_NAME, MODULE_NAME_SEPARATOR, NAME_SEPARATOR, ROOT_FILE_SEGMENTS, ROOT_MODULE_NAME,
+    SOURCE_FOLDER_SEGMENT,
 };
 use crate::qualified_name::QualifiedName;
 use crate::symbol::{SymbolId, SymbolKind};
@@ -268,21 +269,28 @@ fn enclosing_by<'a>(name: &str, found: &dyn Fn(&str) -> Option<&'a str>) -> Opti
 }
 
 /// The known name that `prefix` is the shortened form of: the module of a Rust file keeps the
-/// `src` folder in its name, while the symbols in the file do not (ADR 0052).
+/// `src` folder in its name, while the symbols in the file do not, and a root file (`lib`, `main`,
+/// `mod`) stands for its folder (ADR 0052, ADR 0282).
 fn with_source_folder<'a>(
     prefix: &str,
     found: &dyn Fn(&str) -> Option<&'a str>,
 ) -> Option<&'a str> {
-    let mut cuts: Vec<usize> = prefix
+    let mut places: Vec<usize> = prefix
         .match_indices(MODULE_NAME_SEPARATOR)
         .map(|(position, _)| position)
         .collect();
-    cuts.sort_unstable();
-    cuts.iter().find_map(|&cut| {
-        let (head, tail) = prefix.split_at(cut);
-        found(&format!(
-            "{head}{MODULE_NAME_SEPARATOR}{SOURCE_FOLDER_SEGMENT}{tail}"
-        ))
+    places.sort_unstable();
+    places.push(prefix.len());
+    let bases = std::iter::once(prefix.to_owned()).chain(places.iter().map(|&at| {
+        let (head, tail) = prefix.split_at(at);
+        format!("{head}{MODULE_NAME_SEPARATOR}{SOURCE_FOLDER_SEGMENT}{tail}")
+    }));
+    bases.into_iter().find_map(|base| {
+        let roots = ROOT_FILE_SEGMENTS
+            .iter()
+            .map(|root| format!("{base}{MODULE_NAME_SEPARATOR}{root}"));
+        let named = (base != prefix).then_some(base.clone());
+        named.into_iter().chain(roots).find_map(|name| found(&name))
     })
 }
 
@@ -621,6 +629,34 @@ mod tests {
         assert!(!owners.is_root(marked));
         assert!(!graph.root_lookup().is_root(marked));
         assert!(owners.is_root("crates::adapters::other::unrelated"));
+    }
+
+    #[test]
+    fn the_symbols_of_a_root_file_belong_to_the_module_of_the_file() {
+        let graph = graph_of(
+            &[
+                (1, SymbolKind::Module, "crates::x::src::lib"),
+                (2, SymbolKind::Module, "crates::x::tests::common::mod"),
+                (3, SymbolKind::Function, "crates::x::run"),
+                (4, SymbolKind::Function, "crates::x::tests::common::build"),
+                (5, SymbolKind::Function, "crates::y::other"),
+            ],
+            [
+                (SymbolId::new(3), SymbolId::new(5)),
+                (SymbolId::new(4), SymbolId::new(5)),
+            ],
+        );
+        let owners = graph.owners();
+        let name = |at: Option<usize>| at.map(|at| graph.namespaces[at].name.as_str());
+        assert_eq!(
+            name(owners.owner_of("crates::x::run")),
+            Some("crates::x::src::lib")
+        );
+        assert_eq!(
+            name(owners.owner_of("crates::x::tests::common::build")),
+            Some("crates::x::tests::common::mod")
+        );
+        assert!(owners.is_root("crates::y::other"));
     }
 
     #[test]

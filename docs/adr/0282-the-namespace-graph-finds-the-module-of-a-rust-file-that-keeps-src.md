@@ -19,6 +19,10 @@ ADR 0052 decides that the module symbol of a Rust file keeps the whole path of t
 3. **No new symbols and no full scan.** The names in the database stay; the graph is computed again on the next read.
 4. **The segment is a constant** (`SOURCE_FOLDER_SEGMENT`). Only Rust sets `skip_path_segments`; another language that does later extends the rule through the pack key instead of the constant.
 
+## Addendum, 24 December 2026
+
+The first version left the root files out (`lib.rs`, `main.rs`, `mod.rs`), so on the self scan with rc.7 `(root)` still held 473 files, among them `lib.rs`, `consts.rs` and `tests/common/mod.rs`. The lookup now also tries the shortened prefix with a root file name behind it (`crates::x` finds `crates::x::src::lib`, `crates::mcp::tests::common` finds `crates::mcp::tests::common::mod`). The constant `ROOT_FILE_SEGMENTS` holds the three names (ADR 0052). Only names that had no owner are affected, as before.
+
 ## Consequences
 
 - The Rust test files and the helpers `tests/common/mod.rs` leave `(root)` and show in the layer of their crate; the cycle through `(root)` and the layer counts of the self scan change accordingly. The numbers go into the release notes of the next candidate.
