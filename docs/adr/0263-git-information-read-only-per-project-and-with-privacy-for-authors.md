@@ -80,3 +80,32 @@ Status of this addendum: accepted (Anton, 2026-12-24, by card).
 - Files without symbols take part (text, SQL, YAML). A file that was deleted since stays in the pairs, because the store does not know the working tree; it has no type. With a language filter only files of the newest scan count.
 - The answer holds paths and numbers only, so it needs no proof of the UI. Bots and `.git-blame-ignore-revs` are not filtered yet and paths of a subfolder project do not match (issue 2229).
 - Where Git is switched on, the screen shows this view in place of the scan variant (package 4d); the scan variant stays as the fallback.
+
+## Addendum 2026-12-24: knowledge distribution per module (package 5)
+
+Status of this addendum: proposed. Anton chose on 2026-12-24 (by card) to show the persons of a module (mock 125) and not only the bus factor. Label `blueprint-change`, `security-sensitive`. This is the most sensitive package of the concept, so the rules for persons come first.
+
+**Rules for persons (binding for every later change of this screen and its commands).**
+
+- The view judges code, not people. There is no list of persons, no page of one person, no command that takes a person as input, no sort by person and no number that belongs to a person outside of one module. A person appears only as a part of one module: the share of its lines, in the module it is shown for.
+- Authors follow the display of the project and the rule of the main author: the screen (with the proof of the UI) shows the name or what the display says; REST, MCP, the console, exports and the editor extension show the pseudonym only (`P-` and 8 digits), unless the project allows names in exports. The display "Off" shows no person at all; the bus factor and the hints stay.
+- The pseudonym of a person is the same in every module, so that a reader of the pseudonyms can follow a person through the modules. That is the same weakness as the pseudonyms of the commits (ADR 0263, 4); it is accepted, and it is why the command is not offered to agents with names. A project that wants no such link sets the display to "Off".
+- At most five persons are listed for a module, the rest is one line "others" without a name. A person with less than 5 % of the module is part of "others".
+- The hints speak about the module ("only one person", "tight", "main author inactive for 14 months"), never about a person. No hint compares persons.
+
+**Numbers.**
+
+- Module means a namespace of the newest scan, the unit of the screen "Dependencies". The lines of a file belong to the first namespace (in alphabetical order) that holds symbols of the file; files without symbols (text, SQL, YAML) are counted for the folder name of their path with the prefix `(files)`, so no file is lost.
+- The share of a person is the share of the lines of the module at the head that the blame (package 3d, depth of the history) assigns to the person. Lines older than the depth, lines of bots and files whose blame ended at a limit (too big, too slow) count in the denominator and for nobody. The answer says how many files were left out and why.
+- Bus factor: the smallest number of persons whose lines are together more than 50 % of the lines of the module. If lines of nobody are 50 % or more, there is no bus factor (`null`), and the hint says "history too short". "Tight" means a bus factor of 2.
+- "Inactive": the person who holds the most lines of the module made no commit for 14 months. With the standard depth of 12 months no such person can be told; the hint appears only when the depth is longer or "all". The manual says so.
+
+**Work.**
+
+- One reading blames all files of the newest scan that have a language pack and at most `KNOWLEDGE_FILES_MAX` (3000) files, one after the other with the limits of package 3d (10 seconds a file, no more than one blame at a time), as a background job with a cancel (`JobKind::GitKnowledge`). The time is not bounded as a whole, but each step is, and the job shows its progress. It runs only when a person starts it in the UI (`git_history.knowledge_read`, Manage right, proof of the UI) and never as part of a scan.
+- The result is stored as sums per module and person (table `git_knowledge`, one row per module and person, plus one row per module with its lines and files) together with the head and the time; the blames of the single files are not stored for it, so the limit of 2000 stored blames is not touched. "Delete history" empties the tables, and a new head or another depth makes the stored sums "old": the screen shows them as old and offers a new reading.
+- Reading: `git_history.knowledge` (right to read, proof of the UI optional). The answer holds modules with lines, files, the persons as described, main author with share, bus factor and hints, and the state of the stored sums (head, time, old or not, files left out).
+
+**Tests (canary, S-02).** A test repository with a canary name and address: without the display "Name" no name appears in the database file with its WAL, in logs, REST, MCP, console and exports; with the display "Off" the answer holds no person at all; no command accepts a pseudonym as input; the list of a module has at most five persons; the job stops at cancel and at the limit of files, and a file that reached a limit lowers the denominator only.
+
+**Consequences.** The screen (package 5b) is the tab "Knowledge distribution" of the statistics (mock 125) with the notice "Personal data" of the mock; the manual explains the rules above.
