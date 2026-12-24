@@ -12,11 +12,7 @@ use crate::manifest::{ValueForm, ValueNames};
 /// that fits no form holds none.
 #[must_use]
 pub(crate) fn names_of(text: &str, rules: &ValueNames) -> Vec<String> {
-    let value = text
-        .trim()
-        .trim_matches(|c| rules.quotes.contains(&c))
-        .trim();
-    let Some(form) = rules.forms.iter().find(|form| fits(value, form)) else {
+    let Some((value, form)) = form_of(text, rules) else {
         return Vec::new();
     };
     let path = path_of(value, form);
@@ -39,11 +35,7 @@ pub(crate) fn names_of(text: &str, rules: &ValueNames) -> Vec<String> {
 /// nothing but dotted names (no call, no cast, no namespace prefix): then each name is a member of
 /// the type of the name before it (ADR 0284).
 pub(crate) fn is_bound_path(text: &str, rules: &ValueNames) -> bool {
-    let value = text
-        .trim()
-        .trim_matches(|c| rules.quotes.contains(&c))
-        .trim();
-    let Some(form) = rules.forms.iter().find(|form| fits(value, form)) else {
+    let Some((value, form)) = form_of(text, rules) else {
         return false;
     };
     let path = path_of(value, form);
@@ -86,6 +78,16 @@ fn name_of(segment: &str, prefix: Option<&str>) -> Option<String> {
         .filter(|(namespace, _)| is_name(namespace))
         .map_or(segment, |(_, name)| name);
     is_name(name).then(|| name.to_owned())
+}
+
+/// The value of `text` without its quotes and the first form that it is built like.
+fn form_of<'v, 'r>(text: &'v str, rules: &'r ValueNames) -> Option<(&'v str, &'r ValueForm)> {
+    let value = text
+        .trim()
+        .trim_matches(|c| rules.quotes.contains(&c))
+        .trim();
+    let form = rules.forms.iter().find(|form| fits(value, form))?;
+    Some((value, form))
 }
 
 /// Whether `value` is built like `form`: it starts with its `open` and not with any of its
