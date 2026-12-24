@@ -44,6 +44,7 @@ mod placement;
 mod project;
 mod qualified_name;
 mod reference;
+mod release;
 mod remote;
 mod report;
 mod reverse_index;
@@ -149,6 +150,7 @@ pub use project::{
 };
 pub use qualified_name::QualifiedName;
 pub use reference::{Confidence, Reference, ReferenceId, ReferenceKind};
+pub use release::{Release, ReleaseName, ReleaseNote};
 pub use remote::normalised_remote;
 pub use report::{Level2Stage, OutcomeKind, ScanLevel, SkipReason};
 pub use reverse_index::{Direction, Reached, ReverseIndex, Usage, UsageQuery};

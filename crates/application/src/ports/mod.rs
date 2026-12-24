@@ -42,6 +42,7 @@ mod pattern_languages;
 mod project_login;
 mod query;
 mod references;
+mod release;
 mod report;
 mod rescan;
 mod retention;
@@ -140,6 +141,7 @@ pub use query::{
 pub use references::{
     FileEdge, FileOwner, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites,
 };
+pub use release::ReleaseStore;
 pub use report::{
     LanguageLine, LanguageOutcome, LastScan, Level2Report, ReportWrite, ScanReport, ScanReportStore,
 };

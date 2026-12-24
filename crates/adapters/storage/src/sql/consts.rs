@@ -1787,3 +1787,19 @@ pub const GIT_COUPLING_COMMITS: &str = "WITH k AS (SELECT c.hash AS hash, c.comm
         AND language = ?4)) \
     FROM k JOIN git_file_changes f ON f.commit_hash = k.hash \
     ORDER BY k.committed, k.hash, f.path";
+/// Whether a snapshot of a project is kept (not hidden for deletion): snapshot, project.
+pub const SNAPSHOT_KEPT: &str =
+    "SELECT COUNT(*) FROM snapshots WHERE id = ?1 AND project_id = ?2 AND expired = 0";
+/// Names a snapshot and sets its note, `null` takes them off: name, note, snapshot.
+pub const SNAPSHOT_RELEASE_SET: &str =
+    "UPDATE snapshots SET release_name = ?1, release_note = ?2 WHERE id = ?3";
+/// Whether another snapshot of the project has this name: project, name, snapshot.
+pub const RELEASE_NAME_TAKEN: &str = "SELECT COUNT(*) FROM snapshots WHERE project_id = ?1 \
+    AND release_name = ?2 AND expired = 0 AND id <> ?3";
+/// The releases of a project, newest first, with their totals and note: project.
+pub const RELEASES: &str = "SELECT id, commit_hash, created, mode, files, symbols, refs, \
+    release_name, release_note FROM snapshots WHERE project_id = ?1 \
+    AND release_name IS NOT NULL AND expired = 0 ORDER BY id DESC";
+/// The snapshot that has a name: project, name.
+pub const RELEASE_SNAPSHOT: &str = "SELECT id FROM snapshots WHERE project_id = ?1 \
+    AND release_name = ?2 AND expired = 0";
