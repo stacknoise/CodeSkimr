@@ -59,6 +59,10 @@
     font-size: var(--font-size-small);
 }
 
+.link {
+    margin-inline-start: var(--space-8);
+}
+
 .link,
 .tickets {
     margin-top: var(--space-8);

@@ -57,7 +57,7 @@ function Off(props: { project: number }) {
   };
   return (
     <p class={styles.off}>
-      {t(I18N_KEYS.EXPLORER_GIT_OFF)}{" "}
+      {t(I18N_KEYS.EXPLORER_GIT_OFF)}
       <BareButton class={styles.link} onClick={open}>
         {t(I18N_KEYS.EXPLORER_GIT_OFF_OPEN)}
       </BareButton>
