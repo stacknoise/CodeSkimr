@@ -20,6 +20,7 @@ use rusqlite::{Connection, params};
 
 use crate::codec::{Cols, column_int, id_from, id_list, label_from};
 use crate::error::{StorageError, StorageResult};
+use crate::module_names::{listed_name, names_from_packages};
 use crate::references::{certain_ends, load_around};
 use crate::sql;
 
@@ -255,16 +256,26 @@ pub(crate) struct Named {
 
 /// The symbols of a snapshot by name; a statement reads them in one pass.
 pub(crate) fn named_symbols(conn: &Connection, snapshot: i64) -> StorageResult<Vec<Named>> {
+    let from_packages = names_from_packages(conn, snapshot)?;
     let mut prepared = conn.prepare_cached(sql::SYMBOL_PARENTS)?;
     let rows = prepared.query_map(params![snapshot], |row| {
-        <(i64, String, String, Option<i64>, i64)>::try_from(row)
+        <(
+            i64,
+            String,
+            String,
+            Option<i64>,
+            i64,
+            Option<String>,
+            Option<String>,
+        )>::try_from(row)
     })?;
     rows.map(|row| {
-        let (id, name, kind, parent, file) = row?;
+        let (id, name, kind, parent, file, inner, inner_name) = row?;
+        let inner = inner.as_deref().zip(inner_name.as_deref());
         Ok(Named {
             id: SymbolId::new(id_from(id)?),
             kind: label_from(&kind)?,
-            name: QualifiedName::new(name)?,
+            name: QualifiedName::new(listed_name(from_packages, name, inner))?,
             parent: parent.map(id_from).transpose()?.map(SymbolId::new),
             file: id_from(file)?,
         })

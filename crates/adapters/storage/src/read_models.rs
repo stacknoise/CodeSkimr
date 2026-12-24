@@ -16,6 +16,7 @@ use crate::codec::{Cols, column_int, id_from};
 use crate::consts::{EDGE_STEP, REFERENCE_KIND_COLUMN, TYPE_KINDS};
 use crate::cycles::edges_in_cycles;
 use crate::error::StorageResult;
+use crate::module_names::{listed_name, names_from_packages};
 use crate::previous::latest_snapshot_id;
 use crate::references::{id_set, of_snapshot};
 use crate::sql;
@@ -168,14 +169,16 @@ pub(crate) fn layer_of_symbols(
         None
     };
     let owners = graph.as_ref().map(NamespaceGraph::owners);
+    let from_packages = names_from_packages(conn, snapshot)?;
     let mut statement = conn.prepare_cached(sql::SYMBOL_NAMES)?;
     let rows = statement.query_map(params![snapshot], |row| {
-        let cols = Cols::new(row);
-        Ok((cols.take::<i64>()?, cols.take::<String>()?))
+        <(i64, String, Option<String>, Option<String>)>::try_from(row)
     })?;
     let mut found = BTreeMap::new();
     for row in rows {
-        let (id, name) = row?;
+        let (id, name, inner, inner_name) = row?;
+        let inner = inner.as_deref().zip(inner_name.as_deref());
+        let name = listed_name(from_packages, name, inner);
         if let Some(layer) = layer_of(layers, owners.as_ref(), &name) {
             found.insert(id_from(id)?, layer);
         }
