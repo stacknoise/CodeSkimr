@@ -5,7 +5,7 @@
       "loc": 16,
       "operands": null,
       "operators": null,
-      "symbol": "in_file_tests"
+      "symbol": "in_file_tests.cpp"
     },
     {
       "decisions": 0,
@@ -18,7 +18,7 @@
         1,
         1
       ],
-      "symbol": "in_file_tests::production"
+      "symbol": "production"
     },
     {
       "decisions": 0,
@@ -31,7 +31,7 @@
         1,
         1
       ],
-      "symbol": "in_file_tests::TEST"
+      "symbol": "TEST"
     },
     {
       "decisions": 0,
@@ -44,7 +44,7 @@
         0,
         0
       ],
-      "symbol": "in_file_tests::TEST_F"
+      "symbol": "TEST_F"
     },
     {
       "decisions": 0,
@@ -57,7 +57,7 @@
         0,
         0
       ],
-      "symbol": "in_file_tests::BOOST_AUTO_TEST_CASE"
+      "symbol": "BOOST_AUTO_TEST_CASE"
     },
     {
       "decisions": 0,
@@ -70,7 +70,7 @@
         0,
         0
       ],
-      "symbol": "in_file_tests::testimony"
+      "symbol": "testimony"
     },
     {
       "decisions": 0,
@@ -83,7 +83,7 @@
         0,
         0
       ],
-      "symbol": "in_file_tests::TEST_P"
+      "symbol": "TEST_P"
     },
     {
       "decisions": 0,
@@ -96,7 +96,7 @@
         1,
         1
       ],
-      "symbol": "in_file_tests::TEST_ENABLED"
+      "symbol": "TEST_ENABLED"
     },
     {
       "decisions": 0,
@@ -109,63 +109,63 @@
         1,
         1
       ],
-      "symbol": "in_file_tests::TESTED_VALUE"
+      "symbol": "TESTED_VALUE"
     }
   ],
   "loc": 16,
   "references": [
     {
       "at": "2:5",
-      "from": "in_file_tests::TEST",
+      "from": "TEST",
       "kind": "type_use",
       "receiver": null,
       "target": "Suite"
     },
     {
       "at": "2:12",
-      "from": "in_file_tests::TEST",
+      "from": "TEST",
       "kind": "type_use",
       "receiver": null,
       "target": "Adds"
     },
     {
       "at": "3:10",
-      "from": "in_file_tests::TEST",
+      "from": "TEST",
       "kind": "call",
       "receiver": null,
       "target": "production"
     },
     {
       "at": "6:7",
-      "from": "in_file_tests::TEST_F",
+      "from": "TEST_F",
       "kind": "type_use",
       "receiver": null,
       "target": "Fixture"
     },
     {
       "at": "6:16",
-      "from": "in_file_tests::TEST_F",
+      "from": "TEST_F",
       "kind": "type_use",
       "receiver": null,
       "target": "Checks"
     },
     {
       "at": "10:21",
-      "from": "in_file_tests::BOOST_AUTO_TEST_CASE",
+      "from": "BOOST_AUTO_TEST_CASE",
       "kind": "type_use",
       "receiver": null,
       "target": "boost_case"
     },
     {
       "at": "16:7",
-      "from": "in_file_tests::TEST_P",
+      "from": "TEST_P",
       "kind": "type_use",
       "receiver": null,
       "target": "Param"
     },
     {
       "at": "16:14",
-      "from": "in_file_tests::TEST_P",
+      "from": "TEST_P",
       "kind": "type_use",
       "receiver": null,
       "target": "Runs"
@@ -175,7 +175,7 @@
     {
       "doc": null,
       "kind": "module",
-      "name": "in_file_tests",
+      "name": "in_file_tests.cpp",
       "parent": null,
       "signature": null,
       "span": "0:0-23:0",
@@ -185,8 +185,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "in_file_tests::production",
-      "parent": "in_file_tests",
+      "name": "production",
+      "parent": "in_file_tests.cpp",
       "signature": "int production()",
       "span": "0:0-0:30",
       "static": false,
@@ -195,8 +195,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "in_file_tests::TEST",
-      "parent": "in_file_tests",
+      "name": "TEST",
+      "parent": "in_file_tests.cpp",
       "signature": "TEST(Suite, Adds)",
       "span": "2:0-4:1",
       "static": false,
@@ -206,8 +206,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "in_file_tests::TEST_F",
-      "parent": "in_file_tests",
+      "name": "TEST_F",
+      "parent": "in_file_tests.cpp",
       "signature": "TEST_F(Fixture, Checks)",
       "span": "6:0-8:1",
       "static": false,
@@ -217,8 +217,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "in_file_tests::BOOST_AUTO_TEST_CASE",
-      "parent": "in_file_tests",
+      "name": "BOOST_AUTO_TEST_CASE",
+      "parent": "in_file_tests.cpp",
       "signature": "BOOST_AUTO_TEST_CASE(boost_case)",
       "span": "10:0-12:1",
       "static": false,
@@ -228,8 +228,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "in_file_tests::testimony",
-      "parent": "in_file_tests",
+      "name": "testimony",
+      "parent": "in_file_tests.cpp",
       "signature": "void testimony()",
       "span": "14:0-14:19",
       "static": false,
@@ -238,8 +238,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "in_file_tests::TEST_P",
-      "parent": "in_file_tests",
+      "name": "TEST_P",
+      "parent": "in_file_tests.cpp",
       "signature": "TEST_P(Param, Runs)",
       "span": "16:0-18:1",
       "static": false,
@@ -249,8 +249,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "in_file_tests::TEST_ENABLED",
-      "parent": "in_file_tests",
+      "name": "TEST_ENABLED",
+      "parent": "in_file_tests.cpp",
       "signature": "int TEST_ENABLED()",
       "span": "20:0-20:32",
       "static": false,
@@ -259,8 +259,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "in_file_tests::TESTED_VALUE",
-      "parent": "in_file_tests",
+      "name": "TESTED_VALUE",
+      "parent": "in_file_tests.cpp",
       "signature": "int TESTED_VALUE()",
       "span": "22:0-22:32",
       "static": false,

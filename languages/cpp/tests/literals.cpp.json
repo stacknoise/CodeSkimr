@@ -5,7 +5,7 @@
       "loc": 31,
       "operands": null,
       "operators": null,
-      "symbol": "literals"
+      "symbol": "literals.cpp"
     },
     {
       "decisions": 0,
@@ -18,7 +18,7 @@
         2,
         3
       ],
-      "symbol": "literals::clean"
+      "symbol": "clean"
     },
     {
       "decisions": 0,
@@ -31,7 +31,7 @@
         3,
         4
       ],
-      "symbol": "literals::numbers"
+      "symbol": "numbers"
     },
     {
       "decisions": 0,
@@ -44,7 +44,7 @@
         2,
         3
       ],
-      "symbol": "literals::floats"
+      "symbol": "floats"
     },
     {
       "decisions": 0,
@@ -57,7 +57,7 @@
         1,
         1
       ],
-      "symbol": "literals::strings"
+      "symbol": "strings"
     },
     {
       "decisions": 0,
@@ -70,7 +70,7 @@
         1,
         1
       ],
-      "symbol": "literals::blank"
+      "symbol": "blank"
     },
     {
       "decisions": 0,
@@ -83,7 +83,7 @@
         2,
         2
       ],
-      "symbol": "literals::constant"
+      "symbol": "constant"
     },
     {
       "decisions": 0,
@@ -96,42 +96,42 @@
         4,
         4
       ],
-      "symbol": "literals::words"
+      "symbol": "words"
     }
   ],
   "loc": 31,
   "references": [
     {
       "at": "3:11",
-      "from": "literals::clean",
+      "from": "clean",
       "kind": "read",
       "receiver": null,
       "target": "a"
     },
     {
       "at": "7:11",
-      "from": "literals::numbers",
+      "from": "numbers",
       "kind": "read",
       "receiver": null,
       "target": "a"
     },
     {
       "at": "30:11",
-      "from": "literals::constant",
+      "from": "constant",
       "kind": "read",
       "receiver": null,
       "target": "LIMIT"
     },
     {
       "at": "30:19",
-      "from": "literals::constant",
+      "from": "constant",
       "kind": "read",
       "receiver": null,
       "target": "other"
     },
     {
       "at": "35:4",
-      "from": "literals::words",
+      "from": "words",
       "kind": "write",
       "receiver": null,
       "target": "p"
@@ -141,7 +141,7 @@
     {
       "doc": null,
       "kind": "module",
-      "name": "literals",
+      "name": "literals.cpp",
       "parent": null,
       "signature": null,
       "span": "0:0-39:0",
@@ -151,8 +151,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "literals::clean",
-      "parent": "literals",
+      "name": "clean",
+      "parent": "literals.cpp",
       "signature": "int clean(int a)",
       "span": "2:0-4:1",
       "static": false,
@@ -161,8 +161,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "literals::numbers",
-      "parent": "literals",
+      "name": "numbers",
+      "parent": "literals.cpp",
       "signature": "int numbers(int a)",
       "span": "6:0-8:1",
       "static": false,
@@ -171,8 +171,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "literals::floats",
-      "parent": "literals",
+      "name": "floats",
+      "parent": "literals.cpp",
       "signature": "double floats(void)",
       "span": "10:0-12:1",
       "static": false,
@@ -181,8 +181,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "literals::strings",
-      "parent": "literals",
+      "name": "strings",
+      "parent": "literals.cpp",
       "signature": "const char *strings(void)",
       "span": "14:0-19:1",
       "static": false,
@@ -191,8 +191,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "literals::blank",
-      "parent": "literals",
+      "name": "blank",
+      "parent": "literals.cpp",
       "signature": "char *blank(void)",
       "span": "21:0-25:1",
       "static": false,
@@ -201,8 +201,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "literals::constant",
-      "parent": "literals",
+      "name": "constant",
+      "parent": "literals.cpp",
       "signature": "int constant(void)",
       "span": "27:0-31:1",
       "static": false,
@@ -211,8 +211,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "literals::words",
-      "parent": "literals",
+      "name": "words",
+      "parent": "literals.cpp",
       "signature": "int words()",
       "span": "33:0-38:1",
       "static": false,

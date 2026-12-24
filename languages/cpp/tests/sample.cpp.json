@@ -5,21 +5,21 @@
       "loc": 34,
       "operands": null,
       "operators": null,
-      "symbol": "sample"
+      "symbol": "sample.cpp"
     },
     {
       "decisions": null,
       "loc": 30,
       "operands": null,
       "operators": null,
-      "symbol": "sample::shop"
+      "symbol": "shop"
     },
     {
       "decisions": null,
       "loc": 12,
       "operands": null,
       "operators": null,
-      "symbol": "sample::shop::Order"
+      "symbol": "shop::Order"
     },
     {
       "decisions": 0,
@@ -32,7 +32,7 @@
         0,
         0
       ],
-      "symbol": "sample::shop::Order::Order"
+      "symbol": "shop::Order::Order"
     },
     {
       "decisions": 1,
@@ -45,7 +45,7 @@
         4,
         4
       ],
-      "symbol": "sample::shop::Order::total"
+      "symbol": "shop::Order::total"
     },
     {
       "decisions": 0,
@@ -58,7 +58,7 @@
         0,
         0
       ],
-      "symbol": "sample::shop::Order::~Order"
+      "symbol": "shop::Order::~Order"
     },
     {
       "decisions": 0,
@@ -71,7 +71,7 @@
         1,
         1
       ],
-      "symbol": "sample::shop::Order::self"
+      "symbol": "shop::Order::self"
     },
     {
       "decisions": 0,
@@ -84,7 +84,7 @@
         3,
         3
       ],
-      "symbol": "sample::shop::Order::operator=="
+      "symbol": "shop::Order::operator=="
     },
     {
       "decisions": 0,
@@ -97,21 +97,21 @@
         0,
         0
       ],
-      "symbol": "sample::shop::Order::tm"
+      "symbol": "shop::Order::tm"
     },
     {
       "decisions": null,
       "loc": 1,
       "operands": null,
       "operators": null,
-      "symbol": "sample::shop::Item"
+      "symbol": "shop::Item"
     },
     {
       "decisions": null,
       "loc": 1,
       "operands": null,
       "operators": null,
-      "symbol": "sample::shop::Kind"
+      "symbol": "shop::Kind"
     },
     {
       "decisions": 1,
@@ -124,7 +124,7 @@
         3,
         3
       ],
-      "symbol": "sample::shop::Order::add"
+      "symbol": "shop::Order::add"
     },
     {
       "decisions": 0,
@@ -137,14 +137,14 @@
         1,
         1
       ],
-      "symbol": "sample::shop::Order::make"
+      "symbol": "shop::Order::make"
     },
     {
       "decisions": null,
       "loc": 1,
       "operands": null,
       "operators": null,
-      "symbol": "sample::shop::Box"
+      "symbol": "shop::Box"
     },
     {
       "decisions": 0,
@@ -157,14 +157,14 @@
         2,
         2
       ],
-      "symbol": "sample::shop::Box::get"
+      "symbol": "shop::Box::get"
     },
     {
       "decisions": null,
       "loc": 1,
       "operands": null,
       "operators": null,
-      "symbol": "sample::shop::Other"
+      "symbol": "shop::Other"
     },
     {
       "decisions": 0,
@@ -177,7 +177,7 @@
         0,
         0
       ],
-      "symbol": "sample::shop::Other::add"
+      "symbol": "shop::Other::add"
     },
     {
       "decisions": 1,
@@ -190,7 +190,7 @@
         5,
         6
       ],
-      "symbol": "sample::shop::price"
+      "symbol": "shop::price"
     },
     {
       "decisions": 0,
@@ -203,28 +203,28 @@
         2,
         2
       ],
-      "symbol": "sample::shop::twice"
+      "symbol": "shop::twice"
     },
     {
       "decisions": null,
       "loc": 1,
       "operands": null,
       "operators": null,
-      "symbol": "sample::shop::Twin"
+      "symbol": "shop::Twin"
     },
     {
       "decisions": null,
       "loc": 3,
       "operands": null,
       "operators": null,
-      "symbol": "sample::other"
+      "symbol": "other"
     },
     {
       "decisions": null,
       "loc": 1,
       "operands": null,
       "operators": null,
-      "symbol": "sample::other::Twin"
+      "symbol": "other::Twin"
     },
     {
       "decisions": 0,
@@ -237,168 +237,168 @@
         0,
         0
       ],
-      "symbol": "sample::Twin::go"
+      "symbol": "::Twin::go"
     }
   ],
   "loc": 34,
   "references": [
     {
       "at": "5:24",
-      "from": "sample::shop::Order::Order",
+      "from": "shop::Order::Order",
       "kind": "read",
       "receiver": null,
       "target": "id"
     },
     {
       "at": "6:31",
-      "from": "sample::shop::Order::total",
+      "from": "shop::Order::total",
       "kind": "read",
       "receiver": null,
       "target": "id_"
     },
     {
       "at": "6:41",
-      "from": "sample::shop::Order::total",
+      "from": "shop::Order::total",
       "kind": "read",
       "receiver": null,
       "target": "id_"
     },
     {
       "at": "9:4",
-      "from": "sample::shop::Order::self",
+      "from": "shop::Order::self",
       "kind": "type_use",
       "receiver": null,
       "target": "Order"
     },
     {
       "at": "10:26",
-      "from": "sample::shop::Order::operator==",
+      "from": "shop::Order::operator==",
       "kind": "type_use",
       "receiver": null,
       "target": "Order"
     },
     {
       "at": "10:51",
-      "from": "sample::shop::Order::operator==",
+      "from": "shop::Order::operator==",
       "kind": "read",
       "receiver": null,
       "target": "id_"
     },
     {
       "at": "10:58",
-      "from": "sample::shop::Order::operator==",
+      "from": "shop::Order::operator==",
       "kind": "read",
       "receiver": null,
       "target": "o"
     },
     {
       "at": "10:60",
-      "from": "sample::shop::Order::operator==",
+      "from": "shop::Order::operator==",
       "kind": "read",
       "receiver": null,
       "target": "id_"
     },
     {
       "at": "11:34",
-      "from": "sample::shop::Order::tm",
+      "from": "shop::Order::tm",
       "kind": "type_use",
       "receiver": null,
       "target": "T"
     },
     {
       "at": "21:11",
-      "from": "sample::shop::Order::add",
+      "from": "shop::Order::add",
       "kind": "read",
       "receiver": null,
       "target": "x"
     },
     {
       "at": "21:20",
-      "from": "sample::shop::Order::add",
+      "from": "shop::Order::add",
       "kind": "write",
       "receiver": null,
       "target": "x"
     },
     {
       "at": "24:0",
-      "from": "sample::shop::Order::make",
+      "from": "shop::Order::make",
       "kind": "type_use",
       "receiver": null,
       "target": "Order"
     },
     {
       "at": "26:35",
-      "from": "sample::shop::Box",
+      "from": "shop::Box",
       "kind": "type_use",
       "receiver": null,
       "target": "T"
     },
     {
       "at": "28:22",
-      "from": "sample::shop::Box::get",
+      "from": "shop::Box::get",
       "kind": "type_use",
       "receiver": null,
       "target": "T"
     },
     {
       "at": "28:28",
-      "from": "sample::shop::Box::get",
+      "from": "shop::Box::get",
       "kind": "type_use",
       "receiver": null,
       "target": "T"
     },
     {
       "at": "28:47",
-      "from": "sample::shop::Box::get",
+      "from": "shop::Box::get",
       "kind": "call",
       "receiver": null,
       "target": "T"
     },
     {
       "at": "34:16",
-      "from": "sample::shop::price",
+      "from": "shop::price",
       "kind": "type_use",
       "receiver": null,
       "target": "Order"
     },
     {
       "at": "35:17",
-      "from": "sample::shop::price",
+      "from": "shop::price",
       "kind": "read",
       "receiver": null,
       "target": "o"
     },
     {
       "at": "35:19",
-      "from": "sample::shop::price",
+      "from": "shop::price",
       "kind": "call",
       "receiver": null,
       "target": "total"
     },
     {
       "at": "39:0",
-      "from": "sample::shop::twice",
+      "from": "shop::twice",
       "kind": "type_use",
       "receiver": null,
       "target": "T"
     },
     {
       "at": "39:8",
-      "from": "sample::shop::twice",
+      "from": "shop::twice",
       "kind": "type_use",
       "receiver": null,
       "target": "T"
     },
     {
       "at": "39:22",
-      "from": "sample::shop::twice",
+      "from": "shop::twice",
       "kind": "read",
       "receiver": null,
       "target": "v"
     },
     {
       "at": "39:26",
-      "from": "sample::shop::twice",
+      "from": "shop::twice",
       "kind": "read",
       "receiver": null,
       "target": "v"
@@ -408,7 +408,7 @@
     {
       "doc": null,
       "kind": "module",
-      "name": "sample",
+      "name": "sample.cpp",
       "parent": null,
       "signature": null,
       "span": "0:0-54:0",
@@ -418,8 +418,8 @@
     {
       "doc": null,
       "kind": "namespace",
-      "name": "sample::shop",
-      "parent": "sample",
+      "name": "shop",
+      "parent": "sample.cpp",
       "signature": null,
       "span": "0:0-45:1",
       "static": false,
@@ -428,8 +428,8 @@
     {
       "doc": null,
       "kind": "class",
-      "name": "sample::shop::Order",
-      "parent": "sample::shop",
+      "name": "shop::Order",
+      "parent": "shop",
       "signature": null,
       "span": "3:0-14:1",
       "static": false,
@@ -438,8 +438,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "sample::shop::Order::Order",
-      "parent": "sample::shop::Order",
+      "name": "shop::Order::Order",
+      "parent": "shop::Order",
       "signature": "Order(int id) : id_(id)",
       "span": "5:4-5:30",
       "static": false,
@@ -448,8 +448,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "sample::shop::Order::total",
-      "parent": "sample::shop::Order",
+      "name": "shop::Order::total",
+      "parent": "shop::Order",
       "signature": "int total() const",
       "span": "6:4-6:51",
       "static": false,
@@ -458,8 +458,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "sample::shop::Order::~Order",
-      "parent": "sample::shop::Order",
+      "name": "shop::Order::~Order",
+      "parent": "shop::Order",
       "signature": "~Order()",
       "span": "8:4-8:15",
       "static": false,
@@ -468,8 +468,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "sample::shop::Order::self",
-      "parent": "sample::shop::Order",
+      "name": "shop::Order::self",
+      "parent": "shop::Order",
       "signature": "Order* self()",
       "span": "9:4-9:34",
       "static": false,
@@ -478,8 +478,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "sample::shop::Order::operator==",
-      "parent": "sample::shop::Order",
+      "name": "shop::Order::operator==",
+      "parent": "shop::Order",
       "signature": "bool operator==(const Order& o) const",
       "span": "10:4-10:66",
       "static": false,
@@ -488,8 +488,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "sample::shop::Order::tm",
-      "parent": "sample::shop::Order",
+      "name": "shop::Order::tm",
+      "parent": "shop::Order",
       "signature": "void tm(T v)",
       "span": "11:26-11:41",
       "static": false,
@@ -498,8 +498,8 @@
     {
       "doc": null,
       "kind": "field",
-      "name": "sample::shop::Order::id_",
-      "parent": "sample::shop::Order",
+      "name": "shop::Order::id_",
+      "parent": "shop::Order",
       "signature": null,
       "span": "13:4-13:12",
       "static": false,
@@ -508,8 +508,8 @@
     {
       "doc": null,
       "kind": "struct",
-      "name": "sample::shop::Item",
-      "parent": "sample::shop",
+      "name": "shop::Item",
+      "parent": "shop",
       "signature": null,
       "span": "16:0-16:22",
       "static": false,
@@ -518,8 +518,8 @@
     {
       "doc": null,
       "kind": "field",
-      "name": "sample::shop::Item::n",
-      "parent": "sample::shop::Item",
+      "name": "shop::Item::n",
+      "parent": "shop::Item",
       "signature": null,
       "span": "16:14-16:20",
       "static": false,
@@ -528,8 +528,8 @@
     {
       "doc": null,
       "kind": "enum",
-      "name": "sample::shop::Kind",
-      "parent": "sample::shop",
+      "name": "shop::Kind",
+      "parent": "shop",
       "signature": null,
       "span": "18:0-18:24",
       "static": false,
@@ -538,8 +538,8 @@
     {
       "doc": null,
       "kind": "enum_member",
-      "name": "sample::shop::Kind::A",
-      "parent": "sample::shop::Kind",
+      "name": "shop::Kind::A",
+      "parent": "shop::Kind",
       "signature": null,
       "span": "18:18-18:19",
       "static": false,
@@ -548,8 +548,8 @@
     {
       "doc": null,
       "kind": "enum_member",
-      "name": "sample::shop::Kind::B",
-      "parent": "sample::shop::Kind",
+      "name": "shop::Kind::B",
+      "parent": "shop::Kind",
       "signature": null,
       "span": "18:21-18:22",
       "static": false,
@@ -558,8 +558,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "sample::shop::Order::add",
-      "parent": "sample::shop::Order",
+      "name": "shop::Order::add",
+      "parent": "shop::Order",
       "signature": "void Order::add(int x)",
       "span": "20:0-22:1",
       "static": false,
@@ -568,8 +568,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "sample::shop::Order::make",
-      "parent": "sample::shop::Order",
+      "name": "shop::Order::make",
+      "parent": "shop::Order",
       "signature": "Order* Order::make()",
       "span": "24:0-24:40",
       "static": false,
@@ -578,8 +578,8 @@
     {
       "doc": null,
       "kind": "struct",
-      "name": "sample::shop::Box",
-      "parent": "sample::shop",
+      "name": "shop::Box",
+      "parent": "shop",
       "signature": null,
       "span": "26:22-26:45",
       "static": false,
@@ -588,8 +588,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "sample::shop::Box::get",
-      "parent": "sample::shop::Box",
+      "name": "shop::Box::get",
+      "parent": "shop::Box",
       "signature": "T Box<T>::get()",
       "span": "28:22-28:53",
       "static": false,
@@ -598,8 +598,8 @@
     {
       "doc": null,
       "kind": "struct",
-      "name": "sample::shop::Other",
-      "parent": "sample::shop",
+      "name": "shop::Other",
+      "parent": "shop",
       "signature": null,
       "span": "30:0-30:33",
       "static": false,
@@ -608,8 +608,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "sample::shop::Other::add",
-      "parent": "sample::shop::Other",
+      "name": "shop::Other::add",
+      "parent": "shop::Other",
       "signature": "void Other::add(int x)",
       "span": "32:0-32:25",
       "static": false,
@@ -618,8 +618,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "sample::shop::price",
-      "parent": "sample::shop",
+      "name": "shop::price",
+      "parent": "shop",
       "signature": "int price(const Order& o)",
       "span": "34:0-36:1",
       "static": false,
@@ -628,8 +628,8 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "sample::shop::twice",
-      "parent": "sample::shop",
+      "name": "shop::twice",
+      "parent": "shop",
       "signature": "T twice(T v)",
       "span": "39:0-39:30",
       "static": false,
@@ -638,8 +638,8 @@
     {
       "doc": null,
       "kind": "struct",
-      "name": "sample::shop::Twin",
-      "parent": "sample::shop",
+      "name": "shop::Twin",
+      "parent": "shop",
       "signature": null,
       "span": "43:0-43:26",
       "static": false,
@@ -648,8 +648,8 @@
     {
       "doc": null,
       "kind": "namespace",
-      "name": "sample::other",
-      "parent": "sample",
+      "name": "other",
+      "parent": "sample.cpp",
       "signature": null,
       "span": "47:0-51:1",
       "static": false,
@@ -658,8 +658,8 @@
     {
       "doc": null,
       "kind": "struct",
-      "name": "sample::other::Twin",
-      "parent": "sample::other",
+      "name": "other::Twin",
+      "parent": "other",
       "signature": null,
       "span": "49:0-49:26",
       "static": false,
@@ -668,8 +668,8 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "sample::Twin::go",
-      "parent": "sample",
+      "name": "::Twin::go",
+      "parent": "sample.cpp",
       "signature": "void Twin::go()",
       "span": "53:0-53:18",
       "static": false,
