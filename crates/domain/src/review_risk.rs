@@ -6,6 +6,12 @@
 //! reason is a statement a person can check, so the answer lists the reasons with the level. No
 //! reason uses the name of an author (ADR 0263).
 
+use crate::consts::{
+    RISK_LEVEL_HIGH, RISK_LEVEL_MEDIUM, RISK_LEVEL_ROUTINE, RISK_REASON_COMPLEXITY,
+    RISK_REASON_CRITICAL, RISK_REASON_HOTSPOT, RISK_REASON_LAYER_BREAK, RISK_REASON_MANY_CALLERS,
+    RISK_REASON_NEW_FINDING, RISK_REASON_OPEN_USAGES, RISK_REASON_UNTESTED,
+};
+
 /// The three steps of attention, from the least to the most.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum RiskLevel {
@@ -22,9 +28,9 @@ impl RiskLevel {
     #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
-            Self::Routine => "routine",
-            Self::Medium => "medium",
-            Self::High => "high",
+            Self::Routine => RISK_LEVEL_ROUTINE,
+            Self::Medium => RISK_LEVEL_MEDIUM,
+            Self::High => RISK_LEVEL_HIGH,
         }
     }
 }
@@ -71,14 +77,14 @@ impl RiskReason {
     #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
-            Self::Critical => "critical",
-            Self::LayerBreak => "layer_break",
-            Self::OpenUsages { .. } => "open_usages",
-            Self::ManyCallers { .. } => "many_callers",
-            Self::Complexity => "complexity",
-            Self::NewFinding => "new_finding",
-            Self::Untested => "untested",
-            Self::Hotspot => "hotspot",
+            Self::Critical => RISK_REASON_CRITICAL,
+            Self::LayerBreak => RISK_REASON_LAYER_BREAK,
+            Self::OpenUsages { .. } => RISK_REASON_OPEN_USAGES,
+            Self::ManyCallers { .. } => RISK_REASON_MANY_CALLERS,
+            Self::Complexity => RISK_REASON_COMPLEXITY,
+            Self::NewFinding => RISK_REASON_NEW_FINDING,
+            Self::Untested => RISK_REASON_UNTESTED,
+            Self::Hotspot => RISK_REASON_HOTSPOT,
         }
     }
 }
