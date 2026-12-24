@@ -59,10 +59,11 @@ impl ModuleRenames {
         let mut renames = HashMap::new();
         if names_from_packages(conn, snapshot)? {
             let mut statement = conn.prepare_cached(sql::MODULE_MEMBER_SCOPES)?;
-            let mut rows = statement.query(params![snapshot])?;
-            while let Some(row) = rows.next()? {
-                let (qualified, inner, inner_name): (String, String, String) =
-                    (row.get(0)?, row.get(1)?, row.get(2)?);
+            let rows = statement.query_map(params![snapshot], |row| {
+                <(String, String, String)>::try_from(row)
+            })?;
+            for row in rows {
+                let (qualified, inner, inner_name) = row?;
                 if let Some(scope) = member_scope(&qualified, Some((&inner, &inner_name))) {
                     renames.insert(qualified, scope);
                 }
