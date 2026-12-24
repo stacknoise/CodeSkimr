@@ -1,6 +1,6 @@
 import { createResource } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
-import { GIT_BLAME_COMMAND, GIT_BLAME_SYMBOL_ID } from "./consts";
+import { GIT_BLAME_COMMAND, GIT_BLAME_READY, GIT_BLAME_SYMBOL_ID } from "./consts";
 import type { SymbolPlace } from "./symbolCommits";
 
 /** Whether the main author could be named, and if not, why. */
@@ -29,7 +29,7 @@ export interface SymbolBlame {
 
 /** The blame the panel shows for an answer. */
 export function blameOf(answer: BlameAnswer): SymbolBlame {
-  const main = answer.state === "ready" ? (answer.symbols[0] ?? null) : null;
+  const main = answer.state === GIT_BLAME_READY ? (answer.symbols[0] ?? null) : null;
   return { state: answer.state, main };
 }
 

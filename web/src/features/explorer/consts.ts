@@ -435,3 +435,6 @@ export const TREND_WEIGHT_STEP = 1;
 export const GIT_KEY = "-git";
 /** Separates the months in the label of the trend. */
 export const TREND_JOIN = ", ";
+
+/** The state of a blame answer that carries a main author. */
+export const GIT_BLAME_READY = "ready";

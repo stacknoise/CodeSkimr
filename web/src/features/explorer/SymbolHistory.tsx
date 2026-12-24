@@ -9,7 +9,7 @@ import { Pill } from "../../shared/ui/Pill";
 import { PROJECT_TAB } from "../projects/consts";
 import { ago, count } from "../projects/format";
 import { selectProject } from "../projects/page";
-import { GIT_AUTHOR_SEPARATOR, GIT_HASH_SHOWN } from "./consts";
+import { GIT_AUTHOR_SEPARATOR, GIT_BLAME_READY, GIT_HASH_SHOWN } from "./consts";
 import { createSymbolBlame, type SymbolBlame } from "./symbolBlame";
 import { createSymbolHistory, type SymbolCommit, type SymbolPlace } from "./symbolCommits";
 import styles from "./SymbolHistory.module.css";
@@ -33,7 +33,7 @@ function CommitRow(props: { commit: SymbolCommit }) {
 
 /** The words for the main author: the name and the share, or why there is none. */
 function authorText(blame: SymbolBlame): string {
-  if (blame.state === "ready") {
+  if (blame.state === GIT_BLAME_READY) {
     const main = blame.main;
     return main === null || main.author === null
       ? t(I18N_KEYS.EXPLORER_GIT_AUTHOR_NONE)
