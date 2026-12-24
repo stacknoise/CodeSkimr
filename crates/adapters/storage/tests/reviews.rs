@@ -249,3 +249,17 @@ fn deleting_a_review_deletes_its_items_and_frees_its_name() {
     assert_eq!(code_of(&err), "RVW-201");
     assert!(store.create_review(&new_review("Gone", vec![])).is_ok());
 }
+
+#[test]
+fn the_hash_of_a_file_is_read_from_a_snapshot_and_a_missing_file_has_none() {
+    use codeskimr_application::ports::FileHashes;
+    let store = fresh();
+    let paths = [
+        RelativePath::new("a.cs").unwrap(),
+        RelativePath::new("missing.cs").unwrap(),
+    ];
+    assert_eq!(
+        store.file_hashes(SnapshotId::new(10), &paths).unwrap(),
+        vec![Some(ContentHash::new("h1").unwrap()), None]
+    );
+}

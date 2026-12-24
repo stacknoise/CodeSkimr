@@ -13,18 +13,18 @@ use codeskimr_application::ports::{
     BridgeSymbols, Changed, CodeIndex, CodeMapRead, CodeMapRows, CodeOutline, CodeSpan,
     CodeStatistics, Compaction, ComparisonSource, Confirmation, Confirmed, ConsentGrant,
     ConsentRecord, ConsentStore, ContainerChoice, ContainerGrant, CrateRoot, DatabaseSizes,
-    Decision, DependencyPage, DependencyQuery, ExplainAnswerStore, FileEdge, FileHistory, FileHit,
-    FileOwner, FilePoint, FreeSpace, GitHistoryStore, Hotspots, ImpactPage, InstructionCreation,
-    InstructionStore, ItemChange, KeptAnswers, KeptExplanation, LanguageShare, Level2Replacement,
-    MemberRow, NewReview, OutlineNode, PendingReference, PreviousIndex, PreviousState,
-    ProjectCatalog, ProjectOverview, ProjectRepository, ProposalPut, RankedRows, RankingRequest,
-    ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites, ReleaseStore, Replacement,
-    ReportWrite, RetentionStore, ReviewDetail, ReviewStore, SameName, ScanChange, ScanEntry,
-    ScanReport, ScanReportStore, ScopeStore, SearchHit, SimilarHit, SimilarQuery, SimilarityIndex,
-    SnapshotData, SnapshotStore, StatisticsSetup, StatisticsSummary, StoredNames, StoredReferences,
-    StoredSymbol, SymbolDetail, SymbolKey, SymbolLabel, SymbolState, SymbolStates, SyntaxErrorFile,
-    TestHit, TestReachIndex, ToolReportStore, TypeFocus, UntestedPage, UntestedQuery, UnusedCounts,
-    UsageIndex, UsagePage,
+    Decision, DependencyPage, DependencyQuery, ExplainAnswerStore, FileEdge, FileHashes,
+    FileHistory, FileHit, FileOwner, FilePoint, FreeSpace, GitHistoryStore, Hotspots, ImpactPage,
+    InstructionCreation, InstructionStore, ItemChange, KeptAnswers, KeptExplanation, LanguageShare,
+    Level2Replacement, MemberRow, NewReview, OutlineNode, PendingReference, PreviousIndex,
+    PreviousState, ProjectCatalog, ProjectOverview, ProjectRepository, ProposalPut, RankedRows,
+    RankingRequest, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites, ReleaseStore,
+    Replacement, ReportWrite, RetentionStore, ReviewDetail, ReviewStore, SameName, ScanChange,
+    ScanEntry, ScanReport, ScanReportStore, ScopeStore, SearchHit, SimilarHit, SimilarQuery,
+    SimilarityIndex, SnapshotData, SnapshotStore, StatisticsSetup, StatisticsSummary, StoredNames,
+    StoredReferences, StoredSymbol, SymbolDetail, SymbolKey, SymbolLabel, SymbolState,
+    SymbolStates, SyntaxErrorFile, TestHit, TestReachIndex, ToolReportStore, TypeFocus,
+    UntestedPage, UntestedQuery, UnusedCounts, UsageIndex, UsagePage,
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
@@ -411,6 +411,12 @@ impl ReviewStore for SqliteStore {
         fn review(&self, project: ProjectId, id: ReviewId) -> Result<ReviewDetail, CodedError>;
         fn change_item(&self, project: ProjectId, id: ReviewId, change: &ItemChange) -> Result<(), CodedError>;
         fn delete_review(&self, project: ProjectId, id: ReviewId) -> Result<(), CodedError>;
+    }
+}
+
+impl FileHashes for SqliteStore {
+    forward! { FileHashes via of_snapshot:
+        fn file_hashes(&self, snapshot: SnapshotId, paths: &[RelativePath]) -> Result<Vec<Option<ContentHash>>, CodedError>;
     }
 }
 

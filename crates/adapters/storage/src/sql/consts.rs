@@ -1920,3 +1920,7 @@ pub const AGENT_KEPT: &str = "SELECT content_hash, client_name, body, change_not
 /// Deletes the text kept for a symbol: project, name, path, signature.
 pub const AGENT_FORGET: &str = "DELETE FROM agent_explanations \
     WHERE project_id = ?1 AND qualified_name = ?2 AND path = ?3 AND signature = ?4";
+
+/// The content hash of a file in a snapshot: snapshot, path.
+pub const FILE_HASH_BY_PATH: &str =
+    "SELECT content_hash FROM files WHERE snapshot_id = ?1 AND path = ?2";

@@ -2,7 +2,7 @@
 //! Nothing here belongs to a snapshot, so scans and the retention of snapshots leave it alone.
 
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{ItemChange, NewReview, ReviewDetail, ReviewStore};
+use codeskimr_application::ports::{FileHashes, ItemChange, NewReview, ReviewDetail, ReviewStore};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     AnnotationTarget, Author, ContentHash, ItemState, ItemTarget, Loc, ProjectId, QualifiedName,
@@ -367,6 +367,29 @@ impl ReviewStore for ProjectDb {
                 params![column_int(project.get())?, column_int(id.get())?],
             )?;
             Ok(())
+        })
+        .map_err(CodedError::from)
+    }
+}
+
+impl FileHashes for ProjectDb {
+    fn file_hashes(
+        &self,
+        snapshot: SnapshotId,
+        paths: &[RelativePath],
+    ) -> Result<Vec<Option<ContentHash>>, CodedError> {
+        self.read(|conn| {
+            let snapshot = column_int(snapshot.get())?;
+            let mut statement = conn.prepare_cached(sql::FILE_HASH_BY_PATH)?;
+            paths
+                .iter()
+                .map(|path| {
+                    let found: Option<String> = statement
+                        .query_row(params![snapshot, path.as_str()], |row| row.get(0))
+                        .optional()?;
+                    found.map(ContentHash::new).transpose().map_err(Into::into)
+                })
+                .collect()
         })
         .map_err(CodedError::from)
     }
