@@ -221,3 +221,31 @@ change-view-bridge-pill = via bridge
 change-view-bridge-hint = These places are declared by a bridge rule of the project file. No scan found them in the code and they are counted apart from the sure and the probable usages.
 change-view-timeline-point-hint = Shows only symbols whose target state comes from this snapshot. Click again to clear.
 change-view-timeline-point-off = Not in the tab Metrics.
+
+change-view-col-risk = Risk
+change-view-risk-high = High
+change-view-risk-medium = Medium
+change-view-risk-routine = Routine
+change-view-risk-high-hint = Look at these first: at least one hard reason holds, for example a critical symbol, a layer break or a changed interface with open usages.
+change-view-risk-medium-hint = Worth a look: several soft reasons hold, for example many callers, a complex body or no test.
+change-view-risk-routine-hint = No reason to look closer. Changes of content or value only stay routine unless a hard reason holds.
+change-view-risk-reason-critical = Marked as critical
+change-view-risk-reason-layer-break = Breaks a layer rule
+change-view-risk-reason-open-usages = { $count ->
+    [one] { NUMBER($count) } usage not adapted
+   *[other] { NUMBER($count) } usages not adapted
+}
+change-view-risk-reason-many-callers = { $count ->
+    [one] { NUMBER($count) } caller
+   *[other] { NUMBER($count) } callers
+}
+change-view-risk-reason-complexity = Complex body
+change-view-risk-reason-new-finding = New convention finding
+change-view-risk-reason-untested = No test found
+change-view-risk-reason-hotspot = Hotspot
+change-view-risk-none = No reason
+change-view-risk-unread = { $count ->
+    [one] { NUMBER($count) } symbol has a changed interface whose usages were not read, so its level may be too low.
+   *[other] { NUMBER($count) } symbols have a changed interface whose usages were not read, so their level may be too low.
+}
+change-view-filter-only-high = Only high

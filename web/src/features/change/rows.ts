@@ -14,11 +14,13 @@ import {
   type PillSpec,
 } from "./consts";
 import type { RowFacts } from "./filter";
+import { riskIndex, riskKey } from "./risk";
 import type {
   BridgedUsageOut,
   ChangeAnswer,
   ImpactRow,
   MatchedOut,
+  RiskOut,
   SymbolImpactOut,
   SymbolOut,
   UsageOut,
@@ -306,6 +308,8 @@ export interface CompareRow {
   from: number | null;
   /** What the filter looks at. */
   facts: RowFacts;
+  /** The level of attention and why; `null` if the server sent none (ADR 0291). */
+  risk: RiskOut | null;
 }
 
 function reasonPills(reasons: readonly string[]): PillSpec[] {
@@ -341,6 +345,8 @@ interface Origin {
   names: Readonly<Record<string, number>>;
   /** The newest target snapshot: the state of every other symbol comes from it. */
   newest: number;
+  /** The levels of attention by the key of the row. */
+  risks: ReadonlyMap<string, RiskOut>;
 }
 
 /** The snapshot the target state of a symbol comes from, `null` for a removed symbol. */
@@ -349,7 +355,12 @@ function fromOf(origin: Origin, cause: string, symbol: SymbolOut): number | null
 }
 
 /** What the filter looks at in a row of the comparison; it has no checklist, so no open places. */
-function compareFacts(cause: string, symbol: SymbolOut, origin: Origin): RowFacts {
+function compareFacts(
+  cause: string,
+  symbol: SymbolOut,
+  origin: Origin,
+  risk: RiskOut | null,
+): RowFacts {
   return {
     cause,
     kind: symbol.kind,
@@ -358,10 +369,12 @@ function compareFacts(cause: string, symbol: SymbolOut, origin: Origin): RowFact
     open: 0,
     between: origin.between.has(symbol.qualified_name),
     from: fromOf(origin, cause, symbol),
+    risk: risk?.level ?? null,
   };
 }
 
 function plainRow(cause: PlainCause, symbol: SymbolOut, origin: Origin): CompareRow {
+  const risk = origin.risks.get(riskKey(cause, symbol.id)) ?? null;
   return {
     key: `${cause}:${symbol.id}`,
     pills: [...causePill(cause), ...betweenPill(symbol, origin.between)],
@@ -371,12 +384,14 @@ function plainRow(cause: PlainCause, symbol: SymbolOut, origin: Origin): Compare
     path: symbol.path,
     where: symbol.path,
     from: fromOf(origin, cause, symbol),
-    facts: compareFacts(cause, symbol, origin),
+    facts: compareFacts(cause, symbol, origin, risk),
+    risk,
   };
 }
 
 function matchedRow(kind: MatchedCause, matched: MatchedOut, origin: Origin): CompareRow {
   const moved = kind === CAUSE_MOVED;
+  const risk = origin.risks.get(riskKey(kind, matched.target.id)) ?? null;
   return {
     key: `${kind}:${matched.target.id}`,
     pills: [
@@ -391,7 +406,8 @@ function matchedRow(kind: MatchedCause, matched: MatchedOut, origin: Origin): Co
     path: matched.target.path,
     where: moved ? `${matched.base.path}${MOVE_ARROW}${matched.target.path}` : matched.target.path,
     from: fromOf(origin, kind, matched.target),
-    facts: compareFacts(kind, matched.target, origin),
+    facts: compareFacts(kind, matched.target, origin, risk),
+    risk,
   };
 }
 
@@ -401,6 +417,7 @@ export function compareRows(answer: ChangeAnswer): CompareRow[] {
     between: new Set(answer.in_between ?? []),
     names: answer.in_between_from ?? {},
     newest: answer.target.snapshot,
+    risks: riskIndex(answer),
   };
   return [
     ...answer.removed.items.map((symbol) => plainRow(CAUSE.removed, symbol, origin)),

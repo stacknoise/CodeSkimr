@@ -6,6 +6,7 @@ import {
   METRIC_TEXT,
   METRICS_COLUMN,
   METRICS_LIST,
+  RISK_RANK,
   SYMBOL_COLUMN,
   VISIBILITY_TEXT,
 } from "./consts";
@@ -51,6 +52,7 @@ export function impactValue(row: ImpactRow, column: string): string | number | n
 /** What a column of the list of the comparison holds for a row, as it is shown. */
 export function compareValue(row: CompareRow, column: string): string | number | null {
   const values: Record<string, string | number | null> = {
+    [COMPARE_COLUMN.risk]: row.risk === null ? null : (RISK_RANK[row.risk.level] ?? null),
     [COMPARE_COLUMN.change]: pillText(row.pills),
     [COMPARE_COLUMN.symbol]: nameSortValue(row.name),
     [COMPARE_COLUMN.code]: row.signature,

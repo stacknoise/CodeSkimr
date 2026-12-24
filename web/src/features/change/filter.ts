@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { FILTER_ALL, VISIBILITY_PUBLIC } from "./consts";
+import { FILTER_ALL, RISK_LEVEL, VISIBILITY_PUBLIC } from "./consts";
 
 /** What the filter needs to know about a row of either list. */
 export interface RowFacts {
@@ -18,6 +18,9 @@ export interface RowFacts {
   /** The snapshot the state of the symbol comes from (a snapshot id); `null` for a removed symbol,
    * left out in the view that does not know it. */
   from?: number | null;
+  /** The level of attention of the symbol (ADR 0291); `null` without one, left out in the view that
+   * does not know it. */
+  risk?: string | null;
 }
 
 /** What the user chose in the filter row. */
@@ -32,6 +35,8 @@ export interface ChangeFilter {
   /** Only the symbols whose state comes from this one of the target snapshots (a snapshot id), the
    * choice of a point of the timeline (ADR 0278); `null` for no such choice. */
   from: number | null;
+  /** Only the symbols of the highest level of attention (ADR 0291). */
+  onlyHigh: boolean;
 }
 
 /** The filter that lets every row pass. */
@@ -43,6 +48,7 @@ export const NO_FILTER: ChangeFilter = {
   onlyOpen: false,
   inBetween: false,
   from: null,
+  onlyHigh: false,
 };
 
 const [filter, setFilter] = createSignal<ChangeFilter>(NO_FILTER);
@@ -58,8 +64,9 @@ export function resetFilter(): void {
   setFilter(NO_FILTER);
 }
 
-/** Whether the filter holds back rows. `withOpen` says whether the view has the open places. */
-export function isFiltering(chosen: ChangeFilter, withOpen: boolean): boolean {
+/** Whether the filter holds back rows. `withOpen` says whether the view has the open places,
+ * `withRisk` whether it has levels of attention. */
+export function isFiltering(chosen: ChangeFilter, withOpen: boolean, withRisk = false): boolean {
   return (
     chosen.query.trim() !== NO_FILTER.query ||
     chosen.cause !== FILTER_ALL ||
@@ -67,6 +74,7 @@ export function isFiltering(chosen: ChangeFilter, withOpen: boolean): boolean {
     chosen.onlyPublic ||
     chosen.inBetween ||
     chosen.from !== null ||
+    (withRisk && chosen.onlyHigh) ||
     (withOpen && chosen.onlyOpen)
   );
 }
@@ -82,7 +90,8 @@ export function passes(facts: RowFacts, chosen: ChangeFilter, withOpen: boolean)
     (!chosen.onlyPublic || facts.visibility === VISIBILITY_PUBLIC) &&
     (!withOpen || !chosen.onlyOpen || facts.open > 0) &&
     (!chosen.inBetween || facts.between !== false) &&
-    (chosen.from === null || facts.from === undefined || facts.from === chosen.from)
+    (chosen.from === null || facts.from === undefined || facts.from === chosen.from) &&
+    (!chosen.onlyHigh || facts.risk === undefined || facts.risk === RISK_LEVEL.high)
   );
 }
 
