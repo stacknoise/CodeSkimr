@@ -191,6 +191,11 @@ export const OUTCOME_TEXT: Record<string, MessageKey> = {
 export const MIN_SCANS = 2;
 /** The index `findIndex` answers when nothing matches. */
 export const NOT_FOUND = -1;
+/** The snapshots of a comparison of two: the base and the target; the timeline needs more. */
+export const BASE_AND_TARGET = 2;
+/** What a snapshot is in a comparison of several: the base, one in between or the target. */
+export const STEP = { base: "base", between: "between", target: "target" } as const;
+export type Step = (typeof STEP)[keyof typeof STEP];
 
 /** The visibility the filter "only public" keeps. */
 export const VISIBILITY_PUBLIC = "public";
