@@ -1,6 +1,6 @@
 # 0287 – The qualified names of Rust symbols start with the crate name, not with the folders
 
-Status: proposed (Anton chose "yes, before 2.0" on the decision card of 24 December 2026, see issue #2214; the text below is the design that he has not read yet). Label `blueprint-change`. Amends ADR 0052.
+Status: accepted (Anton, 24 December 2026, decision card, option "Annehmen, Umsetzung starten"; he had chosen "yes, before 2.0" earlier that day, see issue #2214). Label `blueprint-change`. Amends ADR 0052.
 
 ## Context
 
