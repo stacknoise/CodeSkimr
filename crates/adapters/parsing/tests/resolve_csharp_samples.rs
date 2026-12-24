@@ -366,4 +366,27 @@ mod xaml_pages {
         let all = resolved();
         assert_eq!(reached(&all, 2, 8, ".Title").len(), 2);
     }
+
+    #[test]
+    fn a_name_in_markup_is_a_field_of_the_class_of_the_page() {
+        // `x:Name="Caption"` makes a field of `OrderPage`: the read in its code behind reaches
+        // that field and no property of another class of the name (ADR 0294).
+        let all = resolved();
+        let read = reached(&all, 0, 10, ".Caption");
+        assert_eq!(
+            read,
+            [("OrderPage.Caption".to_owned(), Confidence::Certain)]
+        );
+        let fields: Vec<_> = all
+            .0
+            .iter()
+            .flat_map(|f| f.symbols.iter())
+            .filter(|s| s.name.as_str() == "Caption")
+            .collect();
+        assert!(
+            fields
+                .iter()
+                .all(|s| s.kind != codeskimr_domain::SymbolKind::Field || s.is_entry)
+        );
+    }
 }

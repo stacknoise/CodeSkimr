@@ -4,7 +4,9 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::{PoisonError, RwLock};
 
-use codeskimr_domain::{FileId, ReferenceKind, Symbol, SymbolId, SymbolKind};
+use codeskimr_domain::{
+    FileId, GENERATED_FIELD_SIGNATURE, ReferenceKind, Symbol, SymbolId, SymbolKind,
+};
 
 use super::hierarchy::Hierarchy;
 use super::kinds::is_type;
@@ -28,6 +30,9 @@ pub struct Context<'a> {
     /// The members that stand in no type but in a module (a Rust `impl` of a type of another module):
     /// only these can belong to a type by their qualified name.
     pub(super) apart: HashSet<SymbolId>,
+    /// The fields that the build generates from names in markup (ADR 0294): they belong to every
+    /// type of the name that their qualified name starts with.
+    pub(super) generated: HashSet<SymbolId>,
     /// The language family of each file as a number; names reach only symbols of their own family.
     families: HashMap<FileId, u32>,
     /// The files whose top-level names are visible from every file of the project (ADR 0178).
@@ -59,6 +64,7 @@ impl<'a> Context<'a> {
     pub fn new(table: SymbolTable<'a>, max_candidates: usize, reach: &Reach) -> Self {
         let apart = apart_members(&table);
         Self {
+            generated: generated_fields(&table),
             table,
             apart,
             imports: HashMap::new(),
@@ -189,6 +195,18 @@ fn numbered(families: &HashMap<FileId, String>) -> HashMap<FileId, u32> {
             let next = u32::try_from(numbers.len()).unwrap_or(u32::MAX);
             (*file, *numbers.entry(family.as_str()).or_insert(next))
         })
+        .collect()
+}
+
+/// The fields that the build generates from names in markup (ADR 0294).
+fn generated_fields(table: &SymbolTable<'_>) -> HashSet<SymbolId> {
+    table
+        .symbols()
+        .filter(|symbol| {
+            symbol.kind == SymbolKind::Field
+                && symbol.signature.as_deref() == Some(GENERATED_FIELD_SIGNATURE)
+        })
+        .map(|symbol| symbol.id)
         .collect()
 }
 

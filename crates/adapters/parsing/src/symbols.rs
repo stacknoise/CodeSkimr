@@ -7,8 +7,8 @@ use std::path::Path;
 
 use codeskimr_application::ids::IdSequence;
 use codeskimr_domain::{
-    CallForm, FileId, QualifiedName, RelativePath, Span, Symbol, SymbolId, SymbolKind, SymbolName,
-    SymbolOrigin, Visibility,
+    CallForm, FileId, GENERATED_FIELD_SIGNATURE, QualifiedName, RelativePath, Span, Symbol,
+    SymbolId, SymbolKind, SymbolName, SymbolOrigin, Visibility,
 };
 use tree_sitter::{Node, QueryCapture, QueryCursor, StreamingIterator};
 
@@ -21,6 +21,7 @@ use crate::consts::{
 use crate::error::ParsingError;
 use crate::location::{name_text, span_between, span_of, text_of};
 use crate::manifest::{DocBlock, DocSummary};
+use crate::markup::{named_elements, page_class};
 use crate::modules::ModuleResolver;
 use crate::pack::LanguagePack;
 use crate::package::in_package;
@@ -560,6 +561,7 @@ pub fn extract(ctx: &SymbolContext<'_>, root: Node<'_>) -> Result<SymbolTable, P
     };
     builder.add_module(root)?;
     builder.add_file_symbol(root)?;
+    builder.add_markup_fields(root)?;
     let (declarations, results) = collect(ctx, root);
     builder.results = declared_results(ctx, &results);
     for declaration in declarations {
@@ -620,6 +622,48 @@ impl Builder<'_, '_> {
                 written: Written::default(),
             },
         )
+    }
+
+    /// The fields that the elements named in markup get in the class of the page (ADR 0294): one
+    /// field symbol per `x:Name`, named `<Class>.<name>` like a member that is written apart from
+    /// its type, a child of the module of the file.
+    fn add_markup_fields(&mut self, root: Node<'_>) -> Result<(), ParsingError> {
+        let ctx = self.ctx;
+        let separator = ctx.pack.separator.as_str();
+        let Some(rules) = ctx.pack.value_names.as_ref() else {
+            return Ok(());
+        };
+        let Some(class) = page_class(root, ctx.source, rules, separator) else {
+            return Ok(());
+        };
+        for element in named_elements(root, ctx.source, rules) {
+            self.stack.truncate(1);
+            let qualified = [class.as_str(), separator, element.name.as_str()].concat();
+            self.push(
+                (qualified, String::new()),
+                NewSymbol {
+                    kind: SymbolKind::Field,
+                    name: element.name,
+                    span: span_of(element.tag)?,
+                    range: element.tag.byte_range(),
+                    name_start: element.value.start_byte(),
+                    visibility: Some(Visibility::Internal),
+                    is_static: false,
+                    signature: Some(GENERATED_FIELD_SIGNATURE.to_owned()),
+                    return_type: Some(element.element),
+                    type_parameters: None,
+                    doc: None,
+                    has_body: false,
+                    // The framework sets it: it is never unused.
+                    written: Written {
+                        is_entry: true,
+                        ..Written::default()
+                    },
+                },
+            )?;
+        }
+        self.stack.truncate(1);
+        Ok(())
     }
 
     /// The symbol that the file itself is, if its name ends with a suffix of the pack (ADR 0206): a
