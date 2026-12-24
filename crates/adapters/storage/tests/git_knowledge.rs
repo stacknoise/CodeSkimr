@@ -30,6 +30,14 @@ fn open(db: &TempDb, display: AuthorDisplay) -> ProjectDb {
     store
 }
 
+/// A store whose first reading is stored already.
+#[cfg(test)]
+fn filled(db: &TempDb, display: AuthorDisplay) -> ProjectDb {
+    let store = open(db, display);
+    store.store_git_knowledge(PROJECT, &read(), NOW).unwrap();
+    store
+}
+
 #[cfg(test)]
 fn set_display(store: &ProjectDb, display: AuthorDisplay) {
     let settings = GitHistorySettings {
@@ -124,8 +132,7 @@ fn nothing_is_stored_before_the_first_reading() {
 #[test]
 fn the_sums_the_bus_factor_and_the_lines_of_nobody_are_stored_for_each_module() {
     let db = TempDb::new();
-    let store = open(&db, AuthorDisplay::Name);
-    store.store_git_knowledge(PROJECT, &read(), NOW).unwrap();
+    let store = filled(&db, AuthorDisplay::Name);
     let knowledge = stored(&store);
     assert_eq!(
         (
@@ -146,8 +153,7 @@ fn the_sums_the_bus_factor_and_the_lines_of_nobody_are_stored_for_each_module() 
 #[test]
 fn a_person_has_another_key_in_every_module_and_none_that_matches_a_commit_pseudonym() {
     let db = TempDb::new();
-    let store = open(&db, AuthorDisplay::Name);
-    store.store_git_knowledge(PROJECT, &read(), NOW).unwrap();
+    let store = filled(&db, AuthorDisplay::Name);
     let knowledge = stored(&store);
     let (big, other) = (found(&knowledge, BIG), found(&knowledge, OTHER));
     assert_eq!(big.persons.len(), 2);
@@ -164,7 +170,7 @@ fn a_person_has_another_key_in_every_module_and_none_that_matches_a_commit_pseud
     for key in &in_big {
         assert!(key.starts_with("M-") && !in_other.contains(key), "{key}");
     }
-    let pseudonyms = column(&db, "SELECT pseudonym FROM git_authors");
+    let pseudonyms = commit_pseudonyms(&db);
     assert!(
         in_big
             .iter()
@@ -174,18 +180,22 @@ fn a_person_has_another_key_in_every_module_and_none_that_matches_a_commit_pseud
 }
 
 #[cfg(test)]
-fn column(db: &TempDb, query: &str) -> Vec<String> {
+fn commit_pseudonyms(db: &TempDb) -> Vec<String> {
     let conn = Connection::open(&db.0).unwrap();
-    let mut statement = conn.prepare(query).unwrap();
-    let rows = statement.query_map([], |row| row.get(0)).unwrap();
-    rows.map(Result::unwrap).collect()
+    let joined: String = conn
+        .query_row(
+            "SELECT COALESCE(group_concat(pseudonym, ' '), '') FROM git_authors",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    joined.split_whitespace().map(str::to_owned).collect()
 }
 
 #[test]
 fn the_same_keys_come_back_on_every_reading() {
     let db = TempDb::new();
-    let store = open(&db, AuthorDisplay::Name);
-    store.store_git_knowledge(PROJECT, &read(), NOW).unwrap();
+    let store = filled(&db, AuthorDisplay::Name);
     let first = stored(&store);
     store
         .store_git_knowledge(PROJECT, &read(), NOW + 1)
@@ -202,8 +212,7 @@ fn the_same_keys_come_back_on_every_reading() {
 #[test]
 fn a_module_below_the_minimum_names_no_person() {
     let db = TempDb::new();
-    let store = open(&db, AuthorDisplay::Name);
-    store.store_git_knowledge(PROJECT, &read(), NOW).unwrap();
+    let store = filled(&db, AuthorDisplay::Name);
     let knowledge = stored(&store);
     let small = found(&knowledge, SMALL);
     assert_eq!((small.persons.len(), small.bus_factor), (0, Some(1)));
@@ -212,8 +221,7 @@ fn a_module_below_the_minimum_names_no_person() {
 #[test]
 fn with_the_display_off_no_person_and_no_author_is_stored_but_the_sums_are() {
     let db = TempDb::new();
-    let store = open(&db, AuthorDisplay::Off);
-    store.store_git_knowledge(PROJECT, &read(), NOW).unwrap();
+    let store = filled(&db, AuthorDisplay::Off);
     let knowledge = stored(&store);
     assert!(knowledge.modules.iter().all(|one| one.persons.is_empty()));
     let big = found(&knowledge, BIG);
@@ -225,8 +233,7 @@ fn with_the_display_off_no_person_and_no_author_is_stored_but_the_sums_are() {
 #[test]
 fn switching_the_display_to_off_deletes_the_persons_and_back_brings_none() {
     let db = TempDb::new();
-    let store = open(&db, AuthorDisplay::Name);
-    store.store_git_knowledge(PROJECT, &read(), NOW).unwrap();
+    let store = filled(&db, AuthorDisplay::Name);
     assert!(count(&db, "git_knowledge_persons") > 0);
     set_display(&store, AuthorDisplay::Off);
     assert_eq!(count(&db, "git_knowledge_persons"), 0);
@@ -244,8 +251,7 @@ fn switching_the_display_to_off_deletes_the_persons_and_back_brings_none() {
 #[test]
 fn a_name_is_stored_only_while_names_are_kept_and_never_an_address() {
     let db = TempDb::new();
-    let store = open(&db, AuthorDisplay::Name);
-    store.store_git_knowledge(PROJECT, &read(), NOW).unwrap();
+    filled(&db, AuthorDisplay::Name);
     let seen = file_and_log(&db);
     assert!(seen.contains(ADA.1) && !seen.contains(ADA.0));
     let quiet = TempDb::new();
@@ -263,8 +269,7 @@ fn a_name_is_stored_only_while_names_are_kept_and_never_an_address() {
 #[test]
 fn deleting_the_history_deletes_the_knowledge() {
     let db = TempDb::new();
-    let store = open(&db, AuthorDisplay::Name);
-    store.store_git_knowledge(PROJECT, &read(), NOW).unwrap();
+    let store = filled(&db, AuthorDisplay::Name);
     store.clear_git_history(PROJECT).unwrap();
     assert_eq!(store.git_knowledge(PROJECT).unwrap(), None);
     for table in [

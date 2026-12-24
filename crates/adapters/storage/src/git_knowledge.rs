@@ -124,6 +124,12 @@ impl RawModule {
     }
 }
 
+/// One row of the stored persons: module, key, name and lines.
+fn person_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<(String, String, Option<String>, i64)> {
+    let cols = Cols::new(row);
+    Ok((cols.take()?, cols.take()?, cols.take()?, cols.take()?))
+}
+
 /// The stored persons of every module, by module name, in the order of their lines and key.
 fn persons_by_module(conn: &Connection) -> StorageResult<HashMap<String, Vec<StoredHolder>>> {
     let key: Vec<u8> = conn
@@ -132,15 +138,7 @@ fn persons_by_module(conn: &Connection) -> StorageResult<HashMap<String, Vec<Sto
         .unwrap_or_default();
     let salt: [u8; blake3::KEY_LEN] = key.try_into().map_err(|_| StorageError::OutOfRange)?;
     let mut statement = conn.prepare_cached(sql::GIT_KNOWLEDGE_PERSONS_SELECT)?;
-    let rows = statement.query_map([], |row| {
-        let cols = Cols::new(row);
-        Ok((
-            cols.take::<String>()?,
-            cols.take::<String>()?,
-            cols.take::<Option<String>>()?,
-            cols.take::<i64>()?,
-        ))
-    })?;
+    let rows = statement.query_map([], person_row)?;
     let mut by_module: HashMap<String, Vec<StoredHolder>> = HashMap::new();
     for row in rows {
         let (module, author, name, lines) = row?;
