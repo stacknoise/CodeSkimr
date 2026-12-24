@@ -6,7 +6,7 @@ use std::process::Command;
 
 use serde_json::{Value, json};
 
-use super::tests::Fixture;
+use crate::ui_commands::tests::Fixture;
 
 const FILE: &str = "Calculator.cs";
 
