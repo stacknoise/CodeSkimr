@@ -153,7 +153,7 @@ mod tests {
     #[test]
     fn without_the_key_nothing_changes() {
         let (_folder, analyzer, root, packages) = found(|_| repository_analyzer());
-        assert!(packages.is_empty());
+        assert_eq!(packages.len(), 0);
         let names = qualified(&analyzer, &root, &[], "crates/domain/src/access.rs");
         assert!(names.contains(&"crates::domain::access::Permission".to_owned()));
     }
