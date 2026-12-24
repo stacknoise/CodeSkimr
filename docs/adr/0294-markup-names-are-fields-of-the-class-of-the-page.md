@@ -13,7 +13,7 @@ Status: proposed (issue #2232; follows ADR 0156 step 2, ADR 0284 and ADR 0286; t
 3. **Resolution.** A name that C# code reads inside the class (own member, `this.SaveButton`) reaches the symbol of the markup file, and no other symbol of that name any more. A class that is not the one of the page never reaches it.
 4. **Not unused.** The field is generated and set by the framework: it is an entry point of the pack and never listed as unused.
 5. **Visible as markup.** The symbol belongs to the file of the markup, so lists show the markup file as its place; the signature says `generated from markup`; the resolver knows the field by that signature.
-6. **Not read.** `x:Name` inside templates, `x:FieldModifier`, names set from code, and pages whose `x:Class` is missing. Names with a duplicate in the same page keep the first.
+6. **Not read.** `x:Name` inside templates, `x:FieldModifier`, names set from code, and pages whose `x:Class` is missing. Names with a duplicate in the same page keep the first. A data type on the root element does not make the page a template; on any other element it does, and the names below it are left out.
 7. **Never more certain than before.** Where the class of the page is not found in the project, the symbol stays unreachable by an own receiver and the places stay as ambiguous as before. No migration: files scanned before keep their references until the next full scan; markup files must be scanned again for the symbols.
 
 ## Consequences

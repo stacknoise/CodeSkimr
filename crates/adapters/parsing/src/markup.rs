@@ -1,6 +1,8 @@
 //! What a markup file says about the class it belongs to (ADR 0284): the class that its root
 //! element names (`x:Class`) and whether a binding stands in a template with a source of its own.
 
+use std::collections::HashSet;
+
 use tree_sitter::Node;
 
 use crate::consts::{
@@ -107,7 +109,10 @@ pub(crate) fn named_elements<'t>(
     rules: &ValueNames,
 ) -> Vec<NamedElement<'t>> {
     let mut found = Vec::new();
-    collect_named(node, source, rules, &mut found);
+    collect_named(node, source, rules, &mut found, true);
+    // A name that stands twice counts once: the build would not compile it, the first one stays.
+    let mut seen = HashSet::new();
+    found.retain(|element| seen.insert(element.name.clone()));
     found
 }
 
@@ -116,16 +121,20 @@ fn collect_named<'t>(
     source: &str,
     rules: &ValueNames,
     found: &mut Vec<NamedElement<'t>>,
+    first_element: bool,
 ) {
+    let mut inside = first_element;
     if node.kind() == ELEMENT {
-        if has_own_source(node, source, rules) {
+        // The root element is the page itself: a data type on it does not make it a template.
+        if !first_element && has_own_source(node, source, rules) {
             return;
         }
         found.extend(named_element(node, source, rules));
+        inside = false;
     }
     let mut cursor = node.walk();
     for child in node.children(&mut cursor) {
-        collect_named(child, source, rules, found);
+        collect_named(child, source, rules, found, inside);
     }
 }
 

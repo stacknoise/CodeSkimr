@@ -4,5 +4,7 @@
     <StackPanel>
         <TextBlock Text="{x:Bind Model.Title, Mode=OneWay}" />
         <TextBlock x:Name="Caption" />
+        <TextBlock x:Name="Caption" />
+        <ItemsControl><DataTemplate><TextBlock x:Name="Hidden" /></DataTemplate></ItemsControl>
     </StackPanel>
 </Page>
