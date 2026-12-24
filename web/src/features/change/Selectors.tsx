@@ -4,7 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { BareButton } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
 import { changePicked, changeReading, changeScans, loadChange, pickScans } from "./change";
-import { BASE_FIELD_ID, NOT_FOUND, SCAN_ARROW, TARGET_FIELD_ID } from "./consts";
+import { BASE_AND_TARGET, BASE_FIELD_ID, NOT_FOUND, SCAN_ARROW, TARGET_FIELD_ID } from "./consts";
 import { optionText } from "./scans";
 import parts from "./Parts.module.css";
 import styles from "./Selectors.module.css";
@@ -70,7 +70,8 @@ function offers(): { base: number[]; target: number[] } {
  * with several target snapshots the timeline of all chosen ones instead (mock 145 c, ADR 0278). */
 export function Selectors(props: { project: number }) {
   // With a chosen snapshot that is no longer in the list (deleted) only two remain: the selectors.
-  const several = () => (changePicked().more ?? []).length > 0 && chosenSnapshots().length > 2;
+  const several = () =>
+    (changePicked().more ?? []).length > 0 && chosenSnapshots().length > BASE_AND_TARGET;
   return (
     <Show when={!several()} fallback={<Timeline />}>
       <div class={styles.selectors}>
