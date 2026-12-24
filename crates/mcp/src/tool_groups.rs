@@ -12,12 +12,12 @@ use crate::consts::{
     TOOL_GET_DEPENDENCIES, TOOL_GET_DRIFT, TOOL_GET_HOTSPOTS, TOOL_GET_INSTRUCTION,
     TOOL_GET_INSTRUCTIONS, TOOL_GET_PROJECT, TOOL_GET_SYMBOL, TOOL_IMPACT_OF_CHANGE,
     TOOL_IMPACT_OF_DIFF, TOOL_LIST_ANNOTATIONS, TOOL_LIST_INSTRUCTIONS, TOOL_LIST_SNAPSHOTS,
-    TOOL_PREVIEW_RENAME, TOOL_RESCAN, TOOL_SEARCH_SYMBOLS, TOOL_VERIFY_CHANGE,
-    TOOL_WRITE_INSTRUCTION,
+    TOOL_PREVIEW_RENAME, TOOL_RESCAN, TOOL_SEARCH_SYMBOLS, TOOL_SYNC_EXPLANATIONS,
+    TOOL_VERIFY_CHANGE, TOOL_WRITE_INSTRUCTION,
 };
 
 /// Every tool with its group. A new tool belongs here, in exactly one group.
-pub const GROUPED_TOOLS: [GroupedTool; 34] = [
+pub const GROUPED_TOOLS: [GroupedTool; 35] = [
     GroupedTool {
         name: TOOL_SEARCH_SYMBOLS,
         group: ToolGroup::SearchRead,
@@ -153,6 +153,10 @@ pub const GROUPED_TOOLS: [GroupedTool; 34] = [
     GroupedTool {
         name: TOOL_EDIT_ARCHITECTURE,
         group: ToolGroup::WriteArchitecture,
+    },
+    GroupedTool {
+        name: TOOL_SYNC_EXPLANATIONS,
+        group: ToolGroup::WriteExplanations,
     },
 ];
 
