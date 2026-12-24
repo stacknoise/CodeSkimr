@@ -53,6 +53,7 @@ mod release;
 mod replace;
 mod reports;
 mod retention;
+mod reviews;
 mod scan_log;
 mod scope;
 mod set;

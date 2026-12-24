@@ -48,6 +48,7 @@ mod release;
 mod remote;
 mod report;
 mod reverse_index;
+mod review;
 mod review_risk;
 mod scope;
 mod secret_url;
@@ -154,6 +155,10 @@ pub use release::{Release, ReleaseName, ReleaseNote};
 pub use remote::normalised_remote;
 pub use report::{Level2Stage, OutcomeKind, ScanLevel, SkipReason};
 pub use reverse_index::{Direction, Reached, ReverseIndex, Usage, UsageQuery};
+pub use review::{
+    Freshness, ItemState, ItemTarget, Progress, Review, ReviewId, ReviewItem, ReviewName,
+    ReviewNote, ReviewScope, Seen, progress,
+};
 pub use review_risk::{
     RiskAssessment, RiskFact, RiskInput, RiskLevel, RiskReason, RiskRules, assess,
 };

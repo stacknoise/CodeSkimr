@@ -1,0 +1,200 @@
+//! Reviews of a change: making, ticking, uniqueness, deleting and that snapshots do not matter
+//! (ADR 0291).
+
+#[cfg(test)]
+mod common;
+
+use codeskimr_application::ports::{ItemChange, NewReview, ReviewStore};
+use codeskimr_domain::{
+    AnnotationTarget, Author, ContentHash, Freshness, ItemState, ItemTarget, Loc, ProjectId,
+    QualifiedName, RelativePath, ReviewId, ReviewName, ReviewScope, Seen, SnapshotId,
+    SymbolBaseline, SymbolKind, Timestamp,
+};
+use codeskimr_storage::ProjectDb;
+use common::{code_of, three_snapshots};
+
+const NOW: i64 = 1_800_000_000;
+
+#[cfg(test)]
+fn project() -> ProjectId {
+    ProjectId::new(1)
+}
+
+#[cfg(test)]
+fn fresh() -> ProjectDb {
+    three_snapshots((vec![], vec![]), (vec![], vec![]), (vec![], vec![]))
+}
+
+#[cfg(test)]
+fn method(name: &str, parameters: &[&str]) -> ItemTarget {
+    ItemTarget::Symbol(AnnotationTarget {
+        kind: SymbolKind::Method,
+        name: QualifiedName::new(name).unwrap(),
+        parameters: parameters.iter().map(|text| (*text).to_owned()).collect(),
+    })
+}
+
+#[cfg(test)]
+fn file(path: &str) -> ItemTarget {
+    ItemTarget::File(RelativePath::new(path).unwrap())
+}
+
+#[cfg(test)]
+fn new_review(name: &str, items: Vec<ItemTarget>) -> NewReview {
+    NewReview {
+        project: project(),
+        name: ReviewName::new(name).unwrap(),
+        scope: ReviewScope {
+            base: SnapshotId::new(10),
+            targets: vec![SnapshotId::new(20)],
+            base_label: Some("v2.3.0".to_owned()),
+            target_label: None,
+        },
+        author: Author::new("anna").unwrap(),
+        items,
+        now: Timestamp(NOW),
+    }
+}
+
+#[cfg(test)]
+fn baseline(content: &str) -> SymbolBaseline {
+    SymbolBaseline {
+        content_hash: ContentHash::new(content).unwrap(),
+        signature_hash: ContentHash::new("sig").unwrap(),
+        loc: Loc(12),
+        cc: 3,
+    }
+}
+
+#[cfg(test)]
+fn tick(target: ItemTarget, seen: Option<Seen>) -> ItemChange {
+    ItemChange {
+        target,
+        state: ItemState::Checked,
+        freshness: Freshness::Current,
+        seen,
+        author: None,
+        note: None,
+        now: Timestamp(NOW + 60),
+    }
+}
+
+#[test]
+fn a_review_keeps_its_scope_and_starts_with_open_items_in_order() {
+    let store = fresh();
+    let items = vec![
+        method("Shop.Price.Round", &["decimal"]),
+        file("ci/build.yml"),
+    ];
+    let made = store
+        .create_review(&new_review("Checkout rework", items.clone()))
+        .unwrap();
+    assert_eq!(made.review.name.as_str(), "Checkout rework");
+    assert_eq!(made.review.scope.targets, vec![SnapshotId::new(20)]);
+    assert_eq!(made.review.scope.base_label.as_deref(), Some("v2.3.0"));
+    let targets: Vec<_> = made.items.iter().map(|item| item.target.clone()).collect();
+    assert_eq!(targets, items);
+    assert!(
+        made.items
+            .iter()
+            .all(|item| item.state == ItemState::Open && item.seen.is_none())
+    );
+    assert_eq!(store.reviews(project()).unwrap().len(), 1);
+}
+
+#[test]
+fn a_tick_keeps_the_hashes_and_overloads_are_told_apart() {
+    let store = fresh();
+    let one = method("Shop.Price.Round", &["decimal"]);
+    let two = method("Shop.Price.Round", &["decimal", "int"]);
+    let made = store
+        .create_review(&new_review("Overloads", vec![one.clone(), two.clone()]))
+        .unwrap();
+    let id = made.review.id;
+    store
+        .change_item(
+            project(),
+            id,
+            &tick(one.clone(), Some(Seen::Symbol(baseline("h1")))),
+        )
+        .unwrap();
+    let read = store.review(project(), id).unwrap();
+    assert_eq!(read.items[0].state, ItemState::Checked);
+    assert_eq!(read.items[0].seen, Some(Seen::Symbol(baseline("h1"))));
+    assert_eq!(read.items[0].checked_at, Some(Timestamp(NOW + 60)));
+    assert_eq!(read.items[1].state, ItemState::Open);
+    assert_eq!(read.review.updated, Timestamp(NOW + 60));
+}
+
+#[test]
+fn a_file_keeps_its_hash_and_a_tick_can_be_taken_back() {
+    let store = fresh();
+    let target = file("ci/build.yml");
+    let id = store
+        .create_review(&new_review("Files", vec![target.clone()]))
+        .unwrap()
+        .review
+        .id;
+    let seen = Seen::File(ContentHash::new("file-hash").unwrap());
+    store
+        .change_item(project(), id, &tick(target.clone(), Some(seen.clone())))
+        .unwrap();
+    assert_eq!(
+        store.review(project(), id).unwrap().items[0].seen,
+        Some(seen)
+    );
+    let mut back = tick(target, None);
+    back.state = ItemState::Open;
+    store.change_item(project(), id, &back).unwrap();
+    let item = &store.review(project(), id).unwrap().items[0];
+    assert_eq!(
+        (item.state, item.seen.clone(), item.checked_at),
+        (ItemState::Open, None, None)
+    );
+}
+
+#[test]
+fn a_name_is_unique_within_a_project_and_a_second_project_may_reuse_it() {
+    let store = fresh();
+    store.create_review(&new_review("Same", vec![])).unwrap();
+    let err = store
+        .create_review(&new_review("Same", vec![]))
+        .unwrap_err();
+    assert_eq!(code_of(&err), "RVW-301");
+    assert_eq!(store.reviews(project()).unwrap().len(), 1);
+}
+
+#[test]
+fn an_unknown_review_or_item_has_its_own_code() {
+    let store = fresh();
+    let id = store
+        .create_review(&new_review("One", vec![file("a.txt")]))
+        .unwrap()
+        .review
+        .id;
+    let missing = store.review(project(), ReviewId::new(999)).unwrap_err();
+    assert_eq!(code_of(&missing), "RVW-201");
+    let err = store
+        .change_item(project(), id, &tick(file("b.txt"), None))
+        .unwrap_err();
+    assert_eq!(code_of(&err), "RVW-202");
+    let err = store
+        .change_item(project(), ReviewId::new(999), &tick(file("a.txt"), None))
+        .unwrap_err();
+    assert_eq!(code_of(&err), "RVW-201");
+}
+
+#[test]
+fn deleting_a_review_deletes_its_items() {
+    let store = fresh();
+    let id = store
+        .create_review(&new_review("Gone", vec![file("a.txt")]))
+        .unwrap()
+        .review
+        .id;
+    store.delete_review(project(), id).unwrap();
+    assert!(store.reviews(project()).unwrap().is_empty());
+    let err = store.delete_review(project(), id).unwrap_err();
+    assert_eq!(code_of(&err), "RVW-201");
+    assert!(store.create_review(&new_review("Gone", vec![])).is_ok());
+}

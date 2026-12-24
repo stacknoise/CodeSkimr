@@ -187,3 +187,6 @@ error-EDT-201 = Es wurden zu viele falsche Kopplungscodes gesendet, deshalb ist 
 error-EDT-202 = Dieser Editor ist nicht (mehr) verbunden.
 error-EDT-401 = Der Kopplungscode stimmt nicht oder ist abgelaufen. Bitte in den Einstellungen unter „Editoren“ einen neuen Code anfordern und innerhalb von zwei Minuten im Editor eingeben.
 error-EDT-501 = Es sind schon 16 Editoren verbunden, mehr gehen nicht. Bitte in den Einstellungen unter „Editoren“ einen trennen und es dann noch einmal versuchen.
+error-RVW-201 = Diese Prüfung gibt es nicht (mehr).
+error-RVW-202 = Diese Prüfung hat keinen Eintrag für dieses Symbol oder diese Datei.
+error-RVW-301 = Eine andere Prüfung dieses Projekts hat diesen Namen. Wählen Sie einen anderen Namen.

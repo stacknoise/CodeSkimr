@@ -891,3 +891,24 @@ pub const RISK_REASON_HOTSPOT: &str = "hotspot";
 pub const MAX_RELEASE_NAME_CHARS: usize = 64;
 /// The most characters of the note of a release (ADR 0290).
 pub const MAX_RELEASE_NOTE_CHARS: usize = 200;
+
+/// The most characters of the name of a review (ADR 0291).
+pub const MAX_REVIEW_NAME_CHARS: usize = 80;
+/// The most characters of the note of a review item (ADR 0291).
+pub const MAX_REVIEW_NOTE_CHARS: usize = 500;
+/// The state of a review item that nobody looked at yet.
+pub const ITEM_STATE_OPEN: &str = "open";
+/// The state of a review item the person has checked.
+pub const ITEM_STATE_CHECKED: &str = "checked";
+/// The state of a review item the person put off.
+pub const ITEM_STATE_LATER: &str = "later";
+/// The item is as it was when the person looked at it.
+pub const FRESHNESS_CURRENT: &str = "current";
+/// The content of the symbol changed after the person looked at it.
+pub const FRESHNESS_CONTENT: &str = "content";
+/// The signature of the symbol changed after the person looked at it.
+pub const FRESHNESS_SIGNATURE: &str = "signature";
+/// Content and signature changed after the person looked at it.
+pub const FRESHNESS_BOTH: &str = "both";
+/// The symbol or file no longer exists.
+pub const FRESHNESS_GONE: &str = "gone";

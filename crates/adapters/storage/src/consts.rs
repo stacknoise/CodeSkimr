@@ -70,6 +70,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0064_layer_level.sql"),
     include_str!("../migrations/0065_git_blame.sql"),
     include_str!("../migrations/0066_snapshot_release.sql"),
+    include_str!("../migrations/0069_review.sql"),
 ];
 
 /// The value of `layers.level` for a layer in the side lane (ADR 0280); row numbers start at 1.
@@ -301,6 +302,12 @@ pub const BULK_FINGERPRINTS_MIN: usize = 200_000;
 /// Separates names in a text that is handed to SQL as a list of names (the unit separator, which
 /// no name holds).
 pub const NAME_SEPARATOR: char = '\u{1f}';
+/// Separates the ids of the target snapshots of a review in the column `target_snapshots`.
+pub const TARGET_IDS_SEPARATOR: char = ',';
+/// Stored kind of a review item that is a symbol.
+pub const ITEM_KIND_SYMBOL: &str = "symbol";
+/// Stored kind of a review item that is a file.
+pub const ITEM_KIND_FILE: &str = "file";
 
 /// Seconds in a day, to turn the retention of dismissed alerts into a time.
 pub const SECONDS_PER_DAY: i64 = 86_400;

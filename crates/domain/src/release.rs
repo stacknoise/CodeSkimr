@@ -5,7 +5,7 @@ use crate::vocabulary::display_as;
 use crate::{ModelError, Snapshot};
 
 /// The trimmed text if it is not empty, has no control character and at most `max` characters.
-fn one_line(value: &str, max: usize) -> Result<String, ModelError> {
+pub(crate) fn one_line(value: &str, max: usize) -> Result<String, ModelError> {
     let text = value.trim();
     if text.is_empty() {
         Err(ModelError::EmptyText)
