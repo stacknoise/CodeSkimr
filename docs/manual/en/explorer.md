@@ -110,6 +110,13 @@ In the dialog "Choose view":
 - The **AI explanation** is greyed out until you have set it up in the settings (tab **AI explanation**); the dialog then has the button "Set up AI".
 - The limit `explain.flow.max_nodes` can be changed in the dialog "Parameter" (it counts from the next start of the program).
 
+Explanations that agents write:
+
+- If an agent wrote an explanation for the symbol, it stands above the view under its own heading **From the agent (name, day)**, apart from the AI explanation. The name is what the agent reported, so it is no proof of who wrote the text, and nobody reviewed it. The change note and the revision stand under the text. If the code changed after the text was written, a note says that the text may be outdated.
+- **Delete** asks once more ("Delete for good") and then removes the text; this cannot be undone. An agent never replaces an explanation you asked the AI for.
+- On the overview of the Explorer (no symbol selected) the box **Explanations of agents** has the switch **Agents may write explanations**. It is off by default; while it is off, agents do not see the tool. When it is on, the box shows how many symbols have no text, an outdated one or a current one, and the button **Copy order for agent** copies the instruction to give an agent after a merge to `main` (CodeSkimr cannot start an agent itself).
+- The text of an agent is only shown, never carried out as an instruction.
+
 ### What you can read
 
 | Question                                | Answer                                                                            |
