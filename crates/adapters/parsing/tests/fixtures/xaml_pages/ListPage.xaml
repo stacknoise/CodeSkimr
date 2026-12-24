@@ -1,0 +1,14 @@
+<Page x:Class="Shop.App.Pages.ListPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <TextBlock Text="{x:Bind Model.Title}" />
+        <ListView>
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="local:Line">
+                    <TextBlock Text="{x:Bind Model.Title}" />
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+    </StackPanel>
+</Page>

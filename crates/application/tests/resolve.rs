@@ -1051,6 +1051,85 @@ mod tests {
         assert_eq!(targets(&found), [run]);
     }
 
+    /// Two pages `Shop.OrderPage` and `Shop.ListPage`, each with a property `Model` of its own
+    /// type (`OrderModel`, `ListModel`); both models have a property `Title`.
+    fn page_table() -> (Table, SymbolId, SymbolId) {
+        let mut table = Table::default();
+        let order = table.add(SymbolKind::Class, "Shop.OrderPage", None, 1);
+        let list = table.add(SymbolKind::Class, "Shop.ListPage", None, 1);
+        let order_model = table.add(SymbolKind::Class, "Shop.OrderModel", None, 1);
+        let list_model = table.add(SymbolKind::Class, "Shop.ListModel", None, 1);
+        let models = [
+            (order, "Shop.OrderPage.Model", "OrderModel"),
+            (list, "Shop.ListPage.Model", "ListModel"),
+        ];
+        for (owner, name, declared) in models {
+            let id = table.add(SymbolKind::Property, name, Some(owner), 1);
+            if let Some(symbol) = table.symbols.iter_mut().find(|s| s.id == id) {
+                symbol.return_type = Some(declared.to_owned());
+            }
+        }
+        let wanted = table.add(
+            SymbolKind::Property,
+            "Shop.OrderModel.Title",
+            Some(order_model),
+            1,
+        );
+        table.add(
+            SymbolKind::Property,
+            "Shop.ListModel.Title",
+            Some(list_model),
+            1,
+        );
+        let markup = table.add(SymbolKind::Method, "Shop.OrderPage.Load", Some(order), 2);
+        (table, markup, wanted)
+    }
+
+    fn on_page(mut pending: PendingReference, path: &[&str]) -> PendingReference {
+        pending.receiver = Some(Receiver::Page(
+            path.iter()
+                .map(|name| QualifiedName::new(*name).expect("name"))
+                .collect(),
+        ));
+        pending
+    }
+
+    #[test]
+    fn a_name_in_a_page_binding_is_read_from_the_class_and_the_types_on_the_way() {
+        let (table, from, title) = page_table();
+        // `{x:Bind Model.Title}` on `OrderPage`: `Model` is `OrderPage.Model`, of type
+        // `OrderModel`, so `Title` is `OrderModel.Title`, not the one of `ListModel`.
+        let read = on_page(
+            occurrence(from, 2, ReferenceKind::Read, "Title"),
+            &["OrderPage", "Model"],
+        );
+        let found = resolve(&table, &[read]);
+        assert_eq!(targets(&found), [title]);
+    }
+
+    #[test]
+    fn the_first_name_of_a_page_binding_is_a_member_of_the_class() {
+        let (table, from, _) = page_table();
+        let read = on_page(
+            occurrence(from, 2, ReferenceKind::Read, "Model"),
+            &["OrderPage"],
+        );
+        let found = resolve(&table, &[read]);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].confidence, Confidence::Certain);
+    }
+
+    #[test]
+    fn a_page_binding_through_an_unknown_type_falls_back_to_the_name() {
+        let (table, from, _) = page_table();
+        let read = on_page(
+            occurrence(from, 2, ReferenceKind::Read, "Title"),
+            &["OrderPage", "Missing"],
+        );
+        // Nothing is known about `Missing`: both `Title` stay candidates.
+        assert_eq!(resolve(&table, &[read]).len(), 2);
+    }
+
     /// A struct `tools.Outer` with a field `inner` of type `Inner` and a field `name` of type
     /// `String`; `tools.Inner` and `tools.Other` both have a field `count` and a method `len`.
     fn field_table() -> (Table, SymbolId, SymbolId, SymbolId) {

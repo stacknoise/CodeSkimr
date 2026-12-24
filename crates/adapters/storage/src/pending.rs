@@ -9,7 +9,7 @@ use rusqlite::{Connection, params};
 use crate::codec::{Cols, SpanColumns, column_int, id_from, id_list, label_from};
 use crate::consts::{
     NAME_SEPARATOR, RECEIVER_BASE, RECEIVER_CALL, RECEIVER_CHAIN, RECEIVER_FREE, RECEIVER_NAMED,
-    RECEIVER_OWN, RECEIVER_ROOT, RECEIVER_TYPED, RECEIVER_UNKNOWN,
+    RECEIVER_OWN, RECEIVER_PAGE, RECEIVER_ROOT, RECEIVER_TYPED, RECEIVER_UNKNOWN,
 };
 use crate::error::{StorageError, StorageResult};
 use crate::sql;
@@ -25,16 +25,27 @@ fn receiver_columns(receiver: Option<&Receiver>) -> (Option<&'static str>, Optio
         Some(Receiver::Unknown) => (Some(RECEIVER_UNKNOWN), None),
         Some(Receiver::Root(name)) => (Some(RECEIVER_ROOT), Some(Cow::Borrowed(name.as_str()))),
         Some(Receiver::Call(name)) => (Some(RECEIVER_CALL), Some(Cow::Borrowed(name.as_str()))),
-        Some(Receiver::Chain(names)) => {
-            let joined = names
-                .iter()
-                .map(QualifiedName::as_str)
-                .collect::<Vec<_>>()
-                .join(&NAME_SEPARATOR.to_string());
-            (Some(RECEIVER_CHAIN), Some(Cow::Owned(joined)))
-        }
+        Some(Receiver::Chain(names)) => (Some(RECEIVER_CHAIN), Some(Cow::Owned(joined(names)))),
+        Some(Receiver::Page(names)) => (Some(RECEIVER_PAGE), Some(Cow::Owned(joined(names)))),
         Some(Receiver::Free) => (Some(RECEIVER_FREE), None),
     }
+}
+
+/// The names of a receiver with several, joined into one column.
+fn joined(names: &[QualifiedName]) -> String {
+    names
+        .iter()
+        .map(QualifiedName::as_str)
+        .collect::<Vec<_>>()
+        .join(&NAME_SEPARATOR.to_string())
+}
+
+/// The names of a receiver with several, read from their column.
+fn split(name: Option<String>) -> StorageResult<Vec<QualifiedName>> {
+    name.ok_or(StorageError::OutOfRange)?
+        .split(NAME_SEPARATOR)
+        .map(|part| Ok(QualifiedName::new(part)?))
+        .collect()
 }
 
 fn receiver_of(kind: Option<&str>, name: Option<String>) -> StorageResult<Option<Receiver>> {
@@ -50,12 +61,8 @@ fn receiver_of(kind: Option<&str>, name: Option<String>) -> StorageResult<Option
         Some(RECEIVER_UNKNOWN) => Some(Receiver::Unknown),
         Some(RECEIVER_ROOT) => Some(Receiver::Root(qualified(name)?)),
         Some(RECEIVER_CALL) => Some(Receiver::Call(qualified(name)?)),
-        Some(RECEIVER_CHAIN) => Some(Receiver::Chain(
-            name.ok_or(StorageError::OutOfRange)?
-                .split(NAME_SEPARATOR)
-                .map(|part| Ok(QualifiedName::new(part)?))
-                .collect::<StorageResult<Vec<_>>>()?,
-        )),
+        Some(RECEIVER_CHAIN) => Some(Receiver::Chain(split(name)?)),
+        Some(RECEIVER_PAGE) => Some(Receiver::Page(split(name)?)),
         Some(RECEIVER_FREE) => Some(Receiver::Free),
         Some(_) => return Err(StorageError::OutOfRange),
     })

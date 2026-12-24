@@ -23,6 +23,11 @@ literal_nodes = ["AttValue"]
 [value_names]
 quotes = ['"', "'"]
 prefix = ":"
+# The paths of `{x:Bind}` are read from the class that the root element names (ADR 0284); inside
+# a template, or an element with its own data type, the source is another one.
+class_attribute = "x:Class"
+template_elements = ["DataTemplate", "ControlTemplate", "ItemsPanelTemplate"]
+data_type_attribute = "x:DataType"
 
 [[value_names.forms]]
 open = "{x:Bind "
@@ -30,6 +35,7 @@ close = [",", "}"]
 path_key = "Path="
 separator = "."
 scan = true
+bound = true
 
 [[value_names.forms]]
 open = "{Binding "

@@ -176,9 +176,32 @@ impl<'a> Context<'a> {
             }
             None if self.has_unknown_receiver(occurrence) => Self::unknown(&named),
             None => self
-                .declared_in_qualifier(occurrence, &named)
+                .page_members(occurrence, &named)
+                .or_else(|| self.declared_in_qualifier(occurrence, &named))
                 .unwrap_or_else(|| self.in_scope(occurrence.from, occurrence.file, &named)),
         }
+    }
+
+    /// A name read from the class of a markup page (ADR 0284): the members of that class, or of the
+    /// type that the names in front of it lead to, if the class and every type on the way is known
+    /// and one of them bears the name. `None` otherwise, so that the ordinary lookup decides.
+    fn page_members(
+        &self,
+        occurrence: &PendingReference,
+        named: &[&'a Symbol],
+    ) -> Option<Found<'a>> {
+        let Some(Receiver::Page(path)) = &occurrence.receiver else {
+            return None;
+        };
+        let (class, steps) = path.split_first()?;
+        let mut types = self.type_ids(occurrence, class.as_str());
+        for step in steps {
+            let candidates = self.result_candidates(occurrence.file, step.as_str());
+            let members = self.in_types(&types, &candidates).symbols;
+            types = self.result_types(occurrence, &members)?;
+        }
+        let inside = self.in_types(&types, named).symbols;
+        (!inside.is_empty()).then(|| Found::near(inside))
     }
 
     /// A name written behind a module or namespace (`strategy::round_to_ten`,
@@ -303,7 +326,11 @@ impl<'a> Context<'a> {
             }
             (Some(Receiver::Call(name)), _) => self.call_result_types(occurrence, name.as_str()),
             (Some(Receiver::Chain(calls)), _) => self.chain_result_types(occurrence, calls),
-            (Some(Receiver::Unknown | Receiver::Free | Receiver::Root(_)) | None, _) => None,
+            (
+                Some(Receiver::Unknown | Receiver::Free | Receiver::Root(_) | Receiver::Page(_))
+                | None,
+                _,
+            ) => None,
         }
     }
 
