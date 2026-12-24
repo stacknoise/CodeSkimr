@@ -1,8 +1,8 @@
 //! Reviews of a change: what a person has looked at (ADR 0291; adapter: `codeskimr_storage`).
 
 use codeskimr_domain::{
-    Author, Freshness, ItemState, ItemTarget, ProjectId, Review, ReviewId, ReviewItem, ReviewName,
-    ReviewNote, ReviewScope, Seen, Timestamp,
+    Author, ContentHash, Freshness, ItemState, ItemTarget, ProjectId, RelativePath, Review,
+    ReviewId, ReviewItem, ReviewName, ReviewNote, ReviewScope, Seen, SnapshotId, Timestamp,
 };
 
 use crate::error::CodedError;
@@ -91,4 +91,18 @@ pub trait ReviewStore: Send + Sync {
     /// # Errors
     /// `PRJ-201` if the project does not exist, `RVW-201` if it has no such review.
     fn delete_review(&self, project: ProjectId, id: ReviewId) -> Result<(), CodedError>;
+}
+
+/// What the files of a snapshot look like, for the items of a review that stand for a file.
+pub trait FileHashes: Send + Sync {
+    /// The content hash of each of `paths` in `snapshot`, in the order given; `None` for a file the
+    /// snapshot does not have.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn file_hashes(
+        &self,
+        snapshot: SnapshotId,
+        paths: &[RelativePath],
+    ) -> Result<Vec<Option<ContentHash>>, CodedError>;
 }
