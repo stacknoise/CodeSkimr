@@ -61,7 +61,7 @@ Status of this addendum: accepted (Anton, 2026-12-24, by card). Label `blueprint
 
 ## Addendum 2026-12-24: hotspots from the Git history (package 4a)
 
-Status of this addendum: proposed (Anton accepts it by card).
+Status of this addendum: accepted (Anton, 2026-12-24, by card).
 
 - The command `git_history.hotspots` is the Git form of `stats.hotspots`: the files of the newest scan, ranked by commits of the last months times the highest cyclomatic complexity. The period is 3 months by default, at most 60 (months of 30 days); a file counts as often changed from as many commits as the months, at least 3.
 - The answer holds paths and numbers only, never an author or a subject, so it needs no proof of the UI and carries no privacy rule of its own.
@@ -69,3 +69,14 @@ Status of this addendum: proposed (Anton accepts it by card).
 - Not yet filtered: bots and `.git-blame-ignore-revs` (the import does not read them yet); this stays an open item of the package.
 - Paths are those of the repository. A project whose folder is a subfolder of the repository matches no file until the paths are mapped; this is an open item.
 - Where Git is switched on, the screen offers the Git source next to the scan source (package 4c); the scan variant stays as the fallback.
+
+## Addendum 2026-12-24: change coupling from the Git history (package 4b)
+
+Status of this addendum: proposed (Anton accepts it by card).
+
+- The command `git_history.coupling` is the Git form of `stats.change_coupling` and uses the same counting and the same "hidden" test (no reference in the code between the two files): "shared" is the number of commits with both files, "coupling" is shared divided by the commits of the rarer file, the minimum is 5 shared commits. The period is 12 months by default, at most 60.
+- At most the 5000 newest commits of the period are read and `truncated` says when older ones are missing; this bounds the number of pairs (a commit holds at most 30 files).
+- Commits that changed more files than `max_files` (default 30) are skipped; commits beyond the import's own limit carry no files (ADR 0221).
+- Files without symbols take part (text, SQL, YAML). A file that was deleted since stays in the pairs, because the store does not know the working tree; it has no type. With a language filter only files of the newest scan count.
+- The answer holds paths and numbers only, so it needs no proof of the UI. Bots and `.git-blame-ignore-revs` are not filtered yet and paths of a subfolder project do not match (issue 2229).
+- Where Git is switched on, the screen shows this view in place of the scan variant (package 4d); the scan variant stays as the fallback.

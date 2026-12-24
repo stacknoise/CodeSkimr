@@ -24,14 +24,14 @@ fn git(dir: &Path, author: &str, args: &[&str]) {
     assert!(status.success());
 }
 
-/// The fixture with its folder under Git (one commit by `ada`), the project scanned and its
+/// The fixture with its folder under Git (one commit by `grace`), the project scanned and its
 /// history switched on.
 fn with_history() -> (Fixture, u64) {
     let fixture = Fixture::installed(None);
     let root = fixture.root.path().join("app");
-    git(&root, "ada", &["init", "-q", "-b", "main"]);
-    git(&root, "ada", &["add", FILE]);
-    git(&root, "ada", &["commit", "-q", "-m", "first"]);
+    git(&root, "grace", &["init", "-q", "-b", "main"]);
+    git(&root, "grace", &["add", FILE]);
+    git(&root, "grace", &["commit", "-q", "-m", "first"]);
     let id = fixture.scanned();
     let store = codeskimr_storage::SqliteStore::open(
         &fixture.locations.database(),
@@ -81,7 +81,7 @@ fn the_main_author_of_a_file_and_a_symbol_is_the_pseudonym_for_an_agent() {
     assert_eq!(answer["symbols"][0]["share"], 100);
     let author = answer["file"]["author"].as_str().unwrap();
     assert!(author.starts_with("P-"), "{author}");
-    assert!(!answer.to_string().contains("ada"), "{answer}");
+    assert!(!answer.to_string().contains("grace"), "{answer}");
 }
 
 #[test]

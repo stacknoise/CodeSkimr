@@ -4,7 +4,7 @@
 //! the text does not stay in the file or in the write-ahead log.
 
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{GitHistoryStore, Hotspots};
+use codeskimr_application::ports::{GitCommitChanges, GitHistoryStore, Hotspots};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     AuthorDisplay, GIT_DEPTH_MAX_MONTHS, GitBlameRead, GitCommitRead, GitHistoryCounts,
@@ -20,7 +20,9 @@ use crate::consts::{
 use crate::error::StorageResult;
 use crate::git_blame::{blame, store_blame};
 use crate::git_import::import;
-use crate::git_query::{file_commits, git_hotspots, ticket_commits, ticket_ranges, tickets};
+use crate::git_query::{
+    file_commits, git_commit_changes, git_hotspots, ticket_commits, ticket_ranges, tickets,
+};
 use crate::git_ticket_settings;
 use crate::projects::load_project;
 use crate::sql;
@@ -103,6 +105,22 @@ fn counts(conn: &Connection) -> StorageResult<GitHistoryCounts> {
         commits: count(conn, sql::GIT_COMMIT_COUNT)?,
         authors: count(conn, sql::GIT_AUTHOR_COUNT)?,
     })
+}
+
+impl ProjectDb {
+    /// Reads from the store for a project that exists: the query gets the connection and the id
+    /// of the project as the tables of the scans know it.
+    fn read_of<T>(
+        &self,
+        project: ProjectId,
+        query: impl FnOnce(&Connection, i64) -> StorageResult<T>,
+    ) -> Result<T, CodedError> {
+        self.read(|conn| {
+            load_project(conn, project)?;
+            query(conn, column_int(project.get())?)
+        })
+        .map_err(CodedError::from)
+    }
 }
 
 impl GitHistoryStore for ProjectDb {
@@ -254,11 +272,20 @@ impl GitHistoryStore for ProjectDb {
         limit: u32,
         language: Option<&LanguageId>,
     ) -> Result<Hotspots, CodedError> {
-        self.read(|conn| {
-            load_project(conn, project)?;
-            git_hotspots(conn, column_int(project.get())?, (since, limit), language)
+        self.read_of(project, |conn, id| {
+            git_hotspots(conn, id, (since, limit), language)
         })
-        .map_err(CodedError::from)
+    }
+
+    fn git_commit_changes(
+        &self,
+        project: ProjectId,
+        since: i64,
+        language: Option<&LanguageId>,
+        limit: u32,
+    ) -> Result<GitCommitChanges, CodedError> {
+        let ask = (language, limit);
+        self.read_of(project, |conn, id| git_commit_changes(conn, id, since, ask))
     }
 
     fn store_git_blame(

@@ -1,7 +1,7 @@
 //! What the stored Git history answers (ADR 0263, package 3): the commits of a file, the tickets
 //! and the commits of a ticket.
 
-use codeskimr_application::ports::{HotspotFile, Hotspots};
+use codeskimr_application::ports::{GitCommitChanges, HotspotFile, Hotspots, ScanChange};
 use codeskimr_domain::{
     ChangedLines, CommitHash, LanguageId, StoredAuthor, StoredChange, StoredCommit,
     StoredFileCommit, StoredTicket, StoredTicketRanges,
@@ -257,6 +257,68 @@ pub(crate) fn git_hotspots(
         files,
         total: small(total),
     })
+}
+
+/// The newest commits since `since` with their files, oldest first; `truncated` says that older
+/// commits of the period were left out (ADR 0263, package 4).
+pub(crate) fn git_commit_changes(
+    conn: &Connection,
+    project: i64,
+    since: i64,
+    (language, limit): (Option<&LanguageId>, u32),
+) -> StorageResult<GitCommitChanges> {
+    let language = language.map(ToString::to_string);
+    let asked = i64::from(limit).saturating_add(1);
+    let mut statement = conn.prepare_cached(sql::GIT_COUPLING_COMMITS)?;
+    let rows = statement.query_map(params![project, since, asked, language], |row| {
+        let cols = Cols::new(row);
+        Ok(CommitFile {
+            hash: cols.take()?,
+            committed: cols.take()?,
+            path: cols.take()?,
+            counts: cols.take()?,
+        })
+    })?;
+    let mut commits: Vec<(String, ScanChange)> = Vec::new();
+    for row in rows {
+        add_file(&mut commits, row?);
+    }
+    let truncated = commits.len() > usize::try_from(limit).unwrap_or(usize::MAX);
+    if truncated {
+        commits.remove(0);
+    }
+    Ok(GitCommitChanges {
+        commits: commits.into_iter().map(|(_, commit)| commit).collect(),
+        truncated,
+    })
+}
+
+/// One row of the files of the commits: a file of a commit, and whether it counts.
+struct CommitFile {
+    hash: String,
+    committed: i64,
+    path: String,
+    counts: bool,
+}
+
+/// Puts a file to its commit, the last of `commits` if it has the hash, else a new one.
+fn add_file(commits: &mut Vec<(String, ScanChange)>, file: CommitFile) {
+    if commits.last().is_none_or(|(last, _)| *last != file.hash) {
+        let commit = ScanChange {
+            snapshot: u64::default(),
+            created: file.committed,
+            changed: u32::default(),
+            after_update: false,
+            paths: Vec::new(),
+        };
+        commits.push((file.hash, commit));
+    }
+    if let Some((_, commit)) = commits.last_mut() {
+        commit.changed = commit.changed.saturating_add(1);
+        if file.counts {
+            commit.paths.push(file.path);
+        }
+    }
 }
 
 #[cfg(test)]

@@ -247,9 +247,24 @@ pub fn coupling_of(
 ) -> Result<CouplingReport, CodedError> {
     let window = ask.window.unwrap_or(WINDOW).clamp(1, WINDOW_MAX);
     let scans = history.scan_changes(project, window, ask.language.as_ref())?;
+    coupling_over(&scans, (index, places), project, ask)
+}
+
+/// The change coupling of a project over changes that the caller read: the scans of the history,
+/// or the commits of the Git history (ADR 0263, package 4), against the file dependencies of the
+/// newest snapshot.
+///
+/// # Errors
+/// `PRJ-201` for an unknown project, otherwise a coded failure of the `STO` group.
+pub fn coupling_over(
+    changes: &[ScanChange],
+    (index, places): (&dyn CodeIndex, &dyn ReferencePlaces),
+    project: ProjectId,
+    ask: &CouplingAsk,
+) -> Result<CouplingReport, CodedError> {
     let edges = match index.latest_snapshot(project)? {
         Some(snapshot) => places.file_links(snapshot.id)?,
         None => Vec::new(),
     };
-    Ok(change_coupling(&scans, &edges, &ask.scope()))
+    Ok(change_coupling(changes, &edges, &ask.scope()))
 }
