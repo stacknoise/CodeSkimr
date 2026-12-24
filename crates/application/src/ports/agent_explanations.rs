@@ -217,3 +217,9 @@ pub trait AgentExplanationSettings: Send + Sync {
         value: ExplainAgentWrite,
     ) -> Result<(), CodedError>;
 }
+
+/// The store and the setting together: what the MCP tool needs to list, write and tell whether
+/// the project lets agents write. Every type that is both is one.
+pub trait AgentExplanations: AgentExplanationStore + AgentExplanationSettings {}
+
+impl<T: AgentExplanationStore + AgentExplanationSettings> AgentExplanations for T {}

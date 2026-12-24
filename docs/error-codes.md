@@ -352,6 +352,8 @@ Owner: `codeskimr`
 | XPL-101 | `agent_explanation_text_not_allowed` | error | no | 2.0.0 | The text, the change note or the revision of an agent is empty, longer than allowed, or holds a control or invisible character, or a write call carries more entries than allowed (ADR 0292). |
 | XPL-504 | `too_many_agent_explanations` | error | no | 2.0.0 | The project holds the most explanations of agents that it may keep; a new one is not stored (ADR 0292). |
 | XPL-205 | `symbol_cannot_be_explained` | error | no | 2.0.0 | The symbol is not in the newest snapshot or is of a kind that no explanation is kept for (ADR 0292). |
+| XPL-405 | `agent_explanations_not_allowed` | error | no | 2.0.0 | The project does not let agents write explanations: the setting is off (ADR 0292). |
+| XPL-505 | `too_many_agent_explanation_writes` | error | yes | 2.0.0 | Too many calls that write explanations in the last minute; try again later (ADR 0292). |
 
 ## EDT – Editor extension: keys and pairing (ADR 0261)
 

@@ -1693,3 +1693,19 @@ severity = "error"
 retryable = false
 description = "The symbol is not in the newest snapshot or is of a kind that no explanation is kept for (ADR 0292)."
 since = "2.0.0"
+
+[[codes]]
+id = "XPL-405"
+name = "agent_explanations_not_allowed"
+severity = "error"
+retryable = false
+description = "The project does not let agents write explanations: the setting is off (ADR 0292)."
+since = "2.0.0"
+
+[[codes]]
+id = "XPL-505"
+name = "too_many_agent_explanation_writes"
+severity = "error"
+retryable = true
+description = "Too many calls that write explanations in the last minute; try again later (ADR 0292)."
+since = "2.0.0"

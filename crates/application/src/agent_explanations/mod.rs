@@ -11,8 +11,13 @@
 //! - **Text of agents is data.** Plain text only, no control or invisible characters, within the
 //!   limits of the constants; the name of the client is free text and no security boundary.
 
+#[cfg(any(test, feature = "test-doubles"))]
+pub mod memory;
+mod rate;
 #[cfg(test)]
 mod tests;
+
+pub use rate::WriteRate;
 
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{ProjectId, SnapshotId, SymbolKind};

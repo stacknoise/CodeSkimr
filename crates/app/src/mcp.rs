@@ -346,11 +346,8 @@ fn build_ports(
 ) -> Result<Ports, CodedError> {
     let locations = wiring.locations;
     let roots = ProjectRoots::new(locations);
-    let (analysis, scanner) = analysed(
-        (&store, config, locations),
-        (events, secrets),
-        (wiring.limits, wiring.running),
-    )?;
+    let sources = (wiring.limits, wiring.running);
+    let (analysis, scanner) = analysed((&store, config, locations), (events, secrets), sources)?;
     Ok(Ports {
         projects: store.clone(),
         usages: store.clone(),
@@ -359,6 +356,7 @@ fn build_ports(
         places: store.clone(),
         checker: convention_checker(&analysis, config),
         freshness: FolderFreshness::shared(&store, &analysis.discovery),
+        explanations: store.clone(),
         snippets: analysis.snippets,
         clock: Arc::new(SystemClock),
         scanner,

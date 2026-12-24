@@ -847,6 +847,10 @@ pub const AGENT_EXPLANATION_CLIENT_MAX_CHARS: usize = 100;
 pub const AGENT_EXPLANATIONS_MAX_PER_PROJECT: u32 = 5_000;
 /// Most explanations that one write call carries (ADR 0292).
 pub const AGENT_EXPLANATIONS_PER_CALL: usize = 20;
+/// Most calls that write explanations per minute and project (ADR 0292).
+pub const AGENT_EXPLANATION_WRITES_PER_MINUTE: usize = 30;
+/// The window of that limit, in seconds.
+pub const AGENT_EXPLANATION_RATE_WINDOW_SECONDS: i64 = 60;
 /// Entries of the work list when the caller names no limit (ADR 0292).
 pub const AGENT_EXPLANATION_LIST_DEFAULT: u32 = 20;
 /// Most entries of the work list in one answer (ADR 0292).
