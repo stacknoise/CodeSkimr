@@ -306,6 +306,7 @@ mod xaml_pages {
             ("OrderPage.xaml", "xaml"),
             ("ListPage.xaml", "xaml"),
             ("Loose.xaml", "xaml"),
+            ("Typed.xaml", "xaml"),
         ];
         super::resolving::resolve_mixed(&root.to_string_lossy(), &files)
     }
@@ -414,5 +415,10 @@ mod xaml_pages {
             "a name in a template belongs to the template"
         );
         assert_eq!(generated("Stray"), 0, "a page without x:Class has no class");
+        assert_eq!(
+            generated("Header"),
+            1,
+            "a data type on the root keeps the page"
+        );
     }
 }
