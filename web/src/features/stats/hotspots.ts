@@ -63,7 +63,7 @@ export async function loadSeries(project: number, path: string): Promise<void> {
       path,
       window: span(),
     });
-    if (selected() === path) {
+    if (selected() === path && answer()?.source === HOT_SOURCE.scan) {
       setSeries(loaded);
     }
   } catch {

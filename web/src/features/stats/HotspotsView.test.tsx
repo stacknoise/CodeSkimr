@@ -245,6 +245,32 @@ describe("the keyboard in the hotspots", () => {
       expect((await screen.findAllByText("OrderService.cs")).length).toBeGreaterThan(0);
     });
 
+    it("falls back to the scans, with their series, when the Git command fails", async () => {
+      await openStatsTab(/Hotspots/, {
+        ...served(),
+        "git_history.hotspots": () => answer({ code: "STO-100" }, 500),
+      });
+      expect((await screen.findAllByText("OrderService.cs")).length).toBeGreaterThan(0);
+      expect(
+        await screen.findByRole("img", { name: /Complexity of the file per scan/ }),
+      ).toBeTruthy();
+      expect(screen.queryByRole("combobox", { name: "Source" })).toBeNull();
+    });
+
+    it("keeps the choice of the source and shows the series again for the scans", async () => {
+      await openGit();
+      await screen.findAllByText("Billing.cs");
+      fireEvent.change(await screen.findByRole("combobox", { name: "Source" }), {
+        target: { value: "scan" },
+      });
+      expect(
+        await screen.findByRole("img", { name: /Complexity of the file per scan/ }),
+      ).toBeTruthy();
+      expect(
+        (await screen.findByRole("combobox", { name: "Source" })) as HTMLSelectElement,
+      ).toHaveProperty("value", "scan");
+    });
+
     it("offers no source while the project does not read its Git history", async () => {
       await openStatsTab(/Hotspots/, {
         ...served(),
