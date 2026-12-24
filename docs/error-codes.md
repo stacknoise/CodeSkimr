@@ -69,7 +69,10 @@ Owner: `codeskimr_application`
 | PRJ-112 | `repo_file_not_adoptable` | error | no | 1.1.0 | The repository of a Git project has no `.codeskimr.toml` to take over, or the project has a local project file already (ADR 0255). Nothing is copied. |
 | PRJ-113 | `sub_projects_choice_missing` | error | no | 1.1.0 | A main project with sub projects cannot be removed without saying what happens to them: remove them too, or keep them as projects without a main project (ADR 0256). |
 | PRJ-120 | `project_newest_snapshot_kept` | error | no | 2.0.0 | The newest snapshot of a project cannot be deleted: the views and the next scan build on it (ADR 0272). Nothing is deleted. |
+| PRJ-130 | `release_name_invalid` | error | no | 2.0.0 | The name or the note of a release is empty, longer than the limit or not on one line (ADR 0290). Nothing is changed. |
 | PRJ-131 | `release_name_taken` | error | no | 2.0.0 | Another snapshot of the project already has this release name. Release names are unique within a project (ADR 0290). Nothing is changed. |
+| PRJ-132 | `release_not_deletable_as_snapshot` | error | no | 2.0.0 | A release cannot be deleted like a snapshot: delete it in the list of releases and type its name, or take the name off first (ADR 0290). Nothing is deleted. |
+| PRJ-133 | `release_name_not_confirmed` | error | no | 2.0.0 | The name that was typed to delete a release is not the name of the release (ADR 0290). Nothing is deleted. |
 | PRJ-201 | `project_not_found` | error | no | 0.1.0 | No project with this id exists. |
 | PRJ-301 | `project_already_registered` | error | no | 0.1.0 | A project with the same source is already registered. |
 | PRJ-302 | `snapshot_in_progress` | error | no | 0.1.0 | A scan for this project is already running, in this or in another program. |
