@@ -416,3 +416,12 @@ pub const MAX_MAILMAP_BYTES: u64 = 256 * 1024;
 
 /// The character that ends the user part of an address.
 pub const EMAIL_AT: char = '@';
+
+/// The most runs of lines a blame may have; more is too big (the library gives one run for each
+/// change of author, so this is far above any real file).
+/// Fixed limit (ADR 0221): bounds what the blame hands to the store.
+pub const MAX_BLAME_HUNKS: usize = 50_000;
+
+/// The most authors one blame names; the lines of the rest count for no person.
+/// Fixed limit (ADR 0221): bounds the work of the store.
+pub const MAX_BLAME_AUTHORS: usize = 500;

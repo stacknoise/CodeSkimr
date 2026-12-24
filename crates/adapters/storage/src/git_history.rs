@@ -121,6 +121,12 @@ impl GitHistoryStore for ProjectDb {
     ) -> Result<(), CodedError> {
         self.write_erasing(|tx| {
             load_project(tx, project)?;
+            // A blame looks back as far as the depth, so another depth makes the stored ones wrong.
+            if load_settings(tx)?.depth_months != settings.depth_months {
+                for statement in sql::GIT_BLAME_DELETE_ALL {
+                    tx.execute(statement, [])?;
+                }
+            }
             save_settings(tx, settings)
         })
         .map_err(CodedError::from)

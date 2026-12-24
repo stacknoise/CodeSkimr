@@ -461,14 +461,33 @@ fn a_blame_is_stored_with_pseudonyms_replaced_by_a_new_one_and_gone_after_the_hi
     );
 }
 
+/// A store under the display Pseudonym that holds a blame of the file "a" by one author.
+#[cfg(test)]
+fn with_one_blame(db: &TempDb) -> ProjectDb {
+    let store = open(db, AuthorDisplay::Pseudonym);
+    let read = blame_of(1, &[(ADDRESS, NAME)], &[(1, 1, Some(0))]);
+    store.store_git_blame(PROJECT, "a", &read, 1).unwrap();
+    store
+}
+
 #[test]
 fn a_blame_keeps_no_name_while_the_display_keeps_none() {
     let db = TempDb::new();
-    let store = open(&db, AuthorDisplay::Pseudonym);
-    let read = blame_of(1, &[(ADDRESS, NAME)], &[(1, 1, Some(0))]);
-    store.store_git_blame(PROJECT, "a", &read, 1).unwrap();
+    let store = with_one_blame(&db);
     let stored = store.git_blame(PROJECT, "a").unwrap().unwrap();
     let author = stored.hunks[0].author.as_ref().unwrap();
     assert!(author.name.is_none() && author.pseudonym.starts_with("P-"));
     assert!(!bytes_of_file_and_log(&db).contains(NAME));
+}
+
+#[test]
+fn another_depth_removes_the_stored_blames_and_the_same_depth_keeps_them() {
+    let db = TempDb::new();
+    let store = with_one_blame(&db);
+    let mut settings = store.git_settings(PROJECT).unwrap();
+    store.store_git_settings(PROJECT, &settings).unwrap();
+    assert!(store.git_blame(PROJECT, "a").unwrap().is_some());
+    settings.depth_months = Some(3);
+    store.store_git_settings(PROJECT, &settings).unwrap();
+    assert_eq!(store.git_blame(PROJECT, "a").unwrap(), None);
 }

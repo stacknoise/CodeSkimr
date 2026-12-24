@@ -12,6 +12,7 @@
 
 use std::cell::Cell;
 use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 use std::io::Read;
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -23,8 +24,9 @@ use gix::bstr::ByteSlice;
 use gix::objs::{Data, Find, FindHeader, Header};
 
 use crate::consts::{
-    BOT_NAMES, BOT_SUFFIX, EMAIL_AT, MAILMAP_FILE, MAX_AUTHOR_READ_CHARS, MAX_BLAME_MS,
-    MAX_BLAME_OBJECT_BYTES, MAX_COMMIT_OBJECT_BYTES, MAX_MAILMAP_BYTES,
+    BOT_NAMES, BOT_SUFFIX, EMAIL_AT, MAILMAP_FILE, MAX_AUTHOR_READ_CHARS, MAX_BLAME_AUTHORS,
+    MAX_BLAME_HUNKS, MAX_BLAME_MS, MAX_BLAME_OBJECT_BYTES, MAX_COMMIT_OBJECT_BYTES,
+    MAX_DELTA_CHAIN, MAX_MAILMAP_BYTES,
 };
 use crate::refs::{clean_text, open, readable};
 
@@ -60,13 +62,27 @@ impl Guarded<'_> {
     }
 }
 
+impl Guarded<'_> {
+    /// Whether the object may be inflated: its header says it is not over the size limit and not
+    /// deep in a delta chain. The header is read first, so an object that claims a huge size is
+    /// never inflated. An object that is not there passes; the caller finds that out.
+    fn admits(&self, id: &gix::oid) -> gix::error::Result<bool> {
+        let header = <gix::OdbHandle as gix::odb::Header>::try_header(self.inner, id)?;
+        let Some(header) = header else {
+            return Ok(true);
+        };
+        let deep = header.num_deltas().unwrap_or_default() > MAX_DELTA_CHAIN;
+        Ok(self.allows(Some(if deep { u64::MAX } else { header.size() })))
+    }
+}
+
 impl Find for Guarded<'_> {
     fn try_find<'b>(
         &self,
         id: &gix::oid,
         buffer: &'b mut Vec<u8>,
     ) -> gix::error::Result<Option<Data<'b>>> {
-        if !self.allows(None) {
+        if !self.allows(None) || !self.admits(id)? {
             return Ok(None);
         }
         let found = self.inner.try_find(id, buffer)?;
@@ -135,13 +151,14 @@ fn author_of(
 /// The `.mailmap` of the folder: a plain file of at most `MAX_MAILMAP_BYTES`, read here so that a
 /// hostile file cannot fill the memory; without such a file no author is merged.
 fn mailmap_of(folder: &Path) -> gix::mailmap::Snapshot {
-    let path = folder.join(MAILMAP_FILE);
-    let plain = std::fs::symlink_metadata(&path).is_ok_and(|meta| meta.is_file());
     let mut bytes = Vec::new();
-    let read = plain
-        .then(|| std::fs::File::open(&path).ok())
-        .flatten()
-        .is_some_and(|file| file.take(MAX_MAILMAP_BYTES).read_to_end(&mut bytes).is_ok());
+    let opened = gix_fs::open_read_only_no_follow(&folder.join(MAILMAP_FILE));
+    let read = match opened {
+        Ok(gix_fs::FileOrSymlink::File(file)) => {
+            file.take(MAX_MAILMAP_BYTES).read_to_end(&mut bytes).is_ok()
+        }
+        _ => false,
+    };
     if read {
         gix::mailmap::Snapshot::from_bytes(&bytes)
     } else {
@@ -149,36 +166,64 @@ fn mailmap_of(folder: &Path) -> gix::mailmap::Snapshot {
     }
 }
 
-/// The runs of lines of the blame with the authors they belong to.
+/// The authors of a blame: each address once, at most `MAX_BLAME_AUTHORS`.
+#[derive(Default)]
+struct AuthorBook {
+    known: HashMap<String, usize>,
+    authors: Vec<GitBlameAuthor>,
+}
+
+impl AuthorBook {
+    /// The position of `author`, who is added if new; `None` if the book is full.
+    fn position(&mut self, author: GitBlameAuthor) -> Option<usize> {
+        let key = author.email.to_lowercase();
+        if let Some(index) = self.known.get(&key) {
+            return Some(*index);
+        }
+        if self.authors.len() >= MAX_BLAME_AUTHORS {
+            return None;
+        }
+        self.authors.push(author);
+        self.known.insert(key, self.authors.len() - 1);
+        Some(self.authors.len() - 1)
+    }
+}
+
+/// The authors of the commits that the blame found and the runs of lines, in the order of the file.
+/// Nothing here runs past `deadline`; more runs than `MAX_BLAME_HUNKS` are too big, and authors
+/// past `MAX_BLAME_AUTHORS` count for no person.
 fn hunks_of(
     repository: &Repository,
-    folder: &Path,
+    (folder, deadline): (&Path, Instant),
     entries: &[gix::blame::BlameEntry],
     since: i64,
-) -> (Vec<GitBlameAuthor>, Vec<GitBlameHunk>) {
+) -> Result<(Vec<GitBlameAuthor>, Vec<GitBlameHunk>), GitBlameFailure> {
+    if entries.len() > MAX_BLAME_HUNKS {
+        return Err(GitBlameFailure::TooBig);
+    }
     let mailmap = mailmap_of(folder);
     let mut seen: HashMap<ObjectId, Option<usize>> = HashMap::new();
-    let mut authors: Vec<GitBlameAuthor> = Vec::new();
+    let mut book = AuthorBook::default();
     let mut hunks = Vec::with_capacity(entries.len());
     for entry in entries {
-        let index = *seen.entry(entry.commit_id).or_insert_with(|| {
-            let author = author_of(repository, &mailmap, entry.commit_id, since)?;
-            let found = authors
-                .iter()
-                .position(|known| known.email.eq_ignore_ascii_case(&author.email));
-            Some(found.unwrap_or_else(|| {
-                authors.push(author);
-                authors.len() - 1
-            }))
-        });
+        let author = match seen.entry(entry.commit_id) {
+            Entry::Occupied(found) => *found.get(),
+            Entry::Vacant(slot) => {
+                if Instant::now() > deadline {
+                    return Err(GitBlameFailure::TooSlow);
+                }
+                let found = author_of(repository, &mailmap, entry.commit_id, since);
+                *slot.insert(found.and_then(|person| book.position(person)))
+            }
+        };
         hunks.push(GitBlameHunk {
             first_line: entry.start_in_blamed_file.saturating_add(1),
             lines: entry.len.get(),
-            author: index,
+            author,
         });
     }
     hunks.sort_by_key(|hunk| hunk.first_line);
-    (authors, hunks)
+    Ok((book.authors, hunks))
 }
 
 /// The blame of `path` (a path of the repository, with `/`) in `folder` at its head, looking
@@ -238,7 +283,12 @@ fn blame_within(
         (Some(Refusal::Size), _) => Err(GitBlameFailure::TooBig),
         (None, None) => Err(GitBlameFailure::Unavailable),
         (None, Some(outcome)) => {
-            let (authors, hunks) = hunks_of(&repository, folder, &outcome.entries, since);
+            let (authors, hunks) = hunks_of(
+                &repository,
+                (folder, guard.deadline),
+                &outcome.entries,
+                since,
+            )?;
             let lines = hunks.iter().map(|hunk| hunk.lines).sum();
             Ok(GitBlameRead {
                 head: CommitHash::new(head.to_string())
@@ -394,5 +444,19 @@ mod tests {
             blame_within(dir.path(), FILE, 0, big),
             Err(GitBlameFailure::TooBig)
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_mailmap_that_is_a_link_is_not_read() {
+        let dir = repo();
+        commit_as(dir.path(), "Ada", "ada@old.example", "one\n");
+        commit_as(dir.path(), "Ada L", "ada@new.example", "one\ntwo\n");
+        let outside = tempfile::tempdir().unwrap();
+        let target = outside.path().join("map");
+        std::fs::write(&target, "Ada <ada@new.example> <ada@old.example>\n").unwrap();
+        std::os::unix::fs::symlink(&target, dir.path().join(MAILMAP_FILE)).unwrap();
+        let blame = blame_file(dir.path(), FILE, i64::MIN).unwrap();
+        assert_eq!(blame.authors.len(), 2);
     }
 }

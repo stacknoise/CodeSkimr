@@ -9,20 +9,20 @@
 //! ([`StoredAuthor::shown`]). There is no list of all authors and no ranking of people (point 8).
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{Clock, GitBlameReader, GitHistoryStore, ProjectRepository};
 use codeskimr_application::registry::{Command, CommandDescriptor, Request, UiProof};
 use codeskimr_domain::{
-    CommitHash, GitBlameFailure, GitBlameRead, GitHistorySettings, ProjectId, StoredAuthor,
-    StoredBlame,
+    CommitHash, GitBlameFailure, GitHistorySettings, ProjectId, StoredAuthor, StoredBlame,
 };
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
-    GIT_BLAME_FAILURES_KEPT, GIT_HISTORY_BLAME, GIT_HISTORY_BLAME_DESCRIPTION,
-    GIT_HISTORY_BLAME_TITLE, GIT_SYMBOLS_MAX, PERCENT,
+    GIT_BLAME_FAILURES_KEPT, GIT_BLAME_WAITING_MAX, GIT_HISTORY_BLAME,
+    GIT_HISTORY_BLAME_DESCRIPTION, GIT_HISTORY_BLAME_TITLE, GIT_SYMBOLS_MAX, PERCENT,
 };
 use crate::diff_descriptor;
 use crate::git_history_file::checked_file;
@@ -48,10 +48,22 @@ pub struct GitBlamePorts {
 #[derive(Default)]
 pub struct BlameState {
     running: Mutex<()>,
+    waiting: AtomicUsize,
     failed: Mutex<HashMap<(u64, String), (CommitHash, GitBlameFailure)>>,
 }
 
 impl BlameState {
+    /// Waits for the turn to blame; `None` if too many wait already.
+    fn turn(&self) -> Option<MutexGuard<'_, ()>> {
+        if self.waiting.fetch_add(1, Ordering::SeqCst) >= GIT_BLAME_WAITING_MAX {
+            self.waiting.fetch_sub(1, Ordering::SeqCst);
+            return None;
+        }
+        let turn = self.running.lock().unwrap_or_else(PoisonError::into_inner);
+        self.waiting.fetch_sub(1, Ordering::SeqCst);
+        Some(turn)
+    }
+
     fn failure(&self, key: &(u64, String), head: &CommitHash) -> Option<GitBlameFailure> {
         let failed = self.failed.lock().unwrap_or_else(PoisonError::into_inner);
         failed
@@ -93,6 +105,8 @@ pub enum GitBlameState {
     TooBig,
     /// The time limit was over before the blame was done.
     TooSlow,
+    /// Other blames wait already; ask again in a moment.
+    Busy,
     /// No repository that may be read, or the file is not in its head.
     Unavailable,
 }
@@ -201,19 +215,19 @@ impl GitHistoryBlame {
         let Some(head) = ports.reader.head(project)? else {
             return Ok(Err(GitBlameState::Unavailable));
         };
-        if let Some(stored) = ports
-            .store
-            .git_blame(project, path)?
-            .filter(|blame| blame.head == head)
-        {
-            return Ok(Ok(stored));
-        }
         let key = (project.get(), path.to_owned());
-        if let Some(failure) = ports.state.failure(&key, &head) {
-            return Ok(Err(state_of(failure)));
+        if let Some(known) = self.known(project, path, &key, &head)? {
+            return Ok(known);
+        }
+        let Some(_turn) = ports.state.turn() else {
+            return Ok(Err(GitBlameState::Busy));
+        };
+        // Whoever had the turn before may have done the work.
+        if let Some(known) = self.known(project, path, &key, &head)? {
+            return Ok(known);
         }
         let now = ports.clock.now().0;
-        match self.compute(project, path, cutoff(settings, now))? {
+        match ports.reader.blame(project, path, cutoff(settings, now))? {
             Ok(read) => {
                 ports.store.store_git_blame(project, path, &read, now)?;
                 Ok(ports
@@ -228,20 +242,24 @@ impl GitHistoryBlame {
         }
     }
 
-    /// Runs the blame, one at a time.
-    fn compute(
+    /// What is known without a new blame: the stored blame of this head, or the failure that was
+    /// remembered for it.
+    fn known(
         &self,
         project: ProjectId,
         path: &str,
-        since: i64,
-    ) -> Result<Result<GitBlameRead, GitBlameFailure>, CodedError> {
-        let _one_at_a_time = self
-            .ports
+        key: &(u64, String),
+        head: &CommitHash,
+    ) -> Result<Option<Result<StoredBlame, GitBlameState>>, CodedError> {
+        let ports = &self.ports;
+        let stored = ports.store.git_blame(project, path)?;
+        if let Some(blame) = stored.filter(|blame| blame.head == *head) {
+            return Ok(Some(Ok(blame)));
+        }
+        Ok(ports
             .state
-            .running
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        self.ports.reader.blame(project, path, since)
+            .failure(key, head)
+            .map(|failure| Err(state_of(failure))))
     }
 }
 
@@ -402,6 +420,26 @@ mod tests {
         assert_eq!(answer.symbols.len(), GIT_SYMBOLS_MAX);
         assert_eq!(answer.symbols[1].id, 1);
         assert_eq!(answer.symbols[0].main.share, 100);
+    }
+
+    #[test]
+    fn only_a_few_requests_wait_for_their_turn() {
+        let state = BlameState::default();
+        let holder = state.turn().unwrap();
+        std::thread::scope(|scope| {
+            let waiting: Vec<_> = (0..GIT_BLAME_WAITING_MAX)
+                .map(|_| scope.spawn(|| drop(state.turn())))
+                .collect();
+            while state.waiting.load(Ordering::SeqCst) < GIT_BLAME_WAITING_MAX {
+                std::thread::yield_now();
+            }
+            assert!(state.turn().is_none(), "one more than the limit is refused");
+            drop(holder);
+            for handle in waiting {
+                handle.join().unwrap();
+            }
+        });
+        assert!(state.turn().is_some(), "the turns are free again");
     }
 
     #[test]

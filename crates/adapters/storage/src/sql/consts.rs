@@ -1732,3 +1732,6 @@ pub const GIT_BLAME_TRIM: &str = "DELETE FROM git_blame_files WHERE path NOT IN 
 pub const GIT_BLAME_FILE_SELECT: &str = "SELECT head, lines FROM git_blame_files WHERE path = ?1";
 /// The runs of lines of a stored blame with the author: path.
 pub const GIT_BLAME_HUNKS_SELECT: &str = "SELECT h.first_line, h.lines, a.pseudonym, a.display_name FROM git_blame_hunks h LEFT JOIN git_authors a ON a.key = h.author_key WHERE h.path = ?1 ORDER BY h.first_line";
+/// Removes every stored blame of the project.
+pub const GIT_BLAME_DELETE_ALL: [&str; 2] =
+    ["DELETE FROM git_blame_hunks", "DELETE FROM git_blame_files"];

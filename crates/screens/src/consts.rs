@@ -55,6 +55,8 @@ pub const GIT_HISTORY_BLAME_TITLE: &str = i18n::COMMAND_GIT_HISTORY_BLAME_TITLE;
 pub const GIT_HISTORY_BLAME_DESCRIPTION: &str = i18n::COMMAND_GIT_HISTORY_BLAME_DESCRIPTION;
 /// How many files and projects whose blame failed are remembered until the head moves.
 pub const GIT_BLAME_FAILURES_KEPT: usize = 1_000;
+/// How many requests may wait for their turn to blame; more are answered `busy`.
+pub const GIT_BLAME_WAITING_MAX: usize = 8;
 /// The figure of a share that is all of the lines.
 pub const PERCENT: u32 = 100;
 /// The most symbols `git_history.symbols` sums up in one call; the rest is left out.
