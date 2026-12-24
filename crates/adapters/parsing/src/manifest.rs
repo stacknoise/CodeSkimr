@@ -171,6 +171,10 @@ pub struct ValueNames {
     /// The attribute that gives an element a source of its own (`x:DataType`).
     #[serde(default)]
     pub data_type_attribute: Option<String>,
+    /// The attribute that names an element (`x:Name`): the build makes it a field of the class of
+    /// the page, and the pack reports a symbol for it (ADR 0294).
+    #[serde(default)]
+    pub name_attribute: Option<String>,
 }
 
 /// One form of an attribute value that holds names (`{x:Bind Path.To.Name, Mode=OneWay}`).

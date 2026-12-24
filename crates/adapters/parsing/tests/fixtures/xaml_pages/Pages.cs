@@ -8,10 +8,13 @@ namespace Shop.Pages
     public partial class OrderPage
     {
         public OrderModel Model { get; set; }
+        public void Show() { Caption.Text = "a"; }
     }
 
     public partial class ListPage
     {
         public ListModel Model { get; set; }
     }
+
+    public class Note { public string Caption { get; set; } }
 }

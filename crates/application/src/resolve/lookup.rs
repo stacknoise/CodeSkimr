@@ -559,13 +559,36 @@ impl<'a> Context<'a> {
             let found: Vec<&'a Symbol> = named
                 .iter()
                 .copied()
-                .filter(|symbol| symbol.parent == Some(id) || self.is_written_apart(symbol, id))
+                .filter(|symbol| {
+                    symbol.parent == Some(id)
+                        || self.is_written_apart(symbol, id)
+                        || self.is_generated_for(symbol, id)
+                })
                 .collect();
             if !found.is_empty() {
                 return found;
             }
         }
         Vec::new()
+    }
+
+    /// Whether `symbol` is a field that the build generates from a name in markup for the type
+    /// `owner` (ADR 0294): its qualified name is `<type name>.<name>`.
+    fn is_generated_for(&self, symbol: &Symbol, owner: SymbolId) -> bool {
+        if !self.generated.contains(&symbol.id) {
+            return false;
+        }
+        let Some(owner) = self.table.get(owner) else {
+            return false;
+        };
+        symbol
+            .qualified_name
+            .as_str()
+            .strip_suffix(symbol.name.as_str())
+            .is_some_and(|rest| {
+                rest.trim_end_matches(|c: char| !(c.is_alphanumeric() || c == NAME_JOINER))
+                    == owner.name.as_str()
+            })
     }
 
     /// Whether `symbol` is a member of the type `owner` that a block in another module declares

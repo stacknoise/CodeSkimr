@@ -1,11 +1,14 @@
 //! What a markup file says about the class it belongs to (ADR 0284): the class that its root
 //! element names (`x:Class`) and whether a binding stands in a template with a source of its own.
 
+use std::collections::HashSet;
+
 use tree_sitter::Node;
 
 use crate::consts::{
-    QUOTE_MARKS, XML_ATTRIBUTE as ATTRIBUTE, XML_ATTRIBUTE_VALUE as ATTRIBUTE_VALUE,
-    XML_ELEMENT as ELEMENT, XML_ELEMENT_NAME as ELEMENT_NAME, XML_START_TAG as START_TAG,
+    IDENTIFIER_JOINER, PROPERTY_ELEMENT_MARK, QUOTE_MARKS, XML_ATTRIBUTE as ATTRIBUTE,
+    XML_ATTRIBUTE_VALUE as ATTRIBUTE_VALUE, XML_ELEMENT as ELEMENT,
+    XML_ELEMENT_NAME as ELEMENT_NAME, XML_EMPTY_TAG as EMPTY_TAG, XML_START_TAG as START_TAG,
 };
 use crate::manifest::ValueNames;
 
@@ -84,4 +87,103 @@ fn has_own_source(element: Node<'_>, source: &str, rules: &ValueNames) -> bool {
             .is_some_and(|(key, _)| rules.data_type_attribute.as_deref() == Some(key)),
         _ => false,
     })
+}
+
+/// An element that the build gives a field in the class of its page (ADR 0294).
+pub(crate) struct NamedElement<'t> {
+    /// The value of the name attribute.
+    pub name: String,
+    /// The element name without its prefix: the type of the field.
+    pub element: String,
+    /// The tag that carries the name.
+    pub tag: Node<'t>,
+    /// The attribute value node, where the name is written.
+    pub value: Node<'t>,
+}
+
+/// The elements below `node` that carry the `rules.name_attribute`, in document order. Elements
+/// inside a template are left out: their names belong to the template, not to the class.
+pub(crate) fn named_elements<'t>(
+    node: Node<'t>,
+    source: &str,
+    rules: &ValueNames,
+) -> Vec<NamedElement<'t>> {
+    let mut found = Vec::new();
+    collect_named(node, source, rules, &mut found, true);
+    // A name that stands twice counts once: the build would not compile it, the first one stays.
+    let mut seen = HashSet::new();
+    found.retain(|element| seen.insert(element.name.clone()));
+    found
+}
+
+fn collect_named<'t>(
+    node: Node<'t>,
+    source: &str,
+    rules: &ValueNames,
+    found: &mut Vec<NamedElement<'t>>,
+    first_element: bool,
+) {
+    let mut inside = first_element;
+    if node.kind() == ELEMENT {
+        // The root element is the page itself: a data type on it does not make it a template.
+        if !first_element && has_own_source(node, source, rules) {
+            return;
+        }
+        found.extend(named_element(node, source, rules));
+        inside = false;
+    }
+    let mut cursor = node.walk();
+    for child in node.children(&mut cursor) {
+        collect_named(child, source, rules, found, inside);
+    }
+}
+
+/// The name of one element, if its tag carries the name attribute with a plain name.
+fn named_element<'t>(
+    element: Node<'t>,
+    source: &str,
+    rules: &ValueNames,
+) -> Option<NamedElement<'t>> {
+    let attribute = rules.name_attribute.as_deref()?;
+    let mut cursor = element.walk();
+    let tag = element
+        .children(&mut cursor)
+        .find(|child| matches!(child.kind(), START_TAG | EMPTY_TAG))?;
+    let mut inner = tag.walk();
+    let children: Vec<Node<'t>> = tag.children(&mut inner).collect();
+    let tag_name = children.iter().find(|child| child.kind() == ELEMENT_NAME)?;
+    let written = source.get(tag_name.byte_range())?.trim();
+    let element_name = match rules.prefix.as_deref() {
+        Some(prefix) => written.rsplit(prefix).next().unwrap_or(written),
+        None => written,
+    };
+    if element_name.contains(PROPERTY_ELEMENT_MARK) {
+        return None;
+    }
+    let (value, text) = children
+        .iter()
+        .filter(|child| child.kind() == ATTRIBUTE)
+        .find_map(|child| {
+            let (key, text) = attribute_parts(*child, source)?;
+            (key == attribute).then(|| Some((value_node(*child)?, text)))?
+        })?;
+    let name = text.trim_matches(QUOTE_MARKS);
+    let plain = !name.is_empty()
+        && name
+            .chars()
+            .all(|c| c.is_alphanumeric() || c == IDENTIFIER_JOINER);
+    plain.then(|| NamedElement {
+        name: name.to_owned(),
+        element: element_name.to_owned(),
+        tag,
+        value,
+    })
+}
+
+/// The node of the value of an attribute.
+fn value_node(attribute: Node<'_>) -> Option<Node<'_>> {
+    let mut cursor = attribute.walk();
+    attribute
+        .children(&mut cursor)
+        .find(|child| child.kind() == ATTRIBUTE_VALUE)
 }

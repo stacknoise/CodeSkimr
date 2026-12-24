@@ -3,11 +3,12 @@ import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import type { SortState } from "../../shared/table/sort";
 import { SCAN_MODE } from "../projects/consts";
-import { RECENT_COLUMN_ID, SNAPSHOT_COLUMN_ID } from "./consts";
-import type { ScanEntry, SnapshotEntry } from "./types";
+import { RECENT_COLUMN_ID, RELEASE_COLUMN_ID, SNAPSHOT_COLUMN_ID } from "./consts";
+import type { ReleaseEntry, ScanEntry, SnapshotEntry } from "./types";
 
 const [recentSort, setRecentSort] = createSignal<SortState | null>(null);
 const [snapshotSort, setSnapshotSort] = createSignal<SortState | null>(null);
+const [releaseSort, setReleaseSort] = createSignal<SortState | null>(null);
 
 /** The words that name how a scan ran, in the language shown. */
 export function modeText(mode: ScanEntry["mode"]): string {
@@ -50,6 +51,22 @@ export function snapshotValue(entry: SnapshotEntry, column: string): string | nu
     [SNAPSHOT_COLUMN_ID.files]: entry.files,
     [SNAPSHOT_COLUMN_ID.symbols]: entry.symbols,
     [SNAPSHOT_COLUMN_ID.scans]: entry.scans.length,
+  };
+  return values[column] ?? null;
+}
+
+/** How the list of the releases is sorted; `null` keeps the order of the answer, newest first. */
+export const releaseSortOrder = releaseSort;
+/** Sorts the list of the releases. */
+export const sortReleasesBy = setReleaseSort;
+
+/** What a column of the list of releases holds for a release, as a value to sort by. */
+export function releaseValue(entry: ReleaseEntry, column: string): string | number | null {
+  const values: Record<string, string | number | null> = {
+    [RELEASE_COLUMN_ID.name]: entry.name,
+    [RELEASE_COLUMN_ID.created]: entry.created,
+    [RELEASE_COLUMN_ID.origin]: entry.commit,
+    [RELEASE_COLUMN_ID.scope]: entry.symbols,
   };
   return values[column] ?? null;
 }

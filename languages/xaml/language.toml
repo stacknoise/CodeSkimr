@@ -28,6 +28,8 @@ prefix = ":"
 class_attribute = "x:Class"
 template_elements = ["DataTemplate", "ControlTemplate", "ItemsPanelTemplate"]
 data_type_attribute = "x:DataType"
+# The elements that `x:Name` names are fields of that class (ADR 0294).
+name_attribute = "x:Name"
 
 [[value_names.forms]]
 open = "{x:Bind "

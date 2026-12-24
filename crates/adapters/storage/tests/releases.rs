@@ -3,8 +3,11 @@
 #[cfg(test)]
 mod common;
 
-use codeskimr_application::ports::ReleaseStore;
-use codeskimr_domain::{ProjectId, ReleaseName, ReleaseNote, SnapshotId};
+use codeskimr_application::ports::{CodeIndex, ReleaseStore, RetentionStore, SnapshotStore};
+use codeskimr_application::releases::{
+    ReleaseDeletion, clear_release, name_snapshot, refuse_releases, release_list, suggest_name,
+};
+use codeskimr_domain::{ProjectId, RefLabel, ReleaseName, ReleaseNote, ScanRefs, SnapshotId};
 use codeskimr_storage::ProjectDb;
 use common::{code_of, three_snapshots};
 
@@ -156,4 +159,93 @@ fn names_are_trimmed_and_checked() {
     assert!(ReleaseName::new("x".repeat(65)).is_err());
     assert!(ReleaseName::new("x".repeat(64)).is_ok());
     assert!(ReleaseNote::new("x".repeat(201)).is_err());
+}
+
+#[cfg(test)]
+fn named(store: &impl ReleaseStore, snapshot: u64, name: &str) {
+    name_snapshot(store, project(), snapshot, (name, None)).unwrap();
+}
+
+#[cfg(test)]
+fn delete(
+    store: &(impl ReleaseStore + CodeIndex + RetentionStore),
+    snapshot: u64,
+    typed: &str,
+) -> Result<(), codeskimr_application::error::CodedError> {
+    ReleaseDeletion {
+        releases: store,
+        index: store,
+        retention: store,
+    }
+    .delete(project(), snapshot, typed)
+}
+
+#[test]
+fn a_bad_name_or_note_is_refused_with_its_own_code_and_an_empty_note_is_no_note() {
+    let store = fresh();
+    for bad in ["", "  ", "a\nb"] {
+        let error = name_snapshot(&store, project(), FIRST, (bad, None)).unwrap_err();
+        assert_eq!(code_of(&error), "PRJ-130");
+    }
+    let error = name_snapshot(&store, project(), FIRST, (NAME, Some("a\nb"))).unwrap_err();
+    assert_eq!(code_of(&error), "PRJ-130");
+    name_snapshot(&store, project(), FIRST, ("  v1  ", Some("  "))).unwrap();
+    let list = release_list(&store, project()).unwrap();
+    assert_eq!(list.releases[0].name, "v1");
+    assert_eq!(list.releases[0].note, None);
+    assert_eq!(list.releases[0].snapshot, FIRST);
+    clear_release(&store, project(), FIRST).unwrap();
+    assert_eq!(release_list(&store, project()).unwrap().releases.len(), 0);
+}
+
+#[test]
+fn a_release_is_not_deleted_like_a_snapshot_but_an_ordinary_one_is() {
+    let store = fresh();
+    named(&store, FIRST, NAME);
+    let refused = refuse_releases(&store, project(), &[FIRST, SECOND]).unwrap_err();
+    assert_eq!(code_of(&refused), "PRJ-132");
+    refuse_releases(&store, project(), &[SECOND]).unwrap();
+}
+
+#[test]
+fn a_release_is_deleted_only_with_its_typed_name() {
+    let store = fresh();
+    named(&store, FIRST, NAME);
+    let wrong = delete(&store, FIRST, "v9").unwrap_err();
+    assert_eq!(code_of(&wrong), "PRJ-133");
+    assert_eq!(release_list(&store, project()).unwrap().releases.len(), 1);
+
+    delete(&store, FIRST, &format!("  {NAME} ")).unwrap();
+    assert_eq!(release_list(&store, project()).unwrap().releases.len(), 0);
+}
+
+#[test]
+fn the_newest_snapshot_and_a_snapshot_without_a_name_are_not_deleted_as_releases() {
+    let store = fresh();
+    named(&store, SECOND, NAME);
+    let newest = delete(&store, SECOND, NAME).unwrap_err();
+    assert_eq!(code_of(&newest), "PRJ-120");
+    let ordinary = delete(&store, FIRST, NAME).unwrap_err();
+    assert_eq!(code_of(&ordinary), "CMP-201");
+}
+
+#[test]
+fn the_tag_of_the_scan_or_of_an_earlier_scan_suggests_the_name() {
+    let store = fresh();
+    assert_eq!(suggest_name(&store, project(), SECOND).unwrap(), None);
+    let tagged = ScanRefs {
+        branch: None,
+        tag: RefLabel::new("v1.0").ok(),
+    };
+    store.label_scan(SnapshotId::new(FIRST), &tagged).unwrap();
+    assert_eq!(
+        suggest_name(&store, project(), FIRST).unwrap().as_deref(),
+        Some("v1.0")
+    );
+    assert_eq!(
+        suggest_name(&store, project(), SECOND).unwrap().as_deref(),
+        Some("v1.0"),
+        "the tag of the scan before"
+    );
+    assert_eq!(suggest_name(&store, project(), 999).unwrap(), None);
 }

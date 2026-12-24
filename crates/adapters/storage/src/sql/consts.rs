@@ -798,7 +798,10 @@ pub const GIT_COMMITS_WITHOUT_TICKET: &str = "SELECT COUNT(*) FROM git_commits c
 /// The number of stored authors.
 pub const GIT_AUTHOR_COUNT: &str = "SELECT COUNT(*) FROM git_authors";
 /// Deletes everything the Git history stored; the order keeps the foreign keys satisfied.
-pub const GIT_HISTORY_DELETE: [&str; 6] = [
+pub const GIT_HISTORY_DELETE: [&str; 9] = [
+    "DELETE FROM git_knowledge_persons",
+    "DELETE FROM git_knowledge_modules",
+    "DELETE FROM git_knowledge_state",
     "DELETE FROM git_blame_hunks",
     "DELETE FROM git_blame_files",
     "DELETE FROM git_tickets",
@@ -1753,6 +1756,28 @@ pub const GIT_BLAME_HUNKS_SELECT: &str = "SELECT h.first_line, h.lines, a.pseudo
 pub const GIT_BLAME_DELETE_ALL: [&str; 2] =
     ["DELETE FROM git_blame_hunks", "DELETE FROM git_blame_files"];
 
+/// Removes the stored knowledge distribution, persons first.
+pub const GIT_KNOWLEDGE_DELETE_ALL: [&str; 3] = [
+    "DELETE FROM git_knowledge_persons",
+    "DELETE FROM git_knowledge_modules",
+    "DELETE FROM git_knowledge_state",
+];
+/// Removes the persons of the stored knowledge distribution; the sums per module stay.
+pub const GIT_KNOWLEDGE_DELETE_PERSONS: &str = "DELETE FROM git_knowledge_persons";
+/// Stores the state: head, depth in months (0 for all), time, partial, files left out.
+pub const GIT_KNOWLEDGE_STATE_INSERT: &str = "INSERT INTO git_knowledge_state (id, head, depth_months, computed, partial, files_left_out) VALUES (1, ?1, ?2, ?3, ?4, ?5)";
+/// Stores a module: name, lines, files, files left out, lines of nobody, bus factor.
+pub const GIT_KNOWLEDGE_MODULE_INSERT: &str = "INSERT INTO git_knowledge_modules (name, lines, files, files_left_out, nobody_lines, bus_factor) VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
+/// Stores a person of a module: module, author key, lines.
+pub const GIT_KNOWLEDGE_PERSON_INSERT: &str =
+    "INSERT INTO git_knowledge_persons (module, author_key, lines) VALUES (?1, ?2, ?3)";
+/// The state: head, depth, time, partial, files left out.
+pub const GIT_KNOWLEDGE_STATE_SELECT: &str = "SELECT head, depth_months, computed, partial, files_left_out FROM git_knowledge_state WHERE id = 1";
+/// The modules by name: name, lines, files, files left out, lines of nobody, bus factor.
+pub const GIT_KNOWLEDGE_MODULES_SELECT: &str = "SELECT name, lines, files, files_left_out, nobody_lines, bus_factor FROM git_knowledge_modules ORDER BY name";
+/// The persons of the modules: module, author key, name, lines.
+pub const GIT_KNOWLEDGE_PERSONS_SELECT: &str = "SELECT p.module, p.author_key, a.display_name, p.lines FROM git_knowledge_persons p JOIN git_authors a ON a.key = p.author_key";
+
 /// The files of the newest snapshot with their commits since a time, the most commits times
 /// complexity first: project, since, limit, language (`NULL` for all) (ADR 0263, package 4).
 /// Commits that changed more files than the import compares carry no files and do not count.
@@ -1920,3 +1945,7 @@ pub const AGENT_KEPT: &str = "SELECT content_hash, client_name, body, change_not
 /// Deletes the text kept for a symbol: project, name, path, signature.
 pub const AGENT_FORGET: &str = "DELETE FROM agent_explanations \
     WHERE project_id = ?1 AND qualified_name = ?2 AND path = ?3 AND signature = ?4";
+
+/// The content hash of a file in a snapshot: snapshot, path.
+pub const FILE_HASH_BY_PATH: &str =
+    "SELECT content_hash FROM files WHERE snapshot_id = ?1 AND path = ?2";

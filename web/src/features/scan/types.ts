@@ -265,3 +265,27 @@ export interface SnapshotListAnswer {
   schema: number;
   snapshots: SnapshotEntry[];
 }
+
+/** One release: a snapshot with a name (ADR 0290). */
+export interface ReleaseEntry {
+  snapshot: number;
+  name: string;
+  note: string | null;
+  /** Seconds since the Unix epoch, when the scan that wrote the snapshot ended. */
+  created: number;
+  commit: string | null;
+  mode: "full" | "incremental";
+  files: number;
+  symbols: number;
+}
+
+/** The output of `releases.list`: the releases, newest first. */
+export interface ReleaseListAnswer {
+  schema: number;
+  releases: ReleaseEntry[];
+}
+
+/** The output of `releases.suggest_name`: the tag Git suggests, `null` without one. */
+export interface ReleaseSuggestion {
+  name: string | null;
+}

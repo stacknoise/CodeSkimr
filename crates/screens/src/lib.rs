@@ -64,6 +64,7 @@ pub mod project_login;
 pub mod project_source;
 pub mod rating;
 pub mod register;
+pub mod releases;
 pub mod repo_file;
 pub mod search;
 pub mod snapshot_base;

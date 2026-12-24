@@ -95,8 +95,8 @@
       "target": "Total"
     },
     {
-      "at": "18:33",
-      "from": "sample",
+      "at": "18:53",
+      "from": "OrderPage.SaveButton",
       "kind": "call",
       "receiver": null,
       "target": "OnSave"
@@ -259,6 +259,17 @@
       "span": "0:0-29:0",
       "static": false,
       "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "OrderPage.SaveButton",
+      "parent": "sample",
+      "return_type": "Button",
+      "signature": "generated from markup",
+      "span": "18:4-18:64",
+      "static": false,
+      "visibility": "internal"
     }
   ]
 }
