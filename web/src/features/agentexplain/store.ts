@@ -39,13 +39,20 @@ export async function loadAgentSetting(project: number): Promise<void> {
 
 /** Changes the setting; the answer is what holds now. */
 export async function changeAgentWrite(project: number, value: string): Promise<void> {
+  const mine = ++latestSetting;
   try {
-    setSetting(
-      await runCommand<AgentSetting>(COMMAND.settingsSet, { project, agent_write: value }),
-    );
-    setSettingFailure(null);
+    const changed = await runCommand<AgentSetting>(COMMAND.settingsSet, {
+      project,
+      agent_write: value,
+    });
+    if (mine === latestSetting) {
+      setSetting(changed);
+      setSettingFailure(null);
+    }
   } catch (error) {
-    setSettingFailure(failed(error));
+    if (mine === latestSetting) {
+      setSettingFailure(failed(error));
+    }
   }
 }
 

@@ -12,3 +12,6 @@ export const AGENT_WRITE = { off: "off", on: "on" } as const;
 
 /** The states of a text of an agent against the newest snapshot. */
 export const TEXT_STATE = { current: "current", outdated: "outdated" } as const;
+
+/** Separates the two counters in the line under the switch. */
+export const COUNTS_SEPARATOR = " · ";

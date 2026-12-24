@@ -7,7 +7,7 @@ import { COPY } from "../../shared/ui/consts";
 import { createCopier } from "../../shared/ui/copier";
 import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 import { projectBusy } from "../projects/busy";
-import { AGENT_WRITE } from "./consts";
+import { AGENT_WRITE, COUNTS_SEPARATOR } from "./consts";
 import { agentSetting, agentSettingFailure, changeAgentWrite, loadAgentSetting } from "./store";
 import styles from "./AgentPanel.module.css";
 
@@ -46,7 +46,7 @@ function Counts() {
           {(counts) => (
             <p class={styles.muted}>
               {t(I18N_KEYS.AGENTEXPLAIN_COUNTS, { ...counts() })}
-              {" · "}
+              {COUNTS_SEPARATOR}
               {t(I18N_KEYS.AGENTEXPLAIN_KEPT, { count: setting().kept })}
             </p>
           )}
