@@ -118,13 +118,14 @@ impl CandidateRow {
     }
 }
 
-/// The six parameters that every query of the work list shares.
+/// The parameters that every query of the work list shares.
 struct Filters {
     snapshot: i64,
     project: i64,
     tests: i64,
     prefix: String,
     kinds: String,
+    since: i64,
 }
 
 impl Filters {
@@ -135,6 +136,9 @@ impl Filters {
             tests: i64::from(query.include_tests),
             prefix: query.path_prefix.unwrap_or_default().to_owned(),
             kinds: json_labels(query.kinds.iter().map(|kind| kind.label())),
+            since: query
+                .changed_since
+                .map_or(Ok(0), |base| column_int(base.get()))?,
         })
     }
 }
@@ -273,7 +277,8 @@ fn read_page(
             filters.kinds,
             states,
             i64::from(query.limit),
-            i64::from(query.offset)
+            i64::from(query.offset),
+            filters.since
         ],
         |row| CandidateRow::read(&Cols::new(row)),
     )?;
@@ -291,7 +296,8 @@ fn read_counts(conn: &Connection, filters: &Filters) -> StorageResult<StateCount
             SymbolOrigin::Syntax.label(),
             filters.tests,
             filters.prefix,
-            filters.kinds
+            filters.kinds,
+            filters.since
         ],
         two_numbers,
     )?;

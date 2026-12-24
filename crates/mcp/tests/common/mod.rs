@@ -2002,11 +2002,19 @@ pub fn tools_explaining_in(explained: Arc<MemoryAgentExplanations>) -> Tools {
 pub fn explaining(
     symbols: Vec<(u64, codeskimr_application::ports::SymbolTarget)>,
 ) -> Arc<MemoryAgentExplanations> {
-    let store = MemoryAgentExplanations::with_symbols(symbols);
-    store
+    explaining_over(MemoryAgentExplanations::default(), symbols)
+}
+
+/// Like `explaining`, over a store that already knows an older snapshot.
+pub fn explaining_over(
+    older: MemoryAgentExplanations,
+    symbols: Vec<(u64, codeskimr_application::ports::SymbolTarget)>,
+) -> Arc<MemoryAgentExplanations> {
+    older.set_symbols(symbols);
+    older
         .set_explain_agent_write(PROJECT, ExplainAgentWrite::On)
         .unwrap();
-    Arc::new(store)
+    Arc::new(older)
 }
 
 /// The project file and the setting of the layers and rules, in memory (ADR 0188).

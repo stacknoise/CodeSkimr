@@ -53,7 +53,7 @@ fn page_marks(
 }
 
 /// Reads `branch:main`, `tag:v1.0` or `commit:3fa9c21` (ADR 0263).
-fn parse_since(text: &str) -> Result<(BaseKind, &str), McpError> {
+pub(super) fn parse_since(text: &str) -> Result<(BaseKind, &str), McpError> {
     [
         (SINCE_PREFIX_TAG, BaseKind::Tag),
         (SINCE_PREFIX_COMMIT, BaseKind::Commit),
