@@ -1,6 +1,6 @@
 # 0294 – Names in markup (`x:Name`) are fields of the class of the page
 
-Status: proposed (issue #2232; follows ADR 0156 step 2, ADR 0284 and ADR 0286; the product owner asked on 2026-12-24 to take it on). Label `blueprint-change`: the markup pack reports symbols.
+Status: accepted (issue #2232; accepted by the product owner on 2026-12-24; follows ADR 0156 step 2, ADR 0284 and ADR 0286; the product owner asked on 2026-12-24 to take it on). Label `blueprint-change`: the markup pack reports symbols.
 
 ## Context
 
