@@ -311,3 +311,22 @@ fn a_forgotten_text_is_gone() {
     assert!(!store.forget(PROJECT, &total).unwrap());
     assert!(store.kept(PROJECT, &total).unwrap().is_none());
 }
+
+/// The known limit (ADR 0292): the client name is free text, so a second agent that reports the
+/// same name replaces the text. The rule is a convenience, no protection.
+#[test]
+fn a_second_agent_that_reports_the_same_name_replaces_the_text() {
+    let store = seeded();
+    let total = target(&store, FIRST, 101);
+    store
+        .keep(&keep(FIRST, &total, "First agent.", "helper"))
+        .unwrap();
+    let outcome = store
+        .keep(&keep(FIRST, &total, "Other agent.", "helper"))
+        .unwrap();
+    assert_eq!(outcome, KeepOutcome::Written);
+    assert_eq!(
+        store.kept(PROJECT, &total).unwrap().unwrap().text,
+        "Other agent."
+    );
+}
