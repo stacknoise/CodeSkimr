@@ -30,6 +30,9 @@ pub struct AnalyzeRequest<'a> {
     /// project; `None` for the project folder itself. Only a pack that names symbols after folders
     /// reads it.
     pub starting_folder: Option<&'a RelativePath>,
+    /// The packages whose name starts the names inside their files, found by
+    /// [`FileAnalyzer::naming_packages`] (ADR 0287); empty for a project without them.
+    pub packages: &'a [WorkspaceCrate],
 }
 
 /// What the syntax says about the thing in front of the dot of `receiver.name` (blueprint 9.2,
@@ -163,6 +166,14 @@ pub trait FileAnalyzer: Send + Sync {
     /// of the console take it the same way.
     fn pack_load_time_since(&self, before: Duration) -> Duration {
         self.pack_load_time().saturating_sub(before)
+    }
+
+    /// The packages of the project below `root` whose name starts the names of the symbols in
+    /// their files (ADR 0287), found on disk from the manifests, sorted by folder. Empty if no
+    /// installed pack names symbols after packages or the project has none. The scan records them
+    /// with the naming rules: after a package came, went or was renamed the names differ.
+    fn naming_packages(&self, _root: &FolderPath) -> Vec<WorkspaceCrate> {
+        Vec::new()
     }
 
     /// Whether an installed pack names the symbols of a file after its folder (ADR 0119). The scan

@@ -359,6 +359,8 @@ pub const INDEXER_BAD_SCRATCH_FILE: &str =
 pub const DRIVE_MARK: char = ':';
 /// Characters that make a program name a path.
 pub const PATH_SEPARATORS: [char; 2] = ['/', '\\'];
+/// The separator of paths on Windows, which a path of the platform is read with.
+pub const WINDOWS_PATH_SEPARATOR: char = '\\';
 /// Character that a folder name taken from a manifest must not contain (no `..`).
 pub const PATH_DOT: char = '.';
 /// Between a broken test pattern and the reason in the message about it.
@@ -389,6 +391,9 @@ pub const NAMING_GLOBAL_NAMES: &str = "+global_names";
 pub const NAMING_PATH_PARTS: &str = "+skip:";
 /// The part of the naming rules that lists the files that stand for their folder (ADR 0052).
 pub const NAMING_PATH_ROOTS: &str = "+roots:";
+
+/// Marks the flag `names_from_package` of a pack in the naming rules (ADR 0287).
+pub const NAMING_PACKAGE_NAMES: &str = "+package_names";
 
 /// Stands for a flag that a pack does not set, in the naming rules.
 pub const NAMING_NOTHING: &str = "";

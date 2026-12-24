@@ -158,6 +158,7 @@ impl ConventionChecker {
             ids,
             // The check reports files and callables by path, so the package in a name does not matter.
             starting_folder: None,
+            packages: &[],
         })?;
         let mut callables = callables(&file.path, &facts);
         if allows_literals(&file.path) {

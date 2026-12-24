@@ -242,6 +242,7 @@ mod tests {
         let root = FolderPath::new(folder.to_string_lossy()).expect("root");
         let request = AnalyzeRequest {
             starting_folder: None,
+            packages: &[],
             ids: &ids,
             file: &file,
             snapshot: SnapshotId::new(FIRST_ID),

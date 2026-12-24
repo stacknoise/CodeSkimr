@@ -165,6 +165,12 @@ pub const NAMING_STARTING_FOLDER: &str = "starting_folder=";
 /// Names the fingerprint of the configuration files of imports in the record of the naming rules
 /// (ADR 0146).
 pub const NAMING_MODULE_CONFIGS: &str = "module_configs=";
+/// Marks the packages that name symbols in the naming rules (ADR 0287).
+pub const NAMING_PACKAGES: &str = "packages=";
+/// Separates the folder of a package from its name in the naming rules.
+pub const NAMING_RULE_SEPARATOR: &str = "=";
+/// Separates the packages in the naming rules.
+pub const NAMING_PACKAGE_SEPARATOR: &str = ",";
 
 /// The event name of the log line for a warning of a scan.
 pub const LOG_SCAN_WARNING: &str = "scan_warning";

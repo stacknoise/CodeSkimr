@@ -57,6 +57,18 @@ pub struct TreeSitterAnalyzer {
     excluded_folders: Vec<String>,
 }
 
+/// The package whose name starts the names inside the file of `request`, if the pack names
+/// symbols after packages (ADR 0287).
+fn naming_package<'a>(
+    pack: &LanguagePack,
+    request: &AnalyzeRequest<'a>,
+) -> Option<&'a WorkspaceCrate> {
+    if !pack.path_names.from_package {
+        return None;
+    }
+    workspace::package_holding(request.packages, request.file.path.as_str())
+}
+
 impl TreeSitterAnalyzer {
     /// Creates an analyzer over the installed packs; a file that takes longer than `parse_timeout`
     /// to parse fails with `PRS-501`.
@@ -157,17 +169,17 @@ impl TreeSitterAnalyzer {
         let source = prepared(pack, &original);
         let tree = parse(pack, &source, self.parse_timeout)?;
         let root = tree.root_node();
-        let file = request.ids.file();
         let package = package_of(pack, &request.file.path, request.starting_folder);
         let ctx = SymbolContext {
             pack,
             source: &source,
             original: &original,
-            file,
+            file: request.ids.file(),
             path: &request.file.path,
             ids: request.ids,
             signature_limit: self.signature_limit,
             package: package.as_deref(),
+            named_by: naming_package(pack, request),
             root: Path::new(request.root.as_str()),
             modules: &self.modules,
         };
@@ -180,7 +192,7 @@ impl TreeSitterAnalyzer {
         Ok(FileFacts {
             file: stored_file(
                 request,
-                file,
+                ctx.file,
                 lines_of_code(lines),
                 problems_of(root, &original),
                 legacy_text,
@@ -229,6 +241,17 @@ impl FileAnalyzer for TreeSitterAnalyzer {
 
     fn naming_rules(&self) -> String {
         self.packs.naming_rules()
+    }
+
+    fn naming_packages(&self, root: &FolderPath) -> Vec<WorkspaceCrate> {
+        self.packs
+            .iter()
+            .filter_map(PackSummary::workspace)
+            .filter(|rules| rules.names_from_package)
+            .flat_map(|rules| {
+                workspace::packages_on_disk(rules, Path::new(root.as_str()), &self.excluded_folders)
+            })
+            .collect()
     }
 
     fn names_by_folder(&self) -> bool {

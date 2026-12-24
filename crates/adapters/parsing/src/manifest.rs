@@ -139,6 +139,10 @@ pub struct WorkspaceRules {
     pub name_from: String,
     /// ... and how it writes it (`_`).
     pub name_to: String,
+    /// Whether the names inside the files of a package start with the name of the package instead
+    /// of the folders above its source folder (ADR 0287).
+    #[serde(default)]
+    pub names_from_package: bool,
 }
 
 /// How the names inside the value of a markup attribute are read (ADR 0156): the value is one

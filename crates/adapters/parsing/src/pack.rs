@@ -115,6 +115,9 @@ pub(crate) struct PathNames {
     pub(crate) skipped: Vec<String>,
     /// Files, without extension, that stand for their folder (ADR 0052).
     pub(crate) roots: Vec<String>,
+    /// Whether the names inside the files of a package start with the name of the package
+    /// instead of the folders above its source folder (ADR 0287).
+    pub(crate) from_package: bool,
 }
 
 impl PathNames {
@@ -123,6 +126,10 @@ impl PathNames {
             file_in_names: manifest.file_in_names,
             skipped: manifest.skip_path_segments.clone(),
             roots: manifest.root_files.clone(),
+            from_package: manifest
+                .workspace
+                .as_ref()
+                .is_some_and(|rules| rules.names_from_package),
         }
     }
 }
