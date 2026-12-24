@@ -125,4 +125,60 @@ describe("history of a symbol in the side panel", () => {
     await waitFor(() => expect(bodyOf("git_history.file")).toBeTruthy());
     expect(screen.queryByText("Git history")).toBeNull();
   });
+
+  describe("main author", () => {
+    const COMMITS = {
+      enabled: true,
+      approximate: true,
+      commits: [commit(1, "Cancel keeps the reason")],
+    };
+
+    function withBlame(blame: Record<string, unknown>) {
+      serve({
+        "git_history.file": () => answer(COMMITS),
+        "git_history.blame": () => answer(blame),
+      });
+      render(() => <SymbolHistory place={PLACE} />);
+    }
+
+    it("names the person who wrote most of the lines with the share", async () => {
+      withBlame({
+        enabled: true,
+        state: "ready",
+        lines: 40,
+        file: { author: "Ada", share: 80 },
+        symbols: [{ id: 1, author: "Ada", share: 62 }],
+      });
+      await screen.findByText("Ada (62 %)");
+      expect(screen.getByText("Main author")).toBeTruthy();
+      expect(bodyOf("git_history.blame")).toEqual({
+        project: 1,
+        path: "src/orders.rs",
+        symbols: [{ id: 1, first_line: 10, last_line: 20 }],
+      });
+    });
+
+    it("says why there is no author instead of a guess", async () => {
+      withBlame({ enabled: true, state: "too_slow", lines: 0, file: null, symbols: [] });
+      await screen.findByText("Not computed: it took too long");
+    });
+
+    it("says so when no person counts for the lines", async () => {
+      withBlame({
+        enabled: true,
+        state: "ready",
+        lines: 3,
+        file: { author: null, share: 0 },
+        symbols: [{ id: 1, author: null, share: 0 }],
+      });
+      await screen.findByText(/No person counts/);
+    });
+
+    it("shows the commits without the line when the blame fails", async () => {
+      serve({ "git_history.file": () => answer(COMMITS) });
+      render(() => <SymbolHistory place={PLACE} />);
+      await screen.findByText("Cancel keeps the reason");
+      expect(screen.queryByText("Main author")).toBeNull();
+    });
+  });
 });

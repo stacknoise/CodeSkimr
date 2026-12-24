@@ -279,7 +279,7 @@ Open a type in the explorer. If the history is on, the table of the members has 
 - **Last changed:** when a commit last touched the lines of the member.
 - **Changes 12 mo.:** how many commits touched the lines in the last 12 months.
 - **Trend:** a small bar picture with the commits of each month, the oldest of the last 12 months at the left.
-- **Section "Git history" in the side panel:** the latest changes with commit, subject, author and age. The button "Tickets" opens the list of tickets.
+- **Section "Git history" in the side panel:** the latest changes with commit, subject, author and age, and the line "Main author": who wrote most of the lines that the member has today, with the share in percent. The button "Tickets" opens the list of tickets.
 
 ![The member table of the explorer with the columns Last changed, Changes and Trend](../../screenshots/git-history/git-history-columns-petrol.png)
 
@@ -287,6 +287,7 @@ Open a type in the explorer. If the history is on, the table of the members has 
 
 - A click on the head of one of the three columns sorts the table; the column "Trend" sorts by the most recent activity.
 - The columns can be switched on and off with the gear, like all columns.
+- The main author comes from `git blame` and is computed when you select a member, not during the scan; the first time for a file it can take a few seconds. Lines that are older than the depth of the history, and lines of bots, count for no person and lower the share. `.mailmap` is respected; the ignore list `.git-blame-ignore-revs` is not yet, so a line that was only reformatted is attributed to the person who reformatted it. If a file is too big or the computing takes too long (more than 10 seconds), the panel says so instead of guessing. An attribution proves nothing: author fields of a repository can be forged.
 - The author appears as the tab "Git history" of the project sets it: as a name, initials or a pseudonym. REST, MCP and the console never show names unless the project allows it expressly.
 - The screen "Tickets" names for each number the subject of the oldest commit as its title, how many commits, files and people belong to it, and when the last commit was. For people only the number is shown, never a name; if the project shows no authors, a dash stands there. At the end of the list stands the number of commits without a ticket number.
 - On the screen "Tickets", the search field narrows the list to the numbers that hold the text; the dropdown "Period" shows only tickets whose last commit is not older than that (1, 3 or 12 months of 30 days). A click on a number leads to the commits with that number. The button "Open 12 in the tracker" appears only if the project has a link template, and opens the address in a new window.
