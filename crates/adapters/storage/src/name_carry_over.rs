@@ -23,7 +23,7 @@ fn rules_before(conn: &Connection, project: i64, snapshot: i64) -> StorageResult
 }
 
 /// Rewrites the names that the rows of `select` hold in their second and third column, and
-/// returns how many it changed. `update` takes the new name and the id. A row that would clash
+/// returns how many it changed and how many it left because the new name was taken. `update` takes the new name and the id. A row that would clash
 /// with another one keeps its old name.
 fn rewrite(
     conn: &Connection,
@@ -31,12 +31,12 @@ fn rewrite(
     update: &str,
     migration: &NameMigration,
     skip_kind: &[&str],
-) -> StorageResult<usize> {
+) -> StorageResult<(usize, usize)> {
     let mut statement = conn.prepare_cached(select)?;
     let rows = statement
         .query_map(bind, |row| <(i64, String, String)>::try_from(row))?
         .collect::<Result<Vec<_>, _>>()?;
-    let mut changed = 0;
+    let (mut changed, mut wanted) = (0, 0);
     for (id, kind, name) in rows {
         let Some(new) = skip_kind
             .iter()
@@ -46,13 +46,14 @@ fn rewrite(
         else {
             continue;
         };
+        wanted += 1;
         changed += conn.execute(update, params![new, id])?;
     }
-    Ok(changed)
+    Ok((changed, wanted - changed))
 }
 
-/// Rewrites the annotations of every project of the file and the instructions about a symbol or
-/// a module, if the scan with `rules` is the first one that names symbols after packages. The
+/// Rewrites the annotations of the project and the instructions about a symbol or a module (the
+/// database file of a project holds the instructions of that project only), if the scan with `rules` is the first one that names symbols after packages. The
 /// module symbol of a file keeps its name, so annotations on one are left as they are.
 pub(crate) fn carry_over(
     conn: &Connection,
@@ -64,20 +65,26 @@ pub(crate) fn carry_over(
     let Some(migration) = NameMigration::between(previous.as_deref(), rules) else {
         return Ok(());
     };
-    let annotations = rewrite(
+    let (annotations, annotations_kept) = rewrite(
         conn,
         (sql::ANNOTATION_NAMES, params![project]),
         sql::ANNOTATION_RENAME,
         &migration,
         &[SymbolKind::Module.label()],
     )?;
-    let instructions = rewrite(
+    let (instructions, instructions_kept) = rewrite(
         conn,
         (sql::INSTRUCTION_NAMES, params![]),
         sql::INSTRUCTION_RENAME,
         &migration,
         &[],
     )?;
-    tracing::info!(event = LOG_NAMES_CARRIED_OVER, annotations, instructions);
+    tracing::info!(
+        event = LOG_NAMES_CARRIED_OVER,
+        annotations,
+        annotations_kept,
+        instructions,
+        instructions_kept
+    );
     Ok(())
 }
