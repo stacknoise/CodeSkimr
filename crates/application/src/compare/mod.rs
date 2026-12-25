@@ -7,6 +7,7 @@
 //! between is reported as `CMP-201` and never as a half answer.
 
 pub mod base;
+mod breakers;
 mod combine;
 mod complexity;
 mod critical;
@@ -147,6 +148,8 @@ pub struct ScanComparer {
     hot_cache: Mutex<Option<HotCache>>,
     /// The complex symbols of the pair of snapshots that was compared last, for the same reason.
     complex_cache: Mutex<Option<complexity::ComplexCache>>,
+    /// The symbols with a new layer dependency of the snapshot that was judged last.
+    breakers_cache: Mutex<Option<breakers::BreakersCache>>,
     /// The symbols no test reaches in the newest target that was compared last.
     unreached_cache: Mutex<Option<unreached::UnreachedCache>>,
 }
@@ -168,6 +171,7 @@ impl ScanComparer {
             rules,
             hot_cache: Mutex::new(None),
             complex_cache: Mutex::new(None),
+            breakers_cache: Mutex::new(None),
             unreached_cache: Mutex::new(None),
         }
     }
@@ -230,7 +234,7 @@ impl ScanComparer {
         let snapshots = targets.iter().map(|entry| entry.snapshot);
         self.still_retained(request.project, snapshots.chain([base.snapshot]))?;
         let in_between = in_between_origins(&combined, &comparison, &targets);
-        let sources = self.risk_facts(request.project, (base.snapshot, &targets))?;
+        let sources = self.risk_facts(request.project, (base.snapshot, &targets), &layers)?;
         Ok(answer(
             request.project,
             (base, target),
@@ -246,6 +250,7 @@ impl ScanComparer {
         &self,
         project: ProjectId,
         (base, targets): (SnapshotId, &[ScanEntry]),
+        layers: &LayerChanges,
     ) -> Result<risk::RiskSources, CodedError> {
         let snapshots: Vec<SnapshotId> = targets.iter().map(|entry| entry.snapshot).collect();
         let newest = targets.first().map(|entry| entry.snapshot);
@@ -253,6 +258,10 @@ impl ScanComparer {
             hot: self.hot_files(project)?,
             complex: self.complex_between(base, &snapshots)?,
             unreached: newest.map_or(Ok(None), |snapshot| self.unreached_in(snapshot))?,
+            breakers: newest.map_or_else(
+                || Ok(breakers::BreakingSymbols::default()),
+                |snapshot| self.breakers_in(snapshot, layers),
+            )?,
         })
     }
 

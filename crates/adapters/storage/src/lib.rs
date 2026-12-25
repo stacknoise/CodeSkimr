@@ -34,6 +34,7 @@ mod headers;
 mod hotspots;
 mod instructions;
 mod integrity;
+mod layer_breakers;
 #[cfg(test)]
 mod load_cache_tests;
 mod migrate;
