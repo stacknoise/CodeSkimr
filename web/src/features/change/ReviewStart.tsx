@@ -3,6 +3,8 @@ import { t } from "../../shared/i18n/i18n";
 import type { MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { PrimaryButton } from "../../shared/ui/Button";
+import { Pill } from "../../shared/ui/Pill";
+import { TONE } from "../../shared/ui/consts";
 import { TextInput } from "../../shared/ui/TextInput";
 import { changePicked, changeReleases, newestSnapshot } from "./change";
 import { REVIEW_NAME_MAX } from "./consts";
@@ -67,6 +69,30 @@ function useStart(project: number) {
   return { choices, current, setChosen, name, setName, finalName, start };
 }
 
+/** One way to start: a radio with its title, the pill on the one to go with, and its note. */
+function Choice(props: {
+  choice: ScopeChoice;
+  checked: boolean;
+  recommended: boolean;
+  onPick: () => void;
+}) {
+  const name = () => props.choice.subject ?? "";
+  return (
+    <label class={styles.scopeChoice}>
+      <input type="radio" name={SCOPE_GROUP} checked={props.checked} onChange={props.onPick} />
+      <span>
+        <strong>{t(SCOPE_TEXT[props.choice.id].title, { name: name() })}</strong>
+        <Show when={props.recommended}>
+          <Pill tone={TONE.accent}>{t(I18N_KEYS.CHANGE_REVIEW_SCOPE_RECOMMENDED)}</Pill>
+        </Show>
+        <span class={styles.scopeNote}>
+          {t(SCOPE_TEXT[props.choice.id].note, { name: name() })}
+        </span>
+      </span>
+    </label>
+  );
+}
+
 /** The choice "What should be reviewed?" (mock 150): everything since the newest release, since the
  * last review or the snapshots the view has picked, and the name and the button that start it. */
 export function ReviewStart(props: { project: number }) {
@@ -76,20 +102,12 @@ export function ReviewStart(props: { project: number }) {
       <legend class={styles.scopeTitle}>{t(I18N_KEYS.CHANGE_REVIEW_SCOPE_TITLE)}</legend>
       <For each={state.choices()}>
         {(choice) => (
-          <label class={styles.scopeChoice}>
-            <input
-              type="radio"
-              name={SCOPE_GROUP}
-              checked={choice.id === state.current()?.id}
-              onChange={() => state.setChosen(choice.id)}
-            />
-            <span>
-              <strong>{t(SCOPE_TEXT[choice.id].title, { name: choice.subject ?? "" })}</strong>
-              <span class={styles.scopeNote}>
-                {t(SCOPE_TEXT[choice.id].note, { name: choice.subject ?? "" })}
-              </span>
-            </span>
-          </label>
+          <Choice
+            choice={choice}
+            checked={choice.id === state.current()?.id}
+            recommended={choice.id === state.choices()[0]?.id}
+            onPick={() => state.setChosen(choice.id)}
+          />
         )}
       </For>
       <div class={styles.start}>

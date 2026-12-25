@@ -6,6 +6,8 @@ import {
   KEY_JOIN,
   PARAMETER_JOIN,
   REVIEW_FILTER,
+  REVIEW_STAND,
+  type ReviewStand,
 } from "./reviewConsts";
 import type { ReviewItem, ReviewLevel, ReviewProgress } from "./reviewTypes";
 
@@ -63,6 +65,16 @@ export function itemInput(item: ReviewItem): Record<string, unknown> {
   return item.item === ITEM_KIND.file
     ? { path: item.name }
     : { kind: item.kind, name: item.name, parameters: item.parameters };
+}
+
+/** How far a review is: with items that changed again, finished, or still open. */
+export function standOf(progress: ReviewProgress): ReviewStand {
+  if (progress.changed_again > 0) {
+    return REVIEW_STAND.again;
+  }
+  return progress.total > 0 && progress.checked === progress.total
+    ? REVIEW_STAND.done
+    : REVIEW_STAND.open;
 }
 
 /** The share of the items that are checked and have not changed again, in whole percent. */
