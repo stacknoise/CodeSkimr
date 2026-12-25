@@ -71,6 +71,8 @@ mod tests {
     use codeskimr_domain::ProjectId;
     use codeskimr_storage::SqliteStore;
 
+    use codeskimr_application::ports::FileAnalyzer;
+
     use super::*;
 
     fn check_over(languages: &Path) -> NamingCheck {
@@ -82,6 +84,22 @@ mod tests {
     fn a_project_without_a_scan_has_no_old_names() {
         let packs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../languages");
         assert!(!check_over(&packs).names_are_old(ProjectId::new(1)));
+    }
+
+    #[test]
+    fn the_rules_a_scan_stores_are_no_change_for_the_check() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../languages");
+        let analyzer = codeskimr_parsing::TreeSitterAnalyzer::new(
+            LanguagePacks::load(&dir).unwrap(),
+            std::time::Duration::from_secs(1),
+        );
+        let stored = [
+            analyzer.naming_rules().as_str(),
+            ";starting_folder=src;packages=core=a,app=b",
+        ]
+        .concat();
+        let current = LanguagePacks::load(&dir).unwrap().naming_rules();
+        assert!(!packs_changed(&stored, &current), "the hint would never go");
     }
 
     #[test]
