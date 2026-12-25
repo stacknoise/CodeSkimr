@@ -249,6 +249,51 @@ mod tests {
         assert_eq!(kinds, [RowKind::Equal, RowKind::Changed, RowKind::Equal]);
     }
 
+    /// The line the reader hands out for the old commit, before it fails for the new one.
+    const CANARY: &str = "CanaryLine6b1d";
+
+    /// A reader that hands out a canary line at the base and fails with its code at the newest
+    /// commit: the failure must not carry the text that was read before it.
+    struct Failing(ErrorCode);
+
+    impl SourceAtCommit for Failing {
+        fn excerpt_at(
+            &self,
+            at: (&FolderPath, &CommitHash),
+            _: &RelativePath,
+            _: (u32, u32),
+            _: (u32, u64),
+        ) -> Result<Excerpt, CodedError> {
+            if at.1.as_str().starts_with("c2") {
+                return Err(CodedError::new(self.0));
+            }
+            Ok(Excerpt {
+                lines: lines(&[CANARY]),
+                truncated: false,
+            })
+        }
+    }
+
+    #[test]
+    fn a_failure_of_the_reader_reaches_the_caller_by_its_code_and_holds_no_line() {
+        let (index, _) = world();
+        for code in [
+            ErrorCode::SourceTooLarge,
+            ErrorCode::UnexpectedInternalError,
+        ] {
+            let failing = Failing(code);
+            let reads = CodeReads {
+                index: &index,
+                roots: &Roots,
+                at: &failing,
+            };
+            let error = code_diff(&reads, &project(true), &scope(), &pay()).unwrap_err();
+            assert_eq!(codeskimr_codes::Coded::code(&error), code);
+            let said = format!("{error} {error:?}");
+            assert!(!said.contains(CANARY), "{said}");
+        }
+    }
+
     #[test]
     fn a_very_long_line_is_cut_at_a_character_and_the_side_says_so() {
         let (index, mut commits) = world();
