@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use codeskimr_application::error::CodedError;
-use codeskimr_codes::{Coded, ErrorCode};
+use codeskimr_codes::{Coded, ErrorCode, ErrorDetail};
 use serde::Serialize;
 
 use crate::consts::{
@@ -99,6 +99,18 @@ impl CodeReport {
     }
 }
 
+impl CodeReport {
+    /// The report with the details of an error (ADR 0296) as parameters. A detail never
+    /// replaces a parameter that is set already.
+    #[must_use]
+    pub fn with_details(mut self, details: Vec<ErrorDetail>) -> Self {
+        for detail in details {
+            self.params.entry(detail.name).or_insert(detail.value);
+        }
+        self
+    }
+}
+
 impl McpError {
     /// The report sent to the caller.
     #[must_use]
@@ -133,7 +145,8 @@ impl McpError {
                     (PARAM_CANDIDATES, candidates.join(CANDIDATE_SEPARATOR)),
                 ],
             ),
-            Self::SwitchedOff | Self::Port(_) => CodeReport::new(code, []),
+            Self::SwitchedOff => CodeReport::new(code, []),
+            Self::Port(error) => CodeReport::new(code, []).with_details(error.details()),
         }
     }
 }

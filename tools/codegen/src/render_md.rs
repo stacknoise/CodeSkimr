@@ -31,5 +31,27 @@ pub fn render(registry: &Registry) -> String {
             );
         }
     }
+    details_section(registry, &mut out);
     out
+}
+
+/// The list of detail names per code (ADR 0296): only codes that carry details appear.
+fn details_section(registry: &Registry, out: &mut String) {
+    let carrying: Vec<_> = registry
+        .codes
+        .iter()
+        .filter(|code| !code.details.is_empty())
+        .collect();
+    if carrying.is_empty() {
+        return;
+    }
+    out.push_str("\n## Details\n\nA code may carry named details that its message uses as variables (ADR 0296).\n\n| Code | Details |\n|---|---|\n");
+    for code in carrying {
+        let names: Vec<String> = code
+            .details
+            .iter()
+            .map(|name| format!("`{name}`"))
+            .collect();
+        let _ = writeln!(out, "| {} | {} |", code.id, names.join(", "));
+    }
 }

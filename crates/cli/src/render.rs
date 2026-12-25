@@ -3,7 +3,6 @@
 use codeskimr_application::ids;
 use codeskimr_application::stage::StageKind;
 use codeskimr_application::tools::{ToolView, ToolsView};
-use codeskimr_codes::ErrorCode;
 use codeskimr_codes::i18n::{
     CLI_CREDENTIAL_DELETED, CLI_CREDENTIAL_DEVICE_PROMPT, CLI_CREDENTIAL_STORED, CLI_ERROR_LINE,
     CLI_EXPORT_WRITTEN, CLI_OPEN_READY, CLI_OPEN_URL_WARNING, CLI_SCAN_DETAILS, CLI_SCAN_FINISHED,
@@ -15,6 +14,7 @@ use codeskimr_codes::i18n::{
     SCAN_STAGE_DISCOVER, SCAN_STAGE_FETCH, SCAN_STAGE_MEASURE, SCAN_STAGE_PERSIST,
     SCAN_STAGE_RESOLVE,
 };
+use codeskimr_codes::{ErrorCode, ErrorDetail};
 use codeskimr_domain::SnapshotId;
 use codeskimr_domain::ToolState;
 use codeskimr_i18n::{FluentArgs, FluentValue, I18nError, Messages};
@@ -487,7 +487,8 @@ pub fn scan_json(
     Ok(value.to_string())
 }
 
-/// The line `error[CODE]: message` for a failed command.
+/// The line `error[CODE]: message` for a failed command; the message names the details of the
+/// error (ADR 0296) when it can.
 ///
 /// # Errors
 /// `I18N-201` if the message of the code is missing.
@@ -495,8 +496,9 @@ pub fn error_line(
     messages: &Messages,
     language: &str,
     code: ErrorCode,
+    details: &[ErrorDetail],
 ) -> Result<String, I18nError> {
-    let message = messages.format(language, code.message_key(), None)?;
+    let message = messages.format_with_details(language, code.message_key(), details)?;
     let mut args = FluentArgs::new();
     args.set(arg::CODE, code.id());
     args.set(arg::MESSAGE, message);

@@ -74,3 +74,21 @@ fn an_unknown_code_is_a_usage_error_that_says_so() {
     };
     assert!(text.contains("XXX-1"));
 }
+
+#[test]
+fn the_error_line_names_the_details_of_the_error() -> Result<(), Box<dyn std::error::Error>> {
+    use codeskimr_codes::{DETAIL_LAYER, DETAIL_NAMESPACE, DETAIL_OTHER_LAYER, ErrorDetail};
+    let messages = codeskimr_i18n::Messages::load()?;
+    let details = [
+        ErrorDetail::new(DETAIL_NAMESPACE, "shop.orders"),
+        ErrorDetail::new(DETAIL_LAYER, "domain"),
+        ErrorDetail::new(DETAIL_OTHER_LAYER, "ui"),
+    ];
+    let code = ErrorCode::ConfigInvalidValue;
+    let line = codeskimr_cli::error_line(&messages, "en", code, &details)?;
+    assert!(line.starts_with("error[CFG-101]: "), "{line}");
+    assert!(line.contains("`shop.orders`"), "{line}");
+    let plain = codeskimr_cli::error_line(&messages, "en", code, &[])?;
+    assert!(!plain.contains("shop.orders"), "{plain}");
+    Ok(())
+}

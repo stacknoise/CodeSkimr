@@ -209,6 +209,7 @@ severity = "error"
 retryable = false
 description = "A configuration value is outside its allowed range or has the wrong type."
 since = "0.1.0"
+details = ["namespace", "layer", "other_layer"]
 
 [[codes]]
 id = "CFG-102"

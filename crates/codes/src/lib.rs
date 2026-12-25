@@ -84,6 +84,8 @@ pub struct Entry {
     pub deprecated: bool,
     /// Fluent message key, `error-<id>`.
     pub message_key: &'static str,
+    /// Names of the details that the code may carry (ADR 0296), usually none.
+    pub details: &'static [&'static str],
 }
 
 /// Static data of one code group, as returned by [`Group::info`].
@@ -173,6 +175,12 @@ impl ErrorCode {
     #[must_use]
     pub const fn message_key(self) -> &'static str {
         self.entry().message_key
+    }
+
+    /// The names of the details that this code may carry (ADR 0296).
+    #[must_use]
+    pub const fn detail_names(self) -> &'static [&'static str] {
+        self.entry().details
     }
 }
 

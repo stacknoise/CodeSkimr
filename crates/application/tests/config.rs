@@ -1272,6 +1272,18 @@ mod shared_namespace {
     }
 
     #[test]
+    fn the_names_of_the_details_are_the_ones_of_the_catalogue() {
+        let wanted = vec![layer("ui", &["Demo.View"]), layer("core", &["Demo::View"])];
+        let error = with_layers("", wanted).expect_err("a shared namespace");
+        let names: Vec<&str> = CodedError::caused_by(error)
+            .details()
+            .iter()
+            .map(|detail| detail.name)
+            .collect();
+        assert_eq!(names, ErrorCode::ConfigInvalidValue.detail_names());
+    }
+
+    #[test]
     fn a_plain_failure_carries_no_details() {
         assert_eq!(
             CodedError::new(ErrorCode::ConfigInvalidValue).details(),

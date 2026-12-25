@@ -378,3 +378,11 @@ Owner: `codeskimr_application, codeskimr_storage`
 | RVW-201 | `review_not_found` | error | no | 2.0.0 | No review with this id exists in the project (ADR 0291). |
 | RVW-202 | `review_item_not_found` | error | no | 2.0.0 | The review has no item for this symbol or file (ADR 0291). |
 | RVW-301 | `review_name_taken` | error | no | 2.0.0 | Another review of the project already has this name. Review names are unique within a project (ADR 0291). Nothing is changed. |
+
+## Details
+
+A code may carry named details that its message uses as variables (ADR 0296).
+
+| Code | Details |
+|---|---|
+| CFG-101 | `namespace`, `layer`, `other_layer` |

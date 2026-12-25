@@ -13,6 +13,7 @@ error-APP-301 = Eine andere CodeSkimr-Instanz nutzt diesen Arbeitsbereich und di
 error-APP-901 = Es ist ein unerwarteter interner Fehler aufgetreten.
 error-APP-601 = Der Browser konnte nicht gestartet werden.
 error-CFG-101 = Ein Konfigurationswert liegt außerhalb des erlaubten Bereichs oder hat den falschen Typ.
+    .with-details = Der Namensraum `{ $namespace }` steht in den Schichten `{ $layer }` und `{ $other_layer }`. Ein Namensraum darf nur zu einer Schicht gehören.
 error-CFG-102 = Eine Konfigurationsdatei ist kein gültiges TOML.
 error-CFG-103 = Eine Konfigurationsdatei oder ein Parameter setzt eine Einstellung, die es nicht gibt.
 error-CFG-104 = Die Datei `.codeskimr.toml` im Projektordner konnte nicht geschrieben werden. Prüfe, ob der Ordner beschreibbar ist.

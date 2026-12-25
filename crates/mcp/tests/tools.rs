@@ -3,6 +3,8 @@
 #[cfg(test)]
 mod common;
 
+use codeskimr_application::config::ConfigError;
+use codeskimr_application::error::CodedError;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{Permission, PermissionSet, Principal};
 use codeskimr_mcp::{ArchitectureArgs, ImpactArgs, McpError, SearchArgs, SymbolArgs, UsagesArgs};
@@ -376,4 +378,18 @@ fn a_denial_is_checked_before_the_arguments_and_does_not_name_the_project() {
         .get_symbol(&nobody, &symbol("1", Some(9)))
         .unwrap_err();
     assert_eq!(unknown.report(), error.report());
+}
+
+#[test]
+fn the_details_of_an_error_from_a_port_become_parameters_of_the_report() {
+    let error = McpError::from(CodedError::caused_by(ConfigError::SharedNamespace {
+        namespace: "shop.orders".to_owned(),
+        layer: "domain".to_owned(),
+        other_layer: "ui".to_owned(),
+    }));
+    let report = error.report();
+    assert_eq!(report.code, ErrorCode::ConfigInvalidValue.id());
+    assert_eq!(report.params["namespace"], "shop.orders");
+    assert_eq!(report.params["layer"], "domain");
+    assert_eq!(report.params["other_layer"], "ui");
 }

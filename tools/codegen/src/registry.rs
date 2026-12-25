@@ -66,6 +66,9 @@ pub struct Code {
     /// Retired codes stay in the file.
     #[serde(default)]
     pub deprecated: bool,
+    /// Names of the details that the code may carry (ADR 0296), empty for most codes.
+    #[serde(default)]
+    pub details: Vec<String>,
 }
 
 /// The whole registry file.
