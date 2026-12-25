@@ -289,8 +289,8 @@ release-column-name = Name
 release-column-created = Erstellt
 release-column-origin = Herkunft
 release-column-scope = Umfang
-release-origin-no-tag = { $commit } · ohne Git-Tag
 release-origin-tag = Tag { $tag } · { $commit }
+release-origin-no-tag = { $commit } · ohne Git-Tag
 release-scope-files = { $count ->
     [one] { NUMBER($count) } Datei
    *[other] { NUMBER($count) } Dateien
