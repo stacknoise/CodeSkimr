@@ -58,7 +58,7 @@ impl Tools {
             project: &own,
             held_off: &held_off,
         };
-        let mut off = tools_off(&GROUPED_TOOLS, &inputs);
+        let mut off = tools_off(GROUPED_TOOLS, &inputs);
         if self.default_project.is_none() {
             off.extend(
                 GROUPED_TOOLS
