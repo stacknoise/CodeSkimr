@@ -1,6 +1,6 @@
 # 0296 – Errors carry details for the caller
 
-Status: proposed (issue #2183; needs the acceptance of the product owner). Label `blueprint-change`: a new field on `CodedError` and a new rule for how texts of error codes are filled.
+Status: accepted by the product owner on 2026-12-25 (issue #2183). Label `blueprint-change`: a new field on `CodedError` and a new rule for how texts of error codes are filled.
 
 ## Context
 

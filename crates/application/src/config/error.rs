@@ -1,6 +1,8 @@
 //! Errors of the configuration (error group `CFG`, blueprint section 11).
 
-use codeskimr_codes::{Coded, ErrorCode};
+use codeskimr_codes::{
+    Coded, DETAIL_LAYER, DETAIL_NAMESPACE, DETAIL_OTHER_LAYER, ErrorCode, ErrorDetail,
+};
 
 /// Which layer of the override chain a problem comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,8 +55,6 @@ pub enum Violation {
     MustContainPath,
     /// A layer needs a valid name that no other layer has, and at least one valid namespace.
     MustBeLayerRule,
-    /// Two layers must not list the very same namespace (ADR 0281).
-    MustNotShareNamespace,
     /// An entry of the exception list needs a reason and at least one path or symbol pattern.
     MustBeUnusedIgnore,
     /// An architecture rule needs valid prefixes: a `forbid` rule two that do not contain each
@@ -121,6 +121,16 @@ pub enum ConfigError {
         /// The rule that was broken.
         violation: Violation,
     },
+    /// Two layers list the same namespace (CFG-101, ADR 0281, ADR 0296).
+    #[error("{}", ErrorCode::ConfigInvalidValue.description())]
+    SharedNamespace {
+        /// The namespace, as the second layer (`other_layer`) lists it.
+        namespace: String,
+        /// The layer that lists it first.
+        layer: String,
+        /// The other layer that lists it.
+        other_layer: String,
+    },
 }
 
 impl Coded for ConfigError {
@@ -129,7 +139,24 @@ impl Coded for ConfigError {
             Self::ParseFailed { .. } => ErrorCode::ConfigParseFailed,
             Self::UnknownKey { .. } => ErrorCode::ConfigUnknownKey,
             Self::LayersInline => ErrorCode::LayersNotReplaceable,
-            Self::WrongType { .. } | Self::OutOfRange { .. } => ErrorCode::ConfigInvalidValue,
+            Self::WrongType { .. } | Self::OutOfRange { .. } | Self::SharedNamespace { .. } => {
+                ErrorCode::ConfigInvalidValue
+            }
+        }
+    }
+
+    fn details(&self) -> Vec<ErrorDetail> {
+        match self {
+            Self::SharedNamespace {
+                namespace,
+                layer,
+                other_layer,
+            } => vec![
+                ErrorDetail::new(DETAIL_NAMESPACE, namespace),
+                ErrorDetail::new(DETAIL_LAYER, layer),
+                ErrorDetail::new(DETAIL_OTHER_LAYER, other_layer),
+            ],
+            _ => Vec::new(),
         }
     }
 }

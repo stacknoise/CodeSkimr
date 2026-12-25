@@ -1234,3 +1234,48 @@ fn the_limits_of_the_mcp_log_refuse_zero_and_a_value_above_the_upper_bound() {
         assert_eq!(error.code().id(), "CFG-101", "{text}");
     }
 }
+
+mod shared_namespace {
+    use codeskimr_application::config::{ConfigError, LayerRule, with_layers};
+    use codeskimr_application::error::CodedError;
+    use codeskimr_codes::{
+        Coded, DETAIL_LAYER, DETAIL_NAMESPACE, DETAIL_OTHER_LAYER, ErrorCode, ErrorDetail,
+    };
+
+    fn layer(name: &str, namespaces: &[&str]) -> LayerRule {
+        LayerRule {
+            name: name.to_owned(),
+            namespaces: namespaces.iter().map(|one| (*one).to_owned()).collect(),
+            may_use: None,
+            level: None,
+        }
+    }
+
+    #[test]
+    fn two_layers_with_one_namespace_are_refused_with_the_namespace_and_both_names() {
+        let wanted = vec![
+            layer("ui", &["Demo.View"]),
+            layer("core", &["Other", "Demo::View"]),
+        ];
+        let error = with_layers("", wanted).expect_err("a shared namespace");
+        assert!(matches!(error, ConfigError::SharedNamespace { .. }));
+        let coded = CodedError::caused_by(error);
+        assert_eq!(coded.code(), ErrorCode::ConfigInvalidValue);
+        assert_eq!(
+            coded.details(),
+            vec![
+                ErrorDetail::new(DETAIL_NAMESPACE, "Demo::View"),
+                ErrorDetail::new(DETAIL_LAYER, "ui"),
+                ErrorDetail::new(DETAIL_OTHER_LAYER, "core"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_plain_failure_carries_no_details() {
+        assert_eq!(
+            CodedError::new(ErrorCode::ConfigInvalidValue).details(),
+            Vec::new()
+        );
+    }
+}

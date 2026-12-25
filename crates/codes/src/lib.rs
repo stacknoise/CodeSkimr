@@ -7,8 +7,10 @@ mod consts;
 
 use consts::{
     CLASS_CONFLICT, CLASS_EXTERNAL, CLASS_INTERNAL, CLASS_INVALID_INPUT, CLASS_LIMIT,
-    CLASS_NOT_FOUND, CLASS_PERMISSION, SEVERITY_ERROR, SEVERITY_INFO, SEVERITY_WARNING,
+    CLASS_NOT_FOUND, CLASS_PERMISSION, DETAIL_CONTROL_REPLACEMENT, DETAIL_CUT_MARK,
+    DETAIL_INVISIBLE, SEVERITY_ERROR, SEVERITY_INFO, SEVERITY_WARNING,
 };
+pub use consts::{DETAIL_LAYER, DETAIL_MAX_CHARS, DETAIL_NAMESPACE, DETAIL_OTHER_LAYER};
 
 /// Error class, the hundreds digit of a code (blueprint 11.2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -174,8 +176,52 @@ impl ErrorCode {
     }
 }
 
+/// A named value that an error carries for the caller (ADR 0296): the name is fixed, the value
+/// comes from the input of the same request. The value is cut at [`DETAIL_MAX_CHARS`] and holds no
+/// control or invisible format character; it is data, never an instruction.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ErrorDetail {
+    /// The fixed name, one of the `DETAIL_*` constants.
+    pub name: &'static str,
+    /// The value, cleaned.
+    pub value: String,
+}
+
+impl ErrorDetail {
+    /// A detail with `value` cleaned: control characters and invisible format characters become
+    /// blanks, a value of more than
+    /// [`DETAIL_MAX_CHARS`] characters is cut and ends with a mark.
+    #[must_use]
+    pub fn new(name: &'static str, value: &str) -> Self {
+        let mut cleaned: String = value
+            .chars()
+            .map(|one| {
+                if one.is_control() || DETAIL_INVISIBLE.iter().any(|range| range.contains(&one)) {
+                    DETAIL_CONTROL_REPLACEMENT
+                } else {
+                    one
+                }
+            })
+            .take(DETAIL_MAX_CHARS + 1)
+            .collect();
+        if cleaned.chars().count() > DETAIL_MAX_CHARS {
+            cleaned = cleaned.chars().take(DETAIL_MAX_CHARS - 1).collect();
+            cleaned.push(DETAIL_CUT_MARK);
+        }
+        Self {
+            name,
+            value: cleaned,
+        }
+    }
+}
+
 /// Implemented by every crate error type; each variant maps to exactly one code.
 pub trait Coded {
     /// The registered code of this error.
     fn code(&self) -> ErrorCode;
+
+    /// The details that this error offers to the caller (ADR 0296); none by default.
+    fn details(&self) -> Vec<ErrorDetail> {
+        Vec::new()
+    }
 }
