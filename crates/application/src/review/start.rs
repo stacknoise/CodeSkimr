@@ -11,7 +11,8 @@
 use std::collections::HashSet;
 
 use codeskimr_domain::{
-    AnnotationTarget, ItemTarget, RelativePath, ReviewScope, SnapshotId, signature_parameters,
+    AnnotationTarget, ItemTarget, RelativePath, ReviewScope, RiskLevel, RiskReason, SnapshotId,
+    signature_parameters,
 };
 
 use crate::compare::{
@@ -28,9 +29,22 @@ pub struct Started {
     pub items: Vec<ItemTarget>,
 }
 
-/// The items that one page of a comparison lists, in the order of the page.
+/// One symbol of a comparison with the level of attention it needs and the reasons.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Leveled {
+    /// The symbol as an item of a review.
+    pub target: ItemTarget,
+    /// The level of attention.
+    pub level: RiskLevel,
+    /// The reasons behind the level, hard before soft.
+    pub reasons: Vec<RiskReason>,
+    /// Whether the usages were read where they matter; if not, the level may be too low.
+    pub usages_read: bool,
+}
+
+/// The symbols that one page of a comparison lists as items, in the order of the page.
 #[must_use]
-pub fn items_of(risk: &[RiskedSymbol]) -> Vec<(ItemTarget, codeskimr_domain::RiskLevel)> {
+pub fn items_of(risk: &[RiskedSymbol]) -> Vec<Leveled> {
     risk.iter()
         .filter(|risked| risked.cause != RiskCause::Removed)
         .map(|risked| {
@@ -44,7 +58,12 @@ pub fn items_of(risk: &[RiskedSymbol]) -> Vec<(ItemTarget, codeskimr_domain::Ris
                     .map(signature_parameters)
                     .unwrap_or_default(),
             };
-            (ItemTarget::Symbol(target), risked.assessment.level)
+            Leveled {
+                target: ItemTarget::Symbol(target),
+                level: risked.assessment.level,
+                reasons: risked.assessment.reasons.clone(),
+                usages_read: risked.usages_read,
+            }
         })
         .collect()
 }
@@ -57,9 +76,38 @@ fn has_more_pages(comparison: &ScanComparison, offset: usize) -> bool {
         || beyond(comparison.moved.total, comparison.moved.items.len())
 }
 
-/// Reads every page of the comparison and makes the scope and the items of a review. `first` is the
-/// first page: the size of a page and how many usages per symbol are read, which decide the level of
-/// a symbol whose interface changed.
+/// The symbols of every page of a comparison, each once, and the two snapshots it was made
+/// between. `first` is the first page: the size of a page and how many usages per symbol are read,
+/// which decide the level of a symbol whose interface changed.
+fn walk(
+    comparer: &dyn ScanDiffs,
+    request: &ComparisonRequest,
+    first: ListWindow,
+) -> Result<(Vec<Leveled>, (SnapshotId, SnapshotId)), CodedError> {
+    let mut found = Vec::new();
+    let mut seen = HashSet::new();
+    let mut offset = 0;
+    loop {
+        let mut next = request.clone();
+        next.window = Some(ListWindow { offset, ..first });
+        let comparison = comparer.compare(&next)?;
+        let page = items_of(&comparison.risk);
+        found.extend(
+            page.into_iter()
+                .filter(|one| seen.insert(one.target.clone())),
+        );
+        if !has_more_pages(&comparison, offset) {
+            return Ok((
+                found,
+                (comparison.base.snapshot, comparison.target.snapshot),
+            ));
+        }
+        offset += first.limit;
+    }
+}
+
+/// Reads every page of the comparison and makes the scope and the items of a review, the ones that
+/// need the most attention first.
 ///
 /// # Errors
 /// `CMP-201`, `CMP-101`, `CMP-301` or a failure of the `STO` group.
@@ -68,28 +116,26 @@ pub fn collect(
     request: &ComparisonRequest,
     first: ListWindow,
 ) -> Result<Started, CodedError> {
-    let mut leveled = Vec::new();
-    let mut seen = HashSet::new();
-    let mut offset = 0;
-    let (base, target) = loop {
-        let mut next = request.clone();
-        next.window = Some(ListWindow { offset, ..first });
-        let comparison = comparer.compare(&next)?;
-        for (target, level) in items_of(&comparison.risk) {
-            if seen.insert(target.clone()) {
-                leveled.push((target, level));
-            }
-        }
-        if !has_more_pages(&comparison, offset) {
-            break (comparison.base.snapshot, comparison.target.snapshot);
-        }
-        offset += first.limit;
-    };
-    leveled.sort_by_key(|(_, level)| std::cmp::Reverse(*level));
+    let (mut leveled, snapshots) = walk(comparer, request, first)?;
+    leveled.sort_by_key(|one| std::cmp::Reverse(one.level));
     Ok(Started {
-        scope: scope_of(request, (base, target)),
-        items: leveled.into_iter().map(|(target, _)| target).collect(),
+        scope: scope_of(request, snapshots),
+        items: leveled.into_iter().map(|one| one.target).collect(),
     })
+}
+
+/// The level and the reasons of every symbol the comparison of `request` lists, in the order of
+/// the comparison (every page is read). The levels are those of now, not of the day the review was
+/// made: the hot files and the usages are read afresh.
+///
+/// # Errors
+/// `CMP-201`, `CMP-101`, `CMP-301` or a failure of the `STO` group.
+pub fn levels(
+    comparer: &dyn ScanDiffs,
+    request: &ComparisonRequest,
+    first: ListWindow,
+) -> Result<Vec<Leveled>, CodedError> {
+    walk(comparer, request, first).map(|(found, _)| found)
 }
 
 /// The scope of a review: the base, and the target snapshots with the newest last.

@@ -56,7 +56,7 @@ pub struct ReviewPorts {
 }
 
 impl ReviewPorts {
-    fn project(&self, id: u64) -> Result<ProjectId, CodedError> {
+    pub(crate) fn project(&self, id: u64) -> Result<ProjectId, CodedError> {
         let project = ProjectId::new(id);
         self.projects.project(project)?;
         Ok(project)
@@ -465,8 +465,10 @@ project_command!(
 /// # Errors
 ///
 /// A coded error if the registry refuses a command (registered twice).
-pub fn register_review(registry: &mut Registry, ports: ReviewPorts) -> Result<(), CodedError> {
-    let ports = Arc::new(ports);
+pub fn register_review(
+    registry: &mut Registry,
+    ports: &Arc<ReviewPorts>,
+) -> Result<(), CodedError> {
     let added = [
         registry.register(ReviewList {
             ports: ports.clone(),
@@ -480,7 +482,9 @@ pub fn register_review(registry: &mut Registry, ports: ReviewPorts) -> Result<()
         registry.register(ReviewSetState {
             ports: ports.clone(),
         }),
-        registry.register(ReviewDelete { ports }),
+        registry.register(ReviewDelete {
+            ports: ports.clone(),
+        }),
     ];
     added
         .into_iter()

@@ -41,6 +41,7 @@ use codeskimr_screens::review::{
     ReviewCreate, ReviewDelete, ReviewGet, ReviewList, ReviewPorts, ReviewSetState,
     register_review as register_review_commands,
 };
+use codeskimr_screens::review_levels::{ReviewLevels, register_levels};
 use codeskimr_screens::snapshot_base::SnapshotsResolveBase;
 use codeskimr_screens::test_reach::{TestsForSymbol, TestsUntested};
 use codeskimr_server::CommandApi;
@@ -160,7 +161,8 @@ pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<codeskimr_screens::mcp_settings::McpLogSettings>()?;
     api.expose::<codeskimr_screens::mcp_settings::McpLogSettingsSet>()?;
     api.expose::<McpLogStats>()?;
-    expose_review(api)
+    expose_review(api)?;
+    api.expose::<ReviewLevels>()
 }
 
 /// The commands of the reviews (ADR 0291).
@@ -183,25 +185,24 @@ fn register_review(
     (config, locations): (&Config, &Locations),
     person: String,
 ) -> Result<(), CodedError> {
-    register_review_commands(
-        registry,
-        ReviewPorts {
-            projects: catalog.clone(),
-            index: catalog.clone(),
-            store: catalog.clone(),
-            states: catalog.clone(),
-            files: catalog.clone(),
-            digest: Arc::new(Blake3Digest),
-            comparer: Arc::new(crate::scan_compare::comparer(
-                catalog,
-                config,
-                ProjectRoots::new(locations),
-            )),
-            clock: Arc::new(SystemClock),
-            author: Author::new(person).map_err(CodedError::caused_by)?,
-            window: CompareLimits::from(&config.compare).first_window(),
-        },
-    )
+    let ports = Arc::new(ReviewPorts {
+        projects: catalog.clone(),
+        index: catalog.clone(),
+        store: catalog.clone(),
+        states: catalog.clone(),
+        files: catalog.clone(),
+        digest: Arc::new(Blake3Digest),
+        comparer: Arc::new(crate::scan_compare::comparer(
+            catalog,
+            config,
+            ProjectRoots::new(locations),
+        )),
+        clock: Arc::new(SystemClock),
+        author: Author::new(person).map_err(CodedError::caused_by)?,
+        window: CompareLimits::from(&config.compare).first_window(),
+    });
+    register_review_commands(registry, &ports)?;
+    register_levels(registry, ports)
 }
 
 /// The commands of the views over the tests and the change coupling.
