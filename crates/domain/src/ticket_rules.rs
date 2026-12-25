@@ -70,6 +70,7 @@ impl TicketRules {
                     && ticket.chars().count() <= MAX_TICKET_CHARS
                     && !ticket.chars().any(|c| c.is_whitespace() || c.is_control());
                 if fits && !found.iter().any(|known| known.ticket == ticket) {
+                    // At most `MAX_TICKET_PATTERNS` patterns compile, so the position always fits.
                     let pattern = u32::try_from(index).unwrap_or_default();
                     found.push(FoundTicket {
                         ticket: ticket.to_owned(),
