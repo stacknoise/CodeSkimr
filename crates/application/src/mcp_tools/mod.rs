@@ -19,11 +19,12 @@ use std::collections::BTreeSet;
 
 use codeskimr_domain::ToolGroup;
 
+use crate::consts;
 use crate::ports::ToolSwitches;
 
 /// The tool that gives an agent the rules of a project. It can never be switched off: an agent
 /// that sees no tool at all must still learn the rules.
-pub const RULES_TOOL: &str = "get_instructions";
+pub const RULES_TOOL: &str = consts::MCP_TOOL_RULES;
 
 /// A tool with the group it belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
