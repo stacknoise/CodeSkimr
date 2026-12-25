@@ -1270,6 +1270,33 @@ mod tests {
         assert_eq!(level_of(&calm, "App.Body").assessment.reasons, Vec::new());
     }
 
+    fn body_metric(cc: f64) -> MetricFact {
+        MetricFact {
+            signature: Some("void Body()".to_owned()),
+            ..metric_fact("App.Body", "src/a.cs", cc, 70.0)
+        }
+    }
+
+    #[test]
+    fn a_changed_symbol_that_got_more_complex_has_the_reason_complexity() {
+        let mut world = world();
+        for (snapshot, cc) in [(MID, 3.0), (NEW, 9.0)] {
+            world.source.metrics.insert(snapshot, vec![body_metric(cc)]);
+        }
+        let answer = comparer(&world, LIMITS)
+            .compare(&ask(None, None, false))
+            .unwrap();
+        assert_eq!(
+            level_of(&answer, "App.Body").assessment.reasons,
+            vec![RiskReason::Complexity]
+        );
+        world.source.metrics.insert(NEW, vec![body_metric(3.0)]);
+        let calm = comparer(&world, LIMITS)
+            .compare(&ask(None, None, false))
+            .unwrap();
+        assert_eq!(level_of(&calm, "App.Body").assessment.reasons, Vec::new());
+    }
+
     /// Counts how often the hot files are read.
     struct CountedHot(Arc<Mutex<u32>>);
 

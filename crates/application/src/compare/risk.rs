@@ -2,9 +2,10 @@
 //!
 //! The use case only gathers the facts the comparison already holds (critical marks, the reasons of
 //! a change, the usages that no change touches) and hands them to the pure rules of the domain.
-//! The hotspots of the files are read once per newest snapshot. Facts that need more reads (layers
-//! per symbol, tests, complexity) are not read yet, so their reasons do not appear. Without the impact only the critical marks can make a symbol
-//! high, because the usages are not known.
+//! The hotspots of the files are read once per newest snapshot, the complexity once per pair of
+//! scans. Facts that need more reads (layers per symbol, tests) are not read yet, so their reasons
+//! do not appear. Without the impact only the critical marks can make a symbol high, because the
+//! usages are not known.
 
 use std::collections::{HashMap, HashSet};
 
@@ -43,21 +44,33 @@ pub struct RiskedSymbol {
     pub assessment: RiskAssessment,
 }
 
+/// What the level is judged by besides the comparison itself.
+pub(super) struct Judging<'a> {
+    /// The thresholds.
+    pub rules: &'a RiskRules,
+    /// The files that are hotspots.
+    pub hot: &'a HashSet<String>,
+    /// The symbols that got noticeably more complex or are too complex.
+    pub complex: &'a HashSet<SymbolIdentity>,
+}
+
 /// What the comparison knows besides the symbol itself.
 struct Known<'a> {
     hot: &'a HashSet<String>,
+    complex: &'a HashSet<SymbolIdentity>,
     critical: HashSet<SymbolIdentity>,
     impact: HashMap<SymbolId, &'a SymbolImpact>,
 }
 
 impl<'a> Known<'a> {
-    fn of(comparison: &'a ScanComparison, hot: &'a HashSet<String>) -> Self {
+    fn of(comparison: &'a ScanComparison, judging: &Judging<'a>) -> Self {
         let impact = comparison
             .impact
             .iter()
             .flat_map(|impact| &impact.symbols.items);
         Self {
-            hot,
+            hot: judging.hot,
+            complex: judging.complex,
             critical: comparison
                 .critical
                 .iter()
@@ -73,6 +86,10 @@ impl<'a> Known<'a> {
 
     fn is_hot(&self, symbol: &SymbolFact) -> bool {
         self.hot.contains(symbol.path.as_str())
+    }
+
+    fn is_complex(&self, symbol: &SymbolFact) -> bool {
+        self.complex.contains(&symbol.identity())
     }
 
     fn is_critical(&self, symbol: &SymbolFact) -> bool {
@@ -121,6 +138,9 @@ fn risked(
     if known.is_hot(symbol) {
         facts.push(RiskFact::Hotspot);
     }
+    if known.is_complex(symbol) {
+        facts.push(RiskFact::Complexity);
+    }
     let usages = known.usages(base);
     let (open_usages, callers) = usages.unwrap_or((0, 0));
     let interface = facts.contains(&RiskFact::InterfaceChanged);
@@ -139,11 +159,9 @@ fn risked(
 
 /// The level and the reasons of every listed symbol of the comparison, in the order of the lists:
 /// added, removed, changed, moved.
-pub(super) fn rank(
-    comparison: &ScanComparison,
-    (rules, hot): (&RiskRules, &HashSet<String>),
-) -> Vec<RiskedSymbol> {
-    let known = Known::of(comparison, hot);
+pub(super) fn rank(comparison: &ScanComparison, judging: &Judging<'_>) -> Vec<RiskedSymbol> {
+    let known = Known::of(comparison, judging);
+    let rules = judging.rules;
     let added = comparison
         .added
         .items
