@@ -6,9 +6,9 @@ use codeskimr_application::ports::{
     SymbolKey, TypeFocus,
 };
 use codeskimr_domain::{
-    CallForm, ContentHash, CrateUses, FileId, LanguageId, Layer, LayerEdge, Metric, MetricValue,
-    NamespaceFiles, NamespaceGraph, ProbableEdge, ProjectId, QualifiedName, RelativePath, Snapshot,
-    SnapshotId, Symbol, SymbolId, SymbolName,
+    CallForm, ContentHash, CrateUses, FileId, LanguageId, Layer, LayerEdge, LayerName, Metric,
+    MetricValue, NamespaceFiles, NamespaceGraph, ProbableEdge, ProjectId, QualifiedName,
+    RelativePath, Snapshot, SnapshotId, Symbol, SymbolId, SymbolName,
 };
 use std::collections::BTreeSet;
 
@@ -430,6 +430,14 @@ impl CodeIndex for ProjectDb {
         layers: &[Layer],
     ) -> Result<Vec<ProbableEdge>, CodedError> {
         Self::probable_layer_edges(self, snapshot, layers)
+    }
+
+    fn layer_breakers(
+        &self,
+        snapshot: SnapshotId,
+        pairs: &[(LayerName, LayerName)],
+    ) -> Result<Vec<SymbolId>, CodedError> {
+        Self::layer_breakers(self, snapshot, pairs)
     }
 
     fn namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {

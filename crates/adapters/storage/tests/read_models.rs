@@ -644,3 +644,39 @@ fn the_places_of_a_reference_name_the_module_after_its_package() {
         )]
     );
 }
+
+#[cfg(test)]
+fn pair(from: &str, to: &str) -> (codeskimr_domain::LayerName, codeskimr_domain::LayerName) {
+    let name = |text: &str| codeskimr_domain::LayerName::new(text).unwrap();
+    (name(from), name(to))
+}
+
+#[test]
+fn the_symbols_that_carry_a_pair_of_layers_are_those_with_a_certain_reference_across_it() {
+    let store = layered();
+    let ids = |pairs: &[(&str, &str)]| {
+        let pairs: Vec<_> = pairs.iter().map(|(from, to)| pair(from, to)).collect();
+        let mut found: Vec<u64> = store
+            .layer_breakers(SNAPSHOT, &pairs)
+            .unwrap()
+            .iter()
+            .map(|id| id.get())
+            .collect();
+        found.sort_unstable();
+        found
+    };
+    assert_eq!(
+        ids(&[("Api", "Core")]),
+        [21],
+        "the controller, not the test or probable ones"
+    );
+    assert_eq!(ids(&[("Core", "Data")]), [22]);
+    assert_eq!(ids(&[("Core", "Data"), ("Data", "Core")]), [22, 23]);
+    assert_eq!(ids(&[("Data", "Api")]), Vec::<u64>::new());
+    assert_eq!(
+        ids(&[("Gone", "Core")]),
+        Vec::<u64>::new(),
+        "a layer the project lost"
+    );
+    assert_eq!(ids(&[]), Vec::<u64>::new());
+}

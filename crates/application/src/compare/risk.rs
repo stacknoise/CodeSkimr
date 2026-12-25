@@ -55,6 +55,8 @@ pub(super) struct Judging<'a> {
     pub complex: &'a HashSet<SymbolIdentity>,
     /// The symbols no test reaches in the newest target; `None` if the reach is not known.
     pub unreached: Option<&'a HashSet<SymbolId>>,
+    /// The symbols of the newest target that carry a new layer violation or cycle.
+    pub breakers: &'a HashSet<SymbolId>,
     /// The symbols that only an older target snapshot has: their ids belong to that snapshot, not
     /// to the one the reach was read for.
     pub older: &'a HashSet<SymbolIdentity>,
@@ -68,6 +70,8 @@ pub(super) struct RiskSources {
     pub complex: Arc<HashSet<SymbolIdentity>>,
     /// The symbols no test reaches; `None` if the reach is not known.
     pub unreached: Option<Arc<HashSet<SymbolId>>>,
+    /// The symbols of the newest target that carry a new layer violation or cycle.
+    pub breakers: Arc<HashSet<SymbolId>>,
 }
 
 impl RiskSources {
@@ -82,6 +86,7 @@ impl RiskSources {
             hot: &self.hot,
             complex: &self.complex,
             unreached: self.unreached.as_deref(),
+            breakers: &self.breakers,
             older,
         }
     }
@@ -92,6 +97,7 @@ struct Known<'a> {
     hot: &'a HashSet<String>,
     complex: &'a HashSet<SymbolIdentity>,
     unreached: Option<&'a HashSet<SymbolId>>,
+    breakers: &'a HashSet<SymbolId>,
     older: &'a HashSet<SymbolIdentity>,
     critical: HashSet<SymbolIdentity>,
     impact: HashMap<SymbolId, &'a SymbolImpact>,
@@ -107,6 +113,7 @@ impl<'a> Known<'a> {
             hot: judging.hot,
             complex: judging.complex,
             unreached: judging.unreached,
+            breakers: judging.breakers,
             older: judging.older,
             critical: comparison
                 .critical
@@ -134,6 +141,12 @@ impl<'a> Known<'a> {
     fn is_untested(&self, symbol: &SymbolFact) -> bool {
         self.unreached
             .is_some_and(|ids| ids.contains(&symbol.id) && !self.older.contains(&symbol.identity()))
+    }
+
+    /// Whether the symbol refers into a layer that a new violation or cycle names. Like the reach,
+    /// the ids are those of the newest target.
+    fn breaks_layers(&self, symbol: &SymbolFact) -> bool {
+        self.breakers.contains(&symbol.id) && !self.older.contains(&symbol.identity())
     }
 
     fn is_critical(&self, symbol: &SymbolFact) -> bool {
@@ -187,6 +200,9 @@ fn risked(
     }
     if cause != RiskCause::Removed && known.is_untested(symbol) {
         facts.push(RiskFact::Untested);
+    }
+    if cause != RiskCause::Removed && known.breaks_layers(symbol) {
+        facts.push(RiskFact::LayerBreak);
     }
     let usages = known.usages(base);
     let (open_usages, callers) = usages.unwrap_or((0, 0));

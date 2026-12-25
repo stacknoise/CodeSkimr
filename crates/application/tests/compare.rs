@@ -89,6 +89,9 @@ mod tests {
         reads: Arc<Mutex<usize>>,
         /// The symbols that `symbol` finds by id.
         details: HashMap<u64, SymbolDetail>,
+        /// The ids that `layer_breakers` names, and how often it was asked.
+        breakers: Vec<u64>,
+        breaker_reads: Arc<Mutex<u32>>,
     }
 
     impl CodeIndex for Index {
@@ -135,6 +138,18 @@ mod tests {
 
         fn layer_edges(&self, snapshot: SnapshotId) -> Result<Vec<LayerEdge>, CodedError> {
             Ok(self.edges.get(&snapshot).cloned().unwrap_or_default())
+        }
+
+        fn layer_breakers(
+            &self,
+            _: SnapshotId,
+            _: &[(LayerName, LayerName)],
+        ) -> Result<Vec<SymbolId>, CodedError> {
+            *self
+                .breaker_reads
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner) += 1;
+            Ok(self.breakers.iter().map(|id| SymbolId::new(*id)).collect())
         }
 
         fn namespace_graph(&self, _: SnapshotId) -> Result<NamespaceGraph, CodedError> {
@@ -1375,6 +1390,51 @@ mod tests {
             comparer.compare(&ask(None, None, false)).unwrap();
         }
         assert_eq!(*reads.lock().unwrap(), 1);
+    }
+
+    #[test]
+    fn a_changed_symbol_that_refers_over_a_new_violation_has_the_reason_layer_break() {
+        let mut world = world();
+        world.index.breakers = vec![13];
+        let answer = comparer(&world, LIMITS)
+            .compare(&ask(None, None, false))
+            .unwrap();
+        let body = level_of(&answer, "App.Body");
+        assert!(body.assessment.reasons.contains(&RiskReason::LayerBreak));
+        assert_eq!(body.assessment.level, RiskLevel::High);
+        world.index.breakers = vec![99];
+        let other = comparer(&world, LIMITS)
+            .compare(&ask(None, None, false))
+            .unwrap();
+        let reasons = &level_of(&other, "App.Body").assessment.reasons;
+        assert!(!reasons.contains(&RiskReason::LayerBreak));
+    }
+
+    #[test]
+    fn without_a_new_pair_of_layers_nothing_is_read_and_no_symbol_breaks_layers() {
+        let mut world = world();
+        world.index.breakers = vec![13];
+        world
+            .index
+            .edges
+            .insert(MID, world.index.edges[&NEW].clone());
+        let answer = comparer(&world, LIMITS)
+            .compare(&ask(None, None, false))
+            .unwrap();
+        let reasons = &level_of(&answer, "App.Body").assessment.reasons;
+        assert!(!reasons.contains(&RiskReason::LayerBreak));
+        assert_eq!(*world.index.breaker_reads.lock().unwrap(), 0);
+    }
+
+    #[test]
+    fn the_layer_breakers_are_read_once_for_all_pages_of_the_same_newest_target() {
+        let mut world = world();
+        world.index.breakers = vec![13];
+        let comparer = comparer(&world, LIMITS);
+        for _ in 0..3 {
+            comparer.compare(&ask(None, None, false)).unwrap();
+        }
+        assert_eq!(*world.index.breaker_reads.lock().unwrap(), 1);
     }
 
     /// Counts how often the hot files are read.

@@ -2,9 +2,9 @@
 //! (adapter: `codeskimr_storage`).
 
 use codeskimr_domain::{
-    CommitHash, CrateUses, LanguageId, Layer, LayerEdge, Metric, NamespaceFiles, NamespaceGraph,
-    ProbableEdge, ProjectId, QualifiedName, RelativePath, ScanMode, ScanRefs, Snapshot, SnapshotId,
-    Span, Symbol, SymbolId, SymbolKind, SymbolName, Timestamp,
+    CommitHash, CrateUses, LanguageId, Layer, LayerEdge, LayerName, Metric, NamespaceFiles,
+    NamespaceGraph, ProbableEdge, ProjectId, QualifiedName, RelativePath, ScanMode, ScanRefs,
+    Snapshot, SnapshotId, Span, Symbol, SymbolId, SymbolKind, SymbolName, Timestamp,
 };
 
 use std::collections::BTreeSet;
@@ -305,6 +305,21 @@ pub trait CodeIndex: Send + Sync {
         layers: &[Layer],
     ) -> Result<Vec<ProbableEdge>, CodedError> {
         let _ = (snapshot, layers);
+        Ok(Vec::new())
+    }
+
+    /// The symbols that refer from the first layer of a pair into the second one, with certain
+    /// references only (ADR 0291): who carries a dependency that `layer_edges` names. The layers
+    /// are those of the project now. The default knows none.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn layer_breakers(
+        &self,
+        snapshot: SnapshotId,
+        pairs: &[(LayerName, LayerName)],
+    ) -> Result<Vec<SymbolId>, CodedError> {
+        let _ = (snapshot, pairs);
         Ok(Vec::new())
     }
 
