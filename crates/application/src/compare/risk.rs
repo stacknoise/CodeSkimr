@@ -2,8 +2,8 @@
 //!
 //! The use case only gathers the facts the comparison already holds (critical marks, the reasons of
 //! a change, the usages that no change touches) and hands them to the pure rules of the domain.
-//! The hotspots of the files are read once per comparison. Facts that need more reads (layers per
-//! symbol, tests, complexity) are not read yet, so their reasons do not appear. Without the impact only the critical marks can make a symbol
+//! The hotspots of the files are read once per newest snapshot. Facts that need more reads (layers
+//! per symbol, tests, complexity) are not read yet, so their reasons do not appear. Without the impact only the critical marks can make a symbol
 //! high, because the usages are not known.
 
 use std::collections::{HashMap, HashSet};

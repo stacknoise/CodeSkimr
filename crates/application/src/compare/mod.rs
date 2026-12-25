@@ -20,7 +20,7 @@ pub mod snapshots;
 mod wire;
 
 use std::collections::{BTreeMap, HashSet};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
@@ -137,6 +137,16 @@ pub struct ScanComparer {
     ports: ComparePorts,
     limits: CompareLimits,
     rules: MetricRules,
+    /// The hot files as they were read for the newest snapshot of a project: a review reads the
+    /// comparison page by page, and the hot files do not change between the pages.
+    hot_cache: Mutex<Option<HotCache>>,
+}
+
+/// The hot files of a project at the time of its newest snapshot.
+struct HotCache {
+    project: ProjectId,
+    newest: SnapshotId,
+    paths: Arc<HashSet<String>>,
 }
 
 impl ScanComparer {
@@ -147,7 +157,31 @@ impl ScanComparer {
             ports,
             limits,
             rules,
+            hot_cache: Mutex::new(None),
         }
+    }
+
+    /// The hot files of the project, read again only after a newer snapshot was written.
+    fn hot_files(&self, project: ProjectId) -> Result<Arc<HashSet<String>>, CodedError> {
+        let history = self.ports.index.scan_history(project)?;
+        let newest = history.iter().map(|entry| entry.snapshot).max();
+        let mut cache = self
+            .hot_cache
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let same = |held: &HotCache| held.project == project && Some(held.newest) == newest;
+        if let Some(held) = cache.as_ref().filter(|held| same(held)) {
+            return Ok(held.paths.clone());
+        }
+        let paths = Arc::new(self.ports.hot.hot_paths(project)?);
+        if let Some(newest) = newest {
+            *cache = Some(HotCache {
+                project,
+                newest,
+                paths: paths.clone(),
+            });
+        }
+        Ok(paths)
     }
 
     /// Compares the two scans the request names (or the newest and the one before it) and, if
@@ -185,13 +219,13 @@ impl ScanComparer {
         let snapshots = targets.iter().map(|entry| entry.snapshot);
         self.still_retained(request.project, snapshots.chain([base.snapshot]))?;
         let in_between = in_between_origins(&combined, &comparison, &targets);
-        let hot = self.ports.hot.hot_paths(request.project)?;
+        let hot = self.hot_files(request.project)?;
         Ok(answer(
             request.project,
             (base, target),
             (kept, &window),
             (layers, critical, impact, in_between),
-            (&self.limits.risk, &hot),
+            (&self.limits.risk, hot.as_ref()),
         ))
     }
 

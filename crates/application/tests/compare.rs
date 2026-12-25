@@ -1270,6 +1270,28 @@ mod tests {
         assert_eq!(level_of(&calm, "App.Body").assessment.reasons, Vec::new());
     }
 
+    /// Counts how often the hot files are read.
+    struct CountedHot(Arc<Mutex<u32>>);
+
+    impl HotFiles for CountedHot {
+        fn hot_paths(&self, _: ProjectId) -> Result<HashSet<String>, CodedError> {
+            *self.0.lock().unwrap_or_else(PoisonError::into_inner) += 1;
+            Ok(HashSet::new())
+        }
+    }
+
+    #[test]
+    fn the_hot_files_are_read_once_for_all_comparisons_of_the_same_newest_snapshot() {
+        let reads = Arc::new(Mutex::new(0));
+        let mut world = world();
+        world.hot = Arc::new(CountedHot(reads.clone()));
+        let comparer = comparer(&world, LIMITS);
+        for _ in 0..3 {
+            comparer.compare(&ask(None, None, false)).unwrap();
+        }
+        assert_eq!(*reads.lock().unwrap(), 1);
+    }
+
     #[test]
     fn a_critical_mark_of_another_overload_does_not_count() {
         let world = world();
