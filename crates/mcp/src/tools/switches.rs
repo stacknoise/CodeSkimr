@@ -3,8 +3,11 @@
 
 use std::collections::BTreeSet;
 
+use codeskimr_application::architecture_edit::ArchitectureEdits;
+use codeskimr_application::error::CodedError;
+use codeskimr_application::instructions::InstructionService;
 use codeskimr_application::mcp_tools::{ToolSwitchInputs, tools_off};
-use codeskimr_application::ports::ToolSwitches;
+use codeskimr_application::ports::{AgentExplanationSettings, ToolSwitches};
 use codeskimr_domain::{AgentWrite, ArchitectureWrite, ExplainAgentWrite, ProjectId};
 
 use super::Tools;
@@ -84,20 +87,36 @@ impl Tools {
     /// Each writing tool with the state of its own setting (ADR 0188, 0153, 0292): `true` if a
     /// person switched it on. `None` if one cannot be read.
     fn older_switches(&self, project: ProjectId) -> Option<Vec<(&'static str, bool)>> {
-        Some(vec![
-            (
-                TOOL_EDIT_ARCHITECTURE,
-                self.architecture_edits().mode(project).ok()? != ArchitectureWrite::Off,
-            ),
-            (
-                TOOL_WRITE_INSTRUCTION,
-                self.instructions().agent_write(project).ok()? != AgentWrite::Off,
-            ),
-            (
-                TOOL_SYNC_EXPLANATIONS,
-                self.explain_settings().explain_agent_write(project).ok()?
-                    != ExplainAgentWrite::Off,
-            ),
-        ])
+        older_switch_states(
+            (self.architecture_edits(), self.instructions()),
+            self.explain_settings(),
+            project,
+        )
+        .ok()
     }
+}
+
+/// Each writing tool with the state of its older setting: `true` if a person switched it on.
+///
+/// # Errors
+/// A coded failure if one of the settings cannot be read.
+pub fn older_switch_states(
+    (architecture, instructions): (&ArchitectureEdits, &InstructionService),
+    explaining: &dyn AgentExplanationSettings,
+    project: ProjectId,
+) -> Result<Vec<(&'static str, bool)>, CodedError> {
+    Ok(vec![
+        (
+            TOOL_EDIT_ARCHITECTURE,
+            architecture.mode(project)? != ArchitectureWrite::Off,
+        ),
+        (
+            TOOL_WRITE_INSTRUCTION,
+            instructions.agent_write(project)? != AgentWrite::Off,
+        ),
+        (
+            TOOL_SYNC_EXPLANATIONS,
+            explaining.explain_agent_write(project)? != ExplainAgentWrite::Off,
+        ),
+    ])
 }

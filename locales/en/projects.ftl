@@ -613,3 +613,4 @@ projects-git-ticket-link-save = Save link template
 projects-git-ticket-pattern-remove = Remove pattern { $pattern }
 projects-git-ticket-pattern-add = Add pattern
 projects-git-ticket-pattern-new = New ticket pattern
+projects-tab-mcp = MCP

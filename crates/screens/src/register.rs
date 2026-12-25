@@ -55,6 +55,7 @@ use crate::instructions_waiting::InstructionsWaiting;
 use crate::mcp_answer::McpLogAnswer;
 use crate::mcp_settings::{McpLogSettings, McpLogSettingsSet};
 use crate::mcp_tools::{McpToolPorts, McpToolsAppGet, McpToolsAppSet};
+use crate::mcp_tools_project::{McpToolsProjectGet, McpToolsProjectReset, McpToolsProjectSet};
 use crate::mcp_usage::McpLogStats;
 use crate::ports::{
     AmbiguousPorts, BasePorts, DriftPorts, GitHistoryPorts, HotspotPorts, PathPorts, TestReachPorts,
@@ -452,13 +453,12 @@ pub fn register_explain_agents(
 /// A coded error if the registry refuses a command (one registered twice).
 pub fn register_mcp_tools(registry: &mut Registry, ports: McpToolPorts) -> Result<(), CodedError> {
     let ports = Arc::new(ports);
-    add(
-        registry,
-        McpToolsAppGet {
-            ports: Arc::clone(&ports),
-        },
-    )?;
-    add(registry, McpToolsAppSet { ports })
+    let shared = || Arc::clone(&ports);
+    add(registry, McpToolsAppGet { ports: shared() })?;
+    add(registry, McpToolsAppSet { ports: shared() })?;
+    add(registry, McpToolsProjectGet { ports: shared() })?;
+    add(registry, McpToolsProjectSet { ports: shared() })?;
+    add(registry, McpToolsProjectReset { ports: shared() })
 }
 
 /// Registers one command; a command registered twice is a coded error.

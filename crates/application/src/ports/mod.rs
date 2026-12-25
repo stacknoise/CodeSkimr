@@ -137,7 +137,7 @@ pub use mcp_log::{
     McpLogKeepSource, McpLogLevel, McpLogLimits, McpLogSort, McpLogStats, McpObserver, McpState,
     McpTransport,
 };
-pub use mcp_tools::{McpToolSettings, ToolSwitches};
+pub use mcp_tools::{McpToolSettings, OlderToolSwitches, ToolSwitches};
 pub use memory::{MemoryGauge, MemoryLimit, MemoryWatch};
 pub use mentions::{Mention, MentionLimits, Mentions, NameMentions};
 pub use outline::{CodeOutline, MemberRow, OutlineNode};

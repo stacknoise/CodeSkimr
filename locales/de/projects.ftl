@@ -613,3 +613,4 @@ projects-git-ticket-link-save = Link-Vorlage speichern
 projects-git-ticket-pattern-remove = Muster { $pattern } entfernen
 projects-git-ticket-pattern-add = Muster hinzufügen
 projects-git-ticket-pattern-new = Neues Ticketmuster
+projects-tab-mcp = MCP

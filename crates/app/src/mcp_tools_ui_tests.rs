@@ -5,14 +5,18 @@
 use std::num::NonZeroU32;
 use std::sync::Arc;
 
+use codeskimr_application::ports::ArchitectureSettings;
 use codeskimr_codes::{Coded, ErrorCode};
+use codeskimr_domain::{ArchitectureWrite, ProjectId};
 use codeskimr_mcp::GROUPED_TOOLS;
 use codeskimr_screens::mcp_tools::{McpToolPorts, McpToolsOut, McpToolsSetIn};
+use codeskimr_screens::mcp_tools_project::McpToolsProjectSetIn;
 use codeskimr_storage::SqliteStore;
 use serde_json::{Value, json};
 
 use crate::architecture_ui_tests::DENIED;
 use crate::architecture_ui_tests::NO_PROOF;
+use crate::mcp_tools_service::tool_ports;
 use crate::principal;
 use crate::ui_commands::tests::Fixture;
 
@@ -47,10 +51,7 @@ fn nobody_sets_a_switch_without_the_proof_of_the_ui() {
 fn ports(fixture: &Fixture) -> McpToolPorts {
     let store =
         Arc::new(SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap());
-    McpToolPorts {
-        settings: store,
-        tools: GROUPED_TOOLS,
-    }
+    tool_ports(&store, &fixture.locations)
 }
 
 fn change(ports: &McpToolPorts, tools: &[&str], on: bool) -> Result<McpToolsOut, ErrorCode> {
@@ -141,4 +142,103 @@ fn the_tool_of_the_rules_is_the_one_that_the_mcp_server_offers() {
         named,
         "the tool of the rules must be a grouped tool of the MCP server"
     );
+}
+
+fn project_view(
+    ports: &McpToolPorts,
+    project: u64,
+) -> codeskimr_screens::mcp_tools_project::McpToolsProjectOut {
+    ports.project_shown(ProjectId::new(project)).unwrap()
+}
+
+fn project_tool<'a>(
+    shown: &'a codeskimr_screens::mcp_tools_project::McpToolsProjectOut,
+    tool: &str,
+) -> &'a codeskimr_screens::mcp_tools::ToolOut {
+    shown
+        .groups
+        .iter()
+        .flat_map(|group| &group.tools)
+        .find(|entry| entry.name == tool)
+        .unwrap()
+}
+
+fn project_change(ports: &McpToolPorts, project: u64, tools: &[&str], on: bool) {
+    let input = McpToolsProjectSetIn {
+        project,
+        change: McpToolsSetIn {
+            tools: tools.iter().map(|name| (*name).to_owned()).collect(),
+            on,
+        },
+    };
+    ports.project_changed(&input).unwrap();
+}
+
+#[test]
+fn a_project_reads_on_and_writes_off_until_a_person_switches_it() {
+    let fixture = Fixture::installed(None);
+    let project = fixture.scanned();
+    let ports = ports(&fixture);
+    let shown = project_view(&ports, project);
+    assert!(!shown.own);
+    assert!(project_tool(&shown, "check_rules").on);
+    assert!(!project_tool(&shown, WRITING).on);
+    // Switching a writing tool on does not offer it while its older switch is still off.
+    project_change(&ports, project, &[WRITING], true);
+    let shown = project_view(&ports, project);
+    assert!(shown.own);
+    assert!(project_tool(&shown, WRITING).on && project_tool(&shown, WRITING).older_off);
+    project_change(&ports, project, &["check_rules"], false);
+    assert!(!project_tool(&project_view(&ports, project), "check_rules").on);
+    let reset = ports.project_reset(ProjectId::new(project)).unwrap();
+    assert!(!reset.own);
+    assert!(project_tool(&reset, "check_rules").on);
+}
+
+#[test]
+fn what_the_app_switched_off_is_locked_in_the_project() {
+    let fixture = Fixture::installed(None);
+    let project = fixture.scanned();
+    let ports = ports(&fixture);
+    change(&ports, &["rescan"], false).unwrap();
+    let shown = project_view(&ports, project);
+    let rescan = project_tool(&shown, "rescan");
+    assert!(rescan.locked && !rescan.on);
+    assert!(!project_tool(&shown, "check_rules").locked);
+}
+
+#[test]
+fn an_older_switch_that_a_person_set_counts_as_the_own_on_of_the_project() {
+    let fixture = Fixture::installed(None);
+    let project = fixture.scanned();
+    let store =
+        Arc::new(SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap());
+    store
+        .set_architecture_write(ProjectId::new(project), ArchitectureWrite::Full)
+        .unwrap();
+    let ports = tool_ports(&store, &fixture.locations);
+    let shown = project_view(&ports, project);
+    assert!(project_tool(&shown, "edit_architecture").on);
+    assert!(!project_tool(&shown, "edit_architecture").older_off);
+    project_change(&ports, project, &["edit_architecture"], false);
+    assert!(!project_tool(&project_view(&ports, project), "edit_architecture").on);
+}
+
+#[test]
+fn the_project_commands_need_the_proof_of_the_ui_and_a_known_project() {
+    let fixture = Fixture::installed(None);
+    let project = fixture.scanned();
+    for id in ["mcp_tools.project_set", "mcp_tools.project_reset"] {
+        let input = json!({ "project": project, "tools": [WRITING], "on": true });
+        assert_eq!(
+            fixture.call_as(principal::resolve(), id, input),
+            Err(NO_PROOF)
+        );
+    }
+    let shown = fixture
+        .call("mcp_tools.project_get", json!({ "project": project }))
+        .unwrap();
+    assert_eq!(state_of(&shown, WRITING), Some(false));
+    let ports = ports(&fixture);
+    assert!(ports.project_shown(ProjectId::new(project + 99)).is_err());
 }

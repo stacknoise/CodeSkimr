@@ -1,9 +1,9 @@
 import { onMount, Show } from "solid-js";
-import type { ErrorCode } from "../../shared/api/error-codes.generated";
-import { errorText, t } from "../../shared/i18n/i18n";
+import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import settings from "../settings/SettingsScreen.module.css";
 import { appTools, appToolsFailure, changeAppTools, loadAppTools } from "./store";
+import { FailureNote } from "./FailureNote";
 import { ToolGroups } from "./ToolGroups";
 import styles from "./ToolsPanel.module.css";
 
@@ -16,15 +16,7 @@ export function ToolsPanel() {
     <section class={`${settings.panel} ${styles.wide}`}>
       <h2>{t(I18N_KEYS.MCP_TOOLS_TITLE)}</h2>
       <p class={settings.note}>{t(I18N_KEYS.MCP_TOOLS_NOTE)}</p>
-      <Show when={appToolsFailure()}>
-        {(failure) => (
-          <p class={settings.note} role="alert">
-            {failure().code === null
-              ? t(I18N_KEYS.MCP_TOOLS_FAILED)
-              : errorText(failure().code as ErrorCode)}
-          </p>
-        )}
-      </Show>
+      <FailureNote failure={appToolsFailure()} />
       <Show when={appTools()}>
         {(tools) => (
           <ToolGroups

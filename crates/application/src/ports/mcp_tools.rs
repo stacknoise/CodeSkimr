@@ -48,3 +48,14 @@ pub trait McpToolSettings: Send + Sync {
     /// `STO-601` and the other `STO` codes of the catalog.
     fn reset_project_switches(&self, project: ProjectId) -> Result<(), CodedError>;
 }
+
+/// The state of the older switches of the writing tools of a project (ADR 0188, 0153, 0292): each
+/// writing tool with `true` if a person switched its older setting on. Such a switch counts as the
+/// project's own "on" for the tool as long as the project has no value of its own (ADR 0295).
+pub trait OlderToolSwitches: Send + Sync {
+    /// The writing tools with the state of their older switch.
+    ///
+    /// # Errors
+    /// A coded failure if one of the settings cannot be read.
+    fn older_on(&self, project: ProjectId) -> Result<Vec<(&'static str, bool)>, CodedError>;
+}

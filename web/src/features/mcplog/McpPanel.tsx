@@ -15,7 +15,8 @@ import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
 import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 import { TabBar } from "../../shared/ui/TabBar";
-import { MCP_TAB, MCP_TAB_PREFIX, type McpTab } from "./consts";
+import { MCP_TAB, MCP_TAB_PREFIX } from "./consts";
+import { mcpTab, showMcpTab } from "./tab";
 import { Setup } from "./Setup";
 import { ToolsPanel } from "../mcptools/ToolsPanel";
 
@@ -257,7 +258,7 @@ function Settings() {
  * texts for the files of an agent. A change reaches a running client within a second. */
 export function McpPanel() {
   onMount(() => void loadMcpSettings());
-  const [tab, setTab] = createSignal<McpTab>(MCP_TAB.mcp);
+  const tab = mcpTab;
   const tabs = () => [
     { id: MCP_TAB.mcp, label: t(I18N_KEYS.MCP_SETTINGS_TAB_MCP) },
     { id: MCP_TAB.agent, label: t(I18N_KEYS.MCP_SETTINGS_TAB_AGENT) },
@@ -270,7 +271,7 @@ export function McpPanel() {
         current={tab()}
         idPrefix={MCP_TAB_PREFIX}
         label={t(I18N_KEYS.MCP_SETTINGS_TABS_LABEL)}
-        onSelect={setTab}
+        onSelect={showMcpTab}
       />
       <Switch>
         <Match when={tab() === MCP_TAB.agent}>

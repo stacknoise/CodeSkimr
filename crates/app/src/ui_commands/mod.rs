@@ -830,7 +830,7 @@ fn register_notes(
     register_annotations(registry, &annotation_ports(catalog, config, events)?)?;
     crate::architecture_service::register(registry, (catalog, locations))?;
     crate::explain_agents_service::register(registry, catalog)?;
-    crate::mcp_tools_service::register(registry, catalog)?;
+    crate::mcp_tools_service::register(registry, (catalog, locations))?;
     register_instructions(registry, &instruction_ports(catalog))
 }
 
