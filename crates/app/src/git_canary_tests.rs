@@ -4,7 +4,7 @@
 //!
 //! REST carries stored Git data since the package 3 and has its canary case in
 //! `security_git_tests`; MCP, the console and the exports show none (`git_console_canary_tests`,
-//! `ui_commands::git_export_canary_tests` and the scan of `tests/git_data_guard.rs`).
+//! `git_export_canary_tests` and the scan of `tests/git_data_guard.rs`).
 
 use std::fs;
 use std::num::NonZeroU32;

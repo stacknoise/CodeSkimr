@@ -9,10 +9,12 @@ use codeskimr_domain::ProjectId;
 use codeskimr_storage::SqliteStore;
 use serde_json::json;
 
-use super::export_tests::PAGE;
-use super::tests::Fixture;
 use crate::git_canary_tests::{HIDDEN, commit_canaries, names_kept};
 use crate::git_history_reader::read_all;
+use crate::ui_commands::tests::Fixture;
+
+/// An export page with the place for the data, as the build makes it.
+const PAGE: &str = "<html><script id=\"codeskimr-data\" type=\"application/json\">__CODESKIMR_EXPORT_DATA__</script></html>";
 
 fn assert_export_is_clean(names_in_exports: bool) {
     let fixture = Fixture::installed(Some(PAGE));

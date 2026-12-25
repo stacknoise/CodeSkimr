@@ -53,8 +53,6 @@ mod explorer_tests;
 mod export;
 #[cfg(test)]
 mod export_tests;
-#[cfg(test)]
-mod git_export_canary_tests;
 mod graph;
 mod graph_files;
 mod graph_focus;
