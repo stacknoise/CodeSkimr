@@ -65,6 +65,14 @@ Shows the scope of a project (ADR 0102): the languages and folders it leaves out
 
 Shows what agents do with the MCP tools, added up from the MCP log (ADR 0239): the number of calls and sessions, the median number of calls per session, the share of failed calls, the size of all answers and a rough count of tokens (4 bytes make one token; it is a guide, never a bill), then one line per tool that was called (calls, failed, median and 95th percentile of the size of an answer, median duration), the tools of the server that nobody called, and the size of the tool list that every client reads once per session. A session is the run of calls of one client for one project with no pause longer than 5 minutes. `--client` and `--tool` narrow the calls down, `--since-days N` (N at least 1) keeps the calls of the last N days, `--errors-only` keeps the failed ones, under a tool with failed calls a line names their codes with the counts (`MCP-202 x 9`; `error_codes` in the JSON), and `--json` prints the answer of the command `mcp_log.stats`. The command needs no project and shows no symbol, parameter or answer text, only counts and sizes. The log keeps 7 days and 10,000 calls by default (`[mcp_log]`, ADR 0131), and a call is missing if the log was off.
 
+## `codeskimr mcp-functions get`
+
+Shows which MCP tools agents may use (ADR 0295), one line per group with how many tools are on and the tools that are off. Without options it shows the switches of the app (the upper limit for every project); with `--project <folder>` the switches of that project, where a tool that the app switched off is marked. `--json` prints the answer of the commands `mcp_tools.app_get` and `mcp_tools.project_get`. The command only reads: a person switches the tools in the app, in Settings > MCP > Functions and in the project settings. A folder that is no registered project is `PRJ-201`.
+
+```
+codeskimr mcp-functions get [--project <folder>] [--json]
+```
+
 ## `codeskimr agent-setup`
 
 ```
