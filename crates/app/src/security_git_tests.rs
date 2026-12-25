@@ -28,6 +28,17 @@ const KNOWLEDGE_TIME: i64 = 1_000_000;
 /// The part of the token that identifies the canary after the masking.
 const TOKEN_HEAD: &str = "ghp_CANARY";
 
+/// The call that adds the repository as project 1 and scans it.
+fn add_project(url: &str, token: &str, repo: &Path) -> String {
+    let source = repo.display().to_string();
+    command(
+        url,
+        Some(token),
+        "projects.add",
+        &json!({ "source": source }),
+    )
+}
+
 /// Stores the commits of `repo` in the database of the running server, under the display Name.
 fn seed(database: &Path, repo: &Path, names_in_exports: bool) {
     let store = codeskimr_storage::SqliteStore::open(database, std::num::NonZeroU32::MIN).unwrap();
@@ -77,13 +88,7 @@ fn traffic(
     names_in_exports: bool,
 ) -> impl FnOnce(&str, &str) -> Vec<String> + Send + 'static {
     move |url, token| {
-        let source = repo.display().to_string();
-        let mut answers = vec![command(
-            url,
-            Some(token),
-            "projects.add",
-            &json!({ "source": source }),
-        )];
+        let mut answers = vec![add_project(url, token, &repo)];
         seed(&database, &repo, names_in_exports);
         let file = json!({ "project": 1, "path": FILE });
         let symbols = json!({
@@ -206,19 +211,20 @@ fn the_knowledge_distribution_shows_no_name_outside_the_screen_even_with_names_i
     }
 }
 
+/// Fails if a file of the data folder holds the token.
+fn assert_no_token_in_files(folders: &Folders) {
+    for (path, bytes) in files(folders.data.path()) {
+        assert!(!contains(&bytes, TOKEN_HEAD), "token in {}", path.display());
+    }
+}
+
 /// The traffic for a repository whose one file carries the token in its name.
 fn path_traffic(
     repo: std::path::PathBuf,
     database: std::path::PathBuf,
 ) -> impl FnOnce(&str, &str) -> Vec<String> + Send + 'static {
     move |url, token| {
-        let source = repo.display().to_string();
-        let mut answers = vec![command(
-            url,
-            Some(token),
-            "projects.add",
-            &json!({ "source": source }),
-        )];
+        let mut answers = vec![add_project(url, token, &repo)];
         seed(&database, &repo, true);
         let ticket = json!({ "project": 1, "ticket": format!("#{TICKET}") });
         for (id, input) in [
@@ -243,9 +249,7 @@ fn a_token_in_the_path_of_a_commit_reaches_no_answer_and_no_file() {
         "the path is shown, masked: {last}"
     );
     assert_answers_clean(&outcome.answers, &[TOKEN, TOKEN_HEAD]);
-    for (path, bytes) in files(folders.data.path()) {
-        assert!(!contains(&bytes, TOKEN_HEAD), "token in {}", path.display());
-    }
+    assert_no_token_in_files(&folders);
 }
 
 /// The traffic for a repository whose branch and tag carry the token: the project is scanned and
@@ -254,13 +258,7 @@ fn refs_traffic(
     repo: std::path::PathBuf,
 ) -> impl FnOnce(&str, &str) -> Vec<String> + Send + 'static {
     move |url, token| {
-        let source = repo.display().to_string();
-        let mut answers = vec![command(
-            url,
-            Some(token),
-            "projects.add",
-            &json!({ "source": source }),
-        )];
+        let mut answers = vec![add_project(url, token, &repo)];
         for id in ["snapshots.list", "scans.list"] {
             answers.push(command(url, Some(token), id, &json!({ "project": 1 })));
         }
@@ -279,7 +277,5 @@ fn a_token_in_the_branch_or_the_tag_of_a_scan_reaches_no_answer_and_no_file() {
     let folders = folders();
     let outcome = run(&folders, refs_traffic(repo.path().to_path_buf()));
     assert_answers_clean(&outcome.answers, &[TOKEN, TOKEN_HEAD]);
-    for (path, bytes) in files(folders.data.path()) {
-        assert!(!contains(&bytes, TOKEN_HEAD), "token in {}", path.display());
-    }
+    assert_no_token_in_files(&folders);
 }
