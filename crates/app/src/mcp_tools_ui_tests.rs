@@ -134,6 +134,22 @@ fn reading_needs_the_right_to_read() {
 }
 
 #[test]
+fn a_caller_without_the_right_to_read_gets_no_answer_about_a_project() {
+    let fixture = Fixture::installed(None);
+    let project = fixture.scanned();
+    let input = json!({ "project": project });
+    assert_eq!(
+        fixture.call_as(principal::nobody(), "mcp_tools.project_get", input.clone()),
+        Err(DENIED)
+    );
+    assert!(
+        fixture
+            .call_as(principal::reader(), "mcp_tools.project_get", input)
+            .is_ok()
+    );
+}
+
+#[test]
 fn the_tool_of_the_rules_is_the_one_that_the_mcp_server_offers() {
     let named = GROUPED_TOOLS
         .iter()
@@ -241,4 +257,19 @@ fn the_project_commands_need_the_proof_of_the_ui_and_a_known_project() {
     assert_eq!(state_of(&shown, WRITING), Some(false));
     let ports = ports(&fixture);
     assert!(ports.project_shown(ProjectId::new(project + 99)).is_err());
+}
+
+#[test]
+fn a_project_cannot_switch_on_what_the_app_switched_off() {
+    let fixture = Fixture::installed(None);
+    let project = fixture.scanned();
+    let ports = ports(&fixture);
+    project_change(&ports, project, &["rescan"], true);
+    change(&ports, &["rescan"], false).unwrap();
+    let shown = project_view(&ports, project);
+    let rescan = project_tool(&shown, "rescan");
+    assert!(
+        rescan.locked && !rescan.on,
+        "the own on does not pass the app"
+    );
 }

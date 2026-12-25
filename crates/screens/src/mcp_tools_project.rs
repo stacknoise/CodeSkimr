@@ -80,6 +80,9 @@ impl McpToolPorts {
 
     /// Switches tools of a project and answers the switches as they are now.
     ///
+    /// Every name is checked first, then the tools are written one by one; no all-or-nothing
+    /// protection is needed, as a repeated switch writes the same value.
+    ///
     /// # Errors
     /// `API-101` for a name that is no tool, or for switching off the tool of the rules; `PRJ-201`
     /// for an unknown project; a coded failure of the `STO` group.
