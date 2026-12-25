@@ -437,7 +437,9 @@ impl Activity {
         {
             return;
         }
-        let status = if done.failed > 0 && done.checked == 0 {
+        let status = if done.reason == Some(SkipReason::Cancelled) {
+            JobStatus::Cancelled
+        } else if done.failed > 0 && done.checked == 0 {
             JobStatus::Failed
         } else if done.checked == 0 {
             JobStatus::Skipped
@@ -854,6 +856,20 @@ mod tests {
             let (activity, bus) = list();
             bus.publish(&finished(0, 2, Some(reason)));
             assert_eq!(activity.list().len(), 0);
+        }
+    }
+
+    #[test]
+    fn a_stage_2_run_that_was_cut_off_ends_as_cancelled_not_as_skipped() {
+        for checked in [0, 1] {
+            let (activity, bus) = list();
+            bus.publish(&Event::Level2Started(crate::events::Level2Started {
+                project: project(),
+            }));
+            bus.publish(&finished(checked, 1, Some(SkipReason::Cancelled)));
+            let row = &activity.list()[0];
+            assert_eq!(row.status, JobStatus::Cancelled);
+            assert_eq!(row.skip, Some(SkipReason::Cancelled));
         }
     }
 

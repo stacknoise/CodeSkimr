@@ -480,7 +480,11 @@ impl Scanner {
             Some(&done.reports),
             (false, run.only.is_some()),
         );
-        self.finished_level2(run.snapshot, tally(&done.reports), None);
+        self.finished_level2(
+            run.snapshot,
+            tally(&done.reports),
+            cancelled_reason(&done.reports),
+        );
         done.reports
     }
 
@@ -646,6 +650,15 @@ pub struct Level2Run<'a> {
     pub origin: ScanOrigin,
     /// The one language to check again; `None` checks every language with files.
     pub only: Option<&'a LanguageId>,
+}
+
+/// `Cancelled` if the run was cut off before it reached a language, so that the list of jobs
+/// ends it as cancelled and not as finished or skipped.
+fn cancelled_reason(reports: &[LanguageReport]) -> Option<SkipReason> {
+    reports
+        .iter()
+        .any(|report| matches!(report.outcome, Level2Outcome::Skipped(Skipped::Cancelled)))
+        .then_some(SkipReason::Cancelled)
 }
 
 /// Languages checked, skipped and failed.
