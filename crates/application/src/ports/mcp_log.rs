@@ -206,6 +206,9 @@ pub struct McpCall {
     pub stale: bool,
     /// The code of a failure.
     pub code: Option<ErrorCode>,
+    /// Why the call failed: the `detail` of the error answer with every quoted text taken out, so
+    /// it never holds a value of the caller (#2249).
+    pub reason: Option<String>,
     /// The answer, only if the switch `log_answers` was on when the call started.
     pub answer: Option<McpAnswer>,
 }

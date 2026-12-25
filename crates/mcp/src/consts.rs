@@ -282,6 +282,14 @@ pub const LOG_ANSWER_TEXT_MAX: usize = 16_384;
 /// The characters besides letters and digits that a token or key is made of; a cut answer without
 /// a line break loses the run of them at its end (ADR 0273).
 pub const ANSWER_TOKEN_CHARS: &str = "_-+/=.:";
+/// The key of the values in an error answer (a code report).
+pub const ANSWER_PARAMS: &str = "params";
+/// What quotes a value in the message of a parser; the log keeps the reason without it (#2249).
+pub const REASON_QUOTES: [char; 2] = ['"', '`'];
+/// What a line break or a tab becomes in the reason of a failed call.
+pub const REASON_SPACE: char = ' ';
+/// What stands in the reason of a failed call for a quoted text.
+pub const REASON_MASK: &str = "…";
 /// The line break a cut answer ends at.
 pub const ANSWER_LINE_BREAK: char = '\n';
 /// A cut answer ends at a line break only if that keeps at least this many bytes: half the limit.

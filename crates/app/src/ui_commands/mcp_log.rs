@@ -50,6 +50,8 @@ pub struct McpCallWire {
     pub snapshot: Option<u64>,
     /// The code of a failure.
     pub code: Option<&'static str>,
+    /// Why the call failed, without any value of the caller (#2249).
+    pub reason: Option<String>,
     /// Whether an answer is stored, to be read with `mcp_log.answer` (ADR 0273).
     pub has_answer: bool,
 }
@@ -73,6 +75,7 @@ fn wire(row: McpCallRow) -> McpCallWire {
         result_count: call.result_count,
         snapshot: call.snapshot,
         code: call.code.map(ErrorCode::id),
+        reason: call.reason,
         has_answer,
     }
 }

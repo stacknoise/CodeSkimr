@@ -20,6 +20,7 @@ fn call(client: &str, at_ms: i64, tool: &str, bytes: u64) -> McpCall {
         preliminary: false,
         stale: false,
         code: None,
+        reason: None,
         answer: None,
     }
 }
@@ -113,6 +114,26 @@ fn the_shares_of_preliminary_and_stale_answers_are_counted_in_all_and_per_sessio
     let session = report.sessions.iter().find(|s| s.client == "a").unwrap();
     assert_eq!((session.preliminary, session.stale), (2, 1));
     assert_eq!(usage(&[], &[]).preliminary_per_mille, 0);
+}
+
+#[test]
+fn the_newest_reason_of_a_failed_call_is_named_per_tool() {
+    let failed = |at_ms, reason: &str| {
+        let mut one = call("a", at_ms, "get_context", 10);
+        one.code = Some(ErrorCode::ToolArgumentsInvalid);
+        one.reason = Some(reason.to_owned());
+        one
+    };
+    let calls = [
+        failed(5, "newest"),
+        failed(1, "oldest"),
+        call("a", 9, "get_context", 10),
+    ];
+    assert_eq!(
+        usage(&calls, &[]).tools[0].last_reason.as_deref(),
+        Some("newest")
+    );
+    assert_eq!(usage(&calls[2..], &[]).tools[0].last_reason, None);
 }
 
 #[test]

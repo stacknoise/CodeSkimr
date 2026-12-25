@@ -731,6 +731,8 @@ pub mod stats_arg {
     pub const TOOLS: &str = "tools";
     /// `{ $codes }`: the codes of the failed calls of a tool with their counts, as a list.
     pub const CODES: &str = "codes";
+    /// `{ $reason }`: why the newest failed call of a tool failed.
+    pub const REASON: &str = "reason";
     /// `{ $offered }`: how many tools the server offers.
     pub const OFFERED: &str = "offered";
 }

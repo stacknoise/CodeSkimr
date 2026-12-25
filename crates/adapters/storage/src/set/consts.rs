@@ -70,7 +70,7 @@ pub const REGISTRY_SCHEMA: &str = "\
         result_count INTEGER, snapshot INTEGER, code TEXT, \
         bytes INTEGER NOT NULL, \
         preliminary INTEGER NOT NULL DEFAULT 0, stale INTEGER NOT NULL DEFAULT 0, \
-        response TEXT, response_cut INTEGER NOT NULL DEFAULT 0) STRICT; \
+        response TEXT, response_cut INTEGER NOT NULL DEFAULT 0, reason TEXT) STRICT; \
     CREATE TABLE IF NOT EXISTS mcp_state (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT; \
     CREATE TABLE IF NOT EXISTS instruction_state ( \
         project INTEGER NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, \
@@ -171,6 +171,10 @@ pub const MCP_ADD_STALE: &str = "ALTER TABLE mcp_calls ADD COLUMN stale INTEGER 
 pub const MCP_COLUMN_RESPONSE: &str = "response";
 /// The column of the flag that the stored answer was cut (ADR 0273).
 pub const MCP_COLUMN_RESPONSE_CUT: &str = "response_cut";
+/// The column with the reason of a failed call.
+pub const MCP_COLUMN_REASON: &str = "reason";
+/// Adds the reason to an older table `mcp_calls`; earlier calls have none (#2249).
+pub const MCP_ADD_REASON: &str = "ALTER TABLE mcp_calls ADD COLUMN reason TEXT";
 /// Adds the answer to an older table `mcp_calls`; earlier calls have none.
 pub const MCP_ADD_RESPONSE: &str = "ALTER TABLE mcp_calls ADD COLUMN response TEXT";
 /// Adds the flag of a cut answer to an older table `mcp_calls`.
@@ -223,8 +227,8 @@ pub const JOB_DELETE_PROJECT: &str = "DELETE FROM jobs WHERE project = ?1";
 /// Writes one call of the MCP log; the last column is the size of its text.
 pub const MCP_INSERT: &str = "INSERT INTO mcp_calls (at, client, transport, tool, project, symbol, params, \
     duration_ms, response_bytes, result_count, snapshot, code, bytes, preliminary, stale, \
-    response, response_cut) \
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)";
+    response, response_cut, reason) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)";
 /// Deletes the calls older than the limit: now, age.
 pub const MCP_PRUNE_AGE: &str = "DELETE FROM mcp_calls WHERE at < ?1 - ?2";
 /// Keeps the newest calls only: how many.
@@ -235,7 +239,7 @@ pub const MCP_PRUNE_BYTES: &str = "DELETE FROM mcp_calls WHERE id <= (SELECT COA
     (SELECT id, SUM(bytes) OVER (ORDER BY id DESC) AS running FROM mcp_calls) WHERE running > ?1)";
 /// The start of the list of calls; the filter and the order follow.
 pub const MCP_LIST_HEAD: &str = "SELECT id, at, client, transport, tool, project, symbol, params, duration_ms, \
-    response_bytes, result_count, snapshot, code, preliminary, stale, response IS NOT NULL \
+    response_bytes, result_count, snapshot, code, preliminary, stale, response IS NOT NULL, reason \
     FROM mcp_calls WHERE ";
 /// The start of the count of the calls that match the filter.
 pub const MCP_COUNT_HEAD: &str = "SELECT COUNT(*) FROM mcp_calls WHERE ";

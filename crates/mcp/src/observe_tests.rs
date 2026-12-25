@@ -180,3 +180,36 @@ fn a_call_without_a_project_argument_is_logged_with_the_default_project() {
         None
     );
 }
+
+fn failed(detail: &str) -> Outcome {
+    let error = crate::error::McpError::ArgumentsInvalid(detail.to_owned());
+    let mut result = CallToolResult::error(Vec::new());
+    result.structured_content = serde_json::to_value(error.report()).ok();
+    Outcome {
+        result,
+        code: Some(codeskimr_codes::Coded::code(&error)),
+    }
+}
+
+#[test]
+fn the_reason_of_a_failed_call_never_holds_a_quoted_value_of_the_caller() {
+    let outcome = failed("invalid type: string \"my-secret-name\", expected u64 at line 1");
+    let reason = reason_of(&outcome).unwrap();
+    assert_eq!(reason, "invalid type: string …, expected u64 at line 1");
+    assert!(!reason.contains("my-secret-name"));
+}
+
+#[test]
+fn the_reason_holds_no_backticked_name_and_no_control_character() {
+    let outcome = failed("unknown field `evil`, expected `depth`\n\u{1b}[31mred\tend");
+    let reason = reason_of(&outcome).unwrap();
+    assert_eq!(reason, "unknown field …, expected … [31mred end");
+    assert!(!reason.contains('\u{1b}') && !reason.contains('`'));
+}
+
+#[test]
+fn a_call_that_did_not_fail_has_no_reason() {
+    let mut outcome = failed("depth");
+    outcome.code = None;
+    assert_eq!(reason_of(&outcome), None);
+}

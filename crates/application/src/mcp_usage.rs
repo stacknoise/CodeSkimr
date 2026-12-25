@@ -65,6 +65,8 @@ pub struct McpToolUsage {
     pub median_duration_ms: u64,
     /// The codes of the failed calls with how often each occurred, the most frequent first.
     pub error_codes: Vec<(String, u64)>,
+    /// The reason of the newest failed call that has one (#2249).
+    pub last_reason: Option<String>,
 }
 
 /// The figures of all calls.
@@ -204,6 +206,16 @@ fn error_codes(calls: &[&McpCall]) -> Vec<(String, u64)> {
     codes
 }
 
+/// The reason of the newest of the failed `calls` that gave one.
+fn last_reason(calls: &[&McpCall]) -> Option<String> {
+    calls
+        .iter()
+        .filter(|call| call.code.is_some())
+        .filter_map(|call| call.reason.as_ref().map(|reason| (call.at_ms, reason)))
+        .max_by_key(|(at_ms, _)| *at_ms)
+        .map(|(_, reason)| reason.clone())
+}
+
 /// The figures of one tool from the calls that used it.
 fn tool_usage(tool: &str, calls: &[&McpCall]) -> McpToolUsage {
     let mut bytes: Vec<u64> = calls.iter().map(|call| call.response_bytes).collect();
@@ -219,6 +231,7 @@ fn tool_usage(tool: &str, calls: &[&McpCall]) -> McpToolUsage {
         high_bytes: percentile(&bytes, MCP_PERCENTILE_HIGH_PER_MILLE),
         median_duration_ms: percentile(&durations, MCP_PERCENTILE_MEDIAN_PER_MILLE),
         error_codes: error_codes(calls),
+        last_reason: last_reason(calls),
     }
 }
 

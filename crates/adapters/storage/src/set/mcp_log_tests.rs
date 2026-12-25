@@ -28,6 +28,7 @@ fn call(at_ms: i64, tool: &str, symbol: Option<&str>) -> McpCall {
         preliminary: false,
         stale: false,
         code: None,
+        reason: None,
         answer: None,
     }
 }
@@ -262,6 +263,16 @@ fn the_flags_of_an_answer_survive_the_log() {
 }
 
 #[test]
+fn the_reason_of_a_failed_call_is_stored_and_listed() {
+    let store = store();
+    let mut failed = call(7, "get_symbol", None);
+    failed.code = Some(ErrorCode::ToolArgumentsInvalid);
+    failed.reason = Some(String::from("missing field depth"));
+    store.insert(&[failed.clone()], 50).unwrap();
+    assert_eq!(store.list(&newest(1)).unwrap()[0].call, failed);
+}
+
+#[test]
 fn a_catalog_from_before_the_flags_gets_the_columns_and_keeps_its_calls() {
     let folder = std::env::temp_dir().join(format!("codeskimr-mcp-flags-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
@@ -282,6 +293,7 @@ fn a_catalog_from_before_the_flags_gets_the_columns_and_keeps_its_calls() {
     let rows = store.list(&newest(10)).unwrap();
     assert_eq!(rows.len(), 1);
     assert!(!rows[0].call.preliminary && !rows[0].call.stale);
+    assert_eq!(rows[0].call.reason, None);
     let mut flagged = call(9, "find_usages", None);
     flagged.stale = true;
     store.insert(&[flagged], 50).unwrap();

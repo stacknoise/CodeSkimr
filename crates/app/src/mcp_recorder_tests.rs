@@ -40,6 +40,7 @@ fn call(symbol: &str) -> McpCall {
         preliminary: false,
         stale: false,
         code: None,
+        reason: None,
         answer: None,
     }
 }
