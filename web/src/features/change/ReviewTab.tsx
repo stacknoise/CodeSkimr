@@ -42,6 +42,7 @@ import {
   type LevelIndex,
 } from "./reviewRows";
 import { ReviewWork } from "./ReviewWork";
+import { CopyReview } from "./CopyReview";
 import { LevelPill, levelLabel } from "./LevelPill";
 import { reasonsText } from "./risk";
 import type { ReviewAnswer, ReviewItem } from "./reviewTypes";
@@ -285,6 +286,7 @@ function Head(props: {
           props.working ? I18N_KEYS.CHANGE_REVIEW_MODE_OVERVIEW : I18N_KEYS.CHANGE_REVIEW_MODE_WORK,
         )}
       </BareButton>
+      <CopyReview review={props.review} />
       <DangerButton
         disabled={reviewBusy()}
         onClick={() => void deleteReview(props.project, props.review.id)}
