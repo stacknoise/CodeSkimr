@@ -25,6 +25,7 @@ use gix::ObjectId;
 use gix::Repository;
 use gix::bstr::ByteSlice;
 
+use crate::blame::is_bot;
 use crate::consts::{
     HISTORY_BATCH, MAX_AUTHOR_READ_CHARS, MAX_COMMIT_OBJECT_BYTES, MAX_COMMIT_PATHS,
     MAX_HISTORY_COMMITS, MAX_HISTORY_MS, MAX_HISTORY_SUBJECT_READ_CHARS, MAX_TREE_OBJECT_BYTES,
@@ -127,13 +128,22 @@ fn read_commit(repository: &Repository, id: ObjectId) -> Option<Step> {
         .next()
         .unwrap_or_default();
     let parent = commit.parent_ids().next().map(gix::Id::detach);
+    let author_email = clean(&author.email.to_str_lossy(), MAX_AUTHOR_READ_CHARS);
+    let author_name = clean(&author.name.to_str_lossy(), MAX_AUTHOR_READ_CHARS);
+    // The commit of a bot stays in the list, but it names no file: it counts for no hotspot and
+    // no coupling (concept 3.3), and its trees are not compared.
+    let files = if is_bot(&author_name, &author_email) {
+        Vec::new()
+    } else {
+        changed_files(repository, &commit).unwrap_or_default()
+    };
     let read = GitCommitRead {
         hash: CommitHash::new(id.to_hex().to_string()).ok()?,
         committed,
-        author_email: clean(&author.email.to_str_lossy(), MAX_AUTHOR_READ_CHARS),
-        author_name: clean(&author.name.to_str_lossy(), MAX_AUTHOR_READ_CHARS),
+        author_email,
+        author_name,
         subject: clean(&subject.to_str_lossy(), MAX_HISTORY_SUBJECT_READ_CHARS),
-        files: changed_files(repository, &commit).unwrap_or_default(),
+        files,
     };
     Some(Step {
         commit: read,
@@ -254,6 +264,32 @@ mod tests {
         );
         assert_eq!(commits[1].author_email, "ada@example.com");
         assert_eq!(commits[1].author_name, "Ada Lovelace");
+    }
+
+    #[test]
+    fn the_commit_of_a_bot_stays_in_the_list_but_names_no_file() {
+        let dir = init();
+        commit_file(dir.path(), "a.txt", "by a person");
+        std::fs::write(dir.path().join("b.txt"), "b").unwrap();
+        git(dir.path(), &["add", "b.txt"]);
+        git(
+            dir.path(),
+            &[
+                "-c",
+                "user.name=dependabot[bot]",
+                "-c",
+                "user.email=bot@example.com",
+                "commit",
+                "-q",
+                "-m",
+                "bump",
+            ],
+        );
+        let (commits, _) = read_all(dir.path(), 0, WIDE);
+        assert_eq!(commits.len(), 2);
+        assert_eq!(commits[0].subject, "bump");
+        assert!(commits[0].files.is_empty());
+        assert_eq!(paths_of(&commits[1]), ["a.txt"]);
     }
 
     #[test]
