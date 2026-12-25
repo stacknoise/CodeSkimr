@@ -3,7 +3,10 @@ import type { ASSESSMENTS, KINDS, ORDERS, TAB, UNUSED_FILTERS } from "./consts";
 /** A view of the screen. */
 export type Tab = (typeof TAB)[keyof typeof TAB];
 /** A ranking: every tab but the overview. */
-export type RankingName = Exclude<Tab, "overview" | "hotspots" | "code_map" | "change_coupling">;
+export type RankingName = Exclude<
+  Tab,
+  "overview" | "hotspots" | "code_map" | "change_coupling" | "knowledge"
+>;
 /** The kinds of symbols a ranking holds. */
 export type Kinds = (typeof KINDS)[number]["id"];
 /** Which count the most used symbols are sorted by. */
@@ -233,4 +236,35 @@ export interface CouplingAnswer {
 /** The coupling as the screen shows it, from either source. From Git `scans` counts commits. */
 export interface ShownCoupling extends CouplingAnswer {
   source: HotSource;
+}
+
+/** One person who holds lines of a module; the name as the project shows authors in the screen. */
+export interface KnowledgePerson {
+  who: string | null;
+  share: number;
+}
+
+/** One module of the knowledge distribution. */
+export interface KnowledgeModule {
+  name: string;
+  lines: number;
+  files: number;
+  files_left_out: number;
+  nobody: number;
+  bus_factor: number | null;
+  hint: "only_one" | "tight" | "history_too_short" | null;
+  persons: KnowledgePerson[];
+  others: number;
+}
+
+/** What `git_history.knowledge` answers. */
+export interface KnowledgeAnswer {
+  enabled: boolean;
+  state: "none" | "ready";
+  old: boolean;
+  computed: number | null;
+  partial: boolean;
+  files_left_out: number;
+  depth_months: number | null;
+  modules: KnowledgeModule[];
 }

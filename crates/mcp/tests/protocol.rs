@@ -130,7 +130,7 @@ async fn serve(server: McpServer) -> Client {
 }
 
 /// The tools in the order of the list.
-const TOOL_NAMES: [&str; 35] = [
+const TOOL_NAMES: [&str; 36] = [
     "search_symbols",
     "get_symbol",
     "get_project",
@@ -159,6 +159,7 @@ const TOOL_NAMES: [&str; 35] = [
     "get_alerts",
     "get_hotspots",
     "find_reachable",
+    "get_review",
     "rescan",
     "edit_architecture",
     "get_instructions",
@@ -184,6 +185,8 @@ async fn lists_exactly_the_thirty_five_tools_with_schemas_and_only_five_write() 
     let tools = listed["result"]["tools"].as_array().unwrap();
     let names: Vec<_> = tools.iter().map(|t| t["name"].as_str().unwrap()).collect();
     assert_eq!(names, TOOL_NAMES);
+    // Releases are named and deleted by hand only, never by an agent (ADR 0290).
+    assert!(names.iter().all(|name| !name.contains("release")));
     for tool in tools {
         assert_eq!(
             tool["annotations"]["readOnlyHint"],
@@ -325,7 +328,7 @@ async fn the_tool_list_shows_only_what_the_caller_may_run() {
     let read_only = Principal::limited(PermissionSet::none().with(Permission::Read));
     let mut client = connected_as(read_only).await;
     let names = client.tool_names(20).await;
-    assert_eq!(names.len(), 31);
+    assert_eq!(names.len(), 32);
     assert!(!names.iter().any(|name| name == "rescan"));
     assert!(!names.iter().any(|name| name == "write_instruction"));
     let nobody = connected_as(Principal::limited(PermissionSet::none())).await;

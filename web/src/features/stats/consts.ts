@@ -9,6 +9,8 @@ export const COMMAND = {
   gitHotspots: "git_history.hotspots",
   changeCoupling: "stats.change_coupling",
   gitCoupling: "git_history.coupling",
+  knowledge: "git_history.knowledge",
+  knowledgeRead: "git_history.knowledge_read",
   codeMap: "stats.code_map",
   keep: "unused.keep",
   lift: "unused.lift",
@@ -28,6 +30,7 @@ export const TAB = {
   codeMap: "code_map",
   hotspots: "hotspots",
   changeCoupling: "change_coupling",
+  knowledge: "knowledge",
 } as const;
 
 /** The tabs in their order, with their texts. */
@@ -41,6 +44,7 @@ export const TABS = [
   { id: TAB.codeMap, label: I18N_KEYS.STATS_TAB_CODE_MAP },
   { id: TAB.hotspots, label: I18N_KEYS.STATS_TAB_HOTSPOTS },
   { id: TAB.changeCoupling, label: I18N_KEYS.STATS_TAB_CHANGE_COUPLING },
+  { id: TAB.knowledge, label: I18N_KEYS.STATS_TAB_KNOWLEDGE },
 ] as const;
 
 /** The kinds of symbols a ranking holds, as the command names them. */
@@ -510,3 +514,44 @@ export const REST_FIELD = "count";
 
 /** The field that only a folder has (a file of the map has none): its files. */
 export const GROUP_FIELD = "files";
+
+/** The kind of the background process that reads the knowledge distribution. */
+export const KNOWLEDGE_JOB = "git_knowledge";
+/** The hints of a module, as the answer names them. */
+export const KNOWLEDGE_HINT = {
+  onlyOne: "only_one",
+  tight: "tight",
+  historyTooShort: "history_too_short",
+} as const;
+/** The state of the stored reading, as the answer names it. */
+export const KNOWLEDGE_STATE = { none: "none", ready: "ready" } as const;
+/** The parts of the bar of a module: the persons by rank, the rest, and the lines of nobody. */
+export const KNOWLEDGE_PART = {
+  first: "first",
+  second: "second",
+  third: "third",
+  rest: "rest",
+  nobody: "nobody",
+} as const;
+/** The parts a person gets by rank; every later person is part of the rest. */
+export const KNOWLEDGE_RANKS = [
+  KNOWLEDGE_PART.first,
+  KNOWLEDGE_PART.second,
+  KNOWLEDGE_PART.third,
+] as const;
+/** The bus factor from which a module counts as well spread. */
+export const KNOWLEDGE_BUS_GOOD = 3;
+/** The columns of the table of the knowledge distribution. */
+export const KNOWLEDGE_COLUMNS = [
+  { id: "module", label: I18N_KEYS.STATS_KN_COL_MODULE },
+  { id: "lines", label: I18N_KEYS.STATS_KN_COL_LINES },
+  { id: "spread", label: I18N_KEYS.STATS_KN_COL_SPREAD },
+  { id: "main", label: I18N_KEYS.STATS_KN_COL_MAIN },
+  { id: "bus", label: I18N_KEYS.STATS_KN_COL_BUS },
+  { id: "hint", label: I18N_KEYS.STATS_KN_COL_HINT },
+] as const;
+/** The key of the table of the knowledge distribution, for the widths the user chose. */
+export const KNOWLEDGE_TABLE_KEY = "stats.knowledge";
+
+/** What stands between the shares of a bar when they are read out. */
+export const KNOWLEDGE_LIST_SEPARATOR = ", ";

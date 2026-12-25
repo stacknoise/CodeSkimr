@@ -1285,6 +1285,7 @@ fn base_ports() -> Ports {
         drift: Arc::new(FakeDrift),
         freshness: Arc::new(FakeFreshness::default()),
         explanations: Arc::new(MemoryAgentExplanations::default()),
+        reviews: reviews(),
     }
 }
 
@@ -2451,5 +2452,161 @@ impl codeskimr_application::ports::SourceRoots for FakeRoots {
             }
             codeskimr_domain::ProjectSource::Git { .. } => None,
         }
+    }
+}
+
+/// One review in memory: "Checkout rework" (id 1) with an open symbol, a symbol that was put off
+/// and a file that is checked. The symbols of a snapshot and the files are empty.
+pub struct FakeReviews(codeskimr_application::ports::ReviewDetail);
+
+#[cfg(test)]
+fn review_item(
+    target: codeskimr_domain::ItemTarget,
+    state: codeskimr_domain::ItemState,
+) -> codeskimr_domain::ReviewItem {
+    codeskimr_domain::ReviewItem {
+        target,
+        state,
+        freshness: codeskimr_domain::Freshness::Current,
+        seen: None,
+        checked_at: None,
+        author: None,
+        note: None,
+    }
+}
+
+#[cfg(test)]
+fn symbol_target(name: &str) -> codeskimr_domain::ItemTarget {
+    codeskimr_domain::ItemTarget::Symbol(codeskimr_domain::AnnotationTarget {
+        kind: SymbolKind::Method,
+        name: QualifiedName::new(name).unwrap(),
+        parameters: vec!["int count".to_owned()],
+    })
+}
+
+#[cfg(test)]
+pub fn reviews() -> codeskimr_application::review::ReviewReaders {
+    use codeskimr_domain::{ItemState, ItemTarget};
+    let review = codeskimr_domain::Review {
+        id: codeskimr_domain::ReviewId::new(1),
+        project: PROJECT,
+        name: codeskimr_domain::ReviewName::new("Checkout rework").unwrap(),
+        scope: codeskimr_domain::ReviewScope {
+            base: SnapshotId::new(5),
+            targets: vec![SnapshotId::new(10)],
+            base_label: None,
+            target_label: None,
+        },
+        author: codeskimr_domain::Author::new("anna").unwrap(),
+        created: codeskimr_domain::Timestamp(1),
+        updated: codeskimr_domain::Timestamp(1),
+    };
+    let items = vec![
+        review_item(symbol_target("Shop.Cart.Pay"), ItemState::Open),
+        review_item(symbol_target("Shop.Cart.Total"), ItemState::Later),
+        review_item(
+            ItemTarget::File(RelativePath::new("ci/build.yml").unwrap()),
+            ItemState::Checked,
+        ),
+    ];
+    let fake = Arc::new(FakeReviews(codeskimr_application::ports::ReviewDetail {
+        review,
+        items,
+    }));
+    codeskimr_application::review::ReviewReaders {
+        store: fake.clone(),
+        states: fake.clone(),
+        files: fake.clone(),
+        digest: fake,
+    }
+}
+
+impl codeskimr_application::ports::ReviewStore for FakeReviews {
+    fn create_review(
+        &self,
+        _: &codeskimr_application::ports::NewReview,
+    ) -> Result<codeskimr_application::ports::ReviewDetail, CodedError> {
+        Ok(self.0.clone())
+    }
+
+    fn reviews(&self, _: ProjectId) -> Result<Vec<codeskimr_domain::Review>, CodedError> {
+        Ok(vec![self.0.review.clone()])
+    }
+
+    fn review(
+        &self,
+        _: ProjectId,
+        id: codeskimr_domain::ReviewId,
+    ) -> Result<codeskimr_application::ports::ReviewDetail, CodedError> {
+        if id == self.0.review.id {
+            Ok(self.0.clone())
+        } else {
+            Err(CodedError::new(ErrorCode::ReviewNotFound))
+        }
+    }
+
+    fn change_item(
+        &self,
+        _: ProjectId,
+        _: codeskimr_domain::ReviewId,
+        _: &codeskimr_application::ports::ItemChange,
+    ) -> Result<(), CodedError> {
+        Ok(())
+    }
+
+    fn delete_review(&self, _: ProjectId, _: codeskimr_domain::ReviewId) -> Result<(), CodedError> {
+        Ok(())
+    }
+}
+
+impl codeskimr_application::ports::SymbolStates for FakeReviews {
+    fn states(
+        &self,
+        _: SnapshotId,
+        _: &[QualifiedName],
+    ) -> Result<Vec<codeskimr_application::ports::SymbolState>, CodedError> {
+        Ok(Vec::new())
+    }
+
+    fn child_hashes(
+        &self,
+        _: SnapshotId,
+        _: &QualifiedName,
+    ) -> Result<Vec<codeskimr_domain::ContentHash>, CodedError> {
+        Ok(Vec::new())
+    }
+
+    fn remaining_references(
+        &self,
+        _: SnapshotId,
+        _: &QualifiedName,
+        _: &codeskimr_domain::SymbolName,
+    ) -> Result<u32, CodedError> {
+        Ok(0)
+    }
+
+    fn same_simple_name(
+        &self,
+        _: SnapshotId,
+        _: &codeskimr_domain::SymbolName,
+    ) -> Result<Vec<codeskimr_application::ports::SameName>, CodedError> {
+        Ok(Vec::new())
+    }
+}
+
+impl codeskimr_application::ports::FileHashes for FakeReviews {
+    fn file_hashes(
+        &self,
+        _: SnapshotId,
+        paths: &[RelativePath],
+    ) -> Result<Vec<Option<codeskimr_domain::ContentHash>>, CodedError> {
+        Ok(paths.iter().map(|_| None).collect())
+    }
+}
+
+impl codeskimr_application::ports::ContentDigest for FakeReviews {
+    fn digest(&self, parts: &[&str]) -> Result<codeskimr_domain::ContentHash, CodedError> {
+        codeskimr_domain::ContentHash::new(format!("digest({})", parts.join("|")))
+            .map_err(CodedError::caused_by)
     }
 }

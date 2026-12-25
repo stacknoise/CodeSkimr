@@ -180,6 +180,46 @@ Der Reiter „Änderungskopplung“ zeigt, welche Dateien sich in denselben Scan
 
 `OrderService.cs` und `InvoiceTemplate.cs` haben sich in 37 der 43 Scans, in denen sich die Vorlage änderte, gemeinsam geändert, und kein Code verbindet sie. Wenn Sie die Bestellung ändern, prüfen Sie auch die Rechnungsvorlage.
 
+## Wissensverteilung
+
+Der Reiter „Wissensverteilung“ zeigt je Modul, wer die Zeilen geschrieben hat, die heute im Code stehen. Er beantwortet, wo Wissen nur bei einer Person liegt (der „Busfaktor“). Dazu muss der Git-Verlauf des Projekts eingeschaltet sein (Reiter „Git-Verlauf“ des Projekts) und ein Scan vorliegen.
+
+### So öffnen
+
+Öffnen Sie **Statistik** und wählen Sie den Reiter „Wissensverteilung“. Beim ersten Mal ist er leer: Drücken Sie **Wissensverteilung lesen**. Das Lesen läuft als Hintergrundprozess (siehe „Hintergrundprozesse“), macht für die Dateien des neuesten Scans nacheinander einen Blame und kann bei einem großen Projekt Minuten dauern. Es liest höchstens 3000 Dateien und höchstens 30 Minuten; stoppt es dort, gilt das Ergebnis als „unvollständig“ mit der Zahl der nicht gelesenen Dateien. Ein Abbruch oder ein Fehler lässt das letzte Ergebnis, wie es war. **Neu lesen** ersetzt es.
+
+### Aufbau
+
+- Ein Hinweis sagt, dass die Daten personenbezogen sind: Namen stehen nur in dieser Oberfläche, auf diesem Rechner. **Anzeige ändern** führt zur Einstellung des Projekts. Bei der Anzeige „Aus“ wird gar keine Person genannt, der Busfaktor und der Anteil der Zeilen ohne Person bleiben.
+- Jede Zeile ist ein Modul (ein Namensraum; Dateien ohne Namensraum werden nach ihrem ersten Ordner als `(files)/<Ordner>` zusammengefasst). „Zeilen“ sind die Zeilen der gelesenen Dateien. Der Balken zeigt den Anteil jeder Person, dann die übrigen, dann die Zeilen ohne Person (älter als die Tiefe des Verlaufs, oder Bots).
+- „Hauptautor“ ist die Person mit den meisten Zeilen im Modul samt Anteil. Ein Modul unter 200 Zeilen nennt keine Person; je Modul werden höchstens fünf Personen genannt, jede mit mindestens 5 %.
+- „Busfaktor“ ist die kleinste Zahl von Personen, die zusammen mehr als die Hälfte der Zeilen halten. Der Hinweis lautet „nur eine Person“ bei 1, „knapp“ bei 2 und „Verlauf zu kurz“, wenn niemand die Hälfte der Zeilen hält.
+- Die Farben stehen für den Rang im Modul (größter, zweiter, dritter Anteil), nie für eine Person: Die Oberfläche verfolgt keine Person von Modul zu Modul, und es gibt weder eine Liste von Personen noch eine Rangliste.
+- Außerhalb dieser Oberfläche (Exporte, MCP, REST, Konsole) ist eine Person ein Schlüssel, der in jedem Modul ein anderer ist, auch wenn das Projekt Namen in Exporten erlaubt.
+- Die Hinweise „unvollständig“ und „das Repository hat sich seither geändert“ sagen, wann Sie neu lesen sollten.
+
+### Bedienung
+
+- **Wissensverteilung lesen** und **Neu lesen** starten das Lesen; solange es läuft, ist der Knopf grau. Stoppen können Sie es in der Liste der Hintergrundprozesse.
+- **Anzeige ändern** und **Einstellungen öffnen** führen zum Reiter „Git-Verlauf“ des Projekts, wo Anzeige und Tiefe des Verlaufs stehen.
+- Die Spaltenbreiten lassen sich ziehen.
+
+### Was Sie ablesen können
+
+| Frage                            | Antwort                                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Wo hält eine Person fast alles?  | Module mit dem Hinweis „nur eine Person“ und Busfaktor 1.                                        |
+| Ist eine gute Verteilung echt?   | Prüfen Sie die Zeilen: Ein kleines Modul oder ein kurzer Verlauf sagt wenig („Verlauf zu kurz“). |
+| Warum wird keine Person genannt? | Die Anzeige ist „Aus“, das Modul hat weniger als 200 Zeilen, oder niemand erreicht 5 %.          |
+
+### Beispiel
+
+Im Modul `Shop.Pricing` hält eine Person 88 % der Zeilen: Busfaktor 1, Hinweis „nur eine Person“. Planen Sie dort eine zweite Person ein, bevor die erste ausfällt.
+
+### Grenzen
+
+Der Anteil ist der Anteil der Zeilen, die `git blame` heute einer Person zuordnet. Die Ignorierliste `.git-blame-ignore-revs` und Bots werden noch nicht herausgefiltert; Dateien, deren Blame an eine Grenze stößt (zu groß, zu langsam), zählen nicht und erscheinen als „Dateien nicht gelesen“. Zeit und Tiefe des Verlaufs sind Einstellungen des Projekts.
+
 ## Code-Karte
 
 Der Reiter „Code-Karte“ zeigt das ganze Projekt auf einen Blick. Jede Datei ist eine Fläche.

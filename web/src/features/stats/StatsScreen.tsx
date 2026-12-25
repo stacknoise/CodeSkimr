@@ -39,6 +39,8 @@ import {
   coupling,
 } from "./coupling";
 import { CouplingView } from "./CouplingView";
+import { KnowledgeView } from "./KnowledgeView";
+import { knowledge } from "./knowledge";
 import { hotMonths, hotSource, hotspots, hotWindow } from "./hotspots";
 import {
   COUNTER_TONE,
@@ -477,7 +479,13 @@ function OverviewBody(props: { project: number; data: Overview }) {
 }
 
 /** The tabs that have a view of their own, not a ranking. */
-const OWN_TABS: readonly Tab[] = [TAB.overview, TAB.hotspots, TAB.codeMap, TAB.changeCoupling];
+const OWN_TABS: readonly Tab[] = [
+  TAB.overview,
+  TAB.hotspots,
+  TAB.codeMap,
+  TAB.changeCoupling,
+  TAB.knowledge,
+];
 
 function Body(props: { project: number; tab: Tab }) {
   return (
@@ -493,6 +501,9 @@ function Body(props: { project: number; tab: Tab }) {
       </Match>
       <Match when={props.tab === TAB.changeCoupling && coupling()}>
         {(answer) => <CouplingView project={props.project} answer={answer()} />}
+      </Match>
+      <Match when={props.tab === TAB.knowledge && knowledge()}>
+        {(answer) => <KnowledgeView project={props.project} answer={answer()} />}
       </Match>
       <Match when={!OWN_TABS.includes(props.tab) && statsRanking()}>
         {(answer) => (

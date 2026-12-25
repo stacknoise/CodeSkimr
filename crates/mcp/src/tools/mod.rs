@@ -28,6 +28,7 @@ mod reliability;
 mod rename;
 mod rescan;
 mod resources;
+mod review;
 mod rules;
 mod search;
 mod similar;
@@ -59,6 +60,7 @@ use codeskimr_application::ports::{
     ReferenceSites, ScanReportStore, SimilarityIndex, SnippetFingerprinter, SourceRoots,
     SourceText, SymbolDetail, SymbolKey, UsageIndex,
 };
+use codeskimr_application::review::ReviewReaders;
 use codeskimr_application::root_lookup::Layering;
 use codeskimr_application::rules::RulesChecks;
 use codeskimr_application::test_reach::TestReach;
@@ -190,6 +192,8 @@ pub struct Ports {
     /// The explanations that agents write and the setting `explain.agent_write` of each project,
     /// for `sync_explanations` (ADR 0292).
     pub explanations: Arc<dyn AgentExplanations>,
+    /// The reviews of changes and what is left to look at, for `get_review` (ADR 0291).
+    pub reviews: ReviewReaders,
 }
 
 /// The tools of the server; all of them only read except `rescan`.
@@ -225,8 +229,9 @@ pub struct Tools {
     pattern_languages: Arc<dyn PatternLanguages>,
     drift: Arc<dyn DriftHistory>,
     freshness: Arc<dyn ProjectFreshness>,
-    explanations: Arc<dyn AgentExplanations>,
-    explain_rate: ExplainWriteRate,
+    /// The store of the explanations that agents write and the rate they write at.
+    explaining: (Arc<dyn AgentExplanations>, ExplainWriteRate),
+    reviews: ReviewReaders,
     limits: McpLimits,
     risks: RiskLimits,
     default_project: Option<ProjectId>,
@@ -285,8 +290,8 @@ impl Tools {
             pattern_languages: ports.pattern_languages,
             drift: ports.drift,
             freshness: ports.freshness,
-            explanations: ports.explanations,
-            explain_rate: ExplainWriteRate::default(),
+            explaining: (ports.explanations, ExplainWriteRate::default()),
+            reviews: ports.reviews,
             limits: set.0,
             risks: set.1,
             default_project: default,
@@ -582,16 +587,20 @@ impl Tools {
         self.clock.as_ref()
     }
 
+    pub(crate) fn history_port(&self) -> &dyn FileHistory {
+        self.history.as_ref()
+    }
+
     pub(crate) fn explanation_store(&self) -> &dyn AgentExplanationStore {
-        self.explanations.as_ref()
+        self.explaining.0.as_ref()
     }
 
     pub(crate) fn explain_settings(&self) -> &dyn AgentExplanationSettings {
-        self.explanations.as_ref()
+        self.explaining.0.as_ref()
     }
 
     pub(crate) const fn explain_rate(&self) -> &ExplainWriteRate {
-        &self.explain_rate
+        &self.explaining.1
     }
 
     pub(crate) fn instructions(&self) -> &InstructionService {

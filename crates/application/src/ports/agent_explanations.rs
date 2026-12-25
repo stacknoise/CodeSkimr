@@ -84,6 +84,9 @@ pub struct CandidateQuery<'a> {
     /// the snapshot belongs to the project: the caller must have (the MCP tool takes it from the
     /// scan history of the project).
     pub changed_since: Option<SnapshotId>,
+    /// Paths of the files that change often and are complex, the worst first; symbols in them
+    /// come first in the list, in this order. Only the order changes, not what is listed.
+    pub hot_paths: &'a [String],
 }
 
 /// How many symbols stand in each state, for the same filter without the states.

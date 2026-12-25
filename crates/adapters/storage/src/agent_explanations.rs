@@ -126,6 +126,7 @@ struct Filters {
     prefix: String,
     kinds: String,
     since: i64,
+    hot: String,
 }
 
 impl Filters {
@@ -139,6 +140,7 @@ impl Filters {
             since: query
                 .changed_since
                 .map_or(Ok(0), |base| column_int(base.get()))?,
+            hot: json_labels(query.hot_paths.iter().map(String::as_str)),
         })
     }
 }
@@ -278,7 +280,8 @@ fn read_page(
             states,
             i64::from(query.limit),
             i64::from(query.offset),
-            filters.since
+            filters.since,
+            filters.hot
         ],
         |row| CandidateRow::read(&Cols::new(row)),
     )?;
