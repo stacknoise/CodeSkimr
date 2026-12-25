@@ -230,3 +230,21 @@ fn the_detailed_text_of_a_code_uses_only_the_details_that_the_catalogue_names() 
     }
     Ok(())
 }
+
+#[test]
+fn every_language_that_has_the_message_also_has_the_detailed_text_of_the_english_one() -> TestResult
+{
+    for code in ErrorCode::ALL
+        .into_iter()
+        .filter(|c| !c.detail_names().is_empty())
+    {
+        for lang in [ENGLISH, GERMAN] {
+            let text = locale_file(lang, "errors.ftl")?;
+            let line = format!("error-{} =", code.id());
+            let block = text.split(&line).nth(1).ok_or("message missing")?;
+            let own = block.split("\nerror-").next().unwrap_or_default();
+            assert!(own.contains(".with-details ="), "{lang}: {}", code.id());
+        }
+    }
+    Ok(())
+}

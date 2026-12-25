@@ -121,10 +121,13 @@ impl Messages {
         for detail in details {
             args.set(detail.name, detail.value.as_str());
         }
+        // The first language that has the message decides: if it lacks the detailed text, the plain
+        // text of that language is used, not the English one with the values.
         let detailed = [language, DEFAULT_LANGUAGE]
             .into_iter()
             .filter_map(|lang| self.bundles.get(lang))
-            .find_map(|bundle| render_with_details(bundle, key, &args));
+            .find(|bundle| bundle.has_message(key))
+            .and_then(|bundle| render_with_details(bundle, key, &args));
         match detailed {
             Some(text) => Ok(text),
             None => self.format(language, key, None),
