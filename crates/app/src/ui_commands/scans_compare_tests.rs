@@ -339,6 +339,11 @@ mod review {
         assert!(["high", "medium", "routine"].contains(&level), "{level}");
         assert!(method["reasons"].is_array());
         assert!(!shown.to_string().contains("author"), "{shown}");
+        let unknown = fixture.call(
+            "review.levels",
+            json!({ "project": id, "review": review + 1 }),
+        );
+        assert_eq!(unknown.unwrap_err(), "RVW-201");
     }
 
     #[test]
