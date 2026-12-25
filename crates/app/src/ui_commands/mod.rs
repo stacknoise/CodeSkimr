@@ -1657,7 +1657,7 @@ fn register_stats(
         },
     )?;
     add(registry, StatsRanking { ports })?;
-    crate::screens_wiring::register(registry, store, (config, locations))
+    crate::screens_wiring::register(registry, store, (config, locations), current_person())
 }
 
 fn usages_ports(

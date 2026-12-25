@@ -214,3 +214,158 @@ fn the_metrics_markdown_refuses_a_level_that_is_not_known() {
     );
     assert_eq!(refused.unwrap_err(), "API-101");
 }
+
+/// The commands of the reviews (ADR 0291), from the comparison to the tick that is lost again.
+mod review {
+    use std::fs;
+
+    use serde_json::{Value, json};
+
+    use super::super::tests::Fixture;
+    use super::two_scans;
+    use crate::principal;
+
+    const NAME: &str = "Calculator rework";
+    const METHOD: &str = "Demo.Calculator.Add";
+    const REWRITTEN: &str = "namespace Demo;\n\npublic class Calculator\n{\n    public int Add(int a, int b, int c) { return c + b + a + 1; }\n}\n";
+
+    fn item<'a>(answer: &'a Value, name: &str) -> &'a Value {
+        answer["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|item| item["name"] == name)
+            .unwrap()
+    }
+
+    fn state_of(fixture: &Fixture, id: u64, review: u64, state: &str) -> Value {
+        let method = item(
+            &fixture
+                .call("review.get", json!({ "project": id, "review": review }))
+                .unwrap(),
+            METHOD,
+        )
+        .clone();
+        fixture
+            .call(
+                "review.set_state",
+                json!({
+                    "project": id, "review": review, "state": state,
+                    "kind": method["kind"], "name": METHOD, "parameters": method["parameters"],
+                }),
+            )
+            .unwrap()
+    }
+
+    /// A project with two scans and a review of the difference: its id and the id of the review.
+    fn started(fixture: &Fixture) -> (u64, Value) {
+        let id = two_scans(fixture);
+        let made = fixture
+            .call("review.create", json!({ "project": id, "name": NAME }))
+            .unwrap();
+        (id, made)
+    }
+
+    #[test]
+    fn a_tick_holds_until_the_symbol_changes_again() {
+        let fixture = Fixture::installed(None);
+        let (id, made) = started(&fixture);
+        assert_eq!(made["name"], NAME);
+        assert_eq!(made["progress"]["total"], 2);
+        assert_eq!(item(&made, METHOD)["state"], "open");
+
+        let done = state_of(&fixture, id, made["id"].as_u64().unwrap(), "checked");
+        assert_eq!(done["item"]["state"], "checked");
+        let review = made["id"].as_u64().unwrap();
+        let shown = fixture
+            .call("review.get", json!({ "project": id, "review": review }))
+            .unwrap();
+        assert_eq!(shown["progress"]["checked"], 1);
+        assert_eq!(shown.get("author"), None);
+
+        fs::write(fixture.root.path().join("app/Calculator.cs"), REWRITTEN).unwrap();
+        fixture
+            .call("projects.rescan", json!({ "project": id }))
+            .unwrap();
+        let again = fixture
+            .call("review.get", json!({ "project": id, "review": review }))
+            .unwrap();
+        assert_eq!(item(&again, METHOD)["freshness"], "content");
+        assert_eq!(again["progress"]["changed_again"], 1);
+        assert_eq!(again["progress"]["checked"], 0);
+    }
+
+    #[test]
+    fn a_name_is_unique_and_a_review_can_be_listed_and_deleted() {
+        let fixture = Fixture::installed(None);
+        let (id, made) = started(&fixture);
+        assert_eq!(
+            fixture.call("review.create", json!({ "project": id, "name": NAME })),
+            Err("RVW-301")
+        );
+        let listed = fixture
+            .call("review.list", json!({ "project": id }))
+            .unwrap();
+        assert_eq!(listed["reviews"][0]["name"], NAME);
+        assert_eq!(listed["reviews"][0]["items"], json!([]));
+        let review = made["id"].as_u64().unwrap();
+        fixture
+            .call("review.delete", json!({ "project": id, "review": review }))
+            .unwrap();
+        assert_eq!(
+            fixture.call("review.get", json!({ "project": id, "review": review })),
+            Err("RVW-201")
+        );
+    }
+
+    #[test]
+    fn nobody_may_read_or_change_a_review() {
+        let fixture = Fixture::installed(None);
+        let id = two_scans(&fixture);
+        for (command, input) in [
+            ("review.list", json!({ "project": id })),
+            ("review.create", json!({ "project": id, "name": NAME })),
+        ] {
+            assert!(
+                fixture
+                    .call_as(principal::nobody(), command, input)
+                    .is_err(),
+                "{command}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_reader_sees_reviews_but_cannot_start_change_or_delete_one() {
+        let fixture = Fixture::installed(None);
+        let (id, made) = started(&fixture);
+        let review = made["id"].as_u64().unwrap();
+        let reader = principal::reader;
+        for (command, input) in [
+            ("review.create", json!({ "project": id, "name": "Other" })),
+            (
+                "review.set_state",
+                json!({ "project": id, "review": review, "state": "checked",
+                        "kind": "method", "name": METHOD }),
+            ),
+            ("review.delete", json!({ "project": id, "review": review })),
+        ] {
+            assert!(
+                fixture.call_as(reader(), command, input).is_err(),
+                "{command}"
+            );
+        }
+        let listed = fixture
+            .call_as(reader(), "review.list", json!({ "project": id }))
+            .unwrap();
+        assert_eq!(listed["reviews"][0]["name"], NAME);
+        let shown = fixture
+            .call_as(
+                reader(),
+                "review.get",
+                json!({ "project": id, "review": review }),
+            )
+            .unwrap();
+        assert!(!shown.to_string().contains("author"), "{shown}");
+    }
+}
