@@ -249,6 +249,46 @@ mod tests {
         assert_eq!(kinds, [RowKind::Equal, RowKind::Changed, RowKind::Equal]);
     }
 
+    /// A reader whose file holds a canary line and which fails with `code`: what it says about the
+    /// failure must not carry the text it could not hand out.
+    struct Failing(ErrorCode);
+
+    impl SourceAtCommit for Failing {
+        fn excerpt_at(
+            &self,
+            _: (&FolderPath, &CommitHash),
+            _: &RelativePath,
+            _: (u32, u32),
+            _: (u32, u64),
+        ) -> Result<Excerpt, CodedError> {
+            Err(CodedError::new(self.0))
+        }
+    }
+
+    #[test]
+    fn a_failure_of_the_reader_reaches_the_caller_by_its_code_and_holds_no_line() {
+        let (index, mut files) = world();
+        let canary = "CanaryLine6b1d";
+        files
+            .0
+            .insert(("c2".repeat(20), "a.ts".to_owned()), lines(&[canary]));
+        for code in [
+            ErrorCode::SourceTooLarge,
+            ErrorCode::UnexpectedInternalError,
+        ] {
+            let failing = Failing(code);
+            let reads = CodeReads {
+                index: &index,
+                roots: &Roots,
+                at: &failing,
+            };
+            let error = code_diff(&reads, &project(true), &scope(), &pay()).unwrap_err();
+            assert_eq!(codeskimr_codes::Coded::code(&error), code);
+            let said = format!("{error} {error:?}");
+            assert!(!said.contains(canary), "{said}");
+        }
+    }
+
     #[test]
     fn a_new_symbol_has_no_old_side_and_every_line_is_added() {
         let (mut index, commits) = world();
