@@ -30,6 +30,7 @@ fn search(query: &str, kind: Option<&str>, limit: Option<u32>) -> SearchArgs {
 fn symbol(text: &str, project: Option<u64>) -> SymbolArgs {
     SymbolArgs {
         symbol: text.to_owned(),
+        include_unreviewed: None,
         project,
     }
 }
