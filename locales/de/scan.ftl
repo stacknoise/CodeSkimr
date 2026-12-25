@@ -43,6 +43,7 @@ scan-stage-unmeasured = Läuft; der Fortschritt dieses Schritts lässt sich nich
 scan-no-project = Lege zuerst ein Projekt an, dann stehen seine Scans hier.
 scan-files-done = { $done } von { $total } Dateien
 scan-pending = wartet
+scan-joined-late = Eingestiegen mitten im Scan: Zahlen und Zeiten der früheren Schritte fehlen hier
 scan-column-lines = Zeilen
 scan-unavailable = —
 scan-stage-fetch = Quelle holen

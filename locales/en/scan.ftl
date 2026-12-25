@@ -43,6 +43,7 @@ scan-stage-unmeasured = Running; the progress of this step cannot be measured
 scan-no-project = Add a project first, then its scans are listed here.
 scan-files-done = { $done } of { $total } files
 scan-pending = waiting
+scan-joined-late = Joined in the middle of the scan: counts and times of the earlier steps are missing here
 scan-column-lines = Lines
 scan-unavailable = —
 scan-stage-fetch = Fetch source
