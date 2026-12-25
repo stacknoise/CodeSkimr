@@ -16,7 +16,7 @@ import styles from "./SymbolHistory.module.css";
 
 /** One of the newest commits: hash, subject (text of a foreign repository, shown as text only),
  * author as far as the project shows one, and how long ago. */
-function CommitRow(props: { commit: SymbolCommit }) {
+export function CommitRow(props: { commit: SymbolCommit }) {
   const who = () =>
     props.commit.author === null ? "" : `${props.commit.author}${GIT_AUTHOR_SEPARATOR}`;
   return (

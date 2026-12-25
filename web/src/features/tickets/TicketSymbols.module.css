@@ -1,3 +1,15 @@
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-16);
+    align-items: flex-start;
+}
+
+.row > * {
+    flex: 1 1 360px;
+    min-width: 0;
+}
+
 .section {
     padding-top: var(--space-12);
 }
@@ -30,7 +42,18 @@
 }
 
 .name {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
     font-family: var(--font-mono);
+    text-align: left;
+    cursor: pointer;
+}
+
+.name[aria-pressed="true"] {
+    color: var(--accent);
+    font-weight: 600;
 }
 
 .kind,
