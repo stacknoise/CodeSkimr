@@ -56,6 +56,14 @@ describe("api", () => {
     });
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ code: "CFG-101" }), { status: 400 }));
     await expect(api("/x")).rejects.toMatchObject({ details: {} });
+    fetchMock.mockResolvedValue(
+      new Response('{"code":"CFG-101","details":[{"name":"__proto__","value":"x"}]}', {
+        status: 400,
+      }),
+    );
+    const error = (await api("/x").catch((caught: unknown) => caught)) as ApiError;
+    expect(Object.getPrototypeOf(error.details)).toBeNull();
+    expect(error.details["__proto__"]).toBe("x");
   });
 
   it("keeps the wait of Retry-After in seconds and nothing else", async () => {

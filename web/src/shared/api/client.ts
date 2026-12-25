@@ -58,7 +58,8 @@ function retryAfterOf(response: Response): number | null {
 /** The details of an error body: only entries with a text name and a text value; none if the body
  * has no list. */
 function detailsOf(body: { details?: unknown }): ErrorDetailMap {
-  const found: ErrorDetailMap = {};
+  // No prototype: a name such as `__proto__` is then an ordinary key.
+  const found: ErrorDetailMap = Object.create(null) as ErrorDetailMap;
   if (!Array.isArray(body.details)) {
     return found;
   }
