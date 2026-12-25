@@ -67,6 +67,10 @@ fn an_error_detail_holds_no_control_character_and_is_cut_at_its_limit() {
     use codeskimr_codes::{DETAIL_MAX_CHARS, ErrorDetail};
     let cleaned = ErrorDetail::new("name", "a\nb\u{7}c");
     assert_eq!(cleaned.value, "a b c");
+    assert_eq!(
+        ErrorDetail::new("name", "a\u{202E}b\u{200B}c").value,
+        "a b c"
+    );
     let long = "x".repeat(DETAIL_MAX_CHARS + 50);
     let cut = ErrorDetail::new("name", &long);
     assert_eq!(cut.value.chars().count(), DETAIL_MAX_CHARS);

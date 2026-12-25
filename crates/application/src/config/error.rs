@@ -124,7 +124,7 @@ pub enum ConfigError {
     /// Two layers list the same namespace (CFG-101, ADR 0281, ADR 0296).
     #[error("{}", ErrorCode::ConfigInvalidValue.description())]
     SharedNamespace {
-        /// The namespace, as the first layer lists it.
+        /// The namespace, as the second layer (`other_layer`) lists it.
         namespace: String,
         /// The layer that lists it first.
         layer: String,

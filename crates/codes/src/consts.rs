@@ -27,6 +27,16 @@ pub const CLASS_INTERNAL: u8 = 9;
 pub const DETAIL_MAX_CHARS: usize = 120;
 /// What a cut value ends with.
 pub const DETAIL_CUT_MARK: char = '…';
+/// Invisible format characters (zero-width marks, direction marks and isolates, the soft hyphen,
+/// the byte order mark) that an error detail never holds: they can hide or reorder text.
+pub const DETAIL_INVISIBLE: [std::ops::RangeInclusive<char>; 6] = [
+    '\u{00AD}'..='\u{00AD}',
+    '\u{200B}'..='\u{200F}',
+    '\u{202A}'..='\u{202E}',
+    '\u{2060}'..='\u{2064}',
+    '\u{2066}'..='\u{2069}',
+    '\u{FEFF}'..='\u{FEFF}',
+];
 /// What replaces a control character in the value of an error detail.
 pub const DETAIL_CONTROL_REPLACEMENT: char = ' ';
 

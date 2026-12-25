@@ -7,8 +7,8 @@ mod consts;
 
 use consts::{
     CLASS_CONFLICT, CLASS_EXTERNAL, CLASS_INTERNAL, CLASS_INVALID_INPUT, CLASS_LIMIT,
-    CLASS_NOT_FOUND, CLASS_PERMISSION, DETAIL_CONTROL_REPLACEMENT, DETAIL_CUT_MARK, SEVERITY_ERROR,
-    SEVERITY_INFO, SEVERITY_WARNING,
+    CLASS_NOT_FOUND, CLASS_PERMISSION, DETAIL_CONTROL_REPLACEMENT, DETAIL_CUT_MARK,
+    DETAIL_INVISIBLE, SEVERITY_ERROR, SEVERITY_INFO, SEVERITY_WARNING,
 };
 pub use consts::{DETAIL_LAYER, DETAIL_MAX_CHARS, DETAIL_NAMESPACE, DETAIL_OTHER_LAYER};
 
@@ -178,7 +178,7 @@ impl ErrorCode {
 
 /// A named value that an error carries for the caller (ADR 0296): the name is fixed, the value
 /// comes from the input of the same request. The value is cut at [`DETAIL_MAX_CHARS`] and holds no
-/// control character; it is data, never an instruction.
+/// control or invisible format character; it is data, never an instruction.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ErrorDetail {
     /// The fixed name, one of the `DETAIL_*` constants.
@@ -188,14 +188,15 @@ pub struct ErrorDetail {
 }
 
 impl ErrorDetail {
-    /// A detail with `value` cleaned: control characters become blanks, a value of more than
+    /// A detail with `value` cleaned: control characters and invisible format characters become
+    /// blanks, a value of more than
     /// [`DETAIL_MAX_CHARS`] characters is cut and ends with a mark.
     #[must_use]
     pub fn new(name: &'static str, value: &str) -> Self {
         let mut cleaned: String = value
             .chars()
             .map(|one| {
-                if one.is_control() {
+                if one.is_control() || DETAIL_INVISIBLE.iter().any(|range| range.contains(&one)) {
                     DETAIL_CONTROL_REPLACEMENT
                 } else {
                     one
