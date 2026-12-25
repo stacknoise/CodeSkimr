@@ -1,0 +1,4 @@
+/* The tiles of the tools need more room than the list of the other MCP tabs (mock 151). */
+.wide {
+    max-width: 1180px;
+}

@@ -17,6 +17,7 @@ import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 import { TabBar } from "../../shared/ui/TabBar";
 import { MCP_TAB, MCP_TAB_PREFIX, type McpTab } from "./consts";
 import { Setup } from "./Setup";
+import { ToolsPanel } from "../mcptools/ToolsPanel";
 
 /** A change that asks first: switching MCP off and keeping full parameters. */
 const CONFIRM = { off: "off", full: "full", answers: "answers" } as const;
@@ -260,6 +261,7 @@ export function McpPanel() {
   const tabs = () => [
     { id: MCP_TAB.mcp, label: t(I18N_KEYS.MCP_SETTINGS_TAB_MCP) },
     { id: MCP_TAB.agent, label: t(I18N_KEYS.MCP_SETTINGS_TAB_AGENT) },
+    { id: MCP_TAB.tools, label: t(I18N_KEYS.MCP_SETTINGS_TAB_TOOLS) },
   ];
   return (
     <>
@@ -273,6 +275,9 @@ export function McpPanel() {
       <Switch>
         <Match when={tab() === MCP_TAB.agent}>
           <Setup />
+        </Match>
+        <Match when={tab() === MCP_TAB.tools}>
+          <ToolsPanel />
         </Match>
         <Match when={true}>
           <Settings />

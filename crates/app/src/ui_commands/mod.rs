@@ -242,9 +242,6 @@ use codeskimr_screens::code_map::StatsCodeMap;
 use codeskimr_screens::conventions_findings::{ConventionsFindings, Found};
 use codeskimr_screens::conventions_runs::Runs;
 use codeskimr_screens::drift::StatsDrift;
-use codeskimr_screens::explain_agents::{
-    ExplainAgentDelete, ExplainAgentGet, ExplainAgentSettingsGet, ExplainAgentSettingsSet,
-};
 use codeskimr_screens::explain_cache::AiCache;
 use codeskimr_screens::explain_inflight::AiInflight;
 use codeskimr_screens::explain_search::ExplanationSearch;
@@ -833,6 +830,7 @@ fn register_notes(
     register_annotations(registry, &annotation_ports(catalog, config, events)?)?;
     crate::architecture_service::register(registry, (catalog, locations))?;
     crate::explain_agents_service::register(registry, catalog)?;
+    crate::mcp_tools_service::register(registry, catalog)?;
     register_instructions(registry, &instruction_ports(catalog))
 }
 
@@ -1145,10 +1143,8 @@ fn expose_instructions(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<InstructionsDelete>()?;
     api.expose::<ArchitectureSettingsGet>()?;
     api.expose::<ArchitectureSettingsSet>()?;
-    api.expose::<ExplainAgentSettingsGet>()?;
-    api.expose::<ExplainAgentSettingsSet>()?;
-    api.expose::<ExplainAgentGet>()?;
-    api.expose::<ExplainAgentDelete>()?;
+    crate::explain_agents_service::expose(api)?;
+    crate::mcp_tools_service::expose(api)?;
     api.expose::<InstructionsSettingsGet>()?;
     api.expose::<InstructionsSettingsSet>()?;
     api.expose::<InstructionsForPlace>()?;

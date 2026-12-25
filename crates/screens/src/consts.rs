@@ -955,3 +955,18 @@ pub const REVIEW_DELETE_DESCRIPTION: &str = i18n::COMMAND_REVIEW_DELETE_DESCRIPT
 pub const REVIEW_ITEM_SYMBOL: &str = "symbol";
 /// The word of an item that is a file.
 pub const REVIEW_ITEM_FILE: &str = "file";
+
+/// Id of the command `mcp_tools.app_get` (ADR 0295).
+pub const MCP_TOOLS_APP_GET: &str = "mcp_tools.app_get";
+/// Title key of `mcp_tools.app_get`.
+pub const MCP_TOOLS_APP_GET_TITLE: &str = i18n::COMMAND_MCP_TOOLS_APP_GET_TITLE;
+/// Description key of `mcp_tools.app_get`.
+pub const MCP_TOOLS_APP_GET_DESCRIPTION: &str = i18n::COMMAND_MCP_TOOLS_APP_GET_DESCRIPTION;
+/// Id of the command `mcp_tools.app_set` (ADR 0295).
+pub const MCP_TOOLS_APP_SET: &str = "mcp_tools.app_set";
+/// Title key of `mcp_tools.app_set`.
+pub const MCP_TOOLS_APP_SET_TITLE: &str = i18n::COMMAND_MCP_TOOLS_APP_SET_TITLE;
+/// Description key of `mcp_tools.app_set`.
+pub const MCP_TOOLS_APP_SET_DESCRIPTION: &str = i18n::COMMAND_MCP_TOOLS_APP_SET_DESCRIPTION;
+/// Version of the answers of the commands of the switches of the MCP tools.
+pub const MCP_TOOLS_SCHEMA: u32 = 1;

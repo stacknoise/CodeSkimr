@@ -127,6 +127,9 @@ mod mcp_recorder;
 mod mcp_stats_cli;
 #[cfg(test)]
 mod mcp_stats_cli_tests;
+mod mcp_tools_service;
+#[cfg(test)]
+mod mcp_tools_ui_tests;
 #[cfg(test)]
 mod memory_keystore;
 mod memory_limit;

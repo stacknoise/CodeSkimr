@@ -861,3 +861,6 @@ pub const AGENT_EXPLANATION_LINE_BREAK: char = '\n';
 pub const AGENT_EXPLANATION_LINE_BREAK_AS: &str = " ";
 /// The name kept for a client that reported none, or one with control or invisible characters.
 pub const UNKNOWN_CLIENT_NAME: &str = "agent";
+
+/// The MCP tool that gives an agent the rules of a project (it can never be switched off).
+pub const MCP_TOOL_RULES: &str = "get_instructions";

@@ -211,7 +211,7 @@ impl Fixture {
 }
 
 /// Every command of the registry, in the order the API lists them.
-const COMMAND_IDS: [&str; 203] = [
+const COMMAND_IDS: [&str; 205] = [
     "agent_setup.get",
     "alerts.dismiss",
     "alerts.dismiss_all",
@@ -324,6 +324,8 @@ const COMMAND_IDS: [&str; 203] = [
     "mcp_log.settings",
     "mcp_log.settings_set",
     "mcp_log.stats",
+    "mcp_tools.app_get",
+    "mcp_tools.app_set",
     "patterns.find",
     "preferences.get",
     "preferences.set",
