@@ -24,6 +24,7 @@ mod find_text;
 mod layers_suggest;
 mod level2;
 mod locale;
+mod mcp_functions;
 mod mcp_stats;
 mod metrics_text;
 mod modules_text;
@@ -53,11 +54,11 @@ pub use args::{
     ContextQuery, CouplingQuery, CredentialAction, DbSizesQuery, DismissAlerts, DriftQuery,
     ExplainQuery, ExportArgs, GlobalOptions, ImpactQuery, InstructionsAction, Invocation,
     LayersSuggestQuery, Level2Action, ListAlerts, ListAnnotations, ListInstructions, McpArgs,
-    McpStatsArgs, MetricsOptions, MetricsSide, ModulesQuery, OpenArgs, PageArgs, Parsed, PathQuery,
-    PatternsQuery, ProviderChoice, QueryAction, QueryTarget, RenameQuery, RetentionChange,
-    RetentionQuery, RulesQuery, ScanArgs, ScansQuery, ScopeArgs, ServeArgs, SideArg, SimilarQuery,
-    SnapshotsQuery, StartArgs, SymbolArg, SymbolsQuery, SyntaxErrorsQuery, TestsQuery, UnusedQuery,
-    UpdateAnnotation, UsagesQuery,
+    McpFunctionsArgs, McpStatsArgs, MetricsOptions, MetricsSide, ModulesQuery, OpenArgs, PageArgs,
+    Parsed, PathQuery, PatternsQuery, ProviderChoice, QueryAction, QueryTarget, RenameQuery,
+    RetentionChange, RetentionQuery, RulesQuery, ScanArgs, ScansQuery, ScopeArgs, ServeArgs,
+    SideArg, SimilarQuery, SnapshotsQuery, StartArgs, SymbolArg, SymbolsQuery, SyntaxErrorsQuery,
+    TestsQuery, UnusedQuery, UpdateAnnotation, UsagesQuery,
 };
 pub use change_text::change_markdown;
 pub use check::{baseline_written_text, check_json, check_text};
