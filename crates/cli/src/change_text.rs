@@ -136,6 +136,10 @@ fn scan_line(speak: &Speaker<'_>, scan: &Value) -> Result<String, I18nError> {
                 text(duration_text(speak, scan, field_name::DURATION)?),
             ),
             (name::COMMIT, text(commit)),
+            (
+                name::VERSION,
+                text(field(scan, field_name::PROGRAM_VERSION)),
+            ),
         ],
     )
 }

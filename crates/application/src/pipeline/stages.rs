@@ -26,7 +26,7 @@ use crate::consts::{
     AMBIGUOUS_NAMES_LISTED, DONE_STEP, FILE_ID_BLOCK, FIRST_INDEX, INDEX_STEP, LEFT_OUT_STEP,
     LOG_FILE_SKIPPED, LOG_SCAN_WARNING, LOG_VERIFIED_DISCARDED, MIN_WORKERS, NAMING_MODULE_CONFIGS,
     NAMING_PACKAGE_SEPARATOR, NAMING_PACKAGES, NAMING_RULE_SEPARATOR, NAMING_RULES_SEPARATOR,
-    NAMING_STARTING_FOLDER, NONE_DONE, PER_MILLE_BASE,
+    NAMING_STARTING_FOLDER, NONE_DONE, PER_MILLE_BASE, PROGRAM_VERSION,
 };
 use crate::error::CodedError;
 use crate::ids::IdSequence;
@@ -313,6 +313,7 @@ impl DiscoverStage {
     }
 
     fn with_naming(&self, mut run: ScanRun) -> Result<ScanRun, CodedError> {
+        self.refuse_newer_scan(&run)?;
         run.began = Some(Instant::now());
         run.naming_rules = self.analyzer.naming_rules();
         if self.analyzer.names_by_folder() {
@@ -345,6 +346,18 @@ impl DiscoverStage {
 }
 
 impl DiscoverStage {
+    /// A scan of an older version does not write over the project that a newer version scanned
+    /// last: it would bring back names and rules that the newer version had left (`STO-303`).
+    fn refuse_newer_scan(&self, run: &ScanRun) -> Result<(), CodedError> {
+        let stored = self.projects.latest_program_version(run.project.id)?;
+        match stored {
+            Some(version) if super::program_version::is_newer(&version, PROGRAM_VERSION) => {
+                Err(CodedError::new(ErrorCode::SnapshotWrittenByNewerVersion))
+            }
+            _ => Ok(()),
+        }
+    }
+
     /// The naming rules with the state of the configuration files that decide what an import
     /// names: after one of them changed, the files must be analysed again (ADR 0146).
     fn with_module_configs(&self, rules: String, root: &FolderPath) -> String {

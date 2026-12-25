@@ -1354,6 +1354,7 @@ pub mod change {
         pub const CHANGED: &str = "changed";
         pub const DURATION: &str = "duration";
         pub const COMMIT: &str = "commit";
+        pub const VERSION: &str = "version";
         pub const BRANCH: &str = "branch";
         pub const TAG: &str = "tag";
         pub const SYMBOLS: &str = "symbols";
@@ -1420,6 +1421,7 @@ pub mod change {
         pub const STEP: &str = "step";
         pub const STEPS: &str = "steps";
         pub const COMMIT: &str = "commit";
+        pub const PROGRAM_VERSION: &str = "program_version";
         pub const BRANCH: &str = "branch";
         pub const TAG: &str = "tag";
         pub const BASE: &str = "base";

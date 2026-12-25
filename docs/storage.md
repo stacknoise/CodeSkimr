@@ -43,6 +43,10 @@ The indexes that a bulk load builds afterwards (the three of the references, the
 
 Finding the slow step of a large write: with `CODESKIMR_LOG=info` every step of writing a snapshot logs `persist_step` with `step` (`header`, `facts`, `reference_indexes`, `details`, `integrity`, `read_models`, `prune`, then `commit` after the transaction ends) and `elapsed_ms`. The same steps are reported to the scan screen (`PersistStep`, `SnapshotStore::persist_with_steps`): the Pipeline card shows the step the write is in with its place and the time it has taken. `commit` is the time the commit took, which moves the write-ahead log into the file. `references` (the insert), `reference_indexes` and `fingerprints` are parts of `facts`. `prune` hides the snapshots beyond the retention; the sweep that deletes them runs after the commit and logs `snapshot_swept` for each.
 
+## Older program versions
+
+A scan reads the program version of the newest entry of `scan_log` before it starts. If that version is newer than the running program (`program_version::is_newer`, semantic order with pre-releases such as `2.0.0-rc.10`), the scan stops with `STO-303` and writes nothing. The guard exists because naming rules are stored with the snapshot: an older program would write names in the old form over a project that a newer one has already converted. It covers only versions with the same schema; an older program with a lower schema is refused earlier by `STO-301`. A version text that cannot be read counts as not newer (so does one with a `+build` suffix that this reading does not know), and the guard then does not apply. A program built by hand with a lower version number than the release that scanned the project is refused too; run a program of the same or a newer version, or scan into a new project file. After opening a project with a newer program the first scan is a full scan, because the stored naming rules differ.
+
 ## Known limits
 
 - Search is case-insensitive for ASCII only (SQLite `lower`); the query is lowered the same way.

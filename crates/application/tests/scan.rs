@@ -77,6 +77,8 @@ struct World {
     folder_project: bool,
     /// The naming rules of the packs, and those the previous snapshot was scanned with.
     rules: (&'static str, Option<&'static str>),
+    /// The version of the program that made the newest scan of the project.
+    stored_version: Option<&'static str>,
     /// An installed pack names symbols after folders, and the starting folder the project has.
     folder_pack: Option<&'static str>,
     /// The state of the configuration files of imports (ADR 0146); empty for a project without.
@@ -578,6 +580,10 @@ impl ProjectRepository for World {
 
     fn latest_naming_rules(&self, _: ProjectId) -> Result<Option<String>, CodedError> {
         Ok(self.rules.1.map(str::to_owned))
+    }
+
+    fn latest_program_version(&self, _: ProjectId) -> Result<Option<String>, CodedError> {
+        Ok(self.stored_version.map(str::to_owned))
     }
 }
 
@@ -2636,6 +2642,28 @@ fn a_full_scan_that_finds_no_file_changed_writes_a_snapshot_under_other_naming_r
     );
     assert_eq!(calls_of(&world.confirmed), 0, "and confirms nothing");
     Ok(())
+}
+
+#[test]
+fn a_scan_of_an_older_version_does_not_write_over_the_scan_of_a_newer_one() {
+    let newer = Arc::new(World {
+        stored_version: Some("999.0.0"),
+        ..World::default()
+    });
+    let (result, _) = run(&newer, ScanMode::Full);
+    let JobResult::Failed(job) = result else {
+        panic!("the scan should have been refused");
+    };
+    assert_eq!(job.code(), ErrorCode::SnapshotWrittenByNewerVersion);
+    assert_eq!(newer.persisted_count(), 0, "nothing was written");
+    for stored in [None, Some("0.0.1"), Some("not a version")] {
+        let world = Arc::new(World {
+            stored_version: stored,
+            ..World::default()
+        });
+        let (result, _) = run(&world, ScanMode::Full);
+        assert!(matches!(result, JobResult::Finished(_)), "{stored:?}");
+    }
 }
 
 #[test]

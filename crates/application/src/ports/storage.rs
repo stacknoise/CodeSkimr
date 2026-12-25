@@ -352,6 +352,16 @@ pub trait ProjectRepository: Send + Sync {
         let _ = id;
         Ok(None)
     }
+
+    /// The version of the program that made the newest scan of the project, `None` if the project
+    /// has no scan or none from after the version was kept. The default knows none.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn latest_program_version(&self, id: ProjectId) -> Result<Option<String>, CodedError> {
+        let _ = id;
+        Ok(None)
+    }
 }
 
 /// Writes snapshots. One snapshot is written atomically or not at all.

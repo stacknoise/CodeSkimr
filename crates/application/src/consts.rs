@@ -880,3 +880,12 @@ pub const UNKNOWN_CLIENT_NAME: &str = "agent";
 
 /// The MCP tool that gives an agent the rules of a project (it can never be switched off).
 pub const MCP_TOOL_RULES: &str = "get_instructions";
+
+/// The version of this program (the workspace has one version, the release build sets it).
+pub const PROGRAM_VERSION: &str = env!("CARGO_PKG_VERSION");
+/// Separates the numbers of a version (`2.0.0`).
+pub const VERSION_CORE_SEPARATOR: char = '.';
+/// Starts the pre-release part of a version (`2.0.0-rc.8`).
+pub const VERSION_PRE_RELEASE_SEPARATOR: char = '-';
+/// Separates the segments of a pre-release part (`rc.8`).
+pub const VERSION_PRE_RELEASE_SPLIT: char = '.';

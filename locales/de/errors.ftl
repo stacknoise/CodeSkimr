@@ -92,6 +92,7 @@ error-RES-602 = Die Übersetzungsdatenbank des Projekts (compile_commands.json) 
 error-IDX-301 = Ein Suchindex ist veraltet und wird neu aufgebaut.
 error-STO-301 = Das Anwenden einer Datenbankmigration ist fehlgeschlagen.
 error-STO-302 = Ein gleichzeitiger Schreibzugriff hat kollidiert. Der Vorgang kann wiederholt werden.
+error-STO-303 = Der neueste Scan dieses Projekts stammt von einer neueren Programmversion. Diese ältere Version schreibt nicht darüber. Starte die neuere Version oder scanne mit einem eigenen Datenordner.
 error-STO-501 = Nicht genug Speicherplatz, um den Snapshot zu sichern.
 error-STO-502 = Nicht genug freier Speicherplatz, um die Projektdatei zu verkleinern. Die Datei bleibt unverändert.
 error-STO-601 = Die Datenbank hat einen Fehler gemeldet.
