@@ -300,7 +300,7 @@ pub struct DiffArgs {
     /// Snapshot id of the older scan; the scan before the target if left out. Not together with
     /// `since`.
     pub base: Option<u64>,
-    /// The older state by name instead of a snapshot id: `branch:main`, `tag:v1.0` or
+    /// The older state by name instead of a snapshot id: `branch:main`, `tag:v1.0`, `release:v1.0.0` or
     /// `commit:3fa9c21` (at least seven characters of a hash). The newest retained scan that read
     /// it is the base. Not with `base`.
     pub since: Option<String>,
@@ -772,6 +772,8 @@ pub struct SyncExplanationsArgs {
     pub kinds: Option<Vec<String>>,
     /// List: whether test code counts; `false` if left out.
     pub include_tests: Option<bool>,
+    /// List: only symbols new or changed since this snapshot id, `branch:x`, `tag:x` or `commit:x`.
+    pub since: Option<String>,
     /// Project id (default: this server's).
     pub project: Option<u64>,
     /// List: number of entries, 20 if left out, at most 100.

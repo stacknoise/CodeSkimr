@@ -165,17 +165,21 @@ impl Registry {
 
     /// The switch and the level; a value that was never written is the default.
     pub(crate) fn mcp_state(&self) -> StorageResult<McpState> {
+        let mut state = McpState::default();
+        for (key, value) in self.mcp_state_rows()? {
+            apply_value(&mut state, &key, &value);
+        }
+        Ok(state)
+    }
+
+    /// Every row of `mcp_state`: key and value.
+    pub(crate) fn mcp_state_rows(&self) -> StorageResult<Vec<(String, String)>> {
         let conn = self.conn();
         let mut statement = conn.prepare_cached(MCP_STATE_LIST)?;
         let rows = statement.query_map([], |row| {
             Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
         })?;
-        let mut state = McpState::default();
-        for row in rows {
-            let (key, value) = row?;
-            apply_value(&mut state, &key, &value);
-        }
-        Ok(state)
+        Ok(rows.collect::<Result<_, _>>()?)
     }
 
     /// Writes the switch and the level.

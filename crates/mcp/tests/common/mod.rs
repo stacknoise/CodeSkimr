@@ -156,6 +156,7 @@ fn logged(scan: u64, snapshot: u64, files_changed: Option<u32>) -> ScanEntry {
             branch: (scan == 1).then(|| RefLabel::new("main").unwrap()),
             tag: None,
         },
+        release: (scan == 1).then(|| "v1.0.0".to_owned()),
         mode: ScanMode::Full,
         files: 3,
         symbols: 9,
@@ -2002,11 +2003,19 @@ pub fn tools_explaining_in(explained: Arc<MemoryAgentExplanations>) -> Tools {
 pub fn explaining(
     symbols: Vec<(u64, codeskimr_application::ports::SymbolTarget)>,
 ) -> Arc<MemoryAgentExplanations> {
-    let store = MemoryAgentExplanations::with_symbols(symbols);
-    store
+    explaining_over(MemoryAgentExplanations::default(), symbols)
+}
+
+/// Like `explaining`, over a store that already knows an older snapshot.
+pub fn explaining_over(
+    older: MemoryAgentExplanations,
+    symbols: Vec<(u64, codeskimr_application::ports::SymbolTarget)>,
+) -> Arc<MemoryAgentExplanations> {
+    older.set_symbols(symbols);
+    older
         .set_explain_agent_write(PROJECT, ExplainAgentWrite::On)
         .unwrap();
-    Arc::new(store)
+    Arc::new(older)
 }
 
 /// The project file and the setting of the layers and rules, in memory (ADR 0188).
@@ -2156,6 +2165,7 @@ fn scan_entry(id: u64) -> codeskimr_application::ports::ScanEntry {
         created: codeskimr_domain::Timestamp(1_700_000_000 + i64::try_from(id).unwrap()),
         commit: None,
         refs: codeskimr_domain::ScanRefs::default(),
+        release: None,
         mode: codeskimr_domain::ScanMode::Full,
         files: 4,
         symbols: 9,

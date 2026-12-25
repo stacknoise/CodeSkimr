@@ -87,6 +87,7 @@ fn query(snapshot: u64, states: &[ExplanationState]) -> CandidateQuery<'_> {
         include_tests: false,
         limit: LOT,
         offset: 0,
+        changed_since: None,
     }
 }
 
@@ -148,6 +149,22 @@ fn the_list_puts_public_symbols_first_and_the_longest_of_them_before_the_rest() 
     assert_eq!(page.items[0].path, "src/shop.cs");
 }
 
+/// The second scan: `Total` has another hash; `fresh` adds one more symbol (id, name) with the
+/// hash `f1`.
+fn second_scan(store: &ProjectDb, fresh: Option<(u64, &str)>) {
+    let mut symbols = vec![
+        method(201, SECOND + 1, "demo.Shop.Total", 30, Visibility::Public),
+        method(202, SECOND + 1, "demo.Shop.Tax", 5, Visibility::Public),
+        method(203, SECOND + 1, "demo.Shop.Round", 50, Visibility::Private),
+    ];
+    let mut hashes = vec![(201, "t2"), (202, "x1"), (203, "r1")];
+    if let Some((id, name)) = fresh {
+        symbols.push(method(id, SECOND + 1, name, 9, Visibility::Public));
+        hashes.push((id, "f1"));
+    }
+    scan(store, SECOND, "src/shop.cs", symbols, &hashes);
+}
+
 #[test]
 fn a_written_text_is_current_until_the_symbol_changes_then_outdated() {
     let store = seeded();
@@ -166,17 +183,7 @@ fn a_written_text_is_current_until_the_symbol_changes_then_outdated() {
         ("Adds up.", "alpha")
     );
     // The code changes: a full scan with another hash for the same name.
-    scan(
-        &store,
-        SECOND,
-        "src/shop.cs",
-        vec![
-            method(201, SECOND + 1, "demo.Shop.Total", 30, Visibility::Public),
-            method(202, SECOND + 1, "demo.Shop.Tax", 5, Visibility::Public),
-            method(203, SECOND + 1, "demo.Shop.Round", 50, Visibility::Private),
-        ],
-        &[(201, "t2"), (202, "x1"), (203, "r1")],
-    );
+    second_scan(&store, None);
     let todo = store
         .candidates(&query(
             SECOND,
@@ -417,4 +424,28 @@ fn a_project_that_does_not_exist_is_refused_not_reported_as_written() {
     let mut ask = keep(FIRST, &total, "Text.", "alpha");
     ask.project = codeskimr_domain::ProjectId::new(99);
     assert!(store.keep(&ask).is_err());
+}
+
+#[test]
+fn changed_since_lists_new_and_changed_symbols_and_counts_only_them() {
+    let store = seeded();
+    second_scan(&store, Some((204, "demo.Shop.Fresh")));
+    let all = [ExplanationState::Missing, ExplanationState::Outdated];
+    let mut changed = query(SECOND, &all);
+    changed.changed_since = Some(SnapshotId::new(FIRST));
+    let page = store.candidates(&changed).unwrap();
+    let names: Vec<_> = page
+        .items
+        .iter()
+        .map(|item| item.qualified_name.as_str())
+        .collect();
+    assert_eq!(names, ["demo.Shop.Total", "demo.Shop.Fresh"]);
+    let counts = (
+        page.counts.missing,
+        page.counts.outdated,
+        page.counts.current,
+    );
+    assert_eq!(counts, (2, 0, 0));
+    let everything = store.candidates(&query(SECOND, &all)).unwrap();
+    assert_eq!(everything.items.len(), 4);
 }

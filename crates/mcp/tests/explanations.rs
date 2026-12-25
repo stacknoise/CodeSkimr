@@ -12,7 +12,7 @@ use codeskimr_application::ports::SymbolTarget;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{ExplainAgentWrite, Permission, PermissionSet, Principal, SymbolKind};
 use codeskimr_mcp::{ExplanationItemArg, McpError, SyncExplanationsArgs, Tools};
-use common::{PROJECT, explaining, tools_explaining_in};
+use common::{PROJECT, explaining, explaining_over, tools_explaining_in};
 use serde_json::Value;
 
 const HASH: &str = "hash-now";
@@ -51,6 +51,7 @@ fn list_args() -> SyncExplanationsArgs {
         path: None,
         kinds: None,
         include_tests: None,
+        since: None,
         project: None,
         limit: None,
         offset: None,
@@ -281,4 +282,47 @@ fn a_setting_that_cannot_be_read_refuses_the_call_and_writes_nothing() {
     );
     let store: &dyn codeskimr_application::ports::AgentExplanationStore = broken.as_ref();
     assert_eq!(store.count(PROJECT).unwrap(), 0);
+}
+
+#[test]
+fn since_lists_only_the_symbols_that_are_new_or_changed_after_that_snapshot() {
+    let older =
+        MemoryAgentExplanations::default().with_older(vec![target("discount"), target("tax")]);
+    let tools = tools_explaining_in(explaining_over(
+        older,
+        vec![
+            (1, target("total")),
+            (2, target("discount")),
+            (3, target("tax")),
+        ],
+    ));
+    let args = SyncExplanationsArgs {
+        since: Some("1".to_owned()),
+        ..list_args()
+    };
+    let answer = call(&tools, &args, "a").unwrap();
+    let items = answer["items"].as_array().unwrap();
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0]["qualified_name"], "demo.shop.total");
+    assert_eq!(answer["counts"]["missing"], 1);
+}
+
+#[test]
+fn a_since_that_no_retained_scan_knows_is_refused() {
+    let tools = tools_explaining_in(store());
+    for since in ["99", "branch:nowhere", "tag:v0"] {
+        let args = SyncExplanationsArgs {
+            since: Some(since.to_owned()),
+            ..list_args()
+        };
+        assert_eq!(code_of(call(&tools, &args, "a")), ErrorCode::BaseNotFound);
+    }
+    let bad = SyncExplanationsArgs {
+        since: Some("yesterday".to_owned()),
+        ..list_args()
+    };
+    assert_eq!(
+        code_of(call(&tools, &bad, "a")),
+        ErrorCode::ToolArgumentsInvalid
+    );
 }

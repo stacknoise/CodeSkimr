@@ -59,6 +59,7 @@ function TypedField(props: {
  * only when the typed text is the name of the release. */
 function Body(props: {
   release: ReleaseEntry;
+  newest: boolean;
   deletion: Deletion;
   input: (el: HTMLInputElement) => void;
   onClose: () => void;
@@ -71,6 +72,9 @@ function Body(props: {
         {t(I18N_KEYS.RELEASE_DELETE_HEADING, { name: props.release.name })}
       </h2>
       <p class={styles.hint}>{t(I18N_KEYS.RELEASE_DELETE_BODY)}</p>
+      <Show when={props.newest}>
+        <p class={styles.warn}>{t(I18N_KEYS.RELEASE_DELETE_NEWEST)}</p>
+      </Show>
       <TypedField {...props} ready={ready()} />
       <Show when={props.deletion.failure()}>
         {(problem) => <FailureNote failure={problem()} general={I18N_KEYS.RELEASE_DELETE_FAILED} />}
@@ -91,13 +95,20 @@ function Body(props: {
 export function ReleaseDeleteDialog(props: {
   project: number;
   release: ReleaseEntry;
+  newest: boolean;
   onClose: () => void;
 }) {
   const deletion = createDeletion(props.project, props.release, props.onClose);
   return (
     <ReleaseModal titleId={RELEASE_DELETE_TITLE_ID} onClose={props.onClose}>
       {(first) => (
-        <Body release={props.release} deletion={deletion} input={first} onClose={props.onClose} />
+        <Body
+          release={props.release}
+          newest={props.newest}
+          deletion={deletion}
+          input={first}
+          onClose={props.onClose}
+        />
       )}
     </ReleaseModal>
   );

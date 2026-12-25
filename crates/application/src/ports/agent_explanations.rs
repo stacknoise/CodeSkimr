@@ -79,6 +79,11 @@ pub struct CandidateQuery<'a> {
     pub limit: u32,
     /// Entries to skip.
     pub offset: u32,
+    /// Only symbols that are new or whose content hash differs from the one in this older
+    /// snapshot of the project; the counts follow the same filter. The store does not check that
+    /// the snapshot belongs to the project: the caller must have (the MCP tool takes it from the
+    /// scan history of the project).
+    pub changed_since: Option<SnapshotId>,
 }
 
 /// How many symbols stand in each state, for the same filter without the states.

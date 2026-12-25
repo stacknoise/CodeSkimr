@@ -4,15 +4,16 @@
 
 use std::sync::Arc;
 
-use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{CodeIndex, ProjectRepository, ReleaseStore, RetentionStore};
-use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Registry, Request};
+use codeskimr_application::registry::Registry;
 use codeskimr_application::releases::{
     ReleaseDeletion, ReleaseListAnswer, clear_release, name_snapshot, release_list, suggest_name,
 };
 use codeskimr_domain::{Permission, ProjectId};
 use serde::{Deserialize, Serialize};
+
+use crate::project_command::project_command;
 
 use crate::consts::{
     RELEASES_CLEAR, RELEASES_CLEAR_DESCRIPTION, RELEASES_CLEAR_TITLE, RELEASES_DELETE,
@@ -82,45 +83,8 @@ impl ReleasePorts {
     }
 }
 
-/// Defines a command of the releases: `id`, its keys, whether it only reads, the permission and
-/// the body that gets the ports, the project and the input.
-macro_rules! release_command {
-    (
-        $name:ident, $input:ty, $output:ty,
-        ($id:expr, $title:expr, $description:expr, $read_only:expr, $permission:expr),
-        |$ports:ident, $project:ident, $in:ident| $body:expr
-    ) => {
-        /// A command of the releases (ADR 0290).
-        pub struct $name {
-            /// The ports of the command.
-            pub ports: Arc<ReleasePorts>,
-        }
-
-        impl Command for $name {
-            type Input = $input;
-            type Output = $output;
-
-            const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
-                id: CommandId::new($id),
-                title_key: $title,
-                description_key: $description,
-                shortcut: None,
-                read_only: $read_only,
-                permission: $permission,
-            };
-
-            fn execute(&self, request: Request<'_, Self>) -> Result<$output, CodedError> {
-                access::require(request.principal, $permission)?;
-                let $ports = &self.ports;
-                let $in = &request.input;
-                let $project = $ports.project($in.project)?;
-                $body
-            }
-        }
-    };
-}
-
-release_command!(
+project_command!(
+    ReleasePorts,
     ReleasesList,
     ReleasesInput,
     ReleaseListAnswer,
@@ -134,7 +98,8 @@ release_command!(
     |ports, project, input| release_list(ports.releases.as_ref(), project)
 );
 
-release_command!(
+project_command!(
+    ReleasePorts,
     ReleasesSuggest,
     ReleaseInput,
     ReleaseSuggestion,
@@ -150,7 +115,8 @@ release_command!(
     })
 );
 
-release_command!(
+project_command!(
+    ReleasePorts,
     ReleasesName,
     ReleaseInput,
     ReleaseDone,
@@ -172,7 +138,8 @@ release_command!(
     })
 );
 
-release_command!(
+project_command!(
+    ReleasePorts,
     ReleasesClear,
     ReleaseInput,
     ReleaseDone,
@@ -190,7 +157,8 @@ release_command!(
     )
 );
 
-release_command!(
+project_command!(
+    ReleasePorts,
     ReleasesDelete,
     ReleaseInput,
     ReleaseDone,

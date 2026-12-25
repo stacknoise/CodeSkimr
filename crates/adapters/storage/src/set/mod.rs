@@ -18,6 +18,7 @@ mod ports;
 mod registry;
 mod removal;
 mod sweeps;
+mod tool_switches;
 
 use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};

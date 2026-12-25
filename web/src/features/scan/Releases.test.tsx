@@ -151,6 +151,25 @@ describe("the list of releases", () => {
     );
   });
 
+  it("says before the name is typed that the newest snapshot cannot be deleted", async () => {
+    serve({
+      "releases.list": () => answer(RELEASES),
+      "snapshots.list": () =>
+        answer({ schema: 1, snapshots: [snapshot(2, "full"), snapshot(1, "full")] }),
+      "projects.list": () => answer([]),
+    });
+    await pressFirst(await shownList(), "Delete");
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByText(/newest snapshot of the project/)).toBeInTheDocument();
+  });
+
+  it("does not say it for a release that is not the newest snapshot", async () => {
+    serveReleases();
+    await pressFirst(await shownList(), "Delete");
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.queryByText(/newest snapshot of the project/)).toBeNull();
+  });
+
   it("shows the text of the error code when the delete is refused", async () => {
     serve({
       "releases.list": () => answer(RELEASES),

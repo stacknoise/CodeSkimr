@@ -66,6 +66,7 @@ mod text;
 mod text_order;
 mod ticket_rules;
 mod tool;
+mod tool_group;
 mod type_neighbours;
 mod vocabulary;
 
@@ -194,4 +195,5 @@ pub use tool::{
     Ceiling, PrereleaseSpec, RequirementFormat, RequirementSpec, RollForwardSpec, ToolEntry,
     ToolFinding, ToolReport, ToolRole, ToolState,
 };
+pub use tool_group::ToolGroup;
 pub use type_neighbours::{TypeLink, TypeNeighbours, TypeOwners, TypeSymbol, type_neighbours};
