@@ -1,6 +1,8 @@
 import { fireEvent, screen } from "@solidjs/testing-library";
 import { describe, expect, it } from "vitest";
 import { answer, fetchMock, openStatsTab, useStatsSession } from "../../tests/statsKit";
+import { busTone } from "./KnowledgeView";
+import { barParts } from "./knowledge";
 import type { KnowledgeAnswer, KnowledgeModule } from "./types";
 
 function module(name: string, patch: Partial<KnowledgeModule> = {}): KnowledgeModule {
@@ -86,5 +88,32 @@ describe("the tab Knowledge distribution (ADR 0263, package 5)", () => {
     await openKnowledge({ ...READY, enabled: false, state: "none", modules: [] });
     expect(await screen.findByText(/switched off/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Open settings" })).toBeTruthy();
+  });
+});
+
+describe("the helpers of the knowledge distribution", () => {
+  it("colours the bus factor by how many persons hold the lines", () => {
+    expect([1, 2, 3, 5].map(busTone)).toEqual(["bad", "warn", "good", "good"]);
+  });
+
+  it("builds the bar by rank, drops empty parts and puts later persons into the rest", () => {
+    const parts = barParts(
+      module("A", {
+        persons: [1, 2, 3, 4].map((rank) => ({ who: null, share: 30 - rank * 5 })),
+        others: 0,
+        nobody: 5,
+      }),
+    );
+    expect(parts.map((one) => one.part)).toEqual(["first", "second", "third", "rest", "nobody"]);
+    expect(parts.map((one) => one.share)).toEqual([25, 20, 15, 10, 5]);
+  });
+
+  it("reads the bar out as text without a name", async () => {
+    await openKnowledge({
+      ...READY,
+      modules: [module("Shop.Orders", { persons: [{ who: null, share: 70 }] })],
+    });
+    expect(await screen.findByRole("img", { name: /70 %, 11 %, 3 %/ })).toBeTruthy();
+    expect(screen.getByText("no person named")).toBeTruthy();
   });
 });

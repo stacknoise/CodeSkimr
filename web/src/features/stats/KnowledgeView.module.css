@@ -77,11 +77,11 @@
 }
 
 .second {
-    background: var(--good);
+    background: color-mix(in srgb, var(--accent) 60%, var(--surface));
 }
 
 .third {
-    background: var(--warn);
+    background: color-mix(in srgb, var(--accent) 35%, var(--surface));
 }
 
 .rest {

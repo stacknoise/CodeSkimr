@@ -5259,6 +5259,7 @@ export const I18N_KEYS = {
   STATS_KN_OFF: "stats-kn-off",
   STATS_KN_OPEN_SETTINGS: "stats-kn-open-settings",
   STATS_KN_NONE: "stats-kn-none",
+  STATS_KN_BAR_LABEL: "stats-kn-bar-label",
   SYMBOLCOMPARE_TITLE: "symbolcompare-title",
   SYMBOLCOMPARE_SUB: "symbolcompare-sub",
   SYMBOLCOMPARE_SWAP: "symbolcompare-swap",

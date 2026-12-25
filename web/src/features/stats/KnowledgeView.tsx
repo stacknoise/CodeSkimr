@@ -1,4 +1,4 @@
-import { createEffect, For, on, Show, untrack } from "solid-js";
+import { createEffect, For, on, onCleanup, Show, untrack } from "solid-js";
 import { PROJECTS_ROUTE } from "../../app/consts";
 import { navigate } from "../../app/router";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
@@ -15,10 +15,12 @@ import { PROJECT_TAB } from "../projects/consts";
 import { count, stamp } from "../projects/format";
 import { selectProject } from "../projects/page";
 import {
+  CC_PERCENT_SIGN,
   CC_PERCENT_UNIT,
   KNOWLEDGE_BUS_GOOD,
   KNOWLEDGE_COLUMNS,
   KNOWLEDGE_HINT,
+  KNOWLEDGE_LIST_SEPARATOR,
   KNOWLEDGE_PART,
   KNOWLEDGE_STATE,
   KNOWLEDGE_TABLE_KEY,
@@ -51,7 +53,7 @@ const HINT_TONE: Record<string, PillTone> = {
   [KNOWLEDGE_HINT.historyTooShort]: TONE.neutral,
 };
 
-function busTone(factor: number): PillTone {
+export function busTone(factor: number): PillTone {
   if (factor >= KNOWLEDGE_BUS_GOOD) {
     return TONE.good;
   }
@@ -63,10 +65,18 @@ function openSettings(project: number): void {
   navigate(PROJECTS_ROUTE.path);
 }
 
+/** The shares of the bar as text, for readers that do not see the colours. */
+function shares(module: KnowledgeModule): string {
+  const text = barParts(module)
+    .map((one) => `${one.share}${CC_PERCENT_SIGN}`)
+    .join(KNOWLEDGE_LIST_SEPARATOR);
+  return t(I18N_KEYS.STATS_KN_BAR_LABEL, { shares: text });
+}
+
 /** The bar of a module: the share of each person by rank, the rest, and the lines of nobody. */
 function Spread(props: { module: KnowledgeModule }) {
   return (
-    <span class={styles.spread} aria-hidden="true">
+    <span class={styles.spread} role="img" aria-label={shares(props.module)}>
       <For each={barParts(props.module)}>
         {(one) => (
           <i
@@ -80,7 +90,7 @@ function Spread(props: { module: KnowledgeModule }) {
 }
 
 function Main(props: { module: KnowledgeModule }) {
-  const first = () => props.module.persons[0];
+  const first = () => props.module.persons.find((person) => person.who !== null);
   return (
     <Show when={first()} fallback={t(I18N_KEYS.STATS_KN_NO_MAIN)}>
       {(person) => (
@@ -248,16 +258,21 @@ function Empty(props: { project: number; answer: KnowledgeAnswer }) {
   );
 }
 
-/** Reloads the answer when a reading starts, ends or fails. */
+/** Reloads the answer when a reading starts, ends or fails. A load that a newer one or the end of
+ * the view has outrun is dropped, and a failed load keeps what is shown. */
 function reloadWithReadings(project: () => number): void {
   createEffect(
     on(
       () => knowledgeReadings(project()),
-      () =>
+      () => {
+        const control = new AbortController();
+        onCleanup(() => control.abort());
         untrack(() => {
-          const signal = new AbortController().signal;
-          void fetchKnowledge(project(), signal, () => true);
-        }),
+          void fetchKnowledge(project(), control.signal, () => !control.signal.aborted).catch(
+            () => undefined,
+          );
+        });
+      },
       { defer: true },
     ),
   );

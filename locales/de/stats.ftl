@@ -317,3 +317,4 @@ stats-kn-running = Wird gelesen
 stats-kn-off = Der Git-Verlauf ist aus, darum gibt es nichts zu lesen.
 stats-kn-open-settings = Einstellungen öffnen
 stats-kn-none = Noch nichts gelesen. Das Lesen macht für die Dateien des neuesten Scans nacheinander einen Blame und kann bei einem großen Projekt Minuten dauern.
+stats-kn-bar-label = Anteile an den Zeilen in Prozent: { $shares }

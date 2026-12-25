@@ -552,3 +552,6 @@ export const KNOWLEDGE_COLUMNS = [
 ] as const;
 /** The key of the table of the knowledge distribution, for the widths the user chose. */
 export const KNOWLEDGE_TABLE_KEY = "stats.knowledge";
+
+/** What stands between the shares of a bar when they are read out. */
+export const KNOWLEDGE_LIST_SEPARATOR = ", ";
