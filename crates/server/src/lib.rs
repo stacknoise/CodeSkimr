@@ -36,7 +36,7 @@ pub use assets::EmbeddedFile;
 pub use commands::{CommandApi, CommandInfo};
 pub use consts::{EDITOR_KEY_PREFIX, TOKEN_PREFIX};
 pub use editor_keys::EditorKeys;
-pub use error::{ErrorBody, status_of};
+pub use error::{DetailBody, ErrorBody, status_of};
 pub use events::WireEvent;
 pub use pairing::{Paired, Pairing, PairingDesk, Started};
 pub use server::{BoundServer, Server, ensure_loopback};

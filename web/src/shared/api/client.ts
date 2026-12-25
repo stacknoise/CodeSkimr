@@ -20,10 +20,15 @@ export class ApiError extends Error {
     readonly code: ErrorCode | null,
     /** Seconds the server asks to wait (`Retry-After`), `null` if it did not say or not in seconds. */
     readonly retryAfter: number | null = null,
+    /** The details of the error body (ADR 0296): variables of the text of the code. */
+    readonly details: ErrorDetailMap = {},
   ) {
     super(code ?? String(status));
   }
 }
+
+/** The details of an error: fixed name to cleaned value. */
+export type ErrorDetailMap = Record<string, string>;
 
 /** Options of [`api`]. */
 export interface ApiOptions {
@@ -50,12 +55,29 @@ function retryAfterOf(response: Response): number | null {
   return seconds > 0 && seconds <= RETRY_AFTER_MAX_SECONDS ? seconds : null;
 }
 
-async function codeOf(response: Response): Promise<ErrorCode | null> {
+/** The details of an error body: only entries with a text name and a text value; none if the body
+ * has no list. */
+function detailsOf(body: { details?: unknown }): ErrorDetailMap {
+  const found: ErrorDetailMap = {};
+  if (!Array.isArray(body.details)) {
+    return found;
+  }
+  for (const entry of body.details as { name?: unknown; value?: unknown }[]) {
+    if (typeof entry?.name === "string" && typeof entry.value === "string") {
+      found[entry.name] = entry.value;
+    }
+  }
+  return found;
+}
+
+async function codeOf(
+  response: Response,
+): Promise<{ code: ErrorCode | null; details: ErrorDetailMap }> {
   try {
-    const body: unknown = await response.json();
-    return knownCode((body as { code?: unknown }).code);
+    const body = (await response.json()) as { code?: unknown; details?: unknown };
+    return { code: knownCode(body.code), details: detailsOf(body) };
   } catch {
-    return null;
+    return { code: null, details: {} };
   }
 }
 
@@ -87,13 +109,13 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
     ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
   });
   if (!response.ok) {
-    const code = await codeOf(response);
+    const { code, details } = await codeOf(response);
     // Other permission-class errors (e.g. `SRC-401` for a Git repository that wants credentials)
     // also answer 401, but the token of the session is fine then.
     if (response.status === STATUS_UNAUTHORIZED && token && refusesToken(code)) {
       invalidateToken();
     }
-    throw new ApiError(response.status, code, retryAfterOf(response));
+    throw new ApiError(response.status, code, retryAfterOf(response), details);
   }
   return (await response.json()) as T;
 }

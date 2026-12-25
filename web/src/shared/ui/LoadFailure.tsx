@@ -9,16 +9,20 @@ import styles from "./LoadFailure.module.css";
  * the code and the button "Copy details" under it. A failure without a code (the server could not
  * be reached) shows `fallback`. Nothing is shown while there is no failure. */
 export function LoadFailure(props: {
-  failure: { code: ErrorCode | null } | null;
+  failure: { code: ErrorCode | null; details?: Record<string, string> } | null;
   fallback: MessageKey;
 }) {
   return (
     <Show when={props.failure}>
       {(failure) => (
         <div class={styles.alert} role={ALERT_ROLE}>
-          {failure().code === null ? t(props.fallback) : errorText(failure().code as ErrorCode)}
+          {failure().code === null
+            ? t(props.fallback)
+            : errorText(failure().code as ErrorCode, failure().details)}
           <Show when={failure().code}>
-            {(code) => <ErrorDetails code={code()} message={errorText(code())} />}
+            {(code) => (
+              <ErrorDetails code={code()} message={errorText(code(), failure().details)} />
+            )}
           </Show>
         </div>
       )}
