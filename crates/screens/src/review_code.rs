@@ -93,7 +93,7 @@ fn reason_label(reason: Unavailable) -> &'static str {
 /// The label of a kind of row of a line difference: `equal`, `removed`, `added` or `changed`.
 #[must_use]
 pub fn row_label(kind: RowKind) -> &'static str {
-    const LABELS: [(RowKind, &str); 4] = [
+    const LABELS: &[(RowKind, &str)] = &[
         (RowKind::Equal, CODE_ROW_EQUAL),
         (RowKind::Removed, CODE_ROW_REMOVED),
         (RowKind::Added, CODE_ROW_ADDED),
