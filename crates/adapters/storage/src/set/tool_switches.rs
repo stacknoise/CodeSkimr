@@ -10,8 +10,8 @@ use rusqlite::params;
 
 use super::SqliteStore;
 use super::consts::{
-    INSTRUCTION_STATE_SET, MCP_STATE_LIST, MCP_STATE_SET, MCP_VALUE_OFF, MCP_VALUE_ON,
-    TOOL_SWITCH_KEY_PREFIX, TOOL_SWITCH_PROJECT_LIST, TOOL_SWITCH_PROJECT_RESET,
+    INSTRUCTION_STATE_SET, MCP_STATE_SET, MCP_VALUE_OFF, MCP_VALUE_ON, TOOL_SWITCH_KEY_PREFIX,
+    TOOL_SWITCH_PROJECT_LIST, TOOL_SWITCH_PROJECT_RESET,
 };
 use super::registry::Registry;
 use crate::codec::column_int;
@@ -33,15 +33,10 @@ fn switch_of(key: &str, value: &str) -> Option<(String, bool)> {
 }
 
 /// The switches that the stored rows stand for.
-fn switches_of(
-    rows: impl Iterator<Item = rusqlite::Result<(String, String)>>,
-) -> StorageResult<ToolSwitches> {
-    let mut switches = ToolSwitches::new();
-    for row in rows {
-        let (key, value) = row?;
-        switches.extend(switch_of(&key, &value));
-    }
-    Ok(switches)
+fn switches_of(rows: &[(String, String)]) -> ToolSwitches {
+    rows.iter()
+        .filter_map(|(key, value)| switch_of(key, value))
+        .collect()
 }
 
 const fn label(on: bool) -> &'static str {
@@ -51,12 +46,7 @@ const fn label(on: bool) -> &'static str {
 impl Registry {
     /// The switches of the app.
     pub(crate) fn app_tool_switches(&self) -> StorageResult<ToolSwitches> {
-        let conn = self.conn();
-        let mut statement = conn.prepare_cached(MCP_STATE_LIST)?;
-        let rows = statement.query_map([], |row| {
-            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
-        })?;
-        switches_of(rows)
+        Ok(switches_of(&self.mcp_state_rows()?))
     }
 
     /// Switches a tool of the app.
@@ -74,7 +64,7 @@ impl Registry {
             params![column_int(project.get())?, TOOL_SWITCH_KEY_PREFIX],
             |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)),
         )?;
-        switches_of(rows)
+        Ok(switches_of(&rows.collect::<Result<Vec<_>, _>>()?))
     }
 
     /// Switches a tool of a project.
