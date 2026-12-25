@@ -81,7 +81,11 @@ impl ReviewPorts {
         }
     }
 
-    fn viewed(&self, project: ProjectId, id: ReviewId) -> Result<ReviewView, CodedError> {
+    pub(crate) fn viewed(
+        &self,
+        project: ProjectId,
+        id: ReviewId,
+    ) -> Result<ReviewView, CodedError> {
         let snapshot = self.newest(project)?;
         view(self.reads(), self.store.as_ref(), (project, id), snapshot)
     }
@@ -269,7 +273,7 @@ fn item_out(item: &ReviewItem) -> ItemOut {
     }
 }
 
-fn answer_of(viewed: &ReviewView, with_items: bool) -> ReviewAnswer {
+pub(crate) fn answer_of(viewed: &ReviewView, with_items: bool) -> ReviewAnswer {
     let progress = viewed.progress;
     ReviewAnswer {
         review: review_out(&viewed.detail.review),

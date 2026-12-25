@@ -9,7 +9,7 @@ mod fakes;
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    FileHashes, ItemChange, NewReview, ReviewDetail, ReviewStore, SymbolState,
+    FileHashes, ItemChange, NewReview, ReviewDetail, ReviewStore, ScopeChange, SymbolState,
 };
 use codeskimr_application::review::{ReviewReads, Tick, set_state, view};
 use codeskimr_codes::{Coded, ErrorCode};
@@ -70,6 +70,15 @@ impl ReviewStore for Fixture {
         item.seen.clone_from(&change.seen);
         item.note.clone_from(&change.note);
         Ok(())
+    }
+
+    fn change_scope(
+        &self,
+        _: ProjectId,
+        _: ReviewId,
+        _: &ScopeChange,
+    ) -> Result<ReviewDetail, CodedError> {
+        Ok(locked(&self.detail).clone())
     }
 
     fn delete_review(&self, _: ProjectId, _: ReviewId) -> Result<(), CodedError> {

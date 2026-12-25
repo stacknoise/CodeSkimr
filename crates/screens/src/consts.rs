@@ -953,6 +953,12 @@ pub const CODE_ROW_REMOVED: &str = "removed";
 pub const CODE_ROW_ADDED: &str = "added";
 /// A row of the code difference: both sides have a line and they differ.
 pub const CODE_ROW_CHANGED: &str = "changed";
+/// Id of `review.change_scope`.
+pub const REVIEW_CHANGE_SCOPE: &str = "review.change_scope";
+/// Title key of `review.change_scope`.
+pub const REVIEW_CHANGE_SCOPE_TITLE: &str = i18n::COMMAND_REVIEW_CHANGE_SCOPE_TITLE;
+/// Description key of `review.change_scope`.
+pub const REVIEW_CHANGE_SCOPE_DESCRIPTION: &str = i18n::COMMAND_REVIEW_CHANGE_SCOPE_DESCRIPTION;
 /// Id of `review.create`.
 pub const REVIEW_CREATE: &str = "review.create";
 /// Title key of `review.create`.

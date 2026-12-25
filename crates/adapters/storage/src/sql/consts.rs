@@ -1877,6 +1877,10 @@ pub const REVIEW_ITEM_SET: &str = "UPDATE review_item SET state = ?1, freshness 
     content_hash = ?3, signature_hash = ?4, loc = ?5, cc = ?6, checked_at = ?7, author = ?8, \
     note = ?9 WHERE review_id = ?10 AND item_kind = ?11 AND target_kind = ?12 \
     AND target_name = ?13 AND target_params = ?14";
+/// Gives a review another scope and marks it as changed: base, target ids, base label, target
+/// label, time, review.
+pub const REVIEW_SCOPE_SET: &str = "UPDATE review SET base_snapshot = ?1, target_snapshots = ?2, \
+    base_label = ?3, target_label = ?4, updated = ?5 WHERE id = ?6";
 /// Marks a review as changed: time, review.
 pub const REVIEW_TOUCH: &str = "UPDATE review SET updated = ?1 WHERE id = ?2";
 // The candidate queries share their six first parameters: snapshot, project, label of the origin

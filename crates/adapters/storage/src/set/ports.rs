@@ -21,11 +21,11 @@ use codeskimr_application::ports::{
     PreviousIndex, PreviousState, ProjectCatalog, ProjectOverview, ProjectRepository, ProposalPut,
     RankedRows, RankingRequest, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites,
     ReleaseStore, Replacement, ReportWrite, RetentionStore, ReviewDetail, ReviewStore, SameName,
-    ScanChange, ScanEntry, ScanReport, ScanReportStore, ScopeStore, SearchHit, SimilarHit,
-    SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore, StatisticsSetup, StatisticsSummary,
-    StoredNames, StoredReferences, StoredSymbol, SymbolDetail, SymbolKey, SymbolLabel, SymbolState,
-    SymbolStates, SymbolTarget, SyntaxErrorFile, TestHit, TestReachIndex, ToolReportStore,
-    TypeFocus, UntestedPage, UntestedQuery, UnusedCounts, UsageIndex, UsagePage,
+    ScanChange, ScanEntry, ScanReport, ScanReportStore, ScopeChange, ScopeStore, SearchHit,
+    SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore, StatisticsSetup,
+    StatisticsSummary, StoredNames, StoredReferences, StoredSymbol, SymbolDetail, SymbolKey,
+    SymbolLabel, SymbolState, SymbolStates, SymbolTarget, SyntaxErrorFile, TestHit, TestReachIndex,
+    ToolReportStore, TypeFocus, UntestedPage, UntestedQuery, UnusedCounts, UsageIndex, UsagePage,
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
@@ -447,6 +447,7 @@ impl ReviewStore for SqliteStore {
         fn reviews(&self, project: ProjectId) -> Result<Vec<Review>, CodedError>;
         fn review(&self, project: ProjectId, id: ReviewId) -> Result<ReviewDetail, CodedError>;
         fn change_item(&self, project: ProjectId, id: ReviewId, change: &ItemChange) -> Result<(), CodedError>;
+        fn change_scope(&self, project: ProjectId, id: ReviewId, change: &ScopeChange) -> Result<ReviewDetail, CodedError>;
         fn delete_review(&self, project: ProjectId, id: ReviewId) -> Result<(), CodedError>;
     }
 }

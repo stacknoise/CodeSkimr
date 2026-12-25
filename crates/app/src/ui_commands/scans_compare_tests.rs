@@ -374,6 +374,23 @@ mod review {
     }
 
     #[test]
+    fn a_review_can_get_another_scope_and_keeps_its_ticks() {
+        let fixture = Fixture::installed(None);
+        let (id, made) = started(&fixture);
+        let review = made["id"].as_u64().unwrap();
+        state_of(&fixture, id, review, "checked");
+        let input = json!({ "project": id, "review": review });
+        let refused = fixture.call_as(principal::reader(), "review.change_scope", input.clone());
+        assert_eq!(refused.unwrap_err(), "AUTH-401");
+        let changed = fixture.call("review.change_scope", input).unwrap();
+        assert_eq!(changed["progress"]["total"], 2);
+        assert_eq!(changed["progress"]["checked"], 1);
+        let unknown = json!({ "project": id, "review": review + 1 });
+        let missing = fixture.call("review.change_scope", unknown);
+        assert_eq!(missing.unwrap_err(), "RVW-201");
+    }
+
+    #[test]
     fn nobody_may_read_or_change_a_review() {
         let fixture = Fixture::installed(None);
         let id = two_scans(&fixture);

@@ -74,6 +74,7 @@ pub mod repo_file;
 pub mod review;
 pub mod review_code;
 pub mod review_levels;
+pub mod review_scope;
 pub mod search;
 pub mod snapshot_base;
 pub mod snapshots_delete;

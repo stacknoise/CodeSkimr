@@ -156,7 +156,7 @@ pub use report::{
 };
 pub use rescan::{LeftOut, PathsReport, ProjectScanner, Rescanned, SkippedFile};
 pub use retention::RetentionStore;
-pub use review::{FileHashes, ItemChange, NewReview, ReviewDetail, ReviewStore};
+pub use review::{FileHashes, ItemChange, NewReview, ReviewDetail, ReviewStore, ScopeChange};
 pub use scan_lock::{ScanLockGuard, ScanLocks};
 pub use scope::{FolderLister, ListedFile, ScopeStore};
 pub use signature_languages::{FixedSignatureLanguages, SignatureLanguages, SignatureRules};

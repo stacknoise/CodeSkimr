@@ -24,6 +24,19 @@ pub struct NewReview {
     pub now: Timestamp,
 }
 
+/// A new scope for a review that exists: the items of the new scope that the review does not have
+/// yet are added open; the items it has stay as they are, with their ticks and notes, also those
+/// that are not in the new scope.
+#[derive(Debug, Clone)]
+pub struct ScopeChange {
+    /// The new scope.
+    pub scope: ReviewScope,
+    /// The symbols and files of the new scope, in the order of the review.
+    pub items: Vec<ItemTarget>,
+    /// The time of the request.
+    pub now: Timestamp,
+}
+
 /// What a person did with one item.
 #[derive(Debug, Clone)]
 pub struct ItemChange {
@@ -85,6 +98,20 @@ pub trait ReviewStore: Send + Sync {
         id: ReviewId,
         change: &ItemChange,
     ) -> Result<(), CodedError>;
+
+    /// Gives a review another scope (ADR 0291): the items of the new scope that it does not have
+    /// are added open, every item it has stays with its state and note, and the review is marked as
+    /// changed.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, `RVW-201` if it has no such review, `RVW-101` if
+    /// the scope has no target or a target that is not newer than the base.
+    fn change_scope(
+        &self,
+        project: ProjectId,
+        id: ReviewId,
+        change: &ScopeChange,
+    ) -> Result<ReviewDetail, CodedError>;
 
     /// Deletes a review with its items.
     ///

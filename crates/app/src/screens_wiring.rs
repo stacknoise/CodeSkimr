@@ -43,6 +43,7 @@ use codeskimr_screens::review::{
 };
 use codeskimr_screens::review_code::{ReviewCodeDiff, register_code};
 use codeskimr_screens::review_levels::{ReviewLevels, register_levels};
+use codeskimr_screens::review_scope::{ReviewChangeScope, register_scope};
 use codeskimr_screens::snapshot_base::SnapshotsResolveBase;
 use codeskimr_screens::test_reach::{TestsForSymbol, TestsUntested};
 use codeskimr_server::CommandApi;
@@ -164,7 +165,8 @@ pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<McpLogStats>()?;
     expose_review(api)?;
     api.expose::<ReviewLevels>()?;
-    api.expose::<ReviewCodeDiff>()
+    api.expose::<ReviewCodeDiff>()?;
+    api.expose::<ReviewChangeScope>()
 }
 
 /// The commands of the reviews (ADR 0291).
@@ -207,7 +209,8 @@ fn register_review(
     });
     register_review_commands(registry, &ports)?;
     register_levels(registry, ports.clone())?;
-    register_code(registry, ports)
+    register_code(registry, ports.clone())?;
+    register_scope(registry, ports)
 }
 
 /// The commands of the views over the tests and the change coupling.
