@@ -925,6 +925,12 @@ pub const REVIEW_GET: &str = "review.get";
 pub const REVIEW_GET_TITLE: &str = i18n::COMMAND_REVIEW_GET_TITLE;
 /// Description key of `review.get`.
 pub const REVIEW_GET_DESCRIPTION: &str = i18n::COMMAND_REVIEW_GET_DESCRIPTION;
+/// Id of `review.levels`.
+pub const REVIEW_LEVELS: &str = "review.levels";
+/// Title key of `review.levels`.
+pub const REVIEW_LEVELS_TITLE: &str = i18n::COMMAND_REVIEW_LEVELS_TITLE;
+/// Description key of `review.levels`.
+pub const REVIEW_LEVELS_DESCRIPTION: &str = i18n::COMMAND_REVIEW_LEVELS_DESCRIPTION;
 /// Id of `review.create`.
 pub const REVIEW_CREATE: &str = "review.create";
 /// Title key of `review.create`.

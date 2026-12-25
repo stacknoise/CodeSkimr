@@ -230,8 +230,11 @@ mod review {
     const REWRITTEN: &str = "namespace Demo;\n\npublic class Calculator\n{\n    public int Add(int a, int b, int c) { return c + b + a + 1; }\n}\n";
 
     fn item<'a>(answer: &'a Value, name: &str) -> &'a Value {
-        answer["items"]
-            .as_array()
+        item_in(&answer["items"], name)
+    }
+
+    fn item_in<'a>(list: &'a Value, name: &str) -> &'a Value {
+        list.as_array()
             .unwrap()
             .iter()
             .find(|item| item["name"] == name)
@@ -316,6 +319,26 @@ mod review {
             fixture.call("review.get", json!({ "project": id, "review": review })),
             Err("RVW-201")
         );
+    }
+
+    #[test]
+    fn the_levels_of_a_review_name_its_symbols_with_a_level_and_reasons_and_no_author() {
+        let fixture = Fixture::installed(None);
+        let (id, made) = started(&fixture);
+        let review = made["id"].as_u64().unwrap();
+        let shown = fixture
+            .call_as(
+                principal::reader(),
+                "review.levels",
+                json!({ "project": id, "review": review }),
+            )
+            .unwrap();
+        assert_eq!(shown["review"], review);
+        let method = item_in(&shown["levels"], METHOD);
+        let level = method["level"].as_str().unwrap();
+        assert!(["high", "medium", "routine"].contains(&level), "{level}");
+        assert!(method["reasons"].is_array());
+        assert!(!shown.to_string().contains("author"), "{shown}");
     }
 
     #[test]

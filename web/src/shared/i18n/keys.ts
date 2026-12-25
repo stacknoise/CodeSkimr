@@ -1488,6 +1488,8 @@ export const I18N_KEYS = {
   COMMAND_REVIEW_LIST_DESCRIPTION: "command-review-list-description",
   COMMAND_REVIEW_GET_TITLE: "command-review-get-title",
   COMMAND_REVIEW_GET_DESCRIPTION: "command-review-get-description",
+  COMMAND_REVIEW_LEVELS_TITLE: "command-review-levels-title",
+  COMMAND_REVIEW_LEVELS_DESCRIPTION: "command-review-levels-description",
   COMMAND_REVIEW_CREATE_TITLE: "command-review-create-title",
   COMMAND_REVIEW_CREATE_DESCRIPTION: "command-review-create-description",
   COMMAND_REVIEW_SET_STATE_TITLE: "command-review-set-state-title",
