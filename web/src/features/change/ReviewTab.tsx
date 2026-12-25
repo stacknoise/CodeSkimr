@@ -42,6 +42,7 @@ import {
   visibleItems,
   type LevelIndex,
 } from "./reviewRows";
+import { ReviewStart } from "./ReviewStart";
 import { ReviewWork } from "./ReviewWork";
 import { LevelPill, levelLabel } from "./LevelPill";
 import { reasonsText } from "./risk";
@@ -228,35 +229,6 @@ function Items(props: { project: number; review: ReviewAnswer }) {
   );
 }
 
-/** The field and the button that start a review of the difference the screen shows. */
-function Start(props: { project: number }) {
-  const [name, setName] = createSignal("");
-  const ready = () => name().trim() !== "" && !reviewBusy();
-  return (
-    <div class={styles.start}>
-      <TextInput
-        value={name()}
-        maxLength={REVIEW_NAME_MAX}
-        placeholder={t(I18N_KEYS.CHANGE_REVIEW_NAME_PLACEHOLDER)}
-        aria-label={t(I18N_KEYS.CHANGE_REVIEW_NAME_LABEL)}
-        onInput={(event) => setName(event.currentTarget.value)}
-      />
-      <PrimaryButton
-        disabled={!ready()}
-        onClick={() => {
-          void startReview(props.project, name().trim(), changePicked()).then((started) => {
-            if (started) {
-              setName("");
-            }
-          });
-        }}
-      >
-        {t(I18N_KEYS.CHANGE_REVIEW_START)}
-      </PrimaryButton>
-    </div>
-  );
-}
-
 /** The choice of the review, and the buttons to start another and to delete this one. */
 function Head(props: {
   project: number;
@@ -355,7 +327,7 @@ export function ReviewTab(props: { project: number }) {
       >
         {(review) => <Shown project={props.project} review={review()} />}
       </Show>
-      <Start project={props.project} />
+      <ReviewStart project={props.project} />
     </>
   );
 }

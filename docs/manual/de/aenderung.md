@@ -175,6 +175,8 @@ Die Methode `PriceCalculator.Total` steht in der Liste der verschlechterten Obje
 
 Der Reiter „Prüfung“ hilft einer Person, eine Änderung Schritt für Schritt durchzusehen. Geben Sie einer Prüfung einen Namen und drücken Sie „Prüfung starten“: Jedes Symbol, das der Unterschied der gewählten Snapshots ändert, hinzufügt oder entfernt, wird zu einem Eintrag; die mit der größten Aufmerksamkeit kommen zuerst (hoch, dann mittel, dann Routine). Ein Eintrag, den es im neuesten Snapshot nicht mehr gibt, zeigt „entfernt“.
 
+Unter der Prüfung wählen Sie, was geprüft werden soll: „Alles seit Release …“ (nur wenn das Projekt ein Release hat, das älter ist als der neueste Snapshot), „Alles seit meiner letzten Prüfung“ (die Basis ist der Stand Ihrer zuletzt benutzten Prüfung) oder „Meine eigene Auswahl von Snapshots“ (die Snapshots, die in dieser Ansicht angehakt sind). Eine Prüfung ohne Namen bekommt ihren Namen aus dieser Wahl, zum Beispiel „Seit v2.3.0“. Gezeigt wird nur, was seit der Basis neu ist oder sich geändert hat.
+
 - Der Haken vor einem Eintrag sagt „Das habe ich angesehen“. Er hält, bis sich das Symbol wieder ändert: Dann zeigt der Eintrag „wieder geändert“ und muss noch einmal abgehakt werden. Eine Änderung des Inhalts und eine der Signatur werden unterschieden.
 - „Später“ stellt einen Eintrag zurück, „Nicht später“ nimmt das zurück.
 - „Als Markdown kopieren“ legt die Prüfung als Text in die Zwischenablage: ihren Namen, wie weit sie ist und die Symbole, die noch offen sind, die höchste Stufe zuerst, jeweils mit den Gründen für die Stufe. Sie können den Text in einen Pull Request oder in eine Nachricht an den Agenten einfügen.

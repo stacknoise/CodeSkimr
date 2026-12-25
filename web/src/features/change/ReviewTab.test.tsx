@@ -30,7 +30,7 @@ describe("the view Review", () => {
     render(() => <ReviewTab project={1} />);
     expect(await screen.findByText(/No review of this change yet/)).toBeTruthy();
     const start = screen.getByRole("button", { name: "Start review" }) as HTMLButtonElement;
-    expect(start.disabled).toBe(true);
+    expect(start.disabled).toBe(false);
     fireEvent.input(screen.getByLabelText("Name of the new review"), {
       target: { value: "Checkout rework" },
     });
@@ -87,5 +87,22 @@ describe("the view Review", () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(reviewShown()).toBeNull();
+  });
+
+  it("starts a review since the last one with a name made of its name", async () => {
+    serve({
+      "review.list": () =>
+        answer({ reviews: [{ ...review([ITEM]), name: "First pass", targets: [2] }] }),
+      "review.get": () => answer(review([ITEM])),
+      "review.create": () => answer(review([ITEM])),
+      "scans.list": () => answer({ snapshots: [{ snapshot: 6 }, { snapshot: 2 }], keep: null }),
+    });
+    render(() => <ReviewTab project={1} />);
+    expect(await screen.findByText("Everything since my last review")).toBeTruthy();
+    const start = screen.getByRole("button", { name: "Start review" }) as HTMLButtonElement;
+    await waitFor(() => expect(start.disabled).toBe(false));
+    fireEvent.click(start);
+    await waitFor(() => expect(callsOf("review.create")).toHaveLength(1));
+    expect(callsOf("review.create")[0]).toMatchObject({ name: "Since First pass", base: 2 });
   });
 });
