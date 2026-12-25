@@ -131,8 +131,6 @@ fn answers(store: &ProjectDb) -> Option<()> {
 const LARGE_SYMBOLS: u64 = 300_000;
 /// The hits `search_symbols` fetches when a kind or path filter is set (`SEARCH_FILTER_FETCH`).
 const FILTER_WINDOW: u32 = 1_000;
-/// The query of the window benchmark: a part of the names that exists many times.
-const WINDOW_QUERY: &str = "scanindex";
 
 /// A store with `LARGE_SYMBOLS` symbols, to measure what the window of 1000 hits costs.
 fn large_store() -> Option<ProjectDb> {
@@ -147,13 +145,11 @@ fn large_store() -> Option<ProjectDb> {
     )
 }
 
-/// The search for the query with `limit` hits: one page against the window of a filter.
+/// The search for the query with `limit` hits: one page against the window of a filter. It
+/// measures fetching 1000 hits instead of 20; the sorting out by kind or path afterwards is a
+/// pass over those hits in memory and is not part of it.
 fn windowed(store: &ProjectDb, limit: u32) -> Option<()> {
-    black_box(
-        store
-            .search(SnapshotId::new(SNAPSHOT), WINDOW_QUERY, limit)
-            .ok()?,
-    );
+    black_box(store.search(SnapshotId::new(SNAPSHOT), TYPED, limit).ok()?);
     Some(())
 }
 
