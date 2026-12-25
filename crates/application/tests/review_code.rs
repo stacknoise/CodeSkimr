@@ -250,6 +250,25 @@ mod tests {
     }
 
     #[test]
+    fn a_very_long_line_is_cut_at_a_character_and_the_side_says_so() {
+        let (index, mut commits) = world();
+        // Each "é" is two bytes, so the limit falls inside one when the cut is naive.
+        let long = "é".repeat(2_000);
+        commits.0.insert(
+            ("c2".repeat(20), "a.ts".to_owned()),
+            vec!["open".to_owned(), long, "close".to_owned()],
+        );
+        let CodeAnswer::Diff(shown) = run(&index, &commits, true) else {
+            panic!("a diff was expected");
+        };
+        let new = shown.new.unwrap();
+        assert!(new.truncated);
+        assert!(new.lines[1].len() <= 1_000);
+        assert!(new.lines[1].chars().all(|each| each == 'é'));
+        assert!(!shown.old.unwrap().truncated);
+    }
+
+    #[test]
     fn a_new_symbol_has_no_old_side_and_every_line_is_added() {
         let (mut index, commits) = world();
         index.symbols.remove(&BASE);
