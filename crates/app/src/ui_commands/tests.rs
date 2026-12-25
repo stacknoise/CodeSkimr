@@ -1390,17 +1390,52 @@ const LAYER_RULES: &str = "[[layers]]\nname = \"ui\"\nnamespaces = [\"Demo.Ui\"]
 
 /// A layered two-project fixture and the answer of `graph.layers` with the given extra input.
 fn layered_graph(extra: &serde_json::Value) -> serde_json::Value {
+    layered_graph_with(LAYER_RULES, extra)
+}
+
+/// Like [`layered_graph`], with the layers of the project file given.
+fn layered_graph_with(rules: &str, extra: &serde_json::Value) -> serde_json::Value {
     let fixture = Fixture::new();
     let app = fixture.root.path().join("app");
     fs::write(app.join("Screen.cs"), LAYERED_UI).unwrap();
     fs::write(app.join("Engine.cs"), LAYERED_CORE).unwrap();
-    fs::write(app.join(".codeskimr.toml"), LAYER_RULES).unwrap();
+    fs::write(app.join(".codeskimr.toml"), rules).unwrap();
     let mut input = json!({ "project": added(&fixture) });
     input
         .as_object_mut()
         .unwrap()
         .extend(extra.as_object().unwrap().clone());
     fixture.call("graph.layers", input).unwrap()
+}
+
+/// The layers of the fixture with `core` in the side lane.
+const SIDE_LAYER_RULES: &str = "[[layers]]\nname = \"ui\"\nnamespaces = [\"Demo.Ui\"]\n\n[[layers]]\nname = \"core\"\nnamespaces = [\"Demo.Core\"]\nlevel = \"side\"\n";
+
+#[test]
+fn the_links_to_a_layer_of_the_side_lane_end_at_its_box_in_the_column() {
+    let graph = layered_graph_with(SIDE_LAYER_RULES, &json!({}));
+    let boxes = graph["boxes"].as_array().unwrap();
+    let find = |name: &str| {
+        let found: Vec<_> = boxes.iter().filter(|one| one["name"] == name).collect();
+        assert_eq!(found.len(), 1, "one box named {name}");
+        found[0]
+    };
+    let (ui, core) = (find("ui"), find("core"));
+    let links = graph["links"].as_array().unwrap();
+    assert!(
+        links
+            .iter()
+            .any(|link| link["from"] == "ui" && link["to"] == "core")
+    );
+    for link in links {
+        find(link["from"].as_str().unwrap());
+        find(link["to"].as_str().unwrap());
+    }
+    let ui_right = ui["x"].as_u64().unwrap() + ui["width"].as_u64().unwrap();
+    assert!(
+        core["x"].as_u64().unwrap() >= ui_right,
+        "the lane is a column beside the rows"
+    );
 }
 
 #[test]
