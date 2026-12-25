@@ -87,6 +87,28 @@ describe("the dialog that makes a task of a finding", () => {
     ]);
   });
 
+  it("uses the text as given and shows no AI hint for a task of the user", async () => {
+    serveBodies({
+      "annotations.add_task": () => answer({ ...TASK, origin: "user" }),
+      "annotations.summary": () => answer(page([])),
+      "annotations.list": () => answer(page([])),
+    });
+    render(() => (
+      <ReviewTaskDialog
+        project={1}
+        target={TARGET}
+        finding={FINDING}
+        origin="user"
+        onClose={vi.fn()}
+      />
+    ));
+    expect((screen.getByLabelText("Description") as HTMLTextAreaElement).value).toBe(FINDING.text);
+    expect(screen.queryByText(/Source: AI code review/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add task" }));
+    await waitFor(() => expect(bodiesOf("annotations.add_task")).toHaveLength(1));
+    expect(bodiesOf("annotations.add_task")[0]).toMatchObject({ origin: "user" });
+  });
+
   it("stays open and shows the code when the server refuses", async () => {
     const onClose = openDialog(() => answer({ code: "ANN-102" }, 400));
     fireEvent.click(screen.getByRole("button", { name: "Add task" }));

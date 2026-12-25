@@ -8,6 +8,7 @@ import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
 import { PANE_UNIT, PANE_WIDTH_VAR } from "./consts";
 import { LevelPill } from "./LevelPill";
+import { ReviewTask } from "./ReviewTask";
 import { reviewQueueWidth } from "./panes";
 import { reviewBusy, reviewLevels, setItemState } from "./review";
 import {
@@ -138,7 +139,13 @@ function Queue(props: { walk: Walk }) {
 }
 
 /** The symbol at the position with the reasons for its place, and what can be done with it. */
-function Detail(props: { item: ReviewItem; walk: Walk; onCheck: () => void; onLater: () => void }) {
+function Detail(props: {
+  project: number;
+  item: ReviewItem;
+  walk: Walk;
+  onCheck: () => void;
+  onLater: () => void;
+}) {
   return (
     <section class={styles.detail} aria-live="polite">
       <div class={styles.head}>
@@ -159,6 +166,7 @@ function Detail(props: { item: ReviewItem; walk: Walk; onCheck: () => void; onLa
         <BareButton disabled={reviewBusy()} onClick={props.onLater}>
           {t(I18N_KEYS.CHANGE_REVIEW_LATER)}
         </BareButton>
+        <ReviewTask project={props.project} item={props.item} level={levelOf(props.item)} />
         <span class={styles.keys}>{t(I18N_KEYS.CHANGE_REVIEW_WORK_KEYS)}</span>
       </div>
     </section>
@@ -209,6 +217,7 @@ export function ReviewWork(props: { project: number; review: ReviewAnswer }) {
             />
           </div>
           <Detail
+            project={props.project}
             item={item()}
             walk={walk}
             onCheck={moves.check}
