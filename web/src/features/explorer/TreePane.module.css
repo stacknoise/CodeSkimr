@@ -38,6 +38,29 @@
     height: 14px;
 }
 
+/* The fixed entry "Overview" above the tree. */
+.overviewEntry {
+    flex: none;
+    box-sizing: border-box;
+    padding: var(--space-4) var(--space-10);
+    border: 0;
+    border-bottom: 1px solid var(--line-soft);
+    background: none;
+    color: var(--ink);
+    font: 600 12px var(--font-sans);
+    text-align: left;
+    cursor: pointer;
+}
+
+.overviewEntry:hover {
+    background: var(--line-soft);
+}
+
+.overviewEntry:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
 /* The head has the gutter of the scroll bar too, so that its columns lie over those of the rows. */
 .head {
     display: flex;

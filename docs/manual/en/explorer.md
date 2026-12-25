@@ -17,7 +17,7 @@ The sections below describe each of these steps.
 
 ![The explorer: tree, details and source](../../screenshots/visual/explorer-petrol.png)
 
-Layer, namespace, type; below a type the groups "Fields etc." and "Methods" and nested types with their members. Types that belong to no layer come last. At the start everything is closed and the overview of the project is shown.
+Layer, namespace, type; below a type the groups "Fields etc." and "Methods" and nested types with their members. Types that belong to no layer come last. At the start everything is closed and the overview of the project is shown. Above the tree stands the fixed entry **Overview**, and the path above the selected symbol starts with **Overview** too. Both only clear the selection and show the overview again; open nodes, the filter and the scroll position stay. The entry is highlighted while nothing is selected, and reachable by keyboard like any button (`Tab`, then `Enter` or `Space`).
 
 - A click on the caret only opens or closes. A click on a type that is not selected selects it; a click on the selected type opens or closes it. Groups open and close on their own. Selecting never changes what else is open.
 - Every level of the tree is in alphabetical order (case does not matter): namespaces, types and the members in their groups. The layers keep the order of the configuration.

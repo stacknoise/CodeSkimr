@@ -16,7 +16,14 @@ import { graphIsOffered, showInGraph } from "../graph/show";
 import { onExportPage } from "../../shared/ui/exportPage";
 import { showUsages } from "../../shared/navigation/navigation";
 import { openInEditor } from "./editor";
-import { explorerPlace, memberFromTable, selectType, shownHasLayer, shownMember } from "./explorer";
+import {
+  explorerPlace,
+  memberFromTable,
+  selectType,
+  shownHasLayer,
+  shownMember,
+  showOverview,
+} from "./explorer";
 import { CodeParts, TypeParts } from "../explain/ExplainView";
 import { MemberTable } from "./MemberTable";
 import { MetricStrip } from "./MetricStrip";
@@ -25,7 +32,7 @@ import { pickSecond } from "../compare/compare";
 import { END } from "../path/consts";
 import { startPath } from "../path/path";
 import { ActionMenu } from "../../shared/ui/ActionMenu";
-import { Button } from "../../shared/ui/Button";
+import { Button, LinkButton } from "../../shared/ui/Button";
 import type { MemberRow, SymbolInfo, Thresholds } from "./types";
 import styles from "./DetailPane.module.css";
 
@@ -37,6 +44,10 @@ function Breadcrumb(props: { info: SymbolInfo; member: MemberRow | null }) {
   ];
   return (
     <div class={styles.crumbs}>
+      <LinkButton title={t(I18N_KEYS.EXPLORER_OVERVIEW_ENTRY_TIP)} onClick={showOverview}>
+        {t(I18N_KEYS.EXPLORER_OVERVIEW_ENTRY)}
+      </LinkButton>
+      <span class={styles.separator}>{CRUMB_SEPARATOR}</span>
       <For each={trail()}>
         {(name) => (
           <>

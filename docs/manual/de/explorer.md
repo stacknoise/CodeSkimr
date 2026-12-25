@@ -17,7 +17,7 @@ Die Abschnitte unten beschreiben jeden dieser Schritte.
 
 ![Der Explorer: Baum, Details und Quelltext](../../screenshots/visual/explorer-petrol.png)
 
-Schicht, Namensraum, Typ; unter einem Typ die Gruppen „Felder usw.“ und „Methoden“ sowie verschachtelte Typen mit ihren Membern. Typen, die zu keiner Schicht gehören, stehen zuletzt. Am Anfang ist alles zugeklappt und die Übersicht des Projekts zu sehen.
+Schicht, Namensraum, Typ; unter einem Typ die Gruppen „Felder usw.“ und „Methoden“ sowie verschachtelte Typen mit ihren Membern. Typen, die zu keiner Schicht gehören, stehen zuletzt. Am Anfang ist alles zugeklappt und die Übersicht des Projekts zu sehen. Über dem Baum steht der feste Eintrag **Übersicht**, und der Pfad über dem gewählten Symbol beginnt ebenfalls mit **Übersicht**. Beide heben nur die Auswahl auf und zeigen die Übersicht wieder; offene Knoten, Filter und Scrollposition bleiben. Der Eintrag ist hervorgehoben, solange nichts gewählt ist, und mit der Tastatur wie jede Schaltfläche erreichbar (`Tab`, dann `Enter` oder `Leertaste`).
 
 - Ein Klick auf das Dreieck klappt nur auf oder zu. Ein Klick auf einen nicht gewählten Typ wählt ihn aus; ein Klick auf den gewählten Typ klappt ihn auf oder zu. Gruppen klappen von selbst auf und zu. Eine Auswahl ändert nie, was sonst offen ist.
 - Auf jeder Ebene des Baums stehen die Einträge alphabetisch (ohne Unterschied bei Groß- und Kleinschreibung): Namensräume, Typen und die Member in ihren Gruppen. Die Schichten behalten die Reihenfolge der Konfiguration.

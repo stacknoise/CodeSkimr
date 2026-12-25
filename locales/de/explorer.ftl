@@ -34,6 +34,8 @@ explorer-namespace-root = (Wurzel)
 explorer-group-fields = Properties & Felder
 explorer-group-methods = Methoden
 explorer-overview-title = Übersicht
+explorer-overview-entry = Übersicht
+explorer-overview-entry-tip = Auswahl aufheben und die Übersicht des Projekts zeigen
 explorer-overview-counts =
     { $layers ->
         [one] { NUMBER($layers) } Schicht

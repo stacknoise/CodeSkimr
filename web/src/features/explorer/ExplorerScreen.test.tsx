@@ -46,6 +46,29 @@ describe("ExplorerScreen", () => {
     expect(screen.getAllByText("C#").length).toBeGreaterThan(1);
   });
 
+  it("goes back to the overview from the entry above the tree and keeps the open rows", async () => {
+    renderOrder();
+    await openOrder();
+    await screen.findByRole("heading", { name: "Order" });
+    const entry = screen.getAllByRole("button", { name: "Overview" })[0]!;
+    expect(entry.getAttribute("aria-current")).toBeNull();
+    fireEvent.click(entry);
+    expect(await screen.findByRole("heading", { name: "Overview" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Order" })).toBeNull();
+    expect(entry.getAttribute("aria-current")).toBe("true");
+    expect(within(screen.getByRole("tree")).getByText("Order")).toBeTruthy();
+  });
+
+  it("goes back to the overview from the first part of the path", async () => {
+    renderOrder();
+    await openOrder();
+    await screen.findByRole("heading", { name: "Order" });
+    const crumbs = screen.getAllByRole("button", { name: "Overview" });
+    fireEvent.click(crumbs[crumbs.length - 1]!);
+    expect(await screen.findByRole("heading", { name: "Overview" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Order" })).toBeNull();
+  });
+
   it("heads the language and number columns of the tree with a handle each", async () => {
     renderOrder();
     await openOrder();
