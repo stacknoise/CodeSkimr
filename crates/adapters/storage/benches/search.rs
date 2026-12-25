@@ -127,6 +127,48 @@ fn answers(store: &ProjectDb) -> Option<()> {
     Some(())
 }
 
+/// Symbols of the large project for the window of a filtered search (#2243).
+const LARGE_SYMBOLS: u64 = 300_000;
+/// The hits `search_symbols` fetches when a kind or path filter is set (`SEARCH_FILTER_FETCH`).
+const FILTER_WINDOW: u32 = 1_000;
+/// The query of the window benchmark: a part of the names that exists many times.
+const WINDOW_QUERY: &str = "scanindex";
+
+/// A store with `LARGE_SYMBOLS` symbols, to measure what the window of 1000 hits costs.
+fn large_store() -> Option<ProjectDb> {
+    common::store(
+        1,
+        (1..=LARGE_SYMBOLS)
+            .filter_map(|id| symbol(id, &name(id)))
+            .collect(),
+        Vec::new(),
+        Vec::new(),
+        Vec::new(),
+    )
+}
+
+/// The search for the query with `limit` hits: one page against the window of a filter.
+fn windowed(store: &ProjectDb, limit: u32) -> Option<()> {
+    black_box(
+        store
+            .search(SnapshotId::new(SNAPSHOT), WINDOW_QUERY, limit)
+            .ok()?,
+    );
+    Some(())
+}
+
+fn filter_window(c: &mut Criterion) -> Option<()> {
+    let store = large_store()?;
+    windowed(&store, LIMIT)?;
+    let mut group = c.benchmark_group("search_window_300k");
+    group.bench_function("page_20", |b| b.iter(|| windowed(&store, LIMIT)));
+    group.bench_function("filter_window_1000", |b| {
+        b.iter(|| windowed(&store, FILTER_WINDOW));
+    });
+    group.finish();
+    Some(())
+}
+
 fn searches(c: &mut Criterion) -> Option<()> {
     let store = store()?;
     keystroke(&store, 1)?;
@@ -142,5 +184,5 @@ fn searches(c: &mut Criterion) -> Option<()> {
 }
 
 fn main() -> ExitCode {
-    common::run(searches)
+    common::run(|c| searches(c).and(filter_window(c)))
 }
