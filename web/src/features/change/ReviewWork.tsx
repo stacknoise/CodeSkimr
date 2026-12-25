@@ -8,6 +8,7 @@ import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
 import { PANE_UNIT, PANE_WIDTH_VAR } from "./consts";
 import { LevelPill } from "./LevelPill";
+import { ReviewCode } from "./ReviewCode";
 import { ReviewTask } from "./ReviewTask";
 import { reviewQueueWidth } from "./panes";
 import { reviewBusy, reviewLevels, setItemState } from "./review";
@@ -141,6 +142,7 @@ function Queue(props: { walk: Walk }) {
 /** The symbol at the position with the reasons for its place, and what can be done with it. */
 function Detail(props: {
   project: number;
+  review: number;
   item: ReviewItem;
   walk: Walk;
   onCheck: () => void;
@@ -159,6 +161,7 @@ function Detail(props: {
       </div>
       <span class={styles.symbol}>{props.item.name}</span>
       <Why level={levelOf(props.item)} />
+      <ReviewCode project={props.project} review={props.review} item={props.item} />
       <div class={styles.actions}>
         <PrimaryButton disabled={reviewBusy()} onClick={props.onCheck}>
           {t(I18N_KEYS.CHANGE_REVIEW_WORK_NEXT)}
@@ -218,6 +221,7 @@ export function ReviewWork(props: { project: number; review: ReviewAnswer }) {
           </div>
           <Detail
             project={props.project}
+            review={props.review.id}
             item={item()}
             walk={walk}
             onCheck={moves.check}

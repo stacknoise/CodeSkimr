@@ -54,11 +54,28 @@ export const LEVELS = {
 };
 
 /** Serves a review of the two items with their levels and the answer of a tick. */
-export function serveWithLevels(items: unknown[] = [ITEM, OTHER]) {
+export function serveWithLevels(
+  items: unknown[] = [ITEM, OTHER],
+  more: Record<string, () => Response> = {},
+) {
   serve({
+    ...more,
     "review.list": () => answer({ reviews: [review(items)] }),
     "review.get": () => answer(review(items)),
     "review.levels": () => answer(LEVELS),
     "review.set_state": () => answer({ review: 4, item: { ...ITEM, state: "checked" } }),
   });
 }
+
+/** The answer of `review.code_diff` for a method whose middle line changed. */
+export const CODE = {
+  available: true,
+  reason: null,
+  old: { path: "src/cart.ts", first_line: 10, truncated: false },
+  new: { path: "src/cart.ts", first_line: 12, truncated: false },
+  rows: [
+    { kind: "equal", old: "pay() {", new: "pay() {" },
+    { kind: "changed", old: "  charge(total);", new: "  charge(total, tax);" },
+    { kind: "added", old: null, new: "  log(total);" },
+  ],
+};
