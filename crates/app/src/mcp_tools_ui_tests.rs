@@ -216,6 +216,8 @@ fn what_the_app_switched_off_is_locked_in_the_project() {
     let fixture = Fixture::installed(None);
     let project = fixture.scanned();
     let ports = ports(&fixture);
+    // Even the own "on" of the project does not pass what the app switched off.
+    project_change(&ports, project, &["rescan"], true);
     change(&ports, &["rescan"], false).unwrap();
     let shown = project_view(&ports, project);
     let rescan = project_tool(&shown, "rescan");
@@ -257,19 +259,4 @@ fn the_project_commands_need_the_proof_of_the_ui_and_a_known_project() {
     assert_eq!(state_of(&shown, WRITING), Some(false));
     let ports = ports(&fixture);
     assert!(ports.project_shown(ProjectId::new(project + 99)).is_err());
-}
-
-#[test]
-fn a_project_cannot_switch_on_what_the_app_switched_off() {
-    let fixture = Fixture::installed(None);
-    let project = fixture.scanned();
-    let ports = ports(&fixture);
-    project_change(&ports, project, &["rescan"], true);
-    change(&ports, &["rescan"], false).unwrap();
-    let shown = project_view(&ports, project);
-    let rescan = project_tool(&shown, "rescan");
-    assert!(
-        rescan.locked && !rescan.on,
-        "the own on does not pass the app"
-    );
 }
