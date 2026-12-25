@@ -243,6 +243,9 @@ fn a_token_in_the_path_of_a_commit_reaches_no_answer_and_no_file() {
         "the path is shown, masked: {last}"
     );
     assert_answers_clean(&outcome.answers, &[TOKEN, TOKEN_HEAD]);
+    for (path, bytes) in files(folders.data.path()) {
+        assert!(!contains(&bytes, TOKEN_HEAD), "token in {}", path.display());
+    }
 }
 
 /// The traffic for a repository whose branch and tag carry the token: the project is scanned and
@@ -265,6 +268,8 @@ fn refs_traffic(
     }
 }
 
+/// The names are stored with the snapshot (they are not only passed on), so the data folder has
+/// them and the search of its files is a real control, not only a watchman.
 #[test]
 fn a_token_in_the_branch_or_the_tag_of_a_scan_reaches_no_answer_and_no_file() {
     let repo = repository_of("a.cs");
