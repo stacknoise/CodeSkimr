@@ -234,6 +234,7 @@ fn the_list_asks_for_what_an_agent_has_to_do_and_cuts_the_limit() {
         limit,
         offset: 0,
         changed_since: None,
+        hot_paths: &[],
     };
     explainer.list(&ask(&[], None)).unwrap();
     explainer

@@ -582,6 +582,10 @@ impl Tools {
         self.clock.as_ref()
     }
 
+    pub(crate) fn history_port(&self) -> &dyn FileHistory {
+        self.history.as_ref()
+    }
+
     pub(crate) fn explanation_store(&self) -> &dyn AgentExplanationStore {
         self.explanations.as_ref()
     }

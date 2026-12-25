@@ -184,6 +184,8 @@ async fn lists_exactly_the_thirty_five_tools_with_schemas_and_only_five_write() 
     let tools = listed["result"]["tools"].as_array().unwrap();
     let names: Vec<_> = tools.iter().map(|t| t["name"].as_str().unwrap()).collect();
     assert_eq!(names, TOOL_NAMES);
+    // Releases are named and deleted by hand only, never by an agent (ADR 0290).
+    assert!(names.iter().all(|name| !name.contains("release")));
     for tool in tools {
         assert_eq!(
             tool["annotations"]["readOnlyHint"],

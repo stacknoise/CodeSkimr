@@ -161,6 +161,7 @@ impl ExplainAgentPorts {
             limit: 0,
             offset: 0,
             changed_since: None,
+            hot_paths: &[],
         };
         Ok(Some(self.store.candidates(&query)?.counts.into()))
     }

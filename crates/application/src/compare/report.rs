@@ -95,6 +95,30 @@ pub struct ComparisonRequest {
 }
 
 impl CompareInput {
+    /// The plain comparison of the snapshots `(base, target)` and `more_targets`, without a filter
+    /// and in the default order; `None` takes the snapshot the input documents.
+    #[must_use]
+    pub fn between(
+        project: u64,
+        (base, target): (Option<u64>, Option<u64>),
+        more_targets: Vec<u64>,
+    ) -> Self {
+        Self {
+            project,
+            base,
+            target,
+            more_targets,
+            only_in_between: false,
+            only_from: None,
+            name: None,
+            cause: None,
+            kind: None,
+            public_only: false,
+            only_open: false,
+            sort: None,
+        }
+    }
+
     /// The request this input asks for, with or without the usages the difference hits.
     ///
     /// # Errors
