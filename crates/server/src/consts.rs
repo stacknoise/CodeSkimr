@@ -12,6 +12,8 @@ pub const EVENTS_PATH: &str = "/api/v1/events";
 pub const EXCHANGE_PATH: &str = "/api/v1/session/exchange";
 /// Path of the MCP endpoint (streamable HTTP, blueprint 10.4).
 pub const MCP_PATH: &str = "/mcp";
+/// Path of the MCP endpoint of one project (ADR 0295): the project is part of the address.
+pub const MCP_PROJECT_PATH: &str = "/mcp/{project}";
 /// Route that asks the server to open the console window of the level 2 confirmation. It is the
 /// one route that starts a process, and it lies outside the command registry (ADR 0071).
 pub const CONFIRM_WINDOW_PATH: &str = "/api/v1/level2/confirm-window";

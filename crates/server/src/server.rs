@@ -24,7 +24,7 @@ use crate::assets::Assets;
 use crate::commands::CommandApi;
 use crate::consts::{
     COMMAND_PATH, COMMANDS_PATH, CONFIRM_WINDOW_PATH, EVENTS_PATH, EXCHANGE_PATH,
-    MAX_EVENT_STREAMS, MCP_PATH, PAIR_PATH, UI_CONFIG_PATH,
+    MAX_EVENT_STREAMS, MCP_PATH, MCP_PROJECT_PATH, PAIR_PATH, UI_CONFIG_PATH,
 };
 use crate::editor_keys::EditorKeys;
 use crate::guard::{Guard, require_token, screen};
@@ -88,11 +88,16 @@ fn build_router(state: AppState, guard: Arc<Guard>, mcp: Option<MethodRouter<App
         .method_not_allowed_fallback(routes::wrong_method);
     if let Some(mcp) = mcp {
         // The last layer runs first: the token is checked before a byte of the body is read.
-        let checked = mcp
-            .layer(from_fn(routes::mcp_error_format))
-            .layer(from_fn(routes::bound_body))
-            .layer(from_fn_with_state(Arc::clone(&guard), require_token));
-        router = router.route(MCP_PATH, checked);
+        let checked = |route: MethodRouter<AppState>| {
+            route
+                .layer(from_fn(routes::mcp_error_format))
+                .layer(from_fn(routes::bound_body))
+                .layer(from_fn_with_state(Arc::clone(&guard), require_token))
+        };
+        router = router.route(MCP_PATH, checked(mcp.clone())).route(
+            MCP_PROJECT_PATH,
+            checked(mcp.layer(from_fn(routes::mcp_project))),
+        );
     }
     router
         .layer(from_fn_with_state(guard, screen))

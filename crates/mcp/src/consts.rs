@@ -158,6 +158,8 @@ pub const MIN_LIMIT: u32 = 1;
 
 /// Parameter of an error: the project id.
 pub const PARAM_PROJECT: &str = "project";
+/// What `MCP-101` says when a call on the address of one project names another project.
+pub const ARG_PROJECT_FIXED: &str = "project (the address of this endpoint fixes the project)";
 /// The argument that names the older state by branch, tag or commit.
 pub const PARAM_SINCE: &str = "since";
 /// The start of `since` that names a tag.

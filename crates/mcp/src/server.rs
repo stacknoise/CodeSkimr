@@ -22,7 +22,7 @@ use codeskimr_codes::i18n::{
     MCP_TOOL_WRITE_INSTRUCTION,
 };
 use codeskimr_codes::{Coded, ErrorCode};
-use codeskimr_domain::{Permission, Principal};
+use codeskimr_domain::{Permission, Principal, ProjectId};
 use codeskimr_i18n::Messages;
 use rmcp::ErrorData;
 use rmcp::ServerHandler;
@@ -47,19 +47,20 @@ use crate::args::{
     UsagesArgs, VerifyArgs, WriteInstructionArgs,
 };
 use crate::consts::{
-    ANSWER_REFRESH, ARG_REFRESH, EDIT_ARCHITECTURE_PERMISSION, PARAM_PROJECT, READ_TOOL_PERMISSION,
-    REFRESH_MODES, RESOURCE_MIME_TYPE, RESOURCE_TITLE_SEPARATOR, SCAN_TOOL_PERMISSION,
-    SCHEMA_DESCRIPTION, SCHEMA_ENUM, SCHEMA_PROPERTIES, SCHEMA_STRING, SCHEMA_TYPE, SERVER_NAME,
-    SERVER_VERSION, SYNC_EXPLANATIONS_PERMISSION, TEXT_LANGUAGE, TOOL_CHECK_CONVENTIONS,
-    TOOL_CHECK_RULES, TOOL_EDIT_ARCHITECTURE, TOOL_FIND_CONSTANTS, TOOL_FIND_COUPLING,
-    TOOL_FIND_PATH, TOOL_FIND_PATTERNS, TOOL_FIND_REACHABLE, TOOL_FIND_SIMILAR_CODE,
-    TOOL_FIND_SYNTAX_ERRORS, TOOL_FIND_TESTS, TOOL_FIND_UNUSED, TOOL_FIND_USAGES, TOOL_GET_ALERTS,
-    TOOL_GET_ARCHITECTURE, TOOL_GET_BRIDGES, TOOL_GET_CONTEXT, TOOL_GET_DEPENDENCIES,
-    TOOL_GET_DRIFT, TOOL_GET_HOTSPOTS, TOOL_GET_INSTRUCTION, TOOL_GET_INSTRUCTIONS,
-    TOOL_GET_PROJECT, TOOL_GET_REVIEW, TOOL_GET_SYMBOL, TOOL_IMPACT_OF_CHANGE, TOOL_IMPACT_OF_DIFF,
-    TOOL_LIST_ANNOTATIONS, TOOL_LIST_INSTRUCTIONS, TOOL_LIST_SNAPSHOTS, TOOL_PREVIEW_RENAME,
-    TOOL_RESCAN, TOOL_SEARCH_SYMBOLS, TOOL_SYNC_EXPLANATIONS, TOOL_VERIFY_CHANGE,
-    TOOL_WRITE_INSTRUCTION, WRITE_INSTRUCTION_PERMISSION,
+    ANSWER_REFRESH, ARG_PROJECT_FIXED, ARG_REFRESH, EDIT_ARCHITECTURE_PERMISSION, PARAM_PROJECT,
+    READ_TOOL_PERMISSION, REFRESH_MODES, RESOURCE_MIME_TYPE, RESOURCE_TITLE_SEPARATOR,
+    SCAN_TOOL_PERMISSION, SCHEMA_DESCRIPTION, SCHEMA_ENUM, SCHEMA_PROPERTIES, SCHEMA_STRING,
+    SCHEMA_TYPE, SERVER_NAME, SERVER_VERSION, SYNC_EXPLANATIONS_PERMISSION, TEXT_LANGUAGE,
+    TOOL_CHECK_CONVENTIONS, TOOL_CHECK_RULES, TOOL_EDIT_ARCHITECTURE, TOOL_FIND_CONSTANTS,
+    TOOL_FIND_COUPLING, TOOL_FIND_PATH, TOOL_FIND_PATTERNS, TOOL_FIND_REACHABLE,
+    TOOL_FIND_SIMILAR_CODE, TOOL_FIND_SYNTAX_ERRORS, TOOL_FIND_TESTS, TOOL_FIND_UNUSED,
+    TOOL_FIND_USAGES, TOOL_GET_ALERTS, TOOL_GET_ARCHITECTURE, TOOL_GET_BRIDGES, TOOL_GET_CONTEXT,
+    TOOL_GET_DEPENDENCIES, TOOL_GET_DRIFT, TOOL_GET_HOTSPOTS, TOOL_GET_INSTRUCTION,
+    TOOL_GET_INSTRUCTIONS, TOOL_GET_PROJECT, TOOL_GET_REVIEW, TOOL_GET_SYMBOL,
+    TOOL_IMPACT_OF_CHANGE, TOOL_IMPACT_OF_DIFF, TOOL_LIST_ANNOTATIONS, TOOL_LIST_INSTRUCTIONS,
+    TOOL_LIST_SNAPSHOTS, TOOL_PREVIEW_RENAME, TOOL_RESCAN, TOOL_SEARCH_SYMBOLS,
+    TOOL_SYNC_EXPLANATIONS, TOOL_VERIFY_CHANGE, TOOL_WRITE_INSTRUCTION,
+    WRITE_INSTRUCTION_PERMISSION,
 };
 use crate::drain::Running;
 use crate::error::McpError;
@@ -350,6 +351,55 @@ fn required_permission(name: &str) -> Permission {
     }
 }
 
+/// The project that the address fixes, and whether the tool takes a `project` argument.
+#[derive(Clone, Copy)]
+struct Bound {
+    project: u64,
+    takes_project: bool,
+}
+
+/// Binds a call to the project of the address (`/mcp/<project>`): the argument `project` is set
+/// to it, and another project in the argument is refused (ADR 0295). A tool whose arguments have
+/// no `project` is left as it is. It runs after the check of the right (ADR 0044).
+fn bind_project(
+    arguments: Option<JsonObject>,
+    bound: Option<Bound>,
+) -> Result<Option<JsonObject>, McpError> {
+    let Some(Bound {
+        project,
+        takes_project: true,
+    }) = bound
+    else {
+        return Ok(arguments);
+    };
+    let mut given = arguments.unwrap_or_default();
+    match given.get(PARAM_PROJECT) {
+        None | Some(Value::Null) => {}
+        Some(value) if value.as_u64() == Some(project) => {}
+        Some(_) => return Err(McpError::ArgumentsInvalid(ARG_PROJECT_FIXED.to_owned())),
+    }
+    given.insert(PARAM_PROJECT.to_owned(), Value::from(project));
+    Ok(Some(given))
+}
+
+/// The project that the address of the request fixes (`/mcp/<project>`), if it does: the web
+/// server puts it in the extensions of the request, and the transport keeps them (ADR 0295).
+fn bound_project(context: &RequestContext<RoleServer>) -> Option<u64> {
+    context
+        .extensions
+        .get::<http::request::Parts>()
+        .and_then(|parts| parts.extensions.get::<ProjectId>())
+        .map(|project| project.get())
+}
+
+impl McpServer {
+    /// The one project this connection may see: the project of the address, or the project of the
+    /// server (`codeskimr mcp --project`); `None` for a server over all projects (ADR 0295).
+    fn only_project(&self, context: &RequestContext<RoleServer>) -> Option<u64> {
+        bound_project(context).or(self.tools.default_project_id())
+    }
+}
+
 /// The answer for a tool that does not exist or that the caller may not run (ADR 0044).
 fn unknown_tool() -> McpError {
     McpError::from(CodedError::new(ErrorCode::CommandNotFound))
@@ -440,10 +490,23 @@ impl McpServer {
             .is_none_or(|observed| observed.state().allows(observed.transport))
     }
 
+    /// The arguments of a call without what the server itself takes out of them: the project of
+    /// the address is bound, then the refresh mode and the shape of the answer are taken.
+    fn prepared(
+        name: &str,
+        arguments: Option<JsonObject>,
+        bound: Option<Bound>,
+    ) -> Result<(Option<JsonObject>, RefreshMode, shape::Shape), McpError> {
+        let arguments = bind_project(arguments, bound)?;
+        let (arguments, mode) = take_refresh(name, arguments)?;
+        let (arguments, shaped) = shape::take(name, arguments)?;
+        Ok((arguments, mode, shaped))
+    }
+
     /// Runs one tool. A failing tool is an answer with `is_error`, not a protocol error.
     fn run(
         tools: &Tools,
-        (principal, client): (Principal, &str),
+        (principal, client, bound): (Principal, &str, Option<Bound>),
         name: &str,
         arguments: Option<JsonObject>,
     ) -> CallToolResult {
@@ -453,11 +516,7 @@ impl McpServer {
         if access::require(&principal, required_permission(name)).is_err() {
             return failure(&unknown_tool());
         }
-        let (arguments, mode) = match take_refresh(name, arguments) {
-            Ok(taken) => taken,
-            Err(error) => return failure(&error),
-        };
-        let (arguments, shaped) = match shape::take(name, arguments) {
+        let (arguments, mode, shaped) = match Self::prepared(name, arguments, bound) {
             Ok(taken) => taken,
             Err(error) => return failure(&error),
         };
@@ -467,7 +526,10 @@ impl McpServer {
             .and_then(Value::as_u64);
         // The switches of the app and of the project the call names (ADR 0295): a tool that is off
         // answers like a tool that does not exist.
-        if tools.tools_off_for(project, false).contains(name) {
+        if tools
+            .tools_off_for((project, bound.map(|fixed| fixed.project)), false)
+            .contains(name)
+        {
             return failure(&unknown_tool());
         }
         // A failing refresh is no failure of the tool: a missing project fails the tool itself.
@@ -609,7 +671,8 @@ impl McpServer {
             .as_ref()
             .and_then(|observed| Pending::begin_read(observed, observed.state(), context, &uri));
         let read = if self.switched_on() {
-            self.read_text(uri.clone()).await?
+            self.read_text(uri.clone(), self.only_project(context))
+                .await?
         } else {
             Err(McpError::SwitchedOff)
         };
@@ -630,13 +693,21 @@ impl McpServer {
     }
 
     /// The text of one resource, read on a blocking thread.
-    async fn read_text(&self, uri: String) -> Result<Result<String, McpError>, ErrorData> {
+    async fn read_text(
+        &self,
+        uri: String,
+        only: Option<u64>,
+    ) -> Result<Result<String, McpError>, ErrorData> {
         let tools = Arc::clone(&self.tools);
         let principal = self.principal;
         tokio::task::spawn_blocking(move || {
             // The right comes first and a denial answers like an unknown resource (ADR 0044).
             access::require(&principal, READ_TOOL_PERMISSION).map_err(|_| unknown_tool())?;
             let (project, kind) = resources::parse(&uri).ok_or_else(unknown_tool)?;
+            // A connection of one project sees the resources of that project only (ADR 0295).
+            if only.is_some_and(|id| id != project) {
+                return Err(unknown_tool());
+            }
             tools
                 .read_resource(&principal, project, kind)
                 .map(|value| value.to_string())
@@ -666,13 +737,14 @@ impl McpServer {
     }
 
     /// The resources of every project the caller may see.
-    fn resource_entries(&self) -> Result<Vec<Resource>, ErrorData> {
+    fn resource_entries(&self, only: Option<u64>) -> Result<Vec<Resource>, ErrorData> {
         let projects = self
             .tools
             .resource_projects(&self.principal)
             .map_err(|error| resource_failure(&error))?;
         Ok(projects
             .iter()
+            .filter(|project| only.is_none_or(|id| id == project.id))
             .flat_map(|project| {
                 self.resource_texts.iter().map(move |(kind, text)| {
                     let title = [project.name.as_str(), kind.name()].join(RESOURCE_TITLE_SEPARATOR);
@@ -685,11 +757,27 @@ impl McpServer {
             .collect())
     }
 
+    /// The project of the address and whether the tool takes a `project` argument at all.
+    fn bound_for(&self, name: &str, bound: Option<u64>) -> Option<Bound> {
+        let project = bound?;
+        let takes_project = self
+            .definitions
+            .iter()
+            .find(|tool| tool.name == name)
+            .and_then(|tool| tool.input_schema.get(SCHEMA_PROPERTIES))
+            .and_then(Value::as_object)
+            .is_some_and(|properties| properties.contains_key(PARAM_PROJECT));
+        Some(Bound {
+            project,
+            takes_project,
+        })
+    }
+
     /// Runs the call on a blocking thread, so a slow query never stalls the protocol loop.
     async fn run_blocking(
         &self,
         request: CallToolRequestParams,
-        client: String,
+        (client, bound): (String, Option<u64>),
     ) -> Result<Outcome, ErrorData> {
         if !self.profile.offers(&request.name) {
             return Ok(Outcome {
@@ -697,13 +785,15 @@ impl McpServer {
                 code: Some(ErrorCode::CommandNotFound),
             });
         }
+        let bound = self.bound_for(&request.name, bound);
         let tools = Arc::clone(&self.tools);
         let principal = self.principal;
+        let name = request.name.clone();
         let result = tokio::task::spawn_blocking(move || {
             Self::run(
                 &tools,
-                (principal, &client),
-                &request.name,
+                (principal, &client, bound),
+                &name,
                 request.arguments,
             )
         })
@@ -736,15 +826,17 @@ impl ServerHandler for McpServer {
     fn list_tools(
         &self,
         _request: Option<PaginatedRequestParams>,
-        _context: RequestContext<RoleServer>,
+        context: RequestContext<RoleServer>,
     ) -> impl Future<Output = Result<ListToolsResult, ErrorData>> + Send + '_ {
         // Only the tools the caller may run, so the list is no oracle either (ADR 0044).
         let tools = Arc::clone(&self.tools);
+        let bound = bound_project(&context);
         async move {
             // The settings are read from the database: off the thread of the protocol.
-            let switched_off = tokio::task::spawn_blocking(move || tools.tools_off_for(None, true))
-                .await
-                .unwrap_or_else(|_| crate::tools::nothing_but_the_rules());
+            let switched_off =
+                tokio::task::spawn_blocking(move || tools.tools_off_for((None, bound), true))
+                    .await
+                    .unwrap_or_else(|_| crate::tools::nothing_but_the_rules());
             let tools = self
                 .definitions
                 .iter()
@@ -765,11 +857,11 @@ impl ServerHandler for McpServer {
     fn list_resources(
         &self,
         _request: Option<PaginatedRequestParams>,
-        _context: RequestContext<RoleServer>,
+        context: RequestContext<RoleServer>,
     ) -> impl Future<Output = Result<ListResourcesResult, ErrorData>> + Send + '_ {
         // Nothing while the switch is off or without the right to read, like the tool list.
         let listed = if self.resources_allowed() {
-            self.resource_entries()
+            self.resource_entries(self.only_project(&context))
         } else {
             Ok(Vec::new())
         };
@@ -855,6 +947,7 @@ impl ServerHandler for McpServer {
         context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
         let _running = self.running.begin();
+        let bound = bound_project(&context);
         let pending = self.observed.as_ref().and_then(|observed| {
             let arguments = request.arguments.as_ref();
             Pending::begin(
@@ -863,10 +956,11 @@ impl ServerHandler for McpServer {
                 &context,
                 (&request.name, arguments),
             )
-            .map(|pending| pending.with_default_project(self.tools.default_project_id()))
+            .map(|pending| pending.with_default_project(bound.or(self.tools.default_project_id())))
         });
         let outcome = if self.switched_on() {
-            self.run_blocking(request, client_name(&context)).await?
+            self.run_blocking(request, (client_name(&context), bound))
+                .await?
         } else {
             Outcome {
                 result: failure(&McpError::SwitchedOff),

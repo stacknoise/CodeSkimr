@@ -605,6 +605,22 @@ async fn a_resource_that_does_not_exist_is_refused() {
             json!({ "uri": "codeskimr://9/errors" }),
         )
         .await;
+    // A server of one project (ADR 0295) does not show another project: as unknown as any URI.
+    assert_eq!(unknown_project["error"]["data"]["code"], "API-201");
+}
+
+#[tokio::test]
+async fn a_server_over_all_projects_says_which_project_is_not_registered() {
+    let switches =
+        Arc::new(codeskimr_application::mcp_tools::memory::MemoryToolSwitches::default());
+    let mut client = server_over(common::tools_switched_unscoped(switches)).await;
+    let unknown_project = client
+        .call(
+            2,
+            "resources/read",
+            json!({ "uri": "codeskimr://9/errors" }),
+        )
+        .await;
     assert_eq!(unknown_project["error"]["data"]["code"], "MCP-201");
 }
 
@@ -862,7 +878,7 @@ async fn a_read_of_a_resource_is_written_to_the_log_without_its_uri_or_document(
     assert_eq!(calls[0].response_bytes, document.to_string().len() as u64);
     assert_eq!(calls[0].params, None);
     assert_eq!(calls[0].symbol, None);
-    assert_eq!(calls[1].code, Some(ErrorCode::ProjectNotRegistered));
+    assert_eq!(calls[1].code, Some(ErrorCode::CommandNotFound));
 }
 
 #[tokio::test]
