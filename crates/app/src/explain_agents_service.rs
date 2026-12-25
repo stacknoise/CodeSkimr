@@ -5,7 +5,11 @@ use std::sync::Arc;
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::Registry;
-use codeskimr_screens::explain_agents::ExplainAgentPorts;
+use codeskimr_screens::explain_agents::{
+    ExplainAgentDelete, ExplainAgentGet, ExplainAgentPorts, ExplainAgentSettingsGet,
+    ExplainAgentSettingsSet,
+};
+use codeskimr_server::CommandApi;
 use codeskimr_storage::SqliteStore;
 
 /// Registers the four commands over the catalog.
@@ -21,4 +25,17 @@ pub fn register(registry: &mut Registry, store: &Arc<SqliteStore>) -> Result<(),
         index: store.clone(),
     };
     codeskimr_screens::register_explain_agents(registry, ports)
+}
+
+/// Offers the four commands to the user interface.
+///
+/// # Errors
+///
+/// A coded error if the API refuses a command.
+pub fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
+    api.expose::<ExplainAgentSettingsGet>()?;
+    api.expose::<ExplainAgentSettingsSet>()?;
+    api.expose::<ExplainAgentGet>()?;
+    api.expose::<ExplainAgentDelete>()?;
+    Ok(())
 }
