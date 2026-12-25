@@ -304,7 +304,11 @@ Ist der Git-Verlauf für das Projekt eingeschaltet und gelesen ([Projekte und Sc
 
 ![Der Abschnitt „Git-Verlauf“ im Seitenpanel des Explorers](../../screenshots/git-history/git-history-symbol-petrol.png)
 
+![Der Bildschirm „Alle Commits“ mit jedem Commit des Symbols](../../screenshots/git-history/git-history-all-commits-petrol.png)
+
 ![Der Bildschirm „Tickets“ mit den Commits der gewählten Nummer](../../screenshots/git-history/git-history-tickets-petrol.png)
+
+![Der Bildschirm „Tickets“ mit dem Panel „Symbol“ zu einem Symbol von Ticket 12](../../screenshots/git-history/git-history-ticket-symbols-petrol.png)
 
 ### Was Sie ablesen können
 

@@ -304,7 +304,11 @@ Open a type in the explorer. If the history is on, the table of the members has 
 
 ![The section "Git history" in the side panel of the explorer](../../screenshots/git-history/git-history-symbol-petrol.png)
 
+![The screen "All commits" with every commit of the symbol](../../screenshots/git-history/git-history-all-commits-petrol.png)
+
 ![The screen "Tickets" with the commits of the chosen number](../../screenshots/git-history/git-history-tickets-petrol.png)
+
+![The screen "Tickets" with the panel of a symbol of ticket 12](../../screenshots/git-history/git-history-ticket-symbols-petrol.png)
 
 ### What you can read
 
