@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from "@solidjs/testing-library";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { answer, fetchMock, openStatsTab, useStatsSession } from "../../tests/statsKit";
 import { refreshJobs, resetJobs, type JobInfo } from "../scan/jobs";
 import { busTone } from "./KnowledgeView";
@@ -120,6 +120,8 @@ function loads(): number {
 }
 
 describe("the reading of the knowledge distribution as a background process", () => {
+  afterEach(resetJobs);
+
   it("greys the button while it runs and loads the answer again when it ends", async () => {
     let jobs: JobInfo[] = [];
     await openStatsTab(/Knowledge distribution/, {
@@ -138,7 +140,6 @@ describe("the reading of the knowledge distribution as a background process", ()
     await refreshJobs();
     await waitFor(() => expect(loads()).toBeGreaterThan(running));
     expect(await screen.findByRole("button", { name: "Read again" })).toBeTruthy();
-    resetJobs();
   });
 });
 
