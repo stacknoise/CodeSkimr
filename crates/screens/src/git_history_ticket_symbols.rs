@@ -80,6 +80,20 @@ fn by_file(entries: &[StoredTicketRanges]) -> FileEntries<'_> {
     files
 }
 
+/// The files to look up, at most `max`: those that more commits of the ticket changed come first
+/// (equal counts by path), so the cut keeps the busiest files and not the first in the alphabet.
+/// The flag says that files were left out.
+fn busiest_files(
+    files: FileEntries<'_>,
+    max: usize,
+) -> (Vec<(&str, Vec<&StoredTicketRanges>)>, bool) {
+    let mut ordered: Vec<_> = files.into_iter().collect();
+    let cut = ordered.len() > max;
+    ordered.sort_by(|a, b| b.1.len().cmp(&a.1.len()).then_with(|| a.0.cmp(b.0)));
+    ordered.truncate(max);
+    (ordered, cut)
+}
+
 /// The lines of a symbol in the newest scan, counted from one.
 fn lines_of(symbol: &Symbol) -> (u32, u32) {
     (
@@ -137,10 +151,9 @@ impl GitHistoryTicketSymbols {
         let Some(snapshot) = self.ports.index.latest_snapshot(project)? else {
             return Ok(None);
         };
-        let files = by_file(entries);
-        let mut more = files.len() > GIT_TICKET_FILES_MAX;
+        let (files, mut more) = busiest_files(by_file(entries), GIT_TICKET_FILES_MAX);
         let mut found = Vec::new();
-        for (path, file_entries) in files.into_iter().take(GIT_TICKET_FILES_MAX) {
+        for (path, file_entries) in files {
             let Ok(relative) = RelativePath::new(path) else {
                 continue;
             };
@@ -206,3 +219,7 @@ fn answer(
         more,
     }
 }
+
+#[cfg(test)]
+#[path = "git_history_ticket_symbols_tests.rs"]
+mod tests;
