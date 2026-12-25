@@ -2,7 +2,9 @@
 //! Nothing here belongs to a snapshot, so scans and the retention of snapshots leave it alone.
 
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{FileHashes, ItemChange, NewReview, ReviewDetail, ReviewStore};
+use codeskimr_application::ports::{
+    FileHashes, ItemChange, NewReview, ReviewDetail, ReviewStore, ScopeChange,
+};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     AnnotationTarget, Author, ContentHash, ItemState, ItemTarget, Loc, ProjectId, QualifiedName,
@@ -236,6 +238,16 @@ fn require_scope(scope: &ReviewScope) -> StorageResult<()> {
     Ok(())
 }
 
+/// The target snapshots of a scope as the column holds them.
+fn target_ids(scope: &ReviewScope) -> String {
+    scope
+        .targets
+        .iter()
+        .map(|snapshot| snapshot.get().to_string())
+        .collect::<Vec<_>>()
+        .join(&TARGET_IDS_SEPARATOR.to_string())
+}
+
 fn insert_review(conn: &Connection, new: &NewReview) -> StorageResult<ReviewId> {
     require_scope(&new.scope)?;
     let project = column_int(new.project.get())?;
@@ -247,13 +259,7 @@ fn insert_review(conn: &Connection, new: &NewReview) -> StorageResult<ReviewId> 
     if taken > 0 {
         return Err(StorageError::ReviewRule(ErrorCode::ReviewNameTaken));
     }
-    let targets = new
-        .scope
-        .targets
-        .iter()
-        .map(|snapshot| snapshot.get().to_string())
-        .collect::<Vec<_>>()
-        .join(&TARGET_IDS_SEPARATOR.to_string());
+    let targets = target_ids(&new.scope);
     conn.execute(
         sql::REVIEW_INSERT,
         params![
@@ -354,6 +360,33 @@ impl ReviewStore for ProjectDb {
             load_project(tx, project)?;
             find_review(tx, project, id)?;
             set_item(tx, id, change)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn change_scope(
+        &self,
+        project: ProjectId,
+        id: ReviewId,
+        change: &ScopeChange,
+    ) -> Result<ReviewDetail, CodedError> {
+        self.write(|tx| {
+            load_project(tx, project)?;
+            find_review(tx, project, id)?;
+            require_scope(&change.scope)?;
+            tx.execute(
+                sql::REVIEW_SCOPE_SET,
+                params![
+                    column_int(change.scope.base.get())?,
+                    target_ids(&change.scope),
+                    change.scope.base_label,
+                    change.scope.target_label,
+                    change.now.0,
+                    column_int(id.get())?,
+                ],
+            )?;
+            insert_items(tx, id, &change.items)?;
+            detail_of(tx, project, id)
         })
         .map_err(CodedError::from)
     }

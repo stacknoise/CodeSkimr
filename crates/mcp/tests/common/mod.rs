@@ -2653,6 +2653,15 @@ impl codeskimr_application::ports::ReviewStore for FakeReviews {
         Ok(())
     }
 
+    fn change_scope(
+        &self,
+        _: ProjectId,
+        _: codeskimr_domain::ReviewId,
+        _: &codeskimr_application::ports::ScopeChange,
+    ) -> Result<codeskimr_application::ports::ReviewDetail, CodedError> {
+        Ok(self.0.clone())
+    }
+
     fn delete_review(&self, _: ProjectId, _: codeskimr_domain::ReviewId) -> Result<(), CodedError> {
         Ok(())
     }

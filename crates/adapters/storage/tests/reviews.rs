@@ -4,7 +4,9 @@
 #[cfg(test)]
 mod common;
 
-use codeskimr_application::ports::{ItemChange, NewReview, RetentionStore, ReviewStore};
+use codeskimr_application::ports::{
+    ItemChange, NewReview, RetentionStore, ReviewStore, ScopeChange,
+};
 use codeskimr_domain::{
     AnnotationTarget, Author, ContentHash, Freshness, ItemState, ItemTarget, Loc, ProjectId,
     QualifiedName, RelativePath, ReviewId, ReviewName, ReviewScope, Seen, SnapshotId,
@@ -184,6 +186,76 @@ fn a_scope_needs_a_target_that_is_newer_than_the_base() {
         assert_eq!(code_of(&err), "RVW-101");
     }
     assert_eq!(store.reviews(project()).unwrap(), Vec::new());
+}
+
+#[cfg(test)]
+fn wider(items: Vec<ItemTarget>) -> ScopeChange {
+    ScopeChange {
+        scope: ReviewScope {
+            base: SnapshotId::new(10),
+            targets: vec![SnapshotId::new(20), SnapshotId::new(30)],
+            base_label: None,
+            target_label: Some("v3".to_owned()),
+        },
+        items,
+        now: Timestamp(NOW + 120),
+    }
+}
+
+#[test]
+fn a_new_scope_adds_open_items_and_keeps_every_tick_and_every_item() {
+    let store = fresh();
+    let kept = method("Shop.Price.Round", &["decimal"]);
+    let dropped = method("Shop.Price.Old", &[]);
+    let made = store
+        .create_review(&new_review("Scope", vec![kept.clone(), dropped.clone()]))
+        .unwrap();
+    let id = made.review.id;
+    store
+        .change_item(project(), id, &tick(dropped.clone(), None))
+        .unwrap();
+    let added = method("Shop.Price.New", &[]);
+    let read = store
+        .change_scope(project(), id, &wider(vec![kept.clone(), added.clone()]))
+        .unwrap();
+    assert_eq!(read.review.scope.targets.len(), 2);
+    assert_eq!(read.review.scope.base_label, None);
+    assert_eq!(read.review.scope.target_label.as_deref(), Some("v3"));
+    assert_eq!(read.review.updated, Timestamp(NOW + 120));
+    let items: Vec<_> = read
+        .items
+        .iter()
+        .map(|item| (item.target.clone(), item.state))
+        .collect();
+    assert_eq!(
+        items,
+        vec![
+            (kept, ItemState::Open),
+            (dropped, ItemState::Checked),
+            (added, ItemState::Open)
+        ]
+    );
+}
+
+#[test]
+fn a_new_scope_needs_a_target_and_a_review_that_exists() {
+    let store = fresh();
+    let id = store
+        .create_review(&new_review("Scope", vec![]))
+        .unwrap()
+        .review
+        .id;
+    let mut bad = wider(vec![]);
+    bad.scope.targets = vec![SnapshotId::new(10)];
+    let err = store.change_scope(project(), id, &bad).unwrap_err();
+    assert_eq!(code_of(&err), "RVW-101");
+    let err = store
+        .change_scope(project(), ReviewId::new(99), &wider(vec![]))
+        .unwrap_err();
+    assert_eq!(code_of(&err), "RVW-201");
+    // The scope of the review is as it was after the refused change.
+    let read = store.review(project(), id).unwrap();
+    assert_eq!(read.review.scope.targets, vec![SnapshotId::new(20)]);
 }
 
 #[test]
