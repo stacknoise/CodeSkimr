@@ -391,6 +391,16 @@ export async function selectType(
   await loadSymbol(project, id);
 }
 
+/** Takes the selection away and shows the overview again. Open rows, filter, cursor and scroll
+ * position stay as they are. */
+export function showOverview(): void {
+  setSelectedType(null);
+  setSelectedMember(null);
+  setFromTable(false);
+  setMarkedLine(null);
+  setSymbolFailure(null);
+}
+
 /** Moves the selection to the previous (`-1`) or next (`1`) member of the shown type, in the order
  * of the member table; with no member selected it starts at the first or the last one. A nested
  * type is not a member of the source and is skipped. Stops at the ends. */

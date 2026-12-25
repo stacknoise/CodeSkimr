@@ -34,6 +34,8 @@ explorer-namespace-root = (root)
 explorer-group-fields = Properties & fields
 explorer-group-methods = Methods
 explorer-overview-title = Overview
+explorer-overview-entry = Overview
+explorer-overview-entry-tip = Clear the selection and show the overview of the project
 explorer-overview-counts =
     { $layers ->
         [one] { NUMBER($layers) } layer

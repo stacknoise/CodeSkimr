@@ -23,6 +23,7 @@ import {
   currentType,
   explorerMarks,
   setTreeFilter,
+  showOverview,
   setTreeScroll,
   treeFilter,
   treeScroll,
@@ -32,7 +33,7 @@ import { PIXEL_UNIT } from "../../shared/table/consts";
 import { Splitter } from "../../shared/layout/Splitter";
 import { ORIENTATION, SIDE } from "../../shared/layout/consts";
 import { languageName } from "../projects/format";
-import { Button } from "../../shared/ui/Button";
+import { BareButton, Button } from "../../shared/ui/Button";
 import { LANGUAGE_SHORT, TREE_COUNT_VAR, TREE_LANGUAGES_VAR } from "./consts";
 import { isBelow } from "./liveOutline";
 import { LanguageChip } from "../../shared/ui/LanguageChip";
@@ -254,6 +255,22 @@ function Tools(props: { onReveal: () => void }) {
   );
 }
 
+/** The fixed entry above the tree: it takes the selection away and shows the overview. It is the
+ * highlighted one while nothing is selected. */
+function OverviewEntry() {
+  const here = () => currentType() === null;
+  return (
+    <BareButton
+      class={cx(styles.overviewEntry, here() && styles.selected)}
+      title={t(I18N_KEYS.EXPLORER_OVERVIEW_ENTRY_TIP)}
+      aria-current={here() ? TRUE : undefined}
+      onClick={showOverview}
+    >
+      {t(I18N_KEYS.EXPLORER_OVERVIEW_ENTRY)}
+    </BareButton>
+  );
+}
+
 /** The head of the two columns at the right edge. Each handle changes the width of the column on
  * its right (a double click goes back to the first width); the widths are remembered. */
 function ColumnHead() {
@@ -321,6 +338,7 @@ export function TreePane(props: {
       aria-label={t(I18N_KEYS.EXPLORER_STRUCTURE_LABEL)}
     >
       <Tools onReveal={props.actions.onReveal} />
+      <OverviewEntry />
       <Show when={props.note}>{(note) => <p class={styles.note}>{note()}</p>}</Show>
       <ColumnHead />
       <div

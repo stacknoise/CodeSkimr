@@ -2033,6 +2033,8 @@ export const I18N_KEYS = {
   EXPLORER_GROUP_FIELDS: "explorer-group-fields",
   EXPLORER_GROUP_METHODS: "explorer-group-methods",
   EXPLORER_OVERVIEW_TITLE: "explorer-overview-title",
+  EXPLORER_OVERVIEW_ENTRY: "explorer-overview-entry",
+  EXPLORER_OVERVIEW_ENTRY_TIP: "explorer-overview-entry-tip",
   EXPLORER_OVERVIEW_COUNTS: "explorer-overview-counts",
   EXPLORER_OVERVIEW_HINT: "explorer-overview-hint",
   EXPLORER_NO_PROJECT_TITLE: "explorer-no-project-title",
