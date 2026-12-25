@@ -76,3 +76,18 @@ export const SCOPE_GROUP = "review-scope";
 export const REVIEW_STAND = { again: "again", done: "done", open: "open" } as const;
 /** One of the states in `REVIEW_STAND`. */
 export type ReviewStand = (typeof REVIEW_STAND)[keyof typeof REVIEW_STAND];
+/** The kinds of row of the code difference, by the word the answer uses. */
+export const CODE_ROW = {
+  equal: "equal",
+  removed: "removed",
+  added: "added",
+  changed: "changed",
+} as const;
+/** The marks in front of a line of the code difference. */
+export const CODE_MARK = { equal: " ", removed: "-", added: "+" } as const;
+/** The reasons why the code cannot be shown, by the word the answer uses, with their texts. */
+export const CODE_REASONS: Record<string, MessageKey> = {
+  not_git: I18N_KEYS.CHANGE_REVIEW_CODE_NOT_GIT,
+  no_commit: I18N_KEYS.CHANGE_REVIEW_CODE_NO_COMMIT,
+  no_code: I18N_KEYS.CHANGE_REVIEW_CODE_NO_CODE,
+};
