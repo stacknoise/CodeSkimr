@@ -87,8 +87,8 @@ fn item_line(item: &ReviewItem) -> ItemLine {
 }
 
 impl Tools {
-    /// Lists the items of a review that are still to look at, the ones that need the most
-    /// attention first, or the reviews of the project with their progress.
+    /// Lists the items of a review that are still to look at, in the order of the
+    /// review, or the reviews of the project with their progress.
     ///
     /// # Errors
     /// `AUTH-401` if the principal may not read, `MCP-201` and `MCP-203` for the project,
