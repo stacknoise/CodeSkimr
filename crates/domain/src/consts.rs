@@ -671,6 +671,21 @@ pub const ARCHITECTURE_WRITE_STRENGTHEN: &str = "strengthen";
 /// Label of `ArchitectureWrite::Full`.
 pub const ARCHITECTURE_WRITE_FULL: &str = "full";
 
+/// Label of `ToolGroup::SearchRead`.
+pub const TOOL_GROUP_SEARCH_READ: &str = "search_read";
+/// Label of `ToolGroup::CheckScan`.
+pub const TOOL_GROUP_CHECK_SCAN: &str = "check_scan";
+/// Label of `ToolGroup::ReviewChanges`.
+pub const TOOL_GROUP_REVIEW_CHANGES: &str = "review_changes";
+/// Label of `ToolGroup::Releases`.
+pub const TOOL_GROUP_RELEASES: &str = "releases";
+/// Label of `ToolGroup::WriteArchitecture`.
+pub const TOOL_GROUP_WRITE_ARCHITECTURE: &str = "write_architecture";
+/// Label of `ToolGroup::WriteInstructions`.
+pub const TOOL_GROUP_WRITE_INSTRUCTIONS: &str = "write_instructions";
+/// Label of `ToolGroup::WriteExplanations`.
+pub const TOOL_GROUP_WRITE_EXPLANATIONS: &str = "write_explanations";
+
 /// Label of `Trust::Approved`.
 pub const TRUST_APPROVED: &str = "approved";
 /// Label of `Trust::UnreviewedOwn`.

@@ -323,6 +323,16 @@ pub const INSTRUCTION_STATE_SET: &str =
 pub const INSTRUCTION_STATE_DELETE_PROJECT: &str =
     "DELETE FROM instruction_state WHERE project = ?1";
 
+/// The start of the key of a switch of an MCP tool, in `mcp_state` (app) and `instruction_state`
+/// (project) (ADR 0295).
+pub const TOOL_SWITCH_KEY_PREFIX: &str = "tool:";
+/// The switches of the tools of a project: project, prefix.
+pub const TOOL_SWITCH_PROJECT_LIST: &str = "SELECT key, value FROM instruction_state \
+    WHERE project = ?1 AND substr(key, 1, length(?2)) = ?2";
+/// Takes the switches of the tools of a project away: project, prefix.
+pub const TOOL_SWITCH_PROJECT_RESET: &str = "DELETE FROM instruction_state \
+    WHERE project = ?1 AND substr(key, 1, length(?2)) = ?2";
+
 /// Name of the thread that deletes hidden snapshots (ADR 0179).
 pub const SWEEP_THREAD_NAME: &str = "codeskimr-sweep";
 /// The name that the debug output of the observer of the sweeps shows.
