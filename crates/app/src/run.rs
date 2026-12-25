@@ -18,7 +18,7 @@ use codeskimr_cli::{
     serve_started, start_keep_open, start_tray, tray_labels, watch_started, watch_updated,
 };
 use codeskimr_codes::i18n::{CLI_CREDENTIAL_UNUSABLE_HINT, CLI_CREDENTIALS_HINT};
-use codeskimr_codes::{Coded, ErrorCode};
+use codeskimr_codes::{Coded, ErrorCode, ErrorDetail};
 use codeskimr_i18n::Messages;
 use codeskimr_secrets::CoreDumps;
 use codeskimr_secrets::Prompt;
@@ -44,6 +44,8 @@ use crate::{
 struct Failure {
     code: ErrorCode,
     detail: Option<String>,
+    /// The details that the error carries (ADR 0296); the message names them when it can.
+    details: Vec<ErrorDetail>,
     /// The failure was already shown to the user (in a window that closes right after), so
     /// `report` only turns it into the exit status.
     shown: bool,
@@ -54,6 +56,7 @@ impl From<CodedError> for Failure {
         Self {
             code: error.code(),
             detail: None,
+            details: error.details(),
             shown: false,
         }
     }
@@ -68,6 +71,7 @@ impl From<CliError> for Failure {
         Self {
             code: error.code(),
             detail,
+            details: Vec::new(),
             shown: false,
         }
     }
@@ -374,7 +378,7 @@ fn finish_window(
 ) -> Result<Outcome, Failure> {
     let text = match &line {
         Ok(text) => text.clone(),
-        Err(failure) => error_line(messages, language, failure.code)
+        Err(failure) => error_line(messages, language, failure.code, &failure.details)
             .unwrap_or_else(|_| failure.code.id().to_owned()),
     };
     console.say(&text);
@@ -555,6 +559,7 @@ fn run_query(
             Err(Failure {
                 code: failure.code(),
                 detail: None,
+                details: failure.details(),
                 shown: json,
             })
         }
@@ -699,7 +704,7 @@ fn report(messages: &Messages, language: &str, failure: &Failure) -> ExitCode {
     if failure.shown {
         return ExitCode::from(exit_status(failure.code));
     }
-    let Ok(line) = error_line(messages, language, failure.code) else {
+    let Ok(line) = error_line(messages, language, failure.code, &failure.details) else {
         return report_plain(failure.code);
     };
     write_err(&line);
@@ -756,6 +761,7 @@ fn source_failure(error: SourceError, messages: &Messages, language: &str) -> Fa
     Failure {
         code: CodedError::from(error).code(),
         detail,
+        details: Vec::new(),
         shown: false,
     }
 }

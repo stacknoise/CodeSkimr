@@ -13,6 +13,7 @@ error-APP-301 = Another CodeSkimr instance is using this workspace and connectin
 error-APP-901 = An unexpected internal error occurred.
 error-APP-601 = The browser could not be started.
 error-CFG-101 = A configuration value is out of range or has the wrong type.
+    .with-details = The namespace `{ $namespace }` is listed by the layers `{ $layer }` and `{ $other_layer }`. A namespace may belong to one layer only.
 error-CFG-102 = A configuration file is not valid TOML.
 error-CFG-103 = A configuration file or flag sets a setting that does not exist.
 error-CFG-104 = The file `.codeskimr.toml` in the project folder could not be written. Check that the folder is writable.

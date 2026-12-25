@@ -2,11 +2,12 @@
 
 use std::collections::BTreeMap;
 
+use codeskimr_codes::ErrorDetail;
 use fluent_bundle::concurrent::FluentBundle;
 use fluent_bundle::{FluentArgs, FluentResource};
 use unic_langid::LanguageIdentifier;
 
-use crate::consts::DEFAULT_LANGUAGE;
+use crate::consts::{DEFAULT_LANGUAGE, WITH_DETAILS_ATTRIBUTE};
 use crate::error::I18nError;
 
 include!(concat!(env!("OUT_DIR"), "/embedded.rs"));
@@ -43,6 +44,19 @@ fn render(bundle: &Bundle, key: &str, args: Option<&FluentArgs>) -> Option<Strin
     Some(
         bundle
             .format_pattern(pattern, args, &mut recovered)
+            .into_owned(),
+    )
+}
+
+/// Renders the attribute `with-details` of `key`, or `None` when the message has none.
+fn render_with_details(bundle: &Bundle, key: &str, args: &FluentArgs) -> Option<String> {
+    let attribute = bundle
+        .get_message(key)?
+        .get_attribute(WITH_DETAILS_ATTRIBUTE)?;
+    let mut recovered = Vec::new();
+    Some(
+        bundle
+            .format_pattern(attribute.value(), Some(args), &mut recovered)
             .into_owned(),
     )
 }
@@ -85,5 +99,35 @@ impl Messages {
                 key: key.to_string(),
                 language: language.to_string(),
             })
+    }
+
+    /// Renders the message of an error code that carries `details` (ADR 0296): the attribute
+    /// `with-details` of the message, with every detail as a variable of its name, if there are
+    /// details and the message has that attribute; else the plain text as [`Messages::format`].
+    /// The text is plain: no isolation marks, as for every text of the backend.
+    ///
+    /// # Errors
+    /// Returns [`I18nError::MessageKeyMissing`] as [`Messages::format`] does.
+    pub fn format_with_details(
+        &self,
+        language: &str,
+        key: &str,
+        details: &[ErrorDetail],
+    ) -> Result<String, I18nError> {
+        if details.is_empty() {
+            return self.format(language, key, None);
+        }
+        let mut args = FluentArgs::new();
+        for detail in details {
+            args.set(detail.name, detail.value.as_str());
+        }
+        let detailed = [language, DEFAULT_LANGUAGE]
+            .into_iter()
+            .filter_map(|lang| self.bundles.get(lang))
+            .find_map(|bundle| render_with_details(bundle, key, &args));
+        match detailed {
+            Some(text) => Ok(text),
+            None => self.format(language, key, None),
+        }
     }
 }

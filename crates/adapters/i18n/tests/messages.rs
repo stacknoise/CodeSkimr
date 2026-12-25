@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use codeskimr_codes::{Coded, ErrorCode, i18n};
+use codeskimr_codes::{Coded, ErrorCode, ErrorDetail, i18n};
 use codeskimr_i18n::{FluentArgs, I18nError, Messages};
 use fluent_syntax::ast::{
     CallArguments, Entry, Expression, InlineExpression, Pattern, PatternElement,
@@ -139,6 +139,9 @@ fn variables_by_message(text: &str) -> Result<Vec<(String, BTreeSet<String>)>, S
             if let Some(pattern) = &message.value {
                 pattern_variables(pattern, &mut vars);
             }
+            for attribute in &message.attributes {
+                pattern_variables(&attribute.value, &mut vars);
+            }
             (message.id.name.to_string(), vars)
         })
         .collect())
@@ -160,6 +163,70 @@ fn translations_use_the_same_variables_as_english() -> TestResult {
         let english = variables_by_message(&locale_file(ENGLISH, &file)?)?;
         let german = variables_by_message(&locale_file(GERMAN, &file)?)?;
         assert_eq!(english, german, "variables differ in {file}");
+    }
+    Ok(())
+}
+
+fn shared_namespace_details() -> Vec<ErrorDetail> {
+    ErrorCode::ConfigInvalidValue
+        .detail_names()
+        .iter()
+        .zip(["shop.orders", "domain", "ui"])
+        .map(|(name, value)| ErrorDetail::new(name, value))
+        .collect()
+}
+
+#[test]
+fn details_fill_the_text_of_the_code_in_both_languages_without_isolation_marks() -> TestResult {
+    let messages = messages()?;
+    let key = ErrorCode::ConfigInvalidValue.message_key();
+    let details = shared_namespace_details();
+    let english = messages.format_with_details(ENGLISH, key, &details)?;
+    let german = messages.format_with_details(GERMAN, key, &details)?;
+    for text in [&english, &german] {
+        assert!(text.contains("`shop.orders`"), "{text}");
+        assert!(text.contains("`domain`") && text.contains("`ui`"), "{text}");
+        assert!(!text.contains(['\u{2068}', '\u{2069}']), "{text}");
+    }
+    assert_ne!(english, german);
+    Ok(())
+}
+
+#[test]
+fn without_details_or_without_a_detailed_text_the_plain_text_is_used() -> TestResult {
+    let messages = messages()?;
+    let key = ErrorCode::ConfigInvalidValue.message_key();
+    assert_eq!(
+        messages.format_with_details(ENGLISH, key, &[])?,
+        messages.format(ENGLISH, key, None)?
+    );
+    let other = ErrorCode::ConfigParseFailed.message_key();
+    assert_eq!(
+        messages.format_with_details(ENGLISH, other, &shared_namespace_details())?,
+        messages.format(ENGLISH, other, None)?
+    );
+    Ok(())
+}
+
+#[test]
+fn the_detailed_text_of_a_code_uses_only_the_details_that_the_catalogue_names() -> TestResult {
+    for lang in [ENGLISH, GERMAN] {
+        let variables = variables_by_message(&locale_file(lang, "errors.ftl")?)?;
+        for code in ErrorCode::ALL
+            .into_iter()
+            .filter(|c| !c.detail_names().is_empty())
+        {
+            let (_, used) = variables
+                .iter()
+                .find(|(id, _)| id == code.message_key())
+                .ok_or("message missing")?;
+            let named: BTreeSet<String> = code
+                .detail_names()
+                .iter()
+                .map(|name| (*name).to_owned())
+                .collect();
+            assert_eq!(used, &named, "{lang}: {}", code.id());
+        }
     }
     Ok(())
 }

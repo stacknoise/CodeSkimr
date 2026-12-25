@@ -53,7 +53,7 @@ fn group_enum(groups: &[(&str, &Group)], out: &mut String) {
 fn entry_literal(code: &Code) -> String {
     format!(
         "Entry {{ id: {}, group: Group::{}, class: Class::{}, severity: Severity::{}, retryable: {}, \
-         description: {}, since: {}, deprecated: {}, message_key: {} }}",
+         description: {}, since: {}, deprecated: {}, message_key: {}, details: &[{}] }}",
         lit(&code.id),
         group_variant(code.prefix()),
         class_variant(code.class_digit()),
@@ -63,6 +63,11 @@ fn entry_literal(code: &Code) -> String {
         lit(&code.since),
         code.deprecated,
         lit(&format!("{}{}", crate::consts::MESSAGE_KEY_PREFIX, code.id)),
+        code.details
+            .iter()
+            .map(|name| lit(name))
+            .collect::<Vec<_>>()
+            .join(", "),
     )
 }
 

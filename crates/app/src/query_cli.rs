@@ -24,7 +24,7 @@ use codeskimr_cli::{
     metrics_markdown, query_code_report, query_error_json, query_json, query_text,
 };
 use codeskimr_codes::i18n::COMPARE_DIRECT_ONLY_NOTE;
-use codeskimr_codes::{Coded, ErrorCode};
+use codeskimr_codes::{Coded, ErrorCode, ErrorDetail};
 use codeskimr_domain::{Permission, Principal, ProjectId, SnapshotId};
 use codeskimr_i18n::{I18nError, Messages};
 use codeskimr_mcp::{
@@ -62,6 +62,14 @@ impl QueryFailure {
     /// The registered code.
     pub fn code(&self) -> ErrorCode {
         self.0.code()
+    }
+
+    /// The details that the failing port gave (ADR 0296), none for an error of a tool itself.
+    pub fn details(&self) -> Vec<ErrorDetail> {
+        match &self.0 {
+            McpError::Port(error) => error.details(),
+            _ => Vec::new(),
+        }
     }
 
     /// The failure as the JSON of the commands (`schema` and `error`).
