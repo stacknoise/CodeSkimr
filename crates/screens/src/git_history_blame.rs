@@ -11,6 +11,8 @@
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::thread;
+use std::time::Duration;
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{Clock, GitBlameReader, GitHistoryStore, ProjectRepository};
@@ -21,7 +23,7 @@ use codeskimr_domain::{
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
-    GIT_BLAME_FAILURES_KEPT, GIT_BLAME_WAITING_MAX, GIT_HISTORY_BLAME,
+    GIT_BLAME_FAILURES_KEPT, GIT_BLAME_WAITING_MAX, GIT_BLAME_YIELD_MILLIS, GIT_HISTORY_BLAME,
     GIT_HISTORY_BLAME_DESCRIPTION, GIT_HISTORY_BLAME_TITLE, GIT_SYMBOLS_MAX, PERCENT,
 };
 use crate::diff_descriptor;
@@ -64,10 +66,14 @@ impl BlameState {
         Some(turn)
     }
 
-    /// Waits for the turn to blame for the job that reads the knowledge distribution. It does not
-    /// count as one of the waiting requests, because it takes its turn file by file and an
-    /// interactive blame can come in between.
+    /// Waits for the turn to blame for the job that reads the knowledge distribution. The job
+    /// gives way: while an interactive blame waits it does not ask for the lock, so a screen is
+    /// not held up by the many files of a reading (the lock itself is not fair). The waiting of the
+    /// job does not count against the limit of waiting requests.
     pub(crate) fn job_turn(&self) -> MutexGuard<'_, ()> {
+        while self.waiting.load(Ordering::SeqCst) > usize::default() {
+            thread::sleep(Duration::from_millis(GIT_BLAME_YIELD_MILLIS));
+        }
         self.running.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
@@ -447,6 +453,31 @@ mod tests {
             }
         });
         assert!(state.turn().is_some(), "the turns are free again");
+    }
+
+    #[test]
+    fn the_job_gives_way_to_a_request_that_waits() {
+        let state = BlameState::default();
+        let order = Mutex::new(Vec::new());
+        let holder = state.turn().unwrap();
+        std::thread::scope(|scope| {
+            let screen = scope.spawn(|| {
+                let _turn = state.turn();
+                order.lock().unwrap().push("screen");
+            });
+            while state.waiting.load(Ordering::SeqCst) == usize::default() {
+                std::thread::yield_now();
+            }
+            let job = scope.spawn(|| {
+                let _turn = state.job_turn();
+                order.lock().unwrap().push("job");
+            });
+            std::thread::sleep(Duration::from_millis(GIT_BLAME_YIELD_MILLIS * 3));
+            drop(holder);
+            screen.join().unwrap();
+            job.join().unwrap();
+        });
+        assert_eq!(*order.lock().unwrap(), ["screen", "job"]);
     }
 
     #[test]

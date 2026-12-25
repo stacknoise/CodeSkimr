@@ -1,0 +1,32 @@
+/* The rules that the tabs of the statistics share (issue #2285). A tab composes them with
+   `composes: <name> from "./Tab.module.css"` and adds what is its own. */
+.subtitle {
+    margin: 0;
+    color: var(--muted);
+}
+
+.table {
+    width: 100%;
+}
+
+.num {
+    font: 12px var(--font-mono);
+}
+
+.label {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.note {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.empty {
+    margin: 0;
+    padding: var(--space-16);
+    color: var(--muted);
+}

@@ -1,6 +1,5 @@
 .subtitle {
-    margin: 0;
-    color: var(--muted);
+    composes: subtitle from "./Tab.module.css";
 }
 
 .privacy {
@@ -41,7 +40,7 @@
 }
 
 .table {
-    width: 100%;
+    composes: table from "./Tab.module.css";
 }
 
 .table td {
@@ -54,7 +53,7 @@
 }
 
 .num {
-    font: 12px var(--font-mono);
+    composes: num from "./Tab.module.css";
 }
 
 .spread {
@@ -108,8 +107,7 @@
 }
 
 .label {
-    color: var(--muted);
-    font-size: 12px;
+    composes: label from "./Tab.module.css";
     text-transform: uppercase;
 }
 

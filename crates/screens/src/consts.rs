@@ -123,6 +123,9 @@ pub const KNOWLEDGE_SECONDS_MAX: i64 = 1800;
 pub const KNOWLEDGE_PERSONS_MAX: usize = 5;
 /// A person with a smaller share of a module than this (in percent) is part of "others".
 pub const KNOWLEDGE_PERSON_MIN_PERCENT: u32 = 5;
+/// How long the job that reads the knowledge distribution waits before it asks again while an
+/// interactive blame waits for its turn, in milliseconds.
+pub const GIT_BLAME_YIELD_MILLIS: u64 = 20;
 /// A module whose bus factor is this holds all its lines in one person's hands.
 pub const KNOWLEDGE_BUS_ONLY: u32 = 1;
 /// A module whose bus factor is this is held by two persons.
