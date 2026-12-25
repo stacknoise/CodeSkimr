@@ -4,8 +4,9 @@
 //! the first layer of a pair into the second one. Only the listed symbols of the newest target
 //! are asked about (the cost follows the size of the change, not of the project). They are read
 //! once for the newest target, the pairs and the listed symbols: a review reads the comparison
-//! page by page, and they do not change between the pages. A symbol that only an older target snapshot holds has another id there and is not found,
-//! so it is not named (the level may be too low, never too high).
+//! page by page, and they do not change between the pages. A symbol that only an older target
+//! snapshot holds has another id there and is not found, so it is not named (the level may be too
+//! low, never too high).
 
 use std::collections::HashSet;
 use std::sync::{Arc, PoisonError};

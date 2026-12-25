@@ -645,7 +645,7 @@ fn the_places_of_a_reference_name_the_module_after_its_package() {
     );
 }
 
-/// The ids that the layered store holds, as candidates.
+/// The ids of the symbols of the layered fixture (1 to 30), as candidates.
 #[cfg(test)]
 fn every_symbol() -> Vec<codeskimr_domain::SymbolId> {
     (1..=30).map(codeskimr_domain::SymbolId::new).collect()
