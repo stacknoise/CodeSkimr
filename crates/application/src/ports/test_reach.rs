@@ -1,6 +1,8 @@
 //! The reach of the tests: which tests reach a symbol, and which code no test reaches (ADR 0218;
 //! adapter: `codeskimr_storage`).
 
+use std::collections::HashSet;
+
 use codeskimr_domain::{
     LanguageId, QualifiedName, ReachState, RelativePath, SnapshotId, SymbolFacts, SymbolId,
     Visibility,
@@ -206,4 +208,17 @@ pub trait TestReachIndex: Send + Sync {
         ask: (bool, usize),
         setup: StatisticsSetup<'_>,
     ) -> Result<(usize, Vec<TestHit>), CodedError>;
+}
+
+/// The symbols of a snapshot that no test reaches, for the level of attention of a comparison
+/// (ADR 0291).
+pub trait UnreachedSymbols: Send + Sync {
+    /// The ids of the symbols of production code in `snapshot` that no test reaches. An id belongs
+    /// to this snapshot only: the same number can mean another symbol in another snapshot. `None` if the
+    /// reach of the snapshot was not counted or its count failed: then every symbol shows as not
+    /// reached, which says nothing, so no symbol may be called untested.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn unreached(&self, snapshot: SnapshotId) -> Result<Option<HashSet<SymbolId>>, CodedError>;
 }

@@ -8,6 +8,8 @@ use codeskimr_application::config::Config;
 use codeskimr_application::hotspot_rank::JudgedHotFiles;
 use codeskimr_storage::SqliteStore;
 
+use codeskimr_application::test_reach::TestReach;
+
 use crate::bridge_links::StoredBridges;
 use crate::project_roots::ProjectRoots;
 
@@ -31,6 +33,7 @@ pub(crate) fn comparer(
                 store.clone(),
                 config.metrics.cyclomatic_medium_max,
             )),
+            reach: Arc::new(TestReach::new(store.clone(), config)),
         },
         CompareLimits::from(&config.compare),
         MetricRules::from_config(config),
