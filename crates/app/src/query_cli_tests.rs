@@ -98,6 +98,7 @@ fn every_json_answer_names_its_schema_and_says_the_scan_is_current() {
         query: "Do".to_owned(),
         kind: None,
         limit: None,
+        offset: None,
         target: target(true),
     });
     let found = world.json(&search);
@@ -141,12 +142,14 @@ fn usages_and_impact_answer_like_their_tools() {
         depth: None,
         include_tests: false,
         limit: None,
+        offset: None,
         target: target(true),
     });
     assert_eq!(world.json(&usages)["total"], 1);
     let impact = QueryAction::Impact(ImpactQuery {
         symbol: SYMBOL.to_owned(),
         limit: Some(5),
+        offset: None,
         target: target(true),
     });
     assert_eq!(
@@ -330,6 +333,7 @@ fn unused(json: bool) -> QueryAction {
         reason: None,
         include_tests: false,
         limit: None,
+        offset: None,
         target: target(json),
     })
 }
@@ -405,6 +409,7 @@ fn every_assessment_and_kind_the_command_line_offers_is_accepted_by_the_tool() {
                 reason: None,
                 include_tests: false,
                 limit: None,
+                offset: None,
                 target: target(true),
             });
             assert!(world.run(&action, "en").is_ok(), "{assessment} {kind}");
@@ -422,6 +427,7 @@ fn tests(symbol: Option<&str>) -> QueryAction {
         sort: None,
         descending: false,
         limit: None,
+        offset: None,
         target: target(true),
     })
 }
@@ -446,6 +452,7 @@ fn rename(new_name: &str, json: bool) -> QueryAction {
         symbol: SYMBOL.to_owned(),
         new_name: new_name.to_owned(),
         limit: None,
+        offset: None,
         target: target(json),
     })
 }
@@ -533,6 +540,7 @@ public class Target
 fn rules(json: bool) -> QueryAction {
     QueryAction::Rules(RulesQuery {
         limit: None,
+        offset: None,
         hold: false,
         explain: false,
         target: target(json),
@@ -542,6 +550,7 @@ fn rules(json: bool) -> QueryAction {
 fn hold_rules(json: bool) -> QueryAction {
     QueryAction::Rules(RulesQuery {
         limit: None,
+        offset: None,
         hold: true,
         explain: false,
         target: target(json),
@@ -633,6 +642,7 @@ fn modules(json: bool) -> QueryAction {
     QueryAction::Modules(ModulesQuery {
         depth: None,
         limit: None,
+        offset: None,
         from: None,
         to: None,
         target: target(json),

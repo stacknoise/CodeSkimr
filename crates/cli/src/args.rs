@@ -481,6 +481,8 @@ pub struct SymbolsQuery {
     pub kind: Option<String>,
     /// Number of hits.
     pub limit: Option<u32>,
+    /// Rows to skip, to read the next page (the `next_offset` of the answer).
+    pub offset: Option<u32>,
     /// Project and output.
     pub target: QueryTarget,
 }
@@ -492,6 +494,8 @@ pub struct ConstantsQuery {
     pub query: String,
     /// Number of hits.
     pub limit: Option<u32>,
+    /// Rows to skip, to read the next page (the `next_offset` of the answer).
+    pub offset: Option<u32>,
     /// Project and output.
     pub target: QueryTarget,
 }
@@ -509,6 +513,8 @@ pub struct SimilarQuery {
     pub min_similarity: Option<u32>,
     /// Number of hits.
     pub limit: Option<u32>,
+    /// Rows to skip, to read the next page (the `next_offset` of the answer).
+    pub offset: Option<u32>,
     /// Project and output.
     pub target: QueryTarget,
 }
@@ -526,6 +532,8 @@ pub struct UsagesQuery {
     pub include_tests: bool,
     /// Number of usages.
     pub limit: Option<u32>,
+    /// Rows to skip, to read the next page (the `next_offset` of the answer).
+    pub offset: Option<u32>,
     /// Project and output.
     pub target: QueryTarget,
 }
@@ -554,6 +562,8 @@ pub struct ImpactQuery {
     pub symbol: String,
     /// Number of symbols.
     pub limit: Option<u32>,
+    /// Rows to skip, to read the next page (the `next_offset` of the answer).
+    pub offset: Option<u32>,
     /// Project and output.
     pub target: QueryTarget,
 }
@@ -584,6 +594,8 @@ pub struct UnusedQuery {
     pub include_tests: bool,
     /// Number of symbols.
     pub limit: Option<u32>,
+    /// Rows to skip, to read the next page (the `next_offset` of the answer).
+    pub offset: Option<u32>,
     /// Project and output.
     pub target: QueryTarget,
 }
@@ -607,6 +619,8 @@ pub struct TestsQuery {
     pub descending: bool,
     /// Number of symbols.
     pub limit: Option<u32>,
+    /// Rows to skip, to read the next page (the `next_offset` of the answer).
+    pub offset: Option<u32>,
     /// Project and output.
     pub target: QueryTarget,
 }
@@ -616,6 +630,8 @@ pub struct TestsQuery {
 pub struct RulesQuery {
     /// Number of violations listed per rule.
     pub limit: Option<u32>,
+    /// Rows to skip, to read the next page (the `next_offset` of the answer).
+    pub offset: Option<u32>,
     /// Updates the baseline instead of judging: every violation of now becomes known.
     pub hold: bool,
     /// Lists every place of every violation, not only the first.
@@ -631,6 +647,8 @@ pub struct ModulesQuery {
     pub depth: Option<u32>,
     /// Number of modules listed.
     pub limit: Option<u32>,
+    /// Rows to skip, to read the next page (the `next_offset` of the answer).
+    pub offset: Option<u32>,
     /// With `to`: the depending module of one dependency, whose places are listed instead.
     pub from: Option<String>,
     /// With `from`: the module that is depended on.
@@ -661,6 +679,8 @@ pub struct RenameQuery {
     pub new_name: String,
     /// Number of places and text lines listed.
     pub limit: Option<u32>,
+    /// Rows to skip, to read the next page (the `next_offset` of the answer).
+    pub offset: Option<u32>,
     /// Project and output.
     pub target: QueryTarget,
 }
@@ -703,6 +723,8 @@ pub struct PatternsQuery {
     pub descending: bool,
     /// Number of places.
     pub limit: Option<u32>,
+    /// Rows to skip, to read the next page (the `next_offset` of the answer).
+    pub offset: Option<u32>,
     /// Project and output.
     pub target: QueryTarget,
 }
@@ -716,6 +738,8 @@ pub struct CouplingQuery {
     pub hidden: bool,
     /// Number of pairs.
     pub limit: Option<u32>,
+    /// Rows to skip, to read the next page (the `next_offset` of the answer).
+    pub offset: Option<u32>,
     /// Project and output.
     pub target: QueryTarget,
 }

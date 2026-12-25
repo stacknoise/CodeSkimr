@@ -39,6 +39,7 @@ fn symbols_reads_its_options() {
             query: "ord".to_owned(),
             kind: Some("class".to_owned()),
             limit: Some(5),
+            offset: None,
             target: QueryTarget {
                 project: None,
                 json: true
@@ -68,12 +69,27 @@ fn usages_reads_its_options() {
             depth: Some(2),
             include_tests: true,
             limit: None,
+            offset: None,
             target: QueryTarget {
                 project: Some("7".to_owned()),
                 json: false
             },
         })
     );
+}
+
+#[test]
+fn the_list_commands_read_the_offset_of_the_next_page() {
+    for (name, subject) in [("symbols", "ord"), ("usages", "A.B"), ("impact", "A.B")] {
+        let parsed = action(&["codeskimr", name, subject, "--limit", "5", "--offset", "10"]);
+        let found = match parsed {
+            QueryAction::Symbols(SymbolsQuery { offset, .. })
+            | QueryAction::Usages(UsagesQuery { offset, .. })
+            | QueryAction::Impact(ImpactQuery { offset, .. }) => offset,
+            other => panic!("unexpected action: {other:?}"),
+        };
+        assert_eq!(found, Some(10), "{name}");
+    }
 }
 
 #[test]
@@ -158,6 +174,7 @@ fn unused_reads_its_options_and_refuses_values_outside_its_lists() {
             reason: Some("private".to_owned()),
             include_tests: true,
             limit: Some(3),
+            offset: None,
             target: QueryTarget::default(),
         })
     );
@@ -196,6 +213,7 @@ fn tests_reads_its_options_and_refuses_a_filter_outside_its_list() {
             sort: None,
             descending: false,
             limit: Some(5),
+            offset: None,
             target: QueryTarget::default(),
         })
     );
@@ -244,6 +262,7 @@ fn unused_accepts_the_reason_tested_only() {
             reason: Some("tested_only".to_owned()),
             include_tests: false,
             limit: None,
+            offset: None,
             target: QueryTarget::default(),
         })
     );
@@ -295,6 +314,7 @@ fn preview_rename_takes_the_symbol_and_the_new_name_and_both_are_required() {
             symbol: "Shop.Order.Place".to_owned(),
             new_name: "Submit".to_owned(),
             limit: Some(5),
+            offset: None,
             target: QueryTarget::default(),
         })
     );
@@ -691,6 +711,7 @@ fn modules_reads_the_depth_the_limit_and_the_output() {
         QueryAction::Modules(ModulesQuery {
             depth: Some(2),
             limit: Some(20),
+            offset: None,
             from: None,
             to: None,
             target: QueryTarget {
@@ -1107,6 +1128,7 @@ fn patterns_reads_its_options() {
             sort: None,
             descending: false,
             limit: Some(7),
+            offset: None,
             target: QueryTarget {
                 project: None,
                 json: true
@@ -1164,6 +1186,7 @@ fn coupling_reads_its_options() {
             min_shared: Some(8),
             hidden: true,
             limit: Some(5),
+            offset: None,
             target: QueryTarget {
                 project: None,
                 json: true

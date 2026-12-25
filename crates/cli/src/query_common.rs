@@ -4,13 +4,13 @@
 use clap::{Arg, ArgAction, ArgMatches, Command};
 use codeskimr_codes::i18n::{
     CLI_ARG_COMPARE_PROJECT, CLI_ARG_INCLUDE_TESTS, CLI_ARG_JSON, CLI_ARG_LIMIT, CLI_ARG_MARKDOWN,
-    CLI_ARG_QUERY_PROJECT, CLI_ARG_QUERY_SYMBOL,
+    CLI_ARG_OFFSET, CLI_ARG_QUERY_PROJECT, CLI_ARG_QUERY_SYMBOL,
 };
 
 use crate::args::QueryTarget;
 use crate::consts::{
-    ARG_INCLUDE_TESTS, ARG_JSON, ARG_MARKDOWN, ARG_PROJECT, ARG_QUERY_PROJECT, ARG_QUERY_SYMBOL,
-    ARG_ROWS, VALUE_QUERY_PROJECT, VALUE_QUERY_SYMBOL, VALUE_ROWS,
+    ARG_INCLUDE_TESTS, ARG_JSON, ARG_MARKDOWN, ARG_OFFSET, ARG_PROJECT, ARG_QUERY_PROJECT,
+    ARG_QUERY_SYMBOL, ARG_ROWS, VALUE_QUERY_PROJECT, VALUE_QUERY_SYMBOL, VALUE_ROWS,
 };
 use crate::error::CliError;
 
@@ -38,6 +38,15 @@ pub fn limit(say: Say<'_>) -> Result<Arg, CliError> {
         .value_name(VALUE_ROWS)
         .value_parser(clap::value_parser!(u32))
         .help(say(CLI_ARG_LIMIT)?))
+}
+
+/// The option `--offset`: rows to skip, to read the next page.
+pub fn offset(say: Say<'_>) -> Result<Arg, CliError> {
+    Ok(Arg::new(ARG_OFFSET)
+        .long(ARG_OFFSET)
+        .value_name(VALUE_ROWS)
+        .value_parser(clap::value_parser!(u32))
+        .help(say(CLI_ARG_OFFSET)?))
 }
 
 pub fn text_of(matches: &ArgMatches, id: &str) -> String {

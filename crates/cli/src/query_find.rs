@@ -10,12 +10,12 @@ use codeskimr_codes::i18n::{
 
 use crate::args::{ConstantsQuery, QueryAction, SimilarQuery};
 use crate::consts::{
-    ARG_LANGUAGE, ARG_MIN_SIMILARITY, ARG_QUERY_SYMBOL, ARG_QUERY_TEXT, ARG_ROWS, ARG_SNIPPET_FILE,
-    COMMAND_CONSTANTS, COMMAND_SIMILAR, VALUE_FILE, VALUE_LANGUAGE, VALUE_PERCENT,
-    VALUE_QUERY_SYMBOL, VALUE_QUERY_TEXT,
+    ARG_LANGUAGE, ARG_MIN_SIMILARITY, ARG_OFFSET, ARG_QUERY_SYMBOL, ARG_QUERY_TEXT, ARG_ROWS,
+    ARG_SNIPPET_FILE, COMMAND_CONSTANTS, COMMAND_SIMILAR, VALUE_FILE, VALUE_LANGUAGE,
+    VALUE_PERCENT, VALUE_QUERY_SYMBOL, VALUE_QUERY_TEXT,
 };
 use crate::error::CliError;
-use crate::query_common::{Say, limit, project_and_json, target, text_of};
+use crate::query_common::{Say, limit, offset, project_and_json, target, text_of};
 
 /// `constants <query>`.
 pub fn constants_command(say: Say<'_>) -> Result<Command, CliError> {
@@ -27,7 +27,8 @@ pub fn constants_command(say: Say<'_>) -> Result<Command, CliError> {
                 .help(say(CLI_ARG_CONSTANTS_QUERY)?)
                 .required(true),
         )
-        .arg(limit(say)?);
+        .arg(limit(say)?)
+        .arg(offset(say)?);
     project_and_json(command, say)
 }
 
@@ -63,17 +64,20 @@ pub fn similar_command(say: Say<'_>) -> Result<Command, CliError> {
                 .value_parser(clap::value_parser!(u32))
                 .help(say(CLI_ARG_SIMILAR_MIN)?),
         )
-        .arg(limit(say)?);
+        .arg(limit(say)?)
+        .arg(offset(say)?);
     project_and_json(command, say)
 }
 
 /// The request of `similar` or `constants`.
 pub fn find_action(name: &str, matches: &ArgMatches) -> QueryAction {
     let limit = matches.get_one::<u32>(ARG_ROWS).copied();
+    let offset = matches.get_one::<u32>(ARG_OFFSET).copied();
     if name == COMMAND_CONSTANTS {
         return QueryAction::Constants(ConstantsQuery {
             query: text_of(matches, ARG_QUERY_TEXT),
             limit,
+            offset,
             target: target(matches),
         });
     }
@@ -84,6 +88,7 @@ pub fn find_action(name: &str, matches: &ArgMatches) -> QueryAction {
         language: option(ARG_LANGUAGE),
         min_similarity: matches.get_one::<u32>(ARG_MIN_SIMILARITY).copied(),
         limit,
+        offset,
         target: target(matches),
     })
 }

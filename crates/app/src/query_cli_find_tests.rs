@@ -21,6 +21,7 @@ fn similar(symbol: Option<&str>, file: Option<String>) -> QueryAction {
         file,
         min_similarity: Some(1),
         limit: None,
+        offset: None,
         target: json_target(),
     })
 }
@@ -31,6 +32,7 @@ fn constants_answers_like_its_tool_with_schema_and_staleness() {
     let answer = world.json(&QueryAction::Constants(ConstantsQuery {
         query: "Do".to_owned(),
         limit: None,
+        offset: None,
         target: json_target(),
     }));
     assert_eq!(answer["schema"], 1);

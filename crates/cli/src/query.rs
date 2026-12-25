@@ -28,23 +28,24 @@ use crate::consts::{
     ARG_ASSESSMENT, ARG_BASE, ARG_BETTER, ARG_BUDGET, ARG_CAUSE, ARG_CERTAINTY, ARG_DEPTH,
     ARG_DIRECTION, ARG_EXPLAIN, ARG_HIDDEN, ARG_HOLD, ARG_IN_BETWEEN, ARG_INCLUDE_TESTS, ARG_JSON,
     ARG_KIND, ARG_LANGUAGE, ARG_LEVEL, ARG_MARKDOWN, ARG_MATCH, ARG_METRIC, ARG_METRICS,
-    ARG_MIN_SHARED, ARG_MODULE_FROM, ARG_MODULE_TO, ARG_ONLY_OPEN, ARG_PATTERN, ARG_PUBLIC,
-    ARG_QUERY_NEW_NAME, ARG_QUERY_SYMBOL, ARG_QUERY_TEXT, ARG_REASON, ARG_ROWS, ARG_SCAN_TARGET,
-    ARG_WORSE, ASSESSMENTS, BUDGETS, CAUSES, COMMAND_BRIDGES, COMMAND_CHANGE, COMMAND_COMPACT,
-    COMMAND_COMPARE, COMMAND_COMPARE_SYMBOLS, COMMAND_CONSTANTS, COMMAND_CONTEXT, COMMAND_COUPLING,
-    COMMAND_DB_SIZES, COMMAND_DRIFT, COMMAND_EXPLAIN, COMMAND_IMPACT, COMMAND_LAYERS,
-    COMMAND_MODULES, COMMAND_PATH, COMMAND_PATTERNS, COMMAND_PREVIEW_RENAME, COMMAND_RETENTION,
-    COMMAND_RULES, COMMAND_SCANS, COMMAND_SIMILAR, COMMAND_SNAPSHOTS, COMMAND_SYMBOLS,
-    COMMAND_SYNTAX_ERRORS, COMMAND_TESTS, COMMAND_UNUSED, COMMAND_USAGES, DIRECTIONS,
-    METRIC_LIST_DELIMITER, REASONS, UNUSED_KINDS, VALUE_ASSESSMENT, VALUE_BASE, VALUE_BUDGET,
-    VALUE_CAUSE, VALUE_DIRECTION, VALUE_KIND, VALUE_LANGUAGE, VALUE_LEVEL, VALUE_METRICS,
-    VALUE_MIN_SHARED, VALUE_MODULE, VALUE_QUERY_NEW_NAME, VALUE_QUERY_TEXT, VALUE_REASON,
-    VALUE_ROWS, VALUE_SNAPSHOT,
+    ARG_MIN_SHARED, ARG_MODULE_FROM, ARG_MODULE_TO, ARG_OFFSET, ARG_ONLY_OPEN, ARG_PATTERN,
+    ARG_PUBLIC, ARG_QUERY_NEW_NAME, ARG_QUERY_SYMBOL, ARG_QUERY_TEXT, ARG_REASON, ARG_ROWS,
+    ARG_SCAN_TARGET, ARG_WORSE, ASSESSMENTS, BUDGETS, CAUSES, COMMAND_BRIDGES, COMMAND_CHANGE,
+    COMMAND_COMPACT, COMMAND_COMPARE, COMMAND_COMPARE_SYMBOLS, COMMAND_CONSTANTS, COMMAND_CONTEXT,
+    COMMAND_COUPLING, COMMAND_DB_SIZES, COMMAND_DRIFT, COMMAND_EXPLAIN, COMMAND_IMPACT,
+    COMMAND_LAYERS, COMMAND_MODULES, COMMAND_PATH, COMMAND_PATTERNS, COMMAND_PREVIEW_RENAME,
+    COMMAND_RETENTION, COMMAND_RULES, COMMAND_SCANS, COMMAND_SIMILAR, COMMAND_SNAPSHOTS,
+    COMMAND_SYMBOLS, COMMAND_SYNTAX_ERRORS, COMMAND_TESTS, COMMAND_UNUSED, COMMAND_USAGES,
+    DIRECTIONS, METRIC_LIST_DELIMITER, REASONS, UNUSED_KINDS, VALUE_ASSESSMENT, VALUE_BASE,
+    VALUE_BUDGET, VALUE_CAUSE, VALUE_DIRECTION, VALUE_KIND, VALUE_LANGUAGE, VALUE_LEVEL,
+    VALUE_METRICS, VALUE_MIN_SHARED, VALUE_MODULE, VALUE_QUERY_NEW_NAME, VALUE_QUERY_TEXT,
+    VALUE_REASON, VALUE_ROWS, VALUE_SNAPSHOT,
 };
 use crate::error::CliError;
 use crate::patterns_query::{patterns_command, sort_of};
 use crate::query_common::{
-    Say, include_tests, limit, project_and_json, project_and_output, symbol, target, text_of,
+    Say, include_tests, limit, offset, project_and_json, project_and_output, symbol, target,
+    text_of,
 };
 use crate::query_find::{constants_command, find_action, similar_command};
 
@@ -63,7 +64,8 @@ fn symbols_command(say: Say<'_>) -> Result<Command, CliError> {
                 .value_name(VALUE_KIND)
                 .help(say(CLI_ARG_KIND_FILTER)?),
         )
-        .arg(limit(say)?);
+        .arg(limit(say)?)
+        .arg(offset(say)?);
     project_and_json(command, say)
 }
 
@@ -86,7 +88,8 @@ fn usages_command(say: Say<'_>) -> Result<Command, CliError> {
                 .help(say(CLI_ARG_DEPTH)?),
         )
         .arg(include_tests(say)?)
-        .arg(limit(say)?);
+        .arg(limit(say)?)
+        .arg(offset(say)?);
     project_and_json(command, say)
 }
 
@@ -94,7 +97,8 @@ fn impact_command(say: Say<'_>) -> Result<Command, CliError> {
     let command = Command::new(COMMAND_IMPACT)
         .about(say(CLI_CMD_IMPACT)?)
         .arg(symbol(say)?)
-        .arg(limit(say)?);
+        .arg(limit(say)?)
+        .arg(offset(say)?);
     project_and_json(command, say)
 }
 
@@ -143,7 +147,8 @@ fn unused_command(say: Say<'_>) -> Result<Command, CliError> {
                 .help(say(CLI_ARG_REASON)?),
         )
         .arg(include_tests(say)?)
-        .arg(limit(say)?);
+        .arg(limit(say)?)
+        .arg(offset(say)?);
     project_and_json(command, say)
 }
 
@@ -157,6 +162,7 @@ fn coupling_command(say: Say<'_>) -> Result<Command, CliError> {
                 .action(ArgAction::SetTrue)
                 .help(say(CLI_ARG_HIDDEN)?),
             limit(say)?,
+            offset(say)?,
         ]);
     project_and_json(command, say)
 }
@@ -174,6 +180,7 @@ fn rules_command(say: Say<'_>) -> Result<Command, CliError> {
     let command = Command::new(COMMAND_RULES)
         .about(say(CLI_CMD_RULES)?)
         .arg(limit(say)?)
+        .arg(offset(say)?)
         .arg(
             Arg::new(ARG_HOLD)
                 .long(ARG_HOLD)
@@ -201,7 +208,8 @@ fn modules_command(say: Say<'_>) -> Result<Command, CliError> {
         )
         .arg(module_option(ARG_MODULE_FROM, say(CLI_ARG_MODULES_FROM)?).requires(ARG_MODULE_TO))
         .arg(module_option(ARG_MODULE_TO, say(CLI_ARG_MODULES_TO)?).requires(ARG_MODULE_FROM))
-        .arg(limit(say)?);
+        .arg(limit(say)?)
+        .arg(offset(say)?);
     project_and_json(command, say)
 }
 
@@ -222,7 +230,8 @@ fn rename_command(say: Say<'_>) -> Result<Command, CliError> {
                 .help(say(CLI_ARG_QUERY_NEW_NAME)?)
                 .required(true),
         )
-        .arg(limit(say)?);
+        .arg(limit(say)?)
+        .arg(offset(say)?);
     project_and_json(command, say)
 }
 
@@ -445,6 +454,7 @@ fn unused_action(matches: &ArgMatches) -> QueryAction {
         reason: matches.get_one::<String>(ARG_REASON).cloned(),
         include_tests: matches.get_flag(ARG_INCLUDE_TESTS),
         limit: matches.get_one::<u32>(ARG_ROWS).copied(),
+        offset: matches.get_one::<u32>(ARG_OFFSET).copied(),
         target: target(matches),
     })
 }
@@ -453,17 +463,27 @@ fn modules_action(matches: &ArgMatches) -> QueryAction {
     QueryAction::Modules(ModulesQuery {
         depth: matches.get_one::<u32>(ARG_DEPTH).copied(),
         limit: matches.get_one::<u32>(ARG_ROWS).copied(),
+        offset: matches.get_one::<u32>(ARG_OFFSET).copied(),
         from: matches.get_one::<String>(ARG_MODULE_FROM).cloned(),
         to: matches.get_one::<String>(ARG_MODULE_TO).cloned(),
         target: target(matches),
     })
 }
 
+/// The `--limit` and `--offset` of a list command.
+fn page(matches: &ArgMatches) -> (Option<u32>, Option<u32>) {
+    (
+        matches.get_one::<u32>(ARG_ROWS).copied(),
+        matches.get_one::<u32>(ARG_OFFSET).copied(),
+    )
+}
+
 fn rename_action(matches: &ArgMatches) -> QueryAction {
     QueryAction::Rename(RenameQuery {
         symbol: text_of(matches, ARG_QUERY_SYMBOL),
         new_name: text_of(matches, ARG_QUERY_NEW_NAME),
-        limit: matches.get_one::<u32>(ARG_ROWS).copied(),
+        limit: page(matches).0,
+        offset: page(matches).1,
         target: target(matches),
     })
 }
@@ -549,7 +569,8 @@ fn project_only_action(name: &str, matches: &ArgMatches) -> QueryAction {
 fn impact_action(matches: &ArgMatches) -> QueryAction {
     QueryAction::Impact(ImpactQuery {
         symbol: text_of(matches, ARG_QUERY_SYMBOL),
-        limit: matches.get_one::<u32>(ARG_ROWS).copied(),
+        limit: page(matches).0,
+        offset: page(matches).1,
         target: target(matches),
     })
 }
@@ -563,6 +584,7 @@ fn layers_action(matches: &ArgMatches) -> QueryAction {
 fn rules_action(matches: &ArgMatches) -> QueryAction {
     QueryAction::Rules(RulesQuery {
         limit: matches.get_one::<u32>(ARG_ROWS).copied(),
+        offset: matches.get_one::<u32>(ARG_OFFSET).copied(),
         hold: matches.get_flag(ARG_HOLD),
         explain: matches.get_flag(ARG_EXPLAIN),
         target: target(matches),
@@ -574,6 +596,7 @@ fn coupling_action(matches: &ArgMatches) -> QueryAction {
         min_shared: matches.get_one::<u32>(ARG_MIN_SHARED).copied(),
         hidden: matches.get_flag(ARG_HIDDEN),
         limit: matches.get_one::<u32>(ARG_ROWS).copied(),
+        offset: matches.get_one::<u32>(ARG_OFFSET).copied(),
         target: target(matches),
     })
 }
@@ -586,6 +609,7 @@ fn patterns_action(matches: &ArgMatches) -> QueryAction {
         sort,
         descending,
         limit: matches.get_one::<u32>(ARG_ROWS).copied(),
+        offset: matches.get_one::<u32>(ARG_OFFSET).copied(),
         target: target(matches),
     })
 }
@@ -610,6 +634,7 @@ fn symbols_action(matches: &ArgMatches) -> QueryAction {
         query: text_of(matches, ARG_QUERY_TEXT),
         kind: matches.get_one::<String>(ARG_KIND).cloned(),
         limit: row_limit(matches),
+        offset: matches.get_one::<u32>(ARG_OFFSET).copied(),
         target: target(matches),
     })
 }
@@ -622,6 +647,7 @@ fn usages_action(matches: &ArgMatches) -> QueryAction {
         depth: matches.get_one::<u32>(ARG_DEPTH).copied(),
         include_tests: matches.get_flag(ARG_INCLUDE_TESTS),
         limit: row_limit(matches),
+        offset: matches.get_one::<u32>(ARG_OFFSET).copied(),
         target: target(matches),
     })
 }
