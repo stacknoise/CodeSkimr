@@ -157,6 +157,13 @@ impl Fixture {
             .join(id.to_string())
             .with_extension(PROJECT_FILE_EXTENSION);
         fs::write(file, BROKEN_PROJECT_BYTES).unwrap();
+        // A moved store folder must not turn the test into one that fails nothing.
+        let store = SqliteStore::open(&self.locations.database(), NonZeroU32::MIN).unwrap();
+        let read = codeskimr_application::ports::InstructionStore::list_instructions(
+            &store,
+            ProjectId::new(id),
+        );
+        assert!(read.is_err(), "the file of project {id} is still readable");
     }
 
     /// Registers and scans the demo project and returns its id.
