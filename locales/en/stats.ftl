@@ -277,3 +277,43 @@ stats-map-rest-text = { $count } more areas: { $loc } lines, complexity up to { 
 stats-map-rest-label = + { $count }
 stats-map-rest-hint = A click shows these areas one by one.
 stats-map-rest-step = { $count } more areas
+
+stats-tab-knowledge = Knowledge distribution
+stats-kn-subtitle = Who wrote the code that is in each module today, by `git blame`. The page rates code, not people: there is no ranking and no figure per person outside a module.
+stats-kn-privacy-title = Personal data.
+stats-kn-privacy = Names appear only in this screen, on this computer. Exports, MCP and REST show a key that is another one in every module.
+stats-kn-change-display = Change display
+stats-kn-col-module = Module
+stats-kn-col-lines = Lines
+stats-kn-col-spread = Distribution (share of today's lines)
+stats-kn-col-main = Main author
+stats-kn-col-bus = Bus factor
+stats-kn-col-hint = Hint
+stats-kn-table-label = Knowledge distribution per module
+stats-kn-main = { $who } · { $share } %
+stats-kn-no-main = no person named
+stats-kn-bus = { $count ->
+    [one] { $count } person
+   *[other] { $count } persons
+}
+stats-kn-bus-none = nobody holds half
+stats-kn-hint-only-one = only one person
+stats-kn-hint-tight = tight
+stats-kn-hint-short = history too short
+stats-kn-legend-title = Legend
+stats-kn-legend-first = largest share
+stats-kn-legend-second = second share
+stats-kn-legend-third = third share
+stats-kn-legend-rest = others
+stats-kn-legend-nobody = no person (older than the history, or bots)
+stats-kn-rules-title = How it is counted
+stats-kn-rules = Share of a person = lines that `git blame` says stem from them today. Bus factor = the fewest persons who together hold more than 50 % of the lines. Lines older than the depth of the history count for nobody. Colours show the rank in this module, never a person. A module under 200 lines names no person; at most five persons are named, each with at least 5 %.
+stats-kn-computed = Last read: { $when }
+stats-kn-partial = incomplete: { $count } files not read
+stats-kn-old = the repository has moved on since
+stats-kn-read = Read knowledge distribution
+stats-kn-read-again = Read again
+stats-kn-running = Reading in progress
+stats-kn-off = The Git history is switched off, so there is nothing to read.
+stats-kn-open-settings = Open settings
+stats-kn-none = Nothing was read yet. The reading blames the files of the newest scan one after the other and can take minutes for a large project.

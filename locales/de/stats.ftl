@@ -277,3 +277,43 @@ stats-map-rest-text = { $count } weitere Flächen: { $loc } Zeilen, Komplexität
 stats-map-rest-label = + { $count }
 stats-map-rest-hint = Ein Klick zeigt diese Flächen einzeln.
 stats-map-rest-step = { $count } weitere Flächen
+
+stats-tab-knowledge = Wissensverteilung
+stats-kn-subtitle = Wer den Code in jedem Modul heute geschrieben hat, nach `git blame`. Die Seite bewertet Code, nicht Menschen: keine Rangliste und keine Zahl je Person außerhalb eines Moduls.
+stats-kn-privacy-title = Personenbezogene Daten.
+stats-kn-privacy = Namen stehen nur in dieser Oberfläche, auf diesem Rechner. Exporte, MCP und REST zeigen einen Schlüssel, der in jedem Modul ein anderer ist.
+stats-kn-change-display = Anzeige ändern
+stats-kn-col-module = Modul
+stats-kn-col-lines = Zeilen
+stats-kn-col-spread = Verteilung (Anteil an heutigen Zeilen)
+stats-kn-col-main = Hauptautor
+stats-kn-col-bus = Busfaktor
+stats-kn-col-hint = Hinweis
+stats-kn-table-label = Wissensverteilung je Modul
+stats-kn-main = { $who } · { $share } %
+stats-kn-no-main = keine Person genannt
+stats-kn-bus = { $count ->
+    [one] { $count } Person
+   *[other] { $count } Personen
+}
+stats-kn-bus-none = niemand hält die Hälfte
+stats-kn-hint-only-one = nur eine Person
+stats-kn-hint-tight = knapp
+stats-kn-hint-short = Verlauf zu kurz
+stats-kn-legend-title = Legende
+stats-kn-legend-first = größter Anteil
+stats-kn-legend-second = zweiter Anteil
+stats-kn-legend-third = dritter Anteil
+stats-kn-legend-rest = übrige
+stats-kn-legend-nobody = keine Person (älter als der Verlauf, oder Bots)
+stats-kn-rules-title = So wird gerechnet
+stats-kn-rules = Anteil einer Person = Zeilen, die laut `git blame` heute von ihr stammen. Busfaktor = kleinste Zahl von Personen, die zusammen mehr als 50 % der Zeilen halten. Zeilen, die älter sind als die Tiefe des Verlaufs, zählen für niemanden. Die Farben zeigen den Rang in diesem Modul, nie eine Person. Ein Modul unter 200 Zeilen nennt keine Person; genannt werden höchstens fünf Personen mit je mindestens 5 %.
+stats-kn-computed = Zuletzt gelesen: { $when }
+stats-kn-partial = unvollständig: { $count } Dateien nicht gelesen
+stats-kn-old = das Repository hat sich seither geändert
+stats-kn-read = Wissensverteilung lesen
+stats-kn-read-again = Neu lesen
+stats-kn-running = Wird gelesen
+stats-kn-off = Der Git-Verlauf ist aus, darum gibt es nichts zu lesen.
+stats-kn-open-settings = Einstellungen öffnen
+stats-kn-none = Noch nichts gelesen. Das Lesen macht für die Dateien des neuesten Scans nacheinander einen Blame und kann bei einem großen Projekt Minuten dauern.
