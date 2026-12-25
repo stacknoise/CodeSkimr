@@ -9,6 +9,7 @@ import { Select } from "../../shared/ui/Select";
 import { TextInput } from "../../shared/ui/TextInput";
 import { TONE } from "../../shared/ui/consts";
 import { changePicked } from "./change";
+import { CopyReview } from "./CopyReview";
 import { REVIEW_NAME_MAX } from "./consts";
 import { Figure } from "./Figure";
 import {
@@ -42,7 +43,6 @@ import {
   type LevelIndex,
 } from "./reviewRows";
 import { ReviewWork } from "./ReviewWork";
-import { CopyReview } from "./CopyReview";
 import { LevelPill, levelLabel } from "./LevelPill";
 import { reasonsText } from "./risk";
 import type { ReviewAnswer, ReviewItem } from "./reviewTypes";

@@ -32,4 +32,18 @@ describe("the Markdown of a review", () => {
     const text = reviewMarkdown(answerOf([ITEM]), levelIndex([]));
     expect(text).toContain("- `Shop.Cart.Pay`");
   });
+
+  it("puts a symbol without a level after routine and keeps one that changed again", () => {
+    const again = { ...ITEM, state: "checked", freshness: "content", name: "Shop.Cart.Plain" };
+    const text = reviewMarkdown(answerOf([again, OTHER]), levelIndex(LEVELS.levels));
+    const lines = text.split("\n").filter((line) => line.startsWith("- "));
+    expect(lines[0]).toContain("`Shop.Cart.Total` · Routine");
+    expect(lines[1]).toBe("- `Shop.Cart.Plain`");
+  });
+
+  it("names the progress", () => {
+    expect(reviewMarkdown(answerOf([ITEM]), levelIndex([]))).toContain(
+      "0 of 1 checked, 0 put off, 0 changed again.",
+    );
+  });
 });
