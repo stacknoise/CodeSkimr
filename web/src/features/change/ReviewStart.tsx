@@ -1,15 +1,11 @@
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
-import type { MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { PrimaryButton } from "../../shared/ui/Button";
-import { Pill } from "../../shared/ui/Pill";
-import { TONE } from "../../shared/ui/consts";
 import { TextInput } from "../../shared/ui/TextInput";
 import { changePicked, changeReleases, newestSnapshot } from "./change";
 import { REVIEW_NAME_MAX } from "./consts";
 import { reviewBusy, reviewList, startReview } from "./review";
-import { SCOPE, SCOPE_GROUP } from "./reviewConsts";
 import { type ScopeChoice, scopeChoices } from "./reviewScopes";
 import { ScopeChoices } from "./ScopeChoices";
 import styles from "./ReviewTab.module.css";
