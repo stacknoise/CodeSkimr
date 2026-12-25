@@ -269,7 +269,7 @@ fn every_tool_tells_how_much_it_adds_to_the_list_an_agent_reads() {
         .groups
         .iter()
         .flat_map(|group| &group.tools)
-        .filter(|tool| tool.bytes == 0)
+        .filter(|tool| tool.chars == 0)
         .map(|tool| tool.name)
         .collect();
     assert!(silent.is_empty(), "no size for {silent:?}");

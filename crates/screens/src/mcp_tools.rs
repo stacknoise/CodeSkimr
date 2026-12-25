@@ -31,7 +31,7 @@ pub struct McpToolPorts {
     pub projects: Arc<dyn ProjectRepository>,
     /// The tools with their groups: the table of the MCP crate.
     pub tools: &'static [GroupedTool],
-    /// The bytes each tool adds to the list an agent reads, by name.
+    /// The characters each tool adds to the list an agent reads, by name.
     pub sizes: BTreeMap<String, u64>,
 }
 
@@ -42,8 +42,8 @@ pub struct ToolOut {
     pub name: &'static str,
     /// Whether the switch is on.
     pub on: bool,
-    /// What the tool adds to the list an agent reads, in bytes of JSON.
-    pub bytes: u64,
+    /// What the tool adds to the list an agent reads, in characters of JSON.
+    pub chars: u64,
     /// Whether the app switched the tool off, so that the project cannot change it (project
     /// level only).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -110,7 +110,7 @@ pub(crate) fn groups_of(
                     ToolOut {
                         name: tool.name,
                         on: state.on,
-                        bytes: sizes.get(tool.name).copied().unwrap_or_default(),
+                        chars: sizes.get(tool.name).copied().unwrap_or_default(),
                         locked: state.locked,
                         older_off: state.older_off,
                     }

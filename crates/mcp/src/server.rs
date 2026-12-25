@@ -437,7 +437,7 @@ pub fn tool_sizes_standard() -> Result<BTreeMap<String, u64>, CodedError> {
     Ok(tools
         .iter()
         .map(|tool| {
-            let bytes = serde_json::to_string(tool).map_or(0, |text| text.len() as u64);
+            let bytes = serde_json::to_string(tool).map_or(0, |text| text.chars().count() as u64);
             (tool.name.to_string(), bytes)
         })
         .collect())

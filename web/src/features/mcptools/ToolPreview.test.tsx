@@ -8,29 +8,29 @@ const GROUPS: ToolGroupState[] = [
     group: "check_scan",
     writes: false,
     tools: [
-      { name: "rescan", on: false, locked: true, bytes: 100 },
-      { name: "check_rules", on: true, bytes: 250 },
+      { name: "rescan", on: false, locked: true, chars: 100 },
+      { name: "check_rules", on: true, chars: 250 },
     ],
   },
   {
     group: "review_changes",
     writes: false,
-    tools: [{ name: "get_review", on: false, bytes: 400 }],
+    tools: [{ name: "get_review", on: false, chars: 400 }],
   },
   {
     group: "write_architecture",
     writes: true,
-    tools: [{ name: "edit_architecture", on: false, locked: true, bytes: 300 }],
+    tools: [{ name: "edit_architecture", on: false, locked: true, chars: 300 }],
   },
   {
     group: "write_explanations",
     writes: true,
-    tools: [{ name: "sync_explanations", on: true, older_off: true, bytes: 500 }],
+    tools: [{ name: "sync_explanations", on: true, older_off: true, chars: 500 }],
   },
   {
     group: "search_read",
     writes: false,
-    tools: [{ name: "search_symbols", on: true, bytes: 1000 }],
+    tools: [{ name: "search_symbols", on: true, chars: 1000 }],
   },
 ];
 
@@ -45,7 +45,7 @@ describe("ToolPreview", () => {
 
   it("does not count a tool that an older switch still holds off", () => {
     render(() => <ToolPreview groups={GROUPS} title="List" />);
-    expect(screen.getByText("0 of 1 tools · off: sync_explanations")).toBeTruthy();
+    expect(screen.getByText("0 of 1 tool · off: sync_explanations")).toBeTruthy();
   });
 
   it("adds up the tools and the characters of what is offered", () => {

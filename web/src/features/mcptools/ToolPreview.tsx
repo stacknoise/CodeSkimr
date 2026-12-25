@@ -41,7 +41,7 @@ function offNames(group: ToolGroupState): string {
  * and of the characters (ADR 0295, mock 153). */
 export function ToolPreview(props: { groups: readonly ToolGroupState[]; title: string }) {
   const tools = () => props.groups.flatMap((group) => group.tools.filter(offered));
-  const characters = () => tools().reduce((sum, tool) => sum + (tool.bytes ?? 0), 0);
+  const characters = () => tools().reduce((sum, tool) => sum + (tool.chars ?? 0), 0);
   return (
     <section class={styles.preview} aria-label={props.title}>
       <h3>{props.title}</h3>

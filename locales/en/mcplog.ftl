@@ -177,6 +177,14 @@ mcp-tools-preview-on = on
 mcp-tools-preview-partly = partly
 mcp-tools-preview-off-app = off: app
 mcp-tools-preview-off-project = off: project
-mcp-tools-preview-count = { $on } of { $count } tools
+mcp-tools-preview-count =
+    { $on } of { $count ->
+        [one] { $count } tool
+       *[other] { $count } tools
+    }
 mcp-tools-preview-off-list = { " " }· off: { $tools }
-mcp-tools-preview-sum = Together { $tools } tools, about { $characters } characters. A change applies for agents from their next session.
+mcp-tools-preview-sum =
+    Together { $tools ->
+        [one] { $tools } tool
+       *[other] { $tools } tools
+    }, about { $characters } characters. A change applies for agents from their next session.
