@@ -155,6 +155,7 @@ pub(crate) fn history(conn: &Connection, project: ProjectId) -> StorageResult<Ve
             timing: (cols.take()?, cols.take()?),
             version: cols.take()?,
             labels: (cols.take()?, cols.take()?),
+            release: cols.take()?,
         })
     })?;
     let stored = rows.collect::<Result<Vec<_>, _>>()?;
@@ -241,6 +242,8 @@ struct Stored {
     version: Option<String>,
     /// Branch and tag of the commit (ADR 0263); `None` for a scan stored before they were kept.
     labels: (Option<String>, Option<String>),
+    /// The name of the snapshot if it is a release (ADR 0290).
+    release: Option<String>,
 }
 
 fn entry(row: Stored, steps: Vec<StepTime>, wrote: bool) -> StorageResult<ScanEntry> {
@@ -253,6 +256,7 @@ fn entry(row: Stored, steps: Vec<StepTime>, wrote: bool) -> StorageResult<ScanEn
             branch: row.labels.0.map(RefLabel::new).transpose()?,
             tag: row.labels.1.map(RefLabel::new).transpose()?,
         },
+        release: row.release,
         mode: label_from(&row.mode)?,
         files: small_from(row.totals.0)?,
         symbols: small_from(row.totals.1)?,

@@ -94,7 +94,7 @@ type Lists = ReturnType<typeof createLists>;
 
 /** The snapshot the release is made of: the chosen one, or the newest after a full scan. A scan
  * that has run is not run again when naming failed and the user tries again. */
-function createTarget(project: number, fields: Fields, lists: Lists) {
+function createTarget(project: number, fields: Fields) {
   const [scanned, setScanned] = createSignal<number | undefined>(undefined);
   const target = async (): Promise<number | undefined> => {
     if (fields.mode() === RELEASE_MODE.adopt) return fields.snapshot();
@@ -109,7 +109,7 @@ function createTarget(project: number, fields: Fields, lists: Lists) {
 function createSubmission(project: number, fields: Fields, lists: Lists, onDone: () => void) {
   const [busy, setBusy] = createSignal(false);
   const [failure, setFailure] = createSignal<FormFailure | null>(null);
-  const { target, scanned } = createTarget(project, fields, lists);
+  const { target, scanned } = createTarget(project, fields);
   const submit = async () => {
     const taken = (lists.releases()?.releases ?? []).map((release) => release.name);
     const problem = nameProblem(fields.name(), fields.note(), taken);

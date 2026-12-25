@@ -565,6 +565,10 @@ fn a_base_is_a_snapshot_a_tag_a_commit_or_a_branch() {
         base("branch:main"),
         Some(BaseArg::Branch("main".to_owned()))
     );
+    assert_eq!(
+        base("release:v1.0.0"),
+        Some(BaseArg::Release("v1.0.0".to_owned()))
+    );
     assert!(BaseArg::parse("v1.0").is_err());
 }
 

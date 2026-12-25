@@ -50,14 +50,14 @@ pub struct Running(Mutex<HashSet<ProjectId>>);
 
 /// The place of a project in [`Running`]; it is given back when the value is dropped, so a reading
 /// that panics or never starts does not lock the project until the next start of the program.
-struct Slot {
+pub(crate) struct Slot {
     running: Arc<Running>,
     project: ProjectId,
 }
 
 impl Running {
     /// Takes the place of the project, or `None` if it is taken.
-    fn take(self: &Arc<Self>, project: ProjectId) -> Option<Slot> {
+    pub(crate) fn take(self: &Arc<Self>, project: ProjectId) -> Option<Slot> {
         let first = self.places().insert(project);
         first.then(|| Slot {
             running: Arc::clone(self),

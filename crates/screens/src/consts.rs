@@ -100,6 +100,41 @@ pub const GIT_COUPLING_MONTHS: u32 = 12;
 pub const GIT_COUPLING_MONTHS_MAX: u32 = 60;
 /// The most commits `git_history.coupling` reads, the newest ones; older ones are left out.
 pub const GIT_COUPLING_COMMITS_MAX: u32 = 5000;
+/// Id of the command that reads the knowledge distribution (ADR 0263, package 5).
+pub const GIT_HISTORY_KNOWLEDGE: &str = "git_history.knowledge";
+/// Title key of `git_history.knowledge`.
+pub const GIT_HISTORY_KNOWLEDGE_TITLE: &str = i18n::COMMAND_GIT_HISTORY_KNOWLEDGE_TITLE;
+/// Description key of `git_history.knowledge`.
+pub const GIT_HISTORY_KNOWLEDGE_DESCRIPTION: &str = i18n::COMMAND_GIT_HISTORY_KNOWLEDGE_DESCRIPTION;
+/// Id of the command that starts the reading of the knowledge distribution.
+pub const GIT_HISTORY_KNOWLEDGE_READ: &str = "git_history.knowledge_read";
+/// Title key of `git_history.knowledge_read`.
+pub const GIT_HISTORY_KNOWLEDGE_READ_TITLE: &str = i18n::COMMAND_GIT_HISTORY_KNOWLEDGE_READ_TITLE;
+/// Description key of `git_history.knowledge_read`.
+pub const GIT_HISTORY_KNOWLEDGE_READ_DESCRIPTION: &str =
+    i18n::COMMAND_GIT_HISTORY_KNOWLEDGE_READ_DESCRIPTION;
+/// Name of the thread that reads the knowledge distribution.
+pub const GIT_KNOWLEDGE_THREAD_NAME: &str = "git-history-knowledge";
+/// The most files one reading blames, in the order of their path (ADR 0263, package 5).
+pub const KNOWLEDGE_FILES_MAX: usize = 3000;
+/// The fixed deadline of one reading in seconds; files left over are not counted.
+pub const KNOWLEDGE_SECONDS_MAX: i64 = 1800;
+/// The most persons an answer names for one module; the rest is one line without a name.
+pub const KNOWLEDGE_PERSONS_MAX: usize = 5;
+/// A person with a smaller share of a module than this (in percent) is part of "others".
+pub const KNOWLEDGE_PERSON_MIN_PERCENT: u32 = 5;
+/// A module whose bus factor is this holds all its lines in one person's hands.
+pub const KNOWLEDGE_BUS_ONLY: u32 = 1;
+/// A module whose bus factor is this is held by two persons.
+pub const KNOWLEDGE_BUS_TIGHT: u32 = 2;
+/// The module name prefix of files that no namespace holds symbols of.
+pub const KNOWLEDGE_FILES_MODULE: &str = "(files)/";
+/// The part of that name for a file in the root of the project.
+pub const KNOWLEDGE_ROOT_PART: &str = ".";
+/// The separator of the parts of a path.
+pub const KNOWLEDGE_PATH_SEPARATOR: char = '/';
+/// Log event: the reading of the knowledge distribution ended (numbers and a label, never a name).
+pub const LOG_GIT_KNOWLEDGE_ENDED: &str = "git_history_knowledge_ended";
 /// Id of the command that changes them.
 pub const GIT_HISTORY_SET: &str = "git_history.set";
 /// Title key of `git_history.set`.

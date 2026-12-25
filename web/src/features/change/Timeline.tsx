@@ -1,4 +1,4 @@
-import { For } from "solid-js";
+import { For, Show } from "solid-js";
 import { navigate } from "../../app/router";
 import { PROJECTS_ROUTE } from "../../app/consts";
 import { t, type MessageKey } from "../../shared/i18n/i18n";
@@ -8,6 +8,7 @@ import { cx } from "../../shared/ui/cx";
 import { moment } from "../scan/moment";
 import type { SnapshotEntry } from "../scan/types";
 import { changePicked, changeScans, changeTab } from "./change";
+import { flagged, releaseOf } from "./releaseChoice";
 import { changeFilter, patchFilter } from "./filter";
 import { BASE_AND_TARGET, SHORT_COMMIT, STEP, TAB, type Step } from "./consts";
 import styles from "./Timeline.module.css";
@@ -44,10 +45,16 @@ const STEP_LABEL: Record<Step, MessageKey> = {
 /** The text of a point: its role, its time and the start of its commit. */
 function PointText(props: { entry: SnapshotEntry; step: Step }) {
   const commit = () => props.entry.commit?.slice(0, SHORT_COMMIT) ?? "";
+  const release = () => releaseOf(props.entry);
   return (
     <>
-      <span class={styles.dot} aria-hidden={true} />
+      <span
+        class={cx(styles.dot, release() && styles.release)}
+        title={release() ? flagged(release()?.name ?? "") : undefined}
+        aria-hidden={true}
+      />
       <span class={styles.role}>{t(STEP_LABEL[props.step])}</span>
+      <Show when={release()}>{(found) => <b class={styles.name}>{flagged(found().name)}</b>}</Show>
       <b>{moment(props.entry.created)}</b>
       <span class={styles.commit}>{commit()}</span>
     </>

@@ -76,8 +76,8 @@ pub const SNAPSHOT_SCAN_SET: &str =
 /// The retained scans of a project, newest first, each with the totals of its snapshot: project
 /// id (ADR 0097, ADR 0093).
 pub const SCAN_HISTORY: &str = "SELECT l.id, l.snapshot_id, l.commit_hash, l.created, l.mode, \
-    s.files, s.symbols, s.refs, l.duration_ms, l.files_changed, l.program_version, l.branch, l.tag \
-    FROM scan_log l \
+    s.files, s.symbols, s.refs, l.duration_ms, l.files_changed, l.program_version, l.branch, l.tag, \
+    s.release_name FROM scan_log l \
     JOIN snapshots s ON s.id = l.snapshot_id WHERE s.project_id = ?1 AND NOT EXISTS \
     (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1) ORDER BY l.id DESC";
 /// The times of the steps of the scans of a project: project id.

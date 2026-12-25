@@ -8,7 +8,10 @@
 use std::path::Path;
 
 use codeskimr_application::ports::GitHistoryStore;
-use codeskimr_domain::{AuthorDisplay, GitHistorySettings, ProjectId};
+use codeskimr_domain::{
+    AuthorDisplay, CommitHash, GitBlameAuthor, GitHistorySettings, KnowledgeHolderRead,
+    KnowledgeModuleRead, KnowledgeRead, ProjectId,
+};
 use serde_json::{Value, json};
 
 use crate::git_canary_tests::{ADDRESS, KEPT, NAME, TICKET, TOKEN, repository_of};
@@ -18,6 +21,8 @@ use crate::security_tests::{
 };
 
 const FILE: &str = "a.txt";
+/// The time of the stored reading of the knowledge distribution.
+const KNOWLEDGE_TIME: i64 = 1_000_000;
 /// The part of the token that identifies the canary after the masking.
 const TOKEN_HEAD: &str = "ghp_CANARY";
 
@@ -33,6 +38,33 @@ fn seed(database: &Path, repo: &Path, names_in_exports: bool) {
     };
     store.store_git_settings(project, &settings).unwrap();
     store.import_git_commits(project, &read_all(repo)).unwrap();
+    store
+        .store_git_knowledge(project, &knowledge(), KNOWLEDGE_TIME)
+        .unwrap();
+}
+
+/// A module of enough lines whose main person is the canary person.
+fn knowledge() -> KnowledgeRead {
+    let holder = KnowledgeHolderRead {
+        author: GitBlameAuthor {
+            email: ADDRESS.to_owned(),
+            name: NAME.to_owned(),
+        },
+        lines: 800,
+    };
+    KnowledgeRead {
+        head: CommitHash::new("a".repeat(40)).unwrap(),
+        depth_months: None,
+        partial: false,
+        files_left_out: 0,
+        modules: vec![KnowledgeModuleRead {
+            name: "Canary.Module".to_owned(),
+            lines: 1000,
+            files: 1,
+            files_left_out: 0,
+            holders: vec![holder],
+        }],
+    }
 }
 
 /// The traffic: the project is added, the history is stored under it and every command that
@@ -58,7 +90,7 @@ fn traffic(
             "symbols": [{ "id": 1, "first_line": 1, "last_line": 1 }],
         });
         let ticket = json!({ "project": 1, "ticket": format!("#{TICKET}") });
-        let calls: [(&str, &Value); 9] = [
+        let calls: [(&str, &Value); 10] = [
             ("git_history.get", &json!({ "project": 1 })),
             ("git_history.file", &file),
             ("git_history.tickets", &json!({ "project": 1 })),
@@ -68,6 +100,7 @@ fn traffic(
             ("git_history.blame", &symbols),
             ("git_history.hotspots", &json!({ "project": 1 })),
             ("git_history.coupling", &json!({ "project": 1 })),
+            ("git_history.knowledge", &json!({ "project": 1 })),
         ];
         for (id, input) in calls {
             answers.push(command(url, Some(token), id, input));
@@ -78,8 +111,11 @@ fn traffic(
     }
 }
 
-/// What each of the nine calls must show, so that every variant of a call is a real control.
-const MARKERS: [&str; 9] = [
+/// The position of the call of the knowledge distribution in the calls.
+const KNOWLEDGE_CALL: usize = 9;
+
+/// What each of the ten calls must show, so that every variant of a call is a real control.
+const MARKERS: [&str; 10] = [
     "\"enabled\":true",
     KEPT,
     KEPT,
@@ -89,6 +125,7 @@ const MARKERS: [&str; 9] = [
     "\"state\":\"ready\"",
     "\"commit_limit\"",
     "\"truncated\"",
+    "\"nobody\"",
 ];
 
 /// Runs the traffic and checks that every call was answered with its marker, in all three
@@ -141,4 +178,14 @@ fn the_canary_would_see_the_name_if_it_were_sent_so_the_clean_run_means_somethin
     // With the switch "names in exports" the name leaves the program, the address never does.
     assert!(outcome.answers.iter().any(|answer| answer.contains(NAME)));
     assert_answers_clean(&outcome.answers, &[ADDRESS, TOKEN, TOKEN_HEAD]);
+}
+
+#[test]
+fn the_knowledge_distribution_shows_no_name_outside_the_screen_even_with_names_in_exports() {
+    let (_folders, outcome) = answers(true);
+    let first = 1 + KNOWLEDGE_CALL * 3;
+    for answer in &outcome.answers[first..first + 3] {
+        assert!(answer.contains("\"M-"), "the module key is there");
+        assert!(!answer.contains(NAME), "a name left the program");
+    }
 }

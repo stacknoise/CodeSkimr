@@ -12,7 +12,7 @@ use super::{PageWindow, Tools, to_json, truncation_notice};
 use crate::args::DiffArgs;
 use crate::consts::{
     METRICS_KEY, NEXT_OFFSET_KEY, NOTICE_KEY, PARAM_SINCE, SINCE_PREFIX_BRANCH,
-    SINCE_PREFIX_COMMIT, SINCE_PREFIX_TAG,
+    SINCE_PREFIX_COMMIT, SINCE_PREFIX_RELEASE, SINCE_PREFIX_TAG,
 };
 use crate::error::McpError;
 
@@ -52,12 +52,13 @@ fn page_marks(
     }
 }
 
-/// Reads `branch:main`, `tag:v1.0` or `commit:3fa9c21` (ADR 0263).
+/// Reads `branch:main`, `tag:v1.0`, `commit:3fa9c21` or `release:v1.0.0` (ADR 0263, ADR 0290).
 pub(super) fn parse_since(text: &str) -> Result<(BaseKind, &str), McpError> {
     [
         (SINCE_PREFIX_TAG, BaseKind::Tag),
         (SINCE_PREFIX_COMMIT, BaseKind::Commit),
         (SINCE_PREFIX_BRANCH, BaseKind::Branch),
+        (SINCE_PREFIX_RELEASE, BaseKind::Release),
     ]
     .into_iter()
     .find_map(|(prefix, kind)| text.strip_prefix(prefix).map(|name| (kind, name)))

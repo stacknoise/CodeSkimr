@@ -1215,6 +1215,8 @@ pub const ARG_SCAN_TARGET: &str = "target";
 pub const BASE_PREFIX_TAG: &str = "tag:";
 /// Start of a base that names a commit (`--base commit:3fa9c21`, ADR 0263).
 pub const BASE_PREFIX_COMMIT: &str = "commit:";
+/// Start of a base that names a release (`--base release:v1.0.0`, ADR 0290).
+pub const BASE_PREFIX_RELEASE: &str = "release:";
 /// Start of a base that names a branch (`--base branch:main`, ADR 0263).
 pub const BASE_PREFIX_BRANCH: &str = "branch:";
 /// Placeholder shown for the base of a comparison.

@@ -49,6 +49,17 @@ inEachTheme(
       releases.getByRole("row", { name: /v1\.1\.0/ }).getByRole("button", { name: "Compare" }),
     ).toBeEnabled();
 
+    // "Compare" opens the view Change: the selectors group the releases above the snapshots.
+    await releases
+      .getByRole("row", { name: /v1\.1\.0/ })
+      .getByRole("button", { name: "Compare" })
+      .click();
+    const flagged = page.locator('optgroup[label="Releases"] option', { hasText: /v1\.0\.0/ });
+    await expect(flagged.first()).toBeAttached({ timeout: SCAN_MS });
+    await shot(page, SHOTS, `releases-change-${theme}`, info);
+    await page.goBack();
+    await expect(releases).toBeVisible({ timeout: SCAN_MS });
+
     // A name that is taken is refused before a scan starts.
     await page.getByRole("button", { name: "Create release scan", exact: true }).click();
     await dialog.getByLabel("Name", { exact: true }).fill("v1.0.0");
