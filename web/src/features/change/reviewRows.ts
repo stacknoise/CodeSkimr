@@ -2,6 +2,7 @@ import { PERCENT, RISK_LEVEL } from "./consts";
 import {
   FRESHNESS,
   ITEM_KIND,
+  REVIEW_STAND,
   ITEM_STATE,
   KEY_JOIN,
   PARAMETER_JOIN,
@@ -58,6 +59,16 @@ export function stateInput(
   return item.item === ITEM_KIND.file
     ? { project, review, state, path: item.name }
     : { project, review, state, kind: item.kind, name: item.name, parameters: item.parameters };
+}
+
+/** How far a review is: with items that changed again, finished, or still open. */
+export function standOf(progress: ReviewProgress): string {
+  if (progress.changed_again > 0) {
+    return REVIEW_STAND.again;
+  }
+  return progress.total > 0 && progress.checked === progress.total
+    ? REVIEW_STAND.done
+    : REVIEW_STAND.open;
 }
 
 /** The share of the items that are checked and have not changed again, in whole percent. */

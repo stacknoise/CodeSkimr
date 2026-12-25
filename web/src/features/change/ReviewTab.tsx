@@ -42,6 +42,7 @@ import {
   visibleItems,
   type LevelIndex,
 } from "./reviewRows";
+import { MyReviews } from "./MyReviews";
 import { ReviewStart } from "./ReviewStart";
 import { ReviewWork } from "./ReviewWork";
 import { LevelPill, levelLabel } from "./LevelPill";
@@ -327,6 +328,7 @@ export function ReviewTab(props: { project: number }) {
       >
         {(review) => <Shown project={props.project} review={review()} />}
       </Show>
+      <MyReviews project={props.project} />
       <ReviewStart project={props.project} />
     </>
   );

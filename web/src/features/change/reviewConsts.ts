@@ -71,3 +71,6 @@ export const MD_PARAGRAPH = "\n\n";
 export const SCOPE = { release: "release", last: "last", own: "own" } as const;
 /** The name of the group of the choices, so that one of them is chosen at a time. */
 export const SCOPE_GROUP = "review-scope";
+
+/** How far a review is, for the table of the reviews. */
+export const REVIEW_STAND = { again: "again", done: "done", open: "open" } as const;
