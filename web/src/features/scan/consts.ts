@@ -63,6 +63,7 @@ export const ORIGIN_BROWSER = "browser";
 
 /** What the channel of a scan of another program is called (`ScanOrigin` in the domain crate). */
 export const ORIGIN_TEXT: Record<string, MessageKey> = {
+  browser: I18N_KEYS.SCAN_ORIGIN_BROWSER,
   terminal: I18N_KEYS.SCAN_ORIGIN_TERMINAL,
   watch: I18N_KEYS.SCAN_ORIGIN_WATCH,
   mcp: I18N_KEYS.SCAN_ORIGIN_MCP,
@@ -263,6 +264,8 @@ export const RECENT_COLUMN_ID = {
   duration: "duration",
   changed: "changed",
   result: "result",
+  version: "version",
+  origin: "origin",
 } as const;
 
 export const RECENT_COLUMNS = [
@@ -271,6 +274,8 @@ export const RECENT_COLUMNS = [
   { id: RECENT_COLUMN_ID.duration, label: I18N_KEYS.SCAN_HISTORY_COLUMN_DURATION, number: false },
   { id: RECENT_COLUMN_ID.changed, label: I18N_KEYS.SCAN_HISTORY_COLUMN_CHANGED, number: false },
   { id: RECENT_COLUMN_ID.result, label: I18N_KEYS.SCAN_RECENT_COLUMN_RESULT, number: false },
+  { id: RECENT_COLUMN_ID.version, label: I18N_KEYS.SCAN_RECENT_COLUMN_VERSION, number: false },
+  { id: RECENT_COLUMN_ID.origin, label: I18N_KEYS.SCAN_RECENT_COLUMN_ORIGIN, number: false },
 ] as const;
 
 /** The columns of the table of the stored snapshots and the key their widths are kept under. */

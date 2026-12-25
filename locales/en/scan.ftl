@@ -153,6 +153,8 @@ scan-recent-count = { $count ->
    *[other] { NUMBER($count) } scans
 }
 scan-recent-column-result = Result
+scan-recent-column-version = Version
+scan-recent-column-origin = Started by
 scan-recent-result-new = New snapshot { $snapshot }
 scan-recent-result-confirmed = Confirmed snapshot { $snapshot }
 scan-snapshots-title = Stored snapshots
@@ -204,6 +206,7 @@ scan-snapshots-version = Made by version
 
 # Scans of other programs (ADR 0120): a scan in a console, in watch mode or by an agent.
 scan-state-running-in = Scan running · { $origin }
+scan-origin-browser = in the browser
 scan-origin-terminal = in the console
 scan-origin-watch = watch mode of the console
 scan-origin-mcp = by an agent (MCP)

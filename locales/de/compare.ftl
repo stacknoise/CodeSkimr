@@ -4,7 +4,7 @@ compare-direct-only-note = Bekannt sind nur direkte Verwendungen; Reflection, Ze
 
 compare-scans-head = Scans des Projekts: { $count } aufbewahrt (bis zu { $keep }), durchschnittliche Dauer { $average }.
 compare-scans-none = Das Projekt hat noch keinen Scan.
-compare-scans-line = { $snapshot }  { $created }  { $mode }  { $files } Dateien, { $changed } geändert, { $duration }  { $commit }  { $version }
+compare-scans-line = { $snapshot }  { $created }  { $mode }  { $files } Dateien, { $changed } geändert, { $duration }  { $commit }  { $version }  { $origin }
 compare-scans-steps = Das Speichern dauerte: { $steps }
 compare-scans-step = { $step } { $ms } ms
 compare-snapshots-head = Snapshots des Projekts: { $count } aufbewahrt.

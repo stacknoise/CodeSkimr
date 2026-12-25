@@ -4,6 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import type { SortState } from "../../shared/table/sort";
 import { SCAN_MODE } from "../projects/consts";
 import { RECENT_COLUMN_ID, RELEASE_COLUMN_ID, SNAPSHOT_COLUMN_ID } from "./consts";
+import { originText } from "./jobsView";
 import type { ReleaseEntry, ScanEntry, SnapshotEntry } from "./types";
 
 const [recentSort, setRecentSort] = createSignal<SortState | null>(null);
@@ -36,6 +37,8 @@ export function recentValue(scan: ScanEntry, column: string): string | number | 
     [RECENT_COLUMN_ID.duration]: scan.duration_ms,
     [RECENT_COLUMN_ID.changed]: scan.files_changed,
     [RECENT_COLUMN_ID.result]: scan.snapshot,
+    [RECENT_COLUMN_ID.version]: scan.program_version,
+    [RECENT_COLUMN_ID.origin]: scan.origin === null ? null : originText(scan.origin),
   };
   return values[column] ?? null;
 }

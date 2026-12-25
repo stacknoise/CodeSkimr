@@ -3,8 +3,8 @@
 
 use codeskimr_domain::{
     CommitHash, CrateUses, LanguageId, Layer, LayerEdge, LayerName, Metric, NamespaceFiles,
-    NamespaceGraph, ProbableEdge, ProjectId, QualifiedName, RelativePath, ScanMode, ScanRefs,
-    Snapshot, SnapshotId, Span, Symbol, SymbolId, SymbolKind, SymbolName, Timestamp,
+    NamespaceGraph, ProbableEdge, ProjectId, QualifiedName, RelativePath, ScanMode, ScanOrigin,
+    ScanRefs, Snapshot, SnapshotId, Span, Symbol, SymbolId, SymbolKind, SymbolName, Timestamp,
 };
 
 use std::collections::BTreeSet;
@@ -118,6 +118,8 @@ pub struct ScanEntry {
     pub files_changed: Option<u32>,
     /// The version of the program that made the scan; `None` for a scan stored before it was kept.
     pub program_version: Option<String>,
+    /// The channel that started the scan; `None` for a scan stored before it was kept.
+    pub origin: Option<ScanOrigin>,
     /// How long each step of writing the snapshot took, in the order of the write; empty for a
     /// scan that wrote nothing and for a scan stored before the times were kept.
     pub steps: Vec<StepTime>,

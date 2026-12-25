@@ -6,7 +6,7 @@ use std::time::Duration;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
     AlertTrigger, FolderPath, LanguageId, Permission, Principal, Project, ProjectId, ProjectSource,
-    ScanMode, ScanOrigin, SkipReason, Snapshot,
+    ScanMode, ScanOrigin, SkipReason, Snapshot, SnapshotId,
 };
 
 use super::flow::{Chain, Halt, Pipeline, Single, StageContext};
@@ -354,6 +354,7 @@ impl Scanner {
     ) -> JobResult {
         let loading = self.analyzer.pack_load_time_since(loading_before);
         self.created(&persisted.snapshot, (loading, persisted.unchanged));
+        self.mark_origin(persisted.snapshot.id, job.origin());
         self.check_alerts(&persisted.snapshot, trigger);
         let (snapshot, level2) = self.second_pass(
             principal,
@@ -559,6 +560,14 @@ impl Scanner {
             count: 1,
             detail: None,
         })
+    }
+
+    /// Records the channel that started the scan next to its version. It is a label, not a
+    /// result: if it cannot be stored the scan still stands, so the failure is only logged.
+    fn mark_origin(&self, snapshot: SnapshotId, origin: ScanOrigin) {
+        if let Err(error) = self.store.label_origin(snapshot, origin) {
+            tracing::warn!(snapshot = snapshot.get(), code = error.code().id());
+        }
     }
 
     /// Counts the figures that go into the point of the scan in `trend_points`: the drift (ADR 0219)

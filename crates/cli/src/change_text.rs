@@ -140,6 +140,7 @@ fn scan_line(speak: &Speaker<'_>, scan: &Value) -> Result<String, I18nError> {
                 name::VERSION,
                 text(field(scan, field_name::PROGRAM_VERSION)),
             ),
+            (name::ORIGIN, text(field(scan, field_name::ORIGIN))),
         ],
     )
 }

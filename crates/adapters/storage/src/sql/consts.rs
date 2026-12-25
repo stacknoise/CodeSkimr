@@ -77,7 +77,7 @@ pub const SNAPSHOT_SCAN_SET: &str =
 /// id (ADR 0097, ADR 0093).
 pub const SCAN_HISTORY: &str = "SELECT l.id, l.snapshot_id, l.commit_hash, l.created, l.mode, \
     s.files, s.symbols, s.refs, l.duration_ms, l.files_changed, l.program_version, l.branch, l.tag, \
-    s.release_name FROM scan_log l \
+    l.origin, s.release_name FROM scan_log l \
     JOIN snapshots s ON s.id = l.snapshot_id WHERE s.project_id = ?1 AND NOT EXISTS \
     (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1) ORDER BY l.id DESC";
 /// The times of the steps of the scans of a project: project id.
@@ -96,6 +96,9 @@ pub const SCAN_LOG_INSERT: &str = "INSERT INTO scan_log (snapshot_id, created, c
 /// Sets the branch and the tag of the newest scan of a snapshot (ADR 0263): branch, tag, snapshot id.
 pub const SCAN_LOG_LABEL: &str = "UPDATE scan_log SET branch = ?1, tag = ?2 WHERE id = \
     (SELECT MAX(id) FROM scan_log WHERE snapshot_id = ?3)";
+/// Sets the channel that started the newest scan of a snapshot (issue #2355): channel, snapshot id.
+pub const SCAN_LOG_ORIGIN: &str = "UPDATE scan_log SET origin = ?1 WHERE id = \
+    (SELECT MAX(id) FROM scan_log WHERE snapshot_id = ?2)";
 /// Deletes the rows of the log of a project that are neither among its newest ones nor the row of
 /// the scan that wrote a snapshot (the oldest of its snapshot, with the real duration and changed
 /// files, ADR 0155): project id, number of newest rows to keep.

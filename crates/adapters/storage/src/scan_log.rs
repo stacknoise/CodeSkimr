@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use codeskimr_application::ports::{Confirmation, ScanEntry, SnapshotData, StepTime};
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
-    CommitHash, ProjectId, RefLabel, ScanMode, ScanRefs, SnapshotId, Timestamp,
+    CommitHash, ProjectId, RefLabel, ScanMode, ScanOrigin, ScanRefs, SnapshotId, Timestamp,
 };
 use rusqlite::{Connection, params};
 use std::time::Instant;
@@ -132,6 +132,17 @@ pub(crate) fn label(conn: &Connection, snapshot: SnapshotId, refs: &ScanRefs) ->
     Ok(())
 }
 
+/// Stores the channel that started the newest scan of `snapshot` (issue #2355).
+pub(crate) fn mark_origin(
+    conn: &Connection,
+    snapshot: SnapshotId,
+    origin: ScanOrigin,
+) -> StorageResult<()> {
+    conn.prepare_cached(sql::SCAN_LOG_ORIGIN)?
+        .execute(params![origin.label(), column_int(snapshot.get())?])?;
+    Ok(())
+}
+
 /// Drops the rows of the log of `project` that are not among its newest `keep` and are not the
 /// row of the scan that wrote a kept snapshot, so the detail of a snapshot stays complete.
 pub(crate) fn trim(conn: &Connection, project: ProjectId, keep: u32) -> StorageResult<()> {
@@ -155,6 +166,7 @@ pub(crate) fn history(conn: &Connection, project: ProjectId) -> StorageResult<Ve
             timing: (cols.take()?, cols.take()?),
             version: cols.take()?,
             labels: (cols.take()?, cols.take()?),
+            origin: cols.take()?,
             release: cols.take()?,
         })
     })?;
@@ -242,6 +254,8 @@ struct Stored {
     version: Option<String>,
     /// Branch and tag of the commit (ADR 0263); `None` for a scan stored before they were kept.
     labels: (Option<String>, Option<String>),
+    /// The channel that started the scan; `None` for a scan stored before it was kept.
+    origin: Option<String>,
     /// The name of the snapshot if it is a release (ADR 0290).
     release: Option<String>,
 }
@@ -263,6 +277,7 @@ fn entry(row: Stored, steps: Vec<StepTime>, wrote: bool) -> StorageResult<ScanEn
         duration_ms: row.timing.0.map(id_from).transpose()?,
         files_changed: row.timing.1.map(small_from).transpose()?,
         program_version: row.version,
+        origin: row.origin.and_then(|label| label_from(&label).ok()),
         steps,
         wrote,
     })
