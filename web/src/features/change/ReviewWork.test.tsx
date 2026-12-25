@@ -9,6 +9,14 @@ useServerSession();
 
 beforeEach(() => resetReview());
 
+/** Serves a review with levels and opens its working mode at the first symbol. */
+async function openWorkingMode() {
+  serveWithLevels();
+  render(() => <ReviewTab project={1} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
+  await screen.findByText("Breaks a layer rule");
+}
+
 describe("the levels and the working mode of the view Review", () => {
   it("shows the level of each item in the list and the progress per level", async () => {
     serveWithLevels();
@@ -34,10 +42,7 @@ describe("the levels and the working mode of the view Review", () => {
   });
 
   it("walks the queue with J and K and says when a level may be too low", async () => {
-    serveWithLevels();
-    render(() => <ReviewTab project={1} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
-    await screen.findByText("Breaks a layer rule");
+    await openWorkingMode();
     fireEvent.keyDown(window, { key: "j" });
     expect(await screen.findByText(/may be too low/)).toBeTruthy();
     fireEvent.keyDown(window, { key: "k" });
@@ -45,10 +50,7 @@ describe("the levels and the working mode of the view Review", () => {
   });
 
   it("leaves the keys to a button, a field and a key with a modifier, and takes J in capitals", async () => {
-    serveWithLevels();
-    render(() => <ReviewTab project={1} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
-    await screen.findByText("Breaks a layer rule");
+    await openWorkingMode();
     const entry = screen.getAllByRole("button", { name: /Shop\.Cart\.Total/ })[0] as HTMLElement;
     fireEvent.keyDown(entry, { key: "Enter" });
     fireEvent.keyDown(window, { key: "Enter", ctrlKey: true });
@@ -83,10 +85,7 @@ describe("the levels and the working mode of the view Review", () => {
   });
 
   it("keeps the levels after an item was ticked", async () => {
-    serveWithLevels();
-    render(() => <ReviewTab project={1} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
-    await screen.findByText("Breaks a layer rule");
+    await openWorkingMode();
     fireEvent.keyDown(window, { key: "Enter" });
     await waitFor(() => expect(callsOf("review.set_state")).toHaveLength(1));
     fireEvent.click(await screen.findByRole("button", { name: "Overview" }));
