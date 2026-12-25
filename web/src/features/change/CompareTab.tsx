@@ -53,6 +53,9 @@ function RiskOverview(props: { answer: ChangeAnswer }) {
           )}
         </For>
       </div>
+      <Show when={props.answer.new_finding_checked === false}>
+        <p class={parts.plain}>{t(I18N_KEYS.CHANGE_VIEW_RISK_FINDINGS_UNCHECKED)}</p>
+      </Show>
       <Show when={unread() > 0}>
         <p class={parts.plain}>{t(I18N_KEYS.CHANGE_VIEW_RISK_UNREAD, { count: unread() })}</p>
       </Show>

@@ -542,6 +542,10 @@ pub struct ComparisonAnswer {
     pub summary: SummaryOut,
     /// The level of attention and the reasons of every listed symbol (ADR 0291).
     pub risk: Vec<RiskOut>,
+    /// Whether the reason `new_finding` was checked: both snapshots hold the findings that the
+    /// step after the scan stored. If not, no symbol has that reason, which says nothing about
+    /// findings.
+    pub new_finding_checked: bool,
     /// Symbols only the target has.
     pub added: ListedOut<SymbolOut>,
     /// Symbols only the base has.
@@ -654,6 +658,7 @@ impl ComparisonAnswer {
             target: ScanOut::from(&comparison.target),
             summary: summary(comparison),
             risk: comparison.risk.iter().map(RiskOut::from).collect(),
+            new_finding_checked: comparison.new_finding_checked,
             added: listed(&comparison.added),
             removed: listed(&comparison.removed),
             changed: changed_listed(comparison),

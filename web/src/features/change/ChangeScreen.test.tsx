@@ -809,6 +809,33 @@ describe("ChangeScreen, filter of the symbols", () => {
     expect(screen.getByText("1 of 4")).toBeInTheDocument();
     expect(list.queryByText("Hotspot")).not.toBeInTheDocument();
   });
+
+  it("says that the reason new finding was not checked, and says nothing when it was", async () => {
+    openOnTab(TAB.compare);
+    const withRisk = (checked: boolean) =>
+      answer({
+        ...ANSWER,
+        new_finding_checked: checked,
+        risk: [
+          {
+            id: ROUND_NEW.id,
+            cause: "changed",
+            level: "routine",
+            usages_read: true,
+            reasons: [],
+          },
+        ],
+      });
+    const NOTE = /was not checked for this pair/;
+    serveChange({ "scans.impact": () => withRisk(false) });
+    const first = render(() => <ChangeScreen />);
+    expect(await screen.findByText(NOTE)).toBeInTheDocument();
+    first.unmount();
+    serveChange({ "scans.impact": () => withRisk(true) });
+    render(() => <ChangeScreen />);
+    await screen.findByRole("table", { name: "The symbols of the difference" });
+    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
+  });
 });
 
 /** The names in the first column of the rows of a table, in the order shown. */

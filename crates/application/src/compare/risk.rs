@@ -15,7 +15,9 @@ use codeskimr_domain::{
     SymbolIdentity, assess,
 };
 
+use super::findings;
 use super::report::{ScanComparison, SymbolImpact};
+use crate::ports::FindingPlace;
 
 /// The list a symbol is in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -57,6 +59,8 @@ pub(super) struct Judging<'a> {
     pub unreached: Option<&'a HashSet<SymbolId>>,
     /// The symbols of the newest target that carry a new layer violation or cycle.
     pub breakers: &'a HashSet<SymbolId>,
+    /// The places of the findings that the baseline does not hold; `None` if not checked.
+    pub findings: Option<&'a HashSet<FindingPlace>>,
     /// The symbols that only an older target snapshot has: their ids belong to that snapshot, not
     /// to the one the reach was read for.
     pub older: &'a HashSet<SymbolIdentity>,
@@ -72,6 +76,8 @@ pub(super) struct RiskSources {
     pub unreached: Option<Arc<HashSet<SymbolId>>>,
     /// The symbols of the newest target that carry a new layer violation or cycle.
     pub breakers: Arc<HashSet<SymbolId>>,
+    /// The places of the findings that the baseline does not hold; `None` if not checked.
+    pub findings: Option<Arc<HashSet<FindingPlace>>>,
 }
 
 impl RiskSources {
@@ -87,6 +93,7 @@ impl RiskSources {
             complex: &self.complex,
             unreached: self.unreached.as_deref(),
             breakers: &self.breakers,
+            findings: self.findings.as_deref(),
             older,
         }
     }
@@ -98,6 +105,7 @@ struct Known<'a> {
     complex: &'a HashSet<SymbolIdentity>,
     unreached: Option<&'a HashSet<SymbolId>>,
     breakers: &'a HashSet<SymbolId>,
+    findings: Option<&'a HashSet<FindingPlace>>,
     older: &'a HashSet<SymbolIdentity>,
     critical: HashSet<SymbolIdentity>,
     impact: HashMap<SymbolId, &'a SymbolImpact>,
@@ -114,6 +122,7 @@ impl<'a> Known<'a> {
             complex: judging.complex,
             unreached: judging.unreached,
             breakers: judging.breakers,
+            findings: judging.findings,
             older: judging.older,
             critical: comparison
                 .critical
@@ -147,6 +156,12 @@ impl<'a> Known<'a> {
     /// the ids are those of the newest target.
     fn breaks_layers(&self, symbol: &SymbolFact) -> bool {
         self.breakers.contains(&symbol.id) && !self.older.contains(&symbol.identity())
+    }
+
+    /// Whether the symbol has a finding of the convention check that the baseline does not hold.
+    fn has_new_finding(&self, symbol: &SymbolFact) -> bool {
+        self.findings
+            .is_some_and(|places| places.contains(&findings::place_of(symbol)))
     }
 
     fn is_critical(&self, symbol: &SymbolFact) -> bool {
@@ -203,6 +218,9 @@ fn risked(
     }
     if cause != RiskCause::Removed && known.breaks_layers(symbol) {
         facts.push(RiskFact::LayerBreak);
+    }
+    if cause != RiskCause::Removed && known.has_new_finding(symbol) {
+        facts.push(RiskFact::NewFinding);
     }
     let usages = known.usages(base);
     let (open_usages, callers) = usages.unwrap_or((0, 0));

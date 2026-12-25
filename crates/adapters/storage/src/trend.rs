@@ -8,7 +8,9 @@
 use codeskimr_application::conventions::{ConventionFigures, ConventionStore};
 use codeskimr_application::drift::{DriftFigures, DriftHistory, DriftPoint, DriftStore};
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::Confirmation;
+use codeskimr_application::ports::{Confirmation, FindingPlace, NewFindings};
+use std::collections::HashSet;
+
 use codeskimr_domain::{CommitHash, ProjectId, SnapshotId};
 use rusqlite::{Connection, OptionalExtension, ToSql, params, params_from_iter};
 
@@ -100,8 +102,54 @@ impl ConventionStore for ProjectDb {
             &figures.errors,
             &figures.warnings,
         ];
-        self.write(|tx| write_figures(tx, sql::CONVENTION_RECORD, snapshot, counts))
-            .map_err(CodedError::from)
+        self.write(|tx| {
+            write_figures(tx, sql::CONVENTION_RECORD, snapshot, counts)?;
+            write_places(tx, snapshot, &figures.places)
+        })
+        .map_err(CodedError::from)
+    }
+}
+
+/// Replaces the places of the findings of `snapshot` and notes that the snapshot was checked.
+fn write_places(
+    conn: &Connection,
+    snapshot: SnapshotId,
+    places: &[FindingPlace],
+) -> StorageResult<()> {
+    let id = column_int(snapshot.get())?;
+    conn.prepare_cached(sql::CONVENTION_PLACES_DELETE)?
+        .execute(params![id])?;
+    let mut insert = conn.prepare_cached(sql::CONVENTION_PLACE_INSERT)?;
+    for place in places {
+        insert.execute(params![id, place.path, place.name])?;
+    }
+    conn.prepare_cached(sql::CONVENTION_CHECKED_INSERT)?
+        .execute(params![id])?;
+    Ok(())
+}
+
+impl NewFindings for ProjectDb {
+    fn places(&self, snapshot: SnapshotId) -> Result<Option<HashSet<FindingPlace>>, CodedError> {
+        self.read(|conn| {
+            let id = column_int(snapshot.get())?;
+            let checked: i64 = conn
+                .prepare_cached(sql::CONVENTION_CHECKED_COUNT)?
+                .query_row(params![id], |row| row.get(0))?;
+            if checked == 0 {
+                return Ok(None);
+            }
+            let places = conn
+                .prepare_cached(sql::CONVENTION_PLACES)?
+                .query_map(params![id], |row| {
+                    Ok(FindingPlace {
+                        path: row.get(0)?,
+                        name: row.get(1)?,
+                    })
+                })?
+                .collect::<Result<HashSet<_>, _>>()?;
+            Ok(Some(places))
+        })
+        .map_err(CodedError::from)
     }
 }
 

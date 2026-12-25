@@ -1,10 +1,13 @@
 //! The convention step (issue #1457, ADR 0189 point 5): after a scan, the findings of the convention
 //! check are counted and stored next to the key figures of that scan (`trend_points`).
 //!
-//! Only counts are kept: the findings that the baseline does not hold, the ones it holds, and of
-//! the new ones those of severity error and warning. The step runs after the snapshot, a failure is
-//! the caller's to log, and it never undoes the snapshot.
+//! Counts are kept next to the point: the findings that the baseline does not hold, the ones it
+//! holds, and of the new ones those of severity error and warning. Beside them the places of the
+//! findings that the baseline does not hold are kept with the snapshot (issue #2342), so that a
+//! comparison can tell which findings are new. The step runs after the snapshot, a failure is the
+//! caller's to log, and it never undoes the snapshot.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use codeskimr_domain::{Project, Snapshot, SnapshotId};
@@ -13,9 +16,10 @@ use codeskimr_codes::Severity;
 
 use super::model::CheckReport;
 use crate::error::CodedError;
+use crate::ports::FindingPlace;
 
 /// The figures the convention check adds to the point of a scan.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConventionFigures {
     /// Findings that the baseline does not hold.
     pub new: u32,
@@ -25,6 +29,8 @@ pub struct ConventionFigures {
     pub errors: u32,
     /// Of the new findings, those of severity warning.
     pub warnings: u32,
+    /// Where the new findings sit, each place once.
+    pub places: Vec<FindingPlace>,
 }
 
 impl ConventionFigures {
@@ -45,8 +51,23 @@ impl ConventionFigures {
             held: count(report.known.len()),
             errors: of_severity(Severity::Error),
             warnings: of_severity(Severity::Warning),
+            places: places_of(report),
         }
     }
+}
+
+/// The places of the findings that the baseline does not hold, each once and in a fixed order.
+fn places_of(report: &CheckReport) -> Vec<FindingPlace> {
+    let places: BTreeSet<(String, String)> = report
+        .findings
+        .iter()
+        .map(|finding| FindingPlace::of(finding.location.path.as_str(), &finding.location.symbol))
+        .map(|place| (place.path, place.name))
+        .collect();
+    places
+        .into_iter()
+        .map(|(path, name)| FindingPlace { path, name })
+        .collect()
 }
 
 fn count(total: usize) -> u32 {
