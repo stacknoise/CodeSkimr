@@ -23,6 +23,8 @@ pub enum BaseKind {
     Commit,
     /// A branch a scan was made on.
     Branch,
+    /// The name of a release (ADR 0290).
+    Release,
 }
 
 /// The snapshot a base name stands for, with what the matching scan knew.
@@ -48,6 +50,7 @@ fn matches(row: &ScanEntry, kind: BaseKind, name: &str) -> bool {
     match kind {
         BaseKind::Tag => row.refs.tag.as_ref().map(RefLabel::as_str) == Some(name),
         BaseKind::Branch => row.refs.branch.as_ref().map(RefLabel::as_str) == Some(name),
+        BaseKind::Release => row.release.as_deref() == Some(name),
         BaseKind::Commit => row
             .commit
             .as_ref()

@@ -231,6 +231,7 @@ function Table(props: {
           <ReleaseDeleteDialog
             project={props.row.id}
             release={release()}
+            newest={props.snapshots[0]?.snapshot === release().snapshot}
             onClose={() => setAsking(null)}
           />
         )}

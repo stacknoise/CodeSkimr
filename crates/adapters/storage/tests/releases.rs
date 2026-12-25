@@ -249,3 +249,17 @@ fn the_tag_of_the_scan_or_of_an_earlier_scan_suggests_the_name() {
     );
     assert_eq!(suggest_name(&store, project(), 999).unwrap(), None);
 }
+
+#[test]
+fn the_scan_history_carries_the_name_of_a_release() {
+    let store = fresh();
+    put(&store, FIRST, NAME);
+    let named: Vec<(u64, Option<String>)> = store
+        .scan_history(project())
+        .unwrap()
+        .into_iter()
+        .map(|entry| (entry.snapshot.get(), entry.release))
+        .collect();
+    assert!(named.contains(&(FIRST, Some(NAME.to_owned()))));
+    assert!(named.contains(&(SECOND, None)));
+}

@@ -262,6 +262,15 @@ fn since_a_branch_compares_the_scan_of_that_branch_with_the_newest() {
 }
 
 #[test]
+fn since_a_release_compares_the_snapshot_with_that_name_with_the_newest() {
+    let answer = tools()
+        .impact_of_diff(&Principal::local_owner(), &since("release:v1.0.0", None))
+        .unwrap();
+    assert_eq!(answer["base"]["snapshot"], 1);
+    assert_eq!(answer["target"]["snapshot"], 2);
+}
+
+#[test]
 fn since_a_state_that_no_scan_read_is_not_found_and_never_another_comparison() {
     let failure = tools()
         .impact_of_diff(&Principal::local_owner(), &since("branch:feature", None))

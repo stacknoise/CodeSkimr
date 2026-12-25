@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use crate::consts::{
     ARG_CONFIG, ARG_DATA_DIR, ARG_LANGUAGES, ARG_SET, BASE_PREFIX_BRANCH, BASE_PREFIX_COMMIT,
-    BASE_PREFIX_TAG, LONG_FLAG_PREFIX, OVERRIDE_SEPARATOR,
+    BASE_PREFIX_RELEASE, BASE_PREFIX_TAG, LONG_FLAG_PREFIX, OVERRIDE_SEPARATOR,
 };
 
 /// Options that every command accepts.
@@ -868,10 +868,12 @@ pub enum BaseArg {
     Commit(String),
     /// A branch, as in `branch:main`.
     Branch(String),
+    /// A release, as in `release:v1.0.0` (ADR 0290).
+    Release(String),
 }
 
 impl BaseArg {
-    /// Reads `4`, `tag:v1.0`, `commit:3fa9c21` or `branch:main`.
+    /// Reads `4`, `tag:v1.0`, `commit:3fa9c21`, `branch:main` or `release:v1.0.0`.
     ///
     /// # Errors
     /// The text of the failure to read a snapshot id, if it names no state.
@@ -883,6 +885,8 @@ impl BaseArg {
             Ok(Self::Commit(commit))
         } else if let Some(branch) = named(BASE_PREFIX_BRANCH) {
             Ok(Self::Branch(branch))
+        } else if let Some(release) = named(BASE_PREFIX_RELEASE) {
+            Ok(Self::Release(release))
         } else {
             text.parse::<u64>()
                 .map(Self::Snapshot)
