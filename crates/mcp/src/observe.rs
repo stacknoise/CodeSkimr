@@ -20,7 +20,7 @@ use crate::consts::{
     ANSWER_PRELIMINARY, ANSWER_SNAPSHOT, ANSWER_SNAPSHOT_ID, ANSWER_STALE, ANSWER_TOKEN_CHARS,
     ANSWER_TOTAL, ARG_SNIPPET, CLIENT_SEPARATOR, CLIENT_UNKNOWN, LOG_ANSWER_TEXT_MAX,
     LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX, LOG_TEXT_MAX, PARAM_DETAIL, PARAM_PROJECT, PARAM_SYMBOL,
-    REASON_MASK, REASON_QUOTES, RESOURCE_LOG_PREFIX, RESOURCE_LOG_UNKNOWN,
+    REASON_MASK, REASON_QUOTES, REASON_SPACE, RESOURCE_LOG_PREFIX, RESOURCE_LOG_UNKNOWN,
 };
 use crate::resources;
 
@@ -202,7 +202,7 @@ fn plain(text: &str) -> String {
     text.chars()
         .filter_map(|c| match (c.is_control(), c.is_whitespace()) {
             (false, _) => Some(c),
-            (true, true) => Some(' '),
+            (true, true) => Some(REASON_SPACE),
             (true, false) => None,
         })
         .collect()

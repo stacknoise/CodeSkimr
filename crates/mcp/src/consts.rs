@@ -286,6 +286,8 @@ pub const ANSWER_TOKEN_CHARS: &str = "_-+/=.:";
 pub const ANSWER_PARAMS: &str = "params";
 /// What quotes a value in the message of a parser; the log keeps the reason without it (#2249).
 pub const REASON_QUOTES: [char; 2] = ['"', '`'];
+/// What a line break or a tab becomes in the reason of a failed call.
+pub const REASON_SPACE: char = ' ';
 /// What stands in the reason of a failed call for a quoted text.
 pub const REASON_MASK: &str = "…";
 /// The line break a cut answer ends at.
