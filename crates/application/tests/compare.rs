@@ -6,21 +6,21 @@ mod fakes;
 
 #[cfg(test)]
 mod tests {
-    use std::collections::{BTreeMap, HashMap};
+    use std::collections::{BTreeMap, HashMap, HashSet};
     use std::sync::{Arc, Mutex, PoisonError};
 
     use codeskimr_application::bridge_uses::{BridgeSource, NoBridges};
     use codeskimr_application::bridges::{BridgeLink, BridgeView, RuleOutcome};
     use codeskimr_application::compare::{
         BaseKind, CompareLimits, ComparePorts, ComparisonRequest, CriticalOutcome, ListWindow,
-        MetricRules, MetricSorts, MetricsRequest, RiskCause, ScanComparer, UsageStatus,
+        MetricRules, MetricSorts, MetricsRequest, NoHotFiles, RiskCause, ScanComparer, UsageStatus,
         resolve_base,
     };
     use codeskimr_application::config::{BridgeKind, BridgeRule, BridgeSide, Bridges, Config};
     use codeskimr_application::error::CodedError;
     use codeskimr_application::ports::{
-        CodeIndex, CodeSpan, ComparisonSource, FileHit, ScanEntry, SearchHit, SymbolDetail,
-        SymbolKey, SymbolLabel, TypeFocus, UsageEntry, UsageIndex, UsagePage,
+        CodeIndex, CodeSpan, ComparisonSource, FileHit, HotFiles, ScanEntry, SearchHit,
+        SymbolDetail, SymbolKey, SymbolLabel, TypeFocus, UsageEntry, UsageIndex, UsagePage,
     };
     use codeskimr_codes::{Coded, ErrorCode};
     use codeskimr_domain::{
@@ -259,6 +259,7 @@ mod tests {
         usages: Usages,
         annotations: Arc<MemoryAnnotations>,
         bridges: Arc<dyn BridgeSource>,
+        hot: Arc<dyn HotFiles>,
     }
 
     fn index() -> Index {
@@ -321,6 +322,7 @@ mod tests {
             usages,
             annotations: Arc::new(MemoryAnnotations::default()),
             bridges: Arc::new(NoBridges),
+            hot: Arc::new(NoHotFiles),
         }
     }
 
@@ -334,6 +336,7 @@ mod tests {
             usages: Arc::new(world.usages.clone()),
             annotations: world.annotations.clone(),
             bridges: world.bridges.clone(),
+            hot: world.hot.clone(),
         };
         ScanComparer::new(
             ports,
@@ -1236,6 +1239,57 @@ mod tests {
             RiskLevel::Routine,
             "without the usages nothing is known to be open"
         );
+    }
+
+    /// The files that are named hot, whatever the project.
+    struct HotPaths(&'static [&'static str]);
+
+    impl HotFiles for HotPaths {
+        fn hot_paths(&self, _: ProjectId) -> Result<HashSet<String>, CodedError> {
+            Ok(self.0.iter().map(|path| (*path).to_owned()).collect())
+        }
+    }
+
+    #[test]
+    fn a_symbol_in_a_hot_file_has_the_reason_hotspot_and_others_do_not() {
+        let mut world = world();
+        world.hot = Arc::new(HotPaths(&["src/a.cs"]));
+        let answer = comparer(&world, LIMITS)
+            .compare(&ask(None, None, false))
+            .unwrap();
+        assert!(
+            level_of(&answer, "App.Body")
+                .assessment
+                .reasons
+                .contains(&RiskReason::Hotspot)
+        );
+        world.hot = Arc::new(HotPaths(&["src/other.cs"]));
+        let calm = comparer(&world, LIMITS)
+            .compare(&ask(None, None, false))
+            .unwrap();
+        assert_eq!(level_of(&calm, "App.Body").assessment.reasons, Vec::new());
+    }
+
+    /// Counts how often the hot files are read.
+    struct CountedHot(Arc<Mutex<u32>>);
+
+    impl HotFiles for CountedHot {
+        fn hot_paths(&self, _: ProjectId) -> Result<HashSet<String>, CodedError> {
+            *self.0.lock().unwrap_or_else(PoisonError::into_inner) += 1;
+            Ok(HashSet::new())
+        }
+    }
+
+    #[test]
+    fn the_hot_files_are_read_once_for_all_comparisons_of_the_same_newest_snapshot() {
+        let reads = Arc::new(Mutex::new(0));
+        let mut world = world();
+        world.hot = Arc::new(CountedHot(reads.clone()));
+        let comparer = comparer(&world, LIMITS);
+        for _ in 0..3 {
+            comparer.compare(&ask(None, None, false)).unwrap();
+        }
+        assert_eq!(*reads.lock().unwrap(), 1);
     }
 
     #[test]

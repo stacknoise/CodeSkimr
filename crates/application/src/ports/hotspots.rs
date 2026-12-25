@@ -1,5 +1,7 @@
 //! The history of single files across the scans (ADR 0194; adapter: `codeskimr_storage`).
 
+use std::collections::HashSet;
+
 use codeskimr_domain::{LanguageId, ProjectId};
 
 use crate::error::CodedError;
@@ -108,4 +110,14 @@ pub trait FileHistory: Send + Sync {
         project: ProjectId,
         paths: &[String],
     ) -> Result<Vec<(String, u64)>, CodedError>;
+}
+
+/// The files of a project that are hotspots now: often changed and complex (ADR 0194). The
+/// comparison reads it to tell which changed symbols sit in a hotspot (ADR 0291).
+pub trait HotFiles: Send + Sync {
+    /// The paths of the hot files of the newest snapshot of the project.
+    ///
+    /// # Errors
+    /// `PRJ-201` for an unknown project, otherwise a coded failure of the `STO` group.
+    fn hot_paths(&self, project: ProjectId) -> Result<HashSet<String>, CodedError>;
 }

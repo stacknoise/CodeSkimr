@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::hotspot_rank::{
-    MIN_SCANS, Trend, change_limit, limit_of, rank, window_of,
+    MIN_SCANS, Trend, change_limit, is_hot, limit_of, rank, window_of,
 };
 use codeskimr_application::language_input::language_of;
 use codeskimr_application::registry::{Command, CommandDescriptor, Request};
@@ -110,8 +110,7 @@ impl Command for StatsHotspots {
         let files: Vec<HotspotOut> = rank(found.files)
             .into_iter()
             .map(|ranked| HotspotOut {
-                hot: ranked.file.changes >= change_limit
-                    && ranked.file.complexity > complexity_limit,
+                hot: is_hot(&ranked.file, change_limit, complexity_limit),
                 path: ranked.file.path,
                 changes: ranked.file.changes,
                 complexity: ranked.file.complexity,
