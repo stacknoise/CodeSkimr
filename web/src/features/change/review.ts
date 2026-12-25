@@ -84,7 +84,11 @@ export async function showReview(project: number, review: number): Promise<void>
 }
 
 /** Starts a review of the difference that is picked (the newest two scans if nothing is picked). */
-export async function startReview(project: number, name: string, picked: Selection): Promise<void> {
+export async function startReview(
+  project: number,
+  name: string,
+  picked: Selection,
+): Promise<boolean> {
   const made = await attempt<ReviewAnswer>(COMMAND.reviewCreate, {
     project,
     name,

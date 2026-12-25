@@ -74,25 +74,32 @@ function AgainPill(props: { item: ReviewItem }) {
   );
 }
 
+/** The tick of an item: it shows what the server holds, also after a command that failed. */
+function Tick(props: { item: ReviewItem; busy: boolean; onTick: () => Promise<void> }) {
+  const ticked = () => props.item.state === ITEM_STATE.checked && !changedAgain(props.item);
+  return (
+    <input
+      type="checkbox"
+      checked={ticked()}
+      disabled={props.busy}
+      aria-label={t(I18N_KEYS.CHANGE_REVIEW_TICK, { name: props.item.name })}
+      onChange={(event) => {
+        const box = event.currentTarget;
+        void props.onTick().then(() => {
+          box.checked = ticked();
+        });
+      }}
+    />
+  );
+}
+
 /** One row: the tick, the name with its pills and the button that puts the item off. */
 function Row(props: { project: number; review: ReviewAnswer; item: ReviewItem }) {
-  const ticked = () => props.item.state === ITEM_STATE.checked && !changedAgain(props.item);
   const act = (state: string) => setItemState(props.project, props.review, props.item, state);
   return (
     <tr id={`${REVIEW_ROW_PREFIX}${itemKey(props.item)}`}>
       <td class={styles.check}>
-        <input
-          type="checkbox"
-          checked={ticked()}
-          disabled={reviewBusy()}
-          aria-label={t(I18N_KEYS.CHANGE_REVIEW_TICK, { name: props.item.name })}
-          onChange={(event) => {
-            const box = event.currentTarget;
-            act(ITEM_STATE.checked).then(() => {
-              box.checked = ticked();
-            });
-          }}
-        />
+        <Tick item={props.item} busy={reviewBusy()} onTick={() => act(ITEM_STATE.checked)} />
       </td>
       <td class={props.item.freshness === FRESHNESS.gone ? parts.gone : parts.name}>
         {props.item.name}
