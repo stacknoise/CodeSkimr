@@ -35,6 +35,7 @@ fn constants_reads_its_options() {
         QueryAction::Constants(ConstantsQuery {
             query: "timeout".to_owned(),
             limit: Some(3),
+            offset: None,
             target: QueryTarget {
                 project: None,
                 json: true
@@ -54,6 +55,7 @@ fn similar_takes_a_symbol_or_a_file_with_its_language_and_nothing_else() {
             language: None,
             min_similarity: Some(70),
             limit: None,
+            offset: None,
             target: QueryTarget::default(),
         })
     );
@@ -74,6 +76,7 @@ fn similar_takes_a_symbol_or_a_file_with_its_language_and_nothing_else() {
             language: Some("csharp".to_owned()),
             min_similarity: None,
             limit: None,
+            offset: None,
             target: QueryTarget::default(),
         })
     );

@@ -13,7 +13,7 @@ use crate::consts::{
     COMMAND_PATTERNS, PATTERNS_COLUMNS, VALUE_CERTAINTY, VALUE_PATTERN, VALUE_PATTERNS_SORT,
 };
 use crate::error::CliError;
-use crate::query_common::{Say, limit, project_and_json};
+use crate::query_common::{Say, limit, offset, project_and_json};
 
 /// The definition of `patterns`.
 pub(crate) fn patterns_command(say: Say<'_>) -> Result<Command, CliError> {
@@ -26,6 +26,7 @@ pub(crate) fn patterns_command(say: Say<'_>) -> Result<Command, CliError> {
             sort_arg(say)?,
             descending_arg(say)?,
             limit(say)?,
+            offset(say)?,
         ]);
     project_and_json(command, say)
 }

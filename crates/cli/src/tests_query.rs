@@ -14,13 +14,13 @@ use serde_json::Value;
 
 use crate::args::TestsQuery;
 use crate::consts::{
-    ARG_LANGUAGE, ARG_ROWS, ARG_TESTS_DESCENDING, ARG_TESTS_FILTER, ARG_TESTS_ONLY_CHECKED,
-    ARG_TESTS_SORT, ARG_TESTS_SYMBOL, ARG_TESTS_VISIBILITY, COMMAND_TESTS, TESTS_COLUMNS,
-    TESTS_FILTERS, VALUE_LANGUAGE, VALUE_TESTS_FILTER, VALUE_TESTS_SORT, VALUE_TESTS_SYMBOL,
-    VALUE_TESTS_VISIBILITY, arg, key,
+    ARG_LANGUAGE, ARG_OFFSET, ARG_ROWS, ARG_TESTS_DESCENDING, ARG_TESTS_FILTER,
+    ARG_TESTS_ONLY_CHECKED, ARG_TESTS_SORT, ARG_TESTS_SYMBOL, ARG_TESTS_VISIBILITY, COMMAND_TESTS,
+    TESTS_COLUMNS, TESTS_FILTERS, VALUE_LANGUAGE, VALUE_TESTS_FILTER, VALUE_TESTS_SORT,
+    VALUE_TESTS_SYMBOL, VALUE_TESTS_VISIBILITY, arg, key,
 };
 use crate::error::CliError;
-use crate::query_common::{Say, limit, project_and_json, target};
+use crate::query_common::{Say, limit, offset, project_and_json, target};
 use crate::speech::{Speaker, child, entries, field, text};
 
 /// The definition of `tests`.
@@ -60,7 +60,8 @@ pub(crate) fn tests_command(say: Say<'_>) -> Result<Command, CliError> {
         )
         .arg(sort_arg(say)?)
         .arg(descending_arg(say)?)
-        .arg(limit(say)?);
+        .arg(limit(say)?)
+        .arg(offset(say)?);
     project_and_json(command, say)
 }
 
@@ -94,6 +95,7 @@ pub(crate) fn tests_action(matches: &ArgMatches) -> TestsQuery {
         sort: text_of(ARG_TESTS_SORT),
         descending: matches.get_flag(ARG_TESTS_DESCENDING),
         limit: matches.get_one::<u32>(ARG_ROWS).copied(),
+        offset: matches.get_one::<u32>(ARG_OFFSET).copied(),
         target: target(matches),
     }
 }
