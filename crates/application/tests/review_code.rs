@@ -249,29 +249,34 @@ mod tests {
         assert_eq!(kinds, [RowKind::Equal, RowKind::Changed, RowKind::Equal]);
     }
 
-    /// A reader whose file holds a canary line and which fails with `code`: what it says about the
-    /// failure must not carry the text it could not hand out.
+    /// The line the reader hands out for the old commit, before it fails for the new one.
+    const CANARY: &str = "CanaryLine6b1d";
+
+    /// A reader that hands out a canary line at the base and fails with its code at the newest
+    /// commit: the failure must not carry the text that was read before it.
     struct Failing(ErrorCode);
 
     impl SourceAtCommit for Failing {
         fn excerpt_at(
             &self,
-            _: (&FolderPath, &CommitHash),
+            at: (&FolderPath, &CommitHash),
             _: &RelativePath,
             _: (u32, u32),
             _: (u32, u64),
         ) -> Result<Excerpt, CodedError> {
-            Err(CodedError::new(self.0))
+            if at.1.as_str().starts_with("c2") {
+                return Err(CodedError::new(self.0));
+            }
+            Ok(Excerpt {
+                lines: lines(&[CANARY]),
+                truncated: false,
+            })
         }
     }
 
     #[test]
     fn a_failure_of_the_reader_reaches_the_caller_by_its_code_and_holds_no_line() {
-        let (index, mut files) = world();
-        let canary = "CanaryLine6b1d";
-        files
-            .0
-            .insert(("c2".repeat(20), "a.ts".to_owned()), lines(&[canary]));
+        let (index, _) = world();
         for code in [
             ErrorCode::SourceTooLarge,
             ErrorCode::UnexpectedInternalError,
@@ -285,7 +290,7 @@ mod tests {
             let error = code_diff(&reads, &project(true), &scope(), &pay()).unwrap_err();
             assert_eq!(codeskimr_codes::Coded::code(&error), code);
             let said = format!("{error} {error:?}");
-            assert!(!said.contains(canary), "{said}");
+            assert!(!said.contains(CANARY), "{said}");
         }
     }
 
