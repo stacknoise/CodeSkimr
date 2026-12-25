@@ -15,6 +15,7 @@ import {
   stepPercent,
   stageSeconds,
   stageState,
+  joinedLate,
 } from "./run";
 import type { Run, WireEvent } from "./types";
 
@@ -89,6 +90,20 @@ describe("applyEvent", () => {
     expect(stageState(run!, "analyze")).toBe("running");
     expect(stageState(run!, "resolve")).toBe("waiting");
     expect(stageSeconds(run!, "fetch", 9999)).toBeCloseTo(0.38);
+  });
+
+  it("shows the earlier stages as done when the page joins a scan at a later stage", () => {
+    const [run] = fold([[progress("resolve", 1, 2), 1000]]);
+    expect(stageState(run!, "fetch")).toBe("done");
+    expect(stageState(run!, "analyze")).toBe("done");
+    expect(stageSeconds(run!, "fetch", 9999)).toBeNull();
+    expect(stageState(run!, "resolve")).toBe("running");
+    expect(joinedLate(run!)).toBe(true);
+  });
+
+  it("does not call a scan late that began with the file stage", () => {
+    const [run] = fold([[progress("analyze", 1, 2), 1000]]);
+    expect(joinedLate(run!)).toBe(false);
   });
 
   it("takes the time of a finished stage from the server, not from the arrival of the events", () => {

@@ -223,7 +223,7 @@ export function stageSeconds(run: Run, stage: Stage, now: number): number | null
 /** How a stage stands in a run. */
 export type StageState = (typeof STAGE_STATE)[keyof typeof STAGE_STATE];
 
-/** A stage is done once it ended or the whole scan is done; it runs while it reports; the stage
+/** A stage is done once it ended, a later stage reported or the whole scan is done; it runs while it reports; the stage
  * that was open when the scan was cancelled or failed is stopped. */
 export function stageState(run: Run, stage: Stage): StageState {
   const report = run.stages[stage];
@@ -231,9 +231,21 @@ export function stageState(run: Run, stage: Stage): StageState {
     return STAGE_STATE.done;
   }
   if (report === undefined) {
-    return STAGE_STATE.waiting;
+    return laterReported(run, stage) ? STAGE_STATE.done : STAGE_STATE.waiting;
   }
   return run.state === STATE.running ? STAGE_STATE.running : STAGE_STATE.stopped;
+}
+
+/** Whether a stage after `stage` has reported: the stages run in order, so `stage` is over even
+ * if this page never saw its reports (it was opened in the middle of a scan of another program). */
+function laterReported(run: Run, stage: Stage): boolean {
+  return STAGES.slice(STAGES.indexOf(stage) + 1).some((later) => run.stages[later] !== undefined);
+}
+
+/** Whether this page joined the scan late: a stage reported but the file stage never did, so the
+ * counts and the times of the earlier steps are not known here. */
+export function joinedLate(run: Run): boolean {
+  return fileStage(run) === undefined && laterReported(run, FILE_STAGE);
 }
 
 /** Percent of one stage that is done: 100 once it is over, the share of its units while they

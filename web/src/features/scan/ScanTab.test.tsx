@@ -968,7 +968,8 @@ describe("the tab Scan", () => {
     FakeSocket.last?.send({ ...RUNNING, stage: "analyze", done: 100, total: 100 });
     FakeSocket.last?.send({ ...RUNNING, stage: "resolve", done: 0, total: 5000 });
     const pipeline = await screen.findByRole("group", { name: "Pipeline" });
-    expect(within(pipeline).getAllByText("100 %")).toHaveLength(2);
+    // Fetch and parse are over, and so is the stage between them that sent no report.
+    expect(within(pipeline).getAllByText("100 %")).toHaveLength(3);
     const resolving = within(pipeline).getByRole("progressbar", { name: "Resolve dependencies" });
     expect(resolving).not.toHaveAttribute("aria-valuenow");
     expect(resolving).toHaveAccessibleDescription(/cannot be measured/);

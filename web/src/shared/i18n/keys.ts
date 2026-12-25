@@ -4495,6 +4495,7 @@ export const I18N_KEYS = {
   SCAN_NO_PROJECT: "scan-no-project",
   SCAN_FILES_DONE: "scan-files-done",
   SCAN_PENDING: "scan-pending",
+  SCAN_JOINED_LATE: "scan-joined-late",
   SCAN_COLUMN_LINES: "scan-column-lines",
   SCAN_UNAVAILABLE: "scan-unavailable",
   SCAN_STAGE_FETCH: "scan-stage-fetch",

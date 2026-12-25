@@ -5,7 +5,15 @@ import { count, seconds } from "../projects/format";
 import { statusInfo } from "../status/status";
 import { PERCENT_SIGN, PROGRESS_MAX, PROGRESS_MIN, STAGE_TEXT, STAGES, STATE } from "./consts";
 import { lastEventAt } from "./events";
-import { checkedOnly, currentStage, files, filesPerSecond, secondsLeft, stepPercent } from "./run";
+import {
+  checkedOnly,
+  currentStage,
+  files,
+  filesPerSecond,
+  joinedLate,
+  secondsLeft,
+  stepPercent,
+} from "./run";
 import type { Run } from "./types";
 import styles from "./Progress.module.css";
 
@@ -28,7 +36,7 @@ function rate(value: number | null): string {
 function caption(run: Run): string {
   const known = files(run);
   if (known === null) {
-    return t(I18N_KEYS.SCAN_PENDING);
+    return t(joinedLate(run) ? I18N_KEYS.SCAN_JOINED_LATE : I18N_KEYS.SCAN_PENDING);
   }
   const language = currentLanguage();
   const checked = checkedOnly(run);
