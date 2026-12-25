@@ -63,7 +63,7 @@ describe("the levels and the working mode of the view Review", () => {
     render(() => <ReviewTab project={1} />);
     fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
     await screen.findByText("1 of 2");
-    expect(screen.getAllByRole("listitem").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByRole("button", { current: true })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Later" }));
     await waitFor(() => expect(callsOf("review.set_state")).toHaveLength(1));
     expect(callsOf("review.set_state")[0]).toMatchObject({ state: "later" });
@@ -80,6 +80,17 @@ describe("the levels and the working mode of the view Review", () => {
     expect(await screen.findByText("Everything in this review is checked.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Overview" }));
     expect(await screen.findByLabelText("Items of the review")).toBeTruthy();
+  });
+
+  it("keeps the levels after an item was ticked", async () => {
+    serveWithLevels();
+    render(() => <ReviewTab project={1} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
+    await screen.findByText("Breaks a layer rule");
+    fireEvent.keyDown(window, { key: "Enter" });
+    await waitFor(() => expect(callsOf("review.set_state")).toHaveLength(1));
+    fireEvent.click(await screen.findByRole("button", { name: "Overview" }));
+    expect((await screen.findAllByText("High")).length).toBeGreaterThan(0);
   });
 
   it("keeps the list when the levels cannot be read", async () => {

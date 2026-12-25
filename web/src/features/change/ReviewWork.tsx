@@ -32,7 +32,7 @@ function levelOf(item: ReviewItem | undefined): ReviewLevel | undefined {
 function Why(props: { level: ReviewLevel | undefined }) {
   const reasons = () => props.level?.reasons ?? [];
   return (
-    <>
+    <Show when={props.level !== undefined}>
       <h3>{t(I18N_KEYS.CHANGE_REVIEW_WORK_WHY)}</h3>
       <Show when={reasons().length > 0} fallback={<p>{t(I18N_KEYS.CHANGE_VIEW_RISK_NONE)}</p>}>
         <ul class={styles.reasons}>
@@ -55,7 +55,7 @@ function Why(props: { level: ReviewLevel | undefined }) {
       <Show when={props.level !== undefined && !props.level.usages_read}>
         <p>{t(I18N_KEYS.CHANGE_REVIEW_WORK_UNREAD)}</p>
       </Show>
-    </>
+    </Show>
   );
 }
 

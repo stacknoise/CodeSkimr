@@ -97,22 +97,22 @@ export async function showReview(project: number, review: number): Promise<void>
     if (levelsFor !== review) {
       levelsFor = review;
       setLevels(new Map());
-      void loadLevels(project, review, mine);
+      void loadLevels(project, review);
     }
   }
 }
 
 /** Reads the levels of the review that is shown. They only add to the list, so a failure shows
  * nothing and leaves the list as it is. */
-async function loadLevels(project: number, review: number, mine: number): Promise<void> {
+async function loadLevels(project: number, review: number): Promise<void> {
   const before = generation;
   try {
     const read = await runCommand<ReviewLevelsAnswer>(COMMAND.reviewLevels, { project, review });
-    if (before === generation && mine === latestShow) {
+    if (before === generation && levelsFor === review) {
       setLevels(levelIndex(read.levels));
     }
   } catch {
-    if (before === generation && mine === latestShow) {
+    if (before === generation && levelsFor === review) {
       setLevels(new Map());
     }
   }
