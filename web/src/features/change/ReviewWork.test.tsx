@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { answer, callsOf, serve, useServerSession } from "../../tests/commands";
 import { resetReview } from "./review";
 import { ReviewTab } from "./ReviewTab";
-import { ITEM, OTHER, review, serveWithLevels } from "../../tests/reviewFixtures";
+import { bodiesOf, page, serveBodies, TASK } from "../../tests/annotations";
+import { ITEM, LEVELS, OTHER, review, serveWithLevels } from "../../tests/reviewFixtures";
 
 useServerSession();
 
@@ -82,6 +83,30 @@ describe("the levels and the working mode of the view Review", () => {
     expect(await screen.findByText("Everything in this review is checked.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Overview" }));
     expect(await screen.findByLabelText("Items of the review")).toBeTruthy();
+  });
+
+  it("makes a task for the agent of the symbol with the reasons, with the origin user", async () => {
+    serveBodies({
+      "review.list": () => answer({ reviews: [review([ITEM, OTHER])] }),
+      "review.get": () => answer(review([ITEM, OTHER])),
+      "review.levels": () => answer(LEVELS),
+      "annotations.add_task": () => answer(TASK),
+      "annotations.summary": () => answer(page([])),
+      "annotations.list": () => answer(page([])),
+    });
+    render(() => <ReviewTab project={1} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
+    await screen.findByText("Breaks a layer rule");
+    fireEvent.click(screen.getByRole("button", { name: "Task for the agent" }));
+    expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe(
+      "Check Shop.Cart.Pay again",
+    );
+    expect(screen.queryByText("AI code review")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add task" }));
+    await waitFor(() => expect(bodiesOf("annotations.add_task")).toHaveLength(1));
+    const [body] = bodiesOf("annotations.add_task");
+    expect(body).toMatchObject({ origin: "user", target: { name: "Shop.Cart.Pay" } });
+    expect(String(body?.text)).toContain("layer");
   });
 
   it("keeps the levels after an item was ticked", async () => {

@@ -22,6 +22,7 @@ const BUTTON_KEYS = [
   "change-review-mode-work",
   "change-review-start",
   "change-review-work-next",
+  "change-review-work-task",
   "stats-kn-open-settings",
   "stats-kn-change-display",
   "stats-kn-running",

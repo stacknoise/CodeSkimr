@@ -8,6 +8,7 @@ import { Modal } from "../../shared/ui/Modal";
 import { TextInput } from "../../shared/ui/TextInput";
 import { addTask } from "./api";
 import {
+  type AnnotationOrigin,
   MS_PER_SECOND,
   ORIGIN,
   REVIEW_TASK_PARAGRAPH,
@@ -59,10 +60,15 @@ function useReviewTask(props: {
   project: number;
   target: Target;
   finding: ReviewFinding;
+  origin: AnnotationOrigin;
   onClose: () => void;
 }) {
   const [title, setTitle] = createSignal(props.finding.title);
-  const [text, setText] = createSignal(descriptionOf(props.finding, Date.now() / MS_PER_SECOND));
+  const [text, setText] = createSignal(
+    props.origin === ORIGIN.user
+      ? props.finding.text
+      : descriptionOf(props.finding, Date.now() / MS_PER_SECOND),
+  );
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal<FailureView | null>(null);
   const create = async () => {
@@ -71,7 +77,7 @@ function useReviewTask(props: {
       addTask(props.project, props.target, {
         title: title().trim(),
         text: text().trim(),
-        origin: ORIGIN.aiReview,
+        origin: props.origin,
       }),
     );
     setBusy(false);
@@ -87,6 +93,7 @@ function useReviewTask(props: {
 /** The fields of the dialog: title, description, the chip of the origin and the note. */
 function Fields(props: {
   state: ReturnType<typeof useReviewTask>;
+  origin: AnnotationOrigin;
   first: (el: HTMLInputElement) => void;
 }) {
   const state = () => props.state;
@@ -109,8 +116,10 @@ function Fields(props: {
           onInput={(event) => state().setText(event.currentTarget.value)}
         />
       </label>
-      <span class={styles.chip}>{t(I18N_KEYS.ANNOTATIONS_ORIGIN_AI_REVIEW)}</span>
-      <p class={styles.note}>{t(I18N_KEYS.REVIEW_TASK_NOTE)}</p>
+      <Show when={props.origin === ORIGIN.aiReview}>
+        <span class={styles.chip}>{t(I18N_KEYS.ANNOTATIONS_ORIGIN_AI_REVIEW)}</span>
+        <p class={styles.note}>{t(I18N_KEYS.REVIEW_TASK_NOTE)}</p>
+      </Show>
       <Show when={state().error()}>
         {(failure) => <ErrorNote message={failure().text} code={failure().code} />}
       </Show>
@@ -137,14 +146,17 @@ function Foot(props: { state: ReturnType<typeof useReviewTask>; onClose: () => v
 }
 
 /** The dialog "Add task" of mock 114: title and description come from the finding and may be
- * changed. Only the task is saved, with the fixed origin `ai_review`, and no code of the review. */
+ * changed. Only the task is saved, and no code of the review. The origin is `ai_review` for a
+ * finding of the AI code review (the default) and `user` for a task the reviewer writes. */
 export function ReviewTaskDialog(props: {
   project: number;
   target: Target;
   finding: ReviewFinding;
+  origin?: AnnotationOrigin;
   onClose: () => void;
 }) {
-  const state = useReviewTask(props);
+  const origin = () => props.origin ?? ORIGIN.aiReview;
+  const state = useReviewTask({ ...props, origin: origin() });
   let dialog: HTMLDivElement | undefined;
   let first: HTMLInputElement | undefined;
   useDialog(
@@ -167,7 +179,7 @@ export function ReviewTaskDialog(props: {
         </h2>
         <p class={styles.symbol}>{t(I18N_KEYS.REVIEW_TASK_FOR, { symbol: props.target.name })}</p>
       </header>
-      <Fields state={state} first={(el) => (first = el)} />
+      <Fields state={state} origin={origin()} first={(el) => (first = el)} />
       <Foot state={state} onClose={props.onClose} />
     </Modal>
   );
