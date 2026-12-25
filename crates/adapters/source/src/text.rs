@@ -16,15 +16,14 @@ use crate::paths::inside;
 #[derive(Debug, Clone, Copy, Default)]
 pub struct FolderText;
 
-fn not_found() -> CodedError {
+pub(crate) fn not_found() -> CodedError {
     CodedError::new(ErrorCode::SourcePathNotFound)
 }
 
 /// The lines `range` of the opened file. Reading stops at `max_bytes`, so a file that grows after
 /// the size check cannot make the answer larger than the limit.
 fn lines_of(file: File, range: (u32, u32), limits: (u32, u64)) -> Result<Excerpt, CodedError> {
-    let (first, last) = range;
-    let (max_lines, max_bytes) = limits;
+    let max_bytes = limits.1;
     let size = file.metadata().map_err(|_| not_found())?.len();
     if size > max_bytes {
         return Err(CodedError::new(ErrorCode::SourceTooLarge));
@@ -33,12 +32,23 @@ fn lines_of(file: File, range: (u32, u32), limits: (u32, u64)) -> Result<Excerpt
     file.take(max_bytes.saturating_add(1))
         .read_to_end(&mut bytes)
         .map_err(|_| not_found())?;
-    // A file that grew after the size check is refused, never cut inside a character.
+    excerpt_of(&bytes, range, limits)
+}
+
+/// The lines `range` of `bytes`, which are refused (never cut inside a character) if they are
+/// larger than the byte limit.
+pub(crate) fn excerpt_of(
+    bytes: &[u8],
+    range: (u32, u32),
+    limits: (u32, u64),
+) -> Result<Excerpt, CodedError> {
+    let (first, last) = range;
+    let (max_lines, max_bytes) = limits;
     if u64::try_from(bytes.len()).unwrap_or(u64::MAX) > max_bytes {
         return Err(CodedError::new(ErrorCode::SourceTooLarge));
     }
-    let text = decode_source(&bytes).map_or_else(
-        || String::from_utf8_lossy(&bytes).into_owned(),
+    let text = decode_source(bytes).map_or_else(
+        || String::from_utf8_lossy(bytes).into_owned(),
         |decoded| decoded.text,
     );
     let wanted = last.saturating_sub(first).saturating_add(FIRST_LINE);
