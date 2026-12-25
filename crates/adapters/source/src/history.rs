@@ -288,7 +288,7 @@ mod tests {
         let (commits, _) = read_all(dir.path(), 0, WIDE);
         assert_eq!(commits.len(), 2);
         assert_eq!(commits[0].subject, "bump");
-        assert!(commits[0].files.is_empty());
+        assert_eq!(paths_of(&commits[0]), [] as [&str; 0]);
         assert_eq!(paths_of(&commits[1]), ["a.txt"]);
     }
 
