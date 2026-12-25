@@ -81,8 +81,8 @@ impl Tools {
 
     /// Each writing tool with the state of its own setting (ADR 0188, 0153, 0292): `true` if a
     /// person switched it on. `None` if one cannot be read.
-    fn older_switches(&self, project: ProjectId) -> Option<[(&'static str, bool); 3]> {
-        Some([
+    fn older_switches(&self, project: ProjectId) -> Option<Vec<(&'static str, bool)>> {
+        Some(vec![
             (
                 TOOL_EDIT_ARCHITECTURE,
                 self.architecture_edits().mode(project).ok()? != ArchitectureWrite::Off,

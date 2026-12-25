@@ -231,8 +231,8 @@ pub struct Tools {
     explanations: Arc<dyn AgentExplanations>,
     tool_switches: Arc<dyn McpToolSettings>,
     explain_rate: ExplainWriteRate,
-    limits: McpLimits,
-    risks: RiskLimits,
+    /// The limits of the answers and the thresholds of the risks.
+    bounds: (McpLimits, RiskLimits),
     default_project: Option<ProjectId>,
 }
 
@@ -292,18 +292,17 @@ impl Tools {
             explanations: ports.explanations,
             tool_switches: ports.tool_switches,
             explain_rate: ExplainWriteRate::default(),
-            limits: set.0,
-            risks: set.1,
+            bounds: set,
             default_project: default,
         }
     }
 
     /// Holds a requested limit to `1..=max_limit`.
     pub(crate) fn apply_limit(&self, requested: Option<u32>) -> AppliedLimit {
-        let wanted = requested.unwrap_or(self.limits.default_limit);
+        let wanted = requested.unwrap_or(self.bounds.0.default_limit);
         AppliedLimit {
-            value: wanted.clamp(MIN_LIMIT, self.limits.max_limit),
-            clamped: wanted > self.limits.max_limit,
+            value: wanted.clamp(MIN_LIMIT, self.bounds.0.max_limit),
+            clamped: wanted > self.bounds.0.max_limit,
         }
     }
 
@@ -360,24 +359,24 @@ impl Tools {
 
     /// Holds a requested depth to `1..=max_depth`; zero is not a depth.
     pub(crate) fn apply_depth(&self, requested: Option<u32>) -> Result<AppliedDepth, McpError> {
-        let wanted = requested.unwrap_or(self.limits.default_depth);
+        let wanted = requested.unwrap_or(self.bounds.0.default_depth);
         if wanted == 0 {
             return Err(McpError::ArgumentsInvalid(ARG_DEPTH.to_owned()));
         }
         Ok(AppliedDepth {
-            value: wanted.min(self.limits.max_depth),
-            clamped: wanted > self.limits.max_depth,
+            value: wanted.min(self.bounds.0.max_depth),
+            clamped: wanted > self.bounds.0.max_depth,
         })
     }
 
     /// The deepest walk the configuration allows.
     pub(crate) const fn max_depth(&self) -> u32 {
-        self.limits.max_depth
+        self.bounds.0.max_depth
     }
 
     /// The largest number of results a caller may ask for.
     pub(crate) const fn max_limit(&self) -> u32 {
-        self.limits.max_limit
+        self.bounds.0.max_limit
     }
 
     /// The id of the project that answers calls naming none, if the server has one.
@@ -584,11 +583,11 @@ impl Tools {
     }
 
     pub(crate) const fn limits(&self) -> &McpLimits {
-        &self.limits
+        &self.bounds.0
     }
 
     pub(crate) const fn risks(&self) -> &RiskLimits {
-        &self.risks
+        &self.bounds.1
     }
 
     pub(crate) fn usage_index(&self) -> &dyn UsageIndex {
