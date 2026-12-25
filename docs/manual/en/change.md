@@ -177,6 +177,7 @@ The tab "Review" helps a person look through a change step by step. Give a revie
 
 - The tick before an item says "I have looked at this". It holds until the symbol changes again: then the item shows "changed again" and has to be ticked once more. A change of the content and a change of the signature are told apart.
 - "Later" puts an item off. "Not later" takes it back.
+- "Copy as Markdown" puts the review on the clipboard as text: its name, how far it is and the symbols that are still open, the highest level first, each with the reasons for its level. You can paste it into a pull request or a message to the agent.
 - The list shows "Open and changed again" at first; the choice above it also offers all items, the ones put off and the checked ones. The search field narrows the list by name.
 - The figures above the list show how many items are checked, how many changed again and how many are put off.
 - The column "Level" shows how much attention a symbol needs (high, medium or routine; the reasons are in the tooltip), and the figures show how far the review is on each level. The levels are read afresh with the review, so they show the current state of the hotspots and of the open usages.

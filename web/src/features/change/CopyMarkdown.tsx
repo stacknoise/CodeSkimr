@@ -1,10 +1,9 @@
 import { createSignal } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
-import { I18N_KEYS } from "../../shared/i18n/keys";
-import { COPY } from "../../shared/ui/consts";
 import { createCopier } from "../../shared/ui/copier";
 import { Button } from "../../shared/ui/Button";
+import { copyLabelKey } from "./copyLabel";
 import type { MarkdownAnswer } from "./types";
 import styles from "./ChangeScreen.module.css";
 
@@ -34,13 +33,7 @@ export function CopyMarkdown(props: {
       setRefused(true);
     }
   };
-  const failed = () => refused() || state() === COPY.failed;
-  const label = () =>
-    state() === COPY.copied && !refused()
-      ? t(I18N_KEYS.CHANGE_VIEW_COPY_DONE)
-      : failed()
-        ? t(I18N_KEYS.CHANGE_VIEW_COPY_FAILED)
-        : t(I18N_KEYS.CHANGE_VIEW_COPY);
+  const label = () => t(copyLabelKey(state(), refused()));
   return (
     <span role="status">
       <Button
