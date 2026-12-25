@@ -248,6 +248,7 @@ change-view-risk-unread = { $count ->
     [one] { NUMBER($count) } Symbol hat eine geänderte Schnittstelle, deren Verwendungen nicht gelesen wurden, daher kann die Stufe zu niedrig sein.
    *[other] { NUMBER($count) } Symbole haben eine geänderte Schnittstelle, deren Verwendungen nicht gelesen wurden, daher kann die Stufe zu niedrig sein.
 }
+change-view-risk-findings-unchecked = Der Grund „Neuer Befund der Konventionsprüfung“ wurde für dieses Paar nicht geprüft: Die Befunde der Code-Regeln sind für die Basis oder das Ziel nicht gespeichert, ein fehlender Grund heißt also nicht, dass es keinen neuen Befund gibt.
 change-view-filter-only-high = Nur Hoch
 change-view-group-releases = Releases
 change-view-group-snapshots = Snapshots

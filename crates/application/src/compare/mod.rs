@@ -11,6 +11,7 @@ mod breakers;
 mod combine;
 mod complexity;
 mod critical;
+mod findings;
 mod impact;
 mod layers;
 pub mod metrics;
@@ -38,6 +39,7 @@ use crate::ports::{
     AnnotationFilter, AnnotationStore, CodeIndex, ComparisonSource, HotFiles, ScanEntry,
     UnreachedSymbols, UsageIndex,
 };
+use crate::ports::{FindingPlace, NewFindings};
 pub use base::{BaseAnswer, BaseKind, resolve_base};
 pub use metrics::{MetricComparison, MetricRules, MetricSorts, MetricsRequest};
 pub use metrics_wire::{
@@ -110,6 +112,8 @@ pub struct ComparePorts {
     pub hot: Arc<dyn HotFiles>,
     /// The symbols no test reaches, for the level of attention (ADR 0291).
     pub reach: Arc<dyn UnreachedSymbols>,
+    /// The findings of the convention check that a scan stored (ADR 0291).
+    pub findings: Arc<dyn NewFindings>,
 }
 
 /// What the surfaces ask: the comparison of two scans. [`ScanComparer`] answers it; a surface
@@ -148,6 +152,8 @@ pub struct ScanComparer {
     hot_cache: Mutex<Option<HotCache>>,
     /// The complex symbols of the pair of snapshots that was compared last, for the same reason.
     complex_cache: Mutex<Option<complexity::ComplexCache>>,
+    /// The places of the new findings of the pair of snapshots that was judged last.
+    findings_cache: Mutex<Option<findings::FindingsCache>>,
     /// The symbols with a new layer dependency of the snapshot that was judged last.
     breakers_cache: Mutex<Option<breakers::BreakersCache>>,
     /// The symbols no test reaches in the newest target that was compared last.
@@ -172,6 +178,7 @@ impl ScanComparer {
             hot_cache: Mutex::new(None),
             complex_cache: Mutex::new(None),
             breakers_cache: Mutex::new(None),
+            findings_cache: Mutex::new(None),
             unreached_cache: Mutex::new(None),
         }
     }
@@ -262,6 +269,7 @@ impl ScanComparer {
             hot: self.hot_files(project)?,
             complex: self.complex_between(base, &snapshots)?,
             unreached: newest.map_or(Ok(None), |snapshot| self.unreached_in(snapshot))?,
+            findings: newest.map_or(Ok(None), |snapshot| self.findings_between(base, snapshot))?,
             breakers: newest.map_or_else(
                 || Ok(breakers::BreakingSymbols::default()),
                 |snapshot| self.breakers_in(snapshot, layers, breakers::candidates(comparison)),
@@ -430,9 +438,20 @@ fn answer(
         impact,
         in_between,
         risk: Vec::new(),
+        new_finding_checked: judging.findings.is_some(),
     };
     answer.risk = risk::rank(&answer, judging);
     answer
+}
+
+/// No stored findings are available: no symbol has a new finding, and the answer says that the
+/// signal was not checked.
+pub struct NoFindings;
+
+impl NewFindings for NoFindings {
+    fn places(&self, _: SnapshotId) -> Result<Option<HashSet<FindingPlace>>, CodedError> {
+        Ok(None)
+    }
 }
 
 /// The reach of the tests is not known: for a comparison that has no counted reach to read, so no

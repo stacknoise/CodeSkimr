@@ -386,6 +386,10 @@ pub struct ScanComparison {
     pub in_between: BTreeMap<String, SnapshotId>,
     /// The level of attention and the reasons of every listed symbol (ADR 0291).
     pub risk: Vec<RiskedSymbol>,
+    /// Whether the signal `new_finding` was checked: only the newest scan is, because the
+    /// convention check reads the files of the project as they are now. If not, no symbol has the
+    /// reason, and that does not say that no finding is new.
+    pub new_finding_checked: bool,
 }
 
 impl ScanComparison {

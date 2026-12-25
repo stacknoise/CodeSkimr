@@ -13,15 +13,15 @@ mod tests {
     use codeskimr_application::bridges::{BridgeLink, BridgeView, RuleOutcome};
     use codeskimr_application::compare::{
         BaseKind, CompareLimits, ComparePorts, ComparisonRequest, CriticalOutcome, ListWindow,
-        MetricRules, MetricSorts, MetricsRequest, NoHotFiles, NoUnreached, RiskCause, ScanComparer,
-        UsageStatus, resolve_base,
+        MetricRules, MetricSorts, MetricsRequest, NoFindings, NoHotFiles, NoUnreached, RiskCause,
+        ScanComparer, UsageStatus, resolve_base,
     };
     use codeskimr_application::config::{BridgeKind, BridgeRule, BridgeSide, Bridges, Config};
     use codeskimr_application::error::CodedError;
     use codeskimr_application::ports::{
-        CodeIndex, CodeSpan, ComparisonSource, FileHit, HotFiles, ScanEntry, SearchHit,
-        SymbolDetail, SymbolKey, SymbolLabel, TypeFocus, UnreachedSymbols, UsageEntry, UsageIndex,
-        UsagePage,
+        CodeIndex, CodeSpan, ComparisonSource, FileHit, FindingPlace, HotFiles, NewFindings,
+        ScanEntry, SearchHit, SymbolDetail, SymbolKey, SymbolLabel, TypeFocus, UnreachedSymbols,
+        UsageEntry, UsageIndex, UsagePage,
     };
     use codeskimr_codes::{Coded, ErrorCode};
     use codeskimr_domain::{
@@ -284,6 +284,7 @@ mod tests {
         bridges: Arc<dyn BridgeSource>,
         hot: Arc<dyn HotFiles>,
         reach: Arc<dyn UnreachedSymbols>,
+        findings: Arc<dyn NewFindings>,
     }
 
     fn index() -> Index {
@@ -348,6 +349,7 @@ mod tests {
             bridges: Arc::new(NoBridges),
             hot: Arc::new(NoHotFiles),
             reach: Arc::new(NoUnreached),
+            findings: Arc::new(NoFindings),
         }
     }
 
@@ -363,6 +365,7 @@ mod tests {
             bridges: world.bridges.clone(),
             hot: world.hot.clone(),
             reach: world.reach.clone(),
+            findings: world.findings.clone(),
         };
         ScanComparer::new(
             ports,
@@ -1458,6 +1461,105 @@ mod tests {
         sorted.dedup();
         assert_eq!(asked[0], sorted, "sorted, each symbol once");
         assert!(asked[0].contains(&13), "the listed symbol App.Body");
+    }
+
+    /// The stored places of the findings by snapshot; a snapshot that is not in the map was not
+    /// checked. The number of reads is counted.
+    struct Findings(
+        HashMap<SnapshotId, Vec<(&'static str, &'static str)>>,
+        Arc<Mutex<u32>>,
+    );
+
+    impl NewFindings for Findings {
+        fn places(
+            &self,
+            snapshot: SnapshotId,
+        ) -> Result<Option<HashSet<FindingPlace>>, CodedError> {
+            *self.1.lock().unwrap_or_else(PoisonError::into_inner) += 1;
+            Ok(self.0.get(&snapshot).map(|places| {
+                places
+                    .iter()
+                    .map(|(path, name)| FindingPlace {
+                        path: (*path).to_owned(),
+                        name: (*name).to_owned(),
+                    })
+                    .collect()
+            }))
+        }
+    }
+
+    /// The comparison of the middle snapshot with the newest, `App.Body` being in `src/a.cs`.
+    fn answer_with_findings(
+        before: Option<&[(&'static str, &'static str)]>,
+        after: Option<&[(&'static str, &'static str)]>,
+        reads: &Arc<Mutex<u32>>,
+    ) -> codeskimr_application::compare::ScanComparison {
+        let mut stored = HashMap::new();
+        for (snapshot, places) in [(MID, before), (NEW, after)] {
+            if let Some(places) = places {
+                stored.insert(snapshot, places.to_vec());
+            }
+        }
+        let mut world = world();
+        world.findings = Arc::new(Findings(stored, reads.clone()));
+        comparer(&world, LIMITS)
+            .compare(&ask(None, None, false))
+            .unwrap()
+    }
+
+    const BODY: (&str, &str) = ("src/a.cs", "Body");
+
+    #[test]
+    fn a_changed_symbol_with_a_finding_that_the_base_did_not_have_has_the_reason_new_finding() {
+        let answer = answer_with_findings(Some(&[]), Some(&[BODY]), &Arc::default());
+        assert!(answer.new_finding_checked);
+        let reasons = &level_of(&answer, "App.Body").assessment.reasons;
+        assert!(reasons.contains(&RiskReason::NewFinding));
+    }
+
+    #[test]
+    fn a_finding_that_the_base_had_too_is_not_new() {
+        let answer = answer_with_findings(Some(&[BODY]), Some(&[BODY]), &Arc::default());
+        assert!(answer.new_finding_checked);
+        let reasons = &level_of(&answer, "App.Body").assessment.reasons;
+        assert!(!reasons.contains(&RiskReason::NewFinding));
+    }
+
+    #[test]
+    fn a_finding_in_another_file_does_not_count_for_the_symbol() {
+        let other = [("src/other.cs", "Body")];
+        let answer = answer_with_findings(Some(&[]), Some(&other), &Arc::default());
+        let reasons = &level_of(&answer, "App.Body").assessment.reasons;
+        assert!(!reasons.contains(&RiskReason::NewFinding));
+    }
+
+    #[test]
+    fn a_snapshot_that_was_not_checked_gives_no_reason_and_says_so() {
+        for (before, after) in [
+            (None, Some(&[BODY][..])),
+            (Some(&[][..]), None),
+            (None, None),
+        ] {
+            let answer = answer_with_findings(before, after, &Arc::default());
+            assert!(!answer.new_finding_checked);
+            let reasons = &level_of(&answer, "App.Body").assessment.reasons;
+            assert!(!reasons.contains(&RiskReason::NewFinding));
+        }
+    }
+
+    #[test]
+    fn the_findings_are_read_once_for_all_pages_of_the_same_pair() {
+        let reads = Arc::new(Mutex::new(0));
+        let mut stored = HashMap::new();
+        stored.insert(MID, vec![]);
+        stored.insert(NEW, vec![BODY]);
+        let mut world = world();
+        world.findings = Arc::new(Findings(stored, reads.clone()));
+        let comparer = comparer(&world, LIMITS);
+        for _ in 0..3 {
+            comparer.compare(&ask(None, None, false)).unwrap();
+        }
+        assert_eq!(*reads.lock().unwrap(), 2, "base and target, once");
     }
 
     /// Counts how often the hot files are read.

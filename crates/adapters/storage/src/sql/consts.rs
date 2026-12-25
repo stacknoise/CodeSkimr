@@ -259,6 +259,8 @@ pub const SNAPSHOT_CONTENT_DELETE: &[&str] = &[
     "DELETE FROM statistics_complexity WHERE snapshot_id = ?1",
     "DELETE FROM statistics_languages WHERE snapshot_id = ?1",
     "DELETE FROM snapshot_statistics WHERE snapshot_id = ?1",
+    "DELETE FROM convention_places WHERE snapshot_id = ?1",
+    "DELETE FROM convention_checked WHERE snapshot_id = ?1",
     "DELETE FROM files WHERE snapshot_id = ?1",
 ];
 /// Empties the layer graph of a snapshot before it is built again for other layers: snapshot.
@@ -1542,6 +1544,20 @@ pub const DRIFT_RECORD: &str = "UPDATE trend_points SET layer_violations_new = ?
     layer_violations_old = ?3, module_cycles = ?4, rules_digest = ?5 WHERE id = \
     (SELECT MAX(id) FROM trend_points WHERE snapshot_id = ?1)";
 
+/// Tells that the convention step ran for a snapshot: snapshot.
+pub const CONVENTION_CHECKED_INSERT: &str =
+    "INSERT OR IGNORE INTO convention_checked (snapshot_id) VALUES (?1)";
+/// Forgets the places of the findings of a snapshot before they are written again: snapshot.
+pub const CONVENTION_PLACES_DELETE: &str = "DELETE FROM convention_places WHERE snapshot_id = ?1";
+/// Stores one place of a finding that the baseline did not hold: snapshot, path, name.
+pub const CONVENTION_PLACE_INSERT: &str =
+    "INSERT OR IGNORE INTO convention_places (snapshot_id, path, name) VALUES (?1, ?2, ?3)";
+/// Whether the convention step ran for a snapshot: snapshot.
+pub const CONVENTION_CHECKED_COUNT: &str =
+    "SELECT COUNT(*) FROM convention_checked WHERE snapshot_id = ?1";
+/// The places of the findings of a snapshot: snapshot.
+pub const CONVENTION_PLACES: &str =
+    "SELECT path, name FROM convention_places WHERE snapshot_id = ?1";
 /// Writes the convention figures into the newest point of a snapshot (issue #1457): snapshot, new
 /// findings, held findings, new errors, new warnings.
 pub const CONVENTION_RECORD: &str = "UPDATE trend_points SET convention_new = ?2, \

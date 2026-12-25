@@ -60,7 +60,7 @@ struct Source(Option<ConventionFigures>);
 
 impl ConventionSource for Source {
     fn figures(&self, _: &Project) -> Result<Option<ConventionFigures>, CodedError> {
-        Ok(self.0)
+        Ok(self.0.clone())
     }
 }
 
@@ -73,7 +73,7 @@ impl ConventionStore for Store {
         _: SnapshotId,
         figures: &ConventionFigures,
     ) -> Result<(), CodedError> {
-        self.0.lock().unwrap().push(*figures);
+        self.0.lock().unwrap().push(figures.clone());
         Ok(())
     }
 }
@@ -89,7 +89,7 @@ fn run(found: Option<ConventionFigures>, unchanged: bool) -> usize {
 #[test]
 fn a_scan_that_changed_something_stores_the_figures_and_one_that_did_not_keeps_the_copy() {
     let figures = ConventionFigures::of(&report(&[], 1));
-    assert_eq!(run(Some(figures), false), 1);
+    assert_eq!(run(Some(figures.clone()), false), 1);
     assert_eq!(run(Some(figures), true), 0);
 }
 
