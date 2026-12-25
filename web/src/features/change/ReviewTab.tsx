@@ -77,7 +77,7 @@ function AgainPill(props: { item: ReviewItem }) {
 /** One row: the tick, the name with its pills and the button that puts the item off. */
 function Row(props: { project: number; review: ReviewAnswer; item: ReviewItem }) {
   const ticked = () => props.item.state === ITEM_STATE.checked && !changedAgain(props.item);
-  const act = (state: string) => void setItemState(props.project, props.review, props.item, state);
+  const act = (state: string) => setItemState(props.project, props.review, props.item, state);
   return (
     <tr id={`${REVIEW_ROW_PREFIX}${itemKey(props.item)}`}>
       <td class={styles.check}>
@@ -86,7 +86,12 @@ function Row(props: { project: number; review: ReviewAnswer; item: ReviewItem })
           checked={ticked()}
           disabled={reviewBusy()}
           aria-label={t(I18N_KEYS.CHANGE_REVIEW_TICK, { name: props.item.name })}
-          onChange={() => act(ITEM_STATE.checked)}
+          onChange={(event) => {
+            const box = event.currentTarget;
+            act(ITEM_STATE.checked).then(() => {
+              box.checked = ticked();
+            });
+          }}
         />
       </td>
       <td class={props.item.freshness === FRESHNESS.gone ? parts.gone : parts.name}>
@@ -101,7 +106,7 @@ function Row(props: { project: number; review: ReviewAnswer; item: ReviewItem })
         </div>
       </td>
       <td>
-        <BareButton disabled={reviewBusy()} onClick={() => act(ITEM_STATE.later)}>
+        <BareButton disabled={reviewBusy()} onClick={() => void act(ITEM_STATE.later)}>
           {t(
             props.item.state === ITEM_STATE.later
               ? I18N_KEYS.CHANGE_REVIEW_LATER_UNDO
@@ -193,7 +198,11 @@ function Start(props: { project: number }) {
       <PrimaryButton
         disabled={!ready()}
         onClick={() => {
-          void startReview(props.project, name().trim(), changePicked()).then(() => setName(""));
+          void startReview(props.project, name().trim(), changePicked()).then((started) => {
+            if (started) {
+              setName("");
+            }
+          });
         }}
       >
         {t(I18N_KEYS.CHANGE_REVIEW_START)}

@@ -11,6 +11,12 @@ const [reviews, setReviews] = createSignal<readonly ReviewAnswer[] | null>(null)
 const [shown, setShown] = createSignal<ReviewAnswer | null>(null);
 const [failure, setFailure] = createSignal<Failure | null>(null);
 const [busy, setBusy] = createSignal(false);
+/** Counts the resets, so that an answer for a project that is no longer shown is dropped. */
+let generation = 0;
+/** Counts the reads of one review, so that only the newest choice is shown. */
+let latestShow = 0;
+/** How many commands are running. */
+let running = 0;
 
 /** The reviews of the project with their progress, or `null` before the first read. */
 export const reviewList = reviews;
@@ -23,23 +29,30 @@ export const reviewBusy = busy;
 
 /** Forgets what was read, for another project or a screen that is left. */
 export function resetReview(): void {
+  generation += 1;
   setReviews(null);
   setShown(null);
   setFailure(null);
-  setBusy(false);
 }
 
-/** Runs one command and keeps its failure; returns `null` if it failed. */
+/** Runs one command and keeps its failure; returns `null` if it failed or if the screen was reset
+ * meanwhile, as the answer is then for something that is no longer shown. */
 async function attempt<Output>(command: string, input: unknown): Promise<Output | null> {
+  const mine = generation;
+  running += 1;
   setBusy(true);
   setFailure(null);
   try {
-    return await runCommand<Output>(command, input);
+    const output = await runCommand<Output>(command, input);
+    return mine === generation ? output : null;
   } catch (error) {
-    setFailure(failed(error));
+    if (mine === generation) {
+      setFailure(failed(error));
+    }
     return null;
   } finally {
-    setBusy(false);
+    running -= 1;
+    setBusy(running > 0);
   }
 }
 
@@ -62,8 +75,10 @@ export async function loadReviews(project: number): Promise<void> {
 
 /** Shows a review with its items. */
 export async function showReview(project: number, review: number): Promise<void> {
+  latestShow += 1;
+  const mine = latestShow;
   const read = await attempt<ReviewAnswer>(COMMAND.reviewGet, { project, review });
-  if (read !== null) {
+  if (read !== null && mine === latestShow) {
     setShown(read);
   }
 }
@@ -77,9 +92,11 @@ export async function startReview(project: number, name: string, picked: Selecti
     ...(picked.target === null ? {} : { target: picked.target }),
     ...(picked.more === undefined || picked.more.length === 0 ? {} : { more_targets: picked.more }),
   });
-  if (made !== null) {
-    await loadReviews(project);
+  if (made === null) {
+    return false;
   }
+  await loadReviews(project);
+  return true;
 }
 
 /** Sets the state of an item and reads the review again, so that the numbers and the item are the

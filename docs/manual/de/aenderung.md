@@ -173,7 +173,7 @@ Die Methode `PriceCalculator.Total` steht in der Liste der verschlechterten Obje
 
 ## Prüfung
 
-Der Reiter „Prüfung“ hilft einer Person, eine Änderung Schritt für Schritt durchzusehen (ADR 0291). Gib einer Prüfung einen Namen und drücke „Prüfung starten“: Jedes Symbol, das der Unterschied der gewählten Snapshots ändert, hinzufügt oder entfernt, wird zu einem Eintrag, die mit der größten Aufmerksamkeit zuerst (hoch, dann mittel, dann Routine).
+Der Reiter „Prüfung“ hilft einer Person, eine Änderung Schritt für Schritt durchzusehen (ADR 0291). Geben Sie einer Prüfung einen Namen und drücken Sie „Prüfung starten“: Jedes Symbol, das der Unterschied der gewählten Snapshots ändert, hinzufügt oder entfernt, wird zu einem Eintrag; die mit der größten Aufmerksamkeit kommen zuerst (hoch, dann mittel, dann Routine). Ein Eintrag, den es im neuesten Snapshot nicht mehr gibt, zeigt „entfernt“.
 
 - Der Haken vor einem Eintrag sagt „Das habe ich angesehen“. Er hält, bis sich das Symbol wieder ändert: Dann zeigt der Eintrag „wieder geändert“ und muss noch einmal abgehakt werden. Eine Änderung des Inhalts und eine der Signatur werden unterschieden.
 - „Später“ stellt einen Eintrag zurück, „Nicht später“ nimmt das zurück.

@@ -253,7 +253,7 @@ change-view-group-releases = Releases
 change-view-group-snapshots = Snapshots
 
 change-review-tab = Prüfung
-change-review-none = Noch keine Prüfung dieser Änderung. Gib ihr einen Namen und starte eine: Jedes Symbol und jede Datei der Änderung wird zu einem Eintrag, den du abhakst.
+change-review-none = Noch keine Prüfung dieser Änderung. Geben Sie ihr einen Namen und starten Sie eine: Jedes Symbol und jede Datei der Änderung wird zu einem Eintrag, den Sie abhaken.
 change-review-name-label = Name der neuen Prüfung
 change-review-name-placeholder = Name der Prüfung
 change-review-start = Prüfung starten
@@ -281,5 +281,5 @@ change-review-card-of = von { $total } ({ $percent } %)
 change-review-card-again = Wieder geändert
 change-review-card-again-hint = Schon geprüft, aber das Symbol oder die Datei hat sich seitdem geändert. Nach dem Ansehen erneut abhaken.
 change-review-card-later = Zurückgestellt
-change-review-card-later-hint = Einträge, zu denen du zurückkommen willst.
+change-review-card-later-hint = Einträge, zu denen Sie zurückkommen wollen.
 change-review-failed = Die Prüfung konnte nicht gelesen werden.

@@ -173,7 +173,7 @@ The method `PriceCalculator.Total` stands in the list of objects that got worse:
 
 ## Review
 
-The tab "Review" helps a person look through a change step by step (ADR 0291). Give a review a name and press "Start review": every symbol that the difference of the picked snapshots changes, adds or removes becomes an item, the ones that need the most attention first (high, then medium, then routine).
+The tab "Review" helps a person look through a change step by step (ADR 0291). Give a review a name and press "Start review": every symbol that the difference of the picked snapshots changes, adds or removes becomes an item, the ones that need the most attention first (high, then medium, then routine). An item that no longer exists in the newest snapshot shows "gone".
 
 - The tick before an item says "I have looked at this". It holds until the symbol changes again: then the item shows "changed again" and has to be ticked once more. A change of the content and a change of the signature are told apart.
 - "Later" puts an item off. "Not later" takes it back.

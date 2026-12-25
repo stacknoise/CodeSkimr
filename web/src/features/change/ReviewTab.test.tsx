@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it } from "vitest";
 import { answer, callsOf, fetchMock, serve, useServerSession } from "../../tests/commands";
-import { resetReview } from "./review";
+import { resetReview, reviewShown } from "./review";
 import { ReviewTab } from "./ReviewTab";
 
 useServerSession();
@@ -79,5 +79,32 @@ describe("the view Review", () => {
     render(() => <ReviewTab project={1} />);
     expect(await screen.findByText("changed again")).toBeTruthy();
     expect((screen.getByLabelText("Check Shop.Cart.Pay") as HTMLInputElement).checked).toBe(false);
+  });
+
+  it("sends checked again for an item that changed again, and not open", async () => {
+    const again = { ...ITEM, state: "checked", freshness: "content" };
+    serve({
+      "review.list": () => answer({ reviews: [review([again], 1)] }),
+      "review.get": () => answer(review([again], 1)),
+      "review.set_state": () => answer({ review: 4, item: { ...again, freshness: "current" } }),
+    });
+    render(() => <ReviewTab project={1} />);
+    fireEvent.click(await screen.findByLabelText("Check Shop.Cart.Pay"));
+    await waitFor(() => expect(callsOf("review.set_state")).toHaveLength(1));
+    expect(callsOf("review.set_state")[0]).toMatchObject({ state: "checked" });
+  });
+
+  it("drops the answer of a project that was left while it was read", async () => {
+    let release: (value: Response) => void = () => undefined;
+    const late = new Promise<Response>((resolve) => (release = resolve));
+    fetchMock.mockImplementation((path: string) =>
+      path.endsWith("review.list") ? late : Promise.resolve(answer({ code: "API-201" }, 404)),
+    );
+    render(() => <ReviewTab project={1} />);
+    resetReview();
+    release(answer({ reviews: [review([ITEM])] }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(reviewShown()).toBeNull();
   });
 });
