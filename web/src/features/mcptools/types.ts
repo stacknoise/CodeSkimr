@@ -2,6 +2,8 @@
 export interface ToolState {
   name: string;
   on: boolean;
+  /** What the tool adds to the list an agent reads, in characters of JSON. */
+  chars?: number;
   /** Set where the tool cannot be changed here, for instance because the app switched it off. */
   locked?: boolean;
   /** A writing tool that the project switched on but whose older switch is still off. */

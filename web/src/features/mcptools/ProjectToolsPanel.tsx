@@ -18,7 +18,9 @@ import {
   resetProjectTools,
 } from "./projectStore";
 import { FailureNote } from "./FailureNote";
+import type { ProjectMcpTools } from "./types";
 import { ToolGroups } from "./ToolGroups";
+import { ToolPreview } from "./ToolPreview";
 import styles from "./ToolsPanel.module.css";
 
 /** Opens the tab "Functions" of the MCP settings, where the app sets the upper limit. */
@@ -32,6 +34,31 @@ function openAppSettings(): void {
 function anyOlderOff(): boolean {
   return (projectTools()?.groups ?? []).some((group) =>
     group.tools.some((tool) => tool.older_off === true),
+  );
+}
+
+/** The switches of the project once they are read: the groups, the preview and the buttons. */
+function Loaded(props: { project: number; name: string; tools: ProjectMcpTools }) {
+  return (
+    <>
+      <ToolGroups
+        groups={props.tools.groups}
+        onChange={(names, on) => void changeProjectTools(props.project, names, on)}
+      />
+      <ToolPreview
+        groups={props.tools.groups}
+        title={t(I18N_KEYS.MCP_TOOLS_PREVIEW_PROJECT_TITLE, { name: props.name })}
+      />
+      <Show when={anyOlderOff()}>
+        <p class={settings.note}>{t(I18N_KEYS.MCP_TOOLS_PROJECT_OLDER_OFF)}</p>
+      </Show>
+      <div class={styles.actions}>
+        <Button disabled={!props.tools.own} onClick={() => void resetProjectTools(props.project)}>
+          {t(I18N_KEYS.MCP_TOOLS_PROJECT_RESET)}
+        </Button>
+        <Button onClick={openAppSettings}>{t(I18N_KEYS.MCP_TOOLS_PROJECT_OPEN_APP)}</Button>
+      </div>
+    </>
   );
 }
 
@@ -53,23 +80,7 @@ export function ProjectToolsPanel(props: { project: number; name: string }) {
       <p class={settings.note}>{t(I18N_KEYS.MCP_TOOLS_PROJECT_NOTE)}</p>
       <FailureNote failure={projectToolsFailure()} />
       <Show when={projectTools()}>
-        {(tools) => (
-          <>
-            <ToolGroups
-              groups={tools().groups}
-              onChange={(names, on) => void changeProjectTools(props.project, names, on)}
-            />
-            <Show when={anyOlderOff()}>
-              <p class={settings.note}>{t(I18N_KEYS.MCP_TOOLS_PROJECT_OLDER_OFF)}</p>
-            </Show>
-            <div class={styles.actions}>
-              <Button disabled={!tools().own} onClick={() => void resetProjectTools(props.project)}>
-                {t(I18N_KEYS.MCP_TOOLS_PROJECT_RESET)}
-              </Button>
-              <Button onClick={openAppSettings}>{t(I18N_KEYS.MCP_TOOLS_PROJECT_OPEN_APP)}</Button>
-            </div>
-          </>
-        )}
+        {(tools) => <Loaded project={props.project} name={props.name} tools={tools()} />}
       </Show>
       <p class={settings.note}>{t(I18N_KEYS.MCP_TOOLS_TIMING)}</p>
     </section>

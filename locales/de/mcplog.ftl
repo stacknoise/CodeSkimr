@@ -171,3 +171,20 @@ mcp-tools-project-older-off = Ein Werkzeug mit Hinweis ist hier eingeschaltet, a
 mcp-tools-project-reset = Auf App-Werte zurücksetzen
 mcp-tools-project-open-app = Einstellungen der App öffnen
 mcp-tools-older-off-pill = Älterer Schalter aus
+mcp-tools-preview-app-title = Die Werkzeugliste, die ein Agent von der App höchstens bekommt
+mcp-tools-preview-project-title = Die Werkzeugliste, die ein Agent für { $name } bekommt
+mcp-tools-preview-on = an
+mcp-tools-preview-partly = teilweise
+mcp-tools-preview-off-app = aus: App
+mcp-tools-preview-off-project = aus: Projekt
+mcp-tools-preview-count =
+    { $on } von { $count ->
+        [one] { $count } Werkzeug
+       *[other] { $count } Werkzeugen
+    }
+mcp-tools-preview-off-list = { " " }· aus: { $tools }
+mcp-tools-preview-sum =
+    Zusammen { $tools ->
+        [one] { $tools } Werkzeug
+       *[other] { $tools } Werkzeuge
+    }, etwa { $characters } Zeichen. Eine Änderung gilt für Agenten ab ihrer nächsten Sitzung.

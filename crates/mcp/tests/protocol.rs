@@ -1110,6 +1110,24 @@ async fn the_tool_list_stays_below_its_size_limit() {
 }
 
 #[tokio::test]
+async fn the_sizes_of_the_preview_add_up_to_the_size_of_the_tool_list() {
+    let mut client = connected().await;
+    let listed = client.call(2, "tools/list", json!({})).await;
+    let tools = listed["result"]["tools"].as_array().unwrap();
+    let sizes = codeskimr_mcp::tool_sizes_standard().unwrap();
+    let sum: u64 = tools
+        .iter()
+        .map(|tool| sizes[tool["name"].as_str().unwrap()])
+        .sum();
+    let separators = u64::try_from(tools.len().saturating_sub(1) + 2).unwrap();
+    assert_eq!(
+        sum + separators,
+        u64::try_from(listed["result"]["tools"].to_string().chars().count()).unwrap(),
+        "the preview of the settings drifted from the tool list"
+    );
+}
+
+#[tokio::test]
 async fn the_schemas_of_the_tools_carry_no_dialect_format_or_lower_bound() {
     let mut client = connected().await;
     let listed = client.call(2, "tools/list", json!({})).await;

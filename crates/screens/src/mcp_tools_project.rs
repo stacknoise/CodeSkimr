@@ -74,7 +74,7 @@ impl McpToolPorts {
         Ok(McpToolsProjectOut {
             schema: MCP_TOOLS_SCHEMA,
             own: !own.is_empty(),
-            groups: groups_of(self.tools, state),
+            groups: groups_of((self.tools, &self.sizes), state),
         })
     }
 
