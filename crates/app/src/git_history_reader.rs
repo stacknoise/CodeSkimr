@@ -41,9 +41,28 @@ fn masked(text: &str, limit: usize) -> String {
     redact(text).chars().take(limit).collect()
 }
 
+/// `text` masked and cut to `limit` characters like [`masked`], but a cut that falls inside a word
+/// takes the rest of that word away too: a ticket number that straddles the cut must be no shorter
+/// number (issue #2057).
+fn masked_subject(text: &str, limit: usize) -> String {
+    let whole = redact(text);
+    let mut kept: Vec<char> = whole.chars().take(limit).collect();
+    if whole.chars().nth(limit).is_some_and(char::is_alphanumeric) {
+        let word_start = kept
+            .iter()
+            .rposition(|one| !one.is_alphanumeric())
+            .map_or(0, |at| at + 1);
+        // A subject that is one long word keeps the plain cut: nothing is left to shorten there.
+        if word_start > 0 {
+            kept.truncate(word_start);
+        }
+    }
+    kept.into_iter().collect()
+}
+
 /// The commit with no recognised secret in its subject and its paths.
 fn clean(mut commit: GitCommitRead) -> GitCommitRead {
-    commit.subject = masked(&commit.subject, MAX_GIT_SUBJECT_CHARS);
+    commit.subject = masked_subject(&commit.subject, MAX_GIT_SUBJECT_CHARS);
     for file in &mut commit.files {
         file.path = masked(&file.path, MAX_GIT_PATH_CHARS);
     }
@@ -123,6 +142,7 @@ mod tests {
     use std::process::Command;
 
     use super::*;
+    use codeskimr_domain::tickets_in;
 
     const CANARY_TOKEN: &str = "ghp_CANARYaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
@@ -175,6 +195,30 @@ mod tests {
         let kept = &read_all(dir.path())[0].subject;
         assert!(!kept.contains("ghp_"), "{kept}");
         assert!(kept.chars().count() <= MAX_GIT_SUBJECT_CHARS);
+    }
+
+    #[test]
+    fn a_ticket_number_at_the_place_where_the_subject_is_cut_is_dropped_and_never_shortened() {
+        let ticket = "SHOP-377";
+        let straddling = format!("{} {ticket}", "a".repeat(MAX_GIT_SUBJECT_CHARS - 6));
+        let kept = masked_subject(&straddling, MAX_GIT_SUBJECT_CHARS);
+        assert!(!kept.contains("377") && !kept.contains("37"), "{kept}");
+        assert_eq!(tickets_in(&kept), Vec::<String>::new(), "{kept}");
+        // A number that fits whole stays, and so does a subject that is not cut.
+        let fits = format!("{} {ticket}", "a".repeat(MAX_GIT_SUBJECT_CHARS - 20));
+        assert_eq!(
+            tickets_in(&masked_subject(&fits, MAX_GIT_SUBJECT_CHARS)),
+            [ticket]
+        );
+        assert_eq!(masked_subject("short", MAX_GIT_SUBJECT_CHARS), "short");
+        // One long word has no place to cut before: it keeps the plain cut and is not emptied.
+        let one_word = "w".repeat(MAX_GIT_SUBJECT_CHARS + 5);
+        assert_eq!(
+            masked_subject(&one_word, MAX_GIT_SUBJECT_CHARS)
+                .chars()
+                .count(),
+            MAX_GIT_SUBJECT_CHARS
+        );
     }
 
     #[test]
