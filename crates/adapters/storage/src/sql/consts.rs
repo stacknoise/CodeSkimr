@@ -903,10 +903,10 @@ pub const METRIC_FACTS: &str = "SELECT s.id, s.kind, s.qualified_name, s.signatu
     CROSS JOIN files f ON f.snapshot_id = ?1 AND f.id = s.file_id \
     WHERE m.snapshot_id = ?1 AND s.origin = ?3 AND +s.kind IN (SELECT value FROM json_each(?2)) \
     ORDER BY s.id, m.kind";
-/// The naming rules of the newest snapshot of a project; no row without a snapshot, `NULL` for one
-/// from before the record existed.
 /// The version of the program that made the newest scan of a project (`NULL` before it was kept).
 pub const SCAN_LOG_LATEST_VERSION: &str = "SELECT l.program_version FROM scan_log l JOIN snapshots s ON s.id = l.snapshot_id WHERE s.project_id = ?1 AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1) ORDER BY l.id DESC LIMIT 1";
+/// The naming rules of the newest snapshot of a project; no row without a snapshot, `NULL` for one
+/// from before the record existed.
 pub const SNAPSHOT_NAMING_LATEST: &str = "SELECT naming_rules FROM snapshots WHERE project_id = ?1 AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1) ORDER BY id DESC LIMIT 1";
 
 /// Records the parse time of one language of a snapshot: snapshot, language, microseconds.
