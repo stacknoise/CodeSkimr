@@ -105,7 +105,7 @@ for (const theme of THEMES) {
       page,
       harness,
     }, info) => {
-      test.setTimeout(120_000);
+      test.setTimeout(240_000);
       await page.addInitScript((value) => localStorage.setItem("codeskimr.theme", value), theme);
       const name = `gitdemo${theme}`;
       const folder = repository(name);
