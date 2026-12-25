@@ -52,7 +52,8 @@ const EXCEPTIONS: [(&str, &str); 4] = [
     ),
 ];
 
-/// The text of a file without its inline test modules and without comment lines. A module ends
+/// The text of a file without its inline test modules (an attribute in the first column; an
+/// indented one stands before a method and does not open a module) and without comment lines. A module ends
 /// at the first line that is only a closing brace; a test module declared in its own file
 /// (`mod x;`) takes nothing away. Code behind a test module is still looked at.
 #[cfg(test)]
@@ -62,7 +63,7 @@ fn production_text(path: &Path) -> String {
     let mut kept = Vec::new();
     let mut in_test_module = false;
     for (at, line) in lines.iter().enumerate() {
-        let opens = line.trim() == TEST_ATTRIBUTE
+        let opens = *line == TEST_ATTRIBUTE
             && lines
                 .get(at + 1)
                 .is_some_and(|next| next.trim_end().ends_with('{'));
