@@ -21,6 +21,16 @@ function serveChecked(more: Record<string, () => Response>) {
 
 beforeEach(() => resetReview());
 
+/** Shows the review tab, waits for the suggestion and starts the review with it. */
+async function startSuggested() {
+  render(() => <ReviewTab project={1} />);
+  await screen.findByText("Everything since my last review");
+  const start = screen.getByRole("button", { name: "Start review" }) as HTMLButtonElement;
+  await waitFor(() => expect(start.disabled).toBe(false));
+  fireEvent.click(start);
+  await waitFor(() => expect(callsOf("review.create")).toHaveLength(1));
+}
+
 describe("the view Review", () => {
   it("says so when there is no review and starts one with the name", async () => {
     serve({
@@ -97,12 +107,7 @@ describe("the view Review", () => {
       "review.create": () => answer(review([ITEM])),
       "scans.list": () => answer({ snapshots: [{ snapshot: 6 }, { snapshot: 2 }], keep: null }),
     });
-    render(() => <ReviewTab project={1} />);
-    expect(await screen.findByText("Everything since my last review")).toBeTruthy();
-    const start = screen.getByRole("button", { name: "Start review" }) as HTMLButtonElement;
-    await waitFor(() => expect(start.disabled).toBe(false));
-    fireEvent.click(start);
-    await waitFor(() => expect(callsOf("review.create")).toHaveLength(1));
+    await startSuggested();
     expect(callsOf("review.create")[0]).toMatchObject({ name: "Since First pass", base: 2 });
   });
 
@@ -113,12 +118,7 @@ describe("the view Review", () => {
       "review.get": () => answer(review([ITEM])),
       "review.create": () => answer(review([ITEM])),
     });
-    render(() => <ReviewTab project={1} />);
-    await screen.findByText("Everything since my last review");
-    const start = screen.getByRole("button", { name: "Start review" }) as HTMLButtonElement;
-    await waitFor(() => expect(start.disabled).toBe(false));
-    fireEvent.click(start);
-    await waitFor(() => expect(callsOf("review.create")).toHaveLength(1));
+    await startSuggested();
     expect(String(callsOf("review.create")[0]?.name)).toHaveLength(80);
   });
 });
