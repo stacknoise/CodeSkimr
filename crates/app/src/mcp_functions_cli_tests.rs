@@ -5,6 +5,7 @@ use codeskimr_application::config::Config;
 use codeskimr_application::ports::McpToolSettings;
 use codeskimr_cli::{GlobalOptions, McpFunctionsArgs};
 use codeskimr_codes::{Coded, ErrorCode};
+use codeskimr_domain::{FolderPath, Project, ProjectId, ProjectName, ProjectSource};
 use codeskimr_i18n::Messages;
 use serde_json::Value;
 
@@ -21,10 +22,20 @@ fn switched_off(data: &crate::locations::Locations) {
 }
 
 fn run(args: &McpFunctionsArgs, language: &str) -> Result<String, ErrorCode> {
+    run_with(args, language, |_| ())
+}
+
+/// Runs the command after `prepare` changed the store of the installation.
+fn run_with(
+    args: &McpFunctionsArgs,
+    language: &str,
+    prepare: impl FnOnce(&codeskimr_storage::SqliteStore),
+) -> Result<String, ErrorCode> {
     let global = GlobalOptions::default();
     let root = tempfile::tempdir().unwrap();
     let data = locations(&root.path().join("data"));
     switched_off(&data);
+    prepare(&open_store(&data, &Config::defaults().unwrap()).unwrap());
     let messages = Messages::load().unwrap();
     let around = Surroundings {
         global: &global,
@@ -70,4 +81,33 @@ fn a_folder_that_is_no_project_is_not_found() {
         json: false,
     };
     assert_eq!(run(&args, "en"), Err(ErrorCode::ProjectNotFound));
+}
+
+#[test]
+fn a_project_shows_what_the_app_locked_and_what_it_still_keeps_off() {
+    let folder = tempfile::tempdir().unwrap();
+    let args = McpFunctionsArgs {
+        project: Some(folder.path().to_path_buf()),
+        json: false,
+    };
+    let source = ProjectSource::Folder(
+        FolderPath::new(folder.path().to_string_lossy().into_owned()).unwrap(),
+    );
+    let text = run_with(&args, "en", |store| {
+        let name = ProjectName::new("shop").unwrap();
+        let project = Project {
+            id: ProjectId::new(1),
+            name,
+            source,
+            layers: Vec::new(),
+        };
+        store.save_project(&project).unwrap();
+    })
+    .unwrap();
+    assert!(text.contains("MCP tools of the project"), "{text}");
+    assert!(
+        text.contains("  off: rescan (switched off by the app)"),
+        "{text}"
+    );
+    assert!(text.contains("write_explanations: 0 of 1 on"), "{text}");
 }

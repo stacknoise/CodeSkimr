@@ -67,7 +67,7 @@ Shows what agents do with the MCP tools, added up from the MCP log (ADR 0239): t
 
 ## `codeskimr mcp-functions get`
 
-Shows which MCP tools agents may use (ADR 0295), one line per group with how many tools are on and the tools that are off. Without options it shows the switches of the app (the upper limit for every project); with `--project <folder>` the switches of that project, where a tool that the app switched off is marked. `--json` prints the answer of the commands `mcp_tools.app_get` and `mcp_tools.project_get`. The command only reads: a person switches the tools in the app, in Settings > MCP > Functions and in the project settings. A folder that is no registered project is `PRJ-201`.
+Shows which MCP tools agents may use (ADR 0295), one line per group with how many tools are on and the tools that are off. Without options it shows the switches of the app (the upper limit for every project); with `--project <folder>` the switches of that project, where a tool that the app switched off is marked. `--json` prints the answer of the commands `mcp_tools.app_get` and `mcp_tools.project_get`. The command only reads, and there is no `set` on purpose: a switch needs the proof of the UI (ADR 0295), so an agent or a script cannot change what agents may do. A person switches the tools in the app, in Settings > MCP > Functions and in the project settings. A folder that is no registered project is `PRJ-201`.
 
 ```
 codeskimr mcp-functions get [--project <folder>] [--json]
