@@ -62,3 +62,28 @@ export interface ReviewDone {
   review: number;
   item: ReviewItem | null;
 }
+
+/** Where one side of the code of an item stands, as `review.code_diff` answers it. */
+export interface CodeSide {
+  path: string;
+  first_line: number;
+  truncated: boolean;
+}
+
+/** One row of the difference: the line of each side, `null` where a side has none. */
+export interface CodeRow {
+  /** `equal`, `removed`, `added` or `changed`. */
+  kind: string;
+  old: string | null;
+  new: string | null;
+}
+
+/** The answer of `review.code_diff`. */
+export interface CodeAnswer {
+  available: boolean;
+  /** Why not: `not_git`, `no_commit` or `no_code`. */
+  reason: string | null;
+  old: CodeSide | null;
+  new: CodeSide | null;
+  rows: CodeRow[];
+}

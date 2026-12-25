@@ -17,6 +17,7 @@ export const COMMAND = {
   reviewSetState: "review.set_state",
   reviewDelete: "review.delete",
   reviewLevels: "review.levels",
+  reviewCodeDiff: "review.code_diff",
 } as const;
 
 /** The two views of the screen (ADR 0097). */
