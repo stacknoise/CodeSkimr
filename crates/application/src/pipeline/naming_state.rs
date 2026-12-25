@@ -7,7 +7,7 @@ use crate::consts::{
 };
 
 /// The starts of the parts that belong to one project and not to the packs.
-const PROJECT_PARTS: [&str; 3] = [
+const PROJECT_PARTS: &[&str] = &[
     NAMING_STARTING_FOLDER,
     NAMING_PACKAGES,
     NAMING_MODULE_CONFIGS,
