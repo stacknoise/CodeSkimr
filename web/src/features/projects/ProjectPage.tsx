@@ -36,6 +36,7 @@ import {
 import { Level2Panel } from "./Level2Panel";
 import { Level2Switch } from "./Level2Switch";
 import { Overview } from "./Overview";
+import { ProjectToolsPanel } from "../mcptools/ProjectToolsPanel";
 import { GitHistoryTab } from "./GitHistoryTab";
 import { projectTab, showTab } from "./page";
 import { projectsScanning, renamingProject } from "./projects";
@@ -305,6 +306,9 @@ function Panel(props: { row: ProjectRow; tab: ProjectTab }) {
         </Match>
         <Match when={props.tab === PROJECT_TAB.git}>
           <GitHistoryTab row={props.row} />
+        </Match>
+        <Match when={props.tab === PROJECT_TAB.mcp}>
+          <ProjectToolsPanel project={props.row.id} name={props.row.name} />
         </Match>
       </Switch>
     </div>

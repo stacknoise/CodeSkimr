@@ -311,6 +311,7 @@ export const PROJECT_TAB = {
   level2: "level2",
   tools: "tools",
   git: "git",
+  mcp: "mcp",
 } as const;
 /** One tab of the project page. */
 export type ProjectTab = (typeof PROJECT_TAB)[keyof typeof PROJECT_TAB];
@@ -322,6 +323,7 @@ export const PROJECT_TABS = [
   { id: PROJECT_TAB.level2, label: I18N_KEYS.PROJECTS_TAB_LEVEL2 },
   { id: PROJECT_TAB.tools, label: I18N_KEYS.PROJECTS_TAB_TOOLS },
   { id: PROJECT_TAB.git, label: I18N_KEYS.PROJECTS_TAB_GIT },
+  { id: PROJECT_TAB.mcp, label: I18N_KEYS.PROJECTS_TAB_MCP },
 ] as const;
 
 /** Ids of the commands of the Git history of a project (ADR 0263). */

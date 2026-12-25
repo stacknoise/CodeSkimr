@@ -34,6 +34,7 @@ mod search;
 mod similar;
 mod switches;
 pub(crate) use switches::nothing_but_the_rules;
+pub use switches::older_switch_states;
 mod snapshots;
 mod symbol;
 mod syntax_errors;

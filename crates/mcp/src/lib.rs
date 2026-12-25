@@ -38,6 +38,7 @@ pub use profile::ToolProfile;
 pub use resources::ResourceKind;
 pub use server::{McpServer, tool_overview, tool_overview_standard};
 pub use tool_groups::GROUPED_TOOLS;
+pub use tools::older_switch_states;
 pub use tools::{Ports, ResourceProject, SnapshotInfo, Tools, conventions_answer};
 
 use std::sync::Arc;

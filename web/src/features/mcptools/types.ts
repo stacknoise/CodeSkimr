@@ -4,6 +4,8 @@ export interface ToolState {
   on: boolean;
   /** Set where the tool cannot be changed here, for instance because the app switched it off. */
   locked?: boolean;
+  /** A writing tool that the project switched on but whose older switch is still off. */
+  older_off?: boolean;
 }
 
 /** One group of tools (`GroupOut`). */
@@ -16,4 +18,10 @@ export interface ToolGroupState {
 /** The answer of the commands of the switches (`McpToolsOut`). */
 export interface McpTools {
   groups: ToolGroupState[];
+}
+
+/** The answer of the commands of a project (`McpToolsProjectOut`): `own` is `false` while the
+ * project follows the app. */
+export interface ProjectMcpTools extends McpTools {
+  own: boolean;
 }

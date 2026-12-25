@@ -58,6 +58,7 @@ pub mod instructions_waiting;
 pub mod mcp_answer;
 pub mod mcp_settings;
 pub mod mcp_tools;
+pub mod mcp_tools_project;
 pub mod mcp_usage;
 pub mod nullable;
 pub mod outline_names;

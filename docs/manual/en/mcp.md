@@ -248,6 +248,14 @@ Two things cannot be switched off: the group "Search and read" as a whole, and t
 
 The three tools that write (`edit_architecture`, `write_instruction`, `sync_explanations`) are off in a project until the project switches them on, whatever the app says; the app only sets the upper limit.
 
+### Refining the tools for one project
+
+In the settings of a project, the tab **MCP** shows the same groups and tools. A project can only take away what the app allows: what the app switched off is grey and cannot be changed here. A project without values of its own follows the app, and **Reset to the values of the app** takes its own values away again. **Open the settings of the app** leads to the tab Functions.
+
+![The tab MCP in the settings of a project](../../screenshots/mcp-tools/ui-mcp-tools-project-petrol.png)
+
+The tools that write are off in a project until it switches them on. If you switched on the older setting of such a tool for the project (architecture, instructions or explanations), that counts as the project's "on" until you set the tool here. A tool that is on here but whose older setting is still off carries the note "Older switch off" and is not offered to agents yet. An agent sees the tools of the project it calls: with the address `/mcp/<project>` or with `--project`, never those of another project.
+
 ## The MCP log in the app
 
 The page "MCP log" in the navigation shows every call that an agent or tool made through MCP: when, which client (name and version in their own columns; the version is what follows the last space if it starts with a digit, otherwise it stays empty), which tool, for which project and symbol, how long it took, how big the answer was and whether it failed. If the agent names no project, the log shows the project the MCP server really used, that is its default project (for example the one from `--project` or the working folder), also for tools that need no project; older entries stay empty.

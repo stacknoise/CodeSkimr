@@ -116,6 +116,11 @@ function ToolTile(props: {
         title={why()}
         onChange={(next) => props.onChange([props.tool.name], next)}
       />
+      <Show when={props.tool.older_off === true}>
+        <span class={styles.note}>
+          <Pill tone={TONE.warn}>{t(I18N_KEYS.MCP_TOOLS_OLDER_OFF_PILL)}</Pill>
+        </span>
+      </Show>
     </div>
   );
 }

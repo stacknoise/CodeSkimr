@@ -248,6 +248,14 @@ Zwei Dinge lassen sich nicht ausschalten: die Gruppe „Suchen und Lesen“ als 
 
 Die drei schreibenden Werkzeuge (`edit_architecture`, `write_instruction`, `sync_explanations`) sind in einem Projekt aus, bis das Projekt sie einschaltet, was auch immer die App sagt; die App legt nur die Obergrenze fest.
 
+### Die Werkzeuge für ein Projekt verfeinern
+
+In den Einstellungen eines Projekts zeigt der Reiter **MCP** dieselben Gruppen und Werkzeuge. Ein Projekt kann nur wegnehmen, was die App erlaubt: Was die App ausgeschaltet hat, ist grau und hier nicht änderbar. Ein Projekt ohne eigene Werte folgt der App, und **Auf App-Werte zurücksetzen** nimmt seine eigenen Werte wieder weg. **Einstellungen der App öffnen** führt zum Reiter Funktionen.
+
+![Der Reiter MCP in den Einstellungen eines Projekts](../../screenshots/mcp-tools/ui-mcp-tools-project-petrol.png)
+
+Die schreibenden Werkzeuge sind in einem Projekt aus, bis es sie einschaltet. Haben Sie die ältere Einstellung eines solchen Werkzeugs für das Projekt eingeschaltet (Architektur, Anweisungen oder Erklärungen), zählt das als „an“ des Projekts, bis Sie das Werkzeug hier setzen. Ein Werkzeug, das hier an ist, dessen ältere Einstellung aber noch aus ist, trägt den Hinweis „Älterer Schalter aus“ und wird Agenten noch nicht angeboten. Ein Agent sieht die Werkzeuge des Projekts, das er aufruft: mit der Adresse `/mcp/<Projekt>` oder mit `--project`, nie die eines anderen Projekts.
+
 ## Das MCP-Log in der App
 
 Die Seite „MCP-Log“ in der Navigation zeigt jeden Aufruf, den ein Agent oder Werkzeug über MCP gemacht hat: wann, welcher Client (Name und Version in eigenen Spalten; die Version steht nach dem letzten Leerzeichen, wenn sie mit einer Ziffer beginnt, sonst bleibt sie leer), welches Werkzeug, für welches Projekt und Symbol, wie lange es dauerte, wie groß die Antwort war und ob er fehlschlug. Nennt der Agent kein Projekt, steht das Projekt, das der MCP-Server tatsächlich verwendet hat, also sein Standardprojekt (zum Beispiel das aus `--project` oder dem Arbeitsordner), auch bei Werkzeugen, die kein Projekt brauchen; Einträge von früher bleiben leer.

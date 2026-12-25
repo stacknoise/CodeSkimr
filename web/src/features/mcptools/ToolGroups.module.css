@@ -71,6 +71,7 @@
 .tile {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: var(--space-8);
     min-width: 0;
@@ -89,4 +90,8 @@
 
 .locked {
     opacity: 0.6;
+}
+
+.note {
+    flex-basis: 100%;
 }

@@ -1,12 +1,14 @@
-//! The switches of the MCP tools of the app (ADR 0295): which tools agents may use at all on this
-//! machine. The app is the upper limit for every project. Only a person sets a switch, through the
-//! UI; the console and agents only read.
+//! The switches of the MCP tools of the app and of the projects (ADR 0295): which tools agents may
+//! use at all on this machine, and which in one project. The app is the upper limit for every
+//! project. Only a person sets a switch, through the UI; the console and agents only read.
 
 use std::sync::Arc;
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::mcp_tools::{GroupedTool, RULES_TOOL};
-use codeskimr_application::ports::{McpToolSettings, ToolSwitches};
+use codeskimr_application::ports::{
+    McpToolSettings, OlderToolSwitches, ProjectRepository, ToolSwitches,
+};
 use codeskimr_application::registry::{Command, CommandDescriptor, Request, UiProof};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Permission, ToolGroup};
@@ -22,6 +24,10 @@ use crate::consts::{
 pub struct McpToolPorts {
     /// The switches of the app and of the projects.
     pub settings: Arc<dyn McpToolSettings>,
+    /// The older switches of the writing tools of a project.
+    pub older: Arc<dyn OlderToolSwitches>,
+    /// The projects, to check that the one asked for exists.
+    pub projects: Arc<dyn ProjectRepository>,
     /// The tools with their groups: the table of the MCP crate.
     pub tools: &'static [GroupedTool],
 }
@@ -33,6 +39,22 @@ pub struct ToolOut {
     pub name: &'static str,
     /// Whether the switch is on.
     pub on: bool,
+    /// Whether the app switched the tool off, so that the project cannot change it (project
+    /// level only).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub locked: bool,
+    /// Whether the project switched a writing tool on but its older switch is still off, so the
+    /// tool is not offered yet (project level only).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub older_off: bool,
+}
+
+/// The state of one tool while an answer is built.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct ToolState {
+    pub(crate) on: bool,
+    pub(crate) locked: bool,
+    pub(crate) older_off: bool,
 }
 
 /// One group in an answer.
@@ -66,7 +88,10 @@ pub struct McpToolsSetIn {
 
 /// The groups with the tools of `tools`, each with the state `on` gives. A group without a tool
 /// (a feature that has no tool yet) is left out.
-pub(crate) fn groups_of(tools: &[GroupedTool], on: impl Fn(&GroupedTool) -> bool) -> Vec<GroupOut> {
+pub(crate) fn groups_of(
+    tools: &[GroupedTool],
+    state: impl Fn(&GroupedTool) -> ToolState,
+) -> Vec<GroupOut> {
     ToolGroup::ALL
         .iter()
         .map(|group| GroupOut {
@@ -75,9 +100,14 @@ pub(crate) fn groups_of(tools: &[GroupedTool], on: impl Fn(&GroupedTool) -> bool
             tools: tools
                 .iter()
                 .filter(|tool| tool.group == *group)
-                .map(|tool| ToolOut {
-                    name: tool.name,
-                    on: on(tool),
+                .map(|tool| {
+                    let state = state(tool);
+                    ToolOut {
+                        name: tool.name,
+                        on: state.on,
+                        locked: state.locked,
+                        older_off: state.older_off,
+                    }
                 })
                 .collect(),
         })
@@ -113,7 +143,10 @@ impl McpToolPorts {
         let own: ToolSwitches = self.settings.app_switches()?;
         Ok(McpToolsOut {
             schema: MCP_TOOLS_SCHEMA,
-            groups: groups_of(self.tools, |tool| own.get(tool.name) != Some(&false)),
+            groups: groups_of(self.tools, |tool| ToolState {
+                on: own.get(tool.name) != Some(&false),
+                ..ToolState::default()
+            }),
         })
     }
 

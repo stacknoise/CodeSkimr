@@ -5,6 +5,9 @@ import type { MessageKey } from "../../shared/i18n/i18n";
 export const COMMAND = {
   appGet: "mcp_tools.app_get",
   appSet: "mcp_tools.app_set",
+  projectGet: "mcp_tools.project_get",
+  projectSet: "mcp_tools.project_set",
+  projectReset: "mcp_tools.project_reset",
 } as const;
 
 /** The tool that gives an agent the rules of a project; it can never be switched off. */

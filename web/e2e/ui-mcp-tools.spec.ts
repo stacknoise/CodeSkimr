@@ -2,13 +2,8 @@
 // for the group and one for each tool, folding a group in and out, and the tool of the rules that
 // stays on. The server is the real one, so a switch really is stored. `UPDATE_SCREENSHOTS=1` writes
 // the screens to docs/screenshots/mcp-tools/.
-import path from "node:path";
 import { addScannedProject, expect, setTheme, shot, test } from "./fixtures";
-
-const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/mcp-tools");
-const VIEWPORT = { width: 1440, height: 900 };
-const THEMES = ["hell", "petrol", "dunkel"];
-const SOURCE = "namespace Shop;\npublic class Cart {}\n";
+import { SHOTS, SOURCE, THEMES, VIEWPORT } from "./mcp-tools-shared";
 
 for (const theme of THEMES) {
   test.describe(`the functions of MCP (1440 x 900, ${theme})`, () => {
