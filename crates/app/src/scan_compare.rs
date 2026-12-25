@@ -34,6 +34,7 @@ pub(crate) fn comparer(
                 config.metrics.cyclomatic_medium_max,
             )),
             reach: Arc::new(TestReach::new(store.clone(), config)),
+            findings: store.clone(),
         },
         CompareLimits::from(&config.compare),
         MetricRules::from_config(config),

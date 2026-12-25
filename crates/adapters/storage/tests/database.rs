@@ -43,7 +43,7 @@ fn file_database_uses_wal_and_the_current_schema_version() {
     let version: i64 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!((mode.as_str(), version), ("wal", 71));
+    assert_eq!((mode.as_str(), version), ("wal", 72));
 }
 
 #[test]
@@ -911,7 +911,7 @@ fn connections_opening_a_new_database_at_once_all_succeed() {
 /// of a file (version 29) with the places of the problems (version 31) and the settings of a
 /// project (version 32) the roots of the packages (version 33) and the test mark of a symbol (version 34).
 const NEWEST_CHANGES_DROPPED: &str =
-    "ALTER TABLE pending_references DROP COLUMN type_arguments; DROP VIEW symbols; CREATE VIEW symbols AS SELECT f.snapshot_id AS snapshot_id, s.id AS id FROM files f JOIN symbol_rows s ON s.file_id = f.id; ALTER TABLE symbol_rows DROP COLUMN type_parameters; ALTER TABLE projects DROP COLUMN source_generation; ALTER TABLE level2_consent DROP COLUMN source_generation; DROP VIEW symbols; CREATE VIEW symbols AS SELECT f.snapshot_id AS snapshot_id, s.id AS id, s.file_id AS file_id, s.kind AS kind, s.name AS name, s.qualified_name AS qualified_name, s.parent_id AS parent_id, s.visibility AS visibility, s.is_static AS is_static, s.start_line AS start_line, s.start_column AS start_column, s.end_line AS end_line, s.end_column AS end_column, s.signature AS signature, s.doc AS doc, s.origin AS origin FROM files f JOIN symbol_rows s ON s.file_id = f.id; ALTER TABLE symbol_rows DROP COLUMN return_type; ALTER TABLE symbol_rows DROP COLUMN is_extension; ALTER TABLE symbol_rows DROP COLUMN min_arguments; ALTER TABLE symbol_rows DROP COLUMN max_arguments; ALTER TABLE pending_references DROP COLUMN arguments; ALTER TABLE symbol_rows DROP COLUMN is_entry; ALTER TABLE symbol_rows DROP COLUMN is_test; DROP TABLE crate_roots; DROP TABLE project_settings; DROP TABLE file_syntax_problems; DROP TABLE scan_steps; DROP TABLE scan_log; DROP TABLE scope_folders; DROP TABLE scope_languages;
+    "DROP TABLE convention_places; DROP TABLE convention_checked; ALTER TABLE pending_references DROP COLUMN type_arguments; DROP VIEW symbols; CREATE VIEW symbols AS SELECT f.snapshot_id AS snapshot_id, s.id AS id FROM files f JOIN symbol_rows s ON s.file_id = f.id; ALTER TABLE symbol_rows DROP COLUMN type_parameters; ALTER TABLE projects DROP COLUMN source_generation; ALTER TABLE level2_consent DROP COLUMN source_generation; DROP VIEW symbols; CREATE VIEW symbols AS SELECT f.snapshot_id AS snapshot_id, s.id AS id, s.file_id AS file_id, s.kind AS kind, s.name AS name, s.qualified_name AS qualified_name, s.parent_id AS parent_id, s.visibility AS visibility, s.is_static AS is_static, s.start_line AS start_line, s.start_column AS start_column, s.end_line AS end_line, s.end_column AS end_column, s.signature AS signature, s.doc AS doc, s.origin AS origin FROM files f JOIN symbol_rows s ON s.file_id = f.id; ALTER TABLE symbol_rows DROP COLUMN return_type; ALTER TABLE symbol_rows DROP COLUMN is_extension; ALTER TABLE symbol_rows DROP COLUMN min_arguments; ALTER TABLE symbol_rows DROP COLUMN max_arguments; ALTER TABLE pending_references DROP COLUMN arguments; ALTER TABLE symbol_rows DROP COLUMN is_entry; ALTER TABLE symbol_rows DROP COLUMN is_test; DROP TABLE crate_roots; DROP TABLE project_settings; DROP TABLE file_syntax_problems; DROP TABLE scan_steps; DROP TABLE scan_log; DROP TABLE scope_folders; DROP TABLE scope_languages;
      ALTER TABLE snapshots DROP COLUMN duration_ms;
      ALTER TABLE snapshots DROP COLUMN files_changed;
      ALTER TABLE files DROP COLUMN syntax_errors;";
@@ -1506,6 +1506,7 @@ fn the_convention_figures_go_into_the_newest_point_and_a_confirming_scan_copies_
         held: 4,
         errors: 2,
         warnings: 1,
+        places: Vec::new(),
     };
     store
         .record_conventions(SnapshotId::new(20), &found)
@@ -1563,4 +1564,46 @@ fn the_drift_points_of_an_unknown_project_are_an_error() {
     let db = TempDb::new();
     let store = ProjectDb::open(&db.0, keep(5)).unwrap();
     assert!(store.drift_points(ProjectId::new(77)).is_err());
+}
+
+#[test]
+#[cfg(test)]
+fn the_places_of_the_findings_belong_to_their_snapshot_and_a_snapshot_without_them_was_not_checked()
+{
+    use codeskimr_application::conventions::{ConventionFigures, ConventionStore};
+    use codeskimr_application::ports::{FindingPlace, NewFindings};
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(5)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    let place = |path: &str, name: &str| FindingPlace {
+        path: path.to_owned(),
+        name: name.to_owned(),
+    };
+    let found = |places: Vec<FindingPlace>| ConventionFigures {
+        new: 0,
+        held: 0,
+        errors: 0,
+        warnings: 0,
+        places,
+    };
+    let (older, newer) = (SnapshotId::new(10), SnapshotId::new(20));
+    assert_eq!(store.places(newer).unwrap(), None, "not checked yet");
+    store.record_conventions(newer, &found(Vec::new())).unwrap();
+    assert_eq!(
+        store.places(newer).unwrap(),
+        Some(std::collections::HashSet::new()),
+        "checked, nothing found, is not the same as not checked"
+    );
+    store
+        .record_conventions(newer, &found(vec![place("src/a.cs", "Run")]))
+        .unwrap();
+    let held = store.places(newer).unwrap().unwrap();
+    assert_eq!(held.len(), 1, "written again, not added");
+    assert!(held.contains(&place("src/a.cs", "Run")));
+    assert_eq!(
+        store.places(older).unwrap(),
+        None,
+        "another snapshot stays unchecked"
+    );
 }

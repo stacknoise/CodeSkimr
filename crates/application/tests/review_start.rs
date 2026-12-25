@@ -90,6 +90,7 @@ impl ScanDiffs for Pages {
             impact: None,
             in_between: BTreeMap::new(),
             risk: page,
+            new_finding_checked: false,
         })
     }
 

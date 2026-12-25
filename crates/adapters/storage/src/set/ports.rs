@@ -15,17 +15,18 @@ use codeskimr_application::ports::{
     CodeStatistics, Compaction, ComparisonSource, Confirmation, Confirmed, ConsentGrant,
     ConsentRecord, ConsentStore, ContainerChoice, ContainerGrant, CrateRoot, DatabaseSizes,
     Decision, DependencyPage, DependencyQuery, ExplainAnswerStore, FileEdge, FileHashes,
-    FileHistory, FileHit, FileOwner, FilePoint, FreeSpace, GitHistoryStore, Hotspots, ImpactPage,
-    InstructionCreation, InstructionStore, ItemChange, KeepOutcome, KeptAnswers, KeptExplanation,
-    LanguageShare, Level2Replacement, MemberRow, NewReview, OutlineNode, PendingReference,
-    PreviousIndex, PreviousState, ProjectCatalog, ProjectOverview, ProjectRepository, ProposalPut,
-    RankedRows, RankingRequest, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites,
-    ReleaseStore, Replacement, ReportWrite, RetentionStore, ReviewDetail, ReviewStore, SameName,
-    ScanChange, ScanEntry, ScanReport, ScanReportStore, ScopeChange, ScopeStore, SearchHit,
-    SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore, StatisticsSetup,
-    StatisticsSummary, StoredNames, StoredReferences, StoredSymbol, SymbolDetail, SymbolKey,
-    SymbolLabel, SymbolState, SymbolStates, SymbolTarget, SyntaxErrorFile, TestHit, TestReachIndex,
-    ToolReportStore, TypeFocus, UntestedPage, UntestedQuery, UnusedCounts, UsageIndex, UsagePage,
+    FileHistory, FileHit, FileOwner, FilePoint, FindingPlace, FreeSpace, GitHistoryStore, Hotspots,
+    ImpactPage, InstructionCreation, InstructionStore, ItemChange, KeepOutcome, KeptAnswers,
+    KeptExplanation, LanguageShare, Level2Replacement, MemberRow, NewFindings, NewReview,
+    OutlineNode, PendingReference, PreviousIndex, PreviousState, ProjectCatalog, ProjectOverview,
+    ProjectRepository, ProposalPut, RankedRows, RankingRequest, ReferencePlace, ReferencePlaces,
+    ReferenceSite, ReferenceSites, ReleaseStore, Replacement, ReportWrite, RetentionStore,
+    ReviewDetail, ReviewStore, SameName, ScanChange, ScanEntry, ScanReport, ScanReportStore,
+    ScopeChange, ScopeStore, SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData,
+    SnapshotStore, StatisticsSetup, StatisticsSummary, StoredNames, StoredReferences, StoredSymbol,
+    SymbolDetail, SymbolKey, SymbolLabel, SymbolState, SymbolStates, SymbolTarget, SyntaxErrorFile,
+    TestHit, TestReachIndex, ToolReportStore, TypeFocus, UntestedPage, UntestedQuery, UnusedCounts,
+    UsageIndex, UsagePage,
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
@@ -505,6 +506,12 @@ impl DriftStore for SqliteStore {
 impl ConventionStore for SqliteStore {
     forward! { ConventionStore via of_snapshot:
         fn record_conventions(&self, snapshot: SnapshotId, figures: &ConventionFigures) -> Result<(), CodedError>;
+    }
+}
+
+impl NewFindings for SqliteStore {
+    forward! { NewFindings via of_snapshot:
+        fn places(&self, snapshot: SnapshotId) -> Result<Option<std::collections::HashSet<FindingPlace>>, CodedError>;
     }
 }
 

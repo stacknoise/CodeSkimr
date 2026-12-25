@@ -248,6 +248,7 @@ change-view-risk-unread = { $count ->
     [one] { NUMBER($count) } symbol has a changed interface whose usages were not read, so its level may be too low.
    *[other] { NUMBER($count) } symbols have a changed interface whose usages were not read, so their level may be too low.
 }
+change-view-risk-findings-unchecked = The reason “New convention finding” was not checked for this pair: the findings of the code rules were not stored for the base or the target, so a missing reason does not mean that there is no new finding.
 change-view-filter-only-high = Only high
 change-view-group-releases = Releases
 change-view-group-snapshots = Snapshots

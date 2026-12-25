@@ -2303,6 +2303,7 @@ fn sample_comparison(
         }),
         in_between: std::collections::BTreeMap::new(),
         risk: Vec::new(),
+        new_finding_checked: false,
     }
 }
 
@@ -2489,6 +2490,7 @@ impl codeskimr_application::compare::ScanDiffs for FakeChangedDiffs {
             }),
             in_between: std::collections::BTreeMap::new(),
             risk: changed_risk(),
+            new_finding_checked: false,
         })
     }
 

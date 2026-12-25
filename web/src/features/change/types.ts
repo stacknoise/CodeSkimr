@@ -153,6 +153,8 @@ export interface ChangeAnswer {
   impact: Listed<SymbolImpactOut> | null;
   /** The level of attention of every listed symbol (ADR 0291); left out by an older server. */
   risk?: readonly RiskOut[];
+  /** Whether the reason `new_finding` was checked; `false`: not stored for the base or the target. */
+  new_finding_checked?: boolean;
   is_cut: boolean;
   direct_usages_only: boolean;
   /** The names of listed symbols that only an older chosen snapshot has (ADR 0278). */

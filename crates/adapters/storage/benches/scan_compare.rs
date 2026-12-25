@@ -141,6 +141,7 @@ fn comparer(store: &Arc<ProjectDb>) -> Option<ScanComparer> {
             bridges: Arc::new(NoBridges),
             hot: Arc::new(NoHotFiles),
             reach: Arc::new(NoUnreached),
+            findings: store.clone(),
         },
         CompareLimits::from(&config.compare),
         MetricRules::from_config(&config),

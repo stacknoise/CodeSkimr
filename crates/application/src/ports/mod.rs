@@ -39,6 +39,7 @@ mod mcp_log;
 mod mcp_tools;
 mod memory;
 mod mentions;
+mod new_findings;
 mod outline;
 mod pattern_languages;
 mod project_login;
@@ -140,6 +141,7 @@ pub use mcp_log::{
 pub use mcp_tools::{McpToolSettings, OlderToolSwitches, ToolSwitches};
 pub use memory::{MemoryGauge, MemoryLimit, MemoryWatch};
 pub use mentions::{Mention, MentionLimits, Mentions, NameMentions};
+pub use new_findings::{FindingPlace, NewFindings};
 pub use outline::{CodeOutline, MemberRow, OutlineNode};
 pub use pattern_languages::{FixedPatternLanguages, PatternLanguages};
 pub use project_login::ProjectLogins;
