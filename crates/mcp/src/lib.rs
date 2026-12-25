@@ -36,7 +36,7 @@ pub use error::{CodeReport, McpError};
 pub use observe::fit_answer;
 pub use profile::ToolProfile;
 pub use resources::ResourceKind;
-pub use server::{McpServer, tool_overview, tool_overview_standard};
+pub use server::{McpServer, tool_overview, tool_overview_standard, tool_sizes_standard};
 pub use tool_groups::GROUPED_TOOLS;
 pub use tools::older_switch_states;
 pub use tools::{Ports, ResourceProject, SnapshotInfo, Tools, conventions_answer};

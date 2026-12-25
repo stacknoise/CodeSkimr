@@ -47,6 +47,11 @@ impl World {
         }
     }
 
+    /// The database file of the project, for a test that seeds data the scan does not write.
+    pub(crate) fn database(&self) -> PathBuf {
+        self.data.database()
+    }
+
     pub(crate) fn run(
         &self,
         action: &QueryAction,

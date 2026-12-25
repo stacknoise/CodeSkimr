@@ -9,6 +9,7 @@ import { Select } from "../../shared/ui/Select";
 import { TextInput } from "../../shared/ui/TextInput";
 import { TONE } from "../../shared/ui/consts";
 import { changePicked } from "./change";
+import { CopyReview } from "./CopyReview";
 import { REVIEW_NAME_MAX } from "./consts";
 import { Figure } from "./Figure";
 import {
@@ -285,6 +286,7 @@ function Head(props: {
           props.working ? I18N_KEYS.CHANGE_REVIEW_MODE_OVERVIEW : I18N_KEYS.CHANGE_REVIEW_MODE_WORK,
         )}
       </BareButton>
+      <CopyReview review={props.review} />
       <DangerButton
         disabled={reviewBusy()}
         onClick={() => void deleteReview(props.project, props.review.id)}

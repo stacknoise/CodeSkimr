@@ -177,6 +177,7 @@ Der Reiter „Prüfung“ hilft einer Person, eine Änderung Schritt für Schrit
 
 - Der Haken vor einem Eintrag sagt „Das habe ich angesehen“. Er hält, bis sich das Symbol wieder ändert: Dann zeigt der Eintrag „wieder geändert“ und muss noch einmal abgehakt werden. Eine Änderung des Inhalts und eine der Signatur werden unterschieden.
 - „Später“ stellt einen Eintrag zurück, „Nicht später“ nimmt das zurück.
+- „Als Markdown kopieren“ legt die Prüfung als Text in die Zwischenablage: ihren Namen, wie weit sie ist und die Symbole, die noch offen sind, die höchste Stufe zuerst, jeweils mit den Gründen für die Stufe. Sie können den Text in einen Pull Request oder in eine Nachricht an den Agenten einfügen.
 - Die Liste zeigt zuerst „Offen und wieder geändert“; die Auswahl darüber bietet auch alle Einträge, die zurückgestellten und die geprüften. Das Suchfeld engt die Liste nach dem Namen ein.
 - Die Zahlen über der Liste zeigen, wie viele Einträge geprüft sind, wie viele sich wieder geändert haben und wie viele zurückgestellt sind.
 - Die Spalte „Stufe“ zeigt, wie viel Aufmerksamkeit ein Symbol braucht (hoch, mittel oder Routine; die Gründe stehen im Tooltip), und die Zahlen zeigen, wie weit die Prüfung auf jeder Stufe ist. Die Stufen werden mit der Prüfung frisch gelesen und zeigen daher den aktuellen Stand der Hotspots und der offenen Verwendungen.

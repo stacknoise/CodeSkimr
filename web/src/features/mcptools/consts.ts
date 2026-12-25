@@ -26,3 +26,6 @@ export const GROUP_LABELS: Readonly<Record<string, MessageKey>> = {
   write_instructions: I18N_KEYS.MCP_TOOLS_GROUP_WRITE_INSTRUCTIONS,
   write_explanations: I18N_KEYS.MCP_TOOLS_GROUP_WRITE_EXPLANATIONS,
 };
+
+/** Between the names of tools in a line of the preview. */
+export const TOOL_NAME_SEPARATOR = ", ";

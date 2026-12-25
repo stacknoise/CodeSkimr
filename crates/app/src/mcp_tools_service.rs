@@ -10,7 +10,7 @@ use codeskimr_application::instructions::InstructionService;
 use codeskimr_application::ports::OlderToolSwitches;
 use codeskimr_application::registry::Registry;
 use codeskimr_domain::ProjectId;
-use codeskimr_mcp::{GROUPED_TOOLS, older_switch_states};
+use codeskimr_mcp::{GROUPED_TOOLS, older_switch_states, tool_sizes_standard};
 use codeskimr_screens::mcp_tools::{McpToolPorts, McpToolsAppGet, McpToolsAppSet};
 use codeskimr_screens::mcp_tools_project::{
     McpToolsProjectGet, McpToolsProjectReset, McpToolsProjectSet,
@@ -31,22 +31,29 @@ pub fn register(
     registry: &mut Registry,
     (store, locations): (&Arc<SqliteStore>, &Locations),
 ) -> Result<(), CodedError> {
-    codeskimr_screens::register_mcp_tools(registry, tool_ports(store, locations))
+    codeskimr_screens::register_mcp_tools(registry, tool_ports(store, locations)?)
 }
 
 /// What the commands work through, over the catalog.
-pub(crate) fn tool_ports(store: &Arc<SqliteStore>, locations: &Locations) -> McpToolPorts {
+///
+/// # Errors
+/// `I18N-201` if a text of the tool list is missing.
+pub(crate) fn tool_ports(
+    store: &Arc<SqliteStore>,
+    locations: &Locations,
+) -> Result<McpToolPorts, CodedError> {
     let older = OlderSwitches {
         architecture: architecture_edits(store, locations),
         instructions: instruction_service(store),
         store: store.clone(),
     };
-    McpToolPorts {
+    Ok(McpToolPorts {
         settings: store.clone(),
         older: Arc::new(older),
         projects: store.clone(),
         tools: GROUPED_TOOLS,
-    }
+        sizes: tool_sizes_standard()?,
+    })
 }
 
 /// The older switches of the writing tools, read where each of them lives.

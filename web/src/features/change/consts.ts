@@ -431,3 +431,8 @@ export const OPEN_FILTER = { open: "open", all: "all" } as const;
 export const REVIEW_NAME_MAX = 80;
 /** The percentage of a whole. */
 export const PERCENT = 100;
+
+/** The place of a level in the Markdown of a review: the highest first; no level comes last. */
+export const LEVEL_ORDER: Readonly<Record<string, number>> = { high: 0, medium: 1, routine: 2 };
+/** The place of an item whose level is not known. */
+export const LEVEL_UNKNOWN_ORDER = 3;
