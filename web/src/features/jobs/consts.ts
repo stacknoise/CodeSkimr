@@ -44,6 +44,7 @@ export const KIND = {
   ai_explain: "ai_explain",
   ai_review: "ai_review",
   git_import: "git_import",
+  git_knowledge: "git_knowledge",
 } as const;
 export const KIND_TEXT: Record<string, MessageKey> = {
   scan: I18N_KEYS.JOBS_KIND_SCAN,
@@ -56,6 +57,7 @@ export const KIND_TEXT: Record<string, MessageKey> = {
   ai_explain: I18N_KEYS.JOBS_KIND_AI_EXPLAIN,
   ai_review: I18N_KEYS.JOBS_KIND_AI_REVIEW,
   git_import: I18N_KEYS.JOBS_KIND_GIT_IMPORT,
+  git_knowledge: I18N_KEYS.JOBS_KIND_GIT_KNOWLEDGE,
 };
 
 /** The icon of a state of a job. */
