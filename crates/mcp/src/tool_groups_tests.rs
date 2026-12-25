@@ -31,7 +31,7 @@ fn a_writing_tool_is_off_in_a_project_without_a_switch_even_if_the_app_has_every
         project: &ToolSwitches::new(),
         held_off: &[],
     };
-    let off = tools_off(&GROUPED_TOOLS, &inputs);
+    let off = tools_off(GROUPED_TOOLS, &inputs);
     let writing: BTreeSet<&str> = GROUPED_TOOLS
         .iter()
         .filter(|tool| tool.group.writes())

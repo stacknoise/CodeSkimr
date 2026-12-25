@@ -32,6 +32,18 @@ fn switch_of(key: &str, value: &str) -> Option<(String, bool)> {
     }
 }
 
+/// The switches that the stored rows stand for.
+fn switches_of(
+    rows: impl Iterator<Item = rusqlite::Result<(String, String)>>,
+) -> StorageResult<ToolSwitches> {
+    let mut switches = ToolSwitches::new();
+    for row in rows {
+        let (key, value) = row?;
+        switches.extend(switch_of(&key, &value));
+    }
+    Ok(switches)
+}
+
 const fn label(on: bool) -> &'static str {
     if on { MCP_VALUE_ON } else { MCP_VALUE_OFF }
 }
@@ -44,12 +56,7 @@ impl Registry {
         let rows = statement.query_map([], |row| {
             Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
         })?;
-        let mut switches = ToolSwitches::new();
-        for row in rows {
-            let (key, value) = row?;
-            switches.extend(switch_of(&key, &value));
-        }
-        Ok(switches)
+        switches_of(rows)
     }
 
     /// Switches a tool of the app.
@@ -67,12 +74,7 @@ impl Registry {
             params![column_int(project.get())?, TOOL_SWITCH_KEY_PREFIX],
             |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)),
         )?;
-        let mut switches = ToolSwitches::new();
-        for row in rows {
-            let (key, value) = row?;
-            switches.extend(switch_of(&key, &value));
-        }
-        Ok(switches)
+        switches_of(rows)
     }
 
     /// Switches a tool of a project.

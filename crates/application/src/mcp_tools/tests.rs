@@ -40,7 +40,7 @@ fn a_writing_tool_stays_off_in_a_project_that_did_not_switch_it_on_even_if_the_a
 #[test]
 fn the_project_switches_a_writing_tool_on_only_below_the_app() {
     let project = switches(&[("write_one", true)]);
-    assert!(off(&switches(&[]), &project, &[]).is_empty());
+    assert_eq!(off(&switches(&[]), &project, &[]), Vec::<&str>::new());
     let app = switches(&[("write_one", false)]);
     assert_eq!(off(&app, &project, &[]), vec!["write_one"]);
 }
