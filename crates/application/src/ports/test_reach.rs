@@ -213,7 +213,8 @@ pub trait TestReachIndex: Send + Sync {
 /// The symbols of a snapshot that no test reaches, for the level of attention of a comparison
 /// (ADR 0291).
 pub trait UnreachedSymbols: Send + Sync {
-    /// The ids of the symbols of production code in `snapshot` that no test reaches. `None` if the
+    /// The ids of the symbols of production code in `snapshot` that no test reaches. An id belongs
+    /// to this snapshot only: the same number can mean another symbol in another snapshot. `None` if the
     /// reach of the snapshot was not counted or its count failed: then every symbol shows as not
     /// reached, which says nothing, so no symbol may be called untested.
     ///

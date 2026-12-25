@@ -236,7 +236,7 @@ impl ScanComparer {
             (base, target),
             (kept, &window),
             (layers, critical, impact, in_between),
-            &sources.judging(&self.limits.risk),
+            &sources.judging(&self.limits.risk, &combined.in_between),
         ))
     }
 

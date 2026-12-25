@@ -1335,6 +1335,32 @@ mod tests {
     }
 
     #[test]
+    fn a_symbol_that_only_an_older_target_has_is_not_untested_by_the_id_of_another_symbol() {
+        let mut world = world();
+        world.reach = Arc::new(Unreached(Some(&[13]), Arc::default()));
+        world
+            .source
+            .facts
+            .get_mut(&MID)
+            .unwrap()
+            .push(fact(13, "App.Only", "void Only()", "o"));
+        let mut request = ask(Some(OLD), Some(NEW), false);
+        request.more_targets = vec![MID];
+        let answer = comparer(&world, LIMITS).compare(&request).unwrap();
+        assert_eq!(
+            level_of(&answer, "App.Only").assessment.reasons,
+            Vec::new(),
+            "id 13 is App.Body in the newest target"
+        );
+        assert!(
+            level_of(&answer, "App.Body")
+                .assessment
+                .reasons
+                .contains(&RiskReason::Untested)
+        );
+    }
+
+    #[test]
     fn a_reach_that_was_not_counted_makes_no_symbol_untested() {
         assert_eq!(reasons_of_body(None, &Arc::new(Mutex::new(0))), Vec::new());
     }

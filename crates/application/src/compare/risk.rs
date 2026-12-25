@@ -55,6 +55,9 @@ pub(super) struct Judging<'a> {
     pub complex: &'a HashSet<SymbolIdentity>,
     /// The symbols no test reaches in the newest target; `None` if the reach is not known.
     pub unreached: Option<&'a HashSet<SymbolId>>,
+    /// The symbols that only an older target snapshot has: their ids belong to that snapshot, not
+    /// to the one the reach was read for.
+    pub older: &'a HashSet<SymbolIdentity>,
 }
 
 /// The facts the level is judged by, read for one comparison (kept alive while it is judged).
@@ -69,12 +72,17 @@ pub(super) struct RiskSources {
 
 impl RiskSources {
     /// The facts and the thresholds as the rules take them.
-    pub(super) fn judging<'a>(&'a self, rules: &'a RiskRules) -> Judging<'a> {
+    pub(super) fn judging<'a>(
+        &'a self,
+        rules: &'a RiskRules,
+        older: &'a HashSet<SymbolIdentity>,
+    ) -> Judging<'a> {
         Judging {
             rules,
             hot: &self.hot,
             complex: &self.complex,
             unreached: self.unreached.as_deref(),
+            older,
         }
     }
 }
@@ -84,6 +92,7 @@ struct Known<'a> {
     hot: &'a HashSet<String>,
     complex: &'a HashSet<SymbolIdentity>,
     unreached: Option<&'a HashSet<SymbolId>>,
+    older: &'a HashSet<SymbolIdentity>,
     critical: HashSet<SymbolIdentity>,
     impact: HashMap<SymbolId, &'a SymbolImpact>,
 }
@@ -98,6 +107,7 @@ impl<'a> Known<'a> {
             hot: judging.hot,
             complex: judging.complex,
             unreached: judging.unreached,
+            older: judging.older,
             critical: comparison
                 .critical
                 .iter()
@@ -119,9 +129,11 @@ impl<'a> Known<'a> {
         self.complex.contains(&symbol.identity())
     }
 
-    /// Whether the counted reach says that no test reaches the symbol.
+    /// Whether the counted reach says that no test reaches the symbol. The reach is read for the newest
+    /// target; the id of a symbol that only an older target has means another symbol there.
     fn is_untested(&self, symbol: &SymbolFact) -> bool {
-        self.unreached.is_some_and(|ids| ids.contains(&symbol.id))
+        self.unreached
+            .is_some_and(|ids| ids.contains(&symbol.id) && !self.older.contains(&symbol.identity()))
     }
 
     fn is_critical(&self, symbol: &SymbolFact) -> bool {
