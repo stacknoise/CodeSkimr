@@ -3,7 +3,8 @@
 //! app and stored in a real database. The bytes of the database file and its log are searched.
 //!
 //! REST carries stored Git data since the package 3 and has its canary case in
-//! `security_git_tests`; MCP, the console and the exports show none.
+//! `security_git_tests`; MCP, the console and the exports show none (`git_console_canary_tests`,
+//! `ui_commands::git_export_canary_tests` and the scan of `tests/git_data_guard.rs`).
 
 use std::fs;
 use std::num::NonZeroU32;
@@ -27,7 +28,7 @@ pub(crate) const TICKET: &str = "7";
 pub(crate) const KEPT: &str = "fix the parser";
 const PROJECT: ProjectId = ProjectId::new(1);
 
-fn git(dir: &Path, args: &[&str]) {
+pub(crate) fn git(dir: &Path, args: &[&str]) {
     let status = Command::new("git")
         .current_dir(dir)
         .env("GIT_AUTHOR_NAME", NAME)
@@ -38,6 +39,35 @@ fn git(dir: &Path, args: &[&str]) {
         .status()
         .unwrap();
     assert!(status.success());
+}
+
+/// Turns `dir`, which holds files already, into a repository with one commit that carries the
+/// canaries.
+pub(crate) fn commit_canaries(dir: &Path) {
+    git(dir, &["init", "-q", "-b", "main"]);
+    git(dir, &["add", "-A"]);
+    git(
+        dir,
+        &[
+            "commit",
+            "-q",
+            "-m",
+            &format!("{KEPT} #{TICKET} with {TOKEN}"),
+        ],
+    );
+}
+
+/// What no channel but the screens of the Git history may show: the canaries and the subject.
+pub(crate) const HIDDEN: [&str; 4] = [ADDRESS, NAME, "ghp_CANARY", KEPT];
+
+/// The settings of a project that keeps names, with or without names in the exports.
+pub(crate) fn names_kept(names_in_exports: bool) -> GitHistorySettings {
+    GitHistorySettings {
+        enabled: true,
+        display: AuthorDisplay::Name,
+        names_in_exports,
+        ..GitHistorySettings::default()
+    }
 }
 
 /// A repository with one commit that carries the canaries.
