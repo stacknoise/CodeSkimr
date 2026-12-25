@@ -45,14 +45,22 @@ impl Tools {
         with_older: bool,
     ) -> Option<BTreeSet<&'static str>> {
         let app = self.tool_switches.app_switches().ok()?;
-        let own = match project {
+        let mut own = match project {
             Some(project) => self.tool_switches.project_switches(project).ok()?,
             None => ToolSwitches::new(),
         };
-        let held_off = match project {
-            Some(project) if with_older => self.older_switches_off(project)?,
-            _ => Vec::new(),
-        };
+        let mut held_off = Vec::new();
+        if let Some(project) = project {
+            let older = self.older_switches(project)?;
+            for (tool, on) in older {
+                if on {
+                    // A person switched the older setting on: that is the project's own "on".
+                    own.entry(tool.to_owned()).or_insert(true);
+                } else if with_older {
+                    held_off.push(tool);
+                }
+            }
+        }
         let inputs = ToolSwitchInputs {
             app: &app,
             project: &own,
@@ -71,19 +79,23 @@ impl Tools {
         Some(off)
     }
 
-    /// The writing tools whose own setting (ADR 0188, 0153, 0292) is `off`; `None` if one cannot
-    /// be read.
-    fn older_switches_off(&self, project: ProjectId) -> Option<Vec<&'static str>> {
-        let mut off = Vec::new();
-        if self.architecture_edits().mode(project).ok()? == ArchitectureWrite::Off {
-            off.push(TOOL_EDIT_ARCHITECTURE);
-        }
-        if self.instructions().agent_write(project).ok()? == AgentWrite::Off {
-            off.push(TOOL_WRITE_INSTRUCTION);
-        }
-        if self.explain_settings().explain_agent_write(project).ok()? == ExplainAgentWrite::Off {
-            off.push(TOOL_SYNC_EXPLANATIONS);
-        }
-        Some(off)
+    /// Each writing tool with the state of its own setting (ADR 0188, 0153, 0292): `true` if a
+    /// person switched it on. `None` if one cannot be read.
+    fn older_switches(&self, project: ProjectId) -> Option<[(&'static str, bool); 3]> {
+        Some([
+            (
+                TOOL_EDIT_ARCHITECTURE,
+                self.architecture_edits().mode(project).ok()? != ArchitectureWrite::Off,
+            ),
+            (
+                TOOL_WRITE_INSTRUCTION,
+                self.instructions().agent_write(project).ok()? != AgentWrite::Off,
+            ),
+            (
+                TOOL_SYNC_EXPLANATIONS,
+                self.explain_settings().explain_agent_write(project).ok()?
+                    != ExplainAgentWrite::Off,
+            ),
+        ])
     }
 }

@@ -2474,6 +2474,15 @@ pub fn tools_switched(switches: Arc<MemoryToolSwitches>) -> Tools {
     Tools::new(ports, (limits(), risks()), PROJECT)
 }
 
+/// Like `tools_switched_writing`, for a server without a project of its own.
+pub fn tools_switched_unscoped(switches: Arc<MemoryToolSwitches>) -> Tools {
+    let ports = Ports {
+        tool_switches: switches,
+        ..base_ports()
+    };
+    Tools::unscoped(ports, (limits(), risks()))
+}
+
 /// Like `tools_switched`, with the older settings of the writing tools allowing agents to write.
 pub fn tools_switched_writing(switches: Arc<MemoryToolSwitches>) -> Tools {
     let service = instruction_service(&Arc::new(MemoryInstructions::default()));
