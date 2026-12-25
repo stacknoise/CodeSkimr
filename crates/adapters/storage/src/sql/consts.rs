@@ -1883,9 +1883,10 @@ pub const REVIEW_TOUCH: &str = "UPDATE review SET updated = ?1 WHERE id = ?2";
 // (`[]` for all). Both also take the older snapshot that "changed" is measured against (0 for
 // none) as their last parameter: a symbol is changed if that snapshot has no symbol with the
 // same name, path, signature and content hash.
-/// A page of the work list, most important first (public symbols, then the longest): the
-/// six shared parameters, then the states as JSON numbers (0 missing, 1 outdated,
-/// 2 current), the limit and the offset. Yields id, kind, name, path, first line, last line, hash,
+/// A page of the work list, most important first (symbols in hotspot files in their order, then
+/// public symbols, then the longest): the six shared parameters, then the states as JSON numbers
+/// (0 missing, 1 outdated, 2 current), the limit, the offset, the older snapshot (see above) and
+/// the hotspot paths as a JSON array of strings (`[]` for none). Yields id, kind, name, path, first line, last line, hash,
 /// state and the kept text, note, hash, client, revision and time.
 pub const AGENT_CANDIDATES: &str = "SELECT s.id, s.kind, s.qualified_name, f.path, s.start_line, \
     s.end_line, s.content_hash, \
@@ -1904,7 +1905,8 @@ pub const AGENT_CANDIDATES: &str = "SELECT s.id, s.kind, s.qualified_name, f.pat
         AND COALESCE(b.signature, '') = COALESCE(s.signature, '') AND b.content_hash = s.content_hash)) \
     AND CASE WHEN a.id IS NULL THEN 0 WHEN a.content_hash <> s.content_hash THEN 1 ELSE 2 END \
         IN (SELECT value FROM json_each(?7)) \
-    ORDER BY (s.visibility = 'public') DESC, (s.end_line - s.start_line) DESC, s.id \
+    ORDER BY COALESCE((SELECT MIN(h.key) FROM json_each(?11) h WHERE h.value = f.path), 1000000), \
+    (s.visibility = 'public') DESC, (s.end_line - s.start_line) DESC, s.id \
     LIMIT ?8 OFFSET ?9";
 /// How many symbols stand in each state, for the filters of `AGENT_CANDIDATES` without the states:
 /// the six shared parameters; yields the state and the count.

@@ -11,6 +11,7 @@ use codeskimr_application::agent_explanations::{
 };
 use codeskimr_application::compare::resolve_base;
 use codeskimr_application::error::CodedError;
+use codeskimr_application::hotspot_rank::{MIN_SCANS, rank, window_of};
 use codeskimr_application::ports::{
     AgentExplanation, Candidate, CandidatePage, ExplanationState, StateCounts,
 };
@@ -23,10 +24,10 @@ use super::diff::parse_since;
 use super::{Scope, SnapshotInfo, Tools, to_json};
 use crate::args::{ExplanationItemArg, SyncExplanationsArgs};
 use crate::consts::{
-    ARG_KINDS, ARG_STATE, EXPLANATION_FRAME, EXPLANATION_SHOWN_BYTES, EXPLANATIONS_NOTE_LISTED,
-    EXPLANATIONS_NOTE_WRITTEN, RESULT_HELD_BY_OTHER, RESULT_REFUSED, RESULT_UNCHANGED,
-    RESULT_WRITTEN, STATE_CURRENT, STATE_MISSING, STATE_OUTDATED, SYNC_EXPLANATIONS_PERMISSION,
-    TRUST_UNREVIEWED_AGENT,
+    ARG_KINDS, ARG_STATE, EXPLANATION_FRAME, EXPLANATION_HOT_FILES, EXPLANATION_SHOWN_BYTES,
+    EXPLANATIONS_NOTE_LISTED, EXPLANATIONS_NOTE_WRITTEN, RESULT_HELD_BY_OTHER, RESULT_REFUSED,
+    RESULT_UNCHANGED, RESULT_WRITTEN, STATE_CURRENT, STATE_MISSING, STATE_OUTDATED,
+    SYNC_EXPLANATIONS_PERMISSION, TRUST_UNREVIEWED_AGENT,
 };
 use crate::error::McpError;
 
@@ -287,6 +288,7 @@ impl Tools {
             limit: args.limit,
             offset,
             changed_since,
+            hot_paths: &self.hot_paths(scope.project.id),
         })?;
         to_json(&list_answer(
             scope.project.id,
@@ -315,6 +317,23 @@ impl Tools {
         }
         let base = resolve_base(self.index(), project, parse_since(since)?)?;
         Ok(Some(SnapshotId::new(base.snapshot)))
+    }
+
+    /// The files that change often and are complex, the worst first, so that the list starts with
+    /// the code that matters. Only the order of the list depends on it: a history that is too
+    /// short or cannot be read gives no order.
+    fn hot_paths(&self, project: ProjectId) -> Vec<String> {
+        let window = window_of(None);
+        match self
+            .history_port()
+            .hotspots(project, window, EXPLANATION_HOT_FILES, None)
+        {
+            Ok(found) if found.scans >= MIN_SCANS => rank(found.files)
+                .into_iter()
+                .map(|ranked| ranked.file.path)
+                .collect(),
+            _ => Vec::new(),
+        }
     }
 
     fn explainer(&self) -> AgentExplainer<'_> {

@@ -88,6 +88,7 @@ fn query(snapshot: u64, states: &[ExplanationState]) -> CandidateQuery<'_> {
         limit: LOT,
         offset: 0,
         changed_since: None,
+        hot_paths: &[],
     }
 }
 
@@ -448,4 +449,40 @@ fn changed_since_lists_new_and_changed_symbols_and_counts_only_them() {
     assert_eq!(counts, (2, 0, 0));
     let everything = store.candidates(&query(SECOND, &all)).unwrap();
     assert_eq!(everything.items.len(), 4);
+}
+
+#[test]
+fn symbols_of_hotspot_files_come_first_in_the_order_of_the_hotspots() {
+    let store = registered_store();
+    let mut scan: SnapshotData = data(header(FIRST, ScanMode::Full));
+    scan.files = vec![
+        file(FIRST, FIRST + 1, "src/shop.cs", "file"),
+        file(FIRST, FIRST + 2, "src/cart.cs", "file"),
+        file(FIRST, FIRST + 3, "src/mail.cs", "file"),
+    ];
+    scan.symbols = vec![
+        method(101, FIRST + 1, "demo.Shop.Total", 30, Visibility::Public),
+        method(102, FIRST + 2, "demo.Cart.Add", 5, Visibility::Public),
+        method(103, FIRST + 3, "demo.Mail.Send", 50, Visibility::Public),
+    ];
+    scan.hashes = vec![hash_of(101, "a"), hash_of(102, "b"), hash_of(103, "c")];
+    store.persist(scan).unwrap();
+    let all = [ExplanationState::Missing];
+    let plain = store.candidates(&query(FIRST, &all)).unwrap();
+    let names = |page: &codeskimr_application::ports::CandidatePage| -> Vec<String> {
+        page.items
+            .iter()
+            .map(|item| item.qualified_name.clone())
+            .collect()
+    };
+    assert_eq!(names(&plain)[0], "demo.Mail.Send");
+    let hot = ["src/cart.cs".to_owned(), "src/shop.cs".to_owned()];
+    let mut ordered = query(FIRST, &all);
+    ordered.hot_paths = &hot;
+    let page = store.candidates(&ordered).unwrap();
+    assert_eq!(
+        names(&page),
+        ["demo.Cart.Add", "demo.Shop.Total", "demo.Mail.Send"]
+    );
+    assert_eq!(page.counts.missing, 3);
 }
