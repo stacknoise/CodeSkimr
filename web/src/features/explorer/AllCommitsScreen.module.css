@@ -28,7 +28,6 @@
 }
 
 .subject {
-    max-width: 480px;
     overflow: hidden;
     text-overflow: ellipsis;
 }
