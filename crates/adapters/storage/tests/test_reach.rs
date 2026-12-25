@@ -262,4 +262,20 @@ mod tests {
             .unwrap();
         assert_eq!(checked, Vec::new());
     }
+
+    #[test]
+    fn the_unreached_symbols_are_the_ids_of_the_code_no_test_reaches() {
+        let config = codeskimr_application::config::Config::defaults().unwrap();
+        let reach = codeskimr_application::test_reach::TestReach::new(
+            std::sync::Arc::new(store()),
+            &config,
+        );
+        let unreached = codeskimr_application::ports::UnreachedSymbols::unreached(&reach, SNAPSHOT)
+            .unwrap()
+            .expect("the reach is counted");
+        assert_eq!(
+            unreached,
+            std::collections::HashSet::from([SymbolId::new(23)])
+        );
+    }
 }

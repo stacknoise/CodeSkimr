@@ -13,14 +13,15 @@ mod tests {
     use codeskimr_application::bridges::{BridgeLink, BridgeView, RuleOutcome};
     use codeskimr_application::compare::{
         BaseKind, CompareLimits, ComparePorts, ComparisonRequest, CriticalOutcome, ListWindow,
-        MetricRules, MetricSorts, MetricsRequest, NoHotFiles, RiskCause, ScanComparer, UsageStatus,
-        resolve_base,
+        MetricRules, MetricSorts, MetricsRequest, NoHotFiles, NoUnreached, RiskCause, ScanComparer,
+        UsageStatus, resolve_base,
     };
     use codeskimr_application::config::{BridgeKind, BridgeRule, BridgeSide, Bridges, Config};
     use codeskimr_application::error::CodedError;
     use codeskimr_application::ports::{
         CodeIndex, CodeSpan, ComparisonSource, FileHit, HotFiles, ScanEntry, SearchHit,
-        SymbolDetail, SymbolKey, SymbolLabel, TypeFocus, UsageEntry, UsageIndex, UsagePage,
+        SymbolDetail, SymbolKey, SymbolLabel, TypeFocus, UnreachedSymbols, UsageEntry, UsageIndex,
+        UsagePage,
     };
     use codeskimr_codes::{Coded, ErrorCode};
     use codeskimr_domain::{
@@ -260,6 +261,7 @@ mod tests {
         annotations: Arc<MemoryAnnotations>,
         bridges: Arc<dyn BridgeSource>,
         hot: Arc<dyn HotFiles>,
+        reach: Arc<dyn UnreachedSymbols>,
     }
 
     fn index() -> Index {
@@ -323,6 +325,7 @@ mod tests {
             annotations: Arc::new(MemoryAnnotations::default()),
             bridges: Arc::new(NoBridges),
             hot: Arc::new(NoHotFiles),
+            reach: Arc::new(NoUnreached),
         }
     }
 
@@ -337,6 +340,7 @@ mod tests {
             annotations: world.annotations.clone(),
             bridges: world.bridges.clone(),
             hot: world.hot.clone(),
+            reach: world.reach.clone(),
         };
         ScanComparer::new(
             ports,
@@ -1295,6 +1299,56 @@ mod tests {
             .compare(&ask(None, None, false))
             .unwrap();
         assert_eq!(level_of(&calm, "App.Body").assessment.reasons, Vec::new());
+    }
+
+    /// The symbols of the target snapshot that the counted reach does not reach, whatever the
+    /// project; the number of reads is counted.
+    struct Unreached(Option<&'static [u64]>, Arc<Mutex<u32>>);
+
+    impl UnreachedSymbols for Unreached {
+        fn unreached(&self, _: SnapshotId) -> Result<Option<HashSet<SymbolId>>, CodedError> {
+            *self.1.lock().unwrap_or_else(PoisonError::into_inner) += 1;
+            Ok(self
+                .0
+                .map(|ids| ids.iter().map(|id| SymbolId::new(*id)).collect()))
+        }
+    }
+
+    /// The reason of `App.Body` (id 13 in the target) with `reach` as the counted reach.
+    fn reasons_of_body(reach: Option<&'static [u64]>, reads: &Arc<Mutex<u32>>) -> Vec<RiskReason> {
+        let mut world = world();
+        world.reach = Arc::new(Unreached(reach, reads.clone()));
+        let answer = comparer(&world, LIMITS)
+            .compare(&ask(None, None, false))
+            .unwrap();
+        level_of(&answer, "App.Body").assessment.reasons.clone()
+    }
+
+    #[test]
+    fn a_changed_symbol_that_no_test_reaches_has_the_reason_untested() {
+        let reads = Arc::new(Mutex::new(0));
+        assert_eq!(
+            reasons_of_body(Some(&[13]), &reads),
+            vec![RiskReason::Untested]
+        );
+        assert_eq!(reasons_of_body(Some(&[99]), &reads), Vec::new());
+    }
+
+    #[test]
+    fn a_reach_that_was_not_counted_makes_no_symbol_untested() {
+        assert_eq!(reasons_of_body(None, &Arc::new(Mutex::new(0))), Vec::new());
+    }
+
+    #[test]
+    fn the_reach_is_read_once_for_all_pages_of_the_same_newest_target() {
+        let reads = Arc::new(Mutex::new(0));
+        let mut world = world();
+        world.reach = Arc::new(Unreached(Some(&[13]), reads.clone()));
+        let comparer = comparer(&world, LIMITS);
+        for _ in 0..3 {
+            comparer.compare(&ask(None, None, false)).unwrap();
+        }
+        assert_eq!(*reads.lock().unwrap(), 1);
     }
 
     /// Counts how often the hot files are read.

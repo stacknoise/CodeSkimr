@@ -13,7 +13,8 @@ use std::sync::Arc;
 use codeskimr_application::bridge_uses::{BridgeSource, empty_view};
 use codeskimr_application::bridges::BridgeView;
 use codeskimr_application::compare::{
-    CompareLimits, ComparePorts, ComparisonRequest, MetricRules, NoHotFiles, ScanComparer,
+    CompareLimits, ComparePorts, ComparisonRequest, MetricRules, NoHotFiles, NoUnreached,
+    ScanComparer,
 };
 use codeskimr_application::config::Config;
 use codeskimr_application::error::CodedError;
@@ -139,6 +140,7 @@ fn comparer(store: &Arc<ProjectDb>) -> Option<ScanComparer> {
             annotations: store.clone(),
             bridges: Arc::new(NoBridges),
             hot: Arc::new(NoHotFiles),
+            reach: Arc::new(NoUnreached),
         },
         CompareLimits::from(&config.compare),
         MetricRules::from_config(&config),

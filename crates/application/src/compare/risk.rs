@@ -3,11 +3,12 @@
 //! The use case only gathers the facts the comparison already holds (critical marks, the reasons of
 //! a change, the usages that no change touches) and hands them to the pure rules of the domain.
 //! The hotspots of the files are read once per newest snapshot, the complexity once per pair of
-//! scans. Facts that need more reads (layers per symbol, tests) are not read yet, so their reasons
-//! do not appear. Without the impact only the critical marks can make a symbol high, because the
+//! scans, the symbols no test reaches once per newest target. Facts that need more reads (layers per
+//! symbol, new findings) are not read yet, so their reasons do not appear. Without the impact only the critical marks can make a symbol high, because the
 //! usages are not known.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use codeskimr_domain::{
     ChangeReason, Matched, RiskAssessment, RiskFact, RiskInput, RiskRules, SymbolFact, SymbolId,
@@ -52,12 +53,37 @@ pub(super) struct Judging<'a> {
     pub hot: &'a HashSet<String>,
     /// The symbols that got noticeably more complex or are too complex.
     pub complex: &'a HashSet<SymbolIdentity>,
+    /// The symbols no test reaches in the newest target; `None` if the reach is not known.
+    pub unreached: Option<&'a HashSet<SymbolId>>,
+}
+
+/// The facts the level is judged by, read for one comparison (kept alive while it is judged).
+pub(super) struct RiskSources {
+    /// The files that are hotspots.
+    pub hot: Arc<HashSet<String>>,
+    /// The symbols that got noticeably more complex or are too complex.
+    pub complex: Arc<HashSet<SymbolIdentity>>,
+    /// The symbols no test reaches; `None` if the reach is not known.
+    pub unreached: Option<Arc<HashSet<SymbolId>>>,
+}
+
+impl RiskSources {
+    /// The facts and the thresholds as the rules take them.
+    pub(super) fn judging<'a>(&'a self, rules: &'a RiskRules) -> Judging<'a> {
+        Judging {
+            rules,
+            hot: &self.hot,
+            complex: &self.complex,
+            unreached: self.unreached.as_deref(),
+        }
+    }
 }
 
 /// What the comparison knows besides the symbol itself.
 struct Known<'a> {
     hot: &'a HashSet<String>,
     complex: &'a HashSet<SymbolIdentity>,
+    unreached: Option<&'a HashSet<SymbolId>>,
     critical: HashSet<SymbolIdentity>,
     impact: HashMap<SymbolId, &'a SymbolImpact>,
 }
@@ -71,6 +97,7 @@ impl<'a> Known<'a> {
         Self {
             hot: judging.hot,
             complex: judging.complex,
+            unreached: judging.unreached,
             critical: comparison
                 .critical
                 .iter()
@@ -90,6 +117,11 @@ impl<'a> Known<'a> {
 
     fn is_complex(&self, symbol: &SymbolFact) -> bool {
         self.complex.contains(&symbol.identity())
+    }
+
+    /// Whether the counted reach says that no test reaches the symbol.
+    fn is_untested(&self, symbol: &SymbolFact) -> bool {
+        self.unreached.is_some_and(|ids| ids.contains(&symbol.id))
     }
 
     fn is_critical(&self, symbol: &SymbolFact) -> bool {
@@ -140,6 +172,9 @@ fn risked(
     }
     if known.is_complex(symbol) {
         facts.push(RiskFact::Complexity);
+    }
+    if cause != RiskCause::Removed && known.is_untested(symbol) {
+        facts.push(RiskFact::Untested);
     }
     let usages = known.usages(base);
     let (open_usages, callers) = usages.unwrap_or((0, 0));

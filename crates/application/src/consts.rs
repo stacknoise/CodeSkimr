@@ -705,6 +705,10 @@ pub const EXPLAIN_ANSWER_MAX_CHARS: usize = 20_000;
 /// Default, tunable (ADR 0221): how many answers are kept per project.
 pub const EXPLAIN_ANSWERS_MAX_PER_PROJECT: u32 = 500;
 
+/// How many rows of the symbols no test reaches are read at once for the level of attention of a
+/// comparison (ADR 0291).
+pub(crate) const UNREACHED_PAGE_ROWS: usize = 5_000;
+
 /// The label of the reach filter that holds every symbol (ADR 0218).
 pub(crate) const REACH_FILTER_ALL: &str = "all";
 /// The label of the reach filter for symbols no test reaches.

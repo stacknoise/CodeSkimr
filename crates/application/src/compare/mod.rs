@@ -18,6 +18,7 @@ pub mod report;
 pub mod risk;
 mod select;
 pub mod snapshots;
+mod unreached;
 mod wire;
 
 use std::collections::{BTreeMap, HashSet};
@@ -33,7 +34,8 @@ use crate::config::Compare;
 pub use crate::consts::CROSSING_INTO_POOR;
 use crate::error::CodedError;
 use crate::ports::{
-    AnnotationFilter, AnnotationStore, CodeIndex, ComparisonSource, HotFiles, ScanEntry, UsageIndex,
+    AnnotationFilter, AnnotationStore, CodeIndex, ComparisonSource, HotFiles, ScanEntry,
+    UnreachedSymbols, UsageIndex,
 };
 pub use base::{BaseAnswer, BaseKind, resolve_base};
 pub use metrics::{MetricComparison, MetricRules, MetricSorts, MetricsRequest};
@@ -105,6 +107,8 @@ pub struct ComparePorts {
     pub bridges: Arc<dyn BridgeSource>,
     /// The files that are hotspots now, for the level of attention (ADR 0291).
     pub hot: Arc<dyn HotFiles>,
+    /// The symbols no test reaches, for the level of attention (ADR 0291).
+    pub reach: Arc<dyn UnreachedSymbols>,
 }
 
 /// What the surfaces ask: the comparison of two scans. [`ScanComparer`] answers it; a surface
@@ -143,6 +147,8 @@ pub struct ScanComparer {
     hot_cache: Mutex<Option<HotCache>>,
     /// The complex symbols of the pair of snapshots that was compared last, for the same reason.
     complex_cache: Mutex<Option<complexity::ComplexCache>>,
+    /// The symbols no test reaches in the newest target that was compared last.
+    unreached_cache: Mutex<Option<unreached::UnreachedCache>>,
 }
 
 /// The hot files of a project at the time of its newest snapshot.
@@ -162,6 +168,7 @@ impl ScanComparer {
             rules,
             hot_cache: Mutex::new(None),
             complex_cache: Mutex::new(None),
+            unreached_cache: Mutex::new(None),
         }
     }
 
@@ -223,31 +230,30 @@ impl ScanComparer {
         let snapshots = targets.iter().map(|entry| entry.snapshot);
         self.still_retained(request.project, snapshots.chain([base.snapshot]))?;
         let in_between = in_between_origins(&combined, &comparison, &targets);
-        let (hot, complex) = self.risk_facts(request.project, (base.snapshot, &targets))?;
+        let sources = self.risk_facts(request.project, (base.snapshot, &targets))?;
         Ok(answer(
             request.project,
             (base, target),
             (kept, &window),
             (layers, critical, impact, in_between),
-            &risk::Judging {
-                rules: &self.limits.risk,
-                hot: hot.as_ref(),
-                complex: complex.as_ref(),
-            },
+            &sources.judging(&self.limits.risk),
         ))
     }
 
-    /// The hot files and the complex symbols that the level of attention is judged by.
+    /// The hot files, the complex symbols and the symbols no test reaches that the level of
+    /// attention is judged by.
     fn risk_facts(
         &self,
         project: ProjectId,
         (base, targets): (SnapshotId, &[ScanEntry]),
-    ) -> Result<(Arc<HashSet<String>>, complexity::ComplexSymbols), CodedError> {
+    ) -> Result<risk::RiskSources, CodedError> {
         let snapshots: Vec<SnapshotId> = targets.iter().map(|entry| entry.snapshot).collect();
-        Ok((
-            self.hot_files(project)?,
-            self.complex_between(base, &snapshots)?,
-        ))
+        let newest = targets.first().map(|entry| entry.snapshot);
+        Ok(risk::RiskSources {
+            hot: self.hot_files(project)?,
+            complex: self.complex_between(base, &snapshots)?,
+            unreached: newest.map_or(Ok(None), |snapshot| self.unreached_in(snapshot))?,
+        })
     }
 
     /// The symbols of the chosen target snapshots as one state (ADR 0278), newest first.
@@ -414,6 +420,19 @@ fn answer(
     };
     answer.risk = risk::rank(&answer, judging);
     answer
+}
+
+/// The reach of the tests is not known: for a comparison that has no counted reach to read, so no
+/// symbol is called untested.
+pub struct NoUnreached;
+
+impl UnreachedSymbols for NoUnreached {
+    fn unreached(
+        &self,
+        _: SnapshotId,
+    ) -> Result<Option<HashSet<codeskimr_domain::SymbolId>>, CodedError> {
+        Ok(None)
+    }
 }
 
 /// No file is a hotspot: for a comparison that has no history to read.
