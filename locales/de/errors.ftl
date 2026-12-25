@@ -197,4 +197,6 @@ error-RVW-301 = Eine andere Prüfung dieses Projekts hat diesen Namen. Wählen S
 error-XPL-302 = Die Erklärung wurde für einen anderen Stand des Codes geschrieben als der des neuesten Scans und wurde nicht gespeichert. Neu scannen, die Liste noch einmal holen und die Erklärung für den neuen Stand schreiben.
 error-XPL-101 = Der Erklärungstext ist leer, zu lang oder enthält Steuer- oder unsichtbare Zeichen. Bitte reinen Text innerhalb der Grenzen senden.
 error-XPL-504 = Das Projekt enthält schon die höchste Zahl an Agenten-Erklärungen. Einige löschen, bevor neue geschrieben werden.
+error-XPL-405 = Agenten dürfen keine Erklärungen schreiben: Die Einstellung des Projekts ist aus.
+error-XPL-505 = Zu viele Aufrufe, die Erklärungen schreiben, in der letzten Minute. Bitte später erneut versuchen.
 error-XPL-205 = Dieses Symbol steht nicht im neuesten Scan oder hat eine Art, zu der es keine Erklärung gibt.

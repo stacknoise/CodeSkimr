@@ -740,6 +740,46 @@ pub struct WriteInstructionArgs {
     pub applies_to: Option<String>,
 }
 
+/// One explanation of `sync_explanations`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct ExplanationItemArg {
+    /// `symbol` of the list.
+    pub symbol: u64,
+    /// `content_hash` of the list.
+    pub content_hash: String,
+    /// Plain text, at most 1500 characters.
+    pub text: String,
+    /// What changed and why, at most 300 characters.
+    pub change_note: Option<String>,
+    /// For example a commit, at most 40 characters.
+    pub revision: Option<String>,
+}
+
+/// Arguments of `sync_explanations`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct SyncExplanationsArgs {
+    /// At most 20 explanations to write; without it the call lists.
+    pub items: Option<Vec<ExplanationItemArg>>,
+    /// List: `missing`, `outdated` or `current`; `missing` and `outdated` if left out.
+    pub state: Option<String>,
+    /// List: only files under this path.
+    pub path: Option<String>,
+    /// List: only these kinds, such as `method`.
+    pub kinds: Option<Vec<String>>,
+    /// List: whether test code counts; `false` if left out.
+    pub include_tests: Option<bool>,
+    /// Project id (default: this server's).
+    pub project: Option<u64>,
+    /// List: number of entries, 20 if left out, at most 100.
+    pub limit: Option<u32>,
+    /// List: entries to skip, the `next_offset` of the answer.
+    pub offset: Option<u32>,
+}
+
 /// A layer of `edit_architecture`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

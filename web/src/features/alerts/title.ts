@@ -1,4 +1,4 @@
-import { clipEnd } from "../sequence/layout";
+import { clipEnd } from "../../shared/text/clip";
 import { CLIP_MARK, TITLE_MAX } from "./consts";
 
 /** Control and direction characters that an agent may put into a title to hide or turn text. */
