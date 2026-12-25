@@ -67,6 +67,7 @@ export async function loadReviews(project: number): Promise<void> {
   const chosen =
     list.reviews.find((review) => review.id === keep?.id) ?? list.reviews[list.reviews.length - 1];
   if (chosen === undefined) {
+    latestShow += 1;
     setShown(null);
     return;
   }
@@ -125,6 +126,7 @@ export async function setItemState(
 export async function deleteReview(project: number, review: number): Promise<void> {
   const done = await attempt<ReviewDone>(COMMAND.reviewDelete, { project, review });
   if (done !== null) {
+    latestShow += 1;
     setShown(null);
     await loadReviews(project);
   }
