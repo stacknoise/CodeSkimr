@@ -30,6 +30,8 @@ export interface SymbolHistory {
   more: boolean;
   /** The newest commits, newest first. */
   latest: SymbolCommit[];
+  /** All commits that were read, newest first. */
+  commits: SymbolCommit[];
 }
 
 /** The history the panel shows for an answer. */
@@ -39,6 +41,7 @@ export function historyOf(answer: FileAnswer): SymbolHistory {
     total: answer.commits.length,
     more: answer.commits.length >= GIT_HISTORY_READ_LIMIT,
     latest: answer.commits.slice(0, GIT_HISTORY_LATEST),
+    commits: answer.commits,
   };
 }
 

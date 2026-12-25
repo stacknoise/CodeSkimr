@@ -1,4 +1,4 @@
-tickets-title = Tickets
+tickets-title = Explorer · Tickets to symbols
 tickets-subtitle = Ticket numbers found in commit messages. The program only reads the number and never asks a tracker.
 tickets-off = The Git history is off, so there are no tickets. Switch it on in the settings of the project (tab Git history).
 tickets-none = No ticket number was found in the commits read.
@@ -44,3 +44,8 @@ tickets-symbol-commits = { $count ->
     [one] 1 commit
    *[other] { $count } commits
 }
+tickets-panel-title = Symbol
+tickets-panel-none = No commit of this symbol names a ticket.
+tickets-panel-tickets = Tickets
+tickets-panel-last = Latest
+tickets-panel-commits = Commits with a ticket

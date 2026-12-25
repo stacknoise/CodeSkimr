@@ -3122,6 +3122,31 @@ fn a_level_two_run_tells_the_language_and_the_end_and_nothing_else() -> Result<(
     Ok(())
 }
 
+#[test]
+fn a_level_two_run_that_was_cancelled_ends_with_the_reason_cancelled() -> Result<(), CodedError> {
+    let world = Arc::new(World {
+        previous: previous_snapshot()?,
+        ..World::default()
+    });
+    let bus = EventBus::new();
+    let (scanner, _runner) =
+        level2_scanner_on(&world, &Arc::new(InMemoryConsent::default()), &bus)?;
+    let finished = level_one_of(&world, &scanner)?;
+    let events = bus.subscribe();
+    let token = CancelToken::new();
+    token.cancel();
+    let _ = run_level_two(&scanner, &finished, (&Principal::local_owner(), &token));
+    let ended = events.try_iter().find_map(|event| match event {
+        Event::Level2Finished(done) => Some(done),
+        _ => None,
+    });
+    assert_eq!(
+        ended.and_then(|done| done.reason),
+        Some(codeskimr_domain::SkipReason::Cancelled)
+    );
+    Ok(())
+}
+
 fn memory_run(used_mb: u64, max_mb: u64) -> (JobResult, Arc<World>) {
     let bus = EventBus::new();
     let world = Arc::new(World {

@@ -30,6 +30,11 @@ use codeskimr_domain::ScanMode;
 /// Name of the user configuration file a fixture may hold.
 pub(crate) const USER_CONFIG_FILE: &str = "user-config.toml";
 
+/// Where the store keeps one file per project, and how those files are named.
+const PROJECT_FILES_FOLDER: &str = "projects";
+const PROJECT_FILE_EXTENSION: &str = "db";
+/// Bytes that are no database.
+const BROKEN_PROJECT_BYTES: &[u8] = b"this is not a database";
 const SOURCE: &str = "namespace Demo;\n\npublic class Calculator\n{\n    public int Add(int a, int b) { return a + b; }\n}\n";
 
 pub(crate) struct Fixture {
@@ -142,6 +147,25 @@ impl Fixture {
             .unwrap();
     }
 
+    /// Makes the file of project `id` unreadable, so that every question of that project fails
+    /// with a coded error while the other projects keep working. The project must be registered
+    /// and its file must not be open yet.
+    pub(crate) fn break_file_of(&self, id: u64) {
+        let folder = self.locations.data_dir.join(PROJECT_FILES_FOLDER);
+        fs::create_dir_all(&folder).unwrap();
+        let file = folder
+            .join(id.to_string())
+            .with_extension(PROJECT_FILE_EXTENSION);
+        fs::write(file, BROKEN_PROJECT_BYTES).unwrap();
+        // A moved store folder must not turn the test into one that fails nothing.
+        let store = SqliteStore::open(&self.locations.database(), NonZeroU32::MIN).unwrap();
+        let read = codeskimr_application::ports::InstructionStore::list_instructions(
+            &store,
+            ProjectId::new(id),
+        );
+        assert!(read.is_err(), "the file of project {id} is still readable");
+    }
+
     /// Registers and scans the demo project and returns its id.
     pub(crate) fn scanned(&self) -> u64 {
         let added = self
@@ -187,7 +211,7 @@ impl Fixture {
 }
 
 /// Every command of the registry, in the order the API lists them.
-const COMMAND_IDS: [&str; 204] = [
+const COMMAND_IDS: [&str; 205] = [
     "agent_setup.get",
     "alerts.dismiss",
     "alerts.dismiss_all",
@@ -336,6 +360,7 @@ const COMMAND_IDS: [&str; 204] = [
     "review.create",
     "review.delete",
     "review.get",
+    "review.levels",
     "review.list",
     "review.set_state",
     "rules.baseline_edit",

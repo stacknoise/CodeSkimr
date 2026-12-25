@@ -1,6 +1,6 @@
-import { render, screen } from "@solidjs/testing-library";
+import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it } from "vitest";
-import { answer, serve, useServerSession } from "../../tests/commands";
+import { answer, bodyOf, serve, useServerSession } from "../../tests/commands";
 import { closeProject, openProject } from "../../shared/project/active";
 import { chooseTicket } from "./tickets";
 import { TicketSymbolsSection } from "./TicketSymbols";
@@ -47,5 +47,53 @@ describe("the symbols of a ticket", () => {
     serve({ [COMMAND]: () => answer({ code: "PRJ-118" }, 400) });
     render(() => <TicketSymbolsSection ticket={TICKET} />);
     await screen.findByText(/could not be read/);
+  });
+
+  it("shows the tickets and the commits with a ticket of the symbol that is chosen", async () => {
+    const symbol = { path: "a.rs", name: "a::f", kind: "function", first_line: 4, last_line: 9 };
+    const commit = (hash: string, subject: string, tickets: string[]) => ({
+      commit: hash.repeat(40),
+      committed: Math.floor(Date.now() / 1000),
+      subject,
+      author: null,
+      tickets,
+    });
+    serve({
+      [COMMAND]: () =>
+        answer({ enabled: true, scanned: true, more: false, symbols: [{ ...symbol, commits: 2 }] }),
+      "git_history.file": () =>
+        answer({
+          enabled: true,
+          approximate: true,
+          commits: [
+            commit("a", "fix SHOP-1 <b>cart</b>", ["SHOP-1"]),
+            commit("b", "no number here", []),
+            commit("c", "feat #7 and SHOP-1", ["#7", "SHOP-1"]),
+          ],
+        }),
+    });
+    render(() => <TicketSymbolsSection ticket={TICKET} />);
+    fireEvent.click(await screen.findByRole("button", { name: "a::f" }));
+    expect(await screen.findByText("Commits with a ticket")).toBeTruthy();
+    expect(bodyOf("git_history.file")).toMatchObject({
+      path: "a.rs",
+      first_line: 4,
+      last_line: 9,
+    });
+    expect(screen.getByText("fix SHOP-1 <b>cart</b>")).toBeTruthy();
+    expect(screen.queryByText("no number here")).toBeNull();
+    expect(screen.getByRole("button", { name: "#7" })).toBeTruthy();
+  });
+
+  it("says so when no commit of the symbol names a ticket", async () => {
+    const symbol = { path: "a.rs", name: "a::f", kind: "function", first_line: 4, last_line: 9 };
+    serve({
+      [COMMAND]: () =>
+        answer({ enabled: true, scanned: true, more: false, symbols: [{ ...symbol, commits: 1 }] }),
+      "git_history.file": () => answer({ enabled: true, approximate: true, commits: [] }),
+    });
+    render(() => <TicketSymbolsSection ticket={TICKET} />);
+    fireEvent.click(await screen.findByRole("button", { name: "a::f" }));
+    expect(await screen.findByText(/names a ticket/)).toBeTruthy();
   });
 });

@@ -59,3 +59,9 @@ export const TICKET_AUTHOR_SEPARATOR = " · ";
 /** What stands where there is no value: no number of people (a project that shows no author) or
  * no files, last commit or people for the commits without a ticket. */
 export const TICKET_NO_VALUE = "–";
+
+/** How many commits with a ticket the panel of a symbol lists. */
+export const TICKET_PANEL_COMMITS = 10;
+
+/** Between the tickets of one commit. */
+export const TICKET_LIST_SEPARATOR = " ";

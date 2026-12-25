@@ -9,11 +9,12 @@ use codeskimr_application::compare::{
 };
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::ScanEntry;
-use codeskimr_application::review::start::{collect, file_items};
+use codeskimr_application::review::start::{collect, file_items, levels};
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
     AnnotationTarget, ItemTarget, ProjectId, QualifiedName, RelativePath, RiskAssessment,
-    RiskLevel, ScanMode, ScanRefs, SnapshotId, SymbolFact, SymbolId, SymbolKind, Timestamp,
+    RiskLevel, RiskReason, ScanMode, ScanRefs, SnapshotId, SymbolFact, SymbolId, SymbolKind,
+    Timestamp,
 };
 
 /// Answers every page of a fixed list of risked symbols.
@@ -159,6 +160,29 @@ fn every_page_is_read_removed_symbols_are_left_out_and_the_level_orders_the_item
         panic!("a symbol");
     };
     assert_eq!(first.parameters, ["int count", "string label"]);
+}
+
+#[test]
+fn the_levels_keep_the_order_of_the_comparison_with_their_reasons_and_leave_removed_out() {
+    let mut hot = risked("Shop.Cart.Total", CauseOf::ADDED, RiskLevel::Medium);
+    hot.assessment.reasons = vec![RiskReason::Complexity, RiskReason::Hotspot];
+    let all = vec![
+        risked("Shop.Cart.Add", CauseOf::ADDED, RiskLevel::Routine),
+        risked("Shop.Cart.Remove", CauseOf::REMOVED, RiskLevel::High),
+        hot,
+    ];
+    let window = ListWindow {
+        offset: 0,
+        limit: 2,
+        usages: 5,
+    };
+    let found = levels(&Pages(all), &request(), window).unwrap();
+    let seen: Vec<(RiskLevel, usize)> = found
+        .iter()
+        .map(|one| (one.level, one.reasons.len()))
+        .collect();
+    assert_eq!(seen, [(RiskLevel::Routine, 0), (RiskLevel::Medium, 2)]);
+    assert!(found.iter().all(|one| one.usages_read));
 }
 
 /// The two causes the test needs, under short names.
