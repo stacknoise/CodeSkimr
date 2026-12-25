@@ -772,6 +772,8 @@ pub struct SyncExplanationsArgs {
     pub kinds: Option<Vec<String>>,
     /// List: whether test code counts; `false` if left out.
     pub include_tests: Option<bool>,
+    /// List: only symbols new or changed since this snapshot id, `branch:x`, `tag:x` or `commit:x`.
+    pub since: Option<String>,
     /// Project id (default: this server's).
     pub project: Option<u64>,
     /// List: number of entries, 20 if left out, at most 100.

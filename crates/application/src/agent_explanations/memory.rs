@@ -25,6 +25,8 @@ struct State {
     writing: HashSet<ProjectId>,
     /// Whether reading the setting fails, as a catalog that cannot be read does.
     unreadable: bool,
+    /// The symbols of the older snapshot that `changed_since` is measured against.
+    older: Vec<SymbolTarget>,
 }
 
 /// The store and the setting in memory.
@@ -58,6 +60,18 @@ impl MemoryAgentExplanations {
         }
     }
 
+    /// The same store, with this older snapshot: whatever any `changed_since` names.
+    #[must_use]
+    pub fn with_older(self, older: Vec<SymbolTarget>) -> Self {
+        self.state().older = older;
+        self
+    }
+
+    /// Sets the symbols of the newest snapshot.
+    pub fn set_symbols(&self, symbols: Vec<(u64, SymbolTarget)>) {
+        self.state().symbols = symbols;
+    }
+
     fn state(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -86,6 +100,9 @@ impl AgentExplanationStore for MemoryAgentExplanations {
         let mut counts = StateCounts::default();
         let mut items = Vec::new();
         for (id, target) in &state.symbols {
+            if query.changed_since.is_some() && state.older.contains(target) {
+                continue;
+            }
             let kept = state.kept.get(&key_of(query.project, target));
             let at = state_of(kept, &target.content_hash);
             match at {

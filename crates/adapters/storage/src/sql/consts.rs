@@ -1880,7 +1880,9 @@ pub const REVIEW_ITEM_SET: &str = "UPDATE review_item SET state = ?1, freshness 
 pub const REVIEW_TOUCH: &str = "UPDATE review SET updated = ?1 WHERE id = ?2";
 // The candidate queries share their six first parameters: snapshot, project, label of the origin
 // of level 1, whether tests count (0 or 1), path prefix (empty for none) and the kinds as JSON
-// (`[]` for all).
+// (`[]` for all). Both also take the older snapshot that "changed" is measured against (0 for
+// none) as their last parameter: a symbol is changed if that snapshot has no symbol with the
+// same name, path, signature and content hash.
 /// A page of the work list, most important first (public symbols, then the longest): the
 /// six shared parameters, then the states as JSON numbers (0 missing, 1 outdated,
 /// 2 current), the limit and the offset. Yields id, kind, name, path, first line, last line, hash,
@@ -1896,6 +1898,10 @@ pub const AGENT_CANDIDATES: &str = "SELECT s.id, s.kind, s.qualified_name, f.pat
     WHERE s.origin = ?3 AND s.content_hash IS NOT NULL AND (?4 <> 0 OR s.is_test = 0) \
     AND (?5 = '' OR substr(f.path, 1, length(?5)) = ?5) \
     AND (?6 = '[]' OR s.kind IN (SELECT value FROM json_each(?6))) \
+    AND (?10 = 0 OR NOT EXISTS (SELECT 1 FROM symbol_rows b \
+        JOIN files bf ON bf.id = b.file_id AND bf.snapshot_id = ?10 \
+        WHERE b.origin = ?3 AND b.qualified_name = s.qualified_name AND bf.path = f.path \
+        AND COALESCE(b.signature, '') = COALESCE(s.signature, '') AND b.content_hash = s.content_hash)) \
     AND CASE WHEN a.id IS NULL THEN 0 WHEN a.content_hash <> s.content_hash THEN 1 ELSE 2 END \
         IN (SELECT value FROM json_each(?7)) \
     ORDER BY (s.visibility = 'public') DESC, (s.end_line - s.start_line) DESC, s.id \
@@ -1910,7 +1916,11 @@ pub const AGENT_CANDIDATE_COUNTS: &str = "SELECT \
         AND a.path = f.path AND a.signature = COALESCE(s.signature, '') \
     WHERE s.origin = ?3 AND s.content_hash IS NOT NULL AND (?4 <> 0 OR s.is_test = 0) \
     AND (?5 = '' OR substr(f.path, 1, length(?5)) = ?5) \
-    AND (?6 = '[]' OR s.kind IN (SELECT value FROM json_each(?6))) GROUP BY 1";
+    AND (?6 = '[]' OR s.kind IN (SELECT value FROM json_each(?6))) \
+    AND (?7 = 0 OR NOT EXISTS (SELECT 1 FROM symbol_rows b \
+        JOIN files bf ON bf.id = b.file_id AND bf.snapshot_id = ?7 \
+        WHERE b.origin = ?3 AND b.qualified_name = s.qualified_name AND bf.path = f.path \
+        AND COALESCE(b.signature, '') = COALESCE(s.signature, '') AND b.content_hash = s.content_hash)) GROUP BY 1";
 /// One symbol of a snapshot by its id: snapshot, id, label of the origin of level 1; yields name,
 /// path, signature (empty if none), kind and content hash. A symbol without a hash has no text of
 /// its own and is not found.
