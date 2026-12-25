@@ -14,13 +14,15 @@ use codeskimr_domain::{
 };
 use serde_json::{Value, json};
 
-use crate::git_canary_tests::{ADDRESS, KEPT, NAME, TICKET, TOKEN, repository_of};
+use crate::git_canary_tests::{ADDRESS, KEPT, NAME, TICKET, TOKEN, git, repository_of};
 use crate::git_history_reader::read_all;
 use crate::security_tests::{
     Folders, assert_answers_clean, command, contains, files, folders, run,
 };
 
 const FILE: &str = "a.txt";
+/// The log file of the program in its data folder.
+const LOG_FILE: &str = "codeskimr.log";
 /// The time of the stored reading of the knowledge distribution.
 const KNOWLEDGE_TIME: i64 = 1_000_000;
 /// The part of the token that identifies the canary after the masking.
@@ -173,6 +175,20 @@ fn stored_git_data_reaches_rest_without_the_name_the_address_and_the_token() {
 }
 
 #[test]
+fn no_file_of_the_data_folder_but_the_database_holds_the_name_and_the_log_exists() {
+    let (folders, _outcome) = answers(false);
+    let mut log_seen = false;
+    for (path, bytes) in files(folders.data.path()) {
+        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        if !name.contains(".db") {
+            log_seen |= name == LOG_FILE;
+            assert!(!contains(&bytes, NAME), "the name is in {}", path.display());
+        }
+    }
+    assert!(log_seen, "the log was not looked at");
+}
+
+#[test]
 fn the_canary_would_see_the_name_if_it_were_sent_so_the_clean_run_means_something() {
     let (_folders, outcome) = answers(true);
     // With the switch "names in exports" the name leaves the program, the address never does.
@@ -187,5 +203,78 @@ fn the_knowledge_distribution_shows_no_name_outside_the_screen_even_with_names_i
     for answer in &outcome.answers[first..first + 3] {
         assert!(answer.contains("\"M-"), "the module key is there");
         assert!(!answer.contains(NAME), "a name left the program");
+    }
+}
+
+/// The traffic for a repository whose one file carries the token in its name.
+fn path_traffic(
+    repo: std::path::PathBuf,
+    database: std::path::PathBuf,
+) -> impl FnOnce(&str, &str) -> Vec<String> + Send + 'static {
+    move |url, token| {
+        let source = repo.display().to_string();
+        let mut answers = vec![command(
+            url,
+            Some(token),
+            "projects.add",
+            &json!({ "source": source }),
+        )];
+        seed(&database, &repo, true);
+        let ticket = json!({ "project": 1, "ticket": format!("#{TICKET}") });
+        for (id, input) in [
+            ("git_history.hotspots", json!({ "project": 1 })),
+            ("git_history.ticket", ticket),
+        ] {
+            answers.push(command(url, Some(token), id, &input));
+        }
+        answers
+    }
+}
+
+#[test]
+fn a_token_in_the_path_of_a_commit_reaches_no_answer_and_no_file() {
+    let repo = repository_of(&format!("{TOKEN}.txt"));
+    let folders = folders();
+    let database = crate::mcp_http_tests::locations(&folders.data.path().join("state")).database();
+    let outcome = run(&folders, path_traffic(repo.path().to_path_buf(), database));
+    let last = outcome.answers.last().unwrap();
+    assert!(
+        last.contains("\"path\":\"[redacted]\""),
+        "the path is shown, masked: {last}"
+    );
+    assert_answers_clean(&outcome.answers, &[TOKEN, TOKEN_HEAD]);
+}
+
+/// The traffic for a repository whose branch and tag carry the token: the project is scanned and
+/// the snapshots and the scans are listed.
+fn refs_traffic(
+    repo: std::path::PathBuf,
+) -> impl FnOnce(&str, &str) -> Vec<String> + Send + 'static {
+    move |url, token| {
+        let source = repo.display().to_string();
+        let mut answers = vec![command(
+            url,
+            Some(token),
+            "projects.add",
+            &json!({ "source": source }),
+        )];
+        for id in ["snapshots.list", "scans.list"] {
+            answers.push(command(url, Some(token), id, &json!({ "project": 1 })));
+        }
+        answers
+    }
+}
+
+#[test]
+fn a_token_in_the_branch_or_the_tag_of_a_scan_reaches_no_answer_and_no_file() {
+    let repo = repository_of("a.cs");
+    let named = format!("fix-{TOKEN}");
+    git(repo.path(), &["checkout", "-q", "-b", &named]);
+    git(repo.path(), &["tag", &format!("v1-{TOKEN}")]);
+    let folders = folders();
+    let outcome = run(&folders, refs_traffic(repo.path().to_path_buf()));
+    assert_answers_clean(&outcome.answers, &[TOKEN, TOKEN_HEAD]);
+    for (path, bytes) in files(folders.data.path()) {
+        assert!(!contains(&bytes, TOKEN_HEAD), "token in {}", path.display());
     }
 }
