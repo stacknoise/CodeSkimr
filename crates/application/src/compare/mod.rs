@@ -8,6 +8,7 @@
 
 pub mod base;
 mod combine;
+mod complexity;
 mod critical;
 mod impact;
 mod layers;
@@ -140,6 +141,8 @@ pub struct ScanComparer {
     /// The hot files as they were read for the newest snapshot of a project: a review reads the
     /// comparison page by page, and the hot files do not change between the pages.
     hot_cache: Mutex<Option<HotCache>>,
+    /// The complex symbols of the pair of snapshots that was compared last, for the same reason.
+    complex_cache: Mutex<Option<complexity::ComplexCache>>,
 }
 
 /// The hot files of a project at the time of its newest snapshot.
@@ -158,6 +161,7 @@ impl ScanComparer {
             limits,
             rules,
             hot_cache: Mutex::new(None),
+            complex_cache: Mutex::new(None),
         }
     }
 
@@ -219,13 +223,30 @@ impl ScanComparer {
         let snapshots = targets.iter().map(|entry| entry.snapshot);
         self.still_retained(request.project, snapshots.chain([base.snapshot]))?;
         let in_between = in_between_origins(&combined, &comparison, &targets);
-        let hot = self.hot_files(request.project)?;
+        let (hot, complex) = self.risk_facts(request.project, (base.snapshot, &targets))?;
         Ok(answer(
             request.project,
             (base, target),
             (kept, &window),
             (layers, critical, impact, in_between),
-            (&self.limits.risk, hot.as_ref()),
+            &risk::Judging {
+                rules: &self.limits.risk,
+                hot: hot.as_ref(),
+                complex: complex.as_ref(),
+            },
+        ))
+    }
+
+    /// The hot files and the complex symbols that the level of attention is judged by.
+    fn risk_facts(
+        &self,
+        project: ProjectId,
+        (base, targets): (SnapshotId, &[ScanEntry]),
+    ) -> Result<(Arc<HashSet<String>>, complexity::ComplexSymbols), CodedError> {
+        let snapshots: Vec<SnapshotId> = targets.iter().map(|entry| entry.snapshot).collect();
+        Ok((
+            self.hot_files(project)?,
+            self.complex_between(base, &snapshots)?,
         ))
     }
 
@@ -374,7 +395,7 @@ fn answer(
         Option<Impact>,
         BTreeMap<String, SnapshotId>,
     ),
-    (rules, hot): (&RiskRules, &HashSet<String>),
+    judging: &risk::Judging<'_>,
 ) -> ScanComparison {
     let ListWindow { offset, limit, .. } = *window;
     let mut answer = ScanComparison {
@@ -391,7 +412,7 @@ fn answer(
         in_between,
         risk: Vec::new(),
     };
-    answer.risk = risk::rank(&answer, (rules, hot));
+    answer.risk = risk::rank(&answer, judging);
     answer
 }
 
