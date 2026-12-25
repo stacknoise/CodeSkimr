@@ -31,6 +31,18 @@ function review(items: unknown[], checked = 0) {
   };
 }
 
+/** An item that was checked and has changed since. */
+const AGAIN = { ...ITEM, state: "checked", freshness: "content" };
+
+/** Serves a review with that one item, and what else a test adds. */
+function serveChecked(more: Record<string, () => Response>) {
+  serve({
+    "review.list": () => answer({ reviews: [review([AGAIN], 1)] }),
+    "review.get": () => answer(review([AGAIN], 1)),
+    ...more,
+  });
+}
+
 beforeEach(() => resetReview());
 
 describe("the view Review", () => {
@@ -71,22 +83,15 @@ describe("the view Review", () => {
   });
 
   it("marks an item that changed again after it was checked", async () => {
-    const again = { ...ITEM, state: "checked", freshness: "content" };
-    serve({
-      "review.list": () => answer({ reviews: [review([again], 1)] }),
-      "review.get": () => answer(review([again], 1)),
-    });
+    serveChecked({});
     render(() => <ReviewTab project={1} />);
     expect(await screen.findByText("changed again")).toBeTruthy();
     expect((screen.getByLabelText("Check Shop.Cart.Pay") as HTMLInputElement).checked).toBe(false);
   });
 
   it("sends checked again for an item that changed again, and not open", async () => {
-    const again = { ...ITEM, state: "checked", freshness: "content" };
-    serve({
-      "review.list": () => answer({ reviews: [review([again], 1)] }),
-      "review.get": () => answer(review([again], 1)),
-      "review.set_state": () => answer({ review: 4, item: { ...again, freshness: "current" } }),
+    serveChecked({
+      "review.set_state": () => answer({ review: 4, item: { ...AGAIN, freshness: "current" } }),
     });
     render(() => <ReviewTab project={1} />);
     fireEvent.click(await screen.findByLabelText("Check Shop.Cart.Pay"));
