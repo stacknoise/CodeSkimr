@@ -564,6 +564,15 @@ pub const BASELINE_FILE: &str = ".codeskimr-conventions-baseline.toml";
 /// Most lines of the baseline file that are read.
 /// Fixed limit (ADR 0221): a file that is read whole must stay small.
 pub const BASELINE_MAX_LINES: u32 = 1_000_000;
+/// The most lines of one side of the code of a review item.
+/// Fixed limit: a symbol is rarely longer; a longer file is cut and says so.
+pub const CODE_MAX_LINES: u32 = 2_000;
+/// The largest file of one side of the code of a review item, in bytes.
+/// Fixed limit: a file that is read whole must stay small.
+pub const CODE_MAX_BYTES: u64 = 4_194_304;
+/// The number of the first line of a file, and the offset between the lines of a span (counted
+/// from 0) and the lines of a file (counted from 1).
+pub const CODE_FIRST_LINE: u32 = 1;
 /// Largest baseline file that is read, in bytes.
 /// Fixed limit (ADR 0221): a file that is read whole must stay small.
 pub const BASELINE_MAX_BYTES: u64 = 33_554_432;

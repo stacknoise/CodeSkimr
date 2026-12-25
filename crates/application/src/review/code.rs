@@ -12,16 +12,9 @@ use codeskimr_domain::{
     RelativePath, ReviewScope, SnapshotId, diff_lines,
 };
 
+use crate::consts::{CODE_FIRST_LINE as FIRST_LINE, CODE_MAX_BYTES, CODE_MAX_LINES};
 use crate::error::CodedError;
 use crate::ports::{CodeIndex, Excerpt, SourceAtCommit, SourceRoots, SymbolKey};
-
-/// The most lines of one side. A symbol is rarely longer; a file that is longer is cut and says so.
-pub const CODE_MAX_LINES: u32 = 2_000;
-/// The largest file of one side, in bytes.
-pub const CODE_MAX_BYTES: u64 = 4 * 1024 * 1024;
-/// The number of the first line of a file, and the offset between the lines of a span (counted
-/// from 0) and the lines of a file (counted from 1).
-const FIRST_LINE: u32 = 1;
 
 /// What the code of an item is read with.
 #[derive(Clone, Copy)]

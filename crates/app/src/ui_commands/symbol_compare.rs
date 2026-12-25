@@ -14,6 +14,7 @@ use codeskimr_domain::{
     DiffRow, FolderPath, Permission, Principal, ProjectId, QualifiedName, RelativePath, SymbolId,
     diff_lines, similarity_percent,
 };
+use codeskimr_screens::review_code::row_label;
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
@@ -23,7 +24,6 @@ use super::consts::{
 use super::explorer::ExplorerPorts;
 use super::source::{TokenOut, token_outs};
 use super::symbol::MetricRow;
-use codeskimr_screens::review_code::row_label;
 
 /// One side of the comparison: a symbol of the newest scan, or a place in a file.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]

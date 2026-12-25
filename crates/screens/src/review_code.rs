@@ -10,7 +10,8 @@ use codeskimr_application::registry::Registry;
 use codeskimr_application::review::code::{
     CodeAnswer, CodeReads, CodeSide, Unavailable, code_diff,
 };
-use codeskimr_domain::{DiffRow, Permission, ReviewId, RowKind};
+use codeskimr_codes::ErrorCode;
+use codeskimr_domain::{DiffRow, Permission, ProjectId, ReviewId, RowKind};
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
@@ -149,11 +150,7 @@ fn out_of(answer: &CodeAnswer) -> CodeOut {
     }
 }
 
-fn read(
-    ports: &ReviewPorts,
-    project: codeskimr_domain::ProjectId,
-    input: &CodeInput,
-) -> Result<CodeOut, CodedError> {
+fn read(ports: &ReviewPorts, project: ProjectId, input: &CodeInput) -> Result<CodeOut, CodedError> {
     let target = item_target(
         input.path.as_deref(),
         input.kind.as_deref(),
@@ -161,6 +158,9 @@ fn read(
         &input.parameters,
     )?;
     let detail = ports.store.review(project, ReviewId::new(input.review))?;
+    if !detail.items.iter().any(|item| item.target == target) {
+        return Err(CodedError::new(ErrorCode::ReviewItemNotFound));
+    }
     let found = ports.projects.project(project)?;
     let reads = CodeReads {
         index: ports.index.as_ref(),
