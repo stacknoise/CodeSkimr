@@ -105,6 +105,20 @@ pub(crate) fn bearer(token: &str) -> String {
     format!("Authorization: Bearer {token}")
 }
 
+/// Source text needs the token although it only reads (ADR 0032).
+fn source_needs_token(url: &str, headers: &[String], wrong: Option<&str>) {
+    let input = json!({ "project": 1, "symbol": 1 });
+    let review = json!({ "project": 1, "review": 1, "path": "a.txt" });
+    for (id, input) in [
+        ("explorer.source", &input),
+        ("usages.code", &input),
+        ("review.code_diff", &review),
+    ] {
+        let answer = command_request(url, id, headers, input);
+        assert_eq!(status(&answer), 401, "{id}, token {wrong:?}");
+    }
+}
+
 /// Calls that change something or serve source are refused one by one without the right token.
 fn token_per_call(url: &str, token: &str, source: &str) {
     let body = json!({ "source": source });
@@ -113,12 +127,7 @@ fn token_per_call(url: &str, token: &str, source: &str) {
         let answer = command_request(url, "projects.add", &headers, &body);
         assert_eq!(status(&answer), 401, "token {wrong:?}");
         assert!(answer.contains("API-401"));
-        // Source text needs the token although it only reads (ADR 0032).
-        let input = json!({ "project": 1, "symbol": 1 });
-        let answer = command_request(url, "explorer.source", &headers, &input);
-        assert_eq!(status(&answer), 401, "source, token {wrong:?}");
-        let answer = command_request(url, "usages.code", &headers, &input);
-        assert_eq!(status(&answer), 401, "code of hits, token {wrong:?}");
+        source_needs_token(url, &headers, wrong);
     }
     let rpc = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}).to_string();
     for wrong in [None, Some("csk_wrong")] {

@@ -72,6 +72,7 @@ pub mod register;
 pub mod releases;
 pub mod repo_file;
 pub mod review;
+pub mod review_code;
 pub mod review_levels;
 pub mod search;
 pub mod snapshot_base;

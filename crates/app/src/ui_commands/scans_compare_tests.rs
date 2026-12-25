@@ -347,6 +347,33 @@ mod review {
     }
 
     #[test]
+    fn the_code_of_an_item_needs_the_right_to_read_source() {
+        let fixture = Fixture::installed(None);
+        let (id, made) = started(&fixture);
+        let listed = item(&made, METHOD);
+        let input = json!({
+            "project": id,
+            "review": made["id"],
+            "kind": listed["kind"],
+            "name": METHOD,
+            "parameters": listed["parameters"],
+        });
+        let refused = fixture.call_as(principal::reader(), "review.code_diff", input.clone());
+        assert_eq!(refused.unwrap_err(), "AUTH-401");
+        // A folder project has no commits to read the old text from; the answer says so and holds no code.
+        let shown = fixture.call("review.code_diff", input).unwrap();
+        assert_eq!(shown["available"], false);
+        assert_eq!(shown["reason"], "not_git");
+        assert_eq!(shown["rows"], json!([]));
+        // A file the review does not list is not handed out.
+        let other = json!({ "project": id, "review": made["id"], "path": "Other.cs" });
+        assert_eq!(
+            fixture.call("review.code_diff", other).unwrap_err(),
+            "RVW-202"
+        );
+    }
+
+    #[test]
     fn nobody_may_read_or_change_a_review() {
         let fixture = Fixture::installed(None);
         let id = two_scans(&fixture);

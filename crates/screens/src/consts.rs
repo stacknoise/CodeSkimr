@@ -933,6 +933,26 @@ pub const REVIEW_LEVELS: &str = "review.levels";
 pub const REVIEW_LEVELS_TITLE: &str = i18n::COMMAND_REVIEW_LEVELS_TITLE;
 /// Description key of `review.levels`.
 pub const REVIEW_LEVELS_DESCRIPTION: &str = i18n::COMMAND_REVIEW_LEVELS_DESCRIPTION;
+/// Id of `review.code_diff`.
+pub const REVIEW_CODE_DIFF: &str = "review.code_diff";
+/// Title key of `review.code_diff`.
+pub const REVIEW_CODE_DIFF_TITLE: &str = i18n::COMMAND_REVIEW_CODE_DIFF_TITLE;
+/// Description key of `review.code_diff`.
+pub const REVIEW_CODE_DIFF_DESCRIPTION: &str = i18n::COMMAND_REVIEW_CODE_DIFF_DESCRIPTION;
+/// Why the code of an item cannot be shown: the project is a folder.
+pub const CODE_REASON_NOT_GIT: &str = "not_git";
+/// Why the code of an item cannot be shown: a scan has no commit.
+pub const CODE_REASON_NO_COMMIT: &str = "no_commit";
+/// Why the code of an item cannot be shown: the clone or the file is not there.
+pub const CODE_REASON_NO_CODE: &str = "no_code";
+/// A row of the code difference: the line is the same on both sides.
+pub const CODE_ROW_EQUAL: &str = "equal";
+/// A row of the code difference: only the old side has the line.
+pub const CODE_ROW_REMOVED: &str = "removed";
+/// A row of the code difference: only the new side has the line.
+pub const CODE_ROW_ADDED: &str = "added";
+/// A row of the code difference: both sides have a line and they differ.
+pub const CODE_ROW_CHANGED: &str = "changed";
 /// Id of `review.create`.
 pub const REVIEW_CREATE: &str = "review.create";
 /// Title key of `review.create`.

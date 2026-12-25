@@ -11,14 +11,15 @@ use codeskimr_application::ports::{SimilarityIndex, SymbolDetail, SymbolKey};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    DiffRow, FolderPath, Permission, Principal, ProjectId, QualifiedName, RelativePath, RowKind,
-    SymbolId, diff_lines, similarity_percent,
+    DiffRow, FolderPath, Permission, Principal, ProjectId, QualifiedName, RelativePath, SymbolId,
+    diff_lines, similarity_percent,
 };
+use codeskimr_screens::review_code::row_label;
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
-    LINE_OFFSET, ROW_ADDED, ROW_CHANGED, ROW_EQUAL, ROW_REMOVED, SOURCE_MAX_BYTES, SYMBOLS_COMPARE,
-    SYMBOLS_COMPARE_DESCRIPTION, SYMBOLS_COMPARE_TITLE,
+    LINE_OFFSET, SOURCE_MAX_BYTES, SYMBOLS_COMPARE, SYMBOLS_COMPARE_DESCRIPTION,
+    SYMBOLS_COMPARE_TITLE,
 };
 use super::explorer::ExplorerPorts;
 use super::source::{TokenOut, token_outs};
@@ -359,16 +360,6 @@ impl SymbolCompare {
         };
         side.take_symbol(located.symbol);
         Ok((side, excerpt.truncated))
-    }
-}
-
-/// The label of a kind of row.
-fn row_label(kind: RowKind) -> &'static str {
-    match kind {
-        RowKind::Equal => ROW_EQUAL,
-        RowKind::Removed => ROW_REMOVED,
-        RowKind::Added => ROW_ADDED,
-        RowKind::Changed => ROW_CHANGED,
     }
 }
 
