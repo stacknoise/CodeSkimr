@@ -131,3 +131,14 @@ fn reading_needs_the_right_to_read() {
             .is_ok()
     );
 }
+
+#[test]
+fn the_tool_of_the_rules_is_the_one_that_the_mcp_server_offers() {
+    let named = GROUPED_TOOLS
+        .iter()
+        .any(|tool| tool.name == codeskimr_application::mcp_tools::RULES_TOOL);
+    assert!(
+        named,
+        "the tool of the rules must be a grouped tool of the MCP server"
+    );
+}
