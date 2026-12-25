@@ -3,33 +3,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { answer, callsOf, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { resetReview, reviewShown } from "./review";
 import { ReviewTab } from "./ReviewTab";
+import { ITEM, review } from "../../tests/reviewFixtures";
 
 useServerSession();
-
-const ITEM = {
-  item: "symbol",
-  kind: "method",
-  name: "Shop.Cart.Pay",
-  parameters: ["int count"],
-  state: "open",
-  freshness: "current",
-  checked_at: null,
-  note: null,
-};
-
-function review(items: unknown[], checked = 0) {
-  return {
-    id: 4,
-    name: "Checkout rework",
-    base: 1,
-    targets: [2],
-    created: 1,
-    updated: 1,
-    progress: { total: items.length, checked, later: 0, changed_again: 0 },
-    compared_with: 2,
-    items,
-  };
-}
 
 /** An item that was checked and has changed since. */
 const AGAIN = { ...ITEM, state: "checked", freshness: "content" };

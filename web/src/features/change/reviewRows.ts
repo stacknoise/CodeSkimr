@@ -1,4 +1,4 @@
-import { PERCENT } from "./consts";
+import { PERCENT, RISK_LEVEL } from "./consts";
 import {
   FRESHNESS,
   ITEM_KIND,
@@ -7,7 +7,7 @@ import {
   PARAMETER_JOIN,
   REVIEW_FILTER,
 } from "./reviewConsts";
-import type { ReviewItem, ReviewProgress } from "./reviewTypes";
+import type { ReviewItem, ReviewLevel, ReviewProgress } from "./reviewTypes";
 
 /** Whether an item changed again since it was checked, or is gone. */
 export function changedAgain(item: ReviewItem): boolean {
@@ -37,9 +37,12 @@ export function visibleItems(
   });
 }
 
+/** What names an item. */
+type ItemKeyParts = Pick<ReviewItem, "item" | "kind" | "name" | "parameters">;
+
 /** The key of an item: what the server needs to find it again (kind, name and parameters, or the
  * path of a file). */
-export function itemKey(item: ReviewItem): string {
+export function itemKey(item: ItemKeyParts): string {
   return [item.item, item.kind ?? "", item.name, item.parameters.join(PARAMETER_JOIN)].join(
     KEY_JOIN,
   );
@@ -62,4 +65,37 @@ export function donePercent(progress: ReviewProgress): number {
   return progress.total === 0
     ? 0
     : Math.floor(((progress.checked - progress.changed_again) / progress.total) * PERCENT);
+}
+
+/** The levels of a review by the key of the item they belong to. */
+export type LevelIndex = ReadonlyMap<string, ReviewLevel>;
+
+/** The levels by item key; empty before they are read. */
+export function levelIndex(levels: readonly ReviewLevel[]): LevelIndex {
+  const key = (level: ReviewLevel) =>
+    itemKey({
+      item: ITEM_KIND.symbol,
+      kind: level.kind,
+      name: level.name,
+      parameters: level.parameters,
+    });
+  return new Map(levels.map((level) => [key(level), level]));
+}
+
+/** How far a review is on one level: the items of the level that are checked, and all of them. */
+export interface LevelProgress {
+  level: string;
+  checked: number;
+  total: number;
+}
+
+/** The progress on each level, from the highest, for the levels that have items. An item without a
+ * level (a file, or a symbol the comparison does not list any more) is on no level. */
+export function levelProgress(items: readonly ReviewItem[], levels: LevelIndex): LevelProgress[] {
+  return [RISK_LEVEL.high, RISK_LEVEL.medium, RISK_LEVEL.routine]
+    .map((level) => {
+      const own = items.filter((item) => levels.get(itemKey(item))?.level === level);
+      return { level, total: own.length, checked: own.filter((item) => !isLeft(item)).length };
+    })
+    .filter((one) => one.total > 0);
 }

@@ -1,7 +1,7 @@
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { RISK_LEVEL, RISK_REASON_JOIN, RISK_REASON_TEXT } from "./consts";
-import type { ChangeAnswer, RiskOut } from "./types";
+import type { ChangeAnswer, RiskOut, RiskReasonOut } from "./types";
 
 /** The key under which a row finds its level: the list it is in and the id of its symbol. */
 export function riskKey(cause: string, id: number): string {
@@ -14,13 +14,13 @@ export function riskIndex(answer: ChangeAnswer): ReadonlyMap<string, RiskOut> {
 }
 
 /** The text of one reason, with the number behind it if it has one. */
-function reasonText(reason: RiskOut["reasons"][number]): string {
+export function reasonText(reason: RiskReasonOut): string {
   const key = RISK_REASON_TEXT[reason.reason];
   return key === undefined ? reason.reason : t(key, { count: reason.count ?? 0 });
 }
 
 /** Why a symbol has its level, as one line: the hard reasons first, as the server sends them. */
-export function reasonsText(risk: RiskOut): string {
+export function reasonsText(risk: { reasons: readonly RiskReasonOut[] }): string {
   return risk.reasons.length === 0
     ? t(I18N_KEYS.CHANGE_VIEW_RISK_NONE)
     : risk.reasons.map(reasonText).join(RISK_REASON_JOIN);

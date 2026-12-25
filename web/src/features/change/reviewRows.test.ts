@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { donePercent, isLeft, itemKey, stateInput, visibleItems } from "./reviewRows";
+import {
+  donePercent,
+  isLeft,
+  itemKey,
+  levelIndex,
+  levelProgress,
+  stateInput,
+  visibleItems,
+} from "./reviewRows";
 import type { ReviewItem } from "./reviewTypes";
 
 function item(name: string, state: string, freshness = "current"): ReviewItem {
@@ -58,5 +66,23 @@ describe("the rows of a review", () => {
   it("rounds the share down and holds on an empty review", () => {
     expect(donePercent({ total: 3, checked: 2, later: 0, changed_again: 1 })).toBe(33);
     expect(donePercent({ total: 0, checked: 0, later: 0, changed_again: 0 })).toBe(0);
+  });
+
+  it("counts the progress on each level for the levels that have items", () => {
+    const levels = levelIndex(
+      ["high", "routine", "high", "routine"].map((level, index) => ({
+        kind: "method",
+        name: ITEMS[index]?.name ?? "",
+        parameters: ["int count"],
+        level,
+        usages_read: true,
+        reasons: [],
+      })),
+    );
+    expect(levelProgress(ITEMS, levels)).toEqual([
+      { level: "high", total: 2, checked: 1 },
+      { level: "routine", total: 2, checked: 0 },
+    ]);
+    expect(levelProgress(ITEMS, new Map())).toEqual([]);
   });
 });

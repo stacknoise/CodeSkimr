@@ -16,6 +16,7 @@ export const COMMAND = {
   reviewCreate: "review.create",
   reviewSetState: "review.set_state",
   reviewDelete: "review.delete",
+  reviewLevels: "review.levels",
 } as const;
 
 /** The two views of the screen (ADR 0097). */
@@ -383,10 +384,14 @@ export const NO_TAG = "";
  * "Worse" next to the list "Better" in the view "Metrics", which the user can change. */
 export const IMPACT_PANE_KEY = "change.impact";
 export const IMPACT_PANE_BOUNDS = { initial: 700, min: 360, max: 1400 } as const;
+export const REVIEW_PANE_KEY = "change.review";
+export const REVIEW_PANE_BOUNDS = { initial: 360, min: 240, max: 800 } as const;
 export const METRICS_PANE_KEY = "change.metrics";
 export const METRICS_PANE_BOUNDS = { initial: 520, min: 320, max: 1400 } as const;
 /** The custom property that carries a pane width into the style sheet of the view. */
 export const PANE_WIDTH_VAR = "--pane-width";
+/** The unit of the width of a pane. */
+export const PANE_UNIT = "px";
 
 /** Joins the open places of the scan and the open places over a bridge rule in one pill. */
 export const OPEN_JOIN = " · ";
