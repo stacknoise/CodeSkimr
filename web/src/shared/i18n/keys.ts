@@ -4533,6 +4533,7 @@ export const I18N_KEYS = {
   RELEASE_COLUMN_ORIGIN: "release-column-origin",
   RELEASE_COLUMN_SCOPE: "release-column-scope",
   RELEASE_ORIGIN_TAG: "release-origin-tag",
+  RELEASE_ORIGIN_NO_TAG: "release-origin-no-tag",
   RELEASE_SCOPE_FILES: "release-scope-files",
   RELEASE_SCOPE_SYMBOLS: "release-scope-symbols",
   RELEASE_FLAG: "release-flag",

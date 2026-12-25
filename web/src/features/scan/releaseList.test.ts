@@ -102,7 +102,7 @@ describe("the origin of a release", () => {
   it("shows the tag with the short commit, the commit alone, or a dash", () => {
     setLanguage("en");
     expect(originText(release(1, 1), "v2.3.0")).toBe("Tag v2.3.0 · 6b97a1a");
-    expect(originText(release(1, 1), null)).toBe("6b97a1a");
+    expect(originText(release(1, 1), null)).toBe("6b97a1a · without Git tag");
     expect(originText({ ...release(1, 1), commit: null }, null)).toBe("—");
   });
 });

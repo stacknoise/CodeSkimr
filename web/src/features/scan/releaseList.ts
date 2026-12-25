@@ -71,9 +71,11 @@ export function nameConfirmed(typed: string, release: ReleaseEntry): boolean {
   return typed === release.name;
 }
 
-/** The origin of a release: its tag with the short commit, the commit alone, or a dash. */
+/** The origin of a release: its tag with the short commit, the commit without a tag, or a dash. */
 export function originText(release: ReleaseEntry, tag: string | null): string {
   const commit = release.commit?.slice(0, SHORT_COMMIT_LENGTH);
   if (commit === undefined) return t(I18N_KEYS.SCAN_UNAVAILABLE);
-  return tag === null ? commit : t(I18N_KEYS.RELEASE_ORIGIN_TAG, { tag, commit });
+  return tag === null
+    ? t(I18N_KEYS.RELEASE_ORIGIN_NO_TAG, { commit })
+    : t(I18N_KEYS.RELEASE_ORIGIN_TAG, { tag, commit });
 }
