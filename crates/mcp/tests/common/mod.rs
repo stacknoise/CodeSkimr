@@ -342,15 +342,18 @@ fn demo_graph() -> NamespaceGraph {
 }
 
 /// The scans of a small project: `src/Order.cs` and `src/Invoice.cs` change together in six
-/// scans, `src/Cart.cs` joins them in one and one scan changes forty files.
+/// scans, `src/Cart.cs` joins them in three and one scan changes forty files.
 pub struct FakeHistory;
+
+/// In how many of the first scans `src/Cart.cs` changes with the other two files.
+const CART_JOINS_SCANS: i64 = 3;
 
 impl FileHistory for FakeHistory {
     fn hotspots(
         &self,
         _: ProjectId,
         _: u32,
-        _: u32,
+        limit: u32,
         _: Option<&LanguageId>,
     ) -> Result<Hotspots, CodedError> {
         let file = |path: &str, changes, complexity, before| HotspotFile {
@@ -364,11 +367,15 @@ impl FileHistory for FakeHistory {
         Ok(Hotspots {
             scans: 10,
             total: 3,
+            // As the port promises: the highest changes times complexity first, cut at `limit`.
             files: vec![
-                file("src/Cart.cs", 1, 40, Some(40)),
                 file("src/Order.cs", 6, 12, Some(8)),
+                file("src/Cart.cs", 1, 40, Some(40)),
                 file("src/Invoice.cs", 4, 5, None),
-            ],
+            ]
+            .into_iter()
+            .take(usize::try_from(limit).unwrap_or(usize::MAX))
+            .collect(),
         })
     }
 
@@ -382,12 +389,18 @@ impl FileHistory for FakeHistory {
         _: u32,
         _: Option<&LanguageId>,
     ) -> Result<Vec<ScanChange>, CodedError> {
-        let together = |at: i64| ScanChange {
-            snapshot: u64::try_from(at).unwrap(),
-            created: at,
-            changed: 2,
-            after_update: false,
-            paths: vec!["src/Order.cs".to_owned(), "src/Invoice.cs".to_owned()],
+        let together = |at: i64| {
+            let mut paths = vec!["src/Order.cs".to_owned(), "src/Invoice.cs".to_owned()];
+            if at <= CART_JOINS_SCANS {
+                paths.push("src/Cart.cs".to_owned());
+            }
+            ScanChange {
+                snapshot: u64::try_from(at).unwrap(),
+                created: at,
+                changed: u32::try_from(paths.len()).unwrap(),
+                after_update: false,
+                paths,
+            }
         };
         let mut scans: Vec<ScanChange> = (1..=6).map(together).collect();
         scans.push(ScanChange {
