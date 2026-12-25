@@ -823,9 +823,10 @@ pub const GIT_AUTHOR_BY_PSEUDONYM: &str = "SELECT key FROM git_authors WHERE pse
 pub const GIT_COMMIT_INSERT: &str = "INSERT OR IGNORE INTO git_commits (hash, committed, author_key, subject) VALUES (?1, ?2, ?3, ?4)";
 /// Adds a file a commit changed; the line counts are not read yet and stay 0: hash, path.
 pub const GIT_CHANGE_INSERT: &str = "INSERT OR IGNORE INTO git_file_changes (commit_hash, path, added, removed, ranges) VALUES (?1, ?2, ?3, ?4, ?5)";
-/// Stores a ticket number of a commit; a number stands once for a commit.
+/// Stores a ticket number of a commit and the pattern that found it; a number stands once for a
+/// commit: hash, ticket, pattern.
 pub const GIT_TICKET_INSERT: &str =
-    "INSERT OR IGNORE INTO git_tickets (commit_hash, ticket) VALUES (?1, ?2)";
+    "INSERT OR IGNORE INTO git_tickets (commit_hash, ticket, pattern) VALUES (?1, ?2, ?3)";
 /// The ticket patterns and the link template of the project.
 pub const GIT_TICKET_SETTINGS_SELECT: &str =
     "SELECT patterns, link FROM git_ticket_settings WHERE id = 1";
@@ -1728,7 +1729,7 @@ pub const GIT_FILE_COMMITS: &str = "SELECT c.hash, c.committed, c.subject, a.pse
 /// put in front of the subject as 20 digits, so that `MIN` picks the oldest and the subject starts
 /// at character 21): limit. The list is cut first, so
 /// that the files are joined only for the tickets that are answered.
-pub const GIT_TICKETS: &str = "SELECT l.ticket, COUNT(DISTINCT c.hash), MAX(c.committed), COUNT(DISTINCT f.path), COUNT(DISTINCT c.author_key), substr(MIN(printf('%020d%s', c.committed, c.subject)), 21) FROM (SELECT t.ticket AS ticket FROM git_tickets t JOIN git_commits c ON c.hash = t.commit_hash GROUP BY t.ticket ORDER BY MAX(c.committed) DESC, t.ticket LIMIT ?1) l JOIN git_tickets t ON t.ticket = l.ticket JOIN git_commits c ON c.hash = t.commit_hash LEFT JOIN git_file_changes f ON f.commit_hash = c.hash GROUP BY l.ticket ORDER BY MAX(c.committed) DESC, l.ticket";
+pub const GIT_TICKETS: &str = "SELECT l.ticket, COUNT(DISTINCT c.hash), MAX(c.committed), COUNT(DISTINCT f.path), COUNT(DISTINCT c.author_key), substr(MIN(printf('%020d%s', c.committed, c.subject)), 21) FROM (SELECT t.ticket AS ticket FROM git_tickets t JOIN git_commits c ON c.hash = t.commit_hash WHERE (?2 IS NULL OR t.pattern = ?2) GROUP BY t.ticket ORDER BY MAX(c.committed) DESC, t.ticket LIMIT ?1) l JOIN git_tickets t ON t.ticket = l.ticket JOIN git_commits c ON c.hash = t.commit_hash LEFT JOIN git_file_changes f ON f.commit_hash = c.hash GROUP BY l.ticket ORDER BY MAX(c.committed) DESC, l.ticket";
 /// The commits that name a ticket, newest first, with author and all their tickets: ticket, limit.
 pub const GIT_TICKET_COMMITS: &str = "SELECT c.hash, c.committed, c.subject, a.pseudonym, a.display_name, (SELECT group_concat(u.ticket, ' ') FROM git_tickets u WHERE u.commit_hash = c.hash) FROM git_tickets t JOIN git_commits c ON c.hash = t.commit_hash JOIN git_authors a ON a.key = c.author_key WHERE t.ticket = ?1 ORDER BY c.committed DESC, c.hash LIMIT ?2";
 /// The changed lines of each file of each commit that names a ticket, the newest commit first;

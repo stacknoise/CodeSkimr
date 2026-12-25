@@ -190,7 +190,7 @@ pub use symbol::{CallForm, Symbol, SymbolId, SymbolKind, SymbolName, SymbolOrigi
 pub use test_reach::{ReachState, TestReach, reach_from_tests};
 pub use text::{DecodedText, TextEncoding, decode_source};
 pub use text_order::{TextKey, text_key};
-pub use ticket_rules::{GitTicketSettings, TicketRules, link_template_is_valid};
+pub use ticket_rules::{FoundTicket, GitTicketSettings, TicketRules, link_template_is_valid};
 pub use tool::{
     Ceiling, PrereleaseSpec, RequirementFormat, RequirementSpec, RollForwardSpec, ToolEntry,
     ToolFinding, ToolReport, ToolRole, ToolState,

@@ -227,10 +227,15 @@ impl GitHistoryStore for ProjectDb {
         .map_err(CodedError::from)
     }
 
-    fn git_tickets(&self, project: ProjectId, limit: u32) -> Result<Vec<StoredTicket>, CodedError> {
+    fn git_tickets(
+        &self,
+        project: ProjectId,
+        limit: u32,
+        pattern: Option<u32>,
+    ) -> Result<Vec<StoredTicket>, CodedError> {
         self.read(|conn| {
             load_project(conn, project)?;
-            tickets(conn, limit)
+            tickets(conn, limit, pattern)
         })
         .map_err(CodedError::from)
     }

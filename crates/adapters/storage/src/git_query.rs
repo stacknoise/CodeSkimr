@@ -113,9 +113,14 @@ pub(crate) fn file_commits(
 }
 
 /// The tickets that stored commits name, the one named last first, at most `limit` of them.
-pub(crate) fn tickets(conn: &Connection, limit: u32) -> StorageResult<Vec<StoredTicket>> {
+/// With `pattern` only those a pattern found, by its position in the list of patterns.
+pub(crate) fn tickets(
+    conn: &Connection,
+    limit: u32,
+    pattern: Option<u32>,
+) -> StorageResult<Vec<StoredTicket>> {
     let mut statement = conn.prepare_cached(sql::GIT_TICKETS)?;
-    let rows = statement.query_map(params![i64::from(limit)], |row| {
+    let rows = statement.query_map(params![i64::from(limit), pattern.map(i64::from)], |row| {
         let cols = Cols::new(row);
         Ok(RawTicket {
             ticket: cols.take()?,

@@ -26,9 +26,11 @@ tickets-note-no-link = The program takes the number from the message. Without a 
 tickets-open-tickets = Tickets
 tickets-search-label = Search tickets
 tickets-search-placeholder = Ticket number, such as 412
-tickets-search-none = No ticket matches the search and the period.
+tickets-search-none = No ticket matches the search, the period and the pattern.
 tickets-period-label = Period
 tickets-period-all = All
+tickets-pattern-label = Pattern
+tickets-pattern-all = All
 tickets-period-months = { $count ->
     [one] Last month
    *[other] Last { $count } months

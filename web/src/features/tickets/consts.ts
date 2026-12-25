@@ -39,6 +39,8 @@ export const TICKET_COLUMNS = [
 export const TICKET_PERIODS: readonly (number | null)[] = [null, 1, 3, 12];
 /** The key of the period that no limit stands for in the dropdown. */
 export const TICKET_PERIOD_ALL = "all";
+/** The key of "all patterns" in the dropdown of the patterns. */
+export const TICKET_PATTERN_ALL = "all";
 /** Seconds in a month of 30 days. */
 export const TICKET_MONTH_SECONDS = 2_592_000;
 

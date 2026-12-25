@@ -1,8 +1,8 @@
-import { fireEvent, render, screen } from "@solidjs/testing-library";
+import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it } from "vitest";
-import { answer, bodyOf, serve, useServerSession } from "../../tests/commands";
+import { answer, bodyOf, callsOf, serve, useServerSession } from "../../tests/commands";
 import { closeProject, openProject } from "../../shared/project/active";
-import { chooseTicket } from "./tickets";
+import { choosePattern, chooseTicket } from "./tickets";
 import { TicketsScreen } from "./TicketsScreen";
 
 const PROJECT = 3;
@@ -14,6 +14,7 @@ useServerSession();
 
 beforeEach(() => {
   chooseTicket(null);
+  choosePattern(null);
   closeProject(PROJECT);
   openProject(PROJECT);
 });
@@ -25,6 +26,7 @@ function serveTickets(link: string, enabled = true, without = 4) {
       answer({
         enabled,
         without_ticket: without,
+        patterns: ["#123", "KEY-123"],
         tickets: [
           {
             ticket: "SHOP-1",
@@ -140,7 +142,9 @@ describe("the ticket screen", () => {
     expect(screen.getByRole("button", { name: "SHOP-1" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "#2" })).toBeNull();
     fireEvent.input(search, { target: { value: "nothing" } });
-    expect(screen.getByText("No ticket matches the search and the period.")).toBeTruthy();
+    expect(
+      screen.getByText("No ticket matches the search, the period and the pattern."),
+    ).toBeTruthy();
   });
 
   it("shows the note as a card with a title", async () => {
@@ -167,6 +171,7 @@ describe("the ticket screen", () => {
       "git_history.tickets": () =>
         answer({
           enabled: true,
+          patterns: [],
           tickets: [
             { ticket: "#2", commits: 1, last: NOW_SECONDS, files: 1, authors: null, title: "t" },
           ],
@@ -176,6 +181,43 @@ describe("the ticket screen", () => {
     await screen.findByRole("button", { name: "#2" });
     expect(screen.getByText("–")).toBeTruthy();
     expect(screen.queryByText(/person|people/)).toBeNull();
+  });
+
+  it("asks for the tickets of one pattern and keeps the dropdown when none is left", async () => {
+    serveTickets("");
+    render(() => <TicketsScreen />);
+    await screen.findByRole("button", { name: "#2" });
+    expect(bodyOf("git_history.tickets")).not.toHaveProperty("pattern");
+    serve({
+      "git_history.get": () => answer({ ticket_link: "" }),
+      "git_history.tickets": () =>
+        answer({ enabled: true, without_ticket: 0, patterns: ["#123", "KEY-123"], tickets: [] }),
+    });
+    fireEvent.change(screen.getByLabelText("Pattern"), { target: { value: "1" } });
+    expect(await screen.findByText(/No ticket matches/)).toBeTruthy();
+    expect(callsOf("git_history.tickets").at(-1)).toMatchObject({ pattern: 1 });
+    fireEvent.change(screen.getByLabelText("Pattern"), { target: { value: "all" } });
+    await waitFor(() =>
+      expect(callsOf("git_history.tickets").at(-1)).not.toHaveProperty("pattern"),
+    );
+  });
+
+  it("offers no pattern dropdown when the answer names no pattern", async () => {
+    serve({
+      "git_history.get": () => answer({ ticket_link: "" }),
+      "git_history.tickets": () =>
+        answer({
+          enabled: true,
+          without_ticket: 0,
+          patterns: [],
+          tickets: [
+            { ticket: "#2", commits: 1, last: NOW_SECONDS, files: 1, authors: 1, title: "t" },
+          ],
+        }),
+    });
+    render(() => <TicketsScreen />);
+    await screen.findByRole("button", { name: "#2" });
+    expect(screen.queryByLabelText("Pattern")).toBeNull();
   });
 
   it("ends the list with the commits that name no ticket", async () => {

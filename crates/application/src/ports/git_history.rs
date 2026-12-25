@@ -104,11 +104,17 @@ pub trait GitHistoryStore: Send + Sync {
     ) -> Result<Vec<StoredFileCommit>, CodedError>;
 
     /// The tickets that stored commits name, the one named last first, at most `limit` of them,
-    /// each with the number of commits and the time of the newest.
+    /// each with the number of commits and the time of the newest. With `pattern` only the tickets
+    /// that the pattern at this position of the project's patterns found.
     ///
     /// # Errors
     /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
-    fn git_tickets(&self, project: ProjectId, limit: u32) -> Result<Vec<StoredTicket>, CodedError>;
+    fn git_tickets(
+        &self,
+        project: ProjectId,
+        limit: u32,
+        pattern: Option<u32>,
+    ) -> Result<Vec<StoredTicket>, CodedError>;
 
     /// How many stored commits name no ticket at all.
     ///

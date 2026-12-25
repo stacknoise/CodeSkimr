@@ -264,6 +264,7 @@ mod tests {
                 &self,
                 _: ProjectId,
                 _: u32,
+                _: Option<u32>,
             ) -> Result<Vec<codeskimr_domain::StoredTicket>, CodedError> {
                 Ok(Vec::new())
             }

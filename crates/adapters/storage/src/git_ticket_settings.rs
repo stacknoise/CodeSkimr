@@ -53,8 +53,11 @@ pub(crate) fn save(
     let mut rows = subjects.query([])?;
     while let Some(row) = rows.next()? {
         let (hash, subject): (String, String) = (row.get(0)?, row.get(1)?);
-        for ticket in rules.tickets(&subject) {
-            tx.execute(sql::GIT_TICKET_INSERT, params![hash, ticket])?;
+        for found in rules.found(&subject) {
+            tx.execute(
+                sql::GIT_TICKET_INSERT,
+                params![hash, found.ticket, found.pattern],
+            )?;
         }
     }
     Ok(())

@@ -9,8 +9,8 @@ use regex::{Regex, RegexBuilder};
 
 use crate::consts::{
     MAX_TICKET_CHARS, MAX_TICKET_LINK_CHARS, MAX_TICKET_PATTERN_CHARS, MAX_TICKET_PATTERNS,
-    MAX_TICKETS_PER_COMMIT, TICKET_LINK_HOST_END, TICKET_LINK_PLACEHOLDER, TICKET_LINK_SCHEMES,
-    TICKET_LINK_USERINFO, TICKET_PATTERN_SIZE_LIMIT,
+    MAX_TICKETS_PER_COMMIT, TICKET_HASH, TICKET_LINK_HOST_END, TICKET_LINK_PLACEHOLDER,
+    TICKET_LINK_SCHEMES, TICKET_LINK_USERINFO, TICKET_PATTERN_SIZE_LIMIT,
 };
 use crate::git_changes::tickets_in;
 
@@ -42,25 +42,60 @@ impl TicketRules {
     /// match its whole text.
     #[must_use]
     pub fn tickets(&self, subject: &str) -> Vec<String> {
+        self.found(subject)
+            .into_iter()
+            .map(|found| found.ticket)
+            .collect()
+    }
+
+    /// Like [`Self::tickets`], and for each ticket which pattern found it: the position in the
+    /// list of the patterns, or with the built-in rule `0` for `#123` and `1` for `KEY-123`.
+    #[must_use]
+    pub fn found(&self, subject: &str) -> Vec<FoundTicket> {
         if self.patterns.is_empty() {
-            return tickets_in(subject);
+            return tickets_in(subject)
+                .into_iter()
+                .map(|ticket| FoundTicket {
+                    pattern: built_in_pattern(&ticket),
+                    ticket,
+                })
+                .collect();
         }
-        let mut found: Vec<String> = Vec::new();
-        for pattern in &self.patterns {
+        let mut found: Vec<FoundTicket> = Vec::new();
+        for (index, pattern) in self.patterns.iter().enumerate() {
             for captures in pattern.captures_iter(subject) {
                 let text = captures.get(1).or_else(|| captures.get(0));
                 let ticket = text.map(|matched| matched.as_str()).unwrap_or_default();
                 let fits = !ticket.is_empty()
                     && ticket.chars().count() <= MAX_TICKET_CHARS
                     && !ticket.chars().any(|c| c.is_whitespace() || c.is_control());
-                if fits && !found.iter().any(|known| known == ticket) {
-                    found.push(ticket.to_owned());
+                if fits && !found.iter().any(|known| known.ticket == ticket) {
+                    let pattern = u32::try_from(index).unwrap_or_default();
+                    found.push(FoundTicket {
+                        ticket: ticket.to_owned(),
+                        pattern,
+                    });
                 }
             }
         }
         found.truncate(MAX_TICKETS_PER_COMMIT);
         found
     }
+}
+
+/// A ticket of a subject and the pattern that found it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FoundTicket {
+    /// The ticket as written in the subject.
+    pub ticket: String,
+    /// The position of the pattern in the list of the patterns of the project; with the built-in
+    /// rule `0` for `#123` and `1` for `KEY-123`.
+    pub pattern: u32,
+}
+
+/// Which of the two forms of the built-in rule a ticket has.
+fn built_in_pattern(ticket: &str) -> u32 {
+    u32::from(!ticket.starts_with(TICKET_HASH))
 }
 
 fn compiled(source: &str) -> Option<Regex> {
@@ -133,6 +168,25 @@ mod tests {
 
     fn rules(patterns: &[&str]) -> Option<TicketRules> {
         TicketRules::compile(&patterns.iter().map(|p| (*p).to_owned()).collect::<Vec<_>>())
+    }
+
+    #[test]
+    fn each_ticket_knows_the_pattern_that_found_it() {
+        let built_in = rules(&[]).expect("no patterns compile");
+        let found: Vec<_> = built_in
+            .found("fix #4 and SHOP-9")
+            .into_iter()
+            .map(|f| (f.ticket, f.pattern))
+            .collect();
+        assert_eq!(found, [("#4".to_owned(), 0), ("SHOP-9".to_owned(), 1)]);
+
+        let own = rules(&[r"BUG(\d+)", r"TASK-\d+"]).expect("compiles");
+        let found: Vec<_> = own
+            .found("TASK-5 BUG42 TASK-5")
+            .into_iter()
+            .map(|f| (f.ticket, f.pattern))
+            .collect();
+        assert_eq!(found, [("42".to_owned(), 0), ("TASK-5".to_owned(), 1)]);
     }
 
     #[test]
