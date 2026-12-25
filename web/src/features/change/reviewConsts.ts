@@ -66,3 +66,8 @@ export const EVENT_KEYDOWN = "keydown";
 /** The line break and the empty line between the parts of the Markdown of a review. */
 export const MD_LINE = "\n";
 export const MD_PARAGRAPH = "\n\n";
+
+/** The ways to start a review (mock 150). */
+export const SCOPE = { release: "release", last: "last", own: "own" } as const;
+/** The name of the group of the choices, so that one of them is chosen at a time. */
+export const SCOPE_GROUP = "review-scope";

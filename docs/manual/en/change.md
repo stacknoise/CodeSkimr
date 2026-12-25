@@ -175,6 +175,8 @@ The method `PriceCalculator.Total` stands in the list of objects that got worse:
 
 The tab "Review" helps a person look through a change step by step. Give a review a name and press "Start review": every symbol that the difference of the picked snapshots changes, adds or removes becomes an item, the ones that need the most attention first (high, then medium, then routine). An item that no longer exists in the newest snapshot shows "gone".
 
+Below the review you choose what should be reviewed: "Everything since release …" (only if the project has a release that is older than the newest snapshot), "Everything since my last review" (the base is the state of your most recently used review) or "My own choice of snapshots" (the snapshots ticked in this view). A review that you give no name gets one from this choice, for example "Since v2.3.0". Only what is new or changed since the base is shown.
+
 - The tick before an item says "I have looked at this". It holds until the symbol changes again: then the item shows "changed again" and has to be ticked once more. A change of the content and a change of the signature are told apart.
 - "Later" puts an item off. "Not later" takes it back.
 - "Copy as Markdown" puts the review on the clipboard as text: its name, how far it is and the symbols that are still open, the highest level first, each with the reasons for its level. You can paste it into a pull request or a message to the agent.
