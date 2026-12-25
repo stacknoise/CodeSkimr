@@ -11,6 +11,10 @@
 //! - **A tick of a gone item stays gone**, even if the symbol comes back, until it is ticked again.
 //! - **An item that was never ticked** has nothing to compare and is always current.
 
+pub mod start;
+
+use std::sync::Arc;
+
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     AlertChange, AnnotationTarget, Author, Freshness, ItemState, ItemTarget, Progress, ProjectId,
@@ -33,6 +37,53 @@ pub struct ReviewReads<'a> {
     pub digest: &'a dyn ContentDigest,
     /// The files of a snapshot.
     pub files: &'a dyn FileHashes,
+}
+
+/// What reading a review needs, in one piece for the surfaces that only read (MCP).
+#[derive(Clone)]
+pub struct ReviewReaders {
+    /// The reviews.
+    pub store: Arc<dyn ReviewStore>,
+    /// The symbols of a snapshot.
+    pub states: Arc<dyn SymbolStates>,
+    /// The files of a snapshot.
+    pub files: Arc<dyn FileHashes>,
+    /// The hashing of the baselines.
+    pub digest: Arc<dyn ContentDigest>,
+}
+
+impl ReviewReaders {
+    /// The readers over one store that is the reviews, the symbols and the files, with the digest
+    /// that hashes the baselines.
+    #[must_use]
+    pub fn over<S>(store: &Arc<S>, digest: Arc<dyn ContentDigest>) -> Self
+    where
+        S: ReviewStore + SymbolStates + FileHashes + 'static,
+    {
+        Self {
+            store: store.clone(),
+            states: store.clone(),
+            files: store.clone(),
+            digest,
+        }
+    }
+
+    /// A review with the freshness of its items against `snapshot`; see [`view`].
+    ///
+    /// # Errors
+    /// `PRJ-201`, `RVW-201`, or a coded failure of the `STO` group.
+    pub fn view(
+        &self,
+        (project, id): (ProjectId, ReviewId),
+        snapshot: SnapshotId,
+    ) -> Result<ReviewView, CodedError> {
+        let reads = ReviewReads {
+            states: self.states.as_ref(),
+            digest: self.digest.as_ref(),
+            files: self.files.as_ref(),
+        };
+        view(reads, self.store.as_ref(), (project, id), snapshot)
+    }
 }
 
 /// A review as it looks in the newest snapshot.

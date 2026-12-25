@@ -28,6 +28,7 @@ mod reliability;
 mod rename;
 mod rescan;
 mod resources;
+mod review;
 mod rules;
 mod search;
 mod similar;
@@ -61,6 +62,7 @@ use codeskimr_application::ports::{
     ReferencePlaces, ReferenceSites, ScanReportStore, SimilarityIndex, SnippetFingerprinter,
     SourceRoots, SourceText, SymbolDetail, SymbolKey, UsageIndex,
 };
+use codeskimr_application::review::ReviewReaders;
 use codeskimr_application::root_lookup::Layering;
 use codeskimr_application::rules::RulesChecks;
 use codeskimr_application::test_reach::TestReach;
@@ -193,6 +195,8 @@ pub struct Ports {
     pub explanations: Arc<dyn AgentExplanations>,
     /// The switches of the tools of the app and of each project (ADR 0295).
     pub tool_switches: Arc<dyn McpToolSettings>,
+    /// The reviews of changes and what is left to look at, for `get_review` (ADR 0291).
+    pub reviews: ReviewReaders,
 }
 
 /// The tools of the server; all of them only read except `rescan`.
@@ -228,9 +232,10 @@ pub struct Tools {
     pattern_languages: Arc<dyn PatternLanguages>,
     drift: Arc<dyn DriftHistory>,
     freshness: Arc<dyn ProjectFreshness>,
-    explanations: Arc<dyn AgentExplanations>,
+    /// The store of the explanations that agents write and the rate they write at.
+    explaining: (Arc<dyn AgentExplanations>, ExplainWriteRate),
+    reviews: ReviewReaders,
     tool_switches: Arc<dyn McpToolSettings>,
-    explain_rate: ExplainWriteRate,
     /// The limits of the answers and the thresholds of the risks.
     bounds: (McpLimits, RiskLimits),
     default_project: Option<ProjectId>,
@@ -289,9 +294,9 @@ impl Tools {
             pattern_languages: ports.pattern_languages,
             drift: ports.drift,
             freshness: ports.freshness,
-            explanations: ports.explanations,
+            explaining: (ports.explanations, ExplainWriteRate::default()),
+            reviews: ports.reviews,
             tool_switches: ports.tool_switches,
-            explain_rate: ExplainWriteRate::default(),
             bounds: set,
             default_project: default,
         }
@@ -558,16 +563,20 @@ impl Tools {
         self.clock.as_ref()
     }
 
+    pub(crate) fn history_port(&self) -> &dyn FileHistory {
+        self.history.as_ref()
+    }
+
     pub(crate) fn explanation_store(&self) -> &dyn AgentExplanationStore {
-        self.explanations.as_ref()
+        self.explaining.0.as_ref()
     }
 
     pub(crate) fn explain_settings(&self) -> &dyn AgentExplanationSettings {
-        self.explanations.as_ref()
+        self.explaining.0.as_ref()
     }
 
     pub(crate) const fn explain_rate(&self) -> &ExplainWriteRate {
-        &self.explain_rate
+        &self.explaining.1
     }
 
     pub(crate) fn instructions(&self) -> &InstructionService {

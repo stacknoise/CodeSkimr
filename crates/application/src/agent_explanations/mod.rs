@@ -57,6 +57,10 @@ pub struct ListAsk<'a> {
     pub limit: Option<u32>,
     /// Entries to skip.
     pub offset: u32,
+    /// Only symbols that are new or changed since this older snapshot.
+    pub changed_since: Option<SnapshotId>,
+    /// Paths of the hotspot files, the worst first; symbols in them are listed first.
+    pub hot_paths: &'a [String],
 }
 
 /// One explanation to write.
@@ -148,6 +152,8 @@ impl<'a> AgentExplainer<'a> {
             include_tests: ask.include_tests,
             limit,
             offset: ask.offset,
+            changed_since: ask.changed_since,
+            hot_paths: ask.hot_paths,
         })
     }
 

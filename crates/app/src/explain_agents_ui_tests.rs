@@ -53,6 +53,8 @@ fn first_symbol(ports: &ExplainAgentPorts, project: ProjectId) -> u64 {
         include_tests: true,
         limit: 1,
         offset: 0,
+        changed_since: None,
+        hot_paths: &[],
     };
     ports.store.candidates(&query).unwrap().items[0].symbol
 }

@@ -9,22 +9,25 @@ use codeskimr_application::access;
 use codeskimr_application::agent_explanations::{
     AgentExplainer, Item, ItemResult, ListAsk, Verdict, WriteAsk,
 };
+use codeskimr_application::compare::resolve_base;
 use codeskimr_application::error::CodedError;
+use codeskimr_application::hotspot_rank::{MIN_SCANS, rank, window_of};
 use codeskimr_application::ports::{
     AgentExplanation, Candidate, CandidatePage, ExplanationState, StateCounts,
 };
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{ExplainAgentWrite, Principal, ProjectId, SymbolKind};
+use codeskimr_domain::{ExplainAgentWrite, Principal, ProjectId, SnapshotId, SymbolKind};
 use serde::Serialize;
 use serde_json::Value;
 
+use super::diff::parse_since;
 use super::{Scope, SnapshotInfo, Tools, to_json};
 use crate::args::{ExplanationItemArg, SyncExplanationsArgs};
 use crate::consts::{
-    ARG_KINDS, ARG_STATE, EXPLANATION_FRAME, EXPLANATION_SHOWN_BYTES, EXPLANATIONS_NOTE_LISTED,
-    EXPLANATIONS_NOTE_WRITTEN, RESULT_HELD_BY_OTHER, RESULT_REFUSED, RESULT_UNCHANGED,
-    RESULT_WRITTEN, STATE_CURRENT, STATE_MISSING, STATE_OUTDATED, SYNC_EXPLANATIONS_PERMISSION,
-    TRUST_UNREVIEWED_AGENT,
+    ARG_KINDS, ARG_STATE, EXPLANATION_FRAME, EXPLANATION_HOT_FILES, EXPLANATION_SHOWN_BYTES,
+    EXPLANATIONS_NOTE_LISTED, EXPLANATIONS_NOTE_WRITTEN, RESULT_HELD_BY_OTHER, RESULT_REFUSED,
+    RESULT_UNCHANGED, RESULT_WRITTEN, STATE_CURRENT, STATE_MISSING, STATE_OUTDATED,
+    SYNC_EXPLANATIONS_PERMISSION, TRUST_UNREVIEWED_AGENT,
 };
 use crate::error::McpError;
 
@@ -266,6 +269,7 @@ impl Tools {
         let states = states_of(args.state.as_deref())?;
         let kinds = kinds_of(args.kinds.as_deref())?;
         let offset = args.offset.unwrap_or_default();
+        let changed_since = self.changed_since(scope.project.id, args.since.as_deref())?;
         let page = self.explainer().list(&ListAsk {
             project: scope.project.id,
             snapshot: scope.snapshot.id,
@@ -275,6 +279,8 @@ impl Tools {
             include_tests: args.include_tests.unwrap_or(false),
             limit: args.limit,
             offset,
+            changed_since,
+            hot_paths: &self.hot_paths(scope.project.id),
         })?;
         to_json(&list_answer(
             scope.project.id,
@@ -282,6 +288,44 @@ impl Tools {
             &page,
             (&states, offset),
         ))
+    }
+
+    /// The snapshot that `since` names: a snapshot id of the project or a branch, tag or commit
+    /// that a retained scan read (`CMP-403`, `CMP-404`, as for `impact_of_diff`).
+    fn changed_since(
+        &self,
+        project: ProjectId,
+        since: Option<&str>,
+    ) -> Result<Option<SnapshotId>, McpError> {
+        let Some(since) = since else {
+            return Ok(None);
+        };
+        if let Ok(id) = since.parse::<u64>() {
+            let kept = self.index().scan_history(project)?;
+            let found = kept.iter().any(|entry| entry.snapshot.get() == id);
+            return found
+                .then_some(Some(SnapshotId::new(id)))
+                .ok_or_else(|| CodedError::new(ErrorCode::BaseNotFound).into());
+        }
+        let base = resolve_base(self.index(), project, parse_since(since)?)?;
+        Ok(Some(SnapshotId::new(base.snapshot)))
+    }
+
+    /// The files that change often and are complex, the worst first, so that the list starts with
+    /// the code that matters. Only the order of the list depends on it: a history that is too
+    /// short or cannot be read gives no order.
+    fn hot_paths(&self, project: ProjectId) -> Vec<String> {
+        let window = window_of(None);
+        match self
+            .history_port()
+            .hotspots(project, window, EXPLANATION_HOT_FILES, None)
+        {
+            Ok(found) if found.scans >= MIN_SCANS => rank(found.files)
+                .into_iter()
+                .map(|ranked| ranked.file.path)
+                .collect(),
+            _ => Vec::new(),
+        }
     }
 
     fn explainer(&self) -> AgentExplainer<'_> {

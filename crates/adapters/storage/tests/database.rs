@@ -43,7 +43,22 @@ fn file_database_uses_wal_and_the_current_schema_version() {
     let version: i64 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!((mode.as_str(), version), ("wal", 69));
+    assert_eq!((mode.as_str(), version), ("wal", 70));
+}
+
+#[test]
+fn the_questions_about_a_ticket_use_the_index_on_the_ticket() {
+    let db = TempDb::new();
+    ProjectDb::open(&db.0, keep(3)).unwrap();
+    let conn = Connection::open(&db.0).unwrap();
+    let plan: String = conn
+        .query_row(
+            "EXPLAIN QUERY PLAN SELECT commit_hash FROM git_tickets WHERE ticket = ?1",
+            ["T-1"],
+            |row| row.get(3),
+        )
+        .unwrap();
+    assert!(plan.contains("git_tickets_ticket"), "{plan}");
 }
 
 #[test]
