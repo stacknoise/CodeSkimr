@@ -99,7 +99,7 @@ fn listings(json: bool) -> Vec<QueryAction> {
 }
 
 /// The project of the world with its commits stored under the display Name.
-fn with_history(names_in_exports: bool) -> World {
+pub(crate) fn with_history(names_in_exports: bool) -> World {
     let world = World::new();
     commit_canaries(&world.folder);
     let store = SqliteStore::open(&world.database(), NonZeroU32::MIN).unwrap();

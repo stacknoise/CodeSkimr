@@ -88,6 +88,8 @@ mod git_blame_tests;
 #[cfg(test)]
 mod git_canary_tests;
 #[cfg(test)]
+mod git_check_canary_tests;
+#[cfg(test)]
 mod git_console_canary_tests;
 #[cfg(test)]
 mod git_export_canary_tests;
