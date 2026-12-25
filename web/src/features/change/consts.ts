@@ -18,6 +18,7 @@ export const COMMAND = {
   reviewDelete: "review.delete",
   reviewLevels: "review.levels",
   reviewCodeDiff: "review.code_diff",
+  reviewChangeScope: "review.change_scope",
 } as const;
 
 /** The two views of the screen (ADR 0097). */
