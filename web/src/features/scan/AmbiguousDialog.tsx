@@ -20,6 +20,7 @@ import {
 } from "./consts";
 import { ScanDialog } from "./ScanDialog";
 import type { AmbiguousAnswer, AmbiguousPlace, AmbiguousSymbol } from "./types";
+import { Spinner } from "../../shared/ui/Spinner";
 import styles from "./AmbiguousDialog.module.css";
 
 const columns = createTableColumns(
@@ -130,7 +131,7 @@ function Body(props: { project: number; onClose: () => void }) {
     <>
       <Show when={answer.loading}>
         <p class={`${styles.note} ${styles.loading}`} role="status">
-          <span class={styles.spinner} aria-hidden="true" />
+          <Spinner />
           {t(I18N_KEYS.SCAN_AMBIGUOUS_LOADING)}
         </p>
       </Show>

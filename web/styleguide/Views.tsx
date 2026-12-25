@@ -3,6 +3,7 @@ import { I18N_KEYS } from "../src/shared/i18n/keys";
 import { createSorting } from "../src/shared/table/createSorting";
 import { createTableColumns } from "../src/shared/table/columns";
 import { SortedHead } from "../src/shared/table/SortedHead";
+import { Spinner } from "../src/shared/ui/Spinner";
 import { KindBadge } from "../src/features/explorer/KindBadge";
 import { Button, LinkButton } from "../src/shared/ui/Button";
 import { Icon } from "../src/shared/ui/Icon";
@@ -93,6 +94,7 @@ export function Badges() {
     <Section info={SECTIONS.pill}>
       <For each={PILL_TEXT}>{(tone) => <Pill tone={TONE[tone]}>{tone}</Pill>}</For>
       <Pill compact>{COMPACT_TEXT}</Pill>
+      <Spinner />
       <For each={KINDS}>
         {(kind) => (
           <span class={styles.sample}>

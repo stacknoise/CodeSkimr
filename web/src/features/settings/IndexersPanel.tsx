@@ -30,6 +30,7 @@ import {
   indexersFailureCode,
 } from "./indexers";
 import { COPIED_MS, NO_VALUE } from "./consts";
+import { Spinner } from "../../shared/ui/Spinner";
 import styles from "./IndexersPanel.module.css";
 
 /** The short word in the pill: the long text of a crash goes below it. */
@@ -188,7 +189,7 @@ function Table(props: { tools: ToolInfo[] }) {
 function Checking() {
   return (
     <p role="status" class={`${styles.muted} ${styles.checking}`}>
-      <span class={styles.spinner} aria-hidden="true" />
+      <Spinner />
       {t(I18N_KEYS.SETTINGS_INDEXERS_CHECKING)}
     </p>
   );
