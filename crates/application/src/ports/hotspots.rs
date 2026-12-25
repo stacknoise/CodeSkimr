@@ -63,9 +63,9 @@ pub struct ScanChange {
 
 /// Reads the history of files that every scan keeps (adapter: `codeskimr_storage`).
 pub trait FileHistory: Send + Sync {
-    /// The files of the newest snapshot with their changes over the last `window` scans, most
-    /// changed first (then the most complex), at most `limit` files; with a `language` only the
-    /// files of that language.
+    /// The files of the newest snapshot with their changes over the last `window` scans, the
+    /// highest changes times complexity first (then the most changed, then by path), at most
+    /// `limit` files; with a `language` only the files of that language.
     ///
     /// # Errors
     /// `PRJ-201` for an unknown project, otherwise a coded failure of the `STO` group.
