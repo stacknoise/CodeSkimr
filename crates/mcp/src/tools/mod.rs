@@ -41,6 +41,7 @@ mod tests;
 mod unused;
 mod usages;
 mod verify;
+mod verify_attention;
 
 use std::sync::Arc;
 

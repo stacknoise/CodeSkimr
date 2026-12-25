@@ -84,7 +84,7 @@ Sie nennen keine Werkzeuge. Fragen Sie in normalen Worten; der Agent wählt das 
 | „Welche Tests erreichen `Submit`, und welcher Code hat keinen Test?“ | `find_tests`                          | die Tests, die ein Symbol erreichen, oder der Code, den kein Test erreicht; keine Zeilenabdeckung           |
 | „Verletzt meine Änderung eine Architekturregel?“                     | `check_rules`, `get_dependencies`     | die Verstöße bis zur Stelle im Code                                                                         |
 | „Was haben die letzten zwei Snapshots geändert?“                     | `list_snapshots`, `impact_of_diff`    | entfernte oder geänderte Symbole mit ihren direkten Verwendungen als Prüfliste                              |
-| „Ist meine Änderung vollständig?“                                    | `verify_change`                       | eine Prüfliste: nicht angepasste Verwendungen, neue Regelverstöße, Funde, Tests, die die Änderung erreichen |
+| „Ist meine Änderung vollständig?“                                    | `verify_change`                       | eine Prüfliste: nicht angepasste Verwendungen, neue Regelverstöße, Funde, Tests, die die Änderung erreichen, und welche geänderten Symbole genauer anzusehen sind |
 | „Was träfe die Umbenennung von `Submit` in `Send`?“                  | `preview_rename`                      | Stellen, die es verwenden, Namenskonflikte und Zeilen mit dem alten Namen; es wird nichts geändert          |
 | „Was muss ich wissen, bevor ich das Abrechnungsmodul anfasse?“       | `get_instructions`, `get_context`     | die geschriebenen Anweisungen für die Stelle und alles zum Symbol                                           |
 
