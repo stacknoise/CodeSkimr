@@ -4,6 +4,7 @@ import { LANGUAGE_STORAGE_KEY } from "../settings/consts";
 import { readSetting, writeSetting } from "../settings/storage";
 import { ERROR_CODES, type ErrorCode } from "../api/error-codes.generated";
 import {
+  DETAILS_ATTRIBUTE,
   FALLBACK_LANGUAGE,
   FTL_FILES,
   GERMAN_TAG,
@@ -89,9 +90,36 @@ export function t(key: MessageKey, args?: Record<string, FluentVariable>): strin
   return lookup(key, args) ?? key;
 }
 
-/** The user-facing text of an error code, as in the Fluent file `errors.ftl`. */
-export function errorText(code: ErrorCode): string {
-  return lookup(ERROR_CODES[code].messageKey) ?? code;
+/** The text of message `key` with its attribute `attribute`, from the first language that has the
+ * message at all; `undefined` if that message has no such attribute. */
+function attributeOf(
+  key: string,
+  attribute: string,
+  args: Record<string, FluentVariable>,
+): string | undefined {
+  for (const code of [language(), FALLBACK_LANGUAGE]) {
+    const bundle = bundles.get(code);
+    const message = bundle?.getMessage(key);
+    if (bundle && message) {
+      const pattern = message.attributes[attribute];
+      return pattern ? bundle.formatPattern(pattern, args) : undefined;
+    }
+  }
+  return undefined;
+}
+
+/** The user-facing text of an error code, as in the Fluent file `errors.ftl`. With `details`
+ * (ADR 0296) the text that names them (the attribute `with-details`) is used where the code has one;
+ * a code without it, or an answer without details, shows the fixed text. */
+export function errorText(code: ErrorCode, details?: Record<string, string>): string {
+  const key = ERROR_CODES[code].messageKey;
+  if (details !== undefined && Object.keys(details).length > 0) {
+    const detailed = attributeOf(key, DETAILS_ATTRIBUTE, details);
+    if (detailed !== undefined) {
+      return detailed;
+    }
+  }
+  return lookup(key) ?? code;
 }
 
 /** The user-facing text of an error code given as a plain string, such as a code stored in a

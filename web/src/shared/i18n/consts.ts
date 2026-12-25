@@ -5,6 +5,9 @@ export const FTL_FILES = import.meta.glob("../../../../locales/*/*.ftl", {
   eager: true,
 }) as Record<string, string>;
 
+/** Attribute of an error message that names the details of the error (ADR 0296). */
+export const DETAILS_ATTRIBUTE = "with-details";
+
 /** Separates the folders of a path in `FTL_FILES`. */
 export const PATH_SEPARATOR = "/";
 /** Languages of the UI, the first is the fallback. */

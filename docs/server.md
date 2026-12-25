@@ -24,7 +24,7 @@
 | `/mcp` | MCP over streamable HTTP (WP-48); every request needs the Bearer token, see below |
 | everything else | files of the UI folder; paths without extension give `index.html` |
 
-Every error answer is `{ "code": "API-401", "description": "…" }` with the HTTP status of the code's class. Unknown paths give `API-201`, a wrong method `API-101` (405).
+Every error answer is `{ "code": "API-401", "description": "…" }` with the HTTP status of the code's class. A code that registers details (ADR 0296, for example `CFG-101`) adds `"details": [{ "name": "namespace", "value": "…" }]`; the field is left out when there are none, so older clients see the body they know. The web interface fills the text of the code with them; it keeps only entries whose name and value are texts and does not cut the values again (the server cleaned and cut them). Unknown paths give `API-201`, a wrong method `API-101` (405).
 
 ## Checks, in this order
 

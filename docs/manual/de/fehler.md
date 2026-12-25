@@ -20,7 +20,7 @@ _So lesen Sie einen Code:_ `SRC-401` heißt: Präfix `SRC` (die Quelle, also Ord
 
 - **Kommandozeile:** `error[SRC-401]: Text` auf der Standardfehlerausgabe, in Ihrer Sprache. Exit-Code 1 (2 bei ungültigen Argumenten).
 - **Browser:** die Meldung des Bildschirms, mit dem Code in kleiner Schrift und einem Knopf „Details kopieren“, der Code und Meldung in die Zwischenablage legt, bereit für eine Fehlermeldung an uns.
-- **REST:** `{ "code": "API-401", "description": "…" }` mit dem passenden HTTP-Status.
+- **REST:** `{ "code": "API-401", "description": "…" }` mit dem passenden HTTP-Status. Einige Codes fügen `"details"` hinzu, eine Liste aus `{ "name", "value" }` (zum Beispiel Namensraum und beide Schichten bei `CFG-101`); die Weboberfläche setzt sie in den Text ein.
 - **MCP:** ein Werkzeugergebnis mit `isError: true` und `code`, `description` (Englisch) und `params`.
 
 Der Code ändert sich nie; der Text kann besser werden. Nennen Sie den Code, wenn Sie ein Problem melden.

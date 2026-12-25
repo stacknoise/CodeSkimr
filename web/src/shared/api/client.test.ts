@@ -45,6 +45,27 @@ describe("api", () => {
     await expect(api("/x")).rejects.toBeInstanceOf(ApiError);
   });
 
+  it("keeps the details of the error body and drops entries that are not texts", async () => {
+    const details = [{ name: "namespace", value: "shop::cart" }, { name: 1 }, { value: "x" }];
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ code: "CFG-101", details }), { status: 400 }),
+    );
+    await expect(api("/x")).rejects.toMatchObject({
+      code: "CFG-101",
+      details: { namespace: "shop::cart" },
+    });
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ code: "CFG-101" }), { status: 400 }));
+    await expect(api("/x")).rejects.toMatchObject({ details: {} });
+    fetchMock.mockResolvedValue(
+      new Response('{"code":"CFG-101","details":[{"name":"__proto__","value":"x"}]}', {
+        status: 400,
+      }),
+    );
+    const error = (await api("/x").catch((caught: unknown) => caught)) as ApiError;
+    expect(Object.getPrototypeOf(error.details)).toBeNull();
+    expect(error.details["__proto__"]).toBe("x");
+  });
+
   it("keeps the wait of Retry-After in seconds and nothing else", async () => {
     const answer = (value: string | null) =>
       new Response(JSON.stringify({ code: "API-504" }), {

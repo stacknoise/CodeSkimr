@@ -33,6 +33,16 @@ describe("errorText", () => {
     setLanguage("de");
     expect(errorText("API-403")).toContain("Startcode");
   });
+
+  it("names the details where the code has a text for them and ignores them elsewhere", () => {
+    const details = { namespace: "shop::cart", layer: "domain", other_layer: "app" };
+    expect(errorText("CFG-101", details)).toContain("`shop::cart`");
+    expect(errorText("CFG-101", {})).not.toContain("shop::cart");
+    expect(errorText("CFG-101")).not.toContain("shop::cart");
+    expect(errorText("API-403", details)).toBe(errorText("API-403"));
+    setLanguage("de");
+    expect(errorText("CFG-101", details)).toContain("`shop::cart`");
+  });
 });
 
 describe("systemLanguage", () => {
