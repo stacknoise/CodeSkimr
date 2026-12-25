@@ -95,7 +95,11 @@ pub fn run(
 
 /// The number of the project `--project` names: a folder that was scanned, or, for a Git project
 /// that has no folder of its own, its number, its URL or its name (the notation of `export`).
-fn project_number(given: &Path, in_folder: bool, store: &SqliteStore) -> Result<u64, CodedError> {
+pub(crate) fn project_number(
+    given: &Path,
+    in_folder: bool,
+    store: &SqliteStore,
+) -> Result<u64, CodedError> {
     if !in_folder {
         return resolve(&given.to_string_lossy(), store);
     }

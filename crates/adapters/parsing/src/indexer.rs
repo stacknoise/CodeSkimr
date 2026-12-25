@@ -386,9 +386,10 @@ impl IndexerManifest {
     /// # Errors
     /// The reason, if a program is a path, a version cannot be read, an argument holds a
     /// placeholder that does not exist, or no argument tells the indexer where to write.
-    /// `separator` is the separator of qualified names of the language, which level 2 needs to
-    /// name the symbols it creates.
-    pub fn spec(&self, separator: &str) -> Result<IndexerSpec, String> {
+    /// `naming` is the separator of qualified names of the language, which level 2 needs to name
+    /// the symbols it creates, and whether the pack names symbols after the path of their file.
+    pub fn spec(&self, naming: (&str, bool)) -> Result<IndexerSpec, String> {
+        let (separator, names_after_file) = naming;
         self.check_args()?;
         let network_off = self.network_off()?;
         Ok(IndexerSpec {
@@ -415,6 +416,7 @@ impl IndexerManifest {
             script: self.script.clone(),
             separator: separator.to_owned(),
             library_root: self.library_root.clone(),
+            names_after_file,
             container: self
                 .container
                 .as_ref()
@@ -429,7 +431,11 @@ impl IndexerManifest {
     ///
     /// # Errors
     /// The reason, if the table or the arguments of a run are not valid.
-    pub fn second_runs(&self, separator: &str, host: &str) -> Result<Vec<IndexerSpec>, String> {
+    pub fn second_runs(
+        &self,
+        naming: (&str, bool),
+        host: &str,
+    ) -> Result<Vec<IndexerSpec>, String> {
         let mut runs = Vec::new();
         for run in self
             .second_run
@@ -437,7 +443,7 @@ impl IndexerManifest {
             .filter(|run| !run.skip_on.iter().any(|system| system == host))
         {
             Self::check_args_of(&run.args)?;
-            let mut spec = self.spec(separator)?;
+            let mut spec = self.spec(naming)?;
             spec.args.clone_from(&run.args);
             spec.script.clone_from(&run.script);
             runs.push(spec);

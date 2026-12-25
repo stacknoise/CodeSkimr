@@ -147,6 +147,10 @@ pub const ARG_WATCH: &str = "watch";
 pub const ARG_PROJECT: &str = "project";
 /// Sub-command that prints the texts that set an agent up (ADR 0248).
 pub const COMMAND_AGENT_SETUP: &str = "agent-setup";
+/// Sub-command that shows which MCP tools are on (ADR 0295).
+pub const COMMAND_MCP_FUNCTIONS: &str = "mcp-functions";
+/// Its only verb: it reads, a person sets the switches in the app.
+pub const COMMAND_MCP_FUNCTIONS_GET: &str = "get";
 /// Argument id and long flag of the tool profile of `codeskimr mcp` (ADR 0241).
 pub const ARG_TOOLS: &str = "tools";
 /// Value name of [`ARG_TOOLS`] in the help.

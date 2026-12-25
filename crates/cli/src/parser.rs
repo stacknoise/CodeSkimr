@@ -30,13 +30,14 @@ use crate::consts::{
     ARG_SOURCE, ARG_STRICT, ARG_TOOLS, ARG_UPDATE_BASELINE, ARG_WATCH, BINARY_NAME, CHECK_FORMATS,
     COMMAND_AGENT_SETUP, COMMAND_ALERTS, COMMAND_ANNOTATIONS, COMMAND_CHECK, COMMAND_CODES,
     COMMAND_CREDENTIAL, COMMAND_EXPORT, COMMAND_INSTRUCTIONS, COMMAND_LEVEL2, COMMAND_MCP,
-    COMMAND_MCP_STATS, COMMAND_OPEN, COMMAND_SCAN, COMMAND_SCOPE, COMMAND_SERVE, FORMAT_JSON,
-    FORMAT_MARKDOWN, FORMAT_SARIF, OVERRIDE_SEPARATOR, TOOLS_CORE, VALUE_BRANCH, VALUE_DIR,
-    VALUE_EXPORT_PROJECT, VALUE_FILE, VALUE_FORMAT, VALUE_ID, VALUE_NAME, VALUE_OVERRIDE,
-    VALUE_PATH, VALUE_SOURCE, VERSION,
+    COMMAND_MCP_FUNCTIONS, COMMAND_MCP_STATS, COMMAND_OPEN, COMMAND_SCAN, COMMAND_SCOPE,
+    COMMAND_SERVE, FORMAT_JSON, FORMAT_MARKDOWN, FORMAT_SARIF, OVERRIDE_SEPARATOR, TOOLS_CORE,
+    VALUE_BRANCH, VALUE_DIR, VALUE_EXPORT_PROJECT, VALUE_FILE, VALUE_FORMAT, VALUE_ID, VALUE_NAME,
+    VALUE_OVERRIDE, VALUE_PATH, VALUE_SOURCE, VERSION,
 };
 use crate::credential;
 use crate::error::CliError;
+use crate::mcp_functions;
 use crate::mcp_stats;
 use crate::notes;
 use crate::query;
@@ -95,6 +96,7 @@ fn definition(messages: &Messages, language: &str) -> Result<Command, CliError> 
         .subcommand(export_command(messages, language)?)
         .subcommand(scope::command(&say)?)
         .subcommand(mcp_stats::command(&say)?)
+        .subcommand(mcp_functions::command(&say)?)
         .subcommand(agent_setup::command(&say)?)
         .subcommand(credential::command(&say)?)
         .subcommand(consent::command(&say)?)
@@ -306,20 +308,26 @@ fn invocation(matches: &ArgMatches) -> Result<Invocation, CliError> {
         Some((COMMAND_EXPORT, export)) => Action::Export(export_args(export)),
         Some((COMMAND_SCOPE, scope)) => Action::Scope(scope::args(scope)),
         Some((COMMAND_MCP_STATS, stats)) => Action::McpStats(mcp_stats::args(stats)),
+        Some((COMMAND_MCP_FUNCTIONS, get)) => Action::McpFunctions(mcp_functions::args(get)),
         Some((COMMAND_AGENT_SETUP, setup)) => Action::AgentSetup(agent_setup::args(setup)),
         Some((name, matches)) if query::is_query(name) => {
             Action::Query(Box::new(query::action(name, matches)))
         }
-        None => Action::Start(StartArgs {
-            console: matches.get_flag(ARG_CONSOLE),
-            autostart: matches.get_flag(ARG_AUTOSTART),
-        }),
+        None => Action::Start(start_args(matches)),
         _ => return Err(CliError::Arguments(String::new())),
     };
     Ok(Invocation {
         global: global_options(matches)?,
         action,
     })
+}
+
+/// The arguments of the start without a command.
+fn start_args(matches: &ArgMatches) -> StartArgs {
+    StartArgs {
+        console: matches.get_flag(ARG_CONSOLE),
+        autostart: matches.get_flag(ARG_AUTOSTART),
+    }
 }
 
 fn scan_args(scan: &ArgMatches) -> ScanArgs {

@@ -69,8 +69,15 @@ pub(crate) fn name_matches(symbol: &Symbol, scip_name: &str) -> bool {
 /// (`crate`, `self`, `super`) say nothing. A symbol that no namespace of the library holds is
 /// no stand-in for it (ADR 0277). Where a pack names symbols after the path of their file
 /// (`web.src.features.path.types.Item`), that path holds no namespace: a folder `path` is no
-/// stand-in for `node:path`, so the segments that only repeat the path of `file` are left out.
-pub(crate) fn in_namespaces(symbol: &Symbol, file: &str, namespaces: &[String]) -> bool {
+/// stand-in for `node:path`, so the segments that only repeat the path of `file` are left out;
+/// a pack that names after namespaces keeps all its holders (`names_after_file` is false, issue
+/// #2247).
+pub(crate) fn in_namespaces(
+    symbol: &Symbol,
+    file: &str,
+    namespaces: &[String],
+    names_after_file: bool,
+) -> bool {
     let mut named = namespaces
         .iter()
         .flat_map(|namespace| path_segments(namespace))
@@ -84,7 +91,11 @@ pub(crate) fn in_namespaces(symbol: &Symbol, file: &str, namespaces: &[String]) 
         .split_last()
         .map(|(holders, _, _)| path_segments(holders).collect())
         .unwrap_or_default();
-    let named_by_path = path_prefix_len(&holders, file);
+    let named_by_path = if names_after_file {
+        path_prefix_len(&holders, file)
+    } else {
+        0
+    };
     named.any(|segment| {
         holders
             .iter()
@@ -95,9 +106,8 @@ pub(crate) fn in_namespaces(symbol: &Symbol, file: &str, namespaces: &[String]) 
 
 /// How many leading holders only repeat the path of the file, without its extension: all of its
 /// segments or none, because a part of the path could as well be a namespace of the same name.
-/// A pack that names after namespaces can match by chance (`Demo/Calculator.cs` with `namespace Demo`
-/// and `class Calculator`): then the real namespace is left out too and a guess against a library
-/// namespace `Demo` goes. The pack's naming rule is not known here (issue #2247).
+/// Only used for a pack that names after the path of the file: a pack that names after namespaces
+/// could match by chance (`Demo/Calculator.cs` with `namespace Demo` and `class Calculator`).
 fn path_prefix_len(holders: &[String], file: &str) -> usize {
     let stem = file
         .rsplit_once(FILE_EXTENSION_SEPARATOR)

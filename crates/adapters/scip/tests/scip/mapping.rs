@@ -5,7 +5,7 @@ use codeskimr_domain::{
 };
 use codeskimr_scip::{
     Creation, ImportOutcome, ScipError, SnapshotView, convert_columns, decode_index,
-    import_references, import_with_sites,
+    import_references, import_with_creation, import_with_sites,
 };
 
 use crate::common::{
@@ -393,11 +393,28 @@ fn disowned_for(descriptors: &str) -> Vec<u64> {
     disowned_in(descriptors, (&files, &symbols))
 }
 
-/// The same over the project that the caller built.
-fn disowned_in(descriptors: &str, (files, symbols): (&[SourceFile], &[Symbol])) -> Vec<u64> {
-    let bytes = library_use_index(descriptors);
-    let old = [level_one(7, (5, 2), 2, (3, 12), ReferenceKind::Call)];
-    let outcome = run_with(&bytes, (files, symbols, &old), 0.0).expect("imports");
+/// The same over the project that the caller built, for a pack that names after namespaces.
+fn disowned_in(descriptors: &str, world: (&[SourceFile], &[Symbol])) -> Vec<u64> {
+    disowned_named(descriptors, world, false)
+}
+
+/// The same, where `names_after_file` says that the pack names symbols after the path of their file.
+fn disowned_named(
+    descriptors: &str,
+    (files, symbols): (&[SourceFile], &[Symbol]),
+    names_after_file: bool,
+) -> Vec<u64> {
+    let decoded = decode_index(&library_use_index(descriptors), LIMIT).expect("decodes");
+    let view = SnapshotView {
+        files,
+        symbols,
+        references: &[level_one(7, (5, 2), 2, (3, 12), ReferenceKind::Call)],
+    };
+    let creation = Creation {
+        names_after_file,
+        ..Creation::off()
+    };
+    let outcome = import_with_creation(&decoded, &view, 0.0, &creation).expect("imports");
     outcome.disowned.iter().map(|id| id.get()).collect()
 }
 
@@ -444,11 +461,26 @@ fn a_folder_of_the_file_is_no_namespace_that_keeps_the_guess() {
     // The folder `src` is part of the name of the project symbol, but `src/Run().` of a library
     // is not it: the path of the file says nothing (issue #2222).
     let by_path = named_after("src.a.");
-    assert_eq!(disowned_in("src/Run().", (&by_path.0, &by_path.1)), [7]);
+    assert_eq!(
+        disowned_named("src/Run().", (&by_path.0, &by_path.1), true),
+        [7]
+    );
     // A namespace that the project declares itself keeps the guess, folder or not.
     let declared = named_after("src.");
     assert_eq!(
-        disowned_in("src/Run().", (&declared.0, &declared.1)),
+        disowned_named("src/Run().", (&declared.0, &declared.1), true),
+        Vec::<u64>::new()
+    );
+}
+
+#[test]
+fn a_namespace_that_equals_the_path_of_the_file_stays_a_namespace_for_a_pack_of_namespaces() {
+    // `src/a.cs` with `namespace Src` and `class A` gives the holders `src.a`, as a path would: a
+    // pack that names after namespaces keeps them, so the library namespace `src` is the project's
+    // own namespace and the guess stays (issue #2247).
+    let by_namespace = named_after("src.a.");
+    assert_eq!(
+        disowned_named("src/Run().", (&by_namespace.0, &by_namespace.1), false),
         Vec::<u64>::new()
     );
 }

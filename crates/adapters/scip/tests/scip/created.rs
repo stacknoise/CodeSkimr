@@ -121,6 +121,7 @@ fn creation(kinds: &[(String, SymbolKind)]) -> Creation<'_> {
         separator: "::",
         max_symbols: 100,
         library_root: "",
+        names_after_file: false,
         max_references: 1_000,
         min_uses: 0,
     }

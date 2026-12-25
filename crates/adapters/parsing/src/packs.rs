@@ -285,8 +285,9 @@ fn indexers_of(manifest: &PackManifest) -> Result<(Option<IndexerSpec>, Vec<Inde
     let Some(indexer) = &manifest.indexer else {
         return Ok((None, Vec::new()));
     };
-    let runs = indexer.second_runs(&manifest.separator, std::env::consts::OS)?;
-    Ok((Some(indexer.spec(&manifest.separator)?), runs))
+    let naming = (manifest.separator.as_str(), manifest.file_in_names);
+    let runs = indexer.second_runs(naming, std::env::consts::OS)?;
+    Ok((Some(indexer.spec(naming)?), runs))
 }
 
 impl Slot {
