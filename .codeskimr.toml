@@ -111,11 +111,10 @@ may_use = []
 [[layers]]
 name = "tools"
 level = "side"
-namespaces = [
-    "codeskimr_bench", "codeskimr_import_scip", "no_literals", "tools.abaplint-scip",
-    "tools.acceptance", "tools.accuracy", "tools.agent-bench", "tools.ci", "tools.manual",
-    "tools.release", "tools.third_party", "main",
-]
+# `tools` owns every name that starts with it (`tools.ci`, `tools.logo`, `tools.measure_patterns`
+# and so on, the Python, PHP and JavaScript helpers of the repository); a new folder below `tools`
+# needs no entry. The Rust crates of the tools have their package names.
+namespaces = ["codeskimr_bench", "codeskimr_import_scip", "no_literals", "tools", "main"]
 
 [[layers]]
 name = "examples"
