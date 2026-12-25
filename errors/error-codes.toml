@@ -1266,7 +1266,7 @@ id = "CMP-403"
 name = "base_not_found"
 severity = "error"
 retryable = false
-description = "No retained scan of the project has the tag, branch or commit that was chosen as the base of the change; scan that state first or choose a snapshot (ADR 0263)."
+description = "No retained scan of the project has the tag, branch, commit or release that was chosen as the base of the change; scan that state first or choose a snapshot (ADR 0263, ADR 0290)."
 since = "1.1.0"
 
 [[codes]]

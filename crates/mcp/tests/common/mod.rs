@@ -156,7 +156,7 @@ fn logged(scan: u64, snapshot: u64, files_changed: Option<u32>) -> ScanEntry {
             branch: (scan == 1).then(|| RefLabel::new("main").unwrap()),
             tag: None,
         },
-        release: None,
+        release: (scan == 1).then(|| "v1.0.0".to_owned()),
         mode: ScanMode::Full,
         files: 3,
         symbols: 9,
