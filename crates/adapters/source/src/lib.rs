@@ -4,6 +4,7 @@
 //!   cloned shallowly into a cache folder.
 //! - [`WalkDiscovery`] implements `FileDiscovery`: `.gitignore`-aware walk, language detection by
 //!   extension, BLAKE3 content hashes, change detection against the previous snapshot.
+//! - [`CommitText`] implements `SourceAtCommit`: lines of a file of a clone as it was at a commit.
 //! - [`FolderText`] implements `SourceText`: lines of a file of a folder source, never outside it.
 //! - [`FolderMentions`] implements `NameMentions`: the lines of a folder that hold a name, for the
 //!   rename preview.
@@ -14,6 +15,7 @@
 
 mod blame;
 mod browse;
+mod commit_text;
 mod consts;
 mod discovery;
 mod error;
@@ -40,6 +42,7 @@ mod watcher;
 
 pub use blame::{blame_file, head_of};
 pub use browse::WalkBrowser;
+pub use commit_text::CommitText;
 pub use discovery::{DiscoveryConfig, WalkDiscovery};
 pub use error::SourceError;
 pub use fetcher::SourceFetcher;

@@ -199,6 +199,26 @@ pub trait SourceText: Send + Sync {
     ) -> Result<Excerpt, CodedError>;
 }
 
+/// Reads lines of a file of a Git project as it was at a commit, from the clone. Like
+/// [`SourceText`] it hands out source text: whoever calls it needs `Permission::ReadSource`.
+pub trait SourceAtCommit: Send + Sync {
+    /// The lines `range` (first and last, counted from 1, both included) of `path` in the tree of
+    /// `commit` of the clone at `root`, the two of `at`. `limits` are the most lines and the most bytes of the file.
+    ///
+    /// Only a regular file is read: never a link, a folder or a submodule.
+    ///
+    /// # Errors
+    /// `SRC-201` if the clone, the commit or the file is missing or cannot be read safely, `SRC-501`
+    /// if the file is larger than the byte limit.
+    fn excerpt_at(
+        &self,
+        at: (&FolderPath, &CommitHash),
+        path: &RelativePath,
+        range: (u32, u32),
+        limits: (u32, u64),
+    ) -> Result<Excerpt, CodedError>;
+}
+
 /// Where a project can be read: its code, and the folder of its project files.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourceRoot {
