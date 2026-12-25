@@ -125,6 +125,18 @@ fn the_naming_rules_of_the_newest_snapshot_are_read_back() {
 }
 
 #[test]
+fn the_version_of_the_newest_scan_is_read_back() {
+    let store = store(3);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    assert_eq!(store.latest_program_version(PROJECT).unwrap(), None);
+    store.persist(data(header(10, ScanMode::Full))).unwrap();
+    assert_eq!(
+        store.latest_program_version(PROJECT).unwrap().as_deref(),
+        Some(env!("CARGO_PKG_VERSION"))
+    );
+}
+
+#[test]
 fn persisting_for_an_unknown_project_fails_and_writes_nothing() {
     let store = store(3);
     let error = store.persist(data(header(10, ScanMode::Full))).unwrap_err();

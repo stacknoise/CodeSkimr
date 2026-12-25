@@ -92,6 +92,7 @@ error-RES-602 = The compilation database of the project (compile_commands.json) 
 error-IDX-301 = A read model is out of date and is being rebuilt.
 error-STO-301 = Applying a database migration failed.
 error-STO-302 = A concurrent write conflicted. The operation can be retried.
+error-STO-303 = The newest scan of this project was made by a newer version of the program. This older version does not write over it. Start the newer version, or scan with a separate data folder.
 error-STO-501 = Not enough disk space to save the snapshot.
 error-STO-502 = Not enough free disk space to shrink the project file. The file is unchanged.
 error-STO-601 = The database reported an error.

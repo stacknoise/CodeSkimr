@@ -91,6 +91,7 @@ export type ErrorCode =
   | "IDX-301"
   | "STO-301"
   | "STO-302"
+  | "STO-303"
   | "STO-501"
   | "STO-502"
   | "STO-601"
@@ -309,6 +310,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "IDX-301": { id: "IDX-301", name: "read_model_stale", group: "IDX", class: "conflict", severity: "info", retryable: false, description: "A read model is older than the current snapshot and is being rebuilt.", since: "0.1.0", deprecated: true, messageKey: "error-IDX-301" },
   "STO-301": { id: "STO-301", name: "schema_migration_failed", group: "STO", class: "conflict", severity: "error", retryable: false, description: "Applying a database migration failed.", since: "0.1.0", deprecated: false, messageKey: "error-STO-301" },
   "STO-302": { id: "STO-302", name: "transaction_conflict", group: "STO", class: "conflict", severity: "error", retryable: true, description: "A concurrent write conflicted; the operation can be retried.", since: "0.1.0", deprecated: false, messageKey: "error-STO-302" },
+  "STO-303": { id: "STO-303", name: "snapshot_written_by_newer_version", group: "STO", class: "conflict", severity: "error", retryable: false, description: "The newest scan of the project was made by a newer version of the program; an older version does not write over it.", since: "2.0.0", deprecated: false, messageKey: "error-STO-303" },
   "STO-501": { id: "STO-501", name: "disk_full", group: "STO", class: "limit", severity: "error", retryable: false, description: "Not enough disk space to persist the snapshot.", since: "0.1.0", deprecated: false, messageKey: "error-STO-501" },
   "STO-502": { id: "STO-502", name: "not_enough_space_to_compact", group: "STO", class: "limit", severity: "error", retryable: false, description: "Not enough free disk space to shrink the project file; the file is unchanged.", since: "1.1.0", deprecated: false, messageKey: "error-STO-502" },
   "STO-601": { id: "STO-601", name: "database_failed", group: "STO", class: "external", severity: "error", retryable: false, description: "The database reported an error that is not covered by a more specific code.", since: "0.1.0", deprecated: false, messageKey: "error-STO-601" },

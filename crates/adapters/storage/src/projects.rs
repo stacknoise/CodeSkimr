@@ -563,6 +563,21 @@ fn load_latest_files(conn: &Connection, project: ProjectId) -> StorageResult<Vec
     Ok(files)
 }
 
+impl ProjectDb {
+    /// The one optional text a query reads for the newest scan of a project.
+    fn latest_text(&self, query: &str, id: ProjectId) -> Result<Option<String>, CodedError> {
+        self.read_latest(|conn| {
+            conn.query_row(query, params![column_int(id.get())?], |row| {
+                row.get::<_, Option<String>>(0)
+            })
+            .optional()
+            .map(Option::flatten)
+            .map_err(StorageError::from)
+        })
+        .map_err(CodedError::from)
+    }
+}
+
 impl ProjectRepository for ProjectDb {
     fn project_for_removal(&self, id: ProjectId) -> Result<Project, CodedError> {
         self.read(|conn| load_project_any(conn, id))
@@ -664,16 +679,10 @@ impl ProjectRepository for ProjectDb {
     }
 
     fn latest_naming_rules(&self, id: ProjectId) -> Result<Option<String>, CodedError> {
-        self.read_latest(|conn| {
-            conn.query_row(
-                sql::SNAPSHOT_NAMING_LATEST,
-                params![column_int(id.get())?],
-                |row| row.get::<_, Option<String>>(0),
-            )
-            .optional()
-            .map(Option::flatten)
-            .map_err(StorageError::from)
-        })
-        .map_err(CodedError::from)
+        self.latest_text(sql::SNAPSHOT_NAMING_LATEST, id)
+    }
+
+    fn latest_program_version(&self, id: ProjectId) -> Result<Option<String>, CodedError> {
+        self.latest_text(sql::SCAN_LOG_LATEST_VERSION, id)
     }
 }

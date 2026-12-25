@@ -88,6 +88,7 @@ impl ProjectRepository for SqliteStore {
         fn latest_state(&self, id: ProjectId) -> Result<PreviousState, CodedError>;
         fn latest_head(&self, id: ProjectId) -> Result<PreviousState, CodedError>;
         fn latest_naming_rules(&self, id: ProjectId) -> Result<Option<String>, CodedError>;
+        fn latest_program_version(&self, id: ProjectId) -> Result<Option<String>, CodedError>;
     }
 
     fn project_for_removal(&self, id: ProjectId) -> Result<Project, CodedError> {

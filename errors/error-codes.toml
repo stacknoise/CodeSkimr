@@ -821,6 +821,14 @@ description = "A concurrent write conflicted; the operation can be retried."
 since = "0.1.0"
 
 [[codes]]
+id = "STO-303"
+name = "snapshot_written_by_newer_version"
+severity = "error"
+retryable = false
+description = "The newest scan of the project was made by a newer version of the program; an older version does not write over it."
+since = "2.0.0"
+
+[[codes]]
 id = "STO-501"
 name = "disk_full"
 severity = "error"
