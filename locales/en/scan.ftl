@@ -290,6 +290,7 @@ release-column-created = Created
 release-column-origin = Origin
 release-column-scope = Scope
 release-origin-tag = Tag { $tag } · { $commit }
+release-origin-no-tag = { $commit } · without Git tag
 release-scope-files = { $count ->
     [one] { NUMBER($count) } file
    *[other] { NUMBER($count) } files
