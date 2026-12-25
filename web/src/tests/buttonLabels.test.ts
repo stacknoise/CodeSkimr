@@ -14,6 +14,10 @@ const MESSAGE = /^([a-z][a-z0-9-]*) = (.*)$/;
 
 /** The texts of buttons (the action and the busy label of the button). Design rule 13: no ellipsis. */
 const BUTTON_KEYS = [
+  "change-review-delete",
+  "change-review-later",
+  "change-review-later-undo",
+  "change-review-start",
   "conventions-baseline-update",
   "conventions-baseline-writing",
   "conventions-dialog-saving",

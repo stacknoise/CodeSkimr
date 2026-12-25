@@ -11,16 +11,27 @@ export const COMMAND = {
   metrics: "scans.metrics",
   metricsMarkdown: "scans.metrics_markdown",
   locate: "explorer.locate",
+  reviewList: "review.list",
+  reviewGet: "review.get",
+  reviewCreate: "review.create",
+  reviewSetState: "review.set_state",
+  reviewDelete: "review.delete",
 } as const;
 
 /** The two views of the screen (ADR 0097). */
-export const TAB = { impact: "impact", compare: "compare", metrics: "metrics" } as const;
+export const TAB = {
+  impact: "impact",
+  compare: "compare",
+  metrics: "metrics",
+  review: "review",
+} as const;
 
 /** The tabs in their order, with their texts. */
 export const TABS = [
   { id: TAB.impact, label: I18N_KEYS.CHANGE_VIEW_TAB_IMPACT },
   { id: TAB.compare, label: I18N_KEYS.CHANGE_VIEW_TAB_COMPARE },
   { id: TAB.metrics, label: I18N_KEYS.CHANGE_VIEW_TAB_METRICS },
+  { id: TAB.review, label: I18N_KEYS.CHANGE_REVIEW_TAB },
 ] as const;
 
 /** Start of the ids of the tab buttons, and the id of the panel they control. */
@@ -410,3 +421,8 @@ export const SCROLL_KEY = { symbols: "symbols", compare: "compare" } as const;
 
 /** The two choices of the filter of the usages list: the places still open and all. */
 export const OPEN_FILTER = { open: "open", all: "all" } as const;
+
+/** The most characters of a name of a review (the field of the new review). */
+export const REVIEW_NAME_MAX = 80;
+/** The percentage of a whole. */
+export const PERCENT = 100;

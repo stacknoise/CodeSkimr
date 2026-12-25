@@ -1,0 +1,83 @@
+import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
+import { beforeEach, describe, expect, it } from "vitest";
+import { answer, callsOf, fetchMock, serve, useServerSession } from "../../tests/commands";
+import { resetReview } from "./review";
+import { ReviewTab } from "./ReviewTab";
+
+useServerSession();
+
+const ITEM = {
+  item: "symbol",
+  kind: "method",
+  name: "Shop.Cart.Pay",
+  parameters: ["int count"],
+  state: "open",
+  freshness: "current",
+  checked_at: null,
+  note: null,
+};
+
+function review(items: unknown[], checked = 0) {
+  return {
+    id: 4,
+    name: "Checkout rework",
+    base: 1,
+    targets: [2],
+    created: 1,
+    updated: 1,
+    progress: { total: items.length, checked, later: 0, changed_again: 0 },
+    compared_with: 2,
+    items,
+  };
+}
+
+beforeEach(() => resetReview());
+
+describe("the view Review", () => {
+  it("says so when there is no review and starts one with the name", async () => {
+    serve({
+      "review.list": () => answer({ reviews: [] }),
+      "review.create": () => answer(review([ITEM])),
+    });
+    render(() => <ReviewTab project={1} />);
+    expect(await screen.findByText(/No review of this change yet/)).toBeTruthy();
+    const start = screen.getByRole("button", { name: "Start review" }) as HTMLButtonElement;
+    expect(start.disabled).toBe(true);
+    fireEvent.input(screen.getByLabelText("Name of the new review"), {
+      target: { value: "Checkout rework" },
+    });
+    fireEvent.click(start);
+    await waitFor(() => expect(callsOf("review.create")).toHaveLength(1));
+    expect(callsOf("review.create")[0]).toMatchObject({ project: 1, name: "Checkout rework" });
+  });
+
+  it("lists the items, ticks one and asks the server to hold the state", async () => {
+    serve({
+      "review.list": () => answer({ reviews: [review([ITEM])] }),
+      "review.get": () => answer(review([ITEM])),
+      "review.set_state": () => answer({ review: 4, item: { ...ITEM, state: "checked" } }),
+    });
+    render(() => <ReviewTab project={1} />);
+    expect(await screen.findByText("Shop.Cart.Pay")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Check Shop.Cart.Pay"));
+    await waitFor(() => expect(callsOf("review.set_state")).toHaveLength(1));
+    expect(callsOf("review.set_state")[0]).toMatchObject({
+      project: 1,
+      review: 4,
+      state: "checked",
+      name: "Shop.Cart.Pay",
+    });
+    expect(fetchMock).toHaveBeenCalled();
+  });
+
+  it("marks an item that changed again after it was checked", async () => {
+    const again = { ...ITEM, state: "checked", freshness: "content" };
+    serve({
+      "review.list": () => answer({ reviews: [review([again], 1)] }),
+      "review.get": () => answer(review([again], 1)),
+    });
+    render(() => <ReviewTab project={1} />);
+    expect(await screen.findByText("changed again")).toBeTruthy();
+    expect((screen.getByLabelText("Check Shop.Cart.Pay") as HTMLInputElement).checked).toBe(false);
+  });
+});

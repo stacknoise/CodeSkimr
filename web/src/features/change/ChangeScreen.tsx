@@ -61,6 +61,7 @@ import {
 import { changeFilter } from "./filter";
 import { ImpactTab } from "./ImpactTab";
 import { MetricsTab } from "./MetricsTab";
+import { ReviewTab } from "./ReviewTab";
 import { Selectors } from "./Selectors";
 import styles from "./ChangeScreen.module.css";
 
@@ -134,6 +135,9 @@ function Views(props: { project: number }) {
         </Match>
         <Match when={changeTab() === TAB.metrics}>
           <MetricsTab project={props.project} answer={changeAnswer()} />
+        </Match>
+        <Match when={changeTab() === TAB.review}>
+          <ReviewTab project={props.project} />
         </Match>
       </Switch>
     </div>

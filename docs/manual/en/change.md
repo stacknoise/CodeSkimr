@@ -171,6 +171,17 @@ The button "Copy as Markdown" copies the lists as text for a comment on a pull r
 
 The method `PriceCalculator.Total` stands in the list of objects that got worse: the complexity went from 8 to 14, with the mark "past the limit". A click on the name opens it in the explorer, and you see which new branch was added.
 
+## Review
+
+The tab "Review" helps a person look through a change step by step (ADR 0291). Give a review a name and press "Start review": every symbol that the difference of the picked snapshots changes, adds or removes becomes an item, the ones that need the most attention first (high, then medium, then routine).
+
+- The tick before an item says "I have looked at this". It holds until the symbol changes again: then the item shows "changed again" and has to be ticked once more. A change of the content and a change of the signature are told apart.
+- "Later" puts an item off. "Not later" takes it back.
+- The list shows "Open and changed again" at first; the choice above it also offers all items, the ones put off and the checked ones. The search field narrows the list by name.
+- The figures above the list show how many items are checked, how many changed again and how many are put off.
+- A review is read against the newest snapshot, so a rescan updates it without a button. A review belongs to the project; it is deleted with "Delete review". Agents read the same review with the MCP tool `get_review`.
+- A person who may only read can see reviews but not start, tick or delete them.
+
 ## Names, path and the jump to the explorer
 
 If the two snapshots used different naming rules, the page reports CMP-301. To cure it, start a full scan on the tab "Scan" of the project, which reads the whole project again; then repeat the comparison.
