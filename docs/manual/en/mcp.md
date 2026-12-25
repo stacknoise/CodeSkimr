@@ -63,10 +63,12 @@ For the agent's work, add the **folder**, not the Git address ([Folder or Git](p
 |          | stdio (recommended)                          | HTTP at `/mcp`                                                                           |
 | -------- | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | Start    | the agent starts `codeskimr mcp` itself      | the running app (`codeskimr serve`) answers at `http://127.0.0.1:7421/mcp`               |
-| Projects | one project per entry, no `project` argument | all projects; **every call names its project** (`project` argument, otherwise `MCP-101`) |
+| Projects | one project per entry, no `project` argument | `/mcp/<project id>`: that one project, no `project` argument needed; plain `/mcp`: every call names its project (otherwise `MCP-101`) |
 | Access   | the agent runs as you                        | every request needs the installation token as `Authorization: Bearer <token>`            |
 
 With stdio nothing but the protocol is written to standard output; errors go to standard error. HTTP answers are JSON and no session is kept; `Host` and `Origin` are checked first. The project ids are the ones of the project list.
+
+On the address of a project (`http://127.0.0.1:7421/mcp/<project id>`) the tool list is the one of that project and a call that names another project is refused (`MCP-101`). Plain `/mcp` offers reading and checking tools only, never a writing tool; a writing tool is offered only on the address of a project that switched it on.
 
 The token is meant for HTTP clients that send it themselves. Agents that are started from a configuration file use stdio.
 

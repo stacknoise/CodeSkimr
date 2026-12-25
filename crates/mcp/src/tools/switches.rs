@@ -24,24 +24,26 @@ pub(crate) fn nothing_but_the_rules() -> BTreeSet<&'static str> {
 }
 
 impl Tools {
-    /// The tools that are off for the project a call names, or for the project of the server if
-    /// it names none. A server without an own project never offers a writing tool: the freedom
+    /// The tools that are off for the project a call names, or for the project of the server or of
+    /// the address (`bound`) if it names none. A server without an own project and without an
+    /// address that names one never offers a writing tool: the freedom
     /// to write belongs to one project (ADR 0295). A switch that cannot be read counts as off.
     /// With `with_older` the older switches of the writing tools hold their tools off too (for the
     /// list); a call still answers with the code of such a switch.
     pub(crate) fn tools_off_for(
         &self,
-        named: Option<u64>,
+        (named, bound): (Option<u64>, Option<u64>),
         with_older: bool,
     ) -> BTreeSet<&'static str> {
-        let project = named.map(ProjectId::new).or(self.default_project);
-        self.try_tools_off(project, with_older)
+        let project = named.or(bound).map(ProjectId::new).or(self.default_project);
+        let owned = self.default_project.is_some() || bound.is_some();
+        self.try_tools_off((project, owned), with_older)
             .unwrap_or_else(nothing_but_the_rules)
     }
 
     fn try_tools_off(
         &self,
-        project: Option<ProjectId>,
+        (project, owned): (Option<ProjectId>, bool),
         with_older: bool,
     ) -> Option<BTreeSet<&'static str>> {
         let app = self.tool_switches.app_switches().ok()?;
@@ -67,7 +69,7 @@ impl Tools {
             held_off: &held_off,
         };
         let mut off = tools_off(GROUPED_TOOLS, &inputs);
-        if self.default_project.is_none() {
+        if !owned {
             off.extend(
                 GROUPED_TOOLS
                     .iter()

@@ -12,7 +12,7 @@ use axum::response::{IntoResponse, Response};
 use codeskimr_application::access;
 use codeskimr_application::registry::{CommandDescriptor, UiProof, UiProven};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::Permission;
+use codeskimr_domain::{Permission, ProjectId};
 use codeskimr_shared::MEDIA_JSON;
 use http_body_util::LengthLimitError;
 use serde::de::DeserializeOwned;
@@ -226,6 +226,20 @@ pub async fn not_found(State(app): State<AppState>, method: Method, uri: Uri) ->
         (Some(assets), true, false) => assets.get(path).await,
         _ => Failure::code(ErrorCode::CommandNotFound).into_response(),
     }
+}
+
+/// The project of the address `/mcp/<project>`: its id goes to the MCP service in the extensions
+/// of the request; an address whose last part is no id is an unknown path (ADR 0295).
+pub async fn mcp_project(
+    Path(project): Path<String>,
+    mut request: Request,
+    next: Next,
+) -> Response {
+    let Ok(id) = project.parse::<u64>() else {
+        return Failure::code(ErrorCode::CommandNotFound).into_response();
+    };
+    request.extensions_mut().insert(ProjectId::new(id));
+    next.run(request).await
 }
 
 /// A known path with a method it does not offer.

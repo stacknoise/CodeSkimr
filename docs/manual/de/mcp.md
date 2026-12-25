@@ -63,10 +63,12 @@ Binden Sie für die Arbeit des Agenten den **Ordner** ein, nicht die Git-Adresse
 |          | stdio (empfohlen)                               | HTTP unter `/mcp`                                                                        |
 | -------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | Start    | der Agent startet `codeskimr mcp` selbst        | die laufende App (`codeskimr serve`) antwortet unter `http://127.0.0.1:7421/mcp`         |
-| Projekte | ein Projekt je Eintrag, kein Argument `project` | alle Projekte; **jeder Aufruf nennt sein Projekt** (Argument `project`, sonst `MCP-101`) |
+| Projekte | ein Projekt je Eintrag, kein Argument `project` | `/mcp/<Projekt-ID>`: genau dieses Projekt, kein Argument `project` nötig; reines `/mcp`: jeder Aufruf nennt sein Projekt (sonst `MCP-101`) |
 | Zugriff  | der Agent läuft als Sie                         | jede Anfrage braucht das Installations-Token als `Authorization: Bearer <Token>`         |
 
 Bei stdio steht auf der Standardausgabe nichts außer dem Protokoll; Fehler gehen auf die Standardfehlerausgabe. HTTP-Antworten sind JSON, es wird keine Sitzung gehalten; `Host` und `Origin` werden zuerst geprüft. Die Projekt-IDs sind die der Projektliste.
+
+Unter der Adresse eines Projekts (`http://127.0.0.1:7421/mcp/<Projekt-ID>`) ist die Werkzeugliste die dieses Projekts, und ein Aufruf, der ein anderes Projekt nennt, wird abgelehnt (`MCP-101`). Das reine `/mcp` bietet nur lesende und prüfende Werkzeuge an, nie ein schreibendes; ein schreibendes Werkzeug gibt es nur unter der Adresse eines Projekts, das es eingeschaltet hat.
 
 Das Token ist für HTTP-Clients gedacht, die es selbst senden. Agenten, die über eine Konfigurationsdatei gestartet werden, nutzen stdio.
 
