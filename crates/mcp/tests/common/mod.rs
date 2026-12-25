@@ -2424,6 +2424,40 @@ fn added_method(id: u64, name: &str, path: &str) -> codeskimr_domain::SymbolFact
     fact
 }
 
+/// An added symbol with the level and the reasons the comparison gave it.
+fn risked(
+    symbol: codeskimr_domain::SymbolFact,
+    (level, reasons): (
+        codeskimr_domain::RiskLevel,
+        Vec<codeskimr_domain::RiskReason>,
+    ),
+) -> codeskimr_application::compare::RiskedSymbol {
+    codeskimr_application::compare::RiskedSymbol {
+        symbol,
+        cause: codeskimr_application::compare::RiskCause::Added,
+        usages_read: true,
+        assessment: codeskimr_domain::RiskAssessment { level, reasons },
+    }
+}
+
+/// The levels of the two added symbols: the method needs a closer look, the constructor not.
+fn changed_risk() -> Vec<codeskimr_application::compare::RiskedSymbol> {
+    use codeskimr_domain::{RiskLevel, RiskReason};
+    vec![
+        risked(
+            added_method(10, "App.Domain.Order.Place", "Reports/A.cs"),
+            (
+                RiskLevel::Medium,
+                vec![RiskReason::Complexity, RiskReason::Hotspot],
+            ),
+        ),
+        risked(
+            added_method(9, "App.Domain.Wallet.Wallet", "src/wallet.cs"),
+            (RiskLevel::Routine, Vec::new()),
+        ),
+    ]
+}
+
 impl codeskimr_application::compare::ScanDiffs for FakeChangedDiffs {
     fn compare(
         &self,
@@ -2454,7 +2488,7 @@ impl codeskimr_application::compare::ScanDiffs for FakeChangedDiffs {
                 content_usages: std::collections::HashMap::new(),
             }),
             in_between: std::collections::BTreeMap::new(),
-            risk: Vec::new(),
+            risk: changed_risk(),
         })
     }
 

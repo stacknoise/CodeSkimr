@@ -12,6 +12,7 @@ use codeskimr_domain::{Principal, SymbolId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::verify_attention::{Attention, RiskView};
 use super::{RefreshReport, Scope, SnapshotInfo, Tools, to_json, truncation_notice};
 use crate::args::{ConventionsArgs, DiffArgs, RulesArgs, VerifyArgs};
 use crate::consts::{
@@ -122,6 +123,8 @@ struct DiffView {
     impact: ListView<ImpactView>,
     #[serde(default)]
     is_cut: bool,
+    #[serde(default)]
+    risk: Vec<RiskView>,
 }
 
 impl DiffView {
@@ -317,6 +320,8 @@ struct Answer {
     rules: Option<RulesPart>,
     conventions: Option<ConventionsPart>,
     tests: Option<TestsPart>,
+    /// The levels of attention of the listed symbols and the ones to look at first (ADR 0291).
+    attention: Option<Attention>,
     /// Why there is no comparison, if there is none.
     unavailable: Option<CodeReport>,
     note: &'static str,
@@ -616,6 +621,7 @@ impl Tools {
             rules: None,
             conventions: None,
             tests: None,
+            attention: None,
             unavailable: None,
             note: VERIFY_NOTE,
             notice: None,
@@ -655,6 +661,7 @@ impl Tools {
             rules,
             conventions,
             tests,
+            attention: Attention::of(&view.risk, run.limit),
             notice: cut.then(|| cut_notice(run.limit, open_total)),
             ..Self::unchecked(snapshot)
         }

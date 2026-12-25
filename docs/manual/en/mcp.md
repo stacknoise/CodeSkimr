@@ -84,7 +84,7 @@ You do not name tools. Ask in plain words; the agent picks the tool.
 | "Which tests reach `Submit`, and which code has no test?" | `find_tests`                          | the tests that reach a symbol, or the code that no test reaches; not line coverage            |
 | "Does my change break an architecture rule?"              | `check_rules`, `get_dependencies`     | the violations down to the place in the code                                                  |
 | "What did the last two snapshots change?"                 | `list_snapshots`, `impact_of_diff`    | removed or changed symbols with their direct usages as a checklist                            |
-| "Is my change complete?"                                  | `verify_change`                       | one checklist: usages not adapted, new rule violations, findings, tests that reach the change |
+| "Is my change complete?"                                  | `verify_change`                       | one checklist: usages not adapted, new rule violations, findings, tests that reach the change and which changed symbols need a closer look |
 | "What would renaming `Submit` to `Send` hit?"             | `preview_rename`                      | places that use it, name clashes and lines with the old name; nothing is changed              |
 | "What must I know before I touch the billing module?"     | `get_instructions`, `get_context`     | the written instructions for that place and everything about the symbol                       |
 

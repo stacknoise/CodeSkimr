@@ -155,3 +155,24 @@ fn a_reading_principal_is_needed() {
     let error = tools().verify_change(&nobody, &args()).unwrap_err();
     assert_eq!(error.code(), ErrorCode::PermissionDenied);
 }
+
+#[test]
+fn the_symbols_that_are_not_routine_are_named_with_their_reasons() {
+    let verifying = tools_verifying(Arc::new(changed(false)), Arc::default(), Arc::default());
+    let answer = verifying.verify_change(&owner(), &args()).unwrap();
+    let attention = &answer["attention"];
+    assert_eq!(
+        (
+            attention["high"].clone(),
+            attention["medium"].clone(),
+            attention["routine"].clone()
+        ),
+        (0.into(), 1.into(), 1.into())
+    );
+    let first = &attention["look_first"];
+    assert_eq!(first.as_array().unwrap().len(), 1);
+    assert_eq!(first[0]["qualified_name"], "App.Domain.Order.Place");
+    assert_eq!(first[0]["level"], "medium");
+    assert_eq!(first[0]["reasons"][0]["reason"], "complexity");
+    assert_eq!(first[0]["reasons"][1]["reason"], "hotspot");
+}
