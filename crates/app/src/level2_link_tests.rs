@@ -76,6 +76,7 @@ mod cases {
             symbol_kinds: &[],
             separator: "",
             library_root: "",
+            names_after_file: false,
             max_created_symbols: 0,
             import_sites: &[],
             workspace: None,

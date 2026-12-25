@@ -43,6 +43,9 @@ pub struct ImportRequest<'a> {
     /// The file name of the root that wins when a module symbol has several files and the folders
     /// do not decide (ADR 0061); empty if the pack names none.
     pub library_root: &'a str,
+    /// Whether the pack names symbols after the path of their file, so that holders that repeat the
+    /// path of the file are no namespace (issue #2247).
+    pub names_after_file: bool,
     /// Most symbols the import may create; an index that wants more fails as a whole.
     pub max_created_symbols: usize,
     /// Where level 1 read the name in an import statement (file and range of the name, a dotted
