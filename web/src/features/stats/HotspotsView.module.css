@@ -12,13 +12,11 @@
 }
 
 .label {
-    color: var(--muted);
-    font-size: 12px;
+    composes: label from "./Tab.module.css";
 }
 
 .subtitle {
-    margin: 0;
-    color: var(--muted);
+    composes: subtitle from "./Tab.module.css";
 }
 
 .split {
@@ -104,13 +102,11 @@
 }
 
 .empty {
-    margin: 0;
-    padding: var(--space-16);
-    color: var(--muted);
+    composes: empty from "./Tab.module.css";
 }
 
 .table {
-    width: 100%;
+    composes: table from "./Tab.module.css";
 }
 
 .table td {
@@ -131,7 +127,7 @@
 }
 
 .num {
-    font: 12px var(--font-mono);
+    composes: num from "./Tab.module.css";
 }
 
 .rank {
@@ -167,10 +163,7 @@
 }
 
 .note {
-    margin: 0;
-    color: var(--muted);
-    font-size: 12px;
-    line-height: 1.45;
+    composes: note from "./Tab.module.css";
 }
 
 .series {

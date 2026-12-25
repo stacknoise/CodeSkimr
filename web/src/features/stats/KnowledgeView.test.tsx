@@ -1,6 +1,7 @@
-import { fireEvent, screen } from "@solidjs/testing-library";
-import { describe, expect, it } from "vitest";
+import { fireEvent, screen, waitFor } from "@solidjs/testing-library";
+import { afterEach, describe, expect, it } from "vitest";
 import { answer, fetchMock, openStatsTab, useStatsSession } from "../../tests/statsKit";
+import { refreshJobs, resetJobs, type JobInfo } from "../scan/jobs";
 import { busTone } from "./KnowledgeView";
 import { barParts } from "./knowledge";
 import type { KnowledgeAnswer, KnowledgeModule } from "./types";
@@ -88,6 +89,57 @@ describe("the tab Knowledge distribution (ADR 0263, package 5)", () => {
     await openKnowledge({ ...READY, enabled: false, state: "none", modules: [] });
     expect(await screen.findByText(/switched off/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Open settings" })).toBeTruthy();
+  });
+});
+
+function reading(status: string): JobInfo {
+  return {
+    id: "s1",
+    kind: "git_knowledge",
+    project: 1,
+    origin: "browser",
+    mode: null,
+    status,
+    stage: null,
+    language: null,
+    done: 1,
+    total: 2,
+    stage_elapsed_ms: 0,
+    started_ms: 0,
+    updated_ms: 0,
+    ended_ms: null,
+    code: null,
+    snapshot: null,
+    cancelable: true,
+  };
+}
+
+function loads(): number {
+  return fetchMock.mock.calls.filter(([path]) => path === "/api/v1/commands/git_history.knowledge")
+    .length;
+}
+
+describe("the reading of the knowledge distribution as a background process", () => {
+  afterEach(resetJobs);
+
+  it("greys the button while it runs and loads the answer again when it ends", async () => {
+    let jobs: JobInfo[] = [];
+    await openStatsTab(/Knowledge distribution/, {
+      "git_history.knowledge": () => answer(READY),
+      "jobs.list": () => answer({ jobs }),
+    });
+    await screen.findByRole("table", { name: "Knowledge distribution per module" });
+    const before = loads();
+    jobs = [reading("running")];
+    await refreshJobs();
+    const busy = await screen.findByRole("button", { name: "Reading in progress" });
+    expect((busy as HTMLButtonElement).disabled).toBe(true);
+    await waitFor(() => expect(loads()).toBeGreaterThan(before));
+    const running = loads();
+    jobs = [reading("finished")];
+    await refreshJobs();
+    await waitFor(() => expect(loads()).toBeGreaterThan(running));
+    expect(await screen.findByRole("button", { name: "Read again" })).toBeTruthy();
   });
 });
 

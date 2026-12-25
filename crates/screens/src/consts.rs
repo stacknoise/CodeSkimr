@@ -57,6 +57,9 @@ pub const GIT_HISTORY_BLAME_DESCRIPTION: &str = i18n::COMMAND_GIT_HISTORY_BLAME_
 pub const GIT_BLAME_FAILURES_KEPT: usize = 1_000;
 /// How many requests may wait for their turn to blame; more are answered `busy`.
 pub const GIT_BLAME_WAITING_MAX: usize = 8;
+/// How long the job that reads the knowledge distribution waits before it asks again while an
+/// interactive blame waits for its turn, in milliseconds.
+pub const GIT_BLAME_YIELD_MILLIS: u64 = 20;
 /// The figure of a share that is all of the lines.
 pub const PERCENT: u32 = 100;
 /// The most symbols `git_history.symbols` sums up in one call; the rest is left out.
