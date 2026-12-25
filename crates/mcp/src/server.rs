@@ -1,5 +1,6 @@
 //! The protocol layer: lists the tools and runs them for `rmcp`.
 
+use std::collections::BTreeMap;
 use std::future::Future;
 use std::sync::Arc;
 
@@ -424,6 +425,22 @@ pub fn tool_overview(messages: &Messages) -> Result<ToolOverview, CodedError> {
         names: tools.iter().map(|tool| tool.name.to_string()).collect(),
         list_bytes,
     })
+}
+
+/// The bytes of each tool in the list as JSON, by name, with the texts of the program. They are what
+/// a tool adds to the list an agent reads once per session.
+///
+/// # Errors
+/// `I18N-201` if the texts cannot be loaded or one of the tool list is missing.
+pub fn tool_sizes_standard() -> Result<BTreeMap<String, u64>, CodedError> {
+    let tools = definitions(&Messages::load().map_err(CodedError::caused_by)?)?;
+    Ok(tools
+        .iter()
+        .map(|tool| {
+            let bytes = serde_json::to_string(tool).map_or(0, |text| text.len() as u64);
+            (tool.name.to_string(), bytes)
+        })
+        .collect())
 }
 
 impl McpServer {

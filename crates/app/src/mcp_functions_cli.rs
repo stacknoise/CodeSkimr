@@ -97,7 +97,7 @@ pub fn run_mcp_functions(
     }
     let store = open_store(around.locations, &config)?;
     let mut registry = Registry::new();
-    codeskimr_screens::register_mcp_tools(&mut registry, tool_ports(&store, around.locations))?;
+    codeskimr_screens::register_mcp_tools(&mut registry, tool_ports(&store, around.locations)?)?;
     let who = principal::resolve();
     let Some(folder) = args.project.as_deref() else {
         let answer = registry.execute::<McpToolsAppGet>(&who, ())?;

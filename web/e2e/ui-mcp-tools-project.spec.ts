@@ -19,6 +19,7 @@ for (const theme of THEMES) {
       await expect(page.getByRole("switch", { name: "check_rules" })).not.toBeChecked();
       await page.getByRole("switch", { name: "sync_explanations" }).click();
       await expect(page.getByText("Older switch off")).toBeVisible();
+      await expect(page.getByText(/Together \d+ tools, about [\d,.\s]+ characters/)).toBeVisible();
       // The app switches a tool off: the project sees it locked.
       await page.getByRole("button", { name: "Open the settings of the app" }).click();
       await page.getByRole("switch", { name: "rescan" }).click();
@@ -27,6 +28,11 @@ for (const theme of THEMES) {
       await expect(page.getByRole("switch", { name: "rescan" })).toBeDisabled();
       await expect(page.getByRole("switch", { name: "rescan" })).not.toBeChecked();
       await shot(page, SHOTS, `ui-mcp-tools-project-${theme}`, info);
+      // The list an agent gets, as the preview shows it.
+      await page
+        .getByRole("heading", { name: /The tool list that an agent gets/ })
+        .scrollIntoViewIfNeeded();
+      await shot(page, SHOTS, `ui-mcp-tools-preview-${theme}`, info);
       // Back to the values of the app.
       await page.getByRole("button", { name: "Reset to the values of the app" }).click();
       await expect(page.getByRole("switch", { name: "check_rules" })).toBeChecked();

@@ -254,6 +254,10 @@ In den Einstellungen eines Projekts zeigt der Reiter **MCP** dieselben Gruppen u
 
 ![Der Reiter MCP in den Einstellungen eines Projekts](../../screenshots/mcp-tools/ui-mcp-tools-project-petrol.png)
 
+Unter den Schaltern zeigt eine Liste die Werkzeugliste, die ein Agent bekommt: eine Zeile je Gruppe (an, teilweise, aus wegen der App, aus wegen des Projekts), die Zahl der Werkzeuge und etwa wie viele Zeichen die Liste hat. Jeder Client liest diese Liste einmal je Sitzung, eine kleinere Liste lässt also mehr Platz für die Arbeit. In den Einstellungen der App zeigt die Liste höchstens das, was ein Projekt bekommen kann.
+
+![Die Werkzeugliste eines Projekts](../../screenshots/mcp-tools/ui-mcp-tools-preview-petrol.png)
+
 Die schreibenden Werkzeuge sind in einem Projekt aus, bis es sie einschaltet. Haben Sie die ältere Einstellung eines solchen Werkzeugs für das Projekt eingeschaltet (Architektur, Anweisungen oder Erklärungen), zählt das als „an“ des Projekts, bis Sie das Werkzeug hier setzen. Ein Werkzeug, das hier an ist, dessen ältere Einstellung aber noch aus ist, trägt den Hinweis „Älterer Schalter aus“ und wird Agenten noch nicht angeboten. Ein Agent sieht die Werkzeuge des Projekts, das er aufruft: mit der Adresse `/mcp/<Projekt>` oder mit `--project`, nie die eines anderen Projekts.
 
 Die Konsole zeigt mit `codeskimr mcp-functions get`, welche Werkzeuge an sind, für die App oder mit `--project` für ein Projekt. Sie liest nur; die Schalter setzt man in der App.

@@ -23,7 +23,7 @@ describe("ToolsPanel", () => {
   it("lists the groups with their tools and how many are on", async () => {
     serve({ "mcp_tools.app_get": () => answer(TOOLS) });
     render(() => <ToolsPanel />);
-    expect(await screen.findByText("Check and scan")).toBeTruthy();
+    expect((await screen.findAllByText("Check and scan")).length).toBe(2);
     expect(screen.getByText("rescan")).toBeTruthy();
     expect(screen.getAllByText("2 of 2 on").length).toBe(2);
   });
@@ -54,7 +54,7 @@ describe("ToolsPanel", () => {
     });
     render(() => <ToolsPanel />);
     fireEvent.click(await screen.findByRole("switch", { name: "Write explanations" }));
-    await screen.findByText("Write explanations");
+    await screen.findAllByText("Write explanations");
     expect(bodyOf("mcp_tools.app_set")).toEqual({ tools: ["sync_explanations"], on: false });
   });
 
@@ -62,7 +62,7 @@ describe("ToolsPanel", () => {
     serve({ "mcp_tools.app_get": () => answer(TOOLS) });
     render(() => <ToolsPanel />);
     // The group of reading starts folded in; its tools show when it is folded out.
-    expect(await screen.findByText("Search and read")).toBeTruthy();
+    expect((await screen.findAllByText("Search and read")).length).toBe(2);
     expect(screen.queryByRole("switch", { name: "get_instructions" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Fold out Search and read" }));
     const rules = await screen.findByRole("switch", { name: "get_instructions" });

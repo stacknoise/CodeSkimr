@@ -51,7 +51,7 @@ fn nobody_sets_a_switch_without_the_proof_of_the_ui() {
 fn ports(fixture: &Fixture) -> McpToolPorts {
     let store =
         Arc::new(SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap());
-    tool_ports(&store, &fixture.locations)
+    tool_ports(&store, &fixture.locations).unwrap()
 }
 
 fn change(ports: &McpToolPorts, tools: &[&str], on: bool) -> Result<McpToolsOut, ErrorCode> {
@@ -234,7 +234,7 @@ fn an_older_switch_that_a_person_set_counts_as_the_own_on_of_the_project() {
     store
         .set_architecture_write(ProjectId::new(project), ArchitectureWrite::Full)
         .unwrap();
-    let ports = tool_ports(&store, &fixture.locations);
+    let ports = tool_ports(&store, &fixture.locations).unwrap();
     let shown = project_view(&ports, project);
     assert!(project_tool(&shown, "edit_architecture").on);
     assert!(!project_tool(&shown, "edit_architecture").older_off);
@@ -259,4 +259,18 @@ fn the_project_commands_need_the_proof_of_the_ui_and_a_known_project() {
     assert_eq!(state_of(&shown, WRITING), Some(false));
     let ports = ports(&fixture);
     assert!(ports.project_shown(ProjectId::new(project + 99)).is_err());
+}
+
+#[test]
+fn every_tool_tells_how_much_it_adds_to_the_list_an_agent_reads() {
+    let fixture = Fixture::installed(None);
+    let shown = ports(&fixture).app_shown().unwrap();
+    let silent: Vec<_> = shown
+        .groups
+        .iter()
+        .flat_map(|group| &group.tools)
+        .filter(|tool| tool.bytes == 0)
+        .map(|tool| tool.name)
+        .collect();
+    assert!(silent.is_empty(), "no size for {silent:?}");
 }

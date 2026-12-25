@@ -5,6 +5,7 @@ import settings from "../settings/SettingsScreen.module.css";
 import { appTools, appToolsFailure, changeAppTools, loadAppTools } from "./store";
 import { FailureNote } from "./FailureNote";
 import { ToolGroups } from "./ToolGroups";
+import { ToolPreview } from "./ToolPreview";
 import styles from "./ToolsPanel.module.css";
 
 /** The tab "Functions" of the MCP settings (ADR 0295, mock 151): which tools agents may use at
@@ -19,10 +20,13 @@ export function ToolsPanel() {
       <FailureNote failure={appToolsFailure()} />
       <Show when={appTools()}>
         {(tools) => (
-          <ToolGroups
-            groups={tools().groups}
-            onChange={(names, on) => void changeAppTools(names, on)}
-          />
+          <>
+            <ToolGroups
+              groups={tools().groups}
+              onChange={(names, on) => void changeAppTools(names, on)}
+            />
+            <ToolPreview groups={tools().groups} title={t(I18N_KEYS.MCP_TOOLS_PREVIEW_APP_TITLE)} />
+          </>
         )}
       </Show>
       <p class={settings.note}>{t(I18N_KEYS.MCP_TOOLS_TIMING)}</p>

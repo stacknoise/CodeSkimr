@@ -254,6 +254,10 @@ In the settings of a project, the tab **MCP** shows the same groups and tools. A
 
 ![The tab MCP in the settings of a project](../../screenshots/mcp-tools/ui-mcp-tools-project-petrol.png)
 
+Below the switches, a list shows the tool list that an agent gets: one row for each group (on, partly, off because of the app, off because of the project), the number of tools and about how many characters the list has. Every client reads this list once per session, so a smaller list leaves more room for the work. In the settings of the app the list shows at most what any project can get.
+
+![The tool list of a project](../../screenshots/mcp-tools/ui-mcp-tools-preview-petrol.png)
+
 The tools that write are off in a project until it switches them on. If you switched on the older setting of such a tool for the project (architecture, instructions or explanations), that counts as the project's "on" until you set the tool here. A tool that is on here but whose older setting is still off carries the note "Older switch off" and is not offered to agents yet. An agent sees the tools of the project it calls: with the address `/mcp/<project>` or with `--project`, never those of another project.
 
 The console shows which tools are on with `codeskimr mcp-functions get`, for the app or, with `--project`, for one project. It only reads; the switches are set in the app.

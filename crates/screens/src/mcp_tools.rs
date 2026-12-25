@@ -2,6 +2,7 @@
 //! use at all on this machine, and which in one project. The app is the upper limit for every
 //! project. Only a person sets a switch, through the UI; the console and agents only read.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use codeskimr_application::error::CodedError;
@@ -30,6 +31,8 @@ pub struct McpToolPorts {
     pub projects: Arc<dyn ProjectRepository>,
     /// The tools with their groups: the table of the MCP crate.
     pub tools: &'static [GroupedTool],
+    /// The bytes each tool adds to the list an agent reads, by name.
+    pub sizes: BTreeMap<String, u64>,
 }
 
 /// One tool in an answer.
@@ -39,6 +42,8 @@ pub struct ToolOut {
     pub name: &'static str,
     /// Whether the switch is on.
     pub on: bool,
+    /// What the tool adds to the list an agent reads, in bytes of JSON.
+    pub bytes: u64,
     /// Whether the app switched the tool off, so that the project cannot change it (project
     /// level only).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -89,7 +94,7 @@ pub struct McpToolsSetIn {
 /// The groups with the tools of `tools`, each with the state `on` gives. A group without a tool
 /// (a feature that has no tool yet) is left out.
 pub(crate) fn groups_of(
-    tools: &[GroupedTool],
+    (tools, sizes): (&[GroupedTool], &BTreeMap<String, u64>),
     state: impl Fn(&GroupedTool) -> ToolState,
 ) -> Vec<GroupOut> {
     ToolGroup::ALL
@@ -105,6 +110,7 @@ pub(crate) fn groups_of(
                     ToolOut {
                         name: tool.name,
                         on: state.on,
+                        bytes: sizes.get(tool.name).copied().unwrap_or_default(),
                         locked: state.locked,
                         older_off: state.older_off,
                     }
@@ -143,7 +149,7 @@ impl McpToolPorts {
         let own: ToolSwitches = self.settings.app_switches()?;
         Ok(McpToolsOut {
             schema: MCP_TOOLS_SCHEMA,
-            groups: groups_of(self.tools, |tool| ToolState {
+            groups: groups_of((self.tools, &self.sizes), |tool| ToolState {
                 on: own.get(tool.name) != Some(&false),
                 ..ToolState::default()
             }),
