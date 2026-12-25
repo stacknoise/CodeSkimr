@@ -171,6 +171,17 @@ Der Knopf „Als Markdown kopieren“ kopiert die Listen als Text für einen Kom
 
 Die Methode `PriceCalculator.Total` steht in der Liste der verschlechterten Objekte: Die Komplexität ging von 8 auf 14, mit der Markierung „Grenze überschritten“. Ein Klick auf den Namen öffnet sie im Explorer, und Sie sehen, welche neue Verzweigung dazukam.
 
+## Prüfung
+
+Der Reiter „Prüfung“ hilft einer Person, eine Änderung Schritt für Schritt durchzusehen. Geben Sie einer Prüfung einen Namen und drücken Sie „Prüfung starten“: Jedes Symbol, das der Unterschied der gewählten Snapshots ändert, hinzufügt oder entfernt, wird zu einem Eintrag; die mit der größten Aufmerksamkeit kommen zuerst (hoch, dann mittel, dann Routine). Ein Eintrag, den es im neuesten Snapshot nicht mehr gibt, zeigt „entfernt“.
+
+- Der Haken vor einem Eintrag sagt „Das habe ich angesehen“. Er hält, bis sich das Symbol wieder ändert: Dann zeigt der Eintrag „wieder geändert“ und muss noch einmal abgehakt werden. Eine Änderung des Inhalts und eine der Signatur werden unterschieden.
+- „Später“ stellt einen Eintrag zurück, „Nicht später“ nimmt das zurück.
+- Die Liste zeigt zuerst „Offen und wieder geändert“; die Auswahl darüber bietet auch alle Einträge, die zurückgestellten und die geprüften. Das Suchfeld engt die Liste nach dem Namen ein.
+- Die Zahlen über der Liste zeigen, wie viele Einträge geprüft sind, wie viele sich wieder geändert haben und wie viele zurückgestellt sind.
+- Eine Prüfung wird gegen den neuesten Snapshot gelesen; ein neuer Scan aktualisiert sie also ohne Knopf. Sie gehört zum Projekt und wird mit „Prüfung löschen“ gelöscht. Agenten lesen dieselbe Prüfung mit dem MCP-Werkzeug `get_review`.
+- Wer nur lesen darf, sieht Prüfungen, kann sie aber weder starten noch abhaken oder löschen.
+
 ## Namen, Pfad und Sprung in den Explorer
 
 Haben die beiden Snapshots unterschiedliche Namensregeln benutzt, meldet die Seite CMP-301. Starten Sie dann im Reiter „Scan“ des Projekts einen Voll-Scan, der das Projekt vollständig neu einliest; danach wiederholen Sie den Vergleich.

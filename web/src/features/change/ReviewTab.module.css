@@ -1,0 +1,35 @@
+.bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-8);
+    margin: var(--space-12) 0;
+}
+
+.name {
+    min-width: 0;
+}
+
+.scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+.check {
+    width: var(--space-32);
+}
+
+.pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+}
+
+.start {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-8);
+    margin-top: var(--space-12);
+}
