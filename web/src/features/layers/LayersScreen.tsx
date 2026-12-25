@@ -40,6 +40,7 @@ import { SuggestDialog } from "./SuggestDialog";
 import type { LayersData } from "./types";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { Button, PrimaryButton } from "../../shared/ui/Button";
+import { OldNamesHint } from "./OldNamesHint";
 import styles from "./LayersScreen.module.css";
 import { cx } from "../../shared/ui/cx";
 import { TextInput } from "../../shared/ui/TextInput";
@@ -204,6 +205,7 @@ function blocked(data: LayersData): string | null {
 function ProjectView(props: { project: number }) {
   return (
     <>
+      <OldNamesHint project={props.project} />
       <LoadFailure failure={layersFailure()} fallback={I18N_KEYS.LAYERS_LOAD_FAILED} />
       <Show when={layersData()}>
         {(data) => (

@@ -16,6 +16,7 @@ use codeskimr_codes::Coded;
 use codeskimr_domain::{
     LanguageId, Permission, ProjectId, ProjectSource, ScanMode, ScanOrigin, Snapshot,
 };
+use codeskimr_storage::SqliteStore;
 use serde::{Deserialize, Serialize};
 
 use super::Context;
@@ -27,6 +28,7 @@ use super::consts::{
 };
 use codeskimr_screens::project_source::{SourceParts, source_parts};
 
+use crate::naming_check::{NamingCheck, ScanAdvice};
 use crate::project_roots::ProjectRoots;
 use crate::running::RunningScans;
 use crate::scan::{BrowserScan, Level2Start, open_on, reopen};
@@ -155,6 +157,8 @@ pub struct ProjectRow {
     /// What the newest scan says about itself: level, channel and what level 2 did per language;
     /// `None` if no scan has stored a report yet.
     pub report: Option<ReportView>,
+    /// The scan that the project needs, if one is due; `None` if none is.
+    pub scan_advice: Option<ScanAdvice>,
 }
 
 fn scan_row(snapshot: &Snapshot) -> ScanRow {
@@ -210,7 +214,7 @@ fn project_row(
     overview: &ProjectOverview,
     (running_in, marked): (Option<&'static str>, bool),
     (tools, report): (Option<ToolsView>, Option<ReportView>),
-    context: &Context,
+    (context, names_are_old): (&Context, bool),
 ) -> ProjectRow {
     ProjectRow {
         id: overview.project.id.get(),
@@ -242,6 +246,8 @@ fn project_row(
         database: overview.database.as_ref().map(database_row),
         tools,
         report,
+        scan_advice: (names_are_old && !marked && !overview.removing)
+            .then_some(ScanAdvice::FullScan),
     }
 }
 
@@ -259,6 +265,7 @@ pub struct ListProjects {
     pub(super) tools: Arc<dyn ProjectToolCheck>,
     pub(super) reports: Arc<dyn ScanReportStore>,
     pub(super) context: Arc<Context>,
+    pub(super) naming: Arc<NamingCheck>,
 }
 
 impl Command for ListProjects {
@@ -291,7 +298,7 @@ impl Command for ListProjects {
                         self.stored_tools(id),
                         ReportView::stored(self.reports.as_ref(), id),
                     ),
-                    &self.context,
+                    (&self.context, self.naming.names_are_old(id)),
                 )
             })
             .collect())
@@ -299,6 +306,20 @@ impl Command for ListProjects {
 }
 
 impl ListProjects {
+    /// The list over `catalog`; it also tells which project needs a full scan.
+    pub(super) fn over(catalog: &Arc<SqliteStore>, context: &Arc<Context>) -> Self {
+        Self {
+            catalog: catalog.clone(),
+            tools: Arc::clone(&context.tools),
+            reports: catalog.clone(),
+            context: Arc::clone(context),
+            naming: Arc::new(NamingCheck::new(
+                &context.locations.languages_dir,
+                catalog.clone(),
+            )),
+        }
+    }
+
     /// The stored tool report of a project; an unreadable one is logged and shown as "not
     /// checked", so one broken project never takes the whole list down.
     fn stored_tools(&self, id: ProjectId) -> Option<ToolsView> {

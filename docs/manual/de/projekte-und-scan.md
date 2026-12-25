@@ -304,6 +304,10 @@ namespaces = ["Shop.Infrastructure", "Shop.Data"]
 
 **Rust:** Die Namen von Rust-Symbolen beginnen mit dem Namen ihres Pakets (Cargo `name`, `-` als `_`) und nicht mit den Ordnern darüber: `packages/domain/src/access.rs` im Paket `shop_domain` liefert `shop_domain::access::Permission`, ein Test in `packages/domain/tests/glob.rs` `shop_domain::tests::glob`. Eine Schicht nennt deshalb die Pakete (`namespaces = ["shop_domain", "shop_application"]`), nicht ihre Ordner. Das Präfix endet an einem Trenner: `shop` besitzt `shop::x`, aber nicht `shop_domain`, jedes Paket muss also genannt sein. Dateien außerhalb jedes Pakets (ohne `Cargo.toml`) behalten die Namen aus ihren Ordnern. **Nach dem Update auf diese Version:** der erste Scan eines Rust-Projekts ist ein vollständiger Scan (die Namensregeln haben sich geändert). Schichten und Regeln, die Ordner nennen (`crates::domain`), besitzen danach nichts mehr und müssen auf die Paketnamen umgeschrieben werden; bis dahin zeigt die Schichtenseite die Namen als „ohne Besitzer“. Anmerkungen und Anweisungen zu Symbolen und Modulen werden beim ersten Scan selbst auf die neuen Namen umgestellt; der gehaltene Zustand der Regeln (`.codeskimr-baseline.toml`) wird beim Beurteilen mit den neuen Namen gelesen, die Datei bleibt unverändert. Ein Vergleich mit einem Snapshot aus der Zeit davor bricht mit `CMP-301` ab.
 
+### Wenn die Namen von einer älteren Version stammen
+
+Nach einem Update kann das Programm Code anders benennen als die Version, die den letzten Scan gemacht hat (zum Beispiel Rust-Code nach dem Namen seines Pakets). Bis zum nächsten Vollscan sind die gespeicherten Namen die alten, deshalb können Schichten und Regeln viele Namen ohne Schicht zeigen. Dann zeigen der Explorer und die Seite „Schichten“ einen Hinweis mit der Schaltfläche „Vollscan starten“. Sie startet einen Vollscan; danach verschwindet der Hinweis. Ein älteres Programm mit demselben Schema scannt ein Projekt nicht, das zuletzt eine neuere Version gescannt hat (Fehler `STO-303`).
+
 ### Schichten in der Oberfläche festlegen
 
 ![Die Seite „Schichten“](../../screenshots/rules-editor/ui-layers-screen-petrol.png)

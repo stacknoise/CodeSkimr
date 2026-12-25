@@ -4,6 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { AgentPanel } from "../agentexplain/AgentPanel";
 import { LayersHint } from "../layers/LayersHint";
+import { OldNamesHint } from "../layers/OldNamesHint";
 import type { Outline } from "./types";
 import styles from "./Overview.module.css";
 
@@ -36,6 +37,7 @@ export function Overview(props: { outline: Outline | null }) {
             })}
           </p>
           <p class={styles.hint}>{t(I18N_KEYS.EXPLORER_OVERVIEW_HINT)}</p>
+          <Show when={activeProject()}>{(project) => <OldNamesHint project={project()} />}</Show>
           <Show when={!hasLayers(outline())}>
             <LayersHint />
           </Show>

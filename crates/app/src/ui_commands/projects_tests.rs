@@ -186,6 +186,12 @@ fn list_of_two_with(running: RunningScans) -> ListProjects {
         catalog: Arc::new(TwoProjects),
         tools,
         reports: Arc::new(ReportsOfTwo),
+        naming: Arc::new(crate::naming_check::NamingCheck::new(
+            std::path::Path::new(""),
+            Arc::new(
+                codeskimr_storage::SqliteStore::open_in_memory(std::num::NonZeroU32::MIN).unwrap(),
+            ),
+        )),
         context,
     }
 }
