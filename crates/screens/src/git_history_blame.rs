@@ -64,6 +64,13 @@ impl BlameState {
         Some(turn)
     }
 
+    /// Waits for the turn to blame for the job that reads the knowledge distribution. It does not
+    /// count as one of the waiting requests, because it takes its turn file by file and an
+    /// interactive blame can come in between.
+    pub(crate) fn job_turn(&self) -> MutexGuard<'_, ()> {
+        self.running.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     fn failure(&self, key: &(u64, String), head: &CommitHash) -> Option<GitBlameFailure> {
         let failed = self.failed.lock().unwrap_or_else(PoisonError::into_inner);
         failed

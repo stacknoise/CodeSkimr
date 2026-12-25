@@ -16,7 +16,7 @@
     <TextBlock Text="{Binding Path=Total}" />
     <TextBlock Text="{Binding}" />
     <TextBlock Text="Plain text" />
-    <Button Content="Save" Click="OnSave" />
+    <Button x:Name="SaveButton" Content="Save" Click="OnSave" />
     <ListView SelectionChanged="OnSelectionChanged" ItemsSource="{x:Bind Model.Lines}" />
     <Rectangle Fill="{StaticResource AccentBrush}" />
     <ListView ItemClick="OnItemClick" MouseDoubleClick="OnOpen" />

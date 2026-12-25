@@ -305,6 +305,8 @@ mod xaml_pages {
             ("Pages.cs", "csharp"),
             ("OrderPage.xaml", "xaml"),
             ("ListPage.xaml", "xaml"),
+            ("Loose.xaml", "xaml"),
+            ("Typed.xaml", "xaml"),
         ];
         super::resolving::resolve_mixed(&root.to_string_lossy(), &files)
     }
@@ -365,5 +367,58 @@ mod xaml_pages {
     fn a_binding_inside_a_template_keeps_every_candidate() {
         let all = resolved();
         assert_eq!(reached(&all, 2, 8, ".Title").len(), 2);
+    }
+
+    #[test]
+    fn a_name_in_markup_is_a_field_of_the_class_of_the_page() {
+        // `x:Name="Caption"` makes a field of `OrderPage`: the read in its code behind reaches
+        // that field and no property of another class of the name (ADR 0294).
+        let all = resolved();
+        let read = reached(&all, 0, 10, ".Caption");
+        assert_eq!(
+            read,
+            [("OrderPage.Caption".to_owned(), Confidence::Certain)]
+        );
+        let fields: Vec<_> = all
+            .0
+            .iter()
+            .flat_map(|f| f.symbols.iter())
+            .filter(|s| s.name.as_str() == "Caption")
+            .collect();
+        assert!(
+            fields
+                .iter()
+                .all(|s| s.kind != codeskimr_domain::SymbolKind::Field || s.is_entry)
+        );
+    }
+
+    #[test]
+    fn a_name_in_a_template_twice_or_without_a_class_gives_no_further_field() {
+        let (facts, _) = resolved();
+        let generated = |name: &str| {
+            facts
+                .iter()
+                .flat_map(|f| f.symbols.iter())
+                .filter(|s| {
+                    s.name.as_str() == name && s.kind == codeskimr_domain::SymbolKind::Field
+                })
+                .count()
+        };
+        assert_eq!(
+            generated("Caption"),
+            1,
+            "a name that stands twice counts once"
+        );
+        assert_eq!(
+            generated("Hidden"),
+            0,
+            "a name in a template belongs to the template"
+        );
+        assert_eq!(generated("Stray"), 0, "a page without x:Class has no class");
+        assert_eq!(
+            generated("Header"),
+            1,
+            "a data type on the root keeps the page"
+        );
     }
 }

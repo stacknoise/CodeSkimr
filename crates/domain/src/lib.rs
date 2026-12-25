@@ -21,6 +21,7 @@ mod flow;
 mod git_blame;
 mod git_changes;
 mod git_history;
+mod git_knowledge;
 mod git_view;
 mod glob;
 mod graph_layout;
@@ -89,8 +90,9 @@ pub use compare_sort::{
     short_of, sort_keyed, sorted_subjects,
 };
 pub use consts::{
-    COLUMN_OFFSET, GIT_DEPTH_MAX_MONTHS, LINE_OFFSET, MODULE_NAME_SEPARATOR, NAME_SEPARATOR,
-    ROOT_FILE_SEGMENTS, SOURCE_FOLDER_SEGMENT, TESTS_DIRECT_MAX_DEPTH,
+    COLUMN_OFFSET, GENERATED_FIELD_SIGNATURE, GIT_DEPTH_MAX_MONTHS, LINE_OFFSET,
+    MODULE_NAME_SEPARATOR, NAME_SEPARATOR, ROOT_FILE_SEGMENTS, SOURCE_FOLDER_SEGMENT,
+    TESTS_DIRECT_MAX_DEPTH,
 };
 pub use coupling::{SymbolPair, coupling, coupling_with};
 pub use error::ModelError;
@@ -109,6 +111,10 @@ pub use git_blame::{
 };
 pub use git_changes::{ChangedLines, GitFileChange, tickets_in};
 pub use git_history::{AuthorDisplay, GitCommitRead, GitHistoryCounts, GitHistorySettings};
+pub use git_knowledge::{
+    KnowledgeHolderRead, KnowledgeModuleRead, KnowledgeRead, StoredHolder, StoredKnowledge,
+    StoredKnowledgeModule, bus_factor, names_persons,
+};
 pub use git_view::{
     StoredAuthor, StoredChange, StoredCommit, StoredFileCommit, StoredTicket, StoredTicketRanges,
 };

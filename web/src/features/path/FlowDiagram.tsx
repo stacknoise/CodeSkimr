@@ -3,7 +3,7 @@ import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { CUT_MARK, TWICE } from "../sequence/consts";
 import { CallPanel } from "../sequence/CallPanel";
-import { clipEnd } from "../sequence/layout";
+import { clipEnd } from "../../shared/text/clip";
 import {
   FLOW,
   FLOW_FULL,

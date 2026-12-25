@@ -716,3 +716,7 @@ pub const XML_ELEMENT: &str = "element";
 pub const XML_ELEMENT_NAME: &str = "Name";
 /// The start tag of an element in the XML grammar.
 pub const XML_START_TAG: &str = "STag";
+/// The tag of an element without content in the XML grammar.
+pub const XML_EMPTY_TAG: &str = "EmptyElemTag";
+/// The mark that separates a property from its element in a name (`Page.Resources`).
+pub const PROPERTY_ELEMENT_MARK: char = '.';

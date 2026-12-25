@@ -28,6 +28,9 @@ const NOT_CALLED_BY_WEB: Record<string, string> = {
   "review.get": "the screen of the reviews follows with package 1d of ADR 0291",
   "review.set_state": "the screen of the reviews follows with package 1d of ADR 0291",
   "review.delete": "the screen of the reviews follows with package 1d of ADR 0291",
+  // The tab of the knowledge distribution (package 5b of ADR 0263) calls both.
+  "git_history.knowledge": "the tab of the knowledge distribution follows with package 5b",
+  "git_history.knowledge_read": "the tab of the knowledge distribution follows with package 5b",
   // The screens of the AI code review follow with the packages 2 to 4 of ADR 0257; each package
   // takes the commands it calls out of this list.
 };
