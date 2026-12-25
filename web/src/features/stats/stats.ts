@@ -31,6 +31,7 @@ import {
   setCcMin,
   setCcWindow,
 } from "./coupling";
+import { fetchKnowledge } from "./knowledge";
 import {
   COMMAND,
   FILTER_FIELD,
@@ -249,6 +250,9 @@ function fetchOwn(project: number, view: Tab, load: [number, AbortSignal]): Prom
   }
   if (view === TAB.changeCoupling) {
     return fetchCoupling(project, signal, () => mine === latest, language());
+  }
+  if (view === TAB.knowledge) {
+    return fetchKnowledge(project, signal, () => mine === latest);
   }
   if (view === TAB.codeMap) {
     return fetchCodeMap(project, signal, () => mine === latest);

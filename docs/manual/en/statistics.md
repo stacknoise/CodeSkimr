@@ -180,6 +180,46 @@ Open **Statistics** and choose the tab "Change coupling".
 
 `OrderService.cs` and `InvoiceTemplate.cs` changed together in 37 of the 43 scans in which the template changed, and no code connects them. When you change the order, check the invoice template as well.
 
+## Knowledge distribution
+
+The tab "Knowledge distribution" shows for each module who wrote the lines that are in the code today. It answers where knowledge sits with one person only (the "bus factor") and needs the Git history of the project to be switched on (tab "Git history" of the project) and a scan.
+
+### How to open
+
+Open **Statistics** and choose the tab "Knowledge distribution". The first time it is empty: press **Read knowledge distribution**. The reading runs as a background process (see "Background processes"), blames the files of the newest scan one after the other and can take minutes for a large project. It reads at most 3000 files and at most 30 minutes; if it stops there the result is marked "incomplete" with the number of files that were not read. Stopping or a failure leaves the last result as it was. **Read again** replaces it.
+
+### Layout
+
+- A notice says that the data is personal: names appear only in this screen, on this computer. **Change display** leads to the setting of the project. With the display "Off" no person is named at all, but the bus factor and the share of lines without a person stay.
+- Every row is a module (a namespace; files without one are grouped by their first folder as `(files)/<folder>`). "Lines" are the lines of the files that were read. The bar shows the share of the lines of each person, then the others, then the lines of nobody (older than the depth of the history, or bots).
+- "Main author" is the person with the most lines in the module and the share. A module under 200 lines names no person; at most five persons are named per module, each with at least 5 %.
+- "Bus factor" is the fewest persons who together hold more than half of the lines. The hint says "only one person" for 1, "tight" for 2 and "history too short" if nobody holds half of the lines.
+- The colours stand for the rank in the module (largest, second, third share), never for a person: the screen does not follow a person from module to module, and there is no list of persons and no ranking of persons.
+- Outside this screen (exports, MCP, REST, console) a person is a key that is another one in every module, even if the project allows names in exports.
+- The notes "incomplete" and "the repository has moved on since" tell you when to read again.
+
+### Controls
+
+- **Read knowledge distribution** and **Read again** start the reading; while it runs the button is grey. You can stop it in the list of background processes.
+- **Change display** and **Open settings** lead to the tab "Git history" of the project, where the display and the depth of the history are set.
+- The column widths can be dragged.
+
+### What you can read
+
+| Question                                   | Answer                                                                                        |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| Where does one person hold most of a part? | Modules with the hint "only one person" and a bus factor of 1.                                |
+| Is a good spread real?                     | Check the lines: a small module or a short history says little; the hint "history too short". |
+| Why is no person named?                    | The display is "Off", the module has fewer than 200 lines, or nobody has 5 %.                 |
+
+### Example
+
+In the module `Shop.Pricing` one person holds 88 % of the lines: bus factor 1, hint "only one person". Plan a second person there before the first one is gone.
+
+### Limits
+
+The share is the share of lines that `git blame` assigns to a person today. The ignore list `.git-blame-ignore-revs` and bots are not filtered yet; files whose blame reaches a limit (too big, too slow) are not counted and appear as "files not read". Time and depth of the history are the settings of the project.
+
 ## Code map
 
 The tab "Code map" shows the whole project at a glance. Every file is an area.
