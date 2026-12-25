@@ -114,7 +114,7 @@ impl FindHeader for Guarded<'_> {
 
 /// Whether the author is a bot: the name or the part of the address before the `@` is on the list,
 /// or the name ends in `[bot]`.
-fn is_bot(name: &str, email: &str) -> bool {
+pub(crate) fn is_bot(name: &str, email: &str) -> bool {
     let name = name.trim().to_lowercase();
     let user = email
         .split(EMAIL_AT)
