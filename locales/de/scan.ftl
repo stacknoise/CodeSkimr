@@ -308,6 +308,7 @@ release-clear-failed = Der Name konnte nicht entfernt werden.
 release-delete = Löschen
 release-delete-title = Dieses Release und seinen Snapshot endgültig löschen
 release-delete-heading = Release { $name } löschen
+release-delete-newest = Das ist der neueste Snapshot des Projekts; er lässt sich nicht löschen. Mit „Namen abnehmen“ wird er wieder ein gewöhnlicher Snapshot.
 release-delete-body = Das löscht das Release und seinen Snapshot endgültig. Tippe zur Bestätigung den Namen des Releases.
 release-delete-label = Name des Releases
 release-delete-confirm = Löschen

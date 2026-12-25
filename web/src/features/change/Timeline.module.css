@@ -156,3 +156,20 @@
 .pick[aria-pressed="true"] .dot {
     box-shadow: 0 0 0 3px var(--accent-bg);
 }
+
+/* A release is a diamond instead of a dot (ADR 0290): the square is turned by 45 degrees. */
+.dot.release {
+    width: 14px;
+    height: 14px;
+    top: 2px;
+    border-radius: 0;
+    transform: translateX(-50%) rotate(45deg);
+}
+
+.base .dot.release {
+    background: var(--ink);
+}
+
+.name {
+    color: var(--accent);
+}

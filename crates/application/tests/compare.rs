@@ -45,6 +45,7 @@ mod tests {
             created: Timestamp(id.get().try_into().unwrap()),
             commit: None,
             refs: ScanRefs::default(),
+            release: None,
             mode: ScanMode::Full,
             files: 1,
             symbols: 1,
@@ -1519,6 +1520,16 @@ mod tests {
             (found.snapshot, found.tag.as_deref()),
             (MID.get(), Some("v1.0"))
         );
+    }
+
+    #[test]
+    fn a_release_names_the_snapshot_that_carries_it() {
+        let mut index = base_index();
+        index.history[2].release = Some("v0.9.0".to_owned());
+        let found = resolve_base(&index, PROJECT, (BaseKind::Release, "v0.9.0")).unwrap();
+        assert_eq!(found.snapshot, OLD.get());
+        let missing = resolve_base(&index, PROJECT, (BaseKind::Release, "v9.9.9")).unwrap_err();
+        assert_eq!(missing.code(), ErrorCode::BaseNotFound);
     }
 
     #[test]

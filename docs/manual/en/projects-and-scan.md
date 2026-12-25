@@ -432,6 +432,20 @@ No number limits the snapshots: CodeSkimr never deletes a snapshot by itself. Ev
 - In the tab **Scan** the button **Settings** (next to **New scan**) opens a window with the section **Last scans and snapshots**. On the console use `codeskimr retention`.
 - The list of **Last scans** keeps the newest scans of the project, `scans.recent_count` of them (5 by default), and never more, also when a scan changed something. The snapshots do not depend on it. You set the number in the same window (**Keep this many last scans in the list**) or with `codeskimr retention --recent N`. It saves at once and the next scan shortens the list.
 
+### Releases
+
+A release is a snapshot that has a name, for example `v2.3.0`. You make one when a version is finished, and you can compare it later with another release, with a snapshot or with several snapshots. A release is not a copy: it is the whole state of the project at that scan, and it stays until you delete it by hand.
+
+![The list of releases in the tab Scan](../../screenshots/release-scans/releases-petrol.png)
+
+- **Make a release from a snapshot.** In the list **Stored snapshots** press **Make release** in the row, type the name and, if you like, a note. This is quick, but only right if that snapshot was a full scan of the state you mean; the dialog warns when it was an incremental one.
+- **Scan a release.** **Create release scan** in the tab **Scan** scans the whole current state again and names the result. This is the recommended way. If your project is a Git repository, the dialog suggests the tag of the scanned commit as the name.
+- **Names are unique** in a project. A name that another snapshot has is refused before a scan starts.
+- **Compare.** In the list **Releases**, **Compare** opens the view **Change** with the release as the target and the release before it as the base. In the view **Change** the selectors for base and target show a group **Releases** above the group **Snapshots**, and a release is a diamond in the timeline. With several snapshots against one release, the oldest ticked state is the base, as with snapshots.
+- **Take name off** turns the release into an ordinary snapshot again; the snapshot stays.
+- **Delete** asks for the name: type it exactly and the button turns on. The snapshot list of **Stored snapshots** never deletes a release. The newest snapshot cannot be deleted, also not as a release; take its name off instead.
+- **On the console** `codeskimr change --base release:v2.3.0` (and `compare`) takes a release as the older state, like `tag:`, `commit:` and `branch:`. Agents give `since: "release:v2.3.0"` to `impact_of_diff`. Naming and deleting releases is not possible for agents.
+
 ### Shrinking the file
 
 Deleted snapshots leave free room inside the file, which the next scans use again. The file itself does not get smaller.
