@@ -436,8 +436,9 @@ impl CodeIndex for ProjectDb {
         &self,
         snapshot: SnapshotId,
         pairs: &[(LayerName, LayerName)],
+        candidates: &[SymbolId],
     ) -> Result<Vec<SymbolId>, CodedError> {
-        Self::layer_breakers(self, snapshot, pairs)
+        Self::layer_breakers(self, snapshot, pairs, candidates)
     }
 
     fn namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {

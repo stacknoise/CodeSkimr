@@ -144,6 +144,7 @@ mod tests {
             &self,
             _: SnapshotId,
             _: &[(LayerName, LayerName)],
+            _: &[SymbolId],
         ) -> Result<Vec<SymbolId>, CodedError> {
             *self
                 .breaker_reads

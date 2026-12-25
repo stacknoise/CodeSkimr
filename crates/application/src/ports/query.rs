@@ -308,9 +308,11 @@ pub trait CodeIndex: Send + Sync {
         Ok(Vec::new())
     }
 
-    /// The symbols that refer from the first layer of a pair into the second one, with certain
-    /// references only (ADR 0291): who carries a dependency that `layer_edges` names. The layers
-    /// are those of the project now. The default knows none.
+    /// Which of the `candidates` refer from the first layer of a pair into the second one, with
+    /// certain references only (ADR 0291): who carries a dependency that `layer_edges` names. The
+    /// layers are those of the project now. Only the references of the candidates are read, so
+    /// the cost follows the size of the change, not the size of the project. The default knows
+    /// none.
     ///
     /// # Errors
     /// A coded failure of the `STO` group.
@@ -318,8 +320,9 @@ pub trait CodeIndex: Send + Sync {
         &self,
         snapshot: SnapshotId,
         pairs: &[(LayerName, LayerName)],
+        candidates: &[SymbolId],
     ) -> Result<Vec<SymbolId>, CodedError> {
-        let _ = (snapshot, pairs);
+        let _ = (snapshot, pairs, candidates);
         Ok(Vec::new())
     }
 

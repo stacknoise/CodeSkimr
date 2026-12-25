@@ -645,6 +645,12 @@ fn the_places_of_a_reference_name_the_module_after_its_package() {
     );
 }
 
+/// The ids that the layered store holds, as candidates.
+#[cfg(test)]
+fn every_symbol() -> Vec<codeskimr_domain::SymbolId> {
+    (1..=30).map(codeskimr_domain::SymbolId::new).collect()
+}
+
 #[cfg(test)]
 fn pair(from: &str, to: &str) -> (codeskimr_domain::LayerName, codeskimr_domain::LayerName) {
     let name = |text: &str| codeskimr_domain::LayerName::new(text).unwrap();
@@ -657,7 +663,7 @@ fn the_symbols_that_carry_a_pair_of_layers_are_those_with_a_certain_reference_ac
     let ids = |pairs: &[(&str, &str)]| {
         let pairs: Vec<_> = pairs.iter().map(|(from, to)| pair(from, to)).collect();
         let mut found: Vec<u64> = store
-            .layer_breakers(SNAPSHOT, &pairs)
+            .layer_breakers(SNAPSHOT, &pairs, &every_symbol())
             .unwrap()
             .iter()
             .map(|id| id.get())
@@ -679,4 +685,28 @@ fn the_symbols_that_carry_a_pair_of_layers_are_those_with_a_certain_reference_ac
         "a layer the project lost"
     );
     assert_eq!(ids(&[]), Vec::<u64>::new());
+}
+
+#[test]
+fn only_the_candidates_are_asked_about_their_references() {
+    let store = layered();
+    let pairs = [pair("Core", "Data"), pair("Data", "Core")];
+    let ask = |candidates: &[u64]| {
+        let candidates: Vec<_> = candidates
+            .iter()
+            .map(|id| codeskimr_domain::SymbolId::new(*id))
+            .collect();
+        let mut found: Vec<u64> = store
+            .layer_breakers(SNAPSHOT, &pairs, &candidates)
+            .unwrap()
+            .iter()
+            .map(|id| id.get())
+            .collect();
+        found.sort_unstable();
+        found
+    };
+    assert_eq!(ask(&[22]), [22]);
+    assert_eq!(ask(&[23, 1]), [23]);
+    assert_eq!(ask(&[1, 2]), Vec::<u64>::new());
+    assert_eq!(ask(&[]), Vec::<u64>::new());
 }

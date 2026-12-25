@@ -234,7 +234,11 @@ impl ScanComparer {
         let snapshots = targets.iter().map(|entry| entry.snapshot);
         self.still_retained(request.project, snapshots.chain([base.snapshot]))?;
         let in_between = in_between_origins(&combined, &comparison, &targets);
-        let sources = self.risk_facts(request.project, (base.snapshot, &targets), &layers)?;
+        let sources = self.risk_facts(
+            request.project,
+            (base.snapshot, &targets),
+            (&layers, &comparison),
+        )?;
         Ok(answer(
             request.project,
             (base, target),
@@ -250,7 +254,7 @@ impl ScanComparer {
         &self,
         project: ProjectId,
         (base, targets): (SnapshotId, &[ScanEntry]),
-        layers: &LayerChanges,
+        (layers, comparison): (&LayerChanges, &Comparison),
     ) -> Result<risk::RiskSources, CodedError> {
         let snapshots: Vec<SnapshotId> = targets.iter().map(|entry| entry.snapshot).collect();
         let newest = targets.first().map(|entry| entry.snapshot);
@@ -260,7 +264,7 @@ impl ScanComparer {
             unreached: newest.map_or(Ok(None), |snapshot| self.unreached_in(snapshot))?,
             breakers: newest.map_or_else(
                 || Ok(breakers::BreakingSymbols::default()),
-                |snapshot| self.breakers_in(snapshot, layers),
+                |snapshot| self.breakers_in(snapshot, layers, breakers::candidates(comparison)),
             )?,
         })
     }
