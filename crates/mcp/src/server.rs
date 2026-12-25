@@ -351,7 +351,6 @@ fn required_permission(name: &str) -> Permission {
     }
 }
 
-/// The answer for a tool that does not exist or that the caller may not run (ADR 0044).
 /// The project that the address fixes, and whether the tool takes a `project` argument.
 #[derive(Clone, Copy)]
 struct Bound {
