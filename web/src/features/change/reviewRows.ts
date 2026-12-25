@@ -55,9 +55,14 @@ export function stateInput(
   item: ReviewItem,
   state: string,
 ): Record<string, unknown> {
+  return { project, review, state, ...itemInput(item) };
+}
+
+/** The fields that name an item in the input of a command: a path, or kind, name and parameters. */
+export function itemInput(item: ReviewItem): Record<string, unknown> {
   return item.item === ITEM_KIND.file
-    ? { project, review, state, path: item.name }
-    : { project, review, state, kind: item.kind, name: item.name, parameters: item.parameters };
+    ? { path: item.name }
+    : { kind: item.kind, name: item.name, parameters: item.parameters };
 }
 
 /** The share of the items that are checked and have not changed again, in whole percent. */

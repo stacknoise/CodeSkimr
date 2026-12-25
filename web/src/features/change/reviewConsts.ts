@@ -71,3 +71,19 @@ export const MD_PARAGRAPH = "\n\n";
 export const SCOPE = { release: "release", last: "last", own: "own" } as const;
 /** The name of the group of the choices, so that one of them is chosen at a time. */
 export const SCOPE_GROUP = "review-scope";
+
+/** The kinds of row of the code difference, by the word the answer uses. */
+export const CODE_ROW = {
+  equal: "equal",
+  removed: "removed",
+  added: "added",
+  changed: "changed",
+} as const;
+/** The marks in front of a line of the code difference. */
+export const CODE_MARK = { equal: " ", removed: "-", added: "+" } as const;
+/** The reasons why the code cannot be shown, by the word the answer uses, with their texts. */
+export const CODE_REASONS: Record<string, MessageKey> = {
+  not_git: I18N_KEYS.CHANGE_REVIEW_CODE_NOT_GIT,
+  no_commit: I18N_KEYS.CHANGE_REVIEW_CODE_NO_COMMIT,
+  no_code: I18N_KEYS.CHANGE_REVIEW_CODE_NO_CODE,
+};
