@@ -105,7 +105,7 @@ for (const theme of THEMES) {
       page,
       harness,
     }, info) => {
-      test.setTimeout(240_000);
+      test.setTimeout(120_000);
       await page.addInitScript((value) => localStorage.setItem("codeskimr.theme", value), theme);
       const name = `gitdemo${theme}`;
       const folder = repository(name);
@@ -172,6 +172,16 @@ for (const theme of THEMES) {
       await expect(page.getByText(/Add must not overflow/)).toBeVisible({ timeout: READ_MS });
       await shot(page, SHOTS, `git-history-symbol-${theme}`, info);
 
+      // The button "All commits" opens every commit of the symbol on a screen of its own.
+      await page.getByRole("button", { name: "All commits" }).click();
+      await expect(
+        page.getByRole("heading", { name: "Explorer · All commits of the symbol" }),
+      ).toBeVisible();
+      await expect(page.getByText(/Add must not overflow/)).toBeVisible({ timeout: READ_MS });
+      await shot(page, SHOTS, `git-history-all-commits-${theme}`, info);
+      await page.goBack();
+      await expect(page.getByText(/Add must not overflow/)).toBeVisible({ timeout: READ_MS });
+
       // The tickets screen lists the numbers of the messages.
       await page.getByRole("button", { name: "Tickets" }).first().click();
       await expect(
@@ -182,6 +192,11 @@ for (const theme of THEMES) {
       await ticket.click();
       await expect(page.getByText(/Add must not overflow/)).toBeVisible();
       await shot(page, SHOTS, `git-history-tickets-${theme}`, info);
+
+      // A click on a symbol of the ticket opens the way back: its tickets and newest commits.
+      await expect(page.getByText(/Symbols of 12/)).toBeVisible();
+      await page.getByRole("button", { name: /Add/ }).first().click();
+      await shot(page, SHOTS, `git-history-ticket-symbols-${theme}`, info);
     });
   });
 }
