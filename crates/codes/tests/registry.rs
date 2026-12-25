@@ -61,3 +61,16 @@ impl Coded for Sample {
 fn coded_trait_returns_the_code() {
     assert_eq!(Sample.code().id(), "APP-901");
 }
+
+#[test]
+fn an_error_detail_holds_no_control_character_and_is_cut_at_its_limit() {
+    use codeskimr_codes::{DETAIL_MAX_CHARS, ErrorDetail};
+    let cleaned = ErrorDetail::new("name", "a\nb\u{7}c");
+    assert_eq!(cleaned.value, "a b c");
+    let long = "x".repeat(DETAIL_MAX_CHARS + 50);
+    let cut = ErrorDetail::new("name", &long);
+    assert_eq!(cut.value.chars().count(), DETAIL_MAX_CHARS);
+    assert!(cut.value.ends_with('…'));
+    let exact = "y".repeat(DETAIL_MAX_CHARS);
+    assert_eq!(ErrorDetail::new("name", &exact).value, exact);
+}

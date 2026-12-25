@@ -107,22 +107,24 @@ pub fn with_layers(text: &str, wanted: Vec<LayerRule>) -> Result<String, ConfigE
 /// allowed. Only what is written is checked: a file that has such a duplicate is still read.
 ///
 /// # Errors
-/// `CFG-101` if two different layers list the same namespace.
+/// `CFG-101` if two different layers list the same namespace; the error names the namespace and
+/// the two layers (ADR 0296).
 fn refuse_shared_namespaces(layers: &[LayerRule]) -> Result<(), ConfigError> {
     let mut owners: HashMap<String, &str> = HashMap::new();
-    let shared = layers.iter().any(|rule| {
-        rule.namespaces.iter().any(|namespace| {
+    for rule in layers {
+        for namespace in &rule.namespaces {
             let key = namespace.replace(MODULE_NAME_SEPARATOR, &NAME_SEPARATOR.to_string());
-            owners
+            let first = owners
                 .insert(key, &rule.name)
-                .is_some_and(|other| other != rule.name)
-        })
-    });
-    if shared {
-        return Err(ConfigError::OutOfRange {
-            key: super::consts::keys::LAYERS,
-            violation: Violation::MustNotShareNamespace,
-        });
+                .filter(|first| *first != rule.name);
+            if let Some(first) = first {
+                return Err(ConfigError::SharedNamespace {
+                    namespace: namespace.clone(),
+                    layer: first.to_owned(),
+                    other_layer: rule.name.clone(),
+                });
+            }
+        }
     }
     Ok(())
 }

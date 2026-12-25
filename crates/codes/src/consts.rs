@@ -21,3 +21,18 @@ pub const CLASS_LIMIT: u8 = 5;
 pub const CLASS_EXTERNAL: u8 = 6;
 /// Class digit of `Class::Internal`.
 pub const CLASS_INTERNAL: u8 = 9;
+
+/// The most characters of the value of an error detail; a longer value is cut and ends with the
+/// mark `DETAIL_CUT_MARK`.
+pub const DETAIL_MAX_CHARS: usize = 120;
+/// What a cut value ends with.
+pub const DETAIL_CUT_MARK: char = '…';
+/// What replaces a control character in the value of an error detail.
+pub const DETAIL_CONTROL_REPLACEMENT: char = ' ';
+
+/// Detail name: the namespace that two layers share (`CFG-101`).
+pub const DETAIL_NAMESPACE: &str = "namespace";
+/// Detail name: the layer that claims a namespace first (`CFG-101`).
+pub const DETAIL_LAYER: &str = "layer";
+/// Detail name: the other layer that claims the same namespace (`CFG-101`).
+pub const DETAIL_OTHER_LAYER: &str = "other_layer";
