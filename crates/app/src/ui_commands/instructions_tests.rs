@@ -322,20 +322,27 @@ fn shop_with_rule() -> (Fixture, u64, u64, tempfile::TempDir) {
     (fixture, main, sub, root)
 }
 
+/// The answer of `instructions.waiting` and its one project, which must be `main`.
+fn only_waiting_project(fixture: &Fixture, main: u64) -> (Value, Value) {
+    let answer = fixture.call("instructions.waiting", Value::Null).unwrap();
+    let projects = answer["projects"].as_array().unwrap();
+    assert_eq!(projects.len(), 1, "{answer}");
+    assert_eq!(projects[0]["project"], main);
+    let only = projects[0].clone();
+    (answer, only)
+}
+
 #[test]
 fn waiting_counts_the_decisions_of_every_project_and_names_no_title() {
     let (fixture, main, sub, _root) = shop_with_rule();
     proposed(&fixture, main, "proposal");
     proposed(&fixture, main, "another");
-    let answer = fixture.call("instructions.waiting", Value::Null).unwrap();
-    let projects = answer["projects"].as_array().unwrap();
-    assert_eq!(projects.len(), 1, "{answer}");
-    assert_eq!(projects[0]["project"], main);
-    assert_eq!(projects[0]["name"], "shop");
-    assert_eq!(projects[0]["waiting"], 2);
-    assert_ne!(projects[0]["project"], sub);
+    let (answer, only) = only_waiting_project(&fixture, main);
+    assert_eq!(only["name"], "shop");
+    assert_eq!(only["waiting"], 2);
+    assert_ne!(only["project"], sub);
     assert!(!answer.to_string().contains("Rule"), "no title: {answer}");
-    let mut keys: Vec<_> = projects[0].as_object().unwrap().keys().cloned().collect();
+    let mut keys: Vec<_> = only.as_object().unwrap().keys().cloned().collect();
     keys.sort();
     assert_eq!(
         keys,
@@ -357,9 +364,6 @@ fn waiting_skips_a_project_whose_instructions_cannot_be_read_and_still_counts_th
     proposed(&fixture, main, "proposal");
     fixture.registered_git(BROKEN_PROJECT);
     fixture.break_file_of(BROKEN_PROJECT);
-    let answer = fixture.call("instructions.waiting", Value::Null).unwrap();
-    let projects = answer["projects"].as_array().unwrap();
-    assert_eq!(projects.len(), 1, "{answer}");
-    assert_eq!(projects[0]["project"], main);
-    assert_eq!(projects[0]["waiting"], 1);
+    let (_, only) = only_waiting_project(&fixture, main);
+    assert_eq!(only["waiting"], 1);
 }
