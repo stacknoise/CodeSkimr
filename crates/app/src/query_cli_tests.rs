@@ -47,6 +47,11 @@ impl World {
         }
     }
 
+    /// The data folder the project was scanned into.
+    pub(crate) fn locations(&self) -> &Locations {
+        &self.data
+    }
+
     /// The database file of the project, for a test that seeds data the scan does not write.
     pub(crate) fn database(&self) -> PathBuf {
         self.data.database()
