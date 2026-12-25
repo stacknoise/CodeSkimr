@@ -200,6 +200,14 @@ fn the_reason_of_a_failed_call_never_holds_a_quoted_value_of_the_caller() {
 }
 
 #[test]
+fn the_reason_holds_no_backticked_name_and_no_control_character() {
+    let outcome = failed("unknown field `evil`, expected `depth`\n\u{1b}[31mred\tend");
+    let reason = reason_of(&outcome).unwrap();
+    assert_eq!(reason, "unknown field …, expected … [31mred end");
+    assert!(!reason.contains('\u{1b}') && !reason.contains('`'));
+}
+
+#[test]
 fn a_call_that_did_not_fail_has_no_reason() {
     let mut outcome = failed("depth");
     outcome.code = None;

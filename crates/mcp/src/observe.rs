@@ -20,7 +20,7 @@ use crate::consts::{
     ANSWER_PRELIMINARY, ANSWER_SNAPSHOT, ANSWER_SNAPSHOT_ID, ANSWER_STALE, ANSWER_TOKEN_CHARS,
     ANSWER_TOTAL, ARG_SNIPPET, CLIENT_SEPARATOR, CLIENT_UNKNOWN, LOG_ANSWER_TEXT_MAX,
     LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX, LOG_TEXT_MAX, PARAM_DETAIL, PARAM_PROJECT, PARAM_SYMBOL,
-    REASON_MASK, REASON_QUOTE, RESOURCE_LOG_PREFIX, RESOURCE_LOG_UNKNOWN,
+    REASON_MASK, REASON_QUOTES, RESOURCE_LOG_PREFIX, RESOURCE_LOG_UNKNOWN,
 };
 use crate::resources;
 
@@ -196,6 +196,18 @@ impl Pending {
     }
 }
 
+/// The text with every control character gone, so it cannot move the cursor or color the console
+/// of `mcp-stats`; a line break or a tab becomes a space.
+fn plain(text: &str) -> String {
+    text.chars()
+        .filter_map(|c| match (c.is_control(), c.is_whitespace()) {
+            (false, _) => Some(c),
+            (true, true) => Some(' '),
+            (true, false) => None,
+        })
+        .collect()
+}
+
 /// The reason a failed call gives: the `detail` of its error answer, without any quoted text, which
 /// can be a value of the caller (the message of a parser names the value it did not accept).
 fn reason_of(outcome: &Outcome) -> Option<String> {
@@ -209,11 +221,11 @@ fn reason_of(outcome: &Outcome) -> Option<String> {
         .as_str()?;
     let mut text = String::new();
     let mut inside = false;
-    for part in detail.split(REASON_QUOTE) {
+    for part in detail.split(REASON_QUOTES) {
         text.push_str(if inside { REASON_MASK } else { part });
         inside = !inside;
     }
-    Some(text)
+    Some(plain(&text))
 }
 
 /// The two flags an answer can carry about how far it can be trusted (ADR 0239).

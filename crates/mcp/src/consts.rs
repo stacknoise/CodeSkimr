@@ -285,7 +285,7 @@ pub const ANSWER_TOKEN_CHARS: &str = "_-+/=.:";
 /// The key of the values in an error answer (a code report).
 pub const ANSWER_PARAMS: &str = "params";
 /// What quotes a value in the message of a parser; the log keeps the reason without it (#2249).
-pub const REASON_QUOTE: char = '"';
+pub const REASON_QUOTES: [char; 2] = ['"', '`'];
 /// What stands in the reason of a failed call for a quoted text.
 pub const REASON_MASK: &str = "…";
 /// The line break a cut answer ends at.
