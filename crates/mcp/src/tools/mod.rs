@@ -32,6 +32,8 @@ mod review;
 mod rules;
 mod search;
 mod similar;
+mod switches;
+pub(crate) use switches::nothing_but_the_rules;
 mod snapshots;
 mod symbol;
 mod syntax_errors;
@@ -55,10 +57,10 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::instructions::InstructionService;
 use codeskimr_application::ports::{
     AgentExplanationSettings, AgentExplanationStore, AgentExplanations, AnnotationStore, Clock,
-    CodeIndex, FileHistory, NameMentions, PatternLanguages, ProjectCatalog, ProjectFreshness,
-    ProjectKeys, ProjectRepository, ProjectScanner, ProjectToolCheck, ReferencePlaces,
-    ReferenceSites, ScanReportStore, SimilarityIndex, SnippetFingerprinter, SourceRoots,
-    SourceText, SymbolDetail, SymbolKey, UsageIndex,
+    CodeIndex, FileHistory, McpToolSettings, NameMentions, PatternLanguages, ProjectCatalog,
+    ProjectFreshness, ProjectKeys, ProjectRepository, ProjectScanner, ProjectToolCheck,
+    ReferencePlaces, ReferenceSites, ScanReportStore, SimilarityIndex, SnippetFingerprinter,
+    SourceRoots, SourceText, SymbolDetail, SymbolKey, UsageIndex,
 };
 use codeskimr_application::review::ReviewReaders;
 use codeskimr_application::root_lookup::Layering;
@@ -67,8 +69,7 @@ use codeskimr_application::test_reach::TestReach;
 use codeskimr_application::unused::UnusedSymbols;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
-    AgentWrite, ArchitectureWrite, Principal, Project, ProjectId, QualifiedName, RiskLimits,
-    Snapshot, SymbolId,
+    Principal, Project, ProjectId, QualifiedName, RiskLimits, Snapshot, SymbolId,
 };
 use codeskimr_i18n::Messages;
 use serde::Serialize;
@@ -76,7 +77,7 @@ use serde_json::Value;
 
 use crate::consts::{
     ARG_DEPTH, ARG_SYMBOL, CANDIDATES_MAX, MIN_LIMIT, NAME_PART_SEPARATORS, PARAM_PROJECT,
-    READ_TOOL_PERMISSION, TOOL_EDIT_ARCHITECTURE, TOOL_SYNC_EXPLANATIONS, TOOL_WRITE_INSTRUCTION,
+    READ_TOOL_PERMISSION,
 };
 use crate::error::{CodeReport, McpError};
 pub use conventions::conventions_answer;
@@ -192,6 +193,8 @@ pub struct Ports {
     /// The explanations that agents write and the setting `explain.agent_write` of each project,
     /// for `sync_explanations` (ADR 0292).
     pub explanations: Arc<dyn AgentExplanations>,
+    /// The switches of the tools of the app and of each project (ADR 0295).
+    pub tool_switches: Arc<dyn McpToolSettings>,
     /// The reviews of changes and what is left to look at, for `get_review` (ADR 0291).
     pub reviews: ReviewReaders,
 }
@@ -232,8 +235,9 @@ pub struct Tools {
     /// The store of the explanations that agents write and the rate they write at.
     explaining: (Arc<dyn AgentExplanations>, ExplainWriteRate),
     reviews: ReviewReaders,
-    limits: McpLimits,
-    risks: RiskLimits,
+    tool_switches: Arc<dyn McpToolSettings>,
+    /// The limits of the answers and the thresholds of the risks.
+    bounds: (McpLimits, RiskLimits),
     default_project: Option<ProjectId>,
 }
 
@@ -292,18 +296,18 @@ impl Tools {
             freshness: ports.freshness,
             explaining: (ports.explanations, ExplainWriteRate::default()),
             reviews: ports.reviews,
-            limits: set.0,
-            risks: set.1,
+            tool_switches: ports.tool_switches,
+            bounds: set,
             default_project: default,
         }
     }
 
     /// Holds a requested limit to `1..=max_limit`.
     pub(crate) fn apply_limit(&self, requested: Option<u32>) -> AppliedLimit {
-        let wanted = requested.unwrap_or(self.limits.default_limit);
+        let wanted = requested.unwrap_or(self.bounds.0.default_limit);
         AppliedLimit {
-            value: wanted.clamp(MIN_LIMIT, self.limits.max_limit),
-            clamped: wanted > self.limits.max_limit,
+            value: wanted.clamp(MIN_LIMIT, self.bounds.0.max_limit),
+            clamped: wanted > self.bounds.0.max_limit,
         }
     }
 
@@ -360,24 +364,24 @@ impl Tools {
 
     /// Holds a requested depth to `1..=max_depth`; zero is not a depth.
     pub(crate) fn apply_depth(&self, requested: Option<u32>) -> Result<AppliedDepth, McpError> {
-        let wanted = requested.unwrap_or(self.limits.default_depth);
+        let wanted = requested.unwrap_or(self.bounds.0.default_depth);
         if wanted == 0 {
             return Err(McpError::ArgumentsInvalid(ARG_DEPTH.to_owned()));
         }
         Ok(AppliedDepth {
-            value: wanted.min(self.limits.max_depth),
-            clamped: wanted > self.limits.max_depth,
+            value: wanted.min(self.bounds.0.max_depth),
+            clamped: wanted > self.bounds.0.max_depth,
         })
     }
 
     /// The deepest walk the configuration allows.
     pub(crate) const fn max_depth(&self) -> u32 {
-        self.limits.max_depth
+        self.bounds.0.max_depth
     }
 
     /// The largest number of results a caller may ask for.
     pub(crate) const fn max_limit(&self) -> u32 {
-        self.limits.max_limit
+        self.bounds.0.max_limit
     }
 
     /// The id of the project that answers calls naming none, if the server has one.
@@ -555,34 +559,6 @@ impl Tools {
         self.architecture.as_ref()
     }
 
-    /// The writing tools that the settings of the server's own project switch off: agents may not
-    /// write layers and rules (`architecture.agent_write` is `off`) or instructions (the setting
-    /// of the instructions is `off`), so the tool list does not offer the tool (ADR 0241,
-    /// addendum). A server without an own project, or a setting that cannot be read, hides
-    /// nothing; a call of a tool that is listed still answers with the code of the setting.
-    pub(crate) fn tools_switched_off(&self) -> Vec<&'static str> {
-        let Some(project) = self.default_project else {
-            return Vec::new();
-        };
-        let mut off = Vec::new();
-        if matches!(
-            self.architecture_edits().mode(project),
-            Ok(ArchitectureWrite::Off)
-        ) {
-            off.push(TOOL_EDIT_ARCHITECTURE);
-        }
-        if matches!(
-            self.instructions().agent_write(project),
-            Ok(AgentWrite::Off)
-        ) {
-            off.push(TOOL_WRITE_INSTRUCTION);
-        }
-        if self.explanations_off(project) {
-            off.push(TOOL_SYNC_EXPLANATIONS);
-        }
-        off
-    }
-
     pub(crate) fn clock(&self) -> &dyn Clock {
         self.clock.as_ref()
     }
@@ -616,11 +592,11 @@ impl Tools {
     }
 
     pub(crate) const fn limits(&self) -> &McpLimits {
-        &self.limits
+        &self.bounds.0
     }
 
     pub(crate) const fn risks(&self) -> &RiskLimits {
-        &self.risks
+        &self.bounds.1
     }
 
     pub(crate) fn usage_index(&self) -> &dyn UsageIndex {

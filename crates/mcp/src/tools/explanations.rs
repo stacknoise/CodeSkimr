@@ -213,14 +213,6 @@ fn item_of(item: &ExplanationItemArg) -> Item<'_> {
 }
 
 impl Tools {
-    /// Whether agents may write explanations in the project; the tool is not offered otherwise.
-    pub(crate) fn explanations_off(&self, project: ProjectId) -> bool {
-        matches!(
-            self.explain_settings().explain_agent_write(project),
-            Ok(ExplainAgentWrite::Off)
-        )
-    }
-
     /// The explanation an agent wrote for the symbol, as data in its frame, for `get_symbol` and
     /// `get_context` when the caller asks for unreviewed text. Nothing if the caller did not ask,
     /// if the project does not let agents write (a setting that cannot be read counts as off), or

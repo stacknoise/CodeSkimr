@@ -358,6 +358,7 @@ fn build_ports(
         checker: convention_checker(&analysis, config),
         freshness: FolderFreshness::shared(&store, &analysis.discovery),
         explanations: store.clone(),
+        tool_switches: store.clone(),
         reviews: ReviewReaders::over(&store, Arc::new(Blake3Digest)),
         snippets: analysis.snippets,
         clock: Arc::new(SystemClock),

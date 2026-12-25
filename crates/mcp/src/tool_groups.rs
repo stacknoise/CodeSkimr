@@ -102,7 +102,7 @@ pub const GROUPED_TOOLS: &[GroupedTool] = &[
     },
     GroupedTool {
         name: consts::TOOL_GET_REVIEW,
-        group: ToolGroup::SearchRead,
+        group: ToolGroup::ReviewChanges,
     },
     GroupedTool {
         name: consts::TOOL_GET_ALERTS,

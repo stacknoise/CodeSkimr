@@ -465,6 +465,11 @@ impl McpServer {
             .as_ref()
             .and_then(|given| given.get(PARAM_PROJECT))
             .and_then(Value::as_u64);
+        // The switches of the app and of the project the call names (ADR 0295): a tool that is off
+        // answers like a tool that does not exist.
+        if tools.tools_off_for(project, false).contains(name) {
+            return failure(&unknown_tool());
+        }
         // A failing refresh is no failure of the tool: a missing project fails the tool itself.
         let refresh = (mode == RefreshMode::IfStale).then(|| {
             Box::new(move || tools.refresh_if_stale(principal, project).ok())
@@ -737,9 +742,9 @@ impl ServerHandler for McpServer {
         let tools = Arc::clone(&self.tools);
         async move {
             // The settings are read from the database: off the thread of the protocol.
-            let switched_off = tokio::task::spawn_blocking(move || tools.tools_switched_off())
+            let switched_off = tokio::task::spawn_blocking(move || tools.tools_off_for(None, true))
                 .await
-                .unwrap_or_default();
+                .unwrap_or_else(|_| crate::tools::nothing_but_the_rules());
             let tools = self
                 .definitions
                 .iter()

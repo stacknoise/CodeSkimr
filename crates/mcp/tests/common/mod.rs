@@ -13,7 +13,9 @@ use codeskimr_application::conventions::ConventionChecker;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::instructions::InstructionService;
 use codeskimr_application::instructions::memory::{MemoryInstructions, NoRedaction, PlacedGroups};
+use codeskimr_application::mcp_tools::memory::MemoryToolSwitches;
 use codeskimr_application::ports::AgentExplanationSettings;
+use codeskimr_application::ports::McpToolSettings;
 use codeskimr_application::ports::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnalyzeRequest, AnnotationCreation,
     AnnotationFilter, AnnotationStore, AnnotationUpdate, Clock, CodeIndex, CodeSpan, Compaction,
@@ -1285,6 +1287,7 @@ fn base_ports() -> Ports {
         drift: Arc::new(FakeDrift),
         freshness: Arc::new(FakeFreshness::default()),
         explanations: Arc::new(MemoryAgentExplanations::default()),
+        tool_switches: Arc::new(MemoryToolSwitches::default()),
         reviews: reviews(),
     }
 }
@@ -2097,9 +2100,24 @@ pub fn tools_explaining(writers: Writers, explained: Arc<MemoryAgentExplanations
         instructions,
         architecture,
         explanations: explained,
+        tool_switches: writing_switched_on(),
         ..base_ports()
     };
     Tools::new(ports, (limits(), risks()), PROJECT)
+}
+
+/// The switches of a project that has switched its three writing tools on, so that the older
+/// settings of the fixtures decide (ADR 0295).
+pub fn writing_switched_on() -> Arc<MemoryToolSwitches> {
+    let switches = MemoryToolSwitches::default();
+    for tool in [
+        "edit_architecture",
+        "write_instruction",
+        "sync_explanations",
+    ] {
+        switches.set_project_switch(PROJECT, tool, true).unwrap();
+    }
+    Arc::new(switches)
 }
 
 /// Reads a made-up line for every line asked: `code at <path>:<line>`.
@@ -2453,6 +2471,40 @@ impl codeskimr_application::ports::SourceRoots for FakeRoots {
             codeskimr_domain::ProjectSource::Git { .. } => None,
         }
     }
+}
+
+/// Tools over these switches of the app and of the project (ADR 0295); the older settings of
+/// the writing tools stay as `base_ports` has them (all off).
+pub fn tools_switched(switches: Arc<MemoryToolSwitches>) -> Tools {
+    let ports = Ports {
+        tool_switches: switches,
+        ..base_ports()
+    };
+    Tools::new(ports, (limits(), risks()), PROJECT)
+}
+
+/// Like `tools_switched_writing`, for a server without a project of its own.
+pub fn tools_switched_unscoped(switches: Arc<MemoryToolSwitches>) -> Tools {
+    let ports = Ports {
+        tool_switches: switches,
+        ..base_ports()
+    };
+    Tools::unscoped(ports, (limits(), risks()))
+}
+
+/// Like `tools_switched`, with the older settings of the writing tools allowing agents to write.
+pub fn tools_switched_writing(switches: Arc<MemoryToolSwitches>) -> Tools {
+    let service = instruction_service(&Arc::new(MemoryInstructions::default()));
+    service
+        .set_agent_write(PROJECT, AgentWrite::Proposal)
+        .unwrap();
+    let ports = Ports {
+        tool_switches: switches,
+        instructions: service,
+        architecture: architecture_service(ArchitectureWrite::Strengthen).0,
+        ..base_ports()
+    };
+    Tools::new(ports, (limits(), risks()), PROJECT)
 }
 
 /// One review in memory: "Checkout rework" (id 1) with an open symbol, a symbol that was put off

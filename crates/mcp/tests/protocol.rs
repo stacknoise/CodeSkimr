@@ -1153,3 +1153,223 @@ async fn each_writing_tool_follows_its_own_setting() {
     assert!(names.iter().any(|name| name == "edit_architecture"));
     assert!(names.iter().all(|name| name != "write_instruction"));
 }
+
+#[cfg(test)]
+use codeskimr_application::ports::McpToolSettings;
+
+#[cfg(test)]
+async fn server_over(tools: codeskimr_mcp::Tools) -> Client {
+    let messages = Messages::load().unwrap();
+    serve(McpServer::new(tools, &messages, Principal::local_owner()).unwrap()).await
+}
+
+#[cfg(test)]
+async fn call_tool(client: &mut Client, name: &str, arguments: Value) -> Value {
+    let answer = client
+        .call(
+            9,
+            "tools/call",
+            json!({"name": name, "arguments": arguments}),
+        )
+        .await;
+    answer["result"].clone()
+}
+
+#[tokio::test]
+async fn a_tool_that_the_app_switches_off_is_neither_listed_nor_callable() {
+    let switches =
+        Arc::new(codeskimr_application::mcp_tools::memory::MemoryToolSwitches::default());
+    switches.set_app_switch("find_usages", false).unwrap();
+    let mut client = server_over(common::tools_switched(switches)).await;
+    let names = client.tool_names(2).await;
+    assert!(names.iter().all(|name| name != "find_usages"));
+    assert!(names.iter().any(|name| name == "search_symbols"));
+    let refused = call_tool(&mut client, "find_usages", json!({"symbol": "x"})).await;
+    assert_eq!(refused["isError"], true);
+}
+
+#[tokio::test]
+async fn a_tool_that_the_project_switches_off_is_not_callable_with_that_project() {
+    let switches =
+        Arc::new(codeskimr_application::mcp_tools::memory::MemoryToolSwitches::default());
+    switches
+        .set_project_switch(common::PROJECT, "find_usages", false)
+        .unwrap();
+    let mut client = server_over(common::tools_switched(switches)).await;
+    let refused = call_tool(
+        &mut client,
+        "find_usages",
+        json!({"symbol": "x", "project": common::PROJECT.get()}),
+    )
+    .await;
+    assert_eq!(refused["isError"], true);
+    let other = call_tool(
+        &mut client,
+        "find_usages",
+        json!({"symbol": "x", "project": 2}),
+    )
+    .await;
+    assert_ne!(
+        other["structuredContent"]["code"],
+        refused["structuredContent"]["code"]
+    );
+}
+
+#[tokio::test]
+async fn a_writing_tool_stays_off_without_a_switch_of_the_project_even_if_the_app_has_all_on() {
+    let switches =
+        Arc::new(codeskimr_application::mcp_tools::memory::MemoryToolSwitches::default());
+    for tool in codeskimr_mcp::GROUPED_TOOLS {
+        switches.set_app_switch(tool.name, true).unwrap();
+    }
+    let mut client = server_over(common::tools_switched(switches)).await;
+    let names = client.tool_names(2).await;
+    for writing in [
+        "edit_architecture",
+        "write_instruction",
+        "sync_explanations",
+    ] {
+        assert!(
+            names.iter().all(|name| name != writing),
+            "{writing} is listed"
+        );
+        let refused = call_tool(&mut client, writing, json!({})).await;
+        assert_eq!(refused["isError"], true);
+    }
+}
+
+#[tokio::test]
+async fn an_older_setting_that_a_person_switched_on_counts_as_the_switch_of_the_project() {
+    let switches =
+        Arc::new(codeskimr_application::mcp_tools::memory::MemoryToolSwitches::default());
+    let mut client = server_over(common::tools_switched_writing(switches.clone())).await;
+    let names = client.tool_names(2).await;
+    assert!(names.iter().any(|name| name == "write_instruction"));
+    assert!(names.iter().any(|name| name == "edit_architecture"));
+    switches
+        .set_project_switch(common::PROJECT, "write_instruction", false)
+        .unwrap();
+    let refused = call_tool(&mut client, "write_instruction", json!({})).await;
+    assert_eq!(refused["isError"], true);
+    let unknown = call_tool(&mut client, "no_such_tool", json!({})).await;
+    assert_eq!(
+        refused["structuredContent"]["code"],
+        unknown["structuredContent"]["code"]
+    );
+}
+
+#[tokio::test]
+async fn the_app_still_closes_a_tool_whose_older_setting_is_on() {
+    let switches =
+        Arc::new(codeskimr_application::mcp_tools::memory::MemoryToolSwitches::default());
+    switches.set_app_switch("edit_architecture", false).unwrap();
+    let mut client = server_over(common::tools_switched_writing(switches)).await;
+    let names = client.tool_names(2).await;
+    assert!(names.iter().all(|name| name != "edit_architecture"));
+    let refused = call_tool(&mut client, "edit_architecture", json!({})).await;
+    assert_eq!(refused["isError"], true);
+}
+
+#[tokio::test]
+async fn the_rules_of_the_project_cannot_be_switched_off() {
+    let switches =
+        Arc::new(codeskimr_application::mcp_tools::memory::MemoryToolSwitches::default());
+    switches.set_app_switch("get_instructions", false).unwrap();
+    switches
+        .set_project_switch(common::PROJECT, "get_instructions", false)
+        .unwrap();
+    let mut client = server_over(common::tools_switched(switches)).await;
+    assert!(
+        client
+            .tool_names(2)
+            .await
+            .iter()
+            .any(|name| name == "get_instructions")
+    );
+}
+
+#[tokio::test]
+async fn switches_that_cannot_be_read_leave_only_the_rules_of_the_project() {
+    let switches =
+        Arc::new(codeskimr_application::mcp_tools::memory::MemoryToolSwitches::default());
+    switches.make_unreadable();
+    let mut client = server_over(common::tools_switched(switches)).await;
+    assert_eq!(
+        client.tool_names(2).await,
+        vec!["get_instructions".to_owned()]
+    );
+}
+
+#[tokio::test]
+async fn a_server_without_a_project_never_offers_a_writing_tool() {
+    let switches =
+        Arc::new(codeskimr_application::mcp_tools::memory::MemoryToolSwitches::default());
+    for tool in codeskimr_mcp::GROUPED_TOOLS {
+        switches.set_app_switch(tool.name, true).unwrap();
+    }
+    for writing in [
+        "edit_architecture",
+        "write_instruction",
+        "sync_explanations",
+    ] {
+        switches
+            .set_project_switch(common::PROJECT, writing, true)
+            .unwrap();
+    }
+    let mut client = server_over(common::tools_switched_unscoped(switches)).await;
+    let names = client.tool_names(2).await;
+    for writing in [
+        "edit_architecture",
+        "write_instruction",
+        "sync_explanations",
+    ] {
+        assert!(
+            names.iter().all(|name| name != writing),
+            "{writing} is listed"
+        );
+        let refused = call_tool(
+            &mut client,
+            writing,
+            json!({"project": common::PROJECT.get()}),
+        )
+        .await;
+        assert_eq!(refused["isError"], true);
+    }
+}
+
+#[tokio::test]
+async fn unreadable_switches_refuse_a_call_like_an_unknown_tool_but_not_the_rules() {
+    let switches =
+        Arc::new(codeskimr_application::mcp_tools::memory::MemoryToolSwitches::default());
+    switches.make_unreadable();
+    let mut client = server_over(common::tools_switched(switches)).await;
+    let refused = call_tool(
+        &mut client,
+        "find_usages",
+        json!({"symbol": "x", "project": common::PROJECT.get()}),
+    )
+    .await;
+    let unknown = call_tool(&mut client, "no_such_tool", json!({})).await;
+    assert_eq!(refused["isError"], true);
+    assert_eq!(
+        refused["structuredContent"]["code"],
+        unknown["structuredContent"]["code"]
+    );
+    let rules = call_tool(&mut client, "get_instructions", json!({})).await;
+    assert_ne!(
+        rules["structuredContent"]["code"],
+        unknown["structuredContent"]["code"]
+    );
+}
+
+#[tokio::test]
+async fn a_project_that_switches_a_writing_tool_on_lists_it_when_the_older_setting_allows() {
+    let switches =
+        Arc::new(codeskimr_application::mcp_tools::memory::MemoryToolSwitches::default());
+    switches
+        .set_project_switch(common::PROJECT, "write_instruction", true)
+        .unwrap();
+    let mut client = server_over(common::tools_switched_writing(switches)).await;
+    let names = client.tool_names(2).await;
+    assert!(names.iter().any(|name| name == "write_instruction"));
+}
