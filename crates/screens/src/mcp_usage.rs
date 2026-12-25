@@ -111,6 +111,8 @@ pub struct McpToolWire {
     pub median_duration_ms: u64,
     /// The codes of the failed calls, the most frequent first.
     pub error_codes: Vec<McpErrorCodeWire>,
+    /// The reason of the newest failed call that has one.
+    pub last_reason: Option<String>,
 }
 
 fn tool_wire(tool: McpToolUsage) -> McpToolWire {
@@ -127,6 +129,7 @@ fn tool_wire(tool: McpToolUsage) -> McpToolWire {
             .into_iter()
             .map(|(code, count)| McpErrorCodeWire { code, count })
             .collect(),
+        last_reason: tool.last_reason,
     }
 }
 

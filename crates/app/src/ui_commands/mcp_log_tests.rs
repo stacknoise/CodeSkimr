@@ -39,6 +39,7 @@ fn call(tool: &str, code: Option<ErrorCode>) -> McpCall {
         preliminary: false,
         stale: false,
         code,
+        reason: None,
         answer: None,
     }
 }

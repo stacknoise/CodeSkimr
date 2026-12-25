@@ -29,7 +29,12 @@ use crate::error::{StorageError, StorageResult};
 fn text_bytes(call: &McpCall) -> u64 {
     let text = |value: &Option<String>| value.as_ref().map_or(0, String::len);
     let answer = call.answer.as_ref().map_or(0, |answer| answer.text.len());
-    (call.client.len() + call.tool.len() + text(&call.symbol) + text(&call.params) + answer) as u64
+    (call.client.len()
+        + call.tool.len()
+        + text(&call.symbol)
+        + text(&call.params)
+        + text(&call.reason)
+        + answer) as u64
 }
 
 impl Registry {
@@ -221,7 +226,8 @@ fn write_calls(conn: &Connection, calls: &[McpCall]) -> StorageResult<()> {
                 call.preliminary,
                 call.stale,
                 call.answer.as_ref().map(|answer| answer.text.as_str()),
-                call.answer.as_ref().is_some_and(|answer| answer.cut)
+                call.answer.as_ref().is_some_and(|answer| answer.cut),
+                call.reason
             ])?;
         }
     }
@@ -258,13 +264,11 @@ fn call_row(row: &Row<'_>) -> StorageResult<McpCallRow> {
     let params = cols.take()?;
     let (duration_ms, response_bytes): (i64, i64) = (cols.take()?, cols.take()?);
     let (result_count, snapshot): (Option<i64>, Option<i64>) = (cols.take()?, cols.take()?);
-    let code: Option<String> = cols.take()?;
-    let (preliminary, stale, has_answer): (bool, bool, bool) =
-        (cols.take()?, cols.take()?, cols.take()?);
     let optional = |value: Option<i64>| value.map(id_from).transpose();
+    let outcome = outcome_of(&cols)?;
     Ok(McpCallRow {
         id,
-        has_answer,
+        has_answer: outcome.has_answer,
         call: McpCall {
             at_ms,
             client,
@@ -277,13 +281,36 @@ fn call_row(row: &Row<'_>) -> StorageResult<McpCallRow> {
             response_bytes: id_from(response_bytes)?,
             result_count: optional(result_count)?,
             snapshot: optional(snapshot)?,
-            preliminary,
-            stale,
-            code: code
-                .as_deref()
-                .and_then(|id| ErrorCode::ALL.iter().copied().find(|code| code.id() == id)),
+            preliminary: outcome.preliminary,
+            stale: outcome.stale,
+            code: outcome.code,
+            reason: outcome.reason,
             answer: None,
         },
+    })
+}
+
+/// The last columns of a row of the list: how the call ended and what the log says about its
+/// answer.
+struct Outcome {
+    code: Option<ErrorCode>,
+    reason: Option<String>,
+    preliminary: bool,
+    stale: bool,
+    has_answer: bool,
+}
+
+fn outcome_of(cols: &Cols<'_>) -> StorageResult<Outcome> {
+    let code: Option<String> = cols.take()?;
+    let (preliminary, stale, has_answer) = (cols.take()?, cols.take()?, cols.take()?);
+    Ok(Outcome {
+        code: code
+            .as_deref()
+            .and_then(|id| ErrorCode::ALL.iter().copied().find(|code| code.id() == id)),
+        reason: cols.take()?,
+        preliminary,
+        stale,
+        has_answer,
     })
 }
 

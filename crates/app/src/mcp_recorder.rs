@@ -178,6 +178,7 @@ fn redacted(mut call: McpCall) -> McpCall {
     call.client = shorten(redact(&shorten(call.client)));
     call.tool = shorten(redact(&shorten(call.tool)));
     call.symbol = call.symbol.map(|text| shorten(redact(&shorten(text))));
+    call.reason = call.reason.map(|text| shorten(redact(&shorten(text))));
     call.params = call.params.as_deref().map(redacted_params);
     call.answer = call.answer.as_ref().map(redacted_answer);
     call

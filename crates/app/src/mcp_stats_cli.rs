@@ -7,7 +7,7 @@ use codeskimr_cli::McpStatsArgs;
 use codeskimr_codes::ErrorCode;
 use codeskimr_codes::i18n::{
     CLI_MCP_STATS_ALL_CALLED, CLI_MCP_STATS_CODES, CLI_MCP_STATS_HEAD, CLI_MCP_STATS_LIST,
-    CLI_MCP_STATS_NEVER, CLI_MCP_STATS_NONE, CLI_MCP_STATS_TOOL,
+    CLI_MCP_STATS_NEVER, CLI_MCP_STATS_NONE, CLI_MCP_STATS_REASON, CLI_MCP_STATS_TOOL,
 };
 use codeskimr_i18n::{FluentArgs, FluentValue};
 use codeskimr_screens::mcp_usage::{McpLogStats, McpStatsInput, McpStatsOut, McpToolWire};
@@ -84,6 +84,20 @@ fn codes_line(tool: &McpToolWire, around: &Surroundings<'_>) -> Result<Option<St
     say(around, CLI_MCP_STATS_CODES, &args).map(Some)
 }
 
+/// The line with the reason of the newest failed call of a tool, if one was stored.
+fn reason_line(
+    tool: &McpToolWire,
+    around: &Surroundings<'_>,
+) -> Result<Option<String>, CodedError> {
+    let Some(reason) = &tool.last_reason else {
+        return Ok(None);
+    };
+    let mut args = FluentArgs::new();
+    args.set(stats_arg::TOOL, tool.tool.clone());
+    args.set(stats_arg::REASON, reason.clone());
+    say(around, CLI_MCP_STATS_REASON, &args).map(Some)
+}
+
 fn never_line(answer: &McpStatsOut, around: &Surroundings<'_>) -> Result<String, CodedError> {
     if answer.never_called.is_empty() {
         return say(around, CLI_MCP_STATS_ALL_CALLED, &FluentArgs::new());
@@ -115,6 +129,7 @@ fn lines_of(answer: &McpStatsOut, around: &Surroundings<'_>) -> Result<Vec<Strin
     for tool in &answer.tools {
         lines.push(tool_line(tool, around)?);
         lines.extend(codes_line(tool, around)?);
+        lines.extend(reason_line(tool, around)?);
     }
     lines.push(never_line(answer, around)?);
     lines.push(list_line(answer, around)?);

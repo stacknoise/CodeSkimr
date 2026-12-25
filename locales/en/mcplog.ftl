@@ -44,6 +44,7 @@ mcp-log-detail-title = Call { $id }
 mcp-log-detail-close = Close
 mcp-log-detail-transport = Way
 mcp-log-detail-snapshot = Scan
+mcp-log-detail-reason = Reason
 mcp-log-detail-params = Parameters
 mcp-log-detail-params-none = No parameters were recorded; the level of the log keeps only the project and the symbol.
 mcp-log-detail-answer = Show answer

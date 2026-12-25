@@ -63,6 +63,9 @@ function Facts(props: { call: McpCall }) {
           value={count(props.call.result_count ?? 0, language())}
         />
       </Show>
+      <Show when={props.call.reason}>
+        {(reason) => <Fact label={t(I18N_KEYS.MCP_LOG_DETAIL_REASON)} value={reason()} />}
+      </Show>
       <Show when={props.call.snapshot !== null}>
         <Fact
           label={t(I18N_KEYS.MCP_LOG_DETAIL_SNAPSHOT)}

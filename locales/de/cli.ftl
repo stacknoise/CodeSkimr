@@ -588,6 +588,7 @@ cli-mcp-stats-head = { $calls } Aufrufe in { $sessions ->
 } (Median { $median } je Sitzung), { $errors } fehlgeschlagen ({ $percent } %), Antworten { $bytes } Bytes, etwa { $tokens } Token.
 cli-mcp-stats-tool = { $tool }: { $calls } Aufrufe, { $errors } fehlgeschlagen, Antwort im Median { $median } Bytes, 95 % bis { $high } Bytes, Median { $duration } ms
 cli-mcp-stats-codes =   { $tool } schlug fehl mit: { $codes }
+cli-mcp-stats-reason =   { $tool } zuletzt wegen: { $reason }
 cli-mcp-stats-never = Nie aufgerufen: { $tools }
 cli-mcp-stats-all-called = Jedes Werkzeug des Servers wurde mindestens einmal aufgerufen.
 cli-mcp-stats-list = Werkzeugliste: { $offered } Werkzeuge, { $bytes } Bytes, etwa { $tokens } Token je Sitzung.

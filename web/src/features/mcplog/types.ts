@@ -13,6 +13,8 @@ export interface McpCall {
   result_count: number | null;
   snapshot: number | null;
   code: string | null;
+  /** Why the call failed, without any value of the caller (#2249). */
+  reason?: string | null;
   /** Whether an answer is stored for the call (ADR 0273). */
   has_answer: boolean;
 }

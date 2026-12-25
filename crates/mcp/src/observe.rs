@@ -16,11 +16,11 @@ use rmcp::service::{RequestContext, RoleServer};
 use serde_json::{Map, Value};
 
 use crate::consts::{
-    ANSWER_BLOCK_SEPARATOR, ANSWER_CODE, ANSWER_LINE_BREAK, ANSWER_LINE_MIN, ANSWER_PRELIMINARY,
-    ANSWER_SNAPSHOT, ANSWER_SNAPSHOT_ID, ANSWER_STALE, ANSWER_TOKEN_CHARS, ANSWER_TOTAL,
-    ARG_SNIPPET, CLIENT_SEPARATOR, CLIENT_UNKNOWN, LOG_ANSWER_TEXT_MAX, LOG_CHARS_KEY,
-    LOG_PARAMS_TEXT_MAX, LOG_TEXT_MAX, PARAM_PROJECT, PARAM_SYMBOL, RESOURCE_LOG_PREFIX,
-    RESOURCE_LOG_UNKNOWN,
+    ANSWER_BLOCK_SEPARATOR, ANSWER_CODE, ANSWER_LINE_BREAK, ANSWER_LINE_MIN, ANSWER_PARAMS,
+    ANSWER_PRELIMINARY, ANSWER_SNAPSHOT, ANSWER_SNAPSHOT_ID, ANSWER_STALE, ANSWER_TOKEN_CHARS,
+    ANSWER_TOTAL, ARG_SNIPPET, CLIENT_SEPARATOR, CLIENT_UNKNOWN, LOG_ANSWER_TEXT_MAX,
+    LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX, LOG_TEXT_MAX, PARAM_DETAIL, PARAM_PROJECT, PARAM_SYMBOL,
+    REASON_MASK, REASON_QUOTE, RESOURCE_LOG_PREFIX, RESOURCE_LOG_UNKNOWN,
 };
 use crate::resources;
 
@@ -149,7 +149,7 @@ impl Pending {
         self.row(
             (answer_bytes(&outcome.result), result_count, snapshot),
             flags,
-            (outcome.code, answer),
+            (outcome.code, reason_of(outcome), answer),
         )
     }
 
@@ -164,7 +164,7 @@ impl Pending {
         let answer = text
             .filter(|_| self.keep_answer)
             .map(|text| fit_answer(text.to_owned()));
-        self.row((bytes, None, None), Flags::default(), (code, answer))
+        self.row((bytes, None, None), Flags::default(), (code, None, answer))
     }
 
     /// The row from what the call noted at its start and how it ended: the size of the answer, the
@@ -173,7 +173,7 @@ impl Pending {
         self,
         (bytes, result_count, snapshot): (u64, Option<u64>, Option<u64>),
         flags: Flags,
-        (code, answer): (Option<ErrorCode>, Option<McpAnswer>),
+        (code, reason, answer): (Option<ErrorCode>, Option<String>, Option<McpAnswer>),
     ) -> McpCall {
         McpCall {
             at_ms: self.at_ms,
@@ -190,9 +190,30 @@ impl Pending {
             preliminary: flags.preliminary,
             stale: flags.stale,
             code,
+            reason,
             answer,
         }
     }
+}
+
+/// The reason a failed call gives: the `detail` of its error answer, without any quoted text, which
+/// can be a value of the caller (the message of a parser names the value it did not accept).
+fn reason_of(outcome: &Outcome) -> Option<String> {
+    outcome.code?;
+    let detail = outcome
+        .result
+        .structured_content
+        .as_ref()?
+        .get(ANSWER_PARAMS)?
+        .get(PARAM_DETAIL)?
+        .as_str()?;
+    let mut text = String::new();
+    let mut inside = false;
+    for part in detail.split(REASON_QUOTE) {
+        text.push_str(if inside { REASON_MASK } else { part });
+        inside = !inside;
+    }
+    Some(text)
 }
 
 /// The two flags an answer can carry about how far it can be trusted (ADR 0239).

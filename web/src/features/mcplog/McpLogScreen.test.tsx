@@ -37,7 +37,14 @@ function call(over: Partial<McpCall>): McpCall {
 }
 
 const CALLS: McpCall[] = [
-  call({ id: 3, tool: "find_usages", symbol: "app::util", duration_ms: 9, code: "MCP-202" }),
+  call({
+    id: 3,
+    tool: "find_usages",
+    symbol: "app::util",
+    duration_ms: 9,
+    code: "MCP-202",
+    reason: "missing field depth",
+  }),
   call({ id: 2, client: "cursor 0.4", tool: "search_symbols", symbol: null, params: null }),
   call({ id: 1 }),
 ];
@@ -176,6 +183,17 @@ describe("the screen MCP log", () => {
     expect(answerButton).toHaveAttribute("title", expect.stringMatching(/No answer is stored/));
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("names the reason of a failed call in its dialog, and a call without one shows none", async () => {
+    serveLog();
+    render(() => <McpLogScreen />);
+    const table = await screen.findByRole("table");
+    fireEvent.click(within(table).getByRole("button", { name: "find_usages" }));
+    expect(within(screen.getByRole("dialog")).getByText("missing field depth")).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.click(within(table).getByRole("button", { name: "search_symbols" }));
+    expect(within(screen.getByRole("dialog")).queryByText("Reason")).toBeNull();
   });
 
   it("keeps the dialog of a call open when a live reading no longer lists the call", async () => {
