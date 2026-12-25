@@ -9,7 +9,7 @@ use codeskimr_application::compare::{CompareInput, ListWindow, ScanDiffs};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     Clock, CodeIndex, ContentDigest, FileHashes, NewReview, ProjectRepository, ReviewStore,
-    SymbolStates,
+    SourceAtCommit, SourceRoots, SymbolStates,
 };
 use codeskimr_application::registry::Registry;
 use codeskimr_application::review::start::{collect, file_items};
@@ -50,6 +50,10 @@ pub struct ReviewPorts {
     pub clock: Arc<dyn Clock>,
     /// Who makes the changes (the person at this computer).
     pub author: Author,
+    /// Where the code of a project is on this machine.
+    pub roots: Arc<dyn SourceRoots>,
+    /// The lines of a file of a clone at a commit.
+    pub at_commit: Arc<dyn SourceAtCommit>,
     /// The first page of the comparison a review is made from: its size and the usages read per
     /// symbol (`compare.max_symbols`, `compare.max_usages`).
     pub window: ListWindow,
@@ -286,15 +290,33 @@ fn answer_of(viewed: &ReviewView, with_items: bool) -> ReviewAnswer {
 
 /// The item that the input of `review.set_state` names.
 fn target_of(input: &SetStateInput) -> Result<ItemTarget, CodedError> {
+    item_target(
+        input.path.as_deref(),
+        input.kind.as_deref(),
+        input.name.as_deref(),
+        &input.parameters,
+    )
+}
+
+/// The item named by a path (a file) or by kind and name with the parameter types (a symbol).
+///
+/// # Errors
+/// `API-101` if neither or both are given, or a value is not valid.
+pub(crate) fn item_target(
+    path: Option<&str>,
+    kind: Option<&str>,
+    name: Option<&str>,
+    parameters: &[String],
+) -> Result<ItemTarget, CodedError> {
     let invalid = || CodedError::new(ErrorCode::RequestInvalid);
-    match (&input.path, &input.kind, &input.name) {
+    match (path, kind, name) {
         (Some(path), None, None) => RelativePath::new(path)
             .map(ItemTarget::File)
             .map_err(|_| invalid()),
         (None, Some(kind), Some(name)) => Ok(ItemTarget::Symbol(AnnotationTarget {
             kind: kind.parse::<SymbolKind>().map_err(|_| invalid())?,
             name: QualifiedName::new(name).map_err(|_| invalid())?,
-            parameters: input.parameters.clone(),
+            parameters: parameters.to_vec(),
         })),
         _ => Err(invalid()),
     }

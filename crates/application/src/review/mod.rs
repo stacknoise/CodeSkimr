@@ -11,6 +11,7 @@
 //! - **A tick of a gone item stays gone**, even if the symbol comes back, until it is ticked again.
 //! - **An item that was never ticked** has nothing to compare and is always current.
 
+pub mod code;
 pub mod start;
 
 use std::sync::Arc;

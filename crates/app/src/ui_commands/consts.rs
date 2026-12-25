@@ -62,14 +62,6 @@ pub const SYMBOLS_COMPARE: &str = "symbols.compare";
 pub const SYMBOLS_COMPARE_TITLE: &str = i18n::COMMAND_SYMBOLS_COMPARE_TITLE;
 /// Description key of `symbols.compare`.
 pub const SYMBOLS_COMPARE_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_COMPARE_DESCRIPTION;
-/// Label of a row of the comparison with the same line on both sides.
-pub const ROW_EQUAL: &str = "equal";
-/// Label of a row with a line on the left side only.
-pub const ROW_REMOVED: &str = "removed";
-/// Label of a row with a line on the right side only.
-pub const ROW_ADDED: &str = "added";
-/// Label of a row with different lines on both sides.
-pub const ROW_CHANGED: &str = "changed";
 /// Id of the command that explains the code of a symbol (ADR 0158).
 pub const SYMBOLS_EXPLAIN: &str = "symbols.explain";
 /// Title key of `symbols.explain`.
