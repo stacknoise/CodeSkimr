@@ -230,12 +230,13 @@ impl Tools {
         detail: &SymbolDetail,
         asked: bool,
     ) -> Result<Option<Kept>, McpError> {
-        let on = matches!(
-            self.explain_settings()
-                .explain_agent_write(scope.project.id),
-            Ok(ExplainAgentWrite::On)
-        );
-        if !asked || !on {
+        if !asked {
+            return Ok(None);
+        }
+        let setting = self
+            .explain_settings()
+            .explain_agent_write(scope.project.id);
+        if !matches!(setting, Ok(ExplainAgentWrite::On)) {
             return Ok(None);
         }
         let store = self.explanation_store();
