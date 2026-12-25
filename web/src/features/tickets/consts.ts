@@ -62,3 +62,6 @@ export const TICKET_NO_VALUE = "–";
 
 /** How many commits with a ticket the panel of a symbol lists. */
 export const TICKET_PANEL_COMMITS = 10;
+
+/** Between the tickets of one commit. */
+export const TICKET_LIST_SEPARATOR = " ";

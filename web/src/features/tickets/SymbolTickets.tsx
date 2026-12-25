@@ -8,7 +8,7 @@ import { GIT_AUTHOR_SEPARATOR } from "../explorer/consts";
 import { CommitRow } from "../explorer/SymbolHistory";
 import { createSymbolHistory, type SymbolCommit } from "../explorer/symbolCommits";
 import { chooseTicket, type TicketSymbol } from "./tickets";
-import { TICKET_PANEL_COMMITS } from "./consts";
+import { TICKET_LIST_SEPARATOR, TICKET_PANEL_COMMITS } from "./consts";
 import styles from "./SymbolTickets.module.css";
 
 /** The commits of a symbol that name a ticket, newest first. */
@@ -39,7 +39,7 @@ function TicketButtons(props: { tickets: readonly string[] }) {
 /** The facts and the commits of a symbol whose newest commit with a ticket is `latest`. */
 function Found(props: { commits: SymbolCommit[]; latest: SymbolCommit }) {
   const lastText = () =>
-    `${props.latest.tickets.join(" ")}${GIT_AUTHOR_SEPARATOR}${ago(props.latest.committed, Date.now(), currentLanguage())}`;
+    `${props.latest.tickets.join(TICKET_LIST_SEPARATOR)}${GIT_AUTHOR_SEPARATOR}${ago(props.latest.committed, Date.now(), currentLanguage())}`;
   return (
     <>
       <Facts
