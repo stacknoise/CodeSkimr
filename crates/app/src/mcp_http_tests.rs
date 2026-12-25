@@ -196,6 +196,21 @@ const WRITING_TOOLS: [&str; 3] = [
     "sync_explanations",
 ];
 
+/// Resources are bound too: another project's resource is as unknown as a made-up one, and a
+/// plain `/mcp` still reads any project (here: the unregistered one answers `MCP-201`).
+fn resources_are_bound(url: &str, token: &str) {
+    let read = |path: &str, uri: &str| {
+        let params = json!({"uri": uri});
+        post_at(url, path, Some(token), &rpc(6, "resources/read", &params)).1["error"].clone()
+    };
+    let own = read(PROJECT_ADDRESS, "codeskimr://99/errors");
+    let other = read(PROJECT_ADDRESS, "codeskimr://5/errors");
+    let unscoped = read("/mcp", "codeskimr://5/errors");
+    assert_ne!(own, other, "{own} {other}");
+    assert_eq!(other["data"]["code"], "API-201", "{other}");
+    assert_ne!(unscoped, other);
+}
+
 fn project_address_client(url: &str, token: &str) {
     let at = |path: &str, id, method: &str, params: &Value| {
         post_at(url, path, Some(token), &rpc(id, method, params))
@@ -229,6 +244,7 @@ fn project_address_client(url: &str, token: &str) {
         let refused = at("/mcp", 3, "tools/call", &params).1["result"].clone();
         assert_eq!(refused["isError"], true, "{writing}");
     }
+    resources_are_bound(url, token);
     // An address whose last part is no id is an unknown path.
     let (status, _) = at("/mcp/abc", 4, "tools/list", &json!({}));
     assert_eq!(status, 404);
