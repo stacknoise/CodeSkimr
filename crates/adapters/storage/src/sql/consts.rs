@@ -1886,8 +1886,8 @@ pub const REVIEW_TOUCH: &str = "UPDATE review SET updated = ?1 WHERE id = ?2";
 /// A page of the work list, most important first (symbols in hotspot files in their order, then
 /// public symbols, then the longest): the six shared parameters, then the states as JSON numbers
 /// (0 missing, 1 outdated, 2 current), the limit, the offset, the older snapshot (see above) and
-/// the hotspot paths as a JSON array of strings (`[]` for none). Yields id, kind, name, path, first line, last line, hash,
-/// state and the kept text, note, hash, client, revision and time.
+/// the hotspot paths as a JSON array of strings (`[]` for none). Yields id, kind, name, path,
+/// first line, last line, hash, state and the kept text, note, hash, client, revision and time.
 pub const AGENT_CANDIDATES: &str = "SELECT s.id, s.kind, s.qualified_name, f.path, s.start_line, \
     s.end_line, s.content_hash, \
     CASE WHEN a.id IS NULL THEN 0 WHEN a.content_hash <> s.content_hash THEN 1 ELSE 2 END, \
