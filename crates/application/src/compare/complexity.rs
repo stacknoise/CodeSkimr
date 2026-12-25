@@ -6,7 +6,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, PoisonError};
 
-use codeskimr_domain::{MetricFact, MoveLimits, SnapshotId, SymbolIdentity};
+use codeskimr_domain::{MetricFact, MetricLevel, MoveLimits, SnapshotId, SymbolIdentity};
 
 use super::{ScanComparer, combine};
 use crate::error::CodedError;
@@ -21,20 +21,24 @@ pub(super) struct ComplexCache {
     symbols: ComplexSymbols,
 }
 
-/// The symbols whose cyclomatic complexity rose by at least `limits.cc` since the base, or that are
+/// The members whose cyclomatic complexity rose by at least `limits.cc` since the base, or that are
 /// over `limits.poor_cc_above` and did not get simpler. A symbol without a measured value in the
-/// target never counts.
+/// target never counts. Types and modules are left out: their value is the sum over their members,
+/// which is over the limit almost always.
 pub(super) fn complex_symbols(
     before: &[MetricFact],
     after: &[MetricFact],
     limits: &MoveLimits,
 ) -> HashSet<SymbolIdentity> {
+    let members = |fact: &&MetricFact| MetricLevel::of(fact.kind) == Some(MetricLevel::Member);
     let base: HashMap<SymbolIdentity, f64> = before
         .iter()
+        .filter(members)
         .filter_map(|fact| Some((fact.identity(), fact.values.cc?)))
         .collect();
     after
         .iter()
+        .filter(members)
         .filter_map(|fact| Some((fact.identity(), fact.values.cc?)))
         .filter(|(identity, now)| {
             let was = base.get(identity).copied();
@@ -158,6 +162,16 @@ mod tests {
         assert_eq!(
             complex(&[("A.x", 1.0)], &[("A.x", None)]),
             Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn a_type_never_counts_because_its_value_is_a_sum() {
+        let mut type_fact = measured("A.Big", Some(40.0));
+        type_fact.kind = SymbolKind::Class;
+        assert_eq!(
+            complex_symbols(&[], &[type_fact], &limits()),
+            HashSet::new()
         );
     }
 }
