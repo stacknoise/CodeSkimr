@@ -27,6 +27,16 @@ let latestShow = 0;
 /** How many commands are running. */
 let running = 0;
 
+/** The scope fields of a command: what is not picked is left out, the server then takes the
+ * newest scans. */
+function selectionInput(picked: Selection): Record<string, unknown> {
+  return {
+    ...(picked.base === null ? {} : { base: picked.base }),
+    ...(picked.target === null ? {} : { target: picked.target }),
+    ...(picked.more === undefined || picked.more.length === 0 ? {} : { more_targets: picked.more }),
+  };
+}
+
 /** The reviews of the project with their progress, or `null` before the first read. */
 export const reviewList = reviews;
 /** The review whose items are shown, read against the newest snapshot. */
@@ -118,6 +128,26 @@ async function loadLevels(project: number, review: number): Promise<void> {
   }
 }
 
+/** Gives a review another scope; its ticks stay. The review and its levels are read again.
+ * Answers whether the scope was changed. */
+export async function changeReviewScope(
+  project: number,
+  review: number,
+  picked: Selection,
+): Promise<boolean> {
+  const done = await attempt<ReviewAnswer>(COMMAND.reviewChangeScope, {
+    project,
+    review,
+    ...selectionInput(picked),
+  });
+  if (done === null) {
+    return false;
+  }
+  levelsFor = null;
+  await loadReviews(project);
+  return true;
+}
+
 /** Starts a review of the difference that is picked (the newest two scans if nothing is picked). */
 export async function startReview(
   project: number,
@@ -127,9 +157,7 @@ export async function startReview(
   const made = await attempt<ReviewAnswer>(COMMAND.reviewCreate, {
     project,
     name,
-    ...(picked.base === null ? {} : { base: picked.base }),
-    ...(picked.target === null ? {} : { target: picked.target }),
-    ...(picked.more === undefined || picked.more.length === 0 ? {} : { more_targets: picked.more }),
+    ...selectionInput(picked),
   });
   if (made === null) {
     return false;

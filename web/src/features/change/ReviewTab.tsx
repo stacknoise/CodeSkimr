@@ -42,6 +42,7 @@ import {
   visibleItems,
   type LevelIndex,
 } from "./reviewRows";
+import { ChangeScope } from "./ChangeScope";
 import { MyReviews } from "./MyReviews";
 import { ReviewStart } from "./ReviewStart";
 import { ReviewWork } from "./ReviewWork";
@@ -236,6 +237,7 @@ function Head(props: {
   review: ReviewAnswer;
   working: boolean;
   onMode: () => void;
+  onScope: () => void;
 }) {
   return (
     <div class={styles.bar}>
@@ -259,6 +261,7 @@ function Head(props: {
           props.working ? I18N_KEYS.CHANGE_REVIEW_MODE_OVERVIEW : I18N_KEYS.CHANGE_REVIEW_MODE_WORK,
         )}
       </BareButton>
+      <BareButton onClick={props.onScope}>{t(I18N_KEYS.CHANGE_REVIEW_SCOPE_CHANGE)}</BareButton>
       <CopyReview review={props.review} />
       <DangerButton
         disabled={reviewBusy()}
@@ -292,6 +295,7 @@ function Failure() {
 /** The review that is shown: its head, the figures and the list or the working mode. */
 function Shown(props: { project: number; review: ReviewAnswer }) {
   const [working, setWorking] = createSignal(false);
+  const [changing, setChanging] = createSignal(false);
   return (
     <>
       <Head
@@ -299,7 +303,15 @@ function Shown(props: { project: number; review: ReviewAnswer }) {
         review={props.review}
         working={working()}
         onMode={() => setWorking(!working())}
+        onScope={() => setChanging(!changing())}
       />
+      <Show when={changing()}>
+        <ChangeScope
+          project={props.project}
+          review={props.review}
+          onDone={() => setChanging(false)}
+        />
+      </Show>
       <Overview review={props.review} />
       <Show when={working()} fallback={<Items project={props.project} review={props.review} />}>
         <ReviewWork project={props.project} review={props.review} />
