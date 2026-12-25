@@ -16,6 +16,8 @@ use serde_json::{Value, json};
 use super::tests::Fixture;
 use crate::principal;
 
+/// The id of a project whose file is broken in a test.
+const BROKEN_PROJECT: u64 = 90;
 const DENIED: &str = "AUTH-401";
 const NO_PROOF: &str = "API-402";
 const NOT_ALLOWED: &str = "INS-401";
@@ -347,4 +349,17 @@ fn waiting_is_empty_without_proposals_and_needs_the_right_to_read() {
     let (fixture, _main, _sub, _root) = shop_with_rule();
     let answer = fixture.call("instructions.waiting", Value::Null).unwrap();
     assert_eq!(answer["projects"].as_array().unwrap().len(), 0);
+}
+
+#[test]
+fn waiting_skips_a_project_whose_instructions_cannot_be_read_and_still_counts_the_others() {
+    let (fixture, main, _sub, _root) = shop_with_rule();
+    proposed(&fixture, main, "proposal");
+    fixture.registered_git(BROKEN_PROJECT);
+    fixture.break_file_of(BROKEN_PROJECT);
+    let answer = fixture.call("instructions.waiting", Value::Null).unwrap();
+    let projects = answer["projects"].as_array().unwrap();
+    assert_eq!(projects.len(), 1, "{answer}");
+    assert_eq!(projects[0]["project"], main);
+    assert_eq!(projects[0]["waiting"], 1);
 }
