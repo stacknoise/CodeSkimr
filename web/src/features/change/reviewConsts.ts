@@ -46,3 +46,12 @@ export const PARAMETER_JOIN = ", ";
 /** The key of the rows of the list and the id prefix of its checkboxes. */
 export const REVIEW_ROW_PREFIX = "review-item-";
 export const SCROLL_KEY_REVIEW = "change-review";
+
+/** The keys of the working mode: Enter checks the symbol and goes on, J and K walk. */
+export const KEY_ENTER = "Enter";
+export const KEY_NEXT = "j";
+export const KEY_PREVIOUS = "k";
+/** The elements whose key presses are not the working mode's: a key typed in a field, or a choice stays there. */
+export const TYPING_TAGS: readonly string[] = ["INPUT", "SELECT", "TEXTAREA"];
+/** The event of a key press. */
+export const EVENT_KEYDOWN = "keydown";

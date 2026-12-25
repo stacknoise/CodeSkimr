@@ -16,6 +16,7 @@ import {
   loadReviews,
   reviewBusy,
   reviewFailure,
+  reviewLevels,
   reviewList,
   reviewShown,
   resetReview,
@@ -32,7 +33,17 @@ import {
   REVIEW_ROW_PREFIX,
   SCROLL_KEY_REVIEW,
 } from "./reviewConsts";
-import { changedAgain, donePercent, itemKey, visibleItems } from "./reviewRows";
+import {
+  changedAgain,
+  donePercent,
+  itemKey,
+  levelProgress,
+  visibleItems,
+  type LevelIndex,
+} from "./reviewRows";
+import { ReviewWork } from "./ReviewWork";
+import { RISK_PILL } from "./consts";
+import { reasonsText } from "./risk";
 import type { ReviewAnswer, ReviewItem } from "./reviewTypes";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
 import parts from "./Parts.module.css";
@@ -61,6 +72,17 @@ function Overview(props: { review: ReviewAnswer }) {
         value={String(progress().later)}
         hint={t(I18N_KEYS.CHANGE_REVIEW_CARD_LATER_HINT)}
       />
+      <For each={levelProgress(props.review.items, reviewLevels())}>
+        {(one) => (
+          <Figure
+            label={t(RISK_PILL[one.level]?.label ?? I18N_KEYS.CHANGE_VIEW_RISK_ROUTINE)}
+            value={t(I18N_KEYS.CHANGE_REVIEW_CARD_LEVEL, {
+              checked: one.checked,
+              total: one.total,
+            })}
+          />
+        )}
+      </For>
     </div>
   );
 }
@@ -93,6 +115,22 @@ function Tick(props: { item: ReviewItem; busy: boolean; onTick: () => Promise<vo
   );
 }
 
+/** The level of an item with the reasons behind it, or nothing before the levels are read. */
+function LevelCell(props: { item: ReviewItem; levels: LevelIndex }) {
+  const level = () => props.levels.get(itemKey(props.item));
+  return (
+    <Show when={level()}>
+      {(own) => (
+        <div class={styles.pills} title={reasonsText(own())}>
+          <Pill tone={RISK_PILL[own().level]?.tone ?? TONE.neutral}>
+            {t(RISK_PILL[own().level]?.label ?? I18N_KEYS.CHANGE_VIEW_RISK_ROUTINE)}
+          </Pill>
+        </div>
+      )}
+    </Show>
+  );
+}
+
 /** One row: the tick, the name with its pills and the button that puts the item off. */
 function Row(props: { project: number; review: ReviewAnswer; item: ReviewItem }) {
   const act = (state: string) => setItemState(props.project, props.review, props.item, state);
@@ -103,6 +141,9 @@ function Row(props: { project: number; review: ReviewAnswer; item: ReviewItem })
       </td>
       <td class={props.item.freshness === FRESHNESS.gone ? parts.gone : parts.name}>
         {props.item.name}
+      </td>
+      <td>
+        <LevelCell item={props.item} levels={reviewLevels()} />
       </td>
       <td>
         <div class={styles.pills}>
@@ -174,6 +215,7 @@ function Items(props: { project: number; review: ReviewAnswer }) {
             <tr>
               <th />
               <th>{t(I18N_KEYS.CHANGE_REVIEW_HEAD_NAME)}</th>
+              <th>{t(I18N_KEYS.CHANGE_REVIEW_HEAD_LEVEL)}</th>
               <th>{t(I18N_KEYS.CHANGE_REVIEW_HEAD_STATE)}</th>
               <th />
             </tr>
@@ -219,7 +261,12 @@ function Start(props: { project: number }) {
 }
 
 /** The choice of the review, and the buttons to start another and to delete this one. */
-function Head(props: { project: number; review: ReviewAnswer }) {
+function Head(props: {
+  project: number;
+  review: ReviewAnswer;
+  working: boolean;
+  onMode: () => void;
+}) {
   return (
     <div class={styles.bar}>
       {/* dropdown-order: the reviews in the order they were made */}
@@ -237,6 +284,11 @@ function Head(props: { project: number; review: ReviewAnswer }) {
           )}
         </For>
       </Select>
+      <BareButton onClick={props.onMode}>
+        {t(
+          props.working ? I18N_KEYS.CHANGE_REVIEW_MODE_OVERVIEW : I18N_KEYS.CHANGE_REVIEW_MODE_WORK,
+        )}
+      </BareButton>
       <DangerButton
         disabled={reviewBusy()}
         onClick={() => void deleteReview(props.project, props.review.id)}
@@ -244,6 +296,44 @@ function Head(props: { project: number; review: ReviewAnswer }) {
         {t(I18N_KEYS.CHANGE_REVIEW_DELETE)}
       </DangerButton>
     </div>
+  );
+}
+
+/** Why a read or a change failed, as a notice. */
+function Failure() {
+  return (
+    <Show when={reviewFailure()}>
+      {(failure) => (
+        <NoticeBox
+          alert
+          text={
+            failure().code === null
+              ? t(I18N_KEYS.CHANGE_REVIEW_FAILED)
+              : errorText(failure().code as ErrorCode)
+          }
+          code={failure().code}
+        />
+      )}
+    </Show>
+  );
+}
+
+/** The review that is shown: its head, the figures and the list or the working mode. */
+function Shown(props: { project: number; review: ReviewAnswer }) {
+  const [working, setWorking] = createSignal(false);
+  return (
+    <>
+      <Head
+        project={props.project}
+        review={props.review}
+        working={working()}
+        onMode={() => setWorking(!working())}
+      />
+      <Overview review={props.review} />
+      <Show when={working()} fallback={<Items project={props.project} review={props.review} />}>
+        <ReviewWork project={props.project} review={props.review} />
+      </Show>
+    </>
   );
 }
 
@@ -256,19 +346,7 @@ export function ReviewTab(props: { project: number }) {
   });
   return (
     <>
-      <Show when={reviewFailure()}>
-        {(failure) => (
-          <NoticeBox
-            alert
-            text={
-              failure().code === null
-                ? t(I18N_KEYS.CHANGE_REVIEW_FAILED)
-                : errorText(failure().code as ErrorCode)
-            }
-            code={failure().code}
-          />
-        )}
-      </Show>
+      <Failure />
       <Show
         when={reviewShown()}
         fallback={
@@ -277,13 +355,7 @@ export function ReviewTab(props: { project: number }) {
           </Show>
         }
       >
-        {(review) => (
-          <>
-            <Head project={props.project} review={review()} />
-            <Overview review={review()} />
-            <Items project={props.project} review={review()} />
-          </>
-        )}
+        {(review) => <Shown project={props.project} review={review()} />}
       </Show>
       <Start project={props.project} />
     </>

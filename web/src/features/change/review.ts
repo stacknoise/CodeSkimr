@@ -3,14 +3,21 @@ import { runCommand } from "../../shared/api/commands";
 import { failed, type Failure } from "../explorer/failure";
 import { COMMAND } from "./consts";
 import { ITEM_STATE } from "./reviewConsts";
-import { changedAgain, stateInput } from "./reviewRows";
-import type { ReviewAnswer, ReviewDone, ReviewItem, ReviewListAnswer } from "./reviewTypes";
+import { changedAgain, levelIndex, stateInput, type LevelIndex } from "./reviewRows";
+import type {
+  ReviewAnswer,
+  ReviewDone,
+  ReviewItem,
+  ReviewLevelsAnswer,
+  ReviewListAnswer,
+} from "./reviewTypes";
 import type { Selection } from "./types";
 
 const [reviews, setReviews] = createSignal<readonly ReviewAnswer[] | null>(null);
 const [shown, setShown] = createSignal<ReviewAnswer | null>(null);
 const [failure, setFailure] = createSignal<Failure | null>(null);
 const [busy, setBusy] = createSignal(false);
+const [levels, setLevels] = createSignal<LevelIndex>(new Map());
 /** Counts the resets, so that an answer for a project that is no longer shown is dropped. */
 let generation = 0;
 /** Counts the reads of one review, so that only the newest choice is shown. */
@@ -26,12 +33,15 @@ export const reviewShown = shown;
 export const reviewFailure = failure;
 /** Whether a command of the reviews is running. */
 export const reviewBusy = busy;
+/** The level of attention of the symbols of the review shown, by item key; empty until read. */
+export const reviewLevels = levels;
 
 /** Forgets what was read, for another project or a screen that is left. */
 export function resetReview(): void {
   generation += 1;
   setReviews(null);
   setShown(null);
+  setLevels(new Map());
   setFailure(null);
 }
 
@@ -81,6 +91,23 @@ export async function showReview(project: number, review: number): Promise<void>
   const read = await attempt<ReviewAnswer>(COMMAND.reviewGet, { project, review });
   if (read !== null && mine === latestShow) {
     setShown(read);
+    await loadLevels(project, review, mine);
+  }
+}
+
+/** Reads the levels of the review that is shown. They only add to the list, so a failure shows
+ * nothing and leaves the list as it is. */
+async function loadLevels(project: number, review: number, mine: number): Promise<void> {
+  const before = generation;
+  try {
+    const read = await runCommand<ReviewLevelsAnswer>(COMMAND.reviewLevels, { project, review });
+    if (before === generation && mine === latestShow) {
+      setLevels(levelIndex(read.levels));
+    }
+  } catch {
+    if (before === generation && mine === latestShow) {
+      setLevels(new Map());
+    }
   }
 }
 

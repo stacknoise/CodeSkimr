@@ -179,6 +179,8 @@ Der Reiter „Prüfung“ hilft einer Person, eine Änderung Schritt für Schrit
 - „Später“ stellt einen Eintrag zurück, „Nicht später“ nimmt das zurück.
 - Die Liste zeigt zuerst „Offen und wieder geändert“; die Auswahl darüber bietet auch alle Einträge, die zurückgestellten und die geprüften. Das Suchfeld engt die Liste nach dem Namen ein.
 - Die Zahlen über der Liste zeigen, wie viele Einträge geprüft sind, wie viele sich wieder geändert haben und wie viele zurückgestellt sind.
+- Die Spalte „Stufe“ zeigt, wie viel Aufmerksamkeit ein Symbol braucht (hoch, mittel oder Routine; die Gründe stehen im Tooltip), und die Zahlen zeigen, wie weit die Prüfung auf jeder Stufe ist. Die Stufen werden mit der Prüfung frisch gelesen, ein Hotspot oder eine offene Verwendung ist also der von jetzt.
+- Der „Arbeitsmodus“ zeigt links die Warteschlange dessen, was noch offen ist, und rechts ein Symbol mit den Gründen für seinen Platz („Warum steht das hier“, je als hart oder weich markiert). „Geprüft, weiter“ (oder die Taste Enter) hakt das Symbol ab und geht weiter, „Später“ stellt es zurück, mit den Tasten J und K gehen Sie durch die Warteschlange. „Überblick“ führt zurück zur Liste.
 - Eine Prüfung wird gegen den neuesten Snapshot gelesen; ein neuer Scan aktualisiert sie also ohne Knopf. Sie gehört zum Projekt und wird mit „Prüfung löschen“ gelöscht. Agenten lesen dieselbe Prüfung mit dem MCP-Werkzeug `get_review`.
 - Wer nur lesen darf, sieht Prüfungen, kann sie aber weder starten noch abhaken oder löschen.
 

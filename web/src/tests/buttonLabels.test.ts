@@ -16,6 +16,9 @@ const MESSAGE = /^([a-z][a-z0-9-]*) = (.*)$/;
 const BUTTON_KEYS = [
   "change-review-delete",
   "change-review-later",
+  "change-review-mode-overview",
+  "change-review-mode-work",
+  "change-review-work-next",
   "change-review-later-undo",
   "change-review-start",
   "stats-kn-open-settings",

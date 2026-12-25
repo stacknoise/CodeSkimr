@@ -1,0 +1,90 @@
+import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
+import { beforeEach, describe, expect, it } from "vitest";
+import { answer, callsOf, serve, useServerSession } from "../../tests/commands";
+import { resetReview } from "./review";
+import { ReviewTab } from "./ReviewTab";
+import { ITEM, review } from "../../tests/reviewFixtures";
+
+useServerSession();
+
+const OTHER = { ...ITEM, name: "Shop.Cart.Total", parameters: [] };
+
+const LEVELS = {
+  review: 4,
+  levels: [
+    {
+      kind: "method",
+      name: "Shop.Cart.Pay",
+      parameters: ["int count"],
+      level: "high",
+      usages_read: true,
+      reasons: [{ reason: "layer_break", hard: true, count: null }],
+    },
+    {
+      kind: "method",
+      name: "Shop.Cart.Total",
+      parameters: [],
+      level: "routine",
+      usages_read: false,
+      reasons: [],
+    },
+  ],
+};
+
+function serveWithLevels() {
+  serve({
+    "review.list": () => answer({ reviews: [review([ITEM, OTHER])] }),
+    "review.get": () => answer(review([ITEM, OTHER])),
+    "review.levels": () => answer(LEVELS),
+    "review.set_state": () => answer({ review: 4, item: { ...ITEM, state: "checked" } }),
+  });
+}
+
+beforeEach(() => resetReview());
+
+describe("the levels and the working mode of the view Review", () => {
+  it("shows the level of each item in the list and the progress per level", async () => {
+    serveWithLevels();
+    render(() => <ReviewTab project={1} />);
+    // Each level is named twice: on the pill of its row and as a figure of the progress.
+    expect(await screen.findAllByText("High")).toHaveLength(2);
+    expect(screen.getAllByText("Routine")).toHaveLength(2);
+    expect(screen.getAllByText("0 of 1")).toHaveLength(2);
+  });
+
+  it("shows the reasons of the first symbol in the working mode and checks it with Enter", async () => {
+    serveWithLevels();
+    render(() => <ReviewTab project={1} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
+    expect(await screen.findByText("Breaks a layer rule")).toBeTruthy();
+    expect(screen.getByText("hard")).toBeTruthy();
+    fireEvent.keyDown(window, { key: "Enter" });
+    await waitFor(() => expect(callsOf("review.set_state")).toHaveLength(1));
+    expect(callsOf("review.set_state")[0]).toMatchObject({
+      state: "checked",
+      name: "Shop.Cart.Pay",
+    });
+  });
+
+  it("walks the queue with J and K and says when a level may be too low", async () => {
+    serveWithLevels();
+    render(() => <ReviewTab project={1} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
+    await screen.findByText("Breaks a layer rule");
+    fireEvent.keyDown(window, { key: "j" });
+    expect(await screen.findByText(/may be too low/)).toBeTruthy();
+    fireEvent.keyDown(window, { key: "k" });
+    expect(await screen.findByText("Breaks a layer rule")).toBeTruthy();
+  });
+
+  it("keeps the list when the levels cannot be read", async () => {
+    serve({
+      "review.list": () => answer({ reviews: [review([ITEM])] }),
+      "review.get": () => answer(review([ITEM])),
+    });
+    render(() => <ReviewTab project={1} />);
+    expect(await screen.findByText("Shop.Cart.Pay")).toBeTruthy();
+    expect(screen.queryByText("High")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
