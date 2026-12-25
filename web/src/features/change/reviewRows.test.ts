@@ -5,6 +5,7 @@ import {
   itemKey,
   levelIndex,
   levelProgress,
+  standOf,
   stateInput,
   visibleItems,
 } from "./reviewRows";
@@ -66,6 +67,13 @@ describe("the rows of a review", () => {
   it("rounds the share down and holds on an empty review", () => {
     expect(donePercent({ total: 3, checked: 2, later: 0, changed_again: 1 })).toBe(33);
     expect(donePercent({ total: 0, checked: 0, later: 0, changed_again: 0 })).toBe(0);
+  });
+
+  it("names how far a review is: changed again beats finished, an empty review is open", () => {
+    expect(standOf({ total: 2, checked: 2, later: 0, changed_again: 1 })).toBe("again");
+    expect(standOf({ total: 2, checked: 2, later: 0, changed_again: 0 })).toBe("done");
+    expect(standOf({ total: 2, checked: 1, later: 0, changed_again: 0 })).toBe("open");
+    expect(standOf({ total: 0, checked: 0, later: 0, changed_again: 0 })).toBe("open");
   });
 
   it("counts the progress on each level for the levels that have items", () => {

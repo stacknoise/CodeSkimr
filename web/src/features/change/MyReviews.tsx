@@ -1,25 +1,23 @@
 import { For, Show } from "solid-js";
-import { t } from "../../shared/i18n/i18n";
+import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { BareButton } from "../../shared/ui/Button";
 import { PERCENT } from "./consts";
 import { reviewBusy, reviewList, showReview } from "./review";
 import { donePercent, standOf } from "./reviewRows";
-import type { MessageKey } from "../../shared/i18n/i18n";
-import { REVIEW_STAND } from "./reviewConsts";
+import { REVIEW_STAND, type ReviewStand } from "./reviewConsts";
 import type { ReviewAnswer } from "./reviewTypes";
 import parts from "./Parts.module.css";
 import styles from "./ReviewTab.module.css";
 
 /** The words for how far a review is. */
 function standText(review: ReviewAnswer): string {
-  const stand = standOf(review.progress);
-  const words: Record<string, MessageKey> = {
+  const words: Record<ReviewStand, MessageKey> = {
     [REVIEW_STAND.again]: I18N_KEYS.CHANGE_REVIEW_MINE_AGAIN,
     [REVIEW_STAND.done]: I18N_KEYS.CHANGE_REVIEW_MINE_DONE,
     [REVIEW_STAND.open]: I18N_KEYS.CHANGE_REVIEW_MINE_OPEN,
   };
-  return t(words[stand] ?? I18N_KEYS.CHANGE_REVIEW_MINE_OPEN, {
+  return t(words[standOf(review.progress)], {
     count: review.progress.changed_again,
   });
 }

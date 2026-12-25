@@ -2,11 +2,12 @@ import { PERCENT, RISK_LEVEL } from "./consts";
 import {
   FRESHNESS,
   ITEM_KIND,
-  REVIEW_STAND,
   ITEM_STATE,
   KEY_JOIN,
   PARAMETER_JOIN,
   REVIEW_FILTER,
+  REVIEW_STAND,
+  type ReviewStand,
 } from "./reviewConsts";
 import type { ReviewItem, ReviewLevel, ReviewProgress } from "./reviewTypes";
 
@@ -62,7 +63,7 @@ export function stateInput(
 }
 
 /** How far a review is: with items that changed again, finished, or still open. */
-export function standOf(progress: ReviewProgress): string {
+export function standOf(progress: ReviewProgress): ReviewStand {
   if (progress.changed_again > 0) {
     return REVIEW_STAND.again;
   }

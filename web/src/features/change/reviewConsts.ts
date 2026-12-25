@@ -74,3 +74,5 @@ export const SCOPE_GROUP = "review-scope";
 
 /** How far a review is, for the table of the reviews. */
 export const REVIEW_STAND = { again: "again", done: "done", open: "open" } as const;
+/** One of the states in `REVIEW_STAND`. */
+export type ReviewStand = (typeof REVIEW_STAND)[keyof typeof REVIEW_STAND];
