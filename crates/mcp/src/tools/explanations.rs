@@ -12,7 +12,7 @@ use codeskimr_application::agent_explanations::{
 use codeskimr_application::compare::resolve_base;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    AgentExplanation, Candidate, CandidatePage, ExplanationState, StateCounts,
+    AgentExplanation, Candidate, CandidatePage, ExplanationState, StateCounts, SymbolDetail,
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{ExplainAgentWrite, Principal, ProjectId, SnapshotId, SymbolKind};
@@ -32,7 +32,7 @@ use crate::error::McpError;
 
 /// The text of an agent as another agent reads it: data in a frame.
 #[derive(Serialize)]
-struct Kept {
+pub(super) struct Kept {
     frame: &'static str,
     trust: &'static str,
     text: String,
@@ -43,10 +43,12 @@ struct Kept {
     #[serde(skip_serializing_if = "Option::is_none")]
     revision: Option<String>,
     written: i64,
+    /// Whether the code changed after the text was written.
+    outdated: bool,
 }
 
 impl Kept {
-    fn of(kept: &AgentExplanation) -> Self {
+    fn of(kept: &AgentExplanation, outdated: bool) -> Self {
         let (text, truncated) = cut(&kept.text, EXPLANATION_SHOWN_BYTES);
         Self {
             frame: EXPLANATION_FRAME,
@@ -57,6 +59,7 @@ impl Kept {
             client_name: kept.client_name.clone(),
             revision: kept.revision.clone(),
             written: kept.written_at.0,
+            outdated,
         }
     }
 }
@@ -98,7 +101,10 @@ impl Entry {
             last_line: candidate.last_line,
             content_hash: candidate.content_hash.clone(),
             state: state_word(candidate.state),
-            explanation: candidate.kept.as_ref().map(Kept::of),
+            explanation: candidate
+                .kept
+                .as_ref()
+                .map(|kept| Kept::of(kept, candidate.state == ExplanationState::Outdated)),
         }
     }
 }
@@ -212,6 +218,35 @@ impl Tools {
             self.explain_settings().explain_agent_write(project),
             Ok(ExplainAgentWrite::Off)
         )
+    }
+
+    /// The explanation an agent wrote for the symbol, as data in its frame, for `get_symbol` and
+    /// `get_context` when the caller asks for unreviewed text. Nothing if the caller did not ask,
+    /// if the project does not let agents write (a setting that cannot be read counts as off), or
+    /// if there is no text; a failing store is an error.
+    pub(super) fn agent_explanation(
+        &self,
+        scope: &Scope,
+        detail: &SymbolDetail,
+        asked: bool,
+    ) -> Result<Option<Kept>, McpError> {
+        let on = matches!(
+            self.explain_settings()
+                .explain_agent_write(scope.project.id),
+            Ok(ExplainAgentWrite::On)
+        );
+        if !asked || !on {
+            return Ok(None);
+        }
+        let store = self.explanation_store();
+        let Some(target) = store.target(scope.snapshot.id, detail.symbol.id.get())? else {
+            return Ok(None);
+        };
+        let kept = store.kept(scope.project.id, &target)?;
+        Ok(kept.map(|text| {
+            let outdated = text.content_hash != target.content_hash;
+            Kept::of(&text, outdated)
+        }))
     }
 
     /// Lists the symbols whose explanation is missing or outdated, or writes explanations.

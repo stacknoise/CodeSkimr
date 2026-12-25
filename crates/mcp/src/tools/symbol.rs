@@ -9,6 +9,7 @@ use codeskimr_domain::{Principal, Visibility};
 use serde::Serialize;
 use serde_json::Value;
 
+use super::explanations::Kept;
 use super::{SnapshotInfo, Tools, parse_key, to_json, truncation_notice};
 use crate::args::SymbolArgs;
 use crate::consts::{LINE_OFFSET, READ_TOOL_PERMISSION};
@@ -63,6 +64,9 @@ struct Answer {
     /// How many other symbols have the same qualified name; the id tells them apart (ADR 0036).
     ambiguous: u32,
     notice: Option<CodeReport>,
+    /// With `include_unreviewed`: the explanation an agent wrote, as data in a frame.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    agent_explanation: Option<Kept>,
 }
 
 fn member(member: &MemberRef) -> Member {
@@ -100,6 +104,7 @@ fn answer(
         members,
         ambiguous: detail.same_name,
         notice,
+        agent_explanation: None,
     }
 }
 
@@ -126,12 +131,9 @@ impl Tools {
         let notice = (detail.members.len() > members.len())
             .then(|| truncation_notice(self.max_limit(), Some(detail.members.len())));
         let layering = Layering::load(scope.project.clone(), self.index(), scope.snapshot.id)?;
-        to_json(&answer(
-            scope.info.clone(),
-            &layering,
-            &detail,
-            members,
-            notice,
-        ))
+        let mut shown = answer(scope.info.clone(), &layering, &detail, members, notice);
+        let asked = args.include_unreviewed.unwrap_or_default();
+        shown.agent_explanation = self.agent_explanation(&scope, &detail, asked)?;
+        to_json(&shown)
     }
 }

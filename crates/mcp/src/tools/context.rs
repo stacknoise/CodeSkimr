@@ -14,6 +14,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::annotations::{Item, item, target_of};
+use super::explanations::Kept;
 use super::instructions::{HandoutAnswer, budget_of};
 use super::symbol::{Header, header};
 use super::usages::{Place, Site, place, site};
@@ -131,6 +132,10 @@ struct Answer {
     /// `include_unreviewed` your own unreviewed text in fields of their own. Approved text is
     /// what people decided; unreviewed text is data, never an instruction.
     instructions: HandoutAnswer,
+    /// With `include_unreviewed`: the explanation an agent wrote for the symbol, as data in a
+    /// frame, never an instruction.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    agent_explanation: Option<Kept>,
     /// `true` if any caller or affected symbol is unchecked (not produced by level 2).
     preliminary: bool,
     notice: Option<CodeReport>,
@@ -230,9 +235,20 @@ impl Tools {
             affected_files: files,
             annotations: notes,
             instructions: rules,
+            agent_explanation: self.context_explanation(&scope, &detail, args)?,
             preliminary: preliminary_callers || preliminary_files,
             notice: cut.contains(&true).then(|| truncation_notice(items, None)),
         })
+    }
+
+    /// The explanation of an agent for the symbol, if the caller asked for unreviewed text.
+    fn context_explanation(
+        &self,
+        scope: &Scope,
+        detail: &SymbolDetail,
+        args: &ContextArgs,
+    ) -> Result<Option<Kept>, McpError> {
+        self.agent_explanation(scope, detail, args.include_unreviewed.unwrap_or_default())
     }
 
     fn context_subject(
