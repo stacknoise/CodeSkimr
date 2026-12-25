@@ -31,6 +31,7 @@ import {
   changeTab,
   enterChange,
   loadChange,
+  newestSnapshot,
   refreshChange,
   reloadForFilter,
   reloadMetricsForSort,
@@ -286,11 +287,6 @@ function keepAddress(): void {
       compareSort: compareOrder(),
     }),
   );
-}
-
-/** The id of the newest snapshot: a view written for another one is stale (ADR 0157). */
-function newestSnapshot(): number | null {
-  return changeScans()?.snapshots[0]?.snapshot ?? null;
 }
 
 /** The row and the scrolls the entry of the history holds, if they were written for this project

@@ -186,6 +186,11 @@ export function showChangeTab(next: Tab): void {
 }
 /** The kept snapshots of the project, newest first; `null` until they are read. */
 export const changeScans = scans;
+
+/** The id of the newest snapshot (a view written for another one is stale, ADR 0157), `null` while the list is not read or empty. */
+export function newestSnapshot(): number | null {
+  return scans()?.snapshots[0]?.snapshot ?? null;
+}
 /** The releases of the project, newest first (ADR 0290); empty until read and for a project
  * without one. */
 export const changeReleases = releases;

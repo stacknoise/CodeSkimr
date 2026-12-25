@@ -105,4 +105,20 @@ describe("the view Review", () => {
     await waitFor(() => expect(callsOf("review.create")).toHaveLength(1));
     expect(callsOf("review.create")[0]).toMatchObject({ name: "Since First pass", base: 2 });
   });
+
+  it("cuts the suggested name at the longest name a review may have", async () => {
+    const long = "L".repeat(120);
+    serve({
+      "review.list": () => answer({ reviews: [{ ...review([ITEM]), name: long, targets: [2] }] }),
+      "review.get": () => answer(review([ITEM])),
+      "review.create": () => answer(review([ITEM])),
+    });
+    render(() => <ReviewTab project={1} />);
+    await screen.findByText("Everything since my last review");
+    const start = screen.getByRole("button", { name: "Start review" }) as HTMLButtonElement;
+    await waitFor(() => expect(start.disabled).toBe(false));
+    fireEvent.click(start);
+    await waitFor(() => expect(callsOf("review.create")).toHaveLength(1));
+    expect(String(callsOf("review.create")[0]?.name)).toHaveLength(80);
+  });
 });

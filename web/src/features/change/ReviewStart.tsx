@@ -4,7 +4,7 @@ import type { MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { PrimaryButton } from "../../shared/ui/Button";
 import { TextInput } from "../../shared/ui/TextInput";
-import { changePicked, changeReleases, changeScans } from "./change";
+import { changePicked, changeReleases, newestSnapshot } from "./change";
 import { REVIEW_NAME_MAX } from "./consts";
 import { reviewBusy, reviewList, startReview } from "./review";
 import { SCOPE, SCOPE_GROUP } from "./reviewConsts";
@@ -30,9 +30,11 @@ const SCOPE_TEXT: Record<ScopeChoice["id"], { title: MessageKey; note: MessageKe
 /** The name a review gets when the field is left empty: "Since" and the release or review the
  * base comes from. */
 function defaultName(choice: ScopeChoice): string {
-  return choice.subject === null
-    ? t(I18N_KEYS.CHANGE_REVIEW_DEFAULT_NAME_OWN)
-    : t(I18N_KEYS.CHANGE_REVIEW_DEFAULT_NAME, { name: choice.subject });
+  const text =
+    choice.subject === null
+      ? t(I18N_KEYS.CHANGE_REVIEW_DEFAULT_NAME_OWN)
+      : t(I18N_KEYS.CHANGE_REVIEW_DEFAULT_NAME, { name: choice.subject });
+  return text.slice(0, REVIEW_NAME_MAX);
 }
 
 /** What the card holds: the ways to start, the one that is chosen and the name of the review. */
@@ -41,7 +43,7 @@ function useStart(project: number) {
     scopeChoices({
       releases: changeReleases(),
       reviews: reviewList() ?? [],
-      newest: changeScans()?.snapshots[0]?.snapshot ?? null,
+      newest: newestSnapshot(),
       picked: changePicked(),
     }),
   );
