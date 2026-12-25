@@ -174,7 +174,9 @@ for (const theme of THEMES) {
 
       // The tickets screen lists the numbers of the messages.
       await page.getByRole("button", { name: "Tickets" }).first().click();
-      await expect(page.getByRole("heading", { name: "Tickets" })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Explorer · Tickets to symbols" }),
+      ).toBeVisible();
       const ticket = page.getByRole("button", { name: "12", exact: true });
       await expect(ticket).toBeVisible({ timeout: READ_MS });
       await ticket.click();
