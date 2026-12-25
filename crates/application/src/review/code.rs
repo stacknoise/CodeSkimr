@@ -12,7 +12,9 @@ use codeskimr_domain::{
     RelativePath, ReviewScope, SnapshotId, diff_lines,
 };
 
-use crate::consts::{CODE_FIRST_LINE as FIRST_LINE, CODE_MAX_BYTES, CODE_MAX_LINES};
+use crate::consts::{
+    CODE_FIRST_LINE as FIRST_LINE, CODE_MAX_BYTES, CODE_MAX_LINE_BYTES, CODE_MAX_LINES,
+};
 use crate::error::CodedError;
 use crate::ports::{CodeIndex, Excerpt, SourceAtCommit, SourceRoots, SymbolKey};
 
@@ -121,6 +123,27 @@ fn place_of(
     }
 }
 
+/// The lines with none longer than the limit (cut at a character, never inside one), and whether
+/// one was cut.
+fn cut_long_lines(lines: Vec<String>) -> (Vec<String>, bool) {
+    let mut cut = false;
+    let kept = lines
+        .into_iter()
+        .map(|mut line| {
+            if line.len() > CODE_MAX_LINE_BYTES {
+                let end = (0..=CODE_MAX_LINE_BYTES)
+                    .rev()
+                    .find(|at| line.is_char_boundary(*at))
+                    .unwrap_or(0);
+                line.truncate(end);
+                cut = true;
+            }
+            line
+        })
+        .collect();
+    (kept, cut)
+}
+
 /// The lines of a place at a commit; `None` if the file is not there (the symbol or file is new
 /// or gone), a failure of another kind (too large) is the answer.
 fn side_at(
@@ -133,12 +156,15 @@ fn side_at(
     };
     let limits = (CODE_MAX_LINES, CODE_MAX_BYTES);
     match reads.at.excerpt_at(at, &place.path, place.range, limits) {
-        Ok(Excerpt { lines, truncated }) => Ok(Some(CodeSide {
-            path: place.path,
-            first_line: place.range.0,
-            lines,
-            truncated,
-        })),
+        Ok(Excerpt { lines, truncated }) => {
+            let (lines, cut) = cut_long_lines(lines);
+            Ok(Some(CodeSide {
+                path: place.path,
+                first_line: place.range.0,
+                lines,
+                truncated: truncated || cut,
+            }))
+        }
         Err(error) if error.code() == ErrorCode::SourcePathNotFound => Ok(None),
         Err(error) => Err(error),
     }
