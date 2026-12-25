@@ -101,6 +101,7 @@ const HISTORY = {
       duration_ms: 300,
       files_changed: 0,
       program_version: "1.1.0",
+      origin: "mcp",
       steps: [],
       wrote: false,
     },
@@ -115,6 +116,7 @@ const HISTORY = {
       duration_ms: 2400,
       files_changed: 37,
       program_version: "1.1.0",
+      origin: "terminal",
       steps: [
         { step: "references", duration_ms: 400 },
         { step: "reference_indexes", duration_ms: 1500 },
@@ -133,6 +135,7 @@ const HISTORY = {
       duration_ms: 600,
       files_changed: 4,
       program_version: "1.1.0",
+      origin: "terminal",
       steps: [],
       wrote: true,
     },
@@ -149,6 +152,7 @@ const HISTORY = {
       duration_ms: null,
       files_changed: null,
       program_version: "1.0.0",
+      origin: "terminal",
       steps: [],
       wrote: true,
     },
@@ -172,6 +176,7 @@ const SNAPSHOTS = {
       files_changed: 37,
       duration_ms: 2400,
       program_version: "1.1.0",
+      origin: "terminal",
       confirmed: 1,
       last_confirmed: 1_800_000_500,
       scans: [6, 5],
@@ -192,6 +197,7 @@ const SNAPSHOTS = {
       files_changed: 4,
       duration_ms: 600,
       program_version: "1.1.0",
+      origin: "terminal",
       confirmed: 0,
       last_confirmed: null,
       scans: [4],
@@ -209,6 +215,7 @@ const SNAPSHOTS = {
       files_changed: null,
       duration_ms: null,
       program_version: "1.0.0",
+      origin: "terminal",
       confirmed: 0,
       last_confirmed: null,
       scans: [3],
@@ -309,6 +316,11 @@ function foundBase(snapshot: number, tag: string) {
     answer({ schema: 1, snapshot, scan: snapshot, created: 1, commit: null, branch: null, tag });
 }
 
+/** The cells of a row of the list of the last scans, counted from the left. */
+const RESULT_CELL = 4;
+const VERSION_CELL = 5;
+const ORIGIN_CELL = 6;
+
 describe("the tab Scan", () => {
   it("lists the last scans with the duration of each, a dash where it was not stored and what each did", async () => {
     setLanguage("en");
@@ -349,11 +361,24 @@ describe("the tab Scan", () => {
       recent
         .getAllByRole("row")
         .slice(1)
-        .map((row) => within(row).getAllByRole("cell").at(-1)?.textContent);
+        .map((row) => within(row).getAllByRole("cell").at(RESULT_CELL)?.textContent);
     expect(results()[0]).toBe("Confirmed snapshot 5");
     fireEvent.click(recent.getByRole("button", { name: "Result" }));
     expect(results()[0]).toBe("New snapshot 3");
     sortRecentBy(null);
+    stop();
+  });
+
+  it("names the version and the channel of each scan", async () => {
+    setLanguage("en");
+    const stop = await shown();
+    const recent = within(await screen.findByRole("region", { name: "Recent scans" }));
+    await recent.findByText("4 scans");
+    expect(recent.getByRole("button", { name: "Version" })).toBeInTheDocument();
+    expect(recent.getByRole("button", { name: "Started by" })).toBeInTheDocument();
+    const first = within(recent.getAllByRole("row")[1] as HTMLElement).getAllByRole("cell");
+    expect(first.at(VERSION_CELL)?.textContent).toBe("1.1.0");
+    expect(first.at(ORIGIN_CELL)?.textContent).toBe("by an agent (MCP)");
     stop();
   });
 

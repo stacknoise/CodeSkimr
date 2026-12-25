@@ -53,6 +53,7 @@ mod tests {
             duration_ms: None,
             files_changed: None,
             program_version: None,
+            origin: None,
             steps: Vec::new(),
             wrote: true,
         }
@@ -595,6 +596,7 @@ mod tests {
             scan,
             files_changed: Some(0),
             program_version: None,
+            origin: None,
             wrote: false,
             ..entry(NEW)
         };

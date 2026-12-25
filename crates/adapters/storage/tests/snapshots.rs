@@ -13,7 +13,7 @@ use codeskimr_application::stage::PersistStep;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     CommitHash, ContentHash, FileId, LanguageId, MetricKind, RefLabel, RelativePath, ScanMode,
-    ScanRefs, SnapshotId, SymbolKind, Timestamp,
+    ScanOrigin, ScanRefs, SnapshotId, SymbolKind, Timestamp,
 };
 use common::{
     PROJECT, code_of, data, file, header, metric, project, reference, registered_store, symbol,
@@ -85,6 +85,18 @@ fn refs(branch: &str, tag: Option<&str>) -> ScanRefs {
         branch: RefLabel::new(branch).ok(),
         tag: tag.and_then(|name| RefLabel::new(name).ok()),
     }
+}
+
+#[test]
+fn the_history_names_the_channel_that_started_a_scan() {
+    let store = registered_store();
+    store.persist(first_scan(10)).unwrap();
+    assert_eq!(store.scan_history(PROJECT).unwrap()[0].origin, None);
+    store
+        .label_origin(SnapshotId::new(10), ScanOrigin::Mcp)
+        .unwrap();
+    let history = store.scan_history(PROJECT).unwrap();
+    assert_eq!(history[0].origin, Some(ScanOrigin::Mcp));
 }
 
 #[test]

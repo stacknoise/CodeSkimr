@@ -47,6 +47,7 @@ const snapshot = (id: number, mode: string, tag: string | null = null) => ({
   files_changed: null,
   duration_ms: null,
   program_version: null,
+  origin: null,
   confirmed: 0,
   last_confirmed: null,
   scans: [id],

@@ -7,7 +7,7 @@
 use codeskimr_codes::i18n::COMPARE_DIRECT_ONLY_NOTE;
 use codeskimr_domain::{
     COLUMN_OFFSET, ChangeReason, CommitHash, ImpactCause, ImpactSubject, LINE_OFFSET, Matched,
-    RiskReason, SymbolFact, Visibility,
+    RiskReason, ScanOrigin, SymbolFact, Visibility,
 };
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -50,6 +50,9 @@ pub struct ScanOut {
     pub files_changed: Option<u32>,
     /// The version of the program that made the scan; `None` for a scan stored before it was kept.
     pub program_version: Option<String>,
+    /// The channel that started the scan (`terminal`, `browser`, `watch` or `mcp`); `None` for a
+    /// scan stored before it was kept.
+    pub origin: Option<&'static str>,
     /// How long each step of writing the snapshot took, in the order of the write; empty for a
     /// scan that wrote nothing and for one stored before the times were kept.
     pub steps: Vec<StepOut>,
@@ -88,6 +91,7 @@ impl From<&ScanEntry> for ScanOut {
             duration_ms: entry.duration_ms,
             files_changed: entry.files_changed,
             program_version: entry.program_version.clone(),
+            origin: entry.origin.map(ScanOrigin::label),
             steps: entry.steps.iter().map(StepOut::from).collect(),
             wrote: entry.wrote,
         }

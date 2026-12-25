@@ -34,6 +34,7 @@ fn entry(id: u64) -> ScanEntry {
         duration_ms: None,
         files_changed: None,
         program_version: None,
+        origin: None,
         steps: Vec::new(),
         wrote: true,
         release: None,

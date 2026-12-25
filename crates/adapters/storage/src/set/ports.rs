@@ -35,7 +35,7 @@ use codeskimr_domain::{
     Instruction, InstructionId, LanguageId, Layer, LayerEdge, LayerName, MetricFact,
     NamespaceFiles, NamespaceGraph, ProbableEdge, Project, ProjectId, Proposal, QualifiedName,
     RankingQuery, Reference, RelativePath, Release, ReleaseName, ReleaseNote, Review, ReviewId,
-    ScanRefs, Scope, Snapshot, SnapshotId, SourceFile, StoredCommit, StoredFileCommit,
+    ScanOrigin, ScanRefs, Scope, Snapshot, SnapshotId, SourceFile, StoredCommit, StoredFileCommit,
     StoredTicket, Symbol, SymbolBaseline, SymbolFact, SymbolFacts, SymbolId, SymbolName,
     SymbolPair, ToolReport, UsageQuery,
 };
@@ -141,6 +141,10 @@ impl SnapshotStore for SqliteStore {
         let confirmed = SnapshotStore::confirm(&*db, scan)?;
         self.sweeps.start(db, scan.project);
         Ok(confirmed)
+    }
+
+    fn label_origin(&self, snapshot: SnapshotId, origin: ScanOrigin) -> Result<(), CodedError> {
+        SnapshotStore::label_origin(&*self.of_snapshot(snapshot)?, snapshot, origin)
     }
 
     fn label_scan(&self, snapshot: SnapshotId, refs: &ScanRefs) -> Result<(), CodedError> {

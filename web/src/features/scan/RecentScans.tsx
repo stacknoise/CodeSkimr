@@ -8,6 +8,7 @@ import { sortedBy } from "../../shared/table/sort";
 import { count, duration } from "../projects/format";
 import type { ProjectRow } from "../projects/types";
 import { COMMAND_SCANS_LIST, RECENT_COLUMNS, RECENT_TABLE_KEY } from "./consts";
+import { originText } from "./jobsView";
 import { ListSection, type ListTexts } from "./ListSection";
 import { createProjectList } from "./listSource";
 import { moment, snapshotNumber } from "./moment";
@@ -46,6 +47,10 @@ function Row(props: { scan: ScanEntry }) {
           : count(props.scan.files_changed, currentLanguage())}
       </td>
       <td>{resultText(props.scan)}</td>
+      <td>{props.scan.program_version ?? t(I18N_KEYS.SCAN_UNAVAILABLE)}</td>
+      <td>
+        {props.scan.origin === null ? t(I18N_KEYS.SCAN_UNAVAILABLE) : originText(props.scan.origin)}
+      </td>
     </tr>
   );
 }

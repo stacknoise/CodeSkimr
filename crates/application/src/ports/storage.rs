@@ -5,8 +5,8 @@ use std::time::Instant;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     CommitHash, FileId, LanguageId, Metric, Project, ProjectId, ProjectSource, Reference,
-    ReferenceId, RelativePath, ScanMode, ScanRefs, Scope, Snapshot, SnapshotId, SourceFile, Symbol,
-    SymbolId, SymbolPair, Timestamp,
+    ReferenceId, RelativePath, ScanMode, ScanOrigin, ScanRefs, Scope, Snapshot, SnapshotId,
+    SourceFile, Symbol, SymbolId, SymbolPair, Timestamp,
 };
 
 use super::{LeftOut, PendingReference, SkippedFile, SymbolFingerprints, SymbolHash};
@@ -394,6 +394,16 @@ pub trait SnapshotStore: Send + Sync {
     /// A coded failure of the `STO` group.
     fn label_scan(&self, snapshot: SnapshotId, refs: &ScanRefs) -> Result<(), CodedError> {
         let _ = (snapshot, refs);
+        Ok(())
+    }
+
+    /// Records the channel that started the scan that has just written or confirmed `snapshot`
+    /// (issue #2355). The default records nothing.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn label_origin(&self, snapshot: SnapshotId, origin: ScanOrigin) -> Result<(), CodedError> {
+        let _ = (snapshot, origin);
         Ok(())
     }
 

@@ -42,6 +42,7 @@ mod tests {
             duration_ms: None,
             files_changed: None,
             program_version: None,
+            origin: None,
             steps: Vec::new(),
             wrote: true,
         }

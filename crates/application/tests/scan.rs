@@ -79,6 +79,8 @@ struct World {
     rules: (&'static str, Option<&'static str>),
     /// The version of the program that made the newest scan of the project.
     stored_version: Option<&'static str>,
+    /// The channels the store was told started a scan.
+    origins: Mutex<Vec<ScanOrigin>>,
     /// An installed pack names symbols after folders, and the starting folder the project has.
     folder_pack: Option<&'static str>,
     /// The state of the configuration files of imports (ADR 0146); empty for a project without.
@@ -588,6 +590,14 @@ impl ProjectRepository for World {
 }
 
 impl SnapshotStore for World {
+    fn label_origin(&self, _: SnapshotId, origin: ScanOrigin) -> Result<(), CodedError> {
+        self.origins
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(origin);
+        Ok(())
+    }
+
     fn persist(&self, data: SnapshotData) -> Result<Snapshot, CodedError> {
         self.gate(StageKind::Persist)?;
         let snapshot = data.snapshot.clone();
@@ -2642,6 +2652,15 @@ fn a_full_scan_that_finds_no_file_changed_writes_a_snapshot_under_other_naming_r
     );
     assert_eq!(calls_of(&world.confirmed), 0, "and confirms nothing");
     Ok(())
+}
+
+#[test]
+fn a_scan_tells_the_store_which_channel_started_it() {
+    let world = Arc::new(World::default());
+    let (result, _) = run(&world, ScanMode::Full);
+    assert!(matches!(result, JobResult::Finished(_)));
+    let origins = world.origins.lock().unwrap_or_else(PoisonError::into_inner);
+    assert_eq!(*origins, [ScanOrigin::Terminal]);
 }
 
 #[test]
