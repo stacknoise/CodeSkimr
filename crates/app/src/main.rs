@@ -143,6 +143,7 @@ mod mcp_tools_ui_tests;
 mod memory_keystore;
 mod memory_limit;
 mod merged_rescans;
+mod naming_check;
 #[cfg(test)]
 mod oauth_stub;
 mod open;

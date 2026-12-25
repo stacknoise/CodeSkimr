@@ -1200,15 +1200,7 @@ fn register_projects(
     catalog: &Arc<SqliteStore>,
     (context, config): (&Arc<Context>, &Config),
 ) -> Result<(), CodedError> {
-    add(
-        registry,
-        ListProjects {
-            catalog: catalog.clone(),
-            tools: Arc::clone(&context.tools),
-            reports: catalog.clone(),
-            context: Arc::clone(context),
-        },
-    )?;
+    add(registry, ListProjects::over(catalog, context))?;
     add(
         registry,
         ScansSyntaxErrors {

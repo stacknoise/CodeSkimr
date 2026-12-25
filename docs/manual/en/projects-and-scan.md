@@ -304,6 +304,10 @@ namespaces = ["Shop.Infrastructure", "Shop.Data"]
 
 **Rust:** The names of Rust symbols start with the name of their package (Cargo `name`, `-` written as `_`) and not with the folders above it: `packages/domain/src/access.rs` in the package `shop_domain` gives `shop_domain::access::Permission`, a test in `packages/domain/tests/glob.rs` gives `shop_domain::tests::glob`. A layer therefore lists the packages (`namespaces = ["shop_domain", "shop_application"]`), not their folders. A prefix stops at a separator: `shop` owns `shop::x` but not `shop_domain`, so every package has to be listed. Files outside every package (no `Cargo.toml`) keep the names of their folders. **After updating to this version:** the first scan of a Rust project is a full scan (the naming rules changed). Layers and rules that name folders (`crates::domain`) own nothing afterwards and have to be rewritten to the package names; until then the layers page shows those names as "without owner". Annotations and instructions about symbols and modules are moved to the new names by the first scan itself; the held state of the rules (`.codeskimr-baseline.toml`) is read with the new names when it is judged, the file stays as it is. A comparison with a snapshot from before stops with `CMP-301`.
 
+### When the names are from an older version
+
+After an update the program may name code differently than the version that made the last scan (for example Rust code by the name of its package). Until the next full scan the stored names are the old ones, so layers and rules can show many names without a layer. Then the explorer and the page Layers show a note with the button "Run a full scan". It starts a full scan; afterwards the note is gone. An older program of the same schema refuses to scan a project that a newer one scanned last (error `STO-303`).
+
 ### Setting layers in the UI
 
 ![The screen "Layers"](../../screenshots/rules-editor/ui-layers-screen-petrol.png)

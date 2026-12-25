@@ -122,6 +122,10 @@ export interface ProjectRow {
   running_in?: string | null;
   /** Where the data of the project lies and how large it is (ADR 0095); absent in an export. */
   database?: ProjectDatabase | null;
+  /** The scan that the project needs: `full_scan` when the names of the newest scan come from
+   * other naming rules than this program has, so only a full scan brings the layers and rules
+   * back in line; `null` if none is due, absent in an export. */
+  scan_advice?: "full_scan" | null;
   /** The project is being removed: its data goes in many short steps. */
   removing?: boolean;
   /** The removal stopped before it was done; asking for it again goes on. */

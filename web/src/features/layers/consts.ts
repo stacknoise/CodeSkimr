@@ -59,3 +59,6 @@ export const PREVIEW_BOUNDS = { initial: 320, min: 220, max: 560 } as const;
 
 /** The unit of the widths that the columns of the screen get. */
 export const PX = "px";
+
+/** The value of `scan_advice` in a project row that asks for a full scan. */
+export const SCAN_ADVICE_FULL = "full_scan";

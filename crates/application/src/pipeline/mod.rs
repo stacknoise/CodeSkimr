@@ -8,6 +8,7 @@ mod carry;
 mod flow;
 mod job;
 mod naming_log;
+mod naming_state;
 mod program_version;
 mod report_step;
 mod scanner;
@@ -20,6 +21,7 @@ pub use flow::{
     Chain, Flow, Halt, Interruption, Pipeline, PipelineError, Single, Stage, StageContext,
 };
 pub use job::{Cancelled, Failed, Finished, Job, JobState, Queued, Running};
+pub use naming_state::packs_changed;
 pub use report_step::ReportStep;
 pub use scanner::{JobResult, Level2Run, Scanner, ScannerPorts};
 pub use stages::{
