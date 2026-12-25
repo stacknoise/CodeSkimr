@@ -30,6 +30,8 @@ pub struct Creation<'a> {
     /// The file name of the root that wins when a symbol is the module of several files and the
     /// folders do not decide (`[indexer] library_root` of the pack, ADR 0061); empty for none.
     pub library_root: &'a str,
+    /// Whether the pack names symbols after the path of their file (`file_in_names`, issue #2247).
+    pub names_after_file: bool,
     /// Most references one import may produce; more fails the whole import.
     pub max_references: usize,
     /// Fewest uses of project symbols an index must hold for a verdict (`level2.min_project_uses`,
@@ -46,6 +48,7 @@ impl Creation<'static> {
             separator: NO_SEPARATOR,
             max_symbols: 0,
             library_root: NO_LIBRARY_ROOT,
+            names_after_file: false,
             max_references: MAX_REFERENCES_PER_IMPORT,
             min_uses: 0,
         }

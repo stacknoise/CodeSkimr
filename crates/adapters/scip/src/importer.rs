@@ -50,6 +50,7 @@ fn creation_of<'a>(request: &ImportRequest<'a>) -> Creation<'a> {
         separator: request.separator,
         max_symbols: request.max_created_symbols,
         library_root: request.library_root,
+        names_after_file: request.names_after_file,
         max_references: MAX_REFERENCES_PER_IMPORT,
         min_uses: request.min_project_uses,
     }

@@ -5,12 +5,21 @@ mod tests {
     use std::fs;
     use std::path::{Path, PathBuf};
 
-    use codeskimr_application::ports::PLACEHOLDER_OUTPUT;
+    use codeskimr_application::ports::{IndexerSpec, PLACEHOLDER_OUTPUT};
     use codeskimr_codes::{Coded, ErrorCode};
     use codeskimr_parsing::LanguagePacks;
 
     fn languages() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages")
+    }
+
+    /// The indexer of the pack `id`.
+    fn indexer_of(packs: &LanguagePacks, id: &str) -> IndexerSpec {
+        let pack = packs
+            .iter()
+            .find(|pack| pack.id().to_string() == id)
+            .expect("pack");
+        pack.indexer().expect("indexer").clone()
     }
 
     #[test]
@@ -197,15 +206,16 @@ mod tests {
     #[test]
     fn the_csharp_pack_names_the_folders_its_build_tool_writes_into() {
         let packs = LanguagePacks::load(&languages()).expect("packs load");
-        let writes = |id: &str| {
-            let pack = packs
-                .iter()
-                .find(|p| p.id().to_string() == id)
-                .expect("pack");
-            pack.indexer().expect("indexer").writes_folders.clone()
-        };
+        let writes = |id: &str| indexer_of(&packs, id).writes_folders;
         assert_eq!(writes("csharp"), ["obj", "bin"]);
         assert_eq!(writes("rust"), Vec::<String>::new());
+    }
+
+    #[test]
+    fn the_indexer_knows_whether_its_pack_names_symbols_after_the_file() {
+        let packs = LanguagePacks::load(&languages()).expect("packs load");
+        assert!(indexer_of(&packs, "typescript").names_after_file);
+        assert!(!indexer_of(&packs, "csharp").names_after_file);
     }
 
     /// Loading a pack with this manifest text fails with `LanguagePackInvalid`.

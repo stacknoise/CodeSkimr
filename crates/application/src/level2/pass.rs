@@ -471,6 +471,7 @@ impl Level2Pass {
                 symbol_kinds: &spec.symbol_kinds,
                 separator: &spec.separator,
                 library_root: &spec.library_root,
+                names_after_file: spec.names_after_file,
                 max_created_symbols: usize::try_from(limits.max_created_symbols)
                     .unwrap_or(usize::MAX),
                 import_sites: &import_sites,

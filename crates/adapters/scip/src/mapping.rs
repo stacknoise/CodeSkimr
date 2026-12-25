@@ -321,6 +321,8 @@ struct Importer<'a> {
     /// Where level 1 read the name of an import, by file and line: a use inside such a range is no
     /// usage (issue #250).
     import_sites: HashMap<(FileId, u32), Vec<Span>>,
+    /// Whether the pack names symbols after the path of their file (issue #2247).
+    names_after_file: bool,
 }
 
 impl<'a> Importer<'a> {
@@ -359,6 +361,7 @@ impl<'a> Importer<'a> {
             disowned: Vec::new(),
             next_id: highest.map_or(0, |id| id.saturating_add(1)),
             import_sites: HashMap::new(),
+            names_after_file: false,
         }
     }
 
@@ -920,7 +923,7 @@ impl<'a> Importer<'a> {
         }
         let Some(before) = before.filter(|one| one.kind != DescriptorKind::Namespace) else {
             let file = self.paths.get(&symbol.file).copied().unwrap_or_default();
-            return in_namespaces(symbol, file, namespaces);
+            return in_namespaces(symbol, file, namespaces, self.names_after_file);
         };
         symbol
             .parent
@@ -1375,6 +1378,7 @@ pub fn import_with_sites(
             creation.library_root,
             creation.max_references,
             import_sites,
+            creation.names_after_file,
         ),
     )
     .map_err(|cause| with_unmatched(cause, unmatched, sample))?;
@@ -1385,16 +1389,17 @@ pub fn import_with_sites(
 
 /// What `place_references` takes besides the index: the thresholds (`min_mapped`, `min_uses`), the
 /// name of the root that wins for a module, the most references and the import sites.
-type Placement<'a> = ((f64, u64), &'a str, usize, &'a [(FileId, Span)]);
+type Placement<'a> = ((f64, u64), &'a str, usize, &'a [(FileId, Span)], bool);
 
 /// Steps (a) to (e) over the covered documents.
 fn place_references(
     index: &ScipIndex,
     snapshot: &SnapshotView<'_>,
     covered: &[(&ScipDocument, FileId)],
-    (thresholds, library_root, max_references, import_sites): Placement<'_>,
+    (thresholds, library_root, max_references, import_sites, names_after_file): Placement<'_>,
 ) -> Result<ImportOutcome, ScipError> {
     let mut importer = Importer::new(index, *snapshot, library_root);
+    importer.names_after_file = names_after_file;
     importer.register_import_sites(import_sites);
     let covered_files: HashSet<FileId> = covered.iter().map(|(_, file)| *file).collect();
     importer.stats.files_replaced = u64::try_from(covered_files.len()).unwrap_or(u64::MAX);

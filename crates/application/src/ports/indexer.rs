@@ -108,6 +108,9 @@ pub struct IndexerSpec {
     /// files of a package and the folders do not decide (`lib.rs` for Rust, ADR 0061); empty if
     /// the pack names none.
     pub library_root: String,
+    /// Whether the language pack names symbols after the path of their file (`file_in_names`), so
+    /// that the holders of a name may only repeat that path (issue #2247).
+    pub names_after_file: bool,
     /// How to run it in a container; `None`: the language has no container run.
     pub container: Option<ContainerPlan>,
     /// The pack says the indexer needs no network (`network = "off"`, ADR 0180). Only a container
