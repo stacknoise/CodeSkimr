@@ -438,3 +438,18 @@ export const TREND_JOIN = ", ";
 
 /** The state of a blame answer that carries a main author. */
 export const GIT_BLAME_READY = "ready";
+
+/** Where the widths and the order of the columns of the table of all commits are kept. */
+export const COMMITS_TABLE_KEY = "commits";
+/** The part of the address that holds the sort of that table. */
+export const COMMITS_SORT_KEY = "commits-sort";
+/** The ids of the columns of the table of all commits of a symbol. */
+export const COMMITS_COLUMN = {
+  commit: "commit",
+  when: "when",
+  author: "author",
+  subject: "subject",
+  tickets: "tickets",
+} as const;
+/** Between the tickets of a commit. */
+export const COMMITS_TICKET_SEPARATOR = " ";

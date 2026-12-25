@@ -28,7 +28,7 @@ function commit(number: number, subject: string) {
 
 function served(body: Record<string, unknown>) {
   serve({ "git_history.file": () => answer(body) });
-  render(() => <SymbolHistory place={PLACE} />);
+  render(() => <SymbolHistory place={PLACE} name="shop::Cart::add" />);
 }
 
 describe("history of a symbol in the side panel", () => {
@@ -108,7 +108,7 @@ describe("history of a symbol in the side panel", () => {
       "git_history.file": () =>
         answer({ enabled: true, approximate: true, commits: [commit(1, "Old symbol")] }),
     });
-    render(() => <SymbolHistory place={place()} />);
+    render(() => <SymbolHistory place={place()} name="shop::Cart::add" />);
     await screen.findByText("Old symbol");
     serve({
       "git_history.file": () =>
@@ -121,7 +121,7 @@ describe("history of a symbol in the side panel", () => {
 
   it("shows nothing if the read fails", async () => {
     serve({ "git_history.file": () => answer({ code: "PRJ-117" }, 400) });
-    render(() => <SymbolHistory place={PLACE} />);
+    render(() => <SymbolHistory place={PLACE} name="shop::Cart::add" />);
     await waitFor(() => expect(bodyOf("git_history.file")).toBeTruthy());
     expect(screen.queryByText("Git history")).toBeNull();
   });
@@ -138,7 +138,7 @@ describe("history of a symbol in the side panel", () => {
         "git_history.file": () => answer(COMMITS),
         "git_history.blame": () => answer(blame),
       });
-      render(() => <SymbolHistory place={PLACE} />);
+      render(() => <SymbolHistory place={PLACE} name="shop::Cart::add" />);
     }
 
     it("names the person who wrote most of the lines with the share", async () => {
@@ -194,7 +194,7 @@ describe("history of a symbol in the side panel", () => {
 
     it("shows the commits without the line when the blame fails", async () => {
       serve({ "git_history.file": () => answer(COMMITS) });
-      render(() => <SymbolHistory place={PLACE} />);
+      render(() => <SymbolHistory place={PLACE} name="shop::Cart::add" />);
       await screen.findByText("Cancel keeps the reason");
       expect(screen.queryByText("Main author")).toBeNull();
     });

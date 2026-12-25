@@ -63,6 +63,7 @@ function MemberFacts(props: { info: SymbolInfo; member: MemberRow; history?: boo
       <Show when={props.history !== false && activeProject()}>
         {(project) => (
           <SymbolHistory
+            name={props.member.qualified_name}
             place={{
               project: project(),
               path: props.info.path,

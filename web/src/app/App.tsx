@@ -35,6 +35,7 @@ import { focusSearch, openAdvancedSearch } from "../features/search/search";
 import { UsagesScreen } from "../features/usages/UsagesScreen";
 import { CompareScreen } from "../features/compare/CompareScreen";
 import { TicketsScreen } from "../features/tickets/TicketsScreen";
+import { AllCommitsScreen } from "../features/explorer/AllCommitsScreen";
 import { StatusBar } from "../features/status/StatusBar";
 import { SettingsScreen } from "../features/settings/SettingsScreen";
 import { t } from "../shared/i18n/i18n";
@@ -50,6 +51,7 @@ import {
   CODES_ROUTE,
   COMPARE_ROUTE,
   TICKETS_ROUTE,
+  COMMITS_ROUTE,
   EXPLORER_ROUTE,
   FLUSH_PATHS,
   FOOTER_ROUTES,
@@ -110,6 +112,7 @@ const SCREENS: ScreenTable = [
   [USAGES_ROUTE.path, UsagesScreen],
   [COMPARE_ROUTE.path, CompareScreen],
   [TICKETS_ROUTE.path, TicketsScreen],
+  [COMMITS_ROUTE.path, AllCommitsScreen],
 ];
 
 /** The screen of the current path. */

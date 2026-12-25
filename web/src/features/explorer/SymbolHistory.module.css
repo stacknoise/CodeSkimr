@@ -73,3 +73,8 @@
     font-size: var(--font-size-small);
     cursor: pointer;
 }
+
+.buttons {
+    display: flex;
+    gap: var(--space-12);
+}
