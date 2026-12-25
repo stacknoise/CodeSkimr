@@ -92,6 +92,8 @@ mod tests {
         /// The ids that `layer_breakers` names, and how often it was asked.
         breakers: Vec<u64>,
         breaker_reads: Arc<Mutex<u32>>,
+        /// The listed symbols each question of `layer_breakers` was about.
+        breaker_asked: Arc<Mutex<Vec<Vec<u64>>>>,
     }
 
     impl CodeIndex for Index {
@@ -144,7 +146,12 @@ mod tests {
             &self,
             _: SnapshotId,
             _: &[(LayerName, LayerName)],
+            candidates: &[SymbolId],
         ) -> Result<Vec<SymbolId>, CodedError> {
+            self.breaker_asked
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(candidates.iter().map(|id| id.get()).collect());
             *self
                 .breaker_reads
                 .lock()
@@ -1438,6 +1445,22 @@ mod tests {
             comparer.compare(&ask(None, None, false)).unwrap();
         }
         assert_eq!(*world.index.breaker_reads.lock().unwrap(), 1);
+    }
+
+    #[test]
+    fn the_layer_breakers_are_asked_about_the_listed_symbols_once_each_in_order() {
+        let mut world = world();
+        world.index.breakers = vec![13];
+        comparer(&world, LIMITS)
+            .compare(&ask(None, None, false))
+            .unwrap();
+        let asked = world.index.breaker_asked.lock().unwrap();
+        assert_eq!(asked.len(), 1);
+        let mut sorted = asked[0].clone();
+        sorted.sort_unstable();
+        sorted.dedup();
+        assert_eq!(asked[0], sorted, "sorted, each symbol once");
+        assert!(asked[0].contains(&13), "the listed symbol App.Body");
     }
 
     /// The stored places of the findings by snapshot; a snapshot that is not in the map was not

@@ -179,7 +179,7 @@ impl CodeIndex for SqliteStore {
         fn layer_edges(&self, snapshot: SnapshotId) -> Result<Vec<LayerEdge>, CodedError>;
         fn crate_uses(&self, snapshot: SnapshotId) -> Result<Vec<CrateUses>, CodedError>;
         fn probable_layer_edges(&self, snapshot: SnapshotId, layers: &[Layer]) -> Result<Vec<ProbableEdge>, CodedError>;
-        fn layer_breakers(&self, snapshot: SnapshotId, pairs: &[(LayerName, LayerName)]) -> Result<Vec<SymbolId>, CodedError>;
+        fn layer_breakers(&self, snapshot: SnapshotId, pairs: &[(LayerName, LayerName)], candidates: &[SymbolId]) -> Result<Vec<SymbolId>, CodedError>;
         fn snapshot_languages(&self, snapshot: SnapshotId) -> Result<Vec<LanguageShare>, CodedError>;
         fn namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError>;
         fn namespace_files(&self, snapshot: SnapshotId, names: &[String]) -> Result<Vec<NamespaceFiles>, CodedError>;

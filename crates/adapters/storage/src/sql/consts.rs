@@ -477,6 +477,21 @@ pub const SYMBOL_NAMES: &str = "SELECT s.id, s.qualified_name, \
     (SELECT m.name FROM symbol_rows m WHERE s.kind = 'module' AND m.parent_id = s.id \
         ORDER BY m.id LIMIT 1) \
     FROM symbols s WHERE s.snapshot_id = ?1";
+/// Names of the symbols of a JSON list of ids: snapshot, ids.
+pub const SYMBOL_NAMES_OF: &str = "SELECT s.id, s.qualified_name, \
+    (SELECT m.qualified_name FROM symbol_rows m WHERE s.kind = 'module' AND m.parent_id = s.id \
+        ORDER BY m.id LIMIT 1), \
+    (SELECT m.name FROM symbol_rows m WHERE s.kind = 'module' AND m.parent_id = s.id \
+        ORDER BY m.id LIMIT 1) \
+    FROM json_each(?2) j CROSS JOIN symbols s ON s.id = j.value WHERE s.snapshot_id = ?1";
+/// The ends of the references of a snapshot, as `REFERENCE_ENDS` but only those that start in
+/// one of the given symbols (a JSON list): snapshot, excluded kind, confidence, symbols.
+pub const REFERENCE_ENDS_FROM: &str = "SELECT r.from_symbol, r.to_symbol \
+    FROM json_each(?4) c CROSS JOIN symbol_references r ON r.from_symbol = c.value \
+    CROSS JOIN files f ON f.snapshot_id = ?1 AND f.id = r.file_id \
+    CROSS JOIN symbol_rows t ON t.id = r.to_symbol \
+    CROSS JOIN files tf ON tf.snapshot_id = ?1 AND tf.id = t.file_id \
+    WHERE r.first_snapshot <= ?1 AND r.kind <> ?2 AND r.confidence = ?3";
 /// Ends of the references of a snapshot that are not of the given kind and have the given
 /// confidence: snapshot, excluded kind (`test`), confidence (`certain`). References whose name
 /// matches several symbols are no layer edges (issue #464).

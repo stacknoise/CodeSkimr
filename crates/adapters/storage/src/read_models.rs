@@ -163,6 +163,16 @@ pub(crate) fn layer_of_symbols(
     snapshot: i64,
     layers: &[Layer],
 ) -> StorageResult<BTreeMap<u64, usize>> {
+    layer_of_listed(conn, snapshot, layers, None)
+}
+
+/// [`layer_of_symbols`] for the symbols of a JSON list of ids only (all symbols without a list).
+pub(crate) fn layer_of_listed(
+    conn: &Connection,
+    snapshot: i64,
+    layers: &[Layer],
+    list: Option<&str>,
+) -> StorageResult<BTreeMap<u64, usize>> {
     let graph = if layers.iter().any(Layer::lists_root) {
         Some(namespaces(conn, snapshot)?)
     } else {
@@ -170,10 +180,17 @@ pub(crate) fn layer_of_symbols(
     };
     let owners = graph.as_ref().map(NamespaceGraph::owners);
     let from_packages = names_from_packages(conn, snapshot)?;
-    let mut statement = conn.prepare_cached(sql::SYMBOL_NAMES)?;
-    let rows = statement.query_map(params![snapshot], |row| {
-        <(i64, String, Option<String>, Option<String>)>::try_from(row)
+    let mut statement = conn.prepare_cached(if list.is_some() {
+        sql::SYMBOL_NAMES_OF
+    } else {
+        sql::SYMBOL_NAMES
     })?;
+    let read =
+        |row: &rusqlite::Row<'_>| <(i64, String, Option<String>, Option<String>)>::try_from(row);
+    let rows = match list {
+        Some(list) => statement.query_map(params![snapshot, list], read)?,
+        None => statement.query_map(params![snapshot], read)?,
+    };
     let mut found = BTreeMap::new();
     for row in rows {
         let (id, name, inner, inner_name) = row?;
