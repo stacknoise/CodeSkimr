@@ -120,6 +120,9 @@ mod log_writer;
 mod logging;
 mod login_jobs;
 mod mcp;
+mod mcp_functions_cli;
+#[cfg(test)]
+mod mcp_functions_cli_tests;
 #[cfg(test)]
 mod mcp_http_tests;
 mod mcp_log_keep;

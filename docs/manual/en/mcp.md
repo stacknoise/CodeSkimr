@@ -256,6 +256,8 @@ In the settings of a project, the tab **MCP** shows the same groups and tools. A
 
 The tools that write are off in a project until it switches them on. If you switched on the older setting of such a tool for the project (architecture, instructions or explanations), that counts as the project's "on" until you set the tool here. A tool that is on here but whose older setting is still off carries the note "Older switch off" and is not offered to agents yet. An agent sees the tools of the project it calls: with the address `/mcp/<project>` or with `--project`, never those of another project.
 
+The console shows which tools are on with `codeskimr mcp-functions get`, for the app or, with `--project`, for one project. It only reads; the switches are set in the app.
+
 ## The MCP log in the app
 
 The page "MCP log" in the navigation shows every call that an agent or tool made through MCP: when, which client (name and version in their own columns; the version is what follows the last space if it starts with a digit, otherwise it stays empty), which tool, for which project and symbol, how long it took, how big the answer was and whether it failed. If the agent names no project, the log shows the project the MCP server really used, that is its default project (for example the one from `--project` or the working folder), also for tools that need no project; older entries stay empty.

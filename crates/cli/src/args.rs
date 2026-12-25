@@ -115,6 +115,15 @@ pub struct McpStatsArgs {
     pub json: bool,
 }
 
+/// Arguments of `codeskimr mcp-functions get` (ADR 0295): which MCP tools are on.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct McpFunctionsArgs {
+    /// Folder of a scanned project; without it the switches of the app are shown.
+    pub project: Option<PathBuf>,
+    /// Print the answer as JSON.
+    pub json: bool,
+}
+
 /// Arguments of `codeskimr mcp`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct McpArgs {
@@ -1072,6 +1081,8 @@ pub enum Action {
     Scope(ScopeArgs),
     /// `codeskimr mcp-stats`.
     McpStats(McpStatsArgs),
+    /// `mcp-functions get`.
+    McpFunctions(McpFunctionsArgs),
     /// `codeskimr agent-setup`.
     AgentSetup(AgentSetupArgs),
 }

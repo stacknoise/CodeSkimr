@@ -36,8 +36,8 @@ use crate::watch::{self, Report};
 use crate::wiring::os_secrets;
 use crate::{
     agent_setup_cli, annotations_cli, check, credential, export, instructions_cli, level2_consent,
-    level2_console, mcp, mcp_stats_cli, open, query_cli, scan, scope_cli, serve, start, tray,
-    ui_commands,
+    level2_console, mcp, mcp_functions_cli, mcp_stats_cli, open, query_cli, scan, scope_cli, serve,
+    start, tray, ui_commands,
 };
 
 /// Why a command did not finish: a registered code, plus the parser's text for usage errors.
@@ -158,6 +158,7 @@ fn needs_packs(action: &Action) -> bool {
             | Action::Open(_)
             | Action::Codes(_)
             | Action::McpStats(_)
+            | Action::McpFunctions(_)
             | Action::AgentSetup(_)
     )
 }
@@ -219,7 +220,7 @@ fn run_invocation(
         Action::Serve(_) => run_serve(invocation, &locations, (messages, language)),
         Action::Export(args) => run_export(args, invocation, &locations, messages, language),
         Action::Scope(args) => run_scope(args, invocation, &locations, (messages, language)),
-        Action::McpStats(_) | Action::AgentSetup(_) => {
+        Action::McpStats(_) | Action::McpFunctions(_) | Action::AgentSetup(_) => {
             let around = surroundings(invocation, &locations, (messages, language));
             print_text(run_help_text(&invocation.action, &around, &current_dir))
         }
@@ -240,6 +241,7 @@ fn run_help_text(
     match action {
         Action::McpStats(args) => mcp_stats_cli::run_mcp_stats(args, around),
         Action::AgentSetup(args) => agent_setup_cli::run_agent_setup(args, around, current_dir),
+        Action::McpFunctions(args) => mcp_functions_cli::run_mcp_functions(args, around),
         _ => Ok(String::new()),
     }
 }

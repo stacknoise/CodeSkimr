@@ -691,6 +691,20 @@ pub mod agent_setup_arg {
     pub const FILE: &str = "file";
 }
 
+/// Names of the arguments of the messages of `codeskimr mcp-functions`.
+pub mod functions_arg {
+    /// `{ $project }`: the folder of the project.
+    pub const PROJECT: &str = "project";
+    /// `{ $group }`: the word of a group of tools.
+    pub const GROUP: &str = "group";
+    /// `{ $on }`: how many tools of the group are on.
+    pub const ON: &str = "on";
+    /// `{ $count }`: how many tools the group has.
+    pub const COUNT: &str = "count";
+    /// `{ $tools }`: the tools that are off.
+    pub const TOOLS: &str = "tools";
+}
+
 /// Names of the arguments of the messages of `codeskimr mcp-stats`.
 pub mod stats_arg {
     /// `{ $calls }`: number of calls.

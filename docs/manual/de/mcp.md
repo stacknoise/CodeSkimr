@@ -256,6 +256,8 @@ In den Einstellungen eines Projekts zeigt der Reiter **MCP** dieselben Gruppen u
 
 Die schreibenden Werkzeuge sind in einem Projekt aus, bis es sie einschaltet. Haben Sie die ältere Einstellung eines solchen Werkzeugs für das Projekt eingeschaltet (Architektur, Anweisungen oder Erklärungen), zählt das als „an“ des Projekts, bis Sie das Werkzeug hier setzen. Ein Werkzeug, das hier an ist, dessen ältere Einstellung aber noch aus ist, trägt den Hinweis „Älterer Schalter aus“ und wird Agenten noch nicht angeboten. Ein Agent sieht die Werkzeuge des Projekts, das er aufruft: mit der Adresse `/mcp/<Projekt>` oder mit `--project`, nie die eines anderen Projekts.
 
+Die Konsole zeigt mit `codeskimr mcp-functions get`, welche Werkzeuge an sind, für die App oder mit `--project` für ein Projekt. Sie liest nur; die Schalter setzt man in der App.
+
 ## Das MCP-Log in der App
 
 Die Seite „MCP-Log“ in der Navigation zeigt jeden Aufruf, den ein Agent oder Werkzeug über MCP gemacht hat: wann, welcher Client (Name und Version in eigenen Spalten; die Version steht nach dem letzten Leerzeichen, wenn sie mit einer Ziffer beginnt, sonst bleibt sie leer), welches Werkzeug, für welches Projekt und Symbol, wie lange es dauerte, wie groß die Antwort war und ob er fehlschlug. Nennt der Agent kein Projekt, steht das Projekt, das der MCP-Server tatsächlich verwendet hat, also sein Standardprojekt (zum Beispiel das aus `--project` oder dem Arbeitsordner), auch bei Werkzeugen, die kein Projekt brauchen; Einträge von früher bleiben leer.

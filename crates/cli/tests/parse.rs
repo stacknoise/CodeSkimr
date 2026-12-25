@@ -3,9 +3,9 @@
 use std::path::PathBuf;
 
 use codeskimr_cli::{
-    Action, AgentSetupArgs, CliError, CredentialAction, Level2Action, McpStatsArgs, OpenArgs,
-    Parsed, ProviderChoice, ScanArgs, ScopeArgs, ServeArgs, StartArgs, language_from, parse,
-    serve_started, start_keep_open,
+    Action, AgentSetupArgs, CliError, CredentialAction, Level2Action, McpFunctionsArgs,
+    McpStatsArgs, OpenArgs, Parsed, ProviderChoice, ScanArgs, ScopeArgs, ServeArgs, StartArgs,
+    language_from, parse, serve_started, start_keep_open,
 };
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_i18n::Messages;
@@ -481,4 +481,37 @@ fn mcp_stats_takes_filters_and_json() {
     );
     let bare = invocation(&["codeskimr", "mcp-stats"]);
     assert_eq!(bare.action, Action::McpStats(McpStatsArgs::default()));
+}
+
+#[test]
+fn mcp_functions_has_one_verb_that_reads_and_takes_a_project_and_json() {
+    let plain = invocation(&["codeskimr", "mcp-functions", "get"]);
+    let full = invocation(&[
+        "codeskimr",
+        "mcp-functions",
+        "get",
+        "--project",
+        "p",
+        "--json",
+    ]);
+    assert_eq!(
+        plain.action,
+        Action::McpFunctions(McpFunctionsArgs::default())
+    );
+    assert_eq!(
+        full.action,
+        Action::McpFunctions(McpFunctionsArgs {
+            project: Some(PathBuf::from("p")),
+            json: true,
+        })
+    );
+    for argv in [
+        vec!["codeskimr", "mcp-functions"],
+        vec!["codeskimr", "mcp-functions", "set"],
+    ] {
+        assert_eq!(
+            run(&argv).unwrap_err().code(),
+            ErrorCode::CliArgumentsInvalid
+        );
+    }
 }
