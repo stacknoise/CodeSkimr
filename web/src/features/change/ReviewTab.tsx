@@ -42,7 +42,7 @@ import {
   type LevelIndex,
 } from "./reviewRows";
 import { ReviewWork } from "./ReviewWork";
-import { RISK_PILL } from "./consts";
+import { LevelPill, levelLabel } from "./LevelPill";
 import { reasonsText } from "./risk";
 import type { ReviewAnswer, ReviewItem } from "./reviewTypes";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
@@ -75,7 +75,7 @@ function Overview(props: { review: ReviewAnswer }) {
       <For each={levelProgress(props.review.items, reviewLevels())}>
         {(one) => (
           <Figure
-            label={t(RISK_PILL[one.level]?.label ?? I18N_KEYS.CHANGE_VIEW_RISK_ROUTINE)}
+            label={t(levelLabel(one.level))}
             value={t(I18N_KEYS.CHANGE_REVIEW_CARD_LEVEL, {
               checked: one.checked,
               total: one.total,
@@ -118,22 +118,18 @@ function Tick(props: { item: ReviewItem; busy: boolean; onTick: () => Promise<vo
 /** The level of an item with the reasons behind it, or nothing before the levels are read. */
 function LevelCell(props: { item: ReviewItem; levels: LevelIndex }) {
   const level = () => props.levels.get(itemKey(props.item));
-  return (
-    <Show when={level()}>
-      {(own) => (
-        <div class={styles.pills} title={reasonsText(own())}>
-          <Pill tone={RISK_PILL[own().level]?.tone ?? TONE.neutral}>
-            {t(RISK_PILL[own().level]?.label ?? I18N_KEYS.CHANGE_VIEW_RISK_ROUTINE)}
-          </Pill>
-        </div>
-      )}
-    </Show>
-  );
+  const hint = () => {
+    const own = level();
+    return own === undefined ? undefined : reasonsText(own);
+  };
+  return <LevelPill level={level()?.level} hint={hint()} />;
 }
 
 /** One row: the tick, the name with its pills and the button that puts the item off. */
 function Row(props: { project: number; review: ReviewAnswer; item: ReviewItem }) {
-  const act = (state: string) => setItemState(props.project, props.review, props.item, state);
+  const act = async (state: string) => {
+    await setItemState(props.project, props.review, props.item, state);
+  };
   return (
     <tr id={`${REVIEW_ROW_PREFIX}${itemKey(props.item)}`}>
       <td class={styles.check}>

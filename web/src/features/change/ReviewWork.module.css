@@ -1,9 +1,43 @@
 .work {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    display: flex;
+    align-items: stretch;
     gap: var(--space-12);
-    min-height: 0;
+    min-width: 0;
+    min-height: 320px;
     flex: 1;
+}
+
+.work > * {
+    min-width: 0;
+}
+
+.work > .detail {
+    flex: 1;
+}
+
+/* The handle between the queue and the symbol takes no room: it undoes the gap that follows it. */
+.handle {
+    display: flex;
+    flex: none;
+    margin-left: calc(-1 * var(--space-12));
+}
+
+@media (max-width: 1000px) {
+    .work {
+        flex-direction: column;
+    }
+
+    .queue {
+        width: auto;
+    }
+}
+
+.queue {
+    flex: none;
+    width: var(--pane-width, 360px);
+    max-width: 100%;
+    margin: 0;
+    list-style: none;
 }
 
 .queue,

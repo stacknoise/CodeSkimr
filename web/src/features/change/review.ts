@@ -18,6 +18,8 @@ const [shown, setShown] = createSignal<ReviewAnswer | null>(null);
 const [failure, setFailure] = createSignal<Failure | null>(null);
 const [busy, setBusy] = createSignal(false);
 const [levels, setLevels] = createSignal<LevelIndex>(new Map());
+/** The review the levels were read for. */
+let levelsFor: number | null = null;
 /** Counts the resets, so that an answer for a project that is no longer shown is dropped. */
 let generation = 0;
 /** Counts the reads of one review, so that only the newest choice is shown. */
@@ -42,6 +44,7 @@ export function resetReview(): void {
   setReviews(null);
   setShown(null);
   setLevels(new Map());
+  levelsFor = null;
   setFailure(null);
 }
 
@@ -91,7 +94,11 @@ export async function showReview(project: number, review: number): Promise<void>
   const read = await attempt<ReviewAnswer>(COMMAND.reviewGet, { project, review });
   if (read !== null && mine === latestShow) {
     setShown(read);
-    await loadLevels(project, review, mine);
+    if (levelsFor !== review) {
+      levelsFor = review;
+      setLevels(new Map());
+      void loadLevels(project, review, mine);
+    }
   }
 }
 
@@ -132,21 +139,23 @@ export async function startReview(
 }
 
 /** Sets the state of an item and reads the review again, so that the numbers and the item are the
- * server's. */
+ * server's. Answers whether the state was set. */
 export async function setItemState(
   project: number,
   review: ReviewAnswer,
   item: ReviewItem,
   state: string,
-): Promise<void> {
+): Promise<boolean> {
   const next = state === item.state && !changedAgain(item) ? ITEM_STATE.open : state;
   const done = await attempt<ReviewDone>(
     COMMAND.reviewSetState,
     stateInput(project, review.id, item, next),
   );
-  if (done !== null) {
-    await showReview(project, review.id);
+  if (done === null) {
+    return false;
   }
+  await showReview(project, review.id);
+  return true;
 }
 
 /** Deletes a review and shows the one that is left, if any. */

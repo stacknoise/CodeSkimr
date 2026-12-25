@@ -52,6 +52,13 @@ export const KEY_ENTER = "Enter";
 export const KEY_NEXT = "j";
 export const KEY_PREVIOUS = "k";
 /** The elements whose key presses are not the working mode's: a key typed in a field, or a choice stays there. */
-export const TYPING_TAGS: readonly string[] = ["INPUT", "SELECT", "TEXTAREA"];
+export const TYPING_TAGS: readonly string[] = [
+  "INPUT",
+  "SELECT",
+  "TEXTAREA",
+  "BUTTON",
+  "A",
+  "SUMMARY",
+];
 /** The event of a key press. */
 export const EVENT_KEYDOWN = "keydown";

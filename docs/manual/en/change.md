@@ -179,7 +179,7 @@ The tab "Review" helps a person look through a change step by step. Give a revie
 - "Later" puts an item off. "Not later" takes it back.
 - The list shows "Open and changed again" at first; the choice above it also offers all items, the ones put off and the checked ones. The search field narrows the list by name.
 - The figures above the list show how many items are checked, how many changed again and how many are put off.
-- The column "Level" shows how much attention a symbol needs (high, medium or routine; the reasons are in the tooltip), and the figures show how far the review is on each level. The levels are read afresh with the review, so a hotspot or a usage that is still open is the one of now.
+- The column "Level" shows how much attention a symbol needs (high, medium or routine; the reasons are in the tooltip), and the figures show how far the review is on each level. The levels are read afresh with the review, so they show the current state of the hotspots and of the open usages.
 - "Working mode" shows the queue of what is left on the left and one symbol on the right with the reasons for its place ("Why it is here", each marked hard or soft). "Checked, next" (or the key Enter) ticks the symbol and goes on, "Later" puts it off, and the keys J and K walk through the queue. "Overview" goes back to the list.
 - A review is read against the newest snapshot, so a rescan updates it without a button. A review belongs to the project; it is deleted with "Delete review". Agents read the same review with the MCP tool `get_review`.
 - A person who may only read can see reviews but not start, tick or delete them.

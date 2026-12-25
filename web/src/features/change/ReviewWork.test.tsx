@@ -3,42 +3,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { answer, callsOf, serve, useServerSession } from "../../tests/commands";
 import { resetReview } from "./review";
 import { ReviewTab } from "./ReviewTab";
-import { ITEM, review } from "../../tests/reviewFixtures";
+import { ITEM, OTHER, review, serveWithLevels } from "../../tests/reviewFixtures";
 
 useServerSession();
-
-const OTHER = { ...ITEM, name: "Shop.Cart.Total", parameters: [] };
-
-const LEVELS = {
-  review: 4,
-  levels: [
-    {
-      kind: "method",
-      name: "Shop.Cart.Pay",
-      parameters: ["int count"],
-      level: "high",
-      usages_read: true,
-      reasons: [{ reason: "layer_break", hard: true, count: null }],
-    },
-    {
-      kind: "method",
-      name: "Shop.Cart.Total",
-      parameters: [],
-      level: "routine",
-      usages_read: false,
-      reasons: [],
-    },
-  ],
-};
-
-function serveWithLevels() {
-  serve({
-    "review.list": () => answer({ reviews: [review([ITEM, OTHER])] }),
-    "review.get": () => answer(review([ITEM, OTHER])),
-    "review.levels": () => answer(LEVELS),
-    "review.set_state": () => answer({ review: 4, item: { ...ITEM, state: "checked" } }),
-  });
-}
 
 beforeEach(() => resetReview());
 
@@ -75,6 +42,44 @@ describe("the levels and the working mode of the view Review", () => {
     expect(await screen.findByText(/may be too low/)).toBeTruthy();
     fireEvent.keyDown(window, { key: "k" });
     expect(await screen.findByText("Breaks a layer rule")).toBeTruthy();
+  });
+
+  it("leaves the keys to a button, a field and a key with a modifier, and takes J in capitals", async () => {
+    serveWithLevels();
+    render(() => <ReviewTab project={1} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
+    await screen.findByText("Breaks a layer rule");
+    const entry = screen.getAllByRole("button", { name: /Shop\.Cart\.Total/ })[0] as HTMLElement;
+    fireEvent.keyDown(entry, { key: "Enter" });
+    fireEvent.keyDown(window, { key: "Enter", ctrlKey: true });
+    fireEvent.keyDown(window, { key: "Enter", repeat: true });
+    expect(callsOf("review.set_state")).toHaveLength(0);
+    fireEvent.keyDown(window, { key: "J" });
+    expect(await screen.findByText(/may be too low/)).toBeTruthy();
+  });
+
+  it("goes on to the next symbol after Later and says which one of the queue is current", async () => {
+    serveWithLevels();
+    render(() => <ReviewTab project={1} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
+    await screen.findByText("1 of 2");
+    expect(screen.getAllByRole("listitem").length).toBeGreaterThanOrEqual(2);
+    fireEvent.click(screen.getByRole("button", { name: "Later" }));
+    await waitFor(() => expect(callsOf("review.set_state")).toHaveLength(1));
+    expect(callsOf("review.set_state")[0]).toMatchObject({ state: "later" });
+    expect(await screen.findByText("2 of 2")).toBeTruthy();
+  });
+
+  it("goes back to the overview and says so when everything is checked", async () => {
+    serveWithLevels([
+      { ...ITEM, state: "checked" },
+      { ...OTHER, state: "checked" },
+    ]);
+    render(() => <ReviewTab project={1} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Working mode" }));
+    expect(await screen.findByText("Everything in this review is checked.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+    expect(await screen.findByLabelText("Items of the review")).toBeTruthy();
   });
 
   it("keeps the list when the levels cannot be read", async () => {
