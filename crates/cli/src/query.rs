@@ -470,12 +470,20 @@ fn modules_action(matches: &ArgMatches) -> QueryAction {
     })
 }
 
+/// The `--limit` and `--offset` of a list command.
+fn page(matches: &ArgMatches) -> (Option<u32>, Option<u32>) {
+    (
+        matches.get_one::<u32>(ARG_ROWS).copied(),
+        matches.get_one::<u32>(ARG_OFFSET).copied(),
+    )
+}
+
 fn rename_action(matches: &ArgMatches) -> QueryAction {
     QueryAction::Rename(RenameQuery {
         symbol: text_of(matches, ARG_QUERY_SYMBOL),
         new_name: text_of(matches, ARG_QUERY_NEW_NAME),
-        limit: matches.get_one::<u32>(ARG_ROWS).copied(),
-        offset: matches.get_one::<u32>(ARG_OFFSET).copied(),
+        limit: page(matches).0,
+        offset: page(matches).1,
         target: target(matches),
     })
 }
@@ -561,8 +569,8 @@ fn project_only_action(name: &str, matches: &ArgMatches) -> QueryAction {
 fn impact_action(matches: &ArgMatches) -> QueryAction {
     QueryAction::Impact(ImpactQuery {
         symbol: text_of(matches, ARG_QUERY_SYMBOL),
-        limit: matches.get_one::<u32>(ARG_ROWS).copied(),
-        offset: matches.get_one::<u32>(ARG_OFFSET).copied(),
+        limit: page(matches).0,
+        offset: page(matches).1,
         target: target(matches),
     })
 }
