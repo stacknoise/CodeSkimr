@@ -2,8 +2,9 @@
 //!
 //! The clone is opened like every repository the reader looks at (`refs::open`: isolated options,
 //! its own `.git`, owned by the user), nothing is written and no program is started. Only a
-//! regular file within the byte limit and the delta chain limit is decoded; a link, a folder or a
-//! submodule is treated as not found. No attribute, filter or text conversion is looked at.
+//! regular file within the byte limit is decoded, and the commit, every tree on the way and the file
+//! are checked for size and delta chain before they are decoded; a link, a folder or a submodule is
+//! treated as not found. No attribute, filter or text conversion is looked at.
 
 use std::path::Path;
 
@@ -11,15 +12,66 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{Excerpt, SourceAtCommit};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{CommitHash, FolderPath, RelativePath};
-use gix::ObjectId;
+use gix::{ObjectId, Repository};
 
-use crate::consts::MAX_DELTA_CHAIN;
-use crate::refs::{commit_of, open};
+use crate::consts::{
+    MAX_COMMIT_OBJECT_BYTES, MAX_DELTA_CHAIN, MAX_TREE_OBJECT_BYTES, RELATIVE_PATH_SEPARATOR,
+};
+use crate::refs::{commit_of, open, readable};
 use crate::text::{excerpt_of, not_found};
 
 /// Reads lines of the files of a clone at a commit.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct CommitText;
+
+/// The root tree of `commit`, if the commit and its tree may be read (size and delta chain).
+fn root_tree<'a>(
+    repository: &'a Repository,
+    commit: &CommitHash,
+) -> Result<gix::Tree<'a>, CodedError> {
+    let wanted = ObjectId::from_hex(commit.as_str().as_bytes()).map_err(|_| not_found())?;
+    let commit_id = commit_of(repository, wanted).ok_or_else(not_found)?;
+    if !readable(repository, commit_id, MAX_COMMIT_OBJECT_BYTES) {
+        return Err(not_found());
+    }
+    let tree_id = repository
+        .find_commit(commit_id)
+        .and_then(|found| found.tree_id())
+        .map_err(|_| not_found())?
+        .detach();
+    tree_in(repository, tree_id)
+}
+
+/// The tree `id`, if it may be read (size and delta chain).
+fn tree_in(repository: &Repository, id: ObjectId) -> Result<gix::Tree<'_>, CodedError> {
+    if !readable(repository, id, MAX_TREE_OBJECT_BYTES) {
+        return Err(not_found());
+    }
+    repository.find_tree(id).map_err(|_| not_found())
+}
+
+/// The id of the regular file at `path` below `tree`: the path is walked name by name, and every
+/// tree on the way is checked before it is decoded. A link, a submodule or a folder at the end is
+/// not found.
+fn file_id<'a>(
+    repository: &'a Repository,
+    mut tree: gix::Tree<'a>,
+    path: &RelativePath,
+) -> Result<ObjectId, CodedError> {
+    let mut names = path.as_str().split(RELATIVE_PATH_SEPARATOR).peekable();
+    while let Some(name) = names.next() {
+        let entry = tree.find_entry(name).ok_or_else(not_found)?;
+        let (mode, id) = (entry.mode(), entry.object_id());
+        if names.peek().is_none() {
+            return mode.is_blob().then_some(id).ok_or_else(not_found);
+        }
+        if !mode.is_tree() {
+            return Err(not_found());
+        }
+        tree = tree_in(repository, id)?;
+    }
+    Err(not_found())
+}
 
 /// The contents of `path` in the tree of `commit`, if it is a regular file the limit allows.
 fn blob_at(
@@ -29,19 +81,8 @@ fn blob_at(
     max_bytes: u64,
 ) -> Result<Vec<u8>, CodedError> {
     let repository = open(Path::new(root.as_str())).ok_or_else(not_found)?;
-    let wanted = ObjectId::from_hex(commit.as_str().as_bytes()).map_err(|_| not_found())?;
-    let commit_id = commit_of(&repository, wanted).ok_or_else(not_found)?;
-    let tree = repository
-        .find_commit(commit_id)
-        .and_then(|found| found.tree())
-        .map_err(|_| not_found())?;
-    let entry = tree
-        .lookup_entry_by_path(path.as_str())
-        .ok()
-        .flatten()
-        .filter(|found| found.mode().is_blob())
-        .ok_or_else(not_found)?;
-    let id = entry.object_id();
+    let tree = root_tree(&repository, commit)?;
+    let id = file_id(&repository, tree, path)?;
     let header = repository.find_header(id).map_err(|_| not_found())?;
     if header
         .num_deltas()
@@ -160,6 +201,51 @@ mod tests {
     fn a_folder_that_is_no_clone_is_not_found() {
         let dir = tempfile::tempdir().unwrap();
         let commit = CommitHash::new("1".repeat(40)).unwrap();
+        let error = read(&dir, &commit, "a.txt").unwrap_err();
+        assert_eq!(error.code().entry().id, "SRC-201");
+    }
+
+    #[test]
+    fn a_file_in_a_folder_is_read_and_a_link_or_a_submodule_is_not_found() {
+        let (dir, _, _) = clone_with_two_commits();
+        fs::create_dir(dir.path().join("sub")).unwrap();
+        fs::write(dir.path().join("sub/b.txt"), "deep\n").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink("a.txt", dir.path().join("link.txt")).unwrap();
+        git(dir.path(), &["add", "."]);
+        let gitlink = format!("160000,{},module", "2".repeat(40));
+        git(
+            dir.path(),
+            &["update-index", "--add", "--cacheinfo", &gitlink],
+        );
+        git(dir.path(), &["commit", "-q", "-m", "more"]);
+        let commit = head(dir.path());
+        assert_eq!(read(&dir, &commit, "sub/b.txt").unwrap().lines, ["deep"]);
+        for path in ["module", "sub/b.txt/x", "sub/missing.txt"] {
+            let error = read(&dir, &commit, path).unwrap_err();
+            assert_eq!(error.code().entry().id, "SRC-201", "{path}");
+        }
+        #[cfg(unix)]
+        assert_eq!(
+            read(&dir, &commit, "link.txt")
+                .unwrap_err()
+                .code()
+                .entry()
+                .id,
+            "SRC-201"
+        );
+    }
+
+    #[test]
+    fn a_commit_over_the_limit_is_not_read() {
+        let (dir, _, _) = clone_with_two_commits();
+        let big = "x".repeat(usize::try_from(MAX_COMMIT_OBJECT_BYTES).unwrap() + 1);
+        fs::write(dir.path().join("message.txt"), big).unwrap();
+        git(
+            dir.path(),
+            &["commit", "-q", "--allow-empty", "-F", "message.txt"],
+        );
+        let commit = head(dir.path());
         let error = read(&dir, &commit, "a.txt").unwrap_err();
         assert_eq!(error.code().entry().id, "SRC-201");
     }
