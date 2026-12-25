@@ -10,6 +10,7 @@ import { PROJECT_TAB } from "../projects/consts";
 import { ago, count } from "../projects/format";
 import { selectProject } from "../projects/page";
 import { GIT_AUTHOR_SEPARATOR, GIT_BLAME_READY, GIT_HASH_SHOWN } from "./consts";
+import { showAllCommits } from "./allCommits";
 import { createSymbolBlame, type SymbolBlame } from "./symbolBlame";
 import { createSymbolHistory, type SymbolCommit, type SymbolPlace } from "./symbolCommits";
 import styles from "./SymbolHistory.module.css";
@@ -97,11 +98,28 @@ function Off(props: { project: number }) {
   );
 }
 
+/** The ways on from the panel: all commits of the symbol, and the tickets. */
+function Buttons(props: { place: SymbolPlace; name: string }) {
+  return (
+    <div class={styles.buttons}>
+      <BareButton
+        class={styles.tickets}
+        onClick={() => showAllCommits({ place: props.place, name: props.name })}
+      >
+        {t(I18N_KEYS.EXPLORER_GIT_ALL_COMMITS)}
+      </BareButton>
+      <BareButton class={styles.tickets} onClick={() => navigate(TICKETS_ROUTE.path)}>
+        {t(I18N_KEYS.TICKETS_OPEN_TICKETS)}
+      </BareButton>
+    </div>
+  );
+}
+
 /** What the Git history says about the selected symbol (mock 122): the source as a chip, when and
  * how often the lines of the symbol changed, and the newest commits. The match is made over the
  * lines of the commits, which the note says. While the project does not read its Git history the
  * panel says so, and while the answer is on its way (or failed) it shows nothing. */
-export function SymbolHistory(props: { place: SymbolPlace }) {
+export function SymbolHistory(props: { place: SymbolPlace; name: string }) {
   const history = createSymbolHistory(() => props.place);
   const blame = createSymbolBlame(() => props.place);
   return (
@@ -129,9 +147,7 @@ export function SymbolHistory(props: { place: SymbolPlace }) {
                     <For each={found().latest}>{(commit) => <CommitRow commit={commit} />}</For>
                   </ul>
                   <p class={styles.note}>{t(I18N_KEYS.EXPLORER_GIT_APPROXIMATE)}</p>
-                  <BareButton class={styles.tickets} onClick={() => navigate(TICKETS_ROUTE.path)}>
-                    {t(I18N_KEYS.TICKETS_OPEN_TICKETS)}
-                  </BareButton>
+                  <Buttons place={props.place} name={props.name} />
                 </>
               )}
             </Show>

@@ -1,0 +1,34 @@
+.screen {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    min-height: 0;
+}
+
+.sub,
+.note {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--font-size-body);
+}
+
+.wrap {
+    align-self: stretch;
+    overflow: auto;
+}
+
+.table th,
+.table td {
+    white-space: nowrap;
+}
+
+.hash {
+    font-family: var(--font-mono);
+    color: var(--muted);
+}
+
+.subject {
+    max-width: 480px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

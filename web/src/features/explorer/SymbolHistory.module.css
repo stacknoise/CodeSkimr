@@ -64,8 +64,13 @@
 }
 
 .link,
-.tickets {
+.buttons {
+    display: flex;
+    gap: var(--space-12);
     margin-top: var(--space-8);
+}
+
+.tickets {
     padding: 0;
     border: 0;
     background: transparent;

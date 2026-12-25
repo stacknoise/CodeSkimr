@@ -47,6 +47,12 @@ export const COMPARE_ROUTE = {
 /** The tickets that commit messages name (mock 127); it is reached from the history of the
  * explorer panel, so it has no button in the rail. */
 export const TICKETS_ROUTE = { path: "/tickets", label: I18N_KEYS.TICKETS_TITLE } as const;
+/** All commits that changed the lines of one symbol (mock 122); it is reached from the history of
+ * the explorer panel, so it has no button in the rail. */
+export const COMMITS_ROUTE = {
+  path: "/commits",
+  label: I18N_KEYS.EXPLORER_COMMITS_TITLE,
+} as const;
 /** The list of the error codes to look up; it is reached from the settings, so it has no button in
  * the rail. */
 export const CODES_ROUTE = { path: "/codes", label: I18N_KEYS.CODES_TITLE } as const;
@@ -199,6 +205,7 @@ export const RAIL_OWNER: Record<string, string> = {
   [USAGES_ROUTE.path]: GRAPH_ROUTE.path,
   [COMPARE_ROUTE.path]: EXPLORER_ROUTE.path,
   [TICKETS_ROUTE.path]: EXPLORER_ROUTE.path,
+  [COMMITS_ROUTE.path]: EXPLORER_ROUTE.path,
 };
 
 /** Paths of the screens that show the data of a project; the usages screen has no button of its
@@ -223,6 +230,7 @@ export const PROJECT_PATHS: readonly string[] = [
   USAGES_ROUTE.path,
   COMPARE_ROUTE.path,
   TICKETS_ROUTE.path,
+  COMMITS_ROUTE.path,
 ];
 
 /** Screens in the upper part of the rail. */
