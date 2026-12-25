@@ -2,6 +2,10 @@
 //! hotspot view, and the MCP tool `get_hotspots`, take their limits and their order from.
 
 use std::cmp::{Ordering, Reverse};
+use std::collections::HashSet;
+use std::sync::Arc;
+
+use codeskimr_domain::ProjectId;
 
 use crate::consts::{
     HOTSPOT_CHANGE_SHARE_PERCENT as CHANGE_SHARE_PERCENT, HOTSPOT_PERCENT_BASE as PERCENT,
@@ -11,7 +15,8 @@ pub use crate::consts::{
     HOTSPOT_LIMIT as LIMIT, HOTSPOT_LIMIT_MAX as LIMIT_MAX, HOTSPOT_MIN_SCANS as MIN_SCANS,
     HOTSPOT_WINDOW as WINDOW, HOTSPOT_WINDOW_MAX as WINDOW_MAX,
 };
-use crate::ports::HotspotFile;
+use crate::error::CodedError;
+use crate::ports::{FileHistory, HotFiles, HotspotFile};
 
 /// How the complexity of a file moved since the start of the window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -92,4 +97,44 @@ pub fn rank(mut files: Vec<HotspotFile>) -> Vec<Ranked> {
             rank,
         })
         .collect()
+}
+
+/// Whether a file is a hotspot: changed in at least `change_limit` scans and more complex than
+/// `complexity_limit`. The hotspot view and the level of attention of a change judge alike.
+#[must_use]
+pub const fn is_hot(file: &HotspotFile, change_limit: u32, complexity_limit: u32) -> bool {
+    file.changes >= change_limit && file.complexity > complexity_limit
+}
+
+/// The hot files of a project, judged over the default window of its history.
+pub struct JudgedHotFiles {
+    history: Arc<dyn FileHistory>,
+    complexity_limit: u32,
+}
+
+impl JudgedHotFiles {
+    /// Judges the files that `history` reads; `complexity_limit` is `metrics.cyclomatic_medium_max`.
+    #[must_use]
+    pub fn new(history: Arc<dyn FileHistory>, complexity_limit: u32) -> Self {
+        Self {
+            history,
+            complexity_limit,
+        }
+    }
+}
+
+impl HotFiles for JudgedHotFiles {
+    fn hot_paths(&self, project: ProjectId) -> Result<HashSet<String>, CodedError> {
+        let found = self.history.hotspots(project, WINDOW, LIMIT_MAX, None)?;
+        if found.scans < MIN_SCANS {
+            return Ok(HashSet::new());
+        }
+        let change_limit = change_limit(found.scans);
+        Ok(found
+            .files
+            .into_iter()
+            .filter(|file| is_hot(file, change_limit, self.complexity_limit))
+            .map(|file| file.path)
+            .collect())
+    }
 }

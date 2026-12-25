@@ -2,8 +2,8 @@
 //!
 //! The use case only gathers the facts the comparison already holds (critical marks, the reasons of
 //! a change, the usages that no change touches) and hands them to the pure rules of the domain.
-//! Facts that need more reads (layers per symbol, tests, hotspots, complexity) are not read yet,
-//! so their reasons do not appear. Without the impact only the critical marks can make a symbol
+//! The hotspots of the files are read once per comparison. Facts that need more reads (layers per
+//! symbol, tests, complexity) are not read yet, so their reasons do not appear. Without the impact only the critical marks can make a symbol
 //! high, because the usages are not known.
 
 use std::collections::{HashMap, HashSet};
@@ -45,17 +45,19 @@ pub struct RiskedSymbol {
 
 /// What the comparison knows besides the symbol itself.
 struct Known<'a> {
+    hot: &'a HashSet<String>,
     critical: HashSet<SymbolIdentity>,
     impact: HashMap<SymbolId, &'a SymbolImpact>,
 }
 
 impl<'a> Known<'a> {
-    fn of(comparison: &'a ScanComparison) -> Self {
+    fn of(comparison: &'a ScanComparison, hot: &'a HashSet<String>) -> Self {
         let impact = comparison
             .impact
             .iter()
             .flat_map(|impact| &impact.symbols.items);
         Self {
+            hot,
             critical: comparison
                 .critical
                 .iter()
@@ -67,6 +69,10 @@ impl<'a> Known<'a> {
                 .collect(),
             impact: impact.map(|one| (one.subject.symbol.id, one)).collect(),
         }
+    }
+
+    fn is_hot(&self, symbol: &SymbolFact) -> bool {
+        self.hot.contains(symbol.path.as_str())
     }
 
     fn is_critical(&self, symbol: &SymbolFact) -> bool {
@@ -112,6 +118,9 @@ fn risked(
     if known.is_critical(base) {
         facts.push(RiskFact::Critical);
     }
+    if known.is_hot(symbol) {
+        facts.push(RiskFact::Hotspot);
+    }
     let usages = known.usages(base);
     let (open_usages, callers) = usages.unwrap_or((0, 0));
     let interface = facts.contains(&RiskFact::InterfaceChanged);
@@ -130,8 +139,11 @@ fn risked(
 
 /// The level and the reasons of every listed symbol of the comparison, in the order of the lists:
 /// added, removed, changed, moved.
-pub(super) fn rank(comparison: &ScanComparison, rules: &RiskRules) -> Vec<RiskedSymbol> {
-    let known = Known::of(comparison);
+pub(super) fn rank(
+    comparison: &ScanComparison,
+    (rules, hot): (&RiskRules, &HashSet<String>),
+) -> Vec<RiskedSymbol> {
+    let known = Known::of(comparison, hot);
     let added = comparison
         .added
         .items

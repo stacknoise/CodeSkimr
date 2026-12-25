@@ -5,6 +5,7 @@ use std::sync::Arc;
 use codeskimr_application::bridge_uses::ProjectBridges;
 use codeskimr_application::compare::{CompareLimits, ComparePorts, MetricRules, ScanComparer};
 use codeskimr_application::config::Config;
+use codeskimr_application::hotspot_rank::JudgedHotFiles;
 use codeskimr_storage::SqliteStore;
 
 use crate::bridge_links::StoredBridges;
@@ -25,6 +26,10 @@ pub(crate) fn comparer(
             bridges: Arc::new(ProjectBridges::new(
                 store.clone(),
                 Arc::new(StoredBridges::new(store.clone(), roots)),
+            )),
+            hot: Arc::new(JudgedHotFiles::new(
+                store.clone(),
+                config.metrics.cyclomatic_medium_max,
             )),
         },
         CompareLimits::from(&config.compare),

@@ -19,7 +19,7 @@ mod select;
 pub mod snapshots;
 mod wire;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 
 use codeskimr_codes::ErrorCode;
@@ -32,7 +32,7 @@ use crate::config::Compare;
 pub use crate::consts::CROSSING_INTO_POOR;
 use crate::error::CodedError;
 use crate::ports::{
-    AnnotationFilter, AnnotationStore, CodeIndex, ComparisonSource, ScanEntry, UsageIndex,
+    AnnotationFilter, AnnotationStore, CodeIndex, ComparisonSource, HotFiles, ScanEntry, UsageIndex,
 };
 pub use base::{BaseAnswer, BaseKind, resolve_base};
 pub use metrics::{MetricComparison, MetricRules, MetricSorts, MetricsRequest};
@@ -102,6 +102,8 @@ pub struct ComparePorts {
     pub annotations: Arc<dyn AnnotationStore>,
     /// The bridges of the project: who uses a changed symbol over a bridge rule (ADR 0126).
     pub bridges: Arc<dyn BridgeSource>,
+    /// The files that are hotspots now, for the level of attention (ADR 0291).
+    pub hot: Arc<dyn HotFiles>,
 }
 
 /// What the surfaces ask: the comparison of two scans. [`ScanComparer`] answers it; a surface
@@ -183,12 +185,13 @@ impl ScanComparer {
         let snapshots = targets.iter().map(|entry| entry.snapshot);
         self.still_retained(request.project, snapshots.chain([base.snapshot]))?;
         let in_between = in_between_origins(&combined, &comparison, &targets);
+        let hot = self.ports.hot.hot_paths(request.project)?;
         Ok(answer(
             request.project,
             (base, target),
             (kept, &window),
             (layers, critical, impact, in_between),
-            &self.limits.risk,
+            (&self.limits.risk, &hot),
         ))
     }
 
@@ -337,7 +340,7 @@ fn answer(
         Option<Impact>,
         BTreeMap<String, SnapshotId>,
     ),
-    rules: &RiskRules,
+    (rules, hot): (&RiskRules, &HashSet<String>),
 ) -> ScanComparison {
     let ListWindow { offset, limit, .. } = *window;
     let mut answer = ScanComparison {
@@ -354,6 +357,15 @@ fn answer(
         in_between,
         risk: Vec::new(),
     };
-    answer.risk = risk::rank(&answer, rules);
+    answer.risk = risk::rank(&answer, (rules, hot));
     answer
+}
+
+/// No file is a hotspot: for a comparison that has no history to read.
+pub struct NoHotFiles;
+
+impl HotFiles for NoHotFiles {
+    fn hot_paths(&self, _: ProjectId) -> Result<HashSet<String>, CodedError> {
+        Ok(HashSet::new())
+    }
 }
