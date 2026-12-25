@@ -87,8 +87,11 @@ fn store_changes(
             params![hash, file.path, file.added, file.removed, ranges],
         )?;
     }
-    for ticket in rules.tickets(&commit.subject) {
-        tx.execute(sql::GIT_TICKET_INSERT, params![hash, ticket])?;
+    for found in rules.found(&commit.subject) {
+        tx.execute(
+            sql::GIT_TICKET_INSERT,
+            params![hash, found.ticket, found.pattern],
+        )?;
     }
     Ok(())
 }

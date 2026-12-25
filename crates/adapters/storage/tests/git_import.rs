@@ -277,13 +277,13 @@ fn the_tickets_are_counted_and_the_commits_of_a_ticket_come_with_their_files() {
         .unwrap();
     assert_eq!(store.git_commits_without_ticket(PROJECT).unwrap(), 1);
 
-    let tickets = store.git_tickets(PROJECT, 10).unwrap();
+    let tickets = store.git_tickets(PROJECT, 10, None).unwrap();
     let names: Vec<_> = tickets
         .iter()
         .map(|t| (t.ticket.as_str(), t.commits))
         .collect();
     assert_eq!(names, [("#12", 2), ("ABC-7", 1)]);
-    assert_eq!(store.git_tickets(PROJECT, 1).unwrap().len(), 1);
+    assert_eq!(store.git_tickets(PROJECT, 1, None).unwrap().len(), 1);
     let sizes: Vec<_> = tickets.iter().map(|t| (t.files, t.authors)).collect();
     assert_eq!(sizes, [(3, 2), (2, 1)], "files and people are counted once");
     let titles: Vec<_> = tickets.iter().map(|t| t.title.as_str()).collect();
@@ -311,7 +311,7 @@ fn own_ticket_patterns_apply_to_new_commits_and_read_the_old_ones_anew() {
     let store = open(&db, AuthorDisplay::Pseudonym);
     let old = touching(1, "BUG42 fixed, see #7", vec![]);
     store.import_git_commits(PROJECT, &[old]).unwrap();
-    let before: Vec<_> = store.git_tickets(PROJECT, 10).unwrap();
+    let before: Vec<_> = store.git_tickets(PROJECT, 10, None).unwrap();
     assert_eq!(before.len(), 1, "the built-in rule finds #7 only");
 
     let own = GitTicketSettings {
@@ -320,19 +320,49 @@ fn own_ticket_patterns_apply_to_new_commits_and_read_the_old_ones_anew() {
     };
     store.store_git_ticket_settings(PROJECT, &own).unwrap();
     assert_eq!(store.git_ticket_settings(PROJECT).unwrap(), own);
-    let after: Vec<_> = store.git_tickets(PROJECT, 10).unwrap();
+    let after: Vec<_> = store.git_tickets(PROJECT, 10, None).unwrap();
     assert_eq!(after.len(), 1);
     assert_eq!(after[0].ticket, "42", "the old commit is read anew");
 
     let new = touching(2, "BUG43 and BUG42", vec![]);
     store.import_git_commits(PROJECT, &[new]).unwrap();
-    assert_eq!(store.git_tickets(PROJECT, 10).unwrap().len(), 2);
+    assert_eq!(store.git_tickets(PROJECT, 10, None).unwrap().len(), 2);
 
     store
         .store_git_ticket_settings(PROJECT, &GitTicketSettings::default())
         .unwrap();
-    let tickets: Vec<_> = store.git_tickets(PROJECT, 10).unwrap();
+    let tickets: Vec<_> = store.git_tickets(PROJECT, 10, None).unwrap();
     assert_eq!(tickets.len(), 1, "back to the built-in rule: #7 only");
+}
+
+#[test]
+fn the_tickets_can_be_listed_by_the_pattern_that_found_them() {
+    let db = TempDb::new();
+    let store = open(&db, AuthorDisplay::Pseudonym);
+    let commits = [
+        touching(1, "fix #7", vec![]),
+        touching(2, "feat SHOP-3", vec![]),
+    ];
+    store.import_git_commits(PROJECT, &commits).unwrap();
+    let listed = |pattern| {
+        let found = store.git_tickets(PROJECT, 10, pattern).unwrap();
+        found.into_iter().map(|t| t.ticket).collect::<Vec<_>>()
+    };
+    assert_eq!(listed(None), ["SHOP-3", "#7"]);
+    assert_eq!(listed(Some(0)), ["#7"], "built-in rule, hash form");
+    assert_eq!(listed(Some(1)), ["SHOP-3"], "built-in rule, key form");
+    assert_eq!(listed(Some(2)), Vec::<String>::new());
+
+    let own = GitTicketSettings {
+        patterns: vec![r"BUG(\d+)".to_owned(), r"TASK-\d+".to_owned()],
+        link: String::new(),
+    };
+    store.store_git_ticket_settings(PROJECT, &own).unwrap();
+    let new = touching(3, "TASK-5 and BUG42", vec![]);
+    store.import_git_commits(PROJECT, &[new]).unwrap();
+    assert_eq!(listed(Some(0)), ["42"], "the first pattern of the project");
+    assert_eq!(listed(Some(1)), ["TASK-5"], "the second pattern");
+    assert_eq!(listed(None), ["42", "TASK-5"], "all patterns together");
 }
 
 #[test]

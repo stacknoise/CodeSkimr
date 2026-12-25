@@ -17,6 +17,7 @@ import {
   TICKET_HASH_SHOWN,
   TICKET_MONTH_SECONDS,
   TICKET_NO_VALUE,
+  TICKET_PATTERN_ALL,
   TICKET_PERIOD_ALL,
   TICKET_PERIODS,
   TICKETS_SORT_KEY,
@@ -26,6 +27,8 @@ import { ticketLink } from "./ticketLink";
 import { TicketSymbolsSection } from "./TicketSymbols";
 import {
   chooseTicket,
+  chosenPattern,
+  choosePattern,
   chosenTicket,
   createTicketCommits,
   createTicketList,
@@ -219,6 +222,14 @@ function periodOptions(): ChoiceOption<string>[] {
   );
 }
 
+/** The choices of the pattern: "all" first, then the patterns in the order of their positions. */
+function patternOptions(patterns: readonly string[]): ChoiceOption<string>[] {
+  return [
+    { id: TICKET_PATTERN_ALL, text: t(I18N_KEYS.TICKETS_PATTERN_ALL) },
+    ...patterns.map((text, position) => ({ id: String(position), text })),
+  ];
+}
+
 /** The search, the list of the tickets and the commits of the chosen one. */
 function Listed(props: { found: TicketList }) {
   const [query, setQuery] = createSignal("");
@@ -241,6 +252,15 @@ function Listed(props: { found: TicketList }) {
           value={period()}
           onChange={setPeriod}
         />
+        <Show when={props.found.patterns.length > 0}>
+          <ChoiceSelect
+            ordered
+            label={t(I18N_KEYS.TICKETS_PATTERN_LABEL)}
+            options={patternOptions(props.found.patterns)}
+            value={chosenPattern() === null ? TICKET_PATTERN_ALL : String(chosenPattern())}
+            onChange={(id) => choosePattern(id === TICKET_PATTERN_ALL ? null : Number(id))}
+          />
+        </Show>
       </div>
       <Show
         when={rows().length > 0}
@@ -260,7 +280,7 @@ function Found(props: { found: TicketList }) {
       fallback={<p class={styles.note}>{t(I18N_KEYS.TICKETS_OFF)}</p>}
     >
       <Show
-        when={props.found.tickets.length > 0}
+        when={props.found.tickets.length > 0 || chosenPattern() !== null}
         fallback={<p class={styles.note}>{t(I18N_KEYS.TICKETS_NONE)}</p>}
       >
         <Listed found={props.found} />

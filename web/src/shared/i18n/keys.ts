@@ -5375,6 +5375,8 @@ export const I18N_KEYS = {
   TICKETS_SEARCH_NONE: "tickets-search-none",
   TICKETS_PERIOD_LABEL: "tickets-period-label",
   TICKETS_PERIOD_ALL: "tickets-period-all",
+  TICKETS_PATTERN_LABEL: "tickets-pattern-label",
+  TICKETS_PATTERN_ALL: "tickets-pattern-all",
   TICKETS_PERIOD_MONTHS: "tickets-period-months",
   TICKETS_SYMBOLS_TITLE: "tickets-symbols-title",
   TICKETS_SYMBOLS_NONE: "tickets-symbols-none",

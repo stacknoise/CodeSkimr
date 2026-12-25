@@ -12,14 +12,15 @@ use codeskimr_application::{
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    AuthorDisplay, GitHistorySettings, Permission, Principal, ProjectId, StoredCommit, StoredTicket,
+    AuthorDisplay, GitHistorySettings, GitTicketSettings, Permission, Principal, ProjectId,
+    StoredCommit, StoredTicket,
 };
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
     GIT_HISTORY_TICKET, GIT_HISTORY_TICKET_DESCRIPTION, GIT_HISTORY_TICKET_TITLE,
     GIT_HISTORY_TICKETS, GIT_HISTORY_TICKETS_DESCRIPTION, GIT_HISTORY_TICKETS_TITLE,
-    GIT_TICKET_MAX_CHARS,
+    GIT_TICKET_BUILT_IN_PATTERNS, GIT_TICKET_MAX_CHARS,
 };
 use crate::diff_descriptor;
 use crate::git_history_file::{limit_of, readable_project};
@@ -34,6 +35,10 @@ pub struct GitTicketsInput {
     /// The most tickets to answer; left out, it is the standard, and it is cut to the maximum.
     #[serde(default)]
     pub limit: Option<u32>,
+    /// Only the tickets that this pattern found: its position in `patterns` of the answer. Left
+    /// out, all tickets are listed.
+    #[serde(default)]
+    pub pattern: Option<u32>,
 }
 
 /// One ticket.
@@ -62,8 +67,12 @@ pub struct GitTicketsAnswer {
     pub enabled: bool,
     /// The tickets, the one named last first.
     pub tickets: Vec<GitTicketRow>,
-    /// How many commits name no ticket at all.
+    /// How many commits name no ticket at all; 0 when a pattern is chosen, for the question is
+    /// then not about commits without a ticket.
     pub without_ticket: u64,
+    /// The patterns the tickets can be filtered by, in the order of their positions: those of the
+    /// project as written, or the two forms of the built-in rule.
+    pub patterns: Vec<String>,
 }
 
 /// The input of `git_history.ticket`.
@@ -146,6 +155,18 @@ fn commit_of(found: StoredCommit, settings: &GitHistorySettings, in_ui: bool) ->
     }
 }
 
+/// What the user can choose as a pattern: the patterns of the project as written, or the two forms
+/// of the built-in rule.
+fn pattern_labels(settings: GitTicketSettings) -> Vec<String> {
+    if settings.patterns.is_empty() {
+        return GIT_TICKET_BUILT_IN_PATTERNS
+            .iter()
+            .map(|label| (*label).to_owned())
+            .collect();
+    }
+    settings.patterns
+}
+
 /// Whether `ticket` can be one: not empty, not too long, no control character and no blank.
 pub(crate) fn is_valid_ticket(ticket: &str) -> bool {
     !ticket.is_empty()
@@ -197,17 +218,24 @@ impl Command for GitHistoryTickets {
                 enabled: false,
                 tickets: Vec::new(),
                 without_ticket: u64::default(),
+                patterns: Vec::new(),
             });
         }
-        let found = store.git_tickets(project, limit_of(request.input.limit))?;
+        let pattern = request.input.pattern;
+        let found = store.git_tickets(project, limit_of(request.input.limit), pattern)?;
         let shows_authors = settings.display != AuthorDisplay::Off;
+        let without_ticket = match pattern {
+            Some(_) => u64::default(),
+            None => store.git_commits_without_ticket(project)?,
+        };
         Ok(GitTicketsAnswer {
             enabled: true,
             tickets: found
                 .into_iter()
                 .map(|ticket| row_of(ticket, shows_authors))
                 .collect(),
-            without_ticket: store.git_commits_without_ticket(project)?,
+            without_ticket,
+            patterns: pattern_labels(store.git_ticket_settings(project)?),
         })
     }
 }
@@ -304,6 +332,19 @@ mod tests {
         assert_eq!(seen(false).author.as_deref(), Some("P-00000002"));
         assert_eq!(seen(false).files.len(), 1);
         assert!(!format!("{:?}", seen(false)).contains("Grace"));
+    }
+
+    #[test]
+    fn the_patterns_to_choose_are_those_of_the_project_or_the_built_in_forms() {
+        let own = GitTicketSettings {
+            patterns: vec!["BUG(\\d+)".to_owned()],
+            link: String::new(),
+        };
+        assert_eq!(pattern_labels(own), ["BUG(\\d+)"]);
+        assert_eq!(
+            pattern_labels(GitTicketSettings::default()),
+            GIT_TICKET_BUILT_IN_PATTERNS
+        );
     }
 
     #[test]

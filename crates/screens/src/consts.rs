@@ -35,6 +35,8 @@ pub const GIT_HISTORY_TICKET_TITLE: &str = i18n::COMMAND_GIT_HISTORY_TICKET_TITL
 pub const GIT_HISTORY_TICKET_DESCRIPTION: &str = i18n::COMMAND_GIT_HISTORY_TICKET_DESCRIPTION;
 /// The longest ticket `git_history.ticket` accepts, in characters.
 pub const GIT_TICKET_MAX_CHARS: usize = 64;
+/// The two forms of the built-in ticket rule, by the position `git_history.tickets` filters by.
+pub const GIT_TICKET_BUILT_IN_PATTERNS: &[&str] = &["#123", "KEY-123"];
 /// How many commits `git_history.file` answers when the caller names no limit.
 pub const GIT_FILE_LIMIT_STANDARD: u32 = 100;
 /// The most commits `git_history.file` answers.

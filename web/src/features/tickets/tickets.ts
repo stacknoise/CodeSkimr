@@ -1,4 +1,4 @@
-import { createResource, createSignal } from "solid-js";
+import { createEffect, createResource, createSignal, on } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
 import { activeProject } from "../../shared/project/active";
 import { failed, type Failure } from "../explorer/failure";
@@ -43,9 +43,17 @@ export interface TicketList {
   /** The link template of the project, empty if there is none. */
   link: string;
   tickets: TicketRow[];
-  /** How many commits name no ticket at all. */
+  /** How many commits name no ticket at all; 0 while a pattern is chosen. */
   withoutTicket: number;
+  /** The patterns the list can be narrowed to, in the order of their positions. */
+  patterns: string[];
 }
+
+/** The position of the pattern the user chose in the list, `null` for all tickets. Kept apart
+ * from the list so that a new reading of the list does not lose it. */
+const [chosenPatternState, setChosenPattern] = createSignal<number | null>(null);
+export const chosenPattern = chosenPatternState;
+export const choosePattern = setChosenPattern;
 
 /** What was read for one thing, or why it could not be; `key` says which thing, so that what
  * was read for another one is never shown. */
@@ -62,25 +70,36 @@ async function attempt<Value>(key: string, call: () => Promise<Value>): Promise<
 
 /** The tickets of the open project, and its link template, read again for another project. */
 export function createTicketList() {
-  const [read] = createResource(activeProject, (project) =>
-    attempt(String(project), async (): Promise<TicketList> => {
-      const [settings, list] = await Promise.all([
-        runCommand<{ ticket_link?: string }>(TICKET_COMMAND.settings, { project }),
-        runCommand<{ enabled: boolean; tickets: TicketRow[]; without_ticket: number }>(
-          TICKET_COMMAND.tickets,
-          {
-            project,
+  choosePattern(null);
+  createEffect(on(activeProject, () => choosePattern(null), { defer: true }));
+  const [read] = createResource(
+    () => {
+      const project = activeProject();
+      return project === null ? null : { project, pattern: chosenPattern() };
+    },
+    (asked) =>
+      attempt(String(asked.project), async (): Promise<TicketList> => {
+        const [settings, list] = await Promise.all([
+          runCommand<{ ticket_link?: string }>(TICKET_COMMAND.settings, { project: asked.project }),
+          runCommand<{
+            enabled: boolean;
+            tickets: TicketRow[];
+            without_ticket: number;
+            patterns: string[];
+          }>(TICKET_COMMAND.tickets, {
+            project: asked.project,
             limit: TICKET_READ_LIMIT,
-          },
-        ),
-      ]);
-      return {
-        enabled: list.enabled,
-        tickets: list.tickets,
-        withoutTicket: list.without_ticket,
-        link: settings.ticket_link ?? "",
-      };
-    }),
+            ...(asked.pattern === null ? {} : { pattern: asked.pattern }),
+          }),
+        ]);
+        return {
+          enabled: list.enabled,
+          tickets: list.tickets,
+          withoutTicket: list.without_ticket,
+          patterns: list.patterns,
+          link: settings.ticket_link ?? "",
+        };
+      }),
   );
   return (): Read<TicketList> | undefined => {
     const found = read.latest;
