@@ -48,8 +48,13 @@ fn masked_subject(text: &str, limit: usize) -> String {
     let whole = redact(text);
     let mut kept: Vec<char> = whole.chars().take(limit).collect();
     if whole.chars().nth(limit).is_some_and(char::is_alphanumeric) {
-        while kept.last().is_some_and(|last| last.is_alphanumeric()) {
-            kept.pop();
+        let word_start = kept
+            .iter()
+            .rposition(|one| !one.is_alphanumeric())
+            .map_or(0, |at| at + 1);
+        // A subject that is one long word keeps the plain cut: nothing is left to shorten there.
+        if word_start > 0 {
+            kept.truncate(word_start);
         }
     }
     kept.into_iter().collect()
@@ -206,6 +211,14 @@ mod tests {
             [ticket]
         );
         assert_eq!(masked_subject("short", MAX_GIT_SUBJECT_CHARS), "short");
+        // One long word has no place to cut before: it keeps the plain cut and is not emptied.
+        let one_word = "w".repeat(MAX_GIT_SUBJECT_CHARS + 5);
+        assert_eq!(
+            masked_subject(&one_word, MAX_GIT_SUBJECT_CHARS)
+                .chars()
+                .count(),
+            MAX_GIT_SUBJECT_CHARS
+        );
     }
 
     #[test]
