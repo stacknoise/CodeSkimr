@@ -249,6 +249,7 @@ use codeskimr_screens::explain_cache::AiCache;
 use codeskimr_screens::explain_inflight::AiInflight;
 use codeskimr_screens::explain_search::ExplanationSearch;
 use codeskimr_screens::hotspots::{StatsHotspotSeries, StatsHotspots};
+use codeskimr_screens::mcp_tools::{McpToolsAppGet, McpToolsAppSet};
 use codeskimr_screens::rating;
 use codeskimr_screens::register::register_conventions_findings;
 use codeskimr_screens::releases;
@@ -833,6 +834,7 @@ fn register_notes(
     register_annotations(registry, &annotation_ports(catalog, config, events)?)?;
     crate::architecture_service::register(registry, (catalog, locations))?;
     crate::explain_agents_service::register(registry, catalog)?;
+    crate::mcp_tools_service::register(registry, catalog)?;
     register_instructions(registry, &instruction_ports(catalog))
 }
 
@@ -1149,6 +1151,8 @@ fn expose_instructions(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ExplainAgentSettingsSet>()?;
     api.expose::<ExplainAgentGet>()?;
     api.expose::<ExplainAgentDelete>()?;
+    api.expose::<McpToolsAppGet>()?;
+    api.expose::<McpToolsAppSet>()?;
     api.expose::<InstructionsSettingsGet>()?;
     api.expose::<InstructionsSettingsSet>()?;
     api.expose::<InstructionsForPlace>()?;

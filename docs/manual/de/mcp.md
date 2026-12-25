@@ -238,6 +238,16 @@ Skripte, CI und Agenten ohne MCP bekommen dieselben Antworten über die Konsole:
 
 Die Seite „Gibt es das schon?“ in der Navigation stellt dieselben Fragen wie `find_constants` und `find_similar_code`: Gib einen Teil eines Namens ein, um Konstanten und die Schlüssel von Konfigurations- und Übersetzungsdateien zu sehen, oder füge Code (mit seiner Sprache) ein oder nenne eine Funktion, um die ähnlichen Funktionen des Projekts zu sehen. Ein Klick auf einen Namen zeigt ihn im Explorer. Die Antworten kommen aus dem letzten Scan und sagen, wie alt er ist.
 
+## Festlegen, welche Werkzeuge Agenten nutzen dürfen
+
+Unter **Einstellungen > MCP > Funktionen** legen Sie fest, welche Werkzeuge Agenten auf diesem Rechner überhaupt nutzen dürfen. Die Werkzeuge stehen in Gruppen (Suchen und Lesen, Prüfen und Scannen, Änderungen prüfen, Schichten und Regeln schreiben, Anweisungen schreiben, Erklärungen schreiben). Der Schalter einer Gruppe schaltet alle ihre Werkzeuge, und jedes Werkzeug hat außerdem einen eigenen Schalter. Eine Gruppe klappt mit dem Pfeil zu und auf. Was hier aus ist, ist in jedem Projekt aus: ein Projekt kann nur mehr ausschalten, nie einschalten.
+
+![Der Reiter Funktionen in den MCP-Einstellungen](../../screenshots/mcp-tools/ui-mcp-tools-petrol.png)
+
+Zwei Dinge lassen sich nicht ausschalten: die Gruppe „Suchen und Lesen“ als Ganzes und das Werkzeug `get_instructions`, das einem Agenten die Regeln eines Projekts gibt. Ein Werkzeug auszuschalten gilt ab dem nächsten Aufruf; Einschalten und die Werkzeugliste gelten ab der nächsten Sitzung eines Agenten. Diese Schalter setzt nur eine Person in der App: Agenten und die Konsole können sie nicht ändern.
+
+Die drei schreibenden Werkzeuge (`edit_architecture`, `write_instruction`, `sync_explanations`) sind in einem Projekt aus, bis das Projekt sie einschaltet, was auch immer die App sagt; die App legt nur die Obergrenze fest.
+
 ## Das MCP-Log in der App
 
 Die Seite „MCP-Log“ in der Navigation zeigt jeden Aufruf, den ein Agent oder Werkzeug über MCP gemacht hat: wann, welcher Client (Name und Version in eigenen Spalten; die Version steht nach dem letzten Leerzeichen, wenn sie mit einer Ziffer beginnt, sonst bleibt sie leer), welches Werkzeug, für welches Projekt und Symbol, wie lange es dauerte, wie groß die Antwort war und ob er fehlschlug. Nennt der Agent kein Projekt, steht das Projekt, das der MCP-Server tatsächlich verwendet hat, also sein Standardprojekt (zum Beispiel das aus `--project` oder dem Arbeitsordner), auch bei Werkzeugen, die kein Projekt brauchen; Einträge von früher bleiben leer.

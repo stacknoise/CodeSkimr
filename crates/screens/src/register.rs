@@ -54,6 +54,7 @@ use crate::instructions_inherited::InstructionsInherited;
 use crate::instructions_waiting::InstructionsWaiting;
 use crate::mcp_answer::McpLogAnswer;
 use crate::mcp_settings::{McpLogSettings, McpLogSettingsSet};
+use crate::mcp_tools::{McpToolPorts, McpToolsAppGet, McpToolsAppSet};
 use crate::mcp_usage::McpLogStats;
 use crate::ports::{
     AmbiguousPorts, BasePorts, DriftPorts, GitHistoryPorts, HotspotPorts, PathPorts, TestReachPorts,
@@ -442,6 +443,22 @@ pub fn register_explain_agents(
     add(registry, ExplainAgentSettingsSet { ports: shared() })?;
     add(registry, ExplainAgentGet { ports: shared() })?;
     add(registry, ExplainAgentDelete { ports: shared() })
+}
+
+/// Registers the commands of the switches of the MCP tools (ADR 0295).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses a command (one registered twice).
+pub fn register_mcp_tools(registry: &mut Registry, ports: McpToolPorts) -> Result<(), CodedError> {
+    let ports = Arc::new(ports);
+    add(
+        registry,
+        McpToolsAppGet {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(registry, McpToolsAppSet { ports })
 }
 
 /// Registers one command; a command registered twice is a coded error.

@@ -133,7 +133,7 @@ export const DETAIL_TITLE_ID = "mcp-log-detail-title";
 export const VIEW = { calls: "calls", usage: "usage" } as const;
 export type View = (typeof VIEW)[keyof typeof VIEW];
 /** The two tabs of the MCP settings: setting MCP up and setting an agent up. */
-export const MCP_TAB = { mcp: "mcp", agent: "agent" } as const;
+export const MCP_TAB = { mcp: "mcp", agent: "agent", tools: "tools" } as const;
 export type McpTab = (typeof MCP_TAB)[keyof typeof MCP_TAB];
 /** The prefix of the ids of the buttons of the tabs of the MCP settings. */
 export const MCP_TAB_PREFIX = "mcp-settings-tab-";
