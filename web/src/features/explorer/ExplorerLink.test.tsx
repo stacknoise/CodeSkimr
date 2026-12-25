@@ -53,29 +53,29 @@ describe("ExplorerLink", () => {
   });
 });
 
+/** Shows a link to a symbol of project 5, clicks it and gives back what the caller wants to run. */
+function clickLinkOfProject5(): () => void {
+  const done = vi.fn();
+  render(() => (
+    <ExplorerLink place={PLACE} project={5} onJump={done}>
+      Add
+    </ExplorerLink>
+  ));
+  fireEvent.click(screen.getByRole("button", { name: "Add" }));
+  return done;
+}
+
 describe("ExplorerLink of another project", () => {
   it("opens that project so that the explorer looks for the symbol there", async () => {
     serve({ "explorer.symbol": () => answer({ breadcrumb: [] }) });
-    const done = vi.fn();
-    render(() => (
-      <ExplorerLink place={{ ...PLACE, kind: "class" }} project={5} onJump={done}>
-        Add
-      </ExplorerLink>
-    ));
-    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    const done = clickLinkOfProject5();
     await waitFor(() => expect(done).toHaveBeenCalled());
     expect(activeProject()).toBe(5);
   });
 
   it("keeps that project open when the jump fails, and says so under the button", async () => {
     serve({ "explorer.symbol": () => answer({ code: "API-101" }, 400) });
-    const done = vi.fn();
-    render(() => (
-      <ExplorerLink place={PLACE} project={5} onJump={done}>
-        Add
-      </ExplorerLink>
-    ));
-    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    const done = clickLinkOfProject5();
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(activeProject()).toBe(5);
     expect(done).not.toHaveBeenCalled();
