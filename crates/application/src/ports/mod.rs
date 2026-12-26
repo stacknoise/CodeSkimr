@@ -122,9 +122,9 @@ pub use highlight::{Coloured, SyntaxHighlighter, TokenClass, TokenSpan};
 pub use hotspots::{FileHistory, FilePoint, HotFiles, HotspotFile, Hotspots, ScanChange};
 pub use indexer::{
     ContainerPlan, ImportLimits, IndexArtifact, IndexJob, IndexLimits, IndexRunner, IndexerSpec,
-    IndexerStatus, PLACEHOLDER_FILES, PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE, PLACEHOLDER_PROJECT,
-    PLACEHOLDER_PROXY_HOST, PLACEHOLDER_PROXY_PORT, PLACEHOLDER_SCRIPT, PLACEHOLDER_SEPARATOR,
-    ToolIssue, ToolProblem, ToolSeen, ToolSpec, matches_project_file,
+    IndexerStatus, PLACEHOLDER_CONFIG, PLACEHOLDER_FILES, PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE,
+    PLACEHOLDER_PROJECT, PLACEHOLDER_PROXY_HOST, PLACEHOLDER_PROXY_PORT, PLACEHOLDER_SCRIPT,
+    PLACEHOLDER_SEPARATOR, ToolIssue, ToolProblem, ToolSeen, ToolSpec, matches_project_file,
 };
 pub use instructions::{
     Changed, Decision, InstructionCreation, InstructionSettings, InstructionStore, ProposalPut,

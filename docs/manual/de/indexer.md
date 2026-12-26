@@ -164,6 +164,13 @@ Rust-Code kann nur für ein System gelten, etwa `#[cfg(unix)]` oder `#[cfg(windo
 - Scheitert er, steht das im Log (`level2_second_run_failed`). Das Ergebnis des ersten Laufs bleibt, und der Scan gilt als geprüft.
 - Das Zielsystem ist eine Rust-Einstellung für die Analyse (die Zielarchitektur des Rechners wird nicht installiert). Gebaut wird dafür nichts.
 
+## TypeScript und JavaScript: Dateien außerhalb jeder tsconfig.json
+
+TypeScript läuft dort, wo die `tsconfig.json` liegt. Skripte, die keine `tsconfig.json` aufführt (Node-Skripte unter `tools/`, `.mjs` und `.cjs`), gehörten zu keinem Lauf, daher prüfte Stufe 2 keine JavaScript-Datei. Nach den Läufen der Ordner startet CodeSkimr jetzt einen weiteren Lauf für die Dateien, die noch keinen von Stufe 2 geprüften Verweis haben, mit einer Konfiguration, die es für genau diese Dateien schreibt.
+
+- Er braucht keine Einrichtung und kostet wenige Sekunden, nur in einem Projekt, das solche Dateien hat.
+- Scheitert er, steht das im Log (`level2_rest_run_failed`). Das Ergebnis der ersten Läufe bleibt.
+
 ## Rust: Bibliotheken und Mitglieder von Trait-Implementierungen
 
 Rust nennt jede Funktion und jeden Typ einer Bibliothek hinter einem Modul (`process/` bei `std::process::id()`). CodeSkimr hält ein Projektsymbol gleichen Namens nur dann für dasselbe Symbol, wenn eines dieser Module auch das Projektsymbol enthält. `std::process::id()` ist also keine Verwendung einer Funktion `id` Ihres Projekts. Mitglieder von Trait-Implementierungen, die ein Makro schreibt, und zugeordnete Typen (`type Output = ...`) zählen als Verwendung des Trait-Mitglieds. Der Dialog der mehrdeutigen Stellen sagt, dass Stufe 2 sie nicht eingegrenzt hat; das passiert auch, wenn die Sprache nicht geprüft wurde.

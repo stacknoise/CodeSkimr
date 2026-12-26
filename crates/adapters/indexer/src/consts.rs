@@ -198,6 +198,11 @@ pub const INPUT_DIR_NAME: &str = "input";
 pub const SCRIPT_FILE_NAME: &str = "indexer-script.cjs";
 /// Name of the list of files.
 pub const FILES_FILE_NAME: &str = "files.txt";
+/// The name of the configuration file that the runner writes for the files no other run covered
+/// (ADR 0298); the name is the one the indexer expects (`tsconfig.json`).
+pub const CONFIG_FILE_NAME: &str = "tsconfig.json";
+/// The place in the configuration text of the pack for the list of the files, as a JSON array.
+pub const PLACEHOLDER_FILES_JSON: &str = "{files_json}";
 /// Separator of the lines of the list of files.
 pub const LINE_END: &str = "\n";
 /// The scripts that are part of the program, by the name a pack gives them (ADR 0180).
