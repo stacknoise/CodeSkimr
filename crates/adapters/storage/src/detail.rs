@@ -8,13 +8,13 @@ use codeskimr_application::ports::{
 use codeskimr_domain::{
     CallForm, ContentHash, CrateUses, FileId, LanguageId, Layer, LayerEdge, LayerName, Metric,
     MetricValue, NamespaceFiles, NamespaceGraph, ProbableEdge, ProjectId, QualifiedName,
-    RelativePath, Snapshot, SnapshotId, Symbol, SymbolId, SymbolName,
+    RelativePath, Snapshot, SnapshotId, Symbol, SymbolId, SymbolKind, SymbolName,
 };
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use rusqlite::{Connection, OptionalExtension, params};
 
-use crate::codec::{Cols, SpanColumns, column_int, id_from, label_from, small_from};
+use crate::codec::{Cols, SpanColumns, column_int, id_from, json_labels, label_from, small_from};
 use crate::error::{StorageError, StorageResult};
 use crate::sql;
 use crate::store::ProjectDb;
@@ -132,6 +132,26 @@ fn find_symbol(
         }
     };
     found.map(decode).transpose()
+}
+
+/// The id and kind of the symbols with these names, in one query; the lowest id of a name wins.
+fn symbols_by_name(
+    conn: &Connection,
+    snapshot: i64,
+    names: &[QualifiedName],
+) -> StorageResult<HashMap<String, (SymbolId, SymbolKind)>> {
+    let json = json_labels(names.iter().map(QualifiedName::as_str));
+    let mut prepared = conn.prepare_cached(sql::SYMBOLS_BY_NAMES)?;
+    let mut rows = prepared.query(params![snapshot, json])?;
+    let mut found = HashMap::new();
+    while let Some(row) = rows.next()? {
+        let cols = Cols::new(row);
+        let (name, id, kind): (String, i64, String) = (cols.take()?, cols.take()?, cols.take()?);
+        found
+            .entry(name)
+            .or_insert((SymbolId::new(id_from(id)?), label_from(&kind)?));
+    }
+    Ok(found)
 }
 
 /// The symbols of one file of a snapshot, in the order of their start.
@@ -405,6 +425,15 @@ impl CodeIndex for ProjectDb {
         key: &SymbolKey,
     ) -> Result<Option<SymbolDetail>, CodedError> {
         self.symbol_detail(snapshot, key)
+    }
+
+    fn symbols_by_name(
+        &self,
+        snapshot: SnapshotId,
+        names: &[QualifiedName],
+    ) -> Result<HashMap<String, (SymbolId, SymbolKind)>, CodedError> {
+        self.read(|conn| symbols_by_name(conn, column_int(snapshot.get())?, names))
+            .map_err(CodedError::from)
     }
 
     fn symbol_card(

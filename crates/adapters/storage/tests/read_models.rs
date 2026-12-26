@@ -3,7 +3,7 @@
 #[cfg(test)]
 mod common;
 
-use codeskimr_application::ports::{ProjectRepository, ReferencePlaces, ReferenceSites};
+use codeskimr_application::ports::{CodeIndex, ProjectRepository, ReferencePlaces, ReferenceSites};
 use codeskimr_domain::{
     Confidence, MetricKind, ProjectId, Reference, ReferenceKind, RelativePath, SnapshotId,
     SymbolId, SymbolKind, SymbolName,
@@ -709,4 +709,22 @@ fn only_the_candidates_are_asked_about_their_references() {
     assert_eq!(ask(&[23, 1]), [23]);
     assert_eq!(ask(&[1, 2]), Vec::<u64>::new());
     assert_eq!(ask(&[]), Vec::<u64>::new());
+}
+
+#[test]
+fn the_symbols_of_many_names_come_from_one_lookup_and_the_lowest_id_of_a_name_wins() {
+    let symbols = vec![
+        symbol(52, 11, SymbolKind::Method, "App.Core.Twin", None),
+        symbol(51, 11, SymbolKind::Class, "App.Core.Twin", None),
+        symbol(53, 11, SymbolKind::Class, "App.Data.Repo", None),
+    ];
+    let names = ["App.Core.Twin", "App.Data.Repo", "App.Unknown"]
+        .map(|name| codeskimr_domain::QualifiedName::new(name).unwrap());
+    let found = scanned(&[], symbols, vec![], vec![])
+        .symbols_by_name(SNAPSHOT, &names)
+        .unwrap();
+    assert_eq!(found.len(), 2);
+    let (id, kind) = found["App.Core.Twin"];
+    assert_eq!((id.get(), kind), (51, SymbolKind::Class));
+    assert_eq!(found["App.Data.Repo"].0.get(), 53);
 }

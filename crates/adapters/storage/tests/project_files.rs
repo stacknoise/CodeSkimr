@@ -383,3 +383,19 @@ fn the_count_of_ambiguous_places_is_read_from_the_file_of_the_snapshot() {
     // pass the question on would answer `None`.
     assert_eq!(store.ambiguous_places_of(snapshot).unwrap(), Some(0));
 }
+
+#[test]
+fn the_symbols_of_several_names_are_looked_up_in_the_file_of_the_snapshot() {
+    let store = SqliteStore::open_in_memory(NonZeroU32::new(3).unwrap()).unwrap();
+    let (first, _) = two_scanned(&store);
+    let snapshot = SnapshotId::new(first_snapshot_of(first.id));
+    let names = [
+        QualifiedName::new("App.Order").unwrap(),
+        QualifiedName::new("App.Missing").unwrap(),
+    ];
+    let found = store.symbols_by_name(snapshot, &names).unwrap();
+    // A name that the snapshot does not hold is missing; a store that did not pass the question
+    // on to the file would answer from the default, which asks for each name.
+    assert_eq!(found.len(), 1);
+    assert_eq!(found["App.Order"].1, SymbolKind::Class);
+}
