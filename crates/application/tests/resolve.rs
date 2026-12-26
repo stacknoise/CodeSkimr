@@ -787,6 +787,47 @@ mod tests {
         );
     }
 
+    /// The targets of a call of `Close` on a receiver of unknown type from file 3 when the given
+    /// files are examples; the interfaces of file 1 and 2 each have such a method.
+    fn close_targets_with_examples(examples: &[u64]) -> Vec<SymbolId> {
+        let mut table = Table::default();
+        let one = table.add(SymbolKind::Interface, "Demo.IOne", None, 1);
+        let one_close = table.add(SymbolKind::Method, "Demo.IOne.Close", Some(one), 1);
+        let two = table.add(SymbolKind::Interface, "Demo.ITwo", None, 2);
+        let two_close = table.add(SymbolKind::Method, "Demo.ITwo.Close", Some(two), 2);
+        let caller = table.add(SymbolKind::Method, "Demo.Client.Go", None, 3);
+        let call = unknown(occurrence(caller, 3, ReferenceKind::Call, "Close"));
+        let reach = Reach {
+            example_files: examples.iter().map(|file| FileId::new(*file)).collect(),
+            ..Reach::default()
+        };
+        let found = ScopedResolver::default()
+            .resolve(
+                &table.symbols,
+                &[call],
+                &reach,
+                (&IdSequence::starting_at(1000), &CancelToken::new()),
+            )
+            .expect("resolves")
+            .references;
+        let all = [one_close, two_close];
+        assert!(found.iter().all(|reference| all.contains(&reference.to)));
+        found.iter().map(|reference| reference.to).collect()
+    }
+
+    #[test]
+    fn code_does_not_mean_a_member_of_an_example_by_the_bare_name_of_a_member() {
+        // Without examples both interfaces are candidates of the call.
+        assert_eq!(close_targets_with_examples(&[]).len(), 2);
+        // File 2 is an example: code never calls into it through a name alone.
+        assert_eq!(close_targets_with_examples(&[2]).len(), 1);
+        // Every candidate is an example: the call means none of them, and no other kind of symbol
+        // of the name is tried instead.
+        assert_eq!(close_targets_with_examples(&[1, 2]).len(), 0);
+        // The call is in an example itself: it may mean the examples next to it.
+        assert_eq!(close_targets_with_examples(&[1, 2, 3]).len(), 2);
+    }
+
     /// `count` unrelated interfaces, each with a method `Close`, and a caller of `Close`.
     fn many_closers(count: u64) -> (Table, PendingReference) {
         let mut table = Table::default();

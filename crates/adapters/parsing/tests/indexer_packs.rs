@@ -302,6 +302,25 @@ mod tests {
     }
 
     #[test]
+    fn the_scripts_of_node_are_a_family_of_their_own_and_other_files_keep_the_family_of_the_pack() {
+        let packs = LanguagePacks::load(&languages()).expect("packs load");
+        let family = |name: &str, path: &str| {
+            let id = packs
+                .iter()
+                .find(|pack| pack.id().to_string() == name)
+                .expect("a pack")
+                .id()
+                .clone();
+            packs.get(&id).expect("loads").file_family(path).to_owned()
+        };
+        assert_eq!(family("javascript", "tools/run.mjs"), "node");
+        assert_eq!(family("javascript", "tools/run.cjs"), "node");
+        assert_eq!(family("javascript", "web/app.js"), "ecmascript");
+        assert_eq!(family("javascript", "makefile"), "ecmascript");
+        assert_eq!(family("typescript", "web/app.ts"), "ecmascript");
+    }
+
+    #[test]
     fn a_further_run_without_an_output_makes_the_pack_invalid() {
         let text = format!(
             "[indexer]\nname = \"x\"\ninstall_hint = \"y\"\nargs = [\"{{output}}\"]\n\

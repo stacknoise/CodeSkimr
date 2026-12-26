@@ -37,6 +37,7 @@ use crate::ports::{
     SkippedFile, SnapshotData, SnapshotStore, SourceHold, SourceProvider, StartingFolders,
     StoredNames, SubPlacement, SymbolFingerprints, SymbolHash, WarningDetail, WorkspaceCrate,
 };
+use crate::resolve::is_example_path;
 use crate::selection::Selection;
 use crate::stage::StageKind;
 
@@ -1197,6 +1198,11 @@ impl ResolveStage {
     fn reach(&self, workspace: &Workspace, files: &[&SourceFile]) -> Reach {
         let mut reach = Reach {
             test_files: self.test_files(files.iter().copied()),
+            example_files: files
+                .iter()
+                .filter(|file| is_example_path(&file.path))
+                .map(|file| file.id)
+                .collect(),
             families: self.families(files.iter().copied()),
             global_files: self.global_files(files.iter().copied()),
             ..Reach::default()
@@ -1222,7 +1228,12 @@ impl ResolveStage {
     /// The language family of each of `files` (names of one family reach each other).
     fn families<'a>(&self, files: impl Iterator<Item = &'a SourceFile>) -> HashMap<FileId, String> {
         files
-            .map(|file| (file.id, self.analyzer.language_family(&file.language)))
+            .map(|file| {
+                (
+                    file.id,
+                    self.analyzer.file_family(&file.language, &file.path),
+                )
+            })
             .collect()
     }
 

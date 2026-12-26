@@ -456,6 +456,11 @@ pub struct PackManifest {
     /// the target of a JSX tag). Without it the pack is a family of its own.
     #[serde(default)]
     pub family: Option<String>,
+    /// Families of single file extensions that differ from `family`: a file with such an extension
+    /// is of that family (ADR 0301). `{ mjs = "node" }` makes the files of Node alone a family of
+    /// their own, which no TypeScript file is in.
+    #[serde(default)]
+    pub extension_families: std::collections::BTreeMap<String, String>,
     /// Name of the built-in grammar.
     pub grammar: String,
     /// Tier of the pack.

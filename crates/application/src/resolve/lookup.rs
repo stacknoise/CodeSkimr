@@ -82,9 +82,7 @@ impl<'a> Context<'a> {
         for (index, kinds) in groups.iter().enumerate() {
             let mut found = self.search(occurrence, receiver.as_deref(), kinds);
             let before = found.symbols.len();
-            found
-                .symbols
-                .retain(|symbol| !Self::is_declared_at(occurrence, symbol));
+            self.drop_unmeant(occurrence, &mut found);
             Self::keep_fitting_overloads(occurrence, &mut found.symbols);
             Self::keep_fitting_generics(occurrence, &mut found.symbols);
             if before > 0 && found.symbols.is_empty() {
@@ -110,6 +108,20 @@ impl<'a> Context<'a> {
             }
         }
         Lookup::default()
+    }
+
+    /// Takes out of `found` the symbol that the occurrence declares itself and, for a member of a
+    /// receiver of unknown type, the symbols of tests and examples when the occurrence is in code
+    /// (ADR 0301). If nothing is left of what the name matched, no other kind of symbol is tried.
+    fn drop_unmeant(&self, occurrence: &PendingReference, found: &mut Found<'a>) {
+        found
+            .symbols
+            .retain(|symbol| !Self::is_declared_at(occurrence, symbol));
+        if found.global && self.has_unknown_receiver(occurrence) {
+            found
+                .symbols
+                .retain(|symbol| self.may_mean(occurrence.file, symbol.file));
+        }
     }
 
     /// A type use that the pack marked as the enclosing object itself (`Self` in Rust) names the

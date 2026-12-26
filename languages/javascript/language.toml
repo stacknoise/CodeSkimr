@@ -12,6 +12,9 @@
 id = "javascript"
 # TypeScript, TSX and JavaScript use each other's symbols (resolver, `family`).
 family = "ecmascript"
+# `.mjs` and `.cjs` files are scripts of Node: no TypeScript file imports them or is imported by them
+# without a build, so a bare member name in one never means a member of a TypeScript type (ADR 0301).
+extension_families = { mjs = "node", cjs = "node" }
 grammar = "javascript"
 tier = "full"
 extensions = ["js", "mjs", "cjs", "jsx"]

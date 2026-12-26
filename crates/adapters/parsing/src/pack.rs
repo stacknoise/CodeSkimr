@@ -28,11 +28,32 @@ use crate::manifest::{
 use crate::modules::ModulePaths;
 use crate::visibility::Visibilities;
 
+/// The family of a pack and the families of single file extensions that differ from it.
+struct Families {
+    /// `family` of the manifest, else the id of the pack.
+    pack: String,
+    /// `extension_families` of the manifest.
+    by_extension: std::collections::BTreeMap<String, String>,
+}
+
+impl Families {
+    fn of(
+        family: Option<String>,
+        by_extension: std::collections::BTreeMap<String, String>,
+        id: &str,
+    ) -> Self {
+        Self {
+            pack: family.unwrap_or_else(|| id.to_owned()),
+            by_extension,
+        }
+    }
+}
+
 /// Everything the analyzer needs to understand one language.
 pub struct LanguagePack {
     pub(crate) id: LanguageId,
     /// The family of the pack (`family` of its manifest, else its id).
-    pub(crate) family: String,
+    families: Families,
     pub(crate) tier: Tier,
     pub(crate) extensions: Vec<String>,
     project_files: Vec<String>,
@@ -237,7 +258,7 @@ impl LanguagePack {
             kind_rules: KindRules::read(&manifest).map_err(built.invalid())?,
             visibility: Visibilities::resolve(manifest.visibility).map_err(built.invalid())?,
             kinds_by_parent: parent_kinds(manifest.kinds_by_parent).map_err(built.invalid())?,
-            family: manifest.family.unwrap_or_else(|| manifest.id.clone()),
+            families: Families::of(manifest.family, manifest.extension_families, &manifest.id),
             id: pack_id(&manifest.id, built.folder)?,
             tier: manifest.tier,
             extensions: manifest.extensions,
@@ -316,7 +337,16 @@ impl LanguagePack {
     /// The family of the pack: packs of one family may use each other's symbols.
     #[must_use]
     pub fn family(&self) -> &str {
-        &self.family
+        &self.families.pack
+    }
+
+    /// The family of the file at `path`: that of its extension if the pack names one, else the
+    /// family of the pack.
+    #[must_use]
+    pub fn file_family(&self, path: &str) -> &str {
+        path.rsplit_once(PATH_DOT)
+            .and_then(|(_, extension)| self.families.by_extension.get(extension))
+            .map_or(self.families.pack.as_str(), String::as_str)
     }
 
     /// File extensions the pack claims, without the dot.
