@@ -57,7 +57,10 @@ may_use = ["domain", "codes", "shared"]
 [[layers]]
 name = "domain"
 level = 6
-namespaces = ["codeskimr_domain"]
+# `crates::domain::src` is the path form of the module of a file (ADR 0052). Level 2 names the types
+# of a file that only holds a macro call (`labeled_enum!`) after it, so these files show up under
+# that name until issue #2364 is fixed.
+namespaces = ["codeskimr_domain", "crates::domain::src"]
 may_use = ["codes", "shared"]
 
 # The proxy of the container network (ADR 0138): it uses no other workspace crate. Only the
@@ -121,7 +124,10 @@ name = "examples"
 level = "side"
 # The plain names (`metrics`, `refs`, `slots`, `shop`, `counting`, `mapping`) are the packages of
 # the Go and Kotlin test samples in `languages/*/tests`; a layer names namespaces, not folders.
+# `demo`, `geo`, `other`, `core::util` and `OrderPage` are the packages of the Java, C++ and XAML
+# samples in `languages/*/tests` and `crates/adapters/parsing/tests/fixtures`.
 namespaces = [
     "languages", "corpus", "Demo", "Shop", "Counting", "Mapping",
     "com.example", "counting", "mapping", "metrics", "shop", "slots", "refs",
+    "demo", "geo", "other", "core::util", "OrderPage",
 ]
