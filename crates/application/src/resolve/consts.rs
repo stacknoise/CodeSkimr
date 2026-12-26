@@ -31,3 +31,7 @@ pub const TYPE_PARAMETERS_CLOSE: char = '>';
 
 /// The mark that opens the parameters of a callable in its signature.
 pub const PARAMETERS_OPEN: char = '(';
+
+/// What follows the name of a package in the qualified name of a symbol of that package (ADR 0287,
+/// ADR 0297): the packages that give their names to symbols are those of Rust.
+pub const PACKAGE_PATH_SEPARATOR: &str = "::";

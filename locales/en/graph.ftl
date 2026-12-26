@@ -51,7 +51,7 @@ graph-depth-1 = 1 level
 graph-depth-2 = 2 levels
 graph-selected-type = Type
 graph-types-more = { $count } more types are not shown.
-graph-unresolved-uses = { $count } imports name packages of the workspace ({ $packages }) but no symbol of them, for example because the build generates it. They count as a dependency on the package as a whole.
+graph-unresolved-uses = { $count } imports name packages of the workspace ({ $packages }) but no unique symbol of them: the name occurs several times in the package, is a member of a type, or only the build creates it. They count as a dependency on the package as a whole.
 graph-legend-probable = only probable (number = places; yellow at the selected box)
 graph-legend-weak = other dependency
 graph-legend-weak-hint = Thin grey lines are dependencies that follow the rules and do not touch the selected box. They are drawn faint so that the selection stands out.

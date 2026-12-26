@@ -676,7 +676,7 @@ fn write_rust_workspace(workspace: &Workspace) {
         "ui",
         "demo-ui",
         "demo-core = { path = \"../core\" }\n",
-        "use demo_core::Generated;\n\n/// Shows it.\npub fn show(value: Generated) -> Generated {\n    value\n}\n",
+        "use demo_core::{Generated, Plain};\n\n/// Shows it.\npub fn show(value: Generated) -> Generated {\n    value\n}\n",
     );
 }
 
@@ -699,6 +699,7 @@ fn an_import_of_generated_code_of_another_package_is_a_dependency_on_that_packag
     assert_eq!(unresolved.len(), 1, "{unresolved:?}");
     assert_eq!(unresolved[0]["package"], "demo_core");
     assert_eq!(unresolved[0]["layer"], "core");
+    // `Plain` is declared in the package, so its import names the symbol (ADR 0297).
     assert_eq!(unresolved[0]["places"], 1);
 }
 

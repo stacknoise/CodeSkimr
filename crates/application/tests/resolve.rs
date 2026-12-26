@@ -1580,4 +1580,105 @@ mod tests {
             (id, Confidence::Certain)
         );
     }
+
+    /// A package `shop_codes` with the declarations `names` of the kind `kind` and a file of
+    /// another package that imports `imported` from `root`; the names are those of Rust (ADR 0287).
+    /// `blind`: the importing package may not use the other one.
+    fn package_import(
+        (names, kind, blind): (&[&str], SymbolKind, bool),
+        imported: &str,
+        root: &str,
+    ) -> (Vec<Reference>, Vec<SymbolId>) {
+        let mut table = Table::default();
+        let caller = table.add(SymbolKind::Function, "shop_app::run", None, 2);
+        let mut declared = Vec::new();
+        for (file, qualified) in (3..).zip(names) {
+            let id = table.add(kind, qualified, None, file);
+            if let Some(symbol) = table.symbols.last_mut() {
+                let last = qualified.rsplit("::").next().expect("name");
+                symbol.name = SymbolName::new(last).expect("name");
+            }
+            declared.push(id);
+        }
+        let mut used = occurrence(caller, 2, ReferenceKind::Import, imported);
+        used.receiver = Some(Receiver::Root(QualifiedName::new(root).expect("root")));
+        let mut reach = Reach {
+            package_names: HashSet::from(["shop_codes".to_owned(), "shop_app".to_owned()]),
+            ..Reach::default()
+        };
+        if blind {
+            reach.package_of = (2..5)
+                .map(|file| (FileId::new(file), usize::from(file > 2)))
+                .collect();
+            reach.units = vec![HashSet::from([0]), HashSet::from([1])];
+        }
+        let resolved = ScopedResolver::default()
+            .resolve(
+                &table.symbols,
+                &[used],
+                &reach,
+                (&IdSequence::starting_at(1000), &CancelToken::new()),
+            )
+            .expect("resolves");
+        (resolved.references, declared)
+    }
+
+    fn structs<'n>(names: &'n [&'n str]) -> (&'n [&'n str], SymbolKind, bool) {
+        (names, SymbolKind::Struct, false)
+    }
+
+    #[test]
+    fn an_import_of_a_package_names_the_declaration_in_any_module_of_it() {
+        let (found, declared) = package_import(
+            structs(&["shop_codes::errors::ErrorCode"]),
+            "ErrorCode",
+            "shop_codes",
+        );
+        assert_eq!(targets(&found), declared);
+        assert_eq!(found[0].confidence, Confidence::Certain);
+    }
+
+    #[test]
+    fn an_import_that_two_declarations_of_the_package_bear_stays_unresolved() {
+        let (found, _) = package_import(
+            structs(&["shop_codes::errors::Error", "shop_codes::io::Error"]),
+            "Error",
+            "shop_codes",
+        );
+        assert_eq!(found.len(), 0);
+    }
+
+    #[test]
+    fn an_import_never_names_a_declaration_of_another_package() {
+        let (found, _) = package_import(
+            structs(&["shop_codes::errors::ErrorCode"]),
+            "ErrorCode",
+            "shop_app",
+        );
+        assert_eq!(found.len(), 0);
+    }
+
+    #[test]
+    fn an_import_never_names_a_member_of_a_type() {
+        let (found, _) = package_import(
+            (
+                &["shop_codes::errors::Tool::new"],
+                SymbolKind::Method,
+                false,
+            ),
+            "new",
+            "shop_codes",
+        );
+        assert_eq!(found.len(), 0);
+    }
+
+    #[test]
+    fn an_import_names_nothing_of_a_package_that_the_importing_package_may_not_use() {
+        let (found, _) = package_import(
+            (&["shop_codes::errors::ErrorCode"], SymbolKind::Struct, true),
+            "ErrorCode",
+            "shop_codes",
+        );
+        assert_eq!(found.len(), 0);
+    }
 }
