@@ -397,6 +397,8 @@ mod cases {
         indexers: Vec<(&'static str, &'static str)>,
         /// Further runs of an indexer for the code of other systems (ADR 0266).
         second: Vec<(&'static str, &'static str)>,
+        /// Runs for the files that no other run covered (ADR 0298).
+        rest: Vec<(&'static str, &'static str)>,
         /// The user withdraws the confirmation while the first run is on.
         withdraw_in_first_run: bool,
         status: IndexerStatus,
@@ -420,6 +422,7 @@ mod cases {
                 changed: Vec::new(),
                 indexers: vec![("csharp", "scip-dotnet")],
                 second: Vec::new(),
+                rest: Vec::new(),
                 withdraw_in_first_run: false,
                 status: IndexerStatus::ready(),
                 run_fails: None,
@@ -531,6 +534,13 @@ mod cases {
                 .second
                 .iter()
                 .map(|(lang, name)| (language(lang), spec(name)))
+                .chain(setup.rest.iter().map(|(lang, name)| {
+                    let rest = IndexerSpec {
+                        rest_run: true,
+                        ..spec(name)
+                    };
+                    (language(lang), rest)
+                }))
                 .collect(),
             events: codeskimr_application::events::EventBus::new(),
         };
@@ -662,6 +672,28 @@ mod cases {
         assert_eq!(further.references.len(), 0);
         assert_eq!(further.files, first.files);
         assert_eq!(skipped(&outcome), Vec::<&Skipped>::new());
+    }
+
+    #[test]
+    fn a_run_for_the_files_that_no_run_covered_replaces_like_the_first_and_follows_it() {
+        let outcome = run(Setup {
+            rest: vec![("csharp", "scip-dotnet")],
+            ..Setup::default()
+        });
+        // The store of the test reports no verified file, so the file is left over after run one.
+        assert_eq!(outcome.runs, 2);
+        assert_eq!((outcome.replaced.len(), outcome.extended.len()), (2, 0));
+        assert_eq!(skipped(&outcome), Vec::<&Skipped>::new());
+    }
+
+    #[test]
+    fn no_run_for_the_rest_follows_a_first_run_that_failed() {
+        let outcome = run(Setup {
+            run_fails: Some(ErrorCode::IndexerFailed),
+            rest: vec![("csharp", "scip-dotnet")],
+            ..Setup::default()
+        });
+        assert_eq!(outcome.runs, 1);
     }
 
     #[test]

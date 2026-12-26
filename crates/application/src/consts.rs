@@ -115,6 +115,9 @@ pub const PLACEHOLDER_SCRIPT: &str = "{script}";
 /// Placeholder in `args` for the file with the list of the files of the language, one project
 /// relative path per line (ADR 0180).
 pub const PLACEHOLDER_FILES: &str = "{files}";
+/// Placeholder in `args` for the configuration file that the runner writes for the files no other
+/// run covered (ADR 0298).
+pub const PLACEHOLDER_CONFIG: &str = "{config}";
 /// Placeholder in `args` for the folder of the npm package that the pack asks for (ADR 0180).
 pub const PLACEHOLDER_PACKAGE: &str = "{package}";
 /// Placeholder in `args` for the separator of folders of the system, to name a folder with all
@@ -187,6 +190,8 @@ pub const LOG_LEVEL2_IMPORT_FAILED: &str = "level2_import_failed";
 /// Log event: a further run of an indexer for the code of another operating system did not end
 /// with an import (ADR 0266); the first run stands as it is.
 pub const LOG_LEVEL2_SECOND_RUN_FAILED: &str = "level2_second_run_failed";
+/// Log event of a run for the files that no other run covered that failed (ADR 0298).
+pub const LOG_LEVEL2_REST_RUN_FAILED: &str = "level2_rest_run_failed";
 /// Log event: the workspaces of one indexer were found; the line has their number (info).
 pub const LOG_LEVEL2_WORKSPACES: &str = "level2_workspaces";
 /// Log event: one workspace was run, imported and stored; the line has the time of each part (info).

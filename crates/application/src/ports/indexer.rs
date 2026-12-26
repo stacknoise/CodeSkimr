@@ -17,8 +17,9 @@ use crate::error::CodedError;
 use super::{RunPermit, ToolVersion};
 
 pub use crate::consts::{
-    PLACEHOLDER_FILES, PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE, PLACEHOLDER_PROJECT,
-    PLACEHOLDER_PROXY_HOST, PLACEHOLDER_PROXY_PORT, PLACEHOLDER_SCRIPT, PLACEHOLDER_SEPARATOR,
+    PLACEHOLDER_CONFIG, PLACEHOLDER_FILES, PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE,
+    PLACEHOLDER_PROJECT, PLACEHOLDER_PROXY_HOST, PLACEHOLDER_PROXY_PORT, PLACEHOLDER_SCRIPT,
+    PLACEHOLDER_SEPARATOR,
 };
 
 /// One program the user has to install: the indexer itself or a tool of the language's toolchain.
@@ -101,6 +102,13 @@ pub struct IndexerSpec {
     /// The name of an embedded script that the runner writes into the folder of the run and that
     /// `{script}` stands for (ADR 0180). Empty: the indexer is a program of the user.
     pub script: String,
+    /// For an indexer that reads the files it indexes from a configuration (`tsconfig.json`): the
+    /// text of a configuration for the files that no other run covered, in which `{files_json}`
+    /// stands for the list of their absolute paths as a JSON array (ADR 0298). Empty: no such run.
+    pub config: String,
+    /// Whether this is the run for the files that no other run covered (`[[indexer.second_run]]`
+    /// with a `config`, ADR 0298), not a run for another operating system (ADR 0266).
+    pub rest_run: bool,
     /// The separator of qualified names of the language (`::` for Rust), which joins the name of
     /// a created symbol to the qualified name of its parent.
     pub separator: String,

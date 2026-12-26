@@ -10,9 +10,10 @@ use std::time::SystemTime;
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    IndexArtifact, IndexJob, IndexRunner, IndexerSpec, IndexerStatus, PLACEHOLDER_FILES,
-    PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE, PLACEHOLDER_PROJECT, PLACEHOLDER_SCRIPT,
-    PLACEHOLDER_SEPARATOR, ToolProblem, ToolSeen, ToolSpec, matches_project_file,
+    IndexArtifact, IndexJob, IndexRunner, IndexerSpec, IndexerStatus, PLACEHOLDER_CONFIG,
+    PLACEHOLDER_FILES, PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE, PLACEHOLDER_PROJECT,
+    PLACEHOLDER_SCRIPT, PLACEHOLDER_SEPARATOR, ToolProblem, ToolSeen, ToolSpec,
+    matches_project_file,
 };
 use codeskimr_codes::Coded;
 use codeskimr_domain::RelativePath;
@@ -369,6 +370,12 @@ fn installed_package(spec: &IndexerSpec, probe: &Probe<'_>) -> Option<Installed>
         .and_then(|tool| package::locate(tool, probe))
 }
 
+/// The path as text, empty if there is none.
+fn text_of(path: Option<&PathBuf>) -> String {
+    path.map(|path| path.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
 /// The arguments of the indexer with the placeholders filled in.
 ///
 /// An argument that grants access to the file system (`--allow-fs-read=`, `--allow-fs-write=` of
@@ -383,13 +390,9 @@ fn args_of(
 ) -> Result<Vec<OsString>, IndexerError> {
     let root = workdir.to_string_lossy();
     let index_text = index.to_string_lossy();
-    let script = made
-        .inputs
-        .script
-        .as_ref()
-        .map(|(path, _)| path.to_string_lossy().into_owned())
-        .unwrap_or_default();
+    let script = text_of(made.inputs.script.as_ref().map(|(path, _)| path));
     let files = made.inputs.files.to_string_lossy();
+    let config = text_of(made.inputs.config.as_ref());
     let package = made
         .installed
         .map(|found| found.folder.to_string_lossy().into_owned())
@@ -399,6 +402,7 @@ fn args_of(
         (PLACEHOLDER_OUTPUT, index_text.as_ref()),
         (PLACEHOLDER_SCRIPT, script.as_str()),
         (PLACEHOLDER_FILES, files.as_ref()),
+        (PLACEHOLDER_CONFIG, config.as_str()),
         (PLACEHOLDER_PACKAGE, package.as_str()),
         (PLACEHOLDER_SEPARATOR, std::path::MAIN_SEPARATOR_STR),
     ];
@@ -721,6 +725,7 @@ mod tests {
         Inputs {
             script: Some((PathBuf::from("/run/input/s.cjs"), "text")),
             files: PathBuf::from("/run/input/files.txt"),
+            config: None,
         }
     }
 

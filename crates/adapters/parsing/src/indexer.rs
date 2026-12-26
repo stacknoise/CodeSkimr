@@ -4,8 +4,9 @@
 
 use codeskimr_application::ports::ToolVersion;
 use codeskimr_application::ports::{
-    ContainerPlan, IndexerSpec, PLACEHOLDER_FILES, PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE,
-    PLACEHOLDER_PROJECT, PLACEHOLDER_SCRIPT, PLACEHOLDER_SEPARATOR, ToolRequirement, ToolSpec,
+    ContainerPlan, IndexerSpec, PLACEHOLDER_CONFIG, PLACEHOLDER_FILES, PLACEHOLDER_OUTPUT,
+    PLACEHOLDER_PACKAGE, PLACEHOLDER_PROJECT, PLACEHOLDER_SCRIPT, PLACEHOLDER_SEPARATOR,
+    ToolRequirement, ToolSpec,
 };
 use codeskimr_domain::{
     Ceiling, PrereleaseSpec, RequirementFormat, RequirementSpec, RollForwardSpec, SymbolKind,
@@ -216,10 +217,17 @@ pub struct SecondRunManifest {
     /// Arguments of this run, with the same placeholders as `[indexer] args`.
     pub args: Vec<String>,
     /// The embedded script that `{script}` stands for in these arguments.
+    #[serde(default)]
     pub script: String,
     /// The operating systems (names as Rust gives them: `windows`, `linux`, `macos`) on which
     /// this run is left out, because the first run already shows the code of that system.
+    #[serde(default)]
     pub skip_on: Vec<String>,
+    /// A run with a `config` is no run for another operating system but the run for the files
+    /// that no other run covered (ADR 0298): the text of the configuration it reads, in which
+    /// `{files_json}` stands for the list of those files.
+    #[serde(default)]
+    pub config: String,
 }
 
 /// `[indexer.container]` of `language.toml`.
@@ -414,6 +422,8 @@ impl IndexerManifest {
             install_hint: self.install_hint.clone(),
             symbol_kinds: self.symbol_kinds()?,
             script: self.script.clone(),
+            config: String::new(),
+            rest_run: false,
             separator: separator.to_owned(),
             library_root: self.library_root.clone(),
             names_after_file,
@@ -446,6 +456,8 @@ impl IndexerManifest {
             let mut spec = self.spec(naming)?;
             spec.args.clone_from(&run.args);
             spec.script.clone_from(&run.script);
+            spec.config.clone_from(&run.config);
+            spec.rest_run = !run.config.is_empty();
             runs.push(spec);
         }
         Ok(runs)
@@ -474,6 +486,7 @@ const KNOWN_PLACEHOLDERS: &[&str] = &[
     PLACEHOLDER_PROJECT,
     PLACEHOLDER_SCRIPT,
     PLACEHOLDER_FILES,
+    PLACEHOLDER_CONFIG,
     PLACEHOLDER_PACKAGE,
     PLACEHOLDER_SEPARATOR,
 ];

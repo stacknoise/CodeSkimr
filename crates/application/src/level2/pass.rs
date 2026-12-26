@@ -23,8 +23,8 @@ use super::tally::{LanguageCount, Split, Tally};
 use crate::cancel::CancelToken;
 use crate::config::Level2;
 use crate::consts::{
-    LOG_LEVEL2_IMPORT_FAILED, LOG_LEVEL2_SECOND_RUN_FAILED, LOG_LEVEL2_WORKSPACE_DONE,
-    LOG_LEVEL2_WORKSPACES,
+    LOG_LEVEL2_IMPORT_FAILED, LOG_LEVEL2_REST_RUN_FAILED, LOG_LEVEL2_SECOND_RUN_FAILED,
+    LOG_LEVEL2_WORKSPACE_DONE, LOG_LEVEL2_WORKSPACES,
 };
 use crate::error::CodedError;
 use crate::events::{Event, EventBus, Level2Progressed};
@@ -309,7 +309,59 @@ impl Level2Pass {
                 break;
             }
         }
+        self.run_rest((scan, group), (&permit, &files), &mut tally);
         tally.outcome()
+    }
+
+    /// The run for the files that no run of a workspace covered, if the pack names one (ADR 0298):
+    /// the files of the group that hold no reference verified by level 2, as the indexer reads
+    /// them from a configuration of its own. It is added to the runs before it; a run that fails
+    /// or finds nothing is logged and changes nothing.
+    fn run_rest(
+        &self,
+        (scan, group): (&Scan<'_>, &Group<'_>),
+        (permit, files): (&RunPermit, &[SourceFile]),
+        tally: &mut Tally,
+    ) {
+        let Some(first) = group.languages.first().filter(|_| tally.any_checked()) else {
+            return;
+        };
+        let Some((_, spec)) = self
+            .second_runs
+            .iter()
+            .find(|(language, spec)| language == *first && spec.rest_run)
+        else {
+            return;
+        };
+        let rest = self.uncovered(scan, files);
+        if rest.is_empty() || scan.cancel.is_cancelled() {
+            return;
+        }
+        let again = Group {
+            spec,
+            languages: group.languages.clone(),
+        };
+        match self.run_workspace(scan, &again, (permit, None), (&rest, false)) {
+            Ok((outcome, fresh, split)) => tally.checked(&outcome, fresh, split),
+            Err(reason) => tracing::warn!(
+                event = LOG_LEVEL2_REST_RUN_FAILED,
+                indexer = %spec.name,
+                reason = ?reason
+            ),
+        }
+    }
+
+    /// The `files` that hold no reference verified by level 2 so far; none if the store cannot say.
+    fn uncovered(&self, scan: &Scan<'_>, files: &[SourceFile]) -> Vec<SourceFile> {
+        let Ok(covered) = self.projects.verified_files(scan.snapshot.id) else {
+            return Vec::new();
+        };
+        let covered: HashSet<FileId> = covered.into_iter().collect();
+        files
+            .iter()
+            .filter(|file| !covered.contains(&file.id))
+            .cloned()
+            .collect()
     }
 
     /// The run of one workspace and the further runs that follow it, entered in `tally`. `false`
@@ -348,7 +400,7 @@ impl Level2Pass {
         for (_, spec) in self
             .second_runs
             .iter()
-            .filter(|(language, _)| language == *first)
+            .filter(|(language, spec)| language == *first && !spec.rest_run)
         {
             let again = Group {
                 spec,

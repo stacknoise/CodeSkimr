@@ -11,7 +11,8 @@ use codeskimr_application::ports::IndexJob;
 use codeskimr_domain::RelativePath;
 
 use crate::consts::{
-    FILES_FILE_NAME, INPUT_DIR_NAME, LINE_END, PATH_SEPARATOR, SCRIPT_FILE_NAME, SCRIPTS,
+    CONFIG_FILE_NAME, FILES_FILE_NAME, INPUT_DIR_NAME, LINE_END, PATH_SEPARATOR,
+    PLACEHOLDER_FILES_JSON, SCRIPT_FILE_NAME, SCRIPTS,
 };
 use crate::error::{FailureReason, IndexerError};
 
@@ -22,6 +23,8 @@ pub struct Inputs {
     pub script: Option<(PathBuf, &'static str)>,
     /// The list of files: one path relative to the folder of the run per line.
     pub files: PathBuf,
+    /// The configuration for the files of the job, if the pack names a text for it (ADR 0298).
+    pub config: Option<PathBuf>,
 }
 
 fn refused(detail: &impl ToString) -> IndexerError {
@@ -89,7 +92,39 @@ pub fn write(run: &Path, job: &IndexJob<'_>) -> Result<Inputs, IndexerError> {
     };
     let files = folder.join(FILES_FILE_NAME);
     create(&files, &listed(job))?;
-    Ok(Inputs { script, files })
+    let config = configured(&folder, job)?;
+    Ok(Inputs {
+        script,
+        files,
+        config,
+    })
+}
+
+/// The text `template` with the absolute paths of `files` below `root` as a JSON array in place
+/// of `{files_json}`.
+fn config_text(
+    template: &str,
+    root: &Path,
+    files: &[RelativePath],
+) -> Result<String, IndexerError> {
+    let paths: Vec<String> = files
+        .iter()
+        .map(|path| root.join(path.as_str()).to_string_lossy().into_owned())
+        .collect();
+    let json = serde_json::to_string(&paths).map_err(|cause| refused(&cause))?;
+    Ok(template.replace(PLACEHOLDER_FILES_JSON, &json))
+}
+
+/// The configuration file of a run for the files that no other run covered: the text of the pack
+/// with the absolute paths of the files of the job as a JSON array in place of `{files_json}`.
+fn configured(folder: &Path, job: &IndexJob<'_>) -> Result<Option<PathBuf>, IndexerError> {
+    if job.spec.config.is_empty() {
+        return Ok(None);
+    }
+    let text = config_text(&job.spec.config, job.permit.project_root(), job.files)?;
+    let path = folder.join(CONFIG_FILE_NAME);
+    create(&path, &text)?;
+    Ok(Some(path))
 }
 
 impl Inputs {
@@ -116,7 +151,7 @@ mod tests {
 
     use codeskimr_domain::RelativePath;
 
-    use super::{Inputs, below, create};
+    use super::{Inputs, below, config_text, create};
 
     fn path(text: &str) -> RelativePath {
         RelativePath::new(text).unwrap()
@@ -131,6 +166,25 @@ mod tests {
         );
         assert_eq!(below(&path("src/abap_x/a.abap"), Some(&workspace)), None);
         assert_eq!(below(&path("src/a.abap"), None), Some("src/a.abap"));
+    }
+
+    #[test]
+    fn the_configuration_names_the_files_by_absolute_path_as_json() {
+        let root = std::path::Path::new("/p");
+        let files = [path("tools/a.mjs"), path("tools/b \"q\".cjs")];
+        let text = config_text("{\"files\":{files_json}}", root, &files).unwrap();
+        let parsed: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let listed: Vec<&str> = parsed["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(serde_json::Value::as_str)
+            .collect();
+        let expected = |name: &str| root.join(name).to_string_lossy().into_owned();
+        assert_eq!(
+            listed,
+            [expected("tools/a.mjs"), expected("tools/b \"q\".cjs")]
+        );
     }
 
     #[test]
@@ -150,6 +204,7 @@ mod tests {
         let inputs = Inputs {
             script: Some((file.clone(), "text")),
             files: dir.path().join("files.txt"),
+            config: None,
         };
         assert!(inputs.verify().is_ok());
         fs::write(&file, "other").unwrap();

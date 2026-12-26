@@ -59,6 +59,11 @@ impl Tally {
         }
     }
 
+    /// Whether at least one workspace ran through.
+    pub(super) const fn any_checked(&self) -> bool {
+        self.fresh.is_some()
+    }
+
     fn add_split(&mut self, split: Split) {
         for (language, count) in split {
             let sum = self.split.entry(language).or_default();

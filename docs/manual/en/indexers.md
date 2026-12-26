@@ -162,6 +162,13 @@ Rust code can apply to one system only, such as `#[cfg(unix)]` or `#[cfg(windows
 - If it fails, the log says so (`level2_second_run_failed`). The result of the first run stays, and the scan counts as checked.
 - The other system is a Rust analysis setting (the target of the other system is not installed). Nothing is built for it.
 
+## TypeScript and JavaScript: files outside every tsconfig.json
+
+TypeScript runs where the `tsconfig.json` is. Scripts that no `tsconfig.json` lists (for example Node scripts in a helper folder) were not part of any run, so level 2 checked no JavaScript file. After the runs of the folders, CodeSkimr now starts one more run over the files that hold no reference checked by level 2, with a configuration that it writes for exactly these files.
+
+- It needs no setup and costs a few seconds, only in a project that has such files.
+- If it fails, the log says so (`level2_rest_run_failed`). The result of the first runs stays.
+
 ## Rust: libraries and members of trait implementations
 
 Rust names every function and type of a library behind a module (`process/` for `std::process::id()`). CodeSkimr takes a project symbol of the same name for the same symbol only if one of those modules also holds the project symbol, so `std::process::id()` is no use of a function `id` of your project. Members of trait implementations that a macro writes, and associated types (`type Output = ...`), count as uses of the member of the trait. The dialog of the ambiguous places says that level 2 did not narrow them down, which also happens when the language was not checked.

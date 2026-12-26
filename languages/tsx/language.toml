@@ -110,6 +110,13 @@ empty_markers = ["no files got indexed"]
 # --infer-tsconfig writes a tsconfig.json into the project folder and removes it at the end; a run that is stopped leaves it behind.
 scratch_files = ["tsconfig.json"]
 
+# The files that no run of a folder with a tsconfig.json covered, such as scripts outside every tsconfig.json
+# (ADR 0298): one more run over the files that hold no reference verified by level 2, with a configuration that
+# the runner writes for exactly these files (JavaScript included, which the inferred `{}` leaves out).
+[[indexer.second_run]]
+args = ["index", "--output", "{output}", "{config}"]
+config = '{"compilerOptions":{"allowJs":true,"checkJs":false,"noEmit":true,"jsx":"preserve","module":"esnext","moduleResolution":"bundler","target":"es2022","skipLibCheck":true},"files":{files_json}}'
+
 [indexer.tool]
 program = "scip-typescript"
 version_args = ["--version"]

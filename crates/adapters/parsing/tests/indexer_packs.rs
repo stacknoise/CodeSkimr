@@ -285,6 +285,23 @@ mod tests {
     }
 
     #[test]
+    fn the_ecmascript_packs_have_a_run_for_the_files_that_no_other_run_covered() {
+        let packs = LanguagePacks::load(&languages()).expect("packs load");
+        for name in ["typescript", "tsx", "javascript"] {
+            let pack = packs
+                .iter()
+                .find(|pack| pack.id().to_string() == name)
+                .expect("a pack");
+            let runs = pack.second_runs();
+            assert_eq!(runs.len(), 1, "{name}");
+            assert!(runs[0].rest_run, "{name}");
+            assert!(runs[0].config.contains("{files_json}"), "{name}");
+            assert!(runs[0].args.iter().any(|arg| arg == "{config}"), "{name}");
+            assert!(!pack.indexer().expect("an indexer").rest_run, "{name}");
+        }
+    }
+
+    #[test]
     fn a_further_run_without_an_output_makes_the_pack_invalid() {
         let text = format!(
             "[indexer]\nname = \"x\"\ninstall_hint = \"y\"\nargs = [\"{{output}}\"]\n\
