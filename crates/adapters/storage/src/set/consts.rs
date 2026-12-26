@@ -203,9 +203,10 @@ pub const JOB_WAIT_BEAT: &str = "UPDATE jobs SET updated = ?2 WHERE id = ?1 AND 
 pub const JOB_END: &str =
     "UPDATE jobs SET status = ?2, code = ?3, snapshot = ?4, ended = ?5, updated = ?5 WHERE id = ?1";
 /// Running and waiting rows that were not updated since `now - stale` are lost: now, stale, lost,
-/// running, waiting.
+/// running, waiting. A lost row ends with its last heartbeat, not with the moment somebody
+/// notices: a scan whose program was killed did not run on until then.
 pub const JOB_MARK_LOST: &str =
-    "UPDATE jobs SET status = ?3, ended = ?1 WHERE status IN (?4, ?5) AND updated < ?1 - ?2";
+    "UPDATE jobs SET status = ?3, ended = updated WHERE status IN (?4, ?5) AND updated < ?1 - ?2";
 /// Whether a running or waiting row is stale: now, stale, running, waiting. Read first, so that
 /// a register at rest is only read (blueprint 16.1).
 pub const JOB_ANY_STALE: &str =
