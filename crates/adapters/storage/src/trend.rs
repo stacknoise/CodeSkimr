@@ -30,6 +30,15 @@ pub(crate) fn record_written(conn: &Connection, snapshot: SnapshotId) -> Storage
     Ok(())
 }
 
+/// Counts the symbols and references of the points of `project` again from the totals of their
+/// snapshots, after level 2 changed those (the point of a scan is written before level 2 runs, so
+/// the list of snapshots and the trend would show two numbers for one state).
+pub(crate) fn refresh_sizes(conn: &Connection, project: ProjectId) -> StorageResult<()> {
+    conn.prepare_cached(sql::TREND_POINT_SIZES)?
+        .execute(params![column_int(project.get())?])?;
+    Ok(())
+}
+
 /// Stores a point for a scan that found nothing changed: the figures of the confirmed snapshot at
 /// the time of this scan. A snapshot without a point (written before ADR 0189) gets none.
 pub(crate) fn record_confirmed(conn: &Connection, scan: &Confirmation) -> StorageResult<()> {

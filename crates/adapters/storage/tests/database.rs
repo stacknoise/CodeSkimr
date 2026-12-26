@@ -6,11 +6,12 @@ mod common;
 use std::num::NonZeroU32;
 
 use codeskimr_application::ports::{
-    PendingReference, ProjectRepository, Receiver, SnapshotData, SnapshotStore, SymbolFingerprints,
+    Level2Replacement, PendingReference, ProjectRepository, Receiver, SnapshotData, SnapshotStore,
+    SymbolFingerprints,
 };
 use codeskimr_domain::{
     FileId, Fingerprint, Fingerprints, LanguageId, MetricKind, QualifiedName, ReferenceKind,
-    RelativePath, ScanMode, SnapshotId, SymbolId, SymbolKind,
+    RelativePath, ScanMode, SnapshotId, Symbol, SymbolId, SymbolKind, SymbolOrigin,
 };
 use codeskimr_storage::{ProjectDb, StoreOptions};
 use common::{PROJECT, TempDb, code_of, data, file, header, metric, project, reference, symbol};
@@ -212,6 +213,42 @@ fn pruned_snapshots_leave_no_rows_behind() {
     ] {
         assert_eq!(rows_of(&conn, table), expected, "table {table}");
     }
+}
+
+/// The symbols and references of a snapshot and of its point in `trend_points`.
+fn sizes(conn: &Connection, snapshot: i64) -> rusqlite::Result<((i64, i64), (i64, i64))> {
+    let read =
+        |query: &str| conn.query_row(query, [snapshot], |row| Ok((row.get(0)?, row.get(1)?)));
+    Ok((
+        read("SELECT symbols, refs FROM snapshots WHERE id = ?1")?,
+        read("SELECT symbols, refs FROM trend_points WHERE snapshot_id = ?1")?,
+    ))
+}
+
+#[test]
+fn level_two_counts_the_point_of_the_trend_again_like_the_snapshot() {
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(3)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    store.persist(scan_with_every_table(10, 100)).unwrap();
+    let conn = Connection::open(&db.0).unwrap();
+    assert_eq!(sizes(&conn, 10).unwrap(), ((2, 1), (2, 1)));
+    let created = Symbol {
+        origin: SymbolOrigin::Index,
+        ..symbol(900, 100, SymbolKind::Struct, "App.Gen", Some(101))
+    };
+    store
+        .replace_level2(Level2Replacement {
+            snapshot: SnapshotId::new(10),
+            files: vec![FileId::new(100)],
+            symbols: vec![created],
+            references: Vec::new(),
+            disowned: Vec::new(),
+        })
+        .unwrap();
+    let (snapshot, point) = sizes(&conn, 10).unwrap();
+    assert_eq!(snapshot.0, 3, "the snapshot counts the created symbol");
+    assert_eq!(point, snapshot, "the point of the trend says the same");
 }
 
 #[test]
