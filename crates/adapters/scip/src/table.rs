@@ -198,6 +198,11 @@ impl<'a> SymbolTable<'a> {
             .copied()
     }
 
+    /// All symbols of all files.
+    pub(crate) fn all(&self) -> impl Iterator<Item = &'a Symbol> + '_ {
+        self.by_file.values().flatten().copied()
+    }
+
     /// The symbols of one file.
     pub(crate) fn symbols_of(&self, file: FileId) -> &[&'a Symbol] {
         self.by_file.get(&file).map_or(&[], Vec::as_slice)

@@ -380,3 +380,46 @@ fn level_one_symbols_and_references_are_untouched() {
         "the kind of level 1 at the same place is kept"
     );
 }
+
+/// A file that holds nothing but a macro call has no symbol of level 1 that shows how its package
+/// names what stands in it, so the types the index defines there are named like those of the
+/// other files of its folder, not after the path of the module (issue #2364).
+#[test]
+fn types_of_a_file_with_only_a_macro_call_start_with_the_package_name() {
+    let files = vec![
+        rust_file(1, "crates/app/src/a.rs"),
+        rust_file(2, "crates/app/src/c.rs"),
+    ];
+    let module = |id, file, path: &str, name: &str| {
+        let mut module = symbol(id, file, SymbolKind::Module, name, ((0, 0), (40, 0)));
+        module.qualified_name = codeskimr_domain::QualifiedName::new(path).expect("path");
+        module
+    };
+    let mut run = symbol(2, 1, SymbolKind::Function, "run", ((20, 0), (25, 1)));
+    run.qualified_name = codeskimr_domain::QualifiedName::new("app::a::run").expect("name");
+    run.parent = Some(SymbolId::new(1));
+    let symbols = vec![
+        module(1, 1, "crates::app::src::a", "a"),
+        run,
+        module(3, 2, "crates::app::src::c", "c"),
+    ];
+    let job = rust("c/JobId#");
+    let c = document_with(
+        "crates/app/src/c.rs",
+        &[definition_in(&[3, 9, 14], &[3, 0, 3, 16], &job)],
+        &[info(&job, STRUCT, "JobId", "pub struct JobId(u64)", "")],
+    );
+    let bytes = index("file:///p", &[c]);
+    let decoded = decode_index(&bytes, LIMIT).expect("decodes");
+    let view = SnapshotView {
+        files: &files,
+        symbols: &symbols,
+        references: &[],
+    };
+    let kinds = kinds();
+    let outcome = import_with_creation(&decoded, &view, 0.0, &creation(&kinds)).expect("ok");
+    assert_eq!(
+        named(&outcome, "JobId").qualified_name.as_str(),
+        "app::c::JobId"
+    );
+}

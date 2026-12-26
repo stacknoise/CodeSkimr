@@ -231,12 +231,66 @@ fn parents<'a>(candidates: &[Candidate<'_>], holders: &Holders<'a, '_>) -> Vec<O
     found
 }
 
+/// The names that the symbols inside a module start with where they differ from the name of the
+/// module: a Rust module is named after its path (`crates::domain::src::report`, ADR 0052) while
+/// what stands in it starts with its package (`codeskimr_domain::report`, ADR 0287). A file that
+/// holds only a macro call has no symbol of level 1 that shows this, so the prefix of the folder
+/// is learned from the other modules of it (issue #2364).
+struct ModulePrefixes {
+    separator: String,
+    /// By the module path of a folder, the name that the package gives it.
+    folders: HashMap<String, String>,
+}
+
+impl ModulePrefixes {
+    fn of(table: &SymbolTable<'_>, separator: &str) -> Self {
+        let modules: HashMap<(FileId, SymbolId), &Symbol> = table
+            .all()
+            .filter(|s| s.kind == SymbolKind::Module)
+            .map(|s| ((s.file, s.id), s))
+            .collect();
+        let mut folders = HashMap::new();
+        for member in table.all().filter(|s| s.kind != SymbolKind::Module) {
+            let Some(module) = member.parent.and_then(|p| modules.get(&(member.file, p))) else {
+                continue;
+            };
+            let Some((folder, stem)) = module.qualified_name.as_str().rsplit_once(separator) else {
+                continue;
+            };
+            let named = member.qualified_name.as_str().rsplit_once(separator);
+            let package = named
+                .and_then(|(scope, _)| scope.strip_suffix(stem))
+                .and_then(|scope| scope.strip_suffix(separator));
+            if let Some(package) = package {
+                folders.insert(folder.to_owned(), package.to_owned());
+            }
+        }
+        Self {
+            separator: separator.to_owned(),
+            folders,
+        }
+    }
+
+    /// The name that what stands in `symbol` starts with.
+    fn holder_of(&self, symbol: &Symbol) -> String {
+        let name = symbol.qualified_name.as_str();
+        let shortened = (symbol.kind == SymbolKind::Module)
+            .then(|| name.rsplit_once(self.separator.as_str()))
+            .flatten()
+            .and_then(|(folder, stem)| {
+                let package = self.folders.get(folder)?;
+                Some([package.as_str(), self.separator.as_str(), stem].concat())
+            });
+        shortened.unwrap_or_else(|| name.to_owned())
+    }
+}
+
 /// The name and the qualified name of every candidate, the latter from the one of its parent.
 /// A candidate whose names are not valid has none, and neither have those it holds.
 fn names_of(
     candidates: &[Candidate<'_>],
     parents: &[Option<Parent<'_>>],
-    separator: &str,
+    (separator, prefixes): (&str, &ModulePrefixes),
 ) -> Vec<Option<(SymbolName, QualifiedName)>> {
     let mut names: Vec<Option<(SymbolName, QualifiedName)>> = vec![None; candidates.len()];
     let mut order: Vec<usize> = (0..candidates.len()).collect();
@@ -249,12 +303,13 @@ fn names_of(
             Parent::Created(holder) => names
                 .get(*holder)
                 .and_then(Option::as_ref)
-                .map(|(_, q)| q.as_str()),
-            Parent::Syntax(symbol) => Some(symbol.qualified_name.as_str()),
+                .map(|(_, q)| q.as_str().to_owned()),
+            Parent::Syntax(symbol) => Some(prefixes.holder_of(symbol)),
         };
         let display = candidate.info.display_name.as_str();
         let made = holder.and_then(|holder| {
-            let qualified = QualifiedName::new([holder, separator, display].concat()).ok()?;
+            let qualified =
+                QualifiedName::new([holder.as_str(), separator, display].concat()).ok()?;
             Some((SymbolName::new(display).ok()?, qualified))
         });
         if let Some(slot) = names.get_mut(at) {
@@ -304,7 +359,8 @@ pub(crate) fn created_symbols(
             named,
         },
     );
-    let qualified = names_of(&candidates, &parents, creation.separator);
+    let prefixes = ModulePrefixes::of(table, creation.separator);
+    let qualified = names_of(&candidates, &parents, (creation.separator, &prefixes));
     Ok(build(&candidates, &parents, qualified, first_id))
 }
 
