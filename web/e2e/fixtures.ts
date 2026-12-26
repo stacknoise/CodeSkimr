@@ -237,7 +237,7 @@ export async function selectExactCheck(
   await showTab(page, /Exact check/);
 }
 
-/** Opens the UI, adds a folder with one C# file as the project `name` and waits until its scan
+/** Opens the UI, adds a folder (`folder`, a new one by default) with one C# file as the project `name` and waits until its scan
  * is listed. Returns the row of the project. */
 export async function addScannedProject(
   page: Page,
@@ -245,8 +245,8 @@ export async function addScannedProject(
   name: string,
   source: string,
   extraFiles: Record<string, string> = {},
+  folder = path.join(mkdtempSync(path.join(tmpdir(), "codeskimr-e2e-")), name),
 ) {
-  const folder = path.join(mkdtempSync(path.join(tmpdir(), "codeskimr-e2e-")), name);
   mkdirSync(folder);
   writeFileSync(path.join(folder, `${name}.cs`), source);
   for (const [file, text] of Object.entries(extraFiles)) {

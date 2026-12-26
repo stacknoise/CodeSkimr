@@ -1,19 +1,17 @@
 // The timeline of the screen "Change" with several target snapshots (ADR 0278, mock 145 c): every
 // dot sits on the line, in a narrow and in a wide window. And the failure of a comparison belongs to
 // the pair that was read: it does not outlive a new read. The data are invented.
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import {
   expect,
-  keepLaunchFile,
-  listedProject,
+  addScannedProject,
   SCAN_MS,
   shot,
   showTab,
   startScan,
-  submitFolder,
   test,
   type Harness,
 } from "./fixtures";
@@ -33,13 +31,8 @@ const SOURCES = [1, 2, 3, 4].map((round) =>
 /** Adds a folder project and scans it once for every source, so that it holds four snapshots. */
 async function addManySnapshots(page: Page, harness: Harness, name: string): Promise<void> {
   const folder = path.join(mkdtempSync(path.join(tmpdir(), "codeskimr-e2e-")), name);
-  mkdirSync(folder);
   const file = path.join(folder, `${name}.cs`);
-  writeFileSync(file, SOURCES[0] ?? "");
-  const { copy } = keepLaunchFile(await harness.launchFile());
-  await page.goto(`file://${copy}`);
-  await submitFolder(page, folder);
-  const row = await listedProject(page, name);
+  const row = await addScannedProject(page, harness, name, SOURCES[0] ?? "", {}, folder);
   await row.click({ position: { x: 4, y: 4 } });
   for (const [index, source] of SOURCES.slice(1).entries()) {
     writeFileSync(file, source);
