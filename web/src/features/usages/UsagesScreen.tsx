@@ -49,6 +49,7 @@ import {
   usagesLoading,
   walkDepth,
 } from "./usages";
+import { codelessText } from "../../shared/api/failure";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
 import styles from "./UsagesScreen.module.css";
 
@@ -67,7 +68,7 @@ function Message(props: {
 
 function failureText(failure: Failure): string {
   return failure.code === null
-    ? t(I18N_KEYS.USAGES_LOAD_FAILED)
+    ? codelessText(failure, I18N_KEYS.USAGES_LOAD_FAILED)
     : errorText(failure.code as ErrorCode);
 }
 

@@ -1,3 +1,4 @@
+import { codelessText } from "../../shared/api/failure";
 import { For, Show } from "solid-js";
 import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -187,7 +188,7 @@ export function MetricsTab(props: { project: number; answer: ChangeAnswer | null
             alert
             text={
               failure().code === null
-                ? t(I18N_KEYS.CHANGE_METRICS_LOAD_FAILED)
+                ? codelessText(failure(), I18N_KEYS.CHANGE_METRICS_LOAD_FAILED)
                 : errorText(failure().code as ErrorCode)
             }
             code={failure().code}

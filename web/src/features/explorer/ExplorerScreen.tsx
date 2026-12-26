@@ -44,6 +44,7 @@ import { clearSource, loadSource, refreshSource } from "./source";
 import { ExportMemberFacts, SidePanel } from "./SidePanel";
 import { SourcePane } from "./SourcePane";
 import { Button } from "../../shared/ui/Button";
+import { codelessText } from "../../shared/api/failure";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { onExportPage } from "../../shared/ui/exportPage";
 import { TreePane } from "./TreePane";
@@ -87,15 +88,9 @@ function OutlineFailure(props: { failure: Failure }) {
 
 /** The text of a failure: the text of its code, or, without one, what is known about the reason. */
 function failureText(failure: Failure): string {
-  if (failure.code !== null) {
-    return errorText(failure.code as ErrorCode);
-  }
-  if (failure.status !== undefined) {
-    return t(I18N_KEYS.EXPLORER_LOAD_FAILED_STATUS, { status: failure.status });
-  }
-  return t(
-    failure.unreachable ? I18N_KEYS.EXPLORER_LOAD_FAILED_OFFLINE : I18N_KEYS.EXPLORER_LOAD_FAILED,
-  );
+  return failure.code === null
+    ? codelessText(failure, I18N_KEYS.EXPLORER_LOAD_FAILED)
+    : errorText(failure.code as ErrorCode);
 }
 
 /** The note under the filter while the tree has no rows: reading, or nothing to show. */

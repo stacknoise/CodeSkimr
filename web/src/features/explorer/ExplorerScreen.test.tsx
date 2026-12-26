@@ -230,7 +230,7 @@ describe("ExplorerScreen", () => {
     openProject(7);
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
     render(() => <ExplorerScreen />);
-    expect((await screen.findByRole("alert")).textContent).toContain("no connection");
+    expect((await screen.findByRole("alert")).textContent).toContain("No connection to CodeSkimr");
   });
 
   it("keeps the general text for a failure that is not a lost connection", async () => {

@@ -16,10 +16,9 @@ import { forgetLevel2 } from "./level2";
 import { keepRunningOnly, noteLevel2Start, resetLevel2Runs } from "./level2run";
 import type { SubsChoice } from "./groupConsts";
 import type { ProjectRow, Scanned, ToolsInfo } from "./types";
+import { failed, type Failure } from "../../shared/api/failure";
 
-/** Why the last action failed: a registered code, or `null` for a failure without one (the
- * server could not be reached). */
-export type Failure = { code: ErrorCode | null; retryAfter?: number | null };
+export type { Failure };
 
 /** The rows of the list, a store keyed by project id: a read replaces the values of a row, never
  * the row itself, so the elements of the screen keep their focus and state while a scan polls. */
@@ -161,12 +160,7 @@ export function toolsOf(row: ProjectRow): ToolsInfo | null {
 /** Duration in seconds of the last scan that this tab started, by project id. */
 export const scanSeconds = lastSeconds;
 
-/** The failure of a caught error, in the shape the screen shows. */
-export function failed(error: unknown): Failure {
-  return error instanceof ApiError
-    ? { code: error.code, retryAfter: error.retryAfter }
-    : { code: null };
-}
+export { failed };
 
 /** A project whose newest snapshot is not the one this page knew has new data, whoever scanned:
  * a scan of the console or of MCP over stdio reaches the page only through the list (ADR 0275).
