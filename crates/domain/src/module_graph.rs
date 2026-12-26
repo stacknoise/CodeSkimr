@@ -13,7 +13,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::consts::PERMILLE;
+use crate::consts::{MODULE_NAME_SEPARATOR, PERMILLE};
 use crate::namespace_graph::{NamespaceEdge, NamespaceGraph};
 
 /// One ring of modules.
@@ -187,17 +187,43 @@ fn resolution(ring: &[NamespaceEdge]) -> Vec<NamespaceEdge> {
     cut
 }
 
+/// The edges that can be part of a ring: those between a module and one that is not inside it
+/// (ADR 0299). A module and a module it holds (`pkg` and `pkg::parser`) are one unit; the parent
+/// using its child and the child using its parent is how a package is built, no ring.
+fn across_modules(graph: &NamespaceGraph) -> Vec<NamespaceEdge> {
+    let inside = |outer: &str, inner: &str| {
+        inner
+            .strip_prefix(outer)
+            .is_some_and(|rest| rest.starts_with(MODULE_NAME_SEPARATOR))
+    };
+    graph
+        .edges
+        .iter()
+        .filter(|edge| {
+            let names = graph
+                .namespaces
+                .get(edge.from)
+                .zip(graph.namespaces.get(edge.to));
+            names.is_none_or(|(from, to)| {
+                !inside(from.name.as_str(), to.name.as_str())
+                    && !inside(to.name.as_str(), from.name.as_str())
+            })
+        })
+        .cloned()
+        .collect()
+}
+
 /// The rings of the graph, ordered by the position of their first module. A module that only
 /// refers to itself is no ring (the graph has no such edge).
 #[must_use]
 pub fn find_cycles(graph: &NamespaceGraph) -> Vec<ModuleCycle> {
-    let mut found: Vec<ModuleCycle> = components(&graph.edges)
+    let edges = across_modules(graph);
+    let mut found: Vec<ModuleCycle> = components(&edges)
         .into_iter()
         .filter(|component| component.len() > 1)
         .map(|modules| {
             let members: BTreeSet<usize> = modules.iter().copied().collect();
-            let edges: Vec<NamespaceEdge> = graph
-                .edges
+            let edges: Vec<NamespaceEdge> = edges
                 .iter()
                 .filter(|edge| members.contains(&edge.from) && members.contains(&edge.to))
                 .cloned()
