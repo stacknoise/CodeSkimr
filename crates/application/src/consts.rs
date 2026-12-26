@@ -828,7 +828,7 @@ pub const EDITOR_KIND_VISUAL_STUDIO: &str = "visualstudio";
 
 /// Folders whose files are tests, test data or examples: a place in them may be ambiguous on
 /// purpose, so the list of ambiguous places counts and shows them apart from real code.
-pub const EXAMPLE_FOLDERS: [&str; 8] = [
+pub const EXAMPLE_FOLDERS: &[&str] = &[
     "tests",
     "test",
     "__tests__",
@@ -839,7 +839,7 @@ pub const EXAMPLE_FOLDERS: [&str; 8] = [
     "testdata",
 ];
 /// Parts of a file name that mark a test file (`a.test.ts`, `a.spec.js`, `a_test.go`).
-pub const EXAMPLE_FILE_MARKS: [&str; 4] = [".test.", ".spec.", "_test.", "_tests."];
+pub const EXAMPLE_FILE_MARKS: &[&str] = &[".test.", ".spec.", "_test.", "_tests."];
 /// The start of the name of a test file (`test_a.py`).
 pub const EXAMPLE_FILE_PREFIX: &str = "test_";
 /// How many targets make a place ambiguous.
