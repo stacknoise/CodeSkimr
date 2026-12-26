@@ -525,9 +525,10 @@ pub const PROMPT_SYMBOL_SEPARATOR: &str = " ";
 
 /// How the text of a serde error starts that says an argument is not known.
 pub const UNKNOWN_FIELD_MARK: &str = "unknown field";
-/// What follows the list of known arguments in `MCP-101` for an unknown one: the arguments the
-/// server takes itself, which no argument type lists (issue 2151).
+/// Between the names of the arguments in `MCP-101` (issue 2151).
 pub const ARGUMENT_LIST_SEPARATOR: &str = ", ";
+/// The mark around the name of an argument in an answer.
+pub const ARGUMENT_QUOTE: &str = "`";
 /// What follows the list of known arguments in `MCP-101` for an unknown one: the arguments the
 /// server takes itself, which no argument type lists (issue 2151).
 pub const SERVER_ARGUMENTS_NOTE: &str = "; the server also takes: ";
