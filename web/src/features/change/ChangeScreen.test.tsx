@@ -1108,6 +1108,17 @@ describe("ChangeScreen, scans without a change", () => {
     expect(within(screen.getByLabelText("Base (before)")).getAllByRole("option")).toHaveLength(1);
   });
 
+  it("shows the newest snapshot as the target when the default compares one snapshot with itself", async () => {
+    openOnTab(TAB.compare);
+    const one = { ...SAME, base: { ...SAME.target } };
+    serveChange({ "snapshots.list": () => answer(REPEATED), "scans.impact": () => answer(one) });
+    render(() => <ChangeScreen />);
+    const target = await screen.findByLabelText("Target (after)");
+    await vi.waitFor(() => expect(target).toHaveValue("28"));
+    await vi.waitFor(() => expect(screen.getByLabelText("Base (before)")).toHaveValue("28"));
+    expect(within(target).getAllByRole("option")).toHaveLength(1);
+  });
+
   it("names a snapshot by its id when the choice comes from a scan that confirmed it", async () => {
     openOnTab(TAB.compare);
     serveChange({ "snapshots.list": () => answer(REPEATED), "scans.impact": () => answer(SAME) });
@@ -1130,6 +1141,7 @@ describe("ChangeScreen, without an answer", () => {
 
   it("names the code of a failed comparison", async () => {
     serveChange({ "scans.impact": () => answer({ code: "CMP-301" }, 409) });
+    compareScans(1, 7, 9);
     render(() => <ChangeScreen />);
     expect(await screen.findByRole("alert")).toHaveTextContent("CMP-301");
   });
@@ -1139,13 +1151,22 @@ describe("ChangeScreen, without an answer", () => {
       "scans.impact": () => answer({ code: "CMP-301" }, 409),
       "projects.rescan": () => answer({}),
     });
+    compareScans(1, 7, 9);
     render(() => <ChangeScreen />);
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("CMP-301");
     expect(within(alert).getByRole("button", { name: "Copy details" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Start full scan" })).toBeNull();
-    expect(alert).toHaveTextContent('On the tab "Scan" of the project, start a full scan');
+    expect(alert).toHaveTextContent('on the tab "Scan" of the project start a full scan');
     expect(bodiesOf("projects.rescan")).toHaveLength(0);
+  });
+
+  it("shows a calm hint, no error, when the default pair has different naming rules", async () => {
+    serveChange({ "scans.impact": () => answer({ code: "CMP-301" }, 409) });
+    render(() => <ChangeScreen />);
+    expect(await screen.findByText(/has no matching base yet/)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    await vi.waitFor(() => expect(screen.getByLabelText("Target (after)")).toHaveValue("9"));
   });
 
   it("keeps the copy button for a technical failure", async () => {

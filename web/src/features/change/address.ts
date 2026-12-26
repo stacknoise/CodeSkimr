@@ -8,6 +8,8 @@ type Tab = (typeof TAB)[keyof typeof TAB];
 
 /** What the address of the screen holds: the question the user asked (ADR 0157). */
 export interface ChangeAddress {
+  /** The project the pair was chosen for; `null` for an address without one. */
+  project: number | null;
   tab: Tab;
   filter: ChangeFilter;
   picked: Selection;
@@ -34,6 +36,7 @@ function moreIn(text: string | null): { more?: number[] } {
 export function readChangeAddress(query: URLSearchParams = readQuery()): ChangeAddress {
   const tab = TABS.find((each) => each.id === query.get(ADDRESS.tab))?.id ?? TAB.impact;
   return {
+    project: scanOf(query.get(ADDRESS.project)),
     tab,
     filter: {
       query: query.get(ADDRESS.query) ?? NO_FILTER.query,
@@ -70,6 +73,7 @@ function unlessAll(value: string): string | null {
 /** Writes the question into the address; what has its default is left out. */
 export function writeChangeAddress(now: ChangeAddress): void {
   writeQuery({
+    [ADDRESS.project]: asText(now.project),
     [ADDRESS.tab]: now.tab === TAB.impact ? null : now.tab,
     [ADDRESS.query]: now.filter.query,
     [ADDRESS.cause]: unlessAll(now.filter.cause),

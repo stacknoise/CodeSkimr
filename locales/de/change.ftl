@@ -5,6 +5,7 @@ change-view-title = Änderung
 change-view-subtitle = Was trifft diese Änderung?
 change-view-no-project = Zuerst ein Projekt wählen, dessen Snapshots verglichen werden sollen.
 change-view-load-failed = Der Vergleich konnte nicht gelesen werden.
+change-view-no-base = Für den neuesten Snapshot gibt es noch keine passende Basis: Die älteren Snapshots haben andere Namensregeln benutzt. Wählen Sie links einen Snapshot, der nach dem Wechsel der Namensregeln entstanden ist, oder scannen Sie das Projekt noch einmal vollständig.
 change-view-reading = Die Snapshots werden verglichen …
 change-view-too-few = Das Projekt hat weniger als zwei Snapshots, also gibt es noch nichts zu vergleichen.
 change-view-tabs-label = Ansichten der Änderung

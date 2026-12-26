@@ -21,6 +21,7 @@ import { BareButton } from "../../shared/ui/Button";
 import {
   changeAnswer,
   changeFailure,
+  changeNoBase,
   changeMetrics,
   changeMetricsFailure,
   changeMetricsMetric,
@@ -118,6 +119,15 @@ function Failure() {
   );
 }
 
+/** The calm hint that the newest snapshot has no base it can be compared with. */
+function NoBase() {
+  return (
+    <Show when={changeNoBase()}>
+      <NoticeBox text={t(I18N_KEYS.CHANGE_VIEW_NO_BASE)} />
+    </Show>
+  );
+}
+
 /** The panel of the view that is shown. */
 function Views(props: { project: number }) {
   return (
@@ -152,6 +162,7 @@ function Content(props: { project: number }) {
   return (
     <>
       <Failure />
+      <NoBase />
       <Show when={changeReading() && changeScans() === null}>
         <p class={styles.status} role="status">
           {t(I18N_KEYS.CHANGE_VIEW_READING)}
@@ -280,6 +291,7 @@ function sortReads(): void {
 function keepAddress(): void {
   createEffect(() =>
     writeChangeAddress({
+      project: activeProject(),
       tab: changeTab(),
       filter: changeFilter(),
       picked: changePicked(),
@@ -346,7 +358,9 @@ export function ChangeScreen() {
   let screen: HTMLElement | undefined;
   createEffect(
     on(activeProject, (id, before) => {
-      const wanted = enterChange(before === undefined ? restored : null);
+      // The pair in the address belongs to the project it was written for.
+      const mine = before === undefined && (restored.project === null || restored.project === id);
+      const wanted = enterChange(mine ? restored : null);
       if (id !== null) {
         void loadChange(id, wanted);
       }

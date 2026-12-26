@@ -5,6 +5,7 @@ change-view-title = Change
 change-view-subtitle = What does this change hit?
 change-view-no-project = Pick a project first, the one whose snapshots you want to compare.
 change-view-load-failed = The comparison could not be read.
+change-view-no-base = The newest snapshot has no matching base yet: the older snapshots used different naming rules. Pick a snapshot on the left that was written after the naming rules changed, or scan the project fully once more.
 change-view-reading = Comparing the snapshots …
 change-view-too-few = The project has fewer than two snapshots, so there is nothing to compare yet.
 change-view-tabs-label = Views of the change

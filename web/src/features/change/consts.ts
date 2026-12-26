@@ -401,6 +401,7 @@ export const OPEN_JOIN = " · ";
 /** The parts of the query of the address of the screen (ADR 0157); a part that has its default
  * value is left out. */
 export const ADDRESS = {
+  project: "project",
   tab: "tab",
   query: "q",
   cause: "cause",
