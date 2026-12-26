@@ -12,7 +12,7 @@ The layer map names, under the map, the imports that name a package of the cargo
 
 Consequences of the gap: an import edge ends at the package, not at the symbol; the file does not learn which names it imports (`learn_imports` has nothing), so a bare name in it is weighed against every symbol of that name that the package may reach; and the note under the layer map is wrong for nearly all of its imports.
 
-## Decision (proposal)
+## Decision
 
 1. **Resolve by package and last name.** For an import whose receiver `root` is the name of a package of the workspace that the importing file may use, the resolver looks for symbols of that last name whose qualified name starts with `<package>::`, that are no members (an `impl` function, an enum member) and that fit an import. This is done only if the exact qualified name found nothing.
 2. **One answer or none.** If the candidates have exactly one qualified name, the import resolves to it (`certain`: the package is certain, the name is unique in it; a namespace declared in several files counts once). With several qualified names (`Error` in two modules) the import stays unresolved and keeps counting as a dependency on the package. The resolver never picks one of several.
