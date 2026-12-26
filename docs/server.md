@@ -35,7 +35,7 @@ Every error answer is `{ "code": "API-401", "description": "…" }` with the HTT
 
 ## The log of failed requests
 
-Every answer of `/api/` with an error status writes one line `request_failed` with the status, the method, the path (cut to 120 characters) and the registered code (`none` if the answer had none). It holds no query, no header and no body, so no input of a command and no value of a project. Requests that the guard or the router turns away (`API-201`, `API-401`, `API-402`) are logged at debug level only, because anyone who can reach the port can cause them; every other failure is a warning. `/mcp` is not logged this way.
+Every answer of `/api/` with an error status writes one line `request_failed` with the status, the method, the path (cut to 120 characters, a longer path ends in `…`) and the registered code (`none` if the answer had none). It holds no query, no header and no body, so no input of a command and no value of a project. Requests that the guard or the router turns away (`API-201`, `API-401`, `API-402`) are logged at debug level only, because anyone who can reach the port can cause them; every other failure is a warning. `/mcp` is not logged this way.
 
 CORS is closed: no `Access-Control-*` header is ever sent and there is no `OPTIONS` route. Every answer has `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy: same-origin` and a strict `Content-Security-Policy` (no inline script or style, no framing, connections only to the own host).
 

@@ -47,6 +47,17 @@ fn capture() -> LogBuffer {
     sink
 }
 
+/// Everything the log holds so far.
+fn read_log(sink: &LogBuffer) -> String {
+    String::from_utf8(
+        sink.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone(),
+    )
+    .unwrap()
+}
+
 /// One test for all: the global subscriber can be installed once per program.
 #[tokio::test]
 async fn failed_calls_are_logged_cut_and_turned_away_ones_only_at_debug() {
@@ -66,22 +77,35 @@ async fn failed_calls_are_logged_cut_and_turned_away_ones_only_at_debug() {
     let marker = "tail-of-a-very-long-path";
     let path = format!("/api/v1/commands/{}{marker}", "a".repeat(400));
     assert!(Call::post(&path).json("null").send(&server).await.status >= 400);
-    let log = String::from_utf8(
-        sink.0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone(),
-    )
-    .unwrap();
+    let invalid = Call::post("/api/v1/commands/test.echo")
+        .raw("text/plain", b"x")
+        .send(&server)
+        .await;
+    assert!(invalid.status >= 400);
+    let log = read_log(&sink);
     assert!(log.contains("/api/v1/commands/no.such_command"), "{log}");
     assert!(log.contains(&missing.code()), "{log}");
     assert!(!log.contains(secret), "{log}");
     assert!(!log.contains(marker), "{log}");
+    assert_levels(&log);
+}
+
+/// Two lines at debug (unknown command, cut path), one warning (invalid request), one cut mark.
+fn assert_levels(log: &str) {
     let lines: Vec<&str> = log
         .lines()
         .filter(|line| line.contains("request_failed"))
         .collect();
-    assert_eq!(lines.len(), 2, "{log}");
-    assert!(lines.iter().all(|line| line.contains("DEBUG")), "{log}");
-    assert!(!lines.iter().any(|line| line.contains("WARN")), "{log}");
+    assert_eq!(lines.len(), 3, "{log}");
+    assert_eq!(
+        lines.iter().filter(|line| line.contains("DEBUG")).count(),
+        2,
+        "{log}"
+    );
+    assert_eq!(
+        lines.iter().filter(|line| line.contains("WARN")).count(),
+        1,
+        "{log}"
+    );
+    assert!(lines.iter().any(|line| line.contains("…")), "{log}");
 }
