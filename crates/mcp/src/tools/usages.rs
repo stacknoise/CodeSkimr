@@ -349,14 +349,9 @@ impl Tools {
         let scope = self.scope(args.project)?;
         let window = self.list_window(args.offset, args.limit);
         let found = self.find_symbol(&scope, &args.symbol)?;
-        let AffectedPage {
-            symbols,
-            next_offset,
-            total,
-            probable_end,
-        } = self.affected_page(&scope, found.symbol.id, window)?;
-        let verified = symbols.iter().filter(|symbol| symbol.verified).count();
-        let notice = cut_notice(window, total, None);
+        let page = self.affected_page(&scope, found.symbol.id, window)?;
+        let verified = page.symbols.iter().filter(|symbol| symbol.verified).count();
+        let notice = cut_notice(window, page.total, None);
         let via_bridge = self.bridge_answer(
             &scope,
             found.symbol.id,
@@ -364,20 +359,20 @@ impl Tools {
             window.limit_u32(),
         )?;
         let reliability =
-            self.reliability(scope.project.id, (total == 0, Some(&found.language)))?;
+            self.reliability(scope.project.id, (page.total == 0, Some(&found.language)))?;
         to_json(&ImpactAnswer {
             snapshot: scope.info.clone(),
             symbol: place_of(&found.symbol),
             depth: self.max_depth(),
-            total,
-            probable_end,
-            layers: count_layers(&symbols),
-            public_interfaces: symbols.iter().filter(|s| s.public_interface).count(),
+            total: page.total,
+            probable_end: page.probable_end,
+            layers: count_layers(&page.symbols),
+            public_interfaces: page.symbols.iter().filter(|s| s.public_interface).count(),
             verified,
-            unchecked: symbols.len() - verified,
-            preliminary: verified < symbols.len(),
-            next_offset,
-            symbols,
+            unchecked: page.symbols.len() - verified,
+            preliminary: verified < page.symbols.len(),
+            next_offset: page.next_offset,
+            symbols: page.symbols,
             notice,
             via_bridge,
             reliability,
