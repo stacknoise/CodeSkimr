@@ -43,6 +43,7 @@ import { Overview } from "./Overview";
 import { clearSource, loadSource, refreshSource } from "./source";
 import { ExportMemberFacts, SidePanel } from "./SidePanel";
 import { SourcePane } from "./SourcePane";
+import { Button } from "../../shared/ui/Button";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { onExportPage } from "../../shared/ui/exportPage";
 import { TreePane } from "./TreePane";
@@ -58,10 +59,43 @@ function Message(props: {
   return <NoticeBox class={styles.message} {...props} />;
 }
 
+/** Reads the tree of the open project again after a failure. */
+function retryOutline(): void {
+  const project = activeProject();
+  if (project !== null) {
+    void loadOutline(project);
+  }
+}
+
+/** The box that replaces the screen when the tree cannot be read: the reason and a new try. */
+function OutlineFailure(props: { failure: Failure }) {
+  return (
+    <div class={styles.centered}>
+      <NoticeBox
+        class={styles.message}
+        text={failureText(props.failure)}
+        code={props.failure.code}
+        alert
+      >
+        <Button small onClick={retryOutline}>
+          {t(I18N_KEYS.APP_ERROR_RETRY)}
+        </Button>
+      </NoticeBox>
+    </div>
+  );
+}
+
+/** The text of a failure: the text of its code, or, without one, what is known about the reason. */
 function failureText(failure: Failure): string {
-  return failure.code === null
-    ? t(I18N_KEYS.EXPLORER_LOAD_FAILED)
-    : errorText(failure.code as ErrorCode);
+  if (failure.code !== null) {
+    return errorText(failure.code as ErrorCode);
+  }
+  if (failure.status !== undefined) {
+    return t(I18N_KEYS.EXPLORER_LOAD_FAILED_STATUS, { status: failure.status });
+  }
+  return t(
+    failure.unreachable ? I18N_KEYS.EXPLORER_LOAD_FAILED_OFFLINE : I18N_KEYS.EXPLORER_LOAD_FAILED,
+  );
 }
 
 /** The note under the filter while the tree has no rows: reading, or nothing to show. */
@@ -263,13 +297,7 @@ export function ExplorerScreen() {
           />
         </div>
       </Match>
-      <Match when={outlineError()}>
-        {(failure) => (
-          <div class={styles.centered}>
-            <Message text={failureText(failure())} code={failure().code} alert />
-          </div>
-        )}
-      </Match>
+      <Match when={outlineError()}>{(failure) => <OutlineFailure failure={failure()} />}</Match>
       <Match when={true}>
         <Columns explorer={explorer} />
         <Show when={renameTarget()}>{(target) => <RenameDialog target={target()} />}</Show>

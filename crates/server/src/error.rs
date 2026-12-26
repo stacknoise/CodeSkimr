@@ -44,6 +44,11 @@ impl From<ErrorDetail> for DetailBody {
     }
 }
 
+/// The registered code of an error answer, kept in the extensions of the response so that the log
+/// of failed requests can name it without reading the body.
+#[derive(Debug, Clone, Copy)]
+pub struct AnsweredCode(pub ErrorCode);
+
 /// A failed request. It turns into the status of the code's class and an [`ErrorBody`].
 #[derive(Debug)]
 pub struct Failure(pub CodedError);
@@ -100,6 +105,7 @@ impl IntoResponse for Failure {
             details: self.0.details().into_iter().map(DetailBody::from).collect(),
         };
         let mut response = (status_of(code), Json(body)).into_response();
+        response.extensions_mut().insert(AnsweredCode(code));
         if code == ErrorCode::ServerBusy {
             // The limit is a count of places; one frees up as soon as a client leaves.
             response

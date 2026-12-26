@@ -39,6 +39,7 @@ app-error-copy = Copy details
 app-error-copied = Copied
 app-error-retry = Try again
 app-error-details = Details to copy
+app-load-failed-offline = No connection to CodeSkimr. The app may have stopped or been restarted.
 
 loading-slow = Still loading. A large project needs a moment, because CodeSkimr builds an overview first.
 

@@ -8,48 +8,9 @@
 
 mod common;
 
-use std::io::Write;
-use std::sync::{Arc, Mutex, PoisonError};
-
 use common::Call;
 use common::editors::{Editors, start};
-use tracing_subscriber::fmt::MakeWriter;
-
-#[derive(Clone, Default)]
-struct LogBuffer(Arc<Mutex<Vec<u8>>>);
-
-impl Write for LogBuffer {
-    fn write(&mut self, chunk: &[u8]) -> std::io::Result<usize> {
-        self.0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .extend_from_slice(chunk);
-        Ok(chunk.len())
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
-impl<'a> MakeWriter<'a> for LogBuffer {
-    type Writer = Self;
-
-    fn make_writer(&'a self) -> Self::Writer {
-        self.clone()
-    }
-}
-
-/// Installs the one global subscriber of this program and gives back what it writes.
-fn capture() -> LogBuffer {
-    let sink = LogBuffer::default();
-    let subscriber = tracing_subscriber::fmt()
-        .with_writer(sink.clone())
-        .with_max_level(tracing::Level::TRACE)
-        .finish();
-    tracing::subscriber::set_global_default(subscriber).unwrap();
-    sink
-}
+use common::log::capture;
 
 /// A call of the command an editor may run, with `credential` as its bearer.
 async fn run(editors: &Editors, credential: &str) -> u16 {
@@ -83,7 +44,7 @@ async fn no_line_of_the_log_holds_a_key_or_a_code() {
             .await;
         assert!(again.status == 401 || again.status == 429);
     }
-    let text = String::from_utf8(sink.0.lock().unwrap().clone()).unwrap();
+    let text = sink.text();
     // The control: the log holds the events of the pairing, so that its silence means something.
     assert!(text.contains("editor_paired"), "{text}");
     assert!(text.contains("editor_pairing_paused"), "{text}");

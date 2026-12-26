@@ -215,6 +215,31 @@ describe("ExplorerScreen", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("nicht registriert");
   });
 
+  it("names the status of an answer without a code and reads again on the button", async () => {
+    openProject(6);
+    serve({ "explorer.outline": () => answer({}, 500) });
+    render(() => <ExplorerScreen />);
+    expect((await screen.findByRole("alert")).textContent).toContain("status 500");
+    serve({ "explorer.outline": () => answer(OUTLINE), "explorer.symbol": () => answer(ORDER) });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("says that the app cannot be reached when the call itself fails", async () => {
+    openProject(7);
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(() => <ExplorerScreen />);
+    expect((await screen.findByRole("alert")).textContent).toContain("no connection");
+  });
+
+  it("keeps the general text for a failure that is not a lost connection", async () => {
+    openProject(8);
+    fetchMock.mockRejectedValue(new Error("broken"));
+    render(() => <ExplorerScreen />);
+    expect((await screen.findByRole("alert")).textContent).toContain("could not be loaded.");
+  });
+
   it("says that the scan found no types", async () => {
     openProject(4);
     serve({ "explorer.outline": () => answer({ ...OUTLINE, layers: [] }) });

@@ -20,9 +20,12 @@ use serde_json::Value;
 use tokio::time::timeout;
 
 use crate::commands::CommandInfo;
-use crate::consts::{API_PREFIX, BODY_READ_TIMEOUT, MAX_BODY_BYTES, MEDIA_PARAMETER_SEPARATOR};
+use crate::consts::{
+    API_PREFIX, BODY_READ_TIMEOUT, LOG_CUT_MARK, LOG_NO_CODE, LOG_PATH_MAX_CHARS,
+    LOG_REQUEST_FAILED, MAX_BODY_BYTES, MEDIA_PARAMETER_SEPARATOR,
+};
 use crate::editor_keys::editor_key_of;
-use crate::error::Failure;
+use crate::error::{AnsweredCode, Failure};
 use crate::peer::PeerAddr;
 use crate::state::AppState;
 
@@ -240,6 +243,55 @@ pub async fn mcp_project(
     };
     request.extensions_mut().insert(ProjectId::new(id));
     next.run(request).await
+}
+
+/// The path as the log shows it: at most `LOG_PATH_MAX_CHARS` characters, a longer one ends in
+/// `LOG_CUT_MARK`.
+fn cut_path(path: &str) -> String {
+    let mut cut: String = path.chars().take(LOG_PATH_MAX_CHARS).collect();
+    if path.chars().count() > LOG_PATH_MAX_CHARS {
+        cut.push_str(LOG_CUT_MARK);
+    }
+    cut
+}
+
+/// Whether an answer with this code is the guard or the router turning a request away (an unknown
+/// path, a foreign host, a missing token). Anyone who can reach the port can cause those at will,
+/// so they go to the log at debug level only.
+fn is_turned_away(code: Option<ErrorCode>) -> bool {
+    matches!(
+        code,
+        Some(
+            ErrorCode::CommandNotFound
+                | ErrorCode::HostOrOriginRejected
+                | ErrorCode::TokenMissingOrInvalid
+        )
+    )
+}
+
+/// Writes a line to the log for every answer of the API with an error status: status, method, the
+/// path cut to `LOG_PATH_MAX_CHARS` and the registered code, if the answer has one. The path is the
+/// address of a command, never its input, so no value of a project is logged. Requests that the
+/// guard or the router turns away are logged at debug level only. Without this line a failure that
+/// reaches the UI as a bare status could not be explained afterwards.
+pub async fn log_failed(request: Request, next: Next) -> Response {
+    let method = request.method().clone();
+    let path = cut_path(request.uri().path());
+    let is_api = request.uri().path().starts_with(API_PREFIX);
+    let response = next.run(request).await;
+    let status = response.status();
+    if !is_api || !(status.is_client_error() || status.is_server_error()) {
+        return response;
+    }
+    let answered = response.extensions().get::<AnsweredCode>().map(|a| a.0);
+    let code = answered.map_or(LOG_NO_CODE, ErrorCode::id);
+    let status = status.as_u16();
+    if is_turned_away(answered) {
+        tracing::debug!(event = LOG_REQUEST_FAILED, status, %method, %path, code);
+    } else {
+        tracing::warn!(event = LOG_REQUEST_FAILED, status, %method, %path, code);
+    }
+    response
 }
 
 /// A known path with a method it does not offer.
