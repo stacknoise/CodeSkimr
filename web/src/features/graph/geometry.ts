@@ -10,6 +10,7 @@ import {
   BAND_KEY,
   BAND_NAME_SEPARATOR,
   LABEL_CLASH,
+  SHORT_EDGE,
   TRIPLE,
   NO_INSET,
   PATH_CURVE,
@@ -214,7 +215,19 @@ export function edgeLabelAt(
   shift: number = NO_INSET,
   along: number = NO_INSET,
 ): { x: number; y: number } {
-  return pointAt(curvePoints(from, to, NO_INSET, shift), HALF + along);
+  const curve = curvePoints(from, to, NO_INSET, shift);
+  const place = pointAt(curve, HALF + along);
+  return isShort(curve) ? { x: place.x + sideOf(shift) * SHORT_EDGE.beside, y: place.y } : place;
+}
+
+/** Whether the boxes at the ends of a curve are so close that a number on the line would hide it. */
+function isShort([a, b]: Curve): boolean {
+  return a.y !== b.y && Math.abs(b.y - a.y) < SHORT_EDGE.gap;
+}
+
+/** The side of the line a number moves to: the side of the sideways `shift` of the pair, else the right. */
+function sideOf(shift: number): number {
+  return shift < NO_INSET ? -1 : 1;
 }
 
 /** For each of `places` how far its label moves along its curve (a share of the curve, see `edgeLabelAt`): labels that
