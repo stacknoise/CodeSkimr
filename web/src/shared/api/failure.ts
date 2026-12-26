@@ -29,11 +29,12 @@ export function failed(error: unknown): Failure {
     : { code: null, unreachable: error instanceof TypeError };
 }
 
-/** The text of a failure that has no registered code: the status the server answered with, that
- * the app cannot be reached, or else the general text `fallback` of the screen. */
+/** The text of a failure that has no registered code: the general text `fallback` of the screen,
+ * followed by the status the server answered with or by the note that the app cannot be reached. */
 export function codelessText(failure: Failure, fallback: MessageKey): string {
+  const what = t(fallback);
   if (failure.status !== undefined) {
-    return t(I18N_KEYS.APP_LOAD_FAILED_STATUS, { status: failure.status });
+    return `${what} ${t(I18N_KEYS.APP_LOAD_FAILED_STATUS, { status: failure.status })}`;
   }
-  return t(failure.unreachable ? I18N_KEYS.APP_LOAD_FAILED_OFFLINE : fallback);
+  return failure.unreachable ? `${what} ${t(I18N_KEYS.APP_LOAD_FAILED_OFFLINE)}` : what;
 }
