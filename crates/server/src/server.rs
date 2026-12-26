@@ -101,6 +101,7 @@ fn build_router(state: AppState, guard: Arc<Guard>, mcp: Option<MethodRouter<App
     }
     router
         .layer(from_fn_with_state(guard, screen))
+        .layer(from_fn(routes::log_failed))
         .with_state(state)
 }
 

@@ -196,6 +196,7 @@ export const I18N_KEYS = {
   APP_ERROR_COPIED: "app-error-copied",
   APP_ERROR_RETRY: "app-error-retry",
   APP_ERROR_DETAILS: "app-error-details",
+  APP_LOAD_FAILED_OFFLINE: "app-load-failed-offline",
   LOADING_SLOW: "loading-slow",
   TABLE_COLUMN_ACTIONS: "table-column-actions",
   TABLE_COLUMNS_BUTTON: "table-columns-button",

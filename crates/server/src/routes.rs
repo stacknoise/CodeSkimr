@@ -20,9 +20,12 @@ use serde_json::Value;
 use tokio::time::timeout;
 
 use crate::commands::CommandInfo;
-use crate::consts::{API_PREFIX, BODY_READ_TIMEOUT, MAX_BODY_BYTES, MEDIA_PARAMETER_SEPARATOR};
+use crate::consts::{
+    API_PREFIX, BODY_READ_TIMEOUT, LOG_NO_CODE, LOG_REQUEST_FAILED, MAX_BODY_BYTES,
+    MEDIA_PARAMETER_SEPARATOR,
+};
 use crate::editor_keys::editor_key_of;
-use crate::error::Failure;
+use crate::error::{AnsweredCode, Failure};
 use crate::peer::PeerAddr;
 use crate::state::AppState;
 
@@ -240,6 +243,31 @@ pub async fn mcp_project(
     };
     request.extensions_mut().insert(ProjectId::new(id));
     next.run(request).await
+}
+
+/// Writes a line to the log for every answer of the API with an error status: status, method,
+/// path and the registered code, if the answer has one. The path is the address of a command, never
+/// its input, so no value of a project is logged. Without it a failure that reaches the UI as a
+/// bare status could not be explained afterwards.
+pub async fn log_failed(request: Request, next: Next) -> Response {
+    let method = request.method().clone();
+    let path = request.uri().path().to_owned();
+    let response = next.run(request).await;
+    let status = response.status();
+    if (status.is_client_error() || status.is_server_error()) && path.starts_with(API_PREFIX) {
+        let code = response
+            .extensions()
+            .get::<AnsweredCode>()
+            .map_or(LOG_NO_CODE, |answered| answered.0);
+        tracing::warn!(
+            event = LOG_REQUEST_FAILED,
+            status = status.as_u16(),
+            %method,
+            %path,
+            code,
+        );
+    }
+    response
 }
 
 /// A known path with a method it does not offer.
