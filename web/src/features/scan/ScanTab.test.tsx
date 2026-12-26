@@ -581,6 +581,30 @@ describe("the tab Scan", () => {
     stop();
   });
 
+  it("keeps the delete question open with the failure and forgets the failure when it is closed", async () => {
+    setLanguage("en");
+    serve({
+      "projects.list": () => answer([ROW]),
+      "status.info": () => answer(STATUS),
+      "scans.list": () => answer(HISTORY),
+      "snapshots.list": () => answer(SNAPSHOTS),
+      "snapshots.delete": () => answer({ code: "STO-302" }, 409),
+    });
+    const stop = await shown();
+    const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
+    fireEvent.click(await list.findByRole("checkbox", { name: "Select snapshot 3" }));
+    fireEvent.click(list.getByRole("button", { name: "Delete selected" }));
+    const popup = within(await screen.findByRole("dialog", { name: "Delete snapshots" }));
+    fireEvent.click(popup.getByRole("button", { name: "Delete for good" }));
+    expect(await popup.findByRole("alert")).toBeInTheDocument();
+    fireEvent.click(popup.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(list.getByRole("button", { name: "Delete selected" }));
+    const again = within(await screen.findByRole("dialog", { name: "Delete snapshots" }));
+    expect(again.queryByRole("alert")).toBeNull();
+    stop();
+  });
+
   it("sorts the list of the snapshots by the head that is pressed and keeps the current mark", async () => {
     setLanguage("en");
     const stop = await shown();

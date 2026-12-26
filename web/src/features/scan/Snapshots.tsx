@@ -323,7 +323,11 @@ function createDeletion(project: number, ticked: () => readonly number[]) {
       void refreshProjects();
     },
   );
-  return { asking, setAsking, busy: call.busy, failure: call.failure, run: call.run };
+  const close = () => {
+    setAsking(false);
+    call.clear();
+  };
+  return { asking, setAsking, close, busy: call.busy, failure: call.failure, run: call.run };
 }
 
 /** Why the ticked snapshots cannot be deleted now, or `undefined`: a scan runs, none is ticked, or
@@ -365,7 +369,7 @@ function DeleteTicked(props: {
           busy={deletion.busy()}
           failure={deletion.failure()}
           onConfirm={() => void deletion.run()}
-          onClose={() => deletion.setAsking(false)}
+          onClose={deletion.close}
         />
       </Show>
     </>

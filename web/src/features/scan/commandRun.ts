@@ -1,7 +1,7 @@
 import { createSignal } from "solid-js";
 import { failed, type Failure } from "../explorer/failure";
 
-/** The state of a call that a button starts: whether it runs and how it failed. `onDone` runs after
+/** The state of a call that a button starts: whether it runs and how it failed (`clear` forgets the failure). `onDone` runs after
  * a call that went through. */
 export function createCommandRun(call: () => Promise<void>, onDone: () => void) {
   const [busy, setBusy] = createSignal(false);
@@ -18,5 +18,6 @@ export function createCommandRun(call: () => Promise<void>, onDone: () => void) 
       setBusy(false);
     }
   };
-  return { busy, failure, run };
+  const clear = () => setFailure(null);
+  return { busy, failure, run, clear };
 }
