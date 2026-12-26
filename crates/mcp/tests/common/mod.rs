@@ -132,6 +132,23 @@ fn hit(id: u64, kind: SymbolKind, qualified: &str) -> SearchHit {
     }
 }
 
+/// The symbols of the fake index that have a parent or a module of the same name.
+fn symbol_in_a_type(key: &SymbolKey) -> Option<SymbolDetail> {
+    let mut other = detail();
+    other.symbol = match key {
+        SymbolKey::Qualified(name) if name.as_str() == "App.Dialog.Dialog" => {
+            symbol_named(12, SymbolKind::Class, "App.Dialog.Dialog")
+        }
+        SymbolKey::Id(id) if id.get() == 10 => {
+            let mut place = symbol_named(10, SymbolKind::Method, "App.Domain.Order.Place");
+            place.parent = Some(SymbolId::new(1));
+            place
+        }
+        _ => return None,
+    };
+    Some(other)
+}
+
 pub struct FakeIndex {
     pub scanned: bool,
     pub fail: bool,
@@ -264,16 +281,8 @@ impl CodeIndex for FakeIndex {
             other.symbol.signature = Some("Quote(int count)".to_owned());
             return Ok(Some(other));
         }
-        if matches!(key, SymbolKey::Qualified(name) if name.as_str() == "App.Dialog.Dialog") {
-            let mut other = detail();
-            other.symbol = symbol_named(12, SymbolKind::Class, "App.Dialog.Dialog");
-            return Ok(Some(other));
-        }
-        if matches!(key, SymbolKey::Id(id) if id.get() == 10) {
-            let mut other = detail();
-            other.symbol = symbol_named(10, SymbolKind::Method, "App.Domain.Order.Place");
-            other.symbol.parent = Some(SymbolId::new(1));
-            return Ok(Some(other));
+        if let Some(inside) = symbol_in_a_type(key) {
+            return Ok(Some(inside));
         }
         if matches!(key, SymbolKey::Id(id) if id.get() == 8) {
             return Ok(Some(wallet()));
