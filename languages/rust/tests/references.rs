@@ -103,6 +103,9 @@ macro_rules! generated {
         fn declared_in_template(&self) -> u32 {
             called_in_template(1)
         }
+        pub const fn visible_in_template(self) -> u32 {
+            0
+        }
     };
 }
 

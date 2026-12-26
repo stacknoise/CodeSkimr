@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 143,
+      "loc": 146,
       "operands": null,
       "operators": null,
       "symbol": "references"
@@ -227,7 +227,7 @@
       "symbol": "references::Outer::total"
     }
   ],
-  "loc": 143,
+  "loc": 146,
   "references": [
     {
       "at": "2:23",
@@ -902,245 +902,245 @@
       "target": "called_in_template"
     },
     {
-      "at": "109:19",
+      "at": "112:19",
       "from": "references::shadowing",
       "kind": "call",
       "receiver": "free",
       "target": "shadowed"
     },
     {
-      "at": "115:23",
+      "at": "118:23",
       "from": "references::Config",
       "kind": "call",
       "receiver": null,
       "target": "fallback_name"
     },
     {
-      "at": "116:10",
+      "at": "119:10",
       "from": "references::Config::name",
       "kind": "type_use",
       "receiver": null,
       "target": "String"
     },
     {
-      "at": "124:5",
+      "at": "127:5",
       "from": "references::Mode",
       "kind": "type_use",
       "receiver": null,
       "target": "Mode"
     },
     {
-      "at": "127:12",
+      "at": "130:12",
       "from": "references::Mode::rank",
       "kind": "read",
       "receiver": "free",
       "target": "Mode"
     },
     {
-      "at": "127:18",
+      "at": "130:18",
       "from": "references::Mode::rank",
       "kind": "read",
       "receiver": "named Mode",
       "target": "Fast"
     },
     {
-      "at": "128:12",
+      "at": "131:12",
       "from": "references::Mode::rank",
       "kind": "type_use",
       "receiver": "own",
       "target": "Self"
     },
     {
-      "at": "128:18",
+      "at": "131:18",
       "from": "references::Mode::rank",
       "kind": "read",
       "receiver": "own",
       "target": "Slow"
     },
     {
-      "at": "132:20",
+      "at": "135:20",
       "from": "references::Mode::pair",
       "kind": "type_use",
       "receiver": null,
       "target": "Mode"
     },
     {
-      "at": "132:35",
+      "at": "135:35",
       "from": "references::Mode::pair",
       "kind": "type_use",
       "receiver": null,
       "target": "Mode"
     },
     {
-      "at": "133:35",
+      "at": "136:35",
       "from": "references::Mode::pair",
       "kind": "read",
       "receiver": "free",
       "target": "Mode"
     },
     {
-      "at": "133:41",
+      "at": "136:41",
       "from": "references::Mode::pair",
       "kind": "read",
       "receiver": "named Mode",
       "target": "Fast"
     },
     {
-      "at": "133:47",
+      "at": "136:47",
       "from": "references::Mode::pair",
       "kind": "read",
       "receiver": "free",
       "target": "Mode"
     },
     {
-      "at": "133:53",
+      "at": "136:53",
       "from": "references::Mode::pair",
       "kind": "call",
       "receiver": "named Mode",
       "target": "Slow"
     },
     {
-      "at": "136:17",
+      "at": "139:17",
       "from": "references::Mode::make",
       "kind": "type_use",
       "receiver": "own",
       "target": "Self"
     },
     {
-      "at": "137:8",
+      "at": "140:8",
       "from": "references::Mode::make",
       "kind": "type_use",
       "receiver": "own",
       "target": "Self"
     },
     {
-      "at": "147:23",
+      "at": "150:23",
       "from": "references::shape_kinds",
       "kind": "type_use",
       "receiver": null,
       "target": "Shape"
     },
     {
-      "at": "147:38",
+      "at": "150:38",
       "from": "references::shape_kinds",
       "kind": "type_use",
       "receiver": null,
       "target": "Shape"
     },
     {
-      "at": "149:9",
+      "at": "152:9",
       "from": "references::shape_kinds",
       "kind": "read",
       "receiver": "free",
       "target": "Shape"
     },
     {
-      "at": "149:16",
+      "at": "152:16",
       "from": "references::shape_kinds",
       "kind": "read",
       "receiver": "named Shape",
       "target": "Dot"
     },
     {
-      "at": "149:21",
+      "at": "152:21",
       "from": "references::shape_kinds",
       "kind": "read",
       "receiver": "free",
       "target": "Shape"
     },
     {
-      "at": "149:28",
+      "at": "152:28",
       "from": "references::shape_kinds",
       "kind": "read",
       "receiver": "named Shape",
       "target": "Dot"
     },
     {
-      "at": "150:9",
+      "at": "153:9",
       "from": "references::shape_kinds",
       "kind": "read",
       "receiver": "free",
       "target": "Shape"
     },
     {
-      "at": "150:16",
+      "at": "153:16",
       "from": "references::shape_kinds",
       "kind": "read",
       "receiver": "named Shape",
       "target": "Line"
     },
     {
-      "at": "150:26",
+      "at": "153:26",
       "from": "references::shape_kinds",
       "kind": "read",
       "receiver": "free",
       "target": "Shape"
     },
     {
-      "at": "150:33",
+      "at": "153:33",
       "from": "references::shape_kinds",
       "kind": "read",
       "receiver": "named Shape",
       "target": "Dot"
     },
     {
-      "at": "151:9",
+      "at": "154:9",
       "from": "references::shape_kinds",
       "kind": "read",
       "receiver": "free",
       "target": "Shape"
     },
     {
-      "at": "151:16",
+      "at": "154:16",
       "from": "references::shape_kinds",
       "kind": "read",
       "receiver": "named Shape",
       "target": "Area"
     },
     {
-      "at": "160:11",
+      "at": "163:11",
       "from": "references::Outer::inner",
       "kind": "type_use",
       "receiver": null,
       "target": "Inner"
     },
     {
-      "at": "163:5",
+      "at": "166:5",
       "from": "references::Outer",
       "kind": "type_use",
       "receiver": null,
       "target": "Outer"
     },
     {
-      "at": "164:28",
+      "at": "167:28",
       "from": "references::Outer::total",
       "kind": "type_use",
       "receiver": null,
       "target": "Outer"
     },
     {
-      "at": "165:13",
+      "at": "168:13",
       "from": "references::Outer::total",
       "kind": "read",
       "receiver": "own",
       "target": "inner"
     },
     {
-      "at": "165:19",
+      "at": "168:19",
       "from": "references::Outer::total",
       "kind": "read",
       "receiver": "call inner",
       "target": "count"
     },
     {
-      "at": "165:33",
+      "at": "168:33",
       "from": "references::Outer::total",
       "kind": "read",
       "receiver": "typed Outer",
       "target": "inner"
     },
     {
-      "at": "165:39",
+      "at": "168:39",
       "from": "references::Outer::total",
       "kind": "read",
       "receiver": "call inner",
@@ -1154,7 +1154,7 @@
       "name": "references",
       "parent": null,
       "signature": null,
-      "span": "0:0-168:0",
+      "span": "0:0-171:0",
       "static": false,
       "visibility": null
     },
@@ -1327,7 +1327,7 @@
       "name": "references::shadowing",
       "parent": "references",
       "signature": "fn shadowing() -> u32",
-      "span": "108:0-111:1",
+      "span": "111:0-114:1",
       "static": false,
       "visibility": "private"
     },
@@ -1337,7 +1337,7 @@
       "name": "references::Config",
       "parent": "references",
       "signature": null,
-      "span": "114:0-117:1",
+      "span": "117:0-120:1",
       "static": false,
       "visibility": "private"
     },
@@ -1348,7 +1348,7 @@
       "parent": "references::Config",
       "return_type": "String",
       "signature": null,
-      "span": "116:4-116:16",
+      "span": "119:4-119:16",
       "static": false,
       "visibility": "private"
     },
@@ -1358,7 +1358,7 @@
       "name": "references::Mode",
       "parent": "references",
       "signature": null,
-      "span": "119:0-122:1",
+      "span": "122:0-125:1",
       "static": false,
       "visibility": "private"
     },
@@ -1368,7 +1368,7 @@
       "name": "references::Mode::Fast",
       "parent": "references::Mode",
       "signature": null,
-      "span": "120:4-120:8",
+      "span": "123:4-123:8",
       "static": false,
       "visibility": "public"
     },
@@ -1378,7 +1378,7 @@
       "name": "references::Mode::Slow",
       "parent": "references::Mode",
       "signature": null,
-      "span": "121:4-121:12",
+      "span": "124:4-124:12",
       "static": false,
       "visibility": "public"
     },
@@ -1388,7 +1388,7 @@
       "name": "references::Mode::rank",
       "parent": "references::Mode",
       "signature": "fn rank(&self) -> u8",
-      "span": "125:4-130:5",
+      "span": "128:4-133:5",
       "static": false,
       "visibility": "private"
     },
@@ -1398,7 +1398,7 @@
       "name": "references::Mode::pair",
       "parent": "references::Mode",
       "signature": "fn pair(first: &Mode, second: &Mode) -> bool",
-      "span": "132:4-134:5",
+      "span": "135:4-137:5",
       "static": true,
       "visibility": "private"
     },
@@ -1408,7 +1408,7 @@
       "name": "references::Mode::make",
       "parent": "references::Mode",
       "signature": "fn make() -> Self",
-      "span": "136:4-138:5",
+      "span": "139:4-141:5",
       "static": true,
       "visibility": "private"
     },
@@ -1418,7 +1418,7 @@
       "name": "references::Shape",
       "parent": "references",
       "signature": null,
-      "span": "141:0-145:1",
+      "span": "144:0-148:1",
       "static": false,
       "visibility": "private"
     },
@@ -1428,7 +1428,7 @@
       "name": "references::Shape::Dot",
       "parent": "references::Shape",
       "signature": null,
-      "span": "142:4-142:7",
+      "span": "145:4-145:7",
       "static": false,
       "visibility": "public"
     },
@@ -1438,7 +1438,7 @@
       "name": "references::Shape::Line",
       "parent": "references::Shape",
       "signature": null,
-      "span": "143:4-143:12",
+      "span": "146:4-146:12",
       "static": false,
       "visibility": "public"
     },
@@ -1448,7 +1448,7 @@
       "name": "references::Shape::Area",
       "parent": "references::Shape",
       "signature": null,
-      "span": "144:4-144:22",
+      "span": "147:4-147:22",
       "static": false,
       "visibility": "public"
     },
@@ -1459,7 +1459,7 @@
       "parent": "references::Shape::Area",
       "return_type": "u8",
       "signature": null,
-      "span": "144:11-144:20",
+      "span": "147:11-147:20",
       "static": false,
       "visibility": "public"
     },
@@ -1469,7 +1469,7 @@
       "name": "references::shape_kinds",
       "parent": "references",
       "signature": "fn shape_kinds(shape: &Shape, other: &Shape) -> u8",
-      "span": "147:0-153:1",
+      "span": "150:0-156:1",
       "static": false,
       "visibility": "private"
     },
@@ -1479,7 +1479,7 @@
       "name": "references::Inner",
       "parent": "references",
       "signature": null,
-      "span": "155:0-157:1",
+      "span": "158:0-160:1",
       "static": false,
       "visibility": "private"
     },
@@ -1490,7 +1490,7 @@
       "parent": "references::Inner",
       "return_type": "u8",
       "signature": null,
-      "span": "156:4-156:13",
+      "span": "159:4-159:13",
       "static": false,
       "visibility": "private"
     },
@@ -1500,7 +1500,7 @@
       "name": "references::Outer",
       "parent": "references",
       "signature": null,
-      "span": "159:0-161:1",
+      "span": "162:0-164:1",
       "static": false,
       "visibility": "private"
     },
@@ -1511,7 +1511,7 @@
       "parent": "references::Outer",
       "return_type": "Inner",
       "signature": null,
-      "span": "160:4-160:16",
+      "span": "163:4-163:16",
       "static": false,
       "visibility": "private"
     },
@@ -1521,7 +1521,7 @@
       "name": "references::Outer::total",
       "parent": "references::Outer",
       "signature": "fn total(&self, other: &Outer) -> u8",
-      "span": "164:4-166:5",
+      "span": "167:4-169:5",
       "static": false,
       "visibility": "private"
     }
