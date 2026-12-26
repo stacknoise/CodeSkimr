@@ -19,7 +19,7 @@ describe("codelessText", () => {
   it("names the status, the lost connection or else the text of the screen", () => {
     const screen = I18N_KEYS.RULES_LOAD_FAILED;
     expect(codelessText({ code: null, status: 502 }, screen)).toMatch(
-      /^The rules of the project could not be loaded\. .*status 502/,
+      /^The rules of the project could not be read\. .*status 502/,
     );
     expect(codelessText({ code: null, unreachable: true }, screen)).toContain("No connection");
     expect(codelessText({ code: null }, screen)).toContain("rules");
