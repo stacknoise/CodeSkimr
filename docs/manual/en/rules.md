@@ -54,6 +54,7 @@ The rules judge certain references only. A reference whose target the resolver i
 You do not have to write the file by hand. **Add rule** opens a menu:
 
 - **Ban** and **Only through the public interface** open a dialog. The module fields offer the namespaces of the last snapshot; you can also type a prefix of your own. Under the form the dialog shows how many violations the last snapshot would find with the rule as typed (and how many of them are already in the baseline), and the text that is written into the file. **Save** writes the rule at once.
+- A module and the modules it holds (`shop` and `shop::price`) never count as a ring; a ring between modules that do not hold each other still does.
 - **Forbid cycles** is a switch; it is off in the menu once it is on. The card "No cycles between modules" has a switch "Cycle rule" in place of the pen and the bin. Switched off, the card stays with the note "off", and you can switch it on there again.
 - **Layers** opens a table "who may use whom": a row uses the columns. Without the tick "Limit" a layer may use anything; with it, only the ticked layers. Names and namespaces of the layers stay in the tab **Layers**.
 - A layer may list the module **(root)** as one of its namespaces. It then owns all code that lies outside every namespace, and the layer rules judge that code like any other.

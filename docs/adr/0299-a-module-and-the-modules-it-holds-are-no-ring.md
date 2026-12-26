@@ -1,6 +1,6 @@
 # 0299 – A module and the modules it holds are no ring
 
-Status: proposed (2026-12-26). Label `blueprint-change`: it refines ADR 0108 (cycles between modules) and blueprint rule R-04.
+Status: accepted (Anton, 26 December 2026, decision card, option "Ja, nicht mehr zählen"; proposed on 2026-12-26). Label `blueprint-change`: it refines ADR 0108 (cycles between modules) and blueprint rule R-04.
 
 ## Context
 
