@@ -54,6 +54,7 @@ Die Regeln beurteilen nur sichere Verweise. Ein Verweis, bei dessen Ziel sich de
 Sie müssen die Datei nicht von Hand schreiben. **Regel hinzufügen** öffnet ein Menü:
 
 - **Verbot** und **Nur über die öffentliche Schnittstelle** öffnen einen Dialog. Die Modulfelder bieten die Namensräume des letzten Snapshots an; ein eigenes Präfix können Sie auch tippen. Unter dem Formular zeigt der Dialog, wie viele Verstöße der letzte Snapshot mit der Regel, wie getippt, fände (und wie viele davon schon in der Baseline stehen), und den Text, der in die Datei geschrieben wird. **Speichern** schreibt die Regel sofort.
+- Ein Modul und die Module, die es enthält (`shop` und `shop::preis`), zählen nie als Ring; ein Ring zwischen Modulen, die sich nicht enthalten, bleibt ein Zyklus.
 - **Zyklen verbieten** ist ein Schalter; im Menü ist er aus, sobald er an ist. Die Karte „Keine Zyklen zwischen Modulen“ hat statt Stift und Papierkorb einen Schalter „Zyklenregel“. Ausgeschaltet bleibt die Karte mit dem Hinweis „aus“ stehen, Sie können sie dort wieder einschalten.
 - **Schichten** öffnet eine Tabelle „wer darf wen nutzen“: Die Zeile nutzt die Spalten. Ohne Haken bei „Limit“ darf eine Schicht alles nutzen; mit Limit nur die angehakten Schichten. Namen und Namensräume der Schichten bleiben im Reiter **Schichten**.
 - Eine Schicht darf das Modul **(Wurzel)** als Namensraum führen; der Eintrag heißt in der Datei `(root)`. Sie besitzt dann den gesamten Code, der in keinem Namensraum liegt, und die Schichtregeln prüfen ihn wie jeden anderen.

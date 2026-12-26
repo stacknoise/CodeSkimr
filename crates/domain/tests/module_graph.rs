@@ -6,21 +6,8 @@ use codeskimr_domain::{
 };
 
 fn graph(count: usize, edges: &[(usize, usize, u32)]) -> Result<NamespaceGraph, ModelError> {
-    Ok(NamespaceGraph {
-        namespaces: (0..count)
-            .map(|at| {
-                Ok(NamespaceNode {
-                    name: QualifiedName::new(format!("M{at}"))?,
-                    types: 1,
-                    files: 1,
-                })
-            })
-            .collect::<Result<_, ModelError>>()?,
-        edges: edges
-            .iter()
-            .map(|&(from, to, count)| NamespaceEdge { from, to, count })
-            .collect(),
-    })
+    let names: Vec<String> = (0..count).map(|at| format!("M{at}")).collect();
+    named_graph(&names.iter().map(String::as_str).collect::<Vec<_>>(), edges)
 }
 
 fn pairs(edges: &[NamespaceEdge]) -> Vec<(usize, usize)> {
@@ -118,5 +105,56 @@ fn a_much_used_module_that_depends_on_a_less_stable_one_is_a_risk() -> Result<()
         ..limits
     };
     assert_eq!(find_risks(&g, &coupling, &strict), Vec::new());
+    Ok(())
+}
+
+fn named_graph(
+    names: &[&str],
+    edges: &[(usize, usize, u32)],
+) -> Result<NamespaceGraph, ModelError> {
+    Ok(NamespaceGraph {
+        namespaces: names
+            .iter()
+            .map(|name| {
+                Ok(NamespaceNode {
+                    name: QualifiedName::new(*name)?,
+                    types: 1,
+                    files: 1,
+                })
+            })
+            .collect::<Result<_, ModelError>>()?,
+        edges: edges
+            .iter()
+            .map(|&(from, to, count)| NamespaceEdge { from, to, count })
+            .collect(),
+    })
+}
+
+#[test]
+fn a_module_and_the_module_it_holds_are_no_ring() -> Result<(), ModelError> {
+    let graph = named_graph(
+        &["pkg", "pkg::parser", "pkg::render"],
+        &[(0, 1, 4), (1, 0, 2), (0, 2, 1), (2, 0, 1)],
+    )?;
+    assert_eq!(find_cycles(&graph), Vec::new());
+    Ok(())
+}
+
+#[test]
+fn a_ring_between_modules_that_do_not_hold_each_other_stays_a_cycle() -> Result<(), ModelError> {
+    let graph = named_graph(
+        &["pkg", "pkg::parser", "other"],
+        &[(1, 2, 3), (2, 1, 1), (0, 1, 4), (1, 0, 2)],
+    )?;
+    let found = find_cycles(&graph);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].modules, [1, 2]);
+    Ok(())
+}
+
+#[test]
+fn a_name_that_only_starts_with_the_other_is_not_inside_it() -> Result<(), ModelError> {
+    let graph = named_graph(&["pkg", "pkg_extra"], &[(0, 1, 1), (1, 0, 1)])?;
+    assert_eq!(find_cycles(&graph).len(), 1);
     Ok(())
 }
