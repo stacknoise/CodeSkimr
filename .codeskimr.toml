@@ -57,10 +57,7 @@ may_use = ["domain", "codes", "shared"]
 [[layers]]
 name = "domain"
 level = 6
-# `crates::domain::src` is the path form of the module of a file (ADR 0052). Level 2 names the types
-# of a file that only holds a macro call (`labeled_enum!`) after it, so these files show up under
-# that name until issue #2364 is fixed.
-namespaces = ["codeskimr_domain", "crates::domain::src"]
+namespaces = ["codeskimr_domain"]
 may_use = ["codes", "shared"]
 
 # The proxy of the container network (ADR 0138): it uses no other workspace crate. Only the
