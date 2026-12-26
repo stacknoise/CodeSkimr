@@ -1,6 +1,6 @@
 # 0298 – Files that no TypeScript run covered get a run of their own with a configuration for exactly these files
 
-Status: proposed (to be accepted by the product owner; follow-up of ADR 0285; the work package of the issues #2221 and #2223, found when the product owner reported 1,344 places that level 2 did not narrow down in the CodeSkimr project itself)
+Status: accepted by the product owner on 2026-12-26 (decision card; follow-up of ADR 0285; the work package of the issues #2221 and #2223, found when the product owner reported 1,344 places that level 2 did not narrow down in the CodeSkimr project itself)
 
 ## Context
 
