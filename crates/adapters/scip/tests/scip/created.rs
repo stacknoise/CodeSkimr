@@ -423,3 +423,32 @@ fn types_of_a_file_with_only_a_macro_call_start_with_the_package_name() {
         "app::c::JobId"
     );
 }
+
+/// Without another module in the folder that shows how the package names things, the types keep
+/// the name of the module (issue #2364).
+#[test]
+fn a_macro_only_file_without_a_neighbour_keeps_the_name_of_its_module() {
+    let files = vec![rust_file(2, "crates/app/src/c.rs")];
+    let mut module = symbol(3, 2, SymbolKind::Module, "c", ((0, 0), (40, 0)));
+    module.qualified_name =
+        codeskimr_domain::QualifiedName::new("crates::app::src::c").expect("path");
+    let job = rust("c/JobId#");
+    let c = document_with(
+        "crates/app/src/c.rs",
+        &[definition_in(&[3, 9, 14], &[3, 0, 3, 16], &job)],
+        &[info(&job, STRUCT, "JobId", "pub struct JobId(u64)", "")],
+    );
+    let decoded = decode_index(&index("file:///p", &[c]), LIMIT).expect("decodes");
+    let symbols = [module];
+    let view = SnapshotView {
+        files: &files,
+        symbols: &symbols,
+        references: &[],
+    };
+    let kinds = kinds();
+    let outcome = import_with_creation(&decoded, &view, 0.0, &creation(&kinds)).expect("ok");
+    assert_eq!(
+        named(&outcome, "JobId").qualified_name.as_str(),
+        "crates::app::src::c::JobId"
+    );
+}

@@ -249,7 +249,7 @@ impl ModulePrefixes {
             .filter(|s| s.kind == SymbolKind::Module)
             .map(|s| ((s.file, s.id), s))
             .collect();
-        let mut folders = HashMap::new();
+        let mut folders: HashMap<String, String> = HashMap::new();
         for member in table.all().filter(|s| s.kind != SymbolKind::Module) {
             let Some(module) = member.parent.and_then(|p| modules.get(&(member.file, p))) else {
                 continue;
@@ -262,7 +262,13 @@ impl ModulePrefixes {
                 .and_then(|(scope, _)| scope.strip_suffix(stem))
                 .and_then(|scope| scope.strip_suffix(separator));
             if let Some(package) = package {
-                folders.insert(folder.to_owned(), package.to_owned());
+                // The scan order of the table is not fixed, so a clash is settled by the name.
+                let known: &mut String = folders
+                    .entry(folder.to_owned())
+                    .or_insert_with(|| package.to_owned());
+                if package < known.as_str() {
+                    package.clone_into(known);
+                }
             }
         }
         Self {
