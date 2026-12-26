@@ -7,7 +7,7 @@ import { ICON_SIZE_MEDIUM } from "../../shared/ui/consts";
 import { JOB_STATUS, ORIGIN_MCP } from "../scan/consts";
 import { cancelJob, isOpen, jobsClock, stopAsked } from "../scan/jobs";
 import type { JobInfo } from "../scan/jobs";
-import { statusText } from "../scan/jobsView";
+import { stateText } from "../scan/jobsView";
 import { Button } from "../../shared/ui/Button";
 import {
   PERCENT_FULL,
@@ -118,7 +118,7 @@ export function JobRow(props: { job: JobInfo }) {
         <div class={styles.title}>
           <b>{titleOf(props.job)}</b>
           <span class={cx(styles.chip, styles[STATUS_TONE[props.job.status] ?? TONE_UNKNOWN])}>
-            {statusText(props.job.status)}
+            {stateText(props.job)}
           </span>
         </div>
         <p class={styles.detail}>{detailOf(props.job)}</p>

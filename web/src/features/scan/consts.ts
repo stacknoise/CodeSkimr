@@ -7,6 +7,8 @@ export const STAGES = ["fetch", "discover", "analyze", "resolve", "measure", "pe
 
 /** The stage whose write reports its steps. */
 export const STEP_STAGE = "persist";
+/** The kind of a job that is a scan (`JobKind::Scan`). */
+export const JOB_KIND_SCAN = "scan";
 /** How often the time of a step is renewed while it runs, in milliseconds. */
 export const STEP_TICK_MS = 1000;
 /** Seconds in a minute, for the time of a step as "4:12". */

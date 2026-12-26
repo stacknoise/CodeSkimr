@@ -3,7 +3,16 @@ import type { MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { compareValues, type SortState } from "../../shared/table/sort";
 import { SCAN_MODE } from "../projects/consts";
-import { JOB_COLUMN, JOB_STATUS_TEXT, ORIGIN_TEXT, STAGE_TEXT, STAGES } from "./consts";
+import {
+  JOB_COLUMN,
+  JOB_KIND_SCAN,
+  JOB_STATUS,
+  JOB_STATUS_TEXT,
+  ORIGIN_TEXT,
+  STAGE_TEXT,
+  STAGES,
+  STEP_STAGE,
+} from "./consts";
 import { isRunning, type JobInfo } from "./jobs";
 
 /** The words for a channel; the channel itself if this version does not know it. */
@@ -16,6 +25,18 @@ export function originText(origin: string): string {
 export function statusText(status: string): string {
   const key = JOB_STATUS_TEXT[status];
   return key === undefined ? status : t(key);
+}
+
+/** The words for the state of a job. A scan that was lost after its last stage of level 1 had
+ * saved the snapshot, so only level 2 is missing, and the words say so. */
+export function stateText(job: JobInfo): string {
+  const savedLevel1 =
+    job.status === JOB_STATUS.lost &&
+    job.kind === JOB_KIND_SCAN &&
+    job.stage === STEP_STAGE &&
+    job.total > 0 &&
+    job.done >= job.total;
+  return savedLevel1 ? t(I18N_KEYS.SCAN_JOBS_STATUS_LOST_LEVEL2) : statusText(job.status);
 }
 
 /** The words for a kind of scan. */
@@ -55,7 +76,7 @@ function valueOf(job: JobInfo, column: string, now: number): string | number {
     case JOB_COLUMN.mode:
       return modeOf(job.mode);
     case JOB_COLUMN.status:
-      return statusText(job.status);
+      return stateText(job);
     case JOB_COLUMN.progress:
       return job.total > 0 ? job.done / job.total : 0;
     case JOB_COLUMN.duration:
