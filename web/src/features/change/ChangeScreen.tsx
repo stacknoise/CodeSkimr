@@ -1,3 +1,4 @@
+import { codelessText } from "../../shared/api/failure";
 import { createEffect, For, Match, on, onCleanup, Show, Switch } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t } from "../../shared/i18n/i18n";
@@ -108,7 +109,7 @@ function Failure() {
           class={styles.alert}
           text={
             failure().code === null
-              ? t(I18N_KEYS.CHANGE_VIEW_LOAD_FAILED)
+              ? codelessText(failure(), I18N_KEYS.CHANGE_VIEW_LOAD_FAILED)
               : errorText(failure().code as ErrorCode)
           }
           code={failure().code}

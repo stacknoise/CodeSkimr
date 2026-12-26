@@ -40,6 +40,7 @@ app-error-copied = Kopiert
 app-error-retry = Erneut versuchen
 app-error-details = Details zum Kopieren
 app-load-failed-offline = Keine Verbindung zu CodeSkimr. Die App läuft vielleicht nicht mehr oder wurde neu gestartet.
+app-load-failed-status = Der Server antwortete mit Status { $status } ohne Fehlercode.
 
 loading-slow = Lädt noch. Ein großes Projekt braucht einen Moment, weil CodeSkimr zuerst eine Übersicht aufbaut.
 
