@@ -383,6 +383,24 @@ fn the_context_hands_out_unreviewed_text_only_on_request_and_framed() {
 }
 
 #[test]
+fn the_short_context_names_the_instructions_without_their_text() {
+    let world = world_with_unreviewed();
+    let mut args = context_args(false);
+    args.budget = Some("short".to_owned());
+    let answer = world.tools.get_context(&owner(), &args, "agent-a").unwrap();
+    let handed = &answer["instructions"];
+    assert_eq!(handed["texts_left_out"], true);
+    assert_eq!(handed["total"], 1);
+    assert_eq!(texts(&handed["approved"]), [""]);
+    assert!(handed["approved"][0]["title"].is_string());
+    let normal = world
+        .tools
+        .get_context(&owner(), &context_args(false), "agent-a")
+        .unwrap();
+    assert!(normal["instructions"].get("texts_left_out").is_none());
+}
+
+#[test]
 fn a_cut_of_approved_instructions_is_named_in_the_notice_of_the_context() {
     let world = world(AgentWrite::Off);
     by_person(&world, &"Use tabs. ".repeat(3_000));

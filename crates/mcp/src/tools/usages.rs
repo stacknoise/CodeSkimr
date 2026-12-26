@@ -263,7 +263,8 @@ impl Tools {
         let (entries, next_offset) = window.page_of(page.entries);
         let via_bridge =
             self.bridge_answer(&scope, found.symbol.id, direction, window.limit_u32())?;
-        let reliability = self.reliability(scope.project.id, page.total == 0)?;
+        let reliability =
+            self.reliability(scope.project.id, (page.total == 0, Some(&found.language)))?;
         let usages: Vec<Usage> = entries.iter().map(usage).collect();
         let verified = usages.iter().filter(|found| found.site.verified).count();
         to_json(&UsagesAnswer {
@@ -345,7 +346,8 @@ impl Tools {
             Direction::Incoming,
             window.limit_u32(),
         )?;
-        let reliability = self.reliability(scope.project.id, total == 0)?;
+        let reliability =
+            self.reliability(scope.project.id, (total == 0, Some(&found.language)))?;
         to_json(&ImpactAnswer {
             snapshot: scope.info.clone(),
             symbol: place_of(&found.symbol),

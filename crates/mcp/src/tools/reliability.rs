@@ -5,7 +5,7 @@
 use codeskimr_application::ports::{LanguageLine, LanguageOutcome, ScanReport};
 use codeskimr_application::tools::ToolsView;
 use codeskimr_codes::i18n::MCP_RELIABILITY_EMPTY;
-use codeskimr_domain::{ProjectId, Timestamp};
+use codeskimr_domain::{LanguageId, ProjectId, Timestamp};
 use serde::Serialize;
 
 use super::Tools;
@@ -81,14 +81,16 @@ fn line_of<'a>(report: Option<&'a ScanReport>, language: &str) -> Option<&'a Lan
 
 impl Tools {
     /// How far an answer about usages of `project` can be trusted. `empty` is true if the answer
-    /// found nothing: it then carries the note.
+    /// found nothing: it then carries the note. `language` is the language of the symbol the
+    /// answer is about: only its state is listed, as the other languages say nothing about this
+    /// answer (issue 2375); `None` lists all languages of the project.
     ///
     /// # Errors
     /// The code of a failing port.
     pub(super) fn reliability(
         &self,
         project: ProjectId,
-        empty: bool,
+        (empty, language): (bool, Option<&LanguageId>),
     ) -> Result<Reliability, McpError> {
         let report = self.reports().report(project)?;
         let changed_at = report
@@ -101,10 +103,11 @@ impl Tools {
                 .map(|readiness| readiness.language)
                 .collect()
         });
-        let languages = self
-            .catalog()
-            .languages(project)?
+        let shares = self.catalog().languages(project)?;
+        let only = language.filter(|wanted| shares.iter().any(|share| &share.language == *wanted));
+        let languages = shares
             .iter()
+            .filter(|share| only.is_none_or(|wanted| &share.language == wanted))
             .map(|share| LanguageReliability {
                 language: share.language.to_string(),
                 files: share.files,

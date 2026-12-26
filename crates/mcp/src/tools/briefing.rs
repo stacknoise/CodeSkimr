@@ -67,7 +67,7 @@ impl Tools {
             ),
             instructions: self.instructions_part(principal, project),
             reliability: Part::of(
-                self.reliability(scope.project.id, false)
+                self.reliability(scope.project.id, (false, None))
                     .and_then(|found| to_json(&found)),
             ),
             hotspots: Part::of(self.get_hotspots(

@@ -150,6 +150,10 @@ pub(super) struct HandoutAnswer {
     /// The approved text of the main project, for a sub project that has one (ADR 0269).
     #[serde(skip_serializing_if = "Option::is_none")]
     inherited: Option<InheritedOut>,
+    /// `true` if the documents carry titles and ids only: `get_instructions` or
+    /// `get_instruction` give their text.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    texts_left_out: bool,
 }
 
 /// The approved text that a sub project inherits from its main project.
@@ -167,6 +171,20 @@ struct InheritedOut {
 }
 
 impl HandoutAnswer {
+    /// The same documents with titles and ids but without their text (issue 2361).
+    pub(super) fn without_texts(mut self) -> Self {
+        let blank = |docs: &mut Vec<Doc>| docs.iter_mut().for_each(|doc| doc.text.clear());
+        blank(&mut self.approved);
+        self.unreviewed
+            .iter_mut()
+            .for_each(|framed| framed.doc.text.clear());
+        if let Some(inherited) = self.inherited.as_mut() {
+            blank(&mut inherited.approved);
+        }
+        self.texts_left_out = true;
+        self
+    }
+
     /// Whether approved text was left out for the budget or the limit.
     pub(super) const fn is_cut(&self) -> bool {
         self.approved_cut
@@ -320,6 +338,7 @@ impl Tools {
             unreviewed: handed.unreviewed.iter().map(Framed::of).collect(),
             unreviewed_cut: handed.unreviewed_omitted > 0,
             inherited,
+            texts_left_out: false,
         })
     }
 

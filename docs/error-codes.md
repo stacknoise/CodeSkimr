@@ -214,7 +214,7 @@ Owner: `codeskimr_mcp`
 |---|---|---|---|---|---|
 | MCP-101 | `tool_arguments_invalid` | error | no | 0.1.0 | MCP tool arguments failed validation. |
 | MCP-201 | `project_not_registered` | error | no | 0.1.0 | The requested project is not registered. |
-| MCP-202 | `symbol_not_found` | error | no | 0.1.0 | No symbol with this id or qualified name exists in the newest snapshot. |
+| MCP-202 | `symbol_not_found` | error | no | 0.1.0 | No symbol with this id or qualified name exists in the newest snapshot, or a short name fits several symbols (params.candidates lists them). |
 | MCP-203 | `project_not_scanned` | error | yes | 0.1.0 | The project has no snapshot yet; scan it first. |
 | MCP-204 | `mcp_switched_off` | error | no | 1.1.0 | MCP is switched off in the settings; no tool runs until it is switched on again. |
 | MCP-501 | `response_limit_exceeded` | info | no | 0.1.0 | The result was truncated to the configured limit: its size, or for usages the requested depth (parameter depth). Where the answer has `next_offset`, the rest is read with it as `offset`. |

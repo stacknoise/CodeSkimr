@@ -411,9 +411,11 @@ fn an_answer_tells_how_far_level_two_checked_each_language() {
             .find(|language| language["language"] == name)
             .map(|language| language["level2"].clone())
     };
-    // The report says level 2 checked csharp but 2 files changed meanwhile; it skipped go.
+    // The report says level 2 checked csharp but 2 files changed meanwhile; it skipped go. The
+    // symbol is C#, so only C# is listed: the state of Go says nothing about this answer.
     assert_eq!(state("csharp"), Some(Value::from("partly")));
-    assert_eq!(state("go"), Some(Value::from("skipped")));
+    assert_eq!(state("go"), None);
+    assert_eq!(languages.len(), 1);
     assert_eq!(answer["reliability"]["syntax_error_files"], 2);
     // A filled answer carries no note.
     assert!(answer["reliability"].get("empty_note").is_none());

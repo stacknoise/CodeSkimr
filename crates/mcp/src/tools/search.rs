@@ -51,6 +51,14 @@ fn fit_of(query: &str, hit: &SearchHit) -> &'static str {
     }
 }
 
+/// Leaves out the fuzzy hits (only the order of the characters fits) if the name was found as
+/// it is: they are noise next to an exact hit (issue 2353).
+fn without_loose_hits(query: &str, hits: &mut Vec<SearchHit>) {
+    if hits.iter().any(|hit| fit_of(query, hit) == FIT_EXACT) {
+        hits.retain(|hit| fit_of(query, hit) != FIT_FUZZY);
+    }
+}
+
 #[derive(Serialize)]
 struct Answer {
     snapshot: SnapshotInfo,
@@ -157,6 +165,7 @@ impl Tools {
         };
         let mut hits = self.index().search(scope.snapshot.id, query, fetch)?;
         hits.retain(|hit| filter.keeps(hit));
+        without_loose_hits(query, &mut hits);
         Ok(window.page_of(hits))
     }
 }

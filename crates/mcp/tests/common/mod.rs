@@ -132,6 +132,23 @@ fn hit(id: u64, kind: SymbolKind, qualified: &str) -> SearchHit {
     }
 }
 
+/// The symbols of the fake index that have a parent or a module of the same name.
+fn symbol_in_a_type(key: &SymbolKey) -> Option<SymbolDetail> {
+    let mut other = detail();
+    other.symbol = match key {
+        SymbolKey::Qualified(name) if name.as_str() == "App.Dialog.Dialog" => {
+            symbol_named(12, SymbolKind::Class, "App.Dialog.Dialog")
+        }
+        SymbolKey::Id(id) if id.get() == 10 => {
+            let mut place = symbol_named(10, SymbolKind::Method, "App.Domain.Order.Place");
+            place.parent = Some(SymbolId::new(1));
+            place
+        }
+        _ => return None,
+    };
+    Some(other)
+}
+
 pub struct FakeIndex {
     pub scanned: bool,
     pub fail: bool,
@@ -216,12 +233,25 @@ impl CodeIndex for FakeIndex {
                 hit(6, SymbolKind::Class, "App.Billing.Invoice"),
             ]);
         }
+        if query == "Rate" {
+            return Ok(vec![
+                hit(14, SymbolKind::Class, "App.Rate"),
+                hit(15, SymbolKind::Class, "App.RateCard"),
+                hit(13, SymbolKind::Class, "App.RotateEverything"),
+            ]);
+        }
+        if query == "Dialog" {
+            return Ok(vec![
+                hit(11, SymbolKind::Module, "App.Dialog"),
+                hit(12, SymbolKind::Class, "App.Dialog.Dialog"),
+            ]);
+        }
         if query == "Quote" {
             return Ok(vec![hit(7, SymbolKind::Class, "App.Domain.Quote")]);
         }
         let all = vec![
             hit(1, SymbolKind::Class, "App.Order"),
-            hit(2, SymbolKind::Method, "App.Order.Total"),
+            hit(2, SymbolKind::Method, "App.Order.OrderTotal"),
             hit(3, SymbolKind::Constant, "App.OrderLimit"),
             hit(4, SymbolKind::Class, "App.OrderService"),
         ];
@@ -251,11 +281,8 @@ impl CodeIndex for FakeIndex {
             other.symbol.signature = Some("Quote(int count)".to_owned());
             return Ok(Some(other));
         }
-        if matches!(key, SymbolKey::Id(id) if id.get() == 10) {
-            let mut other = detail();
-            other.symbol = symbol_named(10, SymbolKind::Method, "App.Domain.Order.Place");
-            other.symbol.parent = Some(SymbolId::new(1));
-            return Ok(Some(other));
+        if let Some(inside) = symbol_in_a_type(key) {
+            return Ok(Some(inside));
         }
         if matches!(key, SymbolKey::Id(id) if id.get() == 8) {
             return Ok(Some(wallet()));

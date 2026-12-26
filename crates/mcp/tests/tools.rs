@@ -134,6 +134,32 @@ fn a_short_name_of_several_symbols_names_the_candidates() {
 }
 
 #[test]
+fn fuzzy_hits_are_left_out_after_an_exact_hit_and_kept_without_one() {
+    let names = |query: &str| -> Vec<String> {
+        let answer = tools()
+            .search_symbols(&owner(), &search(query, None, None))
+            .unwrap();
+        answer["hits"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|hit| hit["name"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    assert_eq!(names("Rate"), ["Rate", "RateCard"]);
+    assert!(names("order").contains(&"Order".to_owned()));
+}
+
+#[test]
+fn a_module_and_its_component_of_one_name_are_the_component() {
+    let answer = tools()
+        .get_symbol(&owner(), &symbol("Dialog", None))
+        .unwrap();
+    assert_eq!(answer["id"], 12);
+    assert_eq!(answer["qualified_name"], "App.Dialog.Dialog");
+}
+
+#[test]
 fn a_name_that_fits_nothing_names_no_candidates() {
     let report = tools()
         .get_symbol(&owner(), &symbol("Nothing", None))
@@ -154,7 +180,7 @@ fn every_search_hit_says_how_the_query_fits() {
         .iter()
         .map(|hit| hit["fit"].as_str().unwrap())
         .collect();
-    assert_eq!(fits, ["exact", "fuzzy", "prefix"]);
+    assert_eq!(fits, ["exact", "prefix", "prefix"]);
     let fuzzy = tools()
         .search_symbols(&owner(), &search("odr", None, None))
         .unwrap();
