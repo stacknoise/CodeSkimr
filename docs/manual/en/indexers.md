@@ -164,7 +164,7 @@ Rust code can apply to one system only, such as `#[cfg(unix)]` or `#[cfg(windows
 
 ## TypeScript and JavaScript: files outside every tsconfig.json
 
-TypeScript runs where the `tsconfig.json` is. Scripts that no `tsconfig.json` lists (Node scripts under `tools/`, `.mjs` and `.cjs`) were not part of any run, so level 2 checked no JavaScript file. After the runs of the folders, CodeSkimr now starts one more run over the files that hold no reference checked by level 2, with a configuration that it writes for exactly these files.
+TypeScript runs where the `tsconfig.json` is. Scripts that no `tsconfig.json` lists (for example Node scripts in a helper folder) were not part of any run, so level 2 checked no JavaScript file. After the runs of the folders, CodeSkimr now starts one more run over the files that hold no reference checked by level 2, with a configuration that it writes for exactly these files.
 
 - It needs no setup and costs a few seconds, only in a project that has such files.
 - If it fails, the log says so (`level2_rest_run_failed`). The result of the first runs stays.

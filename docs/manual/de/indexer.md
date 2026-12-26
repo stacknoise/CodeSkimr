@@ -166,7 +166,7 @@ Rust-Code kann nur für ein System gelten, etwa `#[cfg(unix)]` oder `#[cfg(windo
 
 ## TypeScript und JavaScript: Dateien außerhalb jeder tsconfig.json
 
-TypeScript läuft dort, wo die `tsconfig.json` liegt. Skripte, die keine `tsconfig.json` aufführt (Node-Skripte unter `tools/`, `.mjs` und `.cjs`), gehörten zu keinem Lauf, daher prüfte Stufe 2 keine JavaScript-Datei. Nach den Läufen der Ordner startet CodeSkimr jetzt einen weiteren Lauf für die Dateien, die noch keinen von Stufe 2 geprüften Verweis haben, mit einer Konfiguration, die es für genau diese Dateien schreibt.
+TypeScript läuft dort, wo die `tsconfig.json` liegt. Skripte, die keine `tsconfig.json` aufführt (zum Beispiel Node-Skripte in einem Hilfsordner), gehörten zu keinem Lauf, daher prüfte Stufe 2 keine JavaScript-Datei. Nach den Läufen der Ordner startet CodeSkimr jetzt einen weiteren Lauf für die Dateien, die noch keinen von Stufe 2 geprüften Verweis haben, mit einer Konfiguration, die es für genau diese Dateien schreibt.
 
 - Er braucht keine Einrichtung und kostet wenige Sekunden, nur in einem Projekt, das solche Dateien hat.
 - Scheitert er, steht das im Log (`level2_rest_run_failed`). Das Ergebnis der ersten Läufe bleibt.
