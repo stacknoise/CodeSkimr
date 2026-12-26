@@ -50,6 +50,11 @@
     transform-origin: 0 0;
 }
 
+/* While the picture is moved or zoomed, it is a layer of its own and is not drawn again at each step. */
+.moving {
+    will-change: transform;
+}
+
 .picture {
     width: 100%;
     max-width: 1000px;

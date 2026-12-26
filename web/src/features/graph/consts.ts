@@ -127,6 +127,8 @@ export const FIT_PADDING = 32;
 /** Smallest and largest zoom. */
 export const MIN_SCALE = 0.2;
 export const MAX_SCALE = 3;
+/** How long after the last wheel step the picture counts as moving, in milliseconds. */
+export const MOVING_IDLE_MS = 200;
 /** Factor of one wheel notch. */
 export const ZOOM_STEP = 1.1;
 /** Divides the vertical wheel distance into notches. */
