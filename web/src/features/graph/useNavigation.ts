@@ -1,6 +1,6 @@
 import { createSignal, onCleanup, onMount } from "solid-js";
 import { isTyping } from "../../shared/keys/keydown";
-import { BUTTON_MIDDLE, BUTTON_PRIMARY, BUTTON_TAG, KEY } from "./consts";
+import { BUTTON_MIDDLE, BUTTON_PRIMARY, BUTTON_TAG, KEY, MOVING_IDLE_MS } from "./consts";
 import type { View } from "./types";
 import { notches, pan, zoomAt } from "./viewport";
 
@@ -52,8 +52,16 @@ export function useNavigation(
 ) {
   const [spaceDown, setSpaceDown] = createSignal(false);
   const [dragging, setDragging] = createSignal(false);
+  const [wheeling, setWheeling] = createSignal(false);
+  let idle: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(idle));
   const onWheel = (event: WheelEvent) => {
     event.preventDefault();
+    // While the wheel turns, the stage is a layer of its own (`moving`), so that zooming moves
+    // a picture and does not draw every strand again; the picture is drawn sharp once it rests.
+    setWheeling(true);
+    clearTimeout(idle);
+    idle = setTimeout(() => setWheeling(false), MOVING_IDLE_MS);
     const rect = area()?.getBoundingClientRect();
     const at = { x: event.clientX - (rect?.left ?? 0), y: event.clientY - (rect?.top ?? 0) };
     onView(zoomAt(view(), notches(event.deltaY), at));
@@ -63,6 +71,8 @@ export function useNavigation(
   useListeners(area, onWheel, keydown, keyup);
   return {
     grabbing: () => spaceDown() || dragging(),
+    /** Whether the picture is being moved or zoomed right now (for `will-change` on the stage). */
+    moving: () => dragging() || wheeling(),
     start: (event: PointerEvent) => {
       if (spaceDown() || event.button === BUTTON_MIDDLE || onBackground(event)) {
         event.preventDefault();
