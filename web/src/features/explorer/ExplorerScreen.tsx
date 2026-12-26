@@ -67,6 +67,24 @@ function retryOutline(): void {
   }
 }
 
+/** The box that replaces the screen when the tree cannot be read: the reason and a new try. */
+function OutlineFailure(props: { failure: Failure }) {
+  return (
+    <div class={styles.centered}>
+      <NoticeBox
+        class={styles.message}
+        text={failureText(props.failure)}
+        code={props.failure.code}
+        alert
+      >
+        <Button small onClick={retryOutline}>
+          {t(I18N_KEYS.APP_ERROR_RETRY)}
+        </Button>
+      </NoticeBox>
+    </div>
+  );
+}
+
 /** The text of a failure: the text of its code, or, without one, what is known about the reason. */
 function failureText(failure: Failure): string {
   if (failure.code !== null) {
@@ -279,22 +297,7 @@ export function ExplorerScreen() {
           />
         </div>
       </Match>
-      <Match when={outlineError()}>
-        {(failure) => (
-          <div class={styles.centered}>
-            <NoticeBox
-              class={styles.message}
-              text={failureText(failure())}
-              code={failure().code}
-              alert
-            >
-              <Button small onClick={retryOutline}>
-                {t(I18N_KEYS.APP_ERROR_RETRY)}
-              </Button>
-            </NoticeBox>
-          </div>
-        )}
-      </Match>
+      <Match when={outlineError()}>{(failure) => <OutlineFailure failure={failure()} />}</Match>
       <Match when={true}>
         <Columns explorer={explorer} />
         <Show when={renameTarget()}>{(target) => <RenameDialog target={target()} />}</Show>
