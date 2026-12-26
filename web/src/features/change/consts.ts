@@ -401,6 +401,7 @@ export const OPEN_JOIN = " · ";
 /** The parts of the query of the address of the screen (ADR 0157); a part that has its default
  * value is left out. */
 export const ADDRESS = {
+  project: "project",
   tab: "tab",
   query: "q",
   cause: "cause",
@@ -438,3 +439,6 @@ export const PERCENT = 100;
 export const LEVEL_ORDER: Readonly<Record<string, number>> = { high: 0, medium: 1, routine: 2 };
 /** The place of an item whose level is not known. */
 export const LEVEL_UNKNOWN_ORDER = 3;
+
+/** The code of a comparison whose snapshots used different naming rules (`CMP-301`). */
+export const NAMING_RULES_DIFFER = "CMP-301";

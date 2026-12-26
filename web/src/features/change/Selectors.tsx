@@ -68,7 +68,9 @@ function ScanField(props: {
 }
 
 /** The indexes of the scans that can be the base (older than the target) and the target (newer
- * than the base). */
+ * than the base). If the pair is one snapshot at both ends (the registry's default compares the
+ * two newest scans, which can be one snapshot), that snapshot is offered at both ends too, so the
+ * selectors name what is compared. */
 function offers(): { base: number[]; target: number[] } {
   const scans = changeScans()?.snapshots ?? [];
   const at = (id: number | null, fallback: number) => {
@@ -79,8 +81,8 @@ function offers(): { base: number[]; target: number[] } {
   const base = at(changePicked().base, scans.length - 1);
   const all = scans.map((_, index) => index);
   return {
-    base: all.filter((index) => index > target),
-    target: all.filter((index) => index < base),
+    base: all.filter((index) => index > target || (index === target && target === base)),
+    target: all.filter((index) => index < base || (index === base && target === base)),
   };
 }
 

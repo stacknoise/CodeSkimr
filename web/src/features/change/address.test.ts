@@ -16,6 +16,7 @@ describe("address of the screen Change", () => {
   it("writes what differs from the default and reads it back", () => {
     window.history.replaceState(null, "", "/change");
     writeChangeAddress({
+      project: 4,
       tab: TAB.compare,
       filter: { ...NO_FILTER, query: "foo", onlyPublic: true },
       picked: { base: 3, target: 7 },
@@ -35,6 +36,7 @@ describe("address of the screen Change", () => {
   it("keeps the further scans of a target made of several snapshots", () => {
     window.history.replaceState(null, "", "/change");
     writeChangeAddress({
+      project: 4,
       tab: TAB.compare,
       filter: NO_FILTER,
       picked: { base: 3, target: 7, more: [4, 5] },

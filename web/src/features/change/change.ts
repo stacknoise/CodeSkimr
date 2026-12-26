@@ -18,6 +18,7 @@ import { SORT_DIRECTION } from "../../shared/table/consts";
 import { compareOrder, impactOrder, METRICS_ORDER, sortCompareBy, sortImpactBy } from "./order";
 import {
   COMMAND,
+  NAMING_RULES_DIFFER,
   COMPARE_COLUMN,
   METRIC_ALL,
   METRICS_LEVEL,
@@ -47,6 +48,8 @@ const [scans, setScans] = createSignal<SnapshotListAnswer | null>(null);
 const [releases, setReleases] = createSignal<readonly ReleaseEntry[]>([]);
 const [answer, setAnswer] = createSignal<ChangeAnswer | null>(null);
 const [failure, setFailure] = createSignal<Failure | null>(null);
+/** Whether the default pair cannot be compared (naming rules differ): no error, a calm hint. */
+const [noBase, setNoBase] = createSignal(false);
 const [reading, setReading] = createSignal(false);
 const [picked, setPicked] = createSignal<Selection>(NO_SELECTION);
 /** The pair the registry chose when nothing was picked: while the user keeps it, a scan that ends
@@ -198,12 +201,19 @@ export const changeReleases = releases;
 export const changeAnswer = answer;
 /** The failure of the last read; `null` if it worked. */
 export const changeFailure = failure;
+/** Whether the pair the registry chose cannot be compared, so the screen asks for a base. */
+export const changeNoBase = noBase;
 /** Whether a comparison is being read. */
 export const changeReading = reading;
 /** The two scans the selectors show: those of the answer, or what the user picked. */
 export const changePicked = picked;
-/** Picks the two scans of the next comparison. */
-export const pickScans = setPicked;
+/** Picks the two scans of the next comparison; a failure belongs to the pair it was read for and
+ * goes with it. */
+export function pickScans(pair: Selection): void {
+  setFailure(null);
+  setNoBase(false);
+  setPicked(pair);
+}
 /** The key of the row of the table that is selected. */
 export const changeRowKey = rowKey;
 /** Selects a row of the table. */
@@ -342,6 +352,20 @@ function showRead(
   }
 }
 
+/** Shows what went wrong. A default pair that cannot be compared is no error of the user: the
+ * newest snapshot stays the target and the screen asks for a base. */
+function showFailure(read: Failure, wanted: Selection): void {
+  const isDefault =
+    wanted.base === null && wanted.target === null && (wanted.more ?? []).length === 0;
+  const newest = scans()?.snapshots[0]?.scan ?? null;
+  if (isDefault && read.code === NAMING_RULES_DIFFER && newest !== null) {
+    setPicked({ base: null, target: newest });
+    setNoBase(true);
+    return;
+  }
+  setFailure(read);
+}
+
 /** Reads the snapshots of the project and, if there are two, their comparison with the usages the
  * difference hits (`scans.impact` also holds everything `scans.compare` has, so one call serves
  * both views). Without `wanted` the registry compares the newest scan with the one before it. */
@@ -356,6 +380,7 @@ export async function loadChange(
   // answer is there (ADR 0275).
   setReading(!quiet);
   setFailure(null);
+  setNoBase(false);
   try {
     const list = await runCommand<SnapshotListAnswer>(COMMAND.list, { project });
     if (mine !== latest) {
@@ -377,7 +402,7 @@ export async function loadChange(
   } catch (error) {
     if (mine === latest) {
       setAnswer(null);
-      setFailure(failed(error));
+      showFailure(failed(error), wanted);
     }
   } finally {
     if (mine === latest) {
@@ -436,6 +461,7 @@ export function enterChange(restored: ChangeAddress | null = null): Selection {
   setReleases([]);
   setAnswer(null);
   setFailure(null);
+  setNoBase(false);
   setReading(false);
   setRowKey(null);
   setKinds([]);
@@ -474,6 +500,7 @@ export function resetChange(): void {
   setReleases([]);
   setAnswer(null);
   setFailure(null);
+  setNoBase(false);
   setReading(false);
   setPicked(NO_SELECTION);
 }

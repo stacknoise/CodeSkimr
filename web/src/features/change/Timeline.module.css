@@ -124,8 +124,9 @@
     outline-offset: 2px;
 }
 
+/* No `position: relative` here: the dot is placed against the point, so every dot sits on the
+   line, whether its point is a button or not. */
 .pick {
-    position: relative;
     display: flex;
     width: 100%;
     flex-direction: column;
