@@ -1,6 +1,6 @@
 # 0301 – A bare member name does not mean TypeScript from a Node script, and does not mean a test or an example from code
 
-Status: proposed (decision card to the product owner; follow-up of ADR 0033 and ADR 0298; the work package for the 567 places in real code that the product owner reported after a full scan with rc.9)
+Status: accepted by the product owner on 2026-12-26 (decision card; follow-up of ADR 0033 and ADR 0298; the work package for the 567 places in real code that the product owner reported after a full scan with rc.9)
 
 ## Context
 
