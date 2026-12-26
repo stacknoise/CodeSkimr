@@ -316,6 +316,7 @@ fn refresh(
     // The totals count the references from the usage counts, so the read models come first.
     let stats = totals(conn, snapshot, tests)?;
     set_totals(conn, snapshot, stats)?;
+    crate::trend::refresh_sizes(conn, project)?;
     Ok(stats)
 }
 
