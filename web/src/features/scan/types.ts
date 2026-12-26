@@ -195,6 +195,8 @@ export interface AmbiguousSymbol {
 export interface AmbiguousAnswer {
   /** All places, also those the list leaves out. */
   total: number;
+  /** How many of them are in tests, test data and examples. */
+  examples: number;
   places: AmbiguousPlace[];
 }
 

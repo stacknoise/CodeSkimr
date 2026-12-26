@@ -35,6 +35,7 @@ describe("the notice about ambiguous places", () => {
       "scans.ambiguous_places": () =>
         answer({
           total: 2,
+          examples: 1,
           places: [place(4, ["A.Get", "B.Get"]), place(9, ["A.Name", "B.Name"])],
         }),
     });
@@ -44,12 +45,13 @@ describe("the notice about ambiguous places", () => {
     expect(await screen.findByRole("button", { name: "A.Get" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "B.Name" })).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "App.Run" })).toHaveLength(2);
+    expect(screen.getByText(/In code: 1\. In tests and examples: 1/)).toBeTruthy();
   });
 
   it("says that the list is cut when the server names fewer places than it counted", async () => {
     serve({
       "scans.ambiguous_places": () =>
-        answer({ total: 700, places: [place(4, ["A.Get", "B.Get"])] }),
+        answer({ total: 700, examples: 0, places: [place(4, ["A.Get", "B.Get"])] }),
     });
     render(() => <AmbiguousNotice row={row(700)} />);
     fireEvent.click(screen.getByRole("button", { name: "Show the places" }));

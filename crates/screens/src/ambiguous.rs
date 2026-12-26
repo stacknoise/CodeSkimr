@@ -62,7 +62,10 @@ pub struct SymbolOut {
 pub struct AmbiguousOut {
     /// All places with several unchecked targets.
     pub total: u64,
-    /// The first places in the order of file and line; fewer than `total` when the list is cut.
+    /// How many of them are in tests, test data and examples: ambiguous on purpose, often.
+    pub examples: u64,
+    /// The first places, real code first and then tests and examples, each in the order of file
+    /// and line; fewer than `total` when the list is cut.
     pub places: Vec<AmbiguousPlaceOut>,
 }
 
@@ -146,6 +149,7 @@ impl Command for ScansAmbiguousPlaces {
         };
         Ok(AmbiguousOut {
             total: found.total,
+            examples: found.examples,
             places: found
                 .shown
                 .iter()
