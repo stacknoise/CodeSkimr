@@ -50,6 +50,9 @@ pub const LOG_CONFIRM_WINDOW_REFUSED: &str = "confirm_window_refused";
 pub const LOG_REQUEST_FAILED: &str = "request_failed";
 /// The code field of that log line when the answer carried no registered code.
 pub const LOG_NO_CODE: &str = "none";
+/// The most characters of a request path in the log. The path comes from the caller, so a page
+/// that sends requests blindly to the local port cannot fill the log with long lines.
+pub const LOG_PATH_MAX_CHARS: usize = 120;
 /// Event name in the log when a launch code was exchanged.
 pub const LOG_LAUNCH_CODE_USED: &str = "launch_code_used";
 /// Event name in the log when an exchange failed.

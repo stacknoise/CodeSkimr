@@ -47,8 +47,9 @@ fn capture() -> LogBuffer {
     sink
 }
 
+/// One test for all: the global subscriber can be installed once per program.
 #[tokio::test]
-async fn a_failed_call_is_logged_with_status_path_and_code_but_not_its_input() {
+async fn failed_calls_are_logged_cut_and_turned_away_ones_only_at_debug() {
     let sink = capture();
     let server = start(owner()).await;
     let secret = "input-that-must-not-be-logged";
@@ -62,6 +63,9 @@ async fn a_failed_call_is_logged_with_status_path_and_code_but_not_its_input() {
         .send(&server)
         .await;
     assert_eq!(ok.status, 200);
+    let marker = "tail-of-a-very-long-path";
+    let path = format!("/api/v1/commands/{}{marker}", "a".repeat(400));
+    assert!(Call::post(&path).json("null").send(&server).await.status >= 400);
     let log = String::from_utf8(
         sink.0
             .lock()
@@ -69,10 +73,15 @@ async fn a_failed_call_is_logged_with_status_path_and_code_but_not_its_input() {
             .clone(),
     )
     .unwrap();
-    assert!(log.contains("request_failed"), "{log}");
-    assert!(log.contains(&missing.status.to_string()), "{log}");
     assert!(log.contains("/api/v1/commands/no.such_command"), "{log}");
     assert!(log.contains(&missing.code()), "{log}");
     assert!(!log.contains(secret), "{log}");
-    assert_eq!(log.matches("request_failed").count(), 1, "{log}");
+    assert!(!log.contains(marker), "{log}");
+    let lines: Vec<&str> = log
+        .lines()
+        .filter(|line| line.contains("request_failed"))
+        .collect();
+    assert_eq!(lines.len(), 2, "{log}");
+    assert!(lines.iter().all(|line| line.contains("DEBUG")), "{log}");
+    assert!(!lines.iter().any(|line| line.contains("WARN")), "{log}");
 }

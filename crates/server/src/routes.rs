@@ -21,8 +21,8 @@ use tokio::time::timeout;
 
 use crate::commands::CommandInfo;
 use crate::consts::{
-    API_PREFIX, BODY_READ_TIMEOUT, LOG_NO_CODE, LOG_REQUEST_FAILED, MAX_BODY_BYTES,
-    MEDIA_PARAMETER_SEPARATOR,
+    API_PREFIX, BODY_READ_TIMEOUT, LOG_NO_CODE, LOG_PATH_MAX_CHARS, LOG_REQUEST_FAILED,
+    MAX_BODY_BYTES, MEDIA_PARAMETER_SEPARATOR,
 };
 use crate::editor_keys::editor_key_of;
 use crate::error::{AnsweredCode, Failure};
@@ -245,27 +245,46 @@ pub async fn mcp_project(
     next.run(request).await
 }
 
-/// Writes a line to the log for every answer of the API with an error status: status, method,
-/// path and the registered code, if the answer has one. The path is the address of a command, never
-/// its input, so no value of a project is logged. Without it a failure that reaches the UI as a
-/// bare status could not be explained afterwards.
+/// Whether an answer with this code is the guard or the router turning a request away (an unknown
+/// path, a foreign host, a missing token). Anyone who can reach the port can cause those at will,
+/// so they go to the log at debug level only.
+fn is_turned_away(code: Option<ErrorCode>) -> bool {
+    matches!(
+        code,
+        Some(
+            ErrorCode::CommandNotFound
+                | ErrorCode::HostOrOriginRejected
+                | ErrorCode::TokenMissingOrInvalid
+        )
+    )
+}
+
+/// Writes a line to the log for every answer of the API with an error status: status, method, the
+/// path cut to `LOG_PATH_MAX_CHARS` and the registered code, if the answer has one. The path is the
+/// address of a command, never its input, so no value of a project is logged. Requests that the
+/// guard or the router turns away are logged at debug level only. Without this line a failure that
+/// reaches the UI as a bare status could not be explained afterwards.
 pub async fn log_failed(request: Request, next: Next) -> Response {
     let method = request.method().clone();
-    let path = request.uri().path().to_owned();
+    let path: String = request
+        .uri()
+        .path()
+        .chars()
+        .take(LOG_PATH_MAX_CHARS)
+        .collect();
+    let is_api = request.uri().path().starts_with(API_PREFIX);
     let response = next.run(request).await;
     let status = response.status();
-    if (status.is_client_error() || status.is_server_error()) && path.starts_with(API_PREFIX) {
-        let code = response
-            .extensions()
-            .get::<AnsweredCode>()
-            .map_or(LOG_NO_CODE, |answered| answered.0);
-        tracing::warn!(
-            event = LOG_REQUEST_FAILED,
-            status = status.as_u16(),
-            %method,
-            %path,
-            code,
-        );
+    if !is_api || !(status.is_client_error() || status.is_server_error()) {
+        return response;
+    }
+    let answered = response.extensions().get::<AnsweredCode>().map(|a| a.0);
+    let code = answered.map_or(LOG_NO_CODE, ErrorCode::id);
+    let status = status.as_u16();
+    if is_turned_away(answered) {
+        tracing::debug!(event = LOG_REQUEST_FAILED, status, %method, %path, code);
+    } else {
+        tracing::warn!(event = LOG_REQUEST_FAILED, status, %method, %path, code);
     }
     response
 }
