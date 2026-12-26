@@ -1161,6 +1161,21 @@ describe("ChangeScreen, without an answer", () => {
     expect(bodiesOf("projects.rescan")).toHaveLength(0);
   });
 
+  it("drops the failure of a picked pair when the project changes", async () => {
+    let failing = true;
+    serveChange({
+      "scans.impact": () => (failing ? answer({ code: "CMP-301" }, 409) : answer(ANSWER)),
+    });
+    compareScans(1, 7, 9);
+    render(() => <ChangeScreen />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("CMP-301");
+    failing = false;
+    openProject(2);
+    await vi.waitFor(() => expect(bodiesOf("scans.impact")).toHaveLength(2));
+    expect(bodiesOf("scans.impact")[1]).toEqual({ project: 2 });
+    await vi.waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
   it("shows a calm hint, no error, when the default pair has different naming rules", async () => {
     serveChange({ "scans.impact": () => answer({ code: "CMP-301" }, 409) });
     render(() => <ChangeScreen />);
