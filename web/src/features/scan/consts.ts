@@ -7,7 +7,7 @@ export const STAGES = ["fetch", "discover", "analyze", "resolve", "measure", "pe
 
 /** The stage whose write reports its steps. */
 export const STEP_STAGE = "persist";
-/** The channel of the console (`ScanOrigin::Terminal`): its scan always runs level 2 after level 1. */
+/** The channel of the console (`ScanOrigin::Terminal`): its scan runs level 2 after level 1 as a rule (unless level 2 is switched off). */
 export const ORIGIN_TERMINAL = "terminal";
 /** The kind of a job that is a scan (`JobKind::Scan`). */
 export const JOB_KIND_SCAN = "scan";
