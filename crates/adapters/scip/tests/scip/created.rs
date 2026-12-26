@@ -381,57 +381,21 @@ fn level_one_symbols_and_references_are_untouched() {
     );
 }
 
-/// A file that holds nothing but a macro call has no symbol of level 1 that shows how its package
-/// names what stands in it, so the types the index defines there are named like those of the
-/// other files of its folder, not after the path of the module (issue #2364).
-#[test]
-fn types_of_a_file_with_only_a_macro_call_start_with_the_package_name() {
+/// A module symbol of level 1 with the path of its file as name.
+fn path_module(id: u64, file: u64, path: &str) -> Symbol {
+    let name = path.rsplit("::").next().unwrap_or(path);
+    let mut module = symbol(id, file, SymbolKind::Module, name, ((0, 0), (40, 0)));
+    module.qualified_name = codeskimr_domain::QualifiedName::new(path).expect("path");
+    module
+}
+
+/// The name of the struct that the index defines in `crates/app/src/c.rs`, a file that holds
+/// nothing but a macro call, where level 1 knows the `symbols`.
+fn macro_only_name(symbols: &[Symbol]) -> String {
     let files = vec![
         rust_file(1, "crates/app/src/a.rs"),
         rust_file(2, "crates/app/src/c.rs"),
     ];
-    let module = |id, file, path: &str, name: &str| {
-        let mut module = symbol(id, file, SymbolKind::Module, name, ((0, 0), (40, 0)));
-        module.qualified_name = codeskimr_domain::QualifiedName::new(path).expect("path");
-        module
-    };
-    let mut run = symbol(2, 1, SymbolKind::Function, "run", ((20, 0), (25, 1)));
-    run.qualified_name = codeskimr_domain::QualifiedName::new("app::a::run").expect("name");
-    run.parent = Some(SymbolId::new(1));
-    let symbols = vec![
-        module(1, 1, "crates::app::src::a", "a"),
-        run,
-        module(3, 2, "crates::app::src::c", "c"),
-    ];
-    let job = rust("c/JobId#");
-    let c = document_with(
-        "crates/app/src/c.rs",
-        &[definition_in(&[3, 9, 14], &[3, 0, 3, 16], &job)],
-        &[info(&job, STRUCT, "JobId", "pub struct JobId(u64)", "")],
-    );
-    let bytes = index("file:///p", &[c]);
-    let decoded = decode_index(&bytes, LIMIT).expect("decodes");
-    let view = SnapshotView {
-        files: &files,
-        symbols: &symbols,
-        references: &[],
-    };
-    let kinds = kinds();
-    let outcome = import_with_creation(&decoded, &view, 0.0, &creation(&kinds)).expect("ok");
-    assert_eq!(
-        named(&outcome, "JobId").qualified_name.as_str(),
-        "app::c::JobId"
-    );
-}
-
-/// Without another module in the folder that shows how the package names things, the types keep
-/// the name of the module (issue #2364).
-#[test]
-fn a_macro_only_file_without_a_neighbour_keeps_the_name_of_its_module() {
-    let files = vec![rust_file(2, "crates/app/src/c.rs")];
-    let mut module = symbol(3, 2, SymbolKind::Module, "c", ((0, 0), (40, 0)));
-    module.qualified_name =
-        codeskimr_domain::QualifiedName::new("crates::app::src::c").expect("path");
     let job = rust("c/JobId#");
     let c = document_with(
         "crates/app/src/c.rs",
@@ -439,16 +403,36 @@ fn a_macro_only_file_without_a_neighbour_keeps_the_name_of_its_module() {
         &[info(&job, STRUCT, "JobId", "pub struct JobId(u64)", "")],
     );
     let decoded = decode_index(&index("file:///p", &[c]), LIMIT).expect("decodes");
-    let symbols = [module];
     let view = SnapshotView {
         files: &files,
-        symbols: &symbols,
+        symbols,
         references: &[],
     };
     let kinds = kinds();
     let outcome = import_with_creation(&decoded, &view, 0.0, &creation(&kinds)).expect("ok");
-    assert_eq!(
-        named(&outcome, "JobId").qualified_name.as_str(),
-        "crates::app::src::c::JobId"
-    );
+    named(&outcome, "JobId").qualified_name.as_str().to_owned()
+}
+
+/// A file that holds nothing but a macro call has no symbol of level 1 that shows how its package
+/// names what stands in it, so the types the index defines there are named like those of the
+/// other files of its folder, not after the path of the module (issue #2364).
+#[test]
+fn types_of_a_file_with_only_a_macro_call_start_with_the_package_name() {
+    let mut run = symbol(2, 1, SymbolKind::Function, "run", ((20, 0), (25, 1)));
+    run.qualified_name = codeskimr_domain::QualifiedName::new("app::a::run").expect("name");
+    run.parent = Some(SymbolId::new(1));
+    let symbols = [
+        path_module(1, 1, "crates::app::src::a"),
+        run,
+        path_module(3, 2, "crates::app::src::c"),
+    ];
+    assert_eq!(macro_only_name(&symbols), "app::c::JobId");
+}
+
+/// Without another module in the folder that shows how the package names things, the types keep
+/// the name of the module (issue #2364).
+#[test]
+fn a_macro_only_file_without_a_neighbour_keeps_the_name_of_its_module() {
+    let symbols = [path_module(3, 2, "crates::app::src::c")];
+    assert_eq!(macro_only_name(&symbols), "crates::app::src::c::JobId");
 }
