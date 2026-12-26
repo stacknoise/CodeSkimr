@@ -98,6 +98,14 @@ fn in_macros(holder: Holder) {
     log!(self.own_in_macro(5), shown!(not_a_call));
 }
 
+macro_rules! generated {
+    ($name:ident) => {
+        fn declared_in_template(&self) -> u32 {
+            called_in_template(1)
+        }
+    };
+}
+
 fn shadowing() -> u32 {
     let shadowed = shadowed();
     shadowed + 1
