@@ -59,6 +59,25 @@ describe("ExplorerScreen", () => {
     expect(within(screen.getByRole("tree")).getByText("Order")).toBeTruthy();
   });
 
+  it("keeps the overview when a read that was still running fails after going back", async () => {
+    openProject(1);
+    let fail: () => void = () => undefined;
+    const late = new Promise<Response>((resolve) => {
+      fail = () => resolve(answer({ code: "PRJ-201" }, 404));
+    });
+    fetchMock.mockImplementation((path: string) =>
+      String(path).endsWith("explorer.outline") ? Promise.resolve(answer(OUTLINE)) : late,
+    );
+    render(() => <ExplorerScreen />);
+    await openOrder();
+    fireEvent.click(screen.getAllByRole("button", { name: "Overview" })[0]!);
+    fail();
+    await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThan(1));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByText(/The project is not registered/)).toBeNull();
+    expect(await screen.findByRole("heading", { name: "Overview" })).toBeTruthy();
+  });
+
   it("goes back to the overview from the first part of the path", async () => {
     renderOrder();
     await openOrder();

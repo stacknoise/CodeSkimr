@@ -15,7 +15,7 @@ import {
   MS_PER_SECOND,
 } from "./consts";
 import { isRunning, jobListFailed, jobsOf, type JobInfo } from "./jobs";
-import { durationMs, modeOf, originText, progressText, sortJobs, statusText } from "./jobsView";
+import { durationMs, modeOf, originText, progressText, sortJobs, stateText } from "./jobsView";
 import { ListHead } from "./ListSection";
 import { moment } from "./moment";
 import styles from "./Lists.module.css";
@@ -32,7 +32,7 @@ function State(props: { job: JobInfo }) {
   const bad = () => props.job.status === JOB_STATUS.lost || props.job.status === JOB_STATUS.failed;
   return (
     <td classList={{ [styles.bad ?? ""]: bad() }}>
-      {statusText(props.job.status)}
+      {stateText(props.job)}
       <Show when={props.job.code}>
         {(code) => <span title={errorText(code() as ErrorCode)}> {code()}</span>}
       </Show>

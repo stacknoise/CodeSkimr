@@ -233,6 +233,7 @@ scan-jobs-status-finished = finished
 scan-jobs-status-failed = failed
 scan-jobs-status-cancelled = cancelled
 scan-jobs-status-lost = ended without a sign of life
+scan-jobs-status-lost-level2 = ended without a sign of life, level 1 saved, level 2 missing
 scan-jobs-status-skipped = skipped
 scan-jobs-progress = { $stage }: { $done } of { $total }
 scan-jobs-progress-unknown = { $stage }

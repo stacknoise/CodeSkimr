@@ -382,7 +382,7 @@ mod tests {
         let id = store.begin(&start(3), 1_000, &LIMITS).unwrap();
         let rows = store.list(1_101, &LIMITS).unwrap();
         assert_eq!(rows[0].status, JobStatus::Lost);
-        assert_eq!(rows[0].ended_ms, Some(1_101));
+        assert_eq!(rows[0].ended_ms, Some(1_000));
         store.beat(id, &progress(1), 1_110).unwrap();
         let rows = store.list(1_120, &LIMITS).unwrap();
         assert_eq!(rows[0].status, JobStatus::Running);

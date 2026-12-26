@@ -4663,6 +4663,7 @@ export const I18N_KEYS = {
   SCAN_JOBS_STATUS_FAILED: "scan-jobs-status-failed",
   SCAN_JOBS_STATUS_CANCELLED: "scan-jobs-status-cancelled",
   SCAN_JOBS_STATUS_LOST: "scan-jobs-status-lost",
+  SCAN_JOBS_STATUS_LOST_LEVEL2: "scan-jobs-status-lost-level2",
   SCAN_JOBS_STATUS_SKIPPED: "scan-jobs-status-skipped",
   SCAN_JOBS_PROGRESS: "scan-jobs-progress",
   SCAN_JOBS_PROGRESS_UNKNOWN: "scan-jobs-progress-unknown",
