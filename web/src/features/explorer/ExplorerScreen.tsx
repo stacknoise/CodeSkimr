@@ -43,6 +43,7 @@ import { Overview } from "./Overview";
 import { clearSource, loadSource, refreshSource } from "./source";
 import { ExportMemberFacts, SidePanel } from "./SidePanel";
 import { SourcePane } from "./SourcePane";
+import { Button } from "../../shared/ui/Button";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { onExportPage } from "../../shared/ui/exportPage";
 import { TreePane } from "./TreePane";
@@ -71,9 +72,12 @@ function failureText(failure: Failure): string {
   if (failure.code !== null) {
     return errorText(failure.code as ErrorCode);
   }
-  return failure.status === undefined
-    ? t(I18N_KEYS.EXPLORER_LOAD_FAILED_OFFLINE)
-    : t(I18N_KEYS.EXPLORER_LOAD_FAILED_STATUS, { status: failure.status });
+  if (failure.status !== undefined) {
+    return t(I18N_KEYS.EXPLORER_LOAD_FAILED_STATUS, { status: failure.status });
+  }
+  return t(
+    failure.unreachable ? I18N_KEYS.EXPLORER_LOAD_FAILED_OFFLINE : I18N_KEYS.EXPLORER_LOAD_FAILED,
+  );
 }
 
 /** The note under the filter while the tree has no rows: reading, or nothing to show. */
@@ -284,9 +288,9 @@ export function ExplorerScreen() {
               code={failure().code}
               alert
             >
-              <button type="button" onClick={retryOutline}>
+              <Button small onClick={retryOutline}>
                 {t(I18N_KEYS.APP_ERROR_RETRY)}
-              </button>
+              </Button>
             </NoticeBox>
           </div>
         )}

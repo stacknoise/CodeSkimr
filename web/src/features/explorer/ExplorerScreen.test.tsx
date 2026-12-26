@@ -214,6 +214,13 @@ describe("ExplorerScreen", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("no connection");
   });
 
+  it("keeps the general text for a failure that is not a lost connection", async () => {
+    openProject(8);
+    fetchMock.mockRejectedValue(new Error("broken"));
+    render(() => <ExplorerScreen />);
+    expect((await screen.findByRole("alert")).textContent).toContain("could not be loaded.");
+  });
+
   it("says that the scan found no types", async () => {
     openProject(4);
     serve({ "explorer.outline": () => answer({ ...OUTLINE, layers: [] }) });
