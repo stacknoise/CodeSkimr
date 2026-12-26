@@ -97,6 +97,12 @@ function Done(props: { answer: AmbiguousAnswer; project: number; onClose: () => 
       when={props.answer.places.length > 0}
       fallback={<p class={styles.note}>{t(I18N_KEYS.SCAN_AMBIGUOUS_EMPTY)}</p>}
     >
+      <p class={styles.note}>
+        {t(I18N_KEYS.SCAN_AMBIGUOUS_SPLIT, {
+          code: props.answer.total - props.answer.examples,
+          examples: props.answer.examples,
+        })}
+      </p>
       <Table answer={props.answer} project={props.project} onClose={props.onClose} />
       <Show when={props.answer.total > props.answer.places.length}>
         <p class={styles.note}>

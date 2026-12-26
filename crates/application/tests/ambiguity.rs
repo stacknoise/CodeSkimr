@@ -4,7 +4,7 @@
 mod tests {
     use codeskimr_application::ports::ReferencePlace;
     use codeskimr_application::resolve::{
-        AmbiguousCollector, ambiguity_profile, ambiguous_occurrences,
+        AmbiguousCollector, ambiguity_profile, ambiguous_occurrences, is_example_path,
     };
     use codeskimr_domain::{
         Confidence, FileId, Position, QualifiedName, Reference, ReferenceId, ReferenceKind,
@@ -112,6 +112,43 @@ mod tests {
         let counts: Vec<usize> = found.shown.iter().map(|site| site.targets.len()).collect();
         assert_eq!(counts, [2, 3]);
         assert_eq!(found.shown[1].path.as_str(), "b.rs");
+    }
+
+    #[test]
+    fn tests_and_examples_are_counted_apart_and_listed_after_the_code() {
+        let mut collector = AmbiguousCollector::new(10);
+        for path in [
+            "corpus/a.ts",
+            "src/a.rs",
+            "web/src/b.test.ts",
+            "tools/c.mjs",
+        ] {
+            collector.push(row(path, 1, "x.Get"));
+            collector.push(row(path, 1, "y.Get"));
+        }
+        let found = collector.finish();
+        assert_eq!((found.total, found.examples), (4, 2));
+        let paths: Vec<&str> = found.shown.iter().map(|site| site.path.as_str()).collect();
+        assert_eq!(
+            paths,
+            [
+                "src/a.rs",
+                "tools/c.mjs",
+                "corpus/a.ts",
+                "web/src/b.test.ts"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_path_is_an_example_by_its_folders_or_the_mark_of_its_file() {
+        let is = |text: &str| is_example_path(&RelativePath::new(text).expect("path"));
+        assert!(is("crates/x/tests/fixtures/a.rs"));
+        assert!(is("languages/go/tests/a.go"));
+        assert!(is("web/e2e/a.ts"));
+        assert!(is("src/a.test.ts") && is("pkg/a_test.go") && is("tests_a/test_x.py"));
+        assert!(!is("src/contest.rs") && !is("src/tests.rs") && !is("tools/latest/a.mjs"));
+        assert!(!is("test"), "a file called test is no folder");
     }
 
     #[test]

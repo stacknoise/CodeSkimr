@@ -4705,6 +4705,7 @@ export const I18N_KEYS = {
   SCAN_AMBIGUOUS_FAILED: "scan-ambiguous-failed",
   SCAN_AMBIGUOUS_EMPTY: "scan-ambiguous-empty",
   SCAN_AMBIGUOUS_CUT: "scan-ambiguous-cut",
+  SCAN_AMBIGUOUS_SPLIT: "scan-ambiguous-split",
   SCAN_AMBIGUOUS_COLUMN_PATH: "scan-ambiguous-column-path",
   SCAN_AMBIGUOUS_COLUMN_LINE: "scan-ambiguous-column-line",
   SCAN_AMBIGUOUS_COLUMN_SYMBOL: "scan-ambiguous-column-symbol",

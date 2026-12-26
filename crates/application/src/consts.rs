@@ -826,6 +826,22 @@ pub const EDITOR_KIND_VSCODE: &str = "vscode";
 /// Label of the editor kind Visual Studio in the pairing request and in the catalog (ADR 0261).
 pub const EDITOR_KIND_VISUAL_STUDIO: &str = "visualstudio";
 
+/// Folders whose files are tests, test data or examples: a place in them may be ambiguous on
+/// purpose, so the list of ambiguous places counts and shows them apart from real code.
+pub const EXAMPLE_FOLDERS: &[&str] = &[
+    "tests",
+    "test",
+    "__tests__",
+    "fixtures",
+    "corpus",
+    "examples",
+    "e2e",
+    "testdata",
+];
+/// Parts of a file name that mark a test file (`a.test.ts`, `a.spec.js`, `a_test.go`).
+pub const EXAMPLE_FILE_MARKS: &[&str] = &[".test.", ".spec.", "_test.", "_tests."];
+/// The start of the name of a test file (`test_a.py`).
+pub const EXAMPLE_FILE_PREFIX: &str = "test_";
 /// How many targets make a place ambiguous.
 pub const SEVERAL_TARGETS: usize = 2;
 

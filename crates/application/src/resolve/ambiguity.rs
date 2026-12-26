@@ -6,7 +6,9 @@ use codeskimr_domain::{
     Confidence, FileId, QualifiedName, Reference, RelativePath, Span, SymbolId,
 };
 
-use crate::consts::SEVERAL_TARGETS;
+use crate::consts::{
+    EXAMPLE_FILE_MARKS, EXAMPLE_FILE_PREFIX, EXAMPLE_FOLDERS, PATH_SEPARATOR, SEVERAL_TARGETS,
+};
 use crate::ports::ReferencePlace;
 
 /// The places of `references` that have several unchecked targets, with the targets of each, and
@@ -99,12 +101,33 @@ pub struct AmbiguousSite {
     pub targets: Vec<QualifiedName>,
 }
 
+/// Whether `path` is a test, test data or an example by its folders and its file name. A place
+/// in such a file may be ambiguous on purpose (a test that holds two symbols of one name).
+#[must_use]
+pub fn is_example_path(path: &RelativePath) -> bool {
+    let mut parts = path.as_str().split(PATH_SEPARATOR).peekable();
+    while let Some(part) = parts.next() {
+        if parts.peek().is_some() {
+            if EXAMPLE_FOLDERS.contains(&part) {
+                return true;
+            }
+        } else {
+            return part.starts_with(EXAMPLE_FILE_PREFIX)
+                || EXAMPLE_FILE_MARKS.iter().any(|mark| part.contains(mark));
+        }
+    }
+    false
+}
+
 /// The ambiguous places of a snapshot: how many there are, and the first of them.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct AmbiguousSites {
     /// All places with several unchecked targets.
     pub total: u64,
-    /// The first places in the order of file and range, at most the limit of the collector.
+    /// How many of them are in tests, test data and examples (`is_example_path`).
+    pub examples: u64,
+    /// The first places in the order of file and range, real code first and then tests and
+    /// examples, at most the limit of the collector.
     pub shown: Vec<AmbiguousSite>,
 }
 
@@ -115,6 +138,8 @@ pub struct AmbiguousCollector {
     limit: usize,
     open: Option<AmbiguousSite>,
     found: AmbiguousSites,
+    /// The first places in tests and examples, put behind those of real code at the end.
+    example_sites: Vec<AmbiguousSite>,
 }
 
 impl AmbiguousCollector {
@@ -125,6 +150,7 @@ impl AmbiguousCollector {
             limit,
             open: None,
             found: AmbiguousSites::default(),
+            example_sites: Vec::new(),
         }
     }
 
@@ -155,8 +181,16 @@ impl AmbiguousCollector {
             return;
         }
         self.found.total += 1;
-        if self.found.shown.len() < self.limit {
-            self.found.shown.push(site);
+        let (kept, count) = if is_example_path(&site.path) {
+            (&mut self.example_sites, Some(&mut self.found.examples))
+        } else {
+            (&mut self.found.shown, None)
+        };
+        if let Some(examples) = count {
+            *examples += 1;
+        }
+        if kept.len() < self.limit {
+            kept.push(site);
         }
     }
 
@@ -164,6 +198,10 @@ impl AmbiguousCollector {
     #[must_use]
     pub fn finish(mut self) -> AmbiguousSites {
         self.close();
+        let room = self.limit.saturating_sub(self.found.shown.len());
+        self.found
+            .shown
+            .extend(self.example_sites.into_iter().take(room));
         self.found
     }
 }
