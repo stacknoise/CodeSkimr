@@ -136,6 +136,10 @@ impl SnapshotStore for SqliteStore {
         SnapshotStore::extend_level2(&*db, replacement)
     }
 
+    fn ambiguous_places_of(&self, snapshot: SnapshotId) -> Result<Option<u64>, CodedError> {
+        SnapshotStore::ambiguous_places_of(&*self.of_snapshot(snapshot)?, snapshot)
+    }
+
     fn confirm(&self, scan: &Confirmation) -> Result<Option<Confirmed>, CodedError> {
         let db = self.of_project(scan.project)?;
         let confirmed = SnapshotStore::confirm(&*db, scan)?;
