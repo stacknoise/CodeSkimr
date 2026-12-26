@@ -19,6 +19,8 @@ import {
 } from "./fixtures";
 
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/change");
+/** Where the line sits below the top of a point: its top edge (7 px) and half its height (1.5 px). */
+const LINE_CENTRE = 8.5;
 const SOURCES = [1, 2, 3, 4].map((round) =>
   [
     "namespace Shop.Pricing {",
@@ -68,7 +70,7 @@ async function centres(page: Page): Promise<{ dots: number[]; line: number }> {
     dots.push((box?.y ?? 0) + (box?.height ?? 0) / 2);
   }
   const first = await points.first().boundingBox();
-  return { dots, line: (first?.y ?? 0) + 8.5 };
+  return { dots, line: (first?.y ?? 0) + LINE_CENTRE };
 }
 
 for (const width of [700, 1440]) {

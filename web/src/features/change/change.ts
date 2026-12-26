@@ -18,6 +18,7 @@ import { SORT_DIRECTION } from "../../shared/table/consts";
 import { compareOrder, impactOrder, METRICS_ORDER, sortCompareBy, sortImpactBy } from "./order";
 import {
   COMMAND,
+  NAMING_RULES_DIFFER,
   COMPARE_COLUMN,
   METRIC_ALL,
   METRICS_LEVEL,
@@ -350,9 +351,6 @@ function showRead(
     void loadMetrics(project);
   }
 }
-
-/** The code of a comparison whose snapshots used different naming rules. */
-const NAMING_RULES_DIFFER = "CMP-301";
 
 /** Shows what went wrong. A default pair that cannot be compared is no error of the user: the
  * newest snapshot stays the target and the screen asks for a base. */
