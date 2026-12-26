@@ -215,12 +215,23 @@ fn count_layers(symbols: &[Affected]) -> Vec<LayerCount> {
         .collect()
 }
 
+/// One page of the symbols a change reaches.
+struct AffectedPage {
+    symbols: Vec<Affected>,
+    next_offset: Option<usize>,
+    total: usize,
+    probable_end: usize,
+}
+
 #[derive(Serialize)]
 struct ImpactAnswer {
     snapshot: SnapshotInfo,
     symbol: Place,
     depth: u32,
     total: usize,
+    /// Of all reached symbols, those the walk did not go on from because only a probable
+    /// reference reached them (ADR 0300): more may follow behind them; level 2 closes the gap.
+    probable_end: usize,
     /// Layers of the listed symbols, with the number of symbols in each.
     layers: Vec<LayerCount>,
     public_interfaces: usize,
@@ -292,7 +303,7 @@ impl Tools {
         scope: &Scope,
         symbol: SymbolId,
         window: PageWindow,
-    ) -> Result<(Vec<Affected>, Option<usize>, usize), McpError> {
+    ) -> Result<AffectedPage, McpError> {
         let page = self.usage_index().impact(
             scope.snapshot.id,
             symbol,
@@ -300,11 +311,12 @@ impl Tools {
             window.fetch_limit(),
         )?;
         let (shown, next_offset) = window.page_of(page.symbols);
-        Ok((
-            self.affected_symbols(scope, &shown)?,
+        Ok(AffectedPage {
+            symbols: self.affected_symbols(scope, &shown)?,
             next_offset,
-            page.total,
-        ))
+            total: page.total,
+            probable_end: page.probable_end,
+        })
     }
 
     fn affected_symbols(
@@ -337,9 +349,9 @@ impl Tools {
         let scope = self.scope(args.project)?;
         let window = self.list_window(args.offset, args.limit);
         let found = self.find_symbol(&scope, &args.symbol)?;
-        let (symbols, next_offset, total) = self.affected_page(&scope, found.symbol.id, window)?;
-        let verified = symbols.iter().filter(|symbol| symbol.verified).count();
-        let notice = cut_notice(window, total, None);
+        let page = self.affected_page(&scope, found.symbol.id, window)?;
+        let verified = page.symbols.iter().filter(|symbol| symbol.verified).count();
+        let notice = cut_notice(window, page.total, None);
         let via_bridge = self.bridge_answer(
             &scope,
             found.symbol.id,
@@ -347,19 +359,20 @@ impl Tools {
             window.limit_u32(),
         )?;
         let reliability =
-            self.reliability(scope.project.id, (total == 0, Some(&found.language)))?;
+            self.reliability(scope.project.id, (page.total == 0, Some(&found.language)))?;
         to_json(&ImpactAnswer {
             snapshot: scope.info.clone(),
             symbol: place_of(&found.symbol),
             depth: self.max_depth(),
-            total,
-            layers: count_layers(&symbols),
-            public_interfaces: symbols.iter().filter(|s| s.public_interface).count(),
+            total: page.total,
+            probable_end: page.probable_end,
+            layers: count_layers(&page.symbols),
+            public_interfaces: page.symbols.iter().filter(|s| s.public_interface).count(),
             verified,
-            unchecked: symbols.len() - verified,
-            preliminary: verified < symbols.len(),
-            next_offset,
-            symbols,
+            unchecked: page.symbols.len() - verified,
+            preliminary: verified < page.symbols.len(),
+            next_offset: page.next_offset,
+            symbols: page.symbols,
             notice,
             via_bridge,
             reliability,

@@ -12,7 +12,7 @@ use codeskimr_application::ports::{
     ImpactedSymbol, SymbolLabel, TypeFocus, TypeNeighbour, UsageEntry,
 };
 use codeskimr_domain::{
-    Direction, FileOf, NamespaceFiles, NamespaceGraph, QualifiedName, Reached, Reference,
+    Direction, FileOf, Impact, NamespaceFiles, NamespaceGraph, QualifiedName, Reached, Reference,
     ReferenceKind, RelativePath, ReverseIndex, SymbolId, SymbolKind, TypeLink, TypeOwners, Usage,
     UsageQuery, Visibility, namespace_graph_with_files,
 };
@@ -227,14 +227,18 @@ fn impacted(found: &Placed, reached: &Reached) -> ImpactedSymbol {
     }
 }
 
-/// The symbols a change reaches: how many there are, and the first `limit` of them.
+/// The symbols a change reaches: how many there are, the first `limit` of them, and how many of
+/// them the walk did not go on from (ADR 0300).
 pub(crate) fn impact(
     conn: &Connection,
     snapshot: i64,
     (index, query): (&ReverseIndex, &UsageQuery),
     limit: usize,
-) -> StorageResult<(usize, Vec<ImpactedSymbol>)> {
-    let reached = index.reached(query);
+) -> StorageResult<(usize, Vec<ImpactedSymbol>, usize)> {
+    let Impact {
+        reached,
+        probable_end,
+    } = index.reached_sure(query);
     let shown = reached.get(..limit.min(reached.len())).unwrap_or_default();
     let ids: HashSet<u64> = shown.iter().map(|found| found.symbol.get()).collect();
     let places = places_of(conn, snapshot, &ids)?;
@@ -242,7 +246,7 @@ pub(crate) fn impact(
         .iter()
         .map(|found| Ok(impacted(dangling(&places, found.symbol.get())?, found)))
         .collect::<StorageResult<Vec<_>>>()?;
-    Ok((reached.len(), symbols))
+    Ok((reached.len(), symbols, probable_end))
 }
 
 /// A symbol with what the namespace graph and the type focus read of it.

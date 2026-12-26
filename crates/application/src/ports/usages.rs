@@ -64,6 +64,9 @@ pub struct ImpactPage {
     pub total: usize,
     /// The nearest symbols first.
     pub symbols: Vec<ImpactedSymbol>,
+    /// How many of the reached symbols the walk did not go on from, because only a probable
+    /// reference reached them: more may follow behind them (ADR 0300).
+    pub probable_end: usize,
 }
 
 /// One symbol outside a scope that the scope depends on, or that depends on the scope.
