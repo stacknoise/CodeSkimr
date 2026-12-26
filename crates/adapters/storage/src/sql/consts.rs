@@ -1517,6 +1517,13 @@ pub const TREND_POINT_INSERT: &str = "INSERT INTO trend_points (project_id, snap
         AVG(CASE WHEN kind = 'instability' THEN value END) AS instability_avg \
         FROM coupling_rows WHERE snapshot_id = ?1) c \
     WHERE s.id = ?1";
+/// Brings the symbol and reference counts of the points of a project's kept snapshots up to the
+/// totals of their snapshot rows, which level 2 has counted again (it adds symbols and changes
+/// references after the point was written): project.
+pub const TREND_POINT_SIZES: &str = "UPDATE trend_points SET \
+    symbols = (SELECT s.symbols FROM snapshots s WHERE s.id = trend_points.snapshot_id), \
+    refs = (SELECT s.refs FROM snapshots s WHERE s.id = trend_points.snapshot_id) \
+    WHERE project_id = ?1 AND snapshot_id IN (SELECT id FROM snapshots WHERE project_id = ?1)";
 /// Stores a point for a scan that found nothing changed: a copy of the newest point of the snapshot
 /// it confirmed with the time, commit and mode of this scan: snapshot, created, commit, mode.
 pub const TREND_POINT_CONFIRM: &str = "INSERT INTO trend_points (project_id, snapshot_id, created, \
