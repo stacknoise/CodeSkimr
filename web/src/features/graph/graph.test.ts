@@ -119,6 +119,17 @@ describe("the two directions of a pair", () => {
   });
 });
 
+describe("the number of a short edge", () => {
+  it("lies beside the line, on the side of the shift, where the boxes are close", () => {
+    const top = box("a", 0, 0);
+    const near = box("b", 0, 70);
+    const far = box("c", 0, 140);
+    expect(edgeLabelAt(top, near).x).toBe(top.x + top.width / 2 + 36);
+    expect(edgeLabelAt(near, top, -28).x).toBe(near.x + near.width / 2 - 28 - 36);
+    expect(edgeLabelAt(top, far).x).toBe(top.x + top.width / 2);
+  });
+});
+
 describe("bands", () => {
   it("are drawn 8 units apart: each gives up half of the gap at the top and at the bottom", () => {
     expect(bandPlace({ y: 0, height: 60 })).toEqual({ y: 4, height: 52 });
