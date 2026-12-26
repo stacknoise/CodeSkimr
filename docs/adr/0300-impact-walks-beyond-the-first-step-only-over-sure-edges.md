@@ -18,14 +18,15 @@ With level 2 (checked) the problem does not exist: every edge is exact. It hits 
 
 ## Decision (option 1)
 
-1. `ReverseIndex::reached` goes on from a symbol only when the edge that reached it is not `probable` (confidence `certain`, or `verified`). The first step is unchanged.
-2. `ImpactAnswer` and `get_context` (`affected_files`) say `probable_end` (a number); `docs/mcp.md` explains it.
+1. `ReverseIndex::reached_sure` (the walk of `impact_of_change` and of the affected files of `get_context`; `reached` and the walks of usages, dependencies and `find_tests` are unchanged) goes on from a symbol only when the edge that reached it is not `probable` (confidence `certain`, or `verified`). The first step is unchanged.
+2. `ImpactAnswer` of `impact_of_change` says `probable_end` (a number); `docs/mcp.md` explains it. The affected files of `get_context` use the same walk and carry no extra field.
 3. Test-reach (`find_tests`) is not touched: it asks for reachability and needs recall.
 4. No migration, no new setting.
 
 ## Consequences
 
 - Answers for level-1 projects get short and exact in what they claim; what they cannot follow is counted, not hidden.
+- A symbol that a probable edge reached first and a sure edge in the same step is followed; one that only probable edges reach stops, even if a sure edge would reach it in a later step (the walk reaches each symbol once, in its nearest step).
 - A chain of real callers that goes over one `probable` edge is cut at that edge: its further callers are not listed. `probable_end` names that, and level 2 closes it.
 - The numbers of the earlier measurements (impact totals of level-1 projects) change; they are measurements of the old walk.
 - Measured after the change on the same repository and symbol: 47 symbols instead of 350 (647 before the local functions were left out of the name lookup), 15 of them marked by `probable_end`.

@@ -268,18 +268,7 @@ impl ReverseIndex {
             }
             visit(Usage { depth, reference }, reached);
         }
-        if !step.sure_only {
-            return Stepped {
-                next: fresh,
-                stopped: 0,
-            };
-        }
-        let (next, ended): (Vec<SymbolId>, Vec<SymbolId>) =
-            fresh.into_iter().partition(|symbol| sure.contains(symbol));
-        Stepped {
-            next,
-            stopped: ended.len(),
-        }
+        Stepped::of(fresh, &sure, step.sure_only)
     }
 
     /// Walks the steps of `query`; returns how many symbols a `sure_only` walk did not go on from.
@@ -315,6 +304,26 @@ struct Stepped {
     next: Vec<SymbolId>,
     /// Symbols reached for the first time that the walk does not go on from.
     stopped: usize,
+}
+
+impl Stepped {
+    /// Divides the symbols reached for the first time: with `sure_only` only those that a sure
+    /// reference reached are walked on from (a symbol that a probable reference reached first and
+    /// a sure one in the same step is followed; one reached over probable references only stops).
+    fn of(fresh: Vec<SymbolId>, sure: &HashSet<SymbolId>, sure_only: bool) -> Self {
+        if !sure_only {
+            return Self {
+                next: fresh,
+                stopped: 0,
+            };
+        }
+        let (next, ended): (Vec<SymbolId>, Vec<SymbolId>) =
+            fresh.into_iter().partition(|symbol| sure.contains(symbol));
+        Self {
+            next,
+            stopped: ended.len(),
+        }
+    }
 }
 
 /// The symbols an impact analysis reaches (ADR 0300).
