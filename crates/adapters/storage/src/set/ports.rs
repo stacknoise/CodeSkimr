@@ -179,6 +179,7 @@ impl CodeIndex for SqliteStore {
         fn search(&self, snapshot: SnapshotId, query: &str, limit: u32) -> Result<Vec<SearchHit>, CodedError>;
         fn symbol(&self, snapshot: SnapshotId, key: &SymbolKey) -> Result<Option<SymbolDetail>, CodedError>;
         fn symbol_card(&self, snapshot: SnapshotId, id: SymbolId) -> Result<Option<SymbolDetail>, CodedError>;
+        fn symbols_by_name(&self, snapshot: SnapshotId, names: &[QualifiedName]) -> Result<std::collections::HashMap<String, (SymbolId, codeskimr_domain::SymbolKind)>, CodedError>;
         fn search_files(&self, snapshot: SnapshotId, query: &str, limit: u32) -> Result<Vec<FileHit>, CodedError>;
         fn code_spans(&self, snapshot: SnapshotId, path: &RelativePath, lines: (u32, u32)) -> Result<Vec<CodeSpan>, CodedError>;
         fn file_in_snapshot(&self, snapshot: SnapshotId, path: &RelativePath) -> Result<bool, CodedError>;

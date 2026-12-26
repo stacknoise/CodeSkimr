@@ -7,7 +7,7 @@ use codeskimr_domain::{
     ScanRefs, Snapshot, SnapshotId, Span, Symbol, SymbolId, SymbolKind, SymbolName, Timestamp,
 };
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use crate::error::CodedError;
 use crate::ports::{LanguageShare, SymbolLabel};
@@ -197,6 +197,29 @@ pub trait CodeIndex: Send + Sync {
         id: SymbolId,
     ) -> Result<Option<SymbolDetail>, CodedError> {
         self.symbol(snapshot, &SymbolKey::Id(id))
+    }
+
+    /// The id and kind of the symbols with these qualified names, by name; a name the snapshot
+    /// does not hold is missing from the answer, and of several symbols of one name the lowest id
+    /// is kept. One lookup for all names: the default asks for each name by itself.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn symbols_by_name(
+        &self,
+        snapshot: SnapshotId,
+        names: &[QualifiedName],
+    ) -> Result<HashMap<String, (SymbolId, SymbolKind)>, CodedError> {
+        let mut found = HashMap::new();
+        for name in names {
+            if let Some(detail) = self.symbol(snapshot, &SymbolKey::Qualified(name.clone()))? {
+                found.insert(
+                    name.as_str().to_owned(),
+                    (detail.symbol.id, detail.symbol.kind),
+                );
+            }
+        }
+        Ok(found)
     }
 
     /// Fuzzy search over the paths of the files of a snapshot that declare a type, best match
