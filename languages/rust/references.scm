@@ -19,8 +19,10 @@
 ; Calls in the arguments of a macro (`vec![a()]`, `params![x.b()]`): the arguments are a flat run of
 ; tokens, so a call is a name followed by a group in parentheses. A name followed by `!` is a nested
 ; macro, not a call; `self`, a name and `::` in front of the name give the receiver as in an
-; expression. The name of a nested macro (`name!(..)`) is no call: `@not_reference` takes it out.
+; expression. The name of a nested macro (`name!(..)`) and a name behind `fn` are no call: `@not_reference` takes them out.
 (token_tree (identifier) @not_reference . "!")
+; A name behind `fn` in the template of a `macro_rules!` is a declaration of the generated code, no call.
+(token_tree "fn" . (identifier) @not_reference)
 (token_tree
   (identifier) @name
   .
