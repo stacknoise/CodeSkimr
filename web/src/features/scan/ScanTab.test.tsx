@@ -570,11 +570,14 @@ describe("the tab Scan", () => {
     fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 5" }));
     fireEvent.click(list.getByRole("checkbox", { name: "Select snapshot 3" }));
     fireEvent.click(remove);
-    expect(await list.findByText(/One snapshot is deleted for good/)).toBeInTheDocument();
-    fireEvent.click(list.getByRole("button", { name: "Delete for good" }));
+    const popup = within(await screen.findByRole("dialog", { name: "Delete snapshots" }));
+    expect(popup.getByText(/One snapshot is deleted for good/)).toBeInTheDocument();
+    expect(popup.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    fireEvent.click(popup.getByRole("button", { name: "Delete for good" }));
     await vi.waitFor(() =>
       expect(bodyOf("snapshots.delete")).toEqual({ project: ROW.id, snapshots: [3] }),
     );
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     stop();
   });
 

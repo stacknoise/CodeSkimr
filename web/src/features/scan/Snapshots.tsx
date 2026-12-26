@@ -1,9 +1,7 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
-import type { ErrorCode } from "../../shared/api/error-codes.generated";
-import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { refreshProjects } from "../projects/projects";
-import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
+import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { DisclosureButton } from "../../shared/ui/DisclosureButton";
 import { TONE } from "../../shared/ui/consts";
@@ -17,7 +15,7 @@ import { sortedBy } from "../../shared/table/sort";
 import { busyReason } from "../projects/busy";
 import type { ProjectRow } from "../projects/types";
 import { statusInfo } from "../status/status";
-import { Button, DangerFilledButton } from "../../shared/ui/Button";
+import { Button } from "../../shared/ui/Button";
 import {
   COMMAND_SNAPSHOTS_DELETE,
   COMMAND_SNAPSHOTS_LIST,
@@ -30,8 +28,9 @@ import {
   SNAPSHOT_TABLE_KEY,
 } from "./consts";
 import { createCommandRun } from "./commandRun";
-import { failed, type Failure } from "../explorer/failure";
+import { failed } from "../explorer/failure";
 import { ChangeSince } from "./ChangeSince";
+import { SnapshotDeleteDialog } from "./SnapshotDeleteDialog";
 import { ListSection, type ListTexts } from "./ListSection";
 import { createProjectList } from "./listSource";
 import { moment, snapshotNumber } from "./moment";
@@ -314,26 +313,6 @@ function CompareTicked(props: {
   );
 }
 
-/** The inline question before snapshots are deleted for good, with the button that does it. */
-function DeleteQuestion(props: {
-  count: number;
-  busy: boolean;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
-  return (
-    <div class={styles.ask} role="group" aria-label={t(I18N_KEYS.SCAN_SNAPSHOTS_DELETE_ASK_TITLE)}>
-      <span>{t(I18N_KEYS.SCAN_SNAPSHOTS_DELETE_ASK, { count: props.count })}</span>
-      <DangerFilledButton small disabled={props.busy} onClick={props.onConfirm}>
-        {t(I18N_KEYS.SCAN_SNAPSHOTS_DELETE_CONFIRM)}
-      </DangerFilledButton>
-      <Button small onClick={props.onCancel}>
-        {t(I18N_KEYS.SCAN_SNAPSHOTS_DELETE_CANCEL)}
-      </Button>
-    </div>
-  );
-}
-
 /** The state of deleting the ticked snapshots: the question, the running call and its failure. */
 function createDeletion(project: number, ticked: () => readonly number[]) {
   const [asking, setAsking] = createSignal(false);
@@ -361,17 +340,6 @@ function deleteOffReason(
     : undefined;
 }
 
-/** The text of a failed delete: the registered code, else a general one. */
-function deleteFailureText(code: ErrorCode | null): string {
-  if (code === null) return t(I18N_KEYS.SCAN_SNAPSHOTS_DELETE_FAILED);
-  return errorText(code);
-}
-
-/** What went wrong with deleting, with its code. */
-function DeleteFailure(props: { failure: Failure }) {
-  return <NoticeBox alert text={deleteFailureText(props.failure.code)} code={props.failure.code} />;
-}
-
 /** The button that deletes the ticked snapshots after a question (ADR 0272). It is off while none
  * is ticked, while the newest one is ticked and while a scan runs. */
 function DeleteTicked(props: {
@@ -392,14 +360,14 @@ function DeleteTicked(props: {
         {t(I18N_KEYS.SCAN_SNAPSHOTS_DELETE)}
       </Button>
       <Show when={deletion.asking() && reason() === undefined}>
-        <DeleteQuestion
+        <SnapshotDeleteDialog
           count={props.ticked.length}
           busy={deletion.busy()}
+          failure={deletion.failure()}
           onConfirm={() => void deletion.run()}
-          onCancel={() => deletion.setAsking(false)}
+          onClose={() => deletion.setAsking(false)}
         />
       </Show>
-      <Show when={deletion.failure()}>{(problem) => <DeleteFailure failure={problem()} />}</Show>
     </>
   );
 }

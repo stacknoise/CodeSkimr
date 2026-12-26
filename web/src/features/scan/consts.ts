@@ -429,6 +429,7 @@ export const RELEASE_MODE = { scan: "scan", adopt: "adopt" } as const;
 export type ReleaseMode = (typeof RELEASE_MODE)[keyof typeof RELEASE_MODE];
 export const RELEASE_DIALOG_TITLE_ID = "release-dialog-title";
 export const RELEASE_DELETE_TITLE_ID = "release-delete-title";
+export const SNAPSHOT_DELETE_TITLE_ID = "snapshot-delete-title";
 export const RELEASE_MODE_GROUP = "release-mode";
 /** The columns of the list of releases and the key their widths are kept under. */
 export const RELEASE_TABLE_KEY = "scan-releases";
