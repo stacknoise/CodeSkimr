@@ -238,17 +238,6 @@ button.toggle:hover {
     font-weight: 500;
 }
 
-.ask {
-    display: flex;
-    align-items: center;
-    gap: var(--space-8);
-    flex-wrap: wrap;
-    padding: var(--space-4) var(--space-12);
-    background: var(--accent-bg);
-    border-radius: var(--radius-panel);
-    font-size: 12.5px;
-}
-
 .since {
     display: flex;
     align-items: center;
