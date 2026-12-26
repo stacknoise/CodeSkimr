@@ -2043,6 +2043,8 @@ export const I18N_KEYS = {
   EXPLORER_NO_TYPES: "explorer-no-types",
   EXPLORER_NO_MEMBERS: "explorer-no-members",
   EXPLORER_LOAD_FAILED: "explorer-load-failed",
+  EXPLORER_LOAD_FAILED_OFFLINE: "explorer-load-failed-offline",
+  EXPLORER_LOAD_FAILED_STATUS: "explorer-load-failed-status",
   EXPLORER_METRIC_LOC: "explorer-metric-loc",
   EXPLORER_METRIC_LOC_TIP: "explorer-metric-loc-tip",
   EXPLORER_METRIC_CC: "explorer-metric-cc",

@@ -58,10 +58,22 @@ function Message(props: {
   return <NoticeBox class={styles.message} {...props} />;
 }
 
+/** Reads the tree of the open project again after a failure. */
+function retryOutline(): void {
+  const project = activeProject();
+  if (project !== null) {
+    void loadOutline(project);
+  }
+}
+
+/** The text of a failure: the text of its code, or, without one, what is known about the reason. */
 function failureText(failure: Failure): string {
-  return failure.code === null
-    ? t(I18N_KEYS.EXPLORER_LOAD_FAILED)
-    : errorText(failure.code as ErrorCode);
+  if (failure.code !== null) {
+    return errorText(failure.code as ErrorCode);
+  }
+  return failure.status === undefined
+    ? t(I18N_KEYS.EXPLORER_LOAD_FAILED_OFFLINE)
+    : t(I18N_KEYS.EXPLORER_LOAD_FAILED_STATUS, { status: failure.status });
 }
 
 /** The note under the filter while the tree has no rows: reading, or nothing to show. */
@@ -266,7 +278,16 @@ export function ExplorerScreen() {
       <Match when={outlineError()}>
         {(failure) => (
           <div class={styles.centered}>
-            <Message text={failureText(failure())} code={failure().code} alert />
+            <NoticeBox
+              class={styles.message}
+              text={failureText(failure())}
+              code={failure().code}
+              alert
+            >
+              <button type="button" onClick={retryOutline}>
+                {t(I18N_KEYS.APP_ERROR_RETRY)}
+              </button>
+            </NoticeBox>
           </div>
         )}
       </Match>
