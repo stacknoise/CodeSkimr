@@ -121,7 +121,10 @@ name = "examples"
 level = "side"
 # The plain names (`metrics`, `refs`, `slots`, `shop`, `counting`, `mapping`) are the packages of
 # the Go and Kotlin test samples in `languages/*/tests`; a layer names namespaces, not folders.
+# `demo`, `geo`, `other`, `core::util` and `OrderPage` are the packages of the Java, C++ and XAML
+# samples in `languages/*/tests` and `crates/adapters/parsing/tests/fixtures`.
 namespaces = [
     "languages", "corpus", "Demo", "Shop", "Counting", "Mapping",
     "com.example", "counting", "mapping", "metrics", "shop", "slots", "refs",
+    "demo", "geo", "other", "core::util", "OrderPage",
 ]
