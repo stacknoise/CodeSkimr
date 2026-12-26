@@ -161,7 +161,7 @@ function Zoomable(props: { model: PictureModel; show: ShowChoice; fitting: numbe
       onPointerCancel={navigation.stop}
     >
       <div
-        class={canvas.stage}
+        class={cx(canvas.stage, navigation.moving() && canvas.moving)}
         style={{
           width: placed().width + PX,
           height: placed().height + PX,

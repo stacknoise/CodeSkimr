@@ -515,7 +515,10 @@ function Canvas(props: { view: View; onView: (view: View) => void; children: JSX
       onPointerUp={navigation.stop}
       onPointerCancel={navigation.stop}
     >
-      <div class={styles.stage} style={{ transform: transformOf(view()) }}>
+      <div
+        class={cx(styles.stage, navigation.moving() && styles.moving)}
+        style={{ transform: transformOf(view()) }}
+      >
         {props.children}
       </div>
     </div>

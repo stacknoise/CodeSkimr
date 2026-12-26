@@ -347,6 +347,9 @@ function Boxes(props: {
   );
 }
 
+/** The class of the stage: while it is moved or zoomed, it is a layer of its own. */
+const stageClass = (moving: boolean): string => cx(styles.stage, moving && styles.moving);
+
 /** The stage that is moved and scaled: bands, edges and boxes. */
 function Stage(props: {
   data: GraphData;
@@ -358,10 +361,11 @@ function Stage(props: {
   weak: boolean;
   isHidden: (kind: string) => boolean;
   critical: (box: LayerBox) => boolean;
+  moving: boolean;
 }) {
   return (
     <div
-      class={styles.stage}
+      class={stageClass(props.moving)}
       style={{
         width: props.data.width + PX,
         height: props.data.height + PX,
@@ -369,22 +373,8 @@ function Stage(props: {
       }}
     >
       <Bands data={props.data} />
-      <Edges
-        data={props.data}
-        selected={props.selected}
-        violationsOnly={props.violationsOnly}
-        weak={props.weak}
-        isHidden={props.isHidden}
-      />
-      <Boxes
-        data={props.data}
-        selected={props.selected}
-        onSelect={props.onSelect}
-        onOpen={props.onOpen}
-        critical={props.critical}
-        violationsOnly={props.violationsOnly}
-        isHidden={props.isHidden}
-      />
+      <Edges {...props} />
+      <Boxes {...props} />
     </div>
   );
 }
@@ -422,7 +412,7 @@ export function GraphCanvas(props: {
       onPointerUp={navigation.stop}
       onPointerCancel={navigation.stop}
     >
-      <Stage {...props} />
+      <Stage {...props} moving={navigation.moving()} />
     </div>
   );
 }
