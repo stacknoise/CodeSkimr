@@ -6,21 +6,8 @@ use codeskimr_domain::{
 };
 
 fn graph(count: usize, edges: &[(usize, usize, u32)]) -> Result<NamespaceGraph, ModelError> {
-    Ok(NamespaceGraph {
-        namespaces: (0..count)
-            .map(|at| {
-                Ok(NamespaceNode {
-                    name: QualifiedName::new(format!("M{at}"))?,
-                    types: 1,
-                    files: 1,
-                })
-            })
-            .collect::<Result<_, ModelError>>()?,
-        edges: edges
-            .iter()
-            .map(|&(from, to, count)| NamespaceEdge { from, to, count })
-            .collect(),
-    })
+    let names: Vec<String> = (0..count).map(|at| format!("M{at}")).collect();
+    named_graph(&names.iter().map(String::as_str).collect::<Vec<_>>(), edges)
 }
 
 fn pairs(edges: &[NamespaceEdge]) -> Vec<(usize, usize)> {
