@@ -67,6 +67,22 @@ describe("the list of the scans of other programs", () => {
     expect(screen.getByText("3.0 s")).toBeInTheDocument();
   });
 
+  it("keeps the plain words for a lost scan of a channel that may run without level 2", async () => {
+    await shownWith([
+      {
+        ...JOB,
+        id: "r6",
+        status: "lost",
+        stage: "persist",
+        done: 1,
+        total: 1,
+        ended_ms: JOB.started_ms + 3000,
+        origin: "mcp",
+      },
+    ]);
+    expect(screen.getByText("ended without a sign of life")).toBeInTheDocument();
+  });
+
   it("starts with the newest scan and sorts by a column when its head is pressed", async () => {
     await shownWith([
       {

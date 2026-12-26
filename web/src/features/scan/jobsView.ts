@@ -8,6 +8,7 @@ import {
   JOB_KIND_SCAN,
   JOB_STATUS,
   JOB_STATUS_TEXT,
+  ORIGIN_TERMINAL,
   ORIGIN_TEXT,
   STAGE_TEXT,
   STAGES,
@@ -27,12 +28,15 @@ export function statusText(status: string): string {
   return key === undefined ? status : t(key);
 }
 
-/** The words for the state of a job. A scan that was lost after its last stage of level 1 had
- * saved the snapshot, so only level 2 is missing, and the words say so. */
+/** The words for the state of a job. A scan of the console that was lost after its last stage of
+ * level 1 had saved the snapshot, so only level 2 is missing, and the words say so. Other
+ * channels do not always run level 2, so they keep the plain words. A lost row ends with its last
+ * heartbeat, so its duration does not include a level 2 that stopped beating. */
 export function stateText(job: JobInfo): string {
   const savedLevel1 =
     job.status === JOB_STATUS.lost &&
     job.kind === JOB_KIND_SCAN &&
+    job.origin === ORIGIN_TERMINAL &&
     job.stage === STEP_STAGE &&
     job.total > 0 &&
     job.done >= job.total;
