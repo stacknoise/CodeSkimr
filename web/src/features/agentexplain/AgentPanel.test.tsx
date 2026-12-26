@@ -19,7 +19,7 @@ describe("AgentPanel", () => {
     const toggle = await screen.findByRole("switch");
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     expect(screen.queryByRole("button", { name: /Copy order/ })).toBeNull();
-    expect(screen.getByText(/5 missing, 2 outdated, 1 current/)).toBeTruthy();
+    expect(screen.getByText(/5 without explanation, 2 outdated, 1 current/)).toBeTruthy();
     fireEvent.click(toggle);
     expect(await screen.findByRole("button", { name: /Copy order/ })).toBeTruthy();
     expect(bodyOf("explain_agents.settings_set")).toEqual({ project: 1, agent_write: "on" });

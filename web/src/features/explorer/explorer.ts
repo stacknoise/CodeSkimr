@@ -329,10 +329,14 @@ async function readSymbol(project: number, id: number): Promise<SymbolInfo | nul
       return null;
     }
     setDetails((previous) => new Map(previous).set(id, info));
-    setSymbolFailure(null);
+    if (selectedType() === id) {
+      setSymbolFailure(null);
+    }
     return info;
   } catch (error) {
-    if (mine === generation) {
+    // Only the selected type has a message of its own: a late failure of a symbol that is not
+    // selected any more (the user went back to the overview) must not replace what is shown.
+    if (mine === generation && selectedType() === id) {
       setSymbolFailure(failed(error));
     }
     return null;
