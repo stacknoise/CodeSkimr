@@ -553,6 +553,26 @@ impl<'a> Context<'a> {
         }
     }
 
+    /// `named` without the symbols that a function or method declares inside its body: a bare name
+    /// that no scope of the occurrence reaches is never one of those, they are seen from inside
+    /// their function only (issue 2149). A member of an unknown receiver may well be one (a method
+    /// of an object written inside a function), so this does not apply to it.
+    fn without_locals(&self, named: &[&'a Symbol]) -> Vec<&'a Symbol> {
+        named
+            .iter()
+            .copied()
+            .filter(|symbol| !self.is_local(symbol))
+            .collect()
+    }
+
+    /// Whether a function, a method or a constructor declares the symbol in its body.
+    fn is_local(&self, symbol: &Symbol) -> bool {
+        symbol
+            .parent
+            .and_then(|parent| self.table.get(parent))
+            .is_some_and(|parent| CALLABLES.contains(&parent.kind))
+    }
+
     /// The members of `root` or, if it has none of that name, of its nearest base type that has.
     fn nearest(&self, root: SymbolId, named: &[&'a Symbol]) -> Vec<&'a Symbol> {
         for id in self.hierarchy.closure(root) {
@@ -640,7 +660,7 @@ impl<'a> Context<'a> {
             return Found::near(vec![*only]);
         }
         Found {
-            symbols: named.to_vec(),
+            symbols: self.without_locals(named),
             global: true,
         }
     }

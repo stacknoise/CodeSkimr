@@ -287,6 +287,26 @@ async fn bad_arguments_come_back_as_a_tool_error_with_code_and_params() {
 }
 
 #[tokio::test]
+async fn an_unknown_argument_names_what_the_server_takes_besides_the_fields_of_the_tool() {
+    let mut client = connected().await;
+    let answer = client
+        .call(
+            5,
+            "tools/call",
+            json!({"name": "search_symbols", "arguments": {"query": "order", "colour": 1}}),
+        )
+        .await;
+    let detail = answer["result"]["structuredContent"]["params"]["detail"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(detail.starts_with("unknown field `colour`"), "{detail}");
+    for name in ["`refresh`", "`detail`", "`fields`"] {
+        assert!(detail.contains(name), "{detail}");
+    }
+}
+
+#[tokio::test]
 async fn an_unknown_tool_is_a_tool_error_too() {
     let mut client = connected().await;
     let answer = client

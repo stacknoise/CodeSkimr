@@ -216,12 +216,25 @@ impl CodeIndex for FakeIndex {
                 hit(6, SymbolKind::Class, "App.Billing.Invoice"),
             ]);
         }
+        if query == "Rate" {
+            return Ok(vec![
+                hit(14, SymbolKind::Class, "App.Rate"),
+                hit(15, SymbolKind::Class, "App.RateCard"),
+                hit(13, SymbolKind::Class, "App.RotateEverything"),
+            ]);
+        }
+        if query == "Dialog" {
+            return Ok(vec![
+                hit(11, SymbolKind::Module, "App.Dialog"),
+                hit(12, SymbolKind::Class, "App.Dialog.Dialog"),
+            ]);
+        }
         if query == "Quote" {
             return Ok(vec![hit(7, SymbolKind::Class, "App.Domain.Quote")]);
         }
         let all = vec![
             hit(1, SymbolKind::Class, "App.Order"),
-            hit(2, SymbolKind::Method, "App.Order.Total"),
+            hit(2, SymbolKind::Method, "App.Order.OrderTotal"),
             hit(3, SymbolKind::Constant, "App.OrderLimit"),
             hit(4, SymbolKind::Class, "App.OrderService"),
         ];
@@ -249,6 +262,11 @@ impl CodeIndex for FakeIndex {
             let mut other = detail();
             other.symbol = symbol_named(7, SymbolKind::Class, "App.Domain.Quote");
             other.symbol.signature = Some("Quote(int count)".to_owned());
+            return Ok(Some(other));
+        }
+        if matches!(key, SymbolKey::Qualified(name) if name.as_str() == "App.Dialog.Dialog") {
+            let mut other = detail();
+            other.symbol = symbol_named(12, SymbolKind::Class, "App.Dialog.Dialog");
             return Ok(Some(other));
         }
         if matches!(key, SymbolKey::Id(id) if id.get() == 10) {

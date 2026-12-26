@@ -1075,7 +1075,7 @@ id = "MCP-202"
 name = "symbol_not_found"
 severity = "error"
 retryable = false
-description = "No symbol with this id or qualified name exists in the newest snapshot."
+description = "No symbol with this id or qualified name exists in the newest snapshot, or a short name fits several symbols (params.candidates lists them)."
 since = "0.1.0"
 
 [[codes]]

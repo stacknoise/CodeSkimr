@@ -343,11 +343,16 @@ impl Tools {
         (args, budget, limit): (&ContextArgs, Budget, usize),
     ) -> Result<HandoutAnswer, McpError> {
         let room = (budget_of(Some(budget.label()))?, limit);
-        self.instructions_of_symbol(
+        let handed = self.instructions_of_symbol(
             found,
             client,
             (room, args.include_unreviewed.unwrap_or_default()),
-        )
+        )?;
+        Ok(if budget == Budget::Short {
+            handed.without_texts()
+        } else {
+            handed
+        })
     }
 
     fn context_annotations(

@@ -622,7 +622,7 @@ impl Tools {
         if matches!(key, SymbolKey::Id(_)) {
             return Err(not_found(Vec::new()));
         }
-        let mut names = self.short_name_matches(scope, text)?;
+        let mut names = without_containers(self.short_name_matches(scope, text)?);
         match names.len() {
             0 => Err(not_found(Vec::new())),
             1 => {
@@ -662,6 +662,22 @@ impl Tools {
         }
         Ok(names)
     }
+}
+
+/// `names` without the ones that hold another of them: a module and the component of the same
+/// name (`ui.Dialog` and `ui.Dialog.Dialog`) are one thing to a caller, the component (issue 2373).
+fn without_containers(names: Vec<QualifiedName>) -> Vec<QualifiedName> {
+    let holds = |outer: &QualifiedName, inner: &QualifiedName| {
+        inner
+            .as_str()
+            .strip_prefix(outer.as_str())
+            .is_some_and(|rest| rest.starts_with(NAME_PART_SEPARATORS))
+    };
+    names
+        .iter()
+        .filter(|name| !names.iter().any(|other| holds(name, other)))
+        .cloned()
+        .collect()
 }
 
 /// The value a label names; `None` if no label was given.

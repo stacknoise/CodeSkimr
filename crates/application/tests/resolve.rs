@@ -1544,6 +1544,30 @@ mod tests {
         assert_eq!(found[0].confidence, Confidence::Certain);
     }
 
+    /// Two functions of different files; the first holds the local function `state`.
+    fn two_components() -> (Table, SymbolId, SymbolId, SymbolId) {
+        let mut table = Table::default();
+        let row = table.add(SymbolKind::Function, "ui.Row", None, 1);
+        let state = table.add(SymbolKind::Function, "ui.Row.state", Some(row), 1);
+        let button = table.add(SymbolKind::Function, "ui.Button", None, 2);
+        (table, row, state, button)
+    }
+
+    #[test]
+    fn a_local_function_is_seen_from_inside_its_function_only() {
+        let (table, row, state, button) = two_components();
+        let inside = resolve(&table, &[occurrence(row, 1, ReferenceKind::Call, "state")]);
+        assert_eq!(targets(&inside), [state]);
+        assert_eq!(inside[0].confidence, Confidence::Certain);
+        // `state()` in another function is that function's own variable, not the local function
+        // of `Row` (issue 2149).
+        let outside = resolve(
+            &table,
+            &[occurrence(button, 2, ReferenceKind::Call, "state")],
+        );
+        assert_eq!(targets(&outside), Vec::<SymbolId>::new());
+    }
+
     #[test]
     fn a_type_use_of_the_own_object_outside_any_type_names_nothing() {
         let mut table = Table::default();

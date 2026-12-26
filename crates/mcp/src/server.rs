@@ -48,20 +48,21 @@ use crate::args::{
     UsagesArgs, VerifyArgs, WriteInstructionArgs,
 };
 use crate::consts::{
-    ANSWER_REFRESH, ARG_PROJECT_FIXED, ARG_REFRESH, EDIT_ARCHITECTURE_PERMISSION, PARAM_PROJECT,
-    READ_TOOL_PERMISSION, REFRESH_MODES, RESOURCE_MIME_TYPE, RESOURCE_TITLE_SEPARATOR,
-    SCAN_TOOL_PERMISSION, SCHEMA_DESCRIPTION, SCHEMA_ENUM, SCHEMA_PROPERTIES, SCHEMA_STRING,
-    SCHEMA_TYPE, SERVER_NAME, SERVER_VERSION, SYNC_EXPLANATIONS_PERMISSION, TEXT_LANGUAGE,
-    TOOL_CHECK_CONVENTIONS, TOOL_CHECK_RULES, TOOL_EDIT_ARCHITECTURE, TOOL_FIND_CONSTANTS,
-    TOOL_FIND_COUPLING, TOOL_FIND_PATH, TOOL_FIND_PATTERNS, TOOL_FIND_REACHABLE,
-    TOOL_FIND_SIMILAR_CODE, TOOL_FIND_SYNTAX_ERRORS, TOOL_FIND_TESTS, TOOL_FIND_UNUSED,
-    TOOL_FIND_USAGES, TOOL_GET_ALERTS, TOOL_GET_ARCHITECTURE, TOOL_GET_BRIDGES, TOOL_GET_CONTEXT,
-    TOOL_GET_DEPENDENCIES, TOOL_GET_DRIFT, TOOL_GET_HOTSPOTS, TOOL_GET_INSTRUCTION,
-    TOOL_GET_INSTRUCTIONS, TOOL_GET_PROJECT, TOOL_GET_REVIEW, TOOL_GET_SYMBOL,
-    TOOL_IMPACT_OF_CHANGE, TOOL_IMPACT_OF_DIFF, TOOL_LIST_ANNOTATIONS, TOOL_LIST_INSTRUCTIONS,
-    TOOL_LIST_SNAPSHOTS, TOOL_PREVIEW_RENAME, TOOL_RESCAN, TOOL_SEARCH_SYMBOLS,
-    TOOL_SYNC_EXPLANATIONS, TOOL_VERIFY_CHANGE, TOOL_WRITE_INSTRUCTION,
-    WRITE_INSTRUCTION_PERMISSION,
+    ANSWER_REFRESH, ARG_DETAIL, ARG_FIELDS, ARG_PROJECT_FIXED, ARG_REFRESH,
+    ARGUMENT_LIST_SEPARATOR, EDIT_ARCHITECTURE_PERMISSION, PARAM_PROJECT, READ_TOOL_PERMISSION,
+    REFRESH_MODES, RESOURCE_MIME_TYPE, RESOURCE_TITLE_SEPARATOR, SCAN_TOOL_PERMISSION,
+    SCHEMA_DESCRIPTION, SCHEMA_ENUM, SCHEMA_PROPERTIES, SCHEMA_STRING, SCHEMA_TYPE,
+    SERVER_ARGUMENTS_NOTE, SERVER_NAME, SERVER_VERSION, SYNC_EXPLANATIONS_PERMISSION,
+    TEXT_LANGUAGE, TOOL_CHECK_CONVENTIONS, TOOL_CHECK_RULES, TOOL_EDIT_ARCHITECTURE,
+    TOOL_FIND_CONSTANTS, TOOL_FIND_COUPLING, TOOL_FIND_PATH, TOOL_FIND_PATTERNS,
+    TOOL_FIND_REACHABLE, TOOL_FIND_SIMILAR_CODE, TOOL_FIND_SYNTAX_ERRORS, TOOL_FIND_TESTS,
+    TOOL_FIND_UNUSED, TOOL_FIND_USAGES, TOOL_GET_ALERTS, TOOL_GET_ARCHITECTURE, TOOL_GET_BRIDGES,
+    TOOL_GET_CONTEXT, TOOL_GET_DEPENDENCIES, TOOL_GET_DRIFT, TOOL_GET_HOTSPOTS,
+    TOOL_GET_INSTRUCTION, TOOL_GET_INSTRUCTIONS, TOOL_GET_PROJECT, TOOL_GET_REVIEW,
+    TOOL_GET_SYMBOL, TOOL_IMPACT_OF_CHANGE, TOOL_IMPACT_OF_DIFF, TOOL_LIST_ANNOTATIONS,
+    TOOL_LIST_INSTRUCTIONS, TOOL_LIST_SNAPSHOTS, TOOL_PREVIEW_RENAME, TOOL_RESCAN,
+    TOOL_SEARCH_SYMBOLS, TOOL_SYNC_EXPLANATIONS, TOOL_VERIFY_CHANGE, TOOL_WRITE_INSTRUCTION,
+    UNKNOWN_FIELD_MARK, WRITE_INSTRUCTION_PERMISSION,
 };
 use crate::drain::Running;
 use crate::error::McpError;
@@ -170,6 +171,32 @@ fn take_refresh(
         Some(other) => return Err(McpError::ArgumentsInvalid(other.to_string())),
     };
     Ok((Some(arguments), mode))
+}
+
+/// `MCP-101` for an unknown argument lists the arguments of the type of the tool; the ones the
+/// server takes out before (`refresh`, `detail`, `fields`) would be missing, so they are added.
+fn naming_server_arguments(name: &str, error: McpError) -> McpError {
+    let McpError::ArgumentsInvalid(detail) = error else {
+        return error;
+    };
+    if !detail.starts_with(UNKNOWN_FIELD_MARK) {
+        return McpError::ArgumentsInvalid(detail);
+    }
+    let mut taken = Vec::new();
+    if takes_refresh(name) {
+        taken.push(ARG_REFRESH);
+    }
+    if shape::takes_shape(name) {
+        taken.extend([ARG_DETAIL, ARG_FIELDS]);
+    }
+    if taken.is_empty() {
+        return McpError::ArgumentsInvalid(detail);
+    }
+    let names: Vec<String> = taken.iter().map(|taken| format!("`{taken}`")).collect();
+    McpError::ArgumentsInvalid(format!(
+        "{detail}{SERVER_ARGUMENTS_NOTE}{}",
+        names.join(ARGUMENT_LIST_SEPARATOR)
+    ))
 }
 
 /// The arguments of a call as the type of the tool.
@@ -555,7 +582,8 @@ impl McpServer {
                 as Box<dyn FnOnce() -> Option<RefreshReport> + '_>
         });
         let input = Input { arguments, refresh };
-        let outcome = Self::invoke(tools, (principal, client), name, input);
+        let outcome = Self::invoke(tools, (principal, client), name, input)
+            .map_err(|error| naming_server_arguments(name, error));
         let outcome = outcome.map(|answer| {
             let answer = if takes_refresh(name) {
                 tools.with_hints(answer)

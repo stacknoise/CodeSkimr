@@ -188,7 +188,7 @@ impl Tools {
             || window.offset > 0
             || found.left_out.len() > window.limit
             || window.clamped;
-        let reliability = self.reliability(scope.project.id, false)?;
+        let reliability = self.reliability(scope.project.id, (false, None))?;
         to_json(&Answer {
             snapshot: scope.info.clone(),
             total: rows.len(),
