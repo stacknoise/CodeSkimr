@@ -27,4 +27,26 @@ describe("useNavigation: moving", () => {
     expect(navigation.moving()).toBe(false);
     dispose();
   });
+
+  it("counts as moving during a drag on the background and rests when it ends", () => {
+    const area = document.createElement("div");
+    area.setPointerCapture = () => undefined;
+    const navigation = createRoot(() =>
+      useNavigation(
+        () => area,
+        () => ({ scale: 1, x: 0, y: 0 }),
+        () => undefined,
+      ),
+    );
+    expect(navigation.moving()).toBe(false);
+    navigation.start({
+      button: 0,
+      target: area,
+      pointerId: 1,
+      preventDefault: () => undefined,
+    } as unknown as PointerEvent);
+    expect(navigation.moving()).toBe(true);
+    navigation.stop();
+    expect(navigation.moving()).toBe(false);
+  });
 });
