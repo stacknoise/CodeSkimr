@@ -25,3 +25,5 @@ Since ADR 0287 every `mod` of a Rust package is a namespace of its own (`pkg`, `
 - A rule `cycles` in a project file reports fewer findings after the update; baselines keep working because only findings can vanish.
 - No migration and no full scan: the cycles are computed on every read.
 - Names joined with `.` (C#, Java, TypeScript) are not touched: a namespace `App` that uses `App.Views` and back stays a ring there, because those namespaces are separate declarations and not one unit.
+- A ring that closes only through the edge between a module and the module it holds (`pkg::a` uses `other`, `other` uses `pkg`, `pkg` uses `pkg::a`) is no longer found, because that edge is left out. This is accepted: `pkg` and `pkg::a` are one unit, so the ring is the pair `pkg::a` and `other` through `pkg`, which stays visible when `other` also uses `pkg::a` or the reverse.
+- C++ names use `::` too, so C++ projects are affected as well. The cycle count of a C++ project is checked after its next scan (follow-up of this ADR).
