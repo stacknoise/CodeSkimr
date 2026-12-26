@@ -373,3 +373,13 @@ fn a_file_without_identity_gets_it_when_it_is_opened() {
         .unwrap();
     assert_eq!(rows, 1);
 }
+
+#[test]
+fn the_count_of_ambiguous_places_is_read_from_the_file_of_the_snapshot() {
+    let store = SqliteStore::open_in_memory(NonZeroU32::new(3).unwrap()).unwrap();
+    let (first, _) = two_scanned(&store);
+    let snapshot = SnapshotId::new(first_snapshot_of(first.id));
+    // The scan has no probable reference, so none of its places is ambiguous; a store that did not
+    // pass the question on would answer `None`.
+    assert_eq!(store.ambiguous_places_of(snapshot).unwrap(), Some(0));
+}
