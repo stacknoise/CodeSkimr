@@ -3,6 +3,7 @@
 #![allow(dead_code, missing_docs)]
 
 pub mod editors;
+pub mod log;
 
 use std::net::SocketAddr;
 use std::sync::Arc;

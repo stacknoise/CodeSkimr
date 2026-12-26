@@ -5,58 +5,8 @@
 
 mod common;
 
-use std::io::Write;
-use std::sync::{Arc, Mutex, PoisonError};
-
+use common::log::capture;
 use common::{Call, owner, start};
-use tracing_subscriber::fmt::MakeWriter;
-
-#[derive(Clone, Default)]
-struct LogBuffer(Arc<Mutex<Vec<u8>>>);
-
-impl Write for LogBuffer {
-    fn write(&mut self, chunk: &[u8]) -> std::io::Result<usize> {
-        self.0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .extend_from_slice(chunk);
-        Ok(chunk.len())
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
-impl<'a> MakeWriter<'a> for LogBuffer {
-    type Writer = Self;
-
-    fn make_writer(&'a self) -> Self::Writer {
-        self.clone()
-    }
-}
-
-/// Installs the one global subscriber of this program and gives back what it writes.
-fn capture() -> LogBuffer {
-    let sink = LogBuffer::default();
-    let subscriber = tracing_subscriber::fmt()
-        .with_writer(sink.clone())
-        .with_max_level(tracing::Level::TRACE)
-        .finish();
-    tracing::subscriber::set_global_default(subscriber).unwrap();
-    sink
-}
-
-/// Everything the log holds so far.
-fn read_log(sink: &LogBuffer) -> String {
-    String::from_utf8(
-        sink.0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone(),
-    )
-    .unwrap()
-}
 
 /// One test for all: the global subscriber can be installed once per program.
 #[tokio::test]
@@ -82,7 +32,7 @@ async fn failed_calls_are_logged_cut_and_turned_away_ones_only_at_debug() {
         .send(&server)
         .await;
     assert!(invalid.status >= 400);
-    let log = read_log(&sink);
+    let log = sink.text();
     assert!(log.contains("/api/v1/commands/no.such_command"), "{log}");
     assert!(log.contains(&missing.code()), "{log}");
     assert!(!log.contains(secret), "{log}");
