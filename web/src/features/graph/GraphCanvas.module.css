@@ -55,15 +55,16 @@
     fill: var(--warn);
     font: 600 var(--font-size-body) var(--font-sans);
     text-anchor: middle;
-    /* The halo in the colour of the canvas keeps the number readable where a line runs behind it. */
+    /* A wide halo in the colour of the bands hides the lines that run behind the number, so it stays readable where it
+     * lies on an arrow. */
     paint-order: stroke;
-    stroke: var(--bg);
-    stroke-width: 4px;
+    stroke: var(--surface);
+    stroke-width: 9px;
     stroke-linejoin: round;
 }
 
 .quiet {
-    fill: var(--muted);
+    fill: var(--ink);
 }
 
 .box {
