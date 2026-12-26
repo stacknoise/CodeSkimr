@@ -787,6 +787,23 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_bare_member_name_in_a_script_of_node_means_no_typescript_member() {
+        let mut table = Table::default();
+        let shape = table.add(SymbolKind::Interface, "web.Shape", None, 1);
+        table.add(SymbolKind::Property, "web.Shape.length", Some(shape), 1);
+        let helper = table.add(SymbolKind::Class, "tools.Rows", None, 2);
+        let own = table.add(SymbolKind::Property, "tools.Rows.length", Some(helper), 2);
+        let caller = table.add(SymbolKind::Function, "tools.run", None, 3);
+        let read = unknown(occurrence(caller, 3, ReferenceKind::Read, "length"));
+        // One family: both properties are candidates, as before.
+        let one = [(1, "ecmascript"), (2, "ecmascript"), (3, "ecmascript")];
+        assert_eq!(targets_in_families(&table, &read, &one).len(), 2);
+        // The script and its helper are files of Node, the interface is TypeScript.
+        let split = [(1, "ecmascript"), (2, "node"), (3, "node")];
+        assert_eq!(targets_in_families(&table, &read, &split), [own]);
+    }
+
     /// The targets of a call of `Close` on a receiver of unknown type from file 3 when the given
     /// files are examples; the interfaces of file 1 and 2 each have such a method.
     fn close_targets_with_examples(examples: &[u64]) -> Vec<SymbolId> {
