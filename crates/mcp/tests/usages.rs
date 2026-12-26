@@ -150,6 +150,7 @@ fn impact_is_read_in_pages_with_next_offset() {
         .unwrap();
     let next = first["next_offset"].as_u64();
     assert_eq!(next, Some(1));
+    assert_eq!(first["probable_end"].as_u64(), Some(0));
     let args = ImpactArgs {
         offset: Some(1),
         ..impact("1", Some(1))

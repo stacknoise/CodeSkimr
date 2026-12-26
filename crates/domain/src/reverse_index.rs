@@ -128,7 +128,7 @@ impl ReverseIndex {
             if reference.from == reference.to {
                 continue;
             }
-            let certain = reference.verified || !reference.confidence.is_probable();
+            let certain = is_sure(reference);
             let from_test = reference.kind == ReferenceKind::Test || is_test(reference.from);
             tallies
                 .entry(reference.to)
@@ -167,9 +167,7 @@ impl ReverseIndex {
         certain_only: bool,
     ) -> impl Iterator<Item = SymbolId> + '_ {
         self.neighbours(symbol, Direction::Outgoing)
-            .filter(move |reference| {
-                !certain_only || reference.verified || !reference.confidence.is_probable()
-            })
+            .filter(move |reference| !certain_only || is_sure(reference))
             .map(|reference| reference.to)
     }
 
@@ -181,7 +179,7 @@ impl ReverseIndex {
     #[must_use]
     pub fn usages(&self, query: &UsageQuery) -> Vec<Usage> {
         let mut found = Vec::new();
-        self.walk(query, |usage, _| found.push(usage));
+        self.walk(query, false, |usage, _| found.push(usage));
         if self.any_verified {
             found.sort_by_key(|usage| !usage.reference.verified);
         }
@@ -194,19 +192,33 @@ impl ReverseIndex {
     /// it in the nearest step.
     #[must_use]
     pub fn reached(&self, query: &UsageQuery) -> Vec<Reached> {
+        self.reached_by(query, false).reached
+    }
+
+    /// [`Self::reached`] for an impact analysis (ADR 0300): the walk goes on from a symbol only
+    /// if the reference that reached it is sure (certain or verified by level 2). A symbol that
+    /// only a probable reference reached is still listed, at its step, but nothing is looked up
+    /// behind it; `probable_end` counts them, so a caller sees that more may follow.
+    #[must_use]
+    pub fn reached_sure(&self, query: &UsageQuery) -> Impact {
+        self.reached_by(query, true)
+    }
+
+    fn reached_by(&self, query: &UsageQuery, sure_only: bool) -> Impact {
         let mut found = Vec::new();
-        if !self.any_verified {
-            self.walk(query, |_, reached| found.extend(reached));
-            return found;
-        }
         let mut usages = Vec::new();
-        self.walk(query, |usage, reached| {
+        let probable_end = self.walk(query, sure_only, |usage, reached| {
             usages.push(usage);
             found.extend(reached);
         });
-        mark_verified(query, &usages, &mut found);
-        found.sort_by_key(|reached| !reached.verified);
-        found
+        if self.any_verified {
+            mark_verified(query, &usages, &mut found);
+            found.sort_by_key(|reached| !reached.verified);
+        }
+        Impact {
+            reached: found,
+            probable_end,
+        }
     }
 
     fn neighbours(
@@ -225,16 +237,18 @@ impl ReverseIndex {
     }
 
     /// One step of a walk: the references of every symbol in `frontier`. Returns the symbols that
-    /// were reached for the first time.
+    /// were reached for the first time and are walked on from, and how many were reached for the
+    /// first time but are not (only with `sure_only`: a probable reference reached them).
     fn step(
         &self,
         step: Step<'_>,
         frontier: &[SymbolId],
         seen: &mut HashSet<SymbolId>,
         visit: &mut impl FnMut(Usage, Option<Reached>),
-    ) -> Vec<SymbolId> {
-        let Step { query, depth } = step;
-        let mut next = Vec::new();
+    ) -> Stepped {
+        let Step { query, depth, .. } = step;
+        let mut fresh = Vec::new();
+        let mut sure = HashSet::new();
         let candidates = frontier
             .iter()
             .flat_map(|&symbol| self.neighbours(symbol, query.direction))
@@ -247,23 +261,75 @@ impl ReverseIndex {
                 verified: false,
             });
             if reached.is_some() {
-                next.push(far);
+                fresh.push(far);
+            }
+            if is_sure(&reference) {
+                sure.insert(far);
             }
             visit(Usage { depth, reference }, reached);
         }
-        next
-    }
-
-    fn walk(&self, query: &UsageQuery, mut visit: impl FnMut(Usage, Option<Reached>)) {
-        let mut seen = HashSet::from([query.symbol]);
-        let mut frontier = vec![query.symbol];
-        for depth in 1..=query.depth {
-            frontier = self.step(Step { query, depth }, &frontier, &mut seen, &mut visit);
-            if frontier.is_empty() {
-                return;
-            }
+        if !step.sure_only {
+            return Stepped {
+                next: fresh,
+                stopped: 0,
+            };
+        }
+        let (next, ended): (Vec<SymbolId>, Vec<SymbolId>) =
+            fresh.into_iter().partition(|symbol| sure.contains(symbol));
+        Stepped {
+            next,
+            stopped: ended.len(),
         }
     }
+
+    /// Walks the steps of `query`; returns how many symbols a `sure_only` walk did not go on from.
+    fn walk(
+        &self,
+        query: &UsageQuery,
+        sure_only: bool,
+        mut visit: impl FnMut(Usage, Option<Reached>),
+    ) -> usize {
+        let mut seen = HashSet::from([query.symbol]);
+        let mut frontier = vec![query.symbol];
+        let mut stopped = 0;
+        for depth in 1..=query.depth {
+            let step = Step {
+                query,
+                depth,
+                sure_only,
+            };
+            let done = self.step(step, &frontier, &mut seen, &mut visit);
+            stopped += done.stopped;
+            frontier = done.next;
+            if frontier.is_empty() {
+                break;
+            }
+        }
+        stopped
+    }
+}
+
+/// What one step of a walk found.
+struct Stepped {
+    /// Symbols reached for the first time that the next step starts from.
+    next: Vec<SymbolId>,
+    /// Symbols reached for the first time that the walk does not go on from.
+    stopped: usize,
+}
+
+/// The symbols an impact analysis reaches (ADR 0300).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Impact {
+    /// The symbols, verified ones first and then nearest first.
+    pub reached: Vec<Reached>,
+    /// How many of them the walk did not go on from, because only a probable reference reached
+    /// them. Zero for a walk that follows every reference.
+    pub probable_end: usize,
+}
+
+/// Whether a reference is certain by its resolution or verified by level 2.
+fn is_sure(reference: &Reference) -> bool {
+    reference.verified || !reference.confidence.is_probable()
 }
 
 /// The question and the number of the step a walk is in.
@@ -271,6 +337,8 @@ impl ReverseIndex {
 struct Step<'a> {
     query: &'a UsageQuery,
     depth: u32,
+    /// Whether the walk goes on only from symbols that a sure reference reached (ADR 0300).
+    sure_only: bool,
 }
 
 /// The end of a reference that lies away from the start of the step.

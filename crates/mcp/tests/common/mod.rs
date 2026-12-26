@@ -781,6 +781,7 @@ impl UsageIndex for FakeUsages {
         Ok(ImpactPage {
             total,
             symbols: all.into_iter().take(limit as usize).collect(),
+            probable_end: 0,
         })
     }
 

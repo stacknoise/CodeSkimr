@@ -3,8 +3,8 @@
 #[cfg(test)]
 mod tests {
     use codeskimr_domain::{
-        Confidence, Direction, FileId, Position, Reached, Reference, ReferenceId, ReferenceKind,
-        ReverseIndex, Span, SymbolId, UsageQuery,
+        Confidence, Direction, FileId, Impact, Position, Reached, Reference, ReferenceId,
+        ReferenceKind, ReverseIndex, Span, SymbolId, UsageQuery,
     };
 
     fn reference(id: u64, from: u64, to: u64, kind: ReferenceKind) -> Reference {
@@ -103,6 +103,48 @@ mod tests {
             .map(|Reached { symbol, depth, .. }| (symbol.get(), *depth))
             .collect();
         assert_eq!(ordered, [(1, 1), (3, 1), (4, 2)]);
+    }
+
+    fn probable(id: u64, from: u64, to: u64) -> Reference {
+        Reference {
+            confidence: Confidence::Probable,
+            ..call(id, from, to)
+        }
+    }
+
+    fn reached_ids(impact: &Impact) -> Vec<(u64, u32)> {
+        impact
+            .reached
+            .iter()
+            .map(|Reached { symbol, depth, .. }| (symbol.get(), *depth))
+            .collect()
+    }
+
+    #[test]
+    fn a_sure_walk_does_not_go_on_from_a_symbol_that_a_probable_reference_reached() {
+        let index = ReverseIndex::new([call(10, 1, 2), probable(11, 3, 2), call(12, 4, 3)]);
+        let impact = index.reached_sure(&query(2, Direction::Incoming, 5));
+        assert_eq!(reached_ids(&impact), [(1, 1), (3, 1)]);
+        assert_eq!(impact.probable_end, 1);
+        let all = index.reached(&query(2, Direction::Incoming, 5));
+        assert_eq!(all.len(), 3);
+    }
+
+    #[test]
+    fn a_symbol_that_a_sure_reference_also_reached_in_the_same_step_is_followed() {
+        let index = ReverseIndex::new([probable(10, 3, 2), call(11, 3, 2), call(12, 4, 3)]);
+        let impact = index.reached_sure(&query(2, Direction::Incoming, 5));
+        assert_eq!(reached_ids(&impact), [(3, 1), (4, 2)]);
+        assert_eq!(impact.probable_end, 0);
+    }
+
+    #[test]
+    fn a_sure_walk_over_sure_references_equals_the_full_walk() {
+        let index = chain();
+        let question = query(3, Direction::Incoming, 5);
+        let impact = index.reached_sure(&question);
+        assert_eq!(impact.reached, index.reached(&question));
+        assert_eq!(impact.probable_end, 0);
     }
 
     #[test]

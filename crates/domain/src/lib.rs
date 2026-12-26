@@ -163,7 +163,7 @@ pub use reference::{Confidence, Reference, ReferenceId, ReferenceKind};
 pub use release::{Release, ReleaseName, ReleaseNote};
 pub use remote::normalised_remote;
 pub use report::{Level2Stage, OutcomeKind, ScanLevel, SkipReason};
-pub use reverse_index::{Direction, Reached, ReverseIndex, Usage, UsageQuery};
+pub use reverse_index::{Direction, Impact, Reached, ReverseIndex, Usage, UsageQuery};
 pub use review::{
     Freshness, ItemState, ItemTarget, Progress, Review, ReviewId, ReviewItem, ReviewName,
     ReviewNote, ReviewScope, Seen, progress,

@@ -67,9 +67,13 @@ impl ProjectDb {
         };
         let raw = column_int(snapshot.get())?;
         let index = self.walked(snapshot, &query)?;
-        let (total, symbols) =
+        let (total, symbols, probable_end) =
             self.read_apart(|conn| answers::impact(conn, raw, (&index, &query), limit as usize))?;
-        Ok(ImpactPage { total, symbols })
+        Ok(ImpactPage {
+            total,
+            symbols,
+            probable_end,
+        })
     }
 
     /// The references a walk of `query` touches: those of a kept walk that covers it, or read now
