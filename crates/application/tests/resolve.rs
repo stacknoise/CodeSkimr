@@ -1580,4 +1580,67 @@ mod tests {
             (id, Confidence::Certain)
         );
     }
+
+    /// A package `shop_codes` with the declarations `errors::ErrorCode` and `Plain` and a file of
+    /// another package that imports from it; the names are those of Rust (ADR 0287).
+    fn package_import(
+        names: &[&str],
+        imported: &str,
+        root: &str,
+    ) -> (Vec<Reference>, Vec<SymbolId>) {
+        let mut table = Table::default();
+        let caller = table.add(SymbolKind::Function, "shop_app::run", None, 2);
+        let mut declared = Vec::new();
+        for (file, qualified) in (3..).zip(names) {
+            let id = table.add(SymbolKind::Struct, qualified, None, file);
+            if let Some(symbol) = table.symbols.last_mut() {
+                symbol.name =
+                    SymbolName::new(qualified.rsplit("::").next().expect("name")).expect("name");
+            }
+            declared.push(id);
+        }
+        let mut used = occurrence(caller, 2, ReferenceKind::Import, imported);
+        used.receiver = Some(Receiver::Root(QualifiedName::new(root).expect("root")));
+        let reach = Reach {
+            package_names: HashSet::from(["shop_codes".to_owned(), "shop_app".to_owned()]),
+            ..Reach::default()
+        };
+        let resolved = ScopedResolver::default()
+            .resolve(
+                &table.symbols,
+                &[used],
+                &reach,
+                (&IdSequence::starting_at(1000), &CancelToken::new()),
+            )
+            .expect("resolves");
+        (resolved.references, declared)
+    }
+
+    #[test]
+    fn an_import_of_a_package_names_the_declaration_in_any_module_of_it() {
+        let (found, declared) = package_import(
+            &["shop_codes::errors::ErrorCode"],
+            "ErrorCode",
+            "shop_codes",
+        );
+        assert_eq!(targets(&found), declared);
+        assert_eq!(found[0].confidence, Confidence::Certain);
+    }
+
+    #[test]
+    fn an_import_that_two_declarations_of_the_package_bear_stays_unresolved() {
+        let (found, _) = package_import(
+            &["shop_codes::errors::Error", "shop_codes::io::Error"],
+            "Error",
+            "shop_codes",
+        );
+        assert_eq!(found.len(), 0);
+    }
+
+    #[test]
+    fn an_import_never_names_a_declaration_of_another_package() {
+        let (found, _) =
+            package_import(&["shop_codes::errors::ErrorCode"], "ErrorCode", "shop_app");
+        assert_eq!(found.len(), 0);
+    }
 }

@@ -1,6 +1,6 @@
 # 0297 – Rust imports of a package of the workspace resolve to the symbol
 
-Status: proposed (waits for the decision of Anton)
+Status: accepted (Anton, 2026-12-26, by card; merge only if the accuracy of the Rust usages does not get worse)
 
 ## Context
 

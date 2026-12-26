@@ -83,6 +83,11 @@ impl<'a> Context<'a> {
         }
     }
 
+    /// Whether `name` is the name of a package of the project.
+    pub(super) fn is_package(&self, name: &str) -> bool {
+        self.package_names.contains(name)
+    }
+
     /// Whether a name written in `from` may mean a symbol declared in `to`: both files are of one
     /// language family (or one has none) and the package of `to` is one that the package of `from`
     /// may use (or one of them has no package).

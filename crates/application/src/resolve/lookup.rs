@@ -7,7 +7,7 @@ use codeskimr_domain::{
     CallForm, Confidence, FileId, QualifiedName, ReferenceKind, Symbol, SymbolId, SymbolKind,
 };
 
-use super::consts::NAME_JOINER;
+use super::consts::{NAME_JOINER, PACKAGE_PATH_SEPARATOR};
 use super::context::Context;
 use super::generics::may_be_type_parameter;
 use super::kinds::{
@@ -263,21 +263,66 @@ impl<'a> Context<'a> {
                 .is_some_and(|parent| is_type(parent.kind))
     }
 
-    /// An import: the name is a qualified name.
+    /// An import: the name is a qualified name; if it is none, an import of a package of the
+    /// workspace is looked up by the package and the last name (ADR 0297).
     fn exact(&self, occurrence: &PendingReference) -> Vec<Hit> {
-        self.table
+        let found: Vec<&Symbol> = self
+            .table
             .qualified(occurrence.target.as_str())
             .iter()
-            .filter(|symbol| {
-                fits(occurrence.kind, symbol.kind)
-                    && self.is_reachable(occurrence.file, symbol.file)
-            })
+            .copied()
+            .filter(|symbol| self.is_imported_by(occurrence, symbol))
+            .collect();
+        let found = if found.is_empty() {
+            self.in_package(occurrence)
+        } else {
+            found
+        };
+        found
+            .into_iter()
             .map(|symbol| Hit {
                 to: symbol.id,
                 kind: reported(occurrence.kind, symbol.kind),
                 confidence: Confidence::Certain,
             })
             .collect()
+    }
+
+    /// Whether the import may name `symbol`: the kind fits and the file may see the symbol.
+    fn is_imported_by(&self, occurrence: &PendingReference, symbol: &Symbol) -> bool {
+        fits(occurrence.kind, symbol.kind) && self.is_reachable(occurrence.file, symbol.file)
+    }
+
+    /// The symbol that an import of a package of the workspace names (ADR 0297): the one
+    /// declaration of the last name inside the package, whatever module it is declared in, so a
+    /// re-export in the root of the package needs no rule. Nothing if there are several
+    /// declarations of the name (the import stays a dependency on the package), or if the name is
+    /// a member.
+    fn in_package(&self, occurrence: &PendingReference) -> Vec<&'a Symbol> {
+        let Some(Receiver::Root(root)) = &occurrence.receiver else {
+            return Vec::new();
+        };
+        if !self.is_package(root.as_str()) {
+            return Vec::new();
+        }
+        let inside = format!("{}{}", root.as_str(), PACKAGE_PATH_SEPARATOR);
+        let found: Vec<&'a Symbol> = self
+            .table
+            .named(occurrence.target.as_str())
+            .iter()
+            .copied()
+            .filter(|symbol| {
+                symbol.qualified_name.as_str().starts_with(&inside)
+                    && !self.is_member(symbol)
+                    && self.is_imported_by(occurrence, symbol)
+            })
+            .collect();
+        let one_name = found.first().is_some_and(|first| {
+            found
+                .iter()
+                .all(|s| s.qualified_name == first.qualified_name)
+        });
+        if one_name { found } else { Vec::new() }
     }
 
     /// The symbols of that name and one of the kinds that a name written in `from` can reach.
