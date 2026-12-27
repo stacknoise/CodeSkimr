@@ -462,4 +462,10 @@ impl InstructionStore for ProjectDb {
     fn list_proposals(&self, _project: ProjectId) -> Result<Vec<Proposal>, CodedError> {
         self.read(list_proposals).map_err(CodedError::from)
     }
+
+    fn count_waiting(&self, _project: ProjectId) -> Result<u32, CodedError> {
+        let proposed = InstructionStatus::Proposed.label();
+        self.read(|conn| count(conn, sql::PROPOSAL_COUNT, &[&proposed]))
+            .map_err(CodedError::from)
+    }
 }
