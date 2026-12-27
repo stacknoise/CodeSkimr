@@ -21,6 +21,7 @@ export const TICKET_COLUMN = {
   ticket: "ticket",
   commits: "commits",
   files: "files",
+  symbols: "symbols",
   last: "last",
   authors: "authors",
 } as const;
@@ -30,6 +31,7 @@ export const TICKET_COLUMNS = [
   { id: TICKET_COLUMN.ticket, label: I18N_KEYS.TICKETS_COL_TICKET },
   { id: TICKET_COLUMN.commits, label: I18N_KEYS.TICKETS_COL_COMMITS, number: true },
   { id: TICKET_COLUMN.files, label: I18N_KEYS.TICKETS_COL_FILES, number: true },
+  { id: TICKET_COLUMN.symbols, label: I18N_KEYS.TICKETS_COL_SYMBOLS, number: true },
   { id: TICKET_COLUMN.last, label: I18N_KEYS.TICKETS_COL_LAST, number: true },
   { id: TICKET_COLUMN.authors, label: I18N_KEYS.TICKETS_COL_AUTHORS, number: true },
 ] as const;

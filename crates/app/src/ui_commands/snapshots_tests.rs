@@ -407,6 +407,52 @@ fn a_project_without_a_scan_has_no_symbols_of_a_ticket_and_says_so() {
     assert_eq!(on["symbols"].as_array().map(Vec::len), Some(0));
 }
 
+#[test]
+fn the_list_of_tickets_counts_the_symbols_like_the_list_of_one_ticket() {
+    use codeskimr_domain::{ChangedLines, GitFileChange};
+
+    let fixture = Fixture::installed(None);
+    let id = fixture.scanned();
+    let change = GitFileChange {
+        path: "Calculator.cs".to_owned(),
+        added: 1,
+        removed: 1,
+        ranges: vec![ChangedLines::new(5, 5).unwrap()],
+    };
+    with_commit_of(&fixture, id, change);
+    let list = fixture
+        .call("git_history.tickets", json!({ "project": id }))
+        .unwrap();
+    let one = fixture
+        .call(
+            "git_history.ticket_symbols",
+            json!({ "project": id, "ticket": "#5" }),
+        )
+        .unwrap();
+    assert_eq!(list["tickets"][0]["ticket"], "#5");
+    assert_eq!(list["tickets"][0]["symbols"], symbol_names(&one).len());
+}
+
+#[test]
+fn a_ticket_of_a_project_without_a_scan_has_no_symbol_count() {
+    use codeskimr_domain::{ChangedLines, GitFileChange};
+
+    let fixture = Fixture::installed(None);
+    let id = 7;
+    fixture.registered(id);
+    let change = GitFileChange {
+        path: "Calculator.cs".to_owned(),
+        added: 1,
+        removed: 0,
+        ranges: vec![ChangedLines::new(5, 5).unwrap()],
+    };
+    with_commit_of(&fixture, id, change);
+    let list = fixture
+        .call("git_history.tickets", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(list["tickets"][0]["symbols"], serde_json::Value::Null);
+}
+
 /// The names of the symbols in an answer of `git_history.ticket_symbols`.
 fn symbol_names(answer: &serde_json::Value) -> Vec<&str> {
     answer["symbols"]

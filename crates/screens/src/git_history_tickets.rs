@@ -20,10 +20,11 @@ use serde::{Deserialize, Serialize};
 use crate::consts::{
     GIT_HISTORY_TICKET, GIT_HISTORY_TICKET_DESCRIPTION, GIT_HISTORY_TICKET_TITLE,
     GIT_HISTORY_TICKETS, GIT_HISTORY_TICKETS_DESCRIPTION, GIT_HISTORY_TICKETS_TITLE,
-    GIT_TICKET_BUILT_IN_PATTERNS, GIT_TICKET_MAX_CHARS,
+    GIT_TICKET_BUILT_IN_PATTERNS, GIT_TICKET_COUNTED_MAX, GIT_TICKET_MAX_CHARS,
 };
 use crate::diff_descriptor;
 use crate::git_history_file::{limit_of, readable_project};
+use crate::git_history_ticket_symbols::{FileSymbols, symbol_count};
 use crate::ports::GitHistoryPorts;
 
 /// The input of `git_history.tickets`.
@@ -57,6 +58,10 @@ pub struct GitTicketRow {
     pub authors: Option<u64>,
     /// The subject of the oldest of them, which is what the ticket is called here.
     pub title: String,
+    /// How many symbols of the newest scan their changed lines touch (the same match as
+    /// `git_history.ticket_symbols`); `null` for a ticket beyond the first
+    /// `GIT_TICKET_COUNTED_MAX` of the list and when there is no scan.
+    pub symbols: Option<u32>,
 }
 
 /// The answer of `git_history.tickets`.
@@ -133,6 +138,7 @@ fn row_of(found: StoredTicket, shows_authors: bool) -> GitTicketRow {
         files: found.files,
         authors: shows_authors.then_some(found.authors),
         title: found.title,
+        symbols: None,
     }
 }
 
@@ -195,6 +201,22 @@ pub struct GitHistoryTickets {
     pub(super) ports: Arc<GitHistoryPorts>,
 }
 
+impl GitHistoryTickets {
+    /// Fills the symbol counts of the first tickets of the list. A file that several tickets
+    /// changed is read once.
+    fn count_symbols(
+        &self,
+        project: ProjectId,
+        tickets: &mut [GitTicketRow],
+    ) -> Result<(), CodedError> {
+        let mut cache = FileSymbols::new();
+        for row in tickets.iter_mut().take(GIT_TICKET_COUNTED_MAX) {
+            row.symbols = symbol_count(&self.ports, project, &row.ticket, &mut cache)?;
+        }
+        Ok(())
+    }
+}
+
 impl Command for GitHistoryTickets {
     type Input = GitTicketsInput;
     type Output = GitTicketsAnswer;
@@ -228,12 +250,14 @@ impl Command for GitHistoryTickets {
             Some(_) => u64::default(),
             None => store.git_commits_without_ticket(project)?,
         };
+        let mut tickets: Vec<GitTicketRow> = found
+            .into_iter()
+            .map(|ticket| row_of(ticket, shows_authors))
+            .collect();
+        self.count_symbols(project, &mut tickets)?;
         Ok(GitTicketsAnswer {
             enabled: true,
-            tickets: found
-                .into_iter()
-                .map(|ticket| row_of(ticket, shows_authors))
-                .collect(),
+            tickets,
             without_ticket,
             patterns: pattern_labels(store.git_ticket_settings(project)?),
         })
