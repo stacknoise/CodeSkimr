@@ -31,7 +31,7 @@ use crate::consts::{
     MAX_HISTORY_COMMITS, MAX_HISTORY_MS, MAX_HISTORY_SUBJECT_READ_CHARS, MAX_TREE_OBJECT_BYTES,
 };
 use crate::history_diff::{DiffBudget, file_change};
-use crate::refs::{clean_text as clean, open, readable};
+use crate::refs::{clean_cut, clean_text as clean, open, readable};
 
 /// How a reading of the history ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -142,7 +142,7 @@ fn read_commit(repository: &Repository, id: ObjectId) -> Option<Step> {
         committed,
         author_email,
         author_name,
-        subject: clean(&subject.to_str_lossy(), MAX_HISTORY_SUBJECT_READ_CHARS),
+        subject: clean_cut(&subject.to_str_lossy(), MAX_HISTORY_SUBJECT_READ_CHARS),
         files,
     };
     Some(Step {
@@ -209,6 +209,7 @@ fn changed_files(repository: &Repository, commit: &gix::Commit<'_>) -> Option<Ve
 mod tests {
     use super::*;
     use crate::consts::{MAX_DIFF_BLOB_BYTES, MAX_DIFF_COMMIT_BYTES};
+    use crate::pack_tests::add_pack_bomb;
     use crate::testing_git::git;
 
     fn init() -> tempfile::TempDir {
@@ -264,6 +265,19 @@ mod tests {
         );
         assert_eq!(commits[1].author_email, "ada@example.com");
         assert_eq!(commits[1].author_name, "Ada Lovelace");
+    }
+
+    #[test]
+    fn a_head_commit_with_a_huge_base_and_a_tiny_delta_is_not_inflated_and_nothing_is_read() {
+        let dir = init();
+        commit_file(dir.path(), "a.txt", "an ordinary commit");
+        let bomb = add_pack_bomb(dir.path(), 40 * 1024 * 1024);
+        git(dir.path(), &["update-ref", "refs/heads/main", &bomb]);
+        let (commits, end) = read_all(dir.path(), 0, WIDE);
+        // `gix` cannot name the commit `HEAD` points at without decoding it, so the repository is
+        // refused as a whole: nothing is read
+        assert!(commits.is_empty(), "the commit was read");
+        assert_eq!(end, None);
     }
 
     #[test]
