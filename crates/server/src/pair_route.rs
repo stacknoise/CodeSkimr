@@ -33,7 +33,8 @@ use crate::state::AppState;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct PairRequest {
-    code: String,
+    #[serde(deserialize_with = "deserialize_code")]
+    code: Zeroizing<String>,
     name: String,
     kind: String,
 }
@@ -53,6 +54,12 @@ fn serialize_key<S: serde::Serializer>(
     serializer: S,
 ) -> Result<S::Ok, S::Error> {
     serializer.serialize_str(key)
+}
+
+fn deserialize_code<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Zeroizing<String>, D::Error> {
+    String::deserialize(deserializer).map(Zeroizing::new)
 }
 
 impl PairRequest {

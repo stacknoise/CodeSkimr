@@ -112,15 +112,21 @@ impl std::fmt::Debug for Paired {
     }
 }
 
-/// An editor that asks to be paired, with name and kind already checked.
-#[derive(Debug)]
+/// An editor that asks to be paired, with name and kind already checked. The code is wiped from
+/// memory when this is dropped, and the `Debug` text does not show it.
 pub struct Pairing {
     /// The code the owner read in the app.
-    pub code: String,
+    pub code: Zeroizing<String>,
     /// The name of the editor, 1 to 64 printable characters.
     pub name: String,
     /// Which editor it is.
     pub kind: EditorKind,
+}
+
+impl std::fmt::Debug for Pairing {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct(stringify!(Pairing)).finish_non_exhaustive()
+    }
 }
 
 /// The desk of the pairing.

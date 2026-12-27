@@ -475,7 +475,7 @@ async fn a_storage_failure_after_the_right_code_keeps_the_code_valid() {
 }
 
 #[tokio::test]
-async fn a_code_that_was_replaced_or_has_expired_is_not_put_back_after_a_failure() {
+async fn an_expired_code_is_refused_and_a_fresh_one_works_after_a_storage_failure() {
     let editors = start().await;
     let old = new_code(&editors);
     editors.store.fail_add.store(true, Ordering::SeqCst);
@@ -497,7 +497,7 @@ async fn a_slow_write_of_the_pairing_state_does_not_hold_up_other_attempts() {
         let desk = editors.desk.clone();
         std::thread::spawn(move || {
             let _ = desk.pair(codeskimr_server::Pairing {
-                code: "22222222".to_owned(),
+                code: zeroize::Zeroizing::new("22222222".to_owned()),
                 name: "laptop".to_owned(),
                 kind: codeskimr_application::ports::EditorKind::VsCode,
             });
@@ -524,7 +524,7 @@ async fn the_debug_text_of_a_code_and_a_key_shows_neither() {
     let paired = editors
         .desk
         .pair(codeskimr_server::Pairing {
-            code: code.clone(),
+            code: zeroize::Zeroizing::new(code.clone()),
             name: "laptop".to_owned(),
             kind: codeskimr_application::ports::EditorKind::VsCode,
         })
@@ -533,4 +533,14 @@ async fn the_debug_text_of_a_code_and_a_key_shows_neither() {
     let text = format!("{started:?} {paired:?}");
     assert!(!text.contains(&code) && !text.contains(&key), "{text}");
     assert!(text.contains("Started") && text.contains("Paired"));
+    let request = codeskimr_server::Pairing {
+        code: zeroize::Zeroizing::new(code.clone()),
+        name: "laptop".to_owned(),
+        kind: codeskimr_application::ports::EditorKind::VsCode,
+    };
+    let shown = format!("{request:?}");
+    assert!(
+        !shown.contains(&code) && shown.contains("Pairing"),
+        "{shown}"
+    );
 }

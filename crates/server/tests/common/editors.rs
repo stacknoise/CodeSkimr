@@ -419,7 +419,7 @@ pub fn paired_key(editors: &Editors) -> String {
     editors
         .desk
         .pair(codeskimr_server::Pairing {
-            code,
+            code: zeroize::Zeroizing::new(code),
             name: "laptop".to_owned(),
             kind: codeskimr_application::ports::EditorKind::VsCode,
         })
