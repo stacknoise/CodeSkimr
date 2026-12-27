@@ -623,6 +623,21 @@ pub const DRAIN_POLL_MS: u64 = 25;
 /// that hangs must not keep the process alive for ever.
 pub const DRAIN_MAX_MS: u64 = 600_000;
 
+/// How long a request that the input announced waits for its handler to start counting, in
+/// milliseconds (issue 2130). A request that never reaches a handler, such as one with
+/// invalid parameters, must not hold the end of the input.
+pub const DRAIN_CLAIM_GRACE_MS: u64 = 2_000;
+
+/// The longest line of the input that is read for its method, in bytes. A longer line is passed on
+/// without being counted at its arrival; its handler counts it as before.
+pub const DRAIN_LINE_MAX: usize = 1_048_576;
+
+/// The byte that ends a line of the input.
+pub const LINE_END_BYTE: u8 = b'\n';
+
+/// The methods whose handlers count as running calls.
+pub const DRAIN_COUNTED_METHODS: [&str; 2] = ["tools/call", "resources/read"];
+
 /// The parameter of `MCP-202` that lists the symbols a short name could mean.
 pub const PARAM_CANDIDATES: &str = "candidates";
 /// How many of the best hits a search looks at when it filters by kind or path: the filter keeps
