@@ -135,6 +135,14 @@ pub const SIGNATURE_CAPTURE: &str = "signature";
 pub const RESULT_MARKS: [char; 2] = ['*', '&'];
 /// The one character besides letters and digits that a plain type name may hold (ADR 0231).
 pub const IDENTIFIER_JOINER: char = '_';
+/// Opens the type arguments of a type name.
+pub const TYPE_ARGUMENTS_OPEN: char = '<';
+/// Closes the type arguments of a type name.
+pub const TYPE_ARGUMENTS_CLOSE: char = '>';
+/// Starts a lifetime in a reference type.
+pub const LIFETIME_MARK: char = '\'';
+/// The keyword of a mutable reference type.
+pub const MUT_WORD: &str = "mut";
 /// Capture of the node that names the type a callable returns (ADR 0231).
 pub const RETURN_TYPE_CAPTURE: &str = "return_type";
 /// Capture of the node whose end closes the scope of a declaration that does not enclose its
