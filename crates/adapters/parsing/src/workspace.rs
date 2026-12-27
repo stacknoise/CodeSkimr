@@ -112,6 +112,7 @@ fn package(
         folder: folder.to_owned(),
         root_file: root_file.clone(),
         uses: dependencies(rules, &manifest),
+        aliases: renamed(rules, &manifest),
     })
 }
 
@@ -128,6 +129,21 @@ fn text_at<'t>(table: &'t Table, path: &[String]) -> Option<&'t str> {
         current = current.get(key)?.as_table()?;
     }
     current.get(last)?.as_str()
+}
+
+/// The dependencies that the manifest renames, as (name written in code, real name).
+fn renamed(rules: &WorkspaceRules, manifest: &Table) -> Vec<(String, String)> {
+    rules
+        .dependency_tables
+        .iter()
+        .filter_map(|table| manifest.get(table)?.as_table())
+        .flat_map(|table| table.iter())
+        .filter_map(|(key, value)| {
+            let real = value.as_table()?.get(PACKAGE_KEY)?.as_str()?;
+            Some((written(rules, key), written(rules, real)))
+        })
+        .filter(|(alias, real)| alias != real)
+        .collect()
 }
 
 /// The packages the manifest lists as dependencies, renamed ones under the name they really have.

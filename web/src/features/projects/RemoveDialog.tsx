@@ -1,5 +1,5 @@
 import { ESCAPE_KEY } from "../../shared/keys/consts";
-import { createSignal, Show } from "solid-js";
+import { createResource, createSignal, Show } from "solid-js";
 import { Portal } from "solid-js/web";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -13,6 +13,7 @@ import { REMOVE_DIALOG_TITLE_ID, REMOVE_MARKS, SOURCE_KIND } from "./consts";
 import { size } from "./format";
 import { SUBS_CHOICE, type SubsChoice } from "./groupConsts";
 import { groupOf } from "./groups";
+import { loadInstructionLoss } from "./removeLoss";
 import type { ProjectRow } from "./types";
 import styles from "./RemoveDialog.module.css";
 
@@ -34,6 +35,24 @@ function dataText(row: ProjectRow): string {
   return bytes === undefined
     ? t(I18N_KEYS.PROJECTS_REMOVE_EFFECT_DATA)
     : t(I18N_KEYS.PROJECTS_REMOVE_EFFECT_DATA_SIZE, { size: size(bytes, currentLanguage()) });
+}
+
+/** What the removal takes of the instructions: only said when there is something. */
+function InstructionsEffect(props: { project: number }) {
+  const [loss] = createResource(() => props.project, loadInstructionLoss);
+  return (
+    <Show when={loss()?.instructions || loss()?.proposals ? loss() : undefined}>
+      {(held) => (
+        <Effect
+          goes
+          text={t(I18N_KEYS.PROJECTS_REMOVE_EFFECT_INSTRUCTIONS, {
+            instructions: held().instructions,
+            proposals: held().proposals,
+          })}
+        />
+      )}
+    </Show>
+  );
 }
 
 /** The head: the warning sign, the question and where the project lies. */
@@ -58,6 +77,7 @@ function Effects(props: { row: ProjectRow }) {
   return (
     <ul class={styles.effects}>
       <Effect goes text={dataText(props.row)} />
+      <InstructionsEffect project={props.row.id} />
       <Effect text={t(I18N_KEYS.PROJECTS_REMOVE_EFFECT_FILES)} />
       <Show when={props.row.kind === SOURCE_KIND.git}>
         <Effect text={t(I18N_KEYS.PROJECTS_REMOVE_EFFECT_CREDENTIALS)} />

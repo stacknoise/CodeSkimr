@@ -1,7 +1,6 @@
 //! The six concrete stages, each built from the ports it needs, and the values passed between them.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::num::NonZeroUsize;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, mpsc};
@@ -40,6 +39,7 @@ use crate::ports::{
 use crate::resolve::is_example_path;
 use crate::selection::Selection;
 use crate::stage::StageKind;
+use crate::workers::analyze_workers;
 
 /// What starts a scan.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1628,17 +1628,6 @@ fn snapshot_of(input: &Measured, created: Timestamp) -> Snapshot {
             symbols: count(&input.symbols) + count(&input.carried.symbols),
             references: count(&input.references) + count(&input.carried.references),
         },
-    }
-}
-
-/// How many threads the analyze stage uses: one per core the system offers, at least one, and
-/// no more than `max_workers` (`scan.max_workers`) when that is not 0.
-#[must_use]
-pub fn analyze_workers(max_workers: u32) -> usize {
-    let cores = thread::available_parallelism().map_or(MIN_WORKERS, NonZeroUsize::get);
-    match usize::try_from(max_workers) {
-        Ok(limit) if limit > 0 => cores.min(limit),
-        _ => cores,
     }
 }
 

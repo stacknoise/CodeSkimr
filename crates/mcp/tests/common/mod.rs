@@ -2586,8 +2586,9 @@ pub fn tools_switched_writing(switches: Arc<MemoryToolSwitches>) -> Tools {
     Tools::new(ports, (limits(), risks()), PROJECT)
 }
 
-/// One review in memory: "Checkout rework" (id 1) with an open symbol, a symbol that was put off
-/// and a file that is checked. The symbols of a snapshot and the files are empty.
+/// One review in memory: "Checkout rework" (id 1) with an open symbol, a symbol that was put off,
+/// a file that is checked and a checked file that has changed since. The symbols of a snapshot
+/// are empty; every file has the hash `hash-now`.
 pub struct FakeReviews(codeskimr_application::ports::ReviewDetail);
 
 #[cfg(test)]
@@ -2604,6 +2605,19 @@ fn review_item(
         author: None,
         note: None,
     }
+}
+
+/// A file that was checked when it had the hash `seen`; the fake files now have another one.
+#[cfg(test)]
+fn ticked_file(path: &str, seen: &str) -> codeskimr_domain::ReviewItem {
+    let mut item = review_item(
+        codeskimr_domain::ItemTarget::File(RelativePath::new(path).unwrap()),
+        codeskimr_domain::ItemState::Checked,
+    );
+    item.seen = Some(codeskimr_domain::Seen::File(
+        codeskimr_domain::ContentHash::new(seen.to_owned()).unwrap(),
+    ));
+    item
 }
 
 #[cfg(test)]
@@ -2639,6 +2653,7 @@ pub fn reviews() -> codeskimr_application::review::ReviewReaders {
             ItemTarget::File(RelativePath::new("ci/build.yml").unwrap()),
             ItemState::Checked,
         ),
+        ticked_file("docs/pay.md", "hash-when-checked"),
     ];
     let fake = Arc::new(FakeReviews(codeskimr_application::ports::ReviewDetail {
         review,
@@ -2740,7 +2755,8 @@ impl codeskimr_application::ports::FileHashes for FakeReviews {
         _: SnapshotId,
         paths: &[RelativePath],
     ) -> Result<Vec<Option<codeskimr_domain::ContentHash>>, CodedError> {
-        Ok(paths.iter().map(|_| None).collect())
+        let now = codeskimr_domain::ContentHash::new("hash-now".to_owned()).unwrap();
+        Ok(paths.iter().map(|_| Some(now.clone())).collect())
     }
 }
 

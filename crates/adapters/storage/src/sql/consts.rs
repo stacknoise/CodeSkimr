@@ -1894,6 +1894,14 @@ pub const INSTRUCTION_NAMES: &str = "SELECT id, scope_kind, scope_name FROM inst
 /// Gives an instruction another scope name: name, id.
 pub const INSTRUCTION_RENAME: &str =
     "UPDATE OR IGNORE instruction SET scope_name = ?1 WHERE id = ?2";
+/// The symbol items of the reviews of a project, with the kind and name of their target.
+pub const REVIEW_ITEM_NAMES: &str = "SELECT item.id, item.target_kind, item.target_name \
+    FROM review_item item JOIN review ON review.id = item.review_id \
+    WHERE review.project_id = ?1 AND item.item_kind = 'symbol'";
+/// Gives a review item another target name, unless that would clash with another item of the
+/// review: name, id.
+pub const REVIEW_ITEM_RENAME: &str =
+    "UPDATE OR IGNORE review_item SET target_name = ?1 WHERE id = ?2";
 
 /// Adds a review: project, name, base, targets, base label, target label, author, created, updated.
 pub const REVIEW_INSERT: &str = "INSERT INTO review (project_id, name, base_snapshot, \

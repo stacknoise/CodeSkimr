@@ -69,6 +69,10 @@ mod tests {
         assert_eq!(found[0].folder, "crates/app");
         assert_eq!(found[0].root_file.as_str(), "crates/app/src/main.rs");
         assert_eq!(found[0].uses, ["my_core", "real_name", "serde"]);
+        assert_eq!(
+            found[0].aliases,
+            [("old".to_owned(), "real_name".to_owned())]
+        );
         assert_eq!(found[1].root_file.as_str(), "crates/core/src/lib.rs");
     }
 

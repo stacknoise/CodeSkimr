@@ -266,6 +266,30 @@ fn rejecting_a_proposal_keeps_the_text_and_rejecting_a_proposed_document_deletes
 }
 
 #[test]
+fn the_waiting_decisions_are_counted_without_reading_the_documents() {
+    let store = registered_store();
+    assert_eq!(store.count_waiting(PROJECT).unwrap(), 0);
+    let stored = approved(&store, "one");
+    propose(&store, &stored, "a", "p1");
+    propose(&store, &stored, "b", "p2");
+    store
+        .create_instruction(&creation("idea", InstructionStatus::Proposed, "a"))
+        .unwrap();
+    assert_eq!(store.count_waiting(PROJECT).unwrap(), 3);
+    let listed = store.list_proposals(PROJECT).unwrap().len()
+        + store
+            .list_instructions(PROJECT)
+            .unwrap()
+            .iter()
+            .filter(|found| found.status == InstructionStatus::Proposed)
+            .count();
+    assert_eq!(
+        usize::try_from(store.count_waiting(PROJECT).unwrap()).unwrap(),
+        listed
+    );
+}
+
+#[test]
 fn deleting_removes_the_document_with_its_proposals() {
     let store = registered_store();
     let stored = approved(&store, "one");

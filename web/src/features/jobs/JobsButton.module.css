@@ -31,14 +31,8 @@
     display: inline-flex;
 }
 
-.turning svg {
-    animation: turn 1s linear infinite;
-}
-
-@keyframes turn {
-    to {
-        transform: rotate(360deg);
-    }
+.turning {
+    composes: turnsIcon from "../../shared/ui/Spinner.module.css";
 }
 
 .count {
@@ -55,10 +49,4 @@
 .failed {
     background: var(--critical);
     color: var(--surface);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .turning svg {
-        animation: none;
-    }
 }

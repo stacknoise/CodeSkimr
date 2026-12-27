@@ -10,7 +10,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::usages::{Place, place_of};
-use super::{PageWindow, SnapshotInfo, Tools, optional_label, to_json, truncation_notice};
+use super::{PageWindow, Scope, SnapshotInfo, Tools, optional_label, to_json, truncation_notice};
 use crate::args::TestsArgs;
 use crate::consts::{
     ARG_FILTER, ARG_LANGUAGE, ARG_SORT, ARG_VISIBILITY, REACH_DIRECT, REACH_INDIRECT,
@@ -54,6 +54,8 @@ struct TestsAnswer {
     /// `direct`, `indirect` or `not_reached`.
     reach: &'static str,
     tests: Vec<Test>,
+    /// The `offset` of the next page; nothing if the last test is listed.
+    next_offset: Option<usize>,
     notice: Option<CodeReport>,
 }
 
@@ -190,7 +192,17 @@ impl Tools {
             let page = self.test_reach().untested(scope.snapshot.id, &asked)?;
             return untested_answer(scope.info.clone(), &page, window);
         };
-        let found = self.find_symbol(&scope, symbol)?;
+        self.tests_of_symbol(&scope, symbol, (&asked, window))
+    }
+
+    /// The tests that reach one symbol, a page of them.
+    fn tests_of_symbol(
+        &self,
+        scope: &Scope,
+        symbol: &str,
+        (asked, window): (&UntestedQuery, PageWindow),
+    ) -> Result<Value, McpError> {
+        let found = self.find_symbol(scope, symbol)?;
         let only_checked = asked.only_checked;
         // The port answers nearest first. The tests that reach the symbol over certain
         // references come before the presumed ones (issue 2158), so the whole list up to a cap
@@ -210,17 +222,24 @@ impl Tools {
             },
         );
         hits.sort_by_key(|hit| !hit.checked);
-        hits.truncate(window.limit);
+        // The cap holds the whole list that can be paged; `total` may be larger than it.
+        let listed = hits.len();
+        let next_offset = window.next_offset(listed);
+        let page: Vec<&TestHit> = window.take(&hits).collect();
         to_json(&TestsAnswer {
             snapshot: scope.info.clone(),
             note: TESTS_NOTE,
             symbol: place_of(&found.symbol),
             total,
             reach,
-            notice: (total > hits.len() || window.clamped).then(|| {
-                truncation_notice(u32::try_from(window.limit).unwrap_or(u32::MAX), Some(total))
-            }),
-            tests: hits.iter().map(test).collect(),
+            next_offset,
+            notice: (total > window.offset.saturating_add(page.len())
+                || window.offset > 0
+                || window.clamped)
+                .then(|| {
+                    truncation_notice(u32::try_from(window.limit).unwrap_or(u32::MAX), Some(total))
+                }),
+            tests: page.into_iter().map(test).collect(),
         })
     }
 }
