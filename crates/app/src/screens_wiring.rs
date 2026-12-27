@@ -15,6 +15,7 @@ use codeskimr_application::config::Config;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{ProjectGroups, ProjectRepository};
 use codeskimr_application::registry::Registry;
+use codeskimr_application::review::levels_cache::LevelsCache;
 use codeskimr_application::test_reach::TestReach;
 use codeskimr_domain::{Author, ProjectId, ProjectSource};
 use codeskimr_parsing::Blake3Digest;
@@ -193,6 +194,7 @@ fn register_review(
         projects: catalog.clone(),
         index: catalog.clone(),
         store: catalog.clone(),
+        annotations: catalog.clone(),
         states: catalog.clone(),
         files: catalog.clone(),
         digest: Arc::new(Blake3Digest),
@@ -206,6 +208,7 @@ fn register_review(
         clock: Arc::new(SystemClock),
         author: Author::new(person).map_err(CodedError::caused_by)?,
         window: CompareLimits::from(&config.compare).first_window(),
+        levels: LevelsCache::default(),
     });
     register_review_commands(registry, &ports)?;
     register_levels(registry, ports.clone())?;

@@ -12,6 +12,7 @@
 //! - **An item that was never ticked** has nothing to compare and is always current.
 
 pub mod code;
+pub mod levels_cache;
 pub mod start;
 
 use std::sync::Arc;

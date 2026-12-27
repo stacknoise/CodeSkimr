@@ -615,6 +615,43 @@ describe("ProjectsScreen", () => {
     );
   });
 
+  /** An instruction as `instructions.list` gives it, with the fields the dialog reads. */
+  const instruction = (status: string, proposals: number) => ({ status, proposals });
+
+  it("names the instructions and proposals that the removal takes with it", async () => {
+    serve({
+      "projects.list": () => answer([ROW]),
+      "instructions.list": () =>
+        answer({
+          schema: 1,
+          instructions: [
+            instruction("approved", 1),
+            instruction("approved", 0),
+            instruction("proposed", 0),
+          ],
+        }),
+    });
+    render(() => <ProjectsScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "Remove project shop" }));
+    expect(await screen.findByText(/2 approved instructions and 2 open proposals/)).toBeVisible();
+  });
+
+  it("says nothing about instructions when the project has none or they cannot be read", async () => {
+    serve({
+      "projects.list": () => answer([ROW]),
+      "instructions.list": () => answer({ schema: 1, instructions: [] }),
+    });
+    render(() => <ProjectsScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "Remove project shop" }));
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(([path]) => String(path).endsWith("instructions.list")),
+      ).toBe(true),
+    );
+    expect(screen.queryByText(/approved instruction/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Remove for good" })).toBeVisible();
+  });
+
   it("keeps the removal question open while the list is read again during a scan", async () => {
     let files = 3;
     serve({

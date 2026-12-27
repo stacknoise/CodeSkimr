@@ -57,6 +57,14 @@ projects-remove = Remove project { $name }
 projects-remove-title = Remove project "{ $name }"?
 projects-remove-effect-data = The project file is deleted, with all scans, results, notes and tasks of the project.
 projects-remove-effect-data-size = The project file ({ $size }) is deleted, with all scans, results, notes and tasks of the project.
+projects-remove-effect-instructions =
+    This includes { $instructions ->
+        [one] 1 approved instruction
+       *[other] { $instructions } approved instructions
+    } and { $proposals ->
+        [one] 1 open proposal
+       *[other] { $proposals } open proposals
+    }, written by people and not derivable from the code. To keep them, export them first in the view "Instructions".
 projects-remove-effect-files = The files of the project stay untouched.
 projects-remove-effect-credentials = Stored logins stay in the key store.
 projects-remove-keys = Esc cancels

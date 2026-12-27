@@ -910,3 +910,7 @@ pub const VERSION_CORE_SEPARATOR: char = '.';
 pub const VERSION_PRE_RELEASE_SEPARATOR: char = '-';
 /// Separates the segments of a pre-release part (`rc.8`).
 pub const VERSION_PRE_RELEASE_SPLIT: char = '.';
+
+/// How many reviews keep their levels in the cache of `review.levels`; the cache starts again when
+/// more are asked for.
+pub const LEVELS_CACHE_MAX_REVIEWS: usize = 32;

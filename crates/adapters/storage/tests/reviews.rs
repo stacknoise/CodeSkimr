@@ -5,15 +5,15 @@
 mod common;
 
 use codeskimr_application::ports::{
-    ItemChange, NewReview, RetentionStore, ReviewStore, ScopeChange,
+    ItemChange, NewReview, RetentionStore, ReviewStore, ScopeChange, SnapshotStore,
 };
 use codeskimr_domain::{
     AnnotationTarget, Author, ContentHash, Freshness, ItemState, ItemTarget, Loc, ProjectId,
-    QualifiedName, RelativePath, ReviewId, ReviewName, ReviewScope, Seen, SnapshotId,
+    QualifiedName, RelativePath, ReviewId, ReviewName, ReviewScope, ScanMode, Seen, SnapshotId,
     SymbolBaseline, SymbolKind, Timestamp,
 };
 use codeskimr_storage::ProjectDb;
-use common::{code_of, three_snapshots};
+use common::{code_of, data, file as scanned_file, header, symbol, three_snapshots};
 
 const NOW: i64 = 1_800_000_000;
 
@@ -334,4 +334,83 @@ fn the_hash_of_a_file_is_read_from_a_snapshot_and_a_missing_file_has_none() {
         store.file_hashes(SnapshotId::new(10), &paths).unwrap(),
         vec![Some(ContentHash::new("h1").unwrap()), None]
     );
+}
+
+const OLD_NAME: &str = "crates::domain::access::Permission";
+const NEW_NAME: &str = "shop_domain::access::Permission";
+const MODULE_NAME: &str = "crates::domain::src::access";
+const PACKAGES: &str = "v1;packages=crates/domain=shop_domain";
+
+/// A scan of project 1 whose naming rules list the package of the folder `crates/domain`.
+#[cfg(test)]
+fn scan_after_the_switch(store: &ProjectDb) {
+    let mut scan = data(header(40, ScanMode::Full));
+    scan.files = vec![scanned_file(40, 41, "crates/domain/src/access.rs", "h")];
+    scan.symbols = vec![
+        symbol(400, 41, SymbolKind::Method, NEW_NAME, None),
+        symbol(401, 41, SymbolKind::Module, MODULE_NAME, None),
+    ];
+    scan.naming_rules = PACKAGES.to_owned();
+    store.persist(scan).unwrap();
+}
+
+#[test]
+fn the_items_of_a_review_follow_their_symbol_to_the_name_after_its_package() {
+    let store = fresh();
+    let symbol = method(OLD_NAME, &["int"]);
+    let module = ItemTarget::Symbol(AnnotationTarget {
+        kind: SymbolKind::Module,
+        name: QualifiedName::new(MODULE_NAME).unwrap(),
+        parameters: Vec::new(),
+    });
+    let items = vec![
+        symbol.clone(),
+        module.clone(),
+        file("crates/domain/src/access.rs"),
+    ];
+    let made = store.create_review(&new_review("Names", items)).unwrap();
+    let id = made.review.id;
+    store
+        .change_item(
+            project(),
+            id,
+            &tick(symbol, Some(Seen::Symbol(baseline("c1")))),
+        )
+        .unwrap();
+    scan_after_the_switch(&store);
+    let read = store.review(project(), id).unwrap();
+    let names: Vec<_> = read
+        .items
+        .iter()
+        .map(|item| match &item.target {
+            ItemTarget::Symbol(target) => target.name.to_string(),
+            ItemTarget::File(path) => path.to_string(),
+        })
+        .collect();
+    assert_eq!(
+        names,
+        [NEW_NAME, MODULE_NAME, "crates/domain/src/access.rs"],
+        "the module and the file keep their name"
+    );
+    assert_eq!(read.items[0].state, ItemState::Checked, "the tick stays");
+    assert_eq!(read.items[0].seen, Some(Seen::Symbol(baseline("c1"))));
+}
+
+#[test]
+fn a_review_item_whose_new_name_is_taken_keeps_its_old_name() {
+    let store = fresh();
+    let items = vec![method(OLD_NAME, &["int"]), method(NEW_NAME, &["int"])];
+    let made = store.create_review(&new_review("Clash", items)).unwrap();
+    scan_after_the_switch(&store);
+    let read = store.review(project(), made.review.id).unwrap();
+    assert_eq!(read.items.len(), 2);
+    let kept: Vec<_> = read
+        .items
+        .iter()
+        .filter_map(|item| match &item.target {
+            ItemTarget::Symbol(target) => Some(target.name.to_string()),
+            ItemTarget::File(_) => None,
+        })
+        .collect();
+    assert_eq!(kept, [OLD_NAME, NEW_NAME]);
 }

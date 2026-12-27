@@ -57,6 +57,14 @@ projects-remove = Projekt { $name } entfernen
 projects-remove-title = Projekt „{ $name }“ entfernen?
 projects-remove-effect-data = Die Projektdatei wird gelöscht, mit allen Scans, Ergebnissen, Notizen und Aufgaben des Projekts.
 projects-remove-effect-data-size = Die Projektdatei ({ $size }) wird gelöscht, mit allen Scans, Ergebnissen, Notizen und Aufgaben des Projekts.
+projects-remove-effect-instructions =
+    Darunter sind { $instructions ->
+        [one] 1 freigegebene Anweisung
+       *[other] { $instructions } freigegebene Anweisungen
+    } und { $proposals ->
+        [one] 1 offener Vorschlag
+       *[other] { $proposals } offene Vorschläge
+    }, von Menschen geschrieben und nicht aus dem Code ableitbar. Wer sie behalten will, exportiert sie vorher in der Ansicht „Anweisungen“.
 projects-remove-effect-files = Die Dateien des Projekts bleiben unberührt.
 projects-remove-effect-credentials = Gespeicherte Zugangsdaten bleiben im Schlüsselspeicher erhalten.
 projects-remove-keys = Esc abbrechen

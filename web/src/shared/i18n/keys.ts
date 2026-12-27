@@ -3635,6 +3635,7 @@ export const I18N_KEYS = {
   PROJECTS_REMOVE_TITLE: "projects-remove-title",
   PROJECTS_REMOVE_EFFECT_DATA: "projects-remove-effect-data",
   PROJECTS_REMOVE_EFFECT_DATA_SIZE: "projects-remove-effect-data-size",
+  PROJECTS_REMOVE_EFFECT_INSTRUCTIONS: "projects-remove-effect-instructions",
   PROJECTS_REMOVE_EFFECT_FILES: "projects-remove-effect-files",
   PROJECTS_REMOVE_EFFECT_CREDENTIALS: "projects-remove-effect-credentials",
   PROJECTS_REMOVE_KEYS: "projects-remove-keys",
