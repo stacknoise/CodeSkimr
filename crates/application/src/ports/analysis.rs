@@ -244,6 +244,12 @@ pub trait FileAnalyzer: Send + Sync {
         language.as_str().to_owned()
     }
 
+    /// The family of the file at `path`: that of its extension if the pack names one for it
+    /// (`extension_families`, ADR 0301), else `language_family`. The default is the latter.
+    fn file_family(&self, language: &LanguageId, _path: &RelativePath) -> String {
+        self.language_family(language)
+    }
+
     /// The packages of the workspace below `root` that the packs of the files name (`[workspace]`
     /// of a `language.toml`, ADR 0136), found from the paths of the scanned `files`. The default
     /// knows no package.
@@ -271,6 +277,10 @@ pub struct WorkspaceCrate {
 pub struct Reach {
     /// Files that are test files of their language: a use from one is reported as a test use.
     pub test_files: HashSet<FileId>,
+    /// Files that are tests, test data or examples by their folders and names
+    /// (`is_example_path`): a bare member name in other files never means a member of one of them
+    /// (ADR 0301).
+    pub example_files: HashSet<FileId>,
     /// The language family of each file: names of one family may refer to each other (`family` of
     /// the pack); a file without an entry belongs to no family and reaches everything.
     pub families: HashMap<FileId, String>,

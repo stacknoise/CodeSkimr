@@ -355,6 +355,13 @@ impl FileAnalyzer for TreeSitterAnalyzer {
         )
     }
 
+    fn file_family(&self, language: &LanguageId, path: &RelativePath) -> String {
+        self.packs.get(language).map_or_else(
+            |_| language.as_str().to_owned(),
+            |pack| pack.file_family(path.as_str()).to_owned(),
+        )
+    }
+
     fn workspace_crates(&self, root: &FolderPath, files: &[RelativePath]) -> Vec<WorkspaceCrate> {
         self.packs
             .iter()
