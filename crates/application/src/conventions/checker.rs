@@ -148,8 +148,12 @@ impl ConventionChecker {
         report
     }
 
-    /// Analyses `due` on all cores. The result keeps the order of `due`, and every file draws its
-    /// ids from a block of its own, so the facts do not depend on which worker was faster.
+    /// Analyses `due` on all cores. The result keeps the order of `due` and holds one entry per
+    /// file, and every file draws its ids from a block of its own, so the facts do not depend on
+    /// which worker was faster. A worker that panics leaves its files without a result: each of
+    /// them is reported as an internal failure and no other file takes its place.
+    ///
+    /// The check cannot be cancelled while it runs (like the discovery before it, issue #2406).
     fn analyse_all(
         &self,
         request: &CheckRequest<'_>,
@@ -157,7 +161,7 @@ impl ConventionChecker {
     ) -> Vec<Result<Analysed, CodedError>> {
         let next = AtomicUsize::new(0);
         let workers = analyze_workers(0).min(due.len().max(MIN_WORKERS));
-        let mut slots: Vec<(usize, Result<Analysed, CodedError>)> = thread::scope(|scope| {
+        let done: Vec<(usize, Result<Analysed, CodedError>)> = thread::scope(|scope| {
             let handles: Vec<_> = (0..workers)
                 .map(|_| scope.spawn(|| self.analyse_next(request, due, &next)))
                 .collect();
@@ -166,8 +170,19 @@ impl ConventionChecker {
                 .flat_map(|handle| handle.join().unwrap_or_default())
                 .collect()
         });
-        slots.sort_by_key(|(index, _)| *index);
-        slots.into_iter().map(|(_, result)| result).collect()
+        let mut slots: Vec<Option<Result<Analysed, CodedError>>> =
+            due.iter().map(|_| None).collect();
+        for (index, result) in done {
+            if let Some(slot) = slots.get_mut(index) {
+                *slot = Some(result);
+            }
+        }
+        slots
+            .into_iter()
+            .map(|slot| {
+                slot.unwrap_or_else(|| Err(CodedError::new(ErrorCode::UnexpectedInternalError)))
+            })
+            .collect()
     }
 
     /// One worker of [`Self::analyse_all`]: takes files until none is left.
@@ -183,7 +198,8 @@ impl ConventionChecker {
             let Some(file) = due.get(index) else {
                 return mine;
             };
-            let first = CHECK_FIRST_ID + u64::try_from(index).unwrap_or_default() * FILE_ID_BLOCK;
+            let block = u64::try_from(index).unwrap_or(u64::MAX);
+            let first = CHECK_FIRST_ID.saturating_add(block.saturating_mul(FILE_ID_BLOCK));
             let ids = IdSequence::starting_at(first);
             mine.push((index, self.analyse(request, file, &ids)));
         }

@@ -1627,4 +1627,47 @@ mod tests {
             assert_eq!(seen(many_files()), first);
         }
     }
+
+    /// An analyser that panics on one file and gives the other files to a `Disk`.
+    struct Panicking(Arc<Disk>);
+
+    impl FileAnalyzer for Panicking {
+        fn analyze(&self, request: &AnalyzeRequest<'_>) -> Result<FileFacts, CodedError> {
+            assert_ne!(request.file.path.as_str(), "src/f007.rs", "a worker panics");
+            self.0.analyze(request)
+        }
+    }
+
+    /// A worker that panics must not make the results of other files slip onto the wrong path:
+    /// every file is either checked or listed as unchecked, with an internal failure for the ones
+    /// the worker did not finish.
+    #[test]
+    fn a_worker_that_panics_leaves_every_file_checked_or_unchecked() {
+        let disk = Arc::new(many_files());
+        let checker = ConventionChecker::new(
+            disk.clone(),
+            Arc::new(Panicking(disk)),
+            Arc::new(Notes::default()),
+            limits(),
+        );
+        let report = run(&checker, Principal::local_owner(), &[]).expect("checked");
+        let lost = |file: &&codeskimr_application::conventions::Unchecked| {
+            file.code == ErrorCode::UnexpectedInternalError
+        };
+        let internal: Vec<&str> = report
+            .unchecked
+            .iter()
+            .filter(lost)
+            .map(|file| file.path.as_str())
+            .collect();
+        assert!(internal.contains(&"src/f007.rs"));
+        let files = MANY_FILES + 1;
+        assert_eq!(
+            report.files_checked as usize + report.unchecked.len(),
+            files as usize
+        );
+        for finding in &report.findings {
+            assert!(!internal.contains(&finding.location.path.as_str()));
+        }
+    }
 }
