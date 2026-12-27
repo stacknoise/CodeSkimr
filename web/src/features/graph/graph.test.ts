@@ -128,6 +128,14 @@ describe("the number of a short edge", () => {
     expect(edgeLabelAt(near, top, -28).x).toBe(near.x + near.width / 2 - 28 - 36);
     expect(edgeLabelAt(top, far).x).toBe(top.x + top.width / 2);
   });
+
+  it("moves to the left of the line where it would be cut at the right edge of the picture", () => {
+    const top = box("a", 0, 0);
+    const near = box("b", 0, 70);
+    const middle = top.x + top.width / 2;
+    expect(edgeLabelAt(top, near, 0, 0, middle + 36 + 22).x).toBe(middle + 36);
+    expect(edgeLabelAt(top, near, 0, 0, middle + 36 + 21).x).toBe(middle - 36);
+  });
 });
 
 describe("bands", () => {
