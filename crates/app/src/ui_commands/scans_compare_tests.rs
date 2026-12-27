@@ -368,6 +368,14 @@ mod review {
         (id, snapshots)
     }
 
+    /// A review named `NAME` over the scope (`base`, `target`, `more_targets`) in the project.
+    fn review_over(fixture: &Fixture, project: u64, scope: Value) -> Value {
+        let mut input = scope;
+        input["project"] = json!(project);
+        input["name"] = json!(NAME);
+        fixture.call("review.create", input).unwrap()
+    }
+
     /// The kind and name of every item of a list, in a fixed order.
     fn names_in(list: &Value) -> Vec<String> {
         let mut found: Vec<String> = list
@@ -384,15 +392,11 @@ mod review {
     fn the_levels_of_a_review_of_several_targets_list_what_the_review_lists() {
         let fixture = Fixture::installed(None);
         let (id, snapshots) = three_scans(&fixture);
-        let made = fixture
-            .call(
-                "review.create",
-                json!({
-                    "project": id, "name": NAME, "base": snapshots[0],
-                    "target": snapshots[2], "more_targets": [snapshots[1]],
-                }),
-            )
-            .unwrap();
+        let made = review_over(
+            &fixture,
+            id,
+            json!({ "base": snapshots[0], "target": snapshots[2], "more_targets": [snapshots[1]] }),
+        );
         let shown = fixture
             .call(
                 "review.levels",
@@ -408,12 +412,11 @@ mod review {
     fn the_levels_of_a_review_whose_snapshot_was_deleted_are_refused() {
         let fixture = Fixture::installed(None);
         let (id, snapshots) = three_scans(&fixture);
-        let made = fixture
-            .call(
-                "review.create",
-                json!({ "project": id, "name": NAME, "base": snapshots[0], "target": snapshots[1] }),
-            )
-            .unwrap();
+        let made = review_over(
+            &fixture,
+            id,
+            json!({ "base": snapshots[0], "target": snapshots[1] }),
+        );
         let input = json!({ "project": id, "review": made["id"] });
         fixture.call("review.levels", input.clone()).unwrap();
         fixture

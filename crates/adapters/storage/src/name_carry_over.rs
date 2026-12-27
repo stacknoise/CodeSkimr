@@ -52,6 +52,42 @@ fn rewrite(
     Ok((changed, wanted - changed))
 }
 
+/// Rewrites the names of the annotations, the review items and the instructions, and logs how
+/// many were carried over and how many kept their name.
+fn rewrite_all(conn: &Connection, project: i64, migration: &NameMigration) -> StorageResult<()> {
+    let (annotations, annotations_kept) = rewrite(
+        conn,
+        (sql::ANNOTATION_NAMES, params![project]),
+        sql::ANNOTATION_RENAME,
+        migration,
+        &[SymbolKind::Module.label()],
+    )?;
+    let (instructions, instructions_kept) = rewrite(
+        conn,
+        (sql::INSTRUCTION_NAMES, params![]),
+        sql::INSTRUCTION_RENAME,
+        migration,
+        &[],
+    )?;
+    let (review_items, review_items_kept) = rewrite(
+        conn,
+        (sql::REVIEW_ITEM_NAMES, params![project]),
+        sql::REVIEW_ITEM_RENAME,
+        migration,
+        &[SymbolKind::Module.label()],
+    )?;
+    tracing::info!(
+        event = LOG_NAMES_CARRIED_OVER,
+        annotations,
+        annotations_kept,
+        instructions,
+        instructions_kept,
+        review_items,
+        review_items_kept
+    );
+    Ok(())
+}
+
 /// Rewrites the annotations of the project, the symbol items of its reviews and the instructions
 /// about a symbol or a module (the database file of a project holds the instructions of that
 /// project only), if the scan with `rules` is the first one that names symbols after packages. The
@@ -67,35 +103,6 @@ pub(crate) fn carry_over(
     let Some(migration) = NameMigration::between(previous.as_deref(), rules) else {
         return Ok(());
     };
-    let (annotations, annotations_kept) = rewrite(
-        conn,
-        (sql::ANNOTATION_NAMES, params![project]),
-        sql::ANNOTATION_RENAME,
-        &migration,
-        &[SymbolKind::Module.label()],
-    )?;
-    let (instructions, instructions_kept) = rewrite(
-        conn,
-        (sql::INSTRUCTION_NAMES, params![]),
-        sql::INSTRUCTION_RENAME,
-        &migration,
-        &[],
-    )?;
-    let (review_items, review_items_kept) = rewrite(
-        conn,
-        (sql::REVIEW_ITEM_NAMES, params![project]),
-        sql::REVIEW_ITEM_RENAME,
-        &migration,
-        &[SymbolKind::Module.label()],
-    )?;
-    tracing::info!(
-        event = LOG_NAMES_CARRIED_OVER,
-        annotations,
-        annotations_kept,
-        instructions,
-        instructions_kept,
-        review_items,
-        review_items_kept
-    );
+    rewrite_all(conn, project, &migration)?;
     Ok(())
 }
