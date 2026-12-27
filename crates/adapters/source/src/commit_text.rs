@@ -206,6 +206,72 @@ mod tests {
         assert_eq!(big.unwrap_err().code().entry().id, "SRC-501");
     }
 
+    /// The tracing output of `work`, as text.
+    fn logged(work: impl FnOnce()) -> String {
+        #[derive(Clone, Default)]
+        struct Captured(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+        impl std::io::Write for Captured {
+            fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+                self.0.lock().unwrap().extend_from_slice(bytes);
+                Ok(bytes.len())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        impl tracing_subscriber::fmt::MakeWriter<'_> for Captured {
+            type Writer = Self;
+            fn make_writer(&self) -> Self {
+                self.clone()
+            }
+        }
+        let captured = Captured::default();
+        let subscriber = tracing_subscriber::fmt()
+            .with_writer(captured.clone())
+            .with_ansi(false)
+            .with_max_level(tracing::Level::TRACE)
+            .finish();
+        tracing::subscriber::with_default(subscriber, work);
+        let bytes = captured.0.lock().unwrap().clone();
+        String::from_utf8(bytes).unwrap()
+    }
+
+    /// Canary text in a file at a commit (issue #2337, S-02): the text comes out of the read that
+    /// succeeds, and no error of the failing reads (`SRC-201`, `SRC-501`) and no log line of any of
+    /// them holds a line of it.
+    #[test]
+    fn a_canary_line_of_the_code_reaches_no_error_and_no_log() {
+        const CANARY: &str = "ghp_CANARYcccccccccccccccccccccccccccccccccccc";
+        let dir = tempfile::tempdir().unwrap();
+        git(dir.path(), &["init", "-q", "-b", "main"]);
+        fs::write(dir.path().join("a.txt"), format!("one\n{CANARY}\nthree\n")).unwrap();
+        git(dir.path(), &["add", "."]);
+        git(dir.path(), &["commit", "-q", "-m", "canary"]);
+        let commit = head(dir.path());
+        let root = FolderPath::new(dir.path().to_str().unwrap()).unwrap();
+        let path = RelativePath::new("a.txt").unwrap();
+        let log = logged(|| {
+            // the control: the text is read, so the search below looks at something
+            let shown = CommitText.excerpt_at((&root, &commit), &path, (1, 3), LIMITS);
+            assert_eq!(shown.unwrap().lines[1], CANARY);
+            let too_large = CommitText.excerpt_at((&root, &commit), &path, (1, 3), (100, 4));
+            let missing = RelativePath::new("missing.txt").unwrap();
+            let not_found = CommitText.excerpt_at((&root, &commit), &missing, (1, 3), LIMITS);
+            let refusals = [too_large.unwrap_err(), not_found.unwrap_err()];
+            let ids: Vec<&str> = refusals
+                .iter()
+                .map(|error| error.code().entry().id)
+                .collect();
+            assert_eq!(ids, ["SRC-501", "SRC-201"]);
+            for error in &refusals {
+                for text in [error.to_string(), format!("{error:?}")] {
+                    assert!(!text.contains(CANARY) && !text.contains("three"), "{text}");
+                }
+            }
+        });
+        assert!(!log.contains(CANARY) && !log.contains("three"), "{log}");
+    }
+
     #[test]
     fn a_folder_that_is_no_clone_is_not_found() {
         let dir = tempfile::tempdir().unwrap();

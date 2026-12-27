@@ -77,9 +77,14 @@ fn repository() -> tempfile::TempDir {
 
 /// The same, with the one file under the name `file`.
 pub(crate) fn repository_of(file: &str) -> tempfile::TempDir {
+    repository_with(file, "x")
+}
+
+/// The same, with the one file under the name `file` holding `content`.
+pub(crate) fn repository_with(file: &str, content: &str) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     git(dir.path(), &["init", "-q", "-b", "main"]);
-    fs::write(dir.path().join(file), "x").unwrap();
+    fs::write(dir.path().join(file), content).unwrap();
     git(dir.path(), &["add", file]);
     git(
         dir.path(),
