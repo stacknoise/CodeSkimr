@@ -1219,6 +1219,13 @@ pub(crate) const MAX_GIT_SUBJECT_CHARS: usize = 200;
 /// Fixed limit (ADR 0221): bounds a text from a foreign repository.
 pub(crate) const MAX_GIT_PATH_CHARS: usize = 500;
 
+/// How many characters the adapter of the Git history reads beyond what the app keeps of a
+/// subject or a path, at least. The adapter cuts at its limit and may leave the fragment of a
+/// token there that the masking does not recognise; the margin is above the length of any token,
+/// so the fragment lies beyond what is kept (issue 2054).
+/// Fixed limit (ADR 0221): bounds a text from a foreign repository.
+pub(crate) const MIN_MASK_MARGIN_CHARS: usize = 1_000;
+
 /// The name of the entry in the start list of the system: the value in the Windows `Run` key (ADR 0271).
 #[cfg(windows)]
 pub const AUTOSTART_NAME: &str = "CodeSkimr";

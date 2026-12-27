@@ -116,7 +116,7 @@ impl SourceAtCommit for CommitText {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing_git::git;
+    use crate::testing_git::{add_pack_bomb, git};
     use codeskimr_codes::Coded;
     use std::fs;
 
@@ -169,6 +169,14 @@ mod tests {
             read(&dir, &second, "a.txt").unwrap().lines,
             ["one", "TWO", "three"]
         );
+    }
+
+    #[test]
+    fn a_commit_with_a_huge_base_and_a_tiny_delta_is_not_inflated_and_is_not_found() {
+        let (dir, _first, _second) = clone_with_two_commits();
+        let bomb = add_pack_bomb(dir.path(), 40 * 1024 * 1024);
+        let error = read(&dir, &CommitHash::new(bomb).unwrap(), "a.txt").unwrap_err();
+        assert_eq!(error.code().entry().id, "SRC-201");
     }
 
     #[test]

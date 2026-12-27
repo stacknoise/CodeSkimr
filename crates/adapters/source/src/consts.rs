@@ -303,6 +303,17 @@ pub const MAX_PEEL_DEPTH: usize = 8;
 /// Fixed limit (ADR 0221): bounds the work a hostile pack makes the reader do.
 pub const MAX_DELTA_CHAIN: u32 = 50;
 
+/// The configuration override that switches replacement refs off (`refs/replace/<hash>`).
+pub const USE_REPLACE_REFS_OFF: &str = "core.useReplaceRefs=false";
+
+/// The configuration override that sets the largest single allocation `gix` may make while it
+/// inflates an object of a pack or a loose object: 16 MiB, in bytes (blueprint S-07). The size of
+/// the result and the length of the delta chain are checked from the header, but the base objects
+/// of a chain are not: a pack with a huge base and a tiny delta (pack bomb) passes both checks.
+/// This limit makes the decoder refuse it.
+/// Fixed limit (ADR 0221): bounds the memory and the time a hostile pack makes the reader use.
+pub const ALLOCATION_LIMIT_OVERRIDE: &str = "gitoxide.objects.allocLimit=16777216";
+
 /// How long the search of the tag of a commit may take, in milliseconds (blueprint S-07). When the
 /// time is over the scan has no tag; it is never held up.
 /// Fixed time (ADR 0221): bounds the work on a repository that is slow or hostile.
@@ -345,14 +356,16 @@ pub const MAX_COMMIT_PATHS: usize = 30;
 pub const HISTORY_BATCH: usize = 500;
 
 /// The most characters of a commit subject the adapter keeps. The caller masks secrets in it
-/// first and cuts it to its own length afterwards, so that a secret is never cut in half; the
-/// bound here is far above the length of any token (ADR 0263).
+/// first and cuts it to its own length afterwards, so that a secret is never cut in half. The
+/// cut of the adapter may leave the fragment of a token at its edge, which the masking no longer
+/// recognises; the caller keeps far fewer characters, with a margin of at least
+/// `MIN_MASK_MARGIN_CHARS` (ADR 0263, issue 2054), so that no fragment reaches what it keeps.
 /// Fixed limit (ADR 0221): bounds a text from a foreign repository.
 pub const MAX_HISTORY_SUBJECT_READ_CHARS: usize = 2_000;
 
 /// The most characters of a path the adapter keeps (see `MAX_HISTORY_SUBJECT_READ_CHARS`).
 /// Fixed limit (ADR 0221): bounds a text from a foreign repository.
-pub const MAX_HISTORY_PATH_CHARS: usize = 1_000;
+pub const MAX_HISTORY_PATH_CHARS: usize = 1_500;
 
 /// The most characters of an author name or address the adapter keeps.
 /// Fixed limit (ADR 0221): bounds a text from a foreign repository.

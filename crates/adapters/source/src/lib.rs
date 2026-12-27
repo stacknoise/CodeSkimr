@@ -43,6 +43,7 @@ mod watcher;
 pub use blame::{blame_file, head_of};
 pub use browse::WalkBrowser;
 pub use commit_text::CommitText;
+pub use consts::{MAX_HISTORY_PATH_CHARS, MAX_HISTORY_SUBJECT_READ_CHARS};
 pub use discovery::{DiscoveryConfig, WalkDiscovery};
 pub use error::SourceError;
 pub use fetcher::SourceFetcher;

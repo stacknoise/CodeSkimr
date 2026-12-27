@@ -17,11 +17,20 @@ use codeskimr_application::ports::{
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{CommitHash, GitBlameFailure, GitBlameRead, GitCommitRead, ProjectId};
-use codeskimr_source::{HistoryEnd, blame_file, head_of, read_history};
+use codeskimr_source::{
+    HistoryEnd, MAX_HISTORY_PATH_CHARS, MAX_HISTORY_SUBJECT_READ_CHARS, blame_file, head_of,
+    read_history,
+};
 
-use crate::consts::{MAX_GIT_PATH_CHARS, MAX_GIT_SUBJECT_CHARS};
+use crate::consts::{MAX_GIT_PATH_CHARS, MAX_GIT_SUBJECT_CHARS, MIN_MASK_MARGIN_CHARS};
 use crate::project_roots::ProjectRoots;
 use crate::redact::redact;
+
+// The adapter cuts a subject or a path at its read limit before the masking (issue 2054). What
+// the app keeps must lie far before that edge, or the fragment of a token could stay in it.
+const _: () =
+    assert!(MAX_GIT_SUBJECT_CHARS + MIN_MASK_MARGIN_CHARS <= MAX_HISTORY_SUBJECT_READ_CHARS);
+const _: () = assert!(MAX_GIT_PATH_CHARS + MIN_MASK_MARGIN_CHARS <= MAX_HISTORY_PATH_CHARS);
 
 /// The reader of the folders of the projects.
 pub(crate) struct FolderHistory {
@@ -195,6 +204,57 @@ mod tests {
         let kept = &read_all(dir.path())[0].subject;
         assert!(!kept.contains("ghp_"), "{kept}");
         assert!(kept.chars().count() <= MAX_GIT_SUBJECT_CHARS);
+    }
+
+    /// A relative path of exactly `length` characters whose names are short enough for a file system.
+    fn long_path(length: usize) -> String {
+        const NAME_CHARS: usize = 100;
+        let mut path = String::new();
+        while path.len() < length {
+            if !path.is_empty() {
+                path.push('/');
+            }
+            let room = (length - path.len()).min(NAME_CHARS);
+            path.push_str(&"d".repeat(room));
+        }
+        path
+    }
+
+    #[test]
+    fn a_token_at_the_read_limit_of_the_adapter_leaves_nothing_in_a_subject_or_a_path() {
+        let dir = tempfile::tempdir().unwrap();
+        git(dir.path(), &["init", "-q", "-b", "main"]);
+        // The token starts a few characters before the adapter cuts, so its fragment is the last
+        // thing the adapter keeps; the app must not hand it on.
+        let fragment = &CANARY_TOKEN[..CANARY_TOKEN.len() / 2];
+        let subject = format!(
+            "{} {CANARY_TOKEN}",
+            "a".repeat(MAX_HISTORY_SUBJECT_READ_CHARS - fragment.len() - 1)
+        );
+        let name = format!(
+            "{}/{CANARY_TOKEN}",
+            long_path(MAX_HISTORY_PATH_CHARS - fragment.len() - 1)
+        );
+        std::fs::create_dir_all(dir.path().join(name.rsplit_once('/').unwrap().0)).unwrap();
+        std::fs::write(dir.path().join(&name), "x").unwrap();
+        git(dir.path(), &["add", "-A"]);
+        git(dir.path(), &["commit", "-q", "-m", &subject]);
+        let commits = read_all(dir.path());
+        assert_eq!(commits.len(), 1);
+        assert!(!commits[0].subject.contains("ghp_"), "subject");
+        assert!(!commits[0].subject.contains("CANARY"), "subject");
+        assert!(
+            commits[0]
+                .files
+                .iter()
+                .all(|file| !file.path.contains("CANARY"))
+        );
+        assert!(
+            commits[0]
+                .files
+                .iter()
+                .all(|file| !file.path.contains("ghp_"))
+        );
     }
 
     #[test]
