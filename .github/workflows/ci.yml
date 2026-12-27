@@ -89,7 +89,8 @@ jobs:
       # private D-Bus session with a throwaway login password, which also creates the default collection; CODESKIMR_REAL_KEYSTORE turns the tests
       # on, so a missing service fails here instead of being skipped. The daemon returns before the
       # Secret Service has its default collection (issue #2391), so the step first waits until a
-      # real store and clear answers (at most 60 seconds, then it fails; nothing is skipped).
+      # real store and clear answers (tools/ci/wait_secret_service.sh, at most 60 seconds, then it
+      # fails; nothing is skipped).
       - name: Credential store against a real Secret Service
         run: |
           sudo apt-get update
@@ -97,19 +98,7 @@ jobs:
           dbus-run-session -- bash -c '
             set -euo pipefail
             eval "$(echo ci-keyring | gnome-keyring-daemon --daemonize --unlock --components=secrets)"
-            ready=0
-            for attempt in $(seq 1 60); do
-              if printf probe | secret-tool store --label=ci-probe codeskimr ci-probe \
-                && secret-tool clear codeskimr ci-probe; then
-                ready=1
-                break
-              fi
-              sleep 1
-            done
-            if [ "$ready" != 1 ]; then
-              echo "The Secret Service did not answer within 60 seconds" >&2
-              exit 1
-            fi
+            tools/ci/wait_secret_service.sh
             CODESKIMR_REAL_KEYSTORE=1 cargo test -p codeskimr_secrets --test os_keystore --locked
           '
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
