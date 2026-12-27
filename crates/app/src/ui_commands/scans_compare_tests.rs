@@ -368,6 +368,18 @@ mod review {
         (id, snapshots)
     }
 
+    /// The kind and name of every item of a list, in a fixed order.
+    fn names_in(list: &Value) -> Vec<String> {
+        let mut found: Vec<String> = list
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| format!("{} {}", item["kind"], item["name"]))
+            .collect();
+        found.sort();
+        found
+    }
+
     #[test]
     fn the_levels_of_a_review_of_several_targets_list_what_the_review_lists() {
         let fixture = Fixture::installed(None);
@@ -387,22 +399,8 @@ mod review {
                 json!({ "project": id, "review": made["id"] }),
             )
             .unwrap();
-        let in_review = |item: &Value| (item["kind"].clone(), item["name"].clone());
-        let mut listed: Vec<_> = made["items"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(in_review)
-            .collect();
-        let mut leveled: Vec<_> = shown["levels"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(in_review)
-            .collect();
+        let (listed, leveled) = (names_in(&made["items"]), names_in(&shown["levels"]));
         assert!(listed.len() > 1, "{listed:?}");
-        listed.sort_by_key(|pair| format!("{pair:?}"));
-        leveled.sort_by_key(|pair| format!("{pair:?}"));
         assert_eq!(leveled, listed);
     }
 
