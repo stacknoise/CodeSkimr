@@ -134,7 +134,7 @@ pub(crate) struct ImpliedNames {
     pub(crate) member: Option<String>,
     /// The suffix that an attribute may leave out (`Attribute` in C#, ADR 0302).
     pub(crate) attribute_suffix: Option<String>,
-    /// Wrapper types that a declared type looks through (`Box<T>` is `T`, ADR 0303).
+    /// Wrapper types that a declared type looks through (`Box<T>` is `T`, ADR 0304).
     pub(crate) transparent_types: Vec<String>,
 }
 

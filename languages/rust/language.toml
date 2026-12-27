@@ -24,7 +24,7 @@ grammar = "rust"
 tier = "full"
 extensions = ["rs"]
 separator = "::"
-# Wrappers that reach the members of what they hold through `Deref` (ADR 0303).
+# Wrappers that reach the members of what they hold through `Deref` (ADR 0304).
 transparent_types = ["Box", "Arc", "Rc"]
 # The names do not contain `src` and a root file stands for its folder (ADR 0052): the items of
 # `crates/domain/src/lib.rs` live in `crates::domain`, those of `crates/domain/src/a/mod.rs` in

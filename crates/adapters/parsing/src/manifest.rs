@@ -520,7 +520,7 @@ pub struct PackManifest {
     pub implied_name: Option<String>,
     /// Wrapper types that give access to the members of what they hold (Rust `Box`, `Arc`, `Rc`
     /// through `Deref`): in a declared type the wrapper is looked through, and a reference mark,
-    /// a lifetime and `mut` in front of it are dropped (ADR 0283, addendum ADR 0303).
+    /// a lifetime and `mut` in front of it are dropped (ADR 0283, addendum ADR 0304).
     #[serde(default)]
     pub transparent_types: Vec<String>,
     /// The suffix that an attribute may leave out in the code (C# `Attribute`: `[Marker]` names

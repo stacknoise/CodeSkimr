@@ -1,4 +1,4 @@
-# 0303 – A Rust field behind `Box`, `Arc`, `Rc` or a reference gives the type it holds
+# 0304 – A Rust field behind `Box`, `Arc`, `Rc` or a reference gives the type it holds
 
 Status: proposed (addendum to ADR 0283; the issue #2195; the measurement is in the PR)
 
