@@ -2,6 +2,8 @@
 
 use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::thread;
 
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{FolderPath, LanguageId, Permission, RelativePath, SnapshotId};
@@ -23,10 +25,11 @@ use crate::cancel::CancelToken;
 use crate::config::Conventions;
 use crate::consts::{
     BUILD_SCRIPT, CHECK_ALLOW_MARKER, CHECK_ALLOW_PARAMETERS_MARKER, CHECK_FIRST_ID,
-    CHECK_SNAPSHOT_ID, PATH_SEPARATOR, TOOLS_FOLDER,
+    CHECK_SNAPSHOT_ID, FILE_ID_BLOCK, MIN_WORKERS, PATH_SEPARATOR, TOOLS_FOLDER,
 };
 use crate::error::CodedError;
 use crate::ids::IdSequence;
+use crate::pipeline::analyze_workers;
 use crate::ports::{
     AnalyzeRequest, DiscoveredFile, FileAnalyzer, FileDiscovery, FileFacts, SourceText,
 };
@@ -92,17 +95,17 @@ impl ConventionChecker {
         let files = self
             .discovery
             .discover(request.root, &[], &CancelToken::new())?;
-        let ids = IdSequence::starting_at(CHECK_FIRST_ID);
-        let mut analysed = Vec::new();
-        let mut unchecked = Vec::new();
         let wanted = |file: &&DiscoveredFile| {
             selection.contains(&file.path)
                 && !in_test_folder(&file.path, &self.limits.test_folders)
                 && !self.test_patterns.is_match(file.path.as_str())
                 && !self.analyzer.is_test_file(&file.language, &file.path)
         };
-        for file in files.iter().filter(wanted) {
-            match self.analyse(request, file, &ids) {
+        let due: Vec<&DiscoveredFile> = files.iter().filter(wanted).collect();
+        let mut analysed = Vec::new();
+        let mut unchecked = Vec::new();
+        for (file, outcome) in due.iter().zip(self.analyse_all(request, &due)) {
+            match outcome {
                 Ok(done) => analysed.push(done),
                 Err(error) => unchecked.push(Unchecked {
                     path: file.path.clone(),
@@ -143,6 +146,47 @@ impl ConventionChecker {
         }
         report.not_checked.sort_by_key(|code| code.id());
         report
+    }
+
+    /// Analyses `due` on all cores. The result keeps the order of `due`, and every file draws its
+    /// ids from a block of its own, so the facts do not depend on which worker was faster.
+    fn analyse_all(
+        &self,
+        request: &CheckRequest<'_>,
+        due: &[&DiscoveredFile],
+    ) -> Vec<Result<Analysed, CodedError>> {
+        let next = AtomicUsize::new(0);
+        let workers = analyze_workers(0).min(due.len().max(MIN_WORKERS));
+        let mut slots: Vec<(usize, Result<Analysed, CodedError>)> = thread::scope(|scope| {
+            let handles: Vec<_> = (0..workers)
+                .map(|_| scope.spawn(|| self.analyse_next(request, due, &next)))
+                .collect();
+            handles
+                .into_iter()
+                .flat_map(|handle| handle.join().unwrap_or_default())
+                .collect()
+        });
+        slots.sort_by_key(|(index, _)| *index);
+        slots.into_iter().map(|(_, result)| result).collect()
+    }
+
+    /// One worker of [`Self::analyse_all`]: takes files until none is left.
+    fn analyse_next(
+        &self,
+        request: &CheckRequest<'_>,
+        due: &[&DiscoveredFile],
+        next: &AtomicUsize,
+    ) -> Vec<(usize, Result<Analysed, CodedError>)> {
+        let mut mine = Vec::new();
+        loop {
+            let index = next.fetch_add(1, Ordering::Relaxed);
+            let Some(file) = due.get(index) else {
+                return mine;
+            };
+            let first = CHECK_FIRST_ID + u64::try_from(index).unwrap_or_default() * FILE_ID_BLOCK;
+            let ids = IdSequence::starting_at(first);
+            mine.push((index, self.analyse(request, file, &ids)));
+        }
     }
 
     fn analyse(
