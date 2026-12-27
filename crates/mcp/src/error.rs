@@ -166,5 +166,5 @@ fn not_indexed_ending(symbol: &str) -> Option<&'static str> {
     NOT_INDEXED_ENDINGS
         .into_iter()
         .find(|ending| lower.ends_with(ending))
-        .map(|ending| ending.trim_start_matches('.'))
+        .and_then(|ending| ending.get(1..))
 }
