@@ -16,6 +16,7 @@ use codeskimr_application::ports::{
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request, UiProof};
 use codeskimr_domain::Permission;
 use serde::{Deserialize, Serialize};
+use zeroize::Zeroizing;
 
 use crate::consts::{
     EDITORS_LIST, EDITORS_LIST_DESCRIPTION, EDITORS_LIST_TITLE, EDITORS_PAIRING_START,
@@ -46,15 +47,33 @@ const fn descriptor(id: &'static str, keys: (&'static str, &'static str)) -> Com
     }
 }
 
-/// The answer of `editors.pairing_start`.
-#[derive(Debug, Serialize)]
+/// The answer of `editors.pairing_start`. The code is wiped from memory when the answer is dropped
+/// and the `Debug` text does not show it.
+#[derive(Serialize)]
 pub struct PairingOut {
     /// The version of this answer.
     pub schema: u32,
     /// The code to type in the editor, 8 characters.
-    pub code: String,
+    #[serde(serialize_with = "serialize_code")]
+    pub code: Zeroizing<String>,
     /// Seconds the code is valid.
     pub expires_in_seconds: i64,
+}
+
+fn serialize_code<S: serde::Serializer>(
+    code: &Zeroizing<String>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    serializer.serialize_str(code)
+}
+
+impl std::fmt::Debug for PairingOut {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct(stringify!(PairingOut))
+            .field("schema", &self.schema)
+            .field("expires_in_seconds", &self.expires_in_seconds)
+            .finish_non_exhaustive()
+    }
 }
 
 /// Makes a pairing code and voids the one before.

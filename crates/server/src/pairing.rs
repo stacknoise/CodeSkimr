@@ -208,7 +208,16 @@ impl PairingDesk {
     /// otherwise a failure of the storage.
     pub fn pair(&self, request: Pairing) -> Result<Paired, CodedError> {
         let now = self.clock.now();
-        self.redeem(&request.code, now)?;
+        let used = self.redeem(&request.code, now)?;
+        let added = self.add_key(request, now);
+        if added.is_err() {
+            self.put_back(used, now.0);
+        }
+        added
+    }
+
+    /// Makes the key and stores its digest.
+    fn add_key(&self, request: Pairing, now: Timestamp) -> Result<Paired, CodedError> {
         let key =
             random_key().ok_or_else(|| CodedError::new(ErrorCode::UnexpectedInternalError))?;
         let id = self.store.add(
@@ -224,9 +233,20 @@ impl PairingDesk {
         Ok(Paired { id, key })
     }
 
+    /// Makes the code valid again after the storage failed to take the key, so that the person
+    /// need not start a new pairing: only an availability matter, the code was right. Nothing is put
+    /// back if a newer code was made meanwhile, if the pause has started or the code has expired.
+    fn put_back(&self, used: Pending, now: i64) {
+        let mut state = self.lock();
+        if state.pending.is_none() && state.pause_left(now) == i64::default() && used.expires > now
+        {
+            state.pending = Some(used);
+        }
+    }
+
     /// Takes the valid code if `presented` is it. A wrong code is counted for the whole
     /// installation; the valid code stays usable, unless this one starts the pause.
-    fn redeem(&self, presented: &str, now: Timestamp) -> Result<(), CodedError> {
+    fn redeem(&self, presented: &str, now: Timestamp) -> Result<Pending, CodedError> {
         let mut state = self.lock();
         if state.pause_left(now.0) > i64::default() {
             return Err(CodedError::new(ErrorCode::EditorPairingPaused));
@@ -243,26 +263,34 @@ impl PairingDesk {
             .pending
             .as_ref()
             .is_some_and(|pending| pending.digest == digest);
-        if hit {
-            state.pending = None;
-            return Ok(());
+        if let Some(used) = state.pending.take_if(|_| hit) {
+            return Ok(used);
         }
         let paused = state.count_wrong(now.0);
-        self.save(&mut state, now.0, paused);
+        let to_write = Self::due_for_saving(&mut state, now.0, paused);
+        // The write to the catalog may be slow: no other attempt waits for it.
+        drop(state);
+        self.write(to_write);
         Err(CodedError::new(ErrorCode::EditorPairingCodeInvalid))
     }
 
-    /// Writes the state to the catalog if the pause starts or a minute has passed since the last
-    /// write. A failure is logged and changes nothing in memory.
-    fn save(&self, state: &mut State, now: i64, pause_starts: bool) {
+    /// The state to write to the catalog if the pause starts or a minute has passed since the last
+    /// write; the time of the write is noted at once. Runs under the lock and only decides.
+    fn due_for_saving(state: &mut State, now: i64, pause_starts: bool) -> Option<PairingState> {
         if pause_starts {
             tracing::warn!(event = LOG_EDITOR_PAIRING_PAUSED);
         }
         if !pause_starts && now.saturating_sub(state.saved_at) < PAIRING_SAVE_GAP_SECONDS {
-            return;
+            return None;
         }
         state.saved_at = now;
-        if self.store.save_pairing_state(&state.to_save()).is_err() {
+        Some(state.to_save())
+    }
+
+    /// Writes `state` to the catalog, outside the lock. A failure is logged and changes nothing in
+    /// memory.
+    fn write(&self, state: Option<PairingState>) {
+        if state.is_some_and(|state| self.store.save_pairing_state(&state).is_err()) {
             tracing::warn!(event = LOG_EDITOR_PAIRING_STATE_LOST);
         }
     }
@@ -279,7 +307,7 @@ impl PairingStarter for PairingDesk {
     fn start(&self) -> Result<StartedPairing, CodedError> {
         let started = Self::start(self)?;
         Ok(StartedPairing {
-            code: started.code.to_string(),
+            code: started.code,
             expires_in_seconds: started.expires_in_seconds,
         })
     }
