@@ -20,7 +20,7 @@ use crate::consts::{
     GIT_TICKET_SYMBOLS_MAX,
 };
 use crate::diff_descriptor;
-use crate::git_history_tickets::checked_ticket;
+use crate::git_history_file::checked_ticket;
 use crate::ports::GitHistoryPorts;
 
 /// The input of `git_history.ticket_symbols`.
