@@ -421,6 +421,7 @@ mod tests {
             baseline_root: None,
             paths: &paths,
             stored: None,
+            cancel: None,
         })
     }
 
@@ -1155,6 +1156,7 @@ mod tests {
                 layers: &[],
                 snapshot: SnapshotId::new(1),
             }),
+            cancel: None,
         };
         let report = checker.check(&request).expect("checked");
         report
@@ -1219,6 +1221,7 @@ mod tests {
                 layers: &[],
                 snapshot: SnapshotId::new(1),
             }),
+            cancel: None,
         };
         let report = checker_noted(disk, limits(), notes)
             .check(&request)
@@ -1307,6 +1310,7 @@ mod tests {
                 layers: &[],
                 snapshot: SnapshotId::new(1),
             }),
+            cancel: None,
         };
         only(vec![("a.rs", short(0))])
             .check(&request)
@@ -1482,6 +1486,7 @@ mod tests {
                 layers,
                 snapshot: SnapshotId::new(1),
             }),
+            cancel: None,
         };
         only(vec![("a.rs", short(0))])
             .check(&request)
@@ -1669,5 +1674,48 @@ mod tests {
         for finding in &report.findings {
             assert!(!internal.contains(&finding.location.path.as_str()));
         }
+    }
+
+    /// An analyser that raises the token of the check at its first file and counts its calls.
+    struct Cancelling {
+        disk: Arc<Disk>,
+        token: CancelToken,
+        calls: std::sync::atomic::AtomicUsize,
+    }
+
+    impl FileAnalyzer for Cancelling {
+        fn analyze(&self, request: &AnalyzeRequest<'_>) -> Result<FileFacts, CodedError> {
+            self.calls
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            self.token.cancel();
+            self.disk.analyze(request)
+        }
+    }
+
+    /// A cancel of the scan stops the check between two files: it fails with `ScanCancelled` and
+    /// the workers leave most of the files alone (issue #2406).
+    #[test]
+    fn a_raised_token_stops_the_check_before_the_remaining_files() {
+        let disk = Arc::new(many_files());
+        let token = CancelToken::new();
+        let analyzer = Arc::new(Cancelling {
+            disk: disk.clone(),
+            token: token.clone(),
+            calls: std::sync::atomic::AtomicUsize::new(0),
+        });
+        let checker =
+            ConventionChecker::new(disk, analyzer.clone(), Arc::new(Notes::default()), limits());
+        let result = checker.check(&CheckRequest {
+            principal: &Principal::local_owner(),
+            root: &root(),
+            baseline_root: None,
+            paths: &[],
+            stored: None,
+            cancel: Some(&token),
+        });
+        let error = result.expect_err("cancelled");
+        assert_eq!(error.code(), ErrorCode::ScanCancelled);
+        let calls = analyzer.calls.load(std::sync::atomic::Ordering::Relaxed);
+        assert!(calls < MANY_FILES as usize / 2, "{calls} files analysed");
     }
 }

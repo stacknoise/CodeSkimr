@@ -59,7 +59,11 @@ fn a_clean_check_is_a_zero() {
 struct Source(Option<ConventionFigures>);
 
 impl ConventionSource for Source {
-    fn figures(&self, _: &Project) -> Result<Option<ConventionFigures>, CodedError> {
+    fn figures(
+        &self,
+        _: &Project,
+        _: &CancelToken,
+    ) -> Result<Option<ConventionFigures>, CodedError> {
         Ok(self.0.clone())
     }
 }
@@ -81,7 +85,7 @@ impl ConventionStore for Store {
 fn run(found: Option<ConventionFigures>, unchanged: bool) -> usize {
     let store = Arc::new(Store::default());
     ConventionStep::new(Arc::new(Source(found)), store.clone())
-        .run(&project(), &snapshot(), unchanged)
+        .run(&project(), &snapshot(), unchanged, &CancelToken::new())
         .unwrap();
     store.0.lock().unwrap().len()
 }
