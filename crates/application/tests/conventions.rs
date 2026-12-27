@@ -1569,4 +1569,105 @@ mod tests {
         let report = run(&checker(sample()), Principal::local_owner(), &[]).expect("checked");
         assert!(report.not_checked.contains(&ErrorCode::LayerViolation));
     }
+
+    const MANY_FILES: u32 = 120;
+
+    /// `MANY_FILES` long functions in files that the disk lists in reverse order, and a broken file.
+    fn many_files() -> Disk {
+        let mut files: Vec<(&'static str, Body)> = (0..MANY_FILES)
+            .map(|number| {
+                let path: &'static str = Box::leak(format!("src/f{number:03}.rs").into_boxed_str());
+                let body = Body {
+                    loc: 60 + number,
+                    seed: number,
+                    inner: false,
+                    constructor: None,
+                    mapping: false,
+                    counted: Some((1, 1, 0)),
+                };
+                (path, body)
+            })
+            .collect();
+        files.reverse();
+        Disk {
+            files,
+            broken: Some("src/broken.rs"),
+        }
+    }
+
+    type Seen = (Vec<(String, ErrorCode)>, Vec<(String, ErrorCode)>);
+
+    /// The findings and the unchecked files of a report, as paths and codes in report order.
+    fn seen(disk: Disk) -> Seen {
+        let report = run(&checker(disk), Principal::local_owner(), &[]).expect("checked");
+        let pair = |path: &RelativePath, code| (path.as_str().to_owned(), code);
+        let found = report
+            .findings
+            .iter()
+            .map(|finding| pair(&finding.location.path, finding.code))
+            .collect();
+        let unchecked = report
+            .unchecked
+            .iter()
+            .map(|file| pair(&file.path, file.code))
+            .collect();
+        (found, unchecked)
+    }
+
+    /// The files are analysed on several threads: the report must not depend on which thread was
+    /// faster (the order of the findings and of the unchecked files).
+    #[test]
+    fn many_files_give_the_same_report_every_time_whichever_thread_is_faster() {
+        let first = seen(many_files());
+        assert!(first.0.len() >= MANY_FILES as usize);
+        assert!(first.0.windows(2).all(|pair| pair[0].0 <= pair[1].0));
+        assert_eq!(first.1.len(), 1);
+        assert_eq!(first.1[0].0, "src/broken.rs");
+        for _ in 0..5 {
+            assert_eq!(seen(many_files()), first);
+        }
+    }
+
+    /// An analyser that panics on one file and gives the other files to a `Disk`.
+    struct Panicking(Arc<Disk>);
+
+    impl FileAnalyzer for Panicking {
+        fn analyze(&self, request: &AnalyzeRequest<'_>) -> Result<FileFacts, CodedError> {
+            assert_ne!(request.file.path.as_str(), "src/f007.rs", "a worker panics");
+            self.0.analyze(request)
+        }
+    }
+
+    /// A worker that panics must not make the results of other files slip onto the wrong path:
+    /// every file is either checked or listed as unchecked, with an internal failure for the ones
+    /// the worker did not finish.
+    #[test]
+    fn a_worker_that_panics_leaves_every_file_checked_or_unchecked() {
+        let disk = Arc::new(many_files());
+        let checker = ConventionChecker::new(
+            disk.clone(),
+            Arc::new(Panicking(disk)),
+            Arc::new(Notes::default()),
+            limits(),
+        );
+        let report = run(&checker, Principal::local_owner(), &[]).expect("checked");
+        let lost = |file: &&codeskimr_application::conventions::Unchecked| {
+            file.code == ErrorCode::UnexpectedInternalError
+        };
+        let internal: Vec<&str> = report
+            .unchecked
+            .iter()
+            .filter(lost)
+            .map(|file| file.path.as_str())
+            .collect();
+        assert!(internal.contains(&"src/f007.rs"));
+        let files = MANY_FILES + 1;
+        assert_eq!(
+            report.files_checked as usize + report.unchecked.len(),
+            files as usize
+        );
+        for finding in &report.findings {
+            assert!(!internal.contains(&finding.location.path.as_str()));
+        }
+    }
 }
