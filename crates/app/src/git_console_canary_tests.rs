@@ -182,7 +182,10 @@ fn a_token_in_the_branch_or_the_tag_reaches_no_answer_of_the_snapshot_lists() {
                     );
                 }
                 for secret in [TOKEN, "ghp_CANARY"] {
-                    assert!(!answer.contains(secret), "{secret} in {answer}");
+                    assert!(
+                        !answer.contains(secret),
+                        "a canary reached the console answer"
+                    );
                 }
             }
         }
