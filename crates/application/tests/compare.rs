@@ -453,6 +453,27 @@ mod tests {
     }
 
     #[test]
+    fn only_the_listed_rows_name_where_they_come_from() {
+        for offset in 0..6 {
+            let mut request = ask(Some(OLD), Some(NEW), false);
+            request.more_targets = vec![MID];
+            request.window = Some(ListWindow {
+                offset,
+                limit: 1,
+                usages: 1,
+            });
+            let answer = comparer(&world(), LIMITS).compare(&request).unwrap();
+            let listed = names(&answer.added.items);
+            let expected = if listed == ["App.Gone"] {
+                BTreeMap::from([("App.Gone".to_owned(), MID)])
+            } else {
+                BTreeMap::new()
+            };
+            assert_eq!(answer.in_between, expected, "offset {offset}: {listed:?}");
+        }
+    }
+
+    #[test]
     fn the_filter_in_between_keeps_only_what_an_older_target_alone_has() {
         let mut request = ask(Some(OLD), Some(NEW), false);
         request.more_targets = vec![MID];
