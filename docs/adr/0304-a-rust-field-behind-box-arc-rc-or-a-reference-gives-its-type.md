@@ -16,7 +16,7 @@ ADR 0283 lets a Rust field report its declared type, but only a plain type name 
 
 Option 3.
 
-- A pack names the wrappers as `transparent_types` in `language.toml` (Rust: `Box`, `Arc`, `Rc`). In a declared type of a field or the result of a callable, the pack drops a reference mark, a lifetime and `mut` in front of the type, looks through a wrapper of the list with one type argument and applies the rule again to what it holds. Anything else (`Option`, `RefCell`, `Vec`, `dyn Trait`, a tuple) gives no type, as before.
+- A pack names the wrappers as `transparent_types` in `language.toml` (Rust: `Box`, `Arc`, `Rc`). In a declared type that the pack reports (the Rust pack reports those of fields, not the results of callables), the pack drops a reference mark, a lifetime and `mut` in front of the type, looks through a wrapper of the list with one type argument and applies the rule again to what it holds. Anything else (`Option`, `RefCell`, `Vec`, `dyn Trait`, a tuple) gives no type, as before.
 - Packs without the key are not touched.
 
 ## Consequences
