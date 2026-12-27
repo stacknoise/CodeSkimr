@@ -303,6 +303,10 @@ pub const MAX_PEEL_DEPTH: usize = 8;
 /// Fixed limit (ADR 0221): bounds the work a hostile pack makes the reader do.
 pub const MAX_DELTA_CHAIN: u32 = 50;
 
+/// The character that separates the names of a path; a cut text is shortened back to it or to a
+/// blank.
+pub const WORD_PATH_SEPARATOR: char = '/';
+
 /// The configuration override that switches replacement refs off (`refs/replace/<hash>`).
 pub const USE_REPLACE_REFS_OFF: &str = "core.useReplaceRefs=false";
 

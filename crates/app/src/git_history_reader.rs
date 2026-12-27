@@ -153,6 +153,8 @@ mod tests {
     use super::*;
     use codeskimr_domain::tickets_in;
 
+    /// How many characters of the token stay at the cut: its prefix and no more.
+    const TOKEN_PREFIX_ONLY: usize = 8;
     const CANARY_TOKEN: &str = "ghp_CANARYaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
     fn git(dir: &Path, args: &[&str]) {
@@ -255,6 +257,31 @@ mod tests {
                 .iter()
                 .all(|file| !file.path.contains("ghp_"))
         );
+    }
+
+    /// The masking shortens a text: a long value of a field named like a secret in front of the token becomes a short mark,
+    /// and the fragment of the token at the cut of the adapter would move into what the app keeps.
+    #[test]
+    fn a_masked_block_in_front_of_the_cut_does_not_move_the_fragment_of_a_token_forward() {
+        let dir = tempfile::tempdir().unwrap();
+        git(dir.path(), &["init", "-q", "-b", "main"]);
+        // shorter than the shortest token the masking knows, so that it is no token any more
+        let fragment = &CANARY_TOKEN[..CANARY_TOKEN.len().min(TOKEN_PREFIX_ONLY)];
+        let begin = "password=";
+        let end = " x ";
+        let fixed = begin.len() + end.len();
+        let body = "A".repeat(MAX_HISTORY_SUBJECT_READ_CHARS - fragment.len() - fixed);
+        let subject = format!("{begin}{body}{end}{CANARY_TOKEN}");
+        git(
+            dir.path(),
+            &["commit", "-q", "--allow-empty", "-m", &subject],
+        );
+        let kept = &read_all(dir.path())[0].subject;
+        assert!(
+            kept.contains("redacted"),
+            "the control: the key is masked: {kept}"
+        );
+        assert!(!kept.contains("ghp_") && !kept.contains("CANARY"), "{kept}");
     }
 
     #[test]

@@ -18,7 +18,7 @@ use crate::consts::{
     BINARY_PROBE_BYTES, LINE_BREAK, MAX_DELTA_CHAIN, MAX_DIFF_BLOB_BYTES, MAX_DIFF_COMMIT_BYTES,
     MAX_DIFF_COMMIT_MS, MAX_HISTORY_PATH_CHARS,
 };
-use crate::refs::clean_text;
+use crate::refs::clean_cut;
 
 /// What the comparison of the lines of one commit may still use: bytes of blobs and time. A
 /// commit of many big files of a hostile repository would otherwise take far longer than the
@@ -56,7 +56,7 @@ pub(crate) fn file_change(
     change: &Change,
     budget: &mut DiffBudget,
 ) -> GitFileChange {
-    let path = clean_text(&change.location().to_str_lossy(), MAX_HISTORY_PATH_CHARS);
+    let path = clean_cut(&change.location().to_str_lossy(), MAX_HISTORY_PATH_CHARS);
     let lines = match change {
         Change::Addition { entry_mode, id, .. } if entry_mode.is_blob() => {
             text_of(repository, *id, budget).map(|after| added_file(&after))

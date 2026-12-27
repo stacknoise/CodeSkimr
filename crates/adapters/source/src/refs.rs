@@ -20,7 +20,7 @@ use codeskimr_domain::{CommitHash, RefLabel, ScanRefs};
 use gix::object::Kind;
 use gix::{ObjectId, Repository};
 
-use crate::consts::{ALLOCATION_LIMIT_OVERRIDE, USE_REPLACE_REFS_OFF};
+use crate::consts::{ALLOCATION_LIMIT_OVERRIDE, USE_REPLACE_REFS_OFF, WORD_PATH_SEPARATOR};
 use crate::consts::{
     ALTERNATES_FILE, COMMONDIR_FILE, FORMAT_CHARACTERS, GIT_DIR_NAME, GIT_OPTIONAL_PLAIN_FILES,
     GIT_PLAIN_FILES, GIT_PLAIN_FOLDERS, MAX_DELTA_CHAIN, MAX_LABEL_READ_CHARS, MAX_PEEL_DEPTH,
@@ -181,6 +181,25 @@ pub(crate) fn clean_text(raw: &str, limit: usize) -> String {
     cleaned.trim().to_owned()
 }
 
+/// Like [`clean_text`], but a text that had to be cut at `limit` loses its last, partial word as
+/// well (the characters after the last blank or `/`). The cut may stand in the middle of a token
+/// that the masking of the app would have recognised whole; the app masks first and cuts after, so
+/// a masked block in front of the cut can move the fragment forward into what the app keeps. With
+/// no partial word left at the edge there is no fragment to move (issue #2054). A text that is one
+/// long word keeps nothing.
+pub(crate) fn clean_cut(raw: &str, limit: usize) -> String {
+    let cleaned = clean_text(raw, usize::MAX);
+    let mut kept: String = cleaned.chars().take(limit).collect();
+    if cleaned.chars().nth(limit).is_none() {
+        return kept.trim().to_owned();
+    }
+    let boundary = kept
+        .rfind(|character: char| character.is_whitespace() || character == WORD_PATH_SEPARATOR)
+        .unwrap_or_default();
+    kept.truncate(boundary);
+    kept.trim().to_owned()
+}
+
 /// Whether the object `id` may be read: it is there, no bigger than `max` and not deep in a pack.
 pub(crate) fn readable(repository: &gix::Repository, id: ObjectId, max: u64) -> bool {
     repository.find_header(id).is_ok_and(|header| {
@@ -207,6 +226,16 @@ mod tests {
         let commit = repository.head_id().unwrap().detach();
         assert_eq!(tag_at(&repository, commit, 3).as_deref(), Some("z3"));
         assert_eq!(tag_at(&repository, commit, 2).as_deref(), Some("a2"));
+    }
+
+    #[test]
+    fn a_text_that_is_cut_loses_its_partial_last_word() {
+        assert_eq!(clean_cut("one two three", 100), "one two three");
+        assert_eq!(clean_cut("one two three", 9), "one two");
+        assert_eq!(clean_cut("one two three", 8), "one two");
+        assert_eq!(clean_cut("dir/sub/file.txt", 10), "dir/sub");
+        assert_eq!(clean_cut("oneword", 3), "");
+        assert_eq!(clean_cut("one two", 7), "one two");
     }
 
     #[test]

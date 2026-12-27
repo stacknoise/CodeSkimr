@@ -31,7 +31,7 @@ use crate::consts::{
     MAX_HISTORY_COMMITS, MAX_HISTORY_MS, MAX_HISTORY_SUBJECT_READ_CHARS, MAX_TREE_OBJECT_BYTES,
 };
 use crate::history_diff::{DiffBudget, file_change};
-use crate::refs::{clean_text as clean, open, readable};
+use crate::refs::{clean_cut, clean_text as clean, open, readable};
 
 /// How a reading of the history ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -142,7 +142,7 @@ fn read_commit(repository: &Repository, id: ObjectId) -> Option<Step> {
         committed,
         author_email,
         author_name,
-        subject: clean(&subject.to_str_lossy(), MAX_HISTORY_SUBJECT_READ_CHARS),
+        subject: clean_cut(&subject.to_str_lossy(), MAX_HISTORY_SUBJECT_READ_CHARS),
         files,
     };
     Some(Step {
