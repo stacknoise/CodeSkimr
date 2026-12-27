@@ -59,6 +59,13 @@ impl Workspace {
         reach: &mut Reach,
     ) {
         reach.package_names = self.by_name.keys().cloned().collect();
+        reach.package_names.extend(
+            self.crates
+                .iter()
+                .flat_map(|package| package.aliases.iter())
+                .filter(|(_, real)| self.by_name.contains_key(real))
+                .map(|(written, _)| written.clone()),
+        );
         let languages = self.languages(files.clone());
         reach.package_of = files
             .filter_map(|file| {
@@ -205,7 +212,23 @@ mod tests {
             folder: folder.to_owned(),
             root_file: RelativePath::new(format!("{folder}/src/lib.rs")).unwrap(),
             uses: uses.iter().map(|used| (*used).to_owned()).collect(),
+            aliases: Vec::new(),
         }
+    }
+
+    #[test]
+    fn a_renamed_dependency_on_a_package_of_the_workspace_is_a_package_name() {
+        let mut user = package("user", "user", &["core_lib", "serde"]);
+        user.aliases = vec![
+            ("core".to_owned(), "core_lib".to_owned()),
+            ("json".to_owned(), "serde_json".to_owned()),
+        ];
+        let workspace = Workspace::new(vec![user, package("core_lib", "core_lib", &[])]);
+        let mut reach = Reach::default();
+        workspace.reach(std::iter::empty(), &mut reach);
+        assert!(reach.package_names.contains("core"));
+        assert!(reach.package_names.contains("core_lib"));
+        assert!(!reach.package_names.contains("json"));
     }
 
     #[test]
