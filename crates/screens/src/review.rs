@@ -8,8 +8,8 @@ use std::sync::Arc;
 use codeskimr_application::compare::{CompareInput, ListWindow, ScanDiffs};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    Clock, CodeIndex, ContentDigest, FileHashes, NewReview, ProjectRepository, ReviewStore,
-    SourceAtCommit, SourceRoots, SymbolStates,
+    AnnotationStore, Clock, CodeIndex, ContentDigest, FileHashes, NewReview, ProjectRepository,
+    ReviewStore, SourceAtCommit, SourceRoots, SymbolStates,
 };
 use codeskimr_application::registry::Registry;
 use codeskimr_application::review::levels_cache::LevelsCache;
@@ -39,6 +39,8 @@ pub struct ReviewPorts {
     pub index: Arc<dyn CodeIndex>,
     /// The reviews.
     pub store: Arc<dyn ReviewStore>,
+    /// The annotations, for the critical marks that the levels depend on.
+    pub annotations: Arc<dyn AnnotationStore>,
     /// The symbols of a snapshot.
     pub states: Arc<dyn SymbolStates>,
     /// The files of a snapshot.

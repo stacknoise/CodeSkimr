@@ -5,14 +5,16 @@
 //! long as nothing changes that the levels are read from: the scope of the review and the
 //! snapshots of the project. A new scan changes the hot files and the open usages, a deleted
 //! snapshot makes the comparison fail with `CMP-201`; both change the list of snapshots, so the
-//! levels are read afresh then. A critical mark set in between shows with the next scan.
+//! levels are read afresh then. A critical mark is part of the key too, so setting or taking one
+//! away changes the levels at once.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use codeskimr_domain::{ProjectId, ReviewId, ReviewScope, SnapshotId};
+use codeskimr_domain::{AnnotationTarget, ProjectId, ReviewId, ReviewScope, SnapshotId};
 
 use super::start::Leveled;
+use crate::consts::LEVELS_CACHE_MAX_REVIEWS;
 use crate::error::CodedError;
 
 /// What a set of levels was read for.
@@ -22,6 +24,8 @@ pub struct LevelsKey {
     pub scope: ReviewScope,
     /// The snapshots of the project that were kept when the levels were read.
     pub snapshots: Vec<SnapshotId>,
+    /// The symbols marked critical, which raise the level at once when set or taken away.
+    pub critical: Vec<AnnotationTarget>,
 }
 
 /// The levels of a review with what they were read for.
@@ -52,7 +56,12 @@ impl LevelsCache {
             return Ok(levels.clone());
         }
         let levels = Arc::new(read()?);
-        self.lock().insert(slot, (key, levels.clone()));
+        let mut held = self.lock();
+        if held.len() >= LEVELS_CACHE_MAX_REVIEWS && !held.contains_key(&slot) {
+            held.clear();
+        }
+        held.insert(slot, (key, levels.clone()));
+        drop(held);
         Ok(levels)
     }
 

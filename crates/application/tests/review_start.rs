@@ -217,6 +217,7 @@ fn levels_key(snapshots: &[u64]) -> LevelsKey {
             target_label: None,
         },
         snapshots: snapshots.iter().copied().map(SnapshotId::new).collect(),
+        critical: Vec::new(),
     }
 }
 
@@ -285,4 +286,53 @@ fn the_levels_of_two_reviews_are_kept_apart() {
         .unwrap();
     read_counted(&cache, levels_key(&[1, 2]), &mut reads);
     assert_eq!(reads, 2);
+}
+
+#[test]
+fn a_critical_mark_set_or_taken_away_reads_the_levels_again() {
+    let cache = LevelsCache::default();
+    let mut reads = 0;
+    read_counted(&cache, levels_key(&[1, 2]), &mut reads);
+    let mut marked = levels_key(&[1, 2]);
+    marked.critical.push(AnnotationTarget {
+        kind: SymbolKind::Method,
+        name: QualifiedName::new("App.Body").unwrap(),
+        parameters: Vec::new(),
+    });
+    read_counted(&cache, marked.clone(), &mut reads);
+    assert_eq!(reads, 2, "a mark was set");
+    read_counted(&cache, marked, &mut reads);
+    assert_eq!(reads, 2);
+    read_counted(&cache, levels_key(&[1, 2]), &mut reads);
+    assert_eq!(reads, 3, "the mark was taken away");
+}
+
+#[test]
+fn the_cache_starts_again_when_more_reviews_than_it_holds_are_asked_for() {
+    let cache = LevelsCache::default();
+    let mut reads = 0;
+    for review in 0..40_u64 {
+        cache
+            .get_or_read(
+                (ProjectId::new(1), ReviewId::new(review)),
+                levels_key(&[1]),
+                || {
+                    reads += 1;
+                    Ok(Vec::new())
+                },
+            )
+            .unwrap();
+    }
+    assert_eq!(reads, 40);
+    cache
+        .get_or_read(
+            (ProjectId::new(1), ReviewId::new(0)),
+            levels_key(&[1]),
+            || {
+                reads += 1;
+                Ok(Vec::new())
+            },
+        )
+        .unwrap();
+    assert_eq!(reads, 41, "the first review was let go");
 }

@@ -7,11 +7,12 @@ use std::sync::Arc;
 
 use codeskimr_application::compare::{CompareInput, RiskReasonOut};
 use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::AnnotationFilter;
 use codeskimr_application::registry::Registry;
 use codeskimr_application::review::levels_cache::LevelsKey;
 use codeskimr_application::review::start::{Leveled, levels};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{ItemTarget, Permission, ProjectId, ReviewId, ReviewScope};
+use codeskimr_domain::{AnnotationKind, ItemTarget, Permission, ProjectId, ReviewId, ReviewScope};
 use serde::Serialize;
 
 use crate::consts::{REVIEW_LEVELS, REVIEW_LEVELS_DESCRIPTION, REVIEW_LEVELS_TITLE};
@@ -82,6 +83,16 @@ fn read(ports: &ReviewPorts, project: ProjectId, review: u64) -> Result<LevelsAn
             .scan_history(project)?
             .iter()
             .map(|entry| entry.snapshot)
+            .collect(),
+        critical: ports
+            .annotations
+            .list_annotations(&AnnotationFilter {
+                project,
+                target: None,
+                kind: Some(AnnotationKind::Critical),
+            })?
+            .into_iter()
+            .map(|mark| mark.target)
             .collect(),
     };
     let found = ports.levels.get_or_read((project, id), key, || {

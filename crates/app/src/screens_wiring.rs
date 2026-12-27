@@ -194,6 +194,7 @@ fn register_review(
         projects: catalog.clone(),
         index: catalog.clone(),
         store: catalog.clone(),
+        annotations: catalog.clone(),
         states: catalog.clone(),
         files: catalog.clone(),
         digest: Arc::new(Blake3Digest),

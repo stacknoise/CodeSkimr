@@ -89,7 +89,7 @@ Im Reiter „Scan“ sind die Abschnitte eingeklappt. Jeder einklappbare Bereich
 
 Das Papierkorb-Symbol auf der Seite des Projekts entfernt es, nicht aber, solange ein Scan des Projekts läuft. Ein Fenster nennt, was gelöscht wird und was bleibt, und fragt einmal nach („Endgültig entfernen“ oder „Abbrechen“; `Esc` bricht ab).
 
-- **Gelöscht** werden das Projekt, alle seine Scans und Ergebnisse, die Ebene-2-Freigabe, die Werkzeugprüfung Ihre Notizen und Markierungen sowie die Anweisungen und offenen Vorschläge des Projekts. Hat das Projekt welche, nennt das Fenster ihre Zahl; sie sind von Menschen geschrieben und nicht aus dem Code ableitbar. Wer sie behalten will, exportiert sie vorher in der Ansicht „Anweisungen“.
+- **Gelöscht** werden das Projekt, alle seine Scans und Ergebnisse, die Ebene-2-Freigabe, die Werkzeugprüfung, Ihre Notizen und Markierungen sowie die Anweisungen und offenen Vorschläge des Projekts. Hat das Projekt welche, nennt das Fenster ihre Zahl; sie sind von Menschen geschrieben und nicht aus dem Code ableitbar. Wer sie behalten will, exportiert sie vorher in der Ansicht „Anweisungen“.
 - **Ihre Dateien bleiben unberührt.** Bei einem Ordner-Projekt wird nichts im Ordner gelöscht, bei einem Git-Projekt nur die Kopie, die CodeSkimr in seinem eigenen Datenordner angelegt hat.
 - Lässt sich die Kopie eines Git-Projekts nicht löschen, weil ein anderes Programm eine Datei darin offen hält, ist das Projekt trotzdem entfernt. Eine Warnung nennt dann den Ordner (unter `%LOCALAPPDATA%\codeskimr\git`). Schließen Sie das Programm und löschen Sie den Ordner von Hand.
 - Gespeicherte Zugangsdaten bleiben erhalten, weil andere Projekte sie nutzen können ([Quellen und Zugangsdaten](quellen-und-zugangsdaten.md)).

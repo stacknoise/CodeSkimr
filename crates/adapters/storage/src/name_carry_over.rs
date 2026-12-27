@@ -52,10 +52,11 @@ fn rewrite(
     Ok((changed, wanted - changed))
 }
 
-/// Rewrites the annotations of the project, the symbol items of its reviews (ADR 0291) and the
-/// instructions about a symbol or a module (the
-/// database file of a project holds the instructions of that project only), if the scan with `rules` is the first one that names symbols after packages. The
-/// module symbol of a file keeps its name, so annotations on one are left as they are.
+/// Rewrites the annotations of the project, the symbol items of its reviews and the instructions
+/// about a symbol or a module (the database file of a project holds the instructions of that
+/// project only), if the scan with `rules` is the first one that names symbols after packages. The
+/// module symbol of a file keeps its name, so annotations and review items on one are left as
+/// they are.
 pub(crate) fn carry_over(
     conn: &Connection,
     project: i64,
