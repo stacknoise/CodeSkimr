@@ -674,6 +674,10 @@ impl InstructionStore for SqliteStore {
     fn list_proposals(&self, project: ProjectId) -> Result<Vec<Proposal>, CodedError> {
         InstructionStore::list_proposals(&*self.of_project(project)?, project)
     }
+
+    fn count_waiting(&self, project: ProjectId) -> Result<u32, CodedError> {
+        InstructionStore::count_waiting(&*self.of_project(project)?, project)
+    }
 }
 
 impl codeskimr_application::ports::ProjectLogins for SqliteStore {

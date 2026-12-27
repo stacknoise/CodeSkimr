@@ -162,6 +162,22 @@ pub trait InstructionStore: Send + Sync {
     /// # Errors
     /// A coded failure of the `STO` group.
     fn list_proposals(&self, project: ProjectId) -> Result<Vec<Proposal>, CodedError>;
+
+    /// How many decisions wait in the project: the open proposals plus the documents that only
+    /// are a proposal. A store that can count without reading the texts should do so; the default
+    /// reads both lists.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn count_waiting(&self, project: ProjectId) -> Result<u32, CodedError> {
+        let proposed = self
+            .list_instructions(project)?
+            .iter()
+            .filter(|found| found.status == InstructionStatus::Proposed)
+            .count();
+        let proposals = self.list_proposals(project)?.len();
+        Ok(u32::try_from(proposed.saturating_add(proposals)).unwrap_or(u32::MAX))
+    }
 }
 
 /// The setting `instructions.agent_write` of each project. It lives in the catalog like the MCP

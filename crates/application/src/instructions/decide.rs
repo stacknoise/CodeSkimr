@@ -97,4 +97,13 @@ impl InstructionService {
     pub fn open_proposals(&self, project: ProjectId) -> Result<Vec<Proposal>, CodedError> {
         self.store.list_proposals(project)
     }
+
+    /// How many decisions wait in the project (open proposals and proposed documents), counted
+    /// without reading the texts.
+    ///
+    /// # Errors
+    /// A coded failure of the store.
+    pub fn waiting(&self, project: ProjectId) -> Result<u32, CodedError> {
+        self.store.count_waiting(project)
+    }
 }
