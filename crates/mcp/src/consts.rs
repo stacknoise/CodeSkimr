@@ -661,6 +661,11 @@ pub const REASON_NO_FUNCTION_OF_ENOUGH_TOKENS: &str = "no_function_of_enough_tok
 pub const SETTING_MAX_SNIPPET_BYTES: &str = "mcp.max_snippet_bytes";
 /// The configuration key of the smallest function that has fingerprints.
 pub const SETTING_MIN_TOKENS: &str = "similarity.min_tokens";
+/// The parameter of `MCP-202` that names a file type that is not indexed (issue 2374).
+pub const PARAM_NOT_INDEXED: &str = "not_indexed";
+/// The endings of style sheets, whose classes are no symbols: a symbol named like such a file
+/// gets `PARAM_NOT_INDEXED` in its `MCP-202`.
+pub const NOT_INDEXED_ENDINGS: [&str; 3] = [".css", ".scss", ".less"];
 /// Between two candidates in `PARAM_CANDIDATES`.
 pub const CANDIDATE_SEPARATOR: &str = ", ";
 /// How many candidates an `MCP-202` names at most.

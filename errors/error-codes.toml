@@ -1075,7 +1075,7 @@ id = "MCP-202"
 name = "symbol_not_found"
 severity = "error"
 retryable = false
-description = "No symbol with this id or qualified name exists in the newest snapshot, or a short name fits several symbols (params.candidates lists them)."
+description = "No symbol with this id or qualified name exists in the newest snapshot, or a short name fits several symbols (params.candidates lists them). params.not_indexed names a file type (css, scss, less) that is not indexed: the symbol is named like such a file, and its classes are no symbols."
 since = "0.1.0"
 
 [[codes]]
