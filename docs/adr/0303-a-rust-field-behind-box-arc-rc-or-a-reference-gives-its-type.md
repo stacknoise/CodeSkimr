@@ -21,6 +21,7 @@ Option 3.
 
 ## Consequences
 
+- Measured on the Rust corpus (`tools/accuracy/measure.py rust --no-use-lines --with-imports`, level 1): 600 symbols, seed 2, precision 65.2 to 65.3 %, usages that are ours 2,639 to 2,636 (three wrong ones fewer, all of methods), exact 402 and recall 91.1 % unchanged; 150 symbols, seed 1: no change. The corpus holds 33 fields behind `Box`, `Arc` or `Rc`, so the gain is small but not negative.
 - A member behind such a field is typed, so it is `certain` where only one type has the member and the wrong candidates of the same name drop out. No new reference is invented: a type that is not found stays without a target.
 - The type of a field is part of the symbol facts, so a full scan is not needed for correctness; the types appear at the next scan of a file.
 - Release notes: members behind `Box`, `Arc`, `Rc` and `&` fields in Rust are resolved more precisely.
