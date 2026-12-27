@@ -29,7 +29,10 @@ jobs:
   bench:
     name: bench (nightly)
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # A failed comparison is measured two more times (tools/bench/ci.sh), and one measurement takes
+    # about 50 minutes, so three of them need more than the 90 minutes this job had; the run was
+    # cancelled at the limit and opened no issue (issue #1842).
+    timeout-minutes: 180
     permissions:
       contents: read
     outputs:
@@ -57,7 +60,8 @@ jobs:
   issue:
     name: issue
     needs: bench
-    if: ${{ failure() && needs.bench.result == 'failure' }}
+    # A run that hits the time limit ends as cancelled, and it must still open the issue.
+    if: ${{ always() && (needs.bench.result == 'failure' || needs.bench.result == 'cancelled') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
