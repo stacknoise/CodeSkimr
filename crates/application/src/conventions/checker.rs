@@ -29,11 +29,11 @@ use crate::consts::{
 };
 use crate::error::CodedError;
 use crate::ids::IdSequence;
-use crate::pipeline::analyze_workers;
 use crate::ports::{
     AnalyzeRequest, DiscoveredFile, FileAnalyzer, FileDiscovery, FileFacts, SourceText,
 };
 use crate::selection::Selection;
+use crate::workers::analyze_workers;
 
 /// A file after analysis, with the callables it declares.
 struct Analysed {
