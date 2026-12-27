@@ -206,34 +206,20 @@ mod tests {
         assert_eq!(big.unwrap_err().code().entry().id, "SRC-501");
     }
 
-    /// The tracing output of `work`, as text.
+    /// The tracing output of `work`, as text (written to a temporary file and read back).
     fn logged(work: impl FnOnce()) -> String {
-        #[derive(Clone, Default)]
-        struct Captured(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
-        impl std::io::Write for Captured {
-            fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-                self.0.lock().unwrap().extend_from_slice(bytes);
-                Ok(bytes.len())
-            }
-            fn flush(&mut self) -> std::io::Result<()> {
-                Ok(())
-            }
-        }
-        impl tracing_subscriber::fmt::MakeWriter<'_> for Captured {
-            type Writer = Self;
-            fn make_writer(&self) -> Self {
-                self.clone()
-            }
-        }
-        let captured = Captured::default();
+        let file = tempfile::tempfile().unwrap();
+        let mut reader = file.try_clone().unwrap();
         let subscriber = tracing_subscriber::fmt()
-            .with_writer(captured.clone())
+            .with_writer(std::sync::Mutex::new(file))
             .with_ansi(false)
             .with_max_level(tracing::Level::TRACE)
             .finish();
         tracing::subscriber::with_default(subscriber, work);
-        let bytes = captured.0.lock().unwrap().clone();
-        String::from_utf8(bytes).unwrap()
+        let mut text = String::new();
+        std::io::Seek::rewind(&mut reader).unwrap();
+        std::io::Read::read_to_string(&mut reader, &mut text).unwrap();
+        text
     }
 
     /// Canary text in a file at a commit (issue #2337, S-02): the text comes out of the read that
