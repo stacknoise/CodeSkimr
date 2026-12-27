@@ -159,6 +159,10 @@ pub const FILE_BOUND_CAPTURE: &str = "file_bound";
 /// Marker of an occurrence whose name is not written in the code: the call of the member that the
 /// key `implied_name` of the pack names (ADR 0206).
 pub const IMPLIED_CAPTURE: &str = "implied";
+/// Marker of the name of an attribute written without its suffix: the occurrence means the name and
+/// the name with the key `attribute_suffix` of the pack (`[Marker]` is `Marker` and
+/// `MarkerAttribute`, ADR 0302).
+pub const ATTRIBUTE_CAPTURE: &str = "attribute";
 /// Marker of a value that holds a dotted name of which only the last segment is a use: the class
 /// of a markup page (`x:Class`), whose earlier segments are the namespace (ADR 0284).
 pub const LAST_NAME_CAPTURE: &str = "last_name";

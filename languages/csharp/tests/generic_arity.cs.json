@@ -368,6 +368,20 @@
       "kind": "inherit",
       "receiver": null,
       "target": "Attribute"
+    },
+    {
+      "at": "37:1",
+      "from": "Demo.Arity.Tagged",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Marker"
+    },
+    {
+      "at": "37:1",
+      "from": "Demo.Arity.Tagged",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "MarkerAttribute"
     }
   ],
   "symbols": [

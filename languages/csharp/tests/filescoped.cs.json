@@ -50,7 +50,22 @@
     }
   ],
   "loc": 9,
-  "references": [],
+  "references": [
+    {
+      "at": "16:5",
+      "from": "Shop.Billing.Invoicer.Old",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Obsolete"
+    },
+    {
+      "at": "16:5",
+      "from": "Shop.Billing.Invoicer.Old",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "ObsoleteAttribute"
+    }
+  ],
   "symbols": [
     {
       "doc": null,

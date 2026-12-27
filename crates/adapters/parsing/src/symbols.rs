@@ -239,6 +239,7 @@ impl<'t> Parts<'t> {
             | Capture::NotReference
             | Capture::Implied
             | Capture::LastName
+            | Capture::Attribute
             | Capture::Module
             | Capture::Arguments
             | Capture::Spread

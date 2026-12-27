@@ -518,6 +518,11 @@ pub struct PackManifest {
     /// it (ABAP `constructor`): an occurrence marked `@implied` is a call of it (ADR 0206).
     #[serde(default)]
     pub implied_name: Option<String>,
+    /// The suffix that an attribute may leave out in the code (C# `Attribute`: `[Marker]` names
+    /// `MarkerAttribute` or `Marker`): an occurrence marked `@attribute` is then two occurrences
+    /// (ADR 0302).
+    #[serde(default)]
+    pub attribute_suffix: Option<String>,
     /// Joins the name of a group and the name of a member (`c_style-width`): declarations written
     /// between a `@group.open` and a `@group.close` get the names of the open groups in front of
     /// their own, and a name in the code followed by this separator and another name is read as

@@ -70,8 +70,8 @@ pub struct LanguagePack {
     pub(crate) name_case: NameCase,
     /// Whether a name without receiver inside a function can mean a member of its type (ADR 0053).
     pub(crate) bare_names_reach_members: bool,
-    /// The member that an occurrence marked `@implied` calls (ADR 0206).
-    pub(crate) implied_name: Option<String>,
+    /// Names that occurrences stand for although the code does not write them.
+    pub(crate) implied: ImpliedNames,
     /// The escape mark of declared names; marks around names are taken off if set (ADR 0178).
     pub(crate) name_escape: Option<char>,
     /// What is blanked out of the source before parsing (ADR 0094, ADR 0137).
@@ -125,6 +125,24 @@ pub(crate) struct KindRules {
     pub(crate) modifiers: HashMap<String, SymbolKind>,
     /// File name suffix to the kind of the symbol that a file with it holds (ADR 0206).
     pub(crate) files: Vec<(String, SymbolKind)>,
+}
+
+/// The names that an occurrence stands for although the code does not write them.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct ImpliedNames {
+    /// The member that an occurrence marked `@implied` calls (ADR 0206).
+    pub(crate) member: Option<String>,
+    /// The suffix that an attribute may leave out (`Attribute` in C#, ADR 0302).
+    pub(crate) attribute_suffix: Option<String>,
+}
+
+impl ImpliedNames {
+    fn of(manifest: &PackManifest) -> Self {
+        Self {
+            member: manifest.implied_name.clone(),
+            attribute_suffix: manifest.attribute_suffix.clone(),
+        }
+    }
 }
 
 /// How the path of a file takes part in the qualified names inside it.
@@ -254,6 +272,7 @@ impl LanguagePack {
 
     fn assemble(manifest: PackManifest, built: Built<'_>) -> Result<Self, ParsingError> {
         Ok(Self {
+            implied: ImpliedNames::of(&manifest),
             path_names: PathNames::of(&manifest),
             kind_rules: KindRules::read(&manifest).map_err(built.invalid())?,
             visibility: Visibilities::resolve(manifest.visibility).map_err(built.invalid())?,
@@ -271,7 +290,6 @@ impl LanguagePack {
             name_case: manifest.name_case,
             bare_names_reach_members: manifest.bare_names_reach_members,
             name_escape: manifest.name_escape,
-            implied_name: manifest.implied_name.clone(),
             blank: manifest.blank,
             test_code: manifest.test_code,
             value_names: manifest.value_names,

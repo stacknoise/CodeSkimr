@@ -6,11 +6,11 @@ use codeskimr_domain::{ReferenceKind, SymbolKind};
 use tree_sitter::Query;
 
 use crate::consts::{
-    ARGUMENTS_CAPTURE, COGNITIVE_CAPTURE, COGNITIVE_FLAT_CAPTURE, COGNITIVE_SEQUENCE_CAPTURE,
-    COMMENT_CAPTURE, CONTAINER_CAPTURE, CONTINUATION_CAPTURE, DECISION_CAPTURE,
-    DECLARED_CALL_CAPTURE, DECLARED_ELEMENT_CAPTURE, DECLARED_TYPE_CAPTURE, DOC_CAPTURE,
-    ELEMENT_OF_CAPTURE, FIELD_CAPTURE, FILE_BOUND_CAPTURE, GROUP_CLOSE_CAPTURE, GROUP_OPEN_CAPTURE,
-    HELPER_CAPTURE_PREFIX, IMPLIED_CAPTURE, LAST_NAME_CAPTURE, LIFT_CAPTURE,
+    ARGUMENTS_CAPTURE, ATTRIBUTE_CAPTURE, COGNITIVE_CAPTURE, COGNITIVE_FLAT_CAPTURE,
+    COGNITIVE_SEQUENCE_CAPTURE, COMMENT_CAPTURE, CONTAINER_CAPTURE, CONTINUATION_CAPTURE,
+    DECISION_CAPTURE, DECLARED_CALL_CAPTURE, DECLARED_ELEMENT_CAPTURE, DECLARED_TYPE_CAPTURE,
+    DOC_CAPTURE, ELEMENT_OF_CAPTURE, FIELD_CAPTURE, FILE_BOUND_CAPTURE, GROUP_CLOSE_CAPTURE,
+    GROUP_OPEN_CAPTURE, HELPER_CAPTURE_PREFIX, IMPLIED_CAPTURE, LAST_NAME_CAPTURE, LIFT_CAPTURE,
     LITERAL_CALLEE_CAPTURE, LITERAL_CAPTURE, LITERAL_EXEMPT_CAPTURE, LITERAL_FIRST_ARG_CAPTURE,
     LOCAL_CAPTURE, MODIFIER_CAPTURE, MODULE_CAPTURE, NAME_CAPTURE, NESTING_CAPTURE,
     NOT_REFERENCE_CAPTURE, OPERAND_CAPTURE, OPERATOR_CAPTURE, OWNER_CAPTURE, PARAMETER_CAPTURE,
@@ -101,6 +101,8 @@ pub enum Capture {
     NotReference,
     /// Marker: the occurrence calls the member that the pack names `implied_name` (ADR 0206).
     Implied,
+    /// Marker: the name may stand for the same name with the attribute suffix of the pack (ADR 0302).
+    Attribute,
     /// Marker: of the dotted names that the value holds, only the last is an occurrence (ADR 0284).
     LastName,
     /// The text of the module an import comes from (ADR 0146).
@@ -160,6 +162,7 @@ impl Capture {
     /// The captures about occurrences that carry no node of their own meaning, and the receivers.
     fn parse_marker(name: &str) -> Option<Self> {
         match name {
+            ATTRIBUTE_CAPTURE => Some(Self::Attribute),
             LAST_NAME_CAPTURE => Some(Self::LastName),
             MODULE_CAPTURE => Some(Self::Module),
             ARGUMENTS_CAPTURE => Some(Self::Arguments),
