@@ -515,3 +515,22 @@ async fn a_slow_write_of_the_pairing_state_does_not_hold_up_other_attempts() {
     slow.join().unwrap();
     assert_eq!(answered, Ok(true), "the desk was held up by the write");
 }
+
+#[tokio::test]
+async fn the_debug_text_of_a_code_and_a_key_shows_neither() {
+    let editors = start().await;
+    let started = editors.desk.start().unwrap();
+    let code = started.code.to_string();
+    let paired = editors
+        .desk
+        .pair(codeskimr_server::Pairing {
+            code: code.clone(),
+            name: "laptop".to_owned(),
+            kind: codeskimr_application::ports::EditorKind::VsCode,
+        })
+        .unwrap();
+    let key = paired.key.to_string();
+    let text = format!("{started:?} {paired:?}");
+    assert!(!text.contains(&code) && !text.contains(&key), "{text}");
+    assert!(text.contains("Started") && text.contains("Paired"));
+}

@@ -84,7 +84,7 @@ impl State {
 }
 
 /// What `editors.pairing_start` answers: the code to type in the editor, and how long it lives.
-#[derive(Debug)]
+/// The `Debug` text shows neither the code nor the key of [`Paired`].
 pub struct Started {
     /// The code, 8 characters.
     pub code: Zeroizing<String>,
@@ -93,12 +93,23 @@ pub struct Started {
 }
 
 /// A paired editor: the number of its key, and the key, which is shown here and never again.
-#[derive(Debug)]
 pub struct Paired {
     /// The number the list shows.
     pub id: EditorKeyId,
     /// The key, `cske_` and 64 hexadecimal digits.
     pub key: Zeroizing<String>,
+}
+
+impl std::fmt::Debug for Started {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct(stringify!(Started)).finish_non_exhaustive()
+    }
+}
+
+impl std::fmt::Debug for Paired {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct(stringify!(Paired)).finish_non_exhaustive()
+    }
 }
 
 /// An editor that asks to be paired, with name and kind already checked.

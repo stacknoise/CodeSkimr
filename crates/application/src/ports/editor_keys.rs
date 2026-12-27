@@ -174,7 +174,6 @@ pub struct StartedPairing {
 impl std::fmt::Debug for StartedPairing {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct(stringify!(StartedPairing))
-            .field("expires_in_seconds", &self.expires_in_seconds)
             .finish_non_exhaustive()
     }
 }
