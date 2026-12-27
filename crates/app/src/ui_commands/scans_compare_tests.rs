@@ -355,17 +355,30 @@ mod review {
         fixture
             .call("projects.rescan", json!({ "project": id }))
             .unwrap();
+        let snapshots = snapshot_ids_of(fixture, id);
+        (id, snapshots)
+    }
+
+    /// A project with three scans and a review over the scope that `scope` makes of their
+    /// snapshot ids, oldest first.
+    fn three_scan_review(fixture: &Fixture, scope: fn(&[u64]) -> Value) -> (u64, Value) {
+        let (id, snapshots) = three_scans(fixture);
+        (id, review_over(fixture, id, scope(&snapshots)))
+    }
+
+    /// The snapshot ids of a project, oldest first.
+    fn snapshot_ids_of(fixture: &Fixture, project: u64) -> Vec<u64> {
         let listed = fixture
-            .call("snapshots.list", json!({ "project": id }))
+            .call("snapshots.list", json!({ "project": project }))
             .unwrap();
-        let mut snapshots: Vec<u64> = listed["snapshots"]
+        let mut found: Vec<u64> = listed["snapshots"]
             .as_array()
             .unwrap()
             .iter()
             .map(|row| row["snapshot"].as_u64().unwrap())
             .collect();
-        snapshots.sort_unstable();
-        (id, snapshots)
+        found.sort_unstable();
+        found
     }
 
     /// A review named `NAME` over the scope (`base`, `target`, `more_targets`) in the project.
@@ -391,11 +404,9 @@ mod review {
     #[test]
     fn the_levels_of_a_review_of_several_targets_list_what_the_review_lists() {
         let fixture = Fixture::installed(None);
-        let (id, snapshots) = three_scans(&fixture);
-        let made = review_over(
+        let (id, made) = three_scan_review(
             &fixture,
-            id,
-            json!({ "base": snapshots[0], "target": snapshots[2], "more_targets": [snapshots[1]] }),
+            |at| json!({ "base": at[0], "target": at[2], "more_targets": [at[1]] }),
         );
         let shown = fixture
             .call(
@@ -411,12 +422,9 @@ mod review {
     #[test]
     fn the_levels_of_a_review_whose_snapshot_was_deleted_are_refused() {
         let fixture = Fixture::installed(None);
-        let (id, snapshots) = three_scans(&fixture);
-        let made = review_over(
-            &fixture,
-            id,
-            json!({ "base": snapshots[0], "target": snapshots[1] }),
-        );
+        let (id, made) =
+            three_scan_review(&fixture, |at| json!({ "base": at[0], "target": at[1] }));
+        let snapshots = snapshot_ids_of(&fixture, id);
         let input = json!({ "project": id, "review": made["id"] });
         fixture.call("review.levels", input.clone()).unwrap();
         fixture
