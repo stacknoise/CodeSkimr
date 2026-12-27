@@ -1,4 +1,4 @@
-//! Carrying the names that annotations and instructions point at over to the names of a scan that
+//! Carrying the names that annotations, instructions and the items of reviews point at over to the names of a scan that
 //! names Rust symbols after their package (ADR 0287, decision 5).
 
 use codeskimr_application::name_migration::NameMigration;
@@ -52,7 +52,8 @@ fn rewrite(
     Ok((changed, wanted - changed))
 }
 
-/// Rewrites the annotations of the project and the instructions about a symbol or a module (the
+/// Rewrites the annotations of the project, the symbol items of its reviews (ADR 0291) and the
+/// instructions about a symbol or a module (the
 /// database file of a project holds the instructions of that project only), if the scan with `rules` is the first one that names symbols after packages. The
 /// module symbol of a file keeps its name, so annotations on one are left as they are.
 pub(crate) fn carry_over(
@@ -79,12 +80,21 @@ pub(crate) fn carry_over(
         &migration,
         &[],
     )?;
+    let (review_items, review_items_kept) = rewrite(
+        conn,
+        (sql::REVIEW_ITEM_NAMES, params![project]),
+        sql::REVIEW_ITEM_RENAME,
+        &migration,
+        &[SymbolKind::Module.label()],
+    )?;
     tracing::info!(
         event = LOG_NAMES_CARRIED_OVER,
         annotations,
         annotations_kept,
         instructions,
-        instructions_kept
+        instructions_kept,
+        review_items,
+        review_items_kept
     );
     Ok(())
 }

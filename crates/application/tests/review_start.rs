@@ -9,12 +9,13 @@ use codeskimr_application::compare::{
 };
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::ScanEntry;
-use codeskimr_application::review::start::{collect, file_items, levels};
+use codeskimr_application::review::levels_cache::{LevelsCache, LevelsKey};
+use codeskimr_application::review::start::{Leveled, collect, file_items, levels};
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
-    AnnotationTarget, ItemTarget, ProjectId, QualifiedName, RelativePath, RiskAssessment,
-    RiskLevel, RiskReason, ScanMode, ScanRefs, SnapshotId, SymbolFact, SymbolId, SymbolKind,
-    Timestamp,
+    AnnotationTarget, ItemTarget, ProjectId, QualifiedName, RelativePath, ReviewId, ReviewScope,
+    RiskAssessment, RiskLevel, RiskReason, ScanMode, ScanRefs, SnapshotId, SymbolFact, SymbolId,
+    SymbolKind, Timestamp,
 };
 
 /// Answers every page of a fixed list of risked symbols.
@@ -203,4 +204,85 @@ fn a_file_path_must_not_be_empty() {
     );
     let error = file_items(&[String::new()]).unwrap_err();
     assert_eq!(error.code(), ErrorCode::RequestInvalid);
+}
+
+#[cfg(test)]
+/// The scope of a review of the snapshots 1 and 2 and the list of snapshots the levels are read in.
+fn levels_key(snapshots: &[u64]) -> LevelsKey {
+    LevelsKey {
+        scope: ReviewScope {
+            base: SnapshotId::new(1),
+            targets: vec![SnapshotId::new(2)],
+            base_label: None,
+            target_label: None,
+        },
+        snapshots: snapshots.iter().copied().map(SnapshotId::new).collect(),
+    }
+}
+
+#[cfg(test)]
+/// Reads the levels of review 5 of project 1 and counts how often `read` ran.
+fn read_counted(cache: &LevelsCache, key: LevelsKey, reads: &mut u32) -> Vec<Leveled> {
+    let slot = (ProjectId::new(1), ReviewId::new(5));
+    cache
+        .get_or_read(slot, key, || {
+            *reads += 1;
+            Ok(Vec::new())
+        })
+        .unwrap()
+        .to_vec()
+}
+
+#[test]
+fn the_levels_of_a_review_are_read_once_while_scope_and_snapshots_stay() {
+    let cache = LevelsCache::default();
+    let mut reads = 0;
+    for _ in 0..3 {
+        read_counted(&cache, levels_key(&[1, 2]), &mut reads);
+    }
+    assert_eq!(reads, 1);
+}
+
+#[test]
+fn a_new_or_a_deleted_snapshot_or_another_scope_reads_the_levels_again() {
+    let cache = LevelsCache::default();
+    let mut reads = 0;
+    read_counted(&cache, levels_key(&[1, 2]), &mut reads);
+    read_counted(&cache, levels_key(&[1, 2, 3]), &mut reads);
+    assert_eq!(reads, 2, "a new snapshot");
+    read_counted(&cache, levels_key(&[2, 3]), &mut reads);
+    assert_eq!(reads, 3, "a deleted snapshot");
+    let mut wider = levels_key(&[2, 3]);
+    wider.scope.targets.push(SnapshotId::new(3));
+    read_counted(&cache, wider, &mut reads);
+    assert_eq!(reads, 4, "another scope");
+}
+
+#[test]
+fn a_failed_read_is_not_kept() {
+    let cache = LevelsCache::default();
+    let slot = (ProjectId::new(1), ReviewId::new(5));
+    let failed = cache.get_or_read(slot, levels_key(&[1, 2]), || {
+        Err(CodedError::new(ErrorCode::SnapshotNotFound))
+    });
+    assert!(failed.is_err());
+    let mut reads = 0;
+    read_counted(&cache, levels_key(&[1, 2]), &mut reads);
+    assert_eq!(reads, 1);
+}
+
+#[test]
+fn the_levels_of_two_reviews_are_kept_apart() {
+    let cache = LevelsCache::default();
+    let mut reads = 0;
+    read_counted(&cache, levels_key(&[1, 2]), &mut reads);
+    let other = (ProjectId::new(1), ReviewId::new(6));
+    cache
+        .get_or_read(other, levels_key(&[1, 2]), || {
+            reads += 1;
+            Ok(Vec::new())
+        })
+        .unwrap();
+    read_counted(&cache, levels_key(&[1, 2]), &mut reads);
+    assert_eq!(reads, 2);
 }

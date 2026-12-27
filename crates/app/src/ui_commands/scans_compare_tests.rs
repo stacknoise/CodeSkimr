@@ -346,6 +346,87 @@ mod review {
         assert_eq!(unknown.unwrap_err(), "RVW-201");
     }
 
+    const THIRD: &str = "namespace Demo;\n\npublic class Calculator\n{\n    public int Add(int a, int b, int c, int d) { return a + b + c + d; }\n}\n";
+
+    /// A project with three scans and the id of its snapshots, oldest first.
+    fn three_scans(fixture: &Fixture) -> (u64, Vec<u64>) {
+        let id = two_scans(fixture);
+        fs::write(fixture.root.path().join("app/Calculator.cs"), THIRD).unwrap();
+        fixture
+            .call("projects.rescan", json!({ "project": id }))
+            .unwrap();
+        let listed = fixture
+            .call("snapshots.list", json!({ "project": id }))
+            .unwrap();
+        let mut snapshots: Vec<u64> = listed["snapshots"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| row["snapshot"].as_u64().unwrap())
+            .collect();
+        snapshots.sort_unstable();
+        (id, snapshots)
+    }
+
+    #[test]
+    fn the_levels_of_a_review_of_several_targets_list_what_the_review_lists() {
+        let fixture = Fixture::installed(None);
+        let (id, snapshots) = three_scans(&fixture);
+        let made = fixture
+            .call(
+                "review.create",
+                json!({
+                    "project": id, "name": NAME, "base": snapshots[0],
+                    "target": snapshots[2], "more_targets": [snapshots[1]],
+                }),
+            )
+            .unwrap();
+        let shown = fixture
+            .call(
+                "review.levels",
+                json!({ "project": id, "review": made["id"] }),
+            )
+            .unwrap();
+        let in_review = |item: &Value| (item["kind"].clone(), item["name"].clone());
+        let mut listed: Vec<_> = made["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(in_review)
+            .collect();
+        let mut leveled: Vec<_> = shown["levels"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(in_review)
+            .collect();
+        assert!(listed.len() > 1, "{listed:?}");
+        listed.sort_by_key(|pair| format!("{pair:?}"));
+        leveled.sort_by_key(|pair| format!("{pair:?}"));
+        assert_eq!(leveled, listed);
+    }
+
+    #[test]
+    fn the_levels_of_a_review_whose_snapshot_was_deleted_are_refused() {
+        let fixture = Fixture::installed(None);
+        let (id, snapshots) = three_scans(&fixture);
+        let made = fixture
+            .call(
+                "review.create",
+                json!({ "project": id, "name": NAME, "base": snapshots[0], "target": snapshots[1] }),
+            )
+            .unwrap();
+        let input = json!({ "project": id, "review": made["id"] });
+        fixture.call("review.levels", input.clone()).unwrap();
+        fixture
+            .call(
+                "snapshots.delete",
+                json!({ "project": id, "snapshots": [snapshots[0]] }),
+            )
+            .unwrap();
+        assert_eq!(fixture.call("review.levels", input), Err("CMP-201"));
+    }
+
     #[test]
     fn the_code_of_an_item_needs_the_right_to_read_source() {
         let fixture = Fixture::installed(None);
