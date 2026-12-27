@@ -209,7 +209,8 @@ fn changed_files(repository: &Repository, commit: &gix::Commit<'_>) -> Option<Ve
 mod tests {
     use super::*;
     use crate::consts::{MAX_DIFF_BLOB_BYTES, MAX_DIFF_COMMIT_BYTES};
-    use crate::testing_git::{add_pack_bomb, git};
+    use crate::pack_tests::add_pack_bomb;
+    use crate::testing_git::git;
 
     fn init() -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();

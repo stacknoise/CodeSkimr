@@ -212,7 +212,8 @@ pub(crate) fn readable(repository: &gix::Repository, id: ObjectId, max: u64) -> 
 mod tests {
     use super::*;
     use crate::consts::MAX_COMMIT_OBJECT_BYTES;
-    use crate::testing_git::{add_delta_chain, add_pack_bomb, git};
+    use crate::pack_tests::{add_delta_chain, add_pack_bomb};
+    use crate::testing_git::git;
 
     #[test]
     fn only_the_first_tags_by_name_are_looked_at() {

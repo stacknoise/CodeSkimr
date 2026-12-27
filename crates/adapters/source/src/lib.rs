@@ -30,6 +30,8 @@ mod keys;
 mod languages;
 mod mentions;
 mod overview;
+#[cfg(test)]
+mod pack_tests;
 mod paths;
 mod redact;
 mod refs;

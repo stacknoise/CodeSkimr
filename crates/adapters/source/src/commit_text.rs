@@ -116,7 +116,8 @@ impl SourceAtCommit for CommitText {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing_git::{add_pack_bomb, git};
+    use crate::pack_tests::add_pack_bomb;
+    use crate::testing_git::git;
     use codeskimr_codes::Coded;
     use std::fs;
 
