@@ -13,7 +13,7 @@ use codeskimr_cli::{
 use codeskimr_domain::ProjectId;
 use codeskimr_storage::SqliteStore;
 
-use crate::git_canary_tests::{HIDDEN, commit_canaries, names_kept};
+use crate::git_canary_tests::{HIDDEN, TOKEN, commit_canaries, git, names_kept};
 use crate::git_history_reader::read_all;
 use crate::query_cli_tests::World;
 
@@ -142,4 +142,49 @@ fn no_console_answer_shows_the_git_history_without_names_in_the_exports() {
 #[test]
 fn no_console_answer_shows_the_git_history_with_names_in_the_exports() {
     assert_console_is_clean(true);
+}
+
+/// The console lists of the snapshots and the scans of a project whose branch and tag carry a
+/// canary token (ADR 0263, issue #2108): the names are stored with the snapshot and shown in the
+/// lists, masked.
+#[test]
+fn a_token_in_the_branch_or_the_tag_reaches_no_answer_of_the_snapshot_lists() {
+    let world = with_history(false);
+    git(
+        &world.folder,
+        &["checkout", "-q", "-b", &format!("fix-{TOKEN}")],
+    );
+    git(&world.folder, &["tag", &format!("v1-{TOKEN}")]);
+    std::fs::write(
+        world.folder.join("Extra.cs"),
+        "namespace Demo;\n\npublic class Extra\n{\n}\n",
+    )
+    .unwrap();
+    world
+        .session
+        .scan_quick(codeskimr_domain::ScanMode::Full)
+        .unwrap();
+    for json in [false, true] {
+        for action in [
+            QueryAction::Snapshots(codeskimr_cli::SnapshotsQuery {
+                target: target(json),
+            }),
+            QueryAction::Scans(codeskimr_cli::ScansQuery {
+                target: target(json),
+            }),
+        ] {
+            for language in LANGUAGES {
+                let answer = world.run(&action, language).unwrap();
+                if matches!(action, QueryAction::Snapshots(_)) {
+                    assert!(
+                        answer.contains("fix-"),
+                        "the branch is listed, masked: {answer}"
+                    );
+                }
+                for secret in [TOKEN, "ghp_CANARY"] {
+                    assert!(!answer.contains(secret), "{secret} in {answer}");
+                }
+            }
+        }
+    }
 }
