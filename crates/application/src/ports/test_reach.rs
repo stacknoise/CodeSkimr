@@ -1,6 +1,7 @@
 //! The reach of the tests: which tests reach a symbol, and which code no test reaches (ADR 0218;
 //! adapter: `codeskimr_storage`).
 
+use crate::consts::UNREACHED_PAGE_ROWS;
 use std::collections::HashSet;
 
 use codeskimr_domain::{
@@ -194,6 +195,42 @@ pub trait TestReachIndex: Send + Sync {
         query: &UntestedQuery,
         setup: StatisticsSetup<'_>,
     ) -> Result<UntestedPage, CodedError>;
+
+    /// The ids of the symbols of production code in `snapshot` that no test reaches, `None` if the
+    /// reach was not counted or its count failed. The default asks page by page; a store that can
+    /// answer in one pass should, because every page costs a pass over the snapshot.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn unreached_ids(
+        &self,
+        snapshot: SnapshotId,
+        setup: StatisticsSetup<'_>,
+    ) -> Result<Option<Vec<SymbolId>>, CodedError> {
+        let mut found = Vec::new();
+        loop {
+            let page = self.untested(
+                snapshot,
+                &UntestedQuery {
+                    filter: ReachFilter::NotReached,
+                    visibility: None,
+                    language: None,
+                    only_checked: false,
+                    sort: None,
+                    offset: found.len(),
+                    limit: UNREACHED_PAGE_ROWS,
+                },
+                setup,
+            )?;
+            if page.not_counted || page.count_failed {
+                return Ok(None);
+            }
+            found.extend(page.rows.iter().map(|row| row.facts.id));
+            if page.rows.is_empty() || found.len() >= page.matching {
+                return Ok(Some(found));
+            }
+        }
+    }
 
     /// The tests that reach `symbol`, the nearest first, at most `limit` of them, and how many
     /// there are; `ask` is (`only_checked`, `limit`). With `only_checked` only ways of certain
