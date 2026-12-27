@@ -144,6 +144,23 @@ fn no_console_answer_shows_the_git_history_with_names_in_the_exports() {
     assert_console_is_clean(true);
 }
 
+/// Runs one list action and checks that the branch shows up masked and no canary is in it.
+fn assert_list_is_masked(world: &World, action: &QueryAction, language: &str) {
+    let answer = world.run(action, language).unwrap();
+    if matches!(action, QueryAction::Snapshots(_)) {
+        assert!(
+            answer.contains("fix-"),
+            "the branch is listed, masked: {answer}"
+        );
+    }
+    for secret in [TOKEN, "ghp_CANARY"] {
+        assert!(
+            !answer.contains(secret),
+            "a canary reached the console answer"
+        );
+    }
+}
+
 /// The console lists of the snapshots and the scans of a project whose branch and tag carry a
 /// canary token (ADR 0263, issue #2108): the names are stored with the snapshot and shown in the
 /// lists, masked.
@@ -174,19 +191,7 @@ fn a_token_in_the_branch_or_the_tag_reaches_no_answer_of_the_snapshot_lists() {
             }),
         ] {
             for language in LANGUAGES {
-                let answer = world.run(&action, language).unwrap();
-                if matches!(action, QueryAction::Snapshots(_)) {
-                    assert!(
-                        answer.contains("fix-"),
-                        "the branch is listed, masked: {answer}"
-                    );
-                }
-                for secret in [TOKEN, "ghp_CANARY"] {
-                    assert!(
-                        !answer.contains(secret),
-                        "a canary reached the console answer"
-                    );
-                }
+                assert_list_is_masked(&world, &action, language);
             }
         }
     }
