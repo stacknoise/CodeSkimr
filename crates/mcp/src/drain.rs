@@ -258,15 +258,20 @@ mod tests {
     const REQUEST: &[u8] =
         b"{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{}}\n";
 
-    #[tokio::test]
-    async fn a_request_is_counted_at_its_arrival_before_its_handler_starts() {
+    /// A reader whose input held one request and then ended; the request is read already.
+    async fn request_then_end(running: Running) -> (Running, AfterCalls<tokio::io::DuplexStream>) {
         let (mut writer, reader) = duplex(REQUEST.len() * 2);
-        let running = Running::default();
         let mut reader = AfterCalls::new(reader, running.clone());
         writer.write_all(REQUEST).await.unwrap();
         writer.shutdown().await.unwrap();
         let mut line = vec![0_u8; REQUEST.len()];
         reader.read_exact(&mut line).await.unwrap();
+        (running, reader)
+    }
+
+    #[tokio::test]
+    async fn a_request_is_counted_at_its_arrival_before_its_handler_starts() {
+        let (running, mut reader) = request_then_end(Running::default()).await;
         assert_eq!(running.count(), 1, "counted before any handler runs");
         // The handler starts late; the end of the input must not be reported before it is done.
         assert!(!finished(&mut reader, WAIT_MS).await);
@@ -279,13 +284,8 @@ mod tests {
 
     #[tokio::test]
     async fn a_request_that_no_handler_takes_up_stops_counting_after_the_grace() {
-        let (mut writer, reader) = duplex(REQUEST.len() * 2);
         let running = Running::with_grace(Duration::from_millis(WAIT_MS));
-        let mut reader = AfterCalls::new(reader, running.clone());
-        writer.write_all(REQUEST).await.unwrap();
-        writer.shutdown().await.unwrap();
-        let mut line = vec![0_u8; REQUEST.len()];
-        reader.read_exact(&mut line).await.unwrap();
+        let (running, mut reader) = request_then_end(running).await;
         assert!(finished(&mut reader, LIMIT_MS).await);
         assert_eq!(running.count(), 0);
     }
