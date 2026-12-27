@@ -158,11 +158,13 @@ jobs:
       run:
         shell: bash
     steps:
-      # Only the script is taken from the repository; no Rust toolchain, no source of the program is used.
+      # Only the scripts are taken from the repository (tools/ci holds the wait for the Secret Service); no Rust toolchain, no source of the program is used.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: tools/release
+          sparse-checkout: |
+            tools/release
+            tools/ci
       - name: Download the package from the draft release
         env:
           GH_TOKEN: ${{ github.token }}
