@@ -286,8 +286,8 @@ mod tests {
         // but the base is far above the limit of one allocation, so it is refused
         assert!(repository.find_object(id).is_err());
         // the same pack is read without a limit, so the test shows what the limit prevents
-        let unlimited = gix::open_opts(dir.path(), gix::open::Options::isolated()).unwrap();
-        assert!(unlimited.find_object(id).is_ok());
+        let without_limit = gix::open_opts(dir.path(), gix::open::Options::isolated()).unwrap();
+        assert!(without_limit.find_object(id).is_ok());
     }
 
     #[test]
