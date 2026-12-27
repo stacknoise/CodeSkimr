@@ -117,6 +117,8 @@ export const LABEL_CLASH = { x: 44, y: 18, step: 0.14 } as const;
 /** An edge whose boxes are closer than `gap` carries its number `beside` units to the side of the line, because the
  * number would else hide the whole line and its arrow head. */
 export const SHORT_EDGE = { gap: 50, beside: 36 } as const;
+/** Half the width a number takes: a number whose middle is closer than this to the right edge of the picture is cut. */
+export const LABEL_HALF_WIDTH = 22;
 /** The gap between two bands, in layout units (mock 3: bands are 8 px apart): each band gives up half of it on the
  * top and on the bottom, so that the bands do not touch. */
 export const BAND_GAP = 8;
