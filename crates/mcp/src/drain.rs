@@ -24,6 +24,7 @@ use tokio::time::{Sleep, sleep};
 
 use crate::consts::{
     DRAIN_CLAIM_GRACE_MS, DRAIN_COUNTED_METHODS, DRAIN_LINE_MAX, DRAIN_MAX_MS, DRAIN_POLL_MS,
+    LINE_END_BYTE,
 };
 
 /// How many calls run right now, and which requests have arrived but are not taken up yet.
@@ -107,9 +108,9 @@ struct Arrivals {
 
 impl Arrivals {
     fn see(&mut self, bytes: &[u8], running: &Running) {
-        for part in bytes.split_inclusive(|byte| *byte == b'\n') {
+        for part in bytes.split_inclusive(|byte| *byte == LINE_END_BYTE) {
             let (text, ends) = match part.split_last() {
-                Some((b'\n', text)) => (text, true),
+                Some((&LINE_END_BYTE, text)) => (text, true),
                 _ => (part, false),
             };
             if self.line.len().saturating_add(text.len()) > DRAIN_LINE_MAX {

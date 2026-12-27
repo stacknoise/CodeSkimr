@@ -632,6 +632,9 @@ pub const DRAIN_CLAIM_GRACE_MS: u64 = 2_000;
 /// without being counted at its arrival; its handler counts it as before.
 pub const DRAIN_LINE_MAX: usize = 1_048_576;
 
+/// The byte that ends a line of the input.
+pub const LINE_END_BYTE: u8 = b'\n';
+
 /// The methods whose handlers count as running calls.
 pub const DRAIN_COUNTED_METHODS: [&str; 2] = ["tools/call", "resources/read"];
 
