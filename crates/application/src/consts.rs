@@ -909,7 +909,7 @@ pub const SIGNATURE_ASSIGN_MARK: &str = "=";
 pub const LOG_ANALYZE_SLOW_FILE: &str = "analyze_slow_file";
 /// Log event: the analysis made no progress for a while; names the files still in work.
 pub const LOG_ANALYZE_STALLED: &str = "analyze_stalled";
-/// The log event of check data that could not be written; the files are analysed by the step.
+/// Log event: the check data of a scan could not be written; the step analyses those files itself.
 pub const LOG_CHECK_DATA_NOT_KEPT: &str = "check_data_not_kept";
 /// Log event: how the analysis of a scan went, also for a scan that was stopped.
 pub const LOG_ANALYZE_SUMMARY: &str = "analyze_summary";

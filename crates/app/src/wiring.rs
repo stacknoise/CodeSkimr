@@ -514,6 +514,35 @@ mod tests {
     }
 
     #[test]
+    fn the_check_data_key_follows_each_setting_the_analysis_reads() {
+        use crate::config_files;
+        use crate::locations::Locations;
+        use codeskimr_cli::GlobalOptions;
+        let dir = tempfile::tempdir().unwrap();
+        let locations = Locations {
+            data_dir: dir.path().to_path_buf(),
+            languages_dir: std::path::PathBuf::new(),
+            user_config: None,
+            bases: Vec::new(),
+            program_dir: None,
+        };
+        let base = config_files::load(&locations, &GlobalOptions::default(), None).unwrap();
+        let key = check_data_key(&base).unwrap();
+        assert_eq!(key, check_data_key(&base.clone()).unwrap());
+        let mut changed = vec![base.clone(), base.clone(), base.clone(), base.clone()];
+        changed[0].similarity.ngram_size += 1;
+        changed[1].conventions.exempt_calls.push("extra".to_owned());
+        changed[2].conventions.allowed_numbers.push("97".to_owned());
+        changed[3]
+            .conventions
+            .allowed_strings
+            .push("extra".to_owned());
+        for config in &changed {
+            assert_ne!(key, check_data_key(config).unwrap());
+        }
+    }
+
+    #[test]
     fn the_fetcher_never_gets_the_installation_token() {
         use crate::consts::TOKEN_CREDENTIAL_ID;
         let secrets = secrets();

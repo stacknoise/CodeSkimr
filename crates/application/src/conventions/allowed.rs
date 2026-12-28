@@ -24,13 +24,7 @@ pub(super) fn is_allowed(
     if callable.cognitive != Some(0) {
         return false;
     }
-    let declaration = callable
-        .location
-        .span
-        .start()
-        .line
-        .saturating_add(LINE_OFFSET);
-    let first = declaration.saturating_sub(CHECK_MARKER_LOOKBACK).max(1);
+    let (first, declaration) = lookback_of(callable);
     let Ok(excerpt) = text.excerpt(
         root,
         &callable.location.path,
@@ -43,6 +37,20 @@ pub(super) fn is_allowed(
         return false;
     };
     marked(&excerpt.lines, marker)
+}
+
+/// The first and the last line (one-based) in which a marker of the callable can stand.
+fn lookback_of(callable: &Callable) -> (u32, u32) {
+    let declaration = callable
+        .location
+        .span
+        .start()
+        .line
+        .saturating_add(LINE_OFFSET);
+    let first = declaration
+        .saturating_sub(CHECK_MARKER_LOOKBACK)
+        .max(CHECK_MARKER_FIRST_LINE);
+    (first, declaration)
 }
 
 /// Whether the comment block that ends the lines `above` (up to the first empty line) holds
@@ -67,6 +75,9 @@ pub struct Marks {
 /// The marks of the callables of one file, with the file read once instead of once per callable.
 /// The result equals [`is_allowed`] for each callable and both markers: only a callable with a
 /// cognitive complexity of 0 can have a mark, and a file that cannot be read gives none.
+///
+/// A source that cuts a file longer than `CHECK_MARKER_MAX_FILE_BYTES` gives no lines below the cut;
+/// a callable there has no mark, as `is_allowed` finds no excerpt for it either.
 pub(super) fn marks_of(
     text: &dyn SourceText,
     (root, path): (&FolderPath, &RelativePath),
@@ -97,15 +108,7 @@ fn marks_in(lines: &[String], callable: &Callable) -> Marks {
     if callable.cognitive != Some(0) {
         return Marks::default();
     }
-    let declaration = callable
-        .location
-        .span
-        .start()
-        .line
-        .saturating_add(LINE_OFFSET);
-    let first = declaration
-        .saturating_sub(CHECK_MARKER_LOOKBACK)
-        .max(CHECK_MARKER_FIRST_LINE);
+    let (first, declaration) = lookback_of(callable);
     let skip = usize::try_from(first - CHECK_MARKER_FIRST_LINE).unwrap_or(usize::MAX);
     let count =
         usize::try_from(declaration - first + CHECK_MARKER_FIRST_LINE).unwrap_or(usize::MAX);
