@@ -102,6 +102,12 @@ pub trait ConventionStore: Send + Sync {
         snapshot: SnapshotId,
         figures: &ConventionFigures,
     ) -> Result<(), CodedError>;
+
+    /// Whether the figures of `snapshot` were stored by a finished check.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn has_figures(&self, snapshot: SnapshotId) -> Result<bool, CodedError>;
 }
 
 /// Counts the findings of the convention check after a scan.
@@ -118,7 +124,8 @@ impl ConventionStep {
     }
 
     /// Counts and stores the figures of `snapshot`. A scan that found nothing changed (`unchanged`)
-    /// keeps the figures that were copied into its point: the files are the same.
+    /// keeps the figures of its snapshot, the files are the same, unless no check has stored any
+    /// yet (the earlier check failed or was cancelled): then the check runs again (issue #2422).
     ///
     /// # Errors
     /// The failure of the source or the store.
@@ -129,7 +136,7 @@ impl ConventionStep {
         unchanged: bool,
         cancel: &CancelToken,
     ) -> Result<(), CodedError> {
-        if unchanged {
+        if unchanged && self.store.has_figures(snapshot.id)? {
             return Ok(());
         }
         if let Some(figures) = self.source.figures(project, cancel)? {
