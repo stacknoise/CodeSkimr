@@ -54,6 +54,10 @@ pub struct TypeFacts {
     pub held: Vec<SymbolId>,
     /// The types of its fields and of the parameters of its constructors: what an instance keeps.
     pub kept: Vec<SymbolId>,
+    /// The types written in the declarations of its fields where the symbol of the field starts at
+    /// its name (Java, C#), so that the use is assigned to the type and `kept` does not hold it.
+    /// Only the rules that look for a wrapper count it as kept; a holder of a family needs `kept`.
+    pub declared: Vec<SymbolId>,
     /// Its members.
     pub members: Vec<MemberFacts>,
 }
@@ -261,7 +265,8 @@ fn wrapper(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<Pa
         } else {
             &found.held
         };
-        for base in found.bases.iter().filter(|base| kept.contains(base)) {
+        let keeps = |base: &SymbolId| kept.contains(base) || found.declared.contains(base);
+        for base in found.bases.iter().filter(|base| keeps(base)) {
             let Some(base) = index
                 .by_id
                 .get(base)

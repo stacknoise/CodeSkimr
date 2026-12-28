@@ -125,6 +125,55 @@ mod cases {
         assert!(!out.truncated);
     }
 
+    /// `Troll` with a method `attack`, `ClubbedTroll` that implements it, replaces `attack` and has
+    /// a field whose symbol starts at its name (Java, C#): the type written in front of it is a use
+    /// that the extractor assigns to the class. `written` is where the use ends on its line.
+    fn field_facts(written_end: u32) -> (Vec<Symbol>, Vec<Reference>) {
+        let mut field = symbol(5, "decorated", SymbolKind::Field, Some(3));
+        let at = |line, column| Position { line, column };
+        field.span = Span::new(at(4, 20), at(4, 29)).unwrap();
+        let symbols = vec![
+            symbol(1, "Troll", SymbolKind::Interface, None),
+            symbol(2, "attack", SymbolKind::Method, Some(1)),
+            symbol(3, "ClubbedTroll", SymbolKind::Class, None),
+            symbol(4, "attack", SymbolKind::Method, Some(3)),
+            field,
+        ];
+        let mut written = reference(3, 3, 1, ReferenceKind::TypeUse, Confidence::Certain);
+        written.span = Span::new(at(4, 14), at(4, written_end)).unwrap();
+        let references = vec![
+            reference(1, 3, 1, ReferenceKind::Implement, Confidence::Certain),
+            reference(2, 4, 2, ReferenceKind::Override, Confidence::Certain),
+            written,
+        ];
+        (symbols, references)
+    }
+
+    fn decorators(symbols: &[Symbol], references: &[Reference]) -> usize {
+        patterns_of(
+            (symbols, &[file(1, "src/Troll.java", "java")], references),
+            (&judged(&["java"]), &judged(&[])),
+        )
+        .places
+        .iter()
+        .filter(|place| place.pattern == "decorator")
+        .count()
+    }
+
+    #[test]
+    fn a_type_written_in_front_of_the_name_of_a_field_is_what_the_class_keeps() {
+        // `private final Troll decorated;`: the use ends at column 19, the name starts at 20.
+        let (symbols, references) = field_facts(19);
+        assert_eq!(decorators(&symbols, &references), 2);
+    }
+
+    #[test]
+    fn a_type_inside_the_type_of_a_field_is_not_kept_as_the_type_itself() {
+        // `private final List<Troll> decorated;`: the use ends before the `>`.
+        let (symbols, references) = field_facts(18);
+        assert_eq!(decorators(&symbols, &references), 0);
+    }
+
     #[test]
     fn the_places_can_be_cut_to_the_files_of_one_language() {
         let (symbols, references) = observer_facts(Confidence::Certain);
