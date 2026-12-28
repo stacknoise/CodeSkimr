@@ -115,10 +115,10 @@ function ImportBody(props: {
   return (
     <>
       <p class={styles.lead}>{t(I18N_KEYS.INSTR_IMPORT_INTRO)}</p>
-      <LevelNote />
       <Show when={state().files()}>
         {(found) => (
           <Show when={found().folder} fallback={<NoFolder />}>
+            <LevelNote />
             <Candidates
               files={found()}
               chosen={state().chosen()}

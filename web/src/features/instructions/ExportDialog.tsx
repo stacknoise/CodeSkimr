@@ -58,7 +58,6 @@ function Warnings(props: { files: FilesOut }) {
   return (
     <>
       <p class={styles.lead}>{t(I18N_KEYS.INSTR_EXPORT_INTRO, { count: props.files.documents })}</p>
-      <LevelNote />
       <p class={shell.note}>{t(I18N_KEYS.INSTR_EXPORT_WARNING)}</p>
       <Show when={props.files.unreviewed_documents > 0}>
         <p class={shell.note} role="alert">
@@ -118,6 +117,7 @@ function Target(props: { state: ReturnType<typeof useExport>; first: (el: HTMLEl
     <Show when={state().files()}>
       {(found) => (
         <Show when={found().folder} fallback={<NoFolder />}>
+          <LevelNote />
           <Choice
             files={found().export}
             chosen={state().file()}

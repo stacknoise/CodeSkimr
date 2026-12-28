@@ -235,3 +235,15 @@ describe("the level of the file (mock 163)", () => {
     expect(within(dialog).queryByText(/main project|sub project/)).toBeNull();
   });
 });
+
+describe("the level note without a folder", () => {
+  it("is not shown next to the note that the project has no folder", async () => {
+    serveFiles(
+      { ...FILES, folder: false },
+      { "instructions.inherited": () => answer({ schema: 1, main: true }) },
+    );
+    const dialog = await openDialog("Import");
+    expect(await within(dialog).findByText(/no folder/i)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/This is the main project/)).toBeNull();
+  });
+});
