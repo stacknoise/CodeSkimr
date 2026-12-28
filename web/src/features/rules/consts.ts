@@ -46,6 +46,8 @@ export const KIND = {
 
 /** How many violations of a rule are shown before the rest is folded away. */
 export const VISIBLE_VIOLATIONS = 3;
+/** How many possible violations are listed before the rest is only counted. */
+export const VISIBLE_POSSIBLE = 20;
 /** How many places of a violation are named on its row before the rest is cut. */
 export const VISIBLE_PLACES = 2;
 

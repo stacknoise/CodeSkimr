@@ -1,7 +1,14 @@
 import { For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { ARROW, PLACE_SEPARATOR, PLACES_JOIN, PLACES_MORE, VISIBLE_PLACES } from "./consts";
+import {
+  ARROW,
+  PLACE_SEPARATOR,
+  PLACES_JOIN,
+  PLACES_MORE,
+  VISIBLE_PLACES,
+  VISIBLE_POSSIBLE,
+} from "./consts";
 import { possibleViolations } from "./possible";
 import { titleAndSpec } from "./RuleCard";
 import type { PossibleOut, RulesOut } from "./types";
@@ -35,7 +42,7 @@ export function PossibleViolations(props: { data: RulesOut }) {
           <span class={styles.note}>{t(I18N_KEYS.RULES_POSSIBLE_NOTE)}</span>
         </div>
         <ul class={styles.rows}>
-          <For each={possibleViolations()}>
+          <For each={possibleViolations().slice(0, VISIBLE_POSSIBLE)}>
             {(found) => (
               <li class={styles.row}>
                 <span class={styles.symbol}>{found.from}</span>
@@ -54,6 +61,13 @@ export function PossibleViolations(props: { data: RulesOut }) {
             )}
           </For>
         </ul>
+        <Show when={possibleViolations().length > VISIBLE_POSSIBLE}>
+          <p class={styles.console}>
+            {t(I18N_KEYS.RULES_POSSIBLE_MORE, {
+              count: possibleViolations().length - VISIBLE_POSSIBLE,
+            })}
+          </p>
+        </Show>
         <p class={styles.console}>{t(I18N_KEYS.RULES_POSSIBLE_CONSOLE)}</p>
       </section>
     </Show>

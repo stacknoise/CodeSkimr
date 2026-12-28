@@ -4479,6 +4479,7 @@ export const I18N_KEYS = {
   RULES_POSSIBLE_RULE: "rules-possible-rule",
   RULES_POSSIBLE_LIKELY: "rules-possible-likely",
   RULES_POSSIBLE_CONSOLE: "rules-possible-console",
+  RULES_POSSIBLE_MORE: "rules-possible-more",
   SCAN_TITLE: "scan-title",
   SCAN_STATE_RUNNING: "scan-state-running",
   SCAN_STATE_DONE: "scan-state-done",

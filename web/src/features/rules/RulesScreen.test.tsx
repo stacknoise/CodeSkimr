@@ -207,6 +207,28 @@ describe("RulesScreen", () => {
     expect(screen.getByText("1 fail the CI")).toBeInTheDocument();
   });
 
+  it("lists only the first possible violations and counts the rest", async () => {
+    const many = Array.from({ length: 23 }, (_, index) => ({
+      rule: "forbid:Shop.Reports>Shop.Checkout",
+      kind: "forbid",
+      from: `Reports.job_${index}`,
+      to: "Audit.write_audit",
+      places: [{ path: "Reports/Job.cs", line: 3, column: 1 }],
+    }));
+    fetchMock.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.endsWith("rules.possible")
+          ? answer({ scanned: true, violations: many })
+          : answer(ANSWER),
+      ),
+    );
+    render(() => <RulesScreen />);
+    const box = await screen.findByRole("region", { name: "Possible violations" });
+    expect(box).toHaveTextContent("Reports.job_19");
+    expect(box).not.toHaveTextContent("Reports.job_20");
+    expect(box).toHaveTextContent("… and 3 more. The console lists all of them.");
+  });
+
   it("shows no box for possible violations when there are none", async () => {
     serve();
     render(() => <RulesScreen />);

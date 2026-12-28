@@ -140,3 +140,4 @@ rules-possible-note = Verweise, bei denen der Auflöser nicht sicher ist. Sie z�
 rules-possible-rule = Regel „{ $rule }“
 rules-possible-likely = wahrscheinlich
 rules-possible-console = Dieselbe Liste zeigt die Konsole mit `codeskimr rules`.
+rules-possible-more = … und { $count } weitere. Die Konsole listet alle.

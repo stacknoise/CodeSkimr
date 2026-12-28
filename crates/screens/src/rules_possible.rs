@@ -142,3 +142,7 @@ fn editor_place(place: &Place) -> PossiblePlace {
         column: start.column + COLUMN_OFFSET,
     }
 }
+
+#[cfg(test)]
+#[path = "rules_possible_tests.rs"]
+mod tests;

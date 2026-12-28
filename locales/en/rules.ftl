@@ -140,3 +140,4 @@ rules-possible-note = References where the resolver is not sure. They are not co
 rules-possible-rule = Rule “{ $rule }”
 rules-possible-likely = probable
 rules-possible-console = The console shows the same list with `codeskimr rules`.
+rules-possible-more = … and { $count } more. The console lists all of them.
