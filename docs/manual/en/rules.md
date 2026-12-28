@@ -43,6 +43,7 @@ The rules judge certain references only. A reference whose target the resolver i
 `codeskimr rules` and the tool `check_rules` therefore say how much they looked at: _Checked N references. M more were left out because the resolver is not sure about their target. Pairs of symbols among them that would break a rule: K._
 
 - Those K pairs are listed below the rules as **Possible violations**. They are only a hint where to look: they are not counted, not in the baseline and do not change the exit code.
+- The screen Rules shows the same list in a dashed box below the rules, marked "not counted", with the rule each pair would break.
 - Level 2 for the language makes such references sure.
 - The screen Rules shows it as a bar on the card "How sure is this result?" and on each rule: how many of the references that the rule is about were judged and how many were left out.
 - Bars per language on the overview of the project are filled from the next scan on: a snapshot written before shows no language bars until the project is scanned again.

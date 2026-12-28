@@ -11,15 +11,18 @@ use codeskimr_application::registry::Registry;
 use codeskimr_screens::git_history_blame::{BlameState, GitBlamePorts};
 use codeskimr_screens::git_history_import::GitImportPorts;
 use codeskimr_screens::git_history_knowledge::GitKnowledgePorts;
+use codeskimr_screens::rules_possible::RulesPossiblePorts;
 use codeskimr_storage::SqliteStore;
 
 use crate::clock::SystemClock;
 use crate::git_history_reader::FolderHistory;
 use crate::locations::Locations;
 use crate::project_roots::ProjectRoots;
+use crate::rules_check::StoredRules;
 
 /// Lets the store show its sweeps in `activity` and registers the commands of the Git history
-/// that read the repository.
+/// that read the repository, and the list of possible violations of the rules (issue 1889),
+/// which stands here so that the composition root of the UI commands does not grow.
 ///
 /// # Errors
 ///
@@ -34,6 +37,17 @@ pub(crate) fn register(
         store.clone(),
         ProjectRoots::new(locations),
     ));
+    codeskimr_screens::register_rules_possible(
+        registry,
+        Arc::new(RulesPossiblePorts {
+            projects: store.clone(),
+            index: store.clone(),
+            checks: Arc::new(StoredRules::new(
+                store.clone(),
+                ProjectRoots::new(locations),
+            )),
+        }),
+    )?;
     let state = Arc::new(BlameState::default());
     codeskimr_screens::register_git_blame(
         registry,

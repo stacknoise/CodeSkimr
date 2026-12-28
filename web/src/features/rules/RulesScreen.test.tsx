@@ -176,6 +176,64 @@ describe("RulesScreen", () => {
     expect(screen.getAllByRole("img", { name: /Certain references: / })[0]).toBeInTheDocument();
   });
 
+  it("lists the possible violations apart, marked as not counted, with the rule they would break", async () => {
+    fetchMock.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.endsWith("rules.possible")
+          ? answer({
+              scanned: true,
+              violations: [
+                {
+                  rule: "forbid:Shop.Reports>Shop.Checkout",
+                  from: "Reports.build_report",
+                  to: "Audit.write_audit",
+                  places: [{ path: "Reports/Build.cs", line: 12, column: 3 }],
+                },
+              ],
+            })
+          : answer(ANSWER),
+      ),
+    );
+    render(() => <RulesScreen />);
+    const box = await screen.findByRole("region", { name: "Possible violations" });
+    expect(box).toHaveTextContent("not counted");
+    expect(box).toHaveTextContent("Reports.build_report");
+    expect(box).toHaveTextContent("Audit.write_audit");
+    expect(box).toHaveTextContent("Rule “Ban: Shop.Reports must not use Shop.Checkout”");
+    expect(box).toHaveTextContent("1 place");
+    expect(box).toHaveTextContent("Reports/Build.cs:12");
+    expect(box).toHaveTextContent("probable");
+    expect(screen.getByText("1 fail the CI")).toBeInTheDocument();
+  });
+
+  it("lists only the first possible violations and counts the rest", async () => {
+    const many = Array.from({ length: 23 }, (_, index) => ({
+      rule: "forbid:Shop.Reports>Shop.Checkout",
+      from: `Reports.job_${index}`,
+      to: "Audit.write_audit",
+      places: [{ path: "Reports/Job.cs", line: 3, column: 1 }],
+    }));
+    fetchMock.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.endsWith("rules.possible")
+          ? answer({ scanned: true, violations: many })
+          : answer(ANSWER),
+      ),
+    );
+    render(() => <RulesScreen />);
+    const box = await screen.findByRole("region", { name: "Possible violations" });
+    expect(box).toHaveTextContent("Reports.job_19");
+    expect(box).not.toHaveTextContent("Reports.job_20");
+    expect(box).toHaveTextContent("… and 3 more. The console lists all of them.");
+  });
+
+  it("shows no box for possible violations when there are none", async () => {
+    serve();
+    render(() => <RulesScreen />);
+    await screen.findByText("Shop.Reports.Job1.Run");
+    expect(screen.queryByRole("region", { name: "Possible violations" })).not.toBeInTheDocument();
+  });
+
   it("puts the card on how sure the result is below the rules", async () => {
     fetchMock.mockImplementation((path: string) =>
       Promise.resolve(
