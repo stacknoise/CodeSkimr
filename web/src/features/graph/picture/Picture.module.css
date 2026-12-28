@@ -135,6 +135,7 @@
 }
 
 .arrow .stroke {
+    fill: none;
     stroke: var(--muted);
     stroke-width: 3;
 }
@@ -144,6 +145,7 @@
 }
 
 .arrow .hit {
+    fill: none;
     stroke: transparent;
     stroke-width: 16;
 }
