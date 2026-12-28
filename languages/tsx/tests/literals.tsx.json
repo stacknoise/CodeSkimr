@@ -71,7 +71,6 @@
       "kind": "function",
       "name": "literals.cast",
       "parent": "literals",
-      "return_type": "number",
       "signature": "function cast(value: unknown): number",
       "span": "7:7-9:1",
       "static": false,

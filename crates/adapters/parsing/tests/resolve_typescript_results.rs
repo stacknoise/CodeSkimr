@@ -42,16 +42,15 @@ mod tests {
             "typescript",
             &["return_types.ts"],
         );
-        // Line 22 (0-based, `store.reader().open()`) names `Reader.open` only; line 26
-        // (`cell.get().open()`, `get` returns the type parameter `V`) names no type, so both
-        // methods stay candidates.
+        // Line 35 (0-based, `store.reader().open()`) names `Reader.open` only. Line 39
+        // (`cell.get().open()`, `get` returns the type parameter `V`), line 43 (`step(): this`)
+        // and line 47 (`make(): any`) name no type, so every `open` stays a candidate.
         assert_eq!(
             usage_lines(&found, &facts, "return_types.Reader.open"),
-            [22, 26]
+            [35, 39, 43, 47]
         );
-        assert_eq!(
-            usage_lines(&found, &facts, "return_types.Writer.open"),
-            [26]
-        );
+        for other in ["return_types.Writer.open", "return_types.Builder.open"] {
+            assert_eq!(usage_lines(&found, &facts, other), [39, 43, 47]);
+        }
     }
 }

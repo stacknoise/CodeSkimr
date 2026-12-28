@@ -548,7 +548,6 @@
       "kind": "function",
       "name": "mapping.sum",
       "parent": "mapping",
-      "return_type": "number",
       "signature": "function sum(a: number, b: number): number",
       "span": "52:7-54:1",
       "static": false,

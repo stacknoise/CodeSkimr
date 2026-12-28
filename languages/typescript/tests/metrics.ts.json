@@ -141,7 +141,6 @@
       "kind": "function",
       "name": "metrics.rules",
       "parent": "metrics",
-      "return_type": "number",
       "signature": "function rules(a: number, b: string[]): number",
       "span": "0:7-52:1",
       "static": false,

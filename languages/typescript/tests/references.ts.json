@@ -443,7 +443,6 @@
       "kind": "method",
       "name": "references.Cart.run",
       "parent": "references.Cart",
-      "return_type": "void",
       "signature": "override run(): void",
       "span": "10:2-10:25",
       "static": false,
