@@ -53,7 +53,8 @@ struct Limits {
 
 /// Reads the first-parent history of `folder`, newest first, down to commits not older than
 /// `since` (seconds since the Unix epoch), and hands it to `sink` in batches; a `Break` of the sink
-/// ends the walk. `None` if `folder` has no repository that may be read.
+/// ends the walk. `None` if `folder` has no repository that may be read; a repository whose `HEAD`
+/// cannot be read gives [`HistoryEnd::Truncated`], one without a commit an empty complete reading.
 #[must_use]
 pub fn read_history(
     folder: &Path,
@@ -74,7 +75,16 @@ fn read_bounded(
     sink: &mut dyn FnMut(Vec<GitCommitRead>) -> ControlFlow<()>,
 ) -> Option<HistoryEnd> {
     let repository = open(folder)?;
-    let mut next = Some(repository.head_id().ok()?.detach());
+    // A repository without a commit yet has an empty history; a HEAD that cannot be read is not
+    // "no repository": the history is incomplete then, and the result says so.
+    let head = match repository.head_id() {
+        Ok(id) => id.detach(),
+        Err(_) if repository.head().is_ok_and(|head| head.is_unborn()) => {
+            return Some(HistoryEnd::Complete);
+        }
+        Err(_) => return Some(HistoryEnd::Truncated),
+    };
+    let mut next = Some(head);
     let deadline = Instant::now() + Duration::from_millis(limits.millis);
     let mut batch = Vec::new();
     let mut count: usize = 0;
@@ -85,9 +95,10 @@ fn read_bounded(
             break;
         }
         let Some(step) = read_commit(&repository, id) else {
-            // A parent that is not there is the edge of a shallow clone; anything else is a
-            // commit that may not be read.
-            if repository.find_header(id).is_ok() {
+            // A parent that is not there is the edge of a shallow clone only in a shallow
+            // repository; in any other it is a damaged repository, and a commit that is there
+            // but may not be read is a limit. Both leave older commits out.
+            if repository.find_header(id).is_ok() || !repository.is_shallow().unwrap_or(false) {
                 end = HistoryEnd::Truncated;
             }
             break;
@@ -274,10 +285,10 @@ mod tests {
         let bomb = add_pack_bomb(dir.path(), 40 * 1024 * 1024);
         git(dir.path(), &["update-ref", "refs/heads/main", &bomb]);
         let (commits, end) = read_all(dir.path(), 0, WIDE);
-        // `gix` cannot name the commit `HEAD` points at without decoding it, so the repository is
-        // refused as a whole: nothing is read
+        // `gix` cannot name the commit `HEAD` points at without decoding it, so nothing is read;
+        // the repository is there, so the history is incomplete and not "no repository"
         assert!(commits.is_empty(), "the commit was read");
-        assert_eq!(end, None);
+        assert_eq!(end, Some(HistoryEnd::Truncated));
     }
 
     #[test]
@@ -483,6 +494,53 @@ mod tests {
         }
         let end = read_bounded(dir.path(), 0, WIDE, &mut |_| ControlFlow::Break(()));
         assert_eq!(end, Some(HistoryEnd::Stopped));
+    }
+
+    #[test]
+    fn a_repository_without_a_commit_has_an_empty_complete_history() {
+        let dir = init();
+        let (commits, end) = read_all(dir.path(), 0, WIDE);
+        assert_eq!(commits, Vec::new());
+        assert_eq!(end, Some(HistoryEnd::Complete));
+    }
+
+    #[test]
+    fn a_head_that_cannot_be_read_is_an_incomplete_history_and_not_no_repository() {
+        let dir = init();
+        commit_file(dir.path(), "a", "a");
+        std::fs::write(dir.path().join(".git/refs/heads/main"), "not a hash\n").unwrap();
+        assert_eq!(read_all(dir.path(), 0, WIDE).1, Some(HistoryEnd::Truncated));
+    }
+
+    #[test]
+    fn a_missing_parent_in_a_whole_repository_is_a_damaged_history() {
+        let dir = init();
+        commit_file(dir.path(), "a", "first");
+        let first = std::fs::read_to_string(dir.path().join(".git/refs/heads/main")).unwrap();
+        let first = first.trim();
+        commit_file(dir.path(), "b", "second");
+        let loose = dir
+            .path()
+            .join(".git/objects")
+            .join(&first[..2])
+            .join(&first[2..]);
+        std::fs::remove_file(loose).unwrap();
+        let (commits, end) = read_all(dir.path(), 0, WIDE);
+        assert_eq!(commits.len(), 1);
+        assert_eq!(end, Some(HistoryEnd::Truncated));
+    }
+
+    #[test]
+    fn the_edge_of_a_shallow_repository_is_the_end_of_a_complete_reading() {
+        let dir = init();
+        commit_file(dir.path(), "a", "first");
+        commit_file(dir.path(), "b", "second");
+        let clone = tempfile::tempdir().unwrap();
+        let source = format!("file://{}", dir.path().display());
+        git(clone.path(), &["clone", "-q", "--depth", "1", &source, "."]);
+        let (commits, end) = read_all(clone.path(), 0, WIDE);
+        assert_eq!(commits.len(), 1);
+        assert_eq!(end, Some(HistoryEnd::Complete));
     }
 
     #[test]
