@@ -789,6 +789,26 @@ fn a_base_scan_reads_the_work_folder_and_is_stored_apart_from_the_history() -> R
 }
 
 #[test]
+fn a_base_scan_of_the_content_of_the_newest_snapshot_still_writes_its_own_snapshot()
+-> Result<(), CodedError> {
+    let mut world = nothing_changed()?;
+    world.previous.by_this_version = true;
+    let world = Arc::new(world);
+    let base = BaseScan {
+        root: model(FolderPath::new("/base-work/two"))?,
+        commit: model(CommitHash::new("def"))?,
+        refs: ScanRefs::default(),
+        kept: 3,
+    };
+    let job = Job::new(ProjectId::new(7), ScanMode::Full).as_base_scan(base);
+    let result = scanner(&world, &EventBus::new()).run(&Principal::local_owner(), job);
+    assert!(matches!(result, JobResult::Finished(_)));
+    let stored = world.last_persisted()?;
+    assert_eq!((stored.base_kept, stored.files_changed), (Some(3), None));
+    Ok(())
+}
+
+#[test]
 fn a_scan_that_is_no_base_scan_is_stored_in_the_history() -> Result<(), CodedError> {
     let world = Arc::new(World::default());
     let (_, _) = run(&world, ScanMode::Full);
