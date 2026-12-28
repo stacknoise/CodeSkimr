@@ -343,6 +343,42 @@ fn the_limits_are_kept_inside_the_store() {
 }
 
 #[test]
+fn the_limit_of_one_author_names_itself_and_what_the_author_holds() {
+    let store = registered_store();
+    let documents: Vec<Instruction> = (0..3).map(|_| approved(&store, "x")).collect();
+    for document in &documents[..2] {
+        propose(&store, document, "a", "idea");
+    }
+    let third = &documents[2];
+    let error = store
+        .put_proposal(&ProposalPut {
+            project: PROJECT,
+            new: NewProposal {
+                instruction: third.id,
+                content: content("one more"),
+                author_name: "a".to_owned(),
+                base_revision: third.revision,
+            },
+            now: NOW,
+            limits: LIMITS,
+        })
+        .unwrap_err();
+    assert_eq!(code_of(&error), "INS-501");
+    let named: Vec<(&str, String)> = error
+        .details()
+        .into_iter()
+        .map(|detail| (detail.name, detail.value))
+        .collect();
+    assert_eq!(
+        named,
+        [
+            (DETAIL_LIMIT, LIMITS.proposals_per_author.to_string()),
+            (DETAIL_HELD, LIMITS.proposals_per_author.to_string())
+        ]
+    );
+}
+
+#[test]
 fn the_number_of_documents_is_limited() {
     let store = registered_store();
     for _ in 0..LIMITS.documents {
