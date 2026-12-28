@@ -4,6 +4,7 @@ import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { AnnotationPanel } from "../annotations/Panel";
+import { inheritedTexts } from "../instructions/inheritedStore";
 import { placeOfSymbol } from "../instructions/place";
 import { PlacePanel } from "../instructions/PlacePanel";
 import { usePlace } from "../instructions/usePlace";
@@ -101,7 +102,7 @@ function Tabbed(props: { project: number; target: Target; info: SymbolInfo }) {
       project={props.project}
       target={props.target}
       instructions={{
-        count: read.answer()?.instructions.length ?? 0,
+        count: (read.answer()?.instructions.length ?? 0) + inheritedTexts().length,
         content: <PlacePanel name={props.target.name} read={read} />,
       }}
       info={

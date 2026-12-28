@@ -10,6 +10,7 @@ import { Splitter } from "../../shared/layout/Splitter";
 import { showInGraph } from "../graph/show";
 import { annotationsAvailable, loadSummary, loadTexts } from "../annotations/store";
 import { showAnnotationText } from "../annotations/flags";
+import { loadInherited } from "../instructions/inheritedStore";
 import { loadInstructions } from "../instructions/store";
 import { noteOnSelection, taskOnSelection, toggleSelectionCritical } from "./annotate";
 import { DetailPane } from "./DetailPane";
@@ -147,6 +148,8 @@ function useReadingOfTheProject(): void {
         void loadOutline(id);
         // The dots of the tree: where an instruction is written (the list, no call for each row).
         void loadInstructions(id);
+        // The texts a sub project inherits show in the tab Instructions (ADR 0269, mock 162).
+        void loadInherited(id);
       }
     }),
   );
