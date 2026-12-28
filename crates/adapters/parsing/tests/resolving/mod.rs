@@ -39,3 +39,25 @@ pub fn resolve_mixed(root: &str, files: &[(&str, &str)]) -> (Vec<FileFacts>, Vec
         .references;
     (facts, found)
 }
+
+/// The 0-based lines of the uses of the method `target`.
+#[allow(dead_code)]
+pub fn usage_lines(
+    found: &[Reference],
+    facts: &[codeskimr_application::ports::FileFacts],
+    target: &str,
+) -> Vec<u32> {
+    let mut lines: Vec<u32> = found
+        .iter()
+        .filter(|r| {
+            facts
+                .iter()
+                .flat_map(|file| file.symbols.iter())
+                .any(|s| s.id == r.to && s.qualified_name.to_string() == target)
+        })
+        .map(|r| r.span.start().line)
+        .collect();
+    lines.sort_unstable();
+    lines.dedup();
+    lines
+}

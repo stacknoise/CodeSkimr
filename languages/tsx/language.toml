@@ -50,6 +50,8 @@ literal_nodes = [
     "undefined",
 ]
 static_keywords = ["static"]
+# A type parameter is no return type (`get(): T`, ADR 0308).
+type_parameter_lists = ["type_parameters"]
 
 # Query files taken over from shared folders (ADRs 0056, 0236); the files of this pack add to them.
 [queries]

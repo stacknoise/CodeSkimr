@@ -154,7 +154,7 @@
       "at": "10:25",
       "from": "test_cases.Cart.adds up the items",
       "kind": "call",
-      "receiver": "unknown",
+      "receiver": "call expect",
       "target": "toBe"
     },
     {
@@ -182,7 +182,7 @@
       "at": "14:14",
       "from": "test_cases.Cart.is not run",
       "kind": "call",
-      "receiver": "unknown",
+      "receiver": "call expect",
       "target": "toBe"
     },
     {
@@ -203,7 +203,7 @@
       "at": "18:14",
       "from": "test_cases.Cart.a named function body",
       "kind": "call",
-      "receiver": "unknown",
+      "receiver": "call expect",
       "target": "toBe"
     },
     {
@@ -224,7 +224,7 @@
       "at": "22:14",
       "from": "test_cases.Cart.a template title",
       "kind": "call",
-      "receiver": "unknown",
+      "receiver": "call expect",
       "target": "toBe"
     },
     {
@@ -245,7 +245,7 @@
       "at": "26:14",
       "from": "test_cases.Cart",
       "kind": "call",
-      "receiver": "unknown",
+      "receiver": "call expect",
       "target": "toBe"
     },
     {
@@ -273,7 +273,7 @@
       "at": "30:14",
       "from": "test_cases.Cart.table case %i",
       "kind": "call",
-      "receiver": "unknown",
+      "receiver": "call expect",
       "target": "toBe"
     },
     {
@@ -315,7 +315,7 @@
       "at": "38:14",
       "from": "test_cases.Wallet.adds up the items",
       "kind": "call",
-      "receiver": "unknown",
+      "receiver": "call expect",
       "target": "toBe"
     },
     {
@@ -350,7 +350,7 @@
       "at": "43:16",
       "from": "test_cases.Wallet.nested.adds up the items",
       "kind": "call",
-      "receiver": "unknown",
+      "receiver": "call expect",
       "target": "toBe"
     }
   ],

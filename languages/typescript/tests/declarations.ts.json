@@ -828,6 +828,7 @@
       "kind": "method",
       "name": "declarations.Ambient.make",
       "parent": "declarations.Ambient",
+      "return_type": "Ambient",
       "signature": "static make(): Ambient",
       "span": "88:2-88:24",
       "static": true,

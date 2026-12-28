@@ -13,7 +13,7 @@
    (type_alias_declaration name: (type_identifier) @name) @symbol.type_alias
    (enum_declaration name: (identifier) @name) @symbol.enum
    (internal_module name: [(identifier) (nested_identifier)] @name) @symbol.namespace
-   (function_declaration name: (identifier) @name) @symbol.function
+   (function_declaration name: (identifier) @name return_type: (type_annotation [(type_identifier) (nested_type_identifier)] @return_type)?) @symbol.function
    (generator_function_declaration name: (identifier) @name) @symbol.function
    (ambient_declaration
     [(class_declaration name: (type_identifier) @name) @symbol.class
@@ -22,7 +22,7 @@
      (type_alias_declaration name: (type_identifier) @name) @symbol.type_alias
      (enum_declaration name: (identifier) @name) @symbol.enum
      (internal_module name: [(identifier) (nested_identifier)] @name) @symbol.namespace
-     (function_signature name: (identifier) @name) @symbol.function])]))
+     (function_signature name: (identifier) @name return_type: (type_annotation [(type_identifier) (nested_type_identifier)] @return_type)?) @symbol.function])]))
 ((comment)* @doc
  .
  [(class_declaration name: (type_identifier) @name) @symbol.class
@@ -31,7 +31,7 @@
   (type_alias_declaration name: (type_identifier) @name) @symbol.type_alias
   (enum_declaration name: (identifier) @name) @symbol.enum
   (internal_module name: [(identifier) (nested_identifier)] @name) @symbol.namespace
-  (function_declaration name: (identifier) @name) @symbol.function
+  (function_declaration name: (identifier) @name return_type: (type_annotation [(type_identifier) (nested_type_identifier)] @return_type)?) @symbol.function
   (generator_function_declaration name: (identifier) @name) @symbol.function
   (ambient_declaration
    [(class_declaration name: (type_identifier) @name) @symbol.class
@@ -40,7 +40,7 @@
     (type_alias_declaration name: (type_identifier) @name) @symbol.type_alias
     (enum_declaration name: (identifier) @name) @symbol.enum
     (internal_module name: [(identifier) (nested_identifier)] @name) @symbol.namespace
-    (function_signature name: (identifier) @name) @symbol.function])])
+    (function_signature name: (identifier) @name return_type: (type_annotation [(type_identifier) (nested_type_identifier)] @return_type)?) @symbol.function])])
 
 ; Constants of a module (`const` with a value that is no function) and declared constants.
 (program
@@ -156,30 +156,30 @@
  .
  (method_definition
   [(accessibility_modifier) (override_modifier) "static" "override" "async" "get" "set" "*"]* @modifier
-  name: [(property_identifier) (private_property_identifier)] @name
+  name: [(property_identifier) (private_property_identifier)] @name return_type: (type_annotation [(type_identifier) (nested_type_identifier)] @return_type)?
   (#not-eq? @name "constructor")) @symbol.method)
 (class_body
  (comment)+ @doc
  .
  (method_definition
   (accessibility_modifier)? @modifier
-  name: (property_identifier) @name
+  name: (property_identifier) @name return_type: (type_annotation [(type_identifier) (nested_type_identifier)] @return_type)?
   (#eq? @name "constructor")) @symbol.constructor)
 (class_body
  (method_definition
   [(accessibility_modifier) (override_modifier) "static" "override" "async" "get" "set" "*"]* @modifier
-  name: [(property_identifier) (private_property_identifier)] @name
+  name: [(property_identifier) (private_property_identifier)] @name return_type: (type_annotation [(type_identifier) (nested_type_identifier)] @return_type)?
   (#not-eq? @name "constructor")) @symbol.method)
 (class_body
  (method_definition
   (accessibility_modifier)? @modifier
-  name: (property_identifier) @name
+  name: (property_identifier) @name return_type: (type_annotation [(type_identifier) (nested_type_identifier)] @return_type)?
   (#eq? @name "constructor")) @symbol.constructor)
 ((comment)* @doc
  .
  (abstract_method_signature
   [(accessibility_modifier) (override_modifier) "override" "get" "set"]* @modifier
-  name: [(property_identifier) (private_property_identifier)] @name) @symbol.method)
+  name: [(property_identifier) (private_property_identifier)] @name return_type: (type_annotation [(type_identifier) (nested_type_identifier)] @return_type)?) @symbol.method)
 ((comment)* @doc
  .
  (public_field_definition
@@ -217,9 +217,9 @@
 (interface_body
  (comment)+ @doc
  .
- (method_signature name: (property_identifier) @name) @symbol.method)
+ (method_signature name: (property_identifier) @name return_type: (type_annotation [(type_identifier) (nested_type_identifier)] @return_type)?) @symbol.method)
 (interface_body
- (method_signature name: (property_identifier) @name) @symbol.method)
+ (method_signature name: (property_identifier) @name return_type: (type_annotation [(type_identifier) (nested_type_identifier)] @return_type)?) @symbol.method)
 (interface_body
  (comment)+ @doc
  .
@@ -239,13 +239,13 @@
    .
    (method_signature
     [(accessibility_modifier) (override_modifier) "static" "get" "set"]* @modifier
-    name: (property_identifier) @name) @symbol.method)))
+    name: (property_identifier) @name return_type: (type_annotation [(type_identifier) (nested_type_identifier)] @return_type)?) @symbol.method)))
 (ambient_declaration
  (class_declaration
   body: (class_body
    (method_signature
     [(accessibility_modifier) (override_modifier) "static" "get" "set"]* @modifier
-    name: (property_identifier) @name) @symbol.method)))
+    name: (property_identifier) @name return_type: (type_annotation [(type_identifier) (nested_type_identifier)] @return_type)?) @symbol.method)))
 
 ; Test cases of a test framework (`it("adds up", () => { ... })`, also `test`, `specify` and their
 ; `.only` and `.skip` forms): the callback has no name, so the title of the case names the test and
