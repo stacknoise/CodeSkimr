@@ -36,14 +36,22 @@ pub fn checked_sub_path(text: &str) -> Result<RelativePath, CodedError> {
 /// Whether one part of a sub path is harmless on every system: no option mark in front, not the
 /// folder of Git and no device name of Windows.
 fn is_safe_part(part: &str) -> bool {
+    !part.starts_with(SUB_PATH_OPTION_MARK) && is_portable_name(part)
+}
+
+/// Whether the name of a file or folder is harmless on every system: not the folder of Git in any
+/// spelling (also its short names of Windows) and no device name of Windows, with or without an
+/// extension. A name that starts with an option mark is fine here; that matters to a command line
+/// only.
+#[must_use]
+pub fn is_portable_name(part: &str) -> bool {
     let name = part.trim_end_matches(WINDOWS_PART_TRAILING).to_lowercase();
     let stem = name
         .split(EXTENSION_MARK)
         .next()
         .unwrap_or_default()
         .trim_end();
-    !part.starts_with(SUB_PATH_OPTION_MARK)
-        && name != GIT_DIR_NAME
+    name != GIT_DIR_NAME
         && !is_short_git_name(&name)
         && !WINDOWS_RESERVED_NAMES.contains(&stem)
         && !is_numbered_device(stem)

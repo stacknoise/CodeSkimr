@@ -1291,6 +1291,14 @@ description = "The start of a commit hash that was chosen as the base fits sever
 since = "1.1.0"
 
 [[codes]]
+id = "CMP-405"
+name = "base_work_failed"
+severity = "error"
+retryable = false
+description = "The tree of the commit chosen as the base cannot be written into the work folder of a base scan: it is over a limit (files, bytes, depth or time), the free disk space is too small, the work folder cannot be made, or the clone has no history for the commit (ADR 0305)."
+since = "2.0.0"
+
+[[codes]]
 id = "UI-201"
 name = "api_unreachable"
 severity = "error"

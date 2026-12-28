@@ -378,12 +378,13 @@ pub const MAX_AUTHOR_READ_CHARS: usize = 320;
 /// Characters that change how a text is drawn but are not control characters, so that a name
 /// could show something it does not hold: zero width and direction marks, embeddings, isolates
 /// and the byte order mark. They are removed from a name.
-pub const FORMAT_CHARACTERS: [std::ops::RangeInclusive<char>; 10] = [
+pub const FORMAT_CHARACTERS: [std::ops::RangeInclusive<char>; 11] = [
     '\u{00AD}'..='\u{00AD}',
     '\u{180E}'..='\u{180E}',
     '\u{200B}'..='\u{200F}',
     '\u{2028}'..='\u{2029}',
     '\u{2060}'..='\u{2064}',
+    '\u{206A}'..='\u{206F}',
     '\u{E0000}'..='\u{E007F}',
     '\u{202A}'..='\u{202E}',
     '\u{2066}'..='\u{2069}',
@@ -446,3 +447,24 @@ pub const MAX_BLAME_HUNKS: usize = 50_000;
 /// The most authors one blame names; the lines of the rest count for no person.
 /// Fixed limit (ADR 0221): bounds the work of the store.
 pub const MAX_BLAME_AUTHORS: usize = 500;
+
+/// The longest path, in bytes, of a file of a base tree below its work folder (ADR 0305); the
+/// old limit of Windows, so the tree can be read by every tool of every system.
+pub const BASE_PATH_MAX_LEN: usize = 260;
+/// The longest name, in bytes, of one file or folder of a base tree.
+pub const BASE_NAME_MAX_BYTES: usize = 255;
+/// Characters that no name of a base tree may hold: separators, the colon of an NTFS stream and
+/// the characters Windows refuses in a name.
+pub const BASE_FORBIDDEN_NAME_CHARS: &[char] = &['/', '\\', ':', '<', '>', '"', '|', '?', '*'];
+/// The free disk space must be this many times the byte limit before the first byte is written.
+pub const BASE_DISK_FACTOR: u64 = 2;
+/// The rights of a folder of a base tree: the user only.
+#[cfg(unix)]
+pub const BASE_DIR_MODE: u32 = 0o700;
+/// The rights of a file of a base tree: the user only.
+#[cfg(unix)]
+pub const BASE_FILE_MODE: u32 = 0o600;
+/// The names that are no name of a file but a place in a folder.
+pub const BASE_PLACE_NAMES: &[&str] = &[".", ".."];
+/// Windows ignores these at the end of a name, so a name that ends with one is not written.
+pub const BASE_TRAILING_CHARS: &[char] = &['.', ' '];

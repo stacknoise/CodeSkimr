@@ -276,6 +276,7 @@ Owner: `codeskimr_application, codeskimr_storage`
 | CMP-402 | `no_code_to_compare` | error | no | 1.1.0 | A side of the comparison of two symbols has no code that can be shown: the project is a Git source and not a folder on this machine, or the lines do not exist (ADR 0154). |
 | CMP-403 | `base_not_found` | error | no | 1.1.0 | No retained scan of the project has the tag, branch, commit or release that was chosen as the base of the change; scan that state first or choose a snapshot (ADR 0263, ADR 0290). |
 | CMP-404 | `base_ambiguous` | error | no | 1.1.0 | The start of a commit hash that was chosen as the base fits several commits of the scans; give more characters of the hash (ADR 0263). |
+| CMP-405 | `base_work_failed` | error | no | 2.0.0 | The tree of the commit chosen as the base cannot be written into the work folder of a base scan: it is over a limit (files, bytes, depth or time), the free disk space is too small, the work folder cannot be made, or the clone has no history for the commit (ADR 0305). |
 
 ## UI – Frontend
 
