@@ -81,3 +81,35 @@ fn a_block_that_claims_more_than_it_holds_is_not_read() {
     let block = [CHECK_DATA_FORMAT, 0xff, 0xff, 0xff, 0xff, 0x0f];
     assert_eq!(FileCheckData::decode(&block), None);
 }
+
+#[test]
+fn the_largest_figures_survive_the_block() {
+    let mut big = callable("demo::Big::run");
+    big.cognitive = Some(u32::MAX);
+    big.parameters = Some(u32::MAX);
+    big.literals = Some(u32::MAX);
+    let data = FileCheckData {
+        callables: vec![big],
+    };
+    assert_eq!(FileCheckData::decode(&data.encode()), Some(data));
+}
+
+#[test]
+fn a_number_of_six_bytes_is_not_read() {
+    let block = [CHECK_DATA_FORMAT, 0x80, 0x80, 0x80, 0x80, 0x80, 0x01];
+    assert_eq!(FileCheckData::decode(&block), None);
+}
+
+#[test]
+fn a_name_that_is_no_text_or_is_empty_is_not_read() {
+    let mut block = FileCheckData {
+        callables: vec![callable("ab")],
+    }
+    .encode();
+    // format byte, count 1, name length 2, then the two bytes of the name
+    block[3] = 0xff;
+    assert_eq!(FileCheckData::decode(&block), None);
+    block[2] = 0;
+    block.drain(3..5);
+    assert_eq!(FileCheckData::decode(&block), None);
+}

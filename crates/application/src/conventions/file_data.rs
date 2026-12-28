@@ -119,10 +119,12 @@ fn put_number(out: &mut Vec<u8>, number: usize) {
 }
 
 fn put_option(out: &mut Vec<u8>, value: Option<u32>) {
-    // 0 is no value, so a value is stored one higher.
+    // 0 is no value, so a value is stored one higher; the number can then be one over `u32::MAX`.
     put_number(
         out,
-        value.map_or(0, |value| usize::try_from(value).unwrap_or_default() + 1),
+        value.map_or(0, |value| {
+            usize::try_from(u64::from(value) + 1).unwrap_or(usize::MAX)
+        }),
     );
 }
 
@@ -184,8 +186,14 @@ impl Reader<'_> {
 
     /// The three figures of a callable; a stored 0 is no value, any other number is one higher.
     fn figures(&mut self) -> Option<[Option<u32>; CHECK_DATA_FIGURES]> {
-        let (a, b, c) = (self.small()?, self.small()?, self.small()?);
-        Some([a, b, c].map(|stored| stored.checked_sub(1)))
+        let mut figures = [None; CHECK_DATA_FIGURES];
+        for figure in &mut figures {
+            *figure = match self.number()?.checked_sub(1) {
+                None => None,
+                Some(value) => Some(u32::try_from(value).ok()?),
+            };
+        }
+        Some(figures)
     }
 
     fn text(&mut self) -> Option<String> {

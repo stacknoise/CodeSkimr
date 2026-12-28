@@ -41,7 +41,9 @@ pub trait CheckDataStore: Send + Sync {
     ) -> Result<(), CodedError>;
 
     /// Deletes the rows that do not have `key` and the rows of a path and content that no stored
-    /// snapshot holds any more. Returns how many rows were deleted.
+    /// snapshot holds any more. Returns how many rows were deleted. The caller runs it after the
+    /// sweep of expired snapshots (ADR 0179), never inside the write of a scan: the unused rows
+    /// are found by a pass over the files of all stored snapshots.
     ///
     /// # Errors
     /// A coded failure of the `STO` group.
