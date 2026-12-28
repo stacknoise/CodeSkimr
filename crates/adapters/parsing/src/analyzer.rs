@@ -170,6 +170,7 @@ impl TreeSitterAnalyzer {
         let tree = parse(pack, &source, self.parse_timeout)?;
         let root = tree.root_node();
         let package = package_of(pack, &request.file.path, request.starting_folder);
+        let check_package = package_of(pack, &request.file.path, None);
         let ctx = SymbolContext {
             pack,
             source: &source,
@@ -180,23 +181,36 @@ impl TreeSitterAnalyzer {
             signature_limit: self.signature_limit,
             package: package.as_deref(),
             named_by: naming_package(pack, request),
+            check_package: check_package.as_deref(),
             root: Path::new(request.root.as_str()),
             modules: &self.modules,
         };
-        let table = symbols::extract(&ctx, root)?;
-        let pending = references::extract(&ctx, root, &table)?;
+        self.facts_of(&ctx, (root, request), legacy_text)
+    }
+
+    /// The facts of the parsed file: its symbols, references, counts, fingerprints and hashes.
+    fn facts_of(
+        &self,
+        ctx: &SymbolContext<'_>,
+        (root, request): (tree_sitter::Node<'_>, &AnalyzeRequest<'_>),
+        legacy_text: bool,
+    ) -> Result<FileFacts, ParsingError> {
+        let (pack, original) = (ctx.pack, ctx.original);
+        let table = symbols::extract(ctx, root)?;
+        let pending = references::extract(ctx, root, &table)?;
         let lines = classify(root, &pack.comment_nodes);
-        let counted = self.counted(pack, (root, &original), &table, &lines);
+        let counted = self.counted(pack, (root, original), &table, &lines);
         let fingerprints = self.fingerprints_of(pack, root, &table);
-        let hashes = content_hash::of_symbols(pack, root, &original, &table)?;
+        let hashes = content_hash::of_symbols(pack, root, original, &table)?;
         Ok(FileFacts {
             file: stored_file(
                 request,
                 ctx.file,
                 lines_of_code(lines),
-                problems_of(root, &original),
+                problems_of(root, original),
                 legacy_text,
             ),
+            check_names: table.check_names,
             symbols: table.symbols,
             pending,
             fingerprints,

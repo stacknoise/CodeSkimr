@@ -355,6 +355,7 @@ impl FileAnalyzer for World {
         let symbol = stem_symbol(request, &file)?;
         let pending = vec![call_of(&symbol, &file)?];
         Ok(FileFacts {
+            check_names: Vec::new(),
             file,
             pending,
             fingerprints: vec![fingerprinted(symbol.id)],

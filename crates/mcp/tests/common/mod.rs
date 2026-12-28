@@ -1091,11 +1091,8 @@ impl FileAnalyzer for FakeDisk {
             syntax_problems: Vec::new(),
             legacy_text: false,
         };
-        let mut function = symbol_named(
-            request.ids.symbol().get(),
-            SymbolKind::Method,
-            "App.Big.Run",
-        );
+        let id = request.ids.symbol().get();
+        let mut function = symbol_named(id, SymbolKind::Method, "App.Big.Run");
         function.file = file.id;
         let function_id = function.id;
         let counts = SymbolCounts {
@@ -1110,6 +1107,7 @@ impl FileAnalyzer for FakeDisk {
             counted: true,
         };
         Ok(FileFacts {
+            check_names: Vec::new(),
             file,
             symbols: vec![function],
             pending: Vec::new(),
