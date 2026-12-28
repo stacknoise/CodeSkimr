@@ -276,6 +276,7 @@ impl Tools {
                 layers: &project.layers,
                 snapshot: snapshot.id,
             }),
+            cancel: None,
         })?;
         to_json(&answer(report, window, args.include_known.unwrap_or(false)))
     }

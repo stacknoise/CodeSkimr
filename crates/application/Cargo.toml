@@ -24,6 +24,7 @@ serde.workspace = true
 toml.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
+zeroize.workspace = true
 
 [dev-dependencies]
 codeskimr_domain = { path = "../domain", features = ["issue-principals"] }

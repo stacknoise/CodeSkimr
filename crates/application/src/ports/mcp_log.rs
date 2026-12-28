@@ -410,6 +410,17 @@ pub trait McpLog: Send + Sync {
     /// `STO-601` and the other `STO` codes of the catalog.
     fn stats(&self) -> Result<McpLogStats, CodedError>;
 
+    /// A limit for a list that asks for every call the log holds now: the number of rows, not the
+    /// largest value the setting `mcp_log.keep_count` allows (issue 2167).
+    /// The count and the list are two reads: a call that is written between them is not in the
+    /// list, which is the state of the log a moment earlier.
+    ///
+    /// # Errors
+    /// `STO-601` and the other `STO` codes of the catalog.
+    fn whole_limit(&self) -> Result<u32, CodedError> {
+        Ok(u32::try_from(self.stats()?.rows).unwrap_or(u32::MAX))
+    }
+
     /// The stored answer of one call; `None` if the call is not there or has none (ADR 0273).
     ///
     /// # Errors

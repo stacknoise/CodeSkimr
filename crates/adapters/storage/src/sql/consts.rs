@@ -1458,6 +1458,15 @@ pub const INSTRUCTION_REPLACE: &str = "UPDATE instruction SET title = ?2, body =
 /// by.
 pub const INSTRUCTION_APPROVE: &str = "UPDATE instruction SET status = ?2, updated_at = ?3, \
     approved_by = ?4, approval_recorded = 1, revision = revision + 1 WHERE id = ?1";
+/// Notes a decision of a person: title, result, time in milliseconds.
+pub const INSTRUCTION_DECISION_INSERT: &str =
+    "INSERT INTO instruction_decision (title, result, decided_at) VALUES (?1, ?2, ?3)";
+/// Keeps the newest decisions only: how many.
+pub const INSTRUCTION_DECISION_TRIM: &str = "DELETE FROM instruction_decision WHERE id NOT IN \
+    (SELECT id FROM instruction_decision ORDER BY id DESC LIMIT ?1)";
+/// The decisions, the newest first.
+pub const INSTRUCTION_DECISION_LIST: &str =
+    "SELECT title, result, decided_at FROM instruction_decision ORDER BY id DESC";
 /// Deletes an instruction (its proposals go with it): id.
 pub const INSTRUCTION_DELETE: &str = "DELETE FROM instruction WHERE id = ?1";
 /// The number of instructions.
@@ -1894,6 +1903,14 @@ pub const INSTRUCTION_NAMES: &str = "SELECT id, scope_kind, scope_name FROM inst
 /// Gives an instruction another scope name: name, id.
 pub const INSTRUCTION_RENAME: &str =
     "UPDATE OR IGNORE instruction SET scope_name = ?1 WHERE id = ?2";
+/// The symbol items of the reviews of a project, with the kind and name of their target.
+pub const REVIEW_ITEM_NAMES: &str = "SELECT item.id, item.target_kind, item.target_name \
+    FROM review_item item JOIN review ON review.id = item.review_id \
+    WHERE review.project_id = ?1 AND item.item_kind = 'symbol'";
+/// Gives a review item another target name, unless that would clash with another item of the
+/// review: name, id.
+pub const REVIEW_ITEM_RENAME: &str =
+    "UPDATE OR IGNORE review_item SET target_name = ?1 WHERE id = ?2";
 
 /// Adds a review: project, name, base, targets, base label, target label, author, created, updated.
 pub const REVIEW_INSERT: &str = "INSERT INTO review (project_id, name, base_snapshot, \

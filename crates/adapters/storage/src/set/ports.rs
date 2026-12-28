@@ -283,6 +283,7 @@ impl CodeStatistics for SqliteStore {
 impl TestReachIndex for SqliteStore {
     forward! { TestReachIndex via of_snapshot:
         fn untested(&self, snapshot: SnapshotId, query: &UntestedQuery, setup: StatisticsSetup<'_>) -> Result<UntestedPage, CodedError>;
+        fn unreached_ids(&self, snapshot: SnapshotId, setup: StatisticsSetup<'_>) -> Result<Option<Vec<SymbolId>>, CodedError>;
         fn tests_for(&self, snapshot: SnapshotId, symbol: SymbolId, ask: (bool, usize), setup: StatisticsSetup<'_>) -> Result<(usize, Vec<TestHit>), CodedError>;
     }
 }
@@ -516,6 +517,7 @@ impl DriftStore for SqliteStore {
 impl ConventionStore for SqliteStore {
     forward! { ConventionStore via of_snapshot:
         fn record_conventions(&self, snapshot: SnapshotId, figures: &ConventionFigures) -> Result<(), CodedError>;
+        fn has_figures(&self, snapshot: SnapshotId) -> Result<bool, CodedError>;
     }
 }
 
@@ -673,6 +675,17 @@ impl InstructionStore for SqliteStore {
 
     fn list_proposals(&self, project: ProjectId) -> Result<Vec<Proposal>, CodedError> {
         InstructionStore::list_proposals(&*self.of_project(project)?, project)
+    }
+
+    fn list_decisions(
+        &self,
+        project: ProjectId,
+    ) -> Result<Vec<codeskimr_application::ports::DecidedInstruction>, CodedError> {
+        InstructionStore::list_decisions(&*self.of_project(project)?, project)
+    }
+
+    fn count_waiting(&self, project: ProjectId) -> Result<u32, CodedError> {
+        InstructionStore::count_waiting(&*self.of_project(project)?, project)
     }
 }
 

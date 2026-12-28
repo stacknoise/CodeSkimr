@@ -57,6 +57,14 @@ projects-remove = Projekt { $name } entfernen
 projects-remove-title = Projekt „{ $name }“ entfernen?
 projects-remove-effect-data = Die Projektdatei wird gelöscht, mit allen Scans, Ergebnissen, Notizen und Aufgaben des Projekts.
 projects-remove-effect-data-size = Die Projektdatei ({ $size }) wird gelöscht, mit allen Scans, Ergebnissen, Notizen und Aufgaben des Projekts.
+projects-remove-effect-instructions =
+    Darunter sind { $instructions ->
+        [one] 1 freigegebene Anweisung
+       *[other] { $instructions } freigegebene Anweisungen
+    } und { $proposals ->
+        [one] 1 offener Vorschlag
+       *[other] { $proposals } offene Vorschläge
+    }, von Menschen geschrieben und nicht aus dem Code ableitbar. Wer sie behalten will, exportiert sie vorher in der Ansicht „Anweisungen“.
 projects-remove-effect-files = Die Dateien des Projekts bleiben unberührt.
 projects-remove-effect-credentials = Gespeicherte Zugangsdaten bleiben im Schlüsselspeicher erhalten.
 projects-remove-keys = Esc abbrechen
@@ -452,6 +460,7 @@ projects-db-about-review = Prüfungen einer Änderung, die ein Mensch macht: ein
 projects-db-about-review-item = Was ein Mensch mit jedem Symbol und jeder Datei einer Prüfung getan hat: offen, geprüft oder später, samt dem gesehenen Zustand, um zu erkennen, was sich wieder geändert hat.
 projects-db-about-instruction = Anweisungen für Agenten und Menschen zum Projekt (ADR 0153): Titel, Text, Geltungsbereich, wer sie geschrieben hat und ob ein Mensch sie freigegeben hat. Sie gehören zum Projekt, nicht zu einem Scan.
 projects-db-about-instruction-proposal = Änderungen, die Agenten für eine Anweisung mit freigegebenem Text vorschlagen; ein Vorschlag ersetzt diesen Text nie, bevor ein Mensch ihn freigibt.
+projects-db-about-instruction-decision = Die letzten Entscheidungen über Anweisungen: nur Titel, Ergebnis (freigegeben oder abgelehnt) und Zeitpunkt, nie der Text und kein Name.
 projects-db-about-identity = Die Kennung dieser Installation, um ihre Projektdateien von fremden zu unterscheiden.
 projects-db-about-layer-graph = Die Kanten zwischen den Schichten des Projekts und ob eine eine Regel verletzt.
 projects-db-about-layer-namespaces = Welche Namensräume zu welcher Schicht gehören.

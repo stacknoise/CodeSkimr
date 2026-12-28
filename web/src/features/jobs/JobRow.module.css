@@ -37,14 +37,8 @@
     color: var(--accent);
 }
 
-.spin svg {
-    animation: turn 1s linear infinite;
-}
-
-@keyframes turn {
-    to {
-        transform: rotate(360deg);
-    }
+.spin {
+    composes: turnsIcon from "../../shared/ui/Spinner.module.css";
 }
 
 .text {
@@ -136,7 +130,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .spin svg,
     .stripe {
         animation: none;
     }

@@ -458,19 +458,19 @@ pub fn command_api_probing(
     secrets: (EventBus, Arc<Secrets>),
     run: (Option<Arc<dyn IndexRunner>>, RunningScans),
 ) -> Result<CommandApi, CodedError> {
-    command_api_with_catalog(global, locations, secrets, run).map(|(api, _catalog)| api)
+    command_api_with_catalog(global, locations, secrets, run).map(|(api, _catalog, _pairing)| api)
 }
 
-/// [`command_api_probing`] that also gives back the catalog it opened, for a test server that
-/// changes the data besides the commands (the end-to-end server removes the projects between two
-/// screens).
+/// [`command_api_probing`] that also gives back the catalog it opened and the desk of the pairing
+/// of editors, for a test server that changes the data besides the commands (the end-to-end server
+/// removes the projects between two screens) and that mounts the route of the pairing.
 #[cfg(test)]
 pub fn command_api_with_catalog(
     global: &GlobalOptions,
     locations: &Locations,
     (events, secrets): (EventBus, Arc<Secrets>),
     run: (Option<Arc<dyn IndexRunner>>, RunningScans),
-) -> Result<(CommandApi, Arc<SqliteStore>), CodedError> {
+) -> Result<(CommandApi, Arc<SqliteStore>, Arc<PairingDesk>), CodedError> {
     let config = crate::config_files::load(locations, global, None)?;
     let catalog = crate::wiring::open_store(locations, &config)?;
     let window = Window {
@@ -484,7 +484,7 @@ pub fn command_api_with_catalog(
         (events, secrets),
         (run, window),
     )
-    .map(|(api, _desk, _pairing)| (api, catalog))
+    .map(|(api, _desk, pairing)| (api, catalog, pairing))
 }
 
 /// Like [`command_api_probing`], but over a `catalog` that the caller opened, so that the MCP

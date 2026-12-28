@@ -364,7 +364,7 @@ impl Scanner {
         if snapshot != persisted.snapshot {
             self.created(&snapshot, (loading, false));
         }
-        self.record_trend(&snapshot, persisted.unchanged);
+        self.record_trend(&snapshot, persisted.unchanged, job.token());
         let mut warnings = persisted.warnings;
         if level2.is_some() {
             self.recount_ambiguous(&snapshot, &mut warnings);
@@ -573,7 +573,7 @@ impl Scanner {
     /// Counts the figures that go into the point of the scan in `trend_points`: the drift (ADR 0219)
     /// and the convention check (issue #1457), for the final snapshot of a scan. A failure is
     /// logged and goes no further: the snapshot is written and the point has its other figures.
-    fn record_trend(&self, snapshot: &Snapshot, unchanged: bool) {
+    fn record_trend(&self, snapshot: &Snapshot, unchanged: bool, cancel: &CancelToken) {
         if self.drift.is_none() && self.conventions.is_none() {
             return;
         }
@@ -595,7 +595,7 @@ impl Scanner {
                 LOG_CONVENTIONS_NOT_STORED,
                 self.conventions
                     .as_ref()
-                    .map(|step| step.run(&project, snapshot, unchanged)),
+                    .map(|step| step.run(&project, snapshot, unchanged, cancel)),
             ),
         ];
         for (event, done) in steps {

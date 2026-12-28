@@ -173,7 +173,7 @@ function ProbableEdge(props: {
           <text
             class={cx(styles.probableLabel, quiet() && styles.quiet)}
             opacity={opacity()}
-            {...edgeLabelAt(pair()[0], pair()[1], shift(), props.along)}
+            {...edgeLabelAt(pair()[0], pair()[1], shift(), props.along, props.data.width)}
           >
             {PROBABLE_SIGN + props.link.places}
           </text>
@@ -216,7 +216,7 @@ function probableOffsets(data: GraphData): number[] {
       data.boxes.find((box) => box.name === name),
     );
     return from && to
-      ? edgeLabelAt(from, to, pairShift(link, data.probable ?? []))
+      ? edgeLabelAt(from, to, pairShift(link, data.probable ?? []), undefined, data.width)
       : { x: Number.NaN, y: Number.NaN };
   });
   return labelOffsets(places);

@@ -7,10 +7,12 @@ use std::sync::Arc;
 
 use codeskimr_application::compare::{CompareInput, RiskReasonOut};
 use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::AnnotationFilter;
 use codeskimr_application::registry::Registry;
+use codeskimr_application::review::levels_cache::LevelsKey;
 use codeskimr_application::review::start::{Leveled, levels};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{ItemTarget, Permission, ProjectId, ReviewId, ReviewScope};
+use codeskimr_domain::{AnnotationKind, ItemTarget, Permission, ProjectId, ReviewId, ReviewScope};
 use serde::Serialize;
 
 use crate::consts::{REVIEW_LEVELS, REVIEW_LEVELS_DESCRIPTION, REVIEW_LEVELS_TITLE};
@@ -72,13 +74,35 @@ fn compare_of(project: ProjectId, scope: &ReviewScope) -> Result<CompareInput, C
 }
 
 fn read(ports: &ReviewPorts, project: ProjectId, review: u64) -> Result<LevelsAnswer, CodedError> {
-    let detail = ports.store.review(project, ReviewId::new(review))?;
-    let compare = compare_of(project, &detail.review.scope)?;
-    let found = levels(
-        ports.comparer.as_ref(),
-        &compare.request(true)?,
-        ports.window,
-    )?;
+    let id = ReviewId::new(review);
+    let detail = ports.store.review(project, id)?;
+    let key = LevelsKey {
+        scope: detail.review.scope.clone(),
+        snapshots: ports
+            .index
+            .scan_history(project)?
+            .iter()
+            .map(|entry| entry.snapshot)
+            .collect(),
+        critical: ports
+            .annotations
+            .list_annotations(&AnnotationFilter {
+                project,
+                target: None,
+                kind: Some(AnnotationKind::Critical),
+            })?
+            .into_iter()
+            .map(|mark| mark.target)
+            .collect(),
+    };
+    let found = ports.levels.get_or_read((project, id), key, || {
+        let compare = compare_of(project, &detail.review.scope)?;
+        levels(
+            ports.comparer.as_ref(),
+            &compare.request(true)?,
+            ports.window,
+        )
+    })?;
     Ok(LevelsAnswer {
         review,
         levels: found.iter().filter_map(level_out).collect(),

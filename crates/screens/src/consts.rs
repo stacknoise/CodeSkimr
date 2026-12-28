@@ -81,6 +81,8 @@ pub const GIT_TICKET_RANGES_MAX: u32 = 2000;
 pub const GIT_TICKET_FILES_MAX: usize = 200;
 /// The most symbols `git_history.ticket_symbols` answers.
 pub const GIT_TICKET_SYMBOLS_MAX: usize = 500;
+/// For how many tickets of a list `git_history.tickets` counts the symbols; the others show none.
+pub const GIT_TICKET_COUNTED_MAX: usize = 50;
 /// Id of the command that lists the files commits change often (ADR 0263, package 4).
 pub const GIT_HISTORY_HOTSPOTS: &str = "git_history.hotspots";
 /// Title key of `git_history.hotspots`.
@@ -844,6 +846,14 @@ pub const INSTRUCTIONS_INHERITED_DESCRIPTION: &str =
     i18n::COMMAND_INSTRUCTIONS_INHERITED_DESCRIPTION;
 /// The version of the answer of `instructions.inherited`.
 pub const INSTRUCTIONS_INHERITED_SCHEMA: u32 = 1;
+/// Id of the command `instructions.decided`.
+pub const INSTRUCTIONS_DECIDED: &str = "instructions.decided";
+/// Title key of `instructions.decided`.
+pub const INSTRUCTIONS_DECIDED_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_DECIDED_TITLE;
+/// Description key of `instructions.decided`.
+pub const INSTRUCTIONS_DECIDED_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_DECIDED_DESCRIPTION;
+/// The version of the answer of `instructions.decided`.
+pub const INSTRUCTIONS_DECIDED_SCHEMA: u32 = 1;
 /// Id of the command `instructions.waiting`.
 pub const INSTRUCTIONS_WAITING: &str = "instructions.waiting";
 /// Title key of `instructions.waiting`.

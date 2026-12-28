@@ -513,6 +513,10 @@ pub const CONDITIONAL_DIRECTIVES: [&str; 8] = [
 pub const CALL_OPEN: char = '(';
 /// The parenthesis that closes the arguments of a call.
 pub const CALL_CLOSE: char = ')';
+/// The bracket that opens a list of type parameters behind the name of a callable.
+pub const TYPE_LIST_OPEN: char = '<';
+/// The bracket that closes a list of type parameters.
+pub const TYPE_LIST_CLOSE: char = '>';
 /// The words looked at together when an attribute stands in a type head: keyword, attribute, name,
 /// the word after it.
 pub const ATTRIBUTE_HEAD_WORDS: usize = 4;

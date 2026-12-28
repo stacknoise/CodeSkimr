@@ -15,6 +15,7 @@ use codeskimr_application::config::Config;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{ProjectGroups, ProjectRepository};
 use codeskimr_application::registry::Registry;
+use codeskimr_application::review::levels_cache::LevelsCache;
 use codeskimr_application::test_reach::TestReach;
 use codeskimr_domain::{Author, ProjectId, ProjectSource};
 use codeskimr_parsing::Blake3Digest;
@@ -33,6 +34,7 @@ use codeskimr_screens::git_history_symbols::GitHistorySymbols;
 use codeskimr_screens::git_history_ticket_symbols::GitHistoryTicketSymbols;
 use codeskimr_screens::git_history_tickets::{GitHistoryTicket, GitHistoryTickets};
 use codeskimr_screens::groups::{AddGroup, AddSubProjects, MainSources, ProjectsGroups};
+use codeskimr_screens::instructions_decided::InstructionsDecided;
 use codeskimr_screens::instructions_inherited::InstructionsInherited;
 use codeskimr_screens::instructions_waiting::InstructionsWaiting;
 use codeskimr_screens::mcp_usage::McpLogStats;
@@ -52,6 +54,11 @@ use codeskimr_storage::SqliteStore;
 /// Registers the command that shows what a sub project inherits (ADR 0269).
 fn register_inherited(registry: &mut Registry, store: &Arc<SqliteStore>) -> Result<(), CodedError> {
     codeskimr_screens::register_instructions_inherited(
+        registry,
+        crate::instruction_service::instruction_service(store),
+        store.clone(),
+    )?;
+    codeskimr_screens::register_instructions_decided(
         registry,
         crate::instruction_service::instruction_service(store),
         store.clone(),
@@ -138,6 +145,7 @@ pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<CancelBrowse>()?;
     api.expose::<AdoptRepoFile>()?;
     api.expose::<InstructionsInherited>()?;
+    api.expose::<InstructionsDecided>()?;
     api.expose::<InstructionsWaiting>()?;
     api.expose::<codeskimr_screens::project_login::SetProjectCredential>()?;
     api.expose::<SnapshotsResolveBase>()?;
@@ -193,6 +201,7 @@ fn register_review(
         projects: catalog.clone(),
         index: catalog.clone(),
         store: catalog.clone(),
+        annotations: catalog.clone(),
         states: catalog.clone(),
         files: catalog.clone(),
         digest: Arc::new(Blake3Digest),
@@ -206,6 +215,7 @@ fn register_review(
         clock: Arc::new(SystemClock),
         author: Author::new(person).map_err(CodedError::caused_by)?,
         window: CompareLimits::from(&config.compare).first_window(),
+        levels: LevelsCache::default(),
     });
     register_review_commands(registry, &ports)?;
     register_levels(registry, ports.clone())?;

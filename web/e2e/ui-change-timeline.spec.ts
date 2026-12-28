@@ -54,16 +54,28 @@ async function compareAll(page: Page): Promise<void> {
   await list.getByRole("button", { name: "Compare selected" }).click();
 }
 
-/** The vertical centre of the dots and of the line of the timeline. */
+/** The name of the list of the timeline (`change-view-timeline-label`). */
+const TIMELINE = "Chosen snapshots in order of time";
+
+/**
+ * The vertical centre of the dots and of the line of the timeline, read in one step inside the
+ * page. Two reads from the test side (every point on its own, then the first point again for the
+ * line) could fall on two layouts when the page moved in between, and then compared a dot of one
+ * layout with the line of the other (issue #2424, 130 and 145 px apart). Only the list of the
+ * timeline counts, not any other list of the page.
+ */
 async function centres(page: Page): Promise<{ dots: number[]; line: number }> {
-  const points = page.getByRole("list", { name: /./ }).locator("li");
-  const dots: number[] = [];
-  for (const point of await points.all()) {
-    const box = await point.locator("> span, > button > span").first().boundingBox();
-    dots.push((box?.y ?? 0) + (box?.height ?? 0) / 2);
-  }
-  const first = await points.first().boundingBox();
-  return { dots, line: (first?.y ?? 0) + LINE_CENTRE };
+  const timeline = page.getByRole("list", { name: TIMELINE });
+  await expect(timeline).toBeVisible();
+  return timeline.evaluate((list, lineCentre) => {
+    const points = [...list.querySelectorAll(":scope > li")];
+    const dots = points.map((point) => {
+      const dot = point.querySelector(":scope > span, :scope > button > span");
+      const box = dot?.getBoundingClientRect();
+      return (box?.y ?? 0) + (box?.height ?? 0) / 2;
+    });
+    return { dots, line: (points[0]?.getBoundingClientRect().y ?? 0) + lineCentre };
+  }, LINE_CENTRE);
 }
 
 for (const width of [700, 1440]) {

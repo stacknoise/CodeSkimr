@@ -5,7 +5,9 @@ use std::collections::BTreeMap;
 use codeskimr_application::access;
 use codeskimr_application::ports::{ImpactedSymbol, SymbolLabel, UsageEntry};
 use codeskimr_application::root_lookup::Layering;
-use codeskimr_domain::{Direction, Principal, Symbol, SymbolId, UsageQuery, Visibility};
+use codeskimr_domain::{
+    Direction, Principal, QualifiedName, Symbol, SymbolId, UsageQuery, Visibility,
+};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -201,23 +203,27 @@ struct LayerCount {
     count: usize,
 }
 
-fn count_layers(symbols: &[Affected]) -> Vec<LayerCount> {
-    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
-    for layer in symbols.iter().filter_map(|symbol| symbol.layer.as_deref()) {
+/// How many of the reached symbols each layer owns; `names` holds every reached symbol, not only
+/// the listed page.
+fn count_layers(project: &Layering, names: &[QualifiedName]) -> Vec<LayerCount> {
+    let mut counts: BTreeMap<String, usize> = BTreeMap::new();
+    for layer in names
+        .iter()
+        .filter_map(|name| project.layer_of(name.as_str()))
+    {
         *counts.entry(layer).or_default() += 1;
     }
     counts
         .into_iter()
-        .map(|(layer, count)| LayerCount {
-            layer: layer.to_owned(),
-            count,
-        })
+        .map(|(layer, count)| LayerCount { layer, count })
         .collect()
 }
 
 /// One page of the symbols a change reaches.
 struct AffectedPage {
     symbols: Vec<Affected>,
+    /// The layers of all reached symbols with their numbers, also of those not on the page.
+    layers: Vec<LayerCount>,
     next_offset: Option<usize>,
     total: usize,
     probable_end: usize,
@@ -232,7 +238,8 @@ struct ImpactAnswer {
     /// Of all reached symbols, those the walk did not go on from because only a probable
     /// reference reached them (ADR 0300): more may follow behind them; level 2 closes the gap.
     probable_end: usize,
-    /// Layers of the listed symbols, with the number of symbols in each.
+    /// Layers of all reached symbols (not only the listed ones), with the number of symbols in
+    /// each.
     layers: Vec<LayerCount>,
     public_interfaces: usize,
     /// Of the listed symbols, those that only verified references lead to.
@@ -311,24 +318,14 @@ impl Tools {
             window.fetch_limit(),
         )?;
         let (shown, next_offset) = window.page_of(page.symbols);
+        let layering = self.layering(scope)?;
         Ok(AffectedPage {
-            symbols: self.affected_symbols(scope, &shown)?,
+            symbols: shown.iter().map(|one| affected(&layering, one)).collect(),
+            layers: count_layers(&layering, &page.names),
             next_offset,
             total: page.total,
             probable_end: page.probable_end,
         })
-    }
-
-    fn affected_symbols(
-        &self,
-        scope: &Scope,
-        symbols: &[ImpactedSymbol],
-    ) -> Result<Vec<Affected>, McpError> {
-        let layering = self.layering(scope)?;
-        Ok(symbols
-            .iter()
-            .map(|symbol| affected(&layering, symbol))
-            .collect())
     }
 
     /// The symbols a change of one symbol can reach, grouped by layer, with the public
@@ -366,7 +363,7 @@ impl Tools {
             depth: self.max_depth(),
             total: page.total,
             probable_end: page.probable_end,
-            layers: count_layers(&page.symbols),
+            layers: page.layers,
             public_interfaces: page.symbols.iter().filter(|s| s.public_interface).count(),
             verified,
             unchecked: page.symbols.len() - verified,

@@ -11,7 +11,9 @@ use codeskimr_application::{
     error::CodedError,
     registry::{Command, CommandDescriptor, Request},
 };
-use codeskimr_domain::{CommitHash, ProjectId, RelativePath, StoredTicketRanges, Symbol, SymbolId};
+use codeskimr_domain::{
+    CommitHash, ProjectId, RelativePath, SnapshotId, StoredTicketRanges, Symbol, SymbolId,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
@@ -20,7 +22,7 @@ use crate::consts::{
     GIT_TICKET_SYMBOLS_MAX,
 };
 use crate::diff_descriptor;
-use crate::git_history_tickets::checked_ticket;
+use crate::git_history_file::checked_ticket;
 use crate::ports::GitHistoryPorts;
 
 /// The input of `git_history.ticket_symbols`.
@@ -139,6 +141,61 @@ fn touched_in(
             }
         })
         .collect()
+}
+
+/// The symbols of the files that a list of tickets touches, read once per file.
+pub(crate) type FileSymbols = BTreeMap<String, Vec<Symbol>>;
+
+/// How many symbols of the newest scan (`snapshot`) the commits of one ticket changed, the same
+/// symbols that `git_history.ticket_symbols` lists (without the cut at its maximum). The symbols
+/// of a file are read once for all tickets, through `cache`.
+///
+/// The count is an addition to the list of tickets: a ticket whose ranges or whose files cannot be
+/// read has no count (`None`), and the list stays.
+pub(crate) fn symbol_count(
+    ports: &GitHistoryPorts,
+    (project, snapshot): (ProjectId, SnapshotId),
+    ticket: &str,
+    cache: &mut FileSymbols,
+) -> Option<u32> {
+    counted(ports, (project, snapshot), ticket, cache).ok()
+}
+
+fn counted(
+    ports: &GitHistoryPorts,
+    (project, snapshot): (ProjectId, SnapshotId),
+    ticket: &str,
+    cache: &mut FileSymbols,
+) -> Result<u32, CodedError> {
+    let entries = ports
+        .store
+        .git_ticket_ranges(project, ticket, GIT_TICKET_RANGES_MAX)?;
+    sum_symbols(&entries, cache, &mut |relative| {
+        ports.index.file_symbols(snapshot, relative)
+    })
+}
+
+/// The symbols that the `entries` of one ticket touch, summed over its busiest files. `read`
+/// gives the symbols of a file; it is asked once for each file of all the calls that share
+/// `cache`, and a failure of it fails the sum.
+fn sum_symbols(
+    entries: &[StoredTicketRanges],
+    cache: &mut FileSymbols,
+    read: &mut dyn FnMut(&RelativePath) -> Result<Vec<Symbol>, CodedError>,
+) -> Result<u32, CodedError> {
+    let (files, _) = busiest_files(by_file(entries), GIT_TICKET_FILES_MAX);
+    let mut count = 0usize;
+    for (path, file_entries) in files {
+        let Ok(relative) = RelativePath::new(path) else {
+            continue;
+        };
+        if !cache.contains_key(path) {
+            cache.insert(path.to_owned(), read(&relative)?);
+        }
+        let symbols = cache.get(path).map_or(&[][..], Vec::as_slice);
+        count = count.saturating_add(touched_in(path, symbols, &file_entries).len());
+    }
+    Ok(u32::try_from(count).unwrap_or(u32::MAX))
 }
 
 impl GitHistoryTicketSymbols {

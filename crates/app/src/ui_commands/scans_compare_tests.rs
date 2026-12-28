@@ -346,6 +346,96 @@ mod review {
         assert_eq!(unknown.unwrap_err(), "RVW-201");
     }
 
+    const THIRD: &str = "namespace Demo;\n\npublic class Calculator\n{\n    public int Add(int a, int b, int c, int d) { return a + b + c + d; }\n}\n";
+
+    /// A project with three scans and the id of its snapshots, oldest first.
+    fn three_scans(fixture: &Fixture) -> (u64, Vec<u64>) {
+        let id = two_scans(fixture);
+        fs::write(fixture.root.path().join("app/Calculator.cs"), THIRD).unwrap();
+        fixture
+            .call("projects.rescan", json!({ "project": id }))
+            .unwrap();
+        let snapshots = snapshot_ids_of(fixture, id);
+        (id, snapshots)
+    }
+
+    /// A project with three scans and a review over the scope that `scope` makes of their
+    /// snapshot ids, oldest first.
+    fn three_scan_review(fixture: &Fixture, scope: fn(&[u64]) -> Value) -> (u64, Value) {
+        let (id, snapshots) = three_scans(fixture);
+        (id, review_over(fixture, id, scope(&snapshots)))
+    }
+
+    /// The snapshot ids of a project, oldest first.
+    fn snapshot_ids_of(fixture: &Fixture, project: u64) -> Vec<u64> {
+        let listed = fixture
+            .call("snapshots.list", json!({ "project": project }))
+            .unwrap();
+        let mut found: Vec<u64> = listed["snapshots"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| row["snapshot"].as_u64().unwrap())
+            .collect();
+        found.sort_unstable();
+        found
+    }
+
+    /// A review named `NAME` over the scope (`base`, `target`, `more_targets`) in the project.
+    fn review_over(fixture: &Fixture, project: u64, scope: Value) -> Value {
+        let mut input = scope;
+        input["project"] = json!(project);
+        input["name"] = json!(NAME);
+        fixture.call("review.create", input).unwrap()
+    }
+
+    /// The kind and name of every item of a list, in a fixed order.
+    fn names_in(list: &Value) -> Vec<String> {
+        let mut found: Vec<String> = list
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| format!("{} {}", item["kind"], item["name"]))
+            .collect();
+        found.sort();
+        found
+    }
+
+    #[test]
+    fn the_levels_of_a_review_of_several_targets_list_what_the_review_lists() {
+        let fixture = Fixture::installed(None);
+        let (id, made) = three_scan_review(
+            &fixture,
+            |at| json!({ "base": at[0], "target": at[2], "more_targets": [at[1]] }),
+        );
+        let shown = fixture
+            .call(
+                "review.levels",
+                json!({ "project": id, "review": made["id"] }),
+            )
+            .unwrap();
+        let (listed, leveled) = (names_in(&made["items"]), names_in(&shown["levels"]));
+        assert!(listed.len() > 1, "{listed:?}");
+        assert_eq!(leveled, listed);
+    }
+
+    #[test]
+    fn the_levels_of_a_review_whose_snapshot_was_deleted_are_refused() {
+        let fixture = Fixture::installed(None);
+        let (id, made) =
+            three_scan_review(&fixture, |at| json!({ "base": at[0], "target": at[1] }));
+        let snapshots = snapshot_ids_of(&fixture, id);
+        let input = json!({ "project": id, "review": made["id"] });
+        fixture.call("review.levels", input.clone()).unwrap();
+        fixture
+            .call(
+                "snapshots.delete",
+                json!({ "project": id, "snapshots": [snapshots[0]] }),
+            )
+            .unwrap();
+        assert_eq!(fixture.call("review.levels", input), Err("CMP-201"));
+    }
+
     #[test]
     fn the_code_of_an_item_needs_the_right_to_read_source() {
         let fixture = Fixture::installed(None);

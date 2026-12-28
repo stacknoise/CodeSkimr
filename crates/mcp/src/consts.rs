@@ -623,6 +623,21 @@ pub const DRAIN_POLL_MS: u64 = 25;
 /// that hangs must not keep the process alive for ever.
 pub const DRAIN_MAX_MS: u64 = 600_000;
 
+/// How long a request that the input announced waits for its handler to start counting, in
+/// milliseconds (issue 2130). A request that never reaches a handler, such as one with
+/// invalid parameters, must not hold the end of the input.
+pub const DRAIN_CLAIM_GRACE_MS: u64 = 2_000;
+
+/// The longest line of the input that is read for its method, in bytes. A longer line is passed on
+/// without being counted at its arrival; its handler counts it as before.
+pub const DRAIN_LINE_MAX: usize = 1_048_576;
+
+/// The byte that ends a line of the input.
+pub const LINE_END_BYTE: u8 = b'\n';
+
+/// The methods whose handlers count as running calls.
+pub const DRAIN_COUNTED_METHODS: [&str; 2] = ["tools/call", "resources/read"];
+
 /// The parameter of `MCP-202` that lists the symbols a short name could mean.
 pub const PARAM_CANDIDATES: &str = "candidates";
 /// How many of the best hits a search looks at when it filters by kind or path: the filter keeps
@@ -646,6 +661,11 @@ pub const REASON_NO_FUNCTION_OF_ENOUGH_TOKENS: &str = "no_function_of_enough_tok
 pub const SETTING_MAX_SNIPPET_BYTES: &str = "mcp.max_snippet_bytes";
 /// The configuration key of the smallest function that has fingerprints.
 pub const SETTING_MIN_TOKENS: &str = "similarity.min_tokens";
+/// The parameter of `MCP-202` that names a file type that is not indexed (issue 2374).
+pub const PARAM_NOT_INDEXED: &str = "not_indexed";
+/// The endings of style sheets, whose classes are no symbols: a symbol named like such a file
+/// gets `PARAM_NOT_INDEXED` in its `MCP-202`.
+pub const NOT_INDEXED_ENDINGS: [&str; 3] = [".css", ".scss", ".less"];
 /// Between two candidates in `PARAM_CANDIDATES`.
 pub const CANDIDATE_SEPARATOR: &str = ", ";
 /// How many candidates an `MCP-202` names at most.

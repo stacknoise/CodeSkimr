@@ -87,6 +87,8 @@ mod tests {
         edges: HashMap<SnapshotId, Vec<LayerEdge>>,
         /// The history is empty once it was read this many times: retention removed the scans.
         vanish_after: Option<usize>,
+        /// A scan that is written after the comparer was made: the history lists it first.
+        written_later: Arc<Mutex<Option<ScanEntry>>>,
         reads: Arc<Mutex<usize>>,
         /// The symbols that `symbol` finds by id.
         details: HashMap<u64, SymbolDetail>,
@@ -104,7 +106,16 @@ mod tests {
             if self.vanish_after.is_some_and(|after| *reads > after) {
                 return Ok(Vec::new());
             }
-            Ok(self.history.clone())
+            let mut history = self.history.clone();
+            if let Some(later) = self
+                .written_later
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .clone()
+            {
+                history.insert(0, later);
+            }
+            Ok(history)
         }
 
         fn latest_snapshot(&self, _: ProjectId) -> Result<Option<Snapshot>, CodedError> {
@@ -450,6 +461,27 @@ mod tests {
                 .iter()
                 .any(|fact| fact.qualified_name.as_str() == "App.Gone")
         );
+    }
+
+    #[test]
+    fn only_the_listed_rows_name_where_they_come_from() {
+        for offset in 0..6 {
+            let mut request = ask(Some(OLD), Some(NEW), false);
+            request.more_targets = vec![MID];
+            request.window = Some(ListWindow {
+                offset,
+                limit: 1,
+                usages: 1,
+            });
+            let answer = comparer(&world(), LIMITS).compare(&request).unwrap();
+            let listed = names(&answer.added.items);
+            let expected = if listed == ["App.Gone"] {
+                BTreeMap::from([("App.Gone".to_owned(), MID)])
+            } else {
+                BTreeMap::new()
+            };
+            assert_eq!(answer.in_between, expected, "offset {offset}: {listed:?}");
+        }
     }
 
     #[test]
@@ -1584,6 +1616,49 @@ mod tests {
             comparer.compare(&ask(None, None, false)).unwrap();
         }
         assert_eq!(*reads.lock().unwrap(), 1);
+    }
+
+    /// Compares the pair of the fixed scans for `project`.
+    fn compare_for(comparer: &ScanComparer, project: ProjectId) {
+        let request = ComparisonRequest {
+            project,
+            ..ask(Some(MID), Some(NEW), false)
+        };
+        comparer.compare(&request).unwrap();
+    }
+
+    #[test]
+    fn a_new_snapshot_makes_the_hot_files_be_read_again() {
+        let reads = Arc::new(Mutex::new(0));
+        let mut world = world();
+        world.hot = Arc::new(CountedHot(reads.clone()));
+        let comparer = comparer(&world, LIMITS);
+        compare_for(&comparer, PROJECT);
+        compare_for(&comparer, PROJECT);
+        assert_eq!(*reads.lock().unwrap(), 1);
+        *world
+            .index
+            .written_later
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Some(entry(SnapshotId::new(40)));
+        compare_for(&comparer, PROJECT);
+        assert_eq!(*reads.lock().unwrap(), 2, "read again for the new snapshot");
+        compare_for(&comparer, PROJECT);
+        assert_eq!(*reads.lock().unwrap(), 2, "and kept for the one after");
+    }
+
+    #[test]
+    fn another_project_makes_the_hot_files_be_read_again() {
+        let reads = Arc::new(Mutex::new(0));
+        let mut world = world();
+        world.hot = Arc::new(CountedHot(reads.clone()));
+        let comparer = comparer(&world, LIMITS);
+        let other = ProjectId::new(PROJECT.get() + 1);
+        compare_for(&comparer, PROJECT);
+        compare_for(&comparer, other);
+        assert_eq!(*reads.lock().unwrap(), 2);
+        compare_for(&comparer, other);
+        assert_eq!(*reads.lock().unwrap(), 2, "the held project is kept");
     }
 
     #[test]

@@ -19,7 +19,16 @@ import {
   TEXT_AT,
   TWICE,
 } from "./consts";
-import { curve, headAlong, headHorizontal, headVertical, shortName } from "./draw";
+import {
+  bentPath,
+  curve,
+  endsDown,
+  headAlong,
+  headHorizontal,
+  headVertical,
+  shortName,
+  tipOf,
+} from "./draw";
 import type { Placed, PlacedArrow, PlacedBand, PlacedCell, PlacedLoose } from "./geometry";
 import { chipText } from "./text";
 import styles from "./Picture.module.css";
@@ -195,6 +204,10 @@ function stemEnd(box: PlacedArrow): { x: number; y: number } {
 
 /** The head of an arrow: upright, level or slanted, with its tip where the line ends. */
 function headOf(box: PlacedArrow): string {
+  const tip = box.path && tipOf(box.path);
+  if (box.path && tip) {
+    return headVertical(tip.x, tip.y, endsDown(box.path));
+  }
   if (box.toX === undefined) {
     return headVertical(box.x, box.toY, box.toY > box.fromY);
   }
@@ -216,6 +229,26 @@ function arrowParts(props: { placed: PlacedArrow; state: PictureState }) {
   return { box, arrow, pick, kind, look };
 }
 
+/** The line of an arrow: straight, or along the corners of a bent one. */
+function Stem(props: { box: PlacedArrow; class: string }) {
+  return (
+    <Show
+      when={props.box.path}
+      fallback={
+        <line
+          class={props.class}
+          x1={props.box.x}
+          x2={stemEnd(props.box).x}
+          y1={props.box.fromY}
+          y2={stemEnd(props.box).y}
+        />
+      }
+    >
+      <path class={props.class} d={bentPath(props.box.path ?? [])} />
+    </Show>
+  );
+}
+
 function Arrow(props: { placed: PlacedArrow; state: PictureState }) {
   const { box, arrow, pick, kind, look } = arrowParts(props);
   const label = () =>
@@ -232,20 +265,8 @@ function Arrow(props: { placed: PlacedArrow; state: PictureState }) {
         {...(arrow().group === null ? {} : pressable(label(), pick.press))}
       >
         <title>{label()}</title>
-        <line
-          class={styles.hit}
-          x1={box().x}
-          x2={stemEnd(box()).x}
-          y1={box().fromY}
-          y2={stemEnd(box()).y}
-        />
-        <line
-          class={styles.stroke}
-          x1={box().x}
-          x2={stemEnd(box()).x}
-          y1={box().fromY}
-          y2={stemEnd(box()).y}
-        />
+        <Stem box={box()} class={styles.hit ?? ""} />
+        <Stem box={box()} class={styles.stroke ?? ""} />
         <polygon points={headOf(box())} />
       </g>
     </Show>

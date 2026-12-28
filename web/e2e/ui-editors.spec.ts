@@ -10,55 +10,24 @@ import { openSettingsTab } from "./settings-page";
 
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/editors");
 const THEMES = ["hell", "petrol", "dunkel"];
-const MS_PER_SECOND = 1000;
 const CODE_TEXT = /^[A-Z0-9]{4}-[A-Z0-9]{4}$/;
+const HTTP_OK = 200;
 
 /** Opens the tab "Editors" in `theme`. */
 async function openEditors(page: Page, harness: unknown, theme: string): Promise<void> {
   await openSettingsTab(page, harness, { theme, prefix: "editors", tab: "Editors" });
 }
 
-/** The editors the scripted list holds; `pairFromEditor` adds one, `editors.revoke` removes one. The
- * code is made by the real server; the redeeming route `POST /api/v1/editors/pair` is not wired in
- * the server of the e2e tests, so the list and the revoke are answered here (the route has its own
- * tests in `crates/server/tests/pairing.rs`). */
-interface Fake {
-  rows: {
-    id: number;
-    name: string;
-    kind: string;
-    host: string;
-    created: number;
-    last_used: number | null;
-  }[];
-}
-
-/** Answers `editors.list` and `editors.revoke` from `fake`. */
-async function scriptEditors(page: Page, fake: Fake): Promise<void> {
-  const body = () => JSON.stringify({ schema: 1, editors: fake.rows });
-  await page.route("**/api/v1/commands/editors.list", (route) => route.fulfill({ body: body() }));
-  await page.route("**/api/v1/commands/editors.revoke", (route) => {
-    const { id } = route.request().postDataJSON() as { id: number };
-    fake.rows = fake.rows.filter((row) => row.id !== id);
-    return route.fulfill({ body: body() });
-  });
-}
-
-/** An editor redeems the code on screen. */
-function pairFromEditor(page: Page, fake: Fake, name: string): Promise<void> {
+/** An editor redeems the code on screen at the pairing route of the real server, as the extension
+ * of an editor does: no `Origin`, a JSON body, from the loopback address. */
+async function pairFromEditor(page: Page, harness: { url: string }, name: string): Promise<void> {
   const shown = page.locator("p[aria-label='Pairing code']");
-  return shown.innerText().then((text) => {
-    expect(text.trim()).toMatch(CODE_TEXT);
-    const now = Math.floor(Date.now() / MS_PER_SECOND);
-    fake.rows.push({
-      id: fake.rows.length + 1,
-      name,
-      kind: "vscode",
-      host: "arbeits-pc",
-      created: now,
-      last_used: null,
-    });
+  const text = (await shown.innerText()).trim();
+  expect(text).toMatch(CODE_TEXT);
+  const answer = await page.request.post(`${harness.url}/api/v1/editors/pair`, {
+    data: { code: text.replace("-", ""), name, kind: "vscode" },
   });
+  expect(answer.status()).toBe(HTTP_OK);
 }
 
 for (const theme of THEMES) {
@@ -66,14 +35,12 @@ for (const theme of THEMES) {
     page,
     harness,
   }, info) => {
-    const fake: Fake = { rows: [] };
-    await scriptEditors(page, fake);
     await openEditors(page, harness, theme);
     await expect(page.getByRole("row")).toHaveCount(1);
     await page.getByRole("button", { name: "Connect editor" }).click();
     await expect(page.getByRole("timer")).toContainText("Valid for");
     await shot(page, SHOTS, `ui-code-${theme}`, info);
-    await pairFromEditor(page, fake, `VS Code ${theme}`);
+    await pairFromEditor(page, harness, `VS Code ${theme}`);
     const row = page.getByRole("row").filter({ hasText: `VS Code ${theme}` });
     await expect(row).toBeVisible();
     await expect(page.getByRole("status")).toHaveText("An editor has been connected.");
@@ -91,8 +58,6 @@ test("works from the keyboard: Tab and Enter connect, Esc closes the question", 
   page,
   harness,
 }) => {
-  const fake: Fake = { rows: [] };
-  await scriptEditors(page, fake);
   await openEditors(page, harness, "petrol");
   const connect = page.getByRole("button", { name: "Connect editor" });
   await connect.focus();
@@ -102,7 +67,7 @@ test("works from the keyboard: Tab and Enter connect, Esc closes the question", 
   await page.getByRole("button", { name: "Generate new code" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("p[aria-label='Pairing code']")).not.toHaveText(first);
-  await pairFromEditor(page, fake, "VS Code keys");
+  await pairFromEditor(page, harness, "VS Code keys");
   const row = page.getByRole("row").filter({ hasText: "VS Code keys" });
   await expect(row).toBeVisible();
   await row.getByRole("button", { name: "Disconnect" }).focus();

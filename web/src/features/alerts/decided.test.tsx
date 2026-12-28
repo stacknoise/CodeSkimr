@@ -1,30 +1,44 @@
 import { render, screen } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { openProject } from "../../shared/project/active";
-import { DECIDED_KEEP, DECISION } from "./consts";
+import { DECISION } from "./consts";
 import { DecidedInstructions } from "./DecidedInstructions";
-import { decidedInstructions, recordDecision, resetDecided } from "./decided";
+import { decidedInstructions, loadDecided, resetDecided } from "./decided";
+
+const run = vi.hoisted(() => vi.fn());
+vi.mock("../../shared/api/commands", () => ({ runCommand: run }));
+
+const MS = 1000;
+
+function answer(...entries: { title: unknown; result: unknown; at: unknown }[]) {
+  run.mockResolvedValue({ schema: 1, decisions: entries });
+}
 
 describe("decisions on instructions", () => {
   beforeEach(() => {
+    run.mockReset();
     resetDecided();
     openProject(1);
   });
 
-  it("keeps the newest first, for each project, and at most a limit", () => {
-    recordDecision(1, "first", DECISION.approved);
-    recordDecision(1, "second", DECISION.rejected);
-    recordDecision(2, "other project", DECISION.approved);
+  it("are read from the server for each project, newest first as the server sent them", async () => {
+    answer(
+      { title: "second", result: "rejected", at: 20 * MS },
+      { title: "first", result: "approved", at: 10 * MS },
+    );
+    await loadDecided(1);
+    expect(run).toHaveBeenCalledWith("instructions.decided", { project: 1 });
     expect(decidedInstructions(1).map((entry) => entry.title)).toEqual(["second", "first"]);
-    for (let n = 0; n < DECIDED_KEEP + 5; n += 1) {
-      recordDecision(3, `t${n}`, DECISION.approved);
-    }
-    expect(decidedInstructions(3)).toHaveLength(DECIDED_KEEP);
+    expect(decidedInstructions(1)[0]?.at).toBe(20);
+    expect(decidedInstructions(2)).toHaveLength(0);
   });
 
-  it("shows each as a line with its result, the title as plain text", () => {
-    recordDecision(1, "Use the money type", DECISION.approved);
-    recordDecision(1, "<b>x</b>", DECISION.rejected);
+  it("show each as a line with its result, the title as plain text", async () => {
+    answer(
+      { title: "Use the money type", result: "approved", at: 1 * MS },
+      { title: "<b>x</b>", result: "rejected", at: 2 * MS },
+    );
+    await loadDecided(1);
     const view = render(() => (
       <ul>
         <DecidedInstructions project={1} />
@@ -39,19 +53,16 @@ describe("decisions on instructions", () => {
     expect(screen.getByText(/Instruction rejected/)).toBeTruthy();
   });
 
-  it("survives a reload of the page and ignores entries of a wrong shape", async () => {
-    recordDecision(1, "kept\u202E", DECISION.approved);
-    const stored = JSON.parse(
-      window.localStorage.getItem("codeskimr.decided-instructions") ?? "{}",
-    );
-    stored["1"].push(
+  it("ignore entries of a wrong shape and keep the last list when a read fails", async () => {
+    answer(
+      { title: "kept\u202E", result: DECISION.approved, at: MS },
       { title: 5, result: "approved", at: 1 },
       { title: "x", result: "evil", at: 1 },
-      null,
     );
-    window.localStorage.setItem("codeskimr.decided-instructions", JSON.stringify(stored));
-    vi.resetModules();
-    const fresh = await import("./decided");
-    expect(fresh.decidedInstructions(1).map((entry) => entry.title)).toEqual(["kept"]);
+    await loadDecided(1);
+    expect(decidedInstructions(1).map((entry) => entry.title)).toEqual(["kept"]);
+    run.mockRejectedValue(new Error("offline"));
+    await loadDecided(1);
+    expect(decidedInstructions(1)).toHaveLength(1);
   });
 });

@@ -67,12 +67,13 @@ impl ProjectDb {
         };
         let raw = column_int(snapshot.get())?;
         let index = self.walked(snapshot, &query)?;
-        let (total, symbols, probable_end) =
+        let reach =
             self.read_apart(|conn| answers::impact(conn, raw, (&index, &query), limit as usize))?;
         Ok(ImpactPage {
-            total,
-            symbols,
-            probable_end,
+            total: reach.total,
+            symbols: reach.symbols,
+            names: reach.names,
+            probable_end: reach.probable_end,
         })
     }
 

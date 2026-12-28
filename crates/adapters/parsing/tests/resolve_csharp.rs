@@ -156,6 +156,26 @@ mod tests {
     }
 
     #[test]
+    fn a_generic_extension_method_is_reached_through_a_typed_receiver() {
+        // `Null<T>(this IGuardClause ..)` is an extension method although a type parameter list
+        // stands between its name and its parameters; the property `Against` has the type
+        // `IGuardClause`, which has no member `Null`, so the call reaches the extension
+        // method (the lines are 0-based: 22 is `Guard.Against.Null(..)`, 24 is `g.Null(..)`).
+        let (facts, found) = resolved("extension_chain.cs");
+        let lines: Vec<u32> = found
+            .iter()
+            .filter(|r| {
+                facts.symbols.iter().any(|s| {
+                    s.id == r.to
+                        && s.qualified_name.to_string() == "Demo.GuardClauseExtensions.Null"
+                })
+            })
+            .map(|r| r.span.start().line)
+            .collect();
+        assert_eq!(lines, [22, 24]);
+    }
+
+    #[test]
     fn receivers_in_every_written_form_name_their_type() {
         // `r!`, `(IReader)o`, `(o as IReader)!`, `this._reader`, `await r?.`, `is IReader p`,
         // `case IReader s`, `out IReader got` and a primary constructor parameter all tell the

@@ -6,7 +6,11 @@ use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{ProjectName, ProjectSource, RelativePath};
 
 use crate::browse::first_overlap;
-use crate::consts::{PATH_SEPARATOR, SUB_PROJECT_NAME_SEPARATOR};
+use crate::consts::{
+    EXTENSION_MARK, GIT_DIR_NAME, GIT_DIR_SHORT_NAME, PATH_SEPARATOR, SUB_PATH_MAX_LEN,
+    SUB_PATH_OPTION_MARK, SUB_PROJECT_NAME_SEPARATOR, WINDOWS_DEVICE_NUMBERS,
+    WINDOWS_NUMBERED_RESERVED, WINDOWS_PART_TRAILING, WINDOWS_RESERVED_NAMES,
+};
 use crate::error::CodedError;
 use crate::ports::SubProjectRequest;
 use crate::scope::folder;
@@ -16,14 +20,46 @@ use crate::selection::Selection;
 /// front, no separator at the end).
 ///
 /// # Errors
-/// `PRJ-107` for a path that is empty, absolute, names a drive, has a `..` part or a control
-/// character.
+/// `PRJ-107` for a path that is empty, absolute, names a drive, has a `..` part, a control
+/// character (also NUL) or is longer than [`SUB_PATH_MAX_LEN`], and for one with a part that starts
+/// with `-`, is the folder of Git in any spelling or is a name that Windows reserves for a device.
 pub fn checked_sub_path(text: &str) -> Result<RelativePath, CodedError> {
     let tidy = Selection::new(&[text.to_owned()]);
     tidy.paths()
         .first()
+        .filter(|path| path.chars().count() <= SUB_PATH_MAX_LEN)
+        .filter(|path| path.split(PATH_SEPARATOR).all(is_safe_part))
         .and_then(|path| folder(path))
         .ok_or_else(|| CodedError::new(ErrorCode::SubPathInvalid))
+}
+
+/// Whether one part of a sub path is harmless on every system: no option mark in front, not the
+/// folder of Git and no device name of Windows.
+fn is_safe_part(part: &str) -> bool {
+    let name = part.trim_end_matches(WINDOWS_PART_TRAILING).to_lowercase();
+    let stem = name
+        .split(EXTENSION_MARK)
+        .next()
+        .unwrap_or_default()
+        .trim_end();
+    !part.starts_with(SUB_PATH_OPTION_MARK)
+        && name != GIT_DIR_NAME
+        && name != GIT_DIR_SHORT_NAME
+        && !WINDOWS_RESERVED_NAMES.contains(&stem)
+        && !is_numbered_device(stem)
+}
+
+/// Whether `stem` is `com` or `lpt` followed by one number, such as `com1`.
+fn is_numbered_device(stem: &str) -> bool {
+    WINDOWS_NUMBERED_RESERVED.iter().any(|device| {
+        stem.strip_prefix(device).is_some_and(|number| {
+            let mut chars = number.chars();
+            chars
+                .next()
+                .is_some_and(|digit| WINDOWS_DEVICE_NUMBERS.contains(digit))
+                && chars.next().is_none()
+        })
+    })
 }
 
 /// Whether the path is a sub path in the tidy form that [`checked_sub_path`] gives; a client that
@@ -127,6 +163,45 @@ mod tests {
                 ErrorCode::SubPathInvalid,
                 "{bad}"
             );
+        }
+    }
+
+    #[test]
+    fn a_sub_path_may_not_hide_an_option_the_folder_of_git_or_a_device_of_windows() {
+        let long = "a/".repeat(SUB_PATH_MAX_LEN);
+        let nul = "a\u{0}b";
+        for bad in [
+            "-rf",
+            "web/-x",
+            ".git",
+            "web/.GIT",
+            ".Git/hooks",
+            ".git.",
+            ".git ",
+            "git~1",
+            "NUL",
+            "src/con",
+            "Aux.txt",
+            "a/COM1",
+            "lpt9.log",
+            "com\u{b9}",
+            "conin$",
+            nul,
+            &long,
+        ] {
+            assert!(checked_sub_path(bad).is_err(), "{bad}");
+        }
+        for fine in [
+            "web",
+            "src/gitlab",
+            ".github",
+            "console",
+            "com10",
+            "com",
+            "a-b",
+            "x/lpt0",
+        ] {
+            assert!(checked_sub_path(fine).is_ok(), "{fine}");
         }
     }
 

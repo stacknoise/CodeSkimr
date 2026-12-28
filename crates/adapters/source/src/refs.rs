@@ -20,6 +20,7 @@ use codeskimr_domain::{CommitHash, RefLabel, ScanRefs};
 use gix::object::Kind;
 use gix::{ObjectId, Repository};
 
+use crate::consts::{ALLOCATION_LIMIT_OVERRIDE, USE_REPLACE_REFS_OFF, WORD_PATH_SEPARATOR};
 use crate::consts::{
     ALTERNATES_FILE, COMMONDIR_FILE, FORMAT_CHARACTERS, GIT_DIR_NAME, GIT_OPTIONAL_PLAIN_FILES,
     GIT_PLAIN_FILES, GIT_PLAIN_FOLDERS, MAX_DELTA_CHAIN, MAX_LABEL_READ_CHARS, MAX_PEEL_DEPTH,
@@ -89,6 +90,16 @@ fn stands_alone(git_dir: &Path) -> bool {
             .all(|name| is_plain(&git_dir.join(name), true))
 }
 
+/// The isolated options of `gix`, with replacement refs switched off and a limit for one
+/// allocation. A foreign repository could otherwise make "the file in commit X" differ from the
+/// object with that hash (`refs/replace/<hash>`), and a pack with a huge base object and a tiny
+/// delta (pack bomb) would be inflated in full.
+fn open_options() -> gix::open::Options {
+    gix::open::Options::isolated()
+        .bail_if_untrusted(true)
+        .config_overrides([USE_REPLACE_REFS_OFF, ALLOCATION_LIMIT_OVERRIDE])
+}
+
 /// Opens the repository of `folder` if it may be read.
 pub(crate) fn open(folder: &Path) -> Option<Repository> {
     let git_dir = folder.join(GIT_DIR_NAME);
@@ -96,8 +107,7 @@ pub(crate) fn open(folder: &Path) -> Option<Repository> {
     if !is_plain(&git_dir, true) || !stands_alone(&git_dir) {
         return None;
     }
-    let options = gix::open::Options::isolated().bail_if_untrusted(true);
-    gix::open_opts(folder, options).ok()
+    gix::open_opts(folder, open_options()).ok()
 }
 
 /// The commit a ref points at, through at most `MAX_PEEL_DEPTH` tag objects; `None` if an object
@@ -171,6 +181,25 @@ pub(crate) fn clean_text(raw: &str, limit: usize) -> String {
     cleaned.trim().to_owned()
 }
 
+/// Like [`clean_text`], but a text that had to be cut at `limit` loses its last, partial word as
+/// well (the characters after the last blank or `/`). The cut may stand in the middle of a token
+/// that the masking of the app would have recognised whole; the app masks first and cuts after, so
+/// a masked block in front of the cut can move the fragment forward into what the app keeps. With
+/// no partial word left at the edge there is no fragment to move (issue #2054). A text that is one
+/// long word keeps nothing.
+pub(crate) fn clean_cut(raw: &str, limit: usize) -> String {
+    let cleaned = clean_text(raw, usize::MAX);
+    let mut kept: String = cleaned.chars().take(limit).collect();
+    if cleaned.chars().nth(limit).is_none() {
+        return kept.trim().to_owned();
+    }
+    let boundary = kept
+        .rfind(|character: char| character.is_whitespace() || character == WORD_PATH_SEPARATOR)
+        .unwrap_or_default();
+    kept.truncate(boundary);
+    kept.trim().to_owned()
+}
+
 /// Whether the object `id` may be read: it is there, no bigger than `max` and not deep in a pack.
 pub(crate) fn readable(repository: &gix::Repository, id: ObjectId, max: u64) -> bool {
     repository.find_header(id).is_ok_and(|header| {
@@ -182,6 +211,8 @@ pub(crate) fn readable(repository: &gix::Repository, id: ObjectId, max: u64) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::consts::MAX_COMMIT_OBJECT_BYTES;
+    use crate::pack_tests::{add_delta_chain, add_pack_bomb};
     use crate::testing_git::git;
 
     #[test]
@@ -199,9 +230,92 @@ mod tests {
     }
 
     #[test]
+    fn a_text_that_is_cut_loses_its_partial_last_word() {
+        assert_eq!(clean_cut("one two three", 100), "one two three");
+        assert_eq!(clean_cut("one two three", 9), "one two");
+        assert_eq!(clean_cut("one two three", 8), "one two");
+        assert_eq!(clean_cut("dir/sub/file.txt", 10), "dir/sub");
+        assert_eq!(clean_cut("oneword", 3), "");
+        assert_eq!(clean_cut("one two", 7), "one two");
+    }
+
+    #[test]
     fn a_name_loses_control_and_format_characters() {
         let name = label("ma\u{202E}in\u{1b}[31m\n").unwrap();
         assert_eq!(name.as_str(), "main[31m");
         assert!(label("\u{200B}\u{FEFF}").is_none());
+    }
+
+    #[test]
+    fn an_object_at_the_end_of_a_chain_that_is_too_long_is_not_readable() {
+        let dir = tempfile::tempdir().unwrap();
+        git(dir.path(), &["init", "-q", "-b", "main"]);
+        let (base, last) =
+            add_delta_chain(dir.path(), usize::try_from(MAX_DELTA_CHAIN).unwrap() + 20);
+        let repository = open(dir.path()).unwrap();
+        let readable_id = |id: &str| {
+            readable(
+                &repository,
+                ObjectId::from_hex(id.as_bytes()).unwrap(),
+                u64::MAX,
+            )
+        };
+        assert!(readable_id(&base));
+        assert!(!readable_id(&last));
+    }
+
+    #[test]
+    fn the_allocation_limit_is_above_every_object_the_readers_accept() {
+        let (_, number) = ALLOCATION_LIMIT_OVERRIDE.split_once('=').unwrap();
+        let limit: u64 = number.parse().unwrap();
+        assert!(limit > crate::consts::MAX_TREE_OBJECT_BYTES);
+        assert!(limit > crate::consts::MAX_COMMIT_OBJECT_BYTES);
+    }
+
+    const BOMB_BASE_BYTES: usize = 40 * 1024 * 1024;
+
+    #[test]
+    fn a_pack_with_a_huge_base_and_a_tiny_delta_is_not_inflated() {
+        let dir = tempfile::tempdir().unwrap();
+        git(dir.path(), &["init", "-q", "-b", "main"]);
+        let id = add_pack_bomb(dir.path(), BOMB_BASE_BYTES);
+        let repository = open(dir.path()).unwrap();
+        let id = ObjectId::from_hex(id.as_bytes()).unwrap();
+        // the header looks harmless: a small commit with a short chain
+        assert!(readable(&repository, id, MAX_COMMIT_OBJECT_BYTES));
+        // but the base is far above the limit of one allocation, so it is refused
+        assert!(repository.find_object(id).is_err());
+        // the same pack is read without a limit, so the test shows what the limit prevents
+        let without_limit = gix::open_opts(dir.path(), gix::open::Options::isolated()).unwrap();
+        assert!(without_limit.find_object(id).is_ok());
+    }
+
+    #[test]
+    fn a_replacement_ref_does_not_change_what_an_object_says() {
+        let dir = tempfile::tempdir().unwrap();
+        git(dir.path(), &["init", "-q", "-b", "main"]);
+        let original = blob(dir.path(), "original");
+        let other = blob(dir.path(), "replacement");
+        git(dir.path(), &["replace", &original, &other]);
+        let repository = open(dir.path()).unwrap();
+        let id = ObjectId::from_hex(original.as_bytes()).unwrap();
+        assert_eq!(repository.find_object(id).unwrap().data, b"original");
+        // `gix` with its defaults follows the replacement
+        let followed = gix::open_opts(dir.path(), gix::open::Options::isolated()).unwrap();
+        assert_eq!(followed.find_object(id).unwrap().data, b"replacement");
+    }
+
+    /// Stores `text` as a blob of the repository in `dir` and returns its id.
+    fn blob(dir: &Path, text: &str) -> String {
+        let mut child = std::process::Command::new("git")
+            .current_dir(dir)
+            .args(["hash-object", "-w", "--stdin"])
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        std::io::Write::write_all(&mut child.stdin.take().unwrap(), text.as_bytes()).unwrap();
+        let output = child.wait_with_output().unwrap();
+        String::from_utf8(output.stdout).unwrap().trim().to_owned()
     }
 }

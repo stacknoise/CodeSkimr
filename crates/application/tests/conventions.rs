@@ -421,6 +421,7 @@ mod tests {
             baseline_root: None,
             paths: &paths,
             stored: None,
+            cancel: None,
         })
     }
 
@@ -1155,6 +1156,7 @@ mod tests {
                 layers: &[],
                 snapshot: SnapshotId::new(1),
             }),
+            cancel: None,
         };
         let report = checker.check(&request).expect("checked");
         report
@@ -1219,6 +1221,7 @@ mod tests {
                 layers: &[],
                 snapshot: SnapshotId::new(1),
             }),
+            cancel: None,
         };
         let report = checker_noted(disk, limits(), notes)
             .check(&request)
@@ -1307,6 +1310,7 @@ mod tests {
                 layers: &[],
                 snapshot: SnapshotId::new(1),
             }),
+            cancel: None,
         };
         only(vec![("a.rs", short(0))])
             .check(&request)
@@ -1482,6 +1486,7 @@ mod tests {
                 layers,
                 snapshot: SnapshotId::new(1),
             }),
+            cancel: None,
         };
         only(vec![("a.rs", short(0))])
             .check(&request)
@@ -1568,5 +1573,177 @@ mod tests {
     fn without_a_stored_project_the_layer_rule_is_not_checked() {
         let report = run(&checker(sample()), Principal::local_owner(), &[]).expect("checked");
         assert!(report.not_checked.contains(&ErrorCode::LayerViolation));
+    }
+
+    const MANY_FILES: u32 = 120;
+
+    /// `MANY_FILES` long functions in files that the disk lists in reverse order, and a broken file.
+    fn many_files() -> Disk {
+        let mut files: Vec<(&'static str, Body)> = (0..MANY_FILES)
+            .map(|number| {
+                let path: &'static str = Box::leak(format!("src/f{number:03}.rs").into_boxed_str());
+                let body = Body {
+                    loc: 60 + number,
+                    seed: number,
+                    inner: false,
+                    constructor: None,
+                    mapping: false,
+                    counted: Some((1, 1, 0)),
+                };
+                (path, body)
+            })
+            .collect();
+        files.reverse();
+        Disk {
+            files,
+            broken: Some("src/broken.rs"),
+        }
+    }
+
+    type Seen = (Vec<(String, ErrorCode)>, Vec<(String, ErrorCode)>);
+
+    /// The findings and the unchecked files of a report, as paths and codes in report order.
+    fn seen(disk: Disk) -> Seen {
+        let report = run(&checker(disk), Principal::local_owner(), &[]).expect("checked");
+        let pair = |path: &RelativePath, code| (path.as_str().to_owned(), code);
+        let found = report
+            .findings
+            .iter()
+            .map(|finding| pair(&finding.location.path, finding.code))
+            .collect();
+        let unchecked = report
+            .unchecked
+            .iter()
+            .map(|file| pair(&file.path, file.code))
+            .collect();
+        (found, unchecked)
+    }
+
+    /// The files are analysed on several threads: the report must not depend on which thread was
+    /// faster (the order of the findings and of the unchecked files).
+    #[test]
+    fn many_files_give_the_same_report_every_time_whichever_thread_is_faster() {
+        let first = seen(many_files());
+        assert!(first.0.len() >= MANY_FILES as usize);
+        assert!(first.0.windows(2).all(|pair| pair[0].0 <= pair[1].0));
+        assert_eq!(first.1.len(), 1);
+        assert_eq!(first.1[0].0, "src/broken.rs");
+        for _ in 0..5 {
+            assert_eq!(seen(many_files()), first);
+        }
+    }
+
+    /// An analyser that panics on one file and gives the other files to a `Disk`.
+    struct Panicking(Arc<Disk>);
+
+    impl FileAnalyzer for Panicking {
+        fn analyze(&self, request: &AnalyzeRequest<'_>) -> Result<FileFacts, CodedError> {
+            assert_ne!(request.file.path.as_str(), "src/f007.rs", "a worker panics");
+            self.0.analyze(request)
+        }
+    }
+
+    /// A worker that panics must not make the results of other files slip onto the wrong path:
+    /// every file is either checked or listed as unchecked, with an internal failure for the ones
+    /// the worker did not finish.
+    #[test]
+    fn a_worker_that_panics_leaves_every_file_checked_or_unchecked() {
+        let disk = Arc::new(many_files());
+        let checker = ConventionChecker::new(
+            disk.clone(),
+            Arc::new(Panicking(disk)),
+            Arc::new(Notes::default()),
+            limits(),
+        );
+        let report = run(&checker, Principal::local_owner(), &[]).expect("checked");
+        let lost = |file: &&codeskimr_application::conventions::Unchecked| {
+            file.code == ErrorCode::UnexpectedInternalError
+        };
+        let internal: Vec<&str> = report
+            .unchecked
+            .iter()
+            .filter(lost)
+            .map(|file| file.path.as_str())
+            .collect();
+        assert!(internal.contains(&"src/f007.rs"));
+        let files = MANY_FILES + 1;
+        assert_eq!(
+            report.files_checked as usize + report.unchecked.len(),
+            files as usize
+        );
+        for finding in &report.findings {
+            assert!(!internal.contains(&finding.location.path.as_str()));
+        }
+    }
+
+    /// An analyser that raises the token of the check at its first file and counts its calls.
+    struct Cancelling {
+        disk: Arc<Disk>,
+        token: CancelToken,
+        calls: std::sync::atomic::AtomicUsize,
+    }
+
+    impl FileAnalyzer for Cancelling {
+        fn analyze(&self, request: &AnalyzeRequest<'_>) -> Result<FileFacts, CodedError> {
+            self.calls
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            self.token.cancel();
+            self.disk.analyze(request)
+        }
+    }
+
+    /// A cancel of the scan stops the check between two files: it fails with `ScanCancelled` and
+    /// the workers leave most of the files alone (issue #2406).
+    #[test]
+    fn a_raised_token_stops_the_check_before_the_remaining_files() {
+        let disk = Arc::new(many_files());
+        let token = CancelToken::new();
+        let analyzer = Arc::new(Cancelling {
+            disk: disk.clone(),
+            token: token.clone(),
+            calls: std::sync::atomic::AtomicUsize::new(0),
+        });
+        let checker =
+            ConventionChecker::new(disk, analyzer.clone(), Arc::new(Notes::default()), limits());
+        let result = checker.check(&CheckRequest {
+            principal: &Principal::local_owner(),
+            root: &root(),
+            baseline_root: None,
+            paths: &[],
+            stored: None,
+            cancel: Some(&token),
+        });
+        let error = result.expect_err("cancelled");
+        assert_eq!(error.code(), ErrorCode::ScanCancelled);
+        let calls = analyzer.calls.load(std::sync::atomic::Ordering::Relaxed);
+        assert!(calls < MANY_FILES as usize, "{calls} files analysed");
+    }
+
+    /// A token that is raised before the check starts: no file is analysed at all.
+    #[test]
+    fn a_token_raised_before_the_check_analyses_no_file() {
+        let disk = Arc::new(many_files());
+        let token = CancelToken::new();
+        token.cancel();
+        let analyzer = Arc::new(Cancelling {
+            disk: disk.clone(),
+            token: token.clone(),
+            calls: std::sync::atomic::AtomicUsize::new(0),
+        });
+        let checker =
+            ConventionChecker::new(disk, analyzer.clone(), Arc::new(Notes::default()), limits());
+        let result = checker.check(&CheckRequest {
+            principal: &Principal::local_owner(),
+            root: &root(),
+            baseline_root: None,
+            paths: &[],
+            stored: None,
+            cancel: Some(&token),
+        });
+        assert_eq!(
+            result.expect_err("cancelled").code(),
+            ErrorCode::ScanCancelled
+        );
+        assert_eq!(analyzer.calls.load(std::sync::atomic::Ordering::Relaxed), 0);
     }
 }

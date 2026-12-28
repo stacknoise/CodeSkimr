@@ -118,6 +118,7 @@ The switch "View" at the left of the toolbar changes the picture from the map to
 
 - The matrix has the same modules as rows and as columns. A row uses a column, and the number in the cell is how many places use it. The number is always written in the cell.
 - The modules are grouped by layer, the layer that the others use first, and inside a layer the modules that use nothing come first. A dependency in the intended direction therefore lies below the diagonal; a dependency that goes back lies above it.
+- Layers that stand side by side in one row of the map (the same level) stay neighbours: a dashed line divides them, and the cell between them is no path back. Layers of the side lane come last.
 - A cell that breaks the layers is red, a cell that belongs to a cycle has an orange frame, and the colour of the other cells gets stronger with the number of uses.
 - A line under the heading counts modules, relations, violations and cycles.
 - The matrix draws the modules of the level "Modules" and, like it, at most `graph.max_modules` of them.
@@ -225,7 +226,7 @@ The switch "View" also offers the **picture** of the layers on the level "Layers
 
 ### Layout
 
-- Layers with the same position (the field "Position" in the editor) stand side by side in one row; a layer in the side lane stands as a column right of all rows. Arrows between layers side by side run level, arrows to the side lane run level or slanted to the column.
+- Layers with the same position (the field "Position" in the editor) stand side by side in one row; a layer in the side lane stands as a column right of all rows. Arrows between layers side by side run level, arrows to the side lane run level or slanted to the column. An arrow that skips rows runs down a lane right of all rows (with its number on it), so it crosses no layer and no module.
 - Every layer is a band, the outermost on top, with its modules as small boxes (name and number of files) and the layers it may use in the head of the band.
 - Between two bands one arrow shows how many references go from one layer to the other. A grey arrow is allowed.
 - A red arrow breaks the layer rule or a rule of the screen **Rules**. It is red when you select it or when **Show** is set to violations only, otherwise it is grey like the allowed ones. It is drawn beside the bands in between if it skips some.

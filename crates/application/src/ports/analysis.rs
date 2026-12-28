@@ -270,6 +270,10 @@ pub struct WorkspaceCrate {
     pub root_file: RelativePath,
     /// The names of the packages of the workspace that this package lists as dependencies.
     pub uses: Vec<String>,
+    /// The dependencies that this package renamed in its manifest, as (written name, real name):
+    /// `foo = { package = "bar" }` is written `foo` and is the package `bar`. Imports of a written
+    /// name whose real name is a package of the workspace are no library either (issue #2139).
+    pub aliases: Vec<(String, String)>,
 }
 
 /// Which files a name written in one file may reach (blueprint 9.2, step 5).

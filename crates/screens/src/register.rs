@@ -50,6 +50,7 @@ use crate::git_history_ticket_symbols::GitHistoryTicketSymbols;
 use crate::git_history_tickets::{GitHistoryTicket, GitHistoryTickets};
 use crate::groups::{AddGroup, AddSubProjects, ProjectsGroups};
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
+use crate::instructions_decided::InstructionsDecided;
 use crate::instructions_inherited::InstructionsInherited;
 use crate::instructions_waiting::InstructionsWaiting;
 use crate::mcp_answer::McpLogAnswer;
@@ -666,6 +667,19 @@ pub fn register_instructions_inherited(
     projects: Arc<dyn ProjectRepository>,
 ) -> Result<(), CodedError> {
     add(registry, InstructionsInherited { service, projects })
+}
+
+/// Registers the command that lists the decisions of people on proposals for instructions.
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_instructions_decided(
+    registry: &mut Registry,
+    service: Arc<InstructionService>,
+    projects: Arc<dyn ProjectRepository>,
+) -> Result<(), CodedError> {
+    add(registry, InstructionsDecided { service, projects })
 }
 
 /// Registers the command that counts the instructions that wait for a decision in every project.

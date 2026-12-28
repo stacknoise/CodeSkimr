@@ -27,7 +27,7 @@ use crate::mcp_http_tests::locations;
 use crate::memory_keystore::Memory;
 use crate::open::{Plan, Ready, launch};
 use crate::running::RunningScans;
-use crate::serve::{Parts, bare_parts, serve_for_test, test_ui};
+use crate::serve::{Parts, bare_parts, editor_wiring, serve_for_test, test_ui};
 use crate::ui_commands::command_api_with_catalog;
 
 const UI_DIR_VARIABLE: &str = "CODESKIMR_E2E_UI_DIR";
@@ -111,16 +111,19 @@ fn e2e_server() {
     };
     ui.dir = Some(ui_dir);
     let data = tempfile::tempdir().unwrap();
-    let (api, catalog) = command_api_with_catalog(
+    let (api, catalog, pairing) = command_api_with_catalog(
         &options,
         &locations(data.path()),
         (events.clone(), crate::memory_keystore::secrets()),
         (None, RunningScans::default()),
     )
     .unwrap();
+    // The route of the pairing of editors exists in this test server only because the test of the
+    // editors tab redeems a code for real (issue #1969); the program wires it in `serve`.
     let parts = Parts {
         api,
         events,
+        editors: Some(editor_wiring(&catalog, pairing)),
         ..bare_parts(ui)
     };
     let store = Arc::new(KeystoreCredentials::new(Memory::default()));

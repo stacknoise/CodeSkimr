@@ -158,11 +158,13 @@ jobs:
       run:
         shell: bash
     steps:
-      # Only the script is taken from the repository; no Rust toolchain, no source of the program is used.
+      # Only the scripts are taken from the repository (tools/ci holds the wait for the Secret Service); no Rust toolchain, no source of the program is used.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: tools/release
+          sparse-checkout: |
+            tools/release
+            tools/ci
       - name: Download the package from the draft release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -188,12 +190,14 @@ jobs:
           asset="download/codeskimr-${VERSION}-${PLATFORM}${SUFFIX}"
           if [ "$RUNNER_OS" = Linux ]; then
             # The start without arguments needs a Secret Service: gnome-keyring in a private D-Bus session,
-            # as in the CI job for the credential store. The probe itself stays as strict as on the other systems.
+            # as in the CI job for the credential store, and waits until the service answers (issue #2397). The probe
+            # itself stays as strict as on the other systems.
             sudo apt-get update
-            sudo apt-get install -y --no-install-recommends gnome-keyring dbus-x11
+            sudo apt-get install -y --no-install-recommends gnome-keyring dbus-x11 libsecret-tools
             ASSET="$asset" dbus-run-session -- bash -c '
               set -euo pipefail
               eval "$(echo ci-keyring | gnome-keyring-daemon --daemonize --unlock --components=secrets)"
+              tools/ci/wait_secret_service.sh
               tools/release/verify.sh "$ASSET" "$VERSION"
             '
           else

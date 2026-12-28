@@ -11,7 +11,7 @@ use codeskimr_application::instructions::InstructionService;
 use codeskimr_application::ports::ProjectCatalog;
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::Coded;
-use codeskimr_domain::{InstructionStatus, Permission, ProjectId};
+use codeskimr_domain::Permission;
 use serde::Serialize;
 
 use crate::consts::{
@@ -45,21 +45,6 @@ pub struct InstructionsWaiting {
     pub(super) catalog: Arc<dyn ProjectCatalog>,
 }
 
-impl InstructionsWaiting {
-    /// What waits in one project: proposals for approved documents and documents that only are a
-    /// proposal.
-    fn waiting_in(&self, project: ProjectId) -> Result<u32, CodedError> {
-        let proposed = self
-            .service
-            .everything(project)?
-            .iter()
-            .filter(|found| found.status == InstructionStatus::Proposed)
-            .count();
-        let proposals = self.service.open_proposals(project)?.len();
-        Ok(u32::try_from(proposed.saturating_add(proposals)).unwrap_or(u32::MAX))
-    }
-}
-
 impl Command for InstructionsWaiting {
     type Input = ();
     type Output = WaitingOut;
@@ -81,7 +66,7 @@ impl Command for InstructionsWaiting {
         for overview in self.catalog.overviews()? {
             let project = overview.project.id;
             // One broken project must not take the answer for all the others down.
-            let waiting = self.waiting_in(project).unwrap_or_else(|error| {
+            let waiting = self.service.waiting(project).unwrap_or_else(|error| {
                 tracing::warn!(project = project.get(), code = error.code().id());
                 0
             });

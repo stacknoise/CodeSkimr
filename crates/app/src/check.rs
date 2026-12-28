@@ -155,6 +155,7 @@ pub fn check_folder_with(
         baseline_root: Some(files),
         paths,
         stored: None,
+        cancel: None,
     })?;
     Ok(FolderCheck { report })
 }

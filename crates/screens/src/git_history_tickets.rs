@@ -10,20 +10,20 @@ use codeskimr_application::{
     error::CodedError,
     registry::{Command, CommandDescriptor, Request, UiProof},
 };
-use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    AuthorDisplay, GitHistorySettings, GitTicketSettings, Permission, Principal, ProjectId,
-    StoredCommit, StoredTicket,
+    AuthorDisplay, GitHistorySettings, GitTicketSettings, Permission, ProjectId, StoredCommit,
+    StoredTicket,
 };
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
     GIT_HISTORY_TICKET, GIT_HISTORY_TICKET_DESCRIPTION, GIT_HISTORY_TICKET_TITLE,
     GIT_HISTORY_TICKETS, GIT_HISTORY_TICKETS_DESCRIPTION, GIT_HISTORY_TICKETS_TITLE,
-    GIT_TICKET_BUILT_IN_PATTERNS, GIT_TICKET_MAX_CHARS,
+    GIT_TICKET_BUILT_IN_PATTERNS, GIT_TICKET_COUNTED_MAX,
 };
 use crate::diff_descriptor;
-use crate::git_history_file::{limit_of, readable_project};
+use crate::git_history_file::{checked_ticket, limit_of};
+use crate::git_history_ticket_symbols::{FileSymbols, symbol_count};
 use crate::ports::GitHistoryPorts;
 
 /// The input of `git_history.tickets`.
@@ -57,6 +57,10 @@ pub struct GitTicketRow {
     pub authors: Option<u64>,
     /// The subject of the oldest of them, which is what the ticket is called here.
     pub title: String,
+    /// How many symbols of the newest scan their changed lines touch (the same match as
+    /// `git_history.ticket_symbols`); `null` for a ticket beyond the first
+    /// `GIT_TICKET_COUNTED_MAX` of the list and when there is no scan.
+    pub symbols: Option<u32>,
 }
 
 /// The answer of `git_history.tickets`.
@@ -133,6 +137,7 @@ fn row_of(found: StoredTicket, shows_authors: bool) -> GitTicketRow {
         files: found.files,
         authors: shows_authors.then_some(found.authors),
         title: found.title,
+        symbols: None,
     }
 }
 
@@ -167,32 +172,32 @@ fn pattern_labels(settings: GitTicketSettings) -> Vec<String> {
     settings.patterns
 }
 
-/// Whether `ticket` can be one: not empty, not too long, no control character and no blank.
-pub(crate) fn is_valid_ticket(ticket: &str) -> bool {
-    !ticket.is_empty()
-        && ticket.chars().count() <= GIT_TICKET_MAX_CHARS
-        && !ticket.chars().any(|c| c.is_control() || c.is_whitespace())
-}
-
-/// The project a caller may read, after the ticket was found to be one: `AUTH-401` without the
-/// right to read, `PRJ-201` for an unknown project, `PRJ-118` for a ticket that cannot be one.
-pub(crate) fn checked_ticket(
-    ports: &GitHistoryPorts,
-    principal: Principal,
-    project: u64,
-    ticket: &str,
-) -> Result<ProjectId, CodedError> {
-    let project = readable_project(ports.projects.as_ref(), principal, project)?;
-    if is_valid_ticket(ticket) {
-        Ok(project)
-    } else {
-        Err(CodedError::new(ErrorCode::GitHistoryTicketInvalid))
-    }
-}
-
 /// Lists the tickets that commit subjects name.
 pub struct GitHistoryTickets {
     pub(super) ports: Arc<GitHistoryPorts>,
+}
+
+impl GitHistoryTickets {
+    /// Fills the symbol counts of the first tickets of the list; the newest scan is looked up once.
+    /// A file that several tickets changed is read once, and one that cannot be read leaves only
+    /// the counts of its tickets empty.
+    fn count_symbols(
+        &self,
+        project: ProjectId,
+        tickets: &mut [GitTicketRow],
+    ) -> Result<(), CodedError> {
+        // On purpose `?`: a failing `latest_snapshot` is an error of the index, not of one file, so
+        // it fails the whole list instead of hiding it behind empty counts.
+        let Some(snapshot) = self.ports.index.latest_snapshot(project)? else {
+            return Ok(());
+        };
+        let mut cache = FileSymbols::new();
+        for row in tickets.iter_mut().take(GIT_TICKET_COUNTED_MAX) {
+            row.symbols =
+                symbol_count(&self.ports, (project, snapshot.id), &row.ticket, &mut cache);
+        }
+        Ok(())
+    }
 }
 
 impl Command for GitHistoryTickets {
@@ -228,12 +233,14 @@ impl Command for GitHistoryTickets {
             Some(_) => u64::default(),
             None => store.git_commits_without_ticket(project)?,
         };
+        let mut tickets: Vec<GitTicketRow> = found
+            .into_iter()
+            .map(|ticket| row_of(ticket, shows_authors))
+            .collect();
+        self.count_symbols(project, &mut tickets)?;
         Ok(GitTicketsAnswer {
             enabled: true,
-            tickets: found
-                .into_iter()
-                .map(|ticket| row_of(ticket, shows_authors))
-                .collect(),
+            tickets,
             without_ticket,
             patterns: pattern_labels(store.git_ticket_settings(project)?),
         })
@@ -295,16 +302,6 @@ mod tests {
     use super::*;
     use crate::consts::{GIT_FILE_LIMIT_MAX, GIT_FILE_LIMIT_STANDARD};
     use codeskimr_domain::{AuthorDisplay, CommitHash, StoredAuthor, StoredChange};
-
-    #[test]
-    fn a_ticket_is_one_word_of_a_sensible_length() {
-        assert!(is_valid_ticket("#412"));
-        assert!(is_valid_ticket("ABC-7"));
-        assert!(!is_valid_ticket(""));
-        assert!(!is_valid_ticket("ABC 7"));
-        assert!(!is_valid_ticket("a\u{0}b"));
-        assert!(!is_valid_ticket(&"A".repeat(GIT_TICKET_MAX_CHARS + 1)));
-    }
 
     #[test]
     fn the_screen_gets_the_name_and_an_agent_the_pseudonym() {

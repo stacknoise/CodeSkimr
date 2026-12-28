@@ -97,6 +97,22 @@ fn checked_tests_come_before_nearer_presumed_ones() {
 }
 
 #[test]
+fn the_tests_of_a_symbol_can_be_paged() {
+    let mut ask = args();
+    ask.symbol = Some("1".to_owned());
+    ask.limit = Some(1);
+    let first = tools().find_tests(&owner(), &ask).unwrap();
+    assert_eq!(first["tests"].as_array().unwrap().len(), 1);
+    assert_eq!(first["tests"][0]["qualified_name"], "AppTests.Runs");
+    assert_eq!(first["next_offset"], 1);
+    assert!(first["notice"].is_object(), "{first}");
+    ask.offset = Some(1);
+    let second = tools().find_tests(&owner(), &ask).unwrap();
+    assert_eq!(second["tests"][0]["qualified_name"], "AppTests.Guesses");
+    assert!(second["next_offset"].is_null(), "{second}");
+}
+
+#[test]
 fn with_a_symbol_the_tests_that_reach_it_come_with_distance_and_first_step() {
     let mut ask = args();
     ask.symbol = Some("7".to_owned());

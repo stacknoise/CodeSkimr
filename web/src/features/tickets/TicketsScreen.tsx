@@ -14,6 +14,7 @@ import {
   TICKET_AUTHOR_SEPARATOR,
   TICKET_COLUMN,
   TICKET_COLUMNS,
+  TICKET_SYMBOLS_UNKNOWN_SORT,
   TICKET_HASH_SHOWN,
   TICKET_MONTH_SECONDS,
   TICKET_NO_VALUE,
@@ -48,6 +49,7 @@ function valueOf(row: TicketRow, column: string): string | number {
   const numbers: Record<string, number> = {
     [TICKET_COLUMN.commits]: row.commits,
     [TICKET_COLUMN.files]: row.files,
+    [TICKET_COLUMN.symbols]: row.symbols ?? TICKET_SYMBOLS_UNKNOWN_SORT,
     [TICKET_COLUMN.last]: row.last,
     [TICKET_COLUMN.authors]: row.authors ?? 0,
   };
@@ -74,6 +76,9 @@ function TicketLine(props: { row: TicketRow }) {
       </td>
       <td>{count(props.row.commits, currentLanguage())}</td>
       <td>{count(props.row.files, currentLanguage())}</td>
+      <td>
+        {props.row.symbols === null ? TICKET_NO_VALUE : count(props.row.symbols, currentLanguage())}
+      </td>
       <td>{ago(props.row.last, Date.now(), currentLanguage())}</td>
       <td>
         {props.row.authors === null
