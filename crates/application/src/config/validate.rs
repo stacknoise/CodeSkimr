@@ -143,6 +143,40 @@ fn check_graph(graph: &Graph) -> Result<(), ConfigError> {
 fn check_metric_thresholds(compare: &Compare) -> Result<(), ConfigError> {
     positive(keys::COMPARE_RISK_MANY_CALLERS, compare.risk_many_callers)?;
     positive(
+        keys::COMPARE_BASE_SCAN_MAX_FILES,
+        compare.base_scan_max_files,
+    )?;
+    positive(
+        keys::COMPARE_BASE_SCAN_MAX_ENTRIES,
+        compare.base_scan_max_entries,
+    )?;
+    positive64(
+        keys::COMPARE_BASE_SCAN_MAX_BYTES,
+        compare.base_scan_max_bytes,
+    )?;
+    positive64(
+        keys::COMPARE_BASE_SCAN_MAX_FILE_BYTES,
+        compare.base_scan_max_file_bytes,
+    )?;
+    positive(
+        keys::COMPARE_BASE_SCAN_MAX_DEPTH,
+        compare.base_scan_max_depth,
+    )?;
+    positive(
+        keys::COMPARE_BASE_SCAN_MAX_SECONDS,
+        compare.base_scan_max_seconds,
+    )?;
+    positive(keys::COMPARE_BASE_SCAN_PER_HOUR, compare.base_scan_per_hour)?;
+    positive(keys::COMPARE_BASE_FETCH_SECONDS, compare.base_fetch_seconds)?;
+    positive64(
+        keys::COMPARE_BASE_FETCH_MAX_BYTES,
+        compare.base_fetch_max_bytes,
+    )?;
+    positive(
+        keys::COMPARE_BASE_SNAPSHOTS_KEPT,
+        compare.base_snapshots_kept,
+    )?;
+    positive(
         keys::COMPARE_RISK_SOFT_FOR_MEDIUM,
         compare.risk_soft_for_medium,
     )?;
@@ -369,6 +403,14 @@ fn fail(key: &'static str, violation: Violation) -> Result<(), ConfigError> {
 }
 
 fn positive(key: &'static str, value: u32) -> Result<(), ConfigError> {
+    if value == 0 {
+        fail(key, Violation::MustBePositive)
+    } else {
+        Ok(())
+    }
+}
+
+fn positive64(key: &'static str, value: u64) -> Result<(), ConfigError> {
     if value == 0 {
         fail(key, Violation::MustBePositive)
     } else {

@@ -756,6 +756,44 @@ fn the_metric_thresholds_must_be_positive_and_have_defaults() {
     assert_eq!(compare.metric_min_ce, 2);
     assert_eq!(compare.metric_min_instability, 100);
     assert_eq!(compare.metric_loc_growth, 20);
+    assert_eq!(compare.base_scan_per_hour, 6);
+    assert_eq!(compare.base_snapshots_kept, 3);
+}
+
+#[test]
+fn the_limits_of_a_base_scan_must_be_positive() {
+    assert_rejected(&[
+        (
+            "[compare]\nbase_scan_max_files = 0\n",
+            "compare.base_scan_max_files",
+            Violation::MustBePositive,
+        ),
+        (
+            "[compare]\nbase_scan_max_bytes = 0\n",
+            "compare.base_scan_max_bytes",
+            Violation::MustBePositive,
+        ),
+        (
+            "[compare]\nbase_scan_max_seconds = 0\n",
+            "compare.base_scan_max_seconds",
+            Violation::MustBePositive,
+        ),
+        (
+            "[compare]\nbase_scan_per_hour = 0\n",
+            "compare.base_scan_per_hour",
+            Violation::MustBePositive,
+        ),
+        (
+            "[compare]\nbase_fetch_max_bytes = 0\n",
+            "compare.base_fetch_max_bytes",
+            Violation::MustBePositive,
+        ),
+        (
+            "[compare]\nbase_snapshots_kept = 0\n",
+            "compare.base_snapshots_kept",
+            Violation::MustBePositive,
+        ),
+    ]);
 }
 
 #[test]

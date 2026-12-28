@@ -73,6 +73,16 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 
 | Key | Meaning | Possible values | Default | Set in (differences only) |
 | --- | --- | --- | --- | --- |
+| `compare.base_fetch_max_bytes` | Most bytes that fetching a base from the remote may load. | whole number | `536870912` | – |
+| `compare.base_fetch_seconds` | Most seconds that fetching a base from the remote may take when the local copy does not have it yet. | whole number | `120` | – |
+| `compare.base_scan_max_bytes` | Most bytes of the whole tree of a base. The free disk space must be at least twice this value before anything is written. | whole number | `2147483648` | – |
+| `compare.base_scan_max_depth` | Deepest folder level of the tree of a base. | whole number | `64` | – |
+| `compare.base_scan_max_entries` | Most entries (files and folders) of the tree of a base that are read before it is written to the work folder. A larger tree stops the scan of the base. | whole number | `400000` | – |
+| `compare.base_scan_max_file_bytes` | Most bytes of one file of a base. A larger file stops the scan of the base. | whole number | `52428800` | – |
+| `compare.base_scan_max_files` | Most files of the tree of an old state (base) that is scanned for a comparison. A larger tree stops the scan of the base. | whole number | `200000` | – |
+| `compare.base_scan_max_seconds` | Most seconds that writing the tree of a base may take. | whole number | `300` | – |
+| `compare.base_scan_per_hour` | How many scans of a base may start per project and hour. | whole number | `6` | – |
+| `compare.base_snapshots_kept` | How many snapshots of scanned bases a project keeps, at least 1. A further one replaces the oldest. | whole number | `3` | – |
 | `compare.max_lines` | Most lines per side up to which the comparison of two symbols compares the lines one by one and marks the differences. A longer side is shown without marks. | whole number, at most 10000 | `2000` | – |
 | `compare.max_symbols` | Most symbols that one list of a comparison (added, removed, changed, moved) holds. The totals are still counted. | whole number | `200` | – |
 | `compare.max_usages` | Most usages listed per symbol whose usages a change can break. The total is still counted. | whole number | `50` | – |
