@@ -110,6 +110,17 @@ To compare two versions, pass the binary and the language packs that belong to i
 
 Every Rust figure of this document that was measured at level 1 before 2026-12-23 (the tables below and the paragraphs after issues #381, #384 and ADR 0053) is therefore a lower bound; the level 2 figures (`--scip`, `--level2-run`) read the full checkout and are not affected. The corpora of the other languages do not need their manifests: TypeScript (`package.json`, `tsconfig*.json`), Python (`pyproject.toml`, `setup.py`, `setup.cfg`), Java (`pom.xml`) and Go (`go.mod`, `go.sum`, `go.work`) give the same figures with and without them (the level 1 resolver reads manifests of Rust only; C#, C, C++, Dart, PHP, Kotlin, Swift and R were not measured here for lack of a reference tool).
 
+**C# against the Roslyn reference with the compiled workspace (2026-12-28, issue #2450).** The C# figures are only comparable if the reference tool opens the corpus as a workspace: `GuardClauses` with `TargetFrameworks` of both projects set to `net8.0` and `dotnet restore` run in the copy, which `--workspace COPY` names (without it Roslyn sees fewer uses and the recall reads too high: 98.5 % instead of 85.2 % on the same binary). Level 1, debug build, `measure.py csharp --workspace COPY`, absolute values:
+
+| Sample | Stand | Precision | Recall | exact | our uses / Roslyn |
+|---|---|---|---|---|---|
+| seed 4, 1000 symbols (877) | main before the fix | 58.1 % | 85.2 % | 785 | 3149 / 2149 |
+| seed 4, 1000 symbols (877) | with the fix | 54.7 % | 98.7 % | 789 | 3873 / 2149 |
+| seed 1, 150 | main before / with the fix | 71.0 / 71.7 % | 94.2 / 99.7 % | 133 / 135 | 998 / 1047 |
+| seed 2, 150 | main before / with the fix | 35.4 / 38.8 % | 82.8 / 98.7 % | 137 / 137 | 367 / 399 |
+
+The fall from 96.8 % (#626) to 85.2 % was one change: with #2227 (ADR 0286) the property `Against` of `Guard.Against.Null(x)` got its type `IGuardClause`, and the extension methods `Null<T>(this IGuardClause ..)` are no members of that type. The fallback to extension methods needs the flag `is_extension`, which a generic method never got: the reader of the header expected `(` right behind the name and met `<T>` (the same gap kept the argument counts of generic methods empty). The reader now skips the list of type parameters. Java is unchanged (seeds 1 and 2: same figures).
+
 First measurement for Rust and Java (150 symbols, seed 1, 2026-11-14, level 1, all references; CodeSkimr built from `main` at 8c83933). Corpora: Rust = CodeSkimr at `bcc970e90cb99c2d052457f79090a78194dfaa8e`, Java = gson at `a961b0fe088f8558d00cc1b56e506a3656907a91`. Tools: rust-analyzer 1.97.0 (2d8144b 2026-07-07), JDK 21.0.12 (`javac` 21.0.12.1, compiled with `--release 17`):
 
 | Language | symbols | usages ours / tool | exact | precision ("correct") | recall |
