@@ -13,7 +13,7 @@ use codeskimr_domain::{ProjectId, ScanMode, ScanOrigin};
 
 use super::{Level2Handoff, Place, Session};
 use crate::alert_tests::session;
-use crate::level2_runs::{Level2Runs, RunLimits};
+use crate::level2_runs::{Level2Runs, RunLimits, RunSlot};
 use crate::mcp_http_tests::locations;
 use crate::running::RunningScans;
 
@@ -84,15 +84,16 @@ fn handoff_of(session: &Session, released: &Arc<Released>) -> Level2Handoff {
     }
 }
 
-#[test]
-fn the_hold_stays_while_the_run_waits_and_is_released_only_after_level_2_has_ended() {
-    let root = tempfile::tempdir().unwrap();
+/// A run of level 2 that waits for a place, which `busy` holds; gives the hold, the token that
+/// cancels the run and the place.
+fn waiting_run(root: &tempfile::TempDir) -> (Arc<Released>, CancelToken, RunSlot) {
     let folder = root.path().join("project");
     std::fs::create_dir_all(&folder).unwrap();
     std::fs::write(folder.join("lib.rs"), "pub fn one() {}\n").unwrap();
     let session = session(&folder, &locations(&root.path().join("data")));
     let released = Arc::new(Released::default());
     let handoff = handoff_of(&session, &released);
+    let cancel = handoff.cancel.clone();
     let runs = Level2Runs::default();
     let busy = runs
         .begin(OTHER_PROJECT, limits(), Instant::now())
@@ -100,19 +101,27 @@ fn the_hold_stays_while_the_run_waits_and_is_released_only_after_level_2_has_end
     let guard = RunningScans::default()
         .start_scan(session.project().id)
         .unwrap();
-
     session.spawn_level2(handoff, (guard, Place::Queued(runs, limits())));
-
     std::thread::sleep(SETTLE);
     assert_eq!(
         released.drops.load(Ordering::SeqCst),
         0,
         "held while queued"
     );
+    (released, cancel, busy)
+}
+
+#[test]
+fn the_hold_stays_while_the_run_waits_and_is_released_only_after_level_2_has_ended() {
+    let root = tempfile::tempdir().unwrap();
+    let (released, _cancel, busy) = waiting_run(&root);
     drop(busy);
     wait_until(|| released.drops.load(Ordering::SeqCst) == 1);
     assert_eq!(
-        *released.level2_ended_before.lock().unwrap(),
+        *released
+            .level2_ended_before
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner),
         Some(true),
         "the hold went before level 2 had ended"
     );
@@ -121,25 +130,7 @@ fn the_hold_stays_while_the_run_waits_and_is_released_only_after_level_2_has_end
 #[test]
 fn a_cancelled_wait_releases_the_hold_too() {
     let root = tempfile::tempdir().unwrap();
-    let folder = root.path().join("project");
-    std::fs::create_dir_all(&folder).unwrap();
-    std::fs::write(folder.join("lib.rs"), "pub fn one() {}\n").unwrap();
-    let session = session(&folder, &locations(&root.path().join("data")));
-    let released = Arc::new(Released::default());
-    let handoff = handoff_of(&session, &released);
-    let cancel: CancelToken = handoff.cancel.clone();
-    let runs = Level2Runs::default();
-    let _busy = runs
-        .begin(OTHER_PROJECT, limits(), Instant::now())
-        .expect("the one place is free");
-    let guard = RunningScans::default()
-        .start_scan(session.project().id)
-        .unwrap();
-
-    session.spawn_level2(handoff, (guard, Place::Queued(runs, limits())));
-
-    std::thread::sleep(SETTLE);
-    assert_eq!(released.drops.load(Ordering::SeqCst), 0);
+    let (released, cancel, _busy) = waiting_run(&root);
     cancel.cancel();
     wait_until(|| released.drops.load(Ordering::SeqCst) == 1);
 }

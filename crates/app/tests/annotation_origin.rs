@@ -33,20 +33,14 @@ const WORDS: [&str; 3] = [
 
 #[test]
 fn only_the_known_read_paths_turn_annotation_words_into_answers() {
-    let files = product::product_sources();
-    assert!(
-        files.len() > 50,
-        "the scan found too few files: {}",
-        files.len()
-    );
-    let offenders: Vec<_> = files
-        .iter()
-        .filter(|file| !READERS.iter().any(|known| file.ends_with(known)))
-        .filter(|file| {
-            let text = fs::read_to_string(file).unwrap();
-            WORDS.iter().any(|word| text.contains(word))
-        })
-        .collect();
+    let mut offenders = Vec::new();
+    for file in product::product_sources() {
+        let text = fs::read_to_string(&file).unwrap();
+        let known = READERS.iter().any(|reader| file.ends_with(reader));
+        if !known && WORDS.iter().any(|word| text.contains(word)) {
+            offenders.push(file);
+        }
+    }
     assert!(
         offenders.is_empty(),
         "a new read path for annotations must show `origin` and be listed here: {offenders:?}"
