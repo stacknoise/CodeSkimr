@@ -299,6 +299,8 @@ pub const RECEIVER_CALL: &str = "call";
 pub const RECEIVER_CHAIN: &str = "chain";
 /// Stored label of `Receiver::Page`; the names are joined by `NAME_SEPARATOR`.
 pub const RECEIVER_PAGE: &str = "page";
+/// Stored label of `Receiver::Namespace`.
+pub const RECEIVER_NAMESPACE: &str = "namespace";
 /// Stored label of `Receiver::Free`.
 pub const RECEIVER_FREE: &str = "free";
 

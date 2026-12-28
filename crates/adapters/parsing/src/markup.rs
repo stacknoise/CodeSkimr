@@ -1,13 +1,13 @@
 //! What a markup file says about the class it belongs to (ADR 0284): the class that its root
 //! element names (`x:Class`) and whether a binding stands in a template with a source of its own.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use tree_sitter::Node;
 
 use crate::consts::{
-    IDENTIFIER_JOINER, PROPERTY_ELEMENT_MARK, QUOTE_MARKS, XML_ATTRIBUTE as ATTRIBUTE,
-    XML_ATTRIBUTE_VALUE as ATTRIBUTE_VALUE, XML_ELEMENT as ELEMENT,
+    IDENTIFIER_JOINER, NAMESPACE_END, PROPERTY_ELEMENT_MARK, QUOTE_MARKS,
+    XML_ATTRIBUTE as ATTRIBUTE, XML_ATTRIBUTE_VALUE as ATTRIBUTE_VALUE, XML_ELEMENT as ELEMENT,
     XML_ELEMENT_NAME as ELEMENT_NAME, XML_EMPTY_TAG as EMPTY_TAG, XML_START_TAG as START_TAG,
 };
 use crate::manifest::ValueNames;
@@ -87,6 +87,50 @@ fn has_own_source(element: Node<'_>, source: &str, rules: &ValueNames) -> bool {
             .is_some_and(|(key, _)| rules.data_type_attribute.as_deref() == Some(key)),
         _ => false,
     })
+}
+
+/// The namespace that each prefix of the document is bound to (`xmlns:local="using:Demo.Views"`
+/// binds `local` to `Demo.Views`); a value that no scheme of the pack introduces binds nothing
+/// (ADR 0306).
+pub(crate) fn namespaces(
+    root: Node<'_>,
+    source: &str,
+    rules: &ValueNames,
+) -> HashMap<String, String> {
+    let mut found = HashMap::new();
+    if let Some(start) = rules.namespace_attribute.as_deref() {
+        collect_namespaces(root, source, (start, rules), &mut found);
+    }
+    found
+}
+
+fn collect_namespaces(
+    node: Node<'_>,
+    source: &str,
+    (start, rules): (&str, &ValueNames),
+    found: &mut HashMap<String, String>,
+) {
+    if node.kind() == ATTRIBUTE
+        && let Some((key, value)) = attribute_parts(node, source)
+        && let Some(prefix) = key.strip_prefix(start)
+        && let Some(namespace) = namespace_of(value.trim_matches(QUOTE_MARKS), rules)
+    {
+        found.entry(prefix.to_owned()).or_insert(namespace);
+    }
+    let mut cursor = node.walk();
+    for child in node.children(&mut cursor) {
+        collect_namespaces(child, source, (start, rules), found);
+    }
+}
+
+/// The namespace that a value names: what follows its scheme, up to a `;`.
+fn namespace_of(value: &str, rules: &ValueNames) -> Option<String> {
+    let rest = rules
+        .namespace_schemes
+        .iter()
+        .find_map(|scheme| value.strip_prefix(scheme.as_str()))?;
+    let namespace = rest.split(NAMESPACE_END).next()?.trim();
+    (!namespace.is_empty()).then(|| namespace.to_owned())
 }
 
 /// An element that the build gives a field in the class of its page (ADR 0294).
@@ -186,4 +230,39 @@ fn value_node(attribute: Node<'_>) -> Option<Node<'_>> {
     attribute
         .children(&mut cursor)
         .find(|child| child.kind() == ATTRIBUTE_VALUE)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::grammar::builtin;
+
+    fn rules() -> ValueNames {
+        ValueNames {
+            namespace_attribute: Some("xmlns:".to_owned()),
+            namespace_schemes: vec!["using:".to_owned(), "clr-namespace:".to_owned()],
+            ..ValueNames::default()
+        }
+    }
+
+    #[test]
+    fn a_prefix_is_bound_by_a_using_or_clr_namespace_value_and_by_no_other() {
+        let source = "<Page xmlns=\"http://schemas.example/ui\" xmlns:x=\"http://schemas.example/x\" \
+            xmlns:a=\"using:Demo.Alpha\" xmlns:b=\"clr-namespace:Demo.Beta;assembly=Demo\"><Inner xmlns:c=\"using:Demo.Gamma\"/></Page>";
+        let mut parser = tree_sitter::Parser::new();
+        parser
+            .set_language(&builtin("xml").expect("xml grammar"))
+            .expect("language");
+        let tree = parser.parse(source, None).expect("tree");
+        let found = namespaces(tree.root_node(), source, &rules());
+        let mut listed: Vec<(&str, &str)> = found
+            .iter()
+            .map(|(prefix, namespace)| (prefix.as_str(), namespace.as_str()))
+            .collect();
+        listed.sort_unstable();
+        assert_eq!(
+            listed,
+            [("a", "Demo.Alpha"), ("b", "Demo.Beta"), ("c", "Demo.Gamma")]
+        );
+    }
 }

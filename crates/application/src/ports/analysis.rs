@@ -70,6 +70,11 @@ pub enum Receiver {
     /// The members of the class and, through their declared types, of the types on the path are
     /// preferred; where the class or a type is unknown the name is looked up as without receiver.
     Page(Vec<QualifiedName>),
+    /// The name is a type written behind a namespace that the file spells out or binds to a prefix
+    /// (`xmlns:local="using:Demo.Views"` for `<local:Card/>`, ADR 0306): among the symbols of the
+    /// name, those declared directly in that namespace are meant; where there are none the name is
+    /// looked up as without receiver.
+    Namespace(QualifiedName),
     /// A name without receiver inside a function of a language in which a member always needs its
     /// receiver (`self.x` in Python): the name is a local or belongs to a scope outside every type,
     /// never to a member of the enclosing type (ADR 0053).
