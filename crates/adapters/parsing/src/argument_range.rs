@@ -72,7 +72,7 @@ fn without_type_list(rest: &str) -> &str {
         if c == TYPE_LIST_OPEN {
             depth += 1;
         } else if c == TYPE_LIST_CLOSE {
-            depth -= 1;
+            depth = depth.saturating_sub(1);
             if depth == 0 {
                 return rest.get(at + c.len_utf8()..).unwrap_or_default();
             }
@@ -170,6 +170,11 @@ mod tests {
             ),
             (Some(2), Some(3))
         );
+    }
+
+    #[test]
+    fn an_unclosed_list_of_type_parameters_gives_no_range() {
+        assert_eq!(rules().range("F", "void F<T"), (None, None));
     }
 
     #[test]
