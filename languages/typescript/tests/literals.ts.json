@@ -538,7 +538,7 @@
       "at": "8:28",
       "from": "literals.clean",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "item"
     },
     {
@@ -547,6 +547,13 @@
       "kind": "read",
       "receiver": "named item",
       "target": "length"
+    },
+    {
+      "at": "25:31",
+      "from": "literals.flags",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "other"
     },
     {
       "at": "26:38",
@@ -594,7 +601,7 @@
       "at": "62:2",
       "from": "literals.describing",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "console"
     },
     {
@@ -811,77 +818,77 @@
       "at": "145:33",
       "from": "literals.translated",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "other"
     },
     {
       "at": "145:53",
       "from": "literals.translated",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "ensureName"
     },
     {
       "at": "149:9",
       "from": "literals.markupOnly",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "html"
     },
     {
       "at": "153:9",
       "from": "literals.markupWithSentence",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "html"
     },
     {
       "at": "157:9",
       "from": "literals.markupWithTitle",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "html"
     },
     {
       "at": "161:9",
       "from": "literals.markupWithSize",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "svg"
     },
     {
       "at": "165:9",
       "from": "literals.markupWithSmallNumbers",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "svg"
     },
     {
       "at": "169:9",
       "from": "literals.otherTag",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "css"
     },
     {
       "at": "173:9",
       "from": "literals.markupWithForeignText",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "html"
     },
     {
       "at": "177:9",
       "from": "literals.markupWithJapaneseText",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "html"
     },
     {
       "at": "181:9",
       "from": "literals.markupWithLiteralInSubstitution",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "html"
     },
     {

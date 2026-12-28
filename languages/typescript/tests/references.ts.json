@@ -184,7 +184,7 @@
       "at": "13:4",
       "from": "references.Cart.find",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "helper"
     },
     {
@@ -205,7 +205,7 @@
       "at": "14:37",
       "from": "references.Cart.find",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "offset"
     },
     {
@@ -233,7 +233,7 @@
       "at": "18:18",
       "from": "references.Cart.find",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "compute"
     },
     {
@@ -254,7 +254,7 @@
       "at": "20:4",
       "from": "references.Cart.find",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "ns"
     },
     {
@@ -317,14 +317,14 @@
       "at": "39:42",
       "from": "references.mapper",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "LIMIT"
     },
     {
       "at": "41:16",
       "from": "references.names",
       "kind": "read",
-      "receiver": null,
+      "receiver": "unknown",
       "target": "LIMIT"
     },
     {

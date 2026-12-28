@@ -104,11 +104,25 @@
       "target": "Row"
     },
     {
+      "at": "10:11",
+      "from": "mapping.props",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "id"
+    },
+    {
       "at": "10:19",
       "from": "mapping.props",
       "kind": "read",
       "receiver": "typed Source",
       "target": "id"
+    },
+    {
+      "at": "10:23",
+      "from": "mapping.props",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "name"
     },
     {
       "at": "10:35",
@@ -139,11 +153,25 @@
       "target": "Row"
     },
     {
+      "at": "14:46",
+      "from": "mapping.arrow",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "id"
+    },
+    {
       "at": "14:54",
       "from": "mapping.arrow",
       "kind": "read",
       "receiver": "typed Source",
       "target": "id"
+    },
+    {
+      "at": "14:58",
+      "from": "mapping.arrow",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "name"
     },
     {
       "at": "14:68",
@@ -160,11 +188,25 @@
       "target": "Source"
     },
     {
+      "at": "18:11",
+      "from": "mapping.textArgument",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "id"
+    },
+    {
       "at": "18:19",
       "from": "mapping.textArgument",
       "kind": "call",
       "receiver": "typed Source",
       "target": "get"
+    },
+    {
+      "at": "18:30",
+      "from": "mapping.textArgument",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "name"
     },
     {
       "at": "18:40",
@@ -193,6 +235,20 @@
       "kind": "type_use",
       "receiver": null,
       "target": "Source"
+    },
+    {
+      "at": "28:11",
+      "from": "mapping.branches",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "id"
+    },
+    {
+      "at": "28:29",
+      "from": "mapping.branches",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "name"
     },
     {
       "at": "28:39",

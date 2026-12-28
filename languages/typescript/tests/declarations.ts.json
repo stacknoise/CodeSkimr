@@ -411,14 +411,14 @@
       "at": "122:5",
       "from": "declarations.Service.constructor",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "Inject"
     },
     {
       "at": "122:12",
       "from": "declarations.Service.constructor",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "KEY"
     }
   ],

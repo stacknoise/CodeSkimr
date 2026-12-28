@@ -54,7 +54,7 @@
       "at": "4:9",
       "from": "local_functions.Panel",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "shut"
     }
   ],

@@ -189,11 +189,25 @@
       "target": "Row"
     },
     {
+      "at": "11:4",
+      "from": "mapping.read",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "id"
+    },
+    {
       "at": "11:12",
       "from": "mapping.read",
       "kind": "call",
       "receiver": "typed Source",
       "target": "get"
+    },
+    {
+      "at": "12:4",
+      "from": "mapping.read",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "name"
     },
     {
       "at": "12:16",
@@ -217,6 +231,20 @@
       "target": "Row"
     },
     {
+      "at": "19:11",
+      "from": "mapping.shorthand",
+      "kind": "read",
+      "receiver": "unknown",
+      "target": "id"
+    },
+    {
+      "at": "19:15",
+      "from": "mapping.shorthand",
+      "kind": "read",
+      "receiver": "unknown",
+      "target": "name"
+    },
+    {
       "at": "23:27",
       "from": "mapping.arrow",
       "kind": "type_use",
@@ -231,11 +259,25 @@
       "target": "Row"
     },
     {
+      "at": "23:46",
+      "from": "mapping.arrow",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "id"
+    },
+    {
       "at": "23:54",
       "from": "mapping.arrow",
       "kind": "read",
       "receiver": "typed Source",
       "target": "id"
+    },
+    {
+      "at": "23:58",
+      "from": "mapping.arrow",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "name"
     },
     {
       "at": "23:68",
@@ -259,11 +301,25 @@
       "target": "Row"
     },
     {
+      "at": "28:13",
+      "from": "mapping.Mapper.convert",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "id"
+    },
+    {
       "at": "28:21",
       "from": "mapping.Mapper.convert",
       "kind": "read",
       "receiver": "typed Source",
       "target": "id"
+    },
+    {
+      "at": "28:25",
+      "from": "mapping.Mapper.convert",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "name"
     },
     {
       "at": "28:35",
@@ -287,6 +343,13 @@
       "target": "Row"
     },
     {
+      "at": "34:11",
+      "from": "mapping.computes",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "id"
+    },
+    {
       "at": "34:19",
       "from": "mapping.computes",
       "kind": "call",
@@ -297,8 +360,15 @@
       "at": "34:23",
       "from": "mapping.computes",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "compute"
+    },
+    {
+      "at": "34:36",
+      "from": "mapping.computes",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "name"
     },
     {
       "at": "34:46",
@@ -320,6 +390,20 @@
       "kind": "type_use",
       "receiver": null,
       "target": "Row"
+    },
+    {
+      "at": "39:11",
+      "from": "mapping.branches",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "id"
+    },
+    {
+      "at": "39:29",
+      "from": "mapping.branches",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "name"
     },
     {
       "at": "39:39",
@@ -350,6 +434,20 @@
       "target": "id"
     },
     {
+      "at": "45:11",
+      "from": "mapping.lets",
+      "kind": "read",
+      "receiver": "unknown",
+      "target": "id"
+    },
+    {
+      "at": "45:15",
+      "from": "mapping.lets",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "name"
+    },
+    {
       "at": "45:25",
       "from": "mapping.lets",
       "kind": "read",
@@ -362,6 +460,13 @@
       "kind": "type_use",
       "receiver": null,
       "target": "Source"
+    },
+    {
+      "at": "49:46",
+      "from": "mapping.arithmetic",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "id"
     },
     {
       "at": "49:54",
@@ -378,6 +483,20 @@
       "target": "Source"
     },
     {
+      "at": "58:11",
+      "from": "mapping.nested",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "inner"
+    },
+    {
+      "at": "58:20",
+      "from": "mapping.nested",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "id"
+    },
+    {
       "at": "58:28",
       "from": "mapping.nested",
       "kind": "read",
@@ -392,11 +511,25 @@
       "target": "Source"
     },
     {
+      "at": "63:11",
+      "from": "mapping.textArgument",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "id"
+    },
+    {
       "at": "63:19",
       "from": "mapping.textArgument",
       "kind": "call",
       "receiver": "typed Source",
       "target": "get"
+    },
+    {
+      "at": "63:30",
+      "from": "mapping.textArgument",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "name"
     },
     {
       "at": "63:40",

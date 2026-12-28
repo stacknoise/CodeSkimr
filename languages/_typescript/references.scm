@@ -104,6 +104,10 @@
   right: [(identifier) @name
           (member_expression property: [(property_identifier) (private_property_identifier)] @name)]) @reference.read
 (object (shorthand_property_identifier) @name) @reference.read
+; `{ power }` and `{ y: 0 }` set the property of the object that is built: its type is not known, so
+; the property is found by its name and not taken for a bare name (which never reaches a member).
+(object (shorthand_property_identifier) @name) @receiver.other
+(object (pair key: (property_identifier) @name) @reference.write) @receiver.other
 (ternary_expression
   [condition: (member_expression property: [(property_identifier) (private_property_identifier)] @name)
    consequence: (member_expression property: [(property_identifier) (private_property_identifier)] @name)

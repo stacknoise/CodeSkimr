@@ -106,21 +106,21 @@
       "at": "4:16",
       "from": "component.Greeting",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "name"
     },
     {
       "at": "5:10",
       "from": "component.Greeting",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "Button"
     },
     {
       "at": "5:32",
       "from": "component.Greeting",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "name"
     },
     {
@@ -148,7 +148,7 @@
       "at": "11:33",
       "from": "component.Panel.render",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "Greeting"
     },
     {
@@ -176,7 +176,7 @@
       "at": "23:41",
       "from": "component.Item",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "Row"
     },
     {
@@ -190,14 +190,14 @@
       "at": "28:7",
       "from": "component.List",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "Item"
     },
     {
       "at": "29:7",
       "from": "component.List",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "Wrapper"
     },
     {
@@ -211,14 +211,14 @@
       "at": "30:9",
       "from": "component.List",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "Row"
     },
     {
       "at": "31:8",
       "from": "component.List",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "Wrapper"
     }
   ],
