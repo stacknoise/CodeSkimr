@@ -389,12 +389,15 @@ impl Scanner {
         if level2.is_some() {
             self.recount_ambiguous(&snapshot, &mut warnings);
         }
-        warnings.extend(self.store_report(
-            &snapshot,
-            job.origin(),
-            level2.as_deref(),
-            (!persisted.unchanged, false),
-        ));
+        // The report of the last scan is the project's own; a base scan does not replace it.
+        if history {
+            warnings.extend(self.store_report(
+                &snapshot,
+                job.origin(),
+                level2.as_deref(),
+                (!persisted.unchanged, false),
+            ));
+        }
         JobResult::Finished(job.finish(
             snapshot,
             level2.unwrap_or_default(),

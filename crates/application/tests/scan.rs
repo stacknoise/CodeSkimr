@@ -809,6 +809,27 @@ fn a_base_scan_of_the_content_of_the_newest_snapshot_still_writes_its_own_snapsh
 }
 
 #[test]
+fn a_base_scan_never_runs_level_two_whatever_the_order_of_the_calls() -> Result<(), CodedError> {
+    let base = || -> Result<BaseScan, CodedError> {
+        Ok(BaseScan {
+            root: model(FolderPath::new("/base-work/three"))?,
+            commit: model(CommitHash::new("def"))?,
+            refs: ScanRefs::default(),
+            kept: 3,
+        })
+    };
+    let before = Job::new(ProjectId::new(7), ScanMode::Full)
+        .with_level2()
+        .as_base_scan(base()?);
+    let after = Job::new(ProjectId::new(7), ScanMode::Full)
+        .as_base_scan(base()?)
+        .with_level2();
+    assert!(!before.level2_wanted());
+    assert!(!after.level2_wanted());
+    Ok(())
+}
+
+#[test]
 fn a_scan_that_is_no_base_scan_is_stored_in_the_history() -> Result<(), CodedError> {
     let world = Arc::new(World::default());
     let (_, _) = run(&world, ScanMode::Full);
@@ -3031,6 +3052,24 @@ fn a_scan_stores_its_channel_and_level_and_a_scan_without_level_2_leaves_the_sec
     assert_eq!(writes[0].last.origin, ScanOrigin::Mcp);
     assert_eq!(writes[0].last.level, ScanLevel::One);
     assert_eq!(writes[0].level2, None);
+}
+
+#[test]
+fn a_base_scan_leaves_the_report_of_the_last_scan_alone() -> Result<(), CodedError> {
+    let reports = Arc::new(MemoryReports::default());
+    let base = BaseScan {
+        root: model(FolderPath::new("/base-work/four"))?,
+        commit: model(CommitHash::new("def"))?,
+        refs: ScanRefs::default(),
+        kept: 3,
+    };
+    let job = Job::new(ProjectId::new(7), ScanMode::Full).as_base_scan(base);
+    assert!(matches!(
+        run_with_reports(&reports, job),
+        JobResult::Finished(_)
+    ));
+    assert!(reports.writes.lock().unwrap().is_empty());
+    Ok(())
 }
 
 #[test]

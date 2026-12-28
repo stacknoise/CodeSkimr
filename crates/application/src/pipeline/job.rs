@@ -81,10 +81,10 @@ impl<S: JobState> Job<S> {
     }
 
     /// Whether level 2 runs after level 1 is stored; false unless the job was built
-    /// `with_level2`.
+    /// `with_level2`, and always false for a base scan (ADR 0305), whatever the order of the calls.
     #[must_use]
     pub const fn level2_wanted(&self) -> bool {
-        self.level2
+        self.level2 && self.base.is_none()
     }
 
     /// The paths an incremental scan is restricted to; none means the whole project.
