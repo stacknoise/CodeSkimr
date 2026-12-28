@@ -16,8 +16,8 @@ use crate::stack_trace::map_stack_trace;
 
 mod consts;
 use self::consts::{
-    BASIS_BRIDGE, BASIS_LINE, BASIS_NAME, LANGUAGE_CSHARP, LANGUAGE_JAVA, STATUS_LABELS,
-    STATUS_NOT_FOUND,
+    BASIS_BRIDGE, BASIS_LINE, BASIS_NAME, DEBUG_FRAME_REPORT, DEBUG_INDEX, DEBUG_STATUS,
+    LANGUAGE_CSHARP, LANGUAGE_JAVA, STATUS_LABELS, STATUS_NOT_FOUND,
 };
 
 /// A symbol of the snapshot that a frame points to.
@@ -37,8 +37,9 @@ pub struct SymbolReport {
     pub last_line: u32,
 }
 
-/// One frame of the trace.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+/// One frame of the trace. `Debug` prints no name of the trace, so that a pasted text cannot reach
+/// a log through a debug print.
+#[derive(Clone, PartialEq, Eq, Serialize)]
 pub struct FrameReport {
     /// The place of the frame in the trace, from zero (the newest call).
     pub index: usize,
@@ -101,6 +102,16 @@ fn symbol_report(symbol: &MappedSymbol) -> SymbolReport {
         path: symbol.path.as_str().to_owned(),
         first_line: symbol.span.start().line.saturating_add(1),
         last_line: symbol.span.end().line.saturating_add(1),
+    }
+}
+
+impl std::fmt::Debug for FrameReport {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct(DEBUG_FRAME_REPORT)
+            .field(DEBUG_INDEX, &self.index)
+            .field(DEBUG_STATUS, &self.status)
+            .finish_non_exhaustive()
     }
 }
 
