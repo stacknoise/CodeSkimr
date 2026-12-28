@@ -738,5 +738,3 @@ pub const XML_START_TAG: &str = "STag";
 pub const XML_EMPTY_TAG: &str = "EmptyElemTag";
 /// The mark that separates a property from its element in a name (`Page.Resources`).
 pub const PROPERTY_ELEMENT_MARK: char = '.';
-/// Joins a type and its member in a markup path (`local:Panel.Spacing`).
-pub(crate) const MEMBER_SEPARATOR: char = '.';

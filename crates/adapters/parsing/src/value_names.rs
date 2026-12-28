@@ -4,8 +4,7 @@
 //! pack says in `[value_names]` how a value is built; this module reads the names out of it.
 
 use crate::consts::{
-    ASSIGN_SIGN, CLOSE_BRACKET, MEMBER_SEPARATOR, NAME_JOINER, OPEN_BRACKET, QUOTE_MARKS,
-    WORD_BREAK,
+    ASSIGN_SIGN, CLOSE_BRACKET, NAME_JOINER, OPEN_BRACKET, QUOTE_MARKS, WORD_BREAK,
 };
 use crate::manifest::{ValueForm, ValueNames};
 
@@ -110,7 +109,9 @@ impl Scan {
                 self.waiting = Some(word);
             } else {
                 let prefix = self.waiting.take();
-                self.carried = prefix.clone().filter(|_| c == MEMBER_SEPARATOR);
+                self.carried = prefix
+                    .clone()
+                    .filter(|_| c == codeskimr_domain::NAME_SEPARATOR);
                 self.names.push(MarkupName {
                     name: word,
                     prefix,
@@ -392,6 +393,36 @@ mod tests {
                 pair("Total", Some("local")),
                 pair("TotalExtension", Some("local"))
             ]
+        );
+    }
+
+    #[test]
+    fn only_the_member_right_behind_a_prefixed_name_is_its_member() {
+        let members = |text: &str| -> Vec<(String, Option<String>)> {
+            prefixed_names_of(text, &rules())
+                .into_iter()
+                .map(|found| (found.name, found.member_of))
+                .collect()
+        };
+        let pair = |name: &str, of: Option<&str>| (name.to_owned(), of.map(str::to_owned));
+        // A path that is split at the dots, and a path that is scanned.
+        assert_eq!(
+            members("\"{x:Static local:Limits.Max}\""),
+            [pair("Limits", None), pair("Max", Some("local"))]
+        );
+        assert_eq!(
+            members("\"{x:Bind local:Helper.Format}\""),
+            [pair("Helper", None), pair("Format", Some("local"))]
+        );
+        // The member of a member, a name behind a comma and a cast are no members of the prefix.
+        assert_eq!(
+            members("\"{x:Static local:A.B.C}\""),
+            [pair("A", None), pair("B", Some("local")), pair("C", None)]
+        );
+        assert_eq!(members("\"{Binding local:X, Path=B}\""), [pair("B", None)]);
+        assert_eq!(
+            members("\"{x:Bind (local:Kind)Model.Title}\""),
+            [pair("Kind", None), pair("Model", None), pair("Title", None)]
         );
     }
 
