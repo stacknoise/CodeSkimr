@@ -557,4 +557,15 @@ jobs:
           npm run build
           npx playwright install --with-deps chromium
           npm run e2e -- --trace off --workers=2
+      # A red run keeps what shows the failure: a screenshot and the error context of each failed
+      # test (issue 1883). Only data of the test projects is in them (no traces, videos, tokens or
+      # environment); the files are kept for three days.
+      - name: Keep the failed tests
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-failed-tests
+          path: web/test-results/
+          retention-days: 3
+          if-no-files-found: ignore
       # Visual tests of every screen in all three themes (blueprint 17.1) come with the screens.

@@ -1,0 +1,381 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 24,
+      "operands": null,
+      "operators": null,
+      "symbol": "wrappers"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "wrappers::Inner"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "wrappers::Inner::bump"
+    },
+    {
+      "decisions": null,
+      "loc": 9,
+      "operands": null,
+      "operators": null,
+      "symbol": "wrappers::Holder"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        6,
+        10
+      ],
+      "operators": [
+        3,
+        19
+      ],
+      "symbol": "wrappers::Holder::total"
+    }
+  ],
+  "loc": 24,
+  "references": [
+    {
+      "at": "0:13",
+      "from": "wrappers",
+      "kind": "import",
+      "receiver": "root std",
+      "target": "Rc"
+    },
+    {
+      "at": "1:15",
+      "from": "wrappers",
+      "kind": "import",
+      "receiver": "root std",
+      "target": "Arc"
+    },
+    {
+      "at": "7:5",
+      "from": "wrappers::Inner",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Inner"
+    },
+    {
+      "at": "9:13",
+      "from": "wrappers::Inner::bump",
+      "kind": "read",
+      "receiver": "own",
+      "target": "count"
+    },
+    {
+      "at": "14:11",
+      "from": "wrappers::Holder::boxed",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Box"
+    },
+    {
+      "at": "14:15",
+      "from": "wrappers::Holder::boxed",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Inner"
+    },
+    {
+      "at": "15:12",
+      "from": "wrappers::Holder::shared",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Arc"
+    },
+    {
+      "at": "15:16",
+      "from": "wrappers::Holder::shared",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Inner"
+    },
+    {
+      "at": "16:13",
+      "from": "wrappers::Holder::counted",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Rc"
+    },
+    {
+      "at": "16:16",
+      "from": "wrappers::Holder::counted",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Inner"
+    },
+    {
+      "at": "17:23",
+      "from": "wrappers::Holder::borrowed",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Inner"
+    },
+    {
+      "at": "18:28",
+      "from": "wrappers::Holder::exclusive",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Inner"
+    },
+    {
+      "at": "19:11",
+      "from": "wrappers::Holder::maybe",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Option"
+    },
+    {
+      "at": "19:18",
+      "from": "wrappers::Holder::maybe",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Inner"
+    },
+    {
+      "at": "20:10",
+      "from": "wrappers::Holder::cell",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Rc"
+    },
+    {
+      "at": "20:32",
+      "from": "wrappers::Holder::cell",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Inner"
+    },
+    {
+      "at": "23:5",
+      "from": "wrappers::Holder",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Holder"
+    },
+    {
+      "at": "25:13",
+      "from": "wrappers::Holder::total",
+      "kind": "read",
+      "receiver": "own",
+      "target": "boxed"
+    },
+    {
+      "at": "25:19",
+      "from": "wrappers::Holder::total",
+      "kind": "call",
+      "receiver": "call boxed",
+      "target": "bump"
+    },
+    {
+      "at": "25:33",
+      "from": "wrappers::Holder::total",
+      "kind": "read",
+      "receiver": "own",
+      "target": "shared"
+    },
+    {
+      "at": "25:40",
+      "from": "wrappers::Holder::total",
+      "kind": "call",
+      "receiver": "call shared",
+      "target": "bump"
+    },
+    {
+      "at": "25:54",
+      "from": "wrappers::Holder::total",
+      "kind": "read",
+      "receiver": "own",
+      "target": "counted"
+    },
+    {
+      "at": "25:62",
+      "from": "wrappers::Holder::total",
+      "kind": "call",
+      "receiver": "call counted",
+      "target": "bump"
+    },
+    {
+      "at": "25:76",
+      "from": "wrappers::Holder::total",
+      "kind": "read",
+      "receiver": "own",
+      "target": "borrowed"
+    },
+    {
+      "at": "25:85",
+      "from": "wrappers::Holder::total",
+      "kind": "call",
+      "receiver": "call borrowed",
+      "target": "bump"
+    },
+    {
+      "at": "25:99",
+      "from": "wrappers::Holder::total",
+      "kind": "read",
+      "receiver": "own",
+      "target": "exclusive"
+    },
+    {
+      "at": "25:109",
+      "from": "wrappers::Holder::total",
+      "kind": "call",
+      "receiver": "call exclusive",
+      "target": "bump"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "wrappers",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-28:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "struct",
+      "name": "wrappers::Inner",
+      "parent": "wrappers",
+      "signature": null,
+      "span": "3:0-5:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "wrappers::Inner::count",
+      "parent": "wrappers::Inner",
+      "return_type": "u32",
+      "signature": null,
+      "span": "4:4-4:18",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "wrappers::Inner::bump",
+      "parent": "wrappers::Inner",
+      "signature": "pub fn bump(&self) -> u32",
+      "span": "8:4-10:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "struct",
+      "name": "wrappers::Holder",
+      "parent": "wrappers",
+      "signature": null,
+      "span": "13:0-21:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "wrappers::Holder::boxed",
+      "parent": "wrappers::Holder",
+      "return_type": "Inner",
+      "signature": null,
+      "span": "14:4-14:21",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "wrappers::Holder::shared",
+      "parent": "wrappers::Holder",
+      "return_type": "Inner",
+      "signature": null,
+      "span": "15:4-15:22",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "wrappers::Holder::counted",
+      "parent": "wrappers::Holder",
+      "return_type": "Inner",
+      "signature": null,
+      "span": "16:4-16:22",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "wrappers::Holder::borrowed",
+      "parent": "wrappers::Holder",
+      "return_type": "Inner",
+      "signature": null,
+      "span": "17:4-17:28",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "wrappers::Holder::exclusive",
+      "parent": "wrappers::Holder",
+      "return_type": "Inner",
+      "signature": null,
+      "span": "18:4-18:33",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "wrappers::Holder::maybe",
+      "parent": "wrappers::Holder",
+      "signature": null,
+      "span": "19:4-19:24",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "wrappers::Holder::cell",
+      "parent": "wrappers::Holder",
+      "signature": null,
+      "span": "20:4-20:39",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "wrappers::Holder::total",
+      "parent": "wrappers::Holder",
+      "signature": "pub fn total(&self) -> u32",
+      "span": "24:4-26:5",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

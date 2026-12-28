@@ -14,9 +14,10 @@ use tree_sitter::{Node, QueryCapture, QueryCursor, StreamingIterator};
 
 use crate::captures::Capture;
 use crate::consts::{
-    BODY_FIELD, CALLABLE_KINDS, COMMENT_KIND, HEADER_SEPARATOR, IDENTIFIER_JOINER, LIFT_MIN_FRAMES,
-    LINE_SEPARATOR, NO_EXTENSION, PATH_SEPARATOR, RESULT_KINDS, RESULT_MARKS, SIGNATURE_CUT,
-    VALUE_FIELD, WORD_SEPARATOR,
+    BODY_FIELD, CALLABLE_KINDS, COMMENT_KIND, HEADER_SEPARATOR, IDENTIFIER_JOINER, LIFETIME_MARK,
+    LIFT_MIN_FRAMES, LINE_SEPARATOR, MUT_WORD, NO_EXTENSION, PATH_SEPARATOR, RESULT_KINDS,
+    RESULT_MARKS, SIGNATURE_CUT, TYPE_ARGUMENTS_CLOSE, TYPE_ARGUMENTS_OPEN, VALUE_FIELD,
+    WORD_SEPARATOR,
 };
 use crate::error::ParsingError;
 use crate::location::{name_text, span_between, span_of, text_of};
@@ -239,6 +240,7 @@ impl<'t> Parts<'t> {
             | Capture::NotReference
             | Capture::Implied
             | Capture::LastName
+            | Capture::Attribute
             | Capture::Module
             | Capture::Arguments
             | Capture::Spread
@@ -1122,7 +1124,13 @@ fn return_type_of(
 
 /// The last segment of a plain type name; `None` if the text is anything else.
 fn simple_type_name(ctx: &SymbolContext<'_>, text: &str) -> Option<String> {
-    let bare = text.trim().trim_start_matches(RESULT_MARKS);
+    let mut bare = text.trim().trim_start_matches(RESULT_MARKS);
+    if !ctx.pack.implied.transparent_types.is_empty() {
+        bare = without_reference_words(bare);
+        if let Some(inner) = transparent_inner(ctx, bare) {
+            return simple_type_name(ctx, inner);
+        }
+    }
     let last = bare
         .rsplit(ctx.pack.separator.as_str())
         .next()
@@ -1131,6 +1139,33 @@ fn simple_type_name(ctx: &SymbolContext<'_>, text: &str) -> Option<String> {
         .chars()
         .all(|c| c.is_alphanumeric() || c == IDENTIFIER_JOINER);
     plain.then(|| ctx.pack.fold_name(last).into_owned())
+}
+
+/// The type without a lifetime and `mut` in front of it (`'a mut Inner` is `Inner`).
+fn without_reference_words(text: &str) -> &str {
+    let mut rest = text.trim_start();
+    loop {
+        let word_end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+        let (word, after) = rest.split_at(word_end);
+        if word.starts_with(LIFETIME_MARK) || word == MUT_WORD {
+            rest = after.trim_start();
+        } else {
+            return rest;
+        }
+    }
+}
+
+/// The type argument of a wrapper type that the pack looks through (`Box<Inner>` gives `Inner`).
+fn transparent_inner<'t>(ctx: &SymbolContext<'_>, text: &'t str) -> Option<&'t str> {
+    let (head, arguments) = text.split_once(TYPE_ARGUMENTS_OPEN)?;
+    let inner = arguments.strip_suffix(TYPE_ARGUMENTS_CLOSE)?;
+    let wrapper = head.rsplit(ctx.pack.separator.as_str()).next()?.trim();
+    ctx.pack
+        .implied
+        .transparent_types
+        .iter()
+        .any(|name| name == wrapper)
+        .then_some(inner)
 }
 
 /// The signature text: the `@signature` capture of the pack. A constant without one gets its whole

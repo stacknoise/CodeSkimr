@@ -22,6 +22,31 @@ mod tests {
     }
 
     #[test]
+    fn an_attribute_written_without_its_suffix_reaches_the_attribute_class() {
+        let (facts, found) = resolved("attributes.cs");
+        let name_of = |id| {
+            facts
+                .symbols
+                .iter()
+                .find(|s| s.id == id)
+                .map(|s| s.qualified_name.to_string())
+                .unwrap_or_default()
+        };
+        let used: Vec<String> = found
+            .iter()
+            .filter(|r| r.kind == ReferenceKind::TypeUse)
+            .map(|r| name_of(r.to))
+            .collect();
+        for class in [
+            "Demo.MarkerAttribute",
+            "Demo.PlainMark",
+            "Demo.TypedAttribute",
+        ] {
+            assert!(used.iter().any(|name| name == class), "{class} in {used:?}");
+        }
+    }
+
+    #[test]
     fn locals_hide_members_and_members_of_the_enclosing_type_are_certain() {
         let (facts, found) = resolved("scopes.cs");
         let name_of = |id| {

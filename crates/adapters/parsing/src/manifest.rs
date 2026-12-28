@@ -521,6 +521,16 @@ pub struct PackManifest {
     /// it (ABAP `constructor`): an occurrence marked `@implied` is a call of it (ADR 0206).
     #[serde(default)]
     pub implied_name: Option<String>,
+    /// Wrapper types that give access to the members of what they hold (Rust `Box`, `Arc`, `Rc`
+    /// through `Deref`): in a declared type the wrapper is looked through, and a reference mark,
+    /// a lifetime and `mut` in front of it are dropped (ADR 0283, addendum ADR 0304).
+    #[serde(default)]
+    pub transparent_types: Vec<String>,
+    /// The suffix that an attribute may leave out in the code (C# `Attribute`: `[Marker]` names
+    /// `MarkerAttribute` or `Marker`): an occurrence marked `@attribute` is then two occurrences
+    /// (ADR 0302).
+    #[serde(default)]
+    pub attribute_suffix: Option<String>,
     /// Joins the name of a group and the name of a member (`c_style-width`): declarations written
     /// between a `@group.open` and a `@group.close` get the names of the open groups in front of
     /// their own, and a name in the code followed by this separator and another name is read as
