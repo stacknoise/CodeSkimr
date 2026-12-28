@@ -207,3 +207,43 @@ describe("the export in the cases that must not write", () => {
     expect(within(dialog).queryByRole("alert")).toBeNull();
   });
 });
+
+describe("the level of the file (mock 163)", () => {
+  const level = (inherited: object) => ({
+    "instructions.inherited": () => answer({ schema: 1, ...inherited }),
+  });
+
+  it("says in a sub project that its file lies in its own folder and inherited text is not in it", async () => {
+    serveFiles(FILES, level({ main: false, inherited: { project: 3, name: "Shop", texts: [] } }));
+    const dialog = await openDialog("Export as Markdown");
+    expect(await within(dialog).findByText(/This is a sub project/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/inherited from Shop are not written into it/),
+    ).toBeInTheDocument();
+  });
+
+  it("says in a main project that the root file is its own, in the import too", async () => {
+    serveFiles(FILES, level({ main: true }));
+    const dialog = await openDialog("Import");
+    expect(await within(dialog).findByText(/This is the main project/)).toBeInTheDocument();
+  });
+
+  it("says nothing in a project that is neither", async () => {
+    serveFiles(FILES, level({ main: false }));
+    const dialog = await openDialog("Export as Markdown");
+    await within(dialog).findByText("CLAUDE.md");
+    expect(within(dialog).queryByText(/main project|sub project/)).toBeNull();
+  });
+});
+
+describe("the level note without a folder", () => {
+  it("is not shown next to the note that the project has no folder", async () => {
+    serveFiles(
+      { ...FILES, folder: false },
+      { "instructions.inherited": () => answer({ schema: 1, main: true }) },
+    );
+    const dialog = await openDialog("Import");
+    expect(await within(dialog).findByText(/no folder/i)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/This is the main project/)).toBeNull();
+  });
+});

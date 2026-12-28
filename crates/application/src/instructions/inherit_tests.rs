@@ -371,3 +371,18 @@ fn a_change_of_a_folder_text_of_the_main_project_is_not_a_text_for_all_sub_proje
         assert_eq!(code_of(result), ErrorCode::InstructionNoMainProject);
     }
 }
+
+#[test]
+fn an_export_holds_the_own_text_of_one_level_never_the_inherited_or_that_of_another_level() {
+    let service = service(true);
+    put(&service, MAIN, None, "alpha rule");
+    put(&service, SUB, None, "beta rule");
+    let sub = service.export(SUB).unwrap();
+    assert_eq!(sub.documents, 1);
+    assert!(sub.text.contains("beta rule"));
+    assert!(!sub.text.contains("alpha rule"));
+    let main = service.export(MAIN).unwrap();
+    assert_eq!(main.documents, 1);
+    assert!(main.text.contains("alpha rule"));
+    assert!(!main.text.contains("beta rule"));
+}

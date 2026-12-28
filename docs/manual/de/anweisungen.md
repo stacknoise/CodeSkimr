@@ -91,6 +91,7 @@ Ein Hauptprojekt hält die Anweisungen, die für alle seine Unterprojekte gelten
 
 - Im Unterprojekt steht über der Liste ein Block „Geerbt von <Hauptprojekt>“. Er zeigt die freigegebenen Texte des Hauptprojekts, jeder lässt sich zum Lesen aufklappen. Der Block ist nur lesbar.
 - Im Explorer eines Unterprojekts zeigt der Reiter „Anweisungen“ die geerbten Texte nach den eigenen, mit dem Chip „geerbt von <Hauptprojekt>“. Sie lassen sich dort nur lesen und zählen in der Zahl am Reiter mit.
+- Beim Import und Export steht ein Hinweis, zu welcher Ebene die Datei gehört: Im Hauptprojekt gehört die Datei im Wurzelordner dem Hauptprojekt, in einem Unterprojekt liegt sie im Ordner des Unterprojekts. Geerbte Texte werden nie in die Datei des Unterprojekts geschrieben, sie stehen in der Datei des Hauptprojekts.
 - Im Hauptprojekt weist ein Hinweis darauf hin, dass seine freigegebenen Texte alle Unterprojekte erreichen.
 
 ### Bedienung
