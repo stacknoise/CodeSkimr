@@ -60,6 +60,38 @@ mod tests {
             .collect()
     }
 
+    /// A snapshot with this many files, for the time of one query on a large project.
+    const LARGE_PROJECT_FILES: u64 = 100_000;
+    /// What one path query may take on it: the time budget of a trace is checked between queries,
+    /// so one query is the most it can overrun by.
+    const LARGE_QUERY_LIMIT: std::time::Duration = std::time::Duration::from_secs(1);
+
+    #[test]
+    fn one_path_query_on_a_large_project_stays_far_inside_the_time_budget() {
+        let store = store(3);
+        store.save_project(&project(1, "/work/app", &[])).unwrap();
+        let mut scan = data(header(10, ScanMode::Full));
+        scan.files = (0..LARGE_PROJECT_FILES)
+            .map(|number| {
+                let path = format!("src/part{}/module{number}/Service{number}.cs", number % 97);
+                file(10, 1_000 + number, &path, "h")
+            })
+            .collect();
+        store.persist(scan).unwrap();
+        for (tail, ignore_case) in [("Service99999.cs", false), ("module77/service77.cs", true)] {
+            let started = std::time::Instant::now();
+            let found = store
+                .files_ending_with(SNAPSHOT, tail, ignore_case, LIMIT)
+                .unwrap();
+            assert_eq!(found.len(), 1, "{tail}");
+            assert!(
+                started.elapsed() < LARGE_QUERY_LIMIT,
+                "{:?}",
+                started.elapsed()
+            );
+        }
+    }
+
     #[test]
     fn files_are_found_by_the_end_of_the_path() {
         assert_eq!(
