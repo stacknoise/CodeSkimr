@@ -75,15 +75,19 @@ fn read_bounded(
     sink: &mut dyn FnMut(Vec<GitCommitRead>) -> ControlFlow<()>,
 ) -> Option<HistoryEnd> {
     let repository = open(folder)?;
-    // A repository without a commit yet has an empty history; a HEAD that cannot be read is not
-    // "no repository": the history is incomplete then, and the result says so.
-    let head = match repository.head_id() {
-        Ok(id) => id.detach(),
-        Err(_) if repository.head().is_ok_and(|head| head.is_unborn()) => {
-            return Some(HistoryEnd::Complete);
-        }
-        Err(_) => return Some(HistoryEnd::Truncated),
-    };
+    Some(match head_of(&repository) {
+        Ok(head) => walk(&repository, head, (since, limits), sink),
+        Err(end) => end,
+    })
+}
+
+/// Walks the first parents from `head` down to the commits not older than `since`.
+fn walk(
+    repository: &Repository,
+    head: ObjectId,
+    (since, limits): (i64, Limits),
+    sink: &mut dyn FnMut(Vec<GitCommitRead>) -> ControlFlow<()>,
+) -> HistoryEnd {
     let mut next = Some(head);
     let deadline = Instant::now() + Duration::from_millis(limits.millis);
     let mut batch = Vec::new();
@@ -94,11 +98,8 @@ fn read_bounded(
             end = HistoryEnd::Truncated;
             break;
         }
-        let Some(step) = read_commit(&repository, id) else {
-            // A parent that is not there is the edge of a shallow clone only in a shallow
-            // repository; in any other it is a damaged repository, and a commit that is there
-            // but may not be read is a limit. Both leave older commits out.
-            if repository.find_header(id).is_ok() || !repository.is_shallow().unwrap_or(false) {
+        let Some(step) = read_commit(repository, id) else {
+            if is_damaged(repository, id) {
                 end = HistoryEnd::Truncated;
             }
             break;
@@ -110,13 +111,31 @@ fn read_bounded(
         batch.push(step.commit);
         count += 1;
         if batch.len() >= HISTORY_BATCH && sink(std::mem::take(&mut batch)).is_break() {
-            return Some(HistoryEnd::Stopped);
+            return HistoryEnd::Stopped;
         }
     }
     if !batch.is_empty() && sink(batch).is_break() {
-        return Some(HistoryEnd::Stopped);
+        return HistoryEnd::Stopped;
     }
-    Some(end)
+    end
+}
+
+/// Whether the commit `id`, which could not be read, leaves older commits out. A parent that is
+/// not there is the edge of a shallow clone only in a shallow repository; in any other it is a
+/// damaged repository, and a commit that is there but may not be read is a limit.
+fn is_damaged(repository: &Repository, id: ObjectId) -> bool {
+    repository.find_header(id).is_ok() || !repository.is_shallow().unwrap_or(false)
+}
+
+/// The commit `HEAD` points at. A repository without a commit yet has an empty history; a `HEAD`
+/// that cannot be read is not "no repository": the history is incomplete then, and the result
+/// says so.
+fn head_of(repository: &Repository) -> Result<ObjectId, HistoryEnd> {
+    match repository.head_id() {
+        Ok(id) => Ok(id.detach()),
+        Err(_) if repository.head().is_ok_and(|head| head.is_unborn()) => Err(HistoryEnd::Complete),
+        Err(_) => Err(HistoryEnd::Truncated),
+    }
 }
 
 /// A commit and the commit it follows.
