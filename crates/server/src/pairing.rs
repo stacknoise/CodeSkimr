@@ -333,6 +333,8 @@ impl PairingDesk {
         if due.sequence <= *written {
             return;
         }
+        // If a newer state fails here, an older one that comes after it is still written: it is
+        // better than none, and the next state that is due replaces it.
         if self.store.save_pairing_state(&due.state).is_err() {
             tracing::warn!(event = LOG_EDITOR_PAIRING_STATE_LOST);
             return;
