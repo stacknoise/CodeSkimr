@@ -133,3 +133,18 @@ export interface LayersOut {
   layers: { name: string }[];
   namespaces: { name: string }[];
 }
+
+/** One possible violation (`rules.possible`): a reference that would break a rule if the resolver
+ * were sure about it. It is never counted. */
+export interface PossibleOut {
+  rule: string;
+  from: string;
+  to: string;
+  places: PlaceOut[];
+}
+
+/** The answer of `rules.possible`. */
+export interface PossibleListOut {
+  scanned: boolean;
+  violations: PossibleOut[];
+}

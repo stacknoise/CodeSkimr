@@ -102,13 +102,14 @@ pub const STEP_TEXTS: [&str; 2] = ["title", "text"];
 /// literals of the generated values are allowed).
 pub const PATTERN_TABLE_PATH: &str = "crates/domain/src/pattern_table/consts.rs";
 /// The shapes a rule may name, as `codeskimr_domain::PatternShape` labels them.
-pub const DETECT_SHAPES: [&str; 7] = [
+pub const DETECT_SHAPES: [&str; 8] = [
     "family",
     "wrapper",
     "single_instance",
     "override_family",
     "delegator",
     "hub",
+    "container",
     "named_type",
 ];
 /// The kinds a base type may have, as `codeskimr_domain::SymbolKind` labels them.

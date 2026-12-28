@@ -130,6 +130,10 @@ pub struct FileFacts {
     pub file: SourceFile,
     /// Symbols declared in the file.
     pub symbols: Vec<Symbol>,
+    /// The qualified names that the convention check gives the symbols, parallel to `symbols`
+    /// (without the package and the starting folder of the scan, ADR 0303); empty if they are the
+    /// names of `symbols`.
+    pub check_names: Vec<QualifiedName>,
     /// Names used in the file that still need resolving.
     pub pending: Vec<PendingReference>,
     /// Fingerprints of the callable symbols that are long enough; empty if fingerprinting is off.

@@ -7,6 +7,7 @@ import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { failed, type Failure } from "../explorer/failure";
 import { COMMAND } from "./consts";
 import { loadCoverage, resetCoverage } from "./coverage";
+import { loadPossible, resetPossible } from "./possible";
 import type { HeldOut, OpenedOut, RulesOut } from "./types";
 
 const [data, setData] = createSignal<RulesOut | null>(null);
@@ -55,6 +56,7 @@ export async function loadRules(project: number, quiet = false): Promise<void> {
       setData(read);
       if (read.scanned) {
         void loadCoverage(project, quiet);
+        void loadPossible(project, quiet);
       }
     }
   } catch (error) {
@@ -110,6 +112,7 @@ export async function openProjectFile(project: number): Promise<void> {
 export function resetRules(): void {
   latest += 1;
   resetCoverage();
+  resetPossible();
   setLanguage(null);
   setData(null);
   setFailure(null);
