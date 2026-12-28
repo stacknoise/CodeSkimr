@@ -219,6 +219,22 @@ fn may_base(rule: &PatternRule, base: &TypeFacts) -> bool {
             && !hinted(&base.name, rule.type_hints))
 }
 
+/// The places of a base and of its variants, as one group around the base.
+fn base_with_variants<V: std::borrow::Borrow<TypeFacts>>(
+    rule: &PatternRule,
+    base: &TypeFacts,
+    variants: &[V],
+    sure: bool,
+) -> Vec<PatternPlace> {
+    let mut places = vec![place(rule, PatternRole::Base, base, base.id, sure)];
+    places.extend(
+        variants
+            .iter()
+            .map(|found| place(rule, PatternRole::Variant, found.borrow(), base.id, sure)),
+    );
+    places
+}
+
 /// A base with enough direct variants and a holder outside the family.
 fn family(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<PatternPlace> {
     let mut places = Vec::new();
@@ -243,12 +259,7 @@ fn family(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<Pat
             continue;
         }
         let sure = hinted(&base.name, rule.type_hints);
-        places.push(place(rule, PatternRole::Base, base, base.id, sure));
-        places.extend(
-            variants
-                .iter()
-                .map(|found| place(rule, PatternRole::Variant, found, base.id, sure)),
-        );
+        places.extend(base_with_variants(rule, base, variants, sure));
         places.extend(
             holders
                 .iter()
@@ -440,12 +451,7 @@ fn container(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<
             continue;
         }
         let sure = hinted(&base.name, rule.type_hints);
-        places.push(place(rule, PatternRole::Base, base, base.id, sure));
-        places.extend(
-            variants
-                .iter()
-                .map(|found| place(rule, PatternRole::Variant, found, base.id, sure)),
-        );
+        places.extend(base_with_variants(rule, base, variants, sure));
     }
     places
 }
