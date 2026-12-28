@@ -270,9 +270,8 @@ fn the_longest_accepted_lines_of_the_costliest_shapes_stay_fast() {
     }
     // As many of them as the whole text may hold, so the cost of all lines counts.
     let lines = MAX_TRACE_BYTES / (MAX_TRACE_LINE_BYTES + 1);
-    let csharp_text = csharp_shapes
-        .join("\n")
-        .repeat(lines / csharp_shapes.len() + 1);
+    let csharp_text =
+        format!("{}\n", csharp_shapes.join("\n")).repeat(lines / csharp_shapes.len() + 1);
     let java_text = format!("{}\n", java_shapes.join("\n")).repeat(lines / java_shapes.len() + 1);
     let started = std::time::Instant::now();
     let _ = csharp(&csharp_text);
