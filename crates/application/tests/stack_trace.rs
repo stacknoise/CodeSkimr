@@ -63,40 +63,58 @@ mod tests {
     }
 
     impl CodeIndex for Index {
-        fn latest_snapshot(&self, _: ProjectId) -> Result<Option<Snapshot>, CodedError> {
+        fn latest_snapshot(&self, _project: ProjectId) -> Result<Option<Snapshot>, CodedError> {
             Ok(None)
         }
 
-        fn search(&self, _: SnapshotId, _: &str, _: u32) -> Result<Vec<SearchHit>, CodedError> {
-            Ok(Vec::new())
+        fn search(
+            &self,
+            _snapshot: SnapshotId,
+            _query: &str,
+            _limit: u32,
+        ) -> Result<Vec<SearchHit>, CodedError> {
+            Ok(vec![])
         }
 
-        fn symbol(&self, _: SnapshotId, _: &SymbolKey) -> Result<Option<SymbolDetail>, CodedError> {
+        fn symbol(
+            &self,
+            _snapshot: SnapshotId,
+            _key: &SymbolKey,
+        ) -> Result<Option<SymbolDetail>, CodedError> {
             Ok(None)
         }
 
-        fn search_files(&self, _: SnapshotId, _: &str, _: u32) -> Result<Vec<FileHit>, CodedError> {
-            Ok(Vec::new())
+        fn search_files(
+            &self,
+            _snapshot: SnapshotId,
+            _query: &str,
+            _limit: u32,
+        ) -> Result<Vec<FileHit>, CodedError> {
+            Ok(vec![])
         }
 
         fn code_spans(
             &self,
-            _: SnapshotId,
-            _: &RelativePath,
-            _: (u32, u32),
+            _snapshot: SnapshotId,
+            _path: &RelativePath,
+            _lines: (u32, u32),
         ) -> Result<Vec<CodeSpan>, CodedError> {
-            Ok(Vec::new())
+            Ok(vec![])
         }
 
-        fn type_focus(&self, _: SnapshotId, _: SymbolId) -> Result<Option<TypeFocus>, CodedError> {
+        fn type_focus(
+            &self,
+            _snapshot: SnapshotId,
+            _symbol: SymbolId,
+        ) -> Result<Option<TypeFocus>, CodedError> {
             Ok(None)
         }
 
-        fn layer_edges(&self, _: SnapshotId) -> Result<Vec<LayerEdge>, CodedError> {
-            Ok(Vec::new())
+        fn layer_edges(&self, _snapshot: SnapshotId) -> Result<Vec<LayerEdge>, CodedError> {
+            Ok(vec![])
         }
 
-        fn namespace_graph(&self, _: SnapshotId) -> Result<NamespaceGraph, CodedError> {
+        fn namespace_graph(&self, _snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {
             Err(CodedError::new(ErrorCode::UnexpectedInternalError))
         }
 

@@ -219,7 +219,7 @@ fn type_of_parameter(parameter: &str) -> String {
 
 /// The text up to the last space that is not inside angle brackets: the type without the name.
 fn depth_zero_split(text: &str) -> String {
-    let mut depth = 0_usize;
+    let mut depth = usize::MIN;
     let mut cut = None;
     for (at, ch) in text.char_indices() {
         match ch {
