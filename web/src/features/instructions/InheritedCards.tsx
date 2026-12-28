@@ -1,7 +1,7 @@
 import { For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { TONE } from "../../shared/ui/consts";
+import { TEXT_SPACE, TONE } from "../../shared/ui/consts";
 import { Pill } from "../../shared/ui/Pill";
 import { inheritedAnswer, inheritedTexts } from "./inheritedStore";
 import { MarkdownView } from "./MarkdownView";
@@ -21,7 +21,8 @@ export function InheritedCards() {
               <p class={styles.meta}>
                 <Pill tone={TONE.neutral}>
                   {t(I18N_KEYS.INSTR_PLACE_INHERITED, { main: main() })}
-                </Pill>{" "}
+                </Pill>
+                {TEXT_SPACE}
                 {t(I18N_KEYS.INSTR_PLACE_INHERITED_LOCK)}
               </p>
               <div class={styles.text}>
