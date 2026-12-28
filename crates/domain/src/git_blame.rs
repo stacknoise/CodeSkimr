@@ -76,7 +76,8 @@ pub struct StoredBlame {
     pub head: CommitHash,
     /// The number of lines of the file.
     pub lines: u32,
-    /// The runs of lines; the author is `None` where no person counts.
+    /// The runs of lines, sorted by their first line and without overlap (a blame gives each line
+    /// to one run); the author is `None` where no person counts. A search by line relies on it.
     pub hunks: Vec<StoredBlameHunk>,
 }
 

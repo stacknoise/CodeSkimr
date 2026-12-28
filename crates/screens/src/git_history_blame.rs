@@ -597,6 +597,22 @@ mod tests {
     }
 
     #[test]
+    fn a_failure_that_is_asked_again_when_the_list_is_full_evicts_nothing() {
+        let state = BlameState::default();
+        let head = CommitHash::new("a".repeat(40)).unwrap();
+        let file = |number: usize| (1, format!("file{number}"));
+        for number in 0..GIT_BLAME_FAILURES_KEPT {
+            state.remember(file(number), (head.clone(), None), GitBlameFailure::TooBig);
+        }
+        state.remember(file(0), (head.clone(), None), GitBlameFailure::TooSlow);
+        assert_eq!(
+            state.failure(&file(0), &head, None),
+            Some(GitBlameFailure::TooSlow)
+        );
+        assert!(state.failure(&file(1), &head, None).is_some());
+    }
+
+    #[test]
     fn a_full_list_of_failures_drops_the_one_asked_for_least_recently() {
         let state = BlameState::default();
         let head = CommitHash::new("a".repeat(40)).unwrap();
