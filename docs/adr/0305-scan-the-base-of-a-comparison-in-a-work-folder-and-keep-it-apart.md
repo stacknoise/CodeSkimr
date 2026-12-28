@@ -45,7 +45,7 @@ Option A, in these parts.
 
 - It is a **full scan of the work folder**, levels 1 and 2, as a job of the scan queue (ADR 0223), one at a time with the other scans, with progress and the stop button. A cancelled scan stores nothing.
 - **The project file of the base commit is ignored.** The scan uses the current project file of the project (layers, rules, excludes). It is the only way to compare like with like, and it keeps the foreign file of an old commit out of the program (ADR 0255).
-- The scan log records the origin `base` (ADR 0072 channel list gets a fifth value, set by the server from the command, never from a request field).
+- The channel in the scan log stays what it is (ADR 0072): the button is `browser`, the console is `terminal`. That the scan is a base scan is told by the flag of point 4, never by a field of a request.
 
 ### 4. Where it is stored and what it is not
 
@@ -58,7 +58,11 @@ Option A, in these parts.
 
 A base snapshot is a full scan with the naming rules of this program, so `CMP-301` cannot happen for it. The answer names the commit it read and says that the base was scanned by the program, today, with the current project file.
 
-### 6. Work packages
+### 6. Mock
+
+Mock 164 a, b, c (`codeskimr/mocks/basis-scan/` in the project files): the offer in the notice of `CMP-403`, the running scan with progress and "Stop", and the finished state.
+
+### 7. Work packages
 
 1. The tree writer with its limits and the work folder (`adapters/source`), with the security tests below.
 2. Migration 0076, the flag, the guard test, retention of at most three, `scans.list` mark.
