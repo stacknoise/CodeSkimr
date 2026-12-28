@@ -1,6 +1,6 @@
 # 0304 – A Rust field behind `Box`, `Arc`, `Rc` or a reference gives the type it holds
 
-Status: proposed (addendum to ADR 0283; the issue #2195; the measurement is in the PR)
+Status: accepted (Anton, 28 December 2026, decision card, option "Annehmen"; addendum to ADR 0283; the issue #2195; the measurement is in the PR)
 
 ## Context
 

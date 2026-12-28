@@ -5,8 +5,8 @@
 
 use crate::consts::{
     CERTAINTY_CERTAIN, CERTAINTY_PROBABLE, ROLE_BASE, ROLE_CREATOR, ROLE_HOLDER, ROLE_INSTANCE,
-    ROLE_VARIANT, ROLE_WRAPPER, SHAPE_DELEGATOR, SHAPE_FAMILY, SHAPE_HUB, SHAPE_NAMED_TYPE,
-    SHAPE_OVERRIDE_FAMILY, SHAPE_PRODUCER, SHAPE_SINGLE_INSTANCE, SHAPE_WRAPPER,
+    ROLE_VARIANT, ROLE_WRAPPER, SHAPE_CONTAINER, SHAPE_DELEGATOR, SHAPE_FAMILY, SHAPE_HUB,
+    SHAPE_NAMED_TYPE, SHAPE_OVERRIDE_FAMILY, SHAPE_PRODUCER, SHAPE_SINGLE_INSTANCE, SHAPE_WRAPPER,
 };
 use crate::symbol::SymbolKind;
 use crate::vocabulary::labeled_enum;
@@ -27,6 +27,8 @@ labeled_enum!(
         Delegator => SHAPE_DELEGATOR,
         /// A type that keeps several other types as members; only a type with a name hint counts.
         Hub => SHAPE_HUB,
+        /// A base that keeps its own type as a member (the list of its children) and has variants.
+        Container => SHAPE_CONTAINER,
         /// A type whose name matches a hint and that has a member the member hints ask for.
         NamedType => SHAPE_NAMED_TYPE,
         /// A type with a hinted member that returns a base with enough direct variants.

@@ -193,6 +193,48 @@ mod cases {
         assert_eq!(decorators(&symbols, &references), 0);
     }
 
+    /// `LetterComposite` with two variants and a field of its own type (the list of its children):
+    /// the use of the type stands at the class itself (Java) or at a field. `at_method` moves it to
+    /// a method, as a method that takes its own type would.
+    fn container_facts(at_method: bool) -> (Vec<Symbol>, Vec<Reference>) {
+        let symbols = vec![
+            symbol(1, "LetterComposite", SymbolKind::Class, None),
+            symbol(2, "Word", SymbolKind::Class, None),
+            symbol(3, "Sentence", SymbolKind::Class, None),
+            symbol(4, "add", SymbolKind::Method, Some(1)),
+        ];
+        let from = if at_method { 4 } else { 1 };
+        let references = vec![
+            reference(1, 2, 1, ReferenceKind::Inherit, Confidence::Certain),
+            reference(2, 3, 1, ReferenceKind::Inherit, Confidence::Certain),
+            reference(3, from, 1, ReferenceKind::TypeUse, Confidence::Certain),
+        ];
+        (symbols, references)
+    }
+
+    fn composites(symbols: &[Symbol], references: &[Reference]) -> usize {
+        patterns_of(
+            (symbols, &[file(1, "src/Letter.java", "java")], references),
+            (&judged(&["java"]), &judged(&[])),
+        )
+        .places
+        .iter()
+        .filter(|place| place.pattern == "composite")
+        .count()
+    }
+
+    #[test]
+    fn a_type_that_a_class_uses_for_its_own_children_makes_a_composite() {
+        let (symbols, references) = container_facts(false);
+        assert_eq!(composites(&symbols, &references), 3);
+    }
+
+    #[test]
+    fn a_method_that_takes_its_own_type_makes_no_composite() {
+        let (symbols, references) = container_facts(true);
+        assert_eq!(composites(&symbols, &references), 0);
+    }
+
     #[test]
     fn the_places_can_be_cut_to_the_files_of_one_language() {
         let (symbols, references) = observer_facts(Confidence::Certain);

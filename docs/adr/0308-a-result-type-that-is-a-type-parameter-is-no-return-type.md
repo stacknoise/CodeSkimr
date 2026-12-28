@@ -1,6 +1,6 @@
 # 0308 – A result type that is a type parameter is no return type
 
-Status: proposed (label `blueprint-change`)
+Status: accepted (Anton, 28 December 2026, decision card, option "Annehmen"; label `blueprint-change`)
 
 ## Context
 

@@ -53,6 +53,9 @@ pub struct SymbolContext<'a> {
     /// The package of the file whose name starts the names inside it, if the pack names symbols
     /// after packages and the file is in one (ADR 0287).
     pub named_by: Option<&'a WorkspaceCrate>,
+    /// The package the check names the file after (the project folder as starting folder, no
+    /// workspace packages). The names of the check are made beside the others when they differ.
+    pub check_package: Option<&'a str>,
     /// The project folder, where the files that imports name are looked up (ADR 0146).
     pub root: &'a Path,
     /// Finds the file that the module of an import names.
@@ -70,6 +73,9 @@ pub struct SymbolTable {
     with_body: HashSet<SymbolId>,
     /// Blocks without a symbol whose members belong to a type: byte range and index of the owner.
     containers: Vec<(Range<usize>, usize)>,
+    /// The qualified names that the convention check gives the symbols, parallel to `symbols`;
+    /// empty if they are the names of `symbols`.
+    pub check_names: Vec<QualifiedName>,
 }
 
 impl SymbolTable {
@@ -500,6 +506,8 @@ struct Frame {
     index: usize,
     id: SymbolId,
     qualified: String,
+    /// The same prefix in the names of the check.
+    check_qualified: String,
 }
 
 /// Everything a new symbol needs except its place in the hierarchy.
@@ -543,6 +551,39 @@ struct Builder<'a, 'c> {
     stack: Vec<Frame>,
     /// Result types that a type declares for its methods, by type and method name (ADR 0206).
     results: HashMap<(String, String), String>,
+    /// The names of the check, parallel to `symbols`, made in step with them.
+    check_names: Vec<String>,
+}
+
+/// The name of a symbol and the prefix of the names of its children, in the names of the scan and
+/// in those of the check.
+struct Naming {
+    qualified: (String, String),
+    check: (String, String),
+}
+
+impl Naming {
+    /// A name that does not depend on the package.
+    fn same(qualified: String, prefix: String) -> Self {
+        Self {
+            check: (qualified.clone(), prefix.clone()),
+            qualified: (qualified, prefix),
+        }
+    }
+}
+
+/// The names of the check as model names; empty when they are those of the scan.
+fn check_names_of(
+    ctx: &SymbolContext<'_>,
+    names: Vec<String>,
+) -> Result<Vec<QualifiedName>, ParsingError> {
+    if ctx.named_by.is_none() && ctx.check_package == ctx.package {
+        return Ok(Vec::new());
+    }
+    Ok(names
+        .into_iter()
+        .map(QualifiedName::new)
+        .collect::<Result<Vec<_>, _>>()?)
 }
 
 /// Extracts the symbols of the file: one module symbol and every declaration the pack finds.
@@ -560,6 +601,7 @@ pub fn extract(ctx: &SymbolContext<'_>, root: Node<'_>) -> Result<SymbolTable, P
         containers: Vec::new(),
         stack: Vec::new(),
         results: HashMap::new(),
+        check_names: Vec::new(),
     };
     builder.add_module(root)?;
     builder.add_file_symbol(root)?;
@@ -569,7 +611,9 @@ pub fn extract(ctx: &SymbolContext<'_>, root: Node<'_>) -> Result<SymbolTable, P
     for declaration in declarations {
         builder.add_declaration(&declaration)?;
     }
+    let check_names = check_names_of(ctx, std::mem::take(&mut builder.check_names))?;
     Ok(SymbolTable {
+        check_names,
         symbols: builder.symbols,
         ranges: builder.ranges,
         name_starts: builder.name_starts,
@@ -582,32 +626,16 @@ pub fn extract(ctx: &SymbolContext<'_>, root: Node<'_>) -> Result<SymbolTable, P
 impl Builder<'_, '_> {
     fn add_module(&mut self, root: Node<'_>) -> Result<(), ParsingError> {
         let path = Path::new(self.ctx.path.as_str());
-        let (qualified, prefix) = if let Some(package) = self.ctx.package {
-            // All files of a package give their module the name of the package (ADR 0119).
-            (package.to_owned(), String::new())
-        } else if self.ctx.pack.path_names.file_in_names {
-            let module = path
-                .with_extension(NO_EXTENSION)
-                .to_string_lossy()
-                .replace(PATH_SEPARATOR, &self.ctx.pack.separator);
-            // The module keeps the whole path; what stands inside it starts with the shortened
-            // path (ADR 0052).
-            let prefix = match self.ctx.named_by {
-                Some(package) => package_path(self.ctx.pack, package, &module),
-                None => shortened_path(self.ctx.pack, &module),
-            };
-            (module, prefix)
-        } else {
-            // The name of the file is no part of the names inside it (ADR 0036): the module keeps
-            // the path with its extension, which no type can be called.
-            (path.to_string_lossy().into_owned(), String::new())
+        let naming = Naming {
+            qualified: module_names(self.ctx, (self.ctx.package, self.ctx.named_by)),
+            check: module_names(self.ctx, (self.ctx.check_package, None)),
         };
         let name = path
             .file_stem()
             .map(|stem| stem.to_string_lossy().into_owned())
             .unwrap_or_default();
         self.push(
-            (qualified, prefix),
+            naming,
             NewSymbol {
                 kind: SymbolKind::Module,
                 name,
@@ -642,7 +670,7 @@ impl Builder<'_, '_> {
             self.stack.truncate(1);
             let qualified = [class.as_str(), separator, element.name.as_str()].concat();
             self.push(
-                (qualified, String::new()),
+                Naming::same(qualified, String::new()),
                 NewSymbol {
                     kind: SymbolKind::Field,
                     name: element.name,
@@ -675,11 +703,15 @@ impl Builder<'_, '_> {
         let Some((stem, kind)) = file_symbol_of(ctx) else {
             return Ok(());
         };
-        let qualified = ctx
-            .package
-            .map_or_else(|| stem.clone(), |package| in_package(package, &stem));
+        let in_package_of = |package: Option<&str>| {
+            package.map_or_else(|| stem.clone(), |package| in_package(package, &stem))
+        };
+        let naming = Naming {
+            qualified: (in_package_of(ctx.package), String::new()),
+            check: (in_package_of(ctx.check_package), String::new()),
+        };
         self.push(
-            (qualified, String::new()),
+            naming,
             NewSymbol {
                 kind,
                 name: stem,
@@ -751,23 +783,33 @@ impl Builder<'_, '_> {
             (Some(group), Some(separator)) => [group, separator, own.as_ref()].concat(),
             _ => own.into_owned(),
         };
-        let prefix = self
+        let (prefix, check_prefix) = self
             .stack
             .last()
-            .map_or_else(<&str>::default, |frame| frame.qualified.as_str());
-        let qualified = if prefix.is_empty() {
-            self.ctx
-                .package
-                .map_or_else(|| name.clone(), |package| in_package(package, &name))
-        } else {
-            [prefix, ctx.pack.separator.as_str(), name.as_str()].concat()
+            .map_or_else(<(&str, &str)>::default, |frame| {
+                (frame.qualified.as_str(), frame.check_qualified.as_str())
+            });
+        let member = |prefix: &str, package: Option<&str>| {
+            if prefix.is_empty() {
+                package.map_or_else(|| name.clone(), |package| in_package(package, &name))
+            } else {
+                [prefix, ctx.pack.separator.as_str(), name.as_str()].concat()
+            }
         };
+        let qualified = member(prefix, ctx.package);
+        let check = member(check_prefix, ctx.check_package);
         let parent = self.stack.last().map(|frame| frame.kind);
         let mut new = new_symbol(ctx, declaration, name, parent)?;
         if new.return_type.is_none() && CALLABLE_KINDS.contains(&new.kind) {
             new.return_type = self.declared_result_of(&new.name);
         }
-        self.push((qualified.clone(), qualified), new)
+        self.push(
+            Naming {
+                qualified: (qualified.clone(), qualified),
+                check: (check.clone(), check),
+            },
+            new,
+        )
     }
 
     /// The result type that the type around the method declares for it, if the pack says so away
@@ -814,7 +856,7 @@ impl Builder<'_, '_> {
             only.filter(|_| anywhere)
         });
         let known = found.and_then(|index| Some((index, self.symbols.get(index)?)));
-        let qualified = self.owner_qualified(top, name, known.map(|(_, symbol)| symbol));
+        let (qualified, check_qualified) = self.owner_qualified(top, name, known);
         let (index, id) = known.map_or((top.index, top.id), |(index, symbol)| (index, symbol.id));
         let is_test = known.map_or(top.is_test, |(index, _)| {
             self.symbols.get(index).is_some_and(|symbol| symbol.is_test)
@@ -827,6 +869,7 @@ impl Builder<'_, '_> {
             index,
             id,
             qualified,
+            check_qualified,
         });
         found
     }
@@ -843,22 +886,29 @@ impl Builder<'_, '_> {
 
     /// The prefix of the members of the type `name`: its own qualified name if a symbol of the
     /// file is that type, else the name below the frame `top`.
-    fn owner_qualified(&self, top: &Frame, name: &str, known: Option<&Symbol>) -> String {
+    fn owner_qualified(
+        &self,
+        top: &Frame,
+        name: &str,
+        known: Option<(usize, &Symbol)>,
+    ) -> (String, String) {
+        // Outside any namespace the frame has no prefix: the name stands alone.
+        let below = |prefix: &str| {
+            if prefix.is_empty() {
+                name.to_owned()
+            } else {
+                [prefix, self.ctx.pack.separator.as_str(), name].concat()
+            }
+        };
         known.map_or_else(
-            || {
-                // Outside any namespace the frame has no prefix: the name stands alone.
-                if top.qualified.is_empty() {
-                    name.to_owned()
-                } else {
-                    [
-                        top.qualified.as_str(),
-                        self.ctx.pack.separator.as_str(),
-                        name,
-                    ]
-                    .concat()
-                }
+            || (below(&top.qualified), below(&top.check_qualified)),
+            |(index, symbol)| {
+                let check = self.check_names.get(index).cloned();
+                (
+                    symbol.qualified_name.to_string(),
+                    check.unwrap_or_else(|| symbol.qualified_name.to_string()),
+                )
             },
-            |symbol| symbol.qualified_name.to_string(),
         )
     }
 
@@ -874,23 +924,36 @@ impl Builder<'_, '_> {
     }
 
     /// Adds a symbol with its qualified name and the prefix the names of its children start with.
-    fn push(
-        &mut self,
-        (qualified, prefix): (String, String),
-        new: NewSymbol,
-    ) -> Result<(), ParsingError> {
+    fn push(&mut self, naming: Naming, new: NewSymbol) -> Result<(), ParsingError> {
+        let (qualified, prefix) = naming.qualified;
+        let (check, check_prefix) = naming.check;
         let id = self.ctx.ids.symbol();
         let index = self.symbols.len();
-        let (is_test, is_entry) = self.marks_of(&new);
+        let marks = self.marks_of(&new);
         let frame = Frame {
             name: new.name.clone(),
             kind: new.kind,
-            is_test,
+            is_test: marks.0,
             end: new.range.end,
             index,
             id,
             qualified: prefix,
+            check_qualified: check_prefix,
         };
+        self.check_names.push(check);
+        let (has_body, range, name_start) = (new.has_body, new.range.clone(), new.name_start);
+        self.add_row((id, qualified), marks, new)?;
+        self.open(frame, (has_body, range, name_start));
+        Ok(())
+    }
+
+    /// Adds the row of a symbol as a child of the innermost open frame.
+    fn add_row(
+        &mut self,
+        (id, qualified): (SymbolId, String),
+        (is_test, is_entry): (bool, bool),
+        new: NewSymbol,
+    ) -> Result<(), ParsingError> {
         let (min_arguments, max_arguments, form) = callable_facts(self.ctx, &new);
         self.parents
             .push(self.stack.last().map(|frame| frame.index));
@@ -915,8 +978,6 @@ impl Builder<'_, '_> {
             doc: new.doc,
             origin: SymbolOrigin::Syntax,
         });
-        let (has_body, range, name_start) = (new.has_body, new.range, new.name_start);
-        self.open(frame, (has_body, range, name_start));
         Ok(())
     }
 }
@@ -1019,6 +1080,35 @@ fn type_parameters_of(
 ) -> Option<u16> {
     let rules = ctx.pack.generics.as_ref()?;
     kind.is_type().then(|| rules.declared(declaration.node))?
+}
+
+/// The name of the module of the file and the prefix that the names inside it start with, for a file
+/// in `package` (ADR 0119) or named after `named_by` (ADR 0287).
+fn module_names(
+    ctx: &SymbolContext<'_>,
+    (package, named_by): (Option<&str>, Option<&WorkspaceCrate>),
+) -> (String, String) {
+    let path = Path::new(ctx.path.as_str());
+    if let Some(package) = package {
+        // All files of a package give their module the name of the package (ADR 0119).
+        (package.to_owned(), String::new())
+    } else if ctx.pack.path_names.file_in_names {
+        let module = path
+            .with_extension(NO_EXTENSION)
+            .to_string_lossy()
+            .replace(PATH_SEPARATOR, &ctx.pack.separator);
+        // The module keeps the whole path; what stands inside it starts with the shortened
+        // path (ADR 0052).
+        let prefix = match named_by {
+            Some(package) => package_path(ctx.pack, package, &module),
+            None => shortened_path(ctx.pack, &module),
+        };
+        (module, prefix)
+    } else {
+        // The name of the file is no part of the names inside it (ADR 0036): the module keeps
+        // the path with its extension, which no type can be called.
+        (path.to_string_lossy().into_owned(), String::new())
+    }
 }
 
 /// The path of a file as the names inside it start: the folders that the pack leaves out are gone
