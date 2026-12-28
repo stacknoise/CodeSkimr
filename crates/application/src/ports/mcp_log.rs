@@ -412,6 +412,8 @@ pub trait McpLog: Send + Sync {
 
     /// A limit for a list that asks for every call the log holds now: the number of rows, not the
     /// largest value the setting `mcp_log.keep_count` allows (issue 2167).
+    /// The count and the list are two reads: a call that is written between them is not in the
+    /// list, which is the state of the log a moment earlier.
     ///
     /// # Errors
     /// `STO-601` and the other `STO` codes of the catalog.
