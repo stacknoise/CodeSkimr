@@ -63,11 +63,17 @@ pub(super) fn validate(config: &Config) -> Result<(), ConfigError> {
     check_ui(&config.ui)?;
     check_graph(&config.graph)?;
     positive(keys::EXPORT_MAX_REFERENCES, config.export.max_references)?;
-    positive(keys::COMPARE_MAX_SYMBOLS, config.compare.max_symbols)?;
-    positive(keys::COMPARE_MAX_USAGES, config.compare.max_usages)?;
-    check_compare_lines(config.compare.max_lines)?;
-    check_explain(&config.explain)?;
-    check_metric_thresholds(&config.compare)
+    check_compare(&config.compare)?;
+    check_explain(&config.explain)
+}
+
+/// Every limit of the comparison.
+fn check_compare(compare: &Compare) -> Result<(), ConfigError> {
+    positive(keys::COMPARE_MAX_SYMBOLS, compare.max_symbols)?;
+    positive(keys::COMPARE_MAX_USAGES, compare.max_usages)?;
+    check_compare_lines(compare.max_lines)?;
+    check_metric_thresholds(compare)?;
+    check_base_scan_limits(compare)
 }
 
 /// The limits of the explanation of code must be positive.
@@ -154,6 +160,45 @@ fn check_metric_thresholds(compare: &Compare) -> Result<(), ConfigError> {
         compare.metric_min_instability,
     )?;
     positive(keys::COMPARE_METRIC_LOC_GROWTH, compare.metric_loc_growth)
+}
+
+/// The limits of a base scan (ADR 0305) must be positive: zero would refuse every scan, or for
+/// the number of kept base scans delete the one that was just made.
+fn check_base_scan_limits(compare: &Compare) -> Result<(), ConfigError> {
+    positive(
+        keys::COMPARE_BASE_SCAN_MAX_FILES,
+        compare.base_scan_max_files,
+    )?;
+    positive(
+        keys::COMPARE_BASE_SCAN_MAX_ENTRIES,
+        compare.base_scan_max_entries,
+    )?;
+    positive64(
+        keys::COMPARE_BASE_SCAN_MAX_BYTES,
+        compare.base_scan_max_bytes,
+    )?;
+    positive64(
+        keys::COMPARE_BASE_SCAN_MAX_FILE_BYTES,
+        compare.base_scan_max_file_bytes,
+    )?;
+    positive(
+        keys::COMPARE_BASE_SCAN_MAX_DEPTH,
+        compare.base_scan_max_depth,
+    )?;
+    positive(
+        keys::COMPARE_BASE_SCAN_MAX_SECONDS,
+        compare.base_scan_max_seconds,
+    )?;
+    positive(keys::COMPARE_BASE_SCAN_PER_HOUR, compare.base_scan_per_hour)?;
+    positive(keys::COMPARE_BASE_FETCH_SECONDS, compare.base_fetch_seconds)?;
+    positive64(
+        keys::COMPARE_BASE_FETCH_MAX_BYTES,
+        compare.base_fetch_max_bytes,
+    )?;
+    positive(
+        keys::COMPARE_BASE_SNAPSHOTS_KEPT,
+        compare.base_snapshots_kept,
+    )
 }
 
 fn check_conventions(conventions: &Conventions) -> Result<(), ConfigError> {
@@ -369,6 +414,14 @@ fn fail(key: &'static str, violation: Violation) -> Result<(), ConfigError> {
 }
 
 fn positive(key: &'static str, value: u32) -> Result<(), ConfigError> {
+    if value == 0 {
+        fail(key, Violation::MustBePositive)
+    } else {
+        Ok(())
+    }
+}
+
+fn positive64(key: &'static str, value: u64) -> Result<(), ConfigError> {
     if value == 0 {
         fail(key, Violation::MustBePositive)
     } else {

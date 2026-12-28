@@ -181,12 +181,13 @@ The first scan of a project is full. Later scans are **incremental**: files are 
 ## On the command line
 
 ```
-codeskimr scan <path|git-url> [--branch <name>] [--json] [--watch] [--credential <name>]
+codeskimr scan <path|git-url> [--branch <name>] [--json] [--watch] [--credential <name>] [--base tag:<name>|branch:<name>|commit:<hash>]
 ```
 
 - The argument is an existing folder or a Git address (`https://`, `http://`, `ssh://`, `git://`, `file://` (a local repository), `git@host:org/repo`, or ending in `.git`). A folder is made absolute. `--branch` only applies to Git sources and defaults to `main`.
 - The command registers the source as a project (once) and runs one full scan. The result is a two-line summary, followed by one line for each missing or too old indexer tool and, if you enabled it, one line per language for level 2 ("checked" or "skipped (reason)"). With `--json` it is one JSON line: `{project, snapshot, files, symbols, references, seconds, tools}`.
 - **`--watch`** keeps the command running after the first scan. When files in the folder change, they are collected for a short moment and scanned again incrementally; each re-scan prints one line. Only folders can be watched (`CLI-102` for a Git address). Stop with Ctrl+C. A failed re-scan prints its error and watching goes on.
+- **`--base`** scans an earlier state as the base of a comparison instead of the project: `tag:<name>`, `branch:<name>` or `commit:<hash>` (7 to 40 characters). The state must be in the Git history of the project; a source without Git history or a state the local clone does not have ends with `CMP-405`, a name without a match with `CMP-403`. The scan runs in a work folder in the data folder, which is deleted afterwards, and it is **not** part of the history: last scan, trends, explorer and statistics stay as they are. There is no level 2 and there are no warnings. As many base scans are kept as `compare.base_snapshots_kept` says. A sub project of a folder project cannot be scanned as a base yet. `--base` cannot be combined with `--watch`.
 - **Secrets in a Git address** (user name and password, a token, a query or a fragment) are refused with `PRJ-101`. See [Sources and credentials](sources-and-credentials.md) for the right way (`--credential`).
 
 The bare `codeskimr` starts the server and opens the browser. On Windows and macOS it runs in the system tray: the console window can be closed, and the icon has a right-click menu to open the browser again, show the log (`codeskimr.log` in the data folder) and quit. `codeskimr --console` stays in the window instead; so does Linux.

@@ -224,6 +224,26 @@ pub mod keys {
     pub const EXPLAIN_AI_REVIEW_MAX_OUTPUT_TOKENS: &str = "explain.ai.review_max_output_tokens";
     /// `explain.ai.review_timeout_seconds`
     pub const EXPLAIN_AI_REVIEW_TIMEOUT_SECONDS: &str = "explain.ai.review_timeout_seconds";
+    /// `compare.base_scan_max_files`
+    pub const COMPARE_BASE_SCAN_MAX_FILES: &str = "compare.base_scan_max_files";
+    /// `compare.base_scan_max_entries`
+    pub const COMPARE_BASE_SCAN_MAX_ENTRIES: &str = "compare.base_scan_max_entries";
+    /// `compare.base_scan_max_bytes`
+    pub const COMPARE_BASE_SCAN_MAX_BYTES: &str = "compare.base_scan_max_bytes";
+    /// `compare.base_scan_max_file_bytes`
+    pub const COMPARE_BASE_SCAN_MAX_FILE_BYTES: &str = "compare.base_scan_max_file_bytes";
+    /// `compare.base_scan_max_depth`
+    pub const COMPARE_BASE_SCAN_MAX_DEPTH: &str = "compare.base_scan_max_depth";
+    /// `compare.base_scan_max_seconds`
+    pub const COMPARE_BASE_SCAN_MAX_SECONDS: &str = "compare.base_scan_max_seconds";
+    /// `compare.base_scan_per_hour`
+    pub const COMPARE_BASE_SCAN_PER_HOUR: &str = "compare.base_scan_per_hour";
+    /// `compare.base_fetch_seconds`
+    pub const COMPARE_BASE_FETCH_SECONDS: &str = "compare.base_fetch_seconds";
+    /// `compare.base_fetch_max_bytes`
+    pub const COMPARE_BASE_FETCH_MAX_BYTES: &str = "compare.base_fetch_max_bytes";
+    /// `compare.base_snapshots_kept`
+    pub const COMPARE_BASE_SNAPSHOTS_KEPT: &str = "compare.base_snapshots_kept";
     /// `compare.max_symbols`
     pub const COMPARE_MAX_SYMBOLS: &str = "compare.max_symbols";
     /// `compare.max_usages`
@@ -401,8 +421,22 @@ pub const RETIRED_KEYS: [(&str, &str); 3] = [
 /// Tables inside a table that the project file may not set although the rest of the table is
 /// allowed: `explain.ai` decides whether source text is sent to an AI provider, so a scanned
 /// repository must not switch it on or choose where the text goes (ADR 0187). The flow diagram
-/// (`explain.flow`) stays open.
-pub const UNTRUSTED_PROJECT_SUBTABLES: [(&str, &str); 1] = [("explain", "ai")];
+/// (`explain.flow`) stays open. The limits of a base scan (`compare.base_*`, ADR 0305) are
+/// single keys of this kind: a scanned repository must not lift what the machine spends on
+/// writing a foreign tree, so they are dropped from the project file like a table.
+pub const UNTRUSTED_PROJECT_SUBTABLES: &[(&str, &str)] = &[
+    ("explain", "ai"),
+    ("compare", "base_scan_max_files"),
+    ("compare", "base_scan_max_entries"),
+    ("compare", "base_scan_max_bytes"),
+    ("compare", "base_scan_max_file_bytes"),
+    ("compare", "base_scan_max_depth"),
+    ("compare", "base_scan_max_seconds"),
+    ("compare", "base_scan_per_hour"),
+    ("compare", "base_fetch_seconds"),
+    ("compare", "base_fetch_max_bytes"),
+    ("compare", "base_snapshots_kept"),
+];
 
 /// URL schemes that run script or open local files in a browser. They are refused in
 /// `editor.allowed_schemes` in every layer (ADR 0030).

@@ -615,7 +615,10 @@ fn run_scan(
         watch::run(&session, &locations.data_dir, &mut show)?;
         return Ok(Outcome::Done);
     }
-    let summary = scan::run(spec, &invocation.global, locations, &os_secrets())?;
+    let summary = match &args.base {
+        Some(base) => scan::run_base(spec, &invocation.global, locations, &os_secrets(), base)?,
+        None => scan::run(spec, &invocation.global, locations, &os_secrets())?,
+    };
     write_out(&summary_text(&summary, args.json, messages, language)?);
     Ok(Outcome::Done)
 }

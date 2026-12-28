@@ -63,6 +63,9 @@ pub struct ScanArgs {
     pub credential: Option<String>,
     /// Display name of the project; it also renames a project that is registered already.
     pub name: Option<String>,
+    /// Scan this state (a tag, a branch or a commit of the clone) as the base of a comparison
+    /// instead of the project itself (ADR 0305).
+    pub base: Option<Box<BaseArg>>,
 }
 
 /// Arguments of `codeskimr scope`: show the scope of a project, or change it first (ADR 0102).

@@ -115,8 +115,10 @@ impl Session {
     /// of the check never fails the scan: it is logged and the summary says nothing was checked.
     /// An incremental scan does not check (the tools do not change when a file is saved, and
     /// watch mode times the rescan, blueprint 16.1), the stored report of the last full scan stays.
-    fn check_tools(&self, mode: ScanMode) -> ToolsView {
-        if mode == ScanMode::Incremental {
+    fn check_tools(&self, mode: ScanMode, base: bool) -> ToolsView {
+        // A base scan checks nothing and stores no report: the report shows the project, not the
+        // state of an earlier commit (ADR 0305).
+        if mode == ScanMode::Incremental || base {
             return ToolsView::unchecked();
         }
         match self.tools.check(self.project.id) {
@@ -482,6 +484,7 @@ impl Session {
         let loading_before = self.analyzer.pack_load_time();
         let cpu_start = process_cpu_time();
         let mode = job.mode();
+        let base = job.base().is_some();
         match self.scanner.run(&self.principal, job) {
             JobResult::Finished(job) => {
                 let snapshot = job.snapshot();
@@ -500,7 +503,7 @@ impl Session {
                     level2: self.level2_lines(job.level2()),
                     warnings: job.warnings().iter().map(warning_line).collect(),
                     left_out: left_out_view(job.paths_report()),
-                    tools: self.check_tools(mode),
+                    tools: self.check_tools(mode, base),
                 };
                 Ok(Ran {
                     summary,
@@ -941,6 +944,14 @@ mod load_time_tests {
         assert!(without_loading(second, second * 2).abs() < f64::EPSILON);
     }
 }
+
+#[path = "scan_base.rs"]
+mod base;
+pub(crate) use base::run_base;
+
+#[cfg(test)]
+#[path = "scan_base_tests.rs"]
+mod base_tests;
 
 #[cfg(test)]
 #[path = "scan_hold_tests.rs"]

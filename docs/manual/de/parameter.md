@@ -302,6 +302,16 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 
 | Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in (nur Abweichungen) |
 | --- | --- | --- | --- | --- |
+| `compare.base_fetch_max_bytes` | Höchstmenge in Byte, die das Holen einer Basis vom Server laden darf. | ganze Zahl | `536870912` | nicht in der Projektdatei |
+| `compare.base_fetch_seconds` | Höchstdauer in Sekunden, um eine Basis vom Server zu holen, wenn die lokale Kopie sie noch nicht hat. | ganze Zahl | `120` | nicht in der Projektdatei |
+| `compare.base_scan_max_bytes` | Höchstgröße des ganzen Baums einer Basis in Byte. Vor dem Schreiben muss mindestens das Doppelte davon auf dem Datenträger frei sein. | ganze Zahl | `2147483648` | nicht in der Projektdatei |
+| `compare.base_scan_max_depth` | Größte Ordnertiefe im Baum einer Basis. | ganze Zahl | `64` | nicht in der Projektdatei |
+| `compare.base_scan_max_entries` | Höchstzahl der Einträge (Dateien und Ordner) im Baum einer Basis, die gelesen werden, bevor er in den Arbeitsordner geschrieben wird. Ein größerer Baum stoppt den Scan der Basis. | ganze Zahl | `400000` | nicht in der Projektdatei |
+| `compare.base_scan_max_file_bytes` | Höchstgröße einer einzelnen Datei einer Basis in Byte. Eine größere Datei stoppt den Scan der Basis. | ganze Zahl | `52428800` | nicht in der Projektdatei |
+| `compare.base_scan_max_files` | Höchstzahl der Dateien im Baum eines alten Stands (Basis), der für einen Vergleich gescannt wird. Ein größerer Baum stoppt den Scan der Basis. | ganze Zahl | `200000` | nicht in der Projektdatei |
+| `compare.base_scan_max_seconds` | Höchstdauer in Sekunden für das Schreiben des Baums einer Basis. | ganze Zahl | `300` | nicht in der Projektdatei |
+| `compare.base_scan_per_hour` | Wie viele Scans einer Basis je Projekt und Stunde starten dürfen. | ganze Zahl | `6` | nicht in der Projektdatei |
+| `compare.base_snapshots_kept` | Wie viele Snapshots gescannter Basen ein Projekt behält, mindestens 1. Ein weiterer ersetzt den ältesten. | ganze Zahl | `3` | nicht in der Projektdatei |
 | `compare.max_lines` | Höchstzahl der Zeilen je Seite, bis zu der der Vergleich zweier Symbole die Zeilen einzeln vergleicht und die Unterschiede markiert. Eine längere Seite wird ohne Markierung gezeigt. | ganze Zahl, höchstens 10000 | `2000` | – |
 | `compare.max_symbols` | Höchstzahl der Symbole, die eine Liste eines Vergleichs (neu, entfernt, geändert, verschoben) enthält. Die Summen werden weiter gezählt. | ganze Zahl | `200` | – |
 | `compare.max_usages` | Höchstzahl der aufgelisteten Verwendungen je Symbol, dessen Verwendungen eine Änderung brechen kann. Die Gesamtzahl wird weiter gezählt. | ganze Zahl | `50` | – |

@@ -7,6 +7,7 @@
 //! between is reported as `CMP-201` and never as a half answer.
 
 pub mod base;
+pub mod base_request;
 mod breakers;
 mod combine;
 mod complexity;
@@ -41,6 +42,7 @@ use crate::ports::{
 };
 use crate::ports::{FindingPlace, NewFindings};
 pub use base::{BaseAnswer, BaseKind, resolve_base};
+pub use base_request::BaseRequest;
 pub use metrics::{MetricComparison, MetricRules, MetricSorts, MetricsRequest};
 pub use metrics_wire::{
     MetricChangeOut, MetricsAnswer, MetricsInput, MetricsWanted, MoveOut, metrics_request,

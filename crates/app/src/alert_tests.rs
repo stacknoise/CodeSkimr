@@ -41,6 +41,7 @@ fn write(folder: &Path, path: &str, text: &str) {
 
 pub(crate) fn session(folder: &Path, locations: &Locations) -> Session {
     let args = ScanArgs {
+        base: None,
         source: folder.to_string_lossy().into_owned(),
         branch: None,
         credential: None,

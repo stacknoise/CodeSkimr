@@ -413,3 +413,23 @@ metric_min_mi = 5
 metric_min_ce = 2
 metric_min_instability = 100
 metric_loc_growth = 20
+# Most files of the tree of a base commit that is written into the work folder (ADR 0305). A larger tree stops the base scan with CMP-405.
+base_scan_max_files = 200000
+# Most entries (files and folders) of the tree of a base commit that are read before it is written (ADR 0305); a larger tree stops the base scan with CMP-405.
+base_scan_max_entries = 400000
+# Most bytes of the whole tree of a base commit (ADR 0305). The free disk space must be at least twice this value before anything is written.
+base_scan_max_bytes = 2147483648
+# Most bytes of one file of a base commit (ADR 0305); a larger file stops the base scan with CMP-405.
+base_scan_max_file_bytes = 52428800
+# Deepest folder level of the tree of a base commit (ADR 0305).
+base_scan_max_depth = 64
+# Most seconds the tree of a base commit may take to be written (ADR 0305).
+base_scan_max_seconds = 300
+# How many base scans may start per project and hour (ADR 0305).
+base_scan_per_hour = 6
+# Most seconds the fetch of a base commit that the clone does not have may take (ADR 0305).
+base_fetch_seconds = 120
+# Most bytes the fetch of a base commit may load (ADR 0305).
+base_fetch_max_bytes = 536870912
+# How many snapshots of base scans a project keeps; at least 1 (ADR 0305).
+base_snapshots_kept = 3

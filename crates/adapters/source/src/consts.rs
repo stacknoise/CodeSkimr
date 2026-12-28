@@ -468,3 +468,7 @@ pub const BASE_FILE_MODE: u32 = 0o600;
 pub const BASE_PLACE_NAMES: &[&str] = &[".", ".."];
 /// Windows ignores these at the end of a name, so a name that ends with one is not written.
 pub const BASE_TRAILING_CHARS: &[char] = &['.', ' '];
+/// The place of the tags in the reference names of a clone.
+pub const BASE_TAG_PREFIX: &str = "refs/tags/";
+/// The places a branch is looked up, in this order: the clone's own, then the remote's.
+pub const BASE_BRANCH_PREFIXES: &[&str] = &["refs/heads/", "refs/remotes/origin/"];

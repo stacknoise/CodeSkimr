@@ -128,7 +128,7 @@ fn trusted_table(layer: &ConfigLayer, merged: &Table) -> Table {
         for name in consts::UNTRUSTED_PROJECT_TABLES {
             table.remove(name);
         }
-        for (outer, inner) in consts::UNTRUSTED_PROJECT_SUBTABLES {
+        for &(outer, inner) in consts::UNTRUSTED_PROJECT_SUBTABLES {
             if let Some(Value::Table(outer)) = table.get_mut(outer) {
                 outer.remove(inner);
             }

@@ -756,6 +756,44 @@ fn the_metric_thresholds_must_be_positive_and_have_defaults() {
     assert_eq!(compare.metric_min_ce, 2);
     assert_eq!(compare.metric_min_instability, 100);
     assert_eq!(compare.metric_loc_growth, 20);
+    assert_eq!(compare.base_scan_per_hour, 6);
+    assert_eq!(compare.base_snapshots_kept, 3);
+}
+
+#[test]
+fn the_limits_of_a_base_scan_must_be_positive() {
+    assert_rejected(&[
+        (
+            "[compare]\nbase_scan_max_files = 0\n",
+            "compare.base_scan_max_files",
+            Violation::MustBePositive,
+        ),
+        (
+            "[compare]\nbase_scan_max_bytes = 0\n",
+            "compare.base_scan_max_bytes",
+            Violation::MustBePositive,
+        ),
+        (
+            "[compare]\nbase_scan_max_seconds = 0\n",
+            "compare.base_scan_max_seconds",
+            Violation::MustBePositive,
+        ),
+        (
+            "[compare]\nbase_scan_per_hour = 0\n",
+            "compare.base_scan_per_hour",
+            Violation::MustBePositive,
+        ),
+        (
+            "[compare]\nbase_fetch_max_bytes = 0\n",
+            "compare.base_fetch_max_bytes",
+            Violation::MustBePositive,
+        ),
+        (
+            "[compare]\nbase_snapshots_kept = 0\n",
+            "compare.base_snapshots_kept",
+            Violation::MustBePositive,
+        ),
+    ]);
 }
 
 #[test]
@@ -890,6 +928,39 @@ fn the_project_file_may_lower_the_scan_limits_but_not_raise_them() {
     let scan = Config::resolve(&[raised]).expect("valid").scan;
     assert_eq!(scan.max_source_mb, defaults.max_source_mb);
     assert_eq!(scan.parse_timeout_ms, defaults.parse_timeout_ms);
+}
+
+#[test]
+fn the_project_file_can_neither_raise_nor_lower_the_limits_of_a_base_scan() {
+    let defaults = Config::defaults().expect("defaults").compare;
+    let text = "[compare]\nbase_scan_max_files = 1\nbase_scan_max_entries = 1\n\
+        base_scan_max_bytes = 1\nbase_scan_max_file_bytes = 1\nbase_scan_max_depth = 1\n\
+        base_scan_max_seconds = 1\nbase_scan_per_hour = 999999\nbase_fetch_seconds = 999999\n\
+        base_fetch_max_bytes = 999999999999\nbase_snapshots_kept = 999999\nmax_symbols = 7\n";
+    let compare = Config::resolve(&[project(text)]).expect("valid").compare;
+    assert_eq!(compare.base_scan_max_files, defaults.base_scan_max_files);
+    assert_eq!(
+        compare.base_scan_max_entries,
+        defaults.base_scan_max_entries
+    );
+    assert_eq!(compare.base_scan_max_bytes, defaults.base_scan_max_bytes);
+    assert_eq!(
+        compare.base_scan_max_file_bytes,
+        defaults.base_scan_max_file_bytes
+    );
+    assert_eq!(compare.base_scan_max_depth, defaults.base_scan_max_depth);
+    assert_eq!(
+        compare.base_scan_max_seconds,
+        defaults.base_scan_max_seconds
+    );
+    assert_eq!(compare.base_scan_per_hour, defaults.base_scan_per_hour);
+    assert_eq!(compare.base_fetch_seconds, defaults.base_fetch_seconds);
+    assert_eq!(compare.base_fetch_max_bytes, defaults.base_fetch_max_bytes);
+    assert_eq!(compare.base_snapshots_kept, defaults.base_snapshots_kept);
+    assert_eq!(
+        compare.max_symbols, 7,
+        "the other settings of the table still count"
+    );
 }
 
 #[test]

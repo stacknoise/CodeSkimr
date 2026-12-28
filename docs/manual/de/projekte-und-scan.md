@@ -181,12 +181,13 @@ Der erste Scan eines Projekts ist vollständig. Spätere Scans sind **inkremente
 ## Auf der Kommandozeile
 
 ```
-codeskimr scan <Pfad|Git-Adresse> [--branch <Name>] [--json] [--watch] [--credential <Name>]
+codeskimr scan <Pfad|Git-Adresse> [--branch <Name>] [--json] [--watch] [--credential <Name>] [--base tag:<Name>|branch:<Name>|commit:<Hash>]
 ```
 
 - Das Argument ist ein vorhandener Ordner oder eine Git-Adresse (`https://`, `http://`, `ssh://`, `git://`, `file://` (ein lokales Repository), `git@host:org/repo` oder mit der Endung `.git`). Ein Ordner wird absolut gemacht. `--branch` gilt nur für Git-Quellen und ist `main`, wenn nichts angegeben ist.
 - Der Befehl trägt die Quelle (einmalig) als Projekt ein und führt einen vollständigen Scan aus. Ergebnis ist eine Zusammenfassung in zwei Zeilen, danach eine Zeile je fehlendem oder zu altem Indexer-Werkzeug und, falls Sie es eingeschaltet haben, eine Zeile je Sprache für Ebene 2 („geprüft“ oder „übersprungen (Grund)“). Mit `--json` ist es eine JSON-Zeile: `{project, snapshot, files, symbols, references, seconds, tools}`.
 - **`--watch`** lässt den Befehl nach dem ersten Scan weiterlaufen. Ändern sich Dateien im Ordner, werden sie einen kurzen Moment gesammelt und inkrementell neu gescannt; jeder Neuscan gibt eine Zeile aus. Nur Ordner lassen sich beobachten (`CLI-102` bei einer Git-Adresse). Beenden mit Strg+C. Ein fehlgeschlagener Neuscan gibt seinen Fehler aus, das Beobachten geht weiter.
+- **`--base`** scannt statt des Projekts einen früheren Stand als Basis für einen Vergleich: `tag:<Name>`, `branch:<Name>` oder `commit:<Hash>` (7 bis 40 Zeichen). Der Stand muss im Git-Verlauf des Projekts liegen; eine Quelle ohne Git-Verlauf oder ein Stand, den der lokale Klon nicht hat, endet mit `CMP-405`, ein Name ohne Treffer mit `CMP-403`. Der Scan läuft in einem Arbeitsordner im Datenordner, der danach wieder gelöscht wird, und landet **nicht** im Verlauf: Letzter Scan, Trends, Explorer und Statistik bleiben unverändert. Es gibt keine Ebene 2 und keine Warnungen. Aufbewahrt werden so viele Basis-Scans, wie `compare.base_snapshots_kept` sagt. Ein Unterprojekt eines Ordner-Projekts lässt sich noch nicht als Basis scannen. Mit `--watch` ist `--base` nicht kombinierbar.
 - **Geheimnisse in einer Git-Adresse** (Benutzername und Passwort, ein Token, eine Query oder ein Fragment) werden mit `PRJ-101` abgelehnt. Den richtigen Weg zeigt [Quellen und Zugangsdaten](quellen-und-zugangsdaten.md) (`--credential`).
 
 Das bloße `codeskimr` startet den Server und öffnet den Browser. Unter Windows und macOS läuft es im Infobereich (Tray): Das Konsolenfenster lässt sich schließen, und das Symbol hat ein Rechtsklick-Menü, um den Browser erneut zu öffnen, das Log zu zeigen (`codeskimr.log` im Datenordner) und das Programm zu beenden. `codeskimr --console` bleibt im Fenster; unter Linux ist es ebenso.

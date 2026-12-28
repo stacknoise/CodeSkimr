@@ -742,6 +742,26 @@ pub struct Compare {
     pub metric_min_instability: u32,
     /// Growth in lines from which an object is marked as grown a lot; lines are never worse alone.
     pub metric_loc_growth: u32,
+    /// Most files of the tree of a base commit that is written into the work folder (ADR 0305). A larger tree stops the base scan with CMP-405.
+    pub base_scan_max_files: u32,
+    /// Most entries (files and folders) of the tree of a base commit that are read before it is written (ADR 0305); a larger tree stops the base scan with CMP-405.
+    pub base_scan_max_entries: u32,
+    /// Most bytes of the whole tree of a base commit (ADR 0305). The free disk space must be at least twice this value before anything is written.
+    pub base_scan_max_bytes: u64,
+    /// Most bytes of one file of a base commit (ADR 0305); a larger file stops the base scan with CMP-405.
+    pub base_scan_max_file_bytes: u64,
+    /// Deepest folder level of the tree of a base commit (ADR 0305).
+    pub base_scan_max_depth: u32,
+    /// Most seconds the tree of a base commit may take to be written (ADR 0305).
+    pub base_scan_max_seconds: u32,
+    /// How many base scans may start per project and hour (ADR 0305).
+    pub base_scan_per_hour: u32,
+    /// Most seconds the fetch of a base commit that the clone does not have may take (ADR 0305).
+    pub base_fetch_seconds: u32,
+    /// Most bytes the fetch of a base commit may load (ADR 0305).
+    pub base_fetch_max_bytes: u64,
+    /// How many snapshots of base scans a project keeps; at least 1 (ADR 0305).
+    pub base_snapshots_kept: u32,
 }
 
 /// The picture of the dependency map (blueprint 15, screen 3), in layout units.
