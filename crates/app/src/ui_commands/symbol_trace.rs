@@ -8,7 +8,7 @@
 use std::sync::Arc;
 
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::CodeIndex;
+use codeskimr_application::ports::{CodeIndex, ProjectRepository};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_application::stack_trace::TRACE_BUDGET;
 use codeskimr_application::stack_trace_report::{TraceReport, trace_report};
@@ -89,7 +89,9 @@ impl SymbolTrace {
     /// The answer of the command.
     pub(super) fn answer(&self, input: &TraceInput) -> Result<TraceReport, CodedError> {
         let language = language_of(input.language.as_deref())?;
-        let snapshot = self.snapshot_of(ProjectId::new(input.project), input.snapshot)?;
+        let project = ProjectId::new(input.project);
+        self.store.project(project)?;
+        let snapshot = self.snapshot_of(project, input.snapshot)?;
         trace_report(
             self.store.as_ref(),
             snapshot,

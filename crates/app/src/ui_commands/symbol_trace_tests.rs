@@ -1,5 +1,6 @@
 //! The mapping of a stack trace (ADR 0311), through the path the server takes.
 
+use codeskimr_domain::MAX_TRACE_BYTES;
 use serde_json::json;
 
 use super::symbol_trace::TraceInput;
@@ -54,6 +55,31 @@ fn a_snapshot_that_is_none_of_the_project_is_refused() {
         )
         .unwrap_err();
     assert_eq!(refused, "MCP-101");
+}
+
+#[test]
+fn an_unknown_project_is_refused() {
+    let fixture = Fixture::new();
+    let refused = fixture
+        .call(
+            "symbols.trace",
+            json!({ "project": 987_654_u64, "text": TRACE }),
+        )
+        .unwrap_err();
+    assert_eq!(refused, "PRJ-201");
+}
+
+#[test]
+fn a_text_over_the_limit_is_cut_and_says_so() {
+    let fixture = Fixture::new();
+    let project = added(&fixture);
+    let filler = "x".repeat(MAX_TRACE_BYTES);
+    let text = format!("{TRACE}{filler}\n   at Demo.Calculator.Add(Int32 a, Int32 b)\n");
+    let shown = fixture
+        .call("symbols.trace", json!({ "project": project, "text": text }))
+        .unwrap();
+    assert_eq!(shown["cut"], true);
+    assert_eq!(shown["frames"][0]["status"], "sure");
 }
 
 #[test]
