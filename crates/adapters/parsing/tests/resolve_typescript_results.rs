@@ -53,5 +53,8 @@ mod bare_names {
         let lines = |name| super::resolving::usage_lines(&found, &facts, name);
         assert_eq!(lines("bare_names.Cell.id"), [11, 15]);
         assert_eq!(lines("bare_names.Cell.size"), [11]);
+        // An enum member in an initializer and a namespace sibling inside a function stay found.
+        assert_eq!(lines("bare_names.Flag.A"), [20]);
+        assert_eq!(lines("bare_names.Shelf.slot"), [26]);
     }
 }

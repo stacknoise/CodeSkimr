@@ -15,3 +15,15 @@ function build(id: string): Cell {
 function read(cell: Cell): string {
   return cell.id;
 }
+
+enum Flag {
+  A = 1,
+  B = A | 2,
+}
+
+namespace Shelf {
+  export const slot = 1;
+  export function peek(): number {
+    return slot;
+  }
+}
