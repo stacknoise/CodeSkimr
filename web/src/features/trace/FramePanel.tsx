@@ -1,6 +1,7 @@
 import { For, Match, Show, Switch } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { LINE_END } from "../../shared/code/consts";
 import syntax from "../../shared/code/Syntax.module.css";
 import { cx } from "../../shared/ui/cx";
 import { Button } from "../../shared/ui/Button";
@@ -24,7 +25,7 @@ import styles from "./TraceScreen.module.css";
 function rowsOf(source: SourceInfo): Segment[][] {
   const rows: Segment[][] = [[]];
   for (const piece of segments(source.lines, source.spans ?? [], source.tokens ?? [])) {
-    const parts = piece.text.split("\n");
+    const parts = piece.text.split(LINE_END);
     parts.forEach((part, at) => {
       if (at > 0) {
         rows.push([]);
