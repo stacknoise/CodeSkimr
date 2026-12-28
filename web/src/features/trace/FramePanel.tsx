@@ -10,10 +10,14 @@ import { ExplorerLink } from "../explorer/ExplorerLink";
 import { segments, type Segment } from "../explorer/segments";
 import type { SourceInfo } from "../explorer/types";
 import { BASIS_TEXT, STATUS } from "./consts";
-import { markedLine, symbolOf } from "./frames";
+import { Facts } from "./Facts";
+import { callerOf, markedLine, symbolOf } from "./frames";
 import {
+  callerChoice,
   chooseCandidate,
   chosenCandidate,
+  showInput,
+  traceReport,
   readingSource,
   traceSource,
   traceSourceFailed,
@@ -79,6 +83,13 @@ function Candidates(props: { project: number; frame: TraceFrame }) {
           {(candidate) => (
             <li class={cx(styles.candidate, chosenCandidate() === candidate.id && styles.on)}>
               <span class={styles.candidateName}>{candidate.name}</span>
+              <Show when={callerChoice() === candidate.id}>
+                <span class={styles.note}>
+                  {t(I18N_KEYS.TRACE_CALLED_BY, {
+                    caller: callerOf(traceReport()?.frames ?? [], props.frame)?.name ?? "",
+                  })}
+                </span>
+              </Show>
               <Button small onClick={() => chooseCandidate(props.project, candidate.id)}>
                 {t(I18N_KEYS.TRACE_CHOOSE_PICK)}
               </Button>
@@ -112,6 +123,11 @@ function Basis(props: { frame: TraceFrame }) {
       <Show when={text()}>{(key) => <p class={styles.note}>{t(key())}</p>}</Show>
       <Show when={props.frame.line !== null && !props.frame.line_in_symbol && props.frame.symbol}>
         <p class={styles.note}>{t(I18N_KEYS.TRACE_LINE_MOVED, { line: props.frame.line ?? "" })}</p>
+        <div>
+          <Button small onClick={showInput}>
+            {t(I18N_KEYS.TRACE_OTHER_VERSION)}
+          </Button>
+        </div>
       </Show>
       <Show when={props.frame.line === null && props.frame.symbol !== null}>
         <p class={styles.note}>{t(I18N_KEYS.TRACE_LINE_UNKNOWN)}</p>
@@ -209,6 +225,7 @@ export function FramePanel(props: { project: number; frame: TraceFrame; total: n
             <Choice project={props.project} frame={props.frame} />
             <Basis frame={props.frame} />
             <Source frame={props.frame} />
+            <Facts />
           </>
         )}
       </Show>

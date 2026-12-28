@@ -50,3 +50,31 @@ trace-source-loading = Code wird gelesen
 trace-hint = Mit den Pfeiltasten wechselst du den Frame.
 trace-frames-list = Frames des Stacktrace
 trace-marked-line = Zeile des Fehlers
+
+trace-fact-layer = Schicht
+trace-fact-callers = Aufgerufen von
+trace-fact-no-callers = kein Aufrufer im Scan
+trace-fact-more-callers = { $count ->
+    [one] { " " }und eine weitere Stelle
+   *[other] { " " }und { $count } weitere Stellen
+}
+trace-fact-tests = Tests
+trace-fact-no-tests = kein Test erreicht es
+trace-fact-tests-count = { $count ->
+    [one] von einem Test erreicht
+   *[other] von { $count } Tests erreicht
+}
+trace-fact-changed = Zuletzt geändert
+trace-fact-by = { " " }von { $who }
+trace-called-by = wird von { $caller } aufgerufen, also vermutlich dieses
+trace-other-version = Anderen Stand wählen
+trace-view-label = Ansicht
+trace-view-list = Liste
+trace-view-diagram = Diagramm
+trace-diagram-label = Der Weg des Fehlers nach Schicht
+trace-diagram-layers = Schichten: { $layers }
+trace-diagram-line = Zeile { $line }
+trace-diagram-note = Die Zahlen sind die Reihenfolge der Aufrufe, wie in der Liste. Rot: Woher der Fehler im Projekt kommt. Grau: Code außerhalb des Projekts oder nicht im Scan.
+trace-column-none = Ohne Schicht
+trace-column-outside = Framework
+trace-column-missing = Nicht im Scan

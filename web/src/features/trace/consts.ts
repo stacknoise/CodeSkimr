@@ -7,6 +7,11 @@ export const COMMAND = {
   trace: "symbols.trace",
   source: "explorer.source",
   snapshots: "snapshots.list",
+  usages: "usages.query",
+  tests: "tests.for_symbol",
+  history: "git_history.symbols",
+  blame: "git_history.blame",
+  symbol: "explorer.symbol",
 } as const;
 
 /** What the report says about a frame (crates/application/src/stack_trace_report.rs). */
@@ -53,3 +58,25 @@ export const MILLISECONDS = 1000;
 
 /** The marker of the number of a line that is not in the declaration. */
 export const NO_LINE = null;
+
+/** The fewest symbols that make a choice. */
+export const MIN_CANDIDATES = 2;
+
+/** The status of a settled call that came to a value. */
+export const SETTLED_OK = "fulfilled";
+
+/** The views of the result: the list (mock 155a) and the diagram by layer (mock 155b). */
+export const VIEW = { list: "list", diagram: "diagram" } as const;
+export type TraceView = (typeof VIEW)[keyof typeof VIEW];
+
+/** How many frames of the way get a layer read for the diagram; a trace holds up to 200. */
+export const DIAGRAM_FRAME_LIMIT = 40;
+
+/** The key of the column for frames that no layer owns, and for those outside the project. */
+export const COLUMN = { none: "none", outside: "outside", missing: "missing" } as const;
+
+/** The rows above the steps of the diagram: the headings of the columns (the grid counts from 1). */
+export const HEADING_ROWS = 2;
+
+/** Between the layers the way crosses. */
+export const LAYER_ARROW = " → ";
