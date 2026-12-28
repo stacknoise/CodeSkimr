@@ -232,7 +232,7 @@ pub trait FileAnalyzer: Send + Sync {
     }
 
     /// Whether a member of a receiver of unknown type is looked for among the symbols that its file
-    /// reaches first (`reached_members` of the pack, ADR 0309). The default says no.
+    /// reaches first (`member_lookup` of the pack, ADR 0309). The default says no.
     fn members_by_reach(&self, _language: &LanguageId) -> bool {
         false
     }
