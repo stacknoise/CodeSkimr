@@ -1,6 +1,6 @@
 # 0311 – A pasted stack trace is mapped to symbols of a snapshot, without running anything
 
-Status: proposed (the product owner chose to build it before 2.0 on 2026-12-28, decision card; the proposal follows the concept `stacktrace-konzept` and the measurement of 2026-12-28)
+Status: accepted by the product owner on 2026-12-28 (decision card; he chose to build it before 2.0 on the same day; the proposal follows the concept `stacktrace-konzept` and the measurement of 2026-12-28)
 
 ## Context
 
