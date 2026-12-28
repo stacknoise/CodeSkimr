@@ -79,12 +79,12 @@ Cost of the other reasons of the level of attention (ADR 0291, issue #2260), mea
 
 | Signal | Read | Time |
 | --- | --- | --- |
-| `untested`, symbols no test reaches | `unreached_ids`, one pass | 12.4 s the first time (counts the reach once), 3.9 s after, 540,000 ids |
+| `untested`, symbols no test reaches | `unreached_ids`, one pass | 0.33 s at 60,000 symbols; at 600,000: 12.4 s the first time (counts the reach once), 3.9 s after, 540,000 ids (one symbol in ten is a class, which is no callable) |
 | `untested`, the paged read of the first version | 5,000 rows a page, every page runs the list, the sums and the count over the snapshot again | quadratic: 0.5 s at 20,000 symbols, 4.4 s at 60,000, not finished after 22 minutes at 600,000 |
 | `complexity` | `metric_facts` of base and target, once per pair | 2.7 s per snapshot, 5.4 s for a pair |
 | `hotspot`, `new_finding` | stored per snapshot, read once per newest snapshot and pair | not measured, small tables |
 
-The paged read was replaced by `unreached_ids`, one pass without the sums, which is 14 times faster at 60,000 symbols.
+The paged read was replaced by `unreached_ids`, one pass without the sums, which is 13 times faster at 60,000 symbols (0.33 s against 4.4 s).
 
 ## Scan comparison benchmark
 
