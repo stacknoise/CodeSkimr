@@ -227,6 +227,13 @@ mod cases {
         assert_eq!(decorators_in("csharp", &symbols, &references), 0);
     }
 
+    #[test]
+    fn a_property_is_kept_in_csharp_only() {
+        // The parameters of a Java record are its properties and made a tree node a decorator.
+        let (symbols, references) = member_facts(SymbolKind::Property);
+        assert_eq!(decorators_in("java", &symbols, &references), 0);
+    }
+
     /// `LetterComposite` with two variants and a field of its own type (the list of its children):
     /// the use of the type stands at the class itself (Java) or at a field. `at_method` moves it to
     /// a method, as a method that takes its own type would.
