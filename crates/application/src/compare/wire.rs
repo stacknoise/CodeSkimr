@@ -125,7 +125,7 @@ impl ScanListAnswer {
     pub fn new(history: &[ScanEntry], recent: u32) -> Self {
         let shown = usize::try_from(recent).unwrap_or(usize::MAX);
         // Base scans are listed with their mark but do not count into the window of `recent`.
-        let mut counted = 0_usize;
+        let mut counted = usize::default();
         let scans: Vec<ScanOut> = history
             .iter()
             .take_while(|entry| {
