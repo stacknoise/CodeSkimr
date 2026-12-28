@@ -373,6 +373,14 @@ fn expire(conn: &Connection, project: i64, keep: u32) -> StorageResult<()> {
     Ok(())
 }
 
+/// Hides all but the newest `keep` base snapshots of the project (ADR 0305); the history stays as
+/// it is. `sweep_expired` deletes their rows afterwards.
+pub(crate) fn expire_base(conn: &Connection, project: i64, keep: u32) -> StorageResult<()> {
+    conn.execute(sql::BASE_SNAPSHOTS_EXPIRE, params![project, keep])?;
+    conn.execute(sql::SCAN_LOG_OF_EXPIRED_DELETE, params![project])?;
+    Ok(())
+}
+
 /// Hides the chosen snapshots of the project, but never the newest one; returns how many it hid.
 /// `sweep_expired` deletes their rows afterwards (ADR 0272).
 pub(crate) fn expire_chosen(conn: &Connection, project: i64, ids: &[i64]) -> StorageResult<usize> {

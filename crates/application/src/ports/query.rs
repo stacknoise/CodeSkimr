@@ -105,6 +105,8 @@ pub struct ScanEntry {
     pub refs: ScanRefs,
     /// The name of the snapshot if it is a release (ADR 0290).
     pub release: Option<String>,
+    /// The snapshot is the base of a comparison and no part of the history (ADR 0305).
+    pub base_scan: bool,
     /// Full or incremental.
     pub mode: ScanMode,
     /// Number of files of the snapshot.

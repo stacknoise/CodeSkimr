@@ -47,6 +47,7 @@ mod tests {
             commit: None,
             refs: ScanRefs::default(),
             release: None,
+            base_scan: false,
             mode: ScanMode::Full,
             files: 1,
             symbols: 1,

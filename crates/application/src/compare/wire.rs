@@ -58,6 +58,10 @@ pub struct ScanOut {
     pub steps: Vec<StepOut>,
     /// Whether this scan wrote the snapshot (`true`) or confirmed it (`false`).
     pub wrote: bool,
+    /// Whether the snapshot is only the base of a comparison and no part of the history (ADR 0305);
+    /// left out when it is not.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub base_scan: bool,
 }
 
 /// The time one step of writing a snapshot took.
@@ -94,6 +98,7 @@ impl From<&ScanEntry> for ScanOut {
             origin: entry.origin.map(ScanOrigin::label),
             steps: entry.steps.iter().map(StepOut::from).collect(),
             wrote: entry.wrote,
+            base_scan: entry.base_scan,
         }
     }
 }

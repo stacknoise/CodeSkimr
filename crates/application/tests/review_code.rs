@@ -36,6 +36,7 @@ mod tests {
             commit: commit.map(|text| CommitHash::new(text.clone()).unwrap()),
             refs: ScanRefs::default(),
             release: None,
+            base_scan: false,
             mode: ScanMode::Full,
             files: 1,
             symbols: 1,

@@ -168,6 +168,7 @@ pub(crate) fn history(conn: &Connection, project: ProjectId) -> StorageResult<Ve
             labels: (cols.take()?, cols.take()?),
             origin: cols.take()?,
             release: cols.take()?,
+            base_scan: cols.take::<i64>()? != 0,
         })
     })?;
     let stored = rows.collect::<Result<Vec<_>, _>>()?;
@@ -258,6 +259,8 @@ struct Stored {
     origin: Option<String>,
     /// The name of the snapshot if it is a release (ADR 0290).
     release: Option<String>,
+    /// Whether the snapshot is only the base of a comparison (ADR 0305).
+    base_scan: bool,
 }
 
 fn entry(row: Stored, steps: Vec<StepTime>, wrote: bool) -> StorageResult<ScanEntry> {
@@ -271,6 +274,7 @@ fn entry(row: Stored, steps: Vec<StepTime>, wrote: bool) -> StorageResult<ScanEn
             tag: row.labels.1.map(RefLabel::new).transpose()?,
         },
         release: row.release,
+        base_scan: row.base_scan,
         mode: label_from(&row.mode)?,
         files: small_from(row.totals.0)?,
         symbols: small_from(row.totals.1)?,

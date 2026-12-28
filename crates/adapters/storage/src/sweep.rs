@@ -15,7 +15,7 @@ use rusqlite::params;
 use crate::codec::column_int;
 use crate::consts::{LOG_SNAPSHOT_SWEPT, SWEEP_SLICE_FILES};
 use crate::error::StorageResult;
-use crate::snapshots::{delete_shared_rows, expire_chosen};
+use crate::snapshots::{delete_shared_rows, expire_base, expire_chosen};
 use crate::sql;
 use crate::store::ProjectDb;
 
@@ -42,6 +42,17 @@ impl ProjectDb {
             .collect::<StorageResult<Vec<_>>>()?;
         let project = column_int(project.get())?;
         self.write(|tx| expire_chosen(tx, project, &rows))
+            .map_err(CodedError::from)
+    }
+
+    /// Hides all but the newest `keep` base snapshots of `project` (ADR 0305). The history is not
+    /// touched; `sweep_expired` deletes their rows afterwards.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    pub fn expire_base_snapshots(&self, project: ProjectId, keep: u32) -> Result<(), CodedError> {
+        let project = column_int(project.get())?;
+        self.write(|tx| expire_base(tx, project, keep))
             .map_err(CodedError::from)
     }
 

@@ -61,13 +61,13 @@ pub const MAX_PROJECT_ID: &str = "SELECT MAX(id) FROM projects";
 
 /// Files of the newest snapshot of a project: project id.
 pub const LATEST_FILES: &str = "SELECT snapshot_id, id, path, language, content_hash, loc, syntax_errors, legacy_text \
-    FROM files WHERE snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1)) \
+    FROM files WHERE snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND base_only = 0 AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1)) \
     ORDER BY path";
 /// Id of the newest snapshot of a project, null without one: project id.
-pub const LATEST_SNAPSHOT_ID: &str = "SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1)";
+pub const LATEST_SNAPSHOT_ID: &str = "SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND base_only = 0 AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1)";
 /// The newest snapshot of a project: project id.
 pub const LATEST_SNAPSHOT: &str = "SELECT id, commit_hash, created, mode, files, \
-    symbols, refs FROM snapshots WHERE project_id = ?1 AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1) ORDER BY id DESC LIMIT 1";
+    symbols, refs FROM snapshots WHERE project_id = ?1 AND base_only = 0 AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1) ORDER BY id DESC LIMIT 1";
 
 /// Stores how long the scan of a snapshot took and how many files it changed: duration in
 /// milliseconds, changed files, snapshot id (ADR 0097).
@@ -77,7 +77,7 @@ pub const SNAPSHOT_SCAN_SET: &str =
 /// id (ADR 0097, ADR 0093).
 pub const SCAN_HISTORY: &str = "SELECT l.id, l.snapshot_id, l.commit_hash, l.created, l.mode, \
     s.files, s.symbols, s.refs, l.duration_ms, l.files_changed, l.program_version, l.branch, l.tag, \
-    l.origin, s.release_name FROM scan_log l \
+    l.origin, s.release_name, s.base_only FROM scan_log l \
     JOIN snapshots s ON s.id = l.snapshot_id WHERE s.project_id = ?1 AND NOT EXISTS \
     (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1) ORDER BY l.id DESC";
 /// The times of the steps of the scans of a project: project id.
@@ -103,11 +103,11 @@ pub const SCAN_LOG_ORIGIN: &str = "UPDATE scan_log SET origin = ?1 WHERE id = \
 /// the scan that wrote a snapshot (the oldest of its snapshot, with the real duration and changed
 /// files, ADR 0155): project id, number of newest rows to keep.
 pub const SCAN_LOG_TRIM: &str = "DELETE FROM scan_log WHERE snapshot_id IN \
-    (SELECT id FROM snapshots WHERE project_id = ?1) \
+    (SELECT id FROM snapshots WHERE project_id = ?1 AND base_only = 0) \
     AND id NOT IN (SELECT l.id FROM scan_log l JOIN snapshots s ON s.id = l.snapshot_id \
-        WHERE s.project_id = ?1 ORDER BY l.id DESC LIMIT ?2) \
+        WHERE s.project_id = ?1 AND s.base_only = 0 ORDER BY l.id DESC LIMIT ?2) \
     AND id NOT IN (SELECT MIN(l.id) FROM scan_log l JOIN snapshots s ON s.id = l.snapshot_id \
-        WHERE s.project_id = ?1 GROUP BY l.snapshot_id)";
+        WHERE s.project_id = ?1 AND s.base_only = 0 GROUP BY l.snapshot_id)";
 
 /// Confirms a snapshot after a scan that found nothing changed: creation time, commit, mode (the
 /// label of an incremental scan), snapshot id.
@@ -219,19 +219,26 @@ pub const SNAPSHOT_TOTALS: &str =
     "UPDATE snapshots SET files = ?2, symbols = ?3, refs = ?4 WHERE id = ?1";
 /// Newest snapshot of a project other than the given one: project id, snapshot id.
 pub const PREVIOUS_SNAPSHOT: &str =
-    "SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND id <> ?2";
+    "SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND base_only = 0 AND id <> ?2";
 /// Deletes one snapshot row, after its content is gone: snapshot id.
 pub const SNAPSHOT_PRUNE: &str = "DELETE FROM snapshots WHERE id = ?1";
+/// Hides the base snapshots of a project beyond its newest ones (ADR 0305): project id, number to
+/// keep.
+pub const BASE_SNAPSHOTS_EXPIRE: &str = "UPDATE snapshots SET expired = 1 \
+    WHERE project_id = ?1 AND base_only = 1 AND expired = 0 AND id NOT IN \
+    (SELECT id FROM snapshots WHERE project_id = ?1 AND base_only = 1 AND expired = 0 \
+    ORDER BY id DESC LIMIT ?2)";
 /// Hides the snapshots of a project that are older than the newest ones (ADR 0179): project id,
 /// number to keep. They are deleted afterwards by the sweep.
-pub const SNAPSHOTS_EXPIRE: &str = "UPDATE snapshots SET expired = 1 WHERE project_id = ?1 \
+pub const SNAPSHOTS_EXPIRE: &str = "UPDATE snapshots SET expired = 1 WHERE project_id = ?1 AND base_only = 0 \
     AND expired = 0 AND id NOT IN \
-    (SELECT id FROM snapshots WHERE project_id = ?1 AND expired = 0 ORDER BY id DESC LIMIT ?2)";
+    (SELECT id FROM snapshots WHERE project_id = ?1 AND base_only = 0 AND expired = 0 \
+    ORDER BY id DESC LIMIT ?2)";
 /// Hides the chosen snapshots of a project, never its newest one (ADR 0272): project id, snapshot
 /// ids as one JSON list. The sweep deletes their rows afterwards.
 pub const SNAPSHOTS_EXPIRE_CHOSEN: &str = "UPDATE snapshots SET expired = 1 WHERE project_id = ?1 \
     AND expired = 0 AND id IN (SELECT value FROM json_each(?2)) AND id <> \
-    (SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND expired = 0)";
+    (SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND base_only = 0 AND expired = 0)";
 /// Removes the rows of the log of the scans of the snapshots that were hidden; the times of their
 /// steps go with them (cascade): project id.
 pub const SCAN_LOG_OF_EXPIRED_DELETE: &str = "DELETE FROM scan_log WHERE snapshot_id IN \
@@ -920,10 +927,10 @@ pub const METRIC_FACTS: &str = "SELECT s.id, s.kind, s.qualified_name, s.signatu
     WHERE m.snapshot_id = ?1 AND s.origin = ?3 AND +s.kind IN (SELECT value FROM json_each(?2)) \
     ORDER BY s.id, m.kind";
 /// The version of the program that made the newest scan of a project (`NULL` before it was kept).
-pub const SCAN_LOG_LATEST_VERSION: &str = "SELECT l.program_version FROM scan_log l JOIN snapshots s ON s.id = l.snapshot_id WHERE s.project_id = ?1 AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1) ORDER BY l.id DESC LIMIT 1";
+pub const SCAN_LOG_LATEST_VERSION: &str = "SELECT l.program_version FROM scan_log l JOIN snapshots s ON s.id = l.snapshot_id WHERE s.project_id = ?1 AND s.base_only = 0 AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1) ORDER BY l.id DESC LIMIT 1";
 /// The naming rules of the newest snapshot of a project; no row without a snapshot, `NULL` for one
 /// from before the record existed.
-pub const SNAPSHOT_NAMING_LATEST: &str = "SELECT naming_rules FROM snapshots WHERE project_id = ?1 AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1) ORDER BY id DESC LIMIT 1";
+pub const SNAPSHOT_NAMING_LATEST: &str = "SELECT naming_rules FROM snapshots WHERE project_id = ?1 AND base_only = 0 AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1) ORDER BY id DESC LIMIT 1";
 
 /// Records the parse time of one language of a snapshot: snapshot, language, microseconds.
 pub const PARSE_TIME_INSERT: &str =
@@ -1047,7 +1054,7 @@ pub const REFERENCE_DELETE: &str = "DELETE FROM symbol_references WHERE id = ?1"
 
 /// Whether the newest snapshot of the project holds a symbol: project, kind, qualified name.
 pub const ANNOTATION_TARGET_EXISTS: &str = "SELECT COUNT(*) FROM symbols WHERE snapshot_id = \
-    (SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1)) AND +kind = ?2 AND qualified_name = ?3";
+    (SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND base_only = 0 AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1)) AND +kind = ?2 AND qualified_name = ?3";
 /// The number of annotations of a kind on a symbol other than the given one: project, target kind,
 /// name, parameters, annotation kind, annotation id (0 for a new one).
 pub const ANNOTATION_KIND_COUNT: &str = "SELECT COUNT(*) FROM annotation WHERE project_id = ?1 \
@@ -1632,7 +1639,7 @@ pub const HOTSPOT_TOTAL: &str = "WITH win AS (SELECT MIN(created) AS start FROM 
     FROM trend_points WHERE project_id = ?1 AND created >= (SELECT COALESCE(MIN(created), \
     9223372036854775807) FROM file_trend WHERE project_id = ?1) ORDER BY id DESC LIMIT ?2)) \
     SELECT COUNT(*) FROM files, win WHERE snapshot_id = \
-    (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) AND path IN \
+    (SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND base_only = 0) AND path IN \
     (SELECT path FROM file_trend WHERE project_id = ?1 AND baseline = 0 AND created >= win.start) \
     AND (?3 IS NULL OR language = ?3)";
 /// The files of the newest snapshot with their changes in the window, largest changes times complexity first: project, window, limit, language (`NULL` for all) (ADR 0194). The window starts at the time of the oldest of
@@ -1652,12 +1659,12 @@ pub const HOTSPOT_FILES: &str = "WITH win AS (SELECT MIN(created) AS start FROM 
     t.loc, \
     (SELECT MIN(y.symbol_id) FROM files f JOIN symbol_rows s ON s.file_id = f.id \
         JOIN type_summary y ON y.snapshot_id = f.snapshot_id AND y.symbol_id = s.id \
-        WHERE f.snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) \
+        WHERE f.snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND base_only = 0) \
         AND f.path = t.path) \
     FROM file_trend t, win \
     WHERE t.id IN (SELECT MAX(id) FROM file_trend WHERE project_id = ?1 GROUP BY path) \
     AND t.path IN (SELECT path FROM files WHERE snapshot_id = \
-        (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) AND (?4 IS NULL OR language = ?4)) \
+        (SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND base_only = 0) AND (?4 IS NULL OR language = ?4)) \
     AND changes > 0 \
     ORDER BY changes * t.cc_max DESC, changes DESC, t.path LIMIT ?3";
 /// The files that changed in each of the last scans, oldest scan first: project, window. The
@@ -1667,9 +1674,9 @@ pub const SCAN_CHANGES: &str = "WITH win AS (SELECT MIN(created) AS start FROM (
     FROM trend_points WHERE project_id = ?1 AND created >= (SELECT COALESCE(MIN(created), \
     9223372036854775807) FROM file_trend WHERE project_id = ?1) ORDER BY id DESC LIMIT ?2)) \
     SELECT t.snapshot_id, t.created, t.path, t.path IN (SELECT path FROM files WHERE \
-    snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1)), \
+    snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND base_only = 0)), \
     t.path IN (SELECT path FROM files WHERE \
-    snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) \
+    snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND base_only = 0) \
     AND (?3 IS NULL OR language = ?3)) \
     FROM file_trend t, win WHERE t.project_id = ?1 AND t.baseline = 0 AND t.created >= win.start \
     ORDER BY t.created, t.snapshot_id";
@@ -1683,7 +1690,7 @@ pub const SCAN_VERSIONS: &str = "SELECT l.snapshot_id, l.program_version FROM sc
 pub const FILE_FIRST_TYPE: &str = "SELECT MIN(y.symbol_id) FROM files f \
     JOIN symbol_rows s ON s.file_id = f.id JOIN type_summary y \
     ON y.snapshot_id = f.snapshot_id AND y.symbol_id = s.id \
-    WHERE f.snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) AND f.path = ?2";
+    WHERE f.snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND base_only = 0) AND f.path = ?2";
 /// The series of one file over the last scans, oldest first: project, path, window.
 pub const FILE_SERIES: &str = "SELECT tp.created, \
     (SELECT f.cc_max FROM file_trend f WHERE f.project_id = ?1 AND f.path = ?2 \
@@ -1705,12 +1712,12 @@ pub const CODE_MAP_FILES: &str = "SELECT f.path, f.language, f.loc, COALESCE(m.c
         FROM symbol_rows r JOIN metric_rows x ON x.symbol_id = r.id AND x.kind = 'cc' \
         WHERE r.kind IN ('function', 'method', 'constructor') GROUP BY r.file_id) m \
         ON m.file_id = f.id \
-    WHERE f.snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) \
+    WHERE f.snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND base_only = 0) \
     ORDER BY f.loc DESC, f.path LIMIT ?2";
 /// The number of files, their lines and the id of the newest snapshot of a project: project.
 pub const CODE_MAP_TOTALS: &str = "SELECT COUNT(*), COALESCE(SUM(loc), 0), \
-    (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) FROM files \
-    WHERE snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1)";
+    (SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND base_only = 0) FROM files \
+    WHERE snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND base_only = 0)";
 
 /// The kept answer of a project: project id, key; yields the answer text and the model.
 pub const EXPLAIN_ANSWER_GET: &str =
@@ -1865,16 +1872,16 @@ pub const GIT_HOTSPOT_FILES: &str = "WITH n AS (SELECT f.path AS path, COUNT(*) 
     SELECT t.path, n.commits, t.cc_max, NULL, t.loc, \
     (SELECT MIN(y.symbol_id) FROM files f JOIN symbol_rows s ON s.file_id = f.id \
         JOIN type_summary y ON y.snapshot_id = f.snapshot_id AND y.symbol_id = s.id \
-        WHERE f.snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) \
+        WHERE f.snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND base_only = 0) \
         AND f.path = t.path) \
     FROM file_trend t JOIN n ON n.path = t.path \
     WHERE t.id IN (SELECT MAX(id) FROM file_trend WHERE project_id = ?1 GROUP BY path) \
     AND t.path IN (SELECT path FROM files WHERE snapshot_id = \
-        (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) AND (?4 IS NULL OR language = ?4)) \
+        (SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND base_only = 0) AND (?4 IS NULL OR language = ?4)) \
     ORDER BY n.commits * t.cc_max DESC, n.commits DESC, t.path LIMIT ?3";
 /// How many files of the newest snapshot commits changed since a time: project, since, language.
 pub const GIT_HOTSPOT_TOTAL: &str = "SELECT COUNT(*) FROM files WHERE snapshot_id = \
-    (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) \
+    (SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND base_only = 0) \
     AND path IN (SELECT f.path FROM git_commits c JOIN git_file_changes f ON f.commit_hash = c.hash \
         WHERE c.committed >= ?2) AND (?3 IS NULL OR language = ?3)";
 
@@ -1886,13 +1893,12 @@ pub const GIT_COUPLING_COMMITS: &str = "WITH k AS (SELECT c.hash AS hash, c.comm
         (SELECT 1 FROM git_file_changes x WHERE x.commit_hash = c.hash) \
     ORDER BY c.committed DESC, c.hash LIMIT ?3) \
     SELECT k.hash, k.committed, f.path, (?4 IS NULL OR f.path IN (SELECT path FROM files \
-        WHERE snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) \
+        WHERE snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND base_only = 0) \
         AND language = ?4)) \
     FROM k JOIN git_file_changes f ON f.commit_hash = k.hash \
     ORDER BY k.committed, k.hash, f.path";
 /// Whether a snapshot of a project is kept (not hidden for deletion): snapshot, project.
-pub const SNAPSHOT_KEPT: &str =
-    "SELECT COUNT(*) FROM snapshots WHERE id = ?1 AND project_id = ?2 AND expired = 0";
+pub const SNAPSHOT_KEPT: &str = "SELECT COUNT(*) FROM snapshots WHERE id = ?1 AND project_id = ?2 AND base_only = 0 AND expired = 0";
 /// Names a snapshot and sets its note, `null` takes them off: name, note, snapshot.
 pub const SNAPSHOT_RELEASE_SET: &str =
     "UPDATE snapshots SET release_name = ?1, release_note = ?2 WHERE id = ?3";
@@ -1909,7 +1915,7 @@ pub const RELEASE_SNAPSHOT: &str = "SELECT id FROM snapshots WHERE project_id = 
 
 /// The naming rules of the newest snapshot of a project before another one: project, snapshot.
 pub const SNAPSHOT_NAMING_BEFORE: &str = "SELECT naming_rules FROM snapshots \
-    WHERE project_id = ?1 AND id < ?2 ORDER BY id DESC LIMIT 1";
+    WHERE project_id = ?1 AND base_only = 0 AND id < ?2 ORDER BY id DESC LIMIT 1";
 /// The annotations of a project with the kind and the name of their target: project.
 pub const ANNOTATION_NAMES: &str =
     "SELECT id, target_kind, target_name FROM annotation WHERE project_id = ?1";
@@ -2022,7 +2028,7 @@ pub const AGENT_TARGET: &str = "SELECT s.qualified_name, f.path, COALESCE(s.sign
 /// Deletes the texts of symbols that the snapshot does not have: project, snapshot. Only the newest
 /// snapshot of the project counts, so no other snapshot can make it delete the texts of a project.
 pub const AGENT_PRUNE: &str = "DELETE FROM agent_explanations WHERE project_id = ?1 \
-    AND ?2 = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) AND NOT EXISTS \
+    AND ?2 = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND base_only = 0) AND NOT EXISTS \
     (SELECT 1 FROM symbol_rows s JOIN files f ON f.id = s.file_id AND f.snapshot_id = ?2 \
      WHERE s.qualified_name = agent_explanations.qualified_name AND f.path = agent_explanations.path \
      AND COALESCE(s.signature, '') = agent_explanations.signature)";
