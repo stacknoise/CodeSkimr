@@ -1205,6 +1205,7 @@ impl ResolveStage {
                 .collect(),
             families: self.families(files.iter().copied()),
             global_files: self.global_files(files.iter().copied()),
+            reached_member_files: self.reached_member_files(files.iter().copied()),
             ..Reach::default()
         };
         workspace.reach(files.iter().copied(), &mut reach);
@@ -1241,6 +1242,18 @@ impl ResolveStage {
     fn global_files<'a>(&self, files: impl Iterator<Item = &'a SourceFile>) -> HashSet<FileId> {
         files
             .filter(|file| self.analyzer.names_are_global(&file.language))
+            .map(|file| file.id)
+            .collect()
+    }
+
+    /// Ids of the files among `files` whose language looks for a member of an unknown receiver
+    /// among the symbols that the file reaches first (ADR 0309).
+    fn reached_member_files<'a>(
+        &self,
+        files: impl Iterator<Item = &'a SourceFile>,
+    ) -> HashSet<FileId> {
+        files
+            .filter(|file| self.analyzer.members_by_reach(&file.language))
             .map(|file| file.id)
             .collect()
     }

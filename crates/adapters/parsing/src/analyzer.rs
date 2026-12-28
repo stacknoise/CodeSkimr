@@ -33,7 +33,7 @@ use crate::function_type_annotation;
 use crate::import_filter;
 use crate::lines::classify;
 use crate::macro_line;
-use crate::manifest::CFamilyStep;
+use crate::manifest::{CFamilyStep, MemberLookup};
 use crate::metrics;
 use crate::metrics::Counted;
 use crate::modules::{ModulePaths, ModuleResolver};
@@ -340,6 +340,12 @@ impl FileAnalyzer for TreeSitterAnalyzer {
         self.packs
             .iter()
             .any(|pack| pack.id() == language && pack.global_names())
+    }
+
+    fn members_by_reach(&self, language: &LanguageId) -> bool {
+        self.packs
+            .iter()
+            .any(|pack| pack.id() == language && pack.member_lookup() == MemberLookup::Reach)
     }
 
     fn has_workspace_rules(&self, language: &LanguageId) -> bool {
