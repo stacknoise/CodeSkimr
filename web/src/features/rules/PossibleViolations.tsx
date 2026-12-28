@@ -3,6 +3,7 @@ import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import {
   ARROW,
+  FACT_JOIN,
   PLACE_SEPARATOR,
   PLACES_JOIN,
   PLACES_MORE,
@@ -42,7 +43,7 @@ function PossibleRow(props: { data: RulesOut; found: PossibleOut }) {
       <span class={styles.symbol}>{found.to}</span>
       <span class={styles.muted}>
         {t(I18N_KEYS.RULES_POSSIBLE_RULE, { rule: ruleTitle(props.data, found) })}
-        {" · "}
+        {FACT_JOIN}
         {t(I18N_KEYS.RULES_PLACES, { count: found.places.length })}
       </span>
       <span class={styles.places}>{placesText(found)}</span>

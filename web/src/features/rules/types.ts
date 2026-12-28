@@ -138,7 +138,6 @@ export interface LayersOut {
  * were sure about it. It is never counted. */
 export interface PossibleOut {
   rule: string;
-  kind: RuleOut["kind"];
   from: string;
   to: string;
   places: PlaceOut[];

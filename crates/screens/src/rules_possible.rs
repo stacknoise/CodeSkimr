@@ -9,14 +9,11 @@ use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{CodeIndex, ProjectRepository};
 use codeskimr_application::registry::{Command, CommandDescriptor, Request};
-use codeskimr_application::rules::{Outcome, Place, RuleKind, RulesChecks};
+use codeskimr_application::rules::{Outcome, Place, RulesChecks};
 use codeskimr_domain::{COLUMN_OFFSET, LINE_OFFSET, Permission, ProjectId};
 use serde::{Deserialize, Serialize};
 
-use crate::consts::{
-    RULE_KIND_CYCLES, RULE_KIND_FORBID, RULE_KIND_LAYERS, RULE_KIND_PUBLIC_API, RULES_POSSIBLE,
-    RULES_POSSIBLE_DESCRIPTION, RULES_POSSIBLE_TITLE,
-};
+use crate::consts::{RULES_POSSIBLE, RULES_POSSIBLE_DESCRIPTION, RULES_POSSIBLE_TITLE};
 use crate::diff_descriptor;
 
 /// What `rules.possible` reads.
@@ -52,8 +49,6 @@ pub struct PossiblePlace {
 pub struct PossibleViolation {
     /// The id of the rule it would break, as `rules.show` names it.
     pub rule: String,
-    /// `layers`, `cycles`, `forbid` or `public_api`.
-    pub kind: &'static str,
     /// The symbol that refers.
     pub from: String,
     /// The symbol it would reach.
@@ -110,22 +105,12 @@ impl Command for RulesPossible {
     }
 }
 
-fn kind_of(kind: RuleKind) -> &'static str {
-    match kind {
-        RuleKind::Layers => RULE_KIND_LAYERS,
-        RuleKind::Cycles => RULE_KIND_CYCLES,
-        RuleKind::Forbid => RULE_KIND_FORBID,
-        RuleKind::PublicApi => RULE_KIND_PUBLIC_API,
-    }
-}
-
 fn violations_of(outcome: &Outcome) -> Vec<PossibleViolation> {
     outcome
         .violations
         .iter()
         .map(|violation| PossibleViolation {
             rule: outcome.id.clone(),
-            kind: kind_of(outcome.kind),
             from: violation.from.to_string(),
             to: violation.to.to_string(),
             places: violation.places.iter().map(editor_place).collect(),

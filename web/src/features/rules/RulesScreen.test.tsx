@@ -185,7 +185,6 @@ describe("RulesScreen", () => {
               violations: [
                 {
                   rule: "forbid:Shop.Reports>Shop.Checkout",
-                  kind: "forbid",
                   from: "Reports.build_report",
                   to: "Audit.write_audit",
                   places: [{ path: "Reports/Build.cs", line: 12, column: 3 }],
@@ -210,7 +209,6 @@ describe("RulesScreen", () => {
   it("lists only the first possible violations and counts the rest", async () => {
     const many = Array.from({ length: 23 }, (_, index) => ({
       rule: "forbid:Shop.Reports>Shop.Checkout",
-      kind: "forbid",
       from: `Reports.job_${index}`,
       to: "Audit.write_audit",
       places: [{ path: "Reports/Job.cs", line: 3, column: 1 }],
