@@ -4,20 +4,27 @@
 use std::fs;
 use std::path::Path;
 use std::process::Command;
+use std::sync::Arc;
 
 use codeskimr_application::compare::{BaseKind, BaseRequest};
 use codeskimr_application::error::CodedError;
+use codeskimr_application::events::EventBus;
 use codeskimr_application::ports::CodeIndex;
-use codeskimr_cli::{GlobalOptions, ScanArgs};
+use codeskimr_cli::{BaseArg, GlobalOptions, ScanArgs};
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{ScanMode, ScanOrigin};
 
+use serde_json::{Value, json};
+
+use super::base::request_of;
 use super::{Session, open, prepare};
 use crate::base_work_dir::{base_dir, sweep_leftovers};
 use crate::config_files;
 use crate::locations::Locations;
 use crate::mcp_http_tests::locations;
 use crate::memory_keystore::secrets;
+use crate::tool_check_tests::ask;
+use crate::ui_commands::command_api;
 use crate::wiring::open_store;
 
 fn git(dir: &Path, args: &[&str]) {
@@ -150,4 +157,74 @@ fn a_leftover_folder_is_deleted_unless_its_lock_is_held() {
     assert!(!base.join("free.lock").exists());
     assert!(base.join("busy").join("file.txt").exists());
     fs4::FileExt::unlock(&held).unwrap();
+}
+
+/// What the screens of the history show, as the commands answer it.
+fn screens(api: &Arc<codeskimr_server::CommandApi>, project: u64) -> Vec<Value> {
+    let mut answers: Vec<Value> = ["explorer.outline", "stats.overview", "stats.hotspots"]
+        .iter()
+        .map(|id| ask(api, id, json!({ "project": project })))
+        .collect();
+    let mut listed = ask(api, "projects.list", Value::Null);
+    // The file of the project grows by the rows of the base; that is meant.
+    for project in listed.as_array_mut().unwrap() {
+        project["database"]["size_bytes"] = Value::Null;
+    }
+    answers.push(listed);
+    answers
+}
+
+#[test]
+fn a_real_base_scan_changes_nothing_the_history_screens_show() {
+    let world = World::new(true);
+    let session = world.session();
+    session.scan_quick(ScanMode::Full).unwrap();
+    let project = session.project.id.get();
+    let api = Arc::new(
+        command_api(
+            &GlobalOptions::default(),
+            &world.locations,
+            EventBus::new(),
+            secrets(),
+        )
+        .unwrap(),
+    );
+    let screens_before = screens(&api, project);
+    world.base(&session, BaseKind::Tag, "v1").unwrap();
+    assert_eq!(screens(&api, project), screens_before);
+}
+
+#[test]
+fn a_hostile_name_or_a_state_that_is_no_commit_is_refused_before_anything_is_read() {
+    for base in [
+        BaseArg::Tag("../outside".to_owned()),
+        BaseArg::Branch("--upload-pack=run".to_owned()),
+        BaseArg::Commit("main".to_owned()),
+        BaseArg::Snapshot(4),
+        BaseArg::Release("v1".to_owned()),
+    ] {
+        let error = request_of(&base).unwrap_err();
+        assert_eq!(error.code(), ErrorCode::RequestInvalid, "{base:?}");
+    }
+}
+
+#[test]
+fn the_errors_of_a_base_scan_name_no_path_of_the_machine() {
+    let world = World::new(true);
+    let session = world.session();
+    let root = world.root.path().to_string_lossy().into_owned();
+    for name in ["v9", "deadbeef"] {
+        let kind = if name == "v9" {
+            BaseKind::Tag
+        } else {
+            BaseKind::Commit
+        };
+        let error = world.base(&session, kind, name).unwrap_err();
+        assert!(!format!("{error:?} {error}").contains(&root));
+    }
+    let bare = World::new(false);
+    let error = bare.base(&bare.session(), BaseKind::Tag, "v1").unwrap_err();
+    assert!(
+        !format!("{error:?} {error}").contains(&bare.root.path().to_string_lossy().into_owned())
+    );
 }

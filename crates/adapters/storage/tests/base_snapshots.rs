@@ -7,9 +7,9 @@ mod common;
 use std::sync::atomic::AtomicBool;
 
 use codeskimr_application::ports::SnapshotStore;
-use codeskimr_domain::ScanMode;
+use codeskimr_domain::{MetricKind, ScanMode, SymbolKind};
 use codeskimr_storage::ProjectDb;
-use common::{PROJECT, TempDb, data, file, header, project};
+use common::{PROJECT, TempDb, data, file, header, metric, project, reference, symbol};
 use rusqlite::Connection;
 
 /// Queries that name `snapshots` and need no filter: each asks for a snapshot by its id, counts or
@@ -224,4 +224,157 @@ fn a_base_scan_is_marked_leaves_no_trend_point_and_replaces_the_oldest_base() {
         store.latest_snapshot(PROJECT).unwrap().unwrap().id.get(),
         10
     );
+}
+
+/// Tables with a `snapshot_id` column that hold data of one snapshot (or a cache of it) and take
+/// part in no view of the history: a base snapshot may have rows here, and its prune deletes them.
+const SNAPSHOT_DATA_TABLES: &[&str] = &[
+    "convention_checked",
+    "convention_places",
+    "coupling_rows",
+    "crate_roots",
+    "file_syntax_problems",
+    "files",
+    "layer_graph",
+    "member_links",
+    "parse_times",
+    "scan_log",
+    "search_index",
+    "snapshot_left_out",
+    "snapshot_skipped_files",
+    "snapshot_statistics",
+    "snapshot_warnings",
+    "statistics_complexity",
+    "statistics_facets",
+    "statistics_languages",
+    "symbol_statistics",
+    "symbol_test_reach",
+    "type_summary",
+    "usage_counts",
+];
+
+/// Tables that record the history and that a base snapshot must never write (ADR 0305): the
+/// points of the trends and the alerts a scan raises.
+const HISTORY_TABLES: &[&str] = &["trend_points", "file_trend", "alert"];
+
+/// The names of all tables that have a column `snapshot_id`, found in the schema.
+fn tables_with_snapshot_id(conn: &Connection) -> Vec<String> {
+    let mut statement = conn
+        .prepare(
+            "SELECT m.name FROM sqlite_master m, pragma_table_info(m.name) p \
+             WHERE m.type = 'table' AND p.name = 'snapshot_id' ORDER BY m.name",
+        )
+        .unwrap();
+    statement
+        .query_map([], |row| row.get::<_, String>(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect()
+}
+
+fn count(conn: &Connection, sql: &str) -> i64 {
+    conn.query_row(sql, [], |row| row.get(0)).unwrap()
+}
+
+/// The number of rows of every table of the schema, by name.
+fn row_counts(conn: &Connection) -> Vec<(String, i64)> {
+    let mut statement = conn
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
+        .unwrap();
+    let names: Vec<String> = statement
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    names
+        .into_iter()
+        .map(|name| {
+            let rows = count(conn, &format!("SELECT COUNT(*) FROM \"{name}\""));
+            (name, rows)
+        })
+        .collect()
+}
+
+#[test]
+fn every_table_with_a_snapshot_id_is_either_snapshot_data_or_history() {
+    let db = TempDb::new();
+    let _store = store_with(&db, 1);
+    let conn = Connection::open(&db.0).unwrap();
+    let found = tables_with_snapshot_id(&conn);
+    let known: Vec<&str> = SNAPSHOT_DATA_TABLES
+        .iter()
+        .chain(HISTORY_TABLES)
+        .copied()
+        .collect();
+    let unknown: Vec<&String> = found
+        .iter()
+        .filter(|name| !known.contains(&name.as_str()))
+        .collect();
+    assert!(
+        unknown.is_empty(),
+        "decide for these tables whether a base snapshot may write them: {unknown:?}"
+    );
+    assert!(
+        HISTORY_TABLES
+            .iter()
+            .all(|name| found.iter().any(|f| f == name))
+    );
+}
+
+/// Two base snapshots with a file, a symbol, a reference and a metric each.
+fn add_bases(store: &ProjectDb) {
+    for (snapshot, offset) in [(20, 100), (30, 200)] {
+        let mut base = data(header(snapshot, ScanMode::Full));
+        base.files = vec![file(snapshot, offset + 1, "a.cs", &format!("h{snapshot}"))];
+        base.symbols = vec![
+            symbol(offset + 2, offset + 1, SymbolKind::Class, "A", None),
+            symbol(
+                offset + 3,
+                offset + 1,
+                SymbolKind::Function,
+                "A.run",
+                Some(offset + 2),
+            ),
+        ];
+        base.references = vec![reference(offset + 4, offset + 1, offset + 3, offset + 2)];
+        base.metrics = vec![metric(offset + 3, MetricKind::Loc, 5.0)];
+        base.base_kept = Some(2);
+        store.persist(base).unwrap();
+    }
+}
+
+#[test]
+fn a_base_snapshot_leaves_no_trend_row_and_its_sweep_leaves_the_history_untouched() {
+    let db = TempDb::new();
+    let store = store_with(&db, 1);
+    let conn = Connection::open(&db.0).unwrap();
+    let history_only = row_counts(&conn);
+    add_bases(&store);
+    for table in HISTORY_TABLES {
+        let rows = count(
+            &conn,
+            &format!(
+                "SELECT COUNT(*) FROM {table} WHERE snapshot_id IN \
+                 (SELECT id FROM snapshots WHERE base_only = 1)"
+            ),
+        );
+        assert_eq!(rows, 0, "{table} holds a row of a base snapshot");
+    }
+    store.expire_base_snapshots(PROJECT, 0).unwrap();
+    assert!(
+        store
+            .sweep_expired(PROJECT, &AtomicBool::new(false))
+            .unwrap()
+    );
+    for table in tables_with_snapshot_id(&conn) {
+        let orphans = count(
+            &conn,
+            &format!(
+                "SELECT COUNT(*) FROM {table} WHERE snapshot_id NOT IN (SELECT id FROM snapshots)"
+            ),
+        );
+        assert_eq!(orphans, 0, "{table} keeps rows of a deleted snapshot");
+    }
+    assert_eq!(row_counts(&conn), history_only);
+    assert_eq!(listed(&store), vec![10]);
 }

@@ -95,7 +95,7 @@ impl World {
     }
 }
 
-fn ask(api: &Arc<codeskimr_server::CommandApi>, id: &str, input: Value) -> Value {
+pub(crate) fn ask(api: &Arc<codeskimr_server::CommandApi>, id: &str, input: Value) -> Value {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .build()
         .unwrap();

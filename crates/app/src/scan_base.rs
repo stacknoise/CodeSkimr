@@ -102,7 +102,7 @@ pub fn run_base(
 }
 
 /// The checked request for what the command line named.
-fn request_of(base: &BaseArg) -> Result<BaseRequest, CodedError> {
+pub(super) fn request_of(base: &BaseArg) -> Result<BaseRequest, CodedError> {
     match base {
         BaseArg::Tag(name) => BaseRequest::parse(BaseKind::Tag, name),
         BaseArg::Branch(name) => BaseRequest::parse(BaseKind::Branch, name),
