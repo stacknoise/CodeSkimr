@@ -286,13 +286,14 @@ Ist der Git-Verlauf für das Projekt eingeschaltet und gelesen ([Projekte und Sc
 - **Zuletzt geändert:** wann ein Commit zuletzt die Zeilen des Mitglieds berührt hat.
 - **Änd. 12 M.:** wie viele Commits die Zeilen in den letzten 12 Monaten berührt haben.
 - **Verlauf:** ein kleines Säulenbild mit den Commits je Monat, links der älteste der letzten 12 Monate.
-- **Abschnitt „Git-Verlauf“ im Seitenpanel:** die letzten Änderungen mit Commit, Betreff, Autor und Alter und die Zeile „Hauptautor“: wer die meisten der heute vorhandenen Zeilen des Mitglieds geschrieben hat, mit dem Anteil in Prozent. Der Knopf „Tickets“ öffnet die Liste der Tickets.
+- **Hauptautor:** wer die meisten Zeilen des Mitglieds geschrieben hat, mit dem Anteil in Prozent (aus `git blame`). Die Spalte füllt sich nach der Berechnung für die Datei, solange steht ein Strich; sortiert wird nach dem Namen.
+- **Abschnitt „Git-Verlauf“ im Seitenpanel:** die letzten Änderungen mit Commit, Betreff, Autor und Alter die Zeile „Hauptautor“ (wer die meisten der heute vorhandenen Zeilen des Mitglieds geschrieben hat, mit dem Anteil in Prozent), die Zeile „Alter im Projekt“ („seit 2025-03“: der Monat des ältesten gelesenen Commits, der die Zeilen berührt hat; „oder früher“, wenn es mehr Commits gibt als gelesen werden) und die Zeile „Stand Commit“ (der Commit, bei dem der Hauptautor berechnet wurde, also der Kopf des Repositorys). Der Knopf „Tickets“ öffnet die Liste der Tickets.
 
 ![Die Mitglieder-Tabelle des Explorers mit den Spalten Zuletzt geändert, Änderungen und Verlauf](../../screenshots/git-history/git-history-columns-petrol.png)
 
 ### Bedienung
 
-- Ein Klick auf den Kopf einer der drei Spalten sortiert die Tabelle; die Spalte „Verlauf“ sortiert nach der jüngsten Aktivität.
+- Ein Klick auf den Kopf einer der Spalten sortiert die Tabelle; die Spalte „Verlauf“ sortiert nach der jüngsten Aktivität.
 - Die Spalten lassen sich wie alle Spalten über das Zahnrad ein- und ausblenden.
 - Im Panel öffnet der Knopf „Alle Commits“ einen Bildschirm mit jedem Commit, den der Verlauf zu den Zeilen des Symbols gelesen hat (höchstens 500, die neuesten zuerst): Commit, Zeit, Autor, Betreff und Tickets, sortierbar wie die anderen Tabellen. Wie die kurze Liste im Panel ordnet er über die Zeilen der Commits zu, verschobene Zeilen können also falsch zugeordnet sein.
 - Der Hauptautor stammt aus `git blame` und wird gerechnet, wenn Sie ein Mitglied auswählen, nicht beim Scan; beim ersten Mal für eine Datei kann das einige Sekunden dauern. Zeilen, die älter sind als die Tiefe des Verlaufs, und Zeilen von Bots zählen für keine Person und senken den Anteil. `.mailmap` wird beachtet, die Ignorierliste `.git-blame-ignore-revs` noch nicht: Eine Zeile, die nur umformatiert wurde, wird der Person zugerechnet, die umformatiert hat. Ist eine Datei zu groß oder dauert die Berechnung zu lange (mehr als 10 Sekunden), sagt das Panel es, statt zu raten. Eine Zuordnung beweist nichts: Autorenfelder eines Repositorys lassen sich fälschen.

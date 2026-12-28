@@ -186,6 +186,14 @@ function GitCells(props: { activity: MemberActivity | undefined }) {
           {(found) => <Trend months={found().months} />}
         </Show>
       </td>
+      <td class={styles.author}>
+        {props.activity?.author?.author == null
+          ? MISSING
+          : t(I18N_KEYS.EXPLORER_GIT_AUTHOR_SHARE, {
+              name: props.activity.author.author,
+              share: props.activity.author.share,
+            })}
+      </td>
     </>
   );
 }
@@ -305,6 +313,12 @@ function GitHeads(props: { columns: TableColumns }) {
         column={GIT_SORT_COLUMN.trend}
         label={I18N_KEYS.EXPLORER_COLUMN_TREND}
         tip={t(I18N_KEYS.EXPLORER_COLUMN_TREND_TIP)}
+      />
+      <SortHead
+        columns={props.columns}
+        column={GIT_SORT_COLUMN.author}
+        label={I18N_KEYS.EXPLORER_COLUMN_AUTHOR}
+        tip={t(I18N_KEYS.EXPLORER_COLUMN_AUTHOR_TIP)}
       />
     </>
   );

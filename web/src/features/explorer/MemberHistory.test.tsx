@@ -57,8 +57,9 @@ const info = (...members: MemberRow[]): SymbolInfo =>
 const TYPE = info(member(1, "place", 10), member(2, "cancel", 20), member(3, "legacy", 30));
 const MONTHS = [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 2];
 
-function served(enabled = true) {
+function served(enabled = true, blame: Record<string, unknown> = { state: "busy", symbols: [] }) {
   serve({
+    "git_history.blame": () => answer(blame),
     "git_history.symbols": () =>
       answer({
         enabled,
@@ -113,5 +114,37 @@ describe("the history columns of the member table", () => {
     await screen.findByRole("columnheader", { name: /Name/ });
     await waitFor(() => expect(bodyOf("git_history.symbols")).toBeTruthy());
     expect(screen.queryByRole("columnheader", { name: /Last changed/ })).toBeNull();
+  });
+
+  it("names the main author with the share in a column of its own, sorted by the name", async () => {
+    served(true, {
+      state: "ready",
+      symbols: [
+        { id: 1, author: "Mara", share: 61 },
+        { id: 2, author: "Jonas", share: 75 },
+        { id: 3, author: null, share: 0 },
+      ],
+    });
+    render(() => <MemberTable info={TYPE} thresholds={null} onPick={() => undefined} />);
+    await screen.findByText("Jonas (75 %)");
+    expect(screen.getByText("Mara (61 %)")).toBeTruthy();
+    expect(bodyOf("git_history.blame")).toEqual(bodyOf("git_history.symbols"));
+    fireEvent.click(screen.getByRole("button", { name: /Main author/ }));
+    const names = () => screen.getAllByRole("button", { name: /place|cancel|legacy/ });
+    await waitFor(() =>
+      expect(names().map((item) => item.textContent?.trim())).toEqual([
+        expect.stringContaining("cancel"),
+        expect.stringContaining("place"),
+        expect.stringContaining("legacy"),
+      ]),
+    );
+  });
+
+  it("shows the dash in the author column while the blame is not ready", async () => {
+    served();
+    render(() => <MemberTable info={TYPE} thresholds={null} onPick={() => undefined} />);
+    await screen.findByRole("columnheader", { name: /Main author/ });
+    await waitFor(() => expect(bodyOf("git_history.blame")).toBeTruthy());
+    expect(screen.queryByText(/ %\)/)).toBeNull();
   });
 });

@@ -153,6 +153,9 @@ pub struct GitBlameAnswer {
     pub state: GitBlameState,
     /// The number of lines of the file at the head.
     pub lines: u32,
+    /// The hash of the commit the blame stands at (the head of the repository when it was made);
+    /// `null` unless `state` is `ready`.
+    pub stand: Option<String>,
     /// The main author of the whole file; `null` unless `state` is `ready`.
     pub file: Option<GitMainAuthor>,
     /// One entry for each symbol asked for, in the order asked; empty unless `state` is `ready`.
@@ -165,6 +168,7 @@ impl GitBlameAnswer {
             enabled,
             state,
             lines: u32::default(),
+            stand: None,
             file: None,
             symbols: Vec::new(),
         }
@@ -294,6 +298,7 @@ fn answer_of(
         enabled: true,
         state: GitBlameState::Ready,
         lines: blame.lines,
+        stand: Some(blame.head.as_str().to_owned()),
         file: Some(main_author(blame, (1, blame.lines), shown)),
         symbols: symbols
             .iter()

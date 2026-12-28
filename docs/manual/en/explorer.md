@@ -286,13 +286,14 @@ Open a type in the explorer. If the history is on, the table of the members has 
 - **Last changed:** when a commit last touched the lines of the member.
 - **Changes 12 mo.:** how many commits touched the lines in the last 12 months.
 - **Trend:** a small bar picture with the commits of each month, the oldest of the last 12 months at the left.
-- **Section "Git history" in the side panel:** the latest changes with commit, subject, author and age, and the line "Main author": who wrote most of the lines that the member has today, with the share in percent. The button "Tickets" opens the list of tickets.
+- **Main author:** who wrote most of the lines of the member, with the share in percent (from `git blame`). The column fills once the blame of the file is computed, a dash stands until then; it sorts by the name.
+- **Section "Git history" in the side panel:** the latest changes with commit, subject, author and age, the line "Main author" (who wrote most of the lines that the member has today, with the share in percent), the line "Age in the project" ("since 2025-03": the month of the oldest commit read that touched the lines; "or earlier" when there are more commits than are read) and the line "Commit of the stand" (the commit the main author was computed at, that is the head of the repository). The button "Tickets" opens the list of tickets.
 
 ![The member table of the explorer with the columns Last changed, Changes and Trend](../../screenshots/git-history/git-history-columns-petrol.png)
 
 ### Controls
 
-- A click on the head of one of the three columns sorts the table; the column "Trend" sorts by the most recent activity.
+- A click on the head of one of the columns sorts the table; the column "Trend" sorts by the most recent activity.
 - The columns can be switched on and off with the gear, like all columns.
 - In the panel, the button "All commits" opens a screen with every commit the history read for the lines of the symbol (at most 500, newest first): commit, time, author, subject and tickets, sortable like the other tables. Like the short list in the panel it matches over the lines of the commits, so lines that moved since can be matched wrongly.
 - The main author comes from `git blame` and is computed when you select a member, not during the scan; the first time for a file it can take a few seconds. Lines that are older than the depth of the history, and lines of bots, count for no person and lower the share. `.mailmap` is respected; the ignore list `.git-blame-ignore-revs` is not yet, so a line that was only reformatted is attributed to the person who reformatted it. If a file is too big or the computing takes too long (more than 10 seconds), the panel says so instead of guessing. An attribution proves nothing: author fields of a repository can be forged.
