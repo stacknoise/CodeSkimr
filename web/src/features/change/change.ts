@@ -214,6 +214,12 @@ export function pickScans(pair: Selection): void {
   setNoBase(false);
   setPicked(pair);
 }
+/** The scans the user picked. A screen that asks for a base (`noBase`) shows the newest scan as the
+ * target, but nothing was picked: the registry decides again, or the same answer (`CMP-301`) would
+ * show as an error instead of the calm hint. */
+function chosen(): Selection {
+  return noBase() ? NO_SELECTION : picked();
+}
 /** The key of the row of the table that is selected. */
 export const changeRowKey = rowKey;
 /** Selects a row of the table. */
@@ -371,7 +377,7 @@ function showFailure(read: Failure, wanted: Selection): void {
  * both views). Without `wanted` the registry compares the newest scan with the one before it. */
 export async function loadChange(
   project: number,
-  wanted: Selection = picked(),
+  wanted: Selection = chosen(),
   quiet = false,
 ): Promise<void> {
   const mine = ++latest;
@@ -415,7 +421,7 @@ export async function loadChange(
  * screen. A user who kept the pair the registry chose is moved on to the newest pair; one who picked
  * scans keeps them. The selected row and the scrolls stay (ADR 0275). */
 export function refreshChange(project: number): Promise<void> {
-  const now = picked();
+  const now = chosen();
   const keeps =
     defaultPair === null || now.base !== defaultPair.base || now.target !== defaultPair.target;
   return loadChange(project, keeps ? now : NO_SELECTION, true);
