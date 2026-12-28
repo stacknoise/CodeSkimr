@@ -25,7 +25,7 @@ use crate::text::{excerpt_of, not_found};
 pub struct CommitText;
 
 /// The root tree of `commit`, if the commit and its tree may be read (size and delta chain).
-fn root_tree<'a>(
+pub(crate) fn root_tree<'a>(
     repository: &'a Repository,
     commit: &CommitHash,
 ) -> Result<gix::Tree<'a>, CodedError> {
@@ -43,7 +43,7 @@ fn root_tree<'a>(
 }
 
 /// The tree `id`, if it may be read (size and delta chain).
-fn tree_in(repository: &Repository, id: ObjectId) -> Result<gix::Tree<'_>, CodedError> {
+pub(crate) fn tree_in(repository: &Repository, id: ObjectId) -> Result<gix::Tree<'_>, CodedError> {
     if !readable(repository, id, MAX_TREE_OBJECT_BYTES) {
         return Err(not_found());
     }

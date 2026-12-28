@@ -13,6 +13,9 @@
 //! - [`watch`] reports debounced file changes; [`publish_changes`] turns them into `FilesChanged`
 //!   events on the event bus.
 
+mod base_work;
+#[cfg(test)]
+mod base_work_tests;
 mod blame;
 mod browse;
 mod commit_text;
@@ -42,6 +45,7 @@ mod testing_git;
 mod text;
 mod watcher;
 
+pub use base_work::{BaseLimits, BaseTarget, BaseWritten, write_base_tree};
 pub use blame::{blame_file, head_of};
 pub use browse::WalkBrowser;
 pub use commit_text::CommitText;

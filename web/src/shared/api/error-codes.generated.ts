@@ -149,6 +149,7 @@ export type ErrorCode =
   | "CMP-402"
   | "CMP-403"
   | "CMP-404"
+  | "CMP-405"
   | "UI-201"
   | "UI-901"
   | "CHK-101"
@@ -368,6 +369,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "CMP-402": { id: "CMP-402", name: "no_code_to_compare", group: "CMP", class: "permission", severity: "error", retryable: false, description: "A side of the comparison of two symbols has no code that can be shown: the project is a Git source and not a folder on this machine, or the lines do not exist (ADR 0154).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-402" },
   "CMP-403": { id: "CMP-403", name: "base_not_found", group: "CMP", class: "permission", severity: "error", retryable: false, description: "No retained scan of the project has the tag, branch, commit or release that was chosen as the base of the change; scan that state first or choose a snapshot (ADR 0263, ADR 0290).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-403" },
   "CMP-404": { id: "CMP-404", name: "base_ambiguous", group: "CMP", class: "permission", severity: "error", retryable: false, description: "The start of a commit hash that was chosen as the base fits several commits of the scans; give more characters of the hash (ADR 0263).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-404" },
+  "CMP-405": { id: "CMP-405", name: "base_work_failed", group: "CMP", class: "permission", severity: "error", retryable: false, description: "The tree of the commit chosen as the base cannot be written into the work folder of a base scan: it is over a limit (files, bytes, depth or time), the free disk space is too small, the work folder cannot be made, or the clone has no history for the commit (ADR 0305).", since: "2.0.0", deprecated: false, messageKey: "error-CMP-405" },
   "UI-201": { id: "UI-201", name: "api_unreachable", group: "UI", class: "not_found", severity: "error", retryable: false, description: "The UI cannot reach the local server.", since: "0.1.0", deprecated: false, messageKey: "error-UI-201" },
   "UI-901": { id: "UI-901", name: "unexpected_ui_error", group: "UI", class: "internal", severity: "error", retryable: false, description: "An uncaught exception was converted at a feature boundary (bug).", since: "0.1.0", deprecated: false, messageKey: "error-UI-901" },
   "CHK-101": { id: "CHK-101", name: "literal_found", group: "CHK", class: "invalid_input", severity: "error", retryable: false, description: "A literal outside the allowed exceptions was found.", since: "0.1.0", deprecated: false, messageKey: "error-CHK-101" },
