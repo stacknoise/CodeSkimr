@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 69,
+      "loc": 71,
       "operands": null,
       "operators": null,
       "symbol": "impls"
@@ -174,7 +174,7 @@
     },
     {
       "decisions": null,
-      "loc": 3,
+      "loc": 4,
       "operands": null,
       "operators": null,
       "symbol": "impls::Visit"
@@ -213,7 +213,7 @@
       "symbol": "impls::visit_any"
     }
   ],
-  "loc": 69,
+  "loc": 71,
   "references": [
     {
       "at": "2:9",
@@ -412,42 +412,49 @@
       "target": "Result"
     },
     {
-      "at": "86:12",
+      "at": "88:12",
       "from": "impls::Holder",
       "kind": "implement",
       "receiver": null,
       "target": "Visit"
     },
     {
-      "at": "86:30",
+      "at": "88:30",
       "from": "impls::Holder",
       "kind": "type_use",
       "receiver": null,
       "target": "Holder"
     },
     {
-      "at": "86:37",
+      "at": "88:37",
       "from": "impls::Holder",
       "kind": "type_use",
       "receiver": null,
       "target": "T"
     },
     {
-      "at": "87:7",
+      "at": "89:9",
+      "from": "impls::Holder::Error",
+      "kind": "override",
+      "receiver": null,
+      "target": "Error"
+    },
+    {
+      "at": "90:7",
       "from": "impls::Holder::visit_any",
       "kind": "override",
       "receiver": null,
       "target": "visit_any"
     },
     {
-      "at": "92:5",
+      "at": "95:5",
       "from": "impls",
       "kind": "implement",
       "receiver": null,
       "target": "Visit"
     },
     {
-      "at": "93:7",
+      "at": "96:7",
       "from": "impls::visit_any",
       "kind": "override",
       "receiver": null,
@@ -461,7 +468,7 @@
       "name": "impls",
       "parent": null,
       "signature": null,
-      "span": "0:0-95:0",
+      "span": "0:0-98:0",
       "static": false,
       "visibility": null
     },
@@ -652,7 +659,17 @@
       "name": "impls::Visit",
       "parent": "impls",
       "signature": null,
-      "span": "82:0-84:1",
+      "span": "82:0-85:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "type_alias",
+      "name": "impls::Visit::Error",
+      "parent": "impls::Visit",
+      "signature": null,
+      "span": "83:4-83:15",
       "static": false,
       "visibility": "public"
     },
@@ -662,7 +679,17 @@
       "name": "impls::Visit::visit_any",
       "parent": "impls::Visit",
       "signature": "fn visit_any(self);",
-      "span": "83:4-83:23",
+      "span": "84:4-84:23",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "type_alias",
+      "name": "impls::Holder::Error",
+      "parent": "impls::Holder",
+      "signature": null,
+      "span": "89:4-89:20",
       "static": false,
       "visibility": "public"
     },
@@ -672,7 +699,7 @@
       "name": "impls::Holder::visit_any",
       "parent": "impls::Holder",
       "signature": "fn visit_any(self)",
-      "span": "87:4-87:25",
+      "span": "90:4-90:25",
       "static": false,
       "visibility": "public"
     },
@@ -682,7 +709,7 @@
       "name": "impls::visit_any",
       "parent": "impls",
       "signature": "fn visit_any(self)",
-      "span": "93:4-93:25",
+      "span": "96:4-96:25",
       "static": false,
       "visibility": "public"
     }

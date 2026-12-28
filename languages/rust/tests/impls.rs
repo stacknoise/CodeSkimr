@@ -81,10 +81,13 @@ impl fmt::Display for &Early {
 }
 
 pub trait Visit {
+    type Error;
     fn visit_any(self);
 }
 
+// The associated type of such an impl belongs to the type too: `Holder::Error` (ADR 0310).
 impl<'a, T> Visit for &'a mut Holder<T> {
+    type Error = u8;
     fn visit_any(self) {}
 }
 
