@@ -4,13 +4,11 @@
 
 use std::fmt;
 
-const DEBUG_FRAME: &str = "Frame";
-const DEBUG_HAS_FILE: &str = "has_file";
-const DEBUG_HAS_LINE: &str = "has_line";
-const REFERENCE_MARKER: char = '&';
-const ARRAY_OPEN: char = '[';
-const NAMESPACE_SEPARATOR: char = '.';
-const ARITY_MARKER: char = '`';
+mod consts;
+use self::consts::{
+    ARITY_MARKER, ARRAY_OPEN, DEBUG_FRAME, DEBUG_HAS_FILE, DEBUG_HAS_LINE, NAMESPACE_SEPARATOR,
+    REFERENCE_MARKER,
+};
 
 /// The language of the text of a stack trace.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

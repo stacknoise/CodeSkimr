@@ -10,19 +10,9 @@ use crate::stack_trace_csharp;
 use crate::stack_trace_frame::{Frame, StackLanguage};
 use crate::stack_trace_java;
 
-/// The most bytes of text that are read; the rest is cut.
-pub const MAX_TRACE_BYTES: usize = 256 * 1024;
-/// The most lines that are read.
-pub const MAX_TRACE_LINES: usize = 4_000;
-/// The most bytes of one line that are read.
-pub const MAX_TRACE_LINE_BYTES: usize = 2 * 1024;
-/// The most frames that are read.
-pub const MAX_TRACE_FRAMES: usize = 200;
-
-const DEBUG_TRACE: &str = "StackTrace";
-const DEBUG_LANGUAGE: &str = "language";
-const DEBUG_FRAMES: &str = "frames";
-const DEBUG_CUT: &str = "cut";
+mod consts;
+use self::consts::{DEBUG_CUT, DEBUG_FRAMES, DEBUG_LANGUAGE, DEBUG_TRACE};
+pub use self::consts::{MAX_TRACE_BYTES, MAX_TRACE_FRAMES, MAX_TRACE_LINE_BYTES, MAX_TRACE_LINES};
 
 /// The frames of a stack trace in the order of the text (the newest call first, as both
 /// languages print them).
@@ -78,7 +68,7 @@ impl StackTrace {
 #[must_use]
 pub fn detect_language(text: &str) -> Option<StackLanguage> {
     let (lines, _) = capped_lines(text);
-    let (mut java, mut csharp) = (0_usize, 0_usize);
+    let (mut java, mut csharp) = (usize::MIN, usize::MIN);
     for line in lines {
         if stack_trace_java::looks_like_frame(line) {
             java += 1;

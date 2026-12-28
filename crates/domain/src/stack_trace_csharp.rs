@@ -7,29 +7,13 @@
 
 use crate::stack_trace_frame::{Frame, FrameKind, short_type_name};
 
-const FRAME_PREFIX: &str = "at ";
-const LOCATION_SEPARATOR: &str = ") in ";
-const LINE_MARKER: &str = ":line ";
-const PARAMETER_SEPARATOR: &str = ", ";
-const CONSTRUCTOR_SUFFIXES: [(&str, FrameKind); 4] = [
-    ("..ctor", FrameKind::Constructor),
-    (".ctor", FrameKind::Constructor),
-    ("..cctor", FrameKind::StaticConstructor),
-    (".cctor", FrameKind::StaticConstructor),
-];
-const LOCAL_FUNCTION_MARKER: &str = "g__";
-const LOCAL_FUNCTION_END: char = '|';
-const ANGLE_OPEN: char = '<';
-const ANGLE_CLOSE: char = '>';
-const SEGMENT_SEPARATOR: char = '.';
-const PARAMETERS_OPEN: char = '(';
-const PARAMETERS_CLOSE: char = ')';
-const GENERIC_OPEN: char = '[';
-const GENERIC_CLOSE: char = ']';
-const ARITY_MARK: char = '`';
-const PARAMETER_NAME_SEPARATOR: char = ' ';
-const NAME_FILLER: char = '_';
-const ACCESSOR_PREFIXES: [&str; 2] = ["get_", "set_"];
+mod consts;
+use self::consts::{
+    ACCESSOR_PREFIXES, ANGLE_CLOSE, ANGLE_OPEN, ARITY_MARK, CONSTRUCTOR_SUFFIXES, FRAME_PREFIX,
+    GENERIC_CLOSE, GENERIC_OPEN, LINE_MARKER, LOCAL_FUNCTION_END, LOCAL_FUNCTION_MARKER,
+    LOCATION_SEPARATOR, NAME_FILLER, PARAMETER_NAME_SEPARATOR, PARAMETER_SEPARATOR,
+    PARAMETERS_CLOSE, PARAMETERS_OPEN, SEGMENT_SEPARATOR,
+};
 
 /// Whether the line reads like a frame of a .NET exception text.
 pub(crate) fn looks_like_frame(line: &str) -> bool {

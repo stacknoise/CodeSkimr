@@ -8,21 +8,12 @@
 
 use crate::stack_trace_frame::{Frame, FrameKind};
 
-const FRAME_PREFIX: &str = "at ";
-const NATIVE_METHOD: &str = "Native Method";
-const UNKNOWN_SOURCE: &str = "Unknown Source";
-const SOURCE_EXTENSION: &str = ".java";
-const LINE_SEPARATOR: char = ':';
-const PARAMETERS_OPEN: char = '(';
-const PARAMETERS_CLOSE: char = ')';
-const MODULE_SEPARATOR: char = '/';
-const PACKAGE_SEPARATOR: char = '.';
-const NESTED_SEPARATOR: char = '$';
-const LAMBDA_PREFIX: &str = "lambda$";
-const CONSTRUCTOR: &str = "<init>";
-const STATIC_INITIALISER: &str = "<clinit>";
-const ACCESS_PREFIX: &str = "access$";
-const PATH_SEPARATOR: &str = "/";
+mod consts;
+use self::consts::{
+    ACCESS_PREFIX, CONSTRUCTOR, FRAME_PREFIX, LAMBDA_PREFIX, LINE_SEPARATOR, MODULE_SEPARATOR,
+    NATIVE_METHOD, NESTED_SEPARATOR, PACKAGE_SEPARATOR, PARAMETERS_CLOSE, PARAMETERS_OPEN,
+    PATH_SEPARATOR, SOURCE_EXTENSION, STATIC_INITIALISER, UNKNOWN_SOURCE,
+};
 
 /// Whether the line reads like a frame of a Java exception text.
 pub(crate) fn looks_like_frame(line: &str) -> bool {
