@@ -524,6 +524,10 @@ mod tests {
             .join(".git/objects")
             .join(&first[..2])
             .join(&first[2..]);
+        // Git writes its objects read-only, which Windows does not let a program delete.
+        let mut rights = std::fs::metadata(&loose).unwrap().permissions();
+        rights.set_readonly(false);
+        std::fs::set_permissions(&loose, rights).unwrap();
         std::fs::remove_file(loose).unwrap();
         let (commits, end) = read_all(dir.path(), 0, WIDE);
         assert_eq!(commits.len(), 1);
