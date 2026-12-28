@@ -512,6 +512,18 @@ mod tests {
         assert_eq!(read_all(dir.path(), 0, WIDE).1, Some(HistoryEnd::Truncated));
     }
 
+    /// Deletes a loose object. Git writes it read-only, which Windows does not let a program
+    /// delete; Unix has no such rule, and clippy rightly objects to clearing the flag there.
+    fn remove_object(path: &Path) {
+        #[cfg(windows)]
+        {
+            let mut rights = std::fs::metadata(path).unwrap().permissions();
+            rights.set_readonly(false);
+            std::fs::set_permissions(path, rights).unwrap();
+        }
+        std::fs::remove_file(path).unwrap();
+    }
+
     #[test]
     fn a_missing_parent_in_a_whole_repository_is_a_damaged_history() {
         let dir = init();
@@ -524,11 +536,7 @@ mod tests {
             .join(".git/objects")
             .join(&first[..2])
             .join(&first[2..]);
-        // Git writes its objects read-only, which Windows does not let a program delete.
-        let mut rights = std::fs::metadata(&loose).unwrap().permissions();
-        rights.set_readonly(false);
-        std::fs::set_permissions(&loose, rights).unwrap();
-        std::fs::remove_file(loose).unwrap();
+        remove_object(&loose);
         let (commits, end) = read_all(dir.path(), 0, WIDE);
         assert_eq!(commits.len(), 1);
         assert_eq!(end, Some(HistoryEnd::Truncated));
