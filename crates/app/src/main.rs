@@ -202,6 +202,8 @@ mod start;
 mod starting_folders;
 mod store_service;
 mod sweep_jobs;
+#[cfg(test)]
+mod symbol_trace_tests;
 mod temp_file;
 #[cfg(test)]
 mod tool_check_tests;

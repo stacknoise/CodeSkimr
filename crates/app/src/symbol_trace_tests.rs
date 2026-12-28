@@ -3,8 +3,9 @@
 use codeskimr_domain::MAX_TRACE_BYTES;
 use serde_json::json;
 
-use super::symbol_trace::TraceInput;
-use super::tests::{Fixture, added};
+use codeskimr_screens::symbol_trace::TraceInput;
+
+use crate::ui_commands::tests::{Fixture, added};
 
 const TRACE: &str = "System.Exception: boom\n   at Demo.Calculator.Add(Int32 a, Int32 b) in /build/app/Calculator.cs:line 5\n   at System.Linq.Enumerable.First[T](IEnumerable`1 source)\n";
 

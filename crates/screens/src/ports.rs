@@ -161,3 +161,11 @@ pub struct AmbiguousPorts {
     /// The references of a snapshot.
     pub places: Arc<dyn ReferencePlaces>,
 }
+
+/// What the command that maps a stack trace reads (ADR 0311).
+pub struct TracePorts {
+    /// The projects, to check that the one asked for exists.
+    pub projects: Arc<dyn ProjectRepository>,
+    /// The scans of the project and the symbols of a snapshot.
+    pub index: Arc<dyn CodeIndex>,
+}

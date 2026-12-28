@@ -47,6 +47,7 @@ use codeskimr_screens::review_code::{ReviewCodeDiff, register_code};
 use codeskimr_screens::review_levels::{ReviewLevels, register_levels};
 use codeskimr_screens::review_scope::{ReviewChangeScope, register_scope};
 use codeskimr_screens::snapshot_base::SnapshotsResolveBase;
+use codeskimr_screens::symbol_trace::SymbolsTrace;
 use codeskimr_screens::test_reach::{TestsForSymbol, TestsUntested};
 use codeskimr_server::CommandApi;
 use codeskimr_storage::SqliteStore;
@@ -230,6 +231,7 @@ fn expose_tests(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatsChangeCoupling>()?;
     api.expose::<TestsUntested>()?;
     api.expose::<ScansAmbiguousPlaces>()?;
+    api.expose::<SymbolsTrace>()?;
     api.expose::<TestsForSymbol>()
 }
 

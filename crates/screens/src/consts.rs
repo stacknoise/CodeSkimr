@@ -1038,3 +1038,20 @@ pub const MCP_TOOLS_PROJECT_RESET_DESCRIPTION: &str =
     i18n::COMMAND_MCP_TOOLS_PROJECT_RESET_DESCRIPTION;
 /// Version of the answers of the commands of the switches of the MCP tools.
 pub const MCP_TOOLS_SCHEMA: u32 = 1;
+
+/// Id of the command that maps a stack trace onto the symbols of a snapshot (ADR 0311).
+pub const SYMBOLS_TRACE: &str = "symbols.trace";
+/// Title key of `symbols.trace`.
+pub const SYMBOLS_TRACE_TITLE: &str = i18n::COMMAND_SYMBOLS_TRACE_TITLE;
+/// Description key of `symbols.trace`.
+pub const SYMBOLS_TRACE_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_TRACE_DESCRIPTION;
+/// The language label of a .NET trace in the input of `symbols.trace`.
+pub const TRACE_LANGUAGE_CSHARP: &str = "csharp";
+/// The language label of a Java trace in the input of `symbols.trace`.
+pub const TRACE_LANGUAGE_JAVA: &str = "java";
+/// The name the debug form of the input of `symbols.trace` prints (it prints no text).
+pub const TRACE_INPUT_NAME: &str = "TraceInput";
+/// The field name of the project in that debug form.
+pub const TRACE_FIELD_PROJECT: &str = "project";
+/// The field name of the snapshot in that debug form.
+pub const TRACE_FIELD_SNAPSHOT: &str = "snapshot";

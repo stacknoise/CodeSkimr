@@ -7,20 +7,22 @@
 
 use std::sync::Arc;
 
+use codeskimr_application::access;
+use codeskimr_application::current::current_snapshot;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{CodeIndex, ProjectRepository};
-use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
+use codeskimr_application::registry::{Command, CommandDescriptor, Request};
 use codeskimr_application::stack_trace::TRACE_BUDGET;
 use codeskimr_application::stack_trace_report::{TraceReport, trace_report};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Permission, ProjectId, SnapshotId, StackLanguage};
-use codeskimr_storage::SqliteStore;
 use serde::Deserialize;
 
-use super::consts::{
+use crate::consts::{
     SYMBOLS_TRACE, SYMBOLS_TRACE_DESCRIPTION, SYMBOLS_TRACE_TITLE, TRACE_FIELD_PROJECT,
     TRACE_FIELD_SNAPSHOT, TRACE_INPUT_NAME, TRACE_LANGUAGE_CSHARP, TRACE_LANGUAGE_JAVA,
 };
+use crate::diff_descriptor;
+use crate::ports::TracePorts;
 
 /// The input of `symbols.trace`.
 #[derive(Clone, PartialEq, Eq, Deserialize)]
@@ -49,9 +51,8 @@ impl std::fmt::Debug for TraceInput {
 }
 
 /// The command `symbols.trace`.
-pub struct SymbolTrace {
-    /// The index of the scans.
-    pub(super) store: Arc<SqliteStore>,
+pub struct SymbolsTrace {
+    pub(crate) ports: Arc<TracePorts>,
 }
 
 fn language_of(label: Option<&str>) -> Result<Option<StackLanguage>, CodedError> {
@@ -63,37 +64,33 @@ fn language_of(label: Option<&str>) -> Result<Option<StackLanguage>, CodedError>
     }
 }
 
-impl SymbolTrace {
+impl SymbolsTrace {
     /// The snapshot to map onto: a snapshot of the project's scans, or the newest.
     fn snapshot_of(
         &self,
         project: ProjectId,
         wanted: Option<u64>,
     ) -> Result<SnapshotId, CodedError> {
+        let ports = &self.ports;
+        let (_, newest) = current_snapshot(ports.projects.as_ref(), ports.index.as_ref(), project)?;
         match wanted {
-            Some(id) => self
-                .store
+            None => Ok(newest),
+            Some(id) => ports
+                .index
                 .scan_history(project)?
                 .into_iter()
                 .map(|entry| entry.snapshot)
                 .find(|snapshot| snapshot.get() == id)
                 .ok_or_else(|| CodedError::new(ErrorCode::ToolArgumentsInvalid)),
-            None => self
-                .store
-                .latest_snapshot(project)?
-                .map(|snapshot| snapshot.id)
-                .ok_or_else(|| CodedError::new(ErrorCode::ProjectNotScanned)),
         }
     }
 
     /// The answer of the command.
-    pub(super) fn answer(&self, input: &TraceInput) -> Result<TraceReport, CodedError> {
+    fn answer(&self, input: &TraceInput) -> Result<TraceReport, CodedError> {
         let language = language_of(input.language.as_deref())?;
-        let project = ProjectId::new(input.project);
-        self.store.project(project)?;
-        let snapshot = self.snapshot_of(project, input.snapshot)?;
+        let snapshot = self.snapshot_of(ProjectId::new(input.project), input.snapshot)?;
         trace_report(
-            self.store.as_ref(),
+            self.ports.index.as_ref(),
             snapshot,
             &input.text,
             language,
@@ -102,20 +99,22 @@ impl SymbolTrace {
     }
 }
 
-impl Command for SymbolTrace {
+impl Command for SymbolsTrace {
     type Input = TraceInput;
     type Output = TraceReport;
 
-    const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
-        id: CommandId::new(SYMBOLS_TRACE),
-        title_key: SYMBOLS_TRACE_TITLE,
-        description_key: SYMBOLS_TRACE_DESCRIPTION,
-        shortcut: None,
-        read_only: true,
-        permission: Permission::Read,
-    };
+    const DESCRIPTOR: CommandDescriptor = diff_descriptor(
+        SYMBOLS_TRACE,
+        SYMBOLS_TRACE_TITLE,
+        SYMBOLS_TRACE_DESCRIPTION,
+    );
 
+    /// # Errors
+    /// `AUTH-401` without the right to read, `PRJ-201` for an unknown project, `MCP-203` before the
+    /// first scan, `MCP-101` for an unknown language or a snapshot of another project, and the
+    /// codes of the mapping (`TRC-101`, `TRC-102`, `TRC-501`).
     fn execute(&self, request: Request<'_, Self>) -> Result<TraceReport, CodedError> {
+        access::require(request.principal, Permission::Read)?;
         self.answer(&request.input)
     }
 }

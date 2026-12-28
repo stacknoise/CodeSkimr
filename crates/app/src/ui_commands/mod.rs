@@ -168,9 +168,6 @@ mod symbol_explain_tests;
 mod symbol_sequence;
 #[cfg(test)]
 mod symbol_sequence_tests;
-mod symbol_trace;
-#[cfg(test)]
-mod symbol_trace_tests;
 mod syntax_errors;
 #[cfg(test)]
 mod syntax_errors_tests;
@@ -345,7 +342,6 @@ pub(crate) use symbol_explain::{ExplainInput, ExplainMode};
 use symbol_explain::{ExplainReader, SymbolExplain, SymbolExplainPorts};
 use symbol_explain_ai::{NowOfSymbols, SymbolExplainAi, SymbolExplainAiPorts};
 use symbol_sequence::SymbolSequence;
-use symbol_trace::SymbolTrace;
 use syntax_errors::ScansSyntaxErrors;
 pub(crate) use syntax_errors::syntax_errors_answer;
 use ui_settings::{GetUiSettings, SetIndexerMemory, SetSettingValue};
@@ -633,12 +629,6 @@ fn register_symbol_tools(
 ) -> Result<(), CodedError> {
     register_symbol_compare(registry, catalog, config, locations)?;
     register_symbol_explain(registry, catalog, config, locations)?;
-    add(
-        registry,
-        SymbolTrace {
-            store: Arc::clone(catalog),
-        },
-    )?;
     register_symbol_explain_ai(
         registry,
         catalog,
@@ -1120,7 +1110,6 @@ fn expose_index_views(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ExplorerSource>()?;
     api.expose::<SymbolCompare>()?;
     api.expose::<SymbolExplain>()?;
-    api.expose::<SymbolTrace>()?;
     api.expose::<SymbolExplainAi>()?;
     api.expose::<SymbolReviewAiPreview>()?;
     api.expose::<SymbolReviewAiStart>()?;

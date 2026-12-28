@@ -32,6 +32,7 @@ pub mod review_ai_files;
 pub mod review_ai_ports;
 pub mod review_ai_run;
 pub mod review_ai_store;
+pub mod symbol_trace;
 
 pub mod drift;
 pub mod editor_queries;
