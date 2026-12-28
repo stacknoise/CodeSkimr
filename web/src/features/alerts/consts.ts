@@ -117,15 +117,10 @@ export const WAITING_POLL_MS = 15000;
 export const TITLE_MAX = 60;
 export const CLIP_MARK = "…";
 
-/** Where the decisions on instructions are kept in this browser, how many are kept for each
- * project, and the two results. */
-export const DECIDED_STORAGE_KEY = "codeskimr.decided-instructions";
-export const DECIDED_KEEP = 50;
+/** The command that lists the decisions on instructions the server kept, and the two results. */
+export const DECIDED_COMMAND = "instructions.decided";
 export const DECISION = { approved: "approved", rejected: "rejected" } as const;
 export type Decision = (typeof DECISION)[keyof typeof DECISION];
-
-/** What the browser holds when nothing was kept: an empty object as text. */
-export const EMPTY_STORE = "{}";
 
 /** Id of the command that counts the decisions on instructions in every project. */
 export const WAITING_COMMAND = "instructions.waiting";

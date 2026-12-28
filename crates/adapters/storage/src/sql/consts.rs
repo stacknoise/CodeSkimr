@@ -1458,6 +1458,15 @@ pub const INSTRUCTION_REPLACE: &str = "UPDATE instruction SET title = ?2, body =
 /// by.
 pub const INSTRUCTION_APPROVE: &str = "UPDATE instruction SET status = ?2, updated_at = ?3, \
     approved_by = ?4, approval_recorded = 1, revision = revision + 1 WHERE id = ?1";
+/// Notes a decision of a person: title, result, time in milliseconds.
+pub const INSTRUCTION_DECISION_INSERT: &str =
+    "INSERT INTO instruction_decision (title, result, decided_at) VALUES (?1, ?2, ?3)";
+/// Keeps the newest decisions only: how many.
+pub const INSTRUCTION_DECISION_TRIM: &str = "DELETE FROM instruction_decision WHERE id NOT IN \
+    (SELECT id FROM instruction_decision ORDER BY id DESC LIMIT ?1)";
+/// The decisions, the newest first.
+pub const INSTRUCTION_DECISION_LIST: &str =
+    "SELECT title, result, decided_at FROM instruction_decision ORDER BY id DESC";
 /// Deletes an instruction (its proposals go with it): id.
 pub const INSTRUCTION_DELETE: &str = "DELETE FROM instruction WHERE id = ?1";
 /// The number of instructions.

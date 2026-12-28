@@ -1521,6 +1521,8 @@ export const I18N_KEYS = {
   COMMAND_EDITORS_REVOKE_DESCRIPTION: "command-editors-revoke-description",
   COMMAND_INSTRUCTIONS_INHERITED_TITLE: "command-instructions-inherited-title",
   COMMAND_INSTRUCTIONS_INHERITED_DESCRIPTION: "command-instructions-inherited-description",
+  COMMAND_INSTRUCTIONS_DECIDED_TITLE: "command-instructions-decided-title",
+  COMMAND_INSTRUCTIONS_DECIDED_DESCRIPTION: "command-instructions-decided-description",
   COMMAND_INSTRUCTIONS_WAITING_TITLE: "command-instructions-waiting-title",
   COMMAND_INSTRUCTIONS_WAITING_DESCRIPTION: "command-instructions-waiting-description",
   COMMAND_GIT_HISTORY_COUPLING_TITLE: "command-git-history-coupling-title",

@@ -6,7 +6,7 @@ use codeskimr_domain::{AgentWrite, Instruction, InstructionId, ProjectId, Propos
 
 use super::{InstructionService, Writer};
 use crate::error::CodedError;
-use crate::ports::{Changed, Decision};
+use crate::ports::{Changed, DecidedInstruction, Decision};
 
 /// What a person decided about, and the revision the person saw.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -105,5 +105,14 @@ impl InstructionService {
     /// A coded failure of the store.
     pub fn waiting(&self, project: ProjectId) -> Result<u32, CodedError> {
         self.store.count_waiting(project)
+    }
+
+    /// The decisions of people on proposals of the project, the newest first. The store keeps
+    /// the titles only; the texts are gone with the proposals.
+    ///
+    /// # Errors
+    /// A coded failure of the store.
+    pub fn decided(&self, project: ProjectId) -> Result<Vec<DecidedInstruction>, CodedError> {
+        self.store.list_decisions(project)
     }
 }

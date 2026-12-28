@@ -2,6 +2,7 @@ import { pollUnanswered } from "../../shared/api/poll";
 import { activeProject } from "../../shared/project/active";
 import { loadReviews, openReviews, resetReviews } from "../instructions/store";
 import { WAITING_POLL_MS } from "./consts";
+import { loadDecided } from "./decided";
 import { refreshOthers } from "./others";
 import { plainTitle } from "./title";
 
@@ -28,6 +29,7 @@ export async function refreshWaiting(project: number | null): Promise<void> {
     resetReviews();
     return;
   }
+  void loadDecided(project);
   await loadReviews(project);
 }
 

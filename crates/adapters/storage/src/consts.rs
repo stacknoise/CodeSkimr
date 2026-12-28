@@ -77,6 +77,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0072_git_tickets_pattern.sql"),
     include_str!("../migrations/0073_convention_places.sql"),
     include_str!("../migrations/0074_scan_origin.sql"),
+    include_str!("../migrations/0075_instruction_decision.sql"),
 ];
 
 /// The value of `layers.level` for a layer in the side lane (ADR 0280); row numbers start at 1.
@@ -571,3 +572,6 @@ pub const AGENT_STATE_MISSING: i64 = 0;
 pub const AGENT_STATE_OUTDATED: i64 = 1;
 /// The number of a symbol whose explanation is current.
 pub const AGENT_STATE_CURRENT: i64 = 2;
+
+/// How many decisions on instructions the project file keeps (issue #2111).
+pub const INSTRUCTION_DECISIONS_KEPT: i64 = 50;
