@@ -7,7 +7,7 @@ use codeskimr_domain::{ProjectName, ProjectSource, RelativePath};
 
 use crate::browse::first_overlap;
 use crate::consts::{
-    EXTENSION_MARK, GIT_DIR_NAME, GIT_DIR_SHORT_NAME, PATH_SEPARATOR, SUB_PATH_MAX_LEN,
+    EXTENSION_MARK, GIT_DIR_NAME, GIT_DIR_SHORT_PREFIX, PATH_SEPARATOR, SUB_PATH_MAX_LEN,
     SUB_PATH_OPTION_MARK, SUB_PROJECT_NAME_SEPARATOR, WINDOWS_DEVICE_NUMBERS,
     WINDOWS_NUMBERED_RESERVED, WINDOWS_PART_TRAILING, WINDOWS_RESERVED_NAMES,
 };
@@ -44,9 +44,15 @@ fn is_safe_part(part: &str) -> bool {
         .trim_end();
     !part.starts_with(SUB_PATH_OPTION_MARK)
         && name != GIT_DIR_NAME
-        && name != GIT_DIR_SHORT_NAME
+        && !is_short_git_name(&name)
         && !WINDOWS_RESERVED_NAMES.contains(&stem)
         && !is_numbered_device(stem)
+}
+
+/// Whether `name` is a short name of the folder of Git, `git~` and a number.
+fn is_short_git_name(name: &str) -> bool {
+    name.strip_prefix(GIT_DIR_SHORT_PREFIX)
+        .is_some_and(|number| !number.is_empty() && number.chars().all(|c| c.is_ascii_digit()))
 }
 
 /// Whether `stem` is `com` or `lpt` followed by one number, such as `com1`.
@@ -179,6 +185,8 @@ mod tests {
             ".git.",
             ".git ",
             "git~1",
+            "web/GIT~2",
+            "git~10.",
             "NUL",
             "src/con",
             "Aux.txt",
@@ -191,6 +199,10 @@ mod tests {
         ] {
             assert!(checked_sub_path(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn harmless_names_close_to_the_reserved_ones_stay_allowed() {
         for fine in [
             "web",
             "src/gitlab",
@@ -200,6 +212,9 @@ mod tests {
             "com",
             "a-b",
             "x/lpt0",
+            "git~",
+            "git~a",
+            "git~1x",
         ] {
             assert!(checked_sub_path(fine).is_ok(), "{fine}");
         }

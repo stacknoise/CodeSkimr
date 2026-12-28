@@ -837,8 +837,9 @@ pub const SUB_PATH_MAX_LEN: usize = 240;
 pub const SUB_PATH_OPTION_MARK: char = '-';
 /// The folder of Git itself; never a sub path, in any spelling.
 pub const GIT_DIR_NAME: &str = ".git";
-/// The short name that Windows gives to the folder of Git on some volumes.
-pub const GIT_DIR_SHORT_NAME: &str = "git~1";
+/// The start of the short names (`git~1`, `git~2`, ...) that Windows gives to the folder of Git
+/// on some volumes.
+pub const GIT_DIR_SHORT_PREFIX: &str = "git~";
 /// Windows ignores these at the end of a part, so `.git.` and `.git ` are the folder of Git.
 pub const WINDOWS_PART_TRAILING: &[char] = &['.', ' '];
 /// Names that Windows reserves for devices, with or without an extension.
