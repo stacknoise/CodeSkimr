@@ -118,6 +118,29 @@ fn assert_callers_and_notes(answer: &serde_json::Value) {
 }
 
 #[test]
+fn a_task_from_the_ai_review_says_so_in_the_context_too() {
+    let mut task = note(1, "App.Domain.Order", "Check the rounding");
+    task.content.kind = AnnotationKind::Task;
+    task.origin = codeskimr_domain::AnnotationOrigin::AiReview;
+    let notes = FakeAnnotations {
+        annotations: vec![note(2, "App.Domain.Order", "Keep the rounding"), task],
+        alerts: Vec::new(),
+    };
+    let answer = tools_annotated(notes)
+        .get_context(&owner(), &context("App.Domain.Order", None), CLIENT)
+        .unwrap();
+    let items = answer["annotations"]["items"].as_array().unwrap();
+    assert_eq!(items.len(), 2);
+    let from_review = items
+        .iter()
+        .filter(|item| item["origin"] == "ai_review")
+        .count();
+    assert_eq!(from_review, 1);
+    let without = items.iter().filter(|item| item.get("origin").is_none());
+    assert_eq!(without.count(), 1);
+}
+
+#[test]
 fn the_budget_cuts_every_list_and_a_notice_says_so() {
     let short = tools()
         .get_context(&owner(), &context("1", Some("short")), CLIENT)
