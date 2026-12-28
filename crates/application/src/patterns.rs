@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use codeskimr_codes::ErrorCode;
 
 use crate::compare::CompareSort;
-use crate::consts::{MEMBER_KINDS, TYPE_KINDS};
+use crate::consts::{DECLARED_FIELD_LANGUAGES, MEMBER_KINDS, TYPE_KINDS};
 use crate::error::CodedError;
 use crate::language_input::language_of;
 use crate::pattern_structural::add_structural_bases;
@@ -141,11 +141,19 @@ impl Source<'_> {
 
     /// Whether a type use is the type written right in front of the name of a field of the type it
     /// is assigned to (`Troll decorated;`, not `List<Troll> trolls;`, whose use ends before the `>`).
-    /// The name must follow after exactly one character: a field with several spaces, a tab or a
-    /// line break before its name, an array (`Troll[] x`), a nullable (`Troll? x`) or one of
-    /// several declarators (`Troll a, b;`) is not recognised. That only misses places, it never
-    /// invents one, because owner, file, line and column must all agree.
+    /// Only in the languages of `DECLARED_FIELD_LANGUAGES`. The name must follow after exactly one
+    /// character: a field with several spaces, a tab or a line break before its name, an array
+    /// (`Troll[] x`), a nullable (`Troll? x`) or one of several declarators (`Troll a, b;`) is not
+    /// recognised. That only misses places, it never invents one, because owner, file, line and
+    /// column must all agree.
     fn in_field_declaration(&self, reference: &Reference) -> bool {
+        let in_language = self
+            .files
+            .get(&reference.file)
+            .is_some_and(|file| DECLARED_FIELD_LANGUAGES.contains(&file.language.as_str()));
+        if !in_language {
+            return false;
+        }
         let end = reference.span.end();
         let name = Position {
             line: end.line,

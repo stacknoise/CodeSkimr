@@ -149,15 +149,26 @@ mod cases {
         (symbols, references)
     }
 
-    fn decorators(symbols: &[Symbol], references: &[Reference]) -> usize {
+    fn decorators_in(language: &str, symbols: &[Symbol], references: &[Reference]) -> usize {
         patterns_of(
-            (symbols, &[file(1, "src/Troll.java", "java")], references),
-            (&judged(&["java"]), &judged(&[])),
+            (symbols, &[file(1, "src/Troll.src", language)], references),
+            (&judged(&[language]), &judged(&[])),
         )
         .places
         .iter()
         .filter(|place| place.pattern == "decorator")
         .count()
+    }
+
+    fn decorators(symbols: &[Symbol], references: &[Reference]) -> usize {
+        decorators_in("java", symbols, references)
+    }
+
+    #[test]
+    fn the_type_in_front_of_a_field_counts_for_java_only() {
+        // The same declaration in C#: a constructor is written there and its parameter counts.
+        let (symbols, references) = field_facts(19);
+        assert_eq!(decorators_in("csharp", &symbols, &references), 0);
     }
 
     #[test]

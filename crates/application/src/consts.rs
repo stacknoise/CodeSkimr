@@ -677,6 +677,12 @@ pub const TYPE_KINDS: [codeskimr_domain::SymbolKind; 5] = [
     codeskimr_domain::SymbolKind::Record,
 ];
 
+/// The languages in which the type in front of the name of a field counts as kept by a type (issue
+/// #2446). Java only: its classes often get the constructor from a generator or the field from an
+/// injection, so no constructor parameter shows what they keep; in C# a constructor is written, the
+/// parameter already counts, and the field adds mainly chains of responsibility.
+pub const DECLARED_FIELD_LANGUAGES: [&str; 1] = ["java"];
+
 /// The kinds of symbol that are members of a type for the rules.
 pub const MEMBER_KINDS: [codeskimr_domain::SymbolKind; 5] = [
     codeskimr_domain::SymbolKind::Method,
