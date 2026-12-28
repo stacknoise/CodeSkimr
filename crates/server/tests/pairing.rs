@@ -516,6 +516,50 @@ async fn a_slow_write_of_the_pairing_state_does_not_hold_up_other_attempts() {
     assert_eq!(answered, Ok(true), "the desk was held up by the write");
 }
 
+/// A wrong code in the middle of its write must not undo a pause that was written meanwhile.
+#[tokio::test]
+async fn a_late_write_of_an_older_state_does_not_undo_the_pause() {
+    let editors = start().await;
+    let gate = std::sync::Arc::new(std::sync::Barrier::new(2));
+    *editors.store.save_gate.lock().unwrap() = Some(gate.clone());
+    let wrong = |desk: std::sync::Arc<codeskimr_server::PairingDesk>| {
+        let _ = desk.pair(codeskimr_server::Pairing {
+            code: zeroize::Zeroizing::new("22222222".to_owned()),
+            name: "laptop".to_owned(),
+            kind: codeskimr_application::ports::EditorKind::VsCode,
+        });
+    };
+    // The first wrong code is written first and waits in the catalog; its state has no pause.
+    let older = {
+        let desk = editors.desk.clone();
+        std::thread::spawn(move || wrong(desk))
+    };
+    while editors.store.saves.load(Ordering::SeqCst) == 0 {
+        std::thread::yield_now();
+    }
+    *editors.store.save_gate.lock().unwrap() = None;
+    // More wrong codes start the pause; its write comes after the slow one.
+    let newer = {
+        let desk = editors.desk.clone();
+        std::thread::spawn(move || {
+            while desk.retry_after_seconds() == i64::default() {
+                wrong(desk.clone());
+            }
+        })
+    };
+    while editors.desk.retry_after_seconds() == i64::default() {
+        std::thread::yield_now();
+    }
+    gate.wait();
+    older.join().unwrap();
+    newer.join().unwrap();
+    let kept = editors.store.pairing_state().unwrap();
+    assert!(
+        kept.paused_until.0 > START,
+        "the catalog lost the pause: {kept:?}"
+    );
+}
+
 #[tokio::test]
 async fn the_debug_text_of_a_code_and_a_key_shows_neither() {
     let editors = start().await;
