@@ -30,6 +30,27 @@ function placesText(found: PossibleOut): string {
   return found.places.length > VISIBLE_PLACES ? `${named}${PLACES_MORE}` : named;
 }
 
+/** One possible violation: the two symbols, the rule it would break, the places and the mark. */
+function PossibleRow(props: { data: RulesOut; found: PossibleOut }) {
+  const found = props.found;
+  return (
+    <li class={styles.row}>
+      <span class={styles.symbol}>{found.from}</span>
+      <span class={styles.muted} aria-hidden="true">
+        {ARROW}
+      </span>
+      <span class={styles.symbol}>{found.to}</span>
+      <span class={styles.muted}>
+        {t(I18N_KEYS.RULES_POSSIBLE_RULE, { rule: ruleTitle(props.data, found) })}
+        {" · "}
+        {t(I18N_KEYS.RULES_PLACES, { count: found.places.length })}
+      </span>
+      <span class={styles.places}>{placesText(found)}</span>
+      <span class={styles.likely}>{t(I18N_KEYS.RULES_POSSIBLE_LIKELY)}</span>
+    </li>
+  );
+}
+
 /** The list of references that would break a rule if the resolver were sure (issue 1889). It is
  * set apart by a dashed border and the mark "not counted": it changes no number above it. */
 export function PossibleViolations(props: { data: RulesOut }) {
@@ -43,22 +64,7 @@ export function PossibleViolations(props: { data: RulesOut }) {
         </div>
         <ul class={styles.rows}>
           <For each={possibleViolations().slice(0, VISIBLE_POSSIBLE)}>
-            {(found) => (
-              <li class={styles.row}>
-                <span class={styles.symbol}>{found.from}</span>
-                <span class={styles.muted} aria-hidden="true">
-                  {ARROW}
-                </span>
-                <span class={styles.symbol}>{found.to}</span>
-                <span class={styles.muted}>
-                  {t(I18N_KEYS.RULES_POSSIBLE_RULE, { rule: ruleTitle(props.data, found) })}
-                  {" · "}
-                  {t(I18N_KEYS.RULES_PLACES, { count: found.places.length })}
-                </span>
-                <span class={styles.places}>{placesText(found)}</span>
-                <span class={styles.likely}>{t(I18N_KEYS.RULES_POSSIBLE_LIKELY)}</span>
-              </li>
-            )}
+            {(found) => <PossibleRow data={props.data} found={found} />}
           </For>
         </ul>
         <Show when={possibleViolations().length > VISIBLE_POSSIBLE}>
