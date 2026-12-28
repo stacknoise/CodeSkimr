@@ -12,6 +12,9 @@ export interface TicketRow {
   last: number;
   /** How many different files those commits changed. */
   files: number;
+  /** How many symbols of the newest scan their changed lines touch; `null` for a ticket beyond the
+   * first ones of the list (the server counts only those) or without a scan. */
+  symbols: number | null;
   /** How many different people wrote them; only the number. `null` if the project shows no
    * author. */
   authors: number | null;

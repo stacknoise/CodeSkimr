@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::consts::{
     GIT_FILE_LIMIT_MAX, GIT_FILE_LIMIT_STANDARD, GIT_HISTORY_FILE, GIT_HISTORY_FILE_DESCRIPTION,
-    GIT_HISTORY_FILE_TITLE, GIT_PATH_MAX_CHARS,
+    GIT_HISTORY_FILE_TITLE, GIT_PATH_MAX_CHARS, GIT_TICKET_MAX_CHARS,
 };
 use crate::diff_descriptor;
 use crate::ports::GitHistoryPorts;
@@ -128,6 +128,29 @@ pub(crate) fn readable_project(
     let project = ProjectId::new(project);
     projects.project(project)?;
     Ok(project)
+}
+
+/// Whether `ticket` can be one: not empty, not too long, no control character and no blank.
+pub(crate) fn is_valid_ticket(ticket: &str) -> bool {
+    !ticket.is_empty()
+        && ticket.chars().count() <= GIT_TICKET_MAX_CHARS
+        && !ticket.chars().any(|c| c.is_control() || c.is_whitespace())
+}
+
+/// The project a caller may read, after the ticket was found to be one: `AUTH-401` without the
+/// right to read, `PRJ-201` for an unknown project, `PRJ-118` for a ticket that cannot be one.
+pub(crate) fn checked_ticket(
+    ports: &GitHistoryPorts,
+    principal: Principal,
+    project: u64,
+    ticket: &str,
+) -> Result<ProjectId, CodedError> {
+    let project = readable_project(ports.projects.as_ref(), principal, project)?;
+    if is_valid_ticket(ticket) {
+        Ok(project)
+    } else {
+        Err(CodedError::new(ErrorCode::GitHistoryTicketInvalid))
+    }
 }
 
 /// What every command that reads the commits of a file checks first: the right to read, that the
@@ -258,6 +281,16 @@ fn choose(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_ticket_is_one_word_of_a_sensible_length() {
+        assert!(is_valid_ticket("#412"));
+        assert!(is_valid_ticket("ABC-7"));
+        assert!(!is_valid_ticket(""));
+        assert!(!is_valid_ticket("ABC 7"));
+        assert!(!is_valid_ticket("a\u{0}b"));
+        assert!(!is_valid_ticket(&"A".repeat(GIT_TICKET_MAX_CHARS + 1)));
+    }
     use codeskimr_domain::{AuthorDisplay, ChangedLines, CommitHash, StoredAuthor};
 
     fn stored() -> StoredFileCommit {

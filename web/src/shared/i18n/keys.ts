@@ -5503,6 +5503,7 @@ export const I18N_KEYS = {
   TICKETS_COL_TICKET: "tickets-col-ticket",
   TICKETS_COL_COMMITS: "tickets-col-commits",
   TICKETS_COL_FILES: "tickets-col-files",
+  TICKETS_COL_SYMBOLS: "tickets-col-symbols",
   TICKETS_COL_AUTHORS: "tickets-col-authors",
   TICKETS_AUTHORS: "tickets-authors",
   TICKETS_WITHOUT: "tickets-without",

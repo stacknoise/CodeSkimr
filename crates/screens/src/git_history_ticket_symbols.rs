@@ -20,7 +20,7 @@ use crate::consts::{
     GIT_TICKET_SYMBOLS_MAX,
 };
 use crate::diff_descriptor;
-use crate::git_history_tickets::checked_ticket;
+use crate::git_history_file::checked_ticket;
 use crate::ports::GitHistoryPorts;
 
 /// The input of `git_history.ticket_symbols`.
@@ -139,6 +139,42 @@ fn touched_in(
             }
         })
         .collect()
+}
+
+/// The symbols of the files that a list of tickets touches, read once per file.
+pub(crate) type FileSymbols = BTreeMap<String, Vec<Symbol>>;
+
+/// How many symbols of the newest scan the commits of one ticket changed, the same symbols that
+/// `git_history.ticket_symbols` lists (without the cut at its maximum). The symbols of a file are
+/// read once for all tickets, through `cache`.
+pub(crate) fn symbol_count(
+    ports: &GitHistoryPorts,
+    project: ProjectId,
+    ticket: &str,
+    cache: &mut FileSymbols,
+) -> Result<Option<u32>, CodedError> {
+    let Some(snapshot) = ports.index.latest_snapshot(project)? else {
+        return Ok(None);
+    };
+    let entries = ports
+        .store
+        .git_ticket_ranges(project, ticket, GIT_TICKET_RANGES_MAX)?;
+    let (files, _) = busiest_files(by_file(&entries), GIT_TICKET_FILES_MAX);
+    let mut count = 0usize;
+    for (path, file_entries) in files {
+        let Ok(relative) = RelativePath::new(path) else {
+            continue;
+        };
+        if !cache.contains_key(path) {
+            cache.insert(
+                path.to_owned(),
+                ports.index.file_symbols(snapshot.id, &relative)?,
+            );
+        }
+        let symbols = cache.get(path).map_or(&[][..], Vec::as_slice);
+        count = count.saturating_add(touched_in(path, symbols, &file_entries).len());
+    }
+    Ok(Some(u32::try_from(count).unwrap_or(u32::MAX)))
 }
 
 impl GitHistoryTicketSymbols {
