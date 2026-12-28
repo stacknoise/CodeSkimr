@@ -3,7 +3,7 @@ import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { VISIBLE_POSSIBLE_CYCLES } from "./consts";
 import { graphData, graphDepth } from "./graph";
-import { createPossibleCycles, possibleCyclesShown } from "./possibleCycles";
+import { createPossibleCycles, possibleCyclesShown } from "./possibleCyclesState";
 import { RingLines } from "./CycleEdgeLine";
 import type { ModulesInfo, PossibleCycle } from "./types";
 import styles from "./ModulesPanel.module.css";

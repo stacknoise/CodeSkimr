@@ -1,4 +1,4 @@
-import { setPossibleCyclesShown } from "./possibleCycles";
+import { setPossibleCyclesShown } from "./possibleCyclesState";
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLanguage } from "../../shared/i18n/i18n";

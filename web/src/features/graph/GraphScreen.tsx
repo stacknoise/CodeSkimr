@@ -35,7 +35,7 @@ import { ModulesPanel } from "./ModulesPanel";
 import { neighboursOf, violations } from "./neighbours";
 import { EmptyPanel, SidePanel } from "./SidePanel";
 import { Toolbar, type CriticalSwitches } from "./Toolbar";
-import { possibleCyclesShown, setPossibleCyclesShown } from "./possibleCycles";
+import { possibleCyclesShown, setPossibleCyclesShown } from "./possibleCyclesState";
 import type { GraphData, LayerBox } from "./types";
 import {
   type MapState,
