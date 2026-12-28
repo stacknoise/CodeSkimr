@@ -27,6 +27,15 @@ interface SymbolsAnswer {
 const keyOf = (project: number, info: SymbolInfo): string =>
   JSON.stringify([project, info.id, info.members.map((member) => member.id)]);
 
+/** The lines of the members of a type, as both commands of the history ask for them. */
+function linesOf(type: SymbolInfo) {
+  return type.members.map((member) => ({
+    id: member.id,
+    first_line: member.first_line,
+    last_line: member.last_line,
+  }));
+}
+
 interface BlameAnswer {
   state: string;
   symbols: (MainAuthor & { id: number })[];
@@ -40,11 +49,7 @@ async function readAuthors(project: number, type: SymbolInfo): Promise<Map<numbe
     const answer = await runCommand<BlameAnswer>(GIT_BLAME_COMMAND, {
       project,
       path: type.path,
-      symbols: type.members.map((member) => ({
-        id: member.id,
-        first_line: member.first_line,
-        last_line: member.last_line,
-      })),
+      symbols: linesOf(type),
     });
     return answer.state === GIT_BLAME_READY
       ? new Map(answer.symbols.map((entry) => [entry.id, entry]))
@@ -70,11 +75,7 @@ export function createMemberHistory(info: () => SymbolInfo): () => ActivityById 
       const answer = await runCommand<SymbolsAnswer>(GIT_SYMBOLS_COMMAND, {
         project,
         path: type.path,
-        symbols: type.members.map((member) => ({
-          id: member.id,
-          first_line: member.first_line,
-          last_line: member.last_line,
-        })),
+        symbols: linesOf(type),
       });
       return { key, found: answer.enabled ? answer.symbols : null };
     } catch {

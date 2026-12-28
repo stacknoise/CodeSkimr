@@ -28,6 +28,10 @@ function commit(number: number, subject: string) {
   };
 }
 
+function manyCommits() {
+  return Array.from({ length: GIT_HISTORY_READ_LIMIT }, (_, at) => commit(at + 1, `c${at + 1}`));
+}
+
 function served(body: Record<string, unknown>) {
   serve({ "git_history.file": () => answer(body) });
   render(() => <SymbolHistory place={PLACE} name="shop::Cart::add" />);
@@ -66,9 +70,7 @@ describe("history of a symbol in the side panel", () => {
   });
 
   it("says 'or earlier' while older commits than the ones read may exist", async () => {
-    const many = Array.from({ length: GIT_HISTORY_READ_LIMIT }, (_, at) =>
-      commit(at + 1, `c${at + 1}`),
-    );
+    const many = manyCommits();
     served({ enabled: true, approximate: true, commits: many });
     await screen.findByText(/or earlier/);
   });
@@ -84,9 +86,7 @@ describe("history of a symbol in the side panel", () => {
   });
 
   it("lists only the newest few and says when more were read than counted", async () => {
-    const many = Array.from({ length: GIT_HISTORY_READ_LIMIT }, (_, at) =>
-      commit(at + 1, `c${at + 1}`),
-    );
+    const many = manyCommits();
     served({ enabled: true, approximate: true, commits: many });
     await screen.findByText("more than 500");
     expect(screen.getAllByRole("listitem")).toHaveLength(GIT_HISTORY_LATEST);

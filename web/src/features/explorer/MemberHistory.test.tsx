@@ -74,10 +74,26 @@ function served(enabled = true, blame: Record<string, unknown> = { state: "busy"
   });
 }
 
+function renderTable() {
+  render(() => <MemberTable info={TYPE} thresholds={null} onPick={() => undefined} />);
+}
+
+/** The rows stand in the order cancel, place, legacy. */
+async function expectCancelPlaceLegacy() {
+  const names = () => screen.getAllByRole("button", { name: /place|cancel|legacy/ });
+  await waitFor(() =>
+    expect(names().map((item) => item.textContent?.trim())).toEqual([
+      expect.stringContaining("cancel"),
+      expect.stringContaining("place"),
+      expect.stringContaining("legacy"),
+    ]),
+  );
+}
+
 describe("the history columns of the member table", () => {
   it("asks once for all members with their lines and shows the three columns", async () => {
     served();
-    render(() => <MemberTable info={TYPE} thresholds={null} onPick={() => undefined} />);
+    renderTable();
     expect(await screen.findByRole("columnheader", { name: /Last changed/ })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: /Changes 12 mo\./ })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: /Trend/ })).toBeTruthy();
@@ -96,21 +112,14 @@ describe("the history columns of the member table", () => {
 
   it("sorts by the changes of 12 months, the largest first, with the unknown last", async () => {
     served();
-    render(() => <MemberTable info={TYPE} thresholds={null} onPick={() => undefined} />);
+    renderTable();
     fireEvent.click(await screen.findByRole("button", { name: /Changes 12 mo\./ }));
-    const names = () => screen.getAllByRole("button", { name: /place|cancel|legacy/ });
-    await waitFor(() =>
-      expect(names().map((item) => item.textContent?.trim())).toEqual([
-        expect.stringContaining("cancel"),
-        expect.stringContaining("place"),
-        expect.stringContaining("legacy"),
-      ]),
-    );
+    await expectCancelPlaceLegacy();
   });
 
   it("has no columns of the history while the project does not read it", async () => {
     served(false);
-    render(() => <MemberTable info={TYPE} thresholds={null} onPick={() => undefined} />);
+    renderTable();
     await screen.findByRole("columnheader", { name: /Name/ });
     await waitFor(() => expect(bodyOf("git_history.symbols")).toBeTruthy());
     expect(screen.queryByRole("columnheader", { name: /Last changed/ })).toBeNull();
@@ -125,24 +134,17 @@ describe("the history columns of the member table", () => {
         { id: 3, author: null, share: 0 },
       ],
     });
-    render(() => <MemberTable info={TYPE} thresholds={null} onPick={() => undefined} />);
+    renderTable();
     await screen.findByText("Jonas (75 %)");
     expect(screen.getByText("Mara (61 %)")).toBeTruthy();
     expect(bodyOf("git_history.blame")).toEqual(bodyOf("git_history.symbols"));
     fireEvent.click(screen.getByRole("button", { name: /Main author/ }));
-    const names = () => screen.getAllByRole("button", { name: /place|cancel|legacy/ });
-    await waitFor(() =>
-      expect(names().map((item) => item.textContent?.trim())).toEqual([
-        expect.stringContaining("cancel"),
-        expect.stringContaining("place"),
-        expect.stringContaining("legacy"),
-      ]),
-    );
+    await expectCancelPlaceLegacy();
   });
 
   it("shows the dash in the author column while the blame is not ready", async () => {
     served();
-    render(() => <MemberTable info={TYPE} thresholds={null} onPick={() => undefined} />);
+    renderTable();
     await screen.findByRole("columnheader", { name: /Main author/ });
     await waitFor(() => expect(bodyOf("git_history.blame")).toBeTruthy());
     expect(screen.queryByText(/ %\)/)).toBeNull();
