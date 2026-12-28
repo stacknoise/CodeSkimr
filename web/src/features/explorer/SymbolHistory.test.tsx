@@ -10,6 +10,8 @@ import { GIT_HISTORY_LATEST, GIT_HISTORY_READ_LIMIT } from "./consts";
 const PLACE = { project: 1, path: "src/orders.rs", firstLine: 10, lastLine: 20 };
 const NOW_SECONDS = Math.floor(Date.now() / 1000);
 const DAY = 86_400;
+const AGE_DAYS = 400;
+const STAND_LENGTH = 40;
 
 useServerSession();
 
@@ -24,6 +26,10 @@ function commit(number: number, subject: string) {
     lines: [{ first: 12, last: 14 }],
     tickets: [],
   };
+}
+
+function manyCommits() {
+  return Array.from({ length: GIT_HISTORY_READ_LIMIT }, (_, at) => commit(at + 1, `c${at + 1}`));
 }
 
 function served(body: Record<string, unknown>) {
@@ -52,6 +58,23 @@ describe("history of a symbol in the side panel", () => {
     });
   });
 
+  it("shows since which month the lines have been in the project, from the oldest commit read", async () => {
+    served({
+      enabled: true,
+      approximate: true,
+      commits: [commit(1, "Newest"), commit(AGE_DAYS, "Oldest")],
+    });
+    await screen.findByText("Age in the project");
+    const oldest = new Date((NOW_SECONDS - AGE_DAYS * DAY) * 1000).toISOString().slice(0, 7);
+    expect(screen.getByText(`since ${oldest}`)).toBeTruthy();
+  });
+
+  it("says 'or earlier' while older commits than the ones read may exist", async () => {
+    const many = manyCommits();
+    served({ enabled: true, approximate: true, commits: many });
+    await screen.findByText(/or earlier/);
+  });
+
   it("shows the subject as text and never as markup", async () => {
     served({
       enabled: true,
@@ -63,9 +86,7 @@ describe("history of a symbol in the side panel", () => {
   });
 
   it("lists only the newest few and says when more were read than counted", async () => {
-    const many = Array.from({ length: GIT_HISTORY_READ_LIMIT }, (_, at) =>
-      commit(at + 1, `c${at + 1}`),
-    );
+    const many = manyCommits();
     served({ enabled: true, approximate: true, commits: many });
     await screen.findByText("more than 500");
     expect(screen.getAllByRole("listitem")).toHaveLength(GIT_HISTORY_LATEST);
@@ -156,6 +177,19 @@ describe("history of a symbol in the side panel", () => {
         path: "src/orders.rs",
         symbols: [{ id: 1, first_line: 10, last_line: 20 }],
       });
+    });
+
+    it("names the commit the blame stands at, short", async () => {
+      withBlame({
+        enabled: true,
+        state: "ready",
+        lines: 40,
+        stand: "4f1c9a2".padEnd(STAND_LENGTH, "0"),
+        file: { author: "Ada", share: 80 },
+        symbols: [{ id: 1, author: "Ada", share: 62 }],
+      });
+      await screen.findByText("Commit of the stand");
+      expect(screen.getByText("4f1c9a2")).toBeTruthy();
     });
 
     it("says why there is no author instead of a guess", async () => {

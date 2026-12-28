@@ -57,8 +57,9 @@ const info = (...members: MemberRow[]): SymbolInfo =>
 const TYPE = info(member(1, "place", 10), member(2, "cancel", 20), member(3, "legacy", 30));
 const MONTHS = [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 2];
 
-function served(enabled = true) {
+function served(enabled = true, blame: Record<string, unknown> = { state: "busy", symbols: [] }) {
   serve({
+    "git_history.blame": () => answer(blame),
     "git_history.symbols": () =>
       answer({
         enabled,
@@ -73,10 +74,26 @@ function served(enabled = true) {
   });
 }
 
+function renderTable() {
+  render(() => <MemberTable info={TYPE} thresholds={null} onPick={() => undefined} />);
+}
+
+/** The rows stand in the order cancel, place, legacy. */
+async function expectCancelPlaceLegacy() {
+  const names = () => screen.getAllByRole("button", { name: /place|cancel|legacy/ });
+  await waitFor(() =>
+    expect(names().map((item) => item.textContent?.trim())).toEqual([
+      expect.stringContaining("cancel"),
+      expect.stringContaining("place"),
+      expect.stringContaining("legacy"),
+    ]),
+  );
+}
+
 describe("the history columns of the member table", () => {
   it("asks once for all members with their lines and shows the three columns", async () => {
     served();
-    render(() => <MemberTable info={TYPE} thresholds={null} onPick={() => undefined} />);
+    renderTable();
     expect(await screen.findByRole("columnheader", { name: /Last changed/ })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: /Changes 12 mo\./ })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: /Trend/ })).toBeTruthy();
@@ -95,23 +112,41 @@ describe("the history columns of the member table", () => {
 
   it("sorts by the changes of 12 months, the largest first, with the unknown last", async () => {
     served();
-    render(() => <MemberTable info={TYPE} thresholds={null} onPick={() => undefined} />);
+    renderTable();
     fireEvent.click(await screen.findByRole("button", { name: /Changes 12 mo\./ }));
-    const names = () => screen.getAllByRole("button", { name: /place|cancel|legacy/ });
-    await waitFor(() =>
-      expect(names().map((item) => item.textContent?.trim())).toEqual([
-        expect.stringContaining("cancel"),
-        expect.stringContaining("place"),
-        expect.stringContaining("legacy"),
-      ]),
-    );
+    await expectCancelPlaceLegacy();
   });
 
   it("has no columns of the history while the project does not read it", async () => {
     served(false);
-    render(() => <MemberTable info={TYPE} thresholds={null} onPick={() => undefined} />);
+    renderTable();
     await screen.findByRole("columnheader", { name: /Name/ });
     await waitFor(() => expect(bodyOf("git_history.symbols")).toBeTruthy());
     expect(screen.queryByRole("columnheader", { name: /Last changed/ })).toBeNull();
+  });
+
+  it("names the main author with the share in a column of its own, sorted by the name", async () => {
+    served(true, {
+      state: "ready",
+      symbols: [
+        { id: 1, author: "Mara", share: 61 },
+        { id: 2, author: "Jonas", share: 75 },
+        { id: 3, author: null, share: 0 },
+      ],
+    });
+    renderTable();
+    await screen.findByText("Jonas (75 %)");
+    expect(screen.getByText("Mara (61 %)")).toBeTruthy();
+    expect(bodyOf("git_history.blame")).toEqual(bodyOf("git_history.symbols"));
+    fireEvent.click(screen.getByRole("button", { name: /Main author/ }));
+    await expectCancelPlaceLegacy();
+  });
+
+  it("shows the dash in the author column while the blame is not ready", async () => {
+    served();
+    renderTable();
+    await screen.findByRole("columnheader", { name: /Main author/ });
+    await waitFor(() => expect(bodyOf("git_history.blame")).toBeTruthy());
+    expect(screen.queryByText(/ %\)/)).toBeNull();
   });
 });

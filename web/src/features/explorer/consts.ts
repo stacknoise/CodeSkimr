@@ -356,8 +356,13 @@ export const SORT_COLUMN = {
   lines: "lines",
 } as const;
 /** The columns the Git history adds while the project reads it (ADR 0263, mock 122): when the
- * symbol changed last, how often in 12 months, and the changes of each month. */
-export const GIT_SORT_COLUMN = { changed: "changed", changes: "changes", trend: "trend" } as const;
+ * symbol changed last, how often in 12 months, the changes of each month, and who wrote most of it. */
+export const GIT_SORT_COLUMN = {
+  changed: "changed",
+  changes: "changes",
+  trend: "trend",
+  author: "author",
+} as const;
 export type SortColumn =
   | (typeof SORT_COLUMN)[keyof typeof SORT_COLUMN]
   | (typeof GIT_SORT_COLUMN)[keyof typeof GIT_SORT_COLUMN];
@@ -419,6 +424,8 @@ export const GIT_HISTORY_READ_LIMIT = 500;
 export const GIT_HISTORY_LATEST = 5;
 /** Between the author and the time of a commit. */
 export const GIT_AUTHOR_SEPARATOR = " · ";
+/** How many characters of a month the panel shows for the age: `2025-03`. */
+export const GIT_MONTH_SHOWN = 7;
 /** The first characters of a commit hash that are shown. */
 export const GIT_HASH_SHOWN = 7;
 

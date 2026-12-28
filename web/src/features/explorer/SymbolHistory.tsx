@@ -6,10 +6,10 @@ import { navigate } from "../../app/router";
 import { BareButton } from "../../shared/ui/Button";
 import { Facts } from "../../shared/ui/Facts";
 import { Pill } from "../../shared/ui/Pill";
-import { PROJECT_TAB } from "../projects/consts";
+import { MS_PER_SECOND, PROJECT_TAB } from "../projects/consts";
 import { ago, count } from "../projects/format";
 import { selectProject } from "../projects/page";
-import { GIT_AUTHOR_SEPARATOR, GIT_BLAME_READY, GIT_HASH_SHOWN } from "./consts";
+import { GIT_AUTHOR_SEPARATOR, GIT_BLAME_READY, GIT_HASH_SHOWN, GIT_MONTH_SHOWN } from "./consts";
 import { showAllCommits } from "./allCommits";
 import { createSymbolBlame, type SymbolBlame } from "./symbolBlame";
 import { createSymbolHistory, type SymbolCommit, type SymbolPlace } from "./symbolCommits";
@@ -55,9 +55,20 @@ function authorText(blame: SymbolBlame): string {
   return t(reasons[blame.state]);
 }
 
-/** The summary facts: when it changed last, how often and, once it is known, who wrote most of it. */
+/** How long the symbol has been in the project: from the oldest commit that changed its lines (the
+ * month, and "or earlier" while older commits were not read). */
+function ageText(oldest: SymbolCommit, more: boolean): string {
+  const month = new Date(oldest.committed * MS_PER_SECOND).toISOString().slice(0, GIT_MONTH_SHOWN);
+  return t(more ? I18N_KEYS.EXPLORER_GIT_AGE_SINCE_MORE : I18N_KEYS.EXPLORER_GIT_AGE_SINCE, {
+    month,
+  });
+}
+
+/** The summary facts: when it changed last, how often, how long it has been there and, once it is
+ * known, who wrote most of it and at which commit the blame stands. */
 function Summary(props: {
   latest: SymbolCommit;
+  oldest: SymbolCommit;
   total: number;
   more: boolean;
   blame: SymbolBlame | null | undefined;
@@ -76,6 +87,15 @@ function Summary(props: {
     },
     ...(props.blame
       ? [{ label: t(I18N_KEYS.EXPLORER_GIT_AUTHOR), value: authorText(props.blame) }]
+      : []),
+    { label: t(I18N_KEYS.EXPLORER_GIT_AGE), value: ageText(props.oldest, props.more) },
+    ...(props.blame?.stand
+      ? [
+          {
+            label: t(I18N_KEYS.EXPLORER_GIT_STAND),
+            value: props.blame.stand.slice(0, GIT_HASH_SHOWN),
+          },
+        ]
       : []),
   ];
   return <Facts items={items()} />;
@@ -139,6 +159,7 @@ export function SymbolHistory(props: { place: SymbolPlace; name: string }) {
                 <>
                   <Summary
                     latest={latest()}
+                    oldest={found().commits[found().commits.length - 1] ?? latest()}
                     total={found().total}
                     more={found().more}
                     blame={blame()}

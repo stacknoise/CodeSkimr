@@ -9,6 +9,8 @@ use serde_json::{Value, json};
 use crate::ui_commands::tests::Fixture;
 
 const FILE: &str = "Calculator.cs";
+/// The length of a full commit hash in the answer.
+const STAND_HASH_LENGTH: usize = 40;
 
 fn git(dir: &Path, author: &str, args: &[&str]) {
     let email = format!("{author}@example.org");
@@ -68,6 +70,7 @@ fn the_blame_is_off_while_the_history_is_off() {
     let answer = blame(&fixture, id);
     assert_eq!(answer["enabled"], false);
     assert_eq!(answer["state"], "off");
+    assert_eq!(answer["stand"], serde_json::Value::Null);
     assert_eq!(answer["symbols"], json!([]));
 }
 
@@ -101,6 +104,9 @@ fn a_new_commit_moves_the_head_and_the_blame_follows() {
         "{after}"
     );
     assert!(after["file"]["share"].as_u64() < Some(100), "{after}");
+    let (stand, moved) = (before["stand"].as_str().unwrap(), after["stand"].as_str());
+    assert_eq!(stand.len(), STAND_HASH_LENGTH);
+    assert_ne!(Some(stand), moved, "the stand follows the head");
 }
 
 #[test]
