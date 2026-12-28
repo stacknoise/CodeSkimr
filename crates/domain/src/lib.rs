@@ -58,6 +58,11 @@ mod signature;
 mod similar;
 mod snapshot;
 mod span;
+mod stack_trace;
+mod stack_trace_csharp;
+mod stack_trace_frame;
+mod stack_trace_java;
+mod stack_trace_map;
 mod standing_in;
 mod statistics;
 mod symbol;
@@ -180,6 +185,12 @@ pub use snapshot::{
     Timestamp,
 };
 pub use span::{Position, Span};
+pub use stack_trace::{
+    MAX_TRACE_BYTES, MAX_TRACE_FRAMES, MAX_TRACE_LINE_BYTES, MAX_TRACE_LINES, StackTrace,
+    detect_language,
+};
+pub use stack_trace_frame::{Frame, FrameKind, StackLanguage};
+pub use stack_trace_map::{FrameStatus, MappedFrame, MappedSymbol, MappedTrace, MatchBasis};
 pub use standing_in::mark_standing_in;
 pub use statistics::{
     Assessment, KindGroup, Measures, Ranked, Ranking, RankingQuery, SymbolFacts, UnusedReason,

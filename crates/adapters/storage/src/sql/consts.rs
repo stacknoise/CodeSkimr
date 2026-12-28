@@ -660,6 +660,14 @@ pub const SYMBOL_BY_NAME: &str = "s.qualified_name = ?2 ORDER BY s.id LIMIT 1";
 /// Condition of `SYMBOL_SELECT`: the symbols of the file with this path (`?2`), in the order of
 /// their start.
 pub const SYMBOL_IN_FILE: &str = "f.path = ?2 ORDER BY s.start_line, s.start_column, s.id";
+/// Condition of `SYMBOL_SELECT`: every symbol with this qualified name (`?2`), in the order of
+/// their ids, at most `?3`.
+pub const SYMBOLS_NAMED: &str = "s.qualified_name = ?2 ORDER BY s.id LIMIT ?3";
+/// The paths of the files whose path ends with a text (`?2`), compared as text and never as a
+/// pattern (ADR 0311): snapshot, tail, tail in lower case, whether case is ignored, limit.
+pub const FILES_ENDING_WITH: &str = "SELECT path FROM files WHERE snapshot_id = ?1 AND \
+    CASE WHEN ?4 = 0 THEN substr(path, -length(?2)) = ?2 \
+    ELSE lower(substr(path, -length(?2))) = ?3 END ORDER BY path LIMIT ?5";
 /// The ids of the symbols of the file with a path: snapshot, path.
 pub const SYMBOL_IDS_IN_FILE: &str = "SELECT s.id FROM symbol_rows s \
     JOIN files f ON f.id = s.file_id WHERE f.snapshot_id = ?1 AND f.path = ?2 ORDER BY s.id";

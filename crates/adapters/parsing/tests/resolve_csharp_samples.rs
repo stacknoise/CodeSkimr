@@ -467,6 +467,18 @@ mod xaml_namespaces {
     }
 
     #[test]
+    fn a_property_behind_a_prefix_is_the_property_of_the_type_of_that_namespace() {
+        assert_eq!(
+            reached(11, ".Spacing"),
+            [("Demo.Beta.Card.Spacing".to_owned(), Confidence::Certain)]
+        );
+        assert_eq!(
+            reached(12, ".Spacing"),
+            [("Demo.Alpha.Card.Spacing".to_owned(), Confidence::Certain)]
+        );
+    }
+
+    #[test]
     fn the_class_of_a_page_is_the_type_of_the_namespace_in_front_of_it() {
         assert_eq!(
             reached(0, ".CardPage"),

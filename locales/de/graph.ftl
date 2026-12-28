@@ -224,3 +224,12 @@ graph-matrix-part = { $from } → { $to }: { $count }
 graph-matrix-parts-hint = Ein Klick auf ein Paar klappt beide Ordner auf und wählt es.
 graph-matrix-inner-violation = ! Verstoß im Ordner
 graph-matrix-inner-cycle = ! Zyklus im Ordner
+
+graph-possible-title = Mögliche Zyklen
+graph-possible-badge = nicht gezählt
+graph-possible-note = Sie entstehen erst, wenn man wahrscheinliche Verweise mitzählt. Sie ändern keine Zahl und keine Regel.
+graph-possible-via = über
+graph-possible-mark = möglich
+graph-toggle-possible = Mögliche Zyklen zeigen
+graph-toggle-possible-hint = Nur auf der Ebene „Module“ verfügbar: Dort stehen die Zyklen zwischen Modulen.
+graph-possible-more = … und { $count } weitere. Das Werkzeug get_dependencies listet alle.

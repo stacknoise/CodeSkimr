@@ -29,6 +29,8 @@ import {
   SCROLL_NEAREST,
 } from "./consts";
 import { EdgePlaces } from "./ModulePlaces";
+import { RingLines } from "./CycleEdgeLine";
+import { PossibleCycles } from "./PossibleCycles";
 import { ambiguousShorts, QualifiedName, shortLabel } from "./QualifiedName";
 import type { ModuleCycle, ModuleRow, ModulesInfo } from "./types";
 import { sortCycles, sortEdges, sortRisks, sortRows, sortViolations } from "./order";
@@ -192,18 +194,10 @@ function Table(props: {
 function Cycle(props: { project: number; cycle: ModuleCycle }) {
   return (
     <div class={styles.item}>
-      <div class={styles.mono}>{props.cycle.modules.map(shortLabel).join(CYCLE_JOIN)}</div>
-      <For each={sortEdges(props.cycle.edges, currentLanguage())}>
-        {(edge) => (
-          <div class={styles.detail}>
-            {t(I18N_KEYS.GRAPH_MODULES_CYCLE_EDGE, {
-              from: shortLabel(edge.from),
-              to: shortLabel(edge.to),
-              count: edge.count,
-            })}
-          </div>
-        )}
-      </For>
+      <RingLines
+        modules={props.cycle.modules}
+        edges={sortEdges(props.cycle.edges, currentLanguage())}
+      />
       <For each={sortEdges(props.cycle.resolution, currentLanguage())}>
         {(edge) => (
           <div class={styles.resolve}>
@@ -302,6 +296,7 @@ export function ModulesPanel(props: {
         </p>
       </Show>
       <Cycles project={props.project} info={props.info} />
+      <PossibleCycles project={props.project} info={props.info} />
       <Violations project={props.project} info={props.info} />
       <Risks info={props.info} />
     </SidePanel>

@@ -9,5 +9,7 @@
     <beta:Card />
     <other:Card />
     <Style TargetType="{x:Type beta:Card}" />
+    <alpha:Card beta:Card.Spacing="4" />
+    <Setter Property="alpha:Card.Spacing" Value="2" />
   </StackPanel>
 </Page>

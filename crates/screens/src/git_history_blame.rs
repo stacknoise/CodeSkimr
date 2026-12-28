@@ -9,7 +9,7 @@
 //! ([`StoredAuthor::shown`]). There is no list of all authors and no ranking of people (point 8).
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
@@ -19,6 +19,7 @@ use codeskimr_application::ports::{Clock, GitBlameReader, GitHistoryStore, Proje
 use codeskimr_application::registry::{Command, CommandDescriptor, Request, UiProof};
 use codeskimr_domain::{
     CommitHash, GitBlameFailure, GitHistorySettings, ProjectId, StoredAuthor, StoredBlame,
+    StoredBlameHunk,
 };
 use serde::{Deserialize, Serialize};
 
@@ -51,7 +52,17 @@ pub struct GitBlamePorts {
 pub struct BlameState {
     running: Mutex<()>,
     waiting: AtomicUsize,
-    failed: Mutex<HashMap<(u64, String), (CommitHash, GitBlameFailure)>>,
+    failed: Mutex<HashMap<(u64, String), Failed>>,
+    uses: AtomicU64,
+}
+
+/// A blame that reached a limit: where it did, with which depth of the history, and when the
+/// entry was last asked for (the entry that was asked for least recently goes first).
+struct Failed {
+    head: CommitHash,
+    depth_months: Option<u32>,
+    failure: GitBlameFailure,
+    used: u64,
 }
 
 impl BlameState {
@@ -77,20 +88,49 @@ impl BlameState {
         self.running.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn failure(&self, key: &(u64, String), head: &CommitHash) -> Option<GitBlameFailure> {
-        let failed = self.failed.lock().unwrap_or_else(PoisonError::into_inner);
-        failed
-            .get(key)
-            .filter(|(failed_at, _)| failed_at == head)
-            .map(|(_, failure)| *failure)
+    /// The failure that was remembered for this file at this head and with this depth of the
+    /// history; a changed depth makes the entry void, since the blame would read other commits.
+    fn failure(
+        &self,
+        key: &(u64, String),
+        head: &CommitHash,
+        depth_months: Option<u32>,
+    ) -> Option<GitBlameFailure> {
+        let used = self.uses.fetch_add(1, Ordering::Relaxed);
+        let mut failed = self.failed.lock().unwrap_or_else(PoisonError::into_inner);
+        let entry = failed
+            .get_mut(key)
+            .filter(|entry| entry.head == *head && entry.depth_months == depth_months)?;
+        entry.used = used;
+        Some(entry.failure)
     }
 
-    fn remember(&self, key: (u64, String), head: CommitHash, failure: GitBlameFailure) {
+    fn remember(
+        &self,
+        key: (u64, String),
+        (head, depth_months): (CommitHash, Option<u32>),
+        failure: GitBlameFailure,
+    ) {
+        let used = self.uses.fetch_add(1, Ordering::Relaxed);
         let mut failed = self.failed.lock().unwrap_or_else(PoisonError::into_inner);
-        if failed.len() >= GIT_BLAME_FAILURES_KEPT {
-            failed.clear();
+        if failed.len() >= GIT_BLAME_FAILURES_KEPT && !failed.contains_key(&key) {
+            let oldest = failed
+                .iter()
+                .min_by_key(|(_, entry)| entry.used)
+                .map(|(oldest, _)| oldest.clone());
+            if let Some(oldest) = oldest {
+                failed.remove(&oldest);
+            }
         }
-        failed.insert(key, (head, failure));
+        failed.insert(
+            key,
+            Failed {
+                head,
+                depth_months,
+                failure,
+                used,
+            },
+        );
     }
 }
 
@@ -233,14 +273,14 @@ impl GitHistoryBlame {
             return Ok(Err(GitBlameState::Unavailable));
         };
         let key = (project.get(), path.to_owned());
-        if let Some(known) = self.known(project, path, &key, &head)? {
+        if let Some(known) = self.known(project, path, (&key, &head), settings)? {
             return Ok(known);
         }
         let Some(_turn) = ports.state.turn() else {
             return Ok(Err(GitBlameState::Busy));
         };
         // Whoever had the turn before may have done the work.
-        if let Some(known) = self.known(project, path, &key, &head)? {
+        if let Some(known) = self.known(project, path, (&key, &head), settings)? {
             return Ok(known);
         }
         let now = ports.clock.now().0;
@@ -253,7 +293,9 @@ impl GitHistoryBlame {
                     .ok_or(GitBlameState::Unavailable))
             }
             Err(failure) => {
-                ports.state.remember(key, head, failure);
+                ports
+                    .state
+                    .remember(key, (head, settings.depth_months), failure);
                 Ok(Err(state_of(failure)))
             }
         }
@@ -265,8 +307,8 @@ impl GitHistoryBlame {
         &self,
         project: ProjectId,
         path: &str,
-        key: &(u64, String),
-        head: &CommitHash,
+        (key, head): (&(u64, String), &CommitHash),
+        settings: &GitHistorySettings,
     ) -> Result<Option<Result<StoredBlame, GitBlameState>>, CodedError> {
         let ports = &self.ports;
         let stored = ports.store.git_blame(project, path)?;
@@ -275,7 +317,7 @@ impl GitHistoryBlame {
         }
         Ok(ports
             .state
-            .failure(key, head)
+            .failure(key, head, settings.depth_months)
             .map(|failure| Err(state_of(failure))))
     }
 }
@@ -311,6 +353,22 @@ fn answer_of(
     }
 }
 
+/// The hunks that can hold a line from `first` to `last`. The hunks are sorted by their first
+/// line and do not overlap, so a binary search finds where to start: the hunk before the first
+/// one that starts inside the range may reach into it.
+fn hunks_in(
+    hunks: &[StoredBlameHunk],
+    (first, last): (u32, u32),
+) -> impl Iterator<Item = &StoredBlameHunk> {
+    let start = hunks
+        .partition_point(|hunk| hunk.first_line < first)
+        .saturating_sub(1);
+    hunks
+        .iter()
+        .skip(start)
+        .take_while(move |hunk| hunk.first_line <= last)
+}
+
 /// The person who holds most of the lines `first` to `last` (both included); a tie goes to the
 /// smaller pseudonym, so the answer does not change between calls. Lines that no person counts for
 /// stay in the denominator.
@@ -325,7 +383,7 @@ fn main_author(
         u32::default()
     };
     let mut held: HashMap<&str, (&StoredAuthor, u32)> = HashMap::new();
-    for hunk in &blame.hunks {
+    for hunk in hunks_in(&blame.hunks, (first, last)) {
         let Some(author) = &hunk.author else {
             continue;
         };
@@ -357,7 +415,7 @@ fn main_author(
 
 #[cfg(test)]
 mod tests {
-    use codeskimr_domain::{AuthorDisplay, StoredBlameHunk};
+    use codeskimr_domain::AuthorDisplay;
 
     use super::*;
 
@@ -406,6 +464,27 @@ mod tests {
         assert_eq!((tail.author.as_deref(), tail.share), (Some("Person 2"), 80));
         let gap = main_author(&blame(), (5, 6), (&settings, true));
         assert_eq!((gap.author, gap.share), (None, 0));
+    }
+
+    #[test]
+    fn the_search_for_the_hunks_of_a_range_finds_what_a_full_run_finds() {
+        let hunks: Vec<_> = (0..40)
+            .map(|number: u32| hunk(number * 3 + 1, 3, Some(u8::try_from(number % 3).unwrap())))
+            .collect();
+        for first in 0..125 {
+            for last in first..125 {
+                let found: Vec<_> = hunks_in(&hunks, (first, last)).collect();
+                let reaching: Vec<_> = hunks
+                    .iter()
+                    .filter(|h| h.first_line <= last && h.first_line + h.lines > first)
+                    .collect();
+                assert!(
+                    reaching.iter().all(|h| found.contains(h)),
+                    "{first}..{last} misses a hunk"
+                );
+                assert!(found.len() <= reaching.len() + 1, "{first}..{last}");
+            }
+        }
     }
 
     #[test]
@@ -491,8 +570,79 @@ mod tests {
         let key = (1, "a".to_owned());
         let old = CommitHash::new("a".repeat(40)).unwrap();
         let new = CommitHash::new("b".repeat(40)).unwrap();
-        state.remember(key.clone(), old.clone(), GitBlameFailure::TooSlow);
-        assert_eq!(state.failure(&key, &old), Some(GitBlameFailure::TooSlow));
-        assert_eq!(state.failure(&key, &new), None);
+        state.remember(key.clone(), (old.clone(), None), GitBlameFailure::TooSlow);
+        assert_eq!(
+            state.failure(&key, &old, None),
+            Some(GitBlameFailure::TooSlow)
+        );
+        assert_eq!(state.failure(&key, &new, None), None);
+    }
+
+    #[test]
+    fn a_failure_is_void_once_the_depth_of_the_history_changes() {
+        let state = BlameState::default();
+        let key = (1, "a".to_owned());
+        let head = CommitHash::new("a".repeat(40)).unwrap();
+        state.remember(
+            key.clone(),
+            (head.clone(), Some(6)),
+            GitBlameFailure::TooBig,
+        );
+        assert_eq!(
+            state.failure(&key, &head, Some(6)),
+            Some(GitBlameFailure::TooBig)
+        );
+        assert_eq!(state.failure(&key, &head, Some(12)), None);
+        assert_eq!(state.failure(&key, &head, None), None);
+    }
+
+    fn failed_file(number: usize) -> (u64, String) {
+        (1, format!("file{number}"))
+    }
+
+    /// A list of failures that holds as many as it keeps, all at one head.
+    fn full_list() -> (BlameState, CommitHash) {
+        let state = BlameState::default();
+        let head = CommitHash::new("a".repeat(40)).unwrap();
+        for number in 0..GIT_BLAME_FAILURES_KEPT {
+            state.remember(
+                failed_file(number),
+                (head.clone(), None),
+                GitBlameFailure::TooBig,
+            );
+        }
+        (state, head)
+    }
+
+    #[test]
+    fn a_failure_that_is_asked_again_when_the_list_is_full_evicts_nothing() {
+        let (state, head) = full_list();
+        let file = failed_file;
+        state.remember(file(0), (head.clone(), None), GitBlameFailure::TooSlow);
+        assert_eq!(
+            state.failure(&file(0), &head, None),
+            Some(GitBlameFailure::TooSlow)
+        );
+        assert!(state.failure(&file(1), &head, None).is_some());
+    }
+
+    #[test]
+    fn a_full_list_of_failures_drops_the_one_asked_for_least_recently() {
+        let (state, head) = full_list();
+        let file = failed_file;
+        // Asking for the first one makes the second one the oldest.
+        assert!(state.failure(&file(0), &head, None).is_some());
+        state.remember(
+            file(GIT_BLAME_FAILURES_KEPT),
+            (head.clone(), None),
+            GitBlameFailure::TooBig,
+        );
+        assert!(state.failure(&file(0), &head, None).is_some());
+        assert!(state.failure(&file(1), &head, None).is_none());
+        assert!(
+            state
+                .failure(&file(GIT_BLAME_FAILURES_KEPT), &head, None)
+                .is_some()
+        );
     }
 }

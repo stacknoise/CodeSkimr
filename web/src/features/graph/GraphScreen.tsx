@@ -35,6 +35,7 @@ import { ModulesPanel } from "./ModulesPanel";
 import { neighboursOf, violations } from "./neighbours";
 import { EmptyPanel, SidePanel } from "./SidePanel";
 import { Toolbar, type CriticalSwitches } from "./Toolbar";
+import { possibleCyclesShown, setPossibleCyclesShown } from "./possibleCyclesState";
 import type { GraphData, LayerBox } from "./types";
 import {
   type MapState,
@@ -194,6 +195,7 @@ function MapToolbar(props: { state: MapState; actions: Actions }) {
       violationsOnly={state.filtering()}
       onViolationsOnly={state.setViolationsOnly}
       critical={criticalSwitches()}
+      possible={{ on: possibleCyclesShown(), onChange: setPossibleCyclesShown }}
       onFit={state.fitView}
       view={VIEW.map}
       onView={setGraphView}

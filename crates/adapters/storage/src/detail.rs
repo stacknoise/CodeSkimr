@@ -172,6 +172,52 @@ fn file_symbols(
     Ok(found)
 }
 
+/// The symbols with this qualified name and the paths of their files, in the order of their ids.
+fn symbols_named(
+    conn: &Connection,
+    snapshot: i64,
+    name: &QualifiedName,
+    limit: u32,
+) -> StorageResult<Vec<(Symbol, RelativePath)>> {
+    let statement = format!("{}{}", sql::SYMBOL_SELECT, sql::SYMBOLS_NAMED);
+    let mut prepared = conn.prepare_cached(&statement)?;
+    let rows = prepared.query_map(params![snapshot, name.as_str(), i64::from(limit)], |row| {
+        read_row(&Cols::new(row))
+    })?;
+    let mut found = Vec::new();
+    for row in rows {
+        found.push(decode(row?)?);
+    }
+    Ok(found)
+}
+
+/// The paths of the files whose path ends with `tail`. The text is a bound value and compared
+/// as text: `%` and `_` in it are no wildcards.
+fn files_ending_with(
+    conn: &Connection,
+    snapshot: i64,
+    tail: &str,
+    ignore_case: bool,
+    limit: u32,
+) -> StorageResult<Vec<RelativePath>> {
+    let mut prepared = conn.prepare_cached(sql::FILES_ENDING_WITH)?;
+    let rows = prepared.query_map(
+        params![
+            snapshot,
+            tail,
+            tail.to_lowercase(),
+            i64::from(ignore_case),
+            i64::from(limit)
+        ],
+        |row| row.get::<_, String>(0),
+    )?;
+    let mut found = Vec::new();
+    for row in rows {
+        found.push(RelativePath::new(row?)?);
+    }
+    Ok(found)
+}
+
 fn read_member(cols: &Cols<'_>) -> rusqlite::Result<(i64, String, String)> {
     Ok((cols.take()?, cols.take()?, cols.take()?))
 }
@@ -340,6 +386,31 @@ fn file_hash(
 }
 
 impl CodeIndex for ProjectDb {
+    // codeskimr: allow CHK-102 forwards one port method to its read on the project file, as its neighbours do
+    fn symbols_named(
+        &self,
+        snapshot: SnapshotId,
+        name: &QualifiedName,
+        limit: u32,
+    ) -> Result<Vec<(Symbol, RelativePath)>, CodedError> {
+        self.read(|conn| symbols_named(conn, column_int(snapshot.get())?, name, limit))
+            .map_err(CodedError::from)
+    }
+
+    // codeskimr: allow CHK-102 forwards one port method to its read on the project file, as its neighbours do
+    fn files_ending_with(
+        &self,
+        snapshot: SnapshotId,
+        tail: &str,
+        ignore_case: bool,
+        limit: u32,
+    ) -> Result<Vec<RelativePath>, CodedError> {
+        self.read(|conn| {
+            files_ending_with(conn, column_int(snapshot.get())?, tail, ignore_case, limit)
+        })
+        .map_err(CodedError::from)
+    }
+
     // codeskimr: allow CHK-102 forwards one port method to its read on the project file, as its neighbours do
     fn file_symbols(
         &self,
