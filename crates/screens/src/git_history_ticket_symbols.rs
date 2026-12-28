@@ -11,7 +11,9 @@ use codeskimr_application::{
     error::CodedError,
     registry::{Command, CommandDescriptor, Request},
 };
-use codeskimr_domain::{CommitHash, ProjectId, RelativePath, StoredTicketRanges, Symbol, SymbolId};
+use codeskimr_domain::{
+    CommitHash, ProjectId, RelativePath, SnapshotId, StoredTicketRanges, Symbol, SymbolId,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
@@ -144,18 +146,27 @@ fn touched_in(
 /// The symbols of the files that a list of tickets touches, read once per file.
 pub(crate) type FileSymbols = BTreeMap<String, Vec<Symbol>>;
 
-/// How many symbols of the newest scan the commits of one ticket changed, the same symbols that
-/// `git_history.ticket_symbols` lists (without the cut at its maximum). The symbols of a file are
-/// read once for all tickets, through `cache`.
+/// How many symbols of the newest scan (`snapshot`) the commits of one ticket changed, the same
+/// symbols that `git_history.ticket_symbols` lists (without the cut at its maximum). The symbols
+/// of a file are read once for all tickets, through `cache`.
+///
+/// The count is an addition to the list of tickets: a ticket whose ranges or whose files cannot be
+/// read has no count (`None`), and the list stays.
 pub(crate) fn symbol_count(
     ports: &GitHistoryPorts,
-    project: ProjectId,
+    (project, snapshot): (ProjectId, SnapshotId),
     ticket: &str,
     cache: &mut FileSymbols,
-) -> Result<Option<u32>, CodedError> {
-    let Some(snapshot) = ports.index.latest_snapshot(project)? else {
-        return Ok(None);
-    };
+) -> Option<u32> {
+    counted(ports, (project, snapshot), ticket, cache).ok()
+}
+
+fn counted(
+    ports: &GitHistoryPorts,
+    (project, snapshot): (ProjectId, SnapshotId),
+    ticket: &str,
+    cache: &mut FileSymbols,
+) -> Result<u32, CodedError> {
     let entries = ports
         .store
         .git_ticket_ranges(project, ticket, GIT_TICKET_RANGES_MAX)?;
@@ -168,13 +179,13 @@ pub(crate) fn symbol_count(
         if !cache.contains_key(path) {
             cache.insert(
                 path.to_owned(),
-                ports.index.file_symbols(snapshot.id, &relative)?,
+                ports.index.file_symbols(snapshot, &relative)?,
             );
         }
         let symbols = cache.get(path).map_or(&[][..], Vec::as_slice);
         count = count.saturating_add(touched_in(path, symbols, &file_entries).len());
     }
-    Ok(Some(u32::try_from(count).unwrap_or(u32::MAX)))
+    Ok(u32::try_from(count).unwrap_or(u32::MAX))
 }
 
 impl GitHistoryTicketSymbols {

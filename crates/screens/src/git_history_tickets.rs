@@ -178,16 +178,21 @@ pub struct GitHistoryTickets {
 }
 
 impl GitHistoryTickets {
-    /// Fills the symbol counts of the first tickets of the list. A file that several tickets
-    /// changed is read once.
+    /// Fills the symbol counts of the first tickets of the list; the newest scan is looked up once.
+    /// A file that several tickets changed is read once, and one that cannot be read leaves only
+    /// the counts of its tickets empty.
     fn count_symbols(
         &self,
         project: ProjectId,
         tickets: &mut [GitTicketRow],
     ) -> Result<(), CodedError> {
+        let Some(snapshot) = self.ports.index.latest_snapshot(project)? else {
+            return Ok(());
+        };
         let mut cache = FileSymbols::new();
         for row in tickets.iter_mut().take(GIT_TICKET_COUNTED_MAX) {
-            row.symbols = symbol_count(&self.ports, project, &row.ticket, &mut cache)?;
+            row.symbols =
+                symbol_count(&self.ports, (project, snapshot.id), &row.ticket, &mut cache);
         }
         Ok(())
     }
