@@ -1,5 +1,6 @@
 import { GEOMETRY as G, LINK, NO_ROW, SAMPLES, SIGN, TWICE } from "./consts";
 import type { Point } from "./draw";
+import { freeNumbers } from "./numbers";
 import type { Arrow, Band, Cell, Chip, LooseLink, PictureModel } from "./types";
 
 /** A thing with a place and a size, in layout units. */
@@ -467,7 +468,7 @@ export function place(model: PictureModel, text: (chip: Chip) => string): Placed
     width: right + G.margin,
     height: Math.max(reach, column ? column.y + column.height + G.margin : 0),
     bands,
-    arrows: arrowsOf(model, bands, rows, lanes),
+    arrows: freeNumbers(arrowsOf(model, bands, rows, lanes)),
     column,
     links: linksOf(model, bands, column?.cells ?? []),
   };

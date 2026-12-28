@@ -244,3 +244,74 @@ describe("place with arrows that skip rows (an invented shop with three layers i
     }
   });
 });
+
+describe("place keeps the numbers of the arrows apart (an invented shop with a side lane)", () => {
+  const layer = (name: string, row: number, side = false) => ({
+    name,
+    mayUse: null,
+    cells: [cell(`${name}1`)],
+    chips: [],
+    row,
+    side,
+  });
+  const names = ["Web", "Api", "Cli", "App", "Domain", "Data"];
+  const uses: [string, string][] = [
+    ["Web", "App"],
+    ["Web", "Domain"],
+    ["Web", "Data"],
+    ["Api", "App"],
+    ["Api", "Domain"],
+    ["Api", "Tools"],
+    ["Cli", "App"],
+    ["Cli", "Data"],
+    ["App", "Domain"],
+    ["App", "Data"],
+    ["Domain", "Data"],
+    ["Data", "Tools"],
+  ];
+  const model: PictureModel = {
+    ...MODEL,
+    bands: [...names.map((name, at) => layer(name, Math.max(0, at - 2))), layer("Tools", 9, true)],
+    loose: [],
+    looseLinks: [],
+    arrows: uses.map(([from, to], at) => ({
+      id: String(at),
+      from,
+      to,
+      count: 2,
+      violation: false,
+      group: null,
+    })),
+  };
+
+  it("never lets one number cover another", () => {
+    const spots = place(model, TEXT).arrows.map((one) => ({ x: one.pillX ?? one.x, y: one.pillY }));
+    spots.forEach((one, at) => {
+      spots.slice(at + 1).forEach((other) => {
+        const covers =
+          Math.abs(one.x - other.x) < GEOMETRY.pillWidth &&
+          Math.abs(one.y - other.y) < GEOMETRY.pillHeight;
+        expect(covers).toBe(false);
+      });
+    });
+  });
+
+  it("keeps every number on the line of its own arrow", () => {
+    for (const one of place(model, TEXT).arrows) {
+      const points = one.path ?? [
+        { x: one.x, y: one.fromY },
+        { x: one.toX ?? one.x, y: one.toY },
+      ];
+      const at = { x: one.pillX ?? one.x, y: one.pillY };
+      const near = points.slice(1).some((end, index) => {
+        const start = points[index]!;
+        const length = Math.hypot(end.x - start.x, end.y - start.y);
+        const across =
+          Math.abs((end.x - start.x) * (at.y - start.y) - (end.y - start.y) * (at.x - start.x)) /
+          length;
+        return across <= 1;
+      });
+      expect(near).toBe(true);
+    }
+  });
+});
