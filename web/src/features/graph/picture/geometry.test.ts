@@ -295,4 +295,23 @@ describe("place keeps the numbers of the arrows apart (an invented shop with a s
       });
     });
   });
+
+  it("keeps every number on the line of its own arrow", () => {
+    for (const one of place(model, TEXT).arrows) {
+      const points = one.path ?? [
+        { x: one.x, y: one.fromY },
+        { x: one.toX ?? one.x, y: one.toY },
+      ];
+      const at = { x: one.pillX ?? one.x, y: one.pillY };
+      const near = points.slice(1).some((end, index) => {
+        const start = points[index]!;
+        const length = Math.hypot(end.x - start.x, end.y - start.y);
+        const across =
+          Math.abs((end.x - start.x) * (at.y - start.y) - (end.y - start.y) * (at.x - start.x)) /
+          length;
+        return across <= 1;
+      });
+      expect(near).toBe(true);
+    }
+  });
 });
