@@ -52,6 +52,7 @@ literal_nodes = [
 # XML documentation: only `///` lines; the doc of a symbol is the text of its <summary>.
 doc_prefixes = ["///"]
 static_keywords = ["static"]
+type_parameter_lists = ["type_parameter_list"]
 
 [doc_summary]
 open = "<summary>"

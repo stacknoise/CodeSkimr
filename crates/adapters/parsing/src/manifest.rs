@@ -584,6 +584,10 @@ pub struct PackManifest {
     /// Modifier keywords that make a declaration static.
     #[serde(default)]
     pub static_keywords: Vec<String>,
+    /// Node kinds of the list of type parameters of a declaration (`type_parameters` in Java); a
+    /// result type named like one of them is no type of the project (ADR 0308).
+    #[serde(default)]
+    pub type_parameter_lists: Vec<String>,
     /// Syntax node kinds that make a child a body when the grammar has no `body` field; a callable
     /// with such a child is measured.
     #[serde(default)]

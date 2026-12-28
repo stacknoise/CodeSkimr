@@ -1,0 +1,379 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 25,
+      "operands": null,
+      "operators": null,
+      "symbol": "ReturnTypes.java"
+    },
+    {
+      "decisions": null,
+      "loc": 25,
+      "operands": null,
+      "operators": null,
+      "symbol": "demo"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "demo.Reader"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "demo.Reader.open"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "demo.Writer"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "demo.Writer.open"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "demo.Store"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "demo.Store.reader"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "demo.Cell"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "demo.Cell.get"
+    },
+    {
+      "decisions": null,
+      "loc": 12,
+      "operands": null,
+      "operators": null,
+      "symbol": "demo.Use"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        2,
+        4
+      ],
+      "symbol": "demo.Use.chain"
+    },
+    {
+      "decisions": 0,
+      "loc": 4,
+      "operands": [
+        4,
+        5
+      ],
+      "operators": [
+        2,
+        4
+      ],
+      "symbol": "demo.Use.inferred"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        2,
+        4
+      ],
+      "symbol": "demo.Use.unknown"
+    }
+  ],
+  "loc": 25,
+  "references": [
+    {
+      "at": "11:4",
+      "from": "demo.Store.reader",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Reader"
+    },
+    {
+      "at": "15:4",
+      "from": "demo.Cell.get",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "V"
+    },
+    {
+      "at": "19:15",
+      "from": "demo.Use.chain",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Store"
+    },
+    {
+      "at": "20:14",
+      "from": "demo.Use.chain",
+      "kind": "call",
+      "receiver": "typed Store",
+      "target": "reader"
+    },
+    {
+      "at": "20:23",
+      "from": "demo.Use.chain",
+      "kind": "call",
+      "receiver": "call reader",
+      "target": "open"
+    },
+    {
+      "at": "23:18",
+      "from": "demo.Use.inferred",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Store"
+    },
+    {
+      "at": "24:25",
+      "from": "demo.Use.inferred",
+      "kind": "call",
+      "receiver": "typed Store",
+      "target": "reader"
+    },
+    {
+      "at": "25:13",
+      "from": "demo.Use.inferred",
+      "kind": "call",
+      "receiver": "call reader",
+      "target": "open"
+    },
+    {
+      "at": "28:21",
+      "from": "demo.Use.unknown",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Cell"
+    },
+    {
+      "at": "28:26",
+      "from": "demo.Use.unknown",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Reader"
+    },
+    {
+      "at": "29:13",
+      "from": "demo.Use.unknown",
+      "kind": "call",
+      "receiver": "typed Cell",
+      "target": "get"
+    },
+    {
+      "at": "29:19",
+      "from": "demo.Use.unknown",
+      "kind": "call",
+      "receiver": "call get",
+      "target": "open"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "ReturnTypes.java",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-32:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "demo",
+      "parent": "ReturnTypes.java",
+      "signature": null,
+      "span": "0:0-32:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "demo.Reader",
+      "parent": "demo",
+      "signature": null,
+      "span": "2:0-4:1",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Reader.open",
+      "parent": "demo.Reader",
+      "return_type": "void",
+      "signature": "void open()",
+      "span": "3:4-3:18",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "demo.Writer",
+      "parent": "demo",
+      "signature": null,
+      "span": "6:0-8:1",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Writer.open",
+      "parent": "demo.Writer",
+      "return_type": "void",
+      "signature": "void open()",
+      "span": "7:4-7:18",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "demo.Store",
+      "parent": "demo",
+      "signature": null,
+      "span": "10:0-12:1",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Store.reader",
+      "parent": "demo.Store",
+      "return_type": "Reader",
+      "signature": "Reader reader()",
+      "span": "11:4-11:36",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "demo.Cell",
+      "parent": "demo",
+      "signature": null,
+      "span": "14:0-16:1",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Cell.get",
+      "parent": "demo.Cell",
+      "signature": "V get()",
+      "span": "15:4-15:28",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "demo.Use",
+      "parent": "demo",
+      "signature": null,
+      "span": "18:0-31:1",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Use.chain",
+      "parent": "demo.Use",
+      "return_type": "void",
+      "signature": "void chain(Store store)",
+      "span": "19:4-21:5",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Use.inferred",
+      "parent": "demo.Use",
+      "return_type": "void",
+      "signature": "void inferred(Store store)",
+      "span": "23:4-26:5",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Use.unknown",
+      "parent": "demo.Use",
+      "return_type": "void",
+      "signature": "<T> void unknown(Cell<Reader> cell)",
+      "span": "28:4-30:5",
+      "static": false,
+      "visibility": "internal"
+    }
+  ]
+}
