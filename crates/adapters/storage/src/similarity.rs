@@ -186,14 +186,7 @@ fn shared_counts(
     let mut prepared = conn.prepare_cached(sql::FINGERPRINTS_SHARED)?;
     let rows = prepared.query_map(
         params![snapshot, first, json_list(hashes.iter().copied()), excluded],
-        |row| {
-            let cols = Cols::new(row);
-            Ok((
-                cols.take::<i64>()?,
-                cols.take::<i64>()?,
-                cols.take::<i64>()?,
-            ))
-        },
+        three_numbers,
     )?;
     let mut shared: HashMap<i64, u64> = HashMap::new();
     for row in rows {
@@ -337,61 +330,78 @@ fn fingerprinted_files(
     Ok(files)
 }
 
-/// One row of `SNAPSHOT_FINGERPRINTS`: the symbol, its file, its span and one fingerprint.
-type PlacedRow = (i64, String, SpanColumns, Fingerprint);
+/// The next three columns of a row, all numbers.
+fn three_numbers(row: &rusqlite::Row<'_>) -> rusqlite::Result<(i64, i64, i64)> {
+    let cols = Cols::new(row);
+    Ok((cols.take()?, cols.take()?, cols.take()?))
+}
+
+/// The columns of `FINGERPRINTED_SYMBOLS`: symbol, path and span.
+fn place_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<(i64, String, SpanColumns)> {
+    let cols = Cols::new(row);
+    Ok((cols.take()?, cols.take()?, SpanColumns::read(&cols)?))
+}
 
 /// The fingerprints of every function of a snapshot with the place of the function.
 fn placed_fingerprints(
     conn: &Connection,
     snapshot: SnapshotId,
 ) -> StorageResult<Vec<PlacedFingerprints>> {
+    let snapshot = column_int(snapshot.get())?;
+    let mut places = fingerprinted_places(conn, snapshot)?;
     let mut statement = conn.prepare_cached(sql::SNAPSHOT_FINGERPRINTS)?;
-    let rows = statement.query_map(params![column_int(snapshot.get())?], |row| {
-        let cols = Cols::new(row);
-        Ok((
-            cols.take::<i64>()?,
-            cols.take::<String>()?,
-            SpanColumns::read(&cols)?,
-            (cols.take::<i64>()?, cols.take::<i64>()?),
-        ))
-    })?;
-    let mut placed = Vec::new();
+    let rows = statement.query_map(params![snapshot], three_numbers)?;
+    let mut found: Vec<PlacedFingerprints> = Vec::with_capacity(places.len());
+    let mut entries: Vec<Fingerprint> = Vec::new();
+    let mut current = None;
     for row in rows {
-        let (symbol, path, span, (position, hash)) = row?;
-        let entry = Fingerprint {
+        let (symbol, position, hash) = row?;
+        if current != Some(symbol) {
+            finish_symbol(&mut found, &mut entries);
+            current = Some(symbol);
+            if let Some(place) = places.remove(&symbol) {
+                found.push(place);
+            }
+        }
+        entries.push(Fingerprint {
             hash: from_column(hash),
             position: small_from(position)?,
-        };
-        placed.push((symbol, path, span, entry));
+        });
     }
-    group_by_symbol(placed)
+    finish_symbol(&mut found, &mut entries);
+    Ok(found)
 }
 
-/// Groups rows of the same symbol, which come one after the other, into one function each.
-fn group_by_symbol(rows: Vec<PlacedRow>) -> StorageResult<Vec<PlacedFingerprints>> {
-    let mut found: Vec<(i64, PlacedFingerprints, Vec<Fingerprint>)> = Vec::new();
-    for (symbol, path, span, entry) in rows {
-        match found.last_mut() {
-            Some((last, _, entries)) if *last == symbol => entries.push(entry),
-            _ => found.push((
-                symbol,
-                PlacedFingerprints {
-                    symbol: SymbolId::new(id_from(symbol)?),
-                    path: RelativePath::new(path)?,
-                    span: span.span()?,
-                    fingerprints: Fingerprints::from_entries(Vec::new()),
-                },
-                vec![entry],
-            )),
-        }
+/// Hands the entries read for the last function pushed on to that function.
+fn finish_symbol(found: &mut [PlacedFingerprints], entries: &mut Vec<Fingerprint>) {
+    if let Some(last) = found.last_mut().filter(|last| last.fingerprints.is_empty()) {
+        last.fingerprints = Fingerprints::from_entries(std::mem::take(entries));
     }
-    Ok(found
-        .into_iter()
-        .map(|(_, mut placed, entries)| {
-            placed.fingerprints = Fingerprints::from_entries(entries);
-            placed
-        })
-        .collect())
+    entries.clear();
+}
+
+/// The place of every function of a snapshot that holds fingerprints, by symbol, with no
+/// fingerprints yet.
+fn fingerprinted_places(
+    conn: &Connection,
+    snapshot: i64,
+) -> StorageResult<HashMap<i64, PlacedFingerprints>> {
+    let mut statement = conn.prepare_cached(sql::FINGERPRINTED_SYMBOLS)?;
+    let rows = statement.query_map(params![snapshot], place_row)?;
+    let mut places = HashMap::new();
+    for row in rows {
+        let (symbol, path, span) = row?;
+        places.insert(
+            symbol,
+            PlacedFingerprints {
+                symbol: SymbolId::new(id_from(symbol)?),
+                path: RelativePath::new(path)?,
+                span: span.span()?,
+                fingerprints: Fingerprints::from_entries(Vec::new()),
+            },
+        );
+    }
+    Ok(places)
 }
 
 /// How often each hash of a query is selected, as column values.
