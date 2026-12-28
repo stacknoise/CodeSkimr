@@ -246,3 +246,21 @@ fn debug_output_shows_counts_and_no_content() {
     assert!(!shown.contains("jane"));
     assert!(!shown.contains("token"));
 }
+
+#[test]
+fn exactly_the_most_frames_followed_by_other_text_are_not_cut() {
+    let line = "   at Shop.A.B(String s) in /a/B.cs:line 3\n";
+    let text = format!(
+        "{}--- End of stack trace ---\n",
+        line.repeat(MAX_TRACE_FRAMES)
+    );
+    let trace = csharp(&text);
+    assert_eq!(trace.frames.len(), MAX_TRACE_FRAMES);
+    assert!(!trace.cut);
+}
+
+#[test]
+fn a_stray_angle_bracket_does_not_hide_the_name_after_it() {
+    let trace = csharp("   at Shop.Orders.Order.x>y.<Find>b__0(OrderLine l)");
+    assert_eq!(trace.frames[0].member, "Find");
+}

@@ -5,8 +5,7 @@
 //! `<Run>g__Local|0_0`, `.ctor`) are taken back to the name in the source. The reader scans the
 //! text once and uses no pattern engine.
 
-use crate::stack_trace::short_type_name;
-use crate::{Frame, FrameKind};
+use crate::stack_trace_frame::{Frame, FrameKind, short_type_name};
 
 const FRAME_PREFIX: &str = "at ";
 const LOCATION_SEPARATOR: &str = ") in ";
@@ -177,16 +176,19 @@ fn angle_name(segment: &str) -> Option<String> {
         match ch {
             ANGLE_OPEN => start = Some(at + ch.len_utf8()),
             ANGLE_CLOSE => {
-                let name = &segment[start?..at];
-                if !name.is_empty() && name.chars().all(is_name_char) {
+                let name = start.take().and_then(|from| segment.get(from..at));
+                if let Some(name) = name.filter(|name| is_plain_name(name)) {
                     return Some(name.to_owned());
                 }
-                start = None;
             }
             _ => {}
         }
     }
     None
+}
+
+fn is_plain_name(name: &str) -> bool {
+    !name.is_empty() && name.chars().all(is_name_char)
 }
 
 fn local_function_name(segment: &str) -> Option<String> {

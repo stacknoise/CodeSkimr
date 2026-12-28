@@ -6,7 +6,7 @@
 //! the type. A Java frame prints no parameter types. The reader scans the text once and uses no
 //! pattern engine.
 
-use crate::{Frame, FrameKind};
+use crate::stack_trace_frame::{Frame, FrameKind};
 
 const FRAME_PREFIX: &str = "at ";
 const NATIVE_METHOD: &str = "Native Method";
