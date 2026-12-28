@@ -2,6 +2,7 @@
 //! (ADR 0312, issue #2475).
 
 use codeskimr_domain::{CallForm, ReferenceKind, SourceFile, Symbol, SymbolKind};
+use codeskimr_scip::ImportOutcome;
 
 use crate::common::{definition, document, file, index, scip, symbol, usage};
 use crate::mapping::{run, target};
@@ -46,20 +47,23 @@ fn bytes(uses: &[(u32, &str)]) -> Vec<u8> {
     )
 }
 
+/// Two uses of the first overload, imported with the given form of `Zero`.
+fn import_two_uses_of_the_first(form: CallForm) -> ImportOutcome {
+    let (files, symbols) = world(form);
+    let first = scip("ns/Guard#Zero().");
+    run(&bytes(&[(1, &first), (2, &first)]), &files, &symbols, &[])
+}
+
 #[test]
 fn uses_of_extension_overloads_that_all_name_the_first_are_left_to_level_one() {
-    let (files, symbols) = world(CallForm::Extension);
-    let first = scip("ns/Guard#Zero().");
-    let outcome = run(&bytes(&[(1, &first), (2, &first)]), &files, &symbols, &[]);
+    let outcome = import_two_uses_of_the_first(CallForm::Extension);
     assert_eq!(target(&outcome), [(5, 4, ReferenceKind::Call)]);
     assert_eq!(outcome.stats.ignored, 2);
 }
 
 #[test]
 fn the_same_overloads_of_a_member_method_stay_as_the_index_wrote_them() {
-    let (files, symbols) = world(CallForm::Member);
-    let first = scip("ns/Guard#Zero().");
-    let outcome = run(&bytes(&[(1, &first), (2, &first)]), &files, &symbols, &[]);
+    let outcome = import_two_uses_of_the_first(CallForm::Member);
     assert_eq!(
         target(&outcome),
         [
