@@ -63,6 +63,7 @@ use crate::ports::{
 };
 use crate::project_login::{LoginPorts, SetProjectCredential};
 use crate::repo_file::AdoptRepoFile;
+use crate::rules_possible::{RulesPossible, RulesPossiblePorts};
 use crate::snapshot_base::SnapshotsResolveBase;
 use crate::sources::MainSources;
 use crate::symbol_path::SymbolPath;
@@ -379,6 +380,18 @@ pub fn register_git_import(
     ports: Arc<GitImportPorts>,
 ) -> Result<(), CodedError> {
     add(registry, GitHistoryImport { ports })
+}
+
+/// Registers the command that lists the possible violations of the rules (issue 1889).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (one registered twice).
+pub fn register_rules_possible(
+    registry: &mut Registry,
+    ports: Arc<RulesPossiblePorts>,
+) -> Result<(), CodedError> {
+    add(registry, RulesPossible { ports })
 }
 
 /// Registers the command that names the main author of a file (ADR 0263, package 3d).

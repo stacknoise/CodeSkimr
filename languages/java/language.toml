@@ -53,6 +53,10 @@ literal_nodes = [
     "null_literal",
 ]
 static_keywords = ["static"]
+type_parameter_lists = ["type_parameters"]
+
+# A member of a receiver of unknown type goes by the symbols that its file reaches first (ADR 0309).
+member_lookup = "reach"
 
 # Javadoc: the description above the first block tag (`@param`, `@return` ...) is the
 # documentation; inline tags such as `{@link X}` stay in the text.

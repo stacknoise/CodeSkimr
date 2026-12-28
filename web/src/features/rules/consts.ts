@@ -9,6 +9,7 @@ export const COMMAND = {
   preview: "rules.preview",
   layers: "layers.get",
   coverage: "rules.coverage",
+  possible: "rules.possible",
 } as const;
 
 /** The kinds of dialog the rules screen opens to change the rules (ADR 0112). */
@@ -45,6 +46,10 @@ export const KIND = {
 
 /** How many violations of a rule are shown before the rest is folded away. */
 export const VISIBLE_VIOLATIONS = 3;
+/** Separates the facts on the row of a possible violation. */
+export const FACT_JOIN = " · ";
+/** How many possible violations are listed before the rest is only counted. */
+export const VISIBLE_POSSIBLE = 20;
 /** How many places of a violation are named on its row before the rest is cut. */
 export const VISIBLE_PLACES = 2;
 

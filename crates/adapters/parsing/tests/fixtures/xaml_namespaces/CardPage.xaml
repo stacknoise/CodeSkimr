@@ -1,0 +1,13 @@
+<Page x:Class="Demo.Alpha.CardPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:alpha="using:Demo.Alpha"
+      xmlns:beta="clr-namespace:Demo.Beta;assembly=Demo"
+      xmlns:other="using:Demo.Elsewhere">
+  <StackPanel>
+    <alpha:Card />
+    <beta:Card />
+    <other:Card />
+    <Style TargetType="{x:Type beta:Card}" />
+  </StackPanel>
+</Page>

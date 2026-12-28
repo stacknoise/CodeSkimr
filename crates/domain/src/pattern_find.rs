@@ -54,6 +54,12 @@ pub struct TypeFacts {
     pub held: Vec<SymbolId>,
     /// The types of its fields and of the parameters of its constructors: what an instance keeps.
     pub kept: Vec<SymbolId>,
+    /// The types written in the declarations of its fields where the symbol of the field starts at
+    /// its name (Java, C#), so that the use is assigned to the type and `kept` does not hold it.
+    /// Only the rules that look for a wrapper count it as kept; a holder of a family needs `kept`.
+    pub declared: Vec<SymbolId>,
+    /// Whether a member of the type uses the type itself (a list of its own children).
+    pub holds_itself: bool,
     /// Its members.
     pub members: Vec<MemberFacts>,
 }
@@ -213,6 +219,22 @@ fn may_base(rule: &PatternRule, base: &TypeFacts) -> bool {
             && !hinted(&base.name, rule.type_hints))
 }
 
+/// The places of a base and of its variants, as one group around the base.
+fn base_with_variants<V: std::borrow::Borrow<TypeFacts>>(
+    rule: &PatternRule,
+    base: &TypeFacts,
+    variants: &[V],
+    sure: bool,
+) -> Vec<PatternPlace> {
+    let mut places = vec![place(rule, PatternRole::Base, base, base.id, sure)];
+    places.extend(
+        variants
+            .iter()
+            .map(|found| place(rule, PatternRole::Variant, found.borrow(), base.id, sure)),
+    );
+    places
+}
+
 /// A base with enough direct variants and a holder outside the family.
 fn family(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<PatternPlace> {
     let mut places = Vec::new();
@@ -237,12 +259,7 @@ fn family(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<Pat
             continue;
         }
         let sure = hinted(&base.name, rule.type_hints);
-        places.push(place(rule, PatternRole::Base, base, base.id, sure));
-        places.extend(
-            variants
-                .iter()
-                .map(|found| place(rule, PatternRole::Variant, found, base.id, sure)),
-        );
+        places.extend(base_with_variants(rule, base, variants, sure));
         places.extend(
             holders
                 .iter()
@@ -261,7 +278,8 @@ fn wrapper(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<Pa
         } else {
             &found.held
         };
-        for base in found.bases.iter().filter(|base| kept.contains(base)) {
+        let keeps = |base: &SymbolId| kept.contains(base) || found.declared.contains(base);
+        for base in found.bases.iter().filter(|base| keeps(base)) {
             let Some(base) = index
                 .by_id
                 .get(base)
@@ -420,6 +438,24 @@ fn named_type(rule: &PatternRule, types: &[TypeFacts]) -> Vec<PatternPlace> {
         .collect()
 }
 
+/// A base that keeps its own type as a member and has enough direct variants: a composite whose
+/// children are held by the base (`List<Letter>` in `Letter`), as Java writes it.
+fn container(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<PatternPlace> {
+    let mut places = Vec::new();
+    for base in types
+        .iter()
+        .filter(|found| found.holds_itself && rule.base_kinds.contains(&found.kind))
+    {
+        let variants = index.variants_of(base.id);
+        if variants.len() < rule.min_variants {
+            continue;
+        }
+        let sure = hinted(&base.name, rule.type_hints);
+        places.extend(base_with_variants(rule, base, variants, sure));
+    }
+    places
+}
+
 /// A hinted type that keeps at least `min_variants` other types as members.
 fn hub(rule: &PatternRule, types: &[TypeFacts]) -> Vec<PatternPlace> {
     types
@@ -501,6 +537,7 @@ fn find_shape(
         PatternShape::OverrideFamily => override_family(rule, types, index),
         PatternShape::Delegator => delegator(rule, types, index),
         PatternShape::Hub => hub(rule, types),
+        PatternShape::Container => container(rule, types, index),
         PatternShape::NamedType => named_type(rule, types),
         PatternShape::Producer => producer(rule, types, index),
     }

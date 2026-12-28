@@ -1,13 +1,18 @@
 import { createSignal } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
 import { COMMAND } from "./consts";
-import type { InheritedOut } from "./types";
+import type { InheritedOut, InheritedText } from "./types";
 
 const [answer, setAnswer] = createSignal<InheritedOut | null>(null);
 
 /** What the open project inherits from its main project and whether it is a main project; `null`
  * until the server answered. */
 export const inheritedAnswer = answer;
+
+/** The texts the open project inherits, none for a project without a main project. */
+export function inheritedTexts(): readonly InheritedText[] {
+  return answer()?.inherited?.texts ?? [];
+}
 
 /** The project of the newest read: an answer of an older read is not shown. */
 let newest = 0;

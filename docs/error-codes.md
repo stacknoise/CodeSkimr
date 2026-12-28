@@ -387,3 +387,4 @@ A code may carry named details that its message uses as variables (ADR 0296).
 | Code | Details |
 |---|---|
 | CFG-101 | `namespace`, `layer`, `other_layer` |
+| INS-501 | `limit`, `held` |

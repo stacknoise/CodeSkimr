@@ -43,6 +43,7 @@ Die Regeln beurteilen nur sichere Verweise. Ein Verweis, bei dessen Ziel sich de
 `codeskimr rules` und das Werkzeug `check_rules` sagen darum, wie viel sie angesehen haben: _N Verweise geprüft. M weitere blieben außen vor, weil der Auflöser sich beim Ziel nicht sicher ist. Symbolpaare darunter, die eine Regel verletzen würden: K._
 
 - Diese K Paare stehen unter den Regeln als **Mögliche Verstöße**. Sie sind nur ein Hinweis, wo man hinsehen sollte: Sie werden nicht gezählt, nicht in der Baseline und ändern den Exit-Code nicht.
+- Der Bildschirm Regeln zeigt dieselbe Liste in einem gestrichelten Kasten unter den Regeln, mit der Marke „nicht gezählt“ und der Regel, die das Paar verletzen würde.
 - Stufe 2 der Sprache macht solche Verweise sicher.
 - Die Seite „Regeln“ zeigt es als Balken auf der Karte „Wie sicher ist dieses Ergebnis?“ und an jeder Regel: wie viele der Verweise, um die es der Regel geht, beurteilt wurden und wie viele ausgelassen blieben.
 - Die Balken je Sprache in der Übersicht des Projekts füllen sich ab dem nächsten Scan: Ein Snapshot, der vorher geschrieben wurde, zeigt keine Sprachbalken, bis das Projekt neu gescannt wird.

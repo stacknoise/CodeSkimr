@@ -10,6 +10,7 @@ use codeskimr_application::ports::{
     Decision, DecisionResult, InstructionCreation, InstructionSettings, InstructionStore,
     ProposalPut, Replacement, StoreLimits,
 };
+use codeskimr_codes::{Coded, DETAIL_HELD, DETAIL_LIMIT};
 use codeskimr_domain::{
     AgentWrite, Approval, Instruction, InstructionContent, InstructionId, InstructionOrigin,
     InstructionScope, InstructionStatus, InstructionVisibility, NewInstruction, NewProposal,
@@ -301,6 +302,15 @@ fn deleting_removes_the_document_with_its_proposals() {
     assert_eq!(code_of(&error), "INS-201");
 }
 
+/// The names and values of the details of an error, in the order the error gives them.
+fn named_details(error: &impl Coded) -> Vec<(&'static str, String)> {
+    error
+        .details()
+        .into_iter()
+        .map(|detail| (detail.name, detail.value))
+        .collect()
+}
+
 #[test]
 fn the_limits_are_kept_inside_the_store() {
     let store = registered_store();
@@ -324,7 +334,47 @@ fn the_limits_are_kept_inside_the_store() {
                 limits: LIMITS,
             })
         });
-    assert_eq!(code_of(&over_author.unwrap_err()), "INS-501");
+    let error = over_author.unwrap_err();
+    assert_eq!(code_of(&error), "INS-501");
+    assert_eq!(
+        named_details(&error),
+        [
+            (DETAIL_LIMIT, LIMITS.proposals_per_project.to_string()),
+            (DETAIL_HELD, LIMITS.proposals_per_project.to_string())
+        ],
+        "the caller is told the limit that was reached and what is held"
+    );
+}
+
+#[test]
+fn the_limit_of_one_author_names_itself_and_what_the_author_holds() {
+    let store = registered_store();
+    let documents: Vec<Instruction> = (0..3).map(|_| approved(&store, "x")).collect();
+    for document in &documents[..2] {
+        propose(&store, document, "a", "idea");
+    }
+    let third = &documents[2];
+    let error = store
+        .put_proposal(&ProposalPut {
+            project: PROJECT,
+            new: NewProposal {
+                instruction: third.id,
+                content: content("one more"),
+                author_name: "a".to_owned(),
+                base_revision: third.revision,
+            },
+            now: NOW,
+            limits: LIMITS,
+        })
+        .unwrap_err();
+    assert_eq!(code_of(&error), "INS-501");
+    assert_eq!(
+        named_details(&error),
+        [
+            (DETAIL_LIMIT, LIMITS.proposals_per_author.to_string()),
+            (DETAIL_HELD, LIMITS.proposals_per_author.to_string())
+        ]
+    );
 }
 
 #[test]

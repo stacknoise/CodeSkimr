@@ -368,6 +368,20 @@
       "kind": "inherit",
       "receiver": null,
       "target": "Attribute"
+    },
+    {
+      "at": "37:1",
+      "from": "Demo.Arity.Tagged",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Marker"
+    },
+    {
+      "at": "37:1",
+      "from": "Demo.Arity.Tagged",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "MarkerAttribute"
     }
   ],
   "symbols": [
@@ -436,7 +450,6 @@
       "kind": "property",
       "name": "Demo.Arity.Box.Value",
       "parent": "Demo.Arity.Box",
-      "return_type": "T",
       "signature": null,
       "span": "8:28-8:35",
       "static": false,
@@ -477,7 +490,6 @@
       "kind": "property",
       "name": "Demo.Arity.Pair.First",
       "parent": "Demo.Arity.Pair",
-      "return_type": "A",
       "signature": null,
       "span": "14:32-14:39",
       "static": false,
@@ -488,7 +500,6 @@
       "kind": "property",
       "name": "Demo.Arity.Pair.Second",
       "parent": "Demo.Arity.Pair",
-      "return_type": "B",
       "signature": null,
       "span": "14:41-14:49",
       "static": false,

@@ -164,17 +164,23 @@ fn count(
 fn ensure_documents(conn: &Connection, creation: &InstructionCreation) -> StorageResult<()> {
     let (limits, new) = (&creation.limits, &creation.new);
     let agent = InstructionOrigin::Agent.label();
-    let mut full = count(conn, sql::INSTRUCTION_COUNT, &[])? >= limits.documents;
-    if new.origin == InstructionOrigin::Agent {
+    let documents = count(conn, sql::INSTRUCTION_COUNT, &[])?;
+    let mut full = (documents >= limits.documents).then_some((limits.documents, documents));
+    if new.origin == InstructionOrigin::Agent && full.is_none() {
         let all = count(conn, sql::INSTRUCTION_COUNT_OF_ORIGIN, &[&agent])?;
         let args: &[&dyn rusqlite::ToSql] = &[&agent, &new.author_name];
         let own = count(conn, sql::INSTRUCTION_COUNT_OF_ORIGIN_AND_AUTHOR, args)?;
-        full = full || all >= limits.agent_documents || own >= limits.agent_documents_per_author;
+        full = (all >= limits.agent_documents)
+            .then_some((limits.agent_documents, all))
+            .or_else(|| {
+                (own >= limits.agent_documents_per_author)
+                    .then_some((limits.agent_documents_per_author, own))
+            });
     }
-    if full {
-        return Err(StorageError::InstructionLimit);
+    match full {
+        Some((limit, held)) => Err(StorageError::InstructionLimit { limit, held }),
+        None => Ok(()),
     }
-    Ok(())
 }
 
 /// The project and `author` may have one more open proposal.
@@ -182,8 +188,17 @@ fn ensure_proposals(conn: &Connection, limits: &StoreLimits, author: &str) -> St
     let proposed = InstructionStatus::Proposed.label();
     let all = count(conn, sql::PROPOSAL_COUNT, &[&proposed])?;
     let own = count(conn, sql::PROPOSAL_COUNT_OF_AUTHOR, &[&proposed, &author])?;
-    if all >= limits.proposals_per_project || own >= limits.proposals_per_author {
-        return Err(StorageError::InstructionLimit);
+    if own >= limits.proposals_per_author {
+        return Err(StorageError::InstructionLimit {
+            limit: limits.proposals_per_author,
+            held: own,
+        });
+    }
+    if all >= limits.proposals_per_project {
+        return Err(StorageError::InstructionLimit {
+            limit: limits.proposals_per_project,
+            held: all,
+        });
     }
     Ok(())
 }

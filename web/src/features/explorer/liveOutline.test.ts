@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isBelow, outlineMarks, withoutRemoved, withRemoved } from "./liveOutline";
+import { isBelow, keepRemoved, outlineMarks, withoutRemoved, withRemoved } from "./liveOutline";
 import { outline, typeNode } from "../../tests/outline";
 import type { Outline, TypeNode } from "./types";
 
@@ -35,6 +35,35 @@ describe("withRemoved", () => {
     const after: Outline = { ...before, layers: [{ name: "core", namespaces: [] }] };
     const marks = outlineMarks(before, after);
     expect(withRemoved(before, after, marks).layers[0]?.namespaces).toEqual([]);
+  });
+});
+
+describe("keepRemoved", () => {
+  it("keeps the removed types of the shown tree when the same scan is read again", () => {
+    const before = outline(type("A"), type("C"));
+    const after = outline(type("A"));
+    const shown = withRemoved(before, after, outlineMarks(before, after));
+    const again = keepRemoved(shown, outline(type("A", 2)));
+    const rows = again.layers[0]?.namespaces[0]?.types.map((node) => [node.name, node.removed]);
+    expect(rows).toEqual([
+      ["A", undefined],
+      ["C", true],
+    ]);
+  });
+
+  it("keeps them over a third read and drops one whose namespace is gone", () => {
+    const before = outline(type("A"), type("C"));
+    const after = outline(type("A"));
+    const shown = withRemoved(before, after, outlineMarks(before, after));
+    const third = keepRemoved(keepRemoved(shown, outline(type("A"))), outline(type("A")));
+    expect(third.layers[0]?.namespaces[0]?.types.map((node) => node.name)).toEqual(["A", "C"]);
+    const gone: Outline = { ...before, layers: [{ name: "core", namespaces: [] }] };
+    expect(keepRemoved(shown, gone).layers[0]?.namespaces).toEqual([]);
+  });
+
+  it("adds nothing if the shown tree holds no removed type", () => {
+    const shown = outline(type("A"));
+    expect(keepRemoved(shown, outline(type("A"))).layers[0]?.namespaces[0]?.types).toHaveLength(1);
   });
 });
 

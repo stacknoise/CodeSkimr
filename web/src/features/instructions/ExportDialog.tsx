@@ -2,6 +2,7 @@ import { createResource, createSignal, For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { failed, type Failure } from "../explorer/failure";
+import { LevelNote } from "./LevelNote";
 import { Problem } from "./Problem";
 import { exportFile, readFiles } from "./store";
 import { CloseButton, NoFolder, TransferDialog } from "./TransferDialog";
@@ -116,6 +117,7 @@ function Target(props: { state: ReturnType<typeof useExport>; first: (el: HTMLEl
     <Show when={state().files()}>
       {(found) => (
         <Show when={found().folder} fallback={<NoFolder />}>
+          <LevelNote />
           <Choice
             files={found().export}
             chosen={state().file()}

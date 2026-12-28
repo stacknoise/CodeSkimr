@@ -33,8 +33,12 @@ for (const theme of THEMES) {
     });
     await row.click({ position: { x: 4, y: 4 } });
     await page.getByRole("link", { name: "Rules", exact: true }).click();
-    await expect(page.getByText("Ban: Shop.Reports must not use Shop.Checkout")).toBeVisible();
-    await expect(page.getByText("Only through the public interface")).toBeVisible();
+    await expect(
+      page.getByText("Ban: Shop.Reports must not use Shop.Checkout", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Only through the public interface", { exact: true }),
+    ).toBeVisible();
     await expect(page.getByText("kept", { exact: true })).toBeVisible();
     await shot(page, SHOTS, `rules-${theme}`, info);
   });

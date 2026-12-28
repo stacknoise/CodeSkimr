@@ -1763,4 +1763,108 @@ mod tests {
         );
         assert_eq!(found.len(), 0);
     }
+
+    /// The targets of an unknown-receiver read of `length` in file 3, which imports `web.Shape`
+    /// only, when the language goes by reach first or not (ADR 0309).
+    fn reached_length_targets(by_reach: bool) -> (Vec<SymbolId>, SymbolId, SymbolId) {
+        let mut table = Table::default();
+        let shape = table.add(SymbolKind::Class, "web.Shape", None, 1);
+        let imported = table.add(SymbolKind::Property, "web.Shape.length", Some(shape), 1);
+        let rows = table.add(SymbolKind::Class, "tools.Rows", None, 2);
+        let other = table.add(SymbolKind::Property, "tools.Rows.length", Some(rows), 2);
+        let caller = table.add(SymbolKind::Function, "app.run", None, 3);
+        let pending = [
+            occurrence(caller, 3, ReferenceKind::Import, "web.Shape"),
+            unknown(occurrence(caller, 3, ReferenceKind::Read, "length")),
+        ];
+        let reach = Reach {
+            reached_member_files: if by_reach {
+                HashSet::from([FileId::new(3)])
+            } else {
+                HashSet::new()
+            },
+            ..Reach::default()
+        };
+        let found = ScopedResolver::default()
+            .resolve(
+                &table.symbols,
+                &pending,
+                &reach,
+                (&IdSequence::starting_at(1000), &CancelToken::new()),
+            )
+            .expect("resolves")
+            .references;
+        (of_kind(&found, ReferenceKind::Read), imported, other)
+    }
+
+    #[test]
+    fn a_member_of_unknown_receiver_goes_by_the_symbols_that_the_file_reaches() {
+        let (all, imported, other) = reached_length_targets(false);
+        assert_eq!(all, [imported, other]);
+        let (reached, imported, _) = reached_length_targets(true);
+        assert_eq!(reached, [imported]);
+    }
+
+    #[test]
+    fn a_member_of_unknown_receiver_keeps_every_candidate_if_the_file_reaches_none() {
+        let mut table = Table::default();
+        let rows = table.add(SymbolKind::Class, "tools.Rows", None, 2);
+        let first = table.add(SymbolKind::Property, "tools.Rows.length", Some(rows), 2);
+        let grid = table.add(SymbolKind::Class, "tools.Grid", None, 4);
+        let second = table.add(SymbolKind::Property, "tools.Grid.length", Some(grid), 4);
+        let caller = table.add(SymbolKind::Function, "app.run", None, 3);
+        let read = unknown(occurrence(caller, 3, ReferenceKind::Read, "length"));
+        let reach = Reach {
+            reached_member_files: HashSet::from([FileId::new(3)]),
+            ..Reach::default()
+        };
+        let found = ScopedResolver::default()
+            .resolve(
+                &table.symbols,
+                &[read],
+                &reach,
+                (&IdSequence::starting_at(1000), &CancelToken::new()),
+            )
+            .expect("resolves")
+            .references;
+        assert_eq!(of_kind(&found, ReferenceKind::Read), [first, second]);
+    }
+
+    #[test]
+    fn a_member_in_the_file_itself_or_below_an_imported_module_is_reached() {
+        let mut table = Table::default();
+        let module = table.add(SymbolKind::Module, "web", None, 1);
+        let shape = table.add(SymbolKind::Class, "web.Shape", Some(module), 1);
+        let deep = table.add(SymbolKind::Property, "web.Shape.length", Some(shape), 1);
+        let rows = table.add(SymbolKind::Class, "tools.Rows", None, 2);
+        table.add(SymbolKind::Property, "tools.Rows.length", Some(rows), 2);
+        let caller = table.add(SymbolKind::Class, "app.Run", None, 3);
+        let own = table.add(SymbolKind::Property, "app.Run.length", Some(caller), 3);
+        let user = table.add(SymbolKind::Function, "page.show", None, 4);
+        let reach = Reach {
+            reached_member_files: HashSet::from([FileId::new(3), FileId::new(4)]),
+            ..Reach::default()
+        };
+        let resolve_in = |pending: &[PendingReference]| {
+            let found = ScopedResolver::default()
+                .resolve(
+                    &table.symbols,
+                    pending,
+                    &reach,
+                    (&IdSequence::starting_at(1000), &CancelToken::new()),
+                )
+                .expect("resolves")
+                .references;
+            of_kind(&found, ReferenceKind::Read)
+        };
+        // The file declares a `length` itself: only that one.
+        let read = unknown(occurrence(caller, 3, ReferenceKind::Read, "length"));
+        assert_eq!(resolve_in(&[read]), [own]);
+        // Another file imports the module `web`: the property two levels below it is reached.
+        let pending = [
+            occurrence(user, 4, ReferenceKind::Import, "web"),
+            unknown(occurrence(user, 4, ReferenceKind::Read, "length")),
+        ];
+        assert_eq!(resolve_in(&pending), [deep]);
+    }
 }

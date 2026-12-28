@@ -125,6 +125,116 @@ mod cases {
         assert!(!out.truncated);
     }
 
+    /// `Troll` with a method `attack`, `ClubbedTroll` that implements it, replaces `attack` and has
+    /// a field whose symbol starts at its name (Java, C#): the type written in front of it is a use
+    /// that the extractor assigns to the class. `written` is where the use ends on its line.
+    fn field_facts(written_end: u32) -> (Vec<Symbol>, Vec<Reference>) {
+        let mut field = symbol(5, "decorated", SymbolKind::Field, Some(3));
+        let at = |line, column| Position { line, column };
+        field.span = Span::new(at(4, 20), at(4, 29)).unwrap();
+        let symbols = vec![
+            symbol(1, "Troll", SymbolKind::Interface, None),
+            symbol(2, "attack", SymbolKind::Method, Some(1)),
+            symbol(3, "ClubbedTroll", SymbolKind::Class, None),
+            symbol(4, "attack", SymbolKind::Method, Some(3)),
+            field,
+        ];
+        let mut written = reference(3, 3, 1, ReferenceKind::TypeUse, Confidence::Certain);
+        written.span = Span::new(at(4, 14), at(4, written_end)).unwrap();
+        let references = vec![
+            reference(1, 3, 1, ReferenceKind::Implement, Confidence::Certain),
+            reference(2, 4, 2, ReferenceKind::Override, Confidence::Certain),
+            written,
+        ];
+        (symbols, references)
+    }
+
+    fn decorators_in(language: &str, symbols: &[Symbol], references: &[Reference]) -> usize {
+        patterns_of(
+            (symbols, &[file(1, "src/Troll.src", language)], references),
+            (&judged(&[language]), &judged(&[])),
+        )
+        .places
+        .iter()
+        .filter(|place| place.pattern == "decorator")
+        .count()
+    }
+
+    fn decorators(symbols: &[Symbol], references: &[Reference]) -> usize {
+        decorators_in("java", symbols, references)
+    }
+
+    #[test]
+    fn the_type_in_front_of_a_field_counts_for_java_only() {
+        // The same declaration in C#: a constructor is written there and its parameter counts.
+        let (symbols, references) = field_facts(19);
+        assert_eq!(decorators_in("csharp", &symbols, &references), 0);
+    }
+
+    #[test]
+    fn a_type_written_in_front_of_the_name_of_a_field_is_what_the_class_keeps() {
+        // `private final Troll decorated;`: the use ends at column 19, the name starts at 20.
+        let (symbols, references) = field_facts(19);
+        assert_eq!(decorators(&symbols, &references), 2);
+    }
+
+    #[test]
+    fn a_name_that_does_not_follow_after_one_character_is_not_recognised() {
+        // `private final Troll  decorated;` (two spaces): the use ends at 18, the name starts at 20.
+        // A known limit that only misses a place and never invents one.
+        let (symbols, references) = field_facts(18);
+        assert_eq!(decorators(&symbols, &references), 0);
+    }
+
+    #[test]
+    fn a_type_inside_the_type_of_a_field_is_not_kept_as_the_type_itself() {
+        // `private final List<Troll> decorated;`: the use ends before the `>`, at column 17.
+        let (symbols, references) = field_facts(17);
+        assert_eq!(decorators(&symbols, &references), 0);
+    }
+
+    /// `LetterComposite` with two variants and a field of its own type (the list of its children):
+    /// the use of the type stands at the class itself (Java) or at a field. `at_method` moves it to
+    /// a method, as a method that takes its own type would.
+    fn container_facts(at_method: bool) -> (Vec<Symbol>, Vec<Reference>) {
+        let symbols = vec![
+            symbol(1, "LetterComposite", SymbolKind::Class, None),
+            symbol(2, "Word", SymbolKind::Class, None),
+            symbol(3, "Sentence", SymbolKind::Class, None),
+            symbol(4, "add", SymbolKind::Method, Some(1)),
+        ];
+        let from = if at_method { 4 } else { 1 };
+        let references = vec![
+            reference(1, 2, 1, ReferenceKind::Inherit, Confidence::Certain),
+            reference(2, 3, 1, ReferenceKind::Inherit, Confidence::Certain),
+            reference(3, from, 1, ReferenceKind::TypeUse, Confidence::Certain),
+        ];
+        (symbols, references)
+    }
+
+    fn composites(symbols: &[Symbol], references: &[Reference]) -> usize {
+        patterns_of(
+            (symbols, &[file(1, "src/Letter.java", "java")], references),
+            (&judged(&["java"]), &judged(&[])),
+        )
+        .places
+        .iter()
+        .filter(|place| place.pattern == "composite")
+        .count()
+    }
+
+    #[test]
+    fn a_type_that_a_class_uses_for_its_own_children_makes_a_composite() {
+        let (symbols, references) = container_facts(false);
+        assert_eq!(composites(&symbols, &references), 3);
+    }
+
+    #[test]
+    fn a_method_that_takes_its_own_type_makes_no_composite() {
+        let (symbols, references) = container_facts(true);
+        assert_eq!(composites(&symbols, &references), 0);
+    }
+
     #[test]
     fn the_places_can_be_cut_to_the_files_of_one_language() {
         let (symbols, references) = observer_facts(Confidence::Certain);

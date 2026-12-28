@@ -3,19 +3,19 @@
 //! drift apart. The facts come from the symbols and references of the snapshot; the judging is
 //! `codeskimr_domain::find_patterns` with the generated rules. Nothing is stored.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use codeskimr_domain::{
     Confidence, FileId, LanguageId, MemberFacts, PATTERN_RULES, PatternPlace, PatternsFound,
-    PlaceSort, ProjectId, Reference, ReferenceKind, SourceFile, Symbol, SymbolId, SymbolKind,
-    TypeFacts, find_patterns_sorted,
+    PlaceSort, Position, ProjectId, Reference, ReferenceKind, SourceFile, Symbol, SymbolId,
+    SymbolKind, TypeFacts, find_patterns_sorted,
 };
 use serde::{Deserialize, Serialize};
 
 use codeskimr_codes::ErrorCode;
 
 use crate::compare::CompareSort;
-use crate::consts::{MEMBER_KINDS, TYPE_KINDS};
+use crate::consts::{DECLARED_FIELD_LANGUAGES, MEMBER_KINDS, TYPE_KINDS};
 use crate::error::CodedError;
 use crate::language_input::language_of;
 use crate::pattern_structural::add_structural_bases;
@@ -80,6 +80,23 @@ struct Source<'a> {
     files: HashMap<FileId, &'a SourceFile>,
     /// The languages the rules judge, from the packs (ADR 0185).
     judged_languages: &'a BTreeSet<String>,
+    /// Where the names of the fields start, by the type that owns them, the file, the line and the
+    /// column: the symbol of a Java or C# field starts at its name, so the type written right in
+    /// front of it is assigned to the owning type, not to the field.
+    field_names: HashSet<(SymbolId, FileId, Position)>,
+}
+
+/// The positions of the names of the fields of the types.
+fn field_names(symbols: &[Symbol]) -> HashSet<(SymbolId, FileId, Position)> {
+    symbols
+        .iter()
+        .filter(|found| found.kind == SymbolKind::Field)
+        .filter_map(|found| {
+            found
+                .parent
+                .map(|parent| (parent, found.file, found.span.start()))
+        })
+        .collect()
 }
 
 impl Source<'_> {
@@ -122,6 +139,39 @@ impl Source<'_> {
         )
     }
 
+    /// Whether a type use is the type written right in front of the name of a field of the type it
+    /// is assigned to (`Troll decorated;`, not `List<Troll> trolls;`, whose use ends before the `>`).
+    /// Only in the languages of `DECLARED_FIELD_LANGUAGES`. The name must follow after exactly one
+    /// character: a field with several spaces, a tab or a line break before its name, an array
+    /// (`Troll[] x`), a nullable (`Troll? x`) or one of several declarators (`Troll a, b;`) is not
+    /// recognised. That only misses places, it never invents one, because owner, file, line and
+    /// column must all agree.
+    fn in_field_declaration(&self, reference: &Reference) -> bool {
+        let in_language = self
+            .files
+            .get(&reference.file)
+            .is_some_and(|file| DECLARED_FIELD_LANGUAGES.contains(&file.language.as_str()));
+        if !in_language {
+            return false;
+        }
+        let end = reference.span.end();
+        let name = Position {
+            line: end.line,
+            column: end.column + 1,
+        };
+        self.field_names
+            .contains(&(reference.from, reference.file, name))
+    }
+
+    /// Whether a type use is the type of a field of that very type (`List<Letter> children` in
+    /// `Letter`): written at a field, or, where the symbol of the field starts at its name, at the
+    /// type itself. A method that takes or returns its own type is not one.
+    fn is_own_field_type(&self, reference: &Reference) -> bool {
+        let at_field = self.kind_of(reference.from) == Some(SymbolKind::Field);
+        (at_field || reference.from == reference.to)
+            && self.owner(reference.from) == Some(reference.to)
+    }
+
     fn is_type(&self, symbol: SymbolId) -> bool {
         self.symbols
             .get(&symbol)
@@ -157,17 +207,26 @@ struct Relations {
     bases: HashMap<SymbolId, Vec<SymbolId>>,
     held: HashMap<SymbolId, Vec<SymbolId>>,
     kept: HashMap<SymbolId, Vec<SymbolId>>,
+    declared: HashMap<SymbolId, Vec<SymbolId>>,
+    /// The types that use themselves in a member.
+    self_held: HashSet<SymbolId>,
     returns: HashMap<SymbolId, Vec<SymbolId>>,
     overrides: HashMap<SymbolId, Vec<SymbolId>>,
 }
 
 /// Records what a use of a type at a member means: held by its type, kept when it is a field or a
-/// constructor parameter, returned when it is the return type of a method.
+/// constructor parameter (declared when it stands in the declaration of a field whose symbol starts
+/// at its name), returned when it is the return type of a method.
 fn note_type_use(source: &Source<'_>, reference: &Reference, found: &mut Relations) {
+    if source.is_own_field_type(reference) {
+        found.self_held.insert(reference.to);
+    }
     if let Some(owner) = source.owner(reference.from).filter(|o| *o != reference.to) {
         found.held.entry(owner).or_default().push(reference.to);
         if source.keeps(reference.from) {
             found.kept.entry(owner).or_default().push(reference.to);
+        } else if source.in_field_declaration(reference) {
+            found.declared.entry(owner).or_default().push(reference.to);
         }
     }
     if source.is_callable(reference.from) {
@@ -248,6 +307,8 @@ fn type_fact(
         bases: of(&found.bases),
         held: of(&found.held),
         kept: of(&found.kept),
+        declared: of(&found.declared),
+        holds_itself: found.self_held.contains(&symbol.id),
         members,
     }
 }
@@ -296,6 +357,7 @@ fn type_facts(
         symbols: symbols.iter().map(|s| (s.id, s)).collect(),
         files: files.iter().map(|f| (f.id, f)).collect(),
         judged_languages: judged,
+        field_names: field_names(symbols),
     };
     let found = relations(&source, references);
     let mut members = members_of(symbols, &found);

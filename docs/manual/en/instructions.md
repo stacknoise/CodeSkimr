@@ -90,6 +90,8 @@ Open the page "Instructions" of the main project or of one of its sub projects.
 ### Layout
 
 - In a sub project a block "Inherited from <main project>" sits above the list. It shows the approved texts of the main project, each one can be opened to read it. It is read-only.
+- In the explorer of a sub project the tab "Instructions" shows the inherited texts after the own ones, with the chip "inherited from <main project>". They are read-only there and count in the number on the tab.
+- Import and export carry a note on the level the file belongs to: in the main project the file at the root folder is the main project's, in a sub project it lies in the folder of the sub project. Inherited texts are never written into the file of the sub project; they are in the file of the main project.
 - In a main project a note says that its approved texts reach all sub projects.
 
 ### Controls

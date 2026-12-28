@@ -88,6 +88,9 @@ fn every_kind_of_receiver_survives_storing_and_loading() {
             QualifiedName::new("OrderPage").unwrap(),
             QualifiedName::new("Model").unwrap(),
         ])),
+        Some(Receiver::Namespace(
+            QualifiedName::new("Demo.Views").unwrap(),
+        )),
         Some(Receiver::Free),
     ];
     let written: Vec<PendingReference> = receivers

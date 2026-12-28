@@ -70,6 +70,11 @@ pub enum Receiver {
     /// The members of the class and, through their declared types, of the types on the path are
     /// preferred; where the class or a type is unknown the name is looked up as without receiver.
     Page(Vec<QualifiedName>),
+    /// The name is a type written behind a namespace that the file spells out or binds to a prefix
+    /// (`xmlns:local="using:Demo.Views"` for `<local:Card/>`, ADR 0306): among the symbols of the
+    /// name, those declared directly in that namespace are meant; where there are none the name is
+    /// looked up as without receiver.
+    Namespace(QualifiedName),
     /// A name without receiver inside a function of a language in which a member always needs its
     /// receiver (`self.x` in Python): the name is a local or belongs to a scope outside every type,
     /// never to a member of the enclosing type (ADR 0053).
@@ -125,6 +130,10 @@ pub struct FileFacts {
     pub file: SourceFile,
     /// Symbols declared in the file.
     pub symbols: Vec<Symbol>,
+    /// The qualified names that the convention check gives the symbols, parallel to `symbols`
+    /// (without the package and the starting folder of the scan, ADR 0303); empty if they are the
+    /// names of `symbols`.
+    pub check_names: Vec<QualifiedName>,
     /// Names used in the file that still need resolving.
     pub pending: Vec<PendingReference>,
     /// Fingerprints of the callable symbols that are long enough; empty if fingerprinting is off.
@@ -136,6 +145,19 @@ pub struct FileFacts {
     pub literal_sites: Vec<SymbolLines>,
     /// The content hashes of the types and members of the file (ADR 0068).
     pub hashes: Vec<SymbolHash>,
+}
+
+impl FileFacts {
+    /// The name the convention check gives the symbol at `index` of `symbols` (ADR 0303): the one
+    /// of `check_names` if that list fits `symbols`, otherwise the name of the scan.
+    #[must_use]
+    pub fn check_name(&self, index: usize) -> Option<&QualifiedName> {
+        if self.check_names.len() == self.symbols.len() {
+            self.check_names.get(index)
+        } else {
+            self.symbols.get(index).map(|symbol| &symbol.qualified_name)
+        }
+    }
 }
 
 /// Parses one file and extracts its symbols (Parse and Extract of blueprint section 7).
@@ -231,6 +253,12 @@ pub trait FileAnalyzer: Send + Sync {
         false
     }
 
+    /// Whether a member of a receiver of unknown type is looked for among the symbols that its file
+    /// reaches first (`member_lookup` of the pack, ADR 0309). The default says no.
+    fn members_by_reach(&self, _language: &LanguageId) -> bool {
+        false
+    }
+
     /// Whether the pack of `language` reads the packages of a workspace from manifests (`Cargo.toml`).
     /// Without a manifest in the scan, an import of such a language then names a package that the
     /// scan does not know, not a library. The default says no.
@@ -291,6 +319,8 @@ pub struct Reach {
     /// Files of a language whose top-level names are visible from every file (ADR 0178): a name
     /// that only one top-level declaration of the project bears is no last resort there.
     pub global_files: HashSet<FileId>,
+    /// Files of a language whose members of unknown receivers go by reach first (ADR 0309).
+    pub reached_member_files: HashSet<FileId>,
     /// The package (workspace crate) of each file, by index into `units`.
     pub package_of: HashMap<FileId, usize>,
     /// For each package the packages whose symbols its files may use: itself, its dependencies and

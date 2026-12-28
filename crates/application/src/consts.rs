@@ -66,6 +66,25 @@ pub const CHECK_FIRST_ID: u64 = 1;
 pub const STORED_DUPLICATE_HITS: u32 = 20;
 /// Snapshot id used for the throw-away analysis of a check; nothing is stored.
 pub const CHECK_SNAPSHOT_ID: u64 = 0;
+/// The first byte of the stored check data of a file (ADR 0303); a block with another first byte
+/// is not read, so the file is analysed again.
+pub const CHECK_DATA_FORMAT: u8 = 1;
+/// The bits of a number that one byte of the stored check data carries.
+pub const CHECK_DATA_PAYLOAD_BITS: u32 = 7;
+/// The mask of those bits.
+pub const CHECK_DATA_PAYLOAD_MASK: u8 = 0x7f;
+/// The bit that tells another byte of the number follows.
+pub const CHECK_DATA_MORE: u8 = 0x80;
+/// The longest number of the stored check data: five bytes carry a `u32`.
+pub const CHECK_DATA_MAX_BYTES: u32 = 5;
+/// How many optional figures a stored callable has: cognitive complexity, parameters, literals.
+pub const CHECK_DATA_FIGURES: usize = 3;
+/// The flag bit of a constructor that only hands its parameters on.
+pub const CHECK_DATA_PLAIN_CONSTRUCTOR: u8 = 1;
+/// The flag bit of a constructor.
+pub const CHECK_DATA_CONSTRUCTOR: u8 = 2;
+/// The flag bit of a plain mapping function.
+pub const CHECK_DATA_PLAIN_MAPPING: u8 = 4;
 /// The words in a comment directly above a pure mapping function that exempt it from `CHK-102`
 /// (ADR 0070). A reason must follow.
 pub const CHECK_ALLOW_MARKER: &str = "codeskimr: allow CHK-102";
@@ -617,11 +636,12 @@ pub const INSTRUCTION_COUNT_MAX: u32 = 500;
 pub const INSTRUCTION_AGENT_DOCUMENTS: u32 = 250;
 /// Most documents of one agent name: ten names fill the share of all agents.
 pub const INSTRUCTION_AGENT_DOCUMENTS_PER_AUTHOR: u32 = 25;
-/// Most open proposals of one author name in a project.
-pub const INSTRUCTION_PROPOSALS_PER_AUTHOR: u32 = 5;
-/// Most open proposals of all authors together in a project: ten authors that use their full
+/// Most open proposals of one author name in a project: an agent that files its rules by topic
+/// needs room for one proposal per topic (issue 2128).
+pub const INSTRUCTION_PROPOSALS_PER_AUTHOR: u32 = 20;
+/// Most open proposals of all authors together in a project: five authors that use their full
 /// share. The author name is free text, so this is the limit that holds against invented names.
-pub const INSTRUCTION_PROPOSALS_PER_PROJECT: u32 = 50;
+pub const INSTRUCTION_PROPOSALS_PER_PROJECT: u32 = 100;
 /// Most writes of one author name in a minute.
 pub const INSTRUCTION_WRITES_PER_MINUTE: u32 = 10;
 /// Most writes of all agents together in a minute; the limit that holds against invented names.
@@ -676,6 +696,12 @@ pub const TYPE_KINDS: [codeskimr_domain::SymbolKind; 5] = [
     codeskimr_domain::SymbolKind::Struct,
     codeskimr_domain::SymbolKind::Record,
 ];
+
+/// The languages in which the type in front of the name of a field counts as kept by a type (issue
+/// #2446). Java only: its classes often get the constructor from a generator or the field from an
+/// injection, so no constructor parameter shows what they keep; in C# a constructor is written, the
+/// parameter already counts, and the field adds mainly chains of responsibility.
+pub const DECLARED_FIELD_LANGUAGES: [&str; 1] = ["java"];
 
 /// The kinds of symbol that are members of a type for the rules.
 pub const MEMBER_KINDS: [codeskimr_domain::SymbolKind; 5] = [
@@ -830,8 +856,9 @@ pub const SUB_PATH_MAX_LEN: usize = 240;
 pub const SUB_PATH_OPTION_MARK: char = '-';
 /// The folder of Git itself; never a sub path, in any spelling.
 pub const GIT_DIR_NAME: &str = ".git";
-/// The short name that Windows gives to the folder of Git on some volumes.
-pub const GIT_DIR_SHORT_NAME: &str = "git~1";
+/// The start of the short names (`git~1`, `git~2`, ...) that Windows gives to the folder of Git
+/// on some volumes.
+pub const GIT_DIR_SHORT_PREFIX: &str = "git~";
 /// Windows ignores these at the end of a part, so `.git.` and `.git ` are the folder of Git.
 pub const WINDOWS_PART_TRAILING: &[char] = &['.', ' '];
 /// Names that Windows reserves for devices, with or without an extension.

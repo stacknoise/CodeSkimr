@@ -225,7 +225,7 @@ function layersSpec(rule: RuleOut): string {
 }
 
 /** The title of the rule and the line under the badge that says what it demands. */
-function titleAndSpec(rule: RuleOut): { title: string; spec: string } {
+export function titleAndSpec(rule: RuleOut): { title: string; spec: string } {
   if (rule.kind === KIND.layers) {
     return { title: t(I18N_KEYS.RULES_LAYERS_TITLE), spec: layersSpec(rule) };
   }

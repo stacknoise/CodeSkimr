@@ -175,6 +175,14 @@ pub struct ValueNames {
     /// the page, and the pack reports a symbol for it (ADR 0294).
     #[serde(default)]
     pub name_attribute: Option<String>,
+    /// The start of the attributes that bind a prefix to a namespace (`xmlns:`): `xmlns:local=
+    /// "using:Demo.Views"` binds `local` (ADR 0306).
+    #[serde(default)]
+    pub namespace_attribute: Option<String>,
+    /// The texts a namespace value may start with (`using:`, `clr-namespace:`); the namespace is
+    /// what follows, up to a `;` (ADR 0306).
+    #[serde(default)]
+    pub namespace_schemes: Vec<String>,
 }
 
 /// One form of an attribute value that holds names (`{x:Bind Path.To.Name, Mode=OneWay}`).
@@ -508,6 +516,9 @@ pub struct PackManifest {
     /// A name that only one such declaration bears is then `certain` without an import.
     #[serde(default)]
     pub global_names: bool,
+    /// How a member of a receiver of unknown type is looked for (`member_lookup`, ADR 0309).
+    #[serde(default)]
+    pub member_lookup: MemberLookup,
     /// The mark that the code puts before a declared name (ABAP: `!` in `!io_row`). A pack that
     /// sets it also writes names in brackets (`VALUE(result)`) and in strings (`CALL FUNCTION
     /// 'NAME'`): the adapter takes the marks off before names meet (ADR 0178). Other languages
@@ -518,6 +529,16 @@ pub struct PackManifest {
     /// it (ABAP `constructor`): an occurrence marked `@implied` is a call of it (ADR 0206).
     #[serde(default)]
     pub implied_name: Option<String>,
+    /// Wrapper types that give access to the members of what they hold (Rust `Box`, `Arc`, `Rc`
+    /// through `Deref`): in a declared type the wrapper is looked through, and a reference mark,
+    /// a lifetime and `mut` in front of it are dropped (ADR 0283, addendum ADR 0304).
+    #[serde(default)]
+    pub transparent_types: Vec<String>,
+    /// The suffix that an attribute may leave out in the code (C# `Attribute`: `[Marker]` names
+    /// `MarkerAttribute` or `Marker`): an occurrence marked `@attribute` is then two occurrences
+    /// (ADR 0302).
+    #[serde(default)]
+    pub attribute_suffix: Option<String>,
     /// Joins the name of a group and the name of a member (`c_style-width`): declarations written
     /// between a `@group.open` and a `@group.close` get the names of the open groups in front of
     /// their own, and a name in the code followed by this separator and another name is read as
@@ -584,6 +605,10 @@ pub struct PackManifest {
     /// Modifier keywords that make a declaration static.
     #[serde(default)]
     pub static_keywords: Vec<String>,
+    /// Node kinds of the list of type parameters of a declaration (`type_parameters` in Java); a
+    /// result type named like one of them is no type of the project (ADR 0308).
+    #[serde(default)]
+    pub type_parameter_lists: Vec<String>,
     /// Syntax node kinds that make a child a body when the grammar has no `body` field; a callable
     /// with such a child is measured.
     #[serde(default)]
@@ -669,4 +694,16 @@ const fn bare_names_default() -> bool {
 /// The default of `file_in_names`: the file is part of the names.
 const fn file_in_names_default() -> bool {
     true
+}
+
+/// How the candidates of a member of a receiver of unknown type are chosen (ADR 0309).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MemberLookup {
+    /// Every symbol of the name is a candidate.
+    #[default]
+    Name,
+    /// The symbols that the file declares or reaches through an import are the candidates, if
+    /// there are any; otherwise every symbol of the name is.
+    Reach,
 }

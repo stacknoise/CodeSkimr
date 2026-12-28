@@ -1213,6 +1213,7 @@
       "kind": "field",
       "name": "references::Order::cart",
       "parent": "references::Order",
+      "return_type": "Cart",
       "signature": null,
       "span": "13:4-13:23",
       "static": false,

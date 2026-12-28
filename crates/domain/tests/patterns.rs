@@ -18,6 +18,8 @@ fn kind_type(id: u64, name: &str, kind: SymbolKind) -> TypeFacts {
         bases: Vec::new(),
         held: Vec::new(),
         kept: Vec::new(),
+        declared: Vec::new(),
+        holds_itself: false,
         members: Vec::new(),
     }
 }
@@ -376,6 +378,40 @@ fn a_composite_with_its_name_is_probable_and_experimental_until_it_is_measured()
             .filter(|place| place.pattern == "composite")
             .all(|place| place.certainty == PatternCertainty::Probable && place.experimental)
     );
+}
+
+/// A base that keeps a list of its own type and two variants of it, as Java writes a composite.
+fn container_types(base_name: &str, variants: usize) -> Vec<TypeFacts> {
+    let mut base = kind_type(1, base_name, SymbolKind::Class);
+    base.holds_itself = true;
+    let mut types = vec![base];
+    for index in 0..variants {
+        let mut variant = kind_type(2 + index as u64, &format!("Part{index}"), SymbolKind::Class);
+        variant.bases = vec![SymbolId::new(1)];
+        types.push(variant);
+    }
+    types
+}
+
+#[test]
+fn a_base_that_keeps_a_list_of_itself_is_a_composite_with_its_name_and_variants() {
+    let found = found_of(&container_types("LetterComposite", 2));
+    let places = roles(&found, "composite");
+    assert_eq!(places.len(), 3);
+    assert!(
+        places
+            .iter()
+            .any(|(name, role, _)| name == "demo.LetterComposite" && *role == PatternRole::Base)
+    );
+    // Without the name, without variants or without keeping itself it is no composite.
+    assert!(!has(&found_of(&container_types("Letter", 2)), "composite"));
+    assert!(!has(
+        &found_of(&container_types("LetterComposite", 0)),
+        "composite"
+    ));
+    let mut plain = container_types("LetterComposite", 2);
+    plain[0].holds_itself = false;
+    assert!(!has(&found_of(&plain), "composite"));
 }
 
 /// A family of two variants of `base_kind` over a base that has a method `act`; `replace` says

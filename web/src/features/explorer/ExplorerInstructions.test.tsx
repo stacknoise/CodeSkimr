@@ -55,7 +55,12 @@ const HERE = [
 ];
 
 /** Renders the explorer of a project; `here` is what the server says applies to the type. */
-function renderExplorer(here: Instruction[], proposals: number, listed: Instruction[] = HERE) {
+function renderExplorer(
+  here: Instruction[],
+  proposals: number,
+  listed: Instruction[] = HERE,
+  inherited: object = { schema: 1, main: false },
+) {
   openProject(1);
   serve({
     "explorer.outline": () => answer(OUTLINE),
@@ -63,6 +68,7 @@ function renderExplorer(here: Instruction[], proposals: number, listed: Instruct
     ...annotationAnswers(),
     "instructions.list": () => answer({ schema: 1, instructions: listed }),
     "instructions.for_place": () => answer({ schema: 1, instructions: here, proposals }),
+    "instructions.inherited": () => answer(inherited),
   });
   return render(() => <ExplorerScreen />);
 }
@@ -82,6 +88,27 @@ describe("the tab Instructions of the side panel", () => {
       path: "src/Order.cs",
       module: "Shop.Domain",
     });
+  });
+
+  it("shows what the main project hands down as read-only cards with the chip that names it (mock 162)", async () => {
+    const text = {
+      id: 9,
+      title: "Never swallow errors",
+      text: "Pass every error on.",
+      approved_by: "local",
+      updated: 1_700_000_000,
+    };
+    renderExplorer(HERE, 0, HERE, {
+      schema: 1,
+      main: false,
+      inherited: { project: 7, name: "shop-backend", texts: [text] },
+    });
+    await openOrder();
+    fireEvent.click(await screen.findByRole("tab", { name: /Instructions\s*3/ }));
+    expect(await screen.findByText("Never swallow errors")).toBeTruthy();
+    expect(screen.getByText("inherited from shop-backend")).toBeTruthy();
+    expect(screen.getByText("3 apply here")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(2);
   });
 
   it("carries its own icon, like the tabs Notes and Tasks (#1180)", async () => {

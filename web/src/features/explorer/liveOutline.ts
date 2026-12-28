@@ -42,6 +42,17 @@ function spaceOf(outline: Outline, entry: Entry): NamespaceNode | undefined {
     ?.namespaces.find((space) => space.name === entry.space);
 }
 
+/** A copy of `outline` whose lists of types can be added to without changing `outline`. */
+function copyOf(outline: Outline): Outline {
+  return {
+    ...outline,
+    layers: outline.layers.map((layer) => ({
+      ...layer,
+      namespaces: layer.namespaces.map((space) => ({ ...space, types: [...space.types] })),
+    })),
+  };
+}
+
 /** `after` with the types that the scan removed put back, marked `removed`, in the namespace they
  * were in. A type whose namespace is gone too is not shown: only what still has a place can stay
  * where it was. Nothing moves: the rows below keep their rows. */
@@ -50,11 +61,7 @@ export function withRemoved(
   after: Outline,
   marks: ReadonlyMap<string, Mark>,
 ): Outline {
-  const layers = after.layers.map((layer) => ({
-    ...layer,
-    namespaces: layer.namespaces.map((space) => ({ ...space, types: [...space.types] })),
-  }));
-  const next: Outline = { ...after, layers };
+  const next = copyOf(after);
   let ghost = 0;
   for (const entry of entriesOf(before)) {
     if (marks.get(entry.node.qualified_name) === MARK.removed) {
@@ -62,6 +69,22 @@ export function withRemoved(
       // of the new scan now, so a removed one gets an id that no symbol has.
       ghost -= 1;
       spaceOf(next, entry)?.types.push({ ...entry.node, id: ghost, removed: true });
+    }
+  }
+  return next;
+}
+
+/** `after` with the removed types that `before` still shows kept as they are. A second read of the
+ * same scan (stage 2 ends after the scan) finds nothing removed in the tree itself: what the first
+ * read left in its place stays until the screen is left. */
+export function keepRemoved(before: Outline, after: Outline): Outline {
+  const next = copyOf(after);
+  for (const layer of before.layers) {
+    for (const space of layer.namespaces) {
+      const target = next.layers
+        .find((other) => other.name === layer.name)
+        ?.namespaces.find((other) => other.name === space.name);
+      target?.types.push(...space.types.filter((node) => node.removed === true));
     }
   }
   return next;

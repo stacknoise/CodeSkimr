@@ -327,6 +327,20 @@
       "target": "Case"
     },
     {
+      "at": "37:12",
+      "from": "Demo.Caller.D",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Obsolete"
+    },
+    {
+      "at": "37:12",
+      "from": "Demo.Caller.D",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "ObsoleteAttribute"
+    },
+    {
       "at": "37:21",
       "from": "Demo.Caller.D",
       "kind": "read",
@@ -696,7 +710,6 @@
       "kind": "method",
       "name": "Demo.Svc.Load",
       "parent": "Demo.Svc",
-      "return_type": "T",
       "signature": "public static T Load<T>()",
       "span": "19:4-19:41",
       "static": true,
