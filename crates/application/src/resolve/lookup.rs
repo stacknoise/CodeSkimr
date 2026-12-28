@@ -83,6 +83,7 @@ impl<'a> Context<'a> {
             let mut found = self.search(occurrence, receiver.as_deref(), kinds);
             let before = found.symbols.len();
             self.drop_unmeant(occurrence, &mut found);
+            Self::keep_in_namespace(occurrence, &mut found);
             Self::keep_fitting_overloads(occurrence, &mut found.symbols);
             Self::keep_fitting_generics(occurrence, &mut found.symbols);
             if before > 0 && found.symbols.is_empty() {
@@ -108,6 +109,26 @@ impl<'a> Context<'a> {
             }
         }
         Lookup::default()
+    }
+
+    /// For a name written behind a namespace (ADR 0306): the symbols declared directly in that
+    /// namespace, if there are any. The namespace tells the symbol apart from the bare name, so
+    /// one of them is no last resort any more. Where none is declared there, nothing is dropped:
+    /// the namespace may be of a library or the symbol of a kind or place the names do not show.
+    fn keep_in_namespace(occurrence: &PendingReference, found: &mut Found<'a>) {
+        let Some(Receiver::Namespace(namespace)) = &occurrence.receiver else {
+            return;
+        };
+        let inside: Vec<&'a Symbol> = found
+            .symbols
+            .iter()
+            .copied()
+            .filter(|symbol| symbol.qualified_name.enclosing() == Some(namespace.as_str()))
+            .collect();
+        if !inside.is_empty() {
+            found.symbols = inside;
+            found.global = false;
+        }
     }
 
     /// Takes out of `found` the symbol that the occurrence declares itself and, for a member of a
@@ -415,7 +436,13 @@ impl<'a> Context<'a> {
             (Some(Receiver::Call(name)), _) => self.call_result_types(occurrence, name.as_str()),
             (Some(Receiver::Chain(calls)), _) => self.chain_result_types(occurrence, calls),
             (
-                Some(Receiver::Unknown | Receiver::Free | Receiver::Root(_) | Receiver::Page(_))
+                Some(
+                    Receiver::Unknown
+                    | Receiver::Free
+                    | Receiver::Root(_)
+                    | Receiver::Page(_)
+                    | Receiver::Namespace(_),
+                )
                 | None,
                 _,
             ) => None,

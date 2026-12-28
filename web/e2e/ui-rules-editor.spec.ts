@@ -55,7 +55,9 @@ for (const theme of THEMES) {
     await expect(page.getByRole("status")).toContainText("violation");
     await shot(page, SHOTS, `ui-ban-dialog-${theme}`, info);
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByText("Ban: Shop.Reports must not use Shop.Checkout")).toBeVisible();
+    await expect(
+      page.getByText("Ban: Shop.Reports must not use Shop.Checkout", { exact: true }),
+    ).toBeVisible();
     await shot(page, SHOTS, `ui-rules-${theme}`, info);
     await page.getByRole("link", { name: "Layers", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Layers", exact: true })).toBeVisible();

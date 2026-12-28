@@ -39,6 +39,7 @@ mod tests {
             Receiver::Call(name) => format!("call {name}"),
             Receiver::Chain(names) => format!("chain {}", joined(names)),
             Receiver::Page(names) => format!("page {}", joined(names)),
+            Receiver::Namespace(name) => format!("namespace {name}"),
             Receiver::Free => "free".to_owned(),
         }
     }

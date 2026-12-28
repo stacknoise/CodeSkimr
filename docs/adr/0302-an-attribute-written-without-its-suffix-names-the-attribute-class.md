@@ -1,6 +1,6 @@
 # 0302 – An attribute written without its suffix names the attribute class
 
-Status: proposed (follow-up of ADR 0274; the issue #2093, found while testing ADR 0274)
+Status: accepted (Anton, 28 December 2026, decision card, option "Annehmen"; follow-up of ADR 0274; the issue #2093, found while testing ADR 0274)
 
 ## Context
 

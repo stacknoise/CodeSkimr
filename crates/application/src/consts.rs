@@ -66,6 +66,25 @@ pub const CHECK_FIRST_ID: u64 = 1;
 pub const STORED_DUPLICATE_HITS: u32 = 20;
 /// Snapshot id used for the throw-away analysis of a check; nothing is stored.
 pub const CHECK_SNAPSHOT_ID: u64 = 0;
+/// The first byte of the stored check data of a file (ADR 0303); a block with another first byte
+/// is not read, so the file is analysed again.
+pub const CHECK_DATA_FORMAT: u8 = 1;
+/// The bits of a number that one byte of the stored check data carries.
+pub const CHECK_DATA_PAYLOAD_BITS: u32 = 7;
+/// The mask of those bits.
+pub const CHECK_DATA_PAYLOAD_MASK: u8 = 0x7f;
+/// The bit that tells another byte of the number follows.
+pub const CHECK_DATA_MORE: u8 = 0x80;
+/// The longest number of the stored check data: five bytes carry a `u32`.
+pub const CHECK_DATA_MAX_BYTES: u32 = 5;
+/// How many optional figures a stored callable has: cognitive complexity, parameters, literals.
+pub const CHECK_DATA_FIGURES: usize = 3;
+/// The flag bit of a constructor that only hands its parameters on.
+pub const CHECK_DATA_PLAIN_CONSTRUCTOR: u8 = 1;
+/// The flag bit of a constructor.
+pub const CHECK_DATA_CONSTRUCTOR: u8 = 2;
+/// The flag bit of a plain mapping function.
+pub const CHECK_DATA_PLAIN_MAPPING: u8 = 4;
 /// The words in a comment directly above a pure mapping function that exempt it from `CHK-102`
 /// (ADR 0070). A reason must follow.
 pub const CHECK_ALLOW_MARKER: &str = "codeskimr: allow CHK-102";
@@ -837,8 +856,9 @@ pub const SUB_PATH_MAX_LEN: usize = 240;
 pub const SUB_PATH_OPTION_MARK: char = '-';
 /// The folder of Git itself; never a sub path, in any spelling.
 pub const GIT_DIR_NAME: &str = ".git";
-/// The short name that Windows gives to the folder of Git on some volumes.
-pub const GIT_DIR_SHORT_NAME: &str = "git~1";
+/// The start of the short names (`git~1`, `git~2`, ...) that Windows gives to the folder of Git
+/// on some volumes.
+pub const GIT_DIR_SHORT_PREFIX: &str = "git~";
 /// Windows ignores these at the end of a part, so `.git.` and `.git ` are the folder of Git.
 pub const WINDOWS_PART_TRAILING: &[char] = &['.', ' '];
 /// Names that Windows reserves for devices, with or without an extension.

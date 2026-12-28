@@ -8,7 +8,9 @@
 mod allowed;
 mod baseline;
 pub(crate) mod checker;
+mod data_store;
 mod duplicates;
+mod file_data;
 mod layering;
 mod length;
 mod model;
@@ -19,6 +21,8 @@ mod trend;
 pub use crate::consts::BASELINE_FILE;
 pub use baseline::{Baseline, Identity, Known};
 pub use checker::ConventionChecker;
+pub use data_store::{CheckDataStore, DataRow, HashedFile};
+pub use file_data::{CheckedCallable, FileCheckData};
 pub use model::{
     CheckReport, CheckRequest, Detail, Finding, Location, Measure, RuleSeverities, StoredProject,
     Unchecked, UncheckedLanguage,
