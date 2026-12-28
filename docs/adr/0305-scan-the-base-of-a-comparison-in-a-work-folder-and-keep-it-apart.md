@@ -71,7 +71,7 @@ Mock 164 a, b, c (`codeskimr/mocks/basis-scan/` in the project files): the offer
 ### 7. Work packages
 
 1. The tree writer with its limits and the work folder (`adapters/source`), with the security tests below.
-2. Migration 0077, the flag, the guard test, retention of at most three, `scans.list` mark.
+2. Migration 0077, the flag, the guard test for the table `snapshots`, retention of at most three, `scans.list` mark. The guard for the tables with a column `snapshot_id` (`trend_points`, `file_trend`) and the behaviour test after a base scan belong to package 3, which writes no trend row for a base scan.
 3. The scan job, `CMP-405`, `codeskimr scan --base`, cleanup at start.
 4. The button and the running state in the Change view (mock 164), manual de and en.
 

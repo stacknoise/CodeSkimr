@@ -12,7 +12,8 @@ use codeskimr_storage::ProjectDb;
 use common::{PROJECT, TempDb, data, file, header, project};
 use rusqlite::Connection;
 
-const SQL_SOURCE: &str = "/src/sql/consts.rs";
+/// Queries that name `snapshots` and need no filter: each asks for a snapshot by its id, counts or
+/// deletes everywhere, or reads rows of the scan list where a base scan belongs.
 const BY_ID_QUERIES: &[&str] = &[
     "MAX_SNAPSHOT_ID",
     "SNAPSHOT_SCAN_SET",
@@ -146,21 +147,39 @@ fn only_the_newest_base_snapshots_are_kept_and_their_rows_are_swept() {
     assert_eq!(files, 0);
 }
 
-/// Every query that names the table of snapshots filters the base ones or is on the list of
-/// queries that ask for one snapshot by its id.
+/// Every query of the crate that names the table of snapshots filters the base ones or is on the
+/// list of queries that ask for one snapshot by its id. The tables with a column `snapshot_id` that
+/// hold per project figures (`trend_points`, `file_trend`) are covered by package 3, which writes no
+/// such row for a base scan (ADR 0305).
 #[test]
 fn every_query_on_snapshots_filters_the_base_ones_or_asks_by_id() {
-    let source =
-        std::fs::read_to_string(format!("{}{SQL_SOURCE}", env!("CARGO_MANIFEST_DIR"))).unwrap();
     let mut open: Vec<String> = Vec::new();
-    for block in source.split("pub const ").skip(1) {
-        let name = block.split(':').next().unwrap_or_default();
-        let text = block.split(";\n").next().unwrap_or_default();
-        let names_table = text.contains("snapshots ") || text.contains("snapshots\"");
-        let guarded = text.contains("base_only") || BY_ID_QUERIES.contains(&name);
-        if names_table && !guarded && !text.contains("snapshots_") {
-            open.push(name.to_owned());
+    for path in sources(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src")) {
+        let source = std::fs::read_to_string(&path).unwrap();
+        for block in source.split("pub const ").skip(1) {
+            let name = block.split(':').next().unwrap_or_default();
+            let text = block.split(";\n").next().unwrap_or_default();
+            let names_table = text
+                .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+                .any(|w| w == "snapshots");
+            let guarded = text.contains("base_only") || BY_ID_QUERIES.contains(&name);
+            if names_table && !guarded {
+                open.push(name.to_owned());
+            }
         }
     }
     assert_eq!(open, Vec::<String>::new());
+}
+
+fn sources(folder: std::path::PathBuf) -> Vec<std::path::PathBuf> {
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(folder).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            found.extend(sources(path));
+        } else if path.extension().is_some_and(|ext| ext == "rs") {
+            found.push(path);
+        }
+    }
+    found
 }
