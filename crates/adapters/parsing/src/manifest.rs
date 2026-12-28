@@ -175,6 +175,14 @@ pub struct ValueNames {
     /// the page, and the pack reports a symbol for it (ADR 0294).
     #[serde(default)]
     pub name_attribute: Option<String>,
+    /// The start of the attributes that bind a prefix to a namespace (`xmlns:`): `xmlns:local=
+    /// "using:Demo.Views"` binds `local` (ADR 0306).
+    #[serde(default)]
+    pub namespace_attribute: Option<String>,
+    /// The texts a namespace value may start with (`using:`, `clr-namespace:`); the namespace is
+    /// what follows, up to a `;` (ADR 0306).
+    #[serde(default)]
+    pub namespace_schemes: Vec<String>,
 }
 
 /// One form of an attribute value that holds names (`{x:Bind Path.To.Name, Mode=OneWay}`).

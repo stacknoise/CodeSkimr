@@ -8,10 +8,30 @@ use crate::consts::{
 };
 use crate::manifest::{ValueForm, ValueNames};
 
+/// A name in a markup value and the namespace prefix written in front of it (`local` of
+/// `local:Total`), if there is one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct MarkupName {
+    /// The name without its prefix.
+    pub name: String,
+    /// The prefix in front of it.
+    pub prefix: Option<String>,
+}
+
 /// The names that `text` (the value token with its quotes) holds, in the order written. A value
 /// that fits no form holds none.
+#[cfg(test)]
 #[must_use]
 pub(crate) fn names_of(text: &str, rules: &ValueNames) -> Vec<String> {
+    prefixed_names_of(text, rules)
+        .into_iter()
+        .map(|found| found.name)
+        .collect()
+}
+
+/// The names that `text` holds, each with the prefix in front of it (ADR 0306).
+#[must_use]
+pub(crate) fn prefixed_names_of(text: &str, rules: &ValueNames) -> Vec<MarkupName> {
     let Some((value, form)) = form_of(text, rules) else {
         return Vec::new();
     };
@@ -25,7 +45,10 @@ pub(crate) fn names_of(text: &str, rules: &ValueNames) -> Vec<String> {
             .collect()
     };
     if let (Some(suffix), Some(last)) = (form.suffix.as_deref(), names.last()) {
-        let carried = format!("{last}{suffix}");
+        let carried = MarkupName {
+            name: format!("{}{suffix}", last.name),
+            prefix: last.prefix.clone(),
+        };
         names.push(carried);
     }
     names
@@ -46,12 +69,13 @@ pub(crate) fn is_bound_path(text: &str, rules: &ValueNames) -> bool {
             .all(|segment| is_name(segment.trim()))
 }
 
-/// Every name in `path`: words of letters, digits and underscores, outside quoted text, without
-/// the namespace prefix in front of a name (`local:Kind` is `Kind`).
-fn scanned_names(path: &str, prefix: Option<&str>) -> Vec<String> {
+/// Every name in `path`: words of letters, digits and underscores, outside quoted text, with the
+/// namespace prefix in front of a name (`local:Kind`) kept apart from it.
+fn scanned_names(path: &str, prefix: Option<&str>) -> Vec<MarkupName> {
     let separator = prefix.and_then(|text| text.chars().next());
     let mut names = Vec::new();
     let mut word = String::new();
+    let mut waiting: Option<String> = None;
     let mut quote: Option<char> = None;
     for c in path.chars().chain(std::iter::once(WORD_BREAK)) {
         if let Some(open) = quote {
@@ -59,10 +83,20 @@ fn scanned_names(path: &str, prefix: Option<&str>) -> Vec<String> {
         } else if c.is_alphanumeric() || c == NAME_JOINER {
             word.push(c);
         } else {
-            if is_name(&word) && Some(c) != separator {
-                names.push(std::mem::take(&mut word));
+            if is_name(&word) {
+                if Some(c) == separator {
+                    waiting = Some(std::mem::take(&mut word));
+                } else {
+                    names.push(MarkupName {
+                        name: std::mem::take(&mut word),
+                        prefix: waiting.take(),
+                    });
+                }
             }
             word.clear();
+            if Some(c) != separator {
+                waiting = None;
+            }
             if QUOTE_MARKS.contains(&c) {
                 quote = Some(c);
             }
@@ -72,12 +106,15 @@ fn scanned_names(path: &str, prefix: Option<&str>) -> Vec<String> {
 }
 
 /// The name that `segment` holds: itself, or what follows its namespace prefix (`local:Total`).
-fn name_of(segment: &str, prefix: Option<&str>) -> Option<String> {
-    let name = prefix
+fn name_of(segment: &str, prefix: Option<&str>) -> Option<MarkupName> {
+    let (namespace, name) = prefix
         .and_then(|separator| segment.split_once(separator))
         .filter(|(namespace, _)| is_name(namespace))
-        .map_or(segment, |(_, name)| name);
-    is_name(name).then(|| name.to_owned())
+        .map_or((None, segment), |(namespace, name)| (Some(namespace), name));
+    is_name(name).then(|| MarkupName {
+        name: name.to_owned(),
+        prefix: namespace.map(str::to_owned),
+    })
 }
 
 /// The value of `text` without its quotes and the first form that it is built like.
@@ -286,6 +323,36 @@ mod tests {
         assert_eq!(names_of("\"local:Total\"", &rules()), ["Total"]);
         assert_eq!(names_of("\"local:Main.Item\"", &rules()), ["Main", "Item"]);
         assert_eq!(names_of("\"Save: now\"", &rules()), Vec::<String>::new());
+    }
+
+    #[test]
+    fn the_prefix_in_front_of_a_name_is_given_with_it() {
+        let found = |text: &str| -> Vec<(String, Option<String>)> {
+            prefixed_names_of(text, &rules())
+                .into_iter()
+                .map(|found| (found.name, found.prefix))
+                .collect()
+        };
+        let pair = |name: &str, prefix: Option<&str>| (name.to_owned(), prefix.map(str::to_owned));
+        assert_eq!(
+            found("\"{x:Static local:Limits.Max}\""),
+            [pair("Limits", Some("local")), pair("Max", None)]
+        );
+        assert_eq!(
+            found("\"{x:Bind (local:Kind)Model.Title}\""),
+            [
+                pair("Kind", Some("local")),
+                pair("Model", None),
+                pair("Title", None)
+            ]
+        );
+        assert_eq!(
+            found("\"{local:Total}\""),
+            [
+                pair("Total", Some("local")),
+                pair("TotalExtension", Some("local"))
+            ]
+        );
     }
 
     #[test]

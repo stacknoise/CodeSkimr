@@ -30,6 +30,11 @@ template_elements = ["DataTemplate", "ControlTemplate", "ItemsPanelTemplate"]
 data_type_attribute = "x:DataType"
 # The elements that `x:Name` names are fields of that class (ADR 0294).
 name_attribute = "x:Name"
+# A prefix is bound to a namespace by `xmlns:local="using:Demo.Pages"` or the older
+# `clr-namespace:Demo.Pages;assembly=Demo`; a name behind the prefix is looked for in that
+# namespace first (ADR 0306).
+namespace_attribute = "xmlns:"
+namespace_schemes = ["using:", "clr-namespace:"]
 
 [[value_names.forms]]
 open = "{x:Bind "

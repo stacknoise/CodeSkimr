@@ -135,6 +135,8 @@ pub const SIGNATURE_CAPTURE: &str = "signature";
 pub const RESULT_MARKS: [char; 2] = ['*', '&'];
 /// The one character besides letters and digits that a plain type name may hold (ADR 0231).
 pub const IDENTIFIER_JOINER: char = '_';
+/// Ends the namespace in a markup namespace value (`clr-namespace:Demo.Views;assembly=Demo`).
+pub const NAMESPACE_END: char = ';';
 /// Opens the type arguments of a type name.
 pub const TYPE_ARGUMENTS_OPEN: char = '<';
 /// Closes the type arguments of a type name.

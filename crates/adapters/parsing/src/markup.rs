@@ -1,13 +1,13 @@
 //! What a markup file says about the class it belongs to (ADR 0284): the class that its root
 //! element names (`x:Class`) and whether a binding stands in a template with a source of its own.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use tree_sitter::Node;
 
 use crate::consts::{
-    IDENTIFIER_JOINER, PROPERTY_ELEMENT_MARK, QUOTE_MARKS, XML_ATTRIBUTE as ATTRIBUTE,
-    XML_ATTRIBUTE_VALUE as ATTRIBUTE_VALUE, XML_ELEMENT as ELEMENT,
+    IDENTIFIER_JOINER, NAMESPACE_END, PROPERTY_ELEMENT_MARK, QUOTE_MARKS,
+    XML_ATTRIBUTE as ATTRIBUTE, XML_ATTRIBUTE_VALUE as ATTRIBUTE_VALUE, XML_ELEMENT as ELEMENT,
     XML_ELEMENT_NAME as ELEMENT_NAME, XML_EMPTY_TAG as EMPTY_TAG, XML_START_TAG as START_TAG,
 };
 use crate::manifest::ValueNames;
@@ -87,6 +87,50 @@ fn has_own_source(element: Node<'_>, source: &str, rules: &ValueNames) -> bool {
             .is_some_and(|(key, _)| rules.data_type_attribute.as_deref() == Some(key)),
         _ => false,
     })
+}
+
+/// The namespace that each prefix of the document is bound to (`xmlns:local="using:Demo.Views"`
+/// binds `local` to `Demo.Views`); a value that no scheme of the pack introduces binds nothing
+/// (ADR 0306).
+pub(crate) fn namespaces(
+    root: Node<'_>,
+    source: &str,
+    rules: &ValueNames,
+) -> HashMap<String, String> {
+    let mut found = HashMap::new();
+    if let Some(start) = rules.namespace_attribute.as_deref() {
+        collect_namespaces(root, source, (start, rules), &mut found);
+    }
+    found
+}
+
+fn collect_namespaces(
+    node: Node<'_>,
+    source: &str,
+    (start, rules): (&str, &ValueNames),
+    found: &mut HashMap<String, String>,
+) {
+    if node.kind() == ATTRIBUTE
+        && let Some((key, value)) = attribute_parts(node, source)
+        && let Some(prefix) = key.strip_prefix(start)
+        && let Some(namespace) = namespace_of(value.trim_matches(QUOTE_MARKS), rules)
+    {
+        found.entry(prefix.to_owned()).or_insert(namespace);
+    }
+    let mut cursor = node.walk();
+    for child in node.children(&mut cursor) {
+        collect_namespaces(child, source, (start, rules), found);
+    }
+}
+
+/// The namespace that a value names: what follows its scheme, up to a `;`.
+fn namespace_of(value: &str, rules: &ValueNames) -> Option<String> {
+    let rest = rules
+        .namespace_schemes
+        .iter()
+        .find_map(|scheme| value.strip_prefix(scheme.as_str()))?;
+    let namespace = rest.split(NAMESPACE_END).next()?.trim();
+    (!namespace.is_empty()).then(|| namespace.to_owned())
 }
 
 /// An element that the build gives a field in the class of its page (ADR 0294).

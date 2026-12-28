@@ -422,3 +422,70 @@ mod xaml_pages {
         );
     }
 }
+
+/// Names in markup that are written behind a namespace prefix (ADR 0306): two types of the same
+/// name in two namespaces, each reached through its own prefix.
+#[cfg(test)]
+mod xaml_namespaces {
+    use std::path::Path;
+
+    use codeskimr_domain::Confidence;
+
+    /// The qualified names that the references of the page at `line` (0-based) reach with their
+    /// confidence, for names that end in `.suffix`.
+    fn reached(line: u32, suffix: &str) -> Vec<(String, Confidence)> {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/xaml_namespaces");
+        let files = [("Cards.cs", "csharp"), ("CardPage.xaml", "xaml")];
+        let (facts, found) = super::resolving::resolve_mixed(&root.to_string_lossy(), &files);
+        let page = facts[1].pending.first().map(|pending| pending.file);
+        let mut names: Vec<(String, Confidence)> = found
+            .iter()
+            .filter(|r| Some(r.file) == page && r.span.start().line == line)
+            .filter_map(|r| {
+                facts
+                    .iter()
+                    .flat_map(|f| f.symbols.iter())
+                    .find(|s| s.id == r.to)
+                    .map(|s| (s.qualified_name.to_string(), r.confidence))
+            })
+            .filter(|(name, _)| name.ends_with(suffix))
+            .collect();
+        names.sort_by(|a, b| a.0.cmp(&b.0));
+        names
+    }
+
+    #[test]
+    fn an_element_reaches_the_type_of_the_namespace_that_its_prefix_names() {
+        assert_eq!(
+            reached(7, ".Card"),
+            [("Demo.Alpha.Card".to_owned(), Confidence::Certain)]
+        );
+        assert_eq!(
+            reached(8, ".Card"),
+            [("Demo.Beta.Card".to_owned(), Confidence::Certain)]
+        );
+        assert_eq!(
+            reached(10, ".Card"),
+            [("Demo.Beta.Card".to_owned(), Confidence::Certain)]
+        );
+    }
+
+    #[test]
+    fn a_namespace_that_the_project_does_not_declare_keeps_every_candidate_as_probable() {
+        assert_eq!(
+            reached(9, ".Card"),
+            [
+                ("Demo.Alpha.Card".to_owned(), Confidence::Probable),
+                ("Demo.Beta.Card".to_owned(), Confidence::Probable),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_class_of_a_page_is_the_type_of_the_namespace_in_front_of_it() {
+        assert_eq!(
+            reached(0, ".CardPage"),
+            [("Demo.Alpha.CardPage".to_owned(), Confidence::Certain)]
+        );
+    }
+}
