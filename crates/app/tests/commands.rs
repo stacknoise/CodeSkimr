@@ -1297,3 +1297,38 @@ fn level2_can_be_revoked_without_a_terminal_and_an_unknown_project_is_refused() 
         .unwrap();
     assert!(stderr(&unknown).contains("PRJ-201"), "{}", stderr(&unknown));
 }
+
+#[test]
+fn a_stack_trace_on_the_standard_input_is_mapped_and_left_out_of_the_log() {
+    let workspace = Workspace::new();
+    json_of(&workspace.scan(&[]));
+    let mut child = workspace
+        .command()
+        .env("CODESKIMR_LOG", "trace")
+        .args(["trace", "--file", "-", "--json", "--project"])
+        .arg(workspace.project())
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stdin = child.stdin.take().unwrap();
+    writeln!(
+        stdin,
+        "   at Demo.Core.Calculator.Add(Int32 a, Int32 b) in /build/CanaryFolder/Calculator.cs:line 6"
+    )
+    .unwrap();
+    drop(stdin);
+    let output = child.wait_with_output().unwrap();
+    let answer = json_of(&output);
+    assert_eq!(answer["frames"][0]["status"], "sure");
+    assert_eq!(
+        answer["frames"][0]["symbol"]["name"],
+        "Demo.Core.Calculator.Add"
+    );
+    assert!(
+        !stderr(&output).contains("CanaryFolder"),
+        "{}",
+        stderr(&output)
+    );
+}

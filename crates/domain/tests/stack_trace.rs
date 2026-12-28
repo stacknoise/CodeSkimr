@@ -236,6 +236,49 @@ fn hostile_input_stays_fast() {
     assert!(started.elapsed().as_secs() < 2);
 }
 
+/// The longest filler of the shapes below.
+const LONGEST_FILLER: usize = 10;
+
+/// A line of the longest accepted size, short of it by less than one filler.
+fn longest_line(head: &str, repeated: &str, tail: &str) -> String {
+    let room = MAX_TRACE_LINE_BYTES - head.len() - tail.len();
+    format!("{head}{}{tail}", repeated.repeat(room / repeated.len()))
+}
+
+#[test]
+fn the_longest_accepted_lines_of_the_costliest_shapes_stay_fast() {
+    let csharp_shapes = [
+        longest_line("   at Shop.A.B(", "x, ", ") in /a/B.cs:line 3"),
+        longest_line("   at Shop.A.B<", "T,", ">(String s)"),
+        longest_line("   at Shop.A.<", "<", ">b__0(String s)"),
+        longest_line("   at Shop.", "A.<B>d__1.", "MoveNext()"),
+        longest_line("   at Shop.A.B(", "[", ")"),
+    ];
+    let java_shapes = [
+        longest_line("\tat shop.", "a.", "B.c(B.java:3)"),
+        longest_line("\tat shop.A$", "1$", "c(B.java:3)"),
+        longest_line("\tat shop.A.", "lambda$", "c(B.java:3)"),
+        longest_line("\tat shop.A.c(", "(", ")"),
+        longest_line("\tat ", "j@m/", "shop.A.c(B.java:3)"),
+    ];
+    for shape in csharp_shapes.iter().chain(&java_shapes) {
+        assert!(shape.len() <= MAX_TRACE_LINE_BYTES, "{shape}");
+        assert!(
+            shape.len() + LONGEST_FILLER > MAX_TRACE_LINE_BYTES,
+            "{shape}"
+        );
+    }
+    // As many of them as the whole text may hold, so the cost of all lines counts.
+    let lines = MAX_TRACE_BYTES / (MAX_TRACE_LINE_BYTES + 1);
+    let csharp_text =
+        format!("{}\n", csharp_shapes.join("\n")).repeat(lines / csharp_shapes.len() + 1);
+    let java_text = format!("{}\n", java_shapes.join("\n")).repeat(lines / java_shapes.len() + 1);
+    let started = std::time::Instant::now();
+    let _ = csharp(&csharp_text);
+    let _ = java(&java_text);
+    assert!(started.elapsed().as_secs() < 2, "{:?}", started.elapsed());
+}
+
 #[test]
 fn debug_output_shows_counts_and_no_content() {
     let trace = csharp(
