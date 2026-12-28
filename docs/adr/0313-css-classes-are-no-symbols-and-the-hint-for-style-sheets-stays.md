@@ -10,7 +10,7 @@ The second idea is done: since #2420 the error `MCP-202` carries the parameter `
 
 The first idea needs three things at once:
 
-1. A language pack for CSS and a new symbol kind `css_class`. A new symbol kind is a change of the blueprint (rule 9 of `CLAUDE.md`): it reaches the symbol table, the Explorer, the filters, the MCP schemas (the list of tools is near its limit of 70,000 characters) and the translations.
+1. A language pack for CSS and a new symbol kind `css_class`. A new symbol kind is a change of the blueprint (rule 9 of `CLAUDE.md`): it reaches the symbol table, the Explorer, the filters, the MCP schemas (the list of tools has a limit of 70,000 characters, `TOOL_LIST_MAX_CHARS` in `crates/mcp/tests/protocol.rs`) and the translations.
 2. A reference from TypeScript to the class: `styles.ask`, `styles['ask']` and `className={styles.ask}` must resolve against the classes of the CSS file that the import of `styles` names. The resolver does not follow imports of files that are no code today, and the access by a computed key (`styles[name]`) cannot be resolved at all.
 3. A decision about the scope: only CSS modules (the name tells which), or all style sheets, where a class is global and every `className="ask"` string in every file is a possible use.
 
@@ -29,5 +29,5 @@ If Anton prefers option 2, the work is split into three packages: the ADR for th
 ## Consequences
 
 - No change to the code, the data or the scans; `MCP-202` keeps `not_indexed`.
-- CSS classes stay out of Explorer, impact and unused-code answers; `find_unused` does not report a class that nothing uses.
+- CSS classes stay out of Explorer, impact and unused-code answers; `find_unused` reports no unused CSS classes.
 - The decision can be reopened with a measurement: how often agents ask for a style sheet, which `mcp-stats` shows.
