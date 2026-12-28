@@ -31,7 +31,7 @@ use crate::consts::{
 #[derive(Clone)]
 pub struct Running {
     calls: Arc<AtomicUsize>,
-    arrived: Arc<Mutex<VecDeque<Instant>>>,
+    arrived: Arc<Mutex<VecDeque<(String, Instant)>>>,
     grace: Duration,
 }
 
@@ -52,18 +52,22 @@ impl Running {
         }
     }
 
-    /// Counts one more call until the returned guard is dropped. It takes over the oldest
-    /// request that arrived and was not taken up yet.
-    pub fn begin(&self) -> RunningGuard {
+    /// Counts one more call until the returned guard is dropped. It takes over the arrival of
+    /// the request with `id` (the JSON text of its `id`, see [`id_key`]), if one is waiting.
+    pub fn begin(&self, id: &str) -> RunningGuard {
         self.calls.fetch_add(1, Ordering::SeqCst);
-        self.arrivals().pop_front();
+        let mut arrived = self.arrivals();
+        if let Some(at) = arrived.iter().position(|(waiting, _)| waiting == id) {
+            arrived.remove(at);
+        }
+        drop(arrived);
         RunningGuard(Arc::clone(&self.calls))
     }
 
-    /// Counts a request that the input has just passed on, until a handler takes it up or the
-    /// grace period is over.
-    pub fn arrive(&self) {
-        self.arrivals().push_back(Instant::now());
+    /// Counts the request with `id` that the input has just passed on, until a handler takes it
+    /// up or the grace period is over.
+    pub fn arrive(&self, id: String) {
+        self.arrivals().push_back((id, Instant::now()));
     }
 
     /// The number of calls that run, and of requests that arrived and wait for their handler.
@@ -73,7 +77,7 @@ impl Running {
             let mut arrived = self.arrivals();
             while arrived
                 .front()
-                .is_some_and(|since| since.elapsed() >= self.grace)
+                .is_some_and(|(_, since)| since.elapsed() >= self.grace)
             {
                 arrived.pop_front();
             }
@@ -82,21 +86,30 @@ impl Running {
         self.calls.load(Ordering::SeqCst).saturating_add(waiting)
     }
 
-    fn arrivals(&self) -> std::sync::MutexGuard<'_, VecDeque<Instant>> {
+    fn arrivals(&self) -> std::sync::MutexGuard<'_, VecDeque<(String, Instant)>> {
         self.arrived.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
-/// The method of a line of the input, if it is a request that a handler counts.
-fn is_counted_request(line: &[u8]) -> bool {
+/// The text that names a request by its `id`: the JSON of the id, the same for the line that
+/// arrives and for the id a handler holds.
+#[must_use]
+pub fn id_key<T: serde::Serialize>(id: &T) -> String {
+    serde_json::to_string(id).unwrap_or_default()
+}
+
+/// The id of a line of the input, if it is a request that a handler counts.
+fn counted_request(line: &[u8]) -> Option<String> {
     #[derive(serde::Deserialize)]
     struct Probe {
         method: Option<String>,
+        id: Option<serde_json::Value>,
     }
-    serde_json::from_slice::<Probe>(line)
-        .ok()
-        .and_then(|probe| probe.method)
-        .is_some_and(|method| DRAIN_COUNTED_METHODS.contains(&method.as_str()))
+    let probe = serde_json::from_slice::<Probe>(line).ok()?;
+    let method = probe.method?;
+    DRAIN_COUNTED_METHODS
+        .contains(&method.as_str())
+        .then(|| probe.id.as_ref().map(id_key).unwrap_or_default())
 }
 
 /// Cuts the bytes that pass into lines and tells [`Running`] about the requests among them.
@@ -120,13 +133,20 @@ impl Arrivals {
                 self.line.extend_from_slice(text);
             }
             if ends {
-                if !self.too_long && is_counted_request(&self.line) {
-                    running.arrive();
-                }
-                self.line.clear();
-                self.too_long = false;
+                self.finish(running);
             }
         }
+    }
+
+    /// The line that is read so far is complete: the input ended or a line end came.
+    fn finish(&mut self, running: &Running) {
+        if !self.too_long
+            && let Some(id) = counted_request(&self.line)
+        {
+            running.arrive(id);
+        }
+        self.line.clear();
+        self.too_long = false;
     }
 }
 
@@ -193,11 +213,12 @@ impl<R: AsyncRead + Unpin> AsyncRead for AfterCalls<R> {
         }
         let before = buf.filled().len();
         match Pin::new(&mut this.inner).poll_read(cx, buf) {
-            Poll::Ready(Ok(()))
-                if buf.filled().len() == before
-                    && this.running.count() > 0
-                    && !this.over_limit() =>
-            {
+            Poll::Ready(Ok(())) if buf.filled().len() == before => {
+                // The end of the input: a last line without a line end is complete.
+                this.arrivals.finish(&this.running);
+                if this.running.count() == 0 || this.over_limit() {
+                    return Poll::Ready(Ok(()));
+                }
                 let mut wait = Box::pin(sleep(Duration::from_millis(DRAIN_POLL_MS)));
                 if wait.as_mut().poll(cx).is_ready() {
                     cx.waker().wake_by_ref();
@@ -238,7 +259,7 @@ mod tests {
         let (mut writer, reader) = duplex(BYTES);
         let running = Running::default();
         let mut reader = AfterCalls::new(reader, running.clone());
-        let call = running.begin();
+        let call = running.begin(REQUEST_ID);
         writer.shutdown().await.unwrap();
         assert!(!finished(&mut reader, WAIT_MS).await);
         drop(call);
@@ -251,11 +272,12 @@ mod tests {
         let running = Running::default();
         let mut reader =
             AfterCalls::with_limit(reader, running.clone(), Duration::from_millis(WAIT_MS));
-        let _call = running.begin();
+        let _call = running.begin(REQUEST_ID);
         writer.shutdown().await.unwrap();
         assert!(finished(&mut reader, LIMIT_MS).await);
     }
 
+    const REQUEST_ID: &str = "3";
     const REQUEST: &[u8] =
         b"{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{}}\n";
 
@@ -276,7 +298,7 @@ mod tests {
         assert_eq!(running.count(), 1, "counted before any handler runs");
         // The handler starts late; the end of the input must not be reported before it is done.
         assert!(!finished(&mut reader, WAIT_MS).await);
-        let call = running.begin();
+        let call = running.begin(REQUEST_ID);
         assert_eq!(running.count(), 1, "the handler takes over the count");
         assert!(!finished(&mut reader, WAIT_MS).await);
         drop(call);
@@ -306,6 +328,40 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_handler_takes_over_the_arrival_of_its_own_request() {
+        let running = Running::default();
+        let mut arrivals = Arrivals::default();
+        arrivals.see(REQUEST, &running);
+        let other = String::from_utf8_lossy(REQUEST).replacen("\"id\":3", "\"id\":\"a-4\"", 1);
+        arrivals.see(other.as_bytes(), &running);
+        assert_eq!(running.count(), 2);
+        let second = running.begin(&id_key(&"a-4"));
+        assert_eq!(running.count(), 2, "one running, the first still waits");
+        drop(second);
+        assert_eq!(running.count(), 1, "the arrival of id 3 was not taken over");
+        let first = running.begin(REQUEST_ID);
+        drop(first);
+        assert_eq!(running.count(), 0);
+    }
+
+    #[tokio::test]
+    async fn a_last_line_without_a_line_end_counts_when_the_input_ends() {
+        let (mut writer, reader) = duplex(REQUEST.len() * 2);
+        let running = Running::default();
+        let mut reader = AfterCalls::new(reader, running.clone());
+        let bare = REQUEST.strip_suffix(b"\n").unwrap();
+        writer.write_all(bare).await.unwrap();
+        writer.shutdown().await.unwrap();
+        let mut line = vec![0_u8; bare.len()];
+        reader.read_exact(&mut line).await.unwrap();
+        assert!(
+            !finished(&mut reader, WAIT_MS).await,
+            "the end waits for the request"
+        );
+        assert_eq!(running.count(), 1);
+    }
+
+    #[tokio::test]
     async fn the_end_comes_at_once_without_a_call() {
         let (mut writer, reader) = duplex(BYTES);
         let mut reader = AfterCalls::new(reader, Running::default());
@@ -318,7 +374,7 @@ mod tests {
         let (mut writer, reader) = duplex(BYTES);
         let running = Running::default();
         let mut reader = AfterCalls::new(reader, running.clone());
-        let _call = running.begin();
+        let _call = running.begin(REQUEST_ID);
         writer.write_all(b"x").await.unwrap();
         let mut byte = [0_u8; 1];
         reader.read_exact(&mut byte).await.unwrap();

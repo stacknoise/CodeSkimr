@@ -64,7 +64,7 @@ use crate::consts::{
     TOOL_SEARCH_SYMBOLS, TOOL_SYNC_EXPLANATIONS, TOOL_VERIFY_CHANGE, TOOL_WRITE_INSTRUCTION,
     UNKNOWN_FIELD_MARK, WRITE_INSTRUCTION_PERMISSION,
 };
-use crate::drain::Running;
+use crate::drain::{self, Running};
 use crate::error::McpError;
 use crate::observe::{Observed, Outcome, Pending, client_name, code_of};
 use crate::profile::ToolProfile;
@@ -947,7 +947,7 @@ impl ServerHandler for McpServer {
         request: ReadResourceRequestParams,
         context: RequestContext<RoleServer>,
     ) -> Result<ReadResourceResponse, ErrorData> {
-        let _running = self.running.begin();
+        let _running = self.running.begin(&drain::id_key(&context.id));
         self.read_blocking(request.uri, &context)
             .await
             .map(Into::into)
@@ -994,7 +994,7 @@ impl ServerHandler for McpServer {
         request: CallToolRequestParams,
         context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
-        let _running = self.running.begin();
+        let _running = self.running.begin(&drain::id_key(&context.id));
         let bound = bound_project(&context);
         let pending = self.observed.as_ref().and_then(|observed| {
             let arguments = request.arguments.as_ref();
