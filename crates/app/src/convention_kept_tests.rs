@@ -207,3 +207,40 @@ fn a_scan_deletes_the_rows_of_another_key_after_its_check() {
     scan.scan_quick(ScanMode::Incremental).unwrap();
     assert_eq!(held("old key"), 0, "the step swept the rows of the old key");
 }
+
+#[test]
+fn a_renamed_and_a_deleted_file_leave_the_figures_of_a_full_check() {
+    let root = tempfile::tempdir().unwrap();
+    let (setup, scan, folder) = set_up(root.path());
+    let src = folder.join("src");
+    fs::rename(src.join("alpha.rs"), src.join("alpha_moved.rs")).unwrap();
+    fs::remove_file(src.join("delta.rs")).unwrap();
+    scan.scan_quick(ScanMode::Incremental).unwrap();
+    setup.assert_same(0);
+}
+
+#[test]
+fn the_mark_that_excuses_many_parameters_is_kept_with_the_data() {
+    let root = tempfile::tempdir().unwrap();
+    let folder = root.path().join("project");
+    lay_out(&folder);
+    let excused = "// codeskimr: allow CHK-106 wires the parts of the demo together\n";
+    let marked = WIDE.replace("wide", "wide_excused");
+    write(&folder, "epsilon.rs", &format!("{excused}{marked}"));
+    let data = locations(&root.path().join("data"));
+    let scan = session(&folder, &data);
+    scan.scan_quick(ScanMode::Full).unwrap();
+    let config = config_files::load(&data, &GlobalOptions::default(), None).unwrap();
+    let setup = Setup {
+        store: open_store(&data, &config).unwrap(),
+        key: build_analysis(&config, &data).unwrap().check_data_key,
+        project: scan.project().clone(),
+        data,
+        analyzed: Arc::new(AtomicUsize::new(0)),
+    };
+    let (kept, _) = setup.figures(Some(&setup.key));
+    let named = |name: &str| kept.places.iter().any(|place| place.name == name);
+    assert!(named("wide"), "the plain function is still reported");
+    assert!(!named("wide_excused"), "the marked one is excused");
+    setup.assert_same(0);
+}
