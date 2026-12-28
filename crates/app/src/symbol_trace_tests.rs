@@ -23,6 +23,7 @@ fn a_trace_is_mapped_onto_the_newest_snapshot() {
     assert_eq!(shown["frames"][0]["status"], "sure");
     assert_eq!(shown["frames"][0]["symbol"]["name"], "Demo.Calculator.Add");
     assert_eq!(shown["frames"][1]["status"], "outside");
+    assert_eq!(shown["frames"][1]["name"], "System.Linq.Enumerable.First");
 }
 
 #[test]

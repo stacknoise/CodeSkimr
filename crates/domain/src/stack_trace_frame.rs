@@ -58,6 +58,14 @@ pub struct Frame {
     pub anonymous: bool,
 }
 
+impl Frame {
+    /// The qualified name the frame prints: the owner, a dot and the member.
+    #[must_use]
+    pub fn qualified_name(&self) -> String {
+        format!("{}{}{}", self.owner, NAMESPACE_SEPARATOR, self.member)
+    }
+}
+
 impl fmt::Debug for Frame {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter

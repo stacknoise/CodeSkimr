@@ -403,6 +403,16 @@ mod tests {
     }
 
     #[test]
+    fn the_debug_output_of_a_report_holds_no_name_of_the_pasted_text() {
+        let text =
+            "   at Marker.Owner.MarkerMember(MarkerType marker) in /marker/Path/Marker.cs:line 3";
+        let report =
+            codeskimr_application::stack_trace_report::report_of(SNAPSHOT, &map(&shop(), text));
+        assert_eq!(report.frames[0].name, "Marker.Owner.MarkerMember");
+        assert!(!format!("{report:?}").to_lowercase().contains("marker"));
+    }
+
+    #[test]
     fn a_tail_that_many_files_end_with_is_ambiguous_and_leaves_the_name_to_decide() {
         let paths: Vec<&'static str> = (0..60)
             .map(|number| &*Box::leak(format!("part{number}/OrderService.cs").into_boxed_str()))

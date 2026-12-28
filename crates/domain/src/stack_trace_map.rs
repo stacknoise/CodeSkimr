@@ -1,6 +1,13 @@
 //! The answer to a stack trace mapped onto the symbols of a snapshot (ADR 0311).
 
+use std::fmt;
+
 use crate::{QualifiedName, RelativePath, Span, StackLanguage, SymbolId, SymbolKind};
+
+mod consts;
+use self::consts::{
+    DEBUG_BASIS, DEBUG_CANDIDATES, DEBUG_LINE, DEBUG_MAPPED_FRAME, DEBUG_STATUS, DEBUG_SYMBOL,
+};
 
 /// How sure the mapping of one frame is. Never `Sure` for a guess.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -47,9 +54,12 @@ pub struct MappedSymbol {
     pub parameter_count: Option<u16>,
 }
 
-/// One frame of the trace and what was found for it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// One frame of the trace and what was found for it. `Debug` prints no name of the trace, so that
+/// a pasted text cannot reach a log through a debug print.
+#[derive(Clone, PartialEq, Eq)]
 pub struct MappedFrame {
+    /// The qualified name the frame prints in the trace (owner and member, no parameters).
+    pub name: String,
     /// How sure the mapping is.
     pub status: FrameStatus,
     /// What it rests on, `None` where nothing was found.
@@ -62,6 +72,19 @@ pub struct MappedFrame {
     pub line: Option<u32>,
     /// Whether the line of the trace lies inside the symbol.
     pub line_in_symbol: bool,
+}
+
+impl fmt::Debug for MappedFrame {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct(DEBUG_MAPPED_FRAME)
+            .field(DEBUG_STATUS, &self.status)
+            .field(DEBUG_BASIS, &self.basis)
+            .field(DEBUG_SYMBOL, &self.symbol)
+            .field(DEBUG_CANDIDATES, &self.candidates)
+            .field(DEBUG_LINE, &self.line)
+            .finish_non_exhaustive()
+    }
 }
 
 /// A stack trace mapped onto a snapshot, frames in the order of the text.

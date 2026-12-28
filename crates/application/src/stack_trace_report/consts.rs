@@ -15,3 +15,6 @@ pub(crate) const STATUS_LABELS: [(FrameStatus, &str); 5] = [
 pub(crate) const BASIS_LINE: &str = "line";
 pub(crate) const BASIS_NAME: &str = "name";
 pub(crate) const BASIS_BRIDGE: &str = "bridge";
+pub(crate) const DEBUG_FRAME_REPORT: &str = "FrameReport";
+pub(crate) const DEBUG_INDEX: &str = "index";
+pub(crate) const DEBUG_STATUS: &str = "status";

@@ -1,0 +1,233 @@
+.sub {
+    margin: var(--space-4) 0 var(--space-16);
+    color: var(--muted);
+}
+
+.note {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    padding: var(--space-12) var(--space-16);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    min-width: 0;
+}
+
+.card h2 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.input {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: var(--space-16);
+    align-items: start;
+}
+
+.paste {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 320px;
+    resize: vertical;
+    padding: var(--space-8) var(--space-12);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+    background: var(--surface);
+    color: var(--ink);
+    font: 12.5px/1.5 var(--font-mono);
+    white-space: pre;
+    tab-size: 4;
+}
+
+.actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    flex-wrap: wrap;
+}
+
+.side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+}
+
+.head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-16);
+}
+
+.title {
+    margin: 0;
+}
+
+.pills {
+    display: flex;
+    gap: var(--space-8);
+    flex-wrap: wrap;
+    margin: 0 0 var(--space-12);
+}
+
+.result {
+    display: grid;
+    grid-template-columns: minmax(280px, 5fr) minmax(0, 6fr);
+    gap: var(--space-16);
+    align-items: start;
+}
+
+.listHead {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.frames {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.frame {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    width: 100%;
+    padding: var(--space-8) var(--space-12);
+    border: 0;
+    border-bottom: 1px solid var(--line-soft);
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+}
+
+.frame.on {
+    background: var(--accent-bg);
+}
+
+.frame.dim {
+    color: var(--muted);
+}
+
+.number {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    background: var(--line-soft);
+    color: var(--ink-2);
+}
+
+.frame.on .number {
+    background: var(--accent);
+    color: var(--accent-fg);
+}
+
+.names {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.name {
+    font: 12.5px var(--font-mono);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.where {
+    font-size: 12px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.detailHead {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-12);
+}
+
+.symbolName {
+    margin: 0;
+    font: 600 14px var(--font-mono);
+    word-break: break-all;
+}
+
+.code {
+    margin: 0 calc(-1 * var(--space-16));
+    border-top: 1px solid var(--line-soft);
+    border-bottom: 1px solid var(--line-soft);
+    overflow-x: auto;
+    font: 12.5px/1.6 var(--font-mono);
+}
+
+.line {
+    display: flex;
+    gap: var(--space-12);
+    padding: 0 var(--space-16);
+    white-space: pre;
+}
+
+.line.marked {
+    background: var(--bad-bg);
+}
+
+.lineNumber {
+    flex: none;
+    width: 4ch;
+    color: var(--muted);
+}
+
+.candidates {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+}
+
+.candidate {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-12);
+    padding: var(--space-8) var(--space-12);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+}
+
+.candidate.on {
+    background: var(--accent-bg);
+    border-color: var(--accent);
+}
+
+.candidateName {
+    font: 12.5px var(--font-mono);
+    word-break: break-all;
+}

@@ -177,6 +177,15 @@ export const LOOKUP_ROUTE: Route = {
   needsProject: true,
   scanLock: "first",
 };
+/** A pasted stack trace and its way through the code (ADR 0311, mocks 154 to 156). It reads scan
+ * data, so it waits for the first scan. */
+export const TRACE_ROUTE: Route = {
+  path: "/trace",
+  label: I18N_KEYS.NAV_TRACE,
+  icon: "trace",
+  needsProject: true,
+  scanLock: "first",
+};
 /** The places in the newest scan of the open project where the code looks like a design pattern
  * (ADR 0152). It reads scan data, so it waits for the first scan. */
 export const PATTERN_PLACES_ROUTE: Route = {
@@ -225,6 +234,7 @@ export const PROJECT_PATHS: readonly string[] = [
   SYNTAX_ROUTE.path,
   REACH_ROUTE.path,
   LOOKUP_ROUTE.path,
+  TRACE_ROUTE.path,
   INSTRUCTIONS_ROUTE.path,
   PATTERN_PLACES_ROUTE.path,
   USAGES_ROUTE.path,
@@ -252,6 +262,7 @@ export const MAIN_ROUTES: Route[] = [
   BRIDGES_ROUTE,
   PATTERN_PLACES_ROUTE,
   LOOKUP_ROUTE,
+  TRACE_ROUTE,
 ];
 /** Screens in the lower part of the rail: the design patterns sit above the MCP log, which sits
  * directly above the settings. */
