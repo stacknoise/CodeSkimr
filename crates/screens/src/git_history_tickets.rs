@@ -186,6 +186,8 @@ impl GitHistoryTickets {
         project: ProjectId,
         tickets: &mut [GitTicketRow],
     ) -> Result<(), CodedError> {
+        // On purpose `?`: a failing `latest_snapshot` is an error of the index, not of one file, so
+        // it fails the whole list instead of hiding it behind empty counts.
         let Some(snapshot) = self.ports.index.latest_snapshot(project)? else {
             return Ok(());
         };

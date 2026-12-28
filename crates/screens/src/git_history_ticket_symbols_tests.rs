@@ -1,3 +1,4 @@
+use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{ChangedLines, CommitHash};
 
 use super::*;
@@ -34,4 +35,27 @@ fn files_with_the_same_count_follow_the_path_and_nothing_is_cut_when_all_fit() {
     let paths: Vec<&str> = kept.iter().map(|(path, _)| *path).collect();
     assert_eq!(paths, ["a.rs", "b.rs"]);
     assert!(!cut);
+}
+
+#[test]
+fn a_file_that_cannot_be_read_fails_the_sum_and_a_file_is_read_once_for_all_tickets() {
+    let rows = [row("a.rs", '1'), row("b.rs", '1')];
+    let mut cache = FileSymbols::new();
+    let mut asked = Vec::new();
+    let broken = sum_symbols(&rows, &mut cache, &mut |path| {
+        asked.push(path.as_str().to_owned());
+        if path.as_str() == "b.rs" {
+            Err(CodedError::new(ErrorCode::ProjectNotFound))
+        } else {
+            Ok(Vec::new())
+        }
+    });
+    assert!(broken.is_err());
+    // The next ticket finds a.rs in the cache and asks again only for the file that failed.
+    let again = sum_symbols(&rows[..1], &mut cache, &mut |path| {
+        asked.push(path.as_str().to_owned());
+        Ok(Vec::new())
+    });
+    assert_eq!(again.ok(), Some(0));
+    assert_eq!(asked, ["a.rs", "b.rs"]);
 }

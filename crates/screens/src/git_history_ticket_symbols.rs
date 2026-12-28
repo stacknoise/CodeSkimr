@@ -170,17 +170,27 @@ fn counted(
     let entries = ports
         .store
         .git_ticket_ranges(project, ticket, GIT_TICKET_RANGES_MAX)?;
-    let (files, _) = busiest_files(by_file(&entries), GIT_TICKET_FILES_MAX);
+    sum_symbols(&entries, cache, &mut |relative| {
+        ports.index.file_symbols(snapshot, relative)
+    })
+}
+
+/// The symbols that the `entries` of one ticket touch, summed over its busiest files. `read`
+/// gives the symbols of a file; it is asked once for each file of all the calls that share
+/// `cache`, and a failure of it fails the sum.
+fn sum_symbols(
+    entries: &[StoredTicketRanges],
+    cache: &mut FileSymbols,
+    read: &mut dyn FnMut(&RelativePath) -> Result<Vec<Symbol>, CodedError>,
+) -> Result<u32, CodedError> {
+    let (files, _) = busiest_files(by_file(entries), GIT_TICKET_FILES_MAX);
     let mut count = 0usize;
     for (path, file_entries) in files {
         let Ok(relative) = RelativePath::new(path) else {
             continue;
         };
         if !cache.contains_key(path) {
-            cache.insert(
-                path.to_owned(),
-                ports.index.file_symbols(snapshot, &relative)?,
-            );
+            cache.insert(path.to_owned(), read(&relative)?);
         }
         let symbols = cache.get(path).map_or(&[][..], Vec::as_slice);
         count = count.saturating_add(touched_in(path, symbols, &file_entries).len());
