@@ -62,6 +62,9 @@ export const TICKET_AUTHOR_SEPARATOR = " · ";
  * no files, last commit or people for the commits without a ticket. */
 export const TICKET_NO_VALUE = "–";
 
+/** What a ticket without a symbol count sorts as: before every count. */
+export const TICKET_SYMBOLS_UNKNOWN_SORT = -1;
+
 /** How many commits with a ticket the panel of a symbol lists. */
 export const TICKET_PANEL_COMMITS = 10;
 

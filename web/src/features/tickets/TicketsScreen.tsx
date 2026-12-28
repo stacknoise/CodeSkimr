@@ -14,6 +14,7 @@ import {
   TICKET_AUTHOR_SEPARATOR,
   TICKET_COLUMN,
   TICKET_COLUMNS,
+  TICKET_SYMBOLS_UNKNOWN_SORT,
   TICKET_HASH_SHOWN,
   TICKET_MONTH_SECONDS,
   TICKET_NO_VALUE,
@@ -48,7 +49,7 @@ function valueOf(row: TicketRow, column: string): string | number {
   const numbers: Record<string, number> = {
     [TICKET_COLUMN.commits]: row.commits,
     [TICKET_COLUMN.files]: row.files,
-    [TICKET_COLUMN.symbols]: row.symbols ?? -1,
+    [TICKET_COLUMN.symbols]: row.symbols ?? TICKET_SYMBOLS_UNKNOWN_SORT,
     [TICKET_COLUMN.last]: row.last,
     [TICKET_COLUMN.authors]: row.authors ?? 0,
   };
