@@ -382,20 +382,16 @@ impl Scanner {
         if snapshot != persisted.snapshot {
             self.created(&snapshot, (loading, false));
         }
-        if history {
-            self.record_trend(&snapshot, persisted.unchanged, job.token());
-        }
         let mut warnings = persisted.warnings;
         if level2.is_some() {
             self.recount_ambiguous(&snapshot, &mut warnings);
         }
-        // The report of the last scan is the project's own; a base scan does not replace it.
         if history {
-            warnings.extend(self.store_report(
+            warnings.extend(self.history_steps(
+                &job,
                 &snapshot,
-                job.origin(),
                 level2.as_deref(),
-                (!persisted.unchanged, false),
+                persisted.unchanged,
             ));
         }
         JobResult::Finished(job.finish(
@@ -404,6 +400,19 @@ impl Scanner {
             warnings,
             (persisted.paths, persisted.root, persisted.hold),
         ))
+    }
+
+    /// The steps after a scan of the history: the point of the trend and the report of the last
+    /// scan, which a base scan does not touch (ADR 0305). Returns the warning of the report, if it could not be stored.
+    fn history_steps(
+        &self,
+        job: &Job<Running>,
+        snapshot: &Snapshot,
+        level2: Option<&[LanguageReport]>,
+        unchanged: bool,
+    ) -> Option<ScanWarning> {
+        self.record_trend(snapshot, unchanged, job.token());
+        self.store_report(snapshot, job.origin(), level2, (!unchanged, false))
     }
 
     /// Level 1 counted the places that match several symbols (`RES-301`); level 2 checked many of
