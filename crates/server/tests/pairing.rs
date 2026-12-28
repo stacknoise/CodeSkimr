@@ -455,3 +455,92 @@ async fn the_route_is_no_command_and_has_no_get() {
     let plain = common::start(common::owner()).await;
     expect(&pair_call("22222222").send(&plain).await, 404, "API-201");
 }
+
+#[tokio::test]
+async fn a_storage_failure_after_the_right_code_keeps_the_code_valid() {
+    let editors = start().await;
+    let code = new_code(&editors);
+    editors.store.fail_add.store(true, Ordering::SeqCst);
+    let reply = pair_call(&code).send(&editors.server).await;
+    assert_eq!(reply.status, 500, "{}", reply.body);
+    assert_eq!(editors.store.list().unwrap().len(), 0);
+    // The storage works again: the same code is still good, once.
+    editors.store.fail_add.store(false, Ordering::SeqCst);
+    assert_eq!(pair_call(&code).send(&editors.server).await.status, 200);
+    expect(
+        &pair_call(&code).send(&editors.server).await,
+        401,
+        "EDT-401",
+    );
+}
+
+#[tokio::test]
+async fn an_expired_code_is_refused_and_a_fresh_one_works_after_a_storage_failure() {
+    let editors = start().await;
+    let old = new_code(&editors);
+    editors.store.fail_add.store(true, Ordering::SeqCst);
+    editors.clock.advance(60 * 60);
+    // The code has expired, so it is refused, not put back.
+    expect(&pair_call(&old).send(&editors.server).await, 401, "EDT-401");
+    editors.store.fail_add.store(false, Ordering::SeqCst);
+    let fresh = new_code(&editors);
+    assert_eq!(pair_call(&fresh).send(&editors.server).await.status, 200);
+}
+
+#[tokio::test]
+async fn a_slow_write_of_the_pairing_state_does_not_hold_up_other_attempts() {
+    let editors = start().await;
+    let gate = std::sync::Arc::new(std::sync::Barrier::new(2));
+    *editors.store.save_gate.lock().unwrap() = Some(gate.clone());
+    // A wrong code makes the desk write its state; the write waits at the gate.
+    let slow = {
+        let desk = editors.desk.clone();
+        std::thread::spawn(move || {
+            let _ = desk.pair(codeskimr_server::Pairing {
+                code: zeroize::Zeroizing::new("22222222".to_owned()),
+                name: "laptop".to_owned(),
+                kind: codeskimr_application::ports::EditorKind::VsCode,
+            });
+        })
+    };
+    while editors.store.saves.load(Ordering::SeqCst) == 0 {
+        std::thread::yield_now();
+    }
+    // The slow write is going on: another attempt still gets its answer.
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let desk = editors.desk.clone();
+    std::thread::spawn(move || sender.send(desk.start().is_ok()).unwrap());
+    let answered = receiver.recv_timeout(std::time::Duration::from_secs(10));
+    gate.wait();
+    slow.join().unwrap();
+    assert_eq!(answered, Ok(true), "the desk was held up by the write");
+}
+
+#[tokio::test]
+async fn the_debug_text_of_a_code_and_a_key_shows_neither() {
+    let editors = start().await;
+    let started = editors.desk.start().unwrap();
+    let code = started.code.to_string();
+    let paired = editors
+        .desk
+        .pair(codeskimr_server::Pairing {
+            code: zeroize::Zeroizing::new(code.clone()),
+            name: "laptop".to_owned(),
+            kind: codeskimr_application::ports::EditorKind::VsCode,
+        })
+        .unwrap();
+    let key = paired.key.to_string();
+    let text = format!("{started:?} {paired:?}");
+    assert!(!text.contains(&code) && !text.contains(&key), "{text}");
+    assert!(text.contains("Started") && text.contains("Paired"));
+    let request = codeskimr_server::Pairing {
+        code: zeroize::Zeroizing::new(code.clone()),
+        name: "laptop".to_owned(),
+        kind: codeskimr_application::ports::EditorKind::VsCode,
+    };
+    let shown = format!("{request:?}");
+    assert!(
+        !shown.contains(&code) && shown.contains("Pairing"),
+        "{shown}"
+    );
+}

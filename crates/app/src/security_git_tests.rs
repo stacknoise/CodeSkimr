@@ -14,13 +14,20 @@ use codeskimr_domain::{
 };
 use serde_json::{Value, json};
 
-use crate::git_canary_tests::{ADDRESS, KEPT, NAME, TICKET, TOKEN, git, repository_of};
+use crate::git_canary_tests::{
+    ADDRESS, KEPT, NAME, TICKET, TOKEN, git, repository_of, repository_with,
+};
 use crate::git_history_reader::read_all;
 use crate::security_tests::{
     Folders, assert_answers_clean, command, contains, files, folders, run,
 };
 
-const FILE: &str = "a.txt";
+const FILE: &str = "a.cs";
+/// The code of the file: one class with one method, so the scan finds symbols in it.
+const CODE: &str = "public class Canary\n{\n    public void Run() {}\n}\n";
+/// A symbol the ticket's commit changed; the answer of `git_history.ticket_symbols` names it only
+/// if the symbol was really found, so it is a stronger control than a flag that says "scanned".
+const SYMBOL_MARKER: &str = "Canary.Run";
 /// The log file of the program in its data folder.
 const LOG_FILE: &str = "codeskimr.log";
 /// The time of the stored reading of the knowledge distribution.
@@ -128,7 +135,7 @@ const MARKERS: [&str; 10] = [
     KEPT,
     KEPT,
     "\"months\"",
-    "\"scanned\":true",
+    SYMBOL_MARKER,
     "\"state\":\"ready\"",
     "\"commit_limit\"",
     "\"truncated\"",
@@ -138,7 +145,7 @@ const MARKERS: [&str; 10] = [
 /// Runs the traffic and checks that every call was answered with its marker, in all three
 /// variants (token, no token, wrong token). The first answer is the one of `projects.add`.
 fn answers(names_in_exports: bool) -> (Folders, crate::security_tests::Run) {
-    let repo = repository_of(FILE);
+    let repo = repository_with(FILE, CODE);
     let folders = folders();
     let database = crate::mcp_http_tests::locations(&folders.data.path().join("state")).database();
     let outcome = run(

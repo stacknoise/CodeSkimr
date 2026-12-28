@@ -17,6 +17,7 @@ use codeskimr_application::level2::hides_text;
 use codeskimr_application::ports::EditorKind;
 use codeskimr_codes::{Coded, ErrorCode};
 use serde::{Deserialize, Serialize};
+use zeroize::Zeroizing;
 
 use crate::consts::{
     EDITOR_NAME_MAX_CHARS, LOG_EDITOR_PAIRED, LOG_EDITOR_PAIRING_REFUSED, MAX_PAIR_BYTES,
@@ -32,16 +33,33 @@ use crate::state::AppState;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct PairRequest {
-    code: String,
+    #[serde(deserialize_with = "deserialize_code")]
+    code: Zeroizing<String>,
     name: String,
     kind: String,
 }
 
-/// Answer of the route: the key, shown once, and the number the list shows.
+/// Answer of the route: the key, shown once, and the number the list shows. The key is wiped
+/// from memory when the answer is dropped (the buffer of the JSON text that carries it to the
+/// connection is not: residual risk, see ADR 0261).
 #[derive(Serialize)]
 struct PairAnswer {
     id: u64,
-    key: String,
+    #[serde(serialize_with = "serialize_key")]
+    key: Zeroizing<String>,
+}
+
+fn serialize_key<S: serde::Serializer>(
+    key: &Zeroizing<String>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    serializer.serialize_str(key)
+}
+
+fn deserialize_code<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Zeroizing<String>, D::Error> {
+    String::deserialize(deserializer).map(Zeroizing::new)
 }
 
 impl PairRequest {
@@ -117,7 +135,7 @@ fn answer(result: Result<crate::pairing::Paired, CodedError>, desk: &PairingDesk
             tracing::info!(event = LOG_EDITOR_PAIRED, key = paired.id.0);
             Json(PairAnswer {
                 id: paired.id.0,
-                key: paired.key.to_string(),
+                key: paired.key,
             })
             .into_response()
         }

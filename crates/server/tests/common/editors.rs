@@ -1,7 +1,7 @@
 //! Doubles for the tests of editor keys: a catalog in memory that counts what is asked of it, a
 //! clock that moves when told, and commands that carry (or must not carry) the editor key flag.
 
-use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use codeskimr_application::error::CodedError;
@@ -58,6 +58,11 @@ pub struct MemoryKeys {
     pairing: Mutex<Option<PairingState>>,
     pub touches: AtomicUsize,
     pub saves: AtomicUsize,
+    /// While set, `add` fails like a storage that cannot be written.
+    pub fail_add: AtomicBool,
+    /// While set, `save_pairing_state` waits at it before it returns, so a test can look at what
+    /// else works while a slow write of the catalog is going on.
+    pub save_gate: Mutex<Option<Arc<std::sync::Barrier>>>,
 }
 
 impl MemoryKeys {
@@ -85,6 +90,9 @@ impl MemoryKeys {
 
 impl EditorKeyStore for MemoryKeys {
     fn add(&self, key: &NewEditorKey, max_live: u32) -> Result<EditorKeyId, CodedError> {
+        if self.fail_add.load(Ordering::SeqCst) {
+            return Err(CodedError::new(ErrorCode::UnexpectedInternalError));
+        }
         let mut rows = self.rows();
         let live = rows.iter().filter(|row| !row.revoked).count();
         if live >= max_live as usize {
@@ -160,6 +168,14 @@ impl EditorKeyStore for MemoryKeys {
 
     fn save_pairing_state(&self, state: &PairingState) -> Result<(), CodedError> {
         self.saves.fetch_add(1, Ordering::SeqCst);
+        let gate = self
+            .save_gate
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        if let Some(gate) = gate {
+            gate.wait();
+        }
         *self.pairing.lock().unwrap_or_else(PoisonError::into_inner) = Some(*state);
         Ok(())
     }
@@ -403,7 +419,7 @@ pub fn paired_key(editors: &Editors) -> String {
     editors
         .desk
         .pair(codeskimr_server::Pairing {
-            code,
+            code: zeroize::Zeroizing::new(code),
             name: "laptop".to_owned(),
             kind: codeskimr_application::ports::EditorKind::VsCode,
         })

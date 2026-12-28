@@ -206,6 +206,58 @@ mod tests {
         assert_eq!(big.unwrap_err().code().entry().id, "SRC-501");
     }
 
+    /// The tracing output of `work`, as text (written to a temporary file and read back).
+    fn logged(work: impl FnOnce()) -> String {
+        let file = tempfile::tempfile().unwrap();
+        let mut reader = file.try_clone().unwrap();
+        let subscriber = tracing_subscriber::fmt()
+            .with_writer(std::sync::Mutex::new(file))
+            .with_ansi(false)
+            .with_max_level(tracing::Level::TRACE)
+            .finish();
+        tracing::subscriber::with_default(subscriber, work);
+        let mut text = String::new();
+        std::io::Seek::rewind(&mut reader).unwrap();
+        std::io::Read::read_to_string(&mut reader, &mut text).unwrap();
+        text
+    }
+
+    /// Canary text in a file at a commit (issue #2337, S-02): the text comes out of the read that
+    /// succeeds, and no error of the failing reads (`SRC-201`, `SRC-501`) and no log line of any of
+    /// them holds a line of it.
+    #[test]
+    fn a_canary_line_of_the_code_reaches_no_error_and_no_log() {
+        const CANARY: &str = "ghp_CANARYcccccccccccccccccccccccccccccccccccc";
+        let dir = tempfile::tempdir().unwrap();
+        git(dir.path(), &["init", "-q", "-b", "main"]);
+        fs::write(dir.path().join("a.txt"), format!("one\n{CANARY}\nthree\n")).unwrap();
+        git(dir.path(), &["add", "."]);
+        git(dir.path(), &["commit", "-q", "-m", "canary"]);
+        let commit = head(dir.path());
+        let root = FolderPath::new(dir.path().to_str().unwrap()).unwrap();
+        let path = RelativePath::new("a.txt").unwrap();
+        let log = logged(|| {
+            // the control: the text is read, so the search below looks at something
+            let shown = CommitText.excerpt_at((&root, &commit), &path, (1, 3), LIMITS);
+            assert_eq!(shown.unwrap().lines[1], CANARY);
+            let too_large = CommitText.excerpt_at((&root, &commit), &path, (1, 3), (100, 4));
+            let missing = RelativePath::new("missing.txt").unwrap();
+            let not_found = CommitText.excerpt_at((&root, &commit), &missing, (1, 3), LIMITS);
+            let refusals = [too_large.unwrap_err(), not_found.unwrap_err()];
+            let ids: Vec<&str> = refusals
+                .iter()
+                .map(|error| error.code().entry().id)
+                .collect();
+            assert_eq!(ids, ["SRC-501", "SRC-201"]);
+            for error in &refusals {
+                for text in [error.to_string(), format!("{error:?}")] {
+                    assert!(!text.contains(CANARY) && !text.contains("three"), "{text}");
+                }
+            }
+        });
+        assert!(!log.contains(CANARY) && !log.contains("three"), "{log}");
+    }
+
     #[test]
     fn a_folder_that_is_no_clone_is_not_found() {
         let dir = tempfile::tempdir().unwrap();
