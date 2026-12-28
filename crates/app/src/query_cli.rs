@@ -422,7 +422,8 @@ fn ask(tools: &Tools, principal: Principal, action: &QueryAction) -> Result<Valu
         | QueryAction::Compare(_)
         | QueryAction::Change(_)
         | QueryAction::CompareSymbols(_)
-        | QueryAction::Explain(_) => Err(McpError::from(CodedError::new(
+        | QueryAction::Explain(_)
+        | QueryAction::Trace(_) => Err(McpError::from(CodedError::new(
             ErrorCode::UnexpectedInternalError,
         ))),
         QueryAction::Symbols(query) => tools.search_symbols(&principal, &search_args(query)),
@@ -671,6 +672,7 @@ const fn plain_kind(action: &QueryAction) -> QueryKind {
         QueryAction::Change(_) => QueryKind::Change,
         QueryAction::CompareSymbols(_) => QueryKind::CompareSymbols,
         QueryAction::Explain(_) => QueryKind::Explain,
+        QueryAction::Trace(_) => QueryKind::Trace,
     }
 }
 
@@ -772,6 +774,12 @@ fn answer_of(
         compare_symbols_answer(session, around, query)
     } else if let QueryAction::Explain(query) = action {
         explain_answer(session, around, query)
+    } else if let QueryAction::Trace(query) = action {
+        Ok(crate::trace_cli::trace_answer(
+            session.store.as_ref(),
+            session.project,
+            query,
+        )?)
     } else if holds(action) {
         held(session, principal::resolve())
     } else {

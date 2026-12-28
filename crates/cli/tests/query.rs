@@ -1340,3 +1340,78 @@ fn explain_reads_a_symbol_and_a_view() {
         QueryAction::Explain(expected)
     );
 }
+
+#[test]
+fn trace_reads_a_file_a_scan_and_a_language() {
+    use codeskimr_cli::TraceQuery;
+    let expected = TraceQuery {
+        target: scans_target(Some("shop"), true),
+        file: "-".to_owned(),
+        scan: Some(3),
+        language: Some("java".to_owned()),
+    };
+    assert_eq!(
+        action(&[
+            "codeskimr",
+            "trace",
+            "--file",
+            "-",
+            "--snapshot",
+            "3",
+            "--language",
+            "java",
+            "--project",
+            "shop",
+            "--json"
+        ]),
+        QueryAction::Trace(expected)
+    );
+}
+
+#[test]
+fn trace_needs_a_file_and_knows_two_languages() {
+    let messages = Messages::load().unwrap();
+    let refused = |arguments: &[&str]| parse(arguments.iter().copied(), &messages, "en").is_err();
+    assert!(refused(&["codeskimr", "trace"]));
+    assert!(refused(&[
+        "codeskimr",
+        "trace",
+        "--file",
+        "t.txt",
+        "--language",
+        "go"
+    ]));
+}
+
+#[test]
+fn trace_prints_a_line_per_frame_and_one_per_candidate() {
+    let messages = Messages::load().unwrap();
+    let symbol = |name: &str| {
+        json!({
+            "id": 1, "name": name, "kind": "method", "path": "src/Cart.cs",
+            "first_line": 5, "last_line": 9
+        })
+    };
+    let answer = json!({
+        "snapshot": 1, "language": "csharp", "cut": true,
+        "frames": [
+            {"index": 0, "status": "sure", "symbol": symbol("Shop.Cart.Pay"), "candidates": []},
+            {"index": 1, "status": "choice", "symbol": null,
+             "candidates": [symbol("Shop.Cart.Add"), symbol("Shop.Cart.Add")]},
+            {"index": 2, "status": "outside", "symbol": null, "candidates": []},
+            {"index": 3, "status": "not_found", "symbol": null, "candidates": []}
+        ]
+    });
+    let text = query_text(&messages, "en", QueryKind::Trace, (&answer, None)).unwrap();
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(lines[0], "Stack trace (csharp), 4 frames", "{text}");
+    assert_eq!(
+        lines[1],
+        "The text was longer than the limits; the rest was not read."
+    );
+    assert_eq!(lines[2], "0: sure: Shop.Cart.Pay (src/Cart.cs, lines 5-9)");
+    assert_eq!(lines[3], "1: 2 symbols fit, the trace does not tell which");
+    assert_eq!(lines[4], "    Shop.Cart.Add (src/Cart.cs, lines 5-9)");
+    assert!(lines[6].starts_with("2: code of the framework"), "{text}");
+    assert_eq!(lines[7], "3: no symbol of the snapshot fits");
+}

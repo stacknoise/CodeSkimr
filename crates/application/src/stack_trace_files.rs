@@ -4,6 +4,9 @@
 //! one form and compared with the end of the paths of the snapshot, the longest tail first. It
 //! is never opened.
 
+use std::time::{Duration, Instant};
+
+use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Frame, RelativePath, SnapshotId};
 
 use crate::error::CodedError;
@@ -14,6 +17,26 @@ use self::consts::{
     CURRENT, DRIVE_MARK, MAX_FILES_PER_TAIL, MAX_TAIL_SEGMENTS, PARENT, SEGMENT_SEPARATOR,
     SEPARATORS,
 };
+
+/// The end of the time one request may take.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Deadline(Instant);
+
+impl Deadline {
+    /// The deadline `budget` from now.
+    pub(crate) fn after(budget: Duration) -> Self {
+        Self(Instant::now() + budget)
+    }
+
+    /// `TRC-501` once the time is over.
+    pub(crate) fn check(self) -> Result<(), CodedError> {
+        if Instant::now() >= self.0 {
+            Err(CodedError::new(ErrorCode::StackTraceBudgetExceeded))
+        } else {
+            Ok(())
+        }
+    }
+}
 
 /// The segments of a path: one separator form, no empty, `.` or `..` segment and no drive
 /// letter.
@@ -30,6 +53,7 @@ pub(crate) fn files_of_frame(
     index: &dyn CodeIndex,
     snapshot: SnapshotId,
     frame: &Frame,
+    deadline: Deadline,
 ) -> Result<Vec<RelativePath>, CodedError> {
     let Some(path) = &frame.file else {
         return Ok(Vec::new());
@@ -41,34 +65,48 @@ pub(crate) fn files_of_frame(
             .get(segments.len() - count..)
             .unwrap_or_default()
             .join(SEGMENT_SEPARATOR);
-        let found = files_with_tail(index, snapshot, &tail)?;
-        if !found.is_empty() {
-            return Ok(found);
+        deadline.check()?;
+        match files_with_tail(index, snapshot, &tail)? {
+            Tail::Files(found) => return Ok(found),
+            Tail::Ambiguous => return Ok(Vec::new()),
+            Tail::Nothing => {}
         }
     }
     Ok(Vec::new())
+}
+
+/// What the paths of the snapshot say about one tail.
+enum Tail {
+    /// These files end with it.
+    Files(Vec<RelativePath>),
+    /// No file does.
+    Nothing,
+    /// Too many files do, so that none of them can be taken for the frame.
+    Ambiguous,
 }
 
 fn files_with_tail(
     index: &dyn CodeIndex,
     snapshot: SnapshotId,
     tail: &str,
-) -> Result<Vec<RelativePath>, CodedError> {
+) -> Result<Tail, CodedError> {
+    let wanted = MAX_FILES_PER_TAIL.saturating_add(1);
     let exact = at_a_border(
-        index.files_ending_with(snapshot, tail, false, MAX_FILES_PER_TAIL)?,
+        index.files_ending_with(snapshot, tail, false, wanted)?,
         tail,
     );
-    if !exact.is_empty() {
-        return Ok(exact);
+    if exact.len() > MAX_FILES_PER_TAIL as usize {
+        return Ok(Tail::Ambiguous);
     }
-    let mut ignoring_case = at_a_border(
-        index.files_ending_with(snapshot, tail, true, MAX_FILES_PER_TAIL)?,
-        tail,
-    );
+    if !exact.is_empty() {
+        return Ok(Tail::Files(exact));
+    }
+    let mut ignoring_case =
+        at_a_border(index.files_ending_with(snapshot, tail, true, wanted)?, tail);
     if ignoring_case.len() == 1 {
-        Ok(std::mem::take(&mut ignoring_case))
+        Ok(Tail::Files(std::mem::take(&mut ignoring_case)))
     } else {
-        Ok(Vec::new())
+        Ok(Tail::Nothing)
     }
 }
 
