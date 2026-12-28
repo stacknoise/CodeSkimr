@@ -17,6 +17,8 @@ export interface MainAuthor {
 interface BlameAnswer {
   enabled: boolean;
   state: BlameState;
+  /** The commit the blame stands at (the head of the repository); `null` unless `state` is ready. */
+  stand: string | null;
   symbols: (MainAuthor & { id: number })[];
 }
 
@@ -25,15 +27,17 @@ export interface SymbolBlame {
   state: BlameState;
   /** The main author; `null` unless `state` is `ready`. */
   main: MainAuthor | null;
+  /** The commit the blame stands at; `null` unless `state` is `ready`. */
+  stand: string | null;
 }
 
 /** The blame the panel shows for an answer; `null` for a ready answer without the symbol. */
 export function blameOf(answer: BlameAnswer): SymbolBlame | null {
   if (answer.state !== GIT_BLAME_READY) {
-    return { state: answer.state, main: null };
+    return { state: answer.state, main: null, stand: null };
   }
   const main = answer.symbols[0];
-  return main === undefined ? null : { state: answer.state, main };
+  return main === undefined ? null : { state: answer.state, main, stand: answer.stand };
 }
 
 /** What was read for one place, with the place so that the author of another symbol is never shown
