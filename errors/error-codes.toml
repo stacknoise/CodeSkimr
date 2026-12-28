@@ -1454,6 +1454,7 @@ severity = "error"
 retryable = false
 description = "The project holds the most instructions or open proposals that are allowed."
 since = "1.1.0"
+details = ["limit", "held"]
 
 [[codes]]
 id = "INS-502"
