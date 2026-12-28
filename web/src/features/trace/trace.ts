@@ -4,7 +4,7 @@ import { failed, type Failure } from "../explorer/failure";
 import type { SourceInfo } from "../explorer/types";
 import type { SnapshotListAnswer } from "../scan/types";
 import { COMMAND, LANGUAGE, MIN_CANDIDATES, type TraceLanguage } from "./consts";
-import { forgetDiagram, loadLayers } from "./diagram";
+import { forgetDiagram, loadLayers } from "./diagramState";
 import { callerIds, readAuthor, readContext, valueOf, type FrameContext } from "./context";
 import { callerOf, originOf, symbolOf } from "./frames";
 import type { TraceFrame, TraceReport } from "./types";

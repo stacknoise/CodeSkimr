@@ -4,7 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
 import { BareButton } from "../../shared/ui/Button";
 import { COLUMN, HEADING_ROWS, LAYER_ARROW, STATUS } from "./consts";
-import { frameLayers } from "./diagram";
+import { frameLayers } from "./diagramState";
 import { isFound, listOrder } from "./frames";
 import type { TraceFrame } from "./types";
 import styles from "./TraceScreen.module.css";

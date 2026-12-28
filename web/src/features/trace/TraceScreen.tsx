@@ -20,7 +20,7 @@ import {
 import { foundCount, originOf } from "./frames";
 import { FieldError } from "./FieldError";
 import { Diagram } from "./Diagram";
-import { setTraceView, traceView } from "./diagram";
+import { setTraceView, traceView } from "./diagramState";
 import { FrameList } from "./FrameList";
 import { FramePanel } from "./FramePanel";
 import {
