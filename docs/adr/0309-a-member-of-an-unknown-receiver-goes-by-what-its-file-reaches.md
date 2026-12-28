@@ -1,6 +1,6 @@
 # 0309 – A member of an unknown receiver goes by what its file reaches
 
-Status: proposed (label `blueprint-change`)
+Status: accepted (Anton, 28 December 2026, decision card, option "Annehmen"; label `blueprint-change`)
 
 ## Context
 
