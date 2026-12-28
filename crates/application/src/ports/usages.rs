@@ -64,6 +64,10 @@ pub struct ImpactPage {
     pub total: usize,
     /// The nearest symbols first.
     pub symbols: Vec<ImpactedSymbol>,
+    /// The qualified name of every reached symbol, also of those that were cut, nearest first;
+    /// the names of `symbols` are the first of them. A caller that counts the reached symbols by
+    /// layer reads them here.
+    pub names: Vec<QualifiedName>,
     /// How many of the reached symbols the walk did not go on from, because only a probable
     /// reference reached them: more may follow behind them (ADR 0300).
     pub probable_end: usize,

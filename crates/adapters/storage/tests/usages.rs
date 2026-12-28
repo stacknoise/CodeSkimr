@@ -7,8 +7,8 @@ mod common;
 mod tests {
     use codeskimr_application::ports::{DependencyQuery, SnapshotStore, UsageIndex};
     use codeskimr_domain::{
-        Direction, ProjectId, ReferenceKind, ScanMode, SnapshotId, SymbolId, SymbolKind,
-        UsageQuery, Visibility,
+        Direction, ProjectId, QualifiedName, ReferenceKind, ScanMode, SnapshotId, SymbolId,
+        SymbolKind, UsageQuery, Visibility,
     };
 
     use super::common::{data, file, header, reference, scanned, symbol};
@@ -186,6 +186,21 @@ mod tests {
         assert_eq!(shallow.total, 2);
         let cut = store.impact(SNAPSHOT, SymbolId::new(23), 5, 1).unwrap();
         assert_eq!((cut.total, cut.symbols.len()), (3, 1));
+    }
+
+    #[test]
+    fn the_names_of_an_impact_hold_every_reached_symbol_also_when_the_page_is_cut() {
+        let cut = calls().impact(SNAPSHOT, SymbolId::new(23), 5, 1).unwrap();
+        let names: Vec<&str> = cut.names.iter().map(QualifiedName::as_str).collect();
+        assert_eq!(names.len(), cut.total);
+        assert_eq!(
+            names.first().copied(),
+            cut.symbols
+                .first()
+                .map(|found| found.label.qualified_name.as_str()),
+            "the page is the start of the names"
+        );
+        assert!(names.contains(&"App.Main"), "{names:?}");
     }
 
     /// `App.Service` contains `Run` and `Stop`; `Main` uses `Run`, `Run` calls `Repo.Save` twice

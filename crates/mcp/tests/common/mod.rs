@@ -778,9 +778,14 @@ impl UsageIndex for FakeUsages {
             affected(23, "Other.Thing", None),
         ];
         let total = all.len();
+        let names = all
+            .iter()
+            .map(|one| one.label.qualified_name.clone())
+            .collect();
         Ok(ImpactPage {
             total,
             symbols: all.into_iter().take(limit as usize).collect(),
+            names,
             probable_end: 0,
         })
     }
