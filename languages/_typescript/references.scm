@@ -114,6 +114,13 @@
 ; ---------------------------------------------------------------------------------------------
 ; Receivers: what the syntax says about the thing in front of the dot (blueprint 9.2, step 3).
 ; These patterns add facts to the occurrences above, they do not create occurrences.
+; A member access on a call result (`a.make().run()`): the return type of the callable tells the
+; type of the receiver (ADR 0231).
+(member_expression
+  object: (call_expression
+    function: [(identifier) @receiver.call
+               (member_expression property: (property_identifier) @receiver.call)])
+  property: [(property_identifier) (private_property_identifier)] @name)
 (member_expression
   object: [(this) @receiver.own
            (super) @receiver.base

@@ -35,11 +35,11 @@ use crate::consts::{
     COMMAND_COUPLING, COMMAND_DB_SIZES, COMMAND_DRIFT, COMMAND_EXPLAIN, COMMAND_IMPACT,
     COMMAND_LAYERS, COMMAND_MODULES, COMMAND_PATH, COMMAND_PATTERNS, COMMAND_PREVIEW_RENAME,
     COMMAND_RETENTION, COMMAND_RULES, COMMAND_SCANS, COMMAND_SIMILAR, COMMAND_SNAPSHOTS,
-    COMMAND_SYMBOLS, COMMAND_SYNTAX_ERRORS, COMMAND_TESTS, COMMAND_UNUSED, COMMAND_USAGES,
-    DIRECTIONS, METRIC_LIST_DELIMITER, REASONS, UNUSED_KINDS, VALUE_ASSESSMENT, VALUE_BASE,
-    VALUE_BUDGET, VALUE_CAUSE, VALUE_DIRECTION, VALUE_KIND, VALUE_LANGUAGE, VALUE_LEVEL,
-    VALUE_METRICS, VALUE_MIN_SHARED, VALUE_MODULE, VALUE_QUERY_NEW_NAME, VALUE_QUERY_TEXT,
-    VALUE_REASON, VALUE_ROWS, VALUE_SNAPSHOT,
+    COMMAND_SYMBOLS, COMMAND_SYNTAX_ERRORS, COMMAND_TESTS, COMMAND_TRACE, COMMAND_UNUSED,
+    COMMAND_USAGES, DIRECTIONS, METRIC_LIST_DELIMITER, REASONS, UNUSED_KINDS, VALUE_ASSESSMENT,
+    VALUE_BASE, VALUE_BUDGET, VALUE_CAUSE, VALUE_DIRECTION, VALUE_KIND, VALUE_LANGUAGE,
+    VALUE_LEVEL, VALUE_METRICS, VALUE_MIN_SHARED, VALUE_MODULE, VALUE_QUERY_NEW_NAME,
+    VALUE_QUERY_TEXT, VALUE_REASON, VALUE_ROWS, VALUE_SNAPSHOT,
 };
 use crate::error::CliError;
 use crate::patterns_query::{patterns_command, sort_of};
@@ -409,6 +409,7 @@ pub fn commands(say: Say<'_>) -> Result<Vec<Command>, CliError> {
         change_command(say)?,
         crate::symbol_compare::compare_symbols_command(say)?,
         crate::symbol_explain::explain_command(say)?,
+        crate::trace_text::trace_command(say)?,
     ])
 }
 
@@ -442,6 +443,7 @@ pub fn is_query(name: &str) -> bool {
         COMMAND_CHANGE,
         COMMAND_COMPARE_SYMBOLS,
         COMMAND_EXPLAIN,
+        COMMAND_TRACE,
     ]
     .contains(&name)
 }
@@ -659,6 +661,7 @@ pub fn action(name: &str, matches: &ArgMatches) -> QueryAction {
         COMMAND_USAGES => usages_action(matches),
         COMMAND_PATH => QueryAction::Path(crate::path_text::path_query(matches)),
         COMMAND_EXPLAIN => QueryAction::Explain(crate::symbol_explain::explain_query(matches)),
+        COMMAND_TRACE => QueryAction::Trace(crate::trace_text::trace_query(matches)),
         COMMAND_DRIFT => QueryAction::Drift(crate::drift::drift_query(matches)),
         COMMAND_IMPACT => impact_action(matches),
         COMMAND_UNUSED => unused_action(matches),

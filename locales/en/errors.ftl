@@ -206,4 +206,5 @@ error-XPL-505 = Too many calls that write explanations in the last minute. Pleas
 error-XPL-205 = This symbol is not in the newest scan or is of a kind that has no explanation.
 error-TRC-101 = The pasted text is no stack trace of a language CodeSkimr knows. Choose the language by hand or paste the lines that start with "at".
 error-TRC-102 = The text holds no frame in the chosen language. Check the language or paste the whole stack trace.
+error-TRC-103 = The file with the stack trace could not be read. Check the path and the rights, or pass - to read the standard input.
 error-TRC-501 = Mapping the stack trace took too long and was stopped. Try fewer frames.

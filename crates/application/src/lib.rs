@@ -65,6 +65,7 @@ pub mod selection;
 pub mod stack_trace;
 mod stack_trace_files;
 mod stack_trace_name;
+pub mod stack_trace_report;
 pub mod stage;
 pub mod sub_projects;
 pub mod test_reach;

@@ -389,6 +389,7 @@ Owner: `codeskimr_application`
 |---|---|---|---|---|---|
 | TRC-101 | `stack_trace_language_unknown` | error | no | 2.0.0 | The pasted text reads as no stack trace of a language CodeSkimr knows (ADR 0311). Nothing is stored; name the language to read it as that language. |
 | TRC-102 | `stack_trace_without_frames` | error | no | 2.0.0 | The pasted text holds no frame in the language that was named (ADR 0311). Nothing is stored. |
+| TRC-103 | `stack_trace_input_unreadable` | error | no | 2.0.0 | The file or the standard input that should hold the stack trace could not be read (ADR 0311). |
 | TRC-501 | `stack_trace_budget_exceeded` | error | yes | 2.0.0 | Mapping the frames of a stack trace to the code took longer than the time budget of a request (ADR 0311); the request ended without a partial answer. Try fewer frames. |
 
 ## Details

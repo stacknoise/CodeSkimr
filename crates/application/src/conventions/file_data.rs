@@ -2,16 +2,19 @@
 //! callables of a file, small enough to be kept with the file and evaluated without analysing the
 //! file again.
 
-use codeskimr_domain::{Position, QualifiedName, RelativePath, Span};
+use codeskimr_domain::{FolderPath, Position, QualifiedName, RelativePath, Span, SymbolId};
 
+use super::allowed::{Marks, marks_of};
 use super::checker::callables_of_file;
 use super::length::Callable;
+use super::model::Location;
 use crate::consts::{
-    CHECK_DATA_CONSTRUCTOR, CHECK_DATA_FIGURES, CHECK_DATA_FORMAT, CHECK_DATA_MAX_BYTES,
-    CHECK_DATA_MORE, CHECK_DATA_PAYLOAD_BITS, CHECK_DATA_PAYLOAD_MASK,
-    CHECK_DATA_PLAIN_CONSTRUCTOR, CHECK_DATA_PLAIN_MAPPING,
+    CHECK_DATA_CONSTRUCTOR, CHECK_DATA_EXCUSED_COPY, CHECK_DATA_EXCUSED_PARAMETERS,
+    CHECK_DATA_FIGURES, CHECK_DATA_FORMAT, CHECK_DATA_MAX_BYTES, CHECK_DATA_MORE,
+    CHECK_DATA_PAYLOAD_BITS, CHECK_DATA_PAYLOAD_MASK, CHECK_DATA_PLAIN_CONSTRUCTOR,
+    CHECK_DATA_PLAIN_MAPPING,
 };
-use crate::ports::FileFacts;
+use crate::ports::{FileFacts, SourceText};
 
 /// One function-like symbol of a file as the rules see it, without the file and without the id of
 /// the symbol (ids differ from scan to scan).
@@ -37,6 +40,8 @@ pub struct CheckedCallable {
     pub is_constructor: bool,
     /// A function that only builds a value from names and fields (ADR 0160).
     pub plain_mapping: bool,
+    /// What the comment above it excuses with a reason (ADR 0070, ADR 0150).
+    pub excused: Marks,
 }
 
 impl From<&Callable> for CheckedCallable {
@@ -52,6 +57,31 @@ impl From<&Callable> for CheckedCallable {
             plain_constructor: callable.plain_constructor,
             is_constructor: callable.is_constructor,
             plain_mapping: callable.plain_mapping,
+            excused: Marks::default(),
+        }
+    }
+}
+
+impl CheckedCallable {
+    /// The callable of the file `path` as the rules see it. `id` is the symbol of the stored
+    /// snapshot, or any id when it has none: only the fingerprints are looked up by it.
+    pub(super) fn to_callable(&self, path: &RelativePath, id: SymbolId) -> Callable {
+        Callable {
+            location: Location {
+                path: path.clone(),
+                span: self.span,
+                symbol: self.symbol.clone(),
+            },
+            lines: self.lines,
+            id,
+            cognitive: self.cognitive,
+            parameters: self.parameters,
+            literals: self.literals,
+            literal_lines: self.literal_lines.clone(),
+            plain_constructor: self.plain_constructor,
+            is_constructor: self.is_constructor,
+            plain_mapping: self.plain_mapping,
+            excused: Some(self.excused),
         }
     }
 }
@@ -65,13 +95,28 @@ pub struct FileCheckData {
 
 impl FileCheckData {
     /// The data of the file `path` from its facts: the callables the check would see, with the
-    /// names the check gives them.
+    /// names the check gives them. With `text` (the source and the folder of the project) the
+    /// marks of a reasoned exemption are read from the file, once for all its callables; without
+    /// it no callable has one.
     #[must_use]
-    pub fn of(path: &RelativePath, facts: &FileFacts) -> Self {
+    pub fn of(
+        path: &RelativePath,
+        facts: &FileFacts,
+        text: Option<(&dyn SourceText, &FolderPath)>,
+    ) -> Self {
+        let callables = callables_of_file(path, facts);
+        let marks = text.map_or_else(
+            || vec![Marks::default(); callables.len()],
+            |(source, root)| marks_of(source, (root, path), &callables),
+        );
         Self {
-            callables: callables_of_file(path, facts)
+            callables: callables
                 .iter()
-                .map(CheckedCallable::from)
+                .zip(marks)
+                .map(|(callable, excused)| CheckedCallable {
+                    excused,
+                    ..CheckedCallable::from(callable)
+                })
                 .collect(),
         }
     }
@@ -148,6 +193,8 @@ fn put_callable(out: &mut Vec<u8>, callable: &CheckedCallable) {
         (callable.plain_constructor, CHECK_DATA_PLAIN_CONSTRUCTOR),
         (callable.is_constructor, CHECK_DATA_CONSTRUCTOR),
         (callable.plain_mapping, CHECK_DATA_PLAIN_MAPPING),
+        (callable.excused.copy, CHECK_DATA_EXCUSED_COPY),
+        (callable.excused.parameters, CHECK_DATA_EXCUSED_PARAMETERS),
     ]
     .iter()
     .filter(|(set, _)| *set)
@@ -234,6 +281,10 @@ impl Reader<'_> {
             plain_constructor: flags & CHECK_DATA_PLAIN_CONSTRUCTOR != 0,
             is_constructor: flags & CHECK_DATA_CONSTRUCTOR != 0,
             plain_mapping: flags & CHECK_DATA_PLAIN_MAPPING != 0,
+            excused: Marks {
+                copy: flags & CHECK_DATA_EXCUSED_COPY != 0,
+                parameters: flags & CHECK_DATA_EXCUSED_PARAMETERS != 0,
+            },
         })
     }
 }

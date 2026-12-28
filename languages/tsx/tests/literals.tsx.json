@@ -60,6 +60,7 @@
       "kind": "function",
       "name": "literals.view",
       "parent": "literals",
+      "return_type": "Element",
       "signature": "function view(): JSX.Element",
       "span": "3:7-5:1",
       "static": false,

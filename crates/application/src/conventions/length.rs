@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{BodyCounts, RelativePath, Symbol, SymbolCounts, SymbolId, SymbolKind};
 
+use super::allowed::Marks;
 use super::model::{Detail, Finding, Location};
 use crate::ports::FileFacts;
 
@@ -30,6 +31,9 @@ pub(super) struct Callable {
     /// A function that only builds a value from names and fields (ADR 0160): no branch, no loop,
     /// and every step is a plain one. It is no copy of logic.
     pub plain_mapping: bool,
+    /// What the comment above the function excuses, when that is known from stored data (ADR 0303);
+    /// `None` means the source has to be asked.
+    pub excused: Option<Marks>,
 }
 
 /// Whether a function that is no constructor only builds a value from names and fields (ADR 0160):
@@ -90,6 +94,7 @@ pub(super) fn callables(path: &RelativePath, facts: &FileFacts) -> Vec<Callable>
                     && body.plain_body == Some(true),
                 plain_mapping: is_plain_mapping(symbol.kind, &body),
                 literal_lines: reported_lines(symbol, sites.get(&symbol.id)),
+                excused: None,
             })
         })
         .collect()

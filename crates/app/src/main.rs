@@ -51,6 +51,8 @@ mod confirm_window_http_tests;
 mod confirmation_window;
 mod consts;
 mod convention_figures;
+#[cfg(test)]
+mod convention_kept_tests;
 mod cpu_time;
 mod credential;
 #[cfg(test)]
@@ -205,6 +207,9 @@ mod sweep_jobs;
 mod temp_file;
 #[cfg(test)]
 mod tool_check_tests;
+mod trace_cli;
+#[cfg(test)]
+mod trace_cli_tests;
 mod tray;
 #[cfg(any(windows, target_os = "macos"))]
 mod tray_ui;

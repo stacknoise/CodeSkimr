@@ -24,7 +24,7 @@ use crate::consts::{
     LOG_IDS_NOT_CAUGHT_UP, LOG_REPORT_NOT_STORED, LOG_SCAN_LOCK_TAKEN, LOG_SCAN_QUEUED,
     LOG_TREND_NOT_STORED, SCAN_LOCK_POLL,
 };
-use crate::conventions::ConventionStep;
+use crate::conventions::{CheckDataSink, ConventionStep};
 use crate::drift::DriftStep;
 use crate::error::CodedError;
 use crate::events::{
@@ -99,6 +99,7 @@ pub struct Scanner {
     reports: Option<ReportStep>,
     drift: Option<DriftStep>,
     conventions: Option<ConventionStep>,
+    check_data: Option<Arc<CheckDataSink>>,
     analyzer: Arc<dyn FileAnalyzer>,
     ids: Arc<ProjectIds>,
     store: Arc<dyn SnapshotStore>,
@@ -107,7 +108,10 @@ pub struct Scanner {
 }
 
 /// The six stages in order, wired with the ports of the scanner.
-fn pipeline_of(ports: &ScannerPorts, ids: &Arc<IdSequence>) -> Pipeline<ScanFlow> {
+fn pipeline_of(
+    ports: &ScannerPorts,
+    (ids, check_data): (&Arc<IdSequence>, Option<&Arc<CheckDataSink>>),
+) -> Pipeline<ScanFlow> {
     Pipeline::new(FetchStage {
         source: Arc::clone(&ports.source),
         groups: ports.groups.clone(),
@@ -124,6 +128,7 @@ fn pipeline_of(ports: &ScannerPorts, ids: &Arc<IdSequence>) -> Pipeline<ScanFlow
         ids: Arc::clone(ids),
         max_workers: ports.max_workers,
         projects: Arc::clone(&ports.projects),
+        check_data: check_data.cloned(),
     })
     .then(ResolveStage {
         projects: Arc::clone(&ports.projects),
@@ -157,6 +162,7 @@ impl Scanner {
             reports: None,
             drift: None,
             conventions: None,
+            check_data: None,
             ids: Arc::clone(ids),
             memory: None,
             locks: None,
@@ -204,6 +210,13 @@ impl Scanner {
         self
     }
 
+    /// Keeps the check data of the files each scan analyses, for the convention step (ADR 0303).
+    #[must_use]
+    pub fn with_check_data(mut self, sink: CheckDataSink) -> Self {
+        self.check_data = Some(Arc::new(sink));
+        self
+    }
+
     /// Adds the alert step: after each snapshot the critical symbols are compared with their
     /// baselines (ADR 0068). It runs after the snapshot is stored, so a failure of it never
     /// undoes the snapshot.
@@ -246,7 +259,7 @@ impl Scanner {
             Ok(loaded) => loaded,
             Err(cause) => return self.fail(job.fail(cause.code()), project_id),
         };
-        let pipeline = pipeline_of(&self.ports, &sequence);
+        let pipeline = pipeline_of(&self.ports, (&sequence, self.check_data.as_ref()));
         let trigger = trigger_of(&project.source, job.trigger());
         let ctx = StageContext::new(project_id, job.token(), &self.events);
         let watch = self.watch_memory(&job);

@@ -9,13 +9,16 @@
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
+use std::time::Instant;
 
 use codeskimr_domain::{Project, Snapshot, SnapshotId};
 
-use codeskimr_codes::Severity;
+use codeskimr_codes::{Coded, Severity};
 
+use super::data_store::CheckDataStore;
 use super::model::CheckReport;
 use crate::cancel::CancelToken;
+use crate::consts::{LOG_CHECK_DATA_NOT_SWEPT, LOG_CHECK_DATA_SWEPT};
 use crate::error::CodedError;
 use crate::ports::FindingPlace;
 
@@ -114,13 +117,46 @@ pub trait ConventionStore: Send + Sync {
 pub struct ConventionStep {
     source: Arc<dyn ConventionSource>,
     store: Arc<dyn ConventionStore>,
+    /// The store of the check data and the key of the data in use, to delete the rest (ADR 0303).
+    sweep: Option<(Arc<dyn CheckDataStore>, String)>,
 }
 
 impl ConventionStep {
     /// A step that checks with `source` and writes to `store`.
     #[must_use]
     pub fn new(source: Arc<dyn ConventionSource>, store: Arc<dyn ConventionStore>) -> Self {
-        Self { source, store }
+        Self {
+            source,
+            store,
+            sweep: None,
+        }
+    }
+
+    /// After a check, deletes the check data of `store` that has another key than `key` or that no
+    /// stored snapshot holds (ADR 0303). The snapshot of the scan is stored by then, so the rows
+    /// of its files stay.
+    #[must_use]
+    pub fn with_sweep(mut self, store: Arc<dyn CheckDataStore>, key: String) -> Self {
+        self.sweep = Some((store, key));
+        self
+    }
+
+    /// Deletes the unused check data; a failure is logged, the next scan tries again.
+    fn sweep_check_data(&self, project: &Project) {
+        let Some((store, key)) = &self.sweep else {
+            return;
+        };
+        let started = Instant::now();
+        match store.sweep_check_data(project.id, key) {
+            Ok(rows) => tracing::info!(
+                event = LOG_CHECK_DATA_SWEPT,
+                rows,
+                elapsed_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX)
+            ),
+            Err(error) => {
+                tracing::warn!(event = LOG_CHECK_DATA_NOT_SWEPT, code = error.code().id());
+            }
+        }
     }
 
     /// Counts and stores the figures of `snapshot`. A scan that found nothing changed (`unchanged`)
@@ -142,6 +178,7 @@ impl ConventionStep {
         if let Some(figures) = self.source.figures(project, cancel)? {
             self.store.record_conventions(snapshot.id, &figures)?;
         }
+        self.sweep_check_data(project);
         Ok(())
     }
 }

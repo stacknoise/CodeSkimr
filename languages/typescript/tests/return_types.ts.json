@@ -1,0 +1,518 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 41,
+      "operands": null,
+      "operators": null,
+      "symbol": "return_types"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "return_types.Reader"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "return_types.Reader.open"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "return_types.Writer"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "return_types.Writer.open"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "return_types.Store"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "return_types.Store.reader"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "return_types.Cell"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "return_types.Cell.get"
+    },
+    {
+      "decisions": null,
+      "loc": 6,
+      "operands": null,
+      "operators": null,
+      "symbol": "return_types.Builder"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "return_types.Builder.open"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "return_types.Builder.step"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "return_types.Loose"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "return_types.Loose.make"
+    },
+    {
+      "decisions": null,
+      "loc": 14,
+      "operands": null,
+      "operators": null,
+      "symbol": "return_types.Use"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        2,
+        4
+      ],
+      "symbol": "return_types.Use.chain"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        2,
+        4
+      ],
+      "symbol": "return_types.Use.unknown"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        2,
+        4
+      ],
+      "symbol": "return_types.Use.fluent"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        2,
+        4
+      ],
+      "symbol": "return_types.Use.loose"
+    }
+  ],
+  "loc": 41,
+  "references": [
+    {
+      "at": "9:12",
+      "from": "return_types.Store.reader",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Reader"
+    },
+    {
+      "at": "10:15",
+      "from": "return_types.Store.reader",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Reader"
+    },
+    {
+      "at": "15:9",
+      "from": "return_types.Cell.get",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "V"
+    },
+    {
+      "at": "16:30",
+      "from": "return_types.Cell.get",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "V"
+    },
+    {
+      "at": "34:15",
+      "from": "return_types.Use.chain",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Store"
+    },
+    {
+      "at": "35:10",
+      "from": "return_types.Use.chain",
+      "kind": "call",
+      "receiver": "typed Store",
+      "target": "reader"
+    },
+    {
+      "at": "35:19",
+      "from": "return_types.Use.chain",
+      "kind": "call",
+      "receiver": "call reader",
+      "target": "open"
+    },
+    {
+      "at": "38:16",
+      "from": "return_types.Use.unknown",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Cell"
+    },
+    {
+      "at": "38:21",
+      "from": "return_types.Use.unknown",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Reader"
+    },
+    {
+      "at": "39:9",
+      "from": "return_types.Use.unknown",
+      "kind": "call",
+      "receiver": "typed Cell",
+      "target": "get"
+    },
+    {
+      "at": "39:15",
+      "from": "return_types.Use.unknown",
+      "kind": "call",
+      "receiver": "call get",
+      "target": "open"
+    },
+    {
+      "at": "42:18",
+      "from": "return_types.Use.fluent",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Builder"
+    },
+    {
+      "at": "43:12",
+      "from": "return_types.Use.fluent",
+      "kind": "call",
+      "receiver": "typed Builder",
+      "target": "step"
+    },
+    {
+      "at": "43:19",
+      "from": "return_types.Use.fluent",
+      "kind": "call",
+      "receiver": "call step",
+      "target": "open"
+    },
+    {
+      "at": "46:16",
+      "from": "return_types.Use.loose",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Loose"
+    },
+    {
+      "at": "47:11",
+      "from": "return_types.Use.loose",
+      "kind": "call",
+      "receiver": "typed Loose",
+      "target": "make"
+    },
+    {
+      "at": "47:18",
+      "from": "return_types.Use.loose",
+      "kind": "call",
+      "receiver": "call make",
+      "target": "open"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "return_types",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-50:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "return_types.Reader",
+      "parent": "return_types",
+      "signature": null,
+      "span": "0:0-2:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "return_types.Reader.open",
+      "parent": "return_types.Reader",
+      "signature": "open(): void",
+      "span": "1:2-1:17",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "return_types.Writer",
+      "parent": "return_types",
+      "signature": null,
+      "span": "4:0-6:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "return_types.Writer.open",
+      "parent": "return_types.Writer",
+      "signature": "open(): void",
+      "span": "5:2-5:17",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "return_types.Store",
+      "parent": "return_types",
+      "signature": null,
+      "span": "8:0-12:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "return_types.Store.reader",
+      "parent": "return_types.Store",
+      "return_type": "Reader",
+      "signature": "reader(): Reader",
+      "span": "9:2-11:3",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "return_types.Cell",
+      "parent": "return_types",
+      "signature": null,
+      "span": "14:0-18:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "return_types.Cell.get",
+      "parent": "return_types.Cell",
+      "signature": "get(): V",
+      "span": "15:2-17:3",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "return_types.Builder",
+      "parent": "return_types",
+      "signature": null,
+      "span": "20:0-25:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "return_types.Builder.open",
+      "parent": "return_types.Builder",
+      "signature": "open(): void",
+      "span": "21:2-21:17",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "return_types.Builder.step",
+      "parent": "return_types.Builder",
+      "signature": "step(): this",
+      "span": "22:2-24:3",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "return_types.Loose",
+      "parent": "return_types",
+      "signature": null,
+      "span": "27:0-31:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "return_types.Loose.make",
+      "parent": "return_types.Loose",
+      "signature": "make(): any",
+      "span": "28:2-30:3",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "return_types.Use",
+      "parent": "return_types",
+      "signature": null,
+      "span": "33:0-49:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "return_types.Use.chain",
+      "parent": "return_types.Use",
+      "signature": "chain(store: Store): void",
+      "span": "34:2-36:3",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "return_types.Use.unknown",
+      "parent": "return_types.Use",
+      "signature": "unknown(cell: Cell<Reader>): void",
+      "span": "38:2-40:3",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "return_types.Use.fluent",
+      "parent": "return_types.Use",
+      "signature": "fluent(builder: Builder): void",
+      "span": "42:2-44:3",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "return_types.Use.loose",
+      "parent": "return_types.Use",
+      "signature": "loose(source: Loose): void",
+      "span": "46:2-48:3",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}
