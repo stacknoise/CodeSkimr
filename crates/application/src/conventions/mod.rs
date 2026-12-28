@@ -12,6 +12,7 @@ pub(crate) mod data_sink;
 mod data_store;
 mod duplicates;
 mod file_data;
+mod known;
 mod layering;
 mod length;
 mod model;
@@ -26,6 +27,7 @@ pub use checker::ConventionChecker;
 pub use data_sink::CheckDataSink;
 pub use data_store::{CheckDataStore, DataRow, HashedFile};
 pub use file_data::{CheckedCallable, FileCheckData};
+pub use known::{KnownFiles, KnownSource, StoredKnownFiles};
 pub use model::{
     CheckReport, CheckRequest, Detail, Finding, Location, Measure, RuleSeverities, StoredProject,
     Unchecked, UncheckedLanguage,

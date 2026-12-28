@@ -24,6 +24,19 @@ pub struct SimilarHit {
     pub percent: u32,
 }
 
+/// The stored fingerprints of one function with its place in the snapshot.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlacedFingerprints {
+    /// The function, method or constructor.
+    pub symbol: SymbolId,
+    /// File that declares it.
+    pub path: RelativePath,
+    /// Declaration range, zero-based.
+    pub span: Span,
+    /// Its fingerprints in order of position.
+    pub fingerprints: Fingerprints,
+}
+
 /// What `SimilarityIndex::similar` is asked.
 #[derive(Debug, Clone, Copy)]
 pub struct SimilarQuery<'a> {
@@ -91,6 +104,19 @@ pub trait SimilarityIndex: Send + Sync {
         &self,
         _snapshot: SnapshotId,
     ) -> Result<Option<Vec<(RelativePath, LanguageId)>>, CodedError> {
+        Ok(None)
+    }
+
+    /// The stored fingerprints of every function of the snapshot with its place, so that a caller
+    /// can compare the functions of unchanged files without analysing them (ADR 0303). `None` if
+    /// the index cannot say; then the caller analyses the files.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn snapshot_fingerprints(
+        &self,
+        _snapshot: SnapshotId,
+    ) -> Result<Option<Vec<PlacedFingerprints>>, CodedError> {
         Ok(None)
     }
 }

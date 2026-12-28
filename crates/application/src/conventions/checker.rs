@@ -12,6 +12,7 @@ use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 use super::allowed::is_allowed;
 use super::baseline::Baseline;
 use super::duplicates::{Fingerprinted, duplicates};
+use super::known::KnownSource;
 use super::layering::{can_be_checked, layering};
 use super::length::{
     Callable, callables, too_complex, too_long, too_many_parameters, with_literals,
@@ -31,6 +32,7 @@ use crate::error::CodedError;
 use crate::ids::IdSequence;
 use crate::ports::{
     AnalyzeRequest, DiscoveredFile, FileAnalyzer, FileDiscovery, FileFacts, SourceText,
+    SymbolFingerprints,
 };
 use crate::selection::Selection;
 use crate::workers::analyze_workers;
@@ -40,7 +42,8 @@ struct Analysed {
     path: RelativePath,
     language: LanguageId,
     callables: Vec<Callable>,
-    facts: FileFacts,
+    /// The fingerprints of the callables that have some, found by the id of the callable.
+    prints: Vec<SymbolFingerprints>,
 }
 
 /// Checks files against the code rules of blueprint section 3.
@@ -90,12 +93,35 @@ impl ConventionChecker {
     /// - `AUTH-401` if the caller may not read source.
     /// - A coded failure of the file discovery, for example `SRC-201` or `SRC-501`.
     pub fn check(&self, request: &CheckRequest<'_>) -> Result<CheckReport, CodedError> {
+        self.run(request, None)
+    }
+
+    /// The same check as [`Self::check`], but a file whose functions `known` holds is not
+    /// analysed again (ADR 0303): its figures are those the store kept, so the report is the one
+    /// `check` gives, found without reading the files.
+    ///
+    /// # Errors
+    /// The failures of [`Self::check`], and those of `known`.
+    pub fn check_known(
+        &self,
+        request: &CheckRequest<'_>,
+        known: &dyn KnownSource,
+    ) -> Result<CheckReport, CodedError> {
+        self.run(request, Some(known))
+    }
+
+    fn run(
+        &self,
+        request: &CheckRequest<'_>,
+        known: Option<&dyn KnownSource>,
+    ) -> Result<CheckReport, CodedError> {
         access::require(request.principal, Permission::ReadSource)?;
         let selection = Selection::new(request.paths);
         let never = CancelToken::new();
         let cancel = request.cancel.unwrap_or(&never);
         let files = self.discovery.discover(request.root, &[], cancel)?;
-        let (analysed, unchecked) = self.analyse_wanted(request, &files, (&selection, cancel))?;
+        let (analysed, unchecked) =
+            self.analyse_wanted(request, &files, (&selection, cancel, known))?;
         let unmatched = selection.unmatched(&files);
         self.report(
             &analysed,
@@ -122,7 +148,7 @@ impl ConventionChecker {
         &self,
         request: &CheckRequest<'_>,
         files: &[DiscoveredFile],
-        (selection, cancel): (&Selection, &CancelToken),
+        (selection, cancel, known): (&Selection, &CancelToken, Option<&dyn KnownSource>),
     ) -> Result<(Vec<Analysed>, Vec<Unchecked>), CodedError> {
         let wanted = |file: &&DiscoveredFile| {
             selection.contains(&file.path)
@@ -130,12 +156,13 @@ impl ConventionChecker {
                 && !self.test_patterns.is_match(file.path.as_str())
                 && !self.analyzer.is_test_file(&file.language, &file.path)
         };
-        let due: Vec<&DiscoveredFile> = files.iter().filter(wanted).collect();
+        let wanted_files: Vec<&DiscoveredFile> = files.iter().filter(wanted).collect();
+        let (mut analysed, due) = Self::take_known(&wanted_files, known)?;
         let outcomes = self.analyse_all(request, &due);
         if cancel.is_cancelled() {
             return Err(CodedError::new(ErrorCode::ScanCancelled));
         }
-        let (mut analysed, mut unchecked) = (Vec::new(), Vec::new());
+        let mut unchecked = Vec::new();
         for (file, outcome) in due.iter().zip(outcomes) {
             match outcome {
                 Ok(done) => analysed.push(done),
@@ -146,6 +173,31 @@ impl ConventionChecker {
             }
         }
         Ok((analysed, unchecked))
+    }
+
+    /// The files of `wanted` that `known` holds, as analysed files, and the others, which are
+    /// analysed now.
+    fn take_known<'f>(
+        wanted: &[&'f DiscoveredFile],
+        known: Option<&dyn KnownSource>,
+    ) -> Result<(Vec<Analysed>, Vec<&'f DiscoveredFile>), CodedError> {
+        let Some(source) = known else {
+            return Ok((Vec::new(), wanted.to_vec()));
+        };
+        let held = source.known(wanted)?;
+        let (mut taken, mut rest) = (Vec::new(), Vec::new());
+        for file in wanted {
+            match held.of(file) {
+                Some(found) => taken.push(Analysed {
+                    path: file.path.clone(),
+                    language: file.language.clone(),
+                    callables: found.callables,
+                    prints: found.prints,
+                }),
+                None => rest.push(*file),
+            }
+        }
+        Ok((taken, rest))
     }
 
     /// `report` without the findings of the rules that are switched off (ADR 0134). Those rules
@@ -244,7 +296,7 @@ impl ConventionChecker {
             path: file.path.clone(),
             language: file.language.clone(),
             callables: callables_of_file(&file.path, &facts),
-            facts,
+            prints: facts.fingerprints,
         })
     }
 
@@ -309,8 +361,23 @@ impl ConventionChecker {
             .is_some_and(|callable| {
                 ((callable.plain_constructor || callable.plain_mapping)
                     && finding.code == ErrorCode::DuplicateBlock)
-                    || is_allowed(self.text.as_ref(), root, callable, marker)
+                    || self.excused(root, callable, (finding.code, marker))
             })
+    }
+
+    /// Whether the comment above `callable` excuses the rule of `code`: from the stored marks, or
+    /// by asking the source for the `marker`.
+    fn excused(
+        &self,
+        root: &FolderPath,
+        callable: &Callable,
+        (code, marker): (ErrorCode, &str),
+    ) -> bool {
+        match callable.excused {
+            Some(marks) if code == ErrorCode::DuplicateBlock => marks.copy,
+            Some(marks) => marks.parameters,
+            None => is_allowed(self.text.as_ref(), root, callable, marker),
+        }
     }
 
     /// The findings about length, cognitive complexity and parameters.
@@ -485,8 +552,7 @@ fn fingerprinted(analysed: &[Analysed]) -> Vec<Fingerprinted<'_>> {
         .flat_map(|done| {
             done.callables.iter().filter_map(|callable| {
                 let found = done
-                    .facts
-                    .fingerprints
+                    .prints
                     .iter()
                     .find(|entry| entry.symbol == callable.id)?;
                 Some(Fingerprinted {

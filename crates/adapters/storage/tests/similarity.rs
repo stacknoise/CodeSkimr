@@ -201,6 +201,41 @@ fn the_files_with_fingerprints_are_listed_with_their_language() {
 }
 
 #[test]
+fn the_fingerprints_of_a_snapshot_come_back_with_their_places() {
+    let store = registered();
+    let placed = store.snapshot_fingerprints(FIRST).unwrap().unwrap();
+    let mut found: Vec<(u64, String, Vec<u64>)> = placed
+        .iter()
+        .map(|item| {
+            let hashes = item.fingerprints.entries().iter().map(|e| e.hash).collect();
+            (item.symbol.get(), item.path.to_string(), hashes)
+        })
+        .collect();
+    found.sort();
+    assert_eq!(
+        found,
+        vec![
+            (21, "a.cs".to_owned(), vec![1, 2, 3, 4]),
+            (22, "a.cs".to_owned(), vec![1, 2, 3, 9]),
+            (23, "a.cs".to_owned(), vec![u64::MAX, u64::MAX - 1]),
+            (24, "b.cs".to_owned(), vec![7, 8, 9]),
+        ]
+    );
+    let first = placed.iter().find(|item| item.symbol.get() == 21).unwrap();
+    let declared = store.similar(
+        FIRST,
+        &SimilarQuery {
+            fingerprints: &first.fingerprints,
+            minimum_percent: 100,
+            exclude: None,
+            exclude_paths: &[],
+            limit: 1,
+        },
+    );
+    assert_eq!(declared.unwrap()[0].span, first.span);
+}
+
+#[test]
 fn the_percent_matches_the_domain_measure() {
     let store = registered();
     let query = prints(&[1, 2, 3, 4]);

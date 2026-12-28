@@ -402,6 +402,13 @@ pub const FINGERPRINTED_FILES: &str = "SELECT f.path, f.language FROM files f \
     WHERE f.snapshot_id = ?1 AND EXISTS (SELECT 1 FROM symbols s \
     WHERE s.snapshot_id = f.snapshot_id AND s.file_id = f.id \
     AND EXISTS (SELECT 1 FROM fingerprints p WHERE p.symbol_id = s.id))";
+/// The fingerprints of all symbols of a snapshot with their files and places, grouped by symbol and
+/// in order of position: snapshot.
+pub const SNAPSHOT_FINGERPRINTS: &str = "SELECT p.symbol_id, f.path, s.start_line, \
+    s.start_column, s.end_line, s.end_column, p.position, p.hash FROM fingerprints p \
+    JOIN symbols s ON s.id = p.symbol_id AND s.snapshot_id = ?1 \
+    JOIN files f ON f.snapshot_id = s.snapshot_id AND f.id = s.file_id \
+    ORDER BY p.symbol_id, p.position";
 /// The label of the symbols of a JSON list: snapshot, list.
 pub const SIMILAR_LABELS: &str = "SELECT s.id, s.qualified_name, s.kind, f.path, s.start_line, \
     s.start_column, s.end_line, s.end_column FROM symbols s \

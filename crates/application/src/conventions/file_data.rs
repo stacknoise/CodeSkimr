@@ -2,11 +2,12 @@
 //! callables of a file, small enough to be kept with the file and evaluated without analysing the
 //! file again.
 
-use codeskimr_domain::{FolderPath, Position, QualifiedName, RelativePath, Span};
+use codeskimr_domain::{FolderPath, Position, QualifiedName, RelativePath, Span, SymbolId};
 
 use super::allowed::{Marks, marks_of};
 use super::checker::callables_of_file;
 use super::length::Callable;
+use super::model::Location;
 use crate::consts::{
     CHECK_DATA_CONSTRUCTOR, CHECK_DATA_EXCUSED_COPY, CHECK_DATA_EXCUSED_PARAMETERS,
     CHECK_DATA_FIGURES, CHECK_DATA_FORMAT, CHECK_DATA_MAX_BYTES, CHECK_DATA_MORE,
@@ -57,6 +58,30 @@ impl From<&Callable> for CheckedCallable {
             is_constructor: callable.is_constructor,
             plain_mapping: callable.plain_mapping,
             excused: Marks::default(),
+        }
+    }
+}
+
+impl CheckedCallable {
+    /// The callable of the file `path` as the rules see it. `id` is the symbol of the stored
+    /// snapshot, or any id when it has none: only the fingerprints are looked up by it.
+    pub(super) fn to_callable(&self, path: &RelativePath, id: SymbolId) -> Callable {
+        Callable {
+            location: Location {
+                path: path.clone(),
+                span: self.span,
+                symbol: self.symbol.clone(),
+            },
+            lines: self.lines,
+            id,
+            cognitive: self.cognitive,
+            parameters: self.parameters,
+            literals: self.literals,
+            literal_lines: self.literal_lines.clone(),
+            plain_constructor: self.plain_constructor,
+            is_constructor: self.is_constructor,
+            plain_mapping: self.plain_mapping,
+            excused: Some(self.excused),
         }
     }
 }

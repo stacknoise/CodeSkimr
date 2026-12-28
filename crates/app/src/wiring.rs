@@ -221,13 +221,17 @@ fn convention_step(
     locations: &Locations,
 ) -> ConventionStep {
     ConventionStep::new(
-        Arc::new(ScanConventions::new(
-            Arc::clone(&analysis.discovery),
-            Arc::clone(&analysis.analyzer),
-            locations.clone(),
-        )),
+        Arc::new(
+            ScanConventions::new(
+                Arc::clone(&analysis.discovery),
+                Arc::clone(&analysis.analyzer),
+                locations.clone(),
+            )
+            .with_kept(Arc::clone(store), analysis.check_data_key.clone()),
+        ),
         store.clone(),
     )
+    .with_sweep(store.clone(), analysis.check_data_key.clone())
 }
 
 /// The alert step of ADR 0068 over the store; it publishes on `events`.

@@ -185,6 +185,7 @@ mod tests {
             plain_constructor: false,
             is_constructor: false,
             plain_mapping: false,
+            excused: None,
         }
     }
 

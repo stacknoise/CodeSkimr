@@ -911,6 +911,11 @@ pub const LOG_ANALYZE_SLOW_FILE: &str = "analyze_slow_file";
 pub const LOG_ANALYZE_STALLED: &str = "analyze_stalled";
 /// Log event: the check data of a scan could not be written; the step analyses those files itself.
 pub const LOG_CHECK_DATA_NOT_KEPT: &str = "check_data_not_kept";
+/// Log event: rows of the check data that no snapshot needs any more were deleted; the number and
+/// the time the deletion took.
+pub const LOG_CHECK_DATA_SWEPT: &str = "check_data_swept";
+/// Log event: the unused check data could not be deleted; the next scan tries again.
+pub const LOG_CHECK_DATA_NOT_SWEPT: &str = "check_data_not_swept";
 /// Log event: how the analysis of a scan went, also for a scan that was stopped.
 pub const LOG_ANALYZE_SUMMARY: &str = "analyze_summary";
 /// A file whose analysis takes at least this long is logged, in milliseconds.
