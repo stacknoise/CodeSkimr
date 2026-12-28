@@ -5,7 +5,6 @@
 use std::sync::Arc;
 
 use codeskimr_application::access;
-use codeskimr_application::config::MAX_MCP_LOG_KEEP_COUNT;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::mcp_usage::{
     McpSession, McpToolUsage, McpUsage, ToolOverview, approx_tokens, usage,
@@ -212,7 +211,7 @@ pub struct McpLogStats {
 }
 
 impl McpLogStats {
-    /// The calls the input narrows down to, up to everything the log keeps.
+    /// The calls the input narrows down to, up to everything the log holds now.
     fn calls(&self, input: McpStatsInput) -> Result<Vec<McpCall>, CodedError> {
         let filter = McpLogFilter {
             client: input.client,
@@ -220,7 +219,7 @@ impl McpLogStats {
             project: input.project,
             errors_only: input.errors_only,
             since_ms: input.since_ms,
-            limit: MAX_MCP_LOG_KEEP_COUNT,
+            limit: self.log.whole_limit()?,
             ..McpLogFilter::default()
         };
         Ok(self

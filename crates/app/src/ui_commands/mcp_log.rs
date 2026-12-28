@@ -161,12 +161,12 @@ fn read_log(
     })
 }
 
-/// What the export asks for: every call the log keeps.
-fn whole_log() -> McpLogFilter {
-    McpLogFilter {
-        limit: codeskimr_application::config::MAX_MCP_LOG_KEEP_COUNT,
+/// What the export asks for: every call the log holds now.
+fn whole_log(log: &dyn McpLog) -> Result<McpLogFilter, CodedError> {
+    Ok(McpLogFilter {
+        limit: log.whole_limit()?,
         ..McpLogFilter::default()
-    }
+    })
 }
 
 /// Returns every call of the log, for saving as a file.
@@ -185,7 +185,11 @@ impl Command for McpLogExport {
     );
 
     fn execute(&self, request: Request<'_, Self>) -> Result<McpLogOut, CodedError> {
-        read_log(self.log.as_ref(), *request.principal, &whole_log())
+        read_log(
+            self.log.as_ref(),
+            *request.principal,
+            &whole_log(self.log.as_ref())?,
+        )
     }
 }
 
