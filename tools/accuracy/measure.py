@@ -352,38 +352,33 @@ def measure(opt):
     return picked, targets, sets, symbols, used, kinds, import_stats, run_report, forms
 
 
+def dotted_form(before):
+    """The form of a receiver `before` (the text in front of the dot): a call result, an index, `this`, a chain, a type or a variable."""
+    if before.endswith(")"):
+        return "call result `f(..).x`"
+    if before.endswith("]"):
+        return "index or array `a[i].x`"
+    chain = re.search(r"[\w$.?!]+$", before)
+    word = chain.group(0) if chain else ""
+    head = re.split(r"[.?!]+", word)[0] if word else ""
+    if word in ("this", "self", "cls"):
+        return "own `this.x`"
+    if head in ("this", "self", "cls"):
+        return "field of this `this.f.x`"
+    if "." in word.replace("?", ""):
+        return "member chain `a.b.x`"
+    if word[:1].isupper():
+        return "type or namespace `T.x`"
+    return "variable or parameter `v.x`" if word else "other"
+
+
 def receiver_form(text, name):
     """What stands in front of `name` on the line `text`: the form of its receiver (a coarse reading of the text, no parser)."""
     forms = set()
     for m in re.finditer(r"(?<![\w$])" + re.escape(name) + r"(?![\w$])", text):
         before = text[:m.start()].rstrip()
-        if before.endswith("?."):
-            before = before[:-2]
-        elif before.endswith("."):
-            before = before[:-1]
-        else:
-            forms.add("bare name (no receiver)")
-            continue
-        if before.endswith(")"):
-            forms.add("call result `f(..).x`")
-        elif before.endswith("]"):
-            forms.add("index or array `a[i].x`")
-        else:
-            chain = re.search(r"[\w$.?!]+$", before)
-            word = chain.group(0) if chain else ""
-            head = re.split(r"[.?!]+", word)[0] if word else ""
-            if word in ("this", "self", "cls"):
-                forms.add("own `this.x`")
-            elif head in ("this", "self", "cls"):
-                forms.add("field of this `this.f.x`")
-            elif "." in word.replace("?", ""):
-                forms.add("member chain `a.b.x`")
-            elif word[:1].isupper():
-                forms.add("type or namespace `T.x`")
-            elif word:
-                forms.add("variable or parameter `v.x`")
-            else:
-                forms.add("other")
+        dot = next((d for d in ("?.", ".") if before.endswith(d)), None)
+        forms.add(dotted_form(before[:-len(dot)]) if dot else "bare name (no receiver)")
     return sorted(forms) or ["name not on the line"]
 
 
