@@ -1215,6 +1215,8 @@ export const I18N_KEYS = {
   COMMAND_STATUS_INFO_DESCRIPTION: "command-status-info-description",
   COMMAND_SYMBOLS_COMPARE_TITLE: "command-symbols-compare-title",
   COMMAND_SYMBOLS_COMPARE_DESCRIPTION: "command-symbols-compare-description",
+  COMMAND_SYMBOLS_TRACE_TITLE: "command-symbols-trace-title",
+  COMMAND_SYMBOLS_TRACE_DESCRIPTION: "command-symbols-trace-description",
   COMMAND_SYMBOLS_EXPLAIN_TITLE: "command-symbols-explain-title",
   COMMAND_SYMBOLS_EXPLAIN_DESCRIPTION: "command-symbols-explain-description",
   COMMAND_EXPLORER_SOURCE_TITLE: "command-explorer-source-title",

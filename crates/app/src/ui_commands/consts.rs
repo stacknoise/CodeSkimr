@@ -62,6 +62,16 @@ pub const SYMBOLS_COMPARE: &str = "symbols.compare";
 pub const SYMBOLS_COMPARE_TITLE: &str = i18n::COMMAND_SYMBOLS_COMPARE_TITLE;
 /// Description key of `symbols.compare`.
 pub const SYMBOLS_COMPARE_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_COMPARE_DESCRIPTION;
+/// Id of the command that maps a stack trace onto the symbols of a snapshot (ADR 0311).
+pub const SYMBOLS_TRACE: &str = "symbols.trace";
+/// Title key of `symbols.trace`.
+pub const SYMBOLS_TRACE_TITLE: &str = i18n::COMMAND_SYMBOLS_TRACE_TITLE;
+/// Description key of `symbols.trace`.
+pub const SYMBOLS_TRACE_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_TRACE_DESCRIPTION;
+/// The language label of a .NET trace in the input of `symbols.trace`.
+pub const TRACE_LANGUAGE_CSHARP: &str = "csharp";
+/// The language label of a Java trace in the input of `symbols.trace`.
+pub const TRACE_LANGUAGE_JAVA: &str = "java";
 /// Id of the command that explains the code of a symbol (ADR 0158).
 pub const SYMBOLS_EXPLAIN: &str = "symbols.explain";
 /// Title key of `symbols.explain`.
@@ -1109,3 +1119,10 @@ pub const SEQUENCE_DEFAULT_DEPTH: u32 = 3;
 pub const SEQUENCE_MAX_DEPTH: u32 = 6;
 /// The most calls one sequence lists; the rest is counted as cut. Default, tunable (ADR 0221): the size of the result list.
 pub const SEQUENCE_MAX_CALLS: usize = 200;
+
+/// The name the debug form of the input of `symbols.trace` prints (it prints no text).
+pub const TRACE_INPUT_NAME: &str = "TraceInput";
+/// The field name of the project in that debug form.
+pub const TRACE_FIELD_PROJECT: &str = "project";
+/// The field name of the snapshot in that debug form.
+pub const TRACE_FIELD_SNAPSHOT: &str = "snapshot";
