@@ -67,7 +67,7 @@ fn without_type_list(rest: &str) -> &str {
     if !rest.starts_with(TYPE_LIST_OPEN) {
         return rest;
     }
-    let mut depth = 0_usize;
+    let mut depth = usize::default();
     for (at, c) in rest.char_indices() {
         if c == TYPE_LIST_OPEN {
             depth += 1;
