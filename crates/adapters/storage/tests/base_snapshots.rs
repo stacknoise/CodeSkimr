@@ -32,16 +32,15 @@ const BY_ID_QUERIES: &[&str] = &[
     "SNAPSHOT_REFERENCES",
     "SNAPSHOT_RELEASE_SET",
     "SNAPSHOT_INSERT",
-    "TREND_POINT_INSERT",
     "TREND_POINT_SIZES",
-    "FILE_TREND_INSERT",
     "REVIEW_SCOPE_SET",
     // Global counters and the sweep, which delete base snapshots like any other.
     "MAX_ID",
     "SCAN_LOG_OF_EXPIRED_DELETE",
     // Rows per scan of the list, where a base scan belongs; the mark is read from the snapshot.
+    "SCAN_HISTORY",
+    "BASE_SNAPSHOTS_EXPIRE",
     "SCAN_STEPS",
-    "SCAN_VERSIONS",
     // Only a snapshot of the history can be named a release (`SNAPSHOT_KEPT` filters).
     "RELEASE_NAME_TAKEN",
     "RELEASES",
@@ -162,7 +161,7 @@ fn every_query_on_snapshots_filters_the_base_ones_or_asks_by_id() {
             let names_table = text
                 .split(|c: char| !(c.is_alphanumeric() || c == '_'))
                 .any(|w| w == "snapshots");
-            let guarded = text.contains("base_only") || BY_ID_QUERIES.contains(&name);
+            let guarded = text.contains("base_only = 0") || BY_ID_QUERIES.contains(&name);
             if names_table && !guarded {
                 open.push(name.to_owned());
             }

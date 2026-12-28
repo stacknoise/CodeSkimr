@@ -444,6 +444,33 @@ mod tests {
     }
 
     #[test]
+    fn the_default_ignores_a_base_scan_that_is_the_newest_row() {
+        let mut world = world();
+        let base = ScanEntry {
+            base_scan: true,
+            ..entry(SnapshotId::new(40))
+        };
+        world.index.history.insert(0, base);
+        let answer = comparer(&world, LIMITS)
+            .compare(&ask(None, None, false))
+            .unwrap();
+        assert_eq!((answer.base.snapshot, answer.target.snapshot), (MID, NEW));
+    }
+
+    #[test]
+    fn a_base_scan_is_listed_with_its_mark_and_does_not_use_up_the_number_shown() {
+        let mut world = world_with_repeated_scans();
+        let base = ScanEntry {
+            base_scan: true,
+            ..entry(SnapshotId::new(40))
+        };
+        world.index.history.insert(0, base);
+        let answer = codeskimr_application::compare::ScanListAnswer::new(&world.index.history, 2);
+        let shown: Vec<(u64, bool)> = answer.scans.iter().map(|s| (s.scan, s.base_scan)).collect();
+        assert_eq!(shown, vec![(40, true), (103, false), (102, false)]);
+    }
+
+    #[test]
     fn several_targets_are_compared_as_one_and_name_what_was_only_in_between() {
         let mut request = ask(Some(OLD), Some(NEW), false);
         request.more_targets = vec![MID];

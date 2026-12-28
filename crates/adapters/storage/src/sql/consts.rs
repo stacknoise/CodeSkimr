@@ -1545,7 +1545,7 @@ pub const TREND_POINT_INSERT: &str = "INSERT INTO trend_points (project_id, snap
         CAST(MAX(CASE WHEN kind = 'ce' THEN value END) AS INTEGER) AS ce_max, \
         AVG(CASE WHEN kind = 'instability' THEN value END) AS instability_avg \
         FROM coupling_rows WHERE snapshot_id = ?1) c \
-    WHERE s.id = ?1";
+    WHERE s.id = ?1 AND s.base_only = 0";
 /// Brings the symbol and reference counts of the points of a project's kept snapshots up to the
 /// totals of their snapshot rows, which level 2 has counted again (it adds symbols and changes
 /// references after the point was written): project.
@@ -1625,7 +1625,7 @@ pub const FILE_TREND_INSERT: &str = "INSERT INTO file_trend (project_id, path, s
         FROM symbol_rows r JOIN metric_rows x ON x.symbol_id = r.id AND x.kind = 'cc' \
         WHERE r.kind IN ('function', 'method', 'constructor') GROUP BY r.file_id) m \
         ON m.file_id = f.id \
-    WHERE f.snapshot_id = ?1 AND COALESCE((SELECT p.content_hash FROM file_trend p \
+    WHERE f.snapshot_id = ?1 AND s.base_only = 0 AND COALESCE((SELECT p.content_hash FROM file_trend p \
         WHERE p.project_id = s.project_id AND p.path = f.path ORDER BY p.id DESC LIMIT 1), '') \
         <> f.content_hash";
 
@@ -1683,7 +1683,7 @@ pub const SCAN_CHANGES: &str = "WITH win AS (SELECT MIN(created) AS start FROM (
 /// The program version of the scan that wrote each snapshot of a project, oldest first: project
 /// (ADR 0220).
 pub const SCAN_VERSIONS: &str = "SELECT l.snapshot_id, l.program_version FROM scan_log l \
-    JOIN snapshots s ON s.id = l.snapshot_id WHERE s.project_id = ?1 \
+    JOIN snapshots s ON s.id = l.snapshot_id WHERE s.project_id = ?1 AND s.base_only = 0 \
     AND l.id = (SELECT MIN(id) FROM scan_log WHERE snapshot_id = l.snapshot_id) \
     ORDER BY l.snapshot_id";
 /// The first type of a file in the newest snapshot: project, path.

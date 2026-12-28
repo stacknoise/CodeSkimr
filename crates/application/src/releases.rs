@@ -181,6 +181,6 @@ pub fn suggest_name(
     };
     Ok(history
         .iter()
-        .filter(|row| row.created <= own.created)
+        .filter(|row| !row.base_scan && row.created <= own.created)
         .find_map(|row| row.refs.tag.as_ref().map(ToString::to_string)))
 }
