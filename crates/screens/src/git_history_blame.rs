@@ -596,14 +596,28 @@ mod tests {
         assert_eq!(state.failure(&key, &head, None), None);
     }
 
-    #[test]
-    fn a_failure_that_is_asked_again_when_the_list_is_full_evicts_nothing() {
+    fn failed_file(number: usize) -> (u64, String) {
+        (1, format!("file{number}"))
+    }
+
+    /// A list of failures that holds as many as it keeps, all at one head.
+    fn full_list() -> (BlameState, CommitHash) {
         let state = BlameState::default();
         let head = CommitHash::new("a".repeat(40)).unwrap();
-        let file = |number: usize| (1, format!("file{number}"));
         for number in 0..GIT_BLAME_FAILURES_KEPT {
-            state.remember(file(number), (head.clone(), None), GitBlameFailure::TooBig);
+            state.remember(
+                failed_file(number),
+                (head.clone(), None),
+                GitBlameFailure::TooBig,
+            );
         }
+        (state, head)
+    }
+
+    #[test]
+    fn a_failure_that_is_asked_again_when_the_list_is_full_evicts_nothing() {
+        let (state, head) = full_list();
+        let file = failed_file;
         state.remember(file(0), (head.clone(), None), GitBlameFailure::TooSlow);
         assert_eq!(
             state.failure(&file(0), &head, None),
@@ -614,12 +628,8 @@ mod tests {
 
     #[test]
     fn a_full_list_of_failures_drops_the_one_asked_for_least_recently() {
-        let state = BlameState::default();
-        let head = CommitHash::new("a".repeat(40)).unwrap();
-        let file = |number: usize| (1, format!("file{number}"));
-        for number in 0..GIT_BLAME_FAILURES_KEPT {
-            state.remember(file(number), (head.clone(), None), GitBlameFailure::TooBig);
-        }
+        let (state, head) = full_list();
+        let file = failed_file;
         // Asking for the first one makes the second one the oldest.
         assert!(state.failure(&file(0), &head, None).is_some());
         state.remember(
