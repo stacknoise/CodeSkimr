@@ -51,6 +51,8 @@ literal_nodes = [
     "undefined",
 ]
 static_keywords = ["static"]
+# A type parameter is no return type (`get(): T`, ADR 0308).
+type_parameter_lists = ["type_parameters"]
 
 # A member of a receiver of unknown type goes by the symbols that its file reaches first (ADR 0309).
 member_lookup = "reach"

@@ -248,6 +248,7 @@
       "kind": "function",
       "name": "mapping.props",
       "parent": "mapping",
+      "return_type": "Row",
       "signature": "function props(row: Source, owner: Owner): Row",
       "span": "9:7-11:1",
       "static": false,
