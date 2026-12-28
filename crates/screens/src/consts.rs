@@ -95,6 +95,20 @@ pub const GIT_HOTSPOT_MONTHS: u32 = 3;
 pub const GIT_HOTSPOT_MONTHS_MAX: u32 = 60;
 /// The fewest commits that make a file often changed, however short the period.
 pub const GIT_HOTSPOT_COMMITS_MIN: u32 = 3;
+/// Id of the command that lists what the rules would find over the uncertain references.
+pub const RULES_POSSIBLE: &str = "rules.possible";
+/// Title key of `rules.possible`.
+pub const RULES_POSSIBLE_TITLE: &str = i18n::COMMAND_RULES_POSSIBLE_TITLE;
+/// Description key of `rules.possible`.
+pub const RULES_POSSIBLE_DESCRIPTION: &str = i18n::COMMAND_RULES_POSSIBLE_DESCRIPTION;
+/// The kind of the layer rule in the answers of the rules commands.
+pub const RULE_KIND_LAYERS: &str = "layers";
+/// The kind of the cycle rule.
+pub const RULE_KIND_CYCLES: &str = "cycles";
+/// The kind of a `forbid` rule.
+pub const RULE_KIND_FORBID: &str = "forbid";
+/// The kind of a `public_api` rule.
+pub const RULE_KIND_PUBLIC_API: &str = "public_api";
 /// Id of the command that lists the files commits change together (ADR 0263, package 4).
 pub const GIT_HISTORY_COUPLING: &str = "git_history.coupling";
 /// Title key of `git_history.coupling`.

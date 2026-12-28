@@ -156,6 +156,7 @@ pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<GitHistorySymbols>()?;
     api.expose::<GitHistoryHotspots>()?;
     api.expose::<GitHistoryCoupling>()?;
+    api.expose::<codeskimr_screens::rules_possible::RulesPossible>()?;
     api.expose::<GitHistoryTicketSymbols>()?;
     api.expose::<GitHistoryTickets>()?;
     api.expose::<GitHistoryTicket>()?;

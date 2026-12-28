@@ -133,3 +133,10 @@ arch-agent-write-strengthen = only tighten
 arch-agent-write-full = everything
 arch-agent-write-warning = Everything: an agent may also remove rules, widen what a layer may use or switch the cycle check off. The change is written to .codeskimr.toml in the project folder and is visible in Git and in the MCP log. Choose it only if you trust every agent here.
 arch-agent-write-unset = The setting could not be read or changed.
+
+rules-possible-title = Possible violations
+rules-possible-badge = not counted
+rules-possible-note = References where the resolver is not sure. They are not counted and not in the baseline.
+rules-possible-rule = Rule “{ $rule }”
+rules-possible-likely = probable
+rules-possible-console = The console shows the same list with `codeskimr rules`.

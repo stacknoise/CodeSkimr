@@ -76,6 +76,7 @@ pub mod review;
 pub mod review_code;
 pub mod review_levels;
 pub mod review_scope;
+pub mod rules_possible;
 pub mod search;
 pub mod snapshot_base;
 pub mod snapshots_delete;
@@ -93,5 +94,5 @@ pub use register::{
     register_hotspots, register_instructions_decided, register_instructions_inherited,
     register_instructions_waiting, register_mcp_answer, register_mcp_settings, register_mcp_tools,
     register_mcp_usage, register_pages, register_project_login, register_repo_file,
-    register_symbol_path, register_test_reach,
+    register_rules_possible, register_symbol_path, register_test_reach,
 };

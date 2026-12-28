@@ -31,6 +31,7 @@ import {
 import { closeDialog, dialogTarget } from "./editor";
 import { AgentWriteSetting } from "./AgentWriteSetting";
 import { RuleCard } from "./RuleCard";
+import { PossibleViolations } from "./PossibleViolations";
 import { CyclesSwitch, RuleActions } from "./RuleActions";
 import { AddMenu } from "./AddMenu";
 import { RuleDialog } from "./RuleDialog";
@@ -137,6 +138,7 @@ function Answer(props: { data: RulesOut; project: number | null }) {
             />
           )}
         </For>
+        <PossibleViolations data={props.data} />
         <JudgedOn project={props.project} />
       </Show>
     </Show>
