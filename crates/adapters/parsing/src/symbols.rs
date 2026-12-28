@@ -572,6 +572,20 @@ impl Naming {
     }
 }
 
+/// The names of the check as model names; empty when they are those of the scan.
+fn check_names_of(
+    ctx: &SymbolContext<'_>,
+    names: Vec<String>,
+) -> Result<Vec<QualifiedName>, ParsingError> {
+    if ctx.named_by.is_none() && ctx.check_package == ctx.package {
+        return Ok(Vec::new());
+    }
+    Ok(names
+        .into_iter()
+        .map(QualifiedName::new)
+        .collect::<Result<Vec<_>, _>>()?)
+}
+
 /// Extracts the symbols of the file: one module symbol and every declaration the pack finds.
 ///
 /// # Errors
@@ -597,16 +611,7 @@ pub fn extract(ctx: &SymbolContext<'_>, root: Node<'_>) -> Result<SymbolTable, P
     for declaration in declarations {
         builder.add_declaration(&declaration)?;
     }
-    let differ = ctx.named_by.is_some() || ctx.check_package != ctx.package;
-    let check_names = if differ {
-        builder
-            .check_names
-            .into_iter()
-            .map(QualifiedName::new)
-            .collect::<Result<Vec<_>, _>>()?
-    } else {
-        Vec::new()
-    };
+    let check_names = check_names_of(ctx, std::mem::take(&mut builder.check_names))?;
     Ok(SymbolTable {
         check_names,
         symbols: builder.symbols,
