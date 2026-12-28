@@ -380,6 +380,16 @@ Owner: `codeskimr_application, codeskimr_storage`
 | RVW-202 | `review_item_not_found` | error | no | 2.0.0 | The review has no item for this symbol or file (ADR 0291). |
 | RVW-301 | `review_name_taken` | error | no | 2.0.0 | Another review of the project already has this name. Review names are unique within a project (ADR 0291). Nothing is changed. |
 
+## TRC – Stack traces mapped to the code (ADR 0311)
+
+Owner: `codeskimr_application`
+
+| Code | Name | Severity | Retryable | Since | Description |
+|---|---|---|---|---|---|
+| TRC-101 | `stack_trace_language_unknown` | error | no | 2.0.0 | The pasted text reads as no stack trace of a language CodeSkimr knows (ADR 0311). Nothing is stored; name the language to read it as that language. |
+| TRC-102 | `stack_trace_without_frames` | error | no | 2.0.0 | The pasted text holds no frame in the language that was named (ADR 0311). Nothing is stored. |
+| TRC-501 | `stack_trace_budget_exceeded` | error | yes | 2.0.0 | Mapping the frames of a stack trace to the code took longer than the time budget of a request (ADR 0311); the request ended without a partial answer. Try fewer frames. |
+
 ## Details
 
 A code may carry named details that its message uses as variables (ADR 0296).

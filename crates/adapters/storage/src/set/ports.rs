@@ -188,6 +188,8 @@ impl CodeIndex for SqliteStore {
         fn language_files(&self, snapshot: SnapshotId, language: &LanguageId) -> Result<std::collections::BTreeSet<String>, CodedError>;
         fn file_hash(&self, snapshot: SnapshotId, path: &RelativePath) -> Result<Option<ContentHash>, CodedError>;
         fn file_symbols(&self, snapshot: SnapshotId, path: &RelativePath) -> Result<Vec<Symbol>, CodedError>;
+        fn symbols_named(&self, snapshot: SnapshotId, name: &QualifiedName, limit: u32) -> Result<Vec<(Symbol, RelativePath)>, CodedError>;
+        fn files_ending_with(&self, snapshot: SnapshotId, tail: &str, ignore_case: bool, limit: u32) -> Result<Vec<RelativePath>, CodedError>;
         fn layer_edges(&self, snapshot: SnapshotId) -> Result<Vec<LayerEdge>, CodedError>;
         fn crate_uses(&self, snapshot: SnapshotId) -> Result<Vec<CrateUses>, CodedError>;
         fn probable_layer_edges(&self, snapshot: SnapshotId, layers: &[Layer]) -> Result<Vec<ProbableEdge>, CodedError>;
