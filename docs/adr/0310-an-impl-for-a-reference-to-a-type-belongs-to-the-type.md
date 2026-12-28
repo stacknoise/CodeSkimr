@@ -1,6 +1,6 @@
 # 0310 – An `impl` for a reference to a type belongs to the type
 
-Status: proposed (label `blueprint-change`). Amends ADR 0039, decision 5.
+Status: accepted (Anton, 28 December 2026, decision card, option "Annehmen")
 
 ## Context
 
