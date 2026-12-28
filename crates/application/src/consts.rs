@@ -617,11 +617,12 @@ pub const INSTRUCTION_COUNT_MAX: u32 = 500;
 pub const INSTRUCTION_AGENT_DOCUMENTS: u32 = 250;
 /// Most documents of one agent name: ten names fill the share of all agents.
 pub const INSTRUCTION_AGENT_DOCUMENTS_PER_AUTHOR: u32 = 25;
-/// Most open proposals of one author name in a project.
-pub const INSTRUCTION_PROPOSALS_PER_AUTHOR: u32 = 5;
-/// Most open proposals of all authors together in a project: ten authors that use their full
+/// Most open proposals of one author name in a project: an agent that files its rules by topic
+/// needs room for one proposal per topic (issue 2128).
+pub const INSTRUCTION_PROPOSALS_PER_AUTHOR: u32 = 20;
+/// Most open proposals of all authors together in a project: five authors that use their full
 /// share. The author name is free text, so this is the limit that holds against invented names.
-pub const INSTRUCTION_PROPOSALS_PER_PROJECT: u32 = 50;
+pub const INSTRUCTION_PROPOSALS_PER_PROJECT: u32 = 100;
 /// Most writes of one author name in a minute.
 pub const INSTRUCTION_WRITES_PER_MINUTE: u32 = 10;
 /// Most writes of all agents together in a minute; the limit that holds against invented names.

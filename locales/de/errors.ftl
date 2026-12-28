@@ -169,6 +169,7 @@ error-INS-201 = Diese Anweisung gibt es nicht.
 error-INS-301 = Der Text wurde inzwischen geändert. Es wurde nichts gespeichert.
 error-INS-401 = Agenten dürfen keine Anweisungen schreiben: Die Einstellung ist aus.
 error-INS-501 = Das Projekt hat die höchste erlaubte Zahl an Anweisungen oder Vorschlägen.
+    .with-details = Das Projekt hält { $held } von höchstens { $limit } erlaubten dieser Art. Offene Vorschläge freigeben oder verwerfen, oder weniger schreiben.
 error-INS-502 = Zu viele Schreibvorgänge in der letzten Minute. Bitte später erneut versuchen.
 error-XPL-201 = Diese Darstellung gibt es für dieses Symbol nicht. Ablaufdiagramm, Sequenz und Pseudocode gibt es nur für Funktionen, Methoden und Konstruktoren; die KI-Erklärung geht auch für Typen, Deklarationen, Module und Namespaces.
 error-XPL-203 = Der Code dieses Projekts liegt noch nicht auf diesem Rechner (der Klon fehlt, bitte neu scannen), deshalb lässt er sich hier nicht erklären.

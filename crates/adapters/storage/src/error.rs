@@ -5,7 +5,7 @@ use std::fmt;
 use std::io;
 
 use codeskimr_application::error::CodedError;
-use codeskimr_codes::{Coded, ErrorCode};
+use codeskimr_codes::{Coded, DETAIL_HELD, DETAIL_LIMIT, ErrorCode, ErrorDetail};
 use codeskimr_domain::ModelError;
 use rusqlite::ErrorCode as SqliteCode;
 
@@ -47,8 +47,14 @@ pub(crate) enum StorageError {
     InstructionNotFound,
     /// The revision of an instruction or a proposal is not the one the caller read (ADR 0153).
     InstructionConflict,
-    /// The project holds the most instructions or proposals that are allowed (ADR 0153).
-    InstructionLimit,
+    /// The project holds the most instructions or proposals that are allowed (ADR 0153); the
+    /// numbers are the limit that was reached and what is held of that kind.
+    InstructionLimit {
+        /// The most that is allowed of the kind that is full.
+        limit: u32,
+        /// What the project holds of it.
+        held: u32,
+    },
     /// A rule of main projects and sub projects refused the request (ADR 0256); the code says which.
     GroupRule(ErrorCode),
     /// A rule of the editor keys refused the request (ADR 0261); the code says which.
@@ -105,11 +111,21 @@ impl Coded for StorageError {
             Self::NotEnoughSpaceToCompact => ErrorCode::NotEnoughSpaceToCompact,
             Self::InstructionNotFound => ErrorCode::InstructionNotFound,
             Self::InstructionConflict => ErrorCode::InstructionConflict,
-            Self::InstructionLimit => ErrorCode::InstructionTooMany,
+            Self::InstructionLimit { .. } => ErrorCode::InstructionTooMany,
             Self::GroupRule(code)
             | Self::EditorRule(code)
             | Self::ReleaseRule(code)
             | Self::ReviewRule(code) => *code,
+        }
+    }
+
+    fn details(&self) -> Vec<ErrorDetail> {
+        match self {
+            Self::InstructionLimit { limit, held } => vec![
+                ErrorDetail::new(DETAIL_LIMIT, &limit.to_string()),
+                ErrorDetail::new(DETAIL_HELD, &held.to_string()),
+            ],
+            _ => Vec::new(),
         }
     }
 }
@@ -139,7 +155,7 @@ impl Error for StorageError {
             | Self::NotEnoughSpaceToCompact
             | Self::InstructionNotFound
             | Self::InstructionConflict
-            | Self::InstructionLimit
+            | Self::InstructionLimit { .. }
             | Self::GroupRule(_)
             | Self::EditorRule(_)
             | Self::ReleaseRule(_)

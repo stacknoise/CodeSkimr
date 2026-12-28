@@ -10,6 +10,7 @@ use codeskimr_application::ports::{
     Decision, DecisionResult, InstructionCreation, InstructionSettings, InstructionStore,
     ProposalPut, Replacement, StoreLimits,
 };
+use codeskimr_codes::{Coded, DETAIL_HELD, DETAIL_LIMIT};
 use codeskimr_domain::{
     AgentWrite, Approval, Instruction, InstructionContent, InstructionId, InstructionOrigin,
     InstructionScope, InstructionStatus, InstructionVisibility, NewInstruction, NewProposal,
@@ -324,7 +325,21 @@ fn the_limits_are_kept_inside_the_store() {
                 limits: LIMITS,
             })
         });
-    assert_eq!(code_of(&over_author.unwrap_err()), "INS-501");
+    let error = over_author.unwrap_err();
+    assert_eq!(code_of(&error), "INS-501");
+    let named: Vec<(&str, String)> = error
+        .details()
+        .into_iter()
+        .map(|detail| (detail.name, detail.value))
+        .collect();
+    assert_eq!(
+        named,
+        [
+            (DETAIL_LIMIT, LIMITS.proposals_per_project.to_string()),
+            (DETAIL_HELD, LIMITS.proposals_per_project.to_string())
+        ],
+        "the caller is told the limit that was reached and what is held"
+    );
 }
 
 #[test]
