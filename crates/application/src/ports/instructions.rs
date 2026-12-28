@@ -11,6 +11,7 @@ use codeskimr_domain::{
     ProjectId, Proposal, ProposalId, Timestamp,
 };
 
+use crate::consts::{DECISION_APPROVED, DECISION_REJECTED};
 use crate::error::CodedError;
 
 /// The limits that a write must keep. The store counts inside its transaction.
@@ -113,8 +114,8 @@ impl DecisionResult {
     #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
-            Self::Approved => "approved",
-            Self::Rejected => "rejected",
+            Self::Approved => DECISION_APPROVED,
+            Self::Rejected => DECISION_REJECTED,
         }
     }
 }
