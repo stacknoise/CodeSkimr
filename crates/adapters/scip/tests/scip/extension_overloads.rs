@@ -85,3 +85,30 @@ fn an_index_that_names_another_overload_too_is_trusted() {
     );
     assert_eq!(outcome.stats.ignored, 0);
 }
+
+#[test]
+fn a_group_with_a_member_method_in_it_is_trusted() {
+    let (files, mut symbols) = world(CallForm::Extension);
+    if let Some(second) = symbols.get_mut(2) {
+        second.form = CallForm::Member;
+    }
+    let first = scip("ns/Guard#Zero().");
+    let outcome = run(&bytes(&[(1, &first)]), &files, &symbols, &[]);
+    assert_eq!(outcome.stats.ignored, 0);
+}
+
+#[test]
+fn a_single_extension_method_is_trusted() {
+    let (files, mut symbols) = world(CallForm::Extension);
+    symbols.remove(2);
+    let first = scip("ns/Guard#Zero().");
+    let bytes = index(
+        "",
+        &[
+            document("src/a.cs", &[definition(&[2, 8, 12], &first)]),
+            document("src/b.cs", &[usage(&[1, 2, 6], &first)]),
+        ],
+    );
+    let outcome = run(&bytes, &files, &symbols, &[]);
+    assert_eq!(target(&outcome), [(5, 2, ReferenceKind::Call)]);
+}

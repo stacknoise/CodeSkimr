@@ -35,7 +35,7 @@ Option 2, narrowly.
 | Only verified (level 2), precision / recall | 65.3 % / 78.1 % | 99.4 % / 50.9 % |
 | Wrong `certain` uses (`certain` only) | 134 | 2 |
 
-Reading: the 130 wrong `certain` uses that the indexer fault caused are gone, and the 14.7 points of recall that the replacement had cost are back, as `probable` uses of the overload group. The right overload is not named: the overloads of these methods differ in the type of an argument (`int`, `long`, `decimal`, ... of `Negative(this IGuardClause, T)`), which neither the argument count of ADR 0191 nor level 1 can tell apart (not measured use by use). Level 2 proves the group, level 1 cannot say more, so `probable` is the honest label (rule of the product owner: mark uncertain, do not drop).
+Reading: the 132 wrong `certain` uses (134 to 2) are gone, and the 14.7 points of recall that the replacement had cost are back, as `probable` uses of the overload group. The right overload is not named: the overloads of these methods differ in the type of an argument (`int`, `long`, `decimal`, ... of `Negative(this IGuardClause, T)`), which neither the argument count of ADR 0191 nor level 1 can tell apart (not measured use by use). Level 2 proves the group, level 1 cannot say more, so `probable` is the honest label (rule of the product owner: mark uncertain, do not drop).
 
 ## Consequences
 

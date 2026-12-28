@@ -31,17 +31,20 @@ pub(super) fn first_overloads_of_extensions(
     let uses = uses_by_symbol(index);
     let mut groups: HashMap<&str, Vec<SymbolRef>> = HashMap::new();
     for symbol in targets.keys().copied() {
-        let is_extension = targets
-            .get(&symbol)
-            .is_some_and(|ids| !ids.is_empty() && ids.iter().all(|id| extensions.contains(id)));
-        let group = index.symbol(symbol).and_then(group_text);
-        if let (true, Some(group)) = (is_extension, group) {
+        if let Some(group) = index.symbol(symbol).and_then(group_text) {
             groups.entry(group).or_default().push(symbol);
         }
     }
+    let all_extensions = |group: &[SymbolRef]| {
+        group.iter().all(|symbol| {
+            targets
+                .get(symbol)
+                .is_some_and(|ids| !ids.is_empty() && ids.iter().all(|id| extensions.contains(id)))
+        })
+    };
     groups
         .into_values()
-        .filter(|group| group.len() >= MIN_OVERLOAD_GROUP)
+        .filter(|group| group.len() >= MIN_OVERLOAD_GROUP && all_extensions(group))
         .filter_map(|group| first_only(index, &uses, &group))
         .collect()
 }
