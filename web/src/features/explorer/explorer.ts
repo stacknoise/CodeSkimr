@@ -223,7 +223,8 @@ async function refreshOutline(project: number, live = false): Promise<void> {
 }
 
 /** The tree that a live refresh shows: the marks of what the scan did are kept, the types it
- * removed stay in their place, also when the same scan is read again. A scan that changed too many types marks none singly. */
+ * removed stay in their place, also when the same scan is read again. A scan that changed too
+ * many types marks none singly. */
 function markedOutline(read: Outline): Outline {
   const before = outline();
   if (before === null || !highlightChanges()) {

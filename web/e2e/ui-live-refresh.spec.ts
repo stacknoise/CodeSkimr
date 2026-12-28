@@ -85,6 +85,7 @@ async function addProject(page: Page, harness: Harness, name: string, source: st
 }
 
 const folders = new Map<string, string>();
+const SETTLE_MS = 300;
 const OUTLINE_COMMAND = "/api/v1/commands/explorer.outline";
 
 test.describe("a scan while the explorer is open", () => {
@@ -130,7 +131,12 @@ test.describe("a scan while the explorer is open", () => {
       JSON.stringify({ type: "level2_finished", project, checked: 1, skipped: 0, failed: 0 }),
     );
     await reread;
-    await expect(page.locator("[data-mark=removed]")).toHaveCount(1);
+    // The tree is drawn again after the read; the count is read until it has settled.
+    await expect(async () => {
+      await expect(page.locator("[data-mark=removed]")).toHaveCount(1);
+      await page.waitForTimeout(SETTLE_MS);
+      await expect(page.locator("[data-mark=removed]")).toHaveCount(1);
+    }).toPass();
     await expect(page.locator("[data-mark=new]")).toHaveCount(1);
 
     const marked = await boxes(page);

@@ -51,6 +51,16 @@ describe("keepRemoved", () => {
     ]);
   });
 
+  it("keeps them over a third read and drops one whose namespace is gone", () => {
+    const before = outline(type("A"), type("C"));
+    const after = outline(type("A"));
+    const shown = withRemoved(before, after, outlineMarks(before, after));
+    const third = keepRemoved(keepRemoved(shown, outline(type("A"))), outline(type("A")));
+    expect(third.layers[0]?.namespaces[0]?.types.map((node) => node.name)).toEqual(["A", "C"]);
+    const gone: Outline = { ...before, layers: [{ name: "core", namespaces: [] }] };
+    expect(keepRemoved(shown, gone).layers[0]?.namespaces).toEqual([]);
+  });
+
   it("adds nothing if the shown tree holds no removed type", () => {
     const shown = outline(type("A"));
     expect(keepRemoved(shown, outline(type("A"))).layers[0]?.namespaces[0]?.types).toHaveLength(1);
