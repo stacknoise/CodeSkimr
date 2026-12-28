@@ -3999,6 +3999,7 @@ export const I18N_KEYS = {
   PROJECTS_DB_ABOUT_REVIEW_ITEM: "projects-db-about-review-item",
   PROJECTS_DB_ABOUT_INSTRUCTION: "projects-db-about-instruction",
   PROJECTS_DB_ABOUT_INSTRUCTION_PROPOSAL: "projects-db-about-instruction-proposal",
+  PROJECTS_DB_ABOUT_INSTRUCTION_DECISION: "projects-db-about-instruction-decision",
   PROJECTS_DB_ABOUT_IDENTITY: "projects-db-about-identity",
   PROJECTS_DB_ABOUT_LAYER_GRAPH: "projects-db-about-layer-graph",
   PROJECTS_DB_ABOUT_LAYER_NAMESPACES: "projects-db-about-layer-namespaces",
