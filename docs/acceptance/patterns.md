@@ -42,13 +42,13 @@ Measured on 2026-12-28 on two public teaching corpora whose examples are assigne
 | Corpus | Patterns with a rule and an example | Own example found | Recall |
 |---|---|---|---|
 | java-design-patterns | 17 | 10 | 59 % |
-| python-patterns | 13 | 3 (state, decorator, observer through its publish-subscribe example) | 23 % |
+| python-patterns | 13 | 2 (state, decorator) | 15 % |
 
 - Java found: abstract factory, adapter, builder, facade, iterator, observer, proxy, singleton, state, strategy. Not found: command (the example works with lambdas; the four places go to the front controller example, whose structure is right), composite, decorator, factory method, prototype, repository, template method.
-- Python not found: abstract factory, adapter, builder, command, composite, facade, iterator, prototype, strategy. The builder example is reported as a factory method and the composite example as a decorator.
+- Python not found in the own example: abstract factory, adapter, builder, command, composite, facade, iterator, observer (its places lie in the publish-subscribe example instead), prototype, proxy (only `lazy_property` of the lazy evaluation example is reported), strategy. The builder example is reported as a factory method and the composite example as a decorator.
 - Places in examples of other patterns are many for strategy (56), factory method (75), repository (27) and decorator (18) in the Java corpus; they are the structure of the pattern without its intent (the `probable` level).
 - The rules for state, command and adapter (#1688) deliver no place on click and detailed-energy-card, and on gson only `probable` adapter places that follow the name `Adapter` of the library.
-- Not done: a hand-written list per role for CodeSkimr itself, click, detailed-energy-card and gson (ADR 0152). The container does not scan CodeSkimr, and the other three give no place for the three rules above. The recall of the `proxy` rule on TypeScript and Rust (a proxy that only holds its own interface falls under decorator) is not measured because no public example is at hand.
+- Not done: a hand-written list per role for CodeSkimr itself, click, detailed-energy-card and gson (ADR 0152). The container does not scan CodeSkimr, and click and detailed-energy-card give no place for the three rules above (gson gives only the name-based `probable` adapter places). The recall of the `proxy` rule on TypeScript and Rust (a proxy that only holds its own interface falls under decorator) is not measured because no public example is at hand.
 
 ## Time
 
