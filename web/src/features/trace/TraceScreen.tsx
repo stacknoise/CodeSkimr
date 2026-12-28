@@ -93,6 +93,9 @@ function Input(props: { project: number }) {
         <textarea
           class={styles.paste}
           spellcheck={false}
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
           aria-label={t(I18N_KEYS.TRACE_TEXT_LABEL)}
           value={traceText()}
           onInput={(event) => setTraceText(event.currentTarget.value)}

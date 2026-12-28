@@ -153,6 +153,22 @@ describe("the screen Stack trace", () => {
     expect(await screen.findByText(/TRC-101/)).toBeInTheDocument();
   });
 
+  it("turns off the help of the browser for the pasted text", () => {
+    serve(handlers(() => answer(REPORT)));
+    render(() => <TraceScreen />);
+    const field = screen.getByRole("textbox", { name: "Text of the stack trace" });
+    expect(field).toHaveAttribute("autocomplete", "off");
+    expect(field).toHaveAttribute("autocorrect", "off");
+    expect(field).toHaveAttribute("autocapitalize", "off");
+  });
+
+  it("forgets the text and the answer when another project is opened", async () => {
+    await openWithReport();
+    openProject(4);
+    expect(await screen.findByRole("textbox", { name: "Text of the stack trace" })).toHaveValue("");
+    expect(screen.queryByText(HEAD)).not.toBeInTheDocument();
+  });
+
   it("forgets the text when the screen is left", async () => {
     serve(handlers(() => answer(REPORT)));
     const view = render(() => <TraceScreen />);
