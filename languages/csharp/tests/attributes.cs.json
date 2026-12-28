@@ -1,0 +1,228 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 14,
+      "operands": null,
+      "operators": null,
+      "symbol": "attributes.cs"
+    },
+    {
+      "decisions": null,
+      "loc": 14,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.MarkerAttribute"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.PlainMark"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.TypedAttribute"
+    },
+    {
+      "decisions": null,
+      "loc": 10,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Sample"
+    }
+  ],
+  "loc": 14,
+  "references": [
+    {
+      "at": "2:45",
+      "from": "Demo.MarkerAttribute",
+      "kind": "inherit",
+      "receiver": null,
+      "target": "Attribute"
+    },
+    {
+      "at": "4:39",
+      "from": "Demo.PlainMark",
+      "kind": "inherit",
+      "receiver": null,
+      "target": "Attribute"
+    },
+    {
+      "at": "6:47",
+      "from": "Demo.TypedAttribute",
+      "kind": "inherit",
+      "receiver": null,
+      "target": "Attribute"
+    },
+    {
+      "at": "8:1",
+      "from": "Demo.Sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Marker"
+    },
+    {
+      "at": "8:1",
+      "from": "Demo.Sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "MarkerAttribute"
+    },
+    {
+      "at": "11:10",
+      "from": "Demo.Sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Marker"
+    },
+    {
+      "at": "11:10",
+      "from": "Demo.Sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "MarkerAttribute"
+    },
+    {
+      "at": "14:5",
+      "from": "Demo.Sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "PlainMark"
+    },
+    {
+      "at": "14:5",
+      "from": "Demo.Sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "PlainMarkAttribute"
+    },
+    {
+      "at": "14:16",
+      "from": "Demo.Sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Typed"
+    },
+    {
+      "at": "14:16",
+      "from": "Demo.Sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "TypedAttribute"
+    },
+    {
+      "at": "17:5",
+      "from": "Demo.Sample",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "MarkerAttribute"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "attributes.cs",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-20:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "Demo",
+      "parent": "attributes.cs",
+      "signature": null,
+      "span": "0:0-20:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.MarkerAttribute",
+      "parent": "Demo",
+      "signature": null,
+      "span": "2:0-2:58",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.PlainMark",
+      "parent": "Demo",
+      "signature": null,
+      "span": "4:0-4:52",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.TypedAttribute",
+      "parent": "Demo",
+      "signature": null,
+      "span": "6:0-6:60",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Sample",
+      "parent": "Demo",
+      "signature": null,
+      "span": "8:0-19:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "Demo.Sample.A",
+      "parent": "Demo.Sample",
+      "return_type": "int",
+      "signature": null,
+      "span": "12:15-12:16",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "Demo.Sample.B",
+      "parent": "Demo.Sample",
+      "return_type": "int",
+      "signature": null,
+      "span": "15:15-15:16",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "Demo.Sample.C",
+      "parent": "Demo.Sample",
+      "return_type": "int",
+      "signature": null,
+      "span": "18:15-18:16",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

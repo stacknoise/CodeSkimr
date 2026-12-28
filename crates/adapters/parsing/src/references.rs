@@ -102,6 +102,7 @@ struct Roles<'t> {
     type_bound: Option<Node<'t>>,
     file_bound: bool,
     implied: bool,
+    attribute: Option<Node<'t>>,
     last_name: bool,
     not_reference: Option<Node<'t>>,
     module: Option<Node<'t>>,
@@ -134,6 +135,7 @@ impl<'t> Roles<'t> {
                 Some(Capture::Scope) => roles.scope = Some(node),
                 Some(Capture::FileBound) => roles.file_bound = true,
                 Some(Capture::Implied) => roles.implied = true,
+                Some(Capture::Attribute) => roles.attribute = Some(node),
                 Some(Capture::LastName) => roles.last_name = true,
                 Some(Capture::NotReference) => roles.not_reference = Some(node),
                 Some(Capture::Module) => roles.module = Some(node),
@@ -222,19 +224,25 @@ impl<'t> Facts<'t> {
             .module
             .map(|node| text_of(node, ctx.source).to_owned());
         let Some(markup) = ctx.pack.value_names.as_ref() else {
-            self.occurrences.push(Occurrence {
-                kind,
-                name: node,
-                bound: roles.file_bound,
-                text: roles
-                    .implied
-                    .then(|| ctx.pack.implied_name.clone())
-                    .flatten(),
-                module,
-                arguments: argument_count(roles.arguments),
-                type_arguments: type_arguments_of(ctx, node),
-                page: None,
-            });
+            let implied = roles
+                .implied
+                .then(|| ctx.pack.implied.member.clone())
+                .flatten();
+            let texts = [implied]
+                .into_iter()
+                .chain(attribute_text(ctx, roles, node).map(Some));
+            for text in texts {
+                self.occurrences.push(Occurrence {
+                    kind,
+                    name: node,
+                    bound: roles.file_bound,
+                    text,
+                    module: module.clone(),
+                    arguments: argument_count(roles.arguments),
+                    type_arguments: type_arguments_of(ctx, node),
+                    page: None,
+                });
+            }
             return;
         };
         self.add_markup_occurrences(ctx, markup, roles.last_name, (kind, node));
@@ -522,6 +530,22 @@ fn argument_count(list: Option<Node<'_>>) -> Option<(Range<usize>, u16)> {
         .filter(|child| !child.is_extra())
         .count();
     Some((list.byte_range(), u16::try_from(count).ok()?))
+}
+
+/// The name with the attribute suffix of the pack for a name marked `@attribute`: `[Marker]` names
+/// `MarkerAttribute` as well as `Marker` (ADR 0302).
+fn attribute_text(ctx: &SymbolContext<'_>, roles: &Roles<'_>, name: Node<'_>) -> Option<String> {
+    let suffix = ctx
+        .pack
+        .implied
+        .attribute_suffix
+        .as_deref()
+        .filter(|_| roles.attribute.is_some())?;
+    let written = declared_name(ctx, text_of(name, ctx.source).trim());
+    if written.ends_with(suffix) {
+        return None;
+    }
+    Some([written.as_str(), suffix].concat())
 }
 
 /// The number of type arguments written at an occurrence, if the pack counts them (ADR 0274).
