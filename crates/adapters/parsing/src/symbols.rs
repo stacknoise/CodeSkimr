@@ -1122,7 +1122,8 @@ fn return_type_of(
 }
 
 /// Whether `name` is a type parameter of the declaration or of a declaration around it (ADR 0308):
-/// the first named child of every item of a list of the pack's `type_parameter_lists`.
+/// the first named child without children of every item of a list of the pack's
+/// `type_parameter_lists` (an annotation in front of the name has children, the name has none).
 fn is_type_parameter(name: &str, declaration: Node<'_>, ctx: &SymbolContext<'_>) -> bool {
     if ctx.pack.words.type_parameter_lists.is_empty() {
         return false;
@@ -1137,7 +1138,11 @@ fn is_type_parameter(name: &str, declaration: Node<'_>, ctx: &SymbolContext<'_>)
                 let mut inner = list.walk();
                 list.named_children(&mut inner).collect::<Vec<_>>()
             })
-            .filter_map(|item| item.named_child(0))
+            .filter_map(|item| {
+                let mut parts = item.walk();
+                item.named_children(&mut parts)
+                    .find(|part| part.child_count() == 0)
+            })
             .any(|parameter| text_of(parameter, ctx.original) == name);
         if found {
             return true;

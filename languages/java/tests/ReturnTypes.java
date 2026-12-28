@@ -26,7 +26,13 @@ class Use {
         held.open();
     }
 
-    <T> void unknown(Cell<Reader> cell) {
+    void unknown(Cell<Reader> cell) {
         cell.get().open();
     }
+
+    <T> T pick() { return null; }
+
+    <T extends Reader> T bound() { return null; }
+
+    <@Deprecated T> T marked() { return null; }
 }
