@@ -942,6 +942,14 @@ mod load_time_tests {
     }
 }
 
+#[path = "scan_base.rs"]
+mod base;
+pub(crate) use base::run_base;
+
+#[cfg(test)]
+#[path = "scan_base_tests.rs"]
+mod base_tests;
+
 #[cfg(test)]
 #[path = "scan_hold_tests.rs"]
 mod hold_tests;

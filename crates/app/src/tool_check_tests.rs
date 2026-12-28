@@ -182,6 +182,7 @@ impl ProjectToolCheck for BrokenCheck {
 fn a_check_that_fails_never_fails_the_scan() {
     let world = World::new();
     let args = ScanArgs {
+        base: None,
         source: world.project(),
         branch: None,
         credential: None,
@@ -207,6 +208,7 @@ fn a_check_that_fails_never_fails_the_scan() {
 fn summary_of(world: &World) -> codeskimr_cli::ScanSummary {
     let global = GlobalOptions::default();
     let args = ScanArgs {
+        base: None,
         source: world.project(),
         branch: None,
         credential: None,
@@ -271,6 +273,7 @@ fn a_scan_whose_tools_are_all_there_prints_no_tool_line() {
     let everything = Machine(IndexerStatus::ready());
     let checker = tool_checker(&store, (&world.locations, Arc::new(everything))).unwrap();
     let args = ScanArgs {
+        base: None,
         source: world.project(),
         branch: None,
         credential: None,

@@ -8,8 +8,9 @@ use codeskimr_codes::ErrorCode;
 
 use super::BaseKind;
 use crate::consts::{
-    BASE_COMMIT_MAX_CHARS, BASE_COMMIT_MIN_CHARS, BASE_NAME_FORBIDDEN_CHARS,
-    BASE_NAME_FORBIDDEN_PARTS, BASE_NAME_MAX_CHARS, BASE_NAME_SEPARATOR,
+    BASE_COMMIT_MAX_CHARS, BASE_COMMIT_MIN_CHARS, BASE_NAME_DOT, BASE_NAME_FORBIDDEN_CHARS,
+    BASE_NAME_FORBIDDEN_PARTS, BASE_NAME_LOCK_SUFFIX, BASE_NAME_MAX_CHARS, BASE_NAME_OPTION_START,
+    BASE_NAME_SEPARATOR,
 };
 use crate::error::CodedError;
 
@@ -65,10 +66,10 @@ fn is_commit_start(name: &str) -> bool {
 fn is_ref_name(name: &str) -> bool {
     !name.is_empty()
         && name.chars().count() <= BASE_NAME_MAX_CHARS
-        && !name.starts_with('-')
+        && !name.starts_with(BASE_NAME_OPTION_START)
         && !name.starts_with(BASE_NAME_SEPARATOR)
         && !name.ends_with(BASE_NAME_SEPARATOR)
-        && !name.ends_with('.')
+        && !name.ends_with(BASE_NAME_DOT)
         && !BASE_NAME_FORBIDDEN_PARTS
             .iter()
             .any(|part| name.contains(part))
@@ -80,7 +81,9 @@ fn is_ref_name(name: &str) -> bool {
 
 /// A part between two slashes: not empty, not hidden, not a lock file.
 fn is_ref_part(part: &str) -> bool {
-    !part.is_empty() && !part.starts_with('.') && !part.ends_with(".lock")
+    !part.is_empty()
+        && !part.starts_with(BASE_NAME_DOT)
+        && !part.to_ascii_lowercase().ends_with(BASE_NAME_LOCK_SUFFIX)
 }
 
 #[cfg(test)]

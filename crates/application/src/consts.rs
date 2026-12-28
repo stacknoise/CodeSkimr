@@ -407,6 +407,12 @@ pub const BASE_NAME_MAX_CHARS: usize = 200;
 pub const BASE_NAME_SEPARATOR: char = '/';
 /// Characters that no tag or branch name of a base scan may hold (rules of a Git reference name).
 pub const BASE_NAME_FORBIDDEN_CHARS: [char; 8] = ['~', '^', ':', '?', '*', '[', '\\', '@'];
+/// A name that starts with this would be read as an option of a program.
+pub const BASE_NAME_OPTION_START: char = '-';
+/// A part of a name may not start with this (hidden), and a name may not end with it.
+pub const BASE_NAME_DOT: char = '.';
+/// A part of a tag or branch name may not end with this (a lock file of Git).
+pub const BASE_NAME_LOCK_SUFFIX: &str = ".lock";
 /// Text that no tag or branch name of a base scan may hold.
 pub const BASE_NAME_FORBIDDEN_PARTS: [&str; 2] = ["..", "//"];
 /// Reason of a change: the signature text differs.

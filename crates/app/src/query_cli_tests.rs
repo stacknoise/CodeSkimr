@@ -265,6 +265,7 @@ impl World {
         fs::create_dir_all(&other).unwrap();
         fs::write(other.join(file.0), file.1).unwrap();
         let args = codeskimr_cli::ScanArgs {
+            base: None,
             source: other.to_string_lossy().into_owned(),
             branch: None,
             credential: None,

@@ -1291,6 +1291,8 @@ pub const BASE_PREFIX_RELEASE: &str = "release:";
 /// Start of a base that names a branch (`--base branch:main`, ADR 0263).
 pub const BASE_PREFIX_BRANCH: &str = "branch:";
 /// Placeholder shown for the base of a comparison.
+/// The value of `scan --base`: a state of the clone that can be scanned (ADR 0305).
+pub const VALUE_SCAN_BASE: &str = "tag:NAME|commit:HASH|branch:NAME";
 pub const VALUE_BASE: &str = "SNAPSHOT|tag:NAME|commit:HASH|branch:NAME";
 /// Placeholder shown for the id of a scan.
 pub const VALUE_SNAPSHOT: &str = "SNAPSHOT";

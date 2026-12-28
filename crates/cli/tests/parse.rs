@@ -30,6 +30,7 @@ fn scan_takes_a_source_a_branch_and_the_json_switch() {
     assert_eq!(
         parsed.action,
         Action::Scan(ScanArgs {
+            base: None,
             source: "repo".to_owned(),
             branch: Some("dev".to_owned()),
             json: true,
@@ -514,4 +515,17 @@ fn mcp_functions_has_one_verb_that_reads_and_takes_a_project_and_json() {
             ErrorCode::CliArgumentsInvalid
         );
     }
+}
+
+#[test]
+fn scan_takes_a_base_to_scan_apart_and_refuses_it_with_watch() {
+    let parsed = invocation(&["codeskimr", "scan", "repo", "--base", "tag:v1.0"]);
+    let Action::Scan(args) = parsed.action else {
+        panic!("scan expected");
+    };
+    assert_eq!(
+        args.base,
+        Some(Box::new(codeskimr_cli::BaseArg::Tag("v1.0".to_owned())))
+    );
+    assert!(run(&["codeskimr", "scan", "repo", "--base", "tag:v1", "--watch"]).is_err());
 }

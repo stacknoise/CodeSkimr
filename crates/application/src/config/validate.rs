@@ -63,11 +63,17 @@ pub(super) fn validate(config: &Config) -> Result<(), ConfigError> {
     check_ui(&config.ui)?;
     check_graph(&config.graph)?;
     positive(keys::EXPORT_MAX_REFERENCES, config.export.max_references)?;
-    positive(keys::COMPARE_MAX_SYMBOLS, config.compare.max_symbols)?;
-    positive(keys::COMPARE_MAX_USAGES, config.compare.max_usages)?;
-    check_compare_lines(config.compare.max_lines)?;
-    check_explain(&config.explain)?;
-    check_metric_thresholds(&config.compare)
+    check_compare(&config.compare)?;
+    check_explain(&config.explain)
+}
+
+/// Every limit of the comparison.
+fn check_compare(compare: &Compare) -> Result<(), ConfigError> {
+    positive(keys::COMPARE_MAX_SYMBOLS, compare.max_symbols)?;
+    positive(keys::COMPARE_MAX_USAGES, compare.max_usages)?;
+    check_compare_lines(compare.max_lines)?;
+    check_metric_thresholds(compare)?;
+    check_base_scan_limits(compare)
 }
 
 /// The limits of the explanation of code must be positive.
@@ -143,6 +149,23 @@ fn check_graph(graph: &Graph) -> Result<(), ConfigError> {
 fn check_metric_thresholds(compare: &Compare) -> Result<(), ConfigError> {
     positive(keys::COMPARE_RISK_MANY_CALLERS, compare.risk_many_callers)?;
     positive(
+        keys::COMPARE_RISK_SOFT_FOR_MEDIUM,
+        compare.risk_soft_for_medium,
+    )?;
+    positive(keys::COMPARE_METRIC_MIN_CC, compare.metric_min_cc)?;
+    positive(keys::COMPARE_METRIC_MIN_MI, compare.metric_min_mi)?;
+    positive(keys::COMPARE_METRIC_MIN_CE, compare.metric_min_ce)?;
+    positive(
+        keys::COMPARE_METRIC_MIN_INSTABILITY,
+        compare.metric_min_instability,
+    )?;
+    positive(keys::COMPARE_METRIC_LOC_GROWTH, compare.metric_loc_growth)
+}
+
+/// The limits of a base scan (ADR 0305) must be positive: zero would refuse every scan, or for
+/// the number of kept base scans delete the one that was just made.
+fn check_base_scan_limits(compare: &Compare) -> Result<(), ConfigError> {
+    positive(
         keys::COMPARE_BASE_SCAN_MAX_FILES,
         compare.base_scan_max_files,
     )?;
@@ -175,19 +198,7 @@ fn check_metric_thresholds(compare: &Compare) -> Result<(), ConfigError> {
     positive(
         keys::COMPARE_BASE_SNAPSHOTS_KEPT,
         compare.base_snapshots_kept,
-    )?;
-    positive(
-        keys::COMPARE_RISK_SOFT_FOR_MEDIUM,
-        compare.risk_soft_for_medium,
-    )?;
-    positive(keys::COMPARE_METRIC_MIN_CC, compare.metric_min_cc)?;
-    positive(keys::COMPARE_METRIC_MIN_MI, compare.metric_min_mi)?;
-    positive(keys::COMPARE_METRIC_MIN_CE, compare.metric_min_ce)?;
-    positive(
-        keys::COMPARE_METRIC_MIN_INSTABILITY,
-        compare.metric_min_instability,
-    )?;
-    positive(keys::COMPARE_METRIC_LOC_GROWTH, compare.metric_loc_growth)
+    )
 }
 
 fn check_conventions(conventions: &Conventions) -> Result<(), ConfigError> {

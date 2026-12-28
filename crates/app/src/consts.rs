@@ -44,6 +44,12 @@ pub const TOKEN_LOCK_FILE: &str = "token.lock";
 pub const SCAN_LOCK_DIR: &str = "scan-locks";
 /// The ending of a scan lock file, after the number of the project.
 pub const SCAN_LOCK_SUFFIX: &str = ".lock";
+/// The folder inside the data folder that holds the work folders of base scans (ADR 0305).
+pub const BASE_WORK_DIR: &str = "base-work";
+/// The ending of the lock file beside a work folder of a base scan.
+pub const BASE_WORK_LOCK_SUFFIX: &str = ".lock";
+/// Milliseconds in a second, for the time limit of a base scan.
+pub const MILLIS_PER_SECOND: u64 = 1_000;
 /// The folder of the Git clones inside the data folder.
 pub const GIT_CACHE_DIR: &str = "git";
 /// The folder inside the data folder that holds the project files of Git projects (ADR 0255),

@@ -10,21 +10,22 @@ use codeskimr_codes::i18n::{
     CLI_ABOUT, CLI_ARG_AUTOSTART, CLI_ARG_BRANCH, CLI_ARG_CHECK_FORMAT, CLI_ARG_CHECK_MARKDOWN,
     CLI_ARG_CONFIG, CLI_ARG_CONSOLE, CLI_ARG_DATA_DIR, CLI_ARG_EXPORT_PROJECT, CLI_ARG_HTML,
     CLI_ARG_INCLUDE_KNOWN, CLI_ARG_JSON, CLI_ARG_LANGUAGES, CLI_ARG_NO_BROWSER, CLI_ARG_PATHS,
-    CLI_ARG_PRINT_URL, CLI_ARG_PROJECT, CLI_ARG_SCAN_CREDENTIAL, CLI_ARG_SCAN_NAME, CLI_ARG_SET,
-    CLI_ARG_SOURCE, CLI_ARG_STRICT, CLI_ARG_TOOLS, CLI_ARG_UPDATE_BASELINE, CLI_ARG_WATCH,
-    CLI_CMD_CHECK, CLI_CMD_EXPORT, CLI_CMD_MCP, CLI_CMD_OPEN, CLI_CMD_SCAN, CLI_CMD_SERVE,
+    CLI_ARG_PRINT_URL, CLI_ARG_PROJECT, CLI_ARG_SCAN_BASE, CLI_ARG_SCAN_CREDENTIAL,
+    CLI_ARG_SCAN_NAME, CLI_ARG_SET, CLI_ARG_SOURCE, CLI_ARG_STRICT, CLI_ARG_TOOLS,
+    CLI_ARG_UPDATE_BASELINE, CLI_ARG_WATCH, CLI_CMD_CHECK, CLI_CMD_EXPORT, CLI_CMD_MCP,
+    CLI_CMD_OPEN, CLI_CMD_SCAN, CLI_CMD_SERVE,
 };
 use codeskimr_i18n::Messages;
 
 use crate::agent_setup;
 use crate::args::{
-    Action, CheckArgs, CheckFormat, ExportArgs, GlobalOptions, Invocation, McpArgs, OpenArgs,
-    Parsed, ScanArgs, ServeArgs, StartArgs,
+    Action, BaseArg, CheckArgs, CheckFormat, ExportArgs, GlobalOptions, Invocation, McpArgs,
+    OpenArgs, Parsed, ScanArgs, ServeArgs, StartArgs,
 };
 use crate::codes;
 use crate::consent;
 use crate::consts::{
-    ARG_AUTOSTART, ARG_BRANCH, ARG_CONFIG, ARG_CONSOLE, ARG_CREDENTIAL, ARG_DATA_DIR,
+    ARG_AUTOSTART, ARG_BASE, ARG_BRANCH, ARG_CONFIG, ARG_CONSOLE, ARG_CREDENTIAL, ARG_DATA_DIR,
     ARG_EXPORT_PROJECT, ARG_FORMAT, ARG_HTML, ARG_INCLUDE_KNOWN, ARG_JSON, ARG_LANGUAGES,
     ARG_MARKDOWN, ARG_NAME, ARG_NO_BROWSER, ARG_PATHS, ARG_PRINT_URL, ARG_PROJECT, ARG_SET,
     ARG_SOURCE, ARG_STRICT, ARG_TOOLS, ARG_UPDATE_BASELINE, ARG_WATCH, BINARY_NAME, CHECK_FORMATS,
@@ -33,7 +34,7 @@ use crate::consts::{
     COMMAND_MCP_FUNCTIONS, COMMAND_MCP_STATS, COMMAND_OPEN, COMMAND_SCAN, COMMAND_SCOPE,
     COMMAND_SERVE, FORMAT_JSON, FORMAT_MARKDOWN, FORMAT_SARIF, OVERRIDE_SEPARATOR, TOOLS_CORE,
     VALUE_BRANCH, VALUE_DIR, VALUE_EXPORT_PROJECT, VALUE_FILE, VALUE_FORMAT, VALUE_ID, VALUE_NAME,
-    VALUE_OVERRIDE, VALUE_PATH, VALUE_SOURCE, VERSION,
+    VALUE_OVERRIDE, VALUE_PATH, VALUE_SCAN_BASE, VALUE_SOURCE, VERSION,
 };
 use crate::credential;
 use crate::error::CliError;
@@ -135,7 +136,7 @@ fn open_command(messages: &Messages, language: &str) -> Result<Command, CliError
 
 fn scan_command(messages: &Messages, language: &str) -> Result<Command, CliError> {
     let say = |key: &str| text(messages, language, key);
-    Ok(Command::new(COMMAND_SCAN)
+    let command = Command::new(COMMAND_SCAN)
         .about(say(CLI_CMD_SCAN)?)
         .arg(
             Arg::new(ARG_SOURCE)
@@ -160,7 +161,16 @@ fn scan_command(messages: &Messages, language: &str) -> Result<Command, CliError
                 .long(ARG_WATCH)
                 .action(ArgAction::SetTrue)
                 .help(say(CLI_ARG_WATCH)?),
-        )
+        );
+    scan_source_args(command, &say)
+}
+
+/// The arguments of `scan` that say what is scanned and under which name.
+fn scan_source_args(
+    command: Command,
+    say: &dyn Fn(&str) -> Result<String, CliError>,
+) -> Result<Command, CliError> {
+    Ok(command
         .arg(
             Arg::new(ARG_CREDENTIAL)
                 .long(ARG_CREDENTIAL)
@@ -172,6 +182,14 @@ fn scan_command(messages: &Messages, language: &str) -> Result<Command, CliError
                 .long(ARG_NAME)
                 .value_name(VALUE_NAME)
                 .help(say(CLI_ARG_SCAN_NAME)?),
+        )
+        .arg(
+            Arg::new(ARG_BASE)
+                .long(ARG_BASE)
+                .value_name(VALUE_SCAN_BASE)
+                .value_parser(BaseArg::parse)
+                .conflicts_with(ARG_WATCH)
+                .help(say(CLI_ARG_SCAN_BASE)?),
         ))
 }
 
@@ -341,6 +359,7 @@ fn scan_args(scan: &ArgMatches) -> ScanArgs {
         watch: scan.get_flag(ARG_WATCH),
         credential: scan.get_one::<String>(ARG_CREDENTIAL).cloned(),
         name: scan.get_one::<String>(ARG_NAME).cloned(),
+        base: scan.get_one::<BaseArg>(ARG_BASE).cloned().map(Box::new),
     }
 }
 

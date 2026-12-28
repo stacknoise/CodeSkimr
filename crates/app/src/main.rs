@@ -20,6 +20,7 @@ mod architecture_service;
 mod architecture_ui_tests;
 mod autostart;
 mod background_jobs;
+mod base_work_dir;
 #[cfg(test)]
 mod bridge_demo_tests;
 mod bridge_hits;

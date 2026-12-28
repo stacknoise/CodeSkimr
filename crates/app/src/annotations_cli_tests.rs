@@ -34,6 +34,7 @@ pub(crate) struct Scanned {
 /// Opens the folder as a project of the data folder and scans it fully.
 pub(crate) fn scan_folder(folder: &std::path::Path, data: &Locations) -> (Session, GlobalOptions) {
     let args = ScanArgs {
+        base: None,
         source: folder.to_string_lossy().into_owned(),
         branch: None,
         credential: None,

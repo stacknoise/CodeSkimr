@@ -755,6 +755,7 @@ export const I18N_KEYS = {
   CLI_ARG_PROVIDER: "cli-arg-provider",
   CLI_ARG_CLIENT_ID: "cli-arg-client-id",
   CLI_ARG_HOST: "cli-arg-host",
+  CLI_ARG_SCAN_BASE: "cli-arg-scan-base",
   CLI_ARG_SCAN_NAME: "cli-arg-scan-name",
   CLI_ARG_SCAN_CREDENTIAL: "cli-arg-scan-credential",
   CLI_CREDENTIAL_STORED: "cli-credential-stored",
