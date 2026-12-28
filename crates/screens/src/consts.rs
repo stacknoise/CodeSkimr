@@ -95,6 +95,13 @@ pub const GIT_HOTSPOT_MONTHS: u32 = 3;
 pub const GIT_HOTSPOT_MONTHS_MAX: u32 = 60;
 /// The fewest commits that make a file often changed, however short the period.
 pub const GIT_HOTSPOT_COMMITS_MIN: u32 = 3;
+/// Id of the command that lists the rings among the modules that only exist over uncertain
+/// references.
+pub const GRAPH_POSSIBLE_CYCLES: &str = "graph.possible_cycles";
+/// Title key of `graph.possible_cycles`.
+pub const GRAPH_POSSIBLE_CYCLES_TITLE: &str = i18n::COMMAND_GRAPH_POSSIBLE_CYCLES_TITLE;
+/// Description key of `graph.possible_cycles`.
+pub const GRAPH_POSSIBLE_CYCLES_DESCRIPTION: &str = i18n::COMMAND_GRAPH_POSSIBLE_CYCLES_DESCRIPTION;
 /// Id of the command that lists what the rules would find over the uncertain references.
 pub const RULES_POSSIBLE: &str = "rules.possible";
 /// Title key of `rules.possible`.

@@ -75,6 +75,7 @@ The panel at the right has a table and three lists:
 
 - **Table.** For every module: the **layer** it belongs to (`–` for none), how many places in other modules use it (`in`), how many places in it use other modules (`out`), its **stability** `out / (in + out)` and its number of types. The unit is places in the code, not distinct modules or types.
 - **Cycles.** Modules that depend on each other in a ring. Each cycle names the dependencies to take away to end it, the one with the fewest places first; this is a suggestion by the number of places to change, not a statement about which direction is right.
+- **Possible cycles.** Under the cycles, a dashed box lists rings that only exist if probable references count, marked "not counted", with the dependencies that only probable references show. They change no number and no rule. The switch "show possible cycles" in the menu Display hides the box.
 - **Against the layering** and **Stands out.** Dependencies between modules that the layers do not allow, and modules that many places use and that depend on a clearly less stable module.
 
 A stability of 0 means many depend on the module and it depends on little, so it should change rarely; 1 means the opposite. A module without any dependency has none.

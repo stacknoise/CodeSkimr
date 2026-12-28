@@ -11,6 +11,7 @@ use codeskimr_application::registry::Registry;
 use codeskimr_screens::git_history_blame::{BlameState, GitBlamePorts};
 use codeskimr_screens::git_history_import::GitImportPorts;
 use codeskimr_screens::git_history_knowledge::GitKnowledgePorts;
+use codeskimr_screens::graph_possible_cycles::PossibleCyclesPorts;
 use codeskimr_screens::rules_possible::RulesPossiblePorts;
 use codeskimr_storage::SqliteStore;
 
@@ -37,17 +38,7 @@ pub(crate) fn register(
         store.clone(),
         ProjectRoots::new(locations),
     ));
-    codeskimr_screens::register_rules_possible(
-        registry,
-        Arc::new(RulesPossiblePorts {
-            projects: store.clone(),
-            index: store.clone(),
-            checks: Arc::new(StoredRules::new(
-                store.clone(),
-                ProjectRoots::new(locations),
-            )),
-        }),
-    )?;
+    register_possible(registry, (store, locations))?;
     let state = Arc::new(BlameState::default());
     codeskimr_screens::register_git_blame(
         registry,
@@ -60,6 +51,32 @@ pub(crate) fn register(
         }),
     )?;
     register_reading(registry, (store, activity), (reader, state))
+}
+
+/// Registers the two lists of what is only possible: the violations of the rules (issue 1889)
+/// and the cycles among the modules (issue 1856).
+fn register_possible(
+    registry: &mut Registry,
+    (store, locations): (&Arc<SqliteStore>, &Locations),
+) -> Result<(), CodedError> {
+    codeskimr_screens::register_graph_possible_cycles(
+        registry,
+        Arc::new(PossibleCyclesPorts {
+            projects: store.clone(),
+            index: store.clone(),
+        }),
+    )?;
+    codeskimr_screens::register_rules_possible(
+        registry,
+        Arc::new(RulesPossiblePorts {
+            projects: store.clone(),
+            index: store.clone(),
+            checks: Arc::new(StoredRules::new(
+                store.clone(),
+                ProjectRoots::new(locations),
+            )),
+        }),
+    )
 }
 
 /// Registers the two commands that read the history into the database and the blame sums.
