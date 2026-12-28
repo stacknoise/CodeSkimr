@@ -37,7 +37,18 @@ A rule needs at least 90 % on its `certain` places; below that, or without any `
 
 ## Recall
 
-Not measured yet. The set of known places per pattern (ADR 0152, "Accuracy is measured") has to be written by hand by the author of the rule and checked by the reviewer; this package brings the measurement of the precision and the list above. The set for the recall is an open follow-up.
+Measured on 2026-12-28 on two public teaching corpora whose examples are assigned to a pattern by hand (the folder or file carries the name of the pattern): iluwatar/java-design-patterns (Java, one folder per example) and faif/python-patterns (Python, one file per example). A pattern counts as found if the rule delivers at least one place (any role) in its own example; the roles were not compared one by one. Every delivered place is `probable`; no `certain` place occurs in either project. `codeskimr patterns`, level 2 off, main of 2026-12-28.
+
+| Corpus | Patterns with a rule and an example | Own example found | Recall |
+|---|---|---|---|
+| java-design-patterns | 17 | 10 | 59 % |
+| python-patterns | 13 | 3 (state, decorator, observer through its publish-subscribe example) | 23 % |
+
+- Java found: abstract factory, adapter, builder, facade, iterator, observer, proxy, singleton, state, strategy. Not found: command (the example works with lambdas; the four places go to the front controller example, whose structure is right), composite, decorator, factory method, prototype, repository, template method.
+- Python not found: abstract factory, adapter, builder, command, composite, facade, iterator, prototype, strategy. The builder example is reported as a factory method and the composite example as a decorator.
+- Places in examples of other patterns are many for strategy (56), factory method (75), repository (27) and decorator (18) in the Java corpus; they are the structure of the pattern without its intent (the `probable` level).
+- The rules for state, command and adapter (#1688) deliver no place on click and detailed-energy-card, and on gson only `probable` adapter places that follow the name `Adapter` of the library.
+- Not done: a hand-written list per role for CodeSkimr itself, click, detailed-energy-card and gson (ADR 0152). The container does not scan CodeSkimr, and the other three give no place for the three rules above. The recall of the `proxy` rule on TypeScript and Rust (a proxy that only holds its own interface falls under decorator) is not measured because no public example is at hand.
 
 ## Time
 
