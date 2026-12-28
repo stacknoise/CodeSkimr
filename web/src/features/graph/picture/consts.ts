@@ -65,6 +65,8 @@ export const GEOMETRY = {
   skipLanes: 3,
   pillWidth: 44,
   pillHeight: 22,
+  /** The air between two numbers that were moved apart. */
+  pillGap: 4,
   looseGap: 48,
   looseWidth: 220,
   looseCellHeight: 64,
@@ -114,3 +116,8 @@ export const NO_ROW = -1;
 
 /** How many stretches a line is cut into to see whether it runs through a box. */
 export const SAMPLES = 24;
+
+/** The steps (in sizes of a number) by which a number slides along its line to get free, nearest first. */
+export const PILL_SLIDES = [0, 1, -1, 2, -2, 3, -3, 4, -4] as const;
+/** How far off a line a point may be and still stand on it. */
+export const ON_LINE = 1;
