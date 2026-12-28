@@ -440,8 +440,25 @@ fn answer(
         risk: Vec::new(),
         new_finding_checked: judging.findings.is_some(),
     };
+    keep_listed_origins(&mut answer);
     answer.risk = risk::rank(&answer, judging);
     answer
+}
+
+/// Leaves in `in_between` only the symbols that stand in the listed rows: the surfaces need the
+/// origin of a row they show, and a long range of snapshots would otherwise name every symbol of
+/// the whole comparison.
+fn keep_listed_origins(answer: &mut ScanComparison) {
+    let listed: HashSet<&str> = answer
+        .added
+        .items
+        .iter()
+        .chain(answer.changed.items.iter().map(|matched| &matched.target))
+        .map(|fact| fact.qualified_name.as_str())
+        .collect();
+    answer
+        .in_between
+        .retain(|name, _| listed.contains(name.as_str()));
 }
 
 /// No stored findings are available: no symbol has a new finding, and the answer says that the

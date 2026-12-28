@@ -161,13 +161,21 @@ pub trait EditorKeyStore: Send + Sync {
     fn save_pairing_state(&self, state: &PairingState) -> Result<(), CodedError>;
 }
 
-/// A pairing code that was just made, and how long it is valid.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// A pairing code that was just made, and how long it is valid. The code is wiped from memory
+/// when this is dropped, and the `Debug` text does not show it.
+#[derive(Clone, PartialEq, Eq)]
 pub struct StartedPairing {
     /// The code to type in the editor.
-    pub code: String,
+    pub code: zeroize::Zeroizing<String>,
     /// Seconds the code is valid.
     pub expires_in_seconds: i64,
+}
+
+impl std::fmt::Debug for StartedPairing {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct(stringify!(StartedPairing))
+            .finish_non_exhaustive()
+    }
 }
 
 /// The desk that makes pairing codes (adapter: `codeskimr_server`).

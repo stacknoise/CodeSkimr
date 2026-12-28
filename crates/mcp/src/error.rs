@@ -8,8 +8,8 @@ use codeskimr_codes::{Coded, ErrorCode, ErrorDetail};
 use serde::Serialize;
 
 use crate::consts::{
-    CANDIDATE_SEPARATOR, ID_SEPARATOR, PARAM_CANDIDATES, PARAM_DETAIL, PARAM_PROJECT, PARAM_REASON,
-    PARAM_SETTING, PARAM_SYMBOL,
+    CANDIDATE_SEPARATOR, ID_SEPARATOR, NOT_INDEXED_ENDINGS, PARAM_CANDIDATES, PARAM_DETAIL,
+    PARAM_NOT_INDEXED, PARAM_PROJECT, PARAM_REASON, PARAM_SETTING, PARAM_SYMBOL,
 };
 
 /// Why a tool call failed. Each variant has exactly one registered code.
@@ -100,6 +100,13 @@ impl CodeReport {
 }
 
 impl CodeReport {
+    /// The report with one more parameter.
+    #[must_use]
+    pub fn with_param(mut self, name: &'static str, value: String) -> Self {
+        self.params.insert(name, value);
+        self
+    }
+
     /// The report with the details of an error (ADR 0296) as parameters. A detail never
     /// replaces a parameter that is set already.
     #[must_use]
@@ -135,18 +142,29 @@ impl McpError {
             Self::ProjectNotRegistered(project) | Self::ProjectNotScanned(project) => {
                 CodeReport::new(code, [(PARAM_PROJECT, project.to_string())])
             }
-            Self::SymbolNotFound { symbol, candidates } if candidates.is_empty() => {
-                CodeReport::new(code, [(PARAM_SYMBOL, symbol.clone())])
+            Self::SymbolNotFound { symbol, candidates } => {
+                let mut report = CodeReport::new(code, [(PARAM_SYMBOL, symbol.clone())]);
+                if !candidates.is_empty() {
+                    report =
+                        report.with_param(PARAM_CANDIDATES, candidates.join(CANDIDATE_SEPARATOR));
+                }
+                match not_indexed_ending(symbol) {
+                    Some(ending) => report.with_param(PARAM_NOT_INDEXED, ending.to_owned()),
+                    None => report,
+                }
             }
-            Self::SymbolNotFound { symbol, candidates } => CodeReport::new(
-                code,
-                [
-                    (PARAM_SYMBOL, symbol.clone()),
-                    (PARAM_CANDIDATES, candidates.join(CANDIDATE_SEPARATOR)),
-                ],
-            ),
             Self::SwitchedOff => CodeReport::new(code, []),
             Self::Port(error) => CodeReport::new(code, []).with_details(error.details()),
         }
     }
+}
+
+/// The ending of the style sheet that `symbol` is named like, if it is one: such files are not
+/// indexed, so no symbol can have that name.
+fn not_indexed_ending(symbol: &str) -> Option<&'static str> {
+    let lower = symbol.to_lowercase();
+    NOT_INDEXED_ENDINGS
+        .into_iter()
+        .find(|ending| lower.ends_with(ending))
+        .and_then(|ending| ending.get(1..))
 }

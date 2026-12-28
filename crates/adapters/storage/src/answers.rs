@@ -227,26 +227,52 @@ fn impacted(found: &Placed, reached: &Reached) -> ImpactedSymbol {
     }
 }
 
-/// The symbols a change reaches: how many there are, the first `limit` of them, and how many of
-/// them the walk did not go on from (ADR 0300).
+/// What a change reaches (see [`impact`]).
+pub(crate) struct Reach {
+    /// How many symbols are reached.
+    pub(crate) total: usize,
+    /// The first `limit` of them.
+    pub(crate) symbols: Vec<ImpactedSymbol>,
+    /// The qualified names of all of them, nearest first.
+    pub(crate) names: Vec<QualifiedName>,
+    /// How many of them the walk did not go on from.
+    pub(crate) probable_end: usize,
+}
+
+/// The symbols a change reaches: how many there are, the first `limit` of them, the names of all
+/// of them, and how many of them the walk did not go on from (ADR 0300).
 pub(crate) fn impact(
     conn: &Connection,
     snapshot: i64,
     (index, query): (&ReverseIndex, &UsageQuery),
     limit: usize,
-) -> StorageResult<(usize, Vec<ImpactedSymbol>, usize)> {
+) -> StorageResult<Reach> {
     let Impact {
         reached,
         probable_end,
     } = index.reached_sure(query);
-    let shown = reached.get(..limit.min(reached.len())).unwrap_or_default();
-    let ids: HashSet<u64> = shown.iter().map(|found| found.symbol.get()).collect();
+    let ids: HashSet<u64> = reached.iter().map(|found| found.symbol.get()).collect();
     let places = places_of(conn, snapshot, &ids)?;
+    let shown = reached.get(..limit.min(reached.len())).unwrap_or_default();
     let symbols = shown
         .iter()
         .map(|found| Ok(impacted(dangling(&places, found.symbol.get())?, found)))
         .collect::<StorageResult<Vec<_>>>()?;
-    Ok((reached.len(), symbols, probable_end))
+    let names = reached
+        .iter()
+        .map(|found| {
+            Ok(dangling(&places, found.symbol.get())?
+                .label
+                .qualified_name
+                .clone())
+        })
+        .collect::<StorageResult<Vec<_>>>()?;
+    Ok(Reach {
+        total: reached.len(),
+        symbols,
+        names,
+        probable_end,
+    })
 }
 
 /// A symbol with what the namespace graph and the type focus read of it.

@@ -710,7 +710,6 @@
       "kind": "method",
       "name": "Demo.Svc.Load",
       "parent": "Demo.Svc",
-      "return_type": "T",
       "signature": "public static T Load<T>()",
       "span": "19:4-19:41",
       "static": true,

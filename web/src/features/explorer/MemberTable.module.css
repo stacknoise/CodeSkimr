@@ -110,6 +110,14 @@ table {
     color: var(--ink-2);
     font: 12px var(--font-mono);
 }
+.author {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ink-2);
+    font-size: 12px;
+}
 .access {
     color: var(--muted);
     font-size: 12px;

@@ -18,6 +18,7 @@ fn kind_type(id: u64, name: &str, kind: SymbolKind) -> TypeFacts {
         bases: Vec::new(),
         held: Vec::new(),
         kept: Vec::new(),
+        declared: Vec::new(),
         members: Vec::new(),
     }
 }

@@ -33,6 +33,7 @@ function serveTickets(link: string, enabled = true, without = 4) {
             commits: 3,
             last: NOW_SECONDS,
             files: 5,
+            symbols: 7,
             authors: 2,
             title: "feat: <i>shop</i> one",
           },
@@ -41,6 +42,7 @@ function serveTickets(link: string, enabled = true, without = 4) {
             commits: 1,
             last: NOW_SECONDS - OLD_DAYS * DAY_SECONDS,
             files: 1,
+            symbols: null,
             authors: 1,
             title: "fix two",
           },
@@ -165,6 +167,16 @@ describe("the ticket screen", () => {
     expect(screen.getByRole("columnheader", { name: /Files/ })).toBeTruthy();
   });
 
+  it("shows the number of symbols of a ticket and a dash where the server counted none", async () => {
+    serveTickets("");
+    render(() => <TicketsScreen />);
+    await screen.findByText("SHOP-1");
+    expect(screen.getByRole("columnheader", { name: /Symbols/ })).toBeTruthy();
+    const rows = screen.getAllByRole("row").map((row) => row.textContent ?? "");
+    expect(rows.find((text) => text.includes("SHOP-1"))).toContain("7");
+    expect(rows.find((text) => text.includes("fix two"))).toContain("–");
+  });
+
   it("shows a dash where the project shows no author", async () => {
     serve({
       "git_history.get": () => answer({ ticket_link: "" }),
@@ -173,7 +185,15 @@ describe("the ticket screen", () => {
           enabled: true,
           patterns: [],
           tickets: [
-            { ticket: "#2", commits: 1, last: NOW_SECONDS, files: 1, authors: null, title: "t" },
+            {
+              ticket: "#2",
+              commits: 1,
+              last: NOW_SECONDS,
+              files: 1,
+              symbols: 3,
+              authors: null,
+              title: "t",
+            },
           ],
         }),
     });
@@ -211,7 +231,15 @@ describe("the ticket screen", () => {
           without_ticket: 0,
           patterns: [],
           tickets: [
-            { ticket: "#2", commits: 1, last: NOW_SECONDS, files: 1, authors: 1, title: "t" },
+            {
+              ticket: "#2",
+              commits: 1,
+              last: NOW_SECONDS,
+              files: 1,
+              symbols: null,
+              authors: 1,
+              title: "t",
+            },
           ],
         }),
     });

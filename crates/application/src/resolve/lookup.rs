@@ -142,7 +142,35 @@ impl<'a> Context<'a> {
             found
                 .symbols
                 .retain(|symbol| self.may_mean(occurrence.file, symbol.file));
+            if self.has_reached_members(occurrence.file) {
+                let reached: Vec<&Symbol> = found
+                    .symbols
+                    .iter()
+                    .copied()
+                    .filter(|symbol| self.reaches(occurrence.file, symbol))
+                    .collect();
+                if !reached.is_empty() {
+                    found.symbols = reached;
+                }
+            }
         }
+    }
+
+    fn reaches(&self, file: FileId, symbol: &Symbol) -> bool {
+        if symbol.file == file {
+            return true;
+        }
+        let Some(names) = self.imports.get(&file) else {
+            return false;
+        };
+        let mut at = symbol.parent;
+        while let Some(parent) = at.and_then(|id| self.table.get(id)) {
+            if names.contains(parent.qualified_name.as_str()) {
+                return true;
+            }
+            at = parent.parent;
+        }
+        false
     }
 
     /// A type use that the pack marked as the enclosing object itself (`Self` in Rust) names the

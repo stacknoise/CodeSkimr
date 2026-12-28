@@ -252,6 +252,21 @@ fn impact_groups_by_layer_and_marks_public_interfaces() {
 }
 
 #[test]
+fn the_layers_of_an_impact_count_every_reached_symbol_not_only_the_page() {
+    let answer = tools()
+        .impact_of_change(&owner(), &impact("1", Some(1)))
+        .unwrap();
+    assert_eq!(list(&answer, "symbols").len(), 1);
+    assert_eq!(
+        answer["layers"],
+        serde_json::json!([
+            {"layer": "Application", "count": 2},
+            {"layer": "Domain", "count": 1}
+        ])
+    );
+}
+
+#[test]
 fn impact_of_an_unknown_symbol_is_an_error() {
     let error = tools()
         .impact_of_change(&owner(), &impact("999", None))

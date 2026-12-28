@@ -236,6 +236,12 @@ pub trait FileAnalyzer: Send + Sync {
         false
     }
 
+    /// Whether a member of a receiver of unknown type is looked for among the symbols that its file
+    /// reaches first (`member_lookup` of the pack, ADR 0309). The default says no.
+    fn members_by_reach(&self, _language: &LanguageId) -> bool {
+        false
+    }
+
     /// Whether the pack of `language` reads the packages of a workspace from manifests (`Cargo.toml`).
     /// Without a manifest in the scan, an import of such a language then names a package that the
     /// scan does not know, not a library. The default says no.
@@ -275,6 +281,10 @@ pub struct WorkspaceCrate {
     pub root_file: RelativePath,
     /// The names of the packages of the workspace that this package lists as dependencies.
     pub uses: Vec<String>,
+    /// The dependencies that this package renamed in its manifest, as (written name, real name):
+    /// `foo = { package = "bar" }` is written `foo` and is the package `bar`. Imports of a written
+    /// name whose real name is a package of the workspace are no library either (issue #2139).
+    pub aliases: Vec<(String, String)>,
 }
 
 /// Which files a name written in one file may reach (blueprint 9.2, step 5).
@@ -292,6 +302,8 @@ pub struct Reach {
     /// Files of a language whose top-level names are visible from every file (ADR 0178): a name
     /// that only one top-level declaration of the project bears is no last resort there.
     pub global_files: HashSet<FileId>,
+    /// Files of a language whose members of unknown receivers go by reach first (ADR 0309).
+    pub reached_member_files: HashSet<FileId>,
     /// The package (workspace crate) of each file, by index into `units`.
     pub package_of: HashMap<FileId, usize>,
     /// For each package the packages whose symbols its files may use: itself, its dependencies and

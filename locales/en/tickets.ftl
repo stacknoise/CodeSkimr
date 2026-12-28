@@ -6,6 +6,7 @@ tickets-failed = The tickets could not be read.
 tickets-col-ticket = Ticket
 tickets-col-commits = Commits
 tickets-col-files = Files
+tickets-col-symbols = Symbols
 tickets-col-authors = Authors
 tickets-authors = { $count ->
     [one] 1 person

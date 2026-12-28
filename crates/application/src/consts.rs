@@ -617,11 +617,12 @@ pub const INSTRUCTION_COUNT_MAX: u32 = 500;
 pub const INSTRUCTION_AGENT_DOCUMENTS: u32 = 250;
 /// Most documents of one agent name: ten names fill the share of all agents.
 pub const INSTRUCTION_AGENT_DOCUMENTS_PER_AUTHOR: u32 = 25;
-/// Most open proposals of one author name in a project.
-pub const INSTRUCTION_PROPOSALS_PER_AUTHOR: u32 = 5;
-/// Most open proposals of all authors together in a project: ten authors that use their full
+/// Most open proposals of one author name in a project: an agent that files its rules by topic
+/// needs room for one proposal per topic (issue 2128).
+pub const INSTRUCTION_PROPOSALS_PER_AUTHOR: u32 = 20;
+/// Most open proposals of all authors together in a project: five authors that use their full
 /// share. The author name is free text, so this is the limit that holds against invented names.
-pub const INSTRUCTION_PROPOSALS_PER_PROJECT: u32 = 50;
+pub const INSTRUCTION_PROPOSALS_PER_PROJECT: u32 = 100;
 /// Most writes of one author name in a minute.
 pub const INSTRUCTION_WRITES_PER_MINUTE: u32 = 10;
 /// Most writes of all agents together in a minute; the limit that holds against invented names.
@@ -676,6 +677,12 @@ pub const TYPE_KINDS: [codeskimr_domain::SymbolKind; 5] = [
     codeskimr_domain::SymbolKind::Struct,
     codeskimr_domain::SymbolKind::Record,
 ];
+
+/// The languages in which the type in front of the name of a field counts as kept by a type (issue
+/// #2446). Java only: its classes often get the constructor from a generator or the field from an
+/// injection, so no constructor parameter shows what they keep; in C# a constructor is written, the
+/// parameter already counts, and the field adds mainly chains of responsibility.
+pub const DECLARED_FIELD_LANGUAGES: [&str; 1] = ["java"];
 
 /// The kinds of symbol that are members of a type for the rules.
 pub const MEMBER_KINDS: [codeskimr_domain::SymbolKind; 5] = [
@@ -824,6 +831,25 @@ pub const HOTSPOT_TREND_SAME: &str = "same";
 /// Between the name of a main project and the name of its sub project; no project name has it.
 pub const SUB_PROJECT_NAME_SEPARATOR: char = '/';
 
+/// Longest sub path in characters; below the 260 of older Windows so that the main folder fits in front.
+pub const SUB_PATH_MAX_LEN: usize = 240;
+/// A part of a sub path may not start with it, since a tool would read the part as an option.
+pub const SUB_PATH_OPTION_MARK: char = '-';
+/// The folder of Git itself; never a sub path, in any spelling.
+pub const GIT_DIR_NAME: &str = ".git";
+/// The short name that Windows gives to the folder of Git on some volumes.
+pub const GIT_DIR_SHORT_NAME: &str = "git~1";
+/// Windows ignores these at the end of a part, so `.git.` and `.git ` are the folder of Git.
+pub const WINDOWS_PART_TRAILING: &[char] = &['.', ' '];
+/// Names that Windows reserves for devices, with or without an extension.
+pub const WINDOWS_RESERVED_NAMES: &[&str] = &["con", "prn", "aux", "nul", "conin$", "conout$"];
+/// Names that Windows reserves for devices when a number follows.
+pub const WINDOWS_NUMBERED_RESERVED: &[&str] = &["com", "lpt"];
+/// The numbers that follow a numbered device name.
+pub const WINDOWS_DEVICE_NUMBERS: &str = "123456789\u{b9}\u{b2}\u{b3}";
+/// The extension of a name starts at this mark; a device name is reserved with an extension too.
+pub const EXTENSION_MARK: char = '.';
+
 /// The length of the digest of an editor key in bytes (BLAKE3).
 pub const EDITOR_KEY_DIGEST_LEN: usize = 32;
 /// Label of the editor kind Visual Studio Code in the pairing request and in the catalog (ADR 0261).
@@ -910,3 +936,12 @@ pub const VERSION_CORE_SEPARATOR: char = '.';
 pub const VERSION_PRE_RELEASE_SEPARATOR: char = '-';
 /// Separates the segments of a pre-release part (`rc.8`).
 pub const VERSION_PRE_RELEASE_SPLIT: char = '.';
+
+/// How many reviews keep their levels in the cache of `review.levels`; the cache starts again when
+/// more are asked for.
+pub const LEVELS_CACHE_MAX_REVIEWS: usize = 32;
+
+/// The word of a decision of a person that approved a proposal for an instruction.
+pub const DECISION_APPROVED: &str = "approved";
+/// The word of a decision of a person that rejected a proposal for an instruction.
+pub const DECISION_REJECTED: &str = "rejected";

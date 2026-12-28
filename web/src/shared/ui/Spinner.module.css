@@ -15,8 +15,14 @@
     }
 }
 
+/* An icon that turns while something runs: a class composes this one, so the keyframes stay in one place. */
+.turnsIcon svg {
+    animation: turn 1s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .spinner {
+    .spinner,
+    .turnsIcon svg {
         animation: none;
     }
 }

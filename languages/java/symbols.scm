@@ -43,6 +43,7 @@
  .
  (method_declaration
    (modifiers ["public" "protected" "private" "static"] @modifier)?
+   type: (_) @return_type
    name: (identifier) @name) @symbol.method)
 ((block_comment)* @doc
  .

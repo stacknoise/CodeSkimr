@@ -1000,7 +1000,7 @@ fn new_symbol(
         is_static: declaration.is_static
             || words
                 .iter()
-                .any(|word| pack.static_keywords.contains(*word)),
+                .any(|word| pack.words.static_keywords.contains(*word)),
         signature: signature_of(kind, declaration, ctx),
         return_type: return_type_of(kind, declaration, ctx),
         type_parameters: type_parameters_of(kind, declaration, ctx),
@@ -1119,7 +1119,39 @@ fn return_type_of(
     let node = declaration
         .return_type
         .filter(|_| RESULT_KINDS.contains(&kind))?;
-    simple_type_name(ctx, text_of(node, ctx.original))
+    let name = simple_type_name(ctx, text_of(node, ctx.original))?;
+    (!is_type_parameter(&name, declaration.node, ctx)).then_some(name)
+}
+
+/// Whether `name` is a type parameter of the declaration or of a declaration around it (ADR 0308):
+/// the first named child without children of every item of a list of the pack's
+/// `type_parameter_lists` (an annotation in front of the name has children, the name has none).
+fn is_type_parameter(name: &str, declaration: Node<'_>, ctx: &SymbolContext<'_>) -> bool {
+    if ctx.pack.words.type_parameter_lists.is_empty() {
+        return false;
+    }
+    let mut scope = Some(declaration);
+    while let Some(node) = scope {
+        let mut cursor = node.walk();
+        let found = node
+            .children(&mut cursor)
+            .filter(|child| ctx.pack.words.type_parameter_lists.contains(child.kind()))
+            .flat_map(|list| {
+                let mut inner = list.walk();
+                list.named_children(&mut inner).collect::<Vec<_>>()
+            })
+            .filter_map(|item| {
+                let mut parts = item.walk();
+                item.named_children(&mut parts)
+                    .find(|part| part.child_count() == 0)
+            })
+            .any(|parameter| text_of(parameter, ctx.original) == name);
+        if found {
+            return true;
+        }
+        scope = node.parent();
+    }
+    false
 }
 
 /// The last segment of a plain type name; `None` if the text is anything else.

@@ -1,0 +1,283 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 23,
+      "operands": null,
+      "operators": null,
+      "symbol": "extension_chain.cs"
+    },
+    {
+      "decisions": null,
+      "loc": 23,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.IGuardClause"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Guard"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Demo.Guard.Guard"
+    },
+    {
+      "decisions": null,
+      "loc": 7,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.GuardClauseExtensions"
+    },
+    {
+      "decisions": 0,
+      "loc": 4,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "Demo.GuardClauseExtensions.Null"
+    },
+    {
+      "decisions": null,
+      "loc": 9,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Use"
+    },
+    {
+      "decisions": 0,
+      "loc": 6,
+      "operands": [
+        6,
+        12
+      ],
+      "operators": [
+        2,
+        6
+      ],
+      "symbol": "Demo.Use.Run"
+    }
+  ],
+  "loc": 23,
+  "references": [
+    {
+      "at": "4:28",
+      "from": "Demo.Guard",
+      "kind": "inherit",
+      "receiver": null,
+      "target": "IGuardClause"
+    },
+    {
+      "at": "6:18",
+      "from": "Demo.Guard.Against",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "IGuardClause"
+    },
+    {
+      "at": "6:54",
+      "from": "Demo.Guard.Against",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Guard"
+    },
+    {
+      "at": "12:18",
+      "from": "Demo.GuardClauseExtensions.Null",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "12:33",
+      "from": "Demo.GuardClauseExtensions.Null",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "IGuardClause"
+    },
+    {
+      "at": "12:59",
+      "from": "Demo.GuardClauseExtensions.Null",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "22:8",
+      "from": "Demo.Use.Run",
+      "kind": "read",
+      "receiver": null,
+      "target": "Guard"
+    },
+    {
+      "at": "22:14",
+      "from": "Demo.Use.Run",
+      "kind": "read",
+      "receiver": "named Guard",
+      "target": "Against"
+    },
+    {
+      "at": "22:22",
+      "from": "Demo.Use.Run",
+      "kind": "call",
+      "receiver": "call Against",
+      "target": "Null"
+    },
+    {
+      "at": "23:8",
+      "from": "Demo.Use.Run",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "IGuardClause"
+    },
+    {
+      "at": "23:25",
+      "from": "Demo.Use.Run",
+      "kind": "read",
+      "receiver": null,
+      "target": "Guard"
+    },
+    {
+      "at": "23:31",
+      "from": "Demo.Use.Run",
+      "kind": "read",
+      "receiver": "named Guard",
+      "target": "Against"
+    },
+    {
+      "at": "24:10",
+      "from": "Demo.Use.Run",
+      "kind": "call",
+      "receiver": "typed IGuardClause",
+      "target": "Null"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "extension_chain.cs",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-27:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "Demo",
+      "parent": "extension_chain.cs",
+      "signature": null,
+      "span": "0:0-27:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "interface",
+      "name": "Demo.IGuardClause",
+      "parent": "Demo",
+      "signature": null,
+      "span": "2:0-2:33",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Guard",
+      "parent": "Demo",
+      "signature": null,
+      "span": "4:0-8:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Demo.Guard.Against",
+      "parent": "Demo.Guard",
+      "return_type": "IGuardClause",
+      "signature": null,
+      "span": "6:4-6:62",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "Demo.Guard.Guard",
+      "parent": "Demo.Guard",
+      "signature": "private Guard()",
+      "span": "7:4-7:23",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.GuardClauseExtensions",
+      "parent": "Demo",
+      "signature": null,
+      "span": "10:0-16:1",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.GuardClauseExtensions.Null",
+      "parent": "Demo.GuardClauseExtensions",
+      "signature": "public static T Null<T>(this IGuardClause guardClause, T input, string name) where T : class",
+      "span": "12:4-15:5",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Use",
+      "parent": "Demo",
+      "signature": null,
+      "span": "18:0-26:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Use.Run",
+      "parent": "Demo.Use",
+      "return_type": "void",
+      "signature": "public void Run(object o)",
+      "span": "20:4-25:5",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

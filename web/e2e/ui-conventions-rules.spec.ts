@@ -7,6 +7,8 @@ import { expect, shot, test, type Harness } from "./fixtures";
 
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/conventions-rules");
 const STATEMENTS = 50;
+const RULE_COMMAND = "/api/v1/commands/conventions.set";
+const SEVERITY_FIELD = "severity";
 const SOURCE = [
   "namespace Shop;",
   "public class Long",
@@ -66,7 +68,15 @@ test("sets the severity of a rule and the check counts it as a warning", async (
   await expect(choice).toHaveValue("error");
   // The layer rule can be set like the others; only its switch follows the layers.
   await expect(table.getByRole("combobox", { name: "Severity of rule CHK-103" })).toBeEnabled();
+  // The choice writes into the project file after the change; the check must not start before.
+  const written = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      response.url().includes(RULE_COMMAND) &&
+      (response.request().postData() ?? "").includes(SEVERITY_FIELD),
+  );
   await choice.selectOption("warning");
+  await written;
   await expect(choice).toHaveValue("warning");
   await shot(page, SHOTS, "ui-rules-severity-hell", info);
 

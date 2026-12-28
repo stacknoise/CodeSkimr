@@ -1,7 +1,6 @@
 //! The six concrete stages, each built from the ports it needs, and the values passed between them.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::num::NonZeroUsize;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, mpsc};
@@ -40,6 +39,7 @@ use crate::ports::{
 use crate::resolve::is_example_path;
 use crate::selection::Selection;
 use crate::stage::StageKind;
+use crate::workers::analyze_workers;
 
 /// What starts a scan.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1205,6 +1205,7 @@ impl ResolveStage {
                 .collect(),
             families: self.families(files.iter().copied()),
             global_files: self.global_files(files.iter().copied()),
+            reached_member_files: self.reached_member_files(files.iter().copied()),
             ..Reach::default()
         };
         workspace.reach(files.iter().copied(), &mut reach);
@@ -1237,20 +1238,36 @@ impl ResolveStage {
             .collect()
     }
 
-    /// Ids of the files among `files` whose language sees its top-level names everywhere.
-    fn global_files<'a>(&self, files: impl Iterator<Item = &'a SourceFile>) -> HashSet<FileId> {
+    /// Ids of the files among `files` for which `wanted` holds.
+    fn ids_where<'a>(
+        files: impl Iterator<Item = &'a SourceFile>,
+        wanted: impl Fn(&SourceFile) -> bool,
+    ) -> HashSet<FileId> {
         files
-            .filter(|file| self.analyzer.names_are_global(&file.language))
+            .filter(|file| wanted(file))
             .map(|file| file.id)
             .collect()
     }
 
+    /// Ids of the files among `files` whose language sees its top-level names everywhere.
+    fn global_files<'a>(&self, files: impl Iterator<Item = &'a SourceFile>) -> HashSet<FileId> {
+        Self::ids_where(files, |file| self.analyzer.names_are_global(&file.language))
+    }
+
+    /// Ids of the files among `files` whose language looks for a member of an unknown receiver
+    /// among the symbols that the file reaches first (ADR 0309).
+    fn reached_member_files<'a>(
+        &self,
+        files: impl Iterator<Item = &'a SourceFile>,
+    ) -> HashSet<FileId> {
+        Self::ids_where(files, |file| self.analyzer.members_by_reach(&file.language))
+    }
+
     /// Ids of the files among `files` that are test files of their language.
     fn test_files<'a>(&self, files: impl Iterator<Item = &'a SourceFile>) -> HashSet<FileId> {
-        files
-            .filter(|file| self.analyzer.is_test_file(&file.language, &file.path))
-            .map(|file| file.id)
-            .collect()
+        Self::ids_where(files, |file| {
+            self.analyzer.is_test_file(&file.language, &file.path)
+        })
     }
 }
 
@@ -1628,17 +1645,6 @@ fn snapshot_of(input: &Measured, created: Timestamp) -> Snapshot {
             symbols: count(&input.symbols) + count(&input.carried.symbols),
             references: count(&input.references) + count(&input.carried.references),
         },
-    }
-}
-
-/// How many threads the analyze stage uses: one per core the system offers, at least one, and
-/// no more than `max_workers` (`scan.max_workers`) when that is not 0.
-#[must_use]
-pub fn analyze_workers(max_workers: u32) -> usize {
-    let cores = thread::available_parallelism().map_or(MIN_WORKERS, NonZeroUsize::get);
-    match usize::try_from(max_workers) {
-        Ok(limit) if limit > 0 => cores.min(limit),
-        _ => cores,
     }
 }
 

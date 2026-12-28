@@ -15,6 +15,7 @@ use codeskimr_domain::{Project, Snapshot, SnapshotId};
 use codeskimr_codes::Severity;
 
 use super::model::CheckReport;
+use crate::cancel::CancelToken;
 use crate::error::CodedError;
 use crate::ports::FindingPlace;
 
@@ -82,7 +83,11 @@ pub trait ConventionSource: Send + Sync {
     ///
     /// # Errors
     /// The coded failure of the configuration, the language packs or the file discovery.
-    fn figures(&self, project: &Project) -> Result<Option<ConventionFigures>, CodedError>;
+    fn figures(
+        &self,
+        project: &Project,
+        cancel: &CancelToken,
+    ) -> Result<Option<ConventionFigures>, CodedError>;
 }
 
 /// Keeps the figures of the check next to the point of the scan.
@@ -97,6 +102,12 @@ pub trait ConventionStore: Send + Sync {
         snapshot: SnapshotId,
         figures: &ConventionFigures,
     ) -> Result<(), CodedError>;
+
+    /// Whether the figures of `snapshot` were stored by a finished check.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn has_figures(&self, snapshot: SnapshotId) -> Result<bool, CodedError>;
 }
 
 /// Counts the findings of the convention check after a scan.
@@ -113,7 +124,8 @@ impl ConventionStep {
     }
 
     /// Counts and stores the figures of `snapshot`. A scan that found nothing changed (`unchanged`)
-    /// keeps the figures that were copied into its point: the files are the same.
+    /// keeps the figures of its snapshot, the files are the same, unless no check has stored any
+    /// yet (the earlier check failed or was cancelled): then the check runs again (issue #2422).
     ///
     /// # Errors
     /// The failure of the source or the store.
@@ -122,11 +134,12 @@ impl ConventionStep {
         project: &Project,
         snapshot: &Snapshot,
         unchanged: bool,
+        cancel: &CancelToken,
     ) -> Result<(), CodedError> {
-        if unchanged {
+        if unchanged && self.store.has_figures(snapshot.id)? {
             return Ok(());
         }
-        if let Some(figures) = self.source.figures(project)? {
+        if let Some(figures) = self.source.figures(project, cancel)? {
             self.store.record_conventions(snapshot.id, &figures)?;
         }
         Ok(())

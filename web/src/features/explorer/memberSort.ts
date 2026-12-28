@@ -57,6 +57,8 @@ function valueOf(
     case GIT_SORT_COLUMN.changes:
     case GIT_SORT_COLUMN.trend:
       return gitValue(activity?.get(row.id), column);
+    case GIT_SORT_COLUMN.author:
+      return activity?.get(row.id)?.author?.author ?? null;
     case SORT_COLUMN.signature:
       return row.signature;
     case SORT_COLUMN.access:

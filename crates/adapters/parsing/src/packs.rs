@@ -21,7 +21,8 @@ use crate::consts::{
 };
 use crate::error::ParsingError;
 use crate::manifest::{
-    EntryPointRules, NamespaceSource, PackManifest, TestCodeRules, Tier, WorkspaceRules,
+    EntryPointRules, MemberLookup, NamespaceSource, PackManifest, TestCodeRules, Tier,
+    WorkspaceRules,
 };
 use crate::modules::ModulePaths;
 use crate::pack::LanguagePack;
@@ -139,6 +140,7 @@ pub struct PackSummary {
     root_files: Vec<String>,
     namespace_from_folder: bool,
     global_names: bool,
+    member_lookup: MemberLookup,
     test_patterns: Vec<String>,
     indexer: Option<IndexerSpec>,
     second_runs: Vec<IndexerSpec>,
@@ -178,6 +180,12 @@ impl PackSummary {
     #[must_use]
     pub const fn global_names(&self) -> bool {
         self.global_names
+    }
+
+    /// How the candidates of a member of an unknown receiver are chosen (ADR 0309).
+    #[must_use]
+    pub const fn member_lookup(&self) -> MemberLookup {
+        self.member_lookup
     }
 
     /// The part of the naming rules for the folders that the names leave out and the files that
@@ -310,6 +318,7 @@ impl Slot {
             root_files: manifest.root_files,
             namespace_from_folder: manifest.namespace == NamespaceSource::Folder,
             global_names: manifest.global_names,
+            member_lookup: manifest.member_lookup,
             test_patterns: manifest.test_patterns,
             indexer,
             second_runs,

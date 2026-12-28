@@ -5,7 +5,8 @@
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    Changed, Decision, InstructionCreation, InstructionStore, ProposalPut, Replacement, StoreLimits,
+    Changed, DecidedInstruction, Decision, DecisionResult, InstructionCreation, InstructionStore,
+    ProposalPut, Replacement, StoreLimits,
 };
 use codeskimr_domain::{
     Instruction, InstructionContent, InstructionId, InstructionOrigin, InstructionScope,
@@ -163,17 +164,23 @@ fn count(
 fn ensure_documents(conn: &Connection, creation: &InstructionCreation) -> StorageResult<()> {
     let (limits, new) = (&creation.limits, &creation.new);
     let agent = InstructionOrigin::Agent.label();
-    let mut full = count(conn, sql::INSTRUCTION_COUNT, &[])? >= limits.documents;
-    if new.origin == InstructionOrigin::Agent {
+    let documents = count(conn, sql::INSTRUCTION_COUNT, &[])?;
+    let mut full = (documents >= limits.documents).then_some((limits.documents, documents));
+    if new.origin == InstructionOrigin::Agent && full.is_none() {
         let all = count(conn, sql::INSTRUCTION_COUNT_OF_ORIGIN, &[&agent])?;
         let args: &[&dyn rusqlite::ToSql] = &[&agent, &new.author_name];
         let own = count(conn, sql::INSTRUCTION_COUNT_OF_ORIGIN_AND_AUTHOR, args)?;
-        full = full || all >= limits.agent_documents || own >= limits.agent_documents_per_author;
+        full = (all >= limits.agent_documents)
+            .then_some((limits.agent_documents, all))
+            .or_else(|| {
+                (own >= limits.agent_documents_per_author)
+                    .then_some((limits.agent_documents_per_author, own))
+            });
     }
-    if full {
-        return Err(StorageError::InstructionLimit);
+    match full {
+        Some((limit, held)) => Err(StorageError::InstructionLimit { limit, held }),
+        None => Ok(()),
     }
-    Ok(())
 }
 
 /// The project and `author` may have one more open proposal.
@@ -181,8 +188,17 @@ fn ensure_proposals(conn: &Connection, limits: &StoreLimits, author: &str) -> St
     let proposed = InstructionStatus::Proposed.label();
     let all = count(conn, sql::PROPOSAL_COUNT, &[&proposed])?;
     let own = count(conn, sql::PROPOSAL_COUNT_OF_AUTHOR, &[&proposed, &author])?;
-    if all >= limits.proposals_per_project || own >= limits.proposals_per_author {
-        return Err(StorageError::InstructionLimit);
+    if own >= limits.proposals_per_author {
+        return Err(StorageError::InstructionLimit {
+            limit: limits.proposals_per_author,
+            held: own,
+        });
+    }
+    if all >= limits.proposals_per_project {
+        return Err(StorageError::InstructionLimit {
+            limit: limits.proposals_per_project,
+            held: all,
+        });
     }
     Ok(())
 }
@@ -326,6 +342,50 @@ fn decided_document(conn: &Connection, decision: &Decision) -> StorageResult<Ins
     Ok(stored)
 }
 
+/// Notes a decision of a person and keeps the newest ones only (issue #2111).
+fn note_decision(
+    conn: &Connection,
+    decision: &Decision,
+    (title, result): (&str, DecisionResult),
+) -> StorageResult<()> {
+    conn.execute(
+        sql::INSTRUCTION_DECISION_INSERT,
+        params![title, result.label(), decision.now.0],
+    )?;
+    conn.execute(
+        sql::INSTRUCTION_DECISION_TRIM,
+        params![crate::consts::INSTRUCTION_DECISIONS_KEPT],
+    )?;
+    Ok(())
+}
+
+fn list_decisions(conn: &Connection) -> StorageResult<Vec<DecidedInstruction>> {
+    let mut statement = conn.prepare_cached(sql::INSTRUCTION_DECISION_LIST)?;
+    let rows = statement
+        .query_map([], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, i64>(crate::consts::DECISION_TIME_COLUMN)?,
+            ))
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    rows.into_iter()
+        .map(|(title, result, at)| {
+            let result = if result == DecisionResult::Approved.label() {
+                DecisionResult::Approved
+            } else {
+                DecisionResult::Rejected
+            };
+            Ok(DecidedInstruction {
+                title,
+                result,
+                at: Timestamp(at),
+            })
+        })
+        .collect()
+}
+
 /// Approves a proposal for a document that has approved text: the proposed text replaces it.
 fn approve_proposal(
     conn: &Connection,
@@ -351,6 +411,11 @@ fn approve_proposal(
             decision.approved_by
         ],
     )?;
+    note_decision(
+        conn,
+        decision,
+        (&proposal.content.title, DecisionResult::Approved),
+    )?;
     let outdated = outdated(conn, decision.id, 1)?;
     Ok(Changed {
         instruction: find(conn, decision.project, decision.id)?,
@@ -360,7 +425,12 @@ fn approve_proposal(
 
 fn approve(conn: &Connection, decision: &Decision) -> StorageResult<Changed> {
     let Some(proposal) = decision.proposal else {
-        decided_document(conn, decision)?;
+        let document = decided_document(conn, decision)?;
+        note_decision(
+            conn,
+            decision,
+            (&document.content.title, DecisionResult::Approved),
+        )?;
         conn.execute(
             sql::INSTRUCTION_APPROVE,
             params![
@@ -385,8 +455,18 @@ fn reject(conn: &Connection, decision: &Decision) -> StorageResult<()> {
             sql::PROPOSAL_DELETE,
             params![column_int(proposal.id.get())?],
         )?;
+        note_decision(
+            conn,
+            decision,
+            (&proposal.content.title, DecisionResult::Rejected),
+        )?;
     } else {
-        decided_document(conn, decision)?;
+        let document = decided_document(conn, decision)?;
+        note_decision(
+            conn,
+            decision,
+            (&document.content.title, DecisionResult::Rejected),
+        )?;
         conn.execute(
             sql::INSTRUCTION_DELETE,
             params![column_int(decision.id.get())?],
@@ -450,6 +530,10 @@ impl InstructionStore for ProjectDb {
             .map_err(CodedError::from)
     }
 
+    fn list_decisions(&self, _project: ProjectId) -> Result<Vec<DecidedInstruction>, CodedError> {
+        self.read(list_decisions).map_err(CodedError::from)
+    }
+
     fn delete_instruction(&self, _project: ProjectId, id: InstructionId) -> Result<(), CodedError> {
         self.write(|tx| delete(tx, id)).map_err(CodedError::from)
     }
@@ -461,5 +545,11 @@ impl InstructionStore for ProjectDb {
 
     fn list_proposals(&self, _project: ProjectId) -> Result<Vec<Proposal>, CodedError> {
         self.read(list_proposals).map_err(CodedError::from)
+    }
+
+    fn count_waiting(&self, _project: ProjectId) -> Result<u32, CodedError> {
+        let proposed = InstructionStatus::Proposed.label();
+        self.read(|conn| count(conn, sql::PROPOSAL_COUNT, &[&proposed]))
+            .map_err(CodedError::from)
     }
 }

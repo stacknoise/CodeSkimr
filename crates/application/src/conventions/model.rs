@@ -6,6 +6,7 @@ use codeskimr_domain::{
     Span,
 };
 
+use crate::cancel::CancelToken;
 use crate::ports::{ReferenceSites, SimilarityIndex};
 
 /// One call of the check.
@@ -24,6 +25,9 @@ pub struct CheckRequest<'a> {
     /// The stored state of the project, to look for copies of code outside the selected files
     /// too; `None` compares the selected files with each other only.
     pub stored: Option<StoredProject<'a>>,
+    /// Stops the check between two files; `None` never stops. A stopped check fails with
+    /// `ScanCancelled` and reports nothing.
+    pub cancel: Option<&'a CancelToken>,
 }
 
 /// The newest snapshot of a project, the index of its fingerprints and its references.

@@ -61,7 +61,7 @@ Owner: `codeskimr_application`
 | PRJ-118 | `git_history_ticket_invalid` | error | no | 1.1.0 | The ticket asked for in the Git history is empty, too long, or holds a blank or a control character, so it cannot be a ticket number of a commit subject (ADR 0263). |
 | PRJ-119 | `git_ticket_settings_invalid` | error | no | 1.1.0 | The ticket patterns or the link template of the Git history are not valid: too many patterns, a pattern that is blank, too long, too big or does not compile, or a link template without a safe scheme or without the place for the ticket (ADR 0263). |
 | PRJ-106 | `project_name_ambiguous` | error | no | 1.1.0 | The display name belongs to several registered projects; give the id of one from the project list (issue 1333). |
-| PRJ-107 | `sub_path_invalid` | error | no | 1.1.0 | The sub path of a sub project is empty, absolute, names a drive, has a .. part or a control character, or is no folder inside the source of its main project (ADR 0256). |
+| PRJ-107 | `sub_path_invalid` | error | no | 1.1.0 | The sub path of a sub project is empty, absolute, names a drive, has a .. part or a control character, is too long, has a part that starts with - or is the folder of Git or a Windows device name, or is no folder inside the source of its main project (ADR 0256). |
 | PRJ-108 | `sub_path_overlaps` | error | no | 1.1.0 | The sub path equals the sub path of another sub project of the same main project, or lies above or below it; sub paths never overlap (ADR 0256). |
 | PRJ-109 | `sub_project_nesting` | error | no | 1.1.0 | A sub project cannot be a main project and a main project cannot be a sub project; only one level exists (ADR 0256). |
 | PRJ-110 | `sub_project_source_unsupported` | error | no | 1.1.0 | The source of a sub project is not the source of its main project: a folder source needs a folder below the main folder, a Git source the same repository, branch and credential (ADR 0256). |
@@ -214,7 +214,7 @@ Owner: `codeskimr_mcp`
 |---|---|---|---|---|---|
 | MCP-101 | `tool_arguments_invalid` | error | no | 0.1.0 | MCP tool arguments failed validation. |
 | MCP-201 | `project_not_registered` | error | no | 0.1.0 | The requested project is not registered. |
-| MCP-202 | `symbol_not_found` | error | no | 0.1.0 | No symbol with this id or qualified name exists in the newest snapshot, or a short name fits several symbols (params.candidates lists them). |
+| MCP-202 | `symbol_not_found` | error | no | 0.1.0 | No symbol with this id or qualified name exists in the newest snapshot, or a short name fits several symbols (params.candidates lists them). params.not_indexed names a file type (css, scss, less) that is not indexed: the symbol is named like such a file, and its classes are no symbols. |
 | MCP-203 | `project_not_scanned` | error | yes | 0.1.0 | The project has no snapshot yet; scan it first. |
 | MCP-204 | `mcp_switched_off` | error | no | 1.1.0 | MCP is switched off in the settings; no tool runs until it is switched on again. |
 | MCP-501 | `response_limit_exceeded` | info | no | 0.1.0 | The result was truncated to the configured limit: its size, or for usages the requested depth (parameter depth). Where the answer has `next_offset`, the rest is read with it as `offset`. |
@@ -387,3 +387,4 @@ A code may carry named details that its message uses as variables (ADR 0296).
 | Code | Details |
 |---|---|
 | CFG-101 | `namespace`, `layer`, `other_layer` |
+| INS-501 | `limit`, `held` |

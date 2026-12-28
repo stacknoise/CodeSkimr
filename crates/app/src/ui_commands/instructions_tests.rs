@@ -4,11 +4,11 @@
 
 use std::num::NonZeroU32;
 
-use codeskimr_application::ports::StoreLimits;
+use codeskimr_application::ports::{Decision, StoreLimits};
 use codeskimr_application::ports::{InstructionCreation, InstructionSettings, InstructionStore};
 use codeskimr_domain::{
-    AgentWrite, InstructionContent, InstructionOrigin, InstructionScope, InstructionStatus,
-    InstructionVisibility, NewInstruction, Principal, ProjectId, Timestamp,
+    AgentWrite, InstructionContent, InstructionId, InstructionOrigin, InstructionScope,
+    InstructionStatus, InstructionVisibility, NewInstruction, Principal, ProjectId, Timestamp,
 };
 use codeskimr_storage::SqliteStore;
 use serde_json::{Value, json};
@@ -243,8 +243,8 @@ fn the_limits_of_the_instructions_can_be_read() {
         .call("instructions.limits", Value::Null)
         .expect("a read command");
     assert_eq!(limits["body_bytes"], 32_768, "{limits}");
-    assert_eq!(limits["proposals_per_author"], 5);
-    assert_eq!(limits["proposals_per_project"], 50);
+    assert_eq!(limits["proposals_per_author"], 20);
+    assert_eq!(limits["proposals_per_project"], 100);
     assert_eq!(limits["writes_per_minute"], 10);
     assert_eq!(limits["documents"], 500);
 }
@@ -366,4 +366,64 @@ fn waiting_skips_a_project_whose_instructions_cannot_be_read_and_still_counts_th
     fixture.break_file_of(BROKEN_PROJECT);
     let (_, only) = only_waiting_project(&fixture, main);
     assert_eq!(only["waiting"], 1);
+}
+
+/// The ids and revisions of the texts of `project` that wait for a decision.
+fn waiting_ones(fixture: &Fixture, project: u64) -> Vec<Value> {
+    let listed = fixture
+        .call("instructions.list", json!({ "project": project }))
+        .unwrap();
+    listed["instructions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|item| item["status"] == "proposed")
+        .map(|item| json!({ "project": project, "id": item["id"], "revision": item["revision"] }))
+        .collect()
+}
+
+#[test]
+fn decisions_are_kept_on_the_server_with_the_title_and_the_result_only() {
+    let (fixture, main, sub, _root) = shop_with_rule();
+    proposed(&fixture, main, "text that must not come back");
+    proposed(&fixture, main, "another text that must not come back");
+    let waiting = waiting_ones(&fixture, main);
+    assert_eq!(waiting.len(), 2);
+    // The commands that decide need the proof of the UI; the store takes the same decision.
+    let store = SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap();
+    let decision = |wanted: &Value| Decision {
+        project: ProjectId::new(main),
+        id: InstructionId::new(wanted["id"].as_u64().unwrap()),
+        proposal: None,
+        revision: wanted["revision"].as_u64().unwrap(),
+        approved_by: Some("local".to_owned()),
+        now: Timestamp(5),
+    };
+    store.approve(&decision(&waiting[0])).unwrap();
+    store.reject(&decision(&waiting[1])).unwrap();
+
+    let answer = fixture
+        .call("instructions.decided", json!({ "project": main }))
+        .unwrap();
+
+    let results: Vec<&Value> = answer["decisions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|found| &found["result"])
+        .collect();
+    assert_eq!(results, ["rejected", "approved"], "{answer}");
+    assert_eq!(answer["decisions"][0]["title"], "Rule");
+    assert!(
+        !answer.to_string().contains("must not come back"),
+        "{answer}"
+    );
+    let other = fixture
+        .call("instructions.decided", json!({ "project": sub }))
+        .unwrap();
+    assert_eq!(other["decisions"].as_array().unwrap().len(), 0);
+    assert_eq!(
+        fixture.call("instructions.decided", json!({ "project": 9999 })),
+        Err("PRJ-201")
+    );
 }

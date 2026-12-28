@@ -46,3 +46,7 @@ pub const DETAIL_NAMESPACE: &str = "namespace";
 pub const DETAIL_LAYER: &str = "layer";
 /// Detail name: the other layer that claims the same namespace (`CFG-101`).
 pub const DETAIL_OTHER_LAYER: &str = "other_layer";
+/// Detail name: the number that the project may hold at most (`INS-501`).
+pub const DETAIL_LIMIT: &str = "limit";
+/// Detail name: the number that the project holds already, of the kind that is full (`INS-501`).
+pub const DETAIL_HELD: &str = "held";

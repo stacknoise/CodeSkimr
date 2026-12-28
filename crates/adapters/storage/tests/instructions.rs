@@ -7,9 +7,10 @@ mod common;
 use std::num::NonZeroU32;
 
 use codeskimr_application::ports::{
-    Decision, InstructionCreation, InstructionSettings, InstructionStore, ProposalPut, Replacement,
-    StoreLimits,
+    Decision, DecisionResult, InstructionCreation, InstructionSettings, InstructionStore,
+    ProposalPut, Replacement, StoreLimits,
 };
+use codeskimr_codes::{Coded, DETAIL_HELD, DETAIL_LIMIT};
 use codeskimr_domain::{
     AgentWrite, Approval, Instruction, InstructionContent, InstructionId, InstructionOrigin,
     InstructionScope, InstructionStatus, InstructionVisibility, NewInstruction, NewProposal,
@@ -266,6 +267,30 @@ fn rejecting_a_proposal_keeps_the_text_and_rejecting_a_proposed_document_deletes
 }
 
 #[test]
+fn the_waiting_decisions_are_counted_without_reading_the_documents() {
+    let store = registered_store();
+    assert_eq!(store.count_waiting(PROJECT).unwrap(), 0);
+    let stored = approved(&store, "one");
+    propose(&store, &stored, "a", "p1");
+    propose(&store, &stored, "b", "p2");
+    store
+        .create_instruction(&creation("idea", InstructionStatus::Proposed, "a"))
+        .unwrap();
+    assert_eq!(store.count_waiting(PROJECT).unwrap(), 3);
+    let listed = store.list_proposals(PROJECT).unwrap().len()
+        + store
+            .list_instructions(PROJECT)
+            .unwrap()
+            .iter()
+            .filter(|found| found.status == InstructionStatus::Proposed)
+            .count();
+    assert_eq!(
+        usize::try_from(store.count_waiting(PROJECT).unwrap()).unwrap(),
+        listed
+    );
+}
+
+#[test]
 fn deleting_removes_the_document_with_its_proposals() {
     let store = registered_store();
     let stored = approved(&store, "one");
@@ -275,6 +300,15 @@ fn deleting_removes_the_document_with_its_proposals() {
     assert_eq!(store.list_proposals(PROJECT).unwrap(), Vec::new());
     let error = store.delete_instruction(PROJECT, stored.id).unwrap_err();
     assert_eq!(code_of(&error), "INS-201");
+}
+
+/// The names and values of the details of an error, in the order the error gives them.
+fn named_details(error: &impl Coded) -> Vec<(&'static str, String)> {
+    error
+        .details()
+        .into_iter()
+        .map(|detail| (detail.name, detail.value))
+        .collect()
 }
 
 #[test]
@@ -300,7 +334,47 @@ fn the_limits_are_kept_inside_the_store() {
                 limits: LIMITS,
             })
         });
-    assert_eq!(code_of(&over_author.unwrap_err()), "INS-501");
+    let error = over_author.unwrap_err();
+    assert_eq!(code_of(&error), "INS-501");
+    assert_eq!(
+        named_details(&error),
+        [
+            (DETAIL_LIMIT, LIMITS.proposals_per_project.to_string()),
+            (DETAIL_HELD, LIMITS.proposals_per_project.to_string())
+        ],
+        "the caller is told the limit that was reached and what is held"
+    );
+}
+
+#[test]
+fn the_limit_of_one_author_names_itself_and_what_the_author_holds() {
+    let store = registered_store();
+    let documents: Vec<Instruction> = (0..3).map(|_| approved(&store, "x")).collect();
+    for document in &documents[..2] {
+        propose(&store, document, "a", "idea");
+    }
+    let third = &documents[2];
+    let error = store
+        .put_proposal(&ProposalPut {
+            project: PROJECT,
+            new: NewProposal {
+                instruction: third.id,
+                content: content("one more"),
+                author_name: "a".to_owned(),
+                base_revision: third.revision,
+            },
+            now: NOW,
+            limits: LIMITS,
+        })
+        .unwrap_err();
+    assert_eq!(code_of(&error), "INS-501");
+    assert_eq!(
+        named_details(&error),
+        [
+            (DETAIL_LIMIT, LIMITS.proposals_per_author.to_string()),
+            (DETAIL_HELD, LIMITS.proposals_per_author.to_string())
+        ]
+    );
 }
 
 #[test]
@@ -404,4 +478,58 @@ fn an_instruction_about_a_module_follows_it_to_the_name_after_its_package() {
         .collect();
     assert!(scopes.contains(&(kept.id, "shop_domain::access".to_owned())));
     assert!(scopes.contains(&(folder.id, "crates/domain".to_owned())));
+}
+
+#[test]
+fn decisions_stay_after_the_proposal_is_gone_with_the_title_and_the_result_only() {
+    let store = registered_store();
+    let stored = approved(&store, "one");
+    let rejected = propose(&store, &stored, "a", "secret body of the first");
+    store
+        .reject(&decision(&stored, Some(&rejected), rejected.revision))
+        .unwrap();
+    let chosen = propose(&store, &stored, "b", "second");
+    store
+        .approve(&decision(&stored, Some(&chosen), chosen.revision))
+        .unwrap();
+    let idea = store
+        .create_instruction(&creation("idea", InstructionStatus::Proposed, "a"))
+        .unwrap();
+    store
+        .approve(&decision(&idea, None, idea.revision))
+        .unwrap();
+
+    let listed = store.list_decisions(PROJECT).unwrap();
+
+    let results: Vec<_> = listed.iter().map(|found| found.result).collect();
+    assert_eq!(
+        results,
+        [
+            DecisionResult::Approved,
+            DecisionResult::Approved,
+            DecisionResult::Rejected
+        ]
+    );
+    assert!(listed.iter().all(|found| found.title == "Title"));
+    assert!(listed.iter().all(|found| found.at == Timestamp(200)));
+}
+
+#[test]
+fn a_decision_that_fails_leaves_no_entry_and_only_the_newest_are_kept() {
+    let store = registered_store();
+    let stored = approved(&store, "one");
+    let proposal = propose(&store, &stored, "a", "p1");
+    assert!(
+        store
+            .approve(&decision(&stored, Some(&proposal), proposal.revision + 1))
+            .is_err()
+    );
+    assert_eq!(store.list_decisions(PROJECT).unwrap(), Vec::new());
+    for _ in 0..55 {
+        let idea = store
+            .create_instruction(&creation("idea", InstructionStatus::Proposed, "a"))
+            .unwrap();
+        store.reject(&decision(&idea, None, idea.revision)).unwrap();
+    }
+    assert_eq!(store.list_decisions(PROJECT).unwrap().len(), 50);
 }

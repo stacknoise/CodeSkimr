@@ -87,14 +87,18 @@ jobs:
         run: cargo test --workspace --all-features --locked
       # Issue #197: the credential store against a real Secret Service. gnome-keyring runs inside a
       # private D-Bus session with a throwaway login password, which also creates the default collection; CODESKIMR_REAL_KEYSTORE turns the tests
-      # on, so a missing service fails here instead of being skipped.
+      # on, so a missing service fails here instead of being skipped. The daemon returns before the
+      # Secret Service has its default collection (issue #2391), so the step first waits until a
+      # real store and clear answers (tools/ci/wait_secret_service.sh, at most 60 seconds, then it
+      # fails; nothing is skipped).
       - name: Credential store against a real Secret Service
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gnome-keyring dbus-x11
+          sudo apt-get install -y --no-install-recommends gnome-keyring dbus-x11 libsecret-tools
           dbus-run-session -- bash -c '
             set -euo pipefail
             eval "$(echo ci-keyring | gnome-keyring-daemon --daemonize --unlock --components=secrets)"
+            tools/ci/wait_secret_service.sh
             CODESKIMR_REAL_KEYSTORE=1 cargo test -p codeskimr_secrets --test os_keystore --locked
           '
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -553,4 +557,15 @@ jobs:
           npm run build
           npx playwright install --with-deps chromium
           npm run e2e -- --trace off --workers=2
+      # A red run keeps what shows the failure: a screenshot and the error context of each failed
+      # test (issue 1883). Only data of the test projects is in them (no traces, videos, tokens or
+      # environment); the files are kept for three days.
+      - name: Keep the failed tests
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-failed-tests
+          path: web/test-results/
+          retention-days: 3
+          if-no-files-found: ignore
       # Visual tests of every screen in all three themes (blueprint 17.1) come with the screens.

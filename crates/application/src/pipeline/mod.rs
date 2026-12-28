@@ -16,6 +16,7 @@ mod shape;
 mod stages;
 mod workspace;
 
+pub use crate::workers::analyze_workers;
 pub use carry::Carried;
 pub use flow::{
     Chain, Flow, Halt, Interruption, Pipeline, PipelineError, Single, Stage, StageContext,
@@ -24,6 +25,4 @@ pub use job::{Cancelled, Failed, Finished, Job, JobState, Queued, Running};
 pub use naming_state::packs_changed;
 pub use report_step::ReportStep;
 pub use scanner::{JobResult, Level2Run, Scanner, ScannerPorts};
-pub use stages::{
-    Analyzed, Discovered, Measured, Persisted, Resolved, ScanRequest, ScanRun, analyze_workers,
-};
+pub use stages::{Analyzed, Discovered, Measured, Persisted, Resolved, ScanRequest, ScanRun};

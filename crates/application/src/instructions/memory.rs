@@ -15,8 +15,8 @@ use codeskimr_domain::{
 
 use crate::error::CodedError;
 use crate::ports::{
-    Changed, Decision, InstructionCreation, InstructionSettings, InstructionStore, ProposalPut,
-    Replacement, StoreLimits, TextRedactor,
+    Changed, DecidedInstruction, Decision, DecisionResult, InstructionCreation,
+    InstructionSettings, InstructionStore, ProposalPut, Replacement, StoreLimits, TextRedactor,
 };
 use crate::ports::{GroupList, ProjectGroup, ProjectGroups, SubFolders, SubProjectRequest};
 
@@ -24,6 +24,7 @@ use crate::ports::{GroupList, ProjectGroup, ProjectGroups, SubFolders, SubProjec
 struct State {
     documents: Vec<Instruction>,
     proposals: Vec<Proposal>,
+    decisions: Vec<(ProjectId, DecidedInstruction)>,
     settings: HashMap<ProjectId, AgentWrite>,
     last_id: u64,
     last_proposal: u64,
@@ -73,6 +74,67 @@ impl MemoryInstructions {
 }
 
 impl State {
+    /// A document that is itself a proposal becomes approved.
+    fn approve_document(&mut self, decision: &Decision) -> Result<Changed, CodedError> {
+        let found = self.document(decision.id)?;
+        check_document(found, decision)?;
+        let title = found.content.title.clone();
+        found.status = InstructionStatus::Approved;
+        found.approved_by.clone_from(&decision.approved_by);
+        found.approval_recorded = true;
+        found.updated = decision.now;
+        found.revision += 1;
+        let instruction = found.clone();
+        self.note(decision, title, DecisionResult::Approved);
+        Ok(Changed {
+            instruction,
+            outdated: 0,
+        })
+    }
+
+    /// A proposal for a document that has approved text: its text replaces the approved one.
+    fn approve_proposal(
+        &mut self,
+        decision: &Decision,
+        proposal: ProposalId,
+    ) -> Result<Changed, CodedError> {
+        self.document(decision.id)?;
+        let chosen = decided(self, decision, proposal)?;
+        self.note(
+            decision,
+            chosen.content.title.clone(),
+            DecisionResult::Approved,
+        );
+        let found = self.document(decision.id)?;
+        found.content = chosen.content;
+        found.visibility = InstructionVisibility::Project;
+        found.status = InstructionStatus::Approved;
+        found.origin = InstructionOrigin::Agent;
+        found.author_name = chosen.author_name;
+        found.approved_by.clone_from(&decision.approved_by);
+        found.approval_recorded = true;
+        found.updated = decision.now;
+        found.revision += 1;
+        let instruction = found.clone();
+        let outdated = self.outdate(decision.id, 1);
+        Ok(Changed {
+            instruction,
+            outdated,
+        })
+    }
+
+    /// Notes a decision of a person; the real store keeps the newest ones only.
+    fn note(&mut self, decision: &Decision, title: String, result: DecisionResult) {
+        self.decisions.push((
+            decision.project,
+            DecidedInstruction {
+                title,
+                result,
+                at: decision.now,
+            },
+        ));
+    }
+
     fn document(&mut self, id: InstructionId) -> Result<&mut Instruction, CodedError> {
         self.documents
             .iter_mut()
@@ -231,37 +293,10 @@ impl InstructionStore for MemoryInstructions {
 
     fn approve(&self, decision: &Decision) -> Result<Changed, CodedError> {
         let mut state = self.state();
-        let Some(proposal) = decision.proposal else {
-            let found = state.document(decision.id)?;
-            check_document(found, decision)?;
-            found.status = InstructionStatus::Approved;
-            found.approved_by.clone_from(&decision.approved_by);
-            found.approval_recorded = true;
-            found.updated = decision.now;
-            found.revision += 1;
-            return Ok(Changed {
-                instruction: found.clone(),
-                outdated: 0,
-            });
-        };
-        state.document(decision.id)?;
-        let chosen = decided(&state, decision, proposal)?;
-        let found = state.document(decision.id)?;
-        found.content = chosen.content;
-        found.visibility = InstructionVisibility::Project;
-        found.status = InstructionStatus::Approved;
-        found.origin = InstructionOrigin::Agent;
-        found.author_name = chosen.author_name;
-        found.approved_by.clone_from(&decision.approved_by);
-        found.approval_recorded = true;
-        found.updated = decision.now;
-        found.revision += 1;
-        let instruction = found.clone();
-        let outdated = state.outdate(decision.id, 1);
-        Ok(Changed {
-            instruction,
-            outdated,
-        })
+        match decision.proposal {
+            Some(proposal) => state.approve_proposal(decision, proposal),
+            None => state.approve_document(decision),
+        }
     }
 
     fn reject(&self, decision: &Decision) -> Result<(), CodedError> {
@@ -270,11 +305,26 @@ impl InstructionStore for MemoryInstructions {
         if let Some(proposal) = decision.proposal {
             let chosen = decided(&state, decision, proposal)?;
             state.proposals.retain(|found| found.id != chosen.id);
+            state.note(decision, chosen.content.title, DecisionResult::Rejected);
         } else {
-            check_document(state.document(decision.id)?, decision)?;
+            let found = state.document(decision.id)?;
+            check_document(found, decision)?;
+            let title = found.content.title.clone();
             state.documents.remove(at);
+            state.note(decision, title, DecisionResult::Rejected);
         }
         Ok(())
+    }
+
+    fn list_decisions(&self, project: ProjectId) -> Result<Vec<DecidedInstruction>, CodedError> {
+        let state = self.state();
+        Ok(state
+            .decisions
+            .iter()
+            .rev()
+            .filter(|(of, _)| *of == project)
+            .map(|(_, decided)| decided.clone())
+            .collect())
     }
 
     fn delete_instruction(&self, _project: ProjectId, id: InstructionId) -> Result<(), CodedError> {

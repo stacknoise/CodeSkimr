@@ -67,7 +67,7 @@ mod dump {
         editors
             .desk
             .pair(Pairing {
-                code,
+                code: zeroize::Zeroizing::new(code),
                 name: "laptop".to_owned(),
                 kind: EditorKind::VsCode,
             })
