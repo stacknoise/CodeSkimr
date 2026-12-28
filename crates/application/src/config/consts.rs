@@ -421,8 +421,22 @@ pub const RETIRED_KEYS: [(&str, &str); 3] = [
 /// Tables inside a table that the project file may not set although the rest of the table is
 /// allowed: `explain.ai` decides whether source text is sent to an AI provider, so a scanned
 /// repository must not switch it on or choose where the text goes (ADR 0187). The flow diagram
-/// (`explain.flow`) stays open.
-pub const UNTRUSTED_PROJECT_SUBTABLES: [(&str, &str); 1] = [("explain", "ai")];
+/// (`explain.flow`) stays open. The limits of a base scan (`compare.base_*`, ADR 0305) are
+/// single keys of this kind: a scanned repository must not lift what the machine spends on
+/// writing a foreign tree, so they are dropped from the project file like a table.
+pub const UNTRUSTED_PROJECT_SUBTABLES: &[(&str, &str)] = &[
+    ("explain", "ai"),
+    ("compare", "base_scan_max_files"),
+    ("compare", "base_scan_max_entries"),
+    ("compare", "base_scan_max_bytes"),
+    ("compare", "base_scan_max_file_bytes"),
+    ("compare", "base_scan_max_depth"),
+    ("compare", "base_scan_max_seconds"),
+    ("compare", "base_scan_per_hour"),
+    ("compare", "base_fetch_seconds"),
+    ("compare", "base_fetch_max_bytes"),
+    ("compare", "base_snapshots_kept"),
+];
 
 /// URL schemes that run script or open local files in a browser. They are refused in
 /// `editor.allowed_schemes` in every layer (ADR 0030).

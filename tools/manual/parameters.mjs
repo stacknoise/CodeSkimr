@@ -117,7 +117,7 @@ export function parseFtl(text) {
 
 /** A constant array of strings from a Rust file: `pub const NAME: [..; N] = [ "a", "b" ];`. */
 function rustList(path, name) {
-  const m = new RegExp(`const ${name}:[^=]*=\\s*\\[([\\s\\S]*?)\\];`).exec(read(path));
+  const m = new RegExp(`const ${name}:[^=]*=\\s*&?\\[([\\s\\S]*?)\\];`).exec(read(path));
   if (!m) throw new Error(`parameters: ${name} not found in ${path}`);
   return [...m[1].replace(/\/\/[^\n]*/g, "").matchAll(/"([^"]*)"/g)].map((x) => x[1]);
 }
@@ -153,7 +153,7 @@ function kindOf(raw) {
 }
 
 function isUntrusted(entry, r, table) {
-  return r.untrusted.includes(table) || r.untrustedSub.some(([outer, inner]) => entry.key.startsWith(`${outer}.${inner}.`));
+  return r.untrusted.includes(table) || r.untrustedSub.some(([outer, inner]) => entry.key === `${outer}.${inner}` || entry.key.startsWith(`${outer}.${inner}.`));
 }
 
 function isSettable(entry, r) {

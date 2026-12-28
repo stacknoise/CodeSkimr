@@ -74,6 +74,10 @@ impl World {
     }
 
     fn session(&self) -> Session {
+        self.session_with(&GlobalOptions::default())
+    }
+
+    fn session_with(&self, global: &GlobalOptions) -> Session {
         let args = ScanArgs {
             base: None,
             source: self.root.path().join("app").to_string_lossy().into_owned(),
@@ -84,7 +88,7 @@ impl World {
             name: None,
         };
         let spec = prepare(&args).unwrap();
-        open(spec, &GlobalOptions::default(), &self.locations, &secrets()).unwrap()
+        open(spec, global, &self.locations, &secrets()).unwrap()
     }
 
     fn base(&self, session: &Session, kind: BaseKind, name: &str) -> Result<u32, CodedError> {
@@ -94,8 +98,14 @@ impl World {
             .map(|summary| summary.symbols)
     }
 
-    fn leftovers(&self) -> usize {
-        fs::read_dir(base_dir(&self.locations)).map_or(0, Iterator::count)
+    /// How many work folders are left; lock files stay on purpose.
+    fn leftover_folders(&self) -> usize {
+        fs::read_dir(base_dir(&self.locations)).map_or(0, |entries| {
+            entries
+                .flatten()
+                .filter(|entry| entry.path().is_dir())
+                .count()
+        })
     }
 }
 
@@ -116,25 +126,28 @@ fn a_base_scan_reads_the_old_state_and_leaves_the_history_alone() {
     let marks: Vec<bool> = scans.iter().map(|scan| scan.base_scan).collect();
     assert_eq!(marks.iter().filter(|mark| **mark).count(), 1);
     assert_eq!(marks.len(), 2);
-    assert_eq!(world.leftovers(), 0, "the work folder is deleted");
+    assert_eq!(world.leftover_folders(), 0, "the work folder is deleted");
+}
+
+impl World {
+    /// Scans the tag `name` with `session` and expects the failure `code` and no work folder.
+    fn assert_fails(&self, session: &Session, name: &str, code: ErrorCode) {
+        let error = self.base(session, BaseKind::Tag, name).unwrap_err();
+        assert_eq!(error.code(), code);
+        assert_eq!(self.leftover_folders(), 0);
+    }
 }
 
 #[test]
 fn a_source_without_history_has_no_base_and_leaves_no_folder() {
     let world = World::new(false);
-    let session = world.session();
-    let error = world.base(&session, BaseKind::Tag, "v1").unwrap_err();
-    assert_eq!(error.code(), ErrorCode::BaseWorkFailed);
-    assert_eq!(world.leftovers(), 0);
+    world.assert_fails(&world.session(), "v1", ErrorCode::BaseWorkFailed);
 }
 
 #[test]
 fn a_name_that_fits_no_commit_is_not_found_and_leaves_no_folder() {
     let world = World::new(true);
-    let session = world.session();
-    let error = world.base(&session, BaseKind::Tag, "v9").unwrap_err();
-    assert_eq!(error.code(), ErrorCode::BaseNotFound);
-    assert_eq!(world.leftovers(), 0);
+    world.assert_fails(&world.session(), "v9", ErrorCode::BaseNotFound);
 }
 
 #[test]
@@ -154,7 +167,6 @@ fn a_leftover_folder_is_deleted_unless_its_lock_is_held() {
     fs4::FileExt::try_lock(&held).unwrap();
     sweep_leftovers(&world.locations);
     assert!(!base.join("free").exists());
-    assert!(!base.join("free.lock").exists());
     assert!(base.join("busy").join("file.txt").exists());
     fs4::FileExt::unlock(&held).unwrap();
 }
@@ -226,5 +238,45 @@ fn the_errors_of_a_base_scan_name_no_path_of_the_machine() {
     let error = bare.base(&bare.session(), BaseKind::Tag, "v1").unwrap_err();
     assert!(
         !format!("{error:?} {error}").contains(&bare.root.path().to_string_lossy().into_owned())
+    );
+}
+
+#[test]
+fn a_tree_over_a_limit_fails_with_a_code_and_leaves_no_folder() {
+    let world = World::new(true);
+    let global = GlobalOptions {
+        overrides: vec![("compare.base_scan_max_bytes".to_owned(), "1".to_owned())],
+        ..GlobalOptions::default()
+    };
+    world.assert_fails(
+        &world.session_with(&global),
+        "v1",
+        ErrorCode::BaseWorkFailed,
+    );
+}
+
+#[test]
+fn a_project_file_in_the_base_commit_changes_nothing_about_the_scan() {
+    let world = World::new(true);
+    let session = world.session();
+    let project = world.root.path().join("app");
+    fs::create_dir_all(project.join("src")).unwrap();
+    fs::write(project.join("src/other.rs"), "pub fn other() {}\n").unwrap();
+    // Foreign file of the base commit: it would hide the folder `src` if it counted.
+    fs::write(
+        project.join(".codeskimr.toml"),
+        "[scan]\nexcluded_folders = [\"src\"]\n",
+    )
+    .unwrap();
+    git(&project, &["add", "-f", "."]);
+    git(&project, &["commit", "-q", "-m", "more"]);
+    git(&project, &["tag", "v2"]);
+    let request = BaseRequest::parse(BaseKind::Tag, "v2").unwrap();
+    let summary = session
+        .scan_base(&world.locations, &request, ScanOrigin::Terminal)
+        .unwrap();
+    assert_eq!(
+        summary.files, 2,
+        "src/other.rs is scanned although the file excludes it"
     );
 }

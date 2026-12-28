@@ -48,6 +48,12 @@ pub const SCAN_LOCK_SUFFIX: &str = ".lock";
 pub const BASE_WORK_DIR: &str = "base-work";
 /// The ending of the lock file beside a work folder of a base scan.
 pub const BASE_WORK_LOCK_SUFFIX: &str = ".lock";
+/// The rights of the folder of the work folders of base scans: the user only.
+#[cfg(unix)]
+pub const BASE_DIR_MODE: u32 = 0o700;
+/// The rights of the lock file of a work folder: the user only.
+#[cfg(unix)]
+pub const BASE_LOCK_MODE: u32 = 0o600;
 /// Milliseconds in a second, for the time limit of a base scan.
 pub const MILLIS_PER_SECOND: u64 = 1_000;
 /// The folder of the Git clones inside the data folder.
