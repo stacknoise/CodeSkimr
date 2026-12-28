@@ -67,3 +67,16 @@ fn a_scan_number_that_does_not_exist_is_refused() {
         ErrorCode::ToolArgumentsInvalid
     );
 }
+
+#[test]
+fn a_file_over_the_limit_is_read_only_up_to_it_and_the_answer_says_it_was_cut() {
+    let world = World::new();
+    let filler = format!("{}\n", "x".repeat(2_000));
+    let text = format!("{TRACE}{}", filler.repeat(140));
+    assert!(text.len() > codeskimr_domain::MAX_TRACE_BYTES);
+    let path = world.folder.join("long-trace.txt");
+    std::fs::write(&path, text).unwrap();
+    let answer = world.json(&trace(&path.to_string_lossy(), None, true));
+    assert_eq!(answer["cut"], true);
+    assert_eq!(answer["frames"].as_array().unwrap().len(), 3);
+}
