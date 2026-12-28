@@ -18,6 +18,7 @@ export default defineConfig({
     browserName: "chromium",
     locale: "en-US",
     trace: "off",
+    screenshot: "only-on-failure",
     launchOptions: executablePath ? { executablePath } : {},
   },
 });
