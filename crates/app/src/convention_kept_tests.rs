@@ -117,9 +117,18 @@ impl Setup {
 }
 
 fn set_up(root: &Path) -> (Setup, crate::scan::Session, std::path::PathBuf) {
+    set_up_with(root, |_| {})
+}
+
+/// The same, over data folders that `tune` has changed before the scan.
+fn set_up_with(
+    root: &Path,
+    tune: impl FnOnce(&mut Locations),
+) -> (Setup, crate::scan::Session, std::path::PathBuf) {
     let folder = root.join("project");
     lay_out(&folder);
-    let data = locations(&root.join("data"));
+    let mut data = locations(&root.join("data"));
+    tune(&mut data);
     let scan = session(&folder, &data);
     scan.scan_quick(ScanMode::Full).unwrap();
     let config = config_files::load(&data, &GlobalOptions::default(), None).unwrap();
@@ -242,5 +251,19 @@ fn the_mark_that_excuses_many_parameters_is_kept_with_the_data() {
     let named = |name: &str| kept.places.iter().any(|place| place.name == name);
     assert!(named("wide"), "the plain function is still reported");
     assert!(!named("wide_excused"), "the marked one is excused");
+    setup.assert_same(0);
+}
+
+#[test]
+fn a_scan_that_analyses_on_one_thread_keeps_the_same_figures() {
+    let root = tempfile::tempdir().unwrap();
+    let settings = root.path().join("user.toml");
+    fs::write(&settings, "[scan]\nmax_workers = 1\n").unwrap();
+    let (setup, _, _) = set_up_with(root.path(), |data| {
+        data.user_config = Some(crate::locations::UserConfig {
+            path: settings,
+            required: true,
+        });
+    });
     setup.assert_same(0);
 }

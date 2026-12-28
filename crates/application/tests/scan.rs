@@ -3527,3 +3527,38 @@ fn a_store_that_refuses_the_check_data_does_not_fail_the_scan() {
     let job = Job::new(ProjectId::new(7), ScanMode::Full);
     assert!(matches!(scan_once(&scanner, job), JobResult::Finished(_)));
 }
+
+#[test]
+fn a_scan_stopped_while_it_analyses_keeps_no_row_for_a_file_it_did_not_analyse() {
+    let store = Arc::new(RecordingCheckData::default());
+    let job = Job::new(ProjectId::new(7), ScanMode::Full);
+    let world = Arc::new(World {
+        cancel_at: Some((StageKind::Analyze, job.cancel_token())),
+        ..World::default()
+    });
+    let result = check_data_scanner(&world, &store).run(&Principal::local_owner(), job);
+    assert!(matches!(result, JobResult::Cancelled(_)));
+    let kept = |store: &RecordingCheckData| -> Vec<String> {
+        let saved = store.saved.lock().unwrap_or_else(PoisonError::into_inner);
+        saved
+            .iter()
+            .flat_map(|(_, _, files)| files.iter().map(|(path, _)| path.clone()))
+            .collect()
+    };
+    let stopped = kept(&store);
+    assert!(
+        stopped.iter().all(|path| path == "a.rs" || path == "b.rs"),
+        "only files of the scan get a row"
+    );
+    // The next scan analyses every file and keeps its rows, as if the first had not run.
+    let next = Job::new(ProjectId::new(7), ScanMode::Full);
+    let again = Arc::new(World::default());
+    assert!(matches!(
+        check_data_scanner(&again, &store).run(&Principal::local_owner(), next),
+        JobResult::Finished(_)
+    ));
+    let mut all = kept(&store);
+    let mut last = all.split_off(stopped.len());
+    last.sort_unstable();
+    assert_eq!(last, ["a.rs", "b.rs"]);
+}
