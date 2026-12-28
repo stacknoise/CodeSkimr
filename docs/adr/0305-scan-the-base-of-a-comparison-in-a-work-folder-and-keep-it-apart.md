@@ -1,6 +1,6 @@
 # 0305 – Scan the base of a comparison in a work folder and keep it apart from the history
 
-Status: proposed (concept for issue #1999; the product owner chose "now as a concept" on a decision card on 2026-12-28; acceptance by a card is open). Label `blueprint-change`, `security-sensitive`. Follows up ADR 0263 ("Änderung seit Basis") and ADR 0255 (a Git project is read in its clone).
+Status: accepted (concept for issue #1999; the product owner chose "now as a concept" and then accepted the ADR with the build in four packages on decision cards on 2026-12-28). Label `blueprint-change`, `security-sensitive`. Follows up ADR 0263 ("Änderung seit Basis") and ADR 0255 (a Git project is read in its clone).
 
 ## Context
 
