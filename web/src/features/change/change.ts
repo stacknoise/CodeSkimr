@@ -416,8 +416,11 @@ export async function loadChange(
  * scans keeps them. The selected row and the scrolls stay (ADR 0275). */
 export function refreshChange(project: number): Promise<void> {
   const now = picked();
+  // The pair of a screen that asks for a base (`noBase`) is the newest scan with no base: nothing
+  // was picked, so it is read as the default again, or the same answer would show as an error.
   const keeps =
-    defaultPair === null || now.base !== defaultPair.base || now.target !== defaultPair.target;
+    !noBase() &&
+    (defaultPair === null || now.base !== defaultPair.base || now.target !== defaultPair.target);
   return loadChange(project, keeps ? now : NO_SELECTION, true);
 }
 

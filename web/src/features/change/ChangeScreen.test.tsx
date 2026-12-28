@@ -1184,6 +1184,20 @@ describe("ChangeScreen, without an answer", () => {
     await vi.waitFor(() => expect(screen.getByLabelText("Target (after)")).toHaveValue("9"));
   });
 
+  it("keeps the calm hint when a scan ends while the screen asks for a base", async () => {
+    serveChange({ "scans.impact": () => answer({ code: "CMP-301" }, 409) });
+    render(() => <ChangeScreen />);
+    expect(await screen.findByText(/has no matching base yet/)).toBeInTheDocument();
+    notifyDataChanged(1);
+    await waitFor(() => expect(bodiesOf("scans.impact")).toHaveLength(2), {
+      timeout: MERGE_MS * 10,
+    });
+    // Nothing was picked: the registry decides again, so the request names no scan.
+    expect(bodiesOf("scans.impact")[1]).toEqual({ project: 1 });
+    expect(await screen.findByText(/has no matching base yet/)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("keeps the copy button for a technical failure", async () => {
     serveChange({ "scans.impact": () => answer({ code: "CMP-201" }, 409) });
     render(() => <ChangeScreen />);
