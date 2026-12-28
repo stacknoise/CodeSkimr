@@ -133,6 +133,23 @@ describe("place with rows and a side lane (ADR 0280)", () => {
     expect(lane!.x).toBe(tools!.x);
   });
 
+  it("leads an arrow from the first to the side lane over the row when a layer stands between", () => {
+    const row: PictureModel = {
+      ...model,
+      bands: [band("A", 0), band("B", 0), band("C", 0), band("Tools", 1, true)],
+      arrows: [
+        { id: "x", from: "A", to: "Tools", count: 1, violation: false, group: null },
+        { id: "y", from: "C", to: "Tools", count: 1, violation: false, group: null },
+      ],
+    };
+    const result = place(row, TEXT);
+    const [far, near] = result.arrows;
+    expect(far!.path).toBeDefined();
+    expect(far!.pillY).toBeLessThan(result.bands[0]!.y);
+    expect(far!.pillY).toBeGreaterThan(0);
+    expect(near!.path).toBeUndefined();
+  });
+
   it("fits three layers of one row into the width of the picture, their modules inside each", () => {
     const three: PictureModel = {
       ...model,
