@@ -19,7 +19,7 @@
 use std::collections::HashSet;
 use std::fs;
 use std::io::Write;
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use codeskimr_application::config::PROJECT_CONFIG_FILE;
@@ -37,12 +37,15 @@ use crate::consts::{
     BASE_DISK_FACTOR, BASE_FORBIDDEN_NAME_CHARS, BASE_NAME_MAX_BYTES, BASE_PATH_MAX_LEN,
     BASE_PLACE_NAMES, BASE_TRAILING_CHARS, RELATIVE_PATH_SEPARATOR,
 };
-use crate::refs::{open, readable};
+use crate::refs::{kept, open, readable};
 use crate::text::not_found;
 
 /// How much of a tree is written; a tree over a limit stops with `CMP-405`.
 #[derive(Debug, Clone, Copy)]
 pub struct BaseLimits {
+    /// The most entries of the tree, folders and skipped ones included; a tree that points to the
+    /// same subtree many times is stopped by it.
+    pub entries: u64,
     /// The most files.
     pub files: u64,
     /// The most bytes of all files together.
@@ -120,34 +123,60 @@ pub fn write_base_tree(
     }
 }
 
-/// Checks where the tree goes before anything is made.
+/// Checks where the tree goes before anything is made. The places are compared as they really
+/// are on the disk (links resolved), not as they are written.
 fn check_target(
     clone: &Path,
     target: &BaseTarget<'_>,
     limits: &BaseLimits,
 ) -> Result<(), CodedError> {
-    let apart = target.apart_from.iter().chain(std::iter::once(&clone));
-    let inside = apart
-        .into_iter()
-        .any(|other| target.folder.starts_with(other) || other.starts_with(target.folder));
     let room = limits.bytes.saturating_mul(BASE_DISK_FACTOR);
+    let folder = resolved(target.folder).ok_or_else(failed)?;
+    let inside = target
+        .apart_from
+        .iter()
+        .chain(std::iter::once(&clone))
+        .any(|other| {
+            fs::canonicalize(other).map_or(true, |real| {
+                folder.starts_with(&real) || real.starts_with(&folder)
+            })
+        });
     if inside || target.folder.exists() || target.free_bytes < room {
         return Err(failed());
     }
     Ok(())
 }
 
-/// Makes a folder with the rights of the user only; `parents` also makes the folders above it.
+/// The place `path` has on the disk: the part that exists with its links resolved, then the rest
+/// as it is written. A part that goes up (`..`) is refused.
+fn resolved(path: &Path) -> Option<PathBuf> {
+    if path.components().any(|part| part == Component::ParentDir) {
+        return None;
+    }
+    let mut rest = Vec::new();
+    let mut known = path;
+    while !known.exists() {
+        rest.push(known.file_name()?);
+        known = known.parent()?;
+    }
+    let mut real = fs::canonicalize(known).ok()?;
+    real.extend(rest.iter().rev());
+    Some(real)
+}
+
+/// Makes a folder with the rights of the user only; `parents` also makes the folders above it that
+/// are not there yet, with the same rights.
 fn make_folder(path: &Path, parents: bool) -> Result<(), CodedError> {
-    let parent_made = match path.parent() {
-        Some(parent) if parents => fs::create_dir_all(parent),
-        _ => Ok(()),
-    };
-    parent_made.map_err(|_| failed())?;
     let mut builder = fs::DirBuilder::new();
     #[cfg(unix)]
     std::os::unix::fs::DirBuilderExt::mode(&mut builder, crate::consts::BASE_DIR_MODE);
-    builder.create(path).map_err(|_| failed())
+    if parents && let Some(parent) = path.parent() {
+        builder
+            .recursive(true)
+            .create(parent)
+            .map_err(|_| failed())?;
+    }
+    builder.recursive(false).create(path).map_err(|_| failed())
 }
 
 /// Whether `path` is a real folder and no link.
@@ -164,7 +193,7 @@ fn is_writable_name(name: &str) -> bool {
         && !name.ends_with(BASE_TRAILING_CHARS)
         && !name
             .chars()
-            .any(|c| c.is_control() || BASE_FORBIDDEN_NAME_CHARS.contains(&c))
+            .any(|c| !kept(c) || BASE_FORBIDDEN_NAME_CHARS.contains(&c))
         && is_portable_name(name)
         && lower != PROJECT_CONFIG_FILE
         && lower != BASELINE_FILE
@@ -180,6 +209,7 @@ struct Writer<'r> {
     repository: &'r Repository,
     limits: &'r BaseLimits,
     deadline: Instant,
+    entries: u64,
     written: BaseWritten,
 }
 
@@ -189,6 +219,7 @@ impl<'r> Writer<'r> {
             repository,
             limits,
             deadline: Instant::now() + Duration::from_millis(limits.millis),
+            entries: u64::default(),
             written: BaseWritten::default(),
         }
     }
@@ -207,7 +238,8 @@ impl<'r> Writer<'r> {
         let mut seen = HashSet::new();
         for entry in tree.iter() {
             let entry = entry.map_err(|_| failed())?;
-            if Instant::now() > self.deadline {
+            self.entries += 1;
+            if Instant::now() >= self.deadline || self.entries > self.limits.entries {
                 return Err(failed());
             }
             let name = entry.filename().to_str().ok();
@@ -247,10 +279,13 @@ impl<'r> Writer<'r> {
     }
 
     fn file_into(&mut self, id: ObjectId, path: &Path) -> Result<(), CodedError> {
+        // An object that is not there makes the tree incomplete, so the base would be compared
+        // without it: that is a failure and no skipped file.
         let size = self
             .repository
             .find_header(id)
-            .map_or(u64::MAX, |h| h.size());
+            .map_err(|_| failed())?
+            .size();
         if size > self.limits.file_bytes || !readable(self.repository, id, self.limits.file_bytes) {
             self.written.skipped += 1;
             return Ok(());

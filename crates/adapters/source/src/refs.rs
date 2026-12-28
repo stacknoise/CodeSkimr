@@ -158,7 +158,7 @@ fn tag_at(repository: &Repository, commit: ObjectId, limit: usize) -> Option<Str
 
 /// Whether `character` may stay in a name: no control character and none that only changes how a
 /// text is drawn.
-fn kept(character: char) -> bool {
+pub(crate) fn kept(character: char) -> bool {
     !character.is_control()
         && !FORMAT_CHARACTERS
             .iter()

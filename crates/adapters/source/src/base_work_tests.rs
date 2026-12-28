@@ -15,6 +15,7 @@ use crate::pack_tests::add_pack_bomb;
 use crate::testing_git::git;
 
 const ROOMY: BaseLimits = BaseLimits {
+    entries: 10_000,
     files: 1_000,
     bytes: 1_000_000,
     file_bytes: 100_000,
@@ -28,7 +29,7 @@ const SUBMODULE: &str = "160000";
 const FOLDER: &str = "040000";
 
 /// Runs git in `dir` with `input` on stdin and returns what it printed, without the line end.
-fn out(dir: &Path, args: &[&str], input: &str) -> String {
+fn out(dir: &Path, args: &[&str], input: impl AsRef<[u8]>) -> String {
     let mut child = Command::new("git")
         .current_dir(dir)
         .args([
@@ -46,7 +47,7 @@ fn out(dir: &Path, args: &[&str], input: &str) -> String {
         .stdin
         .take()
         .unwrap()
-        .write_all(input.as_bytes())
+        .write_all(input.as_ref())
         .unwrap();
     let done = child.wait_with_output().unwrap();
     assert!(done.status.success(), "git {args:?}");
@@ -460,4 +461,91 @@ fn the_folder_and_the_files_belong_to_the_user_alone() {
     assert_eq!(mode(run.folder().join("web")), 0o700);
     assert_eq!(mode(run.folder().join("a.txt")), 0o600);
     assert_eq!(mode(run.folder().join("web/in.txt")), 0o600);
+}
+
+fn target_error(clone: &Path, commit: &CommitHash, folder: &Path) -> String {
+    let target = BaseTarget {
+        folder,
+        apart_from: &[],
+        free_bytes: FREE,
+    };
+    let error = write_base_tree(clone, (commit, None), &target, &ROOMY).unwrap_err();
+    error.code().entry().id.to_owned()
+}
+
+#[test]
+fn a_work_folder_that_reaches_the_clone_by_dots_or_by_a_link_is_refused() {
+    let (clone, commit) = clone_with(&[]);
+    let work = tempfile::tempdir().unwrap();
+    let sneaky = work
+        .path()
+        .join("..")
+        .join(clone.path().file_name().unwrap())
+        .join("base");
+    assert_eq!(target_error(clone.path(), &commit, &sneaky), "CMP-405");
+    assert!(!clone.path().join("base").exists());
+    #[cfg(unix)]
+    {
+        let alias = work.path().join("alias");
+        std::os::unix::fs::symlink(clone.path(), &alias).unwrap();
+        assert_eq!(
+            target_error(clone.path(), &commit, &alias.join("base")),
+            "CMP-405"
+        );
+        assert!(!clone.path().join("base").exists());
+    }
+}
+
+#[test]
+fn a_tree_that_names_an_object_that_is_not_there_is_a_failure_and_not_a_smaller_tree() {
+    let dir = init();
+    let missing = (REGULAR, "7".repeat(40), "gone.txt");
+    let root = tree(dir.path(), &[file(dir.path(), "ok", "ok.txt"), missing]);
+    let commit = commit(dir.path(), &root);
+    let run = write(&dir, &commit);
+    assert_eq!(
+        run.result.as_ref().unwrap_err().code().entry().id,
+        "CMP-405"
+    );
+    assert!(!run.folder().exists());
+}
+
+#[test]
+fn a_tree_that_points_to_one_subtree_many_times_is_stopped_by_the_limit_of_entries() {
+    let dir = init();
+    let mut inner = tree(dir.path(), &[file(dir.path(), "x", "f.txt")]);
+    for _ in 0..8 {
+        let names: Vec<String> = (0..4).map(|n| format!("d{n}")).collect();
+        let items: Vec<Item<'_>> = names
+            .iter()
+            .map(|name| (FOLDER, inner.clone(), name.as_str()))
+            .collect();
+        inner = tree(dir.path(), &items);
+    }
+    let commit = commit(dir.path(), &inner);
+    let few = BaseLimits {
+        entries: 500,
+        ..ROOMY
+    };
+    let run = write_with(&dir, &commit, None, &few);
+    assert_eq!(
+        run.result.as_ref().unwrap_err().code().entry().id,
+        "CMP-405"
+    );
+    assert!(!run.folder().exists());
+}
+
+#[test]
+fn a_name_that_is_not_text_is_skipped() {
+    let dir = init();
+    let id = blob(dir.path(), "x");
+    let mut lines = format!("100644 blob {id}\tok.txt\n").into_bytes();
+    lines.extend_from_slice(format!("100644 blob {id}\tbad").as_bytes());
+    lines.extend_from_slice(&[0xff, 0xfe]);
+    lines.extend_from_slice(b"\n");
+    let root = out(dir.path(), &["mktree", "--missing"], lines);
+    let commit = commit(dir.path(), &root);
+    let run = write(&dir, &commit);
+    assert_eq!(run.names(), ["ok.txt"]);
+    assert_eq!(run.written().skipped, 1);
 }
