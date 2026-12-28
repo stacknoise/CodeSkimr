@@ -273,7 +273,7 @@ fn the_longest_accepted_lines_of_the_costliest_shapes_stay_fast() {
     let csharp_text = csharp_shapes
         .join("\n")
         .repeat(lines / csharp_shapes.len() + 1);
-    let java_text = java_shapes.join("\n").repeat(lines / java_shapes.len() + 1);
+    let java_text = format!("{}\n", java_shapes.join("\n")).repeat(lines / java_shapes.len() + 1);
     let started = std::time::Instant::now();
     let _ = csharp(&csharp_text);
     let _ = java(&java_text);
