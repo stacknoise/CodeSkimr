@@ -302,6 +302,15 @@ fn deleting_removes_the_document_with_its_proposals() {
     assert_eq!(code_of(&error), "INS-201");
 }
 
+/// The names and values of the details of an error, in the order the error gives them.
+fn named_details(error: &impl Coded) -> Vec<(&'static str, String)> {
+    error
+        .details()
+        .into_iter()
+        .map(|detail| (detail.name, detail.value))
+        .collect()
+}
+
 #[test]
 fn the_limits_are_kept_inside_the_store() {
     let store = registered_store();
@@ -327,13 +336,8 @@ fn the_limits_are_kept_inside_the_store() {
         });
     let error = over_author.unwrap_err();
     assert_eq!(code_of(&error), "INS-501");
-    let named: Vec<(&str, String)> = error
-        .details()
-        .into_iter()
-        .map(|detail| (detail.name, detail.value))
-        .collect();
     assert_eq!(
-        named,
+        named_details(&error),
         [
             (DETAIL_LIMIT, LIMITS.proposals_per_project.to_string()),
             (DETAIL_HELD, LIMITS.proposals_per_project.to_string())
@@ -364,13 +368,8 @@ fn the_limit_of_one_author_names_itself_and_what_the_author_holds() {
         })
         .unwrap_err();
     assert_eq!(code_of(&error), "INS-501");
-    let named: Vec<(&str, String)> = error
-        .details()
-        .into_iter()
-        .map(|detail| (detail.name, detail.value))
-        .collect();
     assert_eq!(
-        named,
+        named_details(&error),
         [
             (DETAIL_LIMIT, LIMITS.proposals_per_author.to_string()),
             (DETAIL_HELD, LIMITS.proposals_per_author.to_string())
