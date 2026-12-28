@@ -5,7 +5,7 @@
 
 use codeskimr_domain::signature_parameters;
 
-use crate::consts::{CALL_OPEN, NAME_JOINER};
+use crate::consts::{CALL_OPEN, NAME_JOINER, TYPE_LIST_CLOSE, TYPE_LIST_OPEN};
 use crate::manifest::ArgumentRules;
 
 impl ArgumentRules {
@@ -61,7 +61,28 @@ impl ArgumentRules {
     }
 }
 
-/// The text from the opening parenthesis behind the name: the name must be followed by it.
+/// `rest` without a list of type parameters at its start (`<T, U>(a)` gives `(a)`), also if the
+/// lists are nested (`<T, List<U>>`); a text that does not start with one is returned as it is.
+fn without_type_list(rest: &str) -> &str {
+    if !rest.starts_with(TYPE_LIST_OPEN) {
+        return rest;
+    }
+    let mut depth = 0_usize;
+    for (at, c) in rest.char_indices() {
+        if c == TYPE_LIST_OPEN {
+            depth += 1;
+        } else if c == TYPE_LIST_CLOSE {
+            depth -= 1;
+            if depth == 0 {
+                return rest.get(at + c.len_utf8()..).unwrap_or_default();
+            }
+        }
+    }
+    rest
+}
+
+/// The text from the opening parenthesis behind the name (and behind a list of type parameters):
+/// the name must be followed by it.
 fn list_of<'s>(name: &str, signature: &'s str) -> Option<&'s str> {
     // An empty name (a declaration that the parser repaired) matches everywhere without moving on.
     if name.is_empty() {
@@ -75,8 +96,9 @@ fn list_of<'s>(name: &str, signature: &'s str) -> Option<&'s str> {
             .get(..at)
             .and_then(|head| head.chars().next_back())
             .is_none_or(|c| !(c.is_alphanumeric() || c == NAME_JOINER));
-        if before_ok && signature.get(after..)?.starts_with(CALL_OPEN) {
-            return signature.get(after..);
+        let list = signature.get(after..).map(without_type_list)?;
+        if before_ok && list.starts_with(CALL_OPEN) {
+            return Some(list);
         }
         from = after;
     }
@@ -130,6 +152,24 @@ mod tests {
         assert!(!is("Neg", "public static int Neg(IClause c, int x)"));
         assert!(!is("Neg", "static int Neg(int x, this string s)"));
         assert!(!is("Neg", "int Neg"));
+    }
+
+    #[test]
+    fn a_list_of_type_parameters_behind_the_name_does_not_hide_the_parameters() {
+        let is = |name, header| rules().is_extension(name, header);
+        assert!(is(
+            "Null",
+            "public static T Null<T>(this IClause c, T input) where T : class"
+        ));
+        assert!(is("Pick", "static U Pick<T, List<U>>(this IClause c)"));
+        assert!(!is("Null", "public static T Null<T>(IClause c, T input)"));
+        assert_eq!(
+            rules().range(
+                "Null",
+                "public static T Null<T>(this IClause c, T input, string n)"
+            ),
+            (Some(2), Some(3))
+        );
     }
 
     #[test]
