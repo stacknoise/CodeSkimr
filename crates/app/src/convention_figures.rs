@@ -5,6 +5,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::conventions::{
     CheckRequest, ConventionChecker, ConventionFigures, ConventionSource,
 };
@@ -42,7 +43,11 @@ impl ScanConventions {
 }
 
 impl ConventionSource for ScanConventions {
-    fn figures(&self, project: &Project) -> Result<Option<ConventionFigures>, CodedError> {
+    fn figures(
+        &self,
+        project: &Project,
+        cancel: &CancelToken,
+    ) -> Result<Option<ConventionFigures>, CodedError> {
         let Some(place) = ProjectRoots::new(&self.locations).root_of(project) else {
             return Ok(None);
         };
@@ -63,6 +68,7 @@ impl ConventionSource for ScanConventions {
             baseline_root: Some(&place.files),
             paths: &[],
             stored: None,
+            cancel: Some(cancel),
         })?;
         Ok(Some(ConventionFigures::of(&report)))
     }

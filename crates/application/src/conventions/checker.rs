@@ -92,27 +92,10 @@ impl ConventionChecker {
     pub fn check(&self, request: &CheckRequest<'_>) -> Result<CheckReport, CodedError> {
         access::require(request.principal, Permission::ReadSource)?;
         let selection = Selection::new(request.paths);
-        let files = self
-            .discovery
-            .discover(request.root, &[], &CancelToken::new())?;
-        let wanted = |file: &&DiscoveredFile| {
-            selection.contains(&file.path)
-                && !in_test_folder(&file.path, &self.limits.test_folders)
-                && !self.test_patterns.is_match(file.path.as_str())
-                && !self.analyzer.is_test_file(&file.language, &file.path)
-        };
-        let due: Vec<&DiscoveredFile> = files.iter().filter(wanted).collect();
-        let mut analysed = Vec::new();
-        let mut unchecked = Vec::new();
-        for (file, outcome) in due.iter().zip(self.analyse_all(request, &due)) {
-            match outcome {
-                Ok(done) => analysed.push(done),
-                Err(error) => unchecked.push(Unchecked {
-                    path: file.path.clone(),
-                    code: error.code(),
-                }),
-            }
-        }
+        let never = CancelToken::new();
+        let cancel = request.cancel.unwrap_or(&never);
+        let files = self.discovery.discover(request.root, &[], cancel)?;
+        let (analysed, unchecked) = self.analyse_wanted(request, &files, (&selection, cancel))?;
         let unmatched = selection.unmatched(&files);
         self.report(
             &analysed,
@@ -128,6 +111,41 @@ impl ConventionChecker {
             .apply(&mut report);
             Ok(report)
         })
+    }
+
+    /// Analyses the files that the check looks at: the selected ones that are no tests. Files that
+    /// cannot be analysed come back as `unchecked`.
+    ///
+    /// # Errors
+    /// `ScanCancelled` if the token was raised while the files were analysed.
+    fn analyse_wanted(
+        &self,
+        request: &CheckRequest<'_>,
+        files: &[DiscoveredFile],
+        (selection, cancel): (&Selection, &CancelToken),
+    ) -> Result<(Vec<Analysed>, Vec<Unchecked>), CodedError> {
+        let wanted = |file: &&DiscoveredFile| {
+            selection.contains(&file.path)
+                && !in_test_folder(&file.path, &self.limits.test_folders)
+                && !self.test_patterns.is_match(file.path.as_str())
+                && !self.analyzer.is_test_file(&file.language, &file.path)
+        };
+        let due: Vec<&DiscoveredFile> = files.iter().filter(wanted).collect();
+        let outcomes = self.analyse_all(request, &due);
+        if cancel.is_cancelled() {
+            return Err(CodedError::new(ErrorCode::ScanCancelled));
+        }
+        let (mut analysed, mut unchecked) = (Vec::new(), Vec::new());
+        for (file, outcome) in due.iter().zip(outcomes) {
+            match outcome {
+                Ok(done) => analysed.push(done),
+                Err(error) => unchecked.push(Unchecked {
+                    path: file.path.clone(),
+                    code: error.code(),
+                }),
+            }
+        }
+        Ok((analysed, unchecked))
     }
 
     /// `report` without the findings of the rules that are switched off (ADR 0134). Those rules
@@ -152,8 +170,7 @@ impl ConventionChecker {
     /// file, and every file draws its ids from a block of its own, so the facts do not depend on
     /// which worker was faster. A worker that panics leaves its files without a result: each of
     /// them is reported as an internal failure and no other file takes its place.
-    ///
-    /// The check cannot be cancelled while it runs (like the discovery before it, issue #2406).
+    /// A raised `request.cancel` stops the workers before their next file.
     fn analyse_all(
         &self,
         request: &CheckRequest<'_>,
@@ -198,6 +215,9 @@ impl ConventionChecker {
             let Some(file) = due.get(index) else {
                 return mine;
             };
+            if request.cancel.is_some_and(CancelToken::is_cancelled) {
+                return mine;
+            }
             let block = u64::try_from(index).unwrap_or(u64::MAX);
             let first = CHECK_FIRST_ID.saturating_add(block.saturating_mul(FILE_ID_BLOCK));
             let ids = IdSequence::starting_at(first);

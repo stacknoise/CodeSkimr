@@ -15,6 +15,7 @@ use codeskimr_domain::{Project, Snapshot, SnapshotId};
 use codeskimr_codes::Severity;
 
 use super::model::CheckReport;
+use crate::cancel::CancelToken;
 use crate::error::CodedError;
 use crate::ports::FindingPlace;
 
@@ -82,7 +83,11 @@ pub trait ConventionSource: Send + Sync {
     ///
     /// # Errors
     /// The coded failure of the configuration, the language packs or the file discovery.
-    fn figures(&self, project: &Project) -> Result<Option<ConventionFigures>, CodedError>;
+    fn figures(
+        &self,
+        project: &Project,
+        cancel: &CancelToken,
+    ) -> Result<Option<ConventionFigures>, CodedError>;
 }
 
 /// Keeps the figures of the check next to the point of the scan.
@@ -122,11 +127,12 @@ impl ConventionStep {
         project: &Project,
         snapshot: &Snapshot,
         unchanged: bool,
+        cancel: &CancelToken,
     ) -> Result<(), CodedError> {
         if unchanged {
             return Ok(());
         }
-        if let Some(figures) = self.source.figures(project)? {
+        if let Some(figures) = self.source.figures(project, cancel)? {
             self.store.record_conventions(snapshot.id, &figures)?;
         }
         Ok(())
