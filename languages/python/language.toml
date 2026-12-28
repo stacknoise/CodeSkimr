@@ -42,6 +42,9 @@ literal_nodes = ["integer", "float", "string", "concatenated_string", "true", "f
 # A docstring is not a comment with a prefix: the query captures its text.
 static_keywords = ["staticmethod", "classmethod"]
 
+# A member of a receiver of unknown type goes by the symbols that its file reaches first (ADR 0309).
+member_lookup = "reach"
+
 # Decorators that change the kind (the query captures every decorator name as a modifier), and
 # the constructor by its name.
 [modifier_kinds]

@@ -508,6 +508,9 @@ pub struct PackManifest {
     /// A name that only one such declaration bears is then `certain` without an import.
     #[serde(default)]
     pub global_names: bool,
+    /// How a member of a receiver of unknown type is looked for (`member_lookup`, ADR 0309).
+    #[serde(default)]
+    pub member_lookup: MemberLookup,
     /// The mark that the code puts before a declared name (ABAP: `!` in `!io_row`). A pack that
     /// sets it also writes names in brackets (`VALUE(result)`) and in strings (`CALL FUNCTION
     /// 'NAME'`): the adapter takes the marks off before names meet (ADR 0178). Other languages
@@ -679,4 +682,16 @@ const fn bare_names_default() -> bool {
 /// The default of `file_in_names`: the file is part of the names.
 const fn file_in_names_default() -> bool {
     true
+}
+
+/// How the candidates of a member of a receiver of unknown type are chosen (ADR 0309).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MemberLookup {
+    /// Every symbol of the name is a candidate.
+    #[default]
+    Name,
+    /// The symbols that the file declares or reaches through an import are the candidates, if
+    /// there are any; otherwise every symbol of the name is.
+    Reach,
 }

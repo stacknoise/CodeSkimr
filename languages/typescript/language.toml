@@ -52,6 +52,9 @@ literal_nodes = [
 ]
 static_keywords = ["static"]
 
+# A member of a receiver of unknown type goes by the symbols that its file reaches first (ADR 0309).
+member_lookup = "reach"
+
 # Query files taken over from shared folders (ADRs 0056, 0236); the files of this pack add to them.
 [queries]
 from = ["_ecmascript", "_typescript"]
