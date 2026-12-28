@@ -219,6 +219,8 @@ instr-place-mark-hint = The dot in the tree shows where something is written dow
 instr-place-mark = Instructions are written down for this place
 instr-place-mark-above = An instruction for a module above applies to this place
 instr-place-own = only for you
+instr-place-inherited = inherited from { $main }
+instr-place-inherited-lock = not changeable here
 
 instr-inherit-title = Inherited from the main project
 instr-inherit-head = Inherited from { $main }

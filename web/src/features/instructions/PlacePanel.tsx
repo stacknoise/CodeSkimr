@@ -7,6 +7,8 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { TONE } from "../../shared/ui/consts";
 import { Pill } from "../../shared/ui/Pill";
 import { Button, LinkButton } from "../../shared/ui/Button";
+import { InheritedCards } from "./InheritedCards";
+import { inheritedTexts } from "./inheritedStore";
 import { ORIGIN, REQUEST, SCOPE_KIND, VISIBILITY } from "./consts";
 import { whenLong } from "./format";
 import { ApprovedBy, Author } from "./Marks";
@@ -82,13 +84,13 @@ function ProposalHint(props: { count: number }) {
 
 /** The line over the cards: the title, how many apply here, and the button for a new section. */
 function Head(props: { name: string; count: number | undefined }) {
+  const shown = () =>
+    props.count === undefined ? undefined : props.count + inheritedTexts().length;
   return (
     <div class={styles.head}>
       <b>{t(I18N_KEYS.INSTR_PLACE_TITLE)}</b>
-      <Show when={props.count !== undefined}>
-        <Pill tone={TONE.accent}>
-          {t(I18N_KEYS.INSTR_PLACE_COUNT, { count: props.count ?? 0 })}
-        </Pill>
+      <Show when={shown() !== undefined}>
+        <Pill tone={TONE.accent}>{t(I18N_KEYS.INSTR_PLACE_COUNT, { count: shown() ?? 0 })}</Pill>
       </Show>
       <Button
         title={t(I18N_KEYS.INSTR_PLACE_NEW_HINT)}
@@ -108,12 +110,17 @@ function Cards(props: { out: PlaceOut }) {
     <>
       <Show
         when={props.out.instructions.length > 0}
-        fallback={<p class={styles.hint}>{t(I18N_KEYS.INSTR_PLACE_EMPTY)}</p>}
+        fallback={
+          <Show when={inheritedTexts().length === 0}>
+            <p class={styles.hint}>{t(I18N_KEYS.INSTR_PLACE_EMPTY)}</p>
+          </Show>
+        }
       >
         <ul class={styles.cards}>
           <For each={props.out.instructions}>{(row) => <Card row={row} />}</For>
         </ul>
       </Show>
+      <InheritedCards />
       <Show when={props.out.proposals > 0}>
         <ProposalHint count={props.out.proposals} />
       </Show>

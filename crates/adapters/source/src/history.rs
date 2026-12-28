@@ -5,7 +5,8 @@
 //! top of them the history is bounded in time, in the number of commits, in the size of a commit
 //! or tree object, in the length of a delta chain and in the files a commit may list. The chain
 //! of first parents is walked by hand, so that the size of every commit is checked before it is
-//! decoded; a merge counts once and the branches it brought in do not repeat it. Commits are
+//! decoded; a merge lists the change against its first parent (the change of the branch it brought in,
+//! ADR 0263 addendum of 2026-12-28) and the commits of that branch do not repeat it. Commits are
 //! handed over in batches, so the memory does not grow with the history.
 //!
 //! Every text comes from a foreign repository and is cleaned here (control and format characters
@@ -192,15 +193,12 @@ fn tree_of(repository: &Repository, id: ObjectId) -> Option<gix::Tree<'_>> {
 }
 
 /// The files `commit` changed against its first parent, with the lines as far as they can be
-/// known (`history_diff`). Empty for a merge (more than one parent), for a commit that touches more
-/// than `MAX_COMMIT_PATHS` files (the comparison stops there, so a huge change costs no more than a
-/// small one) and for a commit whose trees may not be read.
+/// known (`history_diff`). For a merge that is the change against the first parent, which is what
+/// the branch brought in. Empty for a commit that touches more than `MAX_COMMIT_PATHS` files (the
+/// comparison stops there, so a huge change costs no more than a small one) and for a commit whose
+/// trees may not be read.
 fn changed_files(repository: &Repository, commit: &gix::Commit<'_>) -> Option<Vec<GitFileChange>> {
-    let mut parents = commit.parent_ids();
-    let first = parents.next();
-    if parents.next().is_some() {
-        return Some(Vec::new());
-    }
+    let first = commit.parent_ids().next();
     let after = tree_of(repository, commit.id)?;
     let before = match first {
         Some(parent) => tree_of(repository, parent.detach())?,
@@ -347,7 +345,7 @@ mod tests {
     }
 
     #[test]
-    fn only_the_first_parent_is_followed_and_a_merge_lists_no_files() {
+    fn only_the_first_parent_is_followed_and_a_merge_lists_what_its_branch_brought_in() {
         let dir = init();
         commit_file(dir.path(), "a.txt", "base");
         git(dir.path(), &["checkout", "-q", "-b", "side"]);
@@ -361,7 +359,12 @@ mod tests {
         let (commits, _) = read_all(dir.path(), 0, WIDE);
         let subjects: Vec<&str> = commits.iter().map(|c| c.subject.as_str()).collect();
         assert_eq!(subjects, ["merged", "on main", "base"]);
-        assert_eq!(commits[0].files.len(), 0);
+        assert_eq!(
+            paths_of(&commits[0]),
+            ["side.txt"],
+            "against the first parent"
+        );
+        assert_eq!(paths_of(&commits[1]), ["main.txt"]);
     }
 
     #[test]

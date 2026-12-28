@@ -91,6 +91,14 @@
              type: [(type_identifier) @receiver.type (generic_type . (type_identifier) @receiver.type)])
            (_) @receiver.other]
   name: (identifier) @name)
+; A member access on a call result (`a.make().run()`): the return type of the callable tells the type
+; of the receiver (ADR 0231).
+(method_invocation
+  object: (method_invocation name: (identifier) @receiver.call)
+  name: (identifier) @name)
+(field_access
+  object: (method_invocation name: (identifier) @receiver.call)
+  field: (identifier) @name)
 (field_access
   object: [(this) @receiver.own
            (super) @receiver.base
@@ -139,7 +147,8 @@
          (integral_type) @declared_type
          (floating_point_type) @declared_type
          (boolean_type) @declared_type]
-  declarator: (variable_declarator name: (identifier) @local))
+  declarator: (variable_declarator name: (identifier) @local)
+  (#not-eq? @declared_type "var"))
 (local_variable_declaration
   type: (type_identifier) @modifier (#eq? @modifier "var")
   declarator: (variable_declarator
@@ -147,6 +156,13 @@
     value: (object_creation_expression
              type: [(type_identifier) @declared_type
                     (generic_type . (type_identifier) @declared_type)])))
+; A `var` local that holds a call result (`var x = a.make()`): the return type of the callable gives its
+; type (ADR 0231).
+(local_variable_declaration
+  type: (type_identifier) @modifier (#eq? @modifier "var")
+  declarator: (variable_declarator
+    name: (identifier) @local
+    value: (method_invocation name: (identifier) @declared_call)))
 (enhanced_for_statement name: (identifier) @local)
 (enhanced_for_statement
   type: [(type_identifier) @declared_type

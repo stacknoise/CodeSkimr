@@ -253,7 +253,6 @@
       "kind": "method",
       "name": "Demo.GuardClauseExtensions.Null",
       "parent": "Demo.GuardClauseExtensions",
-      "return_type": "T",
       "signature": "public static T Null<T>(this IGuardClause guardClause, T input, string name) where T : class",
       "span": "12:4-15:5",
       "static": true,

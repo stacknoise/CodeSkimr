@@ -174,6 +174,8 @@ mod retention_tests;
 #[cfg(test)]
 mod review_ai_tests;
 mod rules_check;
+#[cfg(test)]
+mod rules_possible_tests;
 mod run;
 mod running;
 #[cfg(test)]

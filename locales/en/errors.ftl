@@ -169,6 +169,7 @@ error-INS-201 = This instruction does not exist.
 error-INS-301 = The text was changed in the meantime. Nothing was saved.
 error-INS-401 = Agents may not write instructions: the setting is off.
 error-INS-501 = The project holds the most instructions or proposals that are allowed.
+    .with-details = The project holds { $held } of at most { $limit } allowed of this kind. Approve or reject open proposals, or write fewer.
 error-INS-502 = Too many writes in the last minute. Please try again later.
 error-XPL-201 = This view does not exist for this symbol. The flow diagram, the sequence and the pseudocode exist only for functions, methods and constructors; the AI explanation also works for types, declarations, modules and namespaces.
 error-XPL-203 = The code of this project is not on this machine yet (the clone is missing, please scan again), so it cannot be explained here.

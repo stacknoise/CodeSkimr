@@ -243,8 +243,8 @@ fn the_limits_of_the_instructions_can_be_read() {
         .call("instructions.limits", Value::Null)
         .expect("a read command");
     assert_eq!(limits["body_bytes"], 32_768, "{limits}");
-    assert_eq!(limits["proposals_per_author"], 5);
-    assert_eq!(limits["proposals_per_project"], 50);
+    assert_eq!(limits["proposals_per_author"], 20);
+    assert_eq!(limits["proposals_per_project"], 100);
     assert_eq!(limits["writes_per_minute"], 10);
     assert_eq!(limits["documents"], 500);
 }

@@ -384,7 +384,6 @@
       "kind": "field",
       "name": "Demo.Generics.Painter.shape",
       "parent": "Demo.Generics.Painter",
-      "return_type": "T",
       "signature": null,
       "span": "24:14-24:19",
       "static": false,

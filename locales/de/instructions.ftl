@@ -219,6 +219,8 @@ instr-place-mark-hint = Der Punkt im Baum zeigt, wo etwas festgehalten ist. Die 
 instr-place-mark = Für diese Stelle sind Anweisungen festgehalten
 instr-place-mark-above = Eine Anweisung für ein Modul darüber gilt für diese Stelle
 instr-place-own = nur für dich
+instr-place-inherited = geerbt von { $main }
+instr-place-inherited-lock = hier nicht änderbar
 
 instr-inherit-title = Geerbt vom Hauptprojekt
 instr-inherit-head = Geerbt von { $main }

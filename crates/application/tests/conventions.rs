@@ -193,6 +193,7 @@ mod tests {
             };
             let symbols = symbols_of(body, request, &file)?;
             Ok(FileFacts {
+                check_names: Vec::new(),
                 fingerprints: symbols
                     .iter()
                     .map(|symbol| prints(body, symbol))
