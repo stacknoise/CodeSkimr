@@ -85,6 +85,7 @@ async function addProject(page: Page, harness: Harness, name: string, source: st
 }
 
 const folders = new Map<string, string>();
+const OUTLINE_COMMAND = "/api/v1/commands/explorer.outline";
 
 test.describe("a scan while the explorer is open", () => {
   test("marks what changed and moves nothing", async ({ page, harness }) => {
@@ -122,6 +123,15 @@ test.describe("a scan while the explorer is open", () => {
     await expect(page.locator("[data-mark=new]")).toHaveCount(1);
     await expect(page.locator("[data-mark=removed]")).toHaveCount(1);
     await expect(page.locator("[data-mark=removed]")).toContainText("Gamma");
+
+    // Stage 2 of the same scan ends later and the tree is read again: the removed type stays.
+    const reread = page.waitForResponse((response) => response.url().includes(OUTLINE_COMMAND));
+    (stream as WebSocketRoute | null)?.send(
+      JSON.stringify({ type: "level2_finished", project, checked: 1, skipped: 0, failed: 0 }),
+    );
+    await reread;
+    await expect(page.locator("[data-mark=removed]")).toHaveCount(1);
+    await expect(page.locator("[data-mark=new]")).toHaveCount(1);
 
     const marked = await boxes(page);
     // A constructed sheet is no inline style, so the content security policy of the page allows it.

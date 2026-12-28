@@ -14,7 +14,7 @@ import { CHIP, COMMAND, GROUP, NOT_FOUND, READ_PARALLEL, TYPE_KINDS, type ChipId
 import { failed, type Failure } from "./failure";
 import { clearSourceChanges } from "./source";
 import { renamedKey, renamedMember, renamedTypes } from "./remapIds";
-import { outlineMarks, typeCount, withoutRemoved, withRemoved } from "./liveOutline";
+import { keepRemoved, outlineMarks, typeCount, withoutRemoved, withRemoved } from "./liveOutline";
 import { expandOutline, type WireOutline } from "./outlineWire";
 import { INITIAL_SORT, tableRows, type MemberSort } from "./memberSort";
 import {
@@ -223,11 +223,15 @@ async function refreshOutline(project: number, live = false): Promise<void> {
 }
 
 /** The tree that a live refresh shows: the marks of what the scan did are kept, the types it
- * removed stay in their place. A scan that changed too many types marks none singly. */
+ * removed stay in their place, also when the same scan is read again. A scan that changed too many types marks none singly. */
 function markedOutline(read: Outline): Outline {
   const before = outline();
-  if (before === null || before.snapshot === read.snapshot || !highlightChanges()) {
+  if (before === null || !highlightChanges()) {
     return read;
+  }
+  if (before.snapshot === read.snapshot) {
+    // The same scan read again (stage 2 ended): its marks stay, and so do its removed types.
+    return keepRemoved(before, read);
   }
   const old = withoutRemoved(before);
   const marks = outlineMarks(old, read);

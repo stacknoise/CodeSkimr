@@ -67,6 +67,26 @@ export function withRemoved(
   return next;
 }
 
+/** `after` with the removed types that `before` still shows kept as they are. A second read of the
+ * same scan (stage 2 ends after the scan) finds nothing removed in the tree itself: what the first
+ * read left in its place stays until the screen is left. */
+export function keepRemoved(before: Outline, after: Outline): Outline {
+  const layers = after.layers.map((layer) => ({
+    ...layer,
+    namespaces: layer.namespaces.map((space) => ({ ...space, types: [...space.types] })),
+  }));
+  const next: Outline = { ...after, layers };
+  for (const layer of before.layers) {
+    for (const space of layer.namespaces) {
+      const target = layers
+        .find((other) => other.name === layer.name)
+        ?.namespaces.find((other) => other.name === space.name);
+      target?.types.push(...space.types.filter((node) => node.removed === true));
+    }
+  }
+  return next;
+}
+
 /** `outline` without the types that stayed only as removed ones. */
 export function withoutRemoved(outline: Outline): Outline {
   return {
