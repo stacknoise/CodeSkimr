@@ -168,9 +168,17 @@ mod cases {
     }
 
     #[test]
-    fn a_type_inside_the_type_of_a_field_is_not_kept_as_the_type_itself() {
-        // `private final List<Troll> decorated;`: the use ends before the `>`.
+    fn a_name_that_does_not_follow_after_one_character_is_not_recognised() {
+        // `private final Troll  decorated;` (two spaces): the use ends at 18, the name starts at 20.
+        // A known limit that only misses a place and never invents one.
         let (symbols, references) = field_facts(18);
+        assert_eq!(decorators(&symbols, &references), 0);
+    }
+
+    #[test]
+    fn a_type_inside_the_type_of_a_field_is_not_kept_as_the_type_itself() {
+        // `private final List<Troll> decorated;`: the use ends before the `>`, at column 17.
+        let (symbols, references) = field_facts(17);
         assert_eq!(decorators(&symbols, &references), 0);
     }
 

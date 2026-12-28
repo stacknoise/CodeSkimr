@@ -98,6 +98,7 @@ fn field_names(symbols: &[Symbol]) -> HashSet<(SymbolId, FileId, Position)> {
         })
         .collect()
 }
+
 impl Source<'_> {
     /// The type that holds `symbol`, going up through methods and parameters.
     fn owner(&self, symbol: SymbolId) -> Option<SymbolId> {
@@ -140,6 +141,10 @@ impl Source<'_> {
 
     /// Whether a type use is the type written right in front of the name of a field of the type it
     /// is assigned to (`Troll decorated;`, not `List<Troll> trolls;`, whose use ends before the `>`).
+    /// The name must follow after exactly one character: a field with several spaces, a tab or a
+    /// line break before its name, an array (`Troll[] x`), a nullable (`Troll? x`) or one of
+    /// several declarators (`Troll a, b;`) is not recognised. That only misses places, it never
+    /// invents one, because owner, file, line and column must all agree.
     fn in_field_declaration(&self, reference: &Reference) -> bool {
         let end = reference.span.end();
         let name = Position {
