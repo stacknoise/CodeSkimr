@@ -16,8 +16,8 @@ use crate::stack_trace::map_stack_trace;
 
 mod consts;
 use self::consts::{
-    BASIS_BRIDGE, BASIS_LINE, BASIS_NAME, LANGUAGE_CSHARP, LANGUAGE_JAVA, STATUS_CHOICE,
-    STATUS_NOT_FOUND, STATUS_OUTSIDE, STATUS_PROBABLE, STATUS_SURE,
+    BASIS_BRIDGE, BASIS_LINE, BASIS_NAME, LANGUAGE_CSHARP, LANGUAGE_JAVA, STATUS_LABELS,
+    STATUS_NOT_FOUND,
 };
 
 /// A symbol of the snapshot that a frame points to.
@@ -76,14 +76,11 @@ const fn language_label(language: StackLanguage) -> &'static str {
     }
 }
 
-const fn status_label(status: FrameStatus) -> &'static str {
-    match status {
-        FrameStatus::Sure => STATUS_SURE,
-        FrameStatus::Probable => STATUS_PROBABLE,
-        FrameStatus::Choice => STATUS_CHOICE,
-        FrameStatus::NotFound => STATUS_NOT_FOUND,
-        FrameStatus::Outside => STATUS_OUTSIDE,
-    }
+fn status_label(status: FrameStatus) -> &'static str {
+    STATUS_LABELS
+        .iter()
+        .find(|(known, _)| *known == status)
+        .map_or(STATUS_NOT_FOUND, |(_, label)| *label)
 }
 
 const fn basis_label(basis: MatchBasis) -> &'static str {
