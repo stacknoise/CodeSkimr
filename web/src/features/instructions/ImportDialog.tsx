@@ -3,6 +3,7 @@ import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { failed, type Failure } from "../explorer/failure";
 import { PrimaryButton } from "../../shared/ui/Button";
+import { LevelNote } from "./LevelNote";
 import { Problem } from "./Problem";
 import { importFile, readFiles } from "./store";
 import { CloseButton, NoFolder, TransferDialog } from "./TransferDialog";
@@ -114,6 +115,7 @@ function ImportBody(props: {
   return (
     <>
       <p class={styles.lead}>{t(I18N_KEYS.INSTR_IMPORT_INTRO)}</p>
+      <LevelNote />
       <Show when={state().files()}>
         {(found) => (
           <Show when={found().folder} fallback={<NoFolder />}>

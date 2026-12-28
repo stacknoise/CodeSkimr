@@ -2,6 +2,7 @@ import { createResource, createSignal, For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { failed, type Failure } from "../explorer/failure";
+import { LevelNote } from "./LevelNote";
 import { Problem } from "./Problem";
 import { exportFile, readFiles } from "./store";
 import { CloseButton, NoFolder, TransferDialog } from "./TransferDialog";
@@ -57,6 +58,7 @@ function Warnings(props: { files: FilesOut }) {
   return (
     <>
       <p class={styles.lead}>{t(I18N_KEYS.INSTR_EXPORT_INTRO, { count: props.files.documents })}</p>
+      <LevelNote />
       <p class={shell.note}>{t(I18N_KEYS.INSTR_EXPORT_WARNING)}</p>
       <Show when={props.files.unreviewed_documents > 0}>
         <p class={shell.note} role="alert">

@@ -2489,6 +2489,8 @@ export const I18N_KEYS = {
   INSTR_AGENT_WRITE_DIRECT_CHIP_HINT: "instr-agent-write-direct-chip-hint",
   INSTR_IMPORT: "instr-import",
   INSTR_IMPORT_TITLE: "instr-import-title",
+  INSTR_LEVEL_MAIN: "instr-level-main",
+  INSTR_LEVEL_SUB: "instr-level-sub",
   INSTR_IMPORT_INTRO: "instr-import-intro",
   INSTR_IMPORT_NONE: "instr-import-none",
   INSTR_IMPORT_SIZE: "instr-import-size",

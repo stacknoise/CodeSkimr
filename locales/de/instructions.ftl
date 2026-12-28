@@ -146,6 +146,8 @@ instr-agent-write-direct-chip-hint = Text von Agenten für alle Agenten gilt sof
 
 instr-import = Importieren
 instr-import-title = Dateien des Projekts importieren
+instr-level-main = Dies ist das Hauptprojekt: Die Datei im Wurzelordner gehört ihm. Die Texte der Unterprojekte stehen in den Dateien in deren eigenen Ordnern.
+instr-level-sub = Dies ist ein Unterprojekt: Die Datei liegt in seinem eigenen Ordner. Die von { $main } geerbten Texte stehen nicht darin, sondern in der Datei des Hauptprojekts.
 instr-import-intro = Dateien im Projektordner, die Agenten üblicherweise lesen. Der Import legt eine Kopie in CodeSkimr an; ab dann führt CodeSkimr, und die Datei im Projekt ändert sich nur, wenn du exportierst.
 instr-import-none = Im Hauptordner des Projekts wurde keine der üblichen Dateien gefunden. Gib unten eine andere Datei ein.
 instr-import-size = { $bytes } Bytes
