@@ -1,0 +1,175 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 14,
+      "operands": null,
+      "operators": null,
+      "symbol": "bare_names"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "bare_names.Cell"
+    },
+    {
+      "decisions": 0,
+      "loc": 4,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "bare_names.first"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "bare_names.build"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "bare_names.read"
+    }
+  ],
+  "loc": 14,
+  "references": [
+    {
+      "at": "7:9",
+      "from": "bare_names.first",
+      "kind": "read",
+      "receiver": "free",
+      "target": "id"
+    },
+    {
+      "at": "10:28",
+      "from": "bare_names.build",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Cell"
+    },
+    {
+      "at": "11:11",
+      "from": "bare_names.build",
+      "kind": "read",
+      "receiver": "unknown",
+      "target": "id"
+    },
+    {
+      "at": "11:15",
+      "from": "bare_names.build",
+      "kind": "write",
+      "receiver": "unknown",
+      "target": "size"
+    },
+    {
+      "at": "14:20",
+      "from": "bare_names.read",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Cell"
+    },
+    {
+      "at": "15:14",
+      "from": "bare_names.read",
+      "kind": "read",
+      "receiver": "typed Cell",
+      "target": "id"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "bare_names",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-17:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "interface",
+      "name": "bare_names.Cell",
+      "parent": "bare_names",
+      "signature": null,
+      "span": "0:0-3:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "bare_names.Cell.id",
+      "parent": "bare_names.Cell",
+      "signature": null,
+      "span": "1:2-1:12",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "bare_names.Cell.size",
+      "parent": "bare_names.Cell",
+      "signature": null,
+      "span": "2:2-2:14",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "bare_names.first",
+      "parent": "bare_names",
+      "signature": "function first(pairs: [string, number][]): string",
+      "span": "5:0-8:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "bare_names.build",
+      "parent": "bare_names",
+      "return_type": "Cell",
+      "signature": "function build(id: string): Cell",
+      "span": "10:0-12:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "bare_names.read",
+      "parent": "bare_names",
+      "signature": "function read(cell: Cell): string",
+      "span": "14:0-16:1",
+      "static": false,
+      "visibility": "private"
+    }
+  ]
+}

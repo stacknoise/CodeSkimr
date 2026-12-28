@@ -136,7 +136,7 @@
       "at": "15:2",
       "from": "cognitive.Cast",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "run"
     },
     {
@@ -164,7 +164,7 @@
       "at": "16:2",
       "from": "cognitive.Cast",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "run"
     },
     {
@@ -192,7 +192,7 @@
       "at": "17:2",
       "from": "cognitive.Cast",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "run"
     },
     {

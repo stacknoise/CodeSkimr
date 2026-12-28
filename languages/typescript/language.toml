@@ -51,6 +51,8 @@ literal_nodes = [
     "undefined",
 ]
 static_keywords = ["static"]
+# A member always needs its receiver (`this.x`): a bare name in a function is a local, a parameter or an import (ADR 0053).
+bare_names_reach_members = false
 # A type parameter is no return type (`get(): T`, ADR 0308).
 type_parameter_lists = ["type_parameters"]
 

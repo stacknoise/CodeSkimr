@@ -53,21 +53,21 @@
       "at": "5:11",
       "from": "local_functions.outer.twice",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "double"
     },
     {
       "at": "5:23",
       "from": "local_functions.outer.twice",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "double"
     },
     {
       "at": "8:9",
       "from": "local_functions.outer",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "twice"
     }
   ],
