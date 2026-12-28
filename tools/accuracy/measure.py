@@ -12,7 +12,7 @@ service, rust = rust-analyzer over LSP `textDocument/references`, java = javac (
 compiler's own attribution through `com.sun.source`), go = `go/types` (`truth_go_refs`, the compiler's own attribution). None of them reads a SCIP index. The numbers per symbol: precision = our usages the tool confirms / our usages, recall =
 tool usages we found / tool usages. A symbol counts as correct if both are 1 (exact).
 """
-import argparse, fnmatch, hashlib, json, os, random, shutil, sqlite3, subprocess, sys, tempfile, tomllib
+import argparse, fnmatch, hashlib, json, os, random, re, shutil, sqlite3, subprocess, sys, tempfile, tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -289,6 +289,7 @@ def options():
     args.add_argument("--symbols", metavar="FILE", help="draw exactly the symbols that the `--json` output FILE names (qualified names of its rows) instead of a random sample, so that two versions of the scanner are measured on the same list; symbols the scanner does not have are skipped")
     args.add_argument("--no-overrides", action="store_true", help="leave out the links of a method to the method it overrides (no compiler counts them as uses)")
     args.add_argument("--certain-only", action="store_true", help="count only references with confidence certain (blueprint 17.2: precision of certain)")
+    args.add_argument("--receiver-forms", action="store_true", help="count our wrong uses (not in the answer of the reference tool) by the form of the receiver in front of the name on that line (issue #145)")
     args.add_argument("--verified-only", action="store_true", help="count only references that level 2 produced (verified)")
     args.add_argument("--level2-run", action="store_true", help="level 2 through the real way: `level2 confirm` and `scan` with the indexer started by the runner (tools/accuracy/level2_run.py); needs the indexer of the language and its toolchain on the PATH or in --tools-bin")
     args.add_argument("--tools-bin", default=str(ROOT / "target/accuracy-tools/bin"), help="folder put in front of the PATH of the run (indexers)")
@@ -347,7 +348,58 @@ def measure(opt):
         sets, used = apply_no_use_lines(opt, tmp / "src", sets, used)
         kept = [n for n, answer in enumerate(sets) if answer is not None]
         picked, targets, sets = [picked[n] for n in kept], [targets[n] for n in kept], [sets[n] for n in kept]
-    return picked, targets, sets, symbols, used, kinds, import_stats, run_report
+        forms = receiver_forms(tmp / "src", picked, targets, sets, used) if opt.receiver_forms else None
+    return picked, targets, sets, symbols, used, kinds, import_stats, run_report, forms
+
+
+def receiver_form(text, name):
+    """What stands in front of `name` on the line `text`: the form of its receiver (a coarse reading of the text, no parser)."""
+    forms = set()
+    for m in re.finditer(r"(?<![\w$])" + re.escape(name) + r"(?![\w$])", text):
+        before = text[:m.start()].rstrip()
+        if before.endswith("?."):
+            before = before[:-2]
+        elif before.endswith("."):
+            before = before[:-1]
+        else:
+            forms.add("bare name (no receiver)")
+            continue
+        if before.endswith(")"):
+            forms.add("call result `f(..).x`")
+        elif before.endswith("]"):
+            forms.add("index or array `a[i].x`")
+        else:
+            chain = re.search(r"[\w$.?!]+$", before)
+            word = chain.group(0) if chain else ""
+            head = re.split(r"[.?!]+", word)[0] if word else ""
+            if word in ("this", "self", "cls"):
+                forms.add("own `this.x`")
+            elif head in ("this", "self", "cls"):
+                forms.add("field of this `this.f.x`")
+            elif "." in word.replace("?", ""):
+                forms.add("member chain `a.b.x`")
+            elif word[:1].isupper():
+                forms.add("type or namespace `T.x`")
+            elif word:
+                forms.add("variable or parameter `v.x`")
+            else:
+                forms.add("other")
+    return sorted(forms) or ["name not on the line"]
+
+
+def receiver_forms(source, picked, targets, sets, used):
+    """Our wrong uses by the form of the receiver (issue #145): {form: number of wrong uses}. A line with the name in two forms counts for both."""
+    counts, cache = {}, {}
+    for i, t, real in zip(picked, targets, sets):
+        real = {x for x in real if x != (t["file"], t["line"])}
+        for file, line in used.get(i, set()) - real:
+            if file not in cache:
+                cache[file] = (Path(source) / file).read_text(encoding="utf-8", errors="replace").splitlines()
+            lines = cache[file]
+            text = lines[line - 1] if 0 < line <= len(lines) else ""
+            for form in receiver_form(text, t["name"]):
+                counts[form] = counts.get(form, 0) + 1
+    return dict(sorted(counts.items(), key=lambda x: -x[1]))
 
 
 def use_lines(source, file, cache={}):
@@ -424,9 +476,11 @@ def summarize(opt, rows, counts, import_stats, run_report):
 
 def main():
     opt = options()
-    picked, targets, sets, symbols, used, kinds, import_stats, run_report = measure(opt)
+    picked, targets, sets, symbols, used, kinds, import_stats, run_report, forms = measure(opt)
     rows, *counts = compare(picked, targets, sets, symbols, used, kinds)
     summary = summarize(opt, rows, counts, import_stats, run_report)
+    if forms is not None:
+        summary["wrong_by_receiver_form"] = forms
     if opt.json:
         print(json.dumps({"summary": summary, "rows": rows}, indent=1))
     else:
