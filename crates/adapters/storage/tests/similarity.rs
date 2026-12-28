@@ -238,7 +238,18 @@ fn the_fingerprints_of_a_snapshot_come_back_with_their_places() {
 #[test]
 fn level_two_replacing_the_symbols_of_a_file_leaves_its_fingerprints_alone() {
     let store = registered();
-    let before = store.snapshot_fingerprints(FIRST).unwrap().unwrap().len();
+    let places = |store: &codeskimr_storage::ProjectDb| {
+        let mut found: Vec<(u64, usize)> = store
+            .snapshot_fingerprints(FIRST)
+            .unwrap()
+            .unwrap()
+            .iter()
+            .map(|item| (item.symbol.get(), item.fingerprints.entries().len()))
+            .collect();
+        found.sort_unstable();
+        found
+    };
+    let before = places(&store);
     let indexed = Symbol {
         origin: SymbolOrigin::Index,
         ..symbol(90, 11, SymbolKind::Method, "App.A.Indexed", None)
@@ -252,9 +263,11 @@ fn level_two_replacing_the_symbols_of_a_file_leaves_its_fingerprints_alone() {
             disowned: Vec::new(),
         })
         .unwrap();
-    let after = store.snapshot_fingerprints(FIRST).unwrap().unwrap();
-    assert_eq!(after.len(), before, "the functions of level 1 keep theirs");
-    assert!(after.iter().all(|item| item.symbol.get() != 90));
+    assert_eq!(
+        places(&store),
+        before,
+        "the functions of level 1 keep their fingerprints"
+    );
 }
 
 #[test]

@@ -3546,7 +3546,10 @@ fn a_scan_stopped_while_it_analyses_keeps_no_row_for_a_file_it_did_not_analyse()
             .collect()
     };
     let stopped = kept(&store);
-    assert!(stopped.len() <= 2, "at most the files that were analysed");
+    assert!(
+        stopped.iter().all(|path| path == "a.rs" || path == "b.rs"),
+        "only files of the scan get a row"
+    );
     // The next scan analyses every file and keeps its rows, as if the first had not run.
     let next = Job::new(ProjectId::new(7), ScanMode::Full);
     let again = Arc::new(World::default());
@@ -3555,8 +3558,7 @@ fn a_scan_stopped_while_it_analyses_keeps_no_row_for_a_file_it_did_not_analyse()
         JobResult::Finished(_)
     ));
     let mut all = kept(&store);
-    let last: Vec<String> = all.split_off(stopped.len());
-    let mut last = last;
+    let mut last = all.split_off(stopped.len());
     last.sort_unstable();
     assert_eq!(last, ["a.rs", "b.rs"]);
 }
