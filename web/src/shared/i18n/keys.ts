@@ -2536,6 +2536,8 @@ export const I18N_KEYS = {
   INSTR_PLACE_MARK: "instr-place-mark",
   INSTR_PLACE_MARK_ABOVE: "instr-place-mark-above",
   INSTR_PLACE_OWN: "instr-place-own",
+  INSTR_PLACE_INHERITED: "instr-place-inherited",
+  INSTR_PLACE_INHERITED_LOCK: "instr-place-inherited-lock",
   INSTR_INHERIT_TITLE: "instr-inherit-title",
   INSTR_INHERIT_HEAD: "instr-inherit-head",
   INSTR_INHERIT_HINT: "instr-inherit-hint",
