@@ -132,21 +132,31 @@ mod cases {
         let mut field = symbol(5, "decorated", SymbolKind::Field, Some(3));
         let at = |line, column| Position { line, column };
         field.span = Span::new(at(4, 20), at(4, 29)).unwrap();
-        let symbols = vec![
+        let symbols = troll_symbols(field);
+        let mut written = reference(3, 3, 1, ReferenceKind::TypeUse, Confidence::Certain);
+        written.span = Span::new(at(4, 14), at(4, written_end)).unwrap();
+        let mut references = troll_references();
+        references.push(written);
+        (symbols, references)
+    }
+
+    /// `Troll` with a method `attack` and `ClubbedTroll` with `attack` and one more member.
+    fn troll_symbols(member: Symbol) -> Vec<Symbol> {
+        vec![
             symbol(1, "Troll", SymbolKind::Interface, None),
             symbol(2, "attack", SymbolKind::Method, Some(1)),
             symbol(3, "ClubbedTroll", SymbolKind::Class, None),
             symbol(4, "attack", SymbolKind::Method, Some(3)),
-            field,
-        ];
-        let mut written = reference(3, 3, 1, ReferenceKind::TypeUse, Confidence::Certain);
-        written.span = Span::new(at(4, 14), at(4, written_end)).unwrap();
-        let references = vec![
+            member,
+        ]
+    }
+
+    /// `ClubbedTroll` implements `Troll` and replaces `attack`.
+    fn troll_references() -> Vec<Reference> {
+        vec![
             reference(1, 3, 1, ReferenceKind::Implement, Confidence::Certain),
             reference(2, 4, 2, ReferenceKind::Override, Confidence::Certain),
-            written,
-        ];
-        (symbols, references)
+        ]
     }
 
     fn decorators_in(language: &str, symbols: &[Symbol], references: &[Reference]) -> usize {
@@ -191,6 +201,30 @@ mod cases {
         // `private final List<Troll> decorated;`: the use ends before the `>`, at column 17.
         let (symbols, references) = field_facts(17);
         assert_eq!(decorators(&symbols, &references), 0);
+    }
+
+    /// `Troll` with a method `attack`, `ClubbedTroll` that implements and replaces it and has a
+    /// member of the kind `kind` (a C# property, or a method whose return type is the use).
+    fn member_facts(kind: SymbolKind) -> (Vec<Symbol>, Vec<Reference>) {
+        let symbols = troll_symbols(symbol(5, "Decorated", kind, Some(3)));
+        let mut references = troll_references();
+        references.push(reference(
+            3,
+            5,
+            1,
+            ReferenceKind::TypeUse,
+            Confidence::Certain,
+        ));
+        (symbols, references)
+    }
+
+    #[test]
+    fn a_property_of_the_base_type_is_what_the_class_keeps_and_a_method_is_not() {
+        // `public Troll Decorated { get; set; }` keeps the instance, `public Troll Decorated()` returns it.
+        let (symbols, references) = member_facts(SymbolKind::Property);
+        assert_eq!(decorators_in("csharp", &symbols, &references), 2);
+        let (symbols, references) = member_facts(SymbolKind::Method);
+        assert_eq!(decorators_in("csharp", &symbols, &references), 0);
     }
 
     /// `LetterComposite` with two variants and a field of its own type (the list of its children):

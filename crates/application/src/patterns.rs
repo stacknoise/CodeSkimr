@@ -115,11 +115,12 @@ impl Source<'_> {
         self.symbols.get(&symbol).map(|found| found.kind)
     }
 
-    /// Whether a type use at `symbol` is what an instance keeps: a field, or a parameter of a
-    /// constructor (a language without parameter symbols reports it at the constructor itself).
+    /// Whether a type use at `symbol` is what an instance keeps: a field, a property (C# writes
+    /// `State Current { get; set; }` instead of a field), or a parameter of a constructor (a
+    /// language without parameter symbols reports it at the constructor itself).
     fn keeps(&self, symbol: SymbolId) -> bool {
         match self.kind_of(symbol) {
-            Some(SymbolKind::Field | SymbolKind::Constructor) => true,
+            Some(SymbolKind::Field | SymbolKind::Property | SymbolKind::Constructor) => true,
             Some(SymbolKind::Parameter) => {
                 self.symbols
                     .get(&symbol)
