@@ -66,9 +66,33 @@ mod inner {
     pub struct Local;
 }
 
-// A head that is not a plain type has no container; its members stay with the module.
-impl fmt::Display for &Early {
+// A reference to a type belongs to the type as well (ADR 0310), also next to the impl for the type
+// itself that has a method of the same name.
+impl fmt::Display for Early {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "early")
     }
+}
+
+impl fmt::Display for &Early {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "early ref")
+    }
+}
+
+pub trait Visit {
+    type Error;
+    fn visit_any(self);
+}
+
+// The associated type of such an impl belongs to the type too: `Holder::Error` (ADR 0310).
+impl<'a, T> Visit for &'a mut Holder<T> {
+    type Error = u8;
+    fn visit_any(self) {}
+}
+
+// A head that is neither a plain type nor a reference to one has no container; its members stay
+// with the module.
+impl Visit for [u8] {
+    fn visit_any(self) {}
 }

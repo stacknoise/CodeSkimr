@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 55,
+      "loc": 71,
       "operands": null,
       "operators": null,
       "symbol": "impls"
@@ -157,10 +157,63 @@
         1,
         1
       ],
-      "symbol": "impls::fmt"
+      "symbol": "impls::Early::fmt"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "impls::Early::fmt"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "impls::Visit"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "impls::Visit::visit_any"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "impls::Holder::visit_any"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "impls::visit_any"
     }
   ],
-  "loc": 55,
+  "loc": 71,
   "references": [
     {
       "at": "2:9",
@@ -303,32 +356,109 @@
       "target": "Local"
     },
     {
-      "at": "69:10",
-      "from": "impls",
+      "at": "70:10",
+      "from": "impls::Early",
       "kind": "implement",
       "receiver": null,
       "target": "Display"
     },
     {
-      "at": "69:23",
-      "from": "impls",
+      "at": "70:22",
+      "from": "impls::Early",
       "kind": "type_use",
       "receiver": null,
       "target": "Early"
     },
     {
-      "at": "70:7",
-      "from": "impls::fmt",
+      "at": "71:7",
+      "from": "impls::Early::fmt",
       "kind": "override",
       "receiver": null,
       "target": "fmt"
     },
     {
-      "at": "70:54",
-      "from": "impls::fmt",
+      "at": "71:54",
+      "from": "impls::Early::fmt",
       "kind": "type_use",
       "receiver": null,
       "target": "Result"
+    },
+    {
+      "at": "76:10",
+      "from": "impls::Early",
+      "kind": "implement",
+      "receiver": null,
+      "target": "Display"
+    },
+    {
+      "at": "76:23",
+      "from": "impls::Early",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Early"
+    },
+    {
+      "at": "77:7",
+      "from": "impls::Early::fmt",
+      "kind": "override",
+      "receiver": null,
+      "target": "fmt"
+    },
+    {
+      "at": "77:54",
+      "from": "impls::Early::fmt",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Result"
+    },
+    {
+      "at": "88:12",
+      "from": "impls::Holder",
+      "kind": "implement",
+      "receiver": null,
+      "target": "Visit"
+    },
+    {
+      "at": "88:30",
+      "from": "impls::Holder",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Holder"
+    },
+    {
+      "at": "88:37",
+      "from": "impls::Holder",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "89:9",
+      "from": "impls::Holder::Error",
+      "kind": "override",
+      "receiver": null,
+      "target": "Error"
+    },
+    {
+      "at": "90:7",
+      "from": "impls::Holder::visit_any",
+      "kind": "override",
+      "receiver": null,
+      "target": "visit_any"
+    },
+    {
+      "at": "95:5",
+      "from": "impls",
+      "kind": "implement",
+      "receiver": null,
+      "target": "Visit"
+    },
+    {
+      "at": "96:7",
+      "from": "impls::visit_any",
+      "kind": "override",
+      "receiver": null,
+      "target": "visit_any"
     }
   ],
   "symbols": [
@@ -338,7 +468,7 @@
       "name": "impls",
       "parent": null,
       "signature": null,
-      "span": "0:0-74:0",
+      "span": "0:0-98:0",
       "static": false,
       "visibility": null
     },
@@ -506,10 +636,80 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "impls::fmt",
-      "parent": "impls",
+      "name": "impls::Early::fmt",
+      "parent": "impls::Early",
       "signature": "fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result",
-      "span": "70:4-72:5",
+      "span": "71:4-73:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "impls::Early::fmt",
+      "parent": "impls::Early",
+      "signature": "fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result",
+      "span": "77:4-79:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "trait",
+      "name": "impls::Visit",
+      "parent": "impls",
+      "signature": null,
+      "span": "82:0-85:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "type_alias",
+      "name": "impls::Visit::Error",
+      "parent": "impls::Visit",
+      "signature": null,
+      "span": "83:4-83:15",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "impls::Visit::visit_any",
+      "parent": "impls::Visit",
+      "signature": "fn visit_any(self);",
+      "span": "84:4-84:23",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "type_alias",
+      "name": "impls::Holder::Error",
+      "parent": "impls::Holder",
+      "signature": null,
+      "span": "89:4-89:20",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "impls::Holder::visit_any",
+      "parent": "impls::Holder",
+      "signature": "fn visit_any(self)",
+      "span": "90:4-90:25",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "impls::visit_any",
+      "parent": "impls",
+      "signature": "fn visit_any(self)",
+      "span": "96:4-96:25",
       "static": false,
       "visibility": "public"
     }
