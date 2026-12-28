@@ -77,7 +77,7 @@ mod tests {
 
     /// The check data of the file that the scan kept (ADR 0303).
     fn data_of(facts: &FileFacts) -> FileCheckData {
-        FileCheckData::of(&facts.file.path, facts)
+        FileCheckData::of(&facts.file.path, facts, None)
     }
 
     /// The names of the check: those the scan facts carry, or its own names if none are carried.

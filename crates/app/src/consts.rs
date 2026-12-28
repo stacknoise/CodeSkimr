@@ -1277,3 +1277,8 @@ pub const AUTOSTART_AGENT_FOLDER: [&str; 2] = ["Library", "LaunchAgents"];
 /// The environment variable with the home folder (macOS).
 #[cfg(target_os = "macos")]
 pub const AUTOSTART_HOME_ENV: &str = "HOME";
+
+/// The version of the program, for the key of the check data of the files (ADR 0303).
+pub const PROGRAM_VERSION: &str = env!("CARGO_PKG_VERSION");
+/// Between the entries of a list in the key of the check data.
+pub const CHECK_KEY_LIST_SEPARATOR: &str = "\u{1f}";

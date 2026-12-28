@@ -15,7 +15,8 @@ mod fakes;
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::config::{Config, ConfigLayer, LayerSource};
 use codeskimr_application::conventions::{
-    ConventionFigures, ConventionSource, ConventionStep, ConventionStore,
+    CheckDataSink, CheckDataStore, ConventionFigures, ConventionSource, ConventionStep,
+    ConventionStore, DataRow, FileCheckData, HashedFile,
 };
 use codeskimr_application::error::CodedError;
 use codeskimr_application::events::{Event, EventBus, StopReason};
@@ -25,14 +26,14 @@ use codeskimr_application::pipeline::{
     Job, JobResult, Level2Run, Queued, ReportStep, Scanner, ScannerPorts,
 };
 use codeskimr_application::ports::{
-    AnalyzeRequest, Clock, Confirmation, Confirmed, ConsentStore, DiscoveredFile, FetchedSource,
-    FileAnalyzer, FileDiscovery, FileFacts, ImportRequest, Imported, IndexArtifact, IndexJob,
-    IndexRunner, IndexerSpec, IndexerStatus, LeftOut, Level2Replacement, MemoryGauge, MemoryLimit,
-    MetricsCalculator, PathsReport, PendingReference, PreviousIndex, PreviousState,
+    AnalyzeRequest, Clock, Confirmation, Confirmed, ConsentStore, DiscoveredFile, Excerpt,
+    FetchedSource, FileAnalyzer, FileDiscovery, FileFacts, ImportRequest, Imported, IndexArtifact,
+    IndexJob, IndexRunner, IndexerSpec, IndexerStatus, LeftOut, Level2Replacement, MemoryGauge,
+    MemoryLimit, MetricsCalculator, PathsReport, PendingReference, PreviousIndex, PreviousState,
     ProjectRepository, ProjectScanner, Reach, Receiver, ReferenceImporter, ReferenceResolver,
     ReportWrite, Resolution, ScanReport, ScanReportStore, ScanWarning, SkippedFile, SnapshotData,
-    SnapshotStore, SourceHold, SourceProvider, StartingFolders, StoredNames, StoredReferences,
-    SymbolFingerprints, ToolSpec, ToolVersion,
+    SnapshotStore, SourceHold, SourceProvider, SourceText, StartingFolders, StoredNames,
+    StoredReferences, SymbolFingerprints, ToolSpec, ToolVersion,
 };
 use codeskimr_application::stage::StageKind;
 use codeskimr_codes::{Coded, ErrorCode};
@@ -3416,4 +3417,113 @@ fn the_convention_step_after_a_scan_gets_the_token_of_the_job() {
         token.is_cancelled(),
         "the step raised the token it was given"
     );
+}
+
+/// The project, the key and the paths with their hashes of one write.
+type SavedCheckData = (ProjectId, String, Vec<(String, String)>);
+
+/// A store of check data that records what it was given, or refuses it.
+#[derive(Default)]
+struct RecordingCheckData {
+    saved: Mutex<Vec<SavedCheckData>>,
+    refuse: bool,
+}
+
+impl CheckDataStore for RecordingCheckData {
+    fn load_check_data(
+        &self,
+        _: ProjectId,
+        _: &str,
+        _: &[HashedFile],
+    ) -> Result<std::collections::HashMap<RelativePath, FileCheckData>, CodedError> {
+        Ok(std::collections::HashMap::new())
+    }
+
+    fn save_check_data(
+        &self,
+        project: ProjectId,
+        key: &str,
+        rows: &[DataRow],
+    ) -> Result<(), CodedError> {
+        if self.refuse {
+            return Err(CodedError::new(ErrorCode::UnexpectedInternalError));
+        }
+        let files = rows
+            .iter()
+            .map(|(path, hash, _)| (path.as_str().to_owned(), hash.as_str().to_owned()))
+            .collect();
+        self.saved
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push((project, key.to_owned(), files));
+        Ok(())
+    }
+
+    fn sweep_check_data(&self, _: ProjectId, _: &str) -> Result<u64, CodedError> {
+        Ok(0)
+    }
+}
+
+/// A folder that cannot be read: no file holds a mark of a reasoned exemption.
+struct NoText;
+
+impl SourceText for NoText {
+    fn excerpt(
+        &self,
+        _: &FolderPath,
+        _: &RelativePath,
+        _: (u32, u32),
+        _: (u32, u64),
+    ) -> Result<Excerpt, CodedError> {
+        Err(CodedError::new(ErrorCode::SourcePathNotFound))
+    }
+}
+
+fn check_data_scanner(world: &Arc<World>, store: &Arc<RecordingCheckData>) -> Scanner {
+    let sink = CheckDataSink::new(store.clone(), Arc::new(NoText), "key-1".to_owned());
+    scanner(world, &EventBus::new()).with_check_data(sink)
+}
+
+#[test]
+fn a_scan_keeps_the_check_data_of_the_files_it_analysed_in_one_write() {
+    let world = Arc::new(World::default());
+    let store = Arc::new(RecordingCheckData::default());
+    let scanner = check_data_scanner(&world, &store);
+    let job = Job::new(ProjectId::new(7), ScanMode::Full);
+    assert!(matches!(scan_once(&scanner, job), JobResult::Finished(_)));
+    let saved = store.saved.lock().unwrap_or_else(PoisonError::into_inner);
+    assert_eq!(saved.len(), 1, "one write for the whole scan");
+    let (project, key, files) = &saved[0];
+    assert_eq!((*project, key.as_str()), (ProjectId::new(7), "key-1"));
+    let mut paths: Vec<&str> = files.iter().map(|(path, _)| path.as_str()).collect();
+    paths.sort_unstable();
+    assert_eq!(paths, ["a.rs", "b.rs"]);
+}
+
+#[test]
+fn only_the_changed_files_of_an_incremental_scan_get_check_data() -> Result<(), CodedError> {
+    let world = a_unchanged_b_changed()?;
+    let store = Arc::new(RecordingCheckData::default());
+    let scanner = check_data_scanner(&world, &store);
+    let job = Job::new(ProjectId::new(7), ScanMode::Incremental);
+    assert!(matches!(scan_once(&scanner, job), JobResult::Finished(_)));
+    let saved = store.saved.lock().unwrap_or_else(PoisonError::into_inner);
+    let files: Vec<&str> = saved
+        .iter()
+        .flat_map(|(_, _, files)| files.iter().map(|(path, _)| path.as_str()))
+        .collect();
+    assert_eq!(files, ["b.rs"]);
+    Ok(())
+}
+
+#[test]
+fn a_store_that_refuses_the_check_data_does_not_fail_the_scan() {
+    let world = Arc::new(World::default());
+    let store = Arc::new(RecordingCheckData {
+        refuse: true,
+        ..RecordingCheckData::default()
+    });
+    let scanner = check_data_scanner(&world, &store);
+    let job = Job::new(ProjectId::new(7), ScanMode::Full);
+    assert!(matches!(scan_once(&scanner, job), JobResult::Finished(_)));
 }

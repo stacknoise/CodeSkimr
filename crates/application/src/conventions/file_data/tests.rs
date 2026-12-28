@@ -2,6 +2,7 @@ use codeskimr_domain::{Position, QualifiedName, Span};
 
 use super::{CheckedCallable, FileCheckData};
 use crate::consts::CHECK_DATA_FORMAT;
+use crate::conventions::Marks;
 
 fn span(from: (u32, u32), to: (u32, u32)) -> Span {
     let position = |(line, column)| Position { line, column };
@@ -20,6 +21,10 @@ fn callable(name: &str) -> CheckedCallable {
         plain_constructor: false,
         is_constructor: true,
         plain_mapping: true,
+        excused: Marks {
+            copy: true,
+            parameters: false,
+        },
     }
 }
 
@@ -32,6 +37,10 @@ fn data() -> FileCheckData {
     bare.is_constructor = false;
     bare.plain_mapping = false;
     bare.plain_constructor = true;
+    bare.excused = Marks {
+        copy: false,
+        parameters: true,
+    };
     let mut large = callable("demo::Wide::méthode");
     large.lines = u32::MAX;
     large.span = span((0, 0), (u32::MAX, u32::MAX));

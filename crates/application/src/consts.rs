@@ -68,7 +68,7 @@ pub const STORED_DUPLICATE_HITS: u32 = 20;
 pub const CHECK_SNAPSHOT_ID: u64 = 0;
 /// The first byte of the stored check data of a file (ADR 0303); a block with another first byte
 /// is not read, so the file is analysed again.
-pub const CHECK_DATA_FORMAT: u8 = 1;
+pub const CHECK_DATA_FORMAT: u8 = 2;
 /// The bits of a number that one byte of the stored check data carries.
 pub const CHECK_DATA_PAYLOAD_BITS: u32 = 7;
 /// The mask of those bits.
@@ -85,6 +85,10 @@ pub const CHECK_DATA_PLAIN_CONSTRUCTOR: u8 = 1;
 pub const CHECK_DATA_CONSTRUCTOR: u8 = 2;
 /// The flag bit of a plain mapping function.
 pub const CHECK_DATA_PLAIN_MAPPING: u8 = 4;
+/// The flag bit of a function whose copy is excused by the marker (ADR 0070).
+pub const CHECK_DATA_EXCUSED_COPY: u8 = 8;
+/// The flag bit of a function whose parameters are excused by the marker (ADR 0150).
+pub const CHECK_DATA_EXCUSED_PARAMETERS: u8 = 16;
 /// The words in a comment directly above a pure mapping function that exempt it from `CHK-102`
 /// (ADR 0070). A reason must follow.
 pub const CHECK_ALLOW_MARKER: &str = "codeskimr: allow CHK-102";
@@ -94,6 +98,8 @@ pub const CHECK_ALLOW_PARAMETERS_MARKER: &str = "codeskimr: allow CHK-106";
 /// How many lines above its declaration a function is searched for the marker, attributes and
 /// doc comments included.
 pub const CHECK_MARKER_LOOKBACK: u32 = 12;
+/// The number of the first line of a file, as the lines of an excerpt are counted.
+pub const CHECK_MARKER_FIRST_LINE: u32 = 1;
 /// The marker only counts with a reason of at least this many letters and digits after it.
 pub const CHECK_MARKER_MIN_REASON: usize = 8;
 /// Largest file that is read for the marker, in bytes.
@@ -903,6 +909,8 @@ pub const SIGNATURE_ASSIGN_MARK: &str = "=";
 pub const LOG_ANALYZE_SLOW_FILE: &str = "analyze_slow_file";
 /// Log event: the analysis made no progress for a while; names the files still in work.
 pub const LOG_ANALYZE_STALLED: &str = "analyze_stalled";
+/// Log event: the check data of a scan could not be written; the step analyses those files itself.
+pub const LOG_CHECK_DATA_NOT_KEPT: &str = "check_data_not_kept";
 /// Log event: how the analysis of a scan went, also for a scan that was stopped.
 pub const LOG_ANALYZE_SUMMARY: &str = "analyze_summary";
 /// A file whose analysis takes at least this long is logged, in milliseconds.
