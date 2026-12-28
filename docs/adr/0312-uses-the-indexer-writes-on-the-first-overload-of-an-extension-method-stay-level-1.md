@@ -1,6 +1,6 @@
 # 0312 – Uses that the indexer writes on the first overload of an extension method stay with level 1
 
-Status: proposed (label `blueprint-change`)
+Status: accepted (Anton, 28 December 2026, decision card, option "Annehmen")
 
 ## Context
 
