@@ -1741,6 +1741,14 @@ description = "The pasted text holds no frame in the language that was named (AD
 since = "2.0.0"
 
 [[codes]]
+id = "TRC-103"
+name = "stack_trace_input_unreadable"
+severity = "error"
+retryable = false
+description = "The file or the standard input that should hold the stack trace could not be read (ADR 0311)."
+since = "2.0.0"
+
+[[codes]]
 id = "TRC-501"
 name = "stack_trace_budget_exceeded"
 severity = "error"

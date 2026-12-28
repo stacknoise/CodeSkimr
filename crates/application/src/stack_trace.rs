@@ -5,7 +5,7 @@
 //! such. Nothing is opened on the disk: a path of the text is only compared with the paths of
 //! the snapshot.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
@@ -15,7 +15,7 @@ use codeskimr_domain::{
 
 use crate::error::CodedError;
 use crate::ports::CodeIndex;
-use crate::stack_trace_files::files_of_frame;
+use crate::stack_trace_files::{Deadline, files_of_frame};
 use crate::stack_trace_name::{CALLABLE_KINDS, map_by_name, to_mapped};
 
 mod consts;
@@ -40,13 +40,16 @@ pub fn map_stack_trace(
     if trace.frames.is_empty() {
         return Err(CodedError::new(ErrorCode::StackTraceWithoutFrames));
     }
-    let deadline = Instant::now() + budget;
+    let deadline = Deadline::after(budget);
     let mut frames = Vec::with_capacity(trace.frames.len());
     for frame in &trace.frames {
-        if Instant::now() >= deadline {
-            return Err(CodedError::new(ErrorCode::StackTraceBudgetExceeded));
-        }
-        frames.push(map_frame(index, snapshot, trace.language, frame)?);
+        deadline.check()?;
+        frames.push(map_frame(
+            index,
+            snapshot,
+            (trace.language, deadline),
+            frame,
+        )?);
     }
     Ok(MappedTrace {
         language: trace.language,
@@ -58,10 +61,10 @@ pub fn map_stack_trace(
 fn map_frame(
     index: &dyn CodeIndex,
     snapshot: SnapshotId,
-    language: StackLanguage,
+    (language, deadline): (StackLanguage, Deadline),
     frame: &Frame,
 ) -> Result<MappedFrame, CodedError> {
-    if let Some(found) = map_by_line(index, snapshot, frame)? {
+    if let Some(found) = map_by_line(index, snapshot, deadline, frame)? {
         return Ok(found);
     }
     map_by_name(index, snapshot, language, frame)
@@ -71,14 +74,16 @@ fn map_frame(
 fn map_by_line(
     index: &dyn CodeIndex,
     snapshot: SnapshotId,
+    deadline: Deadline,
     frame: &Frame,
 ) -> Result<Option<MappedFrame>, CodedError> {
     let Some(line) = frame.line else {
         return Ok(None);
     };
-    let files = files_of_frame(index, snapshot, frame)?;
+    let files = files_of_frame(index, snapshot, frame, deadline)?;
     let mut found = Vec::new();
     for path in &files {
+        deadline.check()?;
         let symbols = index.file_symbols(snapshot, path)?;
         if let Some(mapped) = map_in_file(frame, line, &symbols, path) {
             found.push(mapped);

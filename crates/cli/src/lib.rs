@@ -45,6 +45,7 @@ mod speech;
 mod symbol_compare;
 mod symbol_explain;
 mod tests_query;
+mod trace_text;
 mod warning;
 
 pub use args::{
@@ -58,7 +59,7 @@ pub use args::{
     Parsed, PathQuery, PatternsQuery, ProviderChoice, QueryAction, QueryTarget, RenameQuery,
     RetentionChange, RetentionQuery, RulesQuery, ScanArgs, ScansQuery, ScopeArgs, ServeArgs,
     SideArg, SimilarQuery, SnapshotsQuery, StartArgs, SymbolArg, SymbolsQuery, SyntaxErrorsQuery,
-    TestsQuery, UnusedQuery, UpdateAnnotation, UsagesQuery,
+    TestsQuery, TraceQuery, UnusedQuery, UpdateAnnotation, UsagesQuery,
 };
 pub use change_text::change_markdown;
 pub use check::{baseline_written_text, check_json, check_text};

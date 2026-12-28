@@ -1011,6 +1011,73 @@ pub mod patterns {
     /// How the languages are joined.
     pub const JOIN: &str = ", ";
 }
+/// Name of the command that maps a pasted stack trace onto the symbols of a snapshot (ADR 0311).
+pub const COMMAND_TRACE: &str = "trace";
+/// Option of `trace`: the file that holds the trace, `-` for the standard input.
+pub const ARG_TRACE_FILE: &str = "file";
+/// Option of `trace`: the scan whose snapshot the trace is mapped onto.
+pub const ARG_TRACE_SNAPSHOT: &str = "snapshot";
+/// Option of `trace`: the language of the trace.
+pub const ARG_TRACE_LANGUAGE: &str = "language";
+/// Placeholder shown for the file of the trace.
+pub const VALUE_TRACE_FILE: &str = "FILE";
+/// Placeholder shown for the scan.
+pub const VALUE_TRACE_SNAPSHOT: &str = "SCAN";
+/// The languages of a trace that `trace` accepts.
+pub const TRACE_LANGUAGES: [&str; 2] = ["csharp", "java"];
+/// What `trace` reads from its answer and passes to its messages.
+pub mod trace {
+    /// Fields of the answer.
+    pub mod field {
+        /// Language of the trace.
+        pub const LANGUAGE: &str = "language";
+        /// Whether the text was cut at a limit.
+        pub const CUT: &str = "cut";
+        /// The frames.
+        pub const FRAMES: &str = "frames";
+        /// Place of a frame.
+        pub const INDEX: &str = "index";
+        /// Status of a frame.
+        pub const STATUS: &str = "status";
+        /// Symbol of a frame.
+        pub const SYMBOL: &str = "symbol";
+        /// Symbols to choose from.
+        pub const CANDIDATES: &str = "candidates";
+        /// Qualified name of a symbol.
+        pub const NAME: &str = "name";
+        /// File of a symbol.
+        pub const PATH: &str = "path";
+        /// First line of a symbol.
+        pub const FIRST_LINE: &str = "first_line";
+        /// Last line of a symbol.
+        pub const LAST_LINE: &str = "last_line";
+    }
+    /// Names of the arguments of the messages.
+    pub mod name {
+        /// `{ $language }`.
+        pub const LANGUAGE: &str = "language";
+        /// `{ $count }`.
+        pub const COUNT: &str = "count";
+        /// `{ $index }`.
+        pub const INDEX: &str = "index";
+        /// `{ $name }`.
+        pub const NAME: &str = "name";
+        /// `{ $path }`.
+        pub const PATH: &str = "path";
+        /// `{ $first }`.
+        pub const FIRST: &str = "first";
+        /// `{ $last }`.
+        pub const LAST: &str = "last";
+    }
+    /// The status of a sure frame.
+    pub const STATUS_SURE: &str = "sure";
+    /// The status of a probable frame.
+    pub const STATUS_PROBABLE: &str = "probable";
+    /// The status of a frame with several symbols to choose from.
+    pub const STATUS_CHOICE: &str = "choice";
+    /// The status of a frame of the project that no symbol fits.
+    pub const STATUS_NOT_FOUND: &str = "not_found";
+}
 /// Name of the command that explains the code of a symbol (ADR 0158).
 pub const COMMAND_EXPLAIN: &str = "explain";
 /// Option of `explain`: the view.

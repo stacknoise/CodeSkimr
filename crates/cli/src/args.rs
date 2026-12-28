@@ -816,6 +816,19 @@ pub struct ExplainQuery {
     pub mode: String,
 }
 
+/// Arguments of `codeskimr trace` (ADR 0311).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TraceQuery {
+    /// Project and output.
+    pub target: QueryTarget,
+    /// The file that holds the trace, `-` for the standard input.
+    pub file: String,
+    /// The scan whose snapshot the trace is mapped onto; the newest if absent.
+    pub scan: Option<u64>,
+    /// The language: `csharp` or `java`; recognised from the text if absent.
+    pub language: Option<String>,
+}
+
 /// What `codeskimr retention` changes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RetentionChange {
@@ -1007,6 +1020,8 @@ pub enum QueryAction {
     CompareSymbols(CompareSymbolsQuery),
     /// Explains the code of a symbol (ADR 0158).
     Explain(ExplainQuery),
+    /// Maps a pasted stack trace onto the symbols of a snapshot (ADR 0311).
+    Trace(TraceQuery),
 }
 
 impl QueryAction {
@@ -1040,7 +1055,8 @@ impl QueryAction {
             | Self::Compare(CompareQuery { target, .. })
             | Self::Change(CompareQuery { target, .. })
             | Self::CompareSymbols(CompareSymbolsQuery { target, .. })
-            | Self::Explain(ExplainQuery { target, .. }) => target,
+            | Self::Explain(ExplainQuery { target, .. })
+            | Self::Trace(TraceQuery { target, .. }) => target,
         }
     }
 }

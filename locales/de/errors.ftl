@@ -205,4 +205,5 @@ error-XPL-505 = Zu viele Aufrufe, die Erklärungen schreiben, in der letzten Min
 error-XPL-205 = Dieses Symbol steht nicht im neuesten Scan oder hat eine Art, zu der es keine Erklärung gibt.
 error-TRC-101 = Der eingefügte Text ist kein Stacktrace in einer Sprache, die CodeSkimr kennt. Wähle die Sprache von Hand oder füge die Zeilen ein, die mit "at" beginnen.
 error-TRC-102 = Der Text enthält in der gewählten Sprache keinen Frame. Prüfe die Sprache oder füge den ganzen Stacktrace ein.
+error-TRC-103 = Die Datei mit dem Stacktrace konnte nicht gelesen werden. Prüfe den Pfad und die Rechte oder gib - an, um die Standardeingabe zu lesen.
 error-TRC-501 = Die Zuordnung des Stacktraces hat zu lange gedauert und wurde abgebrochen. Versuche es mit weniger Frames.

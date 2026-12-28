@@ -9,6 +9,7 @@ mod tests {
         CodeIndex, CodeSpan, FileHit, SearchHit, SymbolDetail, SymbolKey, TypeFocus,
     };
     use codeskimr_application::stack_trace::{TRACE_BUDGET, map_stack_trace};
+    use codeskimr_application::stack_trace_report::trace_report;
     use codeskimr_codes::{Coded, ErrorCode};
     use codeskimr_domain::{
         CallForm, FileId, FrameStatus, LayerEdge, MappedTrace, MatchBasis, NamespaceGraph,
@@ -399,5 +400,47 @@ mod tests {
         let trace = map(&shop(), text);
         let printed = format!("{trace:?}");
         assert!(!printed.to_lowercase().contains("marker"));
+    }
+
+    #[test]
+    fn a_tail_that_many_files_end_with_is_ambiguous_and_leaves_the_name_to_decide() {
+        let paths: Vec<&'static str> = (0..60)
+            .map(|number| &*Box::leak(format!("part{number}/OrderService.cs").into_boxed_str()))
+            .collect();
+        let index = Index {
+            files: paths
+                .into_iter()
+                .map(|path| File {
+                    path,
+                    symbols: vec![symbol(1, SymbolKind::Method, "Shop.Other.Run", 1, 9, None)],
+                })
+                .collect(),
+        };
+        let trace = map(
+            &index,
+            "   at Shop.OrderService.Find(String sku) in OrderService.cs:line 3",
+        );
+        assert_eq!(trace.frames[0].status, FrameStatus::NotFound);
+    }
+
+    #[test]
+    fn the_report_names_status_basis_lines_and_symbol_of_each_frame() {
+        let report = trace_report(
+            &shop(),
+            SNAPSHOT,
+            "   at Shop.OrderService.Find(String sku) in /b/Shop/OrderService.cs:line 35",
+            Some(StackLanguage::CSharp),
+            TRACE_BUDGET,
+        )
+        .unwrap();
+        assert_eq!(report.language, "csharp");
+        let frame = &report.frames[0];
+        assert_eq!(
+            (frame.status.as_str(), frame.basis.as_deref()),
+            ("sure", Some("line"))
+        );
+        let symbol = frame.symbol.as_ref().unwrap();
+        assert_eq!((symbol.first_line, symbol.last_line), (33, 41));
+        assert_eq!(symbol.path, "src/Shop/OrderService.cs");
     }
 }
