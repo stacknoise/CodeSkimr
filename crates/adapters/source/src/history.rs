@@ -197,8 +197,9 @@ fn tree_of(repository: &Repository, id: ObjectId) -> Option<gix::Tree<'_>> {
 /// The files `commit` changed against its first parent, with the lines as far as they can be
 /// known (`history_diff`). For a merge that is the change against the first parent, which is what
 /// the branch brought in. Empty for a commit that touches more than `MAX_COMMIT_PATHS` files (the
-/// comparison stops there, so a huge change costs no more than a small one) and for a commit whose
-/// trees may not be read.
+/// comparison stops there, so a huge change costs no more than a small one), for a commit whose
+/// comparison is still running when `deadline` has passed (checked at each change found) and for a
+/// commit whose trees may not be read.
 fn changed_files(
     repository: &Repository,
     commit: &gix::Commit<'_>,

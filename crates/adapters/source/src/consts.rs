@@ -403,8 +403,8 @@ pub const MAX_DIFF_COMMIT_BYTES: u64 = 1024 * 1024;
 /// The most milliseconds the comparison of the lines of one commit may start new work.
 /// Fixed limit (ADR 0221): see `MAX_DIFF_COMMIT_BYTES`.
 pub const MAX_DIFF_COMMIT_MS: u64 = 2_000;
-/// The most milliseconds the comparison of the two trees of one commit may take; past it the
-/// commit lists no file, as for a commit of too many files (blueprint S-07). Fixed limit: one
+/// About the most milliseconds the comparison of the two trees of one commit may take (checked at
+/// each change found); past it the commit lists no file, as for a commit of too many files (blueprint S-07). Fixed limit: one
 /// commit with huge trees must not use up the time limit of the whole reading.
 pub const MAX_TREE_COMPARE_MS: u64 = 2_000;
 /// How many bytes at the start of a file are searched for a zero byte, which marks it as binary.
