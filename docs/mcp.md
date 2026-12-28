@@ -210,7 +210,7 @@ A failing call is a normal tool result with `isError: true` and, in `structuredC
 | --------- | --------------------------------------------------------------------- |
 | `MCP-101` | arguments invalid or unknown tool; `params.detail` names the argument; for an unknown argument it lists the known ones and the ones the server takes itself (`refresh`, `detail`, `fields`) |
 | `MCP-201` | the project is not registered; `params.project`                       |
-| `MCP-202` | the symbol does not exist or a short name fits several; `params.symbol`, `params.candidates` |
+| `MCP-202` | the symbol does not exist or a short name fits several; `params.symbol`, `params.candidates`, `params.not_indexed` (the symbol is named like a style sheet, `css`, `scss` or `less`: those files are not indexed and their classes are no symbols, issue 2374) |
 | `MCP-203` | the project has no snapshot yet                                       |
 | `MCP-501` | notice, not an error: the result was cut to the limit                 |
 | others    | the code of a failing port (for example `STO-302`), unchanged         |

@@ -160,6 +160,21 @@ fn a_module_and_its_component_of_one_name_are_the_component() {
 }
 
 #[test]
+fn a_name_like_a_style_sheet_says_that_style_sheets_are_not_indexed() {
+    let report = tools()
+        .find_usages(&owner(), &usages_of("Lists.module.css"))
+        .unwrap_err()
+        .report();
+    assert_eq!(report.code, "MCP-202");
+    assert_eq!(report.params["not_indexed"], "css");
+    let plain = tools()
+        .get_symbol(&owner(), &symbol("Nothing", None))
+        .unwrap_err()
+        .report();
+    assert!(!plain.params.contains_key("not_indexed"));
+}
+
+#[test]
 fn a_name_that_fits_nothing_names_no_candidates() {
     let report = tools()
         .get_symbol(&owner(), &symbol("Nothing", None))
