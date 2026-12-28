@@ -58,6 +58,8 @@ pub struct TypeFacts {
     /// its name (Java, C#), so that the use is assigned to the type and `kept` does not hold it.
     /// Only the rules that look for a wrapper count it as kept; a holder of a family needs `kept`.
     pub declared: Vec<SymbolId>,
+    /// Whether a member of the type uses the type itself (a list of its own children).
+    pub holds_itself: bool,
     /// Its members.
     pub members: Vec<MemberFacts>,
 }
@@ -425,6 +427,29 @@ fn named_type(rule: &PatternRule, types: &[TypeFacts]) -> Vec<PatternPlace> {
         .collect()
 }
 
+/// A base that keeps its own type as a member and has enough direct variants: a composite whose
+/// children are held by the base (`List<Letter>` in `Letter`), as Java writes it.
+fn container(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<PatternPlace> {
+    let mut places = Vec::new();
+    for base in types
+        .iter()
+        .filter(|found| found.holds_itself && rule.base_kinds.contains(&found.kind))
+    {
+        let variants = index.variants_of(base.id);
+        if variants.len() < rule.min_variants {
+            continue;
+        }
+        let sure = hinted(&base.name, rule.type_hints);
+        places.push(place(rule, PatternRole::Base, base, base.id, sure));
+        places.extend(
+            variants
+                .iter()
+                .map(|found| place(rule, PatternRole::Variant, found, base.id, sure)),
+        );
+    }
+    places
+}
+
 /// A hinted type that keeps at least `min_variants` other types as members.
 fn hub(rule: &PatternRule, types: &[TypeFacts]) -> Vec<PatternPlace> {
     types
@@ -506,6 +531,7 @@ fn find_shape(
         PatternShape::OverrideFamily => override_family(rule, types, index),
         PatternShape::Delegator => delegator(rule, types, index),
         PatternShape::Hub => hub(rule, types),
+        PatternShape::Container => container(rule, types, index),
         PatternShape::NamedType => named_type(rule, types),
         PatternShape::Producer => producer(rule, types, index),
     }

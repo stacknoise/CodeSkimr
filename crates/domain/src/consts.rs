@@ -714,6 +714,8 @@ pub const SHAPE_OVERRIDE_FAMILY: &str = "override_family";
 pub const SHAPE_DELEGATOR: &str = "delegator";
 /// Label of `PatternShape::Hub`.
 pub const SHAPE_HUB: &str = "hub";
+/// Label of `PatternShape::Container`.
+pub const SHAPE_CONTAINER: &str = "container";
 /// Label of `PatternShape::NamedType`.
 pub const SHAPE_NAMED_TYPE: &str = "named_type";
 /// Label of `PatternRole::Base`.

@@ -125,3 +125,5 @@ type_hints = ["*Composite", "*Group", "*Folder", "*Directory"]
 member_hints = []
 measured = false
 hint_required = true
+# A base that keeps a list of its own type and has variants (Java writes the composite so).
+also = "container"

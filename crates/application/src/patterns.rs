@@ -163,6 +163,15 @@ impl Source<'_> {
             .contains(&(reference.from, reference.file, name))
     }
 
+    /// Whether a type use is the type of a field of that very type (`List<Letter> children` in
+    /// `Letter`): written at a field, or, where the symbol of the field starts at its name, at the
+    /// type itself. A method that takes or returns its own type is not one.
+    fn is_own_field_type(&self, reference: &Reference) -> bool {
+        let at_field = self.kind_of(reference.from) == Some(SymbolKind::Field);
+        (at_field || reference.from == reference.to)
+            && self.owner(reference.from) == Some(reference.to)
+    }
+
     fn is_type(&self, symbol: SymbolId) -> bool {
         self.symbols
             .get(&symbol)
@@ -199,6 +208,8 @@ struct Relations {
     held: HashMap<SymbolId, Vec<SymbolId>>,
     kept: HashMap<SymbolId, Vec<SymbolId>>,
     declared: HashMap<SymbolId, Vec<SymbolId>>,
+    /// The types that use themselves in a member.
+    self_held: HashSet<SymbolId>,
     returns: HashMap<SymbolId, Vec<SymbolId>>,
     overrides: HashMap<SymbolId, Vec<SymbolId>>,
 }
@@ -207,6 +218,9 @@ struct Relations {
 /// constructor parameter (declared when it stands in the declaration of a field whose symbol starts
 /// at its name), returned when it is the return type of a method.
 fn note_type_use(source: &Source<'_>, reference: &Reference, found: &mut Relations) {
+    if source.is_own_field_type(reference) {
+        found.self_held.insert(reference.to);
+    }
     if let Some(owner) = source.owner(reference.from).filter(|o| *o != reference.to) {
         found.held.entry(owner).or_default().push(reference.to);
         if source.keeps(reference.from) {
@@ -294,6 +308,7 @@ fn type_fact(
         held: of(&found.held),
         kept: of(&found.kept),
         declared: of(&found.declared),
+        holds_itself: found.self_held.contains(&symbol.id),
         members,
     }
 }
