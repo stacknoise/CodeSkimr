@@ -6,6 +6,8 @@ import type { ErrorCode } from "../../shared/api/error-codes.generated";
 export const GRAPH_COMMAND = "graph.layers";
 /** Id of the command behind the level "modules" (ADR 0108). */
 export const MODULES_COMMAND = "graph.modules";
+/** How many possible cycles are listed before the rest is only counted. */
+export const VISIBLE_POSSIBLE_CYCLES = 10;
 /** The command that lists the rings among the modules that only exist over uncertain references. */
 export const POSSIBLE_CYCLES_COMMAND = "graph.possible_cycles";
 /** Id of the command behind the file level of the matrix and the bundled view (ADR 0193). */

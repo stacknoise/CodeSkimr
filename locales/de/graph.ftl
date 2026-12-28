@@ -232,3 +232,4 @@ graph-possible-via = über
 graph-possible-mark = möglich
 graph-toggle-possible = Mögliche Zyklen zeigen
 graph-toggle-possible-hint = Nur auf der Ebene „Module“ verfügbar: Dort stehen die Zyklen zwischen Modulen.
+graph-possible-more = … und { $count } weitere. Das Werkzeug get_dependencies listet alle.

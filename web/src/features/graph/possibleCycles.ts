@@ -33,5 +33,5 @@ async function read(key: PossibleKey): Promise<PossibleCycle[]> {
 
 /** The possible cycles for a key that changes with the project, the depth and the scan. */
 export function createPossibleCycles(key: () => PossibleKey) {
-  return createResource(key, read);
+  return createResource(() => (shown() ? key() : false), read);
 }

@@ -1,11 +1,10 @@
 import { For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { CYCLE_JOIN } from "./consts";
+import { VISIBLE_POSSIBLE_CYCLES } from "./consts";
 import { graphData, graphDepth } from "./graph";
 import { createPossibleCycles, possibleCyclesShown } from "./possibleCycles";
 import { RingLines } from "./CycleEdgeLine";
-import { shortLabel } from "./QualifiedName";
 import type { ModulesInfo, PossibleCycle } from "./types";
 import styles from "./ModulesPanel.module.css";
 
@@ -40,7 +39,16 @@ export function PossibleCycles(props: { project: number; info: ModulesInfo }) {
           <span class={styles.possibleBadge}>{t(I18N_KEYS.GRAPH_POSSIBLE_BADGE)}</span>
         </div>
         <p class={styles.detail}>{t(I18N_KEYS.GRAPH_POSSIBLE_NOTE)}</p>
-        <For each={found()}>{(cycle) => <PossibleRing cycle={cycle} />}</For>
+        <For each={(found() ?? []).slice(0, VISIBLE_POSSIBLE_CYCLES)}>
+          {(cycle) => <PossibleRing cycle={cycle} />}
+        </For>
+        <Show when={(found() ?? []).length > VISIBLE_POSSIBLE_CYCLES}>
+          <p class={styles.detail}>
+            {t(I18N_KEYS.GRAPH_POSSIBLE_MORE, {
+              count: (found() ?? []).length - VISIBLE_POSSIBLE_CYCLES,
+            })}
+          </p>
+        </Show>
       </section>
     </Show>
   );

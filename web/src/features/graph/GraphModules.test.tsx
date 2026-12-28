@@ -261,6 +261,25 @@ describe("the level Modules", () => {
     );
   });
 
+  it("lists the first possible cycles and counts the rest", async () => {
+    const ring = (index: number) => ({
+      modules: [`Shop.A${index}`, `Shop.B${index}`],
+      edges: [{ from: `Shop.A${index}`, to: `Shop.B${index}`, count: 1 }],
+      unsure: [{ from: `Shop.A${index}`, to: `Shop.B${index}`, count: 1 }],
+    });
+    serve({
+      "projects.list": () => answer([ROW]),
+      "graph.modules": () => answer(MODULES),
+      "graph.possible_cycles": () =>
+        answer({ snapshot: 3, cycles: Array.from({ length: 12 }, (_, index) => ring(index)) }),
+    });
+    render(() => <GraphScreen />);
+    const box = await screen.findByRole("region", { name: "Possible cycles" });
+    expect(box).toHaveTextContent("A9 ⇄ B9");
+    expect(box).not.toHaveTextContent("A10 ⇄ B10");
+    expect(box).toHaveTextContent("… and 2 more. The tool get_dependencies lists all of them.");
+  });
+
   it("shows no box for possible cycles when there are none", async () => {
     serve({ "projects.list": () => answer([ROW]), "graph.modules": () => answer(MODULES) });
     render(() => <GraphScreen />);

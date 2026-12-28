@@ -53,7 +53,6 @@ pub(crate) fn register(
     register_reading(registry, (store, activity), (reader, state))
 }
 
-/// Registers the two commands that read the history into the database and the blame sums.
 /// Registers the two lists of what is only possible: the violations of the rules (issue 1889)
 /// and the cycles among the modules (issue 1856).
 fn register_possible(
@@ -80,6 +79,7 @@ fn register_possible(
     )
 }
 
+/// Registers the two commands that read the history into the database and the blame sums.
 fn register_reading(
     registry: &mut Registry,
     (store, activity): (&Arc<SqliteStore>, &Activity),

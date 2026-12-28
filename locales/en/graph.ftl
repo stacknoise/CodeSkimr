@@ -232,3 +232,4 @@ graph-possible-via = via
 graph-possible-mark = possible
 graph-toggle-possible = show possible cycles
 graph-toggle-possible-hint = Only available for the level "Modules": that is where the cycles between modules are listed.
+graph-possible-more = … and { $count } more. The tool get_dependencies lists all of them.

@@ -2355,6 +2355,7 @@ export const I18N_KEYS = {
   GRAPH_POSSIBLE_MARK: "graph-possible-mark",
   GRAPH_TOGGLE_POSSIBLE: "graph-toggle-possible",
   GRAPH_TOGGLE_POSSIBLE_HINT: "graph-toggle-possible-hint",
+  GRAPH_POSSIBLE_MORE: "graph-possible-more",
   NAV_INSTRUCTIONS: "nav-instructions",
   INSTR_TITLE: "instr-title",
   INSTR_SUBTITLE: "instr-subtitle",
