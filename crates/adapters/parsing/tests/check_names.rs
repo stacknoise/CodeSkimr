@@ -11,6 +11,7 @@ mod tests {
     use std::path::Path;
 
     use super::common::{changed_file, repository_analyzer};
+    use codeskimr_application::conventions::FileCheckData;
     use codeskimr_application::ids::IdSequence;
     use codeskimr_application::ports::{AnalyzeRequest, FileAnalyzer, FileFacts, WorkspaceCrate};
     use codeskimr_domain::{FolderPath, RelativePath, SnapshotId};
@@ -74,6 +75,11 @@ mod tests {
             .expect("analyzes")
     }
 
+    /// The check data of the file that the scan kept (ADR 0303).
+    fn data_of(facts: &FileFacts) -> FileCheckData {
+        FileCheckData::of(&facts.file.path, facts)
+    }
+
     /// The names of the check: those the scan facts carry, or its own names if none are carried.
     fn check_names_of(scan: &FileFacts) -> Vec<String> {
         let names: Vec<_> = if scan.check_names.is_empty() {
@@ -120,6 +126,8 @@ mod tests {
             let check = facts((&analyzer, &root), (file, "rust"), (None, &[]));
             assert_eq!(check_names_of(&scan), names_of(&check), "{file}");
             assert_eq!(scan.symbols.len(), check.symbols.len(), "{file}");
+            assert_eq!(data_of(&scan), data_of(&check), "{file}");
+            assert!(!data_of(&scan).callables.is_empty(), "{file}");
         }
         let scan = facts(
             (&analyzer, &root),
@@ -184,6 +192,7 @@ mod tests {
                 let scan = facts((&analyzer, &root), (file, language), (start.as_ref(), &[]));
                 let check = facts((&analyzer, &root), (file, language), (None, &[]));
                 assert_eq!(check_names_of(&scan), names_of(&check), "{file} {start:?}");
+                assert_eq!(data_of(&scan), data_of(&check), "{file} {start:?}");
             }
         }
     }
@@ -199,6 +208,7 @@ mod tests {
             let scan = facts((&analyzer, &root), (file, "abap"), (start.as_ref(), &[]));
             let check = facts((&analyzer, &root), (file, "abap"), (None, &[]));
             assert_eq!(check_names_of(&scan), names_of(&check), "{file}");
+            assert_eq!(data_of(&scan), data_of(&check), "{file}");
         }
     }
 }

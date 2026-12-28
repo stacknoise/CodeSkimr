@@ -142,6 +142,19 @@ pub struct FileFacts {
     pub hashes: Vec<SymbolHash>,
 }
 
+impl FileFacts {
+    /// The name the convention check gives the symbol at `index` of `symbols` (ADR 0303): the one
+    /// of `check_names` if that list fits `symbols`, otherwise the name of the scan.
+    #[must_use]
+    pub fn check_name(&self, index: usize) -> Option<&QualifiedName> {
+        if self.check_names.len() == self.symbols.len() {
+            self.check_names.get(index)
+        } else {
+            self.symbols.get(index).map(|symbol| &symbol.qualified_name)
+        }
+    }
+}
+
 /// Parses one file and extracts its symbols (Parse and Extract of blueprint section 7).
 pub trait FileAnalyzer: Send + Sync {
     /// Analyses the file with the matching language pack.

@@ -496,6 +496,7 @@ projects-db-about-git-knowledge-persons = Die Zeilen, die eine Person in einem M
 projects-db-about-git-tickets = Die Tickets, die die Betreffzeilen der Commits nennen.
 projects-db-about-convention-checked = Die Snapshots, für die nach dem Scan die Prüfung der Code-Regeln gelaufen ist.
 projects-db-about-convention-places = Die Dateien und Funktionsnamen der Befunde der Code-Regeln, die die Baseline nicht hält, je Snapshot. Kein Quelltext.
+projects-db-about-file-check-data = Was die Code-Regeln von den Funktionen einer Datei lesen, je Dateiinhalt gespeichert, damit die Prüfung nach dem Scan die Dateien nicht noch einmal liest. Kein Quelltext.
 projects-db-about-scan-log = Eine Zeile für jeden gelaufenen Scan: Start, Ende und Ergebnis.
 projects-db-about-scan-reports = Was der neueste Scan über sich sagt: Zeit, Stufe und Herkunft.
 projects-db-about-scan-steps = Wie lange jeder Schritt beim Speichern eines Scans gedauert hat.

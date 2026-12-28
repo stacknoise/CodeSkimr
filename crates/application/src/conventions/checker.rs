@@ -240,14 +240,10 @@ impl ConventionChecker {
             starting_folder: None,
             packages: &[],
         })?;
-        let mut callables = callables(&file.path, &facts);
-        if allows_literals(&file.path) {
-            exempt_literals(&mut callables);
-        }
         Ok(Analysed {
             path: file.path.clone(),
             language: file.language.clone(),
-            callables,
+            callables: callables_of_file(&file.path, &facts),
             facts,
         })
     }
@@ -451,6 +447,16 @@ pub(crate) fn in_test_folder(path: &RelativePath, test_folders: &[String]) -> bo
     parts
         .iter()
         .any(|part| test_folders.iter().any(|folder| folder == part))
+}
+
+/// The callables of a file as the rules see them: with the literals that R-06 exempts for the file
+/// taken off. The check and the data kept per file (ADR 0303) both read the file through this.
+pub(super) fn callables_of_file(path: &RelativePath, facts: &FileFacts) -> Vec<Callable> {
+    let mut callables = callables(path, facts);
+    if allows_literals(path) {
+        exempt_literals(&mut callables);
+    }
+    callables
 }
 
 /// Whether R-06 allows the literals of the file: it lies below the top-level tooling folder, or it

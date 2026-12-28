@@ -3,7 +3,9 @@
 
 use std::sync::Arc;
 
-use codeskimr_application::conventions::{ConventionFigures, ConventionStore};
+use codeskimr_application::conventions::{
+    CheckDataStore, ConventionFigures, ConventionStore, DataRow, FileCheckData, HashedFile,
+};
 use codeskimr_application::drift::{DriftFigures, DriftHistory, DriftPoint, DriftStore};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ids::{project_of_raw, project_of_snapshot};
@@ -518,6 +520,14 @@ impl ConventionStore for SqliteStore {
     forward! { ConventionStore via of_snapshot:
         fn record_conventions(&self, snapshot: SnapshotId, figures: &ConventionFigures) -> Result<(), CodedError>;
         fn has_figures(&self, snapshot: SnapshotId) -> Result<bool, CodedError>;
+    }
+}
+
+impl CheckDataStore for SqliteStore {
+    forward! { CheckDataStore via of_project:
+        fn load_check_data(&self, project: ProjectId, key: &str, files: &[HashedFile]) -> Result<std::collections::HashMap<RelativePath, FileCheckData>, CodedError>;
+        fn save_check_data(&self, project: ProjectId, key: &str, rows: &[DataRow]) -> Result<(), CodedError>;
+        fn sweep_check_data(&self, project: ProjectId, key: &str) -> Result<u64, CodedError>;
     }
 }
 

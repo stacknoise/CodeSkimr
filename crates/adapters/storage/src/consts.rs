@@ -78,6 +78,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0073_convention_places.sql"),
     include_str!("../migrations/0074_scan_origin.sql"),
     include_str!("../migrations/0075_instruction_decision.sql"),
+    include_str!("../migrations/0076_file_check_data.sql"),
 ];
 
 /// The value of `layers.level` for a layer in the side lane (ADR 0280); row numbers start at 1.
