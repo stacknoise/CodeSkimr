@@ -69,40 +69,51 @@ pub(crate) fn is_bound_path(text: &str, rules: &ValueNames) -> bool {
             .all(|segment| is_name(segment.trim()))
 }
 
+/// The words of a path while it is scanned: the word being read, and the prefix that was read
+/// in front of the separator and waits for its name.
+#[derive(Default)]
+struct Scan {
+    word: String,
+    waiting: Option<String>,
+    names: Vec<MarkupName>,
+}
+
+impl Scan {
+    /// A character that ends the word: it is a prefix before the separator, else a name.
+    fn end_word(&mut self, c: char, separator: Option<char>) {
+        if is_name(&self.word) {
+            let word = std::mem::take(&mut self.word);
+            if Some(c) == separator {
+                self.waiting = Some(word);
+            } else {
+                let prefix = self.waiting.take();
+                self.names.push(MarkupName { name: word, prefix });
+            }
+        }
+        self.word.clear();
+        if Some(c) != separator {
+            self.waiting = None;
+        }
+    }
+}
+
 /// Every name in `path`: words of letters, digits and underscores, outside quoted text, with the
 /// namespace prefix in front of a name (`local:Kind`) kept apart from it.
 fn scanned_names(path: &str, prefix: Option<&str>) -> Vec<MarkupName> {
     let separator = prefix.and_then(|text| text.chars().next());
-    let mut names = Vec::new();
-    let mut word = String::new();
-    let mut waiting: Option<String> = None;
+    let mut scan = Scan::default();
     let mut quote: Option<char> = None;
     for c in path.chars().chain(std::iter::once(WORD_BREAK)) {
         if let Some(open) = quote {
             quote = (c != open).then_some(open);
         } else if c.is_alphanumeric() || c == NAME_JOINER {
-            word.push(c);
+            scan.word.push(c);
         } else {
-            if is_name(&word) {
-                if Some(c) == separator {
-                    waiting = Some(std::mem::take(&mut word));
-                } else {
-                    names.push(MarkupName {
-                        name: std::mem::take(&mut word),
-                        prefix: waiting.take(),
-                    });
-                }
-            }
-            word.clear();
-            if Some(c) != separator {
-                waiting = None;
-            }
-            if QUOTE_MARKS.contains(&c) {
-                quote = Some(c);
-            }
+            scan.end_word(c, separator);
+            quote = QUOTE_MARKS.contains(&c).then_some(c);
         }
     }
-    names
+    scan.names
 }
 
 /// The name that `segment` holds: itself, or what follows its namespace prefix (`local:Total`).
