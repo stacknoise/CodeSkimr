@@ -575,3 +575,6 @@ pub const AGENT_STATE_CURRENT: i64 = 2;
 
 /// How many decisions on instructions the project file keeps (issue #2111).
 pub const INSTRUCTION_DECISIONS_KEPT: i64 = 50;
+
+/// The position of the time in a row of `INSTRUCTION_DECISION_LIST`.
+pub const DECISION_TIME_COLUMN: usize = 2;

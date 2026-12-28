@@ -351,7 +351,7 @@ fn list_decisions(conn: &Connection) -> StorageResult<Vec<DecidedInstruction>> {
             Ok((
                 row.get::<_, String>(0)?,
                 row.get::<_, String>(1)?,
-                row.get::<_, i64>(2)?,
+                row.get::<_, i64>(crate::consts::DECISION_TIME_COLUMN)?,
             ))
         })?
         .collect::<Result<Vec<_>, _>>()?;
