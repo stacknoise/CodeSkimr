@@ -27,6 +27,8 @@ use crate::consts::{
     NAMING_PACKAGE_SEPARATOR, NAMING_PACKAGES, NAMING_RULE_SEPARATOR, NAMING_RULES_SEPARATOR,
     NAMING_STARTING_FOLDER, NONE_DONE, PER_MILLE_BASE, PROGRAM_VERSION,
 };
+use crate::conventions::CheckDataSink;
+use crate::conventions::data_sink::CheckDataBatch;
 use crate::error::CodedError;
 use crate::ids::IdSequence;
 use crate::ports::{
@@ -672,6 +674,8 @@ pub struct AnalyzeStage {
     /// Source of the previous snapshot, read again when a file that could not be analysed keeps
     /// its former state.
     pub projects: Arc<dyn ProjectRepository>,
+    /// Keeps the check data of the analysed files for the convention step (ADR 0303).
+    pub check_data: Option<Arc<CheckDataSink>>,
 }
 
 impl Stage for AnalyzeStage {
@@ -808,7 +812,7 @@ fn internal_failure() -> Interruption {
 }
 
 /// What the analysis workers share: the next file to take, the files done and a stop flag.
-struct Shared {
+struct Shared<'a> {
     next: AtomicUsize,
     /// Files done so far. Progress is reported while the lock is held, so the events arrive in
     /// the order of the counts and the last one is `total` of `total`.
@@ -816,6 +820,8 @@ struct Shared {
     stopped: AtomicBool,
     /// First id of the block of the first file; file `n` gets the block from `first + n * BLOCK`.
     first_id: u64,
+    /// The check data the workers derive (ADR 0303), if the scan keeps it.
+    check_data: Option<CheckDataBatch<'a>>,
 }
 
 /// The path of the file at `index`, for the log; empty if there is none.
@@ -836,7 +842,7 @@ enum Outcome {
     Skipped(LeftOut),
 }
 
-impl Shared {
+impl Shared<'_> {
     /// First id of the block of the file at `index`.
     fn block(&self, index: usize) -> u64 {
         self.first_id + u64::try_from(index).unwrap_or_default() * FILE_ID_BLOCK
@@ -955,6 +961,18 @@ impl AnalyzeStage {
         Ok(kept.unwrap_or_default() == run.naming_rules)
     }
 
+    /// What the workers share for the files `due`: ids for each, the counters and the batch of
+    /// check data.
+    fn shared_for(&self, due: &[&DiscoveredFile]) -> Shared<'_> {
+        Shared {
+            next: AtomicUsize::new(FIRST_INDEX),
+            done: Mutex::new(NONE_DONE),
+            first_id: self.ids.reserve(count_u64(due) * FILE_ID_BLOCK),
+            stopped: AtomicBool::new(false),
+            check_data: self.check_data.as_ref().map(|sink| sink.batch()),
+        }
+    }
+
     /// Analyses the files on all cores. The result keeps the order of `due`; the first failure
     /// stops the other workers.
     fn analyze_all(
@@ -963,12 +981,7 @@ impl AnalyzeStage {
         due: &[&DiscoveredFile],
         ctx: &StageContext<'_>,
     ) -> Result<Vec<Outcome>, Interruption> {
-        let shared = Shared {
-            next: AtomicUsize::new(FIRST_INDEX),
-            done: Mutex::new(NONE_DONE),
-            first_id: self.ids.reserve(count_u64(due) * FILE_ID_BLOCK),
-            stopped: AtomicBool::new(false),
-        };
+        let shared = self.shared_for(due);
         let workers = analyze_workers(self.max_workers).min(due.len().max(MIN_WORKERS));
         let watch = Watch::new(workers);
         let (shared_ref, watch_ref) = (&shared, &watch);
@@ -993,6 +1006,10 @@ impl AnalyzeStage {
             all
         });
         watch.summary(due.len(), ctx.is_cancelled());
+        if let Some(batch) = shared.check_data {
+            // Rows are kept by content, so those of a scan that stops now are as good as any.
+            batch.keep(run.project.id);
+        }
         slots.sort_by_key(|(index, _)| *index);
         slots.into_iter().map(|(_, result)| result).collect()
     }
@@ -1012,7 +1029,12 @@ impl AnalyzeStage {
             let Some(file) = due.get(index) else { break };
             watch.begin(worker, index);
             let started = Instant::now();
-            let result = self.analyze_one(run, file, shared.block(index), ctx);
+            let result = self.analyze_one(
+                run,
+                file,
+                (shared.block(index), shared.check_data.as_ref()),
+                ctx,
+            );
             if watch.end(worker, started.elapsed()) {
                 log_slow(file.path.as_str(), started.elapsed());
             }
@@ -1035,7 +1057,7 @@ impl AnalyzeStage {
         &self,
         run: &ScanRun,
         file: &DiscoveredFile,
-        first_id: u64,
+        (first_id, check_data): (u64, Option<&CheckDataBatch<'_>>),
         ctx: &StageContext<'_>,
     ) -> Result<Outcome, Interruption> {
         if ctx.is_cancelled() {
@@ -1059,6 +1081,9 @@ impl AnalyzeStage {
         let micros = u64::try_from(started.elapsed().as_micros()).unwrap_or(u64::MAX);
         if ids.peek() - first_id > FILE_ID_BLOCK {
             return Err(internal_failure());
+        }
+        if let Some(batch) = check_data {
+            batch.derive(&run.root, &facts);
         }
         Ok(Outcome::Done(Box::new(facts), micros))
     }

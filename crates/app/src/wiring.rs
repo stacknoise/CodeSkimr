@@ -11,7 +11,7 @@ use crate::rules_check::DriftRules;
 use crate::starting_folders::AbapGitStartingFolders;
 use codeskimr_application::alerts::AlertStep;
 use codeskimr_application::config::{Config, Level2, Runtime};
-use codeskimr_application::conventions::ConventionStep;
+use codeskimr_application::conventions::{CheckDataSink, ConventionStep};
 use codeskimr_application::drift::DriftStep;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
@@ -20,7 +20,7 @@ use codeskimr_application::level2::{Level2Pass, LimitSource};
 use codeskimr_application::metrics::StandardMetrics;
 use codeskimr_application::pipeline::{ReportStep, analyze_workers};
 use codeskimr_application::pipeline::{Scanner, ScannerPorts};
-use codeskimr_application::ports::{AuthError, Credential, CredentialStore};
+use codeskimr_application::ports::{AuthError, ContentDigest, Credential, CredentialStore};
 use codeskimr_application::ports::{
     FileAnalyzer, FileDiscovery, FolderBrowser, FolderLister, GitBrowser, IndexRunner, IndexerSpec,
     SnippetFingerprinter, SourceProvider,
@@ -42,8 +42,9 @@ use codeskimr_storage::{SqliteStore, StoreOptions};
 
 use crate::clock::SystemClock;
 use crate::consts::{
-    BYTES_PER_MB, HEADER_EXTENSION, HEADER_LANGUAGE_AUTO, LOG_HEADER_LANGUAGE_IGNORED,
-    PATH_VARIABLE, REQUIREMENT_MAX_BYTES, SUB_PROJECT_MARKERS, is_reserved_credential,
+    BYTES_PER_MB, CHECK_KEY_LIST_SEPARATOR, HEADER_EXTENSION, HEADER_LANGUAGE_AUTO,
+    LOG_HEADER_LANGUAGE_IGNORED, PATH_VARIABLE, PROGRAM_VERSION, REQUIREMENT_MAX_BYTES,
+    SUB_PROJECT_MARKERS, is_reserved_credential,
 };
 use crate::locations::Locations;
 use crate::project_roots::ProjectRoots;
@@ -193,6 +194,11 @@ fn new_scanner(
     Scanner::new(ports, ids, events.clone())
         .with_drift(drift_step(store, locations))
         .with_conventions(convention_step(analysis, store, locations))
+        .with_check_data(CheckDataSink::new(
+            store.clone(),
+            Arc::new(FolderText),
+            analysis.check_data_key.clone(),
+        ))
 }
 
 /// The drift step of ADR 0219 over the store: the rules judge over its references.
@@ -314,6 +320,9 @@ pub struct Analysis {
     pub indexers: Vec<(LanguageId, IndexerSpec)>,
     /// Further runs of those indexers for the code of other operating systems (ADR 0266).
     pub second_runs: Vec<(LanguageId, IndexerSpec)>,
+    /// What the check data of a file depends on besides its content (ADR 0303): the version of the
+    /// program and the settings that the analyzer reads.
+    pub check_data_key: String,
 }
 
 /// The extensions of the installed language packs; the ones a pack shares with the owner of the
@@ -459,7 +468,40 @@ pub fn build_analysis(config: &Config, locations: &Locations) -> Result<Analysis
         analyzer,
         indexers,
         second_runs,
+        check_data_key: check_data_key(config)?,
     })
+}
+
+/// The key of the check data of the files (ADR 0303): a digest of the program version and of the
+/// settings of the analyzer that the data depends on (the similarity parameters, the exempt calls
+/// and the allowed literals).
+fn check_data_key(config: &Config) -> Result<String, CodedError> {
+    let similarity = &config.similarity;
+    let numbers = [
+        similarity.ngram_size,
+        similarity.window_size,
+        similarity.min_tokens,
+    ]
+    .map(|number| number.to_string());
+    let lists = [
+        config
+            .conventions
+            .exempt_calls
+            .join(CHECK_KEY_LIST_SEPARATOR),
+        config
+            .conventions
+            .allowed_numbers
+            .join(CHECK_KEY_LIST_SEPARATOR),
+        config
+            .conventions
+            .allowed_strings
+            .join(CHECK_KEY_LIST_SEPARATOR),
+    ];
+    let parts: Vec<&str> = std::iter::once(PROGRAM_VERSION)
+        .chain(numbers.iter().map(String::as_str))
+        .chain(lists.iter().map(String::as_str))
+        .collect();
+    Ok(Blake3Digest.digest(&parts)?.as_str().to_owned())
 }
 
 #[cfg(test)]

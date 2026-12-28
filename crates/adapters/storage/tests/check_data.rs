@@ -6,7 +6,7 @@ mod common;
 
 use std::num::NonZeroU32;
 
-use codeskimr_application::conventions::{CheckDataStore, CheckedCallable, FileCheckData};
+use codeskimr_application::conventions::{CheckDataStore, CheckedCallable, FileCheckData, Marks};
 use codeskimr_application::ports::SnapshotStore;
 use codeskimr_domain::{ContentHash, Position, QualifiedName, RelativePath, ScanMode, Span};
 use codeskimr_storage::ProjectDb;
@@ -38,6 +38,7 @@ fn block(name: &str, lines: u32) -> FileCheckData {
             plain_constructor: false,
             is_constructor: false,
             plain_mapping: false,
+            excused: Marks::default(),
         }],
     }
 }
