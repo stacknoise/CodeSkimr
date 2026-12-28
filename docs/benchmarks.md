@@ -75,6 +75,17 @@ The number of analysis threads is `scan.max_workers` (0 means one per core). Lan
 
 `layer_breakers` (reason `layer_break` of the level of attention, ADR 0291) on the same size (600,000 symbols, 3 million references, two layers with 200 namespaces each, 5,000 listed symbols), measured on 2026-12-25 with a throw-away benchmark of the store (release build, 4 cores; a graph like that of `statistics`, two layers over the modules, the symbols picked evenly): 0.7 s. The first version read all certain references of the snapshot and the layer of every symbol: 16 s. It is asked once per newest target, pairs and listed symbols, not per page.
 
+Cost of the other reasons of the level of attention (ADR 0291, issue #2260), measured on 2026-12-27 in a container (4 cores, 15 GB, release build, throw-away benchmark of the store on the graph of `statistics` at `STATISTICS_BENCH_SCALE=30`: 600,000 symbols, 3 million references, no test code, so every production symbol is unreached, the worst case for `untested`; the data of the findings and of the hot files were not generated, they are small stored tables):
+
+| Signal | Read | Time |
+| --- | --- | --- |
+| `untested`, symbols no test reaches | `unreached_ids`, one pass | 0.33 s at 60,000 symbols; at 600,000: 12.4 s the first time (counts the reach once), 3.9 s after, 540,000 ids (one symbol in ten is a class, which is no callable) |
+| `untested`, the paged read of the first version | 5,000 rows a page, every page runs the list, the sums and the count over the snapshot again | quadratic: 0.5 s at 20,000 symbols, 4.4 s at 60,000, not finished after 22 minutes at 600,000 |
+| `complexity` | `metric_facts` of base and target, once per pair | 2.7 s per snapshot, 5.4 s for a pair |
+| `hotspot`, `new_finding` | stored per snapshot, read once per newest snapshot and pair | not measured, small tables |
+
+The paged read was replaced by `unreached_ids`, one pass without the sums, which is 13 times faster at 60,000 symbols (0.33 s against 4.4 s).
+
 ## Scan comparison benchmark
 
 `scan_compare/plain_20k` and `scan_compare/impact_20k` (`crates/adapters/storage/benches/scan_compare.rs`, issue #954, ADR 0097) run the use case of `scans.compare` and `scans.impact` on two retained scans of a project of 20,000 symbols and 100,000 references: one symbol in ten changed its content, one in a hundred was removed and as many were added, and the low ids are hubs that most references point at. The plain run reads the symbols of both scans and compares them; the impact run also reads the usages in the older scan of the symbols it lists (at most `compare.max_symbols`) and the number of usages of each symbol whose content alone changed (issue #953). Measured on 2026-12-01 (release build, noisy): about 75 ms and 130 ms. `scan_compare/impact_20k`, the more expensive of the two, has the budget `scan_compare_ms` (250 ms, ADR 0144); the plain run is a part of the same call and is covered by it. The value is about twice the measurement, so that noise on a shared runner does not fail the check; both are also compared with the base commit like every benchmark.

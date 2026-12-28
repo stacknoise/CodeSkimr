@@ -158,6 +158,33 @@ fn untested(
     })
 }
 
+/// The ids of the symbols no test reaches, in one pass: no page, no sums. `None` if the reach was
+/// not counted or its count failed.
+fn unreached_ids(conn: &Connection, snapshot: SnapshotId) -> StorageResult<Option<Vec<SymbolId>>> {
+    let ask = Ask::of(
+        snapshot,
+        &UntestedQuery {
+            filter: ReachFilter::NotReached,
+            visibility: None,
+            language: None,
+            only_checked: false,
+            sort: None,
+            offset: 0,
+            limit: usize::MAX,
+        },
+    )?;
+    if reach_skipped(conn, ask.snapshot)? || reach_failed(conn, ask.snapshot)? {
+        return Ok(None);
+    }
+    let found = ask.page(conn, (usize::MAX, 0))?;
+    Ok(Some(
+        found
+            .into_iter()
+            .map(|(id, ..)| SymbolId::new(u64::try_from(id).unwrap_or_default()))
+            .collect(),
+    ))
+}
+
 fn totals(
     conn: &Connection,
     snapshot: i64,
@@ -338,6 +365,16 @@ impl TestReachIndex for ProjectDb {
     ) -> Result<UntestedPage, CodedError> {
         read(self, (snapshot, setup), Reader::Shared, |conn| {
             untested(conn, snapshot, query)
+        })
+    }
+
+    fn unreached_ids(
+        &self,
+        snapshot: SnapshotId,
+        setup: StatisticsSetup<'_>,
+    ) -> Result<Option<Vec<SymbolId>>, CodedError> {
+        read(self, (snapshot, setup), Reader::Shared, |conn| {
+            unreached_ids(conn, snapshot)
         })
     }
 

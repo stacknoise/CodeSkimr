@@ -120,6 +120,30 @@ mod tests {
     }
 
     #[test]
+    fn the_unreached_ids_are_the_symbols_of_the_list_not_reached_in_one_pass() {
+        let names = names();
+        let store = store();
+        let mut found: Vec<u64> = store
+            .unreached_ids(SNAPSHOT, setup(&names))
+            .unwrap()
+            .expect("the reach was counted")
+            .iter()
+            .map(|id| id.get())
+            .collect();
+        found.sort_unstable();
+        let listed = store
+            .untested(
+                SNAPSHOT,
+                &query(ReachFilter::NotReached, false),
+                setup(&names),
+            )
+            .unwrap();
+        assert_eq!(found, ids(&listed));
+        assert!(found.contains(&23), "the symbol no test reaches");
+        assert!(!found.contains(&20), "a symbol a test calls");
+    }
+
+    #[test]
     fn a_sort_by_state_puts_the_worst_first_and_the_reverse_the_best() {
         let worst = sorted(ReachColumn::State, false);
         let best = sorted(ReachColumn::State, true);
