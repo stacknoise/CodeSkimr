@@ -209,6 +209,10 @@ fn a_name_that_is_not_harmless_on_every_system_is_never_written() {
         "trailing.",
         "space ",
         "q?",
+        ".gi\u{200c}t",
+        "\u{feff}.git",
+        ".g\u{206a}it",
+        "a\u{202e}txt",
     ];
     let dir = init();
     let mut items = vec![file(dir.path(), "ok", "ok.txt")];
