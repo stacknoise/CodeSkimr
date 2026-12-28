@@ -122,6 +122,19 @@ fn clear_says_how_many_calls_went_and_export_holds_them_all() {
 }
 
 #[test]
+fn the_whole_limit_is_what_the_log_holds_and_an_empty_log_exports_nothing() {
+    let store = store();
+    let who = principal::resolve();
+    assert_eq!(store.whole_limit().unwrap(), 0);
+    let empty = McpLogExport { log: store.clone() }.run(&who, ()).unwrap();
+    assert_eq!(empty.calls.len(), 0);
+    store
+        .insert(&[call("get_symbol", None), call("find_usages", None)], 50)
+        .unwrap();
+    assert_eq!(store.whole_limit().unwrap(), 2);
+}
+
+#[test]
 fn the_rights_are_checked_before_anything_is_read_or_changed() {
     let store = store();
     let reader = principal::reader();
