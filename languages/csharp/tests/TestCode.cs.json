@@ -116,6 +116,76 @@
   "loc": 20,
   "references": [
     {
+      "at": "4:5",
+      "from": "TestCode.Marked",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Fact"
+    },
+    {
+      "at": "4:5",
+      "from": "TestCode.Marked",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "FactAttribute"
+    },
+    {
+      "at": "7:5",
+      "from": "TestCode.Theoretical",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Theory"
+    },
+    {
+      "at": "7:5",
+      "from": "TestCode.Theoretical",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "TheoryAttribute"
+    },
+    {
+      "at": "8:5",
+      "from": "TestCode.Theoretical",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "InlineData"
+    },
+    {
+      "at": "8:5",
+      "from": "TestCode.Theoretical",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "InlineDataAttribute"
+    },
+    {
+      "at": "11:5",
+      "from": "TestCode.Obsolete",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Obsolete"
+    },
+    {
+      "at": "11:5",
+      "from": "TestCode.Obsolete",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "ObsoleteAttribute"
+    },
+    {
+      "at": "14:5",
+      "from": "TestCode.Authorized",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Authorize"
+    },
+    {
+      "at": "14:5",
+      "from": "TestCode.Authorized",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "AuthorizeAttribute"
+    },
+    {
       "at": "14:15",
       "from": "TestCode.Authorized",
       "kind": "read",
@@ -128,6 +198,48 @@
       "kind": "read",
       "receiver": null,
       "target": "Test"
+    },
+    {
+      "at": "17:5",
+      "from": "TestCode.Listed",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Theory"
+    },
+    {
+      "at": "17:5",
+      "from": "TestCode.Listed",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "TheoryAttribute"
+    },
+    {
+      "at": "17:13",
+      "from": "TestCode.Listed",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "InlineData"
+    },
+    {
+      "at": "17:13",
+      "from": "TestCode.Listed",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "InlineDataAttribute"
+    },
+    {
+      "at": "21:1",
+      "from": "Fixture",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "TestFixture"
+    },
+    {
+      "at": "21:1",
+      "from": "Fixture",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "TestFixtureAttribute"
     }
   ],
   "symbols": [

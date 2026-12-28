@@ -37,6 +37,8 @@ pub struct Context<'a> {
     families: HashMap<FileId, u32>,
     /// The files whose top-level names are visible from every file of the project (ADR 0178).
     global_files: HashSet<FileId>,
+    /// Files whose members of unknown receivers go by reach first (ADR 0309).
+    reached_member_files: HashSet<FileId>,
     /// The tests, test data and examples (ADR 0301).
     example_files: HashSet<FileId>,
     /// The package of each file and what each package reaches (ADR 0136).
@@ -76,6 +78,7 @@ impl<'a> Context<'a> {
             max_candidates,
             families: numbered(&reach.families),
             global_files: reach.global_files.clone(),
+            reached_member_files: reach.reached_member_files.clone(),
             example_files: reach.example_files.clone(),
             package_names: reach.package_names.clone(),
             unmanifested_files: reach.unmanifested_files.clone(),
@@ -131,6 +134,12 @@ impl<'a> Context<'a> {
     /// never means a symbol of a test or an example by the bare name of a member (ADR 0301).
     pub fn may_mean(&self, from: FileId, to: FileId) -> bool {
         self.example_files.contains(&from) || !self.example_files.contains(&to)
+    }
+
+    /// Whether a member of an unknown receiver in `file` is looked for among the symbols that the
+    /// file reaches first (ADR 0309).
+    pub fn has_reached_members(&self, file: FileId) -> bool {
+        self.reached_member_files.contains(&file)
     }
 
     /// Whether the file writes its names in a flat namespace of the project (ADR 0178): a name

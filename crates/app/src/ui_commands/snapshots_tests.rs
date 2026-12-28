@@ -163,19 +163,10 @@ fn with_one_commit(fixture: &Fixture, id: u64) {
 /// that made `change`.
 fn with_commit_of(fixture: &Fixture, id: u64, change: codeskimr_domain::GitFileChange) {
     use codeskimr_application::ports::GitHistoryStore;
-    use codeskimr_domain::{CommitHash, GitCommitRead, GitHistorySettings, ProjectId};
+    use codeskimr_domain::{CommitHash, GitCommitRead, ProjectId};
 
-    let store = codeskimr_storage::SqliteStore::open(
-        &fixture.locations.database(),
-        std::num::NonZeroU32::MIN,
-    )
-    .unwrap();
+    let store = fixture.store_with_history(id);
     let project = ProjectId::new(id);
-    let settings = GitHistorySettings {
-        enabled: true,
-        ..GitHistorySettings::default()
-    };
-    store.store_git_settings(project, &settings).unwrap();
     let commit = GitCommitRead {
         hash: CommitHash::new("c".repeat(40)).unwrap(),
         committed: 7,

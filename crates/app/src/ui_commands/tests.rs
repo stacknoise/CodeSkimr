@@ -174,6 +174,22 @@ impl Fixture {
         added["project"].as_u64().unwrap()
     }
 
+    /// The store of the fixture, with the Git history of project `id` switched on.
+    pub(crate) fn store_with_history(&self, id: u64) -> SqliteStore {
+        use codeskimr_application::ports::GitHistoryStore;
+        use codeskimr_domain::GitHistorySettings;
+
+        let store = SqliteStore::open(&self.locations.database(), NonZeroU32::MIN).unwrap();
+        let settings = GitHistorySettings {
+            enabled: true,
+            ..GitHistorySettings::default()
+        };
+        store
+            .store_git_settings(ProjectId::new(id), &settings)
+            .unwrap();
+        store
+    }
+
     /// Registers the folder of the fixture as project `id` without scanning it.
     pub(crate) fn registered(&self, id: u64) {
         let store = SqliteStore::open(&self.locations.database(), NonZeroU32::MIN).unwrap();
@@ -211,7 +227,7 @@ impl Fixture {
 }
 
 /// Every command of the registry, in the order the API lists them.
-const COMMAND_IDS: [&str; 210] = [
+const COMMAND_IDS: [&str; 211] = [
     "agent_setup.get",
     "alerts.dismiss",
     "alerts.dismiss_all",
@@ -290,6 +306,7 @@ const COMMAND_IDS: [&str; 210] = [
     "graph.module_places",
     "graph.modules",
     "instructions.approve",
+    "instructions.decided",
     "instructions.delete",
     "instructions.export",
     "instructions.files",

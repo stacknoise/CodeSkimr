@@ -210,7 +210,8 @@ function pointAt([a, b, controlA, controlB]: Curve, t: number): Point {
 /** Where the number of an edge is written: on the curve `edgePath` draws between the two boxes (moved sideways by
  * `shift` like the curve), in the middle of it or, with `along` other than 0, a share of the curve further on or back,
  * so that numbers of edges with the same middle do not lie on each other. With the `width` of the picture, the number
- * of a short edge that would be cut at the right edge moves to the left of the line instead. */
+ * of a short edge that would be cut at the right edge moves to the left of the line instead, and one that would be cut
+ * at either edge is kept inside the picture. */
 export function edgeLabelAt(
   from: LayerBox,
   to: LayerBox,
@@ -220,7 +221,17 @@ export function edgeLabelAt(
 ): { x: number; y: number } {
   const curve = curvePoints(from, to, NO_INSET, shift);
   const place = pointAt(curve, HALF + along);
-  return isShort(curve) ? { x: place.x + besideBy(shift, place.x, width), y: place.y } : place;
+  if (!isShort(curve)) return place;
+  return { x: withinPicture(place.x + besideBy(shift, place.x, width), width), y: place.y };
+}
+
+/** The `x` of a number kept inside a picture of `width`: where neither side has room, as in a very narrow picture, the
+ * number stays at the nearest position that is whole, and in a picture narrower than the number itself at its middle. */
+function withinPicture(x: number, width: number): number {
+  const least = LABEL_HALF_WIDTH;
+  const most = width - LABEL_HALF_WIDTH;
+  if (!Number.isFinite(width)) return x;
+  return most < least ? width * HALF : Math.min(Math.max(x, least), most);
 }
 
 /** Whether the boxes at the ends of a curve are so close that a number on the line would hide it. */

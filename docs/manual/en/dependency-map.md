@@ -118,6 +118,7 @@ The switch "View" at the left of the toolbar changes the picture from the map to
 
 - The matrix has the same modules as rows and as columns. A row uses a column, and the number in the cell is how many places use it. The number is always written in the cell.
 - The modules are grouped by layer, the layer that the others use first, and inside a layer the modules that use nothing come first. A dependency in the intended direction therefore lies below the diagonal; a dependency that goes back lies above it.
+- Layers that stand side by side in one row of the map (the same level) stay neighbours: a dashed line divides them, and the cell between them is no path back. Layers of the side lane come last.
 - A cell that breaks the layers is red, a cell that belongs to a cycle has an orange frame, and the colour of the other cells gets stronger with the number of uses.
 - A line under the heading counts modules, relations, violations and cycles.
 - The matrix draws the modules of the level "Modules" and, like it, at most `graph.max_modules` of them.

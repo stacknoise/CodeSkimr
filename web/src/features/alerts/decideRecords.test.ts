@@ -22,18 +22,23 @@ describe("a decision of the person on a proposal", () => {
     resetDecided();
   });
 
-  it("is noted with its result once the server took it", async () => {
+  it("is followed by a read of what the server kept", async () => {
+    run.mockImplementation((command: string) =>
+      command === "instructions.decided"
+        ? Promise.resolve({
+            decisions: [{ title: "Naming rules", result: "approved", at: 5000 }],
+          })
+        : Promise.resolve({ instructions: [], instruction: {}, proposals: [] }),
+    );
     await approveReview(1, REVIEW);
-    await rejectReview(1, REVIEW);
-    expect(decidedInstructions(1).map((entry) => entry.result)).toEqual([
-      DECISION.rejected,
-      DECISION.approved,
-    ]);
+    await Promise.resolve();
+    expect(run).toHaveBeenCalledWith("instructions.approve", expect.anything());
+    expect(decidedInstructions(1).map((entry) => entry.result)).toEqual([DECISION.approved]);
   });
 
-  it("is not noted when the server refused it", async () => {
+  it("does not note anything itself: the server does", async () => {
     run.mockRejectedValueOnce(new Error("refused"));
-    await approveReview(1, REVIEW);
+    await rejectReview(1, REVIEW);
     expect(decidedInstructions(1)).toHaveLength(0);
   });
 });

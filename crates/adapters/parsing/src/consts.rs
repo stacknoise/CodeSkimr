@@ -135,6 +135,14 @@ pub const SIGNATURE_CAPTURE: &str = "signature";
 pub const RESULT_MARKS: [char; 2] = ['*', '&'];
 /// The one character besides letters and digits that a plain type name may hold (ADR 0231).
 pub const IDENTIFIER_JOINER: char = '_';
+/// Opens the type arguments of a type name.
+pub const TYPE_ARGUMENTS_OPEN: char = '<';
+/// Closes the type arguments of a type name.
+pub const TYPE_ARGUMENTS_CLOSE: char = '>';
+/// Starts a lifetime in a reference type.
+pub const LIFETIME_MARK: char = '\'';
+/// The keyword of a mutable reference type.
+pub const MUT_WORD: &str = "mut";
 /// Capture of the node that names the type a callable returns (ADR 0231).
 pub const RETURN_TYPE_CAPTURE: &str = "return_type";
 /// Capture of the node whose end closes the scope of a declaration that does not enclose its
@@ -159,6 +167,10 @@ pub const FILE_BOUND_CAPTURE: &str = "file_bound";
 /// Marker of an occurrence whose name is not written in the code: the call of the member that the
 /// key `implied_name` of the pack names (ADR 0206).
 pub const IMPLIED_CAPTURE: &str = "implied";
+/// Marker of the name of an attribute written without its suffix: the occurrence means the name and
+/// the name with the key `attribute_suffix` of the pack (`[Marker]` is `Marker` and
+/// `MarkerAttribute`, ADR 0302).
+pub const ATTRIBUTE_CAPTURE: &str = "attribute";
 /// Marker of a value that holds a dotted name of which only the last segment is a use: the class
 /// of a markup page (`x:Class`), whose earlier segments are the namespace (ADR 0284).
 pub const LAST_NAME_CAPTURE: &str = "last_name";
@@ -501,6 +513,10 @@ pub const CONDITIONAL_DIRECTIVES: [&str; 8] = [
 pub const CALL_OPEN: char = '(';
 /// The parenthesis that closes the arguments of a call.
 pub const CALL_CLOSE: char = ')';
+/// The bracket that opens a list of type parameters behind the name of a callable.
+pub const TYPE_LIST_OPEN: char = '<';
+/// The bracket that closes a list of type parameters.
+pub const TYPE_LIST_CLOSE: char = '>';
 /// The words looked at together when an attribute stands in a type head: keyword, attribute, name,
 /// the word after it.
 pub const ATTRIBUTE_HEAD_WORDS: usize = 4;

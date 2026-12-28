@@ -37,6 +37,11 @@
 (type_argument_list (generic_name . (identifier) @name)) @reference.type_use
 (type_parameter_constraint (type (identifier) @name)) @reference.type_use
 
+; Attributes: `[Marker]` names `MarkerAttribute` or `Marker` (ADR 0302)
+(attribute name: (identifier) @name @attribute) @reference.type_use
+(attribute name: (generic_name . (identifier) @name @attribute)) @reference.type_use
+(attribute name: (qualified_name name: (identifier) @name @attribute)) @reference.type_use
+
 ; Writes
 (assignment_expression left: (identifier) @name) @reference.write
 (assignment_expression left: (member_access_expression name: (identifier) @name)) @reference.write

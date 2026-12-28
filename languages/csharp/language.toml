@@ -53,6 +53,8 @@ literal_nodes = [
 doc_prefixes = ["///"]
 static_keywords = ["static"]
 type_parameter_lists = ["type_parameter_list"]
+# `[Marker]` names `MarkerAttribute` as well (ADR 0302).
+attribute_suffix = "Attribute"
 
 [doc_summary]
 open = "<summary>"

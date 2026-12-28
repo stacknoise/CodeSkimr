@@ -114,7 +114,22 @@
     }
   ],
   "loc": 29,
-  "references": [],
+  "references": [
+    {
+      "at": "33:5",
+      "from": "Demo.Literals.Flags",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Obsolete"
+    },
+    {
+      "at": "33:5",
+      "from": "Demo.Literals.Flags",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "ObsoleteAttribute"
+    }
+  ],
   "symbols": [
     {
       "doc": null,

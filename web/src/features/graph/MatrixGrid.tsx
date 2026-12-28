@@ -24,7 +24,14 @@ import live from "../../shared/live/live.module.css";
 import type { Mark } from "../../shared/live/changes";
 import { graphMarks } from "./graph";
 import { linkKey } from "./liveGraph";
-import { cellAt, largest, type MatrixCell, type MatrixGroup, type MatrixModel } from "./matrix";
+import {
+  cellAt,
+  isPeerGroup,
+  largest,
+  type MatrixCell,
+  type MatrixGroup,
+  type MatrixModel,
+} from "./matrix";
 import { HeadName } from "./MatrixHeads";
 import styles from "./Matrix.module.css";
 
@@ -206,6 +213,8 @@ function ColumnHeads(props: MatrixGridProps & { marked: (key: string) => boolean
 type RowProps = MatrixGridProps & {
   from: string;
   group: MatrixGroup | undefined;
+  /** The group starts below a group of the same row of the map. */
+  peer: boolean;
   marked: (key: string) => boolean;
   cross: () => Cross | null;
 };
@@ -273,6 +282,12 @@ function RowHeads(props: RowProps) {
   );
 }
 
+/** Whether the row at `at` is the first of a group that is a peer of the group above it. */
+function peerStart(model: MatrixModel, at: number): boolean {
+  const index = model.groups.findIndex((group) => group.start === at);
+  return index >= 0 && isPeerGroup(model, index);
+}
+
 /** One row: the band of its layer (on the first row of a group), its two heads and its cells. */
 function Row(props: RowProps) {
   return (
@@ -280,6 +295,7 @@ function Row(props: RowProps) {
       data-row={props.from}
       class={cx(
         props.cross()?.row === props.from && styles.crossRow,
+        props.peer && styles.peerStart,
         props.model.items.get(props.from)?.kind === ITEM.open && styles.openRow,
       )}
     >
@@ -358,6 +374,7 @@ export function MatrixGrid(props: MatrixGridProps) {
               {...props}
               from={from}
               group={props.model.groups.find((group) => group.start === at())}
+              peer={peerStart(props.model, at())}
               marked={marked}
               cross={cross}
             />

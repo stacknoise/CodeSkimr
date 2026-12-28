@@ -22,6 +22,31 @@ mod tests {
     }
 
     #[test]
+    fn an_attribute_written_without_its_suffix_reaches_the_attribute_class() {
+        let (facts, found) = resolved("attributes.cs");
+        let name_of = |id| {
+            facts
+                .symbols
+                .iter()
+                .find(|s| s.id == id)
+                .map(|s| s.qualified_name.to_string())
+                .unwrap_or_default()
+        };
+        let used: Vec<String> = found
+            .iter()
+            .filter(|r| r.kind == ReferenceKind::TypeUse)
+            .map(|r| name_of(r.to))
+            .collect();
+        for class in [
+            "Demo.MarkerAttribute",
+            "Demo.PlainMark",
+            "Demo.TypedAttribute",
+        ] {
+            assert!(used.iter().any(|name| name == class), "{class} in {used:?}");
+        }
+    }
+
+    #[test]
     fn locals_hide_members_and_members_of_the_enclosing_type_are_certain() {
         let (facts, found) = resolved("scopes.cs");
         let name_of = |id| {
@@ -128,6 +153,26 @@ mod tests {
         all.sort_unstable();
         all.dedup();
         all
+    }
+
+    #[test]
+    fn a_generic_extension_method_is_reached_through_a_typed_receiver() {
+        // `Null<T>(this IGuardClause ..)` is an extension method although a type parameter list
+        // stands between its name and its parameters; the property `Against` has the type
+        // `IGuardClause`, which has no member `Null`, so the call reaches the extension
+        // method (the lines are 0-based: 22 is `Guard.Against.Null(..)`, 24 is `g.Null(..)`).
+        let (facts, found) = resolved("extension_chain.cs");
+        let lines: Vec<u32> = found
+            .iter()
+            .filter(|r| {
+                facts.symbols.iter().any(|s| {
+                    s.id == r.to
+                        && s.qualified_name.to_string() == "Demo.GuardClauseExtensions.Null"
+                })
+            })
+            .map(|r| r.span.start().line)
+            .collect();
+        assert_eq!(lines, [22, 24]);
     }
 
     #[test]

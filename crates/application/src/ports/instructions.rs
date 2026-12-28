@@ -11,6 +11,7 @@ use codeskimr_domain::{
     ProjectId, Proposal, ProposalId, Timestamp,
 };
 
+use crate::consts::{DECISION_APPROVED, DECISION_REJECTED};
 use crate::error::CodedError;
 
 /// The limits that a write must keep. The store counts inside its transaction.
@@ -99,6 +100,39 @@ pub struct Decision {
     pub now: Timestamp,
 }
 
+/// What a person decided about a proposal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DecisionResult {
+    /// The text was approved.
+    Approved,
+    /// The text was rejected.
+    Rejected,
+}
+
+impl DecisionResult {
+    /// The word that is stored and sent: `approved` or `rejected`.
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Approved => DECISION_APPROVED,
+            Self::Rejected => DECISION_REJECTED,
+        }
+    }
+}
+
+/// One decision of a person on a proposal, kept after the proposal is gone (issue #2111). Only
+/// the title, as the agent wrote it and the store masked it, is kept: never the text, never the
+/// name of the person.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DecidedInstruction {
+    /// The title of the proposal.
+    pub title: String,
+    /// What was decided.
+    pub result: DecisionResult,
+    /// The time of the decision.
+    pub at: Timestamp,
+}
+
 /// A document after a change, and how many open proposals the change made outdated.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Changed {
@@ -162,6 +196,13 @@ pub trait InstructionStore: Send + Sync {
     /// # Errors
     /// A coded failure of the `STO` group.
     fn list_proposals(&self, project: ProjectId) -> Result<Vec<Proposal>, CodedError>;
+
+    /// The decisions of people on proposals of the project, the newest first; the store keeps the
+    /// newest ones only.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn list_decisions(&self, project: ProjectId) -> Result<Vec<DecidedInstruction>, CodedError>;
 
     /// How many decisions wait in the project: the open proposals plus the documents that only
     /// are a proposal. A store that can count without reading the texts should do so; the default

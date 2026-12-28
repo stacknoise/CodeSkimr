@@ -846,6 +846,14 @@ pub const INSTRUCTIONS_INHERITED_DESCRIPTION: &str =
     i18n::COMMAND_INSTRUCTIONS_INHERITED_DESCRIPTION;
 /// The version of the answer of `instructions.inherited`.
 pub const INSTRUCTIONS_INHERITED_SCHEMA: u32 = 1;
+/// Id of the command `instructions.decided`.
+pub const INSTRUCTIONS_DECIDED: &str = "instructions.decided";
+/// Title key of `instructions.decided`.
+pub const INSTRUCTIONS_DECIDED_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_DECIDED_TITLE;
+/// Description key of `instructions.decided`.
+pub const INSTRUCTIONS_DECIDED_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_DECIDED_DESCRIPTION;
+/// The version of the answer of `instructions.decided`.
+pub const INSTRUCTIONS_DECIDED_SCHEMA: u32 = 1;
 /// Id of the command `instructions.waiting`.
 pub const INSTRUCTIONS_WAITING: &str = "instructions.waiting";
 /// Title key of `instructions.waiting`.

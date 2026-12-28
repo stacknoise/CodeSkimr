@@ -127,8 +127,8 @@ pub use indexer::{
     PLACEHOLDER_SEPARATOR, ToolIssue, ToolProblem, ToolSeen, ToolSpec, matches_project_file,
 };
 pub use instructions::{
-    Changed, Decision, InstructionCreation, InstructionSettings, InstructionStore, ProposalPut,
-    Replacement, StoreLimits, TextRedactor,
+    Changed, DecidedInstruction, Decision, DecisionResult, InstructionCreation,
+    InstructionSettings, InstructionStore, ProposalPut, Replacement, StoreLimits, TextRedactor,
 };
 pub use jobs::{JobEnd, JobLimits, JobProgress, JobRegister, JobRow, JobStart};
 pub use keys::{KeyEntry, KeyKind, KeySearch, ProjectKeys};

@@ -460,6 +460,7 @@ projects-db-about-review = Prüfungen einer Änderung, die ein Mensch macht: ein
 projects-db-about-review-item = Was ein Mensch mit jedem Symbol und jeder Datei einer Prüfung getan hat: offen, geprüft oder später, samt dem gesehenen Zustand, um zu erkennen, was sich wieder geändert hat.
 projects-db-about-instruction = Anweisungen für Agenten und Menschen zum Projekt (ADR 0153): Titel, Text, Geltungsbereich, wer sie geschrieben hat und ob ein Mensch sie freigegeben hat. Sie gehören zum Projekt, nicht zu einem Scan.
 projects-db-about-instruction-proposal = Änderungen, die Agenten für eine Anweisung mit freigegebenem Text vorschlagen; ein Vorschlag ersetzt diesen Text nie, bevor ein Mensch ihn freigibt.
+projects-db-about-instruction-decision = Die letzten Entscheidungen über Anweisungen: nur Titel, Ergebnis (freigegeben oder abgelehnt) und Zeitpunkt, nie der Text und kein Name.
 projects-db-about-identity = Die Kennung dieser Installation, um ihre Projektdateien von fremden zu unterscheiden.
 projects-db-about-layer-graph = Die Kanten zwischen den Schichten des Projekts und ob eine eine Regel verletzt.
 projects-db-about-layer-namespaces = Welche Namensräume zu welcher Schicht gehören.
