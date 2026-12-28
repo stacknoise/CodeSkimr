@@ -60,7 +60,8 @@ use crate::mcp_tools::{McpToolPorts, McpToolsAppGet, McpToolsAppSet};
 use crate::mcp_tools_project::{McpToolsProjectGet, McpToolsProjectReset, McpToolsProjectSet};
 use crate::mcp_usage::McpLogStats;
 use crate::ports::{
-    AmbiguousPorts, BasePorts, DriftPorts, GitHistoryPorts, HotspotPorts, PathPorts, TestReachPorts,
+    AmbiguousPorts, BasePorts, DriftPorts, GitHistoryPorts, HotspotPorts, PathPorts,
+    TestReachPorts, TracePorts,
 };
 use crate::project_login::{LoginPorts, SetProjectCredential};
 use crate::repo_file::AdoptRepoFile;
@@ -69,6 +70,7 @@ use crate::snapshot_base::SnapshotsResolveBase;
 use crate::sources::MainSources;
 use crate::symbol_path::SymbolPath;
 use crate::symbol_path_reach::SymbolPathReach;
+use crate::symbol_trace::SymbolsTrace;
 use crate::test_reach::{TestsForSymbol, TestsUntested};
 
 /// Registers the command that lists a window of the convention findings (ADR 0244).
@@ -346,6 +348,15 @@ where
             reach,
         },
     )?;
+    register_scan_reads(registry, store)
+}
+
+/// Registers the commands that read a snapshot for a question of the user: the places that level
+/// 1 left ambiguous and a pasted stack trace (ADR 0311).
+fn register_scan_reads<S>(registry: &mut Registry, store: &Arc<S>) -> Result<(), CodedError>
+where
+    S: PageStore,
+{
     add(
         registry,
         ScansAmbiguousPlaces {
@@ -353,6 +364,15 @@ where
                 projects: store.clone(),
                 index: store.clone(),
                 places: store.clone(),
+            }),
+        },
+    )?;
+    add(
+        registry,
+        SymbolsTrace {
+            ports: Arc::new(TracePorts {
+                projects: store.clone(),
+                index: store.clone(),
             }),
         },
     )
