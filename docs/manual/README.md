@@ -20,6 +20,7 @@ CodeSkimr scannt Code-Repositories und macht sie als Dokumentation navigierbar: 
 | Rules and layers / Regeln und Schichten                                  | [en/rules.md](en/rules.md)                                     | [de/regeln.md](de/regeln.md)                                     |
 | Bridges / Brücken                                                        | [en/bridges.md](en/bridges.md)                                 | [de/bruecken.md](de/bruecken.md)                                 |
 | Tests and code / Tests und Code                                          | [en/tests.md](en/tests.md)                                     | [de/tests.md](de/tests.md)                                       |
+| Stack trace / Stacktrace                                                 | [en/stack-trace.md](en/stack-trace.md)                         | [de/stacktrace.md](de/stacktrace.md)                             |
 | Notes, tasks, critical marks / Notizen, Aufgaben, kritische Markierungen | [en/annotations.md](en/annotations.md)                         | [de/anmerkungen.md](de/anmerkungen.md)                           |
 | Instructions / Anweisungen                                               | [en/instructions.md](en/instructions.md)                       | [de/anweisungen.md](de/anweisungen.md)                           |
 | Design patterns / Entwurfsmuster                                         | [en/patterns.md](en/patterns.md)                               | [de/entwurfsmuster.md](de/entwurfsmuster.md)                     |
