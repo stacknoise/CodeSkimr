@@ -4,11 +4,11 @@
 mod common;
 
 use codeskimr_application::ports::{
-    SimilarQuery, SimilarityIndex, SnapshotStore, SymbolFingerprints,
+    Level2Replacement, SimilarQuery, SimilarityIndex, SnapshotStore, SymbolFingerprints,
 };
 use codeskimr_domain::{
-    Fingerprint, Fingerprints, RelativePath, ScanMode, SnapshotId, SymbolId, SymbolKind,
-    similarity_percent,
+    FileId, Fingerprint, Fingerprints, RelativePath, ScanMode, SnapshotId, Symbol, SymbolId,
+    SymbolKind, SymbolOrigin, similarity_percent,
 };
 use common::{PROJECT, data, file, header, project, store, symbol};
 
@@ -233,6 +233,28 @@ fn the_fingerprints_of_a_snapshot_come_back_with_their_places() {
         },
     );
     assert_eq!(declared.unwrap()[0].span, first.span);
+}
+
+#[test]
+fn level_two_replacing_the_symbols_of_a_file_leaves_its_fingerprints_alone() {
+    let store = registered();
+    let before = store.snapshot_fingerprints(FIRST).unwrap().unwrap().len();
+    let indexed = Symbol {
+        origin: SymbolOrigin::Index,
+        ..symbol(90, 11, SymbolKind::Method, "App.A.Indexed", None)
+    };
+    store
+        .replace_level2(Level2Replacement {
+            snapshot: FIRST,
+            files: vec![FileId::new(11)],
+            symbols: vec![indexed],
+            references: Vec::new(),
+            disowned: Vec::new(),
+        })
+        .unwrap();
+    let after = store.snapshot_fingerprints(FIRST).unwrap().unwrap();
+    assert_eq!(after.len(), before, "the functions of level 1 keep theirs");
+    assert!(after.iter().all(|item| item.symbol.get() != 90));
 }
 
 #[test]
