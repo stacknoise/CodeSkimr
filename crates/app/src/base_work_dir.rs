@@ -18,7 +18,7 @@ use codeskimr_domain::{CommitHash, ProjectId};
 
 #[cfg(unix)]
 use crate::consts::{BASE_DIR_MODE, BASE_LOCK_MODE};
-use crate::consts::{BASE_WORK_DIR, BASE_WORK_LOCK_SUFFIX};
+use crate::consts::{BASE_WORK_DIR, BASE_WORK_HASH_SEPARATOR, BASE_WORK_LOCK_SUFFIX};
 use crate::locations::Locations;
 
 /// The work folder of one base scan, held under its lock until it is dropped.
@@ -44,7 +44,7 @@ impl BaseWorkDir {
         let base = base_dir(locations);
         make_private_dir(&base)?;
         let name = folder_name(project, commit);
-        let lock_path = base.join(format!("{name}{BASE_WORK_LOCK_SUFFIX}"));
+        let lock_path = base.join([name.as_str(), BASE_WORK_LOCK_SUFFIX].concat());
         let lock = open_lock(&lock_path).map_err(|_| failed())?;
         match fs4::FileExt::try_lock(&lock) {
             Ok(()) => {}
@@ -139,7 +139,8 @@ pub(crate) fn base_dir(locations: &Locations) -> PathBuf {
 
 /// The name of the folder: a hash of the project number and the commit.
 fn folder_name(project: ProjectId, commit: &CommitHash) -> String {
-    let text = format!("{}:{}", project.get(), commit.as_str());
+    let number = project.get().to_string();
+    let text = [number.as_str(), BASE_WORK_HASH_SEPARATOR, commit.as_str()].concat();
     blake3::hash(text.as_bytes()).to_hex().to_string()
 }
 

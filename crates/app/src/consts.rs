@@ -46,6 +46,9 @@ pub const SCAN_LOCK_DIR: &str = "scan-locks";
 pub const SCAN_LOCK_SUFFIX: &str = ".lock";
 /// The folder inside the data folder that holds the work folders of base scans (ADR 0305).
 pub const BASE_WORK_DIR: &str = "base-work";
+/// Separates the project number from the commit in the text that is hashed into the name of a
+/// work folder.
+pub const BASE_WORK_HASH_SEPARATOR: &str = ":";
 /// The ending of the lock file beside a work folder of a base scan.
 pub const BASE_WORK_LOCK_SUFFIX: &str = ".lock";
 /// The rights of the folder of the work folders of base scans: the user only.

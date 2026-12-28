@@ -36,7 +36,7 @@ pub fn resolve_base_commit(
 fn by_names(repository: &Repository, name: &str, prefixes: &[&str]) -> Option<ObjectId> {
     prefixes.iter().find_map(|prefix| {
         let reference = repository
-            .try_find_reference(format!("{prefix}{name}").as_str())
+            .try_find_reference([prefix, name].concat().as_str())
             .ok()??;
         let target = reference.target().try_id()?.to_owned();
         commit_of(repository, target)
