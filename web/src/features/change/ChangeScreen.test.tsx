@@ -8,7 +8,14 @@ import { setLanguage } from "../../shared/i18n/i18n";
 import { pendingFocus } from "../../shared/navigation/navigation";
 import { notifyDataChanged, resetDataVersions } from "../../shared/live/dataVersion";
 import { MERGE_MS } from "../../shared/live/consts";
-import { compareScans, compareWithCurrent, resetChange, showChangeTab } from "./change";
+import {
+  compareScans,
+  compareWithCurrent,
+  reloadForFilter,
+  resetChange,
+  showChangeTab,
+} from "./change";
+import { patchFilter } from "./filter";
 import { ChangeScreen } from "./ChangeScreen";
 import { TAB } from "./consts";
 import type { ChangeAnswer, MetricsAnswer, SymbolOut, UsageOut } from "./types";
@@ -1194,6 +1201,18 @@ describe("ChangeScreen, without an answer", () => {
     });
     // Nothing was picked: the registry decides again, so the request names no scan.
     expect(bodiesOf("scans.impact")[1]).toEqual({ project: 1 });
+    expect(await screen.findByText(/has no matching base yet/)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps the calm hint when the filter changes while the screen asks for a base", async () => {
+    serveChange({ "scans.impact": () => answer({ code: "CMP-301" }, 409) });
+    render(() => <ChangeScreen />);
+    expect(await screen.findByText(/has no matching base yet/)).toBeInTheDocument();
+    patchFilter({ query: "cart" });
+    reloadForFilter(1);
+    await waitFor(() => expect(bodiesOf("scans.impact")).toHaveLength(2));
+    expect(bodiesOf("scans.impact")[1]).not.toHaveProperty("target");
     expect(await screen.findByText(/has no matching base yet/)).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
   });
