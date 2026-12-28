@@ -4041,6 +4041,7 @@ export const I18N_KEYS = {
   PROJECTS_DB_ABOUT_GIT_TICKETS: "projects-db-about-git-tickets",
   PROJECTS_DB_ABOUT_CONVENTION_CHECKED: "projects-db-about-convention-checked",
   PROJECTS_DB_ABOUT_CONVENTION_PLACES: "projects-db-about-convention-places",
+  PROJECTS_DB_ABOUT_FILE_CHECK_DATA: "projects-db-about-file-check-data",
   PROJECTS_DB_ABOUT_SCAN_LOG: "projects-db-about-scan-log",
   PROJECTS_DB_ABOUT_SCAN_REPORTS: "projects-db-about-scan-reports",
   PROJECTS_DB_ABOUT_SCAN_STEPS: "projects-db-about-scan-steps",

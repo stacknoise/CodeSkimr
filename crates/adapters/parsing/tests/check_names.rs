@@ -11,6 +11,7 @@ mod tests {
     use std::path::Path;
 
     use super::common::{changed_file, repository_analyzer};
+    use codeskimr_application::conventions::FileCheckData;
     use codeskimr_application::ids::IdSequence;
     use codeskimr_application::ports::{AnalyzeRequest, FileAnalyzer, FileFacts, WorkspaceCrate};
     use codeskimr_domain::{FolderPath, RelativePath, SnapshotId};
@@ -74,6 +75,11 @@ mod tests {
             .expect("analyzes")
     }
 
+    /// The check data of the file that the scan kept (ADR 0303).
+    fn data_of(facts: &FileFacts) -> FileCheckData {
+        FileCheckData::of(&facts.file.path, facts)
+    }
+
     /// The names of the check: those the scan facts carry, or its own names if none are carried.
     fn check_names_of(scan: &FileFacts) -> Vec<String> {
         let names: Vec<_> = if scan.check_names.is_empty() {
@@ -120,6 +126,8 @@ mod tests {
             let check = facts((&analyzer, &root), (file, "rust"), (None, &[]));
             assert_eq!(check_names_of(&scan), names_of(&check), "{file}");
             assert_eq!(scan.symbols.len(), check.symbols.len(), "{file}");
+            assert_eq!(data_of(&scan), data_of(&check), "{file}");
+            assert!(!data_of(&scan).callables.is_empty(), "{file}");
         }
         let scan = facts(
             (&analyzer, &root),
@@ -147,6 +155,48 @@ mod tests {
         assert_eq!(scan.check_names, []);
     }
 
+    /// Files of the languages whose names do not depend on a package or a starting folder: the
+    /// scan and the check name them the same, with or without either.
+    const OTHER_FILES: [(&str, &str, &str); 4] = [
+        (
+            "src/geo/shape.cpp",
+            "cpp",
+            "namespace geo {\nclass Shape {\npublic:\n  int area() const { return 1; }\n};\n}\nint free_fn() { return 2; }\n",
+        ),
+        (
+            "lib/geo/shape.rb",
+            "ruby",
+            "module Geo\n  class Shape\n    def area\n      1\n    end\n  end\nend\n",
+        ),
+        (
+            "src/geo/shape.py",
+            "python",
+            "class Shape:\n    def area(self):\n        return 1\n\ndef free():\n    return 2\n",
+        ),
+        (
+            "src/geo/Shape.java",
+            "java",
+            "package geo;\npublic class Shape {\n  public int area() { return 1; }\n}\n",
+        ),
+    ];
+
+    #[test]
+    fn names_of_the_other_languages_are_the_same_with_and_without_a_starting_folder() {
+        let folder = tempfile::tempdir().expect("folder");
+        let analyzer = repository_analyzer();
+        let root = FolderPath::new(folder.path().to_string_lossy()).expect("root");
+        for (file, language, source) in OTHER_FILES {
+            write(folder.path(), file, source);
+            for start in [None, Some("src"), Some("lib")] {
+                let start = start.map(|start| RelativePath::new(start).expect("start"));
+                let scan = facts((&analyzer, &root), (file, language), (start.as_ref(), &[]));
+                let check = facts((&analyzer, &root), (file, language), (None, &[]));
+                assert_eq!(check_names_of(&scan), names_of(&check), "{file} {start:?}");
+                assert_eq!(data_of(&scan), data_of(&check), "{file} {start:?}");
+            }
+        }
+    }
+
     #[test]
     fn abap_names_of_the_check_are_those_of_an_analysis_without_a_starting_folder() {
         let folder = tempfile::tempdir().expect("folder");
@@ -158,6 +208,7 @@ mod tests {
             let scan = facts((&analyzer, &root), (file, "abap"), (start.as_ref(), &[]));
             let check = facts((&analyzer, &root), (file, "abap"), (None, &[]));
             assert_eq!(check_names_of(&scan), names_of(&check), "{file}");
+            assert_eq!(data_of(&scan), data_of(&check), "{file}");
         }
     }
 }
