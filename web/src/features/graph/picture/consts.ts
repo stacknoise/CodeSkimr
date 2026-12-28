@@ -55,6 +55,10 @@ export const GEOMETRY = {
   laneWidth: 56,
   laneStart: 80,
   skipEdge: 34,
+  /** The free strip above the first row, and how far above a band the line of an arrow runs that
+   * goes round the layers between two bands of a row. */
+  topLane: 28,
+  detour: 14,
   /** How far right of the bands the first lane stands of the arrows that skip rows. */
   laneOut: 30,
   skipStep: 48,
@@ -107,3 +111,6 @@ export const TEXT_AT = { chip: 12 } as const;
 
 /** The row of a band in the side lane: it stands in none. */
 export const NO_ROW = -1;
+
+/** How many stretches a line is cut into to see whether it runs through a box. */
+export const SAMPLES = 24;

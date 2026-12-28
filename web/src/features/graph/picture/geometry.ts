@@ -1,4 +1,4 @@
-import { GEOMETRY as G, LINK, NO_ROW, SIGN, TWICE } from "./consts";
+import { GEOMETRY as G, LINK, NO_ROW, SAMPLES, SIGN, TWICE } from "./consts";
 import type { Point } from "./draw";
 import type { Arrow, Band, Cell, Chip, LooseLink, PictureModel } from "./types";
 
@@ -157,7 +157,7 @@ function rowBands(model: PictureModel, text: (chip: Chip) => string): PlacedBand
   model.bands
     .filter((band) => band.side !== true)
     .forEach((band, at) => rows.set(band.row ?? at, [...(rows.get(band.row ?? at) ?? []), band]));
-  let top = G.margin;
+  let top = G.margin + G.topLane;
   return [...rows.values()].flatMap((row) => {
     const width = (G.bandWidth - (row.length - 1) * G.rowGap) / row.length;
     const height = Math.max(...row.map((band) => bandHeight(band, text, width)));
@@ -172,7 +172,7 @@ function rowBands(model: PictureModel, text: (chip: Chip) => string): PlacedBand
 /** The bands of the side lane, one under the other in a column right of the rows. */
 function sideBands(model: PictureModel, text: (chip: Chip) => string, outer: number): PlacedBand[] {
   const span = { x: G.bandX + G.bandWidth + outer + G.sideGap, width: G.sideWidth };
-  let top = G.margin;
+  let top = G.margin + G.topLane;
   return model.bands
     .filter((band) => band.side === true)
     .map((band) => {
@@ -242,6 +242,61 @@ function sideways(arrow: Arrow, from: PlacedBand, to: PlacedBand): PlacedArrow {
       ? [(low + high) / TWICE + shift, (low + high) / TWICE + shift]
       : [from.y + from.height / TWICE, to.y + to.height / TWICE];
   return { arrow, x, toX, fromY, toY, pillX: (x + toX) / TWICE, pillY: (fromY + toY) / TWICE };
+}
+
+/** Whether a line between two points runs through one of the bands: tested at evenly spread
+ * points along it. */
+function crosses([start, end]: [Point, Point], bands: PlacedBand[]): boolean {
+  return Array.from({ length: SAMPLES + 1 }, (_, at) => at / SAMPLES).some((share) => {
+    const x = start.x + (end.x - start.x) * share;
+    const y = start.y + (end.y - start.y) * share;
+    return bands.some(
+      (one) => x > one.x && x < one.x + one.width && y > one.y && y < one.y + one.height,
+    );
+  });
+}
+
+/** An arrow between two bands of a row that has other layers between them: up from the middle of
+ * the first, level above the row, down into the middle of the second. */
+function detour(arrow: Arrow, [from, to]: [PlacedBand, PlacedBand]): PlacedArrow {
+  const [start, end] = [from.x + from.width / TWICE, to.x + to.width / TWICE];
+  const level = Math.min(from.y, to.y) - G.detour;
+  const path = [
+    { x: start, y: from.y },
+    { x: start, y: level },
+    { x: end, y: level },
+    { x: end, y: to.y },
+  ];
+  return {
+    arrow,
+    x: start,
+    fromY: from.y,
+    toY: to.y,
+    pillX: (start + end) / TWICE,
+    pillY: level,
+    path,
+  };
+}
+
+/** The arrow between two bands that stand beside each other: level or slanted, and over the row
+ * when that would run through a third band and the way above is free. */
+function beside(arrow: Arrow, bands: PlacedBand[], ends: [PlacedBand, PlacedBand]): PlacedArrow {
+  const others = bands.filter((one) => !ends.includes(one));
+  const direct = sideways(arrow, ...ends);
+  const line: [Point, Point] = [
+    { x: direct.x, y: direct.fromY },
+    { x: direct.toX ?? direct.x, y: direct.toY },
+  ];
+  if (!crosses(line, others)) {
+    return direct;
+  }
+  const over = detour(arrow, ends);
+  const path = over.path ?? [];
+  const free = path.every((point, at) => {
+    const next = path[at + 1];
+    return next === undefined || !crosses([point, next], others);
+  });
+  return free ? over : direct;
 }
 
 /** The x range in which an upright line touches both bands, or `null` if they do not overlap. */
@@ -350,7 +405,7 @@ function arrowsOf(
     }
     const lane = lanes[at];
     if (lane === null || lane === undefined) {
-      return [sideways(arrow, from, to)];
+      return [beside(arrow, bands, [from, to])];
     }
     const [rowFrom, rowTo] = [rows.get(arrow.from) ?? NO_ROW, rows.get(arrow.to) ?? NO_ROW];
     const skips = Math.abs(rowTo - rowFrom) > 1;
