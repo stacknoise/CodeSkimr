@@ -44,3 +44,9 @@ export function markedLine(frame: TraceFrame): number | null {
 export function stepped(current: number, step: number, length: number): number {
   return Math.min(Math.max(current + step, 0), Math.max(length - 1, 0));
 }
+
+/** The frame that called the given one: the next one in the text, where the newest call comes
+ * first. `null` for the last frame. */
+export function callerOf(frames: readonly TraceFrame[], frame: TraceFrame): TraceFrame | null {
+  return frames.find((other) => other.index === frame.index + 1) ?? null;
+}

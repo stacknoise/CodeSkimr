@@ -50,3 +50,21 @@ trace-source-loading = Reading the code
 trace-hint = Arrow keys change the frame.
 trace-frames-list = Frames of the stack trace
 trace-marked-line = Line of the failure
+
+trace-fact-layer = Layer
+trace-fact-callers = Called by
+trace-fact-no-callers = no caller in the scan
+trace-fact-more-callers = { $count ->
+    [one] { " " }and one more place
+   *[other] { " " }and { $count } more places
+}
+trace-fact-tests = Tests
+trace-fact-no-tests = no test reaches it
+trace-fact-tests-count = { $count ->
+    [one] reached by one test
+   *[other] reached by { $count } tests
+}
+trace-fact-changed = Last changed
+trace-fact-by = { " " }by { $who }
+trace-called-by = used by { $caller }, so probably this one
+trace-other-version = Choose another version

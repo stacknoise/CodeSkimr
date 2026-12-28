@@ -3,8 +3,9 @@ import { runCommand } from "../../shared/api/commands";
 import { failed, type Failure } from "../explorer/failure";
 import type { SourceInfo } from "../explorer/types";
 import type { SnapshotListAnswer } from "../scan/types";
-import { COMMAND, LANGUAGE, type TraceLanguage } from "./consts";
-import { originOf, symbolOf } from "./frames";
+import { COMMAND, LANGUAGE, MIN_CANDIDATES, type TraceLanguage } from "./consts";
+import { callerIds, readAuthor, readContext, valueOf, type FrameContext } from "./context";
+import { callerOf, originOf, symbolOf } from "./frames";
 import type { TraceFrame, TraceReport } from "./types";
 
 /** The module keeps what the user pasted and what was found while the screen is open. The text is
@@ -22,10 +23,14 @@ const [chosen, setChosen] = createSignal<number | null>(null);
 const [source, setSource] = createSignal<SourceInfo | null>(null);
 const [sourceFailed, setSourceFailed] = createSignal(false);
 const [reading, setReading] = createSignal(false);
+const [context, setContext] = createSignal<FrameContext | null>(null);
+const [author, setAuthor] = createSignal<string | null>(null);
+const [calledBy, setCalledBy] = createSignal<number | null>(null);
 
 /** Counts the questions and the code reads started; an answer of an earlier one is dropped. */
 let asked = 0;
 let read = 0;
+let looked = 0;
 
 export const traceText = text;
 export const setTraceText = setText;
@@ -46,6 +51,12 @@ export const chosenCandidate = chosen;
 export const traceSource = source;
 export const traceSourceFailed = sourceFailed;
 export const readingSource = reading;
+/** What the scan, the tests and the history say about the shown symbol. */
+export const frameContext = context;
+/** The main author of the shown symbol, once the blame is ready. */
+export const frameAuthor = author;
+/** The candidate that the caller of the frame uses, if the caller picked one out. */
+export const callerChoice = calledBy;
 
 /** The frame that is selected, `null` while there is none. */
 export function currentFrame(): TraceFrame | null {
@@ -81,17 +92,69 @@ async function readSource(project: number): Promise<void> {
   }
 }
 
+/** Reads the facts about the shown symbol; they appear row by row, the author last. */
+async function readFacts(project: number): Promise<void> {
+  const frame = currentFrame();
+  const symbol = frame === null ? null : symbolOf(frame, chosen());
+  const mine = ++looked;
+  setContext(null);
+  setAuthor(null);
+  if (symbol === null) {
+    return;
+  }
+  const facts = await readContext(project, symbol);
+  if (mine !== looked) {
+    return;
+  }
+  setContext(facts);
+  const who = await readAuthor(project, symbol);
+  if (mine === looked) {
+    setAuthor(who);
+  }
+}
+
+/** Takes the candidate that the caller of the frame uses, if exactly one of them is used there. */
+async function preselect(project: number, frame: TraceFrame): Promise<void> {
+  const caller = callerOf(report()?.frames ?? [], frame);
+  if (frame.candidates.length < MIN_CANDIDATES || caller?.symbol == null) {
+    return;
+  }
+  const mine = looked;
+  const callerId = caller.symbol.id;
+  const used = await Promise.allSettled(
+    frame.candidates.map(async (candidate) =>
+      (await callerIds(project, candidate.id)).has(callerId),
+    ),
+  );
+  const hits = frame.candidates.filter((_, at) => {
+    const found = used[at];
+    return found !== undefined && valueOf(found) === true;
+  });
+  const only = hits.length === 1 ? hits[0] : undefined;
+  if (only !== undefined && mine === looked && chosen() === null && selected() === frame.index) {
+    setCalledBy(only.id);
+    chooseCandidate(project, only.id);
+  }
+}
+
 /** Shows the code of a frame of the report. */
 export function selectFrame(project: number, index: number): void {
   setSelected(index);
   setChosen(null);
+  setCalledBy(null);
   void readSource(project);
+  void readFacts(project);
+  const frame = currentFrame();
+  if (frame !== null) {
+    void preselect(project, frame);
+  }
 }
 
 /** Takes one of the symbols that fit a frame and shows its code. */
 export function chooseCandidate(project: number, symbol: number): void {
   setChosen(symbol);
   void readSource(project);
+  void readFacts(project);
 }
 
 /** Reads the snapshots of the project for the choice of the version. */
@@ -142,6 +205,10 @@ export async function runTrace(project: number): Promise<void> {
 export function showInput(): void {
   asked += 1;
   read += 1;
+  looked += 1;
+  setContext(null);
+  setAuthor(null);
+  setCalledBy(null);
   setReport(null);
   setSource(null);
   setFailure(null);

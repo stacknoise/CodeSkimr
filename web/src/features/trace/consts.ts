@@ -7,6 +7,11 @@ export const COMMAND = {
   trace: "symbols.trace",
   source: "explorer.source",
   snapshots: "snapshots.list",
+  usages: "usages.query",
+  tests: "tests.for_symbol",
+  history: "git_history.symbols",
+  blame: "git_history.blame",
+  symbol: "explorer.symbol",
 } as const;
 
 /** What the report says about a frame (crates/application/src/stack_trace_report.rs). */
@@ -53,3 +58,9 @@ export const MILLISECONDS = 1000;
 
 /** The marker of the number of a line that is not in the declaration. */
 export const NO_LINE = null;
+
+/** The fewest symbols that make a choice. */
+export const MIN_CANDIDATES = 2;
+
+/** The status of a settled call that came to a value. */
+export const SETTLED_OK = "fulfilled";
