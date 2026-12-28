@@ -4,6 +4,7 @@ import { failed, type Failure } from "../explorer/failure";
 import type { SourceInfo } from "../explorer/types";
 import type { SnapshotListAnswer } from "../scan/types";
 import { COMMAND, LANGUAGE, MIN_CANDIDATES, type TraceLanguage } from "./consts";
+import { forgetDiagram, loadLayers } from "./diagram";
 import { callerIds, readAuthor, readContext, valueOf, type FrameContext } from "./context";
 import { callerOf, originOf, symbolOf } from "./frames";
 import type { TraceFrame, TraceReport } from "./types";
@@ -186,6 +187,7 @@ export async function runTrace(project: number): Promise<void> {
       return;
     }
     setReport(answer);
+    void loadLayers(project, answer.frames);
     const origin = originOf(answer.frames) ?? answer.frames[0];
     if (origin !== undefined) {
       selectFrame(project, origin.index);
@@ -206,6 +208,7 @@ export function showInput(): void {
   asked += 1;
   read += 1;
   looked += 1;
+  forgetDiagram();
   setContext(null);
   setAuthor(null);
   setCalledBy(null);

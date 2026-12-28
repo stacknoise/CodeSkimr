@@ -2,13 +2,25 @@ import { createEffect, on, onCleanup, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
+import { cx } from "../../shared/ui/cx";
 import { Button, PrimaryButton } from "../../shared/ui/Button";
+import { ToggleGroup } from "../../shared/ui/ToggleGroup";
 import { ChoiceSelect, type ChoiceOption } from "../../shared/ui/ChoiceSelect";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { stamp } from "../projects/format";
-import { LANGUAGE, LANGUAGE_TEXT, MILLISECONDS, NEWEST, type TraceLanguage } from "./consts";
-import { foundCount } from "./frames";
+import {
+  LANGUAGE,
+  LANGUAGE_TEXT,
+  MILLISECONDS,
+  NEWEST,
+  VIEW,
+  type TraceLanguage,
+  type TraceView,
+} from "./consts";
+import { foundCount, originOf } from "./frames";
 import { FieldError } from "./FieldError";
+import { Diagram } from "./Diagram";
+import { setTraceView, traceView } from "./diagram";
 import { FrameList } from "./FrameList";
 import { FramePanel } from "./FramePanel";
 import {
@@ -133,6 +145,15 @@ function ResultHead(props: { answer: TraceReport }) {
           })}
         </p>
       </div>
+      <ToggleGroup<TraceView>
+        label={t(I18N_KEYS.TRACE_VIEW_LABEL)}
+        options={[
+          { id: VIEW.list, text: t(I18N_KEYS.TRACE_VIEW_LIST) },
+          { id: VIEW.diagram, text: t(I18N_KEYS.TRACE_VIEW_DIAGRAM) },
+        ]}
+        value={traceView()}
+        onChange={setTraceView}
+      />
       <Button onClick={showInput}>{t(I18N_KEYS.TRACE_ANOTHER)}</Button>
     </div>
   );
@@ -146,12 +167,24 @@ function Result(props: { project: number; answer: TraceReport }) {
       <Show when={props.answer.cut}>
         <NoticeBox text={t(I18N_KEYS.TRACE_CUT)} />
       </Show>
-      <div class={styles.result}>
-        <FrameList
-          frames={props.answer.frames}
-          selected={selectedFrame()}
-          onPick={(index) => selectFrame(props.project, index)}
-        />
+      <div class={cx(styles.result, traceView() === VIEW.diagram && styles.resultWide)}>
+        <Show
+          when={traceView() === VIEW.diagram}
+          fallback={
+            <FrameList
+              frames={props.answer.frames}
+              selected={selectedFrame()}
+              onPick={(index) => selectFrame(props.project, index)}
+            />
+          }
+        >
+          <Diagram
+            frames={props.answer.frames}
+            selected={selectedFrame()}
+            origin={originOf(props.answer.frames)?.index ?? null}
+            onPick={(index) => selectFrame(props.project, index)}
+          />
+        </Show>
         <Show when={currentFrame()}>
           {(frame) => (
             <FramePanel
