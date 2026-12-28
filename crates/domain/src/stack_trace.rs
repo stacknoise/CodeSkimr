@@ -54,7 +54,7 @@ impl StackTrace {
     #[must_use]
     pub fn read(text: &str, language: Option<StackLanguage>) -> Option<Self> {
         let language = language.or_else(|| detect_language(text))?;
-        let (lines, mut cut) = limited_lines(text);
+        let (lines, mut cut) = capped_lines(text);
         let mut frames = Vec::new();
         for line in lines {
             let Some(frame) = read_frame(language, line) else {
@@ -77,7 +77,7 @@ impl StackTrace {
 /// The language the frames of the text are written in, `None` if no line reads as a frame.
 #[must_use]
 pub fn detect_language(text: &str) -> Option<StackLanguage> {
-    let (lines, _) = limited_lines(text);
+    let (lines, _) = capped_lines(text);
     let (mut java, mut csharp) = (0_usize, 0_usize);
     for line in lines {
         if stack_trace_java::looks_like_frame(line) {
@@ -101,7 +101,7 @@ fn read_frame(language: StackLanguage, line: &str) -> Option<Frame> {
 }
 
 /// The lines of the text within the limits, and whether anything was cut.
-fn limited_lines(text: &str) -> (Vec<&str>, bool) {
+fn capped_lines(text: &str) -> (Vec<&str>, bool) {
     let (text, mut cut) = cut_at(text, MAX_TRACE_BYTES);
     let mut lines = Vec::new();
     for line in text.lines() {
