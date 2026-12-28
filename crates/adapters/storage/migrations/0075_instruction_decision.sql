@@ -1,4 +1,4 @@
--- Schema version 75: the decisions of people on instructions are kept in the project file (issue #2111).
+-- Schema version 74: the decisions of people on instructions are kept in the project file (issue #2111).
 --
 -- Approving or rejecting a proposal changes or deletes it, so nothing was left to show what was
 -- decided. Each decision adds a row with the title as the agent wrote it (already masked when the
