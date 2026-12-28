@@ -72,6 +72,10 @@ pub struct SnapshotData {
     /// Every file the scan left out for good, with the hash it had (issue #684): the next scan
     /// takes such a file as unchanged when it decides whether anything changed.
     pub skipped: Vec<SkippedFile>,
+    /// `Some(keep)` for the scan of the base of a comparison (ADR 0305): the snapshot is stored
+    /// apart from the history, writes no trend point and no carried names, and the store keeps at
+    /// most `keep` such snapshots. `None` for every other scan.
+    pub base_kept: Option<u32>,
 }
 
 /// A package of the workspace and the module symbol of its root file, which the imports of other

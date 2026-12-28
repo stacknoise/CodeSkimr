@@ -32,11 +32,12 @@ use crate::conventions::data_sink::CheckDataBatch;
 use crate::error::CodedError;
 use crate::ids::IdSequence;
 use crate::ports::{
-    AnalyzeRequest, Clock, Confirmation, CrateRoot, DiscoveredFile, FetchedSource, FileAnalyzer,
-    FileDiscovery, FileFacts, LeftOut, MetricsCalculator, PathsReport, PendingReference,
-    PreviousState, ProjectGroups, ProjectRepository, Reach, ReferenceResolver, ScanWarning,
-    SkippedFile, SnapshotData, SnapshotStore, SourceHold, SourceProvider, StartingFolders,
-    StoredNames, SubPlacement, SymbolFingerprints, SymbolHash, WarningDetail, WorkspaceCrate,
+    AnalyzeRequest, BaseScan, Clock, Confirmation, CrateRoot, DiscoveredFile, FetchedSource,
+    FileAnalyzer, FileDiscovery, FileFacts, LeftOut, MetricsCalculator, PathsReport,
+    PendingReference, PreviousState, ProjectGroups, ProjectRepository, Reach, ReferenceResolver,
+    ScanWarning, SkippedFile, SnapshotData, SnapshotStore, SourceHold, SourceProvider,
+    StartingFolders, StoredNames, SubPlacement, SymbolFingerprints, SymbolHash, WarningDetail,
+    WorkspaceCrate,
 };
 use crate::resolve::is_example_path;
 use crate::selection::Selection;
@@ -52,6 +53,8 @@ pub struct ScanRequest {
     pub mode: ScanMode,
     /// The paths an incremental scan looks at; empty means all.
     pub paths: Selection,
+    /// The base of a comparison to scan in a work folder instead of the source (ADR 0305).
+    pub base: Option<BaseScan>,
 }
 
 /// A scan whose source is available locally; carried through all later stages.
@@ -104,6 +107,8 @@ pub struct ScanRun {
     /// stage puts in those of the previous snapshot that a scan of some paths does not look at,
     /// the analyze stage adds its own.
     pub skipped: Vec<SkippedFile>,
+    /// The base of a comparison this scan stores apart from the history (ADR 0305).
+    pub base: Option<BaseScan>,
 }
 
 /// Output of the discover stage.
@@ -259,7 +264,15 @@ impl Stage for FetchStage {
     }
 
     fn run(&self, input: ScanRequest, ctx: &StageContext<'_>) -> Result<ScanRun, Interruption> {
-        let fetched = self.fetch(&input.project, ctx.cancel_token())?;
+        let fetched = match &input.base {
+            Some(base) => FetchedSource {
+                root: base.root.clone(),
+                commit: Some(base.commit.clone()),
+                refs: base.refs.clone(),
+                hold: SourceHold::default(),
+            },
+            None => self.fetch(&input.project, ctx.cancel_token())?,
+        };
         Ok(ScanRun {
             project: input.project,
             mode: input.mode,
@@ -279,6 +292,7 @@ impl Stage for FetchStage {
             confirms: None,
             naming_changed: false,
             skipped: Vec::new(),
+            base: input.base,
         })
         .inspect(|_| ctx.progress(1, 1))
     }
@@ -455,7 +469,9 @@ impl Stage for DiscoverStage {
             self.analyse_again_if_imports_move(&run.root, &mut files, &state);
         }
         run.paths_report = report_paths(run.mode, &files, &state.files, &run.paths);
-        run.files_changed = changed_files(&files, &state, &scope, run.mode, &run.paths);
+        // What a base scan changed against the history says nothing (ADR 0305).
+        run.files_changed = changed_files(&files, &state, &scope, run.mode, &run.paths)
+            .filter(|_| run.base.is_none());
         find_confirmed(&mut run, &mut files, &mut state);
         if run.confirms.is_some() {
             let looked_at = looked_at(&files, &run.paths);
@@ -524,9 +540,13 @@ fn find_confirmed(run: &mut ScanRun, files: &mut Vec<DiscoveredFile>, state: &mu
 /// An incremental scan does. A full scan does too, unless the snapshot was written by another
 /// program version, without the names as written or under other naming rules: the scan then
 /// writes it anew, because the result can differ with no file changed (ADR 0093, addendum 2026-12-02).
+///
+/// A base scan never confirms: its snapshot is not the newest one of the history, and the history
+/// must not get a row for it (ADR 0305).
 fn confirms_when_unchanged(run: &ScanRun, state: &PreviousState) -> bool {
-    run.mode == ScanMode::Incremental
-        || (state.names_stored && state.by_this_version && !run.naming_changed)
+    run.base.is_none()
+        && (run.mode == ScanMode::Incremental
+            || (state.names_stored && state.by_this_version && !run.naming_changed))
 }
 
 /// How many files this scan changed against the newest snapshot: those that are new, whose content
@@ -1583,6 +1603,7 @@ impl Stage for PersistStage {
             ambiguous_places: Some(ambiguous),
             left_out: paths.left_out.clone(),
             skipped: input.run.skipped,
+            base_kept: input.run.base.as_ref().map(|base| base.kept),
         };
         let stored = self.write(data, (&input.crate_roots, &input.run.refs), ctx)?;
         log_warnings(&warnings);

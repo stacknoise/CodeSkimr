@@ -108,6 +108,7 @@ pub fn data(snapshot: u64, first_file: u64, content: Content) -> SnapshotData {
         ambiguous_places: None,
         left_out: Vec::new(),
         skipped: Vec::new(),
+        base_kept: None,
         naming_rules: String::new(),
     }
 }

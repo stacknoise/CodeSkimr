@@ -7,7 +7,7 @@ use codeskimr_domain::{AlertTrigger, FolderPath, ProjectId, ScanMode, ScanOrigin
 
 use crate::cancel::CancelToken;
 use crate::level2::LanguageReport;
-use crate::ports::{PathsReport, ScanWarning, SourceHold};
+use crate::ports::{BaseScan, PathsReport, ScanWarning, SourceHold};
 use crate::selection::Selection;
 
 mod sealed {
@@ -63,6 +63,7 @@ pub struct Job<S: JobState> {
     paths: Selection,
     trigger: AlertTrigger,
     origin: ScanOrigin,
+    base: Option<BaseScan>,
     state: S,
 }
 
@@ -80,10 +81,10 @@ impl<S: JobState> Job<S> {
     }
 
     /// Whether level 2 runs after level 1 is stored; false unless the job was built
-    /// `with_level2`.
+    /// `with_level2`, and always false for a base scan (ADR 0305), whatever the order of the calls.
     #[must_use]
     pub const fn level2_wanted(&self) -> bool {
-        self.level2
+        self.level2 && self.base.is_none()
     }
 
     /// The paths an incremental scan is restricted to; none means the whole project.
@@ -96,6 +97,12 @@ impl<S: JobState> Job<S> {
     #[must_use]
     pub const fn origin(&self) -> ScanOrigin {
         self.origin
+    }
+
+    /// The base of a comparison this job scans in a work folder, if it is a base scan (ADR 0305).
+    #[must_use]
+    pub const fn base(&self) -> Option<&BaseScan> {
+        self.base.as_ref()
     }
 
     /// What started the scan; the alerts it raises name it (ADR 0068). A scan of a Git project is
@@ -114,6 +121,7 @@ impl<S: JobState> Job<S> {
             paths: self.paths,
             trigger: self.trigger,
             origin: self.origin,
+            base: self.base,
             state,
         }
     }
@@ -131,6 +139,7 @@ impl Job<Queued> {
             paths: Selection::default(),
             trigger: AlertTrigger::Scan,
             origin: ScanOrigin::Terminal,
+            base: None,
             state: Queued,
         }
     }
@@ -175,6 +184,16 @@ impl Job<Queued> {
     #[must_use]
     pub const fn started_from(mut self, origin: ScanOrigin) -> Self {
         self.origin = origin;
+        self
+    }
+
+    /// The same job as the scan of the base of a comparison (ADR 0305): a full scan of the work
+    /// folder, stored apart from the history, without alerts, trend points and level 2.
+    #[must_use]
+    pub fn as_base_scan(mut self, base: BaseScan) -> Self {
+        self.mode = ScanMode::Full;
+        self.level2 = false;
+        self.base = Some(base);
         self
     }
 

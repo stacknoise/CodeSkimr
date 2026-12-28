@@ -268,6 +268,7 @@ impl Scanner {
                 project,
                 mode,
                 paths: job.paths().clone(),
+                base: job.base().cloned(),
             },
             &ctx,
         );
@@ -368,7 +369,11 @@ impl Scanner {
         let loading = self.analyzer.pack_load_time_since(loading_before);
         self.created(&persisted.snapshot, (loading, persisted.unchanged));
         self.mark_origin(persisted.snapshot.id, job.origin());
-        self.check_alerts(&persisted.snapshot, trigger);
+        // A base scan is an old state of the project: no alert, no point of a trend (ADR 0305).
+        let history = job.base().is_none();
+        if history {
+            self.check_alerts(&persisted.snapshot, trigger);
+        }
         let (snapshot, level2) = self.second_pass(
             principal,
             persisted.clone(),
@@ -377,23 +382,37 @@ impl Scanner {
         if snapshot != persisted.snapshot {
             self.created(&snapshot, (loading, false));
         }
-        self.record_trend(&snapshot, persisted.unchanged, job.token());
         let mut warnings = persisted.warnings;
         if level2.is_some() {
             self.recount_ambiguous(&snapshot, &mut warnings);
         }
-        warnings.extend(self.store_report(
-            &snapshot,
-            job.origin(),
-            level2.as_deref(),
-            (!persisted.unchanged, false),
-        ));
+        if history {
+            warnings.extend(self.history_steps(
+                &job,
+                &snapshot,
+                level2.as_deref(),
+                persisted.unchanged,
+            ));
+        }
         JobResult::Finished(job.finish(
             snapshot,
             level2.unwrap_or_default(),
             warnings,
             (persisted.paths, persisted.root, persisted.hold),
         ))
+    }
+
+    /// The steps after a scan of the history: the point of the trend and the report of the last
+    /// scan, which a base scan does not touch (ADR 0305). Returns the warning of the report, if it could not be stored.
+    fn history_steps(
+        &self,
+        job: &Job<Running>,
+        snapshot: &Snapshot,
+        level2: Option<&[LanguageReport]>,
+        unchanged: bool,
+    ) -> Option<ScanWarning> {
+        self.record_trend(snapshot, unchanged, job.token());
+        self.store_report(snapshot, job.origin(), level2, (!unchanged, false))
     }
 
     /// Level 1 counted the places that match several symbols (`RES-301`); level 2 checked many of

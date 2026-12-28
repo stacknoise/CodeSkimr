@@ -157,6 +157,7 @@ pub fn data(snapshot: Snapshot) -> SnapshotData {
         ambiguous_places: None,
         left_out: Vec::new(),
         skipped: Vec::new(),
+        base_kept: None,
     }
 }
 
