@@ -10,12 +10,10 @@ mod tests {
     use std::fs;
     use std::path::Path;
 
-    use super::common::repository_analyzer;
+    use super::common::{changed_file, repository_analyzer};
     use codeskimr_application::ids::IdSequence;
-    use codeskimr_application::ports::{
-        AnalyzeRequest, DiscoveredFile, FileAnalyzer, FileFacts, WorkspaceCrate,
-    };
-    use codeskimr_domain::{ContentHash, FolderPath, LanguageId, RelativePath, SnapshotId};
+    use codeskimr_application::ports::{AnalyzeRequest, FileAnalyzer, FileFacts, WorkspaceCrate};
+    use codeskimr_domain::{FolderPath, RelativePath, SnapshotId};
     use codeskimr_parsing::TreeSitterAnalyzer;
 
     const RUST_SOURCE: &str = "pub struct Item { pub value: u32 }\n\
@@ -62,12 +60,7 @@ mod tests {
         (file, language): (&str, &str),
         (starting_folder, packages): (Option<&RelativePath>, &[WorkspaceCrate]),
     ) -> FileFacts {
-        let discovered = DiscoveredFile {
-            path: RelativePath::new(file).expect("path"),
-            language: LanguageId::new(language).expect("language"),
-            content_hash: ContentHash::new("hash").expect("hash"),
-            changed: true,
-        };
+        let discovered = changed_file(file, language);
         let ids = IdSequence::starting_at(1);
         analyzer
             .analyze(&AnalyzeRequest {

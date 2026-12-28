@@ -29,6 +29,16 @@ pub fn analyze_file(
     analyze_file_in(analyzer, ids, root, (file, language), None)
 }
 
+/// A changed file `file` of `language`, as the scan finds it.
+pub fn changed_file(file: &str, language: &str) -> DiscoveredFile {
+    DiscoveredFile {
+        path: RelativePath::new(file).expect("path"),
+        language: LanguageId::new(language).expect("language"),
+        content_hash: ContentHash::new("hash").expect("hash"),
+        changed: true,
+    }
+}
+
 #[allow(dead_code)] // only some of the test crates that share this module need it
 /// Like [`analyze_file`], for a project whose packages start in `starting_folder` (ADR 0119).
 pub fn analyze_file_in(
@@ -38,12 +48,7 @@ pub fn analyze_file_in(
     (file, language): (&str, &str),
     starting_folder: Option<&RelativePath>,
 ) -> FileFacts {
-    let discovered = DiscoveredFile {
-        path: RelativePath::new(file).expect("path"),
-        language: LanguageId::new(language).expect("language"),
-        content_hash: ContentHash::new("hash").expect("hash"),
-        changed: true,
-    };
+    let discovered = changed_file(file, language);
     let request = AnalyzeRequest {
         root,
         snapshot: SnapshotId::new(1),
