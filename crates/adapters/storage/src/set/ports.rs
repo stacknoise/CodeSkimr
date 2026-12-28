@@ -20,15 +20,15 @@ use codeskimr_application::ports::{
     FileHistory, FileHit, FileOwner, FilePoint, FindingPlace, FreeSpace, GitHistoryStore, Hotspots,
     ImpactPage, InstructionCreation, InstructionStore, ItemChange, KeepOutcome, KeptAnswers,
     KeptExplanation, LanguageShare, Level2Replacement, MemberRow, NewFindings, NewReview,
-    OutlineNode, PendingReference, PreviousIndex, PreviousState, ProjectCatalog, ProjectOverview,
-    ProjectRepository, ProposalPut, RankedRows, RankingRequest, ReferencePlace, ReferencePlaces,
-    ReferenceSite, ReferenceSites, ReleaseStore, Replacement, ReportWrite, RetentionStore,
-    ReviewDetail, ReviewStore, SameName, ScanChange, ScanEntry, ScanReport, ScanReportStore,
-    ScopeChange, ScopeStore, SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData,
-    SnapshotStore, StatisticsSetup, StatisticsSummary, StoredNames, StoredReferences, StoredSymbol,
-    SymbolDetail, SymbolKey, SymbolLabel, SymbolState, SymbolStates, SymbolTarget, SyntaxErrorFile,
-    TestHit, TestReachIndex, ToolReportStore, TypeFocus, UntestedPage, UntestedQuery, UnusedCounts,
-    UsageIndex, UsagePage,
+    OutlineNode, PendingReference, PlacedFingerprints, PreviousIndex, PreviousState,
+    ProjectCatalog, ProjectOverview, ProjectRepository, ProposalPut, RankedRows, RankingRequest,
+    ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites, ReleaseStore, Replacement,
+    ReportWrite, RetentionStore, ReviewDetail, ReviewStore, SameName, ScanChange, ScanEntry,
+    ScanReport, ScanReportStore, ScopeChange, ScopeStore, SearchHit, SimilarHit, SimilarQuery,
+    SimilarityIndex, SnapshotData, SnapshotStore, StatisticsSetup, StatisticsSummary, StoredNames,
+    StoredReferences, StoredSymbol, SymbolDetail, SymbolKey, SymbolLabel, SymbolState,
+    SymbolStates, SymbolTarget, SyntaxErrorFile, TestHit, TestReachIndex, ToolReportStore,
+    TypeFocus, UntestedPage, UntestedQuery, UnusedCounts, UsageIndex, UsagePage,
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
@@ -230,6 +230,7 @@ impl SimilarityIndex for SqliteStore {
         fn similar(&self, snapshot: SnapshotId, query: &SimilarQuery<'_>) -> Result<Vec<SimilarHit>, CodedError>;
         fn similar_each(&self, snapshot: SnapshotId, queries: &[SimilarQuery<'_>]) -> Result<Vec<Vec<SimilarHit>>, CodedError>;
         fn fingerprinted_files(&self, snapshot: SnapshotId) -> Result<Option<Vec<(RelativePath, LanguageId)>>, CodedError>;
+        fn snapshot_fingerprints(&self, snapshot: SnapshotId) -> Result<Option<Vec<PlacedFingerprints>>, CodedError>;
     }
 }
 

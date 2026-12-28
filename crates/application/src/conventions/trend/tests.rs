@@ -1,7 +1,7 @@
 use std::sync::Mutex;
 
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{Position, QualifiedName, RelativePath, Span};
+use codeskimr_domain::{Position, ProjectId, QualifiedName, RelativePath, Span};
 
 use super::*;
 use crate::conventions::{Detail, Finding, Location, RuleSeverities};
@@ -115,4 +115,50 @@ fn a_scan_that_changed_nothing_checks_again_if_no_check_stored_figures_yet() {
 #[test]
 fn a_project_that_is_not_checked_stores_nothing() {
     assert_eq!(run(None, false), 0);
+}
+
+/// A store of check data that counts the calls of the sweep.
+#[derive(Default)]
+struct Swept(Mutex<Vec<String>>);
+
+impl CheckDataStore for Swept {
+    fn load_check_data(
+        &self,
+        _: ProjectId,
+        _: &str,
+        _: &[crate::conventions::HashedFile],
+    ) -> Result<
+        std::collections::HashMap<RelativePath, crate::conventions::FileCheckData>,
+        CodedError,
+    > {
+        Ok(std::collections::HashMap::new())
+    }
+
+    fn save_check_data(
+        &self,
+        _: ProjectId,
+        _: &str,
+        _: &[crate::conventions::DataRow],
+    ) -> Result<(), CodedError> {
+        Ok(())
+    }
+
+    fn sweep_check_data(&self, _: ProjectId, key: &str) -> Result<u64, CodedError> {
+        self.0.lock().unwrap().push(key.to_owned());
+        Ok(0)
+    }
+}
+
+#[test]
+fn the_step_deletes_the_unused_check_data_after_the_check_and_not_when_nothing_changed() {
+    let swept = Arc::new(Swept::default());
+    let store = Arc::new(Store::default());
+    let figures = ConventionFigures::of(&report(&[], 0));
+    let step = ConventionStep::new(Arc::new(Source(Some(figures))), store)
+        .with_sweep(swept.clone(), "key one".to_owned());
+    step.run(&project(), &snapshot(), false, &CancelToken::new())
+        .unwrap();
+    step.run(&project(), &snapshot(), true, &CancelToken::new())
+        .unwrap();
+    assert_eq!(*swept.0.lock().unwrap(), ["key one"]);
 }

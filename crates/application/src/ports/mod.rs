@@ -162,7 +162,7 @@ pub use review::{FileHashes, ItemChange, NewReview, ReviewDetail, ReviewStore, S
 pub use scan_lock::{ScanLockGuard, ScanLocks};
 pub use scope::{FolderLister, ListedFile, ScopeStore};
 pub use signature_languages::{FixedSignatureLanguages, SignatureLanguages, SignatureRules};
-pub use similarity::{SimilarHit, SimilarQuery, SimilarityIndex};
+pub use similarity::{PlacedFingerprints, SimilarHit, SimilarQuery, SimilarityIndex};
 pub use source::{
     DiscoveredFile, Excerpt, FetchedSource, FileDiscovery, SourceAtCommit, SourceHold,
     SourceProvider, SourceRoot, SourceRoots, SourceText, SubPlacement,
