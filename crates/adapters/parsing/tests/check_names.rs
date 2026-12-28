@@ -23,9 +23,15 @@ mod tests {
         pub trait Shape {\n    fn area(&self) -> u32;\n}\n\
         fn helper() -> u32 { 1 }\n\
         pub mod inner {\n    pub fn deep() {}\n    pub struct Nested;\n    impl Nested {\n        pub fn go(&self) {}\n    }\n}\n\
-        #[cfg(test)]\nmod tests {\n    #[test]\n    fn holds() {}\n}\n";
+        #[cfg(test)]\nmod tests {\n    #[test]\n    fn holds() {}\n}\n\
+        impl std::fmt::Display for Item {\n    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { Ok(()) }\n}\n\
+        impl Foreign {\n    pub fn extra(&self) {}\n}\n\
+        impl inner::Nested {\n    pub fn again(&self) {}\n}\n\
+        macro_rules! make { () => {}; }\n\
+        fn outer() {\n    fn inside() {}\n    struct Local;\n    impl Local {\n        fn method(&self) {}\n    }\n}\n";
     const ABAP_SOURCE: &str = "CLASS ZCL_Box DEFINITION PUBLIC.\n  PUBLIC SECTION.\n    METHODS Run.\nENDCLASS.\n\
-        CLASS zcl_box IMPLEMENTATION.\n  METHOD run.\n    helper( ).\n  ENDMETHOD.\nENDCLASS.\n";
+        CLASS zcl_box IMPLEMENTATION.\n  METHOD run.\n    helper( ).\n  ENDMETHOD.\nENDCLASS.\n\
+        CLASS zcl_other IMPLEMENTATION.\n  METHOD go.\n    helper( ).\n  ENDMETHOD.\nENDCLASS.\n";
     const RUST_FILES: &[&str] = &[
         "crates/domain/src/lib.rs",
         "crates/domain/src/access.rs",
