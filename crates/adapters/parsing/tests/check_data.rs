@@ -36,15 +36,15 @@ mod tests {
         ) -> Result<Excerpt, CodedError> {
             let text = fs::read_to_string(format!("{}/{}", root.as_str(), path.as_str()))
                 .map_err(|_| CodedError::new(ErrorCode::SourcePathNotFound))?;
-            let take = usize::try_from((last - first + 1).min(max_lines)).unwrap_or(usize::MAX);
-            let skip = usize::try_from(first - 1).unwrap_or(usize::MAX);
+            let lines: Vec<String> = text.lines().map(str::to_owned).collect();
+            let from = usize::try_from(first).unwrap_or(usize::MAX) - 1;
+            let to = usize::try_from(last).unwrap_or(usize::MAX).min(lines.len());
+            let wanted = lines.get(from..to).unwrap_or_default();
+            let kept = wanted
+                .len()
+                .min(usize::try_from(max_lines).unwrap_or(usize::MAX));
             Ok(Excerpt {
-                lines: text
-                    .lines()
-                    .skip(skip)
-                    .take(take)
-                    .map(str::to_owned)
-                    .collect(),
+                lines: wanted[..kept].to_vec(),
                 truncated: false,
             })
         }
