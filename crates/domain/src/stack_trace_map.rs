@@ -50,6 +50,8 @@ pub struct MappedSymbol {
 /// One frame of the trace and what was found for it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MappedFrame {
+    /// The qualified name the frame prints in the trace (owner and member, no parameters).
+    pub name: String,
     /// How sure the mapping is.
     pub status: FrameStatus,
     /// What it rests on, `None` where nothing was found.

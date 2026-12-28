@@ -23,6 +23,7 @@ import { ReachScreen } from "../features/reach/ReachScreen";
 import { SyntaxErrorsScreen } from "../features/syntaxerrors/SyntaxErrorsScreen";
 import { InstructionsScreen } from "../features/instructions/InstructionsScreen";
 import { LookupScreen } from "../features/lookup/LookupScreen";
+import { TraceScreen } from "../features/trace/TraceScreen";
 import { LayersScreen } from "../features/layers/LayersScreen";
 import { BridgesScreen } from "../features/bridges/BridgesScreen";
 import { RulesScreen } from "../features/rules/RulesScreen";
@@ -73,6 +74,7 @@ import {
   SYNTAX_ROUTE,
   REACH_ROUTE,
   LOOKUP_ROUTE,
+  TRACE_ROUTE,
   BRIDGES_ROUTE,
   RULES_ROUTE,
   SETTINGS_ROUTE,
@@ -104,6 +106,7 @@ const SCREENS: ScreenTable = [
   [SYNTAX_ROUTE.path, SyntaxErrorsScreen],
   [REACH_ROUTE.path, ReachScreen],
   [LOOKUP_ROUTE.path, LookupScreen],
+  [TRACE_ROUTE.path, TraceScreen],
   [EXPLORER_ROUTE.path, ExplorerScreen],
   [ANNOTATIONS_ROUTE.path, BoardScreen],
   [INSTRUCTIONS_ROUTE.path, InstructionsScreen],

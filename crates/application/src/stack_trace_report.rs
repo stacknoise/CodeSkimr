@@ -42,6 +42,8 @@ pub struct SymbolReport {
 pub struct FrameReport {
     /// The place of the frame in the trace, from zero (the newest call).
     pub index: usize,
+    /// The qualified name the frame prints in the trace, also where nothing was found.
+    pub name: String,
     /// `sure`, `probable`, `choice`, `not_found` or `outside`.
     pub status: String,
     /// `line`, `name` or `bridge`; absent if nothing was found.
@@ -105,6 +107,7 @@ fn symbol_report(symbol: &MappedSymbol) -> SymbolReport {
 fn frame_report(index: usize, frame: &MappedFrame) -> FrameReport {
     FrameReport {
         index,
+        name: frame.name.clone(),
         status: status_label(frame.status).to_owned(),
         basis: frame.basis.map(|basis| basis_label(basis).to_owned()),
         line: frame.line,

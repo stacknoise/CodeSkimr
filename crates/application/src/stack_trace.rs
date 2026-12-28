@@ -135,6 +135,7 @@ fn mapped_frame(
 ) -> MappedFrame {
     let line_in_symbol = frame.line.is_some_and(|line| holds_line(symbol, line));
     MappedFrame {
+        name: frame.qualified_name(),
         status,
         basis: Some(basis),
         symbol: Some(to_mapped(symbol, path)),

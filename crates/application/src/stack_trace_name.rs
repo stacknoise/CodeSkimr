@@ -50,6 +50,7 @@ fn is_framework(language: StackLanguage, owner: &str) -> bool {
 
 fn not_mapped(status: FrameStatus, frame: &Frame) -> MappedFrame {
     MappedFrame {
+        name: frame.qualified_name(),
         status,
         basis: None,
         symbol: None,
@@ -106,6 +107,7 @@ fn from_candidates(frame: &Frame, mut left: Vec<(Symbol, RelativePath)>) -> Mapp
     if left.len() == 1 {
         let (symbol, path) = left.remove(0);
         return MappedFrame {
+            name: frame.qualified_name(),
             status: FrameStatus::Sure,
             basis: Some(MatchBasis::Name),
             symbol: Some(to_mapped(&symbol, &path)),
@@ -115,6 +117,7 @@ fn from_candidates(frame: &Frame, mut left: Vec<(Symbol, RelativePath)>) -> Mapp
         };
     }
     MappedFrame {
+        name: frame.qualified_name(),
         status: FrameStatus::Choice,
         basis: Some(MatchBasis::Name),
         symbol: None,
