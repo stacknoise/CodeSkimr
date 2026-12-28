@@ -487,25 +487,37 @@ async fn an_expired_code_is_refused_and_a_fresh_one_works_after_a_storage_failur
     assert_eq!(pair_call(&fresh).send(&editors.server).await.status, 200);
 }
 
-#[tokio::test]
-async fn a_slow_write_of_the_pairing_state_does_not_hold_up_other_attempts() {
-    let editors = start().await;
+/// Presents a wrong code to the desk, which makes it count the try and maybe write its state.
+fn wrong_code(desk: &codeskimr_server::PairingDesk) {
+    let _ = desk.pair(codeskimr_server::Pairing {
+        code: zeroize::Zeroizing::new("22222222".to_owned()),
+        name: "laptop".to_owned(),
+        kind: codeskimr_application::ports::EditorKind::VsCode,
+    });
+}
+
+/// A wrong code whose write of the state waits at the returned gate in the catalog; returns when
+/// the write has begun.
+fn start_held_write(
+    editors: &Editors,
+) -> (
+    std::sync::Arc<std::sync::Barrier>,
+    std::thread::JoinHandle<()>,
+) {
     let gate = std::sync::Arc::new(std::sync::Barrier::new(2));
     *editors.store.save_gate.lock().unwrap() = Some(gate.clone());
-    // A wrong code makes the desk write its state; the write waits at the gate.
-    let slow = {
-        let desk = editors.desk.clone();
-        std::thread::spawn(move || {
-            let _ = desk.pair(codeskimr_server::Pairing {
-                code: zeroize::Zeroizing::new("22222222".to_owned()),
-                name: "laptop".to_owned(),
-                kind: codeskimr_application::ports::EditorKind::VsCode,
-            });
-        })
-    };
+    let desk = editors.desk.clone();
+    let held = std::thread::spawn(move || wrong_code(&desk));
     while editors.store.saves.load(Ordering::SeqCst) == 0 {
         std::thread::yield_now();
     }
+    (gate, held)
+}
+
+#[tokio::test]
+async fn a_slow_write_of_the_pairing_state_does_not_hold_up_other_attempts() {
+    let editors = start().await;
+    let (gate, slow) = start_held_write(&editors);
     // The slow write is going on: another attempt still gets its answer.
     let (sender, receiver) = std::sync::mpsc::channel();
     let desk = editors.desk.clone();
@@ -514,6 +526,35 @@ async fn a_slow_write_of_the_pairing_state_does_not_hold_up_other_attempts() {
     gate.wait();
     slow.join().unwrap();
     assert_eq!(answered, Ok(true), "the desk was held up by the write");
+}
+
+/// A wrong code in the middle of its write must not undo a pause that was written meanwhile.
+#[tokio::test]
+async fn a_late_write_of_an_older_state_does_not_undo_the_pause() {
+    let editors = start().await;
+    // The first wrong code is written first and waits in the catalog; its state has no pause.
+    let (gate, older) = start_held_write(&editors);
+    *editors.store.save_gate.lock().unwrap() = None;
+    // More wrong codes start the pause; its write comes after the slow one.
+    let newer = {
+        let desk = editors.desk.clone();
+        std::thread::spawn(move || {
+            while desk.retry_after_seconds() == i64::default() {
+                wrong_code(&desk);
+            }
+        })
+    };
+    while editors.desk.retry_after_seconds() == i64::default() {
+        std::thread::yield_now();
+    }
+    gate.wait();
+    older.join().unwrap();
+    newer.join().unwrap();
+    let kept = editors.store.pairing_state().unwrap();
+    assert!(
+        kept.paused_until.0 > START,
+        "the catalog lost the pause: {kept:?}"
+    );
 }
 
 #[tokio::test]

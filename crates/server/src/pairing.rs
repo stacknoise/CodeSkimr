@@ -39,6 +39,9 @@ struct State {
     window_start: i64,
     paused_until: i64,
     saved_at: i64,
+    /// Counts the states handed out for writing, so the catalog never takes an older one after a
+    /// newer one.
+    sequence: u64,
 }
 
 impl State {
@@ -49,6 +52,7 @@ impl State {
             window_start: state.window_start.0,
             paused_until: state.paused_until.0,
             saved_at: i64::MIN,
+            sequence: u64::default(),
         }
     }
 
@@ -134,6 +138,15 @@ pub struct PairingDesk {
     store: Arc<dyn EditorKeyStore>,
     clock: Arc<dyn Clock>,
     state: Mutex<State>,
+    /// The sequence number of the last state in the catalog. Held while the catalog is written, so
+    /// writes go one after the other; the lock of `state` is never held with it.
+    written: Mutex<u64>,
+}
+
+/// A state that waits to be written, with its place in the order of the states.
+struct Due {
+    sequence: u64,
+    state: PairingState,
 }
 
 /// `len` random characters of the pairing alphabet; `None` if the system has no random numbers.
@@ -176,6 +189,7 @@ impl PairingDesk {
             store,
             clock,
             state: Mutex::new(State::remembered(remembered)),
+            written: Mutex::new(u64::default()),
         }
     }
 
@@ -293,7 +307,7 @@ impl PairingDesk {
 
     /// The state to write to the catalog if the pause starts or a minute has passed since the last
     /// write; the time of the write is noted at once. Runs under the lock and only decides.
-    fn due_for_saving(state: &mut State, now: i64, pause_starts: bool) -> Option<PairingState> {
+    fn due_for_saving(state: &mut State, now: i64, pause_starts: bool) -> Option<Due> {
         if pause_starts {
             tracing::warn!(event = LOG_EDITOR_PAIRING_PAUSED);
         }
@@ -301,15 +315,31 @@ impl PairingDesk {
             return None;
         }
         state.saved_at = now;
-        Some(state.to_save())
+        state.sequence = state.sequence.saturating_add(1);
+        Some(Due {
+            sequence: state.sequence,
+            state: state.to_save(),
+        })
     }
 
-    /// Writes `state` to the catalog, outside the lock. A failure is logged and changes nothing in
-    /// memory.
-    fn write(&self, state: Option<PairingState>) {
-        if state.is_some_and(|state| self.store.save_pairing_state(&state).is_err()) {
-            tracing::warn!(event = LOG_EDITOR_PAIRING_STATE_LOST);
+    /// Writes `due` to the catalog, outside the lock of the state. Writes go one after the other
+    /// and a state older than the one in the catalog is dropped, so a late write cannot undo a
+    /// pause. A failure is logged and changes nothing in memory.
+    fn write(&self, due: Option<Due>) {
+        let Some(due) = due else {
+            return;
+        };
+        let mut written = self.written.lock().unwrap_or_else(PoisonError::into_inner);
+        if due.sequence <= *written {
+            return;
         }
+        // If a newer state fails here, an older one that comes after it is still written: it is
+        // better than none, and the next state that is due replaces it.
+        if self.store.save_pairing_state(&due.state).is_err() {
+            tracing::warn!(event = LOG_EDITOR_PAIRING_STATE_LOST);
+            return;
+        }
+        *written = due.sequence;
     }
 }
 
