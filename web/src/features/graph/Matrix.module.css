@@ -165,6 +165,13 @@
     background: var(--accent-bg);
 }
 
+/* The first row of a layer that stands beside the layer above it in one row of the map: a dashed division, since
+   the field between peers is no step against the layering (ADR 0280). */
+.peerStart > th,
+.peerStart > td {
+    border-top: 1px dashed var(--muted);
+}
+
 .layer {
     position: sticky;
     left: 0;
