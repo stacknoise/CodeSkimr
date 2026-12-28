@@ -199,6 +199,10 @@ mod tests {
         ] {
             assert!(checked_sub_path(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn harmless_names_close_to_the_reserved_ones_stay_allowed() {
         for fine in [
             "web",
             "src/gitlab",
