@@ -52,6 +52,7 @@ literal_nodes = [
 # XML documentation: only `///` lines; the doc of a symbol is the text of its <summary>.
 doc_prefixes = ["///"]
 static_keywords = ["static"]
+type_parameter_lists = ["type_parameter_list"]
 # `[Marker]` names `MarkerAttribute` as well (ADR 0302).
 attribute_suffix = "Attribute"
 

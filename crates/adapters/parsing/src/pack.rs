@@ -98,7 +98,8 @@ pub struct LanguagePack {
     pub(crate) doc_prefixes: Vec<String>,
     pub(crate) doc_before_declaration: Option<HashSet<String>>,
     pub(crate) doc_wrappers: HashSet<String>,
-    pub(crate) static_keywords: HashSet<String>,
+    /// The words and node kinds that declarations are told apart by.
+    pub(crate) words: DeclarationWords,
     /// Kind a declaration gets inside a parent: (parent kind, kind) to kind.
     kinds_by_parent: HashMap<(SymbolKind, SymbolKind), SymbolKind>,
     pub(crate) doc_summary: Option<DocSummary>,
@@ -277,6 +278,7 @@ impl LanguagePack {
         Ok(Self {
             implied: ImpliedNames::of(&manifest),
             path_names: PathNames::of(&manifest),
+            words: DeclarationWords::of(&manifest),
             kind_rules: KindRules::read(&manifest).map_err(built.invalid())?,
             visibility: Visibilities::resolve(manifest.visibility).map_err(built.invalid())?,
             kinds_by_parent: parent_kinds(manifest.kinds_by_parent).map_err(built.invalid())?,
@@ -306,7 +308,6 @@ impl LanguagePack {
             doc_prefixes: manifest.doc_prefixes,
             doc_before_declaration: manifest.doc_before_declaration.map(into_set),
             doc_wrappers: into_set(manifest.doc_wrappers),
-            static_keywords: manifest.static_keywords.into_iter().collect(),
             doc_summary: manifest.doc_summary,
             doc_block: manifest.doc_block,
             body_nodes: manifest.body_nodes.into_iter().collect(),
@@ -584,4 +585,23 @@ pub(crate) fn pack_id(id: &str, folder: &str) -> Result<LanguageId, ParsingError
         return Err(ParsingError::invalid(folder, [ID_MISMATCH, id].concat()));
     }
     LanguageId::new(id).map_err(|e| ParsingError::invalid(folder, e.to_string()))
+}
+
+/// The modifier keywords that make a declaration static and the node kinds of the lists of type
+/// parameters (ADR 0308), as sets.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct DeclarationWords {
+    /// Modifier keywords that make a declaration static.
+    pub(crate) static_keywords: HashSet<String>,
+    /// Node kinds of the lists of type parameters.
+    pub(crate) type_parameter_lists: HashSet<String>,
+}
+
+impl DeclarationWords {
+    fn of(manifest: &PackManifest) -> Self {
+        Self {
+            static_keywords: manifest.static_keywords.iter().cloned().collect(),
+            type_parameter_lists: manifest.type_parameter_lists.iter().cloned().collect(),
+        }
+    }
 }
