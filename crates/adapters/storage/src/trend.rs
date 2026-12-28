@@ -117,6 +117,16 @@ impl ConventionStore for ProjectDb {
         })
         .map_err(CodedError::from)
     }
+
+    fn has_figures(&self, snapshot: SnapshotId) -> Result<bool, CodedError> {
+        self.read(|conn| {
+            let checked: i64 = conn
+                .prepare_cached(sql::CONVENTION_CHECKED_COUNT)?
+                .query_row(params![column_int(snapshot.get())?], |row| row.get(0))?;
+            Ok(checked > 0)
+        })
+        .map_err(CodedError::from)
+    }
 }
 
 /// Replaces the places of the findings of `snapshot` and notes that the snapshot was checked.

@@ -1626,7 +1626,10 @@ fn the_places_of_the_findings_belong_to_their_snapshot_and_a_snapshot_without_th
     };
     let (older, newer) = (SnapshotId::new(10), SnapshotId::new(20));
     assert_eq!(store.places(newer).unwrap(), None, "not checked yet");
+    assert!(!store.has_figures(newer).unwrap());
     store.record_conventions(newer, &found(Vec::new())).unwrap();
+    assert!(store.has_figures(newer).unwrap());
+    assert!(!store.has_figures(older).unwrap());
     assert_eq!(
         store.places(newer).unwrap(),
         Some(std::collections::HashSet::new()),

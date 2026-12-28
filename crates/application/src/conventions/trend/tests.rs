@@ -80,10 +80,17 @@ impl ConventionStore for Store {
         self.0.lock().unwrap().push(figures.clone());
         Ok(())
     }
+
+    fn has_figures(&self, _: SnapshotId) -> Result<bool, CodedError> {
+        Ok(!self.0.lock().unwrap().is_empty())
+    }
 }
 
 fn run(found: Option<ConventionFigures>, unchanged: bool) -> usize {
-    let store = Arc::new(Store::default());
+    run_with(&Arc::new(Store::default()), found, unchanged)
+}
+
+fn run_with(store: &Arc<Store>, found: Option<ConventionFigures>, unchanged: bool) -> usize {
     ConventionStep::new(Arc::new(Source(found)), store.clone())
         .run(&project(), &snapshot(), unchanged, &CancelToken::new())
         .unwrap();
@@ -94,7 +101,15 @@ fn run(found: Option<ConventionFigures>, unchanged: bool) -> usize {
 fn a_scan_that_changed_something_stores_the_figures_and_one_that_did_not_keeps_the_copy() {
     let figures = ConventionFigures::of(&report(&[], 1));
     assert_eq!(run(Some(figures.clone()), false), 1);
-    assert_eq!(run(Some(figures), true), 0);
+    let store = Arc::new(Store::default());
+    run_with(&store, Some(figures.clone()), false);
+    assert_eq!(run_with(&store, Some(figures), true), 1);
+}
+
+#[test]
+fn a_scan_that_changed_nothing_checks_again_if_no_check_stored_figures_yet() {
+    let figures = ConventionFigures::of(&report(&[], 1));
+    assert_eq!(run(Some(figures), true), 1);
 }
 
 #[test]

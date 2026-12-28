@@ -517,6 +517,7 @@ impl DriftStore for SqliteStore {
 impl ConventionStore for SqliteStore {
     forward! { ConventionStore via of_snapshot:
         fn record_conventions(&self, snapshot: SnapshotId, figures: &ConventionFigures) -> Result<(), CodedError>;
+        fn has_figures(&self, snapshot: SnapshotId) -> Result<bool, CodedError>;
     }
 }
 

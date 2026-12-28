@@ -3396,6 +3396,10 @@ impl ConventionStore for NoFigures {
     fn record_conventions(&self, _: SnapshotId, _: &ConventionFigures) -> Result<(), CodedError> {
         Ok(())
     }
+
+    fn has_figures(&self, _: SnapshotId) -> Result<bool, CodedError> {
+        Ok(false)
+    }
 }
 
 #[test]
