@@ -8,9 +8,10 @@ mod product;
 
 use std::fs;
 
-/// The files that read `ContentTexts` or the text and title of `annotation.content`, and with them the words of an
-/// annotation: the conversion itself and the two answers made from it (REST and CLI through
-/// `annotation_wire`, MCP through `item`, which `get_context` and the briefing reuse).
+/// The files that read `ContentTexts` or the text and title of `annotation.content`, and with
+/// them the words of an annotation: the conversion itself and the two answers made from it (REST
+/// and CLI through `annotation_wire`, MCP through `item`, which `get_context` and the briefing
+/// reuse).
 const READERS: [&str; 4] = [
     "application/src/annotations/read.rs",
     "application/src/annotations/mod.rs",
@@ -61,6 +62,9 @@ fn the_answers_made_from_annotations_name_the_origin() {
             .find(|file| file.ends_with(answer))
             .unwrap_or_else(|| panic!("{answer} is gone: update the list"));
         let text = fs::read_to_string(file).unwrap();
-        assert!(text.contains("origin"), "{answer} does not name the origin");
+        assert!(
+            text.contains("origin: ") || text.contains("origin:"),
+            "{answer} does not fill the field `origin`"
+        );
     }
 }

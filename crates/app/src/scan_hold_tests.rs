@@ -2,7 +2,7 @@
 //! (issue #1993): a shared clone must not be replaced while the indexers read it.
 
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use codeskimr_application::cancel::CancelToken;
@@ -39,10 +39,14 @@ impl Drop for Token {
         let ended = self
             .events
             .lock()
-            .unwrap()
+            .unwrap_or_else(PoisonError::into_inner)
             .try_iter()
             .any(|event| matches!(event, Event::Level2Finished(_)));
-        *self.released.level2_ended_before.lock().unwrap() = Some(ended);
+        *self
+            .released
+            .level2_ended_before
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Some(ended);
         self.released.drops.fetch_add(1, Ordering::SeqCst);
     }
 }
