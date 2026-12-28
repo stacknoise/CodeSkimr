@@ -47,6 +47,7 @@ mod tests {
             commit: None,
             refs: ScanRefs::default(),
             release: None,
+            base_scan: false,
             mode: ScanMode::Full,
             files: 1,
             symbols: 1,
@@ -440,6 +441,33 @@ mod tests {
         assert_eq!(changed, vec!["App.Adapter", "App.Body", "App.Sig"]);
         assert!(answer.impact.is_none(), "no impact unless asked for");
         assert!(!answer.is_cut());
+    }
+
+    #[test]
+    fn the_default_ignores_a_base_scan_that_is_the_newest_row() {
+        let mut world = world();
+        let base = ScanEntry {
+            base_scan: true,
+            ..entry(SnapshotId::new(40))
+        };
+        world.index.history.insert(0, base);
+        let answer = comparer(&world, LIMITS)
+            .compare(&ask(None, None, false))
+            .unwrap();
+        assert_eq!((answer.base.snapshot, answer.target.snapshot), (MID, NEW));
+    }
+
+    #[test]
+    fn a_base_scan_is_listed_with_its_mark_and_does_not_use_up_the_number_shown() {
+        let mut world = world_with_repeated_scans();
+        let base = ScanEntry {
+            base_scan: true,
+            ..entry(SnapshotId::new(40))
+        };
+        world.index.history.insert(0, base);
+        let answer = codeskimr_application::compare::ScanListAnswer::new(&world.index.history, 2);
+        let shown: Vec<(u64, bool)> = answer.scans.iter().map(|s| (s.scan, s.base_scan)).collect();
+        assert_eq!(shown, vec![(40, true), (103, false), (102, false)]);
     }
 
     #[test]

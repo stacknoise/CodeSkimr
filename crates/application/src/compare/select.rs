@@ -27,6 +27,17 @@ fn span(history: &[ScanEntry], snapshot: SnapshotId) -> Result<(usize, usize), C
     Ok((newest, at(true).unwrap_or(newest)))
 }
 
+/// The position of the first scan from `from` on whose snapshot is part of the history; the default
+/// of a comparison never picks the base of another one (ADR 0305). Past the end if there is none.
+fn first_of_history(history: &[ScanEntry], from: usize) -> usize {
+    let skipped = history
+        .iter()
+        .skip(from)
+        .take_while(|entry| entry.base_scan)
+        .count();
+    from + skipped
+}
+
 /// The scans to compare: `base` and `target` of the request, or the scan before the newest and
 /// the newest. The history lists every scan, newest first, and scans that found nothing changed
 /// share the snapshot they confirmed (ADR 0093). A snapshot named by the request stands for its
@@ -41,9 +52,11 @@ pub(super) fn choose(
     history: &[ScanEntry],
     (base, target): (Option<SnapshotId>, Option<SnapshotId>),
 ) -> Result<(ScanEntry, ScanEntry), CodedError> {
-    let target_at = target.map_or(Ok(usize::default()), |id| span(history, id).map(|it| it.0))?;
+    let target_at = target.map_or(Ok(first_of_history(history, 0)), |id| {
+        span(history, id).map(|it| it.0)
+    })?;
     let base_at = match base {
-        None => target_at + 1,
+        None => first_of_history(history, target_at + 1),
         Some(id)
             if Some(id) == target || history.get(target_at).is_some_and(|it| it.snapshot == id) =>
         {

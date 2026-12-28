@@ -186,7 +186,11 @@ impl ScanComparer {
     /// The hot files of the project, read again only after a newer snapshot was written.
     fn hot_files(&self, project: ProjectId) -> Result<Arc<HashSet<String>>, CodedError> {
         let history = self.ports.index.scan_history(project)?;
-        let newest = history.iter().map(|entry| entry.snapshot).max();
+        let newest = history
+            .iter()
+            .filter(|entry| !entry.base_scan)
+            .map(|entry| entry.snapshot)
+            .max();
         let mut cache = self
             .hot_cache
             .lock()

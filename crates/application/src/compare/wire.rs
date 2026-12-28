@@ -58,6 +58,10 @@ pub struct ScanOut {
     pub steps: Vec<StepOut>,
     /// Whether this scan wrote the snapshot (`true`) or confirmed it (`false`).
     pub wrote: bool,
+    /// Whether the snapshot is only the base of a comparison and no part of the history (ADR 0305);
+    /// left out when it is not.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub base_scan: bool,
 }
 
 /// The time one step of writing a snapshot took.
@@ -94,6 +98,7 @@ impl From<&ScanEntry> for ScanOut {
             origin: entry.origin.map(ScanOrigin::label),
             steps: entry.steps.iter().map(StepOut::from).collect(),
             wrote: entry.wrote,
+            base_scan: entry.base_scan,
         }
     }
 }
@@ -119,7 +124,16 @@ impl ScanListAnswer {
     #[must_use]
     pub fn new(history: &[ScanEntry], recent: u32) -> Self {
         let shown = usize::try_from(recent).unwrap_or(usize::MAX);
-        let scans: Vec<ScanOut> = history.iter().take(shown).map(ScanOut::from).collect();
+        // Base scans are listed with their mark but do not count into the window of `recent`.
+        let mut counted = usize::default();
+        let scans: Vec<ScanOut> = history
+            .iter()
+            .take_while(|entry| {
+                counted += usize::from(!entry.base_scan);
+                counted <= shown
+            })
+            .map(ScanOut::from)
+            .collect();
         Self {
             schema: COMPARE_SCHEMA,
             average_ms: average(&scans),
@@ -130,7 +144,11 @@ impl ScanListAnswer {
 }
 
 fn average(scans: &[ScanOut]) -> Option<u64> {
-    let times: Vec<u64> = scans.iter().filter_map(|scan| scan.duration_ms).collect();
+    let times: Vec<u64> = scans
+        .iter()
+        .filter(|scan| !scan.base_scan)
+        .filter_map(|scan| scan.duration_ms)
+        .collect();
     let count = u64::try_from(times.len()).ok().filter(|count| *count > 0)?;
     Some(times.iter().sum::<u64>() / count)
 }

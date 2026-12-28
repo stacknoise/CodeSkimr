@@ -39,6 +39,7 @@ fn entry(id: u64) -> ScanEntry {
         steps: Vec::new(),
         wrote: true,
         release: None,
+        base_scan: false,
     }
 }
 

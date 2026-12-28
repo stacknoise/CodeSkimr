@@ -54,7 +54,7 @@ Option A, in these parts.
 
 ### 4. Where it is stored and what it is not
 
-- **Migration 0076** adds `snapshots.base_only` (`INTEGER NOT NULL DEFAULT 0`, appended at the end of the migration array, schema version 75). A base snapshot has `base_only = 1`, its commit and the label that was asked for (tag, branch or commit).
+- **Migration 0077** adds `snapshots.base_only` (`INTEGER NOT NULL DEFAULT 0`, appended at the end of the migration array, schema version 76). A base snapshot has `base_only = 1`, its commit and the label that was asked for (tag, branch or commit).
 - Every query that means the history of the project ignores `base_only = 1`: the newest and the previous snapshot, the incremental baseline, trends, hotspots, naming rules, scan advice, retention (ADR 0179), the watcher, the explorer, statistics, exports, reports, bridges and every analysis of the newest state.
 - **The guard test covers more than `snapshots`.** It reads every SQL constant of every crate (also text put together from parts) that names `snapshots` **or a table with a column `snapshot_id`** (found from the schema, so a new table is covered at once) and fails when the query neither filters `base_only = 0`, nor joins `snapshots` with that filter, nor is on a short list of queries that must see base snapshots (the comparison base, the list of scans, the delete). Next to it a **behaviour test**: after a base scan the newest snapshot, the previous one, the trends, the explorer, the statistics and the export of the project are byte for byte what they were before.
 - The comparison sees them: `resolve_base` finds the base snapshot like any other scan, and the answers of `scans.list` and `list_snapshots` carry a field `base_scan: true` for it. No other tool of MCP or REST offers it.
@@ -71,7 +71,7 @@ Mock 164 a, b, c (`codeskimr/mocks/basis-scan/` in the project files): the offer
 ### 7. Work packages
 
 1. The tree writer with its limits and the work folder (`adapters/source`), with the security tests below.
-2. Migration 0076, the flag, the guard test, retention of at most three, `scans.list` mark.
+2. Migration 0077, the flag, the guard test for the table `snapshots`, retention of at most three, `scans.list` mark. The guard for the tables with a column `snapshot_id` (`trend_points`, `file_trend`) and the behaviour test after a base scan belong to package 3, which writes no trend row for a base scan.
 3. The scan job, `CMP-405`, `codeskimr scan --base`, cleanup at start.
 4. The button and the running state in the Change view (mock 164), manual de and en.
 
