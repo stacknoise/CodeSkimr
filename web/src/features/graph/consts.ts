@@ -260,6 +260,8 @@ export const VIEW_LEVEL: Record<string, (typeof LEVEL)[keyof typeof LEVEL] | nul
 };
 /** The steps of the colour ramp of the matrix: a cell with the most uses gets the last one. */
 export const MATRIX_STEPS = 5;
+/** Added to the rank of a layer of the side lane in the order of the matrix, so that its group comes after all rows. */
+export const MATRIX_LANE_ORDER = 1_000_000;
 /** The key of a cell in the matrix, written as the data attribute that the keys move along. */
 export const MATRIX_CELL_ATTRIBUTE = "data-cell";
 /** The cursor keys that move the selected cell of the matrix, with the step along rows and columns. */

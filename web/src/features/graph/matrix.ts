@@ -1,5 +1,5 @@
 import { moduleLabel } from "../../shared/i18n/moduleName";
-import { ITEM, MATRIX_STEPS } from "./consts";
+import { ITEM, MATRIX_LANE_ORDER, MATRIX_STEPS } from "./consts";
 import { foldersOf, splitName, type Folder, type MatrixItem } from "./matrixNames";
 import type { LayerBand, LayerLink, ModuleRow } from "./types";
 
@@ -33,6 +33,9 @@ export interface MatrixModel {
   owner: Map<string, string>;
   /** The key of the folder of every module that is in one, open or closed. */
   folderOf: Map<string, string>;
+  /** The row of the layers that stand in a row of the map, by name (ADR 0280): two groups side by side with the same
+   * number are peers. Left out, no group is a peer of another. */
+  ranks?: ReadonlyMap<string, number>;
 }
 
 /** The largest of the numbers, or `floor` for none or smaller ones; a loop, because a spread of
@@ -116,11 +119,17 @@ function ringsOf(names: readonly string[], uses: Map<string, string[]>): Map<str
   return ring;
 }
 
-/** The order of the layers: the deepest one (the one the others use) first; a module of no layer
- * comes last. The rank counts from the top layer, as the bands of the map do. */
+/** The order of the layers: the deepest one (the one the others use) first, the layers of the side lane after the
+ * last row; a module of no layer comes last. The rank counts from the top layer, as the bands of the map do. */
 function layerOrder(layer: string | null, bands: readonly LayerBand[]): number {
   const band = bands.find((one) => one.name === layer);
-  return band === undefined ? Number.MAX_SAFE_INTEGER : -band.rank;
+  if (band === undefined) return Number.MAX_SAFE_INTEGER;
+  return band.lane === true ? MATRIX_LANE_ORDER + band.rank : -band.rank;
+}
+
+/** The rows of the map by layer name; the layers of the side lane have no row. */
+export function ranksOf(bands: readonly LayerBand[]): Map<string, number> {
+  return new Map(bands.filter((band) => band.lane !== true).map((band) => [band.name, band.rank]));
 }
 
 /** How the modules are ordered: in groups of their layer (or not), by the sort rules of a
@@ -152,16 +161,30 @@ export function orderOf(
     least.set(unit(row), Math.min(least.get(unit(row)) ?? Infinity, depth.get(row.name) ?? 0)),
   );
   const level = (row: ModuleRow) => (grouped ? layerOrder(row.layer, bands) : 0);
+  // The modules of two peer layers stay apart: the layers follow in the order of the list.
+  const listed = (row: ModuleRow) =>
+    grouped ? bands.findIndex((one) => one.name === row.layer) : 0;
   const byDepth = (row: ModuleRow) => depth.get(row.name) ?? 0;
   return [...rows].sort(
     (left, right) =>
       level(left) - level(right) ||
+      listed(left) - listed(right) ||
       (least.get(unit(left)) ?? 0) - (least.get(unit(right)) ?? 0) ||
       leader(left).localeCompare(leader(right), language) ||
       unit(left).localeCompare(unit(right), language) ||
       byDepth(left) - byDepth(right) ||
       left.name.localeCompare(right.name, language),
   );
+}
+
+/** Whether the group at `at` stands next to the one above it in the same row of the map, so that the line between
+ * them is a division between peers and no step down (ADR 0280). */
+export function isPeerGroup(model: MatrixModel, at: number): boolean {
+  const above = model.groups[at - 1];
+  const group = model.groups[at];
+  if (model.ranks === undefined || above?.layer == null || group?.layer == null) return false;
+  const rank = model.ranks.get(group.layer);
+  return rank !== undefined && rank === model.ranks.get(above.layer);
 }
 
 /** The runs of neighbouring modules of one layer. */
@@ -229,6 +252,7 @@ export function buildMatrix(
     items: new Map(ordered.map((row) => [row.name, moduleItem(row)])),
     owner: new Map(),
     folderOf: new Map([...foldersOf(rows)].map(([name, folder]) => [name, folder.key])),
+    ranks: ranksOf(bands),
   };
 }
 

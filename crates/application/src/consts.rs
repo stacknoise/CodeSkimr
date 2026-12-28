@@ -824,6 +824,25 @@ pub const HOTSPOT_TREND_SAME: &str = "same";
 /// Between the name of a main project and the name of its sub project; no project name has it.
 pub const SUB_PROJECT_NAME_SEPARATOR: char = '/';
 
+/// Longest sub path in characters; below the 260 of older Windows so that the main folder fits in front.
+pub const SUB_PATH_MAX_LEN: usize = 240;
+/// A part of a sub path may not start with it, since a tool would read the part as an option.
+pub const SUB_PATH_OPTION_MARK: char = '-';
+/// The folder of Git itself; never a sub path, in any spelling.
+pub const GIT_DIR_NAME: &str = ".git";
+/// The short name that Windows gives to the folder of Git on some volumes.
+pub const GIT_DIR_SHORT_NAME: &str = "git~1";
+/// Windows ignores these at the end of a part, so `.git.` and `.git ` are the folder of Git.
+pub const WINDOWS_PART_TRAILING: &[char] = &['.', ' '];
+/// Names that Windows reserves for devices, with or without an extension.
+pub const WINDOWS_RESERVED_NAMES: &[&str] = &["con", "prn", "aux", "nul", "conin$", "conout$"];
+/// Names that Windows reserves for devices when a number follows.
+pub const WINDOWS_NUMBERED_RESERVED: &[&str] = &["com", "lpt"];
+/// The numbers that follow a numbered device name.
+pub const WINDOWS_DEVICE_NUMBERS: &str = "123456789\u{b9}\u{b2}\u{b3}";
+/// The extension of a name starts at this mark; a device name is reserved with an extension too.
+pub const EXTENSION_MARK: char = '.';
+
 /// The length of the digest of an editor key in bytes (BLAKE3).
 pub const EDITOR_KEY_DIGEST_LEN: usize = 32;
 /// Label of the editor kind Visual Studio Code in the pairing request and in the catalog (ADR 0261).
@@ -914,3 +933,8 @@ pub const VERSION_PRE_RELEASE_SPLIT: char = '.';
 /// How many reviews keep their levels in the cache of `review.levels`; the cache starts again when
 /// more are asked for.
 pub const LEVELS_CACHE_MAX_REVIEWS: usize = 32;
+
+/// The word of a decision of a person that approved a proposal for an instruction.
+pub const DECISION_APPROVED: &str = "approved";
+/// The word of a decision of a person that rejected a proposal for an instruction.
+pub const DECISION_REJECTED: &str = "rejected";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MARKDOWN } from "./consts";
-import { buildMatrix, cellAt, depthsOf, largest, matrixMarkdown } from "./matrix";
+import { buildMatrix, cellAt, depthsOf, isPeerGroup, largest, matrixMarkdown } from "./matrix";
 import { neighbour } from "./MatrixScreen";
 import { BANDS, modelLink as link, modelRow as row } from "../../tests/modules-model";
 
@@ -98,5 +98,44 @@ describe("the dependency matrix", () => {
     expect(neighbour(model, start, { row: 1, column: 0 })?.from).toBe("C");
     expect(neighbour(model, start, { row: -1, column: 0 })).toBeNull();
     expect(neighbour(model, start, { row: 0, column: 1 })).toBeNull();
+  });
+
+  describe("with layers of one row and a side lane (ADR 0280)", () => {
+    const band = (name: string, rank: number, lane = false) => ({
+      name,
+      rank,
+      y: 0,
+      height: 10,
+      ...(lane ? { lane } : {}),
+    });
+    const bands = [band("web", 0), band("api", 0), band("core", 1), band("tools", 2, true)];
+    const rows = [
+      row("W1", "web"),
+      row("A1", "api"),
+      row("W2", "web"),
+      row("T1", "tools"),
+      row("C1", "core"),
+      row("A2", "api"),
+    ];
+    const model = buildMatrix(rows, [], bands, { grouped: true, language: "en" });
+
+    it("keeps the modules of two peer layers apart and puts the side lane last", () => {
+      expect(model.modules).toEqual(["C1", "W1", "W2", "A1", "A2", "T1"]);
+      expect(model.groups.map((group) => group.layer)).toEqual(["core", "web", "api", "tools"]);
+    });
+
+    it("tells the groups of one row from a step to the next row", () => {
+      expect(model.groups.map((_, at) => isPeerGroup(model, at))).toEqual([
+        false,
+        false,
+        true,
+        false,
+      ]);
+    });
+
+    it("knows no peers where the rows of the map are not given", () => {
+      const { ranks: _ranks, ...plain } = model;
+      expect(isPeerGroup(plain, 2)).toBe(false);
+    });
   });
 });

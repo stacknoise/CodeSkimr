@@ -118,6 +118,7 @@ Der Umschalter „Ansicht“ links in der Werkzeugleiste wechselt von der Karte 
 
 - Die Matrix hat dieselben Module als Zeilen und als Spalten. Eine Zeile nutzt eine Spalte, und die Zahl im Feld ist, wie viele Stellen sie nutzen. Die Zahl steht immer im Feld.
 - Die Module sind nach Schichten gruppiert, zuerst die Schicht, die alle anderen nutzen, und innerhalb einer Schicht stehen die Module vorn, die nichts nutzen. Eine Abhängigkeit in der gewollten Richtung liegt darum unter der Diagonale, eine Abhängigkeit zurück darüber.
+- Schichten, die in der Karte in einer Reihe nebeneinander stehen (gleiche Ebene), bleiben Nachbarn: eine gestrichelte Linie trennt sie, und das Feld zwischen ihnen gilt nicht als Rückweg. Schichten der Seitenspur stehen am Ende.
 - Ein Feld, das die Schichten verletzt, ist rot, ein Feld in einem Zyklus hat einen orangen Rahmen, und die Farbe der übrigen Felder wird mit der Zahl der Verwendungen kräftiger.
 - Eine Zeile unter der Überschrift zählt Module, Beziehungen, Verstöße und Zyklen.
 - Die Matrix zeigt die Module der Ebene „Module“, höchstens `graph.max_modules` davon.

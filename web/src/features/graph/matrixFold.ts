@@ -126,6 +126,7 @@ export function foldMatrix(model: MatrixModel, open: ReadonlySet<string>): Matri
     items,
     owner,
     folderOf: model.folderOf,
+    ...(model.ranks === undefined ? {} : { ranks: model.ranks }),
   };
 }
 

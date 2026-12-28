@@ -943,6 +943,10 @@ mod load_time_tests {
 }
 
 #[cfg(test)]
+#[path = "scan_hold_tests.rs"]
+mod hold_tests;
+
+#[cfg(test)]
 #[path = "scan_statistics_tests.rs"]
 mod statistics_tests;
 
