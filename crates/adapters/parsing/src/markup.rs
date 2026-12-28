@@ -231,3 +231,38 @@ fn value_node(attribute: Node<'_>) -> Option<Node<'_>> {
         .children(&mut cursor)
         .find(|child| child.kind() == ATTRIBUTE_VALUE)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::grammar::builtin;
+
+    fn rules() -> ValueNames {
+        ValueNames {
+            namespace_attribute: Some("xmlns:".to_owned()),
+            namespace_schemes: vec!["using:".to_owned(), "clr-namespace:".to_owned()],
+            ..ValueNames::default()
+        }
+    }
+
+    #[test]
+    fn a_prefix_is_bound_by_a_using_or_clr_namespace_value_and_by_no_other() {
+        let source = "<Page xmlns=\"http://schemas.example/ui\" xmlns:x=\"http://schemas.example/x\" \
+            xmlns:a=\"using:Demo.Alpha\" xmlns:b=\"clr-namespace:Demo.Beta;assembly=Demo\"><Inner xmlns:c=\"using:Demo.Gamma\"/></Page>";
+        let mut parser = tree_sitter::Parser::new();
+        parser
+            .set_language(&builtin("xml").expect("xml grammar"))
+            .expect("language");
+        let tree = parser.parse(source, None).expect("tree");
+        let found = namespaces(tree.root_node(), source, &rules());
+        let mut listed: Vec<(&str, &str)> = found
+            .iter()
+            .map(|(prefix, namespace)| (prefix.as_str(), namespace.as_str()))
+            .collect();
+        listed.sort_unstable();
+        assert_eq!(
+            listed,
+            [("a", "Demo.Alpha"), ("b", "Demo.Beta"), ("c", "Demo.Gamma")]
+        );
+    }
+}
