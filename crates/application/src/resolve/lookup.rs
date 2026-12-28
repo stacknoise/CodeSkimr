@@ -123,12 +123,25 @@ impl<'a> Context<'a> {
             .symbols
             .iter()
             .copied()
-            .filter(|symbol| symbol.qualified_name.enclosing() == Some(namespace.as_str()))
+            .filter(|symbol| Self::declared_in_namespace(symbol, namespace.as_str()))
             .collect();
         if !inside.is_empty() {
             found.symbols = inside;
             found.global = false;
         }
+    }
+
+    /// Whether `symbol` is declared directly in `namespace`, or is a member of a type that is
+    /// (`local:Panel.Spacing` names the property of the `Panel` of the namespace of `local`).
+    fn declared_in_namespace(symbol: &Symbol, namespace: &str) -> bool {
+        let Some(holder) = symbol.qualified_name.enclosing() else {
+            return false;
+        };
+        holder == namespace
+            || (symbol.parent.is_some()
+                && holder
+                    .rsplit_once(codeskimr_domain::NAME_SEPARATOR)
+                    .is_some_and(|(outer, _)| outer == namespace))
     }
 
     /// Takes out of `found` the symbol that the occurrence declares itself and, for a member of a

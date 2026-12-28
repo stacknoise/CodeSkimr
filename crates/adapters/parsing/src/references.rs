@@ -284,7 +284,7 @@ impl<'t> Facts<'t> {
                 std::iter::once(class.clone()).chain(before).collect()
             });
             let namespace = spelled.clone().or_else(|| {
-                let prefix = found.prefix.as_deref()?;
+                let prefix = Self::prefix_of(&names, index)?;
                 self.namespaces.get(prefix).cloned()
             });
             self.occurrences.push(Occurrence {
@@ -299,6 +299,14 @@ impl<'t> Facts<'t> {
                 namespace,
             });
         }
+    }
+
+    /// The prefix that tells the namespace of the name at `index`: its own, or for the member
+    /// right behind a prefixed name (`local:Panel.Spacing`) the prefix of that name, whose type
+    /// is declared in the namespace.
+    fn prefix_of(names: &[MarkupName], index: usize) -> Option<&str> {
+        let found = names.get(index)?;
+        found.prefix.as_deref().or(found.member_of.as_deref())
     }
 
     /// Keeps the most specific thing the syntax says about the receiver of a name.
