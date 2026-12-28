@@ -9,6 +9,7 @@ use super::model::{Detail, Finding, Location};
 use crate::ports::FileFacts;
 
 /// A function-like symbol with a body, as the checks see it.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Callable {
     pub location: Location,
     pub lines: u32,
@@ -68,15 +69,16 @@ pub(super) fn callables(path: &RelativePath, facts: &FileFacts) -> Vec<Callable>
     facts
         .symbols
         .iter()
-        .filter(|symbol| symbol.kind.is_callable())
-        .filter_map(|symbol| {
+        .enumerate()
+        .filter(|(_, symbol)| symbol.kind.is_callable())
+        .filter_map(|(index, symbol)| {
             let count = counts.get(&symbol.id)?;
             let body = count.body?;
             Some(Callable {
                 location: Location {
                     path: path.clone(),
                     span: symbol.span,
-                    symbol: symbol.qualified_name.clone(),
+                    symbol: facts.check_name(index)?.clone(),
                 },
                 lines: count.loc.0,
                 id: symbol.id,

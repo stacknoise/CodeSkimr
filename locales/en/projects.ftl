@@ -496,6 +496,7 @@ projects-db-about-git-knowledge-persons = The lines that a person holds in a mod
 projects-db-about-git-tickets = The tickets that the commit subjects name.
 projects-db-about-convention-checked = The snapshots for which the check of the code rules ran after the scan.
 projects-db-about-convention-places = The files and function names of the findings of the code rules that the baseline did not hold, per snapshot. No source text.
+projects-db-about-file-check-data = What the code rules read of the functions of a file, kept per file content so that the check after a scan does not read the files again. No source text.
 projects-db-about-scan-log = One row for every scan that ran: start, end and result.
 projects-db-about-scan-reports = What the newest scan says about itself: time, level and origin.
 projects-db-about-scan-steps = How long each step of saving a scan took.

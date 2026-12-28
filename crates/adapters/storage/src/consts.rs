@@ -78,6 +78,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0073_convention_places.sql"),
     include_str!("../migrations/0074_scan_origin.sql"),
     include_str!("../migrations/0075_instruction_decision.sql"),
+    include_str!("../migrations/0076_file_check_data.sql"),
 ];
 
 /// The value of `layers.level` for a layer in the side lane (ADR 0280); row numbers start at 1.
@@ -298,6 +299,8 @@ pub const RECEIVER_CALL: &str = "call";
 pub const RECEIVER_CHAIN: &str = "chain";
 /// Stored label of `Receiver::Page`; the names are joined by `NAME_SEPARATOR`.
 pub const RECEIVER_PAGE: &str = "page";
+/// Stored label of `Receiver::Namespace`.
+pub const RECEIVER_NAMESPACE: &str = "namespace";
 /// Stored label of `Receiver::Free`.
 pub const RECEIVER_FREE: &str = "free";
 

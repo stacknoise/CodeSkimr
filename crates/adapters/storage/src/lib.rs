@@ -13,6 +13,7 @@ mod apart_members;
 mod baselines;
 mod bridges;
 mod catalog;
+mod check_data;
 mod code_map;
 mod codec;
 mod compare;

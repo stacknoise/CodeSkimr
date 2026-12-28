@@ -1586,6 +1586,18 @@ pub const CONVENTION_RECORD: &str = "UPDATE trend_points SET convention_new = ?2
     convention_held = ?3, convention_errors = ?4, convention_warnings = ?5 WHERE id = \
     (SELECT MAX(id) FROM trend_points WHERE snapshot_id = ?1)";
 
+/// The check data of a file: path, content hash, analysis key.
+pub const CHECK_DATA_SELECT: &str = "SELECT data FROM file_check_data WHERE path = ?1 AND \
+    content_hash = ?2 AND analysis_key = ?3";
+/// Stores the check data of a file, replacing a row of the same path, content and key: path,
+/// content hash, analysis key, data.
+pub const CHECK_DATA_UPSERT: &str = "INSERT OR REPLACE INTO file_check_data (path, content_hash, \
+    analysis_key, data) VALUES (?1, ?2, ?3, ?4)";
+/// Deletes the rows of another analysis key and the rows of a path and content that no snapshot
+/// holds: analysis key.
+pub const CHECK_DATA_SWEEP: &str = "DELETE FROM file_check_data WHERE analysis_key <> ?1 OR \
+    (path, content_hash) NOT IN (SELECT path, content_hash FROM files)";
+
 /// Stores a row for every file of the snapshot whose content hash differs from the newest row of
 /// its path (or that has no row yet, then it is the baseline), with the highest cyclomatic
 /// complexity of its callables (ADR 0194): snapshot.

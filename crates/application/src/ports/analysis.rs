@@ -70,6 +70,11 @@ pub enum Receiver {
     /// The members of the class and, through their declared types, of the types on the path are
     /// preferred; where the class or a type is unknown the name is looked up as without receiver.
     Page(Vec<QualifiedName>),
+    /// The name is a type written behind a namespace that the file spells out or binds to a prefix
+    /// (`xmlns:local="using:Demo.Views"` for `<local:Card/>`, ADR 0306): among the symbols of the
+    /// name, those declared directly in that namespace are meant; where there are none the name is
+    /// looked up as without receiver.
+    Namespace(QualifiedName),
     /// A name without receiver inside a function of a language in which a member always needs its
     /// receiver (`self.x` in Python): the name is a local or belongs to a scope outside every type,
     /// never to a member of the enclosing type (ADR 0053).
@@ -140,6 +145,19 @@ pub struct FileFacts {
     pub literal_sites: Vec<SymbolLines>,
     /// The content hashes of the types and members of the file (ADR 0068).
     pub hashes: Vec<SymbolHash>,
+}
+
+impl FileFacts {
+    /// The name the convention check gives the symbol at `index` of `symbols` (ADR 0303): the one
+    /// of `check_names` if that list fits `symbols`, otherwise the name of the scan.
+    #[must_use]
+    pub fn check_name(&self, index: usize) -> Option<&QualifiedName> {
+        if self.check_names.len() == self.symbols.len() {
+            self.check_names.get(index)
+        } else {
+            self.symbols.get(index).map(|symbol| &symbol.qualified_name)
+        }
+    }
 }
 
 /// Parses one file and extracts its symbols (Parse and Extract of blueprint section 7).
