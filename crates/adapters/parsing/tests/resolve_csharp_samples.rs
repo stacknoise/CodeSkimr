@@ -313,7 +313,7 @@ mod xaml_pages {
 
     /// The qualified names that the references of `file` at `line` (0-based) reach, with their
     /// confidence, for names that end in `.suffix`.
-    fn reached(
+    pub(super) fn reached(
         (facts, found): &(Vec<FileFacts>, Vec<Reference>),
         file: usize,
         line: u32,
@@ -431,27 +431,12 @@ mod xaml_namespaces {
 
     use codeskimr_domain::Confidence;
 
-    /// The qualified names that the references of the page at `line` (0-based) reach with their
-    /// confidence, for names that end in `.suffix`.
+    /// The qualified names that the references of the page at `line` (0-based) reach.
     fn reached(line: u32, suffix: &str) -> Vec<(String, Confidence)> {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/xaml_namespaces");
         let files = [("Cards.cs", "csharp"), ("CardPage.xaml", "xaml")];
-        let (facts, found) = super::resolving::resolve_mixed(&root.to_string_lossy(), &files);
-        let page = facts[1].pending.first().map(|pending| pending.file);
-        let mut names: Vec<(String, Confidence)> = found
-            .iter()
-            .filter(|r| Some(r.file) == page && r.span.start().line == line)
-            .filter_map(|r| {
-                facts
-                    .iter()
-                    .flat_map(|f| f.symbols.iter())
-                    .find(|s| s.id == r.to)
-                    .map(|s| (s.qualified_name.to_string(), r.confidence))
-            })
-            .filter(|(name, _)| name.ends_with(suffix))
-            .collect();
-        names.sort_by(|a, b| a.0.cmp(&b.0));
-        names
+        let all = super::resolving::resolve_mixed(&root.to_string_lossy(), &files);
+        super::xaml_pages::reached(&all, 1, line, suffix)
     }
 
     #[test]
