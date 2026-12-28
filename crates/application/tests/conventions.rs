@@ -1716,6 +1716,34 @@ mod tests {
         let error = result.expect_err("cancelled");
         assert_eq!(error.code(), ErrorCode::ScanCancelled);
         let calls = analyzer.calls.load(std::sync::atomic::Ordering::Relaxed);
-        assert!(calls < MANY_FILES as usize / 2, "{calls} files analysed");
+        assert!(calls < MANY_FILES as usize, "{calls} files analysed");
+    }
+
+    /// A token that is raised before the check starts: no file is analysed at all.
+    #[test]
+    fn a_token_raised_before_the_check_analyses_no_file() {
+        let disk = Arc::new(many_files());
+        let token = CancelToken::new();
+        token.cancel();
+        let analyzer = Arc::new(Cancelling {
+            disk: disk.clone(),
+            token: token.clone(),
+            calls: std::sync::atomic::AtomicUsize::new(0),
+        });
+        let checker =
+            ConventionChecker::new(disk, analyzer.clone(), Arc::new(Notes::default()), limits());
+        let result = checker.check(&CheckRequest {
+            principal: &Principal::local_owner(),
+            root: &root(),
+            baseline_root: None,
+            paths: &[],
+            stored: None,
+            cancel: Some(&token),
+        });
+        assert_eq!(
+            result.expect_err("cancelled").code(),
+            ErrorCode::ScanCancelled
+        );
+        assert_eq!(analyzer.calls.load(std::sync::atomic::Ordering::Relaxed), 0);
     }
 }

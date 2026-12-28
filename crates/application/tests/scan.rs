@@ -14,6 +14,9 @@ mod fakes;
 
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::config::{Config, ConfigLayer, LayerSource};
+use codeskimr_application::conventions::{
+    ConventionFigures, ConventionSource, ConventionStep, ConventionStore,
+};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::events::{Event, EventBus, StopReason};
 use codeskimr_application::ids::{IdSequence, ProjectIds};
@@ -3370,4 +3373,42 @@ fn a_configuration_of_imports_that_cannot_be_read_is_left_out_and_kept() -> Resu
             .any(|warning| warning.code == ErrorCode::TsconfigUnreadable && warning.count == 1)
     );
     Ok(())
+}
+
+/// A convention source that raises the token it is given and stores nothing: the test then sees
+/// whether it is the token of the job that reached the step.
+struct RaisingSource;
+
+impl ConventionSource for RaisingSource {
+    fn figures(
+        &self,
+        _: &Project,
+        cancel: &CancelToken,
+    ) -> Result<Option<ConventionFigures>, CodedError> {
+        cancel.cancel();
+        Ok(None)
+    }
+}
+
+struct NoFigures;
+
+impl ConventionStore for NoFigures {
+    fn record_conventions(&self, _: SnapshotId, _: &ConventionFigures) -> Result<(), CodedError> {
+        Ok(())
+    }
+}
+
+#[test]
+fn the_convention_step_after_a_scan_gets_the_token_of_the_job() {
+    let world = Arc::new(World::default());
+    let bus = EventBus::new();
+    let step = ConventionStep::new(Arc::new(RaisingSource), Arc::new(NoFigures));
+    let scanner = scanner(&world, &bus).with_conventions(step);
+    let job = Job::new(ProjectId::new(7), ScanMode::Full);
+    let token = job.cancel_token().clone();
+    assert!(matches!(scan_once(&scanner, job), JobResult::Finished(_)));
+    assert!(
+        token.is_cancelled(),
+        "the step raised the token it was given"
+    );
 }
