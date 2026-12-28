@@ -1,6 +1,6 @@
 # 0306 – A name in markup is looked for in the namespace its prefix names
 
-Status: proposed (addendum to ADR 0156; the issue #2114, point 5 of the completion of ADR 0156)
+Status: accepted (Anton, 28 December 2026, decision card, option "Annehmen"; addendum to ADR 0156; the issue #2114, point 5 of the completion of ADR 0156)
 
 ## Context
 
