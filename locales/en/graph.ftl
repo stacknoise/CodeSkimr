@@ -224,3 +224,11 @@ graph-matrix-part = { $from } → { $to }: { $count }
 graph-matrix-parts-hint = Press a pair to open both folders and select it.
 graph-matrix-inner-violation = ! violation inside
 graph-matrix-inner-cycle = ! cycle inside
+
+graph-possible-title = Possible cycles
+graph-possible-badge = not counted
+graph-possible-note = They only arise if probable references count. They change no number and no rule.
+graph-possible-via = via
+graph-possible-mark = possible
+graph-toggle-possible = show possible cycles
+graph-toggle-possible-hint = Only available for the level "Modules": that is where the cycles between modules are listed.

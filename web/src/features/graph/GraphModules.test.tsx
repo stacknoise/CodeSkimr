@@ -1,3 +1,4 @@
+import { setPossibleCyclesShown } from "./possibleCycles";
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLanguage } from "../../shared/i18n/i18n";
@@ -90,6 +91,7 @@ useServerSession();
 
 beforeEach(() => {
   resetGraph();
+  setPossibleCyclesShown(true);
   setGraphLevel(LEVEL.modules);
   openProject(1);
   setLanguage("en");
@@ -226,6 +228,45 @@ describe("the level Modules", () => {
       "projects.list": () => answer([ROW]),
       "graph.modules": () => answer({ ...MODULES, cycles: [], violations: [], risks: [] }),
     });
+
+  it("lists the possible cycles apart, marked as not counted, until the switch hides them", async () => {
+    serve({
+      "projects.list": () => answer([ROW]),
+      "graph.modules": () => answer(MODULES),
+      "graph.possible_cycles": () =>
+        answer({
+          snapshot: 3,
+          cycles: [
+            {
+              modules: ["Shop.Audit", "Shop.Reports"],
+              edges: [
+                { from: "Shop.Audit", to: "Shop.Reports", count: 4 },
+                { from: "Shop.Reports", to: "Shop.Audit", count: 1 },
+              ],
+              unsure: [{ from: "Shop.Audit", to: "Shop.Reports", count: 4 }],
+            },
+          ],
+        }),
+    });
+    render(() => <GraphScreen />);
+    const box = await screen.findByRole("region", { name: "Possible cycles" });
+    expect(box).toHaveTextContent("not counted");
+    expect(box).toHaveTextContent("Audit ⇄ Reports");
+    expect(box).toHaveTextContent("Audit → Reports: 4 places");
+    expect(box).toHaveTextContent("via");
+    expect(box).toHaveTextContent("possible");
+    setPossibleCyclesShown(false);
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Possible cycles" })).not.toBeInTheDocument(),
+    );
+  });
+
+  it("shows no box for possible cycles when there are none", async () => {
+    serve({ "projects.list": () => answer([ROW]), "graph.modules": () => answer(MODULES) });
+    render(() => <GraphScreen />);
+    await screen.findByRole("complementary", { name: "Modules" });
+    expect(screen.queryByRole("region", { name: "Possible cycles" })).not.toBeInTheDocument();
+  });
 
   it("says when there is no cycle and marks a click on a row as the selection", async () => {
     serveWithoutFindings();

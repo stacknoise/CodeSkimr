@@ -25,10 +25,18 @@ type ToolbarProps = {
   onViolationsOnly: (on: boolean) => void;
   /** The two switches of the system-critical symbols (ADR 0068). */
   critical: CriticalSwitches;
+  /** The switch "show possible cycles" of the level "Modules" (issue 1856). */
+  possible: PossibleSwitch;
   onFit: () => void;
   view: string;
   onView: (view: string) => void;
 };
+
+/** The switch that shows the possible cycles under the cycles of the level "Modules". */
+export interface PossibleSwitch {
+  on: boolean;
+  onChange: (on: boolean) => void;
+}
 
 /** The switches "Highlight critical" and "only critical and their neighbours". */
 export interface CriticalSwitches {
@@ -89,6 +97,13 @@ function MapDisplay(props: ToolbarProps) {
       checked: props.critical.only,
       onChange: props.critical.onOnly,
       off: props.critical.off,
+    },
+    {
+      id: DISPLAY_ID.possible,
+      label: t(I18N_KEYS.GRAPH_TOGGLE_POSSIBLE),
+      checked: props.possible.on,
+      onChange: props.possible.onChange,
+      off: props.level === LEVEL.modules ? undefined : t(I18N_KEYS.GRAPH_TOGGLE_POSSIBLE_HINT),
     },
   ];
   return <DisplayMenu items={items()} />;

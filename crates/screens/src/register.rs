@@ -48,6 +48,7 @@ use crate::git_history_knowledge::{
 use crate::git_history_symbols::GitHistorySymbols;
 use crate::git_history_ticket_symbols::GitHistoryTicketSymbols;
 use crate::git_history_tickets::{GitHistoryTicket, GitHistoryTickets};
+use crate::graph_possible_cycles::{GraphPossibleCycles, PossibleCyclesPorts};
 use crate::groups::{AddGroup, AddSubProjects, ProjectsGroups};
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
 use crate::instructions_decided::InstructionsDecided;
@@ -380,6 +381,18 @@ pub fn register_git_import(
     ports: Arc<GitImportPorts>,
 ) -> Result<(), CodedError> {
     add(registry, GitHistoryImport { ports })
+}
+
+/// Registers the command that lists the possible cycles among the modules (issue 1856).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (one registered twice).
+pub fn register_graph_possible_cycles(
+    registry: &mut Registry,
+    ports: Arc<PossibleCyclesPorts>,
+) -> Result<(), CodedError> {
+    add(registry, GraphPossibleCycles { ports })
 }
 
 /// Registers the command that lists the possible violations of the rules (issue 1889).
