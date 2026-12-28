@@ -148,3 +148,82 @@ describe("place with rows and a side lane (ADR 0280)", () => {
     }
   });
 });
+
+describe("place with arrows that skip rows (an invented shop with three layers in a row)", () => {
+  const band = (name: string, row: number, cells = 6) => ({
+    name,
+    mayUse: null,
+    cells: Array.from({ length: cells }, (_, at) => cell(`${name}${at}`)),
+    chips: [],
+    row,
+  });
+  const arrow = (id: string, from: string, to: string) => ({
+    id,
+    from,
+    to,
+    count: 3,
+    violation: false,
+    group: null,
+  });
+  const model: PictureModel = {
+    ...MODEL,
+    bands: [
+      band("Web", 0),
+      band("Orders", 1),
+      band("Stock", 1),
+      band("Billing", 1),
+      band("Cache", 2),
+      band("Store", 2),
+    ],
+    loose: [],
+    looseLinks: [],
+    arrows: [
+      arrow("a", "Web", "Store"),
+      arrow("b", "Web", "Cache"),
+      arrow("c", "Orders", "Stock"),
+      arrow("d", "Orders", "Cache"),
+    ],
+  };
+  const placed = place(model, TEXT);
+  const inside = (
+    x: number,
+    y: number,
+    box: { x: number; y: number; width: number; height: number },
+  ) => x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height;
+
+  it("runs every upright stretch of a line past all modules and chips of the layers it passes", () => {
+    const things = placed.bands.flatMap((one) => [...one.cells, ...one.chips]);
+    for (const one of placed.arrows) {
+      const path = one.path ?? [
+        { x: one.x, y: one.fromY },
+        { x: one.toX ?? one.x, y: one.toY },
+      ];
+      for (const [from, to] of path.slice(1).map((point, at) => [path[at]!, point] as const)) {
+        for (let y = Math.min(from.y, to.y); y <= Math.max(from.y, to.y); y += 4) {
+          const x =
+            from.x === to.x
+              ? from.x
+              : from.x + ((to.x - from.x) * (y - from.y)) / (to.y - from.y || 1);
+          expect(things.some((thing) => inside(x, y, thing))).toBe(false);
+        }
+      }
+    }
+  });
+
+  it("runs an arrow that skips rows down a lane right of all bands, with its number on it", () => {
+    const right = GEOMETRY.bandX + GEOMETRY.bandWidth;
+    for (const one of placed.arrows.filter((two) => two.path !== undefined)) {
+      expect(one.pillX).toBeGreaterThan(right);
+      expect(one.path!.at(-1)!.y).toBe(one.toY);
+      expect(one.path![0]!.y).toBe(one.fromY);
+    }
+    expect(placed.width).toBeGreaterThan(right + GEOMETRY.laneOut);
+  });
+
+  it("keeps the numbers of the arrows off every layer", () => {
+    for (const one of placed.arrows) {
+      const pill = { x: one.pillX ?? one.x, y: one.pillY };
+      expect(placed.bands.some((band) => inside(pill.x, pill.y, band))).toBe(false);
+    }
+  });
+});

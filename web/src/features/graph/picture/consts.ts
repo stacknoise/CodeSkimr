@@ -55,6 +55,8 @@ export const GEOMETRY = {
   laneWidth: 56,
   laneStart: 80,
   skipEdge: 34,
+  /** How far right of the bands the first lane stands of the arrows that skip rows. */
+  laneOut: 30,
   skipStep: 48,
   skipLanes: 3,
   pillWidth: 44,
@@ -78,7 +80,7 @@ export const CUT_MARK = "…";
 export const ARROW_ID_SEPARATOR = "|";
 
 /** Pieces of the text of an SVG path or point list. */
-export const PATH = { move: "M", curve: "C", space: " ", comma: "," } as const;
+export const PATH = { move: "M", line: "L", curve: "C", space: " ", comma: "," } as const;
 
 /** Roles and keys of the parts of the picture that can be pressed. */
 export const ROLE_BUTTON = "button";

@@ -1,7 +1,7 @@
 import { GEOMETRY as G, PATH, SIGN, TWICE } from "./consts";
 
 /** A point of the picture. */
-interface Point {
+export interface Point {
   x: number;
   y: number;
 }
@@ -69,4 +69,29 @@ export function shortName(name: string, separators: RegExp, limit: number, cut: 
     return parts[parts.length - 1] ?? name;
   })();
   return last.length > limit ? last.slice(0, limit - 1) + cut : last;
+}
+
+/** The path of an arrow that bends: along `points`, the last stretch ending a head's length short
+ * of the tip (the last stretch is upright). */
+export function bentPath(points: Point[]): string {
+  const down = endsDown(points);
+  return points
+    .map((point, at) => {
+      const end = at === points.length - 1;
+      const y = end ? (down ? point.y - G.headLength : point.y + G.headLength) : point.y;
+      return [at === 0 ? PATH.move : PATH.line, point.x, y].join(PATH.space);
+    })
+    .join(PATH.space);
+}
+
+/** Whether the last stretch of a bent line runs down. */
+export function endsDown(points: Point[]): boolean {
+  const last = tipOf(points);
+  const before = points[points.length - TWICE];
+  return last !== undefined && before !== undefined && last.y > before.y;
+}
+
+/** The tip of a bent line: its last corner. */
+export function tipOf(points: Point[]): Point | undefined {
+  return points[points.length - 1];
 }

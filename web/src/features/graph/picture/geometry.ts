@@ -1,4 +1,5 @@
 import { GEOMETRY as G, LINK, NO_ROW, SIGN, TWICE } from "./consts";
+import type { Point } from "./draw";
 import type { Arrow, Band, Cell, Chip, LooseLink, PictureModel } from "./types";
 
 /** A thing with a place and a size, in layout units. */
@@ -35,6 +36,9 @@ export interface PlacedArrow {
    * and where the pill sits sideways; without them the line stands at `x`. */
   toX?: number;
   pillX?: number;
+  /** A line that bends (an arrow that skips rows and runs in a lane right of the modules): the
+   * corners from the start to the tip. */
+  path?: Point[];
 }
 
 /** A dashed link from the column of the modules without a layer to a band, as a curve. */
@@ -166,8 +170,8 @@ function rowBands(model: PictureModel, text: (chip: Chip) => string): PlacedBand
 }
 
 /** The bands of the side lane, one under the other in a column right of the rows. */
-function sideBands(model: PictureModel, text: (chip: Chip) => string): PlacedBand[] {
-  const span = { x: G.bandX + G.bandWidth + G.sideGap, width: G.sideWidth };
+function sideBands(model: PictureModel, text: (chip: Chip) => string, outer: number): PlacedBand[] {
+  const span = { x: G.bandX + G.bandWidth + outer + G.sideGap, width: G.sideWidth };
   let top = G.margin;
   return model.bands
     .filter((band) => band.side === true)
@@ -179,8 +183,8 @@ function sideBands(model: PictureModel, text: (chip: Chip) => string): PlacedBan
     });
 }
 
-function bandsOf(model: PictureModel, text: (chip: Chip) => string): PlacedBand[] {
-  return [...rowBands(model, text), ...sideBands(model, text)];
+function bandsOf(model: PictureModel, text: (chip: Chip) => string, outer: number): PlacedBand[] {
+  return [...rowBands(model, text), ...sideBands(model, text, outer)];
 }
 
 /** The x of the lanes in the free strip at the right end of the bands, from the right edge in. */
@@ -215,10 +219,15 @@ function freeLane(lanes: number[], taken: Map<number, [number, number][]>, span:
   return lanes.reduce((best, x) => (busy(x) < busy(best) ? x : best), lanes[0] ?? G.bandX);
 }
 
-/** The row of every band by its top, `-1` for the side lane. */
-function rowIndexOf(bands: PlacedBand[]): (band: PlacedBand) => number {
-  const tops = [...new Set(bands.filter((one) => one.band.side !== true).map((one) => one.y))];
-  return (band) => (band.band.side === true ? NO_ROW : tops.indexOf(band.y));
+/** The index of the row of every layer by name, `-1` (no row) for the layers of the side lane. */
+function rowsOf(model: PictureModel): Map<string, number> {
+  const flow = model.bands.filter((band) => band.side !== true);
+  const keys = flow.map((band, at) => band.row ?? at);
+  const order = [...new Set(keys)];
+  const rows = new Map<string, number>();
+  flow.forEach((band, at) => rows.set(band.name, order.indexOf(keys[at] ?? at)));
+  model.bands.filter((band) => band.side === true).forEach((band) => rows.set(band.name, NO_ROW));
+  return rows;
 }
 
 /** An arrow between two bands that stand beside each other (one row, or a row and the side lane):
@@ -262,25 +271,91 @@ function between(arrow: Arrow, [from, to]: [PlacedBand, PlacedBand], lane: numbe
   return { ...placed, toX, pillX: (x + toX) / TWICE };
 }
 
-/** The arrows between bands, each in a lane of its own wherever their spans meet, so that no line
- * runs over another and no number sits on a line. */
-function arrowsOf(model: PictureModel, bands: PlacedBand[]): PlacedArrow[] {
-  const find = (name: string) => bands.find((one) => one.band.name === name);
-  const rowOf = rowIndexOf(bands);
+/** The lane (its x) of every arrow between two different rows, in the order of `model.arrows`; the
+ * others (beside each other, or with a layer that does not exist) have none. Each arrow gets a lane
+ * of its own wherever their spans meet, so that no line runs over another and no number sits on a
+ * line. */
+function lanesOf(model: PictureModel, rows: Map<string, number>): (number | null)[] {
   const taken = new Map<number, [number, number][]>();
-  return model.arrows.flatMap((arrow) => {
-    const [from, to] = [find(arrow.from), find(arrow.to)];
-    if (!from || !to) {
-      return [];
+  return model.arrows.map((arrow) => {
+    const [rowFrom, rowTo] = [rows.get(arrow.from), rows.get(arrow.to)];
+    if (rowFrom === undefined || rowTo === undefined) {
+      return null;
     }
-    const [rowFrom, rowTo] = [rowOf(from), rowOf(to)];
     if (rowFrom === rowTo || rowFrom === NO_ROW || rowTo === NO_ROW) {
-      return [sideways(arrow, from, to)];
+      return null;
     }
     const span = gapsOf(rowFrom, rowTo);
     const lane = freeLane(span[1] > span[0] ? skipLanes() : neighbourLanes(), taken, span);
     taken.set(lane, [...(taken.get(lane) ?? []), span]);
-    return [between(arrow, [from, to], lane, rowTo > rowFrom)];
+    return lane;
+  });
+}
+
+/** How far right of the bands the lanes of the arrows that skip rows reach, with the room for a
+ * number: 0 if none skips a row. */
+function outerOf(model: PictureModel, rows: Map<string, number>, lanes: (number | null)[]): number {
+  const used = model.arrows.flatMap((arrow, at) => {
+    const lane = lanes[at];
+    const skips = Math.abs((rows.get(arrow.to) ?? 0) - (rows.get(arrow.from) ?? 0)) > 1;
+    return lane !== null && lane !== undefined && skips ? [skipLanes().indexOf(lane)] : [];
+  });
+  return used.length === 0
+    ? 0
+    : outerLane(Math.max(...used)) - (G.bandX + G.bandWidth) + G.pillWidth / TWICE;
+}
+
+/** The x of the lane in which the line of an arrow that skips rows runs, right of all bands: the
+ * lane of the same index as the one the arrow leaves its layer in. */
+function outerLane(at: number): number {
+  return G.bandX + G.bandWidth + G.laneOut + at * G.skipStep;
+}
+
+/** An arrow that skips rows: it leaves and arrives upright at `lane` (as far as the layer reaches),
+ * runs level in the gap beside each end to the lane of its index right of all bands, and down
+ * that, so that it crosses no layer and no module on the way. */
+function skipping(arrow: Arrow, [from, to]: [PlacedBand, PlacedBand], lane: number, down: boolean) {
+  const reach = (band: PlacedBand) =>
+    Math.min(Math.max(lane, band.x + G.headHalf), band.x + band.width - G.headHalf);
+  const [start, end] = [reach(from), reach(to)];
+  const [fromY, toY] = down ? [from.y + from.height, to.y] : [from.y, to.y + to.height];
+  const sign = down ? SIGN.right : SIGN.left;
+  const index = skipLanes().indexOf(lane);
+  const own = (index + 1) * (G.gapHeight / (G.skipLanes + 1));
+  const [leave, arrive] = [fromY + sign * own, toY - sign * own];
+  const outer = outerLane(index);
+  const path = [
+    { x: start, y: fromY },
+    { x: start, y: leave },
+    { x: outer, y: leave },
+    { x: outer, y: arrive },
+    { x: end, y: arrive },
+    { x: end, y: toY },
+  ];
+  return { arrow, x: start, fromY, toY, pillX: outer, pillY: (leave + arrive) / TWICE, path };
+}
+
+/** The arrows between bands. */
+function arrowsOf(
+  model: PictureModel,
+  bands: PlacedBand[],
+  rows: Map<string, number>,
+  lanes: (number | null)[],
+): PlacedArrow[] {
+  const find = (name: string) => bands.find((one) => one.band.name === name);
+  return model.arrows.flatMap((arrow, at) => {
+    const [from, to] = [find(arrow.from), find(arrow.to)];
+    if (!from || !to) {
+      return [];
+    }
+    const lane = lanes[at];
+    if (lane === null || lane === undefined) {
+      return [sideways(arrow, from, to)];
+    }
+    const [rowFrom, rowTo] = [rows.get(arrow.from) ?? NO_ROW, rows.get(arrow.to) ?? NO_ROW];
+    const skips = Math.abs(rowTo - rowFrom) > 1;
+    const placed = skips ? skipping : between;
+    return [placed(arrow, [from, to], lane, rowTo > rowFrom)];
   });
 }
 
@@ -320,18 +395,24 @@ function linksOf(model: PictureModel, bands: PlacedBand[], cells: PlacedCell[]):
 
 /** Gives every part of the picture its place. */
 export function place(model: PictureModel, text: (chip: Chip) => string): Placed {
-  const bands = bandsOf(model, text);
+  const rows = rowsOf(model);
+  const lanes = lanesOf(model, rows);
+  const outer = outerOf(model, rows, lanes);
+  const bands = bandsOf(model, text, outer);
   const reach = bands.length
     ? Math.max(...bands.map((one) => one.y + one.height)) + G.margin
     : G.margin * TWICE;
-  const reachRight = Math.max(...bands.map((one) => one.x + one.width), G.bandX + G.bandWidth);
+  const reachRight = Math.max(
+    ...bands.map((one) => one.x + one.width),
+    G.bandX + G.bandWidth + outer,
+  );
   const column = columnOf(model, reach, reachRight);
   const right = column ? column.x + column.width : reachRight;
   return {
     width: right + G.margin,
     height: Math.max(reach, column ? column.y + column.height + G.margin : 0),
     bands,
-    arrows: arrowsOf(model, bands),
+    arrows: arrowsOf(model, bands, rows, lanes),
     column,
     links: linksOf(model, bands, column?.cells ?? []),
   };
