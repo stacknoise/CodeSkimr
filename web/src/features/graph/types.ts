@@ -129,6 +129,14 @@ export interface ModuleCycle {
   resolution: ModuleEdge[];
 }
 
+/** A ring that only exists over references the resolver is not sure about (issue 1856); `unsure`
+ * are the dependencies of the ring that no certain reference shows. */
+export interface PossibleCycle {
+  modules: string[];
+  edges: ModuleEdge[];
+  unsure: ModuleEdge[];
+}
+
 /** A dependency between two modules that breaks the layering. */
 export interface ModuleViolation {
   edge: ModuleEdge;

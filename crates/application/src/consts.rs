@@ -965,3 +965,8 @@ pub const LEVELS_CACHE_MAX_REVIEWS: usize = 32;
 pub const DECISION_APPROVED: &str = "approved";
 /// The word of a decision of a person that rejected a proposal for an instruction.
 pub const DECISION_REJECTED: &str = "rejected";
+
+/// The languages whose properties count as what a type keeps (issue #1688). C# only: its
+/// properties are the usual way to hold a base (`State Current { get; set; }`). The properties of
+/// Java records are the parameters of the record and made a binary tree node a decorator.
+pub const KEPT_PROPERTY_LANGUAGES: [&str; 1] = ["csharp"];

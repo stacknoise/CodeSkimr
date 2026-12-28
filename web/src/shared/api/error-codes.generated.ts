@@ -204,6 +204,9 @@ export type ErrorCode =
   | "XPL-205"
   | "XPL-405"
   | "XPL-505"
+  | "TRC-101"
+  | "TRC-102"
+  | "TRC-501"
 ;
 
 /** Static data of one error code. */
@@ -424,4 +427,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "XPL-205": { id: "XPL-205", name: "symbol_cannot_be_explained", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The symbol is not in the newest snapshot or is of a kind that no explanation is kept for (ADR 0292).", since: "2.0.0", deprecated: false, messageKey: "error-XPL-205" },
   "XPL-405": { id: "XPL-405", name: "agent_explanations_not_allowed", group: "XPL", class: "permission", severity: "error", retryable: false, description: "The project does not let agents write explanations: the setting is off (ADR 0292).", since: "2.0.0", deprecated: false, messageKey: "error-XPL-405" },
   "XPL-505": { id: "XPL-505", name: "too_many_agent_explanation_writes", group: "XPL", class: "limit", severity: "error", retryable: true, description: "Too many calls that write explanations in the last minute; try again later (ADR 0292).", since: "2.0.0", deprecated: false, messageKey: "error-XPL-505" },
+  "TRC-101": { id: "TRC-101", name: "stack_trace_language_unknown", group: "TRC", class: "invalid_input", severity: "error", retryable: false, description: "The pasted text reads as no stack trace of a language CodeSkimr knows (ADR 0311). Nothing is stored; name the language to read it as that language.", since: "2.0.0", deprecated: false, messageKey: "error-TRC-101" },
+  "TRC-102": { id: "TRC-102", name: "stack_trace_without_frames", group: "TRC", class: "invalid_input", severity: "error", retryable: false, description: "The pasted text holds no frame in the language that was named (ADR 0311). Nothing is stored.", since: "2.0.0", deprecated: false, messageKey: "error-TRC-102" },
+  "TRC-501": { id: "TRC-501", name: "stack_trace_budget_exceeded", group: "TRC", class: "limit", severity: "error", retryable: true, description: "Mapping the frames of a stack trace to the code took longer than the time budget of a request (ADR 0311); the request ended without a partial answer. Try fewer frames.", since: "2.0.0", deprecated: false, messageKey: "error-TRC-501" },
 };

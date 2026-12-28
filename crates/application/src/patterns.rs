@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use codeskimr_codes::ErrorCode;
 
 use crate::compare::CompareSort;
-use crate::consts::{DECLARED_FIELD_LANGUAGES, MEMBER_KINDS, TYPE_KINDS};
+use crate::consts::{DECLARED_FIELD_LANGUAGES, KEPT_PROPERTY_LANGUAGES, MEMBER_KINDS, TYPE_KINDS};
 use crate::error::CodedError;
 use crate::language_input::language_of;
 use crate::pattern_structural::add_structural_bases;
@@ -115,11 +115,14 @@ impl Source<'_> {
         self.symbols.get(&symbol).map(|found| found.kind)
     }
 
-    /// Whether a type use at `symbol` is what an instance keeps: a field, or a parameter of a
-    /// constructor (a language without parameter symbols reports it at the constructor itself).
+    /// Whether a type use at `symbol` is what an instance keeps: a field, a parameter of a
+    /// constructor (a language without parameter symbols reports it at the constructor itself) or,
+    /// in the languages of `KEPT_PROPERTY_LANGUAGES`, a property (C# writes `State Current { get; set; }`
+    /// instead of a field).
     fn keeps(&self, symbol: SymbolId) -> bool {
         match self.kind_of(symbol) {
             Some(SymbolKind::Field | SymbolKind::Constructor) => true,
+            Some(SymbolKind::Property) => self.in_language(symbol, &KEPT_PROPERTY_LANGUAGES),
             Some(SymbolKind::Parameter) => {
                 self.symbols
                     .get(&symbol)
@@ -129,6 +132,14 @@ impl Source<'_> {
             }
             _ => false,
         }
+    }
+
+    /// Whether the file of `symbol` is written in one of `languages`.
+    fn in_language(&self, symbol: SymbolId, languages: &[&str]) -> bool {
+        self.symbols
+            .get(&symbol)
+            .and_then(|found| self.files.get(&found.file))
+            .is_some_and(|file| languages.contains(&file.language.as_str()))
     }
 
     /// Whether `symbol` is a method or function itself: a type use there is its return type.

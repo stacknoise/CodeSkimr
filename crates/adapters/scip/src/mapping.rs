@@ -30,6 +30,7 @@ use crate::symbol::{
 use crate::table::{SymbolTable, in_namespaces, name_matches};
 
 mod implicit;
+mod overload_defect;
 
 /// The parts of a snapshot the import reads.
 #[derive(Debug, Clone, Copy)]
@@ -302,6 +303,8 @@ struct Importer<'a> {
     /// The files that the index defines as modules (ADR 0061).
     roots: Roots<'a>,
     heads: HashSet<(FileId, Position, SymbolRef)>,
+    /// The first overloads of extension methods that the indexer wrote every use on (ADR 0312).
+    first_overloads: HashSet<SymbolRef>,
     locals: HashMap<SymbolRef, Rc<[SymbolId]>>,
     /// The project symbols that a symbol of the index names, once the steps before the placing are done.
     owned: HashSet<SymbolId>,
@@ -354,6 +357,7 @@ impl<'a> Importer<'a> {
                 .collect(),
             roots: Roots::new(library_root),
             heads: HashSet::new(),
+            first_overloads: HashSet::new(),
             locals: HashMap::new(),
             owned: HashSet::new(),
             frozen: HashMap::new(),
@@ -942,6 +946,10 @@ impl<'a> Importer<'a> {
             // The name in an import statement is not a use (issue #250), as at level 1.
             return self.count(Count::Ignored);
         }
+        if self.first_overloads.contains(&occurrence.symbol) {
+            // The indexer wrote the use of every overload on this one: level 1 stays (ADR 0312).
+            return self.count(Count::Ignored);
+        }
         let targets = match self.fate(file, occurrence.symbol) {
             Fate::Ignore => return self.count(Count::Ignored),
             Fate::Local => {
@@ -1405,6 +1413,8 @@ fn place_references(
     importer.stats.files_replaced = u64::try_from(covered_files.len()).unwrap_or(u64::MAX);
     importer.collect_definitions(covered);
     importer.collect_overload_heads(covered);
+    importer.first_overloads =
+        overload_defect::first_overloads_of_extensions(index, &importer.targets, snapshot.symbols);
     importer.link_impls();
     let level_one = LevelOne::new(snapshot.references, &covered_files);
     let fresh = importer.place_all(covered, &level_one, max_references)?;

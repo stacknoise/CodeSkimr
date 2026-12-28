@@ -16,6 +16,9 @@ pub(crate) struct MarkupName {
     pub name: String,
     /// The prefix in front of it.
     pub prefix: Option<String>,
+    /// The prefix of the name right in front of it, if that one has a prefix and is joined to this
+    /// one by a dot: a member of a type behind a prefix (`local:Panel.Spacing`).
+    pub member_of: Option<String>,
 }
 
 /// The names that `text` (the value token with its quotes) holds, in the order written. A value
@@ -39,19 +42,35 @@ pub(crate) fn prefixed_names_of(text: &str, rules: &ValueNames) -> Vec<MarkupNam
     let mut names = if form.scan {
         scanned_names(path, rules.prefix.as_deref())
     } else {
-        path.split(form.separator.as_str())
+        let mut names: Vec<MarkupName> = path
+            .split(form.separator.as_str())
             .map(str::trim)
             .filter_map(|segment| name_of(segment, rules.prefix.as_deref()))
-            .collect()
+            .collect();
+        join_members(&mut names);
+        names
     };
     if let (Some(suffix), Some(last)) = (form.suffix.as_deref(), names.last()) {
         let carried = MarkupName {
             name: format!("{}{suffix}", last.name),
             prefix: last.prefix.clone(),
+            member_of: None,
         };
         names.push(carried);
     }
     names
+}
+
+/// Tells the name right behind a prefixed name of a dotted path the prefix of that name
+/// (`local:Panel.Spacing`: `Spacing` is a member of the `Panel` of the namespace of `local`).
+fn join_members(names: &mut [MarkupName]) {
+    let mut before: Option<String> = None;
+    for found in names.iter_mut() {
+        if found.prefix.is_none() {
+            found.member_of = before.take();
+        }
+        before.clone_from(&found.prefix);
+    }
 }
 
 /// Whether the value is a path of a form that is `bound` to the class of the markup and holds
@@ -75,19 +94,29 @@ pub(crate) fn is_bound_path(text: &str, rules: &ValueNames) -> bool {
 struct Scan {
     word: String,
     waiting: Option<String>,
+    /// The prefix of the name that was just read, if a dot follows it.
+    carried: Option<String>,
     names: Vec<MarkupName>,
 }
 
 impl Scan {
     /// A character that ends the word: it is a prefix before the separator, else a name.
     fn end_word(&mut self, c: char, separator: Option<char>) {
+        let member_of = self.carried.take();
         if is_name(&self.word) {
             let word = std::mem::take(&mut self.word);
             if Some(c) == separator {
                 self.waiting = Some(word);
             } else {
                 let prefix = self.waiting.take();
-                self.names.push(MarkupName { name: word, prefix });
+                self.carried = prefix
+                    .clone()
+                    .filter(|_| c == codeskimr_domain::NAME_SEPARATOR);
+                self.names.push(MarkupName {
+                    name: word,
+                    prefix,
+                    member_of,
+                });
             }
         }
         self.word.clear();
@@ -125,6 +154,7 @@ fn name_of(segment: &str, prefix: Option<&str>) -> Option<MarkupName> {
     is_name(name).then(|| MarkupName {
         name: name.to_owned(),
         prefix: namespace.map(str::to_owned),
+        member_of: None,
     })
 }
 
@@ -363,6 +393,36 @@ mod tests {
                 pair("Total", Some("local")),
                 pair("TotalExtension", Some("local"))
             ]
+        );
+    }
+
+    #[test]
+    fn only_the_member_right_behind_a_prefixed_name_is_its_member() {
+        let members = |text: &str| -> Vec<(String, Option<String>)> {
+            prefixed_names_of(text, &rules())
+                .into_iter()
+                .map(|found| (found.name, found.member_of))
+                .collect()
+        };
+        let pair = |name: &str, of: Option<&str>| (name.to_owned(), of.map(str::to_owned));
+        // A path that is split at the dots, and a path that is scanned.
+        assert_eq!(
+            members("\"{x:Static local:Limits.Max}\""),
+            [pair("Limits", None), pair("Max", Some("local"))]
+        );
+        assert_eq!(
+            members("\"{x:Bind local:Helper.Format}\""),
+            [pair("Helper", None), pair("Format", Some("local"))]
+        );
+        // The member of a member, a name behind a comma and a cast are no members of the prefix.
+        assert_eq!(
+            members("\"{x:Static local:A.B.C}\""),
+            [pair("A", None), pair("B", Some("local")), pair("C", None)]
+        );
+        assert_eq!(members("\"{Binding local:X, Path=B}\""), [pair("B", None)]);
+        assert_eq!(
+            members("\"{x:Bind (local:Kind)Model.Title}\""),
+            [pair("Kind", None), pair("Model", None), pair("Title", None)]
         );
     }
 

@@ -112,23 +112,39 @@ impl<'a> Context<'a> {
     }
 
     /// For a name written behind a namespace (ADR 0306): the symbols declared directly in that
-    /// namespace, if there are any. The namespace tells the symbol apart from the bare name, so
+    /// namespace, if there are any, else the members of types declared directly in it. The namespace tells the symbol apart from the bare name, so
     /// one of them is no last resort any more. Where none is declared there, nothing is dropped:
     /// the namespace may be of a library or the symbol of a kind or place the names do not show.
     fn keep_in_namespace(occurrence: &PendingReference, found: &mut Found<'a>) {
         let Some(Receiver::Namespace(namespace)) = &occurrence.receiver else {
             return;
         };
-        let inside: Vec<&'a Symbol> = found
-            .symbols
-            .iter()
-            .copied()
-            .filter(|symbol| symbol.qualified_name.enclosing() == Some(namespace.as_str()))
-            .collect();
+        let direct =
+            |symbol: &&'a Symbol| symbol.qualified_name.enclosing() == Some(namespace.as_str());
+        let mut inside: Vec<&'a Symbol> = found.symbols.iter().copied().filter(direct).collect();
+        if inside.is_empty() {
+            inside = found
+                .symbols
+                .iter()
+                .copied()
+                .filter(|symbol| Self::member_of_type_in(symbol, namespace.as_str()))
+                .collect();
+        }
         if !inside.is_empty() {
             found.symbols = inside;
             found.global = false;
         }
+    }
+
+    /// Whether `symbol` is a member of a type that is declared directly in `namespace`
+    /// (`local:Panel.Spacing` names the property of the `Panel` of the namespace of `local`).
+    fn member_of_type_in(symbol: &Symbol, namespace: &str) -> bool {
+        symbol.parent.is_some()
+            && symbol
+                .qualified_name
+                .enclosing()
+                .and_then(|holder| holder.rsplit_once(codeskimr_domain::NAME_SEPARATOR))
+                .is_some_and(|(outer, _)| outer == namespace)
     }
 
     /// Takes out of `found` the symbol that the occurrence declares itself and, for a member of a

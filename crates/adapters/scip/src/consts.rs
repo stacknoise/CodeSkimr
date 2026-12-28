@@ -338,3 +338,10 @@ pub(crate) const ANONYMOUS_SCHEME_PREFIX: &str = "scip-typescript ";
 
 /// The one character besides letters and digits that is part of a name in a path.
 pub(crate) const NAME_CONNECTOR: char = '_';
+/// The end of the symbol of the first overload of a method: no disambiguator between the
+/// parentheses (`Name().`); the others read `Name(+1).`.
+pub(crate) const FIRST_OVERLOAD_END: &str = "().";
+/// Where the disambiguator of a method symbol starts.
+pub(crate) const DISAMBIGUATOR_START: char = '(';
+/// Fewest overloads that make a group in which the indexer can write every use on the first one.
+pub(crate) const MIN_OVERLOAD_GROUP: usize = 2;

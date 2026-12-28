@@ -29,7 +29,8 @@ use gix::bstr::ByteSlice;
 use crate::blame::is_bot;
 use crate::consts::{
     HISTORY_BATCH, MAX_AUTHOR_READ_CHARS, MAX_COMMIT_OBJECT_BYTES, MAX_COMMIT_PATHS,
-    MAX_HISTORY_COMMITS, MAX_HISTORY_MS, MAX_HISTORY_SUBJECT_READ_CHARS, MAX_TREE_OBJECT_BYTES,
+    MAX_HISTORY_COMMITS, MAX_HISTORY_MS, MAX_HISTORY_SUBJECT_READ_CHARS, MAX_TREE_COMPARE_MS,
+    MAX_TREE_OBJECT_BYTES,
 };
 use crate::history_diff::{DiffBudget, file_change};
 use crate::refs::{clean_cut, clean_text as clean, open, readable};
@@ -166,7 +167,8 @@ fn read_commit(repository: &Repository, id: ObjectId) -> Option<Step> {
     let files = if is_bot(&author_name, &author_email) {
         Vec::new()
     } else {
-        changed_files(repository, &commit).unwrap_or_default()
+        let deadline = Instant::now() + Duration::from_millis(MAX_TREE_COMPARE_MS);
+        changed_files(repository, &commit, deadline).unwrap_or_default()
     };
     let read = GitCommitRead {
         hash: CommitHash::new(id.to_hex().to_string()).ok()?,
@@ -195,9 +197,14 @@ fn tree_of(repository: &Repository, id: ObjectId) -> Option<gix::Tree<'_>> {
 /// The files `commit` changed against its first parent, with the lines as far as they can be
 /// known (`history_diff`). For a merge that is the change against the first parent, which is what
 /// the branch brought in. Empty for a commit that touches more than `MAX_COMMIT_PATHS` files (the
-/// comparison stops there, so a huge change costs no more than a small one) and for a commit whose
-/// trees may not be read.
-fn changed_files(repository: &Repository, commit: &gix::Commit<'_>) -> Option<Vec<GitFileChange>> {
+/// comparison stops there, so a huge change costs no more than a small one), for a commit whose
+/// comparison is still running when `deadline` has passed (checked at each change found) and for a
+/// commit whose trees may not be read.
+fn changed_files(
+    repository: &Repository,
+    commit: &gix::Commit<'_>,
+    deadline: Instant,
+) -> Option<Vec<GitFileChange>> {
     let first = commit.parent_ids().next();
     let after = tree_of(repository, commit.id)?;
     let before = match first {
@@ -210,19 +217,19 @@ fn changed_files(repository: &Repository, commit: &gix::Commit<'_>) -> Option<Ve
     platform.options(|options| {
         options.track_rewrites(None);
     });
-    platform
-        .for_each_to_obtain_tree(&after, |change| {
-            if changes.len() >= MAX_COMMIT_PATHS {
-                over = true;
-                return Ok(ControlFlow::Break(()));
-            }
-            changes.push(change.detach());
-            Ok(ControlFlow::Continue(()))
-        })
-        .ok()?;
+    let compared = platform.for_each_to_obtain_tree(&after, |change| {
+        if changes.len() >= MAX_COMMIT_PATHS || Instant::now() > deadline {
+            over = true;
+            return Ok(ControlFlow::Break(()));
+        }
+        changes.push(change.detach());
+        Ok(ControlFlow::Continue(()))
+    });
+    // A comparison that was stopped by a limit ends with an error of its own, which is no failure.
     if over {
         return Some(Vec::new());
     }
+    compared.ok()?;
     // The lines are compared only for a commit that is listed at all.
     let mut budget = DiffBudget::new();
     let mut files: Vec<GitFileChange> = changes
@@ -452,6 +459,19 @@ mod tests {
         git(dir.path(), &["add", "."]);
         git(dir.path(), &["commit", "-q", "-m", "all"]);
         assert_eq!(read_all(dir.path(), 0, WIDE).0[0].files.len(), 0);
+    }
+
+    #[test]
+    fn a_comparison_of_trees_past_its_time_lists_no_file() {
+        let dir = init();
+        commit_file(dir.path(), "a.txt", "one");
+        let repository = open(dir.path()).unwrap();
+        let commit = repository.head_commit().unwrap();
+        let past = Instant::now();
+        std::thread::sleep(Duration::from_millis(5));
+        assert_eq!(changed_files(&repository, &commit, past), Some(Vec::new()));
+        let ahead = Instant::now() + Duration::from_secs(60);
+        assert_eq!(changed_files(&repository, &commit, ahead).unwrap().len(), 1);
     }
 
     #[test]

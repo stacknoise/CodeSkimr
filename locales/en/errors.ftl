@@ -204,3 +204,6 @@ error-XPL-504 = The project already holds the most agent explanations it may kee
 error-XPL-405 = Agents may not write explanations: the setting of the project is off.
 error-XPL-505 = Too many calls that write explanations in the last minute. Please try again later.
 error-XPL-205 = This symbol is not in the newest scan or is of a kind that has no explanation.
+error-TRC-101 = The pasted text is no stack trace of a language CodeSkimr knows. Choose the language by hand or paste the lines that start with "at".
+error-TRC-102 = The text holds no frame in the chosen language. Check the language or paste the whole stack trace.
+error-TRC-501 = Mapping the stack trace took too long and was stopped. Try fewer frames.

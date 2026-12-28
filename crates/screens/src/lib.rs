@@ -51,6 +51,7 @@ pub mod git_history_ticket_symbols;
 pub mod git_history_tickets;
 mod git_knowledge_job;
 pub mod graph_bands;
+pub mod graph_possible_cycles;
 pub mod groups;
 pub mod hotspots;
 pub mod instructions_decided;
@@ -90,9 +91,10 @@ pub use descriptor::diff_descriptor;
 pub use register::{
     register_agent_setup, register_architecture, register_browse, register_change_coupling,
     register_drift, register_editor_queries, register_editors, register_explain_agents,
-    register_git_blame, register_git_import, register_git_knowledge, register_groups,
-    register_hotspots, register_instructions_decided, register_instructions_inherited,
-    register_instructions_waiting, register_mcp_answer, register_mcp_settings, register_mcp_tools,
-    register_mcp_usage, register_pages, register_project_login, register_repo_file,
-    register_rules_possible, register_symbol_path, register_test_reach,
+    register_git_blame, register_git_import, register_git_knowledge,
+    register_graph_possible_cycles, register_groups, register_hotspots,
+    register_instructions_decided, register_instructions_inherited, register_instructions_waiting,
+    register_mcp_answer, register_mcp_settings, register_mcp_tools, register_mcp_usage,
+    register_pages, register_project_login, register_repo_file, register_rules_possible,
+    register_symbol_path, register_test_reach,
 };

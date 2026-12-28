@@ -11,6 +11,8 @@ mod created;
 #[cfg(test)]
 mod decode;
 #[cfg(test)]
+mod extension_overloads;
+#[cfg(test)]
 mod fuzz;
 #[cfg(test)]
 mod gaps;
