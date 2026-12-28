@@ -62,6 +62,7 @@ mod stack_trace;
 mod stack_trace_csharp;
 mod stack_trace_frame;
 mod stack_trace_java;
+mod stack_trace_map;
 mod standing_in;
 mod statistics;
 mod symbol;
@@ -189,6 +190,7 @@ pub use stack_trace::{
     detect_language,
 };
 pub use stack_trace_frame::{Frame, FrameKind, StackLanguage};
+pub use stack_trace_map::{FrameStatus, MappedFrame, MappedSymbol, MappedTrace, MatchBasis};
 pub use standing_in::mark_standing_in;
 pub use statistics::{
     Assessment, KindGroup, Measures, Ranked, Ranking, RankingQuery, SymbolFacts, UnusedReason,

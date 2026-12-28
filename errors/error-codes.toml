@@ -101,6 +101,10 @@ crate = "codeskimr"
 title = "Reviews of a change (ADR 0291)"
 crate = "codeskimr_application, codeskimr_storage"
 
+[groups.TRC]
+title = "Stack traces mapped to the code (ADR 0311)"
+crate = "codeskimr_application"
+
 [groups.EDT]
 title = "Editor extension: keys and pairing (ADR 0261)"
 crate = "codeskimr_server, codeskimr_storage"
@@ -1718,4 +1722,28 @@ name = "too_many_agent_explanation_writes"
 severity = "error"
 retryable = true
 description = "Too many calls that write explanations in the last minute; try again later (ADR 0292)."
+since = "2.0.0"
+
+[[codes]]
+id = "TRC-101"
+name = "stack_trace_language_unknown"
+severity = "error"
+retryable = false
+description = "The pasted text reads as no stack trace of a language CodeSkimr knows (ADR 0311). Nothing is stored; name the language to read it as that language."
+since = "2.0.0"
+
+[[codes]]
+id = "TRC-102"
+name = "stack_trace_without_frames"
+severity = "error"
+retryable = false
+description = "The pasted text holds no frame in the language that was named (ADR 0311). Nothing is stored."
+since = "2.0.0"
+
+[[codes]]
+id = "TRC-501"
+name = "stack_trace_budget_exceeded"
+severity = "error"
+retryable = true
+description = "Mapping the frames of a stack trace to the code took longer than the time budget of a request (ADR 0311); the request ended without a partial answer. Try fewer frames."
 since = "2.0.0"

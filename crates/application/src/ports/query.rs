@@ -303,6 +303,40 @@ pub trait CodeIndex: Send + Sync {
         Ok(Vec::new())
     }
 
+    /// Every symbol of the snapshot with exactly this qualified name and the path of its file, in
+    /// the order of the ids, at most `limit`. The default knows none.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    // codeskimr: allow CHK-102 the default that knows nothing, as the methods around it
+    fn symbols_named(
+        &self,
+        snapshot: SnapshotId,
+        name: &QualifiedName,
+        limit: u32,
+    ) -> Result<Vec<(Symbol, RelativePath)>, CodedError> {
+        let _ = (snapshot, name, limit);
+        Ok(Vec::new())
+    }
+
+    /// The paths of the files of the snapshot whose path ends with `tail`, compared as text (never
+    /// as a pattern), in path order, at most `limit`; `ignore_case` compares in lower case. The
+    /// default knows none.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    // codeskimr: allow CHK-102 the default that knows nothing, as the methods around it
+    fn files_ending_with(
+        &self,
+        snapshot: SnapshotId,
+        tail: &str,
+        ignore_case: bool,
+        limit: u32,
+    ) -> Result<Vec<RelativePath>, CodedError> {
+        let _ = (snapshot, tail, ignore_case, limit);
+        Ok(Vec::new())
+    }
+
     /// The dependency map of a snapshot, aggregated per pair of layers.
     ///
     /// # Errors
