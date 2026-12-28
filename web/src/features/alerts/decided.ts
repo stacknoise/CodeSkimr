@@ -1,6 +1,13 @@
 import { createSignal } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
-import { DECIDED_COMMAND, DECISION, MS_PER_SECOND, type Decision } from "./consts";
+import { writeSetting } from "../../shared/settings/storage";
+import {
+  DECIDED_COMMAND,
+  DECIDED_OLD_STORAGE_KEY,
+  DECISION,
+  MS_PER_SECOND,
+  type Decision,
+} from "./consts";
 import { shownTitle } from "./title";
 
 /** One decision of a person on an instruction that an agent proposed. Only the title is kept, as
@@ -21,6 +28,9 @@ type Store = Record<string, Decided[]>;
 const RESULTS: readonly string[] = Object.values(DECISION);
 
 const [store, setStore] = createSignal<Store>({});
+
+// Earlier versions kept the list in this browser; the server keeps it now, so the old copy goes.
+writeSetting(DECIDED_OLD_STORAGE_KEY, null);
 
 /** Whether an entry of the answer is a decision of this shape: the answer is data, so each entry
  * is checked. */

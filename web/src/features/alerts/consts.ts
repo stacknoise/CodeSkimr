@@ -119,6 +119,8 @@ export const CLIP_MARK = "…";
 
 /** The command that lists the decisions on instructions the server kept, and the two results. */
 export const DECIDED_COMMAND = "instructions.decided";
+/** Where earlier versions kept the decisions in the browser; removed at the start. */
+export const DECIDED_OLD_STORAGE_KEY = "codeskimr.decided-instructions";
 export const DECISION = { approved: "approved", rejected: "rejected" } as const;
 export type Decision = (typeof DECISION)[keyof typeof DECISION];
 
