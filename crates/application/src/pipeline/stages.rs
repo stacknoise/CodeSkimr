@@ -32,11 +32,12 @@ use crate::conventions::data_sink::CheckDataBatch;
 use crate::error::CodedError;
 use crate::ids::IdSequence;
 use crate::ports::{
-    AnalyzeRequest, Clock, Confirmation, CrateRoot, DiscoveredFile, FetchedSource, FileAnalyzer,
-    FileDiscovery, FileFacts, LeftOut, MetricsCalculator, PathsReport, PendingReference,
-    PreviousState, ProjectGroups, ProjectRepository, Reach, ReferenceResolver, ScanWarning,
-    SkippedFile, SnapshotData, SnapshotStore, SourceHold, SourceProvider, StartingFolders,
-    StoredNames, SubPlacement, SymbolFingerprints, SymbolHash, WarningDetail, WorkspaceCrate,
+    AnalyzeRequest, BaseScan, Clock, Confirmation, CrateRoot, DiscoveredFile, FetchedSource,
+    FileAnalyzer, FileDiscovery, FileFacts, LeftOut, MetricsCalculator, PathsReport,
+    PendingReference, PreviousState, ProjectGroups, ProjectRepository, Reach, ReferenceResolver,
+    ScanWarning, SkippedFile, SnapshotData, SnapshotStore, SourceHold, SourceProvider,
+    StartingFolders, StoredNames, SubPlacement, SymbolFingerprints, SymbolHash, WarningDetail,
+    WorkspaceCrate,
 };
 use crate::resolve::is_example_path;
 use crate::selection::Selection;
@@ -52,6 +53,8 @@ pub struct ScanRequest {
     pub mode: ScanMode,
     /// The paths an incremental scan looks at; empty means all.
     pub paths: Selection,
+    /// The base of a comparison to scan in a work folder instead of the source (ADR 0305).
+    pub base: Option<BaseScan>,
 }
 
 /// A scan whose source is available locally; carried through all later stages.
@@ -104,6 +107,8 @@ pub struct ScanRun {
     /// stage puts in those of the previous snapshot that a scan of some paths does not look at,
     /// the analyze stage adds its own.
     pub skipped: Vec<SkippedFile>,
+    /// The base of a comparison this scan stores apart from the history (ADR 0305).
+    pub base: Option<BaseScan>,
 }
 
 /// Output of the discover stage.
@@ -259,7 +264,15 @@ impl Stage for FetchStage {
     }
 
     fn run(&self, input: ScanRequest, ctx: &StageContext<'_>) -> Result<ScanRun, Interruption> {
-        let fetched = self.fetch(&input.project, ctx.cancel_token())?;
+        let fetched = match &input.base {
+            Some(base) => FetchedSource {
+                root: base.root.clone(),
+                commit: Some(base.commit.clone()),
+                refs: base.refs.clone(),
+                hold: SourceHold::default(),
+            },
+            None => self.fetch(&input.project, ctx.cancel_token())?,
+        };
         Ok(ScanRun {
             project: input.project,
             mode: input.mode,
@@ -279,6 +292,7 @@ impl Stage for FetchStage {
             confirms: None,
             naming_changed: false,
             skipped: Vec::new(),
+            base: input.base,
         })
         .inspect(|_| ctx.progress(1, 1))
     }
@@ -1583,6 +1597,7 @@ impl Stage for PersistStage {
             ambiguous_places: Some(ambiguous),
             left_out: paths.left_out.clone(),
             skipped: input.run.skipped,
+            base_kept: input.run.base.as_ref().map(|base| base.kept),
         };
         let stored = self.write(data, (&input.crate_roots, &input.run.refs), ctx)?;
         log_warnings(&warnings);

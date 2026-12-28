@@ -60,6 +60,20 @@ pub struct FetchedSource {
     pub hold: SourceHold,
 }
 
+/// The base of a comparison that is scanned in a work folder (ADR 0305). The folder holds the tree
+/// of `commit` and nothing else; the scan stores a snapshot that is kept apart from the history.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BaseScan {
+    /// The work folder with the tree of the commit.
+    pub root: FolderPath,
+    /// The commit whose tree it is.
+    pub commit: CommitHash,
+    /// The tag or the branch that was asked for.
+    pub refs: ScanRefs,
+    /// How many base snapshots the project keeps (`compare.base_snapshots_kept`).
+    pub kept: u32,
+}
+
 /// A file found below the root.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DiscoveredFile {

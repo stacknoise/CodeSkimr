@@ -222,6 +222,8 @@ pub const PREVIOUS_SNAPSHOT: &str =
     "SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND base_only = 0 AND id <> ?2";
 /// Deletes one snapshot row, after its content is gone: snapshot id.
 pub const SNAPSHOT_PRUNE: &str = "DELETE FROM snapshots WHERE id = ?1";
+/// Marks a snapshot as the base of a comparison, apart from the history (ADR 0305): snapshot id.
+pub const SNAPSHOT_BASE_MARK: &str = "UPDATE snapshots SET base_only = 1 WHERE id = ?1";
 /// Hides the base snapshots of a project beyond its newest ones (ADR 0305): project id, number to
 /// keep.
 pub const BASE_SNAPSHOTS_EXPIRE: &str = "UPDATE snapshots SET expired = 1 \

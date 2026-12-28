@@ -199,24 +199,24 @@ pub(crate) fn write_snapshot(
     }
     conn.pragma_update(None, PRAGMA_DEFER_FOREIGN_KEYS, PRAGMA_ON)?;
     let _cache = LoadCache::raise(conn, data.references.len())?;
-    timed(PersistStep::Header, clock, || insert_header(conn, header))?;
+    timed(PersistStep::Header, clock, || {
+        insert_header(conn, header)?;
+        mark_base(conn, header.id, data.base_kept)
+    })?;
     timed(PersistStep::Facts, clock, || {
         insert_facts(conn, data, clock)
     })?;
     timed(PersistStep::Details, clock, || insert_details(conn, data))?;
-    crate::name_carry_over::carry_over(
-        conn,
-        project,
-        column_int(header.id.get())?,
-        &data.naming_rules,
-    )?;
+    carry_names(conn, data)?;
     timed(PersistStep::Integrity, clock, || {
         integrity::check(conn, data)
     })?;
     let stats = timed(PersistStep::ReadModels, clock, || {
         finish_read_models(conn, data)
     })?;
-    timed(PersistStep::Prune, clock, || expire(conn, project, keep))?;
+    timed(PersistStep::Prune, clock, || {
+        prune(conn, project, (data.base_kept, keep))
+    })?;
     record_scan(conn, data)?;
     crate::scan_log::record_written(conn, data, &clock.times())?;
     crate::trend::record_written(conn, header.id)?;
@@ -418,6 +418,43 @@ fn insert_header(conn: &Connection, snapshot: &Snapshot) -> StorageResult<()> {
             i64::from(snapshot.stats.references),
         ],
     )?;
+    Ok(())
+}
+
+/// Takes the names of the history over, except for a base scan, whose names come from its own tree
+/// (ADR 0305).
+fn carry_names(conn: &Connection, data: &SnapshotData) -> StorageResult<()> {
+    if data.base_kept.is_some() {
+        return Ok(());
+    }
+    crate::name_carry_over::carry_over(
+        conn,
+        column_int(data.snapshot.project.get())?,
+        column_int(data.snapshot.id.get())?,
+        &data.naming_rules,
+    )
+}
+
+/// Hides the snapshots beyond the retention: the base ones for a base scan, the history otherwise.
+fn prune(
+    conn: &Connection,
+    project: i64,
+    (base_kept, keep): (Option<u32>, u32),
+) -> StorageResult<()> {
+    match base_kept {
+        Some(kept) => expire_base(conn, project, kept),
+        None => expire(conn, project, keep),
+    }
+}
+
+/// Marks the snapshot as the base of a comparison, if it is one (ADR 0305).
+fn mark_base(conn: &Connection, snapshot: SnapshotId, kept: Option<u32>) -> StorageResult<()> {
+    if kept.is_some() {
+        conn.execute(
+            sql::SNAPSHOT_BASE_MARK,
+            params![column_int(snapshot.get())?],
+        )?;
+    }
     Ok(())
 }
 

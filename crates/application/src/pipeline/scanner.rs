@@ -268,6 +268,7 @@ impl Scanner {
                 project,
                 mode,
                 paths: job.paths().clone(),
+                base: job.base().cloned(),
             },
             &ctx,
         );
@@ -368,7 +369,11 @@ impl Scanner {
         let loading = self.analyzer.pack_load_time_since(loading_before);
         self.created(&persisted.snapshot, (loading, persisted.unchanged));
         self.mark_origin(persisted.snapshot.id, job.origin());
-        self.check_alerts(&persisted.snapshot, trigger);
+        // A base scan is an old state of the project: no alert, no point of a trend (ADR 0305).
+        let history = job.base().is_none();
+        if history {
+            self.check_alerts(&persisted.snapshot, trigger);
+        }
         let (snapshot, level2) = self.second_pass(
             principal,
             persisted.clone(),
@@ -377,7 +382,9 @@ impl Scanner {
         if snapshot != persisted.snapshot {
             self.created(&snapshot, (loading, false));
         }
-        self.record_trend(&snapshot, persisted.unchanged, job.token());
+        if history {
+            self.record_trend(&snapshot, persisted.unchanged, job.token());
+        }
         let mut warnings = persisted.warnings;
         if level2.is_some() {
             self.recount_ambiguous(&snapshot, &mut warnings);

@@ -63,6 +63,7 @@ fn scan() -> SnapshotData {
         references: Vec::new(),
         symbols: Vec::new(),
         files: Vec::new(),
+        base_kept: None,
     }
 }
 

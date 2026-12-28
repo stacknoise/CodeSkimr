@@ -164,7 +164,7 @@ pub use scope::{FolderLister, ListedFile, ScopeStore};
 pub use signature_languages::{FixedSignatureLanguages, SignatureLanguages, SignatureRules};
 pub use similarity::{PlacedFingerprints, SimilarHit, SimilarQuery, SimilarityIndex};
 pub use source::{
-    DiscoveredFile, Excerpt, FetchedSource, FileDiscovery, SourceAtCommit, SourceHold,
+    BaseScan, DiscoveredFile, Excerpt, FetchedSource, FileDiscovery, SourceAtCommit, SourceHold,
     SourceProvider, SourceRoot, SourceRoots, SourceText, SubPlacement,
 };
 pub use states::{SameName, SymbolState, SymbolStates};

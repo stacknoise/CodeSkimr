@@ -26,14 +26,14 @@ use codeskimr_application::pipeline::{
     Job, JobResult, Level2Run, Queued, ReportStep, Scanner, ScannerPorts,
 };
 use codeskimr_application::ports::{
-    AnalyzeRequest, Clock, Confirmation, Confirmed, ConsentStore, DiscoveredFile, Excerpt,
-    FetchedSource, FileAnalyzer, FileDiscovery, FileFacts, ImportRequest, Imported, IndexArtifact,
-    IndexJob, IndexRunner, IndexerSpec, IndexerStatus, LeftOut, Level2Replacement, MemoryGauge,
-    MemoryLimit, MetricsCalculator, PathsReport, PendingReference, PreviousIndex, PreviousState,
-    ProjectRepository, ProjectScanner, Reach, Receiver, ReferenceImporter, ReferenceResolver,
-    ReportWrite, Resolution, ScanReport, ScanReportStore, ScanWarning, SkippedFile, SnapshotData,
-    SnapshotStore, SourceHold, SourceProvider, SourceText, StartingFolders, StoredNames,
-    StoredReferences, SymbolFingerprints, ToolSpec, ToolVersion,
+    AnalyzeRequest, BaseScan, Clock, Confirmation, Confirmed, ConsentStore, DiscoveredFile,
+    Excerpt, FetchedSource, FileAnalyzer, FileDiscovery, FileFacts, ImportRequest, Imported,
+    IndexArtifact, IndexJob, IndexRunner, IndexerSpec, IndexerStatus, LeftOut, Level2Replacement,
+    MemoryGauge, MemoryLimit, MetricsCalculator, PathsReport, PendingReference, PreviousIndex,
+    PreviousState, ProjectRepository, ProjectScanner, Reach, Receiver, ReferenceImporter,
+    ReferenceResolver, ReportWrite, Resolution, ScanReport, ScanReportStore, ScanWarning,
+    SkippedFile, SnapshotData, SnapshotStore, SourceHold, SourceProvider, SourceText,
+    StartingFolders, StoredNames, StoredReferences, SymbolFingerprints, ToolSpec, ToolVersion,
 };
 use codeskimr_application::stage::StageKind;
 use codeskimr_codes::{Coded, ErrorCode};
@@ -759,6 +759,41 @@ fn full_scan_runs_all_stages_and_persists_once() {
     assert_eq!(world.persisted_count(), 1);
     assert_eq!(stages_seen(&events), StageKind::ALL);
     assert!(matches!(events.last(), Some(Event::SnapshotCreated(_))));
+}
+
+#[test]
+fn a_base_scan_reads_the_work_folder_and_is_stored_apart_from_the_history() -> Result<(), CodedError>
+{
+    let world = Arc::new(World::default());
+    let base = BaseScan {
+        root: model(FolderPath::new("/base-work/one"))?,
+        commit: model(CommitHash::new("def"))?,
+        refs: ScanRefs::default(),
+        kept: 3,
+    };
+    let job = Job::new(ProjectId::new(7), ScanMode::Incremental).as_base_scan(base);
+    let bus = EventBus::new();
+    let result = scanner(&world, &bus).run(&Principal::local_owner(), job);
+    let JobResult::Finished(finished) = result else {
+        panic!("the base scan did not finish");
+    };
+    assert_eq!(finished.root().as_str(), "/base-work/one");
+    let stored = world.last_persisted()?;
+    assert_eq!(stored.base_kept, Some(3));
+    assert_eq!(stored.snapshot.mode, ScanMode::Full);
+    assert_eq!(
+        stored.snapshot.commit.map(|c| c.to_string()),
+        Some("def".to_owned())
+    );
+    Ok(())
+}
+
+#[test]
+fn a_scan_that_is_no_base_scan_is_stored_in_the_history() -> Result<(), CodedError> {
+    let world = Arc::new(World::default());
+    let (_, _) = run(&world, ScanMode::Full);
+    assert_eq!(world.last_persisted()?.base_kept, None);
+    Ok(())
 }
 
 #[test]
