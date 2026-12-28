@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 55,
+      "loc": 69,
       "operands": null,
       "operators": null,
       "symbol": "impls"
@@ -157,10 +157,63 @@
         1,
         1
       ],
-      "symbol": "impls::fmt"
+      "symbol": "impls::Early::fmt"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "impls::Early::fmt"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "impls::Visit"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "impls::Visit::visit_any"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "impls::Holder::visit_any"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "impls::visit_any"
     }
   ],
-  "loc": 55,
+  "loc": 69,
   "references": [
     {
       "at": "2:9",
@@ -303,32 +356,102 @@
       "target": "Local"
     },
     {
-      "at": "69:10",
-      "from": "impls",
+      "at": "70:10",
+      "from": "impls::Early",
       "kind": "implement",
       "receiver": null,
       "target": "Display"
     },
     {
-      "at": "69:23",
-      "from": "impls",
+      "at": "70:22",
+      "from": "impls::Early",
       "kind": "type_use",
       "receiver": null,
       "target": "Early"
     },
     {
-      "at": "70:7",
-      "from": "impls::fmt",
+      "at": "71:7",
+      "from": "impls::Early::fmt",
       "kind": "override",
       "receiver": null,
       "target": "fmt"
     },
     {
-      "at": "70:54",
-      "from": "impls::fmt",
+      "at": "71:54",
+      "from": "impls::Early::fmt",
       "kind": "type_use",
       "receiver": null,
       "target": "Result"
+    },
+    {
+      "at": "76:10",
+      "from": "impls::Early",
+      "kind": "implement",
+      "receiver": null,
+      "target": "Display"
+    },
+    {
+      "at": "76:23",
+      "from": "impls::Early",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Early"
+    },
+    {
+      "at": "77:7",
+      "from": "impls::Early::fmt",
+      "kind": "override",
+      "receiver": null,
+      "target": "fmt"
+    },
+    {
+      "at": "77:54",
+      "from": "impls::Early::fmt",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Result"
+    },
+    {
+      "at": "86:12",
+      "from": "impls::Holder",
+      "kind": "implement",
+      "receiver": null,
+      "target": "Visit"
+    },
+    {
+      "at": "86:30",
+      "from": "impls::Holder",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Holder"
+    },
+    {
+      "at": "86:37",
+      "from": "impls::Holder",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "87:7",
+      "from": "impls::Holder::visit_any",
+      "kind": "override",
+      "receiver": null,
+      "target": "visit_any"
+    },
+    {
+      "at": "92:5",
+      "from": "impls",
+      "kind": "implement",
+      "receiver": null,
+      "target": "Visit"
+    },
+    {
+      "at": "93:7",
+      "from": "impls::visit_any",
+      "kind": "override",
+      "receiver": null,
+      "target": "visit_any"
     }
   ],
   "symbols": [
@@ -338,7 +461,7 @@
       "name": "impls",
       "parent": null,
       "signature": null,
-      "span": "0:0-74:0",
+      "span": "0:0-95:0",
       "static": false,
       "visibility": null
     },
@@ -506,10 +629,60 @@
     {
       "doc": null,
       "kind": "method",
-      "name": "impls::fmt",
-      "parent": "impls",
+      "name": "impls::Early::fmt",
+      "parent": "impls::Early",
       "signature": "fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result",
-      "span": "70:4-72:5",
+      "span": "71:4-73:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "impls::Early::fmt",
+      "parent": "impls::Early",
+      "signature": "fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result",
+      "span": "77:4-79:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "trait",
+      "name": "impls::Visit",
+      "parent": "impls",
+      "signature": null,
+      "span": "82:0-84:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "impls::Visit::visit_any",
+      "parent": "impls::Visit",
+      "signature": "fn visit_any(self);",
+      "span": "83:4-83:23",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "impls::Holder::visit_any",
+      "parent": "impls::Holder",
+      "signature": "fn visit_any(self)",
+      "span": "87:4-87:25",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "impls::visit_any",
+      "parent": "impls",
+      "signature": "fn visit_any(self)",
+      "span": "93:4-93:25",
       "static": false,
       "visibility": "public"
     }

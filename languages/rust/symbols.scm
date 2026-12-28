@@ -68,7 +68,11 @@
 (trait_item body: (declaration_list [(function_item name: (identifier) @name ) @symbol.method (function_signature_item name: (identifier) @name ) @symbol.method]))
 (trait_item body: (declaration_list [(function_item name: (identifier) @name parameters: [(parameters . (parameter)) (parameters . "(" . ")")] @static) @symbol.method (function_signature_item name: (identifier) @name parameters: [(parameters . (parameter)) (parameters . "(" . ")")] @static) @symbol.method]))
 
-; The type an `impl` block belongs to: `impl Foo`, `impl Trait for Foo` and `impl<T> Foo<T>`. Other
-; heads (`impl Trait for &Foo`, `impl Foo<T> for [T]`, a path such as `a::Foo`) have no container;
-; their members stay with the enclosing module.
-(impl_item type: [(type_identifier) @name (generic_type type: (type_identifier) @name)]) @container
+; The type an `impl` block belongs to: `impl Foo`, `impl Trait for Foo`, `impl<T> Foo<T>` and the
+; same behind a reference (`impl Trait for &'a mut Foo<T>`, ADR 0310). Other heads
+; (`impl Foo<T> for [T]`, a path such as `a::Foo`) have no container; their members stay with the
+; enclosing module.
+(impl_item type: [(type_identifier) @name
+                  (generic_type type: (type_identifier) @name)
+                  (reference_type type: [(type_identifier) @name
+                                         (generic_type type: (type_identifier) @name)])]) @container
