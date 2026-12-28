@@ -933,3 +933,8 @@ pub const VERSION_PRE_RELEASE_SPLIT: char = '.';
 /// How many reviews keep their levels in the cache of `review.levels`; the cache starts again when
 /// more are asked for.
 pub const LEVELS_CACHE_MAX_REVIEWS: usize = 32;
+
+/// The word of a decision of a person that approved a proposal for an instruction.
+pub const DECISION_APPROVED: &str = "approved";
+/// The word of a decision of a person that rejected a proposal for an instruction.
+pub const DECISION_REJECTED: &str = "rejected";

@@ -1,14 +1,14 @@
 import { createSignal } from "solid-js";
-import { readSetting, writeSetting } from "../../shared/settings/storage";
-import { EMPTY_STORE } from "./consts";
-import { shownTitle } from "./title";
+import { runCommand } from "../../shared/api/commands";
+import { writeSetting } from "../../shared/settings/storage";
 import {
+  DECIDED_COMMAND,
+  DECIDED_OLD_STORAGE_KEY,
   DECISION,
-  DECIDED_KEEP,
   MS_PER_SECOND,
-  DECIDED_STORAGE_KEY,
   type Decision,
 } from "./consts";
+import { shownTitle } from "./title";
 
 /** One decision of a person on an instruction that an agent proposed. Only the title is kept, as
  * the agent wrote it (shown as plain text), never the text of the proposal. */
@@ -19,14 +19,23 @@ export interface Decided {
   at: number;
 }
 
+interface DecidedAnswer {
+  decisions: { title: string; result: string; at: number }[];
+}
+
 type Store = Record<string, Decided[]>;
 
 const RESULTS: readonly string[] = Object.values(DECISION);
 
-/** Whether a value read from the browser is a decision of this shape; the storage may hold
- * anything, so each entry is checked. */
-function isDecided(value: unknown): value is Decided {
-  const entry = value as Partial<Decided> | null;
+const [store, setStore] = createSignal<Store>({});
+
+// Earlier versions kept the list in this browser; the server keeps it now, so the old copy goes.
+writeSetting(DECIDED_OLD_STORAGE_KEY, null);
+
+/** Whether an entry of the answer is a decision of this shape: the answer is data, so each entry
+ * is checked. */
+function isDecided(value: unknown): value is DecidedAnswer["decisions"][number] {
+  const entry = value as Partial<DecidedAnswer["decisions"][number]> | null;
   return (
     typeof entry === "object" &&
     entry !== null &&
@@ -38,50 +47,29 @@ function isDecided(value: unknown): value is Decided {
   );
 }
 
-/** The entries of a stored value that are decisions, as many as are kept for one project. */
-function validEntries(list: unknown): Decided[] {
-  return (Array.isArray(list) ? list : []).filter(isDecided).slice(0, DECIDED_KEEP);
-}
-
-function read(): Store {
-  try {
-    const value: unknown = JSON.parse(readSetting(DECIDED_STORAGE_KEY) ?? EMPTY_STORE);
-    if (typeof value !== "object" || value === null || Array.isArray(value)) {
-      return {};
-    }
-    return Object.fromEntries(
-      Object.entries(value).map(([project, list]) => [project, validEntries(list)]),
-    );
-  } catch {
-    return {};
-  }
-}
-
-const [store, setStore] = createSignal<Store>(read());
-
-/** The decisions on instructions of a project, the newest first. They are kept in this browser:
- * the server does not record who rejected what. */
+/** The decisions on instructions of a project, the newest first, as the server kept them: every
+ * browser and the console see the same list. */
 export function decidedInstructions(project: number | null): readonly Decided[] {
   return project === null ? [] : (store()[String(project)] ?? []);
 }
 
-/** Notes a decision. The newest are kept, `DECIDED_KEEP` for each project. */
-export function recordDecision(project: number, title: string, result: Decision): void {
-  const key = String(project);
-  const now = Math.floor(Date.now() / MS_PER_SECOND);
-  const next: Store = {
-    ...store(),
-    [key]: [{ title: shownTitle(title), result, at: now }, ...(store()[key] ?? [])].slice(
-      0,
-      DECIDED_KEEP,
-    ),
-  };
-  setStore(next);
-  writeSetting(DECIDED_STORAGE_KEY, JSON.stringify(next));
+/** Reads the decisions of a project from the server. A failed read keeps the last list. */
+export async function loadDecided(project: number): Promise<void> {
+  try {
+    const answer = await runCommand<DecidedAnswer>(DECIDED_COMMAND, { project });
+    const list = Array.isArray(answer?.decisions) ? answer.decisions : [];
+    const entries = list.filter(isDecided).map((entry) => ({
+      title: shownTitle(entry.title),
+      result: entry.result as Decision,
+      at: Math.floor(entry.at / MS_PER_SECOND),
+    }));
+    setStore({ ...store(), [String(project)]: entries });
+  } catch {
+    // The last list stays: the next read corrects it.
+  }
 }
 
-/** Forgets every note; for tests. */
+/** Forgets every entry; for tests. */
 export function resetDecided(): void {
   setStore({});
-  writeSetting(DECIDED_STORAGE_KEY, null);
 }

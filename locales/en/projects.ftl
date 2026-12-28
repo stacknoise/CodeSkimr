@@ -460,6 +460,7 @@ projects-db-about-review = Reviews of a change that a person makes: a name, the 
 projects-db-about-review-item = What a person did with each symbol or file of a review: open, checked or later, with the state they saw, to find out what changed again.
 projects-db-about-instruction = Instructions for agents and people about the project (ADR 0153): title, text, scope, who wrote it and whether a person approved it. They belong to the project, not to a scan.
 projects-db-about-instruction-proposal = Changes that agents propose to an instruction that has approved text; a proposal never replaces that text until a person approves it.
+projects-db-about-instruction-decision = The latest decisions on instructions: only the title, the result (approved or rejected) and the time, never the text and no name.
 projects-db-about-identity = The identity of this installation, to tell its project files from foreign ones.
 projects-db-about-layer-graph = The edges between the layers of the project and whether one breaks a rule.
 projects-db-about-layer-namespaces = Which namespaces belong to which layer.
