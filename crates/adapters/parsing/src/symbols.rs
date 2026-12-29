@@ -248,6 +248,8 @@ impl<'t> Parts<'t> {
             | Capture::LastName
             | Capture::Attribute
             | Capture::Module
+            | Capture::Binding
+            | Capture::OfModule
             | Capture::Arguments
             | Capture::Spread
             | Capture::Helper => {}

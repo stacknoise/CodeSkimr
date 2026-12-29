@@ -1,5 +1,6 @@
 //! The resolution steps of blueprint 9.2 for one pending name.
 
+use std::borrow::Cow;
 use std::collections::HashSet;
 use std::sync::PoisonError;
 
@@ -79,8 +80,10 @@ impl<'a> Context<'a> {
         }
         let receiver = self.receiver_types(occurrence);
         let groups = candidates(occurrence.kind);
+        let in_module = matches!(occurrence.receiver, Some(Receiver::Namespace(_)));
         for (index, kinds) in groups.iter().enumerate() {
-            let mut found = self.search(occurrence, receiver.as_deref(), kinds);
+            let kinds = reachable_kinds(kinds, in_module);
+            let mut found = self.search(occurrence, receiver.as_deref(), &kinds);
             let before = found.symbols.len();
             self.drop_unmeant(occurrence, &mut found);
             Self::keep_in_namespace(occurrence, &mut found);
@@ -972,4 +975,20 @@ fn encloses(outer: &str, inner: &str) -> bool {
             .next()
             .is_none_or(|next| !(next.is_alphanumeric() || next == NAME_JOINER))
     })
+}
+
+/// The kinds of a group that the occurrence can reach: the class of a CSS module only through its
+/// module (`styles.card`, `composes … from`), never by its bare name, which every script of the
+/// project could write for something else (ADR 0313).
+fn reachable_kinds(kinds: &[SymbolKind], in_module: bool) -> Cow<'_, [SymbolKind]> {
+    if in_module || !kinds.contains(&SymbolKind::CssClass) {
+        return Cow::Borrowed(kinds);
+    }
+    Cow::Owned(
+        kinds
+            .iter()
+            .copied()
+            .filter(|kind| *kind != SymbolKind::CssClass)
+            .collect(),
+    )
 }
