@@ -7,7 +7,7 @@ import { useLayer } from "../../shared/keys/layers";
 import { useDialogFocus } from "../../shared/ui/dialogFocus";
 import { Modal } from "../../shared/ui/Modal";
 
-import { Button } from "../../shared/ui/Button";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { TRANSFER_TITLE_ID } from "./consts";
 import shell from "./Conflict.module.css";
 import styles from "./Transfer.module.css";
@@ -66,5 +66,20 @@ export function NoFolder() {
     <p class={shell.note} role="note">
       {t(I18N_KEYS.INSTR_TRANSFER_NO_FOLDER)}
     </p>
+  );
+}
+
+/** The buttons of a dialog that does one thing: cancel, and the main button with its text. */
+export function SubmitActions(props: {
+  submit: { label: string; disabled: boolean; run: () => void };
+  onClose: () => void;
+}) {
+  return (
+    <>
+      <CloseButton label={t(I18N_KEYS.INSTR_TRANSFER_CANCEL)} onClick={props.onClose} />
+      <PrimaryButton onClick={props.submit.run} disabled={props.submit.disabled}>
+        {props.submit.label}
+      </PrimaryButton>
+    </>
   );
 }

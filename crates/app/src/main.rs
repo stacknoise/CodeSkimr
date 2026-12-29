@@ -83,6 +83,7 @@ mod explain_legacy;
 mod export;
 mod file_opener;
 mod folder_dialog;
+mod folder_guard;
 mod fresh_layers;
 mod fresh_limits;
 mod freshness;

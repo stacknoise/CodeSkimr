@@ -1,65 +1,64 @@
 import { createEffect, createResource, createSignal, For, Show } from "solid-js";
+import { LEVEL_ROOT } from "./consts";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { PrimaryButton } from "../../shared/ui/Button";
 import { failed, type Failure } from "../explorer/failure";
 import type { GroupInfo } from "../projects/groupConsts";
 import { type Level, type LevelFiles, levelsOf, readLevels } from "./levels";
 import { Problem } from "./Problem";
 import { exportFile } from "./store";
-import { CloseButton, TransferDialog } from "./TransferDialog";
+import { LevelsDialog, submitOf } from "./LevelsDialog";
 import type { ExportableFile } from "./types";
 import shell from "./Conflict.module.css";
 import styles from "./Transfer.module.css";
 
 /** The file the export of a level writes: the first name that is not blocked. */
 function fileOf(found: LevelFiles): ExportableFile | undefined {
-  return "files" in found ? found.files.export.find((one) => !one.blocked) : undefined;
+  return found.files?.export.find((one) => !one.blocked);
 }
 
 /** Whether the level can be exported at all: it has a folder and a name that may be written. */
 function exportable(found: LevelFiles): boolean {
-  return "files" in found && found.files.folder && fileOf(found) !== undefined;
+  return found.files?.folder === true && fileOf(found) !== undefined;
 }
 
-/** One row: the tick, the file and the level it belongs to, and what it holds. */
-function Row(props: {
-  found: LevelFiles;
-  ticked: boolean;
-  onToggle: () => void;
-  first: (el: HTMLInputElement) => void;
-  isFirst: boolean;
-}) {
-  const file = () => fileOf(props.found);
+/** What a row says besides the file: the count, a missing folder, an existing file. */
+function Notes(props: { found: LevelFiles }) {
+  const files = () => props.found.files ?? undefined;
+  return (
+    <>
+      <Show when={files()?.folder}>
+        <span class={styles.size}>
+          {t(I18N_KEYS.INSTR_LEVELS_DOCUMENTS, { count: files()?.documents ?? 0 })}
+        </span>
+      </Show>
+      <Show when={files() !== undefined && !files()?.folder}>
+        <span class={styles.size}>{t(I18N_KEYS.INSTR_LEVELS_NO_FOLDER)}</span>
+      </Show>
+      <Show when={fileOf(props.found)?.exists}>
+        <span class={styles.size}>{t(I18N_KEYS.INSTR_LEVELS_EXISTS)}</span>
+      </Show>
+    </>
+  );
+}
+
+/** One row: the tick, the file, the level and its folder, and what it holds. */
+function Row(props: { found: LevelFiles; ticked: boolean; onToggle: () => void }) {
   return (
     <li>
       <label>
         <input
           type="checkbox"
           disabled={!exportable(props.found)}
-          ref={(el) => props.isFirst && props.first(el)}
           checked={props.ticked}
           onChange={props.onToggle}
         />
-        <span class={styles.name}>{file()?.file ?? ""}</span>
+        <span class={styles.name}>{fileOf(props.found)?.file ?? ""}</span>
         <span class={styles.size}>{props.found.level.label}</span>
-        <Show when={"files" in props.found && props.found.files.folder}>
-          <span class={styles.size}>
-            {t(I18N_KEYS.INSTR_LEVELS_DOCUMENTS, {
-              count: "files" in props.found ? props.found.files.documents : 0,
-            })}
-          </span>
-        </Show>
-        <Show when={"files" in props.found && !props.found.files.folder}>
-          <span class={styles.size}>{t(I18N_KEYS.INSTR_LEVELS_NO_FOLDER)}</span>
-        </Show>
-        <Show when={file()?.exists}>
-          <span class={styles.size}>{t(I18N_KEYS.INSTR_LEVELS_EXISTS)}</span>
-        </Show>
+        <span class={styles.size}>{props.found.level.subPath ?? LEVEL_ROOT}</span>
+        <Notes found={props.found} />
       </label>
-      <Show when={"failure" in props.found && props.found.failure}>
-        {(failure) => <Problem failure={failure()} />}
-      </Show>
+      <Show when={props.found.failure}>{(failure) => <Problem failure={failure()} />}</Show>
     </li>
   );
 }
@@ -152,20 +151,15 @@ function Results(props: { messages: readonly string[]; refused: readonly Refused
 }
 
 /** The list of the levels with their ticks. */
-function Rows(props: {
-  state: ReturnType<typeof useLevelsExport>;
-  first: (el: HTMLInputElement) => void;
-}) {
+function Rows(props: { state: ReturnType<typeof useLevelsExport> }) {
   return (
     <ul class={styles.files}>
       <For each={props.state.found() ?? []}>
-        {(row, index) => (
+        {(row) => (
           <Row
             found={row}
             ticked={props.state.ticked().includes(row.level.project)}
             onToggle={() => props.state.flip(row.level.project)}
-            first={props.first}
-            isFirst={index() === 0}
           />
         )}
       </For>
@@ -178,28 +172,19 @@ function Rows(props: {
  * rights, the folder, the file names and the overwrite rule are those of that project. */
 export function LevelsExportDialog(props: { group: GroupInfo; onClose: () => void }) {
   const state = useLevelsExport(props.group);
-  let first: HTMLElement | undefined;
   return (
-    <TransferDialog
+    <LevelsDialog
       title={t(I18N_KEYS.INSTR_LEVELS_EXPORT_TITLE)}
       onClose={props.onClose}
-      first={() => first}
-      actions={
-        <>
-          <CloseButton label={t(I18N_KEYS.INSTR_TRANSFER_CANCEL)} onClick={props.onClose} />
-          <PrimaryButton
-            disabled={state.busy() || state.chosen().length === 0}
-            onClick={() => void state.run()}
-          >
-            {t(I18N_KEYS.INSTR_LEVELS_EXPORT_SUBMIT, { count: state.chosen().length })}
-          </PrimaryButton>
-        </>
-      }
+      submit={submitOf(
+        t(I18N_KEYS.INSTR_LEVELS_EXPORT_SUBMIT, { count: state.chosen().length }),
+        state,
+      )}
     >
       <p class={styles.lead}>{t(I18N_KEYS.INSTR_LEVELS_EXPORT_INTRO)}</p>
-      <Rows state={state} first={(el) => (first = el)} />
+      <Rows state={state} />
       <p class={shell.note}>{t(I18N_KEYS.INSTR_LEVELS_EXPORT_NOTE)}</p>
       <Results messages={state.messages()} refused={state.refused()} />
-    </TransferDialog>
+    </LevelsDialog>
   );
 }

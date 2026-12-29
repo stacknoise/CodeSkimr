@@ -1,13 +1,14 @@
 import { createEffect, createResource, createSignal, For, Show } from "solid-js";
+import { LEVEL_ROOT } from "./consts";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { PrimaryButton } from "../../shared/ui/Button";
 import type { Failure } from "../explorer/failure";
 import type { GroupInfo } from "../projects/groupConsts";
+import { PATH_PART_SEPARATOR } from "./consts";
 import { insideSub, type Level, type LevelFiles, levelsOf, readLevels } from "./levels";
 import { Problem } from "./Problem";
 import { importFile } from "./store";
-import { CloseButton, TransferDialog } from "./TransferDialog";
+import { LevelsDialog, submitOf } from "./LevelsDialog";
 import shell from "./Conflict.module.css";
 import styles from "./Transfer.module.css";
 
@@ -31,7 +32,7 @@ function keyOf(one: Pick<Candidate, "level" | "path">): string {
 export function candidatesOf(rows: readonly LevelFiles[]): Candidate[] {
   const subs = rows.map((row) => row.level.subPath);
   return rows.flatMap((row) => {
-    if (!("files" in row) || !row.files.folder) return [];
+    if (row.files === null || !row.files.folder) return [];
     const usual = row.files.export.map((one) => one.file);
     return row.files.import
       .filter((file) => row.level.subPath !== null || !insideSub(file.path, subs))
@@ -40,7 +41,7 @@ export function candidatesOf(rows: readonly LevelFiles[]): Candidate[] {
         path: file.path,
         bytes: file.bytes,
         imported: file.imported,
-        usual: usual.includes(file.path.split("/").pop() ?? ""),
+        usual: usual.includes(file.path.split(PATH_PART_SEPARATOR).pop() ?? ""),
       }));
   });
 }
@@ -88,12 +89,27 @@ function useLevelsImport(group: GroupInfo, onDone: () => void) {
   return { found, candidates, ticked, flip, chosen, run, busy, refused };
 }
 
+/** What a row says about its file: the path, the level and its folder, the size, and whether it
+ * was imported before. */
+function Facts(props: { one: Candidate }) {
+  return (
+    <>
+      <span class={styles.name}>{props.one.path}</span>
+      <span class={styles.size}>{props.one.level.label}</span>
+      <span class={styles.size}>{props.one.level.subPath ?? LEVEL_ROOT}</span>
+      <span class={styles.size}>{t(I18N_KEYS.INSTR_IMPORT_SIZE, { bytes: props.one.bytes })}</span>
+      <Show when={props.one.imported}>
+        <span class={styles.size}>{t(I18N_KEYS.INSTR_IMPORT_ALREADY)}</span>
+      </Show>
+    </>
+  );
+}
+
 /** The list of the files, one row each with the tick, the path and the level. */
 function Candidates(props: {
   items: readonly Candidate[];
   ticked: readonly string[];
   onToggle: (key: string) => void;
-  first: (el: HTMLInputElement) => void;
 }) {
   return (
     <Show
@@ -102,24 +118,17 @@ function Candidates(props: {
     >
       <ul class={styles.files}>
         <For each={props.items}>
-          {(one, index) => (
+          {(one) => (
             <li>
               <label>
                 <input
                   type="checkbox"
-                  ref={(el) => index() === 0 && props.first(el)}
                   checked={props.ticked.includes(keyOf(one))}
+                  aria-label={one.path}
                   onChange={() => props.onToggle(keyOf(one))}
                 />
-                <span class={styles.name}>{one.path}</span>
-                <span class={styles.size}>{one.level.label}</span>
-                <span class={styles.size}>
-                  {t(I18N_KEYS.INSTR_IMPORT_SIZE, { bytes: one.bytes })}
-                </span>
+                <Facts one={one} />
               </label>
-              <Show when={one.imported}>
-                <span class={styles.size}>{t(I18N_KEYS.INSTR_IMPORT_ALREADY)}</span>
-              </Show>
             </li>
           )}
         </For>
@@ -153,34 +162,19 @@ export function LevelsImportDialog(props: {
   onDone: () => void;
 }) {
   const state = useLevelsImport(props.group, props.onDone);
-  let first: HTMLElement | undefined;
-  const submit = () => t(I18N_KEYS.INSTR_LEVELS_IMPORT_SUBMIT, { count: state.chosen().length });
   return (
-    <TransferDialog
+    <LevelsDialog
       title={t(I18N_KEYS.INSTR_LEVELS_IMPORT_TITLE)}
       onClose={props.onClose}
-      first={() => first}
-      actions={
-        <>
-          <CloseButton label={t(I18N_KEYS.INSTR_TRANSFER_CANCEL)} onClick={props.onClose} />
-          <PrimaryButton
-            disabled={state.busy() || state.chosen().length === 0}
-            onClick={() => void state.run()}
-          >
-            {submit()}
-          </PrimaryButton>
-        </>
-      }
+      submit={submitOf(
+        t(I18N_KEYS.INSTR_LEVELS_IMPORT_SUBMIT, { count: state.chosen().length }),
+        state,
+      )}
     >
       <p class={styles.lead}>{t(I18N_KEYS.INSTR_LEVELS_IMPORT_INTRO)}</p>
-      <Candidates
-        items={state.candidates()}
-        ticked={state.ticked()}
-        onToggle={state.flip}
-        first={(el) => (first = el)}
-      />
+      <Candidates items={state.candidates()} ticked={state.ticked()} onToggle={state.flip} />
       <p class={shell.note}>{t(I18N_KEYS.INSTR_IMPORT_PROPOSAL)}</p>
       <Results refused={state.refused()} />
-    </TransferDialog>
+    </LevelsDialog>
   );
 }

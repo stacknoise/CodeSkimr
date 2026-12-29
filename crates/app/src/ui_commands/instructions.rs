@@ -11,7 +11,7 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::instructions::{
     InstructionService, ListFilter, Saved, Verdict, Viewer, WriteRequest, Writer,
 };
-use codeskimr_application::ports::ProjectRepository;
+use codeskimr_application::ports::{ProjectGroups, ProjectRepository};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request, UiProof};
 use codeskimr_domain::{
     AgentWrite, InstructionId, InstructionVisibility, Permission, ProjectId, ProposalId,
@@ -37,6 +37,7 @@ use super::instructions_wire::{InstructionOut, ProposalOut, ScopeIn, proposal_co
 pub struct InstructionPorts {
     pub(super) service: Arc<InstructionService>,
     pub(super) projects: Arc<dyn ProjectRepository>,
+    pub(super) groups: Arc<dyn ProjectGroups>,
     /// The name under which the person at this computer writes and approves (`person.rs`).
     pub(super) person: String,
 }
@@ -49,12 +50,10 @@ impl InstructionPorts {
         Ok(id)
     }
 
-    /// Where the code of the project comes from.
-    pub(super) fn project_source(
-        &self,
-        id: ProjectId,
-    ) -> Result<codeskimr_domain::ProjectSource, CodedError> {
-        Ok(self.projects.project(id)?.source)
+    /// The folder of the project for its files, checked against its main project.
+    pub(super) fn folder(&self, id: ProjectId) -> Result<std::path::PathBuf, CodedError> {
+        let ports = (&*self.projects, &*self.groups);
+        crate::folder_guard::instruction_folder(ports, id, super::instructions_files::folder_of)
     }
 }
 

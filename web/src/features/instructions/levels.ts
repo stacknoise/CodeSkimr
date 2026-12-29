@@ -18,7 +18,13 @@ export interface Level {
 }
 
 /** What the files of a level are: its listing, or why it could not be read. */
-export type LevelFiles = { level: Level; files: FilesOut } | { level: Level; failure: Failure };
+export interface LevelFiles {
+  level: Level;
+  /** The listing; `null` if it could not be read. */
+  files: FilesOut | null;
+  /** Why it could not be read; `null` if it could. */
+  failure: Failure | null;
+}
 
 /** The name of a project as the list of projects shows it. */
 function nameOf(project: number): string {
@@ -46,9 +52,9 @@ export function readLevels(levels: readonly Level[]): Promise<LevelFiles[]> {
   return Promise.all(
     levels.map(async (level): Promise<LevelFiles> => {
       try {
-        return { level, files: await readFiles(level.project) };
+        return { level, files: await readFiles(level.project), failure: null };
       } catch (error) {
-        return { level, failure: failed(error) };
+        return { level, files: null, failure: failed(error) };
       }
     }),
   );
