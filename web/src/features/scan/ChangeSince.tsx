@@ -1,4 +1,4 @@
-import { createEffect, createSignal, For, Show, type Accessor } from "solid-js";
+import { createSignal, For, Show, type Accessor, type ComponentProps } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t, type MessageKey } from "../../shared/i18n/i18n";
@@ -6,12 +6,20 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Button } from "../../shared/ui/Button";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { Select } from "../../shared/ui/Select";
+import { SuggestInput } from "../../shared/ui/SuggestInput";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { compareWithCurrent } from "../change/change";
 import { failed } from "../explorer/failure";
 import type { ProjectRow } from "../projects/types";
 import { busyReason } from "../projects/busy";
-import { BASE_KIND, COMMAND_RESOLVE_BASE, SINCE_NOTE, type BaseKind } from "./consts";
+import { BaseOffer } from "./BaseOffer";
+import {
+  BASE_KIND,
+  BASE_NEVER_SCANNED,
+  COMMAND_RESOLVE_BASE,
+  SINCE_NOTE,
+  type BaseKind,
+} from "./consts";
 import type { BaseAnswer, SnapshotEntry } from "./types";
 import styles from "./Lists.module.css";
 
@@ -62,13 +70,16 @@ async function lookUp(
   row: ProjectRow,
   wanted: { kind: BaseKind; name: string },
   snapshots: readonly SnapshotEntry[],
+  fresh = false,
 ): Promise<Failure | null> {
   try {
     const found = await runCommand<BaseAnswer>(COMMAND_RESOLVE_BASE, {
       project: row.id,
       ...wanted,
     });
-    const scan = baseScan(found, snapshots);
+    // Right after a base scan the list of snapshots is older than the answer: trust the answer.
+    const listed = baseScan(found, snapshots);
+    const scan = listed === undefined && fresh ? found.scan : listed;
     if (scan === null) return SINCE_NOTE.current;
     if (scan === undefined) return SINCE_NOTE.other;
     compareWithCurrent(row.id, scan);
@@ -89,6 +100,15 @@ function Result(props: { failure: Failure }) {
   );
 }
 
+/** The note of a failed lookup; a base that was never scanned comes with the offer to scan it. */
+function Outcome(props: { failure: Failure; offer: ComponentProps<typeof BaseOffer> }) {
+  return props.failure === BASE_NEVER_SCANNED ? (
+    <BaseOffer {...props.offer} />
+  ) : (
+    <Result failure={props.failure} />
+  );
+}
+
 /** The dropdown of the kind of the base. */
 function KindSelect(props: { kind: Accessor<BaseKind>; onChange: (kind: BaseKind) => void }) {
   return (
@@ -105,64 +125,80 @@ function KindSelect(props: { kind: Accessor<BaseKind>; onChange: (kind: BaseKind
   );
 }
 
-/** The dropdown of the known names of the kind, all of them whatever is chosen; no free text. */
-function NameSelect(props: {
+/** The name of the base: free text, the names that stored snapshots know are the suggestions, so
+ * that a tag that was never scanned can be named too (ADR 0305). */
+function NameInput(props: {
   names: readonly string[];
   name: Accessor<string>;
   onChange: (name: string) => void;
 }) {
   return (
-    <Select
-      small
+    <SuggestInput
       aria-label={t(I18N_KEYS.SCAN_SINCE_VALUE)}
+      placeholder={t(I18N_KEYS.SCAN_SINCE_VALUE)}
       value={props.name()}
-      onChange={(event) => props.onChange(event.currentTarget.value)}
-    >
-      <option value="">{t(I18N_KEYS.SCAN_SINCE_VALUE)}</option>
-      <For each={sortedOptions(props.names, (known) => known)}>
-        {(known) => <option value={known}>{known}</option>}
-      </For>
-    </Select>
+      suggestions={props.names}
+      onInput={(event) => props.onChange(event.currentTarget.value)}
+      onPick={props.onChange}
+    />
   );
 }
 
-/** "Change since" (mock 126, ADR 0263): the base is named by a tag, a commit or a branch that a
- * scan read; the view Change then compares it with the current snapshot. A state no scan read is
- * not guessed, the failure says to scan it first. */
-export function ChangeSince(props: { row: ProjectRow; snapshots: readonly SnapshotEntry[] }) {
+/** The state of "Change since": the kind and the name, the failure of the last lookup and the
+ * lookup itself; `fresh` trusts the answer over the list, as after a base scan. */
+function createSince(props: { row: ProjectRow; snapshots: readonly SnapshotEntry[] }) {
   const [kind, setKind] = createSignal<BaseKind>(BASE_KIND.tag);
   const [name, setName] = createSignal("");
   const [failure, setFailure] = createSignal<Failure | null>(null);
-  // A name that the snapshots no longer know (they changed under the dropdown) is dropped.
-  createEffect(() => {
-    if (name() !== "" && !knownNames(kind(), props.snapshots).includes(name())) setName("");
-  });
+  const changeKind = (next: BaseKind) => {
+    setKind(next);
+    setName("");
+  };
+  const wanted = () => ({ kind: kind(), name: name().trim() });
+  const show = async (fresh = false) => {
+    setFailure(null);
+    setFailure(await lookUp(props.row, wanted(), props.snapshots, fresh));
+  };
   const reason = () =>
     busyReason(props.row.id) ?? (name().trim() === "" ? t(I18N_KEYS.SCAN_SINCE_VALUE) : undefined);
-  const show = async () => {
-    setFailure(null);
-    setFailure(await lookUp(props.row, { kind: kind(), name: name().trim() }, props.snapshots));
-  };
+  return { kind, changeKind, name, setName, failure, setFailure, wanted, show, reason };
+}
+
+/** "Change since" (mock 126, ADR 0263): the base is named by a tag, a commit or a branch; the view
+ * Change then compares it with the current snapshot. A state no scan read is not guessed: the
+ * notice offers to scan it first (ADR 0305, mock 164). */
+export function ChangeSince(props: { row: ProjectRow; snapshots: readonly SnapshotEntry[] }) {
+  const since = createSince(props);
   return (
     <div class={styles.since}>
       <span>{t(I18N_KEYS.SCAN_SINCE_LABEL)}</span>
-      <KindSelect
-        kind={kind}
-        onChange={(next) => {
-          setKind(next);
-          setName("");
-        }}
+      <KindSelect kind={since.kind} onChange={since.changeKind} />
+      <NameInput
+        names={knownNames(since.kind(), props.snapshots)}
+        name={since.name}
+        onChange={since.setName}
       />
-      <NameSelect names={knownNames(kind(), props.snapshots)} name={name} onChange={setName} />
       <Button
         small
-        disabled={reason() !== undefined}
-        title={reason() ?? t(I18N_KEYS.SCAN_SINCE_HINT)}
-        onClick={() => void show()}
+        disabled={since.reason() !== undefined}
+        title={since.reason() ?? t(I18N_KEYS.SCAN_SINCE_HINT)}
+        onClick={() => void since.show()}
       >
         {t(I18N_KEYS.SCAN_SINCE_SHOW)}
       </Button>
-      <Show when={failure()}>{(found) => <Result failure={found()} />}</Show>
+      <Show when={since.failure()}>
+        {(found) => (
+          <Outcome
+            failure={found()}
+            offer={{
+              project: props.row.id,
+              wanted: since.wanted(),
+              onScanned: () => void since.show(true),
+              onOther: () => since.setFailure(null),
+            }}
+          />
+        )}
+      </Show>
     </div>
   );
 }

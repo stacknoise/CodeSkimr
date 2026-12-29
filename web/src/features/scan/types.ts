@@ -237,6 +237,8 @@ export interface SnapshotEntry {
   branch: string | null;
   /** A tag that points at the commit; `null` if there is none. */
   tag: string | null;
+  /** Whether a base scan wrote it (ADR 0305); the server leaves the field out otherwise. */
+  base?: boolean;
   mode: "full" | "incremental";
   files: number;
   symbols: number;

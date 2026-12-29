@@ -17,6 +17,7 @@ import type { ProjectRow } from "../projects/types";
 import { statusInfo } from "../status/status";
 import { Button } from "../../shared/ui/Button";
 import {
+  COMMAND_DELETE_BASE,
   COMMAND_SNAPSHOTS_DELETE,
   COMMAND_SNAPSHOTS_LIST,
   COMPARE_PICKS,
@@ -226,6 +227,9 @@ function FirstCell(props: { entry: SnapshotEntry; newest: boolean; picks: Picks 
       <Show when={props.newest}>
         <span class={styles.badge}>{t(I18N_KEYS.SCAN_HISTORY_CURRENT)}</span>
       </Show>
+      <Show when={props.entry.base === true}>
+        <span class={styles.badge}>{t(I18N_KEYS.SCAN_SNAPSHOTS_BASE_MARK)}</span>
+      </Show>
     </td>
   );
 }
@@ -376,6 +380,30 @@ function DeleteTicked(props: {
   );
 }
 
+/** The button that deletes all base scans of the project (ADR 0305); shown only while there is one.
+ * They can be made again, so it asks nothing. */
+function DeleteBase(props: { row: ProjectRow }) {
+  const call = createCommandRun(
+    async () => void (await runCommand(COMMAND_DELETE_BASE, { project: props.row.id })),
+    () => void refreshProjects(),
+  );
+  return (
+    <>
+      <Button
+        small
+        disabled={busyReason(props.row.id) !== undefined || call.busy()}
+        title={busyReason(props.row.id) ?? t(I18N_KEYS.SCAN_SNAPSHOTS_DELETE_BASE_HINT)}
+        onClick={() => void call.run()}
+      >
+        {t(I18N_KEYS.SCAN_SNAPSHOTS_DELETE_BASE)}
+      </Button>
+      <Show when={call.failure()}>
+        <span role="alert">{t(I18N_KEYS.SCAN_SNAPSHOTS_DELETE_BASE_FAILED)}</span>
+      </Show>
+    </>
+  );
+}
+
 /** The head row: every column sorts and has its handle, the last one is the column of buttons. */
 function Head() {
   return (
@@ -404,6 +432,9 @@ function Table(props: { row: ProjectRow; snapshots: readonly SnapshotEntry[] }) 
       <div class={styles.title}>
         <CompareTicked row={props.row} snapshots={props.snapshots} ticked={picks.ticked()} />
         <DeleteTicked row={props.row} newest={newest()} ticked={picks.ticked()} />
+        <Show when={props.snapshots.some((entry) => entry.base === true)}>
+          <DeleteBase row={props.row} />
+        </Show>
         <ChangeSince row={props.row} snapshots={props.snapshots} />
       </div>
       <div class={`${styles.wrap} ${styles.scroll}`}>
