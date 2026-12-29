@@ -439,6 +439,8 @@ Not covered, measured as not needed: function modules (abaplint resolved no refe
 
 The pack `css` reads the classes of `*.module.css` files. There is no tool that knows the classes of a style sheet better than the grammar, so the reference is a text count: the names after a dot in the selectors (text before a `{`, without comments, strings and `:global(...)`), per file. The files were copied out of two public projects (only the `*.module.css` files) and scanned with the pack:
 
+*Note:* the numbers below were measured with an earlier rule that left out every class inside the arguments of a pseudo-class. Since then only `:global(...)` is left out, so classes in `:not`, `:is`, `:where`, `:has` and `:local` count as well; the measurement was not repeated.
+
 | Corpus | Files | Classes (pack) | Classes (text count) | Only in the pack | Only in the text count |
 | --- | --- | --- | --- | --- | --- |
 | mantinedev/mantine | 369 | 1494 | 1494 | 0 | 0 |

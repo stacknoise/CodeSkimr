@@ -554,7 +554,7 @@ pub struct PackManifest {
     #[serde(default)]
     pub unique_kinds: Vec<String>,
     /// Node kinds that hold no symbols: a declaration inside one of them is left out. `kind=text`
-    /// limits the rule to nodes whose first named child has that text (`:global(.name)` in a CSS
+    /// limits the rule to nodes that have a named child with that text (`:global(.name)` in a CSS
     /// module, ADR 0313).
     #[serde(default)]
     pub symbols_not_inside: Vec<String>,

@@ -2,13 +2,13 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 28,
+      "loc": 31,
       "operands": null,
       "operators": null,
       "symbol": "sample.module"
     }
   ],
-  "loc": 28,
+  "loc": 31,
   "references": [],
   "symbols": [
     {
@@ -17,7 +17,7 @@
       "name": "sample.module",
       "parent": null,
       "signature": null,
-      "span": "0:0-35:0",
+      "span": "0:0-39:0",
       "static": false,
       "visibility": null
     },
@@ -148,6 +148,16 @@
       "parent": "sample.module",
       "signature": null,
       "span": "32:9-32:14",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "css_class",
+      "name": "sample.module.outer",
+      "parent": "sample.module",
+      "signature": null,
+      "span": "36:1-36:6",
       "static": false,
       "visibility": null
     }

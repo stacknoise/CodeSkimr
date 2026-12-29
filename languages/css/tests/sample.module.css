@@ -33,3 +33,7 @@
 :global .loose {
   color: green;
 }
+
+.outer:global(.inner) {
+  color: red;
+}
