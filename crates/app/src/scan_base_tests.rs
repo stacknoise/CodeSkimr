@@ -340,3 +340,16 @@ fn a_fetch_for_a_missing_name_is_counted_before_it_and_only_once() {
         "a start over the limit does not touch the network"
     );
 }
+
+#[test]
+fn the_stop_token_is_handed_out_first_and_stops_the_whole_base_scan() {
+    let world = World::new(true);
+    let session = world.session();
+    let request = BaseRequest::parse(BaseKind::Tag, "v1").unwrap();
+    // The caller raises the token as soon as it gets it, before the fetch or the tree.
+    let error = session
+        .scan_base_in_browser(&world.locations, &request, &|token| token.cancel())
+        .unwrap_err();
+    assert_eq!(error.code(), ErrorCode::ScanCancelled);
+    assert_eq!(world.leftover_folders(), 0, "the work folder is deleted");
+}

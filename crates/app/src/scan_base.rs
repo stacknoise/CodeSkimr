@@ -67,12 +67,15 @@ impl Session {
         (origin, on_token): (ScanOrigin, &dyn Fn(CancelToken)),
     ) -> Result<ScanSummary, CodedError> {
         sweep_leftovers(locations);
-        let fetch = |missing: &BaseRequest| self.fetch_missing(locations, missing);
+        // One token for the fetch and for the scan: the stop button works from the first step.
+        let token = CancelToken::new();
+        on_token(token.clone());
+        let fetch = |missing: &BaseRequest| self.fetch_missing(locations, missing, &token);
         let (work, base) = self.write_base(locations, request, &fetch)?;
         let job = Job::new(self.project.id, ScanMode::Full)
             .as_base_scan(base)
-            .started_from(origin);
-        on_token(job.cancel_token());
+            .started_from(origin)
+            .with_cancel_token(token);
         let ran = self.run_registered(job);
         // The base snapshots that were replaced are deleted in the background; the program may end
         // after this call, so it waits for them.
@@ -87,6 +90,7 @@ impl Session {
         &self,
         locations: &Locations,
         request: &BaseRequest,
+        cancel: &CancelToken,
     ) -> Result<(), CodedError> {
         if !matches!(self.project.source, ProjectSource::Git { .. }) {
             return Err(CodedError::new(ErrorCode::BaseNotFound));
@@ -99,7 +103,7 @@ impl Session {
         base_fetcher(locations, &self.secrets).fetch_base(
             &self.project.source,
             request,
-            &CancelToken::new(),
+            cancel,
             limits,
         )
     }
