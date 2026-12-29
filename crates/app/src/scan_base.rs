@@ -142,7 +142,8 @@ impl Session {
             .path_of(&self.project.source)
             .ok_or_else(|| CodedError::new(ErrorCode::BaseWorkFailed))?;
         let placement = self.store.placement(self.project.id)?;
-        let BasePlace { clone, sub } = base_place(&self.project.source, folder, placement.as_ref());
+        let BasePlace { clone, sub } =
+            base_place(&self.project.source, folder, placement.as_ref())?;
         let per_hour = self.config.compare.base_scan_per_hour;
         let (commit, counted) = self.commit_of(locations, (&clone, request), fetch)?;
         let work = BaseWorkDir::claim(locations, self.project.id, &commit)?;
