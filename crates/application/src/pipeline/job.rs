@@ -198,7 +198,8 @@ impl Job<Queued> {
     }
 
     /// Makes the job use `token` as its cancel flag, so that a stop that was meant for work before
-    /// the job (the fetch of a base) also stops the job.
+    /// the job (the fetch of a base) also stops the job. It replaces the token of the job, so call
+    /// it before `cancel_token()`: a handle taken earlier no longer cancels anything.
     #[must_use]
     pub fn with_cancel_token(mut self, token: CancelToken) -> Self {
         self.cancel = token;
