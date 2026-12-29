@@ -1106,6 +1106,26 @@ fn a_bulk_load_of_references_keeps_the_indexes_totals_and_usage_counts() {
 }
 
 #[test]
+fn the_first_small_load_of_references_keeps_the_indexes_totals_and_usage_counts() {
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(3)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    // Far below the size from which a load into a filled table builds the indexes afterwards:
+    // the first rows of a project do, because nothing is stored that the indexes must follow.
+    persist_counted(&store, &[(10, 100)], 2_000);
+    let conn = Connection::open(&db.0).unwrap();
+    assert_eq!(
+        reference_indexes(&conn),
+        [
+            "references_by_file",
+            "references_by_source",
+            "references_by_target",
+            "references_verified"
+        ]
+    );
+}
+
+#[test]
 fn a_large_full_scan_removes_the_expired_snapshots_in_the_sweep() {
     let db = TempDb::new();
     let store = ProjectDb::open(&db.0, keep(1)).unwrap();

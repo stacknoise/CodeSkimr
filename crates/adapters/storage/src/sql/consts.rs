@@ -335,6 +335,8 @@ pub const REFERENCE_INSERT: &str = "INSERT INTO symbol_references (id, first_sna
     confidence, verified) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)";
 /// Number of stored references, over all snapshots.
 pub const REFERENCE_COUNT: &str = "SELECT COUNT(*) FROM symbol_references";
+/// Whether any reference is stored.
+pub const REFERENCE_ANY: &str = "SELECT EXISTS (SELECT 1 FROM symbol_references)";
 /// Drops the indexes of `symbol_references` before a bulk load; `REFERENCE_INDEXES_CREATE` builds
 /// them again from the finished table, which is much cheaper than keeping them while rows arrive.
 pub const REFERENCE_INDEXES_DROP: &[&str] = &[
@@ -350,6 +352,8 @@ pub const REFERENCE_INDEXES_CREATE: &[&str] = &[
 ];
 /// Number of stored fingerprints, over all snapshots.
 pub const FINGERPRINT_COUNT: &str = "SELECT COUNT(*) FROM fingerprints";
+/// Whether any fingerprint is stored.
+pub const FINGERPRINT_ANY: &str = "SELECT EXISTS (SELECT 1 FROM fingerprints)";
 /// Drops the index of `fingerprints` before a bulk load. The hashes arrive in random order, so
 /// keeping the index while millions of rows come in makes every insert a random write; building it
 /// from the finished table sorts once.
