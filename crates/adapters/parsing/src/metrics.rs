@@ -1,7 +1,7 @@
 //! The counts behind the metrics of one file (ADR 0015): lines of code per symbol, and per callable
 //! the decision points and the Halstead counts that `metrics.scm` captures.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::ops::{Range, RangeInclusive};
 
 use codeskimr_domain::{
@@ -11,6 +11,7 @@ use tree_sitter::{Node, QueryCursor, StreamingIterator};
 
 use crate::captures::{MetricRole as Role, MetricsQuery};
 use crate::exempt_calls::{ExemptCalls, Exemptions};
+use crate::fast_hash::{FastMap, FastSet};
 use crate::location::text_of;
 use crate::symbols::SymbolTable;
 
@@ -29,7 +30,7 @@ struct Tally<'t> {
     parameters: u32,
     /// The literals, by node id with the zero-based row they start in; an exempt one is taken off
     /// when the body is totalled.
-    literals: HashMap<usize, u32>,
+    literals: FastMap<usize, u32>,
     /// The statements of a constructor body and those of them that are plain (ADR 0135).
     steps: u32,
     plain_steps: u32,
@@ -72,13 +73,13 @@ fn size(count: usize) -> u32 {
 /// What one run of the query found in a file.
 #[derive(Default)]
 struct Found<'t> {
-    tallies: HashMap<SymbolId, Tally<'t>>,
+    tallies: FastMap<SymbolId, Tally<'t>>,
     /// Nodes that nest what is inside them, by node id.
-    nesting: HashSet<usize>,
+    nesting: FastSet<usize>,
     /// Nodes that continue the chain around them and neither count nor nest, by node id.
-    continuations: HashSet<usize>,
+    continuations: FastSet<usize>,
     /// Nodes whose literal is an exception of the rule, by node id.
-    exempt: HashSet<usize>,
+    exempt: FastSet<usize>,
 }
 
 /// Runs the query once and assigns every capture to the innermost callable that contains it. A
@@ -92,7 +93,7 @@ fn tally<'t>(
     exemptions: &Exemptions,
 ) -> Found<'t> {
     let mut found = Found::default();
-    let mut seen: HashSet<(Role, usize)> = HashSet::new();
+    let mut seen: FastSet<(Role, usize)> = FastSet::default();
     let mut cursor = QueryCursor::new();
     let mut matches = cursor.matches(&query.query, root, source.as_bytes());
     while let Some(matched) = matches.next() {
@@ -220,7 +221,7 @@ fn record<'t>(found: &mut Found<'t>, owner: SymbolId, role: Role, node: Node<'t>
 /// the operand of another (`a && b || c`) belongs to its expression; a parenthesis or a call
 /// starts a new one.
 fn runs(seen: &[(Node<'_>, usize, String)]) -> u32 {
-    let operations: HashSet<usize> = seen.iter().map(|(operation, ..)| operation.id()).collect();
+    let operations: FastSet<usize> = seen.iter().map(|(operation, ..)| operation.id()).collect();
     let mut by_expression: HashMap<usize, Vec<(usize, &str)>> = HashMap::new();
     for (operation, position, text) in seen {
         let mut root = *operation;
@@ -253,8 +254,8 @@ fn runs(seen: &[(Node<'_>, usize, String)]) -> u32 {
 fn nesting_depth(
     node: Node<'_>,
     owner: &Range<usize>,
-    nesting: &HashSet<usize>,
-    continuations: &HashSet<usize>,
+    nesting: &FastSet<usize>,
+    continuations: &FastSet<usize>,
 ) -> u32 {
     let mut depth = 0;
     let mut current = node.parent();
@@ -348,7 +349,7 @@ struct Measured<'t> {
     support: Support,
     /// Whether the pack tells plain constructor bodies (ADR 0135).
     steps: bool,
-    ranges: HashMap<SymbolId, Range<usize>>,
+    ranges: FastMap<SymbolId, Range<usize>>,
 }
 
 impl<'t> Measured<'t> {
@@ -451,7 +452,7 @@ fn body_of(
 
 /// The rows of the callables and types declared directly inside each callable.
 fn locals(symbols: &[Symbol]) -> HashMap<SymbolId, Vec<RangeInclusive<usize>>> {
-    let callables: HashSet<SymbolId> = symbols
+    let callables: FastSet<SymbolId> = symbols
         .iter()
         .filter(|symbol| symbol.kind.is_callable())
         .map(|symbol| symbol.id)

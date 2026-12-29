@@ -748,3 +748,13 @@ pub const XML_START_TAG: &str = "STag";
 pub const XML_EMPTY_TAG: &str = "EmptyElemTag";
 /// The mark that separates a property from its element in a name (`Page.Resources`).
 pub const PROPERTY_ELEMENT_MARK: char = '.';
+
+/// Bytes of the word that the fast hasher takes at a time.
+pub const WORD_BYTES: usize = 8;
+/// Rotation of the state before a word is added (as in the hasher of the Rust compiler).
+pub const FAST_HASH_ROTATE: u32 = 5;
+/// Rotation of the state at the end: it moves the well mixed high bits to the low bits that a table
+/// takes its slot from.
+pub const FAST_HASH_FINISH_ROTATE: u32 = 26;
+/// Odd multiplier that mixes the bits of the fast hasher (the one of `rustc-hash` 2).
+pub const FAST_HASH_MULTIPLIER: u64 = 0xf135_7aea_2e62_a9c5;

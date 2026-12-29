@@ -305,7 +305,8 @@ pub const RECEIVER_NAMESPACE: &str = "namespace";
 /// Stored label of `Receiver::Free`.
 pub const RECEIVER_FREE: &str = "free";
 
-/// Below this many new references the indexes stay in place while rows are added.
+/// Below this many new references the indexes stay in place while rows are added, unless no
+/// reference is stored yet (the first scan of a project).
 pub const BULK_REFERENCES_MIN: usize = 20_000;
 /// The indexes are built again after the load when the new references are at least this share of
 /// the stored ones, expressed as "one in N" (a load of half the table or more).
@@ -314,7 +315,8 @@ pub const BULK_REFERENCES_SHARE_DIVISOR: usize = 2;
 /// Position of the kind in a row of `REFERENCE_TARGETS`.
 pub const REFERENCE_KIND_COLUMN: usize = 2;
 
-/// Below this many new fingerprints the index by hash stays in place while rows are added.
+/// Below this many new fingerprints the index by hash stays in place while rows are added, unless
+/// no fingerprint is stored yet (the first scan of a project).
 pub const BULK_FINGERPRINTS_MIN: usize = 200_000;
 
 /// Separates names in a text that is handed to SQL as a list of names (the unit separator, which
