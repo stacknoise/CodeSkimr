@@ -500,7 +500,7 @@ describe("the tab Scan", () => {
     stop();
   });
 
-  it("tells that a commit is start of a hash is found only only if the clone has it", async () => {
+  it("tells that the start of a hash is found only if the clone has the commit", async () => {
     setLanguage("en");
     navigate("/");
     serveBase(() => answer({ code: "CMP-403" }, 404));
