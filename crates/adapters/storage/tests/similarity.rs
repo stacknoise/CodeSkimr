@@ -332,9 +332,14 @@ fn a_bulk_load_finds_the_same_similar_functions() {
             .push(of(id, &[id << 8, id << 9, id << 10, id << 11, id << 12]));
     }
     store.persist(scan).unwrap();
-    let hits = ask(&store, FIRST, &[1, 2, 3, 4], 50);
-    let symbols: Vec<u64> = hits.iter().map(|hit| hit.symbol.get()).collect();
-    assert_eq!(symbols, vec![21, 22]);
+    assert_eq!(found_in_first_scan(&store), vec![21, 22]);
+}
+
+/// The functions of the first scan that share at least half of the hashes 1 to 4.
+#[cfg(test)]
+fn found_in_first_scan(store: &codeskimr_storage::ProjectDb) -> Vec<u64> {
+    let hits = ask(store, FIRST, &[1, 2, 3, 4], 50);
+    hits.iter().map(|hit| hit.symbol.get()).collect()
 }
 
 /// The first fingerprints of a project are loaded before the index by hash is built, however few
@@ -355,9 +360,7 @@ fn the_first_small_load_keeps_the_index_by_hash() {
         )
         .unwrap();
     assert_eq!(indexes, 1);
-    let hits = ask(&store, FIRST, &[1, 2, 3, 4], 50);
-    let symbols: Vec<u64> = hits.iter().map(|hit| hit.symbol.get()).collect();
-    assert_eq!(symbols, vec![21, 22]);
+    assert_eq!(found_in_first_scan(&store), vec![21, 22]);
 }
 
 #[test]

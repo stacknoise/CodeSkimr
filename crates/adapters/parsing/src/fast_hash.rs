@@ -36,9 +36,9 @@ impl Hasher for FastHasher {
         for word in words {
             self.add(u64::from_le_bytes(*word));
         }
-        let rest = rest
-            .iter()
-            .fold(0_u64, |word, byte| (word << u8::BITS) | u64::from(*byte));
+        let rest = rest.iter().fold(u64::default(), |word, byte| {
+            (word << u8::BITS) | u64::from(*byte)
+        });
         // The length keeps "a" and "\0a" apart.
         self.add(rest.wrapping_add(u64::try_from(bytes.len()).unwrap_or(u64::MAX)));
     }
