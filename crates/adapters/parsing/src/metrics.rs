@@ -19,8 +19,8 @@ use crate::symbols::SymbolTable;
 #[derive(Default)]
 struct Tally<'t> {
     decisions: u32,
-    operators: FastMap<String, u32>,
-    operands: FastMap<String, u32>,
+    operators: HashMap<String, u32>,
+    operands: HashMap<String, u32>,
     /// Structures that count with their nesting.
     structures: Vec<Node<'t>>,
     /// Parts that count one each, whatever the nesting.
@@ -178,7 +178,7 @@ fn exempt_first_arg(
 }
 
 /// Counts one more use of the text of `node`.
-fn count_text(counts: &mut FastMap<String, u32>, node: Node<'_>, source: &str) {
+fn count_text(counts: &mut HashMap<String, u32>, node: Node<'_>, source: &str) {
     *counts.entry(text_of(node, source).to_owned()).or_default() += 1;
 }
 

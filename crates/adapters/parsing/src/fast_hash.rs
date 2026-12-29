@@ -1,7 +1,9 @@
-//! A fast hasher for the sets and maps that the analysis of one file fills: node ids, node kinds
-//! and token texts. The standard hasher is built to withstand keys that an attacker chooses; these
-//! keys come from the syntax tree of a file and never decide anything outside the analysis of
-//! that file, and the hashing was a visible part of the time of a scan (one lookup per node).
+//! A fast hasher for the sets and maps that the analysis of one file fills with keys that the code
+//! under analysis cannot choose: node ids of the syntax tree, node kinds of the grammar and ids that
+//! the scan hands out in order. The hasher has no key and is easy to invert, so a table whose keys
+//! are texts from the analysed source (token texts, names) must keep the standard hasher: someone
+//! could write many different tokens with one hash and make every lookup slow. The hashing was a
+//! visible part of the time of a scan (one lookup per node).
 
 use std::collections::{HashMap, HashSet};
 use std::hash::{BuildHasherDefault, Hasher};
@@ -37,7 +39,8 @@ impl Hasher for FastHasher {
         let rest = rest
             .iter()
             .fold(0_u64, |word, byte| (word << u8::BITS) | u64::from(*byte));
-        self.add(rest);
+        // The length keeps "a" and "\0a" apart.
+        self.add(rest.wrapping_add(u64::try_from(bytes.len()).unwrap_or(u64::MAX)));
     }
 
     fn write_u8(&mut self, value: u8) {
@@ -80,6 +83,7 @@ mod tests {
             state.hash_one("block_comment")
         );
         assert_ne!(state.hash_one("a"), state.hash_one("a\0"));
+        assert_ne!(state.hash_one("a"), state.hash_one("\0a"));
     }
 
     #[test]
