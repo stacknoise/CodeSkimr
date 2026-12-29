@@ -52,7 +52,8 @@ pub const BASE_WORK_HASH_SEPARATOR: &str = ":";
 /// The ending of the lock file beside a work folder of a base scan.
 pub const BASE_WORK_LOCK_SUFFIX: &str = ".lock";
 /// How long an empty lock file of a base scan that nobody holds is kept before it is removed: a
-/// week, so that a run that is about to take it is long since over.
+/// week. The age only keeps the cleanup rare; what makes it safe is the check of the file after
+/// the lock was taken.
 pub const BASE_WORK_LOCK_KEEP: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 /// How often a claim opens the lock file again when it was removed under it.
 pub const BASE_WORK_LOCK_TRIES: u32 = 3;
