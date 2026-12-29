@@ -52,20 +52,21 @@ fn dress(entry: UsageEntry, touched: &HashSet<SymbolId>) -> ImpactUsage {
     }
 }
 
-/// Reads how far below the start of its holder each usage lies. A holder is read once, with the
-/// cheap lookup that skips the member list and the same-name count (issue #1449).
+/// Reads how far below the start of its holder each usage lies. The holders are read once, in one
+/// lookup that skips everything but the first line (issue #1449). The line in the holder is an
+/// addition to the usage: if the lookup fails, the usages are listed without it.
 fn place_in_holders(index: &dyn CodeIndex, base: SnapshotId, items: &mut [ImpactUsage]) {
-    let mut starts: HashMap<SymbolId, Option<u32>> = HashMap::new();
+    let holders: Vec<SymbolId> = items
+        .iter()
+        .map(|usage| usage.from.id)
+        .collect::<HashSet<_>>()
+        .into_iter()
+        .collect();
+    let starts = index.symbol_start_lines(base, &holders).unwrap_or_default();
     for usage in items {
-        let start = *starts.entry(usage.from.id).or_insert_with(|| {
-            index
-                .symbol_card(base, usage.from.id)
-                .ok()
-                .flatten()
-                .map(|detail| detail.symbol.span.start().line)
-        });
-        usage.line_in_holder =
-            start.and_then(|first| usage.reference.span.start().line.checked_sub(first));
+        usage.line_in_holder = starts
+            .get(&usage.from.id)
+            .and_then(|first| usage.reference.span.start().line.checked_sub(*first));
     }
 }
 
