@@ -18,9 +18,10 @@ use serde_json::{Map, Value};
 use crate::consts::{
     ANSWER_BLOCK_SEPARATOR, ANSWER_CODE, ANSWER_LINE_BREAK, ANSWER_LINE_MIN, ANSWER_PARAMS,
     ANSWER_PRELIMINARY, ANSWER_SNAPSHOT, ANSWER_SNAPSHOT_ID, ANSWER_STALE, ANSWER_TOKEN_CHARS,
-    ANSWER_TOTAL, ARG_SNIPPET, CLIENT_SEPARATOR, CLIENT_UNKNOWN, LOG_ANSWER_TEXT_MAX,
-    LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX, LOG_TEXT_MAX, PARAM_DETAIL, PARAM_PROJECT, PARAM_SYMBOL,
-    REASON_MASK, REASON_QUOTES, REASON_SPACE, RESOURCE_LOG_PREFIX, RESOURCE_LOG_UNKNOWN,
+    ANSWER_TOTAL, ARG_SNIPPET, ARG_TRACE_TEXT, CLIENT_SEPARATOR, CLIENT_UNKNOWN,
+    LOG_ANSWER_TEXT_MAX, LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX, LOG_TEXT_MAX, PARAM_DETAIL,
+    PARAM_PROJECT, PARAM_SYMBOL, REASON_MASK, REASON_QUOTES, REASON_SPACE, RESOURCE_LOG_PREFIX,
+    RESOURCE_LOG_UNKNOWN,
 };
 use crate::resources;
 
@@ -388,10 +389,10 @@ fn keep(level: McpLogLevel, key: &str, value: &Value) -> Value {
 }
 
 fn keep_text(level: McpLogLevel, key: &str, text: &str) -> Value {
-    if level == McpLogLevel::ParamsFull {
+    if key != ARG_TRACE_TEXT && level == McpLogLevel::ParamsFull {
         return Value::String(cut(text, LOG_PARAMS_TEXT_MAX).to_owned());
     }
-    if key == ARG_SNIPPET || text.chars().count() > LOG_TEXT_MAX {
+    if key == ARG_SNIPPET || key == ARG_TRACE_TEXT || text.chars().count() > LOG_TEXT_MAX {
         let mut length = Map::new();
         length.insert(LOG_CHARS_KEY.to_owned(), text.chars().count().into());
         return Value::Object(length);

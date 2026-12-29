@@ -53,6 +53,10 @@ pub const GROUPED_TOOLS: &[GroupedTool] = &[
         group: ToolGroup::SearchRead,
     },
     GroupedTool {
+        name: consts::TOOL_TRACE_TO_CODE,
+        group: ToolGroup::SearchRead,
+    },
+    GroupedTool {
         name: consts::TOOL_FIND_UNUSED,
         group: ToolGroup::SearchRead,
     },

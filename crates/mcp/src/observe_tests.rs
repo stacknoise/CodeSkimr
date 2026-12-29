@@ -58,6 +58,17 @@ fn the_full_level_keeps_text_that_fits_the_row_and_replaces_what_does_not() {
 }
 
 #[test]
+fn a_pasted_stack_trace_is_logged_as_its_length_at_every_level() {
+    let arguments = args(&json!({ "text": "   at Secret.Name.Run()", "language": "csharp" }));
+    for level in [McpLogLevel::ParamsShort, McpLogLevel::ParamsFull] {
+        let shaped = shape(level, Some(&arguments));
+        let params: Value = serde_json::from_str(&shaped.params.unwrap()).unwrap();
+        assert_eq!(params["text"], json!({ "chars": 23 }));
+        assert_eq!(params["language"], "csharp");
+    }
+}
+
+#[test]
 fn the_parameters_of_a_row_are_bounded_in_all_not_only_per_text() {
     let many = (0..40)
         .map(|index| {

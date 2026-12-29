@@ -39,6 +39,7 @@ mod snapshots;
 mod symbol;
 mod syntax_errors;
 mod tests;
+mod trace;
 mod unused;
 mod usages;
 mod verify;
