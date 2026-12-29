@@ -678,6 +678,10 @@ pub const SYMBOL_SAME_NAME_COUNT: &str = "SELECT COUNT(*) FROM symbols \
 pub const SYMBOLS_BY_NAMES: &str = "SELECT s.qualified_name, s.id, s.kind FROM symbols s \
     WHERE s.snapshot_id = ?1 AND s.qualified_name IN (SELECT value FROM json_each(?2)) \
     ORDER BY s.id";
+/// Id and first line of the symbols with any of the ids in a JSON list: snapshot, ids.
+pub const SYMBOL_START_LINES: &str = "SELECT s.id, s.start_line FROM json_each(?2) j \
+    CROSS JOIN symbol_rows s ON s.id = CAST(j.value AS INTEGER) \
+    CROSS JOIN files f ON f.id = s.file_id AND f.snapshot_id = ?1";
 /// Condition of `SYMBOL_SELECT`: qualified name; the lowest id wins.
 pub const SYMBOL_BY_NAME: &str = "s.qualified_name = ?2 ORDER BY s.id LIMIT 1";
 /// Condition of `SYMBOL_SELECT`: the symbols of the file with this path (`?2`), in the order of

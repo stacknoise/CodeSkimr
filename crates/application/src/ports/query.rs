@@ -201,6 +201,25 @@ pub trait CodeIndex: Send + Sync {
         self.symbol(snapshot, &SymbolKey::Id(id))
     }
 
+    /// The line on which each of these symbols starts; a symbol the snapshot does not hold is
+    /// missing from the answer. One lookup for all ids: the default asks the card of each symbol.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn symbol_start_lines(
+        &self,
+        snapshot: SnapshotId,
+        ids: &[SymbolId],
+    ) -> Result<HashMap<SymbolId, u32>, CodedError> {
+        let mut found = HashMap::new();
+        for id in ids {
+            if let Some(card) = self.symbol_card(snapshot, *id)? {
+                found.insert(*id, card.symbol.span.start().line);
+            }
+        }
+        Ok(found)
+    }
+
     /// The id and kind of the symbols with these qualified names, by name; a name the snapshot
     /// does not hold is missing from the answer, and of several symbols of one name the lowest id
     /// is kept. One lookup for all names: the default asks for each name by itself.

@@ -134,6 +134,20 @@ fn find_symbol(
     found.map(decode).transpose()
 }
 
+/// Runs a query of a snapshot and a JSON list and hands every row to `visit`.
+fn each_row_of_list(
+    conn: &Connection,
+    (statement, snapshot, json): (&str, i64, String),
+    mut visit: impl FnMut(&Cols<'_>) -> StorageResult<()>,
+) -> StorageResult<()> {
+    let mut prepared = conn.prepare_cached(statement)?;
+    let mut rows = prepared.query(params![snapshot, json])?;
+    while let Some(row) = rows.next()? {
+        visit(&Cols::new(row))?;
+    }
+    Ok(())
+}
+
 /// The id and kind of the symbols with these names, in one query; the lowest id of a name wins.
 fn symbols_by_name(
     conn: &Connection,
@@ -141,16 +155,31 @@ fn symbols_by_name(
     names: &[QualifiedName],
 ) -> StorageResult<HashMap<String, (SymbolId, SymbolKind)>> {
     let json = json_labels(names.iter().map(QualifiedName::as_str));
-    let mut prepared = conn.prepare_cached(sql::SYMBOLS_BY_NAMES)?;
-    let mut rows = prepared.query(params![snapshot, json])?;
     let mut found = HashMap::new();
-    while let Some(row) = rows.next()? {
-        let cols = Cols::new(row);
+    each_row_of_list(conn, (sql::SYMBOLS_BY_NAMES, snapshot, json), |cols| {
         let (name, id, kind): (String, i64, String) = (cols.take()?, cols.take()?, cols.take()?);
         found
             .entry(name)
             .or_insert((SymbolId::new(id_from(id)?), label_from(&kind)?));
-    }
+        Ok(())
+    })?;
+    Ok(found)
+}
+
+/// The first line of each of these symbols, in one query.
+fn symbol_start_lines(
+    conn: &Connection,
+    snapshot: i64,
+    ids: &[SymbolId],
+) -> StorageResult<HashMap<SymbolId, u32>> {
+    let texts: Vec<String> = ids.iter().map(|id| id.get().to_string()).collect();
+    let json = json_labels(texts.iter().map(String::as_str));
+    let mut found = HashMap::new();
+    each_row_of_list(conn, (sql::SYMBOL_START_LINES, snapshot, json), |cols| {
+        let (id, line): (i64, i64) = (cols.take()?, cols.take()?);
+        found.insert(SymbolId::new(id_from(id)?), small_from(line)?);
+        Ok(())
+    })?;
     Ok(found)
 }
 
@@ -513,6 +542,15 @@ impl CodeIndex for ProjectDb {
         id: SymbolId,
     ) -> Result<Option<SymbolDetail>, CodedError> {
         self.read(|conn| card(conn, column_int(snapshot.get())?, &SymbolKey::Id(id)))
+            .map_err(CodedError::from)
+    }
+
+    fn symbol_start_lines(
+        &self,
+        snapshot: SnapshotId,
+        ids: &[SymbolId],
+    ) -> Result<HashMap<SymbolId, u32>, CodedError> {
+        self.read(|conn| symbol_start_lines(conn, column_int(snapshot.get())?, ids))
             .map_err(CodedError::from)
     }
 
