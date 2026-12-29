@@ -205,7 +205,13 @@ export const CHIP = {
 export type ChipId = (typeof CHIP)[keyof typeof CHIP];
 
 /** Kinds that the tile "Fields etc." counts: the field group without the properties. */
-export const FIELD_KINDS_OTHER: readonly string[] = ["field", "constant", "event", "enum_member", "css_class"];
+export const FIELD_KINDS_OTHER: readonly string[] = [
+  "field",
+  "constant",
+  "event",
+  "enum_member",
+  "css_class",
+];
 
 /** Where the value of a tile comes from: a stored metric, or a count of the member kinds. */
 export const TILE_SOURCE = { metric: "metric", members: "members", kinds: "kinds" } as const;

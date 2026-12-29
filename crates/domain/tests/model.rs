@@ -5,7 +5,7 @@ use std::str::FromStr;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
     Confidence, FileId, MetricKind, MetricValue, ModelError, Position, QualifiedName,
-    ReferenceKind, ScanMode, Span, SymbolId, SymbolKind, SymbolName, Visibility,
+    ReferenceKind, ScanMode, Span, SymbolId, SymbolKind, SymbolName, Visibility, compares_kind,
 };
 
 fn at(line: u32, column: u32) -> Position {
@@ -20,6 +20,15 @@ fn symbol_kinds_match_blueprint_and_round_trip() {
         assert_eq!(SymbolKind::from_str(kind.label()), Ok(*kind));
     }
     assert_eq!(SymbolKind::EnumMember.label(), "enum_member");
+}
+
+#[test]
+fn a_css_class_is_a_member_with_a_text_of_its_own_that_a_comparison_follows() {
+    // ADR 0313: the class of a CSS module is no type and no callable.
+    let kind = SymbolKind::CssClass;
+    assert!(!kind.is_type() && !kind.is_callable());
+    assert!(kind.has_content_hash() && kind.is_explainable());
+    assert!(compares_kind(kind));
 }
 
 #[test]
