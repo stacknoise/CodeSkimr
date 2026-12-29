@@ -8,6 +8,7 @@ import {
   expect,
   inEachTheme,
   keepLaunchFile,
+  openProjectButton,
   SCAN_MS,
   shot,
   test,
@@ -36,7 +37,7 @@ const MARKER = "Application.OrderService.Run";
 async function openShop(page: Page, harness: Harness): Promise<Locator> {
   const { copy } = keepLaunchFile(await harness.launchFile());
   await page.goto(`file://${copy}`);
-  const open = page.getByRole("button", { name: `Open ${PROJECT}` });
+  const open = openProjectButton(page, PROJECT);
   try {
     await open.waitFor({ timeout: LISTED_MS });
     return open;
