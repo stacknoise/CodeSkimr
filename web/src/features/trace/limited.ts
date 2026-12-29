@@ -14,10 +14,12 @@ export async function settledLimited<T, R>(
       const at = next;
       next += 1;
       const item = items[at] as T;
-      results[at] = await read(item).then(
-        (value): PromiseSettledResult<R> => ({ status: SETTLED_OK, value }),
-        (reason: unknown): PromiseSettledResult<R> => ({ status: SETTLED_FAILED, reason }),
-      );
+      results[at] = await Promise.resolve()
+        .then(() => read(item))
+        .then(
+          (value): PromiseSettledResult<R> => ({ status: SETTLED_OK, value }),
+          (reason: unknown): PromiseSettledResult<R> => ({ status: SETTLED_FAILED, reason }),
+        );
     }
   };
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));

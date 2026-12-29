@@ -28,6 +28,16 @@ describe("settledLimited", () => {
     expect(results.map((one) => one.status)).toEqual(["fulfilled", "rejected", "fulfilled"]);
   });
 
+  it("treats a call that throws at once like a failed call", async () => {
+    const results = await settledLimited([1, 2], 2, (item) => {
+      if (item === 1) {
+        throw new Error("at once");
+      }
+      return Promise.resolve(item);
+    });
+    expect(results.map((one) => one.status)).toEqual(["rejected", "fulfilled"]);
+  });
+
   it("answers an empty list at once", async () => {
     expect(await settledLimited([], 3, async () => 1)).toEqual([]);
   });
