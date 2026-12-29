@@ -7,7 +7,7 @@
 
 use std::fs;
 use std::num::NonZeroU32;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
@@ -25,7 +25,8 @@ use crate::consts::{
     BASE_FETCH_BRANCH_SOURCE, BASE_FETCH_BRANCH_TARGET, BASE_FETCH_COMMIT_TARGET,
     BASE_FETCH_HASH_LENGTHS, BASE_FETCH_NO_MATCH_HINT, BASE_FETCH_POLL_MS, BASE_FETCH_TAG_TARGET,
     BASE_TAG_PREFIX, CLONE_CONFIG_OVERRIDES, GIT_DIR_NAME, MILLIS_PER_SECOND, OBJECTS_DIR_NAME,
-    PACK_DIR_NAME, REFSPEC_FORCE, REFSPEC_SEPARATOR, SHALLOW_CLONE_DEPTH,
+    PACK_DIR_NAME, REFSPEC_FORCE, REFSPEC_SEPARATOR, SHALLOW_CLONE_DEPTH, SHALLOW_FILE_NAME,
+    SHALLOW_RESTORE_NAME,
 };
 use crate::error::SourceError;
 
@@ -135,6 +136,7 @@ impl Run<'_> {
             .join(PACK_DIR_NAME);
         let before = folder_bytes(&packs);
         let known = pack_names(&packs);
+        let shallow = fs::read(shallow_file(clone)).ok();
         let started = Instant::now();
         let verdict = Verdict::default();
         let finished = AtomicBool::new(false);
@@ -156,7 +158,8 @@ impl Run<'_> {
         if outcome.is_err() {
             // A fetch that failed leaves nothing: a second try must run into the limit again and
             // not find the state in the clone.
-            undo(clone, spec, &packs, &known);
+            undo(clone, spec, (&packs, &known));
+            restore_shallow(clone, shallow);
         }
         outcome.map_err(not_on_remote)
     }
@@ -254,7 +257,7 @@ fn pack_names(dir: &Path) -> Vec<std::ffi::OsString> {
 
 /// Deletes the reference the fetch wrote and the pack files it added to `packs` (those not in
 /// `known`). Every step is best effort: what cannot be removed stays for the next normal fetch.
-fn undo(clone: &Path, spec: &str, packs: &Path, known: &[std::ffi::OsString]) {
+fn undo(clone: &Path, spec: &str, (packs, known): (&Path, &[std::ffi::OsString])) {
     let options = gix::open::Options::default().config_overrides(CLONE_CONFIG_OVERRIDES);
     let target = spec
         .rsplit_once(REFSPEC_SEPARATOR)
@@ -270,6 +273,26 @@ fn undo(clone: &Path, spec: &str, packs: &Path, known: &[std::ffi::OsString]) {
     {
         let _ = fs::remove_file(packs.join(name));
     }
+}
+
+/// The file that lists the commits where the history of a shallow clone ends.
+fn shallow_file(clone: &Path) -> PathBuf {
+    clone.join(GIT_DIR_NAME).join(SHALLOW_FILE_NAME)
+}
+
+/// Puts the shallow file back as it was before a fetch that failed: the fetch added the commit it
+/// asked for, whose pack is removed again. The old content is written beside the file and renamed
+/// over it, so no reader sees a half-written file. Best effort, like the rest of the undo: a pack
+/// that could not be removed leaves its objects in the clone, which the next normal fetch drops.
+fn restore_shallow(clone: &Path, before: Option<Vec<u8>>) {
+    let path = shallow_file(clone);
+    let _ = match before {
+        Some(bytes) => {
+            let beside = path.with_file_name(SHALLOW_RESTORE_NAME);
+            fs::write(&beside, bytes).and_then(|()| fs::rename(&beside, &path))
+        }
+        None => fs::remove_file(&path),
+    };
 }
 
 /// The size of the files directly in `dir`; a link is not followed.

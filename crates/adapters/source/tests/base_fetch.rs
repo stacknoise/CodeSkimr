@@ -226,3 +226,42 @@ fn a_clone_that_does_not_exist_is_not_created() -> TestResult {
     assert!(!world.cache.checkout_dir(&world.url, &other).exists());
     Ok(())
 }
+
+#[test]
+fn a_failed_fetch_leaves_the_shallow_file_and_the_next_normal_fetch_works() -> TestResult {
+    let world = world()?;
+    let shallow = world.clone_dir().join(".git/shallow");
+    let before = std::fs::read_to_string(&shallow)?;
+    let tiny = BaseFetchLimits {
+        seconds: 60,
+        bytes: 0,
+    };
+    assert!(world.fetch(BaseKind::Tag, "v1", tiny).is_err());
+    assert_eq!(std::fs::read_to_string(&shallow)?, before);
+    write(world.remote.path(), "a.txt", "three")?;
+    git(world.remote.path(), &["commit", "-q", "-am", "three"])?;
+    let source = ProjectSource::Git {
+        url: world.url.clone(),
+        branch: world.branch.clone(),
+        credential: None,
+    };
+    let fetched = SourceFetcher::new(world.cache.clone(), Arc::new(TestStore::default()))
+        .fetch(&source, &CancelToken::new())?;
+    let remote_head = git_output(world.remote.path(), &["rev-parse", "HEAD"])?;
+    assert_eq!(
+        fetched.commit.map(|hash| hash.to_string()),
+        Some(remote_head)
+    );
+    Ok(())
+}
+
+#[test]
+fn a_branch_below_the_name_of_another_is_refused_and_the_first_stays() -> TestResult {
+    let world = world()?;
+    git(world.remote.path(), &["branch", "topic"])?;
+    world.fetch(BaseKind::Branch, "topic", WIDE).unwrap();
+    // A name that would have to be a folder where the reference of the first one is a file.
+    assert!(world.fetch(BaseKind::Branch, "topic/inner", WIDE).is_err());
+    assert!(world.resolves(BaseKind::Branch, "topic"));
+    Ok(())
+}
