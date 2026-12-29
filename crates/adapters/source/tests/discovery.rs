@@ -479,3 +479,25 @@ fn a_chosen_language_that_cannot_own_headers_is_ignored() -> TestResult {
     assert_eq!(language_of(&files, "a.h"), Some("cpp"));
     Ok(())
 }
+
+#[test]
+fn an_extension_with_a_dot_is_the_ending_of_the_file_name_and_the_longest_one_wins() -> TestResult {
+    // ADR 0313: `module.css` is the CSS module pack, a plain style sheet belongs to nobody.
+    let map: codeskimr_source::LanguageMap = [
+        ("module.css", LanguageId::new("css")?),
+        ("css", LanguageId::new("styles")?),
+        ("ts", LanguageId::new("typescript")?),
+    ]
+    .into_iter()
+    .collect();
+    let detect = |path: &str| {
+        map.detect(std::path::Path::new(path))
+            .map(LanguageId::as_str)
+    };
+    assert_eq!(detect("src/Lists.module.css"), Some("css"));
+    assert_eq!(detect("src/LISTS.MODULE.CSS"), Some("css"));
+    assert_eq!(detect("src/site.css"), Some("styles"));
+    assert_eq!(detect("src/main.ts"), Some("typescript"));
+    assert_eq!(detect("src/module"), None);
+    Ok(())
+}

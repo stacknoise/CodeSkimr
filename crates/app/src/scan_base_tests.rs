@@ -315,3 +315,28 @@ fn a_start_that_fails_on_a_running_scan_of_the_same_state_uses_up_no_start() {
     drop(running);
     world.base(&session, BaseKind::Tag, "v1").unwrap();
 }
+
+#[test]
+fn a_fetch_for_a_missing_name_is_counted_before_it_and_only_once() {
+    let world = World::new(true);
+    let session = world.session_with(&one_start_per_hour());
+    let calls = std::cell::Cell::new(0_u32);
+    let fetch = |_: &BaseRequest| {
+        calls.set(calls.get() + 1);
+        Ok(())
+    };
+    let request = BaseRequest::parse(BaseKind::Tag, "v9").unwrap();
+    let first = session.write_base(&world.locations, &request, &fetch);
+    assert_eq!(first.err().map(|e| e.code()), Some(ErrorCode::BaseNotFound));
+    assert_eq!(calls.get(), 1, "the missing name is fetched once");
+    let second = session.write_base(&world.locations, &request, &fetch);
+    assert_eq!(
+        second.err().map(|e| e.code()),
+        Some(ErrorCode::BaseScanRateLimited)
+    );
+    assert_eq!(
+        calls.get(),
+        1,
+        "a start over the limit does not touch the network"
+    );
+}

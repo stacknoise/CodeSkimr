@@ -130,3 +130,45 @@ pub fn origin_with(dir: &Path, files: &[(&str, &str)]) -> TestResult<GitUrl> {
     git(dir, &["commit", "-q", "-m", "one"])?;
     Ok(GitUrl::new(format!("file://{}", dir.display()))?)
 }
+
+/// All files below `dir`, with `.git` folders included.
+pub fn files_below(dir: &Path) -> TestResult<Vec<std::path::PathBuf>> {
+    let mut found = Vec::new();
+    for entry in fs::read_dir(dir)? {
+        let path = entry?.path();
+        if path.is_dir() {
+            found.extend(files_below(&path)?);
+        } else {
+            found.push(path);
+        }
+    }
+    Ok(found)
+}
+
+/// Whether any file below `dir` holds `secret` as it is or inside a Basic header value of `user`.
+pub fn holds_secret(dir: &Path, user: &str, secret: &str) -> TestResult<bool> {
+    let encoded = http::base64(format!("{user}:{secret}").as_bytes());
+    for path in files_below(dir)? {
+        let content = fs::read(&path)?;
+        for needle in [secret, encoded.as_str()] {
+            if content
+                .windows(needle.len())
+                .any(|window| window == needle.as_bytes())
+            {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
+}
+
+/// The texts of an error and of all its causes, in the forms a log or a screen could show.
+pub fn error_texts(error: &(dyn std::error::Error + 'static)) -> Vec<String> {
+    let mut texts = vec![error.to_string(), format!("{error:?}")];
+    let mut next = error.source();
+    while let Some(inner) = next {
+        texts.push(format!("{inner} {inner:?}"));
+        next = inner.source();
+    }
+    texts
+}

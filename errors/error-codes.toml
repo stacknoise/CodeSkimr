@@ -1307,6 +1307,14 @@ description = "The project has started as many base scans in the last hour as co
 since = "2.0.0"
 
 [[codes]]
+id = "CMP-407"
+name = "base_fetch_over_limit"
+severity = "error"
+retryable = false
+description = "Fetching the missing commit of a base took longer or loaded more data than compare.base_fetch_seconds and compare.base_fetch_max_bytes allow (ADR 0305)."
+since = "2.0.0"
+
+[[codes]]
 id = "UI-201"
 name = "api_unreachable"
 severity = "error"

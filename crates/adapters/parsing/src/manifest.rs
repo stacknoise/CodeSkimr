@@ -549,6 +549,15 @@ pub struct PackManifest {
     /// (`@file_bound` occurrences, ADR 0129).
     #[serde(default)]
     pub file_bound_kinds: Vec<String>,
+    /// Kind labels of symbols that one name gives once per file, at its first place: the later
+    /// declarations of the name are the same symbol (the class of a CSS module, ADR 0313).
+    #[serde(default)]
+    pub unique_kinds: Vec<String>,
+    /// Node kinds that hold no symbols: a declaration inside one of them is left out. `kind=text`
+    /// limits the rule to nodes that have a named child with that text (`:global(.name)` in a CSS
+    /// module, ADR 0313).
+    #[serde(default)]
+    pub symbols_not_inside: Vec<String>,
     /// What is blanked out of the source before parsing, for a grammar that cannot read it.
     #[serde(default)]
     pub blank: Blanking,

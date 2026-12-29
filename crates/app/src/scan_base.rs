@@ -11,9 +11,13 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::pipeline::Job;
 use codeskimr_application::ports::{BaseScan, Clock, ProjectGroups};
 use codeskimr_cli::{BaseArg, GlobalOptions, ScanSummary};
-use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{FolderPath, RefLabel, ScanMode, ScanOrigin, ScanRefs};
-use codeskimr_source::{BaseLimits, BaseTarget, resolve_base_commit, write_base_tree};
+use codeskimr_codes::{Coded, ErrorCode};
+use codeskimr_domain::{
+    CommitHash, FolderPath, ProjectSource, RefLabel, ScanMode, ScanOrigin, ScanRefs,
+};
+use codeskimr_source::{
+    BaseFetchLimits, BaseLimits, BaseTarget, resolve_base_commit, write_base_tree,
+};
 
 use super::{Session, SourceSpec, open};
 use crate::base_rate::admit;
@@ -22,7 +26,7 @@ use crate::clock::SystemClock;
 use crate::consts::MILLIS_PER_SECOND;
 use crate::locations::Locations;
 use crate::project_roots::ProjectRoots;
-use crate::wiring::Secrets;
+use crate::wiring::{Secrets, base_fetcher};
 
 impl Session {
     /// Scans the base `request` names (a tag, a branch or a commit of the clone of the project):
@@ -63,7 +67,8 @@ impl Session {
         (origin, on_token): (ScanOrigin, &dyn Fn(CancelToken)),
     ) -> Result<ScanSummary, CodedError> {
         sweep_leftovers(locations);
-        let (work, base) = self.write_base(locations, request)?;
+        let fetch = |missing: &BaseRequest| self.fetch_missing(locations, missing);
+        let (work, base) = self.write_base(locations, request, &fetch)?;
         let job = Job::new(self.project.id, ScanMode::Full)
             .as_base_scan(base)
             .started_from(origin);
@@ -76,24 +81,67 @@ impl Session {
         ran.map(|done| done.summary)
     }
 
-    /// Resolves the commit, claims the work folder and writes the tree into it. The folder is
-    /// deleted when the returned guard is dropped.
-    fn write_base(
+    /// Fetches the commit that `request` names into the clone, within the limits of the settings
+    /// (ADR 0305). Only a Git source has a remote to fetch from.
+    fn fetch_missing(
         &self,
         locations: &Locations,
         request: &BaseRequest,
+    ) -> Result<(), CodedError> {
+        if !matches!(self.project.source, ProjectSource::Git { .. }) {
+            return Err(CodedError::new(ErrorCode::BaseNotFound));
+        }
+        let compare = &self.config.compare;
+        let limits = BaseFetchLimits {
+            seconds: u64::from(compare.base_fetch_seconds),
+            bytes: compare.base_fetch_max_bytes,
+        };
+        base_fetcher(locations, &self.secrets).fetch_base(
+            &self.project.source,
+            request,
+            &CancelToken::new(),
+            limits,
+        )
+    }
+
+    /// The commit the name stands for, and whether the start was counted already: a name the clone
+    /// lacks is fetched with `fetch`, and that start is counted before the network is used.
+    fn commit_of(
+        &self,
+        locations: &Locations,
+        (clone, request): (&std::path::Path, &BaseRequest),
+        fetch: &dyn Fn(&BaseRequest) -> Result<(), CodedError>,
+    ) -> Result<(CommitHash, bool), CodedError> {
+        match resolve_base_commit(clone, request) {
+            Err(error) if error.code() == ErrorCode::BaseNotFound => {
+                let per_hour = self.config.compare.base_scan_per_hour;
+                admit(locations, self.project.id, per_hour, now_seconds())?;
+                fetch(request)?;
+                Ok((resolve_base_commit(clone, request)?, true))
+            }
+            found => Ok((found?, false)),
+        }
+    }
+
+    /// Resolves the commit, claims the work folder, counts the start and writes the tree into the
+    /// folder. The folder is deleted when the returned guard is dropped. A name the clone lacks is
+    /// fetched with `fetch`; that start is counted before the fetch, because it uses the network,
+    /// and only once.
+    pub(super) fn write_base(
+        &self,
+        locations: &Locations,
+        request: &BaseRequest,
+        fetch: &dyn Fn(&BaseRequest) -> Result<(), CodedError>,
     ) -> Result<(BaseWorkDir, BaseScan), CodedError> {
         let clone = ProjectRoots::new(locations)
             .path_of(&self.project.source)
             .ok_or_else(|| CodedError::new(ErrorCode::BaseWorkFailed))?;
-        let commit = resolve_base_commit(&clone, request)?;
+        let per_hour = self.config.compare.base_scan_per_hour;
+        let (commit, counted) = self.commit_of(locations, (&clone, request), fetch)?;
         let work = BaseWorkDir::claim(locations, self.project.id, &commit)?;
-        admit(
-            locations,
-            self.project.id,
-            self.config.compare.base_scan_per_hour,
-            now_seconds(),
-        )?;
+        if !counted {
+            admit(locations, self.project.id, per_hour, now_seconds())?;
+        }
         let sub = self
             .store
             .placement(self.project.id)?

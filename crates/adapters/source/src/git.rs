@@ -37,10 +37,12 @@ use crate::consts::{
 };
 use crate::error::{SourceError, error_chain_text};
 
+mod base_fetch;
 mod probe;
 mod sparse;
 mod update;
 
+pub use base_fetch::BaseFetchLimits;
 pub use probe::{GitProbe, ProbeBrowser};
 pub use sparse::SparseSet;
 

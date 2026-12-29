@@ -150,6 +150,7 @@ error-CMP-403 = Zu diesem Tag, Zweig, Commit oder Release gibt es keinen gespeic
 error-CMP-404 = Der Anfang des Commits passt auf mehrere Commits. Geben Sie mehr Zeichen an.
 error-CMP-405 = Der Stand, mit dem verglichen wird, lässt sich nicht für einen Scan vorbereiten: Er ist zu groß, die Platte ist zu voll oder der Verlauf fehlt.
 error-CMP-406 = Für dieses Projekt wurden in der letzten Stunde zu viele Basis-Scans gestartet. Warten Sie etwas oder wählen Sie eine Basis, die schon gescannt ist.
+error-CMP-407 = Der fehlende Stand der Basis konnte nicht innerhalb der Grenzen (Zeit und Größe) geholt werden. Holen Sie den Stand selbst oder erhöhen Sie die Grenzen.
 error-UI-201 = Die Oberfläche erreicht den lokalen Server nicht.
 error-UI-901 = In der Oberfläche ist ein unerwarteter Fehler aufgetreten.
 error-CHK-101 = Ein Literal außerhalb der erlaubten Ausnahmen wurde gefunden.

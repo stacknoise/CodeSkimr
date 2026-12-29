@@ -322,6 +322,8 @@ fn collect<'t>(
         }
         same
     });
+    leave_out_inner_declarations(ctx, &mut found);
+    keep_first_of_names(ctx, &mut found);
     end_stretched_scopes(&mut found);
     name_groups(ctx, &mut found);
     if let Some(skipped) = &ctx.pack.doc_before_declaration {
@@ -330,6 +332,58 @@ fn collect<'t>(
         }
     }
     (found, results)
+}
+
+/// Whether the declaration at `from` lies inside `node` after a named child with one of the texts
+/// that the rule of the node kind names (`:global(.a)`, not the `.b` of `.b:global(.a)`); a rule
+/// without texts holds for the whole node.
+fn is_outside(
+    rules: &HashMap<String, Vec<String>>,
+    node: Node<'_>,
+    from: usize,
+    source: &str,
+) -> bool {
+    let Some(texts) = rules.get(node.kind()) else {
+        return false;
+    };
+    texts.is_empty()
+        || (0..u32::try_from(node.named_child_count()).unwrap_or_default())
+            .filter_map(|i| node.named_child(i))
+            .any(|child| {
+                child.end_byte() <= from && texts.iter().any(|t| t == &source[child.byte_range()])
+            })
+}
+
+/// Drops the declarations inside a node kind that the pack lists in `symbols_not_inside`.
+fn leave_out_inner_declarations(ctx: &SymbolContext<'_>, found: &mut Vec<Declaration<'_>>) {
+    let outside = &ctx.pack.kind_rules.no_symbols_inside;
+    if outside.is_empty() {
+        return;
+    }
+    found.retain(|declaration| {
+        let mut up = declaration.node.parent();
+        while let Some(node) = up {
+            if is_outside(outside, node, declaration.node.start_byte(), ctx.source) {
+                return false;
+            }
+            up = node.parent();
+        }
+        true
+    });
+}
+
+/// Drops the later declarations of a name whose kind the pack lists in `unique_kinds`: one symbol
+/// for the name, at its first place (the class `.ask` that a style sheet writes in many rules).
+fn keep_first_of_names(ctx: &SymbolContext<'_>, found: &mut Vec<Declaration<'_>>) {
+    let unique = &ctx.pack.kind_rules.unique;
+    if unique.is_empty() {
+        return;
+    }
+    let mut seen = HashSet::new();
+    found.retain(|declaration| {
+        let name = &ctx.source[declaration.name.byte_range()];
+        !unique.contains(&declaration.kind) || seen.insert((declaration.kind, name))
+    });
 }
 
 /// A group that a declaration opened and nothing has closed yet.

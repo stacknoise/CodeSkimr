@@ -1,0 +1,165 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 31,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample.module"
+    }
+  ],
+  "loc": 31,
+  "references": [],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "sample.module",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-39:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "css_class",
+      "name": "sample.module.card",
+      "parent": "sample.module",
+      "signature": null,
+      "span": "1:1-1:5",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "css_class",
+      "name": "sample.module.list",
+      "parent": "sample.module",
+      "signature": null,
+      "span": "6:1-6:5",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "css_class",
+      "name": "sample.module.item",
+      "parent": "sample.module",
+      "signature": null,
+      "span": "6:7-6:11",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "css_class",
+      "name": "sample.module.big",
+      "parent": "sample.module",
+      "signature": null,
+      "span": "6:12-6:15",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "css_class",
+      "name": "sample.module.badge",
+      "parent": "sample.module",
+      "signature": null,
+      "span": "6:19-6:24",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "css_class",
+      "name": "sample.module.compact",
+      "parent": "sample.module",
+      "signature": null,
+      "span": "14:3-14:10",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "css_class",
+      "name": "sample.module.wrapper",
+      "parent": "sample.module",
+      "signature": null,
+      "span": "19:18-19:25",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "css_class",
+      "name": "sample.module.own-name",
+      "parent": "sample.module",
+      "signature": null,
+      "span": "23:6-23:14",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "css_class",
+      "name": "sample.module.row",
+      "parent": "sample.module",
+      "signature": null,
+      "span": "27:1-27:4",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "css_class",
+      "name": "sample.module.muted",
+      "parent": "sample.module",
+      "signature": null,
+      "span": "27:10-27:15",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "css_class",
+      "name": "sample.module.first",
+      "parent": "sample.module",
+      "signature": null,
+      "span": "28:9-28:14",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "css_class",
+      "name": "sample.module.last",
+      "parent": "sample.module",
+      "signature": null,
+      "span": "28:17-28:21",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "css_class",
+      "name": "sample.module.loose",
+      "parent": "sample.module",
+      "signature": null,
+      "span": "32:9-32:14",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "css_class",
+      "name": "sample.module.outer",
+      "parent": "sample.module",
+      "signature": null,
+      "span": "36:1-36:6",
+      "static": false,
+      "visibility": null
+    }
+  ]
+}
