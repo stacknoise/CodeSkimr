@@ -19,7 +19,30 @@ use codeskimr_screens::ports::{BaseScanned, BaseScans};
 use codeskimr_storage::SqliteStore;
 
 use crate::scan::reopen;
-use crate::ui_commands::Context;
+use codeskimr_application::events::EventBus;
+use codeskimr_application::ports::ProjectToolCheck;
+use codeskimr_cli::GlobalOptions;
+
+use crate::locations::Locations;
+use crate::running::RunningScans;
+use crate::wiring::Secrets;
+
+/// What a base scan needs of the program around it. The commands of the UI implement it for their
+/// context (`ui_scan_env.rs`), so that this module does not depend on them.
+pub(crate) trait ScanEnv: Send + Sync {
+    /// The command line options.
+    fn global(&self) -> &GlobalOptions;
+    /// The folders of the program.
+    fn locations(&self) -> &Locations;
+    /// The bus of the events of the UI.
+    fn events(&self) -> &EventBus;
+    /// The secrets of the program.
+    fn secrets(&self) -> &Arc<Secrets>;
+    /// The check of the tools of a project.
+    fn tools(&self) -> &Arc<dyn ProjectToolCheck>;
+    /// The scans that run now.
+    fn running(&self) -> &RunningScans;
+}
 
 /// A base that is scanned: the project, what the name names and the name.
 type Key = (u64, String, String);
@@ -97,7 +120,7 @@ impl Drop for Leader<'_> {
 
 /// Scans bases for the browser and deletes the base scans of a project.
 pub(crate) struct BaseScanService {
-    context: Arc<Context>,
+    context: Arc<dyn ScanEnv>,
     store: Arc<SqliteStore>,
     flights: Flights,
 }
@@ -113,14 +136,14 @@ impl BaseScanService {
         let session = reopen(
             principal,
             project,
-            &context.global,
-            &context.locations,
-            (context.events.clone(), &context.secrets),
+            context.global(),
+            context.locations(),
+            (context.events().clone(), context.secrets()),
         )?
-        .with_tools(Arc::clone(&context.tools));
-        let _guard = context.running.start_scan(project)?;
-        let running = context.running.clone();
-        let summary = session.scan_base_in_browser(&context.locations, request, &|token| {
+        .with_tools(Arc::clone(context.tools()));
+        let _guard = context.running().start_scan(project)?;
+        let running = context.running().clone();
+        let summary = session.scan_base_in_browser(context.locations(), request, &|token| {
             running.attach(project, token);
         })?;
         Ok(BaseScanned {
@@ -155,7 +178,7 @@ impl BaseScans for BaseScanService {
 
     fn delete(&self, project: ProjectId) -> Result<u32, CodedError> {
         // A project that is being scanned keeps its scans until the scan has ended.
-        let _guard = self.context.running.start(project)?;
+        let _guard = self.context.running().start(project)?;
         self.store.delete_base_scans(project)
     }
 }
@@ -164,13 +187,14 @@ impl BaseScans for BaseScanService {
 ///
 /// # Errors
 /// A coded error if the registry refuses a command.
-pub(crate) fn register(
+pub(crate) fn register<C: ScanEnv + 'static>(
     registry: &mut Registry,
     store: &Arc<SqliteStore>,
-    context: &Arc<Context>,
+    context: &Arc<C>,
 ) -> Result<(), CodedError> {
+    let env: Arc<dyn ScanEnv> = context.clone();
     let service: Arc<dyn BaseScans> = Arc::new(BaseScanService {
-        context: Arc::clone(context),
+        context: env,
         store: Arc::clone(store),
         flights: Flights::default(),
     });

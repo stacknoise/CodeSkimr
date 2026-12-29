@@ -219,6 +219,7 @@ mod tray;
 #[cfg(any(windows, target_os = "macos"))]
 mod tray_ui;
 mod ui_commands;
+mod ui_scan_env;
 mod ui_settings;
 mod unused_symbols;
 mod watch;
