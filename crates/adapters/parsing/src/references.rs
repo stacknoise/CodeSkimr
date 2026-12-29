@@ -13,14 +13,15 @@ use codeskimr_domain::{QualifiedName, ReferenceKind, SymbolKind};
 use tree_sitter::{Node, QueryCursor, QueryMatch, StreamingIterator};
 
 use crate::captures::{Capture, ReceiverRole, Vocabulary};
-use crate::consts::PATH_SEPARATOR_TEXT;
 use crate::consts::{
     CLOSE_BRACKET, IDENTIFIER_KIND_PART, OPEN_BRACKET, QUOTE_MARKS, STRING_KIND_PART, VALUE_FIELD,
 };
+use crate::consts::{PATH_DOT, PATH_SEPARATOR_TEXT};
 use crate::error::ParsingError;
 use crate::location::{span_of, text_of};
 use crate::manifest::ValueNames;
 use crate::markup::{inside_template, namespaces, page_class};
+use crate::modules::ModulePaths;
 use crate::scopes::{Bounded, Declared, RawBound, RawDeclaration, Scopes};
 use crate::symbols::{SymbolContext, SymbolTable};
 use crate::value_names::{MarkupName, is_bound_path, prefixed_names_of};
@@ -67,6 +68,11 @@ struct Occurrence<'t> {
     /// For a name in markup: the namespace that its prefix is bound to, or that the dotted name in
     /// front of it spells out (`Demo.Views` in `x:Class="Demo.Views.OrderPage"`, ADR 0306).
     namespace: Option<String>,
+    /// The name of an import that stands for the whole module (`@binding`, ADR 0313).
+    binding: bool,
+    /// A member of a module: of its own `module`, else of the module that the name in front of it
+    /// is bound to (`@of_module`, ADR 0313).
+    of_module: bool,
 }
 
 /// Everything the query reports about a file, in the order it was found.
@@ -113,6 +119,8 @@ struct Roles<'t> {
     module: Option<Node<'t>>,
     arguments: Option<Node<'t>>,
     spread: Option<Node<'t>>,
+    binding: Option<Node<'t>>,
+    of_module: Option<Node<'t>>,
 }
 
 impl<'t> Roles<'t> {
@@ -146,6 +154,8 @@ impl<'t> Roles<'t> {
                 Some(Capture::Module) => roles.module = Some(node),
                 Some(Capture::Arguments) => roles.arguments = Some(node),
                 Some(Capture::Spread) => roles.spread = Some(node),
+                Some(Capture::Binding) => roles.binding = Some(node),
+                Some(Capture::OfModule) => roles.of_module = Some(node),
                 _ => {}
             }
         }
@@ -254,6 +264,8 @@ impl<'t> Facts<'t> {
                     type_arguments: type_arguments_of(ctx, node),
                     page: None,
                     namespace: None,
+                    binding: roles.binding.is_some(),
+                    of_module: roles.of_module.is_some(),
                 });
             }
             return;
@@ -297,6 +309,8 @@ impl<'t> Facts<'t> {
                 type_arguments: None,
                 page,
                 namespace,
+                binding: false,
+                of_module: false,
             });
         }
     }
@@ -402,6 +416,7 @@ pub fn extract(
     );
     let called = names_of_kind(&facts.occurrences, ReferenceKind::Call);
     let written = names_of_kind(&facts.occurrences, ReferenceKind::Write);
+    let bindings = module_bindings(ctx, &facts.occurrences);
     let mut seen = HashSet::new();
     let mut pending = Vec::new();
     for occurrence in &facts.occurrences {
@@ -414,7 +429,11 @@ pub fn extract(
         if is_shadowed_read || !seen.insert(key) {
             continue;
         }
-        pending.extend(pending_reference(ctx, table, &facts, &scopes, occurrence)?);
+        pending.extend(pending_reference(
+            ctx,
+            (table, &facts, &scopes, &bindings),
+            occurrence,
+        )?);
     }
     Ok(pending)
 }
@@ -463,6 +482,8 @@ fn named<'t>(occurrence: &Occurrence<'t>, name: &str) -> Occurrence<'t> {
         type_arguments: occurrence.type_arguments,
         page: occurrence.page.clone(),
         namespace: occurrence.namespace.clone(),
+        binding: occurrence.binding,
+        of_module: occurrence.of_module,
     }
 }
 
@@ -602,22 +623,26 @@ fn written_name<'a>(ctx: &'a SymbolContext<'_>, occurrence: &'a Occurrence<'_>) 
     )
 }
 
+/// What the references of one file are resolved with: the symbol table, the facts of the query,
+/// the scopes and the names that stand for a whole module.
+type FileFacts<'a, 't> = (
+    &'a SymbolTable,
+    &'a Facts<'t>,
+    &'a Scopes,
+    &'a HashMap<String, String>,
+);
+
 fn pending_reference(
     ctx: &SymbolContext<'_>,
-    table: &SymbolTable,
-    facts: &Facts<'_>,
-    scopes: &Scopes,
+    (table, facts, scopes, bindings): FileFacts<'_, '_>,
     occurrence: &Occurrence<'_>,
 ) -> Result<Option<PendingReference>, ParsingError> {
     let node = occurrence.name;
     let name = written_name(ctx, occurrence);
-    let imported = imported_module(ctx, occurrence);
-    let name = imported.as_deref().unwrap_or(name.as_ref());
-    let seen = facts.receivers.get(&node.byte_range());
-    let hidden = seen.is_none()
-        && scopes
-            .find(name, node.start_byte())
-            .is_some_and(|d| d.local && !table.declares_callable(d.at));
+    let module = imported_module(ctx, occurrence);
+    let imported = module.as_deref().filter(|_| !occurrence.of_module);
+    let name = imported.unwrap_or(name.as_ref());
+    let hidden = is_hidden(table, (facts, scopes), occurrence, name);
     let (Some(from), Ok(target), false) = (
         table.innermost(node.start_byte()),
         QualifiedName::new(name),
@@ -625,21 +650,111 @@ fn pending_reference(
     ) else {
         return Ok(None);
     };
+    let receiver = module_receiver(
+        occurrence,
+        module.as_deref(),
+        written_receiver(ctx, (facts, scopes), occurrence, from.kind),
+        bindings,
+    );
+    if occurrence.of_module && !matches!(receiver, Some(Receiver::Namespace(_))) {
+        return Ok(None);
+    }
     Ok(Some(PendingReference {
         from: from.id,
         file: ctx.file,
         span: span_of(node)?,
         kind: occurrence.kind,
         target,
-        receiver: match seen {
-            Some(seen) => receiver_of(seen, scopes, &facts.receivers),
-            None => page_receiver(ctx, occurrence)
-                .or_else(|| namespace_receiver(occurrence))
-                .or_else(|| free_receiver(ctx, from.kind, occurrence.kind)),
-        },
+        receiver,
         arguments: occurrence.arguments.as_ref().map(|(_, count)| *count),
         type_arguments: occurrence.type_arguments,
     }))
+}
+
+/// Whether a local of that name hides the occurrence: a bare name that a variable declares.
+fn is_hidden(
+    table: &SymbolTable,
+    (facts, scopes): (&Facts<'_>, &Scopes),
+    occurrence: &Occurrence<'_>,
+    name: &str,
+) -> bool {
+    let node = occurrence.name;
+    !facts.receivers.contains_key(&node.byte_range())
+        && scopes
+            .find(name, node.start_byte())
+            .is_some_and(|d| d.local && !table.declares_callable(d.at))
+}
+
+/// The receiver that the code writes for the occurrence, as the query saw it.
+fn written_receiver(
+    ctx: &SymbolContext<'_>,
+    (facts, scopes): (&Facts<'_>, &Scopes),
+    occurrence: &Occurrence<'_>,
+    container: SymbolKind,
+) -> Option<Receiver> {
+    match facts.receivers.get(&occurrence.name.byte_range()) {
+        Some(seen) => receiver_of(seen, scopes, &facts.receivers),
+        None => page_receiver(ctx, occurrence)
+            .or_else(|| namespace_receiver(occurrence))
+            .or_else(|| free_receiver(ctx, container, occurrence.kind)),
+    }
+}
+
+/// The receiver of an occurrence that is a member of a module (ADR 0313): the namespace of its own
+/// module, or of the module that the name in front of it is bound to. A name that is bound to a
+/// module gets that namespace as receiver whatever pattern found it.
+fn module_receiver(
+    occurrence: &Occurrence<'_>,
+    module: Option<&str>,
+    receiver: Option<Receiver>,
+    bindings: &HashMap<String, String>,
+) -> Option<Receiver> {
+    let own = module.filter(|_| occurrence.of_module);
+    let bound = match &receiver {
+        Some(Receiver::Named(name)) => bindings.get(name.as_str()),
+        _ => None,
+    };
+    match own.or(bound.map(String::as_str)) {
+        Some(module) => QualifiedName::new(module).ok().map(Receiver::Namespace),
+        None => receiver,
+    }
+}
+
+/// The names that the imports of the file bind to a whole module, with the qualified name of that
+/// module: only for a specifier that ends with a `bound_extensions` entry of the pack, a file of
+/// another language such as a style sheet (ADR 0313).
+fn module_bindings(
+    ctx: &SymbolContext<'_>,
+    occurrences: &[Occurrence<'_>],
+) -> HashMap<String, String> {
+    let Some(rules) = ctx.pack.module_paths.as_ref() else {
+        return HashMap::new();
+    };
+    occurrences
+        .iter()
+        .filter(|occurrence| occurrence.binding)
+        .filter(|occurrence| {
+            occurrence
+                .module
+                .as_deref()
+                .is_some_and(|module| names_bound_file(rules, module))
+        })
+        .filter_map(|occurrence| {
+            let module = imported_module(ctx, occurrence)?;
+            Some((text_of(occurrence.name, ctx.source).to_owned(), module))
+        })
+        .collect()
+}
+
+/// Whether the specifier ends with one of the `bound_extensions` of the pack, the files of another
+/// language whose import binds a name to the whole file.
+fn names_bound_file(rules: &ModulePaths, specifier: &str) -> bool {
+    let lower = specifier.to_lowercase();
+    rules.bound_extensions.iter().any(|extension| {
+        lower
+            .strip_suffix(&extension.to_lowercase())
+            .is_some_and(|stem| stem.ends_with(PATH_DOT))
+    })
 }
 
 /// The text of a name that the code writes as a string literal (`CALL FUNCTION 'NAME'`) without

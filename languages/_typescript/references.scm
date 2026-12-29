@@ -26,14 +26,21 @@
 ; the three forms also says the module it comes from, which the adapter resolves to a file
 ; (ADR 0146).
 (import_statement
-  (import_clause (identifier) @name) @reference.import
+  (import_clause (identifier) @name @binding) @reference.import
   source: (string (string_fragment) @module))
 (import_statement
   (import_clause (named_imports (import_specifier name: (identifier) @name) @reference.import))
   source: (string (string_fragment) @module))
 (import_statement
-  (import_clause (namespace_import (identifier) @name) @reference.import)
+  (import_clause (namespace_import (identifier) @name @binding) @reference.import)
   source: (string (string_fragment) @module))
+
+; A name that an import binds to a whole module whose file is of another language (`@binding`,
+; ADR 0313: `import styles from "./card.module.css"`) is the receiver of its members, written
+; `styles.card` or `styles["card"]`; the second form counts only behind such a name (`@of_module`).
+(subscript_expression
+  object: (identifier) @receiver
+  index: (string (string_fragment) @name @of_module)) @reference.read
 
 ; Type uses
 [(type_annotation [(type_identifier) @name (generic_type name: (type_identifier) @name) (nested_type_identifier name: (type_identifier) @name)])

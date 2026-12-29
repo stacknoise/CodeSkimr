@@ -139,6 +139,9 @@ requirement = { file = ".nvmrc", format = "text" }
 config = "tsconfig.json"
 extensions = ["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs", "d.ts"]
 index = "index"
+# `import styles from "./card.module.css"` binds `styles` to the whole file, whose classes are
+# the members (ADR 0313).
+bound_extensions = ["module.css"]
 
 # The pattern rules judge this language: it delivers inheritance, implementation and type-use
 # edges (ADR 0185).

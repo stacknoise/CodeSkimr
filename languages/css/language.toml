@@ -2,17 +2,25 @@
 # kind `css_class`, children of the module symbol of the file. Other style sheets are not read.
 # A class that a rule writes (`.ask`, also inside `.list .ask:hover` or `@media`) is one symbol per
 # file, at its first place (`unique_kinds`). `:global(.name)` names a class outside the module and
-# gives none. The classes are reached from TypeScript by `styles.name` (a later package of the
-# issue #2374). Names are `<path without extension>.<class>`.
+# gives none. The classes are reached from TypeScript by `styles.name` and from other CSS
+# modules by `composes … from` (ADR 0313). Names are `<path without extension>.<class>`.
 id = "css"
 grammar = "css"
 tier = "basic"
 extensions = ["module.css"]
 separator = "."
+# The scripts of the project read the classes (`styles.card`): the family of TypeScript, TSX and
+# JavaScript, so their references reach the symbols of this pack (ADR 0313).
+family = "ecmascript"
 comment_nodes = ["comment"]
 unique_kinds = ["css_class"]
 # The argument of `:global(.name)` names a class outside the module.
 symbols_not_inside = ["pseudo_class_selector=global"]
+
+# `composes: a from "./b.module.css"` names the file of its string (the whole file name is the
+# specifier, so the table lists no extension that an import may leave out).
+[module_paths]
+extensions = []
 
 [visibility]
 default = "public"

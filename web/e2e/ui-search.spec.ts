@@ -7,7 +7,7 @@ const SOURCE =
 test.describe("the quick search", () => {
   test("Ctrl+K finds a type and Enter opens it in the explorer", async ({ page, harness }) => {
     const violations = await watchPolicy(page);
-    await addScannedProject(page, harness, "shop", SOURCE);
+    await addScannedProject(page, harness, "finder", SOURCE);
     await openInExplorer(page);
     await expect(page.getByRole("tree")).toBeVisible();
 
@@ -26,13 +26,13 @@ test.describe("the quick search", () => {
     page,
     harness,
   }) => {
-    await addScannedProject(page, harness, "shopfiles", SOURCE);
+    await addScannedProject(page, harness, "finderfiles", SOURCE);
     await openInExplorer(page);
     await expect(page.getByRole("tree")).toBeVisible();
 
     await page.keyboard.press("Control+k");
     const input = page.getByRole("combobox");
-    await input.fill("f:shopf");
+    await input.fill("f:finderf");
     await expect(page.getByRole("option")).toHaveCount(1);
     await expect(page.getByRole("option")).toContainText("lines");
     await page.keyboard.press("Enter");
