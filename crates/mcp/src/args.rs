@@ -1,5 +1,6 @@
 //! The arguments of the tools. Their schemas are generated from these types.
 
+use crate::consts::{DEBUG_PROJECT, DEBUG_TRACE_ARGS};
 use rmcp::schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 
@@ -457,6 +458,28 @@ pub struct TestsArgs {
     pub limit: Option<u32>,
     /// Page start: the `next_offset`.
     pub offset: Option<u32>,
+}
+
+/// Arguments of `trace_to_code`.
+#[derive(Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct TraceArgs {
+    /// The text of a .NET or Java stack trace.
+    pub text: String,
+    /// `csharp` or `java`; recognised from the text if left out.
+    pub language: Option<String>,
+    /// Project id (default: this server's).
+    pub project: Option<u64>,
+}
+
+impl std::fmt::Debug for TraceArgs {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct(DEBUG_TRACE_ARGS)
+            .field(DEBUG_PROJECT, &self.project)
+            .finish_non_exhaustive()
+    }
 }
 
 /// Arguments of `find_syntax_errors`.

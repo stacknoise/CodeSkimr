@@ -58,6 +58,17 @@ fn the_full_level_keeps_text_that_fits_the_row_and_replaces_what_does_not() {
 }
 
 #[test]
+fn a_pasted_stack_trace_is_logged_as_its_length_at_every_level() {
+    let arguments = args(&json!({ "text": "   at Secret.Name.Run()", "language": "csharp" }));
+    for level in [McpLogLevel::ParamsShort, McpLogLevel::ParamsFull] {
+        let shaped = shape_of_call(TOOL_TRACE_TO_CODE, level, Some(&arguments));
+        let params: Value = serde_json::from_str(&shaped.params.unwrap()).unwrap();
+        assert_eq!(params["text"], json!({ "chars": 23 }));
+        assert_eq!(params["language"], "csharp");
+    }
+}
+
+#[test]
 fn the_parameters_of_a_row_are_bounded_in_all_not_only_per_text() {
     let many = (0..40)
         .map(|index| {
@@ -212,4 +223,22 @@ fn a_call_that_did_not_fail_has_no_reason() {
     let mut outcome = failed("depth");
     outcome.code = None;
     assert_eq!(reason_of(&outcome), None);
+}
+
+#[test]
+fn another_tool_with_a_text_argument_keeps_it_as_before() {
+    let arguments = args(&json!({ "text": "an explanation" }));
+    let shaped = shape_of_call(
+        "sync_explanations",
+        McpLogLevel::ParamsFull,
+        Some(&arguments),
+    );
+    assert_eq!(shaped.params.unwrap(), r#"{"text":"an explanation"}"#);
+}
+
+#[test]
+fn the_answer_of_a_trace_is_never_kept_even_with_the_answer_log_on() {
+    assert!(!keeps_answer(true, TOOL_TRACE_TO_CODE));
+    assert!(keeps_answer(true, "find_usages"));
+    assert!(!keeps_answer(false, "find_usages"));
 }

@@ -59,6 +59,8 @@ pub const TOOL_GET_CONTEXT: &str = "get_context";
 pub const TOOL_FIND_UNUSED: &str = "find_unused";
 /// Name of the tool that says which tests reach a symbol and which code no test reaches.
 pub const TOOL_FIND_TESTS: &str = "find_tests";
+/// Name of the tool that maps a pasted stack trace onto the symbols of the newest scan (ADR 0311).
+pub const TOOL_TRACE_TO_CODE: &str = "trace_to_code";
 /// Name of the tool that checks a change after it was made (ADR 0235).
 pub const TOOL_VERIFY_CHANGE: &str = "verify_change";
 /// Name of the tool that lists the files the parser read with syntax errors.
@@ -230,6 +232,16 @@ pub const BUDGETS: [&str; 3] = [BUDGET_SHORT, BUDGET_MEDIUM, BUDGET_LONG];
 /// Argument name reported when its value is invalid: the depth of a walk.
 pub const ARG_DEPTH: &str = "depth";
 
+/// What `Debug` of the arguments of `trace_to_code` prints: the type and the project, never the text.
+pub const DEBUG_TRACE_ARGS: &str = "TraceArgs";
+/// The field of that print.
+pub const DEBUG_PROJECT: &str = "project";
+/// The label of the language of a .NET stack trace in `trace_to_code`.
+pub const LANGUAGE_CSHARP: &str = "csharp";
+/// The label of the language of a Java stack trace in `trace_to_code`.
+pub const LANGUAGE_JAVA: &str = "java";
+/// Argument that holds a pasted stack trace: foreign input that the log never keeps, only its length.
+pub const ARG_TRACE_TEXT: &str = "text";
 /// Argument name reported when its value is invalid: the code snippet.
 pub const ARG_SNIPPET: &str = "snippet";
 /// Argument name reported when its value is invalid: the language of the snippet.

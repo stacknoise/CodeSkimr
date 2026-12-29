@@ -18,9 +18,10 @@ use serde_json::{Map, Value};
 use crate::consts::{
     ANSWER_BLOCK_SEPARATOR, ANSWER_CODE, ANSWER_LINE_BREAK, ANSWER_LINE_MIN, ANSWER_PARAMS,
     ANSWER_PRELIMINARY, ANSWER_SNAPSHOT, ANSWER_SNAPSHOT_ID, ANSWER_STALE, ANSWER_TOKEN_CHARS,
-    ANSWER_TOTAL, ARG_SNIPPET, CLIENT_SEPARATOR, CLIENT_UNKNOWN, LOG_ANSWER_TEXT_MAX,
-    LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX, LOG_TEXT_MAX, PARAM_DETAIL, PARAM_PROJECT, PARAM_SYMBOL,
-    REASON_MASK, REASON_QUOTES, REASON_SPACE, RESOURCE_LOG_PREFIX, RESOURCE_LOG_UNKNOWN,
+    ANSWER_TOTAL, ARG_SNIPPET, ARG_TRACE_TEXT, CLIENT_SEPARATOR, CLIENT_UNKNOWN,
+    LOG_ANSWER_TEXT_MAX, LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX, LOG_TEXT_MAX, PARAM_DETAIL,
+    PARAM_PROJECT, PARAM_SYMBOL, REASON_MASK, REASON_QUOTES, REASON_SPACE, RESOURCE_LOG_PREFIX,
+    RESOURCE_LOG_UNKNOWN, TOOL_TRACE_TO_CODE,
 };
 use crate::resources;
 
@@ -76,7 +77,7 @@ impl Pending {
             Self::started_now(
                 (observed, state, context),
                 tool.to_owned(),
-                shape(state.level, arguments),
+                shape_of_call(tool, state.level, arguments),
             )
         })
     }
@@ -88,7 +89,7 @@ impl Pending {
         shaped: Shaped,
     ) -> Self {
         Self {
-            keep_answer: state.answers.is_kept(),
+            keep_answer: keeps_answer(state.answers.is_kept(), &tool),
             started: Instant::now(),
             at_ms: now_ms(),
             client: client_name(context),
@@ -327,6 +328,33 @@ pub(crate) fn client_name(context: &RequestContext<RoleServer>) -> String {
 }
 
 /// The project, the symbol and the parameters in the form `level` allows.
+/// Whether the answer of `tool` may be kept in the log: the answer of `trace_to_code` names the
+/// frames of the pasted text, so it never is (ADR 0311).
+pub(crate) fn keeps_answer(switched_on: bool, tool: &str) -> bool {
+    switched_on && tool != TOOL_TRACE_TO_CODE
+}
+
+/// The parameters of a call of the tool `tool`: the pasted text of `trace_to_code` is foreign
+/// input and becomes its length at every level (ADR 0311), whatever the key of another tool.
+pub(crate) fn shape_of_call(
+    tool: &str,
+    level: McpLogLevel,
+    arguments: Option<&JsonObject>,
+) -> Shaped {
+    let Some(text) = arguments
+        .filter(|_| tool == TOOL_TRACE_TO_CODE)
+        .and_then(|args| args.get(ARG_TRACE_TEXT))
+        .and_then(Value::as_str)
+    else {
+        return shape(level, arguments);
+    };
+    let mut length = Map::new();
+    length.insert(LOG_CHARS_KEY.to_owned(), text.chars().count().into());
+    let mut hidden = arguments.cloned().unwrap_or_default();
+    hidden.insert(ARG_TRACE_TEXT.to_owned(), Value::Object(length));
+    shape(level, Some(&hidden))
+}
+
 pub(crate) fn shape(level: McpLogLevel, arguments: Option<&JsonObject>) -> Shaped {
     let Some(arguments) = arguments else {
         return Shaped::default();
