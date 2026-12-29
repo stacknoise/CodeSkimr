@@ -85,6 +85,15 @@ async function replaceAndWrite() {
   return dialog;
 }
 
+/** Imports the two files of the group while the import of project 2 is refused. */
+async function importWithRefusal() {
+  serveGroup({ command: "instructions.import", project: 2 });
+  const { dialog } = await importRows();
+  fireEvent.click(dialog.getByRole("button", { name: /Create proposals from 2 files/ }));
+  await waitFor(() => expect(callsOf("instructions.import")).toHaveLength(2));
+  return dialog;
+}
+
 const SUB_REFUSED = /Sub project 2: CLAUDE.md could not be handled/;
 
 describe("the export of all levels", () => {
@@ -133,10 +142,7 @@ describe("a level that is refused", () => {
   });
 
   it("does not stop the import of the others and names the refused level", async () => {
-    serveGroup({ command: "instructions.import", project: 2 });
-    const { dialog } = await importRows();
-    fireEvent.click(dialog.getByRole("button", { name: /Create proposals from 2 files/ }));
-    await waitFor(() => expect(callsOf("instructions.import")).toHaveLength(2));
+    const dialog = await importWithRefusal();
     expect(await dialog.findByText(SUB_REFUSED)).toBeInTheDocument();
   });
 });
@@ -149,10 +155,7 @@ describe("the lists after the writing", () => {
   });
 
   it("reads the files again when an import was refused, so that the marks are current", async () => {
-    serveGroup({ command: "instructions.import", project: 2 });
-    const { dialog } = await importRows();
-    fireEvent.click(dialog.getByRole("button", { name: /Create proposals from 2 files/ }));
-    await waitFor(() => expect(callsOf("instructions.import")).toHaveLength(2));
+    const dialog = await importWithRefusal();
     await waitFor(() => expect(callsOf("instructions.files")).toHaveLength(6));
   });
 });
