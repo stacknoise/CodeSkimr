@@ -53,6 +53,18 @@ impl SqliteStore {
         self.db(project).map_err(CodedError::from)
     }
 
+    /// Deletes every base scan of `project` (ADR 0305) and returns how many there were. The rows go
+    /// in the background, like those of a deleted snapshot; the history stays as it is.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group, `PRJ-201` for an unknown project.
+    pub fn delete_base_scans(&self, project: ProjectId) -> Result<u32, CodedError> {
+        let db = self.of_project(project)?;
+        let hidden = db.expire_all_base_snapshots(project)?;
+        self.sweeps.start(db, project);
+        Ok(hidden)
+    }
+
     /// The file that holds a snapshot.
     fn of_snapshot(&self, snapshot: SnapshotId) -> Result<Arc<ProjectDb>, CodedError> {
         self.of_project(project_of_snapshot(snapshot))

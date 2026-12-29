@@ -56,6 +56,21 @@ impl ProjectDb {
             .map_err(CodedError::from)
     }
 
+    /// Hides every base snapshot of `project` (ADR 0305) and returns how many it hid; the history
+    /// is not touched. `sweep_expired` deletes their rows afterwards.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    pub fn expire_all_base_snapshots(&self, project: ProjectId) -> Result<u32, CodedError> {
+        let project = column_int(project.get())?;
+        self.write(|tx| {
+            let hidden = tx.execute(sql::BASE_SNAPSHOTS_EXPIRE, params![project, 0])?;
+            tx.execute(sql::SCAN_LOG_OF_EXPIRED_DELETE, params![project])?;
+            Ok(u32::try_from(hidden).unwrap_or(u32::MAX))
+        })
+        .map_err(CodedError::from)
+    }
+
     fn sweep(&self, project: i64, stop: &AtomicBool) -> StorageResult<bool> {
         loop {
             let oldest: Option<i64> = self.read(|conn| {

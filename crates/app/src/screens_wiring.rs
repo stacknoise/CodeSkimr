@@ -149,7 +149,7 @@ pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<InstructionsDecided>()?;
     api.expose::<InstructionsWaiting>()?;
     api.expose::<codeskimr_screens::project_login::SetProjectCredential>()?;
-    api.expose::<SnapshotsResolveBase>()?;
+    expose_base(api)?;
     api.expose::<GitHistoryGet>()?;
     api.expose::<GitHistorySet>()?;
     api.expose::<GitHistoryClear>()?;
@@ -178,6 +178,13 @@ pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ReviewLevels>()?;
     api.expose::<ReviewCodeDiff>()?;
     api.expose::<ReviewChangeScope>()
+}
+
+/// The commands of the base of "change since": resolving it and scanning it (ADR 0263, ADR 0305).
+fn expose_base(api: &mut CommandApi) -> Result<(), CodedError> {
+    api.expose::<SnapshotsResolveBase>()?;
+    api.expose::<codeskimr_screens::base_scan::SnapshotsScanBase>()?;
+    api.expose::<codeskimr_screens::base_scan::SnapshotsDeleteBase>()
 }
 
 /// The commands of the reviews (ADR 0291).

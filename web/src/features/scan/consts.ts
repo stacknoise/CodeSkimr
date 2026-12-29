@@ -252,6 +252,12 @@ export const COMMAND_SNAPSHOTS_DELETE = "snapshots.delete";
 /** Id of the command that finds the snapshot of a tag, commit or branch (ADR 0263). */
 export const COMMAND_RESOLVE_BASE = "snapshots.resolve_base";
 
+/** Ids of the commands that scan the base of a comparison and delete the base scans (ADR 0305). */
+export const COMMAND_SCAN_BASE = "snapshots.scan_base";
+export const COMMAND_DELETE_BASE = "snapshots.delete_base";
+/** The error code that says a base was never scanned. */
+export const BASE_NEVER_SCANNED = "CMP-403";
+
 /** The two failures of "Change since" that have no error code. */
 export const SINCE_NOTE = { current: "current", other: "other" } as const;
 

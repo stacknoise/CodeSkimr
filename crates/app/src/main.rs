@@ -21,6 +21,7 @@ mod architecture_ui_tests;
 mod autostart;
 mod background_jobs;
 mod base_rate;
+mod base_scan_service;
 mod base_work_dir;
 #[cfg(test)]
 mod bridge_demo_tests;
@@ -218,6 +219,7 @@ mod tray;
 #[cfg(any(windows, target_os = "macos"))]
 mod tray_ui;
 mod ui_commands;
+mod ui_scan_env;
 mod ui_settings;
 mod unused_symbols;
 mod watch;

@@ -43,12 +43,36 @@ impl Session {
         request: &BaseRequest,
         origin: ScanOrigin,
     ) -> Result<ScanSummary, CodedError> {
+        self.scan_base_with(locations, request, (origin, &|_| {}))
+    }
+
+    /// Like [`Session::scan_base`] for the browser: the scan is registered by the guard of the
+    /// caller, which also hands the token that stops the scan to `on_token` (ADR 0305).
+    ///
+    /// # Errors
+    /// As [`Session::scan_base`].
+    pub fn scan_base_in_browser(
+        &self,
+        locations: &Locations,
+        request: &BaseRequest,
+        on_token: &dyn Fn(CancelToken),
+    ) -> Result<ScanSummary, CodedError> {
+        self.scan_base_with(locations, request, (ScanOrigin::Browser, on_token))
+    }
+
+    fn scan_base_with(
+        &self,
+        locations: &Locations,
+        request: &BaseRequest,
+        (origin, on_token): (ScanOrigin, &dyn Fn(CancelToken)),
+    ) -> Result<ScanSummary, CodedError> {
         sweep_leftovers(locations);
         let fetch = |missing: &BaseRequest| self.fetch_missing(locations, missing);
         let (work, base) = self.write_base(locations, request, &fetch)?;
         let job = Job::new(self.project.id, ScanMode::Full)
             .as_base_scan(base)
             .started_from(origin);
+        on_token(job.cancel_token());
         let ran = self.run_registered(job);
         // The base snapshots that were replaced are deleted in the background; the program may end
         // after this call, so it waits for them.

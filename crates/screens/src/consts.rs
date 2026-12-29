@@ -188,6 +188,18 @@ pub const SNAPSHOTS_RESOLVE_BASE_TITLE: &str = i18n::COMMAND_SNAPSHOTS_RESOLVE_B
 /// Description key of `snapshots.resolve_base`.
 pub const SNAPSHOTS_RESOLVE_BASE_DESCRIPTION: &str =
     i18n::COMMAND_SNAPSHOTS_RESOLVE_BASE_DESCRIPTION;
+/// Id of the command that scans the base of a comparison (ADR 0305).
+pub const SNAPSHOTS_SCAN_BASE: &str = "snapshots.scan_base";
+/// Title key of `snapshots.scan_base`.
+pub const SNAPSHOTS_SCAN_BASE_TITLE: &str = i18n::COMMAND_SNAPSHOTS_SCAN_BASE_TITLE;
+/// Description key of `snapshots.scan_base`.
+pub const SNAPSHOTS_SCAN_BASE_DESCRIPTION: &str = i18n::COMMAND_SNAPSHOTS_SCAN_BASE_DESCRIPTION;
+/// Id of the command that deletes the base scans of a project (ADR 0305).
+pub const SNAPSHOTS_DELETE_BASE: &str = "snapshots.delete_base";
+/// Title key of `snapshots.delete_base`.
+pub const SNAPSHOTS_DELETE_BASE_TITLE: &str = i18n::COMMAND_SNAPSHOTS_DELETE_BASE_TITLE;
+/// Description key of `snapshots.delete_base`.
+pub const SNAPSHOTS_DELETE_BASE_DESCRIPTION: &str = i18n::COMMAND_SNAPSHOTS_DELETE_BASE_DESCRIPTION;
 /// Id of the command that gives the drift of the architecture over the scans (ADR 0219).
 pub const STATS_DRIFT: &str = "stats.drift";
 /// Title key of `stats.drift`.
