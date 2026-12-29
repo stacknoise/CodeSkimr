@@ -102,7 +102,7 @@ fn sweep_one(tree: &Path) {
 }
 
 /// Opens the lock file, making it if it is missing, with the rights of the user only.
-fn open_lock(path: &Path) -> std::io::Result<File> {
+pub(crate) fn open_lock(path: &Path) -> std::io::Result<File> {
     let mut options = File::options();
     options.read(true).write(true).create(true).truncate(false);
     #[cfg(unix)]
@@ -111,7 +111,7 @@ fn open_lock(path: &Path) -> std::io::Result<File> {
 }
 
 /// Makes the folder of all work folders, for the user only.
-fn make_private_dir(dir: &Path) -> Result<(), CodedError> {
+pub(crate) fn make_private_dir(dir: &Path) -> Result<(), CodedError> {
     let mut builder = fs::DirBuilder::new();
     builder.recursive(true);
     #[cfg(unix)]
@@ -149,11 +149,11 @@ fn failed() -> CodedError {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use codeskimr_codes::Coded as _;
 
-    fn world() -> (tempfile::TempDir, Locations) {
+    pub(crate) fn world() -> (tempfile::TempDir, Locations) {
         let root = tempfile::tempdir().unwrap();
         let locations = crate::mcp_http_tests::locations(&root.path().join("data"));
         (root, locations)

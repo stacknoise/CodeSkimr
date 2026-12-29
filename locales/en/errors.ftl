@@ -149,6 +149,7 @@ error-CMP-402 = One of the two sides has no code to show. The project must be a 
 error-CMP-403 = No stored scan has this tag, branch, commit or release. Scan that state first or choose a snapshot.
 error-CMP-404 = The start of the commit fits several commits. Give more characters.
 error-CMP-405 = The state to compare with cannot be prepared for a scan: it is too big, the disk is too full, or the history is not there.
+error-CMP-406 = Too many scans of a base were started for this project in the last hour. Wait a while or choose a base that was scanned already.
 error-UI-201 = The interface cannot reach the local server.
 error-UI-901 = An unexpected error occurred in the interface.
 error-CHK-101 = A literal outside the allowed exceptions was found.

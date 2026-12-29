@@ -75,6 +75,10 @@ pub enum WireEvent {
         pack_load_ms: u64,
         /// Whether the scan found no file changed and only confirmed the snapshot.
         unchanged: bool,
+        /// Whether the snapshot is a base scan that is kept apart from the history (ADR 0305);
+        /// left out otherwise.
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        base: bool,
     },
     /// Files changed on disk.
     FilesChanged {
@@ -265,6 +269,7 @@ impl WireEvent {
             snapshot: created.snapshot.id.get(),
             pack_load_ms: u64::try_from(created.pack_load.as_millis()).unwrap_or(u64::MAX),
             unchanged: created.unchanged,
+            base: created.base,
         }
     }
 
@@ -471,6 +476,30 @@ mod tests {
     use codeskimr_domain::ProjectId;
 
     use super::*;
+
+    fn created(base: bool) -> String {
+        let snapshot = codeskimr_domain::Snapshot {
+            id: codeskimr_domain::SnapshotId::new(3),
+            project: ProjectId::new(1),
+            commit: None,
+            created: codeskimr_domain::Timestamp(1),
+            mode: codeskimr_domain::ScanMode::Full,
+            stats: codeskimr_domain::SnapshotStats::default(),
+        };
+        let event = Event::SnapshotCreated(SnapshotCreated {
+            snapshot,
+            pack_load: Duration::ZERO,
+            unchanged: false,
+            base,
+        });
+        serde_json::to_string(&WireEvent::of(&event)).unwrap()
+    }
+
+    #[test]
+    fn the_end_event_says_base_only_for_a_base_scan() {
+        assert!(created(true).contains("\"base\":true"));
+        assert!(!created(false).contains("base"));
+    }
 
     /// A client that takes `delay` for every message, a little less than the send timeout.
     struct Slow {

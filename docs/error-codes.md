@@ -277,6 +277,7 @@ Owner: `codeskimr_application, codeskimr_storage`
 | CMP-403 | `base_not_found` | error | no | 1.1.0 | No retained scan of the project has the tag, branch, commit or release that was chosen as the base of the change; scan that state first or choose a snapshot (ADR 0263, ADR 0290). |
 | CMP-404 | `base_ambiguous` | error | no | 1.1.0 | The start of a commit hash that was chosen as the base fits several commits of the scans; give more characters of the hash (ADR 0263). |
 | CMP-405 | `base_work_failed` | error | no | 2.0.0 | The tree of the commit chosen as the base cannot be written into the work folder of a base scan: it is over a limit (files, bytes, depth or time), the free disk space is too small, the work folder cannot be made, or the clone has no history for the commit (ADR 0305). |
+| CMP-406 | `base_scan_rate_limited` | error | yes | 2.0.0 | The project has started as many base scans in the last hour as compare.base_scan_per_hour allows; wait, or choose a base that was scanned already (ADR 0305). |
 
 ## UI – Frontend
 

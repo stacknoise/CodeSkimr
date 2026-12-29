@@ -129,6 +129,9 @@ pub struct SnapshotCreated {
     /// Whether the scan found no file changed and wrote nothing: the snapshot is the one the
     /// project already had, confirmed by the scan (ADR 0093).
     pub unchanged: bool,
+    /// Whether the snapshot is a base scan, kept apart from the history (ADR 0305): a screen that
+    /// follows the newest scan of the project must not take it for one.
+    pub base: bool,
 }
 
 /// File-system changes were detected.
