@@ -533,20 +533,34 @@ fn create_reference_indexes(conn: &Connection) -> StorageResult<()> {
 }
 
 /// Drops the reference indexes when so many rows arrive that building them afterwards is cheaper
-/// than keeping them current; the caller builds them again. Returns whether it did.
+/// than keeping them current; the caller builds them again. Returns whether it did. The first
+/// rows of a project always load this way: nothing is stored that the indexes would have to
+/// be kept in order with.
 fn bulk_load_starts(conn: &Connection, incoming: usize) -> StorageResult<bool> {
-    if incoming < BULK_REFERENCES_MIN {
-        return Ok(false);
-    }
-    let stored: i64 = conn.query_row(sql::REFERENCE_COUNT, [], |row| row.get(0))?;
-    let stored = usize::try_from(stored).unwrap_or(usize::MAX);
-    if incoming < stored / BULK_REFERENCES_SHARE_DIVISOR {
+    let first = incoming > 0 && holds_nothing(conn, sql::REFERENCE_ANY)?;
+    let large =
+        incoming >= BULK_REFERENCES_MIN && is_large_share(conn, sql::REFERENCE_COUNT, incoming)?;
+    if !first && !large {
         return Ok(false);
     }
     for drop in sql::REFERENCE_INDEXES_DROP {
         conn.execute(drop, [])?;
     }
     Ok(true)
+}
+
+/// Whether the table that `any` asks about holds no row.
+fn holds_nothing(conn: &Connection, any: &str) -> StorageResult<bool> {
+    let found: bool = conn.query_row(any, [], |row| row.get(0))?;
+    Ok(!found)
+}
+
+/// Whether `incoming` new rows are at least the share of the rows that `count` finds that makes
+/// building the indexes afterwards cheaper.
+fn is_large_share(conn: &Connection, count: &str, incoming: usize) -> StorageResult<bool> {
+    let stored: i64 = conn.query_row(count, [], |row| row.get(0))?;
+    let stored = usize::try_from(stored).unwrap_or(usize::MAX);
+    Ok(incoming >= stored / BULK_REFERENCES_SHARE_DIVISOR)
 }
 
 /// Writes the fingerprints, with the index by hash built after the load when many arrive.
@@ -572,12 +586,10 @@ fn bulk_fingerprints_start(
         .iter()
         .map(|found| found.fingerprints.entries().len())
         .sum();
-    if incoming < BULK_FINGERPRINTS_MIN {
-        return Ok(false);
-    }
-    let stored: i64 = conn.query_row(sql::FINGERPRINT_COUNT, [], |row| row.get(0))?;
-    let stored = usize::try_from(stored).unwrap_or(usize::MAX);
-    if incoming < stored / BULK_REFERENCES_SHARE_DIVISOR {
+    let first = incoming > 0 && holds_nothing(conn, sql::FINGERPRINT_ANY)?;
+    let large = incoming >= BULK_FINGERPRINTS_MIN
+        && is_large_share(conn, sql::FINGERPRINT_COUNT, incoming)?;
+    if !first && !large {
         return Ok(false);
     }
     conn.execute(sql::FINGERPRINT_INDEX_DROP, [])?;
