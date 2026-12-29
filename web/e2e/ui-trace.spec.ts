@@ -47,11 +47,21 @@ async function openShop(page: Page, harness: Harness): Promise<Locator> {
 async function showTheWay(page: Page, harness: Harness): Promise<void> {
   const open = await openShop(page, harness);
   const link = page.getByRole("link", { name: "Stack trace" });
-  // A project that the server remembers is selected already and the link is on; else the row is
-  // clicked and the explorer opened first.
+  // A project that the server remembers is selected already: the link is on, or its page shows
+  // the button "Open in explorer". Only when neither is there yet, the row is clicked first.
+  const explorer = page.getByRole("button", { name: "Open in explorer" });
+  await expect
+    .poll(async () => (await link.isEnabled()) || (await explorer.isVisible()), {
+      timeout: SELECTED_MS,
+    })
+    .toBe(true)
+    // Neither is there: the wait ends and the row is clicked below, so this is no failure.
+    .catch(() => undefined);
   if (!(await link.isEnabled())) {
-    await open.click({ position: { x: 4, y: 4 } });
-    await page.getByRole("button", { name: "Open in explorer" }).click();
+    if (!(await explorer.isVisible())) {
+      await open.click({ position: { x: 4, y: 4 } });
+    }
+    await explorer.click();
   }
   await expect(link).toBeEnabled({ timeout: SELECTED_MS });
   await link.click();
