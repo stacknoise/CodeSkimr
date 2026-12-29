@@ -143,10 +143,13 @@ fn remove_old_locks(base: &Path) {
     };
     for entry in entries.flatten() {
         let path = entry.path();
-        let is_lock = path
+        let work = path
             .to_str()
-            .is_some_and(|name| name.ends_with(BASE_WORK_LOCK_SUFFIX));
-        if is_lock && is_old_and_empty(&entry) && !path.with_extension("").exists() {
+            .and_then(|name| name.strip_suffix(BASE_WORK_LOCK_SUFFIX));
+        let Some(work) = work else {
+            continue;
+        };
+        if is_old_and_empty(&entry) && !Path::new(work).exists() {
             remove_idle_lock(&path);
         }
     }
