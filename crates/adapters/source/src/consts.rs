@@ -481,6 +481,10 @@ pub const BASE_BRANCH_PREFIXES: &[&str] = &[
 ];
 /// The places a tag is looked up: the clone's own and the one a fetch of a base made.
 pub const BASE_TAG_PREFIXES: &[&str] = &[BASE_TAG_PREFIX, "refs/codeskimr/base/tags/"];
+/// The folder below `.git` that holds everything the fetches of a base wrote.
+pub const BASE_REFS_DIR: &str = "refs/codeskimr/base";
+/// How many references of the fetches of a base a clone keeps; the newest stay (issue #2519).
+pub const BASE_REFS_KEEP: usize = 50;
 /// Where the fetch of a base puts a tag, a branch and a commit; nothing else is ever written.
 pub const BASE_FETCH_TAG_TARGET: &str = "refs/codeskimr/base/tags/";
 /// See [`BASE_FETCH_TAG_TARGET`].

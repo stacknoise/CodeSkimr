@@ -102,7 +102,9 @@ impl GitCache {
             cancel,
             limits,
         };
-        Ok(run.fetch(&clone, &spec)?)
+        run.fetch(&clone, &spec)?;
+        super::base_prune::prune_base_refs(&clone);
+        Ok(())
     }
 }
 
