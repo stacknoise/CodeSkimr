@@ -4,15 +4,20 @@
 
 use std::sync::Arc;
 
+use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::compare::{BaseKind, BaseRequest};
 use codeskimr_application::config::Compare;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::pipeline::Job;
 use codeskimr_application::ports::{BaseScan, Clock, ProjectGroups};
 use codeskimr_cli::{BaseArg, GlobalOptions, ScanSummary};
-use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{FolderPath, RefLabel, ScanMode, ScanOrigin, ScanRefs};
-use codeskimr_source::{BaseLimits, BaseTarget, resolve_base_commit, write_base_tree};
+use codeskimr_codes::{Coded, ErrorCode};
+use codeskimr_domain::{
+    CommitHash, FolderPath, ProjectSource, RefLabel, ScanMode, ScanOrigin, ScanRefs,
+};
+use codeskimr_source::{
+    BaseFetchLimits, BaseLimits, BaseTarget, resolve_base_commit, write_base_tree,
+};
 
 use super::{Session, SourceSpec, open};
 use crate::base_rate::admit;
@@ -21,7 +26,7 @@ use crate::clock::SystemClock;
 use crate::consts::MILLIS_PER_SECOND;
 use crate::locations::Locations;
 use crate::project_roots::ProjectRoots;
-use crate::wiring::Secrets;
+use crate::wiring::{Secrets, base_fetcher};
 
 impl Session {
     /// Scans the base `request` names (a tag, a branch or a commit of the clone of the project):
@@ -51,6 +56,36 @@ impl Session {
         ran.map(|done| done.summary)
     }
 
+    /// The commit the name stands for. If the clone lacks it, it is fetched once, within the limits
+    /// of the settings, and looked up again (ADR 0305).
+    fn find_commit(
+        &self,
+        locations: &Locations,
+        clone: &std::path::Path,
+        request: &BaseRequest,
+    ) -> Result<CommitHash, CodedError> {
+        match resolve_base_commit(clone, request) {
+            Err(error)
+                if error.code() == ErrorCode::BaseNotFound
+                    && matches!(self.project.source, ProjectSource::Git { .. }) =>
+            {
+                let compare = &self.config.compare;
+                let limits = BaseFetchLimits {
+                    seconds: u64::from(compare.base_fetch_seconds),
+                    bytes: compare.base_fetch_max_bytes,
+                };
+                base_fetcher(locations, &self.secrets).fetch_base(
+                    &self.project.source,
+                    request,
+                    &CancelToken::new(),
+                    limits,
+                )?;
+                resolve_base_commit(clone, request)
+            }
+            found => found,
+        }
+    }
+
     /// Resolves the commit, claims the work folder and writes the tree into it. The folder is
     /// deleted when the returned guard is dropped.
     fn write_base(
@@ -61,7 +96,7 @@ impl Session {
         let clone = ProjectRoots::new(locations)
             .path_of(&self.project.source)
             .ok_or_else(|| CodedError::new(ErrorCode::BaseWorkFailed))?;
-        let commit = resolve_base_commit(&clone, request)?;
+        let commit = self.find_commit(locations, &clone, request)?;
         let work = BaseWorkDir::claim(locations, self.project.id, &commit)?;
         admit(
             locations,
