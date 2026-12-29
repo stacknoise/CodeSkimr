@@ -1,14 +1,14 @@
 //! Classification of source lines as blank, comment or code, the input of the LOC metric.
 
-use std::collections::HashSet;
-
 use codeskimr_domain::LineKind;
 use tree_sitter::Node;
+
+use crate::fast_hash::FastSet;
 
 /// Classifies every line of the tree. A line with any code token is `Code`, one with only comment
 /// tokens is `Comment`, the rest is `Blank`.
 #[must_use]
-pub fn classify(root: Node<'_>, comment_nodes: &HashSet<String>) -> Vec<LineKind> {
+pub fn classify(root: Node<'_>, comment_nodes: &FastSet<String>) -> Vec<LineKind> {
     let mut lines = vec![LineKind::Blank; root.end_position().row.saturating_add(1)];
     let mut cursor = root.walk();
     loop {

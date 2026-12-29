@@ -20,6 +20,7 @@ use crate::consts::{
     SYMBOLS_QUERY_FILE, TEST_PATTERN_SEPARATOR,
 };
 use crate::error::ParsingError;
+use crate::fast_hash::FastSet;
 use crate::grammar;
 use crate::manifest::{
     ArgumentRules, Blanking, DocBlock, DocSummary, EntryPointRules, GenericRules, NameCase,
@@ -92,21 +93,21 @@ pub struct LanguagePack {
     pub(crate) group_separator: Option<String>,
     /// Kinds whose bare names in the same file are reads (ADR 0129).
     pub(crate) kind_rules: KindRules,
-    pub(crate) comment_nodes: HashSet<String>,
+    pub(crate) comment_nodes: FastSet<String>,
     /// Node kinds whose start and end the content hash marks (blocks without delimiting tokens).
-    pub(crate) block_nodes: HashSet<String>,
+    pub(crate) block_nodes: FastSet<String>,
     pub(crate) doc_prefixes: Vec<String>,
-    pub(crate) doc_before_declaration: Option<HashSet<String>>,
-    pub(crate) doc_wrappers: HashSet<String>,
+    pub(crate) doc_before_declaration: Option<FastSet<String>>,
+    pub(crate) doc_wrappers: FastSet<String>,
     /// The words and node kinds that declarations are told apart by.
     pub(crate) words: DeclarationWords,
     /// Kind a declaration gets inside a parent: (parent kind, kind) to kind.
     kinds_by_parent: HashMap<(SymbolKind, SymbolKind), SymbolKind>,
     pub(crate) doc_summary: Option<DocSummary>,
     pub(crate) doc_block: Option<DocBlock>,
-    pub(crate) body_nodes: HashSet<String>,
-    pub(crate) identifier_nodes: HashSet<String>,
-    pub(crate) literal_nodes: HashSet<String>,
+    pub(crate) body_nodes: FastSet<String>,
+    pub(crate) identifier_nodes: FastSet<String>,
+    pub(crate) literal_nodes: FastSet<String>,
     pub(crate) visibility: Visibilities,
     pub(crate) queries: Queries,
 }
@@ -443,7 +444,7 @@ fn parent_kinds(
 }
 
 /// The items as a set.
-fn into_set(items: Vec<String>) -> HashSet<String> {
+fn into_set(items: Vec<String>) -> FastSet<String> {
     items.into_iter().collect()
 }
 
