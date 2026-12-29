@@ -76,7 +76,8 @@ pub struct GitCache {
 /// One lock for each clone of the process: a fetch of a shared clone waits for another fetch of it,
 /// so two sub projects never swap the same folder at once, and for the scans that read the clone
 /// (ADR 0256, H3). The map is shared by every [`GitCache`] of the process, because the fetch of a
-/// base builds a cache of its own (issue #2518); another process is not covered.
+/// base builds a cache of its own (issue #2518); another process is not covered. The key is the
+/// folder as `cache_root.join(folder_name(..))` names it, which both fetches use.
 fn clone_locks() -> &'static Mutex<HashMap<PathBuf, Arc<CloneLock>>> {
     static LOCKS: OnceLock<Mutex<HashMap<PathBuf, Arc<CloneLock>>>> = OnceLock::new();
     LOCKS.get_or_init(Mutex::default)
