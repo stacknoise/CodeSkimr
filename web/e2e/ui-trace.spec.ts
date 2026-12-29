@@ -38,28 +38,22 @@ async function openShop(page: Page, harness: Harness): Promise<Locator> {
   const { copy } = keepLaunchFile(await harness.launchFile());
   await page.goto(`file://${copy}`);
   const open = openProjectButton(page, PROJECT);
-  try {
-    await open.waitFor({ timeout: LISTED_MS });
-    return open;
-  } catch {
-    return addShopProject(page, harness, PROJECT);
-  }
+  // The list is read when the status bar counts the projects; only then is a missing button a fact.
+  await expect(page.getByText(/\d+ projects?/).first()).toBeVisible({ timeout: LISTED_MS });
+  return (await open.count()) > 0 ? open : addShopProject(page, harness, PROJECT);
 }
 
 /** Opens the shop project, then the screen, pastes the trace and shows the way. */
 async function showTheWay(page: Page, harness: Harness): Promise<void> {
   const open = await openShop(page, harness);
   const link = page.getByRole("link", { name: "Stack trace" });
-  // A project that the server remembers is selected already; its page shows the button "Open in explorer", else the row is clicked first.
-  try {
-    await expect(link).toBeEnabled({ timeout: SELECTED_MS });
-  } catch {
-    const explorer = page.getByRole("button", { name: "Open in explorer" });
-    if (!(await explorer.isVisible())) {
-      await open.click({ position: { x: 4, y: 4 } });
-    }
-    await explorer.click();
+  // A project that the server remembers is selected already and the link is on; else the row is
+  // clicked and the explorer opened first.
+  if (!(await link.isEnabled())) {
+    await open.click({ position: { x: 4, y: 4 } });
+    await page.getByRole("button", { name: "Open in explorer" }).click();
   }
+  await expect(link).toBeEnabled({ timeout: SELECTED_MS });
   await link.click();
   await page.getByRole("textbox", { name: "Text of the stack trace" }).fill(TRACE);
   await page.getByRole("button", { name: "Show the way" }).click();

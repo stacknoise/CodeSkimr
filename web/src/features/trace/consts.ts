@@ -64,6 +64,7 @@ export const MIN_CANDIDATES = 2;
 
 /** The status of a settled call that came to a value. */
 export const SETTLED_OK = "fulfilled";
+export const SETTLED_FAILED = "rejected";
 
 /** The views of the result: the list (mock 155a) and the diagram by layer (mock 155b). */
 export const VIEW = { list: "list", diagram: "diagram" } as const;
@@ -71,6 +72,11 @@ export type TraceView = (typeof VIEW)[keyof typeof VIEW];
 
 /** How many frames of the way get a layer read for the diagram; a trace holds up to 200. */
 export const DIAGRAM_FRAME_LIMIT = 40;
+/** How many reads of the screen run at the same time. */
+export const CALLS_IN_FLIGHT = 6;
+/** With more candidates of a frame than this, the caller is not used to choose one: a call for each
+ * would flood the server, and so large a set is not a hint anyway. */
+export const PRESELECT_LIMIT = 30;
 
 /** The key of the column for frames that no layer owns, and for those outside the project. */
 export const COLUMN = { none: "none", outside: "outside", missing: "missing" } as const;
