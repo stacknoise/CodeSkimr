@@ -281,14 +281,18 @@ fn a_project_file_in_the_base_commit_changes_nothing_about_the_scan() {
     );
 }
 
+/// A configuration that allows one base scan per hour.
+fn one_start_per_hour() -> GlobalOptions {
+    GlobalOptions {
+        overrides: vec![("compare.base_scan_per_hour".to_owned(), "1".to_owned())],
+        ..GlobalOptions::default()
+    }
+}
+
 #[test]
 fn the_start_over_the_hourly_limit_is_refused_and_leaves_no_folder() {
     let world = World::new(true);
-    let global = GlobalOptions {
-        overrides: vec![("compare.base_scan_per_hour".to_owned(), "1".to_owned())],
-        ..GlobalOptions::default()
-    };
-    let session = world.session_with(&global);
+    let session = world.session_with(&one_start_per_hour());
     world.base(&session, BaseKind::Tag, "v1").unwrap();
     world.assert_fails(&session, "v1", ErrorCode::BaseScanRateLimited);
 }
@@ -296,11 +300,7 @@ fn the_start_over_the_hourly_limit_is_refused_and_leaves_no_folder() {
 #[test]
 fn a_start_that_fails_on_a_running_scan_of_the_same_state_uses_up_no_start() {
     let world = World::new(true);
-    let global = GlobalOptions {
-        overrides: vec![("compare.base_scan_per_hour".to_owned(), "1".to_owned())],
-        ..GlobalOptions::default()
-    };
-    let session = world.session_with(&global);
+    let session = world.session_with(&one_start_per_hour());
     let commit = codeskimr_domain::CommitHash::new(
         codeskimr_source::resolve_base_commit(
             &world.root.path().join("app"),
