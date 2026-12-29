@@ -47,6 +47,11 @@ pub struct ModulePaths {
     /// each leading dot after the first goes one folder up, the other dots are folder separators.
     #[serde(default)]
     pub dotted: bool,
+    /// Endings of specifiers (`module.css`) whose file is of another language and whose default or
+    /// namespace import stands for the whole file, so a name behind it is a member of that file
+    /// (ADR 0313).
+    #[serde(default)]
+    pub bound_extensions: Vec<String>,
 }
 
 /// The aliases one configuration file defines: `paths` entries and the folder they count from.

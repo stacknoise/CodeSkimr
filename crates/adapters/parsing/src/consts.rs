@@ -173,6 +173,12 @@ pub const IMPLIED_CAPTURE: &str = "implied";
 /// the name with the key `attribute_suffix` of the pack (`[Marker]` is `Marker` and
 /// `MarkerAttribute`, ADR 0302).
 pub const ATTRIBUTE_CAPTURE: &str = "attribute";
+/// Marker of an import whose name stands for the whole module that the import names, so a name
+/// written behind it is a member of that module (`styles` in `styles.card`, ADR 0313).
+pub const BINDING_CAPTURE: &str = "binding";
+/// Marker of an occurrence that is a member of a module: of the `@module` it carries, or of the
+/// module that the name in front of it is bound to by a `@binding` import (ADR 0313).
+pub const OF_MODULE_CAPTURE: &str = "of_module";
 /// Marker of a value that holds a dotted name of which only the last segment is a use: the class
 /// of a markup page (`x:Class`), whose earlier segments are the namespace (ADR 0284).
 pub const LAST_NAME_CAPTURE: &str = "last_name";

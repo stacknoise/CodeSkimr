@@ -14,6 +14,7 @@ fn rules() -> ModulePaths {
         relative_first: false,
         search_folders: Vec::new(),
         dotted: false,
+        bound_extensions: Vec::new(),
     }
 }
 
@@ -218,6 +219,7 @@ fn python_rules() -> ModulePaths {
         relative_first: false,
         search_folders: ["", "src"].map(str::to_owned).to_vec(),
         dotted: true,
+        bound_extensions: Vec::new(),
     }
 }
 

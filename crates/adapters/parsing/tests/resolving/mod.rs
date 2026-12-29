@@ -8,6 +8,7 @@ use codeskimr_domain::{FolderPath, Reference};
 
 /// Analyzes the `files` below `root` as `language` with the packs of the repository and resolves
 /// their references together; returns the facts of every file and the resolved references.
+#[allow(dead_code)]
 pub fn resolve_files(
     root: &str,
     language: &str,

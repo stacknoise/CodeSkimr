@@ -163,10 +163,17 @@ export const SCANNED_STATE = /^(current|\d+ tools? missing|Exact check failed)$/
 /** A scan in a debug build loads the language packs and takes a few seconds. */
 export const SCAN_MS = 60_000;
 
+/** The button that opens the project `name` in the list: the whole label, whatever the case, so
+ * that "Open Shop" is not also the button of a project that only starts with "shop". */
+export function openProjectButton(page: Page, name: string): Locator {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return page.getByRole("button", { name: new RegExp(`^Open ${escaped}$`, "i") });
+}
+
 /** Adding a project shows the tab "Scan" of its page once the stream reports the scan; the list
  * names the project from then on. */
 export async function leaveScanScreen(page: Page, name: string): Promise<void> {
-  await expect(page.getByRole("button", { name: `Open ${name}` })).toBeVisible({
+  await expect(openProjectButton(page, name)).toBeVisible({
     timeout: SCAN_MS,
   });
 }
@@ -221,7 +228,7 @@ export async function submitFolder(page: Page, folder: string): Promise<void> {
 /** Waits until the list names the project `name` with its finished scan; returns its row. */
 export async function listedProject(page: Page, name: string) {
   await leaveScanScreen(page, name);
-  const open = page.getByRole("button", { name: `Open ${name}` });
+  const open = openProjectButton(page, name);
   await expect(open.getByRole("img", { name: SCANNED_STATE })).toBeVisible({ timeout: SCAN_MS });
   return open;
 }
