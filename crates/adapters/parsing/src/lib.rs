@@ -35,6 +35,7 @@ mod entry_points;
 mod error;
 mod exempt_calls;
 mod export_macro;
+mod fast_hash;
 mod fingerprints;
 mod flow;
 mod function_export_macro;
