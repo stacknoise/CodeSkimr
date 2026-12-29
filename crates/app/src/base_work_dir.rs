@@ -7,10 +7,13 @@
 //! crash left behind is deleted at the start of the next base scan, but only if its lock is free:
 //! a lock that is held belongs to a scan that is running. Lock files are never removed while the
 //! program runs: removing one while another run has just opened the old file would give two runs
-//! a lock each (the same rule as for the scan locks).
+//! a lock each (the same rule as for the scan locks). One exception: an empty lock file that is
+//! older than a week, has no folder and is free is removed, while its lock is held, and a claim
+//! checks after it took a lock that the file is still the one at its path.
 
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use codeskimr_application::error::CodedError;
 use codeskimr_codes::ErrorCode;
@@ -18,7 +21,10 @@ use codeskimr_domain::{CommitHash, ProjectId};
 
 #[cfg(unix)]
 use crate::consts::{BASE_DIR_MODE, BASE_LOCK_MODE};
-use crate::consts::{BASE_WORK_DIR, BASE_WORK_HASH_SEPARATOR, BASE_WORK_LOCK_SUFFIX};
+use crate::consts::{
+    BASE_WORK_DIR, BASE_WORK_HASH_SEPARATOR, BASE_WORK_LOCK_KEEP, BASE_WORK_LOCK_SUFFIX,
+    BASE_WORK_LOCK_TRIES,
+};
 use crate::locations::Locations;
 
 /// The work folder of one base scan, held under its lock until it is dropped.
@@ -45,14 +51,7 @@ impl BaseWorkDir {
         make_private_dir(&base)?;
         let name = folder_name(project, commit);
         let lock_path = base.join([name.as_str(), BASE_WORK_LOCK_SUFFIX].concat());
-        let lock = open_lock(&lock_path).map_err(|_| failed())?;
-        match fs4::FileExt::try_lock(&lock) {
-            Ok(()) => {}
-            Err(fs4::TryLockError::WouldBlock) => {
-                return Err(CodedError::new(ErrorCode::SnapshotInProgress));
-            }
-            Err(fs4::TryLockError::Error(_)) => return Err(failed()),
-        }
+        let lock = lock_file(&lock_path)?;
         let tree = base.join(name);
         remove_tree(&tree);
         Ok(Self { tree, lock })
@@ -71,6 +70,50 @@ impl Drop for BaseWorkDir {
     }
 }
 
+/// Opens and locks the lock file at `path`. A file that was removed after it was opened (the
+/// cleanup of old lock files) is not the lock any more: the file is opened again.
+fn lock_file(path: &Path) -> Result<File, CodedError> {
+    lock_file_with(path, &|| {})
+}
+
+/// [`lock_file`] with a call between opening and locking, where a test replaces the file.
+fn lock_file_with(path: &Path, between: &dyn Fn()) -> Result<File, CodedError> {
+    for _ in 0..BASE_WORK_LOCK_TRIES {
+        let lock = open_lock(path).map_err(|_| failed())?;
+        between();
+        match fs4::FileExt::try_lock(&lock) {
+            Ok(()) => {}
+            Err(fs4::TryLockError::WouldBlock) => {
+                return Err(CodedError::new(ErrorCode::SnapshotInProgress));
+            }
+            Err(fs4::TryLockError::Error(_)) => return Err(failed()),
+        }
+        if same_file(&lock, path) {
+            return Ok(lock);
+        }
+        let _unlocked = fs4::FileExt::unlock(&lock);
+    }
+    Err(failed())
+}
+
+/// Whether `path` still names the file that `open` holds.
+fn same_file(open: &File, path: &Path) -> bool {
+    let (Ok(held), Ok(named)) = (open.metadata(), fs::metadata(path)) else {
+        return false;
+    };
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        held.dev() == named.dev() && held.ino() == named.ino()
+    }
+    #[cfg(not(unix))]
+    {
+        // Nothing removes a lock file on this system, so the name still stands for the file.
+        let _ = (&held, &named);
+        true
+    }
+}
+
 /// Deletes the folders that no running scan holds: a crash or a kill left them. A folder whose
 /// lock is held stays. The lock of a folder is taken through its lock file (made if it is missing,
 /// so that a folder without one is swept too); lock files stay.
@@ -85,6 +128,58 @@ pub(crate) fn sweep_leftovers(locations: &Locations) {
             sweep_one(&path);
         }
     }
+    #[cfg(unix)]
+    remove_old_locks(&base);
+}
+
+/// Removes the lock files that are empty, older than `BASE_WORK_LOCK_KEEP`, have no folder beside
+/// them and are free. The file is removed while its lock is held, and `claim` checks the file
+/// again after it took a lock, so no two runs can end up with a lock each. Only on Unix: the
+/// identity of a file cannot be compared in stable Rust on Windows, so the files stay there.
+#[cfg(unix)]
+fn remove_old_locks(base: &Path) {
+    let Ok(entries) = fs::read_dir(base) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let work = path
+            .to_str()
+            .and_then(|name| name.strip_suffix(BASE_WORK_LOCK_SUFFIX));
+        let Some(work) = work else {
+            continue;
+        };
+        if is_old_and_empty(&entry) && !Path::new(work).exists() {
+            remove_idle_lock(&path);
+        }
+    }
+}
+
+#[cfg(unix)]
+fn is_old_and_empty(entry: &fs::DirEntry) -> bool {
+    let Ok(meta) = entry.metadata() else {
+        return false;
+    };
+    let age = meta
+        .modified()
+        .ok()
+        .and_then(|time| SystemTime::now().duration_since(time).ok());
+    meta.is_file() && meta.len() == 0 && age.is_some_and(|age| age >= BASE_WORK_LOCK_KEEP)
+}
+
+/// Removes the lock file at `path` if nobody holds it.
+#[cfg(unix)]
+fn remove_idle_lock(path: &Path) {
+    let Ok(lock) = File::options().read(true).write(true).open(path) else {
+        return;
+    };
+    if fs4::FileExt::try_lock(&lock).is_err() {
+        return;
+    }
+    if same_file(&lock, path) {
+        let _removed = fs::remove_file(path);
+    }
+    let _unlocked = fs4::FileExt::unlock(&lock);
 }
 
 /// Deletes `tree` if nobody holds its lock.
@@ -188,6 +283,71 @@ pub(crate) mod tests {
         assert!(work.tree().join("file.txt").exists());
         let other = BaseWorkDir::claim(&locations, ProjectId::new(2), &commit()).unwrap();
         assert_ne!(other.tree(), work.tree());
+    }
+
+    /// A lock file in the base folder whose age is `days` days, with no folder beside it.
+    fn aged_lock(locations: &Locations, name: &str, days: u64) -> PathBuf {
+        let base = base_dir(locations);
+        make_private_dir(&base).unwrap();
+        let path = base.join([name, BASE_WORK_LOCK_SUFFIX].concat());
+        let file = open_lock(&path).unwrap();
+        let old = SystemTime::now() - std::time::Duration::from_secs(days * 24 * 60 * 60);
+        file.set_modified(old).unwrap();
+        path
+    }
+
+    #[test]
+    fn an_old_empty_free_lock_file_without_a_folder_is_removed() {
+        let (_root, locations) = world();
+        let old = aged_lock(&locations, "old", 8);
+        let young = aged_lock(&locations, "young", 1);
+        sweep_leftovers(&locations);
+        assert!(!old.exists(), "an old, empty, free lock file goes");
+        assert!(young.exists(), "a young one stays");
+    }
+
+    #[test]
+    fn an_old_lock_file_that_is_held_stays() {
+        let (_root, locations) = world();
+        let held = aged_lock(&locations, "held", 8);
+        let guard = open_lock(&held).unwrap();
+        fs4::FileExt::try_lock(&guard).unwrap();
+        sweep_leftovers(&locations);
+        assert!(held.exists(), "a lock that is held is never removed");
+        fs4::FileExt::unlock(&guard).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_lock_file_that_was_replaced_under_a_claim_is_not_the_lock_any_more() {
+        let (_root, locations) = world();
+        let path = aged_lock(&locations, "swapped", 0);
+        let open = open_lock(&path).unwrap();
+        assert!(same_file(&open, &path));
+        fs::remove_file(&path).unwrap();
+        open_lock(&path).unwrap();
+        assert!(
+            !same_file(&open, &path),
+            "the name now stands for another file"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_claim_opens_the_lock_file_again_when_it_was_replaced_under_it() {
+        let (_root, locations) = world();
+        let path = aged_lock(&locations, "again", 0);
+        let calls = std::cell::Cell::new(0);
+        let lock = lock_file_with(&path, &|| {
+            calls.set(calls.get() + 1);
+            if calls.get() == 1 {
+                fs::remove_file(&path).unwrap();
+                open_lock(&path).unwrap();
+            }
+        })
+        .unwrap();
+        assert_eq!(calls.get(), 2, "the first file was not the lock any more");
+        assert!(same_file(&lock, &path), "the lock is the file at the path");
     }
 
     #[test]
