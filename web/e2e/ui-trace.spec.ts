@@ -38,32 +38,28 @@ async function openShop(page: Page, harness: Harness): Promise<Locator> {
   const { copy } = keepLaunchFile(await harness.launchFile());
   await page.goto(`file://${copy}`);
   const open = openProjectButton(page, PROJECT);
-  // The list is read when the status bar counts the projects; only then is a missing button a fact.
-  await expect(page.getByText(/\d+ projects?/).first()).toBeVisible({ timeout: LISTED_MS });
-  return (await open.count()) > 0 ? open : addShopProject(page, harness, PROJECT);
+  try {
+    await open.waitFor({ timeout: LISTED_MS });
+    return open;
+  } catch {
+    return addShopProject(page, harness, PROJECT);
+  }
 }
 
 /** Opens the shop project, then the screen, pastes the trace and shows the way. */
 async function showTheWay(page: Page, harness: Harness): Promise<void> {
   const open = await openShop(page, harness);
   const link = page.getByRole("link", { name: "Stack trace" });
-  // A project that the server remembers is selected already: the link is on, or its page shows
-  // the button "Open in explorer". Only when neither is there yet, the row is clicked first.
-  const explorer = page.getByRole("button", { name: "Open in explorer" });
-  await expect
-    .poll(async () => (await link.isEnabled()) || (await explorer.isVisible()), {
-      timeout: SELECTED_MS,
-    })
-    .toBe(true)
-    // Neither is there: the wait ends and the row is clicked below, so this is no failure.
-    .catch(() => undefined);
-  if (!(await link.isEnabled())) {
+  // A project that the server remembers is selected already; its page shows the button "Open in explorer", else the row is clicked first.
+  try {
+    await expect(link).toBeEnabled({ timeout: SELECTED_MS });
+  } catch {
+    const explorer = page.getByRole("button", { name: "Open in explorer" });
     if (!(await explorer.isVisible())) {
       await open.click({ position: { x: 4, y: 4 } });
     }
     await explorer.click();
   }
-  await expect(link).toBeEnabled({ timeout: SELECTED_MS });
   await link.click();
   await page.getByRole("textbox", { name: "Text of the stack trace" }).fill(TRACE);
   await page.getByRole("button", { name: "Show the way" }).click();
