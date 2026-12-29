@@ -4842,6 +4842,7 @@ export const I18N_KEYS = {
   RELEASE_MAKE_TITLE: "release-make-title",
   SCAN_BASE_MISSING: "scan-base-missing",
   SCAN_BASE_OFFER: "scan-base-offer",
+  SCAN_BASE_COMMIT_NOTE: "scan-base-commit-note",
   SCAN_BASE_STORAGE: "scan-base-storage",
   SCAN_BASE_SCAN: "scan-base-scan",
   SCAN_BASE_SCAN_HINT: "scan-base-scan-hint",

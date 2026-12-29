@@ -500,6 +500,23 @@ describe("the tab Scan", () => {
     stop();
   });
 
+  it("tells that the start of a hash is found only if the clone has the commit", async () => {
+    setLanguage("en");
+    navigate("/");
+    serveBase(() => answer({ code: "CMP-403" }, 404));
+    const stop = await shown();
+    const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
+    fireEvent.change(await list.findByRole("combobox", { name: "What the base names" }), {
+      target: { value: "commit" },
+    });
+    fireEvent.input(await list.findByRole("combobox", { name: "Name of the base" }), {
+      target: { value: "0123abc" },
+    });
+    fireEvent.click(list.getByRole("button", { name: "Show change" }));
+    expect(await list.findByText(/start of a hash is found only/)).toBeInTheDocument();
+    stop();
+  });
+
   it("says so when a base was never scanned, and when it is the current snapshot", async () => {
     setLanguage("en");
     navigate("/");
@@ -512,6 +529,7 @@ describe("the tab Scan", () => {
     fireEvent.click(list.getByRole("button", { name: "Show change" }));
     expect(await list.findByText(/was never scanned/)).toBeInTheDocument();
     expect(list.getByRole("button", { name: "Scan the base first" })).toBeInTheDocument();
+    expect(list.queryByText(/start of a hash is found only/)).toBeNull();
     expect(currentPath()).not.toBe("/change");
     serveBase(foundBase(5, "v1.0"));
     fireEvent.click(list.getByRole("button", { name: "Show change" }));
