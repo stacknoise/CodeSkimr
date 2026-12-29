@@ -494,3 +494,5 @@ pub const BASE_FETCH_HASH_LENGTHS: [usize; 2] = [40, 64];
 pub const BASE_FETCH_POLL_MS: u64 = 200;
 /// Milliseconds in a second.
 pub const MILLIS_PER_SECOND: u64 = 1000;
+/// What Git reports when the pattern of a fetch matches no reference of the remote.
+pub const BASE_FETCH_NO_MATCH_HINT: &str = "None of the refspec(s)";

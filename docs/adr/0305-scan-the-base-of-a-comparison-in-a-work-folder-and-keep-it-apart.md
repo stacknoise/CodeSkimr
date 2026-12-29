@@ -91,3 +91,12 @@ Canary and attack tests that the work packages must bring:
 - **Scan (package 3):** a project file in the base commit with other layers and excludes does not change the result; a secret in a base file is masked like in a normal scan; with the setting that would run indexers on the host without isolation, the scan stops after level 1 and says so; a cancelled scan, a failed scan and a removed project leave no folder behind; a leftover folder with a running lock is not deleted by the cleanup; two requests for one commit run one job; a request that names a path, a folder, `-x`, a name with `..` or an unknown shape is refused; a canary credential and an absolute path never appear in an error text or a log line.
 - **Fetch (package 3):** a hostile name cannot form another refspec; an existing reference and `HEAD` are never moved; the byte and time limits stop the fetch; nothing outside the sparse set of a sub project is loaded.
 - **Storage (package 2):** the guard test and the behaviour test of point 4, and the deletion of the child rows.
+
+## Addendum (package 3c, fetch)
+
+- **Sparse set.** The fetch loads the objects of the one commit at depth 1, whole; a sub project's sparse set limits what is **written** (the work folder holds only the sub path, point 2), not what is fetched, as with the normal fetch of a sub project (ADR 0256 point 3). The byte limit `compare.base_fetch_max_bytes` bounds what a fetch may load. A partial fetch that leaves out the objects outside the sub path is a later improvement. The security review sentence above reads "nothing outside the sparse set is written" for this reason.
+- **Failure leaves nothing.** A fetch that hits a limit, is refused or is cancelled deletes the reference it wrote and the pack files it added, so a second try fetches again and meets the limits again. The limits are checked every 200 ms and after the transfer, so the byte limit is a soft limit by at most one poll.
+- **Count.** A start that has to fetch is counted (`compare.base_scan_per_hour`) before the network is used, once per start.
+- **Name not on the remote.** A name the remote does not have gives `CMP-403`, like a name the clone does not have; only a fetch that hit a limit gives `CMP-407`. The start of a hash cannot be asked for and is `CMP-403` when the clone lacks it.
+- **Stop.** The stop button does not reach the fetch yet (it ends at its time limit); the job exists only after the fetch.
+

@@ -48,6 +48,9 @@ pub enum SourceError {
     /// The secret store could not provide the credential for the login.
     #[error("{0}")]
     Credential(#[from] AuthError),
+    /// The remote has no reference of the name of a base (ADR 0305).
+    #[error("{}", ErrorCode::BaseNotFound.description())]
+    BaseNotOnRemote,
     /// The fetch of the commit of a base hit its time or size limit (ADR 0305).
     #[error("{}", ErrorCode::BaseFetchOverLimit.description())]
     BaseFetchOverLimit,
@@ -97,6 +100,7 @@ impl Coded for SourceError {
             Self::Credential(error) => error.code(),
             Self::WatcherFailed { .. } => ErrorCode::WatcherFailed,
             Self::BaseFetchOverLimit => ErrorCode::BaseFetchOverLimit,
+            Self::BaseNotOnRemote => ErrorCode::BaseNotFound,
         }
     }
 }

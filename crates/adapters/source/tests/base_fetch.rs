@@ -127,27 +127,42 @@ fn a_full_hash_is_fetched_and_found_by_its_start() -> TestResult {
 }
 
 #[test]
-fn a_name_that_the_remote_lacks_fails_without_changing_the_clone() -> TestResult {
+fn a_name_that_the_remote_lacks_is_not_found_and_changes_nothing() -> TestResult {
     let world = world()?;
-    let before = git_output(&world.clone_dir(), &["for-each-ref"])?;
-    assert!(world.fetch(BaseKind::Tag, "nope", WIDE).is_err());
-    assert_eq!(git_output(&world.clone_dir(), &["for-each-ref"])?, before);
+    let before = state_of(&world.clone_dir())?;
+    assert_eq!(
+        world.fetch(BaseKind::Tag, "nope", WIDE),
+        Err(ErrorCode::BaseNotFound)
+    );
+    assert_eq!(state_of(&world.clone_dir())?, before);
     Ok(())
 }
 
+/// The references and the files of the packs of a clone.
+fn state_of(clone: &Path) -> TestResult<String> {
+    let refs = git_output(clone, &["for-each-ref"])?;
+    let mut packs: Vec<String> = std::fs::read_dir(clone.join(".git/objects/pack"))?
+        .flatten()
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .collect();
+    packs.sort();
+    Ok(format!("{refs}\n{packs:?}"))
+}
+
 #[test]
-fn the_start_of_a_hash_is_refused_with_the_code_of_the_limit() -> TestResult {
+fn the_start_of_a_hash_is_not_found() -> TestResult {
     let world = world()?;
     assert_eq!(
         world.fetch(BaseKind::Commit, "abc1234", WIDE),
-        Err(ErrorCode::BaseFetchOverLimit)
+        Err(ErrorCode::BaseNotFound)
     );
     Ok(())
 }
 
 #[test]
-fn a_byte_limit_and_a_time_limit_stop_the_fetch() -> TestResult {
+fn a_byte_limit_and_a_time_limit_stop_the_fetch_and_leave_nothing_behind() -> TestResult {
     let world = world()?;
+    let before = state_of(&world.clone_dir())?;
     let bytes = BaseFetchLimits {
         seconds: 60,
         bytes: 0,
@@ -155,6 +170,15 @@ fn a_byte_limit_and_a_time_limit_stop_the_fetch() -> TestResult {
     assert_eq!(
         world.fetch(BaseKind::Tag, "v1", bytes),
         Err(ErrorCode::BaseFetchOverLimit)
+    );
+    assert_eq!(
+        state_of(&world.clone_dir())?,
+        before,
+        "no reference, no pack"
+    );
+    assert!(
+        !world.resolves(BaseKind::Tag, "v1"),
+        "a second try must fetch again"
     );
     let seconds = BaseFetchLimits {
         seconds: 0,
@@ -165,6 +189,7 @@ fn a_byte_limit_and_a_time_limit_stop_the_fetch() -> TestResult {
         world.fetch(BaseKind::Branch, "old", seconds),
         Err(ErrorCode::BaseFetchOverLimit)
     );
+    assert_eq!(state_of(&world.clone_dir())?, before);
     Ok(())
 }
 
@@ -179,6 +204,10 @@ fn a_cancel_ends_the_fetch() -> TestResult {
             .cache
             .fetch_base((&world.url, &world.branch), &request, (None, &cancel), WIDE);
     assert!(result.is_err());
+    assert!(
+        !world.resolves(BaseKind::Tag, "v1"),
+        "a cancel leaves nothing behind"
+    );
     Ok(())
 }
 

@@ -278,7 +278,7 @@ Owner: `codeskimr_application, codeskimr_storage`
 | CMP-404 | `base_ambiguous` | error | no | 1.1.0 | The start of a commit hash that was chosen as the base fits several commits of the scans; give more characters of the hash (ADR 0263). |
 | CMP-405 | `base_work_failed` | error | no | 2.0.0 | The tree of the commit chosen as the base cannot be written into the work folder of a base scan: it is over a limit (files, bytes, depth or time), the free disk space is too small, the work folder cannot be made, or the clone has no history for the commit (ADR 0305). |
 | CMP-406 | `base_scan_rate_limited` | error | yes | 2.0.0 | The project has started as many base scans in the last hour as compare.base_scan_per_hour allows; wait, or choose a base that was scanned already (ADR 0305). |
-| CMP-407 | `base_fetch_over_limit` | error | no | 2.0.0 | Fetching the missing commit of a base took longer or loaded more data than compare.base_fetch_seconds and compare.base_fetch_max_bytes allow, or the name cannot be fetched (ADR 0305). |
+| CMP-407 | `base_fetch_over_limit` | error | no | 2.0.0 | Fetching the missing commit of a base took longer or loaded more data than compare.base_fetch_seconds and compare.base_fetch_max_bytes allow (ADR 0305). |
 
 ## UI – Frontend
 

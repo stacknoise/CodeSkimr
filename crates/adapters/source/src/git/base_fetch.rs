@@ -20,12 +20,12 @@ use gix::progress::Discard;
 use gix::remote::Direction;
 use gix::remote::fetch::{Shallow, Tags};
 
-use super::{GitCache, Login, LoginRefusal, cancelled, folder_name, responder};
+use super::{GitCache, Login, LoginRefusal, cancelled, classify_failure, folder_name, responder};
 use crate::consts::{
     BASE_FETCH_BRANCH_SOURCE, BASE_FETCH_BRANCH_TARGET, BASE_FETCH_COMMIT_TARGET,
-    BASE_FETCH_HASH_LENGTHS, BASE_FETCH_POLL_MS, BASE_FETCH_TAG_TARGET, BASE_TAG_PREFIX,
-    CLONE_CONFIG_OVERRIDES, GIT_DIR_NAME, MILLIS_PER_SECOND, OBJECTS_DIR_NAME, PACK_DIR_NAME,
-    REFSPEC_FORCE, REFSPEC_SEPARATOR, SHALLOW_CLONE_DEPTH,
+    BASE_FETCH_HASH_LENGTHS, BASE_FETCH_NO_MATCH_HINT, BASE_FETCH_POLL_MS, BASE_FETCH_TAG_TARGET,
+    BASE_TAG_PREFIX, CLONE_CONFIG_OVERRIDES, GIT_DIR_NAME, MILLIS_PER_SECOND, OBJECTS_DIR_NAME,
+    PACK_DIR_NAME, REFSPEC_FORCE, REFSPEC_SEPARATOR, SHALLOW_CLONE_DEPTH,
 };
 use crate::error::SourceError;
 
@@ -78,7 +78,8 @@ impl GitCache {
     /// clone does not have the commit.
     ///
     /// # Errors
-    /// `CMP-407` if the name cannot be fetched or a limit was hit, the code of the Git failure
+    /// `CMP-403` if the name cannot be fetched (the start of a hash) or the remote lacks it,
+    /// `CMP-407` if a limit was hit, the code of the Git failure
     /// otherwise (`SRC-...`); a raised `cancel` ends the fetch with the code of a cancel. No
     /// text of the failure carries a credential or a path.
     pub fn fetch_base(
@@ -88,8 +89,7 @@ impl GitCache {
         (login, cancel): (Option<&Login>, &CancelToken),
         limits: BaseFetchLimits,
     ) -> Result<(), CodedError> {
-        let spec =
-            base_refspec(request).ok_or_else(|| CodedError::new(ErrorCode::BaseFetchOverLimit))?;
+        let spec = base_refspec(request).ok_or_else(|| CodedError::new(ErrorCode::BaseNotFound))?;
         let clone = self.cache_root.join(folder_name(url, branch));
         if !clone.join(GIT_DIR_NAME).is_dir() {
             return Err(CodedError::new(ErrorCode::BaseWorkFailed));
@@ -98,6 +98,7 @@ impl GitCache {
         let _turn = lock.take_turn(cancel)?;
         let run = Run {
             url,
+            branch,
             login,
             cancel,
             limits,
@@ -109,6 +110,7 @@ impl GitCache {
 /// One fetch of a base.
 struct Run<'a> {
     url: &'a GitUrl,
+    branch: &'a BranchName,
     login: Option<&'a Login>,
     cancel: &'a CancelToken,
     limits: BaseFetchLimits,
@@ -128,6 +130,7 @@ impl Run<'_> {
             .join(OBJECTS_DIR_NAME)
             .join(PACK_DIR_NAME);
         let before = folder_bytes(&packs);
+        let known = pack_names(&packs);
         let started = Instant::now();
         let verdict = Verdict::default();
         let finished = AtomicBool::new(false);
@@ -139,13 +142,19 @@ impl Run<'_> {
         });
         let grown = folder_bytes(&packs).saturating_sub(before);
         let slow = started.elapsed() > Duration::from_secs(self.limits.seconds);
-        if self.cancel.is_cancelled() {
-            return Err(cancelled());
+        let outcome = if self.cancel.is_cancelled() {
+            Err(cancelled())
+        } else if verdict.over_limit.load(Ordering::Acquire) || slow || grown > self.limits.bytes {
+            Err(SourceError::BaseFetchOverLimit)
+        } else {
+            result
+        };
+        if outcome.is_err() {
+            // A fetch that failed leaves nothing: a second try must run into the limit again and
+            // not find the state in the clone.
+            undo(clone, spec, &packs, &known);
         }
-        if verdict.over_limit.load(Ordering::Acquire) || slow || grown > self.limits.bytes {
-            return Err(SourceError::BaseFetchOverLimit);
-        }
-        result
+        outcome.map_err(not_on_remote)
     }
 
     /// Ends the transfer when the cancel was raised or a limit is hit.
@@ -186,29 +195,78 @@ impl Run<'_> {
             .with_fetch_tags(Tags::None)
             .with_refspecs([spec], Direction::Fetch)
             .map_err(|error| failed(&error))?;
-        let mut connection = remote
-            .connect(Direction::Fetch)
-            .map_err(|error| failed(&error))?;
         let refusal = LoginRefusal::default();
+        let sort = |error| self.sort(&refusal, error);
+        let mut connection = remote.connect(Direction::Fetch).map_err(sort)?;
         let origin = self.url.origin().to_owned();
         connection.set_credentials(responder(self.login.cloned(), refusal.clone(), origin));
         let depth = NonZeroU32::new(SHALLOW_CLONE_DEPTH).unwrap_or(NonZeroU32::MIN);
-        let outcome = connection
+        connection
             .prepare_fetch(Discard, gix::remote::ref_map::Options::default())
-            .map_err(|error| failed(&error))?
+            .map_err(sort)?
             .with_shallow(Shallow::DepthAtRemote(depth))
-            .receive(Discard, interrupt);
-        outcome.map(|_| ()).map_err(|error| {
-            refusal
-                .take()
-                .map_or_else(|| failed(&error), SourceError::from)
-        })
+            .receive(Discard, interrupt)
+            .map(|_| ())
+            .map_err(sort)
+    }
+
+    /// The failure of the transfer as the code a person can act on: a refused login by the reason
+    /// the secret store gave, otherwise as every fetch sorts it (rejected credential, login
+    /// needed, other failure).
+    fn sort<E>(&self, refusal: &LoginRefusal, error: E) -> SourceError
+    where
+        gix::Error: From<E>,
+    {
+        refusal.take().map_or_else(
+            || classify_failure(&gix::Error::from(error), self.branch, self.login.is_some()),
+            SourceError::from,
+        )
     }
 }
 
 #[cfg(test)]
 #[path = "base_fetch_tests.rs"]
 mod tests;
+
+/// The error of a fetch whose pattern matched no reference of the remote is "not found".
+fn not_on_remote(error: SourceError) -> SourceError {
+    match &error {
+        SourceError::GitFetchFailed { detail } if detail.contains(BASE_FETCH_NO_MATCH_HINT) => {
+            SourceError::BaseNotOnRemote
+        }
+        _ => error,
+    }
+}
+
+/// The names of the files directly in `dir`.
+fn pack_names(dir: &Path) -> Vec<std::ffi::OsString> {
+    fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.file_name())
+        .collect()
+}
+
+/// Deletes the reference the fetch wrote and the pack files it added to `packs` (those not in
+/// `known`). Every step is best effort: what cannot be removed stays for the next normal fetch.
+fn undo(clone: &Path, spec: &str, packs: &Path, known: &[std::ffi::OsString]) {
+    let options = gix::open::Options::default().config_overrides(CLONE_CONFIG_OVERRIDES);
+    let target = spec
+        .rsplit_once(REFSPEC_SEPARATOR)
+        .map(|(_, target)| target);
+    if let (Ok(repo), Some(target)) = (gix::open_opts(clone, options), target)
+        && let Ok(reference) = repo.find_reference(target)
+    {
+        let _ = reference.delete();
+    }
+    for name in pack_names(packs)
+        .into_iter()
+        .filter(|name| !known.contains(name))
+    {
+        let _ = fs::remove_file(packs.join(name));
+    }
+}
 
 /// The size of the files directly in `dir`; a link is not followed.
 fn folder_bytes(dir: &Path) -> u64 {
