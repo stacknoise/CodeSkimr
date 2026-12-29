@@ -7,17 +7,16 @@
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
-use std::path::Path;
 
 use codeskimr_application::ports::{PendingReference, Receiver};
 use codeskimr_domain::{QualifiedName, ReferenceKind, SymbolKind};
 use tree_sitter::{Node, QueryCursor, QueryMatch, StreamingIterator};
 
 use crate::captures::{Capture, ReceiverRole, Vocabulary};
-use crate::consts::PATH_SEPARATOR_TEXT;
 use crate::consts::{
     CLOSE_BRACKET, IDENTIFIER_KIND_PART, OPEN_BRACKET, QUOTE_MARKS, STRING_KIND_PART, VALUE_FIELD,
 };
+use crate::consts::{PATH_DOT, PATH_SEPARATOR_TEXT};
 use crate::error::ParsingError;
 use crate::location::{span_of, text_of};
 use crate::manifest::ValueNames;
@@ -722,7 +721,7 @@ fn module_receiver(
 }
 
 /// The names that the imports of the file bind to a whole module, with the qualified name of that
-/// module: only for a module whose file has an extension that the pack does not list, a file of
+/// module: only for a specifier that ends with a `bound_extensions` entry of the pack, a file of
 /// another language such as a style sheet (ADR 0313).
 fn module_bindings(
     ctx: &SymbolContext<'_>,
@@ -738,7 +737,7 @@ fn module_bindings(
             occurrence
                 .module
                 .as_deref()
-                .is_some_and(|module| has_foreign_extension(rules, module))
+                .is_some_and(|module| names_bound_file(rules, module))
         })
         .filter_map(|occurrence| {
             let module = imported_module(ctx, occurrence)?;
@@ -747,17 +746,15 @@ fn module_bindings(
         .collect()
 }
 
-/// Whether the specifier names its file with an extension that the pack does not list.
-fn has_foreign_extension(rules: &ModulePaths, specifier: &str) -> bool {
-    Path::new(specifier)
-        .extension()
-        .and_then(|extension| extension.to_str())
-        .is_some_and(|extension| {
-            !rules
-                .extensions
-                .iter()
-                .any(|own| own.eq_ignore_ascii_case(extension))
-        })
+/// Whether the specifier ends with one of the `bound_extensions` of the pack, the files of another
+/// language whose import binds a name to the whole file.
+fn names_bound_file(rules: &ModulePaths, specifier: &str) -> bool {
+    let lower = specifier.to_lowercase();
+    rules.bound_extensions.iter().any(|extension| {
+        lower
+            .strip_suffix(&extension.to_lowercase())
+            .is_some_and(|stem| stem.ends_with(PATH_DOT))
+    })
 }
 
 /// The text of a name that the code writes as a string literal (`CALL FUNCTION 'NAME'`) without

@@ -14,6 +14,7 @@ fn rules() -> ModulePaths {
         relative_first: false,
         search_folders: Vec::new(),
         dotted: false,
+        bound_extensions: Vec::new(),
     }
 }
 

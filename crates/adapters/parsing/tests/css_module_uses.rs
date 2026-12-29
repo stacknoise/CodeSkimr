@@ -135,6 +135,46 @@ mod tests {
     }
 
     #[test]
+    fn a_script_with_a_dot_in_its_name_is_no_binding() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write_all(
+            root,
+            &[
+                ("src/api.client.ts", "export const card = 1;\n"),
+                ("src/user.service.ts", "export const title = 1;\n"),
+                (
+                    "src/other.ts",
+                    "import api from \"./api.client\";\nimport * as users from \"./user.service\";\nexport const a = api[\"card\"];\nexport const b = users[\"title\"];\n",
+                ),
+            ],
+        );
+        let files = [
+            ("src/api.client.ts", "typescript"),
+            ("src/user.service.ts", "typescript"),
+            ("src/other.ts", "typescript"),
+        ];
+        assert_eq!(reads(root, &files), Vec::new());
+    }
+
+    #[test]
+    fn a_parameter_named_like_the_import_is_no_module() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(root, "src/card.module.css", CARD);
+        write(
+            root,
+            "src/other.ts",
+            "import styles from \"./card.module.css\";\nexport function f(styles) { return styles.card; }\n",
+        );
+        let files = [
+            ("src/card.module.css", "css"),
+            ("src/other.ts", "typescript"),
+        ];
+        assert_eq!(reads(root, &files), Vec::new());
+    }
+
+    #[test]
     fn a_string_key_behind_the_import_of_a_script_is_no_reference() {
         let folder = tempfile::tempdir().expect("folder");
         let root = folder.path();
