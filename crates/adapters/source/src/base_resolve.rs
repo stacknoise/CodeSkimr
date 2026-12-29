@@ -10,7 +10,7 @@ use codeskimr_codes::ErrorCode;
 use codeskimr_domain::CommitHash;
 use gix::{ObjectId, Repository};
 
-use crate::consts::{BASE_BRANCH_PREFIXES, BASE_TAG_PREFIX};
+use crate::consts::{BASE_BRANCH_PREFIXES, BASE_TAG_PREFIXES};
 use crate::refs::{commit_of, open};
 
 /// The commit that `request` names in the clone at `clone`.
@@ -24,7 +24,7 @@ pub fn resolve_base_commit(
 ) -> Result<CommitHash, CodedError> {
     let repository = open(clone).ok_or_else(|| CodedError::new(ErrorCode::BaseWorkFailed))?;
     let id = match request.kind() {
-        BaseKind::Tag => by_names(&repository, request.name(), &[BASE_TAG_PREFIX]),
+        BaseKind::Tag => by_names(&repository, request.name(), BASE_TAG_PREFIXES),
         BaseKind::Branch => by_names(&repository, request.name(), BASE_BRANCH_PREFIXES),
         _ => by_prefix(&repository, request.name())?,
     };

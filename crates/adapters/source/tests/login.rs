@@ -49,35 +49,9 @@ fn fetcher(cache: &Path, store: Arc<TestStore>) -> SourceFetcher<TestStore> {
     SourceFetcher::new(GitCache::new(cache.to_path_buf()), store)
 }
 
-/// All files below `dir`, with `.git` folders included.
-fn files(dir: &Path) -> TestResult<Vec<std::path::PathBuf>> {
-    let mut found = Vec::new();
-    for entry in std::fs::read_dir(dir)? {
-        let path = entry?.path();
-        if path.is_dir() {
-            found.extend(files(&path)?);
-        } else {
-            found.push(path);
-        }
-    }
-    Ok(found)
-}
-
 /// Whether any file below `dir` contains the secret as it is, or inside a Basic header value.
 fn contains_anywhere(dir: &Path, needle: &str) -> TestResult<bool> {
-    let encoded = common::http::base64(format!("{USER}:{needle}").as_bytes());
-    let needles = [needle.to_owned(), encoded];
-    for path in files(dir)? {
-        let content = std::fs::read(&path)?;
-        if needles.iter().any(|n| {
-            content
-                .windows(n.len())
-                .any(|window| window == n.as_bytes())
-        }) {
-            return Ok(true);
-        }
-    }
-    Ok(false)
+    common::holds_secret(dir, USER, needle)
 }
 
 #[test]
@@ -138,12 +112,7 @@ fn a_rejected_credential_is_an_authentication_failure_without_the_secret() -> Te
     let error = failed_login(cache.path(), server.port)?;
 
     assert_eq!(error.code(), ErrorCode::CredentialRejected, "{error:?}");
-    let mut texts = vec![error.to_string(), format!("{error:?}")];
-    let mut next = std::error::Error::source(&error);
-    while let Some(inner) = next {
-        texts.push(format!("{inner} {inner:?}"));
-        next = inner.source();
-    }
+    let texts = common::error_texts(&error);
     assert!(texts.iter().all(|text| !text.contains(CANARY)), "{texts:?}");
     assert!(!contains_anywhere(cache.path(), CANARY)?);
     Ok(())

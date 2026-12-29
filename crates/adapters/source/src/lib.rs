@@ -57,7 +57,7 @@ pub use consts::{MAX_HISTORY_PATH_CHARS, MAX_HISTORY_SUBJECT_READ_CHARS};
 pub use discovery::{DiscoveryConfig, WalkDiscovery};
 pub use error::SourceError;
 pub use fetcher::SourceFetcher;
-pub use git::{GitCache, GitProbe, Login, ProbeBrowser, SparseSet};
+pub use git::{BaseFetchLimits, GitCache, GitProbe, Login, ProbeBrowser, SparseSet};
 pub use hash::hash_file;
 pub use history::{HistoryEnd, read_history};
 pub use keys::FolderKeys;

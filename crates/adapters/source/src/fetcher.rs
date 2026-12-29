@@ -4,6 +4,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use codeskimr_application::cancel::CancelToken;
+use codeskimr_application::compare::BaseRequest;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{CredentialStore, FetchedSource, SourceProvider, SubPlacement};
 use codeskimr_codes::ErrorCode;
@@ -11,7 +12,7 @@ use codeskimr_domain::{CredentialId, FolderPath, ProjectSource};
 
 use crate::consts::RELATIVE_PATH_SEPARATOR;
 use crate::folder::open_folder;
-use crate::git::{GitCache, Login, SparseSet};
+use crate::git::{BaseFetchLimits, GitCache, Login, SparseSet};
 use crate::paths::sub_folder;
 
 /// Opens folder sources and clones Git sources; credentials come from `S`.
@@ -41,6 +42,33 @@ impl<S: CredentialStore + 'static> SourceFetcher<S> {
     /// The login for a source, or `None`: no login at all, the system's Git credential helper is not asked (ADR 0253).
     fn login(&self, id: Option<&CredentialId>) -> Option<Login> {
         login_of(&self.credentials, id)
+    }
+}
+
+impl<S: CredentialStore + 'static> SourceFetcher<S> {
+    /// Fetches the commit that `request` names into the clone of a Git `source` (ADR 0305), with
+    /// the credential of the project only.
+    ///
+    /// # Errors
+    /// `CMP-405` for a source without a Git clone, otherwise as [`GitCache::fetch_base`].
+    pub fn fetch_base(
+        &self,
+        source: &ProjectSource,
+        request: &BaseRequest,
+        cancel: &CancelToken,
+        limits: BaseFetchLimits,
+    ) -> Result<(), CodedError> {
+        let ProjectSource::Git {
+            url,
+            branch,
+            credential,
+        } = source
+        else {
+            return Err(CodedError::new(ErrorCode::BaseWorkFailed));
+        };
+        let login = self.login(credential.as_ref());
+        self.git
+            .fetch_base((url, branch), request, (login.as_ref(), cancel), limits)
     }
 }
 

@@ -472,5 +472,29 @@ pub const BASE_PLACE_NAMES: &[&str] = &[".", ".."];
 pub const BASE_TRAILING_CHARS: &[char] = &['.', ' '];
 /// The place of the tags in the reference names of a clone.
 pub const BASE_TAG_PREFIX: &str = "refs/tags/";
-/// The places a branch is looked up, in this order: the clone's own, then the remote's.
-pub const BASE_BRANCH_PREFIXES: &[&str] = &["refs/heads/", "refs/remotes/origin/"];
+/// The places a branch is looked up, in this order: the clone's own, the remote's, and the one a
+/// fetch of a base made (ADR 0305).
+pub const BASE_BRANCH_PREFIXES: &[&str] = &[
+    "refs/heads/",
+    "refs/remotes/origin/",
+    "refs/codeskimr/base/heads/",
+];
+/// The places a tag is looked up: the clone's own and the one a fetch of a base made.
+pub const BASE_TAG_PREFIXES: &[&str] = &[BASE_TAG_PREFIX, "refs/codeskimr/base/tags/"];
+/// Where the fetch of a base puts a tag, a branch and a commit; nothing else is ever written.
+pub const BASE_FETCH_TAG_TARGET: &str = "refs/codeskimr/base/tags/";
+/// See [`BASE_FETCH_TAG_TARGET`].
+pub const BASE_FETCH_BRANCH_TARGET: &str = "refs/codeskimr/base/heads/";
+/// See [`BASE_FETCH_TAG_TARGET`].
+pub const BASE_FETCH_COMMIT_TARGET: &str = "refs/codeskimr/base/commits/";
+/// The place of the branches on a remote.
+pub const BASE_FETCH_BRANCH_SOURCE: &str = "refs/heads/";
+/// Characters of a full object name: SHA-1 and SHA-256.
+pub const BASE_FETCH_HASH_LENGTHS: [usize; 2] = [40, 64];
+
+/// How often the fetch of a base looks at the time, the size and the cancel, in milliseconds.
+pub const BASE_FETCH_POLL_MS: u64 = 200;
+/// Milliseconds in a second.
+pub const MILLIS_PER_SECOND: u64 = 1000;
+/// What Git reports when the pattern of a fetch matches no reference of the remote.
+pub const BASE_FETCH_NO_MATCH_HINT: &str = "None of the refspec(s)";

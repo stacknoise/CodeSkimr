@@ -183,6 +183,18 @@ fn scan_source(locations: &Locations, secrets: &Arc<Secrets>) -> impl SourceProv
     ))
 }
 
+/// The fetcher of the commit of a base that the clone lacks (ADR 0305): the git cache with the
+/// credentials of the remotes, without the refresh of a token.
+pub(crate) fn base_fetcher(
+    locations: &Locations,
+    secrets: &Arc<Secrets>,
+) -> SourceFetcher<ForRemotes> {
+    SourceFetcher::new(
+        GitCache::new(locations.git_cache()),
+        Arc::new(ForRemotes(Arc::clone(secrets))),
+    )
+}
+
 /// A scanner with the steps that write to the point of the scan in `trend_points`: the drift
 /// (ADR 0219) and the convention check (issue #1457).
 fn new_scanner(

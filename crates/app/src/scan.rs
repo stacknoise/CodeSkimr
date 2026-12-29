@@ -83,6 +83,8 @@ pub struct Session {
     jobs: Arc<dyn JobRegister>,
     /// The folders of the project that the indexer of a language writes into, by language.
     build_folders: Vec<(LanguageId, Vec<String>)>,
+    /// The secrets, for the fetch of a base that the clone lacks (ADR 0305).
+    secrets: Arc<Secrets>,
 }
 
 impl Session {
@@ -821,6 +823,7 @@ fn session(
         project,
         config,
         events,
+        secrets: Arc::clone(secrets),
     })
 }
 

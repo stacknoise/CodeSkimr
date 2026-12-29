@@ -1,0 +1,59 @@
+//! Tests of the reference that the fetch of a base asks for (ADR 0305; tests only).
+
+use codeskimr_application::compare::{BaseKind, BaseRequest};
+
+use super::base_refspec;
+
+fn spec(kind: BaseKind, name: &str) -> Option<String> {
+    base_refspec(&BaseRequest::parse(kind, name).unwrap())
+}
+
+#[test]
+fn a_tag_a_branch_and_a_full_hash_land_in_the_namespace_of_the_base() {
+    assert_eq!(
+        spec(BaseKind::Tag, "v1.0").unwrap(),
+        "+refs/tags/v1.0:refs/codeskimr/base/tags/v1.0"
+    );
+    assert_eq!(
+        spec(BaseKind::Branch, "feature/x").unwrap(),
+        "+refs/heads/feature/x:refs/codeskimr/base/heads/feature/x"
+    );
+    let hash = "AB".repeat(20);
+    let lower = hash.to_ascii_lowercase();
+    assert_eq!(
+        spec(BaseKind::Commit, &hash).unwrap(),
+        format!("+{lower}:refs/codeskimr/base/commits/{lower}")
+    );
+}
+
+#[test]
+fn the_start_of_a_hash_cannot_be_fetched() {
+    assert_eq!(spec(BaseKind::Commit, "abc1234"), None);
+}
+
+#[test]
+fn the_target_is_always_below_the_namespace_of_the_base() {
+    for name in ["main", "a/b/c", "v1", "x.y"] {
+        for kind in [BaseKind::Tag, BaseKind::Branch] {
+            let text = spec(kind, name).unwrap();
+            let target = text.split(':').nth(1).unwrap();
+            assert!(target.starts_with("refs/codeskimr/base/"), "{text}");
+            assert!(!target.contains(".."), "{text}");
+        }
+    }
+}
+
+#[test]
+fn a_hostile_name_never_forms_a_refspec() {
+    for name in [
+        "a:b", "*", "a*", "-f", "a b", "../x", "a..b", "x^", "x~1", "a\\b", "@{u}", "a?",
+    ] {
+        for kind in [BaseKind::Tag, BaseKind::Branch] {
+            let parsed = BaseRequest::parse(kind, name);
+            assert!(
+                parsed.map_or(true, |request| base_refspec(&request).is_none()),
+                "{name:?} formed a refspec"
+            );
+        }
+    }
+}
