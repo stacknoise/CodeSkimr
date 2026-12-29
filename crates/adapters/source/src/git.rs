@@ -18,7 +18,7 @@ use std::fs;
 use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, TryLockError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError, TryLockError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use codeskimr_application::cancel::CancelToken;
@@ -71,17 +71,30 @@ impl Login {
 #[derive(Debug, Clone)]
 pub struct GitCache {
     cache_root: PathBuf,
-    /// One lock for each clone: a fetch of a shared clone waits for another fetch of it, so two
-    /// sub projects never swap the same folder at once, and for the scans that read the clone
-    /// (ADR 0256, H3).
+    /// The scans that read each clone of this cache: a fetch waits until none of them reads the
+    /// clone it swaps (ADR 0256, H3).
     locks: Arc<Mutex<HashMap<PathBuf, Arc<CloneLock>>>>,
 }
 
-/// The lock of one clone: one fetch at a time, and a fetch waits until no scan reads the clone.
+/// The turn to fetch of each clone of the process: a fetch of a shared clone waits for another fetch
+/// of it, so two sub projects never swap the same folder at once, and the fetch of a base (which
+/// builds a cache of its own) does not run beside a normal fetch (issue #2518). The key is the
+/// folder as `cache_root.join(folder_name(..))` names it, which both fetches use. Another process
+/// is not covered. A mutex lives as long as the process, one for each clone that was fetched.
+fn turn_of(target: &Path) -> &'static Mutex<()> {
+    static TURNS: OnceLock<Mutex<HashMap<PathBuf, &'static Mutex<()>>>> = OnceLock::new();
+    let mut turns = TURNS
+        .get_or_init(Mutex::default)
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    turns
+        .entry(target.to_path_buf())
+        .or_insert_with(|| Box::leak(Box::default()))
+}
+
+/// The scans that read one clone: a fetch waits until no scan reads the clone.
 #[derive(Debug, Default)]
 struct CloneLock {
-    /// Held by a fetch from its start until it has handed out the hold of its own scan.
-    fetching: Mutex<()>,
     /// How many scans read the clone now.
     readers: Mutex<usize>,
     /// Signals that a scan has let go of the clone.
@@ -98,10 +111,14 @@ impl CloneLock {
     }
 
     /// Waits for the turn to fetch; a cancel ends the wait, also behind a fetch that waits for the
-    /// scans itself.
-    fn take_turn(&self, cancel: &CancelToken) -> Result<MutexGuard<'_, ()>, SourceError> {
+    /// scans itself. The turn is held from the start of a fetch until it has handed out the hold of
+    /// its own scan.
+    fn take_turn(
+        turn: &'static Mutex<()>,
+        cancel: &CancelToken,
+    ) -> Result<MutexGuard<'static, ()>, SourceError> {
         loop {
-            match self.fetching.try_lock() {
+            match turn.try_lock() {
                 Ok(turn) => return Ok(turn),
                 Err(TryLockError::Poisoned(poisoned)) => return Ok(poisoned.into_inner()),
                 Err(TryLockError::WouldBlock) if cancel.is_cancelled() => return Err(cancelled()),
@@ -113,7 +130,7 @@ impl CloneLock {
     }
 
     /// Waits until no scan reads the clone. Only a fetch adds a reader, and a fetch holds
-    /// `fetching` meanwhile, so nothing new comes in while this waits.
+    /// its turn meanwhile, so nothing new comes in while this waits.
     fn wait_for_scans(&self, cancel: &CancelToken) -> Result<(), SourceError> {
         let mut readers = self.readers();
         while *readers > 0 {
@@ -235,7 +252,7 @@ impl GitCache {
         );
         let target = self.cache_root.join(folder_name(url, branch));
         let lock = self.lock_of(&target);
-        let _turn = lock.take_turn(cancel)?;
+        let _turn = CloneLock::take_turn(turn_of(&target), cancel)?;
         let work = WorkFolder::new(&self.cache_root);
         let attempt = Attempt {
             url,
