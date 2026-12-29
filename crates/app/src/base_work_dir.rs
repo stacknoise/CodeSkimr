@@ -149,11 +149,11 @@ fn failed() -> CodedError {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use codeskimr_codes::Coded as _;
 
-    fn world() -> (tempfile::TempDir, Locations) {
+    pub(crate) fn world() -> (tempfile::TempDir, Locations) {
         let root = tempfile::tempdir().unwrap();
         let locations = crate::mcp_http_tests::locations(&root.path().join("data"));
         (root, locations)

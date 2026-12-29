@@ -773,10 +773,15 @@ fn a_base_scan_reads_the_work_folder_and_is_stored_apart_from_the_history() -> R
     };
     let job = Job::new(ProjectId::new(7), ScanMode::Incremental).as_base_scan(base);
     let bus = EventBus::new();
+    let events = bus.subscribe();
     let result = scanner(&world, &bus).run(&Principal::local_owner(), job);
     let JobResult::Finished(finished) = result else {
         panic!("the base scan did not finish");
     };
+    let Some(Event::SnapshotCreated(created)) = events.try_iter().last() else {
+        panic!("no end event");
+    };
+    assert!(created.base, "the event says the snapshot is a base scan");
     assert_eq!(finished.root().as_str(), "/base-work/one");
     let stored = world.last_persisted()?;
     assert_eq!(stored.base_kept, Some(3));
@@ -832,8 +837,9 @@ fn a_base_scan_never_runs_level_two_whatever_the_order_of_the_calls() -> Result<
 #[test]
 fn a_scan_that_is_no_base_scan_is_stored_in_the_history() -> Result<(), CodedError> {
     let world = Arc::new(World::default());
-    let (_, _) = run(&world, ScanMode::Full);
+    let (_, events) = run(&world, ScanMode::Full);
     assert_eq!(world.last_persisted()?.base_kept, None);
+    assert!(matches!(events.last(), Some(Event::SnapshotCreated(created)) if !created.base));
     Ok(())
 }
 

@@ -8,14 +8,16 @@ use codeskimr_application::compare::{BaseKind, BaseRequest};
 use codeskimr_application::config::Compare;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::pipeline::Job;
-use codeskimr_application::ports::{BaseScan, ProjectGroups};
+use codeskimr_application::ports::{BaseScan, Clock, ProjectGroups};
 use codeskimr_cli::{BaseArg, GlobalOptions, ScanSummary};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{FolderPath, RefLabel, ScanMode, ScanOrigin, ScanRefs};
 use codeskimr_source::{BaseLimits, BaseTarget, resolve_base_commit, write_base_tree};
 
 use super::{Session, SourceSpec, open};
+use crate::base_rate::admit;
 use crate::base_work_dir::{BaseWorkDir, base_dir, sweep_leftovers};
+use crate::clock::SystemClock;
 use crate::consts::MILLIS_PER_SECOND;
 use crate::locations::Locations;
 use crate::project_roots::ProjectRoots;
@@ -61,6 +63,12 @@ impl Session {
             .ok_or_else(|| CodedError::new(ErrorCode::BaseWorkFailed))?;
         let commit = resolve_base_commit(&clone, request)?;
         let work = BaseWorkDir::claim(locations, self.project.id, &commit)?;
+        admit(
+            locations,
+            self.project.id,
+            self.config.compare.base_scan_per_hour,
+            now_seconds(),
+        )?;
         let sub = self
             .store
             .placement(self.project.id)?
@@ -139,4 +147,9 @@ fn refs_of(request: &BaseRequest) -> ScanRefs {
         },
         _ => ScanRefs::default(),
     }
+}
+
+/// The seconds since the Unix epoch now.
+fn now_seconds() -> u64 {
+    u64::try_from(SystemClock.now().0).unwrap_or_default()
 }

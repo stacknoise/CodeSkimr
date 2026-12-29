@@ -75,6 +75,10 @@ pub enum WireEvent {
         pack_load_ms: u64,
         /// Whether the scan found no file changed and only confirmed the snapshot.
         unchanged: bool,
+        /// Whether the snapshot is a base scan that is kept apart from the history (ADR 0305);
+        /// left out otherwise.
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        base: bool,
     },
     /// Files changed on disk.
     FilesChanged {
@@ -265,6 +269,7 @@ impl WireEvent {
             snapshot: created.snapshot.id.get(),
             pack_load_ms: u64::try_from(created.pack_load.as_millis()).unwrap_or(u64::MAX),
             unchanged: created.unchanged,
+            base: created.base,
         }
     }
 

@@ -367,11 +367,11 @@ impl Scanner {
         (persisted, trigger, loading_before): (Persisted, AlertTrigger, Duration),
     ) -> JobResult {
         let loading = self.analyzer.pack_load_time_since(loading_before);
-        self.created(&persisted.snapshot, (loading, persisted.unchanged));
+        let base = job.base().is_some();
+        self.created(&persisted.snapshot, (loading, persisted.unchanged), base);
         self.mark_origin(persisted.snapshot.id, job.origin());
         // A base scan is an old state of the project: no alert, no point of a trend (ADR 0305).
-        let history = job.base().is_none();
-        if history {
+        if !base {
             self.check_alerts(&persisted.snapshot, trigger);
         }
         let (snapshot, level2) = self.second_pass(
@@ -380,13 +380,13 @@ impl Scanner {
             (job.token(), job.level2_wanted()),
         );
         if snapshot != persisted.snapshot {
-            self.created(&snapshot, (loading, false));
+            self.created(&snapshot, (loading, false), base);
         }
         let mut warnings = persisted.warnings;
         if level2.is_some() {
             self.recount_ambiguous(&snapshot, &mut warnings);
         }
-        if history {
+        if !base {
             warnings.extend(self.history_steps(
                 &job,
                 &snapshot,
@@ -504,7 +504,7 @@ impl Scanner {
             run.only,
         );
         if done.snapshot != *run.snapshot {
-            self.created(&done.snapshot, (Duration::ZERO, false));
+            self.created(&done.snapshot, (Duration::ZERO, false), false);
         }
         // A failure to store is logged by `store_report`; the run itself has ended.
         self.store_report(
@@ -656,12 +656,13 @@ impl Scanner {
 
     /// Tells that a scan or a pass of level 2 ended with `snapshot`; `unchanged` if a scan found
     /// nothing changed and only confirmed it.
-    fn created(&self, snapshot: &Snapshot, (pack_load, unchanged): (Duration, bool)) {
+    fn created(&self, snapshot: &Snapshot, (pack_load, unchanged): (Duration, bool), base: bool) {
         self.events
             .publish(&Event::SnapshotCreated(SnapshotCreated {
                 snapshot: snapshot.clone(),
                 pack_load,
                 unchanged,
+                base,
             }));
     }
 

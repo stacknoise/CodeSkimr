@@ -674,6 +674,7 @@ mod tests {
             snapshot,
             pack_load: std::time::Duration::ZERO,
             unchanged: false,
+            base: false,
         }));
         drop(handle);
         let row = &activity.list()[0];
@@ -1020,6 +1021,7 @@ mod tests {
             },
             pack_load: std::time::Duration::ZERO,
             unchanged: false,
+            base: false,
         })
     }
 

@@ -280,3 +280,15 @@ fn a_project_file_in_the_base_commit_changes_nothing_about_the_scan() {
         "src/other.rs is scanned although the file excludes it"
     );
 }
+
+#[test]
+fn the_start_over_the_hourly_limit_is_refused_and_leaves_no_folder() {
+    let world = World::new(true);
+    let global = GlobalOptions {
+        overrides: vec![("compare.base_scan_per_hour".to_owned(), "1".to_owned())],
+        ..GlobalOptions::default()
+    };
+    let session = world.session_with(&global);
+    world.base(&session, BaseKind::Tag, "v1").unwrap();
+    world.assert_fails(&session, "v1", ErrorCode::BaseScanRateLimited);
+}

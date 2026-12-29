@@ -57,6 +57,14 @@ pub const BASE_DIR_MODE: u32 = 0o700;
 /// The rights of the lock file of a work folder: the user only.
 #[cfg(unix)]
 pub const BASE_LOCK_MODE: u32 = 0o600;
+/// The start of the name of the file that counts the base scans of a project.
+pub const BASE_RATE_FILE_PREFIX: &str = "rate-";
+/// The end of the name of the file that counts the base scans of a project.
+pub const BASE_RATE_FILE_SUFFIX: &str = ".txt";
+/// Separates the start times in the file that counts the base scans of a project.
+pub const BASE_RATE_LINE_END: &str = "\n";
+/// The span, in seconds, in which `compare.base_scan_per_hour` counts base scans: one hour.
+pub const BASE_RATE_WINDOW_SECONDS: u64 = 3_600;
 /// Milliseconds in a second, for the time limit of a base scan.
 pub const MILLIS_PER_SECOND: u64 = 1_000;
 /// The folder of the Git clones inside the data folder.
