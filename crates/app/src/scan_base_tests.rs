@@ -10,9 +10,12 @@ use codeskimr_application::compare::{BaseKind, BaseRequest};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
 use codeskimr_application::ports::CodeIndex;
+use codeskimr_application::ports::{ProjectGroups, SubProjectRequest};
 use codeskimr_cli::{BaseArg, GlobalOptions, ScanArgs};
 use codeskimr_codes::{Coded, ErrorCode};
-use codeskimr_domain::{ScanMode, ScanOrigin};
+use codeskimr_domain::{
+    FolderPath, ProjectName, ProjectSource, RelativePath, ScanMode, ScanOrigin,
+};
 
 use serde_json::{Value, json};
 
@@ -352,4 +355,59 @@ fn the_stop_token_is_handed_out_first_and_stops_the_whole_base_scan() {
         .unwrap_err();
     assert_eq!(error.code(), ErrorCode::ScanCancelled);
     assert_eq!(world.leftover_folders(), 0, "the work folder is deleted");
+}
+
+/// A repository with a folder `web` that holds a sub project, a tag on the first commit and one
+/// more function in `web` after it; the main project and the sub project are registered.
+fn repository_with_a_sub_project(root: &Path, locations: &Locations) -> std::path::PathBuf {
+    let repo = root.join("app");
+    let web = repo.join("web");
+    fs::create_dir_all(&web).unwrap();
+    git(&repo, &["init", "-q", "-b", "main"]);
+    fs::write(repo.join("main.rs"), "pub fn outside() {}\n").unwrap();
+    fs::write(web.join("lib.rs"), "pub fn one() {}\n").unwrap();
+    git(&repo, &["add", "."]);
+    git(&repo, &["commit", "-q", "-m", "first"]);
+    git(&repo, &["tag", "v1"]);
+    fs::write(web.join("lib.rs"), "pub fn one() {}\npub fn two() {}\n").unwrap();
+    git(&repo, &["commit", "-q", "-am", "second"]);
+    let config = config_files::load(locations, &GlobalOptions::default(), None).unwrap();
+    let store = open_store(locations, &config).unwrap();
+    let folder = |path: &Path| {
+        ProjectSource::Folder(FolderPath::new(path.to_string_lossy().into_owned()).unwrap())
+    };
+    let sub = SubProjectRequest {
+        name: ProjectName::new("web").unwrap(),
+        path: RelativePath::new("web").unwrap(),
+        source: folder(&web),
+    };
+    let name = ProjectName::new("main").unwrap();
+    store.add_group(name, folder(&repo), &[sub]).unwrap();
+    web
+}
+
+#[test]
+fn a_sub_project_of_a_folder_project_has_a_base_from_the_repository_above() {
+    let root = tempfile::tempdir().unwrap();
+    let locations = locations(&root.path().join("data"));
+    let web = repository_with_a_sub_project(root.path(), &locations);
+    let args = ScanArgs {
+        base: None,
+        source: web.to_string_lossy().into_owned(),
+        branch: None,
+        credential: None,
+        json: false,
+        watch: false,
+        name: None,
+    };
+    let spec = prepare(&args).unwrap();
+    let session = open(spec, &GlobalOptions::default(), &locations, &secrets()).unwrap();
+    let now = session.scan_quick(ScanMode::Full).unwrap().symbols;
+    let request = BaseRequest::parse(BaseKind::Tag, "v1").unwrap();
+    let scan = session.scan_base(&locations, &request, ScanOrigin::Terminal);
+    assert_eq!(
+        now - scan.unwrap().symbols,
+        1,
+        "the folder of the sub project only"
+    );
 }

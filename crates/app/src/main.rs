@@ -20,6 +20,7 @@ mod architecture_service;
 mod architecture_ui_tests;
 mod autostart;
 mod background_jobs;
+mod base_place;
 mod base_rate;
 mod base_scan_service;
 mod base_work_dir;
