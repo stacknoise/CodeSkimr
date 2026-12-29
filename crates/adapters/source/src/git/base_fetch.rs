@@ -26,6 +26,7 @@ use crate::consts::{
     BASE_FETCH_HASH_LENGTHS, BASE_FETCH_NO_MATCH_HINT, BASE_FETCH_POLL_MS, BASE_FETCH_TAG_TARGET,
     BASE_TAG_PREFIX, CLONE_CONFIG_OVERRIDES, GIT_DIR_NAME, MILLIS_PER_SECOND, OBJECTS_DIR_NAME,
     PACK_DIR_NAME, REFSPEC_FORCE, REFSPEC_SEPARATOR, SHALLOW_CLONE_DEPTH, SHALLOW_FILE_NAME,
+    SHALLOW_RESTORE_NAME,
 };
 use crate::error::SourceError;
 
@@ -275,12 +276,17 @@ fn shallow_file(clone: &Path) -> PathBuf {
 }
 
 /// Puts the shallow file back as it was before a fetch that failed: the fetch added the commit it
-/// asked for, whose objects are removed again. Best effort, like the rest of the undo.
+/// asked for, whose pack is removed again. The old content is written beside the file and renamed
+/// over it, so no reader sees a half-written file. Best effort, like the rest of the undo: a pack
+/// that could not be removed leaves its objects in the clone, which the next normal fetch drops.
 fn restore_shallow(clone: &Path, before: Option<Vec<u8>>) {
     let path = shallow_file(clone);
     let _ = match before {
-        Some(bytes) => fs::write(path, bytes),
-        None => fs::remove_file(path),
+        Some(bytes) => {
+            let beside = path.with_file_name(SHALLOW_RESTORE_NAME);
+            fs::write(&beside, bytes).and_then(|()| fs::rename(&beside, &path))
+        }
+        None => fs::remove_file(&path),
     };
 }
 

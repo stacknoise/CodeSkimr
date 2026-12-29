@@ -15,6 +15,8 @@ pub const HASH_BUFFER_BYTES: usize = 64 * 1024;
 
 /// The file in `.git` that lists where the history of a shallow clone ends.
 pub const SHALLOW_FILE_NAME: &str = "shallow";
+/// The name beside it where the old content is written before it is renamed over the file.
+pub const SHALLOW_RESTORE_NAME: &str = "shallow.restore";
 /// Depth of a shallow clone: only the newest commit is needed.
 pub const SHALLOW_CLONE_DEPTH: u32 = 1;
 
