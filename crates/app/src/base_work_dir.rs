@@ -73,8 +73,14 @@ impl Drop for BaseWorkDir {
 /// Opens and locks the lock file at `path`. A file that was removed after it was opened (the
 /// cleanup of old lock files) is not the lock any more: the file is opened again.
 fn lock_file(path: &Path) -> Result<File, CodedError> {
+    lock_file_with(path, &|| {})
+}
+
+/// [`lock_file`] with a call between opening and locking, where a test replaces the file.
+fn lock_file_with(path: &Path, between: &dyn Fn()) -> Result<File, CodedError> {
     for _ in 0..BASE_WORK_LOCK_TRIES {
         let lock = open_lock(path).map_err(|_| failed())?;
+        between();
         match fs4::FileExt::try_lock(&lock) {
             Ok(()) => {}
             Err(fs4::TryLockError::WouldBlock) => {
@@ -102,7 +108,9 @@ fn same_file(open: &File, path: &Path) -> bool {
     }
     #[cfg(not(unix))]
     {
-        held.len() == named.len()
+        // Nothing removes a lock file on this system, so the name still stands for the file.
+        let _ = (&held, &named);
+        true
     }
 }
 
@@ -120,12 +128,15 @@ pub(crate) fn sweep_leftovers(locations: &Locations) {
             sweep_one(&path);
         }
     }
+    #[cfg(unix)]
     remove_old_locks(&base);
 }
 
 /// Removes the lock files that are empty, older than `BASE_WORK_LOCK_KEEP`, have no folder beside
 /// them and are free. The file is removed while its lock is held, and `claim` checks the file
-/// again after it took a lock, so no two runs can end up with a lock each.
+/// again after it took a lock, so no two runs can end up with a lock each. Only on Unix: the
+/// identity of a file cannot be compared in stable Rust on Windows, so the files stay there.
+#[cfg(unix)]
 fn remove_old_locks(base: &Path) {
     let Ok(entries) = fs::read_dir(base) else {
         return;
@@ -141,6 +152,7 @@ fn remove_old_locks(base: &Path) {
     }
 }
 
+#[cfg(unix)]
 fn is_old_and_empty(entry: &fs::DirEntry) -> bool {
     let Ok(meta) = entry.metadata() else {
         return false;
@@ -153,6 +165,7 @@ fn is_old_and_empty(entry: &fs::DirEntry) -> bool {
 }
 
 /// Removes the lock file at `path` if nobody holds it.
+#[cfg(unix)]
 fn remove_idle_lock(path: &Path) {
     let Ok(lock) = File::options().read(true).write(true).open(path) else {
         return;
@@ -314,6 +327,24 @@ pub(crate) mod tests {
             !same_file(&open, &path),
             "the name now stands for another file"
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_claim_opens_the_lock_file_again_when_it_was_replaced_under_it() {
+        let (_root, locations) = world();
+        let path = aged_lock(&locations, "again", 0);
+        let calls = std::cell::Cell::new(0);
+        let lock = lock_file_with(&path, &|| {
+            calls.set(calls.get() + 1);
+            if calls.get() == 1 {
+                fs::remove_file(&path).unwrap();
+                open_lock(&path).unwrap();
+            }
+        })
+        .unwrap();
+        assert_eq!(calls.get(), 2, "the first file was not the lock any more");
+        assert!(same_file(&lock, &path), "the lock is the file at the path");
     }
 
     #[test]
