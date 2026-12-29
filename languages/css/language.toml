@@ -12,7 +12,7 @@ separator = "."
 comment_nodes = ["comment"]
 unique_kinds = ["css_class"]
 # The argument of `:global(.name)` names a class outside the module.
-symbols_not_inside = ["arguments"]
+symbols_not_inside = ["pseudo_class_selector=global"]
 
 [visibility]
 default = "public"

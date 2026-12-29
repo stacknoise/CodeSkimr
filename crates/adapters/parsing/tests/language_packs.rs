@@ -125,7 +125,6 @@ mod tests {
         })
     }
 
-    /// The folder and the pack of every language pack in `languages/`.
     /// Whether the file name ends with one of the extensions of the pack; an extension may hold
     /// a dot (`module.css`, ADR 0313).
     fn has_pack_extension(extensions: &[String], path: &std::path::Path) -> bool {
@@ -138,6 +137,7 @@ mod tests {
             .any(|e| name.ends_with(&format!(".{}", e.to_lowercase())))
     }
 
+    /// The folder and the pack of every language pack in `languages/`.
     fn packs_on_disk() -> Vec<(PathBuf, LanguagePack)> {
         fs::read_dir(languages())
             .expect("languages folder")

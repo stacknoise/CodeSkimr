@@ -14,10 +14,10 @@ use tree_sitter::{Language, Query};
 use crate::captures::{MetricsQuery, Vocabulary};
 use crate::consts::{
     COMPILE_STACK_BYTES, COMPILE_THREAD_NAME, ID_MISMATCH, LOAD_PANIC_SEPARATOR, LOAD_PANICKED,
-    METRICS_QUERY_FILE, PATH_DOT, PATH_SEPARATORS, QUERIES_FILE_UNKNOWN, QUERIES_FROM_CHAINED,
-    QUERIES_FROM_INVALID, QUERIES_FROM_MISSING, QUERIES_FROM_SELF, QUERY_JOIN,
-    REFERENCES_QUERY_FILE, SHAREABLE_QUERY_FILES, SHARED_FOLDER_PREFIX, SYMBOLS_QUERY_FILE,
-    TEST_PATTERN_SEPARATOR,
+    METRICS_QUERY_FILE, NOT_INSIDE_SEPARATOR, PATH_DOT, PATH_SEPARATORS, QUERIES_FILE_UNKNOWN,
+    QUERIES_FROM_CHAINED, QUERIES_FROM_INVALID, QUERIES_FROM_MISSING, QUERIES_FROM_SELF,
+    QUERY_JOIN, REFERENCES_QUERY_FILE, SHAREABLE_QUERY_FILES, SHARED_FOLDER_PREFIX,
+    SYMBOLS_QUERY_FILE, TEST_PATTERN_SEPARATOR,
 };
 use crate::error::ParsingError;
 use crate::grammar;
@@ -122,10 +122,11 @@ pub(crate) struct Queries {
 pub(crate) struct KindRules {
     /// Kinds whose bare names in the same file are reads.
     pub(crate) file_bound: HashSet<SymbolKind>,
-    /// Kinds of which a name gives one symbol per parent (`unique_kinds`).
+    /// Kinds of which a name gives one symbol per file, at its first place (`unique_kinds`).
     pub(crate) unique: HashSet<SymbolKind>,
-    /// Node kinds that hold no symbols (`symbols_not_inside`).
-    pub(crate) no_symbols_inside: HashSet<String>,
+    /// Node kinds that hold no symbols (`symbols_not_inside`), each with the texts of its first
+    /// named child that limit the rule to those nodes; no text means every node of the kind.
+    pub(crate) no_symbols_inside: HashMap<String, Vec<String>>,
     /// Modifier keyword to the kind a declaration with it gets.
     pub(crate) modifiers: HashMap<String, SymbolKind>,
     /// File name suffix to the kind of the symbol that a file with it holds (ADR 0206).
@@ -181,12 +182,27 @@ impl PathNames {
     }
 }
 
+/// Reads the entries of `symbols_not_inside`: `kind` or `kind=text` (ADR 0313).
+fn not_inside_rules(entries: &[String]) -> HashMap<String, Vec<String>> {
+    let mut rules: HashMap<String, Vec<String>> = HashMap::new();
+    for entry in entries {
+        let (kind, text) = entry
+            .split_once(NOT_INSIDE_SEPARATOR)
+            .unwrap_or((entry, ""));
+        let texts = rules.entry(kind.to_string()).or_default();
+        if !text.is_empty() {
+            texts.push(text.to_string());
+        }
+    }
+    rules
+}
+
 impl KindRules {
     fn read(manifest: &PackManifest) -> Result<Self, String> {
         Ok(Self {
             file_bound: kind_set(&manifest.file_bound_kinds)?,
             unique: kind_set(&manifest.unique_kinds)?,
-            no_symbols_inside: manifest.symbols_not_inside.iter().cloned().collect(),
+            no_symbols_inside: not_inside_rules(&manifest.symbols_not_inside),
             modifiers: modifier_kinds(manifest.modifier_kinds.clone())?,
             files: file_symbols(manifest.file_symbols.clone())?,
         })

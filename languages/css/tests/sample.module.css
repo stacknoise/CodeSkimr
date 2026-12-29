@@ -24,3 +24,12 @@
 #top .own-name {
   color: blue;
 }
+
+.row:not(.muted),
+.row:is(.first, .last) {
+  margin: 0;
+}
+
+:global .loose {
+  color: green;
+}

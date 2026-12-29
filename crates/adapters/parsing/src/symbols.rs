@@ -334,6 +334,17 @@ fn collect<'t>(
     (found, results)
 }
 
+/// Whether `node` is of a kind that holds no symbols, and of the texts the rule names if any.
+fn is_outside(rules: &HashMap<String, Vec<String>>, node: Node<'_>, source: &str) -> bool {
+    let Some(texts) = rules.get(node.kind()) else {
+        return false;
+    };
+    texts.is_empty()
+        || node
+            .named_child(0)
+            .is_some_and(|first| texts.iter().any(|t| t == &source[first.byte_range()]))
+}
+
 /// Drops the declarations inside a node kind that the pack lists in `symbols_not_inside`.
 fn leave_out_inner_declarations(ctx: &SymbolContext<'_>, found: &mut Vec<Declaration<'_>>) {
     let outside = &ctx.pack.kind_rules.no_symbols_inside;
@@ -343,7 +354,7 @@ fn leave_out_inner_declarations(ctx: &SymbolContext<'_>, found: &mut Vec<Declara
     found.retain(|declaration| {
         let mut up = declaration.node.parent();
         while let Some(node) = up {
-            if outside.contains(node.kind()) {
+            if is_outside(outside, node, ctx.source) {
                 return false;
             }
             up = node.parent();
