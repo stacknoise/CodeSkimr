@@ -217,7 +217,8 @@ fn python_rules() -> ModulePaths {
         extensions: ["py", "pyi"].map(str::to_owned).to_vec(),
         index: "__init__".to_owned(),
         relative_first: false,
-        search_folders: ["", "src"].map(str::to_owned).to_vec(),
+        dotted: true,
+        bound_extensions: Vec::new(),
         dotted: true,
     }
 }
