@@ -2,6 +2,8 @@
 
 use codeskimr_application::compare::{BaseKind, BaseRequest};
 
+use codeskimr_application::cancel::CancelToken;
+
 use super::base_refspec;
 
 fn spec(kind: BaseKind, name: &str) -> Option<String> {
@@ -59,10 +61,23 @@ fn a_hostile_name_never_forms_a_refspec() {
 }
 
 #[test]
-fn every_cache_takes_the_same_lock_for_one_clone() {
+fn every_cache_takes_the_same_turn_for_one_clone() {
     let clone = std::path::Path::new("shared-clone-folder");
-    assert!(std::sync::Arc::ptr_eq(
-        &super::GitCache::lock_of(clone),
-        &super::GitCache::lock_of(clone)
+    assert!(std::ptr::eq(
+        super::super::turn_of(clone),
+        super::super::turn_of(clone)
     ));
+}
+
+#[test]
+fn a_fetch_waits_for_the_turn_of_another_and_a_cancel_ends_the_wait() {
+    let clone = std::path::Path::new("busy-clone-folder");
+    let other = super::super::turn_of(clone).lock().unwrap();
+    let cancel = CancelToken::new();
+    cancel.cancel();
+    let refused = crate::git::CloneLock::take_turn(super::super::turn_of(clone), &cancel);
+    assert!(refused.is_err(), "the turn was taken twice");
+    drop(other);
+    let free = crate::git::CloneLock::take_turn(super::super::turn_of(clone), &cancel);
+    assert!(free.is_ok(), "the turn is free again");
 }
