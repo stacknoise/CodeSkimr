@@ -1428,3 +1428,37 @@ async fn a_project_that_switches_a_writing_tool_on_lists_it_when_the_older_setti
     let names = client.tool_names(2).await;
     assert!(names.iter().any(|name| name == "write_instruction"));
 }
+
+#[tokio::test]
+async fn the_tool_for_stack_traces_can_be_switched_off_by_the_app_and_by_a_project() {
+    let switches =
+        Arc::new(codeskimr_application::mcp_tools::memory::MemoryToolSwitches::default());
+    let mut client = server_over(common::tools_switched(switches.clone())).await;
+    assert!(
+        client
+            .tool_names(2)
+            .await
+            .contains(&"trace_to_code".to_owned())
+    );
+    switches.set_app_switch("trace_to_code", false).unwrap();
+    let mut off = server_over(common::tools_switched(switches.clone())).await;
+    assert!(
+        !off.tool_names(2)
+            .await
+            .contains(&"trace_to_code".to_owned())
+    );
+    let refused = call_tool(&mut off, "trace_to_code", json!({"text": "x"})).await;
+    assert_eq!(refused["isError"], true);
+    switches.set_app_switch("trace_to_code", true).unwrap();
+    switches
+        .set_project_switch(common::PROJECT, "trace_to_code", false)
+        .unwrap();
+    let mut project = server_over(common::tools_switched(switches)).await;
+    let refused = call_tool(
+        &mut project,
+        "trace_to_code",
+        json!({"text": "x", "project": common::PROJECT.get()}),
+    )
+    .await;
+    assert_eq!(refused["isError"], true);
+}
