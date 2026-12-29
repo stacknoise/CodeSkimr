@@ -131,6 +131,30 @@ function Done(props: {
   );
 }
 
+/** The state of the scan of one base: the phase, the commit that was read, the failure code and
+ * the call that scans and then looks the base up. */
+function createBaseScan(project: number, wanted: Wanted, onRunning: (running: boolean) => void) {
+  const [phase, setPhase] = createSignal<Phase>(PHASE.offer);
+  const [commit, setCommit] = createSignal<string | null>(null);
+  const [code, setCode] = createSignal<ErrorCode | null>(null);
+  const start = async () => {
+    setPhase(PHASE.running);
+    onRunning(true);
+    try {
+      await runCommand(COMMAND_SCAN_BASE, { project, ...wanted });
+      setCommit(
+        (await runCommand<BaseAnswer>(COMMAND_RESOLVE_BASE, { project, ...wanted })).commit,
+      );
+      setPhase(PHASE.done);
+    } catch (error) {
+      setCode(failed(error).code);
+      setPhase(PHASE.failed);
+    }
+    onRunning(false);
+  };
+  return { phase, setPhase, commit, code, start };
+}
+
 /** The offer to scan a base that no scan read, its running state with stop, and the failure. A
  * finished scan hands over to `onScanned`, which opens the comparison. */
 export function BaseOffer(props: {
@@ -143,27 +167,8 @@ export function BaseOffer(props: {
 }) {
   // The name that was looked up and found missing; the field may change while the notice stays.
   const wanted = { ...props.wanted };
-  const [phase, setPhase] = createSignal<Phase>(PHASE.offer);
-  const [commit, setCommit] = createSignal<string | null>(null);
-  const [code, setCode] = createSignal<ErrorCode | null>(null);
-  const start = async () => {
-    setPhase(PHASE.running);
-    props.onRunning(true);
-    try {
-      await runCommand(COMMAND_SCAN_BASE, { project: props.project, ...wanted });
-      const read = await runCommand<BaseAnswer>(COMMAND_RESOLVE_BASE, {
-        project: props.project,
-        ...wanted,
-      });
-      setCommit(read.commit);
-      props.onRunning(false);
-      setPhase(PHASE.done);
-    } catch (error) {
-      props.onRunning(false);
-      setCode(failed(error).code);
-      setPhase(PHASE.failed);
-    }
-  };
+  const scan = createBaseScan(props.project, wanted, props.onRunning);
+  const { phase, setPhase, commit, code, start } = scan;
   return (
     <Switch>
       <Match when={phase() === PHASE.running}>
