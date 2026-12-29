@@ -39,6 +39,14 @@ pub const AUTH_FAILURE_HINTS: [&str; 4] = [
 /// scan in the background cannot answer a prompt and would hang (issue #58).
 pub const CLONE_CONFIG_OVERRIDES: [&str; 1] = ["gitoxide.credentials.terminalPrompt=false"];
 
+/// The connect timeout of an HTTP transport for the fetch of a base: 20 seconds (a gitoxide key in
+/// milliseconds), so a host that does not answer ends the fetch then and not at the limit of the
+/// whole fetch (issue #2520).
+pub const BASE_FETCH_CONNECT_TIMEOUT: &str = "gitoxide.http.connectTimeout=20000";
+/// The settings of the fetch of a base: the first of every clone and the connect timeout.
+pub const BASE_FETCH_CONFIG_OVERRIDES: [&str; 2] =
+    [CLONE_CONFIG_OVERRIDES[0], BASE_FETCH_CONNECT_TIMEOUT];
+
 /// Phrase in a transport error for HTTP status 404 (lower case). `gix` has no variant for it, so
 /// the text is the only sign; `tests/login.rs` fails if a `gix` update changes it.
 pub const HTTP_NOT_FOUND_HINT: &str = "received http status 404";

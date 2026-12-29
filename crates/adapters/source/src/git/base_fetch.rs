@@ -23,10 +23,10 @@ use gix::remote::fetch::{Shallow, Tags};
 use super::{GitCache, Login, LoginRefusal, cancelled, classify_failure, folder_name, responder};
 use crate::consts::{
     BASE_FETCH_BRANCH_SOURCE, BASE_FETCH_BRANCH_TARGET, BASE_FETCH_COMMIT_TARGET,
-    BASE_FETCH_HASH_LENGTHS, BASE_FETCH_NO_MATCH_HINT, BASE_FETCH_POLL_MS, BASE_FETCH_TAG_TARGET,
-    BASE_TAG_PREFIX, CLONE_CONFIG_OVERRIDES, GIT_DIR_NAME, MILLIS_PER_SECOND, OBJECTS_DIR_NAME,
-    PACK_DIR_NAME, REFSPEC_FORCE, REFSPEC_SEPARATOR, SHALLOW_CLONE_DEPTH, SHALLOW_FILE_NAME,
-    SHALLOW_RESTORE_NAME,
+    BASE_FETCH_CONFIG_OVERRIDES, BASE_FETCH_HASH_LENGTHS, BASE_FETCH_NO_MATCH_HINT,
+    BASE_FETCH_POLL_MS, BASE_FETCH_TAG_TARGET, BASE_TAG_PREFIX, CLONE_CONFIG_OVERRIDES,
+    GIT_DIR_NAME, MILLIS_PER_SECOND, OBJECTS_DIR_NAME, PACK_DIR_NAME, REFSPEC_FORCE,
+    REFSPEC_SEPARATOR, SHALLOW_CLONE_DEPTH, SHALLOW_FILE_NAME, SHALLOW_RESTORE_NAME,
 };
 use crate::error::SourceError;
 
@@ -192,7 +192,7 @@ impl Run<'_> {
         interrupt: &AtomicBool,
     ) -> Result<(), SourceError> {
         let failed = |error: &dyn std::error::Error| SourceError::git_failed(error);
-        let options = gix::open::Options::default().config_overrides(CLONE_CONFIG_OVERRIDES);
+        let options = gix::open::Options::default().config_overrides(BASE_FETCH_CONFIG_OVERRIDES);
         let mut repo = gix::open_opts(clone, options).map_err(|error| failed(&error))?;
         repo.committer_or_set_generic_fallback()
             .map_err(|error| failed(&error))?;

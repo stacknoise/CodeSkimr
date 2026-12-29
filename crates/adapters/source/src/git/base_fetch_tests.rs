@@ -81,3 +81,15 @@ fn a_fetch_waits_for_the_turn_of_another_and_a_cancel_ends_the_wait() {
     let free = crate::git::CloneLock::take_turn(super::super::turn_of(clone), &cancel);
     assert!(free.is_ok(), "the turn is free again");
 }
+
+#[test]
+fn the_fetch_of_a_base_keeps_the_settings_of_every_clone_and_adds_a_connect_timeout() {
+    for setting in crate::consts::CLONE_CONFIG_OVERRIDES {
+        assert!(crate::consts::BASE_FETCH_CONFIG_OVERRIDES.contains(&setting));
+    }
+    assert!(
+        crate::consts::BASE_FETCH_CONFIG_OVERRIDES
+            .iter()
+            .any(|setting| setting.starts_with("gitoxide.http.connectTimeout="))
+    );
+}
