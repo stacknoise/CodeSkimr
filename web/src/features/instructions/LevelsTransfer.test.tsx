@@ -141,6 +141,22 @@ describe("a level that is refused", () => {
   });
 });
 
+describe("the lists after the writing", () => {
+  it("reads the files of every level again after the export wrote them", async () => {
+    serveGroup();
+    await replaceAndWrite();
+    await waitFor(() => expect(callsOf("instructions.files")).toHaveLength(6));
+  });
+
+  it("reads the files again when an import was refused, so that the marks are current", async () => {
+    serveGroup({ command: "instructions.import", project: 2 });
+    const { dialog } = await importRows();
+    fireEvent.click(dialog.getByRole("button", { name: /Create proposals from 2 files/ }));
+    await waitFor(() => expect(callsOf("instructions.import")).toHaveLength(2));
+    await waitFor(() => expect(callsOf("instructions.files")).toHaveLength(6));
+  });
+});
+
 describe("the import of all levels", () => {
   it("gives a file of a sub folder to that sub project and never to the main project", async () => {
     serveGroup();

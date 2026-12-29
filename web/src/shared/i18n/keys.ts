@@ -4851,6 +4851,7 @@ export const I18N_KEYS = {
   SCAN_BASE_DONE: "scan-base-done",
   SCAN_BASE_DONE_NOTE: "scan-base-done-note",
   SCAN_BASE_FAILED: "scan-base-failed",
+  SCAN_BASE_DELETE_FAILED: "scan-base-delete-failed",
   SCAN_BASE_PROGRESS: "scan-base-progress",
   SCAN_SNAPSHOTS_BASE_MARK: "scan-snapshots-base-mark",
   SCAN_SNAPSHOTS_DELETE_BASE: "scan-snapshots-delete-base",
