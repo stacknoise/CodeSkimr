@@ -1,11 +1,11 @@
 //! Named things in the code: classes, functions, fields and so on.
 
 use crate::consts::{
-    KIND_CLASS, KIND_CONSTANT, KIND_CONSTRUCTOR, KIND_ENUM, KIND_ENUM_MEMBER, KIND_EVENT,
-    KIND_FIELD, KIND_FUNCTION, KIND_INTERFACE, KIND_METHOD, KIND_MODULE, KIND_NAMESPACE,
-    KIND_PARAMETER, KIND_PROPERTY, KIND_RECORD, KIND_STRUCT, KIND_TRAIT, KIND_TYPE_ALIAS,
-    KIND_UNION, ORIGIN_INDEX, ORIGIN_SYNTAX, VISIBILITY_INTERNAL, VISIBILITY_PRIVATE,
-    VISIBILITY_PROTECTED, VISIBILITY_PUBLIC,
+    KIND_CLASS, KIND_CONSTANT, KIND_CONSTRUCTOR, KIND_CSS_CLASS, KIND_ENUM, KIND_ENUM_MEMBER,
+    KIND_EVENT, KIND_FIELD, KIND_FUNCTION, KIND_INTERFACE, KIND_METHOD, KIND_MODULE,
+    KIND_NAMESPACE, KIND_PARAMETER, KIND_PROPERTY, KIND_RECORD, KIND_STRUCT, KIND_TRAIT,
+    KIND_TYPE_ALIAS, KIND_UNION, ORIGIN_INDEX, ORIGIN_SYNTAX, VISIBILITY_INTERNAL,
+    VISIBILITY_PRIVATE, VISIBILITY_PROTECTED, VISIBILITY_PUBLIC,
 };
 use crate::file::FileId;
 use crate::qualified_name::QualifiedName;
@@ -62,6 +62,8 @@ labeled_enum!(
         Parameter => KIND_PARAMETER,
         /// Type alias.
         TypeAlias => KIND_TYPE_ALIAS,
+        /// Class of a CSS module (ADR 0313).
+        CssClass => KIND_CSS_CLASS,
     }
 );
 
@@ -127,6 +129,7 @@ impl SymbolKind {
                     | Self::Event
                     | Self::EnumMember
                     | Self::TypeAlias
+                    | Self::CssClass
             )
     }
 
@@ -229,6 +232,7 @@ mod tests {
             SymbolKind::Property,
             SymbolKind::EnumMember,
             SymbolKind::TypeAlias,
+            SymbolKind::CssClass,
             SymbolKind::Module,
             SymbolKind::Namespace,
         ] {

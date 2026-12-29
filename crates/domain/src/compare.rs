@@ -37,7 +37,7 @@ pub struct SymbolFact {
 }
 
 /// Whether symbols of this kind take part in a comparison: types, callables, properties, fields,
-/// constants, events and enum members (ADR 0097, decision 2).
+/// constants, events, enum members and the classes of CSS modules (ADR 0097, decision 2; ADR 0313).
 #[must_use]
 pub const fn compares_kind(kind: SymbolKind) -> bool {
     kind.is_type()
@@ -49,6 +49,7 @@ pub const fn compares_kind(kind: SymbolKind) -> bool {
                 | SymbolKind::Constant
                 | SymbolKind::Event
                 | SymbolKind::EnumMember
+                | SymbolKind::CssClass
         )
 }
 

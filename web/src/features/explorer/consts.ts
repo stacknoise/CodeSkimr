@@ -46,6 +46,7 @@ export const KIND_LETTER: Record<string, string> = {
   enum_member: "V",
   parameter: "A",
   type_alias: "T",
+  css_class: "L",
 };
 /** Letter of a kind that is not in the table. */
 export const KIND_LETTER_OTHER = "?";
@@ -66,6 +67,7 @@ export const KIND_TONE: Record<string, string> = {
   constant: "interface",
   event: "enum",
   enum_member: "struct",
+  css_class: "class",
 };
 /** The short name of a language in the tree; a language without one shows its id. */
 export const LANGUAGE_SHORT: Record<string, string> = {
@@ -98,6 +100,7 @@ export const FIELD_KINDS: readonly string[] = [
   "constant",
   "event",
   "enum_member",
+  "css_class",
 ];
 /** Kinds of types: a type inside a type is listed under "Nested types". */
 export const TYPE_KINDS: readonly string[] = [
@@ -202,7 +205,13 @@ export const CHIP = {
 export type ChipId = (typeof CHIP)[keyof typeof CHIP];
 
 /** Kinds that the tile "Fields etc." counts: the field group without the properties. */
-export const FIELD_KINDS_OTHER: readonly string[] = ["field", "constant", "event", "enum_member"];
+export const FIELD_KINDS_OTHER: readonly string[] = [
+  "field",
+  "constant",
+  "event",
+  "enum_member",
+  "css_class",
+];
 
 /** Where the value of a tile comes from: a stored metric, or a count of the member kinds. */
 export const TILE_SOURCE = { metric: "metric", members: "members", kinds: "kinds" } as const;

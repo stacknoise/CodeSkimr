@@ -51,6 +51,7 @@ pub const VALUES: &[SymbolKind] = &[
     SymbolKind::Constant,
     SymbolKind::EnumMember,
     SymbolKind::Event,
+    SymbolKind::CssClass,
 ];
 /// Kinds of members that a subtype can replace; a call through the base may reach the subtype.
 pub const OVERRIDABLE: &[SymbolKind] = &[
@@ -122,5 +123,18 @@ pub fn reported(kind: ReferenceKind, target: SymbolKind) -> ReferenceKind {
         ReferenceKind::Read if is_type(target) => ReferenceKind::TypeUse,
         ReferenceKind::Inherit if is_contract(target) => ReferenceKind::Implement,
         other => other,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{VALUES, candidates};
+    use codeskimr_domain::{ReferenceKind, SymbolKind};
+
+    #[test]
+    fn a_read_can_reach_the_class_of_a_css_module() {
+        // `styles.ask` is a read of a name (ADR 0313): the values come first, and a class is one.
+        assert!(VALUES.contains(&SymbolKind::CssClass));
+        assert!(candidates(ReferenceKind::Read)[0].contains(&SymbolKind::CssClass));
     }
 }
