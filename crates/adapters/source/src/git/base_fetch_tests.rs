@@ -57,3 +57,12 @@ fn a_hostile_name_never_forms_a_refspec() {
         }
     }
 }
+
+#[test]
+fn every_cache_takes_the_same_lock_for_one_clone() {
+    let clone = std::path::Path::new("shared-clone-folder");
+    assert!(std::sync::Arc::ptr_eq(
+        &super::GitCache::lock_of(clone),
+        &super::GitCache::lock_of(clone)
+    ));
+}

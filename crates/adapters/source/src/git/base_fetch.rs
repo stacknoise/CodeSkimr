@@ -94,7 +94,7 @@ impl GitCache {
         if !clone.join(GIT_DIR_NAME).is_dir() {
             return Err(CodedError::new(ErrorCode::BaseWorkFailed));
         }
-        let lock = self.lock_of(&clone);
+        let lock = Self::lock_of(&clone);
         let _turn = lock.take_turn(cancel)?;
         let run = Run {
             url,

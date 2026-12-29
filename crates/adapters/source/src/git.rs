@@ -18,7 +18,7 @@ use std::fs;
 use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, TryLockError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError, TryLockError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use codeskimr_application::cancel::CancelToken;
@@ -71,10 +71,15 @@ impl Login {
 #[derive(Debug, Clone)]
 pub struct GitCache {
     cache_root: PathBuf,
-    /// One lock for each clone: a fetch of a shared clone waits for another fetch of it, so two
-    /// sub projects never swap the same folder at once, and for the scans that read the clone
-    /// (ADR 0256, H3).
-    locks: Arc<Mutex<HashMap<PathBuf, Arc<CloneLock>>>>,
+}
+
+/// One lock for each clone of the process: a fetch of a shared clone waits for another fetch of it,
+/// so two sub projects never swap the same folder at once, and for the scans that read the clone
+/// (ADR 0256, H3). The map is shared by every [`GitCache`] of the process, because the fetch of a
+/// base builds a cache of its own (issue #2518); another process is not covered.
+fn clone_locks() -> &'static Mutex<HashMap<PathBuf, Arc<CloneLock>>> {
+    static LOCKS: OnceLock<Mutex<HashMap<PathBuf, Arc<CloneLock>>>> = OnceLock::new();
+    LOCKS.get_or_init(Mutex::default)
 }
 
 /// The lock of one clone: one fetch at a time, and a fetch waits until no scan reads the clone.
@@ -148,10 +153,7 @@ impl GitCache {
     /// Creates the cache; the folder is created on first use.
     #[must_use]
     pub fn new(cache_root: PathBuf) -> Self {
-        Self {
-            cache_root,
-            locks: Arc::default(),
-        }
+        Self { cache_root }
     }
 
     /// Where the clone of `branch` of `url` lies, whether or not it was fetched yet. Nothing is
@@ -191,8 +193,8 @@ impl GitCache {
     }
 
     /// The lock of the clone at `target`.
-    fn lock_of(&self, target: &Path) -> Arc<CloneLock> {
-        let mut locks = self.locks.lock().unwrap_or_else(PoisonError::into_inner);
+    fn lock_of(target: &Path) -> Arc<CloneLock> {
+        let mut locks = clone_locks().lock().unwrap_or_else(PoisonError::into_inner);
         Arc::clone(locks.entry(target.to_path_buf()).or_default())
     }
 
@@ -234,7 +236,7 @@ impl GitCache {
             Duration::from_secs(WORK_FOLDER_MAX_AGE_SECS),
         );
         let target = self.cache_root.join(folder_name(url, branch));
-        let lock = self.lock_of(&target);
+        let lock = Self::lock_of(&target);
         let _turn = lock.take_turn(cancel)?;
         let work = WorkFolder::new(&self.cache_root);
         let attempt = Attempt {
