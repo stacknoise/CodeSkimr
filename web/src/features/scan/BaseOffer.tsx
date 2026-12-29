@@ -111,9 +111,14 @@ function Done(props: {
   onDeleted: () => void;
   project: number;
 }) {
+  const [refused, setRefused] = createSignal<ErrorCode | null | undefined>(undefined);
   const remove = async () => {
-    await runCommand(COMMAND_DELETE_BASE, { project: props.project });
-    props.onDeleted();
+    try {
+      await runCommand(COMMAND_DELETE_BASE, { project: props.project });
+      props.onDeleted();
+    } catch (error) {
+      setRefused(failed(error).code);
+    }
   };
   return (
     <NoticeBox text={t(I18N_KEYS.SCAN_BASE_DONE, { name: props.name })}>
@@ -128,9 +133,12 @@ function Done(props: {
       <PrimaryButton small onClick={props.onShow}>
         {t(I18N_KEYS.SCAN_SINCE_SHOW)}
       </PrimaryButton>
-      <Button small onClick={() => void remove().catch(() => undefined)}>
+      <Button small onClick={() => void remove()}>
         {t(I18N_KEYS.SCAN_SNAPSHOTS_DELETE_BASE)}
       </Button>
+      <Show when={refused() !== undefined}>
+        <NoticeBox alert text={t(I18N_KEYS.SCAN_BASE_DELETE_FAILED)} code={refused() ?? null} />
+      </Show>
     </NoticeBox>
   );
 }

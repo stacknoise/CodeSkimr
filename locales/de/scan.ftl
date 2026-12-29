@@ -356,6 +356,7 @@ scan-base-stop = Beenden
 scan-base-done = Basis { $name } gescannt, Vergleich bereit.
 scan-base-done-note = Gelesen wurde mit dem heutigen Programm und der heutigen Projektdatei, nicht mit der Datei aus dem alten Stand. Der Scan steht in der Liste der Scans mit der Marke „Basis“.
 scan-base-failed = Die Basis konnte nicht gescannt werden.
+scan-base-delete-failed = Die Basis-Scans konnten nicht gelöscht werden.
 scan-base-progress = Fortschritt des Basis-Scans
 scan-snapshots-base-mark = Basis
 scan-snapshots-delete-base = Basis-Scans löschen

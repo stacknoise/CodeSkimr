@@ -335,3 +335,6 @@ export const LEVEL_ROOT = "/";
 export const PATH_PART_SEPARATOR = "/";
 /** What takes the focus first in a dialog of all levels: a control that is not off. */
 export const FIRST_CONTROL = "input:not(:disabled), button";
+
+/** Joins the ids of the projects of a group into the key of a read. */
+export const LEVEL_IDS_SEPARATOR = ",";

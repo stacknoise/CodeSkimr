@@ -661,6 +661,31 @@ describe("the tab Scan", () => {
     stop();
   });
 
+  it("shows why the base scans could not be deleted from the finished notice", async () => {
+    setLanguage("en");
+    navigate("/");
+    let found = false;
+    serve({
+      ...baseHandlers(() =>
+        found ? foundBase(7, "v2.0", "abcdef0123456789")() : answer({ code: "CMP-403" }, 404),
+      ),
+      "snapshots.scan_base": () => answer({}),
+      "snapshots.delete_base": () => answer({ code: "PRJ-302" }, 409),
+    });
+    const stop = await shown();
+    const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
+    fireEvent.input(await list.findByRole("combobox", { name: "Name of the base" }), {
+      target: { value: "v2.0" },
+    });
+    fireEvent.click(list.getByRole("button", { name: "Show change" }));
+    found = true;
+    fireEvent.click(await list.findByRole("button", { name: "Scan the base first" }));
+    expect(await list.findByText("Base v2.0 scanned, comparison ready.")).toBeInTheDocument();
+    fireEvent.click(list.getAllByRole("button", { name: "Delete base scans" })[0] as HTMLElement);
+    expect(await list.findByText("The base scans could not be deleted.")).toBeInTheDocument();
+    stop();
+  });
+
   it("compares the two ticked snapshots, the older one as the base", async () => {
     setLanguage("en");
     const stop = await shown();
