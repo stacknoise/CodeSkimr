@@ -19,8 +19,9 @@ use codeskimr_source::sub_folder;
 /// `INS-104` if the folder is not allowed, otherwise the failure of the store.
 ///
 /// A sub project gets the resolved folder, the one that was compared, not the path as it is
-/// stored: what is read or written afterwards cannot lead somewhere else if a link appears
-/// between this check and the use.
+/// stored. That narrows the window between this check and the use (a link that appears on the
+/// stored path afterwards is no longer followed), but does not close it: the folder itself could
+/// still be replaced in between, and the readers check each file again.
 pub(crate) fn instruction_folder(
     ports: (&dyn ProjectRepository, &dyn ProjectGroups),
     id: ProjectId,
