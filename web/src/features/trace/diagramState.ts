@@ -1,8 +1,16 @@
 import { createSignal } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
 import type { SymbolInfo } from "../explorer/types";
-import { COMMAND, DIAGRAM_FRAME_LIMIT, SETTLED_OK, VIEW, type TraceView } from "./consts";
+import {
+  CALLS_IN_FLIGHT,
+  COMMAND,
+  DIAGRAM_FRAME_LIMIT,
+  SETTLED_OK,
+  VIEW,
+  type TraceView,
+} from "./consts";
 import { isFound, listOrder } from "./frames";
+import { settledLimited } from "./limited";
 import type { TraceFrame } from "./types";
 
 const [view, setView] = createSignal<TraceView>(VIEW.list);
@@ -22,10 +30,8 @@ export async function loadLayers(project: number, frames: readonly TraceFrame[])
   const wanted = listOrder(frames)
     .filter((frame) => isFound(frame) && frame.symbol !== null)
     .slice(0, DIAGRAM_FRAME_LIMIT);
-  const settled = await Promise.allSettled(
-    wanted.map((frame) =>
-      runCommand<SymbolInfo>(COMMAND.symbol, { project, symbol: frame.symbol?.id }),
-    ),
+  const settled = await settledLimited(wanted, CALLS_IN_FLIGHT, (frame) =>
+    runCommand<SymbolInfo>(COMMAND.symbol, { project, symbol: frame.symbol?.id }),
   );
   if (mine !== reading) {
     return;

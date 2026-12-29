@@ -3,7 +3,15 @@ import { runCommand } from "../../shared/api/commands";
 import { failed, type Failure } from "../explorer/failure";
 import type { SourceInfo } from "../explorer/types";
 import type { SnapshotListAnswer } from "../scan/types";
-import { COMMAND, LANGUAGE, MIN_CANDIDATES, type TraceLanguage } from "./consts";
+import {
+  CALLS_IN_FLIGHT,
+  COMMAND,
+  LANGUAGE,
+  MIN_CANDIDATES,
+  PRESELECT_LIMIT,
+  type TraceLanguage,
+} from "./consts";
+import { settledLimited } from "./limited";
 import { forgetDiagram, loadLayers } from "./diagramState";
 import { callerIds, readAuthor, readContext, valueOf, type FrameContext } from "./context";
 import { callerOf, originOf, symbolOf } from "./frames";
@@ -117,15 +125,14 @@ async function readFacts(project: number): Promise<void> {
 /** Takes the candidate that the caller of the frame uses, if exactly one of them is used there. */
 async function preselect(project: number, frame: TraceFrame): Promise<void> {
   const caller = callerOf(report()?.frames ?? [], frame);
-  if (frame.candidates.length < MIN_CANDIDATES || caller?.symbol == null) {
+  const count = frame.candidates.length;
+  if (count < MIN_CANDIDATES || count > PRESELECT_LIMIT || caller?.symbol == null) {
     return;
   }
   const mine = looked;
   const callerId = caller.symbol.id;
-  const used = await Promise.allSettled(
-    frame.candidates.map(async (candidate) =>
-      (await callerIds(project, candidate.id)).has(callerId),
-    ),
+  const used = await settledLimited(frame.candidates, CALLS_IN_FLIGHT, async (candidate) =>
+    (await callerIds(project, candidate.id)).has(callerId),
   );
   const hits = frame.candidates.filter((_, at) => {
     const found = used[at];
