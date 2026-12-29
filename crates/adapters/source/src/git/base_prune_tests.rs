@@ -4,7 +4,7 @@ use std::fs;
 use std::path::Path;
 use std::time::{Duration, SystemTime};
 
-use super::prune_to;
+use super::{prune_base_refs, prune_to};
 use crate::consts::{BASE_REFS_DIR, GIT_DIR_NAME};
 
 /// A reference file written `age` seconds ago.
@@ -72,4 +72,25 @@ fn a_link_is_not_followed_and_nothing_outside_the_references_is_removed() {
     prune_to(clone.path(), 1);
     assert!(outside.path().join("keep.txt").exists());
     assert!(exists(clone.path(), "tags/new"));
+}
+
+#[test]
+fn the_reference_that_the_fetch_asked_for_stays_however_old_its_file_is() {
+    let clone = tempfile::tempdir().unwrap();
+    let total = crate::consts::BASE_REFS_KEEP + 2;
+    reference(clone.path(), "tags/needed", 100_000);
+    for number in 0..total {
+        reference(
+            clone.path(),
+            &format!("tags/other{number}"),
+            10 + number as u64,
+        );
+    }
+    let target = format!("{BASE_REFS_DIR}/tags/needed");
+    prune_base_refs(clone.path(), Some(&target));
+    assert!(
+        exists(clone.path(), "tags/needed"),
+        "the asked reference was removed"
+    );
+    assert!(!exists(clone.path(), &format!("tags/other{}", total - 1)));
 }
