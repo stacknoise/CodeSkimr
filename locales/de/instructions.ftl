@@ -228,3 +228,33 @@ instr-inherit-hint = Diese freigegebenen Texte gelten für alle Unterprojekte vo
 instr-inherit-none = Das Hauptprojekt hat noch keine freigegebenen Anweisungen für alle Unterprojekte.
 instr-inherit-by = freigegeben von { $name }
 instr-inherit-main = Freigegebene Anweisungen dieses Hauptprojekts (für das ganze Projekt sichtbar) gelten für alle seine Unterprojekte. Agenten schlagen Änderungen hier nur vor.
+
+instr-levels-export-title = Anweisungen aller Ebenen exportieren
+instr-levels-import-title = Anweisungen aller Ebenen importieren
+instr-levels-export-intro = Jede Ebene geht in ihre eigene Datei: Die Datei im Wurzelordner gehört dem Hauptprojekt, die Datei im Unterordner dem jeweiligen Unterprojekt.
+instr-levels-export-note = Geerbte Anweisungen werden nur in die Datei des Hauptprojekts geschrieben, nicht in die der Unterprojekte. Eine vorhandene Datei wird nur überschrieben, wenn Sie sie anhaken.
+instr-levels-import-intro = Jede Datei wird in die Ebene importiert, zu deren Ordner sie gehört. Ein Import legt nur Vorschläge an: Nichts ist freigegeben, bevor ein Mensch es gelesen hat.
+instr-levels-main = Hauptprojekt { $name }
+instr-levels-sub = Unterprojekt { $name }
+instr-levels-documents =
+    { $count ->
+        [one] 1 Anweisung
+       *[other] { $count } Anweisungen
+    }
+instr-levels-exists = vorhanden, anhaken zum Überschreiben
+instr-levels-no-folder = kein Ordner (Git-Projekt)
+instr-levels-blocked = dieser Name ist von etwas belegt, das keine Datei ist
+instr-levels-export-submit =
+    { $count ->
+        [one] 1 Datei schreiben
+       *[other] { $count } Dateien schreiben
+    }
+instr-levels-import-submit =
+    { $count ->
+        [one] Vorschläge aus 1 Datei anlegen
+       *[other] Vorschläge aus { $count } Dateien anlegen
+    }
+instr-levels-import-none = Auf keiner Ebene wurde eine Datei zum Importieren gefunden.
+instr-levels-done = { $level }: { $file } geschrieben.
+instr-levels-kept = { $level }: { $file } blieb unverändert.
+instr-levels-failed = { $level }: { $path } konnte nicht verarbeitet werden.

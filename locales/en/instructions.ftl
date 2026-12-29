@@ -228,3 +228,33 @@ instr-inherit-hint = These approved texts apply to all sub projects of { $main }
 instr-inherit-none = The main project has no approved instructions for all sub projects yet.
 instr-inherit-by = approved by { $name }
 instr-inherit-main = Approved instructions of this main project (visible to the whole project) apply to all of its sub projects. Agents only propose changes here.
+
+instr-levels-export-title = Export instructions of all levels
+instr-levels-import-title = Import instructions of all levels
+instr-levels-export-intro = Each level goes into its own file: the file in the root folder belongs to the main project, the file in a sub folder to that sub project.
+instr-levels-export-note = Inherited instructions are written only into the file of the main project, not into the files of the sub projects. An existing file is replaced only if you tick it.
+instr-levels-import-intro = Each file is imported into the level whose folder it lies in. An import only makes proposals: nothing is approved before a person has read it.
+instr-levels-main = Main project { $name }
+instr-levels-sub = Sub project { $name }
+instr-levels-documents =
+    { $count ->
+        [one] 1 instruction
+       *[other] { $count } instructions
+    }
+instr-levels-exists = exists, tick to replace it
+instr-levels-no-folder = no folder (Git project)
+instr-levels-blocked = this name is taken by something that is not a file
+instr-levels-export-submit =
+    { $count ->
+        [one] Write 1 file
+       *[other] Write { $count } files
+    }
+instr-levels-import-submit =
+    { $count ->
+        [one] Create proposals from 1 file
+       *[other] Create proposals from { $count } files
+    }
+instr-levels-import-none = No file to import was found at any level.
+instr-levels-done = { $level }: { $file } written.
+instr-levels-kept = { $level }: { $file } was left alone.
+instr-levels-failed = { $level }: { $path } could not be handled.
