@@ -20,6 +20,7 @@ use crate::consts::{
     WORD_SEPARATOR,
 };
 use crate::error::ParsingError;
+use crate::fast_hash::FastSet;
 use crate::location::{name_text, span_between, span_of, text_of};
 use crate::manifest::{DocBlock, DocSummary};
 use crate::markup::{named_elements, page_class};
@@ -478,7 +479,7 @@ fn end_stretched_scopes(found: &mut [Declaration<'_>]) {
 fn comments_before<'t>(
     pack: &LanguagePack,
     node: Node<'t>,
-    skipped: &HashSet<String>,
+    skipped: &FastSet<String>,
 ) -> Vec<Node<'t>> {
     let own = comment_run(pack, node, skipped);
     if !own.is_empty() {
@@ -497,7 +498,7 @@ fn comments_before<'t>(
 fn comment_run<'t>(
     pack: &LanguagePack,
     node: Node<'t>,
-    skipped: &HashSet<String>,
+    skipped: &FastSet<String>,
 ) -> Vec<Node<'t>> {
     let mut comments = Vec::new();
     let mut previous = node.prev_sibling();
