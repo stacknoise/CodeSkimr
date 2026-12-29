@@ -336,7 +336,7 @@ fn collect<'t>(
 
 /// Drops the declarations inside a node kind that the pack lists in `symbols_not_inside`.
 fn leave_out_inner_declarations(ctx: &SymbolContext<'_>, found: &mut Vec<Declaration<'_>>) {
-    let outside = &ctx.pack.no_symbols_inside;
+    let outside = &ctx.pack.kind_rules.no_symbols_inside;
     if outside.is_empty() {
         return;
     }

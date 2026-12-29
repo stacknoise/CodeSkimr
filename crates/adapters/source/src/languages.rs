@@ -5,6 +5,8 @@ use std::path::Path;
 
 use codeskimr_domain::LanguageId;
 
+use crate::consts::EXTENSION_DOT;
+
 /// Which language a file belongs to, decided by its extension.
 ///
 /// The map is filled by the composition root from the installed language packs, so this crate
@@ -106,7 +108,7 @@ impl LanguageMap {
     pub fn detect(&self, path: &Path) -> Option<&LanguageId> {
         let name = path.file_name()?.to_str()?.to_lowercase();
         // The longest ending of the file name that is registered: `module.css` before `css`.
-        name.match_indices('.')
+        name.match_indices(EXTENSION_DOT)
             .find_map(|(dot, _)| self.by_extension.get(&name[dot + 1..]))
     }
 }

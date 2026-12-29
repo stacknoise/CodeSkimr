@@ -490,7 +490,10 @@ fn an_extension_with_a_dot_is_the_ending_of_the_file_name_and_the_longest_one_wi
     ]
     .into_iter()
     .collect();
-    let detect = |path: &str| map.detect(std::path::Path::new(path)).map(|id| id.as_str());
+    let detect = |path: &str| {
+        map.detect(std::path::Path::new(path))
+            .map(LanguageId::as_str)
+    };
     assert_eq!(detect("src/Lists.module.css"), Some("css"));
     assert_eq!(detect("src/LISTS.MODULE.CSS"), Some("css"));
     assert_eq!(detect("src/site.css"), Some("styles"));
