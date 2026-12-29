@@ -102,7 +102,12 @@ impl GitCache {
             cancel,
             limits,
         };
-        Ok(run.fetch(&clone, &spec)?)
+        run.fetch(&clone, &spec)?;
+        let target = spec
+            .rsplit_once(REFSPEC_SEPARATOR)
+            .map(|(_, target)| target);
+        super::base_prune::prune_base_refs(&clone, target);
+        Ok(())
     }
 }
 

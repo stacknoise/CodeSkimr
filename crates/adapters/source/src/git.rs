@@ -38,6 +38,7 @@ use crate::consts::{
 use crate::error::{SourceError, error_chain_text};
 
 mod base_fetch;
+mod base_prune;
 mod probe;
 mod sparse;
 mod update;
