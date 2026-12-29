@@ -500,7 +500,7 @@ describe("the tab Scan", () => {
     stop();
   });
 
-  it("tells that a commit is found by the start of its hash only if the clone has it", async () => {
+  it("tells that a commit is start of a hash is found only only if the clone has it", async () => {
     setLanguage("en");
     navigate("/");
     serveBase(() => answer({ code: "CMP-403" }, 404));
@@ -513,7 +513,7 @@ describe("the tab Scan", () => {
       target: { value: "0123abc" },
     });
     fireEvent.click(list.getByRole("button", { name: "Show change" }));
-    expect(await list.findByText(/found by the start of its hash/)).toBeInTheDocument();
+    expect(await list.findByText(/start of a hash is found only/)).toBeInTheDocument();
     stop();
   });
 
@@ -529,7 +529,7 @@ describe("the tab Scan", () => {
     fireEvent.click(list.getByRole("button", { name: "Show change" }));
     expect(await list.findByText(/was never scanned/)).toBeInTheDocument();
     expect(list.getByRole("button", { name: "Scan the base first" })).toBeInTheDocument();
-    expect(list.queryByText(/found by the start of its hash/)).toBeNull();
+    expect(list.queryByText(/start of a hash is found only/)).toBeNull();
     expect(currentPath()).not.toBe("/change");
     serveBase(foundBase(5, "v1.0"));
     fireEvent.click(list.getByRole("button", { name: "Show change" }));
