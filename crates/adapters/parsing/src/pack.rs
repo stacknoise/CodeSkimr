@@ -186,12 +186,14 @@ impl PathNames {
 fn not_inside_rules(entries: &[String]) -> HashMap<String, Vec<String>> {
     let mut rules: HashMap<String, Vec<String>> = HashMap::new();
     for entry in entries {
-        let (kind, text) = entry
-            .split_once(NOT_INSIDE_SEPARATOR)
-            .unwrap_or((entry, ""));
-        let texts = rules.entry(kind.to_string()).or_default();
-        if !text.is_empty() {
-            texts.push(text.to_string());
+        match entry.split_once(NOT_INSIDE_SEPARATOR) {
+            Some((kind, text)) => rules
+                .entry(kind.to_string())
+                .or_default()
+                .push(text.to_string()),
+            None => {
+                rules.entry(entry.clone()).or_default();
+            }
         }
     }
     rules
