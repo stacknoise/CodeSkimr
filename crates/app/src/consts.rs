@@ -1311,3 +1311,8 @@ pub const AUTOSTART_HOME_ENV: &str = "HOME";
 pub const PROGRAM_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Between the entries of a list in the key of the check data.
 pub const CHECK_KEY_LIST_SEPARATOR: &str = "\u{1f}";
+
+/// The name of the folder that makes a folder a Git repository.
+pub const BASE_GIT_DIR: &str = ".git";
+/// The separator of the sub path of a project below its repository, whatever the system uses.
+pub const BASE_PATH_JOINER: &str = "/";

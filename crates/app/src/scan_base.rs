@@ -20,6 +20,7 @@ use codeskimr_source::{
 };
 
 use super::{Session, SourceSpec, open};
+use crate::base_place::{BasePlace, base_place};
 use crate::base_rate::admit;
 use crate::base_work_dir::{BaseWorkDir, base_dir, sweep_leftovers};
 use crate::clock::SystemClock;
@@ -137,19 +138,18 @@ impl Session {
         request: &BaseRequest,
         fetch: &dyn Fn(&BaseRequest) -> Result<(), CodedError>,
     ) -> Result<(BaseWorkDir, BaseScan), CodedError> {
-        let clone = ProjectRoots::new(locations)
+        let folder = ProjectRoots::new(locations)
             .path_of(&self.project.source)
             .ok_or_else(|| CodedError::new(ErrorCode::BaseWorkFailed))?;
+        let placement = self.store.placement(self.project.id)?;
+        let BasePlace { clone, sub } =
+            base_place(&self.project.source, folder, placement.as_ref())?;
         let per_hour = self.config.compare.base_scan_per_hour;
         let (commit, counted) = self.commit_of(locations, (&clone, request), fetch)?;
         let work = BaseWorkDir::claim(locations, self.project.id, &commit)?;
         if !counted {
             admit(locations, self.project.id, per_hour, now_seconds())?;
         }
-        let sub = self
-            .store
-            .placement(self.project.id)?
-            .map(|place| place.path);
         let apart: [&std::path::Path; 1] = [&clone];
         let target = BaseTarget {
             folder: work.tree(),
