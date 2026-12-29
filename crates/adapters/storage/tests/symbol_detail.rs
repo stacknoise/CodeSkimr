@@ -3,9 +3,9 @@
 #[cfg(test)]
 mod common;
 
-use codeskimr_application::ports::{CodeIndex, SymbolKey};
-use codeskimr_domain::{MetricKind, QualifiedName, SnapshotId, SymbolId, SymbolKind};
-use common::{metric, scanned, symbol};
+use codeskimr_application::ports::{CodeIndex, SnapshotStore, SymbolKey};
+use codeskimr_domain::{MetricKind, QualifiedName, ScanMode, SnapshotId, SymbolId, SymbolKind};
+use common::{data, file, header, metric, scanned, symbol};
 
 const SNAPSHOT: SnapshotId = SnapshotId::new(10);
 
@@ -125,6 +125,25 @@ fn the_start_lines_of_many_symbols_come_from_one_lookup_and_match_the_cards() {
     let other = store.symbol_start_lines(SnapshotId::new(11), &ids).unwrap();
     assert!(other.is_empty(), "a snapshot that holds none of them");
     assert!(store.symbol_start_lines(SNAPSHOT, &[]).unwrap().is_empty());
+}
+
+#[test]
+fn a_symbol_that_two_snapshots_share_has_one_start_line_in_each() {
+    let store = store();
+    let mut next = data(header(20, ScanMode::Incremental));
+    next.files = vec![file(20, 21, "src/other.cs", "h-other")];
+    next.symbols = vec![symbol(200, 21, SymbolKind::Class, "App.Other", None)];
+    store.persist(next).unwrap();
+    let ids = [SymbolId::new(21), SymbolId::new(200)];
+    let older = store.symbol_start_lines(SNAPSHOT, &ids).unwrap();
+    let newer = store.symbol_start_lines(SnapshotId::new(20), &ids).unwrap();
+    assert_eq!(older.keys().copied().collect::<Vec<_>>(), vec![ids[0]]);
+    assert_eq!(
+        newer.len(),
+        2,
+        "the carried symbol and the new one, once each"
+    );
+    assert_eq!(older.get(&ids[0]), newer.get(&ids[0]));
 }
 
 #[test]

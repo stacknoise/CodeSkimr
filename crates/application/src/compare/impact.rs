@@ -53,7 +53,8 @@ fn dress(entry: UsageEntry, touched: &HashSet<SymbolId>) -> ImpactUsage {
 }
 
 /// Reads how far below the start of its holder each usage lies. The holders are read once, in one
-/// lookup that skips everything but the first line (issue #1449).
+/// lookup that skips everything but the first line (issue #1449). The line in the holder is an
+/// addition to the usage: if the lookup fails, the usages are listed without it.
 fn place_in_holders(index: &dyn CodeIndex, base: SnapshotId, items: &mut [ImpactUsage]) {
     let holders: Vec<SymbolId> = items
         .iter()
