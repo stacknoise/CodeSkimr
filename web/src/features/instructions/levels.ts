@@ -1,8 +1,10 @@
+import { createResource, untrack } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { failed, type Failure } from "../explorer/failure";
 import type { GroupInfo } from "../projects/groupConsts";
 import { projects } from "../projects/projects";
+import { LEVEL_IDS_SEPARATOR } from "./consts";
 import { readFiles } from "./store";
 import type { FilesOut } from "./types";
 
@@ -64,4 +66,12 @@ export function readLevels(levels: readonly Level[]): Promise<LevelFiles[]> {
  * belongs to that level and is listed there, not at the main project. */
 export function insideSub(path: string, subs: readonly (string | null)[]): boolean {
   return subs.some((sub) => sub !== null && (path === sub || path.startsWith(`${sub}/`)));
+}
+
+/** The files of the levels of a group, read again by `refetch`. The read is keyed by the projects
+ * alone: a refresh of the list of projects (a new name, a new state) does not read the files anew
+ * and so does not take back what the person ticked. */
+export function createLevelFiles(group: GroupInfo) {
+  const key = () => [group.main, ...group.subs.map((sub) => sub.project)].join(LEVEL_IDS_SEPARATOR);
+  return createResource(key, () => readLevels(untrack(() => levelsOf(group))));
 }

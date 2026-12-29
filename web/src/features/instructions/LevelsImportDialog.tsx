@@ -1,11 +1,11 @@
-import { createEffect, createResource, createSignal, For, Show } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import { LEVEL_ROOT } from "./consts";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import type { Failure } from "../explorer/failure";
 import type { GroupInfo } from "../projects/groupConsts";
 import { PATH_PART_SEPARATOR } from "./consts";
-import { insideSub, type Level, type LevelFiles, levelsOf, readLevels } from "./levels";
+import { insideSub, type Level, type LevelFiles, createLevelFiles } from "./levels";
 import { Problem } from "./Problem";
 import { importFile } from "./store";
 import { LevelsDialog, submitOf } from "./LevelsDialog";
@@ -64,7 +64,7 @@ async function importAll(chosen: readonly Candidate[]): Promise<Refused[]> {
 
 /** What the dialog holds and does. */
 function useLevelsImport(group: GroupInfo, onDone: () => void) {
-  const [found] = createResource(() => levelsOf(group), readLevels);
+  const [found, { refetch }] = createLevelFiles(group);
   const candidates = () => candidatesOf(found() ?? []);
   const [ticked, setTicked] = createSignal<readonly string[]>([]);
   const [refused, setRefused] = createSignal<readonly Refused[]>([]);
@@ -85,6 +85,7 @@ function useLevelsImport(group: GroupInfo, onDone: () => void) {
     setBusy(false);
     setRefused(failed);
     if (failed.length === 0) onDone();
+    else void refetch();
   };
   return { found, candidates, ticked, flip, chosen, run, busy, refused };
 }

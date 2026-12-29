@@ -9,6 +9,7 @@ import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { failed } from "../explorer/failure";
 import { cancelScan } from "./cancel";
 import {
+  BASE_KIND,
   COMMAND_DELETE_BASE,
   COMMAND_RESOLVE_BASE,
   COMMAND_SCAN_BASE,
@@ -59,6 +60,9 @@ function Offer(props: { wanted: Wanted; start: () => void; onOther: () => void }
       title={t(I18N_KEYS.SCAN_BASE_MISSING, { name: props.wanted.name })}
       text={t(I18N_KEYS.SCAN_BASE_OFFER)}
     >
+      <Show when={props.wanted.kind === BASE_KIND.commit}>
+        <p>{t(I18N_KEYS.SCAN_BASE_COMMIT_NOTE)}</p>
+      </Show>
       <h3>{t(I18N_KEYS.SCAN_BASE_STORAGE_TITLE)}</h3>
       <p>{t(I18N_KEYS.SCAN_BASE_STORAGE)}</p>
       <PrimaryButton
@@ -107,9 +111,14 @@ function Done(props: {
   onDeleted: () => void;
   project: number;
 }) {
+  const [refused, setRefused] = createSignal<ErrorCode | null | undefined>(undefined);
   const remove = async () => {
-    await runCommand(COMMAND_DELETE_BASE, { project: props.project });
-    props.onDeleted();
+    try {
+      await runCommand(COMMAND_DELETE_BASE, { project: props.project });
+      props.onDeleted();
+    } catch (error) {
+      setRefused(failed(error).code);
+    }
   };
   return (
     <NoticeBox text={t(I18N_KEYS.SCAN_BASE_DONE, { name: props.name })}>
@@ -124,9 +133,12 @@ function Done(props: {
       <PrimaryButton small onClick={props.onShow}>
         {t(I18N_KEYS.SCAN_SINCE_SHOW)}
       </PrimaryButton>
-      <Button small onClick={() => void remove().catch(() => undefined)}>
+      <Button small onClick={() => void remove()}>
         {t(I18N_KEYS.SCAN_SNAPSHOTS_DELETE_BASE)}
       </Button>
+      <Show when={refused() !== undefined}>
+        <NoticeBox alert text={t(I18N_KEYS.SCAN_BASE_DELETE_FAILED)} code={refused() ?? null} />
+      </Show>
     </NoticeBox>
   );
 }

@@ -500,6 +500,23 @@ describe("the tab Scan", () => {
     stop();
   });
 
+  it("tells that the start of a hash is found only if the clone has the commit", async () => {
+    setLanguage("en");
+    navigate("/");
+    serveBase(() => answer({ code: "CMP-403" }, 404));
+    const stop = await shown();
+    const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
+    fireEvent.change(await list.findByRole("combobox", { name: "What the base names" }), {
+      target: { value: "commit" },
+    });
+    fireEvent.input(await list.findByRole("combobox", { name: "Name of the base" }), {
+      target: { value: "0123abc" },
+    });
+    fireEvent.click(list.getByRole("button", { name: "Show change" }));
+    expect(await list.findByText(/start of a hash is found only/)).toBeInTheDocument();
+    stop();
+  });
+
   it("says so when a base was never scanned, and when it is the current snapshot", async () => {
     setLanguage("en");
     navigate("/");
@@ -512,6 +529,7 @@ describe("the tab Scan", () => {
     fireEvent.click(list.getByRole("button", { name: "Show change" }));
     expect(await list.findByText(/was never scanned/)).toBeInTheDocument();
     expect(list.getByRole("button", { name: "Scan the base first" })).toBeInTheDocument();
+    expect(list.queryByText(/start of a hash is found only/)).toBeNull();
     expect(currentPath()).not.toBe("/change");
     serveBase(foundBase(5, "v1.0"));
     fireEvent.click(list.getByRole("button", { name: "Show change" }));
@@ -640,6 +658,31 @@ describe("the tab Scan", () => {
     expect(await list.findByText("Base")).toBeInTheDocument();
     fireEvent.click(list.getByRole("button", { name: "Delete base scans" }));
     await vi.waitFor(() => expect(callsOf("snapshots.delete_base")).toEqual([{ project: 1 }]));
+    stop();
+  });
+
+  it("shows why the base scans could not be deleted from the finished notice", async () => {
+    setLanguage("en");
+    navigate("/");
+    let found = false;
+    serve({
+      ...baseHandlers(() =>
+        found ? foundBase(7, "v2.0", "abcdef0123456789")() : answer({ code: "CMP-403" }, 404),
+      ),
+      "snapshots.scan_base": () => answer({}),
+      "snapshots.delete_base": () => answer({ code: "PRJ-302" }, 409),
+    });
+    const stop = await shown();
+    const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
+    fireEvent.input(await list.findByRole("combobox", { name: "Name of the base" }), {
+      target: { value: "v2.0" },
+    });
+    fireEvent.click(list.getByRole("button", { name: "Show change" }));
+    found = true;
+    fireEvent.click(await list.findByRole("button", { name: "Scan the base first" }));
+    expect(await list.findByText("Base v2.0 scanned, comparison ready.")).toBeInTheDocument();
+    fireEvent.click(list.getAllByRole("button", { name: "Delete base scans" })[0] as HTMLElement);
+    expect(await list.findByText("The base scans could not be deleted.")).toBeInTheDocument();
     stop();
   });
 

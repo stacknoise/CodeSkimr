@@ -1,10 +1,10 @@
-import { createEffect, createResource, createSignal, For, Show } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import { LEVEL_ROOT } from "./consts";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { failed, type Failure } from "../explorer/failure";
 import type { GroupInfo } from "../projects/groupConsts";
-import { type Level, type LevelFiles, levelsOf, readLevels } from "./levels";
+import { type Level, type LevelFiles, createLevelFiles } from "./levels";
 import { Problem } from "./Problem";
 import { exportFile } from "./store";
 import { LevelsDialog, submitOf } from "./LevelsDialog";
@@ -104,7 +104,7 @@ function levelMessage(level: Level, file: string, written: boolean): string {
 
 /** What the dialog holds and does: the ticks and the writing level after level. */
 function useLevelsExport(group: GroupInfo) {
-  const [found] = createResource(() => levelsOf(group), readLevels);
+  const [found, { refetch }] = createLevelFiles(group);
   const [ticked, setTicked] = createSignal<readonly number[]>([]);
   const [messages, setMessages] = createSignal<readonly string[]>([]);
   const [refused, setRefused] = createSignal<readonly Refused[]>([]);
@@ -121,6 +121,7 @@ function useLevelsExport(group: GroupInfo) {
     setMessages(out.messages);
     setRefused(out.refused);
     setBusy(false);
+    void refetch();
   };
   return { found, ticked, flip, chosen, run, busy, messages, refused };
 }

@@ -17,6 +17,11 @@ use codeskimr_source::sub_folder;
 ///
 /// # Errors
 /// `INS-104` if the folder is not allowed, otherwise the failure of the store.
+///
+/// A sub project gets the resolved folder, the one that was compared, not the path as it is
+/// stored. That narrows the window between this check and the use (a link that appears on the
+/// stored path afterwards is no longer followed), but does not close it: the folder itself could
+/// still be replaced in between, and the readers check each file again.
 pub(crate) fn instruction_folder(
     ports: (&dyn ProjectRepository, &dyn ProjectGroups),
     id: ProjectId,
@@ -35,7 +40,7 @@ pub(crate) fn instruction_folder(
     let expected = sub_folder(&main_folder, &placement.path).ok_or_else(refused)?;
     let real = fs::canonicalize(&own).map_err(|_| refused())?;
     if real == expected {
-        Ok(own)
+        Ok(real)
     } else {
         Err(refused())
     }
@@ -90,6 +95,14 @@ mod tests {
         let (store, main, sub) = group(root.path());
         assert!(checked(&store, main).is_ok());
         assert!(checked(&store, sub).is_ok());
+    }
+
+    #[test]
+    fn a_sub_project_gets_the_resolved_folder_that_was_checked() {
+        let root = tempfile::tempdir().unwrap();
+        let (store, _, sub) = group(root.path());
+        let real = std::fs::canonicalize(root.path().join("services/pay")).unwrap();
+        assert_eq!(checked(&store, sub).unwrap(), real);
     }
 
     #[cfg(unix)]

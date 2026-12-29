@@ -346,6 +346,7 @@ release-make-title = Diesem Snapshot einen Namen geben und ihn als Release behal
 
 scan-base-missing = Der Stand von { $name } wurde noch nie gescannt.
 scan-base-offer = CodeSkimr liest ihn in einem eigenen Arbeitsordner aus, ohne den Projektordner oder den Klon zu verändern. Der Scan dauert etwa so lange wie ein erster Vollscan. Danach erscheint der Vergleich hier von selbst.
+scan-base-commit-note = Den Anfang eines Hashs findet CodeSkimr nur, wenn der Klon des Projekts den Commit schon hat: Beim Remote kann es einen Commit nicht über den Hash-Anfang erfragen. Für einen Commit, der im Klon fehlt, geben Sie den ganzen Hash, einen Tag oder einen Zweig an.
 scan-base-storage = Ein Basis-Scan erscheint nur im Vergleich und in der Liste der Scans, mit der Marke „Basis“. Es bleiben höchstens drei erhalten.
 scan-base-scan = Basis zuerst scannen
 scan-base-scan-hint = Scannt den Stand von { $name } in einem Arbeitsordner und zeigt danach die Änderung.
@@ -355,6 +356,7 @@ scan-base-stop = Beenden
 scan-base-done = Basis { $name } gescannt, Vergleich bereit.
 scan-base-done-note = Gelesen wurde mit dem heutigen Programm und der heutigen Projektdatei, nicht mit der Datei aus dem alten Stand. Der Scan steht in der Liste der Scans mit der Marke „Basis“.
 scan-base-failed = Die Basis konnte nicht gescannt werden.
+scan-base-delete-failed = Die Basis-Scans konnten nicht gelöscht werden.
 scan-base-progress = Fortschritt des Basis-Scans
 scan-snapshots-base-mark = Basis
 scan-snapshots-delete-base = Basis-Scans löschen
