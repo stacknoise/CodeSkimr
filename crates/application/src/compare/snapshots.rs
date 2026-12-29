@@ -79,6 +79,9 @@ pub struct SnapshotOut {
     pub steps: Vec<StepOut>,
     /// The languages of the files of the snapshot, the one with most lines first.
     pub languages: Vec<SnapshotLanguageOut>,
+    /// The snapshot is a base scan, kept apart from the history (ADR 0305); sent only when true.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub base: bool,
 }
 
 /// The kept snapshots of a project (`snapshots.list`, `codeskimr snapshots`, `list_snapshots`).
@@ -142,6 +145,7 @@ fn snapshot_out(rows: &Rows<'_>, writer: &ScanEntry, languages: &[LanguageShare]
         scans: rows.rows.iter().map(|row| row.scan).collect(),
         steps: writer.steps.iter().map(StepOut::from).collect(),
         languages: languages.iter().map(SnapshotLanguageOut::from).collect(),
+        base: writer.base_scan,
     }
 }
 

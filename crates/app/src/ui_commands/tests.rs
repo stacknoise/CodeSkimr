@@ -227,7 +227,7 @@ impl Fixture {
 }
 
 /// Every command of the registry, in the order the API lists them.
-const COMMAND_IDS: [&str; 214] = [
+const COMMAND_IDS: [&str; 216] = [
     "agent_setup.get",
     "alerts.dismiss",
     "alerts.dismiss_all",
@@ -411,8 +411,10 @@ const COMMAND_IDS: [&str; 214] = [
     "settings.effective",
     "settings.list_preview",
     "snapshots.delete",
+    "snapshots.delete_base",
     "snapshots.list",
     "snapshots.resolve_base",
+    "snapshots.scan_base",
     "stats.change_coupling",
     "stats.code_map",
     "stats.drift",

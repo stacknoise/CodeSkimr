@@ -351,12 +351,12 @@ use usages_code::UsagesCode;
 
 /// What every command of the UI needs to scan: the command line, the folders and the event bus.
 pub struct Context {
-    global: GlobalOptions,
+    pub(crate) global: GlobalOptions,
     pub(crate) locations: Locations,
-    events: EventBus,
+    pub(crate) events: EventBus,
     pub(crate) secrets: Arc<Secrets>,
     logins: Arc<LoginJobs>,
-    tools: Arc<dyn ProjectToolCheck>,
+    pub(crate) tools: Arc<dyn ProjectToolCheck>,
     pub(crate) running: RunningScans,
     level2_runs: Level2Runs,
     registration: Mutex<()>,
@@ -1305,7 +1305,7 @@ fn register_scans(
         },
     )?;
     add_shared!(registry, context: context, [CancelScan]);
-    Ok(())
+    crate::base_scan_service::register(registry, catalog, context)
 }
 
 fn register_credentials(

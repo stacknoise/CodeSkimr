@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use codeskimr_application::access;
+use codeskimr_application::compare::BaseRequest;
 use codeskimr_application::config::MetricThresholds;
 use codeskimr_application::current::current_snapshot;
 use codeskimr_application::drift::DriftHistory;
@@ -150,6 +151,43 @@ pub struct BasePorts {
     pub projects: Arc<dyn ProjectRepository>,
     /// The scan log, which knows commit, branch and tag of every scan.
     pub index: Arc<dyn CodeIndex>,
+}
+
+/// What a scan of a base reports back (ADR 0305).
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct BaseScanned {
+    /// Id of the project.
+    pub project: u64,
+    /// Id of the base snapshot that was written.
+    pub snapshot: u64,
+    /// Number of scanned files.
+    pub files: u32,
+    /// Number of symbols found.
+    pub symbols: u32,
+    /// Duration in seconds.
+    pub seconds: f64,
+}
+
+/// The scans of the base of a comparison that the browser starts (ADR 0305). The adapter queues
+/// the scan with the other scans, lets the stop button reach it, and joins a request for a state
+/// that is being scanned already to that scan.
+pub trait BaseScans: Send + Sync {
+    /// Scans the state `request` names and returns what was stored.
+    ///
+    /// # Errors
+    /// The code of the failed stage, `CMP-403` to `CMP-407` for the base itself.
+    fn scan(
+        &self,
+        principal: Principal,
+        project: ProjectId,
+        request: &BaseRequest,
+    ) -> Result<BaseScanned, CodedError>;
+
+    /// Deletes every base scan of `project` and returns how many there were.
+    ///
+    /// # Errors
+    /// A coded failure of the storage.
+    fn delete(&self, project: ProjectId) -> Result<u32, CodedError>;
 }
 
 /// What the command of the ambiguous places (`RES-301`) reads.

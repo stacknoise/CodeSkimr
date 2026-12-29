@@ -34,6 +34,7 @@ pub mod review_ai_run;
 pub mod review_ai_store;
 pub mod symbol_trace;
 
+pub mod base_scan;
 pub mod drift;
 pub mod editor_queries;
 pub mod editors;
