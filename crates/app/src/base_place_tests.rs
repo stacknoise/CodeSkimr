@@ -18,13 +18,23 @@ fn placed(path: &str) -> Placement {
     }
 }
 
+fn place_of(web: &Path, sub: &str) -> super::BasePlace {
+    base_place(&folder_source(web), web.to_path_buf(), Some(&placed(sub))).unwrap()
+}
+
+fn assert_stays(web: &Path, sub: &str) {
+    let place = place_of(web, sub);
+    assert_eq!(place.clone, web);
+    assert!(place.sub.is_none());
+}
+
 #[test]
 fn a_sub_folder_finds_the_repository_above_and_names_itself_once() {
     let root = tempfile::tempdir().unwrap();
     fs::create_dir_all(root.path().join(".git")).unwrap();
     let web = root.path().join("src").join("web");
     fs::create_dir_all(&web).unwrap();
-    let place = base_place(&folder_source(&web), web.clone(), Some(&placed("src/web"))).unwrap();
+    let place = place_of(&web, "src/web");
     assert_eq!(place.clone, root.path());
     assert_eq!(place.sub.unwrap().as_str(), "src/web");
 }
@@ -35,9 +45,7 @@ fn a_sub_folder_with_a_history_of_its_own_is_the_whole_tree() {
     fs::create_dir_all(root.path().join(".git")).unwrap();
     let web = root.path().join("web");
     fs::create_dir_all(web.join(".git")).unwrap();
-    let place = base_place(&folder_source(&web), web.clone(), Some(&placed("web"))).unwrap();
-    assert_eq!(place.clone, web);
-    assert!(place.sub.is_none());
+    assert_stays(&web, "web");
 }
 
 #[test]
@@ -45,9 +53,7 @@ fn a_folder_without_a_repository_stays_where_it_is() {
     let root = tempfile::tempdir().unwrap();
     let web = root.path().join("web");
     fs::create_dir_all(&web).unwrap();
-    let place = base_place(&folder_source(&web), web.clone(), Some(&placed("web"))).unwrap();
-    assert_eq!(place.clone, web);
-    assert!(place.sub.is_none());
+    assert_stays(&web, "web");
 }
 
 #[test]
@@ -70,9 +76,7 @@ fn a_repository_above_the_main_project_is_none_of_the_project() {
     // The main project is `shop`, below the repository: the search ends there and finds nothing.
     let web = root.path().join("shop").join("web");
     fs::create_dir_all(&web).unwrap();
-    let place = base_place(&folder_source(&web), web.clone(), Some(&placed("web"))).unwrap();
-    assert_eq!(place.clone, web);
-    assert!(place.sub.is_none());
+    assert_stays(&web, "web");
 }
 
 #[test]
@@ -82,7 +86,7 @@ fn the_main_folder_itself_may_hold_the_repository() {
     fs::create_dir_all(shop.join(".git")).unwrap();
     let web = shop.join("web");
     fs::create_dir_all(&web).unwrap();
-    let place = base_place(&folder_source(&web), web.clone(), Some(&placed("web"))).unwrap();
+    let place = place_of(&web, "web");
     assert_eq!(place.clone, shop);
     assert_eq!(place.sub.unwrap().as_str(), "web");
 }
