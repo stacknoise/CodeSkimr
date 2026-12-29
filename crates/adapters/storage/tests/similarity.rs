@@ -337,6 +337,29 @@ fn a_bulk_load_finds_the_same_similar_functions() {
     assert_eq!(symbols, vec![21, 22]);
 }
 
+/// The first fingerprints of a project are loaded before the index by hash is built, however few
+/// they are; the index must exist afterwards and the answers must be the same.
+#[test]
+fn the_first_small_load_keeps_the_index_by_hash() {
+    let db = common::TempDb::new();
+    let keep = std::num::NonZeroU32::new(3).unwrap();
+    let store = codeskimr_storage::ProjectDb::open(&db.0, keep).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    store.persist(first_scan()).unwrap();
+    let conn = rusqlite::Connection::open(&db.0).unwrap();
+    let indexes: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = 'fingerprints_by_hash'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(indexes, 1);
+    let hits = ask(&store, FIRST, &[1, 2, 3, 4], 50);
+    let symbols: Vec<u64> = hits.iter().map(|hit| hit.symbol.get()).collect();
+    assert_eq!(symbols, vec![21, 22]);
+}
+
 #[test]
 fn a_function_is_found_by_its_rare_hashes_however_common_the_others_are() {
     // Query 1..=10; 21 and 22 share four hashes each (40 percent), 24 shares 7, 8 and 9. With a
