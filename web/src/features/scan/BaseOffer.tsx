@@ -1,5 +1,6 @@
-import { createSignal, Match, Switch } from "solid-js";
+import { createSignal, Match, Show, Switch } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
+import type { BaseAnswer } from "./types";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -8,7 +9,10 @@ import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { failed } from "../explorer/failure";
 import { cancelScan } from "./cancel";
 import {
+  COMMAND_DELETE_BASE,
+  COMMAND_RESOLVE_BASE,
   COMMAND_SCAN_BASE,
+  SHORT_COMMIT_LENGTH,
   PERCENT_SIGN,
   PROGRESS_MAX,
   PROGRESS_MIN,
@@ -24,7 +28,7 @@ export interface Wanted {
   name: string;
 }
 
-const PHASE = { offer: "offer", running: "running", failed: "failed" } as const;
+const PHASE = { offer: "offer", running: "running", failed: "failed", done: "done" } as const;
 type Phase = (typeof PHASE)[keyof typeof PHASE];
 
 /** The bar of the running base scan, fed by the stream of the scan (mock 164 b). */
@@ -55,6 +59,7 @@ function Offer(props: { wanted: Wanted; start: () => void; onOther: () => void }
       title={t(I18N_KEYS.SCAN_BASE_MISSING, { name: props.wanted.name })}
       text={t(I18N_KEYS.SCAN_BASE_OFFER)}
     >
+      <h3>{t(I18N_KEYS.SCAN_BASE_STORAGE_TITLE)}</h3>
       <p>{t(I18N_KEYS.SCAN_BASE_STORAGE)}</p>
       <PrimaryButton
         small
@@ -93,24 +98,68 @@ function Failure(props: { code: ErrorCode | null; onBack: () => void }) {
   );
 }
 
+/** The finished state (mock 164 c): what was read, and the buttons that open the comparison and
+ * delete the base scans. */
+function Done(props: {
+  name: string;
+  commit: string | null;
+  onShow: () => void;
+  onDeleted: () => void;
+  project: number;
+}) {
+  const remove = async () => {
+    await runCommand(COMMAND_DELETE_BASE, { project: props.project });
+    props.onDeleted();
+  };
+  return (
+    <NoticeBox text={t(I18N_KEYS.SCAN_BASE_DONE, { name: props.name })}>
+      <Show when={props.commit}>
+        {(commit) => (
+          <p>
+            {t(I18N_KEYS.SCAN_BASE_DONE_COMMIT, { commit: commit().slice(0, SHORT_COMMIT_LENGTH) })}
+          </p>
+        )}
+      </Show>
+      <p>{t(I18N_KEYS.SCAN_BASE_DONE_NOTE)}</p>
+      <PrimaryButton small onClick={props.onShow}>
+        {t(I18N_KEYS.SCAN_SINCE_SHOW)}
+      </PrimaryButton>
+      <Button small onClick={() => void remove().catch(() => undefined)}>
+        {t(I18N_KEYS.SCAN_SNAPSHOTS_DELETE_BASE)}
+      </Button>
+    </NoticeBox>
+  );
+}
+
 /** The offer to scan a base that no scan read, its running state with stop, and the failure. A
  * finished scan hands over to `onScanned`, which opens the comparison. */
 export function BaseOffer(props: {
   project: number;
   wanted: Wanted;
-  onScanned: () => void;
+  onScanned: (wanted: Wanted) => void;
   onOther: () => void;
+  /** Tells the parent whether the scan runs, so that it keeps the notice open meanwhile. */
+  onRunning: (running: boolean) => void;
 }) {
   // The name that was looked up and found missing; the field may change while the notice stays.
   const wanted = { ...props.wanted };
   const [phase, setPhase] = createSignal<Phase>(PHASE.offer);
+  const [commit, setCommit] = createSignal<string | null>(null);
   const [code, setCode] = createSignal<ErrorCode | null>(null);
   const start = async () => {
     setPhase(PHASE.running);
+    props.onRunning(true);
     try {
       await runCommand(COMMAND_SCAN_BASE, { project: props.project, ...wanted });
-      props.onScanned();
+      const read = await runCommand<BaseAnswer>(COMMAND_RESOLVE_BASE, {
+        project: props.project,
+        ...wanted,
+      });
+      setCommit(read.commit);
+      props.onRunning(false);
+      setPhase(PHASE.done);
     } catch (error) {
+      props.onRunning(false);
       setCode(failed(error).code);
       setPhase(PHASE.failed);
     }
@@ -122,6 +171,15 @@ export function BaseOffer(props: {
       </Match>
       <Match when={phase() === PHASE.failed}>
         <Failure code={code()} onBack={() => setPhase(PHASE.offer)} />
+      </Match>
+      <Match when={phase() === PHASE.done}>
+        <Done
+          project={props.project}
+          name={wanted.name}
+          commit={commit()}
+          onShow={() => props.onScanned(wanted)}
+          onDeleted={() => setPhase(PHASE.offer)}
+        />
       </Match>
       <Match when={phase() === PHASE.offer}>
         <Offer wanted={wanted} start={() => void start()} onOther={props.onOther} />

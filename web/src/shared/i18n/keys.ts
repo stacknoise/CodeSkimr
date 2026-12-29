@@ -4839,6 +4839,8 @@ export const I18N_KEYS = {
   SCAN_SNAPSHOTS_DELETE_BASE: "scan-snapshots-delete-base",
   SCAN_SNAPSHOTS_DELETE_BASE_HINT: "scan-snapshots-delete-base-hint",
   SCAN_SNAPSHOTS_DELETE_BASE_FAILED: "scan-snapshots-delete-base-failed",
+  SCAN_BASE_STORAGE_TITLE: "scan-base-storage-title",
+  SCAN_BASE_DONE_COMMIT: "scan-base-done-commit",
   SEQUENCE_TAB: "sequence-tab",
   SEQUENCE_DEPTH: "sequence-depth",
   SEQUENCE_SHOW_LABEL: "sequence-show-label",

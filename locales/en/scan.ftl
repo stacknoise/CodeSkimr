@@ -360,3 +360,5 @@ scan-snapshots-base-mark = Base
 scan-snapshots-delete-base = Delete base scans
 scan-snapshots-delete-base-hint = Removes all base scans of the project. Scans of the history stay.
 scan-snapshots-delete-base-failed = The base scans could not be deleted.
+scan-base-storage-title = What is stored
+scan-base-done-commit = Read was commit { $commit }.

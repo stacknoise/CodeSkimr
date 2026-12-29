@@ -315,9 +315,9 @@ function serveBase(resolve: () => Response) {
 }
 
 /** A found base: the snapshot of the scan that read the tag. */
-function foundBase(snapshot: number, tag: string) {
+function foundBase(snapshot: number, tag: string, commit: string | null = null) {
   return () =>
-    answer({ schema: 1, snapshot, scan: snapshot, created: 1, commit: null, branch: null, tag });
+    answer({ schema: 1, snapshot, scan: snapshot, created: 1, commit, branch: null, tag });
 }
 
 /** The cells of a row of the list of the last scans, counted from the left. */
@@ -524,7 +524,9 @@ describe("the tab Scan", () => {
     navigate("/");
     let scanned = false;
     serve({
-      ...baseHandlers(() => (scanned ? foundBase(7, "v2.0")() : answer({ code: "CMP-403" }, 404))),
+      ...baseHandlers(() =>
+        scanned ? foundBase(7, "v2.0", "abcdef0123456789")() : answer({ code: "CMP-403" }, 404),
+      ),
       "snapshots.scan_base": () => {
         scanned = true;
         return answer({ project: 1, snapshot: 7, files: 1, symbols: 1, seconds: 1 });
@@ -537,6 +539,9 @@ describe("the tab Scan", () => {
     });
     fireEvent.click(list.getByRole("button", { name: "Show change" }));
     fireEvent.click(await list.findByRole("button", { name: "Scan the base first" }));
+    expect(await list.findByText("Base v2.0 scanned, comparison ready.")).toBeInTheDocument();
+    expect(list.getByText("Read was commit abcdef0.")).toBeInTheDocument();
+    fireEvent.click(list.getAllByRole("button", { name: "Show change" })[1] as HTMLElement);
     await vi.waitFor(() => expect(currentPath()).toBe("/change"));
     expect(callsOf("snapshots.scan_base")).toEqual([{ project: 1, kind: "tag", name: "v2.0" }]);
     stop();
@@ -574,6 +579,47 @@ describe("the tab Scan", () => {
     expect(await list.findByText(/state of v2.0 was never scanned/)).toBeInTheDocument();
     fireEvent.input(field, { target: { value: "v3.0" } });
     expect(list.queryByRole("button", { name: "Scan the base first" })).toBeNull();
+    stop();
+  });
+
+  it("keeps the notice and the looked-up name while the base scan runs, although the field changes", async () => {
+    setLanguage("en");
+    navigate("/");
+    let release: (reply: Response) => void = () => undefined;
+    let found = false;
+    serve({
+      ...baseHandlers(() =>
+        found ? foundBase(7, "v2.0", "abcdef0123456789")() : answer({ code: "CMP-403" }, 404),
+      ),
+      "snapshots.scan_base": () => answer({}),
+    });
+    const stop = await shown();
+    const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
+    const field = await list.findByRole("combobox", { name: "Name of the base" });
+    fireEvent.input(field, { target: { value: "v2.0" } });
+    fireEvent.click(list.getByRole("button", { name: "Show change" }));
+    const pending = new Promise<Response>((resolve) => (release = resolve));
+    fetchMock.mockImplementation((path: string) => {
+      const id = path.replace("/api/v1/commands/", "");
+      if (id === "snapshots.scan_base") return pending;
+      if (id === "snapshots.resolve_base")
+        return Promise.resolve(
+          found ? foundBase(7, "v2.0", "abcdef0123456789")() : answer({ code: "CMP-403" }, 404),
+        );
+      return Promise.resolve(
+        baseHandlers(() => answer({}))[id as "projects.list"]?.() ??
+          answer({ code: "API-201" }, 404),
+      );
+    });
+    fireEvent.click(await list.findByRole("button", { name: "Scan the base first" }));
+    fireEvent.input(field, { target: { value: "v3.0" } });
+    expect(await list.findByRole("button", { name: "Stop" })).toBeInTheDocument();
+    found = true;
+    release(answer({}));
+    expect(await list.findByText("Base v2.0 scanned, comparison ready.")).toBeInTheDocument();
+    fireEvent.click(list.getAllByRole("button", { name: "Show change" })[1] as HTMLElement);
+    await vi.waitFor(() => expect(currentPath()).toBe("/change"));
+    expect(callsOf("snapshots.resolve_base").at(-1)).toMatchObject({ name: "v2.0" });
     stop();
   });
 
