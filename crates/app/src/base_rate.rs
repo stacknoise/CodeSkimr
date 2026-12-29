@@ -6,7 +6,7 @@
 //! what is older than an hour and refuses the start if the limit is reached. The file is locked
 //! while it is read and written, so two programs count the same starts.
 
-use std::fs::{self, File};
+use std::fs::File;
 use std::io::{Read, Seek, Write};
 use std::path::PathBuf;
 
@@ -14,7 +14,7 @@ use codeskimr_application::error::CodedError;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::ProjectId;
 
-use crate::base_work_dir::base_dir;
+use crate::base_work_dir::{base_dir, make_private_dir, open_lock};
 use crate::consts::{
     BASE_RATE_FILE_PREFIX, BASE_RATE_FILE_SUFFIX, BASE_RATE_LINE_END, BASE_RATE_WINDOW_SECONDS,
 };
@@ -32,6 +32,7 @@ pub(crate) fn admit(
     now: u64,
 ) -> Result<(), CodedError> {
     let failed = || CodedError::new(ErrorCode::BaseWorkFailed);
+    make_private_dir(&base_dir(locations))?;
     let mut file = open(locations, project).map_err(|_| failed())?;
     fs4::FileExt::lock(&file).map_err(|_| failed())?;
     let outcome = count_and_store(&mut file, per_hour, now);
@@ -41,7 +42,6 @@ pub(crate) fn admit(
 
 fn open(locations: &Locations, project: ProjectId) -> std::io::Result<File> {
     let base = base_dir(locations);
-    fs::create_dir_all(&base)?;
     let name = [
         BASE_RATE_FILE_PREFIX,
         project.get().to_string().as_str(),
@@ -49,12 +49,7 @@ fn open(locations: &Locations, project: ProjectId) -> std::io::Result<File> {
     ]
     .concat();
     let path: PathBuf = base.join(name);
-    File::options()
-        .read(true)
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .open(path)
+    open_lock(&path)
 }
 
 /// Reads the starts of the last hour, refuses if there are `per_hour`, else stores them with `now`.
@@ -66,7 +61,7 @@ fn count_and_store(file: &mut File, per_hour: u32, now: u64) -> Result<(), Coded
     let mut starts: Vec<u64> = text
         .lines()
         .filter_map(|line| line.trim().parse().ok())
-        .filter(|start| *start > since)
+        .filter(|start| (since + 1..=now).contains(start))
         .collect();
     let allowed = usize::try_from(per_hour).unwrap_or(usize::MAX);
     if starts.len() >= allowed {
@@ -96,6 +91,15 @@ mod tests {
         let refused = admit(&locations, project, 3, 400).unwrap_err();
         assert_eq!(refused.code(), ErrorCode::BaseScanRateLimited);
         admit(&locations, project, 3, 100 + BASE_RATE_WINDOW_SECONDS + 1).unwrap();
+    }
+
+    #[test]
+    fn a_start_time_in_the_future_does_not_count() {
+        let (_root, locations) = world();
+        let project = ProjectId::new(1);
+        // The clock was set forward once and back again: that start must not block the project.
+        admit(&locations, project, 1, 1_000_000).unwrap();
+        admit(&locations, project, 1, 100).unwrap();
     }
 
     #[test]

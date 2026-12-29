@@ -28,6 +28,8 @@ export type WireEvent =
       pack_load_ms?: number;
       /** Whether the scan found no file changed and only confirmed the snapshot (ADR 0093). */
       unchanged?: boolean;
+      /** Whether the snapshot is a base scan, kept apart from the history (ADR 0305). */
+      base?: boolean;
     }
   | { type: typeof EVENT.changed; project: number; files: number; rescan: boolean }
   | {

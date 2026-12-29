@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 
 use super::base::request_of;
 use super::{Session, open, prepare};
-use crate::base_work_dir::{base_dir, sweep_leftovers};
+use crate::base_work_dir::{BaseWorkDir, base_dir, sweep_leftovers};
 use crate::config_files;
 use crate::locations::Locations;
 use crate::mcp_http_tests::locations;
@@ -291,4 +291,27 @@ fn the_start_over_the_hourly_limit_is_refused_and_leaves_no_folder() {
     let session = world.session_with(&global);
     world.base(&session, BaseKind::Tag, "v1").unwrap();
     world.assert_fails(&session, "v1", ErrorCode::BaseScanRateLimited);
+}
+
+#[test]
+fn a_start_that_fails_on_a_running_scan_of_the_same_state_uses_up_no_start() {
+    let world = World::new(true);
+    let global = GlobalOptions {
+        overrides: vec![("compare.base_scan_per_hour".to_owned(), "1".to_owned())],
+        ..GlobalOptions::default()
+    };
+    let session = world.session_with(&global);
+    let commit = codeskimr_domain::CommitHash::new(
+        codeskimr_source::resolve_base_commit(
+            &world.root.path().join("app"),
+            &BaseRequest::parse(BaseKind::Tag, "v1").unwrap(),
+        )
+        .unwrap()
+        .as_str(),
+    )
+    .unwrap();
+    let running = BaseWorkDir::claim(&world.locations, session.project.id, &commit).unwrap();
+    world.assert_fails(&session, "v1", ErrorCode::SnapshotInProgress);
+    drop(running);
+    world.base(&session, BaseKind::Tag, "v1").unwrap();
 }

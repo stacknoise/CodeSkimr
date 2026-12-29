@@ -477,6 +477,30 @@ mod tests {
 
     use super::*;
 
+    fn created(base: bool) -> String {
+        let snapshot = codeskimr_domain::Snapshot {
+            id: codeskimr_domain::SnapshotId::new(3),
+            project: ProjectId::new(1),
+            commit: None,
+            created: codeskimr_domain::Timestamp(1),
+            mode: codeskimr_domain::ScanMode::Full,
+            stats: codeskimr_domain::SnapshotStats::default(),
+        };
+        let event = Event::SnapshotCreated(SnapshotCreated {
+            snapshot,
+            pack_load: Duration::ZERO,
+            unchanged: false,
+            base,
+        });
+        serde_json::to_string(&WireEvent::of(&event)).unwrap()
+    }
+
+    #[test]
+    fn the_end_event_says_base_only_for_a_base_scan() {
+        assert!(created(true).contains("\"base\":true"));
+        assert!(!created(false).contains("base"));
+    }
+
     /// A client that takes `delay` for every message, a little less than the send timeout.
     struct Slow {
         delay: Duration,
