@@ -434,3 +434,16 @@ What the script `tools/abaplint-scip` writes for abap2xlsx (103 files, 84 object
 | methods and forms | 1017 | 1017 | 2344 | 2344 |
 
 Not covered, measured as not needed: function modules (abaplint resolved no reference to one in this corpus), events, `TYPES` outside classes and interfaces and local variables (level 1 has no symbol for them, so no use is lost). The counts come from a script that decodes the index; the end-to-end run of the import on the same project is not part of this table.
+
+## CSS modules: classes against a text count (ADR 0313, 2026-12-29)
+
+The pack `css` reads the classes of `*.module.css` files. There is no tool that knows the classes of a style sheet better than the grammar, so the reference is a text count: the names after a dot in the selectors (text before a `{`, without comments, strings and `:global(...)`), per file. The files were copied out of two public projects (only the `*.module.css` files) and scanned with the pack:
+
+*Note:* the numbers below were measured with an earlier rule that left out every class inside the arguments of a pseudo-class. Since then only `:global(...)` is left out, so classes in `:not`, `:is`, `:where`, `:has` and `:local` count as well; the measurement was not repeated.
+
+| Corpus | Files | Classes (pack) | Classes (text count) | Only in the pack | Only in the text count |
+| --- | --- | --- | --- | --- | --- |
+| mantinedev/mantine | 369 | 1494 | 1494 | 0 | 0 |
+| facebook/docusaurus | 150 | 349 | 349 | 0 | 0 |
+
+68 and 23 of these files made the grammar report a syntax error (PostCSS at-rules such as `@mixin`); no class was lost after them. The text count is an approximation too: it agrees with the pack on every file, which says that the grammar and the count see the same classes, not that no case is missing (a class written by a preprocessor, `&-suffix`, is no class name in either).

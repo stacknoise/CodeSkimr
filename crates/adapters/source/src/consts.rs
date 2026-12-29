@@ -3,6 +3,8 @@
 
 /// Separator of a `RelativePath`, independent of the operating system.
 pub const RELATIVE_PATH_SEPARATOR: char = '/';
+/// The dot in front of an extension, and inside one that holds more than one part (`module.css`).
+pub const EXTENSION_DOT: char = '.';
 
 /// Name of the Git metadata folder; it is never scanned.
 pub const GIT_DIR_NAME: &str = ".git";

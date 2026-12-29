@@ -8,9 +8,9 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 
 ### Rust crates
 
-541 crates: the normal and build dependencies of the shipped crates for all platforms (the Windows and macOS crates are in it); test-only crates are not listed. The licences are those that `deny.toml` allows; the daily job checks it.
+544 crates: the normal and build dependencies of the shipped crates for all platforms (the Windows and macOS crates are in it); test-only crates are not listed. The licences are those that `deny.toml` allows; the daily job checks it.
 
-### Direct dependencies (68)
+### Direct dependencies (70)
 
 | Crate | Version | Licence | Note |
 |---|---|---|---|
@@ -60,6 +60,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | [tree-sitter-c](https://crates.io/crates/tree-sitter-c) | 0.24.2 | MIT |  |
 | [tree-sitter-c-sharp](https://crates.io/crates/tree-sitter-c-sharp) | 0.25.0 | MIT |  |
 | [tree-sitter-cpp](https://crates.io/crates/tree-sitter-cpp) | 0.23.4 | MIT |  |
+| [tree-sitter-css](https://crates.io/crates/tree-sitter-css) | 0.25.0 | MIT |  |
 | [tree-sitter-dart](https://crates.io/crates/tree-sitter-dart) | 0.3.0 | MIT |  |
 | [tree-sitter-go](https://crates.io/crates/tree-sitter-go) | 0.25.0 | MIT |  |
 | [tree-sitter-java](https://crates.io/crates/tree-sitter-java) | 0.23.5 | MIT |  |
@@ -75,6 +76,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | [tree-sitter-typescript](https://crates.io/crates/tree-sitter-typescript) | 0.23.2 | MIT |  |
 | [tree-sitter-xml](https://crates.io/crates/tree-sitter-xml) | 0.7.0 | MIT |  |
 | [unic-langid](https://crates.io/crates/unic-langid) | 0.9.6 | MIT OR Apache-2.0 |  |
+| [unicode-normalization](https://crates.io/crates/unicode-normalization) | 0.1.26 | (MIT OR Apache-2.0) AND Unicode-3.0 |  |
 | [windows-native-keyring-store](https://crates.io/crates/windows-native-keyring-store) | 1.1.0 | MIT OR Apache-2.0 |  |
 | [windows-permissions](https://crates.io/crates/windows-permissions) | 0.2.4 | MIT |  |
 | [windows-sys](https://crates.io/crates/windows-sys) | 0.101.0 | MIT OR Apache-2.0 |  |
@@ -83,7 +85,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | [yaml-rust2](https://crates.io/crates/yaml-rust2) | 0.13.2 | MIT OR Apache-2.0 |  |
 | [zeroize](https://crates.io/crates/zeroize) | 1.9.2 | Apache-2.0 OR MIT |  |
 
-### Transitive dependencies (473)
+### Transitive dependencies (474)
 
 | Crate | Version | Licence |
 |---|---|---|
@@ -193,6 +195,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | gix-actor | 0.45.0 | MIT OR Apache-2.0 |
 | gix-attributes | 0.38.0 | MIT OR Apache-2.0 |
 | gix-bitmap | 0.6.2 | MIT OR Apache-2.0 |
+| gix-blame | 0.21.0 | MIT OR Apache-2.0 |
 | gix-chunk | 0.10.2 | MIT OR Apache-2.0 |
 | gix-command | 0.12.2 | MIT OR Apache-2.0 |
 | gix-commitgraph | 0.43.0 | MIT OR Apache-2.0 |
@@ -214,6 +217,7 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | gix-index | 0.59.0 | MIT OR Apache-2.0 |
 | gix-lock | 27.0.0 | MIT OR Apache-2.0 |
 | gix-macros | 0.2.2 | MIT OR Apache-2.0 |
+| gix-mailmap | 0.36.2 | MIT OR Apache-2.0 |
 | gix-negotiate | 0.39.0 | MIT OR Apache-2.0 |
 | gix-note | 0.4.0 | MIT OR Apache-2.0 |
 | gix-object | 0.67.0 | MIT OR Apache-2.0 |
@@ -471,7 +475,6 @@ Everything outside this repository that CodeSkimr builds on, with the exact vers
 | unicode-bom | 2.0.3 | Apache-2.0 |
 | unicode-general-category | 1.1.0 | Apache-2.0 |
 | unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 |
-| unicode-normalization | 0.1.26 | (MIT OR Apache-2.0) AND Unicode-3.0 |
 | unicode-segmentation | 1.14.0 | MIT OR Apache-2.0 |
 | untrusted | 0.9.0 | ISC |
 | url | 2.5.9 | MIT OR Apache-2.0 |
@@ -622,6 +625,7 @@ Install pins named in the install hints: scip-go v0.2.10, scip-php v0.0.2; see `
 | actions/attest-build-provenance | v4.2.2 |
 | actions/checkout | v7.0.1 |
 | actions/setup-node | v7.2.0 |
+| actions/upload-artifact | v7.0.2 |
 | amannn/action-semantic-pull-request | v6.1.4 |
 | taiki-e/install-action | v2.91.5 |
 

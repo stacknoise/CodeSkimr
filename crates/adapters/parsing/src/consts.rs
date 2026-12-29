@@ -253,6 +253,10 @@ pub const GRAMMAR_JAVA: &str = "java";
 pub const GRAMMAR_KOTLIN: &str = "kotlin";
 /// Name of the XML grammar (the pack `xaml`, ADR 0156).
 pub const GRAMMAR_XML: &str = "xml";
+/// Separator of a node kind and a text in an entry of `symbols_not_inside` (`kind=text`).
+pub const NOT_INSIDE_SEPARATOR: char = '=';
+/// Name of the CSS grammar (the pack `css`, ADR 0313).
+pub const GRAMMAR_CSS: &str = "css";
 
 /// Grammar name of ABAP in `language.toml` (basic tier, ADR 0113).
 #[cfg(feature = "basic-grammars")]
