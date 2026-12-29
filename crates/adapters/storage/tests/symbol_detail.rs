@@ -113,6 +113,21 @@ fn the_card_of_a_symbol_has_the_same_symbol_path_and_metrics_but_no_members_and_
 }
 
 #[test]
+fn the_start_lines_of_many_symbols_come_from_one_lookup_and_match_the_cards() {
+    let store = store();
+    let ids = [21, 22, 23, 99].map(SymbolId::new);
+    let lines = store.symbol_start_lines(SNAPSHOT, &ids).unwrap();
+    assert_eq!(lines.len(), 3, "an unknown id is missing from the answer");
+    for id in &ids[..3] {
+        let card = store.symbol_card(SNAPSHOT, *id).unwrap().unwrap();
+        assert_eq!(lines.get(id), Some(&card.symbol.span.start().line));
+    }
+    let other = store.symbol_start_lines(SnapshotId::new(11), &ids).unwrap();
+    assert!(other.is_empty(), "a snapshot that holds none of them");
+    assert!(store.symbol_start_lines(SNAPSHOT, &[]).unwrap().is_empty());
+}
+
+#[test]
 fn the_mark_of_a_test_symbol_is_stored_and_read_back() {
     let mut marked = symbol(24, 11, SymbolKind::Method, "App.Order.Checks", Some(21));
     marked.is_test = true;

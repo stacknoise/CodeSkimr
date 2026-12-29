@@ -154,6 +154,25 @@ fn symbols_by_name(
     Ok(found)
 }
 
+/// The first line of each of these symbols, in one query.
+fn symbol_start_lines(
+    conn: &Connection,
+    snapshot: i64,
+    ids: &[SymbolId],
+) -> StorageResult<HashMap<SymbolId, u32>> {
+    let texts: Vec<String> = ids.iter().map(|id| id.get().to_string()).collect();
+    let json = json_labels(texts.iter().map(String::as_str));
+    let mut prepared = conn.prepare_cached(sql::SYMBOL_START_LINES)?;
+    let mut rows = prepared.query(params![snapshot, json])?;
+    let mut found = HashMap::new();
+    while let Some(row) = rows.next()? {
+        let cols = Cols::new(row);
+        let (id, line): (i64, i64) = (cols.take()?, cols.take()?);
+        found.insert(SymbolId::new(id_from(id)?), small_from(line)?);
+    }
+    Ok(found)
+}
+
 /// The symbols of one file of a snapshot, in the order of their start.
 fn file_symbols(
     conn: &Connection,
@@ -513,6 +532,15 @@ impl CodeIndex for ProjectDb {
         id: SymbolId,
     ) -> Result<Option<SymbolDetail>, CodedError> {
         self.read(|conn| card(conn, column_int(snapshot.get())?, &SymbolKey::Id(id)))
+            .map_err(CodedError::from)
+    }
+
+    fn symbol_start_lines(
+        &self,
+        snapshot: SnapshotId,
+        ids: &[SymbolId],
+    ) -> Result<HashMap<SymbolId, u32>, CodedError> {
+        self.read(|conn| symbol_start_lines(conn, column_int(snapshot.get())?, ids))
             .map_err(CodedError::from)
     }
 
