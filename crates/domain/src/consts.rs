@@ -123,6 +123,8 @@ pub const KIND_ENUM_MEMBER: &str = "enum_member";
 pub const KIND_PARAMETER: &str = "parameter";
 /// Label of `SymbolKind::TypeAlias`.
 pub const KIND_TYPE_ALIAS: &str = "type_alias";
+/// Label of `SymbolKind::CssClass`.
+pub const KIND_CSS_CLASS: &str = "css_class";
 
 /// Label of `Visibility::Public`.
 pub const VISIBILITY_PUBLIC: &str = "public";

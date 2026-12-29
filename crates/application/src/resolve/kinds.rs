@@ -51,6 +51,7 @@ pub const VALUES: &[SymbolKind] = &[
     SymbolKind::Constant,
     SymbolKind::EnumMember,
     SymbolKind::Event,
+    SymbolKind::CssClass,
 ];
 /// Kinds of members that a subtype can replace; a call through the base may reach the subtype.
 pub const OVERRIDABLE: &[SymbolKind] = &[

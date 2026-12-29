@@ -677,8 +677,8 @@ describe("members of a module and of every kind", () => {
 
   it("puts every member kind into one group, or into the types of the namespace", () => {
     const placed = (kind: string) => groupOfKind(kind);
-    expect(["property", "field", "constant", "event", "enum_member"].map(placed)).toEqual(
-      Array(5).fill("fields"),
+    expect(["property", "field", "constant", "event", "enum_member", "css_class"].map(placed)).toEqual(
+      Array(6).fill("fields"),
     );
     expect(["method", "constructor", "function"].map(placed)).toEqual(Array(3).fill("methods"));
     expect(placed("type_alias")).toBe("aliases");

@@ -14,7 +14,8 @@ fn at(line: u32, column: u32) -> Position {
 
 #[test]
 fn symbol_kinds_match_blueprint_and_round_trip() {
-    assert_eq!(SymbolKind::ALL.len(), 19);
+    assert_eq!(SymbolKind::ALL.len(), 20);
+    assert_eq!(SymbolKind::CssClass.label(), "css_class");
     for kind in SymbolKind::ALL {
         assert_eq!(SymbolKind::from_str(kind.label()), Ok(*kind));
     }

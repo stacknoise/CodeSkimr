@@ -76,6 +76,7 @@ export const EXPLAINABLE_KINDS: readonly string[] = [
   "event",
   "enum_member",
   "type_alias",
+  "css_class",
   "module",
   "namespace",
 ];
