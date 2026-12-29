@@ -126,6 +126,18 @@ mod tests {
     }
 
     /// The folder and the pack of every language pack in `languages/`.
+    /// Whether the file name ends with one of the extensions of the pack; an extension may hold
+    /// a dot (`module.css`, ADR 0313).
+    fn has_pack_extension(extensions: &[String], path: &std::path::Path) -> bool {
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().to_lowercase())
+            .unwrap_or_default();
+        extensions
+            .iter()
+            .any(|e| name.ends_with(&format!(".{}", e.to_lowercase())))
+    }
+
     fn packs_on_disk() -> Vec<(PathBuf, LanguagePack)> {
         fs::read_dir(languages())
             .expect("languages folder")
@@ -162,11 +174,7 @@ mod tests {
             let tests = pack_dir.join("tests");
             for file in fs::read_dir(&tests).expect("tests folder") {
                 let path = file.expect("entry").path();
-                let extension = path
-                    .extension()
-                    .and_then(|e| e.to_str())
-                    .unwrap_or_default();
-                if !pack.extensions().iter().any(|e| e == extension) {
+                if !has_pack_extension(pack.extensions(), &path) {
                     continue;
                 }
                 let name = path
@@ -202,9 +210,7 @@ mod tests {
                 .expect("tests folder")
                 .find_map(|file| {
                     let path = file.expect("entry").path();
-                    let extension = path.extension()?.to_str()?.to_owned();
-                    pack.extensions()
-                        .contains(&extension)
+                    has_pack_extension(pack.extensions(), &path)
                         .then(|| path.file_name().map(|n| n.to_string_lossy().into_owned()))?
                 });
             let Some(name) = sample else { continue };

@@ -105,6 +105,8 @@ pub struct LanguagePack {
     pub(crate) doc_summary: Option<DocSummary>,
     pub(crate) doc_block: Option<DocBlock>,
     pub(crate) body_nodes: HashSet<String>,
+    /// Node kinds that hold no symbols (`symbols_not_inside`).
+    pub(crate) no_symbols_inside: HashSet<String>,
     pub(crate) identifier_nodes: HashSet<String>,
     pub(crate) literal_nodes: HashSet<String>,
     pub(crate) visibility: Visibilities,
@@ -122,6 +124,8 @@ pub(crate) struct Queries {
 pub(crate) struct KindRules {
     /// Kinds whose bare names in the same file are reads.
     pub(crate) file_bound: HashSet<SymbolKind>,
+    /// Kinds of which a name gives one symbol per parent (`unique_kinds`).
+    pub(crate) unique: HashSet<SymbolKind>,
     /// Modifier keyword to the kind a declaration with it gets.
     pub(crate) modifiers: HashMap<String, SymbolKind>,
     /// File name suffix to the kind of the symbol that a file with it holds (ADR 0206).
@@ -180,7 +184,8 @@ impl PathNames {
 impl KindRules {
     fn read(manifest: &PackManifest) -> Result<Self, String> {
         Ok(Self {
-            file_bound: file_bound_kinds(&manifest.file_bound_kinds)?,
+            file_bound: kind_set(&manifest.file_bound_kinds)?,
+            unique: kind_set(&manifest.unique_kinds)?,
             modifiers: modifier_kinds(manifest.modifier_kinds.clone())?,
             files: file_symbols(manifest.file_symbols.clone())?,
         })
@@ -311,6 +316,7 @@ impl LanguagePack {
             doc_summary: manifest.doc_summary,
             doc_block: manifest.doc_block,
             body_nodes: manifest.body_nodes.into_iter().collect(),
+            no_symbols_inside: manifest.symbols_not_inside.into_iter().collect(),
             identifier_nodes: manifest.identifier_nodes.into_iter().collect(),
             literal_nodes: manifest.literal_nodes.into_iter().collect(),
             queries: built.queries,
@@ -398,7 +404,7 @@ fn file_symbols(labels: HashMap<String, String>) -> Result<Vec<(String, SymbolKi
     Ok(kinds)
 }
 
-fn file_bound_kinds(labels: &[String]) -> Result<HashSet<SymbolKind>, String> {
+fn kind_set(labels: &[String]) -> Result<HashSet<SymbolKind>, String> {
     labels
         .iter()
         .map(|label| SymbolKind::from_str(label).map_err(|e| e.to_string()))

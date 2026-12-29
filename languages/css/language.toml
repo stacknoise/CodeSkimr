@@ -1,0 +1,19 @@
+# CSS module pack, basic tier (ADR 0313): the classes of `*.module.css` files are symbols of the
+# kind `css_class`, children of the module symbol of the file. Other style sheets are not read.
+# A class that a rule writes (`.ask`, also inside `.list .ask:hover` or `@media`) is one symbol per
+# file, at its first place (`unique_kinds`). `:global(.name)` names a class outside the module and
+# gives none. The classes are reached from TypeScript by `styles.name` (a later package of the
+# issue #2374). Names are `<path without extension>.<class>`.
+id = "css"
+grammar = "css"
+tier = "basic"
+extensions = ["module.css"]
+separator = "."
+comment_nodes = ["comment"]
+unique_kinds = ["css_class"]
+# The argument of `:global(.name)` names a class outside the module.
+symbols_not_inside = ["arguments"]
+
+[visibility]
+default = "public"
+unrated_kinds = ["css_class"]

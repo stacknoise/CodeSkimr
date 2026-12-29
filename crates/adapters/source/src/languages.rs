@@ -26,7 +26,8 @@ impl LanguageMap {
         Self::default()
     }
 
-    /// Registers `extension` (without the dot, case-insensitive) for `language`. A later call for
+    /// Registers `extension` (without the dot, case-insensitive; it may hold dots, as `module.css`,
+    /// then it is the ending of the file name) for `language`. A later call for
     /// the same extension replaces the earlier one.
     pub fn insert(&mut self, extension: &str, language: LanguageId) {
         self.by_extension.insert(extension.to_lowercase(), language);
@@ -103,8 +104,10 @@ impl LanguageMap {
     /// The language of the file at `path`, if its extension is registered.
     #[must_use]
     pub fn detect(&self, path: &Path) -> Option<&LanguageId> {
-        let extension = path.extension()?.to_str()?;
-        self.by_extension.get(&extension.to_lowercase())
+        let name = path.file_name()?.to_str()?.to_lowercase();
+        // The longest ending of the file name that is registered: `module.css` before `css`.
+        name.match_indices('.')
+            .find_map(|(dot, _)| self.by_extension.get(&name[dot + 1..]))
     }
 }
 

@@ -1,0 +1,105 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 21,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample.module"
+    }
+  ],
+  "loc": 21,
+  "references": [],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "sample.module",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-26:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "css_class",
+      "name": "sample.module.card",
+      "parent": "sample.module",
+      "signature": null,
+      "span": "1:1-1:5",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "css_class",
+      "name": "sample.module.list",
+      "parent": "sample.module",
+      "signature": null,
+      "span": "6:1-6:5",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "css_class",
+      "name": "sample.module.item",
+      "parent": "sample.module",
+      "signature": null,
+      "span": "6:7-6:11",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "css_class",
+      "name": "sample.module.big",
+      "parent": "sample.module",
+      "signature": null,
+      "span": "6:12-6:15",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "css_class",
+      "name": "sample.module.badge",
+      "parent": "sample.module",
+      "signature": null,
+      "span": "6:19-6:24",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "css_class",
+      "name": "sample.module.compact",
+      "parent": "sample.module",
+      "signature": null,
+      "span": "14:3-14:10",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "css_class",
+      "name": "sample.module.wrapper",
+      "parent": "sample.module",
+      "signature": null,
+      "span": "19:18-19:25",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "css_class",
+      "name": "sample.module.own-name",
+      "parent": "sample.module",
+      "signature": null,
+      "span": "23:6-23:14",
+      "static": false,
+      "visibility": null
+    }
+  ]
+}
