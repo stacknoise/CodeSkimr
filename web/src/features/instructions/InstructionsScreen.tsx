@@ -8,7 +8,10 @@ import { BareButton, Button, PrimaryButton } from "../../shared/ui/Button";
 import { DIALOG, PAGE, PAGE_TAB_PREFIX, STATUS, type Dialog, type Page } from "./consts";
 import { InstructionPopup } from "./Popup";
 import { Editor } from "./Editor";
+import { groupOf } from "../projects/groups";
 import { ExportDialog } from "./ExportDialog";
+import { LevelsExportDialog } from "./LevelsExportDialog";
+import { LevelsImportDialog } from "./LevelsImportDialog";
 import { ImportDialog } from "./ImportDialog";
 import { Filters } from "./Filters";
 import { passes } from "./filter";
@@ -145,20 +148,55 @@ function importDone(project: number): void {
   void Promise.all([loadInstructions(project), loadReviews(project)]);
 }
 
+/** The dialog of the import, if it is open: the one of all levels for a main project (mock 163),
+ * else the one of the project. */
+function ImportHost(props: { project: number }) {
+  const close = () => setOpenDialog(null);
+  return (
+    <Show when={openDialog() === DIALOG.import}>
+      <Show
+        when={groupOf(props.project)}
+        fallback={
+          <ImportDialog
+            project={props.project}
+            onClose={close}
+            onDone={() => importDone(props.project)}
+          />
+        }
+      >
+        {(group) => (
+          <LevelsImportDialog
+            group={group()}
+            onClose={close}
+            onDone={() => importDone(props.project)}
+          />
+        )}
+      </Show>
+    </Show>
+  );
+}
+
+/** The dialog of the export, if it is open: the one of all levels for a main project. */
+function ExportHost(props: { project: number }) {
+  const close = () => setOpenDialog(null);
+  return (
+    <Show when={openDialog() === DIALOG.export}>
+      <Show
+        when={groupOf(props.project)}
+        fallback={<ExportDialog project={props.project} onClose={close} />}
+      >
+        {(group) => <LevelsExportDialog group={group()} onClose={close} />}
+      </Show>
+    </Show>
+  );
+}
+
 /** The dialog of the import or the export, if one is open. */
 function Dialogs(props: { project: number }) {
   return (
     <>
-      <Show when={openDialog() === DIALOG.import}>
-        <ImportDialog
-          project={props.project}
-          onClose={() => setOpenDialog(null)}
-          onDone={() => importDone(props.project)}
-        />
-      </Show>
-      <Show when={openDialog() === DIALOG.export}>
-        <ExportDialog project={props.project} onClose={() => setOpenDialog(null)} />
-      </Show>
+      <ImportHost project={props.project} />
+      <ExportHost project={props.project} />
     </>
   );
 }

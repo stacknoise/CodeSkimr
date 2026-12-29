@@ -210,6 +210,7 @@ Die Knöpfe stehen oben auf der Seite „Anweisungen“. Sie brauchen ein Projek
 - Vorschläge, eigene Notizen und ungeprüfter Text werden nie geschrieben.
 - Andere Werkzeuge lesen diese beiden Dateien als Anweisungen, und die Datei kann in einem öffentlichen Repository landen, also gehören keine Geheimnisse in die Anweisungen.
 - Eine vorhandene Datei wird nur ersetzt, nachdem Sie „Vorhandene Datei ersetzen“ angekreuzt haben; ihr alter Text ist dann weg, prüfen Sie also, dass Git ihn hat.
+- Bei einem Hauptprojekt mit Unterprojekten öffnen „Import“ und „Als Markdown exportieren“ einen gemeinsamen Dialog für alle Ebenen. Jede Zeile ist eine Datei einer Ebene: Die Datei im Wurzelordner gehört dem Hauptprojekt, die Datei in einem Unterordner dem jeweiligen Unterprojekt. Eine Datei im Ordner eines Unterprojekts wird in dieses Unterprojekt importiert, nie ins Hauptprojekt. Jede Ebene wird über ihr eigenes Projekt gelesen und geschrieben: Es werden nur Ebenen geschrieben, die Sie ändern dürfen, ein Git-Projekt hat keinen Ordner und bleibt grau, und eine vorhandene Datei wird nur ersetzt, wenn Sie ihre Zeile ankreuzen. Geerbte Texte stehen nur in der Datei des Hauptprojekts. Der Export nimmt je Ebene den ersten freien Namen (meist `CLAUDE.md`); einen anderen Namen wählen Sie auf der Seite des Unterprojekts.
 
 ![Das Fenster zum Exportieren](../../screenshots/agent-instructions/ui-instructions-export-petrol.png)
 

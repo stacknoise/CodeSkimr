@@ -218,6 +218,7 @@ The buttons are at the top of the page "Instructions". They need a project that 
 - Import: choose a file from the list or type a file, then review the resulting proposal on the tab "Proposals".
 - Export: for an existing file you have to tick "Replace the existing file".
 - If no instruction is approved yet, "Export" stays grey and says so.
+- On a main project with sub projects, "Import" and "Export as Markdown" open one dialog for all levels. Every row is one file of one level: the file in the root folder belongs to the main project, the file in a sub folder to that sub project. A file that lies in the folder of a sub project is imported into that sub project, never into the main project. Each level is read and written through its own project, so only levels you may change are written, a Git project has no folder and stays grey, and an existing file is replaced only if you tick its row. Inherited texts go only into the file of the main project. For every level the export uses the first name that is free (usually `CLAUDE.md`); to choose another name, open the page of the sub project.
 
 ### What you can read
 

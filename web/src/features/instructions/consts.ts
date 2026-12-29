@@ -329,3 +329,9 @@ export const MARKDOWN_CODE_PATH = "block.txt";
 export const HEX_PAD = "0";
 /** The names of the groups of {@link HEADING_PATTERN}. */
 export const HEADING_GROUP = { marks: "marks", text: "text" } as const;
+/** How the root folder of the main project is shown next to a level. */
+export const LEVEL_ROOT = "/";
+/** Separates the parts of a path that a listing names. */
+export const PATH_PART_SEPARATOR = "/";
+/** What takes the focus first in a dialog of all levels: a control that is not off. */
+export const FIRST_CONTROL = "input:not(:disabled), button";

@@ -23,7 +23,7 @@ use super::consts::{
 };
 use super::instructions::{InstructionPorts, ProjectInput};
 use super::instructions_files::{
-    Target, Wrote, candidates, export_target, folder_of, read_import, write_export,
+    Target, Wrote, candidates, export_target, read_import, write_export,
 };
 use super::instructions_wire::InstructionOut;
 
@@ -111,7 +111,7 @@ impl Command for InstructionsFiles {
             documents: 0,
             unreviewed_documents: 0,
         };
-        let Ok(root) = folder_of(&self.ports.project_source(project)?) else {
+        let Ok(root) = self.ports.folder(project) else {
             return Ok(out);
         };
         let known = self
@@ -196,7 +196,7 @@ impl Command for InstructionsImport {
     fn execute(&self, request: Request<'_, Self>) -> Result<ImportOut, CodedError> {
         let input = request.input;
         let project = self.ports.project(input.project)?;
-        let root = folder_of(&self.ports.project_source(project)?)?;
+        let root = self.ports.folder(project)?;
         let file = read_import(&root, &input.path, INSTRUCTION_IMPORT_MAX)?;
         let written = self.ports.service.import(
             project,
@@ -270,7 +270,7 @@ impl Command for InstructionsExport {
         let input = request.input;
         let project: ProjectId = self.ports.project(input.project)?;
         let name = super::instructions_files::export_name(&input.file)?;
-        let root = folder_of(&self.ports.project_source(project)?)?;
+        let root = self.ports.folder(project)?;
         let exported = self.ports.service.export(project)?;
         if exported.documents == 0 {
             return Err(CodedError::new(ErrorCode::InstructionExportEmpty));

@@ -840,6 +840,7 @@ pub(crate) fn instruction_ports(store: &Arc<SqliteStore>) -> Arc<InstructionPort
     Arc::new(InstructionPorts {
         service: crate::instruction_service::instruction_service(store),
         projects: store.clone(),
+        groups: store.clone(),
         person: current_person(),
     })
 }
