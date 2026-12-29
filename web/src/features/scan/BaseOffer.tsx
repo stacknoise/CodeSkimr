@@ -101,12 +101,14 @@ export function BaseOffer(props: {
   onScanned: () => void;
   onOther: () => void;
 }) {
+  // The name that was looked up and found missing; the field may change while the notice stays.
+  const wanted = { ...props.wanted };
   const [phase, setPhase] = createSignal<Phase>(PHASE.offer);
   const [code, setCode] = createSignal<ErrorCode | null>(null);
   const start = async () => {
     setPhase(PHASE.running);
     try {
-      await runCommand(COMMAND_SCAN_BASE, { project: props.project, ...props.wanted });
+      await runCommand(COMMAND_SCAN_BASE, { project: props.project, ...wanted });
       props.onScanned();
     } catch (error) {
       setCode(failed(error).code);
@@ -116,13 +118,13 @@ export function BaseOffer(props: {
   return (
     <Switch>
       <Match when={phase() === PHASE.running}>
-        <Running project={props.project} name={props.wanted.name} />
+        <Running project={props.project} name={wanted.name} />
       </Match>
       <Match when={phase() === PHASE.failed}>
         <Failure code={code()} onBack={() => setPhase(PHASE.offer)} />
       </Match>
       <Match when={phase() === PHASE.offer}>
-        <Offer wanted={props.wanted} start={() => void start()} onOther={props.onOther} />
+        <Offer wanted={wanted} start={() => void start()} onOther={props.onOther} />
       </Match>
     </Switch>
   );

@@ -562,6 +562,21 @@ describe("the tab Scan", () => {
     stop();
   });
 
+  it("closes the offer when the name changes, so it never names a state that was not looked up", async () => {
+    setLanguage("en");
+    navigate("/");
+    serve(baseHandlers(() => answer({ code: "CMP-403" }, 404)));
+    const stop = await shown();
+    const list = within(await screen.findByRole("region", { name: "Stored snapshots" }));
+    const field = await list.findByRole("combobox", { name: "Name of the base" });
+    fireEvent.input(field, { target: { value: "v2.0" } });
+    fireEvent.click(list.getByRole("button", { name: "Show change" }));
+    expect(await list.findByText(/state of v2.0 was never scanned/)).toBeInTheDocument();
+    fireEvent.input(field, { target: { value: "v3.0" } });
+    expect(list.queryByRole("button", { name: "Scan the base first" })).toBeNull();
+    stop();
+  });
+
   it("marks the base scans of the list and deletes them with one button", async () => {
     setLanguage("en");
     navigate("/");

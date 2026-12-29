@@ -125,3 +125,47 @@ fn other_bases_do_not_join_each_other() {
     let other_project = flights.join((2, "tag".to_owned(), "v1".to_owned()));
     assert!(first.is_ok() && other_name.is_ok() && other_project.is_ok());
 }
+
+#[test]
+fn a_reader_may_neither_scan_a_base_nor_delete_the_base_scans() {
+    let fixture = Fixture::installed(None);
+    let project = project_with_tag(&fixture);
+    let as_reader = |id: &str, input: Value| fixture.call_as(crate::principal::reader(), id, input);
+    let scan = json!({ "project": project, "kind": "tag", "name": "v1" });
+    assert_eq!(as_reader("snapshots.scan_base", scan), Err("AUTH-401"));
+    scan_base(&fixture, project, "tag", "v1").unwrap();
+    let delete = json!({ "project": project });
+    assert_eq!(as_reader("snapshots.delete_base", delete), Err("AUTH-401"));
+    assert_eq!(
+        snapshot_count(&fixture, project),
+        (1, 1),
+        "nothing was deleted"
+    );
+}
+
+#[test]
+fn the_hourly_limit_holds_for_the_browser_too() {
+    let fixture = Fixture::installed_with(None, Some("[compare]\nbase_scan_per_hour = 1\n"));
+    let project = project_with_tag(&fixture);
+    scan_base(&fixture, project, "tag", "v1").unwrap();
+    assert_eq!(scan_base(&fixture, project, "tag", "v1"), Err("CMP-406"));
+    assert_eq!(
+        snapshot_count(&fixture, project),
+        (1, 1),
+        "only the first scan is kept"
+    );
+}
+
+#[test]
+fn deleting_the_base_scans_of_an_unknown_project_changes_nothing_of_another() {
+    let fixture = Fixture::installed(None);
+    let project = project_with_tag(&fixture);
+    scan_base(&fixture, project, "tag", "v1").unwrap();
+    let other = project + 1000;
+    assert!(
+        fixture
+            .call("snapshots.delete_base", json!({ "project": other }))
+            .is_err()
+    );
+    assert_eq!(snapshot_count(&fixture, project), (1, 1));
+}

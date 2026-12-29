@@ -150,9 +150,14 @@ function createSince(props: { row: ProjectRow; snapshots: readonly SnapshotEntry
   const [kind, setKind] = createSignal<BaseKind>(BASE_KIND.tag);
   const [name, setName] = createSignal("");
   const [failure, setFailure] = createSignal<Failure | null>(null);
+  // A notice belongs to the name that was asked for: another kind or name closes it.
+  const changeName = (next: string) => {
+    setName(next);
+    setFailure(null);
+  };
   const changeKind = (next: BaseKind) => {
     setKind(next);
-    setName("");
+    changeName("");
   };
   const wanted = () => ({ kind: kind(), name: name().trim() });
   const show = async (fresh = false) => {
@@ -161,7 +166,7 @@ function createSince(props: { row: ProjectRow; snapshots: readonly SnapshotEntry
   };
   const reason = () =>
     busyReason(props.row.id) ?? (name().trim() === "" ? t(I18N_KEYS.SCAN_SINCE_VALUE) : undefined);
-  return { kind, changeKind, name, setName, failure, setFailure, wanted, show, reason };
+  return { kind, changeKind, name, changeName, failure, setFailure, wanted, show, reason };
 }
 
 /** "Change since" (mock 126, ADR 0263): the base is named by a tag, a commit or a branch; the view
@@ -176,7 +181,7 @@ export function ChangeSince(props: { row: ProjectRow; snapshots: readonly Snapsh
       <NameInput
         names={knownNames(since.kind(), props.snapshots)}
         name={since.name}
-        onChange={since.setName}
+        onChange={since.changeName}
       />
       <Button
         small
