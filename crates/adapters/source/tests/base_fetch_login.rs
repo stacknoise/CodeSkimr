@@ -142,7 +142,7 @@ fn a_project_without_a_credential_never_logs_in_by_itself() -> TestResult {
         .base_fetch(store.clone(), None)?
         .err()
         .ok_or("the fetch should fail")?;
-    assert_eq!(error.code(), ErrorCode::CredentialRejected, "{error:?}");
+    assert_eq!(error.code(), ErrorCode::GitAuthRequired, "{error:?}");
     assert_eq!(store.lent.load(Ordering::Relaxed), 0);
     assert!(
         world.server.authorization_count() >= 1,
@@ -194,7 +194,7 @@ fn a_redirect_to_another_origin_never_gets_the_credential_of_a_base_fetch() -> T
             .fetch_base(&source, &request, &CancelToken::new(), WIDE);
     // The target asks for a login and gets none; with a credential configured, that is a rejection.
     let error = result.err().ok_or("the fetch should fail")?;
-    assert_eq!(error.code(), ErrorCode::GitAuthRequired, "{error:?}");
+    assert_eq!(error.code(), ErrorCode::CredentialRejected, "{error:?}");
     assert_eq!(store.lent.load(Ordering::Relaxed), 0);
     assert_eq!(world.server.authorization_count(), 0);
     assert!(!common::holds_secret(world.cache.path(), USER, CANARY)?);
