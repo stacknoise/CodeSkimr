@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::time::Duration;
 
-use codeskimr_codes::Coded;
+use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{BranchPattern, ProjectId, Timestamp, WorkId, WorkKind};
 
 use crate::cancel::CancelToken;
@@ -20,6 +20,10 @@ pub struct PollReport {
     pub followed: u32,
     /// How many tips were fetched because they moved or were new.
     pub fetched: u32,
+    /// How many branches failed alone (over the limits, gone from the remote); the others went on.
+    pub skipped: u32,
+    /// Whether the poll was cut short by a cancel.
+    pub cancelled: bool,
 }
 
 /// The ports a poll works with.
@@ -82,7 +86,9 @@ impl WorkSource {
         }
         match self.run(ports, (config, pattern), (project, now, cancel)) {
             Ok(report) => {
-                self.plan.succeeded();
+                if !report.cancelled {
+                    self.plan.succeeded();
+                }
                 Ok(Some(report))
             }
             Err(failure) => {
@@ -101,16 +107,31 @@ impl WorkSource {
         let mut tips = ports
             .remote
             .list_tips(project, pattern, list_limits(config), cancel)?;
-        tips.sort_by(|left, right| left.name.cmp(&right.name));
+        let known = ports.store.works(project)?;
+        tips.retain(|tip| {
+            !known
+                .iter()
+                .any(|work| work.name == tip.name && work.phase.is_ended())
+        });
+        tips.sort_by(|left, right| {
+            let is_new = |tip: &RemoteTip| !known.iter().any(|work| work.name == tip.name);
+            (is_new(left), &left.name).cmp(&(is_new(right), &right.name))
+        });
         let mut report = PollReport::default();
         for tip in tips.iter().take(config.max_branches as usize) {
             if cancel.is_cancelled() {
+                report.cancelled = true;
                 break;
             }
-            if self.follow(ports, (project, now, cancel), config, tip)? {
-                report.fetched = report.fetched.saturating_add(1);
-            }
             report.followed = report.followed.saturating_add(1);
+            match self.follow(ports, (project, now, cancel), config, tip) {
+                Ok(true) => report.fetched = report.fetched.saturating_add(1),
+                Ok(false) => {}
+                Err(failure) if fails_alone(failure.code()) => {
+                    report.skipped = report.skipped.saturating_add(1);
+                }
+                Err(failure) => return Err(failure),
+            }
         }
         Ok(report)
     }
@@ -139,6 +160,14 @@ impl WorkSource {
         self.seen.insert(work.id, tip.commit.clone());
         Ok(true)
     }
+}
+
+/// Whether a failure belongs to one branch alone, so the poll goes on with the others.
+const fn fails_alone(code: ErrorCode) -> bool {
+    matches!(
+        code,
+        ErrorCode::WorkFetchOverLimit | ErrorCode::WorkBranchNotOnRemote
+    )
 }
 
 fn list_limits(config: &WorkConfig) -> ListLimits {

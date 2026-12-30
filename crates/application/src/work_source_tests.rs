@@ -26,6 +26,7 @@ struct FakeRemote {
     fail: Mutex<Option<ErrorCode>>,
     lists: AtomicUsize,
     fetches: AtomicUsize,
+    fetch_fails_for: Mutex<Option<String>>,
 }
 
 impl FakeRemote {
@@ -76,11 +77,19 @@ impl WorkRemote for FakeRemote {
     fn fetch_tip(
         &self,
         _project: ProjectId,
-        _target: FetchTarget<'_>,
+        target: FetchTarget<'_>,
         _limits: FetchLimits,
         _cancel: &CancelToken,
     ) -> Result<(), CodedError> {
         self.fetches.fetch_add(1, Ordering::SeqCst);
+        let failing = self
+            .fetch_fails_for
+            .lock()
+            .ok()
+            .and_then(|name| name.clone());
+        if failing.as_deref() == Some(target.name.as_str()) {
+            return Err(CodedError::new(ErrorCode::WorkFetchOverLimit));
+        }
         Ok(())
     }
 }
@@ -260,5 +269,61 @@ fn a_failure_lengthens_the_wait_and_a_refused_login_stops_the_source() -> TestRe
     let asked = remote.calls();
     assert_eq!(poll(&mut source, (&remote, &store), &config)?, None);
     assert_eq!(remote.calls(), asked, "a stopped source asks nothing");
+    Ok(())
+}
+
+#[test]
+fn a_branch_over_the_limits_does_not_hold_back_the_others() -> TestResult {
+    let remote = FakeRemote::serving(&[("agent/a", "1"), ("agent/b", "2")]);
+    *remote.fetch_fails_for.lock().map_err(|_| "lock")? = Some("agent/a".to_owned());
+    let store = FakeStore::default();
+    let config = config(true)?;
+    let mut source = WorkSource::new(&config);
+    let interval = source.delay();
+    let report = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
+    assert_eq!((report.fetched, report.skipped), (1, 1));
+    assert_eq!(
+        source.delay(),
+        interval,
+        "a branch of its own does not lengthen the wait"
+    );
+    Ok(())
+}
+
+#[test]
+fn ended_works_take_no_place_and_followed_ones_come_first() -> TestResult {
+    let remote = FakeRemote::serving(&[("agent/a", "1"), ("agent/b", "2"), ("agent/c", "3")]);
+    let store = FakeStore::default();
+    let mut config = config(true)?;
+    config.max_branches = 1;
+    let mut source = WorkSource::new(&config);
+    let first = WorkName::new("agent/b")?;
+    store.follow_work(PROJECT, WorkKind::Branch, &first, NOW)?;
+    poll(&mut source, (&remote, &store), &config)?;
+    let names: Vec<String> = store
+        .works
+        .lock()
+        .map_err(|_| "lock")?
+        .iter()
+        .map(|work| work.name.to_string())
+        .collect();
+    assert_eq!(names, ["agent/b"], "the followed branch keeps its place");
+    Ok(())
+}
+
+#[test]
+fn a_cancelled_poll_does_not_count_as_a_success() -> TestResult {
+    let remote = FakeRemote::serving(&[("agent/a", "1")]);
+    let store = FakeStore::default();
+    let config = config(true)?;
+    let mut source = WorkSource::new(&config);
+    let cancel = CancelToken::new();
+    cancel.cancel();
+    let ports = PollPorts {
+        remote: &remote,
+        store: &store,
+    };
+    let report = source.poll(ports, (&config, &pattern()?), (PROJECT, NOW, &cancel))?;
+    assert_eq!(report.map(|report| report.cancelled), Some(true));
     Ok(())
 }
