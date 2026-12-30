@@ -1326,6 +1326,8 @@ This is the catalogue of `errors/error-codes.toml` as of 2026-11-21 (`docs/error
 | RVW-202 | `review_item_not_found` | The review has no item for this symbol or file (ADR 0291). |
 | RVW-301 | `review_name_taken` | Another review of the project already has this name. Review names are unique within a project (ADR 0291). Nothing is changed. |
 | WRK-201 | `work_not_found` | No piece of work with this id exists in the project (ADR 0315). |
+| WRK-301 | `work_fetch_over_limit` | The fetch of the tip of a followed branch ran into a limit (seconds, bytes or number of refs) and was stopped. Nothing of it is kept (ADR 0315). |
+| WRK-302 | `work_branch_not_on_remote` | The remote has no branch of this name any more, or the name cannot be fetched (ADR 0315). |
 | CMP-101 | `comparison_order_invalid` | The base of a comparison is not an older snapshot than its target; the base is the older snapshot, the target the newer one (ADR 0097). |
 | CMP-201 | `snapshot_not_found` | A snapshot of the comparison does not exist or retention has removed it; only the retained snapshots of the project can be compared, and a project with one snapshot has nothing to compare (ADR 0097). |
 | CMP-301 | `naming_rules_differ` | The two snapshots were scanned with different naming rules, so their symbols cannot be matched by name; a full scan of the project writes a snapshot with the current rules and the comparison can be repeated (ADR 0097). |

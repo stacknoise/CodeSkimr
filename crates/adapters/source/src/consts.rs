@@ -517,3 +517,11 @@ pub const BASE_FETCH_POLL_MS: u64 = 200;
 pub const MILLIS_PER_SECOND: u64 = 1000;
 /// What Git reports when the pattern of a fetch matches no reference of the remote.
 pub const BASE_FETCH_NO_MATCH_HINT: &str = "None of the refspec(s)";
+
+/// Where the tip of a followed branch is fetched to: below it, the id of the work and the name
+/// of the branch (ADR 0315). No other reference is touched.
+pub const WORK_FETCH_TARGET: &str = "refs/codeskimr/work/";
+/// Separates the id of a work from the name of its branch in the target of a fetch.
+pub const WORK_TARGET_SEPARATOR: &str = "/";
+/// A name of a followed branch must not start with this character, so no tool reads it as an option.
+pub const WORK_NAME_NO_START: char = '-';

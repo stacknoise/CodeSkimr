@@ -43,6 +43,8 @@ mod file_lock;
 mod probe;
 mod sparse;
 mod update;
+mod work_fetch;
+mod work_refspec;
 
 pub use base_fetch::BaseFetchLimits;
 pub use probe::{GitProbe, ProbeBrowser};

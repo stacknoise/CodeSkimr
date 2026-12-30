@@ -390,6 +390,8 @@ Owner: `codeskimr_application, codeskimr_storage`
 | Code | Name | Severity | Retryable | Since | Description |
 |---|---|---|---|---|---|
 | WRK-201 | `work_not_found` | error | no | 2.0.0 | No piece of work with this id exists in the project (ADR 0315). |
+| WRK-301 | `work_fetch_over_limit` | error | no | 2.0.0 | The fetch of the tip of a followed branch ran into a limit (seconds, bytes or number of refs) and was stopped. Nothing of it is kept (ADR 0315). |
+| WRK-302 | `work_branch_not_on_remote` | error | no | 2.0.0 | The remote has no branch of this name any more, or the name cannot be fetched (ADR 0315). |
 
 ## TRC – Stack traces mapped to the code (ADR 0311)
 

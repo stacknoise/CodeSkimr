@@ -172,3 +172,32 @@ pub fn error_texts(error: &(dyn std::error::Error + 'static)) -> Vec<String> {
     }
     texts
 }
+
+/// The output of a Git command, trimmed.
+pub fn git_output(dir: &Path, args: &[&str]) -> TestResult<String> {
+    let out = Command::new("git").current_dir(dir).args(args).output()?;
+    Ok(String::from_utf8(out.stdout)?.trim().to_owned())
+}
+
+/// A cache with the clone of the branch `main` at `url`, and the folder that holds the cache.
+pub fn cloned_main(
+    url: &GitUrl,
+) -> TestResult<(
+    codeskimr_source::GitCache,
+    tempfile::TempDir,
+    codeskimr_domain::BranchName,
+)> {
+    use codeskimr_application::cancel::CancelToken;
+    use codeskimr_application::ports::SourceProvider;
+    let cache_dir = tempfile::tempdir()?;
+    let cache = codeskimr_source::GitCache::new(cache_dir.path().to_path_buf());
+    let branch = codeskimr_domain::BranchName::new("main")?;
+    let source = codeskimr_domain::ProjectSource::Git {
+        url: url.clone(),
+        branch: branch.clone(),
+        credential: None,
+    };
+    codeskimr_source::SourceFetcher::new(cache.clone(), std::sync::Arc::new(TestStore::default()))
+        .fetch(&source, &CancelToken::new())?;
+    Ok((cache, cache_dir, branch))
+}

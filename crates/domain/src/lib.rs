@@ -75,6 +75,7 @@ mod tool_group;
 mod type_neighbours;
 mod vocabulary;
 mod work;
+mod work_pattern;
 
 pub use access::{Permission, PermissionSet, Principal};
 pub use alert::{
@@ -210,3 +211,4 @@ pub use tool::{
 pub use tool_group::ToolGroup;
 pub use type_neighbours::{TypeLink, TypeNeighbours, TypeOwners, TypeSymbol, type_neighbours};
 pub use work::{TaskSource, Work, WorkId, WorkKind, WorkName, WorkPhase, WorkTask};
+pub use work_pattern::BranchPattern;

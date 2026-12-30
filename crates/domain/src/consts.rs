@@ -988,3 +988,16 @@ pub const WORK_DEBUG_KIND: &str = "kind";
 pub const WORK_DEBUG_PHASE: &str = "phase";
 /// The field `has_task` in the `Debug` output of a work.
 pub const WORK_DEBUG_HAS_TASK: &str = "has_task";
+
+/// The most characters of the pattern of the branches that are followed as work (ADR 0315).
+pub const MAX_BRANCH_PATTERN_CHARS: usize = 100;
+/// The wildcard of a branch pattern: any run of characters, also none.
+pub const BRANCH_PATTERN_WILDCARD: char = '*';
+/// Characters besides ASCII letters and digits that a branch pattern may hold.
+pub const BRANCH_PATTERN_EXTRA: [char; 4] = ['.', '_', '-', '/'];
+/// Texts that a branch pattern must not contain: they are no part of a safe reference name.
+pub const BRANCH_PATTERN_FORBIDDEN: [&str; 3] = ["..", "//", ".lock"];
+/// The characters a branch pattern must not start with.
+pub const BRANCH_PATTERN_NO_START: [char; 3] = ['-', '/', '.'];
+/// The characters a branch pattern must not end with.
+pub const BRANCH_PATTERN_NO_END: [char; 2] = ['/', '.'];
