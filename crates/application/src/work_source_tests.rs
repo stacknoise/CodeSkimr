@@ -287,6 +287,20 @@ fn a_branch_over_the_limits_does_not_hold_back_the_others() -> TestResult {
         interval,
         "a branch of its own does not lengthen the wait"
     );
+    let again = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
+    assert_eq!((again.fetched, again.skipped), (0, 0));
+    assert_eq!(
+        remote.fetches.load(Ordering::SeqCst),
+        2,
+        "a refused tip is not fetched again until it moves"
+    );
+    *remote.tips.lock().map_err(|_| "lock")? = vec![
+        ("agent/a".to_owned(), "9".to_owned()),
+        ("agent/b".to_owned(), "2".to_owned()),
+    ];
+    let moved = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
+    assert_eq!(moved.skipped, 1, "a moved tip is tried again");
+    assert_eq!(remote.fetches.load(Ordering::SeqCst), 3);
     Ok(())
 }
 
