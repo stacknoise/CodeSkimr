@@ -150,3 +150,51 @@ fn a_project_without_a_credential_never_logs_in_by_itself() -> TestResult {
     );
     Ok(())
 }
+
+/// Copies the folder `from` to `to`, with everything below it.
+fn copy_folder(from: &std::path::Path, to: &std::path::Path) -> TestResult {
+    std::fs::create_dir_all(to)?;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        let target = to.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_folder(&entry.path(), &target)?;
+        } else {
+            std::fs::copy(entry.path(), target)?;
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn a_redirect_to_another_host_never_gets_the_credential_of_a_base_fetch() -> TestResult {
+    let world = world()?;
+    let redirector = GitHttpServer::redirecting_to(world.server.port)?;
+    let url = GitUrl::new(format!("http://127.0.0.1:{}/repo.git", redirector.port))?;
+    let branch = BranchName::new("main")?;
+    // The clone of the redirecting address is a copy of the clone that exists.
+    let cache = GitCache::new(world.cache.path().to_path_buf());
+    copy_folder(&world.clone_dir()?, &cache.checkout_dir(&url, &branch))?;
+    world
+        .server
+        .authorizations
+        .lock()
+        .map_err(|e| e.to_string())?
+        .clear();
+    let source = ProjectSource::Git {
+        url,
+        branch,
+        credential: Some(CredentialId::new("work")?),
+    };
+    let store = Arc::new(TestStore::with("work", USER, CANARY));
+    let request = BaseRequest::parse(BaseKind::Tag, "v1")?;
+    let result =
+        world
+            .fetcher(store.clone())
+            .fetch_base(&source, &request, &CancelToken::new(), WIDE);
+    assert!(result.is_err(), "the redirect was followed with a login");
+    assert_eq!(store.lent.load(Ordering::Relaxed), 0);
+    assert_eq!(world.server.authorization_count(), 0);
+    assert!(!common::holds_secret(world.cache.path(), USER, CANARY)?);
+    Ok(())
+}
