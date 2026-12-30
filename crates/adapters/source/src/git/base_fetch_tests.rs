@@ -83,6 +83,27 @@ fn a_fetch_waits_for_the_turn_of_another_and_a_cancel_ends_the_wait() {
 }
 
 #[test]
+fn the_lock_file_keeps_another_process_out_and_lies_next_to_the_clone() {
+    let root = tempfile::tempdir().unwrap();
+    let clone = root.path().join("clone-of-two-processes");
+    let cancel = CancelToken::new();
+    let other = super::super::file_lock::take_file(&clone, &cancel).unwrap();
+    let lock_file = super::super::file_lock::lock_file_of(&clone);
+    assert_eq!(lock_file.parent(), clone.parent());
+    assert!(
+        !clone.exists(),
+        "the lock file does not make the clone folder"
+    );
+    // The second holder is a second open file, as the second process would have it.
+    cancel.cancel();
+    let refused = crate::git::CloneLock::take_turns(&clone, &cancel);
+    assert!(refused.is_err(), "the lock file was taken twice");
+    drop(other);
+    let free = crate::git::CloneLock::take_turns(&clone, &cancel);
+    assert!(free.is_ok(), "the lock file is free again");
+}
+
+#[test]
 fn the_fetch_of_a_base_keeps_the_settings_of_every_clone_and_adds_a_connect_timeout() {
     for setting in crate::consts::CLONE_CONFIG_OVERRIDES {
         assert!(crate::consts::BASE_FETCH_CONFIG_OVERRIDES.contains(&setting));

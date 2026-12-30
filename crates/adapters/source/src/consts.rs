@@ -24,6 +24,9 @@ pub const SHALLOW_CLONE_DEPTH: u32 = 1;
 /// Fixed time (ADR 0221): how fast a cancel is noticed.
 pub const CANCEL_POLL_MS: u64 = 50;
 
+/// The end of the name of the lock file that lies next to a clone folder.
+pub const CLONE_LOCK_SUFFIX: &str = ".lock";
+
 /// Prefix of a branch name in a full reference name.
 pub const BRANCH_REF_PREFIX: &str = "refs/heads/";
 

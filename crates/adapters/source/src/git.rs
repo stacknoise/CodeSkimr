@@ -39,6 +39,7 @@ use crate::error::{SourceError, error_chain_text};
 
 mod base_fetch;
 mod base_prune;
+mod file_lock;
 mod probe;
 mod sparse;
 mod update;
@@ -81,7 +82,8 @@ pub struct GitCache {
 /// of it, so two sub projects never swap the same folder at once, and the fetch of a base (which
 /// builds a cache of its own) does not run beside a normal fetch (issue #2518). The key is the
 /// folder as `cache_root.join(folder_name(..))` names it, which both fetches use. Another process
-/// is not covered. A mutex lives as long as the process, one for each clone that was fetched.
+/// is kept out by the lock file of the clone (`file_lock`). A mutex lives as long as the process,
+/// one for each clone that was fetched.
 fn turn_of(target: &Path) -> &'static Mutex<()> {
     static TURNS: OnceLock<Mutex<HashMap<PathBuf, &'static Mutex<()>>>> = OnceLock::new();
     let mut turns = TURNS
@@ -106,7 +108,24 @@ struct CloneLock {
 /// the [`SourceHold`] of the fetched source holds.
 struct ScanHold(Arc<CloneLock>);
 
+/// The turn to fetch of one clone: the turn of the process and the lock file for other processes.
+struct Turn {
+    _file: fs::File,
+    _process: MutexGuard<'static, ()>,
+}
+
 impl CloneLock {
+    /// Waits for both turns to fetch the clone at `target`: the one of this process, then the lock
+    /// file, which another process holds too.
+    fn take_turns(target: &Path, cancel: &CancelToken) -> Result<Turn, SourceError> {
+        let process = Self::take_turn(turn_of(target), cancel)?;
+        let file = file_lock::take_file(target, cancel)?;
+        Ok(Turn {
+            _file: file,
+            _process: process,
+        })
+    }
+
     fn readers(&self) -> std::sync::MutexGuard<'_, usize> {
         self.readers.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -181,7 +200,8 @@ impl GitCache {
 
     /// Deletes the clone of `branch` of `url` below the cache folder, if there is one. Only the
     /// folder this cache named for the pair is touched, never a path that came from the caller;
-    /// a link in its place is removed, not followed.
+    /// a link in its place is removed, not followed. The empty lock file next to the clone stays
+    /// (see `file_lock`): removing it could let two fetches lock two different files.
     ///
     /// # Errors
     /// The failure of the file system, except that a clone that is not there is no failure.
@@ -253,7 +273,7 @@ impl GitCache {
         );
         let target = self.cache_root.join(folder_name(url, branch));
         let lock = self.lock_of(&target);
-        let _turn = CloneLock::take_turn(turn_of(&target), cancel)?;
+        let _turn = CloneLock::take_turns(&target, cancel)?;
         let work = WorkFolder::new(&self.cache_root);
         let attempt = Attempt {
             url,
