@@ -142,7 +142,7 @@ fn a_project_without_a_credential_never_logs_in_by_itself() -> TestResult {
         .base_fetch(store.clone(), None)?
         .err()
         .ok_or("the fetch should fail")?;
-    assert_eq!(error.code(), ErrorCode::GitAuthRequired, "{error:?}");
+    assert_eq!(error.code(), ErrorCode::CredentialRejected, "{error:?}");
     assert_eq!(store.lent.load(Ordering::Relaxed), 0);
     assert!(
         world.server.authorization_count() >= 1,
@@ -167,7 +167,7 @@ fn copy_folder(from: &std::path::Path, to: &std::path::Path) -> TestResult {
 }
 
 #[test]
-fn a_redirect_to_another_host_never_gets_the_credential_of_a_base_fetch() -> TestResult {
+fn a_redirect_to_another_origin_never_gets_the_credential_of_a_base_fetch() -> TestResult {
     let world = world()?;
     let redirector = GitHttpServer::redirecting_to(world.server.port)?;
     let url = GitUrl::new(format!("http://127.0.0.1:{}/repo.git", redirector.port))?;
@@ -192,7 +192,9 @@ fn a_redirect_to_another_host_never_gets_the_credential_of_a_base_fetch() -> Tes
         world
             .fetcher(store.clone())
             .fetch_base(&source, &request, &CancelToken::new(), WIDE);
-    assert!(result.is_err(), "the redirect was followed with a login");
+    // The target asks for a login and gets none; with a credential configured, that is a rejection.
+    let error = result.err().ok_or("the fetch should fail")?;
+    assert_eq!(error.code(), ErrorCode::GitAuthRequired, "{error:?}");
     assert_eq!(store.lent.load(Ordering::Relaxed), 0);
     assert_eq!(world.server.authorization_count(), 0);
     assert!(!common::holds_secret(world.cache.path(), USER, CANARY)?);
