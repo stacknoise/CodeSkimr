@@ -74,7 +74,8 @@ pub trait WorkStore: Send + Sync {
     /// carries the id of the work, so the history of the project does not see it.
     ///
     /// # Errors
-    /// `WRK-201` if the project has no work with this id, or a coded failure of the `STO` group.
+    /// `WRK-201` if the project has no work with this id, `CMP-201` if the snapshot is not one of
+    /// this project or already belongs to a work, or a coded failure of the `STO` group.
     fn mark_work_state(
         &self,
         project: ProjectId,
@@ -82,9 +83,8 @@ pub trait WorkStore: Send + Sync {
         work: WorkId,
     ) -> Result<(), CodedError>;
 
-    /// Hides the states of one work beyond its newest `keep`, and the states of all works that
-    /// ended before `ended_before`. The sweep of the snapshots deletes them afterwards. Returns
-    /// how many states were hidden.
+    /// Hides the states of one work beyond its newest `keep`. The sweep of the snapshots deletes
+    /// them afterwards. Returns how many states were hidden.
     ///
     /// # Errors
     /// `WRK-201` if the project has no work with this id, or a coded failure of the `STO` group.
@@ -93,6 +93,16 @@ pub trait WorkStore: Send + Sync {
         project: ProjectId,
         work: WorkId,
         keep: u32,
+    ) -> Result<u64, CodedError>;
+
+    /// Hides the states of all works of the project that ended before `ended_before`. The sweep of
+    /// the snapshots deletes them afterwards. Returns how many states were hidden.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn expire_ended_work_states(
+        &self,
+        project: ProjectId,
         ended_before: Timestamp,
     ) -> Result<u64, CodedError>;
 }

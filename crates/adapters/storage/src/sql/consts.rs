@@ -2079,8 +2079,9 @@ pub const FILE_HASH_BY_PATH: &str =
     "SELECT content_hash FROM files WHERE snapshot_id = ?1 AND path = ?2";
 
 /// Marks a snapshot as a state of a work (ADR 0315): it becomes a base snapshot of that work:
-/// work id, snapshot id.
-pub const WORK_STATE_MARK: &str = "UPDATE snapshots SET base_only = 1, work_id = ?1 WHERE id = ?2";
+/// work id, snapshot id, project id. Only a snapshot of the project that no work owns yet.
+pub const WORK_STATE_MARK: &str = "UPDATE snapshots SET base_only = 1, work_id = ?1 \
+    WHERE id = ?2 AND project_id = ?3 AND work_id IS NULL";
 /// Hides the states of one work beyond its newest ones: work id, number to keep.
 pub const WORK_STATES_EXPIRE: &str = "UPDATE snapshots SET expired = 1 \
     WHERE work_id = ?1 AND expired = 0 AND id NOT IN \

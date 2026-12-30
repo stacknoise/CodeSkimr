@@ -238,10 +238,17 @@ impl WorkStore for ProjectDb {
         self.write(|tx| {
             load_project(tx, project)?;
             find_work(tx, project, work)?;
-            tx.execute(
+            let changed = tx.execute(
                 sql::WORK_STATE_MARK,
-                params![column_int(work.get())?, column_int(snapshot.get())?],
+                params![
+                    column_int(work.get())?,
+                    column_int(snapshot.get())?,
+                    column_int(project.get())?
+                ],
             )?;
+            if changed == 0 {
+                return Err(StorageError::WorkRule(ErrorCode::SnapshotNotFound));
+            }
             Ok(())
         })
         .map_err(CodedError::from)
@@ -252,20 +259,31 @@ impl WorkStore for ProjectDb {
         project: ProjectId,
         work: WorkId,
         keep: u32,
-        ended_before: Timestamp,
     ) -> Result<u64, CodedError> {
         self.write(|tx| {
             load_project(tx, project)?;
             find_work(tx, project, work)?;
-            let beyond = tx.execute(
+            let hidden = tx.execute(
                 sql::WORK_STATES_EXPIRE,
                 params![column_int(work.get())?, keep],
             )?;
-            let ended = tx.execute(
+            u64::try_from(hidden).map_err(|_| StorageError::OutOfRange)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn expire_ended_work_states(
+        &self,
+        project: ProjectId,
+        ended_before: Timestamp,
+    ) -> Result<u64, CodedError> {
+        self.write(|tx| {
+            load_project(tx, project)?;
+            let hidden = tx.execute(
                 sql::WORK_STATES_EXPIRE_ENDED,
                 params![column_int(project.get())?, ended_before.0],
             )?;
-            u64::try_from(beyond + ended).map_err(|_| StorageError::OutOfRange)
+            u64::try_from(hidden).map_err(|_| StorageError::OutOfRange)
         })
         .map_err(CodedError::from)
     }

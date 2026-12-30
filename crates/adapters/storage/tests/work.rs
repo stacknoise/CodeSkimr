@@ -169,9 +169,7 @@ fn only_the_newest_states_of_a_work_are_kept() {
             .mark_work_state(PROJECT, SnapshotId::new(state), owner)
             .unwrap();
     }
-    let hidden = store
-        .expire_work_states(PROJECT, id, 2, Timestamp(0))
-        .unwrap();
+    let hidden = store.expire_work_states(PROJECT, id, 2).unwrap();
     assert_eq!(hidden, 1);
     assert_eq!(
         count(
@@ -201,14 +199,75 @@ fn the_states_of_an_ended_work_run_out_after_their_time() {
         .unwrap();
     assert_eq!(
         store
-            .expire_work_states(PROJECT, id, 5, Timestamp(4_000))
+            .expire_ended_work_states(PROJECT, Timestamp(4_000))
             .unwrap(),
         0
     );
     assert_eq!(
         store
-            .expire_work_states(PROJECT, id, 5, Timestamp(6_000))
+            .expire_ended_work_states(PROJECT, Timestamp(6_000))
             .unwrap(),
         2
     );
+}
+
+#[test]
+fn a_state_cannot_be_taken_from_another_work_and_must_exist() {
+    let db = TempDb::new();
+    let store = store_with(&db, &[10]);
+    let first = follow(&store, "claude/example-eight");
+    let second = follow(&store, "claude/example-nine");
+    store
+        .mark_work_state(PROJECT, SnapshotId::new(10), first)
+        .unwrap();
+    for (snapshot, work) in [(10, second), (99, first)] {
+        let error = store
+            .mark_work_state(PROJECT, SnapshotId::new(snapshot), work)
+            .unwrap_err();
+        assert_eq!(code_of(&error), "CMP-201");
+    }
+    assert_eq!(
+        count(&db, "SELECT COUNT(*) FROM snapshots WHERE work_id = 1"),
+        1
+    );
+}
+
+#[test]
+fn expired_work_states_are_swept_and_the_work_stays() {
+    let db = TempDb::new();
+    let store = store_with(&db, &[10, 20]);
+    let id = follow(&store, "claude/example-ten");
+    for state in [10, 20] {
+        store
+            .mark_work_state(PROJECT, SnapshotId::new(state), id)
+            .unwrap();
+    }
+    assert_eq!(store.expire_work_states(PROJECT, id, 1).unwrap(), 1);
+    store
+        .sweep_expired(PROJECT, &std::sync::atomic::AtomicBool::new(false))
+        .unwrap();
+    assert_eq!(
+        count(
+            &db,
+            "SELECT COUNT(*) FROM snapshots WHERE work_id IS NOT NULL"
+        ),
+        1
+    );
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM agent_work"), 1);
+}
+
+#[test]
+fn a_project_with_work_and_states_can_still_be_deleted_from_its_file() {
+    let db = TempDb::new();
+    let store = store_with(&db, &[10]);
+    let id = follow(&store, "claude/example-eleven");
+    store
+        .mark_work_state(PROJECT, SnapshotId::new(10), id)
+        .unwrap();
+    let conn = Connection::open(&db.0).unwrap();
+    conn.execute_batch("PRAGMA foreign_keys = ON; DELETE FROM projects;")
+        .unwrap();
+    drop(conn);
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM agent_work"), 0);
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM snapshots"), 0);
 }

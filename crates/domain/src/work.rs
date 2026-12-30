@@ -96,7 +96,7 @@ labeled_enum!(
 );
 
 /// A work of a project.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Work {
     /// Identity.
     pub id: WorkId,
@@ -118,4 +118,18 @@ pub struct Work {
     pub updated: Timestamp,
     /// When it ended (merged or dropped).
     pub ended: Option<Timestamp>,
+}
+
+/// The task text is untrusted text of an agent or a person: it never reaches a log through
+/// `Debug`.
+impl std::fmt::Debug for Work {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Work")
+            .field("id", &self.id)
+            .field("project", &self.project)
+            .field("kind", &self.kind)
+            .field("phase", &self.phase)
+            .field("has_task", &self.task.is_some())
+            .finish_non_exhaustive()
+    }
 }
