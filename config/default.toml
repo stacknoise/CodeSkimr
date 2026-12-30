@@ -383,7 +383,7 @@ scans_per_hour = 30
 # How many polls run at the same time on this machine (ADR 0315).
 machine_polls_parallel = 2
 # How many work states are scanned per hour on this machine, over all projects (ADR 0315).
-machine_scans_per_hour = 120
+machine_scans_per_hour = 60
 # How many states of one work are kept; at least 1 (ADR 0315).
 states_kept = 5
 # Days the states of a work are kept after it was merged or dropped (ADR 0315).

@@ -210,6 +210,8 @@ pub mod keys {
     pub const GRAPH_SUGGEST_MAX_LAYERS: &str = "graph.suggest_max_layers";
     /// `export.max_references`
     pub const EXPORT_MAX_REFERENCES: &str = "export.max_references";
+    /// `work.folder_roots`
+    pub const WORK_FOLDER_ROOTS: &str = "work.folder_roots";
     /// `work.poll_seconds`
     pub const WORK_POLL_SECONDS: &str = "work.poll_seconds";
     /// `work.max_refs`
@@ -534,7 +536,11 @@ pub const WORD_SEPARATOR: char = '_';
 /// Hyphen, which also separates the words of a key name.
 pub const HYPHEN: char = '-';
 
+/// Marks a drive letter in an absolute Windows path (`C:\`).
+pub const DRIVE_MARK: char = ':';
 /// Smallest `work.poll_seconds`: a remote is not asked more often (ADR 0315).
 pub const WORK_POLL_SECONDS_MIN: u32 = 15;
 /// Largest `work.fetch_depth` (ADR 0315).
 pub const WORK_FETCH_DEPTH_MAX: u32 = 200;
+/// The part of a path that goes one folder up.
+pub const PARENT_PART: &str = "..";

@@ -820,6 +820,36 @@ fn the_limits_of_the_work_area_are_checked() {
             Violation::MustBePositive,
         ),
         (
+            "[work]\nfolder_roots = [\"/\"]\n",
+            "work.folder_roots",
+            Violation::MustBeFolderRoot,
+        ),
+        (
+            "[work]\nfolder_roots = [\"\"]\n",
+            "work.folder_roots",
+            Violation::MustBeFolderRoot,
+        ),
+        (
+            "[work]\nfolder_roots = [\"relative/dir\"]\n",
+            "work.folder_roots",
+            Violation::MustBeFolderRoot,
+        ),
+        (
+            "[work]\nfolder_roots = [\"C:\\\\\"]\n",
+            "work.folder_roots",
+            Violation::MustBeFolderRoot,
+        ),
+        (
+            "[work]\nfolder_roots = [\"/srv/../etc\"]\n",
+            "work.folder_roots",
+            Violation::MustBeFolderRoot,
+        ),
+        (
+            "[work]\nfolder_roots = [\"/srv/a\\u0007b\"]\n",
+            "work.folder_roots",
+            Violation::MustBeFolderRoot,
+        ),
+        (
             "[work]\nmax_ref_list_bytes = 0\n",
             "work.max_ref_list_bytes",
             Violation::MustBePositive,
@@ -1407,4 +1437,13 @@ mod shared_namespace {
             Vec::new()
         );
     }
+}
+
+#[test]
+fn absolute_folders_are_accepted_as_roots_of_folder_sources() {
+    let config = Config::resolve(&[user(
+        "[work]\nfolder_roots = [\"/srv/agents\", \"D:\\\\work\\\\agents\"]\n",
+    )])
+    .expect("valid");
+    assert_eq!(config.work.folder_roots.len(), 2);
 }

@@ -187,7 +187,7 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 | `work.folder_roots` | Ordner, unter denen eine Ordnerquelle liegen darf. Leer heißt: keine Ordnerquelle. | Liste von Texten | leer | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `work.keep_days_after_merge` | Wie viele Tage die Stände einer Arbeit nach dem Merge oder Verwerfen behalten werden, mindestens 1. | ganze Zahl | `30` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `work.machine_polls_parallel` | Wie viele Abfragen auf diesem Rechner gleichzeitig laufen. | ganze Zahl | `2` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
-| `work.machine_scans_per_hour` | Wie viele Arbeitsstände auf diesem Rechner je Stunde über alle Projekte gescannt werden. | ganze Zahl | `120` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `work.machine_scans_per_hour` | Wie viele Arbeitsstände auf diesem Rechner je Stunde über alle Projekte gescannt werden. | ganze Zahl | `60` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `work.max_branches` | Wie vielen Branches je Projekt gleichzeitig gefolgt wird. | ganze Zahl | `10` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `work.max_ref_list_bytes` | Wie viele Bytes die Liste der Referenzen einer Abfrage haben darf. Mehr lässt die Abfrage scheitern. | ganze Zahl | `1048576` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `work.max_refs` | Wie viele Referenzen eine Gegenstelle in einer Abfrage nennen darf. Mehr lässt die Abfrage scheitern. | ganze Zahl | `2000` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |

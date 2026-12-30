@@ -334,7 +334,7 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 | `work.folder_roots` | Folders under which a folder source may lie. Empty means no folder source. | list of texts | empty | not in the project file; locked in the app: security relevant |
 | `work.keep_days_after_merge` | How many days the states of a piece of work are kept after it was merged or dropped, at least 1. | whole number | `30` | not in the project file; locked in the app: security relevant |
 | `work.machine_polls_parallel` | How many polls run at the same time on this machine. | whole number | `2` | not in the project file; locked in the app: security relevant |
-| `work.machine_scans_per_hour` | How many work states are scanned per hour on this machine, over all projects. | whole number | `120` | not in the project file; locked in the app: security relevant |
+| `work.machine_scans_per_hour` | How many work states are scanned per hour on this machine, over all projects. | whole number | `60` | not in the project file; locked in the app: security relevant |
 | `work.max_branches` | How many branches are followed per project at the same time. | whole number | `10` | not in the project file; locked in the app: security relevant |
 | `work.max_ref_list_bytes` | How many bytes the list of refs of one poll may have. More fails the poll. | whole number | `1048576` | not in the project file; locked in the app: security relevant |
 | `work.max_refs` | How many refs a remote may offer in one poll. More fails the poll. | whole number | `2000` | not in the project file; locked in the app: security relevant |
