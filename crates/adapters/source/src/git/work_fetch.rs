@@ -12,7 +12,7 @@ use codeskimr_domain::{BranchName, GitUrl, WorkId};
 use super::base_fetch::{BaseFetchLimits, Run};
 use super::work_refspec::work_refspec;
 use super::{GitCache, Login, folder_name};
-use crate::consts::GIT_DIR_NAME;
+use crate::consts::{GIT_DIR_NAME, WORK_FETCH_DEPTH_CAP};
 
 impl GitCache {
     /// Fetches the tip of the branch `name` of the remote of the clone of `branch` at `url` as a
@@ -32,10 +32,7 @@ impl GitCache {
     ) -> Result<(), CodedError> {
         let spec = work_refspec(work, name)
             .ok_or_else(|| CodedError::new(ErrorCode::WorkBranchNotOnRemote))?;
-        let clone = self.cache_root.join(folder_name(url, branch));
-        if !clone.join(GIT_DIR_NAME).is_dir() {
-            return Err(CodedError::new(ErrorCode::WorkBranchNotOnRemote));
-        }
+        let clone = self.existing_clone(url, branch)?;
         let _turn = super::CloneLock::take_turns(&clone, cancel)?;
         let run = Run {
             url,
@@ -43,7 +40,7 @@ impl GitCache {
             login,
             cancel,
             limits,
-            depth,
+            depth: depth.clamp(1, WORK_FETCH_DEPTH_CAP),
         };
         run.fetch(&clone, &spec).map_err(|error| {
             let coded = CodedError::from(error);
@@ -53,5 +50,22 @@ impl GitCache {
                 _ => coded,
             }
         })
+    }
+
+    /// The folder of the clone of `branch` at `url`.
+    ///
+    /// # Errors
+    /// `SRC-` (the fetch failed) if the project has no clone yet.
+    pub(super) fn existing_clone(
+        &self,
+        url: &GitUrl,
+        branch: &BranchName,
+    ) -> Result<std::path::PathBuf, CodedError> {
+        let clone = self.cache_root.join(folder_name(url, branch));
+        if clone.join(GIT_DIR_NAME).is_dir() {
+            Ok(clone)
+        } else {
+            Err(CodedError::new(ErrorCode::GitFetchFailed))
+        }
     }
 }
