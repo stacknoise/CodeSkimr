@@ -46,6 +46,13 @@ fn world() -> TestResult<World> {
 }
 
 impl World {
+    fn fetcher(&self) -> SourceFetcher<common::TestStore> {
+        SourceFetcher::new(
+            self.cache.clone(),
+            std::sync::Arc::new(common::TestStore::default()),
+        )
+    }
+
     fn fetch(&self, name: &str, limits: BaseFetchLimits) -> Result<(), ErrorCode> {
         self.cache
             .fetch_work_tip(
@@ -175,10 +182,7 @@ const LISTING: ListLimits = ListLimits {
 #[test]
 fn the_port_lists_and_fetches_through_the_source_of_the_project() -> TestResult {
     let world = world()?;
-    let fetcher = SourceFetcher::new(
-        world.cache.clone(),
-        std::sync::Arc::new(common::TestStore::default()),
-    );
+    let fetcher = world.fetcher();
     let source = ProjectSource::Git {
         url: world.url.clone(),
         branch: world.branch.clone(),
@@ -213,10 +217,7 @@ fn the_port_lists_and_fetches_through_the_source_of_the_project() -> TestResult 
 #[test]
 fn a_folder_project_has_no_remote() -> TestResult {
     let world = world()?;
-    let fetcher = SourceFetcher::new(
-        world.cache.clone(),
-        std::sync::Arc::new(common::TestStore::default()),
-    );
+    let fetcher = world.fetcher();
     let source = ProjectSource::Folder(common::folder(world.remote.path())?);
     let remote = GitWorkRemote::new(&fetcher, &source);
     let listed = remote.list_tips(

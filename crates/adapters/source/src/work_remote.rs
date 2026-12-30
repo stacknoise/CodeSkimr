@@ -5,7 +5,6 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     CredentialStore, FetchLimits, FetchTarget, ListLimits, RemoteTip, WorkRemote,
 };
-use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{BranchPattern, ProjectId, ProjectSource, WorkName};
 
 use crate::fetcher::SourceFetcher;
@@ -64,9 +63,4 @@ impl<S: CredentialStore + 'static> WorkRemote for GitWorkRemote<'_, S> {
         self.fetcher
             .fetch_work_tip(self.source, target, limits, cancel)
     }
-}
-
-/// The error of a project whose source is no Git source.
-pub(crate) const fn no_remote() -> CodedError {
-    CodedError::new(ErrorCode::WorkBranchNotOnRemote)
 }

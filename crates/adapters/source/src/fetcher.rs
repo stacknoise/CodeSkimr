@@ -16,7 +16,11 @@ use crate::consts::RELATIVE_PATH_SEPARATOR;
 use crate::folder::open_folder;
 use crate::git::{BaseFetchLimits, GitCache, Login, SparseSet, WorkListLimits, WorkTip};
 use crate::paths::sub_folder;
-use crate::work_remote::no_remote;
+
+/// The error of a project whose source is no Git source: it has no remote for works.
+const fn no_remote() -> CodedError {
+    CodedError::new(ErrorCode::WorkBranchNotOnRemote)
+}
 
 /// Opens folder sources and clones Git sources; credentials come from `S`.
 #[derive(Debug)]
