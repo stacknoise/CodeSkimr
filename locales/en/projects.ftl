@@ -456,6 +456,7 @@ projects-db-about-snapshots = One row per kept snapshot: time, mode and totals.
 projects-db-about-alert = Alerts of the project; they do not depend on the kept snapshots.
 projects-db-about-annotation = Notes that users wrote on symbols; they belong to the project, not to a scan.
 projects-db-about-annotation-baseline = The state of an annotated symbol when the note was made, to compare against later.
+projects-db-about-agent-work = The branches and folders that a person follows because an agent works in them: phase, fork point and task text; they belong to the project, and their states are base snapshots with a retention of their own.
 projects-db-about-review = Reviews of a change that a person makes: a name, the snapshots it covers and who made it; they belong to the project, not to a scan.
 projects-db-about-review-item = What a person did with each symbol or file of a review: open, checked or later, with the state they saw, to find out what changed again.
 projects-db-about-instruction = Instructions for agents and people about the project (ADR 0153): title, text, scope, who wrote it and whether a person approved it. They belong to the project, not to a scan.

@@ -1,0 +1,273 @@
+//! The pieces of work that an agent does and their states (ADR 0315).
+#![cfg(test)]
+
+#[cfg(test)]
+mod common;
+
+use codeskimr_application::ports::{SnapshotStore, WorkStore};
+use codeskimr_domain::{
+    ScanMode, SnapshotId, TaskSource, Timestamp, WorkId, WorkKind, WorkName, WorkPhase, WorkTask,
+};
+use codeskimr_storage::ProjectDb;
+use common::{PROJECT, TempDb, code_of, data, header, project};
+use rusqlite::Connection;
+
+const NOW: Timestamp = Timestamp(1_000);
+
+fn store_with(db: &TempDb, ids: &[u64]) -> ProjectDb {
+    let store = ProjectDb::open(&db.0, std::num::NonZeroU32::new(9).unwrap()).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    for id in ids {
+        store.persist(data(header(*id, ScanMode::Full))).unwrap();
+    }
+    store
+}
+
+fn name(text: &str) -> WorkName {
+    WorkName::new(text).unwrap()
+}
+
+fn follow(store: &ProjectDb, text: &str) -> WorkId {
+    store
+        .follow_work(PROJECT, WorkKind::Branch, &name(text), NOW)
+        .unwrap()
+        .id
+}
+
+fn count(db: &TempDb, sql: &str) -> i64 {
+    Connection::open(&db.0)
+        .unwrap()
+        .query_row(sql, [], |row| row.get(0))
+        .unwrap()
+}
+
+#[test]
+fn a_branch_is_followed_once_and_starts_in_the_phase_work() {
+    let db = TempDb::new();
+    let store = store_with(&db, &[]);
+    let first = follow(&store, "claude/example-one");
+    let again = follow(&store, "claude/example-one");
+    assert_eq!(first, again);
+    let work = store.work(PROJECT, first).unwrap();
+    assert_eq!(work.phase, WorkPhase::Work);
+    assert_eq!(work.kind, WorkKind::Branch);
+    assert_eq!(store.works(PROJECT).unwrap().len(), 1);
+    let folder = store
+        .follow_work(PROJECT, WorkKind::Folder, &name("claude/example-one"), NOW)
+        .unwrap();
+    assert_ne!(
+        folder.id, first,
+        "a folder of the same name is another work"
+    );
+}
+
+#[test]
+fn the_phase_the_fork_point_and_the_task_are_stored() {
+    let db = TempDb::new();
+    let store = store_with(&db, &[]);
+    let id = follow(&store, "claude/example-two");
+    store
+        .set_phase(PROJECT, id, WorkPhase::Done, Timestamp(2_000))
+        .unwrap();
+    let work = store.work(PROJECT, id).unwrap();
+    assert_eq!(
+        (work.phase, work.ended, work.updated),
+        (WorkPhase::Done, Some(Timestamp(2_000)), Timestamp(2_000))
+    );
+    store
+        .set_phase(PROJECT, id, WorkPhase::Review, Timestamp(3_000))
+        .unwrap();
+    assert_eq!(store.work(PROJECT, id).unwrap().ended, None);
+    let task = WorkTask::new("Do the example", 100).unwrap();
+    store
+        .set_task(PROJECT, id, Some((&task, TaskSource::File)), NOW)
+        .unwrap();
+    let stored = store.work(PROJECT, id).unwrap().task.unwrap();
+    assert_eq!(
+        (stored.0.as_str(), stored.1),
+        ("Do the example", TaskSource::File)
+    );
+    store.set_task(PROJECT, id, None, NOW).unwrap();
+    assert!(store.work(PROJECT, id).unwrap().task.is_none());
+}
+
+#[test]
+fn an_unknown_work_is_wrk_201() {
+    let db = TempDb::new();
+    let store = store_with(&db, &[]);
+    let missing = WorkId::new(99);
+    let error = store.work(PROJECT, missing).unwrap_err();
+    assert_eq!(code_of(&error), "WRK-201");
+    let error = store
+        .set_phase(PROJECT, missing, WorkPhase::Done, NOW)
+        .unwrap_err();
+    assert_eq!(code_of(&error), "WRK-201");
+}
+
+#[test]
+fn a_work_state_is_no_part_of_the_history_and_not_in_the_list_of_scans() {
+    let db = TempDb::new();
+    let store = store_with(&db, &[10, 20, 30]);
+    let id = follow(&store, "claude/example-three");
+    store
+        .mark_work_state(PROJECT, SnapshotId::new(30), id)
+        .unwrap();
+    let newest = store.latest_snapshot(PROJECT).unwrap().unwrap().id.get();
+    assert_eq!(newest, 20);
+    let listed: Vec<u64> = store
+        .scan_history(PROJECT)
+        .unwrap()
+        .iter()
+        .map(|row| row.snapshot.get())
+        .collect();
+    assert_eq!(listed, vec![20, 10]);
+}
+
+#[test]
+fn the_retention_of_base_scans_does_not_count_work_states() {
+    let db = TempDb::new();
+    let store = store_with(&db, &[10, 20, 30, 40, 50]);
+    let id = follow(&store, "claude/example-four");
+    for state in [10, 20] {
+        store
+            .mark_work_state(PROJECT, SnapshotId::new(state), id)
+            .unwrap();
+    }
+    Connection::open(&db.0)
+        .unwrap()
+        .execute(
+            "UPDATE snapshots SET base_only = 1 WHERE id IN (30, 40)",
+            [],
+        )
+        .unwrap();
+    store.expire_base_snapshots(PROJECT, 1).unwrap();
+    assert_eq!(
+        count(
+            &db,
+            "SELECT COUNT(*) FROM snapshots WHERE work_id IS NOT NULL AND expired = 1"
+        ),
+        0,
+        "the work states are not base scans of the retention"
+    );
+    assert_eq!(
+        count(
+            &db,
+            "SELECT COUNT(*) FROM snapshots WHERE id = 30 AND expired = 1"
+        ),
+        1
+    );
+}
+
+#[test]
+fn only_the_newest_states_of_a_work_are_kept() {
+    let db = TempDb::new();
+    let store = store_with(&db, &[10, 20, 30, 40]);
+    let id = follow(&store, "claude/example-five");
+    let other = follow(&store, "claude/example-six");
+    for (state, owner) in [(10, id), (20, id), (30, id), (40, other)] {
+        store
+            .mark_work_state(PROJECT, SnapshotId::new(state), owner)
+            .unwrap();
+    }
+    let hidden = store.expire_work_states(PROJECT, id, 2).unwrap();
+    assert_eq!(hidden, 1);
+    assert_eq!(
+        count(
+            &db,
+            "SELECT COUNT(*) FROM snapshots WHERE expired = 1 AND id = 10"
+        ),
+        1
+    );
+    assert_eq!(
+        count(&db, "SELECT COUNT(*) FROM snapshots WHERE expired = 1"),
+        1
+    );
+}
+
+#[test]
+fn the_states_of_an_ended_work_run_out_after_their_time() {
+    let db = TempDb::new();
+    let store = store_with(&db, &[10, 20]);
+    let id = follow(&store, "claude/example-seven");
+    for state in [10, 20] {
+        store
+            .mark_work_state(PROJECT, SnapshotId::new(state), id)
+            .unwrap();
+    }
+    store
+        .set_phase(PROJECT, id, WorkPhase::Done, Timestamp(5_000))
+        .unwrap();
+    assert_eq!(
+        store
+            .expire_ended_work_states(PROJECT, Timestamp(4_000))
+            .unwrap(),
+        0
+    );
+    assert_eq!(
+        store
+            .expire_ended_work_states(PROJECT, Timestamp(6_000))
+            .unwrap(),
+        2
+    );
+}
+
+#[test]
+fn a_state_cannot_be_taken_from_another_work_and_must_exist() {
+    let db = TempDb::new();
+    let store = store_with(&db, &[10]);
+    let first = follow(&store, "claude/example-eight");
+    let second = follow(&store, "claude/example-nine");
+    store
+        .mark_work_state(PROJECT, SnapshotId::new(10), first)
+        .unwrap();
+    for (snapshot, work) in [(10, second), (99, first)] {
+        let error = store
+            .mark_work_state(PROJECT, SnapshotId::new(snapshot), work)
+            .unwrap_err();
+        assert_eq!(code_of(&error), "CMP-201");
+    }
+    assert_eq!(
+        count(&db, "SELECT COUNT(*) FROM snapshots WHERE work_id = 1"),
+        1
+    );
+}
+
+#[test]
+fn expired_work_states_are_swept_and_the_work_stays() {
+    let db = TempDb::new();
+    let store = store_with(&db, &[10, 20]);
+    let id = follow(&store, "claude/example-ten");
+    for state in [10, 20] {
+        store
+            .mark_work_state(PROJECT, SnapshotId::new(state), id)
+            .unwrap();
+    }
+    assert_eq!(store.expire_work_states(PROJECT, id, 1).unwrap(), 1);
+    store
+        .sweep_expired(PROJECT, &std::sync::atomic::AtomicBool::new(false))
+        .unwrap();
+    assert_eq!(
+        count(
+            &db,
+            "SELECT COUNT(*) FROM snapshots WHERE work_id IS NOT NULL"
+        ),
+        1
+    );
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM agent_work"), 1);
+}
+
+#[test]
+fn a_project_with_work_and_states_can_still_be_deleted_from_its_file() {
+    let db = TempDb::new();
+    let store = store_with(&db, &[10]);
+    let id = follow(&store, "claude/example-eleven");
+    store
+        .mark_work_state(PROJECT, SnapshotId::new(10), id)
+        .unwrap();
+    let conn = Connection::open(&db.0).unwrap();
+    conn.execute_batch("PRAGMA foreign_keys = ON; DELETE FROM projects;")
+        .unwrap();
+    drop(conn);
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM agent_work"), 0);
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM snapshots"), 0);
+}

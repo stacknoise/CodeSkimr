@@ -383,6 +383,14 @@ Owner: `codeskimr_application, codeskimr_storage`
 | RVW-202 | `review_item_not_found` | error | no | 2.0.0 | The review has no item for this symbol or file (ADR 0291). |
 | RVW-301 | `review_name_taken` | error | no | 2.0.0 | Another review of the project already has this name. Review names are unique within a project (ADR 0291). Nothing is changed. |
 
+## WRK – Pieces of work that an agent does (ADR 0315)
+
+Owner: `codeskimr_application, codeskimr_storage`
+
+| Code | Name | Severity | Retryable | Since | Description |
+|---|---|---|---|---|---|
+| WRK-201 | `work_not_found` | error | no | 2.0.0 | No piece of work with this id exists in the project (ADR 0315). |
+
 ## TRC – Stack traces mapped to the code (ADR 0311)
 
 Owner: `codeskimr_application`

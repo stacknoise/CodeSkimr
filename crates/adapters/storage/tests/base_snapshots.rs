@@ -41,6 +41,10 @@ const BY_ID_QUERIES: &[&str] = &[
     "SCAN_HISTORY",
     "BASE_SNAPSHOTS_EXPIRE",
     "SNAPSHOT_BASE_MARK",
+    // The states of a work are asked for by the id of the work or of the snapshot (ADR 0315).
+    "WORK_STATE_MARK",
+    "WORK_STATES_EXPIRE",
+    "WORK_STATES_EXPIRE_ENDED",
     "SCAN_STEPS",
     // Only a snapshot of the history can be named a release (`SNAPSHOT_KEPT` filters).
     "RELEASE_NAME_TAKEN",

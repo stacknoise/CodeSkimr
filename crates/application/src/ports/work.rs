@@ -1,0 +1,108 @@
+//! Pieces of work that an agent does (ADR 0315; adapter: `codeskimr_storage`).
+
+use codeskimr_domain::{
+    CommitHash, ProjectId, SnapshotId, TaskSource, Timestamp, Work, WorkId, WorkKind, WorkName,
+    WorkPhase, WorkTask,
+};
+
+use crate::error::CodedError;
+
+/// What the store keeps of the works of a project and of their states.
+pub trait WorkStore: Send + Sync {
+    /// The work of this kind and name; a new one in the phase `Work` if the project has none yet.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, or a coded failure of the `STO` group.
+    fn follow_work(
+        &self,
+        project: ProjectId,
+        kind: WorkKind,
+        name: &WorkName,
+        now: Timestamp,
+    ) -> Result<Work, CodedError>;
+
+    /// The works of a project, the newest change first.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, or a coded failure of the `STO` group.
+    fn works(&self, project: ProjectId) -> Result<Vec<Work>, CodedError>;
+
+    /// One work of a project.
+    ///
+    /// # Errors
+    /// `WRK-201` if the project has no work with this id, or `PRJ-201`.
+    fn work(&self, project: ProjectId, id: WorkId) -> Result<Work, CodedError>;
+
+    /// Moves a work to another phase. A phase that ends the work sets its end time, a phase that
+    /// does not clears it.
+    ///
+    /// # Errors
+    /// `WRK-201` if the project has no work with this id, or `PRJ-201`.
+    fn set_phase(
+        &self,
+        project: ProjectId,
+        id: WorkId,
+        phase: WorkPhase,
+        now: Timestamp,
+    ) -> Result<(), CodedError>;
+
+    /// Sets the fork point of a work.
+    ///
+    /// # Errors
+    /// `WRK-201` if the project has no work with this id, or `PRJ-201`.
+    fn set_fork_commit(
+        &self,
+        project: ProjectId,
+        id: WorkId,
+        commit: &CommitHash,
+        now: Timestamp,
+    ) -> Result<(), CodedError>;
+
+    /// Sets the task of a work, or takes it away with `None`.
+    ///
+    /// # Errors
+    /// `WRK-201` if the project has no work with this id, or `PRJ-201`.
+    fn set_task(
+        &self,
+        project: ProjectId,
+        id: WorkId,
+        task: Option<(&WorkTask, TaskSource)>,
+        now: Timestamp,
+    ) -> Result<(), CodedError>;
+
+    /// Makes a snapshot that was just stored a state of a work: it becomes a base snapshot that
+    /// carries the id of the work, so the history of the project does not see it.
+    ///
+    /// # Errors
+    /// `WRK-201` if the project has no work with this id, `CMP-201` if the snapshot is not one of
+    /// this project or already belongs to a work, or a coded failure of the `STO` group.
+    fn mark_work_state(
+        &self,
+        project: ProjectId,
+        snapshot: SnapshotId,
+        work: WorkId,
+    ) -> Result<(), CodedError>;
+
+    /// Hides the states of one work beyond its newest `keep`. The sweep of the snapshots deletes
+    /// them afterwards. Returns how many states were hidden.
+    ///
+    /// # Errors
+    /// `WRK-201` if the project has no work with this id, or a coded failure of the `STO` group.
+    fn expire_work_states(
+        &self,
+        project: ProjectId,
+        work: WorkId,
+        keep: u32,
+    ) -> Result<u64, CodedError>;
+
+    /// Hides the states of all works of the project that ended before `ended_before`. The sweep of
+    /// the snapshots deletes them afterwards. Returns how many states were hidden.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn expire_ended_work_states(
+        &self,
+        project: ProjectId,
+        ended_before: Timestamp,
+    ) -> Result<u64, CodedError>;
+}

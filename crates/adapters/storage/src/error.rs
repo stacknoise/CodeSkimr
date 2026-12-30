@@ -63,6 +63,8 @@ pub(crate) enum StorageError {
     ReleaseRule(ErrorCode),
     /// A rule of the reviews refused the request (ADR 0291); the code says which.
     ReviewRule(ErrorCode),
+    /// A rule of the pieces of work refused the request (ADR 0315); the code says which.
+    WorkRule(ErrorCode),
 }
 
 impl StorageError {
@@ -115,7 +117,8 @@ impl Coded for StorageError {
             Self::GroupRule(code)
             | Self::EditorRule(code)
             | Self::ReleaseRule(code)
-            | Self::ReviewRule(code) => *code,
+            | Self::ReviewRule(code)
+            | Self::WorkRule(code) => *code,
         }
     }
 
@@ -159,7 +162,8 @@ impl Error for StorageError {
             | Self::GroupRule(_)
             | Self::EditorRule(_)
             | Self::ReleaseRule(_)
-            | Self::ReviewRule(_) => None,
+            | Self::ReviewRule(_)
+            | Self::WorkRule(_) => None,
         }
     }
 }
