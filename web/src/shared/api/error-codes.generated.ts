@@ -201,6 +201,8 @@ export type ErrorCode =
   | "RVW-202"
   | "RVW-301"
   | "WRK-201"
+  | "WRK-301"
+  | "WRK-302"
   | "XPL-302"
   | "XPL-101"
   | "XPL-504"
@@ -428,6 +430,8 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "RVW-202": { id: "RVW-202", name: "review_item_not_found", group: "RVW", class: "not_found", severity: "error", retryable: false, description: "The review has no item for this symbol or file (ADR 0291).", since: "2.0.0", deprecated: false, messageKey: "error-RVW-202" },
   "RVW-301": { id: "RVW-301", name: "review_name_taken", group: "RVW", class: "conflict", severity: "error", retryable: false, description: "Another review of the project already has this name. Review names are unique within a project (ADR 0291). Nothing is changed.", since: "2.0.0", deprecated: false, messageKey: "error-RVW-301" },
   "WRK-201": { id: "WRK-201", name: "work_not_found", group: "WRK", class: "not_found", severity: "error", retryable: false, description: "No piece of work with this id exists in the project (ADR 0315).", since: "2.0.0", deprecated: false, messageKey: "error-WRK-201" },
+  "WRK-301": { id: "WRK-301", name: "work_fetch_over_limit", group: "WRK", class: "conflict", severity: "error", retryable: false, description: "The fetch of the tip of a followed branch ran into a limit (seconds, bytes or number of refs) and was stopped. Nothing of it is kept (ADR 0315).", since: "2.0.0", deprecated: false, messageKey: "error-WRK-301" },
+  "WRK-302": { id: "WRK-302", name: "work_branch_not_on_remote", group: "WRK", class: "conflict", severity: "error", retryable: false, description: "The remote has no branch of this name any more, or the name cannot be fetched (ADR 0315).", since: "2.0.0", deprecated: false, messageKey: "error-WRK-302" },
   "XPL-302": { id: "XPL-302", name: "agent_explanation_stale", group: "XPL", class: "conflict", severity: "error", retryable: false, description: "The text of an agent was written for another state of the symbol than the one of the newest scan (its content hash differs), so it is not stored. Scan again, read the list again and write for the new state (ADR 0292).", since: "2.0.0", deprecated: false, messageKey: "error-XPL-302" },
   "XPL-101": { id: "XPL-101", name: "agent_explanation_text_not_allowed", group: "XPL", class: "invalid_input", severity: "error", retryable: false, description: "The text, the change note or the revision of an agent is empty, longer than allowed, or holds a control or invisible character, or a write call carries more entries than allowed (ADR 0292).", since: "2.0.0", deprecated: false, messageKey: "error-XPL-101" },
   "XPL-504": { id: "XPL-504", name: "too_many_agent_explanations", group: "XPL", class: "limit", severity: "error", retryable: false, description: "The project holds the most explanations of agents that it may keep; a new one is not stored (ADR 0292).", since: "2.0.0", deprecated: false, messageKey: "error-XPL-504" },

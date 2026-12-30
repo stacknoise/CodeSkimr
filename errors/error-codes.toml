@@ -1713,6 +1713,22 @@ description = "No piece of work with this id exists in the project (ADR 0315)."
 since = "2.0.0"
 
 [[codes]]
+id = "WRK-301"
+name = "work_fetch_over_limit"
+severity = "error"
+retryable = false
+description = "The fetch of the tip of a followed branch ran into a limit (seconds, bytes or number of refs) and was stopped. Nothing of it is kept (ADR 0315)."
+since = "2.0.0"
+
+[[codes]]
+id = "WRK-302"
+name = "work_branch_not_on_remote"
+severity = "error"
+retryable = false
+description = "The remote has no branch of this name any more, or the name cannot be fetched (ADR 0315)."
+since = "2.0.0"
+
+[[codes]]
 id = "XPL-302"
 name = "agent_explanation_stale"
 severity = "error"

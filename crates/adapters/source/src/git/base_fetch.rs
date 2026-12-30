@@ -102,6 +102,7 @@ impl GitCache {
             login,
             cancel,
             limits,
+            depth: SHALLOW_CLONE_DEPTH,
         };
         run.fetch(&clone, &spec)?;
         let target = spec
@@ -113,12 +114,14 @@ impl GitCache {
 }
 
 /// One fetch of a base.
-struct Run<'a> {
-    url: &'a GitUrl,
-    branch: &'a BranchName,
-    login: Option<&'a Login>,
-    cancel: &'a CancelToken,
-    limits: BaseFetchLimits,
+pub(super) struct Run<'a> {
+    pub(super) url: &'a GitUrl,
+    pub(super) branch: &'a BranchName,
+    pub(super) login: Option<&'a Login>,
+    pub(super) cancel: &'a CancelToken,
+    pub(super) limits: BaseFetchLimits,
+    /// How many commits deep the shallow fetch goes.
+    pub(super) depth: u32,
 }
 
 /// Why the watcher stopped the transfer.
@@ -129,7 +132,7 @@ struct Verdict {
 }
 
 impl Run<'_> {
-    fn fetch(&self, clone: &Path, spec: &str) -> Result<(), SourceError> {
+    pub(super) fn fetch(&self, clone: &Path, spec: &str) -> Result<(), SourceError> {
         let packs = clone
             .join(GIT_DIR_NAME)
             .join(OBJECTS_DIR_NAME)
@@ -207,7 +210,7 @@ impl Run<'_> {
         let mut connection = remote.connect(Direction::Fetch).map_err(sort)?;
         let origin = self.url.origin().to_owned();
         connection.set_credentials(responder(self.login.cloned(), refusal.clone(), origin));
-        let depth = NonZeroU32::new(SHALLOW_CLONE_DEPTH).unwrap_or(NonZeroU32::MIN);
+        let depth = NonZeroU32::new(self.depth).unwrap_or(NonZeroU32::MIN);
         connection
             .prepare_fetch(Discard, gix::remote::ref_map::Options::default())
             .map_err(sort)?
