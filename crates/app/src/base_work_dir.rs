@@ -204,8 +204,12 @@ fn sweep_one(tree: &Path) {
 pub(crate) fn open_lock(path: &Path) -> std::io::Result<File> {
     let mut options = File::options();
     options.read(true).write(true).create(true).truncate(false);
+    // A link under the name is not followed: the open fails (the same rule as for the cleanup).
     #[cfg(unix)]
-    std::os::unix::fs::OpenOptionsExt::mode(&mut options, BASE_LOCK_MODE);
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(BASE_LOCK_MODE).custom_flags(libc::O_NOFOLLOW);
+    }
     options.open(path)
 }
 
@@ -379,5 +383,8 @@ pub(crate) mod tests {
         fs::write(&plain, "").unwrap();
         remove_idle_lock(&plain);
         assert!(!plain.exists());
+        // The lock file that a claim or a sweep makes is not opened through a link either.
+        assert!(open_lock(&link).is_err());
+        assert!(open_lock(&root.path().join("new.lock")).is_ok());
     }
 }
