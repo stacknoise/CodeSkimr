@@ -47,6 +47,7 @@ mod stale;
 mod testing_git;
 mod text;
 mod watcher;
+mod work_remote;
 
 pub use base_resolve::resolve_base_commit;
 pub use base_work::{BaseLimits, BaseTarget, BaseWritten, write_base_tree};
@@ -71,3 +72,4 @@ pub use redact::redact_credentials;
 pub use requirement::ProjectRequirements;
 pub use text::FolderText;
 pub use watcher::{WatchBatch, WatchConfig, WatchHandle, publish_changes, watch};
+pub use work_remote::GitWorkRemote;
