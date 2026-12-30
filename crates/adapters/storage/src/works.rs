@@ -67,16 +67,21 @@ fn work_of(row: WorkRow) -> StorageResult<Work> {
     })
 }
 
-fn find_work(conn: &Connection, project: ProjectId, id: WorkId) -> StorageResult<Work> {
-    let row = conn
-        .query_row(
-            sql::WORK_BY_ID,
-            params![column_int(project.get())?, column_int(id.get())?],
-            work_row,
-        )
+/// The work that one statement finds, if any.
+fn work_by(
+    conn: &Connection,
+    statement: &str,
+    values: &[&dyn rusqlite::ToSql],
+) -> StorageResult<Option<Work>> {
+    conn.query_row(statement, values, work_row)
         .optional()?
-        .ok_or(StorageError::WorkRule(ErrorCode::WorkNotFound))?;
-    work_of(row)
+        .map(work_of)
+        .transpose()
+}
+
+fn find_work(conn: &Connection, project: ProjectId, id: WorkId) -> StorageResult<Work> {
+    let values: &[&dyn rusqlite::ToSql] = &[&column_int(project.get())?, &column_int(id.get())?];
+    work_by(conn, sql::WORK_BY_ID, values)?.ok_or(StorageError::WorkRule(ErrorCode::WorkNotFound))
 }
 
 fn follow(
@@ -87,15 +92,9 @@ fn follow(
     now: Timestamp,
 ) -> StorageResult<Work> {
     let project_id = column_int(project.get())?;
-    let found = conn
-        .query_row(
-            sql::WORK_BY_NAME,
-            params![project_id, kind.label(), name.as_str()],
-            work_row,
-        )
-        .optional()?;
-    if let Some(row) = found {
-        return work_of(row);
+    let values: &[&dyn rusqlite::ToSql] = &[&project_id, &kind.label(), &name.as_str()];
+    if let Some(work) = work_by(conn, sql::WORK_BY_NAME, values)? {
+        return Ok(work);
     }
     conn.execute(
         sql::WORK_INSERT,
@@ -139,10 +138,12 @@ impl WorkStore for ProjectDb {
         self.read(|conn| {
             load_project(conn, project)?;
             let mut statement = conn.prepare_cached(sql::WORKS)?;
-            let rows = statement
-                .query_map(params![column_int(project.get())?], work_row)?
-                .collect::<Result<Vec<_>, _>>()?;
-            rows.into_iter().map(work_of).collect()
+            let mut rows = statement.query(params![column_int(project.get())?])?;
+            let mut found = Vec::new();
+            while let Some(row) = rows.next()? {
+                found.push(work_of(work_row(row)?)?);
+            }
+            Ok(found)
         })
         .map_err(CodedError::from)
     }
