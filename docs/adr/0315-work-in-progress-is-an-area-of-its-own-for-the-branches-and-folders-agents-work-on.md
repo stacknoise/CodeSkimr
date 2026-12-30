@@ -1,6 +1,6 @@
 # 0315 – "Work in progress" is an area of its own for the branches and folders agents work on
 
-Status: proposed (the product owner asked on 2026-12-30 to separate "Change", which looks back between snapshots and releases, from an area that shows what an agent is working on now, chose the name "Work in progress" ("Laufende Arbeit") and the icon "pulse", and asked for the build to start; the ADR waits for his decision card). Label `blueprint-change`, `security-sensitive`. Follows up ADR 0291 (a review guides a person through a change), ADR 0305 (base scans) and ADR 0295 (MCP tool switches).
+Status: accepted (the product owner asked on 2026-12-30 to separate "Change", which looks back between snapshots and releases, from an area that shows what an agent is working on now, chose the name "Work in progress" ("Laufende Arbeit") and the icon "pulse", and asked for the build to start, and accepted the ADR on a decision card on 2026-12-30). Label `blueprint-change`, `security-sensitive`. Follows up ADR 0291 (a review guides a person through a change), ADR 0305 (base scans) and ADR 0295 (MCP tool switches).
 
 The concept and the mocks 171 to 178 (dark theme) are kept in the project files of the product owner, not in this repository. In short: a list of the pieces of work (one row per branch or folder with phase and review state), a page per work with the tabs Task, Changes, Review and History, and settings for the followed sources.
 
