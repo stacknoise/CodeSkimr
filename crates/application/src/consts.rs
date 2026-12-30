@@ -999,3 +999,8 @@ pub const DECISION_REJECTED: &str = "rejected";
 /// properties are the usual way to hold a base (`State Current { get; set; }`). The properties of
 /// Java records are the parameters of the record and made a binary tree node a decorator.
 pub const KEPT_PROPERTY_LANGUAGES: [&str; 1] = ["csharp"];
+
+/// The longest wait between two polls of a source of work after failures, in seconds (ADR 0315).
+pub const WORK_POLL_BACKOFF_MAX_SECONDS: u64 = 3600;
+/// Each failure doubles the wait between two polls.
+pub const WORK_POLL_BACKOFF_FACTOR: u32 = 2;
