@@ -311,12 +311,22 @@ fn ended_works_take_no_place_and_followed_ones_come_first() -> TestResult {
     Ok(())
 }
 
+type Fixture = (FakeRemote, FakeStore, WorkConfig, WorkSource);
+
+fn one_branch_fixture() -> Result<Fixture, Box<dyn std::error::Error>> {
+    let config = config(true)?;
+    let source = WorkSource::new(&config);
+    Ok((
+        FakeRemote::serving(&[("agent/a", "1")]),
+        FakeStore::default(),
+        config,
+        source,
+    ))
+}
+
 #[test]
 fn a_cancelled_poll_does_not_count_as_a_success() -> TestResult {
-    let remote = FakeRemote::serving(&[("agent/a", "1")]);
-    let store = FakeStore::default();
-    let config = config(true)?;
-    let mut source = WorkSource::new(&config);
+    let (remote, store, config, mut source) = one_branch_fixture()?;
     let cancel = CancelToken::new();
     cancel.cancel();
     let ports = PollPorts {
@@ -325,5 +335,17 @@ fn a_cancelled_poll_does_not_count_as_a_success() -> TestResult {
     };
     let report = source.poll(ports, (&config, &pattern()?), (PROJECT, NOW, &cancel))?;
     assert_eq!(report.map(|report| report.cancelled), Some(true));
+    Ok(())
+}
+
+#[test]
+fn an_ended_work_is_not_fetched_again() -> TestResult {
+    let (remote, store, config, mut source) = one_branch_fixture()?;
+    let name = WorkName::new("agent/a")?;
+    store.follow_work(PROJECT, WorkKind::Branch, &name, NOW)?;
+    store.works.lock().map_err(|_| "lock")?[0].phase = WorkPhase::Done;
+    let report = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
+    assert_eq!((report.followed, report.fetched), (0, 0));
+    assert_eq!(remote.fetches.load(Ordering::SeqCst), 0);
     Ok(())
 }

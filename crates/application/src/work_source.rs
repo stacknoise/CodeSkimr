@@ -1,11 +1,11 @@
 //! One poll of a source of work (ADR 0315): list the branches of the remote that match the
 //! pattern, follow the new ones and fetch the tips that moved.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 use codeskimr_codes::{Coded, ErrorCode};
-use codeskimr_domain::{BranchPattern, ProjectId, Timestamp, WorkId, WorkKind};
+use codeskimr_domain::{BranchPattern, ProjectId, Timestamp, WorkId, WorkKind, WorkName};
 
 use crate::cancel::CancelToken;
 use crate::config::Work as WorkConfig;
@@ -40,6 +40,7 @@ pub struct PollPorts<'a> {
 pub struct WorkSource {
     plan: PollPlan,
     seen: HashMap<WorkId, String>,
+    refused: HashMap<WorkId, String>,
 }
 
 impl WorkSource {
@@ -49,6 +50,7 @@ impl WorkSource {
         Self {
             plan: PollPlan::new(config.poll_seconds),
             seen: HashMap::new(),
+            refused: HashMap::new(),
         }
     }
 
@@ -108,15 +110,14 @@ impl WorkSource {
             .remote
             .list_tips(project, pattern, list_limits(config), cancel)?;
         let known = ports.store.works(project)?;
-        tips.retain(|tip| {
-            !known
-                .iter()
-                .any(|work| work.name == tip.name && work.phase.is_ended())
-        });
-        tips.sort_by(|left, right| {
-            let is_new = |tip: &RemoteTip| !known.iter().any(|work| work.name == tip.name);
-            (is_new(left), &left.name).cmp(&(is_new(right), &right.name))
-        });
+        let ended: HashSet<&WorkName> = known
+            .iter()
+            .filter(|work| work.phase.is_ended())
+            .map(|work| &work.name)
+            .collect();
+        let followed: HashSet<&WorkName> = known.iter().map(|work| &work.name).collect();
+        tips.retain(|tip| !ended.contains(&tip.name));
+        tips.sort_by_key(|tip| (!followed.contains(&tip.name), tip.name.clone()));
         let mut report = PollReport::default();
         for tip in tips.iter().take(config.max_branches as usize) {
             if cancel.is_cancelled() {
@@ -147,16 +148,25 @@ impl WorkSource {
         let work = ports
             .store
             .follow_work(project, WorkKind::Branch, &tip.name, now)?;
-        if work.phase.is_ended() || self.seen.get(&work.id) == Some(&tip.commit) {
+        let unchanged = self.seen.get(&work.id) == Some(&tip.commit);
+        let refused = self.refused.get(&work.id) == Some(&tip.commit);
+        if work.phase.is_ended() || unchanged || refused {
             return Ok(false);
         }
         let target = FetchTarget {
             work: work.id,
             name: &tip.name,
         };
-        ports
+        if let Err(failure) = ports
             .remote
-            .fetch_tip(project, target, fetch_limits(config), cancel)?;
+            .fetch_tip(project, target, fetch_limits(config), cancel)
+        {
+            if fails_alone(failure.code()) {
+                self.refused.insert(work.id, tip.commit.clone());
+            }
+            return Err(failure);
+        }
+        self.refused.remove(&work.id);
         self.seen.insert(work.id, tip.commit.clone());
         Ok(true)
     }
