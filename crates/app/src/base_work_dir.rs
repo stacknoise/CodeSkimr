@@ -170,7 +170,11 @@ fn is_old_and_empty(entry: &fs::DirEntry) -> bool {
 /// Removes the lock file at `path` if nobody holds it.
 #[cfg(unix)]
 fn remove_idle_lock(path: &Path) {
-    let Ok(lock) = File::options().read(true).write(true).open(path) else {
+    // A link under the name is not opened (and not locked): the open fails and the link stays.
+    let mut options = File::options();
+    options.read(true).write(true);
+    std::os::unix::fs::OpenOptionsExt::custom_flags(&mut options, libc::O_NOFOLLOW);
+    let Ok(lock) = options.open(path) else {
         return;
     };
     if fs4::FileExt::try_lock(&lock).is_err() {
@@ -200,8 +204,12 @@ fn sweep_one(tree: &Path) {
 pub(crate) fn open_lock(path: &Path) -> std::io::Result<File> {
     let mut options = File::options();
     options.read(true).write(true).create(true).truncate(false);
+    // A link under the name is not followed: the open fails (the same rule as for the cleanup).
     #[cfg(unix)]
-    std::os::unix::fs::OpenOptionsExt::mode(&mut options, BASE_LOCK_MODE);
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(BASE_LOCK_MODE).custom_flags(libc::O_NOFOLLOW);
+    }
     options.open(path)
 }
 
@@ -357,5 +365,26 @@ pub(crate) mod tests {
         fs::create_dir_all(orphan.join("deep")).unwrap();
         sweep_leftovers(&locations);
         assert!(!orphan.exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_under_the_name_of_a_lock_file_is_neither_opened_nor_removed() {
+        let (root, _locations) = world();
+        let real = root.path().join("real");
+        fs::write(&real, "").unwrap();
+        let link = root.path().join("old.lock");
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+        remove_idle_lock(&link);
+        assert!(fs::symlink_metadata(&link).is_ok(), "the link stays");
+        assert!(real.exists());
+        // A plain lock file that nobody holds is still removed.
+        let plain = root.path().join("plain.lock");
+        fs::write(&plain, "").unwrap();
+        remove_idle_lock(&plain);
+        assert!(!plain.exists());
+        // The lock file that a claim or a sweep makes is not opened through a link either.
+        assert!(open_lock(&link).is_err());
+        assert!(open_lock(&root.path().join("new.lock")).is_ok());
     }
 }
