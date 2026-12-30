@@ -223,7 +223,7 @@ impl Run<'_> {
     /// The failure of the transfer as the code a person can act on: a refused login by the reason
     /// the secret store gave, otherwise as every fetch sorts it (rejected credential, login
     /// needed, other failure).
-    fn sort<E>(&self, refusal: &LoginRefusal, error: E) -> SourceError
+    pub(super) fn sort<E>(&self, refusal: &LoginRefusal, error: E) -> SourceError
     where
         gix::Error: From<E>,
     {

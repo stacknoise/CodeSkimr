@@ -44,11 +44,13 @@ mod probe;
 mod sparse;
 mod update;
 mod work_fetch;
+mod work_list;
 mod work_refspec;
 
 pub use base_fetch::BaseFetchLimits;
 pub use probe::{GitProbe, ProbeBrowser};
 pub use sparse::SparseSet;
+pub use work_list::{WorkListLimits, WorkTip};
 
 /// Lends the credential of a login to a closure, once per call. It reads from the secret store
 /// every time and nothing is kept between calls.

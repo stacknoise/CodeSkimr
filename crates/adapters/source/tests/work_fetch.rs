@@ -5,8 +5,8 @@ mod common;
 
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_codes::{Coded, ErrorCode};
-use codeskimr_domain::{BranchName, GitUrl, WorkId};
-use codeskimr_source::{BaseFetchLimits, GitCache};
+use codeskimr_domain::{BranchName, BranchPattern, GitUrl, WorkId};
+use codeskimr_source::{BaseFetchLimits, GitCache, WorkListLimits};
 use common::{TestResult, cloned_main, git, git_output, origin_with, write};
 
 const WIDE: BaseFetchLimits = BaseFetchLimits {
@@ -17,7 +17,7 @@ const DEPTH: u32 = 5;
 const WORK: WorkId = WorkId::new(7);
 
 struct World {
-    _remote: tempfile::TempDir,
+    remote: tempfile::TempDir,
     cache: GitCache,
     _cache_dir: tempfile::TempDir,
     url: GitUrl,
@@ -34,7 +34,7 @@ fn world() -> TestResult<World> {
     git(remote.path(), &["checkout", "-q", "main"])?;
     let (cache, cache_dir, branch) = cloned_main(&url)?;
     Ok(World {
-        _remote: remote,
+        remote,
         cache,
         _cache_dir: cache_dir,
         url,
@@ -103,5 +103,62 @@ fn a_limit_is_wrk_301_and_nothing_is_kept() -> TestResult {
     );
     let refs = git_output(&world.clone_dir(), &["for-each-ref", "--format=%(refname)"])?;
     assert!(!refs.contains("codeskimr/work"), "{refs}");
+    Ok(())
+}
+
+impl World {
+    fn list(
+        &self,
+        text: &str,
+        limits: WorkListLimits,
+    ) -> TestResult<Result<Vec<(String, String)>, ErrorCode>> {
+        let pattern = BranchPattern::new(text)?;
+        Ok(self
+            .cache
+            .list_work_tips(
+                (&self.url, &self.branch),
+                &pattern,
+                (None, &CancelToken::new()),
+                limits,
+            )
+            .map(|tips| tips.into_iter().map(|t| (t.name, t.commit)).collect())
+            .map_err(|error| error.code()))
+    }
+}
+
+const LIST: WorkListLimits = WorkListLimits {
+    max_refs: 100,
+    max_bytes: 1 << 20,
+    seconds: 60,
+};
+
+#[test]
+fn only_branches_that_match_the_pattern_are_listed_and_nothing_is_written() -> TestResult {
+    let world = world()?;
+    git(world.remote.path(), &["branch", "claude/second"])?;
+    git(world.remote.path(), &["branch", "other"])?;
+    let before = git_output(&world.clone_dir(), &["for-each-ref"])?;
+    let tips = world.list("claude/*", LIST)?.unwrap();
+    let names: Vec<_> = tips.iter().map(|(name, _)| name.as_str()).collect();
+    assert_eq!(names, ["claude/example", "claude/second"]);
+    let expected = git_output(world.remote.path(), &["rev-parse", "claude/example"])?;
+    assert_eq!(tips[0].1, expected);
+    assert_eq!(git_output(&world.clone_dir(), &["for-each-ref"])?, before);
+    Ok(())
+}
+
+#[test]
+fn more_branches_or_bytes_than_the_limits_allow_fail_the_listing() -> TestResult {
+    let world = world()?;
+    let few = WorkListLimits {
+        max_refs: 1,
+        ..LIST
+    };
+    assert_eq!(world.list("*", few)?, Err(ErrorCode::WorkFetchOverLimit));
+    let small = WorkListLimits {
+        max_bytes: 10,
+        ..LIST
+    };
+    assert_eq!(world.list("*", small)?, Err(ErrorCode::WorkFetchOverLimit));
     Ok(())
 }

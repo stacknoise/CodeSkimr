@@ -525,3 +525,8 @@ pub const WORK_FETCH_TARGET: &str = "refs/codeskimr/work/";
 pub const WORK_TARGET_SEPARATOR: &str = "/";
 /// A name of a followed branch must not start with this character, so no tool reads it as an option.
 pub const WORK_NAME_NO_START: char = '-';
+/// The pattern of the listing of the branches of a remote (ADR 0315): it only selects what the
+/// remote advertises, nothing is fetched and the target is never written.
+pub const WORK_LIST_REFSPEC: &str = "+refs/heads/*:refs/codeskimr/work/list/*";
+/// The deepest shallow fetch of a followed branch that the adapter allows, whatever the setting says.
+pub const WORK_FETCH_DEPTH_CAP: u32 = 200;
