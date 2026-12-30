@@ -200,7 +200,8 @@ impl GitCache {
 
     /// Deletes the clone of `branch` of `url` below the cache folder, if there is one. Only the
     /// folder this cache named for the pair is touched, never a path that came from the caller;
-    /// a link in its place is removed, not followed.
+    /// a link in its place is removed, not followed. The empty lock file next to the clone stays
+    /// (see `file_lock`): removing it could let two fetches lock two different files.
     ///
     /// # Errors
     /// The failure of the file system, except that a clone that is not there is no failure.

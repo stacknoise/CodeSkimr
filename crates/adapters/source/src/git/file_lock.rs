@@ -21,7 +21,10 @@ pub(super) fn lock_file_of(target: &Path) -> PathBuf {
 
 /// Waits for the exclusive lock of the file of `target`; a cancel ends the wait. The lock is
 /// held as long as the returned file is open, and the system lets go of it if the process ends.
-/// The file itself stays, since removing it would let two holders lock two different files.
+/// The file itself stays, since removing it would let two holders lock two different files; it is
+/// empty, and it also stays when the clone is removed. Like every file of the cache folder it is
+/// made by the program in a folder that only the user writes, so a link under its name is not
+/// a case that this has to guard against.
 pub(super) fn take_file(target: &Path, cancel: &CancelToken) -> Result<File, SourceError> {
     let file = OpenOptions::new()
         .create(true)
