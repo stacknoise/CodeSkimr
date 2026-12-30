@@ -7,9 +7,10 @@
 
 use crate::ModelError;
 use crate::consts::{
-    MAX_WORK_NAME_CHARS, TASK_SOURCE_AGENT, TASK_SOURCE_FILE, TASK_SOURCE_PERSON, WORK_KIND_BRANCH,
-    WORK_KIND_FOLDER, WORK_PHASE_DONE, WORK_PHASE_DROPPED, WORK_PHASE_PLAN, WORK_PHASE_REVIEW,
-    WORK_PHASE_WORK,
+    MAX_WORK_NAME_CHARS, TASK_SOURCE_AGENT, TASK_SOURCE_FILE, TASK_SOURCE_PERSON,
+    WORK_DEBUG_HAS_TASK, WORK_DEBUG_ID, WORK_DEBUG_KIND, WORK_DEBUG_NAME, WORK_DEBUG_PHASE,
+    WORK_DEBUG_PROJECT, WORK_KIND_BRANCH, WORK_KIND_FOLDER, WORK_PHASE_DONE, WORK_PHASE_DROPPED,
+    WORK_PHASE_PLAN, WORK_PHASE_REVIEW, WORK_PHASE_WORK,
 };
 use crate::project::ProjectId;
 use crate::release::one_line;
@@ -124,12 +125,12 @@ pub struct Work {
 /// `Debug`.
 impl std::fmt::Debug for Work {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Work")
-            .field("id", &self.id)
-            .field("project", &self.project)
-            .field("kind", &self.kind)
-            .field("phase", &self.phase)
-            .field("has_task", &self.task.is_some())
+        f.debug_struct(WORK_DEBUG_NAME)
+            .field(WORK_DEBUG_ID, &self.id)
+            .field(WORK_DEBUG_PROJECT, &self.project)
+            .field(WORK_DEBUG_KIND, &self.kind)
+            .field(WORK_DEBUG_PHASE, &self.phase)
+            .field(WORK_DEBUG_HAS_TASK, &self.task.is_some())
             .finish_non_exhaustive()
     }
 }

@@ -975,3 +975,16 @@ pub const TASK_SOURCE_FILE: &str = "file";
 pub const TASK_SOURCE_PERSON: &str = "person";
 /// The task text of a work was written by an agent.
 pub const TASK_SOURCE_AGENT: &str = "agent";
+
+/// The type name in the `Debug` output of a work, which leaves the task text out.
+pub const WORK_DEBUG_NAME: &str = "Work";
+/// The field `id` in the `Debug` output of a work.
+pub const WORK_DEBUG_ID: &str = "id";
+/// The field `project` in the `Debug` output of a work.
+pub const WORK_DEBUG_PROJECT: &str = "project";
+/// The field `kind` in the `Debug` output of a work.
+pub const WORK_DEBUG_KIND: &str = "kind";
+/// The field `phase` in the `Debug` output of a work.
+pub const WORK_DEBUG_PHASE: &str = "phase";
+/// The field `has_task` in the `Debug` output of a work.
+pub const WORK_DEBUG_HAS_TASK: &str = "has_task";
