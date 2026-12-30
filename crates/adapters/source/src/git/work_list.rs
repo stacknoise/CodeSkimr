@@ -13,8 +13,14 @@ use gix::protocol::handshake::Ref;
 use gix::remote::Direction;
 use gix::remote::fetch::Tags;
 
+use std::path::PathBuf;
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
+use std::time::{Duration, Instant};
+
 use super::{GitCache, Login, LoginRefusal, responder};
-use crate::consts::{BASE_FETCH_BRANCH_SOURCE, BASE_FETCH_CONFIG_OVERRIDES, WORK_LIST_REFSPEC};
+use crate::consts::{
+    BASE_FETCH_BRANCH_SOURCE, BASE_FETCH_CONFIG_OVERRIDES, BASE_FETCH_POLL_MS, WORK_LIST_REFSPEC,
+};
 use crate::error::SourceError;
 
 /// How much a listing may read.
@@ -24,6 +30,8 @@ pub struct WorkListLimits {
     pub max_refs: u32,
     /// The most bytes the names and hashes of these references may take.
     pub max_bytes: u64,
+    /// The most seconds the whole listing may take.
+    pub seconds: u64,
 }
 
 /// The tip of a branch of the remote.
@@ -52,10 +60,56 @@ impl GitCache {
     ) -> Result<Vec<WorkTip>, CodedError> {
         let clone = self.existing_clone(url, branch)?;
         let _turn = super::CloneLock::take_turns(&clone, cancel)?;
-        let advertised = advertised_refs((url, branch), &clone, login)?;
+        if cancel.is_cancelled() {
+            return Err(CodedError::from(super::cancelled()));
+        }
+        let advertised = advertised_within(
+            (url.clone(), branch.clone(), clone),
+            login.cloned(),
+            (cancel, Duration::from_secs(limits.seconds)),
+        )?;
         let mut tips = tips_of(&advertised, pattern, limits)?;
         tips.sort_by(|a, b| a.name.cmp(&b.name));
         Ok(tips)
+    }
+}
+
+/// Reads the advertised references on a thread of its own and waits for it, so that the time
+/// limit and a raised cancel end the call although the network read has no guard. A read that
+/// outlives the call ends by itself at the connection timeout and writes nothing.
+fn advertised_within(
+    (url, branch, clone): (GitUrl, BranchName, PathBuf),
+    login: Option<Login>,
+    (cancel, limit): (&CancelToken, Duration),
+) -> Result<Vec<Ref>, CodedError> {
+    let (sender, receiver) = mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = sender.send(advertised_refs((&url, &branch), &clone, login.as_ref()));
+    });
+    wait_for(&receiver, cancel, limit)
+}
+
+/// Waits for the result of a read until `limit` has passed or `cancel` is raised.
+fn wait_for<T>(
+    receiver: &Receiver<Result<T, SourceError>>,
+    cancel: &CancelToken,
+    limit: Duration,
+) -> Result<T, CodedError> {
+    let started = Instant::now();
+    loop {
+        match receiver.recv_timeout(Duration::from_millis(BASE_FETCH_POLL_MS)) {
+            Ok(result) => return result.map_err(CodedError::from),
+            Err(RecvTimeoutError::Disconnected) => {
+                return Err(CodedError::new(ErrorCode::GitFetchFailed));
+            }
+            Err(RecvTimeoutError::Timeout) => {}
+        }
+        if cancel.is_cancelled() {
+            return Err(CodedError::from(super::cancelled()));
+        }
+        if started.elapsed() > limit {
+            return Err(CodedError::new(ErrorCode::WorkFetchOverLimit));
+        }
     }
 }
 
@@ -139,3 +193,7 @@ fn direct(advertised: &Ref) -> Option<(&str, &gix::ObjectId)> {
         _ => None,
     }
 }
+
+#[cfg(test)]
+#[path = "work_list_tests.rs"]
+mod tests;

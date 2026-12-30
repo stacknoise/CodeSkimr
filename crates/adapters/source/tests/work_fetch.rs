@@ -129,6 +129,7 @@ impl World {
 const LIST: WorkListLimits = WorkListLimits {
     max_refs: 100,
     max_bytes: 1 << 20,
+    seconds: 60,
 };
 
 #[test]
