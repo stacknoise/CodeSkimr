@@ -5088,6 +5088,7 @@ export const I18N_KEYS = {
   SETTINGS_EFFECTIVE_GROUP_BRIDGES: "settings-effective-group-bridges",
   SETTINGS_EFFECTIVE_GROUP_EXPLAIN: "settings-effective-group-explain",
   SETTINGS_EFFECTIVE_GROUP_COMPARE: "settings-effective-group-compare",
+  SETTINGS_EFFECTIVE_GROUP_WORK: "settings-effective-group-work",
   STATUS_PERFORMANCE: "status-performance",
   STATUS_PERFORMANCE_MISSED: "status-performance-missed",
   SETTINGS_TAB_DIAGNOSIS: "settings-tab-diagnosis",
