@@ -1,0 +1,201 @@
+//! One poll of a source of work (ADR 0315): list the branches of the remote that match the
+//! pattern, follow the new ones and fetch the tips that moved.
+
+use std::collections::{HashMap, HashSet};
+use std::time::Duration;
+
+use codeskimr_codes::{Coded, ErrorCode};
+use codeskimr_domain::{BranchPattern, ProjectId, Timestamp, WorkId, WorkKind, WorkName};
+
+use crate::cancel::CancelToken;
+use crate::config::Work as WorkConfig;
+use crate::error::CodedError;
+use crate::ports::{FetchLimits, FetchTarget, ListLimits, RemoteTip, WorkRemote, WorkStore};
+use crate::work_poll::{PollPlan, may_poll};
+
+/// What one poll did.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PollReport {
+    /// How many branches are followed after the poll.
+    pub followed: u32,
+    /// How many tips were fetched because they moved or were new.
+    pub fetched: u32,
+    /// How many branches failed alone (over the limits, gone from the remote); the others went on.
+    pub skipped: u32,
+    /// Whether the poll was cut short by a cancel.
+    pub cancelled: bool,
+}
+
+/// The ports a poll works with.
+#[derive(Clone, Copy)]
+pub struct PollPorts<'a> {
+    /// The remote of the project.
+    pub remote: &'a dyn WorkRemote,
+    /// The store of the works.
+    pub store: &'a dyn WorkStore,
+}
+
+/// The state of the polling of one source: its plan and the tips it has fetched.
+#[derive(Debug, Clone)]
+pub struct WorkSource {
+    plan: PollPlan,
+    seen: HashMap<WorkId, String>,
+    refused: HashMap<WorkId, String>,
+}
+
+impl WorkSource {
+    /// A source that is polled every `work.poll_seconds`.
+    #[must_use]
+    pub fn new(config: &WorkConfig) -> Self {
+        Self {
+            plan: PollPlan::new(config.poll_seconds),
+            seen: HashMap::new(),
+            refused: HashMap::new(),
+        }
+    }
+
+    /// How long to wait before the next poll.
+    #[must_use]
+    pub fn delay(&self) -> Duration {
+        self.plan.delay()
+    }
+
+    /// Whether the polling waits for the person (a refused login).
+    #[must_use]
+    pub const fn is_stopped(&self) -> bool {
+        self.plan.is_stopped()
+    }
+
+    /// The person acted (a new credential, a new try): the polling goes on.
+    pub const fn resume(&mut self) {
+        self.plan.resume();
+    }
+
+    /// Polls the source once. With the area switched off or the plan stopped nothing is asked
+    /// and nothing is written, and the answer is `None`.
+    ///
+    /// # Errors
+    /// The failure of the listing, of a fetch or of the store; it also lengthens the wait, and
+    /// a refused login stops the polling.
+    pub fn poll(
+        &mut self,
+        ports: PollPorts<'_>,
+        (config, pattern): (&WorkConfig, &BranchPattern),
+        (project, now, cancel): (ProjectId, Timestamp, &CancelToken),
+    ) -> Result<Option<PollReport>, CodedError> {
+        if !may_poll(config.enabled, &self.plan) {
+            return Ok(None);
+        }
+        match self.run(ports, (config, pattern), (project, now, cancel)) {
+            Ok(report) => {
+                if !report.cancelled {
+                    self.plan.succeeded();
+                }
+                Ok(Some(report))
+            }
+            Err(failure) => {
+                self.plan.failed(failure.code());
+                Err(failure)
+            }
+        }
+    }
+
+    fn run(
+        &mut self,
+        ports: PollPorts<'_>,
+        (config, pattern): (&WorkConfig, &BranchPattern),
+        (project, now, cancel): (ProjectId, Timestamp, &CancelToken),
+    ) -> Result<PollReport, CodedError> {
+        let mut tips = ports
+            .remote
+            .list_tips(project, pattern, list_limits(config), cancel)?;
+        let known = ports.store.works(project)?;
+        let ended: HashSet<&WorkName> = known
+            .iter()
+            .filter(|work| work.phase.is_ended())
+            .map(|work| &work.name)
+            .collect();
+        let followed: HashSet<&WorkName> = known.iter().map(|work| &work.name).collect();
+        tips.retain(|tip| !ended.contains(&tip.name));
+        tips.sort_by_key(|tip| (!followed.contains(&tip.name), tip.name.clone()));
+        let mut report = PollReport::default();
+        for tip in tips.iter().take(config.max_branches as usize) {
+            if cancel.is_cancelled() {
+                report.cancelled = true;
+                break;
+            }
+            report.followed = report.followed.saturating_add(1);
+            match self.follow(ports, (project, now, cancel), config, tip) {
+                Ok(true) => report.fetched = report.fetched.saturating_add(1),
+                Ok(false) => {}
+                Err(failure) if fails_alone(failure.code()) => {
+                    report.skipped = report.skipped.saturating_add(1);
+                }
+                Err(failure) => return Err(failure),
+            }
+        }
+        Ok(report)
+    }
+
+    /// Follows the branch and fetches its tip if it moved; whether it was fetched.
+    fn follow(
+        &mut self,
+        ports: PollPorts<'_>,
+        (project, now, cancel): (ProjectId, Timestamp, &CancelToken),
+        config: &WorkConfig,
+        tip: &RemoteTip,
+    ) -> Result<bool, CodedError> {
+        let work = ports
+            .store
+            .follow_work(project, WorkKind::Branch, &tip.name, now)?;
+        let unchanged = self.seen.get(&work.id) == Some(&tip.commit);
+        let refused = self.refused.get(&work.id) == Some(&tip.commit);
+        if work.phase.is_ended() || unchanged || refused {
+            return Ok(false);
+        }
+        let target = FetchTarget {
+            work: work.id,
+            name: &tip.name,
+        };
+        if let Err(failure) = ports
+            .remote
+            .fetch_tip(project, target, fetch_limits(config), cancel)
+        {
+            if fails_alone(failure.code()) {
+                self.refused.insert(work.id, tip.commit.clone());
+            }
+            return Err(failure);
+        }
+        self.refused.remove(&work.id);
+        self.seen.insert(work.id, tip.commit.clone());
+        Ok(true)
+    }
+}
+
+/// Whether a failure belongs to one branch alone, so the poll goes on with the others.
+const fn fails_alone(code: ErrorCode) -> bool {
+    matches!(
+        code,
+        ErrorCode::WorkFetchOverLimit | ErrorCode::WorkBranchNotOnRemote
+    )
+}
+
+fn list_limits(config: &WorkConfig) -> ListLimits {
+    ListLimits {
+        max_refs: config.max_refs,
+        max_bytes: config.max_ref_list_bytes,
+        seconds: u64::from(config.fetch_seconds),
+    }
+}
+
+fn fetch_limits(config: &WorkConfig) -> FetchLimits {
+    FetchLimits {
+        depth: config.fetch_depth,
+        max_bytes: config.fetch_max_bytes,
+        seconds: u64::from(config.fetch_seconds),
+    }
+}
+
+#[cfg(test)]
+#[path = "work_source_tests.rs"]
+mod tests;
