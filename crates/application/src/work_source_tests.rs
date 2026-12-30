@@ -1,0 +1,264 @@
+//! Tests of one poll of a source of work (ADR 0315; tests only).
+
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use codeskimr_codes::ErrorCode;
+use codeskimr_domain::{
+    BranchPattern, CommitHash, ProjectId, SnapshotId, TaskSource, Timestamp, Work, WorkId,
+    WorkKind, WorkName, WorkPhase, WorkTask,
+};
+
+use super::{PollPorts, WorkSource};
+use crate::cancel::CancelToken;
+use crate::config::{Config, Work as WorkConfig};
+use crate::error::CodedError;
+use crate::ports::{FetchLimits, FetchTarget, ListLimits, RemoteTip, WorkRemote, WorkStore};
+
+type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+const PROJECT: ProjectId = ProjectId::new(1);
+const NOW: Timestamp = Timestamp(1);
+
+#[derive(Default)]
+struct FakeRemote {
+    tips: Mutex<Vec<(String, String)>>,
+    fail: Mutex<Option<ErrorCode>>,
+    lists: AtomicUsize,
+    fetches: AtomicUsize,
+}
+
+impl FakeRemote {
+    fn serving(tips: &[(&str, &str)]) -> Self {
+        let own = tips
+            .iter()
+            .map(|(name, commit)| ((*name).to_owned(), (*commit).to_owned()))
+            .collect();
+        Self {
+            tips: Mutex::new(own),
+            ..Self::default()
+        }
+    }
+
+    fn calls(&self) -> usize {
+        self.lists.load(Ordering::SeqCst) + self.fetches.load(Ordering::SeqCst)
+    }
+}
+
+impl WorkRemote for FakeRemote {
+    fn list_tips(
+        &self,
+        _project: ProjectId,
+        _pattern: &BranchPattern,
+        _limits: ListLimits,
+        _cancel: &CancelToken,
+    ) -> Result<Vec<RemoteTip>, CodedError> {
+        self.lists.fetch_add(1, Ordering::SeqCst);
+        if let Some(code) = self.fail.lock().ok().and_then(|code| *code) {
+            return Err(CodedError::new(code));
+        }
+        let tips = self
+            .tips
+            .lock()
+            .map(|tips| tips.clone())
+            .unwrap_or_default();
+        Ok(tips
+            .into_iter()
+            .filter_map(|(name, commit)| {
+                Some(RemoteTip {
+                    name: WorkName::new(name).ok()?,
+                    commit,
+                })
+            })
+            .collect())
+    }
+
+    fn fetch_tip(
+        &self,
+        _project: ProjectId,
+        _target: FetchTarget<'_>,
+        _limits: FetchLimits,
+        _cancel: &CancelToken,
+    ) -> Result<(), CodedError> {
+        self.fetches.fetch_add(1, Ordering::SeqCst);
+        Ok(())
+    }
+}
+
+#[derive(Default)]
+struct FakeStore {
+    works: Mutex<Vec<Work>>,
+    writes: AtomicUsize,
+}
+
+impl WorkStore for FakeStore {
+    fn follow_work(
+        &self,
+        project: ProjectId,
+        kind: WorkKind,
+        name: &WorkName,
+        now: Timestamp,
+    ) -> Result<Work, CodedError> {
+        self.writes.fetch_add(1, Ordering::SeqCst);
+        let mut works = self
+            .works
+            .lock()
+            .map_err(|_| CodedError::new(ErrorCode::WorkNotFound))?;
+        if let Some(found) = works.iter().find(|work| &work.name == name) {
+            return Ok(found.clone());
+        }
+        let id = WorkId::new(u64::try_from(works.len()).unwrap_or_default() + 1);
+        let work = Work {
+            id,
+            project,
+            kind,
+            name: name.clone(),
+            phase: WorkPhase::Work,
+            fork_commit: None,
+            task: None,
+            created: now,
+            updated: now,
+            ended: None,
+        };
+        works.push(work.clone());
+        Ok(work)
+    }
+
+    fn works(&self, _project: ProjectId) -> Result<Vec<Work>, CodedError> {
+        Ok(self
+            .works
+            .lock()
+            .map(|works| works.clone())
+            .unwrap_or_default())
+    }
+
+    fn work(&self, _project: ProjectId, _id: WorkId) -> Result<Work, CodedError> {
+        Err(CodedError::new(ErrorCode::WorkNotFound))
+    }
+
+    fn set_phase(
+        &self,
+        _: ProjectId,
+        _: WorkId,
+        _: WorkPhase,
+        _: Timestamp,
+    ) -> Result<(), CodedError> {
+        Ok(())
+    }
+
+    fn set_fork_commit(
+        &self,
+        _: ProjectId,
+        _: WorkId,
+        _: &CommitHash,
+        _: Timestamp,
+    ) -> Result<(), CodedError> {
+        Ok(())
+    }
+
+    fn set_task(
+        &self,
+        _: ProjectId,
+        _: WorkId,
+        _: Option<(&WorkTask, TaskSource)>,
+        _: Timestamp,
+    ) -> Result<(), CodedError> {
+        Ok(())
+    }
+
+    fn mark_work_state(&self, _: ProjectId, _: SnapshotId, _: WorkId) -> Result<(), CodedError> {
+        Ok(())
+    }
+
+    fn expire_work_states(&self, _: ProjectId, _: WorkId, _: u32) -> Result<u64, CodedError> {
+        Ok(u64::MIN)
+    }
+
+    fn expire_ended_work_states(&self, _: ProjectId, _: Timestamp) -> Result<u64, CodedError> {
+        Ok(u64::MIN)
+    }
+}
+
+fn config(enabled: bool) -> Result<WorkConfig, Box<dyn std::error::Error>> {
+    let mut work = Config::defaults()?.work;
+    work.enabled = enabled;
+    Ok(work)
+}
+
+fn pattern() -> Result<BranchPattern, Box<dyn std::error::Error>> {
+    Ok(BranchPattern::new("agent/*")?)
+}
+
+fn poll(
+    source: &mut WorkSource,
+    (remote, store): (&FakeRemote, &FakeStore),
+    config: &WorkConfig,
+) -> Result<Option<super::PollReport>, Box<dyn std::error::Error>> {
+    let ports = PollPorts { remote, store };
+    let cancel = CancelToken::new();
+    Ok(source.poll(ports, (config, &pattern()?), (PROJECT, NOW, &cancel))?)
+}
+
+#[test]
+fn with_the_area_off_nothing_is_asked_and_nothing_is_written() -> TestResult {
+    let (remote, store) = (
+        FakeRemote::serving(&[("agent/a", "c1")]),
+        FakeStore::default(),
+    );
+    let config = config(false)?;
+    let mut source = WorkSource::new(&config);
+    assert_eq!(poll(&mut source, (&remote, &store), &config)?, None);
+    assert_eq!(remote.calls(), 0);
+    assert_eq!(store.writes.load(Ordering::SeqCst), 0);
+    Ok(())
+}
+
+#[test]
+fn a_new_tip_is_followed_and_fetched_once_and_again_only_when_it_moves() -> TestResult {
+    let (remote, store) = (
+        FakeRemote::serving(&[("agent/a", "c1")]),
+        FakeStore::default(),
+    );
+    let config = config(true)?;
+    let mut source = WorkSource::new(&config);
+    let first = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
+    assert_eq!((first.followed, first.fetched), (1, 1));
+    let second = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
+    assert_eq!((second.followed, second.fetched), (1, 0));
+    *remote.tips.lock().map_err(|_| "lock")? = vec![("agent/a".to_owned(), "c2".to_owned())];
+    let third = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
+    assert_eq!(third.fetched, 1);
+    assert_eq!(remote.fetches.load(Ordering::SeqCst), 2);
+    Ok(())
+}
+
+#[test]
+fn no_more_branches_than_the_limit_are_followed() -> TestResult {
+    let remote = FakeRemote::serving(&[("agent/a", "1"), ("agent/b", "2"), ("agent/c", "3")]);
+    let store = FakeStore::default();
+    let mut config = config(true)?;
+    config.max_branches = 2;
+    let mut source = WorkSource::new(&config);
+    let report = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
+    assert_eq!(report.followed, 2);
+    assert_eq!(store.works.lock().map_err(|_| "lock")?.len(), 2);
+    Ok(())
+}
+
+#[test]
+fn a_failure_lengthens_the_wait_and_a_refused_login_stops_the_source() -> TestResult {
+    let (remote, store) = (FakeRemote::serving(&[]), FakeStore::default());
+    let config = config(true)?;
+    let mut source = WorkSource::new(&config);
+    let interval = source.delay();
+    *remote.fail.lock().map_err(|_| "lock")? = Some(ErrorCode::GitFetchFailed);
+    assert!(poll(&mut source, (&remote, &store), &config).is_err());
+    assert!(source.delay() > interval);
+    *remote.fail.lock().map_err(|_| "lock")? = Some(ErrorCode::GitAuthRequired);
+    assert!(poll(&mut source, (&remote, &store), &config).is_err());
+    assert!(source.is_stopped());
+    let asked = remote.calls();
+    assert_eq!(poll(&mut source, (&remote, &store), &config)?, None);
+    assert_eq!(remote.calls(), asked, "a stopped source asks nothing");
+    Ok(())
+}

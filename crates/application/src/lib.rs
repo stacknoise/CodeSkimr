@@ -71,5 +71,7 @@ pub mod sub_projects;
 pub mod test_reach;
 pub mod tools;
 pub mod unused;
+pub mod work_gate;
 pub mod work_poll;
+pub mod work_source;
 mod workers;
