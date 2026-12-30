@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use codeskimr_codes::ErrorCode;
 
+use crate::config::WORK_POLL_SECONDS_MIN;
 use crate::consts::{WORK_POLL_BACKOFF_FACTOR, WORK_POLL_BACKOFF_MAX_SECONDS};
 
 /// The plan of the polls of one source: after each failure the wait doubles up to one hour, a
@@ -18,26 +19,33 @@ pub struct PollPlan {
 }
 
 impl PollPlan {
-    /// A plan with `work.poll_seconds` as the interval.
+    /// A plan with `work.poll_seconds` as the interval; a value under the minimum of the setting
+    /// is raised to it, so a plan never asks without a pause.
     #[must_use]
     pub const fn new(poll_seconds: u32) -> Self {
+        let seconds = if poll_seconds < WORK_POLL_SECONDS_MIN {
+            WORK_POLL_SECONDS_MIN
+        } else {
+            poll_seconds
+        };
         Self {
-            interval: Duration::from_secs(poll_seconds as u64),
+            interval: Duration::from_secs(seconds as u64),
             failures: 0,
             stopped: false,
         }
     }
 
-    /// How long to wait before the next poll.
+    /// How long to wait before the next poll. Without failures this is the interval; after
+    /// failures the wait doubles up to one hour, but never below the interval itself.
     #[must_use]
     pub fn delay(&self) -> Duration {
-        let ceiling = Duration::from_secs(WORK_POLL_BACKOFF_MAX_SECONDS);
+        let ceiling = Duration::from_secs(WORK_POLL_BACKOFF_MAX_SECONDS).max(self.interval);
         let mut wait = self.interval;
         for _ in 0..self.failures {
-            wait = wait.saturating_mul(WORK_POLL_BACKOFF_FACTOR);
             if wait >= ceiling {
-                return ceiling;
+                break;
             }
+            wait = wait.saturating_mul(WORK_POLL_BACKOFF_FACTOR);
         }
         wait.min(ceiling)
     }
@@ -68,11 +76,11 @@ impl PollPlan {
     }
 }
 
-/// Whether a failure says that the login was refused or is missing.
+/// Whether a failure says that the login was refused or the secret for it is missing.
 const fn refuses_login(code: ErrorCode) -> bool {
     matches!(
         code,
-        ErrorCode::GitAuthRequired | ErrorCode::CredentialRejected
+        ErrorCode::GitAuthRequired | ErrorCode::CredentialRejected | ErrorCode::CredentialNotFound
     )
 }
 

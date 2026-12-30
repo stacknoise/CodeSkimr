@@ -50,6 +50,26 @@ fn nothing_is_polled_while_the_area_is_off() {
 }
 
 #[test]
-fn an_interval_over_the_ceiling_is_held_at_the_ceiling() {
-    assert_eq!(PollPlan::new(100_000).delay(), Duration::from_secs(3600));
+fn an_interval_over_the_ceiling_is_kept_and_never_shortened() {
+    let mut plan = PollPlan::new(100_000);
+    assert_eq!(plan.delay(), Duration::from_secs(100_000));
+    plan.failed(ErrorCode::GitFetchFailed);
+    assert_eq!(plan.delay(), Duration::from_secs(100_000));
+}
+
+#[test]
+fn an_interval_under_the_minimum_is_raised_and_many_failures_end_quickly() {
+    let mut plan = PollPlan::new(0);
+    assert!(plan.delay() >= Duration::from_secs(15));
+    for _ in 0..100_000 {
+        plan.failed(ErrorCode::GitFetchFailed);
+    }
+    assert_eq!(plan.delay(), Duration::from_secs(3600));
+}
+
+#[test]
+fn a_missing_secret_stops_the_polling_too() {
+    let mut plan = PollPlan::new(60);
+    plan.failed(ErrorCode::CredentialNotFound);
+    assert!(plan.is_stopped());
 }
