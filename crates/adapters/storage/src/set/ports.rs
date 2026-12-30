@@ -28,18 +28,19 @@ use codeskimr_application::ports::{
     SimilarityIndex, SnapshotData, SnapshotStore, StatisticsSetup, StatisticsSummary, StoredNames,
     StoredReferences, StoredSymbol, SymbolDetail, SymbolKey, SymbolLabel, SymbolState,
     SymbolStates, SymbolTarget, SyntaxErrorFile, TestHit, TestReachIndex, ToolReportStore,
-    TypeFocus, UntestedPage, UntestedQuery, UnusedCounts, UsageIndex, UsagePage,
+    TypeFocus, UntestedPage, UntestedQuery, UnusedCounts, UsageIndex, UsagePage, WorkStore,
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
-    AcceptedLoss, Alert, AlertId, Annotation, AnnotationId, ContentHash, CrateUses, FileId,
-    Fingerprints, GitCommitRead, GitHistoryCounts, GitHistorySettings, GitTicketSettings,
+    AcceptedLoss, Alert, AlertId, Annotation, AnnotationId, CommitHash, ContentHash, CrateUses,
+    FileId, Fingerprints, GitCommitRead, GitHistoryCounts, GitHistorySettings, GitTicketSettings,
     Instruction, InstructionId, LanguageId, Layer, LayerEdge, LayerName, MetricFact,
     NamespaceFiles, NamespaceGraph, ProbableEdge, Project, ProjectId, Proposal, QualifiedName,
     RankingQuery, Reference, RelativePath, Release, ReleaseName, ReleaseNote, Review, ReviewId,
     ScanOrigin, ScanRefs, Scope, Snapshot, SnapshotId, SourceFile, StoredCommit, StoredFileCommit,
     StoredTicket, Symbol, SymbolBaseline, SymbolFact, SymbolFacts, SymbolId, SymbolName,
-    SymbolPair, ToolReport, UsageQuery,
+    SymbolPair, TaskSource, Timestamp, ToolReport, UsageQuery, Work, WorkId, WorkKind, WorkName,
+    WorkPhase, WorkTask,
 };
 
 use super::SqliteStore;
@@ -480,6 +481,20 @@ impl ReviewStore for SqliteStore {
         fn change_item(&self, project: ProjectId, id: ReviewId, change: &ItemChange) -> Result<(), CodedError>;
         fn change_scope(&self, project: ProjectId, id: ReviewId, change: &ScopeChange) -> Result<ReviewDetail, CodedError>;
         fn delete_review(&self, project: ProjectId, id: ReviewId) -> Result<(), CodedError>;
+    }
+}
+
+impl WorkStore for SqliteStore {
+    forward! { WorkStore via of_project:
+        fn follow_work(&self, project: ProjectId, kind: WorkKind, name: &WorkName, now: Timestamp) -> Result<Work, CodedError>;
+        fn works(&self, project: ProjectId) -> Result<Vec<Work>, CodedError>;
+        fn work(&self, project: ProjectId, id: WorkId) -> Result<Work, CodedError>;
+        fn set_phase(&self, project: ProjectId, id: WorkId, phase: WorkPhase, now: Timestamp) -> Result<(), CodedError>;
+        fn set_fork_commit(&self, project: ProjectId, id: WorkId, commit: &CommitHash, now: Timestamp) -> Result<(), CodedError>;
+        fn set_task(&self, project: ProjectId, id: WorkId, task: Option<(&WorkTask, TaskSource)>, now: Timestamp) -> Result<(), CodedError>;
+        fn mark_work_state(&self, project: ProjectId, snapshot: SnapshotId, work: WorkId) -> Result<(), CodedError>;
+        fn expire_work_states(&self, project: ProjectId, work: WorkId, keep: u32) -> Result<u64, CodedError>;
+        fn expire_ended_work_states(&self, project: ProjectId, ended_before: Timestamp) -> Result<u64, CodedError>;
     }
 }
 
