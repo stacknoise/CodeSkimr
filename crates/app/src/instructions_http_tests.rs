@@ -279,7 +279,8 @@ fn export_through_a_link(url: &str, token: &str, data: &Path) -> Vec<String> {
     );
     let refused = as_ui(url, token, call);
     assert!(refused.contains("INS-104"), "{refused}");
-    assert!(!outside.join("CLAUDE.md").exists(), "nothing outside");
+    let left = fs::read_dir(&outside).unwrap().count();
+    assert_eq!(left, 0, "nothing was written outside");
     vec![refused]
 }
 
@@ -289,6 +290,7 @@ fn transfer(url: &str, token: &str, folder: &Path) -> Vec<String> {
     let mut answers = import_files(url, token, folder, &injected);
     answers.extend(export_files(url, token, folder, &injected));
     #[cfg(unix)]
+    // The folder of the project lies directly below the folder of the data of the test.
     answers.extend(export_through_a_link(url, token, folder.parent().unwrap()));
     answers
 }
