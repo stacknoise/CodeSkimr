@@ -23,7 +23,7 @@ Die Parameter sind die Einstellungen von CodeSkimr: Grenzen eines Scans, Schwell
 | Welche Datei gewinnt? | Später gewinnt: die Standardwerte, die Benutzerdatei `config.toml`, die Projektdatei `.codeskimr.toml` im gescannten Ordner, die in der App gespeicherten Werte, dann `--set Schlüssel=Wert` auf der Kommandozeile. |
 | Was sagt die Spalte „Gesetzt in“? | Ein Strich heißt der Normalfall: Der Wert lässt sich in der Benutzerdatei `config.toml`, in der Projektdatei `.codeskimr.toml`, auf der Kommandozeile mit `--set Schlüssel=Wert` und in der App (Dialog „Wert ändern“) setzen, und der Wert aus der App gilt ab dem nächsten Start. Nur eine Abweichung davon steht ausgeschrieben da. |
 | Warum ist ein Wert „gesperrt“? | Er ist sicherheitsrelevant (er führt Projektcode aus, schickt Quelltext hinaus, öffnet den lokalen Server oder erlaubt gefährliche Adress-Schemata im Editor-Link) oder er löscht aufbewahrte Daten. Er bleibt in der Konfigurationsdatei. |
-| Warum ändert die Projektdatei einen Wert nicht? | Ein gescanntes Repository darf nicht einschalten, dass eigene Build-Skripte laufen, und keine Schutzgrenze anheben. Die Projektdatei kann die Gruppen Editor-Link, Export, MCP-Log, Oberfläche, Stufe 2 und die KI-Erklärung nicht ändern, und die 4 Scan-Grenzen mit „nur senken“ kann sie nur senken. |
+| Warum ändert die Projektdatei einen Wert nicht? | Ein gescanntes Repository darf nicht einschalten, dass eigene Build-Skripte laufen, und keine Schutzgrenze anheben. Die Projektdatei kann die Gruppen Editor-Link, Export, Laufende Arbeit, MCP-Log, Oberfläche, Stufe 2 und die KI-Erklärung nicht ändern, und die 4 Scan-Grenzen mit „nur senken“ kann sie nur senken. |
 
 ### Beispiel
 
@@ -176,6 +176,25 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 | `conventions.test_patterns` | Globs auf die Datei relativ zum Projekt; passende Dateien sind Tests, die Konventionsprüfung überspringt sie. Ein Stern bleibt in einem Ordner, zwei Sterne gehen über Ordner, ein Muster ohne führendes „zwei Sterne und Schrägstrich“ beginnt an der Projektwurzel. | Liste von Texten | leer | App: ab nächstem Scan |
 | `conventions.warning_rules` | Konventionsregeln, deren Funde Warnungen statt Fehler sind, nach Code. Sie werden gemeldet und lassen die Prüfung nicht scheitern, außer sie läuft mit der Option für den strengen Modus. Ein Code steht nur in einer Liste. | Liste von Texten | leer | nicht in der App: Konfigurationsdatei |
 
+## Laufende Arbeit
+
+| Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in (nur Abweichungen) |
+| --- | --- | --- | --- | --- |
+| `work.enabled` | Schaltet den Bereich „Laufende Arbeit“ ein: erst dann erscheint der Menüpunkt und die Branches werden abgefragt. | an oder aus | aus | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `work.fetch_depth` | Wie tief der Stand eines Branches geholt wird (flacher Abruf), höchstens 200. | ganze Zahl | `50` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `work.fetch_max_bytes` | Wie viele Bytes der Abruf eines Branch-Stands höchstens laden darf. | ganze Zahl | `268435456` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `work.fetch_seconds` | Wie viele Sekunden der Abruf eines Branch-Stands höchstens dauern darf. | ganze Zahl | `120` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `work.folder_roots` | Ordner, unter denen eine Ordnerquelle liegen darf. Leer heißt: keine Ordnerquelle. | Liste von Texten | leer | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `work.keep_days_after_merge` | Wie viele Tage die Stände einer Arbeit nach dem Merge oder Verwerfen behalten werden, mindestens 1. | ganze Zahl | `30` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `work.machine_polls_parallel` | Wie viele Abfragen auf diesem Rechner gleichzeitig laufen. | ganze Zahl | `2` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `work.machine_scans_per_hour` | Wie viele Arbeitsstände auf diesem Rechner je Stunde über alle Projekte gescannt werden. | ganze Zahl | `120` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `work.max_branches` | Wie vielen Branches je Projekt gleichzeitig gefolgt wird. | ganze Zahl | `10` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `work.max_ref_list_bytes` | Wie viele Bytes die Liste der Referenzen einer Abfrage haben darf. Mehr lässt die Abfrage scheitern. | ganze Zahl | `1048576` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `work.max_refs` | Wie viele Referenzen eine Gegenstelle in einer Abfrage nennen darf. Mehr lässt die Abfrage scheitern. | ganze Zahl | `2000` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `work.poll_seconds` | Sekunden zwischen zwei Abfragen der Gegenstelle nach neuen Ständen der verfolgten Branches, mindestens 15. | ganze Zahl | `60` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `work.scans_per_hour` | Wie viele Arbeitsstände je Projekt und Stunde gescannt werden. | ganze Zahl | `30` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `work.states_kept` | Wie viele Stände einer laufenden Arbeit behalten werden, mindestens 1. Ein weiterer ersetzt den ältesten. | ganze Zahl | `5` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+
 ## Leistungsziele
 
 | Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in (nur Abweichungen) |
@@ -312,20 +331,6 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 | `compare.base_scan_max_seconds` | Höchstdauer in Sekunden für das Schreiben des Baums einer Basis. | ganze Zahl | `300` | nicht in der Projektdatei |
 | `compare.base_scan_per_hour` | Wie viele Scans einer Basis je Projekt und Stunde starten dürfen. | ganze Zahl | `6` | nicht in der Projektdatei |
 | `compare.base_snapshots_kept` | Wie viele Snapshots gescannter Basen ein Projekt behält, mindestens 1. Ein weiterer ersetzt den ältesten. | ganze Zahl | `3` | nicht in der Projektdatei |
-| `work.enabled` | Schaltet den Bereich „Laufende Arbeit“ ein: erst dann erscheint der Menüpunkt und die Branches werden abgefragt. | Ja/Nein | `false` | nicht in der Projektdatei |
-| `work.poll_seconds` | Sekunden zwischen zwei Abfragen der Gegenstelle nach neuen Ständen der verfolgten Branches, mindestens 15. | ganze Zahl | `60` | nicht in der Projektdatei |
-| `work.max_refs` | Wie viele Referenzen eine Gegenstelle in einer Abfrage nennen darf. Mehr lässt die Abfrage scheitern. | ganze Zahl | `2000` | nicht in der Projektdatei |
-| `work.max_ref_list_bytes` | Wie viele Bytes die Liste der Referenzen einer Abfrage haben darf. Mehr lässt die Abfrage scheitern. | ganze Zahl | `1048576` | nicht in der Projektdatei |
-| `work.fetch_depth` | Wie tief der Stand eines Branches geholt wird (flacher Abruf), höchstens 200. | ganze Zahl | `50` | nicht in der Projektdatei |
-| `work.fetch_max_bytes` | Wie viele Bytes der Abruf eines Branch-Stands höchstens laden darf. | ganze Zahl | `268435456` | nicht in der Projektdatei |
-| `work.fetch_seconds` | Wie viele Sekunden der Abruf eines Branch-Stands höchstens dauern darf. | ganze Zahl | `120` | nicht in der Projektdatei |
-| `work.max_branches` | Wie vielen Branches je Projekt gleichzeitig gefolgt wird. | ganze Zahl | `10` | nicht in der Projektdatei |
-| `work.scans_per_hour` | Wie viele Arbeitsstände je Projekt und Stunde gescannt werden. | ganze Zahl | `30` | nicht in der Projektdatei |
-| `work.machine_polls_parallel` | Wie viele Abfragen auf diesem Rechner gleichzeitig laufen. | ganze Zahl | `2` | nicht in der Projektdatei |
-| `work.machine_scans_per_hour` | Wie viele Arbeitsstände auf diesem Rechner je Stunde über alle Projekte gescannt werden. | ganze Zahl | `120` | nicht in der Projektdatei |
-| `work.states_kept` | Wie viele Stände einer laufenden Arbeit behalten werden, mindestens 1. Ein weiterer ersetzt den ältesten. | ganze Zahl | `5` | nicht in der Projektdatei |
-| `work.keep_days_after_merge` | Wie viele Tage die Stände einer Arbeit nach dem Merge oder Verwerfen behalten werden, mindestens 1. | ganze Zahl | `30` | nicht in der Projektdatei |
-| `work.folder_roots` | Ordner, unter denen eine Ordnerquelle liegen darf. Leer heißt: keine Ordnerquelle. | Liste | leer | nicht in der Projektdatei |
 | `compare.max_lines` | Höchstzahl der Zeilen je Seite, bis zu der der Vergleich zweier Symbole die Zeilen einzeln vergleicht und die Unterschiede markiert. Eine längere Seite wird ohne Markierung gezeigt. | ganze Zahl, höchstens 10000 | `2000` | – |
 | `compare.max_symbols` | Höchstzahl der Symbole, die eine Liste eines Vergleichs (neu, entfernt, geändert, verschoben) enthält. Die Summen werden weiter gezählt. | ganze Zahl | `200` | – |
 | `compare.max_usages` | Höchstzahl der aufgelisteten Verwendungen je Symbol, dessen Verwendungen eine Änderung brechen kann. Die Gesamtzahl wird weiter gezählt. | ganze Zahl | `50` | – |
