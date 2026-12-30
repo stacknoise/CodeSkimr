@@ -819,6 +819,12 @@ fn the_limits_of_the_work_area_are_checked() {
             "work.states_kept",
             Violation::MustBePositive,
         ),
+    ]);
+}
+
+#[test]
+fn a_bad_folder_root_of_the_work_area_is_rejected() {
+    assert_rejected(&[
         (
             "[work]\nfolder_roots = [\"/\"]\n",
             "work.folder_roots",
