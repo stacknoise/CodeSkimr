@@ -3,15 +3,11 @@
 
 mod common;
 
-use std::path::Path;
-use std::sync::Arc;
-
 use codeskimr_application::cancel::CancelToken;
-use codeskimr_application::ports::SourceProvider;
 use codeskimr_codes::{Coded, ErrorCode};
-use codeskimr_domain::{BranchName, GitUrl, ProjectSource, WorkId};
-use codeskimr_source::{BaseFetchLimits, GitCache, SourceFetcher};
-use common::{TestResult, TestStore, git, origin_with, write};
+use codeskimr_domain::{BranchName, GitUrl, WorkId};
+use codeskimr_source::{BaseFetchLimits, GitCache};
+use common::{TestResult, cloned_main, git, git_output, origin_with, write};
 
 const WIDE: BaseFetchLimits = BaseFetchLimits {
     seconds: 60,
@@ -36,16 +32,7 @@ fn world() -> TestResult<World> {
     write(remote.path(), "a.txt", "two")?;
     git(remote.path(), &["commit", "-q", "-am", "two"])?;
     git(remote.path(), &["checkout", "-q", "main"])?;
-    let cache_dir = tempfile::tempdir()?;
-    let cache = GitCache::new(cache_dir.path().to_path_buf());
-    let branch = BranchName::new("main")?;
-    let source = ProjectSource::Git {
-        url: url.clone(),
-        branch: branch.clone(),
-        credential: None,
-    };
-    SourceFetcher::new(cache.clone(), Arc::new(TestStore::default()))
-        .fetch(&source, &CancelToken::new())?;
+    let (cache, cache_dir, branch) = cloned_main(&url)?;
     Ok(World {
         _remote: remote,
         cache,
@@ -70,14 +57,6 @@ impl World {
     fn clone_dir(&self) -> std::path::PathBuf {
         self.cache.checkout_dir(&self.url, &self.branch)
     }
-}
-
-fn git_output(dir: &Path, args: &[&str]) -> TestResult<String> {
-    let out = std::process::Command::new("git")
-        .current_dir(dir)
-        .args(args)
-        .output()?;
-    Ok(String::from_utf8(out.stdout)?.trim().to_owned())
 }
 
 #[test]
