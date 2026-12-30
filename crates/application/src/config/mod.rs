@@ -35,7 +35,7 @@ pub use model::{
     AiProvider, Annotations, Budgets, Compare, Config, Conventions, CycleRule, Editor, Explain,
     ExplainAi, ExplainFlow, Export, ForbidRule, Graph, KeySources, LayerRule, Level2, LevelRule,
     McpLimits, McpLogKeep, MetricThresholds, Projects, PublicApiRule, Rules, Runtime, Scan,
-    ScanLog, SideLane, Similarity, SnapshotRetention, Ui, Unused, UnusedIgnore, Watcher,
+    ScanLog, SideLane, Similarity, SnapshotRetention, Ui, Unused, UnusedIgnore, Watcher, Work,
 };
 pub use rules_file::with_rules;
 pub use unused_file::{unused_ignore_in, with_unused_ignore};

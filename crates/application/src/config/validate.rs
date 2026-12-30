@@ -11,12 +11,12 @@ use super::consts::{
     MAX_PARALLEL_RUNS_LIMIT, MAX_TIMEOUT_SECONDS_LIMIT, MAX_TSCONFIG_DEPTH_LIMIT, NEGATIVE_MARK,
     NO_FRACTION, PATH_SEPARATORS, PERCENT_MAX, PLACEHOLDER_PATH, PREFIX_MARK, SCHEME_EXTRA_CHARS,
     SEVERITY_CHECKS, SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX, UNIT_MIN,
-    URL_SCHEME_SEPARATOR, keys,
+    URL_SCHEME_SEPARATOR, WORK_FETCH_DEPTH_MAX, WORK_POLL_SECONDS_MIN, keys,
 };
 use super::error::{ConfigError, Violation};
 use super::model::{
     Annotations, Budgets, Compare, Config, Conventions, Editor, Explain, Graph, KeySources, Level2,
-    McpLimits, McpLogKeep, MetricThresholds, Scan, Ui,
+    McpLimits, McpLogKeep, MetricThresholds, Scan, Ui, Work,
 };
 
 fn check_keys(sources: &KeySources) -> Result<(), ConfigError> {
@@ -64,7 +64,45 @@ pub(super) fn validate(config: &Config) -> Result<(), ConfigError> {
     check_graph(&config.graph)?;
     positive(keys::EXPORT_MAX_REFERENCES, config.export.max_references)?;
     check_compare(&config.compare)?;
+    check_work(&config.work)?;
     check_explain(&config.explain)
+}
+
+/// The limits of the area "Work in progress" (ADR 0315).
+fn check_work(work: &Work) -> Result<(), ConfigError> {
+    if work.poll_seconds < WORK_POLL_SECONDS_MIN {
+        return fail(
+            keys::WORK_POLL_SECONDS,
+            Violation::MustReach(WORK_POLL_SECONDS_MIN),
+        );
+    }
+    positive(keys::WORK_FETCH_DEPTH, work.fetch_depth)?;
+    if work.fetch_depth > WORK_FETCH_DEPTH_MAX {
+        return fail(
+            keys::WORK_FETCH_DEPTH,
+            Violation::MustNotPass(u64::from(WORK_FETCH_DEPTH_MAX)),
+        );
+    }
+    for (key, value) in [
+        (keys::WORK_MAX_REFS, work.max_refs),
+        (keys::WORK_FETCH_SECONDS, work.fetch_seconds),
+        (keys::WORK_MAX_BRANCHES, work.max_branches),
+        (keys::WORK_SCANS_PER_HOUR, work.scans_per_hour),
+        (
+            keys::WORK_MACHINE_POLLS_PARALLEL,
+            work.machine_polls_parallel,
+        ),
+        (
+            keys::WORK_MACHINE_SCANS_PER_HOUR,
+            work.machine_scans_per_hour,
+        ),
+        (keys::WORK_STATES_KEPT, work.states_kept),
+        (keys::WORK_KEEP_DAYS_AFTER_MERGE, work.keep_days_after_merge),
+    ] {
+        positive(key, value)?;
+    }
+    positive64(keys::WORK_MAX_REF_LIST_BYTES, work.max_ref_list_bytes)?;
+    positive64(keys::WORK_FETCH_MAX_BYTES, work.fetch_max_bytes)
 }
 
 /// Every limit of the comparison.

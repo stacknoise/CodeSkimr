@@ -83,6 +83,20 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 | `compare.base_scan_max_seconds` | Most seconds that writing the tree of a base may take. | whole number | `300` | not in the project file |
 | `compare.base_scan_per_hour` | How many scans of a base may start per project and hour. | whole number | `6` | not in the project file |
 | `compare.base_snapshots_kept` | How many snapshots of scanned bases a project keeps, at least 1. A further one replaces the oldest. | whole number | `3` | not in the project file |
+| `work.enabled` | Switches on the area "Work in progress": only then the menu entry shows and branches are polled. | yes/no | `false` | not in the project file |
+| `work.poll_seconds` | Seconds between two polls of the remote for new tips of the followed branches, at least 15. | whole number | `60` | not in the project file |
+| `work.max_refs` | How many refs a remote may offer in one poll. More fails the poll. | whole number | `2000` | not in the project file |
+| `work.max_ref_list_bytes` | How many bytes the list of refs of one poll may have. More fails the poll. | whole number | `1048576` | not in the project file |
+| `work.fetch_depth` | How deep the tip of a branch is fetched (shallow fetch), at most 200. | whole number | `50` | not in the project file |
+| `work.fetch_max_bytes` | How many bytes the fetch of a branch tip may load at most. | whole number | `268435456` | not in the project file |
+| `work.fetch_seconds` | How many seconds the fetch of a branch tip may take at most. | whole number | `120` | not in the project file |
+| `work.max_branches` | How many branches are followed per project at the same time. | whole number | `10` | not in the project file |
+| `work.scans_per_hour` | How many work states are scanned per project and hour. | whole number | `30` | not in the project file |
+| `work.machine_polls_parallel` | How many polls run at the same time on this machine. | whole number | `2` | not in the project file |
+| `work.machine_scans_per_hour` | How many work states are scanned per hour on this machine, over all projects. | whole number | `120` | not in the project file |
+| `work.states_kept` | How many states of one piece of work are kept, at least 1. A further one replaces the oldest. | whole number | `5` | not in the project file |
+| `work.keep_days_after_merge` | How many days the states of a piece of work are kept after it was merged or dropped, at least 1. | whole number | `30` | not in the project file |
+| `work.folder_roots` | Folders under which a folder source may lie. Empty means no folder source. | list | empty | not in the project file |
 | `compare.max_lines` | Most lines per side up to which the comparison of two symbols compares the lines one by one and marks the differences. A longer side is shown without marks. | whole number, at most 10000 | `2000` | – |
 | `compare.max_symbols` | Most symbols that one list of a comparison (added, removed, changed, moved) holds. The totals are still counted. | whole number | `200` | – |
 | `compare.max_usages` | Most usages listed per symbol whose usages a change can break. The total is still counted. | whole number | `50` | – |

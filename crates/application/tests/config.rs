@@ -797,6 +797,52 @@ fn the_limits_of_a_base_scan_must_be_positive() {
 }
 
 #[test]
+fn the_limits_of_the_work_area_are_checked() {
+    assert_rejected(&[
+        (
+            "[work]\npoll_seconds = 14\n",
+            "work.poll_seconds",
+            Violation::MustReach(15),
+        ),
+        (
+            "[work]\nfetch_depth = 201\n",
+            "work.fetch_depth",
+            Violation::MustNotPass(200),
+        ),
+        (
+            "[work]\nfetch_depth = 0\n",
+            "work.fetch_depth",
+            Violation::MustBePositive,
+        ),
+        (
+            "[work]\nstates_kept = 0\n",
+            "work.states_kept",
+            Violation::MustBePositive,
+        ),
+        (
+            "[work]\nmax_ref_list_bytes = 0\n",
+            "work.max_ref_list_bytes",
+            Violation::MustBePositive,
+        ),
+    ]);
+}
+
+#[test]
+fn the_work_area_is_off_by_default_and_the_project_file_cannot_switch_it_on() {
+    let defaults = Config::resolve(&[]).expect("valid");
+    assert!(!defaults.work.enabled);
+    assert_eq!(defaults.work.folder_roots, Vec::<String>::new());
+    assert_eq!(defaults.work.states_kept, 5);
+    let config = Config::resolve(&[project(
+        "[work]\nenabled = true\nfolder_roots = [\"/tmp\"]\nstates_kept = 99\n",
+    )])
+    .expect("valid");
+    assert!(!config.work.enabled, "the table is not read at all");
+    assert_eq!(config.work.folder_roots, Vec::<String>::new());
+    assert_eq!(config.work.states_kept, 5);
+}
+
+#[test]
 fn the_calls_with_a_describing_argument_are_names_with_an_optional_prefix_mark() {
     for entry in ["i18n.t", "t*x", "", "*", "a b", "t(\\d+)"] {
         assert_rejected(&[(

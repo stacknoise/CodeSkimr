@@ -360,6 +360,37 @@ suggest_max_layers = 6
 # Raise it on your own responsibility.
 max_references = 600000
 
+# The area "Work in progress": branches and folders that an agent works on (ADR 0315). Off until it is usable.
+[work]
+# Switches the area "Work in progress" on: only then the menu entry shows and branches are polled (ADR 0315).
+enabled = false
+# Seconds between two polls of the remote for new tips of followed branches; at least 15 (ADR 0315).
+poll_seconds = 60
+# Most refs a remote may offer in one poll; more fails the poll (ADR 0315).
+max_refs = 2000
+# Most bytes of the list of refs of one poll; more fails the poll (ADR 0315).
+max_ref_list_bytes = 1048576
+# Depth of the shallow fetch of a branch tip; at most 200 (ADR 0315).
+fetch_depth = 50
+# Most bytes the fetch of a branch tip may load (ADR 0315).
+fetch_max_bytes = 268435456
+# Most seconds the fetch of a branch tip may take (ADR 0315).
+fetch_seconds = 120
+# How many branches are followed per project (ADR 0315).
+max_branches = 10
+# How many work states are scanned per project and hour (ADR 0315).
+scans_per_hour = 30
+# How many polls run at the same time on this machine (ADR 0315).
+machine_polls_parallel = 2
+# How many work states are scanned per hour on this machine, over all projects (ADR 0315).
+machine_scans_per_hour = 120
+# How many states of one work are kept; at least 1 (ADR 0315).
+states_kept = 5
+# Days the states of a work are kept after it was merged or dropped (ADR 0315).
+keep_days_after_merge = 30
+# Folders under which a folder source may lie; empty means no folder source (ADR 0315).
+folder_roots = []
+
 # The explanation of code in the Explorer (ADR 0158).
 [explain.flow]
 # Most nodes the flow diagram of a symbol shows unfolded; a symbol with more nodes is shown with its inner branches
