@@ -100,7 +100,7 @@ fn tips_of(
     limits: WorkListLimits,
 ) -> Result<Vec<WorkTip>, CodedError> {
     let mut tips = Vec::new();
-    let (mut seen, mut bytes) = (0_u64, 0_u64);
+    let (mut seen, mut bytes) = (u64::MIN, u64::MIN);
     for advertised in refs {
         let Some((full, object)) = direct(advertised) else {
             continue;
