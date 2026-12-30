@@ -7,7 +7,7 @@ use crate::consts::{
 };
 
 /// A plain glob over the names of branches, for example `claude/*`. The only special character
-/// is `*` (any run of characters); the rest is limited to letters, digits and `. _ - /` and to
+/// is `*` (any run of characters); the rest is restricted to letters, digits and `. _ - /` and to
 /// what a reference name allows, so a pattern can never form a hostile reference.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct BranchPattern(String);
