@@ -61,6 +61,8 @@ pub struct Config {
     pub export: Export,
     /// Limits of the comparison of two scans (ADR 0097).
     pub compare: Compare,
+    /// The area "Work in progress" (ADR 0315).
+    pub work: Work,
     /// The explanation of code in the Explorer (ADR 0158).
     pub explain: Explain,
     /// Limits of annotations and alerts (ADR 0068).
@@ -762,6 +764,40 @@ pub struct Compare {
     pub base_fetch_max_bytes: u64,
     /// How many snapshots of base scans a project keeps; at least 1 (ADR 0305).
     pub base_snapshots_kept: u32,
+}
+
+/// The area "Work in progress": branches and folders that an agent works on (ADR 0315).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Work {
+    /// Switches the area "Work in progress" on: only then the menu entry shows and branches are polled (ADR 0315).
+    pub enabled: bool,
+    /// Seconds between two polls of the remote for new tips of followed branches; at least 15 (ADR 0315).
+    pub poll_seconds: u32,
+    /// Most refs a remote may offer in one poll; more fails the poll (ADR 0315).
+    pub max_refs: u32,
+    /// Most bytes of the list of refs of one poll; more fails the poll (ADR 0315).
+    pub max_ref_list_bytes: u64,
+    /// Depth of the shallow fetch of a branch tip; at most 200 (ADR 0315).
+    pub fetch_depth: u32,
+    /// Most bytes the fetch of a branch tip may load (ADR 0315).
+    pub fetch_max_bytes: u64,
+    /// Most seconds the fetch of a branch tip may take (ADR 0315).
+    pub fetch_seconds: u32,
+    /// How many branches are followed per project (ADR 0315).
+    pub max_branches: u32,
+    /// How many work states are scanned per project and hour (ADR 0315).
+    pub scans_per_hour: u32,
+    /// How many polls run at the same time on this machine (ADR 0315).
+    pub machine_polls_parallel: u32,
+    /// How many work states are scanned per hour on this machine, over all projects (ADR 0315).
+    pub machine_scans_per_hour: u32,
+    /// How many states of one work are kept; at least 1 (ADR 0315).
+    pub states_kept: u32,
+    /// Days the states of a work are kept after it was merged or dropped (ADR 0315).
+    pub keep_days_after_merge: u32,
+    /// Folders under which a folder source may lie; empty means no folder source (ADR 0315).
+    pub folder_roots: Vec<String>,
 }
 
 /// The picture of the dependency map (blueprint 15, screen 3), in layout units.

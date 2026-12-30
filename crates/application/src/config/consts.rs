@@ -210,6 +210,32 @@ pub mod keys {
     pub const GRAPH_SUGGEST_MAX_LAYERS: &str = "graph.suggest_max_layers";
     /// `export.max_references`
     pub const EXPORT_MAX_REFERENCES: &str = "export.max_references";
+    /// `work.folder_roots`
+    pub const WORK_FOLDER_ROOTS: &str = "work.folder_roots";
+    /// `work.poll_seconds`
+    pub const WORK_POLL_SECONDS: &str = "work.poll_seconds";
+    /// `work.max_refs`
+    pub const WORK_MAX_REFS: &str = "work.max_refs";
+    /// `work.max_ref_list_bytes`
+    pub const WORK_MAX_REF_LIST_BYTES: &str = "work.max_ref_list_bytes";
+    /// `work.fetch_depth`
+    pub const WORK_FETCH_DEPTH: &str = "work.fetch_depth";
+    /// `work.fetch_max_bytes`
+    pub const WORK_FETCH_MAX_BYTES: &str = "work.fetch_max_bytes";
+    /// `work.fetch_seconds`
+    pub const WORK_FETCH_SECONDS: &str = "work.fetch_seconds";
+    /// `work.max_branches`
+    pub const WORK_MAX_BRANCHES: &str = "work.max_branches";
+    /// `work.scans_per_hour`
+    pub const WORK_SCANS_PER_HOUR: &str = "work.scans_per_hour";
+    /// `work.machine_polls_parallel`
+    pub const WORK_MACHINE_POLLS_PARALLEL: &str = "work.machine_polls_parallel";
+    /// `work.machine_scans_per_hour`
+    pub const WORK_MACHINE_SCANS_PER_HOUR: &str = "work.machine_scans_per_hour";
+    /// `work.states_kept`
+    pub const WORK_STATES_KEPT: &str = "work.states_kept";
+    /// `work.keep_days_after_merge`
+    pub const WORK_KEEP_DAYS_AFTER_MERGE: &str = "work.keep_days_after_merge";
     /// `explain.flow.max_nodes`
     pub const EXPLAIN_FLOW_MAX_NODES: &str = "explain.flow.max_nodes";
     /// `explain.ai.max_chars`
@@ -405,8 +431,9 @@ pub const LANGUAGE_ID_EXTRA_CHARS: [char; 3] = ['+', '-', '_'];
 /// running its own build scripts (`level2`, ADR 0033, decision 9), allow other URL schemes for
 /// "open in editor" (`editor`), point the server at a folder (`ui`) (ADR 0030, decisions 7, 12) or
 /// lift the size limit of the HTML export (`export`, ADR 0090) or keep the MCP log longer
-/// (`mcp_log`, ADR 0131).
-pub const UNTRUSTED_PROJECT_TABLES: [&str; 5] = ["level2", "editor", "ui", "export", "mcp_log"];
+/// (`mcp_log`, ADR 0131) or choose what the machine polls and where it reads folders (`work`, ADR 0315).
+pub const UNTRUSTED_PROJECT_TABLES: [&str; 6] =
+    ["level2", "editor", "ui", "export", "mcp_log", "work"];
 
 /// Settings that no longer exist and are ignored when a file or flag still sets them, so that an old
 /// user file does not stop the program from starting: `(table, key)`. `budgets.binary_size_mb` was
@@ -508,3 +535,12 @@ pub const WORD_SEPARATOR: char = '_';
 
 /// Hyphen, which also separates the words of a key name.
 pub const HYPHEN: char = '-';
+
+/// Marks a drive letter in an absolute Windows path (`C:\`).
+pub const DRIVE_MARK: char = ':';
+/// Smallest `work.poll_seconds`: a remote is not asked more often (ADR 0315).
+pub const WORK_POLL_SECONDS_MIN: u32 = 15;
+/// Largest `work.fetch_depth` (ADR 0315).
+pub const WORK_FETCH_DEPTH_MAX: u32 = 200;
+/// The part of a path that goes one folder up.
+pub const PARENT_PART: &str = "..";

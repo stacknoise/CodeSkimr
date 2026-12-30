@@ -81,6 +81,9 @@ pub enum Violation {
     /// The entry must be a file below the project folder: relative, with `/` as separator, no
     /// `.` or `..` part, and a name that ends in `.json`.
     MustBeProjectFile,
+    /// The entry must be an absolute folder below a drive or the root, not the root itself, with
+    /// no `..` part and no control character.
+    MustBeFolderRoot,
 }
 
 /// Errors that loading or validating the configuration can produce.

@@ -179,6 +179,7 @@ settings-effective-group-rules = Architecture rules
 settings-effective-group-bridges = Bridges
 settings-effective-group-explain = Explain code
 settings-effective-group-compare = Comparison
+settings-effective-group-work = Work in progress
 status-performance = Performance
 status-performance-missed =
     { $count ->

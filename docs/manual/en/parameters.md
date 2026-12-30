@@ -23,7 +23,7 @@ Open **Settings** in the left bar and choose the tab **Parameters**. It shows th
 | Which file wins? | Later wins: the defaults, the user file `config.toml`, the project file `.codeskimr.toml` in the scanned folder, the values saved in the app, then `--set key=value` on the command line. |
 | What does the column "Set in" say? | A dash means the usual case: the value can be set in the user file `config.toml`, in the project file `.codeskimr.toml`, on the command line with `--set key=value` and in the app (dialog "Change value"), and the app value counts from the next start. Only a difference from this is written out. |
 | Why is a value "Locked"? | It is security relevant (it runs project code, sends source text out, opens the local server or allows dangerous address schemes in the editor link) or it deletes kept data. It stays in the configuration file. |
-| Why does a project file not change a value? | A scanned repository must not switch on running its own build scripts or lift a protective limit. The project file cannot change the groups Editor link, Export, Interface, Level 2, MCP log and the AI explanation, and it can only lower the 4 scan limits marked "lower only". |
+| Why does a project file not change a value? | A scanned repository must not switch on running its own build scripts or lift a protective limit. The project file cannot change the groups Editor link, Export, Interface, Level 2, MCP log, Work in progress and the AI explanation, and it can only lower the 4 scan limits marked "lower only". |
 
 ### Example
 
@@ -322,3 +322,22 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 | Key | Meaning | Possible values | Default | Set in (differences only) |
 | --- | --- | --- | --- | --- |
 | `unused.ignore` | Symbols without a usage that stay on purpose. Each entry names files and symbols (globs, at least one) and a mandatory reason. They are written in the project file. | list of texts | empty | not in the app: configuration file |
+
+## Work in progress
+
+| Key | Meaning | Possible values | Default | Set in (differences only) |
+| --- | --- | --- | --- | --- |
+| `work.enabled` | Switches on the area "Work in progress": only then the menu entry shows and branches are polled. | on or off | off | not in the project file; locked in the app: security relevant |
+| `work.fetch_depth` | How deep the tip of a branch is fetched (shallow fetch), at most 200. | whole number | `50` | not in the project file; locked in the app: security relevant |
+| `work.fetch_max_bytes` | How many bytes the fetch of a branch tip may load at most. | whole number | `268435456` | not in the project file; locked in the app: security relevant |
+| `work.fetch_seconds` | How many seconds the fetch of a branch tip may take at most. | whole number | `120` | not in the project file; locked in the app: security relevant |
+| `work.folder_roots` | Folders under which a folder source may lie. Empty means no folder source. | list of texts | empty | not in the project file; locked in the app: security relevant |
+| `work.keep_days_after_merge` | How many days the states of a piece of work are kept after it was merged or dropped, at least 1. | whole number | `30` | not in the project file; locked in the app: security relevant |
+| `work.machine_polls_parallel` | How many polls run at the same time on this machine. | whole number | `2` | not in the project file; locked in the app: security relevant |
+| `work.machine_scans_per_hour` | How many work states are scanned per hour on this machine, over all projects. | whole number | `60` | not in the project file; locked in the app: security relevant |
+| `work.max_branches` | How many branches are followed per project at the same time. | whole number | `10` | not in the project file; locked in the app: security relevant |
+| `work.max_ref_list_bytes` | How many bytes the list of refs of one poll may have. More fails the poll. | whole number | `1048576` | not in the project file; locked in the app: security relevant |
+| `work.max_refs` | How many refs a remote may offer in one poll. More fails the poll. | whole number | `2000` | not in the project file; locked in the app: security relevant |
+| `work.poll_seconds` | Seconds between two polls of the remote for new tips of the followed branches, at least 15. | whole number | `60` | not in the project file; locked in the app: security relevant |
+| `work.scans_per_hour` | How many work states are scanned per project and hour. | whole number | `30` | not in the project file; locked in the app: security relevant |
+| `work.states_kept` | How many states of one piece of work are kept, at least 1. A further one replaces the oldest. | whole number | `5` | not in the project file; locked in the app: security relevant |

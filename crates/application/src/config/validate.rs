@@ -5,18 +5,19 @@ use std::collections::HashSet;
 use super::consts::{
     CALL_NAME_EXTRA, COMPILE_COMMANDS_DOTS, COMPILE_COMMANDS_FORBIDDEN,
     COMPILE_COMMANDS_MAX_ENTRIES, COMPILE_COMMANDS_SEPARATOR, COMPILE_COMMANDS_SUFFIX,
-    DECIMAL_POINT, FORBIDDEN_EDITOR_SCHEMES, LANGUAGE_ID_EXTRA_CHARS, MAX_COMPARE_LINES_LIMIT,
-    MAX_CREATED_SYMBOLS_LIMIT, MAX_INDEX_BYTES_LIMIT, MAX_INDEXER_MEMORY_MB,
-    MAX_MCP_LOG_KEEP_COUNT, MAX_MCP_LOG_KEEP_DAYS, MAX_MCP_LOG_KEEP_MB, MAX_OUTPUT_BYTES_LIMIT,
-    MAX_PARALLEL_RUNS_LIMIT, MAX_TIMEOUT_SECONDS_LIMIT, MAX_TSCONFIG_DEPTH_LIMIT, NEGATIVE_MARK,
-    NO_FRACTION, PATH_SEPARATORS, PERCENT_MAX, PLACEHOLDER_PATH, PREFIX_MARK, SCHEME_EXTRA_CHARS,
-    SEVERITY_CHECKS, SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX, UNIT_MIN,
-    URL_SCHEME_SEPARATOR, keys,
+    DECIMAL_POINT, DRIVE_MARK, FORBIDDEN_EDITOR_SCHEMES, LANGUAGE_ID_EXTRA_CHARS,
+    MAX_COMPARE_LINES_LIMIT, MAX_CREATED_SYMBOLS_LIMIT, MAX_INDEX_BYTES_LIMIT,
+    MAX_INDEXER_MEMORY_MB, MAX_MCP_LOG_KEEP_COUNT, MAX_MCP_LOG_KEEP_DAYS, MAX_MCP_LOG_KEEP_MB,
+    MAX_OUTPUT_BYTES_LIMIT, MAX_PARALLEL_RUNS_LIMIT, MAX_TIMEOUT_SECONDS_LIMIT,
+    MAX_TSCONFIG_DEPTH_LIMIT, NEGATIVE_MARK, NO_FRACTION, PARENT_PART, PATH_SEPARATORS,
+    PERCENT_MAX, PLACEHOLDER_PATH, PREFIX_MARK, SCHEME_EXTRA_CHARS, SEVERITY_CHECKS,
+    SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX, UNIT_MIN, URL_SCHEME_SEPARATOR,
+    WORK_FETCH_DEPTH_MAX, WORK_POLL_SECONDS_MIN, keys,
 };
 use super::error::{ConfigError, Violation};
 use super::model::{
     Annotations, Budgets, Compare, Config, Conventions, Editor, Explain, Graph, KeySources, Level2,
-    McpLimits, McpLogKeep, MetricThresholds, Scan, Ui,
+    McpLimits, McpLogKeep, MetricThresholds, Scan, Ui, Work,
 };
 
 fn check_keys(sources: &KeySources) -> Result<(), ConfigError> {
@@ -64,7 +65,69 @@ pub(super) fn validate(config: &Config) -> Result<(), ConfigError> {
     check_graph(&config.graph)?;
     positive(keys::EXPORT_MAX_REFERENCES, config.export.max_references)?;
     check_compare(&config.compare)?;
+    check_work(&config.work)?;
     check_explain(&config.explain)
+}
+
+/// The limits of the area "Work in progress" (ADR 0315).
+fn check_work(work: &Work) -> Result<(), ConfigError> {
+    if work.poll_seconds < WORK_POLL_SECONDS_MIN {
+        return fail(
+            keys::WORK_POLL_SECONDS,
+            Violation::MustReach(WORK_POLL_SECONDS_MIN),
+        );
+    }
+    positive(keys::WORK_FETCH_DEPTH, work.fetch_depth)?;
+    if work.fetch_depth > WORK_FETCH_DEPTH_MAX {
+        return fail(
+            keys::WORK_FETCH_DEPTH,
+            Violation::MustNotPass(u64::from(WORK_FETCH_DEPTH_MAX)),
+        );
+    }
+    for (key, value) in [
+        (keys::WORK_MAX_REFS, work.max_refs),
+        (keys::WORK_FETCH_SECONDS, work.fetch_seconds),
+        (keys::WORK_MAX_BRANCHES, work.max_branches),
+        (keys::WORK_SCANS_PER_HOUR, work.scans_per_hour),
+        (
+            keys::WORK_MACHINE_POLLS_PARALLEL,
+            work.machine_polls_parallel,
+        ),
+        (
+            keys::WORK_MACHINE_SCANS_PER_HOUR,
+            work.machine_scans_per_hour,
+        ),
+        (keys::WORK_STATES_KEPT, work.states_kept),
+        (keys::WORK_KEEP_DAYS_AFTER_MERGE, work.keep_days_after_merge),
+    ] {
+        positive(key, value)?;
+    }
+    if !work.folder_roots.iter().all(|root| is_folder_root(root)) {
+        return fail(keys::WORK_FOLDER_ROOTS, Violation::MustBeFolderRoot);
+    }
+    positive64(keys::WORK_MAX_REF_LIST_BYTES, work.max_ref_list_bytes)?;
+    positive64(keys::WORK_FETCH_MAX_BYTES, work.fetch_max_bytes)
+}
+
+/// Whether `root` can be a root for folder sources: absolute (a separator or a drive and a
+/// separator in front), at least one folder below the root, no `..` part and no control character.
+fn is_folder_root(root: &str) -> bool {
+    if root.chars().any(char::is_control) {
+        return false;
+    }
+    let mut chars = root.chars();
+    let (first, second, third) = (chars.next(), chars.next(), chars.next());
+    let below = match (first, second, third) {
+        (Some(a), _, _) if PATH_SEPARATORS.contains(&a) => root,
+        (Some(a), Some(DRIVE_MARK), Some(c))
+            if a.is_ascii_alphabetic() && PATH_SEPARATORS.contains(&c) =>
+        {
+            &root[a.len_utf8() + DRIVE_MARK.len_utf8()..]
+        }
+        _ => return false,
+    };
+    let mut parts = below.split(PATH_SEPARATORS).filter(|part| !part.is_empty());
+    parts.clone().next().is_some() && parts.all(|part| part != PARENT_PART)
 }
 
 /// Every limit of the comparison.
