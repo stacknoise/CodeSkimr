@@ -6,14 +6,21 @@ use std::sync::Arc;
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::compare::BaseRequest;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{CredentialStore, FetchedSource, SourceProvider, SubPlacement};
+use codeskimr_application::ports::{
+    CredentialStore, FetchLimits, FetchTarget, FetchedSource, SourceProvider, SubPlacement,
+};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{CredentialId, FolderPath, ProjectSource};
+use codeskimr_domain::{BranchPattern, CredentialId, FolderPath, ProjectSource};
 
 use crate::consts::RELATIVE_PATH_SEPARATOR;
 use crate::folder::open_folder;
-use crate::git::{BaseFetchLimits, GitCache, Login, SparseSet};
+use crate::git::{BaseFetchLimits, GitCache, Login, SparseSet, WorkListLimits, WorkTip};
 use crate::paths::sub_folder;
+
+/// The error of a project whose source is no Git source: it has no remote for works.
+const fn no_remote() -> CodedError {
+    CodedError::new(ErrorCode::WorkBranchNotOnRemote)
+}
 
 /// Opens folder sources and clones Git sources; credentials come from `S`.
 #[derive(Debug)]
@@ -69,6 +76,64 @@ impl<S: CredentialStore + 'static> SourceFetcher<S> {
         let login = self.login(credential.as_ref());
         self.git
             .fetch_base((url, branch), request, (login.as_ref(), cancel), limits)
+    }
+}
+
+impl<S: CredentialStore + 'static> SourceFetcher<S> {
+    /// The branches of the Git `source` whose names match `pattern` (ADR 0315), with the
+    /// credential of the project only.
+    ///
+    /// # Errors
+    /// `WRK-302` for a source without a Git remote, otherwise as [`GitCache::list_work_tips`].
+    pub fn list_work_tips(
+        &self,
+        source: &ProjectSource,
+        pattern: &BranchPattern,
+        cancel: &CancelToken,
+        limits: WorkListLimits,
+    ) -> Result<Vec<WorkTip>, CodedError> {
+        let ProjectSource::Git {
+            url,
+            branch,
+            credential,
+        } = source
+        else {
+            return Err(no_remote());
+        };
+        let login = self.login(credential.as_ref());
+        self.git
+            .list_work_tips((url, branch), pattern, (login.as_ref(), cancel), limits)
+    }
+
+    /// Fetches the tip of one branch of the Git `source` into the refs of the work (ADR 0315).
+    ///
+    /// # Errors
+    /// `WRK-302` for a source without a Git remote, otherwise as [`GitCache::fetch_work_tip`].
+    pub fn fetch_work_tip(
+        &self,
+        source: &ProjectSource,
+        target: FetchTarget<'_>,
+        limits: FetchLimits,
+        cancel: &CancelToken,
+    ) -> Result<(), CodedError> {
+        let ProjectSource::Git {
+            url,
+            branch,
+            credential,
+        } = source
+        else {
+            return Err(no_remote());
+        };
+        let login = self.login(credential.as_ref());
+        self.git.fetch_work_tip(
+            (url, branch),
+            (target.work, target.name.as_str(), limits.depth),
+            (login.as_ref(), cancel),
+            BaseFetchLimits {
+                seconds: limits.seconds,
+                bytes: limits.max_bytes,
+            },
+        )
     }
 }
 

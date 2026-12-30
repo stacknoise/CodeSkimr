@@ -4,9 +4,12 @@
 mod common;
 
 use codeskimr_application::cancel::CancelToken;
+use codeskimr_application::ports::{FetchLimits, FetchTarget, ListLimits, WorkRemote};
 use codeskimr_codes::{Coded, ErrorCode};
-use codeskimr_domain::{BranchName, BranchPattern, GitUrl, WorkId};
-use codeskimr_source::{BaseFetchLimits, GitCache, WorkListLimits};
+use codeskimr_domain::{
+    BranchName, BranchPattern, GitUrl, ProjectId, ProjectSource, WorkId, WorkName,
+};
+use codeskimr_source::{BaseFetchLimits, GitCache, GitWorkRemote, SourceFetcher, WorkListLimits};
 use common::{TestResult, cloned_main, git, git_output, origin_with, write};
 
 const WIDE: BaseFetchLimits = BaseFetchLimits {
@@ -43,6 +46,13 @@ fn world() -> TestResult<World> {
 }
 
 impl World {
+    fn fetcher(&self) -> SourceFetcher<common::TestStore> {
+        SourceFetcher::new(
+            self.cache.clone(),
+            std::sync::Arc::new(common::TestStore::default()),
+        )
+    }
+
     fn fetch(&self, name: &str, limits: BaseFetchLimits) -> Result<(), ErrorCode> {
         self.cache
             .fetch_work_tip(
@@ -160,5 +170,65 @@ fn more_branches_or_bytes_than_the_limits_allow_fail_the_listing() -> TestResult
         ..LIST
     };
     assert_eq!(world.list("*", small)?, Err(ErrorCode::WorkFetchOverLimit));
+    Ok(())
+}
+
+const LISTING: ListLimits = ListLimits {
+    max_refs: 100,
+    max_bytes: 1 << 20,
+    seconds: 60,
+};
+
+#[test]
+fn the_port_lists_and_fetches_through_the_source_of_the_project() -> TestResult {
+    let world = world()?;
+    let fetcher = world.fetcher();
+    let source = ProjectSource::Git {
+        url: world.url.clone(),
+        branch: world.branch.clone(),
+        credential: None,
+    };
+    let remote = GitWorkRemote::new(&fetcher, &source);
+    let (project, cancel) = (ProjectId::new(1), CancelToken::new());
+    let tips = remote.list_tips(project, &BranchPattern::new("claude/*")?, LISTING, &cancel)?;
+    assert_eq!(
+        tips.iter().map(|tip| tip.name.as_str()).collect::<Vec<_>>(),
+        ["claude/example"]
+    );
+    let name = WorkName::new("claude/example")?;
+    let target = FetchTarget {
+        work: WORK,
+        name: &name,
+    };
+    let limits = FetchLimits {
+        depth: DEPTH,
+        max_bytes: 1 << 30,
+        seconds: 60,
+    };
+    remote.fetch_tip(project, target, limits, &cancel)?;
+    let refs = git_output(&world.clone_dir(), &["for-each-ref", "--format=%(refname)"])?;
+    assert!(
+        refs.contains("refs/codeskimr/work/7/claude/example"),
+        "{refs}"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_folder_project_has_no_remote() -> TestResult {
+    let world = world()?;
+    let fetcher = world.fetcher();
+    let source = ProjectSource::Folder(common::folder(world.remote.path())?);
+    let remote = GitWorkRemote::new(&fetcher, &source);
+    let listed = remote.list_tips(
+        ProjectId::new(1),
+        &BranchPattern::new("*")?,
+        LISTING,
+        &CancelToken::new(),
+    );
+    assert_eq!(
+        listed.map_err(|error| error.code()),
+        Err(ErrorCode::WorkBranchNotOnRemote)
+    );
     Ok(())
 }
