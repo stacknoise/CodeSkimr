@@ -19,6 +19,7 @@ codeskimr_fsguard = { path = "../fsguard" }
 thiserror = { workspace = true }
 tracing = { workspace = true }
 blake3 = { workspace = true }
+fs4 = { workspace = true }
 gix = { workspace = true }
 gix-fs = { workspace = true }
 ignore = { workspace = true }

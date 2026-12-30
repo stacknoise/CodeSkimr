@@ -342,8 +342,15 @@ fn an_unreachable_remote_is_a_fetch_failure_and_keeps_the_old_copy() -> TestResu
     Ok(())
 }
 
+/// The clones and work folders in `dir`; the lock files of the clones (issue #2518) stay out.
 fn entries(dir: &Path) -> TestResult<usize> {
-    Ok(std::fs::read_dir(dir)?.count())
+    let mut count = 0;
+    for entry in std::fs::read_dir(dir)? {
+        if !entry?.file_name().to_string_lossy().ends_with(".lock") {
+            count += 1;
+        }
+    }
+    Ok(count)
 }
 
 #[test]
