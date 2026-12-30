@@ -456,6 +456,7 @@ projects-db-about-snapshots = Eine Zeile je behaltenem Snapshot: Zeit, Art und S
 projects-db-about-alert = Warnungen des Projekts; sie hängen nicht von den behaltenen Snapshots ab.
 projects-db-about-annotation = Anmerkungen, die Nutzer an Symbole geschrieben haben; sie gehören zum Projekt, nicht zu einem Scan.
 projects-db-about-annotation-baseline = Der Zustand eines kommentierten Symbols zur Zeit der Anmerkung, zum späteren Vergleich.
+projects-db-about-agent-work = Die Branches und Ordner, denen ein Mensch folgt, weil ein Agent darin arbeitet: Phase, Gabelpunkt und Auftragstext; sie gehören zum Projekt, ihre Stände sind Basis-Snapshots mit eigener Aufbewahrung.
 projects-db-about-review = Prüfungen einer Änderung, die ein Mensch macht: ein Name, die Snapshots, die sie abdeckt, und wer sie angelegt hat; sie gehören zum Projekt, nicht zu einem Scan.
 projects-db-about-review-item = Was ein Mensch mit jedem Symbol und jeder Datei einer Prüfung getan hat: offen, geprüft oder später, samt dem gesehenen Zustand, um zu erkennen, was sich wieder geändert hat.
 projects-db-about-instruction = Anweisungen für Agenten und Menschen zum Projekt (ADR 0153): Titel, Text, Geltungsbereich, wer sie geschrieben hat und ob ein Mensch sie freigegeben hat. Sie gehören zum Projekt, nicht zu einem Scan.

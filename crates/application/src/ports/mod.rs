@@ -62,6 +62,7 @@ mod test_reach;
 mod tools;
 mod usages;
 mod version;
+mod work;
 
 pub use agent_explanations::{
     AgentExplanation, AgentExplanationSettings, AgentExplanationStore, AgentExplanationToKeep,
@@ -190,3 +191,4 @@ pub use usages::{
     UsageEntry, UsageIndex, UsagePage,
 };
 pub use version::ToolVersion;
+pub use work::WorkStore;

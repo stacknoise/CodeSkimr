@@ -78,7 +78,7 @@ pub const SNAPSHOT_SCAN_SET: &str =
 pub const SCAN_HISTORY: &str = "SELECT l.id, l.snapshot_id, l.commit_hash, l.created, l.mode, \
     s.files, s.symbols, s.refs, l.duration_ms, l.files_changed, l.program_version, l.branch, l.tag, \
     l.origin, s.release_name, s.base_only FROM scan_log l \
-    JOIN snapshots s ON s.id = l.snapshot_id WHERE s.project_id = ?1 AND NOT EXISTS \
+    JOIN snapshots s ON s.id = l.snapshot_id WHERE s.project_id = ?1 AND s.work_id IS NULL AND NOT EXISTS \
     (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1) ORDER BY l.id DESC";
 /// The times of the steps of the scans of a project: project id.
 pub const SCAN_STEPS: &str = "SELECT t.scan_id, t.step, t.duration_ms FROM scan_steps t \
@@ -227,8 +227,8 @@ pub const SNAPSHOT_BASE_MARK: &str = "UPDATE snapshots SET base_only = 1 WHERE i
 /// Hides the base snapshots of a project beyond its newest ones (ADR 0305): project id, number to
 /// keep.
 pub const BASE_SNAPSHOTS_EXPIRE: &str = "UPDATE snapshots SET expired = 1 \
-    WHERE project_id = ?1 AND base_only = 1 AND expired = 0 AND id NOT IN \
-    (SELECT id FROM snapshots WHERE project_id = ?1 AND base_only = 1 AND expired = 0 \
+    WHERE project_id = ?1 AND base_only = 1 AND work_id IS NULL AND expired = 0 AND id NOT IN \
+    (SELECT id FROM snapshots WHERE project_id = ?1 AND base_only = 1 AND work_id IS NULL AND expired = 0 \
     ORDER BY id DESC LIMIT ?2)";
 /// Hides the snapshots of a project that are older than the newest ones (ADR 0179): project id,
 /// number to keep. They are deleted afterwards by the sweep.
@@ -2077,3 +2077,37 @@ pub const AGENT_FORGET: &str = "DELETE FROM agent_explanations \
 /// The content hash of a file in a snapshot: snapshot, path.
 pub const FILE_HASH_BY_PATH: &str =
     "SELECT content_hash FROM files WHERE snapshot_id = ?1 AND path = ?2";
+
+/// Marks a snapshot as a state of a work (ADR 0315): it becomes a base snapshot of that work:
+/// work id, snapshot id.
+pub const WORK_STATE_MARK: &str = "UPDATE snapshots SET base_only = 1, work_id = ?1 WHERE id = ?2";
+/// Hides the states of one work beyond its newest ones: work id, number to keep.
+pub const WORK_STATES_EXPIRE: &str = "UPDATE snapshots SET expired = 1 \
+    WHERE work_id = ?1 AND expired = 0 AND id NOT IN \
+    (SELECT id FROM snapshots WHERE work_id = ?1 AND expired = 0 ORDER BY id DESC LIMIT ?2)";
+/// Hides the states of the works of a project that ended before a time: project id, time.
+pub const WORK_STATES_EXPIRE_ENDED: &str = "UPDATE snapshots SET expired = 1 \
+    WHERE project_id = ?1 AND expired = 0 AND work_id IN \
+    (SELECT id FROM agent_work WHERE project_id = ?1 AND ended IS NOT NULL AND ended < ?2)";
+/// Adds a work in the phase `work`: project id, kind, name, time.
+pub const WORK_INSERT: &str = "INSERT INTO agent_work (project_id, kind, name, phase, created, updated) \
+    VALUES (?1, ?2, ?3, 'work', ?4, ?4)";
+/// The work of a project by kind and name: project id, kind, name.
+pub const WORK_BY_NAME: &str = "SELECT id, project_id, kind, name, phase, fork_commit, task_text, \
+    task_source, created, updated, ended FROM agent_work WHERE project_id = ?1 AND kind = ?2 AND name = ?3";
+/// One work of a project: project id, work id.
+pub const WORK_BY_ID: &str = "SELECT id, project_id, kind, name, phase, fork_commit, task_text, \
+    task_source, created, updated, ended FROM agent_work WHERE project_id = ?1 AND id = ?2";
+/// The works of a project, the newest change first: project id.
+pub const WORKS: &str = "SELECT id, project_id, kind, name, phase, fork_commit, task_text, \
+    task_source, created, updated, ended FROM agent_work WHERE project_id = ?1 \
+    ORDER BY updated DESC, id DESC";
+/// Sets the phase and the end time of a work: phase, end time or NULL, time, project id, work id.
+pub const WORK_PHASE_SET: &str = "UPDATE agent_work SET phase = ?1, ended = ?2, updated = ?3 \
+    WHERE project_id = ?4 AND id = ?5";
+/// Sets the fork point of a work: commit, time, project id, work id.
+pub const WORK_FORK_SET: &str = "UPDATE agent_work SET fork_commit = ?1, updated = ?2 \
+    WHERE project_id = ?3 AND id = ?4";
+/// Sets the task of a work: text or NULL, source or NULL, time, project id, work id.
+pub const WORK_TASK_SET: &str = "UPDATE agent_work SET task_text = ?1, task_source = ?2, updated = ?3 \
+    WHERE project_id = ?4 AND id = ?5";

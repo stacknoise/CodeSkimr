@@ -951,3 +951,27 @@ pub const FRESHNESS_SIGNATURE: &str = "signature";
 pub const FRESHNESS_BOTH: &str = "both";
 /// The symbol or file no longer exists.
 pub const FRESHNESS_GONE: &str = "gone";
+
+/// The most characters of the name of a branch or folder that is followed as a piece of work
+/// (ADR 0315).
+pub const MAX_WORK_NAME_CHARS: usize = 200;
+/// The kind of a work that is a branch of the Git project.
+pub const WORK_KIND_BRANCH: &str = "branch";
+/// The kind of a work that is a folder on this machine.
+pub const WORK_KIND_FOLDER: &str = "folder";
+/// The phase of a work whose plan waits for the person.
+pub const WORK_PHASE_PLAN: &str = "plan";
+/// The phase of a work that an agent writes.
+pub const WORK_PHASE_WORK: &str = "work";
+/// The phase of a work that the person reviews.
+pub const WORK_PHASE_REVIEW: &str = "review";
+/// The phase of a work that is merged.
+pub const WORK_PHASE_DONE: &str = "done";
+/// The phase of a work that ended without a merge.
+pub const WORK_PHASE_DROPPED: &str = "dropped";
+/// The task text of a work came from a file in the branch.
+pub const TASK_SOURCE_FILE: &str = "file";
+/// The task text of a work was typed by a person.
+pub const TASK_SOURCE_PERSON: &str = "person";
+/// The task text of a work was written by an agent.
+pub const TASK_SOURCE_AGENT: &str = "agent";

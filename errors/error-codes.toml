@@ -101,6 +101,10 @@ crate = "codeskimr"
 title = "Reviews of a change (ADR 0291)"
 crate = "codeskimr_application, codeskimr_storage"
 
+[groups.WRK]
+title = "Pieces of work that an agent does (ADR 0315)"
+crate = "codeskimr_application, codeskimr_storage"
+
 [groups.TRC]
 title = "Stack traces mapped to the code (ADR 0311)"
 crate = "codeskimr_application"
@@ -1698,6 +1702,14 @@ name = "review_name_taken"
 severity = "error"
 retryable = false
 description = "Another review of the project already has this name. Review names are unique within a project (ADR 0291). Nothing is changed."
+since = "2.0.0"
+
+[[codes]]
+id = "WRK-201"
+name = "work_not_found"
+severity = "error"
+retryable = false
+description = "No piece of work with this id exists in the project (ADR 0315)."
 since = "2.0.0"
 
 [[codes]]

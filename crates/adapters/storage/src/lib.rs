@@ -79,6 +79,7 @@ mod test_reach;
 mod tools;
 mod trend;
 mod usages;
+mod works;
 
 pub use codeskimr_application::ports::SearchHit;
 pub use queries::TypeSummary;
