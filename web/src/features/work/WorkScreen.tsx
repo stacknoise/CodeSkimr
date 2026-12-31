@@ -165,7 +165,17 @@ function Area(props: { answer: WorkList }) {
       <Show when={props.answer.stopped}>
         <StoppedNotice />
       </Show>
-      <Show when={props.answer.follow} fallback={<FollowNotice />}>
+      <Show
+        when={props.answer.follow}
+        fallback={
+          <>
+            <FollowNotice />
+            <Show when={props.answer.works.length > 0}>
+              <Works rows={props.answer.works} />
+            </Show>
+          </>
+        }
+      >
         <Works rows={props.answer.works} />
         <Button title={t(I18N_KEYS.WORK_FOLLOW_OFF_HINT)} onClick={() => void setFollow(false)}>
           {t(I18N_KEYS.WORK_FOLLOW_OFF)}
