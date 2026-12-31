@@ -29,5 +29,5 @@ work-stopped-title = Das Abfragen ist angehalten
 work-stopped-note = Die Gegenstelle hat die Anmeldung abgelehnt. CodeSkimr fragt erst wieder, wenn du es erlaubst; prüfe vorher den Zugang des Projekts.
 work-resume = Abfragen fortsetzen
 work-resume-failed = Das Fortsetzen ist fehlgeschlagen.
+work-resume-asked = Angefragt: CodeSkimr fragt in der nächsten Runde wieder ab.
 work-load-failed = Die Arbeiten konnten nicht gelesen werden.
-work-updated = { $when }

@@ -9,6 +9,7 @@ import type { WorkList } from "./works";
 const [list, setList] = createSignal<WorkList | null>(null);
 const [failure, setFailure] = createSignal<{ code: ErrorCode | null } | null>(null);
 const [resumeFailed, setResumeFailed] = createSignal(false);
+const [resumeAsked, setResumeAsked] = createSignal(false);
 
 /** The answer of the newest `work.list` of the open project, `null` before it came. */
 export const workList = list;
@@ -16,6 +17,9 @@ export const workList = list;
 export const workFailure = failure;
 /** Whether the last press on "Resume asking" failed. */
 export const workResumeFailed = resumeFailed;
+
+/** Whether the last press on "Resume asking" was taken. */
+export const workResumeAsked = resumeAsked;
 
 /** Whether the rail shows the area: the setting is on for the open project. A failed read hides it. */
 export const workEnabled = (): boolean => list()?.enabled === true;
@@ -34,8 +38,10 @@ export async function loadWorks(): Promise<void> {
       setFailure(null);
     }
   } catch (error) {
-    setList(null);
-    setFailure({ code: error instanceof ApiError ? error.code : null });
+    if (project === activeProject()) {
+      setList(null);
+      setFailure({ code: error instanceof ApiError ? error.code : null });
+    }
   }
 }
 
@@ -46,8 +52,10 @@ export async function resumeWorks(): Promise<void> {
     return;
   }
   setResumeFailed(false);
+  setResumeAsked(false);
   try {
     await runCommand(COMMAND.resume, { project });
+    setResumeAsked(true);
     await loadWorks();
   } catch {
     setResumeFailed(true);
@@ -69,4 +77,5 @@ export function resetWorks(): void {
   setList(null);
   setFailure(null);
   setResumeFailed(false);
+  setResumeAsked(false);
 }

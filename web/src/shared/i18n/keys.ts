@@ -5871,8 +5871,8 @@ export const I18N_KEYS = {
   WORK_STOPPED_NOTE: "work-stopped-note",
   WORK_RESUME: "work-resume",
   WORK_RESUME_FAILED: "work-resume-failed",
+  WORK_RESUME_ASKED: "work-resume-asked",
   WORK_LOAD_FAILED: "work-load-failed",
-  WORK_UPDATED: "work-updated",
 } as const;
 
 /** A message key that exists in every language. */

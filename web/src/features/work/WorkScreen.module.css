@@ -14,7 +14,7 @@
 
 .notice h2 {
     margin: 0 0 var(--space-4);
-    font-size: 13px;
+    font-size: var(--font-size-label);
     font-weight: 600;
 }
 
@@ -40,7 +40,7 @@
 
 .branch {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: var(--font-size-body);
 }
 
 .empty {

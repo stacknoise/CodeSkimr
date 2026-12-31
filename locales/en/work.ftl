@@ -28,5 +28,5 @@ work-stopped-title = Asking is paused
 work-stopped-note = The remote refused the login. CodeSkimr asks again only when you allow it; check the credential of the project first.
 work-resume = Resume asking
 work-resume-failed = Resuming failed.
+work-resume-asked = Requested: CodeSkimr asks again in its next round.
 work-load-failed = The works could not be read.
-work-updated = { $when }

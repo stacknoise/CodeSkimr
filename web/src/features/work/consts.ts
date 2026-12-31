@@ -20,6 +20,9 @@ export const PHASE = {
 /** The kinds of source (`WorkKind`). */
 export const KIND = { branch: "branch", folder: "folder" } as const;
 
+/** How often the open screen reads the list anew, in milliseconds. */
+export const REFRESH_MS = 30_000;
+
 /** The filter tabs above the list. */
 export const FILTER = { all: "all", running: "running", ended: "ended" } as const;
 export type Filter = (typeof FILTER)[keyof typeof FILTER];

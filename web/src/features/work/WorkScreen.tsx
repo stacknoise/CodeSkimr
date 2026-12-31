@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, onMount, Show } from "solid-js";
+import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { currentLanguage, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
@@ -11,8 +11,24 @@ import { Pill } from "../../shared/ui/Pill";
 import { SearchField } from "../../shared/ui/SearchField";
 import { ToggleGroup } from "../../shared/ui/ToggleGroup";
 import { ago } from "../projects/format";
-import { COLUMNS, FILTER, KIND_TEXT, PHASE_LOOK, SORT_KEY, TABLE_KEY, type Filter } from "./consts";
-import { loadWorks, resumeWorks, workFailure, workList, workResumeFailed } from "./store";
+import {
+  COLUMNS,
+  FILTER,
+  KIND_TEXT,
+  REFRESH_MS,
+  PHASE_LOOK,
+  SORT_KEY,
+  TABLE_KEY,
+  type Filter,
+} from "./consts";
+import {
+  loadWorks,
+  resumeWorks,
+  workFailure,
+  workList,
+  workResumeAsked,
+  workResumeFailed,
+} from "./store";
 import { countsOf, visibleWorks, type WorkRow } from "./works";
 import styles from "./WorkScreen.module.css";
 
@@ -58,6 +74,9 @@ function StoppedNotice() {
       <h2>{t(I18N_KEYS.WORK_STOPPED_TITLE)}</h2>
       <p>{t(I18N_KEYS.WORK_STOPPED_NOTE)}</p>
       <Button onClick={() => void resumeWorks()}>{t(I18N_KEYS.WORK_RESUME)}</Button>
+      <Show when={workResumeAsked()}>
+        <p>{t(I18N_KEYS.WORK_RESUME_ASKED)}</p>
+      </Show>
       <Show when={workResumeFailed()}>
         <p>{t(I18N_KEYS.WORK_RESUME_FAILED)}</p>
       </Show>
@@ -120,7 +139,11 @@ function Works(props: { rows: readonly WorkRow[] }) {
 
 /** The area "Work in progress" (ADR 0315, mock 171): the branches an agent works on. */
 export function WorkScreen() {
-  onMount(() => void loadWorks());
+  onMount(() => {
+    void loadWorks();
+    const timer = setInterval(() => void loadWorks(), REFRESH_MS);
+    onCleanup(() => clearInterval(timer));
+  });
   return (
     <>
       <header>
