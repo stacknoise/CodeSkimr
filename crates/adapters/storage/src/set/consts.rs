@@ -320,6 +320,8 @@ pub const INSTRUCTION_KEY_ARCHITECTURE_WRITE: &str = "architecture_write";
 pub const INSTRUCTION_KEY_EXPLAIN_WRITE: &str = "explain_agent_write";
 /// The key of the request to poll the work of a project again, in `instruction_state` (ADR 0315).
 pub const WORK_KEY_RESUME: &str = "work:resume";
+/// The key of the switch that a project follows the branches of its remote (ADR 0316).
+pub const WORK_KEY_FOLLOW: &str = "work:follow";
 /// The key of the mark that the polling of a project has stopped, in `instruction_state`.
 pub const WORK_KEY_STOPPED: &str = "work:stopped";
 /// The stored value of a signal that is set.

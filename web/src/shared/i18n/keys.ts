@@ -1308,6 +1308,10 @@ export const I18N_KEYS = {
   COMMAND_WORK_LIST_DESCRIPTION: "command-work-list-description",
   COMMAND_WORK_CHANGES_TITLE: "command-work-changes-title",
   COMMAND_WORK_CHANGES_DESCRIPTION: "command-work-changes-description",
+  COMMAND_WORK_FOLLOW_GET_TITLE: "command-work-follow-get-title",
+  COMMAND_WORK_FOLLOW_GET_DESCRIPTION: "command-work-follow-get-description",
+  COMMAND_WORK_FOLLOW_SET_TITLE: "command-work-follow-set-title",
+  COMMAND_WORK_FOLLOW_SET_DESCRIPTION: "command-work-follow-set-description",
   COMMAND_WORK_DROP_TITLE: "command-work-drop-title",
   COMMAND_WORK_DROP_DESCRIPTION: "command-work-drop-description",
   COMMAND_WORK_RESUME_TITLE: "command-work-resume-title",
@@ -5879,6 +5883,11 @@ export const I18N_KEYS = {
   WORK_RESUME_FAILED: "work-resume-failed",
   WORK_RESUME_ASKED: "work-resume-asked",
   WORK_LOAD_FAILED: "work-load-failed",
+  WORK_FOLLOW_TITLE: "work-follow-title",
+  WORK_FOLLOW_NOTE: "work-follow-note",
+  WORK_FOLLOW_ON: "work-follow-on",
+  WORK_FOLLOW_OFF: "work-follow-off",
+  WORK_FOLLOW_OFF_HINT: "work-follow-off-hint",
 } as const;
 
 /** A message key that exists in every language. */

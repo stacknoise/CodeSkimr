@@ -1088,6 +1088,18 @@ pub const WORK_CHANGES: &str = "work.changes";
 pub const WORK_CHANGES_TITLE: &str = i18n::COMMAND_WORK_CHANGES_TITLE;
 /// Description key of `work.changes`.
 pub const WORK_CHANGES_DESCRIPTION: &str = i18n::COMMAND_WORK_CHANGES_DESCRIPTION;
+/// The command `work.follow_get`.
+pub const WORK_FOLLOW_GET: &str = "work.follow_get";
+/// Title key of `work.follow_get`.
+pub const WORK_FOLLOW_GET_TITLE: &str = i18n::COMMAND_WORK_FOLLOW_GET_TITLE;
+/// Description key of `work.follow_get`.
+pub const WORK_FOLLOW_GET_DESCRIPTION: &str = i18n::COMMAND_WORK_FOLLOW_GET_DESCRIPTION;
+/// The command `work.follow_set`.
+pub const WORK_FOLLOW_SET: &str = "work.follow_set";
+/// Title key of `work.follow_set`.
+pub const WORK_FOLLOW_SET_TITLE: &str = i18n::COMMAND_WORK_FOLLOW_SET_TITLE;
+/// Description key of `work.follow_set`.
+pub const WORK_FOLLOW_SET_DESCRIPTION: &str = i18n::COMMAND_WORK_FOLLOW_SET_DESCRIPTION;
 /// Title key of `work.resume`.
 pub const WORK_RESUME_TITLE: &str = i18n::COMMAND_WORK_RESUME_TITLE;
 /// Description key of `work.resume`.

@@ -14,6 +14,7 @@ export interface WorkRow {
 /** The answer of `work.list`. */
 export interface WorkList {
   enabled: boolean;
+  follow: boolean;
   stopped: boolean;
   works: WorkRow[];
 }

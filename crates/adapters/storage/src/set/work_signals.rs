@@ -6,7 +6,9 @@ use codeskimr_application::ports::WorkSignals;
 use codeskimr_domain::ProjectId;
 
 use super::SqliteStore;
-use super::consts::{WORK_KEY_RESUME, WORK_KEY_STOPPED, WORK_SIGNAL_OFF, WORK_SIGNAL_ON};
+use super::consts::{
+    WORK_KEY_FOLLOW, WORK_KEY_RESUME, WORK_KEY_STOPPED, WORK_SIGNAL_OFF, WORK_SIGNAL_ON,
+};
 
 /// The stored text of a flag.
 const fn label(on: bool) -> &'static str {
@@ -37,6 +39,14 @@ impl WorkSignals for SqliteStore {
             self.set_signal(project, WORK_KEY_RESUME, false)?;
         }
         Ok(asked)
+    }
+
+    fn is_followed(&self, project: ProjectId) -> Result<bool, CodedError> {
+        self.signal(project, WORK_KEY_FOLLOW)
+    }
+
+    fn set_followed(&self, project: ProjectId, on: bool) -> Result<(), CodedError> {
+        self.set_signal(project, WORK_KEY_FOLLOW, on)
     }
 
     fn set_stopped(&self, project: ProjectId, stopped: bool) -> Result<(), CodedError> {

@@ -131,6 +131,19 @@ pub trait WorkSignals: Send + Sync {
     /// A coded failure of the `STO` group.
     fn take_resume(&self, project: ProjectId) -> Result<bool, CodedError>;
 
+    /// Whether the project follows the branches of its remote (ADR 0316, `work.follow`); `false`
+    /// if nothing was recorded.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn is_followed(&self, project: ProjectId) -> Result<bool, CodedError>;
+
+    /// Switches the following of the branches of the project on or off.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn set_followed(&self, project: ProjectId, on: bool) -> Result<(), CodedError>;
+
     /// Records whether the timer has stopped polling the project.
     ///
     /// # Errors

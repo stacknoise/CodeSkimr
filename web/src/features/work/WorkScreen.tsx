@@ -25,12 +25,13 @@ import {
   dropWork,
   loadWorks,
   resumeWorks,
+  setFollow,
   workFailure,
   workList,
   workResumeAsked,
   workResumeFailed,
 } from "./store";
-import { countsOf, isEnded, visibleWorks, type WorkRow } from "./works";
+import { countsOf, isEnded, visibleWorks, type WorkList, type WorkRow } from "./works";
 import styles from "./WorkScreen.module.css";
 
 const columns = createTableColumns(
@@ -93,6 +94,17 @@ function StoppedNotice() {
   );
 }
 
+/** The box of a project that does not follow its branches yet (ADR 0316), with the switch. */
+function FollowNotice() {
+  return (
+    <div class={styles.notice} role="status">
+      <h2>{t(I18N_KEYS.WORK_FOLLOW_TITLE)}</h2>
+      <p>{t(I18N_KEYS.WORK_FOLLOW_NOTE)}</p>
+      <Button onClick={() => void setFollow(true)}>{t(I18N_KEYS.WORK_FOLLOW_ON)}</Button>
+    </div>
+  );
+}
+
 /** The tabs above the list, each with the number of works it holds. */
 function Tabs(props: { rows: readonly WorkRow[]; value: Filter; onChange: (id: Filter) => void }) {
   const counts = createMemo(() => countsOf(props.rows));
@@ -146,6 +158,33 @@ function Works(props: { rows: readonly WorkRow[] }) {
   );
 }
 
+/** What an area that is on shows: the notices of the project and its works. */
+function Area(props: { answer: WorkList }) {
+  return (
+    <>
+      <Show when={props.answer.stopped}>
+        <StoppedNotice />
+      </Show>
+      <Show
+        when={props.answer.follow}
+        fallback={
+          <>
+            <FollowNotice />
+            <Show when={props.answer.works.length > 0}>
+              <Works rows={props.answer.works} />
+            </Show>
+          </>
+        }
+      >
+        <Works rows={props.answer.works} />
+        <Button title={t(I18N_KEYS.WORK_FOLLOW_OFF_HINT)} onClick={() => void setFollow(false)}>
+          {t(I18N_KEYS.WORK_FOLLOW_OFF)}
+        </Button>
+      </Show>
+    </>
+  );
+}
+
 /** The area "Work in progress" (ADR 0315, mock 171): the branches an agent works on. */
 export function WorkScreen() {
   onMount(() => {
@@ -175,10 +214,7 @@ export function WorkScreen() {
                 </div>
               }
             >
-              <Show when={answer().stopped}>
-                <StoppedNotice />
-              </Show>
-              <Works rows={answer().works} />
+              <Area answer={answer()} />
             </Show>
           )}
         </Show>

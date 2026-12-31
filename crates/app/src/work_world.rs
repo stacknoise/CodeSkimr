@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{ProjectCatalog, WorkRemote};
+use codeskimr_application::ports::{ProjectCatalog, WorkRemote, WorkSignals};
 use codeskimr_domain::{ProjectId, ProjectSource};
 use codeskimr_source::{GitWorkRemote, SourceFetcher};
 use codeskimr_storage::SqliteStore;
@@ -39,6 +39,8 @@ impl WorkWorld for AppWorld {
             .overviews()?
             .into_iter()
             .filter(|overview| matches!(overview.project.source, ProjectSource::Git { .. }))
+            // A switch that cannot be read counts as off (ADR 0316).
+            .filter(|overview| follows(&*self.catalog, overview.project.id))
             .map(|overview| (overview.project.id, overview.project.source))
             .collect())
     }
@@ -51,3 +53,13 @@ impl WorkWorld for AppWorld {
         Box::new(GitWorkRemote::new(&self.fetcher, source))
     }
 }
+
+/// Whether the project switched the following of its branches on (ADR 0316). A switch that cannot
+/// be read counts as off, so the remote is not asked.
+fn follows(signals: &dyn WorkSignals, project: ProjectId) -> bool {
+    signals.is_followed(project).unwrap_or(false)
+}
+
+#[cfg(test)]
+#[path = "work_world_tests.rs"]
+mod tests;
