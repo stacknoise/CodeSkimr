@@ -62,6 +62,20 @@ export async function resumeWorks(): Promise<void> {
   }
 }
 
+/** Ends a work without a merge, then reads the list anew. */
+export async function dropWork(work: number): Promise<void> {
+  const project = activeProject();
+  if (project === null) {
+    return;
+  }
+  try {
+    await runCommand(COMMAND.drop, { project, work });
+    await loadWorks();
+  } catch (error) {
+    setFailure({ code: error instanceof ApiError ? error.code : null });
+  }
+}
+
 /** Starts the reading of the list for the open project; call once, at the start of the app. */
 export function followWorks(): void {
   createRoot(() => {

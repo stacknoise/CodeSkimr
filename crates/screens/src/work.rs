@@ -6,14 +6,14 @@ use std::sync::Arc;
 
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{WorkSignals, WorkStore};
+use codeskimr_application::ports::{Clock, WorkSignals, WorkStore};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
-use codeskimr_domain::{Permission, ProjectId, Timestamp, Work};
+use codeskimr_domain::{Permission, ProjectId, Timestamp, Work, WorkId, WorkPhase};
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
-    WORK_LIST, WORK_LIST_DESCRIPTION, WORK_LIST_TITLE, WORK_RESUME, WORK_RESUME_DESCRIPTION,
-    WORK_RESUME_TITLE,
+    WORK_DROP, WORK_DROP_DESCRIPTION, WORK_DROP_TITLE, WORK_LIST, WORK_LIST_DESCRIPTION,
+    WORK_LIST_TITLE, WORK_RESUME, WORK_RESUME_DESCRIPTION, WORK_RESUME_TITLE,
 };
 
 /// The ports and the setting of the commands of the area.
@@ -22,6 +22,8 @@ pub struct WorkPorts {
     pub store: Arc<dyn WorkStore>,
     /// The signals to the timer.
     pub signals: Arc<dyn WorkSignals>,
+    /// The clock that dates a change of phase.
+    pub clock: Arc<dyn Clock>,
     /// Whether the area is switched on (`work.enabled`); it takes a restart to change.
     pub enabled: bool,
 }
@@ -63,6 +65,23 @@ pub struct WorkListAnswer {
     pub stopped: bool,
     /// The works, the newest change first.
     pub works: Vec<WorkRow>,
+}
+
+/// The input of `work.drop`: the project and the work.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkDropInput {
+    /// Id of the project.
+    pub project: u64,
+    /// Id of the work.
+    pub work: u64,
+}
+
+/// What `work.drop` did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct WorkDropped {
+    /// Whether the work was running and has ended now; false if it had ended before.
+    pub dropped: bool,
 }
 
 /// What `work.resume` did.
@@ -153,6 +172,44 @@ impl Command for WorkResume {
     }
 }
 
+/// Drops a work: the person does not want it followed any more.
+pub struct WorkDrop {
+    /// The ports of the command.
+    pub ports: Arc<WorkPorts>,
+}
+
+impl Command for WorkDrop {
+    type Input = WorkDropInput;
+    type Output = WorkDropped;
+
+    const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
+        id: CommandId::new(WORK_DROP),
+        title_key: WORK_DROP_TITLE,
+        description_key: WORK_DROP_DESCRIPTION,
+        shortcut: None,
+        read_only: false,
+        permission: Permission::Scan,
+    };
+
+    /// # Errors
+    /// `AUTH-401` without the right to scan, `PRJ-201` for an unknown project, `WRK-201` if the
+    /// project has no such work.
+    fn execute(&self, request: Request<'_, Self>) -> Result<WorkDropped, CodedError> {
+        access::require(request.principal, Permission::Scan)?;
+        let project = ProjectId::new(request.input.project);
+        let id = WorkId::new(request.input.work);
+        let work = self.ports.store.work(project, id)?;
+        let dropped = !work.phase.is_ended();
+        if dropped {
+            let now = self.ports.clock.now();
+            self.ports
+                .store
+                .set_phase(project, id, WorkPhase::Dropped, now)?;
+        }
+        Ok(WorkDropped { dropped })
+    }
+}
+
 /// Registers one command; a refusal of the registry is a wiring bug.
 fn add<C>(
     registry: &mut codeskimr_application::registry::Registry,
@@ -175,5 +232,6 @@ pub fn register_work(
 ) -> Result<(), CodedError> {
     let ports = || Arc::clone(ports);
     add(registry, WorkList { ports: ports() })?;
-    add(registry, WorkResume { ports: ports() })
+    add(registry, WorkResume { ports: ports() })?;
+    add(registry, WorkDrop { ports: ports() })
 }

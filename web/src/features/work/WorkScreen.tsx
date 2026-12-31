@@ -22,6 +22,7 @@ import {
   type Filter,
 } from "./consts";
 import {
+  dropWork,
   loadWorks,
   resumeWorks,
   workFailure,
@@ -29,12 +30,13 @@ import {
   workResumeAsked,
   workResumeFailed,
 } from "./store";
-import { countsOf, visibleWorks, type WorkRow } from "./works";
+import { countsOf, isEnded, visibleWorks, type WorkRow } from "./works";
 import styles from "./WorkScreen.module.css";
 
 const columns = createTableColumns(
   TABLE_KEY,
   COLUMNS.map((column) => column.id),
+  true,
 );
 
 /** The value a work has in a column, for the sort. */
@@ -63,6 +65,13 @@ function WorkLine(props: { row: WorkRow }) {
         </Show>
       </td>
       <td>{ago(props.row.updated, Date.now(), currentLanguage())}</td>
+      <td>
+        <Show when={!isEnded(props.row)}>
+          <Button title={t(I18N_KEYS.WORK_DROP_HINT)} onClick={() => void dropWork(props.row.id)}>
+            {t(I18N_KEYS.WORK_DROP)}
+          </Button>
+        </Show>
+      </td>
     </tr>
   );
 }

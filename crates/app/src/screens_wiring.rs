@@ -193,6 +193,7 @@ fn register_work(
     let ports = Arc::new(codeskimr_screens::work::WorkPorts {
         store: store.clone(),
         signals: store.clone(),
+        clock: Arc::new(crate::clock::SystemClock),
         enabled: config.work.enabled,
     });
     codeskimr_screens::work::register_work(registry, &ports)
@@ -204,7 +205,8 @@ fn expose_base(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<codeskimr_screens::base_scan::SnapshotsScanBase>()?;
     api.expose::<codeskimr_screens::base_scan::SnapshotsDeleteBase>()?;
     api.expose::<codeskimr_screens::work::WorkList>()?;
-    api.expose::<codeskimr_screens::work::WorkResume>()
+    api.expose::<codeskimr_screens::work::WorkResume>()?;
+    api.expose::<codeskimr_screens::work::WorkDrop>()
 }
 
 /// The commands of the reviews (ADR 0291).

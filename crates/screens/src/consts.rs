@@ -1076,6 +1076,12 @@ pub const WORK_LIST_TITLE: &str = i18n::COMMAND_WORK_LIST_TITLE;
 pub const WORK_LIST_DESCRIPTION: &str = i18n::COMMAND_WORK_LIST_DESCRIPTION;
 /// Id of the command that resumes asking for the works of a project (ADR 0315).
 pub const WORK_RESUME: &str = "work.resume";
+/// The command `work.drop`.
+pub const WORK_DROP: &str = "work.drop";
+/// Title key of `work.drop`.
+pub const WORK_DROP_TITLE: &str = i18n::COMMAND_WORK_DROP_TITLE;
+/// Description key of `work.drop`.
+pub const WORK_DROP_DESCRIPTION: &str = i18n::COMMAND_WORK_DROP_DESCRIPTION;
 /// Title key of `work.resume`.
 pub const WORK_RESUME_TITLE: &str = i18n::COMMAND_WORK_RESUME_TITLE;
 /// Description key of `work.resume`.

@@ -6,6 +6,7 @@ import { TONE } from "../../shared/ui/consts";
 export const COMMAND = {
   list: "work.list",
   resume: "work.resume",
+  drop: "work.drop",
 } as const;
 
 /** The phases a work has (`WorkPhase` in crates/domain/src/work.rs). */
