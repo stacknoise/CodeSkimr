@@ -1,4 +1,4 @@
-import { For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
+import { createEffect, For, Match, on, onCleanup, onMount, Show, Switch } from "solid-js";
 import { navigate } from "../../app/router";
 import { WORK_ROUTE } from "../../app/consts";
 import { t } from "../../shared/i18n/i18n";
@@ -22,7 +22,8 @@ import {
   PHASE_LOOK,
 } from "./consts";
 import { changeRows, isCut, layerBreaks, type ChangeRow } from "./changes";
-import { loadChanges, openWork, workChanges } from "./page";
+import { activeProject } from "../../shared/project/active";
+import { loadChanges, openWork, resetWorkPage, workChanges } from "./page";
 import { loadWorks, workList } from "./store";
 import styles from "./WorkScreen.module.css";
 
@@ -138,15 +139,34 @@ function ChangesTab() {
   );
 }
 
-/** The page of one work (ADR 0315, mock 172): what the work changed against its fork point. The
- * tabs for the task, the review and the history follow with the packages that fill them. */
-export function WorkPage() {
+/** Reads the works and the changes while the page is open and forgets the chosen work when the
+ * project changes, since another project has other works. */
+function keepPageFresh(): void {
   onMount(() => {
     void loadWorks();
     void loadChanges();
-    const timer = setInterval(() => void loadChanges(), PAGE_REFRESH_MS);
+    const timer = setInterval(() => {
+      void loadWorks();
+      void loadChanges();
+    }, PAGE_REFRESH_MS);
     onCleanup(() => clearInterval(timer));
   });
+  createEffect(
+    on(
+      activeProject,
+      () => {
+        resetWorkPage();
+        navigate(WORK_ROUTE.path);
+      },
+      { defer: true },
+    ),
+  );
+}
+
+/** The page of one work (ADR 0315, mock 172): what the work changed against its fork point. The
+ * tabs for the task, the review and the history follow with the packages that fill them. */
+export function WorkPage() {
+  keepPageFresh();
   const row = () => workList()?.works.find((work) => work.id === openWork());
   return (
     <>
