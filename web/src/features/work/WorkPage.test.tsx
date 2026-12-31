@@ -125,3 +125,36 @@ describe("the tab Task of the page of a work", () => {
     expect(await screen.findByText(/names no module and no symbol/)).toBeTruthy();
   });
 });
+
+describe("the changes since the last look", () => {
+  async function openSince(since: unknown) {
+    serve({
+      "work.list": () => answer({ enabled: true, follow: true, works: [] }),
+      "work.changes": () => answer(CHANGES),
+      "work.since": () => answer(since),
+      "work.seen": () => answer({ marked: true }),
+    });
+    chooseWork(7);
+    render(() => <WorkPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Since I last looked" }));
+  }
+
+  it("lists only what the server says came after the marked state", async () => {
+    await openSince({ status: "changes", comparison: CHANGES });
+    expect(await screen.findByText("Sample.Fresh")).toBeTruthy();
+    expect(callsOf("work.since")[0]).toEqual({ project: 1, work: 7 });
+  });
+
+  it("says what is missing when there is nothing to show", async () => {
+    await openSince({ status: "not_marked", comparison: null });
+    expect(await screen.findByText(/not marked a state as seen/)).toBeTruthy();
+  });
+
+  it("marks the newest state as seen and says so", async () => {
+    await openSince({ status: "nothing_new", comparison: null });
+    expect(await screen.findByText("Nothing new since you looked.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Mark as seen" }));
+    expect(await screen.findByText(/Marked: the next look/)).toBeTruthy();
+    expect(callsOf("work.seen")[0]).toEqual({ project: 1, work: 7 });
+  });
+});

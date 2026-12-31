@@ -11,11 +11,14 @@ export const COMMAND = {
   followSet: "work.follow_set",
   changes: "work.changes",
   task: "work.task",
+  seen: "work.seen",
+  since: "work.since",
 } as const;
 
 /** What the page knows about the changes of its work. */
 export const CHANGES = {
   loading: "loading",
+  note: "note",
   none: "none",
   failed: "failed",
   ready: "ready",
@@ -120,4 +123,23 @@ export const FILE_STATE_NOTE: Record<string, MessageKey> = {
   [FILE_STATE.missing]: I18N_KEYS.WORK_TASK_MISSING,
   [FILE_STATE.tooLarge]: I18N_KEYS.WORK_TASK_TOO_LARGE,
   [FILE_STATE.unavailable]: I18N_KEYS.WORK_TASK_UNAVAILABLE,
+};
+
+/** What the changes are held against: the fork point, or the state the person marked as seen. */
+export const BASE = { fork: "fork", since: "since" } as const;
+export type Base = (typeof BASE)[keyof typeof BASE];
+
+/** The status `work.since` answers when there is no comparison. */
+export const SINCE = {
+  changes: "changes",
+  notMarked: "not_marked",
+  nothingNew: "nothing_new",
+  gone: "gone",
+} as const;
+
+/** The note for a status of `work.since` without changes. */
+export const SINCE_NOTE: Record<string, MessageKey> = {
+  [SINCE.notMarked]: I18N_KEYS.WORK_SINCE_NOT_MARKED,
+  [SINCE.nothingNew]: I18N_KEYS.WORK_SINCE_NOTHING_NEW,
+  [SINCE.gone]: I18N_KEYS.WORK_SINCE_GONE,
 };

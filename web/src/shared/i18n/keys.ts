@@ -5937,6 +5937,15 @@ export const I18N_KEYS = {
   WORK_TASK_NO_SCOPE: "work-task-no-scope",
   WORK_TASK_NO_REPORT: "work-task-no-report",
   WORK_TASK_CUT: "work-task-cut",
+  WORK_SINCE_LABEL: "work-since-label",
+  WORK_SINCE_FORK: "work-since-fork",
+  WORK_SINCE_LAST: "work-since-last",
+  WORK_SINCE_MARK: "work-since-mark",
+  WORK_SINCE_MARKED: "work-since-marked",
+  WORK_SINCE_MARK_FAILED: "work-since-mark-failed",
+  WORK_SINCE_NOT_MARKED: "work-since-not-marked",
+  WORK_SINCE_NOTHING_NEW: "work-since-nothing-new",
+  WORK_SINCE_GONE: "work-since-gone",
 } as const;
 
 /** A message key that exists in every language. */
