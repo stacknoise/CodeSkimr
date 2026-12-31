@@ -73,3 +73,31 @@ fn a_missing_reference_gives_no_fork_point() {
         .is_none()
     );
 }
+
+#[test]
+fn histories_that_do_not_meet_give_the_tip_of_the_project_branch() {
+    let dir = tempfile::tempdir().unwrap();
+    git(dir.path(), &["init", "-q", "-b", "main"]);
+    git(
+        dir.path(),
+        &["commit", "-q", "--allow-empty", "-m", "project"],
+    );
+    let project = git(dir.path(), &["rev-parse", "HEAD"]);
+    git(
+        dir.path(),
+        &["update-ref", "refs/remotes/origin/main", "HEAD"],
+    );
+    // A second root commit: what a shallow clone shows when the fork lies beyond its depth.
+    git(dir.path(), &["checkout", "-q", "--orphan", "agent/a"]);
+    git(dir.path(), &["commit", "-q", "--allow-empty", "-m", "work"]);
+    git(
+        dir.path(),
+        &["update-ref", "refs/codeskimr/work/1/agent/a", "HEAD"],
+    );
+    let found = fork_point(
+        dir.path(),
+        "refs/codeskimr/work/1/agent/a",
+        "refs/remotes/origin/main",
+    );
+    assert_eq!(found.map(|hash| hash.as_str().to_owned()), Some(project));
+}

@@ -46,7 +46,8 @@ impl GitCache {
 }
 
 /// The merge base of the references `tip` and `project` of the repository at `clone`, or the commit
-/// of `project` if they have none in common.
+/// of `project` if they have none in common or the merge base cannot be computed (a missing commit of
+/// the shallow history is the usual cause); the two cases are not told apart.
 fn fork_point(clone: &Path, tip: &str, project: &str) -> Option<CommitHash> {
     let options = gix::open::Options::default().config_overrides(BASE_FETCH_CONFIG_OVERRIDES);
     let repo = gix::open_opts(clone, options).ok()?;
