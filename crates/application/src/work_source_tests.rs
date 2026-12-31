@@ -267,3 +267,78 @@ fn an_ended_work_is_not_fetched_again() -> TestResult {
     assert_eq!(remote.fetches.load(Ordering::SeqCst), 0);
     Ok(())
 }
+
+fn serve(remote: &FakeRemote, tips: &[(&str, &str)]) -> TestResult {
+    let own = tips
+        .iter()
+        .map(|(name, commit)| ((*name).to_owned(), (*commit).to_owned()))
+        .collect();
+    *remote.tips.lock().map_err(|_| "lock")? = own;
+    Ok(())
+}
+
+/// A store, a config and a source that have polled the remote once.
+fn started(
+    remote: &FakeRemote,
+) -> Result<(FakeStore, WorkConfig, WorkSource), Box<dyn std::error::Error>> {
+    let store = FakeStore::default();
+    let config = config(true)?;
+    let mut source = WorkSource::new(&config);
+    poll(&mut source, (remote, &store), &config)?;
+    Ok((store, config, source))
+}
+
+fn phase_of(
+    store: &FakeStore,
+    name: &str,
+) -> Result<Option<WorkPhase>, Box<dyn std::error::Error>> {
+    let works = store.works.lock().map_err(|_| "lock")?;
+    Ok(works
+        .iter()
+        .find(|work| work.name.as_str() == name)
+        .map(|work| work.phase))
+}
+
+#[test]
+fn a_branch_gone_from_the_remote_ends_its_work_after_two_polls_in_a_row() -> TestResult {
+    let remote = FakeRemote::serving(&[("agent/a", "1"), ("agent/b", "2")]);
+    let (store, config, mut source) = started(&remote)?;
+    serve(&remote, &[("agent/b", "2")])?;
+    let first = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
+    assert_eq!(first.ended, 0, "one miss ends nothing");
+    assert_eq!(phase_of(&store, "agent/a")?, Some(WorkPhase::Work));
+    let second = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
+    assert_eq!(second.ended, 1);
+    assert_eq!(phase_of(&store, "agent/a")?, Some(WorkPhase::Done));
+    assert_eq!(phase_of(&store, "agent/b")?, Some(WorkPhase::Work));
+    let third = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
+    assert_eq!(third.ended, 0, "an ended work is not ended again");
+    Ok(())
+}
+
+#[test]
+fn a_branch_that_comes_back_after_one_miss_stays_a_running_work() -> TestResult {
+    let remote = FakeRemote::serving(&[("agent/a", "1")]);
+    let (store, config, mut source) = started(&remote)?;
+    serve(&remote, &[])?;
+    poll(&mut source, (&remote, &store), &config)?;
+    serve(&remote, &[("agent/a", "1")])?;
+    poll(&mut source, (&remote, &store), &config)?;
+    serve(&remote, &[])?;
+    let again = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
+    assert_eq!(again.ended, 0, "the miss before was forgiven");
+    assert_eq!(phase_of(&store, "agent/a")?, Some(WorkPhase::Work));
+    Ok(())
+}
+
+#[test]
+fn a_failed_listing_ends_nothing() -> TestResult {
+    let remote = FakeRemote::serving(&[("agent/a", "1")]);
+    let (store, config, mut source) = started(&remote)?;
+    *remote.fail.lock().map_err(|_| "lock")? = Some(ErrorCode::GitFetchFailed);
+    for _ in 0..3 {
+        assert!(poll(&mut source, (&remote, &store), &config).is_err());
+    }
+    assert_eq!(phase_of(&store, "agent/a")?, Some(WorkPhase::Work));
+    Ok(())
+}

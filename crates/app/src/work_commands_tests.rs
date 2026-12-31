@@ -97,3 +97,40 @@ fn with_the_area_off_a_mark_from_an_earlier_run_shows_nothing_and_asks_for_nothi
         "no request was left behind"
     );
 }
+
+#[test]
+fn dropping_ends_a_running_work_once_and_checks_project_work_and_right() {
+    let fixture = Fixture::installed_with(None, Some("[work]\nenabled = true\n"));
+    let project = fixture.scanned();
+    let name = WorkName::new("claude/example").unwrap();
+    let work = catalog(&fixture)
+        .follow_work(
+            ProjectId::new(project),
+            WorkKind::Branch,
+            &name,
+            Timestamp(5),
+        )
+        .unwrap();
+    let drop = |project: u64, work: u64| {
+        fixture.call("work.drop", json!({ "project": project, "work": work }))
+    };
+    assert_eq!(
+        drop(project, work.id.get()).unwrap()["dropped"],
+        json!(true)
+    );
+    let listed = list(&fixture, project).unwrap();
+    assert_eq!(listed["works"][0]["phase"], json!("dropped"));
+    assert!(listed["works"][0]["ended"].is_number());
+    assert_eq!(
+        drop(project, work.id.get()).unwrap()["dropped"],
+        json!(false)
+    );
+    assert_eq!(drop(project, 9_999), Err("WRK-201"));
+    assert_eq!(drop(9_999, work.id.get()), Err("PRJ-201"));
+    let reader = fixture.call_as(
+        crate::principal::reader(),
+        "work.drop",
+        json!({ "project": project, "work": work.id.get() }),
+    );
+    assert_eq!(reader, Err("AUTH-401"));
+}

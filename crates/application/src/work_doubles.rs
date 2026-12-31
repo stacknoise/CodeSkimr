@@ -69,10 +69,20 @@ impl WorkStore for FakeStore {
     fn set_phase(
         &self,
         _: ProjectId,
-        _: WorkId,
-        _: WorkPhase,
-        _: Timestamp,
+        id: WorkId,
+        phase: WorkPhase,
+        now: Timestamp,
     ) -> Result<(), CodedError> {
+        let mut works = self
+            .works
+            .lock()
+            .map_err(|_| CodedError::new(ErrorCode::WorkNotFound))?;
+        let work = works
+            .iter_mut()
+            .find(|work| work.id == id)
+            .ok_or_else(|| CodedError::new(ErrorCode::WorkNotFound))?;
+        work.phase = phase;
+        work.ended = phase.is_ended().then_some(now);
         Ok(())
     }
 

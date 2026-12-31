@@ -5,7 +5,9 @@ use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 use codeskimr_codes::{Coded, ErrorCode};
-use codeskimr_domain::{BranchPattern, ProjectId, Timestamp, WorkId, WorkKind, WorkName};
+use codeskimr_domain::{
+    BranchPattern, ProjectId, Timestamp, Work, WorkId, WorkKind, WorkName, WorkPhase,
+};
 
 use crate::cancel::CancelToken;
 use crate::config::Work as WorkConfig;
@@ -45,6 +47,8 @@ pub struct PollReport {
     pub tips: Vec<FetchedTip>,
     /// How many branches failed alone (over the limits, gone from the remote); the others went on.
     pub skipped: u32,
+    /// How many works ended because their branch is gone from the remote.
+    pub ended: u32,
     /// Whether the poll was cut short by a cancel.
     pub cancelled: bool,
 }
@@ -64,6 +68,8 @@ pub struct WorkSource {
     plan: PollPlan,
     seen: HashMap<WorkId, String>,
     refused: HashMap<WorkId, String>,
+    /// Works whose branch was missing in the last poll; a second miss in a row ends them.
+    missing: HashSet<WorkId>,
 }
 
 impl WorkSource {
@@ -74,6 +80,7 @@ impl WorkSource {
             plan: PollPlan::new(config.poll_seconds),
             seen: HashMap::new(),
             refused: HashMap::new(),
+            missing: HashSet::new(),
         }
     }
 
@@ -129,8 +136,11 @@ impl WorkSource {
         (config, pattern): (&WorkConfig, &BranchPattern),
         (project, now, cancel): (ProjectId, Timestamp, &CancelToken),
     ) -> Result<PollReport, CodedError> {
-        let tips = Self::tips_to_follow(ports, (config, pattern), (project, cancel))?;
-        let mut report = PollReport::default();
+        let (tips, known) = Self::tips_to_follow(ports, (config, pattern), (project, cancel))?;
+        let mut report = PollReport {
+            ended: self.end_vanished(ports, (project, now), (&known, &tips))?,
+            ..PollReport::default()
+        };
         for tip in tips.iter().take(config.max_branches as usize) {
             if cancel.is_cancelled() {
                 report.cancelled = true;
@@ -157,7 +167,7 @@ impl WorkSource {
         ports: PollPorts<'_>,
         (config, pattern): (&WorkConfig, &BranchPattern),
         (project, cancel): (ProjectId, &CancelToken),
-    ) -> Result<Vec<RemoteTip>, CodedError> {
+    ) -> Result<(Vec<RemoteTip>, Vec<Work>), CodedError> {
         let mut tips = ports
             .remote
             .list_tips(project, pattern, list_limits(config), cancel)?;
@@ -170,7 +180,34 @@ impl WorkSource {
         let followed: HashSet<&WorkName> = known.iter().map(|work| &work.name).collect();
         tips.retain(|tip| !ended.contains(&tip.name));
         tips.sort_by_key(|tip| (!followed.contains(&tip.name), tip.name.clone()));
-        Ok(tips)
+        Ok((tips, known))
+    }
+
+    /// Ends the works whose branch the remote no longer lists. A branch that is gone was merged or
+    /// deleted, and the remote does not tell which; the listing must miss it in two polls in a
+    /// row, so one odd answer ends nothing. Returns how many works ended.
+    fn end_vanished(
+        &mut self,
+        ports: PollPorts<'_>,
+        (project, now): (ProjectId, Timestamp),
+        (known, tips): (&[Work], &[RemoteTip]),
+    ) -> Result<u32, CodedError> {
+        let listed: HashSet<&WorkName> = tips.iter().map(|tip| &tip.name).collect();
+        let gone: HashSet<WorkId> = known
+            .iter()
+            .filter(|work| work.kind == WorkKind::Branch && !work.phase.is_ended())
+            .filter(|work| !listed.contains(&work.name))
+            .map(|work| work.id)
+            .collect();
+        let mut ended = u32::MIN;
+        for id in gone.intersection(&self.missing) {
+            ports.store.set_phase(project, *id, WorkPhase::Done, now)?;
+            self.seen.remove(id);
+            self.refused.remove(id);
+            ended = ended.saturating_add(1);
+        }
+        self.missing = gone;
+        Ok(ended)
     }
 
     /// Follows the branch and fetches its tip if it moved; the work if it was fetched.
