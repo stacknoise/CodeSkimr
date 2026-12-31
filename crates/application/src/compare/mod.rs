@@ -145,6 +145,9 @@ impl ScanDiffs for ScanComparer {
     }
 }
 
+/// Lists the scans of one work anew (ADR 0315).
+pub type Listing<'a> = dyn Fn() -> Result<Vec<ScanEntry>, CodedError> + 'a;
+
 /// Compares two retained scans of a project and lists what the difference hits.
 pub struct ScanComparer {
     ports: ComparePorts,
@@ -224,11 +227,12 @@ impl ScanComparer {
     /// comparable), or a failure of the `STO` group.
     pub fn compare(&self, request: &ComparisonRequest) -> Result<ScanComparison, CodedError> {
         let history = self.ports.index.scan_history(request.project)?;
-        self.compare_in(request, &history, false)
+        self.compare_in(request, &history, None)
     }
 
     /// As [`Self::compare`], but the scans to choose from are `history` (newest first) instead of
-    /// the history of the project: the states of one work are no part of it (ADR 0315).
+    /// the history of the project: the states of one work are no part of it (ADR 0315). `again`
+    /// lists them anew; it tells at the end whether retention removed one in the meantime.
     ///
     /// # Errors
     /// As [`Self::compare`].
@@ -236,8 +240,9 @@ impl ScanComparer {
         &self,
         request: &ComparisonRequest,
         history: &[ScanEntry],
+        again: &Listing<'_>,
     ) -> Result<ScanComparison, CodedError> {
-        self.compare_in(request, history, true)
+        self.compare_in(request, history, Some(again))
     }
 
     /// The base and the targets the request names, from `history` (see [`Self::compare_in`]).
@@ -245,12 +250,12 @@ impl ScanComparer {
         &self,
         request: &ComparisonRequest,
         history: &[ScanEntry],
-        among: bool,
+        among: Option<&Listing<'_>>,
     ) -> Result<(ScanEntry, Vec<ScanEntry>), CodedError> {
         if request.only_in_between && request.more_targets.is_empty() {
             return Err(CodedError::new(ErrorCode::RequestInvalid));
         }
-        let rank = if among {
+        let rank = if among.is_some() {
             Order::ByPosition
         } else {
             Order::BySnapshot
@@ -271,7 +276,7 @@ impl ScanComparer {
         &self,
         request: &ComparisonRequest,
         history: &[ScanEntry],
-        among: bool,
+        among: Option<&Listing<'_>>,
     ) -> Result<ScanComparison, CodedError> {
         let (base, targets) = self.choose_valid(request, history, among)?;
         let target = targets.first().cloned().ok_or_else(select::no_scan)?;
@@ -287,12 +292,7 @@ impl ScanComparer {
         let layers = self.layer_changes(base.snapshot, target.snapshot)?;
         let critical = self.critical(request.project, &comparison)?;
         let snapshots = targets.iter().map(|entry| entry.snapshot);
-        self.check_retained(
-            request.project,
-            history,
-            among,
-            snapshots.chain([base.snapshot]),
-        )?;
+        self.check_retained(request.project, among, snapshots.chain([base.snapshot]))?;
         let in_between = in_between_origins(&combined, &comparison, &targets);
         let sources = self.risk_facts(
             request.project,
@@ -398,16 +398,15 @@ impl ScanComparer {
     }
 
     /// `CMP-201` if retention removed one of the snapshots while they were read: the history of the
-    /// project is read again; the scans of `history` that are no history of it (`among`) are not.
+    /// project is read again, or the scans of the work are listed anew (`among`).
     fn check_retained(
         &self,
         project: ProjectId,
-        history: &[ScanEntry],
-        among: bool,
+        among: Option<&Listing<'_>>,
         snapshots: impl Iterator<Item = SnapshotId>,
     ) -> Result<(), CodedError> {
-        if among {
-            return Self::still_retained(history, snapshots);
+        if let Some(again) = among {
+            return Self::still_retained(&again()?, snapshots);
         }
         Self::still_retained(&self.ports.index.scan_history(project)?, snapshots)
     }

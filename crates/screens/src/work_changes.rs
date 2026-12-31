@@ -82,10 +82,12 @@ impl Command for WorkChanges {
             .ok_or_else(|| CodedError::new(ErrorCode::SnapshotNotFound))?;
         let newest = history.first().map(|entry| entry.snapshot.get());
         let input = CompareInput::between(request.input.project, (Some(fork), newest), Vec::new());
-        let comparison = self
-            .ports
-            .comparer
-            .compare_among(&input.request(false)?, &history)?;
+        let comparison =
+            self.ports
+                .comparer
+                .compare_among(&input.request(false)?, &history, &|| {
+                    self.ports.store.work_scans(project, id)
+                })?;
         Ok(ComparisonAnswer::new(&comparison, None))
     }
 }
