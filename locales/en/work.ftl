@@ -1,0 +1,32 @@
+# The area "Work in progress": branches and folders that an agent works on (ADR 0315, mock 171).
+
+nav-work = Work in progress
+work-title = Work in progress
+work-subtitle = What is being worked on right now?
+work-filter-label = Filter the works
+work-filter-all = All { $count }
+work-filter-running = Running { $count }
+work-filter-ended = Ended { $count }
+work-search = Search a branch
+work-col-work = Work
+work-col-source = Source
+work-col-phase = Phase
+work-col-state = State
+work-phase-plan = Plan
+work-phase-work = Work
+work-phase-review = Review
+work-phase-done = Done
+work-phase-dropped = Dropped
+work-source-branch = Branch
+work-source-folder = Folder
+work-empty = No work found yet. As soon as an agent pushes a branch that fits the pattern claude/*, it shows here.
+work-no-match = No work fits the filter.
+work-off-title = The area is off
+work-off-note = "Work in progress" is off. The setting work.enabled switches it on for all Git projects; it takes effect after a restart.
+work-no-project = Choose a project first.
+work-stopped-title = Asking is paused
+work-stopped-note = The remote refused the login. CodeSkimr asks again only when you allow it; check the credential of the project first.
+work-resume = Resume asking
+work-resume-failed = Resuming failed.
+work-load-failed = The works could not be read.
+work-updated = { $when }

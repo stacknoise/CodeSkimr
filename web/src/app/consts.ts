@@ -186,6 +186,14 @@ export const TRACE_ROUTE: Route = {
   needsProject: true,
   scanLock: "first",
 };
+/** The branches and folders an agent works on (ADR 0315, mock 171). It reads its own tables, not
+ * scan data; the rail shows it only while `work.enabled` is on (`workEnabled`). */
+export const WORK_ROUTE: Route = {
+  path: "/work",
+  label: I18N_KEYS.NAV_WORK,
+  icon: "pulse",
+  needsProject: true,
+};
 /** The places in the newest scan of the open project where the code looks like a design pattern
  * (ADR 0152). It reads scan data, so it waits for the first scan. */
 export const PATTERN_PLACES_ROUTE: Route = {
@@ -235,6 +243,7 @@ export const PROJECT_PATHS: readonly string[] = [
   REACH_ROUTE.path,
   LOOKUP_ROUTE.path,
   TRACE_ROUTE.path,
+  WORK_ROUTE.path,
   INSTRUCTIONS_ROUTE.path,
   PATTERN_PLACES_ROUTE.path,
   USAGES_ROUTE.path,
@@ -263,6 +272,7 @@ export const MAIN_ROUTES: Route[] = [
   PATTERN_PLACES_ROUTE,
   LOOKUP_ROUTE,
   TRACE_ROUTE,
+  WORK_ROUTE,
 ];
 /** Screens in the lower part of the rail: the design patterns sit above the MCP log, which sits
  * directly above the settings. */
