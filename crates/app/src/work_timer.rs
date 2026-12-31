@@ -47,6 +47,27 @@ pub(crate) struct TimerPorts {
     pub signals: Arc<dyn WorkSignals>,
 }
 
+impl TimerPorts {
+    /// A round over these ports, the `world`, the settings and the gate of the machine.
+    fn round<'a>(
+        &'a self,
+        world: &'a dyn WorkWorld,
+        (config, pattern): (&'a Work, &'a BranchPattern),
+        gate: &'a PollGate,
+    ) -> Round<'a> {
+        Round {
+            world,
+            store: &*self.store,
+            scanner: &*self.scanner,
+            signals: &*self.signals,
+            clock: &SystemClock,
+            config,
+            pattern,
+            gate,
+        }
+    }
+}
+
 /// What one round needs besides the state of the sources.
 pub(crate) struct Round<'a> {
     pub world: &'a dyn WorkWorld,
@@ -232,22 +253,8 @@ impl WorkTimer {
         let started = std::thread::Builder::new()
             .name(WORK_TIMER_THREAD_NAME.to_owned())
             .spawn(move || {
-                let TimerPorts {
-                    store,
-                    scanner,
-                    signals,
-                } = ports;
                 let gate = PollGate::new(config.machine_polls_parallel);
-                let round = Round {
-                    world: &*world,
-                    store: &*store,
-                    scanner: &*scanner,
-                    signals: &*signals,
-                    clock: &SystemClock,
-                    config: &config,
-                    pattern: &pattern,
-                    gate: &gate,
-                };
+                let round = ports.round(&*world, (&config, &pattern), &gate);
                 keep_polling(&round, &stopped, &token);
             });
         if started.is_err() {
