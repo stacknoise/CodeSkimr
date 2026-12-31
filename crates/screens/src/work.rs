@@ -151,6 +151,18 @@ impl Command for WorkResume {
     }
 }
 
+/// Registers one command; a refusal of the registry is a wiring bug.
+fn add<C>(
+    registry: &mut codeskimr_application::registry::Registry,
+    command: C,
+) -> Result<(), CodedError>
+where
+    C: Command,
+    C::Input: serde::de::DeserializeOwned,
+{
+    registry.register(command).map_err(CodedError::caused_by)
+}
+
 /// Registers the commands of the area.
 ///
 /// # Errors
@@ -159,14 +171,7 @@ pub fn register_work(
     registry: &mut codeskimr_application::registry::Registry,
     ports: &Arc<WorkPorts>,
 ) -> Result<(), CodedError> {
-    registry
-        .register(WorkList {
-            ports: Arc::clone(ports),
-        })
-        .map_err(CodedError::caused_by)?;
-    registry
-        .register(WorkResume {
-            ports: Arc::clone(ports),
-        })
-        .map_err(CodedError::caused_by)
+    let ports = || Arc::clone(ports);
+    add(registry, WorkList { ports: ports() })?;
+    add(registry, WorkResume { ports: ports() })
 }
