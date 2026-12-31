@@ -80,6 +80,15 @@ impl<S: CredentialStore + 'static> SourceFetcher<S> {
 }
 
 impl<S: CredentialStore + 'static> SourceFetcher<S> {
+    /// Whether the Git `source` has its clone on this machine; a source of another kind has none.
+    #[must_use]
+    pub fn has_clone(&self, source: &ProjectSource) -> bool {
+        match source {
+            ProjectSource::Git { url, branch, .. } => self.git.has_clone(url, branch),
+            ProjectSource::Folder(_) => false,
+        }
+    }
+
     /// The branches of the Git `source` whose names match `pattern` (ADR 0315), with the
     /// credential of the project only.
     ///

@@ -23,7 +23,7 @@ use crate::locations::{Locations, UserConfig};
 use crate::mcp::http_service;
 use crate::mcp_http_tests::{post, rpc, token_store};
 use crate::running::RunningScans;
-use crate::serve::{Parts, serve_for_test, test_ui};
+use crate::serve::{Parts, bare_parts, serve_for_test, test_ui};
 use crate::ui_commands::{Window, command_api_over};
 use crate::{config_files, wiring};
 
@@ -247,8 +247,7 @@ fn the_window_route_and_the_commands_of_the_switch_follow_the_guard_end_to_end()
         mcp: Some(http_service(&config, &locations, (events.clone(), &secrets)).unwrap()),
         events,
         token_lock: None,
-        purge: None,
-        jobs: None,
+        ..bare_parts(test_ui())
     };
     let (store, token) = token_store();
     let (stop, stopped) = oneshot::channel::<()>();

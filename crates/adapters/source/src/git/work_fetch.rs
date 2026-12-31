@@ -52,6 +52,13 @@ impl GitCache {
         })
     }
 
+    /// Whether the clone of `branch` of `url` exists: before the first scan there is none, and a
+    /// poll then has nothing to ask.
+    #[must_use]
+    pub fn has_clone(&self, url: &GitUrl, branch: &BranchName) -> bool {
+        self.existing_clone(url, branch).is_ok()
+    }
+
     /// The folder of the clone of `branch` at `url`.
     ///
     /// # Errors

@@ -49,6 +49,7 @@ pub(crate) fn server_parts<T>(
         events,
         token_lock: None,
         purge: None,
+        work: None,
         jobs: None,
     };
     (parts, scanned)
