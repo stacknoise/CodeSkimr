@@ -1,0 +1,175 @@
+import { For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
+import { navigate } from "../../app/router";
+import { WORK_ROUTE } from "../../app/consts";
+import { t } from "../../shared/i18n/i18n";
+import { I18N_KEYS } from "../../shared/i18n/keys";
+import { createTableColumns } from "../../shared/table/columns";
+import { createSorting } from "../../shared/table/createSorting";
+import { SortedTable } from "../../shared/table/SortedTable";
+import { Button } from "../../shared/ui/Button";
+import { LoadFailure } from "../../shared/ui/LoadFailure";
+import { Pill } from "../../shared/ui/Pill";
+import { Figure } from "../change/Figure";
+import parts from "../change/Parts.module.css";
+import type { ChangeAnswer } from "../change/types";
+import {
+  CAUSE_TEXT,
+  CHANGES,
+  CHANGES_COLUMNS,
+  CHANGES_TABLE_KEY,
+  SORT_KEY,
+  PAGE_REFRESH_MS,
+  PHASE_LOOK,
+} from "./consts";
+import { changeRows, isCut, layerBreaks, type ChangeRow } from "./changes";
+import { loadChanges, openWork, workChanges } from "./page";
+import { loadWorks, workList } from "./store";
+import styles from "./WorkScreen.module.css";
+
+const columns = createTableColumns(
+  CHANGES_TABLE_KEY,
+  CHANGES_COLUMNS.map((column) => column.id),
+  true,
+);
+
+/** The figures at the head: new, changed and removed symbols and the new layer breaks. */
+function Figures(props: { answer: ChangeAnswer }) {
+  return (
+    <div class={parts.figures}>
+      <Figure
+        label={t(I18N_KEYS.CHANGE_VIEW_CARD_ADDED)}
+        value={String(props.answer.added.total)}
+      />
+      <Figure
+        label={t(I18N_KEYS.CHANGE_VIEW_CARD_CHANGED)}
+        value={String(props.answer.changed.total)}
+      />
+      <Figure
+        label={t(I18N_KEYS.CHANGE_VIEW_CARD_REMOVED)}
+        value={String(props.answer.removed.total)}
+      />
+      <Figure
+        label={t(I18N_KEYS.WORK_PAGE_LAYER_BREAKS)}
+        value={String(layerBreaks(props.answer))}
+      />
+    </div>
+  );
+}
+
+/** The sorted table of the changed symbols. */
+function SymbolTable(props: { rows: ChangeRow[] }) {
+  const sorting = createSorting(
+    () => props.rows,
+    (row, column) => row[column as keyof ChangeRow] ?? "",
+    SORT_KEY,
+  );
+  return (
+    <div class={styles.card}>
+      <SortedTable
+        class={styles.table}
+        columns={columns}
+        heads={CHANGES_COLUMNS}
+        sort={sorting.sort()}
+        onSort={sorting.setSort}
+      >
+        <For each={sorting.sorted()}>
+          {(row) => (
+            <tr>
+              <td>
+                <Pill>{t(CAUSE_TEXT[row.cause])}</Pill>
+              </td>
+              <td class={styles.branch} title={row.name}>
+                {row.name}
+              </td>
+              <td>{row.kind}</td>
+              <td class={styles.branch} title={row.path}>
+                {row.path}
+              </td>
+            </tr>
+          )}
+        </For>
+      </SortedTable>
+    </div>
+  );
+}
+
+/** The figures, then the symbols one by one. */
+function Changes(props: { answer: ChangeAnswer }) {
+  const rows = () => changeRows(props.answer);
+  return (
+    <>
+      <Figures answer={props.answer} />
+      <Show when={isCut(props.answer)}>
+        <p class={styles.sub}>{t(I18N_KEYS.WORK_PAGE_CUT)}</p>
+      </Show>
+      <Show
+        when={rows().length > 0}
+        fallback={<p class={styles.empty}>{t(I18N_KEYS.WORK_PAGE_NO_CHANGES)}</p>}
+      >
+        <SymbolTable rows={rows()} />
+      </Show>
+    </>
+  );
+}
+
+/** What the tab "Changes" shows while it reads, when there is nothing to compare yet, or on failure. */
+function ChangesTab() {
+  return (
+    <Switch>
+      <Match when={workChanges().status === CHANGES.none}>
+        <div class={styles.notice} role="status">
+          <h2>{t(I18N_KEYS.WORK_PAGE_NONE_TITLE)}</h2>
+          <p>{t(I18N_KEYS.WORK_PAGE_NONE_NOTE)}</p>
+        </div>
+      </Match>
+      <Match when={workChanges().status === CHANGES.failed}>
+        <LoadFailure
+          failure={{ code: workChanges().code }}
+          fallback={I18N_KEYS.WORK_PAGE_LOAD_FAILED}
+        />
+      </Match>
+      <Match when={workChanges().status === CHANGES.ready}>
+        <Show when={workChanges().answer}>{(answer) => <Changes answer={answer()} />}</Show>
+      </Match>
+      <Match when={true}>
+        <p class={styles.empty}>{t(I18N_KEYS.WORK_PAGE_LOADING)}</p>
+      </Match>
+    </Switch>
+  );
+}
+
+/** The page of one work (ADR 0315, mock 172): what the work changed against its fork point. The
+ * tabs for the task, the review and the history follow with the packages that fill them. */
+export function WorkPage() {
+  onMount(() => {
+    void loadWorks();
+    void loadChanges();
+    const timer = setInterval(() => void loadChanges(), PAGE_REFRESH_MS);
+    onCleanup(() => clearInterval(timer));
+  });
+  const row = () => workList()?.works.find((work) => work.id === openWork());
+  return (
+    <>
+      <header>
+        <Button onClick={() => navigate(WORK_ROUTE.path)}>{t(I18N_KEYS.WORK_PAGE_BACK)}</Button>
+        <Show when={row()} fallback={<h1>{t(I18N_KEYS.WORK_TITLE)}</h1>}>
+          {(work) => (
+            <h1>
+              <span class={styles.branch}>{work().name}</span>{" "}
+              <Show when={PHASE_LOOK[work().phase]}>
+                {(phase) => <Pill tone={phase().tone as never}>{t(phase().text)}</Pill>}
+              </Show>
+            </h1>
+          )}
+        </Show>
+        <p class={styles.sub}>{t(I18N_KEYS.WORK_PAGE_SUBTITLE)}</p>
+      </header>
+      <Show
+        when={openWork() !== null}
+        fallback={<p class={styles.empty}>{t(I18N_KEYS.WORK_PAGE_NO_WORK)}</p>}
+      >
+        <ChangesTab />
+      </Show>
+    </>
+  );
+}

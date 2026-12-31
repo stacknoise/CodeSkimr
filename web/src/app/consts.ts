@@ -186,6 +186,9 @@ export const TRACE_ROUTE: Route = {
   needsProject: true,
   scanLock: "first",
 };
+/** The page of one work (ADR 0315, mock 172): opened from the list, so the button of the list stays
+ * marked. The chosen work is kept in the memory of the screen. */
+export const WORK_PAGE_ROUTE = { path: "/work/page", label: I18N_KEYS.NAV_WORK } as const;
 /** The branches and folders an agent works on (ADR 0315, mock 171). It reads its own tables, not
  * scan data; the rail shows it only while `work.enabled` is on (`workEnabled`). */
 export const WORK_ROUTE: Route = {
@@ -220,6 +223,7 @@ export const SETTINGS_ROUTE: Route = {
  * view is the symbol level of the graph. */
 export const RAIL_OWNER: Record<string, string> = {
   [USAGES_ROUTE.path]: GRAPH_ROUTE.path,
+  [WORK_PAGE_ROUTE.path]: WORK_ROUTE.path,
   [COMPARE_ROUTE.path]: EXPLORER_ROUTE.path,
   [TICKETS_ROUTE.path]: EXPLORER_ROUTE.path,
   [COMMITS_ROUTE.path]: EXPLORER_ROUTE.path,
@@ -244,6 +248,7 @@ export const PROJECT_PATHS: readonly string[] = [
   LOOKUP_ROUTE.path,
   TRACE_ROUTE.path,
   WORK_ROUTE.path,
+  WORK_PAGE_ROUTE.path,
   INSTRUCTIONS_ROUTE.path,
   PATTERN_PLACES_ROUTE.path,
   USAGES_ROUTE.path,
