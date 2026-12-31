@@ -109,6 +109,18 @@ impl Session {
         )
     }
 
+    /// Counts the start of a base scan of this session, or refuses it (`compare.base_scan_per_hour`;
+    /// the scans of work states count apart, ADR 0315).
+    fn count_start(&self, locations: &Locations) -> Result<(), CodedError> {
+        let per_hour = self.config.compare.base_scan_per_hour;
+        admit(
+            locations,
+            (self.rate_ledger, self.project.id),
+            per_hour,
+            now_seconds(),
+        )
+    }
+
     /// The commit the name stands for, and whether the start was counted already: a name the clone
     /// lacks is fetched with `fetch`, and that start is counted before the network is used.
     fn commit_of(
@@ -119,13 +131,7 @@ impl Session {
     ) -> Result<(CommitHash, bool), CodedError> {
         match resolve_base_commit(clone, request) {
             Err(error) if error.code() == ErrorCode::BaseNotFound => {
-                let per_hour = self.config.compare.base_scan_per_hour;
-                admit(
-                    locations,
-                    (self.rate_ledger, self.project.id),
-                    per_hour,
-                    now_seconds(),
-                )?;
+                self.count_start(locations)?;
                 fetch(request)?;
                 Ok((resolve_base_commit(clone, request)?, true))
             }
@@ -149,16 +155,10 @@ impl Session {
         let placement = self.store.placement(self.project.id)?;
         let BasePlace { clone, sub } =
             base_place(&self.project.source, folder, placement.as_ref())?;
-        let per_hour = self.config.compare.base_scan_per_hour;
         let (commit, counted) = self.commit_of(locations, (&clone, request), fetch)?;
         let work = BaseWorkDir::claim(locations, self.project.id, &commit)?;
         if !counted {
-            admit(
-                locations,
-                (self.rate_ledger, self.project.id),
-                per_hour,
-                now_seconds(),
-            )?;
+            self.count_start(locations)?;
         }
         let apart: [&std::path::Path; 1] = [&clone];
         let target = BaseTarget {
