@@ -24,6 +24,8 @@ import { SyntaxErrorsScreen } from "../features/syntaxerrors/SyntaxErrorsScreen"
 import { InstructionsScreen } from "../features/instructions/InstructionsScreen";
 import { LookupScreen } from "../features/lookup/LookupScreen";
 import { TraceScreen } from "../features/trace/TraceScreen";
+import { followWorks, workEnabled } from "../features/work/store";
+import { WorkScreen } from "../features/work/WorkScreen";
 import { LayersScreen } from "../features/layers/LayersScreen";
 import { BridgesScreen } from "../features/bridges/BridgesScreen";
 import { RulesScreen } from "../features/rules/RulesScreen";
@@ -75,6 +77,7 @@ import {
   REACH_ROUTE,
   LOOKUP_ROUTE,
   TRACE_ROUTE,
+  WORK_ROUTE,
   BRIDGES_ROUTE,
   RULES_ROUTE,
   SETTINGS_ROUTE,
@@ -107,6 +110,7 @@ const SCREENS: ScreenTable = [
   [REACH_ROUTE.path, ReachScreen],
   [LOOKUP_ROUTE.path, LookupScreen],
   [TRACE_ROUTE.path, TraceScreen],
+  [WORK_ROUTE.path, WorkScreen],
   [EXPLORER_ROUTE.path, ExplorerScreen],
   [ANNOTATIONS_ROUTE.path, BoardScreen],
   [INSTRUCTIONS_ROUTE.path, InstructionsScreen],
@@ -214,6 +218,7 @@ export function App() {
   listenWhileConnected();
   followProjectOnBell();
   oneDrawerAtATime();
+  followWorks();
   return (
     <div class={styles.root}>
       <TopBar>
@@ -221,7 +226,9 @@ export function App() {
       </TopBar>
       <div class={styles.body}>
         <nav class={styles.rail} aria-label={t(I18N_KEYS.NAV_LABEL)}>
-          <For each={MAIN_ROUTES}>{(route) => <RailLink route={route} />}</For>
+          <For each={MAIN_ROUTES.filter((route) => route !== WORK_ROUTE || workEnabled())}>
+            {(route) => <RailLink route={route} />}
+          </For>
           <div class={styles.spacer} />
           <For each={FOOTER_ROUTES}>{(route) => <RailLink route={route} />}</For>
         </nav>

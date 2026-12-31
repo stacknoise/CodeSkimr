@@ -1,0 +1,179 @@
+import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { currentLanguage, t, type MessageKey } from "../../shared/i18n/i18n";
+import { I18N_KEYS } from "../../shared/i18n/keys";
+import { activeProject } from "../../shared/project/active";
+import { createTableColumns } from "../../shared/table/columns";
+import { createSorting } from "../../shared/table/createSorting";
+import { SortedTable } from "../../shared/table/SortedTable";
+import { Button } from "../../shared/ui/Button";
+import { LoadFailure } from "../../shared/ui/LoadFailure";
+import { Pill } from "../../shared/ui/Pill";
+import { SearchField } from "../../shared/ui/SearchField";
+import { ToggleGroup } from "../../shared/ui/ToggleGroup";
+import { ago } from "../projects/format";
+import {
+  COLUMNS,
+  FILTER,
+  KIND_TEXT,
+  REFRESH_MS,
+  PHASE_LOOK,
+  SORT_KEY,
+  TABLE_KEY,
+  type Filter,
+} from "./consts";
+import {
+  loadWorks,
+  resumeWorks,
+  workFailure,
+  workList,
+  workResumeAsked,
+  workResumeFailed,
+} from "./store";
+import { countsOf, visibleWorks, type WorkRow } from "./works";
+import styles from "./WorkScreen.module.css";
+
+const columns = createTableColumns(
+  TABLE_KEY,
+  COLUMNS.map((column) => column.id),
+);
+
+/** The value a work has in a column, for the sort. */
+function valueOf(row: WorkRow, column: string): string | number {
+  const values: Record<string, string | number> = {
+    name: row.name,
+    kind: row.kind,
+    phase: row.phase,
+    updated: row.updated,
+  };
+  return values[column] ?? "";
+}
+
+/** One row: the branch or folder, its source, its phase and when it changed last. */
+function WorkLine(props: { row: WorkRow }) {
+  const look = () => PHASE_LOOK[props.row.phase];
+  return (
+    <tr>
+      <td class={styles.branch} title={props.row.name}>
+        {props.row.name}
+      </td>
+      <td>{t(KIND_TEXT[props.row.kind] ?? I18N_KEYS.WORK_SOURCE_BRANCH)}</td>
+      <td>
+        <Show when={look()} fallback={props.row.phase}>
+          {(phase) => <Pill tone={phase().tone as never}>{t(phase().text)}</Pill>}
+        </Show>
+      </td>
+      <td>{ago(props.row.updated, Date.now(), currentLanguage())}</td>
+    </tr>
+  );
+}
+
+/** The box that tells that the poller stopped after a refused login, with the button that lets it go on. */
+function StoppedNotice() {
+  return (
+    <div class={styles.notice} role="status">
+      <h2>{t(I18N_KEYS.WORK_STOPPED_TITLE)}</h2>
+      <p>{t(I18N_KEYS.WORK_STOPPED_NOTE)}</p>
+      <Button onClick={() => void resumeWorks()}>{t(I18N_KEYS.WORK_RESUME)}</Button>
+      <Show when={workResumeAsked()}>
+        <p>{t(I18N_KEYS.WORK_RESUME_ASKED)}</p>
+      </Show>
+      <Show when={workResumeFailed()}>
+        <p>{t(I18N_KEYS.WORK_RESUME_FAILED)}</p>
+      </Show>
+    </div>
+  );
+}
+
+/** The tabs above the list, each with the number of works it holds. */
+function Tabs(props: { rows: readonly WorkRow[]; value: Filter; onChange: (id: Filter) => void }) {
+  const counts = createMemo(() => countsOf(props.rows));
+  const tab = (id: Filter, key: MessageKey) => ({ id, text: t(key, { count: counts()[id] }) });
+  return (
+    <div class={styles.tabs}>
+      <ToggleGroup
+        label={t(I18N_KEYS.WORK_FILTER_LABEL)}
+        options={[
+          tab(FILTER.all, I18N_KEYS.WORK_FILTER_ALL),
+          tab(FILTER.running, I18N_KEYS.WORK_FILTER_RUNNING),
+          tab(FILTER.ended, I18N_KEYS.WORK_FILTER_ENDED),
+        ]}
+        value={props.value}
+        onChange={props.onChange}
+      />
+    </div>
+  );
+}
+
+/** The tabs, the search and the table of the works of the open project. */
+function Works(props: { rows: readonly WorkRow[] }) {
+  const [filter, setFilter] = createSignal<Filter>(FILTER.all);
+  const [text, setText] = createSignal("");
+  const shown = createMemo(() => visibleWorks(props.rows, filter(), text()));
+  const sorting = createSorting(shown, valueOf, SORT_KEY);
+  return (
+    <>
+      <Tabs rows={props.rows} value={filter()} onChange={setFilter} />
+      <SearchField value={text()} label={t(I18N_KEYS.WORK_SEARCH)} onInput={setText} />
+      <Show
+        when={props.rows.length > 0}
+        fallback={<p class={styles.empty}>{t(I18N_KEYS.WORK_EMPTY)}</p>}
+      >
+        <div class={styles.card}>
+          <SortedTable
+            class={styles.table}
+            columns={columns}
+            heads={COLUMNS}
+            sort={sorting.sort()}
+            onSort={sorting.setSort}
+          >
+            <For each={sorting.sorted()}>{(row) => <WorkLine row={row} />}</For>
+          </SortedTable>
+          <Show when={shown().length === 0}>
+            <p class={styles.empty}>{t(I18N_KEYS.WORK_NO_MATCH)}</p>
+          </Show>
+        </div>
+      </Show>
+    </>
+  );
+}
+
+/** The area "Work in progress" (ADR 0315, mock 171): the branches an agent works on. */
+export function WorkScreen() {
+  onMount(() => {
+    void loadWorks();
+    const timer = setInterval(() => void loadWorks(), REFRESH_MS);
+    onCleanup(() => clearInterval(timer));
+  });
+  return (
+    <>
+      <header>
+        <h1>{t(I18N_KEYS.WORK_TITLE)}</h1>
+        <p class={styles.sub}>{t(I18N_KEYS.WORK_SUBTITLE)}</p>
+      </header>
+      <LoadFailure failure={workFailure()} fallback={I18N_KEYS.WORK_LOAD_FAILED} />
+      <Show
+        when={activeProject() !== null}
+        fallback={<p class={styles.empty}>{t(I18N_KEYS.WORK_NO_PROJECT)}</p>}
+      >
+        <Show when={workList()}>
+          {(answer) => (
+            <Show
+              when={answer().enabled}
+              fallback={
+                <div class={styles.notice}>
+                  <h2>{t(I18N_KEYS.WORK_OFF_TITLE)}</h2>
+                  <p>{t(I18N_KEYS.WORK_OFF_NOTE)}</p>
+                </div>
+              }
+            >
+              <Show when={answer().stopped}>
+                <StoppedNotice />
+              </Show>
+              <Works rows={answer().works} />
+            </Show>
+          )}
+        </Show>
+      </Show>
+    </>
+  );
+}

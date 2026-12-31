@@ -22,10 +22,6 @@ const NOT_CALLED_BY_WEB: Record<string, string> = {
   "editor.file_overview": "a read command for the editor shells (ADR 0261), not for the web",
   "editor.symbol_at": "a read command for the editor shells (ADR 0261), not for the web",
   "editor.file_findings": "a read command for the editor shells (ADR 0261), not for the web",
-  // The area "Work in progress" (ADR 0315) gets its screen with package 3; that package takes
-  // these two out of the list.
-  "work.list": "the screen of the area follows with package 3 of ADR 0315",
-  "work.resume": "the screen of the area follows with package 3 of ADR 0315",
   // The screens of the AI code review follow with the packages 2 to 4 of ADR 0257; each package
   // takes the commands it calls out of this list.
 };

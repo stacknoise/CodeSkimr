@@ -38,6 +38,7 @@ export const ICON_PATHS = {
   patterns: ["M4 4h7v7H4zM13 13h7v7h-7z", "M13 7.5h7M7.5 13v7"],
   patternPlaces: ["M4 4h7v7H4zM4 13h7v7H4zM13 13h7v7h-7z", "M14 7.5l2 2 3.5-4.5"],
   compare: ["M9 4H5v16h4M15 4h4v16h-4M12 3v18"],
+  pulse: ["M3 12h4l3-8 4 16 3-8h4"],
   trace: ["M4 5h16", "M4 10h12", "M4 15h8", "M4 20h4"],
   pen: ["M4 20l4-1 11-11-3-3L5 16z"],
   bin: ["M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"],
