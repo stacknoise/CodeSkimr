@@ -180,7 +180,7 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 
 | Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in (nur Abweichungen) |
 | --- | --- | --- | --- | --- |
-| `work.enabled` | Schaltet den Bereich „Laufende Arbeit“ ein: erst dann erscheint der Menüpunkt und die Branches werden abgefragt. | an oder aus | aus | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `work.enabled` | Schaltet den Bereich „Laufende Arbeit“ ein: erst dann erscheint der Menüpunkt und die Branches werden abgefragt. Es gilt für alle Git-Projekte und wirkt nach einem Neustart der App. | an oder aus | aus | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `work.fetch_depth` | Wie tief der Stand eines Branches geholt wird (flacher Abruf), höchstens 200. | ganze Zahl | `50` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `work.fetch_max_bytes` | Wie viele Bytes der Abruf eines Branch-Stands höchstens laden darf. | ganze Zahl | `268435456` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `work.fetch_seconds` | Wie viele Sekunden der Abruf eines Branch-Stands höchstens dauern darf. | ganze Zahl | `120` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |

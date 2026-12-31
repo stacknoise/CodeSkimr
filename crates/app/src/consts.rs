@@ -614,6 +614,13 @@ pub const PURGE_THREAD_NAME: &str = "alert-purge";
 /// How long the server waits between two purges of dismissed alerts: one day (ADR 0068).
 /// Fixed time (ADR 0221): internal timing of the alert cleanup.
 pub const PURGE_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
+/// Name of the thread that polls the remotes of the projects for the work of agents (ADR 0315).
+pub const WORK_TIMER_THREAD_NAME: &str = "work-timer";
+/// How often the timer of the work looks which source is due.
+/// Fixed time (ADR 0221): internal timing, the interval of the polls is `work.poll_seconds`.
+pub const WORK_TIMER_TICK: Duration = Duration::from_secs(5);
+/// The names of the branches that are followed as work of an agent (ADR 0315).
+pub const WORK_BRANCH_PATTERN: &str = "claude/*";
 /// Name of the thread that runs level 2 after a scan from the browser (ADR 0072).
 pub const LEVEL2_THREAD_NAME: &str = "level2-run";
 

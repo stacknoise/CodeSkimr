@@ -28,6 +28,8 @@ use crate::locations::Locations;
 use crate::retention::DailyPurge;
 use crate::running::RunningScans;
 use crate::wiring::{Secrets, open_store, os_secrets};
+use crate::work_timer::WorkTimer;
+use crate::work_world::AppWorld;
 use crate::{config_files, installation_token, mcp, principal, ui_commands};
 
 /// Serves until the user interrupts the program. `listening` is called once with the address as
@@ -190,8 +192,22 @@ pub(crate) fn serving_parts(
             catalog.clone(),
             config.annotations.dismissed_retention_days,
         )),
+        work: work_timer(catalog, config, (locations, secrets)),
         jobs: Some(watch),
     })
+}
+
+/// The timer of the work of agents over the catalog; `None` while the area is off (ADR 0315).
+fn work_timer(
+    catalog: &Arc<SqliteStore>,
+    config: &Config,
+    (locations, secrets): (&Locations, &Arc<Secrets>),
+) -> Option<WorkTimer> {
+    WorkTimer::start(
+        Arc::new(AppWorld::new(catalog, (locations, secrets))),
+        catalog.clone(),
+        config.work.clone(),
+    )
 }
 
 /// The check of editor keys and the desk of the pairing, over the catalog (ADR 0261).
@@ -217,6 +233,9 @@ pub(crate) struct Parts {
     pub token_lock: Option<PathBuf>,
     /// The timer that deletes expired dismissed alerts; it ends with the server (ADR 0068).
     pub purge: Option<DailyPurge>,
+    /// The timer that polls the remotes for the work of agents; it runs only with `work.enabled`
+    /// and ends with the server (ADR 0315).
+    pub work: Option<WorkTimer>,
     /// The thread that reads the scans of other processes from the job register; it ends with the
     /// server (ADR 0120).
     pub jobs: Option<JobWatch>,
@@ -259,6 +278,7 @@ pub(crate) async fn serve(
 ) -> Result<(), CodedError> {
     // Kept until the server ends, so the purge timer runs as long as the server does.
     let _purge = parts.purge;
+    let _work = parts.work;
     let _jobs = parts.jobs;
     let token = match &parts.token_lock {
         Some(lock) => installation_token::load_or_create_locked(store, lock)?,
@@ -296,6 +316,7 @@ pub(crate) fn bare_parts(ui: UiOptions) -> Parts {
         events: EventBus::new(),
         token_lock: None,
         purge: None,
+        work: None,
         jobs: None,
     }
 }

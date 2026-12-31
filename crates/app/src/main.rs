@@ -228,6 +228,8 @@ mod watch;
 #[cfg(windows)]
 mod windows_owner;
 mod wiring;
+mod work_timer;
+mod work_world;
 
 use std::process::ExitCode;
 

@@ -1,0 +1,192 @@
+//! The timer behind the polling of the remotes of the projects for the work of agents (ADR 0315).
+//!
+//! The timer starts only if `work.enabled` is on; with the area off no thread runs and nothing is
+//! asked. A round looks at every Git project that already has its clone (before the first scan
+//! there is nothing to ask), polls the sources that are due and sets the next time from the plan of
+//! the source.
+
+use std::collections::HashMap;
+use std::sync::Arc;
+use std::sync::mpsc::{self, RecvTimeoutError, Sender};
+use std::time::{Duration, Instant};
+
+use codeskimr_application::cancel::CancelToken;
+use codeskimr_application::config::Work;
+use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::{Clock, WorkRemote, WorkStore};
+use codeskimr_application::work_gate::PollGate;
+use codeskimr_application::work_source::{PollPorts, WorkSource};
+use codeskimr_codes::Coded;
+use codeskimr_domain::{BranchPattern, ProjectId, ProjectSource};
+
+use crate::clock::SystemClock;
+use crate::consts::{WORK_BRANCH_PATTERN, WORK_TIMER_THREAD_NAME, WORK_TIMER_TICK};
+
+/// What a round of the timer asks of the world around it.
+pub(crate) trait WorkWorld: Send + Sync {
+    /// The projects with their sources.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn projects(&self) -> Result<Vec<(ProjectId, ProjectSource)>, CodedError>;
+
+    /// Whether the source has its clone on this machine; only then there is something to ask.
+    fn has_clone(&self, source: &ProjectSource) -> bool;
+
+    /// The remote of a source with a clone.
+    fn remote<'a>(&'a self, source: &'a ProjectSource) -> Box<dyn WorkRemote + 'a>;
+}
+
+/// What one round needs besides the state of the sources.
+pub(crate) struct Round<'a> {
+    pub world: &'a dyn WorkWorld,
+    pub store: &'a dyn WorkStore,
+    pub clock: &'a dyn Clock,
+    pub config: &'a Work,
+    pub pattern: &'a BranchPattern,
+    pub gate: &'a PollGate,
+}
+
+/// The plan of one source and when it is due next.
+struct Slot {
+    source: WorkSource,
+    due: Instant,
+}
+
+/// The state of the sources between two rounds.
+#[derive(Default)]
+pub(crate) struct Slots(HashMap<ProjectId, Slot>);
+
+impl Round<'_> {
+    /// Polls every source of `projects` that has a clone and is due at `now`.
+    pub(crate) fn run(
+        &self,
+        slots: &mut Slots,
+        (projects, now): (&[(ProjectId, ProjectSource)], Instant),
+        cancel: &CancelToken,
+    ) {
+        for (project, source) in projects {
+            if cancel.is_cancelled() {
+                break;
+            }
+            if !self.world.has_clone(source) {
+                continue;
+            }
+            let slot = slots.0.entry(*project).or_insert_with(|| Slot {
+                source: WorkSource::new(self.config),
+                due: now,
+            });
+            if now >= slot.due {
+                self.poll_one(slot, (*project, source), (now, cancel));
+            }
+        }
+    }
+
+    fn poll_one(
+        &self,
+        slot: &mut Slot,
+        (project, source): (ProjectId, &ProjectSource),
+        (now, cancel): (Instant, &CancelToken),
+    ) {
+        let Some(_pass) = self.gate.enter(project) else {
+            return;
+        };
+        let remote = self.world.remote(source);
+        let ports = PollPorts {
+            remote: &*remote,
+            store: self.store,
+        };
+        let outcome = slot.source.poll(
+            ports,
+            (self.config, self.pattern),
+            (project, self.clock.now(), cancel),
+        );
+        slot.due = now + slot.source.delay();
+        if let Err(error) = outcome {
+            tracing::warn!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
+        }
+    }
+}
+
+/// The timer; its thread ends when this value is dropped.
+#[derive(Debug)]
+pub(crate) struct WorkTimer {
+    _stop: Sender<()>,
+    cancel: CancelToken,
+}
+
+impl Drop for WorkTimer {
+    fn drop(&mut self) {
+        self.cancel.cancel();
+    }
+}
+
+impl WorkTimer {
+    /// Starts the timer, or returns `None` if the area is off or the thread cannot start.
+    pub(crate) fn start(
+        world: Arc<dyn WorkWorld>,
+        store: Arc<dyn WorkStore>,
+        config: Work,
+    ) -> Option<Self> {
+        if !config.enabled {
+            return None;
+        }
+        let pattern = BranchPattern::new(WORK_BRANCH_PATTERN).ok()?;
+        let (stop, stopped) = mpsc::channel::<()>();
+        let cancel = CancelToken::new();
+        let token = cancel.clone();
+        let started = std::thread::Builder::new()
+            .name(WORK_TIMER_THREAD_NAME.to_owned())
+            .spawn(move || {
+                let gate = PollGate::new(config.machine_polls_parallel);
+                let round = Round {
+                    world: &*world,
+                    store: &*store,
+                    clock: &SystemClock,
+                    config: &config,
+                    pattern: &pattern,
+                    gate: &gate,
+                };
+                keep_polling(&round, &stopped, &token);
+            });
+        if started.is_err() {
+            tracing::warn!(thread = WORK_TIMER_THREAD_NAME, started = false);
+            return None;
+        }
+        Some(Self {
+            _stop: stop,
+            cancel,
+        })
+    }
+}
+
+/// Runs a round every tick until the timer is dropped. One thread asks the sources one after the
+/// other, so a slow remote holds the others back; the limits of the seconds of a poll keep that
+/// short. The list of projects is read again after every `work.poll_seconds`.
+fn keep_polling(round: &Round<'_>, stopped: &mpsc::Receiver<()>, cancel: &CancelToken) {
+    let refresh = Duration::from_secs(u64::from(round.config.poll_seconds));
+    let mut slots = Slots::default();
+    let mut projects = Vec::new();
+    let mut read_at: Option<Instant> = None;
+    loop {
+        let now = Instant::now();
+        if read_at.is_none_or(|at| now.duration_since(at) >= refresh) {
+            projects = round.world.projects().unwrap_or_else(|error| {
+                tracing::warn!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
+                Vec::new()
+            });
+            read_at = Some(now);
+        }
+        round.run(&mut slots, (&projects, now), cancel);
+        if !matches!(
+            stopped.recv_timeout(WORK_TIMER_TICK),
+            Err(RecvTimeoutError::Timeout)
+        ) {
+            break;
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "work_timer_tests.rs"]
+mod tests;
