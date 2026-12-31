@@ -1004,3 +1004,25 @@ pub const KEPT_PROPERTY_LANGUAGES: [&str; 1] = ["csharp"];
 pub const WORK_POLL_BACKOFF_MAX_SECONDS: u64 = 3600;
 /// Each failure doubles the wait between two polls.
 pub const WORK_POLL_BACKOFF_FACTOR: u32 = 2;
+/// Where the task file of a branch lies in its tree (ADR 0315).
+pub const WORK_TASK_FILE_PATH: &str = ".codeskimr/task.md";
+/// The most lines of the task file that are asked for; the byte limit is what really bounds it.
+pub const WORK_TASK_FILE_LINES: u32 = 20_000;
+/// The first line of a file, counted from 1.
+pub const WORK_TASK_FIRST_LINE: u32 = 1;
+/// The line break the lines of the task file are joined with.
+pub const WORK_TASK_LINE_BREAK: &str = "\n";
+/// `Debug` names of the report of a task against the result.
+pub const WORK_TASK_DEBUG_NAMES: &str = "Names";
+/// `Debug` name of the report.
+pub const WORK_TASK_DEBUG_REPORT: &str = "TaskReport";
+/// `Debug` field of the changed symbols inside the task.
+pub const WORK_TASK_DEBUG_INSIDE: &str = "inside";
+/// `Debug` field of the changed symbols beyond the task.
+pub const WORK_TASK_DEBUG_BEYOND: &str = "beyond";
+/// `Debug` field of the symbols of the task that did not change.
+pub const WORK_TASK_DEBUG_UNCHANGED: &str = "unchanged";
+/// `Debug` field of the count of a list.
+pub const WORK_TASK_DEBUG_TOTAL: &str = "total";
+/// The most names of one list of the report of a task against the result.
+pub const WORK_TASK_REPORT_MAX: usize = 200;

@@ -234,6 +234,8 @@ pub mod keys {
     pub const WORK_MACHINE_SCANS_PER_HOUR: &str = "work.machine_scans_per_hour";
     /// `work.states_kept`
     pub const WORK_STATES_KEPT: &str = "work.states_kept";
+    /// `work.task_file_bytes`
+    pub const WORK_TASK_FILE_BYTES: &str = "work.task_file_bytes";
     /// `work.keep_days_after_merge`
     pub const WORK_KEEP_DAYS_AFTER_MERGE: &str = "work.keep_days_after_merge";
     /// `explain.flow.max_nodes`
@@ -542,5 +544,7 @@ pub const DRIVE_MARK: char = ':';
 pub const WORK_POLL_SECONDS_MIN: u32 = 15;
 /// Largest `work.fetch_depth` (ADR 0315).
 pub const WORK_FETCH_DEPTH_MAX: u32 = 200;
+/// The most bytes `work.task_file_bytes` may allow.
+pub const WORK_TASK_FILE_BYTES_MAX: u64 = 1_048_576;
 /// The part of a path that goes one folder up.
 pub const PARENT_PART: &str = "..";

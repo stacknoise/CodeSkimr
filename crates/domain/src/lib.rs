@@ -66,6 +66,7 @@ mod stack_trace_map;
 mod standing_in;
 mod statistics;
 mod symbol;
+mod task_file;
 mod test_reach;
 mod text;
 mod text_order;
@@ -200,6 +201,7 @@ pub use statistics::{
     mark_tests, rank,
 };
 pub use symbol::{CallForm, Symbol, SymbolId, SymbolKind, SymbolName, SymbolOrigin, Visibility};
+pub use task_file::TaskFile;
 pub use test_reach::{ReachState, TestReach, reach_from_tests};
 pub use text::{DecodedText, TextEncoding, decode_source};
 pub use text_order::{TextKey, text_key};

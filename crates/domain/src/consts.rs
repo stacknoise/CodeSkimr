@@ -969,6 +969,32 @@ pub const WORK_PHASE_REVIEW: &str = "review";
 pub const WORK_PHASE_DONE: &str = "done";
 /// The phase of a work that ended without a merge.
 pub const WORK_PHASE_DROPPED: &str = "dropped";
+/// The most characters of the free text of a task file (ADR 0315).
+pub const TASK_FILE_TEXT_CHARS: usize = 2000;
+/// The most lines of a task file that name a module or a symbol (ADR 0315).
+pub const TASK_FILE_MAX_ENTRIES: usize = 200;
+/// The most characters of the name in one line of a task file (ADR 0315).
+pub const TASK_FILE_ENTRY_CHARS: usize = 200;
+/// The start of a line of a task file that names a module.
+pub const TASK_FILE_MODULE_PREFIX: &str = "module:";
+/// The start of a line of a task file that names a symbol.
+pub const TASK_FILE_SYMBOL_PREFIX: &str = "symbol:";
+/// The invisible format characters a task file may not carry (zero width, direction marks and
+/// overrides, soft hyphen, byte order mark): they hide or reorder text in the view.
+pub const TASK_FILE_INVISIBLE: [std::ops::RangeInclusive<char>; 6] = [
+    '\u{00AD}'..='\u{00AD}',
+    '\u{200B}'..='\u{200F}',
+    '\u{202A}'..='\u{202E}',
+    '\u{2060}'..='\u{2064}',
+    '\u{2066}'..='\u{206F}',
+    '\u{FEFF}'..='\u{FEFF}',
+];
+/// The line break the paragraph of a task file is joined with.
+pub const TASK_FILE_LINE_BREAK: &str = "\n";
+/// The name of a task file in `Debug` output; the text never appears there.
+pub const TASK_FILE_DEBUG_NAME: &str = "TaskFile";
+/// The field of `Debug` output of a task file that tells how many entries it has.
+pub const TASK_FILE_DEBUG_ENTRIES: &str = "entries";
 /// The task text of a work came from a file in the branch.
 pub const TASK_SOURCE_FILE: &str = "file";
 /// The task text of a work was typed by a person.

@@ -796,6 +796,8 @@ pub struct Work {
     pub states_kept: u32,
     /// Days the states of a work are kept after it was merged or dropped (ADR 0315).
     pub keep_days_after_merge: u32,
+    /// Largest task file of a branch that is read, in bytes (ADR 0315).
+    pub task_file_bytes: u64,
     /// Folders under which a folder source may lie; empty means no folder source (ADR 0315).
     pub folder_roots: Vec<String>,
 }

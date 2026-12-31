@@ -819,6 +819,16 @@ fn the_limits_of_the_work_area_are_checked() {
             "work.states_kept",
             Violation::MustBePositive,
         ),
+        (
+            "[work]\ntask_file_bytes = 1048577\n",
+            "work.task_file_bytes",
+            Violation::MustNotPass(1_048_576),
+        ),
+        (
+            "[work]\ntask_file_bytes = 0\n",
+            "work.task_file_bytes",
+            Violation::MustBePositive,
+        ),
     ]);
 }
 

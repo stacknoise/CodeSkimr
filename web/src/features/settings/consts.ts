@@ -444,6 +444,7 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "work.machine_scans_per_hour": I18N_KEYS.PARAMETER_WORK_MACHINE_SCANS_PER_HOUR,
   "work.states_kept": I18N_KEYS.PARAMETER_WORK_STATES_KEPT,
   "work.keep_days_after_merge": I18N_KEYS.PARAMETER_WORK_KEEP_DAYS_AFTER_MERGE,
+  "work.task_file_bytes": I18N_KEYS.PARAMETER_WORK_TASK_FILE_BYTES,
   "work.folder_roots": I18N_KEYS.PARAMETER_WORK_FOLDER_ROOTS,
   "keys.max_files": I18N_KEYS.PARAMETER_KEYS_MAX_FILES,
   "keys.max_file_kb": I18N_KEYS.PARAMETER_KEYS_MAX_FILE_KB,
