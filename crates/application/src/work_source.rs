@@ -24,6 +24,16 @@ pub struct FetchedTip {
     pub commit: String,
 }
 
+impl FetchedTip {
+    fn of(work: WorkId, tip: &RemoteTip) -> Self {
+        Self {
+            work,
+            name: tip.name.clone(),
+            commit: tip.commit.clone(),
+        }
+    }
+}
+
 /// What one poll did.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PollReport {
@@ -119,6 +129,35 @@ impl WorkSource {
         (config, pattern): (&WorkConfig, &BranchPattern),
         (project, now, cancel): (ProjectId, Timestamp, &CancelToken),
     ) -> Result<PollReport, CodedError> {
+        let tips = Self::tips_to_follow(ports, (config, pattern), (project, cancel))?;
+        let mut report = PollReport::default();
+        for tip in tips.iter().take(config.max_branches as usize) {
+            if cancel.is_cancelled() {
+                report.cancelled = true;
+                break;
+            }
+            report.followed = report.followed.saturating_add(1);
+            match self.follow(ports, (project, now, cancel), config, tip) {
+                Ok(Some(work)) => {
+                    report.fetched = report.fetched.saturating_add(1);
+                    report.tips.push(FetchedTip::of(work, tip));
+                }
+                Ok(None) => {}
+                Err(failure) if fails_alone(failure.code()) => {
+                    report.skipped = report.skipped.saturating_add(1);
+                }
+                Err(failure) => return Err(failure),
+            }
+        }
+        Ok(report)
+    }
+
+    /// The tips of branches to follow: not of ended works, already followed ones first.
+    fn tips_to_follow(
+        ports: PollPorts<'_>,
+        (config, pattern): (&WorkConfig, &BranchPattern),
+        (project, cancel): (ProjectId, &CancelToken),
+    ) -> Result<Vec<RemoteTip>, CodedError> {
         let mut tips = ports
             .remote
             .list_tips(project, pattern, list_limits(config), cancel)?;
@@ -131,30 +170,7 @@ impl WorkSource {
         let followed: HashSet<&WorkName> = known.iter().map(|work| &work.name).collect();
         tips.retain(|tip| !ended.contains(&tip.name));
         tips.sort_by_key(|tip| (!followed.contains(&tip.name), tip.name.clone()));
-        let mut report = PollReport::default();
-        for tip in tips.iter().take(config.max_branches as usize) {
-            if cancel.is_cancelled() {
-                report.cancelled = true;
-                break;
-            }
-            report.followed = report.followed.saturating_add(1);
-            match self.follow(ports, (project, now, cancel), config, tip) {
-                Ok(Some(work)) => {
-                    report.fetched = report.fetched.saturating_add(1);
-                    report.tips.push(FetchedTip {
-                        work,
-                        name: tip.name.clone(),
-                        commit: tip.commit.clone(),
-                    });
-                }
-                Ok(None) => {}
-                Err(failure) if fails_alone(failure.code()) => {
-                    report.skipped = report.skipped.saturating_add(1);
-                }
-                Err(failure) => return Err(failure),
-            }
-        }
-        Ok(report)
+        Ok(tips)
     }
 
     /// Follows the branch and fetches its tip if it moved; the work if it was fetched.
