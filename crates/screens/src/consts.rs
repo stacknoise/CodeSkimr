@@ -1067,3 +1067,16 @@ pub const TRACE_INPUT_NAME: &str = "TraceInput";
 pub const TRACE_FIELD_PROJECT: &str = "project";
 /// The field name of the snapshot in that debug form.
 pub const TRACE_FIELD_SNAPSHOT: &str = "snapshot";
+
+/// Id of the command that lists the works of a project (ADR 0315).
+pub const WORK_LIST: &str = "work.list";
+/// Title key of `work.list`.
+pub const WORK_LIST_TITLE: &str = i18n::COMMAND_WORK_LIST_TITLE;
+/// Description key of `work.list`.
+pub const WORK_LIST_DESCRIPTION: &str = i18n::COMMAND_WORK_LIST_DESCRIPTION;
+/// Id of the command that resumes asking for the works of a project (ADR 0315).
+pub const WORK_RESUME: &str = "work.resume";
+/// Title key of `work.resume`.
+pub const WORK_RESUME_TITLE: &str = i18n::COMMAND_WORK_RESUME_TITLE;
+/// Description key of `work.resume`.
+pub const WORK_RESUME_DESCRIPTION: &str = i18n::COMMAND_WORK_RESUME_DESCRIPTION;

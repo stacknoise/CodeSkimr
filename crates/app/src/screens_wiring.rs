@@ -94,6 +94,12 @@ pub(crate) fn register(
         ),
     )?;
     codeskimr_screens::register_agent_setup(registry)?;
+    let work = Arc::new(codeskimr_screens::work::WorkPorts {
+        store: store.clone(),
+        signals: store.clone(),
+        enabled: config.work.enabled,
+    });
+    codeskimr_screens::work::register_work(registry, &work)?;
     register_inherited(registry, store)?;
     let groups: Arc<dyn ProjectGroups> = store.clone();
     codeskimr_screens::register_groups(
@@ -150,6 +156,8 @@ pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<InstructionsWaiting>()?;
     api.expose::<codeskimr_screens::project_login::SetProjectCredential>()?;
     expose_base(api)?;
+    api.expose::<codeskimr_screens::work::WorkList>()?;
+    api.expose::<codeskimr_screens::work::WorkResume>()?;
     api.expose::<GitHistoryGet>()?;
     api.expose::<GitHistorySet>()?;
     api.expose::<GitHistoryClear>()?;

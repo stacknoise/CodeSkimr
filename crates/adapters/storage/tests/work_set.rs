@@ -5,20 +5,25 @@ mod common;
 
 use std::num::NonZeroU32;
 
-use codeskimr_application::ports::{ProjectGroups, WorkStore};
+use codeskimr_application::ports::{ProjectGroups, WorkSignals, WorkStore};
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
     FolderPath, ProjectId, ProjectName, ProjectSource, Timestamp, WorkKind, WorkName,
 };
 use codeskimr_storage::SqliteStore;
 
+/// Adds a folder project named `app` and returns its group.
+fn app_group(store: &SqliteStore) -> codeskimr_application::ports::ProjectGroup {
+    let source = ProjectSource::Folder(FolderPath::new("/work/app").unwrap());
+    store
+        .add_group(ProjectName::new("app").unwrap(), source, &[])
+        .unwrap()
+}
+
 #[test]
 fn the_catalog_follows_a_work_in_the_file_of_the_project() {
     let store = SqliteStore::open_in_memory(NonZeroU32::new(3).unwrap()).unwrap();
-    let source = ProjectSource::Folder(FolderPath::new("/work/app").unwrap());
-    let group = store
-        .add_group(ProjectName::new("app").unwrap(), source, &[])
-        .unwrap();
+    let group = app_group(&store);
     let project = group.main.id;
     let name = WorkName::new("claude/example").unwrap();
     let first = store
@@ -51,4 +56,25 @@ fn works_of_two_projects_stay_apart_and_an_unknown_project_is_refused() {
     assert_eq!(store.works(ids[1]).unwrap().len(), 0);
     let unknown = store.works(ProjectId::new(9_999)).unwrap_err();
     assert_eq!(unknown.code(), ErrorCode::ProjectNotFound);
+}
+
+#[test]
+fn the_signals_between_the_timer_and_the_commands_are_kept_per_project() {
+    let store = SqliteStore::open_in_memory(NonZeroU32::new(3).unwrap()).unwrap();
+    let group = app_group(&store);
+    let (project, other) = (group.main.id, ProjectId::new(9_999));
+    assert!(!store.is_stopped(project).unwrap());
+    store.set_stopped(project, true).unwrap();
+    assert!(store.is_stopped(project).unwrap());
+    assert!(!store.take_resume(project).unwrap(), "nobody asked yet");
+    store.request_resume(project).unwrap();
+    assert!(
+        !store.take_resume(other).unwrap(),
+        "another project is not asked"
+    );
+    assert!(store.take_resume(project).unwrap());
+    assert!(
+        !store.take_resume(project).unwrap(),
+        "taking uses the request up"
+    );
 }

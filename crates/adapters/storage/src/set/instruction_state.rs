@@ -20,7 +20,11 @@ use crate::error::StorageResult;
 
 impl Registry {
     /// The label stored under `key` for the project, if there is one.
-    fn state_label(&self, project: ProjectId, key: &str) -> StorageResult<Option<String>> {
+    pub(super) fn state_label(
+        &self,
+        project: ProjectId,
+        key: &str,
+    ) -> StorageResult<Option<String>> {
         Ok(self
             .conn()
             .query_row(
@@ -32,7 +36,12 @@ impl Registry {
     }
 
     /// Stores `label` under `key` for the project.
-    fn set_state_label(&self, project: ProjectId, key: &str, label: &str) -> StorageResult<()> {
+    pub(super) fn set_state_label(
+        &self,
+        project: ProjectId,
+        key: &str,
+        label: &str,
+    ) -> StorageResult<()> {
         self.conn().execute(
             INSTRUCTION_STATE_SET,
             params![column_int(project.get())?, key, label],

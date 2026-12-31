@@ -1,0 +1,49 @@
+//! The signals between the timer of the work of agents and its commands (ADR 0315), kept in
+//! `instruction_state` of the catalog so that every process sees the same ones.
+
+use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::WorkSignals;
+use codeskimr_domain::ProjectId;
+
+use super::SqliteStore;
+use super::consts::{WORK_KEY_RESUME, WORK_KEY_STOPPED, WORK_SIGNAL_OFF, WORK_SIGNAL_ON};
+
+/// The stored text of a flag.
+const fn label(on: bool) -> &'static str {
+    if on { WORK_SIGNAL_ON } else { WORK_SIGNAL_OFF }
+}
+
+impl SqliteStore {
+    fn signal(&self, project: ProjectId, key: &str) -> Result<bool, CodedError> {
+        let stored = self.registry.state_label(project, key)?;
+        Ok(stored.as_deref() == Some(WORK_SIGNAL_ON))
+    }
+
+    fn set_signal(&self, project: ProjectId, key: &str, on: bool) -> Result<(), CodedError> {
+        self.registry
+            .set_state_label(project, key, label(on))
+            .map_err(CodedError::from)
+    }
+}
+
+impl WorkSignals for SqliteStore {
+    fn request_resume(&self, project: ProjectId) -> Result<(), CodedError> {
+        self.set_signal(project, WORK_KEY_RESUME, true)
+    }
+
+    fn take_resume(&self, project: ProjectId) -> Result<bool, CodedError> {
+        let asked = self.signal(project, WORK_KEY_RESUME)?;
+        if asked {
+            self.set_signal(project, WORK_KEY_RESUME, false)?;
+        }
+        Ok(asked)
+    }
+
+    fn set_stopped(&self, project: ProjectId, stopped: bool) -> Result<(), CodedError> {
+        self.set_signal(project, WORK_KEY_STOPPED, stopped)
+    }
+
+    fn is_stopped(&self, project: ProjectId) -> Result<bool, CodedError> {
+        self.signal(project, WORK_KEY_STOPPED)
+    }
+}
