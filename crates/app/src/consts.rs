@@ -65,6 +65,8 @@ pub const BASE_DIR_MODE: u32 = 0o700;
 pub const BASE_LOCK_MODE: u32 = 0o600;
 /// The start of the name of the file that counts the base scans of a project.
 pub const BASE_RATE_FILE_PREFIX: &str = "rate-";
+/// The start of the name of the file that counts the scans of work states of a project (ADR 0315).
+pub const WORK_RATE_FILE_PREFIX: &str = "work-rate-";
 /// The end of the name of the file that counts the base scans of a project.
 pub const BASE_RATE_FILE_SUFFIX: &str = ".txt";
 /// Separates the start times in the file that counts the base scans of a project.

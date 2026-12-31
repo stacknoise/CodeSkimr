@@ -120,7 +120,12 @@ impl Session {
         match resolve_base_commit(clone, request) {
             Err(error) if error.code() == ErrorCode::BaseNotFound => {
                 let per_hour = self.config.compare.base_scan_per_hour;
-                admit(locations, self.project.id, per_hour, now_seconds())?;
+                admit(
+                    locations,
+                    (self.rate_ledger, self.project.id),
+                    per_hour,
+                    now_seconds(),
+                )?;
                 fetch(request)?;
                 Ok((resolve_base_commit(clone, request)?, true))
             }
@@ -148,7 +153,12 @@ impl Session {
         let (commit, counted) = self.commit_of(locations, (&clone, request), fetch)?;
         let work = BaseWorkDir::claim(locations, self.project.id, &commit)?;
         if !counted {
-            admit(locations, self.project.id, per_hour, now_seconds())?;
+            admit(
+                locations,
+                (self.rate_ledger, self.project.id),
+                per_hour,
+                now_seconds(),
+            )?;
         }
         let apart: [&std::path::Path; 1] = [&clone];
         let target = BaseTarget {

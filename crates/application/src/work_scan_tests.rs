@@ -6,7 +6,7 @@ use std::sync::atomic::Ordering;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{ProjectId, SnapshotId, WorkId, WorkName};
 
-use super::{ScanReport, StateReader};
+use super::{ScanReport, StateReader, with_waiting};
 use crate::cancel::CancelToken;
 use crate::error::CodedError;
 use crate::ports::WorkScanner;
@@ -104,5 +104,17 @@ fn a_used_up_hour_stops_the_rest_until_the_next_poll() -> TestResult {
     assert!(report.rate_stopped);
     assert_eq!(report.scanned, 0);
     assert_eq!(store.marked.lock().map_err(|_| "lock")?.len(), 0);
+    Ok(())
+}
+
+#[test]
+fn a_tip_without_a_state_waits_for_the_next_poll_and_a_newer_tip_of_its_work_replaces_it()
+-> TestResult {
+    let (failed, _) = read_two(vec![("a", ErrorCode::BaseWorkFailed)])?;
+    assert_eq!(failed.waiting, [tip(1, "a")?]);
+    let (stopped, _) = read_two(vec![("a", ErrorCode::BaseScanRateLimited)])?;
+    assert_eq!(stopped.waiting, [tip(1, "a")?, tip(2, "b")?]);
+    let all = with_waiting(&[tip(1, "c")?], stopped.waiting);
+    assert_eq!(all, [tip(1, "c")?, tip(2, "b")?]);
     Ok(())
 }

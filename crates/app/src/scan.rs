@@ -34,8 +34,8 @@ use codeskimr_storage::SqliteStore;
 
 use crate::config_files;
 use crate::consts::{
-    LEVEL2_THREAD_NAME, LOG_STATISTICS_FAILED, LOG_TOOL_CHECK_FAILED, STATISTICS_THREAD_NAME,
-    WATCH_COUNT_IDLE_MS,
+    BASE_RATE_FILE_PREFIX, LEVEL2_THREAD_NAME, LOG_STATISTICS_FAILED, LOG_TOOL_CHECK_FAILED,
+    STATISTICS_THREAD_NAME, WATCH_COUNT_IDLE_MS, WORK_RATE_FILE_PREFIX,
 };
 use crate::cpu_time::{process_cpu_time, seconds_since};
 use crate::job_mirror::JobMirror;
@@ -85,6 +85,8 @@ pub struct Session {
     build_folders: Vec<(LanguageId, Vec<String>)>,
     /// The secrets, for the fetch of a base that the clone lacks (ADR 0305).
     secrets: Arc<Secrets>,
+    /// The file that counts the base scans of this session (ADR 0305, ADR 0315).
+    rate_ledger: &'static str,
 }
 
 impl Session {
@@ -110,6 +112,17 @@ impl Session {
     #[must_use]
     pub fn with_tools(mut self, tools: Arc<dyn ProjectToolCheck>) -> Self {
         self.tools = tools;
+        self
+    }
+
+    /// Makes the base scans of this session scans of work states (ADR 0315): they count against
+    /// `work.scans_per_hour` in a file of their own, so they never use up the base scans of the
+    /// user, and they hide no base of the user, because the state is marked as work afterwards.
+    #[must_use]
+    pub fn for_work_states(mut self) -> Self {
+        self.config.compare.base_scan_per_hour = self.config.work.scans_per_hour;
+        self.config.compare.base_snapshots_kept = u32::MAX;
+        self.rate_ledger = WORK_RATE_FILE_PREFIX;
         self
     }
 
@@ -824,6 +837,7 @@ fn session(
         config,
         events,
         secrets: Arc::clone(secrets),
+        rate_ledger: BASE_RATE_FILE_PREFIX,
     })
 }
 

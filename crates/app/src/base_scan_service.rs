@@ -150,6 +150,9 @@ pub(crate) struct BaseScanService {
     context: Arc<dyn ScanEnv>,
     store: Arc<SqliteStore>,
     flights: Flights,
+    /// Whether the scans are scans of work states (ADR 0315): they have their own budget and hide
+    /// no base of the user.
+    for_work: bool,
 }
 
 impl BaseScanService {
@@ -168,6 +171,11 @@ impl BaseScanService {
             (context.events().clone(), context.secrets()),
         )?
         .with_tools(Arc::clone(context.tools()));
+        let session = if self.for_work {
+            session.for_work_states()
+        } else {
+            session
+        };
         let _guard = context.running().start_scan(project)?;
         let running = context.running().clone();
         let summary = session.scan_base_in_browser(context.locations(), request, &|token| {
@@ -216,6 +224,7 @@ pub(crate) fn service(context: Arc<dyn ScanEnv>, store: &Arc<SqliteStore>) -> Ar
         context,
         store: Arc::clone(store),
         flights: Flights::default(),
+        for_work: true,
     })
 }
 
@@ -233,6 +242,7 @@ pub(crate) fn register<C: ScanEnv + 'static>(
         context: env,
         store: Arc::clone(store),
         flights: Flights::default(),
+        for_work: false,
     });
     register_base_scan(registry, &service)
 }

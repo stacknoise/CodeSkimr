@@ -12,6 +12,7 @@ use codeskimr_application::events::EventBus;
 use codeskimr_application::level2::ConfirmationDesk;
 use codeskimr_application::ports::CredentialStore;
 use codeskimr_cli::GlobalOptions;
+use codeskimr_codes::Coded as _;
 use codeskimr_codes::ErrorCode;
 use codeskimr_mcp::HttpService;
 use codeskimr_secrets::{OsCredentialStore, OsKeystore};
@@ -21,7 +22,7 @@ use codeskimr_server::{
 use codeskimr_storage::SqliteStore;
 
 use crate::clock::SystemClock;
-use crate::consts::{SHUTDOWN_GRACE, URL_SCHEME};
+use crate::consts::{SHUTDOWN_GRACE, URL_SCHEME, WORK_TIMER_THREAD_NAME};
 use crate::fresh_limits::FreshLimits;
 use crate::job_watch::JobWatch;
 use crate::locations::Locations;
@@ -230,7 +231,13 @@ fn work_timer(
         return None;
     }
     let runner = index_runner(locations, &config.level2);
-    let tools = tool_checker(catalog, (locations, runner)).ok()?;
+    let tools = match tool_checker(catalog, (locations, runner)) {
+        Ok(tools) => tools,
+        Err(error) => {
+            tracing::warn!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
+            return None;
+        }
+    };
     let env = WorkScanEnv {
         global: global.clone(),
         locations: locations.clone(),

@@ -15,8 +15,8 @@ use codeskimr_application::config::Work;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{Clock, WorkRemote, WorkScanner, WorkStore};
 use codeskimr_application::work_gate::PollGate;
-use codeskimr_application::work_scan::StateReader;
-use codeskimr_application::work_source::{PollPorts, WorkSource};
+use codeskimr_application::work_scan::{StateReader, with_waiting};
+use codeskimr_application::work_source::{FetchedTip, PollPorts, WorkSource};
 use codeskimr_codes::Coded;
 use codeskimr_domain::{BranchPattern, ProjectId, ProjectSource};
 
@@ -53,6 +53,8 @@ pub(crate) struct Round<'a> {
 struct Slot {
     source: WorkSource,
     due: Instant,
+    /// The tips that were fetched but not yet made a state (ADR 0315).
+    waiting: Vec<FetchedTip>,
 }
 
 /// The state of the sources between two rounds.
@@ -77,11 +79,39 @@ impl Round<'_> {
             let slot = slots.0.entry(*project).or_insert_with(|| Slot {
                 source: WorkSource::new(self.config),
                 due: now,
+                waiting: Vec::new(),
             });
             if now >= slot.due {
                 self.poll_one(slot, (*project, source), (now, cancel));
             }
         }
+    }
+
+    /// Makes states of the tips of a poll and of the ones that still wait; what fails or does not
+    /// fit into the hour waits for the next poll.
+    fn read_states(
+        &self,
+        slot: &mut Slot,
+        (project, fresh): (ProjectId, &[FetchedTip]),
+        cancel: &CancelToken,
+    ) {
+        let tips = with_waiting(fresh, std::mem::take(&mut slot.waiting));
+        if tips.is_empty() {
+            return;
+        }
+        let reader = StateReader {
+            scanner: self.scanner,
+            store: self.store,
+            keep: self.config.states_kept,
+        };
+        let read = reader.read(project, &tips, cancel);
+        tracing::debug!(
+            scanned = read.scanned,
+            failed = read.failed,
+            expire_failed = read.expire_failed,
+            thread = WORK_TIMER_THREAD_NAME
+        );
+        slot.waiting = read.waiting;
     }
 
     fn poll_one(
@@ -105,20 +135,10 @@ impl Round<'_> {
         );
         slot.due = now + slot.source.delay();
         match outcome {
-            Ok(Some(report)) if !report.tips.is_empty() => {
-                let reader = StateReader {
-                    scanner: self.scanner,
-                    store: self.store,
-                    keep: self.config.states_kept,
-                };
-                let read = reader.read(project, &report.tips, cancel);
-                tracing::debug!(
-                    scanned = read.scanned,
-                    failed = read.failed,
-                    thread = WORK_TIMER_THREAD_NAME
-                );
+            Ok(report) => {
+                let fresh = report.map(|report| report.tips).unwrap_or_default();
+                self.read_states(slot, (project, &fresh), cancel);
             }
-            Ok(_) => {}
             Err(error) => {
                 tracing::warn!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
             }
