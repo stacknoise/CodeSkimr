@@ -2,8 +2,11 @@
 //!
 //! Every followed branch leaves a reference below `refs/codeskimr/work/<id>/` (and its objects),
 //! and nothing else touches them. When the work has ended they are not needed any more: the
-//! states that were read from them are hidden by their own retention. Only that one folder is
-//! removed, a link is not followed, and a failure is ignored: the next sweep tries again.
+//! states that were read from them are hidden by their own retention. Only the references go: the
+//! objects stay in the clone until its own garbage collection removes them. Only that one folder
+//! is removed (its own sub folders are plain folders of loose references and are not checked one
+//! by one; a link in place of the folder itself is not followed), and a failure is ignored: the
+//! next sweep tries again.
 
 use std::fs;
 use std::path::Path;
