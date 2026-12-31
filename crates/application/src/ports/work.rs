@@ -144,6 +144,28 @@ pub trait WorkSignals: Send + Sync {
     /// A coded failure of the `STO` group.
     fn set_followed(&self, project: ProjectId, on: bool) -> Result<(), CodedError>;
 
+    /// The commit of the state of a work that the person marked as seen last, `None` if they
+    /// never did (ADR 0315, "since you looked").
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn seen_commit(
+        &self,
+        project: ProjectId,
+        work: WorkId,
+    ) -> Result<Option<CommitHash>, CodedError>;
+
+    /// Records that the person has seen the state of `work` at `commit`.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn set_seen_commit(
+        &self,
+        project: ProjectId,
+        work: WorkId,
+        commit: &CommitHash,
+    ) -> Result<(), CodedError>;
+
     /// Records whether the timer has stopped polling the project.
     ///
     /// # Errors

@@ -3,11 +3,12 @@
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::WorkSignals;
-use codeskimr_domain::ProjectId;
+use codeskimr_domain::{CommitHash, ProjectId, WorkId};
 
 use super::SqliteStore;
 use super::consts::{
-    WORK_KEY_FOLLOW, WORK_KEY_RESUME, WORK_KEY_STOPPED, WORK_SIGNAL_OFF, WORK_SIGNAL_ON,
+    WORK_KEY_FOLLOW, WORK_KEY_RESUME, WORK_KEY_SEEN, WORK_KEY_STOPPED, WORK_SIGNAL_OFF,
+    WORK_SIGNAL_ON,
 };
 
 /// The stored text of a flag.
@@ -47,6 +48,28 @@ impl WorkSignals for SqliteStore {
 
     fn set_followed(&self, project: ProjectId, on: bool) -> Result<(), CodedError> {
         self.set_signal(project, WORK_KEY_FOLLOW, on)
+    }
+
+    fn seen_commit(
+        &self,
+        project: ProjectId,
+        work: WorkId,
+    ) -> Result<Option<CommitHash>, CodedError> {
+        let key = format!("{WORK_KEY_SEEN}{work}");
+        let stored = self.registry.state_label(project, &key)?;
+        Ok(stored.and_then(|text| CommitHash::new(text).ok()))
+    }
+
+    fn set_seen_commit(
+        &self,
+        project: ProjectId,
+        work: WorkId,
+        commit: &CommitHash,
+    ) -> Result<(), CodedError> {
+        let key = format!("{WORK_KEY_SEEN}{work}");
+        self.registry
+            .set_state_label(project, &key, commit.as_str())
+            .map_err(CodedError::from)
     }
 
     fn set_stopped(&self, project: ProjectId, stopped: bool) -> Result<(), CodedError> {

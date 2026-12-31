@@ -204,6 +204,7 @@ fn register_work(
             config,
             ProjectRoots::new(locations),
         )),
+        signals: store.clone(),
     });
     let task = Arc::new(codeskimr_screens::work_task::WorkTaskPorts {
         changes: changes.clone(),
@@ -225,6 +226,8 @@ fn expose_base(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<codeskimr_screens::work::WorkDrop>()?;
     api.expose::<codeskimr_screens::work_changes::WorkChanges>()?;
     api.expose::<codeskimr_screens::work_task::WorkTask>()?;
+    api.expose::<codeskimr_screens::work_since::WorkMarkSeen>()?;
+    api.expose::<codeskimr_screens::work_since::WorkSince>()?;
     api.expose::<codeskimr_screens::work::WorkFollowGet>()?;
     api.expose::<codeskimr_screens::work::WorkFollowSet>()
 }

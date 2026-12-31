@@ -1111,6 +1111,26 @@ pub const WORK_TASK_OUT_DEBUG_NAME: &str = "WorkTaskOut";
 pub const WORK_TASK_OUT_DEBUG_SOURCE: &str = "source";
 /// `Debug` field: what reading the file gave.
 pub const WORK_TASK_OUT_DEBUG_FILE: &str = "file";
+/// The command `work.seen`.
+pub const WORK_SEEN: &str = "work.seen";
+/// Title key of `work.seen`.
+pub const WORK_SEEN_TITLE: &str = i18n::COMMAND_WORK_SEEN_TITLE;
+/// Description key of `work.seen`.
+pub const WORK_SEEN_DESCRIPTION: &str = i18n::COMMAND_WORK_SEEN_DESCRIPTION;
+/// The command `work.since`.
+pub const WORK_SINCE: &str = "work.since";
+/// Title key of `work.since`.
+pub const WORK_SINCE_TITLE: &str = i18n::COMMAND_WORK_SINCE_TITLE;
+/// Description key of `work.since`.
+pub const WORK_SINCE_DESCRIPTION: &str = i18n::COMMAND_WORK_SINCE_DESCRIPTION;
+/// The person never marked a state of the work as seen.
+pub const SINCE_NOT_MARKED: &str = "not_marked";
+/// No state came after the one the person marked.
+pub const SINCE_NOTHING_NEW: &str = "nothing_new";
+/// The state the person marked was removed by the retention.
+pub const SINCE_GONE: &str = "gone";
+/// There are changes after the marked state.
+pub const SINCE_CHANGES: &str = "changes";
 /// The command `work.follow_get`.
 pub const WORK_FOLLOW_GET: &str = "work.follow_get";
 /// Title key of `work.follow_get`.

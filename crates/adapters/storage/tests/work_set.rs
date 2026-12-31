@@ -8,7 +8,8 @@ use std::num::NonZeroU32;
 use codeskimr_application::ports::{ProjectGroups, WorkSignals, WorkStore};
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
-    FolderPath, ProjectId, ProjectName, ProjectSource, Timestamp, WorkKind, WorkName,
+    CommitHash, FolderPath, ProjectId, ProjectName, ProjectSource, Timestamp, WorkId, WorkKind,
+    WorkName,
 };
 use codeskimr_storage::SqliteStore;
 
@@ -77,4 +78,24 @@ fn the_signals_between_the_timer_and_the_commands_are_kept_per_project() {
         !store.take_resume(project).unwrap(),
         "taking uses the request up"
     );
+}
+
+#[test]
+fn the_state_a_person_has_seen_is_kept_per_work_and_project() {
+    let store = SqliteStore::open_in_memory(NonZeroU32::new(3).unwrap()).unwrap();
+    let group = app_group(&store);
+    let project = group.main.id;
+    let (one, two) = (WorkId::new(1), WorkId::new(2));
+    assert_eq!(store.seen_commit(project, one).unwrap(), None);
+    let commit = CommitHash::new("abc123").unwrap();
+    store.set_seen_commit(project, one, &commit).unwrap();
+    assert_eq!(
+        store.seen_commit(project, one).unwrap(),
+        Some(commit.clone())
+    );
+    assert_eq!(store.seen_commit(project, two).unwrap(), None, "per work");
+    assert_eq!(store.seen_commit(ProjectId::new(9_999), one).unwrap(), None);
+    let newer = CommitHash::new("def456").unwrap();
+    store.set_seen_commit(project, one, &newer).unwrap();
+    assert_eq!(store.seen_commit(project, one).unwrap(), Some(newer));
 }

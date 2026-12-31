@@ -36,6 +36,23 @@ impl WorkSignals for Unreadable {
         failure()
     }
 
+    fn seen_commit(
+        &self,
+        _: ProjectId,
+        _: codeskimr_domain::WorkId,
+    ) -> Result<Option<codeskimr_domain::CommitHash>, CodedError> {
+        failure()
+    }
+
+    fn set_seen_commit(
+        &self,
+        _: ProjectId,
+        _: codeskimr_domain::WorkId,
+        _: &codeskimr_domain::CommitHash,
+    ) -> Result<(), CodedError> {
+        failure()
+    }
+
     fn set_stopped(&self, _: ProjectId, _: bool) -> Result<(), CodedError> {
         failure()
     }
