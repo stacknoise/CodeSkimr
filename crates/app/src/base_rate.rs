@@ -15,9 +15,7 @@ use codeskimr_codes::ErrorCode;
 use codeskimr_domain::ProjectId;
 
 use crate::base_work_dir::{base_dir, make_private_dir, open_lock};
-use crate::consts::{
-    BASE_RATE_FILE_PREFIX, BASE_RATE_FILE_SUFFIX, BASE_RATE_LINE_END, BASE_RATE_WINDOW_SECONDS,
-};
+use crate::consts::{BASE_RATE_FILE_SUFFIX, BASE_RATE_LINE_END, BASE_RATE_WINDOW_SECONDS};
 use crate::locations::Locations;
 
 /// Counts a start at `now` (seconds since the Unix epoch) for `project`, or refuses it.
@@ -27,23 +25,23 @@ use crate::locations::Locations;
 /// counts cannot be used (the start is refused rather than left uncounted).
 pub(crate) fn admit(
     locations: &Locations,
-    project: ProjectId,
+    (ledger, project): (&str, ProjectId),
     per_hour: u32,
     now: u64,
 ) -> Result<(), CodedError> {
     let failed = || CodedError::new(ErrorCode::BaseWorkFailed);
     make_private_dir(&base_dir(locations))?;
-    let mut file = open(locations, project).map_err(|_| failed())?;
+    let mut file = open(locations, ledger, project).map_err(|_| failed())?;
     fs4::FileExt::lock(&file).map_err(|_| failed())?;
     let outcome = count_and_store(&mut file, per_hour, now);
     let _unlocked = fs4::FileExt::unlock(&file);
     outcome
 }
 
-fn open(locations: &Locations, project: ProjectId) -> std::io::Result<File> {
+fn open(locations: &Locations, ledger: &str, project: ProjectId) -> std::io::Result<File> {
     let base = base_dir(locations);
     let name = [
-        BASE_RATE_FILE_PREFIX,
+        ledger,
         project.get().to_string().as_str(),
         BASE_RATE_FILE_SUFFIX,
     ]
@@ -79,6 +77,7 @@ fn count_and_store(file: &mut File, per_hour: u32, now: u64) -> Result<(), Coded
 mod tests {
     use super::*;
     use crate::base_work_dir::tests::world;
+    use crate::consts::{BASE_RATE_FILE_PREFIX, WORK_RATE_FILE_PREFIX};
     use codeskimr_codes::Coded as _;
 
     #[test]
@@ -86,11 +85,17 @@ mod tests {
         let (_root, locations) = world();
         let project = ProjectId::new(1);
         for second in [100, 200, 300] {
-            admit(&locations, project, 3, second).unwrap();
+            admit(&locations, (BASE_RATE_FILE_PREFIX, project), 3, second).unwrap();
         }
-        let refused = admit(&locations, project, 3, 400).unwrap_err();
+        let refused = admit(&locations, (BASE_RATE_FILE_PREFIX, project), 3, 400).unwrap_err();
         assert_eq!(refused.code(), ErrorCode::BaseScanRateLimited);
-        admit(&locations, project, 3, 100 + BASE_RATE_WINDOW_SECONDS + 1).unwrap();
+        admit(
+            &locations,
+            (BASE_RATE_FILE_PREFIX, project),
+            3,
+            100 + BASE_RATE_WINDOW_SECONDS + 1,
+        )
+        .unwrap();
     }
 
     #[test]
@@ -98,22 +103,51 @@ mod tests {
         let (_root, locations) = world();
         let project = ProjectId::new(1);
         // The clock was set forward once and back again: that start must not block the project.
-        admit(&locations, project, 1, 1_000_000).unwrap();
-        admit(&locations, project, 1, 100).unwrap();
+        admit(&locations, (BASE_RATE_FILE_PREFIX, project), 1, 1_000_000).unwrap();
+        admit(&locations, (BASE_RATE_FILE_PREFIX, project), 1, 100).unwrap();
     }
 
     #[test]
     fn a_refused_start_is_not_counted_and_projects_count_apart() {
         let (_root, locations) = world();
-        admit(&locations, ProjectId::new(1), 1, 100).unwrap();
-        assert!(admit(&locations, ProjectId::new(1), 1, 101).is_err());
-        admit(&locations, ProjectId::new(2), 1, 101).unwrap();
         admit(
             &locations,
-            ProjectId::new(1),
+            (BASE_RATE_FILE_PREFIX, ProjectId::new(1)),
+            1,
+            100,
+        )
+        .unwrap();
+        assert!(
+            admit(
+                &locations,
+                (BASE_RATE_FILE_PREFIX, ProjectId::new(1)),
+                1,
+                101
+            )
+            .is_err()
+        );
+        admit(
+            &locations,
+            (BASE_RATE_FILE_PREFIX, ProjectId::new(2)),
+            1,
+            101,
+        )
+        .unwrap();
+        admit(
+            &locations,
+            (BASE_RATE_FILE_PREFIX, ProjectId::new(1)),
             1,
             100 + BASE_RATE_WINDOW_SECONDS + 1,
         )
         .unwrap();
+    }
+
+    #[test]
+    fn the_scans_of_work_states_count_apart_from_the_bases_of_the_user() {
+        let (_root, locations) = world();
+        let project = ProjectId::new(1);
+        admit(&locations, (WORK_RATE_FILE_PREFIX, project), 1, 100).unwrap();
+        assert!(admit(&locations, (WORK_RATE_FILE_PREFIX, project), 1, 101).is_err());
+        admit(&locations, (BASE_RATE_FILE_PREFIX, project), 1, 101).unwrap();
     }
 }

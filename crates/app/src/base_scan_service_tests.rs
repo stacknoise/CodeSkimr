@@ -314,6 +314,7 @@ fn deleting_the_base_scans_while_a_scan_runs_ends_with_prj_302_and_deletes_nothi
         context: env.clone(),
         store,
         flights: Flights::default(),
+        for_work: false,
     };
     let id = ProjectId::new(project);
     let guard = env.running.start_scan(id).unwrap();

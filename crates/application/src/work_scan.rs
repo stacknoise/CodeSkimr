@@ -10,7 +10,7 @@ use crate::ports::{WorkScanner, WorkStore};
 use crate::work_source::FetchedTip;
 
 /// What reading the states of the fetched tips did.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ScanReport {
     /// How many tips became a state of their work.
     pub scanned: u32,
@@ -18,6 +18,28 @@ pub struct ScanReport {
     pub failed: u32,
     /// Whether the scans of the hour are used up, so the rest waits for the next poll.
     pub rate_stopped: bool,
+    /// How many states were made, but the hiding of the oldest ones failed; the next state of
+    /// the same work hides them.
+    pub expire_failed: u32,
+    /// The tips that were not made a state (failed, or left over when the hour ran out or the poll
+    /// was cancelled). A tip that did not move is not fetched again, so they are offered again
+    /// with the next poll through [`with_waiting`].
+    pub waiting: Vec<FetchedTip>,
+    /// The tips whose scan failed (a part of `waiting`), so that a caller can stop trying a tip
+    /// that fails again and again.
+    pub broken: Vec<FetchedTip>,
+}
+
+/// The tips of a poll and the ones that still wait for their state: the newest tip of a work wins.
+#[must_use]
+pub fn with_waiting(fresh: &[FetchedTip], waiting: Vec<FetchedTip>) -> Vec<FetchedTip> {
+    let mut all = fresh.to_vec();
+    all.extend(
+        waiting
+            .into_iter()
+            .filter(|old| fresh.iter().all(|new| new.work != old.work)),
+    );
+    all
 }
 
 /// The ports and settings of the reading of the states.
@@ -42,33 +64,47 @@ impl StateReader<'_> {
         cancel: &CancelToken,
     ) -> ScanReport {
         let mut report = ScanReport::default();
-        for tip in tips {
+        for (at, tip) in tips.iter().enumerate() {
             if cancel.is_cancelled() {
+                report.waiting.extend(tips.iter().skip(at).cloned());
                 break;
             }
             match self.read_one(project, tip, cancel) {
-                Ok(()) => report.scanned = report.scanned.saturating_add(1),
+                Ok(expired) => {
+                    report.scanned = report.scanned.saturating_add(1);
+                    if !expired {
+                        report.expire_failed = report.expire_failed.saturating_add(1);
+                    }
+                }
                 Err(failure) if failure.code() == ErrorCode::BaseScanRateLimited => {
                     report.rate_stopped = true;
+                    report.waiting.extend(tips.iter().skip(at).cloned());
                     break;
                 }
-                Err(_) => report.failed = report.failed.saturating_add(1),
+                Err(_) => {
+                    report.failed = report.failed.saturating_add(1);
+                    report.waiting.push(tip.clone());
+                    report.broken.push(tip.clone());
+                }
             }
         }
         report
     }
 
+    /// Scans and marks the tip; whether the hiding of the oldest states worked.
     fn read_one(
         &self,
         project: ProjectId,
         tip: &FetchedTip,
         cancel: &CancelToken,
-    ) -> Result<(), CodedError> {
+    ) -> Result<bool, CodedError> {
         let snapshot = self.scanner.scan_commit(project, &tip.commit, cancel)?;
         self.store.mark_work_state(project, snapshot, tip.work)?;
-        self.store
-            .expire_work_states(project, tip.work, self.keep)?;
-        Ok(())
+        let expired = self
+            .store
+            .expire_work_states(project, tip.work, self.keep)
+            .is_ok();
+        Ok(expired)
     }
 }
 

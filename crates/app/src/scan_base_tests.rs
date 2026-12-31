@@ -411,3 +411,34 @@ fn a_sub_project_of_a_folder_project_has_a_base_from_the_repository_above() {
         "the folder of the sub project only"
     );
 }
+
+/// A configuration that keeps one base snapshot and allows one base scan per hour.
+fn one_kept_one_start() -> GlobalOptions {
+    let mut global = one_start_per_hour();
+    global
+        .overrides
+        .push(("compare.base_snapshots_kept".to_owned(), "1".to_owned()));
+    global
+}
+
+impl World {
+    /// How many scans of the project the history marks as base scans.
+    fn base_scans(&self, session: &Session) -> usize {
+        let config = config_files::load(&self.locations, &GlobalOptions::default(), None).unwrap();
+        let store = open_store(&self.locations, &config).unwrap();
+        let scans = store.scan_history(session.project.id).unwrap();
+        scans.iter().filter(|scan| scan.base_scan).count()
+    }
+}
+
+#[test]
+fn a_scan_of_a_work_state_hides_no_base_of_the_user_and_uses_up_none_of_their_starts() {
+    let world = World::new(true);
+    let session = world.session_with(&one_kept_one_start());
+    session.scan_quick(ScanMode::Full).unwrap();
+    world.base(&session, BaseKind::Tag, "v1").unwrap();
+    let work = world.session_with(&one_kept_one_start()).for_work_states();
+    world.base(&work, BaseKind::Branch, "main").unwrap();
+    assert_eq!(world.base_scans(&session), 2, "the base of the user stays");
+    world.assert_fails(&session, "v1", ErrorCode::BaseScanRateLimited);
+}

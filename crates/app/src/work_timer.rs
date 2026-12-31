@@ -13,14 +13,17 @@ use std::time::{Duration, Instant};
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::config::Work;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{Clock, WorkRemote, WorkStore};
+use codeskimr_application::ports::{Clock, WorkRemote, WorkScanner, WorkStore};
 use codeskimr_application::work_gate::PollGate;
-use codeskimr_application::work_source::{PollPorts, WorkSource};
+use codeskimr_application::work_scan::{StateReader, with_waiting};
+use codeskimr_application::work_source::{FetchedTip, PollPorts, WorkSource};
 use codeskimr_codes::Coded;
-use codeskimr_domain::{BranchPattern, ProjectId, ProjectSource};
+use codeskimr_domain::{BranchPattern, ProjectId, ProjectSource, WorkId};
 
 use crate::clock::SystemClock;
-use crate::consts::{WORK_BRANCH_PATTERN, WORK_TIMER_THREAD_NAME, WORK_TIMER_TICK};
+use crate::consts::{
+    WORK_BRANCH_PATTERN, WORK_SCAN_ATTEMPTS, WORK_TIMER_THREAD_NAME, WORK_TIMER_TICK,
+};
 
 /// What a round of the timer asks of the world around it.
 pub(crate) trait WorkWorld: Send + Sync {
@@ -41,6 +44,7 @@ pub(crate) trait WorkWorld: Send + Sync {
 pub(crate) struct Round<'a> {
     pub world: &'a dyn WorkWorld,
     pub store: &'a dyn WorkStore,
+    pub scanner: &'a dyn WorkScanner,
     pub clock: &'a dyn Clock,
     pub config: &'a Work,
     pub pattern: &'a BranchPattern,
@@ -51,6 +55,31 @@ pub(crate) struct Round<'a> {
 struct Slot {
     source: WorkSource,
     due: Instant,
+    /// The tips that were fetched but not yet made a state (ADR 0315).
+    waiting: Vec<FetchedTip>,
+    /// How often the scan of the tip of a work failed, with the commit it was about.
+    tries: HashMap<WorkId, (String, u32)>,
+}
+
+impl Slot {
+    /// Counts a failed scan for each broken tip and drops the ones that failed
+    /// `WORK_SCAN_ATTEMPTS` times for the same commit; the others are tried again.
+    fn give_up_on(&mut self, broken: &[FetchedTip]) {
+        self.tries
+            .retain(|work, _| broken.iter().any(|tip| tip.work == *work));
+        for tip in broken {
+            let tries = self.tries.entry(tip.work).or_default();
+            if tries.0 == tip.commit {
+                tries.1 = tries.1.saturating_add(1);
+            } else {
+                *tries = (tip.commit.clone(), 1);
+            }
+            if tries.1 >= WORK_SCAN_ATTEMPTS {
+                self.waiting.retain(|waiting| waiting.work != tip.work);
+                self.tries.remove(&tip.work);
+            }
+        }
+    }
 }
 
 /// The state of the sources between two rounds.
@@ -75,11 +104,41 @@ impl Round<'_> {
             let slot = slots.0.entry(*project).or_insert_with(|| Slot {
                 source: WorkSource::new(self.config),
                 due: now,
+                waiting: Vec::new(),
+                tries: HashMap::new(),
             });
             if now >= slot.due {
                 self.poll_one(slot, (*project, source), (now, cancel));
             }
         }
+    }
+
+    /// Makes states of the tips of a poll and of the ones that still wait; what fails or does not
+    /// fit into the hour waits for the next poll.
+    fn read_states(
+        &self,
+        slot: &mut Slot,
+        (project, fresh): (ProjectId, &[FetchedTip]),
+        cancel: &CancelToken,
+    ) {
+        let tips = with_waiting(fresh, std::mem::take(&mut slot.waiting));
+        if tips.is_empty() {
+            return;
+        }
+        let reader = StateReader {
+            scanner: self.scanner,
+            store: self.store,
+            keep: self.config.states_kept,
+        };
+        let read = reader.read(project, &tips, cancel);
+        tracing::debug!(
+            scanned = read.scanned,
+            failed = read.failed,
+            expire_failed = read.expire_failed,
+            thread = WORK_TIMER_THREAD_NAME
+        );
+        slot.waiting = read.waiting;
+        slot.give_up_on(&read.broken);
     }
 
     fn poll_one(
@@ -102,8 +161,14 @@ impl Round<'_> {
             (project, self.clock.now(), cancel),
         );
         slot.due = now + slot.source.delay();
-        if let Err(error) = outcome {
-            tracing::warn!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
+        match outcome {
+            Ok(report) => {
+                let fresh = report.map(|report| report.tips).unwrap_or_default();
+                self.read_states(slot, (project, &fresh), cancel);
+            }
+            Err(error) => {
+                tracing::warn!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
+            }
         }
     }
 }
@@ -125,7 +190,7 @@ impl WorkTimer {
     /// Starts the timer, or returns `None` if the area is off or the thread cannot start.
     pub(crate) fn start(
         world: Arc<dyn WorkWorld>,
-        store: Arc<dyn WorkStore>,
+        (store, scanner): (Arc<dyn WorkStore>, Arc<dyn WorkScanner>),
         config: Work,
     ) -> Option<Self> {
         if !config.enabled {
@@ -142,6 +207,7 @@ impl WorkTimer {
                 let round = Round {
                     world: &*world,
                     store: &*store,
+                    scanner: &*scanner,
                     clock: &SystemClock,
                     config: &config,
                     pattern: &pattern,

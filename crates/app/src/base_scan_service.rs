@@ -44,6 +44,33 @@ pub(crate) trait ScanEnv: Send + Sync {
     fn running(&self) -> &RunningScans;
 }
 
+/// Implements [`ScanEnv`] for a type that holds the parts as fields of the same names.
+macro_rules! scan_env_from_fields {
+    ($type:ty) => {
+        impl $crate::base_scan_service::ScanEnv for $type {
+            fn global(&self) -> &codeskimr_cli::GlobalOptions {
+                &self.global
+            }
+            fn locations(&self) -> &$crate::locations::Locations {
+                &self.locations
+            }
+            fn events(&self) -> &codeskimr_application::events::EventBus {
+                &self.events
+            }
+            fn secrets(&self) -> &std::sync::Arc<$crate::wiring::Secrets> {
+                &self.secrets
+            }
+            fn tools(&self) -> &std::sync::Arc<dyn codeskimr_application::ports::ProjectToolCheck> {
+                &self.tools
+            }
+            fn running(&self) -> &$crate::running::RunningScans {
+                &self.running
+            }
+        }
+    };
+}
+pub(crate) use scan_env_from_fields;
+
 /// A base that is scanned: the project, what the name names and the name.
 type Key = (u64, String, String);
 
@@ -123,6 +150,9 @@ pub(crate) struct BaseScanService {
     context: Arc<dyn ScanEnv>,
     store: Arc<SqliteStore>,
     flights: Flights,
+    /// Whether the scans are scans of work states (ADR 0315): they have their own budget and hide
+    /// no base of the user.
+    for_work: bool,
 }
 
 impl BaseScanService {
@@ -141,6 +171,11 @@ impl BaseScanService {
             (context.events().clone(), context.secrets()),
         )?
         .with_tools(Arc::clone(context.tools()));
+        let session = if self.for_work {
+            session.for_work_states()
+        } else {
+            session
+        };
         let _guard = context.running().start_scan(project)?;
         let running = context.running().clone();
         let summary = session.scan_base_in_browser(context.locations(), request, &|token| {
@@ -183,6 +218,16 @@ impl BaseScans for BaseScanService {
     }
 }
 
+/// The scans of bases over `context`, for a caller that is not a command of the UI (ADR 0315).
+pub(crate) fn service(context: Arc<dyn ScanEnv>, store: &Arc<SqliteStore>) -> Arc<dyn BaseScans> {
+    Arc::new(BaseScanService {
+        context,
+        store: Arc::clone(store),
+        flights: Flights::default(),
+        for_work: true,
+    })
+}
+
 /// Registers the commands of the base scans of the browser.
 ///
 /// # Errors
@@ -197,6 +242,7 @@ pub(crate) fn register<C: ScanEnv + 'static>(
         context: env,
         store: Arc::clone(store),
         flights: Flights::default(),
+        for_work: false,
     });
     register_base_scan(registry, &service)
 }
