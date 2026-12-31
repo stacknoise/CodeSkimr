@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::config::Work;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{Clock, WorkRemote, WorkScanner, WorkStore};
+use codeskimr_application::ports::{Clock, WorkRemote, WorkScanner, WorkSignals, WorkStore};
 use codeskimr_application::work_gate::PollGate;
 use codeskimr_application::work_scan::{StateReader, with_waiting};
 use codeskimr_application::work_source::{FetchedTip, PollPorts, WorkSource};
@@ -40,11 +40,40 @@ pub(crate) trait WorkWorld: Send + Sync {
     fn remote<'a>(&'a self, source: &'a ProjectSource) -> Box<dyn WorkRemote + 'a>;
 }
 
+/// The ports the timer works with besides the world around it.
+pub(crate) struct TimerPorts {
+    pub store: Arc<dyn WorkStore>,
+    pub scanner: Arc<dyn WorkScanner>,
+    pub signals: Arc<dyn WorkSignals>,
+}
+
+impl TimerPorts {
+    /// A round over these ports, the `world`, the settings and the gate of the machine.
+    fn round<'a>(
+        &'a self,
+        world: &'a dyn WorkWorld,
+        (config, pattern): (&'a Work, &'a BranchPattern),
+        gate: &'a PollGate,
+    ) -> Round<'a> {
+        Round {
+            world,
+            store: &*self.store,
+            scanner: &*self.scanner,
+            signals: &*self.signals,
+            clock: &SystemClock,
+            config,
+            pattern,
+            gate,
+        }
+    }
+}
+
 /// What one round needs besides the state of the sources.
 pub(crate) struct Round<'a> {
     pub world: &'a dyn WorkWorld,
     pub store: &'a dyn WorkStore,
     pub scanner: &'a dyn WorkScanner,
+    pub signals: &'a dyn WorkSignals,
     pub clock: &'a dyn Clock,
     pub config: &'a Work,
     pub pattern: &'a BranchPattern,
@@ -59,6 +88,8 @@ struct Slot {
     waiting: Vec<FetchedTip>,
     /// How often the scan of the tip of a work failed, with the commit it was about.
     tries: HashMap<WorkId, (String, u32)>,
+    /// Whether the source stopped polling after a refused login, as last told to the signals.
+    stopped: bool,
 }
 
 impl Slot {
@@ -101,12 +132,11 @@ impl Round<'_> {
             if !self.world.has_clone(source) {
                 continue;
             }
-            let slot = slots.0.entry(*project).or_insert_with(|| Slot {
-                source: WorkSource::new(self.config),
-                due: now,
-                waiting: Vec::new(),
-                tries: HashMap::new(),
-            });
+            let slot = slots
+                .0
+                .entry(*project)
+                .or_insert_with(|| self.new_slot(*project, now));
+            self.resume_if_asked(slot, *project, now);
             if now >= slot.due {
                 self.poll_one(slot, (*project, source), (now, cancel));
             }
@@ -141,6 +171,40 @@ impl Round<'_> {
         slot.give_up_on(&read.broken);
     }
 
+    /// A source that has not polled yet. What the signals still say about the project is from an
+    /// earlier run of the program (a stop, a request to resume), so it is cleared: this source
+    /// starts polling, and the next stop is reported anew.
+    fn new_slot(&self, project: ProjectId, now: Instant) -> Slot {
+        let cleared = self.signals.set_stopped(project, false).is_ok();
+        let forgotten = self.signals.take_resume(project).is_ok();
+        if !(cleared && forgotten) {
+            tracing::warn!(thread = WORK_TIMER_THREAD_NAME, signals_cleared = false);
+        }
+        Slot {
+            source: WorkSource::new(self.config),
+            due: now,
+            waiting: Vec::new(),
+            tries: HashMap::new(),
+            stopped: false,
+        }
+    }
+
+    /// Takes up a stopped source again when a command asked for it.
+    fn resume_if_asked(&self, slot: &mut Slot, project: ProjectId, now: Instant) {
+        if slot.stopped && self.signals.take_resume(project).unwrap_or(false) {
+            slot.source.resume();
+            slot.due = now;
+        }
+    }
+
+    /// Tells the signals when the source stopped or started polling again.
+    fn report_stopped(&self, slot: &mut Slot, project: ProjectId) {
+        let stopped = slot.source.is_stopped();
+        if stopped != slot.stopped && self.signals.set_stopped(project, stopped).is_ok() {
+            slot.stopped = stopped;
+        }
+    }
+
     fn poll_one(
         &self,
         slot: &mut Slot,
@@ -170,6 +234,7 @@ impl Round<'_> {
                 tracing::warn!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
             }
         }
+        self.report_stopped(slot, project);
     }
 }
 
@@ -190,7 +255,7 @@ impl WorkTimer {
     /// Starts the timer, or returns `None` if the area is off or the thread cannot start.
     pub(crate) fn start(
         world: Arc<dyn WorkWorld>,
-        (store, scanner): (Arc<dyn WorkStore>, Arc<dyn WorkScanner>),
+        ports: TimerPorts,
         config: Work,
     ) -> Option<Self> {
         if !config.enabled {
@@ -204,15 +269,7 @@ impl WorkTimer {
             .name(WORK_TIMER_THREAD_NAME.to_owned())
             .spawn(move || {
                 let gate = PollGate::new(config.machine_polls_parallel);
-                let round = Round {
-                    world: &*world,
-                    store: &*store,
-                    scanner: &*scanner,
-                    clock: &SystemClock,
-                    config: &config,
-                    pattern: &pattern,
-                    gate: &gate,
-                };
+                let round = ports.round(&*world, (&config, &pattern), &gate);
                 keep_polling(&round, &stopped, &token);
             });
         if started.is_err() {

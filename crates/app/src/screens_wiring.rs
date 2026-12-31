@@ -94,6 +94,7 @@ pub(crate) fn register(
         ),
     )?;
     codeskimr_screens::register_agent_setup(registry)?;
+    register_work(registry, store, config)?;
     register_inherited(registry, store)?;
     let groups: Arc<dyn ProjectGroups> = store.clone();
     codeskimr_screens::register_groups(
@@ -180,11 +181,30 @@ pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ReviewChangeScope>()
 }
 
+/// Registers the commands of the area "Work in progress" (ADR 0315).
+///
+/// # Errors
+/// A coded error if the registry refuses a command.
+fn register_work(
+    registry: &mut Registry,
+    store: &Arc<SqliteStore>,
+    config: &Config,
+) -> Result<(), CodedError> {
+    let ports = Arc::new(codeskimr_screens::work::WorkPorts {
+        store: store.clone(),
+        signals: store.clone(),
+        enabled: config.work.enabled,
+    });
+    codeskimr_screens::work::register_work(registry, &ports)
+}
+
 /// The commands of the base of "change since": resolving it and scanning it (ADR 0263, ADR 0305).
 fn expose_base(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<SnapshotsResolveBase>()?;
     api.expose::<codeskimr_screens::base_scan::SnapshotsScanBase>()?;
-    api.expose::<codeskimr_screens::base_scan::SnapshotsDeleteBase>()
+    api.expose::<codeskimr_screens::base_scan::SnapshotsDeleteBase>()?;
+    api.expose::<codeskimr_screens::work::WorkList>()?;
+    api.expose::<codeskimr_screens::work::WorkResume>()
 }
 
 /// The commands of the reviews (ADR 0291).

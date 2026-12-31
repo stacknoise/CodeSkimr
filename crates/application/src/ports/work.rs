@@ -106,3 +106,31 @@ pub trait WorkStore: Send + Sync {
         ended_before: Timestamp,
     ) -> Result<u64, CodedError>;
 }
+
+/// What the timer of the work of agents and the commands tell each other (ADR 0315): they may run
+/// in different processes, so the signals live in the catalog.
+pub trait WorkSignals: Send + Sync {
+    /// Asks the timer to poll the project again after a refused login stopped it.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn request_resume(&self, project: ProjectId) -> Result<(), CodedError>;
+
+    /// Whether a resume was asked for; asking is forgotten by this call.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn take_resume(&self, project: ProjectId) -> Result<bool, CodedError>;
+
+    /// Records whether the timer has stopped polling the project.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn set_stopped(&self, project: ProjectId, stopped: bool) -> Result<(), CodedError>;
+
+    /// Whether the timer has stopped polling the project; `false` if nothing was recorded.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn is_stopped(&self, project: ProjectId) -> Result<bool, CodedError>;
+}

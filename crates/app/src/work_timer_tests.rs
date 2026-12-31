@@ -10,6 +10,7 @@ use codeskimr_application::config::Config;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     FetchLimits, FetchTarget, ListLimits, ProjectGroups, RemoteTip, WorkRemote, WorkScanner,
+    WorkSignals,
 };
 use codeskimr_application::work_gate::PollGate;
 use codeskimr_codes::ErrorCode;
@@ -19,7 +20,7 @@ use codeskimr_domain::{
 };
 use codeskimr_storage::SqliteStore;
 
-use super::{Round, Slots, WorkTimer, WorkWorld};
+use super::{Round, Slot, Slots, TimerPorts, WorkTimer, WorkWorld};
 use crate::clock::SystemClock;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -112,17 +113,23 @@ fn fixture(clone: bool) -> Result<Fixture, Box<dyn std::error::Error>> {
     })
 }
 
-fn run_at(fixture: &Fixture, slots: &mut Slots, gate: &PollGate, now: Instant) -> TestResult {
-    let pattern = BranchPattern::new("claude/*")?;
-    let round = Round {
+/// A round over the fixture with the machine gate `gate`.
+fn round_of<'a>(fixture: &'a Fixture, pattern: &'a BranchPattern, gate: &'a PollGate) -> Round<'a> {
+    Round {
         world: &fixture.world,
         store: &fixture.store,
         scanner: &NoScans,
+        signals: &fixture.store,
         clock: &SystemClock,
         config: &fixture.config,
-        pattern: &pattern,
+        pattern,
         gate,
-    };
+    }
+}
+
+fn run_at(fixture: &Fixture, slots: &mut Slots, gate: &PollGate, now: Instant) -> TestResult {
+    let pattern = BranchPattern::new("claude/*")?;
+    let round = round_of(fixture, &pattern, gate);
     round.run(slots, (&fixture.world.projects, now), &CancelToken::new());
     Ok(())
 }
@@ -185,21 +192,31 @@ fn with_the_area_off_no_timer_starts() -> TestResult {
     let mut fixture = fixture(true)?;
     fixture.config.enabled = false;
     let world: Arc<dyn WorkWorld> = Arc::new(fixture.world);
-    let (store, scanner) = (Arc::new(fixture.store), Arc::new(NoScans));
-    assert!(WorkTimer::start(world, (store, scanner), fixture.config).is_none());
+    let store = Arc::new(fixture.store);
+    let ports = TimerPorts {
+        store: store.clone(),
+        scanner: Arc::new(NoScans),
+        signals: store,
+    };
+    assert!(WorkTimer::start(world, ports, fixture.config).is_none());
     Ok(())
+}
+
+/// A source that has not polled yet.
+fn idle_slot(fixture: &Fixture) -> Slot {
+    Slot {
+        source: codeskimr_application::work_source::WorkSource::new(&fixture.config),
+        due: Instant::now(),
+        waiting: Vec::new(),
+        tries: std::collections::HashMap::new(),
+        stopped: false,
+    }
 }
 
 #[test]
 fn a_tip_that_fails_again_and_again_is_dropped_so_it_cannot_use_up_the_scans_of_the_others()
 -> TestResult {
-    let work = Config::defaults()?.work;
-    let mut slot = super::Slot {
-        source: codeskimr_application::work_source::WorkSource::new(&work),
-        due: Instant::now(),
-        waiting: Vec::new(),
-        tries: std::collections::HashMap::new(),
-    };
+    let mut slot = idle_slot(&fixture(true)?);
     let broken = codeskimr_application::work_source::FetchedTip {
         work: codeskimr_domain::WorkId::new(1),
         name: codeskimr_domain::WorkName::new("claude/broken")?,
@@ -213,4 +230,54 @@ fn a_tip_that_fails_again_and_again_is_dropped_so_it_cannot_use_up_the_scans_of_
     slot.give_up_on(std::slice::from_ref(&broken));
     assert!(slot.waiting.is_empty(), "the last failure drops the tip");
     Ok(())
+}
+
+/// Runs `check` with the fixture and a round over it.
+fn with_round(check: impl FnOnce(&Fixture, &Round<'_>, ProjectId) -> TestResult) -> TestResult {
+    let fixture = fixture(true)?;
+    let (pattern, gate) = (BranchPattern::new("claude/*")?, PollGate::new(1));
+    check(
+        &fixture,
+        &round_of(&fixture, &pattern, &gate),
+        ProjectId::new(1),
+    )
+}
+
+#[test]
+fn a_stopped_source_takes_up_polling_again_when_a_command_asked_and_only_then() -> TestResult {
+    with_round(|fixture, round, project| {
+        let (mut slot, now) = (idle_slot(fixture), Instant::now());
+        let later = now + Duration::from_secs(3600);
+        slot.due = later;
+        fixture.store.request_resume(project)?;
+        round.resume_if_asked(&mut slot, project, now);
+        assert_eq!(
+            slot.due, later,
+            "a source that did not stop ignores the request"
+        );
+        slot.stopped = true;
+        round.resume_if_asked(&mut slot, project, now);
+        assert_eq!(slot.due, now, "a stopped source is due at once");
+        assert!(
+            !fixture.store.take_resume(project)?,
+            "the request is used up"
+        );
+        Ok(())
+    })
+}
+
+#[test]
+fn a_new_source_forgets_the_stop_and_the_request_of_an_earlier_run() -> TestResult {
+    with_round(|fixture, round, project| {
+        fixture.store.set_stopped(project, true)?;
+        fixture.store.request_resume(project)?;
+        let slot = round.new_slot(project, Instant::now());
+        assert!(!slot.stopped);
+        assert!(!fixture.store.is_stopped(project)?, "the old stop is gone");
+        assert!(
+            !fixture.store.take_resume(project)?,
+            "the old request is gone"
+        );
+        Ok(())
+    })
 }

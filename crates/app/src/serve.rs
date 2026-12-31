@@ -31,7 +31,7 @@ use crate::running::RunningScans;
 use crate::wiring::{Secrets, index_runner, open_store, os_secrets, tool_checker};
 use crate::work_scan_env::WorkScanEnv;
 use crate::work_scanner::BaseWorkScanner;
-use crate::work_timer::WorkTimer;
+use crate::work_timer::{TimerPorts, WorkTimer};
 use crate::work_world::AppWorld;
 use crate::{config_files, installation_token, mcp, principal, ui_commands};
 
@@ -249,10 +249,11 @@ fn work_timer(
     let scans = crate::base_scan_service::service(Arc::new(env), catalog);
     WorkTimer::start(
         Arc::new(AppWorld::new(catalog, (locations, secrets))),
-        (
-            catalog.clone(),
-            Arc::new(BaseWorkScanner::new(scans, &config.work)),
-        ),
+        TimerPorts {
+            store: catalog.clone(),
+            scanner: Arc::new(BaseWorkScanner::new(scans, &config.work)),
+            signals: catalog.clone(),
+        },
         config.work.clone(),
     )
 }
