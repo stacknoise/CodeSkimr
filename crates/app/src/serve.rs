@@ -27,7 +27,9 @@ use crate::job_watch::JobWatch;
 use crate::locations::Locations;
 use crate::retention::DailyPurge;
 use crate::running::RunningScans;
-use crate::wiring::{Secrets, open_store, os_secrets};
+use crate::wiring::{Secrets, index_runner, open_store, os_secrets, tool_checker};
+use crate::work_scan_env::WorkScanEnv;
+use crate::work_scanner::BaseWorkScanner;
 use crate::work_timer::WorkTimer;
 use crate::work_world::AppWorld;
 use crate::{config_files, installation_token, mcp, principal, ui_commands};
@@ -156,6 +158,11 @@ pub(crate) fn serving_parts(
     running: RunningScans,
 ) -> Result<Parts, CodedError> {
     running.read_register_on_start(catalog.clone());
+    let work = work_timer(
+        (catalog, config),
+        (global, locations),
+        (&events, secrets, &running),
+    );
     let watch = JobWatch::polling(catalog.clone(), events.clone(), running.clone());
     let (api, confirmation, pairing) = ui_commands::command_api_over(
         catalog,
@@ -172,19 +179,12 @@ pub(crate) fn serving_parts(
         api,
         confirmation: Some(confirmation),
         editors: Some(editor_wiring(catalog, pairing)),
-        mcp: Some(mcp::http_service_sharing(
-            Arc::clone(catalog),
+        mcp: Some(mcp_service(
+            catalog,
             config,
-            locations,
-            (events.clone(), secrets),
-            (
-                running,
-                Arc::new(FreshLimits {
-                    global: global.clone(),
-                    locations: locations.clone(),
-                    started_with: config.level2.clone(),
-                }),
-            ),
+            (global, locations),
+            (&events, secrets),
+            running,
         )?),
         events,
         token_lock: Some(locations.token_lock()),
@@ -192,20 +192,60 @@ pub(crate) fn serving_parts(
             catalog.clone(),
             config.annotations.dismissed_retention_days,
         )),
-        work: work_timer(catalog, config, (locations, secrets)),
+        work,
         jobs: Some(watch),
     })
 }
 
-/// The timer of the work of agents over the catalog; `None` while the area is off (ADR 0315).
-fn work_timer(
+/// The MCP service over HTTP, sharing the scans and the limits of the running program.
+fn mcp_service(
     catalog: &Arc<SqliteStore>,
     config: &Config,
-    (locations, secrets): (&Locations, &Arc<Secrets>),
+    (global, locations): (&GlobalOptions, &Locations),
+    (events, secrets): (&EventBus, &Arc<Secrets>),
+    running: RunningScans,
+) -> Result<HttpService, CodedError> {
+    let limits = Arc::new(FreshLimits {
+        global: global.clone(),
+        locations: locations.clone(),
+        started_with: config.level2.clone(),
+    });
+    mcp::http_service_sharing(
+        Arc::clone(catalog),
+        config,
+        locations,
+        (events.clone(), secrets),
+        (running, limits),
+    )
+}
+
+/// The timer of the work of agents over the catalog; `None` while the area is off (ADR 0315).
+/// The scans of fetched tips run over the scans of bases of the browser, within `work.*` budgets.
+fn work_timer(
+    (catalog, config): (&Arc<SqliteStore>, &Config),
+    (global, locations): (&GlobalOptions, &Locations),
+    (events, secrets, running): (&EventBus, &Arc<Secrets>, &RunningScans),
 ) -> Option<WorkTimer> {
+    if !config.work.enabled {
+        return None;
+    }
+    let runner = index_runner(locations, &config.level2);
+    let tools = tool_checker(catalog, (locations, runner)).ok()?;
+    let env = WorkScanEnv {
+        global: global.clone(),
+        locations: locations.clone(),
+        events: events.clone(),
+        secrets: Arc::clone(secrets),
+        tools,
+        running: running.clone(),
+    };
+    let scans = crate::base_scan_service::service(Arc::new(env), catalog);
     WorkTimer::start(
         Arc::new(AppWorld::new(catalog, (locations, secrets))),
-        catalog.clone(),
+        (
+            catalog.clone(),
+            Arc::new(BaseWorkScanner::new(scans, &config.work)),
+        ),
         config.work.clone(),
     )
 }

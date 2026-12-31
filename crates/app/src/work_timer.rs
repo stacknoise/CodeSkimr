@@ -13,8 +13,9 @@ use std::time::{Duration, Instant};
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::config::Work;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{Clock, WorkRemote, WorkStore};
+use codeskimr_application::ports::{Clock, WorkRemote, WorkScanner, WorkStore};
 use codeskimr_application::work_gate::PollGate;
+use codeskimr_application::work_scan::StateReader;
 use codeskimr_application::work_source::{PollPorts, WorkSource};
 use codeskimr_codes::Coded;
 use codeskimr_domain::{BranchPattern, ProjectId, ProjectSource};
@@ -41,6 +42,7 @@ pub(crate) trait WorkWorld: Send + Sync {
 pub(crate) struct Round<'a> {
     pub world: &'a dyn WorkWorld,
     pub store: &'a dyn WorkStore,
+    pub scanner: &'a dyn WorkScanner,
     pub clock: &'a dyn Clock,
     pub config: &'a Work,
     pub pattern: &'a BranchPattern,
@@ -102,8 +104,24 @@ impl Round<'_> {
             (project, self.clock.now(), cancel),
         );
         slot.due = now + slot.source.delay();
-        if let Err(error) = outcome {
-            tracing::warn!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
+        match outcome {
+            Ok(Some(report)) if !report.tips.is_empty() => {
+                let reader = StateReader {
+                    scanner: self.scanner,
+                    store: self.store,
+                    keep: self.config.states_kept,
+                };
+                let read = reader.read(project, &report.tips, cancel);
+                tracing::debug!(
+                    scanned = read.scanned,
+                    failed = read.failed,
+                    thread = WORK_TIMER_THREAD_NAME
+                );
+            }
+            Ok(_) => {}
+            Err(error) => {
+                tracing::warn!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
+            }
         }
     }
 }
@@ -125,7 +143,7 @@ impl WorkTimer {
     /// Starts the timer, or returns `None` if the area is off or the thread cannot start.
     pub(crate) fn start(
         world: Arc<dyn WorkWorld>,
-        store: Arc<dyn WorkStore>,
+        (store, scanner): (Arc<dyn WorkStore>, Arc<dyn WorkScanner>),
         config: Work,
     ) -> Option<Self> {
         if !config.enabled {
@@ -142,6 +160,7 @@ impl WorkTimer {
                 let round = Round {
                     world: &*world,
                     store: &*store,
+                    scanner: &*scanner,
                     clock: &SystemClock,
                     config: &config,
                     pattern: &pattern,

@@ -619,6 +619,9 @@ pub const WORK_TIMER_THREAD_NAME: &str = "work-timer";
 /// How often the timer of the work looks which source is due.
 /// Fixed time (ADR 0221): internal timing, the interval of the polls is `work.poll_seconds`.
 pub const WORK_TIMER_TICK: Duration = Duration::from_secs(5);
+/// The span of the budget of work scans per hour (ADR 0315).
+/// Fixed time (ADR 0221): the settings count scans per hour.
+pub const WORK_SCAN_WINDOW: Duration = Duration::from_secs(60 * 60);
 /// The names of the branches that are followed as work of an agent (ADR 0315).
 pub const WORK_BRANCH_PATTERN: &str = "claude/*";
 /// Name of the thread that runs level 2 after a scan from the browser (ADR 0072).

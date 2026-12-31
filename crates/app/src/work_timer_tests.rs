@@ -9,11 +9,13 @@ use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::config::Config;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    FetchLimits, FetchTarget, ListLimits, ProjectGroups, RemoteTip, WorkRemote,
+    FetchLimits, FetchTarget, ListLimits, ProjectGroups, RemoteTip, WorkRemote, WorkScanner,
 };
 use codeskimr_application::work_gate::PollGate;
+use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     BranchName, BranchPattern, FolderPath, GitUrl, ProjectId, ProjectName, ProjectSource,
+    SnapshotId,
 };
 use codeskimr_storage::SqliteStore;
 
@@ -45,6 +47,20 @@ impl WorkRemote for Counting {
     ) -> Result<(), CodedError> {
         self.0.fetch_add(1, Ordering::SeqCst);
         Ok(())
+    }
+}
+
+/// A scanner that is never asked: the remote of these tests lists no branch.
+struct NoScans;
+
+impl WorkScanner for NoScans {
+    fn scan_commit(
+        &self,
+        _: ProjectId,
+        _: &str,
+        _: &CancelToken,
+    ) -> Result<SnapshotId, CodedError> {
+        Err(CodedError::new(ErrorCode::BaseWorkFailed))
     }
 }
 
@@ -101,6 +117,7 @@ fn run_at(fixture: &Fixture, slots: &mut Slots, gate: &PollGate, now: Instant) -
     let round = Round {
         world: &fixture.world,
         store: &fixture.store,
+        scanner: &NoScans,
         clock: &SystemClock,
         config: &fixture.config,
         pattern: &pattern,
@@ -168,6 +185,7 @@ fn with_the_area_off_no_timer_starts() -> TestResult {
     let mut fixture = fixture(true)?;
     fixture.config.enabled = false;
     let world: Arc<dyn WorkWorld> = Arc::new(fixture.world);
-    assert!(WorkTimer::start(world, Arc::new(fixture.store), fixture.config).is_none());
+    let (store, scanner) = (Arc::new(fixture.store), Arc::new(NoScans));
+    assert!(WorkTimer::start(world, (store, scanner), fixture.config).is_none());
     Ok(())
 }

@@ -228,6 +228,8 @@ mod watch;
 #[cfg(windows)]
 mod windows_owner;
 mod wiring;
+mod work_scan_env;
+mod work_scanner;
 mod work_timer;
 mod work_world;
 
