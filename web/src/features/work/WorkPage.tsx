@@ -155,9 +155,13 @@ export function WorkPage() {
         <Show when={row()} fallback={<h1>{t(I18N_KEYS.WORK_TITLE)}</h1>}>
           {(work) => (
             <h1>
-              <span class={styles.branch}>{work().name}</span>{" "}
+              <span class={styles.branch}>{work().name}</span>
               <Show when={PHASE_LOOK[work().phase]}>
-                {(phase) => <Pill tone={phase().tone as never}>{t(phase().text)}</Pill>}
+                {(phase) => (
+                  <span class={styles.phase}>
+                    <Pill tone={phase().tone as never}>{t(phase().text)}</Pill>
+                  </span>
+                )}
               </Show>
             </h1>
           )}
