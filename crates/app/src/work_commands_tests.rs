@@ -71,6 +71,15 @@ fn resuming_asks_the_timer_only_while_it_has_stopped_and_only_for_a_known_projec
     let project = fixture.scanned();
     let store = catalog(&fixture);
     let id = ProjectId::new(project);
+    store.set_stopped(id, true).unwrap();
+    assert_eq!(
+        resume(&fixture, project).unwrap()["requested"],
+        json!(false),
+        "a project that does not follow asks for nothing"
+    );
+    assert!(!store.take_resume(id).unwrap());
+    store.set_followed(id, true).unwrap();
+    store.set_stopped(id, false).unwrap();
     assert_eq!(
         resume(&fixture, project).unwrap()["requested"],
         json!(false)
@@ -157,4 +166,48 @@ fn the_changes_of_a_work_need_its_fork_state_and_check_project_work_and_right() 
         json!({ "project": project, "work": work.id.get() }),
     );
     assert_eq!(reader, Err("CMP-201"), "a reader may read the changes");
+}
+
+#[test]
+fn the_switch_of_a_project_is_off_until_it_is_set_and_setting_needs_the_right_scan() {
+    let fixture = Fixture::installed_with(None, Some("[work]\nenabled = true\n"));
+    let project = fixture.scanned();
+    let get = || fixture.call("work.follow_get", json!({ "project": project }));
+    let set = |follow: bool| {
+        fixture.call(
+            "work.follow_set",
+            json!({ "project": project, "follow": follow }),
+        )
+    };
+    assert_eq!(get().unwrap()["follow"], json!(false));
+    assert_eq!(list(&fixture, project).unwrap()["follow"], json!(false));
+    assert_eq!(set(true).unwrap()["follow"], json!(true));
+    assert_eq!(get().unwrap()["follow"], json!(true));
+    assert_eq!(list(&fixture, project).unwrap()["follow"], json!(true));
+    assert_eq!(set(false).unwrap()["follow"], json!(false));
+    assert_eq!(get().unwrap()["follow"], json!(false));
+    let unknown = fixture.call("work.follow_get", json!({ "project": 9_999 }));
+    assert_eq!(unknown, Err("PRJ-201"));
+    let reader = |id: &str, input: Value| fixture.call_as(crate::principal::reader(), id, input);
+    assert!(reader("work.follow_get", json!({ "project": project })).is_ok());
+    let refused = reader(
+        "work.follow_set",
+        json!({ "project": project, "follow": true }),
+    );
+    assert_eq!(refused, Err("AUTH-401"));
+    assert_eq!(get().unwrap()["follow"], json!(false));
+}
+
+#[test]
+fn the_switch_is_no_tool_of_the_mcp_server() {
+    let tools: Vec<&str> = codeskimr_mcp::GROUPED_TOOLS
+        .iter()
+        .map(|tool| tool.name)
+        .collect();
+    assert!(
+        tools
+            .iter()
+            .all(|name| !name.contains("work") && !name.contains("follow")),
+        "{tools:?}"
+    );
 }

@@ -12,7 +12,9 @@ use codeskimr_domain::{Permission, ProjectId, Timestamp, Work, WorkId, WorkPhase
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
-    WORK_DROP, WORK_DROP_DESCRIPTION, WORK_DROP_TITLE, WORK_LIST, WORK_LIST_DESCRIPTION,
+    WORK_DROP, WORK_DROP_DESCRIPTION, WORK_DROP_TITLE, WORK_FOLLOW_GET,
+    WORK_FOLLOW_GET_DESCRIPTION, WORK_FOLLOW_GET_TITLE, WORK_FOLLOW_SET,
+    WORK_FOLLOW_SET_DESCRIPTION, WORK_FOLLOW_SET_TITLE, WORK_LIST, WORK_LIST_DESCRIPTION,
     WORK_LIST_TITLE, WORK_RESUME, WORK_RESUME_DESCRIPTION, WORK_RESUME_TITLE,
 };
 
@@ -60,6 +62,9 @@ pub struct WorkRow {
 pub struct WorkListAnswer {
     /// Whether the area is on; if not, nothing is asked and the list stays as it was.
     pub enabled: bool,
+    /// Whether the project follows its branches (`work.follow`, ADR 0316); if not, nothing is asked
+    /// for it.
+    pub follow: bool,
     /// Whether asking was paused after a refused login; `work.resume` takes it up again. Always
     /// false while the area is off.
     pub stopped: bool,
@@ -131,6 +136,7 @@ impl Command for WorkList {
         let works = self.ports.store.works(project)?;
         Ok(WorkListAnswer {
             enabled: self.ports.enabled,
+            follow: self.ports.signals.is_followed(project).unwrap_or(false),
             stopped: self.ports.enabled && self.ports.signals.is_stopped(project)?,
             works: works.iter().map(row_of).collect(),
         })
@@ -164,7 +170,9 @@ impl Command for WorkResume {
         // An unknown project is refused here, before anything is written for it.
         self.ports.store.works(project)?;
         // With the area off there is no timer that could take the request up.
-        let requested = self.ports.enabled && self.ports.signals.is_stopped(project)?;
+        let requested = self.ports.enabled
+            && self.ports.signals.is_followed(project)?
+            && self.ports.signals.is_stopped(project)?;
         if requested {
             self.ports.signals.request_resume(project)?;
         }
@@ -210,6 +218,95 @@ impl Command for WorkDrop {
     }
 }
 
+/// The input of `work.follow_set`: the project and the switch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkFollowInput {
+    /// Id of the project.
+    pub project: u64,
+    /// Whether the project follows the branches of its remote.
+    pub follow: bool,
+}
+
+/// The switch of a project.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct WorkFollowing {
+    /// Whether the project follows the branches of its remote.
+    pub follow: bool,
+}
+
+/// Tells whether a project follows its branches.
+pub struct WorkFollowGet {
+    /// The ports of the command.
+    pub ports: Arc<WorkPorts>,
+}
+
+impl Command for WorkFollowGet {
+    type Input = WorkInput;
+    type Output = WorkFollowing;
+
+    const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
+        id: CommandId::new(WORK_FOLLOW_GET),
+        title_key: WORK_FOLLOW_GET_TITLE,
+        description_key: WORK_FOLLOW_GET_DESCRIPTION,
+        shortcut: None,
+        read_only: true,
+        permission: Permission::Read,
+    };
+
+    /// # Errors
+    /// `AUTH-401` without the right to read, `PRJ-201` for an unknown project.
+    fn execute(&self, request: Request<'_, Self>) -> Result<WorkFollowing, CodedError> {
+        access::require(request.principal, Permission::Read)?;
+        let project = ProjectId::new(request.input.project);
+        self.ports.store.works(project)?;
+        Ok(WorkFollowing {
+            follow: self.ports.signals.is_followed(project)?,
+        })
+    }
+}
+
+/// Switches the following of the branches of a project. The switch makes the program ask the
+/// remote with the credential of the project, so it needs the right `scan`, and it is no MCP tool
+/// (ADR 0316).
+pub struct WorkFollowSet {
+    /// The ports of the command.
+    pub ports: Arc<WorkPorts>,
+}
+
+impl Command for WorkFollowSet {
+    type Input = WorkFollowInput;
+    type Output = WorkFollowing;
+
+    const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
+        id: CommandId::new(WORK_FOLLOW_SET),
+        title_key: WORK_FOLLOW_SET_TITLE,
+        description_key: WORK_FOLLOW_SET_DESCRIPTION,
+        shortcut: None,
+        read_only: false,
+        permission: Permission::Scan,
+    };
+
+    /// # Errors
+    /// `AUTH-401` without the right to scan, `PRJ-201` for an unknown project.
+    fn execute(&self, request: Request<'_, Self>) -> Result<WorkFollowing, CodedError> {
+        access::require(request.principal, Permission::Scan)?;
+        let project = ProjectId::new(request.input.project);
+        self.ports.store.works(project)?;
+        self.ports
+            .signals
+            .set_followed(project, request.input.follow)?;
+        tracing::info!(
+            project = project.get(),
+            follow = request.input.follow,
+            setting = WORK_FOLLOW_SET
+        );
+        Ok(WorkFollowing {
+            follow: request.input.follow,
+        })
+    }
+}
+
 /// Registers one command; a refusal of the registry is a wiring bug.
 fn add<C>(
     registry: &mut codeskimr_application::registry::Registry,
@@ -249,5 +346,7 @@ pub fn register_work(
     let ports = || Arc::clone(ports);
     add(registry, WorkList { ports: ports() })?;
     add(registry, WorkResume { ports: ports() })?;
-    add(registry, WorkDrop { ports: ports() })
+    add(registry, WorkDrop { ports: ports() })?;
+    add(registry, WorkFollowGet { ports: ports() })?;
+    add(registry, WorkFollowSet { ports: ports() })
 }

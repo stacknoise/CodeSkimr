@@ -62,6 +62,20 @@ export async function resumeWorks(): Promise<void> {
   }
 }
 
+/** Switches the following of the branches of the open project (ADR 0316), then reads the list anew. */
+export async function setFollow(follow: boolean): Promise<void> {
+  const project = activeProject();
+  if (project === null) {
+    return;
+  }
+  try {
+    await runCommand(COMMAND.followSet, { project, follow });
+    await loadWorks();
+  } catch (error) {
+    setFailure({ code: error instanceof ApiError ? error.code : null });
+  }
+}
+
 /** Ends a work without a merge, then reads the list anew. */
 export async function dropWork(work: number): Promise<void> {
   const project = activeProject();

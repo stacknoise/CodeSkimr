@@ -7,6 +7,7 @@ export const COMMAND = {
   list: "work.list",
   resume: "work.resume",
   drop: "work.drop",
+  followSet: "work.follow_set",
 } as const;
 
 /** The phases a work has (`WorkPhase` in crates/domain/src/work.rs). */
