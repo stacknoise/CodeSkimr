@@ -25,6 +25,9 @@ pub struct ScanReport {
     /// was cancelled). A tip that did not move is not fetched again, so they are offered again
     /// with the next poll through [`with_waiting`].
     pub waiting: Vec<FetchedTip>,
+    /// The tips whose scan failed (a part of `waiting`), so that a caller can stop trying a tip
+    /// that fails again and again.
+    pub broken: Vec<FetchedTip>,
 }
 
 /// The tips of a poll and the ones that still wait for their state: the newest tip of a work wins.
@@ -81,6 +84,7 @@ impl StateReader<'_> {
                 Err(_) => {
                     report.failed = report.failed.saturating_add(1);
                     report.waiting.push(tip.clone());
+                    report.broken.push(tip.clone());
                 }
             }
         }

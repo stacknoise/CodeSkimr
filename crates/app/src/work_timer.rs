@@ -18,10 +18,12 @@ use codeskimr_application::work_gate::PollGate;
 use codeskimr_application::work_scan::{StateReader, with_waiting};
 use codeskimr_application::work_source::{FetchedTip, PollPorts, WorkSource};
 use codeskimr_codes::Coded;
-use codeskimr_domain::{BranchPattern, ProjectId, ProjectSource};
+use codeskimr_domain::{BranchPattern, ProjectId, ProjectSource, WorkId};
 
 use crate::clock::SystemClock;
-use crate::consts::{WORK_BRANCH_PATTERN, WORK_TIMER_THREAD_NAME, WORK_TIMER_TICK};
+use crate::consts::{
+    WORK_BRANCH_PATTERN, WORK_SCAN_ATTEMPTS, WORK_TIMER_THREAD_NAME, WORK_TIMER_TICK,
+};
 
 /// What a round of the timer asks of the world around it.
 pub(crate) trait WorkWorld: Send + Sync {
@@ -55,6 +57,29 @@ struct Slot {
     due: Instant,
     /// The tips that were fetched but not yet made a state (ADR 0315).
     waiting: Vec<FetchedTip>,
+    /// How often the scan of the tip of a work failed, with the commit it was about.
+    tries: HashMap<WorkId, (String, u32)>,
+}
+
+impl Slot {
+    /// Counts a failed scan for each broken tip and drops the ones that failed
+    /// `WORK_SCAN_ATTEMPTS` times for the same commit; the others are tried again.
+    fn give_up_on(&mut self, broken: &[FetchedTip]) {
+        self.tries
+            .retain(|work, _| broken.iter().any(|tip| tip.work == *work));
+        for tip in broken {
+            let tries = self.tries.entry(tip.work).or_default();
+            if tries.0 == tip.commit {
+                tries.1 = tries.1.saturating_add(1);
+            } else {
+                *tries = (tip.commit.clone(), 1);
+            }
+            if tries.1 >= WORK_SCAN_ATTEMPTS {
+                self.waiting.retain(|waiting| waiting.work != tip.work);
+                self.tries.remove(&tip.work);
+            }
+        }
+    }
 }
 
 /// The state of the sources between two rounds.
@@ -80,6 +105,7 @@ impl Round<'_> {
                 source: WorkSource::new(self.config),
                 due: now,
                 waiting: Vec::new(),
+                tries: HashMap::new(),
             });
             if now >= slot.due {
                 self.poll_one(slot, (*project, source), (now, cancel));
@@ -112,6 +138,7 @@ impl Round<'_> {
             thread = WORK_TIMER_THREAD_NAME
         );
         slot.waiting = read.waiting;
+        slot.give_up_on(&read.broken);
     }
 
     fn poll_one(
