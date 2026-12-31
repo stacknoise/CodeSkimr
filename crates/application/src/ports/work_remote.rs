@@ -1,6 +1,6 @@
 //! The remote side of the polling of works (ADR 0315; adapter: `codeskimr_source`).
 
-use codeskimr_domain::{BranchPattern, ProjectId, WorkId, WorkName};
+use codeskimr_domain::{BranchPattern, CommitHash, ProjectId, WorkId, WorkName};
 
 use crate::cancel::CancelToken;
 use crate::error::CodedError;
@@ -59,6 +59,20 @@ pub trait WorkRemote: Send + Sync {
         limits: ListLimits,
         cancel: &CancelToken,
     ) -> Result<Vec<RemoteTip>, CodedError>;
+
+    /// The commit where the work left the branch of the project: the merge base of its tip and
+    /// that branch, or the tip of that branch if the shallow clone holds no common commit. `None`
+    /// if the clone or a reference is missing.
+    ///
+    /// # Errors
+    /// The code of a cancel, or `WRK-302` for a source without a Git remote.
+    fn fork_point(
+        &self,
+        project: ProjectId,
+        work: WorkId,
+        name: &WorkName,
+        cancel: &CancelToken,
+    ) -> Result<Option<CommitHash>, CodedError>;
 
     /// Removes the refs that the fetches of an ended work left behind; nothing if there are none.
     ///

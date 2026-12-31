@@ -209,6 +209,33 @@ impl Round<'_> {
         }
     }
 
+    /// Gives each work of the fetched tips that has no fork point yet its fork point. A work
+    /// that cannot be read, or whose fork point cannot be found, is tried again at its next tip.
+    fn set_fork_points(
+        &self,
+        tips: &[FetchedTip],
+        (project, remote): (ProjectId, &dyn WorkRemote),
+        cancel: &CancelToken,
+    ) {
+        for tip in tips {
+            let Ok(work) = self.store.work(project, tip.work) else {
+                continue;
+            };
+            if work.fork_commit.is_some() {
+                continue;
+            }
+            let found = remote.fork_point(project, tip.work, &tip.name, cancel);
+            if let Ok(Some(commit)) = found {
+                let saved =
+                    self.store
+                        .set_fork_commit(project, tip.work, &commit, self.clock.now());
+                if let Err(error) = saved {
+                    tracing::warn!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
+                }
+            }
+        }
+    }
+
     /// Cleans up after the works that ended: their states are hidden once `work.keep_days_after_merge`
     /// have passed, their refs leave the clone, and a tip of theirs that still waits is dropped.
     fn sweep_ended(
@@ -265,6 +292,7 @@ impl Round<'_> {
                 let fresh = report.map(|report| report.tips).unwrap_or_default();
                 self.read_states(slot, (project, &fresh), cancel);
                 self.sweep_ended(slot, (project, &*remote), cancel);
+                self.set_fork_points(&fresh, (project, &*remote), cancel);
             }
             Err(error) => {
                 tracing::warn!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);

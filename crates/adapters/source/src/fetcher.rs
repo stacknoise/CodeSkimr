@@ -10,7 +10,9 @@ use codeskimr_application::ports::{
     CredentialStore, FetchLimits, FetchTarget, FetchedSource, SourceProvider, SubPlacement,
 };
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{BranchPattern, CredentialId, FolderPath, ProjectSource, WorkId};
+use codeskimr_domain::{
+    BranchPattern, CommitHash, CredentialId, FolderPath, ProjectSource, WorkId,
+};
 
 use crate::consts::RELATIVE_PATH_SEPARATOR;
 use crate::folder::open_folder;
@@ -112,6 +114,23 @@ impl<S: CredentialStore + 'static> SourceFetcher<S> {
         let login = self.login(credential.as_ref());
         self.git
             .list_work_tips((url, branch), pattern, (login.as_ref(), cancel), limits)
+    }
+
+    /// The fork point of the branch `name` of a work in the clone of the Git `source` (ADR 0315).
+    ///
+    /// # Errors
+    /// `WRK-302` for a source without a Git remote, otherwise as [`GitCache::work_fork_point`].
+    pub fn work_fork_point(
+        &self,
+        source: &ProjectSource,
+        (work, name): (WorkId, &str),
+        cancel: &CancelToken,
+    ) -> Result<Option<CommitHash>, CodedError> {
+        let ProjectSource::Git { url, branch, .. } = source else {
+            return Err(no_remote());
+        };
+        self.git
+            .work_fork_point((url, branch), (work, name), cancel)
     }
 
     /// Removes the refs of an ended work from the clone of the Git `source` (ADR 0315).

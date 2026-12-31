@@ -45,6 +45,7 @@ mod sparse;
 mod update;
 mod work_fetch;
 mod work_forget;
+mod work_fork;
 mod work_list;
 mod work_refspec;
 

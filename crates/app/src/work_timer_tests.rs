@@ -14,10 +14,11 @@ use codeskimr_application::ports::{
     WorkSignals,
 };
 use codeskimr_application::work_gate::PollGate;
+use codeskimr_application::work_source::FetchedTip;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    BranchName, BranchPattern, FolderPath, GitUrl, ProjectId, ProjectName, ProjectSource,
-    SnapshotId, Timestamp, WorkId, WorkKind, WorkName, WorkPhase,
+    BranchName, BranchPattern, CommitHash, FolderPath, GitUrl, ProjectId, ProjectName,
+    ProjectSource, SnapshotId, Timestamp, WorkId, WorkKind, WorkName, WorkPhase,
 };
 use codeskimr_storage::SqliteStore;
 
@@ -25,6 +26,9 @@ use super::{Round, Slot, Slots, TimerPorts, WorkTimer, WorkWorld};
 use crate::clock::SystemClock;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+/// The fork point that the fake remote finds for every work.
+const FORK_COMMIT: &str = "1111111111111111111111111111111111111111";
 
 struct Counting(Arc<AtomicUsize>);
 
@@ -38,6 +42,17 @@ impl WorkRemote for Counting {
     ) -> Result<Vec<RemoteTip>, CodedError> {
         self.0.fetch_add(1, Ordering::SeqCst);
         Ok(Vec::new())
+    }
+
+    fn fork_point(
+        &self,
+        _: ProjectId,
+        _: WorkId,
+        _: &WorkName,
+        _: &CancelToken,
+    ) -> Result<Option<CommitHash>, CodedError> {
+        self.0.fetch_add(1, Ordering::SeqCst);
+        Ok(CommitHash::new(FORK_COMMIT).ok())
     }
 
     fn forget_work(&self, _: ProjectId, _: WorkId, _: &CancelToken) -> Result<(), CodedError> {
@@ -309,5 +324,37 @@ fn the_refs_of_an_ended_work_are_removed_once() -> TestResult {
     let later = start + Duration::from_secs(u64::from(fixture.config.poll_seconds));
     run_at(&fixture, &mut slots, &gate, later)?;
     assert_eq!(asked(&fixture), 3, "only the listing again");
+    Ok(())
+}
+
+#[test]
+fn a_work_gets_its_fork_point_once_and_keeps_it() -> TestResult {
+    let fixture = fixture(true)?;
+    let project = fixture.world.projects[0].0;
+    let name = WorkName::new("claude/example")?;
+    let work = fixture
+        .store
+        .follow_work(project, WorkKind::Branch, &name, Timestamp(1))?;
+    let tip = FetchedTip {
+        work: work.id,
+        name,
+        commit: "abc".to_owned(),
+    };
+    let pattern = BranchPattern::new("claude/*")?;
+    let gate = PollGate::new(2);
+    let round = round_of(&fixture, &pattern, &gate);
+    let remote = Counting(Arc::clone(&fixture.world.asked));
+    round.set_fork_points(&[tip.clone()], (project, &remote), &CancelToken::new());
+    let found = fixture.store.work(project, work.id)?.fork_commit;
+    assert_eq!(
+        found.map(|hash| hash.as_str().to_owned()),
+        Some(FORK_COMMIT.to_owned())
+    );
+    round.set_fork_points(&[tip], (project, &remote), &CancelToken::new());
+    assert_eq!(
+        asked(&fixture),
+        1,
+        "a work that has its fork point is not asked again"
+    );
     Ok(())
 }
