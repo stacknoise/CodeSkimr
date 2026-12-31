@@ -10,7 +10,7 @@ use codeskimr_application::ports::{
     CredentialStore, FetchLimits, FetchTarget, FetchedSource, SourceProvider, SubPlacement,
 };
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{BranchPattern, CredentialId, FolderPath, ProjectSource};
+use codeskimr_domain::{BranchPattern, CredentialId, FolderPath, ProjectSource, WorkId};
 
 use crate::consts::RELATIVE_PATH_SEPARATOR;
 use crate::folder::open_folder;
@@ -112,6 +112,22 @@ impl<S: CredentialStore + 'static> SourceFetcher<S> {
         let login = self.login(credential.as_ref());
         self.git
             .list_work_tips((url, branch), pattern, (login.as_ref(), cancel), limits)
+    }
+
+    /// Removes the refs of an ended work from the clone of the Git `source` (ADR 0315).
+    ///
+    /// # Errors
+    /// `WRK-302` for a source without a Git remote, otherwise as [`GitCache::forget_work_refs`].
+    pub fn forget_work(
+        &self,
+        source: &ProjectSource,
+        work: WorkId,
+        cancel: &CancelToken,
+    ) -> Result<(), CodedError> {
+        let ProjectSource::Git { url, branch, .. } = source else {
+            return Err(no_remote());
+        };
+        self.git.forget_work_refs((url, branch), work, cancel)
     }
 
     /// Fetches the tip of one branch of the Git `source` into the refs of the work (ADR 0315).

@@ -60,6 +60,17 @@ pub trait WorkRemote: Send + Sync {
         cancel: &CancelToken,
     ) -> Result<Vec<RemoteTip>, CodedError>;
 
+    /// Removes the refs that the fetches of an ended work left behind; nothing if there are none.
+    ///
+    /// # Errors
+    /// The code of a cancel, or `WRK-302` for a source without a Git remote.
+    fn forget_work(
+        &self,
+        project: ProjectId,
+        work: WorkId,
+        cancel: &CancelToken,
+    ) -> Result<(), CodedError>;
+
     /// Fetches the tip of one branch into the refs of the work, never over a ref that exists and
     /// never moving the checkout.
     ///
