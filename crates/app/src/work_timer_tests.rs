@@ -344,7 +344,11 @@ fn a_work_gets_its_fork_point_once_and_keeps_it() -> TestResult {
     let gate = PollGate::new(2);
     let round = round_of(&fixture, &pattern, &gate);
     let remote = Counting(Arc::clone(&fixture.world.asked));
-    round.set_fork_points(&[tip.clone()], (project, &remote), &CancelToken::new());
+    round.set_fork_points(
+        std::slice::from_ref(&tip),
+        (project, &remote),
+        &CancelToken::new(),
+    );
     let found = fixture.store.work(project, work.id)?.fork_commit;
     assert_eq!(
         found.map(|hash| hash.as_str().to_owned()),
