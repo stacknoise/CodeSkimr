@@ -10,6 +10,7 @@ export const COMMAND = {
   drop: "work.drop",
   followSet: "work.follow_set",
   changes: "work.changes",
+  task: "work.task",
 } as const;
 
 /** What the page knows about the changes of its work. */
@@ -87,3 +88,36 @@ export const CHANGES_COLUMNS: readonly { id: string; label: MessageKey }[] = [
 ];
 /** The part of the address that holds the sort of the table (ADR 0157). */
 export const SORT_KEY = "sort";
+
+/** The tabs of the page of a work. */
+export const TAB = { task: "task", changes: "changes" } as const;
+export type Tab = (typeof TAB)[keyof typeof TAB];
+/** The prefix of the ids of the tab buttons. */
+export const TAB_ID_PREFIX = "work-tab-";
+
+/** What the tab "Task" knows about the task of its work. */
+export const TASK = { loading: "loading", failed: "failed", ready: "ready" } as const;
+export type TaskStatus = (typeof TASK)[keyof typeof TASK];
+
+/** What reading the task file gave (`file` of `work.task`). */
+export const FILE_STATE = {
+  read: "read",
+  missing: "missing",
+  tooLarge: "too_large",
+  unavailable: "unavailable",
+  skipped: "skipped",
+} as const;
+
+/** The text of each source of a task. */
+export const TASK_SOURCE_TEXT: Record<string, MessageKey> = {
+  file: I18N_KEYS.WORK_TASK_SOURCE_FILE,
+  person: I18N_KEYS.WORK_TASK_SOURCE_PERSON,
+  agent: I18N_KEYS.WORK_TASK_SOURCE_AGENT,
+};
+
+/** The note for a task that is not there, by what reading the file gave. */
+export const FILE_STATE_NOTE: Record<string, MessageKey> = {
+  [FILE_STATE.missing]: I18N_KEYS.WORK_TASK_MISSING,
+  [FILE_STATE.tooLarge]: I18N_KEYS.WORK_TASK_TOO_LARGE,
+  [FILE_STATE.unavailable]: I18N_KEYS.WORK_TASK_UNAVAILABLE,
+};

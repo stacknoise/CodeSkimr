@@ -4,7 +4,7 @@ import { runCommand } from "../../shared/api/commands";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { activeProject } from "../../shared/project/active";
 import type { ChangeAnswer } from "../change/types";
-import { CHANGES, COMMAND, NO_COMPARISON_CODE, type ChangesStatus } from "./consts";
+import { CHANGES, COMMAND, NO_COMPARISON_CODE, TAB, type ChangesStatus, type Tab } from "./consts";
 
 /** What the page knows about the changes of the open work: the status, the answer once it is
  * ready and the code of a failure. */
@@ -18,6 +18,12 @@ const LOADING: ChangesState = { status: CHANGES.loading, answer: null, code: nul
 
 const [openId, setOpenId] = createSignal<number | null>(null);
 const [state, setState] = createSignal<ChangesState>(LOADING);
+const [tab, setTab] = createSignal<Tab>(TAB.changes);
+
+/** The tab of the page that is shown. */
+export const pageTab = tab;
+/** Shows another tab of the page. */
+export const showPageTab = setTab;
 
 /** The id of the work whose page is open, `null` if none was chosen. */
 export const openWork = openId;
@@ -28,6 +34,7 @@ export const workChanges = state;
 export function chooseWork(work: number): void {
   setOpenId(work);
   setState(LOADING);
+  setTab(TAB.changes);
 }
 
 /** Reads the changes of the open work: its fork point against its newest state. While the work
@@ -58,4 +65,5 @@ export async function loadChanges(): Promise<void> {
 export function resetWorkPage(): void {
   setOpenId(null);
   setState(LOADING);
+  setTab(TAB.changes);
 }

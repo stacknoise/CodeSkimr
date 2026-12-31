@@ -9,6 +9,7 @@ import { SortedTable } from "../../shared/table/SortedTable";
 import { Button } from "../../shared/ui/Button";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { Pill } from "../../shared/ui/Pill";
+import { TabBar } from "../../shared/ui/TabBar";
 import { Figure } from "../change/Figure";
 import parts from "../change/Parts.module.css";
 import type { ChangeAnswer } from "../change/types";
@@ -20,10 +21,14 @@ import {
   SORT_KEY,
   PAGE_REFRESH_MS,
   PHASE_LOOK,
+  TAB,
+  TAB_ID_PREFIX,
 } from "./consts";
 import { changeRows, isCut, layerBreaks, type ChangeRow } from "./changes";
 import { activeProject } from "../../shared/project/active";
-import { loadChanges, openWork, resetWorkPage, workChanges } from "./page";
+import { loadChanges, openWork, pageTab, resetWorkPage, showPageTab, workChanges } from "./page";
+import { loadTask, resetTask } from "./task";
+import { TaskTab } from "./TaskTab";
 import { loadWorks, workList } from "./store";
 import styles from "./WorkScreen.module.css";
 
@@ -139,23 +144,28 @@ function ChangesTab() {
   );
 }
 
-/** Reads the works and the changes while the page is open and forgets the chosen work when the
+/** Reads the works and what the shown tab holds: its task or its changes. */
+function refreshShownTab(): void {
+  void loadWorks();
+  void (pageTab() === TAB.task ? loadTask() : loadChanges());
+}
+
+/** Keeps the shown tab fresh while the page is open and forgets the chosen work when the
  * project changes, since another project has other works. */
 function keepPageFresh(): void {
   onMount(() => {
-    void loadWorks();
-    void loadChanges();
-    const timer = setInterval(() => {
-      void loadWorks();
-      void loadChanges();
-    }, PAGE_REFRESH_MS);
+    refreshShownTab();
+    const timer = setInterval(refreshShownTab, PAGE_REFRESH_MS);
     onCleanup(() => clearInterval(timer));
   });
+  // The other tab is read when it is shown, so one round asks the server for one comparison only.
+  createEffect(on(pageTab, refreshShownTab, { defer: true }));
   createEffect(
     on(
       activeProject,
       () => {
         resetWorkPage();
+        resetTask();
         navigate(WORK_ROUTE.path);
       },
       { defer: true },
@@ -163,8 +173,29 @@ function keepPageFresh(): void {
   );
 }
 
-/** The page of one work (ADR 0315, mock 172): what the work changed against its fork point. The
- * tabs for the task, the review and the history follow with the packages that fill them. */
+/** The strip of tabs and the tab that is shown. */
+function Tabs() {
+  return (
+    <>
+      <TabBar
+        idPrefix={TAB_ID_PREFIX}
+        label={t(I18N_KEYS.WORK_PAGE_TAB_LABEL)}
+        current={pageTab()}
+        onSelect={showPageTab}
+        tabs={[
+          { id: TAB.task, label: t(I18N_KEYS.WORK_PAGE_TAB_TASK) },
+          { id: TAB.changes, label: t(I18N_KEYS.WORK_PAGE_TAB_CHANGES) },
+        ]}
+      />
+      <Show when={pageTab() === TAB.task} fallback={<ChangesTab />}>
+        <TaskTab />
+      </Show>
+    </>
+  );
+}
+
+/** The page of one work (ADR 0315, mock 172): the task of the work and what it changed against its
+ * fork point. The tabs for the review and the history follow with the packages that fill them. */
 export function WorkPage() {
   keepPageFresh();
   const row = () => workList()?.works.find((work) => work.id === openWork());
@@ -192,7 +223,7 @@ export function WorkPage() {
         when={openWork() !== null}
         fallback={<p class={styles.empty}>{t(I18N_KEYS.WORK_PAGE_NO_WORK)}</p>}
       >
-        <ChangesTab />
+        <Tabs />
       </Show>
     </>
   );
