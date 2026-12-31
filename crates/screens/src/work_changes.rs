@@ -74,22 +74,36 @@ impl Command for WorkChanges {
     /// otherwise the errors of the comparison.
     fn execute(&self, request: Request<'_, Self>) -> Result<ComparisonAnswer, CodedError> {
         access::require(request.principal, Permission::Read)?;
-        let project = ProjectId::new(request.input.project);
-        let id = WorkId::new(request.input.work);
-        let work = self.ports.store.work(project, id)?;
-        let scans = self.ports.store.work_scans(project, id)?;
-        let (history, fork) = in_order(work.fork_commit.as_ref(), scans)
-            .ok_or_else(|| CodedError::new(ErrorCode::SnapshotNotFound))?;
-        let newest = history.first().map(|entry| entry.snapshot.get());
-        let input = CompareInput::between(request.input.project, (Some(fork), newest), Vec::new());
-        let comparison =
-            self.ports
-                .comparer
-                .compare_among(&input.request(false)?, &history, &|| {
-                    self.ports.store.work_scans(project, id)
-                })?;
-        Ok(ComparisonAnswer::new(&comparison, None))
+        compare_work(
+            &self.ports,
+            ProjectId::new(request.input.project),
+            WorkId::new(request.input.work),
+        )
     }
+}
+
+/// The comparison of the fork state of a work with its newest state.
+///
+/// # Errors
+/// `WRK-201` if the project has no such work, `CMP-201` while the work has no fork state or no
+/// newer state yet, otherwise the errors of the comparison.
+pub fn compare_work(
+    ports: &WorkChangesPorts,
+    project: ProjectId,
+    id: WorkId,
+) -> Result<ComparisonAnswer, CodedError> {
+    let work = ports.store.work(project, id)?;
+    let scans = ports.store.work_scans(project, id)?;
+    let (history, fork) = in_order(work.fork_commit.as_ref(), scans)
+        .ok_or_else(|| CodedError::new(ErrorCode::SnapshotNotFound))?;
+    let newest = history.first().map(|entry| entry.snapshot.get());
+    let input = CompareInput::between(project.get(), (Some(fork), newest), Vec::new());
+    let comparison = ports
+        .comparer
+        .compare_among(&input.request(false)?, &history, &|| {
+            ports.store.work_scans(project, id)
+        })?;
+    Ok(ComparisonAnswer::new(&comparison, None))
 }
 
 #[cfg(test)]

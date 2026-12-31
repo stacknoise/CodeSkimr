@@ -194,6 +194,7 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 | `work.poll_seconds` | Sekunden zwischen zwei Abfragen der Gegenstelle nach neuen Ständen der verfolgten Branches, mindestens 15. | ganze Zahl | `60` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `work.scans_per_hour` | Wie viele Arbeitsstände je Projekt und Stunde gescannt werden. | ganze Zahl | `30` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `work.states_kept` | Wie viele Stände einer laufenden Arbeit behalten werden, mindestens 1. Ein weiterer ersetzt den ältesten. | ganze Zahl | `5` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `work.task_file_bytes` | Wie groß die Aufgabendatei `.codeskimr/task.md` eines Branches höchstens sein darf, in Byte; eine größere Datei wird nicht gelesen. | ganze Zahl | `16384` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 
 ## Leistungsziele
 

@@ -77,4 +77,5 @@ pub mod work_gate;
 pub mod work_poll;
 pub mod work_scan;
 pub mod work_source;
+pub mod work_task;
 mod workers;

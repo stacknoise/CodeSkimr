@@ -106,6 +106,7 @@ fn check_work(work: &Work) -> Result<(), ConfigError> {
         return fail(keys::WORK_FOLDER_ROOTS, Violation::MustBeFolderRoot);
     }
     positive64(keys::WORK_MAX_REF_LIST_BYTES, work.max_ref_list_bytes)?;
+    positive64(keys::WORK_TASK_FILE_BYTES, work.task_file_bytes)?;
     positive64(keys::WORK_FETCH_MAX_BYTES, work.fetch_max_bytes)
 }
 

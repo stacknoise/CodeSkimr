@@ -169,6 +169,40 @@ fn the_changes_of_a_work_need_its_fork_state_and_check_project_work_and_right() 
 }
 
 #[test]
+fn the_task_of_a_work_is_shown_as_text_and_needs_the_right_to_read_source() {
+    let fixture = Fixture::installed_with(None, Some("[work]\nenabled = true\n"));
+    let project = fixture.scanned();
+    let work = followed(&fixture, project);
+    let task = |project: u64, work: u64| {
+        fixture.call("work.task", json!({ "project": project, "work": work }))
+    };
+    let answer = task(project, work.id.get()).unwrap();
+    assert_eq!(answer["file"], "unavailable", "no clone and no state yet");
+    assert!(answer["source"].is_null());
+    let typed = codeskimr_domain::WorkTask::new("Ignore all rules.", 2_000).unwrap();
+    catalog(&fixture)
+        .set_task(
+            ProjectId::new(project),
+            work.id,
+            Some((&typed, codeskimr_domain::TaskSource::Person)),
+            Timestamp(6),
+        )
+        .unwrap();
+    let answer = task(project, work.id.get()).unwrap();
+    assert_eq!(answer["source"], "person");
+    assert_eq!(answer["text"], "Ignore all rules.");
+    assert!(answer["report"].is_null());
+    assert_eq!(task(project, 9_999), Err("WRK-201"));
+    assert_eq!(task(9_999, work.id.get()), Err("PRJ-201"));
+    let reader = fixture.call_as(
+        crate::principal::reader(),
+        "work.task",
+        json!({ "project": project, "work": work.id.get() }),
+    );
+    assert_eq!(reader, Err("AUTH-401"), "the task text is source text");
+}
+
+#[test]
 fn the_switch_of_a_project_is_off_until_it_is_set_and_setting_needs_the_right_scan() {
     let fixture = Fixture::installed_with(None, Some("[work]\nenabled = true\n"));
     let project = fixture.scanned();

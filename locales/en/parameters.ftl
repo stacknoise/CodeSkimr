@@ -96,6 +96,7 @@ parameter-work-machine-polls-parallel = How many polls run at the same time on t
 parameter-work-machine-scans-per-hour = How many work states are scanned per hour on this machine, over all projects.
 parameter-work-states-kept = How many states of one piece of work are kept, at least 1. A further one replaces the oldest.
 parameter-work-keep-days-after-merge = How many days the states of a piece of work are kept after it was merged or dropped, at least 1.
+parameter-work-task-file-bytes = How large the task file `.codeskimr/task.md` of a branch may be at most, in bytes; a larger file is not read.
 parameter-work-folder-roots = Folders under which a folder source may lie. Empty means no folder source.
 parameter-keys-max-files = Most files read per call of the constants search.
 parameter-keys-max-file-kb = Largest file, in kilobytes, that the constants search reads.

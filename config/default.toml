@@ -388,6 +388,8 @@ machine_scans_per_hour = 60
 states_kept = 5
 # Days the states of a work are kept after it was merged or dropped (ADR 0315).
 keep_days_after_merge = 30
+# Largest task file `.codeskimr/task.md` of a branch that is read, in bytes (ADR 0315).
+task_file_bytes = 16384
 # Folders under which a folder source may lie; empty means no folder source (ADR 0315).
 folder_roots = []
 

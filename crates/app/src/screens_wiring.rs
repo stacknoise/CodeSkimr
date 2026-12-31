@@ -205,7 +205,14 @@ fn register_work(
             ProjectRoots::new(locations),
         )),
     });
-    codeskimr_screens::work::register_work_changes(registry, &changes)
+    let task = Arc::new(codeskimr_screens::work_task::WorkTaskPorts {
+        changes: changes.clone(),
+        projects: store.clone(),
+        roots: Arc::new(ProjectRoots::new(locations)),
+        at_commit: Arc::new(codeskimr_source::CommitText),
+        task_file_bytes: config.work.task_file_bytes,
+    });
+    codeskimr_screens::work::register_work_reads(registry, &changes, &task)
 }
 
 /// The commands of the base of "change since": resolving it and scanning it (ADR 0263, ADR 0305).
@@ -217,6 +224,7 @@ fn expose_base(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<codeskimr_screens::work::WorkResume>()?;
     api.expose::<codeskimr_screens::work::WorkDrop>()?;
     api.expose::<codeskimr_screens::work_changes::WorkChanges>()?;
+    api.expose::<codeskimr_screens::work_task::WorkTask>()?;
     api.expose::<codeskimr_screens::work::WorkFollowGet>()?;
     api.expose::<codeskimr_screens::work::WorkFollowSet>()
 }

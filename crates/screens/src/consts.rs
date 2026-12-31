@@ -1088,6 +1088,21 @@ pub const WORK_CHANGES: &str = "work.changes";
 pub const WORK_CHANGES_TITLE: &str = i18n::COMMAND_WORK_CHANGES_TITLE;
 /// Description key of `work.changes`.
 pub const WORK_CHANGES_DESCRIPTION: &str = i18n::COMMAND_WORK_CHANGES_DESCRIPTION;
+/// The command `work.task`.
+pub const WORK_TASK: &str = "work.task";
+/// Title key of `work.task`.
+pub const WORK_TASK_TITLE: &str = i18n::COMMAND_WORK_TASK_TITLE;
+/// Description key of `work.task`.
+pub const WORK_TASK_DESCRIPTION: &str = i18n::COMMAND_WORK_TASK_DESCRIPTION;
+/// The task file of the work was read.
+pub const TASK_FILE_READ: &str = "read";
+/// The branch has no task file.
+pub const TASK_FILE_MISSING: &str = "missing";
+/// The task file is larger than `work.task_file_bytes` and was not read.
+pub const TASK_FILE_TOO_LARGE: &str = "too_large";
+/// The task file cannot be read: the work is no branch of a Git project, or its state or its
+/// clone is not there.
+pub const TASK_FILE_UNAVAILABLE: &str = "unavailable";
 /// The command `work.follow_get`.
 pub const WORK_FOLLOW_GET: &str = "work.follow_get";
 /// Title key of `work.follow_get`.

@@ -234,6 +234,8 @@ pub mod keys {
     pub const WORK_MACHINE_SCANS_PER_HOUR: &str = "work.machine_scans_per_hour";
     /// `work.states_kept`
     pub const WORK_STATES_KEPT: &str = "work.states_kept";
+    /// `work.task_file_bytes`
+    pub const WORK_TASK_FILE_BYTES: &str = "work.task_file_bytes";
     /// `work.keep_days_after_merge`
     pub const WORK_KEEP_DAYS_AFTER_MERGE: &str = "work.keep_days_after_merge";
     /// `explain.flow.max_nodes`

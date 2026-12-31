@@ -341,3 +341,4 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 | `work.poll_seconds` | Seconds between two polls of the remote for new tips of the followed branches, at least 15. | whole number | `60` | not in the project file; locked in the app: security relevant |
 | `work.scans_per_hour` | How many work states are scanned per project and hour. | whole number | `30` | not in the project file; locked in the app: security relevant |
 | `work.states_kept` | How many states of one piece of work are kept, at least 1. A further one replaces the oldest. | whole number | `5` | not in the project file; locked in the app: security relevant |
+| `work.task_file_bytes` | How large the task file `.codeskimr/task.md` of a branch may be at most, in bytes; a larger file is not read. | whole number | `16384` | not in the project file; locked in the app: security relevant |
