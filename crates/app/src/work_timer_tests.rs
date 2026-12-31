@@ -232,27 +232,52 @@ fn a_tip_that_fails_again_and_again_is_dropped_so_it_cannot_use_up_the_scans_of_
     Ok(())
 }
 
-#[test]
-fn a_stopped_source_takes_up_polling_again_when_a_command_asked_and_only_then() -> TestResult {
+/// Runs `check` with the fixture and a round over it.
+fn with_round(check: impl FnOnce(&Fixture, &Round<'_>, ProjectId) -> TestResult) -> TestResult {
     let fixture = fixture(true)?;
     let (pattern, gate) = (BranchPattern::new("claude/*")?, PollGate::new(1));
-    let round = round_of(&fixture, &pattern, &gate);
-    let project = ProjectId::new(1);
-    let (mut slot, now) = (idle_slot(&fixture), Instant::now());
-    let later = now + Duration::from_secs(3600);
-    slot.due = later;
-    fixture.store.request_resume(project)?;
-    round.resume_if_asked(&mut slot, project, now);
-    assert_eq!(
-        slot.due, later,
-        "a source that did not stop ignores the request"
-    );
-    slot.stopped = true;
-    round.resume_if_asked(&mut slot, project, now);
-    assert_eq!(slot.due, now, "a stopped source is due at once");
-    assert!(
-        !fixture.store.take_resume(project)?,
-        "the request is used up"
-    );
-    Ok(())
+    check(
+        &fixture,
+        &round_of(&fixture, &pattern, &gate),
+        ProjectId::new(1),
+    )
+}
+
+#[test]
+fn a_stopped_source_takes_up_polling_again_when_a_command_asked_and_only_then() -> TestResult {
+    with_round(|fixture, round, project| {
+        let (mut slot, now) = (idle_slot(fixture), Instant::now());
+        let later = now + Duration::from_secs(3600);
+        slot.due = later;
+        fixture.store.request_resume(project)?;
+        round.resume_if_asked(&mut slot, project, now);
+        assert_eq!(
+            slot.due, later,
+            "a source that did not stop ignores the request"
+        );
+        slot.stopped = true;
+        round.resume_if_asked(&mut slot, project, now);
+        assert_eq!(slot.due, now, "a stopped source is due at once");
+        assert!(
+            !fixture.store.take_resume(project)?,
+            "the request is used up"
+        );
+        Ok(())
+    })
+}
+
+#[test]
+fn a_new_source_forgets_the_stop_and_the_request_of_an_earlier_run() -> TestResult {
+    with_round(|fixture, round, project| {
+        fixture.store.set_stopped(project, true)?;
+        fixture.store.request_resume(project)?;
+        let slot = round.new_slot(project, Instant::now());
+        assert!(!slot.stopped);
+        assert!(!fixture.store.is_stopped(project)?, "the old stop is gone");
+        assert!(
+            !fixture.store.take_resume(project)?,
+            "the old request is gone"
+        );
+        Ok(())
+    })
 }

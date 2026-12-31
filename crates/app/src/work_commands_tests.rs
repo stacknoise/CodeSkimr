@@ -54,7 +54,7 @@ fn the_area_is_off_by_default() {
 
 #[test]
 fn resuming_asks_the_timer_only_while_it_has_stopped_and_only_for_a_known_project() {
-    let fixture = Fixture::new();
+    let fixture = Fixture::installed_with(None, Some("[work]\nenabled = true\n"));
     let project = fixture.scanned();
     let store = catalog(&fixture);
     let id = ProjectId::new(project);
@@ -78,4 +78,22 @@ fn a_reader_may_list_but_not_resume() {
     let reader = |id: &str| fixture.call_as(crate::principal::reader(), id, input.clone());
     assert!(reader("work.list").is_ok());
     assert_eq!(reader("work.resume"), Err("AUTH-401"));
+}
+
+#[test]
+fn with_the_area_off_a_mark_from_an_earlier_run_shows_nothing_and_asks_for_nothing() {
+    let fixture = Fixture::new();
+    let project = fixture.scanned();
+    let store = catalog(&fixture);
+    let id = ProjectId::new(project);
+    store.set_stopped(id, true).unwrap();
+    assert_eq!(list(&fixture, project).unwrap()["stopped"], json!(false));
+    assert_eq!(
+        resume(&fixture, project).unwrap()["requested"],
+        json!(false)
+    );
+    assert!(
+        !store.take_resume(id).unwrap(),
+        "no request was left behind"
+    );
 }

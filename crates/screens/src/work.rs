@@ -58,7 +58,8 @@ pub struct WorkRow {
 pub struct WorkListAnswer {
     /// Whether the area is on; if not, nothing is asked and the list stays as it was.
     pub enabled: bool,
-    /// Whether asking was paused after a refused login; `work.resume` takes it up again.
+    /// Whether asking was paused after a refused login; `work.resume` takes it up again. Always
+    /// false while the area is off.
     pub stopped: bool,
     /// The works, the newest change first.
     pub works: Vec<WorkRow>,
@@ -111,7 +112,7 @@ impl Command for WorkList {
         let works = self.ports.store.works(project)?;
         Ok(WorkListAnswer {
             enabled: self.ports.enabled,
-            stopped: self.ports.signals.is_stopped(project)?,
+            stopped: self.ports.enabled && self.ports.signals.is_stopped(project)?,
             works: works.iter().map(row_of).collect(),
         })
     }
@@ -143,7 +144,8 @@ impl Command for WorkResume {
         let project = ProjectId::new(request.input.project);
         // An unknown project is refused here, before anything is written for it.
         self.ports.store.works(project)?;
-        let requested = self.ports.signals.is_stopped(project)?;
+        // With the area off there is no timer that could take the request up.
+        let requested = self.ports.enabled && self.ports.signals.is_stopped(project)?;
         if requested {
             self.ports.signals.request_resume(project)?;
         }

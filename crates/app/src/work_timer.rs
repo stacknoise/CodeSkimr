@@ -132,13 +132,10 @@ impl Round<'_> {
             if !self.world.has_clone(source) {
                 continue;
             }
-            let slot = slots.0.entry(*project).or_insert_with(|| Slot {
-                source: WorkSource::new(self.config),
-                due: now,
-                waiting: Vec::new(),
-                tries: HashMap::new(),
-                stopped: false,
-            });
+            let slot = slots
+                .0
+                .entry(*project)
+                .or_insert_with(|| self.new_slot(*project, now));
             self.resume_if_asked(slot, *project, now);
             if now >= slot.due {
                 self.poll_one(slot, (*project, source), (now, cancel));
@@ -172,6 +169,24 @@ impl Round<'_> {
         );
         slot.waiting = read.waiting;
         slot.give_up_on(&read.broken);
+    }
+
+    /// A source that has not polled yet. What the signals still say about the project is from an
+    /// earlier run of the program (a stop, a request to resume), so it is cleared: this source
+    /// starts polling, and the next stop is reported anew.
+    fn new_slot(&self, project: ProjectId, now: Instant) -> Slot {
+        let cleared = self.signals.set_stopped(project, false).is_ok();
+        let forgotten = self.signals.take_resume(project).is_ok();
+        if !(cleared && forgotten) {
+            tracing::warn!(thread = WORK_TIMER_THREAD_NAME, signals_cleared = false);
+        }
+        Slot {
+            source: WorkSource::new(self.config),
+            due: now,
+            waiting: Vec::new(),
+            tries: HashMap::new(),
+            stopped: false,
+        }
     }
 
     /// Takes up a stopped source again when a command asked for it.
