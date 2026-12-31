@@ -103,6 +103,8 @@ describe("the tab Task of the page of a work", () => {
     expect(screen.getByText("shop.ui.Banner")).toBeTruthy();
     expect(screen.getByText("Expected, but not changed")).toBeTruthy();
     expect(callsOf("work.task")[0]).toEqual({ project: 1, work: 7 });
+    expect(callsOf("work.task")).toHaveLength(1);
+    expect(callsOf("work.changes")).toHaveLength(1);
   });
 
   it("shows a hostile text as plain text and marks it as not trusted", async () => {

@@ -144,20 +144,22 @@ function ChangesTab() {
   );
 }
 
-/** Reads the works and the changes while the page is open and forgets the chosen work when the
+/** Reads the works and what the shown tab holds: its task or its changes. */
+function refreshShownTab(): void {
+  void loadWorks();
+  void (pageTab() === TAB.task ? loadTask() : loadChanges());
+}
+
+/** Keeps the shown tab fresh while the page is open and forgets the chosen work when the
  * project changes, since another project has other works. */
 function keepPageFresh(): void {
   onMount(() => {
-    void loadWorks();
-    void loadChanges();
-    void loadTask();
-    const timer = setInterval(() => {
-      void loadWorks();
-      void loadChanges();
-      void loadTask();
-    }, PAGE_REFRESH_MS);
+    refreshShownTab();
+    const timer = setInterval(refreshShownTab, PAGE_REFRESH_MS);
     onCleanup(() => clearInterval(timer));
   });
+  // The other tab is read when it is shown, so one round asks the server for one comparison only.
+  createEffect(on(pageTab, refreshShownTab, { defer: true }));
   createEffect(
     on(
       activeProject,
