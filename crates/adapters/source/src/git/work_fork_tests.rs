@@ -5,6 +5,9 @@ use std::process::Command;
 
 use super::fork_point;
 
+const WORK_REF: &str = "refs/codeskimr/work/1/agent/a";
+const PROJECT_REF: &str = "refs/remotes/origin/main";
+
 fn git(dir: &Path, args: &[&str]) -> String {
     let output = Command::new("git")
         .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
@@ -16,88 +19,55 @@ fn git(dir: &Path, args: &[&str]) -> String {
     String::from_utf8(output.stdout).unwrap().trim().to_owned()
 }
 
-/// A repository whose `main` has moved on after the work forked from it.
-fn repository() -> (tempfile::TempDir, String, String) {
+/// An empty commit on the current branch, which `reference` then points to; returns its hash.
+fn commit(dir: &Path, message: &str, reference: Option<&str>) -> String {
+    git(dir, &["commit", "-q", "--allow-empty", "-m", message]);
+    if let Some(name) = reference {
+        git(dir, &["update-ref", name, "HEAD"]);
+    }
+    git(dir, &["rev-parse", "HEAD"])
+}
+
+fn found(dir: &Path, work: &str, project: &str) -> Option<String> {
+    fork_point(dir, work, project).map(|hash| hash.as_str().to_owned())
+}
+
+fn init() -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     git(dir.path(), &["init", "-q", "-b", "main"]);
-    git(dir.path(), &["commit", "-q", "--allow-empty", "-m", "one"]);
-    let fork = git(dir.path(), &["rev-parse", "HEAD"]);
+    dir
+}
+
+/// A repository whose `main` has moved on after the work forked from it; the fork commit.
+fn moved_on() -> (tempfile::TempDir, String) {
+    let dir = init();
+    let fork = commit(dir.path(), "one", None);
     git(dir.path(), &["checkout", "-q", "-b", "agent/a"]);
-    git(dir.path(), &["commit", "-q", "--allow-empty", "-m", "work"]);
-    git(
-        dir.path(),
-        &["update-ref", "refs/codeskimr/work/1/agent/a", "HEAD"],
-    );
+    commit(dir.path(), "work", Some(WORK_REF));
     git(dir.path(), &["checkout", "-q", "main"]);
-    git(dir.path(), &["commit", "-q", "--allow-empty", "-m", "two"]);
-    let moved = git(dir.path(), &["rev-parse", "HEAD"]);
-    git(
-        dir.path(),
-        &["update-ref", "refs/remotes/origin/main", "HEAD"],
-    );
-    (dir, fork, moved)
+    commit(dir.path(), "two", Some(PROJECT_REF));
+    (dir, fork)
 }
 
 #[test]
 fn the_fork_point_is_the_merge_base_even_when_the_project_branch_moved_on() {
-    let (dir, fork, moved) = repository();
-    let found = fork_point(
-        dir.path(),
-        "refs/codeskimr/work/1/agent/a",
-        "refs/remotes/origin/main",
-    );
-    assert_eq!(
-        found.map(|hash| hash.as_str().to_owned()),
-        Some(fork.clone())
-    );
-    assert_ne!(fork, moved);
+    let (dir, fork) = moved_on();
+    assert_eq!(found(dir.path(), WORK_REF, PROJECT_REF), Some(fork));
 }
 
 #[test]
 fn a_missing_reference_gives_no_fork_point() {
-    let (dir, _, _) = repository();
-    assert!(
-        fork_point(
-            dir.path(),
-            "refs/codeskimr/work/2/none",
-            "refs/remotes/origin/main"
-        )
-        .is_none()
-    );
-    assert!(
-        fork_point(
-            dir.path(),
-            "refs/codeskimr/work/1/agent/a",
-            "refs/remotes/origin/none"
-        )
-        .is_none()
-    );
+    let (dir, _) = moved_on();
+    assert!(found(dir.path(), "refs/codeskimr/work/2/none", PROJECT_REF).is_none());
+    assert!(found(dir.path(), WORK_REF, "refs/remotes/origin/none").is_none());
 }
 
 #[test]
 fn histories_that_do_not_meet_give_the_tip_of_the_project_branch() {
-    let dir = tempfile::tempdir().unwrap();
-    git(dir.path(), &["init", "-q", "-b", "main"]);
-    git(
-        dir.path(),
-        &["commit", "-q", "--allow-empty", "-m", "project"],
-    );
-    let project = git(dir.path(), &["rev-parse", "HEAD"]);
-    git(
-        dir.path(),
-        &["update-ref", "refs/remotes/origin/main", "HEAD"],
-    );
+    let dir = init();
+    let project = commit(dir.path(), "project", Some(PROJECT_REF));
     // A second root commit: what a shallow clone shows when the fork lies beyond its depth.
     git(dir.path(), &["checkout", "-q", "--orphan", "agent/a"]);
-    git(dir.path(), &["commit", "-q", "--allow-empty", "-m", "work"]);
-    git(
-        dir.path(),
-        &["update-ref", "refs/codeskimr/work/1/agent/a", "HEAD"],
-    );
-    let found = fork_point(
-        dir.path(),
-        "refs/codeskimr/work/1/agent/a",
-        "refs/remotes/origin/main",
-    );
-    assert_eq!(found.map(|hash| hash.as_str().to_owned()), Some(project));
+    commit(dir.path(), "work", Some(WORK_REF));
+    assert_eq!(found(dir.path(), WORK_REF, PROJECT_REF), Some(project));
 }
