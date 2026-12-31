@@ -324,6 +324,9 @@ pub const WORK_KEY_RESUME: &str = "work:resume";
 pub const WORK_KEY_FOLLOW: &str = "work:follow";
 /// The key of the mark that the polling of a project has stopped, in `instruction_state`.
 pub const WORK_KEY_STOPPED: &str = "work:stopped";
+/// The start of the key of the commit of a work that the person has seen, in `instruction_state`;
+/// the id of the work follows (ADR 0315).
+pub const WORK_KEY_SEEN: &str = "work:seen:";
 /// The stored value of a signal that is set.
 pub const WORK_SIGNAL_ON: &str = "yes";
 /// The stored value of a signal that is not set.

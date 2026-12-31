@@ -7,7 +7,7 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::compare::{CompareInput, ComparisonAnswer, ScanComparer};
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{ScanEntry, WorkStore};
+use codeskimr_application::ports::{ScanEntry, WorkSignals, WorkStore};
 use codeskimr_application::registry::{Command, CommandDescriptor, Request};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{CommitHash, Permission, ProjectId, WorkId};
@@ -22,6 +22,8 @@ pub struct WorkChangesPorts {
     pub store: Arc<dyn WorkStore>,
     /// The comparison of two scans.
     pub comparer: Arc<ScanComparer>,
+    /// What the person has seen of a work (`work.seen`, `work.since`).
+    pub signals: Arc<dyn WorkSignals>,
 }
 
 /// The input of `work.changes`: the project and the work.
@@ -34,24 +36,33 @@ pub struct WorkChangesInput {
     pub work: u64,
 }
 
-/// The scans of a work in the order of the comparison and the id of its fork state: its newest
-/// states first, the fork state last, because it is the oldest state whatever the time it was
-/// scanned. `None` if the work has no fork commit, no state of it or no other state yet.
-fn in_order(fork: Option<&CommitHash>, scans: Vec<ScanEntry>) -> Option<(Vec<ScanEntry>, u64)> {
-    let fork = fork?;
-    let fork_state = scans
+/// The scans of a work in the order of the comparison and the id of the state of `base`: the
+/// newest state first, the base state last. The fork state (the state of `fork`) is the oldest
+/// state whatever the time it was scanned, so it comes after the other states, and it is never
+/// the newest state. `None` if there is no state of `base`, no newest state, or the newest state
+/// is the base state: then there is nothing to compare.
+fn in_order(
+    base: Option<&CommitHash>,
+    fork: Option<&CommitHash>,
+    scans: Vec<ScanEntry>,
+) -> Option<(Vec<ScanEntry>, u64)> {
+    let base = base?;
+    let base_state = scans
         .iter()
-        .find(|entry| entry.commit.as_ref() == Some(fork))?
+        .find(|entry| entry.commit.as_ref() == Some(base))?
         .clone();
-    let mut history: Vec<ScanEntry> = scans
-        .into_iter()
-        .filter(|entry| entry.snapshot != fork_state.snapshot)
-        .collect();
-    if history.is_empty() {
+    let is_fork = |entry: &ScanEntry| fork.is_some() && entry.commit.as_ref() == fork;
+    let newest = scans.iter().find(|entry| !is_fork(entry))?;
+    if newest.snapshot == base_state.snapshot {
         return None;
     }
-    let snapshot = fork_state.snapshot.get();
-    history.push(fork_state);
+    let (forks, mut history): (Vec<ScanEntry>, Vec<ScanEntry>) = scans
+        .into_iter()
+        .filter(|entry| entry.snapshot != base_state.snapshot)
+        .partition(is_fork);
+    history.extend(forks);
+    let snapshot = base_state.snapshot.get();
+    history.push(base_state);
     Some((history, snapshot))
 }
 
@@ -93,11 +104,36 @@ pub fn compare_work(
     id: WorkId,
 ) -> Result<ComparisonAnswer, CodedError> {
     let work = ports.store.work(project, id)?;
+    let fork = work.fork_commit.as_ref();
+    compare_from(ports, (project, id), (fork, fork))
+}
+
+/// The commit of the newest state of a work that is not its fork state, `None` while there is
+/// none.
+#[must_use]
+pub fn newest_commit(scans: &[ScanEntry], fork: Option<&CommitHash>) -> Option<CommitHash> {
+    scans
+        .iter()
+        .filter(|entry| entry.commit.as_ref() != fork)
+        .find_map(|entry| entry.commit.clone())
+}
+
+/// The comparison of the state of `base` (a commit of a state of the work) with the newest state
+/// that is not the fork state; `commits` are `base` and the fork commit of the work.
+///
+/// # Errors
+/// `CMP-201` while there is no state of `base`, no newer state or no fork state, otherwise the
+/// errors of the comparison.
+pub fn compare_from(
+    ports: &WorkChangesPorts,
+    (project, id): (ProjectId, WorkId),
+    (base, fork): (Option<&CommitHash>, Option<&CommitHash>),
+) -> Result<ComparisonAnswer, CodedError> {
     let scans = ports.store.work_scans(project, id)?;
-    let (history, fork) = in_order(work.fork_commit.as_ref(), scans)
-        .ok_or_else(|| CodedError::new(ErrorCode::SnapshotNotFound))?;
+    let (history, base_state) =
+        in_order(base, fork, scans).ok_or_else(|| CodedError::new(ErrorCode::SnapshotNotFound))?;
     let newest = history.first().map(|entry| entry.snapshot.get());
-    let input = CompareInput::between(project.get(), (Some(fork), newest), Vec::new());
+    let input = CompareInput::between(project.get(), (Some(base_state), newest), Vec::new());
     let comparison = ports
         .comparer
         .compare_among(&input.request(false)?, &history, &|| {
@@ -145,7 +181,7 @@ mod tests {
             state(40, "bbb222"),
             state(30, "ccc333"),
         ];
-        let (history, found) = in_order(Some(&fork), scans).unwrap();
+        let (history, found) = in_order(Some(&fork), Some(&fork), scans).unwrap();
         assert_eq!(ids(&history), [40, 30, 50]);
         assert_eq!(found, 50);
     }
@@ -154,9 +190,28 @@ mod tests {
     fn without_a_fork_commit_a_fork_state_or_another_state_there_is_nothing_to_compare() {
         let fork = CommitHash::new("aaa111").unwrap();
         let only_fork = vec![state(10, "aaa111")];
-        assert!(in_order(Some(&fork), only_fork).is_none());
+        assert!(in_order(Some(&fork), Some(&fork), only_fork).is_none());
         let no_fork_state = vec![state(10, "bbb222")];
-        assert!(in_order(Some(&fork), no_fork_state.clone()).is_none());
-        assert!(in_order(None, no_fork_state).is_none());
+        assert!(in_order(Some(&fork), Some(&fork), no_fork_state.clone()).is_none());
+        assert!(in_order(None, Some(&fork), no_fork_state).is_none());
+    }
+
+    #[test]
+    fn a_state_seen_earlier_is_the_base_and_the_fork_state_is_never_the_newest() {
+        let fork = CommitHash::new("aaa111").unwrap();
+        let seen = CommitHash::new("bbb222").unwrap();
+        let scans = vec![
+            state(50, "aaa111"),
+            state(40, "ccc333"),
+            state(30, "bbb222"),
+        ];
+        let (history, found) = in_order(Some(&seen), Some(&fork), scans.clone()).unwrap();
+        assert_eq!(ids(&history), [40, 50, 30]);
+        assert_eq!(found, 30);
+        let newest = CommitHash::new("ccc333").unwrap();
+        assert!(
+            in_order(Some(&newest), Some(&fork), scans).is_none(),
+            "nothing is newer than the newest state"
+        );
     }
 }

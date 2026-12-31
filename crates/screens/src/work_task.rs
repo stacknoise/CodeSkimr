@@ -25,7 +25,7 @@ use crate::consts::{
     TASK_FILE_UNAVAILABLE, WORK_TASK, WORK_TASK_DESCRIPTION, WORK_TASK_OUT_DEBUG_FILE,
     WORK_TASK_OUT_DEBUG_NAME, WORK_TASK_OUT_DEBUG_SOURCE, WORK_TASK_TITLE,
 };
-use crate::work_changes::{WorkChangesPorts, compare_work};
+use crate::work_changes::{WorkChangesPorts, compare_work, newest_commit};
 
 /// The ports of the command.
 pub struct WorkTaskPorts {
@@ -130,10 +130,7 @@ impl std::fmt::Debug for WorkTaskOut {
 /// The newest state of the work that is not its fork state: the tip the task file is read at.
 fn tip_of(ports: &WorkTaskPorts, work: &Work) -> Result<Option<CommitHash>, CodedError> {
     let scans = ports.store().work_scans(work.project, work.id)?;
-    Ok(scans
-        .into_iter()
-        .filter(|entry| entry.commit != work.fork_commit)
-        .find_map(|entry| entry.commit))
+    Ok(newest_commit(&scans, work.fork_commit.as_ref()))
 }
 
 /// The clone of the project of a branch work and the commit of its newest state; `None` where the

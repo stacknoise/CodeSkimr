@@ -319,7 +319,8 @@ where
     registry.register(command).map_err(CodedError::caused_by)
 }
 
-/// Registers `work.changes` and `work.task`, the two commands that read what a work did.
+/// Registers `work.changes`, `work.task`, `work.since` and `work.seen`, the commands that read what
+/// a work did and what the person has seen of it.
 ///
 /// # Errors
 /// A coded error if the registry refuses a command.
@@ -328,6 +329,18 @@ pub fn register_work_reads(
     changes: &Arc<crate::work_changes::WorkChangesPorts>,
     task: &Arc<crate::work_task::WorkTaskPorts>,
 ) -> Result<(), CodedError> {
+    add(
+        registry,
+        crate::work_since::WorkMarkSeen {
+            ports: Arc::clone(changes),
+        },
+    )?;
+    add(
+        registry,
+        crate::work_since::WorkSince {
+            ports: Arc::clone(changes),
+        },
+    )?;
     add(
         registry,
         crate::work_changes::WorkChanges {

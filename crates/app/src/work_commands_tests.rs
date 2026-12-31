@@ -204,6 +204,30 @@ fn the_task_of_a_work_is_shown_as_text_and_needs_the_right_to_read_source() {
 }
 
 #[test]
+fn marking_a_work_as_seen_needs_a_state_and_the_right_scan_and_since_says_what_is_missing() {
+    let fixture = Fixture::installed_with(None, Some("[work]\nenabled = true\n"));
+    let project = fixture.scanned();
+    let work = followed(&fixture, project).id.get();
+    let input = json!({ "project": project, "work": work });
+    let since = || fixture.call("work.since", input.clone()).unwrap();
+    assert_eq!(since()["status"], "not_marked");
+    let marked = fixture.call("work.seen", input.clone()).unwrap();
+    assert_eq!(marked["marked"], false, "the work has no state yet");
+    assert_eq!(since()["status"], "not_marked");
+    assert_eq!(
+        fixture.call("work.seen", json!({ "project": project, "work": 9_999 })),
+        Err("WRK-201")
+    );
+    let reader = crate::principal::reader;
+    assert_eq!(
+        fixture.call_as(reader(), "work.seen", input.clone()),
+        Err("AUTH-401"),
+        "marking changes the catalog"
+    );
+    assert!(fixture.call_as(reader(), "work.since", input).is_ok());
+}
+
+#[test]
 fn the_switch_of_a_project_is_off_until_it_is_set_and_setting_needs_the_right_scan() {
     let fixture = Fixture::installed_with(None, Some("[work]\nenabled = true\n"));
     let project = fixture.scanned();
