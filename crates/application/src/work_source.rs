@@ -13,13 +13,36 @@ use crate::error::CodedError;
 use crate::ports::{FetchLimits, FetchTarget, ListLimits, RemoteTip, WorkRemote, WorkStore};
 use crate::work_poll::{PollPlan, may_poll};
 
+/// A branch tip that a poll fetched into the refs of its work.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FetchedTip {
+    /// The work of the branch.
+    pub work: WorkId,
+    /// The name of the branch.
+    pub name: WorkName,
+    /// The commit the tip pointed to, in hex.
+    pub commit: String,
+}
+
+impl FetchedTip {
+    fn of(work: WorkId, tip: &RemoteTip) -> Self {
+        Self {
+            work,
+            name: tip.name.clone(),
+            commit: tip.commit.clone(),
+        }
+    }
+}
+
 /// What one poll did.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PollReport {
     /// How many branches are followed after the poll.
     pub followed: u32,
     /// How many tips were fetched because they moved or were new.
     pub fetched: u32,
+    /// The tips that were fetched, so that the caller can read their state at once.
+    pub tips: Vec<FetchedTip>,
     /// How many branches failed alone (over the limits, gone from the remote); the others went on.
     pub skipped: u32,
     /// Whether the poll was cut short by a cancel.
@@ -106,6 +129,35 @@ impl WorkSource {
         (config, pattern): (&WorkConfig, &BranchPattern),
         (project, now, cancel): (ProjectId, Timestamp, &CancelToken),
     ) -> Result<PollReport, CodedError> {
+        let tips = Self::tips_to_follow(ports, (config, pattern), (project, cancel))?;
+        let mut report = PollReport::default();
+        for tip in tips.iter().take(config.max_branches as usize) {
+            if cancel.is_cancelled() {
+                report.cancelled = true;
+                break;
+            }
+            report.followed = report.followed.saturating_add(1);
+            match self.follow(ports, (project, now, cancel), config, tip) {
+                Ok(Some(work)) => {
+                    report.fetched = report.fetched.saturating_add(1);
+                    report.tips.push(FetchedTip::of(work, tip));
+                }
+                Ok(None) => {}
+                Err(failure) if fails_alone(failure.code()) => {
+                    report.skipped = report.skipped.saturating_add(1);
+                }
+                Err(failure) => return Err(failure),
+            }
+        }
+        Ok(report)
+    }
+
+    /// The tips of branches to follow: not of ended works, already followed ones first.
+    fn tips_to_follow(
+        ports: PollPorts<'_>,
+        (config, pattern): (&WorkConfig, &BranchPattern),
+        (project, cancel): (ProjectId, &CancelToken),
+    ) -> Result<Vec<RemoteTip>, CodedError> {
         let mut tips = ports
             .remote
             .list_tips(project, pattern, list_limits(config), cancel)?;
@@ -118,40 +170,24 @@ impl WorkSource {
         let followed: HashSet<&WorkName> = known.iter().map(|work| &work.name).collect();
         tips.retain(|tip| !ended.contains(&tip.name));
         tips.sort_by_key(|tip| (!followed.contains(&tip.name), tip.name.clone()));
-        let mut report = PollReport::default();
-        for tip in tips.iter().take(config.max_branches as usize) {
-            if cancel.is_cancelled() {
-                report.cancelled = true;
-                break;
-            }
-            report.followed = report.followed.saturating_add(1);
-            match self.follow(ports, (project, now, cancel), config, tip) {
-                Ok(true) => report.fetched = report.fetched.saturating_add(1),
-                Ok(false) => {}
-                Err(failure) if fails_alone(failure.code()) => {
-                    report.skipped = report.skipped.saturating_add(1);
-                }
-                Err(failure) => return Err(failure),
-            }
-        }
-        Ok(report)
+        Ok(tips)
     }
 
-    /// Follows the branch and fetches its tip if it moved; whether it was fetched.
+    /// Follows the branch and fetches its tip if it moved; the work if it was fetched.
     fn follow(
         &mut self,
         ports: PollPorts<'_>,
         (project, now, cancel): (ProjectId, Timestamp, &CancelToken),
         config: &WorkConfig,
         tip: &RemoteTip,
-    ) -> Result<bool, CodedError> {
+    ) -> Result<Option<WorkId>, CodedError> {
         let work = ports
             .store
             .follow_work(project, WorkKind::Branch, &tip.name, now)?;
         let unchanged = self.seen.get(&work.id) == Some(&tip.commit);
         let refused = self.refused.get(&work.id) == Some(&tip.commit);
         if work.phase.is_ended() || unchanged || refused {
-            return Ok(false);
+            return Ok(None);
         }
         let target = FetchTarget {
             work: work.id,
@@ -168,7 +204,7 @@ impl WorkSource {
         }
         self.refused.remove(&work.id);
         self.seen.insert(work.id, tip.commit.clone());
-        Ok(true)
+        Ok(Some(work.id))
     }
 }
 

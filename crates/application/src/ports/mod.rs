@@ -64,6 +64,7 @@ mod usages;
 mod version;
 mod work;
 mod work_remote;
+mod work_scanner;
 
 pub use agent_explanations::{
     AgentExplanation, AgentExplanationSettings, AgentExplanationStore, AgentExplanationToKeep,
@@ -194,3 +195,4 @@ pub use usages::{
 pub use version::ToolVersion;
 pub use work::WorkStore;
 pub use work_remote::{FetchLimits, FetchTarget, ListLimits, RemoteTip, WorkRemote};
+pub use work_scanner::WorkScanner;

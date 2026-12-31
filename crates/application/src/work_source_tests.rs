@@ -4,16 +4,14 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{
-    BranchPattern, CommitHash, ProjectId, SnapshotId, TaskSource, Timestamp, Work, WorkId,
-    WorkKind, WorkName, WorkPhase, WorkTask,
-};
+use codeskimr_domain::{BranchPattern, ProjectId, Timestamp, WorkKind, WorkName, WorkPhase};
 
 use super::{PollPorts, WorkSource};
 use crate::cancel::CancelToken;
 use crate::config::{Config, Work as WorkConfig};
 use crate::error::CodedError;
 use crate::ports::{FetchLimits, FetchTarget, ListLimits, RemoteTip, WorkRemote, WorkStore};
+use crate::work_doubles::FakeStore;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -91,100 +89,6 @@ impl WorkRemote for FakeRemote {
             return Err(CodedError::new(ErrorCode::WorkFetchOverLimit));
         }
         Ok(())
-    }
-}
-
-#[derive(Default)]
-struct FakeStore {
-    works: Mutex<Vec<Work>>,
-    writes: AtomicUsize,
-}
-
-impl WorkStore for FakeStore {
-    fn follow_work(
-        &self,
-        project: ProjectId,
-        kind: WorkKind,
-        name: &WorkName,
-        now: Timestamp,
-    ) -> Result<Work, CodedError> {
-        self.writes.fetch_add(1, Ordering::SeqCst);
-        let mut works = self
-            .works
-            .lock()
-            .map_err(|_| CodedError::new(ErrorCode::WorkNotFound))?;
-        if let Some(found) = works.iter().find(|work| &work.name == name) {
-            return Ok(found.clone());
-        }
-        let id = WorkId::new(u64::try_from(works.len()).unwrap_or_default() + 1);
-        let work = Work {
-            id,
-            project,
-            kind,
-            name: name.clone(),
-            phase: WorkPhase::Work,
-            fork_commit: None,
-            task: None,
-            created: now,
-            updated: now,
-            ended: None,
-        };
-        works.push(work.clone());
-        Ok(work)
-    }
-
-    fn works(&self, _project: ProjectId) -> Result<Vec<Work>, CodedError> {
-        Ok(self
-            .works
-            .lock()
-            .map(|works| works.clone())
-            .unwrap_or_default())
-    }
-
-    fn work(&self, _project: ProjectId, _id: WorkId) -> Result<Work, CodedError> {
-        Err(CodedError::new(ErrorCode::WorkNotFound))
-    }
-
-    fn set_phase(
-        &self,
-        _: ProjectId,
-        _: WorkId,
-        _: WorkPhase,
-        _: Timestamp,
-    ) -> Result<(), CodedError> {
-        Ok(())
-    }
-
-    fn set_fork_commit(
-        &self,
-        _: ProjectId,
-        _: WorkId,
-        _: &CommitHash,
-        _: Timestamp,
-    ) -> Result<(), CodedError> {
-        Ok(())
-    }
-
-    fn set_task(
-        &self,
-        _: ProjectId,
-        _: WorkId,
-        _: Option<(&WorkTask, TaskSource)>,
-        _: Timestamp,
-    ) -> Result<(), CodedError> {
-        Ok(())
-    }
-
-    fn mark_work_state(&self, _: ProjectId, _: SnapshotId, _: WorkId) -> Result<(), CodedError> {
-        Ok(())
-    }
-
-    fn expire_work_states(&self, _: ProjectId, _: WorkId, _: u32) -> Result<u64, CodedError> {
-        Ok(u64::MIN)
-    }
-
-    fn expire_ended_work_states(&self, _: ProjectId, _: Timestamp) -> Result<u64, CodedError> {
-        Ok(u64::MIN)
     }
 }
 
