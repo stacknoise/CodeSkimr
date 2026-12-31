@@ -2,7 +2,7 @@
 //! made a state of the work and the states beyond the newest `work.states_kept` are hidden.
 
 use codeskimr_codes::{Coded, ErrorCode};
-use codeskimr_domain::ProjectId;
+use codeskimr_domain::{ProjectId, WorkId};
 
 use crate::cancel::CancelToken;
 use crate::error::CodedError;
@@ -89,6 +89,33 @@ impl StateReader<'_> {
             }
         }
         report
+    }
+
+    /// Makes the state of the fork commit of `work` once: the state a work is compared with. Done
+    /// if the work has no fork commit yet, or already has its state.
+    ///
+    /// # Errors
+    /// `WRK-201` for an unknown work, `CMP-406` if the scans of the hour are used up, otherwise
+    /// the failure of the scan or of the marking (a snapshot that another work already owns, if two
+    /// works fork from the same commit).
+    pub fn read_fork_state(
+        &self,
+        project: ProjectId,
+        work: WorkId,
+        cancel: &CancelToken,
+    ) -> Result<(), CodedError> {
+        let Some(fork) = self.store.work(project, work)?.fork_commit else {
+            return Ok(());
+        };
+        let scans = self.store.work_scans(project, work)?;
+        if scans
+            .iter()
+            .any(|entry| entry.commit.as_ref() == Some(&fork))
+        {
+            return Ok(());
+        }
+        let snapshot = self.scanner.scan_commit(project, fork.as_str(), cancel)?;
+        self.store.mark_work_state(project, snapshot, work)
     }
 
     /// Scans and marks the tip; whether the hiding of the oldest states worked.

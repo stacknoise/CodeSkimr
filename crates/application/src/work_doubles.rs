@@ -6,12 +6,12 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    CommitHash, ProjectId, SnapshotId, TaskSource, Timestamp, Work, WorkId, WorkKind, WorkName,
-    WorkPhase, WorkTask,
+    CommitHash, ProjectId, ScanMode, ScanRefs, SnapshotId, TaskSource, Timestamp, Work, WorkId,
+    WorkKind, WorkName, WorkPhase, WorkTask,
 };
 
 use crate::error::CodedError;
-use crate::ports::WorkStore;
+use crate::ports::{ScanEntry, WorkStore};
 
 #[derive(Default)]
 pub(crate) struct FakeStore {
@@ -19,6 +19,29 @@ pub(crate) struct FakeStore {
     pub(crate) writes: AtomicUsize,
     pub(crate) marked: Mutex<Vec<(SnapshotId, WorkId)>>,
     pub(crate) expired: AtomicUsize,
+    pub(crate) states: Mutex<Vec<ScanEntry>>,
+}
+
+/// A scan of the state of a work at `commit` (tests only).
+pub(crate) fn state_at(snapshot: u64, commit: &str) -> Result<ScanEntry, CodedError> {
+    Ok(ScanEntry {
+        scan: snapshot,
+        snapshot: SnapshotId::new(snapshot),
+        created: Timestamp(1),
+        commit: Some(CommitHash::new(commit).map_err(CodedError::caused_by)?),
+        refs: ScanRefs::default(),
+        release: None,
+        base_scan: true,
+        mode: ScanMode::Full,
+        files: 0,
+        symbols: 0,
+        duration_ms: None,
+        files_changed: None,
+        program_version: None,
+        origin: None,
+        steps: Vec::new(),
+        wrote: true,
+    })
 }
 
 impl WorkStore for FakeStore {
@@ -62,8 +85,13 @@ impl WorkStore for FakeStore {
             .unwrap_or_default())
     }
 
-    fn work(&self, _project: ProjectId, _id: WorkId) -> Result<Work, CodedError> {
-        Err(CodedError::new(ErrorCode::WorkNotFound))
+    fn work(&self, _project: ProjectId, id: WorkId) -> Result<Work, CodedError> {
+        let works = self.works.lock().map(|works| works.clone());
+        works
+            .unwrap_or_default()
+            .into_iter()
+            .find(|work| work.id == id)
+            .ok_or_else(|| CodedError::new(ErrorCode::WorkNotFound))
     }
 
     fn set_phase(
@@ -89,10 +117,17 @@ impl WorkStore for FakeStore {
     fn set_fork_commit(
         &self,
         _: ProjectId,
-        _: WorkId,
-        _: &CommitHash,
+        id: WorkId,
+        commit: &CommitHash,
         _: Timestamp,
     ) -> Result<(), CodedError> {
+        let mut works = self
+            .works
+            .lock()
+            .map_err(|_| CodedError::new(ErrorCode::WorkNotFound))?;
+        if let Some(work) = works.iter_mut().find(|work| work.id == id) {
+            work.fork_commit = Some(commit.clone());
+        }
         Ok(())
     }
 
@@ -116,6 +151,14 @@ impl WorkStore for FakeStore {
             marked.push((snapshot, work));
         }
         Ok(())
+    }
+
+    fn work_scans(&self, _: ProjectId, _: WorkId) -> Result<Vec<ScanEntry>, CodedError> {
+        Ok(self
+            .states
+            .lock()
+            .map(|states| states.clone())
+            .unwrap_or_default())
     }
 
     fn expire_work_states(&self, _: ProjectId, _: WorkId, _: u32) -> Result<u64, CodedError> {

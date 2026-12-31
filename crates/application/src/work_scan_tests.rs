@@ -4,13 +4,14 @@ use std::sync::Mutex;
 use std::sync::atomic::Ordering;
 
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{ProjectId, SnapshotId, WorkId, WorkName};
+use codeskimr_domain::{CommitHash, ProjectId, SnapshotId, Timestamp, WorkId, WorkKind, WorkName};
 
 use super::{ScanReport, StateReader, with_waiting};
 use crate::cancel::CancelToken;
 use crate::error::CodedError;
 use crate::ports::WorkScanner;
-use crate::work_doubles::FakeStore;
+use crate::ports::WorkStore as _;
+use crate::work_doubles::{FakeStore, state_at};
 use crate::work_source::FetchedTip;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -116,5 +117,60 @@ fn a_tip_without_a_state_waits_for_the_next_poll_and_a_newer_tip_of_its_work_rep
     assert_eq!(stopped.waiting, [tip(1, "a")?, tip(2, "b")?]);
     let all = with_waiting(&[tip(1, "c")?], stopped.waiting);
     assert_eq!(all, [tip(1, "c")?, tip(2, "b")?]);
+    Ok(())
+}
+
+/// A reader over `store` that scans with a scanner that refuses nothing.
+fn fork_state_read(store: &FakeStore, work: u64) -> Result<u64, Box<dyn std::error::Error>> {
+    let scanner = scanner(Vec::new());
+    let reader = StateReader {
+        scanner: &scanner,
+        store,
+        keep: 5,
+    };
+    reader.read_fork_state(PROJECT, WorkId::new(work), &CancelToken::new())?;
+    Ok(*scanner.next.lock().map_err(|_| "poisoned")? - 100)
+}
+
+fn store_with_fork(commit: Option<&str>) -> Result<FakeStore, Box<dyn std::error::Error>> {
+    let store = FakeStore::default();
+    let work = store.follow_work(
+        PROJECT,
+        WorkKind::Branch,
+        &WorkName::new("claude/example")?,
+        Timestamp(1),
+    )?;
+    if let Some(commit) = commit {
+        store.set_fork_commit(PROJECT, work.id, &CommitHash::new(commit)?, Timestamp(2))?;
+    }
+    Ok(store)
+}
+
+#[test]
+fn the_fork_state_is_scanned_once_and_marked_as_a_state_of_the_work() -> TestResult {
+    let store = store_with_fork(Some("abc123"))?;
+    assert_eq!(fork_state_read(&store, 1)?, 1);
+    assert_eq!(
+        store.marked.lock().map_err(|_| "poisoned")?.as_slice(),
+        [(SnapshotId::new(101), WorkId::new(1))]
+    );
+    store
+        .states
+        .lock()
+        .map_err(|_| "poisoned")?
+        .push(state_at(101, "abc123")?);
+    assert_eq!(
+        fork_state_read(&store, 1)?,
+        0,
+        "a state that exists is not scanned again"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_work_without_a_fork_commit_has_no_fork_state() -> TestResult {
+    let store = store_with_fork(None)?;
+    assert_eq!(fork_state_read(&store, 1)?, 0);
+    assert!(store.marked.lock().map_err(|_| "poisoned")?.is_empty());
     Ok(())
 }

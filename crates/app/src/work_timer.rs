@@ -236,6 +236,21 @@ impl Round<'_> {
         }
     }
 
+    /// Reads the state of the fork commit of each work of the fetched tips that has none yet. A
+    /// work whose fork state cannot be read is tried again at its next tip.
+    fn read_fork_states(&self, tips: &[FetchedTip], project: ProjectId, cancel: &CancelToken) {
+        let reader = StateReader {
+            scanner: self.scanner,
+            store: self.store,
+            keep: self.config.states_kept,
+        };
+        for tip in tips {
+            if let Err(error) = reader.read_fork_state(project, tip.work, cancel) {
+                tracing::debug!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
+            }
+        }
+    }
+
     /// Cleans up after the works that ended: their states are hidden once `work.keep_days_after_merge`
     /// have passed, their refs leave the clone, and a tip of theirs that still waits is dropped.
     fn sweep_ended(
@@ -293,6 +308,7 @@ impl Round<'_> {
                 self.read_states(slot, (project, &fresh), cancel);
                 self.sweep_ended(slot, (project, &*remote), cancel);
                 self.set_fork_points(&fresh, (project, &*remote), cancel);
+                self.read_fork_states(&fresh, project, cancel);
             }
             Err(error) => {
                 tracing::warn!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);

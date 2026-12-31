@@ -222,6 +222,22 @@ where
     registry.register(command).map_err(CodedError::caused_by)
 }
 
+/// Registers `work.changes`.
+///
+/// # Errors
+/// A coded error if the registry refuses the command.
+pub fn register_work_changes(
+    registry: &mut codeskimr_application::registry::Registry,
+    ports: &Arc<crate::work_changes::WorkChangesPorts>,
+) -> Result<(), CodedError> {
+    add(
+        registry,
+        crate::work_changes::WorkChanges {
+            ports: Arc::clone(ports),
+        },
+    )
+}
+
 /// Registers the commands of the area.
 ///
 /// # Errors

@@ -1082,6 +1082,12 @@ pub const WORK_DROP: &str = "work.drop";
 pub const WORK_DROP_TITLE: &str = i18n::COMMAND_WORK_DROP_TITLE;
 /// Description key of `work.drop`.
 pub const WORK_DROP_DESCRIPTION: &str = i18n::COMMAND_WORK_DROP_DESCRIPTION;
+/// The command `work.changes`.
+pub const WORK_CHANGES: &str = "work.changes";
+/// Title key of `work.changes`.
+pub const WORK_CHANGES_TITLE: &str = i18n::COMMAND_WORK_CHANGES_TITLE;
+/// Description key of `work.changes`.
+pub const WORK_CHANGES_DESCRIPTION: &str = i18n::COMMAND_WORK_CHANGES_DESCRIPTION;
 /// Title key of `work.resume`.
 pub const WORK_RESUME_TITLE: &str = i18n::COMMAND_WORK_RESUME_TITLE;
 /// Description key of `work.resume`.

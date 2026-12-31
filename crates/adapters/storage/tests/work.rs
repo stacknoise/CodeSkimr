@@ -6,7 +6,8 @@ mod common;
 
 use codeskimr_application::ports::{SnapshotStore, WorkStore};
 use codeskimr_domain::{
-    ScanMode, SnapshotId, TaskSource, Timestamp, WorkId, WorkKind, WorkName, WorkPhase, WorkTask,
+    CommitHash, ScanMode, SnapshotId, TaskSource, Timestamp, WorkId, WorkKind, WorkName, WorkPhase,
+    WorkTask,
 };
 use codeskimr_storage::ProjectDb;
 use common::{PROJECT, TempDb, code_of, data, header, project};
@@ -270,4 +271,56 @@ fn a_project_with_work_and_states_can_still_be_deleted_from_its_file() {
     drop(conn);
     assert_eq!(count(&db, "SELECT COUNT(*) FROM agent_work"), 0);
     assert_eq!(count(&db, "SELECT COUNT(*) FROM snapshots"), 0);
+}
+
+fn persist_at(store: &ProjectDb, id: u64, commit: &str) {
+    let mut snapshot = header(id, ScanMode::Full);
+    snapshot.commit = Some(CommitHash::new(commit).unwrap());
+    store.persist(data(snapshot)).unwrap();
+}
+
+#[test]
+fn the_fork_state_stays_when_the_newest_states_are_counted() {
+    let db = TempDb::new();
+    let store = store_with(&db, &[]);
+    for (id, commit) in [(10, "aaa111"), (20, "bbb222"), (30, "ccc333")] {
+        persist_at(&store, id, commit);
+    }
+    let id = follow(&store, "claude/example-twelve");
+    store
+        .set_fork_commit(PROJECT, id, &CommitHash::new("aaa111").unwrap(), NOW)
+        .unwrap();
+    for state in [10, 20, 30] {
+        store
+            .mark_work_state(PROJECT, SnapshotId::new(state), id)
+            .unwrap();
+    }
+    assert_eq!(store.expire_work_states(PROJECT, id, 1).unwrap(), 1);
+    let listed: Vec<u64> = store
+        .work_scans(PROJECT, id)
+        .unwrap()
+        .iter()
+        .map(|entry| entry.snapshot.get())
+        .collect();
+    assert_eq!(listed, [30, 10], "the newest state and the fork state");
+}
+
+#[test]
+fn the_scans_of_a_work_are_not_part_of_the_history_of_the_project() {
+    let db = TempDb::new();
+    let store = store_with(&db, &[]);
+    persist_at(&store, 10, "aaa111");
+    persist_at(&store, 20, "bbb222");
+    let id = follow(&store, "claude/example-thirteen");
+    let other = follow(&store, "claude/example-fourteen");
+    store
+        .mark_work_state(PROJECT, SnapshotId::new(10), id)
+        .unwrap();
+    store
+        .mark_work_state(PROJECT, SnapshotId::new(20), other)
+        .unwrap();
+    assert_eq!(store.work_scans(PROJECT, id).unwrap().len(), 1);
+    assert_eq!(store.work_scans(PROJECT, other).unwrap().len(), 1);
+    let unknown = store.work_scans(PROJECT, WorkId::new(99)).unwrap_err();
+    assert_eq!(code_of(&unknown), "WRK-201");
 }

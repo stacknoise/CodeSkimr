@@ -493,6 +493,7 @@ impl WorkStore for SqliteStore {
         fn set_fork_commit(&self, project: ProjectId, id: WorkId, commit: &CommitHash, now: Timestamp) -> Result<(), CodedError>;
         fn set_task(&self, project: ProjectId, id: WorkId, task: Option<(&WorkTask, TaskSource)>, now: Timestamp) -> Result<(), CodedError>;
         fn mark_work_state(&self, project: ProjectId, snapshot: SnapshotId, work: WorkId) -> Result<(), CodedError>;
+        fn work_scans(&self, project: ProjectId, work: WorkId) -> Result<Vec<ScanEntry>, CodedError>;
         fn expire_work_states(&self, project: ProjectId, work: WorkId, keep: u32) -> Result<u64, CodedError>;
         fn expire_ended_work_states(&self, project: ProjectId, ended_before: Timestamp) -> Result<u64, CodedError>;
     }

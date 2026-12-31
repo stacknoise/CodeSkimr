@@ -137,7 +137,8 @@ impl ScanComparer {
         let after = combine::combine_metrics(lists);
         let changes = compare_metrics(&before, &after, &self.rules.limits);
         let snapshots = targets.iter().map(|entry| entry.snapshot);
-        self.still_retained(request.project, snapshots.chain([base.snapshot]))?;
+        let history = self.ports.index.scan_history(request.project)?;
+        Self::still_retained(&history, snapshots.chain([base.snapshot]))?;
         let side = |direction| {
             self.side(
                 &changes,

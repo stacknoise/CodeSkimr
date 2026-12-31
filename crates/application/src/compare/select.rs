@@ -51,6 +51,7 @@ fn first_of_history(history: &[ScanEntry], from: usize) -> usize {
 pub(super) fn choose(
     history: &[ScanEntry],
     (base, target): (Option<SnapshotId>, Option<SnapshotId>),
+    rank: Order,
 ) -> Result<(ScanEntry, ScanEntry), CodedError> {
     let target_at = target.map_or(Ok(first_of_history(history, 0)), |id| {
         span(history, id).map(|it| it.0)
@@ -67,10 +68,24 @@ pub(super) fn choose(
     let (Some(older), Some(newer)) = (history.get(base_at), history.get(target_at)) else {
         return Err(CodedError::new(ErrorCode::SnapshotNotFound));
     };
-    if older.snapshot > newer.snapshot {
+    let wrong = match rank {
+        Order::BySnapshot => older.snapshot > newer.snapshot,
+        Order::ByPosition => base_at < target_at,
+    };
+    if wrong {
         return Err(CodedError::new(ErrorCode::ComparisonOrderInvalid));
     }
     Ok((older.clone(), newer.clone()))
+}
+
+/// What makes a scan older than another one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Order {
+    /// The id of the snapshot: the history of a project.
+    BySnapshot,
+    /// The place in the list, newest first: the states of a work (ADR 0315) are listed with their
+    /// fork state last, whatever the time it was scanned.
+    ByPosition,
 }
 
 /// The error of a comparison that finds no scan to read.
@@ -87,11 +102,12 @@ pub(super) fn no_scan() -> CodedError {
 pub(super) fn choose_many(
     history: &[ScanEntry],
     (base, target, more_targets): (Option<SnapshotId>, Option<SnapshotId>, &[SnapshotId]),
+    rank: Order,
 ) -> Result<(ScanEntry, Vec<ScanEntry>), CodedError> {
-    let (base, first) = choose(history, (base, target))?;
+    let (base, first) = choose(history, (base, target), rank)?;
     let mut targets = vec![first];
     for more in more_targets {
-        let (_, entry) = choose(history, (Some(base.snapshot), Some(*more)))?;
+        let (_, entry) = choose(history, (Some(base.snapshot), Some(*more)), rank)?;
         if targets.iter().all(|kept| kept.snapshot != entry.snapshot) {
             targets.push(entry);
         }
@@ -186,7 +202,18 @@ impl ScanComparer {
         request: &impl Wants,
     ) -> Result<(ScanEntry, Vec<ScanEntry>), CodedError> {
         let history = self.ports.index.scan_history(request.project())?;
-        let (base, targets) = choose_many(&history, request.wanted())?;
+        self.choose_in(request, &history, Order::BySnapshot)
+    }
+
+    /// As [`Self::choose_checked`], but from the scans of `history` (newest first) instead of the
+    /// history of the project: the comparison of the states of a work (ADR 0315) lists them.
+    pub(super) fn choose_in(
+        &self,
+        request: &impl Wants,
+        history: &[ScanEntry],
+        rank: Order,
+    ) -> Result<(ScanEntry, Vec<ScanEntry>), CodedError> {
+        let (base, targets) = choose_many(history, request.wanted(), rank)?;
         for entry in &targets {
             self.check_rules(base.snapshot, entry.snapshot)?;
         }

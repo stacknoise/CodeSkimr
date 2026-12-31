@@ -20,6 +20,7 @@ mod metrics_wire;
 pub mod report;
 pub mod risk;
 mod select;
+use select::Order;
 pub mod snapshots;
 mod unreached;
 mod wire;
@@ -222,17 +223,58 @@ impl ScanComparer {
     /// target, `CMP-301` if the scans used different naming rules (a full scan makes them
     /// comparable), or a failure of the `STO` group.
     pub fn compare(&self, request: &ComparisonRequest) -> Result<ScanComparison, CodedError> {
+        let history = self.ports.index.scan_history(request.project)?;
+        self.compare_in(request, &history, false)
+    }
+
+    /// As [`Self::compare`], but the scans to choose from are `history` (newest first) instead of
+    /// the history of the project: the states of one work are no part of it (ADR 0315).
+    ///
+    /// # Errors
+    /// As [`Self::compare`].
+    pub fn compare_among(
+        &self,
+        request: &ComparisonRequest,
+        history: &[ScanEntry],
+    ) -> Result<ScanComparison, CodedError> {
+        self.compare_in(request, history, true)
+    }
+
+    /// The base and the targets the request names, from `history` (see [`Self::compare_in`]).
+    fn choose_valid(
+        &self,
+        request: &ComparisonRequest,
+        history: &[ScanEntry],
+        among: bool,
+    ) -> Result<(ScanEntry, Vec<ScanEntry>), CodedError> {
         if request.only_in_between && request.more_targets.is_empty() {
             return Err(CodedError::new(ErrorCode::RequestInvalid));
         }
-        let (base, targets) = self.choose_checked(request)?;
-        let target = targets.first().cloned().ok_or_else(select::no_scan)?;
+        let rank = if among {
+            Order::ByPosition
+        } else {
+            Order::BySnapshot
+        };
+        let (base, targets) = self.choose_in(request, history, rank)?;
         if request
             .only_from
             .is_some_and(|from| !targets.iter().any(|entry| entry.snapshot == from))
         {
             return Err(CodedError::new(ErrorCode::RequestInvalid));
         }
+        Ok((base, targets))
+    }
+
+    /// The comparison of the scans of `history`; `among` tells that they are no history of the
+    /// project, so that the check that retention kept them reads no history of the project.
+    fn compare_in(
+        &self,
+        request: &ComparisonRequest,
+        history: &[ScanEntry],
+        among: bool,
+    ) -> Result<ScanComparison, CodedError> {
+        let (base, targets) = self.choose_valid(request, history, among)?;
+        let target = targets.first().cloned().ok_or_else(select::no_scan)?;
         let combined = self.combined_target(&targets)?;
         let comparison = compare_symbols(
             &self.ports.source.comparison_facts(base.snapshot)?,
@@ -245,7 +287,12 @@ impl ScanComparer {
         let layers = self.layer_changes(base.snapshot, target.snapshot)?;
         let critical = self.critical(request.project, &comparison)?;
         let snapshots = targets.iter().map(|entry| entry.snapshot);
-        self.still_retained(request.project, snapshots.chain([base.snapshot]))?;
+        self.check_retained(
+            request.project,
+            history,
+            among,
+            snapshots.chain([base.snapshot]),
+        )?;
         let in_between = in_between_origins(&combined, &comparison, &targets);
         let sources = self.risk_facts(
             request.project,
@@ -350,13 +397,26 @@ impl ScanComparer {
         Ok(critical::touched(&marks, comparison))
     }
 
-    /// `CMP-201` if retention removed one of the snapshots while they were read.
-    fn still_retained(
+    /// `CMP-201` if retention removed one of the snapshots while they were read: the history of the
+    /// project is read again; the scans of `history` that are no history of it (`among`) are not.
+    fn check_retained(
         &self,
         project: ProjectId,
+        history: &[ScanEntry],
+        among: bool,
         snapshots: impl Iterator<Item = SnapshotId>,
     ) -> Result<(), CodedError> {
-        let history = self.ports.index.scan_history(project)?;
+        if among {
+            return Self::still_retained(history, snapshots);
+        }
+        Self::still_retained(&self.ports.index.scan_history(project)?, snapshots)
+    }
+
+    /// `CMP-201` if retention removed one of the snapshots while they were read.
+    fn still_retained(
+        history: &[ScanEntry],
+        snapshots: impl Iterator<Item = SnapshotId>,
+    ) -> Result<(), CodedError> {
         let kept = |wanted: SnapshotId| history.iter().any(|entry| entry.snapshot == wanted);
         if snapshots.into_iter().all(kept) {
             Ok(())
