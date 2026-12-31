@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    BranchPattern, ProjectId, Timestamp, WorkId, WorkKind, WorkName, WorkPhase,
+    BranchPattern, CommitHash, ProjectId, Timestamp, WorkId, WorkKind, WorkName, WorkPhase,
 };
 
 use super::{PollPorts, WorkSource};
@@ -73,6 +73,16 @@ impl WorkRemote for FakeRemote {
                 })
             })
             .collect())
+    }
+
+    fn fork_point(
+        &self,
+        _project: ProjectId,
+        _work: WorkId,
+        _name: &WorkName,
+        _cancel: &CancelToken,
+    ) -> Result<Option<CommitHash>, CodedError> {
+        Ok(None)
     }
 
     fn forget_work(
