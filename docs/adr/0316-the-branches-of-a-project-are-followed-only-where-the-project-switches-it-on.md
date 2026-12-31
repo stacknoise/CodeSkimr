@@ -1,6 +1,6 @@
 # 0316 – The branches of a project are followed only where the project switches it on
 
-Status: proposed (the coordinator chose this on 2026-12-31 while the product owner was away; the product owner has to accept it). Label `blueprint-change`, `security-sensitive`. Adds to ADR 0315 (work in progress) and follows the pattern of ADR 0295 (switches per project).
+Status: accepted (the coordinator chose this on 2026-12-31 while the product owner was away; the product owner accepted it on 2026-12-31). Label `blueprint-change`, `security-sensitive`. Adds to ADR 0315 (work in progress) and follows the pattern of ADR 0295 (switches per project).
 
 ## Context
 
