@@ -21,8 +21,9 @@ use codeskimr_domain::{
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
-    TASK_FILE_MISSING, TASK_FILE_READ, TASK_FILE_TOO_LARGE, TASK_FILE_UNAVAILABLE, WORK_TASK,
-    WORK_TASK_DESCRIPTION, WORK_TASK_TITLE,
+    TASK_FILE_MISSING, TASK_FILE_READ, TASK_FILE_SKIPPED, TASK_FILE_TOO_LARGE,
+    TASK_FILE_UNAVAILABLE, WORK_TASK, WORK_TASK_DESCRIPTION, WORK_TASK_OUT_DEBUG_FILE,
+    WORK_TASK_OUT_DEBUG_NAME, WORK_TASK_OUT_DEBUG_SOURCE, WORK_TASK_TITLE,
 };
 use crate::work_changes::{WorkChangesPorts, compare_work};
 
@@ -96,11 +97,12 @@ impl From<TaskReport> for ReportOut {
 }
 
 /// The answer of `work.task`. `text`, `modules` and `symbols` are untrusted text.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Clone, PartialEq, Eq, Serialize)]
 pub struct WorkTaskOut {
     /// Where the task text came from: `file`, `person` or `agent`; `None` without a task.
     pub source: Option<&'static str>,
-    /// What reading the file gave: `read`, `missing`, `too_large` or `unavailable`.
+    /// What reading the file gave: `read`, `missing`, `too_large`, `unavailable`, or `skipped` where
+    /// a person or an agent set the task, so the file was not asked for.
     pub file: &'static str,
     /// The free text of the task.
     pub text: Option<String>,
@@ -113,6 +115,16 @@ pub struct WorkTaskOut {
     pub report: Option<ReportOut>,
     /// Whether the list of changes was cut, so the report may miss a symbol.
     pub changes_cut: bool,
+}
+
+/// The answer holds text of the task file or of a person: `Debug` shows only how it was read.
+impl std::fmt::Debug for WorkTaskOut {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct(WORK_TASK_OUT_DEBUG_NAME)
+            .field(WORK_TASK_OUT_DEBUG_SOURCE, &self.source)
+            .field(WORK_TASK_OUT_DEBUG_FILE, &self.file)
+            .finish_non_exhaustive()
+    }
 }
 
 /// The newest state of the work that is not its fork state: the tip the task file is read at.
@@ -212,7 +224,7 @@ fn task_of(ports: &WorkTaskPorts, work: &Work) -> Result<WorkTaskOut, CodedError
         .filter(|(_, source)| *source != TaskSource::File)
     {
         return Ok(without_file(
-            TASK_FILE_UNAVAILABLE,
+            TASK_FILE_SKIPPED,
             Some(source.label()),
             Some(text.as_str().to_owned()),
         ));

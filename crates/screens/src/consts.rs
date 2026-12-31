@@ -1103,6 +1103,14 @@ pub const TASK_FILE_TOO_LARGE: &str = "too_large";
 /// The task file cannot be read: the work is no branch of a Git project, or its state or its
 /// clone is not there.
 pub const TASK_FILE_UNAVAILABLE: &str = "unavailable";
+/// The task of the work was set by a person or an agent, so its file was not read.
+pub const TASK_FILE_SKIPPED: &str = "skipped";
+/// `Debug` name of the answer of `work.task`.
+pub const WORK_TASK_OUT_DEBUG_NAME: &str = "WorkTaskOut";
+/// `Debug` field: where the task came from.
+pub const WORK_TASK_OUT_DEBUG_SOURCE: &str = "source";
+/// `Debug` field: what reading the file gave.
+pub const WORK_TASK_OUT_DEBUG_FILE: &str = "file";
 /// The command `work.follow_get`.
 pub const WORK_FOLLOW_GET: &str = "work.follow_get";
 /// Title key of `work.follow_get`.

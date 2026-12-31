@@ -66,4 +66,13 @@ mod tests {
         assert_eq!(TaskFile::parse(""), TaskFile::default());
         assert_eq!(TaskFile::parse("\n \n\t\n"), TaskFile::default());
     }
+
+    #[test]
+    fn invisible_format_characters_are_removed_from_the_text_and_refuse_an_entry() {
+        let file =
+            TaskFile::parse("Pay\u{200B}ment \u{202E}evil\n\nmodule: a\u{200F}b\nsymbol: ok\n");
+        assert_eq!(file.text, "Payment evil");
+        assert_eq!(file.modules, Vec::<String>::new());
+        assert_eq!(file.symbols, vec!["ok".to_owned()]);
+    }
 }

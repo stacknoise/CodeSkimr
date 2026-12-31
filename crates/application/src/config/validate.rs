@@ -12,7 +12,7 @@ use super::consts::{
     MAX_TSCONFIG_DEPTH_LIMIT, NEGATIVE_MARK, NO_FRACTION, PARENT_PART, PATH_SEPARATORS,
     PERCENT_MAX, PLACEHOLDER_PATH, PREFIX_MARK, SCHEME_EXTRA_CHARS, SEVERITY_CHECKS,
     SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX, UNIT_MIN, URL_SCHEME_SEPARATOR,
-    WORK_FETCH_DEPTH_MAX, WORK_POLL_SECONDS_MIN, keys,
+    WORK_FETCH_DEPTH_MAX, WORK_POLL_SECONDS_MIN, WORK_TASK_FILE_BYTES_MAX, keys,
 };
 use super::error::{ConfigError, Violation};
 use super::model::{
@@ -106,8 +106,20 @@ fn check_work(work: &Work) -> Result<(), ConfigError> {
         return fail(keys::WORK_FOLDER_ROOTS, Violation::MustBeFolderRoot);
     }
     positive64(keys::WORK_MAX_REF_LIST_BYTES, work.max_ref_list_bytes)?;
-    positive64(keys::WORK_TASK_FILE_BYTES, work.task_file_bytes)?;
+    check_task_file_bytes(work.task_file_bytes)?;
     positive64(keys::WORK_FETCH_MAX_BYTES, work.fetch_max_bytes)
+}
+
+/// The largest task file that is read: at least one byte, at most [`WORK_TASK_FILE_BYTES_MAX`].
+fn check_task_file_bytes(bytes: u64) -> Result<(), ConfigError> {
+    positive64(keys::WORK_TASK_FILE_BYTES, bytes)?;
+    if bytes > WORK_TASK_FILE_BYTES_MAX {
+        return fail(
+            keys::WORK_TASK_FILE_BYTES,
+            Violation::MustNotPass(WORK_TASK_FILE_BYTES_MAX),
+        );
+    }
+    Ok(())
 }
 
 /// Whether `root` can be a root for folder sources: absolute (a separator or a drive and a

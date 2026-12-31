@@ -9,8 +9,9 @@ use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{CommitHash, FolderPath, QualifiedName, RelativePath, TaskFile};
 
 use crate::consts::{
-    WORK_TASK_FILE_LINES, WORK_TASK_FILE_PATH, WORK_TASK_FIRST_LINE, WORK_TASK_LINE_BREAK,
-    WORK_TASK_REPORT_MAX,
+    WORK_TASK_DEBUG_BEYOND, WORK_TASK_DEBUG_INSIDE, WORK_TASK_DEBUG_NAMES, WORK_TASK_DEBUG_REPORT,
+    WORK_TASK_DEBUG_TOTAL, WORK_TASK_DEBUG_UNCHANGED, WORK_TASK_FILE_LINES, WORK_TASK_FILE_PATH,
+    WORK_TASK_FIRST_LINE, WORK_TASK_LINE_BREAK, WORK_TASK_REPORT_MAX,
 };
 use crate::error::CodedError;
 use crate::ports::{Excerpt, SourceAtCommit};
@@ -58,7 +59,7 @@ pub fn read_task_file(
 }
 
 /// A list of names, cut to [`WORK_TASK_REPORT_MAX`].
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Clone, PartialEq, Eq, Default)]
 pub struct Names {
     /// How many there were before the cut.
     pub total: usize,
@@ -80,7 +81,7 @@ impl Names {
 }
 
 /// The changed symbols of a work sorted against its task.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Clone, PartialEq, Eq, Default)]
 pub struct TaskReport {
     /// Changed symbols inside a module or at a symbol of the task.
     pub inside: Names,
@@ -88,6 +89,26 @@ pub struct TaskReport {
     pub beyond: Names,
     /// Symbols of the task that the work did not change.
     pub unchanged: Names,
+}
+
+/// The names come from a foreign task file: `Debug` shows only how many there are.
+impl std::fmt::Debug for Names {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct(WORK_TASK_DEBUG_NAMES)
+            .field(WORK_TASK_DEBUG_TOTAL, &self.total)
+            .finish_non_exhaustive()
+    }
+}
+
+/// The lists hold names of the task file and of the branch: `Debug` shows only their counts.
+impl std::fmt::Debug for TaskReport {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct(WORK_TASK_DEBUG_REPORT)
+            .field(WORK_TASK_DEBUG_INSIDE, &self.inside)
+            .field(WORK_TASK_DEBUG_BEYOND, &self.beyond)
+            .field(WORK_TASK_DEBUG_UNCHANGED, &self.unchanged)
+            .finish()
+    }
 }
 
 /// Sorts `changed` (the qualified names of the symbols the work added, removed or changed)

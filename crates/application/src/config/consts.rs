@@ -544,5 +544,7 @@ pub const DRIVE_MARK: char = ':';
 pub const WORK_POLL_SECONDS_MIN: u32 = 15;
 /// Largest `work.fetch_depth` (ADR 0315).
 pub const WORK_FETCH_DEPTH_MAX: u32 = 200;
+/// The most bytes `work.task_file_bytes` may allow.
+pub const WORK_TASK_FILE_BYTES_MAX: u64 = 1_048_576;
 /// The part of a path that goes one folder up.
 pub const PARENT_PART: &str = "..";

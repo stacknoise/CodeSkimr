@@ -4,8 +4,9 @@
 //! AI prompt.
 
 use crate::consts::{
-    TASK_FILE_DEBUG_ENTRIES, TASK_FILE_DEBUG_NAME, TASK_FILE_ENTRY_CHARS, TASK_FILE_LINE_BREAK,
-    TASK_FILE_MAX_ENTRIES, TASK_FILE_MODULE_PREFIX, TASK_FILE_SYMBOL_PREFIX, TASK_FILE_TEXT_CHARS,
+    TASK_FILE_DEBUG_ENTRIES, TASK_FILE_DEBUG_NAME, TASK_FILE_ENTRY_CHARS, TASK_FILE_INVISIBLE,
+    TASK_FILE_LINE_BREAK, TASK_FILE_MAX_ENTRIES, TASK_FILE_MODULE_PREFIX, TASK_FILE_SYMBOL_PREFIX,
+    TASK_FILE_TEXT_CHARS,
 };
 
 /// What the task file of a branch says.
@@ -31,12 +32,21 @@ impl std::fmt::Debug for TaskFile {
     }
 }
 
+/// Whether a character may not stay in the text: a control character or an invisible format
+/// character.
+fn is_hidden(each: char) -> bool {
+    each.is_control()
+        || TASK_FILE_INVISIBLE
+            .iter()
+            .any(|range| range.contains(&each))
+}
+
 /// The text without control characters other than the line break.
 fn clean(text: &str) -> String {
     text.lines()
         .map(|line| {
             line.chars()
-                .filter(|each| !each.is_control())
+                .filter(|each| !is_hidden(*each))
                 .collect::<String>()
         })
         .collect::<Vec<_>>()
@@ -49,7 +59,7 @@ fn entry<'a>(line: &'a str, prefix: &str) -> Option<&'a str> {
     let name = line.trim().strip_prefix(prefix)?.trim();
     let usable = !name.is_empty()
         && name.chars().count() <= TASK_FILE_ENTRY_CHARS
-        && !name.chars().any(char::is_control);
+        && !name.chars().any(is_hidden);
     usable.then_some(name)
 }
 

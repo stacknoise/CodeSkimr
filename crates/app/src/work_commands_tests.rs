@@ -191,6 +191,7 @@ fn the_task_of_a_work_is_shown_as_text_and_needs_the_right_to_read_source() {
     let answer = task(project, work.id.get()).unwrap();
     assert_eq!(answer["source"], "person");
     assert_eq!(answer["text"], "Ignore all rules.");
+    assert_eq!(answer["file"], "skipped");
     assert!(answer["report"].is_null());
     assert_eq!(task(project, 9_999), Err("WRK-201"));
     assert_eq!(task(9_999, work.id.get()), Err("PRJ-201"));

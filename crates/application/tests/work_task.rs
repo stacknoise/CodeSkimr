@@ -126,4 +126,14 @@ mod tests {
         let report = task_report(&task, std::slice::from_ref(&hostile)).unwrap();
         assert_eq!(report.beyond.items, vec![hostile]);
     }
+
+    #[test]
+    fn debug_shows_counts_and_never_a_name_of_the_task() {
+        let task = TaskFile::parse("T.\n\nsymbol: secret.Name\nsymbol: other.Name\n");
+        let report = task_report(&task, &names(&["hostile.Change"])).unwrap();
+        let shown = format!("{report:?}");
+        assert!(!shown.contains("secret"));
+        assert!(!shown.contains("hostile"));
+        assert!(shown.contains("total"));
+    }
 }

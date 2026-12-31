@@ -89,6 +89,12 @@ A work has a phase (plan, work, review, done; "dropped" for a branch that is del
 5. Objecting with the way back as text, "environment changed".
 6. and 7. Not part of this ADR.
 
+## Addendum (package 4)
+
+- A task file over `work.task_file_bytes` is not an error of the work: `work.task` answers the state `too_large` (the failure of the reader is `SRC-501`), so the group `WRK` gets no code for it. `work.task_file_bytes` is at most 1 MiB.
+- Invisible format characters (zero width, direction marks and overrides, soft hyphen, byte order mark) are removed from the free text and refuse an entry line, like control characters.
+- `work.task` needs the right `read_source` (it hands out text of the branch); the types that carry the text show only counts in `Debug`.
+
 ## Security review
 
 Canary and attack tests that the work packages must bring: a branch name with a leading `-`, `..`, a control character or a very long name is refused; a task file with an instruction aimed at the agent or at an AI prompt is shown only as text; a pattern that matches thousands of refs stays under `work.max_branches`; a remote that offers more than `work.max_refs` refs or `work.max_ref_list_bytes` bytes fails the poll and is polled again only with the backoff; on a machine without isolation a work state gets level 1 only and no indexer starts; the text to copy for an objection with a hostile symbol name stays inside its quote and under `work.copy_chars`; a task file over `work.task_file_bytes` is not read; a folder source inside the data folder, behind a link or outside `work.folder_roots` is refused; a branch tree with a link, a submodule or a `.gitattributes` filter writes nothing outside the work folder (the tests of ADR 0305 run on work states too); a work state never changes the newest snapshot, trends or retention of the project.
