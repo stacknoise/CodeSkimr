@@ -4,7 +4,9 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{BranchPattern, ProjectId, Timestamp, WorkKind, WorkName, WorkPhase};
+use codeskimr_domain::{
+    BranchPattern, ProjectId, Timestamp, WorkId, WorkKind, WorkName, WorkPhase,
+};
 
 use super::{PollPorts, WorkSource};
 use crate::cancel::CancelToken;
@@ -25,6 +27,7 @@ struct FakeRemote {
     lists: AtomicUsize,
     fetches: AtomicUsize,
     fetch_fails_for: Mutex<Option<String>>,
+    forgotten: Mutex<Vec<WorkId>>,
 }
 
 impl FakeRemote {
@@ -70,6 +73,18 @@ impl WorkRemote for FakeRemote {
                 })
             })
             .collect())
+    }
+
+    fn forget_work(
+        &self,
+        _project: ProjectId,
+        work: WorkId,
+        _cancel: &CancelToken,
+    ) -> Result<(), CodedError> {
+        if let Ok(mut forgotten) = self.forgotten.lock() {
+            forgotten.push(work);
+        }
+        Ok(())
     }
 
     fn fetch_tip(

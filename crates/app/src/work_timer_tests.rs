@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::config::Config;
 use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::WorkStore as _;
 use codeskimr_application::ports::{
     FetchLimits, FetchTarget, ListLimits, ProjectGroups, RemoteTip, WorkRemote, WorkScanner,
     WorkSignals,
@@ -16,7 +17,7 @@ use codeskimr_application::work_gate::PollGate;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     BranchName, BranchPattern, FolderPath, GitUrl, ProjectId, ProjectName, ProjectSource,
-    SnapshotId,
+    SnapshotId, Timestamp, WorkId, WorkKind, WorkName, WorkPhase,
 };
 use codeskimr_storage::SqliteStore;
 
@@ -37,6 +38,11 @@ impl WorkRemote for Counting {
     ) -> Result<Vec<RemoteTip>, CodedError> {
         self.0.fetch_add(1, Ordering::SeqCst);
         Ok(Vec::new())
+    }
+
+    fn forget_work(&self, _: ProjectId, _: WorkId, _: &CancelToken) -> Result<(), CodedError> {
+        self.0.fetch_add(1, Ordering::SeqCst);
+        Ok(())
     }
 
     fn fetch_tip(
@@ -210,6 +216,7 @@ fn idle_slot(fixture: &Fixture) -> Slot {
         waiting: Vec::new(),
         tries: std::collections::HashMap::new(),
         stopped: false,
+        forgotten: std::collections::HashSet::new(),
     }
 }
 
@@ -280,4 +287,27 @@ fn a_new_source_forgets_the_stop_and_the_request_of_an_earlier_run() -> TestResu
         );
         Ok(())
     })
+}
+
+#[test]
+fn the_refs_of_an_ended_work_are_removed_once() -> TestResult {
+    let fixture = fixture(true)?;
+    let project = fixture.world.projects[0].0;
+    let follow = |name: &str| -> Result<_, Box<dyn std::error::Error>> {
+        let name = WorkName::new(name)?;
+        Ok(fixture
+            .store
+            .follow_work(project, WorkKind::Branch, &name, Timestamp(1))?)
+    };
+    let ended = follow("claude/ended")?;
+    fixture
+        .store
+        .set_phase(project, ended.id, WorkPhase::Done, Timestamp(2))?;
+    let (gate, mut slots, start) = (PollGate::new(2), Slots::default(), Instant::now());
+    run_at(&fixture, &mut slots, &gate, start)?;
+    assert_eq!(asked(&fixture), 2, "one listing and one removal");
+    let later = start + Duration::from_secs(u64::from(fixture.config.poll_seconds));
+    run_at(&fixture, &mut slots, &gate, later)?;
+    assert_eq!(asked(&fixture), 3, "only the listing again");
+    Ok(())
 }

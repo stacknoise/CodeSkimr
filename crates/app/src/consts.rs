@@ -624,6 +624,8 @@ pub const WORK_TIMER_TICK: Duration = Duration::from_secs(5);
 /// How often the scan of one tip of a work may fail before the tip is dropped (ADR 0315): a tree
 /// that cannot be scanned must not use up the scans of the other works of the project.
 pub const WORK_SCAN_ATTEMPTS: u32 = 3;
+/// Seconds in a day, for the days an ended work keeps its states (`work.keep_days_after_merge`).
+pub const WORK_SECONDS_PER_DAY: i64 = 86_400;
 /// The span of the budget of work scans per hour (ADR 0315).
 /// Fixed time (ADR 0221): the settings count scans per hour.
 pub const WORK_SCAN_WINDOW: Duration = Duration::from_secs(60 * 60);

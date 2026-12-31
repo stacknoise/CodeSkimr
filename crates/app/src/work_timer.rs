@@ -5,7 +5,7 @@
 //! there is nothing to ask), polls the sources that are due and sets the next time from the plan of
 //! the source.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
@@ -18,11 +18,12 @@ use codeskimr_application::work_gate::PollGate;
 use codeskimr_application::work_scan::{StateReader, with_waiting};
 use codeskimr_application::work_source::{FetchedTip, PollPorts, WorkSource};
 use codeskimr_codes::Coded;
-use codeskimr_domain::{BranchPattern, ProjectId, ProjectSource, WorkId};
+use codeskimr_domain::{BranchPattern, ProjectId, ProjectSource, Timestamp, WorkId};
 
 use crate::clock::SystemClock;
 use crate::consts::{
-    WORK_BRANCH_PATTERN, WORK_SCAN_ATTEMPTS, WORK_TIMER_THREAD_NAME, WORK_TIMER_TICK,
+    WORK_BRANCH_PATTERN, WORK_SCAN_ATTEMPTS, WORK_SECONDS_PER_DAY, WORK_TIMER_THREAD_NAME,
+    WORK_TIMER_TICK,
 };
 
 /// What a round of the timer asks of the world around it.
@@ -90,6 +91,8 @@ struct Slot {
     tries: HashMap<WorkId, (String, u32)>,
     /// Whether the source stopped polling after a refused login, as last told to the signals.
     stopped: bool,
+    /// The ended works whose refs were removed from the clone.
+    forgotten: HashSet<WorkId>,
 }
 
 impl Slot {
@@ -186,6 +189,7 @@ impl Round<'_> {
             waiting: Vec::new(),
             tries: HashMap::new(),
             stopped: false,
+            forgotten: HashSet::new(),
         }
     }
 
@@ -202,6 +206,37 @@ impl Round<'_> {
         let stopped = slot.source.is_stopped();
         if stopped != slot.stopped && self.signals.set_stopped(project, stopped).is_ok() {
             slot.stopped = stopped;
+        }
+    }
+
+    /// Cleans up after the works that ended: their states are hidden once `work.keep_days_after_merge`
+    /// have passed, their refs leave the clone, and a tip of theirs that still waits is dropped.
+    fn sweep_ended(
+        &self,
+        slot: &mut Slot,
+        (project, remote): (ProjectId, &dyn WorkRemote),
+        cancel: &CancelToken,
+    ) {
+        let days = i64::from(self.config.keep_days_after_merge);
+        let horizon = Timestamp(
+            self.clock
+                .now()
+                .0
+                .saturating_sub(days.saturating_mul(WORK_SECONDS_PER_DAY)),
+        );
+        if let Err(error) = self.store.expire_ended_work_states(project, horizon) {
+            tracing::warn!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
+        }
+        let Ok(works) = self.store.works(project) else {
+            return;
+        };
+        for work in works.iter().filter(|work| work.phase.is_ended()) {
+            slot.waiting.retain(|tip| tip.work != work.id);
+            if !slot.forgotten.contains(&work.id)
+                && remote.forget_work(project, work.id, cancel).is_ok()
+            {
+                slot.forgotten.insert(work.id);
+            }
         }
     }
 
@@ -229,6 +264,7 @@ impl Round<'_> {
             Ok(report) => {
                 let fresh = report.map(|report| report.tips).unwrap_or_default();
                 self.read_states(slot, (project, &fresh), cancel);
+                self.sweep_ended(slot, (project, &*remote), cancel);
             }
             Err(error) => {
                 tracing::warn!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
