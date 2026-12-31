@@ -5,12 +5,15 @@ import { activeProject } from "../../shared/project/active";
 import { createTableColumns } from "../../shared/table/columns";
 import { createSorting } from "../../shared/table/createSorting";
 import { SortedTable } from "../../shared/table/SortedTable";
-import { Button } from "../../shared/ui/Button";
+import { Button, LinkButton } from "../../shared/ui/Button";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { Pill } from "../../shared/ui/Pill";
 import { SearchField } from "../../shared/ui/SearchField";
 import { ToggleGroup } from "../../shared/ui/ToggleGroup";
+import { navigate } from "../../app/router";
+import { WORK_PAGE_ROUTE } from "../../app/consts";
 import { ago } from "../projects/format";
+import { chooseWork } from "./page";
 import {
   COLUMNS,
   FILTER,
@@ -51,13 +54,19 @@ function valueOf(row: WorkRow, column: string): string | number {
   return values[column] ?? "";
 }
 
+/** Opens the page of a work. */
+function openPage(work: number): void {
+  chooseWork(work);
+  navigate(WORK_PAGE_ROUTE.path);
+}
+
 /** One row: the branch or folder, its source, its phase and when it changed last. */
 function WorkLine(props: { row: WorkRow }) {
   const look = () => PHASE_LOOK[props.row.phase];
   return (
     <tr>
       <td class={styles.branch} title={props.row.name}>
-        {props.row.name}
+        <LinkButton onClick={() => openPage(props.row.id)}>{props.row.name}</LinkButton>
       </td>
       <td>{t(KIND_TEXT[props.row.kind] ?? I18N_KEYS.WORK_SOURCE_BRANCH)}</td>
       <td>

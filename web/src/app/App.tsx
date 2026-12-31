@@ -25,6 +25,7 @@ import { InstructionsScreen } from "../features/instructions/InstructionsScreen"
 import { LookupScreen } from "../features/lookup/LookupScreen";
 import { TraceScreen } from "../features/trace/TraceScreen";
 import { followWorks, workEnabled } from "../features/work/store";
+import { WorkPage } from "../features/work/WorkPage";
 import { WorkScreen } from "../features/work/WorkScreen";
 import { LayersScreen } from "../features/layers/LayersScreen";
 import { BridgesScreen } from "../features/bridges/BridgesScreen";
@@ -77,6 +78,7 @@ import {
   REACH_ROUTE,
   LOOKUP_ROUTE,
   TRACE_ROUTE,
+  WORK_PAGE_ROUTE,
   WORK_ROUTE,
   BRIDGES_ROUTE,
   RULES_ROUTE,
@@ -111,6 +113,7 @@ const SCREENS: ScreenTable = [
   [LOOKUP_ROUTE.path, LookupScreen],
   [TRACE_ROUTE.path, TraceScreen],
   [WORK_ROUTE.path, WorkScreen],
+  [WORK_PAGE_ROUTE.path, WorkPage],
   [EXPLORER_ROUTE.path, ExplorerScreen],
   [ANNOTATIONS_ROUTE.path, BoardScreen],
   [INSTRUCTIONS_ROUTE.path, InstructionsScreen],
