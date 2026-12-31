@@ -160,8 +160,9 @@ impl WorkTimer {
     }
 }
 
-/// Runs a round every tick until the timer is dropped; the list of projects is read again after
-/// every `work.poll_seconds`.
+/// Runs a round every tick until the timer is dropped. One thread asks the sources one after the
+/// other, so a slow remote holds the others back; the limits of the seconds of a poll keep that
+/// short. The list of projects is read again after every `work.poll_seconds`.
 fn keep_polling(round: &Round<'_>, stopped: &mpsc::Receiver<()>, cancel: &CancelToken) {
     let refresh = Duration::from_secs(u64::from(round.config.poll_seconds));
     let mut slots = Slots::default();
@@ -170,7 +171,10 @@ fn keep_polling(round: &Round<'_>, stopped: &mpsc::Receiver<()>, cancel: &Cancel
     loop {
         let now = Instant::now();
         if read_at.is_none_or(|at| now.duration_since(at) >= refresh) {
-            projects = round.world.projects().unwrap_or_default();
+            projects = round.world.projects().unwrap_or_else(|error| {
+                tracing::warn!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
+                Vec::new()
+            });
             read_at = Some(now);
         }
         round.run(&mut slots, (&projects, now), cancel);
