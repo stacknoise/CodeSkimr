@@ -75,7 +75,7 @@ fn read_two(
 fn a_fetched_tip_becomes_a_state_of_its_work_and_the_oldest_are_hidden() -> TestResult {
     let (report, store) = read_two(Vec::new())?;
     assert_eq!(
-        (report.scanned, report.failed, report.limited),
+        (report.scanned, report.failed, report.rate_stopped),
         (2, 0, false)
     );
     let marked = store.marked.lock().map_err(|_| "lock")?.clone();
@@ -101,7 +101,7 @@ fn a_tip_that_fails_does_not_stop_the_others() -> TestResult {
 #[test]
 fn a_used_up_hour_stops_the_rest_until_the_next_poll() -> TestResult {
     let (report, store) = read_two(vec![("a", ErrorCode::BaseScanRateLimited)])?;
-    assert!(report.limited);
+    assert!(report.rate_stopped);
     assert_eq!(report.scanned, 0);
     assert_eq!(store.marked.lock().map_err(|_| "lock")?.len(), 0);
     Ok(())

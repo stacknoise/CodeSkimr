@@ -17,7 +17,7 @@ pub struct ScanReport {
     /// How many tips failed alone; the others went on.
     pub failed: u32,
     /// Whether the scans of the hour are used up, so the rest waits for the next poll.
-    pub limited: bool,
+    pub rate_stopped: bool,
 }
 
 /// The ports and settings of the reading of the states.
@@ -49,7 +49,7 @@ impl StateReader<'_> {
             match self.read_one(project, tip, cancel) {
                 Ok(()) => report.scanned = report.scanned.saturating_add(1),
                 Err(failure) if failure.code() == ErrorCode::BaseScanRateLimited => {
-                    report.limited = true;
+                    report.rate_stopped = true;
                     break;
                 }
                 Err(_) => report.failed = report.failed.saturating_add(1),
