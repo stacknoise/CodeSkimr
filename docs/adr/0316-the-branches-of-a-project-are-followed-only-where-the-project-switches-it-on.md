@@ -12,7 +12,7 @@ ADR 0315 switches the area "Work in progress" on for the whole program with `wor
 - The switch is a setting of the project kept in the database of the project like the MCP tool switches of ADR 0295 (table `instruction_state`, key `work:follow`, value `on` or `off`); no migration. It is **never read from the project file** (`.codeskimr.toml`), so a repository cannot switch on the polling of its own remote or of others.
 - The timer asks the catalog for the projects with the switch on and a Git source, and ignores the others; a switch that cannot be read counts as off.
 - Command `work.follow_get` and `work.follow_set` (console and REST), written to the log of changes of settings like the other switches. The settings page of the area shows the switch per project with the cost note of ADR 0315 (disk use, scans per hour) before it is switched on.
-- **Right and channel.** `work.follow_set` needs the right `scan` (more than `read`), because the switch makes the program send requests to a remote with the credential of the project. It is **no MCP tool** and is refused for the principal of a remote client (an agent cannot switch on the polling itself), as with the write switches of ADR 0295. `work.follow_get` needs `read`.
+- **Right and channel.** `work.follow_set` needs the right `scan` (more than `read`), because the switch makes the program send requests to a remote with the credential of the project; `work.follow_get` needs `read`. The right does not tell a browser from a remote client (both hold `scan`), so the protection is the channel: both commands are commands of the HTTP command path of the interface and of the console, and **no MCP tool** (as with the switches of ADR 0295 for the app; the list of the MCP tools names neither). Whoever holds the installation token can set the switch, as for every other command with the right `scan`. Test: neither command is in the list of the MCP tools.
 - **Switching off.** The works stay in the list with the phase they had, but nothing is polled, fetched or scanned for the project; their refs in the clone and their states are cleaned up as for ended works only when they end. `work.resume` of a project with the switch off answers `requested` false and leaves no signal.
 - The way back after a refused login (`resume`, issue 2566) stays with the commands of ADR 0315, package 2.
 
@@ -21,7 +21,7 @@ ADR 0315 switches the area "Work in progress" on for the whole program with `wor
 - A person who switches the area on sees an empty list until a project is switched on; the page says so and links to the switch.
 - One more read per project and round of the timer (a single key of the project database).
 - ADR 0315 says that the timer polls all Git projects with a clone; with this ADR it polls only those with the switch on.
-- Tests: a project with the switch off is never asked (counter at the test remote), the switch is not read from a project file, an unreadable switch counts as off, `work.follow_set` is refused for `read` and for the remote client.
+- Tests: a project with the switch off is never asked (counter at the test remote), the switch is not read from a project file, an unreadable switch counts as off, `work.follow_set` is refused for the right `read`, and neither command is an MCP tool.
 
 ## Not decided here
 
