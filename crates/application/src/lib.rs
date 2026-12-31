@@ -71,7 +71,10 @@ pub mod sub_projects;
 pub mod test_reach;
 pub mod tools;
 pub mod unused;
+#[cfg(test)]
+mod work_doubles;
 pub mod work_gate;
 pub mod work_poll;
+pub mod work_scan;
 pub mod work_source;
 mod workers;
