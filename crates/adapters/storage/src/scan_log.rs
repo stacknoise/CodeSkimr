@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use codeskimr_application::ports::{Confirmation, ScanEntry, SnapshotData, StepTime};
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
-    CommitHash, ProjectId, RefLabel, ScanMode, ScanOrigin, ScanRefs, SnapshotId, Timestamp,
+    CommitHash, ProjectId, RefLabel, ScanMode, ScanOrigin, ScanRefs, SnapshotId, Timestamp, WorkId,
 };
 use rusqlite::{Connection, params};
 use std::time::Instant;
@@ -153,8 +153,31 @@ pub(crate) fn trim(conn: &Connection, project: ProjectId, keep: u32) -> StorageR
 
 /// The retained scans of `project`, newest first, with the totals of the snapshot each names.
 pub(crate) fn history(conn: &Connection, project: ProjectId) -> StorageResult<Vec<ScanEntry>> {
-    let mut statement = conn.prepare_cached(sql::SCAN_HISTORY)?;
-    let rows = statement.query_map(params![column_int(project.get())?], |row| {
+    read_history(conn, project, (sql::SCAN_HISTORY, &[]))
+}
+
+/// The scans of the states of one work (ADR 0315), newest first: its fork state and the newest
+/// states that are not hidden yet. They are no part of the history of the project.
+pub(crate) fn work_history(
+    conn: &Connection,
+    project: ProjectId,
+    work: WorkId,
+) -> StorageResult<Vec<ScanEntry>> {
+    let work = column_int(work.get())?;
+    read_history(conn, project, (sql::SCAN_HISTORY_WORK, &[&work]))
+}
+
+/// The scans that `query` selects (project id first, then `more`), with their totals and step times.
+fn read_history(
+    conn: &Connection,
+    project: ProjectId,
+    (query, more): (&str, &[&dyn rusqlite::ToSql]),
+) -> StorageResult<Vec<ScanEntry>> {
+    let mut statement = conn.prepare_cached(query)?;
+    let project_id = column_int(project.get())?;
+    let mut values: Vec<&dyn rusqlite::ToSql> = vec![&project_id];
+    values.extend_from_slice(more);
+    let rows = statement.query_map(values.as_slice(), |row| {
         let cols = Cols::new(row);
         Ok(Stored {
             scan: cols.take()?,

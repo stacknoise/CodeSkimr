@@ -2,7 +2,7 @@
 //! (ADR 0315). A work belongs to the project; its states are base snapshots that carry its id.
 
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::WorkStore;
+use codeskimr_application::ports::{ScanEntry, WorkStore};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     CommitHash, ProjectId, SnapshotId, TaskSource, Timestamp, Work, WorkId, WorkKind, WorkName,
@@ -251,6 +251,15 @@ impl WorkStore for ProjectDb {
                 return Err(StorageError::WorkRule(ErrorCode::SnapshotNotFound));
             }
             Ok(())
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn work_scans(&self, project: ProjectId, work: WorkId) -> Result<Vec<ScanEntry>, CodedError> {
+        self.read(|conn| {
+            load_project(conn, project)?;
+            find_work(conn, project, work)?;
+            crate::scan_log::work_history(conn, project, work)
         })
         .map_err(CodedError::from)
     }

@@ -94,7 +94,7 @@ pub(crate) fn register(
         ),
     )?;
     codeskimr_screens::register_agent_setup(registry)?;
-    register_work(registry, store, config)?;
+    register_work(registry, store, (config, locations))?;
     register_inherited(registry, store)?;
     let groups: Arc<dyn ProjectGroups> = store.clone();
     codeskimr_screens::register_groups(
@@ -188,7 +188,7 @@ pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
 fn register_work(
     registry: &mut Registry,
     store: &Arc<SqliteStore>,
-    config: &Config,
+    (config, locations): (&Config, &Locations),
 ) -> Result<(), CodedError> {
     let ports = Arc::new(codeskimr_screens::work::WorkPorts {
         store: store.clone(),
@@ -196,7 +196,16 @@ fn register_work(
         clock: Arc::new(crate::clock::SystemClock),
         enabled: config.work.enabled,
     });
-    codeskimr_screens::work::register_work(registry, &ports)
+    codeskimr_screens::work::register_work(registry, &ports)?;
+    let changes = Arc::new(codeskimr_screens::work_changes::WorkChangesPorts {
+        store: store.clone(),
+        comparer: Arc::new(crate::scan_compare::comparer(
+            store,
+            config,
+            ProjectRoots::new(locations),
+        )),
+    });
+    codeskimr_screens::work::register_work_changes(registry, &changes)
 }
 
 /// The commands of the base of "change since": resolving it and scanning it (ADR 0263, ADR 0305).
@@ -206,7 +215,8 @@ fn expose_base(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<codeskimr_screens::base_scan::SnapshotsDeleteBase>()?;
     api.expose::<codeskimr_screens::work::WorkList>()?;
     api.expose::<codeskimr_screens::work::WorkResume>()?;
-    api.expose::<codeskimr_screens::work::WorkDrop>()
+    api.expose::<codeskimr_screens::work::WorkDrop>()?;
+    api.expose::<codeskimr_screens::work_changes::WorkChanges>()
 }
 
 /// The commands of the reviews (ADR 0291).

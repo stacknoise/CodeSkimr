@@ -45,6 +45,7 @@ const BY_ID_QUERIES: &[&str] = &[
     "WORK_STATE_MARK",
     "WORK_STATES_EXPIRE",
     "WORK_STATES_EXPIRE_ENDED",
+    "SCAN_HISTORY_WORK",
     "SCAN_STEPS",
     // Only a snapshot of the history can be named a release (`SNAPSHOT_KEPT` filters).
     "RELEASE_NAME_TAKEN",

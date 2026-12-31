@@ -17,6 +17,7 @@ const NOT_CALLED_BY_WEB: Record<string, string> = {
   "mcp_log.export": "the export of the MCP log is a command of the console",
   "scans.compare":
     "the screen of the changes asks `scans.impact`, which holds everything this one answers",
+  "work.changes": "the page of a work, which asks it, follows with the next package of ADR 0315",
   // The four read commands of the editor extension are called by the shells in VS Code and Visual Studio.
   "editor.projects": "a read command for the editor shells (ADR 0261), not for the web",
   "editor.file_overview": "a read command for the editor shells (ADR 0261), not for the web",

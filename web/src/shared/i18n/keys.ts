@@ -1306,6 +1306,8 @@ export const I18N_KEYS = {
   COMMAND_SNAPSHOTS_DELETE_BASE_DESCRIPTION: "command-snapshots-delete-base-description",
   COMMAND_WORK_LIST_TITLE: "command-work-list-title",
   COMMAND_WORK_LIST_DESCRIPTION: "command-work-list-description",
+  COMMAND_WORK_CHANGES_TITLE: "command-work-changes-title",
+  COMMAND_WORK_CHANGES_DESCRIPTION: "command-work-changes-description",
   COMMAND_WORK_DROP_TITLE: "command-work-drop-title",
   COMMAND_WORK_DROP_DESCRIPTION: "command-work-drop-description",
   COMMAND_WORK_RESUME_TITLE: "command-work-resume-title",

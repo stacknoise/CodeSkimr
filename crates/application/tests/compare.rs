@@ -444,6 +444,42 @@ mod tests {
     }
 
     #[test]
+    fn the_scans_to_choose_from_can_be_given_apart_from_the_history_of_the_project() {
+        let mut world = world();
+        world.index.history = Vec::new();
+        let states = [entry(NEW), entry(OLD)].map(|state| ScanEntry {
+            base_scan: true,
+            ..state
+        });
+        let comparer = comparer(&world, LIMITS);
+        let request = ask(Some(OLD), Some(NEW), false);
+        let refused = comparer.compare(&request).unwrap_err();
+        assert_eq!(refused.code(), ErrorCode::SnapshotNotFound);
+        let answer = comparer
+            .compare_among(&request, &states, &|| Ok(states.to_vec()))
+            .unwrap();
+        assert_eq!((answer.base.snapshot, answer.target.snapshot), (OLD, NEW));
+        let older_first = [states[1].clone(), states[0].clone()];
+        let refused = comparer
+            .compare_among(&request, &older_first, &|| Ok(older_first.to_vec()))
+            .unwrap_err();
+        assert_eq!(refused.code(), ErrorCode::ComparisonOrderInvalid);
+    }
+
+    #[test]
+    fn a_state_that_retention_removes_while_comparing_among_scans_is_reported() {
+        let mut world = world();
+        world.index.history = Vec::new();
+        let states = [entry(NEW), entry(OLD)];
+        let comparer = comparer(&world, LIMITS);
+        let request = ask(Some(OLD), Some(NEW), false);
+        let gone = comparer
+            .compare_among(&request, &states, &|| Ok(vec![entry(NEW)]))
+            .unwrap_err();
+        assert_eq!(gone.code(), ErrorCode::SnapshotNotFound);
+    }
+
+    #[test]
     fn the_default_ignores_a_base_scan_that_is_the_newest_row() {
         let mut world = world();
         let base = ScanEntry {

@@ -80,6 +80,13 @@ pub const SCAN_HISTORY: &str = "SELECT l.id, l.snapshot_id, l.commit_hash, l.cre
     l.origin, s.release_name, s.base_only FROM scan_log l \
     JOIN snapshots s ON s.id = l.snapshot_id WHERE s.project_id = ?1 AND s.work_id IS NULL AND NOT EXISTS \
     (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1) ORDER BY l.id DESC";
+/// The scans of the states of one work, newest first, shown like `SCAN_HISTORY`: project id, work id.
+pub const SCAN_HISTORY_WORK: &str = "SELECT l.id, l.snapshot_id, l.commit_hash, l.created, l.mode, \
+    s.files, s.symbols, s.refs, l.duration_ms, l.files_changed, l.program_version, l.branch, l.tag, \
+    l.origin, s.release_name, s.base_only FROM scan_log l \
+    JOIN snapshots s ON s.id = l.snapshot_id WHERE s.project_id = ?1 AND s.work_id = ?2 \
+    AND s.expired = 0 AND NOT EXISTS \
+    (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1) ORDER BY l.id DESC";
 /// The times of the steps of the scans of a project: project id.
 pub const SCAN_STEPS: &str = "SELECT t.scan_id, t.step, t.duration_ms FROM scan_steps t \
     JOIN scan_log l ON l.id = t.scan_id JOIN snapshots s ON s.id = l.snapshot_id \
@@ -2083,9 +2090,15 @@ pub const FILE_HASH_BY_PATH: &str =
 pub const WORK_STATE_MARK: &str = "UPDATE snapshots SET base_only = 1, work_id = ?1 \
     WHERE id = ?2 AND project_id = ?3 AND work_id IS NULL";
 /// Hides the states of one work beyond its newest ones: work id, number to keep.
+/// The state of the fork commit of the work is no newest state: it stays until the work is swept
+/// (a work without fork commit has none).
 pub const WORK_STATES_EXPIRE: &str = "UPDATE snapshots SET expired = 1 \
     WHERE work_id = ?1 AND expired = 0 AND id NOT IN \
-    (SELECT id FROM snapshots WHERE work_id = ?1 AND expired = 0 ORDER BY id DESC LIMIT ?2)";
+    (SELECT id FROM snapshots WHERE work_id = ?1 AND expired = 0 AND (commit_hash IS NOT \
+    (SELECT fork_commit FROM agent_work WHERE id = ?1) OR \
+    (SELECT fork_commit FROM agent_work WHERE id = ?1) IS NULL) ORDER BY id DESC LIMIT ?2) \
+    AND (commit_hash IS NOT (SELECT fork_commit FROM agent_work WHERE id = ?1) OR \
+    (SELECT fork_commit FROM agent_work WHERE id = ?1) IS NULL)";
 /// Hides the states of the works of a project that ended before a time: project id, time.
 pub const WORK_STATES_EXPIRE_ENDED: &str = "UPDATE snapshots SET expired = 1 \
     WHERE project_id = ?1 AND expired = 0 AND work_id IN \

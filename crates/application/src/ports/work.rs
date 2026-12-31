@@ -6,6 +6,7 @@ use codeskimr_domain::{
 };
 
 use crate::error::CodedError;
+use crate::ports::ScanEntry;
 
 /// What the store keeps of the works of a project and of their states.
 pub trait WorkStore: Send + Sync {
@@ -82,6 +83,14 @@ pub trait WorkStore: Send + Sync {
         snapshot: SnapshotId,
         work: WorkId,
     ) -> Result<(), CodedError>;
+
+    /// The scans of the states of one work that are not hidden, newest first: its newest states
+    /// and its fork state (the state of its fork commit). They are no part of the history of the
+    /// project, so the comparison of a work reads them through this list.
+    ///
+    /// # Errors
+    /// `WRK-201` if the project has no work with this id, or a coded failure of the `STO` group.
+    fn work_scans(&self, project: ProjectId, work: WorkId) -> Result<Vec<ScanEntry>, CodedError>;
 
     /// Hides the states of one work beyond its newest `keep`. The sweep of the snapshots deletes
     /// them afterwards. Returns how many states were hidden.

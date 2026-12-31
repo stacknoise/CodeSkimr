@@ -21,6 +21,19 @@ fn catalog(fixture: &Fixture) -> SqliteStore {
     SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap()
 }
 
+/// Follows a branch of the project and returns the work.
+fn followed(fixture: &Fixture, project: u64) -> codeskimr_domain::Work {
+    let name = WorkName::new("claude/example").unwrap();
+    catalog(fixture)
+        .follow_work(
+            ProjectId::new(project),
+            WorkKind::Branch,
+            &name,
+            Timestamp(5),
+        )
+        .unwrap()
+}
+
 #[test]
 fn the_list_shows_the_followed_works_without_their_task_and_says_whether_the_area_is_on() {
     let fixture = Fixture::installed_with(None, Some("[work]\nenabled = true\n"));
@@ -102,15 +115,7 @@ fn with_the_area_off_a_mark_from_an_earlier_run_shows_nothing_and_asks_for_nothi
 fn dropping_ends_a_running_work_once_and_checks_project_work_and_right() {
     let fixture = Fixture::installed_with(None, Some("[work]\nenabled = true\n"));
     let project = fixture.scanned();
-    let name = WorkName::new("claude/example").unwrap();
-    let work = catalog(&fixture)
-        .follow_work(
-            ProjectId::new(project),
-            WorkKind::Branch,
-            &name,
-            Timestamp(5),
-        )
-        .unwrap();
+    let work = followed(&fixture, project);
     let drop = |project: u64, work: u64| {
         fixture.call("work.drop", json!({ "project": project, "work": work }))
     };
@@ -133,4 +138,23 @@ fn dropping_ends_a_running_work_once_and_checks_project_work_and_right() {
         json!({ "project": project, "work": work.id.get() }),
     );
     assert_eq!(reader, Err("AUTH-401"));
+}
+
+#[test]
+fn the_changes_of_a_work_need_its_fork_state_and_check_project_work_and_right() {
+    let fixture = Fixture::installed_with(None, Some("[work]\nenabled = true\n"));
+    let project = fixture.scanned();
+    let work = followed(&fixture, project);
+    let changes = |project: u64, work: u64| {
+        fixture.call("work.changes", json!({ "project": project, "work": work }))
+    };
+    assert_eq!(changes(project, work.id.get()), Err("CMP-201"));
+    assert_eq!(changes(project, 9_999), Err("WRK-201"));
+    assert_eq!(changes(9_999, work.id.get()), Err("PRJ-201"));
+    let reader = fixture.call_as(
+        crate::principal::reader(),
+        "work.changes",
+        json!({ "project": project, "work": work.id.get() }),
+    );
+    assert_eq!(reader, Err("CMP-201"), "a reader may read the changes");
 }
