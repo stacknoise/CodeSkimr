@@ -21,6 +21,7 @@ import {
   SORT_KEY,
   PAGE_REFRESH_MS,
   PHASE_LOOK,
+  SINCE_NOTE,
   TAB,
   TAB_ID_PREFIX,
 } from "./consts";
@@ -29,6 +30,7 @@ import { activeProject } from "../../shared/project/active";
 import { loadChanges, openWork, pageTab, resetWorkPage, showPageTab, workChanges } from "./page";
 import { loadTask, resetTask } from "./task";
 import { TaskTab } from "./TaskTab";
+import { BaseBar } from "./BaseBar";
 import { loadWorks, workList } from "./store";
 import styles from "./WorkScreen.module.css";
 
@@ -121,7 +123,22 @@ function Changes(props: { answer: ChangeAnswer }) {
 /** What the tab "Changes" shows while it reads, when there is nothing to compare yet, or on failure. */
 function ChangesTab() {
   return (
+    <>
+      <BaseBar />
+      <ChangesBody />
+    </>
+  );
+}
+
+/** The body of the tab "Changes" below the bar. */
+function ChangesBody() {
+  return (
     <Switch>
+      <Match when={workChanges().status === CHANGES.note}>
+        <p class={styles.empty} role="status">
+          {t(SINCE_NOTE[workChanges().note ?? ""] ?? I18N_KEYS.WORK_PAGE_NO_CHANGES)}
+        </p>
+      </Match>
       <Match when={workChanges().status === CHANGES.none}>
         <div class={styles.notice} role="status">
           <h2>{t(I18N_KEYS.WORK_PAGE_NONE_TITLE)}</h2>
