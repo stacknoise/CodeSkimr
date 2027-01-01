@@ -74,6 +74,9 @@ impl ReviewStore for Fixture {
         item.freshness = change.freshness;
         item.seen.clone_from(&change.seen);
         item.note.clone_from(&change.note);
+        if change.state == ItemState::Checked {
+            locked(&self.objections).retain(|(other, _)| other != &change.target);
+        }
         Ok(())
     }
 
@@ -99,6 +102,12 @@ impl ReviewObjections for Fixture {
         target: &ItemTarget,
         objection: &Objection,
     ) -> Result<(), CodedError> {
+        for item in &mut locked(&self.detail).items {
+            if &item.target == target && item.state == ItemState::Checked {
+                item.state = ItemState::Open;
+                item.seen = None;
+            }
+        }
         let mut all = locked(&self.objections);
         all.retain(|(other, _)| other != target);
         all.push((target.clone(), objection.clone()));
@@ -203,6 +212,7 @@ fn tick(target: ItemTarget, state: ItemState) -> Tick {
         target,
         state,
         note: None,
+        env: None,
         author: None,
         now: Timestamp(5),
     }

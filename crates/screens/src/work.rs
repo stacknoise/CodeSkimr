@@ -343,6 +343,12 @@ pub fn register_work_reads(
     )?;
     add(
         registry,
+        crate::work_states::WorkStates {
+            store: Arc::clone(&changes.store),
+        },
+    )?;
+    add(
+        registry,
         crate::work_changes::WorkChanges {
             ports: Arc::clone(changes),
         },

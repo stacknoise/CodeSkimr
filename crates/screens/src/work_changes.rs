@@ -10,7 +10,7 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{ScanEntry, WorkSignals, WorkStore};
 use codeskimr_application::registry::{Command, CommandDescriptor, Request};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{CommitHash, Permission, ProjectId, WorkId};
+use codeskimr_domain::{CommitHash, Permission, ProjectId, SnapshotId, WorkId};
 use serde::Deserialize;
 
 use crate::consts::{WORK_CHANGES, WORK_CHANGES_DESCRIPTION, WORK_CHANGES_TITLE};
@@ -41,7 +41,7 @@ pub struct WorkChangesInput {
 /// state whatever the time it was scanned, so it comes after the other states, and it is never
 /// the newest state. `None` if there is no state of `base`, no newest state, or the newest state
 /// is the base state: then there is nothing to compare.
-fn in_order(
+pub(crate) fn in_order(
     base: Option<&CommitHash>,
     fork: Option<&CommitHash>,
     scans: Vec<ScanEntry>,
@@ -118,6 +118,15 @@ pub fn newest_commit(scans: &[ScanEntry], fork: Option<&CommitHash>) -> Option<C
         .find_map(|entry| entry.commit.clone())
 }
 
+/// The snapshot of the newest state of a work that is not its fork state.
+#[must_use]
+pub fn newest_state(scans: &[ScanEntry], fork: Option<&CommitHash>) -> Option<SnapshotId> {
+    scans
+        .iter()
+        .find(|entry| entry.commit.as_ref() != fork)
+        .map(|entry| entry.snapshot)
+}
+
 /// The comparison of the state of `base` (a commit of a state of the work) with the newest state
 /// that is not the fork state; `commits` are `base` and the fork commit of the work.
 ///
@@ -184,6 +193,24 @@ mod tests {
         let (history, found) = in_order(Some(&fork), Some(&fork), scans).unwrap();
         assert_eq!(ids(&history), [40, 30, 50]);
         assert_eq!(found, 50);
+    }
+
+    #[test]
+    fn the_history_of_a_work_lists_the_newest_state_first_and_the_fork_state_last() {
+        let fork = CommitHash::new("aaa111").unwrap();
+        let scans = vec![
+            state(50, "aaa111"),
+            state(40, "bbb222"),
+            state(30, "ccc333"),
+        ];
+        let history = crate::work_diffs::history_of(scans.clone(), Some(&fork));
+        assert_eq!(ids(&history), [40, 30, 50]);
+        let unforked = crate::work_diffs::history_of(scans, None);
+        assert_eq!(
+            ids(&unforked),
+            [50, 40, 30],
+            "without a fork commit the order stays"
+        );
     }
 
     #[test]

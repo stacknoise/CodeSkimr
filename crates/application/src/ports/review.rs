@@ -92,7 +92,8 @@ pub trait ReviewStore: Send + Sync {
     /// `PRJ-201` if the project does not exist, `RVW-201` if it has no such review.
     fn review(&self, project: ProjectId, id: ReviewId) -> Result<ReviewDetail, CodedError>;
 
-    /// Sets what the person did with an item and marks the review as changed.
+    /// Sets what the person did with an item and marks the review as changed. Checking an item also
+    /// takes the objection to it away (ADR 0315), in the same transaction.
     ///
     /// # Errors
     /// `PRJ-201` if the project does not exist, `RVW-201` if it has no such review, `RVW-202` if
@@ -129,7 +130,8 @@ pub trait ReviewStore: Send + Sync {
 /// with it when the review is deleted.
 pub trait ReviewObjections: Send + Sync {
     /// Sets the objection to an item; an objection that exists is replaced, and its earlier reason
-    /// is gone. The review is marked as changed.
+    /// is gone. A checked item is open again (its note stays), in the same transaction. The review
+    /// is marked as changed.
     ///
     /// # Errors
     /// `PRJ-201` if the project does not exist, `RVW-201` if it has no such review, `RVW-202` if

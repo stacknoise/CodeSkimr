@@ -16,7 +16,7 @@ use crate::consts::{
     CODE_FIRST_LINE as FIRST_LINE, CODE_MAX_BYTES, CODE_MAX_LINE_BYTES, CODE_MAX_LINES,
 };
 use crate::error::CodedError;
-use crate::ports::{CodeIndex, Excerpt, SourceAtCommit, SourceRoots, SymbolKey};
+use crate::ports::{CodeIndex, Excerpt, ScanEntry, SourceAtCommit, SourceRoots, SymbolKey};
 
 /// What the code of an item is read with.
 #[derive(Clone, Copy)]
@@ -27,6 +27,9 @@ pub struct CodeReads<'a> {
     pub roots: &'a dyn SourceRoots,
     /// The lines of a file at a commit.
     pub at: &'a dyn SourceAtCommit,
+    /// Scans that are no part of the history of the project, such as the states of a work
+    /// (ADR 0315); their commits are looked up first.
+    pub states: &'a [ScanEntry],
 }
 
 /// Why the code cannot be shown.
@@ -81,11 +84,21 @@ struct Place {
 
 /// The commit a scan of `snapshot` saw, if any scan of it has one.
 fn commit_of(
-    index: &dyn CodeIndex,
+    reads: &CodeReads<'_>,
     project: ProjectId,
     snapshot: SnapshotId,
 ) -> Result<Option<CommitHash>, CodedError> {
-    Ok(index
+    let of_snapshot = |entry: &&ScanEntry| entry.snapshot == snapshot;
+    if let Some(commit) = reads
+        .states
+        .iter()
+        .filter(of_snapshot)
+        .find_map(|entry| entry.commit.clone())
+    {
+        return Ok(Some(commit));
+    }
+    Ok(reads
+        .index
         .scan_history(project)?
         .into_iter()
         .filter(|entry| entry.snapshot == snapshot)
@@ -179,8 +192,8 @@ fn commits_of(
     let Some(newest) = scope.targets.last() else {
         return Ok(None);
     };
-    let old = commit_of(reads.index, project, scope.base)?;
-    let new = commit_of(reads.index, project, *newest)?;
+    let old = commit_of(reads, project, scope.base)?;
+    let new = commit_of(reads, project, *newest)?;
     Ok(old.zip(new))
 }
 
