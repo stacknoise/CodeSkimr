@@ -251,25 +251,32 @@ fn count_from(value: i64) -> StorageResult<usize> {
     usize::try_from(id_from(value)?).map_err(|_| StorageError::OutOfRange)
 }
 
+/// One row of the count of the items of a review, as the columns hold it.
+struct CountRow {
+    review: i64,
+    total: i64,
+    checked: i64,
+}
+
 /// The counts of the items of every review of the project, read without the items.
 fn count_items(conn: &Connection, project: ProjectId) -> StorageResult<Vec<ReviewCounts>> {
     let mut statement = conn.prepare_cached(sql::REVIEW_COUNTS)?;
     let rows = statement
         .query_map(params![column_int(project.get())?], |row| {
             let cols = Cols::new(row);
-            Ok((
-                cols.take::<i64>()?,
-                cols.take::<i64>()?,
-                cols.take::<i64>()?,
-            ))
+            Ok(CountRow {
+                review: cols.take()?,
+                total: cols.take()?,
+                checked: cols.take()?,
+            })
         })?
         .collect::<Result<Vec<_>, _>>()?;
     rows.into_iter()
-        .map(|(id, total, checked)| {
+        .map(|row| {
             Ok(ReviewCounts {
-                review: ReviewId::new(id_from(id)?),
-                total: count_from(total)?,
-                checked: count_from(checked)?,
+                review: ReviewId::new(id_from(row.review)?),
+                total: count_from(row.total)?,
+                checked: count_from(row.checked)?,
             })
         })
         .collect()
