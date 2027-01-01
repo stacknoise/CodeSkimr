@@ -1059,5 +1059,7 @@ pub const WORK_COPY_LENGTH_HEAD: &str = "Length: ";
 pub const WORK_COPY_LENGTH_TAIL: &str = " characters.";
 /// The line break of the text to copy.
 pub const WORK_COPY_LINE_BREAK: &str = "\n";
+/// How many line breaks the last two lines (the "and more" line and the length line) need at most.
+pub const WORK_COPY_TAIL_BREAKS: usize = 2;
 /// The most digits of the length at the end of the text to copy.
 pub const WORK_COPY_LENGTH_DIGITS: usize = 10;
