@@ -7,7 +7,8 @@
 //! reported as too slow or too big. A wrong value is never handed on.
 //!
 //! The blame looks back only as far as `since`. Lines whose origin lies before it, and lines of
-//! bots, have no author: no person counts for them. `.mailmap` is applied to the authors. The
+//! bots, have no author: no person counts for them. `.mailmap` is applied to the authors (also
+//! one that only the head commit holds, so the repository decides the shown names). The
 //! ignore list `.git-blame-ignore-revs` is not applied yet (the library cannot).
 
 use std::cell::Cell;
@@ -348,27 +349,30 @@ fn read_of(
 /// is left out only makes the blame slower.
 fn commit_graph_fits(repository: &Repository) -> bool {
     let info = repository.objects.store_ref().path().join(OBJECTS_INFO_DIR);
-    let total: u64 = COMMIT_GRAPH_NAMES
+    let sizes = COMMIT_GRAPH_NAMES
         .iter()
-        .map(|name| size_below(&info.join(name)))
-        .sum();
-    total <= MAX_COMMIT_GRAPH_BYTES
+        .map(|name| size_below(&info.join(name)));
+    sizes
+        .sum::<Option<u64>>()
+        .is_some_and(|total| total <= MAX_COMMIT_GRAPH_BYTES)
 }
 
-/// The size of the file at `path`, or of the files directly in the folder, in bytes; a link is
-/// not followed (and counts as its own size).
-fn size_below(path: &Path) -> u64 {
+/// The size of the file at `path`, or of the files below the folder, in bytes; nothing there
+/// counts 0. `None` for a link or anything that is neither file nor folder: the library would
+/// follow it, so its own size says nothing and the graph does not fit.
+fn size_below(path: &Path) -> Option<u64> {
     let Ok(meta) = std::fs::symlink_metadata(path) else {
-        return 0;
+        return Some(0);
     };
+    if meta.is_file() {
+        return Some(meta.len());
+    }
     if !meta.is_dir() {
-        return meta.len();
+        return None;
     }
     std::fs::read_dir(path)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|entry| size_below(&entry.path()))
+        .ok()?
+        .map(|entry| size_below(&entry.ok()?.path()))
         .sum()
 }
 
@@ -554,11 +558,27 @@ mod tests {
     #[test]
     fn the_size_of_the_commit_graph_files_adds_up_and_a_missing_one_counts_nothing() {
         let dir = tempfile::tempdir().unwrap();
-        assert_eq!(size_below(&dir.path().join("none")), 0);
+        assert_eq!(size_below(&dir.path().join("none")), Some(0));
         std::fs::write(dir.path().join("one"), [0_u8; 10]).unwrap();
         std::fs::create_dir(dir.path().join("chain")).unwrap();
         std::fs::write(dir.path().join("chain").join("two"), [0_u8; 5]).unwrap();
-        assert_eq!(size_below(&dir.path().join("one")), 10);
-        assert_eq!(size_below(&dir.path().join("chain")), 5);
+        assert_eq!(size_below(&dir.path().join("one")), Some(10));
+        assert_eq!(size_below(&dir.path().join("chain")), Some(5));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_in_place_of_a_commit_graph_does_not_fit() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("target"), [0_u8; 3]).unwrap();
+        std::os::unix::fs::symlink(dir.path().join("target"), dir.path().join("link")).unwrap();
+        std::fs::create_dir(dir.path().join("chain")).unwrap();
+        std::os::unix::fs::symlink(
+            dir.path().join("target"),
+            dir.path().join("chain").join("in"),
+        )
+        .unwrap();
+        assert_eq!(size_below(&dir.path().join("link")), None);
+        assert_eq!(size_below(&dir.path().join("chain")), None);
     }
 }
