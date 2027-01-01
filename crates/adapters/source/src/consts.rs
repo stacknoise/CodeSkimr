@@ -453,6 +453,17 @@ pub const MAILMAP_FILE: &str = ".mailmap";
 /// Fixed limit (ADR 0221): bounds what a hostile repository makes the blame read.
 pub const MAX_MAILMAP_BYTES: u64 = 256 * 1024;
 
+/// The name of the folder of the objects that holds the files of the commit graph.
+pub const OBJECTS_INFO_DIR: &str = "info";
+
+/// The name of the commit graph file and of the folder of its chain, in `OBJECTS_INFO_DIR`.
+pub const COMMIT_GRAPH_NAMES: [&str; 2] = ["commit-graph", "commit-graphs"];
+
+/// The largest commit graph (the file, or all files of the chain) that the blame loads, in bytes;
+/// a bigger one is left out, which only makes the blame slower. Fixed limit (ADR 0221): the graph
+/// is read by the library outside the guarded object store.
+pub const MAX_COMMIT_GRAPH_BYTES: u64 = 512 * 1024 * 1024;
+
 /// The character that ends the user part of an address.
 pub const EMAIL_AT: char = '@';
 
