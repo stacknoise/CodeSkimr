@@ -314,23 +314,33 @@ fn blame_within(
         (Some(Refusal::Size), _) => Err(GitBlameFailure::TooBig),
         (None, None) => Err(GitBlameFailure::Unavailable),
         (None, Some(outcome)) => {
-            let (authors, hunks) = hunks_of(
-                &repository,
-                (folder, guard.deadline),
-                head,
-                &outcome.entries,
-                since,
-            )?;
-            let lines = hunks.iter().map(|hunk| hunk.lines).sum();
-            Ok(GitBlameRead {
-                head: CommitHash::new(head.to_string())
-                    .map_err(|_| GitBlameFailure::Unavailable)?,
-                lines,
-                authors,
-                hunks,
-            })
+            read_of(&repository, (folder, guard.deadline), head, &outcome, since)
         }
     }
+}
+
+/// The result of a blame that no limit ended: the runs of lines with their authors.
+fn read_of(
+    repository: &Repository,
+    (folder, deadline): (&Path, Instant),
+    head: ObjectId,
+    outcome: &gix::blame::Outcome,
+    since: i64,
+) -> Result<GitBlameRead, GitBlameFailure> {
+    let (authors, hunks) = hunks_of(
+        repository,
+        (folder, deadline),
+        head,
+        &outcome.entries,
+        since,
+    )?;
+    let lines = hunks.iter().map(|hunk| hunk.lines).sum();
+    Ok(GitBlameRead {
+        head: CommitHash::new(head.to_string()).map_err(|_| GitBlameFailure::Unavailable)?,
+        lines,
+        authors,
+        hunks,
+    })
 }
 
 /// Whether the commit graph files of the repository are together within `MAX_COMMIT_GRAPH_BYTES`.
