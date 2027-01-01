@@ -6,14 +6,13 @@
 use std::sync::Arc;
 
 use codeskimr_application::cancel::CancelToken;
-use codeskimr_application::compare::{CompareInput, ListWindow, ScanComparer};
+use codeskimr_application::compare::{ListWindow, ScanComparer};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{WorkNotable, WorkNotables, WorkSignals, WorkStore};
 use codeskimr_application::review::start::{Leveled, levels};
 use codeskimr_domain::{ProjectId, RiskLevel, RiskReason, WorkId};
 
-use crate::work_changes::{in_order, newest_commit};
-use crate::work_diffs::WorkHistoryDiffs;
+use crate::work_changes::{fork_comparison, newest_commit};
 
 /// The ports of the count.
 pub struct WorkNotablePorts {
@@ -54,18 +53,10 @@ impl WorkNotables for WorkNotablePorts {
         let Some(commit) = newest_commit(&scans, fork) else {
             return Ok(false);
         };
-        let Some((history, base)) = in_order(fork, fork, scans) else {
+        let compared =
+            fork_comparison((&self.comparer, &self.works), (project, id), (scans, fork))?;
+        let Some((diffs, request)) = compared else {
             return Ok(false);
-        };
-        let newest = history.first().map(|entry| entry.snapshot.get());
-        let request =
-            CompareInput::between(project.get(), (Some(base), newest), Vec::new()).request(true)?;
-        let diffs = WorkHistoryDiffs {
-            comparer: self.comparer.clone(),
-            works: self.works.clone(),
-            project,
-            work: id,
-            history,
         };
         let (high, layer_breaks) = counted(&levels(&diffs, &request, self.window)?);
         self.signals.set_notable(

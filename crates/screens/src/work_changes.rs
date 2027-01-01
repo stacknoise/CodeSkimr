@@ -5,7 +5,9 @@
 use std::sync::Arc;
 
 use codeskimr_application::access;
-use codeskimr_application::compare::{CompareInput, ComparisonAnswer, ScanComparer};
+use codeskimr_application::compare::{
+    CompareInput, ComparisonAnswer, ComparisonRequest, ScanComparer,
+};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{ScanEntry, WorkSignals, WorkStore};
 use codeskimr_application::registry::{Command, CommandDescriptor, Request};
@@ -15,6 +17,7 @@ use serde::Deserialize;
 
 use crate::consts::{WORK_CHANGES, WORK_CHANGES_DESCRIPTION, WORK_CHANGES_TITLE};
 use crate::descriptor::diff_descriptor;
+use crate::work_diffs::WorkHistoryDiffs;
 
 /// The ports of the command.
 pub struct WorkChangesPorts {
@@ -64,6 +67,33 @@ pub(crate) fn in_order(
     let snapshot = base_state.snapshot.get();
     history.push(base_state);
     Some((history, snapshot))
+}
+
+/// The comparison of the fork state of a work with its newest state, as the diffs to choose from
+/// and the request; `None` while there is nothing to compare (no fork state, or it is the newest).
+/// `scans` are the scans of the states of the work.
+///
+/// # Errors
+/// The failure of the request.
+pub fn fork_comparison(
+    (comparer, works): (&Arc<ScanComparer>, &Arc<dyn WorkStore>),
+    (project, work): (ProjectId, WorkId),
+    (scans, fork): (Vec<ScanEntry>, Option<&CommitHash>),
+) -> Result<Option<(WorkHistoryDiffs, ComparisonRequest)>, CodedError> {
+    let Some((history, base)) = in_order(fork, fork, scans) else {
+        return Ok(None);
+    };
+    let newest = history.first().map(|entry| entry.snapshot.get());
+    let request =
+        CompareInput::between(project.get(), (Some(base), newest), Vec::new()).request(true)?;
+    let diffs = WorkHistoryDiffs {
+        comparer: comparer.clone(),
+        works: works.clone(),
+        project,
+        work,
+        history,
+    };
+    Ok(Some((diffs, request)))
 }
 
 /// Compares the fork state of a work with its newest state.
