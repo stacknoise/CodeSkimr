@@ -459,4 +459,63 @@ mod tests {
         let blame = blame_file(dir.path(), FILE, i64::MIN).unwrap();
         assert_eq!(blame.authors.len(), 2);
     }
+
+    /// Makes `count` commits with `git fast-import`, each by a person of its own that adds one line.
+    fn commits_by_many(dir: &Path, count: usize) {
+        use std::fmt::Write as _;
+        use std::io::Write as _;
+        let mut stream = String::new();
+        for number in 0..count {
+            let mut text = String::new();
+            for line in 0..=number {
+                writeln!(text, "line {line}").unwrap();
+            }
+            let time = 1_700_000_000 + number;
+            writeln!(stream, "commit refs/heads/main").unwrap();
+            writeln!(
+                stream,
+                "committer P{number} <p{number}@example.com> {time} +0000"
+            )
+            .unwrap();
+            writeln!(stream, "data 3\nadd").unwrap();
+            writeln!(
+                stream,
+                "M 100644 inline {FILE}\ndata {}\n{text}",
+                text.len()
+            )
+            .unwrap();
+        }
+        let mut child = std::process::Command::new("git")
+            .current_dir(dir)
+            .arg("fast-import")
+            .arg("--quiet")
+            .stdin(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(stream.as_bytes())
+            .unwrap();
+        assert!(child.wait().unwrap().success());
+        git(dir, &["reset", "-q", "--hard", "main"]);
+    }
+
+    #[test]
+    fn very_many_authors_are_kept_to_the_limit_and_the_rest_counts_for_nobody() {
+        let dir = repo();
+        let count = MAX_BLAME_AUTHORS + 5;
+        commits_by_many(dir.path(), count);
+        let blame = blame_file(dir.path(), FILE, i64::MIN).unwrap();
+        assert_eq!(blame.authors.len(), MAX_BLAME_AUTHORS);
+        assert_eq!(blame.lines as usize, count);
+        let nobody: u32 = blame
+            .hunks
+            .iter()
+            .filter(|hunk| hunk.author.is_none())
+            .map(|hunk| hunk.lines)
+            .sum();
+        assert_eq!(nobody as usize, count - MAX_BLAME_AUTHORS);
+    }
 }
