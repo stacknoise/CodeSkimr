@@ -128,6 +128,7 @@ fn fixture(targets: &[ItemTarget]) -> Fixture {
             state: ItemState::Open,
             freshness: Freshness::Current,
             seen: None,
+            env: None,
             checked_at: None,
             author: None,
             note: None,
@@ -144,6 +145,7 @@ fn fixture(targets: &[ItemTarget]) -> Fixture {
             target_label: None,
         },
         author: Author::new("anna").unwrap(),
+        work: None,
         created: Timestamp(1),
         updated: Timestamp(1),
     };

@@ -9,14 +9,16 @@ use crate::alert::SymbolBaseline;
 use crate::annotation::{AnnotationTarget, Author};
 use crate::consts::{
     FRESHNESS_BOTH, FRESHNESS_CONTENT, FRESHNESS_CURRENT, FRESHNESS_GONE, FRESHNESS_SIGNATURE,
-    ITEM_STATE_CHECKED, ITEM_STATE_LATER, ITEM_STATE_OPEN, MAX_REVIEW_NAME_CHARS,
-    MAX_REVIEW_NOTE_CHARS,
+    ITEM_STATE_CHECKED, ITEM_STATE_LATER, ITEM_STATE_OPEN, MAX_OBJECTION_REASON_CHARS,
+    MAX_REVIEW_NAME_CHARS, MAX_REVIEW_NOTE_CHARS, OBJECTION_MISSING_TEST, OBJECTION_OTHER,
+    OBJECTION_UNCLEAR, OBJECTION_UNWANTED, OBJECTION_WRONG,
 };
 use crate::file::{ContentHash, RelativePath};
 use crate::project::ProjectId;
 use crate::release::one_line;
 use crate::snapshot::{SnapshotId, Timestamp};
 use crate::vocabulary::{display_as, id_type, labeled_enum};
+use crate::work::WorkId;
 
 id_type!(
     /// Identifies a review.
@@ -67,6 +69,71 @@ impl ReviewNote {
 }
 
 display_as!(ReviewNote, value => value.0.as_str());
+
+/// Why a person objects to an item: one line of at most [`MAX_OBJECTION_REASON_CHARS`] characters.
+/// It is what the person typed, so it is the only free text of an objection (ADR 0315).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ObjectionReason(String);
+
+impl ObjectionReason {
+    /// Creates the reason from user input.
+    ///
+    /// # Errors
+    /// [`ModelError::EmptyText`], [`ModelError::ControlCharacter`] or [`ModelError::TooLong`].
+    pub fn new(value: impl AsRef<str>) -> Result<Self, ModelError> {
+        one_line(value.as_ref(), MAX_OBJECTION_REASON_CHARS).map(Self)
+    }
+
+    /// The reason.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+display_as!(ObjectionReason, value => value.0.as_str());
+
+labeled_enum!(
+    /// The kind of an objection, from a fixed list (ADR 0315).
+    ObjectionKind {
+        /// The change does something wrong.
+        Wrong => OBJECTION_WRONG,
+        /// The change is not wanted.
+        Unwanted => OBJECTION_UNWANTED,
+        /// A test is missing.
+        MissingTest => OBJECTION_MISSING_TEST,
+        /// The change is not clear.
+        Unclear => OBJECTION_UNCLEAR,
+        /// Something else.
+        Other => OBJECTION_OTHER,
+    }
+);
+
+/// An objection of a person to one item of a review (ADR 0315). It is kept beside the item, with
+/// what the item looked like when the person objected, so a later change of the item shows as
+/// "improved".
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Objection {
+    /// The kind.
+    pub kind: ObjectionKind,
+    /// What the person typed.
+    pub reason: ObjectionReason,
+    /// What the item looked like at the objection.
+    pub seen: Option<Seen>,
+    /// Who objected (a team server only).
+    pub author: Option<Author>,
+    /// When.
+    pub created: Timestamp,
+}
+
+/// The work a review belongs to (ADR 0315).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ReviewWork {
+    /// The work.
+    pub work: WorkId,
+    /// Whether the target of the review is always the newest state of the work.
+    pub follows: bool,
+}
 
 labeled_enum!(
     /// What the person did with an item.
@@ -149,6 +216,9 @@ pub struct ReviewItem {
     pub freshness: Freshness,
     /// What the person saw; `None` for an item that was never ticked.
     pub seen: Option<Seen>,
+    /// A hash over the signatures and contents of the direct callees when the person ticked the
+    /// item, to find out later that its environment changed (ADR 0315); `None` if not kept.
+    pub env: Option<ContentHash>,
     /// When the person ticked it.
     pub checked_at: Option<Timestamp>,
     /// Who ticked it (a team server only).
@@ -170,6 +240,8 @@ pub struct Review {
     pub scope: ReviewScope,
     /// Who made it.
     pub author: Author,
+    /// The work it belongs to, if any.
+    pub work: Option<ReviewWork>,
     /// When it was made.
     pub created: Timestamp,
     /// When it was changed last.

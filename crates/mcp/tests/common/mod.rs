@@ -2606,6 +2606,7 @@ fn review_item(
         state,
         freshness: codeskimr_domain::Freshness::Current,
         seen: None,
+        env: None,
         checked_at: None,
         author: None,
         note: None,
@@ -2648,6 +2649,7 @@ pub fn reviews() -> codeskimr_application::review::ReviewReaders {
             target_label: None,
         },
         author: codeskimr_domain::Author::new("anna").unwrap(),
+        work: None,
         created: codeskimr_domain::Timestamp(1),
         updated: codeskimr_domain::Timestamp(1),
     };

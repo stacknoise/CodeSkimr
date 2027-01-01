@@ -935,6 +935,18 @@ pub const MAX_RELEASE_NOTE_CHARS: usize = 200;
 pub const MAX_REVIEW_NAME_CHARS: usize = 80;
 /// The most characters of the note of a review item (ADR 0291).
 pub const MAX_REVIEW_NOTE_CHARS: usize = 500;
+/// The most characters of the reason of an objection (ADR 0315).
+pub const MAX_OBJECTION_REASON_CHARS: usize = 500;
+/// Objection kind: the change does something wrong.
+pub const OBJECTION_WRONG: &str = "wrong";
+/// Objection kind: the change is not wanted.
+pub const OBJECTION_UNWANTED: &str = "unwanted";
+/// Objection kind: a test is missing.
+pub const OBJECTION_MISSING_TEST: &str = "missing_test";
+/// Objection kind: the change is not clear.
+pub const OBJECTION_UNCLEAR: &str = "unclear";
+/// Objection kind: something else.
+pub const OBJECTION_OTHER: &str = "other";
 /// The state of a review item that nobody looked at yet.
 pub const ITEM_STATE_OPEN: &str = "open";
 /// The state of a review item the person has checked.

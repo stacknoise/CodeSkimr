@@ -354,6 +354,7 @@ fn create(
         name,
         scope: started.scope,
         author: ports.author.clone(),
+        work: None,
         items: started.items,
         now: ports.clock.now(),
     })?;
