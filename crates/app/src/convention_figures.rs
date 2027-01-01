@@ -10,7 +10,7 @@ use codeskimr_application::conventions::{
     CheckRequest, ConventionChecker, ConventionFigures, ConventionSource, StoredKnownFiles,
 };
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{FileAnalyzer, FileDiscovery, SourceRoots};
+use codeskimr_application::ports::{FileAnalyzer, FileDiscovery, ProjectGroups, SourceRoots};
 use codeskimr_cli::GlobalOptions;
 use codeskimr_domain::Project;
 use codeskimr_source::FolderText;
@@ -29,6 +29,9 @@ pub(crate) struct ScanConventions {
     /// The store whose check data and fingerprints let the check leave a file unread (ADR 0303),
     /// and the key of the data it may use; `None` analyses every file.
     kept: Option<(Arc<SqliteStore>, String)>,
+    /// Tells where the sub projects lie, so that the folder of a sub project is checked again
+    /// (ADR 0256, B2); `None` reads the source of every project as it is.
+    groups: Option<Arc<dyn ProjectGroups>>,
 }
 
 impl ScanConventions {
@@ -43,7 +46,23 @@ impl ScanConventions {
             analyzer,
             locations,
             kept: None,
+            groups: None,
         }
+    }
+
+    /// Where the files of a project lie; the folder of a sub project is checked against its path.
+    fn roots(&self) -> ProjectRoots {
+        let roots = ProjectRoots::new(&self.locations);
+        match &self.groups {
+            Some(groups) => roots.with_groups(Arc::clone(groups)),
+            None => roots,
+        }
+    }
+
+    /// Checks the folders of sub projects against their sub path.
+    pub(crate) fn with_groups(mut self, groups: Arc<dyn ProjectGroups>) -> Self {
+        self.groups = Some(groups);
+        self
     }
 
     /// Takes what a scan kept of its files from `store` (rows of `key`) instead of analysing them
@@ -60,7 +79,7 @@ impl ConventionSource for ScanConventions {
         project: &Project,
         cancel: &CancelToken,
     ) -> Result<Option<ConventionFigures>, CodedError> {
-        let Some(place) = ProjectRoots::new(&self.locations).root_of(project) else {
+        let Some(place) = self.roots().root_of(project) else {
             return Ok(None);
         };
         let config = config_files::load(

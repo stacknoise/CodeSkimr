@@ -239,7 +239,8 @@ fn convention_step(
                 Arc::clone(&analysis.analyzer),
                 locations.clone(),
             )
-            .with_kept(Arc::clone(store), analysis.check_data_key.clone()),
+            .with_kept(Arc::clone(store), analysis.check_data_key.clone())
+            .with_groups(store.clone()),
         ),
         store.clone(),
     )
