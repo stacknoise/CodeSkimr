@@ -1,6 +1,6 @@
 # 0317 – An agent on this PC hands in its plan and reads the objections through two MCP tools in a group that is off by default
 
-Status: proposed (the product owner chose the way "plan and way back through MCP" on a decision card on 2027-01-01; this ADR works it out and waits for his acceptance). Label `blueprint-change`, `security-sensitive`. Works out package 7 of ADR 0315 and follows ADR 0295 (switches for MCP tools), ADR 0241 (size of the tool list) and ADR 0316 (switch per project).
+Status: accepted (the product owner chose the way "plan and way back through MCP" on a decision card on 2027-01-01 and accepted this ADR on a second card on 2027-01-01). Label `blueprint-change`, `security-sensitive`. Works out package 7 of ADR 0315 and follows ADR 0295 (switches for MCP tools), ADR 0241 (size of the tool list) and ADR 0316 (switch per project).
 
 ## Context
 
