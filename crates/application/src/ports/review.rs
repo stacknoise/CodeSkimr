@@ -88,7 +88,8 @@ pub trait ReviewStore: Send + Sync {
     ///
     /// # Errors
     /// `PRJ-201` if the project does not exist, `RVW-101` if the scope has no target or a target
-    /// that is not newer than the base, `RVW-301` if another review has the name, otherwise a coded failure of the `STO` group.
+    /// that is not newer than the base (a review of a work only needs a target that differs from the base,
+    /// because the fork state of a work is scanned after its first tip), `RVW-301` if another review has the name, otherwise a coded failure of the `STO` group.
     fn create_review(&self, new: &NewReview) -> Result<ReviewDetail, CodedError>;
 
     /// The reviews of a project, newest first, without their items.
@@ -145,7 +146,8 @@ pub trait ReviewStore: Send + Sync {
     ///
     /// # Errors
     /// `PRJ-201` if the project does not exist, `RVW-201` if it has no such review, `RVW-101` if
-    /// the scope has no target or a target that is not newer than the base.
+    /// the scope has no target or a target that is not newer than the base (for a review of a work: a
+    /// target that is the base).
     fn change_scope(
         &self,
         project: ProjectId,
