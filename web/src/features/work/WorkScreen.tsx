@@ -9,6 +9,7 @@ import { Button, LinkButton } from "../../shared/ui/Button";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { Pill } from "../../shared/ui/Pill";
 import { SearchField } from "../../shared/ui/SearchField";
+import { ChoiceSelect } from "../../shared/ui/ChoiceSelect";
 import { ToggleGroup } from "../../shared/ui/ToggleGroup";
 import { navigate } from "../../app/router";
 import { WORK_PAGE_ROUTE } from "../../app/consts";
@@ -18,8 +19,10 @@ import {
   COLUMNS,
   FILTER,
   KIND_TEXT,
+  NO_REVIEW_RANK,
   REFRESH_MS,
   PHASE_LOOK,
+  SOURCE_ALL,
   SORT_KEY,
   TABLE_KEY,
   type Filter,
@@ -34,7 +37,7 @@ import {
   workResumeAsked,
   workResumeFailed,
 } from "./store";
-import { countsOf, isEnded, visibleWorks, type WorkList, type WorkRow } from "./works";
+import { countsOf, isEnded, sourcesOf, visibleWorks, type WorkList, type WorkRow } from "./works";
 import styles from "./WorkScreen.module.css";
 
 const columns = createTableColumns(
@@ -50,6 +53,7 @@ function valueOf(row: WorkRow, column: string): string | number {
     kind: row.kind,
     phase: row.phase,
     updated: row.updated,
+    review: row.review === null ? NO_REVIEW_RANK : row.review.total - row.review.checked,
   };
   return values[column] ?? "";
 }
@@ -60,7 +64,22 @@ function openPage(work: number): void {
   navigate(WORK_PAGE_ROUTE.path);
 }
 
-/** One row: the branch or folder, its source, its phase and when it changed last. */
+/** How far the review of a work is, in words. */
+function reviewText(row: WorkRow): string {
+  if (row.review === null) {
+    return t(I18N_KEYS.WORK_REVIEW_NONE);
+  }
+  if (row.review.total === 0) {
+    return t(I18N_KEYS.WORK_REVIEW_NOTHING);
+  }
+  return t(I18N_KEYS.WORK_REVIEW_PROGRESS, {
+    checked: row.review.checked,
+    total: row.review.total,
+  });
+}
+
+/** One row: the branch or folder, its source, its phase, when it changed last and how far its
+ * review is. */
 function WorkLine(props: { row: WorkRow }) {
   const look = () => PHASE_LOOK[props.row.phase];
   return (
@@ -75,6 +94,7 @@ function WorkLine(props: { row: WorkRow }) {
         </Show>
       </td>
       <td>{ago(props.row.updated, Date.now(), currentLanguage())}</td>
+      <td>{reviewText(props.row)}</td>
       <td>
         <Show when={!isEnded(props.row)}>
           <Button title={t(I18N_KEYS.WORK_DROP_HINT)} onClick={() => void dropWork(props.row.id)}>
@@ -124,6 +144,7 @@ function Tabs(props: { rows: readonly WorkRow[]; value: Filter; onChange: (id: F
         label={t(I18N_KEYS.WORK_FILTER_LABEL)}
         options={[
           tab(FILTER.all, I18N_KEYS.WORK_FILTER_ALL),
+          tab(FILTER.waiting, I18N_KEYS.WORK_FILTER_WAITING),
           tab(FILTER.running, I18N_KEYS.WORK_FILTER_RUNNING),
           tab(FILTER.ended, I18N_KEYS.WORK_FILTER_ENDED),
         ]}
@@ -134,16 +155,52 @@ function Tabs(props: { rows: readonly WorkRow[]; value: Filter; onChange: (id: F
   );
 }
 
+/** The dropdown that narrows the list to one kind of source. */
+function SourceFilter(props: {
+  rows: readonly WorkRow[];
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const options = () => [
+    { id: SOURCE_ALL, text: t(I18N_KEYS.WORK_SOURCE_ALL) },
+    ...sourcesOf(props.rows).map((kind) => ({
+      id: kind,
+      text: t(KIND_TEXT[kind] ?? I18N_KEYS.WORK_SOURCE_BRANCH),
+    })),
+  ];
+  return (
+    <ChoiceSelect
+      ordered
+      label={t(I18N_KEYS.WORK_SOURCE_LABEL)}
+      options={options()}
+      value={props.value}
+      onChange={props.onChange}
+    />
+  );
+}
+
+/** What the source of a work is and how CodeSkimr reads it, as the mock of the area shows it. */
+function InfoCard() {
+  return (
+    <div class={styles.info}>
+      <h2>{t(I18N_KEYS.WORK_INFO_CLOUD_TITLE)}</h2>
+      <p>{t(I18N_KEYS.WORK_INFO_CLOUD_NOTE)}</p>
+    </div>
+  );
+}
+
 /** The tabs, the search and the table of the works of the open project. */
 function Works(props: { rows: readonly WorkRow[] }) {
   const [filter, setFilter] = createSignal<Filter>(FILTER.all);
   const [text, setText] = createSignal("");
-  const shown = createMemo(() => visibleWorks(props.rows, filter(), text()));
+  const [source, setSource] = createSignal(SOURCE_ALL);
+  const shown = createMemo(() => visibleWorks(props.rows, filter(), text(), source()));
   const sorting = createSorting(shown, valueOf, SORT_KEY);
   return (
     <>
       <Tabs rows={props.rows} value={filter()} onChange={setFilter} />
       <SearchField value={text()} label={t(I18N_KEYS.WORK_SEARCH)} onInput={setText} />
+      <SourceFilter rows={props.rows} value={source()} onChange={setSource} />
       <Show
         when={props.rows.length > 0}
         fallback={<p class={styles.empty}>{t(I18N_KEYS.WORK_EMPTY)}</p>}
@@ -163,6 +220,7 @@ function Works(props: { rows: readonly WorkRow[] }) {
           </Show>
         </div>
       </Show>
+      <InfoCard />
     </>
   );
 }

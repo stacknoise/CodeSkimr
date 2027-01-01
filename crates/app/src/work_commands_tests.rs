@@ -309,3 +309,75 @@ fn the_switch_is_no_tool_of_the_mcp_server() {
         "{tools:?}"
     );
 }
+
+/// A review of two files that follows `work`.
+fn review_of(
+    work: &codeskimr_domain::Work,
+    project: ProjectId,
+) -> codeskimr_application::ports::NewReview {
+    use codeskimr_domain::{
+        Author, ItemTarget, RelativePath, ReviewName, ReviewScope, ReviewWork, SnapshotId,
+    };
+    codeskimr_application::ports::NewReview {
+        project,
+        name: ReviewName::new("Example work").unwrap(),
+        scope: ReviewScope {
+            base: SnapshotId::new(1),
+            targets: vec![SnapshotId::new(2)],
+            base_label: None,
+            target_label: None,
+        },
+        author: Author::new("anna").unwrap(),
+        work: Some(ReviewWork {
+            work: work.id,
+            follows: true,
+        }),
+        items: ["a.cs", "b.cs"]
+            .iter()
+            .map(|path| ItemTarget::File(RelativePath::new(*path).unwrap()))
+            .collect(),
+        now: Timestamp(6),
+    }
+}
+
+/// Checks the first item of the review.
+fn check_first(store: &SqliteStore, project: ProjectId, review: &codeskimr_domain::Review) {
+    use codeskimr_application::ports::{ItemChange, ReviewStore};
+    use codeskimr_domain::{Freshness, ItemState, ItemTarget, RelativePath};
+    let change = ItemChange {
+        target: ItemTarget::File(RelativePath::new("a.cs").unwrap()),
+        state: ItemState::Checked,
+        freshness: Freshness::Current,
+        seen: None,
+        env: None,
+        author: None,
+        note: None,
+        now: Timestamp(7),
+    };
+    store.change_item(project, review.id, &change).unwrap();
+}
+
+#[test]
+fn the_list_tells_how_far_the_review_of_a_work_is() {
+    use codeskimr_application::ports::ReviewStore;
+    let fixture = Fixture::installed_with(None, Some("[work]\nenabled = true\n"));
+    let project = fixture.scanned();
+    let work = followed(&fixture, project);
+    assert_eq!(
+        work_of(&fixture, project)["review"],
+        Value::Null,
+        "no review yet"
+    );
+    let store = catalog(&fixture);
+    let id = ProjectId::new(project);
+    let created = store.create_review(&review_of(&work, id)).unwrap();
+    assert_eq!(work_of(&fixture, project)["review"]["total"], json!(2));
+    assert_eq!(work_of(&fixture, project)["review"]["checked"], json!(0));
+    check_first(&store, id, &created.review);
+    assert_eq!(work_of(&fixture, project)["review"]["checked"], json!(1));
+}
+
+/// The one work of the list.
+fn work_of(fixture: &Fixture, project: u64) -> Value {
+    list(fixture, project).unwrap()["works"][0].clone()
+}

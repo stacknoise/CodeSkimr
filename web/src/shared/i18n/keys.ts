@@ -6011,6 +6011,15 @@ export const I18N_KEYS = {
   WORK_HISTORY_COL_SYMBOLS: "work-history-col-symbols",
   WORK_HISTORY_COL_FILES: "work-history-col-files",
   WORK_REVIEW_ENVIRONMENT: "work-review-environment",
+  WORK_FILTER_WAITING: "work-filter-waiting",
+  WORK_COL_REVIEW: "work-col-review",
+  WORK_REVIEW_NONE: "work-review-none",
+  WORK_REVIEW_PROGRESS: "work-review-progress",
+  WORK_REVIEW_NOTHING: "work-review-nothing",
+  WORK_SOURCE_LABEL: "work-source-label",
+  WORK_SOURCE_ALL: "work-source-all",
+  WORK_INFO_CLOUD_TITLE: "work-info-cloud-title",
+  WORK_INFO_CLOUD_NOTE: "work-info-cloud-note",
 } as const;
 
 /** A message key that exists in every language. */

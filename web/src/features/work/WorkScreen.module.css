@@ -51,3 +51,22 @@
 .phase {
     margin-left: var(--space-8);
 }
+
+.info {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    padding: var(--space-12) var(--space-16);
+    margin-top: var(--space-16);
+    max-width: 640px;
+}
+
+.info h2 {
+    margin: 0 0 var(--space-4);
+    font-size: var(--font-size-label);
+    font-weight: 600;
+}
+
+.info p {
+    margin: 0;
+}

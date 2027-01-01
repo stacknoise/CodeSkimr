@@ -61,7 +61,18 @@ export const CAUSE_TEXT: Record<Cause, MessageKey> = {
 export const REFRESH_MS = 30_000;
 
 /** The filter tabs above the list. */
-export const FILTER = { all: "all", running: "running", ended: "ended" } as const;
+export const FILTER = {
+  all: "all",
+  waiting: "waiting",
+  running: "running",
+  ended: "ended",
+} as const;
+
+/** What a work without a review counts as in the sort by open items: below every review. */
+export const NO_REVIEW_RANK = -1;
+
+/** The entry of the source filter that lets every source through. */
+export const SOURCE_ALL = "all";
 export type Filter = (typeof FILTER)[keyof typeof FILTER];
 
 /** The text and the tone of a phase. */
@@ -86,6 +97,7 @@ export const COLUMNS: readonly { id: string; label: MessageKey }[] = [
   { id: "kind", label: I18N_KEYS.WORK_COL_SOURCE },
   { id: "phase", label: I18N_KEYS.WORK_COL_PHASE },
   { id: "updated", label: I18N_KEYS.WORK_COL_STATE },
+  { id: "review", label: I18N_KEYS.WORK_COL_REVIEW },
 ];
 /** The table of the changes of a work, with its columns. */
 export const CHANGES_TABLE_KEY = "work-changes";
