@@ -992,14 +992,18 @@ pub const TASK_FILE_MODULE_PREFIX: &str = "module:";
 /// The start of a line of a task file that names a symbol.
 pub const TASK_FILE_SYMBOL_PREFIX: &str = "symbol:";
 /// The invisible format characters a task file may not carry (zero width, direction marks and
-/// overrides, soft hyphen, byte order mark): they hide or reorder text in the view.
-pub const TASK_FILE_INVISIBLE: [std::ops::RangeInclusive<char>; 6] = [
+/// overrides, soft hyphen, line and paragraph separators, Arabic letter mark, Mongolian vowel separator, byte order mark, tag characters): they hide or reorder text in the view.
+pub const TASK_FILE_INVISIBLE: [std::ops::RangeInclusive<char>; 10] = [
     '\u{00AD}'..='\u{00AD}',
+    '\u{061C}'..='\u{061C}',
+    '\u{180E}'..='\u{180E}',
     '\u{200B}'..='\u{200F}',
+    '\u{2028}'..='\u{2029}',
     '\u{202A}'..='\u{202E}',
     '\u{2060}'..='\u{2064}',
     '\u{2066}'..='\u{206F}',
     '\u{FEFF}'..='\u{FEFF}',
+    '\u{E0000}'..='\u{E007F}',
 ];
 /// The line break the paragraph of a task file is joined with.
 pub const TASK_FILE_LINE_BREAK: &str = "\n";
