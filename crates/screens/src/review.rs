@@ -9,9 +9,13 @@ use codeskimr_application::compare::{CompareInput, ListWindow, ScanDiffs};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     AnnotationStore, Clock, CodeIndex, ContentDigest, FileHashes, NewReview, ProjectRepository,
-    ReviewObjections, ReviewStore, SourceAtCommit, SourceRoots, SymbolStates, WorkStore,
+    ReviewObjections, ReviewStore, SourceAtCommit, SourceRoots, SymbolStates, UsageIndex,
+    WorkStore,
 };
 use codeskimr_application::registry::Registry;
+use codeskimr_application::review::environment::{
+    EnvironmentReads, changed_environments, environment_of,
+};
 use codeskimr_application::review::levels_cache::LevelsCache;
 use codeskimr_application::review::objection::{ObjectionView, set_state_clearing, views};
 use codeskimr_application::review::start::{collect, file_items};
@@ -19,8 +23,9 @@ use codeskimr_application::review::{ReviewReads, ReviewView, Tick, view};
 use codeskimr_application::work_copy::CopyLimits;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    AnnotationTarget, Author, ItemState, ItemTarget, Permission, ProjectId, QualifiedName,
-    RelativePath, Review, ReviewId, ReviewItem, ReviewName, ReviewNote, SnapshotId, SymbolKind,
+    AnnotationTarget, Author, ContentHash, ItemState, ItemTarget, Permission, ProjectId,
+    QualifiedName, RelativePath, Review, ReviewId, ReviewItem, ReviewName, ReviewNote, SnapshotId,
+    SymbolKind,
 };
 use serde::{Deserialize, Serialize};
 
@@ -71,6 +76,8 @@ pub struct ReviewPorts {
     pub copy: CopyLimits,
     /// The works, for a review that follows one (ADR 0315).
     pub works: Arc<dyn WorkStore>,
+    /// The references of a snapshot, for "environment changed" (ADR 0315).
+    pub usages: Arc<dyn UsageIndex>,
 }
 
 impl ReviewPorts {
@@ -92,6 +99,16 @@ impl ReviewPorts {
             states: self.states.as_ref(),
             digest: self.digest.as_ref(),
             files: self.files.as_ref(),
+        }
+    }
+
+    /// What the hash over the callees of an item is read from.
+    pub(crate) fn environment_reads(&self) -> EnvironmentReads<'_> {
+        EnvironmentReads {
+            code: self.index.as_ref(),
+            usages: self.usages.as_ref(),
+            states: self.states.as_ref(),
+            digest: self.digest.as_ref(),
         }
     }
 
@@ -252,6 +269,9 @@ pub struct ItemOut {
     pub note: Option<String>,
     /// The objection to the item; only `review.get` fills it.
     pub objection: Option<ObjectionOut>,
+    /// A checked item whose own state is unchanged, but whose direct callee changed since the
+    /// check (ADR 0315); only `review.get` fills it.
+    pub environment_changed: bool,
 }
 
 /// The objection to an item (ADR 0315).
@@ -358,6 +378,7 @@ fn item_out(item: &ReviewItem) -> ItemOut {
         checked_at: item.checked_at.map(|time| time.0),
         note: item.note.as_ref().map(|note| note.as_str().to_owned()),
         objection: None,
+        environment_changed: false,
     }
 }
 
@@ -444,6 +465,20 @@ fn create(
     Ok(answer_of(&ports.viewed(project, made.review.id)?, true))
 }
 
+/// The hash over the callees that a checked item keeps; an item that is not checked keeps none.
+fn kept_environment(
+    ports: &ReviewPorts,
+    snapshot: SnapshotId,
+    target: &ItemTarget,
+    state: ItemState,
+) -> Result<Option<ContentHash>, CodedError> {
+    if state != ItemState::Checked {
+        return Ok(None);
+    }
+    let found = environment_of(ports.environment_reads(), snapshot, &[target])?;
+    Ok(found.into_iter().next().flatten())
+}
+
 fn tick(
     ports: &ReviewPorts,
     project: ProjectId,
@@ -458,15 +493,19 @@ fn tick(
         .map(ReviewNote::new)
         .transpose()
         .map_err(invalid)?;
+    let snapshot = ports.snapshot_for(project, ReviewId::new(input.review))?;
+    let target = target_of(input)?;
+    let env = kept_environment(ports, snapshot, &target, state)?;
     let item = set_state_clearing(
         ports.object_ports(),
-        ports.snapshot_for(project, ReviewId::new(input.review))?,
+        snapshot,
         Tick {
             project,
             review: ReviewId::new(input.review),
-            target: target_of(input)?,
+            target,
             state,
             note,
+            env,
             author: Some(ports.author.clone()),
             now: ports.clock.now(),
         },
@@ -525,7 +564,18 @@ impl ReviewPorts {
         let viewed = self.viewed(project, id)?;
         let mut answer = answer_of(&viewed, true);
         let objections = self.objection_views(project, id)?;
-        for (out, item) in answer.items.iter_mut().zip(&viewed.detail.items) {
+        let environments = changed_environments(
+            self.environment_reads(),
+            self.snapshot_for(project, id)?,
+            &viewed.detail.items,
+        )?;
+        for ((out, item), changed) in answer
+            .items
+            .iter_mut()
+            .zip(&viewed.detail.items)
+            .zip(environments)
+        {
+            out.environment_changed = changed;
             let found = objections.iter().find(|view| view.target == item.target);
             out.objection = found.map(|view| ObjectionOut {
                 kind: view.objection.kind.label(),

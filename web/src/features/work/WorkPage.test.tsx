@@ -244,6 +244,14 @@ describe("the tab Review of the page of a work", () => {
     expect(callsOf("review.withdraw")[0]).toMatchObject({ review: 3, name: "Shop.Cart.Pay" });
   });
 
+  it("marks a checked item whose callee changed with the pill Environment changed", async () => {
+    await openReviewTab({
+      ...REVIEW_ANSWER,
+      items: [{ ...REVIEW_ITEM, state: "checked", environment_changed: true }],
+    });
+    expect(await screen.findByText("Environment changed")).toBeTruthy();
+  });
+
   it("sends the objection and shows the text for an agent before it is copied", async () => {
     await openReviewTab(REVIEW_ANSWER);
     fireEvent.click(await screen.findByText("Object"));

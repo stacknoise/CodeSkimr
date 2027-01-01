@@ -117,6 +117,9 @@ function StateCell(props: { item: ReviewItem }) {
     <>
       <Pill>{t(STATE_TEXT[props.item.state] ?? I18N_KEYS.WORK_REVIEW_STATE_OPEN)}</Pill>
       <Show when={again()}>{(pill) => <Pill tone={pill().tone}>{t(pill().label)}</Pill>}</Show>
+      <Show when={props.item.environment_changed}>
+        <Pill tone={TONE.warn}>{t(I18N_KEYS.WORK_REVIEW_ENVIRONMENT)}</Pill>
+      </Show>
     </>
   );
 }

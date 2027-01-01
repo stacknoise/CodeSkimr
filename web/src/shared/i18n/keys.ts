@@ -6009,6 +6009,7 @@ export const I18N_KEYS = {
   WORK_HISTORY_COL_COMMIT: "work-history-col-commit",
   WORK_HISTORY_COL_SYMBOLS: "work-history-col-symbols",
   WORK_HISTORY_COL_FILES: "work-history-col-files",
+  WORK_REVIEW_ENVIRONMENT: "work-review-environment",
 } as const;
 
 /** A message key that exists in every language. */

@@ -12,6 +12,7 @@
 //! - **An item that was never ticked** has nothing to compare and is always current.
 
 pub mod code;
+pub mod environment;
 pub mod levels_cache;
 pub mod objection;
 pub mod start;
@@ -20,8 +21,9 @@ use std::sync::Arc;
 
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    AlertChange, AnnotationTarget, Author, Freshness, ItemState, ItemTarget, Progress, ProjectId,
-    RelativePath, ReviewId, ReviewItem, ReviewNote, Seen, SnapshotId, Timestamp, progress,
+    AlertChange, AnnotationTarget, Author, ContentHash, Freshness, ItemState, ItemTarget, Progress,
+    ProjectId, RelativePath, ReviewId, ReviewItem, ReviewNote, Seen, SnapshotId, Timestamp,
+    progress,
 };
 
 use crate::alerts::compare::differences;
@@ -203,6 +205,10 @@ pub struct Tick {
     pub state: ItemState,
     /// The remark of the person.
     pub note: Option<ReviewNote>,
+    /// The hash over the direct callees at the newest snapshot, kept with a tick to find out
+    /// later that the environment changed (`environment::environment_of`); `None` if there is
+    /// none or the caller does not keep it.
+    pub env: Option<ContentHash>,
     /// Who does it (a team server only).
     pub author: Option<Author>,
     /// The time of the request.
@@ -240,7 +246,7 @@ pub fn set_state(
             state: tick.state,
             freshness,
             seen,
-            env: None,
+            env: tick.env.filter(|_| tick.state == ItemState::Checked),
             author: tick.author,
             note: tick.note,
             now: tick.now,

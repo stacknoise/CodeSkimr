@@ -203,6 +203,7 @@ fn tick(target: ItemTarget, state: ItemState) -> Tick {
         target,
         state,
         note: None,
+        env: None,
         author: None,
         now: Timestamp(5),
     }

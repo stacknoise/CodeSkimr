@@ -12,6 +12,8 @@ export interface ReviewItem {
   note: string | null;
   /** The objection to the item (ADR 0315); only `review.get` and `work.review` fill it. */
   objection?: Objection | null;
+  /** A checked item whose callee changed since the check (ADR 0315); `work.review` and `review.get`. */
+  environment_changed?: boolean;
 }
 
 /** The objection to an item of a review. `reason` is text of the person. */

@@ -137,3 +137,4 @@ work-history-col-scanned = Scanned
 work-history-col-commit = Commit
 work-history-col-symbols = Symbols
 work-history-col-files = Files
+work-review-environment = Environment changed
