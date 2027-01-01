@@ -40,6 +40,14 @@ Tabs: **Task**, **Plan**, **Changes**, **Review**, **History**.
 
 Tick an item to check it. If the symbol changes again in a later push, the tick does not hold: the item shows **Changed again** and no longer counts as done. If a function that a checked item calls changed, the item shows **Environment changed** (the depth is the setting `work.env_depth`, one step by default).
 
+The mark **Environment changed** has three limits:
+
+- At most the first 200 checked items are examined each time the review is read; further ones count as unchanged.
+- If an item calls more than 200 places, the first 200 in the order of the source text count.
+- An item that called nothing when it was checked never reports "Environment changed" later, even if it gets new calls afterwards.
+
+Reading costs about 0.1 s for 400 items of which 300 are checked.
+
 **Object** opens a small form: the kind (_wrong_, _not wanted_, _test missing_, _unclear_, _other_) and the reason in one line. Checking an item takes the objection back. **Text for an agent** shows exactly the text that is copied for the agent; it holds no names of people. **Take back** removes an objection.
 
 ## Plan through MCP

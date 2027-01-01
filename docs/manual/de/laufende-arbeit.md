@@ -40,6 +40,14 @@ Reiter: **Auftrag**, **Plan**, **Änderungen**, **Prüfung**, **Verlauf**.
 
 Mit dem Haken prüfen Sie einen Eintrag. Ändert sich das Symbol in einem späteren Push noch einmal, gilt der Haken nicht mehr: Der Eintrag zeigt **Wieder geändert** und zählt nicht mehr als erledigt. Hat sich eine Funktion geändert, die ein geprüfter Eintrag aufruft, zeigt er **Umgebung geändert** (die Tiefe ist die Einstellung `work.env_depth`, standardmäßig ein Schritt).
 
+Die Markierung **Umgebung geändert** hat drei Grenzen:
+
+- Geprüft werden höchstens die ersten 200 abgehakten Einträge je Lesen; weitere gelten als unverändert.
+- Ruft ein Eintrag mehr als 200 Stellen auf, zählen die ersten 200 in der Reihenfolge des Quelltexts.
+- Ein Eintrag, der beim Abhaken nichts aufrief, meldet später nie „Umgebung geändert“, auch wenn er danach neue Aufrufe bekommt.
+
+Das Lesen kostet rund 0,1 s bei 400 Einträgen, von denen 300 abgehakt sind.
+
 **Beanstanden** öffnet ein kleines Formular: die Art (_falsch_, _nicht gewollt_, _Test fehlt_, _unklar_, _anderes_) und der Grund in einer Zeile. Prüfen Sie den Eintrag, nimmt das die Beanstandung zurück. **Text für einen Agenten** zeigt genau den Text, der kopiert wird; er enthält keine Namen von Personen. **Zurücknehmen** entfernt eine Beanstandung.
 
 ## Plan per MCP
