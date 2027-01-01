@@ -160,6 +160,7 @@ mod principal;
 #[cfg(any(windows, test))]
 mod private_acl;
 mod project_file;
+mod project_files_sweep;
 mod project_ref;
 mod project_removal;
 #[cfg(test)]

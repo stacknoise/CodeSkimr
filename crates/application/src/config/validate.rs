@@ -12,7 +12,8 @@ use super::consts::{
     MAX_TSCONFIG_DEPTH_LIMIT, NEGATIVE_MARK, NO_FRACTION, PARENT_PART, PATH_SEPARATORS,
     PERCENT_MAX, PLACEHOLDER_PATH, PREFIX_MARK, SCHEME_EXTRA_CHARS, SEVERITY_CHECKS,
     SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX, UNIT_MIN, URL_SCHEME_SEPARATOR,
-    WORK_FETCH_DEPTH_MAX, WORK_POLL_SECONDS_MIN, WORK_TASK_FILE_BYTES_MAX, keys,
+    WORK_ENV_DEPTH_MAX, WORK_FETCH_DEPTH_MAX, WORK_POLL_SECONDS_MIN, WORK_TASK_FILE_BYTES_MAX,
+    keys,
 };
 use super::error::{ConfigError, Violation};
 use super::model::{
@@ -106,9 +107,16 @@ fn check_work(work: &Work) -> Result<(), ConfigError> {
         return fail(keys::WORK_FOLDER_ROOTS, Violation::MustBeFolderRoot);
     }
     positive64(keys::WORK_MAX_REF_LIST_BYTES, work.max_ref_list_bytes)?;
+    check_read_limits(work)?;
+    positive64(keys::WORK_FETCH_MAX_BYTES, work.fetch_max_bytes)
+}
+
+/// The limits of what is read and shown of a work: the task file, the text to copy, the depth of
+/// the environment.
+fn check_read_limits(work: &Work) -> Result<(), ConfigError> {
     check_task_file_bytes(work.task_file_bytes)?;
     check_copy(work)?;
-    positive64(keys::WORK_FETCH_MAX_BYTES, work.fetch_max_bytes)
+    check_env_depth(work)
 }
 
 /// The limits of the text to copy for an agent: each at least 1.
@@ -116,6 +124,18 @@ fn check_copy(work: &Work) -> Result<(), ConfigError> {
     positive(keys::WORK_COPY_NAME_CHARS, work.copy_name_chars)?;
     positive(keys::WORK_COPY_ITEMS, work.copy_items)?;
     positive(keys::WORK_COPY_CHARS, work.copy_chars)
+}
+
+/// The depth of the walk over callees: 1 to [`WORK_ENV_DEPTH_MAX`].
+fn check_env_depth(work: &Work) -> Result<(), ConfigError> {
+    positive(keys::WORK_ENV_DEPTH, work.env_depth)?;
+    if work.env_depth > WORK_ENV_DEPTH_MAX {
+        return fail(
+            keys::WORK_ENV_DEPTH,
+            Violation::MustNotPass(u64::from(WORK_ENV_DEPTH_MAX)),
+        );
+    }
+    Ok(())
 }
 
 /// The largest task file that is read: at least one byte, at most [`WORK_TASK_FILE_BYTES_MAX`].

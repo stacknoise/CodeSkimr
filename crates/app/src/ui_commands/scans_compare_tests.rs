@@ -521,6 +521,55 @@ mod review {
         );
     }
 
+    const CALLER_REWRITTEN: &str = "namespace Demo;\n\npublic class Caller\n{\n    public int Run() { return new Calculator().Add(1, 2) + 1; }\n}\n";
+
+    const RUN: &str = "Demo.Caller.Run";
+
+    fn run_item(fixture: &Fixture, id: u64, review: u64) -> Value {
+        let got = fixture
+            .call("review.get", json!({ "project": id, "review": review }))
+            .unwrap();
+        item(&got, RUN).clone()
+    }
+
+    fn check_run(fixture: &Fixture, id: u64, review: u64) {
+        let run = run_item(fixture, id, review);
+        let input = json!({
+            "project": id, "review": review, "state": "checked",
+            "kind": run["kind"], "name": RUN, "parameters": run["parameters"],
+        });
+        fixture.call("review.set_state", input).unwrap();
+    }
+
+    #[test]
+    fn a_checked_item_shows_that_its_environment_changed() {
+        let fixture = Fixture::installed(None);
+        let app = fixture.root.path().join("app");
+        fs::write(app.join("Caller.cs"), super::CALLER).unwrap();
+        let id = fixture.scanned();
+        fs::write(app.join("Caller.cs"), CALLER_REWRITTEN).unwrap();
+        let rescan = || {
+            fixture
+                .call("projects.rescan", json!({ "project": id }))
+                .unwrap()
+        };
+        rescan();
+        let made = fixture
+            .call("review.create", json!({ "project": id, "name": NAME }))
+            .unwrap();
+        let review = made["id"].as_u64().unwrap();
+        check_run(&fixture, id, review);
+        assert_eq!(run_item(&fixture, id, review)["environment_changed"], false);
+        fs::write(app.join("Calculator.cs"), super::CHANGED).unwrap();
+        rescan();
+        let after = run_item(&fixture, id, review);
+        assert_eq!(
+            after["freshness"], "current",
+            "the item itself did not change"
+        );
+        assert_eq!(after["environment_changed"], true);
+    }
+
     #[test]
     fn nobody_may_read_or_change_a_review() {
         let fixture = Fixture::installed(None);

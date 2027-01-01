@@ -13,6 +13,12 @@ export const COMMAND = {
   task: "work.task",
   seen: "work.seen",
   since: "work.since",
+  review: "work.review",
+  states: "work.states",
+  setState: "review.set_state",
+  object: "review.object",
+  withdraw: "review.withdraw",
+  copy: "review.copy",
 } as const;
 
 /** What the page knows about the changes of its work. */
@@ -92,8 +98,24 @@ export const CHANGES_COLUMNS: readonly { id: string; label: MessageKey }[] = [
 /** The part of the address that holds the sort of the table (ADR 0157). */
 export const SORT_KEY = "sort";
 
+/** The table of the states of a work, with its columns. */
+export const HISTORY_TABLE_KEY = "work-history";
+export const HISTORY_COLUMNS: readonly { id: string; label: MessageKey }[] = [
+  { id: "scanned", label: I18N_KEYS.WORK_HISTORY_COL_SCANNED },
+  { id: "commit", label: I18N_KEYS.WORK_HISTORY_COL_COMMIT },
+  { id: "symbols", label: I18N_KEYS.WORK_HISTORY_COL_SYMBOLS },
+  { id: "files", label: I18N_KEYS.WORK_HISTORY_COL_FILES },
+];
+/** How many characters of a commit the table shows. */
+export const COMMIT_SHOWN = 8;
+
 /** The tabs of the page of a work. */
-export const TAB = { task: "task", changes: "changes" } as const;
+export const TAB = {
+  task: "task",
+  changes: "changes",
+  review: "review",
+  history: "history",
+} as const;
 export type Tab = (typeof TAB)[keyof typeof TAB];
 /** The prefix of the ids of the tab buttons. */
 export const TAB_ID_PREFIX = "work-tab-";
@@ -143,3 +165,41 @@ export const SINCE_NOTE: Record<string, MessageKey> = {
   [SINCE.nothingNew]: I18N_KEYS.WORK_SINCE_NOTHING_NEW,
   [SINCE.gone]: I18N_KEYS.WORK_SINCE_GONE,
 };
+
+/** What the tab "Review" knows about the review of its work. */
+export const REVIEW = {
+  loading: "loading",
+  none: "none",
+  failed: "failed",
+  ready: "ready",
+} as const;
+export type ReviewStatus = (typeof REVIEW)[keyof typeof REVIEW];
+
+/** The states an item of a review has (`ItemState`). */
+export const ITEM = { open: "open", checked: "checked", later: "later" } as const;
+
+/** The kinds of an objection, in the order of the dropdown (`ObjectionKind`). */
+export const OBJECTION_KINDS = ["wrong", "unwanted", "missing_test", "unclear", "other"] as const;
+/** The kind that is chosen first. */
+export const OBJECTION_FIRST = "wrong";
+
+/** The text of each kind of objection. */
+export const OBJECTION_TEXT: Record<string, MessageKey> = {
+  wrong: I18N_KEYS.WORK_REVIEW_KIND_WRONG,
+  unwanted: I18N_KEYS.WORK_REVIEW_KIND_UNWANTED,
+  missing_test: I18N_KEYS.WORK_REVIEW_KIND_MISSING_TEST,
+  unclear: I18N_KEYS.WORK_REVIEW_KIND_UNCLEAR,
+  other: I18N_KEYS.WORK_REVIEW_KIND_OTHER,
+};
+
+/** The most characters of the reason of an objection (`MAX_OBJECTION_REASON_CHARS`). */
+export const REASON_MAX = 500;
+
+/** The table of the items of a review, with its columns. */
+export const REVIEW_TABLE_KEY = "work-review";
+export const REVIEW_COLUMNS: readonly { id: string; label: MessageKey }[] = [
+  { id: "tick", label: I18N_KEYS.WORK_REVIEW_COL_TICK },
+  { id: "name", label: I18N_KEYS.WORK_REVIEW_COL_ITEM },
+  { id: "state", label: I18N_KEYS.WORK_REVIEW_COL_STATE },
+  { id: "objection", label: I18N_KEYS.WORK_REVIEW_COL_OBJECTION },
+];

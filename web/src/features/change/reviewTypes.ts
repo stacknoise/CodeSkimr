@@ -10,6 +10,19 @@ export interface ReviewItem {
   freshness: string;
   checked_at: number | null;
   note: string | null;
+  /** The objection to the item (ADR 0315); only `review.get` and `work.review` fill it. */
+  objection?: Objection | null;
+  /** A checked item whose callee changed since the check (ADR 0315); `work.review` and `review.get`. */
+  environment_changed?: boolean;
+}
+
+/** The objection to an item of a review. `reason` is text of the person. */
+export interface Objection {
+  /** `wrong`, `unwanted`, `missing_test`, `unclear` or `other`. */
+  kind: string;
+  reason: string;
+  /** Whether the symbol or file changed since the person objected. */
+  improved: boolean;
 }
 
 /** How far a review is. */
@@ -28,6 +41,8 @@ export interface ReviewAnswer {
   targets: number[];
   created: number;
   updated: number;
+  /** The work the review belongs to and follows (ADR 0315). */
+  work?: { id: number; follows: boolean } | null;
   progress: ReviewProgress;
   compared_with: number | null;
   items: ReviewItem[];

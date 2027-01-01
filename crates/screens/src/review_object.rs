@@ -112,7 +112,7 @@ fn objecting(
     let reason = ObjectionReason::new(&input.reason).map_err(invalid)?;
     object(
         ports.object_ports(),
-        ports.newest(project)?,
+        ports.snapshot_for(project, ReviewId::new(input.review))?,
         Objecting {
             project,
             review: ReviewId::new(input.review),

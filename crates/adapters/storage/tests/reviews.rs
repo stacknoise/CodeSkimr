@@ -500,6 +500,44 @@ fn an_objection_is_set_replaced_read_and_withdrawn_with_its_item() {
 }
 
 #[test]
+fn objecting_to_a_checked_item_opens_it_and_checking_takes_the_objection_away() {
+    let (store, target, made) = cart_review();
+    let id = made.review.id;
+    let mut checked = tick(target.clone(), Some(Seen::Symbol(baseline("h1"))));
+    checked.note = Some(codeskimr_domain::ReviewNote::new("looks fine").unwrap());
+    store.change_item(project(), id, &checked).unwrap();
+    store
+        .object(project(), id, &target, &objection("no test", "h1"))
+        .unwrap();
+    let item = store.review(project(), id).unwrap().items.remove(0);
+    assert_eq!(
+        item.state,
+        ItemState::Open,
+        "one call opens the checked item"
+    );
+    assert!(item.seen.is_none() && item.checked_at.is_none());
+    assert_eq!(item.note, checked.note, "the note stays");
+    assert_eq!(store.objections(project(), id).unwrap().len(), 1);
+    store.change_item(project(), id, &checked).unwrap();
+    assert_eq!(
+        store.objections(project(), id).unwrap().len(),
+        0,
+        "checking takes the objection away in the same call"
+    );
+    store
+        .object(project(), id, &target, &objection("again", "h1"))
+        .unwrap();
+    let mut later = checked.clone();
+    later.state = ItemState::Later;
+    store.change_item(project(), id, &later).unwrap();
+    assert_eq!(
+        store.objections(project(), id).unwrap().len(),
+        1,
+        "later keeps it"
+    );
+}
+
+#[test]
 fn an_objection_to_an_unknown_item_or_review_is_refused_and_goes_with_the_review() {
     let (store, target, made) = cart_review();
     let id = made.review.id;

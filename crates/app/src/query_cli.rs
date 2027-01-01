@@ -124,12 +124,13 @@ fn open(
         (around.locations, &messages),
         id,
     )?;
+    let roots = ProjectRoots::new(around.locations).with_groups(store.clone());
     Ok(Session {
         tools,
         store,
         project,
         config,
-        roots: ProjectRoots::new(around.locations),
+        roots,
     })
 }
 

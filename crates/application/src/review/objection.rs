@@ -4,12 +4,12 @@
 //! objected symbol, the objection shows as "improved" and the item returns to the queue.
 
 use codeskimr_domain::{
-    Author, Freshness, ItemState, ItemTarget, Objection, ObjectionKind, ObjectionReason, ProjectId,
-    ReviewId, ReviewItem, ReviewNote, SnapshotId, Timestamp,
+    Author, Freshness, ItemTarget, Objection, ObjectionKind, ObjectionReason, ProjectId, ReviewId,
+    ReviewItem, SnapshotId, Timestamp,
 };
 
 use crate::error::CodedError;
-use crate::ports::{ItemChange, ReviewObjections, ReviewStore};
+use crate::ports::{ReviewObjections, ReviewStore};
 use crate::review::{ReviewReads, Tick, current_state, freshness_of, set_state};
 use codeskimr_codes::ErrorCode;
 
@@ -58,24 +58,16 @@ fn item_of(
 }
 
 /// Sets the objection to an item, with what the item looks like in `snapshot`. A checked item is
-/// open again, its remark stays.
+/// open again, its remark stays; the store does both in one transaction, so an item is never
+/// checked and objected at once.
 ///
 /// # Errors
 /// `PRJ-201`, `RVW-201`, `RVW-202`, or a coded failure of the `STO` group.
 pub fn object(
-    (reads, store, objections): (ReviewReads<'_>, &dyn ReviewStore, &dyn ReviewObjections),
+    (reads, _, objections): (ReviewReads<'_>, &dyn ReviewStore, &dyn ReviewObjections),
     snapshot: SnapshotId,
     objecting: Objecting,
 ) -> Result<(), CodedError> {
-    let item = item_of(
-        store,
-        objecting.project,
-        objecting.review,
-        &objecting.target,
-    )?;
-    if item.state == ItemState::Checked {
-        reopen(store, &objecting, item.note)?;
-    }
     let seen = current_state(reads, snapshot, &[&objecting.target])?
         .into_iter()
         .next()
@@ -90,28 +82,6 @@ pub fn object(
             seen,
             author: objecting.author,
             created: objecting.now,
-        },
-    )
-}
-
-/// Makes a checked item open again; its remark stays.
-fn reopen(
-    store: &dyn ReviewStore,
-    objecting: &Objecting,
-    note: Option<ReviewNote>,
-) -> Result<(), CodedError> {
-    store.change_item(
-        objecting.project,
-        objecting.review,
-        &ItemChange {
-            target: objecting.target.clone(),
-            state: ItemState::Open,
-            freshness: Freshness::Current,
-            seen: None,
-            env: None,
-            author: objecting.author.clone(),
-            note,
-            now: objecting.now,
         },
     )
 }
@@ -131,28 +101,17 @@ pub fn withdraw(
     objections.withdraw(project, review, target, now)
 }
 
-/// Sets the state of an item like [`set_state`], and takes the objection to it away when the item
-/// is checked.
+/// Sets the state of an item like [`set_state`]; checking an item takes the objection to it away,
+/// which the store does in the same transaction as the change of the state.
 ///
 /// # Errors
 /// As [`set_state`].
 pub fn set_state_clearing(
-    (reads, store, objections): (ReviewReads<'_>, &dyn ReviewStore, &dyn ReviewObjections),
+    (reads, store, _): (ReviewReads<'_>, &dyn ReviewStore, &dyn ReviewObjections),
     snapshot: SnapshotId,
     tick: Tick,
 ) -> Result<ReviewItem, CodedError> {
-    let (project, review, target, checked, now) = (
-        tick.project,
-        tick.review,
-        tick.target.clone(),
-        tick.state == ItemState::Checked,
-        tick.now,
-    );
-    let item = set_state(reads, store, snapshot, tick)?;
-    if checked {
-        objections.withdraw(project, review, &target, now)?;
-    }
-    Ok(item)
+    set_state(reads, store, snapshot, tick)
 }
 
 /// The objections of a review with whether each item changed since, compared with `snapshot`.

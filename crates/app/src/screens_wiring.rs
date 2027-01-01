@@ -10,7 +10,7 @@ use crate::project_roots::ProjectRoots;
 use crate::shared_keystore::Secrets;
 use crate::source_arg::classify;
 use crate::wiring::{folder_browser, git_browser};
-use codeskimr_application::compare::CompareLimits;
+use codeskimr_application::compare::{CompareLimits, ScanComparer};
 use codeskimr_application::config::{Config, Work};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{ProjectGroups, ProjectRepository};
@@ -53,6 +53,7 @@ use codeskimr_screens::review_scope::{ReviewChangeScope, register_scope};
 use codeskimr_screens::snapshot_base::SnapshotsResolveBase;
 use codeskimr_screens::symbol_trace::SymbolsTrace;
 use codeskimr_screens::test_reach::{TestsForSymbol, TestsUntested};
+use codeskimr_screens::work_review::{WorkReview, WorkReviewPorts, register_work_review};
 use codeskimr_server::CommandApi;
 use codeskimr_storage::SqliteStore;
 
@@ -209,7 +210,7 @@ fn register_work(
         comparer: Arc::new(crate::scan_compare::comparer(
             store,
             config,
-            ProjectRoots::new(locations),
+            grouped_roots(locations, store),
         )),
         signals: store.clone(),
     });
@@ -232,6 +233,7 @@ fn expose_base(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<codeskimr_screens::work::WorkResume>()?;
     api.expose::<codeskimr_screens::work::WorkDrop>()?;
     api.expose::<codeskimr_screens::work_changes::WorkChanges>()?;
+    api.expose::<codeskimr_screens::work_states::WorkStates>()?;
     api.expose::<codeskimr_screens::work_task::WorkTask>()?;
     api.expose::<codeskimr_screens::work_since::WorkMarkSeen>()?;
     api.expose::<codeskimr_screens::work_since::WorkSince>()?;
@@ -251,7 +253,8 @@ fn expose_review(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ReviewChangeScope>()?;
     api.expose::<ReviewObject>()?;
     api.expose::<ReviewWithdraw>()?;
-    api.expose::<ReviewCopy>()
+    api.expose::<ReviewCopy>()?;
+    api.expose::<WorkReview>()
 }
 
 /// Registers the commands of the reviews, which start from the comparison.
@@ -265,6 +268,11 @@ fn register_review(
     (config, locations): (&Config, &Locations),
     person: String,
 ) -> Result<(), CodedError> {
+    let comparer = Arc::new(crate::scan_compare::comparer(
+        catalog,
+        config,
+        grouped_roots(locations, catalog),
+    ));
     let ports = Arc::new(ReviewPorts {
         projects: catalog.clone(),
         index: catalog.clone(),
@@ -273,11 +281,8 @@ fn register_review(
         states: catalog.clone(),
         files: catalog.clone(),
         digest: Arc::new(Blake3Digest),
-        comparer: Arc::new(crate::scan_compare::comparer(
-            catalog,
-            config,
-            ProjectRoots::new(locations),
-        )),
+        comparer: comparer.clone(),
+        scans: comparer.clone(),
         roots: Arc::new(grouped_roots(locations, catalog)),
         at_commit: Arc::new(codeskimr_source::CommitText),
         clock: Arc::new(SystemClock),
@@ -286,12 +291,31 @@ fn register_review(
         levels: LevelsCache::default(),
         objections: catalog.clone(),
         copy: copy_limits(&config.work),
+        works: catalog.clone(),
+        usages: catalog.clone(),
+        env_depth: config.work.env_depth,
     });
     register_review_commands(registry, &ports)?;
     register_levels(registry, ports.clone())?;
     register_code(registry, ports.clone())?;
     register_objections(registry, &ports)?;
+    register_work_review_of(registry, catalog, comparer, &ports)?;
     register_scope(registry, ports)
+}
+
+/// Registers the command that starts the review of a work.
+fn register_work_review_of(
+    registry: &mut Registry,
+    catalog: &Arc<SqliteStore>,
+    comparer: Arc<ScanComparer>,
+    ports: &Arc<ReviewPorts>,
+) -> Result<(), CodedError> {
+    let work_review = Arc::new(WorkReviewPorts {
+        works: catalog.clone(),
+        comparer,
+        review: ports.clone(),
+    });
+    register_work_review(registry, &work_review)
 }
 
 /// The limits of the text to copy for an agent.

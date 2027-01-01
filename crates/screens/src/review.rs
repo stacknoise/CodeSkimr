@@ -5,13 +5,17 @@
 
 use std::sync::Arc;
 
-use codeskimr_application::compare::{CompareInput, ListWindow, ScanDiffs};
+use codeskimr_application::compare::{CompareInput, ListWindow, ScanComparer, ScanDiffs};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     AnnotationStore, Clock, CodeIndex, ContentDigest, FileHashes, NewReview, ProjectRepository,
-    ReviewObjections, ReviewStore, SourceAtCommit, SourceRoots, SymbolStates,
+    ReviewObjections, ReviewStore, ScanEntry, SourceAtCommit, SourceRoots, SymbolStates,
+    UsageIndex, WorkStore,
 };
 use codeskimr_application::registry::Registry;
+use codeskimr_application::review::environment::{
+    EnvironmentReads, changed_environments, environment_of,
+};
 use codeskimr_application::review::levels_cache::LevelsCache;
 use codeskimr_application::review::objection::{ObjectionView, set_state_clearing, views};
 use codeskimr_application::review::start::{collect, file_items};
@@ -19,12 +23,15 @@ use codeskimr_application::review::{ReviewReads, ReviewView, Tick, view};
 use codeskimr_application::work_copy::CopyLimits;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    AnnotationTarget, Author, ItemState, ItemTarget, Permission, ProjectId, QualifiedName,
-    RelativePath, Review, ReviewId, ReviewItem, ReviewName, ReviewNote, SnapshotId, SymbolKind,
+    AnnotationTarget, Author, ContentHash, ItemState, ItemTarget, Permission, ProjectId,
+    QualifiedName, RelativePath, Review, ReviewId, ReviewItem, ReviewName, ReviewNote, SnapshotId,
+    SymbolKind, WorkId,
 };
 use serde::{Deserialize, Serialize};
 
 use crate::project_command::project_command;
+use crate::work_changes::newest_state;
+use crate::work_diffs::{WorkHistoryDiffs, history_of};
 
 use crate::consts::{
     REVIEW_CREATE, REVIEW_CREATE_DESCRIPTION, REVIEW_CREATE_TITLE, REVIEW_DELETE,
@@ -51,6 +58,8 @@ pub struct ReviewPorts {
     pub digest: Arc<dyn ContentDigest>,
     /// The comparison a review starts from.
     pub comparer: Arc<dyn ScanDiffs>,
+    /// The same comparison, for a review that follows a work (its states are chosen from).
+    pub scans: Arc<ScanComparer>,
     /// The time.
     pub clock: Arc<dyn Clock>,
     /// Who makes the changes (the person at this computer).
@@ -68,6 +77,12 @@ pub struct ReviewPorts {
     pub objections: Arc<dyn ReviewObjections>,
     /// The limits of the text to copy for an agent (`work.copy_*`).
     pub copy: CopyLimits,
+    /// The works, for a review that follows one (ADR 0315).
+    pub works: Arc<dyn WorkStore>,
+    /// The references of a snapshot, for "environment changed" (ADR 0315).
+    pub usages: Arc<dyn UsageIndex>,
+    /// How many steps of callees count for "environment changed" (`work.env_depth`).
+    pub env_depth: u32,
 }
 
 impl ReviewPorts {
@@ -92,11 +107,105 @@ impl ReviewPorts {
         }
     }
 
+    /// What the hash over the callees of an item is read from.
+    pub(crate) fn environment_reads(&self) -> EnvironmentReads<'_> {
+        EnvironmentReads {
+            code: self.index.as_ref(),
+            usages: self.usages.as_ref(),
+            states: self.states.as_ref(),
+            digest: self.digest.as_ref(),
+            depth: self.env_depth,
+        }
+    }
+
     /// What objecting and ticking read and write: the reads, the reviews, the objections.
     pub(crate) fn object_ports(
         &self,
     ) -> (ReviewReads<'_>, &dyn ReviewStore, &dyn ReviewObjections) {
         (self.reads(), self.store.as_ref(), self.objections.as_ref())
+    }
+
+    /// The work that a review follows (ADR 0315), `None` for any other review.
+    pub(crate) fn followed_work(
+        &self,
+        project: ProjectId,
+        review: ReviewId,
+    ) -> Result<Option<WorkId>, CodedError> {
+        let found = self
+            .store
+            .reviews(project)?
+            .into_iter()
+            .find(|one| one.id == review)
+            .ok_or_else(|| CodedError::new(ErrorCode::ReviewNotFound))?;
+        Ok(followed_by(&found))
+    }
+
+    /// The snapshot the items of a review are compared with: the newest state of the work for a
+    /// review that follows a work (ADR 0315), the newest snapshot of the project otherwise.
+    pub(crate) fn snapshot_for(
+        &self,
+        project: ProjectId,
+        review: ReviewId,
+    ) -> Result<SnapshotId, CodedError> {
+        match self.followed_work(project, review)? {
+            Some(work) => {
+                let kept = self.works.work(project, work)?;
+                let scans = self.works.work_scans(project, work)?;
+                newest_state(&scans, kept.fork_commit.as_ref())
+                    .ok_or_else(|| CodedError::new(ErrorCode::SnapshotNotFound))
+            }
+            None => self.newest(project),
+        }
+    }
+
+    /// The scans a review is made from: the states of its work for a review that follows a work,
+    /// the history of the project otherwise.
+    pub(crate) fn scans_of(
+        &self,
+        project: ProjectId,
+        followed: Option<WorkId>,
+    ) -> Result<Vec<ScanEntry>, CodedError> {
+        match followed {
+            Some(work) => self.works.work_scans(project, work),
+            None => self.index.scan_history(project),
+        }
+    }
+
+    /// The states of the work that a review follows, empty for any other review.
+    pub(crate) fn work_states_of(
+        &self,
+        project: ProjectId,
+        review: ReviewId,
+    ) -> Result<Vec<ScanEntry>, CodedError> {
+        let scans = self
+            .followed_work(project, review)?
+            .map(|work| self.works.work_scans(project, work))
+            .transpose()?;
+        Ok(scans.unwrap_or_default())
+    }
+
+    /// The comparison a review is made from: one over the states of its work for a review that
+    /// follows a work, the comparison of the project otherwise.
+    pub(crate) fn diffs_for(
+        &self,
+        project: ProjectId,
+        followed: Option<WorkId>,
+    ) -> Result<Arc<dyn ScanDiffs>, CodedError> {
+        let Some(work) = followed else {
+            return Ok(self.comparer.clone());
+        };
+        let kept = self.works.work(project, work)?;
+        let history = history_of(
+            self.works.work_scans(project, work)?,
+            kept.fork_commit.as_ref(),
+        );
+        Ok(Arc::new(WorkHistoryDiffs {
+            comparer: self.scans.clone(),
+            works: self.works.clone(),
+            project,
+            work,
+            history,
+        }))
     }
 
     /// The objections of a review with whether each item changed since.
@@ -109,7 +218,7 @@ impl ReviewPorts {
             self.reads(),
             self.objections.as_ref(),
             (project, review),
-            self.newest(project)?,
+            self.snapshot_for(project, review)?,
         )
     }
 
@@ -118,7 +227,7 @@ impl ReviewPorts {
         project: ProjectId,
         id: ReviewId,
     ) -> Result<ReviewView, CodedError> {
-        let snapshot = self.newest(project)?;
+        let snapshot = self.snapshot_for(project, id)?;
         view(self.reads(), self.store.as_ref(), (project, id), snapshot)
     }
 }
@@ -225,6 +334,9 @@ pub struct ItemOut {
     pub note: Option<String>,
     /// The objection to the item; only `review.get` fills it.
     pub objection: Option<ObjectionOut>,
+    /// A checked item whose own state is unchanged, but whose direct callee changed since the
+    /// check (ADR 0315); only `review.get` fills it.
+    pub environment_changed: bool,
 }
 
 /// The objection to an item (ADR 0315).
@@ -253,6 +365,17 @@ pub struct ReviewOut {
     pub created: i64,
     /// When it was changed last.
     pub updated: i64,
+    /// The work it belongs to and whether it follows it (ADR 0315).
+    pub work: Option<WorkLinkOut>,
+}
+
+/// The work a review belongs to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct WorkLinkOut {
+    /// Id of the work.
+    pub id: u64,
+    /// Whether the review always compares with the newest state of the work.
+    pub follows: bool,
 }
 
 /// A review with how far it is and, for `review.get`, its items.
@@ -293,6 +416,10 @@ fn review_out(review: &Review) -> ReviewOut {
         targets: review.scope.targets.iter().map(|id| id.get()).collect(),
         created: review.created.0,
         updated: review.updated.0,
+        work: review.work.map(|work| WorkLinkOut {
+            id: work.work.get(),
+            follows: work.follows,
+        }),
     }
 }
 
@@ -316,6 +443,7 @@ fn item_out(item: &ReviewItem) -> ItemOut {
         checked_at: item.checked_at.map(|time| time.0),
         note: item.note.as_ref().map(|note| note.as_str().to_owned()),
         objection: None,
+        environment_changed: false,
     }
 }
 
@@ -402,6 +530,20 @@ fn create(
     Ok(answer_of(&ports.viewed(project, made.review.id)?, true))
 }
 
+/// The hash over the callees that a checked item keeps; an item that is not checked keeps none.
+fn kept_environment(
+    ports: &ReviewPorts,
+    snapshot: SnapshotId,
+    target: &ItemTarget,
+    state: ItemState,
+) -> Result<Option<ContentHash>, CodedError> {
+    if state != ItemState::Checked {
+        return Ok(None);
+    }
+    let found = environment_of(ports.environment_reads(), snapshot, &[target])?;
+    Ok(found.into_iter().next().flatten())
+}
+
 fn tick(
     ports: &ReviewPorts,
     project: ProjectId,
@@ -416,15 +558,19 @@ fn tick(
         .map(ReviewNote::new)
         .transpose()
         .map_err(invalid)?;
+    let snapshot = ports.snapshot_for(project, ReviewId::new(input.review))?;
+    let target = target_of(input)?;
+    let env = kept_environment(ports, snapshot, &target, state)?;
     let item = set_state_clearing(
         ports.object_ports(),
-        ports.newest(project)?,
+        snapshot,
         Tick {
             project,
             review: ReviewId::new(input.review),
-            target: target_of(input)?,
+            target,
             state,
             note,
+            env,
             author: Some(ports.author.clone()),
             now: ports.clock.now(),
         },
@@ -470,19 +616,49 @@ fn got(
     project: ProjectId,
     input: &ReviewInput,
 ) -> Result<ReviewAnswer, CodedError> {
-    let id = ReviewId::new(input.review);
-    let viewed = ports.viewed(project, id)?;
-    let mut answer = answer_of(&viewed, true);
-    let objections = ports.objection_views(project, id)?;
-    for (out, item) in answer.items.iter_mut().zip(&viewed.detail.items) {
-        let found = objections.iter().find(|view| view.target == item.target);
-        out.objection = found.map(|view| ObjectionOut {
-            kind: view.objection.kind.label(),
-            reason: view.objection.reason.as_str().to_owned(),
-            improved: view.improved,
-        });
+    ports.answered(project, ReviewId::new(input.review))
+}
+
+/// The work that a review follows, `None` for any other review.
+pub(crate) fn followed_by(review: &Review) -> Option<WorkId> {
+    review
+        .work
+        .as_ref()
+        .filter(|work| work.follows)
+        .map(|work| work.work)
+}
+
+impl ReviewPorts {
+    /// A review with its items and the objections to them.
+    pub(crate) fn answered(
+        &self,
+        project: ProjectId,
+        id: ReviewId,
+    ) -> Result<ReviewAnswer, CodedError> {
+        let viewed = self.viewed(project, id)?;
+        let mut answer = answer_of(&viewed, true);
+        let objections = self.objection_views(project, id)?;
+        let snapshot = self.snapshot_for(project, id)?;
+        let items = &viewed.detail.items;
+        // A failed read only leaves the mark out: the review itself is still answered.
+        let environments = changed_environments(self.environment_reads(), snapshot, items)
+            .unwrap_or_else(|_| vec![false; items.len()]);
+        for ((out, item), changed) in answer
+            .items
+            .iter_mut()
+            .zip(&viewed.detail.items)
+            .zip(environments)
+        {
+            out.environment_changed = changed;
+            let found = objections.iter().find(|view| view.target == item.target);
+            out.objection = found.map(|view| ObjectionOut {
+                kind: view.objection.kind.label(),
+                reason: view.objection.reason.as_str().to_owned(),
+                improved: view.improved,
+            });
+        }
+        Ok(answer)
     }
-    Ok(answer)
 }
 
 project_command!(

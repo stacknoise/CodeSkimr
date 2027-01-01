@@ -28,10 +28,11 @@ impl FreshLayers {
         store: Arc<SqliteStore>,
         locations: &Locations,
     ) -> Self {
+        let roots = ProjectRoots::new(locations).with_groups(store.clone());
         Self {
             inner: Box::new(inner),
             store,
-            roots: ProjectRoots::new(locations),
+            roots,
         }
     }
 
