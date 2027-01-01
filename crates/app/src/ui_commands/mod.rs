@@ -747,7 +747,7 @@ fn register_compare(
         comparer: Arc::new(scan_compare::comparer(
             catalog,
             config,
-            ProjectRoots::new(locations),
+            ProjectRoots::new(locations).with_groups(catalog.clone()),
         )),
     });
     add_shared!(registry, ports: ports, [ScansCompare, ScansImpact, ScansMetrics]);
@@ -1636,7 +1636,7 @@ fn register_stats(
         thresholds: config.metrics.clone(),
         test_names: config.conventions.test_folders.clone(),
         approximate: config.ui.approximate_languages.clone(),
-        roots: ProjectRoots::new(locations),
+        roots: ProjectRoots::new(locations).with_groups(store.clone()),
     });
     add(
         registry,
@@ -1664,7 +1664,7 @@ fn usages_ports(
             store.clone(),
             Arc::new(StoredBridges::over_projects(
                 store,
-                ProjectRoots::new(locations),
+                ProjectRoots::new(locations).with_groups(store.clone()),
                 config,
             )),
         )),
@@ -1683,7 +1683,7 @@ fn rename_preview_ports(
         usages: store.clone(),
         mentions: Arc::new(FolderMentions::new(config.scan.excluded_folders.clone())),
         source: Arc::new(FolderText),
-        roots: ProjectRoots::new(locations),
+        roots: ProjectRoots::new(locations).with_groups(store.clone()),
     })
 }
 
@@ -1711,7 +1711,7 @@ fn explorer_ports(
         references: store.clone(),
         bridges: Arc::new(StoredBridges::over_projects(
             store,
-            ProjectRoots::new(locations),
+            ProjectRoots::new(locations).with_groups(store.clone()),
             config,
         )),
         folder_languages: folder_languages(&locations.languages_dir),

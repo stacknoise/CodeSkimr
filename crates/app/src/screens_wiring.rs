@@ -209,7 +209,7 @@ fn register_work(
         comparer: Arc::new(crate::scan_compare::comparer(
             store,
             config,
-            ProjectRoots::new(locations),
+            grouped_roots(locations, store),
         )),
         signals: store.clone(),
     });
@@ -276,7 +276,7 @@ fn register_review(
         comparer: Arc::new(crate::scan_compare::comparer(
             catalog,
             config,
-            ProjectRoots::new(locations),
+            grouped_roots(locations, catalog),
         )),
         roots: Arc::new(grouped_roots(locations, catalog)),
         at_commit: Arc::new(codeskimr_source::CommitText),

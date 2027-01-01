@@ -219,7 +219,7 @@ fn drift_step(store: &Arc<SqliteStore>, locations: &Locations) -> DriftStep {
         Arc::new(DriftRules::new(
             store.clone(),
             Arc::new(Blake3Digest),
-            ProjectRoots::new(locations),
+            ProjectRoots::new(locations).with_groups(store.clone()),
         )),
         store.clone(),
     )
