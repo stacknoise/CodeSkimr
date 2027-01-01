@@ -9,7 +9,7 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{Clock, ReviewStore, WorkSignals, WorkStore};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_domain::{
-    ItemState, Permission, ProjectId, Review, ReviewId, Timestamp, Work, WorkId, WorkPhase,
+    Permission, ProjectId, Review, ReviewId, Timestamp, Work, WorkId, WorkPhase,
 };
 use serde::{Deserialize, Serialize};
 
@@ -143,18 +143,15 @@ impl WorkPorts {
     /// list must not fail for a detail.
     fn review_states(&self, project: ProjectId, works: &[Work]) -> Vec<Option<ReviewState>> {
         let reviews = self.reviews.reviews(project).unwrap_or_default();
+        let counts = self.reviews.review_counts(project).unwrap_or_default();
         works
             .iter()
             .map(|work| {
                 let id = followed_review(&reviews, work.id)?;
-                let detail = self.reviews.review(project, id).ok()?;
+                let found = counts.iter().find(|counted| counted.review == id)?;
                 Some(ReviewState {
-                    total: detail.items.len(),
-                    checked: detail
-                        .items
-                        .iter()
-                        .filter(|item| item.state == ItemState::Checked)
-                        .count(),
+                    total: found.total,
+                    checked: found.checked,
                 })
             })
             .collect()

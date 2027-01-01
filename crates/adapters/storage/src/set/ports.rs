@@ -23,12 +23,13 @@ use codeskimr_application::ports::{
     OutlineNode, PendingReference, PlacedFingerprints, PreviousIndex, PreviousState,
     ProjectCatalog, ProjectOverview, ProjectRepository, ProposalPut, RankedRows, RankingRequest,
     ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites, ReleaseStore, Replacement,
-    ReportWrite, RetentionStore, ReviewDetail, ReviewObjections, ReviewStore, SameName, ScanChange,
-    ScanEntry, ScanReport, ScanReportStore, ScopeChange, ScopeStore, SearchHit, SimilarHit,
-    SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore, StatisticsSetup, StatisticsSummary,
-    StoredNames, StoredReferences, StoredSymbol, SymbolDetail, SymbolKey, SymbolLabel, SymbolState,
-    SymbolStates, SymbolTarget, SyntaxErrorFile, TestHit, TestReachIndex, ToolReportStore,
-    TypeFocus, UntestedPage, UntestedQuery, UnusedCounts, UsageIndex, UsagePage, WorkStore,
+    ReportWrite, RetentionStore, ReviewCounts, ReviewDetail, ReviewObjections, ReviewStore,
+    SameName, ScanChange, ScanEntry, ScanReport, ScanReportStore, ScopeChange, ScopeStore,
+    SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore,
+    StatisticsSetup, StatisticsSummary, StoredNames, StoredReferences, StoredSymbol, SymbolDetail,
+    SymbolKey, SymbolLabel, SymbolState, SymbolStates, SymbolTarget, SyntaxErrorFile, TestHit,
+    TestReachIndex, ToolReportStore, TypeFocus, UntestedPage, UntestedQuery, UnusedCounts,
+    UsageIndex, UsagePage, WorkStore,
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
@@ -478,6 +479,7 @@ impl ReviewStore for SqliteStore {
     forward! { ReviewStore via of_project:
         fn reviews(&self, project: ProjectId) -> Result<Vec<Review>, CodedError>;
         fn review(&self, project: ProjectId, id: ReviewId) -> Result<ReviewDetail, CodedError>;
+        fn review_counts(&self, project: ProjectId) -> Result<Vec<ReviewCounts>, CodedError>;
         fn change_item(&self, project: ProjectId, id: ReviewId, change: &ItemChange) -> Result<(), CodedError>;
         fn change_scope(&self, project: ProjectId, id: ReviewId, change: &ScopeChange) -> Result<ReviewDetail, CodedError>;
         fn delete_review(&self, project: ProjectId, id: ReviewId) -> Result<(), CodedError>;

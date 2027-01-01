@@ -17,7 +17,7 @@ use codeskimr_application::ports::{Clock, WorkRemote, WorkScanner, WorkSignals, 
 use codeskimr_application::work_gate::PollGate;
 use codeskimr_application::work_scan::{StateReader, with_waiting};
 use codeskimr_application::work_source::{FetchedTip, PollPorts, WorkSource};
-use codeskimr_codes::Coded;
+use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{BranchPattern, ProjectId, ProjectSource, Timestamp, WorkId};
 
 use crate::clock::SystemClock;
@@ -93,6 +93,9 @@ struct Slot {
     stopped: bool,
     /// The ended works whose refs were removed from the clone.
     forgotten: HashSet<WorkId>,
+    /// How often the scan of the fork commit of a work failed; at `WORK_SCAN_ATTEMPTS` it is not
+    /// tried again. Kept in memory only: a restart gives a work new tries.
+    fork_tries: HashMap<WorkId, u32>,
 }
 
 impl Slot {
@@ -190,6 +193,7 @@ impl Round<'_> {
             tries: HashMap::new(),
             stopped: false,
             forgotten: HashSet::new(),
+            fork_tries: HashMap::new(),
         }
     }
 
@@ -237,16 +241,35 @@ impl Round<'_> {
     }
 
     /// Reads the state of the fork commit of each work of the fetched tips that has none yet. A
-    /// work whose fork state cannot be read is tried again at its next tip.
-    fn read_fork_states(&self, tips: &[FetchedTip], project: ProjectId, cancel: &CancelToken) {
+    /// work whose fork state cannot be read is tried again at its next tip, but only
+    /// `WORK_SCAN_ATTEMPTS` times: a fork commit that cannot be scanned would use up the scans of
+    /// the others. A refusal by the budget is not a failure of the work and is not counted.
+    fn read_fork_states(
+        &self,
+        slot: &mut Slot,
+        tips: &[FetchedTip],
+        (project, cancel): (ProjectId, &CancelToken),
+    ) {
         let reader = StateReader {
             scanner: self.scanner,
             store: self.store,
             keep: self.config.states_kept,
         };
         for tip in tips {
-            if let Err(error) = reader.read_fork_state(project, tip.work, cancel) {
-                tracing::debug!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
+            let tries = slot.fork_tries.entry(tip.work).or_default();
+            if *tries >= WORK_SCAN_ATTEMPTS {
+                continue;
+            }
+            match reader.read_fork_state(project, tip.work, cancel) {
+                Ok(()) => {
+                    slot.fork_tries.remove(&tip.work);
+                }
+                Err(error) => {
+                    if error.code() != ErrorCode::BaseScanRateLimited {
+                        *tries = tries.saturating_add(1);
+                    }
+                    tracing::debug!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
+                }
             }
         }
     }
@@ -308,7 +331,7 @@ impl Round<'_> {
                 self.read_states(slot, (project, &fresh), cancel);
                 self.sweep_ended(slot, (project, &*remote), cancel);
                 self.set_fork_points(&fresh, (project, &*remote), cancel);
-                self.read_fork_states(&fresh, project, cancel);
+                self.read_fork_states(slot, &fresh, (project, cancel));
             }
             Err(error) => {
                 tracing::warn!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
