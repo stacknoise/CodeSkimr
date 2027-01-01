@@ -71,6 +71,9 @@ pub struct WorkSource {
     refused: HashMap<WorkId, String>,
     /// How many polls in a row each work's branch was missing from the listing.
     missing: HashMap<WorkId, u32>,
+    /// Whether the last listing was empty: the counts of misses are only kept while the kind of
+    /// the listing stays the same, because an empty one needs more misses than a non-empty one.
+    last_was_empty: bool,
 }
 
 impl WorkSource {
@@ -82,6 +85,7 @@ impl WorkSource {
             seen: HashMap::new(),
             refused: HashMap::new(),
             missing: HashMap::new(),
+            last_was_empty: false,
         }
     }
 
@@ -184,6 +188,21 @@ impl WorkSource {
         Ok((tips, known))
     }
 
+    /// How many misses in a row end a work for this listing. The counts start again when the kind
+    /// of the listing (empty or not) changes, so misses of one kind never add to the other's.
+    fn misses_needed(&mut self, tips: &[RemoteTip]) -> u32 {
+        let empty = tips.is_empty();
+        if empty != self.last_was_empty {
+            self.missing.clear();
+            self.last_was_empty = empty;
+        }
+        if empty {
+            WORK_MISSES_EMPTY_LISTING
+        } else {
+            WORK_MISSES_TO_END
+        }
+    }
+
     /// Ends the works whose branch the remote no longer lists. A branch that is gone was merged or
     /// deleted, and the remote does not tell which; the listing must miss it in several polls in
     /// a row, so one odd answer ends nothing. An empty listing is more often a fault of the
@@ -196,11 +215,7 @@ impl WorkSource {
         (known, tips): (&[Work], &[RemoteTip]),
     ) -> Result<u32, CodedError> {
         let listed: HashSet<&WorkName> = tips.iter().map(|tip| &tip.name).collect();
-        let needed = if tips.is_empty() {
-            WORK_MISSES_EMPTY_LISTING
-        } else {
-            WORK_MISSES_TO_END
-        };
+        let needed = self.misses_needed(tips);
         let mut counted: HashMap<WorkId, u32> = HashMap::new();
         let mut ended = u32::MIN;
         for work in known

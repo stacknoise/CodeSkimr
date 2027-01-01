@@ -385,6 +385,21 @@ fn one_miss_after_the_branch_came_back(
 }
 
 #[test]
+fn misses_in_empty_listings_do_not_add_to_misses_in_listings_with_other_branches() -> TestResult {
+    let (remote, store, config, mut source) = after_four_empty_answers()?;
+    serve(&remote, &[("agent/b", "2")])?;
+    let first = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
+    assert_eq!(first.ended, 0, "the four empty answers do not count here");
+    assert_eq!(phase_of(&store, "agent/a")?, Some(WorkPhase::Work));
+    let second = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
+    assert_eq!(
+        second.ended, 1,
+        "the second miss in a listing with a branch ends it"
+    );
+    Ok(())
+}
+
+#[test]
 fn a_branch_that_comes_back_after_one_miss_stays_a_running_work() -> TestResult {
     let remote = FakeRemote::serving(&[("agent/a", "1")]);
     let (store, config, mut source) = started(&remote)?;
