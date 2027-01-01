@@ -286,6 +286,7 @@ fn register_review(
         copy: copy_limits(&config.work),
         works: catalog.clone(),
         usages: catalog.clone(),
+        env_depth: config.work.env_depth,
     });
     register_review_commands(registry, &ports)?;
     register_levels(registry, ports.clone())?;

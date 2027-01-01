@@ -1,7 +1,7 @@
 //! "Environment changed" (ADR 0315, package 5): a checked item whose own hash is unchanged, but
 //! whose direct callee changed its signature or content. The hash over the direct callees is kept
 //! at the tick (`ReviewItem::env`) and compared with the hash of the newest state when a review
-//! is read. Depth is one: the callees of the callees do not count.
+//! is read. The walk goes `work.env_depth` steps deep (one by default).
 
 use codeskimr_domain::{
     ContentHash, Direction, Freshness, ItemState, ItemTarget, QualifiedName, ReviewItem,
@@ -24,6 +24,8 @@ pub struct EnvironmentReads<'a> {
     pub states: &'a dyn SymbolStates,
     /// The hashing.
     pub digest: &'a dyn ContentDigest,
+    /// How many steps of callees count (`work.env_depth`).
+    pub depth: u32,
 }
 
 /// The hash over the direct callees of each of `targets` in `snapshot`, in the order given. `None`
@@ -59,7 +61,7 @@ fn one(
     let query = UsageQuery {
         symbol: found.symbol.id,
         direction: Direction::Outgoing,
-        depth: 1,
+        depth: reads.depth,
         include_tests: false,
     };
     let page = reads.usages.usages(snapshot, &query, REVIEW_ENV_CALLEES)?;

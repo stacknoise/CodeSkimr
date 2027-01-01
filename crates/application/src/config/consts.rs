@@ -242,6 +242,8 @@ pub mod keys {
     pub const WORK_COPY_ITEMS: &str = "work.copy_items";
     /// `work.copy_chars`
     pub const WORK_COPY_CHARS: &str = "work.copy_chars";
+    /// `work.env_depth`
+    pub const WORK_ENV_DEPTH: &str = "work.env_depth";
     /// `work.keep_days_after_merge`
     pub const WORK_KEEP_DAYS_AFTER_MERGE: &str = "work.keep_days_after_merge";
     /// `explain.flow.max_nodes`
@@ -551,6 +553,8 @@ pub const WORK_POLL_SECONDS_MIN: u32 = 15;
 /// Largest `work.fetch_depth` (ADR 0315).
 pub const WORK_FETCH_DEPTH_MAX: u32 = 200;
 /// The most bytes `work.task_file_bytes` may allow.
+/// The deepest walk over callees for "environment changed" (ADR 0315).
+pub const WORK_ENV_DEPTH_MAX: u32 = 3;
 pub const WORK_TASK_FILE_BYTES_MAX: u64 = 1_048_576;
 /// The part of a path that goes one folder up.
 pub const PARENT_PART: &str = "..";

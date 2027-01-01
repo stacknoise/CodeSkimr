@@ -99,6 +99,7 @@ parameter-work-keep-days-after-merge = How many days the states of a piece of wo
 parameter-work-copy-name-chars = How many characters a foreign name (symbol, file, branch) has at most in the text to copy for an agent; more is cut off.
 parameter-work-copy-items = How many objections the text to copy lists one by one at most; the rest reads "and N more".
 parameter-work-copy-chars = How many characters the whole text to copy has at most.
+parameter-work-env-depth = How many steps of callees count when a checked item shows "Environment changed"; 1 to 3.
 parameter-work-task-file-bytes = How large the task file `.codeskimr/task.md` of a branch may be at most, in bytes; a larger file is not read.
 parameter-work-folder-roots = Folders under which a folder source may lie. Empty means no folder source.
 parameter-keys-max-files = Most files read per call of the constants search.

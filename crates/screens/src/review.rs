@@ -78,6 +78,8 @@ pub struct ReviewPorts {
     pub works: Arc<dyn WorkStore>,
     /// The references of a snapshot, for "environment changed" (ADR 0315).
     pub usages: Arc<dyn UsageIndex>,
+    /// How many steps of callees count for "environment changed" (`work.env_depth`).
+    pub env_depth: u32,
 }
 
 impl ReviewPorts {
@@ -109,6 +111,7 @@ impl ReviewPorts {
             usages: self.usages.as_ref(),
             states: self.states.as_ref(),
             digest: self.digest.as_ref(),
+            depth: self.env_depth,
         }
     }
 

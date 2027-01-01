@@ -3252,6 +3252,7 @@ export const I18N_KEYS = {
   PARAMETER_WORK_COPY_NAME_CHARS: "parameter-work-copy-name-chars",
   PARAMETER_WORK_COPY_ITEMS: "parameter-work-copy-items",
   PARAMETER_WORK_COPY_CHARS: "parameter-work-copy-chars",
+  PARAMETER_WORK_ENV_DEPTH: "parameter-work-env-depth",
   PARAMETER_WORK_TASK_FILE_BYTES: "parameter-work-task-file-bytes",
   PARAMETER_WORK_FOLDER_ROOTS: "parameter-work-folder-roots",
   PARAMETER_KEYS_MAX_FILES: "parameter-keys-max-files",
