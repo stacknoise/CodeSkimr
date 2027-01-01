@@ -173,25 +173,10 @@ mod tests {
 
     fn view_of(items: Vec<ReviewItem>) -> ReviewView {
         use codeskimr_application::ports::ReviewDetail;
-        use codeskimr_domain::{Author, Review, ReviewName, ReviewScope, Timestamp};
         let progress = codeskimr_domain::progress(&items);
         ReviewView {
             detail: ReviewDetail {
-                review: Review {
-                    id: codeskimr_domain::ReviewId::new(1),
-                    project: ProjectId::new(1),
-                    name: ReviewName::new("Work").unwrap(),
-                    scope: ReviewScope {
-                        base: SnapshotId::new(1),
-                        targets: vec![SnapshotId::new(2)],
-                        base_label: None,
-                        target_label: None,
-                    },
-                    author: Author::new("anna").unwrap(),
-                    work: None,
-                    created: Timestamp(1),
-                    updated: Timestamp(1),
-                },
+                review: crate::work::sample_review(1, None),
                 items,
             },
             progress,

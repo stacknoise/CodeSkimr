@@ -465,46 +465,48 @@ pub fn register_work(
     add(registry, WorkFollowSet { ports: ports() })
 }
 
+/// A review for tests: named by `id`, of the snapshots 1 and 2, linked to `work` if given.
+#[cfg(test)]
+pub(crate) fn sample_review(id: u64, work: Option<codeskimr_domain::ReviewWork>) -> Review {
+    use codeskimr_domain::{Author, ReviewName, ReviewScope, SnapshotId, Timestamp};
+    let scope = ReviewScope {
+        targets: vec![SnapshotId::new(2)],
+        target_label: None,
+        base_label: None,
+        base: SnapshotId::new(1),
+    };
+    Review {
+        id: ReviewId::new(id),
+        project: ProjectId::new(1),
+        name: ReviewName::new(format!("Review {id}")).unwrap(),
+        scope,
+        author: Author::new("anna").unwrap(),
+        work,
+        created: Timestamp(1),
+        updated: Timestamp(1),
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use codeskimr_domain::{
-        Author, Review, ReviewName, ReviewScope, ReviewWork, SnapshotId, Timestamp,
-    };
+    use codeskimr_domain::ReviewWork;
 
     use super::*;
-
-    fn review(id: u64, work: Option<ReviewWork>) -> Review {
-        Review {
-            id: ReviewId::new(id),
-            project: ProjectId::new(1),
-            name: ReviewName::new(format!("Review {id}")).unwrap(),
-            scope: ReviewScope {
-                base: SnapshotId::new(1),
-                targets: vec![SnapshotId::new(2)],
-                base_label: None,
-                target_label: None,
-            },
-            author: Author::new("anna").unwrap(),
-            work,
-            created: Timestamp(1),
-            updated: Timestamp(1),
-        }
-    }
 
     #[test]
     fn of_two_reviews_of_a_work_only_the_one_that_follows_it_counts() {
         let work = WorkId::new(7);
         let link = |follows| Some(ReviewWork { work, follows });
         let reviews = [
-            review(1, link(false)),
-            review(
+            sample_review(1, link(false)),
+            sample_review(
                 2,
                 Some(ReviewWork {
                     work: WorkId::new(8),
                     follows: true,
                 }),
             ),
-            review(3, link(true)),
+            sample_review(3, link(true)),
         ];
         assert_eq!(followed_review(&reviews, work), Some(ReviewId::new(3)));
         assert_eq!(followed_review(&reviews[..2], work), None);
