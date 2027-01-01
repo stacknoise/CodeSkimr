@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use codeskimr_application::access;
+use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::compare::BaseRequest;
 use codeskimr_application::config::MetricThresholds;
 use codeskimr_application::current::current_snapshot;
@@ -172,7 +173,9 @@ pub struct BaseScanned {
 /// the scan with the other scans, lets the stop button reach it, and joins a request for a state
 /// that is being scanned already to that scan.
 pub trait BaseScans: Send + Sync {
-    /// Scans the state `request` names and returns what was stored.
+    /// Scans the state `request` names and returns what was stored. The scan also ends when
+    /// `stop` is cancelled (a scan of the timer of the work of agents, ADR 0315); the browser
+    /// passes a token that is never cancelled, its stop button works through the project.
     ///
     /// # Errors
     /// The code of the failed stage, `CMP-403` to `CMP-407` for the base itself.
@@ -181,6 +184,7 @@ pub trait BaseScans: Send + Sync {
         principal: Principal,
         project: ProjectId,
         request: &BaseRequest,
+        stop: &CancelToken,
     ) -> Result<BaseScanned, CodedError>;
 
     /// Deletes every base scan of `project` and returns how many there were.
