@@ -162,10 +162,12 @@ fn read(ports: &ReviewPorts, project: ProjectId, input: &CodeInput) -> Result<Co
         return Err(CodedError::new(ErrorCode::ReviewItemNotFound));
     }
     let found = ports.projects.project(project)?;
+    let states = ports.work_states_of(project, ReviewId::new(input.review))?;
     let reads = CodeReads {
         index: ports.index.as_ref(),
         roots: ports.roots.as_ref(),
         at: ports.at_commit.as_ref(),
+        states: &states,
     };
     let answer = code_diff(&reads, &found, &detail.review.scope, &target)?;
     Ok(out_of(&answer))

@@ -171,6 +171,19 @@ impl ReviewPorts {
         }
     }
 
+    /// The states of the work that a review follows, empty for any other review.
+    pub(crate) fn work_states_of(
+        &self,
+        project: ProjectId,
+        review: ReviewId,
+    ) -> Result<Vec<ScanEntry>, CodedError> {
+        let scans = self
+            .followed_work(project, review)?
+            .map(|work| self.works.work_scans(project, work))
+            .transpose()?;
+        Ok(scans.unwrap_or_default())
+    }
+
     /// The comparison a review is made from: one over the states of its work for a review that
     /// follows a work, the comparison of the project otherwise.
     pub(crate) fn diffs_for(
