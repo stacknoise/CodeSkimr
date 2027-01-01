@@ -56,6 +56,17 @@ pub fn sub_folder(root: &Path, path: &RelativePath) -> Option<PathBuf> {
     (real.starts_with(&base) && real != base).then_some(real)
 }
 
+/// The real folder of a sub project whose source is a folder (ADR 0256, B2): the folder `own`
+/// must still be the sub `path` below the folder of its main project, with no link on the way.
+/// The main folder is `own` without the parts of `path`. `None` if that no longer holds.
+#[must_use]
+pub fn folder_sub_project(own: &Path, path: &RelativePath) -> Option<PathBuf> {
+    let parts = path.as_str().split(RELATIVE_PATH_SEPARATOR).count();
+    let main = own.ancestors().nth(parts)?;
+    let found = sub_folder(main, path)?;
+    (found == fs::canonicalize(own).ok()?).then_some(found)
+}
+
 #[cfg(test)]
 mod sub_folder_tests {
     use super::*;
@@ -74,6 +85,18 @@ mod sub_folder_tests {
         assert!(sub_folder(dir.path(), &path("src/file.txt")).is_none());
         assert!(sub_folder(dir.path(), &path("src/missing")).is_none());
         assert!(sub_folder(dir.path(), &path("src/../src")).is_none());
+    }
+
+    #[test]
+    fn a_folder_sub_project_must_still_lie_at_its_path_below_the_main_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir_all(dir.path().join("src/backend")).unwrap();
+        let own = dir.path().join("src").join("backend");
+        assert!(folder_sub_project(&own, &path("src/backend")).is_some());
+        assert!(folder_sub_project(&own, &path("other/backend")).is_none());
+        assert!(folder_sub_project(&own, &path("a/b/src/backend")).is_none());
+        fs::remove_dir(&own).unwrap();
+        assert!(folder_sub_project(&own, &path("src/backend")).is_none());
     }
 
     #[cfg(unix)]

@@ -17,7 +17,7 @@ use codeskimr_domain::{
 use crate::consts::RELATIVE_PATH_SEPARATOR;
 use crate::folder::open_folder;
 use crate::git::{BaseFetchLimits, GitCache, Login, SparseSet, WorkListLimits, WorkTip};
-use crate::paths::sub_folder;
+use crate::paths::{folder_sub_project, sub_folder};
 
 /// The error of a project whose source is no Git source: it has no remote for works.
 const fn no_remote() -> CodedError {
@@ -213,7 +213,7 @@ impl<S: CredentialStore + 'static> SourceProvider for SourceFetcher<S> {
             credential,
         } = source
         else {
-            return Err(CodedError::new(ErrorCode::SubProjectSourceUnsupported));
+            return fetch_placed_folder(source, placed);
         };
         let login = self.login(credential.as_ref());
         let set = SparseSet::new(&placed.set);
@@ -239,6 +239,21 @@ impl<S: CredentialStore + 'static> SourceProvider for SourceFetcher<S> {
             hold: fetched.hold,
         })
     }
+}
+
+/// The folder of a sub project of a folder project, checked again: it must still be the sub
+/// path below its main folder, with no link on the way (ADR 0256, B2).
+fn fetch_placed_folder(
+    source: &ProjectSource,
+    placed: &SubPlacement,
+) -> Result<FetchedSource, CodedError> {
+    let ProjectSource::Folder(own) = source else {
+        return Err(CodedError::new(ErrorCode::SubProjectSourceUnsupported));
+    };
+    let found = folder_sub_project(Path::new(own.as_str()), &placed.path)
+        .and_then(|real| FolderPath::new(real.to_string_lossy().into_owned()).ok())
+        .ok_or_else(|| CodedError::new(ErrorCode::SubPathInvalid))?;
+    Ok(open_folder(&found)?)
 }
 
 /// The login that lends the credential `id` of `store`, or `None` without an id.

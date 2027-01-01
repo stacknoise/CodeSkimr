@@ -67,7 +67,7 @@ pub use keys::FolderKeys;
 pub use languages::LanguageMap;
 pub use mentions::FolderMentions;
 pub use overview::WalkLister;
-pub use paths::sub_folder;
+pub use paths::{folder_sub_project, sub_folder};
 pub use redact::redact_credentials;
 pub use requirement::ProjectRequirements;
 pub use text::FolderText;
