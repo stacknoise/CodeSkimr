@@ -3,6 +3,7 @@
 //! new layer break touches are counted. The timer does this when a state was scanned, so the list
 //! only reads the counts.
 
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use codeskimr_application::cancel::CancelToken;
@@ -12,9 +13,11 @@ use codeskimr_application::ports::{WorkNotable, WorkNotables, WorkSignals, WorkS
 use codeskimr_application::review::start::{Leveled, levels};
 use codeskimr_application::review::{ReviewReaders, ReviewView};
 use codeskimr_domain::{
-    Freshness, ItemState, ProjectId, ReviewItem, RiskLevel, RiskReason, SnapshotId, WorkId,
+    Freshness, ItemState, ItemTarget, ProjectId, ReviewItem, RiskLevel, RiskReason, SnapshotId,
+    WorkId,
 };
 
+use crate::work::followed_review;
 use crate::work_changes::{fork_comparison, newest_commit, newest_state};
 
 /// The ports of the count.
@@ -39,14 +42,17 @@ fn is_settled(item: &ReviewItem) -> bool {
 /// How many of `leveled` need the most attention and are not settled in `review`, and how many a
 /// layer break touches.
 fn counted(leveled: &[Leveled], review: Option<&ReviewView>) -> (u32, u32) {
-    let settled = |one: &Leveled| {
-        review.is_some_and(|view| {
+    let settled_targets: HashSet<&ItemTarget> = review
+        .map(|view| {
             view.detail
                 .items
                 .iter()
-                .any(|item| item.target == one.target && is_settled(item))
+                .filter(|item| is_settled(item))
+                .map(|item| &item.target)
+                .collect()
         })
-    };
+        .unwrap_or_default();
+    let settled = |one: &Leveled| settled_targets.contains(&one.target);
     let count = |matches: &dyn Fn(&Leveled) -> bool| {
         u32::try_from(leveled.iter().filter(|one| matches(one)).count()).unwrap_or(u32::MAX)
     };
@@ -57,22 +63,18 @@ fn counted(leveled: &[Leveled], review: Option<&ReviewView>) -> (u32, u32) {
 }
 
 impl WorkNotablePorts {
-    /// The review that follows `work`, as it looks in `snapshot`; `None` while there is none or it
-    /// cannot be read (the count then leaves the review out).
+    /// The review that follows `work` (the same one the list shows), as it looks in `snapshot`;
+    /// `None` while there is none. A review that cannot be read is left out without a word: the
+    /// count must not fail for a detail, and the next count tries again.
     fn review_of(
         &self,
         project: ProjectId,
         work: WorkId,
         snapshot: SnapshotId,
     ) -> Option<ReviewView> {
-        let found = self
-            .reviews
-            .store
-            .reviews(project)
-            .ok()?
-            .into_iter()
-            .find(|one| one.work.is_some_and(|link| link.work == work))?;
-        self.reviews.view((project, found.id), snapshot).ok()
+        let reviews = self.reviews.store.reviews(project).ok()?;
+        let found = followed_review(&reviews, work)?;
+        self.reviews.view((project, found), snapshot).ok()
     }
 }
 
@@ -167,5 +169,51 @@ mod tests {
         )));
         assert!(!is_settled(&item(ItemState::Open, Freshness::Current)));
         assert!(!is_settled(&item(ItemState::Later, Freshness::Current)));
+    }
+
+    fn view_of(items: Vec<ReviewItem>) -> ReviewView {
+        use codeskimr_application::ports::ReviewDetail;
+        use codeskimr_domain::{Author, Review, ReviewName, ReviewScope, Timestamp};
+        let progress = codeskimr_domain::progress(&items);
+        ReviewView {
+            detail: ReviewDetail {
+                review: Review {
+                    id: codeskimr_domain::ReviewId::new(1),
+                    project: ProjectId::new(1),
+                    name: ReviewName::new("Work").unwrap(),
+                    scope: ReviewScope {
+                        base: SnapshotId::new(1),
+                        targets: vec![SnapshotId::new(2)],
+                        base_label: None,
+                        target_label: None,
+                    },
+                    author: Author::new("anna").unwrap(),
+                    work: None,
+                    created: Timestamp(1),
+                    updated: Timestamp(1),
+                },
+                items,
+            },
+            progress,
+            snapshot: SnapshotId::new(2),
+        }
+    }
+
+    #[test]
+    fn a_checked_symbol_that_did_not_change_again_leaves_the_high_ones() {
+        let found = [
+            leveled(RiskLevel::High, Vec::new()),
+            Leveled {
+                target: ItemTarget::File(RelativePath::new("src/b.rs").unwrap()),
+                ..leveled(RiskLevel::High, Vec::new())
+            },
+        ];
+        let mut settled = item(ItemState::Checked, Freshness::Current);
+        settled.target = found[0].target.clone();
+        let again = item(ItemState::Checked, Freshness::ChangedContent);
+        let view = view_of(vec![settled, again]);
+        assert_eq!(counted(&found, Some(&view)).0, 1, "src/b.rs is still open");
+        assert_eq!(view.progress.changed_again, 1, "the changed one is counted");
+        assert_eq!(counted(&found, None).0, 2, "without a review all count");
     }
 }

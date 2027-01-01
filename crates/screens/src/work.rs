@@ -141,7 +141,7 @@ fn row_of(work: &Work, (review, notable): (Option<ReviewState>, Option<NotableSt
 }
 
 /// The review that follows `work` among `reviews`, if there is one.
-fn followed_review(reviews: &[Review], work: WorkId) -> Option<ReviewId> {
+pub(crate) fn followed_review(reviews: &[Review], work: WorkId) -> Option<ReviewId> {
     reviews
         .iter()
         .find(|review| {
@@ -463,4 +463,50 @@ pub fn register_work(
     add(registry, WorkDrop { ports: ports() })?;
     add(registry, WorkFollowGet { ports: ports() })?;
     add(registry, WorkFollowSet { ports: ports() })
+}
+
+#[cfg(test)]
+mod tests {
+    use codeskimr_domain::{
+        Author, Review, ReviewName, ReviewScope, ReviewWork, SnapshotId, Timestamp,
+    };
+
+    use super::*;
+
+    fn review(id: u64, work: Option<ReviewWork>) -> Review {
+        Review {
+            id: ReviewId::new(id),
+            project: ProjectId::new(1),
+            name: ReviewName::new(format!("Review {id}")).unwrap(),
+            scope: ReviewScope {
+                base: SnapshotId::new(1),
+                targets: vec![SnapshotId::new(2)],
+                base_label: None,
+                target_label: None,
+            },
+            author: Author::new("anna").unwrap(),
+            work,
+            created: Timestamp(1),
+            updated: Timestamp(1),
+        }
+    }
+
+    #[test]
+    fn of_two_reviews_of_a_work_only_the_one_that_follows_it_counts() {
+        let work = WorkId::new(7);
+        let link = |follows| Some(ReviewWork { work, follows });
+        let reviews = [
+            review(1, link(false)),
+            review(
+                2,
+                Some(ReviewWork {
+                    work: WorkId::new(8),
+                    follows: true,
+                }),
+            ),
+            review(3, link(true)),
+        ];
+        assert_eq!(followed_review(&reviews, work), Some(ReviewId::new(3)));
+        assert_eq!(followed_review(&reviews[..2], work), None);
+    }
 }
