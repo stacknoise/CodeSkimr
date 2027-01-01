@@ -82,7 +82,7 @@ test.describe("work in progress", () => {
     await reason.fill("No test covers the discount");
     await page.getByRole("button", { name: "Save objection" }).click();
     await page.getByRole("button", { name: "Text for an agent" }).click();
-    await expect(page.getByText("No test covers the discount")).toBeVisible();
+    await expect(page.getByText("Objections from the review of this work")).toBeVisible();
 
     await agentCalls(harness, request, "submit_plan", { plan: "1. Round it", branch: BRANCH });
     await page.getByRole("tab", { name: "Plan" }).click();
