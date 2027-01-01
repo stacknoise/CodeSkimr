@@ -251,7 +251,7 @@ fn work_timer(
         Arc::new(AppWorld::new(catalog, (locations, secrets))),
         TimerPorts {
             store: catalog.clone(),
-            scanner: Arc::new(BaseWorkScanner::new(scans, &config.work)),
+            scanner: Arc::new(BaseWorkScanner::new(scans, &config.work, locations)),
             signals: catalog.clone(),
         },
         config.work.clone(),

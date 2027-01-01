@@ -67,6 +67,9 @@ pub const BASE_LOCK_MODE: u32 = 0o600;
 pub const BASE_RATE_FILE_PREFIX: &str = "rate-";
 /// The start of the name of the file that counts the scans of work states of a project (ADR 0315).
 pub const WORK_RATE_FILE_PREFIX: &str = "work-rate-";
+/// The start of the name of the file that counts the scans of work states of the whole machine
+/// (`work.machine_scans_per_hour`, ADR 0315); it takes the place of a project id of 0.
+pub const WORK_MACHINE_RATE_LEDGER: &str = "work-machine-rate-";
 /// The end of the name of the file that counts the base scans of a project.
 pub const BASE_RATE_FILE_SUFFIX: &str = ".txt";
 /// Separates the start times in the file that counts the base scans of a project.
