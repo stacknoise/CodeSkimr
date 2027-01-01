@@ -224,11 +224,18 @@ pub struct FetchStage {
 
 impl FetchStage {
     /// Makes the source of the project available. A sub project of a Git repository scans its
-    /// folder inside the shared clone of the main project; every other project scans its source.
+    /// folder inside the shared clone of the main project; a sub project of a folder is checked
+    /// again against its path (ADR 0256, B2); every other project scans its source.
     fn fetch(&self, project: &Project, cancel: &CancelToken) -> Result<FetchedSource, CodedError> {
         let placed = match (&self.groups, &project.source) {
             (Some(groups), ProjectSource::Git { .. }) => {
                 placement_of(groups.as_ref(), project.id, &project.source)?
+            }
+            (Some(groups), ProjectSource::Folder(_)) => {
+                groups.placement(project.id)?.map(|placement| SubPlacement {
+                    path: placement.path,
+                    set: Vec::new(),
+                })
             }
             _ => None,
         };

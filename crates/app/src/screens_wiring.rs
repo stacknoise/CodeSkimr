@@ -76,6 +76,12 @@ fn register_inherited(registry: &mut Registry, store: &Arc<SqliteStore>) -> Resu
     )
 }
 
+/// The roots of the projects that know where the sub projects lie, so a sub path is checked at
+/// every read (ADR 0256, B2).
+fn grouped_roots(locations: &Locations, store: &Arc<SqliteStore>) -> ProjectRoots {
+    ProjectRoots::new(locations).with_groups(store.clone())
+}
+
 /// Registers the commands of all pages of `codeskimr_screens` over the store.
 ///
 /// # Errors
@@ -87,7 +93,7 @@ pub(crate) fn register(
     (config, locations): (&Config, &Locations),
     person: String,
 ) -> Result<(), CodedError> {
-    let files = ProjectFiles::new(store.clone(), ProjectRoots::new(locations));
+    let files = ProjectFiles::new(store.clone(), grouped_roots(locations, store));
     codeskimr_screens::register_repo_file(registry, Arc::new(files))?;
     codeskimr_screens::register_pages(
         registry,
@@ -212,7 +218,7 @@ fn register_work(
     let task = Arc::new(codeskimr_screens::work_task::WorkTaskPorts {
         changes: changes.clone(),
         projects: store.clone(),
-        roots: Arc::new(ProjectRoots::new(locations)),
+        roots: Arc::new(grouped_roots(locations, store)),
         at_commit: Arc::new(codeskimr_source::CommitText),
         task_file_bytes: config.work.task_file_bytes,
     });
@@ -278,7 +284,7 @@ fn register_review(
         digest: Arc::new(Blake3Digest),
         comparer: comparer.clone(),
         scans: comparer.clone(),
-        roots: Arc::new(ProjectRoots::new(locations)),
+        roots: Arc::new(grouped_roots(locations, catalog)),
         at_commit: Arc::new(codeskimr_source::CommitText),
         clock: Arc::new(SystemClock),
         author: Author::new(person).map_err(CodedError::caused_by)?,
