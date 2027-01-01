@@ -72,11 +72,21 @@ test.describe("work in progress", () => {
     await page.getByRole("tab", { name: "Changes" }).click();
     await expect(page.getByText(SYMBOL)).toBeVisible({ timeout: POLL_MS });
 
+    // "Since I last looked": nothing new right after the mark, then the next commit shows up.
+    await page.getByRole("button", { name: "Mark as seen" }).click();
+    await expect(
+      page.getByText("Marked: the next look shows only what comes after this state."),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Since I last looked" }).click();
+    await expect(page.getByText("Nothing new since you looked.")).toBeVisible();
+    await harness.remote(`remote_commit ${BRANCH}`);
+    await expect(page.getByText("discount.rounded")).toBeVisible({ timeout: POLL_MS });
+
     await page.getByRole("tab", { name: "Review" }).click();
     const reason = page.getByLabel("Reason");
     // The review is read again while the form opens, so the click is repeated until the form stays.
     await expect(async () => {
-      await page.getByRole("button", { name: "Object", exact: true }).click();
+      await page.getByRole("button", { name: "Object", exact: true }).first().click();
       await expect(reason).toBeVisible({ timeout: 2000 });
     }).toPass();
     await reason.fill("No test covers the discount");
