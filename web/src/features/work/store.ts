@@ -76,6 +76,13 @@ export async function setFollow(follow: boolean): Promise<void> {
   }
 }
 
+const [dropping, setDropping] = createSignal<{ id: number; name: string } | null>(null);
+
+/** The work the person is asked about before it is dropped, `null` while none is. */
+export const workToDrop = dropping;
+/** Asks before a work is dropped. */
+export const askDrop = setDropping;
+
 /** Ends a work without a merge, then reads the list anew. */
 export async function dropWork(work: number): Promise<void> {
   const project = activeProject();
@@ -106,4 +113,5 @@ export function resetWorks(): void {
   setFailure(null);
   setResumeFailed(false);
   setResumeAsked(false);
+  setDropping(null);
 }

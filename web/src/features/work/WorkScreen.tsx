@@ -6,6 +6,7 @@ import { createTableColumns } from "../../shared/table/columns";
 import { createSorting } from "../../shared/table/createSorting";
 import { SortedTable } from "../../shared/table/SortedTable";
 import { Button, LinkButton } from "../../shared/ui/Button";
+import { DropDialog } from "./DropDialog";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { Pill } from "../../shared/ui/Pill";
 import { SearchField } from "../../shared/ui/SearchField";
@@ -28,7 +29,9 @@ import {
   type Filter,
 } from "./consts";
 import {
+  askDrop,
   dropWork,
+  workToDrop,
   loadWorks,
   resumeWorks,
   setFollow,
@@ -97,7 +100,10 @@ function WorkLine(props: { row: WorkRow }) {
       <td>{reviewText(props.row)}</td>
       <td>
         <Show when={!isEnded(props.row)}>
-          <Button title={t(I18N_KEYS.WORK_DROP_HINT)} onClick={() => void dropWork(props.row.id)}>
+          <Button
+            title={t(I18N_KEYS.WORK_DROP_HINT)}
+            onClick={() => askDrop({ id: props.row.id, name: props.row.name })}
+          >
             {t(I18N_KEYS.WORK_DROP)}
           </Button>
         </Show>
@@ -253,6 +259,25 @@ function Area(props: { answer: WorkList }) {
 }
 
 /** The area "Work in progress" (ADR 0315, mock 171): the branches an agent works on. */
+/** The question before a work is dropped, while one is asked. */
+function DropAsk() {
+  return (
+    <Show when={workToDrop()}>
+      {(work) => (
+        <DropDialog
+          name={work().name}
+          onNo={() => askDrop(null)}
+          onYes={() => {
+            const id = work().id;
+            askDrop(null);
+            void dropWork(id);
+          }}
+        />
+      )}
+    </Show>
+  );
+}
+
 export function WorkScreen() {
   onMount(() => {
     void loadWorks();
@@ -286,6 +311,7 @@ export function WorkScreen() {
           )}
         </Show>
       </Show>
+      <DropAsk />
     </>
   );
 }
