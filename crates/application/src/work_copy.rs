@@ -12,7 +12,8 @@ use crate::consts::{
     WORK_COPY_BLANK, WORK_COPY_ESCAPE, WORK_COPY_HEAD, WORK_COPY_HEAD_COUNT, WORK_COPY_HEAD_END,
     WORK_COPY_KIND, WORK_COPY_LENGTH_DIGITS, WORK_COPY_LENGTH_HEAD, WORK_COPY_LENGTH_TAIL,
     WORK_COPY_LINE_BREAK, WORK_COPY_MORE_HEAD, WORK_COPY_MORE_TAIL, WORK_COPY_NUMBER_END,
-    WORK_COPY_QUOTE, WORK_COPY_QUOTE_MARK, WORK_COPY_REASON, WORK_COPY_TARGET,
+    WORK_COPY_QUOTE, WORK_COPY_QUOTE_MARK, WORK_COPY_REASON, WORK_COPY_TAIL_BREAKS,
+    WORK_COPY_TARGET,
 };
 
 /// The limits of the text to copy (`work.copy_*`).
@@ -68,11 +69,19 @@ fn target_name(target: &ItemTarget) -> &str {
 fn line_of(number: usize, item: &CopyItem<'_>, limits: &CopyLimits) -> String {
     let reason = quote(item.reason.as_str(), limits.chars);
     let name = quote(target_name(item.target), limits.name_chars);
-    format!(
-        "{number}{WORK_COPY_NUMBER_END}{WORK_COPY_KIND}{kind}{WORK_COPY_REASON}{WORK_COPY_QUOTE}{reason}\
-         {WORK_COPY_TARGET}{WORK_COPY_QUOTE}{name}",
-        kind = item.kind.label(),
-    )
+    [
+        number.to_string().as_str(),
+        WORK_COPY_NUMBER_END,
+        WORK_COPY_KIND,
+        item.kind.label(),
+        WORK_COPY_REASON,
+        WORK_COPY_QUOTE,
+        reason.as_str(),
+        WORK_COPY_TARGET,
+        WORK_COPY_QUOTE,
+        name.as_str(),
+    ]
+    .concat()
 }
 
 fn more_line(left_out: usize) -> String {
@@ -91,7 +100,7 @@ pub fn copy_text(items: &[CopyItem<'_>], limits: &CopyLimits) -> String {
         + WORK_COPY_LENGTH_DIGITS
         + WORK_COPY_LENGTH_TAIL.len()
         + more_line(items.len()).chars().count()
-        + 2 * WORK_COPY_LINE_BREAK.len();
+        + WORK_COPY_TAIL_BREAKS * WORK_COPY_LINE_BREAK.len();
     let mut used = head.chars().count();
     let mut lines = vec![head];
     let mut listed = 0;

@@ -5,7 +5,7 @@
 
 use codeskimr_domain::{
     Author, Freshness, ItemState, ItemTarget, Objection, ObjectionKind, ObjectionReason, ProjectId,
-    ReviewId, ReviewItem, SnapshotId, Timestamp,
+    ReviewId, ReviewItem, ReviewNote, SnapshotId, Timestamp,
 };
 
 use crate::error::CodedError;
@@ -74,20 +74,7 @@ pub fn object(
         &objecting.target,
     )?;
     if item.state == ItemState::Checked {
-        store.change_item(
-            objecting.project,
-            objecting.review,
-            &ItemChange {
-                target: objecting.target.clone(),
-                state: ItemState::Open,
-                freshness: Freshness::Current,
-                seen: None,
-                env: None,
-                author: objecting.author.clone(),
-                note: item.note,
-                now: objecting.now,
-            },
-        )?;
+        reopen(store, &objecting, item.note)?;
     }
     let seen = current_state(reads, snapshot, &[&objecting.target])?
         .into_iter()
@@ -103,6 +90,28 @@ pub fn object(
             seen,
             author: objecting.author,
             created: objecting.now,
+        },
+    )
+}
+
+/// Makes a checked item open again; its remark stays.
+fn reopen(
+    store: &dyn ReviewStore,
+    objecting: &Objecting,
+    note: Option<ReviewNote>,
+) -> Result<(), CodedError> {
+    store.change_item(
+        objecting.project,
+        objecting.review,
+        &ItemChange {
+            target: objecting.target.clone(),
+            state: ItemState::Open,
+            freshness: Freshness::Current,
+            seen: None,
+            env: None,
+            author: objecting.author.clone(),
+            note,
+            now: objecting.now,
         },
     )
 }
