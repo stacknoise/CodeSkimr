@@ -126,7 +126,7 @@ impl ReviewPorts {
     }
 
     /// The work that a review follows (ADR 0315), `None` for any other review.
-    fn followed_work(
+    pub(crate) fn followed_work(
         &self,
         project: ProjectId,
         review: ReviewId,
@@ -137,7 +137,7 @@ impl ReviewPorts {
             .into_iter()
             .find(|one| one.id == review)
             .ok_or_else(|| CodedError::new(ErrorCode::ReviewNotFound))?;
-        Ok(found.work.filter(|work| work.follows).map(|work| work.work))
+        Ok(followed_by(&found))
     }
 
     /// The snapshot the items of a review are compared with: the newest state of the work for a
@@ -163,9 +163,9 @@ impl ReviewPorts {
     pub(crate) fn scans_of(
         &self,
         project: ProjectId,
-        review: ReviewId,
+        followed: Option<WorkId>,
     ) -> Result<Vec<ScanEntry>, CodedError> {
-        match self.followed_work(project, review)? {
+        match followed {
             Some(work) => self.works.work_scans(project, work),
             None => self.index.scan_history(project),
         }
@@ -189,9 +189,9 @@ impl ReviewPorts {
     pub(crate) fn diffs_for(
         &self,
         project: ProjectId,
-        review: ReviewId,
+        followed: Option<WorkId>,
     ) -> Result<Arc<dyn ScanDiffs>, CodedError> {
-        let Some(work) = self.followed_work(project, review)? else {
+        let Some(work) = followed else {
             return Ok(self.comparer.clone());
         };
         let kept = self.works.work(project, work)?;
@@ -617,6 +617,15 @@ fn got(
     input: &ReviewInput,
 ) -> Result<ReviewAnswer, CodedError> {
     ports.answered(project, ReviewId::new(input.review))
+}
+
+/// The work that a review follows, `None` for any other review.
+pub(crate) fn followed_by(review: &Review) -> Option<WorkId> {
+    review
+        .work
+        .as_ref()
+        .filter(|work| work.follows)
+        .map(|work| work.work)
 }
 
 impl ReviewPorts {
