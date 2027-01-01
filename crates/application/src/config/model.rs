@@ -804,6 +804,8 @@ pub struct Work {
     pub copy_items: u32,
     /// Most characters of the whole text to copy (ADR 0315).
     pub copy_chars: u32,
+    /// How many steps of callees count for "environment changed" of a checked item (ADR 0315).
+    pub env_depth: u32,
     /// Folders under which a folder source may lie; empty means no folder source (ADR 0315).
     pub folder_roots: Vec<String>,
 }

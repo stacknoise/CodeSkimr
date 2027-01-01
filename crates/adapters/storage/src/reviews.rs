@@ -356,6 +356,18 @@ fn set_item(conn: &Connection, id: ReviewId, change: &ItemChange) -> StorageResu
         ],
     )?;
     found_item(changed)?;
+    if change.state == ItemState::Checked {
+        conn.execute(
+            sql::REVIEW_OBJECTION_DELETE,
+            params![
+                column_int(id.get())?,
+                columns.item_kind,
+                columns.kind,
+                columns.name,
+                columns.parameters,
+            ],
+        )?;
+    }
     touch(conn, id, change.now)
 }
 
@@ -496,6 +508,47 @@ fn objection_of(row: ObjectionRow) -> StorageResult<(ItemTarget, Objection)> {
     ))
 }
 
+/// Writes the objection to an item and opens the item again if it was checked.
+fn set_objection(
+    conn: &Connection,
+    id: ReviewId,
+    target: &ItemTarget,
+    objection: &Objection,
+) -> StorageResult<()> {
+    let columns = TargetColumns::of(target);
+    let (content, signature, loc, cc) = seen_columns(objection.seen.as_ref());
+    let changed = conn.execute(
+        sql::REVIEW_OBJECTION_SET,
+        params![
+            objection.kind.label(),
+            objection.reason.as_str(),
+            content,
+            signature,
+            loc,
+            cc,
+            objection.author.as_ref().map(Author::as_str),
+            objection.created.0,
+            column_int(id.get())?,
+            columns.item_kind,
+            columns.kind,
+            columns.name,
+            columns.parameters,
+        ],
+    )?;
+    found_item(changed)?;
+    conn.execute(
+        sql::REVIEW_ITEM_REOPEN,
+        params![
+            column_int(id.get())?,
+            columns.item_kind,
+            columns.kind,
+            columns.name,
+            columns.parameters,
+        ],
+    )?;
+    Ok(())
+}
+
 impl ReviewObjections for ProjectDb {
     fn object(
         &self,
@@ -507,27 +560,7 @@ impl ReviewObjections for ProjectDb {
         self.write(|tx| {
             load_project(tx, project)?;
             find_review(tx, project, id)?;
-            let columns = TargetColumns::of(target);
-            let (content, signature, loc, cc) = seen_columns(objection.seen.as_ref());
-            let changed = tx.execute(
-                sql::REVIEW_OBJECTION_SET,
-                params![
-                    objection.kind.label(),
-                    objection.reason.as_str(),
-                    content,
-                    signature,
-                    loc,
-                    cc,
-                    objection.author.as_ref().map(Author::as_str),
-                    objection.created.0,
-                    column_int(id.get())?,
-                    columns.item_kind,
-                    columns.kind,
-                    columns.name,
-                    columns.parameters,
-                ],
-            )?;
-            found_item(changed)?;
+            set_objection(tx, id, target, objection)?;
             touch(tx, id, objection.created)
         })
         .map_err(CodedError::from)

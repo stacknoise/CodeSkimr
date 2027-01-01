@@ -447,6 +447,7 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "work.copy_name_chars": I18N_KEYS.PARAMETER_WORK_COPY_NAME_CHARS,
   "work.copy_items": I18N_KEYS.PARAMETER_WORK_COPY_ITEMS,
   "work.copy_chars": I18N_KEYS.PARAMETER_WORK_COPY_CHARS,
+  "work.env_depth": I18N_KEYS.PARAMETER_WORK_ENV_DEPTH,
   "work.task_file_bytes": I18N_KEYS.PARAMETER_WORK_TASK_FILE_BYTES,
   "work.folder_roots": I18N_KEYS.PARAMETER_WORK_FOLDER_ROOTS,
   "keys.max_files": I18N_KEYS.PARAMETER_KEYS_MAX_FILES,

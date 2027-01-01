@@ -34,6 +34,7 @@ pub(crate) fn register(
     activity: &Activity,
 ) -> Result<(), CodedError> {
     crate::sweep_jobs::show_sweeps(store, activity.clone());
+    crate::project_files_sweep::sweep_orphan_project_files(store.as_ref(), locations);
     let reader = Arc::new(FolderHistory::new(
         store.clone(),
         ProjectRoots::new(locations).with_groups(store.clone()),

@@ -235,8 +235,35 @@ mod tests {
             index,
             roots: &Roots,
             at: commits,
+            states: &[],
         };
         code_diff(&reads, &project(git), &scope(), &pay()).unwrap()
+    }
+
+    #[test]
+    fn the_commits_of_the_states_of_a_work_are_found_when_the_history_has_none() {
+        let (index, commits) = world();
+        let bare = Index {
+            symbols: index.symbols.clone(),
+            ..Index::default()
+        };
+        let states: Vec<ScanEntry> = [BASE, NEWEST]
+            .into_iter()
+            .map(|snapshot| entry(snapshot, index.commits.get(&snapshot)))
+            .collect();
+        let reads = CodeReads {
+            index: &bare,
+            roots: &Roots,
+            at: &commits,
+            states: &states,
+        };
+        let shown = code_diff(&reads, &project(true), &scope(), &pay()).unwrap();
+        assert!(matches!(shown, CodeAnswer::Diff(_)));
+        assert_eq!(
+            run(&bare, &commits, true),
+            CodeAnswer::Unavailable(Unavailable::NoCommit),
+            "without the states there is no commit"
+        );
     }
 
     #[test]
@@ -288,6 +315,7 @@ mod tests {
                 index: &index,
                 roots: &Roots,
                 at: &failing,
+                states: &[],
             };
             let error = code_diff(&reads, &project(true), &scope(), &pay()).unwrap_err();
             assert_eq!(codeskimr_codes::Coded::code(&error), code);

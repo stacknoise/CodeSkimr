@@ -99,6 +99,7 @@ parameter-work-keep-days-after-merge = Wie viele Tage die Stände einer Arbeit n
 parameter-work-copy-name-chars = Wie viele Zeichen ein fremder Name (Symbol, Datei, Branch) im Text zum Kopieren für einen Agenten höchstens hat; mehr wird abgeschnitten.
 parameter-work-copy-items = Wie viele Beanstandungen der Text zum Kopieren höchstens einzeln nennt; der Rest steht als „und N weitere“.
 parameter-work-copy-chars = Wie viele Zeichen der ganze Text zum Kopieren höchstens hat.
+parameter-work-env-depth = Wie viele Schritte aufgerufener Symbole zählen, wenn ein abgehakter Punkt „Umgebung geändert“ zeigt; 1 bis 3.
 parameter-work-task-file-bytes = Wie groß die Aufgabendatei `.codeskimr/task.md` eines Branches höchstens sein darf, in Byte; eine größere Datei wird nicht gelesen.
 parameter-work-folder-roots = Ordner, unter denen eine Ordnerquelle liegen darf. Leer heißt: keine Ordnerquelle.
 parameter-keys-max-files = Höchstzahl der Dateien, die ein Aufruf der Konstantensuche liest.

@@ -2138,6 +2138,12 @@ pub const REVIEW_OBJECTION_SET: &str = "INSERT OR REPLACE INTO review_objection 
 pub const REVIEW_OBJECTION_DELETE: &str = "DELETE FROM review_objection WHERE item_id IN \
     (SELECT id FROM review_item WHERE review_id = ?1 AND item_kind = ?2 AND target_kind = ?3 \
     AND target_name = ?4 AND target_params = ?5)";
+/// Makes a checked item open again, keeping its note: review, item kind, target kind, name,
+/// parameters.
+pub const REVIEW_ITEM_REOPEN: &str = "UPDATE review_item SET state = 'open', freshness = 'current', \
+    content_hash = NULL, signature_hash = NULL, loc = NULL, cc = NULL, checked_at = NULL, \
+    env_hash = NULL WHERE review_id = ?1 AND item_kind = ?2 AND target_kind = ?3 \
+    AND target_name = ?4 AND target_params = ?5 AND state = 'checked'";
 /// The objections of a review in the order of its items: review.
 pub const REVIEW_OBJECTIONS: &str = "SELECT item.item_kind, item.target_kind, item.target_name, \
     item.target_params, o.kind, o.reason, o.content_hash, o.signature_hash, o.loc, o.cc, o.author, o.created \

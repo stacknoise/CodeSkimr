@@ -1088,6 +1088,12 @@ pub const WORK_CHANGES: &str = "work.changes";
 pub const WORK_CHANGES_TITLE: &str = i18n::COMMAND_WORK_CHANGES_TITLE;
 /// Description key of `work.changes`.
 pub const WORK_CHANGES_DESCRIPTION: &str = i18n::COMMAND_WORK_CHANGES_DESCRIPTION;
+/// The command `work.states`.
+pub const WORK_STATES: &str = "work.states";
+/// Title key of `work.states`.
+pub const WORK_STATES_TITLE: &str = i18n::COMMAND_WORK_STATES_TITLE;
+/// Description key of `work.states`.
+pub const WORK_STATES_DESCRIPTION: &str = i18n::COMMAND_WORK_STATES_DESCRIPTION;
 /// The command `work.task`.
 pub const WORK_TASK: &str = "work.task";
 /// Title key of `work.task`.
@@ -1171,3 +1177,11 @@ pub const REVIEW_COPY_DEBUG: &str = "CopyAnswer";
 pub const REVIEW_COPY_DEBUG_LENGTH: &str = "length";
 /// The field of the number of objections in the `Debug` output of `CopyAnswer`.
 pub const REVIEW_COPY_DEBUG_OBJECTIONS: &str = "objections";
+/// Id of `work.review`.
+pub const WORK_REVIEW: &str = "work.review";
+/// Title key of `work.review`.
+pub const WORK_REVIEW_TITLE: &str = i18n::COMMAND_WORK_REVIEW_TITLE;
+/// Description key of `work.review`.
+pub const WORK_REVIEW_DESCRIPTION: &str = i18n::COMMAND_WORK_REVIEW_DESCRIPTION;
+/// Before the name of the work in the name of its review.
+pub const WORK_REVIEW_NAME_PREFIX: &str = "work: ";

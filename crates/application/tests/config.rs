@@ -854,6 +854,22 @@ fn the_limits_of_the_text_to_copy_are_checked() {
 }
 
 #[test]
+fn the_depth_of_the_environment_is_one_to_three() {
+    assert_rejected(&[
+        (
+            "[work]\nenv_depth = 0\n",
+            "work.env_depth",
+            Violation::MustBePositive,
+        ),
+        (
+            "[work]\nenv_depth = 4\n",
+            "work.env_depth",
+            Violation::MustNotPass(3),
+        ),
+    ]);
+}
+
+#[test]
 fn a_bad_folder_root_of_the_work_area_is_rejected() {
     assert_rejected(&[
         (

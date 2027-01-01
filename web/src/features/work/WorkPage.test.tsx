@@ -4,6 +4,8 @@ import { closeProject, openProject } from "../../shared/project/active";
 import { answer, callsOf, serve, useServerSession } from "../../tests/commands";
 import { chooseWork, resetWorkPage } from "./page";
 import { resetWorks } from "./store";
+import { resetHistory } from "./history";
+import { resetReview } from "./review";
 import { resetTask } from "./task";
 import { WorkPage } from "./WorkPage";
 
@@ -31,6 +33,8 @@ beforeEach(() => {
   resetWorks();
   resetWorkPage();
   resetTask();
+  resetReview();
+  resetHistory();
   openProject(1);
 });
 
@@ -156,5 +160,166 @@ describe("the changes since the last look", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mark as seen" }));
     expect(await screen.findByText(/Marked: the next look/)).toBeTruthy();
     expect(callsOf("work.seen")[0]).toEqual({ project: 1, work: 7 });
+  });
+});
+
+const REVIEW_ITEM = {
+  item: "symbol",
+  kind: "method",
+  name: "Shop.Cart.Pay",
+  parameters: ["decimal"],
+  state: "open",
+  freshness: "current",
+  checked_at: null,
+  note: null,
+  objection: null,
+};
+const REVIEW_ANSWER = {
+  id: 3,
+  name: "work: claude/cart",
+  base: 1,
+  targets: [2],
+  created: 1,
+  updated: 1,
+  work: { id: 7, follows: true },
+  progress: { total: 1, checked: 0, later: 0, changed_again: 0 },
+  compared_with: 2,
+  items: [REVIEW_ITEM],
+};
+
+async function openReviewTab(review: unknown, status = 200) {
+  serve({
+    "work.list": () => answer({ enabled: true, follow: true, works: [] }),
+    "work.changes": () => answer(NO_CHANGES, 404),
+    "work.review": () => answer(review, status),
+    "review.set_state": () => answer({ review: 3, item: REVIEW_ITEM }),
+    "review.object": () => answer({ review: 3, item: null }),
+    "review.withdraw": () => answer({ review: 3, item: null }),
+    "review.copy": () => answer({ text: "Objections:\n1. kind: wrong", length: 27, objections: 1 }),
+  });
+  chooseWork(7);
+  render(() => <WorkPage />);
+  fireEvent.click(await screen.findByRole("tab", { name: "Review" }));
+}
+
+describe("the tab Review of the page of a work", () => {
+  it("starts the review of the work and lists its items", async () => {
+    await openReviewTab(REVIEW_ANSWER);
+    expect(await screen.findByText("Shop.Cart.Pay")).toBeTruthy();
+    expect(callsOf("work.review")[0]).toEqual({ project: 1, work: 7 });
+  });
+
+  it("says that there is nothing to review while the work has no newer state", async () => {
+    await openReviewTab({ code: "CMP-201" }, 404);
+    expect(await screen.findByText("Nothing to review yet")).toBeTruthy();
+  });
+
+  it("checks an item with the right command", async () => {
+    await openReviewTab(REVIEW_ANSWER);
+    fireEvent.click(await screen.findByLabelText("Check Shop.Cart.Pay"));
+    await screen.findByText("Shop.Cart.Pay");
+    expect(callsOf("review.set_state")[0]).toEqual({
+      project: 1,
+      review: 3,
+      kind: "method",
+      name: "Shop.Cart.Pay",
+      parameters: ["decimal"],
+      state: "checked",
+    });
+  });
+
+  it("objects with a kind and a reason and shows a hostile reason as plain text", async () => {
+    const hostile = "<img src=x onerror=alert(1)> no test";
+    await openReviewTab({
+      ...REVIEW_ANSWER,
+      items: [
+        { ...REVIEW_ITEM, objection: { kind: "missing_test", reason: hostile, improved: true } },
+      ],
+    });
+    expect(await screen.findByText(hostile)).toBeTruthy();
+    expect(document.querySelector("img")).toBeNull();
+    expect(screen.getByText("Improved")).toBeTruthy();
+    fireEvent.click(screen.getByText("Take back"));
+    await screen.findByText(hostile);
+    expect(callsOf("review.withdraw")[0]).toMatchObject({ review: 3, name: "Shop.Cart.Pay" });
+  });
+
+  it("marks a checked item whose callee changed with the pill Environment changed", async () => {
+    await openReviewTab({
+      ...REVIEW_ANSWER,
+      items: [{ ...REVIEW_ITEM, state: "checked", environment_changed: true }],
+    });
+    expect(await screen.findByText("Environment changed")).toBeTruthy();
+  });
+
+  it("sends the objection and shows the text for an agent before it is copied", async () => {
+    await openReviewTab(REVIEW_ANSWER);
+    fireEvent.click(await screen.findByText("Object"));
+    fireEvent.input(screen.getByPlaceholderText("What is wrong, in one line"), {
+      target: { value: "no test" },
+    });
+    fireEvent.click(screen.getByText("Save objection"));
+    await screen.findByText("Shop.Cart.Pay");
+    expect(callsOf("review.object")[0]).toMatchObject({
+      review: 3,
+      objection: "wrong",
+      reason: "no test",
+      name: "Shop.Cart.Pay",
+    });
+    fireEvent.click(screen.getByText("Text for an agent"));
+    expect(await screen.findByText(/1\. kind: wrong/)).toBeTruthy();
+    expect(screen.getByText("27 characters, 1 objections")).toBeTruthy();
+  });
+});
+
+const STATES = {
+  states: [
+    {
+      snapshot: 9,
+      commit: "bbbb2222cccc3333",
+      scanned: 1_800_000_000,
+      fork: false,
+      files: 4,
+      symbols: 21,
+    },
+    {
+      snapshot: 8,
+      commit: "aaaa1111dddd4444",
+      scanned: 1_700_000_000,
+      fork: true,
+      files: 3,
+      symbols: 18,
+    },
+  ],
+};
+
+async function openHistoryTab(states: unknown, status = 200) {
+  serve({
+    "work.list": () => answer({ enabled: true, follow: true, works: [] }),
+    "work.changes": () => answer(NO_CHANGES, 404),
+    "work.states": () => answer(states, status),
+  });
+  chooseWork(7);
+  render(() => <WorkPage />);
+  fireEvent.click(await screen.findByRole("tab", { name: "History" }));
+}
+
+describe("the tab History of the page of a work", () => {
+  it("lists the states with a short commit and marks the fork point", async () => {
+    await openHistoryTab(STATES);
+    expect(await screen.findByText(/bbbb2222/)).toBeTruthy();
+    expect(screen.getByText("fork point")).toBeTruthy();
+    expect(callsOf("work.states")[0]).toEqual({ project: 1, work: 7 });
+  });
+
+  it("says that no state was scanned yet", async () => {
+    await openHistoryTab({ states: [] });
+    expect(await screen.findByText("No state of the work was scanned yet.")).toBeTruthy();
+  });
+
+  it("shows a failure instead of an empty list", async () => {
+    await openHistoryTab({ code: "WRK-201" }, 404);
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.queryByText("No state of the work was scanned yet.")).toBeNull();
   });
 });

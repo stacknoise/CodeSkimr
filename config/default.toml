@@ -396,6 +396,8 @@ copy_name_chars = 120
 copy_items = 20
 # Most characters of the whole text to copy (ADR 0315).
 copy_chars = 4000
+# How many steps of callees count for "environment changed" of a checked item, 1 to 3 (ADR 0315).
+env_depth = 1
 # Folders under which a folder source may lie; empty means no folder source (ADR 0315).
 folder_roots = []
 

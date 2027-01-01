@@ -17,7 +17,7 @@ use serde::Serialize;
 
 use crate::consts::{REVIEW_LEVELS, REVIEW_LEVELS_DESCRIPTION, REVIEW_LEVELS_TITLE};
 use crate::project_command::project_command;
-use crate::review::{ReviewInput, ReviewPorts};
+use crate::review::{ReviewInput, ReviewPorts, followed_by};
 
 /// The level of one symbol of a review.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -76,11 +76,11 @@ fn compare_of(project: ProjectId, scope: &ReviewScope) -> Result<CompareInput, C
 fn read(ports: &ReviewPorts, project: ProjectId, review: u64) -> Result<LevelsAnswer, CodedError> {
     let id = ReviewId::new(review);
     let detail = ports.store.review(project, id)?;
+    let followed = followed_by(&detail.review);
     let key = LevelsKey {
         scope: detail.review.scope.clone(),
         snapshots: ports
-            .index
-            .scan_history(project)?
+            .scans_of(project, followed)?
             .iter()
             .map(|entry| entry.snapshot)
             .collect(),
@@ -95,13 +95,10 @@ fn read(ports: &ReviewPorts, project: ProjectId, review: u64) -> Result<LevelsAn
             .map(|mark| mark.target)
             .collect(),
     };
+    let diffs = ports.diffs_for(project, followed)?;
     let found = ports.levels.get_or_read((project, id), key, || {
         let compare = compare_of(project, &detail.review.scope)?;
-        levels(
-            ports.comparer.as_ref(),
-            &compare.request(true)?,
-            ports.window,
-        )
+        levels(diffs.as_ref(), &compare.request(true)?, ports.window)
     })?;
     Ok(LevelsAnswer {
         review,
