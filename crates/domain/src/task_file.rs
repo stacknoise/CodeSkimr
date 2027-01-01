@@ -34,7 +34,8 @@ impl std::fmt::Debug for TaskFile {
 
 /// Whether a character may not stay in the text: a control character or an invisible format
 /// character.
-fn is_hidden(each: char) -> bool {
+#[must_use]
+pub fn is_hidden(each: char) -> bool {
     each.is_control()
         || TASK_FILE_INVISIBLE
             .iter()

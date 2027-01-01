@@ -390,6 +390,12 @@ states_kept = 5
 keep_days_after_merge = 30
 # Largest task file `.codeskimr/task.md` of a branch that is read, in bytes (ADR 0315).
 task_file_bytes = 16384
+# Most characters of a foreign name (symbol, file, branch) in the text to copy for an agent (ADR 0315).
+copy_name_chars = 120
+# Most objections listed in the text to copy; the rest is counted as "and N more" (ADR 0315).
+copy_items = 20
+# Most characters of the whole text to copy (ADR 0315).
+copy_chars = 4000
 # Folders under which a folder source may lie; empty means no folder source (ADR 0315).
 folder_roots = []
 

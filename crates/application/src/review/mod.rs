@@ -13,6 +13,7 @@
 
 pub mod code;
 pub mod levels_cache;
+pub mod objection;
 pub mod start;
 
 use std::sync::Arc;

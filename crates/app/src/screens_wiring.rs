@@ -11,12 +11,13 @@ use crate::shared_keystore::Secrets;
 use crate::source_arg::classify;
 use crate::wiring::{folder_browser, git_browser};
 use codeskimr_application::compare::CompareLimits;
-use codeskimr_application::config::Config;
+use codeskimr_application::config::{Config, Work};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{ProjectGroups, ProjectRepository};
 use codeskimr_application::registry::Registry;
 use codeskimr_application::review::levels_cache::LevelsCache;
 use codeskimr_application::test_reach::TestReach;
+use codeskimr_application::work_copy::CopyLimits;
 use codeskimr_domain::{Author, ProjectId, ProjectSource};
 use codeskimr_parsing::Blake3Digest;
 use codeskimr_screens::agent_setup::AgentSetupGet;
@@ -45,6 +46,9 @@ use codeskimr_screens::review::{
 };
 use codeskimr_screens::review_code::{ReviewCodeDiff, register_code};
 use codeskimr_screens::review_levels::{ReviewLevels, register_levels};
+use codeskimr_screens::review_object::{
+    ReviewCopy, ReviewObject, ReviewWithdraw, register_objections,
+};
 use codeskimr_screens::review_scope::{ReviewChangeScope, register_scope};
 use codeskimr_screens::snapshot_base::SnapshotsResolveBase;
 use codeskimr_screens::symbol_trace::SymbolsTrace;
@@ -175,10 +179,7 @@ pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<codeskimr_screens::mcp_settings::McpLogSettings>()?;
     api.expose::<codeskimr_screens::mcp_settings::McpLogSettingsSet>()?;
     api.expose::<McpLogStats>()?;
-    expose_review(api)?;
-    api.expose::<ReviewLevels>()?;
-    api.expose::<ReviewCodeDiff>()?;
-    api.expose::<ReviewChangeScope>()
+    expose_review(api)
 }
 
 /// Registers the commands of the area "Work in progress" (ADR 0315).
@@ -238,7 +239,13 @@ fn expose_review(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ReviewGet>()?;
     api.expose::<ReviewCreate>()?;
     api.expose::<ReviewSetState>()?;
-    api.expose::<ReviewDelete>()
+    api.expose::<ReviewDelete>()?;
+    api.expose::<ReviewLevels>()?;
+    api.expose::<ReviewCodeDiff>()?;
+    api.expose::<ReviewChangeScope>()?;
+    api.expose::<ReviewObject>()?;
+    api.expose::<ReviewWithdraw>()?;
+    api.expose::<ReviewCopy>()
 }
 
 /// Registers the commands of the reviews, which start from the comparison.
@@ -271,11 +278,24 @@ fn register_review(
         author: Author::new(person).map_err(CodedError::caused_by)?,
         window: CompareLimits::from(&config.compare).first_window(),
         levels: LevelsCache::default(),
+        objections: catalog.clone(),
+        copy: copy_limits(&config.work),
     });
     register_review_commands(registry, &ports)?;
     register_levels(registry, ports.clone())?;
     register_code(registry, ports.clone())?;
+    register_objections(registry, &ports)?;
     register_scope(registry, ports)
+}
+
+/// The limits of the text to copy for an agent.
+fn copy_limits(work: &Work) -> CopyLimits {
+    let size = |value: u32| usize::try_from(value).unwrap_or(usize::MAX);
+    CopyLimits {
+        name_chars: size(work.copy_name_chars),
+        items: size(work.copy_items),
+        chars: size(work.copy_chars),
+    }
 }
 
 /// The commands of the views over the tests and the change coupling.

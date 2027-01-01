@@ -78,6 +78,7 @@ pub mod repo_file;
 pub mod review;
 pub mod review_code;
 pub mod review_levels;
+pub mod review_object;
 pub mod review_scope;
 pub mod rules_possible;
 pub mod search;

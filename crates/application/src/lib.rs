@@ -71,6 +71,7 @@ pub mod sub_projects;
 pub mod test_reach;
 pub mod tools;
 pub mod unused;
+pub mod work_copy;
 #[cfg(test)]
 mod work_doubles;
 pub mod work_gate;

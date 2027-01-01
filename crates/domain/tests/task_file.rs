@@ -75,4 +75,14 @@ mod tests {
         assert_eq!(file.modules, Vec::<String>::new());
         assert_eq!(file.symbols, vec!["ok".to_owned()]);
     }
+
+    #[test]
+    fn tag_characters_separators_and_letter_marks_are_removed_too() {
+        let file = TaskFile::parse(
+            "A\u{E0041}B\u{2028}C\u{2029}D\u{61C}E\u{180E}F\n\nmodule: a\u{E0001}b\nsymbol: ok\n",
+        );
+        assert_eq!(file.text, "ABCDEF");
+        assert_eq!(file.modules, Vec::<String>::new());
+        assert_eq!(file.symbols, vec!["ok".to_owned()]);
+    }
 }

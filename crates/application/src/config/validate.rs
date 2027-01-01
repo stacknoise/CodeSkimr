@@ -107,7 +107,15 @@ fn check_work(work: &Work) -> Result<(), ConfigError> {
     }
     positive64(keys::WORK_MAX_REF_LIST_BYTES, work.max_ref_list_bytes)?;
     check_task_file_bytes(work.task_file_bytes)?;
+    check_copy(work)?;
     positive64(keys::WORK_FETCH_MAX_BYTES, work.fetch_max_bytes)
+}
+
+/// The limits of the text to copy for an agent: each at least 1.
+fn check_copy(work: &Work) -> Result<(), ConfigError> {
+    positive(keys::WORK_COPY_NAME_CHARS, work.copy_name_chars)?;
+    positive(keys::WORK_COPY_ITEMS, work.copy_items)?;
+    positive(keys::WORK_COPY_CHARS, work.copy_chars)
 }
 
 /// The largest task file that is read: at least one byte, at most [`WORK_TASK_FILE_BYTES_MAX`].

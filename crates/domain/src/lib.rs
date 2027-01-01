@@ -201,7 +201,7 @@ pub use statistics::{
     mark_tests, rank,
 };
 pub use symbol::{CallForm, Symbol, SymbolId, SymbolKind, SymbolName, SymbolOrigin, Visibility};
-pub use task_file::TaskFile;
+pub use task_file::{TaskFile, is_hidden};
 pub use test_reach::{ReachState, TestReach, reach_from_tests};
 pub use text::{DecodedText, TextEncoding, decode_source};
 pub use text_order::{TextKey, text_key};
