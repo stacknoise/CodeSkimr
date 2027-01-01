@@ -27,6 +27,7 @@ import {
   REVIEW_TABLE_KEY,
   SORT_KEY,
 } from "./consts";
+import { openWork } from "./page";
 import {
   actionFailed,
   copyShown,
@@ -283,21 +284,25 @@ function Ready(props: { review: ReviewAnswer }) {
 /** The tab "Review" of the page of a work (ADR 0315): the items the work changed, ticks and
  * objections, and the text that sends the objections back to an agent. */
 export function ReviewTab() {
+  // What was read for another work is not shown, nor can its items be ticked.
+  const current = () => workReview().work === openWork();
   return (
     <Switch>
-      <Match when={workReview().status === REVIEW.none}>
+      <Match when={current() && workReview().status === REVIEW.none}>
         <div class={styles.notice} role="status">
           <h2>{t(I18N_KEYS.WORK_REVIEW_NONE_TITLE)}</h2>
           <p>{t(I18N_KEYS.WORK_REVIEW_NONE_NOTE)}</p>
         </div>
       </Match>
-      <Match when={workReview().status === REVIEW.failed}>
+      <Match when={current() && workReview().status === REVIEW.failed}>
         <LoadFailure
           failure={{ code: workReview().code }}
           fallback={I18N_KEYS.WORK_REVIEW_FAILED}
         />
       </Match>
-      <Match when={workReview().review}>{(review) => <Ready review={review()} />}</Match>
+      <Match when={current() && workReview().review}>
+        {(review) => <Ready review={review()} />}
+      </Match>
       <Match when={true}>
         <p class={styles.empty}>{t(I18N_KEYS.WORK_REVIEW_LOADING)}</p>
       </Match>
