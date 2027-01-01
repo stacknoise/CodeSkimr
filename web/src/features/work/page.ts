@@ -39,6 +39,8 @@ const [state, setState] = createSignal<ChangesState>(LOADING);
 const [tab, setTab] = createSignal<Tab>(TAB.changes);
 const [base, setBase] = createSignal<Base>(BASE.fork);
 const [marked, setMarked] = createSignal<boolean | null>(null);
+/** The commit of the newest state the page showed; `null` before an answer held one. */
+const [shown, setShown] = createSignal<string | null>(null);
 
 /** What the changes are held against. */
 export const changesBase = base;
@@ -62,6 +64,7 @@ export function chooseWork(work: number): void {
   setTab(TAB.changes);
   setBase(BASE.fork);
   setMarked(null);
+  setShown(null);
 }
 
 /** The answer of the server for the chosen base as a state of the page. */
@@ -92,6 +95,7 @@ export async function loadChanges(): Promise<void> {
     const next = await readChanges(project, work);
     if (work === openId() && chosen === base()) {
       setState(next);
+      noteShown(next.answer?.target.commit ?? null);
     }
   } catch (error) {
     if (work !== openId() || chosen !== base()) {
@@ -103,15 +107,26 @@ export async function loadChanges(): Promise<void> {
   }
 }
 
+/** Remembers the commit of the state the page shows; a newer one ends the note about the mark,
+ * because that mark was not made for this state. */
+function noteShown(commit: string | null): void {
+  if (commit === null || commit === shown()) {
+    return;
+  }
+  setShown(commit);
+  setMarked(null);
+}
+
 /** Holds the changes against another base and reads them. */
 export function showBase(next: Base): void {
+  setMarked(null);
   setBase(next);
   setState(LOADING);
   void loadChanges();
 }
 
-/** Marks the newest state of the open work as seen; the view "since I last looked" then shows
- * only what comes after it. */
+/** Marks the state the page shows as seen (the newest one while it shows none); the view "since I
+ * last looked" then shows only what comes after it. */
 export async function markSeen(): Promise<void> {
   const project = activeProject();
   const work = openId();
@@ -119,7 +134,11 @@ export async function markSeen(): Promise<void> {
     return;
   }
   try {
-    const answer = await runCommand<{ marked: boolean }>(COMMAND.seen, { project, work });
+    const answer = await runCommand<{ marked: boolean }>(COMMAND.seen, {
+      project,
+      work,
+      ...(shown() === null ? {} : { shown: shown() }),
+    });
     setMarked(answer.marked);
   } catch {
     setMarked(false);
@@ -137,4 +156,5 @@ export function resetWorkPage(): void {
   setTab(TAB.changes);
   setBase(BASE.fork);
   setMarked(null);
+  setShown(null);
 }

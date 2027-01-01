@@ -148,3 +148,7 @@ work-source-label = Quelle
 work-source-all = Alle Quellen
 work-info-cloud-title = Agent in der Cloud · Branch
 work-info-cloud-note = CodeSkimr ruft die Branches ab, die zum Muster claude/* passen, und liest jeden neuen Push als Arbeitsstand. Du siehst jeden Push mit etwas Verzögerung, aber nicht jedes Speichern. Der Auftrag kann im Branch liegen, Rückgaben gehen als Text.
+work-drop-title = „{ $name }“ verwerfen?
+work-drop-note = Die Arbeit endet ohne Merge. CodeSkimr folgt diesem Branch danach nicht mehr, auch nicht, wenn er wieder auftaucht. Das lässt sich hier nicht rückgängig machen.
+work-drop-cancel = Abbrechen
+work-drop-confirm = Verwerfen
