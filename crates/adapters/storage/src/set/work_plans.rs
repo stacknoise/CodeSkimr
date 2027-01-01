@@ -15,7 +15,7 @@ use super::SqliteStore;
 use super::consts::{
     INSTRUCTION_STATE_GET, INSTRUCTION_STATE_SET, WORK_KEY_PLAN, WORK_KEY_PLAN_COMMENT,
     WORK_KEY_PLAN_STATE, WORK_KEY_PLAN_VERSION, WORK_KEY_PLAN_WRITES, WORK_KEY_PLAN_WRITTEN,
-    WORK_PLAN_WRITES_SEPARATOR, WORK_PLAN_WRITES_WINDOW_SECONDS,
+    WORK_PLAN_NO_COMMENT, WORK_PLAN_WRITES_SEPARATOR, WORK_PLAN_WRITES_WINDOW_SECONDS,
 };
 use crate::codec::column_int;
 use crate::error::StorageError;
@@ -117,7 +117,7 @@ impl Slot<'_> {
         self.set(WORK_KEY_PLAN, text)?;
         self.set(WORK_KEY_PLAN_VERSION, &version.to_string())?;
         self.set(WORK_KEY_PLAN_STATE, state.label())?;
-        self.set(WORK_KEY_PLAN_COMMENT, "")?;
+        self.set(WORK_KEY_PLAN_COMMENT, WORK_PLAN_NO_COMMENT)?;
         self.set(WORK_KEY_PLAN_WRITTEN, &now.0.to_string())?;
         self.written()
     }

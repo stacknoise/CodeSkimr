@@ -433,3 +433,6 @@ pub const EDITOR_PAIRING_GET: &str =
 /// Writes the state of the pairing: wrong tries, start of the window, end of the pause.
 pub const EDITOR_PAIRING_SET: &str = "INSERT OR REPLACE INTO editor_pairing \
     (id, wrong_tries, window_start, paused_until) VALUES (1, ?1, ?2, ?3)";
+
+/// The stored value of a plan comment that was not written.
+pub const WORK_PLAN_NO_COMMENT: &str = "";
