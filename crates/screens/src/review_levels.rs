@@ -79,8 +79,7 @@ fn read(ports: &ReviewPorts, project: ProjectId, review: u64) -> Result<LevelsAn
     let key = LevelsKey {
         scope: detail.review.scope.clone(),
         snapshots: ports
-            .index
-            .scan_history(project)?
+            .scans_of(project, id)?
             .iter()
             .map(|entry| entry.snapshot)
             .collect(),
@@ -95,13 +94,10 @@ fn read(ports: &ReviewPorts, project: ProjectId, review: u64) -> Result<LevelsAn
             .map(|mark| mark.target)
             .collect(),
     };
+    let diffs = ports.diffs_for(project, id)?;
     let found = ports.levels.get_or_read((project, id), key, || {
         let compare = compare_of(project, &detail.review.scope)?;
-        levels(
-            ports.comparer.as_ref(),
-            &compare.request(true)?,
-            ports.window,
-        )
+        levels(diffs.as_ref(), &compare.request(true)?, ports.window)
     })?;
     Ok(LevelsAnswer {
         review,

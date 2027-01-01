@@ -50,11 +50,8 @@ fn change(
         (input.base, input.target),
         input.more_targets.clone(),
     );
-    let started = collect(
-        ports.comparer.as_ref(),
-        &compare.request(true)?,
-        ports.window,
-    )?;
+    let diffs = ports.diffs_for(project, id)?;
+    let started = collect(diffs.as_ref(), &compare.request(true)?, ports.window)?;
     ports.store.change_scope(
         project,
         id,

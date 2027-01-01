@@ -91,6 +91,7 @@ pub mod symbol_refs;
 pub mod test_reach;
 pub mod work;
 pub mod work_changes;
+pub mod work_diffs;
 pub mod work_review;
 pub mod work_since;
 pub mod work_states;

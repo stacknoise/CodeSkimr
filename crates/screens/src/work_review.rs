@@ -6,12 +6,9 @@
 
 use std::sync::Arc;
 
-use codeskimr_application::compare::{
-    CompareInput, ComparisonRequest, MetricComparison, MetricsRequest, ScanComparer,
-    ScanComparison, ScanDiffs,
-};
+use codeskimr_application::compare::{CompareInput, ScanComparer};
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{NewReview, ScanEntry, ScopeChange, WorkStore};
+use codeskimr_application::ports::{NewReview, ScopeChange, WorkStore};
 use codeskimr_application::registry::Registry;
 use codeskimr_application::review::start::{Started, collect};
 use codeskimr_codes::ErrorCode;
@@ -24,6 +21,7 @@ use crate::consts::{
 use crate::project_command::project_command;
 use crate::review::{ReviewAnswer, ReviewPorts};
 use crate::work_changes::in_order;
+use crate::work_diffs::WorkHistoryDiffs;
 
 /// The ports of `work.review`.
 pub struct WorkReviewPorts {
@@ -49,28 +47,6 @@ pub struct WorkReviewInput {
     pub project: u64,
     /// Id of the work.
     pub work: u64,
-}
-
-/// The comparison of a work, held to the scans of its states.
-struct WorkDiffs<'a> {
-    ports: &'a WorkReviewPorts,
-    project: ProjectId,
-    work: WorkId,
-    history: Vec<ScanEntry>,
-}
-
-impl ScanDiffs for WorkDiffs<'_> {
-    fn compare(&self, request: &ComparisonRequest) -> Result<ScanComparison, CodedError> {
-        self.ports
-            .comparer
-            .compare_among(request, &self.history, &|| {
-                self.ports.works.work_scans(self.project, self.work)
-            })
-    }
-
-    fn compare_metrics(&self, _: &MetricsRequest) -> Result<MetricComparison, CodedError> {
-        Err(CodedError::new(ErrorCode::RequestInvalid))
-    }
 }
 
 /// The name of the review of a work: the name of the work, or its id if that is no name.
@@ -133,8 +109,9 @@ fn start(
     let newest = history.first().map(|entry| entry.snapshot.get());
     let request =
         CompareInput::between(project.get(), (Some(base), newest), Vec::new()).request(true)?;
-    let diffs = WorkDiffs {
-        ports,
+    let diffs = WorkHistoryDiffs {
+        comparer: ports.comparer.clone(),
+        works: ports.works.clone(),
         project,
         work: id,
         history,

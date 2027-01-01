@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::consts::{WORK_STATES, WORK_STATES_DESCRIPTION, WORK_STATES_TITLE};
 use crate::descriptor::diff_descriptor;
+use crate::work_diffs::history_of;
 
 /// The input of `work.states`: the project and the work.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -87,17 +88,11 @@ pub fn states_of(
     let work = store.work(project, id)?;
     let fork = work.fork_commit.as_ref();
     let is_fork = |entry: &ScanEntry| fork.is_some() && entry.commit.as_ref() == fork;
-    let (forks, others): (Vec<ScanEntry>, Vec<ScanEntry>) = store
-        .work_scans(project, id)?
-        .into_iter()
-        .partition(is_fork);
-    Ok(WorkStatesAnswer {
-        states: others
-            .iter()
-            .map(|entry| row_of(entry, false))
-            .chain(forks.iter().map(|entry| row_of(entry, true)))
-            .collect(),
-    })
+    let states = history_of(store.work_scans(project, id)?, fork)
+        .iter()
+        .map(|entry| row_of(entry, is_fork(entry)))
+        .collect();
+    Ok(WorkStatesAnswer { states })
 }
 
 fn row_of(entry: &ScanEntry, fork: bool) -> StateRow {

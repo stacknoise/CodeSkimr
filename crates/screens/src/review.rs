@@ -5,12 +5,12 @@
 
 use std::sync::Arc;
 
-use codeskimr_application::compare::{CompareInput, ListWindow, ScanDiffs};
+use codeskimr_application::compare::{CompareInput, ListWindow, ScanComparer, ScanDiffs};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     AnnotationStore, Clock, CodeIndex, ContentDigest, FileHashes, NewReview, ProjectRepository,
-    ReviewObjections, ReviewStore, SourceAtCommit, SourceRoots, SymbolStates, UsageIndex,
-    WorkStore,
+    ReviewObjections, ReviewStore, ScanEntry, SourceAtCommit, SourceRoots, SymbolStates,
+    UsageIndex, WorkStore,
 };
 use codeskimr_application::registry::Registry;
 use codeskimr_application::review::environment::{
@@ -25,12 +25,13 @@ use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     AnnotationTarget, Author, ContentHash, ItemState, ItemTarget, Permission, ProjectId,
     QualifiedName, RelativePath, Review, ReviewId, ReviewItem, ReviewName, ReviewNote, SnapshotId,
-    SymbolKind,
+    SymbolKind, WorkId,
 };
 use serde::{Deserialize, Serialize};
 
 use crate::project_command::project_command;
 use crate::work_changes::newest_state;
+use crate::work_diffs::{WorkHistoryDiffs, history_of};
 
 use crate::consts::{
     REVIEW_CREATE, REVIEW_CREATE_DESCRIPTION, REVIEW_CREATE_TITLE, REVIEW_DELETE,
@@ -57,6 +58,8 @@ pub struct ReviewPorts {
     pub digest: Arc<dyn ContentDigest>,
     /// The comparison a review starts from.
     pub comparer: Arc<dyn ScanDiffs>,
+    /// The same comparison, for a review that follows a work (its states are chosen from).
+    pub scans: Arc<ScanComparer>,
     /// The time.
     pub clock: Arc<dyn Clock>,
     /// Who makes the changes (the person at this computer).
@@ -122,6 +125,21 @@ impl ReviewPorts {
         (self.reads(), self.store.as_ref(), self.objections.as_ref())
     }
 
+    /// The work that a review follows (ADR 0315), `None` for any other review.
+    fn followed_work(
+        &self,
+        project: ProjectId,
+        review: ReviewId,
+    ) -> Result<Option<WorkId>, CodedError> {
+        let found = self
+            .store
+            .reviews(project)?
+            .into_iter()
+            .find(|one| one.id == review)
+            .ok_or_else(|| CodedError::new(ErrorCode::ReviewNotFound))?;
+        Ok(found.work.filter(|work| work.follows).map(|work| work.work))
+    }
+
     /// The snapshot the items of a review are compared with: the newest state of the work for a
     /// review that follows a work (ADR 0315), the newest snapshot of the project otherwise.
     pub(crate) fn snapshot_for(
@@ -129,21 +147,52 @@ impl ReviewPorts {
         project: ProjectId,
         review: ReviewId,
     ) -> Result<SnapshotId, CodedError> {
-        let found = self
-            .store
-            .reviews(project)?
-            .into_iter()
-            .find(|one| one.id == review)
-            .ok_or_else(|| CodedError::new(ErrorCode::ReviewNotFound))?;
-        match found.work {
-            Some(work) if work.follows => {
-                let kept = self.works.work(project, work.work)?;
-                let scans = self.works.work_scans(project, work.work)?;
+        match self.followed_work(project, review)? {
+            Some(work) => {
+                let kept = self.works.work(project, work)?;
+                let scans = self.works.work_scans(project, work)?;
                 newest_state(&scans, kept.fork_commit.as_ref())
                     .ok_or_else(|| CodedError::new(ErrorCode::SnapshotNotFound))
             }
-            _ => self.newest(project),
+            None => self.newest(project),
         }
+    }
+
+    /// The scans a review is made from: the states of its work for a review that follows a work,
+    /// the history of the project otherwise.
+    pub(crate) fn scans_of(
+        &self,
+        project: ProjectId,
+        review: ReviewId,
+    ) -> Result<Vec<ScanEntry>, CodedError> {
+        match self.followed_work(project, review)? {
+            Some(work) => self.works.work_scans(project, work),
+            None => self.index.scan_history(project),
+        }
+    }
+
+    /// The comparison a review is made from: one over the states of its work for a review that
+    /// follows a work, the comparison of the project otherwise.
+    pub(crate) fn diffs_for(
+        &self,
+        project: ProjectId,
+        review: ReviewId,
+    ) -> Result<Arc<dyn ScanDiffs>, CodedError> {
+        let Some(work) = self.followed_work(project, review)? else {
+            return Ok(self.comparer.clone());
+        };
+        let kept = self.works.work(project, work)?;
+        let history = history_of(
+            self.works.work_scans(project, work)?,
+            kept.fork_commit.as_ref(),
+        );
+        Ok(Arc::new(WorkHistoryDiffs {
+            comparer: self.scans.clone(),
+            works: self.works.clone(),
+            project,
+            work,
+            history,
+        }))
     }
 
     /// The objections of a review with whether each item changed since.

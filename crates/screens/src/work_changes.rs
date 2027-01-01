@@ -196,6 +196,24 @@ mod tests {
     }
 
     #[test]
+    fn the_history_of_a_work_lists_the_newest_state_first_and_the_fork_state_last() {
+        let fork = CommitHash::new("aaa111").unwrap();
+        let scans = vec![
+            state(50, "aaa111"),
+            state(40, "bbb222"),
+            state(30, "ccc333"),
+        ];
+        let history = crate::work_diffs::history_of(scans.clone(), Some(&fork));
+        assert_eq!(ids(&history), [40, 30, 50]);
+        let unforked = crate::work_diffs::history_of(scans, None);
+        assert_eq!(
+            ids(&unforked),
+            [50, 40, 30],
+            "without a fork commit the order stays"
+        );
+    }
+
+    #[test]
     fn without_a_fork_commit_a_fork_state_or_another_state_there_is_nothing_to_compare() {
         let fork = CommitHash::new("aaa111").unwrap();
         let only_fork = vec![state(10, "aaa111")];

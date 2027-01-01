@@ -276,6 +276,7 @@ fn register_review(
         files: catalog.clone(),
         digest: Arc::new(Blake3Digest),
         comparer: comparer.clone(),
+        scans: comparer.clone(),
         roots: Arc::new(ProjectRoots::new(locations)),
         at_commit: Arc::new(codeskimr_source::CommitText),
         clock: Arc::new(SystemClock),
