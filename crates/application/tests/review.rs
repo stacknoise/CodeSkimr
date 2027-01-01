@@ -9,14 +9,16 @@ mod fakes;
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    FileHashes, ItemChange, NewReview, ReviewDetail, ReviewStore, ScopeChange, SymbolState,
+    FileHashes, ItemChange, NewReview, ReviewDetail, ReviewObjections, ReviewStore, ScopeChange,
+    SymbolState,
 };
+use codeskimr_application::review::objection::{Objecting, object, set_state_clearing, views};
 use codeskimr_application::review::{ReviewReads, Tick, set_state, view};
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
-    AnnotationTarget, Author, ContentHash, Freshness, ItemState, ItemTarget, ProjectId,
-    QualifiedName, RelativePath, Review, ReviewId, ReviewItem, ReviewName, ReviewScope, SnapshotId,
-    SymbolKind, Timestamp,
+    AnnotationTarget, Author, ContentHash, Freshness, ItemState, ItemTarget, Objection,
+    ObjectionKind, ObjectionReason, ProjectId, QualifiedName, RelativePath, Review, ReviewId,
+    ReviewItem, ReviewName, ReviewScope, SnapshotId, SymbolKind, Timestamp,
 };
 use fakes::{MemoryStates, PROJECT, ShowingDigest, hash, symbol};
 
@@ -27,6 +29,7 @@ const NEWEST: SnapshotId = SnapshotId::new(20);
 struct Fixture {
     detail: Mutex<ReviewDetail>,
     files: Mutex<Vec<(String, ContentHash)>>,
+    objections: Mutex<Vec<(ItemTarget, Objection)>>,
 }
 
 #[cfg(test)]
@@ -83,6 +86,40 @@ impl ReviewStore for Fixture {
 
     fn delete_review(&self, _: ProjectId, _: ReviewId) -> Result<(), CodedError> {
         Ok(())
+    }
+}
+
+impl ReviewObjections for Fixture {
+    fn object(
+        &self,
+        _: ProjectId,
+        _: ReviewId,
+        target: &ItemTarget,
+        objection: &Objection,
+    ) -> Result<(), CodedError> {
+        let mut all = locked(&self.objections);
+        all.retain(|(other, _)| other != target);
+        all.push((target.clone(), objection.clone()));
+        Ok(())
+    }
+
+    fn withdraw(
+        &self,
+        _: ProjectId,
+        _: ReviewId,
+        target: &ItemTarget,
+        _: Timestamp,
+    ) -> Result<(), CodedError> {
+        locked(&self.objections).retain(|(other, _)| other != target);
+        Ok(())
+    }
+
+    fn objections(
+        &self,
+        _: ProjectId,
+        _: ReviewId,
+    ) -> Result<Vec<(ItemTarget, Objection)>, CodedError> {
+        Ok(locked(&self.objections).clone())
     }
 }
 
@@ -152,6 +189,7 @@ fn fixture(targets: &[ItemTarget]) -> Fixture {
     Fixture {
         detail: Mutex::new(ReviewDetail { review, items }),
         files: Mutex::new(vec![("ci/build.yml".to_owned(), hash("build-1"))]),
+        objections: Mutex::new(Vec::new()),
     }
 }
 
@@ -312,4 +350,85 @@ fn an_unknown_item_has_its_own_code() {
     )
     .unwrap_err();
     assert_eq!(error.code(), ErrorCode::ReviewItemNotFound);
+}
+
+#[cfg(test)]
+fn ports_of<'a>(
+    fixture: &'a Fixture,
+    states: &'a MemoryStates,
+) -> (
+    ReviewReads<'a>,
+    &'a dyn ReviewStore,
+    &'a dyn ReviewObjections,
+) {
+    (reads(fixture, states), fixture, fixture)
+}
+
+#[cfg(test)]
+fn cart_add() -> (ItemTarget, Fixture, MemoryStates) {
+    let item = target("Shop.Cart.add");
+    let fixture = fixture(std::slice::from_ref(&item));
+    let states = MemoryStates::default();
+    states.set(vec![symbol(SymbolKind::Method, "Shop.Cart.add", "body-1")]);
+    (item, fixture, states)
+}
+
+#[cfg(test)]
+fn objecting(target: ItemTarget) -> Objecting {
+    Objecting {
+        project: PROJECT,
+        review: REVIEW,
+        target,
+        kind: ObjectionKind::MissingTest,
+        reason: ObjectionReason::new("no test").unwrap(),
+        author: None,
+        now: Timestamp(6),
+    }
+}
+
+#[test]
+fn an_objection_opens_a_checked_item_and_a_tick_takes_it_away() {
+    let (item, fixture, states) = cart_add();
+    both_ticked(&fixture, &states, std::slice::from_ref(&item));
+    let ports = ports_of(&fixture, &states);
+
+    object(ports, NEWEST, objecting(item.clone())).unwrap();
+    let shown = view(
+        reads(&fixture, &states),
+        &fixture,
+        (PROJECT, REVIEW),
+        NEWEST,
+    )
+    .unwrap();
+    assert_eq!(shown.detail.items[0].state, ItemState::Open);
+    assert_eq!(shown.progress.checked, 0);
+    assert_eq!(locked(&fixture.objections).len(), 1);
+
+    set_state_clearing(ports, NEWEST, tick(item.clone(), ItemState::Later)).unwrap();
+    assert_eq!(
+        locked(&fixture.objections).len(),
+        1,
+        "putting it off keeps the objection"
+    );
+    set_state_clearing(ports, NEWEST, tick(item, ItemState::Checked)).unwrap();
+    assert_eq!(
+        locked(&fixture.objections).len(),
+        0,
+        "checking takes it away"
+    );
+}
+
+#[test]
+fn an_objected_symbol_shows_as_improved_only_after_it_changed() {
+    let (item, fixture, states) = cart_add();
+    let ports = ports_of(&fixture, &states);
+    object(ports, NEWEST, objecting(item)).unwrap();
+    let improved = |states: &MemoryStates| {
+        views(reads(&fixture, states), &fixture, (PROJECT, REVIEW), NEWEST).unwrap()[0].improved
+    };
+    assert!(!improved(&states));
+    changed_to(&states, |state| state.content_hash = Some(hash("body-2")));
+    assert!(improved(&states));
+    states.set(Vec::new());
+    assert!(!improved(&states), "a symbol that is gone is not improved");
 }

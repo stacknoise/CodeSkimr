@@ -9,12 +9,14 @@ use codeskimr_application::compare::{CompareInput, ListWindow, ScanDiffs};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     AnnotationStore, Clock, CodeIndex, ContentDigest, FileHashes, NewReview, ProjectRepository,
-    ReviewStore, SourceAtCommit, SourceRoots, SymbolStates,
+    ReviewObjections, ReviewStore, SourceAtCommit, SourceRoots, SymbolStates,
 };
 use codeskimr_application::registry::Registry;
 use codeskimr_application::review::levels_cache::LevelsCache;
+use codeskimr_application::review::objection::{ObjectionView, set_state_clearing, views};
 use codeskimr_application::review::start::{collect, file_items};
-use codeskimr_application::review::{ReviewReads, ReviewView, Tick, set_state, view};
+use codeskimr_application::review::{ReviewReads, ReviewView, Tick, view};
+use codeskimr_application::work_copy::CopyLimits;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     AnnotationTarget, Author, ItemState, ItemTarget, Permission, ProjectId, QualifiedName,
@@ -62,6 +64,10 @@ pub struct ReviewPorts {
     pub window: ListWindow,
     /// The levels `review.levels` read last, one set per review.
     pub levels: LevelsCache,
+    /// The objections to the items (ADR 0315).
+    pub objections: Arc<dyn ReviewObjections>,
+    /// The limits of the text to copy for an agent (`work.copy_*`).
+    pub copy: CopyLimits,
 }
 
 impl ReviewPorts {
@@ -71,19 +77,40 @@ impl ReviewPorts {
         Ok(project)
     }
 
-    fn newest(&self, project: ProjectId) -> Result<SnapshotId, CodedError> {
+    pub(crate) fn newest(&self, project: ProjectId) -> Result<SnapshotId, CodedError> {
         self.index
             .latest_snapshot(project)?
             .map(|snapshot| snapshot.id)
             .ok_or_else(|| CodedError::new(ErrorCode::ProjectNotScanned))
     }
 
-    fn reads(&self) -> ReviewReads<'_> {
+    pub(crate) fn reads(&self) -> ReviewReads<'_> {
         ReviewReads {
             states: self.states.as_ref(),
             digest: self.digest.as_ref(),
             files: self.files.as_ref(),
         }
+    }
+
+    /// What objecting and ticking read and write: the reads, the reviews, the objections.
+    pub(crate) fn object_ports(
+        &self,
+    ) -> (ReviewReads<'_>, &dyn ReviewStore, &dyn ReviewObjections) {
+        (self.reads(), self.store.as_ref(), self.objections.as_ref())
+    }
+
+    /// The objections of a review with whether each item changed since.
+    pub(crate) fn objection_views(
+        &self,
+        project: ProjectId,
+        review: ReviewId,
+    ) -> Result<Vec<ObjectionView>, CodedError> {
+        views(
+            self.reads(),
+            self.objections.as_ref(),
+            (project, review),
+            self.newest(project)?,
+        )
     }
 
     pub(crate) fn viewed(
@@ -196,6 +223,19 @@ pub struct ItemOut {
     pub checked_at: Option<i64>,
     /// The remark of the person.
     pub note: Option<String>,
+    /// The objection to the item; only `review.get` fills it.
+    pub objection: Option<ObjectionOut>,
+}
+
+/// The objection to an item (ADR 0315).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ObjectionOut {
+    /// `wrong`, `unwanted`, `missing_test`, `unclear` or `other`.
+    pub kind: &'static str,
+    /// What the person typed.
+    pub reason: String,
+    /// Whether the symbol or file changed since the person objected.
+    pub improved: bool,
 }
 
 /// A review without its items.
@@ -275,6 +315,7 @@ fn item_out(item: &ReviewItem) -> ItemOut {
         freshness: item.freshness.label(),
         checked_at: item.checked_at.map(|time| time.0),
         note: item.note.as_ref().map(|note| note.as_str().to_owned()),
+        objection: None,
     }
 }
 
@@ -375,9 +416,8 @@ fn tick(
         .map(ReviewNote::new)
         .transpose()
         .map_err(invalid)?;
-    let item = set_state(
-        ports.reads(),
-        ports.store.as_ref(),
+    let item = set_state_clearing(
+        ports.object_ports(),
         ports.newest(project)?,
         Tick {
             project,
@@ -424,6 +464,27 @@ project_command!(
     |ports, project, input| list(ports, project)
 );
 
+/// A review with its items and the objections to them.
+fn got(
+    ports: &ReviewPorts,
+    project: ProjectId,
+    input: &ReviewInput,
+) -> Result<ReviewAnswer, CodedError> {
+    let id = ReviewId::new(input.review);
+    let viewed = ports.viewed(project, id)?;
+    let mut answer = answer_of(&viewed, true);
+    let objections = ports.objection_views(project, id)?;
+    for (out, item) in answer.items.iter_mut().zip(&viewed.detail.items) {
+        let found = objections.iter().find(|view| view.target == item.target);
+        out.objection = found.map(|view| ObjectionOut {
+            kind: view.objection.kind.label(),
+            reason: view.objection.reason.as_str().to_owned(),
+            improved: view.improved,
+        });
+    }
+    Ok(answer)
+}
+
 project_command!(
     ReviewPorts,
     ReviewGet,
@@ -436,9 +497,7 @@ project_command!(
         true,
         Permission::Read
     ),
-    |ports, project, input| ports
-        .viewed(project, ReviewId::new(input.review))
-        .map(|one| answer_of(&one, true))
+    |ports, project, input| got(ports, project, input)
 );
 
 project_command!(

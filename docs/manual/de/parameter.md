@@ -180,6 +180,9 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 
 | Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in (nur Abweichungen) |
 | --- | --- | --- | --- | --- |
+| `work.copy_chars` | Wie viele Zeichen der ganze Text zum Kopieren höchstens hat. | ganze Zahl | `4000` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `work.copy_items` | Wie viele Beanstandungen der Text zum Kopieren höchstens einzeln nennt; der Rest steht als „und N weitere“. | ganze Zahl | `20` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `work.copy_name_chars` | Wie viele Zeichen ein fremder Name (Symbol, Datei, Branch) im Text zum Kopieren für einen Agenten höchstens hat; mehr wird abgeschnitten. | ganze Zahl | `120` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `work.enabled` | Schaltet den Bereich „Laufende Arbeit“ ein: erst dann erscheint der Menüpunkt und die Branches werden abgefragt. Es gilt für alle Git-Projekte und wirkt nach einem Neustart der App. | an oder aus | aus | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `work.fetch_depth` | Wie tief der Stand eines Branches geholt wird (flacher Abruf), höchstens 200. | ganze Zahl | `50` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `work.fetch_max_bytes` | Wie viele Bytes der Abruf eines Branch-Stands höchstens laden darf. | ganze Zahl | `268435456` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
