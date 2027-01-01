@@ -9,6 +9,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 
+use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::compare::BaseRequest;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::Registry;
@@ -161,6 +162,7 @@ impl BaseScanService {
         principal: Principal,
         project: ProjectId,
         request: &BaseRequest,
+        stop: &CancelToken,
     ) -> Result<BaseScanned, CodedError> {
         let context = &self.context;
         let session = reopen(
@@ -178,9 +180,9 @@ impl BaseScanService {
         };
         let _guard = context.running().start_scan(project)?;
         let running = context.running().clone();
-        let summary = session.scan_base_in_browser(context.locations(), request, &|token| {
-            running.attach(project, token);
-        })?;
+        let attach = |token| running.attach(project, token);
+        let summary =
+            session.scan_base_in_browser(context.locations(), request, (&attach, stop))?;
         Ok(BaseScanned {
             project: project.get(),
             snapshot: summary.snapshot,
@@ -197,6 +199,7 @@ impl BaseScans for BaseScanService {
         principal: Principal,
         project: ProjectId,
         request: &BaseRequest,
+        stop: &CancelToken,
     ) -> Result<BaseScanned, CodedError> {
         let kind = serde_json::to_string(&request.kind()).unwrap_or_default();
         let key = (project.get(), kind, request.name().to_owned());
@@ -204,7 +207,7 @@ impl BaseScans for BaseScanService {
             Ok(leader) => leader,
             Err(running) => return running.wait(),
         };
-        let result = self.run(principal, project, request);
+        let result = self.run(principal, project, request, stop);
         leader
             .flight
             .finish(result.as_ref().map(Clone::clone).map_err(Coded::code));

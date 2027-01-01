@@ -7,6 +7,7 @@
 
 use std::sync::Arc;
 
+use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::compare::{BaseKind, BaseRequest};
 use codeskimr_application::{
     access,
@@ -60,7 +61,8 @@ impl Command for SnapshotsScanBase {
         access::require(request.principal, Permission::Scan)?;
         let base = BaseRequest::parse(request.input.kind, &request.input.name)?;
         let project = ProjectId::new(request.input.project);
-        self.scans.scan(*request.principal, project, &base)
+        self.scans
+            .scan(*request.principal, project, &base, &CancelToken::new())
     }
 }
 

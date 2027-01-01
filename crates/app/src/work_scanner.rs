@@ -89,7 +89,7 @@ impl WorkScanner for BaseWorkScanner {
         &self,
         project: ProjectId,
         commit: &str,
-        _cancel: &CancelToken,
+        cancel: &CancelToken,
     ) -> Result<SnapshotId, CodedError> {
         let request = BaseRequest::parse(BaseKind::Commit, commit)?;
         if !self.budget.admit(project, Instant::now()) {
@@ -97,7 +97,7 @@ impl WorkScanner for BaseWorkScanner {
         }
         let done = self
             .scans
-            .scan(principal::remote_client(), project, &request)?;
+            .scan(principal::remote_client(), project, &request, cancel)?;
         Ok(SnapshotId::new(done.snapshot))
     }
 }

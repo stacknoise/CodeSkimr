@@ -6,6 +6,7 @@ use std::path::Path;
 use std::process::Command;
 use std::sync::Arc;
 
+use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::compare::{BaseKind, BaseRequest};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
@@ -351,7 +352,25 @@ fn the_stop_token_is_handed_out_first_and_stops_the_whole_base_scan() {
     let request = BaseRequest::parse(BaseKind::Tag, "v1").unwrap();
     // The caller raises the token as soon as it gets it, before the fetch or the tree.
     let error = session
-        .scan_base_in_browser(&world.locations, &request, &|token| token.cancel())
+        .scan_base_in_browser(
+            &world.locations,
+            &request,
+            (&|token| token.cancel(), &CancelToken::new()),
+        )
+        .unwrap_err();
+    assert_eq!(error.code(), ErrorCode::ScanCancelled);
+    assert_eq!(world.leftover_folders(), 0, "the work folder is deleted");
+}
+
+#[test]
+fn a_stop_token_of_the_caller_ends_the_scan_without_the_button() {
+    let world = World::new(true);
+    let session = world.session();
+    let request = BaseRequest::parse(BaseKind::Tag, "v1").unwrap();
+    let stop = CancelToken::new();
+    stop.cancel();
+    let error = session
+        .scan_base_in_browser(&world.locations, &request, (&|_| {}, &stop))
         .unwrap_err();
     assert_eq!(error.code(), ErrorCode::ScanCancelled);
     assert_eq!(world.leftover_folders(), 0, "the work folder is deleted");

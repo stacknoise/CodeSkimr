@@ -44,11 +44,13 @@ impl Session {
         request: &BaseRequest,
         origin: ScanOrigin,
     ) -> Result<ScanSummary, CodedError> {
-        self.scan_base_with(locations, request, (origin, &|_| {}))
+        self.scan_base_with(locations, request, (origin, &|_| {}, &CancelToken::new()))
     }
 
     /// Like [`Session::scan_base`] for the browser: the scan is registered by the guard of the
-    /// caller, which also hands the token that stops the scan to `on_token` (ADR 0305).
+    /// caller, which also hands the token that stops the scan to `on_token` (ADR 0305). The scan
+    /// also ends when `stop` is cancelled, for a caller that is no button of the browser (the timer
+    /// of the work of agents, ADR 0315).
     ///
     /// # Errors
     /// As [`Session::scan_base`].
@@ -56,20 +58,20 @@ impl Session {
         &self,
         locations: &Locations,
         request: &BaseRequest,
-        on_token: &dyn Fn(CancelToken),
+        (on_token, stop): (&dyn Fn(CancelToken), &CancelToken),
     ) -> Result<ScanSummary, CodedError> {
-        self.scan_base_with(locations, request, (ScanOrigin::Browser, on_token))
+        self.scan_base_with(locations, request, (ScanOrigin::Browser, on_token, stop))
     }
 
     fn scan_base_with(
         &self,
         locations: &Locations,
         request: &BaseRequest,
-        (origin, on_token): (ScanOrigin, &dyn Fn(CancelToken)),
+        (origin, on_token, stop): (ScanOrigin, &dyn Fn(CancelToken), &CancelToken),
     ) -> Result<ScanSummary, CodedError> {
         sweep_leftovers(locations);
         // One token for the fetch and for the scan: the stop button works from the first step.
-        let token = CancelToken::new();
+        let token = CancelToken::child_of(stop);
         on_token(token.clone());
         let fetch = |missing: &BaseRequest| self.fetch_missing(locations, missing, &token);
         let (work, base) = self.write_base(locations, request, &fetch)?;

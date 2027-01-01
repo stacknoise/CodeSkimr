@@ -25,6 +25,7 @@ impl BaseScans for Scans {
         _: Principal,
         project: ProjectId,
         _: &BaseRequest,
+        _: &CancelToken,
     ) -> Result<BaseScanned, CodedError> {
         Ok(BaseScanned {
             project: project.get(),
