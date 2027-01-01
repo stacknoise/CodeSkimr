@@ -9,9 +9,10 @@ use codeskimr_domain::{
 };
 
 use crate::alerts::observe::baseline_of;
-use crate::consts::{REVIEW_ENV_CALLEES, REVIEW_ENV_ITEMS};
+use crate::consts::{REVIEW_ENV_CALLEES, REVIEW_ENV_DEPTH_SEPARATOR, REVIEW_ENV_ITEMS};
 use crate::error::CodedError;
 use crate::ports::{CodeIndex, ContentDigest, SymbolKey, SymbolStates, UsageIndex};
+use codeskimr_codes::ErrorCode;
 
 /// What the hash over the callees is read from.
 #[derive(Clone, Copy)]
@@ -75,7 +76,16 @@ fn one(
     if names.is_empty() {
         return Ok(None);
     }
-    let mut states = reads.states.states(snapshot, &names)?;
+    hash_of(reads, snapshot, &names).map(Some)
+}
+
+/// The hash over the state of each of `names`, with the depth in front.
+fn hash_of(
+    reads: EnvironmentReads<'_>,
+    snapshot: SnapshotId,
+    names: &[QualifiedName],
+) -> Result<ContentHash, CodedError> {
+    let mut states = reads.states.states(snapshot, names)?;
     states.sort_by(|left, right| left.name.cmp(&right.name));
     let mut texts: Vec<String> = Vec::new();
     for state in &states {
@@ -85,11 +95,29 @@ fn one(
         texts.push(baseline.signature_hash.as_str().to_owned());
     }
     let parts: Vec<&str> = texts.iter().map(String::as_str).collect();
-    reads.digest.digest(&parts).map(Some)
+    let hash = reads.digest.digest(&parts)?;
+    with_depth(reads.depth, &hash)
+}
+
+/// The hash with the depth it was made at in front, so that a change of `work.env_depth` is not
+/// mistaken for a change of the code.
+fn with_depth(depth: u32, hash: &ContentHash) -> Result<ContentHash, CodedError> {
+    let mut text = depth.to_string();
+    text.push(REVIEW_ENV_DEPTH_SEPARATOR);
+    text.push_str(hash.as_str());
+    ContentHash::new(text).map_err(|_| CodedError::new(ErrorCode::RequestInvalid))
+}
+
+/// The depth a kept hash was made at; `None` for a value without one.
+fn depth_of(kept: &ContentHash) -> Option<u32> {
+    kept.as_str()
+        .split_once(REVIEW_ENV_DEPTH_SEPARATOR)
+        .and_then(|(depth, _)| depth.parse().ok())
 }
 
 /// Whether the environment of each of `items` changed since it was checked: a checked item that
-/// is still current, whose callees hash differs from the one kept at the tick. Only the first
+/// is still current, whose callees hash differs from the one kept at the tick, unless that was made
+/// at another depth (`work.env_depth` changed since). Only the first
 /// `REVIEW_ENV_ITEMS` such items are read; the others count as unchanged.
 ///
 /// # Errors
@@ -113,8 +141,29 @@ pub fn changed_environments(
     let now = environment_of(reads, snapshot, &targets)?;
     for ((index, _, kept), current) in due.into_iter().zip(now) {
         if let Some(slot) = changed.get_mut(index) {
-            *slot = current.as_ref() != Some(kept);
+            *slot = depth_of(kept) == Some(reads.depth) && current.as_ref() != Some(kept);
         }
     }
     Ok(changed)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const DEPTH_ONE: u32 = 1;
+    const DEPTH_TWO: u32 = 2;
+
+    #[test]
+    fn a_kept_hash_tells_the_depth_it_was_made_at() {
+        let hash = ContentHash::new("abc").unwrap();
+        let kept = with_depth(DEPTH_TWO, &hash).unwrap();
+        assert_eq!(depth_of(&kept), Some(DEPTH_TWO));
+        assert_ne!(depth_of(&kept), Some(DEPTH_ONE));
+    }
+
+    #[test]
+    fn a_kept_value_without_a_depth_is_never_read_as_one() {
+        assert_eq!(depth_of(&ContentHash::new("abc").unwrap()), None);
+    }
 }
