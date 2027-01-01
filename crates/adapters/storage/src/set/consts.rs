@@ -327,6 +327,11 @@ pub const WORK_KEY_STOPPED: &str = "work:stopped";
 /// The start of the key of the commit of a work that the person has seen, in `instruction_state`;
 /// the id of the work follows (ADR 0315).
 pub const WORK_KEY_SEEN: &str = "work:seen:";
+/// The start of the key of what stands out in a work, in `instruction_state`; the id of the work
+/// follows. The value is the commit, the count of the high ones and of the layer breaks.
+pub const WORK_KEY_NOTABLE: &str = "work:notable:";
+/// Separates the parts of the value of `WORK_KEY_NOTABLE`.
+pub const WORK_NOTABLE_SEPARATOR: &str = ",";
 /// The start of the key of the plan text of a work (ADR 0317); the id of the work follows.
 pub const WORK_KEY_PLAN: &str = "work:plan:";
 /// The start of the key of the version of the plan of a work.

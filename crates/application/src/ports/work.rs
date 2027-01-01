@@ -5,6 +5,7 @@ use codeskimr_domain::{
     WorkPhase, WorkTask,
 };
 
+use crate::cancel::CancelToken;
 use crate::error::CodedError;
 use crate::ports::ScanEntry;
 
@@ -177,4 +178,51 @@ pub trait WorkSignals: Send + Sync {
     /// # Errors
     /// A coded failure of the `STO` group.
     fn is_stopped(&self, project: ProjectId) -> Result<bool, CodedError>;
+
+    /// What stands out in the newest state of a work, counted by the timer when the state was
+    /// scanned; `None` if nothing was counted yet.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn notable(&self, project: ProjectId, work: WorkId) -> Result<Option<WorkNotable>, CodedError>;
+
+    /// Records what stands out in a state of `work`.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn set_notable(
+        &self,
+        project: ProjectId,
+        work: WorkId,
+        notable: &WorkNotable,
+    ) -> Result<(), CodedError>;
+}
+
+/// What stands out in a state of a work (the column "Notable" of the list): counted once when the
+/// state was scanned, so the list only reads it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkNotable {
+    /// The commit of the state it was counted for.
+    pub commit: CommitHash,
+    /// How many changed symbols need the most attention (level `high`).
+    pub high: u32,
+    /// How many changed symbols a new layer violation or cycle touches.
+    pub layer_breaks: u32,
+}
+
+/// Counts what stands out in the newest state of a work. It compares the state with the fork
+/// state, so it costs about one comparison, and the timer calls it for one work at a time.
+pub trait WorkNotables: Send + Sync {
+    /// Counts and records it with [`WorkSignals::set_notable`]. Answers whether it compared: a work
+    /// without a comparable state yet (no fork state, or the fork state is the newest) is left as
+    /// it is and answers `false`. A cancelled call compares nothing.
+    ///
+    /// # Errors
+    /// The failure of the comparison or of the store.
+    fn refresh(
+        &self,
+        project: ProjectId,
+        work: WorkId,
+        cancel: &CancelToken,
+    ) -> Result<bool, CodedError>;
 }

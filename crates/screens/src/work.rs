@@ -61,6 +61,18 @@ pub struct WorkRow {
     pub ended: Option<i64>,
     /// How far the review of the work is; `None` while there is none.
     pub review: Option<ReviewState>,
+    /// What stands out in the newest state, counted by the timer when it was scanned; `None` while
+    /// nothing was counted.
+    pub notable: Option<NotableState>,
+}
+
+/// What stands out in a work, counted once per state and only read by the list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct NotableState {
+    /// The changed symbols that need the most attention (level `high`).
+    pub high: u32,
+    /// The changed symbols that a new layer violation or cycle touches.
+    pub layer_breaks: u32,
 }
 
 /// How far the review of a work is, counted from what is stored (no comparison is made).
@@ -111,7 +123,7 @@ pub struct WorkResumed {
     pub requested: bool,
 }
 
-fn row_of(work: &Work, review: Option<ReviewState>) -> WorkRow {
+fn row_of(work: &Work, (review, notable): (Option<ReviewState>, Option<NotableState>)) -> WorkRow {
     let seconds = |time: Timestamp| time.0;
     WorkRow {
         id: work.id.get(),
@@ -122,6 +134,7 @@ fn row_of(work: &Work, review: Option<ReviewState>) -> WorkRow {
         updated: seconds(work.updated),
         ended: work.ended.map(seconds),
         review,
+        notable,
     }
 }
 
@@ -139,6 +152,20 @@ fn followed_review(reviews: &[Review], work: WorkId) -> Option<ReviewId> {
 }
 
 impl WorkPorts {
+    /// What stands out in each of `works`. A count that cannot be read counts as none.
+    fn notables(&self, project: ProjectId, works: &[Work]) -> Vec<Option<NotableState>> {
+        works
+            .iter()
+            .map(|work| {
+                let found = self.signals.notable(project, work.id).ok().flatten()?;
+                Some(NotableState {
+                    high: found.high,
+                    layer_breaks: found.layer_breaks,
+                })
+            })
+            .collect()
+    }
+
     /// How far the review of each of `works` is. A review that cannot be read counts as none: the
     /// list must not fail for a detail.
     fn review_states(&self, project: ProjectId, works: &[Work]) -> Vec<Option<ReviewState>> {
@@ -189,8 +216,13 @@ impl Command for WorkList {
             stopped: self.ports.enabled && self.ports.signals.is_stopped(project)?,
             works: works
                 .iter()
-                .zip(self.ports.review_states(project, &works))
-                .map(|(work, review)| row_of(work, review))
+                .zip(
+                    self.ports
+                        .review_states(project, &works)
+                        .into_iter()
+                        .zip(self.ports.notables(project, &works)),
+                )
+                .map(|(work, counts)| row_of(work, counts))
                 .collect(),
         })
     }

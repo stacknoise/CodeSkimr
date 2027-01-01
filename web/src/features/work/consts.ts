@@ -73,6 +73,9 @@ export const FILTER = {
 /** What a work without a review counts as in the sort by open items: below every review. */
 export const NO_REVIEW_RANK = -1;
 
+/** What a work without a count of what stands out counts as in the sort: below every count. */
+export const NO_NOTABLE_RANK = -1;
+
 /** The entry of the source filter that lets every source through. */
 export const SOURCE_ALL = "all";
 
@@ -103,6 +106,7 @@ export const COLUMNS: readonly { id: string; label: MessageKey }[] = [
   { id: "phase", label: I18N_KEYS.WORK_COL_PHASE },
   { id: "updated", label: I18N_KEYS.WORK_COL_STATE },
   { id: "review", label: I18N_KEYS.WORK_COL_REVIEW },
+  { id: "notable", label: I18N_KEYS.WORK_COL_NOTABLE },
 ];
 /** The table of the changes of a work, with its columns. */
 export const CHANGES_TABLE_KEY = "work-changes";

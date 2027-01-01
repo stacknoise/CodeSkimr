@@ -3,7 +3,17 @@ import { FILTER } from "./consts";
 import { countsOf, isWaiting, sourcesOf, visibleWorks, type WorkRow } from "./works";
 
 function work(name: string, phase: string, review: WorkRow["review"] = null): WorkRow {
-  return { id: 1, kind: "branch", name, phase, created: 1, updated: 2, ended: null, review };
+  return {
+    id: 1,
+    kind: "branch",
+    name,
+    phase,
+    created: 1,
+    updated: 2,
+    ended: null,
+    review,
+    notable: null,
+  };
 }
 
 const ROWS = [

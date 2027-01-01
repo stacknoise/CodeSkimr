@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use codeskimr_application::compare::{CompareInput, ScanComparer};
+use codeskimr_application::compare::ScanComparer;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{NewReview, ScopeChange, WorkStore};
 use codeskimr_application::registry::Registry;
@@ -20,8 +20,7 @@ use crate::consts::{
 };
 use crate::project_command::project_command;
 use crate::review::{ReviewAnswer, ReviewPorts};
-use crate::work_changes::in_order;
-use crate::work_diffs::WorkHistoryDiffs;
+use crate::work_changes::fork_comparison;
 
 /// The ports of `work.review`.
 pub struct WorkReviewPorts {
@@ -104,18 +103,12 @@ fn start(
     let work = ports.works.work(project, id)?;
     let fork = work.fork_commit.as_ref();
     let scans = ports.works.work_scans(project, id)?;
-    let (history, base) =
-        in_order(fork, fork, scans).ok_or_else(|| CodedError::new(ErrorCode::SnapshotNotFound))?;
-    let newest = history.first().map(|entry| entry.snapshot.get());
-    let request =
-        CompareInput::between(project.get(), (Some(base), newest), Vec::new()).request(true)?;
-    let diffs = WorkHistoryDiffs {
-        comparer: ports.comparer.clone(),
-        works: ports.works.clone(),
-        project,
-        work: id,
-        history,
-    };
+    let (diffs, request) = fork_comparison(
+        (&ports.comparer, &ports.works),
+        (project, id),
+        (scans, fork),
+    )?
+    .ok_or_else(|| CodedError::new(ErrorCode::SnapshotNotFound))?;
     let started = collect(&diffs, &request, review.window)?;
     let review_id = save(ports, (project, &work), started)?;
     review.answered(project, review_id)

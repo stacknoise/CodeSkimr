@@ -2,13 +2,13 @@
 //! `instruction_state` of the catalog so that every process sees the same ones.
 
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::WorkSignals;
+use codeskimr_application::ports::{WorkNotable, WorkSignals};
 use codeskimr_domain::{CommitHash, ProjectId, WorkId};
 
 use super::SqliteStore;
 use super::consts::{
-    WORK_KEY_FOLLOW, WORK_KEY_RESUME, WORK_KEY_SEEN, WORK_KEY_STOPPED, WORK_SIGNAL_OFF,
-    WORK_SIGNAL_ON,
+    WORK_KEY_FOLLOW, WORK_KEY_NOTABLE, WORK_KEY_RESUME, WORK_KEY_SEEN, WORK_KEY_STOPPED,
+    WORK_NOTABLE_SEPARATOR, WORK_SIGNAL_OFF, WORK_SIGNAL_ON,
 };
 
 /// The stored text of a flag.
@@ -79,4 +79,42 @@ impl WorkSignals for SqliteStore {
     fn is_stopped(&self, project: ProjectId) -> Result<bool, CodedError> {
         self.signal(project, WORK_KEY_STOPPED)
     }
+
+    fn notable(&self, project: ProjectId, work: WorkId) -> Result<Option<WorkNotable>, CodedError> {
+        let key = format!("{WORK_KEY_NOTABLE}{work}");
+        let stored = self.registry.state_label(project, &key)?;
+        Ok(stored.and_then(|text| parse_notable(&text)))
+    }
+
+    fn set_notable(
+        &self,
+        project: ProjectId,
+        work: WorkId,
+        notable: &WorkNotable,
+    ) -> Result<(), CodedError> {
+        let key = format!("{WORK_KEY_NOTABLE}{work}");
+        let text = [
+            notable.commit.as_str(),
+            &notable.high.to_string(),
+            &notable.layer_breaks.to_string(),
+        ]
+        .join(WORK_NOTABLE_SEPARATOR);
+        self.registry
+            .set_state_label(project, &key, &text)
+            .map_err(CodedError::from)
+    }
+}
+
+/// Reads what `set_notable` wrote: the commit, the high ones and the layer breaks, apart by
+/// `WORK_NOTABLE_SEPARATOR`; text that does not fit is no value.
+fn parse_notable(text: &str) -> Option<WorkNotable> {
+    let mut parts = text.split(WORK_NOTABLE_SEPARATOR);
+    let commit = CommitHash::new(parts.next()?).ok()?;
+    let high = parts.next()?.parse().ok()?;
+    let layer_breaks = parts.next()?.parse().ok()?;
+    parts.next().is_none().then_some(WorkNotable {
+        commit,
+        high,
+        layer_breaks,
+    })
 }

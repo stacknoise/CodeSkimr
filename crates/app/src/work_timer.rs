@@ -13,17 +13,20 @@ use std::time::{Duration, Instant};
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::config::Work;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{Clock, WorkRemote, WorkScanner, WorkSignals, WorkStore};
+use codeskimr_application::ports::{
+    Clock, WorkNotable, WorkNotables, WorkRemote, WorkScanner, WorkSignals, WorkStore,
+};
 use codeskimr_application::work_gate::PollGate;
 use codeskimr_application::work_scan::{StateReader, with_waiting};
 use codeskimr_application::work_source::{FetchedTip, PollPorts, WorkSource};
 use codeskimr_codes::{Coded, ErrorCode};
-use codeskimr_domain::{BranchPattern, ProjectId, ProjectSource, Timestamp, WorkId};
+use codeskimr_domain::{BranchPattern, CommitHash, ProjectId, ProjectSource, Timestamp, WorkId};
+use codeskimr_screens::work_changes::newest_commit;
 
 use crate::clock::SystemClock;
 use crate::consts::{
-    WORK_BRANCH_PATTERN, WORK_SCAN_ATTEMPTS, WORK_SECONDS_PER_DAY, WORK_TIMER_THREAD_NAME,
-    WORK_TIMER_TICK,
+    WORK_BRANCH_PATTERN, WORK_NOTABLES_PER_ROUND, WORK_SCAN_ATTEMPTS, WORK_SECONDS_PER_DAY,
+    WORK_TIMER_THREAD_NAME, WORK_TIMER_TICK,
 };
 
 /// What a round of the timer asks of the world around it.
@@ -46,6 +49,7 @@ pub(crate) struct TimerPorts {
     pub store: Arc<dyn WorkStore>,
     pub scanner: Arc<dyn WorkScanner>,
     pub signals: Arc<dyn WorkSignals>,
+    pub notables: Arc<dyn WorkNotables>,
 }
 
 impl TimerPorts {
@@ -61,6 +65,7 @@ impl TimerPorts {
             store: &*self.store,
             scanner: &*self.scanner,
             signals: &*self.signals,
+            notables: &*self.notables,
             clock: &SystemClock,
             config,
             pattern,
@@ -75,6 +80,7 @@ pub(crate) struct Round<'a> {
     pub store: &'a dyn WorkStore,
     pub scanner: &'a dyn WorkScanner,
     pub signals: &'a dyn WorkSignals,
+    pub notables: &'a dyn WorkNotables,
     pub clock: &'a dyn Clock,
     pub config: &'a Work,
     pub pattern: &'a BranchPattern,
@@ -96,6 +102,9 @@ struct Slot {
     /// How often the scan of the fork commit of a work failed; at `WORK_SCAN_ATTEMPTS` it is not
     /// tried again. Kept in memory only: a restart gives a work new tries.
     fork_tries: HashMap<WorkId, u32>,
+    /// The commit of the state whose count of what stands out failed, per work: it is not tried
+    /// again until the work has a newer state.
+    notable_failed: HashMap<WorkId, CommitHash>,
 }
 
 impl Slot {
@@ -194,6 +203,7 @@ impl Round<'_> {
             stopped: false,
             forgotten: HashSet::new(),
             fork_tries: HashMap::new(),
+            notable_failed: HashMap::new(),
         }
     }
 
@@ -274,6 +284,40 @@ impl Round<'_> {
         }
     }
 
+    /// Counts what stands out in the newest state of the works that have a state the count does
+    /// not know yet: at most `WORK_NOTABLES_PER_ROUND` works, one comparison each. A work whose
+    /// count failed is not tried again for the same state. The comparison runs in the thread of the
+    /// timer, so the round takes as long as it does.
+    fn refresh_notables(&self, slot: &mut Slot, project: ProjectId, cancel: &CancelToken) {
+        let Ok(works) = self.store.works(project) else {
+            return;
+        };
+        let mut left = WORK_NOTABLES_PER_ROUND;
+        for work in works.iter().filter(|work| !work.phase.is_ended()) {
+            if left == 0 || cancel.is_cancelled() {
+                break;
+            }
+            let Ok(scans) = self.store.work_scans(project, work.id) else {
+                continue;
+            };
+            let Some(newest) = newest_commit(&scans, work.fork_commit.as_ref()) else {
+                continue;
+            };
+            let known = self.signals.notable(project, work.id).ok().flatten();
+            if !needs_count(known.as_ref(), slot.notable_failed.get(&work.id), &newest) {
+                continue;
+            }
+            let outcome = self.notables.refresh(project, work.id, cancel);
+            if let Err(error) = &outcome {
+                slot.notable_failed.insert(work.id, newest);
+                tracing::debug!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
+            }
+            if costs_a_place(&outcome) {
+                left -= 1;
+            }
+        }
+    }
+
     /// Cleans up after the works that ended: their states are hidden once `work.keep_days_after_merge`
     /// have passed, their refs leave the clone, and a tip of theirs that still waits is dropped.
     fn sweep_ended(
@@ -332,6 +376,7 @@ impl Round<'_> {
                 self.sweep_ended(slot, (project, &*remote), cancel);
                 self.set_fork_points(&fresh, (project, &*remote), cancel);
                 self.read_fork_states(slot, &fresh, (project, cancel));
+                self.refresh_notables(slot, project, cancel);
             }
             Err(error) => {
                 tracing::warn!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
@@ -339,6 +384,23 @@ impl Round<'_> {
         }
         self.report_stopped(slot, project);
     }
+}
+
+/// Whether the state at `newest` still needs its count of what stands out: no count was made for
+/// it (`known`) and none failed for it (`failed`).
+fn needs_count(
+    known: Option<&WorkNotable>,
+    failed: Option<&CommitHash>,
+    newest: &CommitHash,
+) -> bool {
+    known.is_none_or(|notable| notable.commit != *newest) && failed != Some(newest)
+}
+
+/// Whether an attempt at a count used one of the places of the round: one that compared (or failed
+/// in the comparison) did, a work with nothing to compare yet (no fork state, say) did not, so it
+/// cannot keep the works behind it from their count.
+fn costs_a_place(outcome: &Result<bool, CodedError>) -> bool {
+    !matches!(outcome, Ok(false))
 }
 
 /// The timer; its thread ends when this value is dropped.

@@ -14,6 +14,7 @@ const RUNNING = {
   phase: "work",
   updated: 1,
   review: null,
+  notable: { high: 2, layer_breaks: 1 },
 };
 
 function serveList() {
@@ -31,6 +32,12 @@ beforeEach(() => {
 afterEach(() => closeProject(1));
 
 describe("dropping a work", () => {
+  it("shows what stands out in a work, counted by the timer", async () => {
+    serveList();
+    render(() => <WorkScreen />);
+    expect(await screen.findByText("2 high, 1 layer breaks")).toBeTruthy();
+  });
+
   it("asks first and drops nothing until the person says yes", async () => {
     serveList();
     render(() => <WorkScreen />);

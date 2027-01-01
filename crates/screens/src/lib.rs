@@ -92,6 +92,7 @@ pub mod test_reach;
 pub mod work;
 pub mod work_changes;
 pub mod work_diffs;
+pub mod work_notable;
 pub mod work_plan;
 pub mod work_review;
 pub mod work_since;
