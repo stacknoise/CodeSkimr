@@ -35,3 +35,7 @@ The product owner asked whether the list can be smaller still. A measurement of 
 4. **A guard.** The test `the_tool_list_stays_below_its_size_limit` limits the list to 70,000 characters (all 34 tools; 68,500 measured after the merge of main of 2026-12-23); raising the limit needs a reason in the pull request.
 
 Result (tools/list, all tools listed): 79,600 to 67,300 characters (-15 %); with the two writing tools off (the default) about 60,000 (-24 %). The profile `core` stays a choice and not the default: an agent that does not see `impact_of_diff` or `find_path` does not know it could ask.
+
+## Addendum (2027-01-01, ADR 0317)
+
+The guard of point 4 keeps 70,000 characters for the list that a client gets with the default switches, that is without the tools of groups that are off by default. The full list with every tool, also those of the group "Work in progress" (`submit_plan`, `get_work_feedback`, about 1,800 characters together), has its own guard of 75,000 characters (test `the_list_with_every_tool_stays_below_its_size_limit`). Raising either limit needs a reason in the pull request.

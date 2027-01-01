@@ -63,6 +63,7 @@ mod tools;
 mod usages;
 mod version;
 mod work;
+mod work_plans;
 mod work_remote;
 mod work_scanner;
 
@@ -197,5 +198,6 @@ pub use usages::{
 };
 pub use version::ToolVersion;
 pub use work::{WorkSignals, WorkStore};
+pub use work_plans::{PlanDecision, PlanState, WorkPlan, WorkPlans};
 pub use work_remote::{FetchLimits, FetchTarget, ListLimits, RemoteTip, WorkRemote};
 pub use work_scanner::WorkScanner;

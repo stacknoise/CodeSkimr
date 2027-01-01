@@ -75,6 +75,9 @@ pub mod work_copy;
 #[cfg(test)]
 mod work_doubles;
 pub mod work_gate;
+pub mod work_plan;
+#[cfg(any(test, feature = "test-doubles"))]
+pub mod work_plan_doubles;
 pub mod work_poll;
 pub mod work_scan;
 pub mod work_source;

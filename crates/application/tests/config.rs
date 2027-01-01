@@ -850,6 +850,16 @@ fn the_limits_of_the_text_to_copy_are_checked() {
             "work.copy_name_chars",
             Violation::MustBePositive,
         ),
+        (
+            "[work]\nplan_chars = 0\n",
+            "work.plan_chars",
+            Violation::MustBePositive,
+        ),
+        (
+            "[work]\nplan_writes_per_hour = 0\n",
+            "work.plan_writes_per_hour",
+            Violation::MustBePositive,
+        ),
     ]);
 }
 

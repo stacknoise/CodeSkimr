@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::Registry;
-use codeskimr_application::review::objection::{Objecting, object, withdraw};
-use codeskimr_application::work_copy::{CopyItem, copy_text};
+use codeskimr_application::review::objection::{Objecting, copy_items, object, withdraw};
+use codeskimr_application::work_copy::copy_text;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{ObjectionKind, ObjectionReason, Permission, ProjectId, ReviewId};
 use serde::{Deserialize, Serialize};
@@ -158,14 +158,7 @@ fn copying(
     input: &ReviewInput,
 ) -> Result<CopyAnswer, CodedError> {
     let found = ports.objection_views(project, ReviewId::new(input.review))?;
-    let items: Vec<CopyItem<'_>> = found
-        .iter()
-        .map(|view| CopyItem {
-            kind: view.objection.kind,
-            reason: &view.objection.reason,
-            target: &view.target,
-        })
-        .collect();
+    let items = copy_items(&found);
     let text = copy_text(&items, &ports.copy);
     Ok(CopyAnswer {
         length: text.chars().count(),

@@ -242,13 +242,15 @@ Die Seite „Gibt es das schon?“ in der Navigation stellt dieselben Fragen wie
 
 ## Festlegen, welche Werkzeuge Agenten nutzen dürfen
 
-Unter **Einstellungen > MCP > Funktionen** legen Sie fest, welche Werkzeuge Agenten auf diesem Rechner überhaupt nutzen dürfen. Die Werkzeuge stehen in Gruppen (Suchen und Lesen, Prüfen und Scannen, Änderungen prüfen, Schichten und Regeln schreiben, Anweisungen schreiben, Erklärungen schreiben). Der Schalter einer Gruppe schaltet alle ihre Werkzeuge, und jedes Werkzeug hat außerdem einen eigenen Schalter. Eine Gruppe klappt mit dem Pfeil zu und auf. Was hier aus ist, ist in jedem Projekt aus: ein Projekt kann nur mehr ausschalten, nie einschalten.
+Unter **Einstellungen > MCP > Funktionen** legen Sie fest, welche Werkzeuge Agenten auf diesem Rechner überhaupt nutzen dürfen. Die Werkzeuge stehen in Gruppen (Suchen und Lesen, Prüfen und Scannen, Änderungen prüfen, Schichten und Regeln schreiben, Anweisungen schreiben, Erklärungen schreiben, Laufende Arbeit). Der Schalter einer Gruppe schaltet alle ihre Werkzeuge, und jedes Werkzeug hat außerdem einen eigenen Schalter. Eine Gruppe klappt mit dem Pfeil zu und auf. Was hier aus ist, ist in jedem Projekt aus: ein Projekt kann nur mehr ausschalten, nie einschalten.
 
 ![Der Reiter Funktionen in den MCP-Einstellungen](../../screenshots/mcp-tools/ui-mcp-tools-petrol.png)
 
 Zwei Dinge lassen sich nicht ausschalten: die Gruppe „Suchen und Lesen“ als Ganzes und das Werkzeug `get_instructions`, das einem Agenten die Regeln eines Projekts gibt. Ein Werkzeug auszuschalten gilt ab dem nächsten Aufruf; Einschalten und die Werkzeugliste gelten ab der nächsten Sitzung eines Agenten. Diese Schalter setzt nur eine Person in der App: Agenten und die Konsole können sie nicht ändern.
 
-Die drei schreibenden Werkzeuge (`edit_architecture`, `write_instruction`, `sync_explanations`) sind in einem Projekt aus, bis das Projekt sie einschaltet, was auch immer die App sagt; die App legt nur die Obergrenze fest.
+Die schreibenden Werkzeuge (`edit_architecture`, `write_instruction`, `sync_explanations` und die zwei Werkzeuge der Gruppe „Laufende Arbeit“, `submit_plan` und `get_work_feedback`) sind in einem Projekt aus, bis das Projekt sie einschaltet, was auch immer die App sagt; die App legt nur die Obergrenze fest.
+
+**Laufende Arbeit per MCP.** Mit `submit_plan` legt ein Agent auf diesem Rechner den Plan seiner Arbeit vor, bevor er anfängt. Sie lesen ihn auf der Seite der Arbeit im Reiter **Plan** und geben ihn frei oder bitten um Änderungen, mit einem Kommentar. Mit `get_work_feedback` liest der Agent Ihre Antwort und die offenen Beanstandungen der Prüfung. Ein Agent kann seinen Plan nicht selbst freigeben: das geht nur in der App. Legt er einen neuen Plan vor, beginnt die Entscheidung von vorn, auch nach einer Freigabe. Die Werkzeuge gibt es nur, wenn die Gruppe in der App und im Projekt eingeschaltet ist, das Projekt seine Branches verfolgt und der Agent das Recht zum Anmerken hat. Der Plan ist Text des Agenten: Die App zeigt ihn nur als einfachen Text, begrenzt auf `work.plan_chars` Zeichen (4000), und nimmt je Arbeit höchstens `work.plan_writes_per_hour` (6) Pläne pro Stunde an.
 
 ### Die Werkzeuge für ein Projekt verfeinern
 

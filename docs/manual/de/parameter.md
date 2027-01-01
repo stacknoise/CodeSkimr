@@ -195,6 +195,8 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 | `work.max_branches` | Wie vielen Branches je Projekt gleichzeitig gefolgt wird. | ganze Zahl | `10` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `work.max_ref_list_bytes` | Wie viele Bytes die Liste der Referenzen einer Abfrage haben darf. Mehr lässt die Abfrage scheitern. | ganze Zahl | `1048576` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `work.max_refs` | Wie viele Referenzen eine Gegenstelle in einer Abfrage nennen darf. Mehr lässt die Abfrage scheitern. | ganze Zahl | `2000` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `work.plan_chars` | Wie viele Zeichen ein Plan höchstens hat, den ein Agent über das MCP-Werkzeug submit_plan abgibt; mehr wird abgeschnitten. | ganze Zahl | `4000` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
+| `work.plan_writes_per_hour` | Wie viele Pläne ein Agent je Arbeit und Stunde höchstens abgeben darf. | ganze Zahl | `6` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `work.poll_seconds` | Sekunden zwischen zwei Abfragen der Gegenstelle nach neuen Ständen der verfolgten Branches, mindestens 15. | ganze Zahl | `60` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `work.scans_per_hour` | Wie viele Arbeitsstände je Projekt und Stunde gescannt werden. | ganze Zahl | `30` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |
 | `work.states_kept` | Wie viele Stände einer laufenden Arbeit behalten werden, mindestens 1. Ein weiterer ersetzt den ältesten. | ganze Zahl | `5` | nicht in der Projektdatei; in der App gesperrt: sicherheitsrelevant |

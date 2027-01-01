@@ -238,6 +238,10 @@ pub mod keys {
     pub const WORK_TASK_FILE_BYTES: &str = "work.task_file_bytes";
     /// `work.copy_name_chars`
     pub const WORK_COPY_NAME_CHARS: &str = "work.copy_name_chars";
+    /// `work.plan_chars`
+    pub const WORK_PLAN_CHARS: &str = "work.plan_chars";
+    /// `work.plan_writes_per_hour`
+    pub const WORK_PLAN_WRITES_PER_HOUR: &str = "work.plan_writes_per_hour";
     /// `work.copy_items`
     pub const WORK_COPY_ITEMS: &str = "work.copy_items";
     /// `work.copy_chars`

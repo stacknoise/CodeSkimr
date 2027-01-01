@@ -15,6 +15,8 @@ export const COMMAND = {
   since: "work.since",
   review: "work.review",
   states: "work.states",
+  plan: "work.plan",
+  planDecide: "work.plan_decide",
   setState: "review.set_state",
   object: "review.object",
   withdraw: "review.withdraw",
@@ -130,6 +132,7 @@ export const TAB = {
   changes: "changes",
   review: "review",
   history: "history",
+  plan: "plan",
 } as const;
 export type Tab = (typeof TAB)[keyof typeof TAB];
 /** The prefix of the ids of the tab buttons. */
@@ -218,3 +221,28 @@ export const REVIEW_COLUMNS: readonly { id: string; label: MessageKey }[] = [
   { id: "state", label: I18N_KEYS.WORK_REVIEW_COL_STATE },
   { id: "objection", label: I18N_KEYS.WORK_REVIEW_COL_OBJECTION },
 ];
+
+/** The decisions of the person on a plan (`decision` of `work.plan_decide`). */
+export const PLAN_DECISION = {
+  approved: "approved",
+  changesRequested: "changes_requested",
+} as const;
+export type PlanDecision = (typeof PLAN_DECISION)[keyof typeof PLAN_DECISION];
+/** The most characters of the comment with a decision; the server refuses more. */
+export const PLAN_COMMENT_MAX = 1000;
+/** The states of a plan (`state` of `work.plan`) and their texts. */
+export const PLAN_STATE_TEXT: Record<string, MessageKey> = {
+  waiting: I18N_KEYS.WORK_PLAN_STATE_WAITING,
+  changed_after_approval: I18N_KEYS.WORK_PLAN_STATE_CHANGED,
+  approved: I18N_KEYS.WORK_PLAN_STATE_APPROVED,
+  changes_requested: I18N_KEYS.WORK_PLAN_STATE_CHANGES,
+};
+/** The tone of the pill of a state. */
+export const PLAN_STATE_TONE: Record<string, string> = {
+  waiting: TONE.warn,
+  changed_after_approval: TONE.warn,
+  approved: TONE.good,
+  changes_requested: TONE.neutral,
+};
+/** The code of the refusal of a decision for a plan that was replaced in the meantime. */
+export const PLAN_CHANGED_CODE = "WRK-303";

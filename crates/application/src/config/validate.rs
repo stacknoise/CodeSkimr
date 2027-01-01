@@ -116,7 +116,14 @@ fn check_work(work: &Work) -> Result<(), ConfigError> {
 fn check_read_limits(work: &Work) -> Result<(), ConfigError> {
     check_task_file_bytes(work.task_file_bytes)?;
     check_copy(work)?;
+    check_plan(work)?;
     check_env_depth(work)
+}
+
+/// The limits of the plan of an agent (ADR 0317): each at least 1.
+fn check_plan(work: &Work) -> Result<(), ConfigError> {
+    positive(keys::WORK_PLAN_CHARS, work.plan_chars)?;
+    positive(keys::WORK_PLAN_WRITES_PER_HOUR, work.plan_writes_per_hour)
 }
 
 /// The limits of the text to copy for an agent: each at least 1.

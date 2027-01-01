@@ -242,13 +242,15 @@ The page "Exists already?" in the navigation asks the same questions as `find_co
 
 ## Choosing which tools agents may use
 
-Under **Settings > MCP > Functions** you decide which tools agents may use at all on this machine. The tools are in groups (search and read, check and scan, review changes, write layers and rules, write instructions, write explanations). The switch of a group switches all its tools, and every tool also has a switch of its own. A group folds in and out with the arrow. What is off here is off in every project: a project can only switch off more, never on.
+Under **Settings > MCP > Functions** you decide which tools agents may use at all on this machine. The tools are in groups (search and read, check and scan, review changes, write layers and rules, write instructions, write explanations, work in progress). The switch of a group switches all its tools, and every tool also has a switch of its own. A group folds in and out with the arrow. What is off here is off in every project: a project can only switch off more, never on.
 
 ![The tab Functions in the MCP settings](../../screenshots/mcp-tools/ui-mcp-tools-petrol.png)
 
 Two things cannot be switched off: the group "Search and read" as a whole, and the tool `get_instructions`, which gives an agent the rules of a project. Switching a tool off applies at the next call; switching on and the tool list apply from the next session of an agent. Only a person sets these switches in the app: agents and the command line cannot change them.
 
-The three tools that write (`edit_architecture`, `write_instruction`, `sync_explanations`) are off in a project until the project switches them on, whatever the app says; the app only sets the upper limit.
+The tools that write (`edit_architecture`, `write_instruction`, `sync_explanations` and the two tools of the group "Work in progress", `submit_plan` and `get_work_feedback`) are off in a project until the project switches them on, whatever the app says; the app only sets the upper limit.
+
+**Work in progress through MCP.** With `submit_plan`, an agent on this machine hands in the plan of its work before it starts. You read it on the page of the work in the tab **Plan** and approve it or ask for changes, with a comment. With `get_work_feedback`, the agent reads your answer and the open objections of the review. An agent cannot approve its own plan: that is possible in the app only. If it hands in a new plan, the decision starts again, also after an approval. The tools exist only if the group is switched on in the app and in the project, the project follows its branches and the agent has the right to annotate. The plan is text of the agent: the app shows it as plain text only, limited to `work.plan_chars` characters (4000), and takes at most `work.plan_writes_per_hour` (6) plans per work and hour.
 
 ### Refining the tools for one project
 

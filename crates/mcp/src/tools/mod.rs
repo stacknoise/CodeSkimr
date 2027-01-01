@@ -44,6 +44,7 @@ mod unused;
 mod usages;
 mod verify;
 mod verify_attention;
+mod work_plan;
 
 use std::sync::Arc;
 
@@ -65,11 +66,11 @@ use codeskimr_application::ports::{
     ReferencePlaces, ReferenceSites, ScanReportStore, SimilarityIndex, SnippetFingerprinter,
     SourceRoots, SourceText, SymbolDetail, SymbolKey, UsageIndex,
 };
-use codeskimr_application::review::ReviewReaders;
 use codeskimr_application::root_lookup::Layering;
 use codeskimr_application::rules::RulesChecks;
 use codeskimr_application::test_reach::TestReach;
 use codeskimr_application::unused::UnusedSymbols;
+use codeskimr_application::work_plan::WorkPlanDesk;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
     Principal, Project, ProjectId, QualifiedName, RiskLimits, Snapshot, SymbolId,
@@ -198,8 +199,10 @@ pub struct Ports {
     pub explanations: Arc<dyn AgentExplanations>,
     /// The switches of the tools of the app and of each project (ADR 0295).
     pub tool_switches: Arc<dyn McpToolSettings>,
-    /// The reviews of changes and what is left to look at, for `get_review` (ADR 0291).
-    pub reviews: ReviewReaders,
+    /// The plans of agents and the answers of the person, for `submit_plan` and
+    /// `get_work_feedback` (ADR 0317). Its `reviews` are the reviews of changes and what is left
+    /// to look at, for `get_review` (ADR 0291).
+    pub work_plans: Arc<WorkPlanDesk>,
 }
 
 /// The tools of the server; all of them only read except `rescan`.
@@ -237,7 +240,7 @@ pub struct Tools {
     freshness: Arc<dyn ProjectFreshness>,
     /// The store of the explanations that agents write and the rate they write at.
     explaining: (Arc<dyn AgentExplanations>, ExplainWriteRate),
-    reviews: ReviewReaders,
+    work_plans: Arc<WorkPlanDesk>,
     tool_switches: Arc<dyn McpToolSettings>,
     /// The limits of the answers and the thresholds of the risks.
     bounds: (McpLimits, RiskLimits),
@@ -298,7 +301,7 @@ impl Tools {
             drift: ports.drift,
             freshness: ports.freshness,
             explaining: (ports.explanations, ExplainWriteRate::default()),
-            reviews: ports.reviews,
+            work_plans: ports.work_plans,
             tool_switches: ports.tool_switches,
             bounds: set,
             default_project: default,
@@ -576,6 +579,10 @@ impl Tools {
 
     pub(crate) fn explain_settings(&self) -> &dyn AgentExplanationSettings {
         self.explaining.0.as_ref()
+    }
+
+    pub(crate) fn work_plans(&self) -> &WorkPlanDesk {
+        &self.work_plans
     }
 
     pub(crate) const fn explain_rate(&self) -> &ExplainWriteRate {

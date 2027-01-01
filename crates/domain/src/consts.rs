@@ -687,6 +687,8 @@ pub const TOOL_GROUP_WRITE_ARCHITECTURE: &str = "write_architecture";
 pub const TOOL_GROUP_WRITE_INSTRUCTIONS: &str = "write_instructions";
 /// Label of `ToolGroup::WriteExplanations`.
 pub const TOOL_GROUP_WRITE_EXPLANATIONS: &str = "write_explanations";
+/// The label of the group of the tools for work in progress (ADR 0317).
+pub const TOOL_GROUP_WORK: &str = "work";
 
 /// Label of `Trust::Approved`.
 pub const TRUST_APPROVED: &str = "approved";
@@ -975,6 +977,14 @@ pub const WORK_KIND_FOLDER: &str = "folder";
 pub const WORK_PHASE_PLAN: &str = "plan";
 /// The phase of a work that an agent writes.
 pub const WORK_PHASE_WORK: &str = "work";
+/// The stored and shown word of a plan that waits for the person (ADR 0317).
+pub const PLAN_STATE_WAITING: &str = "waiting";
+/// The word of a plan that changed after the person approved an earlier version.
+pub const PLAN_STATE_WAITING_AFTER_APPROVAL: &str = "changed_after_approval";
+/// The word of a plan the person approved.
+pub const PLAN_STATE_APPROVED: &str = "approved";
+/// The word of a plan the person asked to change.
+pub const PLAN_STATE_CHANGES_REQUESTED: &str = "changes_requested";
 /// The phase of a work that the person reviews.
 pub const WORK_PHASE_REVIEW: &str = "review";
 /// The phase of a work that is merged.

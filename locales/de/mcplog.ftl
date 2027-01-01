@@ -159,6 +159,7 @@ mcp-tools-group-releases = Releases
 mcp-tools-group-write-architecture = Schichten und Regeln schreiben
 mcp-tools-group-write-instructions = Anweisungen schreiben
 mcp-tools-group-write-explanations = Erklärungen schreiben
+mcp-tools-group-work = Laufende Arbeit
 mcp-tools-group-other = Weitere Werkzeuge
 mcp-tools-count = { $on } von { $count } an
 mcp-tools-stays-on = Bleibt an

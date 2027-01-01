@@ -43,7 +43,8 @@ pub fn is_hidden(each: char) -> bool {
 }
 
 /// The text without control characters other than the line break.
-fn clean(text: &str) -> String {
+#[must_use]
+pub fn clean(text: &str) -> String {
     text.lines()
         .map(|line| {
             line.chars()

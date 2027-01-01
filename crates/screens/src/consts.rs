@@ -1185,3 +1185,21 @@ pub const WORK_REVIEW_TITLE: &str = i18n::COMMAND_WORK_REVIEW_TITLE;
 pub const WORK_REVIEW_DESCRIPTION: &str = i18n::COMMAND_WORK_REVIEW_DESCRIPTION;
 /// Before the name of the work in the name of its review.
 pub const WORK_REVIEW_NAME_PREFIX: &str = "work: ";
+/// The command `work.plan`.
+pub const WORK_PLAN: &str = "work.plan";
+/// Title key of `work.plan`.
+pub const WORK_PLAN_TITLE: &str = i18n::COMMAND_WORK_PLAN_TITLE;
+/// Description key of `work.plan`.
+pub const WORK_PLAN_DESCRIPTION: &str = i18n::COMMAND_WORK_PLAN_DESCRIPTION;
+/// The command `work.plan_decide`.
+pub const WORK_PLAN_DECIDE: &str = "work.plan_decide";
+/// Title key of `work.plan_decide`.
+pub const WORK_PLAN_DECIDE_TITLE: &str = i18n::COMMAND_WORK_PLAN_DECIDE_TITLE;
+/// Description key of `work.plan_decide`.
+pub const WORK_PLAN_DECIDE_DESCRIPTION: &str = i18n::COMMAND_WORK_PLAN_DECIDE_DESCRIPTION;
+/// `Debug` name of the answer of `work.plan`.
+pub const WORK_PLAN_OUT_DEBUG_NAME: &str = "WorkPlanOut";
+/// `Debug` field: the version of the plan.
+pub const WORK_PLAN_OUT_DEBUG_VERSION: &str = "version";
+/// `Debug` field: the state of the plan.
+pub const WORK_PLAN_OUT_DEBUG_STATE: &str = "state";

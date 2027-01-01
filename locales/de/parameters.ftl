@@ -182,3 +182,5 @@ parameter-ui-launch-code-seconds = Wie lange ein einmaliger Startcode gültig bl
 parameter-ui-level2-poll-seconds = Wie oft der Bildschirm Projekte nach dem Zustand von Stufe 2 fragt, solange das Bestätigungsfenster offen ist, in Sekunden.
 parameter-ui-level2-poll-max-seconds = Wie lange der Bildschirm Projekte weiterfragt, in Sekunden. Danach hört er auf und bietet den Schalter wieder an.
 parameter-ui-approximate-languages = Sprachen, deren Verwendungen die Bildschirme als Näherung kennzeichnen, weil ihre Stufe 2 in weniger als 99 % der gemessenen Stellen mit dem Compiler übereinstimmt. Nehmen Sie die Ids der Sprachpakete.
+parameter-work-plan-chars = Wie viele Zeichen ein Plan höchstens hat, den ein Agent über das MCP-Werkzeug submit_plan abgibt; mehr wird abgeschnitten.
+parameter-work-plan-writes-per-hour = Wie viele Pläne ein Agent je Arbeit und Stunde höchstens abgeben darf.

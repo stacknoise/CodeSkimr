@@ -1729,6 +1729,54 @@ description = "The remote has no branch of this name any more, or the name canno
 since = "2.0.0"
 
 [[codes]]
+id = "WRK-101"
+name = "work_plan_invalid"
+severity = "error"
+retryable = false
+description = "The plan of an agent is empty or longer than work.plan_chars, or the branch name it gave is empty or longer than 200 characters. Nothing is stored (ADR 0317)."
+since = "2.0.0"
+
+[[codes]]
+id = "WRK-202"
+name = "work_for_branch_not_found"
+severity = "error"
+retryable = false
+description = "The project has no followed work for this branch, or no branch was given and the project does not have exactly one followed work in the phase plan (ADR 0317)."
+since = "2.0.0"
+
+[[codes]]
+id = "WRK-203"
+name = "work_plan_not_found"
+severity = "error"
+retryable = false
+description = "The work has no plan yet, so there is nothing to decide on (ADR 0317)."
+since = "2.0.0"
+
+[[codes]]
+id = "WRK-303"
+name = "work_plan_changed"
+severity = "error"
+retryable = false
+description = "The plan changed after the person was shown it: the decision was made for another version and is refused. Read the plan again and decide anew (ADR 0317)."
+since = "2.0.0"
+
+[[codes]]
+id = "WRK-401"
+name = "work_not_followed"
+severity = "error"
+retryable = false
+description = "The project does not follow its branches (ADR 0316), so an agent may not hand in a plan. A person switches following on in the area Work in progress (ADR 0317)."
+since = "2.0.0"
+
+[[codes]]
+id = "WRK-505"
+name = "work_plan_writes_over_limit"
+severity = "error"
+retryable = false
+description = "An agent handed in more plans for one work in the last hour than work.plan_writes_per_hour allows. Nothing is stored (ADR 0317)."
+since = "2.0.0"
+
+[[codes]]
 id = "XPL-302"
 name = "agent_explanation_stale"
 severity = "error"

@@ -392,6 +392,12 @@ Owner: `codeskimr_application, codeskimr_storage`
 | WRK-201 | `work_not_found` | error | no | 2.0.0 | No piece of work with this id exists in the project (ADR 0315). |
 | WRK-301 | `work_fetch_over_limit` | error | no | 2.0.0 | The fetch of the tip of a followed branch ran into a limit (seconds, bytes or number of refs) and was stopped. Nothing of it is kept (ADR 0315). |
 | WRK-302 | `work_branch_not_on_remote` | error | no | 2.0.0 | The remote has no branch of this name any more, or the name cannot be fetched (ADR 0315). |
+| WRK-101 | `work_plan_invalid` | error | no | 2.0.0 | The plan of an agent is empty or longer than work.plan_chars, or the branch name it gave is empty or longer than 200 characters. Nothing is stored (ADR 0317). |
+| WRK-202 | `work_for_branch_not_found` | error | no | 2.0.0 | The project has no followed work for this branch, or no branch was given and the project does not have exactly one followed work in the phase plan (ADR 0317). |
+| WRK-203 | `work_plan_not_found` | error | no | 2.0.0 | The work has no plan yet, so there is nothing to decide on (ADR 0317). |
+| WRK-303 | `work_plan_changed` | error | no | 2.0.0 | The plan changed after the person was shown it: the decision was made for another version and is refused. Read the plan again and decide anew (ADR 0317). |
+| WRK-401 | `work_not_followed` | error | no | 2.0.0 | The project does not follow its branches (ADR 0316), so an agent may not hand in a plan. A person switches following on in the area Work in progress (ADR 0317). |
+| WRK-505 | `work_plan_writes_over_limit` | error | no | 2.0.0 | An agent handed in more plans for one work in the last hour than work.plan_writes_per_hour allows. Nothing is stored (ADR 0317). |
 
 ## TRC – Stack traces mapped to the code (ADR 0311)
 

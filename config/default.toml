@@ -398,6 +398,10 @@ copy_items = 20
 copy_chars = 4000
 # How many steps of callees count for "environment changed" of a checked item, 1 to 3 (ADR 0315).
 env_depth = 1
+# Most characters of the plan an agent hands in through the MCP tool `submit_plan` (ADR 0317).
+plan_chars = 4000
+# How many plans an agent may hand in per work and hour (ADR 0317).
+plan_writes_per_hour = 6
 # Folders under which a folder source may lie; empty means no folder source (ADR 0315).
 folder_roots = []
 

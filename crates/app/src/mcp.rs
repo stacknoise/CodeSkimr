@@ -43,9 +43,7 @@ use crate::wiring::{
     Analysis, Secrets, build_analysis, index_runner, open_store, os_secrets, scanner_over,
     tool_checker,
 };
-use codeskimr_application::review::ReviewReaders;
 use codeskimr_application::test_reach::TestReach;
-use codeskimr_parsing::Blake3Digest;
 
 /// Serves MCP until the client disconnects.
 ///
@@ -363,7 +361,7 @@ fn build_ports(
         freshness: FolderFreshness::shared(&store, &analysis.discovery),
         explanations: store.clone(),
         tool_switches: store.clone(),
-        reviews: ReviewReaders::over(&store, Arc::new(Blake3Digest)),
+        work_plans: crate::work_plan_desk::plan_desk(&store, config),
         snippets: analysis.snippets,
         clock: Arc::new(SystemClock),
         scanner,

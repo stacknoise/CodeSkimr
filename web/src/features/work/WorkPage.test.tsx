@@ -5,6 +5,7 @@ import { answer, callsOf, serve, useServerSession } from "../../tests/commands";
 import { chooseWork, resetWorkPage } from "./page";
 import { resetWorks } from "./store";
 import { resetHistory } from "./history";
+import { resetPlan } from "./plan";
 import { resetReview } from "./review";
 import { resetTask } from "./task";
 import { WorkPage } from "./WorkPage";
@@ -36,6 +37,7 @@ beforeEach(() => {
   resetTask();
   resetReview();
   resetHistory();
+  resetPlan();
   openProject(1);
 });
 
@@ -323,5 +325,72 @@ describe("the tab History of the page of a work", () => {
     await openHistoryTab({ code: "WRK-201" }, 404);
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.queryByText("No state of the work was scanned yet.")).toBeNull();
+  });
+});
+
+const PLAN = {
+  text: "1. Touch the cart.\n2. <b>Add a test</b>.",
+  version: 2,
+  state: "waiting",
+  comment: null,
+  written: 1_700_000_000,
+};
+
+async function openPlanTab(plan: unknown, extra: Record<string, () => Response> = {}) {
+  serve({
+    "work.list": () => answer({ enabled: true, follow: true, works: [] }),
+    "work.changes": () => answer(NO_CHANGES, 404),
+    "work.plan": () => answer({ plan }),
+    ...extra,
+  });
+  chooseWork(7);
+  render(() => <WorkPage />);
+  fireEvent.click(await screen.findByRole("tab", { name: "Plan" }));
+}
+
+describe("the tab Plan of the page of a work", () => {
+  it("shows the plan of an agent as plain text with its version and state", async () => {
+    await openPlanTab(PLAN);
+    expect(await screen.findByText(/Touch the cart/)).toBeTruthy();
+    expect(document.querySelector("b")).toBeNull();
+    expect(screen.getByText("Version 2")).toBeTruthy();
+    expect(screen.getByText("Waiting for you")).toBeTruthy();
+    expect(screen.getByText(/never run and never given to an AI/)).toBeTruthy();
+    expect(callsOf("work.plan")[0]).toEqual({ project: 1, work: 7 });
+  });
+
+  it("says that no agent handed in a plan", async () => {
+    await openPlanTab(null);
+    expect(await screen.findByText("No plan yet")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Approve the plan" })).toBeNull();
+  });
+
+  it("approves the version that is shown, with the comment", async () => {
+    await openPlanTab(PLAN, {
+      "work.plan_decide": () => answer({ plan: { ...PLAN, state: "approved", comment: "Go" } }),
+    });
+    fireEvent.input(await screen.findByLabelText("Comment for the agent"), {
+      target: { value: " Go " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Approve the plan" }));
+    expect(await screen.findByText("Approved")).toBeTruthy();
+    expect(callsOf("work.plan_decide")[0]).toEqual({
+      project: 1,
+      work: 7,
+      version: 2,
+      decision: "approved",
+      comment: "Go",
+    });
+  });
+
+  it("reads the plan again when the agent replaced it and asks for a new decision", async () => {
+    let calls = 0;
+    await openPlanTab(PLAN, {
+      "work.plan": () => answer({ plan: calls++ === 0 ? PLAN : { ...PLAN, version: 3 } }),
+      "work.plan_decide": () => answer({ code: "WRK-303" }, 409),
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Ask for changes" }));
+    expect(await screen.findByText("Version 3")).toBeTruthy();
+    expect(screen.getByText(/handed in a new plan while you read/)).toBeTruthy();
   });
 });

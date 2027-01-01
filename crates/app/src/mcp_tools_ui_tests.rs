@@ -78,7 +78,7 @@ fn every_tool_starts_on_and_a_person_switches_tools_off_and_on() {
     let shown = ports.app_shown().unwrap();
     assert_eq!(
         shown.groups.len(),
-        6,
+        7,
         "the group of releases has no tool yet"
     );
     assert!(
@@ -88,7 +88,7 @@ fn every_tool_starts_on_and_a_person_switches_tools_off_and_on() {
             .flat_map(|group| &group.tools)
             .all(|tool| tool.on)
     );
-    assert_eq!(shown.groups.iter().filter(|group| group.writes).count(), 3);
+    assert_eq!(shown.groups.iter().filter(|group| group.writes).count(), 4);
     let off = change(&ports, &[WRITING, "rescan"], false).unwrap();
     assert_eq!(is_on(&off, WRITING), Some(false));
     assert_eq!(is_on(&off, "rescan"), Some(false));

@@ -342,6 +342,8 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 | `work.max_branches` | How many branches are followed per project at the same time. | whole number | `10` | not in the project file; locked in the app: security relevant |
 | `work.max_ref_list_bytes` | How many bytes the list of refs of one poll may have. More fails the poll. | whole number | `1048576` | not in the project file; locked in the app: security relevant |
 | `work.max_refs` | How many refs a remote may offer in one poll. More fails the poll. | whole number | `2000` | not in the project file; locked in the app: security relevant |
+| `work.plan_chars` | How many characters a plan has at most when an agent hands it in through the MCP tool submit_plan; more is cut off. | whole number | `4000` | not in the project file; locked in the app: security relevant |
+| `work.plan_writes_per_hour` | How many plans an agent may hand in per work and hour at most. | whole number | `6` | not in the project file; locked in the app: security relevant |
 | `work.poll_seconds` | Seconds between two polls of the remote for new tips of the followed branches, at least 15. | whole number | `60` | not in the project file; locked in the app: security relevant |
 | `work.scans_per_hour` | How many work states are scanned per project and hour. | whole number | `30` | not in the project file; locked in the app: security relevant |
 | `work.states_kept` | How many states of one piece of work are kept, at least 1. A further one replaces the oldest. | whole number | `5` | not in the project file; locked in the app: security relevant |

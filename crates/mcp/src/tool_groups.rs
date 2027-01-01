@@ -156,6 +156,14 @@ pub const GROUPED_TOOLS: &[GroupedTool] = &[
         name: consts::TOOL_SYNC_EXPLANATIONS,
         group: ToolGroup::WriteExplanations,
     },
+    GroupedTool {
+        name: consts::TOOL_SUBMIT_PLAN,
+        group: ToolGroup::Work,
+    },
+    GroupedTool {
+        name: consts::TOOL_GET_WORK_FEEDBACK,
+        group: ToolGroup::Work,
+    },
 ];
 
 #[cfg(test)]
