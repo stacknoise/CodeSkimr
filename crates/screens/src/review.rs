@@ -567,11 +567,11 @@ impl ReviewPorts {
         let viewed = self.viewed(project, id)?;
         let mut answer = answer_of(&viewed, true);
         let objections = self.objection_views(project, id)?;
-        let environments = changed_environments(
-            self.environment_reads(),
-            self.snapshot_for(project, id)?,
-            &viewed.detail.items,
-        )?;
+        let snapshot = self.snapshot_for(project, id)?;
+        let items = &viewed.detail.items;
+        // A failed read only leaves the mark out: the review itself is still answered.
+        let environments = changed_environments(self.environment_reads(), snapshot, items)
+            .unwrap_or_else(|_| vec![false; items.len()]);
         for ((out, item), changed) in answer
             .items
             .iter_mut()
