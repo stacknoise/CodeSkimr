@@ -1965,20 +1965,22 @@ pub const REVIEW_ITEM_NAMES: &str = "SELECT item.id, item.target_kind, item.targ
 pub const REVIEW_ITEM_RENAME: &str =
     "UPDATE OR IGNORE review_item SET target_name = ?1 WHERE id = ?2";
 
-/// Adds a review: project, name, base, targets, base label, target label, author, created, updated.
+/// Adds a review: project, name, base, targets, base label, target label, author, created, work,
+/// follows the work (0 or 1).
 pub const REVIEW_INSERT: &str = "INSERT INTO review (project_id, name, base_snapshot, \
-    target_snapshots, base_label, target_label, author, created, updated) \
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8)";
+    target_snapshots, base_label, target_label, author, created, updated, work_id, follows_work) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8, ?9, ?10)";
 /// Whether a project has a review of this name: project, name.
 pub const REVIEW_NAME_TAKEN: &str =
     "SELECT COUNT(*) FROM review WHERE project_id = ?1 AND name = ?2";
 /// One review of a project: project, id.
 pub const REVIEW_BY_ID: &str = "SELECT id, project_id, name, base_snapshot, target_snapshots, \
-    base_label, target_label, author, created, updated FROM review WHERE project_id = ?1 AND id = ?2";
+    base_label, target_label, author, created, updated, work_id, follows_work FROM review \
+    WHERE project_id = ?1 AND id = ?2";
 /// The reviews of a project, newest first: project.
 pub const REVIEWS: &str = "SELECT id, project_id, name, base_snapshot, target_snapshots, \
-    base_label, target_label, author, created, updated FROM review WHERE project_id = ?1 \
-    ORDER BY id DESC";
+    base_label, target_label, author, created, updated, work_id, follows_work FROM review \
+    WHERE project_id = ?1 ORDER BY id DESC";
 /// Deletes a review with its items: project, id.
 pub const REVIEW_DELETE: &str = "DELETE FROM review WHERE project_id = ?1 AND id = ?2";
 /// Adds an item that nobody has looked at (one that is listed twice is added once): review, item kind, target kind, name, parameters.
@@ -2125,3 +2127,19 @@ pub const WORK_FORK_SET: &str = "UPDATE agent_work SET fork_commit = ?1, updated
 /// Sets the task of a work: text or NULL, source or NULL, time, project id, work id.
 pub const WORK_TASK_SET: &str = "UPDATE agent_work SET task_text = ?1, task_source = ?2, updated = ?3 \
     WHERE project_id = ?4 AND id = ?5";
+
+/// Sets or replaces the objection to an item: kind, reason, content hash, signature hash, loc, cc,
+/// author, created, review, item kind, target kind, name, parameters.
+pub const REVIEW_OBJECTION_SET: &str = "INSERT OR REPLACE INTO review_objection (item_id, kind, \
+    reason, content_hash, signature_hash, loc, cc, author, created) \
+    SELECT id, ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8 FROM review_item WHERE review_id = ?9 AND item_kind = ?10 \
+    AND target_kind = ?11 AND target_name = ?12 AND target_params = ?13";
+/// Takes the objection to an item away: review, item kind, target kind, name, parameters.
+pub const REVIEW_OBJECTION_DELETE: &str = "DELETE FROM review_objection WHERE item_id IN \
+    (SELECT id FROM review_item WHERE review_id = ?1 AND item_kind = ?2 AND target_kind = ?3 \
+    AND target_name = ?4 AND target_params = ?5)";
+/// The objections of a review in the order of its items: review.
+pub const REVIEW_OBJECTIONS: &str = "SELECT item.item_kind, item.target_kind, item.target_name, \
+    item.target_params, o.kind, o.reason, o.content_hash, o.signature_hash, o.loc, o.cc, o.author, o.created \
+    FROM review_objection o JOIN review_item item ON item.id = o.item_id \
+    WHERE item.review_id = ?1 ORDER BY item.id";

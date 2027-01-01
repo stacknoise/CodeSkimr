@@ -4093,6 +4093,7 @@ export const I18N_KEYS = {
   PROJECTS_DB_ABOUT_ANNOTATION_BASELINE: "projects-db-about-annotation-baseline",
   PROJECTS_DB_ABOUT_AGENT_WORK: "projects-db-about-agent-work",
   PROJECTS_DB_ABOUT_REVIEW: "projects-db-about-review",
+  PROJECTS_DB_ABOUT_REVIEW_OBJECTION: "projects-db-about-review-objection",
   PROJECTS_DB_ABOUT_REVIEW_ITEM: "projects-db-about-review-item",
   PROJECTS_DB_ABOUT_INSTRUCTION: "projects-db-about-instruction",
   PROJECTS_DB_ABOUT_INSTRUCTION_PROPOSAL: "projects-db-about-instruction-proposal",

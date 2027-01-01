@@ -3,13 +3,13 @@
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    FileHashes, ItemChange, NewReview, ReviewDetail, ReviewStore, ScopeChange,
+    FileHashes, ItemChange, NewReview, ReviewDetail, ReviewObjections, ReviewStore, ScopeChange,
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    AnnotationTarget, Author, ContentHash, ItemState, ItemTarget, Loc, ProjectId, QualifiedName,
-    RelativePath, Review, ReviewId, ReviewItem, ReviewName, ReviewNote, ReviewScope, Seen,
-    SnapshotId, SymbolBaseline, Timestamp,
+    AnnotationTarget, Author, ContentHash, ItemState, ItemTarget, Loc, Objection, ObjectionReason,
+    ProjectId, QualifiedName, RelativePath, Review, ReviewId, ReviewItem, ReviewName, ReviewNote,
+    ReviewScope, ReviewWork, Seen, SnapshotId, SymbolBaseline, Timestamp, WorkId,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
@@ -44,6 +44,20 @@ impl TargetColumns {
                 parameters: String::new(),
             },
         }
+    }
+
+    /// Takes the four columns of a target from a row.
+    fn read(cols: &Cols<'_>) -> rusqlite::Result<Self> {
+        Ok(Self {
+            item_kind: if cols.take::<String>()? == ITEM_KIND_FILE {
+                ITEM_KIND_FILE
+            } else {
+                ITEM_KIND_SYMBOL
+            },
+            kind: cols.take()?,
+            name: cols.take()?,
+            parameters: cols.take()?,
+        })
     }
 
     fn target(&self) -> StorageResult<ItemTarget> {
@@ -111,16 +125,7 @@ struct ItemRow {
 fn item_row(row: &Row<'_>) -> rusqlite::Result<ItemRow> {
     let cols = Cols::new(row);
     Ok(ItemRow {
-        target: TargetColumns {
-            item_kind: if cols.take::<String>()? == ITEM_KIND_FILE {
-                ITEM_KIND_FILE
-            } else {
-                ITEM_KIND_SYMBOL
-            },
-            kind: cols.take()?,
-            name: cols.take()?,
-            parameters: cols.take()?,
-        },
+        target: TargetColumns::read(&cols)?,
         state: cols.take()?,
         freshness: cols.take()?,
         seen: (cols.take()?, cols.take()?, cols.take()?, cols.take()?),
@@ -153,6 +158,7 @@ struct ReviewRow {
     author: String,
     created: i64,
     updated: i64,
+    work: (Option<i64>, i64),
 }
 
 fn review_row(row: &Row<'_>) -> rusqlite::Result<ReviewRow> {
@@ -167,6 +173,7 @@ fn review_row(row: &Row<'_>) -> rusqlite::Result<ReviewRow> {
         author: cols.take()?,
         created: cols.take()?,
         updated: cols.take()?,
+        work: (cols.take()?, cols.take()?),
     })
 }
 
@@ -188,9 +195,22 @@ fn review_of(row: ReviewRow) -> StorageResult<Review> {
             target_label: row.labels.1,
         },
         author: Author::new(row.author)?,
+        work: work_of(row.work)?,
         created: Timestamp(row.created),
         updated: Timestamp(row.updated),
     })
+}
+
+fn work_of(columns: (Option<i64>, i64)) -> StorageResult<Option<ReviewWork>> {
+    columns
+        .0
+        .map(|id| {
+            Ok(ReviewWork {
+                work: WorkId::new(id_from(id)?),
+                follows: columns.1 != 0,
+            })
+        })
+        .transpose()
 }
 
 fn find_review(conn: &Connection, project: ProjectId, id: ReviewId) -> StorageResult<Review> {
@@ -271,6 +291,10 @@ fn insert_review(conn: &Connection, new: &NewReview) -> StorageResult<ReviewId> 
             new.scope.target_label,
             new.author.as_str(),
             new.now.0,
+            new.work
+                .map(|work| column_int(work.work.get()))
+                .transpose()?,
+            new.work.is_some_and(|work| work.follows),
         ],
     )?;
     Ok(ReviewId::new(id_from(conn.last_insert_rowid())?))
@@ -288,6 +312,20 @@ fn insert_items(conn: &Connection, id: ReviewId, items: &[ItemTarget]) -> Storag
             columns.parameters,
         ])?;
     }
+    Ok(())
+}
+
+/// Fails with `RVW-202` unless a statement changed a row of the item.
+fn found_item(changed: usize) -> StorageResult<()> {
+    if changed == 0 {
+        return Err(StorageError::ReviewRule(ErrorCode::ReviewItemNotFound));
+    }
+    Ok(())
+}
+
+/// Marks a review as changed.
+fn touch(conn: &Connection, id: ReviewId, now: Timestamp) -> StorageResult<()> {
+    conn.execute(sql::REVIEW_TOUCH, params![now.0, column_int(id.get())?])?;
     Ok(())
 }
 
@@ -313,14 +351,8 @@ fn set_item(conn: &Connection, id: ReviewId, change: &ItemChange) -> StorageResu
             columns.parameters,
         ],
     )?;
-    if changed == 0 {
-        return Err(StorageError::ReviewRule(ErrorCode::ReviewItemNotFound));
-    }
-    conn.execute(
-        sql::REVIEW_TOUCH,
-        params![change.now.0, column_int(id.get())?],
-    )?;
-    Ok(())
+    found_item(changed)?;
+    touch(conn, id, change.now)
 }
 
 impl ReviewStore for ProjectDb {
@@ -423,6 +455,119 @@ impl FileHashes for ProjectDb {
                     found.map(ContentHash::new).transpose().map_err(Into::into)
                 })
                 .collect()
+        })
+        .map_err(CodedError::from)
+    }
+}
+
+/// One row of `review_objection` with the target of its item.
+type ObjectionRow = (
+    TargetColumns,
+    String,
+    String,
+    SeenColumns,
+    Option<String>,
+    i64,
+);
+
+fn objection_row(row: &Row<'_>) -> rusqlite::Result<ObjectionRow> {
+    let cols = Cols::new(row);
+    let target = TargetColumns::read(&cols)?;
+    let (kind, reason) = (cols.take()?, cols.take()?);
+    let seen = (cols.take()?, cols.take()?, cols.take()?, cols.take()?);
+    Ok((target, kind, reason, seen, cols.take()?, cols.take()?))
+}
+
+fn objection_of(row: ObjectionRow) -> StorageResult<(ItemTarget, Objection)> {
+    let (target, kind, reason, seen, author, created) = row;
+    Ok((
+        target.target()?,
+        Objection {
+            kind: label_from(&kind)?,
+            reason: ObjectionReason::new(reason)?,
+            seen: seen_of(seen)?,
+            author: author.map(Author::new).transpose()?,
+            created: Timestamp(created),
+        },
+    ))
+}
+
+impl ReviewObjections for ProjectDb {
+    fn object(
+        &self,
+        project: ProjectId,
+        id: ReviewId,
+        target: &ItemTarget,
+        objection: &Objection,
+    ) -> Result<(), CodedError> {
+        self.write(|tx| {
+            load_project(tx, project)?;
+            find_review(tx, project, id)?;
+            let columns = TargetColumns::of(target);
+            let (content, signature, loc, cc) = seen_columns(objection.seen.as_ref());
+            let changed = tx.execute(
+                sql::REVIEW_OBJECTION_SET,
+                params![
+                    objection.kind.label(),
+                    objection.reason.as_str(),
+                    content,
+                    signature,
+                    loc,
+                    cc,
+                    objection.author.as_ref().map(Author::as_str),
+                    objection.created.0,
+                    column_int(id.get())?,
+                    columns.item_kind,
+                    columns.kind,
+                    columns.name,
+                    columns.parameters,
+                ],
+            )?;
+            found_item(changed)?;
+            touch(tx, id, objection.created)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn withdraw(
+        &self,
+        project: ProjectId,
+        id: ReviewId,
+        target: &ItemTarget,
+        now: Timestamp,
+    ) -> Result<(), CodedError> {
+        self.write(|tx| {
+            load_project(tx, project)?;
+            find_review(tx, project, id)?;
+            let columns = TargetColumns::of(target);
+            tx.execute(
+                sql::REVIEW_OBJECTION_DELETE,
+                params![
+                    column_int(id.get())?,
+                    columns.item_kind,
+                    columns.kind,
+                    columns.name,
+                    columns.parameters,
+                ],
+            )?;
+            touch(tx, id, now)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn objections(
+        &self,
+        project: ProjectId,
+        id: ReviewId,
+    ) -> Result<Vec<(ItemTarget, Objection)>, CodedError> {
+        self.read(|conn| {
+            load_project(conn, project)?;
+            find_review(conn, project, id)?;
+            let mut statement = conn.prepare_cached(sql::REVIEW_OBJECTIONS)?;
+            let rows = statement
+                .query_map(params![column_int(id.get())?], objection_row)?
+                .collect::<Result<Vec<_>, _>>()?;
+            rows.into_iter().map(objection_of).collect()
         })
         .map_err(CodedError::from)
     }

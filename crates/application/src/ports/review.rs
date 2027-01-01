@@ -1,8 +1,9 @@
 //! Reviews of a change: what a person has looked at (ADR 0291; adapter: `codeskimr_storage`).
 
 use codeskimr_domain::{
-    Author, ContentHash, Freshness, ItemState, ItemTarget, ProjectId, RelativePath, Review,
-    ReviewId, ReviewItem, ReviewName, ReviewNote, ReviewScope, Seen, SnapshotId, Timestamp,
+    Author, ContentHash, Freshness, ItemState, ItemTarget, Objection, ProjectId, RelativePath,
+    Review, ReviewId, ReviewItem, ReviewName, ReviewNote, ReviewScope, ReviewWork, Seen,
+    SnapshotId, Timestamp,
 };
 
 use crate::error::CodedError;
@@ -18,6 +19,8 @@ pub struct NewReview {
     pub scope: ReviewScope,
     /// Who makes it.
     pub author: Author,
+    /// The work it belongs to, if any.
+    pub work: Option<ReviewWork>,
     /// The symbols and files to look at, in the order of the review; one listed twice counts once.
     pub items: Vec<ItemTarget>,
     /// The time of the request.
@@ -118,6 +121,46 @@ pub trait ReviewStore: Send + Sync {
     /// # Errors
     /// `PRJ-201` if the project does not exist, `RVW-201` if it has no such review.
     fn delete_review(&self, project: ProjectId, id: ReviewId) -> Result<(), CodedError>;
+}
+
+/// The objections to the items of reviews (ADR 0315). An objection belongs to an item and goes
+/// with it when the review is deleted.
+pub trait ReviewObjections: Send + Sync {
+    /// Sets the objection to an item; an objection that exists is replaced. The review is marked
+    /// as changed.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, `RVW-201` if it has no such review, `RVW-202` if
+    /// the review has no such item.
+    fn object(
+        &self,
+        project: ProjectId,
+        id: ReviewId,
+        target: &ItemTarget,
+        objection: &Objection,
+    ) -> Result<(), CodedError>;
+
+    /// Takes the objection to an item away; an item without one stays as it is.
+    ///
+    /// # Errors
+    /// As [`ReviewObjections::object`].
+    fn withdraw(
+        &self,
+        project: ProjectId,
+        id: ReviewId,
+        target: &ItemTarget,
+        now: Timestamp,
+    ) -> Result<(), CodedError>;
+
+    /// The objections of a review, each with its item, in the order of the review.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, `RVW-201` if it has no such review.
+    fn objections(
+        &self,
+        project: ProjectId,
+        id: ReviewId,
+    ) -> Result<Vec<(ItemTarget, Objection)>, CodedError>;
 }
 
 /// What the files of a snapshot look like, for the items of a review that stand for a file.

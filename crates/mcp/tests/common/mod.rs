@@ -2648,6 +2648,7 @@ pub fn reviews() -> codeskimr_application::review::ReviewReaders {
             target_label: None,
         },
         author: codeskimr_domain::Author::new("anna").unwrap(),
+        work: None,
         created: codeskimr_domain::Timestamp(1),
         updated: codeskimr_domain::Timestamp(1),
     };

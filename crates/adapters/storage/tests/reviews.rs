@@ -5,12 +5,14 @@
 mod common;
 
 use codeskimr_application::ports::{
-    ItemChange, NewReview, RetentionStore, ReviewStore, ScopeChange, SnapshotStore,
+    ItemChange, NewReview, RetentionStore, ReviewObjections, ReviewStore, ScopeChange,
+    SnapshotStore, WorkStore,
 };
 use codeskimr_domain::{
-    AnnotationTarget, Author, ContentHash, Freshness, ItemState, ItemTarget, Loc, ProjectId,
-    QualifiedName, RelativePath, ReviewId, ReviewName, ReviewScope, ScanMode, Seen, SnapshotId,
-    SymbolBaseline, SymbolKind, Timestamp,
+    AnnotationTarget, Author, ContentHash, Freshness, ItemState, ItemTarget, Loc, Objection,
+    ObjectionKind, ObjectionReason, ProjectId, QualifiedName, RelativePath, ReviewId, ReviewName,
+    ReviewScope, ReviewWork, ScanMode, Seen, SnapshotId, SymbolBaseline, SymbolKind, Timestamp,
+    WorkKind, WorkName,
 };
 use codeskimr_storage::ProjectDb;
 use common::{code_of, data, file as scanned_file, header, symbol, three_snapshots};
@@ -53,6 +55,7 @@ fn new_review(name: &str, items: Vec<ItemTarget>) -> NewReview {
             target_label: None,
         },
         author: Author::new("anna").unwrap(),
+        work: None,
         items,
         now: Timestamp(NOW),
     }
@@ -413,4 +416,84 @@ fn a_review_item_whose_new_name_is_taken_keeps_its_old_name() {
         })
         .collect();
     assert_eq!(kept, [OLD_NAME, NEW_NAME]);
+}
+
+#[cfg(test)]
+fn objection(reason: &str, content: &str) -> Objection {
+    Objection {
+        kind: ObjectionKind::MissingTest,
+        reason: ObjectionReason::new(reason).unwrap(),
+        seen: Some(Seen::Symbol(baseline(content))),
+        author: None,
+        created: Timestamp(NOW + 120),
+    }
+}
+
+#[test]
+fn a_review_keeps_the_work_it_follows_and_survives_the_work_row_going() {
+    let store = fresh();
+    let work = store
+        .follow_work(
+            project(),
+            WorkKind::Branch,
+            &WorkName::new("claude/cart").unwrap(),
+            Timestamp(NOW),
+        )
+        .unwrap();
+    let mut new = new_review("Cart work", vec![file("a.txt")]);
+    new.work = Some(ReviewWork {
+        work: work.id,
+        follows: true,
+    });
+    let made = store.create_review(&new).unwrap();
+    assert_eq!(made.review.work, new.work);
+    let plain = store
+        .create_review(&new_review("Plain", vec![file("a.txt")]))
+        .unwrap();
+    assert_eq!(plain.review.work, None);
+    assert_eq!(store.reviews(project()).unwrap()[1].work, new.work);
+}
+
+#[test]
+fn an_objection_is_set_replaced_read_and_withdrawn_with_its_item() {
+    let store = fresh();
+    let target = method("Shop.Cart.Pay", &[]);
+    let other = file("ci/build.yml");
+    let made = store
+        .create_review(&new_review("Cart", vec![target.clone(), other.clone()]))
+        .unwrap();
+    let id = made.review.id;
+    store
+        .object(project(), id, &target, &objection("no test", "h1"))
+        .unwrap();
+    store
+        .object(project(), id, &target, &objection("still no test", "h2"))
+        .unwrap();
+    let found = store.objections(project(), id).unwrap();
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].0, target);
+    assert_eq!(found[0].1, objection("still no test", "h2"));
+    store
+        .withdraw(project(), id, &target, Timestamp(NOW + 200))
+        .unwrap();
+    assert_eq!(store.objections(project(), id).unwrap().len(), 0);
+}
+
+#[test]
+fn an_objection_to_an_unknown_item_or_review_is_refused_and_goes_with_the_review() {
+    let store = fresh();
+    let target = method("Shop.Cart.Pay", &[]);
+    let made = store
+        .create_review(&new_review("Cart", vec![target.clone()]))
+        .unwrap();
+    let id = made.review.id;
+    let unknown = store.object(project(), id, &file("nope"), &objection("x", "h"));
+    assert!(unknown.is_err());
+    let missing = store.objections(project(), ReviewId::new(99));
+    assert!(missing.is_err());
+    store
+        .object(project(), id, &target, &objection("x", "h"))
+        .unwrap();
+    store.delete_review(project(), id).unwrap();
+    assert!(store.objections(project(), id).is_err());
 }

@@ -23,10 +23,10 @@ use codeskimr_application::ports::{
     OutlineNode, PendingReference, PlacedFingerprints, PreviousIndex, PreviousState,
     ProjectCatalog, ProjectOverview, ProjectRepository, ProposalPut, RankedRows, RankingRequest,
     ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites, ReleaseStore, Replacement,
-    ReportWrite, RetentionStore, ReviewDetail, ReviewStore, SameName, ScanChange, ScanEntry,
-    ScanReport, ScanReportStore, ScopeChange, ScopeStore, SearchHit, SimilarHit, SimilarQuery,
-    SimilarityIndex, SnapshotData, SnapshotStore, StatisticsSetup, StatisticsSummary, StoredNames,
-    StoredReferences, StoredSymbol, SymbolDetail, SymbolKey, SymbolLabel, SymbolState,
+    ReportWrite, RetentionStore, ReviewDetail, ReviewObjections, ReviewStore, SameName, ScanChange,
+    ScanEntry, ScanReport, ScanReportStore, ScopeChange, ScopeStore, SearchHit, SimilarHit,
+    SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore, StatisticsSetup, StatisticsSummary,
+    StoredNames, StoredReferences, StoredSymbol, SymbolDetail, SymbolKey, SymbolLabel, SymbolState,
     SymbolStates, SymbolTarget, SyntaxErrorFile, TestHit, TestReachIndex, ToolReportStore,
     TypeFocus, UntestedPage, UntestedQuery, UnusedCounts, UsageIndex, UsagePage, WorkStore,
 };
@@ -34,13 +34,13 @@ use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
     AcceptedLoss, Alert, AlertId, Annotation, AnnotationId, CommitHash, ContentHash, CrateUses,
     FileId, Fingerprints, GitCommitRead, GitHistoryCounts, GitHistorySettings, GitTicketSettings,
-    Instruction, InstructionId, LanguageId, Layer, LayerEdge, LayerName, MetricFact,
-    NamespaceFiles, NamespaceGraph, ProbableEdge, Project, ProjectId, Proposal, QualifiedName,
-    RankingQuery, Reference, RelativePath, Release, ReleaseName, ReleaseNote, Review, ReviewId,
-    ScanOrigin, ScanRefs, Scope, Snapshot, SnapshotId, SourceFile, StoredCommit, StoredFileCommit,
-    StoredTicket, Symbol, SymbolBaseline, SymbolFact, SymbolFacts, SymbolId, SymbolName,
-    SymbolPair, TaskSource, Timestamp, ToolReport, UsageQuery, Work, WorkId, WorkKind, WorkName,
-    WorkPhase, WorkTask,
+    Instruction, InstructionId, ItemTarget, LanguageId, Layer, LayerEdge, LayerName, MetricFact,
+    NamespaceFiles, NamespaceGraph, Objection, ProbableEdge, Project, ProjectId, Proposal,
+    QualifiedName, RankingQuery, Reference, RelativePath, Release, ReleaseName, ReleaseNote,
+    Review, ReviewId, ScanOrigin, ScanRefs, Scope, Snapshot, SnapshotId, SourceFile, StoredCommit,
+    StoredFileCommit, StoredTicket, Symbol, SymbolBaseline, SymbolFact, SymbolFacts, SymbolId,
+    SymbolName, SymbolPair, TaskSource, Timestamp, ToolReport, UsageQuery, Work, WorkId, WorkKind,
+    WorkName, WorkPhase, WorkTask,
 };
 
 use super::SqliteStore;
@@ -481,6 +481,14 @@ impl ReviewStore for SqliteStore {
         fn change_item(&self, project: ProjectId, id: ReviewId, change: &ItemChange) -> Result<(), CodedError>;
         fn change_scope(&self, project: ProjectId, id: ReviewId, change: &ScopeChange) -> Result<ReviewDetail, CodedError>;
         fn delete_review(&self, project: ProjectId, id: ReviewId) -> Result<(), CodedError>;
+    }
+}
+
+impl ReviewObjections for SqliteStore {
+    forward! { ReviewObjections via of_project:
+        fn object(&self, project: ProjectId, id: ReviewId, target: &ItemTarget, objection: &Objection) -> Result<(), CodedError>;
+        fn withdraw(&self, project: ProjectId, id: ReviewId, target: &ItemTarget, now: Timestamp) -> Result<(), CodedError>;
+        fn objections(&self, project: ProjectId, id: ReviewId) -> Result<Vec<(ItemTarget, Objection)>, CodedError>;
     }
 }
 

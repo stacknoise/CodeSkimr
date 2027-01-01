@@ -173,8 +173,8 @@ pub use remote::normalised_remote;
 pub use report::{Level2Stage, OutcomeKind, ScanLevel, SkipReason};
 pub use reverse_index::{Direction, Impact, Reached, ReverseIndex, Usage, UsageQuery};
 pub use review::{
-    Freshness, ItemState, ItemTarget, Progress, Review, ReviewId, ReviewItem, ReviewName,
-    ReviewNote, ReviewScope, Seen, progress,
+    Freshness, ItemState, ItemTarget, Objection, ObjectionKind, ObjectionReason, Progress, Review,
+    ReviewId, ReviewItem, ReviewName, ReviewNote, ReviewScope, ReviewWork, Seen, progress,
 };
 pub use review_risk::{
     RiskAssessment, RiskFact, RiskInput, RiskLevel, RiskReason, RiskRules, assess,
