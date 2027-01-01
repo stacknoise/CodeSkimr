@@ -147,3 +147,7 @@ work-source-label = Source
 work-source-all = All sources
 work-info-cloud-title = Agent in the cloud · branch
 work-info-cloud-note = CodeSkimr asks for the branches that fit the pattern claude/* and reads every new push as a work state. You see every push with a little delay, but not every save. The task can live in the branch, answers go back as text.
+work-drop-title = Drop “{ $name }”?
+work-drop-note = The work ends without a merge. CodeSkimr follows this branch no more afterwards, not even if it shows up again. This cannot be undone here.
+work-drop-cancel = Cancel
+work-drop-confirm = Drop

@@ -11,6 +11,7 @@ use codeskimr_domain::{
 
 use crate::cancel::CancelToken;
 use crate::config::Work as WorkConfig;
+use crate::consts::{WORK_MISSES_EMPTY_LISTING, WORK_MISSES_TO_END};
 use crate::error::CodedError;
 use crate::ports::{FetchLimits, FetchTarget, ListLimits, RemoteTip, WorkRemote, WorkStore};
 use crate::work_poll::{PollPlan, may_poll};
@@ -68,8 +69,8 @@ pub struct WorkSource {
     plan: PollPlan,
     seen: HashMap<WorkId, String>,
     refused: HashMap<WorkId, String>,
-    /// Works whose branch was missing in the last poll; a second miss in a row ends them.
-    missing: HashSet<WorkId>,
+    /// How many polls in a row each work's branch was missing from the listing.
+    missing: HashMap<WorkId, u32>,
 }
 
 impl WorkSource {
@@ -80,7 +81,7 @@ impl WorkSource {
             plan: PollPlan::new(config.poll_seconds),
             seen: HashMap::new(),
             refused: HashMap::new(),
-            missing: HashSet::new(),
+            missing: HashMap::new(),
         }
     }
 
@@ -184,8 +185,10 @@ impl WorkSource {
     }
 
     /// Ends the works whose branch the remote no longer lists. A branch that is gone was merged or
-    /// deleted, and the remote does not tell which; the listing must miss it in two polls in a
-    /// row, so one odd answer ends nothing. Returns how many works ended.
+    /// deleted, and the remote does not tell which; the listing must miss it in several polls in
+    /// a row, so one odd answer ends nothing. An empty listing is more often a fault of the
+    /// remote than the end of every branch, so then more polls in a row are needed. Returns how
+    /// many works ended.
     fn end_vanished(
         &mut self,
         ports: PollPorts<'_>,
@@ -193,20 +196,32 @@ impl WorkSource {
         (known, tips): (&[Work], &[RemoteTip]),
     ) -> Result<u32, CodedError> {
         let listed: HashSet<&WorkName> = tips.iter().map(|tip| &tip.name).collect();
-        let gone: HashSet<WorkId> = known
+        let needed = if tips.is_empty() {
+            WORK_MISSES_EMPTY_LISTING
+        } else {
+            WORK_MISSES_TO_END
+        };
+        let mut counted: HashMap<WorkId, u32> = HashMap::new();
+        let mut ended = u32::MIN;
+        for work in known
             .iter()
             .filter(|work| work.kind == WorkKind::Branch && !work.phase.is_ended())
             .filter(|work| !listed.contains(&work.name))
-            .map(|work| work.id)
-            .collect();
-        let mut ended = u32::MIN;
-        for id in gone.intersection(&self.missing) {
-            ports.store.set_phase(project, *id, WorkPhase::Done, now)?;
-            self.seen.remove(id);
-            self.refused.remove(id);
+        {
+            let misses = self.missing.get(&work.id).copied().unwrap_or_default();
+            let misses = misses.saturating_add(1);
+            if misses < needed {
+                counted.insert(work.id, misses);
+                continue;
+            }
+            ports
+                .store
+                .set_phase(project, work.id, WorkPhase::Done, now)?;
+            self.seen.remove(&work.id);
+            self.refused.remove(&work.id);
             ended = ended.saturating_add(1);
         }
-        self.missing = gone;
+        self.missing = counted;
         Ok(ended)
     }
 

@@ -6020,6 +6020,10 @@ export const I18N_KEYS = {
   WORK_SOURCE_ALL: "work-source-all",
   WORK_INFO_CLOUD_TITLE: "work-info-cloud-title",
   WORK_INFO_CLOUD_NOTE: "work-info-cloud-note",
+  WORK_DROP_TITLE: "work-drop-title",
+  WORK_DROP_NOTE: "work-drop-note",
+  WORK_DROP_CANCEL: "work-drop-cancel",
+  WORK_DROP_CONFIRM: "work-drop-confirm",
 } as const;
 
 /** A message key that exists in every language. */

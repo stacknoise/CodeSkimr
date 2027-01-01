@@ -1,0 +1,44 @@
+.scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: var(--backdrop-dialog);
+}
+
+.dialog {
+    composes: sized from "../../shared/ui/Dialog.module.css";
+    position: fixed;
+    z-index: 41;
+    --dialog-top: 20vh;
+    top: var(--dialog-top);
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(480px, calc(100vw - 2 * var(--space-16)));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    padding: var(--space-16);
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-dialog);
+    box-shadow: var(--shadow-dialog);
+}
+
+.title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.note {
+    margin: 0;
+    color: var(--muted);
+}
+
+.foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-8);
+    margin-top: var(--space-8);
+}

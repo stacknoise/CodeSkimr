@@ -22,6 +22,7 @@ const symbol = (id: number, name: string) => ({
 const listed = (items: unknown[]) => ({ total: items.length, is_cut: false, items });
 
 const CHANGES = {
+  target: { commit: "0123abc" },
   added: listed([symbol(1, "Sample.Fresh")]),
   changed: listed([]),
   removed: listed([symbol(3, "Sample.Gone")]),
@@ -140,6 +141,7 @@ describe("the changes since the last look", () => {
     });
     chooseWork(7);
     render(() => <WorkPage />);
+    expect(await screen.findByText("Sample.Fresh")).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "Since I last looked" }));
   }
 
@@ -159,7 +161,7 @@ describe("the changes since the last look", () => {
     expect(await screen.findByText("Nothing new since you looked.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Mark as seen" }));
     expect(await screen.findByText(/Marked: the next look/)).toBeTruthy();
-    expect(callsOf("work.seen")[0]).toEqual({ project: 1, work: 7 });
+    expect(callsOf("work.seen")[0]).toEqual({ project: 1, work: 7, shown: CHANGES.target.commit });
   });
 });
 

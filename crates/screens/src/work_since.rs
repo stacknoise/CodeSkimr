@@ -17,7 +17,7 @@ use crate::consts::{
     WORK_SEEN_DESCRIPTION, WORK_SEEN_TITLE, WORK_SINCE, WORK_SINCE_DESCRIPTION, WORK_SINCE_TITLE,
 };
 use crate::descriptor::diff_descriptor;
-use crate::work_changes::{WorkChangesPorts, compare_from, newest_commit};
+use crate::work_changes::{WorkChangesPorts, compare_from, newest_commit, shown_state};
 
 /// The input of both commands: the project and the work.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -36,6 +36,20 @@ impl WorkSinceInput {
     }
 }
 
+/// The input of `work.seen`: the work and, if the page knows it, the commit of the state it shows.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkSeenInput {
+    /// Id of the project.
+    pub project: u64,
+    /// Id of the work.
+    pub work: u64,
+    /// The commit of the state the page showed; without it the newest state is marked. A commit
+    /// that is no state of the work (or its fork state) marks nothing.
+    #[serde(default)]
+    pub shown: Option<String>,
+}
+
 /// The answer of `work.seen`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct WorkSeen {
@@ -43,14 +57,14 @@ pub struct WorkSeen {
     pub marked: bool,
 }
 
-/// Marks the newest state of a work as seen.
+/// Marks a state of a work as seen: the one the page showed, else the newest.
 pub struct WorkMarkSeen {
     /// The ports of the command.
     pub ports: Arc<WorkChangesPorts>,
 }
 
 impl Command for WorkMarkSeen {
-    type Input = WorkSinceInput;
+    type Input = WorkSeenInput;
     type Output = WorkSeen;
 
     const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
@@ -67,10 +81,18 @@ impl Command for WorkMarkSeen {
     /// project has no such work.
     fn execute(&self, request: Request<'_, Self>) -> Result<WorkSeen, CodedError> {
         access::require(request.principal, Permission::Scan)?;
-        let (project, id) = request.input.ids();
+        let (project, id) = (
+            ProjectId::new(request.input.project),
+            WorkId::new(request.input.work),
+        );
         let work = self.ports.store.work(project, id)?;
         let scans = self.ports.store.work_scans(project, id)?;
-        let Some(commit) = newest_commit(&scans, work.fork_commit.as_ref()) else {
+        let fork = work.fork_commit.as_ref();
+        let chosen = match request.input.shown.as_deref() {
+            Some(shown) => shown_state(&scans, fork, shown),
+            None => newest_commit(&scans, fork),
+        };
+        let Some(commit) = chosen else {
             return Ok(WorkSeen { marked: false });
         };
         self.ports.signals.set_seen_commit(project, id, &commit)?;

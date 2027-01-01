@@ -342,6 +342,22 @@ fn a_branch_gone_from_the_remote_ends_its_work_after_two_polls_in_a_row() -> Tes
 }
 
 #[test]
+fn an_empty_listing_needs_more_polls_in_a_row_before_the_works_end() -> TestResult {
+    let remote = FakeRemote::serving(&[("agent/a", "1")]);
+    let (store, config, mut source) = started(&remote)?;
+    serve(&remote, &[])?;
+    for _ in 0..4 {
+        let report = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
+        assert_eq!(report.ended, 0, "an empty answer may be a fault");
+    }
+    assert_eq!(phase_of(&store, "agent/a")?, Some(WorkPhase::Work));
+    let last = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
+    assert_eq!(last.ended, 1, "the fifth empty answer in a row ends it");
+    assert_eq!(phase_of(&store, "agent/a")?, Some(WorkPhase::Done));
+    Ok(())
+}
+
+#[test]
 fn a_branch_that_comes_back_after_one_miss_stays_a_running_work() -> TestResult {
     let remote = FakeRemote::serving(&[("agent/a", "1")]);
     let (store, config, mut source) = started(&remote)?;
