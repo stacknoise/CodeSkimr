@@ -9,9 +9,10 @@ use std::path::Path;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use codeskimr_application::error::CodedError;
 use codeskimr_application::ids::is_project_number;
 use codeskimr_domain::ProjectId;
-use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
+use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, params};
 
 use super::consts::APPLICATION_ID;
 use super::consts::{
@@ -85,6 +86,22 @@ impl Registry {
             conn: Mutex::new(conn),
             installation,
         })
+    }
+
+    /// Runs `work` in one transaction that takes the write lock at its start, so that no other
+    /// process changes what it read before it writes (a read, a comparison and a write are one
+    /// step). The transaction is undone if `work` fails.
+    pub(super) fn exclusively<T>(
+        &self,
+        work: impl FnOnce(&Connection) -> Result<T, CodedError>,
+    ) -> Result<T, CodedError> {
+        let conn = self.conn();
+        let database = |error: rusqlite::Error| CodedError::from(StorageError::from(error));
+        let transaction =
+            Transaction::new_unchecked(&conn, TransactionBehavior::Immediate).map_err(database)?;
+        let done = work(&transaction)?;
+        transaction.commit().map_err(database)?;
+        Ok(done)
     }
 
     pub(super) fn conn(&self) -> MutexGuard<'_, Connection> {

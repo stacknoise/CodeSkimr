@@ -184,3 +184,41 @@ fn plan_writes_are_counted_per_work_and_hour() {
     store.count_plan_write(project, other, at(300)).unwrap();
     store.count_plan_write(project, work, at(3_700)).unwrap();
 }
+
+#[test]
+fn a_decision_made_while_another_process_hands_in_plans_never_lands_on_an_unseen_version() {
+    use codeskimr_application::ports::{PlanDecision, PlanState, WorkPlans};
+    const ROUNDS: u32 = 150;
+    let temp = common::TempDb::new();
+    let path = temp.0.with_file_name("catalog.db");
+    let retention = NonZeroU32::new(3).unwrap();
+    let agent = SqliteStore::open(&path, retention).unwrap();
+    let project = app_group(&agent).main.id;
+    let name = WorkName::new("claude/example").unwrap();
+    let work = agent
+        .follow_work(project, WorkKind::Branch, &name, Timestamp(1))
+        .unwrap()
+        .id;
+    agent.put_plan(project, work, "plan", Timestamp(1)).unwrap();
+    let person = SqliteStore::open(&path, retention).unwrap();
+    let writer = std::thread::spawn(move || {
+        for round in 0..ROUNDS {
+            agent
+                .put_plan(project, work, "plan", Timestamp(i64::from(round)))
+                .unwrap();
+        }
+    });
+    for _ in 0..ROUNDS {
+        let shown = person.plan(project, work).unwrap().unwrap().version;
+        let decision = PlanDecision {
+            version: shown,
+            state: PlanState::Approved,
+            comment: None,
+        };
+        match person.decide_plan(project, work, decision) {
+            Ok(decided) => assert_eq!(decided.version, shown, "decided on an unseen version"),
+            Err(refused) => assert_eq!(refused.code(), ErrorCode::WorkPlanChanged),
+        }
+    }
+    writer.join().unwrap();
+}
