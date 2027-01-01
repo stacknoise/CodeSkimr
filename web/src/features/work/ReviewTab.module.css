@@ -1,0 +1,38 @@
+.form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+    align-items: flex-end;
+    padding: var(--space-8) 0;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.reason {
+    width: 360px;
+    max-width: 100%;
+}
+
+.copy {
+    margin-top: var(--space-12);
+}
+
+.text {
+    margin: var(--space-8) 0;
+    padding: var(--space-8);
+    max-height: 320px;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: var(--font-mono);
+}
+
+.actions {
+    display: flex;
+    gap: var(--space-8);
+    align-items: center;
+}
