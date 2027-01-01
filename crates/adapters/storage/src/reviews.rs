@@ -290,9 +290,19 @@ fn detail_of(conn: &Connection, project: ProjectId, id: ReviewId) -> StorageResu
 }
 
 /// Fails with `RVW-101` unless the scope has a target and every target is newer than the base.
-fn require_scope(scope: &ReviewScope) -> StorageResult<()> {
-    let newer = |target: &SnapshotId| target.get() > scope.base.get();
-    if scope.targets.is_empty() || !scope.targets.iter().all(newer) {
+///
+/// The states of a work are not in the order of their numbers: the fork point is scanned after the
+/// first tip, so its snapshot is the newer one. For a review of a work (`of_work`) the targets must
+/// only differ from the base; the order of the states is the business of the comparison.
+fn require_scope(scope: &ReviewScope, of_work: bool) -> StorageResult<()> {
+    let fits = |target: &SnapshotId| {
+        if of_work {
+            target.get() != scope.base.get()
+        } else {
+            target.get() > scope.base.get()
+        }
+    };
+    if scope.targets.is_empty() || !scope.targets.iter().all(fits) {
         return Err(StorageError::ReviewRule(ErrorCode::ReviewScopeInvalid));
     }
     Ok(())
@@ -309,7 +319,7 @@ fn target_ids(scope: &ReviewScope) -> String {
 }
 
 fn insert_review(conn: &Connection, new: &NewReview) -> StorageResult<ReviewId> {
-    require_scope(&new.scope)?;
+    require_scope(&new.scope, new.work.is_some())?;
     let project = column_int(new.project.get())?;
     let taken: i64 = conn.query_row(
         sql::REVIEW_NAME_TAKEN,
@@ -465,8 +475,8 @@ impl ReviewStore for ProjectDb {
     ) -> Result<ReviewDetail, CodedError> {
         self.write(|tx| {
             load_project(tx, project)?;
-            find_review(tx, project, id)?;
-            require_scope(&change.scope)?;
+            let found = find_review(tx, project, id)?;
+            require_scope(&change.scope, found.work.is_some())?;
             tx.execute(
                 sql::REVIEW_SCOPE_SET,
                 params![

@@ -23,6 +23,7 @@ use codeskimr_secrets::KeystoreCredentials;
 use codeskimr_storage::SqliteStore;
 use tokio::sync::oneshot;
 
+use crate::e2e_work::{REMOTE_DONE_LINE, REMOTE_LINE, TestRemote, WORK_VARIABLE, work_parts};
 use crate::mcp_http_tests::locations;
 use crate::memory_keystore::Memory;
 use crate::open::{Plan, Ready, launch};
@@ -36,6 +37,8 @@ const UI_DIR_KEY: &str = "ui.dir";
 const LAUNCH_COMMAND: &str = "launch";
 const RESET_COMMAND: &str = "reset";
 const WIPE_COMMAND: &str = "wipe";
+const BRANCH_COMMAND: &str = "remote_branch";
+const COMMIT_COMMAND: &str = "remote_commit";
 const RESET_DONE_LINE: &str = "E2E_RESET=done";
 const WIPE_DONE_LINE: &str = "E2E_WIPE=done";
 const CODE_LIFETIME: Duration = Duration::from_secs(60);
@@ -53,11 +56,26 @@ fn wipe(catalog: &SqliteStore) {
     }
 }
 
+/// Runs a line that works on the test remote (`remote_branch <name>`, `remote_commit <name>`);
+/// false if the line is none.
+fn remote_command(remote: &TestRemote, line: &str) -> bool {
+    let Some((command, name)) = line.split_once(' ') else {
+        return false;
+    };
+    match command {
+        BRANCH_COMMAND => remote.branch(name),
+        COMMIT_COMMAND => remote.add_commit(name),
+        _ => return false,
+    }
+    say(REMOTE_DONE_LINE);
+    true
+}
+
 /// Creates launch files on request and stops the server when the input ends.
 fn serve_requests(
     (store, catalog): (&Arc<KeystoreCredentials<Memory>>, &SqliteStore),
     (port, data): (u16, &std::path::Path),
-    stop: oneshot::Sender<()>,
+    (remote, stop): (Option<&TestRemote>, oneshot::Sender<()>),
 ) {
     let folder = tempfile::tempdir().unwrap();
     for line in stdin().lock().lines().map_while(Result::ok) {
@@ -70,6 +88,9 @@ fn serve_requests(
         if line.trim() == WIPE_COMMAND {
             wipe(catalog);
             say(WIPE_DONE_LINE);
+            continue;
+        }
+        if remote.is_some_and(|remote| remote_command(remote, line.trim())) {
             continue;
         }
         if line.trim() != LAUNCH_COMMAND {
@@ -95,6 +116,31 @@ fn serve_requests(
     stop.send(()).ok();
 }
 
+/// The server parts of the other screens: the commands over the catalog, no timer.
+fn plain_parts(
+    options: &GlobalOptions,
+    data: &std::path::Path,
+    events: EventBus,
+    ui: codeskimr_server::UiOptions,
+) -> (Parts, Arc<SqliteStore>) {
+    let (api, catalog, pairing) = command_api_with_catalog(
+        options,
+        &locations(data),
+        (events.clone(), crate::memory_keystore::secrets()),
+        (None, RunningScans::default()),
+    )
+    .unwrap();
+    // The route of the pairing of editors exists in this test server only because the test of the
+    // editors tab redeems a code for real (issue #1969); the program wires it in `serve`.
+    let parts = Parts {
+        api,
+        events,
+        editors: Some(editor_wiring(&catalog, pairing)),
+        ..bare_parts(ui)
+    };
+    (parts, catalog)
+}
+
 #[test]
 #[ignore = "started by the end-to-end tests of web/"]
 fn e2e_server() {
@@ -111,20 +157,13 @@ fn e2e_server() {
     };
     ui.dir = Some(ui_dir);
     let data = tempfile::tempdir().unwrap();
-    let (api, catalog, pairing) = command_api_with_catalog(
-        &options,
-        &locations(data.path()),
-        (events.clone(), crate::memory_keystore::secrets()),
-        (None, RunningScans::default()),
-    )
-    .unwrap();
-    // The route of the pairing of editors exists in this test server only because the test of the
-    // editors tab redeems a code for real (issue #1969); the program wires it in `serve`.
-    let parts = Parts {
-        api,
-        events,
-        editors: Some(editor_wiring(&catalog, pairing)),
-        ..bare_parts(ui)
+    let with_work = std::env::var_os(WORK_VARIABLE).is_some();
+    let remote = with_work.then(TestRemote::create);
+    let (parts, catalog) = if with_work {
+        let (parts, catalog) = work_parts(&options, &locations(data.path()), events.clone());
+        (Parts { ui, ..parts }, catalog)
+    } else {
+        plain_parts(&options, data.path(), events, ui)
     };
     let store = Arc::new(KeystoreCredentials::new(Memory::default()));
     let (stop, stopped) = oneshot::channel::<()>();
@@ -133,9 +172,16 @@ fn e2e_server() {
     let data_path = data.path().to_path_buf();
     let requests = thread::spawn(move || {
         let url = url.recv().unwrap();
+        if let Some(remote) = &remote {
+            say(&format!("{REMOTE_LINE}{}", remote.url()));
+        }
         say(&format!("E2E_URL={url}"));
         let port = url.rsplit(':').next().unwrap().parse().unwrap();
-        serve_requests((&for_requests, &catalog), (port, &data_path), stop);
+        serve_requests(
+            (&for_requests, &catalog),
+            (port, &data_path),
+            (remote.as_ref(), stop),
+        );
     });
     serve_for_test(&*store, parts, &found, stopped).unwrap();
     requests.join().unwrap();

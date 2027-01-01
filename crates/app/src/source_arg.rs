@@ -264,6 +264,36 @@ fn is_git_url(argument: &str) -> bool {
         .iter()
         .any(|prefix| lower.starts_with(prefix))
         || lower.ends_with(GIT_URL_SUFFIX)
+        || is_local_remote(&lower)
+}
+
+/// Whether the end-to-end server of the tests allowed remotes on the local disk and `lower` is one
+/// (`file://`). In the program this is always false: the flag exists only in the test build.
+#[cfg(test)]
+fn is_local_remote(lower: &str) -> bool {
+    e2e_local::allowed() && lower.starts_with(crate::consts::LOCAL_REMOTE_PREFIX)
+}
+
+#[cfg(not(test))]
+fn is_local_remote(_: &str) -> bool {
+    false
+}
+
+/// The switch of the end-to-end server that lets `file://` count as a Git address (tests only).
+#[cfg(test)]
+pub(crate) mod e2e_local {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    static ALLOWED: AtomicBool = AtomicBool::new(false);
+
+    /// Allows local remotes for the rest of this process.
+    pub(crate) fn allow() {
+        ALLOWED.store(true, Ordering::SeqCst);
+    }
+
+    pub(super) fn allowed() -> bool {
+        ALLOWED.load(Ordering::SeqCst)
+    }
 }
 
 /// Secrets in a URL would end up in the database and on the screen (blueprint 12): a password
