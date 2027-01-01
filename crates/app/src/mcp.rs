@@ -351,7 +351,7 @@ fn build_ports(
     (events, secrets): (EventBus, &Arc<Secrets>),
 ) -> Result<Ports, CodedError> {
     let (locs, run) = (wiring.locations, (wiring.limits, wiring.running));
-    let roots = ProjectRoots::new(locs);
+    let roots = ProjectRoots::new(locs).with_groups(store.clone());
     let (analysis, scanner) = analysed((&store, config, locs), (events, secrets), run)?;
     Ok(Ports {
         projects: store.clone(),
