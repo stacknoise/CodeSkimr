@@ -179,13 +179,7 @@ pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<codeskimr_screens::mcp_settings::McpLogSettings>()?;
     api.expose::<codeskimr_screens::mcp_settings::McpLogSettingsSet>()?;
     api.expose::<McpLogStats>()?;
-    expose_review(api)?;
-    api.expose::<ReviewLevels>()?;
-    api.expose::<ReviewCodeDiff>()?;
-    api.expose::<ReviewChangeScope>()?;
-    api.expose::<ReviewObject>()?;
-    api.expose::<ReviewWithdraw>()?;
-    api.expose::<ReviewCopy>()
+    expose_review(api)
 }
 
 /// Registers the commands of the area "Work in progress" (ADR 0315).
@@ -245,7 +239,13 @@ fn expose_review(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ReviewGet>()?;
     api.expose::<ReviewCreate>()?;
     api.expose::<ReviewSetState>()?;
-    api.expose::<ReviewDelete>()
+    api.expose::<ReviewDelete>()?;
+    api.expose::<ReviewLevels>()?;
+    api.expose::<ReviewCodeDiff>()?;
+    api.expose::<ReviewChangeScope>()?;
+    api.expose::<ReviewObject>()?;
+    api.expose::<ReviewWithdraw>()?;
+    api.expose::<ReviewCopy>()
 }
 
 /// Registers the commands of the reviews, which start from the comparison.
