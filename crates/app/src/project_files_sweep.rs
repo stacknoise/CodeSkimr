@@ -89,12 +89,22 @@ mod tests {
         (store, group.main.id.get())
     }
 
-    #[test]
-    fn a_folder_of_a_project_that_is_gone_is_swept_and_everything_else_stays() {
+    /// A data folder with a store that holds one project, and the project files folder of it.
+    fn setup() -> (tempfile::TempDir, Locations, (Arc<SqliteStore>, u64)) {
         let root = tempfile::tempdir().unwrap();
         let places = locations(root.path());
-        let (store, alive) = store_with_project(root.path());
-        let files = places.data_dir.join(PROJECT_FILES_DIR);
+        let store = store_with_project(root.path());
+        (root, places, store)
+    }
+
+    fn files_of(places: &Locations) -> std::path::PathBuf {
+        places.data_dir.join(PROJECT_FILES_DIR)
+    }
+
+    #[test]
+    fn a_folder_of_a_project_that_is_gone_is_swept_and_everything_else_stays() {
+        let (_root, places, (store, alive)) = setup();
+        let files = files_of(&places);
         let gone = alive + 1000;
         for name in [alive.to_string(), gone.to_string(), "notes".to_owned()] {
             fs::create_dir_all(files.join(name).join("deep")).unwrap();
@@ -109,18 +119,14 @@ mod tests {
 
     #[test]
     fn without_a_project_files_folder_there_is_nothing_to_do() {
-        let root = tempfile::tempdir().unwrap();
-        let (store, _) = store_with_project(root.path());
-        sweep_orphan_project_files(store.as_ref(), &locations(root.path()));
+        let (_root, places, (store, _)) = setup();
+        sweep_orphan_project_files(store.as_ref(), &places);
     }
 
     #[test]
     fn nothing_is_deleted_when_no_folder_belongs_to_a_project() {
-        let root = tempfile::tempdir().unwrap();
-        let places = locations(root.path());
-        let (store, alive) = store_with_project(root.path());
-        let files = places.data_dir.join(PROJECT_FILES_DIR);
-        let gone = files.join((alive + 1000).to_string());
+        let (_root, places, (store, alive)) = setup();
+        let gone = files_of(&places).join((alive + 1000).to_string());
         fs::create_dir_all(&gone).unwrap();
         sweep_orphan_project_files(store.as_ref(), &places);
         assert!(gone.is_dir());
@@ -129,10 +135,8 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_link_in_place_of_a_folder_is_left_alone_and_leads_nowhere() {
-        let root = tempfile::tempdir().unwrap();
-        let places = locations(root.path());
-        let (store, alive) = store_with_project(root.path());
-        let files = places.data_dir.join(PROJECT_FILES_DIR);
+        let (root, places, (store, alive)) = setup();
+        let files = files_of(&places);
         fs::create_dir_all(files.join(alive.to_string())).unwrap();
         let outside = root.path().join("outside");
         fs::create_dir_all(&outside).unwrap();
@@ -146,10 +150,8 @@ mod tests {
 
     #[test]
     fn a_name_that_is_not_exactly_an_id_stays() {
-        let root = tempfile::tempdir().unwrap();
-        let places = locations(root.path());
-        let (store, alive) = store_with_project(root.path());
-        let files = places.data_dir.join(PROJECT_FILES_DIR);
+        let (_root, places, (store, alive)) = setup();
+        let files = files_of(&places);
         fs::create_dir_all(files.join(alive.to_string())).unwrap();
         let odd = files.join("007");
         fs::create_dir_all(&odd).unwrap();
