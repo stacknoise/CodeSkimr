@@ -1314,6 +1314,8 @@ export const I18N_KEYS = {
   COMMAND_WORK_SINCE_DESCRIPTION: "command-work-since-description",
   COMMAND_WORK_CHANGES_TITLE: "command-work-changes-title",
   COMMAND_WORK_CHANGES_DESCRIPTION: "command-work-changes-description",
+  COMMAND_WORK_STATES_TITLE: "command-work-states-title",
+  COMMAND_WORK_STATES_DESCRIPTION: "command-work-states-description",
   COMMAND_WORK_FOLLOW_GET_TITLE: "command-work-follow-get-title",
   COMMAND_WORK_FOLLOW_GET_DESCRIPTION: "command-work-follow-get-description",
   COMMAND_WORK_FOLLOW_SET_TITLE: "command-work-follow-set-title",
@@ -5999,6 +6001,14 @@ export const I18N_KEYS = {
   WORK_REVIEW_COPY_COPIED: "work-review-copy-copied",
   WORK_REVIEW_COPY_FAILED: "work-review-copy-failed",
   WORK_REVIEW_COPY_NONE: "work-review-copy-none",
+  WORK_PAGE_TAB_HISTORY: "work-page-tab-history",
+  WORK_HISTORY_FAILED: "work-history-failed",
+  WORK_HISTORY_NONE: "work-history-none",
+  WORK_HISTORY_FORK: "work-history-fork",
+  WORK_HISTORY_COL_SCANNED: "work-history-col-scanned",
+  WORK_HISTORY_COL_COMMIT: "work-history-col-commit",
+  WORK_HISTORY_COL_SYMBOLS: "work-history-col-symbols",
+  WORK_HISTORY_COL_FILES: "work-history-col-files",
 } as const;
 
 /** A message key that exists in every language. */

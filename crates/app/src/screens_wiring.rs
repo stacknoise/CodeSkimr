@@ -227,6 +227,7 @@ fn expose_base(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<codeskimr_screens::work::WorkResume>()?;
     api.expose::<codeskimr_screens::work::WorkDrop>()?;
     api.expose::<codeskimr_screens::work_changes::WorkChanges>()?;
+    api.expose::<codeskimr_screens::work_states::WorkStates>()?;
     api.expose::<codeskimr_screens::work_task::WorkTask>()?;
     api.expose::<codeskimr_screens::work_since::WorkMarkSeen>()?;
     api.expose::<codeskimr_screens::work_since::WorkSince>()?;

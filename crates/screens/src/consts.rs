@@ -1088,6 +1088,12 @@ pub const WORK_CHANGES: &str = "work.changes";
 pub const WORK_CHANGES_TITLE: &str = i18n::COMMAND_WORK_CHANGES_TITLE;
 /// Description key of `work.changes`.
 pub const WORK_CHANGES_DESCRIPTION: &str = i18n::COMMAND_WORK_CHANGES_DESCRIPTION;
+/// The command `work.states`.
+pub const WORK_STATES: &str = "work.states";
+/// Title key of `work.states`.
+pub const WORK_STATES_TITLE: &str = i18n::COMMAND_WORK_STATES_TITLE;
+/// Description key of `work.states`.
+pub const WORK_STATES_DESCRIPTION: &str = i18n::COMMAND_WORK_STATES_DESCRIPTION;
 /// The command `work.task`.
 pub const WORK_TASK: &str = "work.task";
 /// Title key of `work.task`.

@@ -188,6 +188,26 @@ fn the_review_of_a_work_needs_its_states_and_checks_project_work_and_right() {
 }
 
 #[test]
+fn the_states_of_a_work_are_listed_for_a_reader_and_checked_for_project_and_work() {
+    let fixture = Fixture::installed_with(None, Some("[work]\nenabled = true\n"));
+    let project = fixture.scanned();
+    let work = followed(&fixture, project);
+    let states = |project: u64, work: u64| {
+        fixture.call("work.states", json!({ "project": project, "work": work }))
+    };
+    let answer = states(project, work.id.get()).unwrap();
+    assert_eq!(answer["states"], json!([]), "no state is scanned yet");
+    assert_eq!(states(project, 9_999), Err("WRK-201"));
+    assert_eq!(states(9_999, work.id.get()), Err("PRJ-201"));
+    let reader = fixture.call_as(
+        crate::principal::reader(),
+        "work.states",
+        json!({ "project": project, "work": work.id.get() }),
+    );
+    assert!(reader.is_ok(), "a reader may list the states");
+}
+
+#[test]
 fn the_task_of_a_work_is_shown_as_text_and_needs_the_right_to_read_source() {
     let fixture = Fixture::installed_with(None, Some("[work]\nenabled = true\n"));
     let project = fixture.scanned();

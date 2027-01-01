@@ -14,6 +14,7 @@ export const COMMAND = {
   seen: "work.seen",
   since: "work.since",
   review: "work.review",
+  states: "work.states",
   setState: "review.set_state",
   object: "review.object",
   withdraw: "review.withdraw",
@@ -97,8 +98,24 @@ export const CHANGES_COLUMNS: readonly { id: string; label: MessageKey }[] = [
 /** The part of the address that holds the sort of the table (ADR 0157). */
 export const SORT_KEY = "sort";
 
+/** The table of the states of a work, with its columns. */
+export const HISTORY_TABLE_KEY = "work-history";
+export const HISTORY_COLUMNS: readonly { id: string; label: MessageKey }[] = [
+  { id: "scanned", label: I18N_KEYS.WORK_HISTORY_COL_SCANNED },
+  { id: "commit", label: I18N_KEYS.WORK_HISTORY_COL_COMMIT },
+  { id: "symbols", label: I18N_KEYS.WORK_HISTORY_COL_SYMBOLS },
+  { id: "files", label: I18N_KEYS.WORK_HISTORY_COL_FILES },
+];
+/** How many characters of a commit the table shows. */
+export const COMMIT_SHOWN = 8;
+
 /** The tabs of the page of a work. */
-export const TAB = { task: "task", changes: "changes", review: "review" } as const;
+export const TAB = {
+  task: "task",
+  changes: "changes",
+  review: "review",
+  history: "history",
+} as const;
 export type Tab = (typeof TAB)[keyof typeof TAB];
 /** The prefix of the ids of the tab buttons. */
 export const TAB_ID_PREFIX = "work-tab-";

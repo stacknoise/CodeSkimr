@@ -29,6 +29,8 @@ import { changeRows, isCut, layerBreaks, type ChangeRow } from "./changes";
 import { activeProject } from "../../shared/project/active";
 import { loadChanges, openWork, pageTab, resetWorkPage, showPageTab, workChanges } from "./page";
 import { loadTask, resetTask } from "./task";
+import { HistoryTab } from "./HistoryTab";
+import { loadHistory, resetHistory } from "./history";
 import { loadReview, resetReview } from "./review";
 import { ReviewTab } from "./ReviewTab";
 import { TaskTab } from "./TaskTab";
@@ -166,7 +168,12 @@ function ChangesBody() {
 /** Reads the works and what the shown tab holds: its task or its changes. */
 function refreshShownTab(): void {
   void loadWorks();
-  const loads = { [TAB.task]: loadTask, [TAB.changes]: loadChanges, [TAB.review]: loadReview };
+  const loads = {
+    [TAB.task]: loadTask,
+    [TAB.changes]: loadChanges,
+    [TAB.review]: loadReview,
+    [TAB.history]: loadHistory,
+  };
   void loads[pageTab()]();
 }
 
@@ -187,6 +194,7 @@ function keepPageFresh(): void {
         resetWorkPage();
         resetTask();
         resetReview();
+        resetHistory();
         navigate(WORK_ROUTE.path);
       },
       { defer: true },
@@ -207,6 +215,7 @@ function Tabs() {
           { id: TAB.task, label: t(I18N_KEYS.WORK_PAGE_TAB_TASK) },
           { id: TAB.changes, label: t(I18N_KEYS.WORK_PAGE_TAB_CHANGES) },
           { id: TAB.review, label: t(I18N_KEYS.WORK_PAGE_TAB_REVIEW) },
+          { id: TAB.history, label: t(I18N_KEYS.WORK_PAGE_TAB_HISTORY) },
         ]}
       />
       <Switch>
@@ -215,6 +224,9 @@ function Tabs() {
         </Match>
         <Match when={pageTab() === TAB.review}>
           <ReviewTab />
+        </Match>
+        <Match when={pageTab() === TAB.history}>
+          <HistoryTab />
         </Match>
         <Match when={true}>
           <ChangesTab />

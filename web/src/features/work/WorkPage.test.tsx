@@ -4,6 +4,7 @@ import { closeProject, openProject } from "../../shared/project/active";
 import { answer, callsOf, serve, useServerSession } from "../../tests/commands";
 import { chooseWork, resetWorkPage } from "./page";
 import { resetWorks } from "./store";
+import { resetHistory } from "./history";
 import { resetReview } from "./review";
 import { resetTask } from "./task";
 import { WorkPage } from "./WorkPage";
@@ -33,6 +34,7 @@ beforeEach(() => {
   resetWorkPage();
   resetTask();
   resetReview();
+  resetHistory();
   openProject(1);
 });
 
@@ -259,5 +261,57 @@ describe("the tab Review of the page of a work", () => {
     fireEvent.click(screen.getByText("Text for an agent"));
     expect(await screen.findByText(/1\. kind: wrong/)).toBeTruthy();
     expect(screen.getByText("27 characters, 1 objections")).toBeTruthy();
+  });
+});
+
+const STATES = {
+  states: [
+    {
+      snapshot: 9,
+      commit: "bbbb2222cccc3333",
+      scanned: 1_800_000_000,
+      fork: false,
+      files: 4,
+      symbols: 21,
+    },
+    {
+      snapshot: 8,
+      commit: "aaaa1111dddd4444",
+      scanned: 1_700_000_000,
+      fork: true,
+      files: 3,
+      symbols: 18,
+    },
+  ],
+};
+
+async function openHistoryTab(states: unknown, status = 200) {
+  serve({
+    "work.list": () => answer({ enabled: true, follow: true, works: [] }),
+    "work.changes": () => answer(NO_CHANGES, 404),
+    "work.states": () => answer(states, status),
+  });
+  chooseWork(7);
+  render(() => <WorkPage />);
+  fireEvent.click(await screen.findByRole("tab", { name: "History" }));
+}
+
+describe("the tab History of the page of a work", () => {
+  it("lists the states with a short commit and marks the fork point", async () => {
+    await openHistoryTab(STATES);
+    expect(await screen.findByText(/bbbb2222/)).toBeTruthy();
+    expect(screen.getByText("fork point")).toBeTruthy();
+    expect(callsOf("work.states")[0]).toEqual({ project: 1, work: 7 });
+  });
+
+  it("says that no state was scanned yet", async () => {
+    await openHistoryTab({ states: [] });
+    expect(await screen.findByText("No state of the work was scanned yet.")).toBeTruthy();
+  });
+
+  it("shows a failure instead of an empty list", async () => {
+    await openHistoryTab({ code: "WRK-201" }, 404);
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.queryByText("No state of the work was scanned yet.")).toBeNull();
   });
 });
