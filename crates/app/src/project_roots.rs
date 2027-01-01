@@ -350,13 +350,17 @@ pub(crate) mod tests {
         codeskimr_domain::ProjectName::new(text).unwrap()
     }
 
+    fn memory_store() -> Arc<codeskimr_storage::SqliteStore> {
+        Arc::new(
+            codeskimr_storage::SqliteStore::open_in_memory(std::num::NonZeroU32::new(3).unwrap())
+                .unwrap(),
+        )
+    }
+
     /// A store with a main project of the Git source and two sub projects.
     fn group() -> (Arc<codeskimr_storage::SqliteStore>, Vec<Project>) {
         use codeskimr_application::ports::{ProjectGroups, SubProjectRequest};
-        let store = Arc::new(
-            codeskimr_storage::SqliteStore::open_in_memory(std::num::NonZeroU32::new(3).unwrap())
-                .unwrap(),
-        );
+        let store = memory_store();
         let sub = |label: &str, at: &str| SubProjectRequest {
             name: name(label),
             path: codeskimr_domain::RelativePath::new(at).unwrap(),
@@ -404,10 +408,7 @@ pub(crate) mod tests {
     /// A store with a main project of a folder and its sub project `src/api` in it.
     fn folder_group(main: &Path) -> (Arc<codeskimr_storage::SqliteStore>, Project) {
         use codeskimr_application::ports::{ProjectGroups, SubProjectRequest};
-        let store = Arc::new(
-            codeskimr_storage::SqliteStore::open_in_memory(std::num::NonZeroU32::new(3).unwrap())
-                .unwrap(),
-        );
+        let store = memory_store();
         let folder = |dir: &Path| {
             ProjectSource::Folder(FolderPath::new(dir.to_string_lossy().into_owned()).unwrap())
         };
