@@ -54,6 +54,12 @@ mod tests {
     }
 
     #[test]
+    fn tag_characters_and_separators_do_not_reach_the_text() {
+        let text = quote("a\u{E0041}b\u{2028}c\u{2029}d\u{61C}e\u{180E}f", 200);
+        assert_eq!(text, "\"a b c d e f\"");
+    }
+
+    #[test]
     fn a_long_name_is_cut_before_it_is_escaped() {
         let text = quote(&"\"".repeat(50), 5);
         assert_eq!(text, "\"\\\"\\\"\\\"\\\"\\\"\"");

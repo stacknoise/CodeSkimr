@@ -12,7 +12,9 @@ use codeskimr_application::ports::{
     FileHashes, ItemChange, NewReview, ReviewDetail, ReviewObjections, ReviewStore, ScopeChange,
     SymbolState,
 };
-use codeskimr_application::review::objection::{Objecting, object, set_state_clearing, views};
+use codeskimr_application::review::objection::{
+    Objecting, object, set_state_clearing, views, withdraw,
+};
 use codeskimr_application::review::{ReviewReads, Tick, set_state, view};
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
@@ -431,4 +433,27 @@ fn an_objected_symbol_shows_as_improved_only_after_it_changed() {
     assert!(improved(&states));
     states.set(Vec::new());
     assert!(!improved(&states), "a symbol that is gone is not improved");
+}
+
+#[test]
+fn taking_away_an_objection_of_an_unknown_item_has_its_own_code() {
+    let (item, fixture, states) = cart_add();
+    let ports = ports_of(&fixture, &states);
+    object(ports, NEWEST, objecting(item.clone())).unwrap();
+    let unknown = target("Shop.Cart.gone");
+    let error = withdraw(
+        (&fixture, &fixture),
+        (PROJECT, REVIEW),
+        &unknown,
+        Timestamp(7),
+    )
+    .unwrap_err();
+    assert_eq!(error.code(), ErrorCode::ReviewItemNotFound);
+    assert_eq!(
+        locked(&fixture.objections).len(),
+        1,
+        "nothing was taken away"
+    );
+    withdraw((&fixture, &fixture), (PROJECT, REVIEW), &item, Timestamp(8)).unwrap();
+    assert_eq!(locked(&fixture.objections).len(), 0);
 }
