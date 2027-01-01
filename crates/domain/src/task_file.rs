@@ -4,15 +4,15 @@
 //! AI prompt.
 
 use crate::consts::{
-    TASK_FILE_DEBUG_ENTRIES, TASK_FILE_DEBUG_NAME, TASK_FILE_ENTRY_CHARS, TASK_FILE_INVISIBLE,
-    TASK_FILE_LINE_BREAK, TASK_FILE_MAX_ENTRIES, TASK_FILE_MODULE_PREFIX, TASK_FILE_SYMBOL_PREFIX,
-    TASK_FILE_TEXT_CHARS,
+    TASK_FILE_DEBUG_ENTRIES, TASK_FILE_DEBUG_NAME, TASK_FILE_ENTRY_CHARS, TASK_FILE_HEADING_PREFIX,
+    TASK_FILE_INVISIBLE, TASK_FILE_LINE_BREAK, TASK_FILE_MAX_ENTRIES, TASK_FILE_MODULE_PREFIX,
+    TASK_FILE_SYMBOL_PREFIX, TASK_FILE_TEXT_CHARS,
 };
 
 /// What the task file of a branch says.
 #[derive(Clone, PartialEq, Eq, Default)]
 pub struct TaskFile {
-    /// The first paragraph, cut to [`TASK_FILE_TEXT_CHARS`] characters.
+    /// The first paragraph after the leading headings, cut to [`TASK_FILE_TEXT_CHARS`] characters.
     pub text: String,
     /// The modules the work may change, in the order of the file.
     pub modules: Vec<String>,
@@ -55,6 +55,12 @@ pub fn clean(text: &str) -> String {
         .join(TASK_FILE_LINE_BREAK)
 }
 
+/// Whether a line before the text is empty or a heading (`# Task`); agents begin the file with one.
+fn is_blank_or_heading(line: &str) -> bool {
+    let line = line.trim();
+    line.is_empty() || line.starts_with(TASK_FILE_HEADING_PREFIX)
+}
+
 /// The name after `prefix` in `line`, if the line has it: trimmed, not empty, at most
 /// [`TASK_FILE_ENTRY_CHARS`] characters and without control characters.
 fn entry<'a>(line: &'a str, prefix: &str) -> Option<&'a str> {
@@ -72,7 +78,7 @@ impl TaskFile {
     /// ignored.
     #[must_use]
     pub fn parse(content: &str) -> Self {
-        let mut lines = content.lines().skip_while(|line| line.trim().is_empty());
+        let mut lines = content.lines().skip_while(|line| is_blank_or_heading(line));
         let paragraph: Vec<&str> = lines
             .by_ref()
             .take_while(|line| !line.trim().is_empty())

@@ -999,6 +999,8 @@ pub const TASK_FILE_MAX_ENTRIES: usize = 200;
 pub const TASK_FILE_ENTRY_CHARS: usize = 200;
 /// The start of a line of a task file that names a module.
 pub const TASK_FILE_MODULE_PREFIX: &str = "module:";
+/// A line that starts with this is a heading of the task file; headings before the text are skipped.
+pub const TASK_FILE_HEADING_PREFIX: &str = "#";
 /// The start of a line of a task file that names a symbol.
 pub const TASK_FILE_SYMBOL_PREFIX: &str = "symbol:";
 /// The invisible format characters a task file may not carry (zero width, direction marks and
