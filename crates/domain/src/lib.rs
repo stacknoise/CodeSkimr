@@ -173,8 +173,8 @@ pub use remote::normalised_remote;
 pub use report::{Level2Stage, OutcomeKind, ScanLevel, SkipReason};
 pub use reverse_index::{Direction, Impact, Reached, ReverseIndex, Usage, UsageQuery};
 pub use review::{
-    Freshness, ItemState, ItemTarget, Progress, Review, ReviewId, ReviewItem, ReviewName,
-    ReviewNote, ReviewScope, Seen, progress,
+    Freshness, ItemState, ItemTarget, Objection, ObjectionKind, ObjectionReason, Progress, Review,
+    ReviewId, ReviewItem, ReviewName, ReviewNote, ReviewScope, ReviewWork, Seen, progress,
 };
 pub use review_risk::{
     RiskAssessment, RiskFact, RiskInput, RiskLevel, RiskReason, RiskRules, assess,
@@ -201,7 +201,7 @@ pub use statistics::{
     mark_tests, rank,
 };
 pub use symbol::{CallForm, Symbol, SymbolId, SymbolKind, SymbolName, SymbolOrigin, Visibility};
-pub use task_file::TaskFile;
+pub use task_file::{TaskFile, is_hidden};
 pub use test_reach::{ReachState, TestReach, reach_from_tests};
 pub use text::{DecodedText, TextEncoding, decode_source};
 pub use text_order::{TextKey, text_key};

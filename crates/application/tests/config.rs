@@ -833,6 +833,27 @@ fn the_limits_of_the_work_area_are_checked() {
 }
 
 #[test]
+fn the_limits_of_the_text_to_copy_are_checked() {
+    assert_rejected(&[
+        (
+            "[work]\ncopy_chars = 0\n",
+            "work.copy_chars",
+            Violation::MustBePositive,
+        ),
+        (
+            "[work]\ncopy_items = 0\n",
+            "work.copy_items",
+            Violation::MustBePositive,
+        ),
+        (
+            "[work]\ncopy_name_chars = 0\n",
+            "work.copy_name_chars",
+            Violation::MustBePositive,
+        ),
+    ]);
+}
+
+#[test]
 fn a_bad_folder_root_of_the_work_area_is_rejected() {
     assert_rejected(&[
         (

@@ -327,6 +327,9 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 
 | Key | Meaning | Possible values | Default | Set in (differences only) |
 | --- | --- | --- | --- | --- |
+| `work.copy_chars` | How many characters the whole text to copy has at most. | whole number | `4000` | not in the project file; locked in the app: security relevant |
+| `work.copy_items` | How many objections the text to copy lists one by one at most; the rest reads "and N more". | whole number | `20` | not in the project file; locked in the app: security relevant |
+| `work.copy_name_chars` | How many characters a foreign name (symbol, file, branch) has at most in the text to copy for an agent; more is cut off. | whole number | `120` | not in the project file; locked in the app: security relevant |
 | `work.enabled` | Switches on the area "Work in progress": only then the menu entry shows and branches are polled. It applies to all Git projects and takes effect after the app restarts. | on or off | off | not in the project file; locked in the app: security relevant |
 | `work.fetch_depth` | How deep the tip of a branch is fetched (shallow fetch), at most 200. | whole number | `50` | not in the project file; locked in the app: security relevant |
 | `work.fetch_max_bytes` | How many bytes the fetch of a branch tip may load at most. | whole number | `268435456` | not in the project file; locked in the app: security relevant |

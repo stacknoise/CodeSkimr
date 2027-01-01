@@ -481,6 +481,47 @@ mod review {
     }
 
     #[test]
+    fn an_objection_is_shown_copied_and_taken_away_by_checking() {
+        let fixture = Fixture::installed(None);
+        let (id, made) = started(&fixture);
+        let review = made["id"].as_u64().unwrap();
+        let listed = item(&made, METHOD);
+        let object = json!({
+            "project": id, "review": review, "objection": "missing_test",
+            "reason": "no \"test\" here", "kind": listed["kind"], "name": METHOD,
+            "parameters": listed["parameters"],
+        });
+        let refused = fixture.call_as(principal::reader(), "review.object", object.clone());
+        assert_eq!(refused.unwrap_err(), "AUTH-401");
+        fixture.call("review.object", object).unwrap();
+        let shown = fixture
+            .call("review.get", json!({ "project": id, "review": review }))
+            .unwrap();
+        let objection = &item(&shown, METHOD)["objection"];
+        assert_eq!(objection["kind"], "missing_test");
+        assert_eq!(objection["improved"], false);
+        let input = json!({ "project": id, "review": review });
+        let copy = fixture
+            .call_as(principal::reader(), "review.copy", input.clone())
+            .unwrap();
+        let text = copy["text"].as_str().unwrap();
+        assert!(
+            text.contains("reason: quote: \"no \\\"test\\\" here\""),
+            "{text}"
+        );
+        assert_eq!(copy["length"], text.chars().count());
+        assert_eq!(copy["objections"], 1);
+        state_of(&fixture, id, review, "checked");
+        let after = fixture.call("review.copy", input).unwrap();
+        assert_eq!(after["objections"], 0);
+        let unknown = json!({ "project": id, "review": review, "path": "Other.cs" });
+        assert_eq!(
+            fixture.call("review.withdraw", unknown).unwrap_err(),
+            "RVW-202"
+        );
+    }
+
+    #[test]
     fn nobody_may_read_or_change_a_review() {
         let fixture = Fixture::installed(None);
         let id = two_scans(&fixture);

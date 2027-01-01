@@ -1147,3 +1147,27 @@ pub const WORK_FOLLOW_SET_DESCRIPTION: &str = i18n::COMMAND_WORK_FOLLOW_SET_DESC
 pub const WORK_RESUME_TITLE: &str = i18n::COMMAND_WORK_RESUME_TITLE;
 /// Description key of `work.resume`.
 pub const WORK_RESUME_DESCRIPTION: &str = i18n::COMMAND_WORK_RESUME_DESCRIPTION;
+/// Id of `review.object`.
+pub const REVIEW_OBJECT: &str = "review.object";
+/// Title key of `review.object`.
+pub const REVIEW_OBJECT_TITLE: &str = i18n::COMMAND_REVIEW_OBJECT_TITLE;
+/// Description key of `review.object`.
+pub const REVIEW_OBJECT_DESCRIPTION: &str = i18n::COMMAND_REVIEW_OBJECT_DESCRIPTION;
+/// Id of `review.withdraw`.
+pub const REVIEW_WITHDRAW: &str = "review.withdraw";
+/// Title key of `review.withdraw`.
+pub const REVIEW_WITHDRAW_TITLE: &str = i18n::COMMAND_REVIEW_WITHDRAW_TITLE;
+/// Description key of `review.withdraw`.
+pub const REVIEW_WITHDRAW_DESCRIPTION: &str = i18n::COMMAND_REVIEW_WITHDRAW_DESCRIPTION;
+/// Id of `review.copy`.
+pub const REVIEW_COPY: &str = "review.copy";
+/// Title key of `review.copy`.
+pub const REVIEW_COPY_TITLE: &str = i18n::COMMAND_REVIEW_COPY_TITLE;
+/// Description key of `review.copy`.
+pub const REVIEW_COPY_DESCRIPTION: &str = i18n::COMMAND_REVIEW_COPY_DESCRIPTION;
+/// The name of `CopyAnswer` in its `Debug` output, which shows no text.
+pub const REVIEW_COPY_DEBUG: &str = "CopyAnswer";
+/// The field of the length in the `Debug` output of `CopyAnswer`.
+pub const REVIEW_COPY_DEBUG_LENGTH: &str = "length";
+/// The field of the number of objections in the `Debug` output of `CopyAnswer`.
+pub const REVIEW_COPY_DEBUG_OBJECTIONS: &str = "objections";

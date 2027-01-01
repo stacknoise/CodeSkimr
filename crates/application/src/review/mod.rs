@@ -13,6 +13,7 @@
 
 pub mod code;
 pub mod levels_cache;
+pub mod objection;
 pub mod start;
 
 use std::sync::Arc;
@@ -239,6 +240,7 @@ pub fn set_state(
             state: tick.state,
             freshness,
             seen,
+            env: None,
             author: tick.author,
             note: tick.note,
             now: tick.now,

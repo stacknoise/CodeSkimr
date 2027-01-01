@@ -1026,3 +1026,40 @@ pub const WORK_TASK_DEBUG_UNCHANGED: &str = "unchanged";
 pub const WORK_TASK_DEBUG_TOTAL: &str = "total";
 /// The most names of one list of the report of a task against the result.
 pub const WORK_TASK_REPORT_MAX: usize = 200;
+
+/// The first line of the text to copy for an agent: how many objections it holds.
+pub const WORK_COPY_HEAD: &str = "Objections from the review of this work, ";
+/// The end of the head line of the text to copy.
+pub const WORK_COPY_HEAD_END: &str = ":";
+/// The word after the number on the head line.
+pub const WORK_COPY_HEAD_COUNT: &str = " in all";
+/// Before the kind of an objection.
+pub const WORK_COPY_KIND: &str = " kind: ";
+/// Before the reason of an objection.
+pub const WORK_COPY_REASON: &str = ", reason: ";
+/// Before the quoted name of the symbol or file of an objection.
+pub const WORK_COPY_TARGET: &str = ", item: ";
+/// Before the quoted name, the quote marker.
+pub const WORK_COPY_QUOTE: &str = "quote: ";
+/// The quote mark around foreign text.
+pub const WORK_COPY_QUOTE_MARK: char = '"';
+/// The escape mark inside a quote.
+pub const WORK_COPY_ESCAPE: char = '\\';
+/// What stands for a control character in a quote.
+pub const WORK_COPY_BLANK: char = ' ';
+/// Between the number of an objection and its text.
+pub const WORK_COPY_NUMBER_END: &str = ".";
+/// Before the number of objections left out: "and 3 more".
+pub const WORK_COPY_MORE_HEAD: &str = "and ";
+/// After the number of objections left out.
+pub const WORK_COPY_MORE_TAIL: &str = " more";
+/// Before the length at the end of the text to copy.
+pub const WORK_COPY_LENGTH_HEAD: &str = "Length: ";
+/// After the length at the end of the text to copy.
+pub const WORK_COPY_LENGTH_TAIL: &str = " characters.";
+/// The line break of the text to copy.
+pub const WORK_COPY_LINE_BREAK: &str = "\n";
+/// How many line breaks the last two lines (the "and more" line and the length line) need at most.
+pub const WORK_COPY_TAIL_BREAKS: usize = 2;
+/// The most digits of the length at the end of the text to copy.
+pub const WORK_COPY_LENGTH_DIGITS: usize = 10;

@@ -798,6 +798,12 @@ pub struct Work {
     pub keep_days_after_merge: u32,
     /// Largest task file of a branch that is read, in bytes (ADR 0315).
     pub task_file_bytes: u64,
+    /// Most characters of a foreign name in the text to copy for an agent (ADR 0315).
+    pub copy_name_chars: u32,
+    /// Most objections listed in the text to copy (ADR 0315).
+    pub copy_items: u32,
+    /// Most characters of the whole text to copy (ADR 0315).
+    pub copy_chars: u32,
     /// Folders under which a folder source may lie; empty means no folder source (ADR 0315).
     pub folder_roots: Vec<String>,
 }

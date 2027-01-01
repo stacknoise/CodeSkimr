@@ -236,6 +236,12 @@ pub mod keys {
     pub const WORK_STATES_KEPT: &str = "work.states_kept";
     /// `work.task_file_bytes`
     pub const WORK_TASK_FILE_BYTES: &str = "work.task_file_bytes";
+    /// `work.copy_name_chars`
+    pub const WORK_COPY_NAME_CHARS: &str = "work.copy_name_chars";
+    /// `work.copy_items`
+    pub const WORK_COPY_ITEMS: &str = "work.copy_items";
+    /// `work.copy_chars`
+    pub const WORK_COPY_CHARS: &str = "work.copy_chars";
     /// `work.keep_days_after_merge`
     pub const WORK_KEEP_DAYS_AFTER_MERGE: &str = "work.keep_days_after_merge";
     /// `explain.flow.max_nodes`
