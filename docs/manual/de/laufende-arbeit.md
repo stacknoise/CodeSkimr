@@ -17,7 +17,7 @@ Die letzte Schaltfläche im oberen Teil der linken Leiste. Sie braucht ein Proje
 
 ## Die Liste
 
-Die Liste zeigt je Arbeit eine Zeile: Branch oder Ordner, Quelle, Phase (**Plan**, **Arbeit**, **Prüfung**, **Fertig**, **Verworfen**), letzte Änderung, Stand der Prüfung und Auffälliges. Die Reiter **Alle**, **Wartet auf mich**, **Laufend** und **Beendet** filtern die Zeilen; ein Feld sucht in den Namen, ein Auswahlfeld wählt die Quelle.
+Die Liste zeigt je Arbeit eine Zeile: Branch oder Ordner, Quelle, Phase (**Plan**, **Arbeit**, **Prüfung**, **Fertig**, **Verworfen**), letzte Änderung, Stand der Prüfung und Auffälliges. Die Reiter **Alle**, **Wartet auf mich**, **Laufend** und **Abgeschlossen** filtern die Zeilen; ein Feld sucht in den Namen, ein Auswahlfeld wählt die Quelle.
 
 - **Prüfstand** lautet „5 von 7 geprüft“ oder „noch nicht begonnen“, solange niemand hingesehen hat.
 - **Auffällig** zählt drei Dinge, einmal je neuem Stand: die Symbole der Stufe _hoch_, die Sie noch nicht geprüft haben, die Symbole, die ein neuer Schichtverstoß berührt, und die Einträge, die Sie geprüft haben und die sich danach wieder geändert haben. „Noch nicht gezählt“ steht, bis die Zählung gemacht ist. Wenn Sie einen Eintrag prüfen, ändert sich die Zahl mit der nächsten Zählung, nicht sofort.
@@ -33,12 +33,12 @@ Reiter: **Auftrag**, **Plan**, **Änderungen**, **Prüfung**, **Verlauf**.
 - **Auftrag.** Der Auftrag des Agenten. Er kommt aus der Datei `.codeskimr/task.md` im Branch (ein freier erster Absatz, dann Zeilen `module: Name` oder `symbol: Name`), oder eine Person oder ein Agent hat ihn eingetippt. Die Seite sortiert die geänderten Symbole in _innerhalb des Auftrags_, _über den Auftrag hinaus_ und _erwartet, aber nicht geändert_. Der Text wird nur als einfacher Text gezeigt und nie ausgeführt.
 - **Plan.** Der Plan, den der Agent vorgelegt hat (siehe unten).
 - **Änderungen.** Was die Arbeit gegenüber ihrem Abzweigpunkt geändert hat, die neuen Schichtverstöße oben. **Seit meinem letzten Blick** vergleicht mit dem Stand, den Sie mit **Als gesehen markieren** gesetzt haben; Sie sehen nur, was danach kam.
-- **Prüfung.** Eine Liste der geänderten Symbole und Dateien. Haken Sie einen Eintrag ab, wenn Sie ihn angesehen haben; stellen Sie ihn auf _Später_, wenn er warten soll. Die Karten oben zeigen, wie viele geprüft, beanstandet und wieder geändert sind.
+- **Prüfung.** Eine Liste der geänderten Symbole und Dateien. Haken Sie einen Eintrag ab, wenn Sie ihn angesehen haben; stellen Sie ihn auf _Später_, wenn er warten soll. Die Karten oben zeigen, wie viele abgehakt, beanstandet und wieder geändert sind.
 - **Verlauf.** Die gescannten Stände der Arbeit, der neueste zuerst und der Abzweigpunkt zuletzt, mit Commit, Zeit, Symbolen und Dateien.
 
 ## Prüfen und Beanstanden
 
-Mit dem Haken prüfen Sie einen Eintrag. Ändert sich das Symbol in einem späteren Push noch einmal, gilt der Haken nicht mehr: Der Eintrag zeigt **Wieder geändert** und ist wieder offen. Hat sich eine Funktion geändert, die ein geprüfter Eintrag aufruft, zeigt er **Umgebung geändert** (die Tiefe ist die Einstellung `work.env_depth`, standardmäßig ein Schritt).
+Mit dem Haken prüfen Sie einen Eintrag. Ändert sich das Symbol in einem späteren Push noch einmal, gilt der Haken nicht mehr: Der Eintrag zeigt **Wieder geändert** und zählt nicht mehr als erledigt. Hat sich eine Funktion geändert, die ein geprüfter Eintrag aufruft, zeigt er **Umgebung geändert** (die Tiefe ist die Einstellung `work.env_depth`, standardmäßig ein Schritt).
 
 **Beanstanden** öffnet ein kleines Formular: die Art (_falsch_, _nicht gewollt_, _Test fehlt_, _unklar_, _anderes_) und der Grund in einer Zeile. Prüfen Sie den Eintrag, nimmt das die Beanstandung zurück. **Text für einen Agenten** zeigt genau den Text, der kopiert wird; er enthält keine Namen von Personen. **Zurücknehmen** entfernt eine Beanstandung.
 
@@ -46,7 +46,7 @@ Mit dem Haken prüfen Sie einen Eintrag. Ändert sich das Symbol in einem späte
 
 Ein Agent auf diesem Rechner kann seinen Plan vorlegen, bevor er arbeitet. Er nutzt das MCP-Werkzeug `submit_plan`; mit `get_work_feedback` liest er Ihre Antwort und die offenen Beanstandungen. Diese zwei Werkzeuge bilden die Gruppe _Laufende Arbeit_ der [MCP-Einrichtung](mcp.md). Die Gruppe ist aus, bis Sie sie in der App und im Projekt einschalten, und das Projekt muss seine Branches verfolgen.
 
-Auf dem Reiter **Plan** lesen Sie den Plan als einfachen Text und wählen **Plan freigeben** oder **Änderungen anfordern**, mit einem Kommentar für den Agenten. Eine Freigabe schiebt die Arbeit von der Phase _Plan_ in die Phase _Arbeit_. Legt der Agent einen neuen Plan vor, beginnt die Entscheidung von vorn, auch nach einer Freigabe („nach Freigabe geändert“). Ein Agent kann seinen Plan nicht selbst freigeben.
+Auf dem Reiter **Plan** lesen Sie den Plan als einfachen Text und wählen **Plan freigeben** oder **Änderungen verlangen**, mit einem Kommentar für den Agenten. Eine Freigabe schiebt die Arbeit von der Phase _Plan_ in die Phase _Arbeit_. Legt der Agent einen neuen Plan vor, beginnt die Entscheidung von vorn, auch nach einer Freigabe („nach Freigabe geändert“). Ein Agent kann seinen Plan nicht selbst freigeben.
 
 ## Beispiel
 

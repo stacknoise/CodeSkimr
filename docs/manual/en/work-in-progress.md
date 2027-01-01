@@ -38,7 +38,7 @@ Tabs: **Task**, **Plan**, **Changes**, **Review**, **History**.
 
 ## Checking and objecting
 
-Tick an item to check it. If the symbol changes again in a later push, the tick does not hold: the item shows **Changed again** and is open again. If a function that a checked item calls changed, the item shows **Environment changed** (the depth is the setting `work.env_depth`, one step by default).
+Tick an item to check it. If the symbol changes again in a later push, the tick does not hold: the item shows **Changed again** and no longer counts as done. If a function that a checked item calls changed, the item shows **Environment changed** (the depth is the setting `work.env_depth`, one step by default).
 
 **Object** opens a small form: the kind (_wrong_, _not wanted_, _test missing_, _unclear_, _other_) and the reason in one line. Checking an item takes the objection back. **Text for an agent** shows exactly the text that is copied for the agent; it holds no names of people. **Take back** removes an objection.
 
@@ -46,7 +46,7 @@ Tick an item to check it. If the symbol changes again in a later push, the tick 
 
 An agent on this computer can hand in its plan before it works. It uses the MCP tool `submit_plan`; with `get_work_feedback` it reads your answer and the open objections. These two tools form the group _Work in progress_ of the [MCP setup](mcp.md). The group is off until you switch it on in the app and in the project, and the project must follow its branches.
 
-On the tab **Plan** you read the plan as plain text and choose **Approve the plan** or **Request changes**, with a comment for the agent. An approval moves the work from the phase _Plan_ to _Work_. If the agent hands in a new plan, the decision starts again, also after an approval ("changed after approval"). An agent cannot approve its own plan.
+On the tab **Plan** you read the plan as plain text and choose **Approve the plan** or **Ask for changes**, with a comment for the agent. An approval moves the work from the phase _Plan_ to _Work_. If the agent hands in a new plan, the decision starts again, also after an approval ("changed after approval"). An agent cannot approve its own plan.
 
 ## Example
 
