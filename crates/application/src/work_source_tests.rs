@@ -341,8 +341,9 @@ fn a_branch_gone_from_the_remote_ends_its_work_after_two_polls_in_a_row() -> Tes
     Ok(())
 }
 
-#[test]
-fn an_empty_listing_needs_more_polls_in_a_row_before_the_works_end() -> TestResult {
+/// A source that has seen four empty answers in a row after it listed one branch.
+fn after_four_empty_answers()
+-> Result<(FakeRemote, FakeStore, WorkConfig, WorkSource), Box<dyn std::error::Error>> {
     let remote = FakeRemote::serving(&[("agent/a", "1")]);
     let (store, config, mut source) = started(&remote)?;
     serve(&remote, &[])?;
@@ -351,6 +352,12 @@ fn an_empty_listing_needs_more_polls_in_a_row_before_the_works_end() -> TestResu
         assert_eq!(report.ended, 0, "an empty answer may be a fault");
     }
     assert_eq!(phase_of(&store, "agent/a")?, Some(WorkPhase::Work));
+    Ok((remote, store, config, source))
+}
+
+#[test]
+fn an_empty_listing_needs_more_polls_in_a_row_before_the_works_end() -> TestResult {
+    let (remote, store, config, mut source) = after_four_empty_answers()?;
     let last = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
     assert_eq!(last.ended, 1, "the fifth empty answer in a row ends it");
     assert_eq!(phase_of(&store, "agent/a")?, Some(WorkPhase::Done));
@@ -359,18 +366,21 @@ fn an_empty_listing_needs_more_polls_in_a_row_before_the_works_end() -> TestResu
 
 #[test]
 fn a_branch_that_comes_back_after_four_empty_answers_starts_counting_anew() -> TestResult {
-    let remote = FakeRemote::serving(&[("agent/a", "1")]);
-    let (store, config, mut source) = started(&remote)?;
-    serve(&remote, &[])?;
-    for _ in 0..4 {
-        poll(&mut source, (&remote, &store), &config)?;
-    }
-    serve(&remote, &[("agent/a", "1")])?;
-    poll(&mut source, (&remote, &store), &config)?;
-    serve(&remote, &[])?;
-    let again = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
-    assert_eq!(again.ended, 0, "the four misses before were forgiven");
-    assert_eq!(phase_of(&store, "agent/a")?, Some(WorkPhase::Work));
+    let (remote, store, config, mut source) = after_four_empty_answers()?;
+    one_miss_after_the_branch_came_back(&remote, (&store, &config, &mut source))
+}
+
+/// The branch is listed again, then missing once: the misses before are forgiven.
+fn one_miss_after_the_branch_came_back(
+    remote: &FakeRemote,
+    (store, config, source): (&FakeStore, &WorkConfig, &mut WorkSource),
+) -> TestResult {
+    serve(remote, &[("agent/a", "1")])?;
+    poll(source, (remote, store), config)?;
+    serve(remote, &[])?;
+    let again = poll(source, (remote, store), config)?.unwrap_or_default();
+    assert_eq!(again.ended, 0, "the misses before were forgiven");
+    assert_eq!(phase_of(store, "agent/a")?, Some(WorkPhase::Work));
     Ok(())
 }
 
@@ -380,13 +390,7 @@ fn a_branch_that_comes_back_after_one_miss_stays_a_running_work() -> TestResult 
     let (store, config, mut source) = started(&remote)?;
     serve(&remote, &[])?;
     poll(&mut source, (&remote, &store), &config)?;
-    serve(&remote, &[("agent/a", "1")])?;
-    poll(&mut source, (&remote, &store), &config)?;
-    serve(&remote, &[])?;
-    let again = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
-    assert_eq!(again.ended, 0, "the miss before was forgiven");
-    assert_eq!(phase_of(&store, "agent/a")?, Some(WorkPhase::Work));
-    Ok(())
+    one_miss_after_the_branch_came_back(&remote, (&store, &config, &mut source))
 }
 
 #[test]
