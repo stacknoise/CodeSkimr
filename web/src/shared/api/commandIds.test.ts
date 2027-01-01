@@ -19,6 +19,7 @@ const NOT_CALLED_BY_WEB: Record<string, string> = {
     "the screen of the changes asks `scans.impact`, which holds everything this one answers",
   "review.object": "the objecting on the page of a work follows with package 5c of ADR 0315",
   "review.withdraw": "the objecting on the page of a work follows with package 5c of ADR 0315",
+  "work.review": "the tab of the review on the page of a work follows with package 5c of ADR 0315",
   "review.copy": "the text to copy on the page of a work follows with package 5c of ADR 0315",
   "work.follow_get": "`work.list` answers the switch of the project too, the screen reads it there",
   // The four read commands of the editor extension are called by the shells in VS Code and Visual Studio.

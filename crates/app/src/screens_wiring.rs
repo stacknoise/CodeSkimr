@@ -53,6 +53,7 @@ use codeskimr_screens::review_scope::{ReviewChangeScope, register_scope};
 use codeskimr_screens::snapshot_base::SnapshotsResolveBase;
 use codeskimr_screens::symbol_trace::SymbolsTrace;
 use codeskimr_screens::test_reach::{TestsForSymbol, TestsUntested};
+use codeskimr_screens::work_review::{WorkReview, WorkReviewPorts, register_work_review};
 use codeskimr_server::CommandApi;
 use codeskimr_storage::SqliteStore;
 
@@ -179,13 +180,7 @@ pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<codeskimr_screens::mcp_settings::McpLogSettings>()?;
     api.expose::<codeskimr_screens::mcp_settings::McpLogSettingsSet>()?;
     api.expose::<McpLogStats>()?;
-    expose_review(api)?;
-    api.expose::<ReviewLevels>()?;
-    api.expose::<ReviewCodeDiff>()?;
-    api.expose::<ReviewChangeScope>()?;
-    api.expose::<ReviewObject>()?;
-    api.expose::<ReviewWithdraw>()?;
-    api.expose::<ReviewCopy>()
+    expose_review(api)
 }
 
 /// Registers the commands of the area "Work in progress" (ADR 0315).
@@ -245,7 +240,14 @@ fn expose_review(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ReviewGet>()?;
     api.expose::<ReviewCreate>()?;
     api.expose::<ReviewSetState>()?;
-    api.expose::<ReviewDelete>()
+    api.expose::<ReviewDelete>()?;
+    api.expose::<ReviewLevels>()?;
+    api.expose::<ReviewCodeDiff>()?;
+    api.expose::<ReviewChangeScope>()?;
+    api.expose::<ReviewObject>()?;
+    api.expose::<ReviewWithdraw>()?;
+    api.expose::<ReviewCopy>()?;
+    api.expose::<WorkReview>()
 }
 
 /// Registers the commands of the reviews, which start from the comparison.
@@ -259,6 +261,11 @@ fn register_review(
     (config, locations): (&Config, &Locations),
     person: String,
 ) -> Result<(), CodedError> {
+    let comparer = Arc::new(crate::scan_compare::comparer(
+        catalog,
+        config,
+        ProjectRoots::new(locations),
+    ));
     let ports = Arc::new(ReviewPorts {
         projects: catalog.clone(),
         index: catalog.clone(),
@@ -267,11 +274,7 @@ fn register_review(
         states: catalog.clone(),
         files: catalog.clone(),
         digest: Arc::new(Blake3Digest),
-        comparer: Arc::new(crate::scan_compare::comparer(
-            catalog,
-            config,
-            ProjectRoots::new(locations),
-        )),
+        comparer: comparer.clone(),
         roots: Arc::new(ProjectRoots::new(locations)),
         at_commit: Arc::new(codeskimr_source::CommitText),
         clock: Arc::new(SystemClock),
@@ -280,11 +283,18 @@ fn register_review(
         levels: LevelsCache::default(),
         objections: catalog.clone(),
         copy: copy_limits(&config.work),
+        works: catalog.clone(),
     });
     register_review_commands(registry, &ports)?;
     register_levels(registry, ports.clone())?;
     register_code(registry, ports.clone())?;
     register_objections(registry, &ports)?;
+    let work_review = Arc::new(WorkReviewPorts {
+        works: catalog.clone(),
+        comparer,
+        review: ports.clone(),
+    });
+    register_work_review(registry, &work_review)?;
     register_scope(registry, ports)
 }
 

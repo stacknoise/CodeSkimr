@@ -1608,6 +1608,8 @@ export const I18N_KEYS = {
   COMMAND_REVIEW_WITHDRAW_DESCRIPTION: "command-review-withdraw-description",
   COMMAND_REVIEW_COPY_TITLE: "command-review-copy-title",
   COMMAND_REVIEW_COPY_DESCRIPTION: "command-review-copy-description",
+  COMMAND_WORK_REVIEW_TITLE: "command-work-review-title",
+  COMMAND_WORK_REVIEW_DESCRIPTION: "command-work-review-description",
   COMMAND_REVIEW_SET_STATE_TITLE: "command-review-set-state-title",
   COMMAND_REVIEW_SET_STATE_DESCRIPTION: "command-review-set-state-description",
   COMMAND_REVIEW_DELETE_TITLE: "command-review-delete-title",

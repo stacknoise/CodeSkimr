@@ -1171,3 +1171,11 @@ pub const REVIEW_COPY_DEBUG: &str = "CopyAnswer";
 pub const REVIEW_COPY_DEBUG_LENGTH: &str = "length";
 /// The field of the number of objections in the `Debug` output of `CopyAnswer`.
 pub const REVIEW_COPY_DEBUG_OBJECTIONS: &str = "objections";
+/// Id of `work.review`.
+pub const WORK_REVIEW: &str = "work.review";
+/// Title key of `work.review`.
+pub const WORK_REVIEW_TITLE: &str = i18n::COMMAND_WORK_REVIEW_TITLE;
+/// Description key of `work.review`.
+pub const WORK_REVIEW_DESCRIPTION: &str = i18n::COMMAND_WORK_REVIEW_DESCRIPTION;
+/// Before the name of the work in the name of its review.
+pub const WORK_REVIEW_NAME_PREFIX: &str = "work: ";

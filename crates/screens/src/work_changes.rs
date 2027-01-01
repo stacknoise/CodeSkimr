@@ -10,7 +10,7 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{ScanEntry, WorkSignals, WorkStore};
 use codeskimr_application::registry::{Command, CommandDescriptor, Request};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{CommitHash, Permission, ProjectId, WorkId};
+use codeskimr_domain::{CommitHash, Permission, ProjectId, SnapshotId, WorkId};
 use serde::Deserialize;
 
 use crate::consts::{WORK_CHANGES, WORK_CHANGES_DESCRIPTION, WORK_CHANGES_TITLE};
@@ -41,7 +41,7 @@ pub struct WorkChangesInput {
 /// state whatever the time it was scanned, so it comes after the other states, and it is never
 /// the newest state. `None` if there is no state of `base`, no newest state, or the newest state
 /// is the base state: then there is nothing to compare.
-fn in_order(
+pub(crate) fn in_order(
     base: Option<&CommitHash>,
     fork: Option<&CommitHash>,
     scans: Vec<ScanEntry>,
@@ -116,6 +116,15 @@ pub fn newest_commit(scans: &[ScanEntry], fork: Option<&CommitHash>) -> Option<C
         .iter()
         .filter(|entry| entry.commit.as_ref() != fork)
         .find_map(|entry| entry.commit.clone())
+}
+
+/// The snapshot of the newest state of a work that is not its fork state.
+#[must_use]
+pub fn newest_state(scans: &[ScanEntry], fork: Option<&CommitHash>) -> Option<SnapshotId> {
+    scans
+        .iter()
+        .find(|entry| entry.commit.as_ref() != fork)
+        .map(|entry| entry.snapshot)
 }
 
 /// The comparison of the state of `base` (a commit of a state of the work) with the newest state

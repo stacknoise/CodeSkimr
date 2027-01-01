@@ -9,7 +9,7 @@ use codeskimr_application::compare::{CompareInput, ListWindow, ScanDiffs};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     AnnotationStore, Clock, CodeIndex, ContentDigest, FileHashes, NewReview, ProjectRepository,
-    ReviewObjections, ReviewStore, SourceAtCommit, SourceRoots, SymbolStates,
+    ReviewObjections, ReviewStore, SourceAtCommit, SourceRoots, SymbolStates, WorkStore,
 };
 use codeskimr_application::registry::Registry;
 use codeskimr_application::review::levels_cache::LevelsCache;
@@ -25,6 +25,7 @@ use codeskimr_domain::{
 use serde::{Deserialize, Serialize};
 
 use crate::project_command::project_command;
+use crate::work_changes::newest_state;
 
 use crate::consts::{
     REVIEW_CREATE, REVIEW_CREATE_DESCRIPTION, REVIEW_CREATE_TITLE, REVIEW_DELETE,
@@ -68,6 +69,8 @@ pub struct ReviewPorts {
     pub objections: Arc<dyn ReviewObjections>,
     /// The limits of the text to copy for an agent (`work.copy_*`).
     pub copy: CopyLimits,
+    /// The works, for a review that follows one (ADR 0315).
+    pub works: Arc<dyn WorkStore>,
 }
 
 impl ReviewPorts {
@@ -99,6 +102,30 @@ impl ReviewPorts {
         (self.reads(), self.store.as_ref(), self.objections.as_ref())
     }
 
+    /// The snapshot the items of a review are compared with: the newest state of the work for a
+    /// review that follows a work (ADR 0315), the newest snapshot of the project otherwise.
+    pub(crate) fn snapshot_for(
+        &self,
+        project: ProjectId,
+        review: ReviewId,
+    ) -> Result<SnapshotId, CodedError> {
+        let found = self
+            .store
+            .reviews(project)?
+            .into_iter()
+            .find(|one| one.id == review)
+            .ok_or_else(|| CodedError::new(ErrorCode::ReviewNotFound))?;
+        match found.work {
+            Some(work) if work.follows => {
+                let kept = self.works.work(project, work.work)?;
+                let scans = self.works.work_scans(project, work.work)?;
+                newest_state(&scans, kept.fork_commit.as_ref())
+                    .ok_or_else(|| CodedError::new(ErrorCode::SnapshotNotFound))
+            }
+            _ => self.newest(project),
+        }
+    }
+
     /// The objections of a review with whether each item changed since.
     pub(crate) fn objection_views(
         &self,
@@ -109,7 +136,7 @@ impl ReviewPorts {
             self.reads(),
             self.objections.as_ref(),
             (project, review),
-            self.newest(project)?,
+            self.snapshot_for(project, review)?,
         )
     }
 
@@ -118,7 +145,7 @@ impl ReviewPorts {
         project: ProjectId,
         id: ReviewId,
     ) -> Result<ReviewView, CodedError> {
-        let snapshot = self.newest(project)?;
+        let snapshot = self.snapshot_for(project, id)?;
         view(self.reads(), self.store.as_ref(), (project, id), snapshot)
     }
 }
@@ -253,6 +280,17 @@ pub struct ReviewOut {
     pub created: i64,
     /// When it was changed last.
     pub updated: i64,
+    /// The work it belongs to and whether it follows it (ADR 0315).
+    pub work: Option<WorkLinkOut>,
+}
+
+/// The work a review belongs to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct WorkLinkOut {
+    /// Id of the work.
+    pub id: u64,
+    /// Whether the review always compares with the newest state of the work.
+    pub follows: bool,
 }
 
 /// A review with how far it is and, for `review.get`, its items.
@@ -293,6 +331,10 @@ fn review_out(review: &Review) -> ReviewOut {
         targets: review.scope.targets.iter().map(|id| id.get()).collect(),
         created: review.created.0,
         updated: review.updated.0,
+        work: review.work.map(|work| WorkLinkOut {
+            id: work.work.get(),
+            follows: work.follows,
+        }),
     }
 }
 
@@ -418,7 +460,7 @@ fn tick(
         .map_err(invalid)?;
     let item = set_state_clearing(
         ports.object_ports(),
-        ports.newest(project)?,
+        ports.snapshot_for(project, ReviewId::new(input.review))?,
         Tick {
             project,
             review: ReviewId::new(input.review),
@@ -470,19 +512,29 @@ fn got(
     project: ProjectId,
     input: &ReviewInput,
 ) -> Result<ReviewAnswer, CodedError> {
-    let id = ReviewId::new(input.review);
-    let viewed = ports.viewed(project, id)?;
-    let mut answer = answer_of(&viewed, true);
-    let objections = ports.objection_views(project, id)?;
-    for (out, item) in answer.items.iter_mut().zip(&viewed.detail.items) {
-        let found = objections.iter().find(|view| view.target == item.target);
-        out.objection = found.map(|view| ObjectionOut {
-            kind: view.objection.kind.label(),
-            reason: view.objection.reason.as_str().to_owned(),
-            improved: view.improved,
-        });
+    ports.answered(project, ReviewId::new(input.review))
+}
+
+impl ReviewPorts {
+    /// A review with its items and the objections to them.
+    pub(crate) fn answered(
+        &self,
+        project: ProjectId,
+        id: ReviewId,
+    ) -> Result<ReviewAnswer, CodedError> {
+        let viewed = self.viewed(project, id)?;
+        let mut answer = answer_of(&viewed, true);
+        let objections = self.objection_views(project, id)?;
+        for (out, item) in answer.items.iter_mut().zip(&viewed.detail.items) {
+            let found = objections.iter().find(|view| view.target == item.target);
+            out.objection = found.map(|view| ObjectionOut {
+                kind: view.objection.kind.label(),
+                reason: view.objection.reason.as_str().to_owned(),
+                improved: view.improved,
+            });
+        }
+        Ok(answer)
     }
-    Ok(answer)
 }
 
 project_command!(
