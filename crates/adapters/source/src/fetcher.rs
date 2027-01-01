@@ -250,9 +250,10 @@ fn fetch_placed_folder(
     let ProjectSource::Folder(own) = source else {
         return Err(CodedError::new(ErrorCode::SubProjectSourceUnsupported));
     };
-    folder_sub_project(Path::new(own.as_str()), &placed.path)
+    let found = folder_sub_project(Path::new(own.as_str()), &placed.path)
+        .and_then(|real| FolderPath::new(real.to_string_lossy().into_owned()).ok())
         .ok_or_else(|| CodedError::new(ErrorCode::SubPathInvalid))?;
-    Ok(open_folder(own)?)
+    Ok(open_folder(&found)?)
 }
 
 /// The login that lends the credential `id` of `store`, or `None` without an id.

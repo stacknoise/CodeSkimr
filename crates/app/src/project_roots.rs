@@ -190,10 +190,11 @@ impl ProjectRoots {
         let clone = self.path_of(&project.source)?;
         if let (Some(groups), ProjectSource::Folder(_)) = (&self.groups, &project.source) {
             let placement = groups.placement(project.id).ok()?;
-            if let Some(placement) = placement {
-                folder_sub_project(&clone, &placement.path)?;
-            }
-            return FolderPath::new(path_text(&clone)).ok();
+            let checked = match placement {
+                Some(placement) => folder_sub_project(&clone, &placement.path)?,
+                None => clone,
+            };
+            return FolderPath::new(path_text(&checked)).ok();
         }
         let placement = match (&self.groups, &project.source) {
             (Some(groups), ProjectSource::Git { .. }) => groups.placement(project.id).ok()?,
