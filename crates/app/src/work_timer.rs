@@ -94,7 +94,7 @@ struct Slot {
     /// The ended works whose refs were removed from the clone.
     forgotten: HashSet<WorkId>,
     /// How often the scan of the fork commit of a work failed; at `WORK_SCAN_ATTEMPTS` it is not
-    /// tried again.
+    /// tried again. Kept in memory only: a restart gives a work new tries.
     fork_tries: HashMap<WorkId, u32>,
 }
 

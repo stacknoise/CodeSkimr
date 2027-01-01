@@ -328,9 +328,8 @@ fn the_refs_of_an_ended_work_are_removed_once() -> TestResult {
     Ok(())
 }
 
-#[test]
-fn a_work_gets_its_fork_point_once_and_keeps_it() -> TestResult {
-    let fixture = fixture(true)?;
+/// A followed work with a tip, in the first project of the fixture.
+fn followed_tip(fixture: &Fixture) -> Result<(ProjectId, FetchedTip), Box<dyn std::error::Error>> {
     let project = fixture.world.projects[0].0;
     let name = WorkName::new("claude/example")?;
     let work = fixture
@@ -341,6 +340,13 @@ fn a_work_gets_its_fork_point_once_and_keeps_it() -> TestResult {
         name,
         commit: "abc".to_owned(),
     };
+    Ok((project, tip))
+}
+
+#[test]
+fn a_work_gets_its_fork_point_once_and_keeps_it() -> TestResult {
+    let fixture = fixture(true)?;
+    let (project, tip) = followed_tip(&fixture)?;
     let pattern = BranchPattern::new("claude/*")?;
     let gate = PollGate::new(2);
     let round = round_of(&fixture, &pattern, &gate);
@@ -350,7 +356,7 @@ fn a_work_gets_its_fork_point_once_and_keeps_it() -> TestResult {
         (project, &remote),
         &CancelToken::new(),
     );
-    let found = fixture.store.work(project, work.id)?.fork_commit;
+    let found = fixture.store.work(project, tip.work)?.fork_commit;
     assert_eq!(
         found.map(|hash| hash.as_str().to_owned()),
         Some(FORK_COMMIT.to_owned())
@@ -367,20 +373,11 @@ fn a_work_gets_its_fork_point_once_and_keeps_it() -> TestResult {
 #[test]
 fn a_fork_commit_that_cannot_be_scanned_is_given_up_after_a_few_tries() -> TestResult {
     let fixture = fixture(true)?;
-    let project = fixture.world.projects[0].0;
-    let name = WorkName::new("claude/example")?;
-    let work = fixture
-        .store
-        .follow_work(project, WorkKind::Branch, &name, Timestamp(1))?;
+    let (project, tip) = followed_tip(&fixture)?;
     let fork = CommitHash::new(FORK_COMMIT)?;
     fixture
         .store
-        .set_fork_commit(project, work.id, &fork, Timestamp(2))?;
-    let tip = FetchedTip {
-        work: work.id,
-        name,
-        commit: "abc".to_owned(),
-    };
+        .set_fork_commit(project, tip.work, &fork, Timestamp(2))?;
     let (pattern, gate) = (BranchPattern::new("claude/*")?, PollGate::new(2));
     let round = round_of(&fixture, &pattern, &gate);
     let mut slot = idle_slot(&fixture);
@@ -389,7 +386,7 @@ fn a_fork_commit_that_cannot_be_scanned_is_given_up_after_a_few_tries() -> TestR
         round.read_fork_states(&mut slot, std::slice::from_ref(&tip), (project, &cancel));
     }
     assert_eq!(
-        slot.fork_tries.get(&work.id),
+        slot.fork_tries.get(&tip.work),
         Some(&crate::consts::WORK_SCAN_ATTEMPTS),
         "the scans stop at the limit"
     );
