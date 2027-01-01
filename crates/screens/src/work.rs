@@ -6,9 +6,11 @@ use std::sync::Arc;
 
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{Clock, WorkSignals, WorkStore};
+use codeskimr_application::ports::{Clock, ReviewStore, WorkSignals, WorkStore};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
-use codeskimr_domain::{Permission, ProjectId, Timestamp, Work, WorkId, WorkPhase};
+use codeskimr_domain::{
+    ItemState, Permission, ProjectId, Review, ReviewId, Timestamp, Work, WorkId, WorkPhase,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
@@ -26,6 +28,8 @@ pub struct WorkPorts {
     pub signals: Arc<dyn WorkSignals>,
     /// The clock that dates a change of phase.
     pub clock: Arc<dyn Clock>,
+    /// The reviews of the projects, for the state of the review in the list.
+    pub reviews: Arc<dyn ReviewStore>,
     /// Whether the area is switched on (`work.enabled`); it takes a restart to change.
     pub enabled: bool,
 }
@@ -55,6 +59,17 @@ pub struct WorkRow {
     pub updated: i64,
     /// When it ended, if it did.
     pub ended: Option<i64>,
+    /// How far the review of the work is; `None` while there is none.
+    pub review: Option<ReviewState>,
+}
+
+/// How far the review of a work is, counted from what is stored (no comparison is made).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct ReviewState {
+    /// The items of the review.
+    pub total: usize,
+    /// The items the person checked.
+    pub checked: usize,
 }
 
 /// The works of a project.
@@ -96,7 +111,7 @@ pub struct WorkResumed {
     pub requested: bool,
 }
 
-fn row_of(work: &Work) -> WorkRow {
+fn row_of(work: &Work, review: Option<ReviewState>) -> WorkRow {
     let seconds = |time: Timestamp| time.0;
     WorkRow {
         id: work.id.get(),
@@ -106,6 +121,43 @@ fn row_of(work: &Work) -> WorkRow {
         created: seconds(work.created),
         updated: seconds(work.updated),
         ended: work.ended.map(seconds),
+        review,
+    }
+}
+
+/// The review that follows `work` among `reviews`, if there is one.
+fn followed_review(reviews: &[Review], work: WorkId) -> Option<ReviewId> {
+    reviews
+        .iter()
+        .find(|review| {
+            review
+                .work
+                .as_ref()
+                .is_some_and(|found| found.follows && found.work == work)
+        })
+        .map(|review| review.id)
+}
+
+impl WorkPorts {
+    /// How far the review of each of `works` is. A review that cannot be read counts as none: the
+    /// list must not fail for a detail.
+    fn review_states(&self, project: ProjectId, works: &[Work]) -> Vec<Option<ReviewState>> {
+        let reviews = self.reviews.reviews(project).unwrap_or_default();
+        works
+            .iter()
+            .map(|work| {
+                let id = followed_review(&reviews, work.id)?;
+                let detail = self.reviews.review(project, id).ok()?;
+                Some(ReviewState {
+                    total: detail.items.len(),
+                    checked: detail
+                        .items
+                        .iter()
+                        .filter(|item| item.state == ItemState::Checked)
+                        .count(),
+                })
+            })
+            .collect()
     }
 }
 
@@ -138,7 +190,11 @@ impl Command for WorkList {
             enabled: self.ports.enabled,
             follow: self.ports.signals.is_followed(project).unwrap_or(false),
             stopped: self.ports.enabled && self.ports.signals.is_stopped(project)?,
-            works: works.iter().map(row_of).collect(),
+            works: works
+                .iter()
+                .zip(self.ports.review_states(project, &works))
+                .map(|(work, review)| row_of(work, review))
+                .collect(),
         })
     }
 }

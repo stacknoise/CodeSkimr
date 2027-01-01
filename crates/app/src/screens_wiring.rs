@@ -202,6 +202,7 @@ fn register_work(
         store: store.clone(),
         signals: store.clone(),
         clock: Arc::new(crate::clock::SystemClock),
+        reviews: store.clone(),
         enabled: config.work.enabled,
     });
     codeskimr_screens::work::register_work(registry, &ports)?;
