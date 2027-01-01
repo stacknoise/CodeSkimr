@@ -9,36 +9,62 @@ use codeskimr_application::ports::ProjectRepository;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::ProjectId;
 
-use crate::consts::PROJECT_FILES_DIR;
+use crate::consts::{LOG_PROJECT_FILES_NOT_SWEPT, PROJECT_FILES_DIR};
 use crate::locations::Locations;
 
 /// Deletes the folders below the project files folder whose name is a project id that does not
 /// exist. Only real folders go, a link is left alone; a folder whose name is no id stays, and so
 /// does every folder when the store fails to answer (only `PRJ-201` counts as "no such project").
+/// If no folder belongs to a project at all, the store may be empty or wrong: nothing is deleted
+/// then, and the log tells how many folders stay. The sweep runs at the start, never beside the
+/// creation of a project.
 pub(crate) fn sweep_orphan_project_files(projects: &dyn ProjectRepository, locations: &Locations) {
     let Ok(entries) = fs::read_dir(locations.data_dir.join(PROJECT_FILES_DIR)) else {
         return;
     };
+    let (mut alive, mut orphans) = (false, Vec::new());
     for entry in entries.flatten() {
-        if is_orphan(projects, &entry) {
-            let _ = fs::remove_dir_all(entry.path());
+        match state_of(projects, &entry) {
+            State::Orphan => orphans.push(entry.path()),
+            State::Alive => alive = true,
+            State::Other => {}
         }
+    }
+    if !alive && !orphans.is_empty() {
+        tracing::warn!(event = LOG_PROJECT_FILES_NOT_SWEPT, folders = orphans.len());
+        return;
+    }
+    for path in orphans {
+        let _ = fs::remove_dir_all(path);
     }
 }
 
-/// Whether the entry is a real folder that is named for a project that is gone.
-fn is_orphan(projects: &dyn ProjectRepository, entry: &fs::DirEntry) -> bool {
-    let id = entry
-        .file_name()
+/// What an entry of the project files folder is.
+enum State {
+    /// A real folder named for a project that exists.
+    Alive,
+    /// A real folder named for a project that is gone.
+    Orphan,
+    /// Anything else: a file, a link, a folder with another name, or a store that failed.
+    Other,
+}
+
+/// Tells what the entry is; the name must be exactly the text of an id.
+fn state_of(projects: &dyn ProjectRepository, entry: &fs::DirEntry) -> State {
+    let name = entry.file_name();
+    let id = name
         .to_str()
-        .and_then(|name| name.parse::<u64>().ok());
+        .and_then(|text| text.parse::<u64>().ok())
+        .filter(|id| name.to_str() == Some(id.to_string().as_str()));
     let is_folder = entry.file_type().is_ok_and(|kind| kind.is_dir());
     let (true, Some(id)) = (is_folder, id) else {
-        return false;
+        return State::Other;
     };
-    projects
-        .project_for_removal(ProjectId::new(id))
-        .is_err_and(|error| error.code() == ErrorCode::ProjectNotFound)
+    match projects.project_for_removal(ProjectId::new(id)) {
+        Ok(_) => State::Alive,
+        Err(error) if error.code() == ErrorCode::ProjectNotFound => State::Orphan,
+        Err(_) => State::Other,
+    }
 }
 
 #[cfg(test)]
@@ -86,5 +112,48 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let (store, _) = store_with_project(root.path());
         sweep_orphan_project_files(store.as_ref(), &locations(root.path()));
+    }
+
+    #[test]
+    fn nothing_is_deleted_when_no_folder_belongs_to_a_project() {
+        let root = tempfile::tempdir().unwrap();
+        let places = locations(root.path());
+        let (store, alive) = store_with_project(root.path());
+        let files = places.data_dir.join(PROJECT_FILES_DIR);
+        let gone = files.join((alive + 1000).to_string());
+        fs::create_dir_all(&gone).unwrap();
+        sweep_orphan_project_files(store.as_ref(), &places);
+        assert!(gone.is_dir());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_in_place_of_a_folder_is_left_alone_and_leads_nowhere() {
+        let root = tempfile::tempdir().unwrap();
+        let places = locations(root.path());
+        let (store, alive) = store_with_project(root.path());
+        let files = places.data_dir.join(PROJECT_FILES_DIR);
+        fs::create_dir_all(files.join(alive.to_string())).unwrap();
+        let outside = root.path().join("outside");
+        fs::create_dir_all(&outside).unwrap();
+        fs::write(outside.join("keep"), "x").unwrap();
+        let link = files.join((alive + 1000).to_string());
+        std::os::unix::fs::symlink(&outside, &link).unwrap();
+        sweep_orphan_project_files(store.as_ref(), &places);
+        assert!(outside.join("keep").is_file());
+        assert!(link.symlink_metadata().is_ok());
+    }
+
+    #[test]
+    fn a_name_that_is_not_exactly_an_id_stays() {
+        let root = tempfile::tempdir().unwrap();
+        let places = locations(root.path());
+        let (store, alive) = store_with_project(root.path());
+        let files = places.data_dir.join(PROJECT_FILES_DIR);
+        fs::create_dir_all(files.join(alive.to_string())).unwrap();
+        let odd = files.join("007");
+        fs::create_dir_all(&odd).unwrap();
+        sweep_orphan_project_files(store.as_ref(), &places);
+        assert!(odd.is_dir());
     }
 }
