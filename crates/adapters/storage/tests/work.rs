@@ -14,6 +14,7 @@ use common::{PROJECT, TempDb, code_of, data, header, project};
 use rusqlite::Connection;
 
 const NOW: Timestamp = Timestamp(1_000);
+const FORK: &str = "1111111111111111111111111111111111111111";
 
 fn store_with(db: &TempDb, ids: &[u64]) -> ProjectDb {
     let store = ProjectDb::open(&db.0, std::num::NonZeroU32::new(9).unwrap()).unwrap();
@@ -323,4 +324,40 @@ fn the_scans_of_a_work_are_not_part_of_the_history_of_the_project() {
     assert_eq!(store.work_scans(PROJECT, other).unwrap().len(), 1);
     let unknown = store.work_scans(PROJECT, WorkId::new(99)).unwrap_err();
     assert_eq!(code_of(&unknown), "WRK-201");
+}
+
+#[test]
+fn two_works_that_fork_from_one_commit_share_the_state_of_it() {
+    let db = TempDb::new();
+    let store = store_with(&db, &[10, 20]);
+    let first = follow(&store, "claude/example-eight");
+    let second = follow(&store, "claude/example-nine");
+    let fork = CommitHash::new(FORK).unwrap();
+    for work in [first, second] {
+        store.set_fork_commit(PROJECT, work, &fork, NOW).unwrap();
+    }
+    Connection::open(&db.0)
+        .unwrap()
+        .execute(
+            "UPDATE snapshots SET commit_hash = ?1 WHERE id = 10",
+            [FORK],
+        )
+        .unwrap();
+    store
+        .mark_work_state(PROJECT, SnapshotId::new(10), first)
+        .unwrap();
+    let of = |work| -> Vec<u64> {
+        store
+            .work_scans(PROJECT, work)
+            .unwrap()
+            .iter()
+            .map(|row| row.snapshot.get())
+            .collect()
+    };
+    assert_eq!(of(first), vec![10]);
+    assert_eq!(
+        of(second),
+        vec![10],
+        "the second work reads the state of its fork commit"
+    );
 }
