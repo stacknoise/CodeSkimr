@@ -358,6 +358,23 @@ fn an_empty_listing_needs_more_polls_in_a_row_before_the_works_end() -> TestResu
 }
 
 #[test]
+fn a_branch_that_comes_back_after_four_empty_answers_starts_counting_anew() -> TestResult {
+    let remote = FakeRemote::serving(&[("agent/a", "1")]);
+    let (store, config, mut source) = started(&remote)?;
+    serve(&remote, &[])?;
+    for _ in 0..4 {
+        poll(&mut source, (&remote, &store), &config)?;
+    }
+    serve(&remote, &[("agent/a", "1")])?;
+    poll(&mut source, (&remote, &store), &config)?;
+    serve(&remote, &[])?;
+    let again = poll(&mut source, (&remote, &store), &config)?.unwrap_or_default();
+    assert_eq!(again.ended, 0, "the four misses before were forgiven");
+    assert_eq!(phase_of(&store, "agent/a")?, Some(WorkPhase::Work));
+    Ok(())
+}
+
+#[test]
 fn a_branch_that_comes_back_after_one_miss_stays_a_running_work() -> TestResult {
     let remote = FakeRemote::serving(&[("agent/a", "1")]);
     let (store, config, mut source) = started(&remote)?;
