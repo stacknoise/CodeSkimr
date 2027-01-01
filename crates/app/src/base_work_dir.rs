@@ -258,7 +258,13 @@ pub(crate) mod tests {
 
     pub(crate) fn world() -> (tempfile::TempDir, Locations) {
         let root = tempfile::tempdir().unwrap();
-        let locations = crate::mcp_http_tests::locations(&root.path().join("data"));
+        let locations = Locations {
+            data_dir: root.path().join("data"),
+            languages_dir: std::path::PathBuf::new(),
+            user_config: None,
+            bases: Vec::new(),
+            program_dir: None,
+        };
         (root, locations)
     }
 
