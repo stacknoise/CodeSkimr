@@ -3,7 +3,8 @@
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    FileHashes, ItemChange, NewReview, ReviewDetail, ReviewObjections, ReviewStore, ScopeChange,
+    FileHashes, ItemChange, NewReview, ReviewCounts, ReviewDetail, ReviewObjections, ReviewStore,
+    ScopeChange,
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
@@ -245,6 +246,42 @@ fn list_reviews(conn: &Connection, project: ProjectId) -> StorageResult<Vec<Revi
     rows.into_iter().map(review_of).collect()
 }
 
+/// A count column as a number.
+fn count_from(value: i64) -> StorageResult<usize> {
+    usize::try_from(id_from(value)?).map_err(|_| StorageError::OutOfRange)
+}
+
+/// One row of the count of the items of a review, as the columns hold it.
+struct CountRow {
+    review: i64,
+    total: i64,
+    checked: i64,
+}
+
+/// The counts of the items of every review of the project, read without the items.
+fn count_items(conn: &Connection, project: ProjectId) -> StorageResult<Vec<ReviewCounts>> {
+    let mut statement = conn.prepare_cached(sql::REVIEW_COUNTS)?;
+    let rows = statement
+        .query_map(params![column_int(project.get())?], |row| {
+            let cols = Cols::new(row);
+            Ok(CountRow {
+                review: cols.take()?,
+                total: cols.take()?,
+                checked: cols.take()?,
+            })
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    rows.into_iter()
+        .map(|row| {
+            Ok(ReviewCounts {
+                review: ReviewId::new(id_from(row.review)?),
+                total: count_from(row.total)?,
+                checked: count_from(row.checked)?,
+            })
+        })
+        .collect()
+}
+
 fn detail_of(conn: &Connection, project: ProjectId, id: ReviewId) -> StorageResult<ReviewDetail> {
     Ok(ReviewDetail {
         review: find_review(conn, project, id)?,
@@ -394,6 +431,14 @@ impl ReviewStore for ProjectDb {
         self.read(|conn| {
             load_project(conn, project)?;
             detail_of(conn, project, id)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn review_counts(&self, project: ProjectId) -> Result<Vec<ReviewCounts>, CodedError> {
+        self.read(|conn| {
+            load_project(conn, project)?;
+            count_items(conn, project)
         })
         .map_err(CodedError::from)
     }

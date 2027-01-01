@@ -5,8 +5,8 @@
 mod common;
 
 use codeskimr_application::ports::{
-    ItemChange, NewReview, RetentionStore, ReviewObjections, ReviewStore, ScopeChange,
-    SnapshotStore, WorkStore,
+    ItemChange, NewReview, RetentionStore, ReviewCounts, ReviewObjections, ReviewStore,
+    ScopeChange, SnapshotStore, WorkStore,
 };
 use codeskimr_domain::{
     AnnotationTarget, Author, ContentHash, Freshness, ItemState, ItemTarget, Loc, Objection,
@@ -106,6 +106,30 @@ fn a_review_keeps_its_scope_and_starts_with_open_items_in_order() {
             .all(|item| item.state == ItemState::Open && item.seen.is_none())
     );
     assert_eq!(store.reviews(project()).unwrap().len(), 1);
+}
+
+#[test]
+fn the_items_of_every_review_are_counted_without_reading_them() {
+    let store = fresh();
+    let one = method("Shop.Price.Round", &["decimal"]);
+    let two = file("ci/build.yml");
+    let first = store
+        .create_review(&new_review("First", vec![one.clone(), two.clone()]))
+        .unwrap();
+    let second = store.create_review(&new_review("Second", vec![])).unwrap();
+    store
+        .change_item(project(), first.review.id, &tick(one, None))
+        .unwrap();
+    let counts = store.review_counts(project()).unwrap();
+    let count = |review, total, checked| ReviewCounts {
+        review,
+        total,
+        checked,
+    };
+    assert_eq!(
+        counts,
+        vec![count(second.review.id, 0, 0), count(first.review.id, 2, 1)]
+    );
 }
 
 #[test]

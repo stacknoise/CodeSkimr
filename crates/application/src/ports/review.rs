@@ -70,6 +70,17 @@ pub struct ReviewDetail {
     pub items: Vec<ReviewItem>,
 }
 
+/// How many items a review has and how many of them are checked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ReviewCounts {
+    /// The review.
+    pub review: ReviewId,
+    /// All its items.
+    pub total: usize,
+    /// The items that are checked.
+    pub checked: usize,
+}
+
 /// Reads and writes the reviews of one project. A review belongs to the project, not to a
 /// snapshot, so scans and the retention of snapshots do not touch it.
 pub trait ReviewStore: Send + Sync {
@@ -91,6 +102,29 @@ pub trait ReviewStore: Send + Sync {
     /// # Errors
     /// `PRJ-201` if the project does not exist, `RVW-201` if it has no such review.
     fn review(&self, project: ProjectId, id: ReviewId) -> Result<ReviewDetail, CodedError>;
+
+    /// The number of items and of checked items of every review of a project, newest review
+    /// first. The default loads every review; a store that can count does so without reading the
+    /// items.
+    ///
+    /// # Errors
+    /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
+    fn review_counts(&self, project: ProjectId) -> Result<Vec<ReviewCounts>, CodedError> {
+        self.reviews(project)?
+            .iter()
+            .map(|review| {
+                let items = self.review(project, review.id)?.items;
+                Ok(ReviewCounts {
+                    review: review.id,
+                    total: items.len(),
+                    checked: items
+                        .iter()
+                        .filter(|item| item.state == ItemState::Checked)
+                        .count(),
+                })
+            })
+            .collect()
+    }
 
     /// Sets what the person did with an item and marks the review as changed. Checking an item also
     /// takes the objection to it away (ADR 0315), in the same transaction.
