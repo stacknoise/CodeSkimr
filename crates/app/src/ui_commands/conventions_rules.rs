@@ -33,7 +33,6 @@ use super::layers::update_project_file;
 use crate::check::check_folder_with;
 use crate::config_files;
 use crate::project_file::{read_project_file, require_version, version_of};
-use crate::project_roots::ProjectRoots;
 
 fn spec(id: &str) -> Result<&'static Spec, CodedError> {
     SPECS
@@ -427,7 +426,9 @@ impl ConventionsPreview {
         }
         let (files, _) = folder_of(&self.ports, input.project)?;
         let project = self.ports.projects.project(ProjectId::new(input.project))?;
-        let code = ProjectRoots::new(&self.ports.locations)
+        let code = self
+            .ports
+            .roots
             .of_or(&project, ErrorCode::ProjectSourceInvalid)?;
         let context = (&self.ports.global, &self.ports.locations);
         let dir = std::path::Path::new(files.as_str());
