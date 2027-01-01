@@ -10,7 +10,7 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{ProjectGroups, ProjectRemoval, SourceRoot, SourceRoots};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{FolderPath, Project, ProjectSource};
-use codeskimr_source::{GitCache, sub_folder};
+use codeskimr_source::{GitCache, folder_sub_project, sub_folder};
 
 use crate::consts::{
     DEBUG_CLONES, DEBUG_FILES, DEBUG_GROUPS, DEBUG_NAME, PROJECT_FILES_DIR, PROJECT_PATH_SEPARATOR,
@@ -188,6 +188,13 @@ impl ProjectRoots {
     /// followed (ADR 0256, B2); a sub path that does not hold gives `None`.
     pub(crate) fn of_project(&self, project: &Project) -> Option<FolderPath> {
         let clone = self.path_of(&project.source)?;
+        if let (Some(groups), ProjectSource::Folder(_)) = (&self.groups, &project.source) {
+            let placement = groups.placement(project.id).ok()?;
+            if let Some(placement) = placement {
+                folder_sub_project(&clone, &placement.path)?;
+            }
+            return FolderPath::new(path_text(&clone)).ok();
+        }
         let placement = match (&self.groups, &project.source) {
             (Some(groups), ProjectSource::Git { .. }) => groups.placement(project.id).ok()?,
             _ => None,
@@ -391,6 +398,42 @@ pub(crate) mod tests {
         let (store, subs) = group();
         let roots = ProjectRoots::new(&places).with_groups(store);
         assert!(roots.of_project(&subs[0]).is_none());
+    }
+
+    /// A store with a main project of a folder and its sub project `src/api` in it.
+    fn folder_group(main: &Path) -> (Arc<codeskimr_storage::SqliteStore>, Project) {
+        use codeskimr_application::ports::{ProjectGroups, SubProjectRequest};
+        let store = Arc::new(
+            codeskimr_storage::SqliteStore::open_in_memory(std::num::NonZeroU32::new(3).unwrap())
+                .unwrap(),
+        );
+        let folder = |dir: &Path| {
+            ProjectSource::Folder(FolderPath::new(dir.to_string_lossy().into_owned()).unwrap())
+        };
+        let request = SubProjectRequest {
+            name: name("api"),
+            path: codeskimr_domain::RelativePath::new("src/api").unwrap(),
+            source: folder(&main.join("src").join("api")),
+        };
+        let group = store
+            .add_group(name("shop"), folder(main), &[request])
+            .unwrap();
+        (store, group.subs[0].clone())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_sub_project_of_a_folder_is_checked_again_at_every_read() {
+        let (root, places, _) = clone_setup();
+        let main = root.path().join("main");
+        std::fs::create_dir_all(main.join("src/api")).unwrap();
+        let (store, sub) = folder_group(&main);
+        let roots = ProjectRoots::new(&places).with_groups(store);
+        assert!(roots.of_project(&sub).is_some());
+        std::fs::remove_dir(main.join("src/api")).unwrap();
+        std::fs::create_dir_all(root.path().join("elsewhere")).unwrap();
+        std::os::unix::fs::symlink(root.path().join("elsewhere"), main.join("src/api")).unwrap();
+        assert!(roots.of_project(&sub).is_none());
     }
 
     #[test]
