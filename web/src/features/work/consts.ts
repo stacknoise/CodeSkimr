@@ -73,6 +73,9 @@ export const NO_REVIEW_RANK = -1;
 
 /** The entry of the source filter that lets every source through. */
 export const SOURCE_ALL = "all";
+
+/** The id of the title of the dialog that asks before a work is dropped. */
+export const DROP_DIALOG_TITLE_ID = "work-drop-title";
 export type Filter = (typeof FILTER)[keyof typeof FILTER];
 
 /** The text and the tone of a phase. */

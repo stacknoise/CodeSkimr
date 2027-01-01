@@ -118,6 +118,21 @@ pub fn newest_commit(scans: &[ScanEntry], fork: Option<&CommitHash>) -> Option<C
         .find_map(|entry| entry.commit.clone())
 }
 
+/// The commit `shown` if it is a state of the work that is not its fork state.
+#[must_use]
+pub fn shown_state(
+    scans: &[ScanEntry],
+    fork: Option<&CommitHash>,
+    shown: &str,
+) -> Option<CommitHash> {
+    let shown = CommitHash::new(shown).ok()?;
+    scans
+        .iter()
+        .filter_map(|entry| entry.commit.as_ref())
+        .find(|commit| **commit == shown && Some(*commit) != fork)
+        .cloned()
+}
+
 /// The snapshot of the newest state of a work that is not its fork state.
 #[must_use]
 pub fn newest_state(scans: &[ScanEntry], fork: Option<&CommitHash>) -> Option<SnapshotId> {
@@ -221,6 +236,25 @@ mod tests {
         let no_fork_state = vec![state(10, "bbb222")];
         assert!(in_order(Some(&fork), Some(&fork), no_fork_state.clone()).is_none());
         assert!(in_order(None, Some(&fork), no_fork_state).is_none());
+    }
+
+    #[test]
+    fn the_page_can_mark_only_a_state_of_the_work_that_is_not_the_fork_state() {
+        let fork = CommitHash::new("aaa111").unwrap();
+        let scans = vec![
+            state(50, "aaa111"),
+            state(40, "bbb222"),
+            state(30, "ccc333"),
+        ];
+        let marked = |shown: &str| shown_state(&scans, Some(&fork), shown);
+        assert_eq!(marked("ccc333"), CommitHash::new("ccc333").ok());
+        assert_eq!(
+            marked("aaa111"),
+            None,
+            "the fork state is no state of the work"
+        );
+        assert_eq!(marked("ddd444"), None, "unknown to the work");
+        assert_eq!(marked(""), None, "no commit at all");
     }
 
     #[test]
