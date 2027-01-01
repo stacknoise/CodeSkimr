@@ -120,6 +120,7 @@ struct ItemRow {
     checked_at: Option<i64>,
     author: Option<String>,
     note: Option<String>,
+    env: Option<String>,
 }
 
 fn item_row(row: &Row<'_>) -> rusqlite::Result<ItemRow> {
@@ -132,6 +133,7 @@ fn item_row(row: &Row<'_>) -> rusqlite::Result<ItemRow> {
         checked_at: cols.take()?,
         author: cols.take()?,
         note: cols.take()?,
+        env: cols.take()?,
     })
 }
 
@@ -141,6 +143,7 @@ fn item_of(row: ItemRow) -> StorageResult<ReviewItem> {
         state: label_from(&row.state)?,
         freshness: label_from(&row.freshness)?,
         seen: seen_of(row.seen)?,
+        env: row.env.map(ContentHash::new).transpose()?,
         checked_at: row.checked_at.map(Timestamp),
         author: row.author.map(Author::new).transpose()?,
         note: row.note.map(ReviewNote::new).transpose()?,
@@ -344,6 +347,7 @@ fn set_item(conn: &Connection, id: ReviewId, change: &ItemChange) -> StorageResu
             (change.state == ItemState::Checked).then_some(change.now.0),
             change.author.as_ref().map(Author::as_str),
             change.note.as_ref().map(ReviewNote::as_str),
+            change.env.as_ref().map(ContentHash::as_str),
             column_int(id.get())?,
             columns.item_kind,
             columns.kind,

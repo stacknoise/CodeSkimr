@@ -1989,14 +1989,14 @@ pub const REVIEW_ITEM_INSERT: &str = "INSERT OR IGNORE INTO review_item (review_
     VALUES (?1, ?2, ?3, ?4, ?5, 'open', 'current')";
 /// The items of a review in the order they were added: review.
 pub const REVIEW_ITEMS: &str = "SELECT item_kind, target_kind, target_name, target_params, \
-    state, freshness, content_hash, signature_hash, loc, cc, checked_at, author, note \
-    FROM review_item WHERE review_id = ?1 ORDER BY id";
+    state, freshness, content_hash, signature_hash, loc, cc, checked_at, author, note, \
+    env_hash FROM review_item WHERE review_id = ?1 ORDER BY id";
 /// Sets what the person did with an item: state, freshness, hashes, loc, cc, checked time, author,
-/// note, review, item kind, target kind, name, parameters.
+/// note, environment hash, review, item kind, target kind, name, parameters.
 pub const REVIEW_ITEM_SET: &str = "UPDATE review_item SET state = ?1, freshness = ?2, \
     content_hash = ?3, signature_hash = ?4, loc = ?5, cc = ?6, checked_at = ?7, author = ?8, \
-    note = ?9 WHERE review_id = ?10 AND item_kind = ?11 AND target_kind = ?12 \
-    AND target_name = ?13 AND target_params = ?14";
+    note = ?9, env_hash = ?10 WHERE review_id = ?11 AND item_kind = ?12 AND target_kind = ?13 \
+    AND target_name = ?14 AND target_params = ?15";
 /// Gives a review another scope and marks it as changed: base, target ids, base label, target
 /// label, time, review.
 pub const REVIEW_SCOPE_SET: &str = "UPDATE review SET base_snapshot = ?1, target_snapshots = ?2, \

@@ -51,6 +51,8 @@ pub struct ItemChange {
     pub freshness: Freshness,
     /// What the person saw; `None` takes the hashes away (an item that is open again).
     pub seen: Option<Seen>,
+    /// The hash of the environment the person saw (see `ReviewItem::env`); `None` takes it away.
+    pub env: Option<ContentHash>,
     /// Who did it (a team server only).
     pub author: Option<Author>,
     /// The remark of the person.
@@ -126,8 +128,8 @@ pub trait ReviewStore: Send + Sync {
 /// The objections to the items of reviews (ADR 0315). An objection belongs to an item and goes
 /// with it when the review is deleted.
 pub trait ReviewObjections: Send + Sync {
-    /// Sets the objection to an item; an objection that exists is replaced. The review is marked
-    /// as changed.
+    /// Sets the objection to an item; an objection that exists is replaced, and its earlier reason
+    /// is gone. The review is marked as changed.
     ///
     /// # Errors
     /// `PRJ-201` if the project does not exist, `RVW-201` if it has no such review, `RVW-202` if

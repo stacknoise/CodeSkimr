@@ -128,6 +128,7 @@ fn fixture(targets: &[ItemTarget]) -> Fixture {
             state: ItemState::Open,
             freshness: Freshness::Current,
             seen: None,
+            env: None,
             checked_at: None,
             author: None,
             note: None,

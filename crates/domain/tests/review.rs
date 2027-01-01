@@ -11,6 +11,7 @@ fn item(state: ItemState, freshness: Freshness) -> ReviewItem {
         state,
         freshness,
         seen: None,
+        env: None,
         checked_at: None,
         author: None,
         note: None,

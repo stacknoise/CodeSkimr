@@ -216,6 +216,9 @@ pub struct ReviewItem {
     pub freshness: Freshness,
     /// What the person saw; `None` for an item that was never ticked.
     pub seen: Option<Seen>,
+    /// A hash over the signatures and contents of the direct callees when the person ticked the
+    /// item, to find out later that its environment changed (ADR 0315); `None` if not kept.
+    pub env: Option<ContentHash>,
     /// When the person ticked it.
     pub checked_at: Option<Timestamp>,
     /// Who ticked it (a team server only).

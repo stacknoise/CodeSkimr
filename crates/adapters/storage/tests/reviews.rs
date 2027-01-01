@@ -78,6 +78,7 @@ fn tick(target: ItemTarget, seen: Option<Seen>) -> ItemChange {
         state: ItemState::Checked,
         freshness: Freshness::Current,
         seen,
+        env: None,
         author: None,
         note: None,
         now: Timestamp(NOW + 60),
@@ -419,6 +420,32 @@ fn a_review_item_whose_new_name_is_taken_keeps_its_old_name() {
 }
 
 #[cfg(test)]
+fn cart_review() -> (
+    ProjectDb,
+    ItemTarget,
+    codeskimr_application::ports::ReviewDetail,
+) {
+    let store = fresh();
+    let target = method("Shop.Cart.Pay", &[]);
+    let made = store
+        .create_review(&new_review("Cart", vec![target.clone()]))
+        .unwrap();
+    (store, target, made)
+}
+
+#[cfg(test)]
+fn followed(store: &ProjectDb) -> codeskimr_domain::Work {
+    store
+        .follow_work(
+            project(),
+            WorkKind::Branch,
+            &WorkName::new("claude/cart").unwrap(),
+            Timestamp(NOW),
+        )
+        .unwrap()
+}
+
+#[cfg(test)]
 fn objection(reason: &str, content: &str) -> Objection {
     Objection {
         kind: ObjectionKind::MissingTest,
@@ -432,14 +459,7 @@ fn objection(reason: &str, content: &str) -> Objection {
 #[test]
 fn a_review_keeps_the_work_it_follows_and_survives_the_work_row_going() {
     let store = fresh();
-    let work = store
-        .follow_work(
-            project(),
-            WorkKind::Branch,
-            &WorkName::new("claude/cart").unwrap(),
-            Timestamp(NOW),
-        )
-        .unwrap();
+    let work = followed(&store);
     let mut new = new_review("Cart work", vec![file("a.txt")]);
     new.work = Some(ReviewWork {
         work: work.id,
@@ -481,11 +501,7 @@ fn an_objection_is_set_replaced_read_and_withdrawn_with_its_item() {
 
 #[test]
 fn an_objection_to_an_unknown_item_or_review_is_refused_and_goes_with_the_review() {
-    let store = fresh();
-    let target = method("Shop.Cart.Pay", &[]);
-    let made = store
-        .create_review(&new_review("Cart", vec![target.clone()]))
-        .unwrap();
+    let (store, target, made) = cart_review();
     let id = made.review.id;
     let unknown = store.object(project(), id, &file("nope"), &objection("x", "h"));
     assert!(unknown.is_err());
@@ -496,4 +512,33 @@ fn an_objection_to_an_unknown_item_or_review_is_refused_and_goes_with_the_review
         .unwrap();
     store.delete_review(project(), id).unwrap();
     assert!(store.objections(project(), id).is_err());
+}
+
+#[test]
+fn the_environment_hash_of_a_tick_is_kept_and_a_work_has_one_following_review() {
+    let (store, target, made) = cart_review();
+    let mut change = tick(target.clone(), Some(Seen::Symbol(baseline("h1"))));
+    change.env = Some(ContentHash::new("callees").unwrap());
+    store
+        .change_item(project(), made.review.id, &change)
+        .unwrap();
+    let item = &store.review(project(), made.review.id).unwrap().items[0];
+    assert_eq!(item.env, change.env);
+
+    let work = followed(&store);
+    let following = ReviewWork {
+        work: work.id,
+        follows: true,
+    };
+    let mut first = new_review("First", vec![target.clone()]);
+    first.work = Some(following);
+    store.create_review(&first).unwrap();
+    let mut second = new_review("Second", vec![target]);
+    second.work = Some(following);
+    assert!(store.create_review(&second).is_err());
+    second.work = Some(ReviewWork {
+        follows: false,
+        ..following
+    });
+    assert!(store.create_review(&second).is_ok());
 }

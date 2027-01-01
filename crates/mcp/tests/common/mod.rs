@@ -2606,6 +2606,7 @@ fn review_item(
         state,
         freshness: codeskimr_domain::Freshness::Current,
         seen: None,
+        env: None,
         checked_at: None,
         author: None,
         note: None,
