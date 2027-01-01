@@ -10,7 +10,7 @@ use crate::project_roots::ProjectRoots;
 use crate::shared_keystore::Secrets;
 use crate::source_arg::classify;
 use crate::wiring::{folder_browser, git_browser};
-use codeskimr_application::compare::CompareLimits;
+use codeskimr_application::compare::{CompareLimits, ScanComparer};
 use codeskimr_application::config::{Config, Work};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{ProjectGroups, ProjectRepository};
@@ -289,13 +289,23 @@ fn register_review(
     register_levels(registry, ports.clone())?;
     register_code(registry, ports.clone())?;
     register_objections(registry, &ports)?;
+    register_work_review_of(registry, catalog, comparer, &ports)?;
+    register_scope(registry, ports)
+}
+
+/// Registers the command that starts the review of a work.
+fn register_work_review_of(
+    registry: &mut Registry,
+    catalog: &Arc<SqliteStore>,
+    comparer: Arc<ScanComparer>,
+    ports: &Arc<ReviewPorts>,
+) -> Result<(), CodedError> {
     let work_review = Arc::new(WorkReviewPorts {
         works: catalog.clone(),
         comparer,
         review: ports.clone(),
     });
-    register_work_review(registry, &work_review)?;
-    register_scope(registry, ports)
+    register_work_review(registry, &work_review)
 }
 
 /// The limits of the text to copy for an agent.
