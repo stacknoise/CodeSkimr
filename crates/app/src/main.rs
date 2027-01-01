@@ -65,6 +65,8 @@ mod drift_tests;
 mod drift_ui_tests;
 #[cfg(test)]
 mod e2e;
+#[cfg(test)]
+mod e2e_work;
 mod editor_checks;
 #[cfg(test)]
 mod editor_http_support_tests;

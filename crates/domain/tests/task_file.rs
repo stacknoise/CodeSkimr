@@ -15,6 +15,26 @@ mod tests {
     }
 
     #[test]
+    fn headings_before_the_text_are_skipped_and_a_heading_later_stays_text() {
+        let file = TaskFile::parse(
+            "# Task\n\n## Goal\nAdd the shipping fee.\n# not skipped\n\nmodule: shop.cart\n",
+        );
+        assert_eq!(file.text, "Add the shipping fee.\n# not skipped");
+        assert_eq!(file.modules, vec!["shop.cart".to_owned()]);
+        let only_headings = TaskFile::parse("# Task\n");
+        assert_eq!(only_headings.text, "");
+        // A ticket number or seven hashes are no heading.
+        assert_eq!(
+            TaskFile::parse("#2636 Add the fee.\n").text,
+            "#2636 Add the fee."
+        );
+        assert_eq!(
+            TaskFile::parse("####### Seven\nText\n").text,
+            "####### Seven\nText"
+        );
+    }
+
+    #[test]
     fn entries_inside_the_first_paragraph_are_text_not_entries() {
         let file = TaskFile::parse("Fix it.\nmodule: shop.cart\n");
         assert_eq!(file.text, "Fix it.\nmodule: shop.cart");

@@ -604,3 +604,37 @@ fn the_environment_hash_of_a_tick_is_kept_and_a_work_has_one_following_review() 
     });
     assert!(store.create_review(&second).is_ok());
 }
+
+#[test]
+fn a_review_of_a_work_may_have_a_base_with_the_higher_number_but_no_target_equal_to_it() {
+    let store = fresh();
+    let work = followed(&store);
+    // The fork point of a work is scanned after its first tip, so its snapshot has the higher number.
+    let mut new = new_review("Cart work", vec![file("a.txt")]);
+    new.scope.base = SnapshotId::new(30);
+    new.scope.targets = vec![SnapshotId::new(20)];
+    new.work = Some(ReviewWork {
+        work: work.id,
+        follows: true,
+    });
+    let made = store.create_review(&new).unwrap();
+    let mut widened = wider(vec![]);
+    widened.scope.base = SnapshotId::new(30);
+    widened.scope.targets = vec![SnapshotId::new(20), SnapshotId::new(25)];
+    store
+        .change_scope(project(), made.review.id, &widened)
+        .unwrap();
+    widened.scope.targets = vec![SnapshotId::new(30)];
+    let err = store
+        .change_scope(project(), made.review.id, &widened)
+        .unwrap_err();
+    assert_eq!(code_of(&err), "RVW-101");
+    // A review of snapshots stays strict: the same scope is refused without a work.
+    let mut plain = new_review("Plain", vec![file("a.txt")]);
+    plain.scope.base = SnapshotId::new(30);
+    plain.scope.targets = vec![SnapshotId::new(20)];
+    assert_eq!(
+        code_of(&store.create_review(&plain).unwrap_err()),
+        "RVW-101"
+    );
+}

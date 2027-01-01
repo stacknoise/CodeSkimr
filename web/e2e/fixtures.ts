@@ -22,19 +22,27 @@ export interface Harness {
   resetPreferences(): Promise<void>;
   /** Removes every project the server holds, so that a screen starts with an empty data folder. */
   wipeProjects(): Promise<void>;
+  /** The address of the Git folder that plays the remote (only a server started for work in progress). */
+  remoteUrl: string | null;
+  /** Runs a command on that remote (`remote_branch <name>`, `remote_commit <name>`) and waits for it. */
+  remote(command: string): Promise<void>;
 }
 
 const REPO = path.resolve(import.meta.dirname, "../..");
 const STARTUP_MS = 600_000;
 
 /** Starts the test server of the Rust side: the shell that prints the markers of the harness. */
-function spawnServer(): ChildProcessWithoutNullStreams {
+function spawnServer(withWork: boolean): ChildProcessWithoutNullStreams {
   return spawn(
     "cargo",
     ["test", "-p", "codeskimr", "e2e_server", "--", "--ignored", "--nocapture", "--test-threads=1"],
     {
       cwd: REPO,
-      env: { ...process.env, CODESKIMR_E2E_UI_DIR: path.resolve(REPO, "web/dist") },
+      env: {
+        ...process.env,
+        CODESKIMR_E2E_UI_DIR: path.resolve(REPO, "web/dist"),
+        ...(withWork ? { CODESKIMR_E2E_WORK: "1" } : {}),
+      },
     },
   );
 }
@@ -44,7 +52,8 @@ function harnessOf(
   child: ChildProcessWithoutNullStreams,
   url: string,
   waiting: ((file: string) => void)[],
-  queues: { resets: (() => void)[]; wipes: (() => void)[] },
+  queues: { resets: (() => void)[]; wipes: (() => void)[]; remotes: (() => void)[] },
+  remoteUrl: string | null,
 ): Harness {
   return {
     url,
@@ -63,13 +72,26 @@ function harnessOf(
         queues.wipes.push(done);
         child.stdin.write("wipe\n");
       }),
+    remoteUrl,
+    remote: (command) =>
+      new Promise((done) => {
+        queues.remotes.push(done);
+        child.stdin.write(`${command}\n`);
+      }),
   };
 }
 
-function start(): Promise<{ child: ChildProcessWithoutNullStreams; harness: Harness }> {
-  const child = spawnServer();
+function start(
+  withWork: boolean,
+): Promise<{ child: ChildProcessWithoutNullStreams; harness: Harness }> {
+  const child = spawnServer(withWork);
   const waiting: ((file: string) => void)[] = [];
-  const queues = { resets: [] as (() => void)[], wipes: [] as (() => void)[] };
+  const queues = {
+    resets: [] as (() => void)[],
+    wipes: [] as (() => void)[],
+    remotes: [] as (() => void)[],
+  };
+  let remoteUrl: string | null = null;
   return new Promise((resolve, reject) => {
     child.on("error", reject);
     child.on("exit", (code) => reject(new Error(`the test server stopped (${code})`)));
@@ -77,12 +99,17 @@ function start(): Promise<{ child: ChildProcessWithoutNullStreams; harness: Harn
     createInterface({ input: child.stdout }).on("line", (line) => {
       const url = /E2E_URL=(\S+)/.exec(line)?.[1];
       const file = /E2E_LAUNCH_FILE=(.+)$/.exec(line)?.[1];
-      if (line.includes("E2E_RESET=done")) {
+      const remote = /E2E_REMOTE_URL=(\S+)/.exec(line)?.[1];
+      if (remote !== undefined) {
+        remoteUrl = remote;
+      } else if (line.includes("E2E_REMOTE=done")) {
+        queues.remotes.shift()?.();
+      } else if (line.includes("E2E_RESET=done")) {
         queues.resets.shift()?.();
       } else if (line.includes("E2E_WIPE=done")) {
         queues.wipes.shift()?.();
       } else if (url !== undefined) {
-        resolve({ child, harness: harnessOf(child, url, waiting, queues) });
+        resolve({ child, harness: harnessOf(child, url, waiting, queues, remoteUrl) });
       } else if (file !== undefined) {
         waiting.shift()?.(file);
       }
@@ -108,32 +135,41 @@ function startsClean(file: string): boolean {
 /** The folder of the manual's screens, which the specs that write them name. */
 const SCREENS_FOLDER = "docs/screenshots";
 
-export const test = base.extend<{ freshInstallation: void }, { harness: Harness }>({
-  // Every test starts without stored preferences, as the first start of a new installation; when
-  // screens are written, the first test of a spec file starts without projects (the tests of one
-  // file may build on each other).
-  freshInstallation: [
-    async ({ harness }, use, testInfo) => {
-      await harness.resetPreferences();
-      if (startsClean(testInfo.file)) {
-        await harness.wipeProjects();
-      }
-      lastSpecFile = testInfo.file;
-      await use();
-    },
-    { auto: true },
-  ],
-  harness: [
-    // eslint-disable-next-line no-empty-pattern
-    async ({}, use) => {
-      const { child, harness } = await start();
-      await use(harness);
-      child.removeAllListeners("exit");
-      child.stdin.end();
-    },
-    { scope: "worker", timeout: STARTUP_MS },
-  ],
-});
+/** The fixtures of a server: with `withWork` it runs the timer of the work in progress over a remote
+ * that exists only in the test build (ADR 0315). */
+function extendedBy(withWork: boolean) {
+  return base.extend<{ freshInstallation: void }, { harness: Harness }>({
+    // Every test starts without stored preferences, as the first start of a new installation; when
+    // screens are written, the first test of a spec file starts without projects (the tests of one
+    // file may build on each other).
+    freshInstallation: [
+      async ({ harness }, use, testInfo) => {
+        await harness.resetPreferences();
+        if (startsClean(testInfo.file)) {
+          await harness.wipeProjects();
+        }
+        lastSpecFile = testInfo.file;
+        await use();
+      },
+      { auto: true },
+    ],
+    harness: [
+      // eslint-disable-next-line no-empty-pattern
+      async ({}, use) => {
+        const { child, harness } = await start(withWork);
+        await use(harness);
+        child.removeAllListeners("exit");
+        child.stdin.end();
+      },
+      { scope: "worker", timeout: STARTUP_MS },
+    ],
+  });
+}
+
+export const test = extendedBy(false);
+
+/** Like `test`, with the timer of the work in progress and a remote of the test build. */
+export const workTest = extendedBy(true);
 
 export { expect };
 
