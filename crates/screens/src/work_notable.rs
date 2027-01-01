@@ -43,16 +43,19 @@ impl WorkNotables for WorkNotablePorts {
         &self,
         project: ProjectId,
         id: WorkId,
-        _cancel: &CancelToken,
-    ) -> Result<(), CodedError> {
+        cancel: &CancelToken,
+    ) -> Result<bool, CodedError> {
+        if cancel.is_cancelled() {
+            return Ok(false);
+        }
         let work = self.works.work(project, id)?;
         let fork = work.fork_commit.as_ref();
         let scans = self.works.work_scans(project, id)?;
         let Some(commit) = newest_commit(&scans, fork) else {
-            return Ok(());
+            return Ok(false);
         };
         let Some((history, base)) = in_order(fork, fork, scans) else {
-            return Ok(());
+            return Ok(false);
         };
         let newest = history.first().map(|entry| entry.snapshot.get());
         let request =
@@ -73,7 +76,8 @@ impl WorkNotables for WorkNotablePorts {
                 high,
                 layer_breaks,
             },
-        )
+        )?;
+        Ok(true)
     }
 }
 

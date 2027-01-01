@@ -213,8 +213,9 @@ pub struct WorkNotable {
 /// Counts what stands out in the newest state of a work. It compares the state with the fork
 /// state, so it costs about one comparison, and the timer calls it for one work at a time.
 pub trait WorkNotables: Send + Sync {
-    /// Counts and records it with [`WorkSignals::set_notable`]; a work without a comparable state
-    /// yet is left as it is.
+    /// Counts and records it with [`WorkSignals::set_notable`]. Answers whether it compared: a work
+    /// without a comparable state yet (no fork state, or the fork state is the newest) is left as
+    /// it is and answers `false`. A cancelled call compares nothing.
     ///
     /// # Errors
     /// The failure of the comparison or of the store.
@@ -223,5 +224,5 @@ pub trait WorkNotables: Send + Sync {
         project: ProjectId,
         work: WorkId,
         cancel: &CancelToken,
-    ) -> Result<(), CodedError>;
+    ) -> Result<bool, CodedError>;
 }

@@ -286,7 +286,8 @@ impl Round<'_> {
 
     /// Counts what stands out in the newest state of the works that have a state the count does
     /// not know yet: at most `WORK_NOTABLES_PER_ROUND` works, one comparison each. A work whose
-    /// count failed is not tried again for the same state.
+    /// count failed is not tried again for the same state. The comparison runs in the thread of the
+    /// timer, so the round takes as long as it does.
     fn refresh_notables(&self, slot: &mut Slot, project: ProjectId, cancel: &CancelToken) {
         let Ok(works) = self.store.works(project) else {
             return;
@@ -306,10 +307,13 @@ impl Round<'_> {
             if !needs_count(known.as_ref(), slot.notable_failed.get(&work.id), &newest) {
                 continue;
             }
-            left -= 1;
-            if let Err(error) = self.notables.refresh(project, work.id, cancel) {
+            let outcome = self.notables.refresh(project, work.id, cancel);
+            if let Err(error) = &outcome {
                 slot.notable_failed.insert(work.id, newest);
                 tracing::debug!(code = error.code().id(), thread = WORK_TIMER_THREAD_NAME);
+            }
+            if costs_a_place(&outcome) {
+                left -= 1;
             }
         }
     }
@@ -390,6 +394,13 @@ fn needs_count(
     newest: &CommitHash,
 ) -> bool {
     known.is_none_or(|notable| notable.commit != *newest) && failed != Some(newest)
+}
+
+/// Whether an attempt at a count used one of the places of the round: one that compared (or failed
+/// in the comparison) did, a work with nothing to compare yet (no fork state, say) did not, so it
+/// cannot keep the works behind it from their count.
+fn costs_a_place(outcome: &Result<bool, CodedError>) -> bool {
+    !matches!(outcome, Ok(false))
 }
 
 /// The timer; its thread ends when this value is dropped.

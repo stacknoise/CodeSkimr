@@ -22,7 +22,7 @@ use codeskimr_domain::{
 };
 use codeskimr_storage::SqliteStore;
 
-use super::{Round, Slot, Slots, TimerPorts, WorkTimer, WorkWorld, needs_count};
+use super::{Round, Slot, Slots, TimerPorts, WorkTimer, WorkWorld, costs_a_place, needs_count};
 use crate::clock::SystemClock;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -90,8 +90,8 @@ impl WorkScanner for NoScans {
 struct NoNotables;
 
 impl WorkNotables for NoNotables {
-    fn refresh(&self, _: ProjectId, _: WorkId, _: &CancelToken) -> Result<(), CodedError> {
-        Ok(())
+    fn refresh(&self, _: ProjectId, _: WorkId, _: &CancelToken) -> Result<bool, CodedError> {
+        Ok(false)
     }
 }
 
@@ -428,4 +428,14 @@ fn a_state_needs_its_count_until_one_was_made_or_failed_for_it() -> TestResult {
         "failed for an older one"
     );
     Ok(())
+}
+
+#[test]
+fn a_work_with_nothing_to_compare_does_not_take_the_place_of_one_that_can_be_counted() {
+    assert!(!costs_a_place(&Ok(false)), "nothing to compare yet");
+    assert!(costs_a_place(&Ok(true)), "compared");
+    assert!(
+        costs_a_place(&Err(CodedError::new(ErrorCode::WorkNotFound))),
+        "a failed comparison was tried"
+    );
 }
